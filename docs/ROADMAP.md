@@ -66,11 +66,12 @@ Research behind these choices is in [`research/game-design-research.md`](researc
 - [ ] Deeper civil war: choose sides, defections, proscriptions, clemency, and an option to go into exile
 
 ## Phase 4 — The Principate (a second act)
-- [ ] An imperial court with factions (family, freedmen, Praetorian prefect, senators) and favour as the key resource
-- [ ] Imperial provinces and legates, plus the Praetorian Guard
-- [ ] Succession crises, adoption politics, and the imperial cult
-- [ ] Playing a senator under an NPC emperor: court favour, informers (delatores), maiestas trials, and conspiracies
-- [ ] Building programmes in Rome (fora, baths, aqueducts) with visible changes in the city
+- [x] An imperial court: Praetorian prefect (loyal guard catches plots, resentful one stages coups), the Princeps' opinion as the key resource for subjects, and commendation of consular candidates
+- [ ] Court factions (family, freedmen) as separate blocs
+- [~] Frontier wars handled in person or by legates (whose fame grows), and provincial tours; imperial provinces as a map layer are still to come
+- [x] Succession: groom an heir; a peaceful-succession chance; contested successions (buy the legions, fight a war of succession, or yield); divine honours
+- [x] Playing a senator under an NPC emperor: salutatio, dinners, posts at court, suspicion, and conspiracies you can lead or betray; informers and maiestas trials when you rule
+- [~] Building programmes (a forum in your name, rebuilding after the great fire); visible changes in the city are still to come
 - [ ] Renamed months for great Principes (Quintilis → Iulius style)
 
 ## Phase 5 — Life, family and the household

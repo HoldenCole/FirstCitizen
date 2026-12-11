@@ -1,0 +1,455 @@
+// The imperial court: ruling as Princeps (prefect, heir, commendation, crises), or living under one
+// (salutatio, suspicion, plots, posts at court) — and the succession that decides whether a dynasty lasts.
+import type { GameState, Person } from './types';
+import { EVENTS, type EventDef } from './events';
+import { ACTIONS } from './actions';
+import { chance, clamp, pick, rand } from './rng';
+import { addOpinion, addRelation, age, hasHeld, log, player, rankOf, shortName, stat, yearLabel, alliedFamilies } from './util';
+import { currentHeir, killPerson, playerDies } from './family';
+import { beginCivilWar, strongmanCandidates } from './era';
+import { exilePlayer } from './courts';
+import * as fx from './effects';
+
+const pct = (p: number) => `${Math.round(p * 100)}%`;
+
+export const isPrinceps = (s: GameState) => s.era === 'principate' && s.princepsId === s.playerId;
+export function reigningPrinceps(s: GameState): Person | undefined {
+  if (s.era !== 'principate' || !s.princepsId || s.princepsId === s.playerId) return undefined;
+  const p = s.people[s.princepsId];
+  return p?.alive ? p : undefined;
+}
+const underPrinceps = (s: GameState) => !!reigningPrinceps(s) && !player(s).exiled;
+
+export function prefect(s: GameState): Person | undefined {
+  const p = s.sflags.prefect ? s.people[s.sflags.prefect] : undefined;
+  return p?.alive ? p : undefined;
+}
+
+/** Auctoritas your heir has gathered (shared powers, commands) — only counts for the heir it was given to. */
+export function heirAuctoritas(s: GameState): number {
+  const h = currentHeir(s);
+  return h && s.sflags.groomedHeir === h.id ? s.flags.heirAuct ?? 0 : 0;
+}
+
+/** Chance that, on your death, the legions and Senate accept your heir as Princeps without a fight. */
+export function successionChance(s: GameState, heir = currentHeir(s), auct = heirAuctoritas(s)): number {
+  if (!heir) return 0;
+  const a = age(s, heir);
+  let p = 0.3 + auct / 150 + ((s.flags.legionLoyalty ?? 60) - 50) / 150 + ((s.flags.senateFavour ?? 40) - 40) / 300;
+  p += a >= 25 ? 0.1 : a < 18 ? -0.25 : 0;
+  if (prefect(s) && prefect(s)!.opinion > 20) p += 0.08;
+  return clamp(p, 0.05, 0.95);
+}
+
+/** Share of plots the guard catches early (used by the conspiracy roll in era.ts). */
+function plotGuard(s: GameState): number {
+  let g = 0;
+  const pf = prefect(s);
+  if (pf) g += pf.opinion > 0 ? 0.35 : 0.1;
+  if (s.flags.delatores) g += 0.2;
+  if ((s.flags.plotSuppressed ?? -99) >= s.year - 1) g += 0.15;
+  return Math.min(0.7, g);
+}
+
+/** Runs before checkEra each month. */
+export function courtMonthly(s: GameState): void {
+  if (s.era !== 'principate' || s.gameOver) return;
+  const pr = s.princepsId ? s.people[s.princepsId] : undefined;
+  // The Princeps of your house has died: your heir (now you) must claim the purple.
+  if (pr && !pr.alive && pr.familyId === s.playerFamilyId && player(s).alive) {
+    const pc = player(s);
+    const auct = s.sflags.groomedHeir === pc.id ? s.flags.heirAuct ?? 0 : 0;
+    const p = successionChance(s, pc, auct);
+    s.princepsId = undefined;
+    delete s.flags.heirAuct;
+    delete s.sflags.groomedHeir;
+    if (rand(s) < p) {
+      claimPurple(s);
+      s.pending.unshift({ eventId: 'purple_passes', ctx: { p: Math.round(p * 100) } });
+    } else {
+      const rival = strongmanCandidates(s).find((x) => x.familyId !== s.playerFamilyId);
+      if (rival) s.pending.unshift({ eventId: 'purple_contested', ctx: { rival: rival.id, p: Math.round(p * 100) } });
+      else { claimPurple(s); s.pending.unshift({ eventId: 'purple_passes', ctx: { p: Math.round(p * 100) } }); }
+    }
+    return;
+  }
+  if (isPrinceps(s)) {
+    s.flags.plotGuard = plotGuard(s);
+    const pf = prefect(s);
+    if (s.sflags.prefect && !pf) delete s.sflags.prefect;
+    if (pf) {
+      // a loyal, capable prefect holds the guard and the camps together
+      s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) + 0.1 + stat(pf, 'martial') * 0.02, 0, 100);
+      if (pf.opinion < -5 && chance(s, s.flags.prefectTrusted ? 0.04 : 0.02) && !s.pending.some((e) => e.eventId === 'prefect_ambition' || e.eventId === 'guard_coup')) {
+        s.pending.push({ eventId: s.flags.prefectTrusted ? 'guard_coup' : 'prefect_ambition', ctx: { pid: pf.id } });
+      }
+    }
+  }
+  // Under another man's rule, his mood toward you sets the tone of your life.
+  const rp = reigningPrinceps(s);
+  if (rp && rankOf(s, player(s)) >= 3 && rp.opinion < -15 && chance(s, 0.015) && !s.pending.some((e) => e.eventId.startsWith('court_'))) {
+    s.pending.push({ eventId: rp.opinion < -40 && chance(s, 0.4) ? 'court_plot' : 'court_suspicion', ctx: {} });
+  }
+}
+
+function claimPurple(s: GameState): void {
+  const pc = player(s);
+  s.princepsId = pc.id;
+  pc.currentOffice = 'princeps';
+  pc.offices.push({ office: 'princeps', year: s.year });
+  pc.dignitas += 150;
+  s.flags.legionLoyalty = Math.max(45, (s.flags.legionLoyalty ?? 60) * 0.85);
+  s.flags.senateFavour = s.flags.senateFavour ?? 40;
+  delete s.sflags.throneClaim;
+  s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(pc)} succeeded as First Citizen.`);
+  if (!s.player.achievements.includes('dynasty')) s.player.achievements.push('dynasty');
+  log(s, `${shortName(pc)} is acclaimed Princeps. The dynasty endures.`, 'politics');
+}
+
+/** A war of succession: the pretender marches; you hold Rome. Win and you are Princeps. */
+function throneWar(s: GameState, rivalId: string): void {
+  beginCivilWar(s, rivalId, 'senate');
+  s.pending = s.pending.filter((e) => e.eventId !== 'civil_war');
+  s.sflags.throneClaim = s.playerId;
+  s.sflags.cwSide = 'loyalist';
+}
+
+function npcTakesPurple(s: GameState, rival: Person): void {
+  s.princepsId = rival.id;
+  rival.currentOffice = 'princeps';
+  rival.offices.push({ office: 'princeps', year: s.year });
+  rival.dignitas += 200;
+  log(s, `${shortName(rival)} is acclaimed Princeps. Your house's hour has passed.`, 'politics');
+}
+
+// ————————————————— Actions —————————————————
+ACTIONS.push(
+  {
+    id: 'appoint_prefect', name: 'Appoint a Praetorian Prefect', category: 'office',
+    desc: 'Choose the man who commands your guard. A loyal prefect catches plots and steadies the legions; a resentful one is the most dangerous man in Rome.',
+    visible: isPrinceps,
+    arg: {
+      kind: 'person', label: 'Who will command the guard?',
+      options: (s) => Object.values(s.people)
+        .filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.id !== s.playerId && p.familyId !== s.playerFamilyId && age(s, p) >= 28 && age(s, p) <= 65 && p.id !== s.sflags.prefect)
+        .sort((a, b) => b.opinion + stat(b, 'martial') * 4 - (a.opinion + stat(a, 'martial') * 4)).slice(0, 12)
+        .map((p) => ({ value: p.id, label: shortName(p), detail: `loyalty ${p.opinion} · martial ${stat(p, 'martial')}${p.opinion < 0 ? ' · resentful' : ''}` })),
+    },
+    run: (s, pid) => {
+      const p = s.people[pid!];
+      const old = prefect(s);
+      if (old) addOpinion(old, -20);
+      s.sflags.prefect = p.id;
+      delete s.flags.prefectTrusted;
+      addOpinion(p, 15);
+      s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) + 3, 0, 100);
+      return `${shortName(p)} takes command of the Praetorian Guard.${old ? ` ${shortName(old)} is dismissed, and does not forget it.` : ''} (His loyalty ${p.opinion}; legion loyalty +3)`;
+    },
+  },
+  {
+    id: 'groom_heir', name: 'Raise Your Heir to Power', category: 'office',
+    desc: 'Share the tribunician power with your heir, give him a command, put his face on the coins. The surest way to pass on the purple.',
+    visible: isPrinceps, cost: () => 100_000,
+    blocked: (s) => {
+      const h = currentHeir(s);
+      if (!h) return 'You have no heir. Marry, have sons — or adopt.';
+      if (age(s, h) < 14) return `${shortName(h)} is still a boy.`;
+      if ((s.flags.heirGroomYear ?? -99) >= s.year) return 'Once a year.';
+      return null;
+    },
+    odds: (s) => successionChance(s),
+    run: (s) => {
+      const h = currentHeir(s)!;
+      fx.money(s, -100_000);
+      if (s.sflags.groomedHeir !== h.id) { s.sflags.groomedHeir = h.id; s.flags.heirAuct = 0; }
+      s.flags.heirAuct = Math.min(60, (s.flags.heirAuct ?? 0) + 15);
+      s.flags.heirGroomYear = s.year;
+      h.dignitas += 40;
+      s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) - 2, 0, 100);
+      return `${shortName(h)} is marked as your successor. (Heir's auctoritas ${s.flags.heirAuct}/60; peaceful succession now ${pct(successionChance(s))}; Senate favour −2)`;
+    },
+  },
+  {
+    id: 'commend_candidate', name: 'Commend a Candidate', category: 'office',
+    desc: 'Name a man you wish to see consul this year. The assembly takes the hint (+20 in the election); his house is grateful.',
+    visible: isPrinceps,
+    blocked: (s) => ((s.flags.commendYear ?? -99) >= s.year ? 'You have already commended a candidate this year.' : null),
+    arg: {
+      kind: 'person', label: 'Whom will you commend for the consulship?',
+      options: (s) => Object.values(s.people)
+        .filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.familyId !== s.playerFamilyId && hasHeld(p, 'praetor') && !hasHeld(p, 'consul') && age(s, p) < 65)
+        .sort((a, b) => b.dignitas - a.dignitas).slice(0, 12)
+        .map((p) => ({ value: p.id, label: shortName(p), detail: `opinion ${p.opinion} · ${s.families[p.familyId].nomen}` })),
+    },
+    run: (s, pid) => {
+      const p = s.people[pid!];
+      s.sflags.commend_consul = p.id;
+      s.flags.commendYear = s.year;
+      addOpinion(p, 20);
+      addRelation(s, p.familyId, 10);
+      s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) + 2, 0, 100);
+      return `You let it be known that ${shortName(p)} would make a fine consul. (+20 in the election; his opinion +20, the ${s.families[p.familyId].nomen} +10, Senate favour +2)`;
+    },
+  },
+  {
+    id: 'imperial_forum', name: 'Build a Forum in Your Name', category: 'office',
+    desc: 'Marble, colonnades, a temple, your statue. Rome remembers builders.',
+    visible: isPrinceps, cost: () => 400_000,
+    blocked: (s) => ((s.flags.forumYear ?? -99) > s.year - 3 ? 'Your last works are still being finished (every 3 years).' : null),
+    run: (s) => {
+      fx.money(s, -400_000);
+      s.flags.forumYear = s.year;
+      s.flags.imperialWorks = (s.flags.imperialWorks ?? 0) + 1;
+      s.world.stability = clamp(s.world.stability + 2, 0, 100);
+      s.world.plebUnrest = clamp(s.world.plebUnrest - 5, 0, 100);
+      return fx.join(fx.dignitas(s, 40), fx.popularity(s, 8), '(Stability +2, unrest −5)');
+    },
+  },
+  {
+    id: 'imperial_tour', name: 'Tour the Provinces', category: 'office',
+    desc: 'Show yourself to the legions on the frontier and the cities of the provinces. Rome grumbles at your absence.',
+    visible: isPrinceps, cost: () => 120_000,
+    blocked: (s) => ((s.flags.tourYear ?? -99) > s.year - 2 ? 'You toured recently (every 2 years).' : null),
+    run: (s) => {
+      fx.money(s, -120_000);
+      s.flags.tourYear = s.year;
+      s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) + 10, 0, 100);
+      s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) - 4, 0, 100);
+      s.world.alliesDiscontent = clamp(s.world.alliesDiscontent - 10, 0, 100);
+      return fx.join('Legion loyalty +10, allies’ discontent −10, Senate favour −4.', fx.health(s, -3));
+    },
+  },
+  {
+    id: 'court_salutatio', name: 'Attend the Princeps’ Morning Reception', category: 'politics',
+    desc: 'Join the crowd of senators at the palace door at dawn. Be seen; be remembered kindly.',
+    visible: underPrinceps,
+    blocked: (s) => ((s.flags.salutatioMonth ?? -9) === s.stats.monthsPlayed ? 'Once a month.' : null),
+    odds: (s) => fx.checkChance(s, 'intrigue', 8),
+    run: (s) => {
+      const pr = reigningPrinceps(s)!;
+      s.flags.salutatioMonth = s.stats.monthsPlayed;
+      if (fx.roll(s, fx.checkChance(s, 'intrigue', 8))) { addOpinion(pr, 6); return `${shortName(pr)} greets you by name. (His opinion +6 → ${pr.opinion})`; }
+      addOpinion(pr, -1);
+      return `${shortName(pr)} looks through you. (His opinion −1 → ${pr.opinion})`;
+    },
+  },
+);
+
+// ————————————————— Events —————————————————
+const legate = (s: GameState) => strongmanCandidates(s).find((p) => p.familyId !== s.playerFamilyId);
+
+const COURT_EVENTS: Record<string, EventDef> = {
+  purple_passes: {
+    id: 'purple_passes', image: '👑', title: () => 'The Purple Passes',
+    text: (s, c) => `The legions swear the oath to you; the Senate votes you every power your predecessor held. You are Princeps. (Peaceful succession was ${c.p}% likely.)\n\nLegion loyalty ${Math.round(s.flags.legionLoyalty ?? 60)}, Senate favour ${Math.round(s.flags.senateFavour ?? 40)}.`,
+    options: [{ label: 'Rule.', effect: () => '' }],
+  },
+  purple_contested: {
+    id: 'purple_contested', image: '⚔', title: () => 'The Succession Is Contested',
+    text: (s, c) => `${shortName(s.people[String(c.rival)])}, a consular with the legions' respect, refuses to swear to you. (Peaceful succession was only ${c.p}% likely.) Some legions waver. Rome waits to see who blinks.`,
+    options: [
+      {
+        label: 'Buy the legions outright.', hint: (s) => `−300,000 denarii · success ${pct(0.45 + s.player.popularity / 300)}`,
+        blocked: (s) => (s.player.money < 300_000 ? 'Not enough money' : null),
+        effect: (s, c) => {
+          fx.money(s, -300_000);
+          if (rand(s) < 0.45 + s.player.popularity / 300) { claimPurple(s); return 'The donative is paid; the legions hail you. The pretender flees.'; }
+          throneWar(s, String(c.rival));
+          return 'The legions take your silver — and still waver. It will be war.';
+        },
+      },
+      {
+        label: 'Fight for your inheritance.', hint: () => 'Civil war: you defend the throne',
+        effect: (s, c) => {
+          throneWar(s, String(c.rival));
+          return 'You summon the loyal legions. (Fund and rally your side from the Actions page.)';
+        },
+      },
+      {
+        label: 'Yield, and live as a private man.', hint: () => 'He rules; he is grateful',
+        effect: (s, c) => {
+          const r = s.people[String(c.rival)];
+          npcTakesPurple(s, r);
+          r.opinion = Math.max(r.opinion, 25);
+          return fx.join(fx.dignitas(s, -40), fx.stress(s, -10), 'You live — and your house lives.');
+        },
+      },
+    ],
+  },
+  prefect_ambition: {
+    id: 'prefect_ambition', image: '🛡', title: () => 'An Ambitious Prefect',
+    text: (s, c) => `${shortName(s.people[String(c.pid)])}, your Praetorian Prefect, has filled the guard with his own men. Senators court him as if he were the heir.`,
+    valid: (s, c) => s.sflags.prefect === String(c.pid) && isPrinceps(s),
+    options: [
+      { label: 'Dismiss him.', hint: () => 'Legion loyalty −6; he becomes an enemy', effect: (s, c) => { const p = s.people[String(c.pid)]; delete s.sflags.prefect; addOpinion(p, -30); s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) - 6, 0, 100); return `${shortName(p)} hands back his sword. (Legion loyalty −6)`; } },
+      { label: 'Have him killed before he moves.', hint: () => 'Senate favour +4, legion loyalty −10, stress +10', effect: (s, c) => { const p = s.people[String(c.pid)]; delete s.sflags.prefect; killPerson(s, p, ', killed on the Princeps’ orders'); s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) - 10, 0, 100); s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) + 4, 0, 100); return fx.join(fx.stress(s, 10), 'Senate favour +4, legion loyalty −10.'); } },
+      { label: 'Trust him. Loyalty is earned by trust.', hint: () => 'Risk: a coup by the guard later', effect: (s, c) => { s.flags.prefectTrusted = 1; addOpinion(s.people[String(c.pid)], 10); return 'You keep him close.'; } },
+    ],
+  },
+  guard_coup: {
+    id: 'guard_coup', image: '🗡', title: () => 'The Guard Turns',
+    text: (s, c) => `At night the corridors of the palace fill with armed men. They are your own guard, and ${shortName(s.people[String(c.pid)])} leads them.`,
+    valid: (s) => isPrinceps(s),
+    options: [
+      { label: 'Face them and command them to their knees.', hint: (s) => `Survival ${pct(fx.checkChance(s, 'oratory', 10))}`, effect: (s, c) => {
+        if (fx.roll(s, fx.checkChance(s, 'oratory', 10))) { const p = s.people[String(c.pid)]; delete s.sflags.prefect; killPerson(s, p, ', cut down by his own men'); return fx.join(fx.dignitas(s, 30), 'The soldiers waver, then kill their prefect.'); }
+        playerDies(s, 'murdered by his own guard'); return '';
+      } },
+      { label: 'Flee through the gardens.', hint: (s) => `Survival ${pct(fx.checkChance(s, 'intrigue', 8))}`, effect: (s, c) => {
+        if (fx.roll(s, fx.checkChance(s, 'intrigue', 8))) { delete s.sflags.prefect; addOpinion(s.people[String(c.pid)], -50); s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) - 10, 0, 100); return fx.join(fx.dignitas(s, -30), 'You escape to the legions; the plotters scatter. (Legion loyalty −10)'); }
+        playerDies(s, 'caught in flight by the guard'); return '';
+      } },
+    ],
+  },
+  imp_frontier: {
+    id: 'imp_frontier', image: '🏹', title: () => 'War on the Frontier',
+    text: () => 'Tribes beyond the river have crossed in force, burning forts and villages. The province cries for help, and every senator watches what you do.',
+    weight: (s) => (isPrinceps(s) ? 3 : 0), cooldown: 30,
+    options: [
+      { label: 'Lead the legions yourself.', hint: (s) => `Martial check: ${pct(fx.checkChance(s, 'martial', 9))}`, effect: (s) => {
+        if (fx.roll(s, fx.checkChance(s, 'martial', 9))) { s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) + 10, 0, 100); return fx.join(fx.dignitas(s, 40), fx.popularity(s, 6), 'Legion loyalty +10.'); }
+        s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) - 10, 0, 100);
+        return fx.join(fx.popularity(s, -6), fx.health(s, -10), 'A bloody check. Legion loyalty −10.');
+      } },
+      { label: 'Send your best general.', hint: (s) => { const l = legate(s); return l ? `${shortName(l)} — 70% success, and his own fame grows` : '70% success'; }, effect: (s) => {
+        const l = legate(s);
+        if (chance(s, 0.7)) { if (l) { l.dignitas += 60; addOpinion(l, 5); } return `${l ? shortName(l) : 'Your legate'} wins. The army cheers his name, not yours.`; }
+        s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) - 5, 0, 100);
+        return 'Your legate is beaten. (Legion loyalty −5)';
+      } },
+      { label: 'Pay the tribes to go home.', hint: () => '−200,000; Senate favour −3', blocked: (s) => (s.player.money < 200_000 ? 'Not enough money' : null), effect: (s) => { s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) - 3, 0, 100); return fx.join(fx.money(s, -200_000), 'Gold buys quiet. Senate favour −3.'); } },
+    ],
+  },
+  imp_fire: {
+    id: 'imp_fire', image: '🔥', title: () => 'Rome Burns',
+    text: () => 'A fire starts among the shops by the Circus and burns for six days. Whole districts are ash; the homeless crowd the Campus Martius.',
+    weight: (s) => (isPrinceps(s) ? 1 : 0), cooldown: 120,
+    options: [
+      { label: 'Rebuild from your own purse.', hint: () => '−250,000', blocked: (s) => (s.player.money < 250_000 ? 'Not enough money' : null), effect: (s) => fx.join(fx.money(s, -250_000), fx.popularity(s, 10), fx.dignitas(s, 15)) },
+      { label: 'Build a great palace on the ashes.', hint: () => '−400,000; they will say you lit it', blocked: (s) => (s.player.money < 400_000 ? 'Not enough money' : null), effect: (s) => { s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) - 6, 0, 100); return fx.join(fx.money(s, -400_000), fx.dignitas(s, 30), fx.popularity(s, -8), 'Senate favour −6.'); } },
+      { label: 'Blame a foreign sect.', hint: () => 'Cheap. Cruel.', effect: (s) => fx.join(fx.popularity(s, 2), fx.stress(s, 6)) },
+    ],
+  },
+  imp_informer: {
+    id: 'imp_informer', image: '🐍', title: () => 'An Informer',
+    text: (s, c) => `A professional accuser comes to the palace: ${shortName(s.people[String(c.pid)])}, he swears, has spoken treason at dinner — and consulted astrologers about your death.`,
+    weight: (s) => (isPrinceps(s) ? 2 : 0), cooldown: 18,
+    valid: (s, c) => !!s.people[String(c.pid)]?.alive,
+    options: [
+      { label: 'Try him for treason (maiestas).', hint: () => 'Senate favour −6; fewer plots for a year', effect: (s, c) => {
+        const p = s.people[String(c.pid)];
+        s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) - 6, 0, 100);
+        s.flags.plotSuppressed = s.year;
+        addRelation(s, p.familyId, -20);
+        if (chance(s, 0.6)) { killPerson(s, p, ', condemned for treason'); return `${shortName(p)} is condemned. The Senate is quiet. (Senate favour −6)`; }
+        return `The Senate, for once, acquits. (Senate favour −6; the ${s.families[p.familyId].nomen} −20)`;
+      } },
+      { label: 'Throw the informer out.', hint: () => 'Senate favour +5', effect: (s) => { s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) + 5, 0, 100); return 'Senate favour +5. Word spreads that you despise delators.'; } },
+      { label: 'Reward informers, publicly.', hint: () => 'Senate favour −10; far more plots caught from now on', effect: (s) => { s.flags.delatores = 1; s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) - 10, 0, 100); return 'Every slave and freedman now listens at doors for you. (Senate favour −10)'; } },
+    ],
+  },
+  imp_divine: {
+    id: 'imp_divine', image: '🏛', title: () => 'Divine Honours',
+    text: () => 'The cities of Asia send an embassy: they wish to build a temple to you, and to offer sacrifice to your name as to a god.',
+    weight: (s) => (isPrinceps(s) ? 1 : 0), once: true,
+    options: [
+      { label: 'Accept. Gods are not assassinated so easily.', hint: () => 'Senate favour −8', effect: (s) => { s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) - 8, 0, 100); return fx.join(fx.dignitas(s, 40), 'Senate favour −8.'); } },
+      { label: 'Only together with the goddess Roma.', effect: (s) => fx.dignitas(s, 20) },
+      { label: 'Refuse with becoming modesty.', hint: () => 'Senate favour +8', effect: (s) => { s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) + 8, 0, 100); return 'Senate favour +8.'; } },
+    ],
+  },
+  imp_famine: {
+    id: 'imp_famine', image: '🌾', title: () => 'The Grain Ships Are Late',
+    text: () => 'Storms have held the Egyptian fleet at Alexandria. The granaries of Ostia are nearly empty and the crowds in the Forum are ugly.',
+    weight: (s) => (isPrinceps(s) && s.world.grain < 45 ? 3 : 0), cooldown: 24,
+    options: [
+      { label: 'Buy grain at any price.', hint: () => '−150,000; grain +30', blocked: (s) => (s.player.money < 150_000 ? 'Not enough money' : null), effect: (s) => { s.world.grain = clamp(s.world.grain + 30, 0, 100); return fx.join(fx.money(s, -150_000), fx.popularity(s, 5), 'Grain +30.'); } },
+      { label: 'Blame and punish the grain dealers.', hint: () => 'Grain +10, unrest −5', effect: (s) => { s.world.grain = clamp(s.world.grain + 10, 0, 100); s.world.plebUnrest = clamp(s.world.plebUnrest - 5, 0, 100); return 'Several merchants are flogged; hidden stocks appear. (Grain +10, unrest −5)'; } },
+      { label: 'Wait for the ships.', hint: () => 'Unrest +12', effect: (s) => { s.world.plebUnrest = clamp(s.world.plebUnrest + 12, 0, 100); return fx.join(fx.popularity(s, -8), 'Unrest +12.'); } },
+    ],
+  },
+  court_dinner: {
+    id: 'court_dinner', image: '🍷', title: () => 'Dinner on the Palatine',
+    text: (s) => `${shortName(reigningPrinceps(s)!)} invites you to dine. The couches are close; the conversation is dangerous.`,
+    weight: (s) => (underPrinceps(s) && rankOf(s, player(s)) >= 2 ? 2 : 0), cooldown: 24,
+    valid: (s) => !!reigningPrinceps(s),
+    options: [
+      { label: 'Flatter him shamelessly.', hint: () => 'His opinion +8, your dignitas −5', effect: (s) => { const p = reigningPrinceps(s)!; addOpinion(p, 8); return fx.join(`His opinion +8 → ${p.opinion}.`, fx.dignitas(s, -5)); } },
+      { label: 'Speak your mind, wittily.', hint: (s) => `Oratory check: ${pct(fx.checkChance(s, 'oratory', 9))}`, effect: (s) => {
+        const p = reigningPrinceps(s)!;
+        if (fx.roll(s, fx.checkChance(s, 'oratory', 9))) { addOpinion(p, 12); return fx.join(`He laughs, and remembers you. His opinion +12 → ${p.opinion}.`, fx.dignitas(s, 5)); }
+        addOpinion(p, -15); return `A silence falls. His opinion −15 → ${p.opinion}.`;
+      } },
+      { label: 'Plead illness and stay home.', hint: () => 'His opinion −10', effect: (s) => { const p = reigningPrinceps(s)!; addOpinion(p, -10); return `His opinion −10 → ${p.opinion}.`; } },
+    ],
+  },
+  court_post: {
+    id: 'court_post', image: '🏛', title: () => 'A Friend of Caesar',
+    text: (s) => `${shortName(reigningPrinceps(s)!)} offers you a place among his council of friends and the prefecture of the City.`,
+    weight: (s) => { const p = reigningPrinceps(s); return p && p.opinion > 35 && !s.flags.amicus && rankOf(s, player(s)) >= 3 ? 3 : 0; }, cooldown: 36,
+    valid: (s) => !!reigningPrinceps(s),
+    options: [
+      { label: 'Accept with gratitude.', hint: () => '+5 in elections while he reigns; old republicans sneer', effect: (s) => { s.flags.amicus = 1; s.sflags.amicusOf = s.princepsId!; return fx.join(fx.dignitas(s, 30), fx.influence(s, 15), fx.standing(s, 'optimates', -5)); } },
+      { label: 'Decline: you serve the Republic.', hint: () => 'His opinion −10', effect: (s) => { addOpinion(reigningPrinceps(s)!, -10); return fx.join(fx.standing(s, 'optimates', 8), fx.dignitas(s, 10)); } },
+    ],
+  },
+  court_suspicion: {
+    id: 'court_suspicion', image: '👁', title: () => 'Watched',
+    text: (s) => `Slaves you do not own linger by your door. Your letters arrive opened. ${shortName(reigningPrinceps(s)!)} suspects you.`,
+    valid: (s) => !!reigningPrinceps(s),
+    options: [
+      { label: 'Retire to your villa and grow roses.', hint: () => 'His opinion +20; influence halved', effect: (s) => { addOpinion(reigningPrinceps(s)!, 20); return fx.join(fx.influence(s, -Math.round(s.player.influence / 2)), fx.stress(s, -10)); } },
+      { label: 'Send him a lavish gift.', hint: () => '−50,000; his opinion +10', blocked: (s) => (s.player.money < 50_000 ? 'Not enough money' : null), effect: (s) => { addOpinion(reigningPrinceps(s)!, 10); return fx.money(s, -50_000); } },
+      { label: 'Let the plotters know you are listening.', hint: () => 'Leads to a conspiracy', effect: (s) => { s.pending.push({ eventId: 'court_plot', ctx: {} }); return 'Someone will come to you.'; } },
+    ],
+  },
+  court_plot: {
+    id: 'court_plot', image: '🗡', title: () => 'The Ides Come Again',
+    text: (s) => `Senators meet you in a bathhouse. They mean to kill ${shortName(reigningPrinceps(s)!)} at the games, and they want a consular to stand at their head when he falls.`,
+    valid: (s) => !!reigningPrinceps(s),
+    options: [
+      {
+        label: 'Join them, and lead.', hint: (s) => `Success ${pct(plotChance(s))}; then ${pct(acclaimChance(s))} that you are acclaimed`,
+        effect: (s) => {
+          const pr = reigningPrinceps(s)!;
+          if (rand(s) < plotChance(s)) {
+            killPerson(s, pr, ', stabbed at the games');
+            if (!s.player.achievements.includes('tyrannicide')) s.player.achievements.push('tyrannicide');
+            if (rand(s) < acclaimChance(s)) {
+              claimPurple(s);
+              s.player.achievements = s.player.achievements.filter((a) => a !== 'dynasty');
+              for (const a of ['princeps']) if (!s.player.achievements.includes(a)) s.player.achievements.push(a);
+              s.flags.legionLoyalty = 50; s.flags.senateFavour = 55;
+              return fx.join('The tyrant is dead. The Senate, then the legions, hail you as Princeps.', fx.dignitas(s, 100));
+            }
+            const next = strongmanCandidates(s).find((p) => p.familyId !== s.playerFamilyId);
+            if (next) { npcTakesPurple(s, next); next.opinion = Math.min(next.opinion, -10); }
+            return fx.join('The tyrant is dead — but the legions choose another master.', fx.dignitas(s, 20));
+          }
+          if (chance(s, 0.5)) { playerDies(s, 'executed for conspiracy'); return ''; }
+          addOpinion(pr, -40);
+          return fx.join('The plot is betrayed. You escape with your life.', exilePlayer(s, 10));
+        },
+      },
+      { label: 'Betray them to the Princeps.', hint: () => 'His opinion +40; optimates −10', effect: (s) => {
+        const pr = reigningPrinceps(s)!;
+        addOpinion(pr, 40);
+        const victims = Object.values(s.people).filter((p) => p.alive && p.senator && p.familyId !== s.playerFamilyId && p.opinion < 0);
+        const v = victims.length ? pick(s, victims) : undefined;
+        if (v) { killPerson(s, v, ', executed for conspiracy'); addRelation(s, v.familyId, -40); }
+        return fx.join(fx.dignitas(s, 20), fx.standing(s, 'optimates', -10), v ? `${shortName(v)} dies; his house will never forgive you.` : '');
+      } },
+      { label: 'Hear nothing. Say nothing.', effect: () => 'You go home and burn your letters.' },
+    ],
+  },
+};
+
+export function plotChance(s: GameState): number {
+  const allies = alliedFamilies(s).length;
+  return clamp(0.25 + stat(player(s), 'intrigue') * 0.03 + allies * 0.03 - ((reigningPrinceps(s)?.opinion ?? 0) > 0 ? 0.1 : 0), 0.1, 0.75);
+}
+export function acclaimChance(s: GameState): number {
+  return clamp(0.15 + (rankOf(s, player(s)) >= 4 ? 0.2 : 0) + s.player.popularity / 250 + Math.max(0, s.player.standing.optimates) / 400, 0.05, 0.8);
+}
+
+Object.assign(EVENTS, COURT_EVENTS);

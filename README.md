@@ -20,7 +20,7 @@ You can also download [`play/index.html`](play/index.html) and open it directly 
 
 - **Career:** real minimum ages, prerequisites and the two-year gap between curule offices; annual elections with a transparent breakdown of your strength and a projected win chance.
 - **Senate:** three factions and named senators who debate each motion in order of seniority. Speak with one of four rhetorical approaches, lobby, strike bargains (you'll owe a vote later), lend to senators so they vote your way, filibuster, veto as tribune, vote. Propose laws as consul, praetor or tribune, or set the agenda with decrees as consul.
-- **Offices you play:** stage the aedile's games, issue the praetor's edict and judge extortion trials, purge the Senate roll as censor.
+- **Offices you play:** quaestors and governors draw lots for their posts and provinces (swap them if you can); stage the aedile's games, issue the praetor's edict and judge extortion trials, purge the Senate roll as censor.
 - **Rival houses:** inherited enmities and blood feuds with houses that scheme against you; ancestors whose masks expect you to equal your father.
 - **21 laws, 14 decrees** that change grain, unrest, the treasury, stability, the army and even the rules of elections.
 - **A living world:** 36 historical gentes whose (fictional) members run for office, marry, have children, die and hold grudges.
@@ -28,6 +28,7 @@ You can also download [`play/index.html`](play/index.html) and open it directly 
 - **Courts:** plead cases, prosecute senators, stand trial for extortion or bribery — exile is real.
 - **Provinces & war:** govern justly or squeeze the province; seek battle; petition for a triumph.
 - **The fall of the Republic:** a stability model you can see and influence, crisis, civil war, crossing the Rubicon, the Principate.
+- **The imperial court:** as Princeps, choose a Praetorian Prefect, raise an heir and secure the succession (or fight for it), commend consuls, and face frontier wars, fires, informers and the guard's ambitions. As a senator under another man's rule, court his favour — or join the men with daggers.
 
 ## Development
 

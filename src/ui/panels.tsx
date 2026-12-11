@@ -1,3 +1,4 @@
+import { ACHIEVEMENTS } from '../engine/achievements';
 import { useState } from 'preact/hooks';
 import type { GameState } from '../engine/types';
 import { store } from './store';
@@ -80,6 +81,7 @@ export function Overview({ s }: { s: GameState }) {
         <div class="spread"><h3>Legacy of the House</h3><span class="tag gold">Legacy score {legacyScore(s).toLocaleString()}</span></div>
         <div class="small muted">Prestige of the house: {Math.round(fam.prestige)} · Triumphs: {p.triumphs} · Laws carried: {s.stats.lawsPassed} · Elections won/lost: {s.stats.electionsWon}/{s.stats.electionsLost}</div>
         <HouseAmbitions s={s} />
+        <Honours s={s} />
         {p.houseHistory.length > 0 && (
           <ul class="small" style={{ margin: '6px 0 0', paddingLeft: 18 }}>
             {p.houseHistory.slice(-8).reverse().map((h, i) => <li key={i}>{h}</li>)}
@@ -87,6 +89,18 @@ export function Overview({ s }: { s: GameState }) {
         )}
       </div>
     </div>
+  );
+}
+
+function Honours({ s }: { s: GameState }) {
+  const got = ACHIEVEMENTS.filter((a) => s.player.achievements.includes(a.id));
+  return (
+    <details class="small" style={{ marginTop: 6 }}>
+      <summary>Honours of the house: <b>{got.length}</b> of {ACHIEVEMENTS.length}{got.length ? ` — ${got.slice(-3).map((a) => a.name).join(', ')}` : ''}</summary>
+      <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>
+        {ACHIEVEMENTS.map((a) => <li key={a.id} class={s.player.achievements.includes(a.id) ? '' : 'muted'}>{s.player.achievements.includes(a.id) ? '★' : '☆'} <b>{a.name}</b> — {a.desc}</li>)}
+      </ul>
+    </details>
   );
 }
 

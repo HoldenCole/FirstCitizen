@@ -6,7 +6,13 @@ import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick, randInt } from './rng';
 import { addOpinion, addRelation, addStanding, fmtMoney, log, player, rankOf, shortName } from './util';
 import { makeDecreeMotion, openDebate } from './senate';
+import { giveCommand, provinceLabel, swapChance } from './military';
 import * as fx from './effects';
+
+/** A fellow holder of the office the player held last year (or holds now). */
+function colleagueOf(s: GameState, office: string): Person | undefined {
+  return Object.values(s.people).find((p) => p.alive && p.id !== s.playerId && p.offices.some((o) => o.office === office && o.year >= s.year - 1));
+}
 
 const holds = (s: GameState, o: string) => player(s).currentOffice === o;
 const inRome = (s: GameState) => (s.player.inRome && !player(s).exiled ? null : 'You must be in Rome.');
@@ -80,7 +86,7 @@ ACTIONS.push(
   {
     id: 'quaestor_skim', name: 'Skim the Accounts', category: 'office',
     desc: 'Who will notice a few thousand denarii in the treasury’s books? Possibly the next quaestor.',
-    visible: (s) => holds(s, 'quaestor'), blocked: inRome,
+    visible: (s) => holds(s, 'quaestor'), blocked: (s) => inRome(s) ?? (s.sflags.quaestorPost && s.sflags.quaestorPost !== 'urbanus' ? 'Only the urban quaestor keeps the treasury’s books.' : null),
     odds: (s) => fx.checkChance(s, 'intrigue', 8),
     run: (s) => {
       const take = randInt(s, 8, 30) * 1000;
@@ -90,6 +96,21 @@ ACTIONS.push(
       }
       s.player.repetundaeRisk += 20;
       return `${fx.money(s, take)} — but a clerk has noticed. Your enemies will hear of it (prosecution risk up).`;
+    },
+  },
+  {
+    id: 'quaestor_grain', name: 'Hasten the Grain Ships', category: 'office',
+    desc: 'As quaestor at Ostia you see the grain of Sicily and Africa into Rome’s granaries. Bully the shippers, inspect the scales.',
+    visible: (s) => holds(s, 'quaestor') && s.sflags.quaestorPost === 'ostiensis',
+    blocked: (s) => (s.flags.grainMonth === s.stats.monthsPlayed ? 'Once a month.' : null),
+    odds: (s) => fx.checkChance(s, 'stewardship', 7),
+    run: (s) => {
+      s.flags.grainMonth = s.stats.monthsPlayed;
+      if (fx.roll(s, fx.checkChance(s, 'stewardship', 7))) {
+        s.world.grain = clamp(s.world.grain + 4, 0, 100);
+        return fx.join('The convoys come in on time. (Grain +4)', fx.popularity(s, 2));
+      }
+      return 'Storms, sharp shippers and short measures. Nothing you do helps this month.';
     },
   },
   // ——— Praetor ———
@@ -230,7 +251,68 @@ ACTIONS.push(
   },
 );
 
+// ————————————————— Lots: quaestorian posts and provinces —————————————————
+const Q_POSTS: Record<string, { name: string; desc: string }> = {
+  urbanus: { name: 'Urban quaestor', desc: 'Keeper of the treasury in the Temple of Saturn: the public accounts pass through your hands.' },
+  ostiensis: { name: 'Quaestor at Ostia', desc: 'Guardian of the grain supply. If Rome eats, the people will remember who fed them.' },
+  militaris: { name: 'Quaestor to a consul', desc: 'Paymaster of a consular army: you learn war at a general’s side and share his glory.' },
+};
+
+/** Called when the player takes up the quaestorship. */
+export function quaestorLots(s: GameState): void {
+  const posts = Object.keys(Q_POSTS);
+  const drawn = pick(s, posts);
+  const alt = pick(s, posts.filter((p) => p !== drawn));
+  s.pending.push({ eventId: 'quaestor_lots', ctx: { drawn, alt } });
+}
+
+function takePost(s: GameState, post: string): string {
+  s.sflags.quaestorPost = post;
+  if (post === 'militaris') return fx.join(`You are ${Q_POSTS[post].name}.`, fx.improve(s, 'martial'), fx.dignitas(s, 8));
+  if (post === 'ostiensis') return `You are ${Q_POSTS[post].name}. (New duty: Hasten the Grain Ships)`;
+  return fx.join(`You are ${Q_POSTS[post].name}.`, fx.influence(s, 5), '(The accounts are yours to keep — or to skim.)');
+}
+
 const OFFICE_EVENTS: Record<string, EventDef> = {
+  quaestor_lots: {
+    id: 'quaestor_lots', image: '🎲', title: () => 'The Lot of the Quaestors',
+    text: (_s, c) => `The new quaestors draw lots for their duties. Yours: ${Q_POSTS[String(c.drawn)].name} — ${Q_POSTS[String(c.drawn)].desc}\n\nA colleague drew ${Q_POSTS[String(c.alt)].name}: ${Q_POSTS[String(c.alt)].desc}`,
+    options: [
+      { label: 'Accept the lot.', effect: (s, c) => takePost(s, String(c.drawn)) },
+      {
+        label: 'Arrange a swap with your colleague.', hint: (s, c) => `For ${Q_POSTS[String(c.alt)].name}: intrigue check ${Math.round(swapChance(s) * 100)}%; you will owe him a favour`,
+        effect: (s, c) => {
+          if (fx.roll(s, swapChance(s))) {
+            const col = colleagueOf(s, 'quaestor');
+            if (col) s.player.favours.push({ personId: col.id, dir: 'owed', year: s.year, reason: 'swapped quaestorian posts with you' });
+            return fx.join('Lots, like everything in Rome, can be renegotiated.', takePost(s, String(c.alt)));
+          }
+          return fx.join('Your colleague will not trade.', takePost(s, String(c.drawn)));
+        },
+      },
+    ],
+  },
+  province_lots: {
+    id: 'province_lots', image: '🎲', title: () => 'The Allotment of Provinces',
+    text: (s, c) => `Your year of office is over; the provinces are drawn by lot. The urn gives you ${provinceLabel(s, String(c.drawn))}.${c.alt ? `\n\nA colleague drew ${provinceLabel(s, String(c.alt))}.` : ''}\n\nSome men refuse a province altogether, preferring to stay at the centre of affairs in Rome.`,
+    options: [
+      { label: 'Accept the lot.', effect: (s, c) => giveCommand(s, c.rank === 'consul' ? 'consul' : 'praetor', String(c.drawn)) },
+      {
+        label: 'Arrange a swap with your colleague.', hint: (s, c) => (c.alt ? `For ${provinceLabel(s, String(c.alt))}: intrigue check ${Math.round(swapChance(s) * 100)}%; you will owe him a favour` : 'No other province to trade for'),
+        blocked: (_s, c) => (c.alt ? null : 'No other province is available.'),
+        effect: (s, c) => {
+          const rank = c.rank === 'consul' ? 'consul' : 'praetor';
+          if (fx.roll(s, swapChance(s))) {
+            const col = colleagueOf(s, rank);
+            if (col) s.player.favours.push({ personId: col.id, dir: 'owed', year: s.year, reason: 'swapped provinces with you' });
+            return fx.join('The swap is arranged.', giveCommand(s, rank, String(c.alt)));
+          }
+          return fx.join('Your colleague will not trade.', giveCommand(s, rank, String(c.drawn)));
+        },
+      },
+      { label: 'Decline a province and stay in Rome.', hint: () => 'Influence +10, dignitas −10: no command, no army', effect: (s) => fx.join('You stay in the city, at the heart of affairs.', fx.influence(s, 10), fx.dignitas(s, -10)) },
+    ],
+  },
   praetor_trial: {
     id: 'praetor_trial', image: '⚖', title: (s, c) => `The Case against ${shortName(s.people[String(c.def)])}`,
     valid: (s, c) => !!s.people[String(c.def)]?.alive && holds(s, 'praetor'),
