@@ -6,12 +6,13 @@ import { ACTIONS, actionBlocked, performAction, declareCandidacy, withdrawCandid
 import { STAT_KEYS, STAT_NAMES, STAT_LATIN, age, fmtMoney, fullName, player, rankOf, stat, netWorth, hasHeld, propertyValue, seatsFor, yearLabel, signed } from '../engine/util';
 import { ELECTED_OFFICES, OFFICES, RANKS, ELECTION_MONTH, DECLARE_BY_MONTH } from '../data/offices';
 import { MONTHS, PROPERTY_TYPES } from '../data/world';
+import { houseExpectation, nemesis, nemesisHead } from '../engine/houses';
 import { candidateScore, eligibility, projectedWinChance, projectRace, winChance } from '../engine/elections';
 import { propertyCapacity, stabilityTarget } from '../engine/turn';
 import { highestTitle, legacyScore } from '../engine/family';
 import { ERA_NAMES } from '../engine/era';
 import { FACTION_NAMES } from '../engine/senate';
-import { lawEnacted } from '../engine/util';
+import { lawEnacted, shortName } from '../engine/util';
 
 // ————————————————— Overview —————————————————
 export function Overview({ s }: { s: GameState }) {
@@ -78,11 +79,33 @@ export function Overview({ s }: { s: GameState }) {
       <div class="card">
         <div class="spread"><h3>Legacy of the House</h3><span class="tag gold">Legacy score {legacyScore(s).toLocaleString()}</span></div>
         <div class="small muted">Prestige of the house: {Math.round(fam.prestige)} · Triumphs: {p.triumphs} · Laws carried: {s.stats.lawsPassed} · Elections won/lost: {s.stats.electionsWon}/{s.stats.electionsLost}</div>
+        <HouseAmbitions s={s} />
         {p.houseHistory.length > 0 && (
           <ul class="small" style={{ margin: '6px 0 0', paddingLeft: 18 }}>
             {p.houseHistory.slice(-8).reverse().map((h, i) => <li key={i}>{h}</li>)}
           </ul>
         )}
+      </div>
+    </div>
+  );
+}
+
+function HouseAmbitions({ s }: { s: GameState }) {
+  const e = houseExpectation(s);
+  const foe = nemesis(s);
+  const head = nemesisHead(s);
+  const a = age(s, player(s));
+  return (
+    <div class="grid2" style={{ marginTop: 8 }}>
+      {e && (
+        <div class="small" data-tip={e.why}>
+          <b>The ancestors expect:</b> {e.met ? 'nothing more — you have surpassed them all.' : `${OFFICES[e.office].name} by age ${e.byAge}`}{' '}
+          {!e.met && <span class={a > e.byAge ? 'tag red' : a > e.byAge - 4 ? 'tag gold' : 'tag green'}>{a > e.byAge ? 'overdue' : a > e.byAge - 4 ? 'time is short' : 'on track'}</span>}
+          <div class="muted">{e.why}</div>
+        </div>
+      )}
+      <div class="small">
+        <b>Blood feud:</b> {foe ? <><span class="bad">the {foe.nomen}</span>{head ? `, led by ${shortName(head)}` : ''} (relation {Math.round(foe.relation)}). They scheme against you; reconcile or dig for dirt (Actions).</> : <span class="muted">none. A house that comes to hate you (relation below −30) may swear a feud.</span>}
       </div>
     </div>
   );
@@ -118,6 +141,10 @@ export function nextGoals(s: GameState): string[] {
   if (!pc.spouseId && a >= 18) out.push('You are unmarried. A good marriage brings a dowry, an alliance and heirs (Family page).');
   if (pc.spouseId && !pc.childrenIds.some((id) => s.people[id]?.alive && s.people[id].gender === 'm') && a > 30) out.push('You have no living son. Without an heir your house will die with you — consider adoption.');
   if (a < 30 && !hasHeld(pc, 'quaestor')) out.push('Build your name: plead cases, study rhetoric, serve as military tribune. The quaestorship opens at 30.');
+  const exp = houseExpectation(s);
+  if (exp && !exp.met && a >= exp.byAge - 6) out.push(`Your house expects you to be ${OFFICES[exp.office].name} by ${exp.byAge}${a > exp.byAge ? ' — you are overdue' : ''}.`);
+  const foe = nemesis(s);
+  if (foe) out.push(`You are in a blood feud with the ${foe.nomen}. Expect sabotage at elections and in the Senate.`);
   if (p.stress > 70) out.push('Your stress is dangerously high. Rest in the country.');
   if (p.money < 0) out.push('You are in debt! Sell property or cut costs before creditors act.');
   if (pc.currentOffice && OFFICES[pc.currentOffice]?.canPropose) out.push('Your office lets you propose laws (Actions → Propose a Law).');

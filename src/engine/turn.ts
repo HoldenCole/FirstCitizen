@@ -16,6 +16,7 @@ import { absMonth } from './courts';
 import { upkeepPerMonth } from './actions';
 import { npcYearly } from './npc';
 import { checkEra } from './era';
+import { expectationsYearly, feudMonthly } from './houses';
 
 export interface MonthReport {
   income: number;
@@ -199,6 +200,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   }
 
   // —— Era checks (crisis, civil war, principate) ——
+  feudMonthly(s);
   checkEra(s);
 
   // —— New month: schedule Senate business, reset actions ——
@@ -224,7 +226,7 @@ function worldMonthly(s: GameState): void {
   w.grain = clamp(w.grain + (s.month >= 7 && s.month <= 9 ? 1.5 : -0.6) + gauss(s) * 1.2 - (w.wars.some((x) => x.province === 'sicilia' || x.province === 'africa') ? 1.5 : 0), 0, 100);
   // unrest follows hunger and land
   const years = s.stats.monthsPlayed / 12;
-  const targetUnrest = 22 + (50 - w.grain) * 0.6 + (lawEnacted(s, 'lex_agraria') ? -10 : 8 + Math.min(12, years * 0.12)) + w.corruption * 0.15;
+  const targetUnrest = 22 + (50 - w.grain) * 0.6 + (lawEnacted(s, 'lex_agraria') ? -10 : 12 + Math.min(20, years * 0.3)) + w.corruption * 0.15;
   w.plebUnrest = clamp(w.plebUnrest + (targetUnrest - w.plebUnrest) * 0.03 + gauss(s) * 0.6, 0, 100);
   const targetAllies = lawEnacted(s, 'lex_civitate') ? 10 : Math.min(85, 40 + years * 0.45);
   w.alliesDiscontent = clamp(w.alliesDiscontent + (targetAllies - w.alliesDiscontent) * 0.01 + gauss(s) * 0.3, 0, 100);
@@ -239,7 +241,10 @@ function worldMonthly(s: GameState): void {
   // Stability seeks a target set by the Republic's ills. Latent strain (latifundia, professional
   // armies, the spoils of empire) grows with time, so the Republic decays unless actively repaired.
   w.stability = clamp(w.stability + (stabilityTarget(s) - w.stability) * 0.03 + gauss(s) * 0.4, 0, 100);
-  w.corruption = clamp(w.corruption + 0.04, 0, 100);
+  // the spoils of empire corrupt: corruption seeks a rising level; reform laws lower it for good
+  const lawCorruption = s.laws.reduce((a, l) => a + (LAWS[l.id].onEnact.corruption ?? 0) * 0.6, 0);
+  const targetCorruption = clamp(35 + Math.min(25, years * 0.35) + lawCorruption, 5, 95);
+  w.corruption = clamp(w.corruption + (targetCorruption - w.corruption) * 0.015, 0, 100);
   w.militaryStrength = clamp(w.militaryStrength + (55 - w.militaryStrength) * 0.01, 0, 100);
   if (w.treasury < 0) w.militaryStrength = clamp(w.militaryStrength - 0.3, 0, 100);
 }
@@ -258,7 +263,7 @@ export function stabilityParts(s: GameState): StabilityPart[] {
     { label: 'Slave unrest', value: -Math.max(0, w.slaveUnrest - 50) * 0.3 },
     { label: 'Wars', value: -w.wars.reduce((a, x) => a + x.severity, 0) * 2.5 },
     { label: 'Empty treasury', value: w.treasury < 0 ? -Math.min(12, 3 + -w.treasury / 1_000_000) : 0 },
-    { label: 'Strain of empire (grows with time)', value: -Math.min(16, years * 0.18) },
+    { label: 'Strain of empire (grows with time)', value: -Math.min(30, years * 0.4) },
     { label: 'Professional armies loyal to generals', value: lawEnacted(s, 'lex_militaris') ? -6 : 0 },
     { label: 'Laws in force', value: s.laws.reduce((a, l) => a + (LAWS[l.id].onEnact.stability ?? 0) * 0.5, 0) },
   ];
@@ -292,6 +297,7 @@ function newYear(s: GameState): void {
   yearlyWars(s);
   updateSeats(s);
   npcYearly(s);
+  expectationsYearly(s);
   // sons coming of age
   for (const k of playerFamilyMembers(s)) {
     if (k.gender === 'm' && age(s, k) === 16 && player(s).childrenIds.includes(k.id) && !s.flags[`coa_${k.id}`]) {

@@ -228,6 +228,16 @@ export function createNewGame(opts: NewGameOptions): GameState {
   });
   s.playerId = pc.id;
   fam.headId = pc.id;
+  // Old houses inherit old enmities (inimicitiae) from the father's generation
+  if (bg.prestige >= 30) {
+    const foe = pick(s, Object.values(s.families).filter((f) => !f.isPlayer && f.prestige >= 30));
+    if (foe) {
+      foe.relation = -32;
+      s.sflags.inheritedFoe = foe.id;
+      s.sflags.nemesis = foe.id;
+      for (const p of Object.values(s.people)) if (p.familyId === foe.id) p.opinion = -32 + randInt(s, -8, 8);
+    }
+  }
   // Widowed mother and maybe siblings
   const motherGens = pick(s, GENTES);
   const mother = makePerson(s, { familyId: fam.id, gender: 'f', birthYear: s.year - randInt(s, 34, 42), nomen: femaleName(motherGens.nomen), opinion: 80 });

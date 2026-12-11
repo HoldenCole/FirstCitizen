@@ -105,6 +105,7 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     if (favoured > 20) parts.push(['Faction support', Math.round(favoured / 10)]);
     const debtors = debtorSenators(s);
     if (debtors >= 5 && def.assembly === 'centuriate') parts.push(['Debtors among the knights and senators', Math.min(8, Math.round(debtors / 6))]);
+    if (s.flags.rivalOpposed === s.year && s.sflags.nemesis) parts.push([`The ${s.families[s.sflags.nemesis]?.nomen ?? 'rival'} back your opponent`, -6]);
     const losses = (s.flags[`repulsaYear_${office}`] ?? -9999) >= s.year - 8 ? s.flags[`repulsa_${office}`] ?? 0 : 0;
     if (losses > 0) parts.push([`Past defeats (repulsa ×${losses})`, -Math.min(15, losses * 5)]);
     if (s.difficulty === 'easy') parts.push(['Fortuna (easy)', 6]);
@@ -267,6 +268,13 @@ export function holdElections(s: GameState): void {
         s.pending.push({ eventId: 'election_won', ctx: { office, place, of: res.ranking.length } });
         // endorsing families are pleased
         for (const f of cand.endorsements) addRelation(s, f, 5);
+        // the man who missed the last seat blames you, and his house with him
+        const loser = res.ranking[res.winners.length];
+        const lp = loser && s.people[loser.id];
+        if (lp && lp.id !== pc.id) {
+          lp.opinion = Math.max(-100, lp.opinion - 20);
+          addRelation(s, lp.familyId, office === 'consul' || office === 'censor' ? -12 : -6);
+        }
         // A defeated rival may drag a big spender into the bribery court
         const exposure = cand.spent / 150_000 * (lawEnacted(s, 'lex_ambitus') ? 2 : 1);
         if (cand.spent > 15_000 && chance(s, Math.min(0.65, exposure))) s.pending.push({ eventId: 'prosecuted', ctx: { charge: 'ambitus' } });
