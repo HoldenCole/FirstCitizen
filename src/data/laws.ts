@@ -192,5 +192,11 @@ export const DECREES: Record<string, DecreeDef> = {
   games: { id: 'games', name: 'Votive Games', desc: 'Fund public games in thanks to the gods.', stance: { optimates: 0.0, populares: 0.5, moderates: 0.3 } },
   peace: { id: 'peace', name: 'Sue for Peace', desc: 'Accept terms and end a costly war.', stance: { optimates: -0.2, populares: 0.2, moderates: 0.4 } },
   recall: { id: 'recall', name: 'Recall a Governor', desc: 'Strip a commander of his province and order him home.', stance: { optimates: 0.3, populares: -0.1, moderates: 0.2 } },
+  embassy: { id: 'embassy', name: 'Receive a Royal Embassy', desc: 'A client king sends envoys and gold, asking to be named Friend and Ally of the Roman People.', stance: { optimates: 0.25, populares: -0.1, moderates: 0.5 } },
+  temple: { id: 'temple', name: 'Dedicate a Temple', desc: 'A general asks the Senate to fund the temple he vowed on the battlefield.', stance: { optimates: 0.4, populares: 0.1, moderates: 0.35 } },
+  censure: { id: 'censure', name: 'Censure a Former Governor', desc: 'Provincials have sent envoys to complain of a former governor’s greed and cruelty.', stance: { optimates: 0, populares: 0, moderates: 0.2 } },
+  colony: { id: 'colony', name: 'Found a Colony', desc: 'Settle Roman citizens on public land abroad.', stance: { optimates: -0.25, populares: 0.65, moderates: 0.3 } },
+  expel_greeks: { id: 'expel_greeks', name: 'Expel the Greek Rhetoricians', desc: 'Old Romans say Greek teachers soften the youth. Banish the philosophers and rhetoricians from the city.', stance: { optimates: 0.45, populares: 0.05, moderates: -0.35 } },
+  prorogue: { id: 'prorogue', name: 'Prorogue a Command', desc: 'Extend a governor’s imperium for another year so he can finish his work.', stance: { optimates: 0, populares: 0, moderates: 0.2 } },
   dictator: { id: 'dictator', name: 'Name a Dictator', desc: 'Appoint a dictator for six months to meet the emergency.', stance: { optimates: 0.3, populares: -0.3, moderates: 0.1 } },
 };

@@ -7,7 +7,7 @@ import {
 } from '../engine/senate';
 import { DECREES, LAWS } from '../data/laws';
 import { MONTHS } from '../data/world';
-import { player, shortName, yearLabel, rankOf, stat } from '../engine/util';
+import { debtorSenators, player, shortName, yearLabel, rankOf, stat } from '../engine/util';
 import { OFFICES } from '../data/offices';
 
 function stanceWord(v: number): string {
@@ -52,6 +52,7 @@ export function Senate({ s }: { s: GameState }) {
             </div>
           </div>
           <p class="small">{m.kind === 'decree' ? DECREES[m.decreeId!].desc : LAWS[m.lawId!].desc}</p>
+          {m.params?.effects && <p class="small"><b>If passed:</b> {String(m.params.effects)}</p>}
           {m.lawId && <p class="small"><b>Effects:</b> {m.kind === 'repeal' ? 'Reverses: ' : ''}{LAWS[m.lawId].effectsText}</p>}
           <MotionSupport s={s} />
           {canAttend || (tribune && s.player.inRome) ? (
@@ -168,6 +169,7 @@ function MotionSupport({ s }: { s: GameState }) {
           {FACTIONS.map((f: Faction) => (
             <tr key={f}><td>{FACTION_NAMES[f]}</td><td class="small">{stanceWord(st[f])}</td><td class="small">{Math.round(m.support[f] * 100)}% support</td></tr>
           ))}
+          {debtorSenators(s) > 0 && <tr><td>Your debtors</td><td class="small">{debtorSenators(s)} senators</td><td class="small">{m.playerStance || m.proposerId === s.playerId ? `vote ${m.playerStance ?? 'for'} with you (counted above)` : 'will vote as you vote'}</td></tr>}
           {m.lawId && <tr><td>The People</td><td class="small">{stanceWord(m.kind === 'repeal' ? -LAWS[m.lawId].plebs : LAWS[m.lawId].plebs)}</td><td class="small">must also approve in the assembly</td></tr>}
         </tbody>
       </table>

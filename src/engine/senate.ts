@@ -1,8 +1,9 @@
 import type { Faction, GameState, Motion, Person } from './types';
 import { DECREES, LAWS } from '../data/laws';
+import { endCommand } from './military';
 import { chance, clamp, gauss, pick, rand } from './rng';
 import {
-  addOpinion, addRelation, addStanding, applyWorldDeltas, currentOfficeHolders, lawEnacted, log, newId, player,
+  addOpinion, addRelation, addStanding, applyWorldDeltas, currentOfficeHolders, debtorSenators, lawEnacted, log, newId, player,
   rankOf, shortName, stat,
 } from './util';
 
@@ -46,6 +47,106 @@ export function makeDecreeMotion(s: GameState, decreeId: string, proposer: Perso
   };
 }
 
+const KINGDOMS: [string, string][] = [
+  ['Numidia', 'King Micipsa'], ['Pontus', 'King Mithridates'], ['Bithynia', 'King Nicomedes'], ['Egypt', 'King Ptolemy'],
+  ['Cappadocia', 'King Ariarathes'], ['Pergamum', 'the heirs of Attalus'], ['Mauretania', 'King Bocchus'], ['Judaea', 'the High Priest Hyrcanus'],
+];
+const GODS = ['Hercules Victor', 'Mars Ultor', 'Fortuna Equestris', 'Juno Regina', 'Castor and Pollux', 'Honos et Virtus', 'Concordia', 'Diana'];
+const COLONIES = ['Narbo Martius', 'Junonia at Carthage', 'Neptunia at Tarentum', 'Eporedia', 'Scolacium', 'Fabrateria', 'Aquae Sextiae', 'Dertona'];
+
+/** A faction's stance toward a man: their standing with him, mapped to -1..1. */
+function stanceToward(s: GameState, p: Person): Record<Faction, number> {
+  const out = {} as Record<Faction, number>;
+  for (const f of FACTIONS) {
+    if (p.id === s.playerId) out[f] = clamp(s.player.standing[f] / 60, -0.9, 0.9);
+    else out[f] = p.faction === f ? 0.6 : (p.faction === 'optimates' && f === 'populares') || (p.faction === 'populares' && f === 'optimates') ? -0.4 : 0.05;
+  }
+  return out;
+}
+
+function withStance(s: GameState, m: Motion, stance: Record<Faction, number>): Motion {
+  m.support = baseSupport(stance, s);
+  return m;
+}
+
+/** Ordinary senatorial business: embassies, temples, colonies, censures, commands. */
+function routineBusiness(s: GameState, presiding: Person): void {
+  const w = s.world;
+  const cmd = s.player.command;
+  const options: [number, () => Motion | undefined][] = [];
+  // The player's own command comes before the House
+  if (cmd && cmd.untilYear === s.year && s.month >= 6) {
+    options.push([4, () => {
+      const m = makeDecreeMotion(s, 'prorogue', presiding, { target: s.playerId, effects: `Your command in ${cmd.province} is extended by a year (to ${yearLabelShort(cmd.untilYear + 1)}).` }, `Prorogue the Command of ${shortName(player(s))}`);
+      const st = stanceToward(s, player(s));
+      const war = cmd.war ? 0.25 : 0;
+      return withStance(s, m, { optimates: st.optimates + war, moderates: st.moderates + war, populares: st.populares + war });
+    }]);
+  }
+  if (cmd) {
+    const war = w.wars.find((x) => x.id === cmd.war);
+    const hostile = (presiding.opinion ?? 0) < -15 || presiding.faction !== player(s).faction;
+    const misrule = s.player.repetundaeRisk > 35 || (war && war.progress < -45);
+    if (misrule && hostile) {
+      options.push([5, () => {
+        const m = makeDecreeMotion(s, 'recall', presiding, { target: s.playerId, effects: 'Your command ends at once and you return to Rome — without a triumph.' }, `Recall ${shortName(player(s))} from ${cmd.province}`);
+        const st = stanceToward(s, player(s));
+        return withStance(s, m, { optimates: -st.optimates + 0.2, moderates: -st.moderates + 0.2, populares: -st.populares + 0.2 });
+      }]);
+    }
+  }
+  // A losing war: accept terms?
+  const losing = w.wars.find((x) => x.progress < -40 && s.year - x.startedYear >= 3);
+  if (losing) options.push([3, () => makeDecreeMotion(s, 'peace', presiding, { war: losing.id, effects: `Ends the war against ${losing.name}. Stability −3, military strength −4; the Optimates will call it a disgrace.` }, `Accept Terms from ${losing.name}`)]);
+  // Client kings
+  options.push([2, () => {
+    const [kingdom, king] = pick(s, KINGDOMS);
+    return makeDecreeMotion(s, 'embassy', presiding, { kingdom, effects: `Italian allies' discontent −2, military strength +3, treasury +250,000 in royal gifts. Corruption +2: the envoys' gold finds its way into senatorial purses.` }, `Name ${king} of ${kingdom} Friend and Ally`);
+  }]);
+  // Temples vowed by triumphant generals
+  const generals = Object.values(s.people).filter((p) => p.alive && p.id !== s.playerId && p.gender === 'm' && p.senator && (p.offices.some((o) => o.office === 'consul' || o.office === 'praetor')) && s.year - (p.offices[p.offices.length - 1]?.year ?? -9999) <= 4);
+  if (generals.length) options.push([2, () => {
+    const g = pick(s, generals);
+    const god = pick(s, GODS);
+    const m = makeDecreeMotion(s, 'temple', presiding, { general: g.id, effects: `Treasury −500,000; stability +2; ${shortName(g)} gains dignitas (+20).` }, `Build ${shortName(g)}'s Temple of ${god}`);
+    const st = stanceToward(s, g);
+    return withStance(s, m, { optimates: 0.3 + st.optimates * 0.4, moderates: 0.35 + st.moderates * 0.3, populares: 0.1 + st.populares * 0.4 });
+  }]);
+  // Censure of a former governor
+  const exGovernors = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.id !== s.playerId && p.gender === 'm' && p.offices.some((o) => (o.office === 'praetor' || o.office === 'consul') && s.year - o.year <= 6 && s.year - o.year >= 1));
+  if (exGovernors.length && w.corruption > 15) options.push([2.5, () => {
+    const t = pick(s, exGovernors);
+    const fam = s.families[t.familyId];
+    const m = makeDecreeMotion(s, 'censure', presiding, { target: t.id, effects: `Corruption −4; ${shortName(t)} is disgraced (−80 dignitas) and may flee into exile. The ${fam.nomen} will remember how you voted.` }, `Censure ${shortName(t)} for Misgovernment`);
+    const st = stanceToward(s, t);
+    return withStance(s, m, { optimates: -st.optimates * 0.6 + 0.1, moderates: -st.moderates * 0.6 + 0.15, populares: -st.populares * 0.6 + 0.1 });
+  }]);
+  // Colonies when the city is crowded and angry
+  if (w.plebUnrest > 35 && w.treasury > 1_000_000) options.push([2, () => {
+    const place = pick(s, COLONIES);
+    return makeDecreeMotion(s, 'colony', presiding, { place, effects: 'Plebeian unrest −6; allies’ discontent −2; treasury −600,000.' }, `Found a Colony at ${place}`);
+  }]);
+  // Moral panics
+  if ((s.flags.lastExpulsion ?? -9999) < s.year - 25) options.push([0.6, () => makeDecreeMotion(s, 'expel_greeks', presiding, { effects: 'Stability +1. Cultured men resent it: Moderate standing suffers for those who vote for it.' })]);
+  // Thanksgiving games
+  options.push([1.2, () => makeDecreeMotion(s, 'games', presiding, { god: pick(s, GODS), effects: 'Treasury −300,000; plebeian unrest −4.' }, `Votive Games for ${pick(s, GODS)}`)]);
+
+  const total = options.reduce((a, [wt]) => a + wt, 0);
+  let r = rand(s) * total;
+  for (const [wt, make] of options) {
+    r -= wt;
+    if (r <= 0) {
+      const m = make();
+      if (m) s.senate.motion = m;
+      return;
+    }
+  }
+}
+
+function yearLabelShort(y: number): string {
+  return y < 0 ? `${-y} BC` : `AD ${y}`;
+}
+
 /** Pick what comes before the Senate this month (if the player is not the presiding consul with their own agenda). */
 export function scheduleMotion(s: GameState): void {
   if (s.senate.motion) return;
@@ -82,7 +183,7 @@ export function scheduleMotion(s: GameState): void {
   // Most months bring routine business; great reforms are rare.
   const pace = s.era === 'crisis' ? 0.4 : 0.28;
   if (!chance(s, pace)) {
-    if (chance(s, 0.25)) s.senate.motion = makeDecreeMotion(s, 'games', presiding, {}, 'Votive Games for Jupiter');
+    if (chance(s, 0.45)) routineBusiness(s, presiding);
     return;
   }
   const proposers = [presiding, ...currentOfficeHolders(s, 'praetor'), ...currentOfficeHolders(s, 'tribune_plebs')].filter((p) => p.id !== s.playerId);
@@ -213,12 +314,19 @@ export function lobby(s: GameState, f: Faction, stance: 'for' | 'against'): stri
   return `You call in favours among the ${FACTION_NAMES[f]}. Roughly ${Math.round(eff * s.senate.seats[f])} senators reconsider.`;
 }
 
-export function projectedVotes(s: GameState, m: Motion): [number, number] {
+export function projectedVotes(s: GameState, m: Motion, vote?: 'for' | 'against' | 'abstain'): [number, number] {
   let yes = 0;
   let total = 0;
   for (const f of FACTIONS) {
     yes += s.senate.seats[f] * m.support[f];
     total += s.senate.seats[f];
+  }
+  // senators in the player's debt vote as their creditor does
+  const dir = vote && vote !== 'abstain' ? vote : m.playerStance ?? (m.proposerId === s.playerId ? 'for' : undefined);
+  const debtors = debtorSenators(s);
+  if (dir && debtors) {
+    const share = yes / total;
+    yes += dir === 'for' ? debtors * (1 - share) : -debtors * share;
   }
   return [Math.round(yes), Math.round(total - yes)];
 }
@@ -274,7 +382,7 @@ export function resolveMotion(s: GameState, playerVote: 'for' | 'against' | 'abs
   }
   // last-minute drift
   for (const f of FACTIONS) m.support[f] = clamp(m.support[f] + gauss(s) * 0.03, 0, 1);
-  let [yes, no] = projectedVotes(s, m);
+  let [yes, no] = projectedVotes(s, m, playerVote);
   let passed = yes > no;
   // Laws must also pass the assembly
   let assemblyNote = '';
@@ -306,6 +414,16 @@ export function resolveMotion(s: GameState, playerVote: 'for' | 'against' | 'abs
     const winning = (playerVote === 'for') === passed;
     if (m.playerSpoke && winning) pc.dignitas += 3;
   }
+
+  // Votes on a man's fate are remembered by his house
+  const targetId = m.params?.target ?? m.params?.general;
+  if (m.kind === 'decree' && typeof targetId === 'string' && targetId !== s.playerId && playerVote !== 'abstain' && s.people[targetId]) {
+    const t = s.people[targetId];
+    const friendly = (m.decreeId === 'censure') === (playerVote === 'against');
+    addOpinion(t, friendly ? 15 : -20);
+    addRelation(s, t.familyId, friendly ? 4 : -6);
+  }
+  if (m.decreeId === 'expel_greeks' && playerVote === 'for') addStanding(s, 'moderates', -3);
 
   if (passed) {
     log(s, `PASSED${assemblyNote}: ${m.title} (${yes}–${no}).`, playerProposed ? 'good' : 'politics');
@@ -400,9 +518,59 @@ function enactDecree(s: GameState, m: Motion): void {
       if (war) {
         w.wars = w.wars.filter((x) => x !== war);
         w.stability = clamp(w.stability - 3, 0, 100);
+        w.militaryStrength = clamp(w.militaryStrength - 4, 0, 100);
+        if (s.player.command?.war === war.id) s.player.command.war = undefined;
       }
       break;
     }
+    case 'embassy':
+      w.alliesDiscontent = clamp(w.alliesDiscontent - 2, 0, 100);
+      w.militaryStrength = clamp(w.militaryStrength + 3, 0, 100);
+      w.corruption = clamp(w.corruption + 2, 0, 100);
+      w.treasury += 250_000;
+      break;
+    case 'temple': {
+      w.treasury -= 500_000;
+      w.stability = clamp(w.stability + 2, 0, 100);
+      const g = s.people[String(m.params?.general ?? '')];
+      if (g) g.dignitas += 20;
+      break;
+    }
+    case 'colony':
+      w.treasury -= 600_000;
+      w.plebUnrest = clamp(w.plebUnrest - 6, 0, 100);
+      w.alliesDiscontent = clamp(w.alliesDiscontent - 2, 0, 100);
+      break;
+    case 'expel_greeks':
+      s.flags.lastExpulsion = s.year;
+      w.stability = clamp(w.stability + 1, 0, 100);
+      log(s, 'The Greek rhetoricians are given thirty days to leave the city.', 'politics');
+      break;
+    case 'censure': {
+      w.corruption = clamp(w.corruption - 4, 0, 100);
+      const t = s.people[String(m.params?.target ?? '')];
+      if (t) {
+        t.dignitas = Math.max(0, t.dignitas - 80);
+        if (chance(s, 0.35)) {
+          t.exiled = true;
+          log(s, `${shortName(t)} chooses exile rather than face the courts.`, 'politics');
+        }
+      }
+      break;
+    }
+    case 'prorogue':
+      if (s.player.command && m.params?.target === s.playerId) {
+        s.player.command.untilYear += 1;
+        log(s, `Your imperium is prorogued: you hold your command for another year.`, 'good');
+      }
+      break;
+    case 'recall':
+      if (s.player.command && m.params?.target === s.playerId) {
+        delete s.flags.wonWarAsCommander;
+        log(s, `The Senate recalls you. A lictor arrives with the decree; you hand over your legions.`, 'bad');
+        endCommand(s);
+      }
+      break;
   }
 }
 

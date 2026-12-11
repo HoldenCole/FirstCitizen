@@ -110,6 +110,9 @@ export function nextGoals(s: GameState): string[] {
   else if (s.month <= DECLARE_BY_MONTH && !pc.exiled && !p.command) {
     const el = ELECTED_OFFICES.filter((o) => eligibility(s, pc, o).ok);
     if (el.length) out.push(`You may declare candidacy for ${el.map((o) => OFFICES[o].name).join(', ')} (Career page) before ${MONTHS[DECLARE_BY_MONTH + 1]}.`);
+  } else if (!pc.exiled && !p.command) {
+    const next = ELECTED_OFFICES.filter((o) => eligibility(s, pc, o, s.year + 1).ok);
+    if (next.length) out.push(`Next year you may stand for ${next.map((o) => OFFICES[o].name).join(', ')}. Declare on the Career page between ${MONTHS[0]} and ${MONTHS[DECLARE_BY_MONTH]}; build dignitas and clients meanwhile.`);
   }
   if (pc.senator && s.senate.motion && p.inRome) out.push(`The Senate is debating "${s.senate.motion.title}". Speak and vote on the Senate page.`);
   if (!pc.spouseId && a >= 18) out.push('You are unmarried. A good marriage brings a dowry, an alliance and heirs (Family page).');

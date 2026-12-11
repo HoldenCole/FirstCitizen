@@ -3,7 +3,7 @@ import { OFFICES } from '../data/offices';
 import { LAWS } from '../data/laws';
 import { chance, clamp, rand, randInt } from './rng';
 import {
-  addOpinion, addRelation, age, fmtMoney, lawEnacted, log, player, rankOf, shortName, stat, STAT_NAMES, propertyValue,
+  addOpinion, addRelation, age, debtorSenators, fmtMoney, lawEnacted, log, player, rankOf, shortName, stat, STAT_NAMES, propertyValue,
 } from './util';
 import { PROPERTY_TYPES } from '../data/world';
 import * as fx from './effects';
@@ -63,6 +63,10 @@ const notInRome = (s: GameState): string | null => {
   if (!s.player.inRome) return 'You are away from Rome.';
   return null;
 };
+
+function debtorsAfter(book: number): number {
+  return book <= 0 ? 0 : Math.min(90, Math.floor(Math.sqrt(book / 20_000) * 4));
+}
 
 export function upkeepPerMonth(s: GameState): number {
   const r = rankOf(s, player(s));
@@ -352,6 +356,33 @@ export const ACTIONS: ActionDef[] = [
       fam.prestige += Math.round(2 * Math.sqrt(scale) * 2);
       s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(player(s))} built ${v >= 1_200_000 ? 'a basilica' : v >= 400_000 ? 'a portico' : 'restored a temple'} for the Roman people.`);
       return `The work begins. Generations will see your name carved in stone. ${fx.dignitas(s, Math.round(20 * Math.sqrt(scale)))}, ${fx.popularity(s, Math.round(5 * Math.sqrt(scale)))}, house prestige up.`;
+    },
+  },
+  {
+    id: 'lend_senators', name: 'Lend to Senators', category: 'politics', desc: 'Half the Senate lives beyond its means. Lend at easy interest, and a debtor learns to vote as his creditor wishes.',
+    visible: (s) => player(s).senator || (s.flags.loanBook ?? 0) > 0,
+    blocked: (s) => notInRome(s),
+    arg: {
+      kind: 'amount', label: 'Your loan book',
+      options: (s) => {
+        const book = s.flags.loanBook ?? 0;
+        const opts = [100_000, 500_000, 2_000_000].map((v) => ({ value: String(v), label: `Lend ${fmtMoney(v)} denarii — about ${debtorsAfter(book + v) - debtorSenators(s)} more senators in your debt`, disabled: s.player.money < v ? 'Not enough money' : undefined }));
+        if (book > 0) opts.push({ value: 'call', label: `Call in your loans — recover ~${fmtMoney(Math.round(book * 0.85))} denarii; your ${debtorSenators(s)} debtors will hate you`, disabled: undefined });
+        return opts;
+      },
+    },
+    run: (s, amt) => {
+      const book = s.flags.loanBook ?? 0;
+      if (amt === 'call') {
+        const back = Math.round(book * 0.85);
+        const n = debtorSenators(s);
+        s.flags.loanBook = 0;
+        return `You call in your debts. Senators sell their villas to pay you. ${fx.money(s, back)}, ${fx.standing(s, 'optimates', -Math.round(n / 6))}, ${fx.standing(s, 'moderates', -Math.round(n / 8))}, ${fx.influence(s, -Math.round(n / 4))}`;
+      }
+      const v = Number(amt);
+      const before = debtorSenators(s);
+      s.flags.loanBook = book + v;
+      return `${fx.money(s, -v)}. ${debtorSenators(s) - before} more senators now owe you money — ${debtorSenators(s)} in all. They will vote with you, and you earn ~4.8% a year (some will default). ${fx.influence(s, Math.round(v / 50_000))}`;
     },
   },
   {
