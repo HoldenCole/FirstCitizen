@@ -1,0 +1,275 @@
+// Duties of office: each magistracy has its own decisions, so holding office is something
+// you play rather than a rank you wear.
+import type { GameState, Person } from './types';
+import { ACTIONS } from './actions';
+import { EVENTS, type EventDef } from './events';
+import { chance, clamp, pick, randInt } from './rng';
+import { addOpinion, addRelation, addStanding, fmtMoney, log, player, rankOf, shortName } from './util';
+import { makeDecreeMotion, openDebate } from './senate';
+import * as fx from './effects';
+
+const holds = (s: GameState, o: string) => player(s).currentOffice === o;
+const inRome = (s: GameState) => (s.player.inRome && !player(s).exiled ? null : 'You must be in Rome.');
+const onceAYear = (s: GameState, key: string) => (s.flags[`${key}_${s.year}`] ? 'Already done this year.' : null);
+const markYear = (s: GameState, key: string) => {
+  s.flags[`${key}_${s.year}`] = 1;
+};
+
+
+function exGovernors(s: GameState): Person[] {
+  return Object.values(s.people).filter((p) => p.alive && !p.exiled && p.id !== s.playerId && p.gender === 'm' && p.offices.some((o) => (o.office === 'praetor' || o.office === 'consul') && s.year - o.year <= 8 && s.year - o.year >= 1));
+}
+
+const CONSUL_DECREES: { id: string; title: (s: GameState) => string; ok: (s: GameState) => boolean; params: (s: GameState) => Record<string, string | number> }[] = [
+  {
+    id: 'raise_legions', ok: (s) => s.world.wars.length > 0 && s.world.treasury > 1_200_000,
+    title: (s) => `Raise Legions for the war against ${worstWar(s)?.name ?? 'the enemy'}`,
+    params: (s) => ({ war: worstWar(s)?.id ?? '', effects: 'Treasury −1,200,000; military strength +12; the war goes better (+15).' }),
+  },
+  { id: 'buy_grain', ok: (s) => s.world.grain < 60 && s.world.treasury > 900_000, title: () => 'Emergency Grain Purchase', params: () => ({ effects: 'Treasury −900,000; grain +30; plebeian unrest −6.' }) },
+  { id: 'colony', ok: (s) => s.world.treasury > 600_000, title: () => 'Found a Colony', params: () => ({ effects: 'Plebeian unrest −6; allies’ discontent −2; treasury −600,000.' }) },
+  { id: 'games', ok: (s) => s.world.treasury > 300_000, title: () => 'Votive Games for Jupiter Optimus Maximus', params: () => ({ effects: 'Treasury −300,000; plebeian unrest −4.' }) },
+  {
+    id: 'peace', ok: (s) => s.world.wars.some((w) => w.progress < 0),
+    title: (s) => `Accept Terms from ${worstWar(s)?.name ?? 'the enemy'}`,
+    params: (s) => ({ war: worstWar(s)?.id ?? '', effects: 'Ends the war. Stability −3, military strength −4; the Optimates will call it a disgrace.' }),
+  },
+  { id: 'scu', ok: (s) => s.world.plebUnrest > 60, title: () => 'Senatus Consultum Ultimum', params: () => ({ effects: 'Martial law: stability +6, plebeian unrest −12, popular power −10. The Populares will never forgive it.' }) },
+];
+
+function worstWar(s: GameState) {
+  return [...s.world.wars].sort((a, b) => a.progress - b.progress)[0];
+}
+
+ACTIONS.push(
+  // ——— Aedile ———
+  {
+    id: 'aedile_games', name: 'Stage the Ludi Romani', category: 'office',
+    desc: 'The aedile’s great test: the people will judge your games, and vote accordingly for years. The state gives a pittance; the rest comes from your purse.',
+    visible: (s) => holds(s, 'aedile'), blocked: (s) => inRome(s) ?? onceAYear(s, 'ludi'),
+    arg: {
+      kind: 'amount', label: 'How lavish will your games be?',
+      options: (s) => [
+        { v: 30_000, l: 'Respectable: chariot races and a few beast hunts' },
+        { v: 120_000, l: 'Splendid: panthers from Africa, Greek actors, a week of races' },
+        { v: 400_000, l: 'Unforgettable: gladiators by the hundred, the Forum roofed with awnings' },
+      ].map((o) => ({ value: String(o.v), label: `${o.l} — ${fmtMoney(o.v)}`, disabled: s.player.money < o.v ? 'Not enough money' : undefined })),
+    },
+    run: (s, amt) => {
+      const v = Number(amt);
+      markYear(s, 'ludi');
+      const k = Math.sqrt(v / 30_000);
+      s.flags.gamesYear = s.year;
+      s.flags.gamesScale = Math.max(s.flags.gamesScale ?? 0, Math.round(3 * k));
+      s.world.plebUnrest = clamp(s.world.plebUnrest - 2 * k, 0, 100);
+      return `${fx.money(s, -v)}. ${v >= 400_000 ? 'Rome has never seen the like.' : v >= 120_000 ? 'The crowds will talk of nothing else for a month.' : 'Decent games. Nobody complains.'} ${fx.join(fx.popularity(s, Math.round(5 * k)), fx.dignitas(s, Math.round(4 * k)))}. The people will remember at the polls (election score +${Math.round(Math.min(10, 3 * k))} for six years).`;
+    },
+  },
+  {
+    id: 'aedile_works', name: 'Care of the City', category: 'office',
+    desc: 'Repair the streets, clear the sewers, fine the usurers and the grazers of public land.',
+    visible: (s) => holds(s, 'aedile'), blocked: inRome,
+    run: (s) => {
+      s.world.plebUnrest = clamp(s.world.plebUnrest - 1.5, 0, 100);
+      const fines = randInt(s, 2, 8) * 1000;
+      s.world.treasury += fines * 10;
+      return `The city is a little cleaner and the fines fill the treasury (+${fmtMoney(fines * 10)}). ${fx.join(fx.dignitas(s, 2), fx.popularity(s, 2), fx.stress(s, 3))}`;
+    },
+  },
+  // ——— Quaestor ———
+  {
+    id: 'quaestor_skim', name: 'Skim the Accounts', category: 'office',
+    desc: 'Who will notice a few thousand denarii in the treasury’s books? Possibly the next quaestor.',
+    visible: (s) => holds(s, 'quaestor'), blocked: inRome,
+    odds: (s) => fx.checkChance(s, 'intrigue', 8),
+    run: (s) => {
+      const take = randInt(s, 8, 30) * 1000;
+      if (fx.roll(s, fx.checkChance(s, 'intrigue', 8))) {
+        s.player.repetundaeRisk += 6;
+        return `The figures balance, more or less. ${fx.money(s, take)}.`;
+      }
+      s.player.repetundaeRisk += 20;
+      return `${fx.money(s, take)} — but a clerk has noticed. Your enemies will hear of it (prosecution risk up).`;
+    },
+  },
+  // ——— Praetor ———
+  {
+    id: 'praetor_edict', name: 'Issue the Praetor’s Edict', category: 'office',
+    desc: 'Each praetor publishes the rules by which he will judge. Debt is the great question: whom will your edict protect?',
+    visible: (s) => holds(s, 'praetor'), blocked: (s) => inRome(s) ?? onceAYear(s, 'edict'),
+    arg: {
+      kind: 'route', label: 'Your edict on debts',
+      options: () => [
+        { value: 'creditors', label: 'Strict: contracts are sacred, debtors pay in full', detail: 'Optimates and Moderates +; Populares −; grateful lenders send gifts' },
+        { value: 'debtors', label: 'Merciful: interest capped, no seizure of the debtor’s person', detail: 'Populares and the plebs +; Optimates −; unrest falls' },
+        { value: 'equity', label: 'Equitable: judge each case on its merits', detail: 'Learning check: a reputation for justice, or for dithering' },
+      ],
+    },
+    run: (s, choice) => {
+      markYear(s, 'edict');
+      if (choice === 'creditors') return fx.join(fx.standing(s, 'optimates', 5), fx.standing(s, 'moderates', 6), fx.standing(s, 'populares', -6), fx.money(s, 15_000), fx.popularity(s, -3));
+      if (choice === 'debtors') {
+        s.world.plebUnrest = clamp(s.world.plebUnrest - 4, 0, 100);
+        return fx.join(fx.standing(s, 'populares', 8), fx.standing(s, 'optimates', -6), fx.popularity(s, 6));
+      }
+      if (fx.roll(s, fx.checkChance(s, 'learning', 10))) return `Jurists will cite your edict for a century. ${fx.join(fx.dignitas(s, 8), fx.influence(s, 4))}`;
+      return `Everyone finds something to dislike. ${fx.dignitas(s, -2)}`;
+    },
+  },
+  {
+    id: 'praetor_quaestio', name: 'Preside over the Extortion Court', category: 'office',
+    desc: 'A former governor stands accused by his provincials. The verdict is in your hands — and so, perhaps, is his purse.',
+    visible: (s) => holds(s, 'praetor'), blocked: (s) => inRome(s) ?? (exGovernors(s).length ? null : 'No governor stands accused at present.'),
+    run: (s) => {
+      const d = pick(s, exGovernors(s));
+      s.pending.push({ eventId: 'praetor_trial', ctx: { def: d.id, bribe: randInt(s, 3, 9) * 10_000 } });
+      return `The case of the provincials against ${shortName(d)} comes before your tribunal.`;
+    },
+  },
+  // ——— Consul ———
+  {
+    id: 'consul_agenda', name: 'Set the Senate’s Agenda', category: 'office',
+    desc: 'The presiding consul decides what the Senate debates. Put a decree before the House.',
+    visible: (s) => holds(s, 'consul'), blocked: (s) => inRome(s) ?? (s.senate.motion ? 'A motion is already before the House this month.' : null),
+    arg: {
+      kind: 'law', label: 'Which decree will you put to the House?',
+      options: (s) => CONSUL_DECREES.map((d) => ({ value: d.id, label: d.title(s), detail: String(d.params(s).effects), disabled: d.ok(s) ? undefined : 'Circumstances do not call for it.' })),
+    },
+    run: (s, id) => {
+      const d = CONSUL_DECREES.find((x) => x.id === id)!;
+      const m = makeDecreeMotion(s, d.id, player(s), d.params(s), d.title(s));
+      m.support[player(s).faction] = clamp(m.support[player(s).faction] + 0.06, 0, 1);
+      s.senate.motion = m;
+      openDebate(s, m);
+      m.playerStance = 'for';
+      return `You lay "${m.title}" before the Senate. The vote is taken at the end of the month — speak and lobby on the Senate page.`;
+    },
+  },
+  {
+    id: 'consul_levy', name: 'Hold a Levy', category: 'office',
+    desc: 'Summon the citizens of military age to the Capitol and enrol new legions. Necessary in war, hated in peace.',
+    visible: (s) => holds(s, 'consul'), blocked: (s) => inRome(s) ?? onceAYear(s, 'levy'),
+    run: (s) => {
+      markYear(s, 'levy');
+      s.world.militaryStrength = clamp(s.world.militaryStrength + 8, 0, 100);
+      const war = s.world.wars.length > 0;
+      s.world.plebUnrest = clamp(s.world.plebUnrest + (war ? 1 : 4), 0, 100);
+      return `Four new legions take the oath. Military strength +8. ${war ? fx.join(fx.dignitas(s, 4), fx.standing(s, 'optimates', 3)) : fx.join(fx.popularity(s, -6), fx.standing(s, 'populares', -4))}`;
+    },
+  },
+  // ——— Censor ———
+  {
+    id: 'censor_lectio', name: 'Revise the Senate Roll', category: 'office',
+    desc: 'The censors may strike a man from the Senate for disgrace: debts, luxury, cowardice — or for being your enemy.',
+    visible: (s) => holds(s, 'censor'), blocked: (s) => inRome(s) ?? ((s.flags.lectioCount ?? 0) >= 3 && (s.flags.lectioYear ?? 0) >= s.year - 1 ? 'You have already purged three senators.' : null),
+    arg: {
+      kind: 'person', label: 'Whose name will you strike?',
+      options: (s) => Object.values(s.people).filter((p) => p.alive && p.senator && !p.exiled && p.id !== s.playerId && p.gender === 'm' && rankOf(s, p) <= 3)
+        .sort((a, b) => a.opinion - b.opinion).slice(0, 25)
+        .map((p) => ({ value: p.id, label: shortName(p), detail: `${p.faction} · opinion of you ${p.opinion}${s.sflags.nemesis === p.familyId ? ' · YOUR FEUD' : ''}${p.traits.includes('greedy') ? ' · notoriously greedy' : ''}` })),
+    },
+    run: (s, pid) => {
+      const p = s.people[pid!];
+      if ((s.flags.lectioYear ?? 0) < s.year - 1) s.flags.lectioCount = 0;
+      s.flags.lectioCount = (s.flags.lectioCount ?? 0) + 1;
+      s.flags.lectioYear = s.year;
+      p.senator = false;
+      p.dignitas = Math.round(p.dignitas * 0.5);
+      addOpinion(p, -60);
+      addRelation(s, p.familyId, -30);
+      const just = p.traits.includes('greedy') || p.traits.includes('drunkard') || p.opinion > -10;
+      addStanding(s, p.faction, -6);
+      return `You place the censor’s mark against the name of ${shortName(p)}. He is no longer a senator. ${just ? fx.dignitas(s, 6) : `Everyone knows it was personal. ${fx.dignitas(s, -2)}`}`;
+    },
+  },
+  {
+    id: 'censor_contracts', name: 'Let the Public Contracts', category: 'office',
+    desc: 'Taxes, mines, roads and temples are auctioned to the companies of publicani for five years. Strict terms fill the treasury; generous ones fill pockets.',
+    visible: (s) => holds(s, 'censor'), blocked: (s) => inRome(s) ?? (s.flags.contractsLet === s.year || s.flags.contractsLet === s.year - 1 ? 'The contracts are let for this lustrum.' : null),
+    arg: {
+      kind: 'route', label: 'Terms for the publicani',
+      options: () => [
+        { value: 'strict', label: 'Strict terms: the state takes its full share', detail: 'Treasury +2,000,000; the equites and Moderates resent you' },
+        { value: 'generous', label: 'Generous terms, and a quiet share for yourself', detail: '+60,000 denarii; Moderates +8; corruption rises; prosecution risk' },
+      ],
+    },
+    run: (s, c) => {
+      s.flags.contractsLet = s.year;
+      if (c === 'strict') {
+        s.world.treasury += 2_000_000;
+        return `The publicani howl, but sign. ${fx.join(fx.standing(s, 'moderates', -8), fx.dignitas(s, 6))}`;
+      }
+      s.world.corruption = clamp(s.world.corruption + 3, 0, 100);
+      s.player.bribeRisk += 12;
+      return fx.join(fx.money(s, 60_000), fx.standing(s, 'moderates', 8));
+    },
+  },
+  {
+    id: 'censor_princeps', name: 'Name the Princeps Senatus', category: 'office',
+    desc: 'The censors choose the senator who speaks first in every debate — the highest honour of the Republic.',
+    visible: (s) => holds(s, 'censor'), blocked: (s) => inRome(s) ?? (s.flags.psNamedBy === s.year || s.flags.psNamedBy === s.year - 1 ? 'You have already named the Princeps Senatus.' : null),
+    arg: {
+      kind: 'person', label: 'Whom will you name first man of the Senate?',
+      options: (s) => Object.values(s.people).filter((p) => p.alive && p.senator && !p.exiled && p.gender === 'm' && (p.offices.some((o) => o.office === 'consul' || o.office === 'censor')))
+        .sort((a, b) => b.dignitas - a.dignitas).slice(0, 15)
+        .map((p) => ({ value: p.id, label: p.id === s.playerId ? `${shortName(p)} (yourself!)` : shortName(p), detail: `${p.faction} · dignitas ${p.dignitas}${p.id !== s.playerId ? ` · opinion ${p.opinion}` : ''}` })),
+    },
+    run: (s, pid) => {
+      const p = s.people[pid!];
+      s.flags.psNamedBy = s.year;
+      s.senate.princepsSenatus = p.id;
+      if (p.id === s.playerId) {
+        s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(p)} was named Princeps Senatus.`);
+        return `You name yourself. Your colleague raises an eyebrow but does not object. ${fx.join(fx.dignitas(s, 30), fx.influence(s, 10))}`;
+      }
+      addOpinion(p, 35);
+      addRelation(s, p.familyId, 15);
+      log(s, `You name ${shortName(p)} Princeps Senatus.`, 'politics');
+      return `${shortName(p)} will remember this honour all his life, and so will his house. ${fx.dignitas(s, 4)}`;
+    },
+  },
+);
+
+const OFFICE_EVENTS: Record<string, EventDef> = {
+  praetor_trial: {
+    id: 'praetor_trial', image: '⚖', title: (s, c) => `The Case against ${shortName(s.people[String(c.def)])}`,
+    valid: (s, c) => !!s.people[String(c.def)]?.alive && holds(s, 'praetor'),
+    text: (s, c) => {
+      const d = s.people[String(c.def)];
+      return `Envoys from the province weep in your court as they describe what ${shortName(d)} did to them: temples stripped, daughters taken, whole towns taxed into slavery. The evidence is strong.\n\nThat evening, a freedman of the ${s.families[d.familyId].nomen} calls at your house with a chest of ${fmtMoney(Number(c.bribe))} denarii "for the expenses of your office". The jury will follow your lead.`;
+    },
+    options: [
+      { label: 'Convict him. Rome’s good name matters more.', effect: (s, c) => {
+        const d = s.people[String(c.def)];
+        d.exiled = true;
+        d.dignitas = Math.round(d.dignitas * 0.4);
+        addRelation(s, d.familyId, -25);
+        addOpinion(d, -50);
+        s.world.alliesDiscontent = clamp(s.world.alliesDiscontent - 3, 0, 100);
+        s.world.corruption = clamp(s.world.corruption - 2, 0, 100);
+        log(s, `${shortName(d)} is convicted of extortion and goes into exile.`, 'politics');
+        return `Guilty. ${shortName(d)} leaves for Massilia that night. ${fx.join(fx.dignitas(s, 8), fx.standing(s, 'populares', 4), fx.popularity(s, 3))}`;
+      } },
+      { label: 'Take the chest and steer the jury to acquit.', hint: (_s, c) => `+${fmtMoney(Number(c.bribe))} denarii; the house of the accused grateful; bribery risk`, effect: (s, c) => {
+        const d = s.people[String(c.def)];
+        addRelation(s, d.familyId, 15);
+        addOpinion(d, 30);
+        s.player.bribeRisk += 15;
+        s.world.corruption = clamp(s.world.corruption + 1, 0, 100);
+        if (!s.player.favours.some((f) => f.personId === d.id)) s.player.favours.push({ personId: d.id, dir: 'due', year: s.year, reason: 'you saved him in the extortion court' });
+        return `Acquitted, by a narrow vote. The provincials curse you in Greek on the steps. ${fx.join(fx.money(s, Number(c.bribe)), fx.dignitas(s, -3))}`;
+      } },
+      { label: 'Let the jury decide on the evidence.', effect: (s, c) => {
+        const d = s.people[String(c.def)];
+        if (chance(s, 0.6)) {
+          d.exiled = true;
+          addRelation(s, d.familyId, -8);
+          return `The jury convicts. ${shortName(d)} goes into exile. Nobody blames you. ${fx.dignitas(s, 3)}`;
+        }
+        return `The jury acquits. Senators look after their own. ${fx.dignitas(s, 1)}`;
+      } },
+    ],
+  },
+};
+
+Object.assign(EVENTS, OFFICE_EVENTS);
