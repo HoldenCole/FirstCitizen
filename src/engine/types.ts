@@ -105,6 +105,8 @@ export interface Law {
   id: string;
   enactedYear: number;
   proposerId: string;
+  /** clauses written into the bill (see data/clauses.ts) */
+  clauses?: string[];
 }
 
 export type MotionKind = 'law' | 'repeal' | 'decree';
@@ -131,6 +133,8 @@ export interface Motion {
   debate?: DebateSpeech[];
   /** the player has already struck a bargain over this motion */
   bargained?: boolean;
+  /** clauses the proposer has written into the bill */
+  clauses?: string[];
 }
 
 export interface DebateSpeech {

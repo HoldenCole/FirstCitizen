@@ -228,7 +228,8 @@ function worldMonthly(s: GameState): void {
   const years = s.stats.monthsPlayed / 12;
   const targetUnrest = 22 + (50 - w.grain) * 0.6 + (lawEnacted(s, 'lex_agraria') ? -10 : 12 + Math.min(20, years * 0.3)) + w.corruption * 0.15;
   w.plebUnrest = clamp(w.plebUnrest + (targetUnrest - w.plebUnrest) * 0.03 + gauss(s) * 0.6, 0, 100);
-  const targetAllies = lawEnacted(s, 'lex_civitate') ? 10 : Math.min(85, 40 + years * 0.45);
+  const civitas = s.laws.find((l) => l.id === 'lex_civitate');
+  const targetAllies = civitas ? (civitas.clauses?.includes('latins_only') ? 35 : 10) : Math.min(85, 40 + years * 0.45);
   w.alliesDiscontent = clamp(w.alliesDiscontent + (targetAllies - w.alliesDiscontent) * 0.01 + gauss(s) * 0.3, 0, 100);
   // the latifundia fill with captives over time; unrest drifts toward a rising target
   const targetSlaves = 35 + Math.min(35, years * 0.4);
@@ -298,6 +299,14 @@ function newYear(s: GameState): void {
   updateSeats(s);
   npcYearly(s);
   expectationsYearly(s);
+  // laws with a five-year term lapse
+  for (const l of [...s.laws]) {
+    if (l.clauses?.includes('sunset') && s.year - l.enactedYear >= 5) {
+      s.laws = s.laws.filter((x) => x !== l);
+      applyWorldDeltas(s, LAWS[l.id].onEnact, -0.5);
+      log(s, `The ${LAWS[l.id].name} lapses after its five-year term.`, 'politics');
+    }
+  }
   // sons coming of age
   for (const k of playerFamilyMembers(s)) {
     if (k.gender === 'm' && age(s, k) === 16 && player(s).childrenIds.includes(k.id) && !s.flags[`coa_${k.id}`]) {

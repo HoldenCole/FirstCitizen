@@ -8,7 +8,8 @@ import { ACTIONS, actionBlocked, buyProperty, canBuyProperty, declareCandidacy, 
 import { EVENTS, cleanPending, resolveEvent } from '../engine/events';
 import { eligibility, projectedWinChance } from '../engine/elections';
 import { DECLARE_BY_MONTH, ELECTED_OFFICES, OFFICES } from '../data/offices';
-import { bargain, bargainChance, bargainPartners, lobby, LOBBY_COST, motionStance, speak, speechChance, type Argument } from '../engine/senate';
+import { amendMotion, bargain, bargainChance, bargainPartners, lobby, LOBBY_COST, motionStance, speak, speechChance, type Argument } from '../engine/senate';
+import { clausesFor } from '../data/clauses';
 import { marriageCandidates, proposeMarriage } from '../engine/family';
 import { age, player, rankOf } from '../engine/util';
 import { PROPERTY_TYPES } from '../data/world';
@@ -72,6 +73,14 @@ function senateTurn(s: GameState, persona: Persona): 'for' | 'against' | 'abstai
   const myFaction = persona === 'demagogue' ? 'populares' : persona === 'careerist' ? 'optimates' : 'moderates';
   if (s.sflags.boundMotion === m.id) return s.sflags.boundVote as 'for' | 'against';
   const stance: 'for' | 'against' = m.proposerId === s.playerId || st[myFaction] >= 0 ? 'for' : 'against';
+  // draft our own bills: add every clause that wins more votes than it loses
+  if (m.proposerId === s.playerId && m.kind === 'law' && m.lawId) {
+    for (const c of clausesFor(m.lawId)) {
+      if (m.clauses?.includes(c.id)) continue;
+      const net = (['optimates', 'moderates', 'populares'] as const).reduce((a, f) => a + (c.stance[f] ?? 0) * s.senate.seats[f], 0);
+      if (net > 0 || c.id === 'commission') amendMotion(s, c.id);
+    }
+  }
   // strike a bargain on our own bills
   if (m.proposerId === s.playerId && !m.bargained && s.player.actionsLeft > 0) {
     const partner = bargainPartners(s).sort((a, b) => bargainChance(s, b) - bargainChance(s, a))[0];
@@ -79,7 +88,7 @@ function senateTurn(s: GameState, persona: Persona): 'for' | 'against' | 'abstai
   }
   if (!m.playerSpoke && s.player.actionsLeft > 0) {
     const arg: Argument = myFaction === 'populares' ? 'people' : myFaction === 'optimates' ? 'tradition' : 'pragmatism';
-    if (speechChance(s, arg) > 0.4) {
+    if (speechChance(s, arg, stance) > 0.4) {
       speak(s, stance, arg);
       s.player.actionsLeft--;
     }
