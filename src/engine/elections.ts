@@ -1,0 +1,313 @@
+import type { GameState, Person } from './types';
+import { ELECTED_OFFICES, OFFICES } from '../data/offices';
+import { chance, gauss, pick, randInt } from './rng';
+import { makePerson } from './newgame';
+import { addYears, hasHeld, lastHeld, log, player, seatsFor, shortName, stat, yearsBetween, lawEnacted, addRelation } from './util';
+
+/** Age a person will have during the given year (assume birthday has passed). */
+function ageInYear(p: Person, year: number): number {
+  return yearsBetween(p.birthYear, year);
+}
+
+export interface Eligibility {
+  ok: boolean;
+  reasons: string[];
+}
+
+/** Can this person stand for `office` in the elections held this year (taking office next year)? */
+export function eligibility(s: GameState, p: Person, office: string, electionYear = s.year): Eligibility {
+  const def = OFFICES[office];
+  const reasons: string[] = [];
+  const termYear = addYears(electionYear, 1);
+  if (!p.alive || p.gender !== 'm') reasons.push('Only living Roman men may stand.');
+  if (p.exiled) reasons.push('You are in exile.');
+  const fam = s.families[p.familyId];
+  const minAge = def.minAge - (fam.patrician && office !== 'military_tribune' ? 2 : 0);
+  if (ageInYear(p, termYear) < minAge) reasons.push(`Minimum age ${minAge}${fam.patrician && office !== 'military_tribune' ? ' (patrician)' : ''}.`);
+  if (def.plebeianOnly && fam.patrician) reasons.push('Patricians cannot be tribunes of the plebs.');
+  if (def.requires.length && !def.requires.some((r) => hasHeld(p, r))) reasons.push(`Requires having been ${def.requires.map((r) => OFFICES[r].name).join(' or ')}.`);
+  const last = lastHeld(p, office);
+  if (last !== undefined && yearsBetween(last, termYear) <= def.repeatGap) reasons.push(def.repeatGap >= 99 ? 'Already held.' : `Must wait ${def.repeatGap} years to hold it again.`);
+  // biennium: two years between curule magistracies
+  const curule = ['aedile', 'praetor', 'consul'];
+  if (curule.includes(office)) {
+    for (const o of p.offices) if (curule.includes(o.office) && yearsBetween(o.year, termYear) < 2 && o.office !== office) reasons.push('Two years must pass between curule magistracies.');
+  }
+  if (p.currentOffice && p.currentOffice !== 'military_tribune' && office !== 'military_tribune' && OFFICES[p.currentOffice]?.imperium && s.player.command && p.id === s.playerId) {
+    // governing abroad — cannot canvass in person
+  }
+  if (office === 'censor' && !censorElectionYear(s, electionYear)) reasons.push('Censors are elected only every five years.');
+  if (office === 'pontifex_maximus') reasons.push('Elected only when the office falls vacant.');
+  const curb = s.laws.find((l) => l.id === 'lex_tribunicia_limit');
+  if (curb && (lastHeld(p, 'tribune_plebs') ?? -9999) >= curb.enactedYear && office !== 'tribune_plebs' && office !== 'military_tribune') reasons.push('Ex-tribunes are barred from higher office (Lex de Tribunicia Potestate).');
+  if (s.era === 'principate' && office === 'consul' && s.princepsId && s.princepsId !== p.id) {
+    // Under the principate consul elections are steered by the Princeps
+  }
+  return { ok: reasons.length === 0, reasons };
+}
+
+export function censorElectionYear(s: GameState, year: number): boolean {
+  return ((year - s.flags.lastCensorElection) % 5 + 5) % 5 === 0 || s.flags.lastCensorElection === undefined;
+}
+
+export function familyPrestigeBonus(s: GameState, p: Person): number {
+  return Math.min(25, s.families[p.familyId].prestige / 4);
+}
+
+/** Popularity proxy for NPCs: deterministic from dignitas and family */
+function npcPopularity(s: GameState, p: Person): number {
+  return Math.min(70, 15 + p.dignitas / 8 + s.families[p.familyId].prestige / 5 + (p.faction === 'populares' ? 8 : 0));
+}
+
+export interface ScoreBreakdown {
+  total: number;
+  parts: [string, number][];
+}
+
+/** Expected (noise-free) electoral strength. */
+export function candidateScore(s: GameState, p: Person, office: string): ScoreBreakdown {
+  const def = OFFICES[office];
+  const isPlayer = p.id === s.playerId;
+  const parts: [string, number][] = [];
+  parts.push(['Reputation (dignitas)', Math.round(10 * Math.log10(1 + Math.max(0, p.dignitas)))]);
+  parts.push(['Ancestry', Math.round(familyPrestigeBonus(s, p))]);
+  parts.push(['Oratory', Math.round(stat(p, 'oratory') * 0.9)]);
+  const popWeight = def.assembly === 'centuriate' ? 0.18 : 0.3;
+  const secret = lawEnacted(s, 'lex_tabellaria');
+  const pop = isPlayer ? s.player.popularity : npcPopularity(s, p);
+  parts.push(['Popularity', Math.round(pop * popWeight * (secret ? 1.25 : 1))]);
+  // centuriate assembly is weighted toward the wealthy: optimates do well
+  // The nobility closed ranks against new men at the top: the consulship was the nobles' preserve.
+  if (office === 'consul' || office === 'censor') {
+    const prestige = s.families[p.familyId].prestige;
+    const noble = prestige >= 50;
+    if (noble) parts.push(['Nobilitas (consular ancestors)', 6]);
+    else if (prestige < 25) parts.push(['Novus homo — the nobles close ranks', -8]);
+  }
+  if (def.assembly === 'centuriate') {
+    const fb = p.faction === 'optimates' ? 6 : p.faction === 'moderates' ? 3 : 0;
+    parts.push(['Favour of the wealthy centuries', fb]);
+  } else if (def.assembly === 'plebeian' || def.assembly === 'tribal') {
+    const fb = p.faction === 'populares' ? 5 : p.faction === 'moderates' ? 2 : 0;
+    parts.push(['Favour of the tribes', fb]);
+  }
+  if (isPlayer) {
+    const c = s.player.candidacy;
+    const clientWeight = secret ? 0.04 : 0.08;
+    parts.push(['Clients', Math.round(Math.min(16, Math.sqrt(s.player.clients) * clientWeight * 15))]);
+    if (c) {
+      parts.push(['Canvassing', Math.round(Math.min(18, Math.sqrt(c.effort) * 6))]);
+      if (c.spent > 0) parts.push(['Largesse', Math.round(Math.min(14, Math.sqrt(c.spent / 500)))]);
+      if (c.endorsements.length) parts.push(['Endorsements', c.endorsements.length * 4]);
+    }
+    const st = s.player.standing;
+    const favoured = Math.max(st.optimates, st.moderates, st.populares);
+    if (favoured > 20) parts.push(['Faction support', Math.round(favoured / 10)]);
+    const losses = (s.flags[`repulsaYear_${office}`] ?? -9999) >= s.year - 8 ? s.flags[`repulsa_${office}`] ?? 0 : 0;
+    if (losses > 0) parts.push([`Past defeats (repulsa ×${losses})`, -Math.min(15, losses * 5)]);
+    if (s.difficulty === 'easy') parts.push(['Fortuna (easy)', 6]);
+    if (s.difficulty === 'hard') parts.push(['Fortuna (hard)', -4]);
+  } else {
+    // NPCs canvass too
+    const fam = s.families[p.familyId];
+    parts.push(['Canvassing', Math.round(8 + p.ambition * 10)]);
+    parts.push(['Family clients', Math.round(Math.min(16, Math.sqrt(Math.max(0, fam.prestige)) * 1.6 + fam.wealth / 300_000))]);
+  }
+  const total = parts.reduce((a, [, v]) => a + v, 0);
+  return { total, parts };
+}
+
+const NOISE = 7;
+
+function npcCandidates(s: GameState, office: string, year: number): Person[] {
+  const seats = seatsFor(s, office);
+  const eligible = Object.values(s.people).filter(
+    (p) => p.id !== s.playerId && !s.families[p.familyId].isPlayer && p.gender === 'm' && p.alive && eligibility(s, p, office, year).ok,
+  );
+  // ambition-weighted selection; ensure competition
+  const wanted = Math.max(seats + (seats <= 2 ? 4 : 2), Math.round(seats * 1.5));
+  eligible.sort((a, b) => b.ambition + b.dignitas / 300 - (a.ambition + a.dignitas / 300));
+  const out: Person[] = [];
+  for (const p of eligible) {
+    if (out.length >= wanted) break;
+    if (chance(s, 0.35 + p.ambition * 0.6)) out.push(p);
+  }
+  // New men from the equestrian families of Italy fill out thin fields.
+  while (out.length < wanted && OFFICES[office].requires.length === 0 && !OFFICES[office].plebeianOnly) out.push(newManCandidate(s, office));
+  return out;
+}
+
+function newManCandidate(s: GameState, office: string): Person {
+  const def = OFFICES[office];
+  const fams = Object.values(s.families).filter((f) => !f.isPlayer && !f.patrician);
+  const fam = pick(s, fams);
+  const a = def.minAge + randInt(s, 0, 4);
+  const p = makePerson(s, {
+    familyId: fam.id, gender: 'm', birthYear: addYears(s.year, -a), nomen: fam.nomen, cognomen: fam.cognomen,
+    faction: chance(s, 0.7) ? fam.faction : pick(s, ['optimates', 'moderates', 'populares'] as const),
+  });
+  p.opinion = fam.relation;
+  if (office !== 'military_tribune' && chance(s, 0.7)) {
+    p.offices.push({ office: 'military_tribune', year: addYears(s.year, -randInt(s, 4, 9)) });
+    p.dignitas += 8;
+  }
+  return p;
+}
+
+/** Projected standing of the player in the race (used for the "poll" UI). Deterministic-ish: no RNG used. */
+export function projectRace(s: GameState, office: string): { name: string; score: number; isPlayer: boolean; id: string }[] {
+  const year = s.year;
+  // derive a stable list without consuming RNG: top eligible by ambition*dignitas
+  const seats = seatsFor(s, office);
+  const wanted = Math.max(seats + (seats <= 2 ? 4 : 2), Math.round(seats * 1.5));
+  const ids = Object.values(s.people)
+      .filter((p) => p.id !== s.playerId && !s.families[p.familyId].isPlayer && p.gender === 'm' && p.alive && eligibility(s, p, office, year).ok)
+      .sort((a, b) => b.ambition * 2 + b.dignitas / 300 - (a.ambition * 2 + a.dignitas / 300))
+      .slice(0, wanted)
+      .map((p) => p.id);
+  const rows = ids.map((id) => {
+    const p = s.people[id];
+    return { id, name: shortName(p), score: candidateScore(s, p, office).total, isPlayer: false };
+  });
+  const pc = player(s);
+  rows.push({ id: pc.id, name: shortName(pc), score: candidateScore(s, pc, office).total, isPlayer: true });
+  rows.sort((a, b) => b.score - a.score);
+  return rows;
+}
+
+/** Probability estimate that the player wins, via quick deterministic Monte Carlo using a local PRNG. */
+/** Score a typical campaign adds (canvassing + an endorsement) for someone who has not yet declared. */
+export const CAMPAIGN_ESTIMATE = 14;
+
+/** Win chance if the player also runs a full campaign: used before declaring. */
+export function projectedWinChance(s: GameState, office: string): number {
+  return winChance(s, office, s.player.candidacy?.office === office ? 0 : CAMPAIGN_ESTIMATE);
+}
+
+export function winChance(s: GameState, office: string, extra = 0): number {
+  const rows = projectRace(s, office);
+  const seats = seatsFor(s, office);
+  const me = rows.find((r) => r.isPlayer)!;
+  let x = 12345;
+  const lrand = () => {
+    x = (x * 1103515245 + 12345) & 0x7fffffff;
+    return x / 0x7fffffff;
+  };
+  const g = () => (lrand() + lrand() + lrand() + lrand() - 2) * 1.732;
+  let wins = 0;
+  const N = 400;
+  for (let i = 0; i < N; i++) {
+    const my = me.score + extra + g() * NOISE;
+    let better = 0;
+    for (const r of rows) if (!r.isPlayer && r.score + g() * NOISE > my) better++;
+    if (better < seats) wins++;
+  }
+  return wins / N;
+}
+
+export interface ElectionResult {
+  office: string;
+  winners: string[];
+  ranking: { id: string; score: number }[];
+}
+
+export function runElection(s: GameState, office: string, year: number, includePlayer: boolean): ElectionResult {
+  const seats = seatsFor(s, office);
+  const cands = npcCandidates(s, office, year);
+  if (includePlayer) cands.push(player(s));
+  const ranking = cands.map((p) => ({ id: p.id, score: candidateScore(s, p, office).total + gauss(s) * NOISE }));
+  ranking.sort((a, b) => b.score - a.score);
+  const winners = ranking.slice(0, seats).map((r) => r.id);
+  return { office, winners, ranking };
+}
+
+/** Used at game start: put NPCs in this year's offices without player involvement. */
+export function fillMagistratesForYear(s: GameState, year: number): void {
+  const prevYear = addYears(year, -1);
+  for (const office of ELECTED_OFFICES) {
+    if (s.magistrates[office]?.length) continue;
+    const res = runElection(s, office, prevYear, false);
+    s.magistrates[office] = res.winners;
+    for (const id of res.winners) {
+      const p = s.people[id];
+      p.offices.push({ office, year });
+      p.currentOffice = office;
+      p.dignitas += OFFICES[office].dignitas;
+      if (OFFICES[office].senator) p.senator = true;
+    }
+  }
+  if (s.flags.lastCensorElection === undefined) s.flags.lastCensorElection = addYears(year, -2);
+}
+
+/** Annual elections, held at the end of the election month. Returns log lines. */
+export function holdElections(s: GameState): void {
+  const pc = player(s);
+  const cand = s.player.candidacy;
+  s.electedNext = {};
+  const offices = [...ELECTED_OFFICES];
+  if (censorElectionYear(s, s.year)) {
+    offices.unshift('censor');
+    s.flags.lastCensorElection = s.year;
+  }
+  for (const office of offices) {
+    const playerRuns = !!cand && cand.office === office && cand.year === s.year;
+    const res = runElection(s, office, s.year, playerRuns);
+    s.electedNext[office] = res.winners;
+    const names = res.winners.map((id) => shortName(s.people[id]));
+    if (office === 'consul' || office === 'censor') log(s, `The ${office === 'consul' ? 'consuls' : 'censors'} elected for next year: ${names.join(' and ')}.`, 'politics');
+    if (playerRuns) {
+      const won = res.winners.includes(pc.id);
+      const place = res.ranking.findIndex((r) => r.id === pc.id) + 1;
+      if (won) {
+        s.stats.electionsWon++;
+        delete s.flags[`repulsa_${office}`];
+        log(s, `VICTORY! The ${OFFICES[office].assembly === 'centuriate' ? 'centuries' : 'tribes'} have spoken: you are elected ${OFFICES[office].name} (placed ${place} of ${res.ranking.length}).`, 'good');
+        s.pending.push({ eventId: 'election_won', ctx: { office, place, of: res.ranking.length } });
+        // endorsing families are pleased
+        for (const f of cand.endorsements) addRelation(s, f, 5);
+        // A defeated rival may drag a big spender into the bribery court
+        const exposure = cand.spent / 150_000 * (lawEnacted(s, 'lex_ambitus') ? 2 : 1);
+        if (cand.spent > 15_000 && chance(s, Math.min(0.65, exposure))) s.pending.push({ eventId: 'prosecuted', ctx: { charge: 'ambitus' } });
+      } else {
+        s.stats.electionsLost++;
+        // a repulsa marks a man as a loser; repeated defeats drag on the next campaign
+        const recent = (s.flags[`repulsaYear_${office}`] ?? -9999) >= s.year - 8;
+        s.flags[`repulsa_${office}`] = (recent ? s.flags[`repulsa_${office}`] ?? 0 : 0) + 1;
+        s.flags[`repulsaYear_${office}`] = s.year;
+        log(s, `Defeat. You placed ${place} of ${res.ranking.length} in the race for ${OFFICES[office].name}.`, 'bad');
+        s.pending.push({ eventId: 'election_lost', ctx: { office, place, of: res.ranking.length } });
+      }
+    }
+  }
+  s.player.candidacy = undefined;
+}
+
+/** January: office-holders change. */
+export function inaugurate(s: GameState): void {
+  // clear current offices
+  for (const ids of Object.values(s.magistrates)) for (const id of ids) {
+    const p = s.people[id];
+    if (p && p.currentOffice && p.currentOffice !== 'pontifex_maximus') p.currentOffice = undefined;
+  }
+  const keepPM = s.magistrates.pontifex_maximus;
+  const keepCensors = s.magistrates.censor && s.flags.censorUntil !== undefined && s.flags.censorUntil >= s.year ? s.magistrates.censor : undefined;
+  s.magistrates = {};
+  if (keepPM) s.magistrates.pontifex_maximus = keepPM;
+  if (keepCensors && !s.electedNext.censor) {
+    s.magistrates.censor = keepCensors;
+    for (const id of keepCensors) if (s.people[id]?.alive) s.people[id].currentOffice = 'censor';
+  }
+  for (const [office, ids] of Object.entries(s.electedNext)) {
+    s.magistrates[office] = ids.filter((id) => s.people[id]?.alive);
+    for (const id of s.magistrates[office]) {
+      const p = s.people[id];
+      p.currentOffice = office;
+      p.offices.push({ office, year: s.year });
+      p.dignitas += OFFICES[office].dignitas;
+      if (OFFICES[office].senator) p.senator = true;
+      s.families[p.familyId].prestige += office === 'consul' ? 6 : office === 'censor' ? 6 : office === 'praetor' ? 2 : 0;
+      if (office === 'censor') s.flags.censorUntil = addYears(s.year, 1);
+    }
+  }
+  s.electedNext = {};
+}

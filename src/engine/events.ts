@@ -1,0 +1,564 @@
+import type { GameState, StatKey } from './types';
+import { OFFICES } from '../data/offices';
+import { chance, clamp, pick, rand, randInt, weightedPick } from './rng';
+import {
+  addOpinion, addRelation, age, fullName, lawEnacted, log, player, playerFamilyMembers, rankOf, shortName, stat, STAT_NAMES, yearLabel,
+} from './util';
+import * as fx from './effects';
+import { advocateCost, bribeCost, CHARGES, resolveTrial, scheduleTrial, trialChance, absMonth } from './courts';
+import { battleOdds, fightBattle, TACTICS, type Tactic } from './military';
+import { highestTitle } from './family';
+
+export interface EventOption {
+  label: string;
+  /** shown under the label: costs, odds, consequences */
+  hint?: (s: GameState, ctx: Ctx) => string;
+  /** null = allowed; string = reason disabled */
+  blocked?: (s: GameState, ctx: Ctx) => string | null;
+  effect: (s: GameState, ctx: Ctx) => string;
+}
+
+type Ctx = Record<string, string | number>;
+
+export interface EventDef {
+  id: string;
+  title: (s: GameState, ctx: Ctx) => string;
+  text: (s: GameState, ctx: Ctx) => string;
+  options: EventOption[];
+  /** random pool: weight function (0 = not eligible) */
+  weight?: (s: GameState) => number;
+  /** months between repeats */
+  cooldown?: number;
+  once?: boolean;
+  /** if present and false, the pending event is silently discarded (its premise vanished) */
+  valid?: (s: GameState, ctx: Ctx) => boolean;
+  image?: string; // emoji/glyph for flavour
+}
+
+const pct = (p: number) => `${Math.round(p * 100)}%`;
+const odds = (s: GameState, k: StatKey, d: number) => `${STAT_NAMES[k]} check: ${pct(fx.checkChance(s, k, d))}`;
+
+function hasProp(s: GameState, type: string) {
+  return s.player.properties.some((p) => p.type === type);
+}
+
+export const EVENTS: Record<string, EventDef> = {
+  // ————————————————— System / scripted —————————————————
+  intro: {
+    id: 'intro', image: '🏛', title: () => 'The Toga of Manhood',
+    text: (s) => {
+      const pc = player(s);
+      const fam = s.families[s.playerFamilyId];
+      return `${yearLabel(s.year)}. Rome is mistress of the Mediterranean: Carthage and Corinth lie in ashes, and the wealth of the world pours into the city. But the small farmers who won those wars are losing their land to the great estates of the rich, and the Forum seethes.\n\nToday, before the household gods, you set aside the purple-bordered toga of boyhood. You are ${fullName(pc)}, sixteen years old, and head of the house of the ${fam.nomen}. Your father's death left you ${s.player.money.toLocaleString()} denarii, ${s.player.clients} clients, and a name that is ${fam.prestige > 40 ? 'honoured' : fam.prestige > 10 ? 'known' : 'unknown'} in Rome.\n\nThe path of honours — the cursus honorum — lies before you: military tribune, quaestor, aedile, praetor, consul. Few climb it all. Fewer still go beyond.`;
+    },
+    options: [
+      { label: 'I will serve the Republic, as my ancestors did.', effect: (s) => fx.join(fx.standing(s, 'optimates', 5), fx.dignitas(s, 2)) },
+      { label: 'I will serve the people of Rome.', effect: (s) => fx.join(fx.standing(s, 'populares', 5), fx.popularity(s, 3)) },
+      { label: 'I will serve my own house first.', effect: (s) => fx.join(fx.money(s, 500), fx.influence(s, 3)) },
+    ],
+  },
+  election_won: {
+    id: 'election_won', image: '🗳', title: (_s, c) => `Elected ${OFFICES[String(c.office)].name}!`,
+    text: (s, c) => {
+      const o = OFFICES[String(c.office)];
+      return `The returning officer reads out the tally of the ${o.assembly === 'centuriate' ? 'centuries' : 'tribes'}, and your name is among the victors — ${Number(c.place) === 1 ? 'at the head of the poll' : `placed ${c.place} of ${c.of}`}. Your clients carry you on their shoulders across the Forum.\n\nYou will take office in January. ${o.duties}${o.senator && !player(s).senator ? '\n\nThe quaestorship will also enrol you in the Senate of Rome — for life.' : ''}`;
+    },
+    options: [{ label: 'Give thanks to Jupiter Optimus Maximus.', effect: (s) => fx.join(fx.dignitas(s, 2), fx.stress(s, -10)) }],
+  },
+  election_lost: {
+    id: 'election_lost', image: '🗳', title: () => 'Defeated at the Polls',
+    text: (_s, c) => `The tally is read and your name is not among the winners: you placed ${c.place} of ${c.of}. Your rivals smirk as they pass. There will be other years — but every defeat is remembered.`,
+    options: [
+      { label: 'Accept it with dignity.', effect: (s) => fx.join(fx.dignitas(s, 1), fx.stress(s, 5)) },
+      { label: 'Blame bribery by your rivals, loudly.', effect: (s) => fx.join(fx.popularity(s, 2), fx.standing(s, 'optimates', -3), fx.stress(s, 2)) },
+    ],
+  },
+  succession: {
+    id: 'succession', image: '⚱', title: (_s, c) => `The Death of ${c.deceased}`,
+    text: (s, c) => {
+      const h = s.people[String(c.heirId)];
+      return `${c.deceased} is dead at ${c.age}. The funeral procession winds through the Forum; actors wear the wax masks of the ancestors, and from the Rostra a eulogy recounts the honours of the house.\n\nThe funeral and legacies cost ${Number(c.funeral).toLocaleString()} denarii.\n\nYou are now ${fullName(h)}, aged ${age(s, h)}, head of the house. The masks in the atrium watch you. Live up to them.`;
+    },
+    options: [{ label: 'Take up the burden of the house.', effect: (s) => fx.join(fx.stress(s, 5)) }],
+  },
+  birth: {
+    id: 'birth', image: '👶', title: (_s, c) => (Number(c.male) ? 'A Son Is Born' : 'A Daughter Is Born'),
+    text: (s, c) => {
+      const kid = s.people[String(c.childId)];
+      return `On the ninth day the child is purified and named: ${fullName(kid)}. You lift ${Number(c.male) ? 'him' : 'her'} from the floor before the household gods, acknowledging ${Number(c.male) ? 'him' : 'her'} as your own.${Number(c.male) ? '\n\nA son: an heir to carry the name of the house.' : '\n\nA daughter: one day, a marriage alliance with a great house.'}`;
+    },
+    options: [
+      { label: 'Hold a feast for the clients.', hint: () => '−1,000 denarii', effect: (s) => fx.join(fx.money(s, -1000), fx.clients(s, 3), fx.stress(s, -5)) },
+      { label: 'A quiet family celebration.', effect: (s) => fx.stress(s, -3) },
+    ],
+  },
+  death_in_family: {
+    id: 'death_in_family', image: '⚱', title: () => 'Mourning',
+    text: (_s, c) => `Your ${c.rel}, ${c.name}, has died. The house goes into mourning; the hearth is cold for nine days.`,
+    options: [{ label: 'Grieve.', effect: (s) => fx.stress(s, 12) }],
+  },
+  command_assigned: {
+    id: 'command_assigned', image: '🦅', title: (_s, c) => `Governor of ${c.province}`,
+    text: (_s, c) => `Your year in Rome is done. By lot and by the Senate's decree you go out as ${c.rank === 'consul' ? 'proconsul' : 'propraetor'} to govern ${c.province}.${c.war ? `\n\nThe province is at war with ${c.war}. Glory awaits — or disaster.` : '\n\nThe province is quiet. There is money to be made, honestly or otherwise.'}\n\nWhile abroad you cannot attend the Senate or canvass in Rome.`,
+    options: [{ label: 'Set out with your lictors and staff.', effect: () => '' }],
+  },
+  triumph_request: {
+    id: 'triumph_request', image: '🏆', title: () => 'Petition for a Triumph',
+    text: () => 'Your war is won. Outside the sacred boundary of the city, with your legions camped on the Campus Martius, you may petition the Senate for the highest honour Rome can give: a triumph.',
+    options: [
+      { label: 'Petition the Senate.', effect: (s) => { s.flags.triumphPetition = 1; s.sflags.triumphPetitionId = s.playerId; return 'Your petition will come before the Senate.'; } },
+      { label: 'Decline — the victory speaks for itself.', effect: (s) => fx.join(fx.dignitas(s, 10), fx.standing(s, 'optimates', 4)) },
+    ],
+  },
+  triumph: {
+    id: 'triumph', image: '🏆', title: () => 'TRIUMPH',
+    text: (s) => `The Senate has voted you a triumph. You ride through the city in a four-horse chariot, face painted red like Jupiter's, crowned with laurel. Before you march the captives and the spoils; behind you the legions sing obscene songs about their general. A slave holds the golden crown above your head and whispers: "Remember you are mortal."\n\nNo honour stands higher. ${s.families[s.playerFamilyId].nomen}s yet unborn will be told of this day.`,
+    options: [{
+      label: 'Io triumphe!', effect: (s) => {
+        s.player.triumphs++;
+        s.families[s.playerFamilyId].prestige += 8;
+        s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(player(s))} celebrated a triumph.`);
+        if (!s.player.achievements.includes('triumph')) s.player.achievements.push('triumph');
+        return fx.join(fx.popularity(s, 20), fx.dignitas(s, 40), fx.stress(s, -20));
+      },
+    }],
+  },
+  scu_threat: {
+    id: 'scu_threat', image: '⚔', title: () => 'The Final Decree',
+    text: () => 'The Senate has passed the senatus consultum ultimum. Armed senators and their slaves patrol the Forum. Men known as friends of the people are being rounded up — some are found in the Tiber. Your name is mentioned.',
+    options: [
+      { label: 'Lie low until the storm passes.', effect: (s) => fx.join(fx.popularity(s, -6), fx.standing(s, 'populares', -5), fx.stress(s, 10)) },
+      { label: 'Defy them publicly.', hint: (s) => odds(s, 'intrigue', 9), effect: (s) => {
+        if (fx.roll(s, fx.checkChance(s, 'intrigue', 9))) return `You stand on the steps of the Temple of Castor and dare them. They don't. ${fx.join(fx.popularity(s, 12), fx.standing(s, 'populares', 10), fx.standing(s, 'optimates', -10))}`;
+        return `A mob of senatorial clients catches you near the Capitol. You escape with your life — barely. ${fx.join(fx.health(s, -30), fx.popularity(s, 8), fx.standing(s, 'optimates', -10))}`;
+      } },
+    ],
+  },
+  prosecuted: {
+    id: 'prosecuted', image: '⚖', title: (_s, c) => `Charged with ${CHARGES[String(c.charge)].name}`,
+    text: (_s, c) => `A young prosecutor eager to make his name has laid charges against you ${CHARGES[String(c.charge)].latin}. ${String(c.charge) === 'repetundae' ? 'The provincials have sent a delegation to testify about your governorship.' : 'Witnesses claim to have seen your agents with bags of coin.'} The trial will be held next month.`,
+    options: [{
+      label: 'Prepare a defence.',
+      effect: (s, c) => {
+        const pros = pick(s, Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && !s.families[p.familyId].isPlayer && age(s, p) >= 22 && age(s, p) <= 40));
+        const charge = String(c.charge);
+        const risk = charge === 'repetundae' ? s.player.repetundaeRisk : s.player.bribeRisk;
+        scheduleTrial(s, { charge, prosecutorId: pros.id, defendantId: s.playerId, playerRole: 'defendant', strength: clamp(30 + risk / 2, 10, 95) });
+        return `The prosecutor is ${shortName(pros)}. Use "Prepare Your Case" this month to strengthen your defence.`;
+      },
+    }],
+  },
+  trial_day: {
+    valid: (s) => !!s.player.trial,
+    id: 'trial_day', image: '⚖', title: (s) => `Trial: ${CHARGES[s.player.trial?.charge ?? 'ambitus'].name}`,
+    text: (s) => {
+      const t = s.player.trial!;
+      const opp = s.people[t.playerRole === 'defendant' ? t.prosecutorId : t.defendantId];
+      return t.playerRole === 'defendant'
+        ? `The jury of fifty is seated in the Forum. ${shortName(opp)} rises to accuse you ${CHARGES[t.charge].latin}. If condemned, you face a heavy fine and exile.`
+        : `The jury is seated. You rise to accuse ${shortName(opp)} ${CHARGES[t.charge].latin}. His advocates are among the best in Rome.`;
+    },
+    options: [
+      { label: 'Plead the case yourself.', hint: (s) => `Chance: ${pct(trialChance(s, 'self'))}`, effect: (s) => resolveTrial(s, 'self').text },
+      { label: 'Retain a famous advocate.', hint: (s) => `Chance: ${pct(trialChance(s, 'advocate'))} · costs ${advocateCost(s).toLocaleString()} denarii`, blocked: (s) => (s.player.money < advocateCost(s) ? 'Not enough money' : null), effect: (s) => resolveTrial(s, 'advocate').text },
+      { label: 'Bribe the jury.', hint: (s) => `Chance: ${pct(trialChance(s, 'bribe'))} · costs ${bribeCost(s).toLocaleString()} denarii · raises bribery exposure`, blocked: (s) => (s.player.money < bribeCost(s) ? 'Not enough money' : null), effect: (s) => resolveTrial(s, 'bribe').text },
+    ],
+  },
+  battle: {
+    valid: (s) => !!s.player.command?.war && s.world.wars.some((w) => w.id === s.player.command?.war),
+    id: 'battle', image: '⚔', title: (s) => `Battle against ${s.world.wars.find((w) => w.id === s.player.command?.war)?.name ?? 'the enemy'}`,
+    text: (s) => {
+      const cmd = s.player.command!;
+      return `The armies face each other across a shallow valley. You command ${cmd.legions} legion${cmd.legions > 1 ? 's' : ''}; your men's loyalty stands at ${cmd.loyalty}. The enemy is ${(s.world.wars.find((w) => w.id === cmd.war)?.enemyStrength ?? 50) > 60 ? 'numerous and confident' : 'ragged but dangerous'}.\n\nHow will you fight?`;
+    },
+    options: (['aggressive', 'steady', 'cautious'] as Tactic[]).map((t) => ({
+      label: `${TACTICS[t].name} — ${TACTICS[t].desc}`,
+      hint: (s: GameState) => `Victory chance: ${pct(battleOdds(s, t))}`,
+      effect: (s: GameState) => fightBattle(s, t).text,
+    })),
+  },
+  tribune_skirmish: {
+    id: 'tribune_skirmish', image: '🛡', title: () => 'Ambush in the Pass',
+    text: () => 'Your cohort is ambushed in a narrow pass. The centurions look to you. Men are falling.',
+    options: [
+      { label: 'Lead a charge up the slope.', hint: (s) => odds(s, 'martial', 7), effect: (s) => {
+        if (fx.roll(s, fx.checkChance(s, 'martial', 7))) {
+          const crown = chance(s, 0.3);
+          if (crown) s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(player(s))} won the civic crown for saving a citizen's life in battle.`);
+          return `You break the ambush. ${crown ? 'A legionary whose life you saved presents you with the corona civica — the oak-leaf crown. The Senate will rise when you enter. ' : ''}${fx.join(fx.dignitas(s, crown ? 25 : 8), fx.improve(s, 'martial'), fx.addTrait(s, 'veteran'))}`;
+        }
+        return `The charge falters; you take a spear in the thigh. ${fx.join(fx.health(s, -15), fx.addTrait(s, 'scarred'), fx.dignitas(s, 3))}`;
+      } },
+      { label: 'Form a testudo and withdraw in order.', effect: (s) => `A sound, unheroic retreat. The legate notes your discipline. ${fx.dignitas(s, 2)}` },
+    ],
+  },
+
+  // ————————————————— Random events —————————————————
+  fire_insula: {
+    id: 'fire_insula', image: '🔥', title: () => 'Fire in the Subura',
+    weight: (s) => (hasProp(s, 'insula') ? 3 : 0), cooldown: 18,
+    text: () => 'Fire! One of your tenement blocks is ablaze. The fire spreads to the neighbouring buildings. A gang of "fire-fighters" arrives — and their leader offers to buy the burning properties for a pittance before they will lift a bucket.',
+    options: [
+      { label: 'Pay your own slaves to fight the fire.', hint: () => '−3,000 denarii', effect: (s) => { const pr = s.player.properties.find((p) => p.type === 'insula')!; pr.condition = Math.max(10, pr.condition - 30); return `The building is saved, though badly damaged. ${fx.money(s, -3000)}, ${fx.popularity(s, 2)}`; } },
+      { label: 'Let it burn; rebuild later.', effect: (s) => { const pr = s.player.properties.find((p) => p.type === 'insula')!; pr.condition = 5; return `Your insula is a smoking shell. ${fx.popularity(s, -3)}`; } },
+      { label: 'Buy the neighbouring ruins cheap.', hint: () => '−8,000 denarii, gain an insula', blocked: (s) => (s.player.money < 8000 ? 'Not enough money' : null), effect: (s) => {
+        s.player.properties.push({ id: `pr${s.nextId++}`, type: 'insula', name: '', condition: 25, boughtYear: s.year });
+        return `A shrewd if unlovely deal. ${fx.money(s, -8000)}, ${fx.popularity(s, -4)}, +1 insula (damaged)`;
+      } },
+    ],
+  },
+  client_in_trouble: {
+    id: 'client_in_trouble', image: '🤝', title: () => 'A Client in Trouble',
+    weight: (s) => (s.player.clients > 10 && s.player.inRome ? 3 : 0), cooldown: 10,
+    text: () => 'One of your clients, a baker named Felix, has been arrested after a brawl with the slaves of a powerful senator. His family begs you to speak for him. A patron who abandons his clients soon has none.',
+    options: [
+      { label: 'Defend him in court.', hint: (s) => odds(s, 'oratory', 7), effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 7)) ? `Felix walks free. The story spreads through the bakeries. ${fx.join(fx.clients(s, 6), fx.influence(s, 2), fx.popularity(s, 2))}` : `Felix is flogged and fined. At least you tried. ${fx.clients(s, 1)}` },
+      { label: 'Pay his fine quietly.', hint: () => '−800 denarii', effect: (s) => fx.join(fx.money(s, -800), fx.clients(s, 3)) },
+      { label: 'Abandon him.', effect: (s) => fx.join(fx.clients(s, -6), fx.dignitas(s, -1)) },
+    ],
+  },
+  omen: {
+    id: 'omen', image: '⚡', title: () => 'An Omen',
+    weight: () => 2, cooldown: 14,
+    text: () => 'Lightning strikes the roof of your house during the night. By morning the whole street is whispering. What does it mean?',
+    options: [
+      { label: 'Consult the haruspices and sacrifice.', hint: () => '−400 denarii', effect: (s) => fx.join(fx.money(s, -400), player(s).traits.includes('pious') ? fx.stress(s, -10) : fx.stress(s, -4), fx.popularity(s, 1)) },
+      { label: 'Declare it a sign of Jupiter’s favour!', hint: (s) => odds(s, 'oratory', 8), effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 8)) ? `The people agree: the gods mark you for greatness. ${fx.join(fx.popularity(s, 5), fx.dignitas(s, 2))}` : `People snigger. ${fx.popularity(s, -2)}` },
+      { label: 'It is weather. Ignore it.', effect: (s) => (player(s).traits.includes('pious') ? fx.stress(s, 10) : fx.stress(s, 0)) || 'Nothing happens.' },
+    ],
+  },
+  street_gang: {
+    id: 'street_gang', image: '🗡', title: () => 'Thugs in the Street',
+    weight: (s) => (s.player.inRome ? 1 + s.world.plebUnrest / 30 : 0), cooldown: 12,
+    text: () => 'Walking home after dark, you are surrounded by a gang of club-wielding toughs. "A toll for passage, noble sir."',
+    options: [
+      { label: 'Fight your way through.', hint: (s) => odds(s, 'martial', 8), effect: (s) => fx.roll(s, fx.checkChance(s, 'martial', 8)) ? `You break one man's nose and the rest scatter. The tale does you no harm. ${fx.join(fx.popularity(s, 2), fx.dignitas(s, 1))}` : `You are beaten and robbed. ${fx.join(fx.health(s, -18), fx.money(s, -300))}` },
+      { label: 'Pay them.', hint: () => '−200 denarii', effect: (s) => fx.money(s, -200) },
+      { label: 'Hire them.', hint: (s) => `−1,500 denarii · ${odds(s, 'intrigue', 7)}`, blocked: (s) => (s.player.money < 1500 ? 'Not enough money' : null), effect: (s) => {
+        fx.money(s, -1500);
+        if (fx.roll(s, fx.checkChance(s, 'intrigue', 7))) { s.flags.gang = (s.flags.gang ?? 0) + 1; return `They become your street muscle. Useful at election time. ${fx.join(fx.influence(s, 4), fx.standing(s, 'optimates', -2))}`; }
+        return 'They take your money and vanish.';
+      } },
+    ],
+  },
+  philosopher: {
+    id: 'philosopher', image: '📜', title: () => 'A Greek Philosopher',
+    weight: (s) => (age(s, player(s)) < 45 ? 1.5 : 0.5), cooldown: 30,
+    text: () => 'A famous philosopher from Rhodes has arrived in Rome with an embassy. He lectures daily to crowds of young nobles — the elder Cato would have had him expelled.',
+    options: [
+      { label: 'Attend his lectures.', hint: () => '−600 denarii', effect: (s) => fx.join(fx.money(s, -600), fx.improve(s, 'learning'), chance(s, 0.4) ? fx.improve(s, 'oratory') : '', fx.standing(s, 'optimates', -1)) },
+      { label: 'Denounce Greek corruption of Roman youth.', effect: (s) => fx.join(fx.standing(s, 'optimates', 4), fx.popularity(s, 1)) },
+      { label: 'Ignore him.', effect: () => 'You have better things to do.' },
+    ],
+  },
+  merchant_venture: {
+    id: 'merchant_venture', image: '⛵', title: () => 'A Merchant’s Proposal',
+    weight: (s) => (s.player.money > 12000 ? 2 : 0), cooldown: 12,
+    text: () => 'A freedman merchant seeks a silent partner: a cargo of Campanian wine for Gaul, where a single amphora buys a slave. He needs 10,000 denarii.',
+    options: [
+      { label: 'Invest.', hint: () => '−10,000 now; 60%: +22,000', effect: (s) => { fx.money(s, -10000); if (rand(s) < 0.6) { fx.money(s, 22000); return 'The ship returns heavy with silver. +22,000 denarii (net +12,000).'; } return 'The ship is lost off Corsica. Your 10,000 denarii lie at the bottom of the sea.'; } },
+      { label: 'Decline.', effect: () => 'Better safe.' },
+    ],
+  },
+  fever: {
+    id: 'fever', image: '🤒', title: () => 'Fever',
+    weight: (s) => 1 + (s.player.stress > 60 ? 1 : 0) + (player(s).traits.includes('sickly') ? 1.5 : 0) + (s.month >= 6 && s.month <= 8 ? 1 : 0), cooldown: 10,
+    text: () => 'The summer fever of the city takes hold of you. Your skin burns; you drift in and out of sleep.',
+    options: [
+      { label: 'Summon a Greek physician.', hint: () => '−1,000 denarii', effect: (s) => fx.join(fx.money(s, -1000), fx.health(s, -6), fx.stress(s, 3)) },
+      { label: 'Trust in rest and the gods.', effect: (s) => fx.join(fx.health(s, -randInt(s, 8, 22)), fx.stress(s, 5)) },
+      { label: 'Leave for the hills.', hint: () => '−2 actions next month', effect: (s) => { s.flags.lostActions = 2; return fx.join(fx.health(s, -4), fx.stress(s, -6)); } },
+    ],
+  },
+  grain_riot: {
+    id: 'grain_riot', image: '🌾', title: () => 'Bread Riot',
+    weight: (s) => (s.player.inRome && s.world.grain < 40 ? 4 : 0), cooldown: 8,
+    text: () => 'Grain is scarce and prices have tripled. A crowd has smashed the stalls of the grain dealers near the Tiber and is marching on the Forum.',
+    options: [
+      { label: 'Distribute grain from your own stores.', hint: (s) => `−${(2000 + rankOf(s, player(s)) * 1500).toLocaleString()} denarii`, effect: (s) => fx.join(fx.money(s, -(2000 + rankOf(s, player(s)) * 1500)), fx.popularity(s, 10), fx.standing(s, 'populares', 4)) },
+      { label: 'Speak to calm the crowd.', hint: (s) => odds(s, 'oratory', 9), effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 9)) ? `The crowd disperses, and remembers who spoke to them. ${fx.join(fx.popularity(s, 6), fx.dignitas(s, 3))}` : `A stone hits you in the head. ${fx.join(fx.health(s, -10), fx.popularity(s, -2))}` },
+      { label: 'Stay indoors.', effect: (s) => fx.popularity(s, -2) },
+    ],
+  },
+  allied_envoys: {
+    id: 'allied_envoys', image: '🏺', title: () => 'Envoys of the Italians',
+    weight: (s) => (s.player.inRome && rankOf(s, player(s)) >= 1 && s.world.alliesDiscontent > 45 ? 2 : 0), cooldown: 24,
+    text: () => 'Leading men of the Marsi and Samnites call on you. Their peoples have bled in every Roman war, yet they have no vote and no protection from Roman magistrates. Will you champion their cause?',
+    options: [
+      { label: 'Promise to champion citizenship for the allies.', effect: (s) => { s.world.alliesDiscontent = clamp(s.world.alliesDiscontent - 3, 0, 100); return fx.join(fx.standing(s, 'populares', 3), fx.standing(s, 'optimates', -4), fx.popularity(s, -2), fx.influence(s, 4)); } },
+      { label: 'Receive them courteously, promise nothing.', effect: (s) => fx.influence(s, 1) },
+      { label: 'Send them away. Rome is for Romans.', effect: (s) => { s.world.alliesDiscontent = clamp(s.world.alliesDiscontent + 3, 0, 100); return fx.join(fx.popularity(s, 3), fx.standing(s, 'optimates', 2)); } },
+    ],
+  },
+  publicani: {
+    id: 'publicani', image: '💰', title: () => 'The Tax-Farmers’ Offer',
+    weight: (s) => (rankOf(s, player(s)) >= 2 ? 2 : 0), cooldown: 24,
+    text: () => 'A company of equestrian publicani offers you a "share" in their Asian tax contract — on the understanding that you will speak for their interests in the Senate.',
+    options: [
+      { label: 'Accept the share.', hint: () => '+15,000 denarii; corruption', effect: (s) => { s.world.corruption = clamp(s.world.corruption + 2, 0, 100); s.flags.publicaniFriend = 1; return fx.join(fx.money(s, 15000), fx.standing(s, 'moderates', 4), fx.standing(s, 'optimates', -2)); } },
+      { label: 'Refuse — a senator does not trade.', effect: (s) => fx.join(fx.dignitas(s, 3), fx.standing(s, 'optimates', 3), fx.standing(s, 'moderates', -3)) },
+    ],
+  },
+  dinner_invitation: {
+    id: 'dinner_invitation', image: '🍷', title: (s, c) => `An Invitation from the ${s.families[String(c.fam)]?.nomen ?? 'nobles'}`,
+    weight: (s) => (s.player.inRome ? 2.5 : 0), cooldown: 6,
+    text: (s, c) => {
+      const f = s.families[String(c.fam)];
+      return `${f.headId ? shortName(s.people[f.headId]) : 'The head of the house'} invites you to dine. The guest list includes half the Senate. It is an honour — and an expensive one to return.`;
+    },
+    options: [
+      { label: 'Attend and charm the company.', hint: (s) => odds(s, 'oratory', 6), effect: (s, c) => { const ok = fx.roll(s, fx.checkChance(s, 'oratory', 6)); addRelation(s, String(c.fam), ok ? 10 : 2); return ok ? `You are the wit of the evening. ${fx.join(fx.influence(s, 4), fx.stress(s, -3))} (+10 relation)` : 'A pleasant, unremarkable evening. (+2 relation)'; } },
+      { label: 'Attend and listen for secrets.', hint: (s) => odds(s, 'intrigue', 7), effect: (s, c) => { addRelation(s, String(c.fam), 3); return fx.roll(s, fx.checkChance(s, 'intrigue', 7)) ? `You overhear who is backing whom in next year's elections. ${fx.influence(s, 7)}` : 'You learn nothing worth the indigestion.'; } },
+      { label: 'Decline politely.', effect: (s, c) => { addRelation(s, String(c.fam), -3); return 'They notice.'; } },
+    ],
+  },
+  poet: {
+    id: 'poet', image: '🎭', title: () => 'A Poet Seeks a Patron',
+    weight: (s) => (rankOf(s, player(s)) >= 2 ? 1.5 : 0.4), cooldown: 36, once: false,
+    text: () => 'A young poet from Cisalpine Gaul — clever, rude and penniless — offers to write verses in your honour, in return for patronage.',
+    options: [
+      { label: 'Become his patron.', hint: () => '−2,000 denarii', effect: (s) => fx.join(fx.money(s, -2000), fx.dignitas(s, 6), fx.popularity(s, 2)) },
+      { label: 'Send him away.', effect: () => 'Later you hear he has written a scurrilous epigram about you.' },
+    ],
+  },
+  bribe_offer: {
+    id: 'bribe_offer', image: '💰', title: () => 'A Purse for Your Vote',
+    weight: (s) => (player(s).senator && s.senate.motion ? 2 : 0), cooldown: 12,
+    text: (s) => `A freedman of a wealthy senator leaves a heavy purse on your table: 8,000 denarii, if you speak and vote against "${s.senate.motion?.title ?? 'the motion'}".`,
+    options: [
+      { label: 'Take the money and do as asked.', effect: (s) => { const m = s.senate.motion; if (m) for (const f of ['optimates', 'moderates', 'populares'] as const) m.support[f] = clamp(m.support[f] - 0.03, 0, 1); s.flags.mustVoteAgainst = 1; return fx.join(fx.money(s, 8000), fx.stress(s, 4)); } },
+      { label: 'Refuse indignantly.', effect: (s) => fx.join(fx.dignitas(s, 2), player(s).traits.includes('honest') ? fx.stress(s, -3) : '') },
+      { label: 'Take the money and vote as you please.', hint: (s) => odds(s, 'intrigue', 10), effect: (s) => { fx.money(s, 8000); if (fx.roll(s, fx.checkChance(s, 'intrigue', 10))) return 'Nobody can prove a thing. +8,000 denarii'; return `Word gets out that you can't be trusted. ${fx.join(fx.influence(s, -8), fx.dignitas(s, -4))}`; } },
+    ],
+  },
+  mother_marriage: {
+    id: 'mother_marriage', image: '👪', title: () => 'Your Mother Speaks',
+    weight: (s) => { const pc = player(s); const m = pc.motherId ? s.people[pc.motherId] : undefined; return m?.alive && !pc.spouseId && age(s, pc) >= 22 ? 3 : 0; }, cooldown: 18,
+    text: () => '"You are past twenty and still unmarried. Your father had two sons by your age. Who will carry the masks of this house when you are gone? Find a wife — a good family, a good dowry. Go to the Family page."',
+    options: [
+      { label: '"Yes, mother."', effect: (s) => fx.stress(s, 3) },
+      { label: '"I am married to the Republic."', effect: (s) => fx.stress(s, 6) },
+    ],
+  },
+  drink: {
+    id: 'drink', image: '🍷', title: () => 'The Comfort of Wine',
+    weight: (s) => (s.player.stress > 65 && !player(s).traits.includes('drunkard') ? 3 : 0), cooldown: 12,
+    text: () => 'The pressure is unbearable. Every evening you find yourself reaching for the wine jug a little earlier.',
+    options: [
+      { label: 'Drink. It helps.', effect: (s) => fx.join(fx.stress(s, -25), chance(s, 0.5) ? fx.addTrait(s, 'drunkard') : '') },
+      { label: 'Master yourself.', hint: (s) => odds(s, 'learning', 7), effect: (s) => fx.roll(s, fx.checkChance(s, 'learning', 7)) ? `Discipline wins. ${fx.stress(s, -5)}` : `You fail, and drink anyway. ${fx.join(fx.stress(s, -15), chance(s, 0.3) ? fx.addTrait(s, 'drunkard') : '')}` },
+    ],
+  },
+  melancholy: {
+    id: 'melancholy', image: '🌑', title: () => 'Black Bile',
+    weight: (s) => (s.player.stress > 80 ? 4 : 0), cooldown: 12,
+    text: () => 'You wake each morning exhausted and stare at the ceiling. The physicians speak of an excess of black bile.',
+    options: [
+      { label: 'Withdraw from public life for a while.', hint: () => 'Lose next month’s actions', effect: (s) => { s.flags.lostActions = 3; return fx.join(fx.stress(s, -40)); } },
+      { label: 'Push on.', effect: (s) => fx.join(chance(s, 0.6) ? fx.addTrait(s, 'depressed') : '', fx.health(s, -8)) },
+    ],
+  },
+  veterans: {
+    id: 'veterans', image: '🛡', title: () => 'The Old Soldiers',
+    weight: (s) => (s.player.inRome ? 1.2 : 0), cooldown: 20,
+    text: () => 'A delegation of grizzled veterans who fought in Spain stops you in the Forum. They came home to find their farms sold for debt. "We gave Rome everything. What does Rome give us?"',
+    options: [
+      { label: 'Pledge to fight for land for veterans.', effect: (s) => fx.join(fx.standing(s, 'populares', 4), fx.popularity(s, 4), fx.standing(s, 'optimates', -2)) },
+      { label: 'Give them money from your purse.', hint: () => '−1,500 denarii', effect: (s) => fx.join(fx.money(s, -1500), fx.popularity(s, 3), fx.clients(s, 6)) },
+      { label: '"Such is fortune." Walk on.', effect: (s) => fx.popularity(s, -2) },
+    ],
+  },
+  friend_loan: {
+    id: 'friend_loan', image: '🪙', title: (s, c) => `${shortName(s.people[String(c.pid)])} Needs a Loan`,
+    weight: (s) => (s.player.money > 30000 ? 1.5 : 0), cooldown: 16,
+    text: (s, c) => `${shortName(s.people[String(c.pid)])}, a senator of your acquaintance, is drowning in debt after an expensive campaign. He asks for 20,000 denarii "for a few months".`,
+    options: [
+      { label: 'Lend the money.', hint: () => '−20,000; he may repay with interest — or not', effect: (s, c) => { fx.money(s, -20000); const p = s.people[String(c.pid)]; addOpinion(p, 30); addRelation(s, p.familyId, 10); s.flags[`loan_${p.id}`] = absMonth(s) + randInt(s, 6, 18); return `${shortName(p)} is deeply grateful (+30 opinion).`; } },
+      { label: 'Refuse.', effect: (s, c) => { addOpinion(s.people[String(c.pid)], -10); return 'He leaves stiffly.'; } },
+    ],
+  },
+  rhodes: {
+    id: 'rhodes', image: '🏛', title: () => 'The Schools of Rhodes',
+    weight: (s) => { const a = age(s, player(s)); return a >= 18 && a <= 32 && !player(s).senator ? 1.5 : 0; }, once: true,
+    text: () => 'The greatest teachers of rhetoric live on Rhodes. A season there would transform your oratory — but it will cost money and time away from Rome.',
+    options: [
+      { label: 'Sail for Rhodes.', hint: () => '−5,000 denarii, lose next month’s actions; +2 to +3 Oratory', blocked: (s) => (s.player.money < 5000 ? 'Not enough money' : null), effect: (s) => { fx.money(s, -5000); s.flags.lostActions = 3; return fx.join(fx.improve(s, 'oratory', randInt(s, 2, 3)), fx.improve(s, 'learning'), fx.stress(s, -15)); } },
+      { label: 'Rome is the only school I need.', effect: () => '' },
+    ],
+  },
+  chariot_races: {
+    id: 'chariot_races', image: '🏇', title: () => 'Day at the Circus',
+    weight: (s) => (s.player.inRome ? 2 : 0), cooldown: 8,
+    text: () => 'The whole city is at the Circus Maximus. The Greens and the Reds are neck and neck in the betting. Your companions urge you to wager.',
+    options: [
+      { label: 'Bet 1,000 on the Greens.', effect: (s) => (rand(s) < 0.48 ? `The Greens win! ${fx.money(s, 1000)}` : `The Greens crash at the turning post. ${fx.money(s, -1000)}`) },
+      { label: 'Cheer with the crowd and be seen.', effect: (s) => fx.join(fx.popularity(s, 2), fx.stress(s, -5)) },
+    ],
+  },
+  rival_smear: {
+    id: 'rival_smear', image: '🐍', title: (s, c) => `Slander from the ${s.families[String(c.fam)]?.nomen}`,
+    weight: (s) => (Object.values(s.families).some((f) => f.relation < -30) ? 3 : 0), cooldown: 10,
+    text: (s, c) => `Graffiti appears all over the Forum: crude verses about your family, your morals and your ancestry. Everyone knows the ${s.families[String(c.fam)].nomen} paid for them.`,
+    options: [
+      { label: 'Answer with wit from the Rostra.', hint: (s) => odds(s, 'oratory', 9), effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 9)) ? `Your retort is funnier, and it sticks. ${fx.join(fx.popularity(s, 4), fx.dignitas(s, 2))}` : `You only draw more attention to it. ${fx.popularity(s, -5)}`) },
+      { label: 'Respond in kind with your own graffiti.', hint: (s) => odds(s, 'intrigue', 8), effect: (s, c) => { addRelation(s, String(c.fam), -10); return fx.roll(s, fx.checkChance(s, 'intrigue', 8)) ? `Tit for tat. The city laughs at them now. ${fx.popularity(s, 2)}` : `Your hired scribblers are caught. ${fx.join(fx.dignitas(s, -4), fx.popularity(s, -3))}`; } },
+      { label: 'Ignore it, as a Roman should.', effect: (s) => fx.join(fx.popularity(s, -3), fx.stress(s, 4)) },
+    ],
+  },
+  treasure: {
+    id: 'treasure', image: '🏺', title: () => 'Buried Treasure',
+    weight: (s) => (hasProp(s, 'farm') ? 0.4 : 0), once: true,
+    text: () => 'A tenant ploughing your farm strikes a buried jar full of old silver coins — perhaps hidden during Hannibal’s war.',
+    options: [
+      { label: 'Keep it all.', effect: (s) => fx.money(s, 6000) },
+      { label: 'Dedicate a tenth to the gods.', effect: (s) => fx.join(fx.money(s, 5400), fx.popularity(s, 2), player(s).traits.includes('pious') ? fx.stress(s, -8) : '') },
+    ],
+  },
+  slave_unrest: {
+    id: 'slave_unrest', image: '⛓', title: () => 'Restless Slaves',
+    weight: (s) => (hasProp(s, 'latifundium') && s.world.slaveUnrest > 40 ? 3 : 0), cooldown: 12,
+    text: () => 'Your overseer writes from the south: the slaves on your estate are muttering, and two have run to the hills. There is talk of a prophet among them.',
+    options: [
+      { label: 'Crack down hard.', effect: (s) => { s.world.slaveUnrest = clamp(s.world.slaveUnrest + 2, 0, 100); return chance(s, 0.25) ? (s.player.properties.find((p) => p.type === 'latifundium')!.condition -= 40, 'The crackdown sparks a revolt; buildings burn before it is crushed.') : 'Order is restored by the whip.'; } },
+      { label: 'Improve their rations and promise manumission for the loyal.', hint: () => '−3,000 denarii', effect: (s) => fx.join(fx.money(s, -3000), fx.standing(s, 'populares', 1)) },
+    ],
+  },
+  plague: {
+    id: 'plague', image: '☠', title: () => 'Pestilence',
+    weight: (s) => (s.world.grain < 35 ? 1 : 0.3), cooldown: 60,
+    text: () => 'A pestilence sweeps through the crowded city. Funeral pyres burn day and night on the Esquiline.',
+    options: [
+      { label: 'Flee to the countryside with the household.', effect: (s) => { s.flags.lostActions = 1; return fx.join(fx.popularity(s, -3), fx.stress(s, -3)); } },
+      { label: 'Stay and help organise relief.', hint: () => 'Risk to your health', effect: (s) => fx.join(fx.popularity(s, 7), fx.dignitas(s, 3), chance(s, 0.35) ? fx.health(s, -30) : '') },
+    ],
+  },
+  son_debts: {
+    id: 'son_debts', image: '🎲', title: (s, c) => `${shortName(s.people[String(c.pid)])}’s Debts`,
+    weight: (s) => (playerFamilyMembers(s).some((p) => p.gender === 'm' && player(s).childrenIds.includes(p.id) && age(s, p) >= 17 && age(s, p) <= 30) ? 1.5 : 0), cooldown: 24,
+    text: (s, c) => `Your son ${shortName(s.people[String(c.pid)])} has run up gambling debts of 6,000 denarii with some very unpleasant people.`,
+    options: [
+      { label: 'Pay, and give him a lecture.', effect: (s) => fx.money(s, -6000) },
+      { label: 'Refuse. Let him learn.', effect: (s, c) => { const p = s.people[String(c.pid)]; p.health = clamp(p.health - 20, 1, 100); p.opinion -= 20; return `He is beaten by his creditors. He blames you.`; } },
+    ],
+  },
+  assassination_plot: {
+    id: 'assassination_plot', image: '🗡', title: () => 'A Plot Against You',
+    weight: (s) => (rankOf(s, player(s)) >= 4 && s.world.stability < 40 ? 2 : 0), cooldown: 24,
+    text: () => 'One of your informants brings word: men are being paid to kill you on your way to the Senate.',
+    options: [
+      { label: 'Surround yourself with armed clients.', hint: () => '−4,000 denarii', effect: (s) => fx.join(fx.money(s, -4000), fx.standing(s, 'optimates', -2), 'The attack never comes.') },
+      { label: 'Uncover the conspirators.', hint: (s) => odds(s, 'intrigue', 12), effect: (s) => fx.roll(s, fx.checkChance(s, 'intrigue', 12)) ? `You expose the plot in the Senate. ${fx.join(fx.dignitas(s, 12), fx.popularity(s, 6))}` : `The assassins strike. ${fx.join(fx.health(s, -45), fx.stress(s, 20))}` },
+    ],
+  },
+  vestal_scandal: {
+    id: 'vestal_scandal', image: '🔥', title: () => 'Scandal of the Vestals',
+    weight: (s) => (player(s).senator ? 0.6 : 0), cooldown: 60,
+    text: () => 'Three Vestal Virgins are accused of unchastity. The city is in religious panic. The pontiffs want them buried alive; the accused have powerful relatives.',
+    options: [
+      { label: 'Demand the full rigour of the law.', effect: (s) => fx.join(fx.standing(s, 'optimates', 4), player(s).traits.includes('pious') ? fx.dignitas(s, 4) : fx.dignitas(s, 1)) },
+      { label: 'Call it a political witch-hunt.', effect: (s) => fx.join(fx.standing(s, 'populares', 3), fx.standing(s, 'optimates', -3)) },
+      { label: 'Say nothing.', effect: () => 'Wise, perhaps.' },
+    ],
+  },
+  heir_comes_of_age: {
+    id: 'heir_comes_of_age', image: '🎓', title: (s, c) => `${shortName(s.people[String(c.pid)])} Comes of Age`,
+    text: (s, c) => `Your son ${fullName(s.people[String(c.pid)])} puts on the toga virilis. He is a man of Rome now, with ${Object.entries(s.people[String(c.pid)].stats).sort((a, b) => b[1] - a[1])[0][0]} his strongest talent. What path will you set him on?`,
+    options: [
+      { label: 'Send him to serve with the legions.', effect: (s, c) => { const p = s.people[String(c.pid)]; p.stats.martial += 2; if (!p.traits.includes('veteran') && chance(s, 0.5)) p.traits.push('veteran'); return 'He leaves for Spain with a cohort.'; } },
+      { label: 'Apprentice him to a great orator.', effect: (s, c) => { const p = s.people[String(c.pid)]; p.stats.oratory += 2; return 'He follows a famous advocate through the courts.'; } },
+      { label: 'Teach him to run the estates.', effect: (s, c) => { const p = s.people[String(c.pid)]; p.stats.stewardship += 2; return 'He learns to read a ledger.'; } },
+    ],
+  },
+  exile_ends: {
+    id: 'exile_ends', image: '🏛', title: () => 'Recalled from Exile',
+    text: () => 'A friendly tribune has carried a law recalling you from exile. The whole of Italy seems to turn out to greet you on the Appian Way.',
+    options: [{ label: 'Return to Rome.', effect: (s) => { const pc = player(s); pc.exiled = false; s.player.inRome = true; delete s.flags.exileUntil; return fx.join(fx.popularity(s, 8), fx.stress(s, -15)); } }],
+  },
+  bankruptcy: {
+    id: 'bankruptcy', image: '📉', title: () => 'Bankrupt',
+    text: (_s, c) => `Your creditors have lost patience. Bailiffs strip your properties and sell them at auction in the Forum, to jeering crowds.${Number(c.senator) ? '\n\nA man without the senatorial census cannot sit in the Senate: the censors strike your name from the roll. You will have to win office again to return.' : ''}`,
+    options: [{ label: 'Start again from nothing.', effect: (s) => fx.stress(s, 20) }],
+  },
+  loan_repaid: {
+    id: 'loan_repaid', image: '🪙', title: () => 'A Debt Repaid',
+    text: (s, c) => `${shortName(s.people[String(c.pid)])} repays the 20,000 denarii he borrowed — with interest.`,
+    options: [{ label: 'Excellent.', effect: (s) => fx.money(s, 23000) }],
+  },
+  equestrian_status: {
+    id: 'equestrian_status', image: '🐎', title: () => 'Enrolled Among the Knights',
+    text: () => 'The census confirms your fortune exceeds 100,000 denarii. You are enrolled in the equestrian order: you may wear the narrow purple stripe and the gold ring, and you are eligible to sit on juries.',
+    options: [{ label: 'Wear the gold ring with pride.', effect: (s) => { s.flags.equestrian = 1; return fx.dignitas(s, 5); } }],
+  },
+  senate_enrolled: {
+    id: 'senate_enrolled', image: '🏛', title: () => 'Senator of Rome',
+    text: () => 'As quaestor you take your seat in the Curia among the three hundred. You are a senator now — the broad purple stripe on your tunic, a voice in the counsels of the Republic. Every month you may now attend the Senate, speak in debate and cast your vote.',
+    options: [{ label: 'Take your seat.', effect: (s) => fx.dignitas(s, 5) }],
+  },
+  consul_year: {
+    id: 'consul_year', image: '🦅', title: () => 'Consul of Rome',
+    text: (s) => `The year will be known as the year of your consulship. Twelve lictors bearing the fasces walk before you. You preside over the Senate: each month you may set its agenda with "Propose a Law". Next year you will govern a great province.\n\nYour house is now forever noble. ${highestTitle(s, player(s)) === 'consul' ? '' : ''}`,
+    options: [{ label: 'Take the auspices on the Capitol.', effect: (s) => { if (!s.player.achievements.includes('consul')) s.player.achievements.push('consul'); s.families[s.playerFamilyId].prestige += 10; return fx.join(fx.popularity(s, 5), fx.stress(s, 5)); } }],
+  },
+};
+
+export function pickRandomEvent(s: GameState): { eventId: string; ctx: Ctx } | undefined {
+  const now = absMonth(s);
+  const eligible = Object.values(EVENTS).filter((e) => {
+    if (!e.weight) return false;
+    const last = s.flags[`ev_${e.id}`];
+    if (last !== undefined) {
+      if (e.once) return false;
+      if (now - last < (e.cooldown ?? 6)) return false;
+    }
+    return e.weight(s) > 0;
+  });
+  const ev = weightedPick(s, eligible, (e) => e.weight!(s));
+  if (!ev) return;
+  const ctx: Ctx = {};
+  // fill context
+  if (ev.id === 'dinner_invitation') {
+    const fams = Object.values(s.families).filter((f) => !f.isPlayer && f.relation > -20 && f.prestige > 30);
+    if (!fams.length) return;
+    ctx.fam = pick(s, fams).id;
+  }
+  if (ev.id === 'rival_smear') {
+    const fams = Object.values(s.families).filter((f) => f.relation < -30);
+    ctx.fam = pick(s, fams).id;
+  }
+  if (ev.id === 'friend_loan') {
+    const ps = Object.values(s.people).filter((p) => p.alive && p.senator && p.gender === 'm' && p.opinion > 10 && !s.families[p.familyId].isPlayer);
+    if (!ps.length) return;
+    ctx.pid = pick(s, ps).id;
+  }
+  if (ev.id === 'son_debts') {
+    const sons = playerFamilyMembers(s).filter((p) => p.gender === 'm' && player(s).childrenIds.includes(p.id) && age(s, p) >= 17 && age(s, p) <= 30);
+    ctx.pid = pick(s, sons).id;
+  }
+  s.flags[`ev_${ev.id}`] = now;
+  return { eventId: ev.id, ctx };
+}
+
+/** Drop pending events whose premise no longer holds (e.g. the trial ended because the player died). */
+export function cleanPending(s: GameState): void {
+  s.pending = s.pending.filter((pe) => {
+    const ev = EVENTS[pe.eventId];
+    return ev && (!ev.valid || ev.valid(s, pe.ctx));
+  });
+}
+
+export function resolveEvent(s: GameState, optionIndex: number): string {
+  cleanPending(s);
+  const pe = s.pending[0];
+  if (!pe) return '';
+  const ev = EVENTS[pe.eventId];
+  const opt = ev.options[optionIndex];
+  if (!opt) return '';
+  const why = opt.blocked?.(s, pe.ctx);
+  if (why) return why;
+  s.pending.shift();
+  const out = opt.effect(s, pe.ctx);
+  log(s, `${ev.title(s, pe.ctx)}: ${opt.label} ${out ? '— ' + out : ''}`, 'event');
+  return out;
+}
+
+export { lawEnacted, stat };

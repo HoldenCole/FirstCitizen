@@ -1,0 +1,175 @@
+import type { GameState, Person } from './types';
+import { chance, clamp, gauss, rand } from './rng';
+import { addStanding, age, log, player, rankOf, shortName, stat, yearLabel } from './util';
+import { killPerson, highestTitle } from './family';
+
+export const ERA_NAMES: Record<GameState['era'], string> = {
+  republic: 'The Republic',
+  crisis: 'The Republic in Crisis',
+  civil_war: 'Civil War',
+  principate: 'The Principate',
+};
+
+export function strongmanCandidates(s: GameState): Person[] {
+  return Object.values(s.people)
+    .filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.id !== s.playerId && p.offices.some((o) => o.office === 'consul') && age(s, p) < 68)
+    .sort((a, b) => b.dignitas + stat(b, 'martial') * 10 - (a.dignitas + stat(a, 'martial') * 10));
+}
+
+export function checkEra(s: GameState): void {
+  const w = s.world;
+  if (s.era === 'republic' && w.stability < 33) {
+    s.era = 'crisis';
+    log(s, 'THE REPUBLIC IS IN CRISIS. Order is breaking down; ambitious men begin to look to their legions.', 'bad');
+    s.pending.push({ eventId: 'crisis_begins', ctx: {} });
+  } else if (s.era === 'crisis' && w.stability > 52) {
+    s.era = 'republic';
+    log(s, 'Concord returns to the Republic — for now.', 'good');
+  } else if (s.era === 'crisis' && w.stability < 12 && !s.flags.cwCooldown && chance(s, 0.08)) {
+    const strongman = strongmanCandidates(s)[0];
+    if (strongman) beginCivilWar(s, strongman.id, 'senate');
+  }
+  if (s.era === 'civil_war') civilWarMonthly(s);
+  if (s.flags.cwCooldown) s.flags.cwCooldown = Math.max(0, s.flags.cwCooldown - 1) || (delete s.flags.cwCooldown, 0);
+  if (s.era === 'principate') principateMonthly(s);
+}
+
+/** rebelId marches on Rome against loyalistSide. If rebelId is the player, the player crossed the Rubicon. */
+export function beginCivilWar(s: GameState, rebelId: string, _against: 'senate'): void {
+  s.era = 'civil_war';
+  s.sflags.cwRebel = rebelId;
+  s.flags.cwProgress = 0; // >0: rebel winning
+  const rebel = s.people[rebelId];
+  if (rebelId === s.playerId) {
+    s.sflags.cwSide = 'rebel';
+    log(s, `ALEA IACTA EST. You lead your legions across the sacred boundary. Civil war has begun.`, 'war');
+    s.pending.push({ eventId: 'rubicon', ctx: {} });
+  } else {
+    s.sflags.cwSide = 'undecided';
+    log(s, `CIVIL WAR: ${shortName(rebel)} marches on Rome with his legions!`, 'war');
+    s.pending.push({ eventId: 'civil_war', ctx: { rebel: rebelId } });
+  }
+}
+
+export function rebelStrength(s: GameState): number {
+  const rebel = s.people[s.sflags.cwRebel];
+  if (s.sflags.cwRebel === s.playerId) {
+    const cmd = s.player.command;
+    return 20 + stat(rebel, 'martial') * 2 + (cmd ? cmd.legions * 5 + cmd.loyalty / 5 : 0) + s.player.popularity / 5 + (s.sflags.cwSide === 'rebel' ? 0 : 0);
+  }
+  return 30 + stat(rebel, 'martial') * 2.5 + rebel.dignitas / 40 + 20;
+}
+
+export function loyalistStrength(s: GameState): number {
+  return 55 + s.world.militaryStrength * 0.6 + s.senate.seats.optimates / 6 - (100 - s.world.stability) / 20;
+}
+
+function civilWarMonthly(s: GameState): void {
+  const side = s.sflags.cwSide;
+  const rebelLed = s.sflags.cwRebel === s.playerId;
+  let drift = (rebelStrength(s) - loyalistStrength(s)) / 5 + gauss(s) * 10;
+  if (side === 'rebel' && !rebelLed) drift += 3;
+  if (side === 'loyalist') drift -= 3;
+  if (!rebelLed) s.flags.cwProgress = (s.flags.cwProgress ?? 0) + drift;
+  else s.flags.cwProgress = (s.flags.cwProgress ?? 0) + drift * 0.4; // the player fights the decisive battles personally
+  s.world.stability = clamp(s.world.stability - 0.5, 0, 100);
+  s.world.treasury -= 150_000;
+  if (rebelLed && !s.pending.some((e) => e.eventId === 'cw_battle') && chance(s, 0.6)) s.pending.push({ eventId: 'cw_battle', ctx: {} });
+  s.flags.cwMonths = (s.flags.cwMonths ?? 0) + 1;
+  const prog = s.flags.cwProgress;
+  if (prog >= 100) endCivilWar(s, true);
+  else if (prog <= -100) endCivilWar(s, false);
+  // a war of attrition: after three years whoever holds the advantage takes the field
+  else if (s.flags.cwMonths >= 36) endCivilWar(s, prog > 0);
+}
+
+export function endCivilWar(s: GameState, rebelWon: boolean): void {
+  const rebelId = s.sflags.cwRebel;
+  const rebel = s.people[rebelId];
+  const side = s.sflags.cwSide;
+  const playerWon = (side === 'rebel' && rebelWon) || (side === 'loyalist' && !rebelWon);
+  const pc = player(s);
+  delete s.flags.cwProgress;
+  delete s.flags.cwMonths;
+  if (rebelWon) {
+    s.era = 'principate';
+    s.princepsId = rebelId;
+    s.world.stability = 60;
+    s.world.plebUnrest = clamp(s.world.plebUnrest - 20, 0, 100);
+    s.world.popularPower = 50;
+    if (rebelId === s.playerId) {
+      s.pending.push({ eventId: 'became_princeps', ctx: {} });
+      if (!s.player.achievements.includes('princeps')) s.player.achievements.push('princeps');
+      pc.offices.push({ office: 'princeps', year: s.year });
+      pc.currentOffice = 'princeps';
+      pc.dignitas += 300;
+      s.families[s.playerFamilyId].prestige += 40;
+      s.flags.legionLoyalty = 70;
+      s.flags.senateFavour = 40;
+      s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(pc)} became First Citizen of Rome.`);
+    } else {
+      log(s, `${shortName(rebel)} is master of Rome. The Senate votes him the title Princeps — First Citizen. The Republic is ended, though no one says so.`, 'war');
+      s.pending.push({ eventId: 'npc_princeps', ctx: { won: playerWon ? 1 : 0, side } });
+      rebel.currentOffice = 'princeps';
+      rebel.offices.push({ office: 'princeps', year: s.year });
+      rebel.dignitas += 300;
+    }
+  } else {
+    s.era = 'republic';
+    s.world.stability = 45;
+    s.flags.cwCooldown = 120;
+    if (rebelId === s.playerId) {
+      s.pending.push({ eventId: 'rubicon_lost', ctx: {} });
+    } else {
+      log(s, `The rebellion of ${shortName(rebel)} is crushed. His head is displayed on the Rostra.`, 'war');
+      killPerson(s, rebel, ', executed after defeat in civil war');
+      s.pending.push({ eventId: 'republic_saved', ctx: { won: playerWon ? 1 : 0, side } });
+    }
+  }
+}
+
+function principateMonthly(s: GameState): void {
+  if (s.princepsId === s.playerId) {
+    // legions and senate drift
+    s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) - 0.4 + gauss(s) * 0.5, 0, 100);
+    s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) + (40 - (s.flags.senateFavour ?? 40)) * 0.02 + gauss(s) * 0.5, 0, 100);
+    const lowLegions = (s.flags.legionLoyalty ?? 60) < 30;
+    const lowSenate = (s.flags.senateFavour ?? 40) < 20;
+    if ((lowLegions || lowSenate || s.player.popularity < 15) && chance(s, 0.06) && !s.pending.some((e) => e.eventId === 'conspiracy')) {
+      s.pending.push({ eventId: 'conspiracy', ctx: { cause: lowLegions ? 'legions' : lowSenate ? 'senate' : 'people' } });
+    }
+    // imperial revenue
+    s.player.money += 20_000;
+  } else if (s.princepsId) {
+    const pr = s.people[s.princepsId];
+    if (!pr?.alive) {
+      // succession: an heir of the princeps' house, or a new strongman
+      const heir = pr ? Object.values(s.people).find((p) => p.alive && p.familyId === pr.familyId && p.gender === 'm' && age(s, p) >= 18) : undefined;
+      const next = heir ?? strongmanCandidates(s)[0];
+      if (next) {
+        s.princepsId = next.id;
+        next.currentOffice = 'princeps';
+        log(s, `The First Citizen is dead. ${shortName(next)} succeeds him as Princeps.`, 'politics');
+        s.pending.push({ eventId: 'imperial_succession', ctx: { pid: next.id } });
+      }
+    }
+  }
+}
+
+export function canCrossRubicon(s: GameState): string | null {
+  const cmd = s.player.command;
+  if (!cmd) return 'You must command legions in a province.';
+  if (s.era === 'principate' || s.era === 'civil_war') return 'Not now.';
+  if (rankOf(s, player(s)) < 4) return 'Only a consular — a man who has held the consulship — has the auctoritas to lead Romans against Rome.';
+  if (cmd.loyalty < 70) return `Your legions are not loyal enough (${cmd.loyalty}/70). Drill them and win battles.`;
+  if (s.era !== 'crisis') return 'The Republic is not yet in crisis (stability below 33); your men will not march on Rome.';
+  if (s.flags.wasHostis) return 'You have already been declared a public enemy once. No army will follow you again.';
+  return null;
+}
+
+export function princepsTitle(s: GameState): string {
+  const pc = player(s);
+  return s.princepsId === pc.id ? 'Princeps' : highestTitle(s, pc);
+}
+
+export { rand, addStanding, rankOf };

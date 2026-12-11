@@ -1,0 +1,564 @@
+import type { GameState, StatKey } from './types';
+import { OFFICES } from '../data/offices';
+import { LAWS } from '../data/laws';
+import { chance, clamp, rand, randInt } from './rng';
+import {
+  addOpinion, addRelation, age, fmtMoney, lawEnacted, log, player, rankOf, shortName, stat, STAT_NAMES, propertyValue,
+} from './util';
+import { PROPERTY_TYPES } from '../data/world';
+import * as fx from './effects';
+import { eligibility } from './elections';
+import { evidenceAgainst, prosecutionTargets, scheduleTrial } from './courts';
+import { drillLegions, extort, governJustly } from './military';
+import { lawAvailable, makeLawMotion } from './senate';
+
+export type ActionCategory = 'self' | 'social' | 'politics' | 'law' | 'command' | 'office';
+
+export interface ActionArgSpec {
+  kind: 'person' | 'family' | 'law' | 'amount' | 'stat' | 'route';
+  label: string;
+  options: (s: GameState) => { value: string; label: string; detail?: string; disabled?: string }[];
+}
+
+export interface ActionDef {
+  id: string;
+  name: string;
+  category: ActionCategory;
+  desc: string;
+  /** Money cost shown on the button (may depend on state) */
+  cost?: (s: GameState) => number;
+  /** returns null if allowed, else a reason */
+  blocked?: (s: GameState) => string | null;
+  /** probability of success to display (optional) */
+  odds?: (s: GameState, arg?: string) => number;
+  arg?: ActionArgSpec;
+  /** hidden entirely unless this holds */
+  visible?: (s: GameState) => boolean;
+  run: (s: GameState, arg?: string) => string;
+  ap?: number;
+}
+
+export function growthChance(s: GameState, k: StatKey): number {
+  const v = player(s).stats[k];
+  const pc = player(s);
+  let p = 0.66 - v * 0.045;
+  if (pc.traits.includes('diligent')) p += 0.08;
+  if (pc.traits.includes('lazy')) p -= 0.08;
+  if (age(s, pc) > 50) p -= 0.15;
+  // diminishing returns for studying the same thing every month
+  const last = s.player.lastStudy[k];
+  if (last !== undefined && s.stats.monthsPlayed - last < 2) p -= 0.15;
+  return clamp(p, 0.05, 0.9);
+}
+
+function study(s: GameState, k: StatKey, flavour: [string, string]): string {
+  const p = growthChance(s, k);
+  s.player.lastStudy[k] = s.stats.monthsPlayed;
+  if (rand(s) < p) return `${flavour[0]} ${fx.improve(s, k)}.`;
+  return `${flavour[1]} (no improvement this time)`;
+}
+
+const notInRome = (s: GameState): string | null => {
+  if (player(s).exiled) return 'You are in exile.';
+  if (!s.player.inRome) return 'You are away from Rome.';
+  return null;
+};
+
+export function upkeepPerMonth(s: GameState): number {
+  const r = rankOf(s, player(s));
+  const base = [25, 250, 700, 1100, 1800, 2400, 3000, 6000][r];
+  // The great live greatly: a rich senator is expected to keep a lavish household.
+  const lifestyle = r >= 1 ? Math.max(0, s.player.money) * 0.002 : 0;
+  return Math.round((base + lifestyle) * (lawEnacted(s, 'lex_sumptuaria') ? 0.9 : 1));
+}
+
+export function banquetCost(s: GameState): number {
+  return 300 + rankOf(s, player(s)) * 500;
+}
+
+export function gamesCost(level: number): number {
+  return [15_000, 50_000, 150_000][level];
+}
+
+export const ACTIONS: ActionDef[] = [
+  // ——— Self ———
+  {
+    id: 'study_rhetoric', name: 'Study Rhetoric', category: 'self', desc: 'Hire a Greek rhetor and declaim until your throat is raw.',
+    cost: (s) => 60 + rankOf(s, player(s)) * 40, odds: (s) => growthChance(s, 'oratory'),
+    run: (s) => {
+      fx.money(s, -(60 + rankOf(s, player(s)) * 40));
+      fx.stress(s, 3);
+      return study(s, 'oratory', ['Your periods grow rounder, your gestures surer.', 'The rhetor sighs at your delivery.']);
+    },
+  },
+  {
+    id: 'train_arms', name: 'Train on the Campus Martius', category: 'self', desc: 'Sword, javelin, horse and swimming the Tiber in full kit.',
+    odds: (s) => growthChance(s, 'martial'),
+    run: (s) => {
+      fx.health(s, 1);
+      fx.stress(s, 1);
+      return study(s, 'martial', ['You are harder and quicker than last month.', 'A sprained wrist slows your progress.']);
+    },
+  },
+  {
+    id: 'study_philosophy', name: 'Read Philosophy', category: 'self', desc: 'Plato, Panaetius, Epicurus. Calms the mind and sharpens it.',
+    cost: () => 40, odds: (s) => growthChance(s, 'learning'),
+    run: (s) => {
+      fx.money(s, -40);
+      fx.stress(s, -4);
+      let out = study(s, 'learning', ['A new idea takes root.', 'The Greek is hard going this month.']);
+      const pc = player(s);
+      if (stat(pc, 'learning') >= 9 && !pc.traits.includes('stoic') && !pc.traits.includes('epicurean') && chance(s, 0.12)) {
+        out += ' ' + fx.addTrait(s, chance(s, 0.6) ? 'stoic' : 'epicurean') + '.';
+      }
+      return out;
+    },
+  },
+  {
+    id: 'manage_estates', name: 'Manage Your Affairs', category: 'self', desc: 'Go over the accounts with your freedmen, repair properties, chase debtors.',
+    odds: (s) => growthChance(s, 'stewardship'),
+    run: (s) => {
+      let bonus = 0;
+      for (const pr of s.player.properties) {
+        pr.condition = clamp(pr.condition + 12, 0, 100);
+        bonus += PROPERTY_TYPES[pr.type].income * (0.1 + stat(player(s), 'stewardship') / 60);
+      }
+      bonus = Math.round(bonus);
+      const g = study(s, 'stewardship', ['You find savings everywhere.', 'The ledgers defeat you.']);
+      return `${g} ${bonus > 0 ? fx.money(s, bonus) + ' from tighter management;' : ''} properties repaired.`;
+    },
+  },
+  {
+    id: 'cultivate_informants', name: 'Cultivate Informants', category: 'self', desc: 'Slaves, barbers and bath attendants hear everything. Pay them to tell you.',
+    cost: () => 150, odds: (s) => growthChance(s, 'intrigue'),
+    run: (s) => {
+      fx.money(s, -150);
+      const g = study(s, 'intrigue', ['Your web of whispers grows.', 'Your informants bring only gossip.']);
+      return `${g} ${fx.influence(s, 1)}.`;
+    },
+  },
+  {
+    id: 'rest', name: 'Retire to the Country', category: 'self', desc: 'Leave the city’s noise for a few weeks. Reduces stress and restores health.',
+    run: (s) => {
+      const villa = s.player.properties.some((p) => p.type === 'villa');
+      return `${villa ? 'Your seaside villa works its magic.' : 'Fresh air and simple food.'} ${fx.stress(s, villa ? -30 : -18)}, ${fx.health(s, villa ? 6 : 3)}.`;
+    },
+  },
+  {
+    id: 'tirocinium', name: 'Follow a Great Man', category: 'social', desc: 'The tirocinium fori: attach yourself to an eminent senator, carry his documents, watch him in the Forum and the courts.',
+    visible: (s) => age(s, player(s)) < 24 && !player(s).senator, blocked: notInRome,
+    arg: {
+      kind: 'person', label: 'Whose shadow will you be?',
+      options: (s) => Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && p.senator && !p.exiled && !s.families[p.familyId].isPlayer && p.offices.some((o) => o.office === 'consul' || o.office === 'praetor'))
+        .sort((a, b) => b.dignitas - a.dignitas).slice(0, 25)
+        .map((p) => ({ value: p.id, label: shortName(p), detail: `Oratory ${stat(p, 'oratory')} · ${p.faction} · opinion ${p.opinion}` })),
+    },
+    run: (s, pid) => {
+      const m = s.people[pid!];
+      addOpinion(m, randInt(s, 4, 8));
+      addRelation(s, m.familyId, 3);
+      const learn = stat(m, 'oratory') > stat(player(s), 'oratory') && rand(s) < 0.5 + (stat(m, 'oratory') - stat(player(s), 'oratory')) * 0.05;
+      s.player.standing[m.faction] = clamp(s.player.standing[m.faction] + 2, -100, 100);
+      return `You spend the month at ${shortName(m)}'s side.${learn ? ' Watching him speak teaches you more than any rhetor. ' + fx.improve(s, 'oratory') + '.' : ''} ${fx.dignitas(s, 1)}, ${fx.influence(s, 1)}.`;
+    },
+  },
+  {
+    id: 'contubernium', name: 'Join a General\u2019s Staff', category: 'social', desc: 'Contubernium: serve as a young aide in a commander\u2019s tent. Learn war by watching it.',
+    visible: (s) => age(s, player(s)) >= 17 && age(s, player(s)) < 26 && !player(s).senator,
+    odds: (s) => growthChance(s, 'martial'),
+    run: (s) => {
+      const g = study(s, 'martial', ['You learn how a legion is moved and fed.', 'Mostly you carry messages.']);
+      if (chance(s, 0.12)) s.pending.push({ eventId: 'tribune_skirmish', ctx: {} });
+      return `${g} ${fx.stress(s, 2)}`;
+    },
+  },
+  // ——— Social ———
+  {
+    id: 'banquet', name: 'Host a Banquet', category: 'social', desc: 'Dine with the great and good. Gains influence and the goodwill of one house.',
+    cost: (s) => banquetCost(s),
+    blocked: notInRome,
+    arg: {
+      kind: 'family', label: 'Guest of honour from which house?',
+      options: (s) => Object.values(s.families).filter((f) => !f.isPlayer).sort((a, b) => b.prestige - a.prestige).map((f) => ({ value: f.id, label: `${f.nomen} ${f.cognomen ?? ''}`, detail: `Relation ${f.relation}` })),
+    },
+    run: (s, fid) => {
+      const c = banquetCost(s);
+      fx.money(s, -c);
+      const r = rankOf(s, player(s));
+      const fam = fid ? s.families[fid] : undefined;
+      let rel = '';
+      if (fam) {
+        const d = randInt(s, 5, 10) + (player(s).traits.includes('generous') ? 3 : 0);
+        addRelation(s, fam.id, d);
+        const head = fam.headId ? s.people[fam.headId] : undefined;
+        if (head) addOpinion(head, d);
+        rel = ` The ${fam.nomen} are charmed (+${d} relation).`;
+      }
+      return `Dormice in honey, Falernian wine, a poet reciting. ${fx.influence(s, 3 + r)}, ${fx.stress(s, -4)}.${rel}`;
+    },
+  },
+  {
+    id: 'befriend', name: 'Pay a Call', category: 'social', desc: 'Visit an important man at home. Improves his opinion of you and his family’s.',
+    blocked: notInRome,
+    arg: {
+      kind: 'person', label: 'Whom will you visit?',
+      options: (s) => Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && !p.exiled && !s.families[p.familyId].isPlayer && age(s, p) >= 18 && (p.senator || s.families[p.familyId].headId === p.id))
+        .sort((a, b) => b.dignitas - a.dignitas).slice(0, 40)
+        .map((p) => ({ value: p.id, label: shortName(p), detail: `${OFFICES[p.currentOffice ?? '']?.name ?? (p.senator ? 'Senator' : 'Head of house')} · opinion ${p.opinion}` })),
+    },
+    run: (s, pid) => {
+      const p = s.people[pid!];
+      const d = randInt(s, 4, 12) + Math.round(stat(player(s), 'oratory') / 4);
+      addOpinion(p, d);
+      addRelation(s, p.familyId, Math.round(d / 2));
+      return `You spend an afternoon with ${shortName(p)}. He seems to like you better (+${d} opinion).`;
+    },
+  },
+  {
+    id: 'patronage', name: 'Take On Clients', category: 'social', desc: 'Help small men with loans, lawsuits and introductions. They will greet you each morning — and vote as you ask.',
+    cost: () => 500, blocked: notInRome,
+    run: (s) => {
+      fx.money(s, -500);
+      const n = randInt(s, 5, 10) + Math.round(player(s).dignitas / 40) + (player(s).traits.includes('generous') ? 3 : 0);
+      return `Your atrium fills a little more each morning. ${fx.clients(s, n)}.`;
+    },
+  },
+  // ——— Politics ———
+  {
+    id: 'speech_rostra', name: 'Speak from the Rostra', category: 'politics', desc: 'Address the crowd in the Forum. Wins popularity — if it goes well.',
+    blocked: (s) => notInRome(s) ?? (age(s, player(s)) < 17 ? 'Too young to address the people.' : null),
+    odds: (s) => fx.checkChance(s, 'oratory', 7),
+    run: (s) => {
+      const p = fx.checkChance(s, 'oratory', 7);
+      if (rand(s) < p) {
+        const great = rand(s) < 0.25;
+        return great ? `The crowd chants your name! ${fx.popularity(s, 9)}, ${fx.dignitas(s, 2)}.` : `The crowd applauds. ${fx.popularity(s, 5)}.`;
+      }
+      return `Hecklers drown you out. ${fx.popularity(s, -2)}.`;
+    },
+  },
+  {
+    id: 'plead_case', name: 'Plead a Case', category: 'law', desc: 'Act as advocate in the courts — the classic way for a young man to make his name.',
+    blocked: (s) => notInRome(s) ?? (age(s, player(s)) < 17 ? 'Too young.' : null),
+    odds: (s) => fx.checkChance(s, 'oratory', 8),
+    run: (s) => {
+      const p = fx.checkChance(s, 'oratory', 8);
+      if (rand(s) < p) {
+        const fee = randInt(s, 200, 900) * (1 + rankOf(s, player(s)));
+        return `You win the case for your client. ${fx.dignitas(s, 1)}, ${fx.influence(s, 3)}, ${fx.clients(s, 2)}, and a grateful "gift" of ${fee.toLocaleString()} denarii.${(fx.money(s, fee), '')}`;
+      }
+      return `You lose the case. ${fx.dignitas(s, -1)}, ${fx.stress(s, 4)}.`;
+    },
+  },
+  {
+    id: 'prosecute', name: 'Prosecute a Senator', category: 'law', desc: 'Bring charges against a powerful man. Win and you are famous; lose and you have a mortal enemy. The trial is next month.',
+    blocked: (s) => notInRome(s) ?? (s.player.trial ? 'You are already involved in a trial.' : age(s, player(s)) < 20 ? 'Too young to prosecute.' : null),
+    arg: {
+      kind: 'person', label: 'Whom will you accuse?',
+      options: (s) => prosecutionTargets(s).map((p) => ({ value: p.id, label: shortName(p), detail: `Dignitas ${p.dignitas} · ${p.faction} · evidence ${evidenceAgainst(s, p)}%` })),
+    },
+    run: (s, pid) => {
+      const p = s.people[pid!];
+      const charge = p.offices.some((o) => o.office === 'praetor' || o.office === 'consul') ? 'repetundae' : 'ambitus';
+      scheduleTrial(s, { charge, prosecutorId: s.playerId, defendantId: p.id, playerRole: 'prosecutor', strength: evidenceAgainst(s, p) });
+      addOpinion(p, -30);
+      addRelation(s, p.familyId, -15);
+      log(s, `You lay charges against ${shortName(p)}. The trial is set for next month.`, 'politics');
+      return `You file the charge with the praetor. ${shortName(p)} is now your enemy. Prepare well: the trial is next month.`;
+    },
+  },
+  {
+    id: 'prepare_case', name: 'Prepare Your Case', category: 'law', desc: 'Gather witnesses, documents and precedents for the coming trial.',
+    visible: (s) => !!s.player.trial, blocked: (s) => (s.player.trial!.prepared >= 3 ? 'You are as prepared as you can be.' : null),
+    run: (s) => {
+      s.player.trial!.prepared++;
+      return `Your case grows stronger (preparation ${s.player.trial!.prepared}/3). ${fx.stress(s, 3)}.`;
+    },
+  },
+  {
+    id: 'canvass', name: 'Canvass for Votes', category: 'politics', desc: 'Walk the Forum with a nomenclator whispering names. Shake every hand.',
+    visible: (s) => !!s.player.candidacy, blocked: notInRome,
+    run: (s) => {
+      const c = s.player.candidacy!;
+      const gain = 1 + (stat(player(s), 'oratory') >= 10 ? 1 : 0) + (player(s).traits.includes('charismatic') ? 1 : 0);
+      c.effort += gain;
+      return `Your canvassing pays off (+${gain} campaign). ${fx.stress(s, 4)}.`;
+    },
+  },
+  {
+    id: 'largitio', name: 'Distribute Largesse', category: 'politics', desc: 'Free dinners for whole tribes, "gifts" to the divisores who deliver the votes. Effective, illegal and risky.',
+    visible: (s) => !!s.player.candidacy, blocked: notInRome,
+    arg: {
+      kind: 'amount', label: 'How much will you spend?',
+      options: (s) => [5_000, 20_000, 60_000, 150_000].map((v) => ({ value: String(v), label: `${v.toLocaleString()} denarii`, disabled: s.player.money < v ? 'Not enough money' : undefined })),
+    },
+    run: (s, amt) => {
+      const v = Number(amt);
+      fx.money(s, -v);
+      s.player.candidacy!.spent += v;
+      const risk = Math.round((v / 2500) * (lawEnacted(s, 'lex_ambitus') ? 2 : 1));
+      s.player.bribeRisk += risk;
+      return `The money flows through the tribes. Exposure to bribery charges +${risk}.`;
+    },
+  },
+  {
+    id: 'endorsement', name: 'Seek an Endorsement', category: 'politics', desc: 'Ask a great house to lend you its name and its clients.',
+    visible: (s) => !!s.player.candidacy, blocked: notInRome,
+    arg: {
+      kind: 'family', label: 'Which house will you ask?',
+      options: (s) => Object.values(s.families).filter((f) => !f.isPlayer && !s.player.candidacy?.endorsements.includes(f.id)).sort((a, b) => b.relation - a.relation)
+        .map((f) => ({ value: f.id, label: `${f.nomen} ${f.cognomen ?? ''}`, detail: `Relation ${f.relation} · chance ${Math.round(endorseChance(s, f.id) * 100)}%`, disabled: f.relation < 0 ? 'They dislike you' : undefined })),
+    },
+    run: (s, fid) => {
+      const f = s.families[fid!];
+      if (rand(s) < endorseChance(s, f.id)) {
+        s.player.candidacy!.endorsements.push(f.id);
+        return `The ${f.nomen} declare for you. Their clients will vote your way.`;
+      }
+      addRelation(s, f.id, -2);
+      return `The ${f.nomen} will not commit. "Perhaps next time."`;
+    },
+  },
+  {
+    id: 'private_games', name: 'Sponsor Gladiatorial Games', category: 'politics', desc: 'A munus in honour of your ancestors: pairs of gladiators, a feast for the people.',
+    blocked: notInRome,
+    arg: {
+      kind: 'amount', label: 'How lavish?',
+      options: (s) => [0, 1, 2].map((l) => ({ value: String(l), label: `${['Modest', 'Splendid', 'Legendary'][l]} — ${gamesCost(l).toLocaleString()} denarii`, disabled: s.player.money < gamesCost(l) ? 'Not enough money' : undefined })),
+    },
+    run: (s, lvl) => {
+      const l = Number(lvl);
+      fx.money(s, -gamesCost(l));
+      const aedile = player(s).currentOffice === 'aedile';
+      const pop = [7, 15, 26][l] * (aedile ? 1.5 : 1);
+      const dig = [3, 8, 18][l] * (aedile ? 1.5 : 1);
+      return `${aedile ? 'As aedile you stage the official games with unheard-of splendour.' : 'The arena roars your name.'} ${fx.popularity(s, Math.round(pop))}, ${fx.dignitas(s, Math.round(dig))}.`;
+    },
+  },
+  {
+    id: 'endow_building', name: 'Endow a Public Building', category: 'politics', desc: 'Rebuild a temple or raise a basilica bearing your family’s name. Lasting glory for your house.',
+    blocked: (s) => notInRome(s) ?? (rankOf(s, player(s)) < 2 ? 'Only senators build in the Forum.' : null),
+    arg: {
+      kind: 'amount', label: 'What will you build?',
+      options: (s) => [
+        { v: 100_000, l: 'Restore a temple' }, { v: 400_000, l: 'Raise a portico' }, { v: 1_200_000, l: `Basilica ${s.families[s.playerFamilyId].nomen.replace(/us$/, 'a')}` },
+      ].map((o) => ({ value: String(o.v), label: `${o.l} — ${fmtMoney(o.v)} denarii`, disabled: s.player.money < o.v ? 'Not enough money' : undefined })),
+    },
+    run: (s, amt) => {
+      const v = Number(amt);
+      fx.money(s, -v);
+      const scale = v / 100_000;
+      const fam = s.families[s.playerFamilyId];
+      fam.prestige += Math.round(2 * Math.sqrt(scale) * 2);
+      s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(player(s))} built ${v >= 1_200_000 ? 'a basilica' : v >= 400_000 ? 'a portico' : 'restored a temple'} for the Roman people.`);
+      return `The work begins. Generations will see your name carved in stone. ${fx.dignitas(s, Math.round(20 * Math.sqrt(scale)))}, ${fx.popularity(s, Math.round(5 * Math.sqrt(scale)))}, house prestige up.`;
+    },
+  },
+  {
+    id: 'seek_priesthood', name: 'Seek a Priesthood', category: 'politics', desc: 'Win co-optation into the college of augurs or pontiffs. A lifetime of dignity and influence.',
+    visible: (s) => player(s).senator && !player(s).traits.includes('augur') && !player(s).traits.includes('pontifex'),
+    blocked: (s) => notInRome(s) ?? (player(s).dignitas < 60 ? 'Requires 60 Dignitas.' : null),
+    odds: (s) => priesthoodChance(s),
+    run: (s) => {
+      if (rand(s) < priesthoodChance(s)) {
+        const which = player(s).traits.includes('pious') || chance(s, 0.5) ? 'pontifex' : 'augur';
+        return `The college elects you to fill a vacancy. ${fx.addTrait(s, which)}. ${fx.dignitas(s, 15)}.`;
+      }
+      return `The college chooses another man. ${fx.stress(s, 3)}.`;
+    },
+  },
+  {
+    id: 'propose_law', name: 'Propose a Law', category: 'office', desc: 'Put a bill before the Senate — or, as tribune, straight to the Plebeian Council.',
+    visible: (s) => !!player(s).currentOffice && !!OFFICES[player(s).currentOffice!]?.canPropose,
+    blocked: (s) => notInRome(s) ?? (s.senate.motion ? 'Another motion is before the House this month.' : player(s).currentOffice === 'tribune_plebs' && lawEnacted(s, 'lex_tribunicia_limit') ? 'Tribunes may no longer legislate.' : s.player.influence < 10 ? 'Requires 10 Influence.' : null),
+    arg: {
+      kind: 'law', label: 'Which law will you propose?',
+      options: (s) => [
+        ...Object.values(LAWS).map((l) => {
+          const a = lawAvailable(s, l.id);
+          return { value: l.id, label: `${l.name} — ${l.short}`, detail: l.effectsText, disabled: a.ok ? undefined : a.why };
+        }),
+        ...s.laws.map((x) => ({ value: 'repeal:' + x.id, label: `Repeal the ${LAWS[x.id].name}`, detail: LAWS[x.id].short })),
+      ],
+    },
+    run: (s, lawArg) => {
+      const pc = player(s);
+      const repeal = lawArg!.startsWith('repeal:');
+      const id = repeal ? lawArg!.slice(7) : lawArg!;
+      const tribune = pc.currentOffice === 'tribune_plebs';
+      s.player.influence -= 10;
+      s.senate.motion = makeLawMotion(s, id, pc, repeal ? 'repeal' : 'law', tribune ? 'tribal' : 'senate');
+      if (tribune) {
+        fx.standing(s, 'optimates', -6);
+        s.flags.tribalLaws = (s.flags.tribalLaws ?? 0) + 1;
+      }
+      return tribune
+        ? `You promulgate the bill before the Plebeian Council, bypassing the Senate. The vote is at the end of the month. The Optimates are outraged.`
+        : `Your bill is laid before the Senate. Debate and vote this month — go to the Senate to argue for it.`;
+    },
+  },
+  // ——— Office duties ———
+  {
+    id: 'serve_legions', name: 'Serve with the Legions', category: 'office', desc: 'March and drill with your legion. A chance to distinguish yourself in action.',
+    visible: (s) => player(s).currentOffice === 'military_tribune',
+    run: (s) => {
+      const g = study(s, 'martial', ['You learn the trade of command.', 'Long marches, little learning.']);
+      if (chance(s, 0.25)) s.pending.push({ eventId: 'tribune_skirmish', ctx: {} });
+      return g;
+    },
+  },
+  {
+    id: 'audit_treasury', name: 'Audit the Treasury', category: 'office', desc: 'As quaestor, comb the accounts of the aerarium. Who has been stealing?',
+    visible: (s) => player(s).currentOffice === 'quaestor', blocked: notInRome,
+    run: (s) => {
+      const g = study(s, 'stewardship', ['You master the public accounts.', 'Columns of figures blur together.']);
+      s.world.corruption = clamp(s.world.corruption - 1, 0, 100);
+      const found = rand(s) < 0.35;
+      if (found) {
+        const recovered = randInt(s, 50, 200) * 1000;
+        s.world.treasury += recovered;
+        return `${g} You uncover embezzlement and recover ${recovered.toLocaleString()} denarii for the state! ${fx.dignitas(s, 5)}.`;
+      }
+      return `${g} ${fx.dignitas(s, 1)}.`;
+    },
+  },
+  {
+    id: 'grain_supply', name: 'Secure the Grain Supply', category: 'office', desc: 'As aedile, lean on the grain merchants and inspect the markets.',
+    visible: (s) => player(s).currentOffice === 'aedile', blocked: notInRome,
+    run: (s) => {
+      s.world.grain = clamp(s.world.grain + 6 + stat(player(s), 'stewardship') / 3, 0, 100);
+      s.world.plebUnrest = clamp(s.world.plebUnrest - 2, 0, 100);
+      return `Bread is cheaper in the markets this month. ${fx.popularity(s, 3)}, ${fx.dignitas(s, 2)}.`;
+    },
+  },
+  {
+    id: 'hold_court', name: 'Preside over the Courts', category: 'office', desc: 'As praetor, issue edicts and judge cases. Earn a reputation for justice — or for favours.',
+    visible: (s) => player(s).currentOffice === 'praetor', blocked: notInRome,
+    run: (s) => {
+      return `Your edicts are sensible and your judgements quick. ${fx.dignitas(s, 2)}, ${fx.influence(s, 4)}, ${fx.clients(s, 4)}.`;
+    },
+  },
+  {
+    id: 'rouse_plebs', name: 'Harangue the Plebs', category: 'office', desc: 'As tribune, summon the people and denounce the arrogance of the nobles.',
+    visible: (s) => player(s).currentOffice === 'tribune_plebs', blocked: notInRome,
+    run: (s) => {
+      s.world.popularPower = clamp(s.world.popularPower + 1, 0, 100);
+      s.world.plebUnrest = clamp(s.world.plebUnrest + 1, 0, 100);
+      return `The crowd roars against the "few". ${fx.popularity(s, 7)}, ${fx.standing(s, 'populares', 4)}, ${fx.standing(s, 'optimates', -4)}.`;
+    },
+  },
+  // ——— Command ———
+  {
+    id: 'govern', name: 'Govern Justly', category: 'command', desc: 'Hear petitions, curb the tax-farmers, build goodwill among the provincials.',
+    visible: (s) => !!s.player.command, run: (s) => governJustly(s),
+  },
+  {
+    id: 'extort', name: 'Squeeze the Province', category: 'command', desc: 'Every governor does it. Fill your strongbox — and risk prosecution for extortion on your return.',
+    visible: (s) => !!s.player.command, run: (s) => extort(s),
+  },
+  {
+    id: 'drill', name: 'Drill the Legions', category: 'command', desc: 'Train your men and pay a donative from your own purse. Raises their loyalty to you.',
+    visible: (s) => !!s.player.command, cost: (s) => (s.player.command?.legions ?? 0) * 2000, run: (s) => drillLegions(s),
+  },
+  {
+    id: 'give_battle', name: 'Seek Battle', category: 'command', desc: 'March against the enemy and force a decisive engagement.',
+    visible: (s) => !!s.player.command?.war, blocked: (s) => (s.flags.foughtThisMonth ? 'You have already fought this month.' : null),
+    run: (s) => {
+      s.flags.foughtThisMonth = 1;
+      s.pending.push({ eventId: 'battle', ctx: {} });
+      return 'Your scouts locate the enemy host. Battle is joined...';
+    },
+  },
+];
+
+export function endorseChance(s: GameState, fid: string): number {
+  const f = s.families[fid];
+  const pc = player(s);
+  return clamp(0.2 + f.relation / 120 + (f.faction === pc.faction ? 0.1 : -0.05) + (s.flags[`alliance_${fid}`] ? 0.35 : 0), 0.02, 0.95);
+}
+
+export function priesthoodChance(s: GameState): number {
+  const pc = player(s);
+  return clamp(0.1 + pc.dignitas / 600 + stat(pc, 'learning') * 0.02 + (pc.traits.includes('pious') ? 0.15 : 0) + s.families[s.playerFamilyId].prestige / 400, 0.05, 0.85);
+}
+
+export function actionBlocked(s: GameState, a: ActionDef): string | null {
+  if (s.player.actionsLeft < (a.ap ?? 1)) return 'No actions left this month.';
+  if (s.pending.length) return 'Resolve the pending event first.';
+  const c = a.cost?.(s) ?? 0;
+  if (c > 0 && s.player.money < c) return `Costs ${c.toLocaleString()} denarii.`;
+  if (player(s).exiled && !['self'].includes(a.category)) return 'You are in exile.';
+  if (s.player.command && a.category !== 'command' && a.category !== 'self' && a.id !== 'prepare_case') return 'You are governing abroad.';
+  return a.blocked?.(s) ?? null;
+}
+
+export function performAction(s: GameState, id: string, arg?: string): string {
+  const a = ACTIONS.find((x) => x.id === id);
+  if (!a) throw new Error(`Unknown action ${id}`);
+  const why = actionBlocked(s, a);
+  if (why) return why;
+  s.player.actionsLeft -= a.ap ?? 1;
+  const text = a.run(s, arg);
+  log(s, `${a.name}: ${text}`, 'info');
+  return text;
+}
+
+/** Free (no action point) declaration of candidacy */
+export function declareCandidacy(s: GameState, office: string): string {
+  const e = eligibility(s, player(s), office);
+  if (!e.ok) return e.reasons.join(' ');
+  s.player.candidacy = { office, year: s.year, effort: 0, spent: 0, endorsements: [] };
+  log(s, `You declare your candidacy for ${OFFICES[office].name}. You don the whitened toga candida.`, 'politics');
+  return `You are now a candidate for ${OFFICES[office].name}. The election is held in Quintilis.`;
+}
+
+export function withdrawCandidacy(s: GameState): void {
+  s.player.candidacy = undefined;
+}
+
+export { STAT_NAMES, propertyValue };
+
+export function canBuyProperty(s: GameState, type: string): string | null {
+  const t = PROPERTY_TYPES[type];
+  if (s.player.money < t.cost) return `Costs ${t.cost.toLocaleString()} denarii.`;
+  if (t.requiresRank && rankOf(s, player(s)) < t.requiresRank) return 'Requires equestrian rank.';
+  if (t.max && s.player.properties.filter((p) => p.type === type).length >= t.max) return `You may own at most ${t.max}.`;
+  if (player(s).exiled) return 'You are in exile.';
+  return null;
+}
+
+export function buyProperty(s: GameState, type: string): string {
+  const why = canBuyProperty(s, type);
+  if (why) return why;
+  const t = PROPERTY_TYPES[type];
+  s.player.money -= t.cost;
+  s.player.properties.push({ id: `pr${s.nextId++}`, type, name: '', condition: 85, boughtYear: s.year });
+  player(s).dignitas += t.dignitas;
+  log(s, `You purchase a ${t.name.toLowerCase()} for ${t.cost.toLocaleString()} denarii.`, 'info');
+  return `Purchased: ${t.name}.`;
+}
+
+export function sellProperty(s: GameState, id: string): string {
+  const pr = s.player.properties.find((p) => p.id === id);
+  if (!pr) return 'No such property.';
+  const val = propertyValue(pr.type, pr.condition);
+  s.player.properties = s.player.properties.filter((p) => p !== pr);
+  s.player.money += val;
+  player(s).dignitas = Math.max(0, player(s).dignitas - PROPERTY_TYPES[pr.type].dignitas);
+  log(s, `You sell your ${PROPERTY_TYPES[pr.type].name.toLowerCase()} for ${val.toLocaleString()} denarii.`, 'info');
+  return `Sold for ${val.toLocaleString()} denarii.`;
+}
+
+export function repairProperty(s: GameState, id: string): string {
+  const pr = s.player.properties.find((p) => p.id === id);
+  if (!pr) return 'No such property.';
+  const cost = repairCost(pr.type, pr.condition);
+  if (s.player.money < cost) return `Repairs cost ${cost.toLocaleString()} denarii.`;
+  s.player.money -= cost;
+  pr.condition = 100;
+  return `Repaired for ${cost.toLocaleString()} denarii.`;
+}
+
+export function repairCost(type: string, condition: number): number {
+  return Math.round(PROPERTY_TYPES[type].cost * ((100 - condition) / 100) * 0.4);
+}

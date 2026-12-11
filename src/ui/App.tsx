@@ -1,0 +1,297 @@
+import { useState } from 'preact/hooks';
+import { store, useStore, type Tab } from './store';
+import type { Background, GameState } from '../engine/game';
+import { createNewGame, endMonth, exportSave, importSave, loadFromStorage, clearSave } from '../engine/game';
+import { EVENTS, cleanPending, resolveEvent } from '../engine/events';
+import { BACKGROUNDS } from '../engine/newgame';
+import { PRAENOMINA_M, PLAYER_NOMINA, COGNOMINA_NEW } from '../data/names';
+import { MONTHS } from '../data/world';
+import { TRAITS, BIRTH_TRAITS } from '../data/traits';
+import { auc, fmtMoney, player, yearLabel, rankOf, fullName } from '../engine/util';
+import { RANKS } from '../data/offices';
+import { Modal } from './common';
+import { Actions, Career, Chronicle, Estates, Overview, SideLog } from './panels';
+import { Senate } from './senate';
+import { Family, Help, People, Republic } from './family';
+import { legacyScore } from '../engine/family';
+
+const NAV: { id: Tab; name: string; ico: string }[] = [
+  { id: 'overview', name: 'Overview', ico: '🏛' },
+  { id: 'actions', name: 'Actions', ico: '⚡' },
+  { id: 'career', name: 'Career', ico: '🗳' },
+  { id: 'senate', name: 'Senate', ico: '📜' },
+  { id: 'family', name: 'Family', ico: '👪' },
+  { id: 'estates', name: 'Estates', ico: '🏺' },
+  { id: 'people', name: 'Houses', ico: '🏠' },
+  { id: 'republic', name: 'Republic', ico: '🦅' },
+  { id: 'chronicle', name: 'Chronicle', ico: '📖' },
+  { id: 'help', name: 'Guide', ico: '❔' },
+];
+
+export function App() {
+  const st = useStore();
+  const g = st.game;
+  return (
+    <>
+      {g ? <GameScreen s={g} /> : <TitleScreen />}
+      <div class="toasts">{st.toasts.map((t) => <div class="toast" key={t.id}>{t.text}</div>)}</div>
+    </>
+  );
+}
+
+// ————————————————— Title —————————————————
+function TitleScreen() {
+  const saved = loadFromStorage();
+  const [mode, setMode] = useState<'menu' | 'new'>(saved ? 'menu' : 'new');
+  if (mode === 'menu' && saved) {
+    return (
+      <div class="title-screen">
+        <div class="title-card">
+          <h1>FIRST CITIZEN</h1>
+          <div class="sub">A life in the Roman Republic</div>
+          <div class="card" style={{ textAlign: 'center' }}>
+            <p>Continue as <b>{fullName(player(saved))}</b>, {RANKS[rankOf(saved, player(saved))].name}, {MONTHS[saved.month]} {yearLabel(saved.year)}?</p>
+            <div class="row" style={{ justifyContent: 'center' }}>
+              <button class="btn primary" onClick={() => store.setGame(saved)}>Continue</button>
+              <button class="btn" onClick={() => setMode('new')}>New Game</button>
+              <ImportButton />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  return <NewGame onBack={saved ? () => setMode('menu') : undefined} />;
+}
+
+function ImportButton() {
+  return (
+    <button class="btn" onClick={() => {
+      const code = prompt('Paste a save code:');
+      if (!code) return;
+      try {
+        store.setGame(importSave(code));
+      } catch (e) {
+        alert('That save code could not be read.');
+      }
+    }}>Import Save</button>
+  );
+}
+
+function NewGame({ onBack }: { onBack?: () => void }) {
+  const [praenomen, setPraenomen] = useState('Marcus');
+  const [nomen, setNomen] = useState(PLAYER_NOMINA[Math.floor(Math.random() * PLAYER_NOMINA.length)]);
+  const [cognomen, setCognomen] = useState('');
+  const [bg, setBg] = useState<Background>('nobilis');
+  const [diff, setDiff] = useState<GameState['difficulty']>('normal');
+  const [traits, setTraits] = useState<string[]>([]);
+  const toggleTrait = (t: string) => {
+    if (traits.includes(t)) setTraits(traits.filter((x) => x !== t));
+    else if (traits.length < 2) {
+      const opp = TRAITS[t].opposite;
+      setTraits([...traits.filter((x) => x !== opp), t]);
+    }
+  };
+  return (
+    <div class="title-screen">
+      <div class="title-card">
+        <h1>FIRST CITIZEN</h1>
+        <div class="sub">140 BC. Carthage is ash. The world is Rome's. But Rome is not at peace with itself.</div>
+        <h2>Your name</h2>
+        <div class="row">
+          <select value={praenomen} onChange={(e) => setPraenomen((e.target as HTMLSelectElement).value)}>
+            {PRAENOMINA_M.map((p) => <option key={p}>{p}</option>)}
+          </select>
+          <input value={nomen} onInput={(e) => setNomen((e.target as HTMLInputElement).value)} placeholder="Nomen (family name)" style={{ width: 150 }} />
+          <input value={cognomen} onInput={(e) => setCognomen((e.target as HTMLInputElement).value)} placeholder="Cognomen (optional)" style={{ width: 160 }} list="cogs" />
+          <datalist id="cogs">{COGNOMINA_NEW.map((c) => <option value={c} key={c} />)}</datalist>
+        </div>
+        <h2 style={{ marginTop: 16 }}>Your birth</h2>
+        <div class="grid2">
+          {(Object.keys(BACKGROUNDS) as Background[]).map((k) => {
+            const b = BACKGROUNDS[k];
+            return (
+              <button class={`btn bg-option ${bg === k ? 'sel' : ''}`} onClick={() => setBg(k)} key={k}>
+                <b>{b.name}</b>
+                <div class="small">{b.desc}</div>
+                <div class="small muted">{fmtMoney(b.money)} denarii · ancestry {b.prestige} · {b.clients} clients</div>
+              </button>
+            );
+          })}
+        </div>
+        <h2 style={{ marginTop: 16 }}>Your nature <span class="small muted">(choose up to 2, or leave to fate)</span></h2>
+        <div class="traits">
+          {BIRTH_TRAITS.map((t) => (
+            <button class={`btn small ${traits.includes(t) ? 'primary' : ''}`} key={t} onClick={() => toggleTrait(t)} data-tip={TRAITS[t].desc}>{TRAITS[t].name}</button>
+          ))}
+        </div>
+        <h2 style={{ marginTop: 16 }}>Difficulty</h2>
+        <div class="row">
+          {(['easy', 'normal', 'hard'] as const).map((d) => (
+            <button class={`btn ${diff === d ? 'primary' : ''}`} key={d} onClick={() => setDiff(d)}>{d === 'easy' ? 'Easy — Fortuna smiles' : d === 'normal' ? 'Normal' : 'Hard — Rome is cruel'}</button>
+          ))}
+        </div>
+        <div class="row" style={{ marginTop: 20, justifyContent: 'center' }}>
+          {onBack && <button class="btn" onClick={onBack}>Back</button>}
+          <button class="btn primary" style={{ fontSize: 18, padding: '10px 28px' }} disabled={!nomen.trim()} onClick={() => {
+            const nm = nomen.trim().replace(/^./, (c) => c.toUpperCase());
+            store.setGame(createNewGame({ praenomen, nomen: nm, cognomen: cognomen.trim() || undefined, background: bg, difficulty: diff, traits }));
+          }}>Begin</button>
+        </div>
+        <p class="small muted" style={{ textAlign: 'center', marginTop: 14 }}>An original game inspired by Roman life-sims and grand strategy. Historical families; fictional individuals.</p>
+      </div>
+    </div>
+  );
+}
+
+// ————————————————— Game —————————————————
+function GameScreen({ s }: { s: GameState }) {
+  const st = store;
+  const p = s.player;
+  const pc = player(s);
+  const [menu, setMenu] = useState(false);
+  cleanPending(s);
+  const pending = s.pending[0];
+  const doEnd = () => {
+    if (s.pending.length) return;
+    if (p.actionsLeft > 0 && !confirm(`You still have ${p.actionsLeft} action${p.actionsLeft > 1 ? 's' : ''} left. End the month anyway?`)) return;
+    const before = p.money;
+    const rep = endMonth(s, st.vote);
+    st.vote = 'abstain';
+    if (!s.gameOver) st.toast(`${MONTHS[s.month]} ${yearLabel(s.year)}. Income +${fmtMoney(rep.income)}, upkeep −${fmtMoney(rep.upkeep)} (net ${fmtMoney(p.money - before)}).`);
+    st.commit();
+  };
+  const badges: Partial<Record<Tab, number>> = {
+    senate: s.senate.motion && pc.senator && p.inRome && !s.senate.motion.playerSpoke ? 1 : 0,
+    actions: p.actionsLeft,
+  };
+  return (
+    <div class="app">
+      <div class="topbar">
+        <span class="brand" onClick={() => setMenu(true)} title="Menu">FIRST CITIZEN ☰</span>
+        <span class="date">{MONTHS[s.month]} {yearLabel(s.year)} <span class="auc">AUC {auc(s.year)}</span></span>
+        <div class="res">
+          <Res lbl="Denarii" val={fmtMoney(p.money)} tip="Your cash. Income and upkeep are settled at the end of each month." bad={p.money < 0} />
+          <Res lbl="Dignitas" val={String(pc.dignitas)} tip="Prestige — your standing among the Roman elite." />
+          <Res lbl="Influence" val={String(p.influence)} tip="Political capital to spend on lobbying, laws and favours." />
+          <Res lbl="Popularity" val={String(Math.round(p.popularity))} tip="Favour of the common people." />
+          <Res lbl="Health" val={String(Math.round(pc.health))} tip="If it reaches zero, you die." bad={pc.health < 30} />
+          <Res lbl="Stress" val={String(Math.round(p.stress))} tip="High stress harms health and costs actions." bad={p.stress > 70} />
+        </div>
+        <div class="pips" title="Actions left this month">{Array.from({ length: Math.max(3, p.actionsLeft) }, (_, i) => <span class={`pip ${i < p.actionsLeft ? 'on' : ''}`} key={i} />)}</div>
+        <button class="end-btn" onClick={doEnd} disabled={!!s.pending.length || !!s.gameOver}>End Month ➤</button>
+      </div>
+      <div class="body">
+        <nav class="nav">
+          {NAV.map((n) => (
+            <button class={st.tab === n.id ? 'active' : ''} onClick={() => st.setTab(n.id)} key={n.id}>
+              <span class="ico">{n.ico}</span>{n.name}
+              {badges[n.id] ? <span class="badge">{badges[n.id]}</span> : null}
+            </button>
+          ))}
+        </nav>
+        <main class="main">
+          {st.tab === 'overview' && <Overview s={s} />}
+          {st.tab === 'actions' && <Actions s={s} />}
+          {st.tab === 'career' && <Career s={s} />}
+          {st.tab === 'senate' && <Senate s={s} />}
+          {st.tab === 'family' && <Family s={s} />}
+          {st.tab === 'estates' && <Estates s={s} />}
+          {st.tab === 'people' && <People s={s} />}
+          {st.tab === 'republic' && <Republic s={s} />}
+          {st.tab === 'chronicle' && <Chronicle s={s} />}
+          {st.tab === 'help' && <Help />}
+        </main>
+        <aside class="side"><SideLog s={s} /></aside>
+      </div>
+      {pending && !s.gameOver && <EventModal s={s} />}
+      {!pending && st.lastResult && !s.gameOver && (
+        <Modal onClose={() => { st.lastResult = undefined; st.emit(); }}>
+          <h2>{st.lastResult.title}</h2>
+          <div class="result">{st.lastResult.text}</div>
+          <div style={{ textAlign: 'center' }}><button class="btn primary" onClick={() => { st.lastResult = undefined; st.emit(); }}>Continue</button></div>
+        </Modal>
+      )}
+      {s.gameOver && <GameOver s={s} />}
+      {menu && <GameMenu s={s} onClose={() => setMenu(false)} />}
+    </div>
+  );
+}
+
+function Res({ lbl, val, tip, bad }: { lbl: string; val: string; tip: string; bad?: boolean }) {
+  return (
+    <div class="res-item" data-tip={tip}>
+      <span class="lbl">{lbl}</span>
+      <span class="val" style={bad ? { color: '#ff9b84' } : undefined}>{val}</span>
+    </div>
+  );
+}
+
+function EventModal({ s }: { s: GameState }) {
+  const pe = s.pending[0];
+  const ev = EVENTS[pe.eventId];
+  const [result, setResult] = useState<{ id: string; text: string } | null>(null);
+  if (!ev) {
+    s.pending.shift();
+    return null;
+  }
+  return (
+    <Modal>
+      <div class="glyph">{ev.image ?? '🏛'}</div>
+      <h2>{ev.title(s, pe.ctx)}</h2>
+      <div class="text">{ev.text(s, pe.ctx)}</div>
+      <div class="opts">
+        {ev.options.map((o, i) => {
+          const why = o.blocked?.(s, pe.ctx);
+          return (
+            <button class="btn opt" disabled={!!why} key={i} onClick={() => {
+              const title = ev.title(s, pe.ctx);
+              const text = resolveEvent(s, i);
+              if (text) store.lastResult = { title, text };
+              setResult(null);
+              store.commit();
+            }}>
+              {o.label}
+              {(o.hint || why) && <span class="hint">{why ?? o.hint?.(s, pe.ctx)}</span>}
+            </button>
+          );
+        })}
+      </div>
+      {result && <div class="result">{result.text}</div>}
+    </Modal>
+  );
+}
+
+function GameOver({ s }: { s: GameState }) {
+  return (
+    <Modal>
+      <div class="glyph">⚱</div>
+      <h2>The End of a House</h2>
+      <div class="text">{s.gameOver!.reason}</div>
+      <div class="card">
+        <div><b>Legacy score: {legacyScore(s).toLocaleString()}</b></div>
+        <div class="small">Generations: {s.player.generation} · Triumphs: {s.player.triumphs} · Laws carried: {s.stats.lawsPassed} · Years played: {Math.round(s.stats.monthsPlayed / 12)}</div>
+        <ul class="small">{s.player.houseHistory.slice(-12).map((h, i) => <li key={i}>{h}</li>)}</ul>
+      </div>
+      <div style={{ textAlign: 'center' }}><button class="btn primary" onClick={() => { clearSave(); store.setGame(undefined); }}>Begin a new house</button></div>
+    </Modal>
+  );
+}
+
+function GameMenu({ s, onClose }: { s: GameState; onClose: () => void }) {
+  const [code, setCode] = useState('');
+  return (
+    <Modal onClose={onClose}>
+      <h2>Menu</h2>
+      <div class="opts" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <button class="btn" onClick={() => setCode(exportSave(s))}>Export save code</button>
+        {code && <textarea readOnly value={code} style={{ width: '100%', height: 90, fontSize: 11 }} onFocus={(e) => (e.target as HTMLTextAreaElement).select()} />}
+        <ImportButton />
+        <button class="btn" onClick={() => { store.setTab('help'); onClose(); }}>How to play</button>
+        <button class="btn" onClick={() => { if (confirm('Abandon this game and start a new one? Your autosave will be lost.')) { clearSave(); store.setGame(undefined); } }}>New game</button>
+        <button class="btn primary" onClick={onClose}>Return to Rome</button>
+      </div>
+      <p class="small muted" style={{ marginTop: 12 }}>Seed {s.seed} · Save version {s.version}</p>
+    </Modal>
+  );
+}

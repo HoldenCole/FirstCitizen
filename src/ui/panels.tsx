@@ -1,0 +1,393 @@
+import { useState } from 'preact/hooks';
+import type { GameState } from '../engine/types';
+import { store } from './store';
+import { Bar, Meter, Picker, Portrait, Section, Traits, oddsClass, pct } from './common';
+import { ACTIONS, actionBlocked, performAction, declareCandidacy, withdrawCandidacy, upkeepPerMonth, buyProperty, canBuyProperty, sellProperty, repairProperty, repairCost, type ActionCategory, type ActionDef } from '../engine/actions';
+import { STAT_KEYS, STAT_NAMES, STAT_LATIN, age, fmtMoney, fullName, player, rankOf, stat, netWorth, hasHeld, propertyValue, seatsFor, yearLabel, signed } from '../engine/util';
+import { ELECTED_OFFICES, OFFICES, RANKS, ELECTION_MONTH, DECLARE_BY_MONTH } from '../data/offices';
+import { MONTHS, PROPERTY_TYPES } from '../data/world';
+import { candidateScore, eligibility, projectedWinChance, projectRace, winChance } from '../engine/elections';
+import { propertyCapacity, stabilityTarget } from '../engine/turn';
+import { highestTitle, legacyScore } from '../engine/family';
+import { ERA_NAMES } from '../engine/era';
+import { FACTION_NAMES } from '../engine/senate';
+import { lawEnacted } from '../engine/util';
+
+// ————————————————— Overview —————————————————
+export function Overview({ s }: { s: GameState }) {
+  const pc = player(s);
+  const p = s.player;
+  const fam = s.families[s.playerFamilyId];
+  const r = rankOf(s, pc);
+  const goals = nextGoals(s);
+  return (
+    <div>
+      <Section title={fullName(pc)} latin={RANKS[r].latin}>
+        <div class="grid2">
+          <div class="card">
+            <div class="row">
+              <Portrait p={pc} s={s} />
+              <div>
+                <div><b>{RANKS[r].name}</b> · age {age(s, pc)} · {fam.patrician ? 'Patrician' : 'Plebeian'}</div>
+                <div class="small muted">House of the {fam.nomen} · generation {p.generation} · {pc.currentOffice ? `currently ${OFFICES[pc.currentOffice].name}` : highestTitle(s, pc)}</div>
+                <Traits p={pc} />
+              </div>
+            </div>
+            <div style={{ marginTop: 10 }}>
+              {STAT_KEYS.map((k) => (
+                <div class="meter" key={k} data-tip={statTip(k)}>
+                  <span>{STAT_NAMES[k]} <span class="latin small">{STAT_LATIN[k]}</span></span>
+                  <Bar value={stat(pc, k)} max={25} color="var(--purple)" />
+                  <b>{stat(pc, k)}</b>
+                </div>
+              ))}
+              <Meter label="Health" value={pc.health} tip="Low health weakens you and can kill you. Rest restores it." />
+              <Meter label="Stress" value={p.stress} invert tip="Too much stress harms health, causes vices and costs actions. Rest, philosophy, banquets reduce it." />
+            </div>
+          </div>
+          <div class="card">
+            <h3>Standing</h3>
+            <div class="meter" data-tip="Your accumulated prestige. Wins elections and debates. Fades slowly above what your offices guarantee."><span>Dignitas</span><Bar value={Math.log10(1 + pc.dignitas)} max={3.2} /><b>{pc.dignitas}</b></div>
+            <Meter label="Popularity" value={p.popularity} tip="The favour of the common people. Decays toward a baseline." />
+            <div class="meter" data-tip="Political capital: spent on lobbying, laws and favours. Earned from office, clients, rank."><span>Influence</span><Bar value={p.influence} max={30 + r * 25 + pc.dignitas / 10} /><b>{p.influence}</b></div>
+            <div class="meter" data-tip="Clients greet you each morning, vote as you ask and give you influence."><span>Clients</span><Bar value={Math.sqrt(p.clients)} max={20} /><b>{p.clients}</b></div>
+            <h3 style={{ marginTop: 10 }}>Factions</h3>
+            {(['optimates', 'moderates', 'populares'] as const).map((f) => (
+              <div class="meter" key={f}><span>{FACTION_NAMES[f]}</span><Bar value={p.standing[f] + 100} max={200} color={p.standing[f] >= 0 ? 'var(--green)' : 'var(--red-2)'} /><b>{signed(p.standing[f])}</b></div>
+            ))}
+          </div>
+        </div>
+      </Section>
+      <div class="grid2">
+        <div class="card hl">
+          <h3>What next?</h3>
+          <ul style={{ margin: 0, paddingLeft: 18 }}>
+            {goals.map((g, i) => <li key={i}>{g}</li>)}
+          </ul>
+        </div>
+        <div class="card">
+          <h3>The Republic</h3>
+          <div class="small muted">{ERA_NAMES[s.era]}</div>
+          <Meter label="Stability" value={s.world.stability} tip={`Trending toward ${Math.round(stabilityTarget(s))}. Below 33 the Republic enters crisis; civil war becomes possible.`} />
+          <Meter label="Plebeian unrest" value={s.world.plebUnrest} invert />
+          <Meter label="Grain supply" value={s.world.grain} />
+          <div class="small">Treasury: <b>{fmtMoney(s.world.treasury)}</b> denarii · Wars: <b>{s.world.wars.length}</b> · Laws in force: <b>{s.laws.length}</b></div>
+          <button class="btn small" style={{ marginTop: 6 }} onClick={() => store.setTab('republic')}>State of the Republic →</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="spread"><h3>Legacy of the House</h3><span class="tag gold">Legacy score {legacyScore(s).toLocaleString()}</span></div>
+        <div class="small muted">Prestige of the house: {Math.round(fam.prestige)} · Triumphs: {p.triumphs} · Laws carried: {s.stats.lawsPassed} · Elections won/lost: {s.stats.electionsWon}/{s.stats.electionsLost}</div>
+        {p.houseHistory.length > 0 && (
+          <ul class="small" style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+            {p.houseHistory.slice(-8).reverse().map((h, i) => <li key={i}>{h}</li>)}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function statTip(k: string): string {
+  return {
+    oratory: 'Speeches, trials, elections, Senate debate.',
+    martial: 'Battles, military command, personal courage.',
+    intrigue: 'Informants, scheming, invective, uncovering plots.',
+    stewardship: 'Income, managing estates, how many properties you can run, governing.',
+    learning: 'Religion, philosophy, self-control, priesthoods.',
+  }[k] ?? '';
+}
+
+export function nextGoals(s: GameState): string[] {
+  const pc = player(s);
+  const out: string[] = [];
+  const a = age(s, pc);
+  const p = s.player;
+  if (s.pending.length) out.push('An event awaits your decision.');
+  if (p.trial) out.push(`You are in a trial next month — use "Prepare Your Case" (${p.trial.prepared}/3).`);
+  if (p.command) out.push(`You govern ${p.command.province}. ${p.command.war ? 'Seek battle to win the war — a victory may earn you a triumph.' : 'Govern justly or squeeze the province.'}`);
+  if (p.candidacy) out.push(`You are standing for ${OFFICES[p.candidacy.office].name}. Election in ${MONTHS[ELECTION_MONTH]} — canvass, win endorsements, maybe spread some silver. Win chance ≈ ${pct(winChance(s, p.candidacy.office))}.`);
+  else if (s.month <= DECLARE_BY_MONTH && !pc.exiled && !p.command) {
+    const el = ELECTED_OFFICES.filter((o) => eligibility(s, pc, o).ok);
+    if (el.length) out.push(`You may declare candidacy for ${el.map((o) => OFFICES[o].name).join(', ')} (Career page) before ${MONTHS[DECLARE_BY_MONTH + 1]}.`);
+  }
+  if (pc.senator && s.senate.motion && p.inRome) out.push(`The Senate is debating "${s.senate.motion.title}". Speak and vote on the Senate page.`);
+  if (!pc.spouseId && a >= 18) out.push('You are unmarried. A good marriage brings a dowry, an alliance and heirs (Family page).');
+  if (pc.spouseId && !pc.childrenIds.some((id) => s.people[id]?.alive && s.people[id].gender === 'm') && a > 30) out.push('You have no living son. Without an heir your house will die with you — consider adoption.');
+  if (a < 30 && !hasHeld(pc, 'quaestor')) out.push('Build your name: plead cases, study rhetoric, serve as military tribune. The quaestorship opens at 30.');
+  if (p.stress > 70) out.push('Your stress is dangerously high. Rest in the country.');
+  if (p.money < 0) out.push('You are in debt! Sell property or cut costs before creditors act.');
+  if (pc.currentOffice && OFFICES[pc.currentOffice]?.canPropose) out.push('Your office lets you propose laws (Actions → Propose a Law).');
+  if (s.era === 'crisis' && p.command) out.push('The Republic is in crisis, and you have legions... ');
+  if (!out.length) out.push('Strengthen your house: invest in estates, cultivate allies, and prepare for the next election.');
+  return out.slice(0, 6);
+}
+
+// ————————————————— Actions —————————————————
+const CATS: { id: ActionCategory; name: string; latin: string }[] = [
+  { id: 'office', name: 'Duties of Office', latin: 'Officia' },
+  { id: 'command', name: 'Command', latin: 'Imperium' },
+  { id: 'politics', name: 'Politics', latin: 'Res Publica' },
+  { id: 'law', name: 'The Courts', latin: 'Iudicia' },
+  { id: 'social', name: 'Society', latin: 'Amicitia' },
+  { id: 'self', name: 'Self & Household', latin: 'Otium' },
+];
+
+export function runAction(s: GameState, a: ActionDef, arg?: string) {
+  const text = performAction(s, a.id, arg);
+  store.lastResult = { title: a.name, text };
+  store.commit();
+}
+
+export function Actions({ s }: { s: GameState }) {
+  const [picking, setPicking] = useState<ActionDef | null>(null);
+  const visible = ACTIONS.filter((a) => !a.visible || a.visible(s));
+  return (
+    <div>
+      <Section title="Actions" latin="Negotia" right={<span class="small">Actions left this month: <b>{s.player.actionsLeft}</b></span>}>
+        <p class="small muted" style={{ marginTop: 0 }}>Each month you have a few actions. Choose well — then end the month.</p>
+      </Section>
+      {CATS.map((c) => {
+        const list = visible.filter((a) => a.category === c.id);
+        if (!list.length) return null;
+        return (
+          <div key={c.id} style={{ marginBottom: 14 }}>
+            <h3>{c.name} <span class="latin small">{c.latin}</span></h3>
+            <div class="grid3">
+              {list.map((a) => {
+                const why = actionBlocked(s, a);
+                const cost = a.cost?.(s) ?? 0;
+                const odds = a.odds?.(s);
+                return (
+                  <button class="btn action" disabled={!!why} key={a.id} onClick={() => (a.arg ? setPicking(a) : runAction(s, a))}>
+                    <span class="name">{a.name}</span>
+                    <span class="desc">{a.desc}</span>
+                    <span class="meta">
+                      {cost > 0 && <span class="tag gold">{fmtMoney(cost)} den.</span>}
+                      {odds !== undefined && <span class={`tag ${oddsClass(odds)}`}>{pct(odds)} success</span>}
+                    </span>
+                    {why && <span class="why">{why}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
+      {picking && picking.arg && (
+        <Picker spec={picking.arg} s={s} onClose={() => setPicking(null)} onPick={(v) => { const a = picking; setPicking(null); runAction(s, a, v); }} />
+      )}
+    </div>
+  );
+}
+
+// ————————————————— Career —————————————————
+export function Career({ s }: { s: GameState }) {
+  const pc = player(s);
+  const r = rankOf(s, pc);
+  const cand = s.player.candidacy;
+  const canDeclare = s.month <= DECLARE_BY_MONTH && !cand && !pc.exiled && !s.player.command;
+  return (
+    <div>
+      <Section title="The Course of Honours" latin="Cursus Honorum" />
+      <div class="grid2">
+        <div class="card">
+          <h3>Social Rank</h3>
+          <div class="ladder">
+            {RANKS.map((rk, i) => (
+              <div class={`rung ${i < r ? 'done' : ''} ${i === r ? 'current' : ''}`} key={rk.id} data-tip={`${rk.desc}\nRequirement: ${rk.requirement}`}>
+                <span class="ico">{i < r ? '✓' : i === r ? '★' : '·'}</span>
+                <span>{rk.name} <span class="latin small">{rk.latin}</span></span>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div class="card">
+          <h3>Elections — {MONTHS[ELECTION_MONTH]} {yearLabel(s.year)}</h3>
+          {cand ? (
+            <ElectionRace s={s} office={cand.office} />
+          ) : (
+            <p class="small">{canDeclare ? 'Declare your candidacy for an office below. Candidates must declare by the end of ' + MONTHS[DECLARE_BY_MONTH] + '.' : s.month > DECLARE_BY_MONTH ? `Declarations for this year have closed. Candidacies open again in ${MONTHS[0]}.` : pc.exiled ? 'Exiles may not stand for office.' : s.player.command ? 'You cannot canvass while governing a province.' : ''}</p>
+          )}
+        </div>
+      </div>
+      <div class="card">
+        <h3>Offices</h3>
+        <table>
+          <thead><tr><th>Office</th><th>Min. age</th><th>Seats</th><th>Requires</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            {[...ELECTED_OFFICES].reverse().concat(['censor']).map((o) => {
+              const d = OFFICES[o];
+              const el = eligibility(s, pc, o);
+              const held = pc.offices.filter((x) => x.office === o).map((x) => yearLabel(x.year));
+              const tribTrap = o === 'tribune_plebs' && lawEnacted(s, 'lex_tribunicia_limit');
+              return (
+                <tr key={o} class={pc.currentOffice === o ? 'me' : ''}>
+                  <td><b data-tip={`${d.desc}\n\nDuties: ${d.duties}`}>{d.name}</b><div class="latin small">{d.latin}</div></td>
+                  <td>{d.minAge}</td>
+                  <td>{o === 'censor' ? '2 / 5 yrs' : seatsFor(s, o)}</td>
+                  <td class="small">{d.requires.map((x) => OFFICES[x].name).join(', ') || '—'}{d.plebeianOnly ? ' (plebeians only)' : ''}</td>
+                  <td class="small">{pc.currentOffice === o ? <span class="tag gold">Holding now</span> : held.length ? <span class="tag green">Held {held.join(', ')}</span> : el.ok ? <span class="tag green">Eligible</span> : <span class="muted">{el.reasons[0]}</span>}
+                    {tribTrap && <div class="bad small">Warning: under the law curbing the tribunes, ex-tribunes are barred from higher office.</div>}</td>
+                  <td>{canDeclare && el.ok && o !== 'censor' && (
+                    <button class="btn small primary" data-tip={`Chance as things stand: ${pct(winChance(s, o))}\nWith a full campaign (canvassing, an endorsement): ~${pct(projectedWinChance(s, o))}`} onClick={() => { store.toast(declareCandidacy(s, o)); store.commit(); }}>Stand · {pct(winChance(s, o))} → {pct(projectedWinChance(s, o))}</button>
+                  )}{canDeclare && el.ok && o === 'censor' && <button class="btn small primary" onClick={() => { store.toast(declareCandidacy(s, o)); store.commit(); }}>Stand</button>}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        <p class="small muted">Patricians may stand two years younger. Two years must pass between curule magistracies (aedile, praetor, consul). After the praetorship and consulship you govern a province.</p>
+      </div>
+      <div class="card">
+        <h3>Current Magistrates of Rome</h3>
+        <table>
+          <tbody>
+            {['consul', 'censor', 'praetor', 'aedile', 'tribune_plebs', 'pontifex_maximus'].map((o) => (s.magistrates[o]?.length ? (
+              <tr key={o}><td style={{ width: 160 }}><b>{OFFICES[o].name}</b></td><td class="small">{s.magistrates[o].map((id) => s.people[id]).filter(Boolean).map((p) => `${p.praenomen} ${p.nomen} ${p.cognomen ?? ''}`).join(' · ')}</td></tr>
+            ) : null))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function ElectionRace({ s, office }: { s: GameState; office: string }) {
+  const cand = s.player.candidacy!;
+  const race = projectRace(s, office);
+  const seats = seatsFor(s, office);
+  const sc = candidateScore(s, player(s), office);
+  const wc = winChance(s, office);
+  return (
+    <div>
+      <div class="spread">
+        <div><b>Standing for {OFFICES[office].name}</b> · {seats} seat{seats > 1 ? 's' : ''}</div>
+        <span class={`tag ${oddsClass(wc)}`}>Win chance ≈ {pct(wc)}</span>
+      </div>
+      <div class="small muted">Canvassing {cand.effort} · Largesse {fmtMoney(cand.spent)} · Endorsements {cand.endorsements.length}</div>
+      <table style={{ marginTop: 6 }}>
+        <tbody>
+          {sc.parts.map(([k, v]) => <tr key={k}><td class="small">{k}</td><td class="small" style={{ textAlign: 'right' }}>{signed(v)}</td></tr>)}
+          <tr><td><b>Your strength</b></td><td style={{ textAlign: 'right' }}><b>{sc.total}</b></td></tr>
+        </tbody>
+      </table>
+      <details style={{ marginTop: 6 }}>
+        <summary class="small">Projected field ({race.length} candidates)</summary>
+        <table>
+          <tbody>
+            {race.map((r, i) => <tr key={r.id} class={r.isPlayer ? 'me' : i < seats ? 'win' : ''}><td>{i + 1}.</td><td>{r.name}</td><td>{r.score}</td></tr>)}
+          </tbody>
+        </table>
+        <p class="small muted">Rivals' strength is estimated; on the day, fortune adds or subtracts several points.</p>
+      </details>
+      <div class="row" style={{ marginTop: 8 }}>
+        <button class="btn small" onClick={() => store.setTab('actions')}>Campaign actions →</button>
+        <button class="btn small" onClick={() => { withdrawCandidacy(s); store.commit(); }}>Withdraw</button>
+      </div>
+    </div>
+  );
+}
+
+// ————————————————— Estates —————————————————
+export function Estates({ s }: { s: GameState }) {
+  const p = s.player;
+  const cap = propertyCapacity(s);
+  let income = 0;
+  let upkeep = upkeepPerMonth(s);
+  for (const pr of p.properties) {
+    income += PROPERTY_TYPES[pr.type].income * (pr.condition / 100);
+    upkeep += PROPERTY_TYPES[pr.type].upkeep;
+  }
+  income += p.clients * 2;
+  return (
+    <div>
+      <Section title="Estates & Fortune" latin="Res Familiaris" />
+      <div class="grid2">
+        <div class="card">
+          <h3>Finances</h3>
+          <table><tbody>
+            <tr><td>Cash</td><td style={{ textAlign: 'right' }}><b>{fmtMoney(p.money)}</b> den.</td></tr>
+            <tr><td>Net worth</td><td style={{ textAlign: 'right' }}>{fmtMoney(netWorth(s))} den.</td></tr>
+            <tr><td>Expected income / month</td><td style={{ textAlign: 'right' }} class="good">+{fmtMoney(income)}</td></tr>
+            <tr><td data-tip="Your household, slaves, toga, dinners — a man of rank must live like one.">Upkeep / month (rank & property)</td><td style={{ textAlign: 'right' }} class="bad">−{fmtMoney(upkeep)}</td></tr>
+          </tbody></table>
+          <p class="small muted">You can manage <b>{cap}</b> properties well (2 + Stewardship/3, plus your spouse's help). Beyond that, income suffers and buildings decay.</p>
+        </div>
+        <div class="card">
+          <h3>Your Properties ({p.properties.length}/{cap})</h3>
+          {p.properties.length === 0 && <p class="muted small">You own no property.</p>}
+          <table><tbody>
+            {p.properties.map((pr) => {
+              const t = PROPERTY_TYPES[pr.type];
+              return (
+                <tr key={pr.id}>
+                  <td><b>{t.name}</b><div class="small muted">~{fmtMoney(t.income * pr.condition / 100)}/mo · upkeep {t.upkeep}</div></td>
+                  <td style={{ width: 90 }}><Bar value={pr.condition} color={pr.condition > 50 ? 'var(--green)' : 'var(--red-2)'} /><span class="small">{Math.round(pr.condition)}%</span></td>
+                  <td style={{ whiteSpace: 'nowrap' }}>
+                    {pr.condition < 95 && <button class="btn small" onClick={() => { store.toast(repairProperty(s, pr.id)); store.commit(); }}>Repair {fmtMoney(repairCost(pr.type, pr.condition))}</button>}{' '}
+                    <button class="btn small" onClick={() => { if (confirm(`Sell for ${propertyValue(pr.type, pr.condition).toLocaleString()} denarii?`)) { store.toast(sellProperty(s, pr.id)); store.commit(); } }}>Sell</button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody></table>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Market</h3>
+        <div class="grid3">
+          {Object.values(PROPERTY_TYPES).map((t) => {
+            const why = canBuyProperty(s, t.id);
+            return (
+              <button class="btn action" key={t.id} disabled={!!why} onClick={() => { store.toast(buyProperty(s, t.id)); store.commit(); }}>
+                <span class="name">{t.name}</span>
+                <span class="desc">{t.desc}</span>
+                <span class="meta">
+                  <span class="tag gold">{fmtMoney(t.cost)} den.</span>
+                  {t.income > 0 && <span class="tag green">~{fmtMoney(t.income)}/mo</span>}
+                  <span class="tag">upkeep {t.upkeep}</span>
+                  {t.dignitas > 0 && <span class="tag purple">+{t.dignitas} dignitas</span>}
+                  {t.risk >= 0.01 && <span class="tag red">risky</span>}
+                </span>
+                {why && <span class="why">{why}</span>}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ————————————————— Chronicle —————————————————
+export function Chronicle({ s }: { s: GameState }) {
+  const [filter, setFilter] = useState<string>('all');
+  const entries = [...s.log].reverse().filter((l) => filter === 'all' || l.kind === filter);
+  return (
+    <div>
+      <Section title="Chronicle" latin="Annales" right={
+        <select value={filter} onChange={(e) => setFilter((e.target as HTMLSelectElement).value)}>
+          {['all', 'event', 'politics', 'family', 'war', 'good', 'bad', 'info'].map((k) => <option value={k} key={k}>{k}</option>)}
+        </select>
+      } />
+      <div class="card">
+        {entries.slice(0, 400).map((l, i) => (
+          <div class={`log-entry ${l.kind}`} key={i}><span class="d">{MONTHS[l.month].slice(0, 3)} {yearLabel(l.year)}</span>{l.text}</div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function SideLog({ s }: { s: GameState }) {
+  const entries = s.log.slice(-40).reverse();
+  return (
+    <div>
+      <h3>Recent Events</h3>
+      {entries.map((l, i) => (
+        <div class={`log-entry ${l.kind}`} key={i}><span class="d">{MONTHS[l.month].slice(0, 3)} {yearLabel(l.year)}</span>{l.text}</div>
+      ))}
+    </div>
+  );
+}

@@ -1,0 +1,286 @@
+import { useState } from 'preact/hooks';
+import type { GameState, Person, StatKey } from '../engine/types';
+import { store } from './store';
+import { Modal, Portrait, Section, Traits, oddsClass, pct, Meter } from './common';
+import { adopt, adoptionCandidates, currentHeir, divorce, heirCandidates, marriageCandidates, proposeMarriage, relationLabel } from '../engine/family';
+import { STAT_KEYS, STAT_NAMES, age, fmtMoney, fullName, player, playerFamilyMembers, shortName, stat, yearLabel, signed } from '../engine/util';
+import { FACTION_NAMES } from '../engine/senate';
+import { OFFICES } from '../data/offices';
+import { stabilityParts, stabilityTarget } from '../engine/turn';
+import { LAWS } from '../data/laws';
+import { lawAvailable } from '../engine/senate';
+import { PROVINCES } from '../data/world';
+import { ERA_NAMES } from '../engine/era';
+
+function useAction(s: GameState): [boolean, () => void] {
+  const ok = s.player.actionsLeft > 0 && !s.pending.length;
+  return [ok, () => { s.player.actionsLeft--; }];
+}
+
+export function Family({ s }: { s: GameState }) {
+  const pc = player(s);
+  const members = playerFamilyMembers(s).filter((p) => p.id !== pc.id);
+  const heir = currentHeir(s);
+  const [matchFor, setMatchFor] = useState<string | null>(null);
+  const [adopting, setAdopting] = useState(false);
+  const [canAct, spend] = useAction(s);
+  return (
+    <div>
+      <Section title={`The House of the ${s.families[s.playerFamilyId].nomen}`} latin="Domus" />
+      <div class="card">
+        <div class="spread">
+          <h3>Heir</h3>
+          <span>{heir ? <><b>{fullName(heir)}</b>, {age(s, heir)} ({relationLabel(s, heir)})</> : <span class="bad">No heir! If you die, your house ends.</span>}</span>
+        </div>
+        <div class="row small">
+          {heirCandidates(s).length > 1 && (
+            <>Designate heir: <select value={heir?.id} onChange={(e) => { s.player.heirId = (e.target as HTMLSelectElement).value; store.commit(); }}>
+              {heirCandidates(s).map((p) => <option value={p.id} key={p.id}>{fullName(p)} ({age(s, p)})</option>)}
+            </select></>
+          )}
+          <button class="btn small" disabled={!canAct} onClick={() => setAdopting(true)} data-tip="Romans adopted adult heirs from allied houses. Costs 1 action.">Adopt an heir…</button>
+        </div>
+      </div>
+      <div class="grid2">
+        <PersonCard s={s} p={pc} me />
+        {members.map((p) => (
+          <PersonCard s={s} p={p} key={p.id}
+            onMatch={canMarry(s, p) ? () => setMatchFor(p.id) : undefined} />
+        ))}
+      </div>
+      {!pc.spouseId && age(s, pc) >= 16 && (
+        <div class="card hl"><div class="spread"><span>You are unmarried. A marriage brings a dowry, an alliance with another house, and heirs.</span><button class="btn primary" disabled={!canAct} onClick={() => setMatchFor(pc.id)}>Seek a wife</button></div></div>
+      )}
+      {matchFor && <MatchModal s={s} forId={matchFor} onClose={() => setMatchFor(null)} spend={spend} />}
+      {adopting && (
+        <Modal onClose={() => setAdopting(false)}>
+          <h2>Adopt an Heir</h2>
+          <p class="small">Choose a young man from a house that thinks well of you (relation 25+). He will take your name and become your heir.</p>
+          <div class="picker-list">
+            {adoptionCandidates(s).length === 0 && <p class="muted">No house likes you enough to give you a son. Improve your relations first.</p>}
+            {adoptionCandidates(s).map((p) => (
+              <button class="btn" key={p.id} onClick={() => { spend(); store.lastResult = { title: 'Adoption', text: adopt(s, p.id) }; setAdopting(false); store.commit(); }}>
+                <span>{fullName(p)}, {age(s, p)}</span><span class="small muted">{STAT_KEYS.map((k) => `${STAT_NAMES[k].slice(0, 3)} ${stat(p, k)}`).join(' · ')}</span>
+              </button>
+            ))}
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+function canMarry(s: GameState, p: Person): boolean {
+  const pc = player(s);
+  if (p.id === pc.motherId || p.id === pc.fatherId) return false;
+  return p.alive && !p.spouseId && age(s, p) >= (p.gender === 'f' ? 14 : 16) && age(s, p) < 50;
+}
+
+function PersonCard({ s, p, me, onMatch }: { s: GameState; p: Person; me?: boolean; onMatch?: () => void }) {
+  const a = age(s, p);
+  const child = a < 16;
+  return (
+    <div class={`card ${me ? 'hl' : ''}`}>
+      <div class="row">
+        <Portrait p={p} s={s} />
+        <div style={{ flex: 1 }}>
+          <div><b>{fullName(p)}</b> · {a}</div>
+          <div class="small muted">{me ? 'Head of the house (you)' : relationLabel(s, p)}{p.spouseId && s.people[p.spouseId] ? ` · married to ${fullName(s.people[p.spouseId])}` : ''}</div>
+          <Traits p={p} />
+        </div>
+      </div>
+      <div class="small row" style={{ marginTop: 6, gap: 12 }}>{STAT_KEYS.map((k) => <span key={k} data-tip={STAT_NAMES[k]}>{STAT_NAMES[k].slice(0, 3)} <b>{stat(p, k)}</b></span>)}</div>
+      {!me && child && a >= 5 && (
+        <div class="small row" style={{ marginTop: 6 }}>
+          Education:
+          <select value={p.education ?? ''} onChange={(e) => { p.education = ((e.target as HTMLSelectElement).value || undefined) as StatKey | undefined; store.commit(); }}>
+            <option value="">General</option>
+            {STAT_KEYS.map((k) => <option value={k} key={k}>{STAT_NAMES[k]}</option>)}
+          </select>
+        </div>
+      )}
+      <div class="row" style={{ marginTop: 6 }}>
+        {onMatch && <button class="btn small" onClick={onMatch}>Arrange a marriage…</button>}
+        {me && p.spouseId && <button class="btn small" onClick={() => { if (confirm('Divorce? Her family will be offended.')) { store.toast(divorce(s, p.id)); store.commit(); } }}>Divorce</button>}
+      </div>
+    </div>
+  );
+}
+
+function MatchModal({ s, forId, onClose, spend }: { s: GameState; forId: string; onClose: () => void; spend: () => void }) {
+  const who = s.people[forId];
+  const matches = marriageCandidates(s, forId);
+  return (
+    <Modal onClose={onClose} wide>
+      <h2>A Match for {fullName(who)}</h2>
+      <p class="small">Marriage is politics. An alliance makes the other house friendly (+30 relation), more willing to endorse you and to support your heirs. Proposing costs 1 action.</p>
+      <table>
+        <thead><tr><th>Candidate</th><th>House</th><th>Faction</th><th>Dowry</th><th>Talents</th><th>Acceptance</th><th></th></tr></thead>
+        <tbody>
+          {matches.map((m) => (
+            <tr key={m.person.id}>
+              <td>{fullName(m.person)}, {age(s, m.person)}<Traits p={m.person} /></td>
+              <td>{m.familyName}<div class="small muted">prestige {Math.round(s.families[m.person.familyId].prestige)} · relation {s.families[m.person.familyId].relation}</div></td>
+              <td class="small">{FACTION_NAMES[s.families[m.person.familyId].faction]}</td>
+              <td>{m.dowry ? fmtMoney(m.dowry) : '—'}</td>
+              <td class="small">{STAT_KEYS.filter((k) => stat(m.person, k) >= 7).map((k) => STAT_NAMES[k]).join(', ') || '—'}</td>
+              <td><span class={`tag ${oddsClass(m.acceptChance)}`}>{pct(m.acceptChance)}</span></td>
+              <td><button class="btn small primary" disabled={s.player.actionsLeft < 1} onClick={() => {
+                spend();
+                const r = proposeMarriage(s, forId, m.person.id);
+                store.lastResult = { title: r.ok ? 'Betrothal agreed' : 'Proposal declined', text: r.text };
+                onClose();
+                store.commit();
+              }}>Propose</button></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Modal>
+  );
+}
+
+// ————————————————— People —————————————————
+export function People({ s }: { s: GameState }) {
+  const [sel, setSel] = useState<string | null>(null);
+  const fams = Object.values(s.families).filter((f) => !f.isPlayer).sort((a, b) => b.prestige - a.prestige);
+  const fam = sel ? s.families[sel] : undefined;
+  const members = fam ? Object.values(s.people).filter((p) => p.alive && p.familyId === fam.id).sort((a, b) => b.dignitas - a.dignitas) : [];
+  return (
+    <div>
+      <Section title="The Great Houses" latin="Gentes" />
+      <div class="card">
+        <table>
+          <thead><tr><th>House</th><th>Faction</th><th>Prestige</th><th>Wealth</th><th>Relation</th><th></th></tr></thead>
+          <tbody>
+            {fams.map((f) => (
+              <tr key={f.id} class={sel === f.id ? 'me' : ''}>
+                <td><b>{f.nomen}</b> {f.cognomen ?? ''} {f.patrician && <span class="tag purple">patrician</span>} {f.alliance && <span class="tag gold">allied</span>}</td>
+                <td class="small">{FACTION_NAMES[f.faction]}</td>
+                <td>{Math.round(f.prestige)}</td>
+                <td>{fmtMoney(f.wealth)}</td>
+                <td class={f.relation >= 20 ? 'good' : f.relation <= -20 ? 'bad' : ''}>{signed(f.relation)}</td>
+                <td><button class="btn small" onClick={() => setSel(sel === f.id ? null : f.id)}>{sel === f.id ? 'Hide' : 'Members'}</button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {fam && (
+        <Modal onClose={() => setSel(null)} wide>
+          <h2>The {fam.nomen} {fam.cognomen ?? ''}</h2>
+          <table>
+            <thead><tr><th>Name</th><th>Age</th><th>Office / career</th><th>Faction</th><th>Dignitas</th><th>Opinion of you</th></tr></thead>
+            <tbody>
+              {members.map((p) => (
+                <tr key={p.id}>
+                  <td>{fullName(p)}{fam.headId === p.id ? ' (head)' : ''}{p.exiled ? ' — exiled' : ''}<Traits p={p} /></td>
+                  <td>{age(s, p)}</td>
+                  <td class="small">{p.currentOffice ? <b>{OFFICES[p.currentOffice]?.name}</b> : ''} {p.offices.filter((o) => o.office !== 'military_tribune').map((o) => `${OFFICES[o.office]?.name ?? o.office} ${yearLabel(o.year)}`).join(', ')}</td>
+                  <td class="small">{p.gender === 'm' ? FACTION_NAMES[p.faction] : ''}</td>
+                  <td>{p.gender === 'm' ? p.dignitas : ''}</td>
+                  <td class={p.opinion >= 20 ? 'good' : p.opinion <= -20 ? 'bad' : ''}>{signed(p.opinion)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+// ————————————————— Republic —————————————————
+export function Republic({ s }: { s: GameState }) {
+  const w = s.world;
+  const target = stabilityTarget(s);
+  return (
+    <div>
+      <Section title="State of the Republic" latin="Res Publica" right={<span class="tag gold">{ERA_NAMES[s.era]}</span>} />
+      <div class="grid2">
+        <div class="card">
+          <h3>Condition</h3>
+          <Meter label="Stability" value={w.stability} tip="Below 33: crisis. Below ~16: civil war." />
+          <Meter label="Plebeian unrest" value={w.plebUnrest} invert />
+          <Meter label="Allies' discontent" value={w.alliesDiscontent} invert />
+          <Meter label="Corruption" value={w.corruption} invert />
+          <Meter label="Slave unrest" value={w.slaveUnrest} invert />
+          <Meter label="Grain supply" value={w.grain} />
+          <Meter label="Military strength" value={w.militaryStrength} />
+          <div class="meter"><span>Treasury</span><span /><b>{fmtMoney(w.treasury)}</b></div>
+          {s.era === 'principate' && s.princepsId === s.playerId && (
+            <>
+              <Meter label="Legions' loyalty" value={s.flags.legionLoyalty ?? 60} />
+              <Meter label="Senate's favour" value={s.flags.senateFavour ?? 40} />
+            </>
+          )}
+        </div>
+        <div class="card">
+          <h3>Forces on stability <span class="small muted">(trend → {Math.round(target)})</span></h3>
+          <table><tbody>
+            {stabilityParts(s).map((p) => <tr key={p.label}><td class="small">{p.label}</td><td class={`small ${p.value >= 0 ? 'good' : 'bad'}`} style={{ textAlign: 'right' }}>{signed(p.value)}</td></tr>)}
+          </tbody></table>
+          <p class="small muted">Laws, wars and your own deeds move these forces. Left alone, the strains of empire grow every year.</p>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Wars</h3>
+        {w.wars.length === 0 ? <p class="muted small">Rome is at peace — for now.</p> : (
+          <table><thead><tr><th>Enemy</th><th>Province</th><th>Severity</th><th>Progress</th><th>Commander</th></tr></thead><tbody>
+            {w.wars.map((x) => <tr key={x.id}><td>{x.name}</td><td>{PROVINCES[x.province]?.name}</td><td>{'⚔'.repeat(x.severity)}</td><td class={x.progress >= 0 ? 'good' : 'bad'}>{Math.round(x.progress)}</td><td>{s.player.command?.war === x.id ? <b>You</b> : 'a Roman governor'}</td></tr>)}
+          </tbody></table>
+        )}
+      </div>
+      <div class="card">
+        <h3>Laws in Force</h3>
+        {s.laws.length === 0 ? <p class="muted small">No major reforms have been carried yet.</p> : (
+          <table><tbody>
+            {s.laws.map((l) => <tr key={l.id}><td><b>{LAWS[l.id].name}</b><div class="small muted">{LAWS[l.id].short} · {yearLabel(l.enactedYear)} · proposed by {l.proposerId === s.playerId ? 'you' : s.people[l.proposerId] ? shortName(s.people[l.proposerId]) : '?'}</div></td><td class="small">{LAWS[l.id].effectsText}</td></tr>)}
+          </tbody></table>
+        )}
+      </div>
+      <div class="card">
+        <h3>Possible Legislation</h3>
+        <p class="small muted">Laws a consul, praetor or tribune may bring forward. Faction attitudes: O = Optimates, M = Moderates, P = Populares, People.</p>
+        <table><thead><tr><th>Law</th><th>O</th><th>M</th><th>P</th><th>People</th><th>Status</th></tr></thead><tbody>
+          {Object.values(LAWS).filter((l) => !s.laws.some((x) => x.id === l.id)).map((l) => {
+            const a = lawAvailable(s, l.id);
+            const f = (v: number) => <td class={v > 0.2 ? 'good' : v < -0.2 ? 'bad' : ''}>{v > 0 ? '+' : ''}{Math.round(v * 10)}</td>;
+            return <tr key={l.id}><td><b data-tip={`${l.desc}\n\n${l.effectsText}`}>{l.name}</b><div class="small muted">{l.short}</div></td>{f(l.stance.optimates)}{f(l.stance.moderates)}{f(l.stance.populares)}{f(l.plebs)}<td class="small">{a.ok ? 'Available' : a.why}</td></tr>;
+          })}
+        </tbody></table>
+      </div>
+    </div>
+  );
+}
+
+// ————————————————— Help —————————————————
+export function Help() {
+  return (
+    <div>
+      <Section title="How to Play" latin="Praecepta" />
+      <div class="card">
+        <h3>The goal</h3>
+        <p>Raise your house to glory across generations. Climb the <b>cursus honorum</b> — military tribune, quaestor, aedile, praetor, consul, censor — shape Rome with laws, win wars and triumphs, and perhaps, when the Republic falls, become its <b>First Citizen</b>. Your <b>legacy score</b> measures the glory of your house.</p>
+        <h3>Each month</h3>
+        <ul>
+          <li>You have <b>3 actions</b>. Use them on the <b>Actions</b> page: study, plead cases, give speeches, host banquets, canvass, govern.</li>
+          <li>Events will interrupt you with choices. Options show their odds and costs.</li>
+          <li>Press <b>End Month</b> to move time forward. Income arrives, the Senate votes, and the world moves on.</li>
+        </ul>
+        <h3>Elections</h3>
+        <p>From January to June you may declare candidacy (Career page) for any office you are eligible for. Elections are held in Quintilis (July); you take office in January. Your electoral strength combines dignitas, ancestry, oratory, popularity, clients, canvassing, largesse (bribery — risky!) and endorsements from great houses. The Career page shows your projected win chance.</p>
+        <h3>The Senate</h3>
+        <p>Holding the quaestorship makes you a senator for life. Each month a motion comes before the House. Speak (choosing your argument to sway particular factions), lobby with influence, filibuster, or — as tribune — veto. Then vote. As consul, praetor or tribune you may propose your own laws. Laws change the Republic: unrest, grain, the treasury, stability.</p>
+        <h3>Family</h3>
+        <p>Marry to gain a dowry and an allied house. Have sons — or adopt one — so that when you die, you continue as your heir. Educate your children. A house with no heir ends the game.</p>
+        <h3>Courts</h3>
+        <p>Pleading cases is how young Romans make their name. Prosecuting a senator can make you famous — or give you a mortal enemy. Governors who plunder their provinces, and candidates who bribe, risk prosecution themselves.</p>
+        <h3>The fall of the Republic</h3>
+        <p>Watch <b>stability</b>. Unrest, discontent, corruption and the slow strain of empire drag it down. Below 33 the Republic is in crisis; deeper still, men with loyal legions march on Rome. Choose your side — or cross the Rubicon yourself.</p>
+        <h3>Saving</h3>
+        <p>The game autosaves in your browser after every action. Use the menu (the title in the top-left) to export a save code or start anew.</p>
+      </div>
+    </div>
+  );
+}

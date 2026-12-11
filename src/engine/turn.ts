@@ -1,0 +1,307 @@
+import type { GameState } from './types';
+import { LAWS } from '../data/laws';
+import { OFFICES, ELECTION_MONTH } from '../data/offices';
+import { PROPERTY_TYPES } from '../data/world';
+import { TRAITS } from '../data/traits';
+import { chance, clamp, gauss, rand, randInt, pick } from './rng';
+import {
+  addYears, age, applyWorldDeltas, fullName, log, netWorth, player, playerFamilyMembers, rankOf, stat, shortName, lawEnacted,
+} from './util';
+import { holdElections, inaugurate } from './elections';
+import { resolveMotion, scheduleMotion, updateSeats } from './senate';
+import { birthTick, educationTick, mortality, playerDies, yearlyHealth } from './family';
+import { assignCommand, endCommand, monthlyWars, yearlyWars } from './military';
+import { pickRandomEvent } from './events';
+import { absMonth } from './courts';
+import { upkeepPerMonth } from './actions';
+import { npcYearly } from './npc';
+import { checkEra } from './era';
+
+export interface MonthReport {
+  income: number;
+  upkeep: number;
+  lines: string[];
+}
+
+export function propertyCapacity(s: GameState): number {
+  const pc = player(s);
+  let cap = 2 + Math.floor(stat(pc, 'stewardship') / 3);
+  const sp = pc.spouseId ? s.people[pc.spouseId] : undefined;
+  if (sp) cap += Math.floor(stat(sp, 'stewardship') / 5);
+  return cap;
+}
+
+/** Monthly finances. Returns income/upkeep for the report. */
+export function economy(s: GameState): MonthReport {
+  const lines: string[] = [];
+  let income = 0;
+  let upkeep = upkeepPerMonth(s);
+  const over = Math.max(0, s.player.properties.length - propertyCapacity(s));
+  for (const pr of [...s.player.properties]) {
+    const t = PROPERTY_TYPES[pr.type];
+    const eff = pr.condition / 100;
+    let inc = t.income * eff * (1 + (rand(s) * 2 - 1) * t.variance);
+    if (over > 0) inc *= 0.75; // mismanagement
+    income += Math.max(0, inc);
+    upkeep += t.upkeep;
+    pr.condition = clamp(pr.condition - (over > 0 ? 2.5 : 1) * rand(s), 0, 100);
+    if (rand(s) < t.risk) {
+      pr.condition = clamp(pr.condition - randInt(s, 25, 60), 0, 100);
+      lines.push(`Disaster strikes your ${t.name.toLowerCase()}: ${pr.type === 'insula' ? 'fire' : pr.type === 'ship' ? 'storm' : pr.type === 'vineyard' ? 'blight' : 'calamity'}. Condition now ${Math.round(pr.condition)}%.`);
+    }
+  }
+  if (over > 0 && s.player.properties.length && s.month === 0) lines.push(`Your holdings exceed what you can manage (${s.player.properties.length}/${propertyCapacity(s)}). Income suffers.`);
+  // office income: governors & magistrates have expenses but also perquisites
+  const pc = player(s);
+  if (pc.currentOffice) income += OFFICES[pc.currentOffice].rank * 150;
+  // clients bring small gifts; also cost
+  income += s.player.clients * 2;
+  income = Math.round(income);
+  s.player.money += income - upkeep;
+  return { income, upkeep, lines };
+}
+
+/** The core turn. Advances one month. */
+export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain' = 'abstain'): MonthReport {
+  const report = economy(s);
+  const pc = player(s);
+  const p = s.player;
+
+  // —— Senate vote ——
+  if (s.senate.motion) {
+    const vote = s.flags.mustVoteAgainst ? 'against' : playerVote;
+    delete s.flags.mustVoteAgainst;
+    const canVote = pc.senator && p.inRome && !pc.exiled;
+    resolveMotion(s, canVote ? vote : 'abstain');
+  }
+
+  // —— Fame fades: dignitas above what your offices and triumphs guarantee decays slowly ——
+  const floor = pc.offices.reduce((a, o) => a + (OFFICES[o.office]?.dignitas ?? 0), 0) + p.triumphs * 40;
+  if (pc.dignitas > floor) pc.dignitas = Math.round(pc.dignitas - (pc.dignitas - floor) * 0.01);
+
+  // —— Influence, popularity, stress ——
+  const officeInf = pc.currentOffice ? OFFICES[pc.currentOffice].influence : 0;
+  const clientInf = Math.floor(p.clients / 25);
+  const rankInf = rankOf(s, pc);
+  const priestInf = pc.traits.includes('augur') || pc.traits.includes('pontifex') ? 1 : 0;
+  let inf = officeInf + clientInf + rankInf + priestInf + (pc.traits.includes('ambitious') ? 1 : 0);
+  const infCap = 30 + rankOf(s, pc) * 25 + Math.round(pc.dignitas / 10);
+  p.influence = Math.min(infCap, p.influence + inf);
+  inf = 0;
+  const popBase = 10 + rankOf(s, pc) * 3;
+  p.popularity = clamp(p.popularity + (popBase - p.popularity) * 0.04, 0, 100);
+  let stressDelta = -3 + (p.money < 0 ? 6 : 0) + (pc.currentOffice ? 2 : 0) + (p.trial ? 5 : 0);
+  for (const t of pc.traits) stressDelta += (TRAITS[t]?.stress ?? 0) * 10;
+  if (pc.traits.includes('ambitious') && !pc.currentOffice && rankOf(s, pc) < 4 && age(s, pc) > 25) stressDelta += 1;
+  p.stress = clamp(p.stress + stressDelta, 0, 100);
+  if (p.stress > 85) pc.health = clamp(pc.health - 2, 1, 100);
+  else {
+    const a = age(s, pc);
+    const cap = clamp(100 - Math.max(0, a - 40) * 1.3, 30, 100);
+    if (pc.health < cap) pc.health = clamp(pc.health + (a < 40 ? 2 : a < 60 ? 1 : 0.5), 1, cap);
+  }
+  p.repetundaeRisk = Math.max(0, p.repetundaeRisk - 0.5);
+  p.bribeRisk = Math.max(0, p.bribeRisk - 0.5);
+
+  // —— Debt ——
+  if (p.money < 0) {
+    if (p.money < -5000 - netWorth(s) * 0.1 && p.properties.length) {
+      // forced sale of the most valuable property
+      const pr = p.properties.sort((a, b) => PROPERTY_TYPES[b.type].cost - PROPERTY_TYPES[a.type].cost)[0];
+      const val = Math.round(PROPERTY_TYPES[pr.type].cost * 0.5);
+      p.properties = p.properties.filter((x) => x !== pr);
+      p.money += val;
+      report.lines.push(`Your creditors force the sale of your ${PROPERTY_TYPES[pr.type].name.toLowerCase()} for ${val.toLocaleString()} denarii.`);
+      pc.dignitas = Math.max(0, pc.dignitas - 5);
+    } else if (p.money < -20_000 - rankOf(s, pc) * 20_000) {
+      // Bankruptcy: creditors seize what they can; a bankrupt cannot remain a senator.
+      p.money = 0;
+      p.properties = [];
+      pc.dignitas = Math.round(pc.dignitas * 0.7);
+      p.popularity = Math.max(0, p.popularity - 10);
+      s.pending.push({ eventId: 'bankruptcy', ctx: { senator: pc.senator ? 1 : 0 } });
+      if (pc.senator) pc.senator = false;
+    } else {
+      report.lines.push('You are in debt. Moneylenders charge you 1% a month, and men whisper about your credit.');
+      p.money = Math.round(p.money * 1.01);
+    }
+  }
+
+  // —— Wars ——
+  monthlyWars(s);
+
+  // —— World drift ——
+  worldMonthly(s);
+
+  // —— Elections ——
+  if (s.month === ELECTION_MONTH) holdElections(s);
+
+  // —— Trial due? ——
+  if (p.trial && absMonth(s) >= p.trial.year * 12 + p.trial.month - 1 && !s.pending.some((e) => e.eventId === 'trial_day')) {
+    s.pending.push({ eventId: 'trial_day', ctx: {} });
+  }
+
+  // —— Births ——
+  birthTick(s);
+
+  // —— Advance calendar ——
+  s.month++;
+  s.stats.monthsPlayed++;
+  delete s.flags.foughtThisMonth;
+  if (s.month > 11) {
+    s.month = 0;
+    s.year = addYears(s.year, 1);
+    newYear(s);
+  }
+
+  // —— Exile ——
+  if (pc.exiled && s.flags.exileUntil !== undefined && s.year >= s.flags.exileUntil && s.month === 0) {
+    s.pending.push({ eventId: 'exile_ends', ctx: {} });
+  }
+
+  // —— Player mortality (monthly slice) ——
+  const cur = player(s);
+  if (cur.alive) {
+    const m = mortality(s, cur) / 12 + (cur.health < 15 ? 0.03 : 0);
+    if (rand(s) < m) playerDies(s, cur.health < 30 ? 'after a long illness' : 'suddenly');
+  }
+  if (s.gameOver) return report;
+
+  // —— Loans repaid ——
+  for (const [k, v] of Object.entries(s.flags)) {
+    if (k.startsWith('loan_') && absMonth(s) >= v) {
+      const pid = k.slice(5);
+      delete s.flags[k];
+      const debtor = s.people[pid];
+      if (debtor?.alive && chance(s, 0.85)) s.pending.push({ eventId: 'loan_repaid', ctx: { pid } });
+      else log(s, `${debtor ? shortName(debtor) : 'Your debtor'} will never repay the 20,000 denarii.`, 'bad');
+    }
+  }
+
+  // —— Equestrian enrolment ——
+  if (!s.flags.equestrian && netWorth(s) >= 100_000) s.pending.push({ eventId: 'equestrian_status', ctx: {} });
+
+  // —— Random event ——
+  const evChance = 0.45;
+  if (s.pending.length === 0 && rand(s) < evChance) {
+    const ev = pickRandomEvent(s);
+    if (ev) s.pending.push(ev);
+  }
+
+  // —— Era checks (crisis, civil war, principate) ——
+  checkEra(s);
+
+  // —— New month: schedule Senate business, reset actions ——
+  scheduleMotion(s);
+  p.actionsLeft = 3 - (s.flags.lostActions ?? 0) + (s.difficulty === 'easy' ? 1 : 0);
+  delete s.flags.lostActions;
+  if (p.stress > 90) p.actionsLeft = Math.min(p.actionsLeft, 2);
+  p.actionsLeft = Math.max(1, p.actionsLeft);
+
+  for (const l of report.lines) log(s, l, 'bad');
+  return report;
+}
+
+function worldMonthly(s: GameState): void {
+  const w = s.world;
+  for (const law of s.laws) {
+    const def = LAWS[law.id];
+    if (def.monthly) applyWorldDeltas(s, def.monthly);
+  }
+  // base revenue of the Republic: provincial tribute minus ordinary expenses
+  w.treasury += 140_000 - 110_000 - w.corruption * 400;
+  // grain seasonal
+  w.grain = clamp(w.grain + (s.month >= 7 && s.month <= 9 ? 1.5 : -0.6) + gauss(s) * 1.2 - (w.wars.some((x) => x.province === 'sicilia' || x.province === 'africa') ? 1.5 : 0), 0, 100);
+  // unrest follows hunger and land
+  const years = s.stats.monthsPlayed / 12;
+  const targetUnrest = 22 + (50 - w.grain) * 0.6 + (lawEnacted(s, 'lex_agraria') ? -10 : 8 + Math.min(12, years * 0.12)) + w.corruption * 0.15;
+  w.plebUnrest = clamp(w.plebUnrest + (targetUnrest - w.plebUnrest) * 0.03 + gauss(s) * 0.6, 0, 100);
+  const targetAllies = lawEnacted(s, 'lex_civitate') ? 10 : Math.min(85, 40 + years * 0.45);
+  w.alliesDiscontent = clamp(w.alliesDiscontent + (targetAllies - w.alliesDiscontent) * 0.01 + gauss(s) * 0.3, 0, 100);
+  // the latifundia fill with captives over time; unrest drifts toward a rising target
+  const targetSlaves = 35 + Math.min(35, years * 0.4);
+  w.slaveUnrest = clamp(w.slaveUnrest + (targetSlaves - w.slaveUnrest) * 0.015 + gauss(s) * 0.4, 0, 100);
+  // a deficit forces emergency measures: public land sold, tribute pressed from the provinces
+  if (w.treasury < 0) {
+    w.treasury += 60_000 + Math.min(250_000, -w.treasury * 0.012);
+    w.alliesDiscontent = clamp(w.alliesDiscontent + 0.05, 0, 100);
+  }
+  // Stability seeks a target set by the Republic's ills. Latent strain (latifundia, professional
+  // armies, the spoils of empire) grows with time, so the Republic decays unless actively repaired.
+  w.stability = clamp(w.stability + (stabilityTarget(s) - w.stability) * 0.03 + gauss(s) * 0.4, 0, 100);
+  w.corruption = clamp(w.corruption + 0.04, 0, 100);
+  w.militaryStrength = clamp(w.militaryStrength + (55 - w.militaryStrength) * 0.01, 0, 100);
+  if (w.treasury < 0) w.militaryStrength = clamp(w.militaryStrength - 0.3, 0, 100);
+}
+
+export interface StabilityPart { label: string; value: number }
+
+/** The forces acting on the Republic's stability — shown to the player as a breakdown. */
+export function stabilityParts(s: GameState): StabilityPart[] {
+  const w = s.world;
+  const years = s.stats.monthsPlayed / 12;
+  const parts: StabilityPart[] = [
+    { label: 'Ancestral concord', value: 75 },
+    { label: 'Plebeian unrest', value: -Math.max(0, w.plebUnrest - 30) * 0.45 },
+    { label: 'Italian allies\u2019 discontent', value: -Math.max(0, w.alliesDiscontent - 30) * 0.35 },
+    { label: 'Corruption', value: -Math.max(0, w.corruption - 30) * 0.3 },
+    { label: 'Slave unrest', value: -Math.max(0, w.slaveUnrest - 50) * 0.3 },
+    { label: 'Wars', value: -w.wars.reduce((a, x) => a + x.severity, 0) * 2.5 },
+    { label: 'Empty treasury', value: w.treasury < 0 ? -Math.min(12, 3 + -w.treasury / 1_000_000) : 0 },
+    { label: 'Strain of empire (grows with time)', value: -Math.min(16, years * 0.18) },
+    { label: 'Professional armies loyal to generals', value: lawEnacted(s, 'lex_militaris') ? -6 : 0 },
+    { label: 'Laws in force', value: s.laws.reduce((a, l) => a + (LAWS[l.id].onEnact.stability ?? 0) * 0.5, 0) },
+  ];
+  if (s.era === 'principate') parts.push({ label: 'Order of the Principate', value: 25 });
+  return parts.filter((p) => Math.abs(p.value) >= 0.5).map((p) => ({ ...p, value: Math.round(p.value * 10) / 10 }));
+}
+
+export function stabilityTarget(s: GameState): number {
+  return clamp(stabilityParts(s).reduce((a, p) => a + p.value, 0), 0, 100);
+}
+
+function newYear(s: GameState): void {
+  const pc = player(s);
+  const wasOffice = pc.currentOffice;
+  // Commands that expire
+  if (s.player.command && s.year > s.player.command.untilYear && !(s.era === 'civil_war' && s.sflags.cwRebel === s.playerId)) endCommand(s);
+  inaugurate(s);
+  const nowOffice = player(s).currentOffice;
+  if (wasOffice === 'praetor' || wasOffice === 'consul') {
+    if (!s.player.command && !player(s).exiled) assignCommand(s, wasOffice);
+  }
+  if (nowOffice === 'quaestor' && !s.flags.senateEnrolled) {
+    s.flags.senateEnrolled = 1;
+    s.pending.push({ eventId: 'senate_enrolled', ctx: {} });
+  }
+  if (nowOffice === 'consul') s.pending.push({ eventId: 'consul_year', ctx: {} });
+  if (nowOffice) s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(player(s))} ${OFFICES[nowOffice].name}.`);
+
+  yearlyHealth(s);
+  educationTick(s);
+  yearlyWars(s);
+  updateSeats(s);
+  npcYearly(s);
+  // sons coming of age
+  for (const k of playerFamilyMembers(s)) {
+    if (k.gender === 'm' && age(s, k) === 16 && player(s).childrenIds.includes(k.id) && !s.flags[`coa_${k.id}`]) {
+      s.flags[`coa_${k.id}`] = 1;
+      s.pending.push({ eventId: 'heir_comes_of_age', ctx: { pid: k.id } });
+    }
+  }
+  // Princeps Senatus chosen each lustrum by the censors
+  if (s.month === 0 && s.magistrates.censor?.length && !s.flags[`ps_${s.year}`]) {
+    s.flags[`ps_${s.year}`] = 1;
+    const senior = Object.values(s.people).filter((p) => p.alive && p.senator && !p.exiled && (p.offices.some((o) => o.office === 'censor' || o.office === 'consul')));
+    senior.sort((a, b) => b.dignitas - a.dignitas);
+    const chosen = senior[0];
+    if (chosen && chosen.id !== s.senate.princepsSenatus) {
+      s.senate.princepsSenatus = chosen.id;
+      log(s, `The censors name ${shortName(chosen)} Princeps Senatus — first to speak in the Senate.`, chosen.id === s.playerId ? 'good' : 'politics');
+      if (chosen.id === s.playerId && !s.player.achievements.includes('princeps_senatus')) s.player.achievements.push('princeps_senatus');
+    }
+  }
+  log(s, `A new year begins: ${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}. Consuls: ${(s.magistrates.consul ?? []).map((id) => shortName(s.people[id])).join(' and ') || 'none'}.`, 'politics');
+  void fullName;
+  void pick;
+}

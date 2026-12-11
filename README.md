@@ -1,0 +1,46 @@
+# 🏛 First Citizen
+
+**A Roman political life & dynasty simulator — from the Republic to the Principate.**
+
+Born in 140 BC, sixteen years old and head of your house, you climb the *cursus honorum* — military tribune, quaestor, aedile, praetor, consul, censor — speak in the Senate, carry laws that reshape the Republic, marry for alliance, govern provinces, win triumphs… and, when the Republic begins to fall apart, decide whether to save it or to become its **First Citizen**.
+
+## ▶ Play now
+
+| Link | Notes |
+|---|---|
+| **[Play in your browser (GitHub Pages)](https://holdencole.github.io/FirstCitizen/)** | Live after the one-time Pages setup below |
+| **[Play straight from the repo (raw.githack)](https://raw.githack.com/HoldenCole/FirstCitizen/main/play/index.html)** | Serves the single-file build in [`play/index.html`](play/index.html) from `main` |
+| [Play the development branch](https://raw.githack.com/HoldenCole/FirstCitizen/claude/stoic-hopper-g92wlk/play/index.html) | Latest work in progress |
+
+You can also download [`play/index.html`](play/index.html) and open it directly — it is one self-contained file and works offline. Your game autosaves in the browser.
+
+> **Enable GitHub Pages once:** repository **Settings → Pages → Build and deployment → Source: GitHub Actions**. Every push to `main` then deploys automatically ([workflow](.github/workflows/pages.yml)).
+
+## Features
+
+- **Career:** real minimum ages, prerequisites and the two-year gap between curule offices; annual elections with a transparent breakdown of your strength and a projected win chance.
+- **Senate:** three factions; monthly motions; speak with one of four rhetorical approaches; lobby; filibuster; veto as tribune; vote. Propose your own laws as consul, praetor or tribune.
+- **21 laws, 8 decrees** that change grain, unrest, the treasury, stability, the army and even the rules of elections.
+- **A living world:** 36 historical gentes whose (fictional) members run for office, marry, have children, die and hold grudges.
+- **Family & dynasty:** marriage alliances with dowries, children, education, adoption; play on as your heir.
+- **Courts:** plead cases, prosecute senators, stand trial for extortion or bribery — exile is real.
+- **Provinces & war:** govern justly or squeeze the province; seek battle; petition for a triumph.
+- **The fall of the Republic:** a stability model you can see and influence, crisis, civil war, crossing the Rubicon, the Principate.
+
+## Development
+
+```bash
+npm install
+npm run dev        # local dev server
+npm test           # unit tests + quick balance simulation
+npm run sim        # bigger balance simulation (5 bot personas × 4 backgrounds)
+npm run release    # build dist/ (Pages) and play/index.html (single file)
+```
+
+- `src/engine/` — deterministic game simulation (no UI code; seeded RNG lives in the save)
+- `src/data/` — names, offices, laws, provinces, traits
+- `src/ui/` — Preact interface
+- `src/sim/` — headless bot players used for balancing
+- `docs/` — [roadmap](docs/ROADMAP.md), [playtesting log](docs/PLAYTESTING.md), [research](docs/research/)
+
+An original game inspired by Roman life-sims (Citizen of Rome), grand strategy (Imperator: Rome), dynasty sims (Great Houses of Calderia) and military text RPGs (A Legionary's Life). Historical families; fictional individuals. MIT licensed.
