@@ -224,3 +224,14 @@ input, select { font-family: var(--body); font-size: 16px; padding: 6px 8px; bor
 .debate .quote { font-style: italic; }
 .warn-box { background: rgba(160, 40, 30, 0.08); border: 1px solid rgba(160, 40, 30, 0.35); padding: 6px 10px; border-radius: 4px; }
 details summary { cursor: pointer; }
+
+.worldmap svg { width: 100%; height: auto; display: block; border: 1px solid var(--line, #c9b48f); border-radius: 6px; }
+.worldmap .map-label { font-family: var(--head); font-size: 13px; fill: #2b1d14; paint-order: stroke; stroke: #efe2c2; stroke-width: 3px; }
+.worldmap .map-label.rome { font-size: 14px; font-weight: 700; }
+.worldmap .prov:hover circle { filter: brightness(1.2); }
+.worldmap .pulse { animation: pulse 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes pulse { 0%, 100% { opacity: 0.9; } 50% { opacity: 0.2; } }
+.map-info { margin-top: 6px; min-height: 1.4em; }
+.map-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; }
+.map-legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+@media (prefers-reduced-motion: reduce) { .worldmap .pulse { animation: none; } }

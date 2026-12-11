@@ -9,19 +9,24 @@ export interface ProvinceDef {
   /** year this province becomes Roman (BC negative) */
   from: number;
   consular: boolean; // traditionally a consular (greater) command
+  /** map position (approximate centre) */
+  lon: number;
+  lat: number;
 }
 
+export const ROME_LONLAT: [number, number] = [12.5, 41.9];
+
 export const PROVINCES: Record<string, ProvinceDef> = {
-  sicilia: { id: 'sicilia', name: 'Sicilia', wealth: 9000, warRisk: 0.04, enemies: ['Rebel slaves'], from: -241, consular: false },
-  sardinia: { id: 'sardinia', name: 'Sardinia et Corsica', wealth: 4000, warRisk: 0.06, enemies: ['Sardinian hill tribes'], from: -238, consular: false },
-  hispania_citerior: { id: 'hispania_citerior', name: 'Hispania Citerior', wealth: 8000, warRisk: 0.22, enemies: ['the Celtiberians', 'the Vaccaei'], from: -197, consular: true },
-  hispania_ulterior: { id: 'hispania_ulterior', name: 'Hispania Ulterior', wealth: 9000, warRisk: 0.2, enemies: ['the Lusitanians'], from: -197, consular: false },
-  gallia_cisalpina: { id: 'gallia_cisalpina', name: 'Gallia Cisalpina', wealth: 7000, warRisk: 0.08, enemies: ['the Ligurians', 'Alpine tribes'], from: -200, consular: true },
-  macedonia: { id: 'macedonia', name: 'Macedonia', wealth: 11000, warRisk: 0.18, enemies: ['the Scordisci', 'the Thracians', 'the Dardani'], from: -146, consular: true },
-  africa: { id: 'africa', name: 'Africa', wealth: 10000, warRisk: 0.08, enemies: ['Numidian raiders', 'the Gaetuli'], from: -146, consular: false },
-  asia: { id: 'asia', name: 'Asia', wealth: 18000, warRisk: 0.1, enemies: ['Pontic armies', 'Aristonicus’ rebels'], from: -129, consular: true },
-  gallia_transalpina: { id: 'gallia_transalpina', name: 'Gallia Transalpina', wealth: 8000, warRisk: 0.2, enemies: ['the Arverni', 'the Allobroges', 'the Cimbri'], from: -121, consular: true },
-  cilicia: { id: 'cilicia', name: 'Cilicia', wealth: 9000, warRisk: 0.25, enemies: ['Cilician pirates', 'Isaurian brigands'], from: -102, consular: false },
+  sicilia: { id: 'sicilia', name: 'Sicilia', wealth: 9000, warRisk: 0.04, enemies: ['Rebel slaves'], from: -241, consular: false, lon: 14.2, lat: 37.5 },
+  sardinia: { id: 'sardinia', name: 'Sardinia et Corsica', wealth: 4000, warRisk: 0.06, enemies: ['Sardinian hill tribes'], from: -238, consular: false, lon: 9.0, lat: 40.4 },
+  hispania_citerior: { id: 'hispania_citerior', name: 'Hispania Citerior', wealth: 8000, warRisk: 0.22, enemies: ['the Celtiberians', 'the Vaccaei'], from: -197, consular: true, lon: -0.5, lat: 40.8 },
+  hispania_ulterior: { id: 'hispania_ulterior', name: 'Hispania Ulterior', wealth: 9000, warRisk: 0.2, enemies: ['the Lusitanians'], from: -197, consular: false, lon: -5.6, lat: 37.6 },
+  gallia_cisalpina: { id: 'gallia_cisalpina', name: 'Gallia Cisalpina', wealth: 7000, warRisk: 0.08, enemies: ['the Ligurians', 'Alpine tribes'], from: -200, consular: true, lon: 10.2, lat: 45.2 },
+  macedonia: { id: 'macedonia', name: 'Macedonia', wealth: 11000, warRisk: 0.18, enemies: ['the Scordisci', 'the Thracians', 'the Dardani'], from: -146, consular: true, lon: 22.5, lat: 40.9 },
+  africa: { id: 'africa', name: 'Africa', wealth: 10000, warRisk: 0.08, enemies: ['Numidian raiders', 'the Gaetuli'], from: -146, consular: false, lon: 9.7, lat: 35.8 },
+  asia: { id: 'asia', name: 'Asia', wealth: 18000, warRisk: 0.1, enemies: ['Pontic armies', 'Aristonicus’ rebels'], from: -129, consular: true, lon: 28.4, lat: 38.6 },
+  gallia_transalpina: { id: 'gallia_transalpina', name: 'Gallia Transalpina', wealth: 8000, warRisk: 0.2, enemies: ['the Arverni', 'the Allobroges', 'the Cimbri'], from: -121, consular: true, lon: 4.6, lat: 43.9 },
+  cilicia: { id: 'cilicia', name: 'Cilicia', wealth: 9000, warRisk: 0.25, enemies: ['Cilician pirates', 'Isaurian brigands'], from: -102, consular: false, lon: 34.6, lat: 37.0 },
 };
 
 export interface PropertyType {

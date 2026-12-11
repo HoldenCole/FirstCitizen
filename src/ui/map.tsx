@@ -1,0 +1,80 @@
+import { useState } from 'preact/hooks';
+import type { GameState } from '../engine/types';
+import { LAND_PATH, MAP_H, MAP_W, project } from '../data/mapPath';
+import { PROVINCES, ROME_LONLAT } from '../data/world';
+
+/** The Roman world: provinces, wars and your command on a map of the Mediterranean. */
+export function WorldMap({ s, compact }: { s: GameState; compact?: boolean }) {
+  const [hover, setHover] = useState<string | undefined>();
+  const cmd = s.player.command;
+  const [rx, ry] = project(...ROME_LONLAT);
+  const provs = Object.values(PROVINCES);
+  const h = hover ? PROVINCES[hover] : undefined;
+  const hWar = h ? s.world.wars.find((w) => w.province === h.id) : undefined;
+  return (
+    <div class="worldmap">
+      <svg viewBox={`0 0 ${MAP_W} ${MAP_H}`} role="img" aria-label="Map of the Mediterranean showing Roman provinces and wars">
+        <defs>
+          <radialGradient id="sea" cx="50%" cy="50%" r="70%">
+            <stop offset="0%" stop-color="#b9c8c4" />
+            <stop offset="100%" stop-color="#8fa5a3" />
+          </radialGradient>
+        </defs>
+        <rect x="0" y="0" width={MAP_W} height={MAP_H} fill="url(#sea)" />
+        <path d={LAND_PATH} fill="#efe2c2" stroke="#8a7355" stroke-width="0.8" stroke-linejoin="round" />
+        {/* lines from Rome to the legions in the field */}
+        {s.world.wars.map((w) => {
+          const p = PROVINCES[w.province];
+          if (!p) return null;
+          const [x, y] = project(p.lon, p.lat);
+          return <line key={w.id} x1={rx} y1={ry} x2={x} y2={y} stroke="#8e1f14" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.55" />;
+        })}
+        {provs.map((p) => {
+          const [x, y] = project(p.lon, p.lat);
+          const roman = p.from <= s.year;
+          const war = s.world.wars.find((w) => w.province === p.id);
+          const mine = cmd?.province === p.id;
+          const r = mine ? 11 : 8;
+          return (
+            <g key={p.id} class="prov" onMouseEnter={() => setHover(p.id)} onMouseLeave={() => setHover(undefined)} onClick={() => setHover(p.id)} style={{ cursor: 'pointer' }}>
+              {war && <circle cx={x} cy={y} r={r + 6} fill="none" stroke="#b3261e" stroke-width="2.5" class="pulse" />}
+              <circle cx={x} cy={y} r={r} fill={mine ? '#d9a93a' : war ? '#b3261e' : roman ? '#6b1d14' : '#a89a83'} stroke={roman ? '#2b1d14' : '#7d705c'} stroke-width="1.5" stroke-dasharray={roman ? undefined : '3 2'} />
+              {war && <text x={x} y={y + 4} text-anchor="middle" font-size="11" fill="#fff">⚔</text>}
+              {!compact && <text x={x} y={y - r - 5} text-anchor="middle" class="map-label">{p.name}</text>}
+            </g>
+          );
+        })}
+        <g>
+          <circle cx={rx} cy={ry} r="7" fill="#d9a93a" stroke="#2b1d14" stroke-width="1.5" />
+          <text x={rx + 10} y={ry + 4} class="map-label rome">ROMA</text>
+        </g>
+      </svg>
+      <div class="map-info small">
+        {h ? (
+          <>
+            <b>{h.name}</b> · {h.from <= s.year ? `Roman since ${-h.from} BC` : `not yet Roman (from ${-h.from} BC)`} · {h.consular ? 'consular command' : 'praetorian command'}
+            {hWar ? <> · <span class="bad">at war with {hWar.name}</span> (severity {hWar.severity}, progress {Math.round(hWar.progress)}/100)</> : <span class="muted"> · at peace</span>}
+            {cmd?.province === h.id && <> · <b>your command</b> ({cmd.legions} legions, loyalty {Math.round(cmd.loyalty)})</>}
+          </>
+        ) : (
+          <span class="muted">
+            {s.world.wars.length ? `${s.world.wars.length} war${s.world.wars.length > 1 ? 's' : ''} raging. ` : 'The provinces are at peace. '}
+            {cmd ? `You command in ${PROVINCES[cmd.province]?.name}. ` : ''}Hover or tap a province for details.
+          </span>
+        )}
+      </div>
+      {!compact && <MapLegend />}
+    </div>
+  );
+}
+
+function MapLegend() {
+  return (
+    <div class="map-legend small muted">
+      <span><i class="dot" style={{ background: '#6b1d14' }} /> Roman province</span>
+      <span><i class="dot" style={{ background: '#b3261e' }} /> at war</span>
+      <span><i class="dot" style={{ background: '#d9a93a' }} /> your command</span>
+      <span><i class="dot" style={{ background: '#a89a83' }} /> not yet Roman</span>
+    </div>
+  );
+}
