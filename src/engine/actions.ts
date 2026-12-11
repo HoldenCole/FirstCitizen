@@ -10,7 +10,7 @@ import * as fx from './effects';
 import { eligibility } from './elections';
 import { evidenceAgainst, prosecutionTargets, scheduleTrial } from './courts';
 import { drillLegions, extort, governJustly } from './military';
-import { lawAvailable, makeLawMotion } from './senate';
+import { lawAvailable, makeLawMotion, openDebate } from './senate';
 
 export type ActionCategory = 'self' | 'social' | 'politics' | 'law' | 'command' | 'office';
 
@@ -419,6 +419,7 @@ export const ACTIONS: ActionDef[] = [
       const tribune = pc.currentOffice === 'tribune_plebs';
       s.player.influence -= 10;
       s.senate.motion = makeLawMotion(s, id, pc, repeal ? 'repeal' : 'law', tribune ? 'tribal' : 'senate');
+      if (!tribune) openDebate(s, s.senate.motion);
       if (tribune) {
         fx.standing(s, 'optimates', -6);
         s.flags.tribalLaws = (s.flags.tribalLaws ?? 0) + 1;

@@ -212,3 +212,8 @@ input, select { font-family: var(--body); font-size: 16px; padding: 6px 8px; bor
   .res-item { min-width: 52px; }
   .meter { grid-template-columns: 110px 1fr 34px; }
 }
+
+.debate .speech { border-left: 3px solid var(--gold, #b8902f); padding: 4px 10px; margin: 6px 0; }
+.debate .quote { font-style: italic; }
+.warn-box { background: rgba(160, 40, 30, 0.08); border: 1px solid rgba(160, 40, 30, 0.35); padding: 6px 10px; border-radius: 4px; }
+details summary { cursor: pointer; }

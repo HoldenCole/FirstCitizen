@@ -384,12 +384,20 @@ export function Chronicle({ s }: { s: GameState }) {
 }
 
 export function SideLog({ s }: { s: GameState }) {
-  const entries = s.log.slice(-40).reverse();
+  // collapse runs of the same action ("Canvass for Votes: ...") into one line with a count
+  const raw = s.log.slice(-60).reverse();
+  const head = (t: string) => t.split(':')[0];
+  const entries: { l: (typeof raw)[number]; n: number }[] = [];
+  for (const l of raw) {
+    const last = entries[entries.length - 1];
+    if (last && last.l.kind === l.kind && head(last.l.text) === head(l.text) && l.text.includes(':') && last.l.year === l.year) last.n++;
+    else entries.push({ l, n: 1 });
+  }
   return (
     <div>
       <h3>Recent Events</h3>
-      {entries.map((l, i) => (
-        <div class={`log-entry ${l.kind}`} key={i}><span class="d">{MONTHS[l.month].slice(0, 3)} {yearLabel(l.year)}</span>{l.text}</div>
+      {entries.slice(0, 30).map(({ l, n }, i) => (
+        <div class={`log-entry ${l.kind}`} key={i}><span class="d">{MONTHS[l.month].slice(0, 3)} {yearLabel(l.year)}</span>{n > 1 ? <b>×{n} </b> : null}{l.text}</div>
       ))}
     </div>
   );

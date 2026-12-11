@@ -147,8 +147,153 @@ function yearLabelShort(y: number): string {
   return y < 0 ? `${-y} BC` : `AD ${y}`;
 }
 
-/** Pick what comes before the Senate this month (if the player is not the presiding consul with their own agenda). */
+/** Pick what comes before the Senate this month, open the debate, and let creditors call in favours. */
 export function scheduleMotion(s: GameState): void {
+  const had = s.senate.motion;
+  scheduleMotionInner(s);
+  const m = s.senate.motion;
+  if (m && m !== had) {
+    if (!m.debate) openDebate(s, m);
+    callInFavour(s, m);
+  }
+}
+
+// ————— The debate: named senators speak in order of seniority —————
+const LINES: Record<Faction, Record<'for' | 'against', string[]>> = {
+  optimates: {
+    for: ['Our fathers would have done no less. The custom of the ancestors demands it.', 'Let the Senate show it still governs. I say aye.', 'This is prudent, and it is Roman. Let it pass.'],
+    against: ['This is how kingship begins: with gifts to the mob and contempt for this House.', 'Novelties! Our ancestors managed without them, and conquered the world.', 'I will not vote to hand the Republic to the rabble, nor to any one man.'],
+  },
+  populares: {
+    for: ['The Roman people have waited long enough. Give them what is theirs.', 'Who fought for this empire? The plebs. Who shall profit from it? Let it be them, for once.', 'Vote aye, Conscript Fathers, or the Forum will vote for you.'],
+    against: ['Who profits from this? Not the plebs. A few great houses, as always.', 'The people did not ask for this. The money-lenders did.', 'Another favour to the few, dressed up as a service to the many. No.'],
+  },
+  moderates: {
+    for: ['The treasury can bear it, and necessity demands it.', 'I have weighed it, and I find more good than harm. Aye.', 'Let us be practical men: the need is real.'],
+    against: ['Prudence, Conscript Fathers. Let us not act in haste.', 'The cost is certain; the benefit is not. I counsel delay.', 'Good intentions, bad arithmetic. I must vote no.'],
+  },
+};
+
+function seniority(s: GameState, p: Person): number {
+  let v = rankOf(s, p) * 1000 + p.dignitas;
+  if (s.senate.princepsSenatus === p.id) v += 100_000;
+  return v;
+}
+
+export function openDebate(s: GameState, m: Motion): void {
+  const st = motionStance(m);
+  const speakers: Person[] = [];
+  const proposer = s.people[m.proposerId];
+  if (proposer && proposer.id !== s.playerId) speakers.push(proposer);
+  const seniors = Object.values(s.people)
+    .filter((p) => p.alive && p.senator && !p.exiled && p.id !== s.playerId && p.id !== m.proposerId && p.gender === 'm')
+    .sort((a, b) => seniority(s, b) - seniority(s, a))
+    .slice(0, 8);
+  // three of the most senior men rise to give their sententiae
+  for (const p of seniors) {
+    if (speakers.length >= 4) break;
+    if (speakers.length && rand(s) < 0.35) continue;
+    speakers.push(p);
+  }
+  m.debate = speakers.map((p) => {
+    const lean = p.id === m.proposerId ? 1 : st[p.faction] + gauss(s) * 0.35;
+    const stance: 'for' | 'against' = lean >= 0 ? 'for' : 'against';
+    const power = 0.012 + stat(p, 'oratory') * 0.0025;
+    const dir = stance === 'for' ? 1 : -1;
+    let moved = 0;
+    for (const f of FACTIONS) {
+      const w = f === p.faction ? 1 : f === 'moderates' || p.faction === 'moderates' ? 0.5 : 0.2;
+      const before = m.support[f];
+      m.support[f] = clamp(m.support[f] + dir * power * w, 0.01, 0.99);
+      moved += (m.support[f] - before) * s.senate.seats[f];
+    }
+    return { speakerId: p.id, stance, line: pick(s, LINES[p.faction][stance]), moved: Math.round(moved) };
+  });
+}
+
+// ————— Vote trading —————
+export function bargainPartners(s: GameState): Person[] {
+  const m = s.senate.motion;
+  if (!m) return [];
+  return Object.values(s.people)
+    .filter((p) => p.alive && p.senator && !p.exiled && p.id !== s.playerId && p.gender === 'm' && p.id !== m.proposerId && rankOf(s, p) >= 3)
+    .sort((a, b) => seniority(s, b) - seniority(s, a))
+    .slice(0, 8);
+}
+
+export function bargainChance(s: GameState, p: Person): number {
+  if (s.player.favours.some((f) => f.personId === p.id && f.dir === 'due')) return 1;
+  const pc = player(s);
+  return clamp(0.3 + (p.opinion ?? 0) / 150 + stat(pc, 'intrigue') * 0.02 + (rankOf(s, pc) - rankOf(s, p)) * 0.05 - s.player.favours.filter((f) => f.dir === 'owed').length * 0.08, 0.05, 0.95);
+}
+
+/** Votes a senior man brings with him: his own clients on the benches. */
+export function bargainVotes(s: GameState, p: Person): number {
+  return Math.round(6 + rankOf(s, p) * 2 + Math.min(10, p.dignitas / 100));
+}
+
+export function bargain(s: GameState, personId: string, stance: 'for' | 'against'): string {
+  const m = s.senate.motion!;
+  const p = s.people[personId];
+  m.bargained = true;
+  s.player.actionsLeft--;
+  const due = s.player.favours.find((f) => f.personId === p.id && f.dir === 'due');
+  if (!due && rand(s) >= bargainChance(s, p)) {
+    addOpinion(p, -5);
+    return `${shortName(p)} hears you out, smiles, and declines. "I have my own obligations."`;
+  }
+  const votes = bargainVotes(s, p);
+  const f = p.faction;
+  const delta = (votes / Math.max(1, s.senate.seats[f])) * (stance === 'for' ? 1 : -1);
+  m.support[f] = clamp(m.support[f] + delta, 0.01, 0.99);
+  m.playerStance = stance;
+  if (due) {
+    s.player.favours = s.player.favours.filter((x) => x !== due);
+    addOpinion(p, 5);
+    return `${shortName(p)} remembers what you did for him (${due.reason}). He and his friends — about ${votes} votes — will vote ${stance === 'for' ? 'aye' : 'nay'}. The debt is paid.`;
+  }
+  s.player.favours.push({ personId: p.id, dir: 'owed', year: s.year, reason: `his vote on "${m.title}"` });
+  addOpinion(p, 5);
+  return `A handshake behind a column of the Curia. ${shortName(p)} will bring about ${votes} votes to your side. In return, you owe him a vote — and he will name the day.`;
+}
+
+function callInFavour(s: GameState, m: Motion): void {
+  const owed = s.player.favours.filter((f) => f.dir === 'owed' && s.people[f.personId]?.alive);
+  if (!owed.length || !player(s).senator) return;
+  // a creditor calls in his debt when he cares about the motion
+  const st = motionStance(m);
+  for (const f of owed) {
+    const p = s.people[f.personId];
+    const care = p.id === m.proposerId ? 1 : Math.abs(st[p.faction]);
+    if (care > 0.45 && rand(s) < 0.5) {
+      const want: 'for' | 'against' = p.id === m.proposerId || st[p.faction] > 0 ? 'for' : 'against';
+      s.pending.push({ eventId: 'favour_called', ctx: { person: p.id, want, motion: m.id } });
+      return;
+    }
+  }
+}
+
+/** At the division: a bound vote honoured or betrayed. */
+function settleBoundVote(s: GameState, m: Motion, vote: 'for' | 'against' | 'abstain'): void {
+  if (s.sflags.boundMotion !== m.id) return;
+  const p = s.people[s.sflags.boundTo];
+  const want = s.sflags.boundVote;
+  delete s.sflags.boundMotion;
+  delete s.sflags.boundTo;
+  delete s.sflags.boundVote;
+  if (!p) return;
+  if (vote === want) {
+    addOpinion(p, 10);
+    log(s, `You kept your word to ${shortName(p)}. The debt between you is settled.`, 'politics');
+  } else {
+    addOpinion(p, -40);
+    addRelation(s, p.familyId, -15);
+    player(s).dignitas = Math.max(0, player(s).dignitas - 15);
+    log(s, `You broke your word to ${shortName(p)}. All Rome hears that your promises are worthless. (−15 Dignitas)`, 'bad');
+  }
+}
+
+function scheduleMotionInner(s: GameState): void {
   if (s.senate.motion) return;
   if (s.era === 'civil_war') return;
   const consuls = currentOfficeHolders(s, 'consul').filter((p) => p.alive);
@@ -415,6 +560,7 @@ export function resolveMotion(s: GameState, playerVote: 'for' | 'against' | 'abs
     if (m.playerSpoke && winning) pc.dignitas += 3;
   }
 
+  settleBoundVote(s, m, playerVote);
   // Votes on a man's fate are remembered by his house
   const targetId = m.params?.target ?? m.params?.general;
   if (m.kind === 'decree' && typeof targetId === 'string' && targetId !== s.playerId && playerVote !== 'abstain' && s.people[targetId]) {
@@ -422,6 +568,9 @@ export function resolveMotion(s: GameState, playerVote: 'for' | 'against' | 'abs
     const friendly = (m.decreeId === 'censure') === (playerVote === 'against');
     addOpinion(t, friendly ? 15 : -20);
     addRelation(s, t.familyId, friendly ? 4 : -6);
+    if (friendly && m.decreeId === 'censure' && t.senator && !s.player.favours.some((f) => f.personId === t.id)) {
+      s.player.favours.push({ personId: t.id, dir: 'due', year: s.year, reason: 'you stood by him when the Senate tried to censure him' });
+    }
   }
   if (m.decreeId === 'expel_greeks' && playerVote === 'for') addStanding(s, 'moderates', -3);
 

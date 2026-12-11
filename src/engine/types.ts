@@ -127,6 +127,27 @@ export interface Motion {
   playerStance?: 'for' | 'against';
   argument?: string;
   params?: Record<string, string | number>;
+  /** speeches given by named senators, in order of seniority */
+  debate?: DebateSpeech[];
+  /** the player has already struck a bargain over this motion */
+  bargained?: boolean;
+}
+
+export interface DebateSpeech {
+  speakerId: string;
+  stance: 'for' | 'against';
+  line: string;
+  /** how many votes the speech moved */
+  moved: number;
+}
+
+/** A political IOU: vote trading and help in the courts create debts of honour. */
+export interface Favour {
+  personId: string;
+  /** 'owed' = the player owes this man; 'due' = he owes the player */
+  dir: 'owed' | 'due';
+  year: number;
+  reason: string;
 }
 
 export interface SenateState {
@@ -193,6 +214,7 @@ export interface PlayerState {
   generation: number;
   gloryTotal: number; // score-like lifetime achievements
   achievements: string[];
+  favours: Favour[];
   repetundaeRisk: number; // accumulated extortion exposure
   bribeRisk: number; // accumulated ambitus exposure
   /** standing with factions -100..100 */

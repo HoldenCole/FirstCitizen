@@ -19,7 +19,10 @@ export function migrate(raw: unknown): GameState {
   if (!s || typeof s !== 'object' || !('people' in s)) throw new Error('Not a First Citizen save.');
   if (!s.sflags) (s as GameState).sflags = {};
   if (!s.version) s.version = 1;
-  // future migrations: if (s.version < 2) { ...; s.version = 2 }
+  if (s.version < 2) {
+    s.player.favours = [];
+    s.version = 2;
+  }
   s.version = SAVE_VERSION;
   return s;
 }
