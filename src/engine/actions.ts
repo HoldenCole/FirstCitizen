@@ -178,6 +178,29 @@ export const ACTIONS: ActionDef[] = [
   },
   // ——— Social ———
   {
+    id: 'spouse_salon', name: 'Your Wife’s Salon', category: 'social',
+    desc: 'Roman matrons ran politics from their dining rooms. Your wife gathers the wives and mothers of senators — and hears everything.',
+    visible: (s) => { const sp = player(s).spouseId ? s.people[player(s).spouseId!] : undefined; return !!sp && sp.alive; },
+    blocked: (s) => notInRome(s) ?? (s.flags.salonMonth === s.stats.monthsPlayed ? 'She hosts once a month.' : null),
+    run: (s) => {
+      const sp = s.people[player(s).spouseId!];
+      s.flags.salonMonth = s.stats.monthsPlayed;
+      const inf = 2 + Math.round(stat(sp, 'intrigue') / 3 + stat(sp, 'oratory') / 4);
+      const lines = [`${shortName(sp)} hosts the wives of the great. ${fx.influence(s, inf)}`];
+      if (rand(s) < 0.12 + stat(sp, 'intrigue') * 0.03) {
+        if (s.sflags.nemesis && s.sflags.dirtOn !== s.sflags.nemesis) {
+          s.sflags.dirtOn = s.sflags.nemesis;
+          lines.push(`Over the honey cakes she learns where the ${s.families[s.sflags.nemesis].nomen} hide their money. You now have evidence against them.`);
+        } else {
+          const f = (['optimates', 'moderates', 'populares'] as const)[randInt(s, 0, 2)];
+          lines.push(`She learns which way the ${f} will vote before they know themselves. ${fx.standing(s, f, 3)}`);
+        }
+      }
+      addOpinion(sp, 2);
+      return lines.join(' ');
+    },
+  },
+  {
     id: 'banquet', name: 'Host a Banquet', category: 'social', desc: 'Dine with the great and good. Gains influence and the goodwill of one house.',
     cost: (s) => banquetCost(s),
     blocked: notInRome,

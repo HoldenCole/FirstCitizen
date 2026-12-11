@@ -1,4 +1,4 @@
-import type { GameState, LogEntry, Person, StatKey, World } from './types';
+import type { Family, GameState, LogEntry, Person, StatKey, World } from './types';
 import { TRAITS } from '../data/traits';
 import { PRAENOMEN_ABBR } from '../data/names';
 import { OFFICES } from '../data/offices';
@@ -200,4 +200,14 @@ export function signed(n: number): string {
 export function debtorSenators(s: GameState): number {
   const book = s.flags.loanBook ?? 0;
   return book <= 0 ? 0 : Math.min(90, Math.floor(Math.sqrt(book / 20_000) * 4));
+}
+
+/** Senators of houses bound to the player by marriage who still think well of him. */
+export function kinSenators(s: GameState): Person[] {
+  return Object.values(s.people).filter((p) => p.alive && p.senator && !p.exiled && p.id !== s.playerId && p.gender === 'm' && s.families[p.familyId]?.alliance && p.opinion > -10);
+}
+
+/** Allied houses (by marriage). */
+export function alliedFamilies(s: GameState): Family[] {
+  return Object.values(s.families).filter((f) => !f.isPlayer && f.alliance);
 }

@@ -8,7 +8,7 @@ import {
 import { DECREES, LAWS } from '../data/laws';
 import { CLAUSES, clausesFor } from '../data/clauses';
 import { MONTHS } from '../data/world';
-import { debtorSenators, player, shortName, yearLabel, rankOf, stat } from '../engine/util';
+import { debtorSenators, kinSenators, player, shortName, yearLabel, rankOf, stat } from '../engine/util';
 import { OFFICES } from '../data/offices';
 
 function stanceWord(v: number): string {
@@ -258,6 +258,7 @@ function MotionSupport({ s }: { s: GameState }) {
             <tr key={f}><td>{FACTION_NAMES[f]}</td><td class="small">{stanceWord(st[f])}</td><td class="small">{Math.round(m.support[f] * 100)}% support</td></tr>
           ))}
           {playerLeads(s) && <tr><td>Your bloc</td><td class="small">{FACTION_NAMES[playerLeads(s)!]} (you lead)</td><td class="small">{m.playerStance || m.proposerId === s.playerId ? `~${whipVotes(s)} follow your lead (counted above)` : `~${whipVotes(s)} will follow your vote`}</td></tr>}
+          {kinSenators(s).length > 0 && <tr><td>Your kinsmen</td><td class="small">{kinSenators(s).length} senators by marriage</td><td class="small">{m.playerStance || m.proposerId === s.playerId ? 'vote with you (counted above)' : 'will vote as you vote'}</td></tr>}
           {debtorSenators(s) > 0 && <tr><td>Your debtors</td><td class="small">{debtorSenators(s)} senators</td><td class="small">{m.playerStance || m.proposerId === s.playerId ? `vote ${m.playerStance ?? 'for'} with you (counted above)` : 'will vote as you vote'}</td></tr>}
           {m.lawId && <tr><td>The People</td><td class="small">{stanceWord(motionPlebs(m))}</td><td class="small">must also approve in the assembly</td></tr>}
         </tbody>

@@ -176,8 +176,8 @@ function planFor(s: GameState, persona: Persona): string[] {
   if (s.world.wars.length) base.push('consul_levy');
   base.push('serve_legions', 'audit_treasury', 'grain_supply', 'hold_court');
   if (persona === 'demagogue') base.push('rouse_plebs', 'speech_rostra', 'study_rhetoric', 'private_games', 'patronage');
-  if (persona === 'careerist') base.push('plead_case', 'study_rhetoric', 'banquet', 'patronage', 'speech_rostra');
-  if (persona === 'merchant') base.push('manage_estates', 'banquet', 'patronage', 'plead_case');
+  if (persona === 'careerist') base.push('spouse_salon', 'plead_case', 'study_rhetoric', 'banquet', 'patronage', 'speech_rostra');
+  if (persona === 'merchant') base.push('spouse_salon', 'manage_estates', 'banquet', 'patronage', 'plead_case');
   if (persona === 'warlord') base.push('train_arms', 'plead_case', 'speech_rostra', 'study_rhetoric');
   if (rankOf(s, pc) >= 3 && p.money > 1_500_000) base.push('endow_building');
   if (pc.senator && p.money > (persona === 'merchant' ? 400_000 : 2_000_000)) base.unshift('lend_senators');

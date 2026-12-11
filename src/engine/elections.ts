@@ -2,7 +2,7 @@ import type { GameState, Person } from './types';
 import { ELECTED_OFFICES, OFFICES } from '../data/offices';
 import { chance, gauss, pick, randInt } from './rng';
 import { makePerson } from './newgame';
-import { addYears, hasHeld, lastHeld, log, player, seatsFor, shortName, stat, yearsBetween, lawEnacted, addRelation, debtorSenators } from './util';
+import { addYears, hasHeld, lastHeld, log, player, seatsFor, shortName, stat, yearsBetween, lawEnacted, addRelation, alliedFamilies, debtorSenators } from './util';
 
 /** Age a person will have during the given year (assume birthday has passed). */
 function ageInYear(p: Person, year: number): number {
@@ -105,6 +105,8 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     if (favoured > 20) parts.push(['Faction support', Math.round(favoured / 10)]);
     const debtors = debtorSenators(s);
     if (debtors >= 5 && def.assembly === 'centuriate') parts.push(['Debtors among the knights and senators', Math.min(8, Math.round(debtors / 6))]);
+    const allies = alliedFamilies(s);
+    if (allies.length) parts.push([`Allied houses canvass for you (${allies.map((f) => f.nomen).join(', ')})`, Math.round(Math.min(5, allies.reduce((a, f) => a + Math.sqrt(Math.max(0, f.prestige)) * 0.5, 0)))]);
     if (s.sflags.leaderOf) parts.push([`Leader of the ${s.sflags.leaderOf}`, 3]);
     const games = s.flags.gamesYear !== undefined && s.year - s.flags.gamesYear <= 6 ? Math.round(Math.min(10, s.flags.gamesScale ?? 0)) : 0;
     if (games > 0 && office !== 'aedile') parts.push(['The people remember your games', games]);
@@ -116,7 +118,7 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
   } else {
     // NPCs canvass too
     const fam = s.families[p.familyId];
-    parts.push(['Canvassing', Math.round(8 + p.ambition * 10)]);
+    parts.push(['Canvassing', Math.round(8 + p.ambition * 10 + (office === 'consul' || office === 'censor' ? 4 : 0))]);
     parts.push(['Family clients', Math.round(Math.min(16, Math.sqrt(Math.max(0, fam.prestige)) * 1.6 + fam.wealth / 300_000))]);
   }
   const total = parts.reduce((a, [, v]) => a + v, 0);
