@@ -84,3 +84,29 @@ Balance after round 2 (SIM_N=4):
 Civil wars break out in 0–6% of games per persona: rare, but possible.
 
 **Next round targets:** law drafting with clauses, faction leadership, the quaestor's lottery and provincial sortition, a campaign map, and harder speeches when arguing against the mood of the House.
+
+### Round 3 (v0.4)
+
+New this round: law clauses, faction leadership, the campaign map, marriages that matter, the imperial court, lots for posts and provinces, and honours of the house.
+
+| Persona | Score | Top complaints | Response |
+|---|---|---|---|
+| Min-Maxer | 8/10 | Being made governor was a coin-flip with no lever; wealth at the top still has few outlets. | Provinces and quaestorian posts are drawn by lot, and you may try to swap or decline. Lending and games now turn money into votes. |
+| Roleplayer | 8/10 | Becoming Princeps ended the story: three buttons and a conspiracy roll. | The imperial court: prefect, heir, succession wars, informers and divine honours; life as a senator under another man's rule. |
+| Grand Strategist | 8/10 | Nothing to plan for beyond your own death. | Succession chance, grooming the heir and contested successions make the dynasty the long game. |
+| Casual/Mobile | 7/10 | No sense of progress between elections. | 17 honours of the house in the Legacy card. |
+| Historian | 8/10 | Under the principate, elections ignored the Princeps. | Commendatio (+20); the Princeps' favour counts in every election. |
+
+Balance after round 3 (SIM_N=5, 60 years):
+
+| Persona | Quaestor | Praetor | Consul | Consul age | Princeps | Civil-war era | End stability |
+|---|---|---|---|---|---|---|---|
+| careerist | 100% | 95% | 65% | 42.7 | 0% | 0% | 41.5 |
+| demagogue | 65% | 60% | 40% | 48.9 | 0% | 15% | 38.4 |
+| merchant | 90% | 65% | 45% | 44.9 | 0% | 0% | 39.1 |
+| warlord | 95% | 70% | 45% | 43.8 | 5% | 5% | 35.4 |
+| random | 95% | 90% | 60% | 42.5 | 0% | 0% | 40.3 |
+
+By background (careerist), the share reaching consul: patrician 100%, nobilis 80%, novus 20%, plebs 0%. The new man's road is hard, as it should be. Merchant money fell from about 12M to 1.3M now that wealth has uses.
+
+**Next round targets:** imperial provinces and legates on the map, court factions, a legionary's path as an alternative start, and a family tree.
