@@ -162,6 +162,7 @@ function planFor(s: GameState, persona: Persona): string[] {
   if (persona === 'merchant') base.push('manage_estates', 'banquet', 'patronage', 'plead_case');
   if (persona === 'warlord') base.push('train_arms', 'plead_case', 'speech_rostra', 'study_rhetoric');
   if (rankOf(s, pc) >= 3 && p.money > 1_500_000) base.push('endow_building');
+  if (pc.senator && p.money > (persona === 'merchant' ? 400_000 : 2_000_000)) base.unshift('lend_senators');
   base.push('study_philosophy', 'rest');
   return base;
 }

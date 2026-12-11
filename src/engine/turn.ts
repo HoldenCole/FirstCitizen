@@ -5,7 +5,7 @@ import { PROPERTY_TYPES } from '../data/world';
 import { TRAITS } from '../data/traits';
 import { chance, clamp, gauss, rand, randInt, pick } from './rng';
 import {
-  addYears, age, applyWorldDeltas, fullName, log, netWorth, player, playerFamilyMembers, rankOf, stat, shortName, lawEnacted,
+  addYears, age, applyWorldDeltas, fmtMoney, fullName, log, netWorth, player, playerFamilyMembers, rankOf, stat, shortName, lawEnacted,
 } from './util';
 import { holdElections, inaugurate } from './elections';
 import { resolveMotion, scheduleMotion, updateSeats } from './senate';
@@ -56,6 +56,16 @@ export function economy(s: GameState): MonthReport {
   if (pc.currentOffice) income += OFFICES[pc.currentOffice].rank * 150;
   // clients bring small gifts; also cost
   income += s.player.clients * 2;
+  // interest on loans to senators (see lend_senators); some debtors default each January
+  const book = s.flags.loanBook ?? 0;
+  if (book > 0) {
+    income += book * 0.004;
+    if (s.month === 0) {
+      const loss = Math.round(book * (s.era === 'republic' ? 0.03 : 0.09));
+      s.flags.loanBook = book - loss;
+      lines.push(`Some of your debtors default: ${fmtMoney(loss)} denarii written off.`);
+    }
+  }
   income = Math.round(income);
   s.player.money += income - upkeep;
   return { income, upkeep, lines };

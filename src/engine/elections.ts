@@ -2,7 +2,7 @@ import type { GameState, Person } from './types';
 import { ELECTED_OFFICES, OFFICES } from '../data/offices';
 import { chance, gauss, pick, randInt } from './rng';
 import { makePerson } from './newgame';
-import { addYears, hasHeld, lastHeld, log, player, seatsFor, shortName, stat, yearsBetween, lawEnacted, addRelation } from './util';
+import { addYears, hasHeld, lastHeld, log, player, seatsFor, shortName, stat, yearsBetween, lawEnacted, addRelation, debtorSenators } from './util';
 
 /** Age a person will have during the given year (assume birthday has passed). */
 function ageInYear(p: Person, year: number): number {
@@ -103,6 +103,8 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     const st = s.player.standing;
     const favoured = Math.max(st.optimates, st.moderates, st.populares);
     if (favoured > 20) parts.push(['Faction support', Math.round(favoured / 10)]);
+    const debtors = debtorSenators(s);
+    if (debtors >= 5 && def.assembly === 'centuriate') parts.push(['Debtors among the knights and senators', Math.min(8, Math.round(debtors / 6))]);
     const losses = (s.flags[`repulsaYear_${office}`] ?? -9999) >= s.year - 8 ? s.flags[`repulsa_${office}`] ?? 0 : 0;
     if (losses > 0) parts.push([`Past defeats (repulsa ×${losses})`, -Math.min(15, losses * 5)]);
     if (s.difficulty === 'easy') parts.push(['Fortuna (easy)', 6]);
