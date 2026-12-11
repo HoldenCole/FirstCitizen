@@ -1,0 +1,326 @@
+import type { GameState, Person, StatKey } from './types';
+import { FEMALE_ORDINALS, PRAENOMINA_M, femaleName } from '../data/names';
+import { TRAITS } from '../data/traits';
+import { chance, clamp, pick, rand, randInt } from './rng';
+import { makePerson } from './newgame';
+import { addRelation, age, fullName, log, player, playerFamilyMembers, rankOf, shortName, STAT_KEYS, yearLabel } from './util';
+
+export interface Match {
+  person: Person;
+  dowry: number;
+  acceptChance: number;
+  familyName: string;
+}
+
+/** Social weight of a house, for matchmaking */
+function housePrestige(s: GameState, familyId: string): number {
+  const f = s.families[familyId];
+  return f.prestige + Math.log10(1 + f.wealth) * 5;
+}
+
+export function playerHouseStanding(s: GameState): number {
+  const pc = player(s);
+  const fam = s.families[s.playerFamilyId];
+  return fam.prestige + rankOf(s, pc) * 12 + Math.log10(1 + Math.max(0, s.player.money)) * 5 + pc.dignitas / 15;
+}
+
+/** Eligible brides/grooms for a member of the player's house. */
+export function marriageCandidates(s: GameState, forId: string): Match[] {
+  const who = s.people[forId];
+  const wantGender = who.gender === 'm' ? 'f' : 'm';
+  const myAge = age(s, who);
+  const standing = playerHouseStanding(s);
+  const out: Match[] = [];
+  for (const p of Object.values(s.people)) {
+    if (!p.alive || p.gender !== wantGender || p.spouseId || p.betrothedTo || p.exiled) continue;
+    const fam = s.families[p.familyId];
+    if (fam.isPlayer) continue;
+    const a = age(s, p);
+    if (wantGender === 'f' && (a < 14 || a > 38)) continue;
+    if (wantGender === 'm' && (a < 18 || a > 60)) continue;
+    if (Math.abs(a - myAge) > 25) continue;
+    const theirs = housePrestige(s, fam.id);
+    const gap = (theirs - standing) / 40;
+    let accept = 0.6 - gap * 0.5 + fam.relation / 200;
+    if (fam.faction === who.faction) accept += 0.05;
+    if (s.families[s.playerFamilyId].patrician && fam.patrician) accept += 0.08;
+    const dowry = wantGender === 'f' ? Math.round(Math.max(2000, fam.wealth * 0.04) / 100) * 100 : 0;
+    out.push({ person: p, dowry, acceptChance: clamp(accept, 0.03, 0.97), familyName: fam.nomen + (fam.cognomen ? ' ' + fam.cognomen : '') });
+  }
+  out.sort((a, b) => housePrestige(s, b.person.familyId) - housePrestige(s, a.person.familyId));
+  return out.slice(0, 18);
+}
+
+export function proposeMarriage(s: GameState, forId: string, targetId: string): { ok: boolean; text: string } {
+  const m = marriageCandidates(s, forId).find((x) => x.person.id === targetId);
+  if (!m) return { ok: false, text: 'That match is no longer possible.' };
+  const who = s.people[forId];
+  const target = m.person;
+  if (rand(s) >= m.acceptChance) {
+    addRelation(s, target.familyId, -3);
+    return { ok: false, text: `The house of ${m.familyName} politely declines. Perhaps when your house stands higher.` };
+  }
+  marry(s, who, target, m.dowry);
+  return { ok: true, text: `Agreed! ${fullName(who)} will marry ${fullName(target)}.${m.dowry ? ` The dowry brings ${m.dowry.toLocaleString()} denarii.` : ''}` };
+}
+
+export function marry(s: GameState, a: Person, b: Person, dowry: number): void {
+  a.spouseId = b.id;
+  b.spouseId = a.id;
+  const playerSide = s.families[a.familyId].isPlayer ? a : b;
+  const other = playerSide === a ? b : a;
+  const otherFam = s.families[other.familyId];
+  addRelation(s, otherFam.id, 30);
+  otherFam.alliance = true;
+  // Bride moves into the husband's household (in practice — marriage sine manu kept her legally in her father's family)
+  if (playerSide.gender === 'm') {
+    other.familyId = playerSide.familyId;
+    other.opinion = Math.max(other.opinion, 40);
+    s.player.money += dowry;
+    s.flags[`alliance_${otherFam.id}`] = 1;
+  } else {
+    // a daughter of the house marries out
+    playerSide.familyId = other.familyId;
+    s.flags[`alliance_${otherFam.id}`] = 1;
+    s.player.money -= Math.round(Math.max(1000, s.player.money * 0.05));
+  }
+  log(s, `Wedding: ${fullName(a)} and ${fullName(b)}. The houses are joined.`, 'family');
+}
+
+export function divorce(s: GameState, personId: string): string {
+  const a = s.people[personId];
+  const b = a.spouseId ? s.people[a.spouseId] : undefined;
+  if (!b) return 'Not married.';
+  a.spouseId = undefined;
+  b.spouseId = undefined;
+  // she returns to her birth family: find a family with her nomen
+  const fam = Object.values(s.families).find((f) => !f.isPlayer && femaleName(f.nomen) === b.nomen);
+  if (fam) {
+    b.familyId = fam.id;
+    fam.alliance = false;
+    addRelation(s, fam.id, -35);
+    delete s.flags[`alliance_${fam.id}`];
+  }
+  log(s, `${fullName(a)} divorces ${fullName(b)}. The dowry is returned.`, 'family');
+  return `The marriage is dissolved. Her family is offended.`;
+}
+
+/** Monthly chance of births in the player's house */
+export function birthTick(s: GameState): void {
+  for (const w of playerFamilyMembers(s)) {
+    if (w.gender !== 'f' || !w.spouseId) continue;
+    const h = s.people[w.spouseId];
+    if (!h?.alive) continue;
+    const a = age(s, w);
+    if (a < 15 || a > 44) continue;
+    const kids = w.childrenIds.length;
+    const p = (a < 35 ? 0.045 : 0.02) * Math.pow(0.82, kids) * (h.health / 100);
+    if (rand(s) >= p) continue;
+    const male = chance(s, 0.5);
+    const fam = s.families[h.familyId];
+    const daughters = h.childrenIds.filter((id) => s.people[id]?.gender === 'f').length;
+    const usedPraen = new Set(h.childrenIds.map((id) => s.people[id]?.praenomen));
+    const praen = male ? (usedPraen.has(h.praenomen) ? pick(s, PRAENOMINA_M.filter((x) => !usedPraen.has(x))) : h.praenomen) : undefined;
+    const kid = makePerson(s, {
+      familyId: h.familyId, gender: male ? 'm' : 'f', birthYear: s.year, birthMonth: s.month,
+      nomen: male ? fam.nomen : femaleName(fam.nomen), cognomen: male ? fam.cognomen : FEMALE_ORDINALS[daughters],
+      praenomen: praen, fatherId: h.id, motherId: w.id, opinion: 70, faction: h.faction,
+      stats: inheritStats(s, h, w),
+    });
+    h.childrenIds.push(kid.id);
+    w.childrenIds.push(kid.id);
+    // childbirth was dangerous
+    if (chance(s, 0.03)) {
+      w.alive = false;
+      w.deathYear = s.year;
+      h.spouseId = undefined;
+      log(s, `${fullName(w)} dies giving birth to ${male ? 'a son' : 'a daughter'}, ${fullName(kid)}. The house mourns.`, 'family');
+      s.pending.push({ eventId: 'death_in_family', ctx: { name: fullName(w), rel: 'wife' } });
+    } else {
+      log(s, `A ${male ? 'son' : 'daughter'} is born to your house: ${fullName(kid)}.`, 'family');
+      if (h.id === s.playerId) s.pending.push({ eventId: 'birth', ctx: { childId: kid.id, male: male ? 1 : 0 } });
+    }
+  }
+}
+
+function inheritStats(s: GameState, a: Person, b: Person): Person['stats'] {
+  const st = {} as Person['stats'];
+  for (const k of STAT_KEYS) st[k] = clamp(Math.round((a.stats[k] + b.stats[k]) / 4 + randInt(s, 0, 3)), 0, 12);
+  return st;
+}
+
+/** Yearly education growth for children of the house with a chosen focus */
+export function educationTick(s: GameState): void {
+  for (const c of playerFamilyMembers(s)) {
+    const a = age(s, c);
+    if (a < 6 || a > 17 || c.id === s.playerId) continue;
+    const focus: StatKey = c.education ?? pick(s, STAT_KEYS);
+    c.stats[focus] = clamp(c.stats[focus] + randInt(s, 1, 2), 0, 25);
+    if (chance(s, 0.3)) {
+      const other = pick(s, STAT_KEYS);
+      c.stats[other] = clamp(c.stats[other] + 1, 0, 25);
+    }
+  }
+}
+
+export function mortality(s: GameState, p: Person): number {
+  const a = age(s, p);
+  let base = a < 5 ? 0.06 : a < 16 ? 0.008 : a < 40 ? 0.008 : a < 55 ? 0.018 : a < 65 ? 0.04 : a < 75 ? 0.09 : 0.18;
+  base *= 1 + (60 - p.health) / 60;
+  for (const t of p.traits) base *= 1 - (TRAITS[t]?.health ?? 0) / 20;
+  return clamp(base, 0.001, 0.6);
+}
+
+/** Yearly aging/health check for everyone; returns ids who died. */
+export function yearlyHealth(s: GameState): string[] {
+  const dead: string[] = [];
+  for (const p of Object.values(s.people)) {
+    if (!p.alive) continue;
+    const a = age(s, p);
+    if (p.id === s.playerId) continue; // the player's health is simulated monthly
+    let hd = a > 50 ? -randInt(s, 1, 4) : a > 35 ? -randInt(s, 0, 2) : randInt(s, -1, 2);
+    for (const t of p.traits) hd += TRAITS[t]?.health ?? 0;
+    p.health = clamp(p.health + hd, 1, 100);
+    if (rand(s) < mortality(s, p)) {
+      killPerson(s, p);
+      dead.push(p.id);
+    }
+  }
+  return dead;
+}
+
+export function killPerson(s: GameState, p: Person, cause = ''): void {
+  p.alive = false;
+  p.deathYear = s.year;
+  if (p.spouseId) {
+    const sp = s.people[p.spouseId];
+    if (sp) sp.spouseId = undefined;
+  }
+  if (p.currentOffice) {
+    const ids = s.magistrates[p.currentOffice];
+    if (ids) s.magistrates[p.currentOffice] = ids.filter((x) => x !== p.id);
+    if (p.currentOffice === 'pontifex_maximus') s.flags.pmVacant = 1;
+  }
+  const fam = s.families[p.familyId];
+  if (fam.isPlayer && p.id !== s.playerId) {
+    log(s, `${fullName(p)} has died${cause}.`, 'family');
+    s.pending.push({ eventId: 'death_in_family', ctx: { name: fullName(p), rel: relationLabel(s, p) } });
+  } else if (!fam.isPlayer && (p.dignitas > 150 || fam.headId === p.id)) {
+    log(s, `${shortName(p)} has died${cause}.`, 'info');
+  }
+  if (fam.headId === p.id && !fam.isPlayer) {
+    const heir = p.childrenIds.map((id) => s.people[id]).find((c) => c?.alive && c.gender === 'm' && c.familyId === fam.id)
+      ?? Object.values(s.people).find((x) => x.alive && x.familyId === fam.id && x.gender === 'm');
+    fam.headId = heir?.id;
+  }
+}
+
+export function relationLabel(s: GameState, p: Person): string {
+  const pc = player(s);
+  if (p.id === pc.spouseId) return p.gender === 'f' ? 'wife' : 'husband';
+  if (pc.childrenIds.includes(p.id)) return p.gender === 'f' ? 'daughter' : 'son';
+  if (p.id === pc.motherId) return 'mother';
+  if (p.id === pc.fatherId) return 'father';
+  if (p.motherId && p.motherId === pc.motherId) return p.gender === 'f' ? 'sister' : 'brother';
+  return 'kin';
+}
+
+/** Possible heirs: sons first (eldest), then brothers, then adopted. */
+export function heirCandidates(s: GameState): Person[] {
+  const pc = player(s);
+  const fam = playerFamilyMembers(s).filter((p) => p.gender === 'm' && p.id !== pc.id);
+  const sons = fam.filter((p) => pc.childrenIds.includes(p.id)).sort((a, b) => a.birthYear - b.birthYear || a.birthMonth - b.birthMonth);
+  const others = fam.filter((p) => !pc.childrenIds.includes(p.id)).sort((a, b) => a.birthYear - b.birthYear);
+  return [...sons, ...others];
+}
+
+export function currentHeir(s: GameState): Person | undefined {
+  const designated = s.player.heirId ? s.people[s.player.heirId] : undefined;
+  if (designated?.alive && designated.familyId === s.playerFamilyId) return designated;
+  return heirCandidates(s)[0];
+}
+
+/** Player dies: pass to heir or end the game. */
+export function playerDies(s: GameState, cause: string): void {
+  const pc = player(s);
+  const heir = currentHeir(s);
+  pc.alive = false;
+  pc.deathYear = s.year;
+  const a = age(s, pc);
+  log(s, `${fullName(pc)} dies ${cause}, aged ${a}.`, 'bad');
+  s.player.gloryTotal += pc.dignitas;
+  s.player.houseHistory.push(`${yearLabel(s.year)}: death of ${fullName(pc)}, ${highestTitle(s, pc)}, aged ${a}.`);
+  s.families[s.playerFamilyId].prestige += Math.round(pc.dignitas / 40);
+  if (pc.spouseId) {
+    const sp = s.people[pc.spouseId];
+    if (sp) sp.spouseId = undefined;
+  }
+  if (pc.currentOffice) {
+    const ids = s.magistrates[pc.currentOffice];
+    if (ids) s.magistrates[pc.currentOffice] = ids.filter((x) => x !== pc.id);
+  }
+  if (!heir) {
+    s.gameOver = { reason: `${fullName(pc)} died without an heir. The house falls silent; its masks gather dust in the atrium.`, score: legacyScore(s) };
+    return;
+  }
+  // Inheritance: Roman law allowed testamentary freedom; we keep the estate whole, minus funeral costs and legacies.
+  const funeral = Math.round(Math.max(0, s.player.money) * 0.1);
+  s.player.money -= funeral;
+  s.playerId = heir.id;
+  s.families[s.playerFamilyId].headId = heir.id;
+  s.player.generation++;
+  s.player.heirId = undefined;
+  s.player.candidacy = undefined;
+  s.player.command = undefined;
+  s.player.trial = undefined;
+  s.player.stress = 20;
+  s.player.influence = Math.round(s.player.influence * 0.4);
+  s.player.popularity = Math.round(s.player.popularity * 0.5 + 5);
+  s.player.clients = Math.round(s.player.clients * 0.7);
+  for (const f of ['optimates', 'moderates', 'populares'] as const) s.player.standing[f] = Math.round(s.player.standing[f] * 0.5);
+  heir.ambition = 1;
+  heir.opinion = 100;
+  s.pending.unshift({ eventId: 'succession', ctx: { heirId: heir.id, funeral, deceased: fullName(pc), age: a } });
+}
+
+export function highestTitle(s: GameState, p: Person): string {
+  const order = ['princeps', 'dictator', 'censor', 'consul', 'praetor', 'aedile', 'tribune_plebs', 'quaestor', 'military_tribune'];
+  const names: Record<string, string> = {
+    princeps: 'First Citizen', dictator: 'dictator', censor: 'censor', consul: 'consul', praetor: 'praetor', aedile: 'aedile',
+    tribune_plebs: 'tribune of the plebs', quaestor: 'quaestor', military_tribune: 'military tribune',
+  };
+  for (const o of order) if (p.offices.some((x) => x.office === o)) return names[o];
+  return s.flags.equestrian ? 'Roman knight' : 'Roman citizen';
+}
+
+export function legacyScore(s: GameState): number {
+  const pc = player(s);
+  return Math.round(s.player.gloryTotal + (pc.alive ? pc.dignitas : 0) + s.families[s.playerFamilyId].prestige * 10 + s.player.triumphs * 200 + s.stats.lawsPassed * 50);
+}
+
+/** Adopt a young man from an allied or friendly house as heir */
+export function adoptionCandidates(s: GameState): Person[] {
+  return Object.values(s.people).filter((p) => {
+    if (!p.alive || p.gender !== 'm' || p.exiled) return false;
+    const f = s.families[p.familyId];
+    if (f.isPlayer || f.headId === p.id) return false;
+    const a = age(s, p);
+    return a >= 14 && a <= 30 && f.relation >= 25;
+  }).slice(0, 12);
+}
+
+export function adopt(s: GameState, id: string): string {
+  const p = s.people[id];
+  const old = s.families[p.familyId];
+  const fam = s.families[s.playerFamilyId];
+  const oldNomen = p.nomen;
+  p.familyId = fam.id;
+  p.nomen = fam.nomen;
+  p.cognomen = (fam.cognomen ? fam.cognomen + ' ' : '') + oldNomen.replace(/ius$/, 'ianus');
+  p.opinion = 70;
+  player(s).childrenIds.push(p.id);
+  s.player.heirId = p.id;
+  addRelation(s, old.id, 15);
+  log(s, `By the ancient rite of adoption, ${fullName(p)} becomes your son and heir.`, 'family');
+  return `${fullName(p)} is now your son and heir.`;
+}

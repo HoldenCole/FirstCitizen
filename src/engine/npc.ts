@@ -1,0 +1,88 @@
+import type { GameState, Person } from './types';
+import { FEMALE_ORDINALS, GENTES, femaleName } from '../data/names';
+import { chance, clamp, pick, rand, randInt } from './rng';
+import { makePerson } from './newgame';
+import { age, log, player, shortName } from './util';
+
+/** Keep the NPC world alive: marriages, births, cousins arriving, wealth drift, grudges. */
+export function npcYearly(s: GameState): void {
+  const people = Object.values(s.people);
+  for (const fam of Object.values(s.families)) {
+    if (fam.isPlayer) continue;
+    const members = people.filter((p) => p.alive && p.familyId === fam.id);
+    const men = members.filter((p) => p.gender === 'm' && age(s, p) >= 16);
+    // cadet branches and cousins appear so great houses never vanish entirely
+    if (men.length < 2 && chance(s, 0.6)) {
+      const g = GENTES.find((x) => x.nomen === fam.nomen);
+      const p = makePerson(s, {
+        familyId: fam.id, gender: 'm', birthYear: s.year - randInt(s, 18, 34), nomen: fam.nomen,
+        cognomen: g && g.cognomina.length ? pick(s, g.cognomina) : fam.cognomen, praenomen: g?.praenomina ? pick(s, g.praenomina) : undefined,
+        faction: chance(s, 0.75) ? fam.faction : pick(s, ['optimates', 'moderates', 'populares'] as const),
+      });
+      p.opinion = fam.relation;
+      if (!fam.headId || !s.people[fam.headId]?.alive) fam.headId = p.id;
+    }
+    // marriages & births
+    for (const m of men) {
+      if (!m.spouseId && age(s, m) >= 24 && chance(s, 0.25)) {
+        const wifeGens = pick(s, GENTES);
+        const w = makePerson(s, { familyId: fam.id, gender: 'f', birthYear: s.year - randInt(s, 16, 24), nomen: femaleName(wifeGens.nomen) });
+        w.spouseId = m.id;
+        m.spouseId = w.id;
+      }
+      const w = m.spouseId ? s.people[m.spouseId] : undefined;
+      if (w?.alive && age(s, w) < 40 && chance(s, 0.22)) {
+        const male = chance(s, 0.5);
+        const daughters = m.childrenIds.filter((id) => s.people[id]?.gender === 'f').length;
+        const kid = makePerson(s, {
+          familyId: fam.id, gender: male ? 'm' : 'f', birthYear: s.year, nomen: male ? fam.nomen : femaleName(fam.nomen),
+          cognomen: male ? m.cognomen : FEMALE_ORDINALS[daughters], fatherId: m.id, motherId: w.id, faction: m.faction,
+        });
+        kid.opinion = fam.relation;
+        m.childrenIds.push(kid.id);
+        w.childrenIds.push(kid.id);
+      }
+    }
+    // wealth and prestige drift
+    fam.wealth = Math.max(20_000, Math.round(fam.wealth * (1 + (rand(s) - 0.45) * 0.1)));
+    // relations slowly cool toward neutral, alliances keep them warm
+    fam.relation = clamp(Math.round(fam.relation * 0.95 + (fam.alliance ? 3 : 0)), -100, 100);
+    // individuals' opinions drift toward their house's relation
+    for (const m of members) m.opinion = clamp(Math.round(m.opinion * 0.85 + fam.relation * 0.15), -100, 100);
+  }
+
+  // NPCs are not static: active men learn, speak, fight and build reputations offscreen.
+  for (const p of people) {
+    if (!p.alive || p.gender !== 'm' || p.familyId === s.playerFamilyId) continue;
+    const a = age(s, p);
+    if (a < 17 || a > 65) continue;
+    const drive = 0.15 + p.ambition * 0.35;
+    if (p.stats.oratory < 16 && chance(s, drive)) p.stats.oratory++;
+    const k = pick(s, ['martial', 'intrigue', 'stewardship', 'learning'] as const);
+    if (p.stats[k] < 15 && chance(s, drive * 0.7)) p.stats[k]++;
+    if (p.senator) p.dignitas += randInt(s, 0, Math.round(4 + p.ambition * 8));
+  }
+
+  // Exiled NPCs may be recalled after some years
+  for (const p of people) {
+    if (p.alive && p.exiled && p.id !== s.playerId && chance(s, 0.15)) p.exiled = false;
+  }
+
+  // Grudges: a hostile house may move against the player
+  const pc = player(s);
+  const enemies = Object.values(s.families).filter((f) => !f.isPlayer && f.relation < -40);
+  if (enemies.length && !s.player.trial && pc.senator && !pc.exiled) {
+    const risk = Math.max(s.player.bribeRisk, s.player.repetundaeRisk);
+    if (risk > 25 && chance(s, 0.3 + risk / 200)) {
+      s.pending.push({ eventId: 'prosecuted', ctx: { charge: s.player.repetundaeRisk > s.player.bribeRisk ? 'repetundae' : 'ambitus' } });
+    }
+  }
+
+  // Families expect a share of honours: houses without a recent office grow resentful of high-flyers
+  void log;
+  void shortName;
+}
+
+export function familyMembers(s: GameState, familyId: string): Person[] {
+  return Object.values(s.people).filter((p) => p.alive && p.familyId === familyId);
+}

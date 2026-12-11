@@ -1,0 +1,63 @@
+import { useEffect, useState } from 'preact/hooks';
+import type { GameState } from '../engine/game';
+import { saveToStorage } from '../engine/game';
+
+type Listener = () => void;
+
+export type Tab = 'overview' | 'actions' | 'career' | 'senate' | 'family' | 'estates' | 'people' | 'republic' | 'chronicle' | 'help';
+
+interface Toast {
+  id: number;
+  text: string;
+}
+
+class Store {
+  game?: GameState;
+  tab: Tab = 'overview';
+  toasts: Toast[] = [];
+  lastResult?: { title: string; text: string };
+  vote: 'for' | 'against' | 'abstain' = 'abstain';
+  private listeners = new Set<Listener>();
+  private toastId = 0;
+
+  subscribe(l: Listener) {
+    this.listeners.add(l);
+    return () => this.listeners.delete(l);
+  }
+  emit() {
+    for (const l of this.listeners) l();
+  }
+  /** Call after mutating the game: autosaves and re-renders. */
+  commit() {
+    if (this.game) saveToStorage(this.game);
+    this.emit();
+  }
+  setGame(g: GameState | undefined) {
+    this.game = g;
+    this.tab = 'overview';
+    this.vote = 'abstain';
+    this.commit();
+  }
+  setTab(t: Tab) {
+    this.tab = t;
+    this.emit();
+    document.querySelector('.main')?.scrollTo(0, 0);
+  }
+  toast(text: string) {
+    const id = ++this.toastId;
+    this.toasts = [...this.toasts.slice(-2), { id, text }];
+    this.emit();
+    setTimeout(() => {
+      this.toasts = this.toasts.filter((t) => t.id !== id);
+      this.emit();
+    }, 5200);
+  }
+}
+
+export const store = new Store();
+
+export function useStore(): Store {
+  const [, set] = useState(0);
+  useEffect(() => store.subscribe(() => set((x) => x + 1)) as () => void, []);
+  return store;
+}

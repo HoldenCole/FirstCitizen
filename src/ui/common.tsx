@@ -1,0 +1,105 @@
+import type { ComponentChildren } from 'preact';
+import { useState } from 'preact/hooks';
+import type { GameState, Person } from '../engine/types';
+import { TRAITS } from '../data/traits';
+import { age, fullName } from '../engine/util';
+import type { ActionArgSpec } from '../engine/actions';
+
+export function Bar({ value, max = 100, color = 'var(--gold)' }: { value: number; max?: number; color?: string }) {
+  const pct = Math.max(0, Math.min(100, (value / max) * 100));
+  return (
+    <div class="bar">
+      <span style={{ width: `${pct}%`, background: color }} />
+    </div>
+  );
+}
+
+export function Meter({ label, value, max = 100, color, tip, invert }: { label: string; value: number; max?: number; color?: string; tip?: string; invert?: boolean }) {
+  const v = Math.round(value);
+  const c = color ?? (invert ? (v > 66 ? 'var(--red-2)' : v > 40 ? 'var(--gold)' : 'var(--green)') : v > 60 ? 'var(--green)' : v > 33 ? 'var(--gold)' : 'var(--red-2)');
+  return (
+    <div class="meter" data-tip={tip}>
+      <span>{label}</span>
+      <Bar value={value} max={max} color={c} />
+      <b>{v}</b>
+    </div>
+  );
+}
+
+export function Portrait({ p, s }: { p: Person; s: GameState }) {
+  const initials = p.gender === 'm' ? (p.praenomen[0] ?? '') + (p.nomen[0] ?? '') : p.nomen.slice(0, 2);
+  return (
+    <div class={`portrait ${p.gender === 'f' ? 'f' : ''} ${p.alive ? '' : 'dead'}`} title={`${fullName(p)}, ${age(s, p)}`}>
+      {initials}
+    </div>
+  );
+}
+
+export function Traits({ p }: { p: Person }) {
+  return (
+    <div class="traits">
+      {p.traits.map((t) => (
+        <span class={`tag ${TRAITS[t]?.acquired ? 'gold' : ''}`} data-tip={TRAITS[t]?.desc} key={t}>
+          {TRAITS[t]?.name ?? t}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+export function Modal({ children, onClose, wide }: { children: ComponentChildren; onClose?: () => void; wide?: boolean }) {
+  return (
+    <div class="overlay" onClick={(e) => e.target === e.currentTarget && onClose?.()}>
+      <div class="modal" style={wide ? { maxWidth: '820px' } : undefined}>
+        {onClose && (
+          <button class="btn small ghost" style={{ position: 'absolute', right: 8, top: 8 }} onClick={onClose} aria-label="Close">
+            ✕
+          </button>
+        )}
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** Option picker for actions that need a target */
+export function Picker({ spec, s, onPick, onClose }: { spec: ActionArgSpec; s: GameState; onPick: (v: string) => void; onClose: () => void }) {
+  const [q, setQ] = useState('');
+  const opts = spec.options(s).filter((o) => !q || o.label.toLowerCase().includes(q.toLowerCase()));
+  return (
+    <Modal onClose={onClose}>
+      <h2>{spec.label}</h2>
+      {spec.options(s).length > 8 && <input placeholder="Search…" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} style={{ width: '100%', marginBottom: 8 }} />}
+      <div class="picker-list">
+        {opts.length === 0 && <p class="muted">No options available.</p>}
+        {opts.map((o) => (
+          <button class="btn" disabled={!!o.disabled} onClick={() => onPick(o.value)} key={o.value} title={o.disabled}>
+            <span>{o.label}</span>
+            <span class="small muted">{o.disabled ?? o.detail}</span>
+          </button>
+        ))}
+      </div>
+    </Modal>
+  );
+}
+
+export function Section({ title, latin, children, right }: { title: string; latin?: string; children?: ComponentChildren; right?: ComponentChildren }) {
+  return (
+    <>
+      <div class="section-title">
+        <h2>{title}</h2>
+        {latin && <span class="latin small">{latin}</span>}
+        <span style={{ marginLeft: 'auto' }}>{right}</span>
+      </div>
+      {children}
+    </>
+  );
+}
+
+export function pct(p: number): string {
+  return `${Math.round(p * 100)}%`;
+}
+
+export function oddsClass(p: number): string {
+  return p >= 0.66 ? 'green' : p >= 0.4 ? 'gold' : 'red';
+}

@@ -1,0 +1,136 @@
+import type { GameState } from './types';
+import { EVENTS, type EventDef } from './events';
+import { chance, clamp, rand } from './rng';
+import { player, shortName, stat, addOpinion } from './util';
+import * as fx from './effects';
+import { exilePlayer } from './courts';
+import { playerDies } from './family';
+import { loyalistStrength, rebelStrength } from './era';
+import { TACTICS, type Tactic } from './military';
+
+const pct = (p: number) => `${Math.round(p * 100)}%`;
+
+function cwBattleOdds(s: GameState, t: Tactic): number {
+  const mine = rebelStrength(s) + TACTICS[t].bonus + stat(player(s), 'martial') * 0.5;
+  const theirs = loyalistStrength(s) + 32;
+  return clamp(0.5 + (mine - theirs) / (60 * TACTICS[t].spread), 0.08, 0.92);
+}
+
+const ERA_EVENTS: Record<string, EventDef> = {
+  crisis_begins: {
+    id: 'crisis_begins', image: '🌩', title: () => 'The Republic in Crisis',
+    text: () => 'Riots in the Forum. Tribunes murdered on the Capitol. Generals who will not lay down their commands. Old men in the Senate say the Republic has not been so close to ruin since Hannibal stood at the gates.\n\nIn times like these, men with legions behind them begin to wonder what the laws are worth. (Stability below 33: civil war becomes possible. Commanders with loyal legions may march on Rome.)',
+    options: [
+      { label: 'Stand for the laws and the Senate.', effect: (s) => fx.join(fx.standing(s, 'optimates', 6), fx.dignitas(s, 3)) },
+      { label: 'The people must be heard — reform or ruin.', effect: (s) => fx.join(fx.standing(s, 'populares', 6), fx.popularity(s, 4)) },
+      { label: 'Watch. Wait. Prepare.', effect: (s) => fx.influence(s, 6) },
+    ],
+  },
+  civil_war: {
+    id: 'civil_war', image: '⚔', title: (s) => `${shortName(s.people[s.sflags.cwRebel])} Marches on Rome`,
+    text: (s) => `${shortName(s.people[s.sflags.cwRebel])} has crossed into Italy at the head of his legions, declaring he comes to "free the Republic from a faction". The consuls are levying troops in panic; half the Senate is packing for Greece.\n\nEvery man in Rome must choose.`,
+    options: [
+      { label: 'Stand with the Senate and the consuls.', effect: (s) => { s.sflags.cwSide = 'loyalist'; addOpinion(s.people[s.sflags.cwRebel], -40); return fx.join(fx.standing(s, 'optimates', 10), fx.standing(s, 'populares', -5)); } },
+      { label: `Join the march on Rome.`, effect: (s) => { s.sflags.cwSide = 'rebel'; addOpinion(s.people[s.sflags.cwRebel], 40); return fx.join(fx.standing(s, 'optimates', -12), fx.standing(s, 'populares', 6)); } },
+      { label: 'Retire to your villa and wait.', effect: (s) => { s.sflags.cwSide = 'neutral'; return fx.join(fx.dignitas(s, -5), fx.stress(s, -5)); } },
+    ],
+  },
+  rubicon: {
+    id: 'rubicon', image: '🎲', title: () => 'Alea Iacta Est',
+    text: () => 'At dawn your legions wade across the little river that marks the edge of your province. Beyond it, under the law, you are a public enemy. The Senate will declare you hostis. Only victory can make this legal now.\n\nYou must defeat the armies of the Republic in the field. If you win, Rome is yours. If you lose — there is no coming back.',
+    options: [{ label: 'Forward, to Rome.', effect: (s) => fx.join(fx.standing(s, 'optimates', -40), fx.popularity(s, 5)) }],
+  },
+  cw_battle: {
+    valid: (s) => s.era === 'civil_war',
+    id: 'cw_battle', image: '⚔', title: () => 'Battle of the Civil War',
+    text: (s) => `The loyalist army blocks your road. Your legions (loyalty ${s.player.command?.loyalty ?? '—'}) face Romans in Roman armour. War progress: ${Math.round(s.flags.cwProgress ?? 0)} (100 = victory).`,
+    options: (['aggressive', 'steady', 'cautious'] as Tactic[]).map((t) => ({
+      label: `${TACTICS[t].name} — ${TACTICS[t].desc}`,
+      hint: (s: GameState) => `Victory chance: ${pct(cwBattleOdds(s, t))}`,
+      effect: (s: GameState) => {
+        const won = rand(s) < cwBattleOdds(s, t);
+        const swing = Math.round((won ? 32 : -28) * TACTICS[t].spread);
+        s.flags.cwProgress = (s.flags.cwProgress ?? 0) + swing;
+        if (s.player.command) s.player.command.loyalty = clamp(s.player.command.loyalty + (won ? 2 : -8), 0, 100);
+        return won ? `The enemy breaks. Their survivors come over to you in droves. (War +${swing})` : `A bloody check. Your men fall back. (War ${swing})`;
+      },
+    })),
+  },
+  rubicon_lost: {
+    id: 'rubicon_lost', image: '☠', title: () => 'Defeat',
+    text: () => 'Your army is broken. The last of your men surrender, and the consuls’ cavalry close in. A slave offers you a sword.',
+    options: [
+      { label: 'Die like a Roman.', effect: (s) => { playerDies(s, 'by his own hand after defeat in civil war'); return ''; } },
+      { label: 'Flee to the East and beg for mercy later.', hint: (s) => `Escape: ${pct(0.3 + stat(player(s), 'intrigue') * 0.03)}`, effect: (s) => {
+        if (rand(s) < 0.3 + stat(player(s), 'intrigue') * 0.03) {
+          s.player.command = undefined;
+          s.flags.wasHostis = 1;
+          return exilePlayer(s, 10);
+        }
+        playerDies(s, 'cut down while fleeing');
+        return '';
+      } },
+    ],
+  },
+  became_princeps: {
+    id: 'became_princeps', image: '👑', title: () => 'First Citizen',
+    text: (s) => `It is over. Your enemies are dead, fled, or kneeling. The Senate — what remains of it — votes you every honour it can invent. You refuse the crown, of course. You are merely Princeps: first among equals.\n\nBut the legions are yours, the treasury is yours, and the elections will return whomever you commend. Now begins the harder task: to rule, and to survive. Keep the legions paid, the Senate flattered, the people fed — and choose an heir worthy of the masks of the ${s.families[s.playerFamilyId].nomen}.`,
+    options: [
+      { label: 'Restore the Republic — in name.', effect: (s) => { s.flags.senateFavour = (s.flags.senateFavour ?? 40) + 15; return fx.join(fx.standing(s, 'optimates', 20), fx.dignitas(s, 20)); } },
+      { label: 'Rule openly as Dictator for life.', effect: (s) => { s.flags.legionLoyalty = (s.flags.legionLoyalty ?? 60) + 10; s.flags.senateFavour = (s.flags.senateFavour ?? 40) - 20; return fx.join(fx.standing(s, 'optimates', -20), fx.popularity(s, 6)); } },
+    ],
+  },
+  npc_princeps: {
+    id: 'npc_princeps', image: '👑', title: () => 'A Master for Rome',
+    text: (s, c) => `${shortName(s.people[s.princepsId!])} rules Rome now, as Princeps. ${Number(c.won) ? 'You chose the winning side, and he does not forget his friends.' : c.side === 'neutral' ? 'You sat out the war. He is coolly polite.' : 'You fought against him. He has offered clemency — this time.'}\n\nUnder the new order, elections are a formality for anyone the Princeps does not favour. Court his friendship, serve in his provinces — or wait for his successor.`,
+    options: [{
+      label: 'Adapt to the new order.',
+      effect: (s, c) => {
+        const pr = s.people[s.princepsId!];
+        if (Number(c.won)) {
+          pr.opinion = 60;
+          return fx.join(fx.dignitas(s, 25), fx.money(s, 50_000));
+        }
+        if (c.side === 'loyalist') {
+          pr.opinion = -20;
+          if (chance(s, 0.3)) return exilePlayer(s, 4);
+          return fx.join(fx.dignitas(s, -15));
+        }
+        pr.opinion = 0;
+        return 'You keep your head down.';
+      },
+    }],
+  },
+  republic_saved: {
+    id: 'republic_saved', image: '🏛', title: () => 'The Republic Endures',
+    text: (_s, c) => `The rebellion is crushed. ${Number(c.won) ? 'Your loyalty is rewarded: the Senate thanks you by name.' : c.side === 'rebel' ? 'You backed the losing side. There are lists being drawn up...' : 'You kept out of it.'}`,
+    options: [{
+      label: 'So be it.',
+      effect: (s, c) => {
+        if (Number(c.won)) return fx.join(fx.dignitas(s, 30), fx.standing(s, 'optimates', 10));
+        if (c.side === 'rebel') return chance(s, 0.5) ? exilePlayer(s, 5) : fx.join(fx.dignitas(s, -20), fx.money(s, -Math.round(Math.max(0, s.player.money) * 0.3)));
+        return '';
+      },
+    }],
+  },
+  conspiracy: {
+    id: 'conspiracy', image: '🗡', title: () => 'Conspiracy!',
+    text: (_s, c) => `Your agents uncover a plot against your life. ${c.cause === 'legions' ? 'Officers of the legions, unpaid and resentful, are involved.' : c.cause === 'senate' ? 'Leading senators, nostalgic for liberty, are behind it.' : 'The people’s love has cooled, and the conspirators count on that.'}`,
+    options: [
+      { label: 'Strike first: arrests and executions.', effect: (s) => { s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) - 12, 0, 100); return fx.join(fx.popularity(s, -4), fx.stress(s, 8), 'The plotters die.'); } },
+      { label: 'Pardon them publicly — clementia.', hint: (s) => `Survival: ${pct(0.55 + stat(player(s), 'intrigue') * 0.02)}`, effect: (s) => {
+        if (rand(s) < 0.55 + stat(player(s), 'intrigue') * 0.02) { s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) + 15, 0, 100); return fx.join(fx.dignitas(s, 15), fx.popularity(s, 5)); }
+        playerDies(s, 'stabbed by conspirators he had pardoned');
+        return '';
+      } },
+      { label: 'Pay a donative to the legions.', hint: () => '−200,000 denarii', blocked: (s) => (s.player.money < 200_000 ? 'Not enough money' : null), effect: (s) => { s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) + 25, 0, 100); return fx.money(s, -200_000); } },
+    ],
+  },
+  imperial_succession: {
+    id: 'imperial_succession', image: '👑', title: () => 'A New Princeps',
+    text: (s, c) => `${shortName(s.people[String(c.pid)])} is now First Citizen. The courtiers are already rearranging themselves around him.`,
+    options: [{ label: 'Pay your respects.', effect: (s, c) => { addOpinion(s.people[String(c.pid)], 10); return ''; } }],
+  },
+};
+
+Object.assign(EVENTS, ERA_EVENTS);

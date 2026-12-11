@@ -1,0 +1,197 @@
+import type { GameState, LogEntry, Person, StatKey, World } from './types';
+import { TRAITS } from '../data/traits';
+import { PRAENOMEN_ABBR } from '../data/names';
+import { OFFICES } from '../data/offices';
+import { clamp } from './rng';
+import type { WorldNum } from '../data/laws';
+
+export const STAT_KEYS: StatKey[] = ['oratory', 'martial', 'intrigue', 'stewardship', 'learning'];
+export const STAT_NAMES: Record<StatKey, string> = {
+  oratory: 'Oratory', martial: 'Martial', intrigue: 'Intrigue', stewardship: 'Stewardship', learning: 'Learning',
+};
+export const STAT_LATIN: Record<StatKey, string> = {
+  oratory: 'Eloquentia', martial: 'Virtus', intrigue: 'Calliditas', stewardship: 'Industria', learning: 'Doctrina',
+};
+
+export function newId(s: GameState, prefix = 'p'): string {
+  return `${prefix}${s.nextId++}`;
+}
+
+export function player(s: GameState): Person {
+  return s.people[s.playerId];
+}
+
+export function age(s: GameState, p: Person): number {
+  let a = s.year - p.birthYear;
+  // Year 0 does not exist: 1 BC is followed by AD 1.
+  if (p.birthYear < 0 && s.year > 0) a -= 1;
+  if (s.month < p.birthMonth) a -= 1;
+  return a;
+}
+
+export function yearsBetween(from: number, to: number): number {
+  let d = to - from;
+  if (from < 0 && to > 0) d -= 1;
+  return d;
+}
+
+export function addYears(y: number, n: number): number {
+  let r = y + n;
+  if (y < 0 && r >= 0) r += 1;
+  if (y > 0 && r <= 0) r -= 1;
+  return r;
+}
+
+export function stat(p: Person, k: StatKey): number {
+  let v = p.stats[k];
+  for (const t of p.traits) v += TRAITS[t]?.stats?.[k] ?? 0;
+  if (p.health < 30) v -= 2;
+  return Math.max(0, v);
+}
+
+export function fullName(p: Person): string {
+  if (p.gender === 'f') return p.cognomen ? `${p.nomen} ${p.cognomen}` : p.nomen;
+  return [p.praenomen, p.nomen, p.cognomen].filter(Boolean).join(' ');
+}
+
+export function shortName(p: Person): string {
+  if (p.gender === 'f') return p.cognomen ? `${p.nomen} ${p.cognomen}` : p.nomen;
+  const abbr = PRAENOMEN_ABBR[p.praenomen] ?? p.praenomen;
+  return [abbr, p.nomen, p.cognomen].filter(Boolean).join(' ');
+}
+
+export function hasHeld(p: Person, office: string): boolean {
+  return p.offices.some((o) => o.office === office);
+}
+
+export function lastHeld(p: Person, office: string): number | undefined {
+  let y: number | undefined;
+  for (const o of p.offices) if (o.office === office && (y === undefined || o.year > y)) y = o.year;
+  return y;
+}
+
+export function highestOffice(p: Person): string | undefined {
+  let best: string | undefined;
+  for (const o of p.offices) {
+    if (o.office === 'military_tribune') continue;
+    if (!best || OFFICES[o.office].rank > OFFICES[best].rank) best = o.office;
+  }
+  return best;
+}
+
+/** Social rank index (see RANKS) */
+export function rankOf(s: GameState, p: Person): number {
+  if (s.princepsId === p.id) return 7;
+  if (s.senate.princepsSenatus === p.id) return 6;
+  if (hasHeld(p, 'censor')) return 5;
+  if (hasHeld(p, 'consul') || hasHeld(p, 'dictator')) return 4;
+  if (hasHeld(p, 'praetor')) return 3;
+  if (p.senator) return 2;
+  const fam = s.families[p.familyId];
+  if (p.id === s.playerId) {
+    if (netWorth(s) >= 100_000 || s.flags.equestrian) return 1;
+    return 0;
+  }
+  return fam && fam.wealth >= 100_000 ? 1 : 0;
+}
+
+export function netWorth(s: GameState): number {
+  let w = s.player.money;
+  for (const pr of s.player.properties) w += propertyValue(pr.type, pr.condition);
+  return w;
+}
+
+import { PROPERTY_TYPES } from '../data/world';
+export function propertyValue(type: string, condition: number): number {
+  const t = PROPERTY_TYPES[type];
+  return Math.round(t.cost * (0.5 + condition / 200));
+}
+
+export function log(s: GameState, text: string, kind: LogEntry['kind'] = 'info'): void {
+  s.log.push({ year: s.year, month: s.month, text, kind });
+  if (s.log.length > 600) s.log.splice(0, s.log.length - 600);
+}
+
+export function adjustWorld(s: GameState, key: WorldNum, delta: number): void {
+  const w = s.world as unknown as Record<string, number>;
+  if (key === 'treasury') {
+    w.treasury = Math.round(w.treasury + delta);
+    return;
+  }
+  w[key] = clamp(w[key] + delta, 0, 100);
+}
+
+export function applyWorldDeltas(s: GameState, deltas: Partial<Record<WorldNum, number>>, scale = 1): void {
+  for (const [k, v] of Object.entries(deltas)) adjustWorld(s, k as WorldNum, (v as number) * scale);
+}
+
+export function yearLabel(y: number): string {
+  return y < 0 ? `${-y} BC` : `AD ${y}`;
+}
+
+export function auc(y: number): number {
+  return y < 0 ? 754 + y : 753 + y;
+}
+
+export function fmtMoney(n: number): string {
+  const sign = n < 0 ? '−' : '';
+  n = Math.abs(Math.round(n));
+  if (n >= 10_000_000) return `${sign}${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1_000_000) return `${sign}${(n / 1_000_000).toFixed(2)}M`;
+  if (n >= 100_000) return `${sign}${Math.round(n / 1000)}k`;
+  return sign + n.toLocaleString('en-US');
+}
+
+export function living(s: GameState): Person[] {
+  return Object.values(s.people).filter((p) => p.alive);
+}
+
+export function isAdultMale(s: GameState, p: Person): boolean {
+  return p.alive && p.gender === 'm' && age(s, p) >= 16;
+}
+
+export function playerFamilyMembers(s: GameState): Person[] {
+  return Object.values(s.people).filter((p) => p.familyId === s.playerFamilyId && p.alive);
+}
+
+export function addOpinion(p: Person, d: number): void {
+  p.opinion = clamp(p.opinion + d, -100, 100);
+}
+
+export function addStanding(s: GameState, f: keyof GameState['player']['standing'], d: number): void {
+  s.player.standing[f] = clamp(s.player.standing[f] + d, -100, 100);
+}
+
+export function addRelation(s: GameState, familyId: string, d: number): void {
+  const f = s.families[familyId];
+  if (f && !f.isPlayer) f.relation = clamp(f.relation + d, -100, 100);
+}
+
+export function worldValue(w: World, k: WorldNum): number {
+  return (w as unknown as Record<string, number>)[k];
+}
+
+export function currentOfficeHolders(s: GameState, office: string): Person[] {
+  return (s.magistrates[office] ?? []).map((id) => s.people[id]).filter(Boolean);
+}
+
+export function playerOffice(s: GameState): string | undefined {
+  return player(s).currentOffice;
+}
+
+/** Number of seats an office has under current laws */
+export function seatsFor(s: GameState, office: string): number {
+  const base = OFFICES[office].seats;
+  const expanded = s.laws.some((l) => l.id === 'lex_cornelia_magistratibus');
+  if (expanded && office === 'quaestor') return 20;
+  if (expanded && office === 'praetor') return 8;
+  return base;
+}
+
+export function lawEnacted(s: GameState, id: string): boolean {
+  return s.laws.some((l) => l.id === id);
+}
+
+export function signed(n: number): string {
+  return n > 0 ? `+${n}` : `${n}`;
+}

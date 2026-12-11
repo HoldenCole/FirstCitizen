@@ -1,0 +1,234 @@
+// Core data model for First Citizen. Everything in GameState must be plain JSON
+// so it can be saved, cloned and replayed deterministically.
+
+export type Faction = 'optimates' | 'populares' | 'moderates';
+export type Gender = 'm' | 'f';
+export type StatKey = 'oratory' | 'martial' | 'intrigue' | 'stewardship' | 'learning';
+export type Background = 'patrician' | 'nobilis' | 'novus' | 'plebs';
+export type Era = 'republic' | 'crisis' | 'civil_war' | 'principate';
+
+export type Stats = Record<StatKey, number>;
+
+export interface Person {
+  id: string;
+  praenomen: string;
+  nomen: string;
+  cognomen?: string;
+  gender: Gender;
+  birthYear: number; // negative = BC
+  birthMonth: number; // 0-11
+  familyId: string;
+  alive: boolean;
+  deathYear?: number;
+  stats: Stats;
+  traits: string[];
+  faction: Faction;
+  dignitas: number;
+  health: number; // 0-100
+  spouseId?: string;
+  fatherId?: string;
+  motherId?: string;
+  childrenIds: string[];
+  /** Opinion of the player character, -100..100 */
+  opinion: number;
+  /** Highest office ever held (office id), used for rank. */
+  offices: OfficeRecord[];
+  currentOffice?: string;
+  senator: boolean;
+  exiled?: boolean;
+  /** NPC ambition: how likely they are to run for office */
+  ambition: number;
+  /** player-house fields */
+  education?: StatKey;
+  betrothedTo?: string;
+}
+
+export interface OfficeRecord {
+  office: string;
+  year: number;
+  province?: string;
+}
+
+export interface Family {
+  id: string;
+  nomen: string;
+  cognomen?: string;
+  patrician: boolean;
+  prestige: number; // accumulated nobilitas (ancestor masks)
+  wealth: number; // abstract for NPC houses, in denarii
+  faction: Faction;
+  headId?: string;
+  /** Opinion of the player's house, -100..100 */
+  relation: number;
+  isPlayer?: boolean;
+  alliance?: boolean; // bound by marriage to player house
+}
+
+export interface Property {
+  id: string;
+  type: string; // key into PROPERTY_TYPES
+  name: string;
+  condition: number; // 0-100
+  boughtYear: number;
+}
+
+export interface Candidacy {
+  office: string;
+  year: number; // the election year
+  effort: number; // canvassing points
+  spent: number; // largitio money
+  endorsements: string[]; // familyIds
+}
+
+export interface Command {
+  province: string;
+  legions: number; // number of legions
+  loyalty: number; // 0-100 soldiers' loyalty to the player
+  untilYear: number;
+  war?: string; // war id being fought here
+  imperatorSalute?: boolean;
+  extorted: number;
+}
+
+export interface War {
+  id: string;
+  name: string;
+  province: string;
+  enemyStrength: number; // abstract, 0-100
+  startedYear: number;
+  commanderId?: string; // person id
+  progress: number; // -100 (lost) .. 100 (won)
+  severity: number; // 1-3
+}
+
+export interface Law {
+  id: string;
+  enactedYear: number;
+  proposerId: string;
+}
+
+export type MotionKind = 'law' | 'repeal' | 'decree';
+
+export interface Motion {
+  id: string;
+  kind: MotionKind;
+  lawId?: string;
+  decreeId?: string;
+  title: string;
+  proposerId: string;
+  /** support in each bloc, 0..1 */
+  support: Record<Faction, number>;
+  route: 'senate' | 'tribal';
+  debateRound: number;
+  playerSpoke: boolean;
+  playerLobbied: number;
+  vetoed?: boolean;
+  /** player's stance, for after-effects */
+  playerStance?: 'for' | 'against';
+  argument?: string;
+  params?: Record<string, string | number>;
+}
+
+export interface SenateState {
+  /** seats per bloc */
+  seats: Record<Faction, number>;
+  motion?: Motion;
+  /** motions already handled this year (ids) */
+  history: { title: string; passed: boolean; year: number; month: number; votes: [number, number] }[];
+  princepsSenatus?: string;
+}
+
+export interface World {
+  treasury: number; // denarii, state aerarium
+  stability: number; // 0-100 concord of the Republic
+  plebUnrest: number; // 0-100
+  alliesDiscontent: number; // 0-100 Italian allies
+  corruption: number; // 0-100
+  grain: number; // 0-100 grain supply
+  militaryStrength: number; // 0-100 quality/size of legions
+  slaveUnrest: number; // 0-100
+  popularPower: number; // 0-100 balance, 50 = even (0 optimates dominant)
+  wars: War[];
+}
+
+export interface LogEntry {
+  year: number;
+  month: number;
+  text: string;
+  kind: 'info' | 'good' | 'bad' | 'event' | 'politics' | 'family' | 'war';
+}
+
+export interface PendingEvent {
+  eventId: string;
+  /** context data for the event text/options */
+  ctx: Record<string, string | number>;
+}
+
+export interface Trial {
+  id: string;
+  charge: string; // key into CHARGES
+  prosecutorId: string;
+  defendantId: string;
+  month: number;
+  year: number;
+  playerRole: 'prosecutor' | 'defendant' | 'advocate';
+  strength: number; // evidence strength, 0-100 (favours prosecution)
+  prepared: number; // player preparation
+}
+
+export interface PlayerState {
+  money: number;
+  influence: number;
+  popularity: number; // 0-100 favour of the people
+  stress: number; // 0-100
+  actionsLeft: number;
+  clients: number;
+  properties: Property[];
+  candidacy?: Candidacy;
+  command?: Command;
+  /** months since last salutatio etc. */
+  inRome: boolean;
+  houseHistory: string[]; // notable deeds for the house chronicle
+  heirId?: string;
+  generation: number;
+  gloryTotal: number; // score-like lifetime achievements
+  achievements: string[];
+  repetundaeRisk: number; // accumulated extortion exposure
+  bribeRisk: number; // accumulated ambitus exposure
+  /** standing with factions -100..100 */
+  standing: Record<Faction, number>;
+  trial?: Trial;
+  triumphs: number;
+  lastStudy: Partial<Record<StatKey, number>>;
+}
+
+export interface GameState {
+  version: number;
+  seed: number;
+  rng: number;
+  year: number; // negative = BC
+  month: number; // 0..11
+  era: Era;
+  difficulty: 'easy' | 'normal' | 'hard';
+  playerId: string;
+  playerFamilyId: string;
+  people: Record<string, Person>;
+  families: Record<string, Family>;
+  player: PlayerState;
+  world: World;
+  senate: SenateState;
+  laws: Law[];
+  pending: PendingEvent[];
+  log: LogEntry[];
+  flags: Record<string, number>;
+  /** string-valued flags (ids, choices) */
+  sflags: Record<string, string>;
+  nextId: number;
+  gameOver?: { reason: string; score: number };
+  /** current office-holders keyed by office id -> person ids for current year */
+  magistrates: Record<string, string[]>;
+  /** elected for next year */
+  electedNext: Record<string, string[]>;
+  princepsId?: string;
+  stats: { monthsPlayed: number; electionsWon: number; electionsLost: number; lawsPassed: number; battlesWon: number; trialsWon: number };
+}

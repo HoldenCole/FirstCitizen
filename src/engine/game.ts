@@ -1,0 +1,61 @@
+// Public facade used by the UI and the bot players.
+import './eraEvents';
+import './eraActions';
+import type { GameState } from './types';
+import { createNewGame, SAVE_VERSION, type NewGameOptions } from './newgame';
+import { endMonth } from './turn';
+import { performAction, declareCandidacy } from './actions';
+import { resolveEvent } from './events';
+
+export * from './types';
+export { createNewGame, endMonth, performAction, declareCandidacy, resolveEvent, SAVE_VERSION };
+export type { NewGameOptions };
+
+const SAVE_KEY = 'first-citizen-save-v1';
+const SLOT_PREFIX = 'first-citizen-slot-';
+
+export function migrate(raw: unknown): GameState {
+  const s = raw as GameState;
+  if (!s || typeof s !== 'object' || !('people' in s)) throw new Error('Not a First Citizen save.');
+  if (!s.sflags) (s as GameState).sflags = {};
+  if (!s.version) s.version = 1;
+  // future migrations: if (s.version < 2) { ...; s.version = 2 }
+  s.version = SAVE_VERSION;
+  return s;
+}
+
+export function saveToStorage(s: GameState, slot?: string): void {
+  try {
+    localStorage.setItem(slot ? SLOT_PREFIX + slot : SAVE_KEY, JSON.stringify(s));
+  } catch {
+    /* quota or private mode */
+  }
+}
+
+export function loadFromStorage(slot?: string): GameState | undefined {
+  try {
+    const raw = localStorage.getItem(slot ? SLOT_PREFIX + slot : SAVE_KEY);
+    if (!raw) return undefined;
+    return migrate(JSON.parse(raw));
+  } catch {
+    return undefined;
+  }
+}
+
+export function clearSave(): void {
+  try {
+    localStorage.removeItem(SAVE_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+export function exportSave(s: GameState): string {
+  const json = JSON.stringify(s);
+  return btoa(unescape(encodeURIComponent(json)));
+}
+
+export function importSave(code: string): GameState {
+  const json = decodeURIComponent(escape(atob(code.trim())));
+  return migrate(JSON.parse(json));
+}

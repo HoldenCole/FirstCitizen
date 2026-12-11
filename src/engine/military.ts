@@ -1,0 +1,221 @@
+import type { GameState, War } from './types';
+import { PROVINCES } from '../data/world';
+import { chance, clamp, gauss, pick, rand, randInt } from './rng';
+import { addYears, lawEnacted, log, newId, player, shortName, stat } from './util';
+import { addTrait } from './effects';
+
+export function activeProvinces(s: GameState) {
+  return Object.values(PROVINCES).filter((p) => p.from <= s.year);
+}
+
+export function yearlyWars(s: GameState): void {
+  const w = s.world;
+  // a great slave rising when the latifundia boil over
+  if (w.slaveUnrest > 80 && w.wars.length < 5 && chance(s, 0.4)) {
+    const prov = activeProvinces(s).find((p) => p.id === 'sicilia') ?? activeProvinces(s)[0];
+    if (!w.wars.some((x) => x.province === prov.id)) {
+      w.wars.push({ id: newId(s, 'w'), name: 'Rebel slaves', province: prov.id, enemyStrength: 55 + randInt(s, -5, 10), startedYear: s.year, progress: 0, severity: 2 });
+      log(s, `SERVILE WAR: the slaves of ${prov.name} rise in their tens of thousands!`, 'war');
+      w.slaveUnrest = clamp(w.slaveUnrest - 40, 0, 100);
+      w.stability = clamp(w.stability - 4, 0, 100);
+    }
+  }
+  for (const prov of activeProvinces(s)) {
+    if (w.wars.length >= 4) break;
+    if (w.wars.some((x) => x.province === prov.id)) continue;
+    const risk = prov.warRisk * (1.5 - w.militaryStrength / 100);
+    if (rand(s) < risk) {
+      const severity = chance(s, 0.15) ? 3 : chance(s, 0.4) ? 2 : 1;
+      const war: War = {
+        id: newId(s, 'w'), name: pick(s, prov.enemies), province: prov.id, enemyStrength: 30 + severity * 15 + randInt(s, -10, 10),
+        startedYear: s.year, progress: 0, severity,
+      };
+      w.wars.push(war);
+      log(s, `WAR: ${war.name} rise in ${prov.name}${severity === 3 ? ' — a grave threat to the Republic!' : '.'}`, 'war');
+      w.stability = clamp(w.stability - severity * 2, 0, 100);
+    }
+  }
+}
+
+export function monthlyWars(s: GameState): void {
+  const w = s.world;
+  const cmd = s.player.command;
+  for (const war of [...w.wars]) {
+    const playerHere = cmd && cmd.province === war.province;
+    if (!playerHere) {
+      const drift = (w.militaryStrength - war.enemyStrength) / 12 + gauss(s) * 7 + 1.5;
+      war.progress += drift;
+    } else {
+      // enemy pressure if the player sits idle
+      war.progress -= war.enemyStrength / 40;
+    }
+    if (war.progress >= 100) endWar(s, war, true);
+    else if (war.progress <= -100) endWar(s, war, false);
+  }
+  const strain = w.wars.reduce((a, x) => a + x.severity, 0);
+  w.treasury -= strain * 25_000;
+  if (strain > 4) w.stability = clamp(w.stability - 0.3, 0, 100);
+}
+
+function endWar(s: GameState, war: War, won: boolean): void {
+  const w = s.world;
+  w.wars = w.wars.filter((x) => x !== war);
+  const prov = PROVINCES[war.province];
+  const cmd = s.player.command;
+  if (won) {
+    w.treasury += war.severity * 800_000;
+    w.stability = clamp(w.stability + war.severity * 2, 0, 100);
+    if (cmd && cmd.province === war.province) {
+      log(s, `VICTORY: the war against ${war.name} in ${prov.name} is won under your command!`, 'good');
+      s.flags.wonWarAsCommander = 1;
+      cmd.war = undefined;
+    } else {
+      log(s, `The war against ${war.name} in ${prov.name} ends in Roman victory.`, 'war');
+      // an NPC general petitions for a triumph
+      const generals = Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && p.senator && p.offices.some((o) => (o.office === 'consul' || o.office === 'praetor') && Math.abs(o.year - s.year) <= 2));
+      if (generals.length && war.severity >= 2) {
+        const g = pick(s, generals);
+        s.flags.triumphPetition = 1;
+        s.sflags.triumphPetitionId = g.id;
+      }
+    }
+  } else {
+    w.stability = clamp(w.stability - war.severity * 6, 0, 100);
+    w.militaryStrength = clamp(w.militaryStrength - war.severity * 6, 0, 100);
+    w.plebUnrest = clamp(w.plebUnrest + war.severity * 4, 0, 100);
+    log(s, `DISASTER: Roman arms are defeated by ${war.name} in ${prov.name}.`, 'bad');
+    if (cmd && cmd.province === war.province) {
+      cmd.war = undefined;
+      player(s).dignitas = Math.max(0, player(s).dignitas - 30);
+    }
+  }
+}
+
+/** Assign the player a province after a year of praetorship/consulship. */
+export function assignCommand(s: GameState, rank: 'praetor' | 'consul'): void {
+  const provs = activeProvinces(s).filter((p) => (rank === 'consul' ? true : !p.consular || chance(s, 0.3)));
+  const warProvs = provs.filter((p) => s.world.wars.some((w) => w.province === p.id));
+  const prov = rank === 'consul' && warProvs.length && chance(s, 0.8) ? pick(s, warProvs) : warProvs.length && chance(s, 0.4) ? pick(s, warProvs) : pick(s, provs);
+  const war = s.world.wars.find((w) => w.province === prov.id);
+  s.player.command = {
+    province: prov.id, legions: rank === 'consul' ? 4 : 2, loyalty: 45 + (lawEnacted(s, 'lex_militaris') ? 10 : 0),
+    untilYear: addYears(s.year, rank === 'consul' ? 1 : 0), war: war?.id, extorted: 0,
+  };
+  s.player.inRome = false;
+  s.pending.push({ eventId: 'command_assigned', ctx: { province: prov.name, rank, war: war ? war.name : '' } });
+}
+
+export function endCommand(s: GameState): void {
+  const cmd = s.player.command;
+  if (!cmd) return;
+  s.player.command = undefined;
+  s.player.inRome = true;
+  s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(player(s))} returned from governing ${PROVINCES[cmd.province].name}.`);
+  log(s, `You return to Rome from ${PROVINCES[cmd.province].name}.`, 'info');
+  if (s.flags.wonWarAsCommander) {
+    delete s.flags.wonWarAsCommander;
+    s.pending.push({ eventId: 'triumph_request', ctx: {} });
+  }
+  if (cmd.extorted > 0 && lawEnacted(s, 'lex_repetundae') && chance(s, Math.min(0.8, cmd.extorted / 400_000 + s.player.repetundaeRisk / 200))) {
+    s.pending.push({ eventId: 'prosecuted', ctx: { charge: 'repetundae' } });
+  }
+  s.flags.lastLoyalty = cmd.loyalty;
+}
+
+export type Tactic = 'aggressive' | 'steady' | 'cautious';
+export const TACTICS: Record<Tactic, { name: string; desc: string; bonus: number; spread: number }> = {
+  aggressive: { name: 'Charge', desc: 'Close fast and hard. Great victories — or great disasters.', bonus: 6, spread: 1.6 },
+  steady: { name: 'Hold the line', desc: 'The triplex acies, as the drill-books teach.', bonus: 2, spread: 1 },
+  cautious: { name: 'Fortified camp', desc: 'Entrench and let them break on your works. Small wins, small losses.', bonus: -3, spread: 0.55 },
+};
+
+export function battleOdds(s: GameState, tactic: Tactic): number {
+  const cmd = s.player.command!;
+  const war = s.world.wars.find((w) => w.id === cmd.war);
+  if (!war) return 0;
+  const mine = stat(player(s), 'martial') * 3.2 + cmd.legions * 5 + s.world.militaryStrength / 5 + cmd.loyalty / 10 + TACTICS[tactic].bonus;
+  const theirs = war.enemyStrength * 0.9 + 12;
+  return clamp(0.5 + (mine - theirs) / (35 * TACTICS[tactic].spread), 0.05, 0.95);
+}
+
+export function fightBattle(s: GameState, tactic: Tactic): { won: boolean; text: string } {
+  const cmd = s.player.command!;
+  const war = s.world.wars.find((w) => w.id === cmd.war)!;
+  const p = battleOdds(s, tactic);
+  const won = rand(s) < p;
+  const t = TACTICS[tactic];
+  const pc = player(s);
+  if (won) {
+    const scale = t.spread;
+    const gain = Math.round((25 + randInt(s, 0, 25)) * scale);
+    war.progress += gain;
+    war.enemyStrength = Math.max(10, war.enemyStrength - Math.round(6 * scale));
+    const glory = Math.round(10 * scale * war.severity);
+    pc.dignitas += glory;
+    cmd.loyalty = clamp(cmd.loyalty + 6, 0, 100);
+    const loot = Math.round(PROVINCES[cmd.province].wealth * (2 + rand(s) * 3) * war.severity);
+    s.player.money += loot;
+    s.stats.battlesWon++;
+    let extra = '';
+    if (!cmd.imperatorSalute && (tactic === 'aggressive' || war.severity >= 2) && chance(s, 0.6)) {
+      cmd.imperatorSalute = true;
+      extra = ' On the field the legions hail you "Imperator!" ' + addTrait(s, 'imperator') + '.';
+      pc.dignitas += 15;
+    }
+    if (!pc.traits.includes('veteran')) addTrait(s, 'veteran');
+    log(s, `Victory over ${war.name}! (+${glory} Dignitas, ${loot.toLocaleString()} denarii in plunder)`, 'good');
+    return { won, text: `The enemy line breaks and flees. Your share of the plunder: ${loot.toLocaleString()} denarii. +${glory} Dignitas.${extra}` };
+  }
+  const loss = Math.round((15 + randInt(s, 0, 20)) * t.spread);
+  war.progress -= loss;
+  cmd.loyalty = clamp(cmd.loyalty - 8, 0, 100);
+  pc.dignitas = Math.max(0, pc.dignitas - Math.round(8 * t.spread));
+  if (chance(s, 0.25 * t.spread)) {
+    cmd.legions = Math.max(1, cmd.legions - 1);
+  }
+  let wound = '';
+  if (chance(s, 0.12 * t.spread)) {
+    pc.health = clamp(pc.health - 25, 1, 100);
+    wound = ' You are wounded in the rout. ' + addTrait(s, 'scarred') + '.';
+  }
+  log(s, `Defeat against ${war.name}.`, 'bad');
+  return { won, text: `Your line buckles and the legions fall back in disorder.${wound}` };
+}
+
+export function extortAmount(s: GameState): number {
+  const cmd = s.player.command!;
+  return Math.round(PROVINCES[cmd.province].wealth * (3 + stat(player(s), 'stewardship') / 4));
+}
+
+export function governJustly(s: GameState): string {
+  const pc = player(s);
+  s.world.alliesDiscontent = clamp(s.world.alliesDiscontent - 1, 0, 100);
+  pc.dignitas += 3;
+  s.player.repetundaeRisk = Math.max(0, s.player.repetundaeRisk - 10);
+  return 'You hear petitions, settle disputes, and rein in the tax-farmers. The provincials raise a statue in your honour. +3 Dignitas.';
+}
+
+export function extort(s: GameState): string {
+  const cmd = s.player.command!;
+  const amt = extortAmount(s);
+  s.player.money += amt;
+  cmd.extorted += amt;
+  s.player.repetundaeRisk += 15;
+  s.world.corruption = clamp(s.world.corruption + 1, 0, 100);
+  s.world.alliesDiscontent = clamp(s.world.alliesDiscontent + 1, 0, 100);
+  return `"Gifts," "requisitions," "loans" — the cities of ${PROVINCES[cmd.province].name} pay ${amt.toLocaleString()} denarii into your strongbox. There will be talk in Rome.`;
+}
+
+export function drillLegions(s: GameState): string {
+  const cmd = s.player.command!;
+  cmd.loyalty = clamp(cmd.loyalty + 5 + Math.round(stat(player(s), 'martial') / 4), 0, 100);
+  const cost = cmd.legions * 2_000;
+  s.player.money -= cost;
+  return `Marches, drills, and a donative from your own purse (${cost.toLocaleString()} denarii). The men grow devoted to you.`;
+}
+
+export function commanderOf(s: GameState, warId: string): string {
+  const cmd = s.player.command;
+  if (cmd?.war === warId) return 'You';
+  return 'a Roman governor';
+}

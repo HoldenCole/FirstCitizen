@@ -1,0 +1,265 @@
+import type { Background, Faction, Family, GameState, Person, Stats } from './types';
+import { GENTES, PRAENOMINA_M, femaleName, FEMALE_ORDINALS } from '../data/names';
+import { BIRTH_TRAITS, TRAITS } from '../data/traits';
+import { START_YEAR } from '../data/world';
+import { chance, clamp, gauss, pick, randInt, rand, shuffle } from './rng';
+import { log, newId, STAT_KEYS } from './util';
+import { fillMagistratesForYear } from './elections';
+
+export const SAVE_VERSION = 1;
+
+export interface NewGameOptions {
+  praenomen: string;
+  nomen: string;
+  cognomen?: string;
+  background: Background;
+  difficulty?: GameState['difficulty'];
+  seed?: number;
+  traits?: string[];
+}
+
+export const BACKGROUNDS: Record<Background, { name: string; desc: string; money: number; prestige: number; patrician: boolean; stats: Partial<Stats>; faction: Faction; clients: number; popularity: number; equestrian: boolean; properties: string[] }> = {
+  patrician: {
+    name: 'Old Patrician House', desc: 'Your ancestors sat in the first Senate of Rome — but the family fortune has dwindled. Great name, thin purse. Patricians may never be tribunes of the plebs.',
+    money: 18_000, prestige: 55, patrician: true, stats: { oratory: 5, learning: 5 }, faction: 'optimates', clients: 40, popularity: 10, equestrian: false, properties: ['farm'],
+  },
+  nobilis: {
+    name: 'Plebeian Nobility', desc: 'Your grandfather was consul. Your house is rich, respected and well-connected — the natural rulers of the Republic.',
+    money: 45_000, prestige: 40, patrician: false, stats: { oratory: 4, stewardship: 4 }, faction: 'moderates', clients: 30, popularity: 12, equestrian: true, properties: ['farm', 'insula'],
+  },
+  novus: {
+    name: 'Equestrian New Man', desc: 'A wealthy knight from a country town. No ancestor ever held office in Rome — the nobles will sneer at the novus homo. Your money talks.',
+    money: 95_000, prestige: 0, patrician: false, stats: { stewardship: 6, intrigue: 3 }, faction: 'moderates', clients: 10, popularity: 6, equestrian: true, properties: ['farm', 'workshop', 'vineyard'],
+  },
+  plebs: {
+    name: 'Son of the Subura', desc: 'Born in a cramped tenement, son of a shopkeeper. You have nothing but your wits — and the friendship of the street. (Hard)',
+    money: 600, prestige: 0, patrician: false, stats: { intrigue: 4, martial: 4 }, faction: 'populares', clients: 0, popularity: 18, equestrian: false, properties: [],
+  },
+};
+
+function randomStats(s: GameState, base = 4, spread = 3): Stats {
+  const st = {} as Stats;
+  for (const k of STAT_KEYS) st[k] = clamp(Math.round(base + gauss(s) * spread * 0.6), 0, 18);
+  return st;
+}
+
+function randomTraits(s: GameState, n: number): string[] {
+  const out: string[] = [];
+  const pool = shuffle(s, [...BIRTH_TRAITS]);
+  for (const t of pool) {
+    if (out.length >= n) break;
+    const opp = TRAITS[t].opposite;
+    if (opp && out.includes(opp)) continue;
+    out.push(t);
+  }
+  return out;
+}
+
+export function makePerson(s: GameState, opts: Partial<Person> & { familyId: string; gender: 'm' | 'f'; birthYear: number; nomen: string }): Person {
+  const p: Person = {
+    id: newId(s),
+    praenomen: opts.gender === 'm' ? opts.praenomen ?? pick(s, PRAENOMINA_M) : '',
+    nomen: opts.nomen,
+    cognomen: opts.cognomen,
+    gender: opts.gender,
+    birthYear: opts.birthYear,
+    birthMonth: opts.birthMonth ?? randInt(s, 0, 11),
+    familyId: opts.familyId,
+    alive: true,
+    stats: opts.stats ?? randomStats(s),
+    traits: opts.traits ?? randomTraits(s, randInt(s, 1, 3)),
+    faction: opts.faction ?? 'moderates',
+    dignitas: opts.dignitas ?? 0,
+    health: opts.health ?? randInt(s, 70, 100),
+    childrenIds: [],
+    opinion: opts.opinion ?? 0,
+    offices: [],
+    senator: false,
+    ambition: opts.ambition ?? rand(s),
+    fatherId: opts.fatherId,
+    motherId: opts.motherId,
+  };
+  s.people[p.id] = p;
+  return p;
+}
+
+/** Simulates the past career of an NPC so the world starts populated with ex-magistrates. */
+function backfillCareer(s: GameState, p: Person, fam: Family): void {
+  const ladder: [string, number, number][] = [
+    ['military_tribune', 21, 0.7],
+    ['quaestor', 31, 0.45 + fam.prestige / 300],
+    ['aedile', 37, 0.3],
+    ['praetor', 40, 0.45],
+    ['consul', 43, 0.3 + fam.prestige / 400],
+    ['censor', 50, 0.15],
+  ];
+  const a = s.year - p.birthYear;
+  let reached = true;
+  for (const [office, minAge, prob] of ladder) {
+    if (!reached) break;
+    if (a < minAge + 1) break;
+    if (office === 'aedile' && !chance(s, prob)) continue; // aedileship is optional
+    if (!chance(s, prob * (0.6 + p.ambition * 0.6))) {
+      if (office !== 'military_tribune') reached = false;
+      continue;
+    }
+    const year = p.birthYear + minAge + randInt(s, 0, Math.max(0, Math.min(4, a - minAge - 1)));
+    if (year >= s.year) break;
+    p.offices.push({ office, year });
+    if (office === 'quaestor' || office === 'aedile' || office === 'praetor' || office === 'consul' || office === 'censor') p.senator = true;
+    p.dignitas += { military_tribune: 8, quaestor: 20, aedile: 25, praetor: 45, consul: 100, censor: 120 }[office] ?? 0;
+  }
+  if (!p.senator && fam.prestige > 40 && a > 35 && chance(s, 0.4)) p.senator = true; // enrolled by censors
+  if (!fam.patrician && a > 28 && a < 45 && chance(s, 0.2 * p.ambition)) {
+    const y = p.birthYear + randInt(s, 28, Math.min(a - 1, 40));
+    if (y < s.year) {
+      p.offices.push({ office: 'tribune_plebs', year: y });
+      p.dignitas += 18;
+    }
+  }
+}
+
+function createGensFamily(s: GameState, g: (typeof GENTES)[number]): Family {
+  const fam: Family = {
+    id: newId(s, 'f'),
+    nomen: g.nomen,
+    cognomen: g.cognomina.length ? pick(s, g.cognomina) : undefined,
+    patrician: g.patrician,
+    prestige: g.prestige + randInt(s, -10, 10),
+    wealth: Math.round(g.wealth * (0.6 + rand(s) * 0.8)),
+    faction: g.faction,
+    relation: randInt(s, -15, 15),
+  };
+  s.families[fam.id] = fam;
+  const praen = g.praenomina ?? [...PRAENOMINA_M];
+  const fac = (): Faction => (chance(s, 0.8) ? g.faction : pick(s, ['optimates', 'populares', 'moderates'] as Faction[]));
+  // Head of house, maybe a brother, and a cadet line.
+  const heads = randInt(s, 1, 3);
+  for (let h = 0; h < heads; h++) {
+    const headAge = randInt(s, 34, 66);
+    const head = makePerson(s, {
+      familyId: fam.id, gender: 'm', birthYear: s.year - headAge, nomen: g.nomen, cognomen: fam.cognomen,
+      praenomen: pick(s, praen), faction: fac(), stats: randomStats(s, 6, 4),
+    });
+    head.opinion = fam.relation + randInt(s, -10, 10);
+    backfillCareer(s, head, fam);
+    if (h === 0) fam.headId = head.id;
+    // Wife from another (unnamed) house
+    if (chance(s, 0.85)) {
+      const wifeGens = pick(s, GENTES);
+      const wife = makePerson(s, {
+        familyId: fam.id, gender: 'f', birthYear: head.birthYear + randInt(s, 8, 18), nomen: femaleName(wifeGens.nomen),
+      });
+      wife.spouseId = head.id;
+      head.spouseId = wife.id;
+      const kids = randInt(s, 0, 4);
+      let daughters = 0;
+      for (let k = 0; k < kids; k++) {
+        const by = wife.birthYear + randInt(s, 17, 36);
+        if (by >= s.year) continue;
+        const male = chance(s, 0.5);
+        const kid = makePerson(s, {
+          familyId: fam.id, gender: male ? 'm' : 'f', birthYear: by, nomen: male ? g.nomen : femaleName(g.nomen),
+          cognomen: male ? fam.cognomen : FEMALE_ORDINALS[daughters++] ?? undefined, praenomen: male ? pick(s, praen) : undefined,
+          faction: fac(), fatherId: head.id, motherId: wife.id,
+        });
+        kid.opinion = fam.relation + randInt(s, -10, 10);
+        head.childrenIds.push(kid.id);
+        wife.childrenIds.push(kid.id);
+        if (male) backfillCareer(s, kid, fam);
+      }
+    }
+  }
+  return fam;
+}
+
+export function createNewGame(opts: NewGameOptions): GameState {
+  const seed = opts.seed ?? Math.floor(Math.random() * 2 ** 31);
+  const s: GameState = {
+    version: SAVE_VERSION,
+    seed,
+    rng: seed,
+    year: START_YEAR,
+    month: 0,
+    era: 'republic',
+    difficulty: opts.difficulty ?? 'normal',
+    playerId: '',
+    playerFamilyId: '',
+    people: {},
+    families: {},
+    player: {
+      money: 0, influence: 10, popularity: 10, stress: 10, actionsLeft: 3, clients: 0, properties: [], inRome: true,
+      houseHistory: [], generation: 1, gloryTotal: 0, achievements: [], repetundaeRisk: 0, bribeRisk: 0,
+      standing: { optimates: 0, populares: 0, moderates: 0 }, triumphs: 0, lastStudy: {},
+    },
+    world: {
+      treasury: 6_000_000, stability: 68, plebUnrest: 42, alliesDiscontent: 38, corruption: 35, grain: 62,
+      militaryStrength: 55, slaveUnrest: 30, popularPower: 35, wars: [],
+    },
+    senate: { seats: { optimates: 135, moderates: 105, populares: 60 }, history: [] },
+    laws: [],
+    pending: [],
+    log: [],
+    flags: {},
+    sflags: {},
+    nextId: 1,
+    magistrates: {},
+    electedNext: {},
+    stats: { monthsPlayed: 0, electionsWon: 0, electionsLost: 0, lawsPassed: 0, battlesWon: 0, trialsWon: 0 },
+  };
+  for (let i = 0; i < 4; i++) rand(s); // warm up
+
+  for (const g of GENTES) createGensFamily(s, g);
+
+  // Player house
+  const bg = BACKGROUNDS[opts.background];
+  const fam: Family = {
+    id: newId(s, 'f'), nomen: opts.nomen, cognomen: opts.cognomen, patrician: bg.patrician, prestige: bg.prestige,
+    wealth: bg.money, faction: bg.faction, relation: 100, isPlayer: true,
+  };
+  s.families[fam.id] = fam;
+  s.playerFamilyId = fam.id;
+  const stats = randomStats(s, 3, 2);
+  for (const [k, v] of Object.entries(bg.stats)) stats[k as keyof Stats] += v as number;
+  const traits = opts.traits && opts.traits.length ? [...opts.traits] : randomTraits(s, 2);
+  const pc = makePerson(s, {
+    familyId: fam.id, gender: 'm', birthYear: s.year - 16, birthMonth: 0, nomen: opts.nomen, cognomen: opts.cognomen,
+    praenomen: opts.praenomen, stats, traits, faction: bg.faction, health: 90, ambition: 1, opinion: 100,
+  });
+  s.playerId = pc.id;
+  fam.headId = pc.id;
+  // Widowed mother and maybe siblings
+  const motherGens = pick(s, GENTES);
+  const mother = makePerson(s, { familyId: fam.id, gender: 'f', birthYear: s.year - randInt(s, 34, 42), nomen: femaleName(motherGens.nomen), opinion: 80 });
+  mother.childrenIds.push(pc.id);
+  pc.motherId = mother.id;
+  const sibs = randInt(s, 0, 2);
+  for (let i = 0; i < sibs; i++) {
+    const male = chance(s, 0.5);
+    const sib = makePerson(s, {
+      familyId: fam.id, gender: male ? 'm' : 'f', birthYear: s.year - randInt(s, 8, 14), nomen: male ? opts.nomen : femaleName(opts.nomen),
+      cognomen: male ? opts.cognomen : 'Minor', motherId: mother.id, opinion: 60,
+    });
+    mother.childrenIds.push(sib.id);
+  }
+
+  const p = s.player;
+  p.money = bg.money;
+  p.clients = bg.clients;
+  p.popularity = bg.popularity;
+  if (bg.equestrian) s.flags.equestrian = 1;
+  p.standing[bg.faction] = 15;
+  for (const t of bg.properties) {
+    p.properties.push({ id: newId(s, 'pr'), type: t, name: '', condition: 80, boughtYear: s.year });
+  }
+  if (opts.difficulty === 'easy') p.money = Math.round(p.money * 1.5) + 5000;
+  if (opts.difficulty === 'hard') p.money = Math.round(p.money * 0.6);
+
+  // Fill this year's magistrates from the NPC pool, and seed some history.
+  fillMagistratesForYear(s, s.year);
+
+  log(s, `${opts.praenomen} ${opts.nomen} assumes the toga virilis. At sixteen, you are a man of Rome — and the head of your house.`, 'event');
+  log(s, `The consuls for the year are ${s.magistrates.consul?.map((id) => s.people[id].praenomen + ' ' + s.people[id].nomen + (s.people[id].cognomen ? ' ' + s.people[id].cognomen : '')).join(' and ')}.`, 'politics');
+  s.pending.push({ eventId: 'intro', ctx: {} });
+  return s;
+}

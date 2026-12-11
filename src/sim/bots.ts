@@ -1,0 +1,209 @@
+// Headless bot players. Each persona plays like a different kind of strategy gamer, so
+// balance can be checked automatically across thousands of games (npm run sim).
+import '../engine/game';
+import type { GameState } from '../engine/types';
+import { createNewGame } from '../engine/newgame';
+import { endMonth } from '../engine/turn';
+import { ACTIONS, actionBlocked, buyProperty, canBuyProperty, declareCandidacy, performAction } from '../engine/actions';
+import { EVENTS, cleanPending, resolveEvent } from '../engine/events';
+import { eligibility, projectedWinChance } from '../engine/elections';
+import { DECLARE_BY_MONTH, ELECTED_OFFICES, OFFICES } from '../data/offices';
+import { lobby, LOBBY_COST, motionStance, speak, speechChance, type Argument } from '../engine/senate';
+import { marriageCandidates, proposeMarriage } from '../engine/family';
+import { age, player, rankOf } from '../engine/util';
+import { PROPERTY_TYPES } from '../data/world';
+import { rand } from '../engine/rng';
+import type { Background } from '../engine/types';
+
+export type Persona = 'careerist' | 'demagogue' | 'merchant' | 'warlord' | 'random';
+
+function tryAct(s: GameState, id: string, arg?: string): boolean {
+  const a = ACTIONS.find((x) => x.id === id);
+  if (!a) return false;
+  if (a.visible && !a.visible(s)) return false;
+  if (actionBlocked(s, a)) return false;
+  if (a.arg && arg === undefined) {
+    const opts = a.arg.options(s).filter((o) => !o.disabled);
+    if (!opts.length) return false;
+    arg = opts[0].value;
+  }
+  performAction(s, id, arg);
+  return true;
+}
+
+function handleEvents(s: GameState, persona: Persona): void {
+  let guard = 0;
+  cleanPending(s);
+  while (s.pending.length && guard++ < 20) {
+    const pe = s.pending[0];
+    const ev = EVENTS[pe.eventId];
+    const allowed = ev.options.map((o, i) => ({ o, i })).filter(({ o }) => !o.blocked?.(s, pe.ctx));
+    let choice = allowed[0]?.i ?? 0;
+    if (persona === 'random' && allowed.length) choice = allowed[Math.floor(rand(s) * allowed.length)].i;
+    if (pe.eventId === 'trial_day') choice = s.player.money > 60_000 ? 1 : 0;
+    if (pe.eventId === 'battle' || pe.eventId === 'cw_battle') choice = persona === 'warlord' ? 0 : 1;
+    if (pe.eventId === 'civil_war') choice = persona === 'warlord' || persona === 'demagogue' ? 1 : 0;
+    if (pe.eventId === 'rubicon_lost') choice = 1;
+    if (pe.eventId === 'triumph_request') choice = 0;
+    const before = s.pending.length;
+    resolveEvent(s, choice);
+    if (s.pending.length === before && s.pending[0] === pe) s.pending.shift(); // blocked option safety
+    if (s.gameOver) return;
+    cleanPending(s);
+  }
+}
+
+function bestOffice(s: GameState, persona: Persona): string | undefined {
+  const pc = player(s);
+  const order = persona === 'demagogue' ? ['consul', 'praetor', 'tribune_plebs', 'aedile', 'quaestor', 'military_tribune'] : ELECTED_OFFICES;
+  for (const o of order) {
+    if (persona !== 'demagogue' && o === 'tribune_plebs' && (age(s, pc) < 33 || s.laws.some((l) => l.id === 'lex_tribunicia_limit'))) continue;
+    if (o === 'military_tribune' && pc.offices.filter((x) => x.office === 'military_tribune').length >= 2) continue;
+    if (eligibility(s, pc, o).ok) return o;
+  }
+  return undefined;
+}
+
+function senateTurn(s: GameState, persona: Persona): 'for' | 'against' | 'abstain' {
+  const m = s.senate.motion;
+  const pc = player(s);
+  if (!m || !pc.senator || !s.player.inRome) return 'abstain';
+  const st = motionStance(m);
+  const myFaction = persona === 'demagogue' ? 'populares' : persona === 'careerist' ? 'optimates' : 'moderates';
+  const stance: 'for' | 'against' = m.proposerId === s.playerId || st[myFaction] >= 0 ? 'for' : 'against';
+  if (!m.playerSpoke && s.player.actionsLeft > 0) {
+    const arg: Argument = myFaction === 'populares' ? 'people' : myFaction === 'optimates' ? 'tradition' : 'pragmatism';
+    if (speechChance(s, arg) > 0.4) {
+      speak(s, stance, arg);
+      s.player.actionsLeft--;
+    }
+  }
+  if (m.proposerId === s.playerId && s.player.influence >= LOBBY_COST + 5) lobby(s, 'moderates', 'for');
+  return stance;
+}
+
+export function botMonth(s: GameState, persona: Persona): void {
+  handleEvents(s, persona);
+  if (s.gameOver) return;
+  const pc = player(s);
+  const a = age(s, pc);
+
+  // Declare candidacy
+  if (!s.player.candidacy && s.month <= DECLARE_BY_MONTH && !pc.exiled && !s.player.command && s.princepsId !== s.playerId) {
+    const o = bestOffice(s, persona);
+    if (o && (o !== 'consul' || projectedWinChance(s, o) > 0.12 || persona === 'random')) declareCandidacy(s, o);
+  }
+
+  // Marriage
+  if (!pc.spouseId && a >= 20 && rand(s) < 0.3) {
+    const m = marriageCandidates(s, pc.id).sort((x, y) => y.acceptChance * (1 + y.dowry / 50000) - x.acceptChance * (1 + x.dowry / 50000))[0];
+    if (m && m.acceptChance > 0.3) proposeMarriage(s, pc.id, m.person.id);
+  }
+
+  // Property investment
+  if (persona === 'merchant' || persona === 'careerist' || persona === 'warlord') {
+    const reserve = persona === 'merchant' ? 5_000 : 25_000;
+    const prefs = ['mine', 'latifundium', 'insula', 'vineyard', 'workshop', 'farm', persona !== 'merchant' ? 'domus' : 'villa'];
+    for (const t of prefs) {
+      if (s.player.money - PROPERTY_TYPES[t].cost > reserve && !canBuyProperty(s, t) && s.player.properties.length < 2 + Math.floor(pc.stats.stewardship / 3)) {
+        buyProperty(s, t);
+        break;
+      }
+    }
+  }
+
+  const vote = senateTurn(s, persona);
+
+  // Actions
+  let guard = 0;
+  while (s.player.actionsLeft > 0 && guard++ < 10 && !s.pending.length) {
+    if (persona === 'random') {
+      const avail = ACTIONS.filter((x) => (!x.visible || x.visible(s)) && !actionBlocked(s, x));
+      if (!avail.length) break;
+      const pick = avail[Math.floor(rand(s) * avail.length)];
+      if (!tryAct(s, pick.id)) break;
+      continue;
+    }
+    const plan = planFor(s, persona);
+    let done = false;
+    for (const id of plan) {
+      if (tryAct(s, id)) {
+        done = true;
+        break;
+      }
+    }
+    if (!done) break;
+  }
+  handleEvents(s, persona);
+  if (s.gameOver) return;
+  endMonth(s, vote);
+}
+
+function planFor(s: GameState, persona: Persona): string[] {
+  const pc = player(s);
+  const p = s.player;
+  const base: string[] = [];
+  if (p.stress > 70) base.push('rest');
+  if (p.command) {
+    base.push('give_battle');
+    if (persona === 'warlord') base.push('cross_rubicon', 'drill');
+    base.push(persona === 'merchant' ? 'extort' : 'govern', 'drill');
+  }
+  if (s.princepsId === s.playerId) base.push('donative', 'flatter_senate', 'imperial_grain');
+  if (p.trial) base.push('prepare_case');
+  if (p.candidacy) {
+    base.push('canvass', 'endorsement');
+    if (persona === 'merchant' && p.money > 40_000) base.push('largitio');
+  }
+  if (pc.currentOffice && OFFICES[pc.currentOffice]?.canPropose && !s.senate.motion && p.influence > 20) base.push('propose_law');
+  base.push('serve_legions', 'audit_treasury', 'grain_supply', 'hold_court');
+  if (persona === 'demagogue') base.push('rouse_plebs', 'speech_rostra', 'study_rhetoric', 'private_games', 'patronage');
+  if (persona === 'careerist') base.push('plead_case', 'study_rhetoric', 'banquet', 'patronage', 'speech_rostra');
+  if (persona === 'merchant') base.push('manage_estates', 'banquet', 'patronage', 'plead_case');
+  if (persona === 'warlord') base.push('train_arms', 'plead_case', 'speech_rostra', 'study_rhetoric');
+  if (rankOf(s, pc) >= 3 && p.money > 1_500_000) base.push('endow_building');
+  base.push('study_philosophy', 'rest');
+  return base;
+}
+
+export interface SimResult {
+  persona: Persona;
+  background: Background;
+  seed: number;
+  yearsPlayed: number;
+  maxRank: number;
+  quaestorAge?: number;
+  praetorAge?: number;
+  consulAge?: number;
+  money: number;
+  generations: number;
+  gameOver: boolean;
+  lawsPassed: number;
+  electionsWon: number;
+  electionsLost: number;
+  era: string;
+  princeps: boolean;
+  triumphs: number;
+  laws: number;
+  stability: number;
+}
+
+export function simulate(persona: Persona, background: Background, seed: number, months = 12 * 60): SimResult {
+  const s = createNewGame({ praenomen: 'Marcus', nomen: 'Tullius', background, seed });
+  let maxRank = 0;
+  const ages: Record<string, number> = {};
+  const firstGen = s.playerId;
+  for (let i = 0; i < months && !s.gameOver; i++) {
+    botMonth(s, persona);
+    const pc = player(s);
+    maxRank = Math.max(maxRank, rankOf(s, pc));
+    if (pc.id === firstGen) for (const o of pc.offices) if (ages[o.office] === undefined) ages[o.office] = age(s, pc);
+  }
+  return {
+    persona, background, seed, yearsPlayed: Math.round(s.stats.monthsPlayed / 12), maxRank,
+    quaestorAge: ages.quaestor, praetorAge: ages.praetor, consulAge: ages.consul,
+    money: s.player.money, generations: s.player.generation, gameOver: !!s.gameOver, lawsPassed: s.stats.lawsPassed,
+    electionsWon: s.stats.electionsWon, electionsLost: s.stats.electionsLost, era: s.era, princeps: s.princepsId === s.playerId,
+    triumphs: s.player.triumphs, laws: s.laws.length, stability: Math.round(s.world.stability),
+  };
+}

@@ -1,0 +1,78 @@
+import type { Faction, GameState, StatKey } from './types';
+import { TRAITS } from '../data/traits';
+import { clamp, rand } from './rng';
+import { addStanding, fmtMoney, player, STAT_NAMES, stat } from './util';
+
+// Small effect helpers that also return a human-readable fragment, so that every
+// choice can tell the player exactly what happened ("+5 Popularity, −2,000 denarii").
+
+export function money(s: GameState, d: number): string {
+  s.player.money += Math.round(d);
+  return `${d >= 0 ? '+' : ''}${fmtMoney(d)} denarii`;
+}
+export function popularity(s: GameState, d: number): string {
+  const before = s.player.popularity;
+  s.player.popularity = clamp(s.player.popularity + d, 0, 100);
+  const real = Math.round(s.player.popularity - before);
+  return `${real >= 0 ? '+' : ''}${real} Popularity`;
+}
+export function dignitas(s: GameState, d: number): string {
+  const pc = player(s);
+  pc.dignitas = Math.max(0, pc.dignitas + d);
+  return `${d >= 0 ? '+' : ''}${d} Dignitas`;
+}
+export function influence(s: GameState, d: number): string {
+  s.player.influence = Math.max(0, s.player.influence + d);
+  return `${d >= 0 ? '+' : ''}${d} Influence`;
+}
+export function stress(s: GameState, d: number): string {
+  s.player.stress = clamp(s.player.stress + d, 0, 100);
+  return `${d >= 0 ? '+' : ''}${d} Stress`;
+}
+export function health(s: GameState, d: number): string {
+  const pc = player(s);
+  pc.health = clamp(pc.health + d, 0, 100);
+  return `${d >= 0 ? '+' : ''}${d} Health`;
+}
+export function clients(s: GameState, d: number): string {
+  s.player.clients = Math.max(0, s.player.clients + d);
+  return `${d >= 0 ? '+' : ''}${d} Clients`;
+}
+export function standing(s: GameState, f: Faction, d: number): string {
+  addStanding(s, f, d);
+  const name = { optimates: 'Optimates', populares: 'Populares', moderates: 'Moderates' }[f];
+  return `${d >= 0 ? '+' : ''}${d} standing with the ${name}`;
+}
+export function improve(s: GameState, k: StatKey, n = 1): string {
+  const pc = player(s);
+  pc.stats[k] = clamp(pc.stats[k] + n, 0, 25);
+  return `${n >= 0 ? '+' : ''}${n} ${STAT_NAMES[k]}`;
+}
+export function addTrait(s: GameState, t: string, personId?: string): string {
+  const p = personId ? s.people[personId] : player(s);
+  if (p.traits.includes(t)) return '';
+  const opp = TRAITS[t].opposite;
+  if (opp) p.traits = p.traits.filter((x) => x !== opp);
+  p.traits.push(t);
+  return `Gained trait: ${TRAITS[t].name}`;
+}
+export function removeTrait(s: GameState, t: string): string {
+  const p = player(s);
+  if (!p.traits.includes(t)) return '';
+  p.traits = p.traits.filter((x) => x !== t);
+  return `Lost trait: ${TRAITS[t].name}`;
+}
+
+/** Skill check against a stat; returns probability. Each point ≈ +4%. */
+export function checkChance(s: GameState, k: StatKey, difficulty: number): number {
+  const v = stat(player(s), k);
+  return clamp(0.5 + (v - difficulty) * 0.045, 0.05, 0.95);
+}
+
+export function roll(s: GameState, p: number): boolean {
+  return rand(s) < p;
+}
+
+export function join(...parts: string[]): string {
+  return parts.filter(Boolean).join(', ');
+}

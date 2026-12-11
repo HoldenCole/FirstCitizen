@@ -1,0 +1,100 @@
+import { ACTIONS } from './actions';
+import { canCrossRubicon, beginCivilWar } from './era';
+import { clamp } from './rng';
+import { addOpinion, player, stat } from './util';
+import * as fx from './effects';
+
+const isPrinceps = (s: Parameters<typeof player>[0]) => s.princepsId === s.playerId;
+
+ACTIONS.push(
+  {
+    id: 'cross_rubicon', name: 'Cross the Rubicon', category: 'command',
+    desc: 'March your legions on Rome. Win, and the Republic is yours. Lose, and you die a traitor.',
+    visible: (s) => !!s.player.command && (s.era === 'crisis' || s.world.stability < 45),
+    blocked: (s) => canCrossRubicon(s),
+    run: (s) => {
+      beginCivilWar(s, s.playerId, 'senate');
+      return 'The die is cast.';
+    },
+  },
+  {
+    id: 'fund_cause', name: 'Fund the War Effort', category: 'politics',
+    desc: 'Pour money into the armies of your side in the civil war.',
+    visible: (s) => s.era === 'civil_war' && (s.sflags.cwSide === 'rebel' || s.sflags.cwSide === 'loyalist'),
+    cost: () => 25_000,
+    run: (s) => {
+      fx.money(s, -25_000);
+      const d = s.sflags.cwSide === 'rebel' ? 8 : -8;
+      s.flags.cwProgress = (s.flags.cwProgress ?? 0) + d;
+      return `Your silver pays for a fresh legion's arms. (War ${d > 0 ? '+' : ''}${d})`;
+    },
+  },
+  {
+    id: 'rally_cause', name: 'Rally Support for Your Side', category: 'politics',
+    desc: 'Speak, recruit and persuade waverers to join your side in the civil war.',
+    visible: (s) => s.era === 'civil_war' && (s.sflags.cwSide === 'rebel' || s.sflags.cwSide === 'loyalist'),
+    odds: (s) => fx.checkChance(s, 'oratory', 9),
+    run: (s) => {
+      if (fx.roll(s, fx.checkChance(s, 'oratory', 9))) {
+        const d = s.sflags.cwSide === 'rebel' ? 6 : -6;
+        s.flags.cwProgress = (s.flags.cwProgress ?? 0) + d;
+        return `Towns of Italy declare for your cause. (War ${d > 0 ? '+' : ''}${d})`;
+      }
+      return 'Your appeals fall on frightened ears.';
+    },
+  },
+  // ——— Princeps ———
+  {
+    id: 'donative', name: 'Pay a Donative to the Legions', category: 'office',
+    desc: 'A bonus for every soldier. The legions are the foundation of your power.',
+    visible: isPrinceps, cost: () => 150_000,
+    run: (s) => {
+      fx.money(s, -150_000);
+      s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) + 15, 0, 100);
+      return 'The legions drink your health. (Legion loyalty +15)';
+    },
+  },
+  {
+    id: 'flatter_senate', name: 'Defer to the Senate', category: 'office',
+    desc: 'Attend debates, consult the senators, refuse honours with becoming modesty.',
+    visible: isPrinceps,
+    run: (s) => {
+      const d = 6 + Math.round(stat(player(s), 'oratory') / 3);
+      s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) + d, 0, 100);
+      return `The Fathers are flattered. (Senate favour +${d})`;
+    },
+  },
+  {
+    id: 'imperial_grain', name: 'Imperial Grain Distribution', category: 'office',
+    desc: 'Feed the city from your own granaries in Egypt and Sicily.',
+    visible: isPrinceps, cost: () => 80_000,
+    run: (s) => {
+      fx.money(s, -80_000);
+      s.world.grain = clamp(s.world.grain + 20, 0, 100);
+      s.world.plebUnrest = clamp(s.world.plebUnrest - 6, 0, 100);
+      return `Bread and gratitude. ${fx.popularity(s, 8)}`;
+    },
+  },
+  {
+    id: 'proscribe', name: 'Purge an Enemy', category: 'office',
+    desc: 'Have a senator who opposes you denounced, his property confiscated. Effective. Remembered.',
+    visible: isPrinceps,
+    arg: {
+      kind: 'person', label: 'Who will be purged?',
+      options: (s) => Object.values(s.people).filter((p) => p.alive && p.senator && p.gender === 'm' && p.opinion < 0 && p.id !== s.playerId).sort((a, b) => a.opinion - b.opinion).slice(0, 25)
+        .map((p) => ({ value: p.id, label: `${p.praenomen} ${p.nomen} ${p.cognomen ?? ''}`, detail: `opinion ${p.opinion}` })),
+    },
+    run: (s, pid) => {
+      const p = s.people[pid!];
+      p.alive = false;
+      p.deathYear = s.year;
+      const fam = s.families[p.familyId];
+      const seized = Math.round(fam.wealth * 0.4);
+      fam.wealth -= seized;
+      fam.relation = -100;
+      s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) - 10, 0, 100);
+      for (const q of Object.values(s.people)) if (q.senator && q.alive && q.id !== s.playerId) addOpinion(q, -5);
+      return `${p.praenomen} ${p.nomen} is found dead. ${fx.money(s, seized)} confiscated. The Senate trembles (favour −10).`;
+    },
+  },
+);
