@@ -1,3 +1,4 @@
+import { WorldMap } from './map';
 import { useState } from 'preact/hooks';
 import type { GameState, Person, StatKey } from '../engine/types';
 import { store } from './store';
@@ -197,6 +198,7 @@ export function Republic({ s }: { s: GameState }) {
   return (
     <div>
       <Section title="State of the Republic" latin="Res Publica" right={<span class="tag gold">{ERA_NAMES[s.era]}</span>} />
+      <div class="card"><h3>The Roman World</h3><WorldMap s={s} /></div>
       <div class="grid2">
         <div class="card">
           <h3>Condition</h3>
