@@ -39,20 +39,23 @@ Research behind these choices is in [`research/game-design-research.md`](researc
 - [x] A Republic that decays (stability model with visible forces), crisis, civil war, crossing the Rubicon, the Principate
 - [x] About 50 events with choices, odds and cooldowns
 
-## Phase 2 — Depth in the Senate and offices (next)
-- [ ] **Named senators in debate:** NPC speeches in order of seniority (consulars first), and quotes from rivals
-- [ ] **Office-specific gameplay for each magistracy**
-  - Quaestor: an assignment lottery (treasury, Ostia grain, or a provincial governor)
-  - Aedile: a planner for the Ludi Romani (chariots, plays, beasts) with a budget versus spectacle choice
-  - Praetor: a docket of cases to judge, edicts, and bribes offered by litigants
-  - Consul: a yearly agenda, levying legions, and assigning provinces (sortitio)
-  - Censor: the census, struck senators (lectio senatus), public contracts, and a moral review of rivals
-  - Pontifex Maximus: control of the calendar (intercalation to stretch or shorten terms)
+## Phase 2 — Depth in the Senate and offices (in progress)
+- [x] **Named senators in debate:** NPC speeches in order of seniority, each moving votes by oratory *(v0.3)*
+- [x] **Routine senatorial business:** embassies, temples, censures, colonies, expulsions, peace terms, prorogation and recall of your own command *(v0.3)*
+- [~] **Office-specific gameplay for each magistracy** *(v0.3: first pass)*
+  - [x] Aedile: Ludi Romani at three budgets, remembered at the polls; care of the city
+  - [x] Praetor: edict on debts; extortion trials with bribes offered
+  - [x] Consul: set the agenda with decrees; hold a levy
+  - [x] Censor: lectio senatus, public contracts, naming the Princeps Senatus
+  - [ ] Quaestor: an assignment lottery (treasury, Ostia grain, or a provincial governor)
+  - [ ] Consul: assigning provinces (sortitio)
+  - [ ] Pontifex Maximus: control of the calendar (intercalation to stretch or shorten terms)
 - [ ] **Law drafting:** choose clauses (land amount, colony location, beneficiaries) that change each faction's stance
-- [ ] **Vote trading:** promise future support in exchange for votes, with broken promises remembered
+- [x] **Vote trading:** strike a bargain with a senior senator; he calls in the favour later, and broken promises are remembered *(v0.3)*
+- [x] **Senatorial lending:** senators in your debt vote with you *(v0.3)*
 - [ ] **Faction leadership:** become leader of the Optimates or Populares and direct the bloc's votes
-- [ ] **Rivals with agency:** a nemesis house that runs against you, prosecutes you and smears you
-- [ ] **Families that expect honours:** houses denied offices turn hostile
+- [x] **Rivals with agency:** inherited enmities and blood feuds; the nemesis house backs your opponents, undermines your bills, poaches clients, plants spies; reconcile or dig for dirt *(v0.3)*
+- [x] **Families that expect honours:** the house expects you to equal your father, with shame before the masks if you are overdue *(v0.3)*
 
 ## Phase 3 — War, provinces, and the road to empire
 - [ ] Campaign map of the Mediterranean (SVG, AWMC data under ODbL)
