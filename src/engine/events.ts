@@ -123,6 +123,11 @@ export const EVENTS: Record<string, EventDef> = {
       },
     }],
   },
+  faction_leader: {
+    id: 'faction_leader', image: '🏛', title: (_s, c) => `Leader of the ${String(c.f).charAt(0).toUpperCase() + String(c.f).slice(1)}`,
+    text: (_s, c) => `The great men of the ${c.f} now come to your house before every debate to learn how you will vote. When you rise in the Senate, a third of the benches watch you, and follow.\n\nAs long as you keep their confidence (standing 60+), you lead the bloc: your vote swings theirs, your name carries weight at the polls, and influence flows to you.`,
+    options: [{ label: 'Lead them well.', effect: (s) => fx.join(fx.dignitas(s, 10), fx.influence(s, 10)) }],
+  },
   favour_called: {
     id: 'favour_called', image: '🤝', title: (s, c) => `${shortName(s.people[String(c.person)])} Calls In a Favour`,
     valid: (s, c) => s.senate.motion?.id === c.motion && !!s.people[String(c.person)]?.alive,

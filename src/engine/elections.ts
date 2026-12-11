@@ -105,6 +105,7 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     if (favoured > 20) parts.push(['Faction support', Math.round(favoured / 10)]);
     const debtors = debtorSenators(s);
     if (debtors >= 5 && def.assembly === 'centuriate') parts.push(['Debtors among the knights and senators', Math.min(8, Math.round(debtors / 6))]);
+    if (s.sflags.leaderOf) parts.push([`Leader of the ${s.sflags.leaderOf}`, 3]);
     const games = s.flags.gamesYear !== undefined && s.year - s.flags.gamesYear <= 6 ? Math.round(Math.min(10, s.flags.gamesScale ?? 0)) : 0;
     if (games > 0 && office !== 'aedile') parts.push(['The people remember your games', games]);
     if (s.flags.rivalOpposed === s.year && s.sflags.nemesis) parts.push([`The ${s.families[s.sflags.nemesis]?.nomen ?? 'rival'} back your opponent`, -6]);

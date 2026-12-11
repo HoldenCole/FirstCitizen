@@ -8,7 +8,7 @@ import {
   addYears, age, applyWorldDeltas, fmtMoney, fullName, log, netWorth, player, playerFamilyMembers, rankOf, stat, shortName, lawEnacted,
 } from './util';
 import { holdElections, inaugurate } from './elections';
-import { resolveMotion, scheduleMotion, updateSeats } from './senate';
+import { leadershipMonthly, resolveMotion, scheduleMotion, updateSeats } from './senate';
 import { birthTick, educationTick, mortality, playerDies, yearlyHealth } from './family';
 import { assignCommand, endCommand, monthlyWars, yearlyWars } from './military';
 import { pickRandomEvent } from './events';
@@ -201,6 +201,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
 
   // —— Era checks (crisis, civil war, principate) ——
   feudMonthly(s);
+  leadershipMonthly(s);
   checkEra(s);
 
   // —— New month: schedule Senate business, reset actions ——

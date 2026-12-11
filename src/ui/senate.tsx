@@ -3,7 +3,7 @@ import type { Faction, GameState } from '../engine/types';
 import { store } from './store';
 import { Section, oddsClass, pct } from './common';
 import {
-  ARGUMENTS, FACTIONS, FACTION_NAMES, LOBBY_COST, amendMotion, bargain, motionPlebs, bargainChance, bargainPartners, bargainVotes, canVeto, filibuster, filibusterChance, lobby, motionStance, projectedVotes, speak, speechChance, veto, type Argument,
+  ARGUMENTS, FACTIONS, FACTION_NAMES, LOBBY_COST, amendMotion, factionLeader, playerLeads, whipVotes, bargain, motionPlebs, bargainChance, bargainPartners, bargainVotes, canVeto, filibuster, filibusterChance, lobby, motionStance, projectedVotes, speak, speechChance, veto, type Argument,
 } from '../engine/senate';
 import { DECREES, LAWS } from '../data/laws';
 import { CLAUSES, clausesFor } from '../data/clauses';
@@ -33,7 +33,14 @@ export function Senate({ s }: { s: GameState }) {
             <div class={`f-${f}`} style={{ width: `${(seats[f] / total) * 100}%` }} key={f} data-tip={factionDesc(f)}>{FACTION_NAMES[f]} {seats[f]}</div>
           ))}
         </div>
-        <div class="small muted" style={{ marginTop: 6 }}>
+        <div class="small" style={{ marginTop: 6 }}>
+          Leaders: {FACTIONS.map((f, i) => {
+            const l = factionLeader(s, f);
+            return <span key={f}>{i ? ' · ' : ''}{FACTION_NAMES[f]} — {l ? (l.id === s.playerId ? <b class="good">you</b> : shortName(l)) : '—'}</span>;
+          })}
+          <span class="muted" data-tip="To lead a bloc you need rank 3+ (praetorian), standing 60+ with the faction, and a stronger claim (dignitas, rank, standing) than its senior man. A leader's vote swings about 12% of the bloc, adds +3 at elections and 2 influence a month."> ⓘ</span>
+        </div>
+        <div class="small muted" style={{ marginTop: 2 }}>
           Princeps Senatus: {s.senate.princepsSenatus ? shortName(s.people[s.senate.princepsSenatus]) : '—'} · Presiding consuls: {(s.magistrates.consul ?? []).map((id) => shortName(s.people[id])).join(', ') || '—'}
         </div>
       </div>
@@ -250,6 +257,7 @@ function MotionSupport({ s }: { s: GameState }) {
           {FACTIONS.map((f: Faction) => (
             <tr key={f}><td>{FACTION_NAMES[f]}</td><td class="small">{stanceWord(st[f])}</td><td class="small">{Math.round(m.support[f] * 100)}% support</td></tr>
           ))}
+          {playerLeads(s) && <tr><td>Your bloc</td><td class="small">{FACTION_NAMES[playerLeads(s)!]} (you lead)</td><td class="small">{m.playerStance || m.proposerId === s.playerId ? `~${whipVotes(s)} follow your lead (counted above)` : `~${whipVotes(s)} will follow your vote`}</td></tr>}
           {debtorSenators(s) > 0 && <tr><td>Your debtors</td><td class="small">{debtorSenators(s)} senators</td><td class="small">{m.playerStance || m.proposerId === s.playerId ? `vote ${m.playerStance ?? 'for'} with you (counted above)` : 'will vote as you vote'}</td></tr>}
           {m.lawId && <tr><td>The People</td><td class="small">{stanceWord(motionPlebs(m))}</td><td class="small">must also approve in the assembly</td></tr>}
         </tbody>
