@@ -17,6 +17,9 @@ import { upkeepPerMonth } from './actions';
 import { npcYearly } from './npc';
 import { checkEra } from './era';
 import { expectationsYearly, feudMonthly } from './houses';
+import { courtMonthly } from './court';
+import { quaestorLots } from './offices';
+import { checkAchievements } from './achievements';
 
 export interface MonthReport {
   income: number;
@@ -201,6 +204,8 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
 
   // —— Era checks (crisis, civil war, principate) ——
   feudMonthly(s);
+  courtMonthly(s);
+  checkAchievements(s);
   leadershipMonthly(s);
   checkEra(s);
 
@@ -287,6 +292,8 @@ function newYear(s: GameState): void {
   if (wasOffice === 'praetor' || wasOffice === 'consul') {
     if (!s.player.command && !player(s).exiled) assignCommand(s, wasOffice);
   }
+  if (nowOffice === 'quaestor') quaestorLots(s);
+  else delete s.sflags.quaestorPost;
   if (nowOffice === 'quaestor' && !s.flags.senateEnrolled) {
     s.flags.senateEnrolled = 1;
     s.pending.push({ eventId: 'senate_enrolled', ctx: {} });

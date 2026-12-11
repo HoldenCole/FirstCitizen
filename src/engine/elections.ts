@@ -121,6 +121,16 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     parts.push(['Canvassing', Math.round(8 + p.ambition * 10 + (office === 'consul' || office === 'censor' ? 4 : 0))]);
     parts.push(['Family clients', Math.round(Math.min(16, Math.sqrt(Math.max(0, fam.prestige)) * 1.6 + fam.wealth / 300_000))]);
   }
+  // Under the principate the Princeps' word outweighs the assembly's.
+  if (s.era === 'principate' && s.princepsId && s.princepsId !== p.id && office !== 'military_tribune') {
+    const pr = s.people[s.princepsId];
+    if (s.sflags[`commend_${office}`] === p.id && s.flags.commendYear === s.year) parts.push(['Commended by the Princeps', 20]);
+    else if (isPlayer && pr?.alive) {
+      const v = Math.max(-15, Math.min(12, Math.round(pr.opinion / 5)));
+      if (v) parts.push([`The Princeps' ${v > 0 ? 'favour' : 'displeasure'}`, v]);
+      if (s.flags.amicus && s.sflags.amicusOf === pr.id) parts.push(['Friend of the Princeps', 5]);
+    }
+  }
   const total = parts.reduce((a, [, v]) => a + v, 0);
   return { total, parts };
 }

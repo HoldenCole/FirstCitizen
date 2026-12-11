@@ -91,6 +91,8 @@ export function endCivilWar(s: GameState, rebelWon: boolean): void {
   const pc = player(s);
   delete s.flags.cwProgress;
   delete s.flags.cwMonths;
+  const throne = s.sflags.throneClaim;
+  delete s.sflags.throneClaim;
   if (rebelWon) {
     s.era = 'principate';
     s.princepsId = rebelId;
@@ -114,6 +116,20 @@ export function endCivilWar(s: GameState, rebelWon: boolean): void {
       rebel.offices.push({ office: 'princeps', year: s.year });
       rebel.dignitas += 300;
     }
+  } else if (throne === s.playerId && pc.alive) {
+    // the heir defended his inheritance: the principate endures under him
+    s.era = 'principate';
+    s.princepsId = pc.id;
+    pc.currentOffice = 'princeps';
+    pc.offices.push({ office: 'princeps', year: s.year });
+    pc.dignitas += 150;
+    s.world.stability = 55;
+    s.flags.legionLoyalty = 65;
+    s.flags.senateFavour = s.flags.senateFavour ?? 40;
+    if (!s.player.achievements.includes('dynasty')) s.player.achievements.push('dynasty');
+    s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(pc)} won the war of succession and ruled as First Citizen.`);
+    log(s, `The pretender ${shortName(rebel)} is defeated. You are Princeps by right of inheritance — and of the sword.`, 'war');
+    killPerson(s, rebel, ', executed after defeat in civil war');
   } else {
     s.era = 'republic';
     s.world.stability = 45;
@@ -135,7 +151,7 @@ function principateMonthly(s: GameState): void {
     s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) + (40 - (s.flags.senateFavour ?? 40)) * 0.02 + gauss(s) * 0.5, 0, 100);
     const lowLegions = (s.flags.legionLoyalty ?? 60) < 30;
     const lowSenate = (s.flags.senateFavour ?? 40) < 20;
-    if ((lowLegions || lowSenate || s.player.popularity < 15) && chance(s, 0.06) && !s.pending.some((e) => e.eventId === 'conspiracy')) {
+    if ((lowLegions || lowSenate || s.player.popularity < 15) && chance(s, 0.06 * (1 - (s.flags.plotGuard ?? 0))) && !s.pending.some((e) => e.eventId === 'conspiracy')) {
       s.pending.push({ eventId: 'conspiracy', ctx: { cause: lowLegions ? 'legions' : lowSenate ? 'senate' : 'people' } });
     }
     // imperial revenue

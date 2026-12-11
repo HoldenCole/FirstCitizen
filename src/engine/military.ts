@@ -1,3 +1,4 @@
+import * as fx from './effects';
 import type { GameState, War } from './types';
 import { PROVINCES } from '../data/world';
 import { chance, clamp, gauss, pick, rand, randInt } from './rng';
@@ -91,18 +92,37 @@ function endWar(s: GameState, war: War, won: boolean): void {
   }
 }
 
-/** Assign the player a province after a year of praetorship/consulship. */
+/** After a year of praetorship/consulship the provinces are allotted. The lot draws one; you may
+ * try to arrange a swap with a colleague, or decline a province altogether. */
 export function assignCommand(s: GameState, rank: 'praetor' | 'consul'): void {
   const provs = activeProvinces(s).filter((p) => (rank === 'consul' ? true : !p.consular || chance(s, 0.3)));
   const warProvs = provs.filter((p) => s.world.wars.some((w) => w.province === p.id));
-  const prov = rank === 'consul' && warProvs.length && chance(s, 0.8) ? pick(s, warProvs) : warProvs.length && chance(s, 0.4) ? pick(s, warProvs) : pick(s, provs);
-  const war = s.world.wars.find((w) => w.province === prov.id);
+  const drawn = rank === 'consul' && warProvs.length && chance(s, 0.8) ? pick(s, warProvs) : warProvs.length && chance(s, 0.4) ? pick(s, warProvs) : pick(s, provs);
+  const drawnWar = warProvs.includes(drawn);
+  // the colleague's province is of the other kind if possible
+  const others = provs.filter((p) => p.id !== drawn.id && warProvs.includes(p) !== drawnWar);
+  const alt = others.length ? pick(s, others) : provs.filter((p) => p.id !== drawn.id)[0];
+  s.pending.push({ eventId: 'province_lots', ctx: { rank, drawn: drawn.id, alt: alt?.id ?? '' } });
+}
+
+export function provinceLabel(s: GameState, provId: string): string {
+  const war = s.world.wars.find((w) => w.province === provId);
+  return `${PROVINCES[provId]?.name ?? provId}${war ? ` (at war with ${war.name})` : ' (at peace)'}`;
+}
+
+export function swapChance(s: GameState): number {
+  return fx.checkChance(s, 'intrigue', 9);
+}
+
+export function giveCommand(s: GameState, rank: 'praetor' | 'consul', provId: string): string {
+  const war = s.world.wars.find((w) => w.province === provId);
   s.player.command = {
-    province: prov.id, legions: rank === 'consul' ? 4 : 2, loyalty: 45 + (lawEnacted(s, 'lex_militaris') ? 10 : 0),
+    province: provId, legions: rank === 'consul' ? 4 : 2, loyalty: 45 + (lawEnacted(s, 'lex_militaris') ? 10 : 0),
     untilYear: addYears(s.year, rank === 'consul' ? 1 : 0), war: war?.id, extorted: 0,
   };
   s.player.inRome = false;
-  s.pending.push({ eventId: 'command_assigned', ctx: { province: prov.name, rank, war: war ? war.name : '' } });
+  log(s, `You go out as ${rank === 'consul' ? 'proconsul' : 'propraetor'} to govern ${PROVINCES[provId].name}.`, 'war');
+  return `You set out as ${rank === 'consul' ? 'proconsul' : 'propraetor'} of ${PROVINCES[provId].name} with ${rank === 'consul' ? 4 : 2} legions.${war ? ` War with ${war.name} awaits.` : ' The province is quiet: there is money to be made, honestly or otherwise.'} While abroad you cannot attend the Senate or canvass in Rome.`;
 }
 
 export function endCommand(s: GameState): void {

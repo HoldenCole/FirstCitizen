@@ -46,6 +46,14 @@ function handleEvents(s: GameState, persona: Persona): void {
     if (pe.eventId === 'civil_war') choice = persona === 'warlord' || persona === 'demagogue' ? 1 : 0;
     if (pe.eventId === 'rubicon_lost') choice = 1;
     if (pe.eventId === 'triumph_request') choice = 0;
+    if (pe.eventId === 'province_lots') {
+      const war = (id: unknown) => s.world.wars.some((w) => w.province === String(id));
+      // warlords want a war, merchants a quiet province to milk; nobody declines but the random bot
+      const wantWar = persona === 'warlord' || persona === 'careerist';
+      choice = persona !== 'random' && pe.ctx.alt && war(pe.ctx.drawn) !== wantWar && war(pe.ctx.alt) === wantWar ? 1 : persona === 'random' ? choice : 0;
+    }
+    if (pe.eventId === 'purple_contested') choice = s.player.money > 300_000 ? 0 : persona === 'warlord' ? 1 : 2;
+    if (pe.eventId === 'court_plot') choice = persona === 'warlord' ? 0 : 2;
     const before = s.pending.length;
     resolveEvent(s, choice);
     if (s.pending.length === before && s.pending[0] === pe) s.pending.shift(); // blocked option safety
@@ -164,7 +172,8 @@ function planFor(s: GameState, persona: Persona): string[] {
     if (persona === 'warlord') base.push('cross_rubicon', 'drill');
     base.push(persona === 'merchant' ? 'extort' : 'govern', 'drill');
   }
-  if (s.princepsId === s.playerId) base.push('donative', 'flatter_senate', 'imperial_grain');
+  if (s.princepsId === s.playerId) base.push('donative', 'flatter_senate', 'imperial_grain', 'appoint_prefect', 'groom_heir', 'commend_candidate', 'imperial_forum', 'imperial_tour');
+  if (s.era === 'principate' && s.princepsId !== s.playerId) base.push('court_salutatio');
   if (p.trial) base.push('prepare_case');
   if (p.candidacy) {
     base.push('canvass', 'endorsement');

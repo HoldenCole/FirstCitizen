@@ -73,6 +73,14 @@ export function roll(s: GameState, p: number): boolean {
   return rand(s) < p;
 }
 
+/** Join effect fragments and sentences: "+5 Influence, −2 Stress" but "The plotters die. +5 Dignitas". */
 export function join(...parts: string[]): string {
-  return parts.filter(Boolean).join(', ');
+  let out = '';
+  for (const p of parts.filter(Boolean)) {
+    if (!out) out = p;
+    else if (/[.!?…)]$/.test(out) || p.startsWith('(')) out += ' ' + p;
+    else if (/^[A-Z‘“]/.test(p)) out += '. ' + p;
+    else out += ', ' + p;
+  }
+  return out;
 }

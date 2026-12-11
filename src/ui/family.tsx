@@ -12,6 +12,7 @@ import { LAWS } from '../data/laws';
 import { lawAvailable } from '../engine/senate';
 import { PROVINCES } from '../data/world';
 import { ERA_NAMES } from '../engine/era';
+import { heirAuctoritas, isPrinceps, prefect, reigningPrinceps, successionChance } from '../engine/court';
 
 function useAction(s: GameState): [boolean, () => void] {
   const ok = s.player.actionsLeft > 0 && !s.pending.length;
@@ -225,6 +226,7 @@ export function Republic({ s }: { s: GameState }) {
           <p class="small muted">Laws, wars and your own deeds move these forces. Left alone, the strains of empire grow every year.</p>
         </div>
       </div>
+      {s.era === 'principate' && <CourtCard s={s} />}
       <div class="card">
         <h3>Wars</h3>
         {w.wars.length === 0 ? <p class="muted small">Rome is at peace — for now.</p> : (
@@ -283,6 +285,36 @@ export function Help() {
         <h3>Saving</h3>
         <p>The game autosaves in your browser after every action. Use the menu (the title in the top-left) to export a save code or start anew.</p>
       </div>
+    </div>
+  );
+}
+
+function CourtCard({ s }: { s: GameState }) {
+  if (isPrinceps(s)) {
+    const heir = currentHeir(s);
+    const pf = prefect(s);
+    const p = successionChance(s);
+    return (
+      <div class="card">
+        <h3>The Imperial Court <span class="small muted">· Aula Caesaris</span></h3>
+        <table><tbody>
+          <tr><td class="small">Praetorian Prefect</td><td class="small">{pf ? <>{shortName(pf)} <span class={pf.opinion > 0 ? 'good' : 'bad'}>(loyalty {pf.opinion})</span></> : <span class="bad">none — plots go undetected</span>}</td></tr>
+          <tr><td class="small">Heir</td><td class="small">{heir ? <>{shortName(heir)}, aged {age(s, heir)} · auctoritas {heirAuctoritas(s)}/60</> : <span class="bad">none</span>}</td></tr>
+          <tr><td class="small">Peaceful succession</td><td class={`small ${p >= 0.6 ? 'good' : 'bad'}`}>{Math.round(p * 100)}%</td></tr>
+          <tr><td class="small">Plots caught early</td><td class="small">{Math.round((s.flags.plotGuard ?? 0) * 100)}%</td></tr>
+        </tbody></table>
+        <p class="small muted">If you die and the succession fails, a consular general will contest it — buy the legions, fight, or yield. Raise your heir, keep the legions paid and the guard loyal.</p>
+      </div>
+    );
+  }
+  const pr = reigningPrinceps(s);
+  if (!pr) return null;
+  return (
+    <div class="card">
+      <h3>The Imperial Court <span class="small muted">· Aula Caesaris</span></h3>
+      <p class="small"><b>{shortName(pr)}</b> rules as Princeps, aged {age(s, pr)}. His opinion of you: <b class={pr.opinion >= 0 ? 'good' : 'bad'}>{pr.opinion}</b>
+        {' '}(worth {signed(Math.max(-15, Math.min(12, Math.round(pr.opinion / 5))))} in every election){s.flags.amicus && s.sflags.amicusOf === pr.id ? ' · you are among his friends (+5)' : ''}.</p>
+      <p class="small muted">Attend his morning reception to win his favour. Fall too far from it and his agents will watch you — and others who hate him may come to you.</p>
     </div>
   );
 }

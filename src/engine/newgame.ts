@@ -219,6 +219,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
   };
   s.families[fam.id] = fam;
   s.playerFamilyId = fam.id;
+  if (bg.prestige < 25) s.sflags.startedNovus = '1';
   const stats = randomStats(s, 3, 2);
   for (const [k, v] of Object.entries(bg.stats)) stats[k as keyof Stats] += v as number;
   const traits = opts.traits && opts.traits.length ? [...opts.traits] : randomTraits(s, 2);
