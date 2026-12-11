@@ -60,3 +60,27 @@ The five reviewers, as defined in the roadmap:
 | Historian | 7/10 | Tribune curb barred past tribunes retroactively; the career ladder ignored the *biennium*. | Curb applies only to tribunes after enactment; biennium and age limits enforced. |
 
 The next round focuses on Senate depth (named speakers, vote trading), office-specific duties and family politics. See Phase 2 in [ROADMAP.md](ROADMAP.md).
+
+### Round 2 (v0.3)
+
+The reviews came from a mid-career save (consul-elect, age 41) on desktop and on an iPhone-sized screen, plus a 200-month run of random play through the UI.
+
+| Persona | Score | Top complaints | Response |
+|---|---|---|---|
+| Min-Maxer | 7/10 | Money piled up with nothing to buy at the top; "Votive Games" was the only motion; speeches at 95% odds for high-oratory characters. | Lending to senators converts wealth into votes. Routine business varies the agenda. *Open:* speeches against the room should be harder. |
+| Roleplayer | 7/10 | Rivals were faceless; the family never cared what you achieved. | Blood feuds with schemes you answer; inherited enmity in the intro; ancestral expectations. |
+| Grand Strategist | 7/10 | The Republic stayed stable forever under careful play; offices felt like ranks, not jobs. | Corruption and land hunger now grow back; office duties for aedile, praetor, consul and censor. |
+| Casual/Mobile | 6/10 | The top bar used a third of a phone screen; Recent Events was flooded with repeated canvassing; "What next?" went silent outside election season. | Compact top bar; repeats collapsed (×6); next-year election hint. |
+| Historian | 8/10 | The consul had no way to set the agenda; the censors' powers were missing. | Consular decrees, *lectio senatus*, public contracts, naming the *princeps senatus*. |
+
+Balance after round 2 (SIM_N=4):
+
+| Persona | Consul | Princeps | End stability |
+|---|---|---|---|
+| careerist | 56% | 0% | 48 |
+| novus | 25% | 0% | 44 |
+| warlord | 44% | 0–6% | 42 |
+
+Civil wars break out in 0–6% of games per persona: rare, but possible.
+
+**Next round targets:** law drafting with clauses, faction leadership, the quaestor's lottery and provincial sortition, a campaign map, and harder speeches when arguing against the mood of the House.
