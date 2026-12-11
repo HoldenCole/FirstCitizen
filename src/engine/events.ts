@@ -123,6 +123,27 @@ export const EVENTS: Record<string, EventDef> = {
       },
     }],
   },
+  favour_called: {
+    id: 'favour_called', image: '🤝', title: (s, c) => `${shortName(s.people[String(c.person)])} Calls In a Favour`,
+    valid: (s, c) => s.senate.motion?.id === c.motion && !!s.people[String(c.person)]?.alive,
+    text: (s, c) => `${shortName(s.people[String(c.person)])} takes your arm on the steps of the Curia. "You remember our arrangement. On '${s.senate.motion?.title}', I need you to vote ${c.want === 'for' ? 'AYE' : 'NAY'}."\n\nA Roman's word is his fortune. But so is his conscience.`,
+    options: [
+      { label: 'Give your word: you will vote as he asks.', effect: (s, c) => {
+        s.sflags.boundMotion = String(c.motion);
+        s.sflags.boundTo = String(c.person);
+        s.sflags.boundVote = String(c.want);
+        s.player.favours = s.player.favours.filter((f) => !(f.personId === c.person && f.dir === 'owed'));
+        return 'He nods, satisfied. Vote as promised at the division and the debt is cleared. Break your word and all Rome will know it.';
+      } },
+      { label: 'Refuse. Your vote is not for sale twice.', effect: (s, c) => {
+        const p = s.people[String(c.person)];
+        s.player.favours = s.player.favours.filter((f) => !(f.personId === c.person && f.dir === 'owed'));
+        addOpinion(p, -30);
+        addRelation(s, p.familyId, -10);
+        return `${shortName(p)} turns away without a word. His house will not forget. ${fx.dignitas(s, -8)}`;
+      } },
+    ],
+  },
   scu_threat: {
     id: 'scu_threat', image: '⚔', title: () => 'The Final Decree',
     text: () => 'The Senate has passed the senatus consultum ultimum. Armed senators and their slaves patrol the Forum. Men known as friends of the people are being rounded up — some are found in the Tiber. Your name is mentioned.',

@@ -8,7 +8,7 @@ import { ACTIONS, actionBlocked, buyProperty, canBuyProperty, declareCandidacy, 
 import { EVENTS, cleanPending, resolveEvent } from '../engine/events';
 import { eligibility, projectedWinChance } from '../engine/elections';
 import { DECLARE_BY_MONTH, ELECTED_OFFICES, OFFICES } from '../data/offices';
-import { lobby, LOBBY_COST, motionStance, speak, speechChance, type Argument } from '../engine/senate';
+import { bargain, bargainChance, bargainPartners, lobby, LOBBY_COST, motionStance, speak, speechChance, type Argument } from '../engine/senate';
 import { marriageCandidates, proposeMarriage } from '../engine/family';
 import { age, player, rankOf } from '../engine/util';
 import { PROPERTY_TYPES } from '../data/world';
@@ -70,7 +70,13 @@ function senateTurn(s: GameState, persona: Persona): 'for' | 'against' | 'abstai
   if (!m || !pc.senator || !s.player.inRome) return 'abstain';
   const st = motionStance(m);
   const myFaction = persona === 'demagogue' ? 'populares' : persona === 'careerist' ? 'optimates' : 'moderates';
+  if (s.sflags.boundMotion === m.id) return s.sflags.boundVote as 'for' | 'against';
   const stance: 'for' | 'against' = m.proposerId === s.playerId || st[myFaction] >= 0 ? 'for' : 'against';
+  // strike a bargain on our own bills
+  if (m.proposerId === s.playerId && !m.bargained && s.player.actionsLeft > 0) {
+    const partner = bargainPartners(s).sort((a, b) => bargainChance(s, b) - bargainChance(s, a))[0];
+    if (partner && bargainChance(s, partner) > 0.4) bargain(s, partner.id, 'for');
+  }
   if (!m.playerSpoke && s.player.actionsLeft > 0) {
     const arg: Argument = myFaction === 'populares' ? 'people' : myFaction === 'optimates' ? 'tradition' : 'pragmatism';
     if (speechChance(s, arg) > 0.4) {

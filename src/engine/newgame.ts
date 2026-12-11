@@ -6,7 +6,7 @@ import { chance, clamp, gauss, pick, randInt, rand, shuffle } from './rng';
 import { log, newId, STAT_KEYS } from './util';
 import { fillMagistratesForYear } from './elections';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export interface NewGameOptions {
   praenomen: string;
@@ -189,7 +189,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
     families: {},
     player: {
       money: 0, influence: 10, popularity: 10, stress: 10, actionsLeft: 3, clients: 0, properties: [], inRome: true,
-      houseHistory: [], generation: 1, gloryTotal: 0, achievements: [], repetundaeRisk: 0, bribeRisk: 0,
+      houseHistory: [], generation: 1, gloryTotal: 0, achievements: [], favours: [], repetundaeRisk: 0, bribeRisk: 0,
       standing: { optimates: 0, populares: 0, moderates: 0 }, triumphs: 0, lastStudy: {},
     },
     world: {

@@ -3,7 +3,7 @@ import type { Faction, GameState } from '../engine/types';
 import { store } from './store';
 import { Section, oddsClass, pct } from './common';
 import {
-  ARGUMENTS, FACTIONS, FACTION_NAMES, LOBBY_COST, canVeto, filibuster, filibusterChance, lobby, motionStance, projectedVotes, speak, speechChance, veto, type Argument,
+  ARGUMENTS, FACTIONS, FACTION_NAMES, LOBBY_COST, bargain, bargainChance, bargainPartners, bargainVotes, canVeto, filibuster, filibusterChance, lobby, motionStance, projectedVotes, speak, speechChance, veto, type Argument,
 } from '../engine/senate';
 import { DECREES, LAWS } from '../data/laws';
 import { MONTHS } from '../data/world';
@@ -55,6 +55,24 @@ export function Senate({ s }: { s: GameState }) {
           {m.params?.effects && <p class="small"><b>If passed:</b> {String(m.params.effects)}</p>}
           {m.lawId && <p class="small"><b>Effects:</b> {m.kind === 'repeal' ? 'Reverses: ' : ''}{LAWS[m.lawId].effectsText}</p>}
           <MotionSupport s={s} />
+          {m.debate && m.debate.length > 0 && (
+            <div class="debate">
+              <h3 style={{ marginTop: 12 }}>The debate</h3>
+              {m.debate.map((d, i) => {
+                const p = s.people[d.speakerId];
+                if (!p) return null;
+                return (
+                  <div class="speech" key={i}>
+                    <div class="small"><b>{shortName(p)}</b> <span class="muted">({FACTION_NAMES[p.faction]}{s.senate.princepsSenatus === p.id ? ', Princeps Senatus' : ''}{p.id === m.proposerId ? ', proposer' : ''})</span> — <span class={d.stance === 'for' ? 'good' : 'bad'}>{d.stance === 'for' ? 'for' : 'against'}</span>{d.moved ? <span class="muted"> · moved {Math.abs(d.moved)} votes</span> : null}</div>
+                    <div class="quote">“{d.line}”</div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          {s.sflags.boundMotion === m.id && (
+            <p class="small warn-box">You have given your word to {shortName(s.people[s.sflags.boundTo])} to vote <b>{s.sflags.boundVote === 'for' ? 'AYE' : 'NAY'}</b>. Breaking it will cost you dignitas and his house's friendship.</p>
+          )}
           {canAttend || (tribune && s.player.inRome) ? (
             <>
               <h3 style={{ marginTop: 12 }}>Your sententia</h3>
@@ -93,6 +111,31 @@ export function Senate({ s }: { s: GameState }) {
                   </button>
                 ))}
               </div>
+              {canAttend && m.route === 'senate' && (
+                <details style={{ marginTop: 8 }}>
+                  <summary class="small"><b>Strike a bargain</b> — trade a future vote for a senior senator's support ({stance === 'for' ? 'aye' : 'nay'}){m.bargained ? ' · already done for this motion' : ''}</summary>
+                  <div class="grid2" style={{ marginTop: 6 }}>
+                    {bargainPartners(s).map((p) => {
+                      const ch = bargainChance(s, p);
+                      const due = s.player.favours.some((f) => f.personId === p.id && f.dir === 'due');
+                      const blocked = m.bargained ? 'One bargain per motion.' : s.player.actionsLeft < 1 ? 'No actions left this month.' : s.pending.length ? 'Resolve the pending event first.' : null;
+                      return (
+                        <button class="btn action" key={p.id} disabled={!!blocked} onClick={() => {
+                          const r = bargain(s, p.id, stance);
+                          store.vote = stance;
+                          store.lastResult = { title: `A bargain with ${shortName(p)}`, text: r };
+                          store.commit();
+                        }}>
+                          <span class="name">{shortName(p)}</span>
+                          <span class="desc">{FACTION_NAMES[p.faction]} · opinion of you {p.opinion > 0 ? '+' : ''}{Math.round(p.opinion)}{due ? ' · owes you a favour' : ''}</span>
+                          <span class="meta"><span class={`tag ${oddsClass(ch)}`}>{pct(ch)}</span><span class="tag">~{bargainVotes(s, p)} votes</span><span class="tag">{due ? 'calls in his debt' : 'you will owe him'}</span></span>
+                          {blocked && <span class="why">{blocked}</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </details>
+              )}
               <div class="row" style={{ marginTop: 8 }}>
                 {canAttend && (
                   <button class="btn small" disabled={s.player.actionsLeft < 1 || !!m.vetoed || m.route === 'tribal'} onClick={() => {
@@ -132,6 +175,20 @@ export function Senate({ s }: { s: GameState }) {
         </div>
       ) : (
         <div class="card"><p class="muted">No motion is before the House this month.{pc.currentOffice && OFFICES[pc.currentOffice]?.canPropose ? ' As a magistrate you may propose one (Actions → Propose a Law).' : ''}</p></div>
+      )}
+
+      {s.player.favours.length > 0 && (
+        <div class="card">
+          <h3>Debts of honour</h3>
+          <table><tbody>
+            {s.player.favours.map((f, i) => {
+              const p = s.people[f.personId];
+              if (!p) return null;
+              return <tr key={i}><td>{shortName(p)}{!p.alive ? ' †' : ''}</td><td class={f.dir === 'due' ? 'good small' : 'bad small'}>{f.dir === 'due' ? 'owes you a favour' : 'you owe him a vote'}</td><td class="small muted">{f.reason} ({yearLabel(f.year)})</td></tr>;
+            })}
+          </tbody></table>
+          <p class="small muted">A man you owe will call in his debt on a motion he cares about. A man who owes you will bargain for free.</p>
+        </div>
       )}
 
       <div class="card">
