@@ -224,6 +224,56 @@ export function openDebate(s: GameState, m: Motion): void {
   });
 }
 
+// ————— Faction leadership —————
+/** How strong a claim a man has to lead a bloc. */
+export function leaderScore(s: GameState, p: Person, f: Faction): number {
+  if (p.id === s.playerId) {
+    const st = s.player.standing[f];
+    if (st < 60 || rankOf(s, p) < 3) return -1;
+    return p.dignitas + rankOf(s, p) * 150 + st * 6;
+  }
+  if (p.faction !== f || !p.senator || p.exiled || !p.alive) return -1;
+  return p.dignitas + rankOf(s, p) * 150 + 250;
+}
+
+export function factionLeader(s: GameState, f: Faction): Person | undefined {
+  let best: Person | undefined;
+  let bs = 0;
+  for (const p of Object.values(s.people)) {
+    if (p.gender !== 'm' || !p.alive || (!p.senator && p.id !== s.playerId)) continue;
+    const sc = leaderScore(s, p, f);
+    if (sc > bs) {
+      bs = sc;
+      best = p;
+    }
+  }
+  return best;
+}
+
+export function playerLeads(s: GameState): Faction | undefined {
+  return FACTIONS.find((f) => factionLeader(s, f)?.id === s.playerId);
+}
+
+/** Monthly: notice when the player takes or loses the leadership of a bloc. */
+export function leadershipMonthly(s: GameState): void {
+  const f = playerLeads(s);
+  const was = s.sflags.leaderOf as Faction | undefined;
+  if (f) s.player.influence += 2;
+  if (f && f !== was) {
+    s.sflags.leaderOf = f;
+    s.pending.push({ eventId: 'faction_leader', ctx: { f } });
+  } else if (!f && was) {
+    delete s.sflags.leaderOf;
+    log(s, `Another man now leads the ${FACTION_NAMES[was]}. Your word no longer moves the bloc.`, 'bad');
+  }
+}
+
+/** Votes a bloc leader can swing by giving the lead. */
+export function whipVotes(s: GameState): number {
+  const f = playerLeads(s);
+  return f ? Math.round(s.senate.seats[f] * 0.12) : 0;
+}
+
 // ————— Vote trading —————
 export function bargainPartners(s: GameState): Person[] {
   const m = s.senate.motion;
@@ -522,6 +572,13 @@ export function projectedVotes(s: GameState, m: Motion, vote?: 'for' | 'against'
   if (dir && debtors) {
     const share = yes / total;
     yes += dir === 'for' ? debtors * (1 - share) : -debtors * share;
+  }
+  // a bloc leader's lead is followed by his faction
+  const led = playerLeads(s);
+  if (dir && led) {
+    const sup = m.support[led];
+    const swing = s.senate.seats[led] * 0.12;
+    yes += dir === 'for' ? swing * (1 - sup) : -swing * sup;
   }
   return [Math.round(yes), Math.round(total - yes)];
 }
