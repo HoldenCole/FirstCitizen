@@ -4,7 +4,7 @@ import { CLAUSES, clausesFor } from '../data/clauses';
 import { endCommand } from './military';
 import { chance, clamp, gauss, pick, rand } from './rng';
 import {
-  addOpinion, addRelation, addStanding, applyWorldDeltas, currentOfficeHolders, debtorSenators, lawEnacted, log, newId, player,
+  addOpinion, addRelation, addStanding, applyWorldDeltas, currentOfficeHolders, debtorSenators, kinSenators, lawEnacted, log, newId, player,
   rankOf, shortName, stat,
 } from './util';
 
@@ -572,6 +572,12 @@ export function projectedVotes(s: GameState, m: Motion, vote?: 'for' | 'against'
   if (dir && debtors) {
     const share = yes / total;
     yes += dir === 'for' ? debtors * (1 - share) : -debtors * share;
+  }
+  // kinsmen by marriage vote with the family
+  const kin = kinSenators(s).length;
+  if (dir && kin) {
+    const share = yes / total;
+    yes += dir === 'for' ? kin * (1 - share) : -kin * share;
   }
   // a bloc leader's lead is followed by his faction
   const led = playerLeads(s);

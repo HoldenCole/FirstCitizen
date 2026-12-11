@@ -114,14 +114,14 @@ function MatchModal({ s, forId, onClose, spend }: { s: GameState; forId: string;
   return (
     <Modal onClose={onClose} wide>
       <h2>A Match for {fullName(who)}</h2>
-      <p class="small">Marriage is politics. An alliance makes the other house friendly (+30 relation), more willing to endorse you and to support your heirs. Proposing costs 1 action.</p>
+      <p class="small">Marriage is politics. An alliance makes the other house friendly (+30 relation) and binds it to yours: its <b>senators vote with you</b>, its clients <b>canvass for you</b> at elections, its men <b>sit on your juries</b>, and it endorses you far more readily. A clever wife also runs a political salon. Proposing costs 1 action.</p>
       <table>
         <thead><tr><th>Candidate</th><th>House</th><th>Faction</th><th>Dowry</th><th>Talents</th><th>Acceptance</th><th></th></tr></thead>
         <tbody>
           {matches.map((m) => (
             <tr key={m.person.id}>
               <td>{fullName(m.person)}, {age(s, m.person)}<Traits p={m.person} /></td>
-              <td>{m.familyName}<div class="small muted">prestige {Math.round(s.families[m.person.familyId].prestige)} · relation {s.families[m.person.familyId].relation}</div></td>
+              <td>{m.familyName}<div class="small muted">prestige {Math.round(s.families[m.person.familyId].prestige)} · relation {s.families[m.person.familyId].relation} · {Object.values(s.people).filter((x) => x.familyId === m.person.familyId && x.alive && x.senator).length} senators</div></td>
               <td class="small">{FACTION_NAMES[s.families[m.person.familyId].faction]}</td>
               <td>{m.dowry ? fmtMoney(m.dowry) : '—'}</td>
               <td class="small">{STAT_KEYS.filter((k) => stat(m.person, k) >= 7).map((k) => STAT_NAMES[k]).join(', ') || '—'}</td>

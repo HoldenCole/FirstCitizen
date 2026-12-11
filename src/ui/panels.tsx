@@ -140,7 +140,8 @@ export function nextGoals(s: GameState): string[] {
   if (pc.senator && s.senate.motion && p.inRome) out.push(`The Senate is debating "${s.senate.motion.title}". Speak and vote on the Senate page.`);
   if (!pc.spouseId && a >= 18) out.push('You are unmarried. A good marriage brings a dowry, an alliance and heirs (Family page).');
   if (pc.spouseId && !pc.childrenIds.some((id) => s.people[id]?.alive && s.people[id].gender === 'm') && a > 30) out.push('You have no living son. Without an heir your house will die with you — consider adoption.');
-  if (a < 30 && !hasHeld(pc, 'quaestor')) out.push('Build your name: plead cases, study rhetoric, serve as military tribune. The quaestorship opens at 30.');
+  if (a < 20) out.push('You are young: attach yourself to a great man (Tirocinium Fori) or join a general\'s staff (Contubernium) — both under Actions. At 20 you may stand for military tribune.');
+  else if (a < 30 && !hasHeld(pc, 'quaestor')) out.push(`Build your name for the quaestorship at 30: plead cases (oratory, clients), study, ${hasHeld(pc, 'military_tribune') ? 'and keep your patrons close' : 'and stand for military tribune (Career)'}.`);
   const exp = houseExpectation(s);
   if (exp && !exp.met && a >= exp.byAge - 6) out.push(`Your house expects you to be ${OFFICES[exp.office].name} by ${exp.byAge}${a > exp.byAge ? ' — you are overdue' : ''}.`);
   const foe = nemesis(s);
