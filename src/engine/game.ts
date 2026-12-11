@@ -2,6 +2,7 @@
 import './eraEvents';
 import './eraActions';
 import './houses';
+import './offices';
 import type { GameState } from './types';
 import { createNewGame, SAVE_VERSION, type NewGameOptions } from './newgame';
 import { endMonth } from './turn';

@@ -162,6 +162,9 @@ function planFor(s: GameState, persona: Persona): string[] {
     if (persona === 'merchant' && p.money > 40_000) base.push('largitio');
   }
   if (pc.currentOffice && OFFICES[pc.currentOffice]?.canPropose && !s.senate.motion && p.influence > 20) base.push('propose_law');
+  if (p.money > 100_000) base.push('aedile_games');
+  base.push('praetor_edict', 'censor_princeps', 'censor_contracts');
+  if (s.world.wars.length) base.push('consul_levy');
   base.push('serve_legions', 'audit_treasury', 'grain_supply', 'hold_court');
   if (persona === 'demagogue') base.push('rouse_plebs', 'speech_rostra', 'study_rhetoric', 'private_games', 'patronage');
   if (persona === 'careerist') base.push('plead_case', 'study_rhetoric', 'banquet', 'patronage', 'speech_rostra');
