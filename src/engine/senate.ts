@@ -1,5 +1,6 @@
 import type { Faction, GameState, Motion, Person } from './types';
 import { DECREES, LAWS } from '../data/laws';
+import { CLAUSES, clausesFor } from '../data/clauses';
 import { endCommand } from './military';
 import { chance, clamp, gauss, pick, rand } from './rng';
 import {
@@ -31,12 +32,24 @@ export function makeLawMotion(s: GameState, lawId: string, proposer: Person, kin
   const l = LAWS[lawId];
   const stance = kind === 'repeal' ? { optimates: -l.stance.optimates, populares: -l.stance.populares, moderates: -l.stance.moderates } : l.stance;
   const support = baseSupport(stance, s);
+  // an oath-bound law (sanctio) is hard to undo
+  if (kind === 'repeal' && s.laws.find((x) => x.id === lawId)?.clauses?.includes('sanctio')) for (const f of FACTIONS) support[f] = clamp(support[f] - 0.12, 0.01, 0.99);
   // the proposer's own faction rallies a little
   support[proposer.faction] = clamp(support[proposer.faction] + 0.06, 0, 1);
-  return {
+  const m: Motion = {
     id: newId(s, 'm'), kind, lawId, title: kind === 'repeal' ? `Repeal the ${l.name}` : `${l.name} — ${l.short}`,
     proposerId: proposer.id, support, route, debateRound: 0, playerSpoke: false, playerLobbied: 0,
   };
+  // NPC proposers draft their bills too
+  if (kind === 'law' && proposer.id !== s.playerId && chance(s, 0.4)) {
+    const liked = clausesFor(lawId).filter((c) => (c.stance[proposer.faction] ?? 0) > 0 || (c.id === 'commission' && proposer.ambition > 0.7));
+    if (liked.length) {
+      const c = pick(s, liked);
+      m.clauses = [c.id];
+      for (const f of FACTIONS) m.support[f] = clamp(m.support[f] + (c.stance[f] ?? 0) * 0.42, 0.01, 0.99);
+    }
+  }
+  return m;
 }
 
 export function makeDecreeMotion(s: GameState, decreeId: string, proposer: Person, params: Record<string, string | number> = {}, titleOverride?: string): Motion {
@@ -367,12 +380,25 @@ export const ARGUMENTS: Record<Argument, { name: string; desc: string; weights: 
 };
 
 /** Chance that a speech lands well. Shown to the player before speaking. */
-export function speechChance(s: GameState, arg: Argument): number {
+export function speechChance(s: GameState, arg: Argument, stance: 'for' | 'against' = 'for'): number {
   const pc = player(s);
   const skill = arg === 'invective' ? (stat(pc, 'oratory') + stat(pc, 'intrigue')) / 2 : stat(pc, 'oratory');
   const seniority = rankOf(s, pc) * 4; // senior men speak earlier and carry more weight
   const base = 0.25 + skill * 0.035 + seniority / 100 + (pc.traits.includes('famed_orator') ? 0.08 : 0);
-  return clamp(base - (s.player.stress > 70 ? 0.1 : 0), 0.08, 0.95);
+  // the mood of the House: persuading men who already lean your way is easy; turning them is hard
+  let mood = 0;
+  const m = s.senate.motion;
+  if (m) {
+    const w = ARGUMENTS[arg].weights;
+    let tot = 0;
+    for (const f of FACTIONS) {
+      const lean = stance === 'for' ? m.support[f] : 1 - m.support[f];
+      mood += (lean - 0.5) * w[f];
+      tot += w[f];
+    }
+    mood = (mood / tot) * 0.5;
+  }
+  return clamp(base + mood - (s.player.stress > 70 ? 0.1 : 0), 0.08, 0.92);
 }
 
 export interface SpeechResult {
@@ -384,7 +410,7 @@ export interface SpeechResult {
 export function speak(s: GameState, stance: 'for' | 'against', arg: Argument): SpeechResult {
   const m = s.senate.motion!;
   const pc = player(s);
-  const p = speechChance(s, arg);
+  const p = speechChance(s, arg, stance);
   const roll = rand(s);
   let quality: SpeechResult['quality'];
   let power: number;
@@ -443,7 +469,31 @@ export function motionStance(m: Motion): Record<Faction, number> {
   if (m.kind === 'decree') return DECREES[m.decreeId!].stance;
   const l = LAWS[m.lawId!];
   if (m.kind === 'repeal') return { optimates: -l.stance.optimates, populares: -l.stance.populares, moderates: -l.stance.moderates };
-  return l.stance;
+  const out = { ...l.stance };
+  for (const c of m.clauses ?? []) for (const f of FACTIONS) out[f] = clamp(out[f] + (CLAUSES[c].stance[f] ?? 0), -1, 1);
+  return out;
+}
+
+/** The people's view of a bill, clauses included (for the assembly vote). */
+export function motionPlebs(m: Motion): number {
+  if (!m.lawId) return 0;
+  const base = LAWS[m.lawId].plebs + (m.clauses ?? []).reduce((a, c) => a + (CLAUSES[c].plebs ?? 0), 0);
+  return m.kind === 'repeal' ? -LAWS[m.lawId].plebs : clamp(base, -1, 1);
+}
+
+/** The proposer writes a clause into his bill: the factions re-weigh it at once. */
+export function amendMotion(s: GameState, clauseId: string): string {
+  const m = s.senate.motion!;
+  const c = CLAUSES[clauseId];
+  m.clauses = [...(m.clauses ?? []), clauseId];
+  const moved: string[] = [];
+  for (const f of FACTIONS) {
+    const d = (c.stance[f] ?? 0) * 0.42;
+    if (!d) continue;
+    m.support[f] = clamp(m.support[f] + d, 0.01, 0.99);
+    moved.push(`${FACTION_NAMES[f]} ${d > 0 ? '+' : ''}${Math.round(d * s.senate.seats[f])} votes`);
+  }
+  return `You add a clause: ${c.name}. ${moved.join(', ')}${c.plebs ? `; the people ${c.plebs > 0 ? 'like' : 'dislike'} it` : ''}.`;
 }
 
 export const LOBBY_COST = 12;
@@ -532,8 +582,7 @@ export function resolveMotion(s: GameState, playerVote: 'for' | 'against' | 'abs
   // Laws must also pass the assembly
   let assemblyNote = '';
   if (m.kind !== 'decree' && m.lawId) {
-    const l = LAWS[m.lawId];
-    const plebs = m.kind === 'repeal' ? -l.plebs : l.plebs;
+    const plebs = motionPlebs(m);
     const proposer = s.people[m.proposerId];
     const popBonus = proposer?.id === s.playerId ? (s.player.popularity - 40) / 200 : 0;
     const assemblyChance = clamp(0.55 + plebs * 0.4 + popBonus, 0.03, 0.97);
@@ -591,8 +640,12 @@ export function enactMotion(s: GameState, m: Motion): void {
   const byPlayer = m.proposerId === s.playerId;
   if (m.kind === 'law' && m.lawId) {
     const l = LAWS[m.lawId];
-    s.laws.push({ id: l.id, enactedYear: s.year, proposerId: m.proposerId });
+    s.laws.push({ id: l.id, enactedYear: s.year, proposerId: m.proposerId, clauses: m.clauses });
     applyWorldDeltas(s, l.onEnact);
+    for (const c of m.clauses ?? []) {
+      const line = CLAUSES[c].onEnact?.(s, byPlayer);
+      if (line) log(s, line, 'good');
+    }
     if (byPlayer) {
       s.stats.lawsPassed++;
       pc.dignitas += 15 + (l.id === 'lex_aqua' ? 25 : 0);
