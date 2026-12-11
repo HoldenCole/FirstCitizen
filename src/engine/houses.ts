@@ -1,0 +1,266 @@
+// The great houses as actors: ancestral expectations on the player's house, and feuds with
+// rival houses that scheme against the player month by month.
+import type { Family, GameState, Person } from './types';
+import { EVENTS, type EventDef } from './events';
+import { ACTIONS } from './actions';
+import { chance, clamp, pick, rand } from './rng';
+import { addOpinion, addRelation, age, hasHeld, log, player, shortName, stat, STAT_NAMES } from './util';
+import { OFFICES } from '../data/offices';
+import * as fx from './effects';
+
+const pct = (p: number) => `${Math.round(p * 100)}%`;
+
+// ————————————————— Expectations of the house —————————————————
+export interface Expectation {
+  office: string;
+  byAge: number;
+  met: boolean;
+  why: string;
+}
+
+const LADDER = ['quaestor', 'praetor', 'consul'];
+const BY_AGE: Record<string, number> = { quaestor: 34, praetor: 43, consul: 47, censor: 56 };
+
+/** What the house expects of its head: to equal his father, and to go one step further if he can. */
+export function houseExpectation(s: GameState): Expectation | undefined {
+  const pc = player(s);
+  const fam = s.families[s.playerFamilyId];
+  const father = pc.fatherId ? s.people[pc.fatherId] : undefined;
+  let idx = fam.prestige >= 50 ? 2 : fam.prestige >= 25 ? 1 : 0;
+  let why = fam.prestige >= 50 ? 'Your house has consuls among its ancestor masks.' : fam.prestige >= 25 ? 'Your house has a name to keep up.' : 'A new house must win its first honours.';
+  if (father) {
+    const fi = LADDER.reduce((best, o, i) => (hasHeld(father, o) ? i : best), -1);
+    if (fi >= idx) {
+      idx = Math.min(LADDER.length - 1, fi);
+      why = `Your father was ${OFFICES[LADDER[fi]].name}. You are expected to equal him.`;
+    }
+  }
+  // once met, the house raises its sights one rung
+  while (idx < LADDER.length && hasHeld(pc, LADDER[idx])) idx++;
+  if (idx >= LADDER.length) return { office: 'consul', byAge: 99, met: true, why: 'You have reached the summit your ancestors dreamed of.' };
+  const office = LADDER[idx];
+  const met = hasHeld(pc, office);
+  if (idx > 0 && hasHeld(pc, LADDER[idx - 1])) why = `Having reached the ${OFFICES[LADDER[idx - 1]].name.toLowerCase()}ship, your house now looks higher.`;
+  return { office, byAge: BY_AGE[office], met, why };
+}
+
+/** January check: honour or shame before the ancestor masks. */
+export function expectationsYearly(s: GameState): void {
+  const pc = player(s);
+  if (pc.exiled || s.era === 'principate') return;
+  const e = houseExpectation(s);
+  if (!e || e.met) return;
+  const a = age(s, pc);
+  const key = `shame_${e.office}`;
+  if (a > e.byAge && (s.flags.lastShame ?? -9999) <= s.year - 3 && (s.flags[key] ?? 0) < 2) {
+    s.flags.lastShame = s.year;
+    s.flags[key] = (s.flags[key] ?? 0) + 1;
+    s.pending.push({ eventId: 'house_disappointed', ctx: { office: e.office, by: e.byAge } });
+  }
+}
+
+// ————————————————— Feuds —————————————————
+export function nemesis(s: GameState): Family | undefined {
+  const id = s.sflags.nemesis;
+  return id ? s.families[id] : undefined;
+}
+
+function headOf(s: GameState, f: Family): Person | undefined {
+  return Object.values(s.people)
+    .filter((p) => p.familyId === f.id && p.alive && p.gender === 'm' && !p.exiled && age(s, p) >= 20)
+    .sort((a, b) => b.dignitas - a.dignitas)[0];
+}
+
+export function feudMonthly(s: GameState): void {
+  if (s.era === 'principate' && s.princepsId === s.playerId) return;
+  const cur = nemesis(s);
+  if (cur) {
+    const head = headOf(s, cur);
+    if (cur.relation > -15 || !head) {
+      delete s.sflags.nemesis;
+      log(s, head ? `The feud with the ${cur.nomen} is laid to rest.` : `The ${cur.nomen} are broken; their feud dies with them.`, 'good');
+      return;
+    }
+    // the rival house schemes
+    if (rand(s) < 0.07 && !s.pending.length) {
+      const opts: string[] = ['feud_clients', 'feud_informer', 'feud_dinner'];
+      if (s.player.candidacy && s.month < 6) opts.push('feud_candidate', 'feud_candidate');
+      if (s.senate.motion?.proposerId === s.playerId) opts.push('feud_bill', 'feud_bill');
+      if (player(s).spouseId) opts.push('feud_rumour');
+      s.pending.push({ eventId: pick(s, opts), ctx: { fam: cur.id, head: head.id } });
+    }
+    return;
+  }
+  // a new feud when a house's hatred passes the point of no return
+  const worst = Object.values(s.families)
+    .filter((f) => !f.isPlayer && f.relation < -30 && headOf(s, f))
+    .sort((a, b) => a.relation - b.relation)[0];
+  if (worst && chance(s, 0.3)) {
+    s.sflags.nemesis = worst.id;
+    s.pending.push({ eventId: 'feud_begins', ctx: { fam: worst.id, head: headOf(s, worst)!.id } });
+  }
+}
+
+export function reconcileChance(s: GameState): number {
+  const f = nemesis(s);
+  if (!f) return 0;
+  return clamp(0.25 + stat(player(s), 'oratory') * 0.02 + (f.relation + 60) / 200, 0.05, 0.8);
+}
+
+export function dirtChance(s: GameState): number {
+  return clamp(0.2 + stat(player(s), 'intrigue') * 0.035, 0.05, 0.9);
+}
+
+const famName = (s: GameState, c: Record<string, string | number>) => s.families[String(c.fam)]?.nomen ?? 'rival';
+const headName = (s: GameState, c: Record<string, string | number>) => (s.people[String(c.head)] ? shortName(s.people[String(c.head)]) : 'their head');
+const alive = (s: GameState, c: Record<string, string | number>) => s.sflags.nemesis === c.fam;
+
+const HOUSE_EVENTS: Record<string, EventDef> = {
+  house_disappointed: {
+    id: 'house_disappointed', image: '🎭', title: () => 'The Masks in the Atrium',
+    text: (s, c) => `Your mother — or the oldest of your kin — stands before the wax masks of your ancestors and says nothing, which is worse than anything she could say. You are past ${c.by} and not yet ${OFFICES[String(c.office)].name}.\n\n${houseExpectation(s)?.why ?? ''}`,
+    options: [
+      { label: 'Swear before the masks to do better.', effect: (s) => fx.join(fx.stress(s, 8), fx.influence(s, 3)) },
+      { label: '“The Republic is not what it was. Honours mean nothing now.”', hint: () => 'Learning check, else lose house prestige', effect: (s) => {
+        if (fx.roll(s, fx.checkChance(s, 'learning', 9))) return `A philosopher's answer, and a fair one. ${fx.stress(s, -3)}`;
+        s.families[s.playerFamilyId].prestige = Math.max(0, s.families[s.playerFamilyId].prestige - 2);
+        return `Word gets around that the head of the house has given up. House prestige −2. ${fx.stress(s, 4)}`;
+      } },
+    ],
+  },
+  feud_begins: {
+    id: 'feud_begins', image: '🗡', title: (s, c) => `Feud with the ${famName(s, c)}`,
+    text: (s, c) => `${headName(s, c)} has sworn, before witnesses, to ruin you. Whatever began it, it is now a blood feud between your houses. The ${famName(s, c)} will use every weapon Rome allows — courts, elections, slander — and a few it does not.\n\nThey will scheme against you until the feud is reconciled or one house is broken.`,
+    options: [
+      { label: 'Let them come.', effect: (s) => fx.join(fx.stress(s, 5), fx.dignitas(s, 2)) },
+      { label: 'Send an olive branch at once.', hint: (s) => `Reconciliation: ${pct(reconcileChance(s))}`, effect: (s, c) => {
+        if (rand(s) < reconcileChance(s)) {
+          addRelation(s, String(c.fam), 30);
+          return `To everyone's surprise, ${headName(s, c)} accepts. The feud is ended before it began.`;
+        }
+        addRelation(s, String(c.fam), -5);
+        return `Your messenger is sent back with his beard shaved off. ${fx.dignitas(s, -3)}`;
+      } },
+    ],
+  },
+  feud_candidate: {
+    id: 'feud_candidate', image: '🗳', valid: (s, c) => alive(s, c) && !!s.player.candidacy, title: (s, c) => `The ${famName(s, c)} Back Your Opponent`,
+    text: (s, c) => `The ${famName(s, c)} have opened their purses for the man running against you. Their clients are telling every tribe that you are a bankrupt, a coward and worse.`,
+    options: [
+      { label: 'Out-canvass them: more handshakes, more promises.', hint: (s) => `${STAT_NAMES.oratory} check: ${pct(fx.checkChance(s, 'oratory', 10))}`, effect: (s) => {
+        if (fx.roll(s, fx.checkChance(s, 'oratory', 10))) { s.player.candidacy!.effort += 2; return `You answer every slander in person. Campaign +2. ${fx.stress(s, 5)}`; }
+        s.flags.rivalOpposed = s.year;
+        return `Their money talks louder. Your election score suffers (−6). ${fx.stress(s, 6)}`;
+      } },
+      { label: 'Match their silver (8,000 denarii).', blocked: (s) => (s.player.money < 8000 ? 'Not enough money' : null), effect: (s) => { s.player.candidacy!.spent += 8000; return `${fx.money(s, -8000)}. Silver meets silver; the effect is cancelled out — but you have spent more on largesse (prosecution risk).`; } },
+      { label: 'Ignore it.', effect: (s) => { s.flags.rivalOpposed = s.year; return 'Your election score suffers (−6).'; } },
+    ],
+  },
+  feud_bill: {
+    id: 'feud_bill', image: '📜', valid: (s, c) => alive(s, c) && s.senate.motion?.proposerId === s.playerId, title: (s, c) => `The ${famName(s, c)} Oppose Your Bill`,
+    text: (s, c) => `${headName(s, c)} is going from house to house the night before the debate, telling senators your bill is a trick. Some of them believe him.`,
+    options: [
+      { label: 'Answer him in the Curia tomorrow.', hint: (s) => `${STAT_NAMES.oratory} check: ${pct(fx.checkChance(s, 'oratory', 10))}`, effect: (s) => {
+        const m = s.senate.motion!;
+        if (fx.roll(s, fx.checkChance(s, 'oratory', 10))) { m.support.moderates = clamp(m.support.moderates + 0.04, 0, 1); return 'You turn his whispers against him. The Moderates warm to your bill.'; }
+        m.support.moderates = clamp(m.support.moderates - 0.07, 0, 1); m.support.optimates = clamp(m.support.optimates - 0.04, 0, 1);
+        return 'He has done his work well. Support for your bill falls.';
+      } },
+      { label: 'Let it go.', effect: (s) => { const m = s.senate.motion!; m.support.moderates = clamp(m.support.moderates - 0.07, 0, 1); return 'Support for your bill falls among the Moderates.'; } },
+    ],
+  },
+  feud_clients: {
+    id: 'feud_clients', image: '🏛', valid: alive, title: (s, c) => `The ${famName(s, c)} Poach Your Clients`,
+    text: (s, c) => `Some of your clients have been seen in the atrium of the ${famName(s, c)} at the morning salutatio. Better gifts, they say. Better prospects.`,
+    options: [
+      { label: 'Match their gifts.', hint: (s) => `Costs ${Math.round(s.player.clients * 8)} denarii`, blocked: (s) => (s.player.money < s.player.clients * 8 ? 'Not enough money' : null), effect: (s) => fx.money(s, -Math.round(s.player.clients * 8)) },
+      { label: 'Let the faithless go.', effect: (s) => fx.clients(s, -Math.round(s.player.clients * 0.12)) },
+    ],
+  },
+  feud_informer: {
+    id: 'feud_informer', image: '👁', valid: alive, title: (s, c) => `A Spy of the ${famName(s, c)}`,
+    text: (s, c) => `Your steward has caught a household slave copying your letters. Under questioning he admits the ${famName(s, c)} paid him.`,
+    options: [
+      { label: 'Feed him false letters and send him back.', hint: (s) => `${STAT_NAMES.intrigue} check: ${pct(fx.checkChance(s, 'intrigue', 10))}`, effect: (s, c) => {
+        if (fx.roll(s, fx.checkChance(s, 'intrigue', 10))) { s.sflags.dirtOn = String(c.fam); return `They swallow every word. And his report back tells you a great deal about THEM: you have evidence for a prosecution. ${fx.influence(s, 4)}`; }
+        s.player.bribeRisk += 10; s.player.repetundaeRisk += 10;
+        return 'He sees through it, and runs. Your enemies now know your secrets (prosecution risk up).';
+      } },
+      { label: 'Sell him in Delos and say nothing.', effect: (s) => { s.player.bribeRisk += 5; return 'He is gone. But how much did he already tell them? (prosecution risk up)'; } },
+    ],
+  },
+  feud_dinner: {
+    id: 'feud_dinner', image: '🍷', valid: alive, title: (s, c) => `Mockery at the ${famName(s, c)} Table`,
+    text: (s, c) => `At a great dinner, ${headName(s, c)} performs an imitation of your walk, your voice and your speeches. The guests laugh until they weep. By morning the whole city has heard.`,
+    options: [
+      { label: 'Laugh it off publicly.', hint: (s) => `${STAT_NAMES.oratory} check: ${pct(fx.checkChance(s, 'oratory', 8))}`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 8)) ? `Your good humour wins the city over. ${fx.popularity(s, 3)}` : `Your laugh sounds forced. ${fx.join(fx.dignitas(s, -4), fx.stress(s, 4))}`) },
+      { label: 'Write a scathing pamphlet in reply.', hint: (s) => `${STAT_NAMES.learning} check: ${pct(fx.checkChance(s, 'learning', 9))}`, effect: (s, c) => { addRelation(s, String(c.fam), -5); return fx.roll(s, fx.checkChance(s, 'learning', 9)) ? `The pamphlet is copied all over Rome. ${fx.join(fx.dignitas(s, 4), fx.popularity(s, 2))}` : `It is clumsy and bitter. ${fx.dignitas(s, -3)}`; } },
+    ],
+  },
+  feud_rumour: {
+    id: 'feud_rumour', image: '🐍', valid: (s, c) => alive(s, c) && !!player(s).spouseId, title: (s, c) => `The ${famName(s, c)} Whisper About Your Wife`,
+    text: (s, c) => `A story is going round the baths: your wife was seen leaving a young man's house at dawn. Everyone knows where it began: with the ${famName(s, c)}.`,
+    options: [
+      { label: 'Stand by her, loudly and publicly.', effect: (s) => { const sp = s.people[player(s).spouseId!]; addOpinion(sp, 10); return fx.join(fx.dignitas(s, -2), fx.stress(s, 4)); } },
+      { label: 'Have the rumour traced back and exposed.', hint: (s) => `${STAT_NAMES.intrigue} check: ${pct(fx.checkChance(s, 'intrigue', 9))}`, effect: (s, c) => {
+        if (fx.roll(s, fx.checkChance(s, 'intrigue', 9))) { const h = s.people[String(c.head)]; if (h) h.dignitas = Math.max(0, h.dignitas - 30); return `The paid gossips confess, naming their patron. It is ${headName(s, c)} who looks small now.`; }
+        return `The trail goes cold, and asking questions only spreads the story further. ${fx.join(fx.dignitas(s, -4), fx.stress(s, 6))}`;
+      } },
+    ],
+  },
+};
+
+Object.assign(EVENTS, HOUSE_EVENTS);
+
+export function nemesisHead(s: GameState): Person | undefined {
+  const f = nemesis(s);
+  return f ? headOf(s, f) : undefined;
+}
+
+/** Applied in candidateScore: a rival house throwing its weight behind your opponent this year. */
+export function rivalOpposition(s: GameState): number {
+  return s.flags.rivalOpposed === s.year ? -6 : 0;
+}
+
+
+ACTIONS.push(
+  {
+    id: 'feud_reconcile', name: 'Seek Reconciliation', category: 'social',
+    desc: 'Send gifts and go-betweens to the head of the house that hates you. Ending a feud is worth a great deal.',
+    visible: (s) => !!nemesis(s),
+    cost: (s) => 3000 + (nemesis(s)?.prestige ?? 0) * 100,
+    blocked: (s) => (s.player.money < 3000 + (nemesis(s)?.prestige ?? 0) * 100 ? 'Not enough money for the gifts.' : null),
+    odds: (s) => reconcileChance(s),
+    run: (s) => {
+      const f = nemesis(s)!;
+      fx.money(s, -(3000 + f.prestige * 100));
+      if (rand(s) < reconcileChance(s)) {
+        addRelation(s, f.id, 25);
+        const h = headOf(s, f);
+        if (h) addOpinion(h, 20);
+        return `${h ? shortName(h) : 'Their head'} receives your gifts with cold courtesy. It is a start. (Relation with the ${f.nomen} +25)`;
+      }
+      addRelation(s, f.id, 4);
+      return `The gifts are accepted; the hatred is not. (Relation with the ${f.nomen} +4)`;
+    },
+  },
+  {
+    id: 'feud_dirt', name: 'Dig for Dirt', category: 'law',
+    desc: 'Set your informants on the rival house: bribed freedmen, old account books, angry provincials. Evidence makes a prosecution of one of them far likelier to succeed.',
+    visible: (s) => !!nemesis(s),
+    blocked: (s) => (s.sflags.dirtOn === s.sflags.nemesis ? 'You already have evidence against them.' : null),
+    odds: (s) => dirtChance(s),
+    run: (s) => {
+      const f = nemesis(s)!;
+      if (rand(s) < dirtChance(s)) {
+        s.sflags.dirtOn = f.id;
+        return `Your informants come back with a ledger of bribes taken. Prosecute any of the ${f.nomen} now and the court will listen.`;
+      }
+      if (chance(s, 0.3)) {
+        addRelation(s, f.id, -8);
+        return `Your man is caught bribing their steward. The ${f.nomen} are enraged. (Relation −8)`;
+      }
+      return 'Nothing useful this month.';
+    },
+  },
+);

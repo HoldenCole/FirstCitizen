@@ -1,6 +1,7 @@
 // Public facade used by the UI and the bot players.
 import './eraEvents';
 import './eraActions';
+import './houses';
 import type { GameState } from './types';
 import { createNewGame, SAVE_VERSION, type NewGameOptions } from './newgame';
 import { endMonth } from './turn';

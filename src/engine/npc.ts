@@ -2,7 +2,7 @@ import type { GameState, Person } from './types';
 import { FEMALE_ORDINALS, GENTES, femaleName } from '../data/names';
 import { chance, clamp, pick, rand, randInt } from './rng';
 import { makePerson } from './newgame';
-import { age, log, player, shortName } from './util';
+import { age, log, player, rankOf, shortName } from './util';
 
 /** Keep the NPC world alive: marriages, births, cousins arriving, wealth drift, grudges. */
 export function npcYearly(s: GameState): void {
@@ -47,6 +47,9 @@ export function npcYearly(s: GameState): void {
     fam.wealth = Math.max(20_000, Math.round(fam.wealth * (1 + (rand(s) - 0.45) * 0.1)));
     // relations slowly cool toward neutral, alliances keep them warm
     fam.relation = clamp(Math.round(fam.relation * 0.95 + (fam.alliance ? 3 : 0)), -100, 100);
+    // great men make enemies: houses of the opposing camp resent a rising rival
+    const pcRank = rankOf(s, player(s));
+    if (pcRank >= 3 && s.player.standing[fam.faction] < -15) fam.relation = clamp(fam.relation - 2 - pcRank / 2, -100, 100);
     // individuals' opinions drift toward their house's relation
     for (const m of members) m.opinion = clamp(Math.round(m.opinion * 0.85 + fam.relation * 0.15), -100, 100);
   }
