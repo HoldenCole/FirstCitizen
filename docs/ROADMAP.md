@@ -215,6 +215,7 @@ Small visual touches that make Rome feel like a place, not a spreadsheet.
 - [ ] A family tree and generated portraits (Phase 5)
 - [x] **Forum rumours:** talk of the Forum drawn from what is actually happening (Phase 12).
 - [x] **Floating UI** (`@floating-ui/dom`): every tooltip in the game (the `data-tip` attributes) is positioned by one shared layer that flips and shifts to stay on screen, works on keyboard focus and on a tap on touch screens; popovers keep clear of the phone's bottom navigation bar.
+- [x] **Compact Actions tab**: actions are one-line rows with their cost and odds; clicking one opens a popover with the description, why it is blocked, and the button. Actions whose every choice is ruled out now say so instead of opening an empty picker; Escape closes any modal.
 - [ ] **Seasons:** the palette and header art shift through the Roman year; festivals marked on the calendar.
 
 ## Quality process

@@ -8,7 +8,7 @@ import { adopt, adoptionCandidates } from './family';
 import { rel } from './religionState';
 import { christianStatus } from './faithState';
 import { pietas, pax } from './religion';
-import { favour } from './faith';
+import { favour, merit } from './faith';
 import { churchRank } from './christianEmpire';
 import { provState } from './provstate';
 import { PROVINCES } from '../data/world';
@@ -16,7 +16,6 @@ import * as fx from './effects';
 
 const req = (label: string, ok: boolean): Req => ({ label, ok });
 const fmt = (n: number) => n.toLocaleString();
-const merit = (s: GameState, d: number) => { s.flags.churchMerit = clamp((s.flags.churchMerit ?? 0) + d, 0, 200); return `Standing in the Church +${d}`; };
 const childrenOf = (s: GameState, g: 'm' | 'f', min: number, max: number): Person[] => player(s).childrenIds.map((id) => s.people[id]).filter((p) => p?.alive && p.gender === g && age(s, p) >= min && age(s, p) <= max);
 const wife = (s: GameState) => { const id = player(s).spouseId; return id ? s.people[id] : undefined; };
 
@@ -58,7 +57,7 @@ const MORE: DecisionDef[] = [
     gate: { paths: ['soldier'], family: ['unmarried'], to: 196 },
     desc: 'A soldier may not marry while he serves. Half the legion has a woman and children in the camp town anyway, and the officers look the other way.',
     cost: () => ({ money: 300 }),
-    run: (s) => fx.join('A house of mud brick in the canabae, and someone waiting in it. On your discharge the marriage can be made lawful', fx.money(s, -300), fx.stress(s, -15)),
+    run: (s) => fx.join('A house of mud brick in the canabae, and someone waiting in it', fx.money(s, -300), fx.stress(s, -15)),
   },
   {
     id: 'sell_leave', name: 'Sell Leave to Your Men', group: 'regular', cooldown: 6,
@@ -92,12 +91,12 @@ const MORE: DecisionDef[] = [
     id: 'latus_clavus', name: 'Ask the Princeps for the Broad Stripe', group: 'personal', once: 'life',
     gate: { paths: ['equestrian'], eras: ['principate'] },
     shown: (s) => !!s.princepsId && s.princepsId !== s.playerId,
-    desc: 'A knight\'s son may wear the senator\'s broad purple stripe only by the emperor\'s grant. With it, the road to the quaestorship and the Senate is open to your house.',
+    desc: 'A knight\'s son may wear the senator\'s broad purple stripe only by the emperor\'s grant. With it, the road to the quaestorship and the Senate is open to your house (+3 in the quaestorian elections, for your heirs too).',
     reqs: (s) => [req(`The senatorial census: 250,000 denarii (${fmt(Math.round(s.player.money))})`, s.player.money >= 250_000), req(`Dignitas ${player(s).dignitas}/40`, player(s).dignitas >= 40)],
     odds: (s) => clamp(0.35 + (s.people[s.princepsId!]?.opinion ?? 0) / 100, 0.1, 0.95),
     run: (s) => {
       const pr = s.people[s.princepsId!];
-      if (rand(s) < clamp(0.35 + pr.opinion / 100, 0.1, 0.95)) { s.flags.latusClavus = 1; return fx.join(`${shortName(pr)} grants it. You wear the broad stripe: the Senate's door is open`, fx.dignitas(s, 20), fx.standing(s, 'optimates', 3)); }
+      if (rand(s) < clamp(0.35 + pr.opinion / 100, 0.1, 0.95)) { s.flags.latusClavus = 1; return fx.join(`${shortName(pr)} grants it. You wear the broad stripe: your house is senatorial in the Princeps' eyes (+3 when you stand for the quaestorship)`, fx.dignitas(s, 20), fx.standing(s, 'optimates', 3)); }
       return fx.join(`${shortName(pr)} says nothing, which means no`, fx.dignitas(s, -3));
     },
   },
@@ -176,7 +175,6 @@ const MORE: DecisionDef[] = [
   },
   {
     id: 'return_negotium', name: 'Return to Public Life', group: 'personal',
-    gate: { paths: ['senator'] },
     shown: (s) => !!s.flags.otium,
     desc: 'Rome needs you, or you need Rome. Come back to the Forum.',
     run: (s) => { delete s.flags.otium; return fx.join('You come back to the Forum. Your friends pretend to be surprised', fx.influence(s, 2)); },

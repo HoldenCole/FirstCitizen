@@ -352,3 +352,20 @@ Eight one-off actions moved here (bots still take them as actions). Locked great
 **Checks:** 15 test files and 44 tests pass (UI only; no engine change). Playwright: a popover from a row near the bottom of the screen stays on screen and closes on a click outside; the Stress tooltip in the top bar flips below instead of off the top; on an iPhone 13 the popover fits with 8px margins and flips above the row instead of under the bottom navigation bar (it first went under it: fixed). No page errors.
 
 **Bug found and fixed:** rows under "Other lives" whose gate was only an age or a year said "Another life". They now give the reason ("From age 25").
+
+## Round 18: compact Actions and a bug hunt
+Actions became compact rows with a click-to-open popover, like Decisions. Then a bug hunt in four parts: an independent code review, an engine fuzz test (104 games in every era, background and faith, taking every open decision and action each month), a browser "monkey" run (about 2,100 popovers opened and 240 actions taken across five starts), and new regression tests.
+
+Found and fixed:
+- Pickers with nothing to pick: Make a Will, Private Games, Buy a Servant, Publicani, Petition for a Post, Join a Cult and Aid the Christians could open with every option ruled out. They now show as blocked, with the reason.
+- A death left the dead man's state behind: the pact, a vow, divine-ancestry and dictator-for-life flags, the signa savings and the dole accumulator now end with him. The broad stripe stays with the house, as the text says.
+- Dole (sportula) client growth was rounded away at small numbers; it now accumulates.
+- Dictator for life now slowly costs Senate favour, as its text always said.
+- A pagan who hid a bishop earned Christian merit; merit is now Christian-only, shared with the faith code.
+- The religion petition shared a cooldown flag with another decision.
+- Policy shocks did not always report the Senate's change in favour.
+- The Broad Stripe's text now gives its real bonus (+3 in quaestorian elections); a camp-wife promise the game never kept was removed; Return to Business no longer needs a senator.
+- Tooltips: moving between two tips with the same text left the bubble on the first; on phones, a tap now decides instead of a phantom hover; a tip whose element vanished is closed.
+- Escape now closes modals.
+
+No crashes or non-finite numbers in the fuzz. A 12-year version of the fuzz stays in the suite (`tests/fuzz.test.ts`). Bots take no decisions, so the balance table is unchanged.

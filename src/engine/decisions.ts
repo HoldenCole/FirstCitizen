@@ -345,7 +345,7 @@ export const DECISIONS: DecisionDef[] = [
     run: (s) => {
       s.flags.dictatorLife = 1;
       history(s, `${shortName(player(s))} was named dictator for life.`);
-      return fx.join('You take the dictatorship without limit of time. The men who voted for it will remember the day', fx.dignitas(s, 80), legions(s, 5), sen(s, -25), world(s, 'stability', -4, 'Stability'), fx.standing(s, 'optimates', -25), 'Conspiracies grow likelier while the Senate hates you');
+      return fx.join('You take the dictatorship without limit of time. The men who voted for it will remember the day', fx.dignitas(s, 80), legions(s, 5), sen(s, -25), world(s, 'stability', -4, 'Stability'), fx.standing(s, 'optimates', -25), 'The Senate\'s favour falls by 0.25 a month while you hold it');
     },
   },
   {
@@ -771,6 +771,11 @@ export function decisionReqs(s: GameState, d: DecisionDef): Req[] {
     const why = a?.blocked?.(s);
     if (why) out.push(req(why, false));
   }
+  if (d.arg && out.every((r) => r.ok)) {
+    let opts: { disabled?: string }[] = [];
+    try { opts = d.arg.options(s); } catch { opts = []; }
+    if (!opts.some((o) => !o.disabled)) out.push(req(opts[0]?.disabled ? `Nothing to choose now: ${opts[0].disabled.replace(/\.$/, '').toLowerCase()}` : 'Nothing to choose from now', false));
+  }
   const c = d.cost?.(s) ?? {};
   if (c.money) out.push(req(`${fmt(c.money)} denarii`, s.player.money >= c.money));
   if (c.influence) out.push(req(`${c.influence} influence`, s.player.influence >= c.influence));
@@ -835,8 +840,17 @@ export function decisionsMonthly(s: GameState): void {
   if (ph === 'porch') pc.dignitas += s.month % 6 === 0 ? 1 : 0;
   // the sportula
   const sp = s.sflags.sportula;
-  if (sp === 'stingy') { s.player.money += Math.round(s.player.clients * 2); s.player.clients = Math.max(0, Math.round(s.player.clients * 0.98)); }
-  if (sp === 'lavish') { s.player.money -= Math.round(s.player.clients * 3); s.player.clients = Math.round(s.player.clients * 1.02 + 0.5); s.player.popularity = Math.min(100, s.player.popularity + 0.2); }
+  if (sp === 'stingy' || sp === 'lavish') {
+    const rate = sp === 'stingy' ? -0.02 : 0.02;
+    s.player.money += Math.round(s.player.clients * (sp === 'stingy' ? 2 : -3));
+    const acc = (s.flags.sportulaAcc ?? 0) + s.player.clients * rate;
+    const whole = Math.trunc(acc);
+    s.player.clients = Math.max(0, s.player.clients + whole);
+    s.flags.sportulaAcc = acc - whole;
+    if (sp === 'lavish') s.player.popularity = Math.min(100, s.player.popularity + 0.2);
+  }
+  // a dictator for life: the Senate never forgives it
+  if (s.flags.dictatorLife && s.princepsId === s.playerId) s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) - 0.25, 0, 100);
   // the co-emperor's armies
   if (s.flags.tetrarchy && s.era === 'principate') for (const w of s.world.wars) w.progress = Math.min(100, w.progress + 0.5);
   // a vow of vengeance

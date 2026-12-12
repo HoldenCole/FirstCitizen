@@ -44,7 +44,8 @@ function place(ref: Element, floating: HTMLElement, arrowEl: HTMLElement | null,
 export function TooltipLayer() {
   const tipRef = useRef<HTMLDivElement>(null);
   const arrowRef = useRef<HTMLDivElement>(null);
-  const [text, setText] = useState<string | null>(null);
+  // the element as well as the text, so moving between two tips with the same text re-anchors it
+  const [tip, setTip] = useState<{ text: string; el: Element } | null>(null);
   const target = useRef<Element | null>(null);
   const stop = useRef<(() => void) | null>(null);
 
@@ -53,10 +54,12 @@ export function TooltipLayer() {
       const t = el.getAttribute('data-tip');
       if (!t) return;
       target.current = el;
-      setText(t);
+      setTip({ text: t, el });
     };
-    const hide = () => { target.current = null; setText(null); };
+    const hide = () => { target.current = null; setTip(null); };
     const over = (e: Event) => {
+      // on touch screens pointerover comes just before pointerdown: let the tap decide (see down)
+      if ((e as PointerEvent).pointerType === 'touch') return;
       const el = (e.target as Element | null)?.closest?.('[data-tip]');
       if (el && el !== target.current) show(el);
       else if (!el && target.current) hide();
@@ -91,14 +94,14 @@ export function TooltipLayer() {
   useLayoutEffect(() => {
     stop.current?.();
     stop.current = null;
-    if (text && target.current && tipRef.current) stop.current = place(target.current, tipRef.current, arrowRef.current, 'top');
+    if (tip && tip.el.isConnected && tipRef.current) stop.current = place(tip.el, tipRef.current, arrowRef.current, 'top');
     return () => { stop.current?.(); stop.current = null; };
-  }, [text]);
+  }, [tip]);
 
-  if (!text) return null;
+  if (!tip) return null;
   return (
     <div class="ftip" role="tooltip" ref={tipRef}>
-      {text}
+      {tip.text}
       <div class="ftip-arrow" ref={arrowRef} />
     </div>
   );
