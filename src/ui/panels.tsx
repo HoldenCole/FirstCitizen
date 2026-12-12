@@ -6,7 +6,8 @@ import { ProvincePanel } from './province';
 import { MOVED_ACTIONS } from '../engine/decisions';
 import { ImperialService } from './imperial';
 import { ACHIEVEMENTS } from '../engine/achievements';
-import { useState } from 'preact/hooks';
+import { useCallback, useState } from 'preact/hooks';
+import { Popover } from './floating';
 import type { GameState } from '../engine/types';
 import { store } from './store';
 import { Bar, Meter, Picker, Portrait, Section, Traits, oddsClass, pct } from './common';
@@ -212,13 +213,43 @@ export function runAction(s: GameState, a: ActionDef, arg?: string) {
   store.commit();
 }
 
+/** Blocked, or open with nothing to choose (every option disabled): the picker would be a dead end. */
+function uiBlocked(s: GameState, a: ActionDef): string | null {
+  const why = actionBlocked(s, a);
+  if (why || !a.arg) return why;
+  const opts = a.arg.options(s);
+  return opts.some((o) => !o.disabled) ? null : opts[0]?.disabled ?? 'Nothing to choose from now.';
+}
+
+/** The details of an action, in a popover when its row is clicked. */
+function ActionDetail({ s, a, onAct }: { s: GameState; a: ActionDef; onAct: () => void }) {
+  const why = uiBlocked(s, a);
+  const cost = a.cost?.(s) ?? 0;
+  const odds = a.odds?.(s);
+  return (
+    <div class="decision-detail">
+      <div class="decision-head"><b>{a.name}</b>{(a.ap ?? 1) > 1 && <span class="tag purple">{a.ap} actions</span>}</div>
+      <p class="small">{a.desc}</p>
+      {why && <p class="small bad">✗ {why}</p>}
+      <div class="decision-foot">
+        {cost > 0 && <span class="tag gold">{fmtMoney(cost)} den.</span>}
+        {odds !== undefined && <span class={`tag ${oddsClass(odds)}`}>{pct(odds)} success</span>}
+        <button class="btn small primary" style={{ marginLeft: 'auto' }} disabled={!!why} onClick={onAct}>{a.arg ? `${a.arg.label.replace(/[?…:]+$/, '')}…` : 'Do it'}</button>
+      </div>
+    </div>
+  );
+}
+
 export function Actions({ s }: { s: GameState }) {
   const [picking, setPicking] = useState<ActionDef | null>(null);
+  const [sel, setSel] = useState<{ a: ActionDef; el: HTMLElement } | null>(null);
+  const close = useCallback(() => setSel(null), []);
   const visible = ACTIONS.filter((a) => !MOVED_ACTIONS.has(a.id) && (!a.visible || a.visible(s)));
+  const act = (a: ActionDef) => { setSel(null); if (a.arg) setPicking(a); else runAction(s, a); };
   return (
     <div>
       <Section title="Actions" latin="Negotia" right={<span class="small">Actions left this month: <b>{s.player.actionsLeft}</b></span>}>
-        <p class="small muted" style={{ marginTop: 0 }}>Each month you have a few actions. Choose well — then end the month. Rare and weighty choices (your will, an earned name, crossing the Rubicon) are on the <a href="#" onClick={(e) => { e.preventDefault(); store.setTab('decisions'); }}>Decisions</a> tab and cost no actions.</p>
+        <p class="small muted" style={{ marginTop: 0 }}>Each month you have a few actions: click one to see what it does, then end the month. <b>●</b> available, <b>○</b> not now. Rare and weighty choices (your will, an earned name, crossing the Rubicon) are on the <a href="#" onClick={(e) => { e.preventDefault(); store.setTab('decisions'); }}>Decisions</a> tab and cost no actions.</p>
       </Section>
       <ProvincePanel s={s} />
       {s.player.soldier && <p class="small muted">While you serve in the ranks, the Forum and the Senate are far away: only camp life is open to you. Your family and estates at home go on without you.</p>}
@@ -226,22 +257,20 @@ export function Actions({ s }: { s: GameState }) {
         const list = visible.filter((a) => a.category === c.id);
         if (!list.length) return null;
         return (
-          <div key={c.id} style={{ marginBottom: 14 }}>
+          <div key={c.id} class="dgroup">
             <h3>{c.name} <span class="latin small">{c.latin}</span></h3>
-            <div class="grid3">
+            <div class="drows">
               {list.map((a) => {
-                const why = actionBlocked(s, a);
+                const why = uiBlocked(s, a);
                 const cost = a.cost?.(s) ?? 0;
                 const odds = a.odds?.(s);
+                const active = sel?.a.id === a.id;
                 return (
-                  <button class="btn action" disabled={!!why} key={a.id} onClick={() => (a.arg ? setPicking(a) : runAction(s, a))}>
-                    <span class="name">{a.name}</span>
-                    <span class="desc">{a.desc}</span>
-                    <span class="meta">
-                      {cost > 0 && <span class="tag gold">{fmtMoney(cost)} den.</span>}
-                      {odds !== undefined && <span class={`tag ${oddsClass(odds)}`}>{pct(odds)} success</span>}
-                    </span>
-                    {why && <span class="why">{why}</span>}
+                  <button class={`drow ${why ? 'locked' : 'open'} ${active ? 'active' : ''}`} key={a.id} aria-expanded={active} onClick={(e) => setSel(active ? null : { a, el: e.currentTarget as HTMLElement })}>
+                    <span class="dot" aria-hidden="true">{why ? '○' : '●'}</span>
+                    <span class="dname">{a.name}</span>
+                    {cost > 0 && <span class="dstate gold">{fmtMoney(cost)}</span>}
+                    {odds !== undefined && <span class={`dstate ${oddsClass(odds)}`}>{pct(odds)}</span>}
                   </button>
                 );
               })}
@@ -249,6 +278,11 @@ export function Actions({ s }: { s: GameState }) {
           </div>
         );
       })}
+      {sel && (
+        <Popover anchor={sel.el} onClose={close} label={sel.a.name}>
+          <ActionDetail s={s} a={sel.a} onAct={() => act(sel.a)} />
+        </Popover>
+      )}
       {picking && picking.arg && (
         <Picker spec={picking.arg} s={s} onClose={() => setPicking(null)} onPick={(v) => { const a = picking; setPicking(null); runAction(s, a, v); }} />
       )}

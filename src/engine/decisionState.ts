@@ -32,6 +32,7 @@ export function decisionElectionParts(s: GameState, office: string): [string, nu
   const centuriate = OFFICES[office]?.assembly === 'centuriate';
   if (pactActive(s) && centuriate) out.push(['The pact of three: your partners\' clients and money', 8]);
   if (s.flags.houseMemoirs) out.push(['Your house\'s memoirs are read', Math.min(4, s.flags.houseMemoirs * 2)]);
+  if (s.flags.latusClavus && office === 'quaestor') out.push(['The broad stripe, by the Princeps\' grant', 3]);
   if (s.sflags.divineAncestor && s.flags.divineBelieved) out.push([`Descended from ${s.sflags.divineAncestor}`, 2]);
   return out;
 }
@@ -63,8 +64,8 @@ export function applyWill(s: GameState, deceasedId: string, estateBefore: number
     s.families[s.playerFamilyId].prestige += 6;
     lines.push('He is laid in his tomb on the Appian Way, where every traveller to Rome reads his name (house prestige +6).');
   }
-  for (const k of ['will_people', 'will_freedom', 'will_princeps', 'transitio', 'vowUntil', 'otium', 'rexSacrorum', 'fertilityUntil', 'latusClavus', `tomb_${deceasedId}`]) delete s.flags[k];
-  delete s.sflags.vowFam; delete s.sflags.vowHead; delete s.sflags.philosophy; delete s.sflags.sportula;
+  for (const k of ['will_people', 'will_freedom', 'will_princeps', 'transitio', 'vowUntil', 'vowPrestige', 'otium', 'rexSacrorum', 'fertilityUntil', 'pactUntil', 'divineLife', 'dictatorLife', 'signaSavings', 'sportulaAcc', `tomb_${deceasedId}`]) delete s.flags[k];
+  delete s.sflags.vowFam; delete s.sflags.vowHead; delete s.sflags.pactWith; delete s.sflags.philosophy; delete s.sflags.sportula;
   if (heir) heir.opinion = 100;
   return lines;
 }

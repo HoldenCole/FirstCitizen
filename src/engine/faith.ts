@@ -34,7 +34,7 @@ export function favour(s: GameState, d: number): string {
   const got = Math.round(r.favour - before);
   return got ? `The Christians' regard for you ${got > 0 ? '+' : ''}${got}` : '';
 }
-const merit = (s: GameState, d: number) => {
+export const merit = (s: GameState, d: number) => {
   if (!isChristian(s)) return '';
   const m = patron(s) === 'peter' && d > 0 ? Math.round(d * 1.25) : d;
   s.flags.churchMerit = clamp((s.flags.churchMerit ?? 0) + m, 0, 200);
@@ -261,7 +261,8 @@ export function policyShock(s: GameState, from: ChristianStatus, to: ChristianSt
     parts.push(`Stability −${Math.round(d * 4 * weak)}`, pax(s, -Math.round(d * 4 * weak)), fx.standing(s, 'optimates', -d * 4), favour(s, d * 15));
     s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) - Math.round(d * 3 * weak), 0, 100);
     s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) - d * 3, 0, 100);
-    if (weak > 0) parts.push(`The legions' loyalty −${Math.round(d * 3 * weak)}`, `The Senate's favour −${d * 3}`);
+    if (weak > 0) parts.push(`The legions' loyalty −${Math.round(d * 3 * weak)}`);
+    parts.push(`The Senate's favour −${d * 3}`);
   } else {
     const strong = share / 10;
     s.world.stability = clamp(s.world.stability - Math.round(-d * 2 * strong), 0, 100);
@@ -337,7 +338,7 @@ ACTIONS.push(
     id: 'petition_religion', name: 'Move the Senate on the Christians', category: 'religion',
     desc: 'The Senate cannot make religious law under the Principate, but it can petition the Princeps, and a consul presiding can make the petition hard to refuse. Ask him to end the persecution and tolerate the Christians, or to enforce the old laws against them.',
     visible: (s) => imperial(s) && player(s).senator && !!reigningPrinceps(s) && rel(s).christians >= 0.2,
-    blocked: (s) => (absMonth(s) - (s.flags.petitionAt ?? -1e6) < 24 ? 'You petitioned the Princeps less than two years ago.' : !s.player.inRome ? 'You must be in Rome.' : null),
+    blocked: (s) => (absMonth(s) - (s.flags.religionPetitionAt ?? -1e6) < 24 ? 'You petitioned the Princeps less than two years ago.' : !s.player.inRome ? 'You must be in Rome.' : null),
     odds: (s) => petitionOdds(s, christianStatus(s) <= 1 ? 'tolerate' : 'persecute'),
     arg: {
       kind: 'route', label: 'Petition for…', options: (s) => {
@@ -349,7 +350,7 @@ ACTIONS.push(
       },
     },
     run: (s, arg) => {
-      s.flags.petitionAt = absMonth(s);
+      s.flags.religionPetitionAt = absMonth(s);
       const pr = reigningPrinceps(s)!;
       const st = christianStatus(s);
       if (arg === 'tolerate') {

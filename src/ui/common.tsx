@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { GameState, Person } from '../engine/types';
 import { TRAITS } from '../data/traits';
 import { age, fullName } from '../engine/util';
@@ -48,6 +48,12 @@ export function Traits({ p }: { p: Person }) {
 }
 
 export function Modal({ children, onClose, wide }: { children: ComponentChildren; onClose?: () => void; wide?: boolean }) {
+  useEffect(() => {
+    if (!onClose) return;
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
+  }, [onClose]);
   return (
     <div class="overlay" onClick={(e) => e.target === e.currentTarget && onClose?.()}>
       <div class="modal" style={wide ? { maxWidth: '820px' } : undefined}>

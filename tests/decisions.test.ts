@@ -3,7 +3,7 @@ import '../src/engine/game';
 import { endMonth } from '../src/engine/game';
 import { createNewGame } from '../src/engine/newgame';
 import { resolveEvent } from '../src/engine/events';
-import { DECISIONS, MOVED_ACTIONS, decisionVisible, gateFails, otherLives, decisionBlocked, decisionReqs, takeDecision, visibleDecisions } from '../src/engine/decisions';
+import { DECISIONS, MOVED_ACTIONS, decisionVisible, decisionsMonthly, gateFails, otherLives, decisionBlocked, decisionReqs, takeDecision, visibleDecisions } from '../src/engine/decisions';
 import { eligibility, candidateScore } from '../src/engine/elections';
 import { currentHeir, playerDies } from '../src/engine/family';
 import { moreDecisionsMonthly } from '../src/engine/decisionsMore';
@@ -188,5 +188,26 @@ describe('decisions', () => {
     expect(sol.player.money).toBe(500);
     sol.player.soldier = undefined; moreDecisionsMonthly(sol);
     expect(sol.player.money).toBe(1100);
+  });
+
+  it('review fixes: a dead man\'s pact and godhood die with him; pagans earn no Church standing; small doles still move', () => {
+    const s = game('catiline'); clear(s);
+    makeSon(s, 20);
+    s.flags.pactUntil = s.year * 12 + s.month + 40; s.sflags.pactWith = 'x,y'; s.flags.divineLife = 1;
+    playerDies(s, 'of a fever');
+    expect(s.flags.pactUntil).toBeUndefined();
+    expect(s.flags.divineLife).toBeUndefined();
+    const pg = cng({ praenomen: 'Gaius', nomen: 'Vibius', background: 'nobilis', seed: 5, scenario: 'diocletian', faith: 'pagan' }); clear(pg);
+    expect(decisionVisible(pg, D('hide_bishop'))).toBe(true);
+    for (let i = 0; i < 6; i++) { pg.player.decisions = {}; takeDecision(pg, 'hide_bishop'); }
+    expect(pg.flags.churchMerit ?? 0).toBe(0);
+    const d = game(); clear(d);
+    d.player.clients = 10; d.sflags.sportula = 'lavish'; d.player.money = 50_000;
+    for (let m = 0; m < 12; m++) decisionsMonthly(d);
+    expect(d.player.clients).toBeGreaterThanOrEqual(12);
+    expect(d.player.clients).toBeLessThanOrEqual(13);
+    // a man in retirement who has lost his seat can still come back
+    d.flags.otium = 1; player(d).senator = false;
+    expect(decisionVisible(d, D('return_negotium'))).toBe(true);
   });
 });
