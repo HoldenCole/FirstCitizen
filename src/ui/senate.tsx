@@ -7,7 +7,7 @@ import {
 } from '../engine/senate';
 import { DECREES, LAWS } from '../data/laws';
 import { CLAUSES, clausesFor } from '../data/clauses';
-import { MONTHS } from '../data/world';
+import { monthsFor } from '../data/world';
 import { debtorSenators, kinSenators, player, shortName, yearLabel, rankOf, stat } from '../engine/util';
 import { OFFICES } from '../data/offices';
 import { Magistrates, SenateSeats } from './curia';
@@ -52,7 +52,7 @@ export function Senate({ s }: { s: GameState }) {
         <div class="card hl">
           <div class="spread">
             <div>
-              <div class="small muted">{MONTHS[s.month]} {yearLabel(s.year)} · {m.route === 'tribal' ? 'Before the Plebeian Council' : 'Before the Senate'}</div>
+              <div class="small muted">{monthsFor(s.year)[s.month]} {yearLabel(s.year)} · {m.route === 'tribal' ? 'Before the Plebeian Council' : 'Before the Senate'}</div>
               <h3 style={{ fontSize: '1.15rem', marginBottom: 2 }}>{m.title}</h3>
               <div class="small">Proposed by {m.proposerId === s.playerId ? <b>you</b> : shortName(s.people[m.proposerId])}{s.people[m.proposerId] && m.proposerId !== s.playerId ? ` (${FACTION_NAMES[s.people[m.proposerId].faction]})` : ''}</div>
             </div>
@@ -226,7 +226,7 @@ export function Senate({ s }: { s: GameState }) {
           <thead><tr><th>Date</th><th>Motion</th><th>Result</th></tr></thead>
           <tbody>
             {s.senate.history.slice(0, 20).map((h, i) => (
-              <tr key={i}><td class="small">{MONTHS[h.month].slice(0, 3)} {yearLabel(h.year)}</td><td>{h.title}</td><td class={h.passed ? 'good' : 'bad'}>{h.passed ? 'Passed' : 'Failed'} {h.votes[0] + h.votes[1] > 0 ? `${h.votes[0]}–${h.votes[1]}` : ''}</td></tr>
+              <tr key={i}><td class="small">{monthsFor(h.year)[h.month].slice(0, 3)} {yearLabel(h.year)}</td><td>{h.title}</td><td class={h.passed ? 'good' : 'bad'}>{h.passed ? 'Passed' : 'Failed'} {h.votes[0] + h.votes[1] > 0 ? `${h.votes[0]}–${h.votes[1]}` : ''}</td></tr>
             ))}
           </tbody>
         </table>

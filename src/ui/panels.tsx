@@ -14,14 +14,14 @@ import { Bar, Meter, Picker, Portrait, Section, Traits, oddsClass, pct } from '.
 import { ACTIONS, actionBlocked, performAction, declareCandidacy, withdrawCandidacy, upkeepPerMonth, buyProperty, canBuyProperty, sellProperty, repairProperty, repairCost, type ActionCategory, type ActionDef } from '../engine/actions';
 import { STAT_KEYS, STAT_NAMES, STAT_LATIN, age, fmtMoney, fullName, player, rankOf, stat, netWorth, hasHeld, propertyValue, seatsFor, yearLabel, signed, gentes } from '../engine/util';
 import { ELECTED_OFFICES, OFFICES, RANKS, ELECTION_MONTH, DECLARE_BY_MONTH } from '../data/offices';
-import { MONTHS, PROPERTY_TYPES } from '../data/world';
+import { monthsFor, PROPERTY_TYPES } from '../data/world';
 import { houseExpectation, nemesis, nemesisHead } from '../engine/houses';
 import { candidateScore, eligibility, projectedWinChance, projectRace, winChance } from '../engine/elections';
 import { propertyCapacity, stabilityTarget } from '../engine/turn';
 import { highestTitle, legacyScore } from '../engine/family';
 import { ERA_NAMES } from '../engine/era';
 import { FACTION_NAMES } from '../engine/senate';
-import { lawEnacted, shortName } from '../engine/util';
+import { lawEnacted, lastHeld, shortName } from '../engine/util';
 
 // ————————————————— Overview —————————————————
 export function Overview({ s }: { s: GameState }) {
@@ -30,8 +30,17 @@ export function Overview({ s }: { s: GameState }) {
   const fam = s.families[s.playerFamilyId];
   const r = rankOf(s, pc);
   const goals = nextGoals(s);
+  const goalsCard = (cls: string) => (
+    <div class={`card hl ${cls}`}>
+      <h3>What next?</h3>
+      <ul style={{ margin: 0, paddingLeft: 18 }}>
+        {goals.map((g, i) => <li key={i}>{g}</li>)}
+      </ul>
+    </div>
+  );
   return (
     <div>
+      {goalsCard('mobile-only')}
       <Section title={fullName(pc)} latin={RANKS[r].latin}>
         <div class="grid2">
           <div class="card">
@@ -69,12 +78,7 @@ export function Overview({ s }: { s: GameState }) {
         </div>
       </Section>
       <div class="grid2">
-        <div class="card hl">
-          <h3>What next?</h3>
-          <ul style={{ margin: 0, paddingLeft: 18 }}>
-            {goals.map((g, i) => <li key={i}>{g}</li>)}
-          </ul>
-        </div>
+        {goalsCard('desktop-only')}
         <div class="card">
           <h3>The Republic</h3>
           <div class="small muted">{ERA_NAMES[s.era]}</div>
@@ -137,7 +141,7 @@ function HouseAmbitions({ s }: { s: GameState }) {
         </div>
       )}
       <div class="small">
-        <b>Blood feud:</b> {foe ? <><span class="bad">the {foe.nomen}</span>{head ? `, led by ${shortName(head)}` : ''} (relation {Math.round(foe.relation)}). They scheme against you; reconcile or dig for dirt (Actions).</> : <span class="muted">none. A house that comes to hate you (relation below −30) may swear a feud.</span>}
+        <b>Blood feud:</b> {foe ? <><span class="bad">the {gentes(foe.nomen)}</span>{head ? `, led by ${shortName(head)}` : ''} (relation {Math.round(foe.relation)}). They scheme against you; reconcile or dig for dirt (Actions).</> : <span class="muted">none. A house that comes to hate you (relation below −30) may swear a feud.</span>}
       </div>
     </div>
   );
@@ -170,13 +174,15 @@ export function nextGoals(s: GameState): string[] {
     ? (p.soldier.unit === 'auxilia' ? 'You are not a Roman citizen. Six campaigns earn the diploma; a centurion\'s staff earns it sooner, and a crown for valour may.' : 'You are not a Roman citizen. Four campaigns as a centurion earn it; a crown for valour may; so might a law, or a war.')
     : 'You are not a Roman citizen, so you cannot stand for office. Petition for the citizenship (Actions, Self) with a great patron behind you.');
   if (p.staffPost) out.push(`You serve abroad as ${p.staffPost.role} in ${PROVINCES[p.staffPost.province]?.name}. Serve the governor well; you return in January.`);
-  if (p.candidacy) out.push(`You are standing for ${OFFICES[p.candidacy.office].name}. Election in ${MONTHS[ELECTION_MONTH]} — canvass, win endorsements, maybe spread some silver. Win chance ≈ ${pct(winChance(s, p.candidacy.office))}.`);
+  const curb = s.laws.find((l) => l.id === 'lex_tribunicia_limit');
+  if (curb && (lastHeld(pc, 'tribune_plebs') ?? -9999) >= curb.enactedYear) out.push('As a former tribune you are barred from every higher office by the Lex de Tribunicia Potestate: your road through the magistracies is closed unless the law is repealed. Influence, wealth, the courts, your heirs and the Decisions tab are still open to you.');
+  if (p.candidacy) out.push(`You are standing for ${OFFICES[p.candidacy.office].name}. Election in ${monthsFor(s.year)[ELECTION_MONTH]} — canvass, win endorsements, maybe spread some silver. Win chance ≈ ${pct(winChance(s, p.candidacy.office))}.`);
   else if (s.month <= DECLARE_BY_MONTH && !pc.exiled && !p.command) {
     const el = ELECTED_OFFICES.filter((o) => eligibility(s, pc, o).ok);
-    if (el.length) out.push(`You may declare candidacy for ${el.map((o) => OFFICES[o].name).join(', ')} (Career page) before ${MONTHS[DECLARE_BY_MONTH + 1]}.`);
+    if (el.length) out.push(`You may declare candidacy for ${el.map((o) => OFFICES[o].name).join(', ')} (Career page) before ${monthsFor(s.year)[DECLARE_BY_MONTH + 1]}.`);
   } else if (!pc.exiled && !p.command) {
     const next = ELECTED_OFFICES.filter((o) => eligibility(s, pc, o, s.year + 1).ok);
-    if (next.length) out.push(`Next year you may stand for ${next.map((o) => OFFICES[o].name).join(', ')}. Declare on the Career page between ${MONTHS[0]} and ${MONTHS[DECLARE_BY_MONTH]}; build dignitas and clients meanwhile.`);
+    if (next.length) out.push(`Next year you may stand for ${next.map((o) => OFFICES[o].name).join(', ')}. Declare on the Career page between ${monthsFor(s.year)[0]} and ${monthsFor(s.year)[DECLARE_BY_MONTH]}; build dignitas and clients meanwhile.`);
   }
   if (pc.senator && s.senate.motion && p.inRome) out.push(`The Senate is debating "${s.senate.motion.title}". Speak and vote on the Senate page.`);
   if (!pc.spouseId && a >= 18) out.push('You are unmarried. A good marriage brings a dowry, an alliance and heirs (Family page).');
@@ -249,7 +255,7 @@ export function Actions({ s }: { s: GameState }) {
   return (
     <div>
       <Section title="Actions" latin="Negotia" right={<span class="small">Actions left this month: <b>{s.player.actionsLeft}</b></span>}>
-        <p class="small muted" style={{ marginTop: 0 }}>Each month you have a few actions: click one to see what it does, then end the month. <b>●</b> available, <b>○</b> not now. Rare and weighty choices (your will, an earned name, crossing the Rubicon) are on the <a href="#" onClick={(e) => { e.preventDefault(); store.setTab('decisions'); }}>Decisions</a> tab and cost no actions.</p>
+        <p class="small muted" style={{ marginTop: 0 }}>Each month you have a few actions: choose one to see what it does, then end the month. <b>●</b> available, <b>○</b> not now. Rare and weighty choices (your will, an earned name, crossing the Rubicon) are on the <a href="#" onClick={(e) => { e.preventDefault(); store.setTab('decisions'); }}>Decisions</a> tab and cost no actions.</p>
       </Section>
       <ProvincePanel s={s} />
       {s.player.soldier && <p class="small muted">While you serve in the ranks, the Forum and the Senate are far away: only camp life is open to you. Your family and estates at home go on without you.</p>}
@@ -313,11 +319,11 @@ export function Career({ s }: { s: GameState }) {
           </div>
         </div>
         <div class="card">
-          <h3>Elections — {MONTHS[ELECTION_MONTH]} {yearLabel(s.year)}</h3>
+          <h3>Elections — {monthsFor(s.year)[ELECTION_MONTH]} {yearLabel(s.year)}</h3>
           {cand ? (
             <ElectionRace s={s} office={cand.office} />
           ) : (
-            <p class="small">{canDeclare ? 'Declare your candidacy for an office below. Candidates must declare by the end of ' + MONTHS[DECLARE_BY_MONTH] + '.' : s.month > DECLARE_BY_MONTH ? `Declarations for this year have closed. Candidacies open again in ${MONTHS[0]}.` : pc.exiled ? 'Exiles may not stand for office.' : s.player.command ? 'You cannot canvass while governing a province.' : ''}</p>
+            <p class="small">{canDeclare ? 'Declare your candidacy for an office below. Candidates must declare by the end of ' + monthsFor(s.year)[DECLARE_BY_MONTH] + '.' : s.month > DECLARE_BY_MONTH ? `Declarations for this year have closed. Candidacies open again in ${monthsFor(s.year)[0]}.` : pc.exiled ? 'Exiles may not stand for office.' : s.player.command ? 'You cannot canvass while governing a province.' : ''}</p>
           )}
         </div>
       </div>
@@ -340,7 +346,7 @@ export function Career({ s }: { s: GameState }) {
                   <td class="small">{pc.currentOffice === o ? <span class="tag gold">Holding now</span> : held.length ? <span class="tag green">Held {held.join(', ')}</span> : el.ok ? <span class="tag green">Eligible</span> : <span class="muted">{el.reasons[0]}</span>}
                     {tribTrap && <div class="bad small">Warning: under the law curbing the tribunes, ex-tribunes are barred from higher office.</div>}</td>
                   <td>{canDeclare && el.ok && o !== 'censor' && (
-                    <button class="btn small primary" data-tip={`Chance as things stand: ${pct(winChance(s, o))}\nWith a full campaign (canvassing, an endorsement): ~${pct(projectedWinChance(s, o))}`} onClick={() => { store.toast(declareCandidacy(s, o)); store.commit(); }}>Stand · {pct(winChance(s, o))} → {pct(projectedWinChance(s, o))}</button>
+                    <button class="btn small primary" data-tip={`Chance as things stand: ${pct(winChance(s, o))}\nWith a full campaign (canvassing, an endorsement): ~${pct(projectedWinChance(s, o))}`} onClick={() => { if (o === 'tribune_plebs' && lawEnacted(s, 'lex_tribunicia_limit') && !window.confirm('The Lex de Tribunicia Potestate is in force: if you serve as tribune, you can never hold a higher office (quaestor, aedile, praetor, consul). Stand anyway?')) return; store.toast(declareCandidacy(s, o)); store.commit(); }}>Stand · {pct(winChance(s, o))} → {pct(projectedWinChance(s, o))}</button>
                   )}{canDeclare && el.ok && o === 'censor' && <button class="btn small primary" onClick={() => { store.toast(declareCandidacy(s, o)); store.commit(); }}>Stand</button>}</td>
                 </tr>
               );
@@ -483,7 +489,7 @@ export function Chronicle({ s }: { s: GameState }) {
       } />
       <div class="card">
         {entries.slice(0, 400).map((l, i) => (
-          <div class={`log-entry ${l.kind}`} key={i}><span class="d">{MONTHS[l.month].slice(0, 3)} {yearLabel(l.year)}</span>{l.text}</div>
+          <div class={`log-entry ${l.kind}`} key={i}><span class="d">{monthsFor(l.year)[l.month].slice(0, 3)} {yearLabel(l.year)}</span>{l.text}</div>
         ))}
       </div>
     </div>
@@ -504,7 +510,7 @@ export function SideLog({ s }: { s: GameState }) {
     <div>
       <h3>Recent Events</h3>
       {entries.slice(0, 30).map(({ l, n }, i) => (
-        <div class={`log-entry ${l.kind}`} key={i}><span class="d">{MONTHS[l.month].slice(0, 3)} {yearLabel(l.year)}</span>{n > 1 ? <b>×{n} </b> : null}{l.text}</div>
+        <div class={`log-entry ${l.kind}`} key={i}><span class="d">{monthsFor(l.year)[l.month].slice(0, 3)} {yearLabel(l.year)}</span>{n > 1 ? <b>×{n} </b> : null}{l.text}</div>
       ))}
     </div>
   );

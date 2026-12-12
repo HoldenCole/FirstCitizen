@@ -62,6 +62,38 @@ export const GENTES: GensDef[] = [
   { nomen: 'Didius', cognomina: [], patrician: false, faction: 'moderates', prestige: 20, wealth: 200_000, praenomina: ['Titus', 'Gaius'] },
   { nomen: 'Memmius', cognomina: ['Gemellus'], patrician: false, faction: 'populares', prestige: 20, wealth: 200_000, praenomina: ['Gaius', 'Lucius'] },
 ];
+// The senate of the early Empire (AD 14-199): a few surviving old houses beside the new men of Italy,
+// Spain and Gaul whom the emperors raised. The individuals generated from them are fictional.
+export const EARLY_IMPERIAL_GENTES: GensDef[] = [
+  { nomen: 'Calpurnius', cognomina: ['Piso', 'Frugi', 'Agricola'], patrician: false, faction: 'optimates', prestige: 80, wealth: 1_500_000, praenomina: ['Lucius', 'Gaius', 'Gnaeus'] },
+  { nomen: 'Valerius', cognomina: ['Messalla', 'Asiaticus', 'Festus'], patrician: true, faction: 'optimates', prestige: 80, wealth: 1_200_000, praenomina: ['Marcus', 'Decimus', 'Lucius'] },
+  { nomen: 'Acilius', cognomina: ['Glabrio', 'Aviola', 'Rufus'], patrician: true, faction: 'optimates', prestige: 75, wealth: 1_000_000, praenomina: ['Manius', 'Marcus', 'Gaius'] },
+  { nomen: 'Cornelius', cognomina: ['Lentulus', 'Dolabella', 'Fuscus', 'Tacitus'], patrician: true, faction: 'optimates', prestige: 75, wealth: 900_000, praenomina: ['Publius', 'Gnaeus', 'Servius'] },
+  { nomen: 'Junius', cognomina: ['Rusticus', 'Mauricus', 'Blaesus'], patrician: false, faction: 'optimates', prestige: 60, wealth: 600_000, praenomina: ['Quintus', 'Lucius', 'Decimus'] },
+  { nomen: 'Licinius', cognomina: ['Sura', 'Mucianus', 'Nepos'], patrician: false, faction: 'moderates', prestige: 65, wealth: 1_300_000, praenomina: ['Lucius', 'Gaius', 'Marcus'] },
+  { nomen: 'Pompeius', cognomina: ['Falco', 'Paulinus', 'Longinus'], patrician: false, faction: 'moderates', prestige: 55, wealth: 700_000, praenomina: ['Quintus', 'Gnaeus', 'Aulus'] },
+  { nomen: 'Sosius', cognomina: ['Senecio', 'Priscus'], patrician: false, faction: 'moderates', prestige: 55, wealth: 700_000, praenomina: ['Quintus', 'Gaius'] },
+  { nomen: 'Neratius', cognomina: ['Priscus', 'Marcellus', 'Pansa'], patrician: false, faction: 'moderates', prestige: 55, wealth: 800_000, praenomina: ['Lucius', 'Marcus', 'Gaius'] },
+  { nomen: 'Arrius', cognomina: ['Antoninus', 'Varus', 'Aper'], patrician: false, faction: 'moderates', prestige: 55, wealth: 900_000, praenomina: ['Gnaeus', 'Quintus', 'Lucius'] },
+  { nomen: 'Annius', cognomina: ['Verus', 'Libo', 'Gallus'], patrician: false, faction: 'moderates', prestige: 55, wealth: 1_000_000, praenomina: ['Marcus', 'Lucius', 'Appius'] },
+  { nomen: 'Minicius', cognomina: ['Fundanus', 'Natalis', 'Acilianus'], patrician: false, faction: 'moderates', prestige: 45, wealth: 500_000, praenomina: ['Gaius', 'Lucius', 'Quintus'] },
+  { nomen: 'Plinius', cognomina: ['Secundus', 'Caecilius'], patrician: false, faction: 'moderates', prestige: 40, wealth: 600_000, praenomina: ['Gaius', 'Lucius'] },
+  { nomen: 'Bruttius', cognomina: ['Praesens', 'Crispinus'], patrician: false, faction: 'moderates', prestige: 45, wealth: 500_000, praenomina: ['Gaius', 'Lucius'] },
+  { nomen: 'Iulius', cognomina: ['Frontinus', 'Ursus', 'Servianus', 'Agricola'], patrician: false, faction: 'populares', prestige: 55, wealth: 700_000, praenomina: ['Sextus', 'Lucius', 'Gnaeus'] },
+  { nomen: 'Fabius', cognomina: ['Iustus', 'Valens', 'Fabullus'], patrician: false, faction: 'populares', prestige: 45, wealth: 500_000, praenomina: ['Lucius', 'Quintus', 'Marcus'] },
+  { nomen: 'Glitius', cognomina: ['Agricola', 'Gallus'], patrician: false, faction: 'populares', prestige: 40, wealth: 400_000, praenomina: ['Quintus', 'Publius'] },
+  { nomen: 'Vettulenus', cognomina: ['Civica', 'Cerialis'], patrician: false, faction: 'populares', prestige: 40, wealth: 400_000, praenomina: ['Sextus', 'Gaius'] },
+  { nomen: 'Catilius', cognomina: ['Severus', 'Longus'], patrician: false, faction: 'populares', prestige: 40, wealth: 450_000, praenomina: ['Lucius', 'Gnaeus'] },
+  { nomen: 'Petronius', cognomina: ['Turpilianus', 'Niger', 'Secundus'], patrician: false, faction: 'populares', prestige: 45, wealth: 600_000, praenomina: ['Publius', 'Titus', 'Gaius'] },
+  { nomen: 'Ummidius', cognomina: ['Quadratus', 'Durmius'], patrician: false, faction: 'moderates', prestige: 45, wealth: 600_000, praenomina: ['Gaius', 'Marcus'] },
+  { nomen: 'Verginius', cognomina: ['Rufus', 'Capito'], patrician: false, faction: 'optimates', prestige: 45, wealth: 500_000, praenomina: ['Lucius', 'Titus'] },
+  { nomen: 'Cocceius', cognomina: ['Nerva', 'Balbus'], patrician: false, faction: 'optimates', prestige: 55, wealth: 600_000, praenomina: ['Marcus', 'Lucius'] },
+  { nomen: 'Salvius', cognomina: ['Otho', 'Liberalis', 'Iulianus'], patrician: false, faction: 'populares', prestige: 45, wealth: 600_000, praenomina: ['Lucius', 'Marcus', 'Gaius'] },
+  { nomen: 'Antistius', cognomina: ['Vetus', 'Rusticus', 'Adventus'], patrician: false, faction: 'moderates', prestige: 45, wealth: 500_000, praenomina: ['Lucius', 'Gaius', 'Quintus'] },
+  { nomen: 'Javolenus', cognomina: ['Priscus'], patrician: false, faction: 'moderates', prestige: 35, wealth: 300_000, praenomina: ['Gaius', 'Lucius'] },
+  { nomen: 'Statilius', cognomina: ['Taurus', 'Corvinus'], patrician: false, faction: 'optimates', prestige: 50, wealth: 800_000, praenomina: ['Titus', 'Sisenna'] },
+  { nomen: 'Aemilius', cognomina: ['Lepidus', 'Paullus', 'Iuncus'], patrician: true, faction: 'optimates', prestige: 65, wealth: 600_000, praenomina: ['Marcus', 'Lucius'] },
+];
 // The senatorial aristocracy of the late Empire (from AD 200): new families risen through the
 // emperors' service beside a few old names, mostly Italian and African, very rich, and in time
 // Christian. The individuals generated from them are fictional.
@@ -98,9 +130,9 @@ export const LATE_GENTES: GensDef[] = [
 ];
 
 /** the houses of Rome in a given year */
-export const gentesFor = (year: number): GensDef[] => (year >= 200 ? LATE_GENTES : GENTES);
+export const gentesFor = (year: number): GensDef[] => (year >= 200 ? LATE_GENTES : year >= 14 ? EARLY_IMPERIAL_GENTES : GENTES);
 /** a house's definition, in either age */
-export const gensOf = (nomen: string): GensDef | undefined => GENTES.find((x) => x.nomen === nomen) ?? LATE_GENTES.find((x) => x.nomen === nomen);
+export const gensOf = (nomen: string, year?: number): GensDef | undefined => (year !== undefined ? gentesFor(year).find((x) => x.nomen === nomen) : undefined) ?? GENTES.find((x) => x.nomen === nomen) ?? EARLY_IMPERIAL_GENTES.find((x) => x.nomen === nomen) ?? LATE_GENTES.find((x) => x.nomen === nomen);
 
 
 /** Nomina offered to the player for a new house when not picking an existing gens. */

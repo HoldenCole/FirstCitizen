@@ -6,7 +6,7 @@ import { EVENTS, cleanPending, resolveEvent, optionLabel } from '../engine/event
 import { BACKGROUNDS } from '../engine/newgame';
 import { SCENARIOS, scenarioOf, DEFAULT_SCENARIO } from '../data/scenarios';
 import { PRAENOMINA_M, PLAYER_NOMINA, COGNOMINA_NEW } from '../data/names';
-import { MONTHS } from '../data/world';
+import { monthsFor } from '../data/world';
 import { TRAITS, BIRTH_TRAITS } from '../data/traits';
 import { FESTIVALS } from '../engine/religionState';
 import { auc, fmtMoney, player, yearLabel, rankOf, fullName } from '../engine/util';
@@ -58,9 +58,9 @@ function TitleScreen() {
       <div class="title-screen">
         <div class="title-card">
           <h1>FIRST CITIZEN</h1>
-          <div class="sub">A life in the Roman Republic</div>
+          <div class="sub">{saved.era === 'principate' ? 'A life in the Roman Empire' : 'A life in the Roman Republic'}</div>
           <div class="card" style={{ textAlign: 'center' }}>
-            <p>Continue as <b>{fullName(player(saved))}</b>, {RANKS[rankOf(saved, player(saved))].name}, {MONTHS[saved.month]} {yearLabel(saved.year)}?</p>
+            <p>Continue as <b>{fullName(player(saved))}</b>, {RANKS[rankOf(saved, player(saved))].name}, {monthsFor(saved.year)[saved.month]} {yearLabel(saved.year)}?</p>
             <div class="row" style={{ justifyContent: 'center' }}>
               <button class="btn primary" onClick={() => store.setGame(saved)}>Continue</button>
               <button class="btn" onClick={() => setMode('new')}>New Game</button>
@@ -119,7 +119,7 @@ function NewGame({ onBack }: { onBack?: () => void }) {
           {SCENARIOS.map((x) => (
             <button class={`btn scen-option ${scen === x.id ? 'sel' : ''}`} key={x.id} onClick={() => pickScen(x.id)}>
               <b>{x.name}</b>
-              <div class="small muted">{x.year < 0 ? `${-x.year} BC` : `AD ${x.year}`}</div>
+              <div class="small muted">{x.year < 0 ? `${-x.year} BC` : `AD ${x.year}`}{x.id === DEFAULT_SCENARIO ? ' · best first game' : ''}</div>
             </button>
           ))}
         </div>
@@ -167,7 +167,7 @@ function NewGame({ onBack }: { onBack?: () => void }) {
             <button class={`btn ${diff === d ? 'primary' : ''}`} key={d} onClick={() => setDiff(d)}>{d === 'easy' ? 'Easy — Fortuna smiles' : d === 'normal' ? 'Normal' : 'Hard — Rome is cruel'}</button>
           ))}
         </div>
-        <div class="row" style={{ marginTop: 20, justifyContent: 'center' }}>
+        <div class="row begin-bar" style={{ marginTop: 20, justifyContent: 'center' }}>
           {onBack && <button class="btn" onClick={onBack}>Back</button>}
           <button class="btn primary" style={{ fontSize: 18, padding: '10px 28px' }} disabled={!nomen.trim()} onClick={() => {
             const nm = nomen.trim().replace(/^./, (c) => c.toUpperCase());
@@ -194,7 +194,7 @@ function GameScreen({ s }: { s: GameState }) {
     const before = p.money;
     const rep = endMonth(s, st.vote);
     st.vote = 'abstain';
-    if (!s.gameOver) st.toast(`${MONTHS[s.month]} ${yearLabel(s.year)}. Income +${fmtMoney(rep.income)}, upkeep −${fmtMoney(rep.upkeep)} (net ${fmtMoney(p.money - before)}).`);
+    if (!s.gameOver) st.toast(`${monthsFor(s.year)[s.month]} ${yearLabel(s.year)}. Income +${fmtMoney(rep.income)}, upkeep −${fmtMoney(rep.upkeep)} (net ${fmtMoney(p.money - before)}).`);
     st.commit();
   };
   const badges: Partial<Record<Tab, number>> = {
@@ -206,7 +206,7 @@ function GameScreen({ s }: { s: GameState }) {
     <div class="app">
       <div class="topbar">
         <span class="brand" onClick={() => setMenu(true)} title="Menu">FIRST CITIZEN ☰</span>
-        <span class="date">{MONTHS[s.month]} {yearLabel(s.year)} <span class="auc">AUC {auc(s.year)}</span><NextFestival month={s.month} /></span>
+        <span class="date">{monthsFor(s.year)[s.month]} {yearLabel(s.year)} <span class="auc">AUC {auc(s.year)}</span><NextFestival month={s.month} /></span>
         <div class="res">
           <Res lbl="Denarii" val={fmtMoney(p.money)} tip="Your cash. Income and upkeep are settled at the end of each month." bad={p.money < 0} />
           <Res lbl="Dignitas" val={String(pc.dignitas)} tip="Prestige — your standing among the Roman elite." />

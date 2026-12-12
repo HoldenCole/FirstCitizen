@@ -5,7 +5,7 @@
 import type { GameState, War } from './types';
 import { EVENTS, type EventDef } from './events';
 import { HIST_BY_ID, HIST_WARS, type HistChapter, type HistWarDef } from '../data/histwars';
-import { PROVINCES } from '../data/world';
+import { PROVINCES, isRomanIn } from '../data/world';
 import { chance, clamp } from './rng';
 import { applyWorldDeltas, log, newId, player, shortName, stat, STAT_NAMES, yearsBetween } from './util';
 import { absMonth } from './courts';
@@ -31,7 +31,7 @@ function startHistWars(s: GameState): void {
     const key = `hw_${def.id}`;
     if (s.sflags[key]) continue;
     if (s.year > def.to) { s.sflags[key] = 'missed'; continue; }
-    if (s.year < def.from || (PROVINCES[def.province]?.from ?? 0) > s.year) continue;
+    if (s.year < def.from || (PROVINCES[def.province] && !isRomanIn(PROVINCES[def.province], s.year))) continue;
     if (def.when && !def.when(s)) { if (s.year >= def.to) s.sflags[key] = 'missed'; continue; }
     if (s.year < def.to && !chance(s, def.chance)) continue;
     let war = s.world.wars.find((w) => w.province === def.province);

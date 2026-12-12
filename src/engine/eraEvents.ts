@@ -28,9 +28,11 @@ const ERA_EVENTS: Record<string, EventDef> = {
   },
   civil_war: {
     id: 'civil_war', image: '⚔', title: (s) => `${shortName(s.people[s.sflags.cwRebel])} Marches on Rome`,
-    text: (s) => `${shortName(s.people[s.sflags.cwRebel])} has crossed into Italy at the head of his legions, declaring he comes to "free the Republic from a faction". The consuls are levying troops in panic; half the Senate is packing for Greece.\n\nEvery man in Rome must choose.`,
+    text: (s) => (s.sflags.cwFromPrincipate === '1' && s.princepsId
+      ? `${shortName(s.people[s.sflags.cwRebel])} has crossed the Alps with his legions to take the purple from ${shortName(s.people[s.princepsId])}. The Praetorians are sharpening their swords; the Senate says nothing and writes letters to both sides.\n\nEvery man in Rome must choose.`
+      : `${shortName(s.people[s.sflags.cwRebel])} has crossed into Italy at the head of his legions, declaring he comes to "free the Republic from a faction". The consuls are levying troops in panic; half the Senate is packing for Greece.\n\nEvery man in Rome must choose.`),
     options: [
-      { label: 'Stand with the Senate and the consuls.', effect: (s) => { s.sflags.cwSide = 'loyalist'; addOpinion(s.people[s.sflags.cwRebel], -40); return fx.join(fx.standing(s, 'optimates', 10), fx.standing(s, 'populares', -5)); } },
+      { label: 'Stand with those who hold Rome.', effect: (s) => { s.sflags.cwSide = 'loyalist'; addOpinion(s.people[s.sflags.cwRebel], -40); return fx.join(fx.standing(s, 'optimates', 10), fx.standing(s, 'populares', -5)); } },
       { label: `Join the march on Rome.`, effect: (s) => { s.sflags.cwSide = 'rebel'; addOpinion(s.people[s.sflags.cwRebel], 40); return fx.join(fx.standing(s, 'optimates', -12), fx.standing(s, 'populares', 6)); } },
       { label: 'Retire to your villa and wait.', effect: (s) => { s.sflags.cwSide = 'neutral'; return fx.join(fx.dignitas(s, -5), fx.stress(s, -5)); } },
     ],

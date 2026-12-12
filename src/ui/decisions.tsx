@@ -17,7 +17,9 @@ const GROUPS: { id: DecisionGroup; name: string; latin: string; blurb: string }[
 
 /** New decisions open since the player last looked at the tab. */
 export function newDecisions(s: GameState): number {
-  const seen = new Set(s.player.decisionsSeen ?? []);
+  // before the first visit, only the weighty (major) decisions earn a badge, not every small seasonal one
+  if (!s.player.decisionsSeen) return availableDecisions(s).filter((d) => d.group === 'major').length;
+  const seen = new Set(s.player.decisionsSeen);
   return availableDecisions(s).filter((d) => !seen.has(d.id)).length;
 }
 
@@ -91,7 +93,7 @@ export function Decisions({ s }: { s: GameState }) {
   return (
     <div>
       <Section title="Decisions" latin="Consilia" right={<span class="small">They cost no actions</span>}>
-        <p class="small muted" style={{ marginTop: 0 }}>The rare and weighty choices of a Roman life. They use no actions; click one to see what it needs. <b>●</b> open, <b>○</b> locked (requirements met so far). What you see depends on your career, rank, family and faith.</p>
+        <p class="small muted" style={{ marginTop: 0 }}>The rare and weighty choices of a Roman life. They use no actions; choose one to see what it needs. <b>●</b> open, <b>○</b> locked (requirements met so far). What you see depends on your career, rank, family and faith.</p>
         <div class="decision-filter">
           {KINDS.map(([k, name]) => <button class={`btn small ${kind === k ? 'primary' : ''}`} key={k} onClick={() => setKind(k)}>{name}</button>)}
           <label class="small" style={{ marginLeft: 'auto' }}><input type="checkbox" checked={others} onChange={() => setOthers(!others)} /> Other lives ({elsewhere.length})</label>

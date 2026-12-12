@@ -16,7 +16,7 @@ import { addOpinion, age, hasHeld, log, player, shortName, stat } from './util';
 import { absMonth } from './courts';
 import { giveCommand } from './military';
 import { beginCivilWar } from './era';
-import { PROVINCES } from '../data/world';
+import { PROVINCES, isRomanIn } from '../data/world';
 import * as fx from './effects';
 
 type Track = 'senatorial' | 'equestrian';
@@ -30,18 +30,20 @@ const held = (s: GameState, id: string) => (s.player.postsHeld ?? []).includes(i
 const senator = (s: GameState) => player(s).senator;
 /** a knight's career is for equestrian families, not the sons of senatorial houses (prestige 40+) */
 const knight = (s: GameState) => !!s.flags.equestrian && !player(s).senator && s.families[s.playerFamilyId].prestige < 40;
+/** Gallienus (c. AD 262) took the legions from senators and gave them to equestrian officers. */
+const noSenatorCommands = (s: GameState) => (s.year >= 262 ? 'Since Gallienus, senators no longer command troops: the legions go to equestrian officers.' : null);
 const minAge = (s: GameState, a: number) => (age(s, player(s)) >= a ? null : `You must be ${a}.`);
 
 export const POSTS: PostDef[] = [
   { id: 'trib_lat', name: 'Broad-Stripe Tribune', latin: 'tribunus laticlavius', track: 'senatorial', kind: 'military', years: 2, salary: 150, dignitas: 6, abroad: true, opinion: -10,
     desc: 'Second in command of a legion at nineteen, as the son of a senatorial house: the first step of a senator\'s career.',
-    needs: (s) => (senator(s) ? 'Too senior.' : age(s, player(s)) > 26 ? 'For young men only (under 27).' : minAge(s, 18) ?? (s.families[s.playerFamilyId].prestige < 25 && !s.flags.equestrian ? 'Only sons of senatorial or equestrian houses.' : held(s, 'trib_lat') ? 'Already held.' : null)) },
+    needs: (s) => noSenatorCommands(s) ?? (senator(s) ? 'Too senior.' : age(s, player(s)) > 26 ? 'For young men only (under 27).' : minAge(s, 18) ?? (s.families[s.playerFamilyId].prestige < 25 && !s.flags.equestrian ? 'Only sons of senatorial or equestrian houses.' : held(s, 'trib_lat') ? 'Already held.' : null)) },
   { id: 'curator_viarum', name: 'Curator of a Great Road', latin: 'curator viae', track: 'senatorial', kind: 'fiscal', years: 2, salary: 400, dignitas: 10, abroad: false, opinion: 0,
     desc: 'Keep the Via Appia or the Flaminia in repair: contracts, milestones and the gratitude of every town along it.',
     needs: (s) => (!hasHeld(player(s), 'quaestor') ? 'For former quaestors.' : null) },
   { id: 'leg_legionis', name: 'Legate of a Legion', latin: 'legatus legionis', track: 'senatorial', kind: 'military', years: 3, salary: 900, dignitas: 20, abroad: true, opinion: 15,
     desc: 'Command five thousand legionaries on the frontier, under the governor. A legion that loves its legate is the most dangerous thing in the Empire.',
-    needs: (s) => (!hasHeld(player(s), 'praetor') && !(hasHeld(player(s), 'quaestor') && age(s, player(s)) >= 30) ? 'For former praetors (or former quaestors over 30).' : null) },
+    needs: (s) => noSenatorCommands(s) ?? (!hasHeld(player(s), 'praetor') && !(hasHeld(player(s), 'quaestor') && age(s, player(s)) >= 30) ? 'For former praetors (or former quaestors over 30).' : null) },
   { id: 'curator_aquarum', name: 'Curator of the Waters', latin: 'curator aquarum', track: 'senatorial', kind: 'city', years: 3, salary: 1000, dignitas: 25, abroad: false, opinion: 20,
     desc: 'Nine aqueducts, seven hundred slaves, and every rich man in Rome tapping the pipes illegally. A consular\'s post.',
     needs: (s) => (!hasHeld(player(s), 'consul') ? 'For former consuls.' : null) },
@@ -84,7 +86,7 @@ const busy = (s: GameState) => !!(s.player.post || s.player.command || s.player.
 const frontier = (s: GameState) => {
   const wars = s.world.wars.filter((w) => PROVINCES[w.province] && !PROVINCES[w.province].theatre);
   if (wars.length) return pick(s, wars).province;
-  return pick(s, ['pannonia', 'britannia', 'syria', 'hispania_citerior', 'dacia'].filter((p) => PROVINCES[p] && PROVINCES[p].from <= s.year));
+  return pick(s, ['pannonia', 'britannia', 'syria', 'hispania_citerior', 'dacia'].filter((p) => PROVINCES[p] && isRomanIn(PROVINCES[p], s.year)));
 };
 
 export const careerTrack = (s: GameState): Track => (knight(s) ? 'equestrian' : 'senatorial');
@@ -135,7 +137,8 @@ function endPost(s: GameState, why: 'term' | 'resign' | 'recalled'): string {
 
 export function imperialMonthly(s: GameState): void {
   // a scenario's pretender rises in spring
-  if (s.sflags.pretender && s.era === 'principate' && s.month >= 3 && s.people[s.sflags.pretender]?.alive) {
+  // (Constantine crossed the Alps in spring but reached Rome only in October 312)
+  if (s.sflags.pretender && s.era === 'principate' && s.month >= (s.people[s.sflags.pretender]?.hist === 'constantine' ? 8 : 3) && s.people[s.sflags.pretender]?.alive) {
     const id = s.sflags.pretender;
     delete s.sflags.pretender;
     s.sflags.cwFromPrincipate = '1';
@@ -166,7 +169,7 @@ export function imperialMonthly(s: GameState): void {
     const consular = lastCos !== undefined && s.year - lastCos >= 5;
     const praetorian = lastPr !== undefined && s.year - lastPr >= 3;
     if ((consular || praetorian) && chance(s, 0.3)) {
-      const pool = (consular ? ['asia', 'africa'] : ['macedonia', 'hispania_ulterior', 'gallia_transalpina', 'sicilia', 'cilicia']).filter((p) => PROVINCES[p] && PROVINCES[p].from <= s.year);
+      const pool = (consular ? ['asia', 'africa'] : ['macedonia', 'hispania_ulterior', 'gallia_transalpina', 'sicilia', 'cilicia']).filter((p) => PROVINCES[p] && isRomanIn(PROVINCES[p], s.year));
       if (pool.length) s.pending.push({ eventId: 'proconsul_lot', ctx: { province: pick(s, pool), consular: consular ? 1 : 0 } });
     }
   }

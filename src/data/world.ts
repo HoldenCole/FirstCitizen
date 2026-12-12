@@ -8,6 +8,8 @@ export interface ProvinceDef {
   enemies: string[];
   /** year this province becomes Roman (BC negative) */
   from: number;
+  /** last year it is Roman, if it was given up (Dacia, c. AD 271) */
+  to?: number;
   consular: boolean; // traditionally a consular (greater) command
   /** a theatre of war, not a governed province: it appears only while a war is fought there (Italy) */
   theatre?: boolean;
@@ -16,25 +18,46 @@ export interface ProvinceDef {
   lat: number;
 }
 
+/** When each enemy was a danger to Rome (BC negative); enemies not listed are timeless. */
+const ENEMY_YEARS: Record<string, [number, number]> = {
+  'Rebel slaves': [-140, -70], 'Sicilian brigands': [-70, 400],
+  'the Celtiberians': [-200, -133], 'the Vaccaei': [-180, -133], 'Sertorius\' rebels': [-82, -72], 'the Cantabri': [-30, -19], 'the Astures': [-30, -19],
+  'the Lusitanians': [-200, -60], 'Moorish raiders': [170, 400], 'Frankish sea-raiders': [260, 400],
+  'the Ligurians': [-240, -14], 'Alpine tribes': [-150, -14], 'the Alamanni': [213, 400], 'the Iuthungi': [259, 400],
+  'the Scordisci': [-140, -15], 'the Dardani': [-150, -28], 'the Costoboci': [150, 200], 'the Goths': [238, 400], 'the Carpi': [238, 320],
+  'Numidian raiders': [-150, -46], 'the Moorish tribes': [-40, 400], 'the Quinquegentanei': [253, 300],
+  'Pontic armies': [-89, -47], 'Aristonicus’ rebels': [-133, -129], 'Cilician pirates': [-140, -67], 'Gothic sea-raiders': [255, 275], 'Isaurian brigands': [-80, 400],
+  'the Arverni': [-125, -52], 'the Allobroges': [-125, -61], 'the Cimbri': [-113, -101], 'the Germans across the Rhine': [-58, 212], 'the Franks': [250, 400], 'the Bagaudae': [283, 400],
+  'Parthian raiders': [-55, 224], 'Ituraean brigands': [-100, -20], 'Jewish rebels': [66, 136], 'the Persians': [226, 400], 'the Palmyrenes': [270, 273], 'Saracen raiders': [280, 400],
+  'the Blemmyes': [180, 400], 'the Bucoli': [170, 175],
+  'the Marcomanni': [6, 300], 'the Iazyges': [50, 300], 'the Quadi': [20, 400], 'the Sarmatians': [100, 400], 'the Vandals': [170, 300],
+  'the Brigantes': [43, 160], 'the Caledonians': [79, 300], 'the Silures': [43, 80], 'the Iceni': [47, 61], 'the Picts': [297, 400], 'Saxon pirates': [280, 400],
+  'the free Dacians': [106, 271], 'the Roxolani': [60, 300],
+};
+/** The enemies a province can face in a given year (none: it is at peace). */
+export const enemiesFor = (p: ProvinceDef, year: number): string[] => p.enemies.filter((e) => { const r = ENEMY_YEARS[e]; return !r || (year >= r[0] && year <= r[1]); });
+/** Is the province Roman in this year? */
+export const isRomanIn = (p: ProvinceDef, year: number): boolean => p.from <= year && (p.to === undefined || year <= p.to);
+
 export const ROME_LONLAT: [number, number] = [12.5, 41.9];
 
 export const PROVINCES: Record<string, ProvinceDef> = {
-  sicilia: { id: 'sicilia', name: 'Sicilia', wealth: 9000, warRisk: 0.04, enemies: ['Rebel slaves'], from: -241, consular: false, lon: 14.2, lat: 37.5 },
+  sicilia: { id: 'sicilia', name: 'Sicilia', wealth: 9000, warRisk: 0.04, enemies: ['Rebel slaves', 'Sicilian brigands'], from: -241, consular: false, lon: 14.2, lat: 37.5 },
   sardinia: { id: 'sardinia', name: 'Sardinia et Corsica', wealth: 4000, warRisk: 0.06, enemies: ['Sardinian hill tribes'], from: -238, consular: false, lon: 9.0, lat: 40.4 },
-  hispania_citerior: { id: 'hispania_citerior', name: 'Hispania Citerior', wealth: 8000, warRisk: 0.22, enemies: ['the Celtiberians', 'the Vaccaei'], from: -197, consular: true, lon: -0.5, lat: 40.8 },
-  hispania_ulterior: { id: 'hispania_ulterior', name: 'Hispania Ulterior', wealth: 9000, warRisk: 0.2, enemies: ['the Lusitanians'], from: -197, consular: false, lon: -5.6, lat: 37.6 },
-  gallia_cisalpina: { id: 'gallia_cisalpina', name: 'Gallia Cisalpina', wealth: 7000, warRisk: 0.08, enemies: ['the Ligurians', 'Alpine tribes'], from: -200, consular: true, lon: 10.2, lat: 45.2 },
-  macedonia: { id: 'macedonia', name: 'Macedonia', wealth: 11000, warRisk: 0.18, enemies: ['the Scordisci', 'the Thracians', 'the Dardani'], from: -146, consular: true, lon: 22.5, lat: 40.9 },
-  africa: { id: 'africa', name: 'Africa', wealth: 10000, warRisk: 0.08, enemies: ['Numidian raiders', 'the Gaetuli'], from: -146, consular: false, lon: 9.7, lat: 35.8 },
-  asia: { id: 'asia', name: 'Asia', wealth: 18000, warRisk: 0.1, enemies: ['Pontic armies', 'Aristonicus’ rebels'], from: -129, consular: true, lon: 28.4, lat: 38.6 },
-  gallia_transalpina: { id: 'gallia_transalpina', name: 'Gallia Transalpina', wealth: 8000, warRisk: 0.2, enemies: ['the Arverni', 'the Allobroges', 'the Cimbri'], from: -121, consular: true, lon: 4.6, lat: 43.9 },
+  hispania_citerior: { id: 'hispania_citerior', name: 'Hispania Citerior', wealth: 8000, warRisk: 0.22, enemies: ['the Celtiberians', 'the Vaccaei', 'Sertorius\' rebels', 'the Cantabri', 'the Astures', 'Moorish raiders', 'Frankish sea-raiders'], from: -197, consular: true, lon: -0.5, lat: 40.8 },
+  hispania_ulterior: { id: 'hispania_ulterior', name: 'Hispania Ulterior', wealth: 9000, warRisk: 0.2, enemies: ['the Lusitanians', 'Moorish raiders'], from: -197, consular: false, lon: -5.6, lat: 37.6 },
+  gallia_cisalpina: { id: 'gallia_cisalpina', name: 'Gallia Cisalpina', wealth: 7000, warRisk: 0.08, enemies: ['the Ligurians', 'Alpine tribes', 'the Alamanni', 'the Iuthungi'], from: -200, consular: true, lon: 10.2, lat: 45.2 },
+  macedonia: { id: 'macedonia', name: 'Macedonia', wealth: 11000, warRisk: 0.18, enemies: ['the Scordisci', 'the Thracians', 'the Dardani', 'the Costoboci', 'the Goths', 'the Carpi'], from: -146, consular: true, lon: 22.5, lat: 40.9 },
+  africa: { id: 'africa', name: 'Africa', wealth: 10000, warRisk: 0.08, enemies: ['Numidian raiders', 'the Gaetuli', 'the Moorish tribes', 'the Quinquegentanei'], from: -146, consular: false, lon: 9.7, lat: 35.8 },
+  asia: { id: 'asia', name: 'Asia', wealth: 18000, warRisk: 0.1, enemies: ['Pontic armies', 'Aristonicus’ rebels', 'Cilician pirates', 'Gothic sea-raiders', 'Isaurian brigands'], from: -129, consular: true, lon: 28.4, lat: 38.6 },
+  gallia_transalpina: { id: 'gallia_transalpina', name: 'Gallia Transalpina', wealth: 8000, warRisk: 0.2, enemies: ['the Arverni', 'the Allobroges', 'the Cimbri', 'the Germans across the Rhine', 'the Franks', 'the Alamanni', 'the Bagaudae'], from: -121, consular: true, lon: 4.6, lat: 43.9 },
   italia: { id: 'italia', name: 'Italia', wealth: 6000, warRisk: 0, enemies: [], from: -500, consular: true, theatre: true, lon: 15.2, lat: 41.2 },
-  syria: { id: 'syria', name: 'Syria', wealth: 16000, warRisk: 0.12, enemies: ['Parthian raiders', 'Arab sheikhs', 'Ituraean brigands'], from: -64, consular: true, lon: 37.2, lat: 35.2 },
-  aegyptus: { id: 'aegyptus', name: 'Aegyptus', wealth: 22000, warRisk: 0.04, enemies: ['Alexandrian rioters', 'the Blemmyes'], from: -30, consular: false, lon: 30.8, lat: 30.2 },
-  pannonia: { id: 'pannonia', name: 'Pannonia', wealth: 6000, warRisk: 0.15, enemies: ['the Marcomanni', 'the Iazyges', 'the Quadi'], from: 9, consular: true, lon: 18.2, lat: 46.4 },
-  britannia: { id: 'britannia', name: 'Britannia', wealth: 7000, warRisk: 0.18, enemies: ['the Brigantes', 'the Caledonians', 'the Silures'], from: 43, consular: true, lon: -2.2, lat: 49.4 },
-  dacia: { id: 'dacia', name: 'Dacia', wealth: 9000, warRisk: 0.14, enemies: ['the free Dacians', 'the Roxolani', 'the Costoboci'], from: 106, consular: true, lon: 24.2, lat: 45.9 },
-  cilicia: { id: 'cilicia', name: 'Cilicia', wealth: 9000, warRisk: 0.25, enemies: ['Cilician pirates', 'Isaurian brigands'], from: -102, consular: false, lon: 34.6, lat: 37.0 },
+  syria: { id: 'syria', name: 'Syria', wealth: 16000, warRisk: 0.12, enemies: ['Parthian raiders', 'Arab sheikhs', 'Ituraean brigands', 'Jewish rebels', 'the Persians', 'the Palmyrenes', 'Saracen raiders'], from: -64, consular: true, lon: 37.2, lat: 35.2 },
+  aegyptus: { id: 'aegyptus', name: 'Aegyptus', wealth: 22000, warRisk: 0.04, enemies: ['Alexandrian rioters', 'the Blemmyes', 'the Bucoli'], from: -30, consular: false, lon: 30.8, lat: 30.2 },
+  pannonia: { id: 'pannonia', name: 'Pannonia', wealth: 6000, warRisk: 0.15, enemies: ['the Marcomanni', 'the Iazyges', 'the Quadi', 'the Sarmatians', 'the Vandals'], from: 9, consular: true, lon: 18.2, lat: 46.4 },
+  britannia: { id: 'britannia', name: 'Britannia', wealth: 7000, warRisk: 0.18, enemies: ['the Brigantes', 'the Caledonians', 'the Silures', 'the Iceni', 'the Picts', 'Saxon pirates'], from: 43, consular: true, lon: -2.2, lat: 49.4 },
+  dacia: { id: 'dacia', name: 'Dacia', wealth: 9000, warRisk: 0.14, enemies: ['the free Dacians', 'the Roxolani', 'the Costoboci'], from: 106, to: 271, consular: true, lon: 24.2, lat: 45.9 },
+  cilicia: { id: 'cilicia', name: 'Cilicia', wealth: 9000, warRisk: 0.25, enemies: ['Cilician pirates', 'Isaurian brigands', 'the Persians'], from: -102, consular: false, lon: 34.6, lat: 37.0 },
 };
 
 export interface PropertyType {
@@ -65,6 +88,10 @@ export const PROPERTY_TYPES: Record<string, PropertyType> = {
 };
 
 export const MONTHS = ['Ianuarius', 'Februarius', 'Martius', 'Aprilis', 'Maius', 'Iunius', 'Quintilis', 'Sextilis', 'September', 'October', 'November', 'December'];
+/** Quintilis became Iulius in 44 BC, and Sextilis Augustus in 8 BC. */
+const MONTHS_IUL = MONTHS.map((m) => (m === 'Quintilis' ? 'Iulius' : m));
+const MONTHS_AUG = MONTHS_IUL.map((m) => (m === 'Sextilis' ? 'Augustus' : m));
+export const monthsFor = (year: number): string[] => (year >= -8 ? MONTHS_AUG : year >= -44 ? MONTHS_IUL : MONTHS);
 export const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 export const START_YEAR = -140;

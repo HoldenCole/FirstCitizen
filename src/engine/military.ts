@@ -1,7 +1,7 @@
 import { battleReligion, religionBattleLost, religionWarEnded } from './religionState';
 import * as fx from './effects';
 import type { GameState, War } from './types';
-import { PROVINCES } from '../data/world';
+import { PROVINCES, enemiesFor } from '../data/world';
 import { chance, clamp, gauss, pick, rand, randInt } from './rng';
 import { addYears, age, lawEnacted, log, newId, player, shortName, stat } from './util';
 import { armyModifier, raiseRoster, rosterAfterBattle } from './campaign';
@@ -27,15 +27,17 @@ export function yearlyWars(s: GameState): void {
   for (const prov of activeProvinces(s)) {
     if (w.wars.length >= 4) break;
     if (w.wars.some((x) => x.province === prov.id)) continue;
+    const foes = enemiesFor(prov, s.year);
+    if (!foes.length) continue; // a province at peace in this age
     const risk = prov.warRisk * (1.5 - w.militaryStrength / 100);
     if (rand(s) < risk) {
       const severity = chance(s, 0.15) ? 3 : chance(s, 0.4) ? 2 : 1;
       const war: War = {
-        id: newId(s, 'w'), name: pick(s, prov.enemies), province: prov.id, enemyStrength: 30 + severity * 15 + randInt(s, -10, 10),
+        id: newId(s, 'w'), name: pick(s, foes), province: prov.id, enemyStrength: 30 + severity * 15 + randInt(s, -10, 10),
         startedYear: s.year, progress: 0, severity,
       };
       w.wars.push(war);
-      log(s, `WAR: ${war.name} rise in ${prov.name}${severity === 3 ? ' — a grave threat to the Republic!' : '.'}`, 'war');
+      log(s, `WAR: ${war.name} rise in ${prov.name}${severity === 3 ? ` — a grave threat to ${s.era === 'principate' ? 'the Empire' : 'the Republic'}!` : '.'}`, 'war');
       w.stability = clamp(w.stability - severity * 2, 0, 100);
     }
   }
@@ -83,7 +85,8 @@ export function endWar(s: GameState, war: War, won: boolean): void {
       log(s, `The war against ${war.name} in ${prov.name} ends in Roman victory.`, 'war');
       // an NPC general petitions for a triumph
       const generals = Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && p.senator && p.offices.some((o) => (o.office === 'consul' || o.office === 'praetor') && Math.abs(o.year - s.year) <= 2));
-      if (generals.length && war.severity >= 2) {
+      // under the emperors only the Princeps' house triumphs (after 19 BC)
+      if (generals.length && war.severity >= 2 && s.era !== 'principate') {
         const g = pick(s, generals);
         s.flags.triumphPetition = 1;
         s.sflags.triumphPetitionId = g.id;
@@ -160,7 +163,8 @@ export function endCommand(s: GameState): void {
   log(s, `You return to Rome from ${PROVINCES[cmd.province].name}.`, 'info');
   if (s.flags.wonWarAsCommander) {
     delete s.flags.wonWarAsCommander;
-    s.pending.push({ eventId: 'triumph_request', ctx: {} });
+    // after 19 BC only the Princeps' house triumphed; other generals received the triumphal ornaments
+    s.pending.push({ eventId: s.era !== 'principate' ? 'triumph_request' : s.princepsId === s.playerId ? 'triumph' : 'triumph_ornaments', ctx: {} });
   }
   if (cmd.extorted > 0 && lawEnacted(s, 'lex_repetundae') && chance(s, Math.min(0.8, cmd.extorted / 400_000 + s.player.repetundaeRisk / 200))) {
     s.pending.push({ eventId: 'prosecuted', ctx: { charge: 'repetundae' } });

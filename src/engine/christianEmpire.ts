@@ -11,6 +11,7 @@ import { chance, clamp, rand } from './rng';
 import { addOpinion, age, log, player, shortName, stat } from './util';
 import { absMonth } from './courts';
 import { reigningPrinceps } from './court';
+import { beginCivilWar } from './era';
 import { killPerson, playerDies } from './family';
 import { isChristian, rel } from './religionState';
 import { christianStatus, setStatus } from './faithState';
@@ -79,7 +80,7 @@ export function christianMonthly(s: GameState): void {
   const pc = player(s);
   const youRule = s.princepsId === s.playerId;
   // history, when another man rules
-  if (!youRule) historyBeats(s);
+  if (!youRule) { historyBeats(s); tetrarchyBeats(s); }
 
   // Constantine's victory: Maxentius drowns, and next spring the edict at Milan
   if (princepsHist(s) === 'constantine') {
@@ -160,6 +161,50 @@ const BEATS: { key: string; year: [number, number]; month: number; on: boolean; 
   { key: 'galerius', year: [311, 320], month: 3, on: false,
     text: 'From his deathbed, the emperor Galerius, who began the persecution, ends it: the Christians may exist again, and hold their meetings, and are asked to pray for him. Eight years of burning have not worked.' },
 ];
+
+/** The fall of Diocletian's order (the AD 303 start): his abdication, Maxentius in Rome, Constantine's march. */
+function tetrarchyBeats(s: GameState): void {
+  if (s.era !== 'principate') return;
+  const find = (...keys: string[]) => Object.values(s.people).find((p) => p.alive && !!p.hist && keys.includes(p.hist));
+  const crown = (id: string) => {
+    const p = s.people[id];
+    s.princepsId = id;
+    p.currentOffice = 'princeps';
+    if (!p.offices.some((o) => o.office === 'princeps')) p.offices.push({ office: 'princeps', year: s.year });
+  };
+  // 1 May 305: Diocletian lays down the purple at Nicomedia and goes home to Dalmatia
+  if (!s.flags.hb_abdication && (s.year > 305 || (s.year === 305 && s.month >= 4))) {
+    s.flags.hb_abdication = 1;
+    const dio = find('diocletian');
+    if (dio && s.princepsId === dio.id) {
+      dio.currentOffice = undefined;
+      s.sflags.retiredPrinceps = dio.id;
+      const next = find('galerius') ?? find('constantius');
+      if (next) crown(next.id);
+      log(s, `On the first of May, before the army on a hill outside Nicomedia, Diocletian takes off the purple and goes home to his palace at Spalatum, by the sea in Dalmatia. ${next ? `${shortName(next)} is Augustus now.` : 'His Caesars rule in his place.'}`, 'politics');
+    }
+  }
+  // 28 October 306: the Praetorians and the people of Rome hail Maxentius
+  if (!s.flags.hb_maxentius && (s.year > 306 || (s.year === 306 && s.month >= 9))) {
+    s.flags.hb_maxentius = 1;
+    const mx = find('maxentius_y', 'maxentius');
+    if (mx && s.princepsId !== s.playerId) {
+      mx.hist = 'maxentius';
+      crown(mx.id);
+      log(s, `Rome will not be taxed like a province. The Praetorian Guard and the people hail ${shortName(mx)}, son of the old emperor Maximian, as their emperor. The city, the Senate and Italy are his.`, 'politics');
+    }
+  }
+  // 312: Constantine crosses the Alps against Maxentius, to be met at the Milvian Bridge in October
+  if (!s.flags.hb_constantineMarch && s.year >= 312 && s.month >= 8) {
+    s.flags.hb_constantineMarch = 1;
+    const co = find('constantine_y', 'constantine');
+    if (co && s.princepsId && s.people[s.princepsId]?.hist === 'maxentius') {
+      co.hist = 'constantine';
+      s.sflags.cwFromPrincipate = '1';
+      beginCivilWar(s, co.id, 'senate');
+    }
+  }
+}
 
 function historyBeats(s: GameState): void {
   for (const b of BEATS) {
