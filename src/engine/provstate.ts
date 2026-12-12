@@ -16,7 +16,18 @@ export function provState(s: GameState, id: string): ProvinceState {
 }
 
 /** Last year's praetors and consuls go out to the provinces; this pairs them up deterministically. */
+const govCache = new WeakMap<GameState, { key: string; value: Record<string, Person> }>();
+
 export function npcGovernors(s: GameState): Record<string, Person> {
+  const key = `${s.year}:${s.player.command?.province ?? ''}`;
+  const hit = govCache.get(s);
+  if (hit && hit.key === key && Object.values(hit.value).every((p) => p.alive)) return hit.value;
+  const value = computeGovernors(s);
+  govCache.set(s, { key, value });
+  return value;
+}
+
+function computeGovernors(s: GameState): Record<string, Person> {
   const active = Object.values(PROVINCES).filter((p) => p.from <= s.year && p.id !== s.player.command?.province);
   const men = Object.values(s.people)
     .filter((p) => p.alive && !p.exiled && p.id !== s.playerId && p.offices.some((o) => (o.office === 'consul' || o.office === 'praetor') && o.year === s.year - 1))
