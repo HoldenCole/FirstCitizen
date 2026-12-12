@@ -1,0 +1,207 @@
+// The Curia drawn: a hemicycle of senators' seats coloured by faction, the consuls' curule chairs
+// on the floor, and the year's magistrates in their chairs.
+import { useState } from 'preact/hooks';
+import type { Faction, GameState, Person } from '../engine/types';
+import { FACTION_NAMES, projectedVotes } from '../engine/senate';
+import { debtorSenators, kinSenators, player, rankOf, shortName } from '../engine/util';
+
+export const FACTION_COLOR: Record<Faction, string> = { populares: '#8c1c13', moderates: '#8a7a4a', optimates: '#2a4d6b' };
+const LEFT_TO_RIGHT: Faction[] = ['populares', 'moderates', 'optimates'];
+const W = 420;
+const H = 232;
+const CX = W / 2;
+const CY = 214;
+const ROWS = 8;
+
+interface Seat { x: number; y: number; row: number; angle: number }
+
+/** Seat positions for n senators, front row first; sorted left to right so factions form wedges. */
+function layout(n: number): Seat[] {
+  const radii = Array.from({ length: ROWS }, (_, i) => 70 + i * 17);
+  const sum = radii.reduce((a, b) => a + b, 0);
+  const counts = radii.map((r) => Math.max(4, Math.round((n * r) / sum)));
+  counts[ROWS - 1] += n - counts.reduce((a, b) => a + b, 0);
+  const seats: Seat[] = [];
+  radii.forEach((r, row) => {
+    const k = counts[row];
+    for (let j = 0; j < k; j++) {
+      const angle = Math.PI - (Math.PI * (j + 0.5)) / k;
+      seats.push({ x: CX + r * Math.cos(angle), y: CY - r * Math.sin(angle), row, angle });
+    }
+  });
+  return seats.sort((a, b) => b.angle - a.angle || a.row - b.row);
+}
+
+export function factionDesc(f: Faction): string {
+  return {
+    optimates: 'The "best men": defenders of senatorial authority, tradition and property.',
+    moderates: 'The pragmatic middle: equestrian interests, order, and the treasury.',
+    populares: 'Those who work through the people and the tribunes: land, grain, citizenship, reform.',
+  }[f];
+}
+
+type Mark = 'you' | 'kin' | 'debtor' | undefined;
+
+export function SenateSeats({ s }: { s: GameState }) {
+  const m = s.senate.motion;
+  const [showVote, setShowVote] = useState(true);
+  const seats = s.senate.seats;
+  const total = seats.optimates + seats.moderates + seats.populares;
+  const pos = layout(total);
+  const pc = player(s);
+  // hand out seats to the factions in wedges, left to right
+  const faction: Faction[] = [];
+  for (const f of LEFT_TO_RIGHT) for (let i = 0; i < seats[f]; i++) faction.push(f);
+  // within each wedge, the front rows go first (consulars sit in front)
+  const byFaction: Record<Faction, number[]> = { populares: [], moderates: [], optimates: [] };
+  pos.forEach((_, i) => byFaction[faction[i]]?.push(i));
+  for (const f of LEFT_TO_RIGHT) byFaction[f].sort((a, b) => pos[a].row - pos[b].row || pos[b].angle - pos[a].angle);
+  const marks: Mark[] = new Array(total).fill(undefined);
+  const taken = new Set<number>();
+  const claim = (f: Faction, mark: Mark, fromFront: number) => {
+    const list = byFaction[f];
+    const start = list.length ? fromFront % list.length : 0;
+    const idx = list.slice(start).concat(list).find((i) => !taken.has(i));
+    if (idx !== undefined) { taken.add(idx); marks[idx] = mark; }
+  };
+  const isSenator = pc.senator && !pc.exiled;
+  if (isSenator) claim(pc.faction, 'you', Math.max(0, (6 - rankOf(s, pc)) * 6));
+  // kinsmen and debtors are scattered through their wedges, as men sat where they pleased
+  kinSenators(s).forEach((k, i) => claim(k.faction, 'kin', 7 + i * 23));
+  const debtors = debtorSenators(s);
+  for (let i = 0; i < debtors; i++) claim(LEFT_TO_RIGHT[i % 3], 'debtor', 15 + i * 29);
+
+  // projected vote, per faction: the front of each wedge votes aye first
+  const vote = m && showVote && !m.vetoed;
+  const aye = new Set<number>();
+  if (vote) {
+    for (const f of LEFT_TO_RIGHT) {
+      const n = Math.round(seats[f] * m.support[f]);
+      byFaction[f].slice(0, n).forEach((i) => aye.add(i));
+    }
+  }
+  const [yes, no] = m ? projectedVotes(s, m) : [0, 0];
+  const consuls = (s.magistrates.consul ?? []).map((id) => s.people[id]).filter(Boolean);
+
+  return (
+    <div class="curia">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Senate: ${LEFT_TO_RIGHT.map((f) => `${FACTION_NAMES[f]} ${seats[f]}`).join(', ')}`}>
+        <path d={`M ${CX - 205} ${CY + 6} A 205 205 0 0 1 ${CX + 205} ${CY + 6}`} fill="none" stroke="#b99f74" stroke-width="1" />
+        {pos.map((p, i) => {
+          const f = faction[i];
+          const fill = vote ? (aye.has(i) ? '#3f6b2a' : '#a8321f') : FACTION_COLOR[f];
+          const mk = marks[i];
+          return (
+            <circle key={i} cx={p.x} cy={p.y} r={mk === 'you' ? 5.4 : 4.1} fill={mk === 'you' ? '#d9b45a' : fill}
+              stroke={mk === 'you' ? '#2b1d14' : mk === 'kin' ? '#5b1f4a' : mk === 'debtor' ? '#b8892d' : 'none'} stroke-width={mk === 'you' ? 1.6 : mk ? 2 : 0}
+              opacity={vote ? 0.92 : 1}>
+              <title>{mk === 'you' ? 'Your seat' : `${FACTION_NAMES[f]}${mk === 'kin' ? ' · a kinsman by marriage' : mk === 'debtor' ? ' · in your debt' : ''}${vote ? (aye.has(i) ? ' · aye' : ' · no') : ''}`}</title>
+            </circle>
+          );
+        })}
+        {/* the presiding consuls on the floor of the Curia */}
+        {consuls.slice(0, 2).map((c, i) => (
+          <g key={c.id} transform={`translate(${CX - 34 + i * 44} ${CY - 34})`}>
+            <CuruleChair size={24} you={c.id === s.playerId} />
+            <text x={12} y={32} text-anchor="middle" font-size="7.5" fill="#2b1d14">{c.id === s.playerId ? 'You' : c.cognomen ?? c.nomen}</text>
+          </g>
+        ))}
+      </svg>
+      <div class="curia-legend small">
+        {LEFT_TO_RIGHT.map((f) => <span key={f} data-tip={factionDesc(f)}><i style={{ background: FACTION_COLOR[f] }} />{FACTION_NAMES[f]} {seats[f]}</span>)}
+        {isSenator && <span><i style={{ background: '#d9b45a', border: '1px solid #2b1d14' }} />Your seat</span>}
+        {kinSenators(s).length > 0 && <span><i style={{ background: '#999', border: '2px solid #5b1f4a' }} />Kinsmen {kinSenators(s).length}</span>}
+        {debtors > 0 && <span><i style={{ background: '#999', border: '2px solid #b8892d' }} />Your debtors {debtors}</span>}
+        {vote && <b class={yes > no ? 'good' : 'bad'}>Projected: {yes} aye · {no} no</b>}
+        {m && !m.vetoed && <button class="btn small" onClick={() => setShowVote(!showVote)}>{showVote ? 'Show factions' : 'Show projected vote'}</button>}
+      </div>
+    </div>
+  );
+}
+
+/** A sella curulis: the folding ivory chair of the curule magistrates, with its crossed legs. */
+export function CuruleChair({ size = 28, you = false }: { size?: number; you?: boolean }) {
+  const ivory = you ? '#d9b45a' : '#efe6cf';
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3 8.5 H21" stroke="#2b1d14" stroke-width="2.6" stroke-linecap="round" />
+      <path d="M3 8.5 H21" stroke={ivory} stroke-width="1.4" stroke-linecap="round" />
+      <path d="M5 9 C 9 13, 15 16, 19 21 M19 9 C 15 13, 9 16, 5 21" fill="none" stroke="#2b1d14" stroke-width="2.6" stroke-linecap="round" />
+      <path d="M5 9 C 9 13, 15 16, 19 21 M19 9 C 15 13, 9 16, 5 21" fill="none" stroke={ivory} stroke-width="1.3" stroke-linecap="round" />
+      <path d="M3.5 21 H7 M17 21 H20.5" stroke="#2b1d14" stroke-width="1.6" stroke-linecap="round" />
+      <circle cx="12" cy="14.6" r="1.4" fill="#b8892d" stroke="#2b1d14" stroke-width="0.6" />
+    </svg>
+  );
+}
+
+/** The tribunes' bench (subsellium): tribunes had no curule chair. */
+function Bench({ size = 28, you = false }: { size?: number; you?: boolean }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="2.5" y="9" width="19" height="3.4" rx="1" fill={you ? '#d9b45a' : '#a07a4e'} stroke="#2b1d14" stroke-width="1" />
+      <path d="M5 12.4 V20 M19 12.4 V20" stroke="#2b1d14" stroke-width="1.8" stroke-linecap="round" />
+    </svg>
+  );
+}
+
+/** A bundle of fasces with its axe, carried before magistrates with imperium. */
+function Fasces({ n }: { n: number }) {
+  return (
+    <span class="fasces" title={`${n} lictors carry the fasces before him`}>
+      <svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true">
+        <rect x="3.5" y="3" width="5" height="16" rx="1" fill="#a07a4e" stroke="#2b1d14" stroke-width="0.8" />
+        <path d="M3.5 7 H8.5 M3.5 11 H8.5 M3.5 15 H8.5" stroke="#8c1c13" stroke-width="0.9" />
+        <path d="M8.5 2 C 12 2, 12 6.5, 8.5 6.5 Z" fill="#c9c9c9" stroke="#2b1d14" stroke-width="0.7" />
+      </svg>
+      ×{n}
+    </span>
+  );
+}
+
+const COLLEGES: { office: string; title: string; seat: 'curule' | 'bench' | 'none'; fasces?: number }[] = [
+  { office: 'consul', title: 'Consuls', seat: 'curule', fasces: 12 },
+  { office: 'censor', title: 'Censors', seat: 'curule' },
+  { office: 'praetor', title: 'Praetors', seat: 'curule', fasces: 6 },
+  { office: 'aedile', title: 'Aediles', seat: 'curule' },
+  { office: 'tribune_plebs', title: 'Tribunes of the Plebs', seat: 'bench' },
+  { office: 'quaestor', title: 'Quaestors', seat: 'none' },
+];
+
+/** The magistrates of the year, each in his chair. */
+export function Magistrates({ s }: { s: GameState }) {
+  return (
+    <div class="card">
+      <div class="spread"><h3>Magistrates of the Year</h3><span class="small muted">Sellae curules · the ivory chairs</span></div>
+      <div class="colleges">
+        {COLLEGES.map((c) => {
+          const holders = (s.magistrates[c.office] ?? []).map((id) => s.people[id]).filter((p): p is Person => !!p);
+          if (!holders.length) return null;
+          if (c.seat === 'none') {
+            return (
+              <div class="college" key={c.office}>
+                <div class="college-head small"><b>{c.title}</b><span class="muted"> · {holders.length}, no chair of office</span></div>
+                <div class="small">{holders.map((p, i) => <span key={p.id}>{i ? ', ' : ''}<span class={p.id === s.playerId ? 'you-name' : ''} style={{ borderBottom: `2px solid ${FACTION_COLOR[p.faction]}` }}>{p.id === s.playerId ? 'You' : shortName(p)}</span></span>)}</div>
+              </div>
+            );
+          }
+          return (
+            <div class="college" key={c.office}>
+              <div class="college-head small"><b>{c.title}</b>{c.fasces ? <Fasces n={c.fasces} /> : null}<span class="muted"> · {holders.length}</span></div>
+              <div class="chairs">
+                {holders.map((p) => {
+                  const you = p.id === s.playerId;
+                  return (
+                    <div class={`chair ${you ? 'you' : ''}`} key={p.id} title={`${shortName(p)} — ${FACTION_NAMES[p.faction]}`}>
+                      {c.seat === 'curule' ? <CuruleChair you={you} size={c.office === 'consul' ? 40 : 28} /> : <Bench you={you} />}
+                      <span class="who" style={{ borderColor: FACTION_COLOR[p.faction] }}>{you ? 'You' : shortName(p)}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

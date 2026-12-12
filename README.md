@@ -19,7 +19,7 @@ You can also download [`play/index.html`](play/index.html) and open it directly 
 ## Features
 
 - **Career:** real minimum ages, prerequisites and the two-year gap between curule offices; annual elections with a transparent breakdown of your strength and a projected win chance.
-- **Senate:** three factions and named senators who debate each motion in order of seniority. Speak with one of four rhetorical approaches, lobby, strike bargains (you'll owe a vote later), lend to senators so they vote your way, filibuster, veto as tribune, vote. Propose laws as consul, praetor or tribune, or set the agenda with decrees as consul.
+- **Senate:** a hemicycle of 300 seats coloured by faction (your seat, kinsmen and debtors marked, the projected vote shown live), the consuls' curule chairs on the floor, and the year's magistrates in their chairs. Three factions and named senators who debate each motion in order of seniority. Speak with one of four rhetorical approaches, lobby, strike bargains (you'll owe a vote later), lend to senators so they vote your way, filibuster, veto as tribune, vote. Propose laws as consul, praetor or tribune, or set the agenda with decrees as consul.
 - **Offices you play:** quaestors and governors draw lots for their posts and provinces (swap them if you can); stage the aedile's games, issue the praetor's edict and judge extortion trials, purge the Senate roll as censor.
 - **Rival houses:** inherited enmities and blood feuds with houses that scheme against you; ancestors whose masks expect you to equal your father.
 - **21 laws, 14 decrees** that change grain, unrest, the treasury, stability, the army and even the rules of elections.
