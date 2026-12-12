@@ -257,3 +257,9 @@ By background (careerist), the share reaching consul: patrician 80%, nobilis 100
 **Bugs found and fixed:**
 - The first version fired 417 plans in the same games, more than one a year: an endless run of prosecutions and broken alliances, each feeding more hatred. Plans now take two to three years, a rival rests a year after a blow, and at most two houses plot at once.
 - **Speed:** the new monthly systems doubled the time a game takes (a 50-year game: 2.9 s → 6.1 s), and the long balance test timed out. The cause was repeated scans of every person in Rome (5,400 by year 50): rival heads, famous men, the household and the honours check. Rival heads and famous men now use cached indexes, and the player's house is cached with a counter that changes whenever anyone joins or leaves it. Back to 2.9 s.
+
+**Checks:** 12 test files and 22 tests pass. Playwright: the Houses page with the Rival Houses card, no page errors.
+
+**Balance (SIM_N=5):** careerist 92/88/75% (consul at 47); demagogue 75/67/33; merchant 92/79/54; warlord 96/88/54; random 96/88/50. Identical before and after the speed fix (the caches change no logic). The careerist's consul rate is still above target. Of 16 careerist bots, 11 were elected consul and none got it as a suffect or dictator, so the boost is general: the household's comforts. The Greek doctor's health bonus is halved. Watch it next round.
+
+**Re-scored audit:** rivals 4 → 6/10. Next: **Religion II, the Christian Empire (Phase 13)**, the expansion the user asked for.

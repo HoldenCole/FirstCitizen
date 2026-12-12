@@ -24,7 +24,7 @@ export function householdMonthly(s: GameState): void {
   // loyalty drifts toward what the master deserves
   for (const x of household(s)) x.loyalty = clamp(x.loyalty + ((x.freed ? 70 : 55) - x.loyalty) * 0.03, 0, 100);
   const doc = servant(s, 'medicus');
-  if (doc) pc.health = clamp(pc.health + doc.skill * 0.05, 0, 100);
+  if (doc) pc.health = clamp(pc.health + doc.skill * 0.025, 0, 100);
   const sec = servant(s, 'scriba');
   if (sec && (sec.skill >= 7 || s.month % 2 === 0)) s.player.influence += 1;
   const stew = servant(s, 'dispensator');
