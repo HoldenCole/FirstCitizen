@@ -160,3 +160,18 @@ Balance after round 5 (SIM_N=5, 60 years):
 | random | 100% | 95% | 55% | 47.3 | 10% | 0.6 | 42.5 |
 
 By background (careerist), the share reaching consul: patrician 80%, nobilis 100%, novus 20%, plebs 0%.
+
+## Round 6: start dates and starting places
+
+**Balance (default start, SIM_N=6, 60 years):** careerist 100% quaestor / 92% praetor / 58% consul (age 44.4); demagogue 67/54/46; merchant 96/75/46; warlord 96/67/50 (Princeps 8%); random 96/96/58 (Princeps 17%). By background (careerist), consul share: patrician 100%, nobilis 100%, novus 33%, plebs 0%. Praetor is a little above the 60–80% target. Watch it, but the consul share and age are on target.
+
+**Scenarios (bots, 30 years each, every background):** all five start dates start and run cleanly. Each start's great war is burning in month one (Hannibal, Numantia, the Social War). The AD 98 start has a reigning Princeps, and the Dacian and Parthian wars break out on time. The 91 and 63 BC starts drift into crisis or civil war in most games, as they should; AD 98 stays stable.
+
+**Non-citizens (8 games each):**
+- *Italian allies* win citizenship at about 21–22 as centurions, and some earlier for valour. In the 91 BC start, most get it at 18 through the loyal-allies law.
+- *Provincial auxiliaries* win it at 22–24.
+- After the first pass, valour made citizenship near-automatic at 16–17. Fixed: a crown is now a 40% chance, and non-citizens need an extra campaign and higher regard (60) to reach the centurionate.
+
+**Persona notes:**
+- *The Role-Player:* the 91 BC ally's choice (stay loyal, sit it out, or desert to Italia) is the strongest moment in the soldier's path so far.
+- *The Historian:* the Trajan start still feels like the Republic once you leave the opening. It needs Principate-specific careers (imperial legate, the equestrian prefectures, the Princeps' friendship as the main currency). This is on the roadmap (Phase 9).
