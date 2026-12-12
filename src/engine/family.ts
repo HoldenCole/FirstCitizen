@@ -3,7 +3,7 @@ import { FEMALE_ORDINALS, PRAENOMINA_M, femaleName } from '../data/names';
 import { TRAITS } from '../data/traits';
 import { fameMortality } from '../data/contemporaries';
 import { medicusFactor, tutorBonus } from './householdState';
-import { applyWill, isEmancipated } from './decisionState';
+import { applyWill, fertilityBoost, isEmancipated } from './decisionState';
 import { chance, clamp, pick, rand, randInt } from './rng';
 import { makePerson } from './newgame';
 import { addRelation, age, fullName, log, player, playerFamilyMembers, rankOf, shortName, STAT_KEYS, yearLabel } from './util';
@@ -120,7 +120,7 @@ export function birthTick(s: GameState): void {
     const a = age(s, w);
     if (a < 15 || a > 44) continue;
     const kids = w.childrenIds.length;
-    const p = (a < 35 ? 0.045 : 0.02) * Math.pow(0.82, kids) * (h.health / 100);
+    const p = (a < 35 ? 0.045 : 0.02) * Math.pow(0.82, kids) * (h.health / 100) * (h.id === s.playerId ? fertilityBoost(s) : 1);
     if (rand(s) >= p) continue;
     const male = chance(s, 0.5);
     const fam = s.families[h.familyId];

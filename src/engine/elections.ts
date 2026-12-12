@@ -29,6 +29,8 @@ export function eligibility(s: GameState, p: Person, office: string, electionYea
   if (p.id === s.playerId && s.player.soldier) reasons.push('You are serving in the ranks of the legions.');
   if (p.id === s.playerId && s.player.post?.province) reasons.push('You hold an imperial post abroad.');
   if (p.id === s.playerId && s.flags.peregrinus) reasons.push('You are not a Roman citizen.');
+  if (p.id === s.playerId && s.flags.rexSacrorum) reasons.push('The King of the Sacred Rites may hold no other office.');
+  if (p.id === s.playerId && s.flags.otium) reasons.push('You have withdrawn from public life (Decisions: return to it).');
   const minAge = def.minAge - (isPatrician(s, p) && office !== 'military_tribune' ? 2 : 0);
   if (ageInYear(p, termYear) < minAge) reasons.push(`Minimum age ${minAge}${isPatrician(s, p) && office !== 'military_tribune' ? ' (patrician)' : ''}.`);
   if (def.plebeianOnly && isPatrician(s, p)) reasons.push('Patricians cannot be tribunes of the plebs.');

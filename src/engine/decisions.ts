@@ -1,6 +1,6 @@
 // Decisions: big or rare choices with visible requirements, taken without spending an action.
 // Three groups: major (they change the state), personal and house, and regular (small and seasonal).
-import type { GameState, Person } from './types';
+import type { Background, Era, GameState, Person } from './types';
 import { ACTIONS, type ActionArgSpec, type ActionDef } from './actions';
 import { clamp, rand } from './rng';
 import { addOpinion, addRelation, age, gentes, hasHeld, lastHeld, log, player, playerFamilyMembers, rankOf, shortName, stat, yearLabel } from './util';
@@ -8,7 +8,8 @@ import { absMonth, exilePlayer } from './courts';
 import { reigningPrinceps } from './court';
 import { divorce, heirCandidates, playerDies } from './family';
 import { rivals } from './rivalState';
-import { isChristian, rel } from './religionState';
+import { collegeOf, isChristian, rel } from './religionState';
+import { churchRank } from './christianEmpire';
 import { christianStatus } from './faithState';
 import { pietas, pax } from './religion';
 import { favour } from './faith';
@@ -18,6 +19,126 @@ import { PHILOSOPHIES, isEmancipated, isPatrician, pactActive } from './decision
 import * as fx from './effects';
 
 export type DecisionGroup = 'major' | 'personal' | 'regular';
+
+/** Who you are: the path of your life. A decision gated on a path is hidden from everyone else. */
+export type Path = 'civilian' | 'soldier' | 'senator' | 'magistrate' | 'governor' | 'equestrian' | 'imperial' | 'priest' | 'clergy' | 'princeps' | 'exile' | 'noncitizen';
+export type FamilyCond = 'married' | 'unmarried' | 'hasSon' | 'noSon' | 'hasDaughter' | 'childless' | 'patrician' | 'plebeian' | 'fatherAlive' | 'household' | 'novus' | 'noble';
+
+/** The gate: what kind of Roman a decision is for (career path, rank, family, faith, age, era). */
+export interface Gate {
+  /** any of these paths */
+  paths?: Path[];
+  notPaths?: Path[];
+  minRank?: number;
+  maxRank?: number;
+  faith?: 'christian' | 'pagan';
+  eras?: Era[];
+  /** all of these */
+  family?: FamilyCond[];
+  backgrounds?: Background[];
+  minAge?: number;
+  maxAge?: number;
+  /** years (negative = BC) */
+  from?: number;
+  to?: number;
+}
+
+export const PATH_NAMES: Record<Path, string> = {
+  civilian: 'Civilians', soldier: 'Soldiers in the ranks', senator: 'Senators', magistrate: 'Magistrates in office', governor: 'Governors and commanders',
+  equestrian: 'Knights', imperial: 'Imperial officials', priest: 'Priests of the colleges', clergy: 'Clergy of the Church', princeps: 'The Princeps',
+  exile: 'Exiles', noncitizen: 'Non-citizens',
+};
+export const FAMILY_NAMES: Record<FamilyCond, string> = {
+  married: 'Married', unmarried: 'Unmarried', hasSon: 'Fathers of sons', noSon: 'Without a son', hasDaughter: 'Fathers of daughters', childless: 'Childless',
+  patrician: 'Patricians', plebeian: 'Plebeians', fatherAlive: 'Sons with a living father', household: 'Masters of a household', novus: 'New men', noble: 'The nobility',
+};
+const RANK_NAMES = ['Private citizen', 'Knight or man of means', 'Senator', 'Praetorian', 'Consular', 'Censorian', 'Princeps Senatus', 'Princeps'];
+
+const sons = (s: GameState) => player(s).childrenIds.map((id) => s.people[id]).filter((p) => p?.alive && p.gender === 'm');
+const daughters = (s: GameState) => player(s).childrenIds.map((id) => s.people[id]).filter((p) => p?.alive && p.gender === 'f');
+
+export function onPath(s: GameState, path: Path): boolean {
+  const pc = player(s);
+  switch (path) {
+    case 'civilian': return !s.player.soldier;
+    case 'soldier': return !!s.player.soldier;
+    case 'senator': return pc.senator;
+    case 'magistrate': return !!pc.currentOffice && pc.currentOffice !== 'princeps';
+    case 'governor': return !!s.player.command;
+    case 'equestrian': return !!s.flags.equestrian && !pc.senator;
+    case 'imperial': return !!s.player.post;
+    case 'priest': return !!collegeOf(s);
+    case 'clergy': return churchRank(s) >= 1;
+    case 'princeps': return s.era === 'principate' && s.princepsId === s.playerId;
+    case 'exile': return !!pc.exiled;
+    case 'noncitizen': return !!s.flags.peregrinus;
+  }
+}
+
+export function familyIs(s: GameState, c: FamilyCond): boolean {
+  const pc = player(s);
+  const wife = pc.spouseId ? s.people[pc.spouseId] : undefined;
+  const prestige = s.families[s.playerFamilyId].prestige;
+  switch (c) {
+    case 'married': return !!wife?.alive;
+    case 'unmarried': return !wife?.alive;
+    case 'hasSon': return sons(s).length > 0;
+    case 'noSon': return sons(s).length === 0;
+    case 'hasDaughter': return daughters(s).length > 0;
+    case 'childless': return sons(s).length + daughters(s).length === 0;
+    case 'patrician': return isPatrician(s, pc);
+    case 'plebeian': return !isPatrician(s, pc);
+    case 'fatherAlive': { const f = s.sflags.heirFather ? s.people[s.sflags.heirFather] : undefined; return !!f?.alive && !s.sflags.heirInherited; }
+    case 'household': return (s.player.household?.length ?? 0) > 0;
+    case 'novus': return prestige < 25;
+    case 'noble': return prestige >= 40;
+  }
+}
+
+/** Why the gate is shut (empty if open). */
+export function gateFails(s: GameState, g: Gate | undefined): string[] {
+  if (!g) return [];
+  const out: string[] = [];
+  const pc = player(s);
+  const rk = rankOf(s, pc);
+  const a = age(s, pc);
+  if (g.paths && !g.paths.some((p) => onPath(s, p))) out.push(`For ${g.paths.map((p) => PATH_NAMES[p].toLowerCase()).join(' or ')}`);
+  if (g.notPaths?.some((p) => onPath(s, p))) out.push(`Not for ${g.notPaths.filter((p) => onPath(s, p)).map((p) => PATH_NAMES[p].toLowerCase()).join(' or ')}`);
+  if (g.minRank !== undefined && rk < g.minRank) out.push(`Rank: ${RANK_NAMES[g.minRank].toLowerCase()} or higher`);
+  if (g.maxRank !== undefined && rk > g.maxRank) out.push(`Rank: no higher than ${RANK_NAMES[g.maxRank].toLowerCase()}`);
+  if (g.faith === 'christian' && !isChristian(s)) out.push('For Christians');
+  if (g.faith === 'pagan' && isChristian(s)) out.push('For worshippers of the gods');
+  if (g.eras && !g.eras.includes(s.era)) out.push(`In ${g.eras.map((e) => ({ republic: 'the Republic', crisis: 'the Republic in crisis', civil_war: 'civil war', principate: 'the Principate' })[e]).join(' or ')}`);
+  for (const c of g.family ?? []) if (!familyIs(s, c)) out.push(`For ${FAMILY_NAMES[c].toLowerCase()}`);
+  if (g.backgrounds && !g.backgrounds.includes(s.sflags.background as Background)) out.push(`For men born ${g.backgrounds.join(' or ')}`);
+  if (g.minAge !== undefined && a < g.minAge) out.push(`From age ${g.minAge}`);
+  if (g.maxAge !== undefined && a > g.maxAge) out.push(`Until age ${g.maxAge}`);
+  if (g.from !== undefined && s.year < g.from) out.push(`From ${yearLabel(g.from)}`);
+  if (g.to !== undefined && s.year > g.to) out.push(`Until ${yearLabel(g.to)}`);
+  return out;
+}
+
+/** Labels for the card: who this decision is for. */
+export function gateTags(g: Gate | undefined): string[] {
+  if (!g) return [];
+  const out: string[] = [];
+  for (const p of g.paths ?? []) out.push(PATH_NAMES[p]);
+  if (g.minRank !== undefined && g.minRank > 0) out.push(`${RANK_NAMES[g.minRank]}+`);
+  if (g.faith === 'christian') out.push('Christians');
+  if (g.faith === 'pagan') out.push('The old gods');
+  for (const c of g.family ?? []) out.push(FAMILY_NAMES[c]);
+  return out;
+}
+
+/** The kind of decision, for the tab's filter. */
+export function decisionKind(d: DecisionDef): 'career' | 'family' | 'religion' | 'state' | 'life' {
+  const g = d.gate;
+  if (g?.faith || g?.paths?.some((p) => p === 'priest' || p === 'clergy') || /religious_edict|state_cult|choose_patron|divine_|parentalia|sick_vow|dedicate_spoils|pilgrim/.test(d.id)) return 'religion';
+  if (g?.family?.length || /will|emancipate|divorce|family_council|tomb|agnomen|saturnalia|birthday/.test(d.id)) return 'family';
+  if (d.group === 'major') return 'state';
+  if (g?.paths?.length || g?.minRank) return 'career';
+  return 'life';
+}
 export interface Req { label: string; ok: boolean }
 export interface DecisionCost { money?: number; influence?: number; treasury?: number }
 
@@ -26,8 +147,10 @@ export interface DecisionDef {
   name: string;
   group: DecisionGroup;
   desc: string;
-  /** shown in the list at all (locked or not) */
-  shown: (s: GameState) => boolean;
+  /** who it is for; decisions for other kinds of Roman are hidden (or shown under "other lives") */
+  gate?: Gate;
+  /** a further condition for appearing at all (locked or not) */
+  shown?: (s: GameState) => boolean;
   /** the requirements, each shown with a tick or a cross */
   reqs?: (s: GameState) => Req[];
   cost?: (s: GameState) => DecisionCost;
@@ -130,7 +253,7 @@ export const DECISIONS: DecisionDef[] = [
   {
     id: 'cross_rubicon', name: 'Cross the Rubicon', group: 'major',
     desc: 'Lead your legions across the sacred boundary of Italy and march on Rome. Civil war: win it and you are master of the state; lose it and you die a public enemy.',
-    shown: (s) => (s.era === 'republic' || s.era === 'crisis') && !s.player.soldier,
+    gate: { eras: ['republic', 'crisis'], notPaths: ['soldier'] },
     reqs: (s) => {
       const cmd = s.player.command;
       return [
@@ -146,7 +269,7 @@ export const DECISIONS: DecisionDef[] = [
   {
     id: 'triumvirate', name: 'Form a Pact of Three', group: 'major',
     desc: 'A private compact with the two greatest men in Rome: you share the consulships, the commands and the courts between you, and the Senate can do nothing. For five years, your partners\' clients and money vote for you. The optimates will call it a conspiracy against the Republic, and they will be right.',
-    shown: (s) => (s.era === 'republic' || s.era === 'crisis') && !s.player.soldier,
+    gate: { eras: ['republic', 'crisis'], notPaths: ['soldier'] },
     cooldown: 120,
     cost: () => ({ influence: 40 }),
     reqs: (s) => {
@@ -173,7 +296,7 @@ export const DECISIONS: DecisionDef[] = [
   {
     id: 'found_colony', name: 'Found a Colony', group: 'major',
     desc: 'Settle your veterans and the city poor on land of their own, a Roman town in a province, with your name over its gate. Its colonists will be your clients for generations.',
-    shown: (s) => !s.player.soldier,
+    gate: { notPaths: ['soldier'] },
     cooldown: 120,
     cost: (s) => (isPrinceps(s) ? { treasury: 1_000_000 } : { money: 20_000 }),
     reqs: (s) => [
@@ -197,7 +320,7 @@ export const DECISIONS: DecisionDef[] = [
   {
     id: 'pater_patriae', name: 'Accept the Title Father of the Fatherland', group: 'major', once: 'life',
     desc: 'The Senate, the knights and the people offer you the title Pater Patriae. Augustus waited twenty-five years for it. Accept it too soon and it is flattery; accept it when it is earned and it is the crown of a reign.',
-    shown: isPrinceps,
+    gate: { paths: ['princeps'] },
     reqs: (s) => [
       req(`Princeps for 3 years (${reignYears(s)})`, reignYears(s) >= 3),
       req(`The Senate's favour (${Math.round(s.flags.senateFavour ?? 40)}/50)`, (s.flags.senateFavour ?? 40) >= 50),
@@ -212,7 +335,7 @@ export const DECISIONS: DecisionDef[] = [
   {
     id: 'dictator_perpetuo', name: 'Dictator for Life', group: 'major', once: 'life',
     desc: 'Why pretend? Take the dictatorship without limit of time, as Caesar did. The legions will cheer; the Senate will smile, and sharpen its knives.',
-    shown: isPrinceps,
+    gate: { paths: ['princeps'] },
     reqs: (s) => [
       req(`Legions loyal to you (${Math.round(s.flags.legionLoyalty ?? 60)}/70)`, (s.flags.legionLoyalty ?? 60) >= 70),
       req(`Dignitas ${player(s).dignitas}/600`, player(s).dignitas >= 600),
@@ -228,7 +351,7 @@ export const DECISIONS: DecisionDef[] = [
   {
     id: 'divine_life', name: 'Accept Worship as a Living God', group: 'major', once: 'life',
     desc: 'The cities of the East already raise altars to you. Let Rome do the same: a temple, a priest, your image among the gods. The provinces will love it; the Senate will remember Caligula.',
-    shown: (s) => isPrinceps(s) && !isChristian(s),
+    gate: { paths: ['princeps'], faith: 'pagan' },
     reqs: (s) => [
       req(`Princeps for 5 years (${reignYears(s)})`, reignYears(s) >= 5),
       req(`Dignitas ${player(s).dignitas}/800`, player(s).dignitas >= 800),
@@ -243,7 +366,7 @@ export const DECISIONS: DecisionDef[] = [
   {
     id: 'divide_empire', name: 'Divide the Empire', group: 'major', once: 'life',
     desc: 'One man cannot hold the Rhine, the Danube and the Euphrates at once. Share the purple with a colleague who will rule the East (or the West) in your name: more armies in the field, fewer usurpers, and a Senate that matters less than ever.',
-    shown: (s) => isPrinceps(s),
+    gate: { paths: ['princeps'] },
     reqs: (s) => {
       const colleague = heirCandidates(s).find((p) => age(s, p) >= 25);
       return [
@@ -266,7 +389,7 @@ export const DECISIONS: DecisionDef[] = [
   {
     id: 'new_capital', name: 'Found a New Capital', group: 'major', once: 'life',
     desc: 'Rome is far from every frontier and full of senators who remember the Republic. Build a new Rome where the Empire needs its emperor.',
-    shown: isPrinceps,
+    gate: { paths: ['princeps'] },
     cost: () => ({ treasury: 3_000_000 }),
     reqs: (s) => [
       req(`Princeps for 5 years (${reignYears(s)})`, reignYears(s) >= 5),
@@ -285,7 +408,7 @@ export const DECISIONS: DecisionDef[] = [
   {
     id: 'restore_republic', name: 'Restore the Republic', group: 'major', once: 'life',
     desc: 'Lay down your powers, as Sulla did, and give the state back to the Senate and the people. The consuls will be elected again, the courts free, and you a private citizen with the greatest name in Rome. Few men have ever done it.',
-    shown: isPrinceps,
+    gate: { paths: ['princeps'] },
     reqs: (s) => [
       req(`Princeps for 5 years (${reignYears(s)})`, reignYears(s) >= 5),
       req(`Stability ${Math.round(s.world.stability)}/50`, s.world.stability >= 50),
@@ -314,7 +437,7 @@ export const DECISIONS: DecisionDef[] = [
   {
     id: 'agnomen', name: 'Take an Earned Name', group: 'personal', once: 'life',
     desc: 'Great deeds earn a man a name of his own (an agnomen): Africanus, Magnus, Pius, Felix. It passes to no one, but it is carved on everything you build.',
-    shown: (s) => age(s, player(s)) >= 25,
+    gate: { minAge: 25 },
     reqs: (s) => [req('A deed worth a name (see the choices)', agnomenOptions(s).some((o) => !o.disabled))],
     arg: { kind: 'route', label: 'Which name?', options: agnomenOptions },
     run: (s, arg) => {
@@ -328,7 +451,7 @@ export const DECISIONS: DecisionDef[] = [
   {
     id: 'make_will', name: 'Make Your Will', group: 'personal', cooldown: 6,
     desc: 'Lodge your will with the Vestal Virgins: name your heir, and leave legacies that outlive you. One clause at a time; a will can be revised.',
-    shown: (s) => age(s, player(s)) >= 18,
+    gate: { minAge: 18 },
     arg: { kind: 'route', label: 'Add to your will', options: WILL_OPTIONS },
     run: (s, arg) => {
       if (arg?.startsWith('heir:')) { const h = s.people[arg.slice(5)]; s.player.heirId = h.id; return `${shortName(h)} is named your heir in your will.`; }
@@ -341,7 +464,7 @@ export const DECISIONS: DecisionDef[] = [
   {
     id: 'commentarii', name: 'Write Your Commentaries', group: 'personal', once: 'life',
     desc: 'Tell the story of your campaigns and your offices in your own words, before your enemies tell it in theirs. Good memoirs are read for generations, and your descendants are elected on them.',
-    shown: (s) => age(s, player(s)) >= 30 && rankOf(s, player(s)) >= 2,
+    gate: { minAge: 30, minRank: 2 },
     cost: () => ({ money: 2000 }),
     reqs: (s) => [
       req(`Aged 35 (${age(s, player(s))})`, age(s, player(s)) >= 35),
@@ -363,7 +486,7 @@ export const DECISIONS: DecisionDef[] = [
   {
     id: 'tomb', name: 'Build Your Tomb on the Appian Way', group: 'personal', once: 'life',
     desc: 'A tomb beside the great road, where every traveller to Rome reads your name and your honours. The house gains prestige now, and more when you are laid in it.',
-    shown: (s) => age(s, player(s)) >= 35,
+    gate: { minAge: 35 },
     cost: () => ({ money: 25_000 }),
     reqs: (s) => [
       req(`Aged 40 (${age(s, player(s))})`, age(s, player(s)) >= 40),
@@ -378,7 +501,7 @@ export const DECISIONS: DecisionDef[] = [
   {
     id: 'divine_ancestry', name: 'Claim Descent from a God', group: 'personal', once: 'house',
     desc: 'The Julii come from Venus, the Fabii from Hercules, the Mamilii from Ulysses. Hire genealogists, strike coins, and let Rome know where your house began. If your house is great it will be believed; if not, the Forum will laugh.',
-    shown: (s) => !isChristian(s) && age(s, player(s)) >= 20,
+    gate: { faith: 'pagan', minAge: 20 },
     cost: () => ({ money: 10_000 }),
     reqs: (s) => [req(`House prestige ${s.families[s.playerFamilyId].prestige}/10`, s.families[s.playerFamilyId].prestige >= 10)],
     odds: (s) => clamp(0.2 + s.families[s.playerFamilyId].prestige / 80, 0.1, 0.9),
@@ -399,7 +522,7 @@ export const DECISIONS: DecisionDef[] = [
   {
     id: 'transitio', name: 'Go Over to the Plebs', group: 'personal', once: 'life',
     desc: 'A patrician may not be tribune of the plebs. Have yourself adopted by an obliging plebeian, as Clodius did, and you may: the tribunate, its veto and its power over the assemblies are yours to seek. Your house will think you mad.',
-    shown: (s) => isPatrician(s, player(s)) && (s.era === 'republic' || s.era === 'crisis'),
+    gate: { family: ['patrician'], eras: ['republic', 'crisis'] },
     cost: () => ({ influence: 15 }),
     reqs: (s) => [
       req(`Aged 18 (${age(s, player(s))})`, age(s, player(s)) >= 18),
@@ -414,6 +537,7 @@ export const DECISIONS: DecisionDef[] = [
   {
     id: 'emancipate', name: 'Emancipate a Son', group: 'personal', cooldown: 12,
     desc: 'Release a grown son from your power (emancipatio): he owns his own property and runs his own life, and he no longer inherits your house. A gift for a son you trust, or a way to keep one you don\'t from becoming your heir.',
+    gate: { family: ['hasSon'] },
     shown: (s) => playerFamilyMembers(s).some((p) => player(s).childrenIds.includes(p.id) && p.gender === 'm' && age(s, p) >= 16 && !isEmancipated(s, p.id)),
     arg: {
       kind: 'person', label: 'Which son?', options: (s) => playerFamilyMembers(s)
@@ -433,7 +557,7 @@ export const DECISIONS: DecisionDef[] = [
   {
     id: 'divorce', name: 'Divorce Your Wife', group: 'personal',
     desc: 'A Roman marriage ends when either side says so. The dowry goes back, and so does the alliance with her family.',
-    shown: (s) => !!player(s).spouseId,
+    gate: { family: ['married'] },
     run: (s) => divorce(s, s.playerId),
   },
   {
@@ -455,7 +579,8 @@ export const DECISIONS: DecisionDef[] = [
   {
     id: 'roman_death', name: 'A Roman Death', group: 'personal',
     desc: 'Under the emperors, a man condemned loses his estate and his name; a man who dies by his own hand before the verdict keeps both for his children. Open your veins in a warm bath, among your friends, like Seneca.',
-    shown: (s) => s.era === 'principate' && (s.player.trial?.playerRole === 'defendant' || !!player(s).exiled || (reigningPrinceps(s)?.opinion ?? 0) <= -60),
+    gate: { eras: ['principate'] },
+    shown: (s) => (s.player.trial?.playerRole === 'defendant' || !!player(s).exiled || (reigningPrinceps(s)?.opinion ?? 0) <= -60),
     reqs: (s) => [req(`An heir to carry on (${heirCandidates(s)[0] ? shortName(heirCandidates(s)[0]) : 'none: your house would end'})`, !!heirCandidates(s)[0])],
     run: (s) => {
       const name = shortName(player(s));
@@ -568,7 +693,7 @@ export const DECISIONS: DecisionDef[] = [
   {
     id: 'statue', name: 'Raise a Statue of Yourself', group: 'regular', cooldown: 60,
     desc: 'Bronze, in a toga or in armour, on a good corner of the Forum. Vanity, but it works.',
-    shown: (s) => rankOf(s, player(s)) >= 2,
+    gate: { minRank: 2 },
     cost: () => ({ money: 6000 }),
     reqs: (s) => [req('A curule office held, or dignitas 100', hasHeld(player(s), 'aedile') || hasHeld(player(s), 'praetor') || player(s).dignitas >= 100)],
     run: (s) => fx.join('Your bronze likeness looks down on the Sacred Way', fx.money(s, -6000), fx.dignitas(s, 8), fx.popularity(s, 2), rankOf(s, player(s)) < 4 ? fx.standing(s, 'optimates', -2) : ''),
@@ -576,14 +701,14 @@ export const DECISIONS: DecisionDef[] = [
   {
     id: 'commendatio', name: 'Write Letters of Recommendation', group: 'regular', cooldown: 6,
     desc: 'A word from you to a governor or a magistrate for a client\'s son: a post, a lawsuit settled, a contract won. Each letter costs a little of your credit.',
-    shown: (s) => rankOf(s, player(s)) >= 2,
+    gate: { minRank: 2 },
     cost: () => ({ influence: 4 }),
     run: (s) => { s.player.clients += 4; return 'Your letters open doors. +4 clients, influence −4.'; },
   },
   {
     id: 'philosophy', name: 'Embrace a Philosophy', group: 'regular', cooldown: 120,
     desc: 'Every educated Roman follows a school. It shapes how you bear your troubles, and how others see you.',
-    shown: (s) => age(s, player(s)) >= 18,
+    gate: { minAge: 18 },
     arg: { kind: 'route', label: 'Which school?', options: (s) => Object.entries(PHILOSOPHIES).map(([k, v]) => ({ value: k, label: v.name, detail: v.text, disabled: s.sflags.philosophy === k ? 'Your school already.' : undefined })) },
     run: (s, arg) => { s.sflags.philosophy = arg ?? 'stoa'; const p = PHILOSOPHIES[s.sflags.philosophy]; return `You follow ${p.name}. ${p.text}`; },
   },
@@ -664,15 +789,17 @@ export function decisionBlocked(s: GameState, d: DecisionDef): string | null {
   return bad ? bad.label : null;
 }
 
-export const visibleDecisions = (s: GameState): DecisionDef[] => DECISIONS.filter((d) => {
-  try { return d.shown(s); } catch { return false; }
-});
+const shownOk = (s: GameState, d: DecisionDef) => { try { return !d.shown || d.shown(s); } catch { return false; } };
+export const decisionVisible = (s: GameState, d: DecisionDef) => gateFails(s, d.gate).length === 0 && shownOk(s, d);
+export const visibleDecisions = (s: GameState): DecisionDef[] => DECISIONS.filter((d) => decisionVisible(s, d));
+/** Decisions for other kinds of Roman: what another path, rank, family or faith would open. */
+export const otherLives = (s: GameState): DecisionDef[] => DECISIONS.filter((d) => gateFails(s, d.gate).length > 0);
 export const availableDecisions = (s: GameState): DecisionDef[] => visibleDecisions(s).filter((d) => !decisionBlocked(s, d));
 
 export function takeDecision(s: GameState, id: string, arg?: string): string {
   const d = DECISIONS.find((x) => x.id === id);
   if (!d) throw new Error(`Unknown decision ${id}`);
-  if (!d.shown(s)) return 'Not available.';
+  if (!decisionVisible(s, d)) return 'Not available.';
   const why = decisionBlocked(s, d);
   if (why) return why;
   const c = d.cost?.(s) ?? {};

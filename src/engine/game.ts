@@ -19,6 +19,7 @@ import './rivals';
 import './christianEmpire';
 import './faith';
 import './decisions';
+import './decisionsMore';
 import type { GameState } from './types';
 import { LAWS } from '../data/laws';
 import { createNewGame, SAVE_VERSION, type NewGameOptions } from './newgame';
