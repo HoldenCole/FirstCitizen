@@ -315,6 +315,20 @@ export interface Trial {
   prepared: number; // player preparation
 }
 
+export type RivalPlan = 'consulship' | 'prosecution' | 'marriage' | 'coalition';
+
+/** A rival house with a plan of its own (engine/rivals.ts). */
+export interface Rival {
+  famId: string;
+  plan: RivalPlan;
+  /** 0..100: the plan fires at 100 */
+  progress: number;
+  since: number;
+  /** what they remember you did */
+  memory: string[];
+  tags: ('election' | 'court' | 'law' | 'insult')[];
+}
+
 export type ServantRole = 'vilicus' | 'dispensator' | 'medicus' | 'scriba' | 'paedagogus';
 
 /** A skilled slave or freedman of the household. */
@@ -396,6 +410,8 @@ export interface GameState {
   electedNext: Record<string, string[]>;
   princepsId?: string;
   religion?: Religion;
+  /** rival houses with plans (engine/rivals.ts) */
+  rivals?: Rival[];
   /** state of each province (created lazily) */
   provinces: Record<string, ProvinceState>;
   stats: { monthsPlayed: number; electionsWon: number; electionsLost: number; lawsPassed: number; battlesWon: number; trialsWon: number };
