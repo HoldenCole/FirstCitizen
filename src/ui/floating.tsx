@@ -1,0 +1,130 @@
+// Tooltips and popovers positioned with Floating UI (@floating-ui/dom): they flip and shift to stay on screen.
+import { arrow, autoUpdate, computePosition, flip, offset, shift, size, type Placement } from '@floating-ui/dom';
+import type { ComponentChildren } from 'preact';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+
+/** Place `floating` next to `ref`, keep it there while either moves, and point the arrow at the reference. */
+/** Room to leave at the screen's edges: on phones the navigation bar is fixed along the bottom. */
+function edges(): { top: number; bottom: number; left: number; right: number } {
+  const nav = document.querySelector('.nav');
+  const r = nav?.getBoundingClientRect();
+  const navAtBottom = !!r && r.top > innerHeight / 2 && r.top < innerHeight && r.width > innerWidth * 0.8;
+  return { top: 8, left: 8, right: 8, bottom: navAtBottom ? innerHeight - r!.top + 8 : 8 };
+}
+
+function place(ref: Element, floating: HTMLElement, arrowEl: HTMLElement | null, placement: Placement): () => void {
+  return autoUpdate(ref, floating, () => {
+    const padding = edges();
+    computePosition(ref, floating, {
+      placement,
+      strategy: 'fixed',
+      middleware: [
+        offset(8),
+        flip({ padding }),
+        shift({ padding }),
+        size({ padding, apply: ({ availableHeight }) => { floating.style.maxHeight = `${Math.max(160, availableHeight)}px`; } }),
+        ...(arrowEl ? [arrow({ element: arrowEl, padding: 6 })] : []),
+      ],
+    }).then(({ x, y, placement: final, middlewareData }) => {
+      Object.assign(floating.style, { left: `${x}px`, top: `${y}px` });
+      floating.dataset.side = final.split('-')[0];
+      if (arrowEl && middlewareData.arrow) {
+        const side = final.split('-')[0];
+        const opposite = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' }[side]!;
+        Object.assign(arrowEl.style, { left: middlewareData.arrow.x != null ? `${middlewareData.arrow.x}px` : '', top: middlewareData.arrow.y != null ? `${middlewareData.arrow.y}px` : '', right: '', bottom: '', [opposite]: '-5px' });
+      }
+    });
+  });
+}
+
+/**
+ * One tooltip for the whole game: any element with a `data-tip` attribute shows it on hover or keyboard focus,
+ * and on a tap on touch screens.
+ */
+export function TooltipLayer() {
+  const tipRef = useRef<HTMLDivElement>(null);
+  const arrowRef = useRef<HTMLDivElement>(null);
+  const [text, setText] = useState<string | null>(null);
+  const target = useRef<Element | null>(null);
+  const stop = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    const show = (el: Element) => {
+      const t = el.getAttribute('data-tip');
+      if (!t) return;
+      target.current = el;
+      setText(t);
+    };
+    const hide = () => { target.current = null; setText(null); };
+    const over = (e: Event) => {
+      const el = (e.target as Element | null)?.closest?.('[data-tip]');
+      if (el && el !== target.current) show(el);
+      else if (!el && target.current) hide();
+    };
+    const out = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return;
+      const to = (e.relatedTarget as Element | null)?.closest?.('[data-tip]');
+      if (!to) hide();
+    };
+    const down = (e: PointerEvent) => {
+      if (e.pointerType !== 'touch') { hide(); return; }
+      const el = (e.target as Element | null)?.closest?.('[data-tip]');
+      if (el && el !== target.current) show(el); else hide();
+    };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') hide(); };
+    document.addEventListener('pointerover', over);
+    document.addEventListener('focusin', over);
+    document.addEventListener('pointerout', out);
+    document.addEventListener('focusout', hide);
+    document.addEventListener('pointerdown', down);
+    document.addEventListener('keydown', key);
+    return () => {
+      document.removeEventListener('pointerover', over);
+      document.removeEventListener('focusin', over);
+      document.removeEventListener('pointerout', out);
+      document.removeEventListener('focusout', hide);
+      document.removeEventListener('pointerdown', down);
+      document.removeEventListener('keydown', key);
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    stop.current?.();
+    stop.current = null;
+    if (text && target.current && tipRef.current) stop.current = place(target.current, tipRef.current, arrowRef.current, 'top');
+    return () => { stop.current?.(); stop.current = null; };
+  }, [text]);
+
+  if (!text) return null;
+  return (
+    <div class="ftip" role="tooltip" ref={tipRef}>
+      {text}
+      <div class="ftip-arrow" ref={arrowRef} />
+    </div>
+  );
+}
+
+/** A popover anchored to an element, closed by a click outside or Escape. */
+export function Popover({ anchor, onClose, children, label }: { anchor: HTMLElement; onClose: () => void; children: ComponentChildren; label?: string }) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const arrowRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => (boxRef.current ? place(anchor, boxRef.current, arrowRef.current, 'bottom-start') : undefined), [anchor]);
+  useEffect(() => {
+    const down = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (boxRef.current?.contains(t) || anchor.contains(t) || (t as Element).closest?.('.modal, .overlay')) return;
+      onClose();
+    };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('pointerdown', down);
+    document.addEventListener('keydown', key);
+    boxRef.current?.focus();
+    return () => { document.removeEventListener('pointerdown', down); document.removeEventListener('keydown', key); };
+  }, [anchor, onClose]);
+  return (
+    <div class="fpop" role="dialog" aria-label={label} tabIndex={-1} ref={boxRef}>
+      <div class="fpop-arrow" ref={arrowRef} />
+      {children}
+    </div>
+  );
+}

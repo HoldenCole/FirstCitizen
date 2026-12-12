@@ -20,6 +20,7 @@ import { legacyScore } from '../engine/family';
 import { birthChristianChance } from '../engine/faithState';
 import { ElectionBoard, TriumphScene } from './scenes';
 import { Decisions, newDecisions } from './decisions';
+import { TooltipLayer } from './floating';
 
 const NAV: { id: Tab; name: string; ico: string }[] = [
   { id: 'overview', name: 'Overview', ico: '🏛' },
@@ -42,6 +43,7 @@ export function App() {
   return (
     <>
       {g ? <GameScreen s={g} /> : <TitleScreen />}
+      <TooltipLayer />
       <div class="toasts">{st.toasts.map((t) => <div class="toast" key={t.id}>{t.text}</div>)}</div>
     </>
   );

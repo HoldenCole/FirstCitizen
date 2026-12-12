@@ -181,6 +181,7 @@ Inspired by grand strategy games' decisions: rare and weighty choices with visib
   - Christians: giving your wealth to the poor, freeing slaves in church, a house church, hiding a bishop, a synod.
   - Families: the son's year in the Forum, adoption, a vow for a child (Juno or the saints), a mistress, asking your father for a household, a bought pedigree.
   - Exiles: begging recall, teaching rhetoric.
+- [x] **Compact list:** each decision is a one-line row (● open, ○ locked, with requirements met so far, e.g. 2/5); click it for a popover with the description, the requirements, cost, odds and the Decide button
 - [ ] Bots that take decisions; more great decisions for the late Republic (a march on Rome as Sulla's, a law of proscription)
 
 ## Phase 15 — Faith and the state (expansion)
@@ -213,6 +214,7 @@ Small visual touches that make Rome feel like a place, not a spreadsheet.
 - [x] **Presentation fixes:** houses named in the plural (the Cornelii, not "the Cornelius"); a private citizen is no longer called "Plebeian" beside "Patrician"; one monthly report at a time, in the corner, instead of three stacked over the page.
 - [ ] A family tree and generated portraits (Phase 5)
 - [x] **Forum rumours:** talk of the Forum drawn from what is actually happening (Phase 12).
+- [x] **Floating UI** (`@floating-ui/dom`): every tooltip in the game (the `data-tip` attributes) is positioned by one shared layer that flips and shifts to stay on screen, works on keyboard focus and on a tap on touch screens; popovers keep clear of the phone's bottom navigation bar.
 - [ ] **Seasons:** the palette and header art shift through the Roman year; festivals marked on the calendar.
 
 ## Quality process

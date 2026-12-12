@@ -2,7 +2,7 @@
   "name": "first-citizen",
   "private": true,
   "version": "0.1.0",
-  "description": "First Citizen \u2014 a Roman political life & dynasty sim, from the Republic to the Principate.",
+  "description": "First Citizen — a Roman political life & dynasty sim, from the Republic to the Principate.",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -16,6 +16,7 @@
   },
   "license": "MIT",
   "dependencies": {
+    "@floating-ui/dom": "^1.8.0",
     "preact": "^11.3.0"
   },
   "devDependencies": {

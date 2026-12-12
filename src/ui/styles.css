@@ -190,11 +190,15 @@ input, select { font-family: var(--body); font-size: 16px; padding: 6px 8px; bor
 .traits { display: flex; gap: 4px; flex-wrap: wrap; }
 
 .tip { position: relative; }
-[data-tip] { position: relative; }
-[data-tip]:hover::after {
-  content: attr(data-tip); position: absolute; left: 0; top: 100%; z-index: 40; background: #2b1d14; color: #f3e5c4; padding: 6px 9px; border-radius: 4px;
-  font-size: 0.8rem; width: max-content; max-width: 280px; white-space: pre-wrap; font-family: var(--body); text-transform: none; letter-spacing: 0; line-height: 1.3; box-shadow: var(--shadow);
+[data-tip] { cursor: help; }
+button[data-tip], a[data-tip] { cursor: pointer; }
+/* Floating UI tooltip (src/ui/floating.tsx) */
+.ftip {
+  position: fixed; top: 0; left: 0; z-index: 200; pointer-events: none; background: #2b1d14; color: #f3e5c4; padding: 6px 9px; border-radius: 4px;
+  font-size: 0.8rem; width: max-content; max-width: min(300px, 90vw); white-space: pre-wrap; font-family: var(--body); text-transform: none; letter-spacing: 0; line-height: 1.35; box-shadow: var(--shadow);
 }
+.ftip-arrow, .fpop-arrow { position: absolute; width: 10px; height: 10px; transform: rotate(45deg); }
+.ftip-arrow { background: #2b1d14; }
 
 @media (max-width: 1100px) {
   .body { grid-template-columns: 170px 1fr; }
@@ -324,15 +328,31 @@ details summary { cursor: pointer; }
 .mobile-log { display: none; }
 @media (max-width: 1100px) { .mobile-log { display: block; } }
 
-/* Decisions */
-.decision { display: flex; flex-direction: column; gap: 4px; margin: 0; }
-.decision.locked { opacity: 0.82; }
-.decision.open { border-color: var(--gold, #b8902f); box-shadow: 0 0 0 1px #e6c66a inset; }
-.decision.major .decision-head b { color: var(--red); }
-.decision-head { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-.decision p { margin: 2px 0; }
-.reqs { list-style: none; margin: 2px 0; padding: 0; font-size: 0.84rem; }
-.reqs li { margin: 1px 0; }
-.decision-foot { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: auto; }
+
+/* Decisions: compact rows, details in a Floating UI popover */
 .decision-filter { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 6px 0 10px; }
-.decision.other { opacity: 0.7; }
+.dgroup { margin-bottom: 14px; }
+.dgroup h3 { margin-bottom: 6px; }
+.drows { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 4px 8px; }
+.drow { display: flex; align-items: center; gap: 8px; text-align: left; padding: 6px 10px; border: 1px solid var(--border, #d8c39a); border-radius: 4px; background: var(--panel, #fbf3e2); font: inherit; font-size: 0.92rem; cursor: pointer; color: inherit; }
+.drow:hover, .drow.active { background: #f6e7c4; border-color: #b8902f; }
+.drow .dot { font-size: 0.7rem; width: 10px; }
+.drow.open .dot { color: var(--green); }
+.drow.locked .dot { color: #a08a68; }
+.drow.major .dname { color: var(--red); }
+.drow.locked { color: #6b5a44; }
+.drow.other { opacity: 0.75; }
+.drow .dname { flex: 1; }
+.drow .dstate { font-size: 0.75rem; padding: 0 6px; border-radius: 3px; background: var(--panel-3); white-space: nowrap; }
+.drow.open .dstate { background: #cfe3bd; }
+.fpop { position: fixed; top: 0; left: 0; z-index: 150; width: min(400px, calc(100vw - 16px)); overflow-y: auto; background: #fdf7ea; border: 1px solid #b8902f; border-radius: 6px; box-shadow: 0 8px 28px rgba(40, 24, 10, 0.35); padding: 12px 14px; outline: none; }
+.fpop-arrow { background: #fdf7ea; border: 1px solid #b8902f; }
+.fpop[data-side='bottom'] .fpop-arrow { border-right: none; border-bottom: none; }
+.fpop[data-side='top'] .fpop-arrow { border-left: none; border-top: none; }
+.decision-detail { display: flex; flex-direction: column; gap: 6px; }
+.decision-detail p { margin: 0; }
+.decision-head { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.decision-tags { display: flex; gap: 4px; flex-wrap: wrap; }
+.reqs { list-style: none; margin: 0; padding: 0; font-size: 0.85rem; }
+.reqs li { margin: 1px 0; }
+.decision-foot { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 4px; }

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useCallback, useEffect, useState } from 'preact/hooks';
+import { Popover } from './floating';
 import type { GameState } from '../engine/types';
 import { store } from './store';
 import { Picker, Section, oddsClass, pct } from './common';
@@ -26,10 +27,57 @@ function run(s: GameState, d: DecisionDef, arg?: string) {
   store.commit();
 }
 
+/** The details of a decision, shown in a popover when its row is clicked. */
+function DecisionDetail({ s, d, other, onDecide }: { s: GameState; d: DecisionDef; other: boolean; onDecide: () => void }) {
+  const why = other ? 'Not for you' : decisionBlocked(s, d);
+  const reqs = other ? gateFails(s, d.gate).map((label) => ({ label, ok: false })) : decisionReqs(s, d);
+  const odds = d.odds?.(s);
+  const c = d.cost?.(s) ?? {};
+  return (
+    <div class="decision-detail">
+      <div class="decision-head">
+        <b>{d.name}</b>
+        {d.once && <span class="tag purple">{d.once === 'life' ? 'Once in a life' : 'Once for the house'}</span>}
+      </div>
+      {gateTags(d.gate).length > 0 && <div class="decision-tags">{gateTags(d.gate).map((tg) => <span class="tag blue" key={tg}>{tg}</span>)}</div>}
+      <p class="small">{d.desc}</p>
+      {reqs.length > 0 && (
+        <>
+          <div class="small muted">{other ? 'Who it is for' : 'Requirements'}</div>
+          <ul class="reqs">{reqs.map((r, i) => <li class={r.ok ? 'good' : 'bad'} key={i}>{r.ok ? '✓' : '✗'} {r.label}</li>)}</ul>
+        </>
+      )}
+      <div class="decision-foot">
+        {!!c.money && <span class="tag gold">{fmtMoney(c.money)} den.</span>}
+        {!!c.influence && <span class="tag blue">{c.influence} influence</span>}
+        {!!c.treasury && <span class="tag gold">{fmtMoney(c.treasury)} from the treasury</span>}
+        {odds !== undefined && odds >= 0 && <span class={`tag ${oddsClass(odds)}`}>{pct(odds)} success</span>}
+        {!other && <button class="btn small primary" style={{ marginLeft: 'auto' }} disabled={!!why} onClick={onDecide}>Decide</button>}
+      </div>
+    </div>
+  );
+}
+
+/** A one-line row: click it for the details. */
+function DecisionRow({ s, d, other, active, onOpen }: { s: GameState; d: DecisionDef; other?: boolean; active: boolean; onOpen: (el: HTMLElement) => void }) {
+  const reqs = other ? [] : decisionReqs(s, d);
+  const met = reqs.filter((r) => r.ok).length;
+  const open = !other && !decisionBlocked(s, d);
+  return (
+    <button class={`drow ${open ? 'open' : 'locked'} ${other ? 'other' : ''} ${d.group} ${active ? 'active' : ''}`} aria-expanded={active} onClick={(e) => onOpen(e.currentTarget as HTMLElement)}>
+      <span class="dot" aria-hidden="true">{open ? '●' : '○'}</span>
+      <span class="dname">{d.name}</span>
+      <span class="dstate">{other ? gateTags(d.gate)[0] ?? gateFails(s, d.gate)[0] ?? 'Another life' : open ? 'Open' : reqs.length ? `${met}/${reqs.length}` : 'Locked'}</span>
+    </button>
+  );
+}
+
 export function Decisions({ s }: { s: GameState }) {
   const [picking, setPicking] = useState<DecisionDef | null>(null);
   const [kind, setKind] = useState<Kind>('all');
   const [others, setOthers] = useState(false);
+  const [sel, setSel] = useState<{ d: DecisionDef; el: HTMLElement; other: boolean } | null>(null);
+  const close = useCallback(() => setSel(null), []);
   const match = (d: DecisionDef) => kind === 'all' || decisionKind(d) === kind;
   const list = visibleDecisions(s).filter(match);
   const elsewhere = otherLives(s).filter(match);
@@ -38,70 +86,38 @@ export function Decisions({ s }: { s: GameState }) {
     const seen = s.player.decisionsSeen ?? [];
     if (open.some((id) => !seen.includes(id))) { s.player.decisionsSeen = [...new Set([...seen, ...open])]; store.commit(); }
   }, [open.join(',')]);
+  const toggle = (d: DecisionDef, el: HTMLElement, other = false) => setSel(sel?.d.id === d.id ? null : { d, el, other });
+  const decide = (d: DecisionDef) => { setSel(null); if (d.arg) setPicking(d); else run(s, d); };
   return (
     <div>
       <Section title="Decisions" latin="Consilia" right={<span class="small">They cost no actions</span>}>
-        <p class="small muted" style={{ marginTop: 0 }}>Decisions are the rare and weighty choices of a Roman life. They do not use up your actions for the month, but most have requirements and costs, and many can be taken only once. Locked decisions show what you still need. Which decisions you see depends on who you are: your career, your rank, your family and your faith.</p>
+        <p class="small muted" style={{ marginTop: 0 }}>The rare and weighty choices of a Roman life. They use no actions; click one to see what it needs. <b>●</b> open, <b>○</b> locked (requirements met so far). What you see depends on your career, rank, family and faith.</p>
         <div class="decision-filter">
           {KINDS.map(([k, name]) => <button class={`btn small ${kind === k ? 'primary' : ''}`} key={k} onClick={() => setKind(k)}>{name}</button>)}
-          <label class="small" style={{ marginLeft: 'auto' }}><input type="checkbox" checked={others} onChange={() => setOthers(!others)} /> Show other lives ({elsewhere.length})</label>
+          <label class="small" style={{ marginLeft: 'auto' }}><input type="checkbox" checked={others} onChange={() => setOthers(!others)} /> Other lives ({elsewhere.length})</label>
         </div>
       </Section>
       {GROUPS.map((g) => {
-        const ds = list.filter((d) => d.group === g.id).sort((a, b) => Number(!!decisionBlocked(s, a)) - Number(!!decisionBlocked(s, b)));
+        const ds = list.filter((d) => d.group === g.id).sort((a, b) => Number(!!decisionBlocked(s, a)) - Number(!!decisionBlocked(s, b)) || a.name.localeCompare(b.name));
         if (!ds.length) return null;
         return (
-          <div key={g.id} style={{ marginBottom: 16 }}>
-            <h3>{g.name} <span class="latin small">{g.latin}</span></h3>
-            <p class="small muted" style={{ marginTop: 0 }}>{g.blurb}</p>
-            <div class="grid2">
-              {ds.map((d) => {
-                const why = decisionBlocked(s, d);
-                const reqs = decisionReqs(s, d);
-                const odds = d.odds?.(s);
-                const c = d.cost?.(s) ?? {};
-                return (
-                  <div class={`card decision ${why ? 'locked' : 'open'} ${g.id}`} key={d.id}>
-                    <div class="decision-head">
-                      <b>{d.name}</b>
-                      {gateTags(d.gate).map((tg) => <span class="tag blue" key={tg}>{tg}</span>)}
-                      {d.once && <span class="tag purple">{d.once === 'life' ? 'Once in a life' : 'Once for the house'}</span>}
-                      {!why && <span class="tag green">Open</span>}
-                    </div>
-                    <p class="small">{d.desc}</p>
-                    {reqs.length > 0 && (
-                      <ul class="reqs">
-                        {reqs.map((r, i) => <li class={r.ok ? 'good' : 'bad'} key={i}>{r.ok ? '✓' : '✗'} {r.label}</li>)}
-                      </ul>
-                    )}
-                    <div class="decision-foot">
-                      {!!c.money && <span class="tag gold">{fmtMoney(c.money)} den.</span>}
-                      {!!c.influence && <span class="tag blue">{c.influence} influence</span>}
-                      {!!c.treasury && <span class="tag gold">{fmtMoney(c.treasury)} from the treasury</span>}
-                      {odds !== undefined && odds >= 0 && <span class={`tag ${oddsClass(odds)}`}>{pct(odds)} success</span>}
-                      <button class="btn small primary" style={{ marginLeft: 'auto' }} disabled={!!why} onClick={() => (d.arg ? setPicking(d) : run(s, d))}>Decide</button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+          <div key={g.id} class="dgroup">
+            <h3 data-tip={g.blurb}>{g.name} <span class="latin small">{g.latin}</span> <span class="small muted">· {ds.filter((d) => !decisionBlocked(s, d)).length} open of {ds.length}</span></h3>
+            <div class="drows">{ds.map((d) => <DecisionRow key={d.id} s={s} d={d} active={sel?.d.id === d.id} onOpen={(el) => toggle(d, el)} />)}</div>
           </div>
         );
       })}
+      {!list.length && <p class="small muted">Nothing of this kind for you now.</p>}
       {others && elsewhere.length > 0 && (
-        <div style={{ marginBottom: 16 }}>
-          <h3>Other Lives <span class="latin small">Aliae vitae</span></h3>
-          <p class="small muted" style={{ marginTop: 0 }}>Decisions open to other kinds of Roman: a soldier, a knight, a priest, a Christian, a father, an exile. Another path, or your heir's, may lead to them.</p>
-          <div class="grid2">
-            {elsewhere.map((d) => (
-              <div class="card decision locked other" key={d.id}>
-                <div class="decision-head"><b>{d.name}</b>{gateTags(d.gate).map((tg) => <span class="tag blue" key={tg}>{tg}</span>)}</div>
-                <p class="small">{d.desc}</p>
-                <ul class="reqs">{gateFails(s, d.gate).map((r, i) => <li class="bad" key={i}>✗ {r}</li>)}</ul>
-              </div>
-            ))}
-          </div>
+        <div class="dgroup">
+          <h3 data-tip="Decisions open to other kinds of Roman: a soldier, a knight, a priest, a Christian, a father, an exile. Another path, or your heir's, may lead to them.">Other Lives <span class="latin small">Aliae vitae</span></h3>
+          <div class="drows">{elsewhere.map((d) => <DecisionRow key={d.id} s={s} d={d} other active={sel?.d.id === d.id} onOpen={(el) => toggle(d, el, true)} />)}</div>
         </div>
+      )}
+      {sel && (
+        <Popover anchor={sel.el} onClose={close} label={sel.d.name}>
+          <DecisionDetail s={s} d={sel.d} other={sel.other} onDecide={() => decide(sel.d)} />
+        </Popover>
       )}
       {picking && picking.arg && (
         <Picker spec={picking.arg} s={s} onClose={() => setPicking(null)} onPick={(v) => { const d = picking; setPicking(null); run(s, d, v); }} />

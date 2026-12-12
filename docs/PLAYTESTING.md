@@ -344,3 +344,11 @@ Eight one-off actions moved here (bots still take them as actions). Locked great
 **Balance (SIM_N=5):** careerist 90/85/65%; demagogue 80/75/35; merchant 90/75/50; warlord 95/90/55; random 95/90/40. Identical: no gate or new decision touches a bot's game unless a decision has been taken.
 
 **Open:** bots that take decisions; great decisions for the late Republic.
+
+## Round 17: Floating UI and a compact Decisions tab
+
+**What changed:** tooltips and popovers now use Floating UI (`@floating-ui/dom`, about 15 KB in the single-file build). One tooltip layer replaces the CSS `::after` tooltips for all 30 places that use `data-tip`. They used to open below and to the right of the element, so they ran off the right edge and under the header. Now they flip and shift to stay on screen, show on keyboard focus, and open with a tap on touch screens. The Decisions tab is now a list of one-line rows (● open, ○ locked with "requirements met / total"). A click opens a popover anchored to the row with the description, requirements, cost, odds and the Decide button. A click outside or Escape closes it.
+
+**Checks:** 15 test files and 44 tests pass (UI only; no engine change). Playwright: a popover from a row near the bottom of the screen stays on screen and closes on a click outside; the Stress tooltip in the top bar flips below instead of off the top; on an iPhone 13 the popover fits with 8px margins and flips above the row instead of under the bottom navigation bar (it first went under it: fixed). No page errors.
+
+**Bug found and fixed:** rows under "Other lives" whose gate was only an age or a year said "Another life". They now give the reason ("From age 25").
