@@ -20,6 +20,8 @@ import { expectationsYearly, feudMonthly } from './houses';
 import { courtMonthly } from './court';
 import { quaestorLots } from './offices';
 import { checkAchievements } from './achievements';
+import { provincesMonthly, provincesYearly } from './provinces';
+import { civilWarMonthly } from './civilwar';
 
 export interface MonthReport {
   income: number;
@@ -143,6 +145,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
 
   // —— Wars ——
   monthlyWars(s);
+  provincesMonthly(s);
 
   // —— World drift ——
   worldMonthly(s);
@@ -208,6 +211,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   checkAchievements(s);
   leadershipMonthly(s);
   checkEra(s);
+  civilWarMonthly(s);
 
   // —— New month: schedule Senate business, reset actions ——
   scheduleMotion(s);
@@ -287,6 +291,7 @@ function newYear(s: GameState): void {
   const wasOffice = pc.currentOffice;
   // Commands that expire
   if (s.player.command && s.year > s.player.command.untilYear && !(s.era === 'civil_war' && s.sflags.cwRebel === s.playerId)) endCommand(s);
+  provincesYearly(s);
   inaugurate(s);
   const nowOffice = player(s).currentOffice;
   if (wasOffice === 'praetor' || wasOffice === 'consul') {

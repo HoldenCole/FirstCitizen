@@ -21,6 +21,7 @@ export function eligibility(s: GameState, p: Person, office: string, electionYea
   const termYear = addYears(electionYear, 1);
   if (!p.alive || p.gender !== 'm') reasons.push('Only living Roman men may stand.');
   if (p.exiled) reasons.push('You are in exile.');
+  if (p.id === s.playerId && s.player.staffPost) reasons.push('You are serving abroad on a governor\'s staff.');
   const fam = s.families[p.familyId];
   const minAge = def.minAge - (fam.patrician && office !== 'military_tribune' ? 2 : 0);
   if (ageInYear(p, termYear) < minAge) reasons.push(`Minimum age ${minAge}${fam.patrician && office !== 'military_tribune' ? ' (patrician)' : ''}.`);
@@ -107,6 +108,8 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     if (debtors >= 5 && def.assembly === 'centuriate') parts.push(['Debtors among the knights and senators', Math.min(8, Math.round(debtors / 6))]);
     const allies = alliedFamilies(s);
     if (allies.length) parts.push([`Allied houses canvass for you (${allies.map((f) => f.nomen).join(', ')})`, Math.round(Math.min(5, allies.reduce((a, f) => a + Math.sqrt(Math.max(0, f.prestige)) * 0.5, 0)))]);
+    const patronOf = Object.values(s.provinces ?? {}).filter((x) => x.patron).length;
+    if (patronOf) parts.push([`Your provincial clients (${patronOf} province${patronOf > 1 ? 's' : ''})`, Math.min(6, patronOf * 2)]);
     if (s.sflags.leaderOf) parts.push([`Leader of the ${s.sflags.leaderOf}`, 3]);
     const games = s.flags.gamesYear !== undefined && s.year - s.flags.gamesYear <= 6 ? Math.round(Math.min(10, s.flags.gamesScale ?? 0)) : 0;
     if (games > 0 && office !== 'aedile') parts.push(['The people remember your games', games]);

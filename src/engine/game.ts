@@ -4,6 +4,8 @@ import './eraActions';
 import './houses';
 import './offices';
 import './court';
+import './provinces';
+import './civilwar';
 import type { GameState } from './types';
 import { createNewGame, SAVE_VERSION, type NewGameOptions } from './newgame';
 import { endMonth } from './turn';
@@ -25,6 +27,10 @@ export function migrate(raw: unknown): GameState {
   if (s.version < 2) {
     s.player.favours = [];
     s.version = 2;
+  }
+  if (s.version < 3) {
+    s.provinces = {};
+    s.version = 3;
   }
   s.version = SAVE_VERSION;
   return s;

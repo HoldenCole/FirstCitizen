@@ -1,3 +1,5 @@
+import { PROVINCES } from '../data/world';
+import { ProvincePanel } from './province';
 import { ACHIEVEMENTS } from '../engine/achievements';
 import { useState } from 'preact/hooks';
 import type { GameState } from '../engine/types';
@@ -142,7 +144,8 @@ export function nextGoals(s: GameState): string[] {
   const p = s.player;
   if (s.pending.length) out.push('An event awaits your decision.');
   if (p.trial) out.push(`You are in a trial next month — use "Prepare Your Case" (${p.trial.prepared}/3).`);
-  if (p.command) out.push(`You govern ${p.command.province}. ${p.command.war ? 'Seek battle to win the war — a victory may earn you a triumph.' : 'Govern justly or squeeze the province.'}`);
+  if (p.command) out.push(`You govern ${PROVINCES[p.command.province]?.name ?? p.command.province}. ${p.command.war ? 'Advance, keep the army fed, besiege his strongholds or seek battle — a victory may earn you a triumph.' : 'Hold the assizes, build, govern justly — or squeeze the province.'}`);
+  if (p.staffPost) out.push(`You serve abroad as ${p.staffPost.role} in ${PROVINCES[p.staffPost.province]?.name}. Serve the governor well; you return in January.`);
   if (p.candidacy) out.push(`You are standing for ${OFFICES[p.candidacy.office].name}. Election in ${MONTHS[ELECTION_MONTH]} — canvass, win endorsements, maybe spread some silver. Win chance ≈ ${pct(winChance(s, p.candidacy.office))}.`);
   else if (s.month <= DECLARE_BY_MONTH && !pc.exiled && !p.command) {
     const el = ELECTED_OFFICES.filter((o) => eligibility(s, pc, o).ok);
@@ -192,6 +195,7 @@ export function Actions({ s }: { s: GameState }) {
       <Section title="Actions" latin="Negotia" right={<span class="small">Actions left this month: <b>{s.player.actionsLeft}</b></span>}>
         <p class="small muted" style={{ marginTop: 0 }}>Each month you have a few actions. Choose well — then end the month.</p>
       </Section>
+      <ProvincePanel s={s} />
       {CATS.map((c) => {
         const list = visible.filter((a) => a.category === c.id);
         if (!list.length) return null;

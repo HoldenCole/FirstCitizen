@@ -7,6 +7,8 @@ import { chance, clamp, pick, randInt } from './rng';
 import { addOpinion, addRelation, addStanding, fmtMoney, log, player, rankOf, shortName } from './util';
 import { makeDecreeMotion, openDebate } from './senate';
 import { giveCommand, provinceLabel, swapChance } from './military';
+import { joinStaff } from './provinces';
+import { npcGovernors } from './provstate';
 import * as fx from './effects';
 
 /** A fellow holder of the office the player held last year (or holds now). */
@@ -256,6 +258,7 @@ const Q_POSTS: Record<string, { name: string; desc: string }> = {
   urbanus: { name: 'Urban quaestor', desc: 'Keeper of the treasury in the Temple of Saturn: the public accounts pass through your hands.' },
   ostiensis: { name: 'Quaestor at Ostia', desc: 'Guardian of the grain supply. If Rome eats, the people will remember who fed them.' },
   militaris: { name: 'Quaestor to a consul', desc: 'Paymaster of a consular army: you learn war at a general’s side and share his glory.' },
+  provincialis: { name: 'Quaestor of a province', desc: 'Keeper of a governor’s accounts abroad: help him plunder, or keep honest books — and copies.' },
 };
 
 /** Called when the player takes up the quaestorship. */
@@ -267,6 +270,15 @@ export function quaestorLots(s: GameState): void {
 }
 
 function takePost(s: GameState, post: string): string {
+  if (post === 'provincialis') {
+    const govs = Object.entries(npcGovernors(s));
+    if (govs.length) {
+      const [prov, gov] = pick(s, govs);
+      s.sflags.quaestorPost = post;
+      return fx.join(`You are ${Q_POSTS[post].name}.`, joinStaff(s, gov, prov, 'quaestor'));
+    }
+    post = 'urbanus';
+  }
   s.sflags.quaestorPost = post;
   if (post === 'militaris') return fx.join(`You are ${Q_POSTS[post].name}.`, fx.improve(s, 'martial'), fx.dignitas(s, 8));
   if (post === 'ostiensis') return `You are ${Q_POSTS[post].name}. (New duty: Hasten the Grain Ships)`;

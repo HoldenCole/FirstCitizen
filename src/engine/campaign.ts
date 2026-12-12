@@ -1,0 +1,133 @@
+// Legions and campaigns: pure helpers used by military.ts (battles) and provinces.ts (actions, events).
+import type { Command, GameState, Legion } from './types';
+import { chance, clamp, pick, randInt } from './rng';
+import { addYears, newId, player, stat } from './util';
+
+const NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX'];
+export const LEGION_TITLES = ['Victrix', 'Martia', 'Fulminata', 'Ferrata', 'Fortis', 'Invicta', 'Gemina', 'Alaudae', 'Fidelis', 'Triumphalis'];
+
+/** Raise the legions of a new command; numerals follow on from the state's other armies. */
+export function raiseRoster(s: GameState, n: number, base = 50): Legion[] {
+  const start = randInt(s, 0, 10);
+  return Array.from({ length: n }, (_, i) => ({
+    id: newId(s, 'l'), name: `Legio ${NUMERALS[(start + i) % NUMERALS.length]}`,
+    veterans: clamp(base - 30 + randInt(s, 0, 25), 5, 90), strength: 100, eagle: true,
+  }));
+}
+
+/** Make sure an older command has a roster and campaign record (saves from before v0.5). */
+export function ensureRoster(s: GameState, cmd: Command): Legion[] {
+  if (!cmd.roster || cmd.roster.length === 0) cmd.roster = raiseRoster(s, Math.max(1, cmd.legions));
+  return cmd.roster;
+}
+
+export function syncLegions(cmd: Command): void {
+  if (cmd.roster) cmd.legions = cmd.roster.length;
+}
+
+export function avgVeterans(cmd: Command): number {
+  const r = cmd.roster ?? [];
+  return r.length ? r.reduce((a, l) => a + l.veterans, 0) / r.length : 30;
+}
+export function avgStrength(cmd: Command): number {
+  const r = cmd.roster ?? [];
+  return r.length ? r.reduce((a, l) => a + l.strength, 0) / r.length : 90;
+}
+
+/** Best martial skill among your legates. */
+export function legateBonus(s: GameState, cmd: Command): number {
+  const best = Math.max(0, ...(cmd.staff ?? []).map((id) => s.people[id]).filter((p) => p?.alive).map((p) => stat(p!, 'martial')));
+  return Math.round(best / 2);
+}
+
+export const isWinter = (s: GameState) => s.month >= 10 || s.month <= 1;
+/** Winters are named by the year in which they begin (November). */
+export const winterSeason = (s: GameState) => (s.month >= 10 ? s.year : addYears(s.year, -1));
+export const inWinterQuarters = (s: GameState, cmd: Command) => isWinter(s) && cmd.campaign?.winterYear === winterSeason(s);
+
+/** Battle modifiers from the state of the army: experience, numbers, supply, legates, depth of advance. */
+export function armyModifier(s: GameState, cmd: Command): { total: number; parts: [string, number][] } {
+  const parts: [string, number][] = [];
+  if (cmd.roster) {
+    parts.push(['Veterans', Math.round((avgVeterans(cmd) - 40) / 6)]);
+    parts.push(['Men under the standards', Math.round((avgStrength(cmd) - 85) / 5)]);
+  }
+  const lb = legateBonus(s, cmd);
+  if (lb) parts.push(['Your legates', lb]);
+  const c = cmd.campaign;
+  if (c) {
+    if (c.supply < 25) parts.push(['Hunger in the ranks', -8]);
+    else if (c.supply > 70) parts.push(['Well supplied', 2]);
+    if (c.advance < 20) parts.push(['The enemy chooses the ground (advance first)', -5]);
+  }
+  if (isWinter(s) && !inWinterQuarters(s, cmd)) parts.push(['Winter campaigning', -4]);
+  return { total: parts.reduce((a, [, v]) => a + v, 0), parts: parts.filter(([, v]) => v !== 0) };
+}
+
+/** After a battle: experience, losses, eagles. Returns extra text. */
+export function rosterAfterBattle(s: GameState, cmd: Command, won: boolean, spread: number, severity: number): string {
+  const roster = ensureRoster(s, cmd);
+  const out: string[] = [];
+  for (const l of roster) {
+    if (won) {
+      l.veterans = clamp(l.veterans + 6 + severity * 2, 0, 100);
+      l.strength = clamp(l.strength - randInt(s, 2, 9), 0, 100);
+    } else {
+      l.veterans = clamp(l.veterans + 2, 0, 100);
+      l.strength = clamp(l.strength - Math.round(randInt(s, 10, 22) * spread), 0, 100);
+    }
+  }
+  if (won && severity >= 2) {
+    const unnamed = roster.filter((l) => !l.auxilia && !LEGION_TITLES.some((t) => l.name.endsWith(t)));
+    if (unnamed.length && chance(s, 0.5)) {
+      const l = pick(s, unnamed);
+      l.name = `${l.name} ${pick(s, LEGION_TITLES)}`;
+      out.push(`For its valour the ${l.name.split(' ').slice(0, 2).join(' ')} takes the title ${l.name.split(' ').slice(2).join(' ')}.`);
+    }
+  }
+  if (!won && chance(s, 0.12 * spread)) {
+    const withEagle = roster.filter((l) => l.eagle && !l.auxilia);
+    if (withEagle.length) {
+      const l = pick(s, withEagle);
+      l.eagle = false;
+      player(s).dignitas = Math.max(0, player(s).dignitas - 20);
+      out.push(`Disgrace: the eagle of ${l.name} is lost to the enemy. (−20 Dignitas)`);
+    }
+  }
+  const broken = roster.filter((l) => l.strength < 15);
+  if (broken.length && roster.length > 1) {
+    cmd.roster = roster.filter((l) => l.strength >= 15);
+    out.push(`${broken.map((l) => l.name).join(', ')} ${broken.length > 1 ? 'are' : 'is'} broken and disbanded.`);
+  }
+  if (cmd.campaign) {
+    cmd.campaign.advance = clamp(cmd.campaign.advance + (won ? 12 : -10), 0, 100);
+    cmd.campaign.supply = clamp(cmd.campaign.supply - 6, 0, 100);
+  }
+  syncLegions(cmd);
+  return out.join(' ');
+}
+
+/** Monthly upkeep of an army in the field. Returns a pending mutiny if one breaks out. */
+export function campaignMonthly(s: GameState, cmd: Command): void {
+  const roster = ensureRoster(s, cmd);
+  const c = cmd.campaign;
+  if (cmd.war && !c) cmd.campaign = { supply: 70, advance: 0 };
+  if (!cmd.war && c) {
+    // the war is over: the army recovers
+    c.supply = clamp(c.supply + 10, 0, 100);
+  }
+  const camp = cmd.campaign;
+  if (camp && cmd.war) {
+    const inQuarters = inWinterQuarters(s, cmd);
+    if (!inQuarters) camp.supply = clamp(camp.supply - (2 + roster.length * 0.8) - (isWinter(s) ? 4 : 0), 0, 100);
+    if (camp.supply <= 0) {
+      for (const l of roster) l.strength = clamp(l.strength - 4, 0, 100);
+      cmd.loyalty = clamp(cmd.loyalty - 5, 0, 100);
+    }
+  }
+  // the ranks refill slowly from recruits
+  for (const l of roster) if (l.strength < 100) l.strength = clamp(l.strength + 1.5, 0, 100);
+  if (cmd.loyalty < 25 && (!camp || camp.supply < 30 || isWinter(s)) && chance(s, 0.15) && !s.pending.some((e) => e.eventId === 'mutiny')) {
+    s.pending.push({ eventId: 'mutiny', ctx: {} });
+  }
+}

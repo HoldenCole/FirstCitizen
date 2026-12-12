@@ -129,5 +129,6 @@ export function evidenceAgainst(s: GameState, p: Person): number {
   if (p.traits.includes('honest')) e -= 20;
   if (p.traits.includes('deceitful')) e += 5;
   if (s.sflags.dirtOn === p.familyId) e += 30;
+  if (s.sflags.witnessAgainst === p.id) e += 25;
   return clamp(Math.round(e), 5, 95);
 }
