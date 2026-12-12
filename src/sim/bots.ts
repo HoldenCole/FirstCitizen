@@ -188,6 +188,8 @@ function planFor(s: GameState, persona: Persona): string[] {
   const base: string[] = [];
   if (p.stress > 70) base.push('rest');
   if (s.flags.peregrinus && !p.soldier && p.money > 6000) base.push('petition_citizenship');
+  if (p.post) base.push('post_duty', 'post_duty');
+  else if (s.era === 'principate' && s.princepsId !== s.playerId && p.influence >= 15) base.push('petition_post');
   if (!p.soldier && !p.command && (s.religion?.pietas ?? 50) < 30 && p.money > 15_000 && persona !== 'merchant') base.push('sacrifice');
   if (pc.senator && pc.dignitas >= 80 && p.money > 10_000 && (s.stats.monthsPlayed % 12) === 5) base.push('seek_priesthood', 'consult_haruspex');
   if (p.command) {

@@ -28,6 +28,7 @@ import { seasonMonthly } from './season';
 import { citizenshipMonthly } from './citizenship';
 import { allowance, heirMonthly } from './heir';
 import { religionMonthly } from './religion';
+import { imperialMonthly, postSalary } from './imperial';
 
 export interface MonthReport {
   income: number;
@@ -72,6 +73,8 @@ export function economy(s: GameState): MonthReport {
   if (s.player.soldier) income += SOLDIER_RANKS[s.player.soldier.rank].pay;
   // an heir's allowance from his father
   income += allowance(s);
+  // an imperial post's salary
+  income += postSalary(s);
   // interest on loans to senators (see lend_senators); some debtors default each January
   const book = s.flags.loanBook ?? 0;
   if (book > 0) {
@@ -161,6 +164,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   citizenshipMonthly(s);
   heirMonthly(s);
   religionMonthly(s);
+  imperialMonthly(s);
   provincesMonthly(s);
 
   // —— World drift ——

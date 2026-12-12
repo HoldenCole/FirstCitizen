@@ -135,13 +135,14 @@ Rome over four centuries, and who you can be in it. Rags to riches first; heirs 
 - [ ] Still to come: Vestal Virgins (daughters; see Phase 5), the flamen Dialis and his taboos, holy sites and temples you build as places, deification of a player Princeps, gods with patron bonuses (Imperator-style)
 
 ## Phase 11 — The imperial career (v0.9)
-*The Principate scores 5/10. Model: Aut Caesar aut Nihil's appointed offices.*
-- [ ] Salaried appointments made by the emperor: legate of a legion (command without a province), legate of an imperial province (no fixed term), proconsul of a senatorial province (one year, by lot)
-- [ ] The equestrian career for knights and ex-centurions: the three posts of the *tres militiae* (prefect of a cohort, tribune, prefect of a cavalry wing), procurator, prefect of the fleet, of the grain, of the watch, of Egypt, of the Praetorian Guard
+*The Principate scored 5/10, now 7/10. Model: Aut Caesar aut Nihil's appointed offices.*
+- [x] Salaried appointments made by the emperor: legate of a legion (command without a province), legate of an imperial province (no fixed term), proconsul of a senatorial province (one year, by lot)
+- [x] The equestrian career for knights and ex-centurions: the three posts of the *tres militiae* (prefect of a cohort, tribune, prefect of a cavalry wing), procurator, prefect of the fleet, of the grain, of the watch, of Egypt, of the Praetorian Guard
 - [ ] Command that grows with rank: cohorts as a tribune, a legion as a legate, an army as a governor
-- [ ] Honorary consulships (suffect consuls) given by the emperor; the old magistracies as rungs of imperial favour
-- [ ] The emperor's favour as the main currency: petitions (*libelli*), embassies, asking for posts
-- [ ] The Year of the Four Emperors (AD 68–69) as a start date: back Galba, Otho, Vitellius or Vespasian
+- [x] Honorary consulships (suffect consuls) given by the emperor; the old magistracies as rungs of imperial favour
+- [x] The emperor's favour as the main currency: petitions (*libelli*), embassies, asking for posts
+- [x] The Year of the Four Emperors (AD 68) as a start date: Nero on the throne, Galba rising in the spring
+- [ ] Back Otho, Vitellius or Vespasian in the later rounds of 69
 
 ## Phase 12 — Living in the period (v1.0)
 *Texture scores 4/10.*

@@ -2,7 +2,7 @@ import type { Background, Faction, Family, GameState, Person, Stats } from './ty
 import { GENTES, PRAENOMINA_M, femaleName, FEMALE_ORDINALS } from '../data/names';
 import { BIRTH_TRAITS, TRAITS } from '../data/traits';
 import { PROVINCES } from '../data/world';
-import { scenarioOf } from '../data/scenarios';
+import { scenarioOf, TRAJAN, type Scenario } from '../data/scenarios';
 import { chance, clamp, gauss, pick, randInt, rand, shuffle } from './rng';
 import { log, newId, STAT_KEYS } from './util';
 import { fillMagistratesForYear } from './elections';
@@ -298,7 +298,8 @@ export function createNewGame(opts: NewGameOptions): GameState {
 
   s.religion = initReligion(s);
   // Under the Principate, a Princeps already rules.
-  if (sc.npcPrinceps) seatPrinceps(s);
+  if (sc.npcPrinceps) crownPrinceps(s, seatPrinceps(s, sc.princeps ?? TRAJAN));
+  if (sc.pretender) s.sflags.pretender = seatPrinceps(s, sc.pretender);
   // Fill this year's magistrates from the NPC pool, and seed some history.
   fillMagistratesForYear(s, s.year);
   const father = s.sflags.heirFather ? s.people[s.sflags.heirFather] : undefined;
@@ -344,17 +345,23 @@ export function createNewGame(opts: NewGameOptions): GameState {
 }
 
 /** The reigning First Citizen at the start of an Empire game: a soldier-emperor from Spain, of a new house. */
-function seatPrinceps(s: GameState): void {
-  const fam: Family = { id: newId(s, 'f'), nomen: 'Ulpius', cognomen: 'Traianus', patrician: true, prestige: 90, wealth: 3_000_000, faction: 'moderates', relation: 0 };
+function seatPrinceps(s: GameState, who: NonNullable<Scenario['princeps']>): string {
+  const fam: Family = { id: newId(s, 'f'), nomen: who.nomen, cognomen: who.cognomen, patrician: true, prestige: 90, wealth: 3_000_000, faction: 'moderates', relation: 0 };
   s.families[fam.id] = fam;
   const pr = makePerson(s, {
-    familyId: fam.id, gender: 'm', birthYear: s.year - 45, nomen: 'Ulpius', cognomen: 'Traianus', praenomen: 'Marcus', faction: 'moderates',
-    stats: { oratory: 9, martial: 16, intrigue: 9, stewardship: 12, learning: 8 }, traits: ['brave', 'just'].filter((t) => TRAITS[t]), health: 85, ambition: 0.6,
+    familyId: fam.id, gender: 'm', birthYear: s.year - who.age, nomen: who.nomen, cognomen: who.cognomen, praenomen: who.praenomen, faction: 'moderates',
+    stats: { ...who.stats }, traits: who.traits.filter((t) => TRAITS[t]), health: who.health ?? 80, ambition: 0.6,
   });
   fam.headId = pr.id;
-  pr.offices.push({ office: 'military_tribune', year: s.year - 24 }, { office: 'quaestor', year: s.year - 20 }, { office: 'praetor', year: s.year - 13 }, { office: 'consul', year: s.year - 7 }, { office: 'princeps', year: s.year });
+  pr.offices.push({ office: 'military_tribune', year: s.year - who.age + 20 }, { office: 'quaestor', year: s.year - who.age + 25 }, { office: 'praetor', year: s.year - who.age + 30 }, { office: 'consul', year: s.year - who.age + 35 });
   pr.senator = true;
-  pr.dignitas = 600;
+  pr.dignitas = who.dignitas ?? 600;
+  return pr.id;
+}
+
+function crownPrinceps(s: GameState, id: string): void {
+  const pr = s.people[id];
+  pr.offices.push({ office: 'princeps', year: s.year });
   pr.currentOffice = 'princeps';
   s.princepsId = pr.id;
 }

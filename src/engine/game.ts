@@ -12,6 +12,7 @@ import './season';
 import './citizenship';
 import './heir';
 import './religion';
+import './imperial';
 import type { GameState } from './types';
 import { createNewGame, SAVE_VERSION, type NewGameOptions } from './newgame';
 import { initReligion } from './religionState';

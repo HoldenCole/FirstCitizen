@@ -274,3 +274,8 @@ details summary { cursor: pointer; }
 .festivals { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px; font-size: 0.85rem; }
 .fest { padding: 4px 6px; border-radius: 4px; background: var(--panel-3); }
 .fest.now { outline: 2px solid var(--red); background: #fff4dc; }
+
+.ladder-table tr.held td:first-child { color: var(--green); }
+.ladder-table tr.now { background: #fff4dc; }
+.ladder-table tr.locked { opacity: 0.7; }
+.ladder-table td { padding: 3px 6px; vertical-align: top; }

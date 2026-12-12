@@ -41,6 +41,8 @@ export interface Person {
   /** player-house fields */
   education?: StatKey;
   betrothedTo?: string;
+  /** a real man of the age (data/contemporaries.ts key) */
+  hist?: string;
 }
 
 export interface OfficeRecord {
@@ -323,6 +325,9 @@ export interface PlayerState {
   command?: Command;
   /** serving abroad on a governor's staff */
   staffPost?: StaffPost;
+  /** an appointment from the Princeps (see engine/imperial.ts) */
+  post?: { id: string; since: number; until: number; merit: number; province?: string };
+  postsHeld?: string[];
   /** months since last salutatio etc. */
   inRome: boolean;
   houseHistory: string[]; // notable deeds for the house chronicle

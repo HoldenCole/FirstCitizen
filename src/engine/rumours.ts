@@ -1,0 +1,55 @@
+// Forum rumours: what men say on the steps of the Basilica this month. A pure function of the state
+// (no RNG is consumed), so the same month always shows the same talk.
+import type { GameState, Person } from './types';
+import { ELECTION_MONTH, OFFICES } from '../data/offices';
+import { FESTIVALS } from './religionState';
+import { contemporaries, figureOf } from './contemporaries';
+import { age, shortName } from './util';
+
+const hash = (n: number) => { let x = (n * 2654435761) >>> 0; x ^= x >>> 13; x = Math.imul(x, 1274126177) >>> 0; return x ^ (x >>> 16); };
+
+function highest(p: Person): string | undefined {
+  const order = ['military_tribune', 'quaestor', 'tribune_plebs', 'aedile', 'praetor', 'consul', 'censor', 'dictator', 'princeps'];
+  let best: string | undefined;
+  for (const o of p.offices) if (order.indexOf(o.office) > order.indexOf(best ?? '')) best = o.office;
+  return best;
+}
+
+export function rumours(s: GameState, n = 3): string[] {
+  const out: string[] = [];
+  const w = s.world;
+  // the state of things
+  if (w.grain < 35) out.push('The bakers on the Aventine are rationing loaves. Men say the grain fleet is held back by speculators — and name a senator.');
+  if (w.plebUnrest > 65) out.push('There was stone-throwing at the Rostra yesterday. The shopkeepers have put up their shutters early all week.');
+  if (w.stability < 30) out.push('Old men in the Forum say they have never seen the city like this, not since the Gracchi. Some are sending their silver to the country.');
+  if (w.corruption > 65) out.push('"Everything in Rome is for sale," a Numidian king said once. In the taverns they are saying it again.');
+  if (w.slaveUnrest > 60) out.push('A runaway was crucified on the Esquiline; the bailiffs say the herdsmen of the south are arming.');
+  if (w.alliesDiscontent > 70 && s.era !== 'principate') out.push('The Marsi and Samnites in the city have stopped buying at Roman stalls. Something is being sworn in the hill towns.');
+  for (const war of w.wars.slice(0, 2)) {
+    const cmd = war.commanderId ? s.people[war.commanderId] : undefined;
+    out.push(war.progress < -30 ? `Bad news from the ${war.name}: letters speak of a lost camp, and ${cmd ? shortName(cmd) + ' is blamed' : 'no one will say who commands'}.`
+      : war.progress > 40 ? `They say the ${war.name} is all but won${cmd ? `, and ${shortName(cmd)} is already measuring the Sacred Way for his triumph` : ''}.`
+      : `Nobody knows how the ${war.name} goes. The contractors who supply the legions are raising their prices.`);
+  }
+  const pax = s.religion?.pax ?? 60;
+  if (pax < 30) out.push('A calf born with two heads at Reate, blood in the rain at Ostia: the haruspices are busy, and the people are frightened.');
+  // the season
+  const fest = FESTIVALS[s.month];
+  if (fest) out.push(`The city is getting ready for the ${fest}.`);
+  if (s.era !== 'principate' && s.month >= ELECTION_MONTH - 2 && s.month <= ELECTION_MONTH) out.push('The candidates in their whitened togas are working the Forum from dawn; the bribery agents are seen at the tribal headquarters after dark.');
+  // famous men
+  const famous = contemporaries(s).filter((p) => p.alive);
+  for (const p of famous) {
+    const f = figureOf(p)!;
+    const next = f.fate?.find(([, y]) => y > s.year);
+    const a = age(s, p);
+    if (p.currentOffice && OFFICES[p.currentOffice]) out.push(`${shortName(p)}, ${OFFICES[p.currentOffice].name.toLowerCase()} this year, was seen ${['dining with the tax-farmers', 'in a temper on the Rostra', 'at the baths with his clients', 'in close talk with the augurs', 'buying a house on the Palatine'][hash(a + s.month) % 5]}.`);
+    else if (next && next[1] - s.year <= 2) out.push(`They say ${shortName(p)} means to stand for the ${OFFICES[next[0]]?.name.toLowerCase() ?? next[0]} soon.`);
+    else if (highest(p) === undefined && a < 30) out.push(`Young ${shortName(p)} is being talked about. ${f.bio.split('. ').slice(-1)[0]}`);
+  }
+  for (const p of contemporaries(s).filter((x) => !x.alive && x.deathYear === s.year)) out.push(`The whole city is talking about the death of ${shortName(p)}.`);
+  if (!out.length) out.push('Nothing much: the price of fish, a fire in the Subura, a senator\'s son in trouble with an actress.');
+  // pick n, rotating by month
+  const seed = hash(s.year * 12 + s.month);
+  return out.map((r, i) => ({ r, k: hash(seed + i * 977) })).sort((a, b) => a.k - b.k).slice(0, n).map((x) => x.r);
+}

@@ -2,6 +2,7 @@ import { PROVINCES } from '../data/world';
 import { DECORATIONS } from '../data/histwars';
 import { promotionBlock, SOLDIER_RANKS } from '../engine/soldier';
 import { ProvincePanel } from './province';
+import { ImperialService } from './imperial';
 import { ACHIEVEMENTS } from '../engine/achievements';
 import { useState } from 'preact/hooks';
 import type { GameState } from '../engine/types';
@@ -257,6 +258,7 @@ export function Career({ s }: { s: GameState }) {
   return (
     <div>
       <Section title="The Course of Honours" latin="Cursus Honorum" />
+      <ImperialService s={s} />
       <div class="grid2">
         <div class="card">
           <h3>Social Rank</h3>
