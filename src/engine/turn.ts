@@ -34,6 +34,8 @@ import { dictatorMonthly } from './dictator';
 import { householdMonthly } from './household';
 import { rivalsMonthly } from './rivals';
 import { christianMonthly } from './christianEmpire';
+import { faithMonthly } from './faith';
+import { patronIncome, policyStability } from './faithState';
 import { capacityBonus, incomeBonus, servantUpkeep, upkeepFactor } from './householdState';
 
 export interface MonthReport {
@@ -61,7 +63,7 @@ export function economy(s: GameState): MonthReport {
     const eff = pr.condition / 100;
     let inc = t.income * eff * (1 + (rand(s) * 2 - 1) * t.variance);
     if (over > 0) inc *= 0.75; // mismanagement
-    inc *= incomeBonus(s);
+    inc *= incomeBonus(s) * patronIncome(s);
     income += Math.max(0, inc);
     upkeep += t.upkeep;
     pr.condition = clamp(pr.condition - (over > 0 ? 2.5 : 1) * rand(s), 0, 100);
@@ -178,6 +180,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   householdMonthly(s);
   rivalsMonthly(s);
   christianMonthly(s);
+  faithMonthly(s);
   provincesMonthly(s);
 
   // —— World drift ——
@@ -313,6 +316,7 @@ export function stabilityParts(s: GameState): StabilityPart[] {
   ];
   if (s.era === 'principate') parts.push({ label: 'Order of the Principate', value: 25 });
   if (s.religion) parts.push({ label: 'Peace with the gods', value: (s.religion.pax - 50) * 0.12 });
+  parts.push({ label: 'Religious policy toward the Christians', value: policyStability(s) });
   return parts.filter((p) => Math.abs(p.value) >= 0.5).map((p) => ({ ...p, value: Math.round(p.value * 10) / 10 }));
 }
 

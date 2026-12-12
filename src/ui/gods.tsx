@@ -4,6 +4,7 @@ import { store } from './store';
 import { MONTHS } from '../data/world';
 import { COLLEGES, CULTS, FESTIVALS, battleReligion, collegeOf, electionReligion, isChristian, paxLabel, rel } from '../engine/religionState';
 import { player, shortName } from '../engine/util';
+import { PATRONS, STATUS_DESC, STATUS_NAMES, christianStatus, policyStability, regionalShare, shareText } from '../engine/faithState';
 import { CHURCH_AGE, CHURCH_MERIT, CHURCH_RANKS, bishopOdds, christianEmperor, churchRank } from '../engine/christianEmpire';
 
 export function Gods({ s }: { s: GameState }) {
@@ -22,7 +23,7 @@ export function Gods({ s }: { s: GameState }) {
           <Meter label={`Peace with the gods (pax deorum): ${paxLabel(r.pax)}`} value={r.pax} tip="A matter of state. Prodigies erode it; expiations, sacrifices and a dutiful Pontifex Maximus restore it. It adds to or takes from the Republic's stability, and when it falls low, plague follows." />
           <div class="small muted">Stability effect: {r.pax >= 50 ? '+' : ''}{Math.round((r.pax - 50) * 1.2) / 10}</div>
           {pm && s.people[pm] && <p class="small"><b>Pontifex Maximus:</b> {pm === s.playerId ? 'you' : shortName(s.people[pm])}</p>}
-          {r.christians > 0.005 && <p class="small"><b>Christians:</b> about {r.christians < 1 ? r.christians.toFixed(2) : Math.round(r.christians)}% of the Empire{s.flags.persecution ? ', under persecution' : ''}.</p>}
+          {r.christians > 0.005 && <p class="small"><b>Christians:</b> about {shareText(r.christians)} of the Empire{s.flags.persecution ? ', under persecution' : ''}.</p>}
         </div>
         <div class="card">
           <h3>Your piety</h3>
@@ -35,7 +36,9 @@ export function Gods({ s }: { s: GameState }) {
           {br.parts.length > 0 && <p class="small"><b>In battle:</b> {br.parts.map(([l, v]) => `${l} ${v > 0 ? '+' : ''}${Math.round(v * 100)}%`).join('; ')}</p>}
         </div>
       </div>
+      {s.era !== 'republic' && s.year >= 40 && <FaithAndState s={s} />}
       {r.christians >= 0.5 && s.era !== 'republic' && <Church s={s} />}
+      <PatronCard s={s} />
       <div class="card">
         <h3>The festival year</h3>
         <div class="festivals">{MONTHS.map((m, i) => <span key={m} class={`fest ${i === s.month ? 'now' : ''}`}><b>{m}</b> {FESTIVALS[i] ?? '—'}</span>)}</div>
@@ -54,23 +57,54 @@ function Church({ s }: { s: GameState }) {
   const rank = churchRank(s);
   const merit = Math.round(s.flags.churchMerit ?? 0);
   const next = CHURCH_MERIT[rank + 1];
-  const climate = s.flags.persecution ? 'Persecution: informers are paid, the commissions sit, and those who will not sacrifice die.'
-    : christianEmperor(s) ? 'The emperor is a Christian in all but baptism. Bishops dine at court, and the old priesthoods are going out of fashion.'
-    : s.flags.toleration ? 'Toleration: the churches stand in the open, but the law that made the Christians criminals could return with the next emperor.'
-    : 'The Christians are tolerated in practice and illegal in law: anyone may denounce them, and the governors mostly look away.';
+  const climate = christianEmperor(s) ? 'The emperor favours the Church. Bishops dine at court, and the old priesthoods are going out of fashion.' : '';
   return (
     <div class="card">
       <h3>The Church <span class="small muted">Ecclesia</span></h3>
-      <p class="small">About {r.christians < 1 ? r.christians.toFixed(1) : Math.round(r.christians)}% of the Empire is Christian. {climate}</p>
+      <p class="small">About {shareText(r.christians)} of the Empire is Christian. {climate}</p>
       {isChristian(s) ? (
         <>
           <p class="small"><b>Your place:</b> {rank ? CHURCH_RANKS[rank] : 'one of the faithful'}{s.flags.confessor ? ', a confessor of the persecution' : ''}{s.flags.traditor ? ' (some call you a traditor)' : ''}</p>
           <Meter label={`Standing in the Church: ${merit}${next !== undefined ? ` / ${next} to be ${CHURCH_RANKS[rank + 1].toLowerCase()} (from age ${CHURCH_AGE[rank + 1]})` : ''}`} value={Math.min(100, next ? (merit / next) * 100 : 100)} tip="Earned by serving the Church (Actions → The Gods), by standing firm in persecution and by generosity. When it is high enough, the congregation may choose you for ordination. A bishop is chosen by the people of the city." />
+          {s.flags.catechumen ? <div class="small">You are a catechumen: {s.flags.instruction ?? 0}/4 lessons before baptism at Easter.</div> : null}
           {rank === 3 && <div class="small">Chance to be chosen bishop if the see falls vacant: {Math.round(bishopOdds(s) * 100)}%</div>}
-          <p class="small muted">Lector → Deacon → Presbyter → Bishop. Clergy are the first to be arrested in a persecution.</p>
+          <p class="small muted">Lector → Deacon → Priest → Bishop → Bishop of Rome. Clergy are the first to be arrested in a persecution. Serve the Church and pray at the tomb of Peter (Actions → The Gods).</p>
         </>
       ) : s.flags.lapsed ? <p class="small">You sacrificed in the persecution. The Church counts you among the lapsed.</p>
+        : s.flags.catechumen ? <p class="small">You are a catechumen: {s.flags.instruction ?? 0}/4 lessons. Attend instruction (Actions → The Gods); baptism comes at the Easter vigil in April.</p>
         : <p class="small muted">{s.flags.heardGospel ? 'You have heard what the Christians teach. You could ask to be baptised (Actions → The Gods → Seek Initiation).' : 'You know little of what they believe.'}</p>}
+    </div>
+  );
+}
+
+function FaithAndState({ s }: { s: GameState }) {
+  const r = rel(s);
+  const st = christianStatus(s);
+  const pol = policyStability(s);
+  const prov = s.player.command?.province;
+  const fav = Math.round(r.favour ?? 0);
+  const youRule = s.princepsId === s.playerId;
+  const cult = { gods: 'Jupiter and the gods of the Capitol', sol: 'Sol Invictus, the Unconquered Sun', christ: 'Christ' }[r.stateCult ?? 'gods'];
+  const ladder = STATUS_NAMES.map((n, i) => <span key={n} class={`tag ${i === st ? 'gold' : ''}`} style={{ opacity: i === st ? 1 : 0.55 }}>{n}</span>);
+  return (
+    <div class="card">
+      <h3>Faith and the State</h3>
+      <div class="row small" style={{ flexWrap: 'wrap', gap: 4 }}>{ladder}</div>
+      <p class="small"><b>The Christians are {STATUS_NAMES[st].toLowerCase()}.</b> {STATUS_DESC[st]}</p>
+      <p class="small"><b>High god of the state:</b> {cult}. <b>Christians:</b> about {shareText(r.christians)} of the Empire{prov ? `, ${shareText(regionalShare(s, prov))} in your province` : ''}. <b>Effect on stability:</b> <span class={pol >= 0 ? 'good' : 'bad'}>{pol >= 0 ? '+' : ''}{Math.round(pol * 10) / 10}</span></p>
+      <p class="small"><b>How the Christians regard you:</b> <span class={fav > 0 ? 'good' : fav < 0 ? 'bad' : ''}>{fav > 0 ? '+' : ''}{fav}</span>{r.christians >= 5 && st >= 2 ? ' (they vote for their friends)' : ''}{s.player.command?.enforce !== undefined ? ` · You enforce the edict in your province: ${['you shield them', 'you look the other way', 'by the letter', 'with zeal'][s.player.command.enforce]}` : ''}</p>
+      <p class="small muted">{youRule ? 'As Princeps you make the law of religion: Actions → The Gods → Edict on the Christians, and The High God of Rome. A Rome not ready for it will resist.' : player(s).senator ? 'As a senator you can petition the Princeps for toleration or persecution (a consul\'s motion weighs more), and anyone can help the Christians in secret (Actions → The Gods).' : 'Anyone can help the Christians in secret (Actions → The Gods). As a senator you could petition the Princeps; as governor, you will decide how hard to enforce his edicts.'}</p>
+    </div>
+  );
+}
+
+function PatronCard({ s }: { s: GameState }) {
+  const p = rel(s).patron ? PATRONS[rel(s).patron!] : undefined;
+  return (
+    <div class="card">
+      <h3>Your Patron <span class="small muted">{isChristian(s) ? 'Sanctus patronus' : 'Deus patronus'}</span></h3>
+      {p ? <p class="small"><b>{p.name}.</b> {p.desc} <b>Effect:</b> {p.effect}.</p>
+        : <p class="small muted">Your house has no patron {isChristian(s) ? 'saint' : 'god'}. Choose one (Actions → The Gods → Choose a Patron) for a lasting benefit: Mars in battle, Mercury in trade, Jupiter at elections{isChristian(s) ? '; or for a Christian, Peter, Paul, the Blessed Virgin, Laurence, Sebastian or Agnes' : ''}.</p>}
     </div>
   );
 }

@@ -17,7 +17,9 @@ import './dictator';
 import './household';
 import './rivals';
 import './christianEmpire';
+import './faith';
 import type { GameState } from './types';
+import { LAWS } from '../data/laws';
 import { createNewGame, SAVE_VERSION, type NewGameOptions } from './newgame';
 import { initReligion } from './religionState';
 import { endMonth } from './turn';
@@ -50,6 +52,9 @@ export function migrate(raw: unknown): GameState {
   // v7: PlayerState.household and Person.vestal are optional too.
   // v8: GameState.rivals is optional; rival houses appear as hatred grows.
   // v9: optional PlayerState.lastElection (the results board), PlayerState.works (the Forum view) and per-faction support on Senate history.
+  // v10: Religion.status/stateCult/patron/favour and Command.enforce are optional (status is derived from the old flags);
+  // the edicts on the Christians are actions now, not laws.
+  if (s.version < 10) s.laws = s.laws.filter((l) => LAWS[l.id]);
   // v4: historical wars and the soldier's path add only optional fields (War.hist, player.soldier, player.decorations)
   s.version = SAVE_VERSION;
   return s;

@@ -1,0 +1,94 @@
+// Faith and the state (pure helpers, no events). The legal standing of the Christians, how fast the
+// Church grows under each policy, what a policy does to the peace of the Empire, the Christians of
+// each region, the faith you are born into, and the patron gods and saints.
+import type { GameState } from './types';
+import { christianShare, isChristian, rel } from './religionState';
+
+/** the Christians' standing in law, from the arena to the throne */
+export type ChristianStatus = 0 | 1 | 2 | 3 | 4;
+export const STATUS_NAMES = ['Persecuted', 'Illicit', 'Tolerated', 'Favoured', 'The Church of the Empire'] as const;
+export const STATUS_DESC = [
+  'Edicts command every man to sacrifice. Churches are pulled down, scriptures burned, clergy arrested, and those who will not deny Christ are executed.',
+  'The Christians are criminals in law, but no one hunts them: as Trajan told Pliny, they are not to be sought out, and anonymous accusations are ignored. Anyone with a grudge may still denounce them.',
+  'The Christians may meet, own churches and cemeteries, and worship openly. The old gods are still the gods of the state.',
+  'The emperor favours the Church: bishops at court, basilicas built at public expense, clergy freed from civic burdens. Pagans still hold the great priesthoods, and resent it.',
+  'Christianity is the religion of the Roman state. The temples are closing, sacrifice is forbidden, and the bishop of Rome is the first man of the Church.',
+];
+/** how fast the Church grows under each status (×, on about 3.4% a year) */
+export const GROWTH = [0.6, 1, 1.35, 1.9, 2.6];
+
+export function christianStatus(s: GameState): ChristianStatus {
+  const r = rel(s);
+  if (r.status !== undefined) return r.status as ChristianStatus;
+  return s.flags.persecution ? 0 : s.flags.toleration ? (s.flags.edictMilan ? 3 : 2) : 1;
+}
+/** set the Christians' standing, keeping the older flags in step */
+export function setStatus(s: GameState, st: ChristianStatus): void {
+  const r = rel(s);
+  r.status = st;
+  s.flags.persecution = st === 0 ? 1 : 0;
+  s.flags.toleration = st >= 2 ? 1 : 0;
+  if (st === 4) r.stateCult = 'christ';
+  else if (r.stateCult === 'christ') r.stateCult = 'gods';
+}
+
+/** Christians are far thicker in the Greek East and Africa than in the Latin West */
+export const REGION: Record<string, number> = {
+  asia: 2.6, syria: 2.2, aegyptus: 2.2, cilicia: 2.0, africa: 2.0, macedonia: 1.4, achaea: 1.5, italia: 1, sicilia: 1, sardinia: 0.7,
+  hispania_citerior: 0.6, hispania_ulterior: 0.6, gallia_transalpina: 0.5, gallia_cisalpina: 0.7, gallia_comata: 0.4, britannia: 0.25,
+  pannonia: 0.45, dacia: 0.4, germania: 0.3, illyricum: 0.6, numidia: 1.6, mauretania: 1.0, bithynia: 2.4,
+};
+/** A share of the population as text: 'under 0.1%', '0.4%', '12%'. */
+export const shareText = (pct: number): string => (pct < 0.1 ? 'under 0.1%' : pct < 1 ? `${pct.toFixed(1)}%` : `${Math.round(pct)}%`);
+
+export const regionalShare = (s: GameState, prov: string): number => Math.min(95, rel(s).christians * (REGION[prov] ?? 0.8));
+
+/** the chance of being born and raised a Christian, by year and birthplace */
+export function birthChristianChance(year: number, origin: string): number {
+  if (year < 50) return 0;
+  const share = christianShare(year) * (REGION[origin] ?? 1);
+  // before the peace of the Church most Christian families kept it quiet, and fewer raised their sons in it
+  const legal = (year >= 260 && year < 303) || year >= 311;
+  return Math.min(0.85, (share / 100) * (legal ? 1.3 : 0.6));
+}
+
+/** the effect of religious policy on the peace of the Empire (a stability target part) */
+export function policyStability(s: GameState): number {
+  if (s.era !== 'principate' || s.year < 40) return 0;
+  const share = rel(s).christians;
+  switch (christianStatus(s)) {
+    case 0: return Math.max(-10, -share * 0.35) + (share < 3 ? 1 : 0); // hunting a tenth of your subjects tears cities apart
+    case 1: return -Math.min(3, share * 0.06);
+    case 2: return 1;
+    case 3: return 2 - Math.max(0, (15 - share) * 0.3); // favouring a small sect angers the many
+    case 4: return 3 - Math.max(0, (35 - share) * 0.35);
+  }
+}
+
+// ————————————————— Patrons —————————————————
+
+export interface PatronDef { id: string; name: string; christian: boolean; from?: number; desc: string; effect: string }
+export const PATRONS: Record<string, PatronDef> = {
+  jupiter: { id: 'jupiter', name: 'Jupiter Best and Greatest', christian: false, desc: 'The god of the Capitol, of the state and its magistrates. Consuls sacrifice to him on taking office.', effect: '+2 in elections' },
+  mars: { id: 'mars', name: 'Mars Ultor', christian: false, desc: 'Father of Romulus, the avenger, god of the legions.', effect: '+4% in battle' },
+  mercury: { id: 'mercury', name: 'Mercury', christian: false, desc: 'God of merchants, roads and profit; the patron of every trading house.', effect: '+6% income' },
+  minerva: { id: 'minerva', name: 'Minerva', christian: false, desc: 'Goddess of wisdom, crafts and the schools.', effect: 'Your skills grow faster' },
+  apollo: { id: 'apollo', name: 'Apollo Medicus', christian: false, desc: 'The healer, god of the physicians and of prophecy.', effect: 'Health +2 a year' },
+  ceres: { id: 'ceres', name: 'Ceres', christian: false, desc: 'Goddess of the harvest and the grain dole, the plebs\' own goddess on the Aventine.', effect: 'Popularity +1 a year' },
+  sol: { id: 'sol', name: 'Sol Invictus', christian: false, from: 218, desc: 'The Unconquered Sun, the soldiers\' god, whom Aurelian made the high god of the Empire in 274.', effect: '+3% in battle; soldiers like you' },
+  peter: { id: 'peter', name: 'Saint Peter', christian: true, desc: 'The prince of the apostles, keeper of the keys, buried on the Vatican hill. The bishops of Rome are his successors.', effect: 'Faster rise in the Church' },
+  paul: { id: 'paul', name: 'Saint Paul', christian: true, desc: 'The apostle to the gentiles, a Roman citizen who appealed to Caesar, beheaded on the road to Ostia.', effect: 'Your oratory and learning grow faster' },
+  mary: { id: 'mary', name: 'The Blessed Virgin', christian: true, desc: 'The Mother of God, whose intercession the faithful seek for their families and the sick.', effect: 'Health +2 a year; less stress' },
+  laurence: { id: 'laurence', name: 'Saint Laurence', christian: true, from: 258, desc: 'The deacon of Rome, roasted on a gridiron in 258. Told to hand over the Church\'s treasures, he brought the poor: "these are the treasures of the Church."', effect: 'Popularity +2 a year' },
+  sebastian: { id: 'sebastian', name: 'Saint Sebastian', christian: true, from: 288, desc: 'An officer of the Guard, shot with arrows for the faith, the soldiers\' saint and a protector against plague.', effect: '+3% in battle' },
+  agnes: { id: 'agnes', name: 'Saint Agnes', christian: true, from: 304, desc: 'A girl of twelve who would not marry or sacrifice, killed in the Great Persecution; her tomb is on the Via Nomentana.', effect: 'Less stress; standing in the Church' },
+};
+export const patron = (s: GameState): string | undefined => rel(s).patron;
+export function patronsFor(s: GameState): PatronDef[] {
+  const xn = isChristian(s);
+  return Object.values(PATRONS).filter((p) => p.christian === xn && (p.from === undefined || s.year >= p.from) && (p.christian || s.year < 392));
+}
+/** battle odds from a patron */
+export const patronBattle = (s: GameState): number => ({ mars: 0.04, sol: 0.03, sebastian: 0.03 } as Record<string, number>)[patron(s) ?? ''] ?? 0;
+export const patronIncome = (s: GameState): number => (patron(s) === 'mercury' ? 1.06 : 1);
+export const patronGrowth = (s: GameState, k: string): number => (patron(s) === 'minerva' ? 0.05 : patron(s) === 'paul' && (k === 'oratory' || k === 'learning') ? 0.06 : 0);

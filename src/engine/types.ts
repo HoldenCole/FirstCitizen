@@ -91,6 +91,8 @@ export interface Command {
   untilYear: number;
   war?: string; // war id being fought here
   imperatorSalute?: boolean;
+  /** how hard you enforce an edict of persecution here: 0 shield them … 3 zealous */
+  enforce?: number;
   extorted: number;
   /** months served in this command */
   months?: number;
@@ -275,6 +277,15 @@ export interface Religion {
   vow?: { god: string; cost: number; at: number; won?: boolean; dueBy?: number };
   omen?: { year: number; good: boolean };
   lastPrinceps?: string;
+  /** the Christians' standing in law (0 persecuted … 4 the state Church); absent in old saves */
+  status?: number;
+  /** the high god of the state */
+  stateCult?: 'gods' | 'sol' | 'christ';
+  /** your patron god or saint */
+  patron?: string;
+  patronAt?: number;
+  /** how the Christians regard you, −100…100 */
+  favour?: number;
 }
 
 export interface World {

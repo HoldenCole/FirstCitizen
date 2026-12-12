@@ -13,10 +13,11 @@ import { absMonth } from './courts';
 import { reigningPrinceps } from './court';
 import { killPerson, playerDies } from './family';
 import { isChristian, rel } from './religionState';
+import { christianStatus, setStatus } from './faithState';
 import { pietas } from './religion';
 import * as fx from './effects';
 
-export const CHURCH_RANKS = ['', 'Lector', 'Deacon', 'Presbyter', 'Bishop'] as const;
+export const CHURCH_RANKS = ['', 'Lector', 'Deacon', 'Priest', 'Bishop', 'Bishop of Rome'] as const;
 /** merit needed to be ordained to each rank */
 export const CHURCH_MERIT = [0, 6, 25, 60, 120];
 /** the canons: a deacon at 25, a presbyter at 30, a bishop at 35 or so */
@@ -25,8 +26,9 @@ const RANK_DESC = [
   '',
   'a reader, who reads the scriptures aloud to the congregation',
   'a deacon, who keeps the church\'s money and cares for its widows, orphans and prisoners',
-  'a presbyter, who leads the prayers and teaches',
+  'a priest (presbyter), who says Mass, hears the confessions of penitents and teaches',
   'the bishop, who rules the church of the city, judges its quarrels and speaks for it to the governor',
+  'the bishop of Rome, successor of Peter',
 ];
 
 const pending = (s: GameState, id: string) => s.pending.some((e) => e.eventId === id);
@@ -39,7 +41,8 @@ const merit = (s: GameState, d: number) => {
 };
 const princepsHist = (s: GameState) => reigningPrinceps(s)?.hist;
 /** an emperor who favours the Church */
-export const christianEmperor = (s: GameState) => !!s.flags.edictMilan && princepsHist(s) === 'constantine';
+/** an emperor who favours the Church (Constantine after Milan, or any Princeps under that policy) */
+export const christianEmperor = (s: GameState) => christianStatus(s) >= 3 && !!reigningPrinceps(s);
 
 function becomeChristian(s: GameState): string {
   const r = rel(s);
@@ -83,8 +86,7 @@ export function christianMonthly(s: GameState): void {
     for (const p of Object.values(s.people)) if (p.alive && p.hist === 'maxentius') killPerson(s, p, ', drowned in the Tiber at the Milvian Bridge');
     if (!s.flags.edictMilan && s.month >= 1) {
       s.flags.edictMilan = 1;
-      s.flags.toleration = 1;
-      s.flags.persecution = 0;
+      if (christianStatus(s) < 3) setStatus(s, 3);
       log(s, `At Milan, ${shortName(reigningPrinceps(s)!)} and his colleague Licinius agree that every man may worship as he chooses, and that the Christians shall have back what was taken from them.`, 'politics');
       if (!pc.exiled) s.pending.push({ eventId: 'edict_milan', ctx: {} });
     }
@@ -128,7 +130,7 @@ export function christianMonthly(s: GameState): void {
   // clergy are the first to be arrested
   if (s.flags.persecution && rank >= 2 && chance(s, 0.004 * rank) && !pending(s, 'christian_denounced')) s.pending.push({ eventId: 'christian_denounced', ctx: {} });
   // a bishop is a great man in his city
-  if (rank === 4) {
+  if (rank >= 4) {
     if (s.month % 2 === 0) s.player.influence = clamp(s.player.influence + 1, 0, 9999);
     if (s.flags.toleration && chance(s, 0.035) && !pending(s, 'bishop_court')) s.pending.push({ eventId: 'bishop_court', ctx: {} });
   }
@@ -142,7 +144,7 @@ export function christianMonthly(s: GameState): void {
   }
   if (christianEmperor(s) && s.year === 325 && s.month >= 4 && !s.flags.nicaea) {
     s.flags.nicaea = 1;
-    s.pending.push({ eventId: rank === 4 ? 'nicaea' : 'nicaea_news', ctx: {} });
+    s.pending.push({ eventId: rank >= 4 ? 'nicaea' : 'nicaea_news', ctx: {} });
   }
 }
 
@@ -164,12 +166,10 @@ function historyBeats(s: GameState): void {
     if (s.flags[`hb_${b.key}`] || s.year < b.year[0] || s.year > b.year[1] || (s.year === b.year[0] && s.month < b.month)) continue;
     if (b.when && !b.when(s)) continue;
     if (!b.on && !s.flags.persecution) continue; // nothing to end
-    if (b.on && s.flags.persecution) continue;
+    if (b.on && (s.flags.persecution || christianStatus(s) >= 3)) continue;
     s.flags[`hb_${b.key}`] = 1;
-    s.flags.persecution = b.on ? 1 : 0;
-    s.laws = s.laws.filter((l) => l.id !== (b.on ? 'edictum_tolerantiae' : 'edictum_persecutionis'));
-    if (!b.on) s.flags.toleration = 1;
-    else { delete s.flags.libellus; s.flags.toleration = 0; }
+    setStatus(s, b.on ? 0 : b.key === 'decianEnd' ? 1 : 2);
+    if (b.on) delete s.flags.libellus;
     log(s, b.text, 'politics');
   }
 }

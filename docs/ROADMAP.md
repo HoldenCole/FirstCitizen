@@ -158,11 +158,23 @@ Rome over four centuries, and who you can be in it. Rags to riches first; heirs 
 - [x] The Decian certificate (*libellus*): sacrifice, sit on the commission, buy a forged certificate, or refuse and go to prison as a confessor; the lapsed and their penance afterwards
 - [x] The Great Persecution (the scriptures handed over, the fourth edict); Valerian, Gallienus and Galerius' edict of toleration as history beats; the Milvian Bridge and the Sibyl's riddle; the Edict of Milan
 - [x] Bishops as a career: lector, deacon, presbyter, bishop (chosen by the people of the city), the bishop's court, the Donatist schism, the Council of Nicaea
-- [x] Edicts of persecution and toleration, which only a Princeps can issue
+- [x] Edicts of persecution and toleration, which only a Princeps can issue (replaced in Phase 15 by the five-step religious policy)
 - [x] Famous men of the three ages: Decius, Valerian, Cyprian; Galerius, Constantius, the young Constantine, Lactantius; Licinius, Hosius, Eusebius, Arius
 - [x] The Gothic War of 250–251 (Beroe, Abritus)
 - [ ] Julian the Apostate (AD 361): the old gods' last emperor
 - [ ] Monks and the desert; Christian senators and the Altar of Victory (AD 382)
+
+## Phase 15 — Faith and the state (expansion)
+Christianity as a choice, a policy and a danger at every rank.
+- [x] **Born pagan or Christian:** in Principate start dates from AD 50, choose the gods, Christ, or fate. Fate's odds depend on the year (the Church's share), where you were born (Asia and Africa far above Gaul and Britain) and whether the faith was legal when you were born
+- [x] **Conversion:** meet a Christian (a physician, a slave in your house, a neighbour, the plague, the martyrs' courage), go to instruction as a catechumen, and be baptised at Easter
+- [x] **A five-step religious policy:** persecuted, illicit, tolerated, favoured, the Church of the Empire. It sets the Church's growth, the stability effect and the elections, and history moves it (Decius, Valerian, Gallienus, Galerius, Milan, Thessalonica in 380) unless you get there first
+- [x] **Every rank has a say:** anyone can give alms, shelter the hunted or quash a denunciation; a senator can petition the Princeps (a consul with more weight); a Princeps issues edicts at any step, even three centuries early, and chooses the state's high god (the Capitoline gods, Sol Invictus or Christ). Shocks to the old order cost stability
+- [x] **The governor's dilemma:** when the Princeps orders a persecution and your province has Christians, choose how hard to enforce it (zealously, by the letter, laxly, or shield them). Zeal brings martyrs and unrest; mercy brings a denunciation to Rome
+- [x] **The soldier's dilemma:** the army's sacrifice before the standards; as a commander, the Christians in your ranks
+- [x] **A Catholic flavour:** the Mass, confession, Easter, relics and basilicas over the martyrs' tombs, pilgrimage to the tomb of Peter, and the Church career up to Bishop of Rome
+- [x] **Patrons:** a patron god (Jupiter, Mars, Mercury, Minerva, Apollo, Ceres, Sol) or a patron saint (Peter, Paul, the Blessed Virgin, Laurence, Sebastian, Agnes), each with a lasting benefit
+- [ ] Bots that use the faith features; a Christian Senate faction
 
 ## Phase 14 — Rivals with plans
 - [x] Rivals with visible ambitions (the consulship, revenge in the courts, a marriage against you, a Senate coalition) and memory of what you did (elections you took from them, prosecutions, sabotage, inherited feuds)
