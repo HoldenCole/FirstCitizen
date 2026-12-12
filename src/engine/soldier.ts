@@ -68,10 +68,6 @@ export function soldierMonthly(s: GameState): void {
   const war = atWar(s, sol);
   if (war) s.flags.soldierWarYear = s.year;
   const pending = (id: string) => s.pending.some((p) => p.eventId === id);
-  // the occasional fight: one decision, then back to camp
-  if (war && !winter(s.month) && absMonth(s) - sol.lastFight >= 3 && chance(s, 0.3) && !pending('soldier_fight')) {
-    s.pending.push({ eventId: 'soldier_fight', ctx: { war: war.id, scene: randInt(s, 0, SKIRMISH_SCENES.length - 1) } });
-  }
   // the legion goes where it is needed
   if (!war) s.flags.soldierIdle = (s.flags.soldierIdle ?? 0) + 1;
   else s.flags.soldierIdle = 0;
@@ -193,6 +189,83 @@ function after(s: GameState, c: Record<string, string | number>, sol: Soldier, o
   return lines.join(' ');
 }
 
+export type FightKind = 'hold' | 'forward' | 'comrade' | 'lead';
+
+/** One fight, resolved. Used by the detailed fight event and by brief (stance) mode alike. */
+export function doFight(s: GameState, c: Record<string, string | number>, kind: FightKind): string {
+  const sol = s.player.soldier!;
+  const renown0 = sol.renown;
+  const wounds0 = sol.wounds;
+  const bonus = (sol.crack ? 1 : 0) + (sol.role === 'scouts' ? 1 : 0);
+  const parts: string[] = [];
+  let ok = true;
+  let push = 1;
+  if (kind === 'hold') {
+    parts.push(`You keep your shield up and your place. ${noticed(s, sol, randInt(s, 1, 2), sol.role === 'guard' ? 3 : 1)}`);
+    if (chance(s, woundChance('hold', true))) parts.push(wound(s, 3, 8));
+  } else if (kind === 'forward') {
+    const p = forwardOdds(s);
+    const d = deathRisk(s, p);
+    ok = fx.roll(s, p);
+    push = 2;
+    if (ok) {
+      parts.push(`You go through them like a ploughshare. ${noticed(s, sol, randInt(s, 3, 6) + bonus, sol.role === 'guard' ? 6 : 4)}`);
+      if (chance(s, 0.3)) parts.push(fx.improve(s, 'martial'));
+      if (isWall(c) && chance(s, sol.role === 'engineers' ? 0.35 : 0.25)) parts.push(fx.decorate(s, 'muralis', 'for being first over an enemy wall'));
+      else if (chance(s, 0.1)) parts.push(fx.decorate(s, sol.rank >= 3 ? 'phalerae' : 'armillae', 'for valour in the line'));
+      if (chance(s, woundChance('forward', true))) parts.push(wound(s, 4, 10));
+    } else {
+      if (d && rand(s) < d) {
+        playerDies(s, 'of wounds taken in the front rank');
+        return 'You go forward once too often. Your comrades carry you back on your shield.';
+      }
+      parts.push(`The press closes around you. ${noticed(s, sol, 1, 0)}`, wound(s, 10, 22));
+    }
+  } else if (kind === 'comrade') {
+    ok = fx.roll(s, fx.checkChance(s, 'martial', 6));
+    if (ok) {
+      sol.bond = clamp(sol.bond + 10, 0, 100);
+      parts.push(`You get him out alive. ${noticed(s, sol, 3, 2)}, bond with your tentmates +10`);
+      if (chance(s, 0.2)) parts.push(fx.decorate(s, 'civica', 'for saving a citizen\'s life in battle'));
+    } else {
+      parts.push('You reach him too late.', wound(s, 6, 14));
+    }
+  } else {
+    const p = leadOdds(s);
+    const d = deathRisk(s, p);
+    ok = fx.roll(s, p);
+    push = 3;
+    if (ok) {
+      parts.push(`Your century follows your vine-staff into the gap, and the enemy line folds. ${noticed(s, sol, randInt(s, 5, 8) + bonus, 6)}`);
+      if (chance(s, 0.15)) parts.push(fx.decorate(s, 'phalerae', 'for leading his century into the breach'));
+    } else {
+      if (d && rand(s) < d) {
+        playerDies(s, 'leading his century into the breach');
+        return 'Your century goes in behind you. You do not come out.';
+      }
+      parts.push(`The gap closes on your century. ${noticed(s, sol, 2, -2)}`, wound(s, 8, 18));
+    }
+  }
+  const season = sol.season;
+  if (season && season.year === s.year) {
+    season.fights++;
+    if (ok) season.won++;
+    season.renown += sol.renown - renown0;
+    season.wounds += sol.wounds - wounds0;
+  }
+  return fx.join(...parts, after(s, c, sol, ok, push));
+}
+
+/** In brief mode the stance decides; it never takes a deadly risk on its own. */
+export function stanceKind(s: GameState): FightKind {
+  const sol = s.player.soldier!;
+  const h = player(s).health;
+  const st = sol.stance ?? 'steady';
+  if (st === 'careful' || h < 40) return 'hold';
+  if (st === 'bold') return sol.rank >= 3 && h >= 60 ? 'lead' : 'forward';
+  return h >= 60 ? (chance(s, 0.5) ? 'forward' : 'comrade') : 'hold';
+}
+
 const fight: EventDef = {
   id: 'soldier_fight', image: '🛡',
   title: (_s, c) => (c.hw ? 'Into the Line' : 'A Fight'),
@@ -203,16 +276,7 @@ const fight: EventDef = {
     return `${fightScene(c)}\n\nYou are ${SOLDIER_RANKS[sol.rank].title}. Beside you is ${pick(s, sol.comrades)}.${h < 35 ? ' Your old wounds have not healed.' : ''}`;
   },
   options: [
-    {
-      label: 'Hold your place in the line.',
-      hint: () => 'Safe. A little credit; small risk of a wound.',
-      effect: (s, c) => {
-        const sol = s.player.soldier!;
-        const parts = [`You keep your shield up and your place. ${noticed(s, sol, randInt(s, 1, 2), 1)}`];
-        if (chance(s, woundChance('hold', true))) parts.push(wound(s, 3, 8));
-        return fx.join(...parts, after(s, c, sol, true, 1));
-      },
-    },
+    { label: 'Hold your place in the line.', hint: () => 'Safe. A little credit; small risk of a wound.', effect: (s, c) => doFight(s, c, 'hold') },
     {
       label: 'Push forward with the front rank.',
       hint: (s, c) => {
@@ -220,44 +284,12 @@ const fight: EventDef = {
         const d = deathRisk(s, p);
         return `Distinction ${pct(p)}${isWall(c) ? ' (first over the wall wins the mural crown)' : ''}; wounded if it goes wrong${d ? `; you are badly hurt: risk of death ${pct(d)}` : ''}`;
       },
-      effect: (s, c) => {
-        const sol = s.player.soldier!;
-        const p = forwardOdds(s);
-        const d = deathRisk(s, p);
-        const ok = fx.roll(s, p);
-        const parts: string[] = [];
-        if (ok) {
-          parts.push(`You go through them like a ploughshare. ${noticed(s, sol, randInt(s, 3, 6), 4)}`);
-          if (chance(s, 0.3)) parts.push(fx.improve(s, 'martial'));
-          if (isWall(c) && chance(s, 0.25)) parts.push(fx.decorate(s, 'muralis', 'for being first over an enemy wall'));
-          else if (chance(s, 0.1)) parts.push(fx.decorate(s, sol.rank >= 3 ? 'phalerae' : 'armillae', 'for valour in the line'));
-          if (chance(s, woundChance('forward', true))) parts.push(wound(s, 4, 10));
-        } else {
-          if (d && rand(s) < d) {
-            playerDies(s, 'of wounds taken in the front rank');
-            return 'You go forward once too often. Your comrades carry you back on your shield.';
-          }
-          parts.push(`The press closes around you. ${noticed(s, sol, 1, 0)}`, wound(s, 10, 22));
-        }
-        return fx.join(...parts, after(s, c, sol, ok, 2));
-      },
+      effect: (s, c) => doFight(s, c, 'forward'),
     },
     {
       label: 'Drag a fallen comrade out of the press.',
       hint: (s) => `Success ${pct(fx.checkChance(s, 'martial', 6))}: your tentmates' bond, and perhaps the civic crown; a wound if it goes wrong`,
-      effect: (s, c) => {
-        const sol = s.player.soldier!;
-        const ok = fx.roll(s, fx.checkChance(s, 'martial', 6));
-        const parts: string[] = [];
-        if (ok) {
-          sol.bond = clamp(sol.bond + 10, 0, 100);
-          parts.push(`You get him out alive. ${noticed(s, sol, 3, 2)}, bond with your tentmates +10`);
-          if (chance(s, 0.2)) parts.push(fx.decorate(s, 'civica', 'for saving a citizen\'s life in battle'));
-        } else {
-          parts.push('You reach him too late.', wound(s, 6, 14));
-        }
-        return fx.join(...parts, after(s, c, sol, ok, 1));
-      },
+      effect: (s, c) => doFight(s, c, 'comrade'),
     },
     {
       label: 'Lead your century into the gap.',
@@ -265,26 +297,9 @@ const fight: EventDef = {
       hint: (s) => {
         const p = leadOdds(s);
         const d = deathRisk(s, p);
-        return `Success ${pct(leadOdds(s))}: great renown and a push for the war${d ? `; you are badly hurt: risk of death ${pct(d)}` : ''}`;
+        return `Success ${pct(p)}: great renown and a push for the war${d ? `; you are badly hurt: risk of death ${pct(d)}` : ''}`;
       },
-      effect: (s, c) => {
-        const sol = s.player.soldier!;
-        const p = leadOdds(s);
-        const d = deathRisk(s, p);
-        const ok = fx.roll(s, p);
-        const parts: string[] = [];
-        if (ok) {
-          parts.push(`Your century follows your vine-staff into the gap, and the enemy line folds. ${noticed(s, sol, randInt(s, 5, 8), 6)}`);
-          if (chance(s, 0.15)) parts.push(fx.decorate(s, 'phalerae', 'for leading his century into the breach'));
-        } else {
-          if (d && rand(s) < d) {
-            playerDies(s, 'leading his century into the breach');
-            return 'Your century goes in behind you. You do not come out.';
-          }
-          parts.push(`The gap closes on your century. ${noticed(s, sol, 2, -2)}`, wound(s, 8, 18));
-        }
-        return fx.join(...parts, after(s, c, sol, ok, 3));
-      },
+      effect: (s, c) => doFight(s, c, 'lead'),
     },
   ],
 };
@@ -390,6 +405,19 @@ const camp: Record<string, EventDef> = {
       { label: 'You have nothing to spare.', effect: (s) => fx.stress(s, 8) },
     ],
   },
+  camp_fever: {
+    id: 'camp_fever', image: '🤒', title: () => 'Camp Fever', cooldown: 24,
+    weight: (s) => (s.player.soldier ? 1.2 : 0),
+    text: () => 'Bad water and summer heat: fever runs through the camp. Men are dying in the hospital tents.',
+    options: [
+      { label: 'Go to the hospital tent and rest.', effect: (s) => `${fx.health(s, -6)}, but you live. ${fx.stress(s, -4)}.` },
+      { label: 'Keep drilling and sweat it out.', hint: (s) => `Health check: ${pct(Math.min(0.9, player(s).health / 110))}`, effect: (s) => {
+        const sol = s.player.soldier!;
+        if (chance(s, Math.min(0.9, player(s).health / 110))) { sol.regard = clamp(sol.regard + 3, 0, 100); return 'You shake it off. Officers\' regard +3.'; }
+        return `It lays you flat for a month. ${fx.health(s, -14)}.`;
+      } },
+    ],
+  },
   camp_soothsayer: {
     id: 'camp_soothsayer', image: '🐔', title: () => 'The Sacred Chickens', cooldown: 30,
     weight: (s) => (s.player.soldier && atWar(s, s.player.soldier) ? 1 : 0),
@@ -477,9 +505,13 @@ ACTIONS.push(
     run: (s) => {
       const sol = s.player.soldier!;
       const war = atWar(s, sol)!;
-      s.pending.push({ eventId: 'soldier_fight', ctx: { war: war.id, scene: randInt(s, 0, SKIRMISH_SCENES.length - 1) } });
       sol.regard = clamp(sol.regard + 2, 0, 100);
-      return 'The centurion writes your name down. Officers\' regard +2. You will be in the thick of it.';
+      const ctx = { war: war.id, scene: randInt(s, 0, SKIRMISH_SCENES.length - 1) };
+      if (s.flags.fightDetail) {
+        s.pending.push({ eventId: 'soldier_fight', ctx });
+        return 'The centurion writes your name down. Officers\' regard +2. You will be in the thick of it.';
+      }
+      return `Officers' regard +2. ${SKIRMISH_SCENES[ctx.scene]} ${doFight(s, ctx, stanceKind(s) === 'hold' ? 'forward' : stanceKind(s))}`;
     },
   },
   {

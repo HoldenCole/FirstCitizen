@@ -184,6 +184,14 @@ export interface Soldier {
   lastFight: number;
   /** the general you served best, who may become your patron */
   patronId?: string;
+  /** this season's post: line, scouts, engineers, guard, supply */
+  role?: string;
+  /** how you fight when fights resolve without asking: careful, steady, bold */
+  stance?: 'careful' | 'steady' | 'bold';
+  /** transferred to a crack veteran legion */
+  crack?: boolean;
+  /** what happened this campaigning season */
+  season?: { fights: number; won: number; renown: number; wounds: number; year: number };
 }
 
 export interface Law {

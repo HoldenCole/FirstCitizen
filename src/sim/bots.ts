@@ -62,6 +62,14 @@ function handleEvents(s: GameState, persona: Persona): void {
       const rank = s.player.soldier?.rank ?? 0;
       choice = persona === 'random' ? choice : h < 40 ? 0 : rank >= 3 && persona === 'warlord' ? 3 : persona === 'merchant' ? 0 : h >= 60 ? 1 : 2;
     }
+    if (pe.eventId === 'season_muster') {
+      const want = persona === 'warlord' ? ['scouts', 'guard', 'line'] : persona === 'careerist' ? ['guard', 'engineers', 'line'] : persona === 'merchant' ? ['supply', 'engineers', 'line'] : [];
+      const ids = ['line', 'scouts', 'engineers', 'guard', 'supply'];
+      for (const w of want) { const i = ids.indexOf(w); if (allowed.some((a) => a.i === i)) { choice = i; break; } }
+      if (s.player.soldier) s.player.soldier.stance = persona === 'warlord' ? 'bold' : persona === 'merchant' ? 'careful' : 'steady';
+    }
+    if (pe.eventId === 'offer_follow' || pe.eventId === 'offer_crack') choice = persona === 'warlord' || persona === 'careerist' ? 0 : 1;
+    if (pe.eventId === 'season_end') choice = persona === 'merchant' ? 0 : persona === 'careerist' ? 2 : 0;
     if (pe.eventId === 'soldier_promotion') choice = 0;
     if (pe.eventId === 'soldier_discharge') { const sol = s.player.soldier; choice = sol && (sol.rank >= 5 || age(s, player(s)) >= (sol.rank >= 4 ? 31 : 27)) ? 0 : 1; }
     const before = s.pending.length;

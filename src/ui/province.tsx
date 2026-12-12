@@ -7,6 +7,8 @@ import { armyModifier, avgStrength, avgVeterans, inWinterQuarters, isWinter } fr
 import { shortName, signed, yearLabel } from '../engine/util';
 import { CAMPAIGNS_FOR, promotionBlock, RENOWN_FOR, SOLDIER_RANKS } from '../engine/soldier';
 import { currentChapter } from '../engine/histwars';
+import { ROLES, setFightDetail, setStance } from '../engine/season';
+import { store } from './store';
 import { HIST_BY_ID } from '../data/histwars';
 import type { War } from '../engine/types';
 
@@ -27,6 +29,13 @@ function SoldierPanel({ s }: { s: GameState }) {
   return (
     <div class="card hl province-panel soldier-panel">
       <div class="spread"><h3 style={{ margin: 0 }}>{SOLDIER_RANKS[sol.rank].name} <span class="small muted">· {PROVINCES[sol.province]?.name}</span></h3><span class="small muted">enlisted {yearLabel(sol.enlistedYear)} · {sol.campaigns} campaign{sol.campaigns === 1 ? '' : 's'} · pay {SOLDIER_RANKS[sol.rank].pay} denarii a month</span></div>
+      <div class="soldier-controls small">
+        <span><b>Post:</b> {ROLES[sol.role ?? 'line']?.name ?? 'With your century'} <span class="muted">(chosen at the spring muster)</span></span>
+        <span class="seg" data-tip="How you fight when small fights resolve on their own. A careful soldier holds the line; a bold one presses forward. Your stance never takes a deadly risk by itself: when you are badly hurt, you hold.">
+          <b>Stance:</b>{(['careful', 'steady', 'bold'] as const).map((st) => <button key={st} class={`btn small ${(sol.stance ?? 'steady') === st ? 'primary' : ''}`} onClick={() => { setStance(s, st); store.commit(); }}>{st}</button>)}
+        </span>
+        <label data-tip="Off: small fights are fought by your stance and reported in the log; the war's great battles still come to you. On: every fight asks you what to do."><input type="checkbox" checked={!!s.flags.fightDetail} onChange={(e) => { setFightDetail(s, (e.target as HTMLInputElement).checked); store.commit(); }} /> Detailed fights</label>
+      </div>
       <div class="ranks">{SOLDIER_RANKS.map((r, i) => <span key={r.name} class={i < sol.rank ? 'done' : i === sol.rank ? 'now' : ''} title={r.title}>{r.name}</span>)}</div>
       <div class="grid2">
         <div>
@@ -40,7 +49,9 @@ function SoldierPanel({ s }: { s: GameState }) {
           {next && <div class="muted">Seniority for {next.name}: {CAMPAIGNS_FOR[sol.rank + 1]} campaign{CAMPAIGNS_FOR[sol.rank + 1] === 1 ? '' : 's'}</div>}
           <div><b>Tentmates:</b> {sol.comrades.join('; ')}</div>
           <div><b>The war:</b> {war ? <><span class="bad">{war.name}</span>{war.hist ? ` · ${warStory(war)}` : ''}</> : <span class="muted">none here; the legion waits for orders</span>}</div>
-          <div><b>Wounds taken:</b> {sol.wounds}</div>
+          <div><b>Wounds taken:</b> {sol.wounds}{sol.crack ? ' · serving in a veteran legion' : ''}</div>
+          {sol.season?.year === s.year && sol.season.fights > 0 && <div><b>This season:</b> {sol.season.fights} fights, {sol.season.won} won, renown +{sol.season.renown}</div>}
+          {sol.patronId && s.people[sol.patronId] && <div><b>Your general:</b> {shortName(s.people[sol.patronId])} (his opinion of you {s.people[sol.patronId].opinion})</div>}
           <div class="muted">After 6 campaigns, or as first spear, you may take your discharge: money, land, your comrades as clients, and equestrian rank for a primus pilus.</div>
         </div>
       </div>

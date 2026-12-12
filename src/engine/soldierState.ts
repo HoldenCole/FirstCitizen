@@ -10,7 +10,9 @@ const NICKNAMES = ['the Mule', 'Sparrow', 'Bald', 'the Greek', 'Squint', 'Bigfoo
 export function makeComrade(s: GameState): string {
   const taken = s.player.soldier?.comrades ?? [];
   const free = NICKNAMES.filter((n) => !taken.some((c) => c.endsWith(`called ${n}`)));
-  return `${pick(s, PRAENOMINA_M)} ${pick(s, COMRADE_NOMINA)}, called ${pick(s, free.length ? free : NICKNAMES)}`;
+  const own = s.people[s.playerId]?.nomen;
+  const nomina = COMRADE_NOMINA.filter((n) => n !== own);
+  return `${pick(s, PRAENOMINA_M)} ${pick(s, nomina)}, called ${pick(s, free.length ? free : NICKNAMES)}`;
 }
 
 export function enlist(s: GameState, province: string): Soldier {

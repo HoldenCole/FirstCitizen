@@ -262,3 +262,6 @@ details summary { cursor: pointer; }
 .soldier-panel .ranks span.done { background: rgba(120, 100, 40, 0.12); color: inherit; }
 .soldier-panel .ranks span.now { background: var(--gold, #b8860b); border-color: var(--gold, #b8860b); color: #fff; font-weight: 600; }
 .decorations .tag { margin-right: 4px; }
+.soldier-controls { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; margin: 6px 0 2px; }
+.soldier-controls .seg { display: inline-flex; gap: 4px; align-items: center; }
+.soldier-controls .seg .btn { padding: 2px 10px; text-transform: capitalize; }
