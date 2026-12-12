@@ -12,14 +12,15 @@ import { pax, pietas } from './religion';
 import { killPerson } from './family';
 import * as fx from './effects';
 
-const daughters = (s: GameState) => playerFamilyMembers(s).filter((p) => p.gender === 'f' && p.fatherId === s.playerId && p.alive);
-const vestalOf = (s: GameState) => playerFamilyMembers(s).find((p) => isVestal(s, p));
+const daughters = (s: GameState, fam = playerFamilyMembers(s)) => fam.filter((p) => p.gender === 'f' && p.fatherId === s.playerId && p.alive);
+const vestalOf = (s: GameState, fam = playerFamilyMembers(s)) => fam.find((p) => isVestal(s, p));
 const wife = (s: GameState): Person | undefined => { const id = player(s).spouseId; const w = id ? s.people[id] : undefined; return w?.alive ? w : undefined; };
 
 export function householdMonthly(s: GameState): void {
   if (s.gameOver || s.player.soldier) return;
   const pc = player(s);
   const now = absMonth(s);
+  const members = playerFamilyMembers(s);
   // loyalty drifts toward what the master deserves
   for (const x of household(s)) x.loyalty = clamp(x.loyalty + ((x.freed ? 70 : 55) - x.loyalty) * 0.03, 0, 100);
   const doc = servant(s, 'medicus');
@@ -34,11 +35,11 @@ export function householdMonthly(s: GameState): void {
   if (slave && chance(s, 0.03)) s.pending.push({ eventId: 'slave_runs', ctx: { id: slave.id } });
   // the Pontifex Maximus takes a Vestal by lot, from the daughters of good houses
   const fam = s.families[s.playerFamilyId];
-  if (!vestalOf(s) && (fam.patrician || fam.prestige >= 30) && s.player.inRome && chance(s, 0.012)) {
-    const girl = daughters(s).find((d) => { const a = age(s, d); return a >= 6 && a <= 10 && !d.betrothedTo && d.vestal === undefined; });
+  if (!vestalOf(s, members) && (fam.patrician || fam.prestige >= 30) && s.player.inRome && chance(s, 0.012)) {
+    const girl = daughters(s, members).find((d) => { const a = age(s, d); return a >= 6 && a <= 10 && !d.betrothedTo && d.vestal === undefined; });
     if (girl) s.pending.push({ eventId: 'vestal_lot', ctx: { id: girl.id } });
   }
-  const v = vestalOf(s);
+  const v = vestalOf(s, members);
   if (v && chance(s, 0.0015)) s.pending.push({ eventId: 'vestal_accused', ctx: { id: v.id } });
   if (v && s.year - v.vestal! === 29 && s.month === 11) log(s, `${fullName(v)} completes thirty years in the service of Vesta. She is free to leave the House of the Vestals, and to marry.`, 'family');
   // the matrons
@@ -48,7 +49,7 @@ export function householdMonthly(s: GameState): void {
     s.pending.push({ eventId: pick(s, ['matrons_intelligence', 'matrons_appeal']), ctx: { id: w.id } });
   }
   // sons come of age
-  for (const son of playerFamilyMembers(s)) {
+  for (const son of members) {
     if (son.gender !== 'm' || son.id === s.playerId || son.fatherId !== s.playerId || !son.alive) continue;
     if (age(s, son) === 16 && s.month === son.birthMonth && !s.flags[`toga_${son.id}`]) {
       s.flags[`toga_${son.id}`] = 1;
