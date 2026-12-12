@@ -1,4 +1,6 @@
 import { PROVINCES } from '../data/world';
+import { DECORATIONS } from '../data/histwars';
+import { promotionBlock, SOLDIER_RANKS } from '../engine/soldier';
 import { ProvincePanel } from './province';
 import { ACHIEVEMENTS } from '../engine/achievements';
 import { useState } from 'preact/hooks';
@@ -84,6 +86,11 @@ export function Overview({ s }: { s: GameState }) {
         <div class="small muted">Prestige of the house: {Math.round(fam.prestige)} · Triumphs: {p.triumphs} · Laws carried: {s.stats.lawsPassed} · Elections won/lost: {s.stats.electionsWon}/{s.stats.electionsLost}</div>
         <HouseAmbitions s={s} />
         <Honours s={s} />
+        {(p.decorations?.length ?? 0) > 0 && (
+          <div class="small decorations" style={{ marginTop: 6 }}>
+            <b>Decorations for valour:</b> {p.decorations!.map((d) => <span key={d} class="tag gold" data-tip={DECORATIONS[d]?.desc}>{DECORATIONS[d]?.name}</span>)} <span class="muted">(+{Math.min(8, p.decorations!.length * 2)} in every election)</span>
+          </div>
+        )}
         {p.houseHistory.length > 0 && (
           <ul class="small" style={{ margin: '6px 0 0', paddingLeft: 18 }}>
             {p.houseHistory.slice(-8).reverse().map((h, i) => <li key={i}>{h}</li>)}
@@ -145,6 +152,11 @@ export function nextGoals(s: GameState): string[] {
   if (s.pending.length) out.push('An event awaits your decision.');
   if (p.trial) out.push(`You are in a trial next month — use "Prepare Your Case" (${p.trial.prepared}/3).`);
   if (p.command) out.push(`You govern ${PROVINCES[p.command.province]?.name ?? p.command.province}. ${p.command.war ? 'Advance, keep the army fed, besiege his strongholds or seek battle — a victory may earn you a triumph.' : 'Hold the assizes, build, govern justly — or squeeze the province.'}`);
+  if (p.soldier) {
+    const sol = p.soldier;
+    const block = promotionBlock(s);
+    out.push(`You serve as ${SOLDIER_RANKS[sol.rank].name} in ${PROVINCES[sol.province]?.name}. ${sol.rank < 5 ? `Next rank: ${SOLDIER_RANKS[sol.rank + 1].name}${block ? ` (${block})` : ' (due soon)'}. ` : ''}Use The Legion actions; when you fight, holding the line is always safe.`);
+  }
   if (p.staffPost) out.push(`You serve abroad as ${p.staffPost.role} in ${PROVINCES[p.staffPost.province]?.name}. Serve the governor well; you return in January.`);
   if (p.candidacy) out.push(`You are standing for ${OFFICES[p.candidacy.office].name}. Election in ${MONTHS[ELECTION_MONTH]} — canvass, win endorsements, maybe spread some silver. Win chance ≈ ${pct(winChance(s, p.candidacy.office))}.`);
   else if (s.month <= DECLARE_BY_MONTH && !pc.exiled && !p.command) {
@@ -157,7 +169,7 @@ export function nextGoals(s: GameState): string[] {
   if (pc.senator && s.senate.motion && p.inRome) out.push(`The Senate is debating "${s.senate.motion.title}". Speak and vote on the Senate page.`);
   if (!pc.spouseId && a >= 18) out.push('You are unmarried. A good marriage brings a dowry, an alliance and heirs (Family page).');
   if (pc.spouseId && !pc.childrenIds.some((id) => s.people[id]?.alive && s.people[id].gender === 'm') && a > 30) out.push('You have no living son. Without an heir your house will die with you — consider adoption.');
-  if (a < 20) out.push('You are young: attach yourself to a great man (Tirocinium Fori) or join a general\'s staff (Contubernium) — both under Actions. At 20 you may stand for military tribune.');
+  if (p.soldier) { /* the legion is your school */ } else if (a < 20) out.push('You are young: attach yourself to a great man (Tirocinium Fori) or join a general\'s staff (Contubernium) — both under Actions. At 20 you may stand for military tribune.');
   else if (a < 30 && !hasHeld(pc, 'quaestor')) out.push(`Build your name for the quaestorship at 30: plead cases (oratory, clients), study, ${hasHeld(pc, 'military_tribune') ? 'and keep your patrons close' : 'and stand for military tribune (Career)'}.`);
   const exp = houseExpectation(s);
   if (exp && !exp.met && a >= exp.byAge - 6) out.push(`Your house expects you to be ${OFFICES[exp.office].name} by ${exp.byAge}${a > exp.byAge ? ' — you are overdue' : ''}.`);
@@ -173,6 +185,7 @@ export function nextGoals(s: GameState): string[] {
 
 // ————————————————— Actions —————————————————
 const CATS: { id: ActionCategory; name: string; latin: string }[] = [
+  { id: 'camp', name: 'The Legion', latin: 'Castra' },
   { id: 'office', name: 'Duties of Office', latin: 'Officia' },
   { id: 'command', name: 'Command', latin: 'Imperium' },
   { id: 'politics', name: 'Politics', latin: 'Res Publica' },
@@ -196,7 +209,8 @@ export function Actions({ s }: { s: GameState }) {
         <p class="small muted" style={{ marginTop: 0 }}>Each month you have a few actions. Choose well — then end the month.</p>
       </Section>
       <ProvincePanel s={s} />
-      {CATS.map((c) => {
+      {s.player.soldier && <p class="small muted">While you serve in the ranks, the Forum and the Senate are far away: only camp life is open to you. Your family and estates at home go on without you.</p>}
+      {CATS.filter((c) => !s.player.soldier || c.id === 'camp').map((c) => {
         const list = visible.filter((a) => a.category === c.id);
         if (!list.length) return null;
         return (

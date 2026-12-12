@@ -1,0 +1,502 @@
+// The soldier's path: from conscript in the levy to first spear of the legion, and out into the
+// equestrian order and the Forum. Service is meant to be quick and clear, not a grind: a few camp
+// actions a month, a fight now and then (one decision each), promotion when your renown and your
+// officers' regard are high enough. You will be wounded, but you die only by pressing forward when
+// you are already badly hurt, and the odds always say so.
+import type { GameState, Soldier } from './types';
+export { enlist, makeComrade } from './soldierState';
+import { EVENTS, type EventDef } from './events';
+import { ACTIONS, study } from './actions';
+import { HIST_BY_ID, SKIRMISH_SCENES, WALL_SCENES } from '../data/histwars';
+import { PROVINCES } from '../data/world';
+import { makeComrade } from './soldierState';
+import { chance, clamp, pick, rand, randInt } from './rng';
+import { addOpinion, addRelation, log, newId, player, shortName, stat } from './util';
+import { absMonth } from './courts';
+import { governorOf } from './provstate';
+import { playerDies } from './family';
+import * as fx from './effects';
+
+const pct = (p: number) => `${Math.round(p * 100)}%`;
+const provName = (id: string) => PROVINCES[id]?.name ?? id;
+
+export const SOLDIER_RANKS = [
+  { name: 'Miles', title: 'a legionary', pay: 12 },
+  { name: 'Tesserarius', title: 'tesserarius, keeper of the watchword', pay: 18 },
+  { name: 'Optio', title: 'optio, the centurion\'s second', pay: 25 },
+  { name: 'Centurion', title: 'centurion', pay: 60 },
+  { name: 'Pilus Prior', title: 'senior centurion of a cohort', pay: 100 },
+  { name: 'Primus Pilus', title: 'primus pilus, first spear of the legion', pay: 180 },
+];
+/** renown needed to be considered for each rank */
+export const RENOWN_FOR = [0, 12, 30, 55, 85, 120];
+/** campaigns of seniority needed for each rank */
+export const CAMPAIGNS_FOR = [0, 1, 2, 4, 6, 9];
+/** bounty on discharge, by rank */
+const PRAEMIA = [1500, 2500, 4000, 10_000, 22_000, 60_000];
+
+/** Choose where a legion is needed: a great war first, then any war, else a garrison in Spain. */
+export function legionPosting(s: GameState, except?: string): string {
+  const wars = s.world.wars.filter((w) => w.province !== except && PROVINCES[w.province] && PROVINCES[w.province].from <= s.year);
+  const great = wars.filter((w) => w.hist);
+  if (great.length) return pick(s, great).province;
+  if (wars.length) return pick(s, wars).province;
+  return 'hispania_citerior';
+}
+
+export function promotionBlock(s: GameState): string | null {
+  const sol = s.player.soldier;
+  if (!sol || sol.rank >= 5) return 'You hold the highest rank in the legion.';
+  const need = RENOWN_FOR[sol.rank + 1];
+  if (sol.renown < need) return `Renown ${sol.renown}/${need}.`;
+  const camp = CAMPAIGNS_FOR[sol.rank + 1];
+  if (sol.campaigns < camp) return `Seniority: ${sol.campaigns}/${camp} campaigns.`;
+  const reg = sol.rank + 1 >= 3 ? 50 : 35;
+  if (sol.regard < reg) return `Your officers' regard ${sol.regard}/${reg}.`;
+  if (sol.rank + 1 >= 2 && stat(player(s), 'learning') < 4) return 'An optio keeps the rolls: you must be able to read (Learning 4).';
+  return null;
+}
+
+const atWar = (s: GameState, sol: Soldier) => s.world.wars.find((w) => w.province === sol.province);
+const winter = (m: number) => m >= 10 || m <= 1;
+
+export function soldierMonthly(s: GameState): void {
+  const sol = s.player.soldier;
+  if (!sol || !player(s).alive) return;
+  const pc = player(s);
+  if (pc.health < 85) pc.health = clamp(pc.health + 2, 0, 100);
+  const war = atWar(s, sol);
+  if (war) s.flags.soldierWarYear = s.year;
+  const pending = (id: string) => s.pending.some((p) => p.eventId === id);
+  // the occasional fight: one decision, then back to camp
+  if (war && !winter(s.month) && absMonth(s) - sol.lastFight >= 3 && chance(s, 0.3) && !pending('soldier_fight')) {
+    s.pending.push({ eventId: 'soldier_fight', ctx: { war: war.id, scene: randInt(s, 0, SKIRMISH_SCENES.length - 1) } });
+  }
+  // the legion goes where it is needed
+  if (!war) s.flags.soldierIdle = (s.flags.soldierIdle ?? 0) + 1;
+  else s.flags.soldierIdle = 0;
+  if ((s.flags.soldierIdle ?? 0) >= 4 && s.world.wars.length && !pending('soldier_orders')) {
+    s.flags.soldierIdle = -6;
+    s.pending.push({ eventId: 'soldier_orders', ctx: { to: legionPosting(s, sol.province) } });
+  }
+  if (!promotionBlock(s) && absMonth(s) - (s.flags.promoDeclined ?? -1e6) >= 12 && absMonth(s) - (s.flags.lastPromo ?? -1e6) >= 10 && !pending('soldier_promotion')) {
+    s.pending.push({ eventId: 'soldier_promotion', ctx: {} });
+  }
+  if (s.month === 11) {
+    if (s.flags.soldierWarYear === s.year) sol.campaigns++;
+    if ((sol.campaigns >= 6 || sol.rank === 5) && !pending('soldier_discharge')) s.pending.push({ eventId: 'soldier_discharge', ctx: {} });
+  }
+}
+
+/** Leave the legion: a bounty, land, your comrades as clients, and perhaps a general as your patron. */
+export function endService(s: GameState): string {
+  const sol = s.player.soldier!;
+  const pc = player(s);
+  const fam = s.families[s.playerFamilyId];
+  const parts: string[] = [];
+  parts.push(fx.money(s, PRAEMIA[sol.rank]));
+  if (!s.player.properties.some((p) => p.type === 'farm')) {
+    s.player.properties.push({ id: newId(s, 'pr'), type: 'farm', name: 'veteran\'s allotment', condition: 70, boughtYear: s.year });
+    parts.push('a farm on veteran\'s land');
+  }
+  parts.push(fx.clients(s, 4 + sol.rank * 5 + Math.round(sol.bond / 10)));
+  parts.push(fx.popularity(s, 2 + sol.rank * 2));
+  if (sol.rank >= 5) {
+    s.flags.equestrian = 1;
+    fam.prestige += 10;
+    parts.push(fx.dignitas(s, 15), 'You are enrolled among the equites');
+  } else if (sol.rank >= 3) {
+    fam.prestige += 4;
+    parts.push(fx.dignitas(s, 6));
+  }
+  const patron = sol.patronId ? s.people[sol.patronId] : undefined;
+  if (patron?.alive && sol.regard >= 50) {
+    addOpinion(patron, 20);
+    addRelation(s, patron.familyId, 15);
+    parts.push(`${shortName(patron)}, under whom you served, will remember you (his house: relation +15)`);
+  }
+  s.flags.veteran = 1;
+  s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${pc.praenomen} ${pc.nomen} left the legions as ${SOLDIER_RANKS[sol.rank].name} after ${sol.campaigns} campaign${sol.campaigns === 1 ? '' : 's'}.`);
+  log(s, `You leave the legions as ${SOLDIER_RANKS[sol.rank].name}.`, 'good');
+  delete s.player.soldier;
+  delete s.flags.soldierIdle;
+  s.player.inRome = true;
+  return `${fx.join(...parts)}. You go home to Rome, a veteran. Your comrades will canvass for you if you stand for office.`;
+}
+
+function woundChance(kind: 'hold' | 'forward' | 'comrade' | 'lead', ok: boolean): number {
+  if (kind === 'hold') return 0.12;
+  return ok ? 0.15 : 0.65;
+}
+/** risk of death: only pressing forward while already badly wounded */
+export function deathRisk(s: GameState, success: number): number {
+  const h = player(s).health;
+  return h >= 35 ? 0 : (1 - success) * (0.5 - h / 100);
+}
+
+function wound(s: GameState, min: number, max: number): string {
+  const pc = player(s);
+  const sol = s.player.soldier!;
+  const d = randInt(s, min, max);
+  const before = pc.health;
+  pc.health = clamp(pc.health - d, Math.min(before, 15), 100);
+  sol.wounds++;
+  const scar = sol.wounds >= 3 ? fx.addTrait(s, 'scarred') : '';
+  return fx.join(`You are wounded (−${before - pc.health} Health)`, scar);
+}
+
+function noticed(s: GameState, sol: Soldier, renown: number, regard: number): string {
+  sol.renown += renown;
+  sol.regard = clamp(sol.regard + regard, 0, 100);
+  const gov = governorOf(s, sol.province);
+  if (gov && regard >= 4) {
+    addOpinion(gov, 2);
+    if (sol.regard >= 50) sol.patronId = gov.id;
+  }
+  return `Renown +${renown}${regard ? `, officers' regard ${regard > 0 ? '+' : ''}${regard}` : ''}`;
+}
+
+function fightScene(c: Record<string, string | number>): string {
+  if (c.hw && c.ch) {
+    const def = HIST_BY_ID[String(c.hw)];
+    const ch = def?.chapters.find((x) => x.id === c.ch);
+    if (ch) return `${def.title}: ${ch.title}.\n\n${ch.scene}`;
+  }
+  return SKIRMISH_SCENES[Number(c.scene ?? 0)] ?? SKIRMISH_SCENES[0];
+}
+function isWall(c: Record<string, string | number>): boolean {
+  if (c.hw && c.ch) return !!HIST_BY_ID[String(c.hw)]?.chapters.find((x) => x.id === c.ch)?.wall;
+  return WALL_SCENES.has(Number(c.scene ?? -1));
+}
+
+function forwardOdds(s: GameState): number {
+  const sol = s.player.soldier!;
+  return fx.checkChance(s, 'martial', 7 + sol.rank);
+}
+function leadOdds(s: GameState): number {
+  return clamp(fx.checkChance(s, 'martial', 9) + (s.player.soldier?.bond ?? 0) / 500, 0.05, 0.95);
+}
+
+function after(s: GameState, c: Record<string, string | number>, sol: Soldier, ok: boolean, push: number): string {
+  sol.lastFight = absMonth(s);
+  const war = s.world.wars.find((w) => w.id === c.war);
+  if (war && ok) war.progress = Math.min(war.hist ? 90 : 100, war.progress + push);
+  const lines: string[] = [];
+  if (c.good !== undefined) lines.push(Number(c.good) ? 'The day is Rome\'s.' : 'The day goes badly for Roman arms.');
+  if (c.good !== undefined && !Number(c.good) && sol.comrades.length > 1 && chance(s, 0.25)) {
+    const dead = sol.comrades.splice(randInt(s, 0, sol.comrades.length - 1), 1)[0];
+    sol.comrades.push(makeComrade(s));
+    lines.push(`${dead} does not come back from the field. A recruit takes his place in your tent.`);
+    sol.bond = clamp(sol.bond - 5, 0, 100);
+  }
+  if (player(s).health < 35) lines.push('The surgeon says one more wound could kill you. Stay in the line until you heal.');
+  return lines.join(' ');
+}
+
+const fight: EventDef = {
+  id: 'soldier_fight', image: '🛡',
+  title: (_s, c) => (c.hw ? 'Into the Line' : 'A Fight'),
+  valid: (s) => !!s.player.soldier,
+  text: (s, c) => {
+    const sol = s.player.soldier!;
+    const h = player(s).health;
+    return `${fightScene(c)}\n\nYou are ${SOLDIER_RANKS[sol.rank].title}. Beside you is ${pick(s, sol.comrades)}.${h < 35 ? ' Your old wounds have not healed.' : ''}`;
+  },
+  options: [
+    {
+      label: 'Hold your place in the line.',
+      hint: () => 'Safe. A little credit; small risk of a wound.',
+      effect: (s, c) => {
+        const sol = s.player.soldier!;
+        const parts = [`You keep your shield up and your place. ${noticed(s, sol, randInt(s, 1, 2), 1)}`];
+        if (chance(s, woundChance('hold', true))) parts.push(wound(s, 3, 8));
+        return fx.join(...parts, after(s, c, sol, true, 1));
+      },
+    },
+    {
+      label: 'Push forward with the front rank.',
+      hint: (s, c) => {
+        const p = forwardOdds(s);
+        const d = deathRisk(s, p);
+        return `Distinction ${pct(p)}${isWall(c) ? ' (first over the wall wins the mural crown)' : ''}; wounded if it goes wrong${d ? `; you are badly hurt: risk of death ${pct(d)}` : ''}`;
+      },
+      effect: (s, c) => {
+        const sol = s.player.soldier!;
+        const p = forwardOdds(s);
+        const d = deathRisk(s, p);
+        const ok = fx.roll(s, p);
+        const parts: string[] = [];
+        if (ok) {
+          parts.push(`You go through them like a ploughshare. ${noticed(s, sol, randInt(s, 3, 6), 4)}`);
+          if (chance(s, 0.3)) parts.push(fx.improve(s, 'martial'));
+          if (isWall(c) && chance(s, 0.25)) parts.push(fx.decorate(s, 'muralis', 'for being first over an enemy wall'));
+          else if (chance(s, 0.1)) parts.push(fx.decorate(s, sol.rank >= 3 ? 'phalerae' : 'armillae', 'for valour in the line'));
+          if (chance(s, woundChance('forward', true))) parts.push(wound(s, 4, 10));
+        } else {
+          if (d && rand(s) < d) {
+            playerDies(s, 'of wounds taken in the front rank');
+            return 'You go forward once too often. Your comrades carry you back on your shield.';
+          }
+          parts.push(`The press closes around you. ${noticed(s, sol, 1, 0)}`, wound(s, 10, 22));
+        }
+        return fx.join(...parts, after(s, c, sol, ok, 2));
+      },
+    },
+    {
+      label: 'Drag a fallen comrade out of the press.',
+      hint: (s) => `Success ${pct(fx.checkChance(s, 'martial', 6))}: your tentmates' bond, and perhaps the civic crown; a wound if it goes wrong`,
+      effect: (s, c) => {
+        const sol = s.player.soldier!;
+        const ok = fx.roll(s, fx.checkChance(s, 'martial', 6));
+        const parts: string[] = [];
+        if (ok) {
+          sol.bond = clamp(sol.bond + 10, 0, 100);
+          parts.push(`You get him out alive. ${noticed(s, sol, 3, 2)}, bond with your tentmates +10`);
+          if (chance(s, 0.2)) parts.push(fx.decorate(s, 'civica', 'for saving a citizen\'s life in battle'));
+        } else {
+          parts.push('You reach him too late.', wound(s, 6, 14));
+        }
+        return fx.join(...parts, after(s, c, sol, ok, 1));
+      },
+    },
+    {
+      label: 'Lead your century into the gap.',
+      blocked: (s) => ((s.player.soldier?.rank ?? 0) < 3 ? 'Only a centurion leads a century.' : null),
+      hint: (s) => {
+        const p = leadOdds(s);
+        const d = deathRisk(s, p);
+        return `Success ${pct(leadOdds(s))}: great renown and a push for the war${d ? `; you are badly hurt: risk of death ${pct(d)}` : ''}`;
+      },
+      effect: (s, c) => {
+        const sol = s.player.soldier!;
+        const p = leadOdds(s);
+        const d = deathRisk(s, p);
+        const ok = fx.roll(s, p);
+        const parts: string[] = [];
+        if (ok) {
+          parts.push(`Your century follows your vine-staff into the gap, and the enemy line folds. ${noticed(s, sol, randInt(s, 5, 8), 6)}`);
+          if (chance(s, 0.15)) parts.push(fx.decorate(s, 'phalerae', 'for leading his century into the breach'));
+        } else {
+          if (d && rand(s) < d) {
+            playerDies(s, 'leading his century into the breach');
+            return 'Your century goes in behind you. You do not come out.';
+          }
+          parts.push(`The gap closes on your century. ${noticed(s, sol, 2, -2)}`, wound(s, 8, 18));
+        }
+        return fx.join(...parts, after(s, c, sol, ok, 3));
+      },
+    },
+  ],
+};
+
+const promotion: EventDef = {
+  id: 'soldier_promotion', image: '🎖',
+  title: (s) => `Promoted ${SOLDIER_RANKS[(s.player.soldier?.rank ?? 0) + 1]?.name ?? ''}`,
+  valid: (s) => !!s.player.soldier && !promotionBlock(s),
+  text: (s) => {
+    const sol = s.player.soldier!;
+    const next = SOLDIER_RANKS[sol.rank + 1];
+    const gov = governorOf(s, sol.province);
+    return `${sol.rank + 1 >= 3 ? `${gov ? shortName(gov) : 'The general'} himself` : 'Your centurion'} calls you out of the ranks. The legion needs a new ${next.name.toLowerCase()}, and your name has come up.\n\nPay: ${next.pay} denarii a month (now ${SOLDIER_RANKS[sol.rank].pay}).${sol.rank + 1 === 3 ? ' A centurion carries the vine-staff, leads eighty men and can lead them into battle.' : ''}`;
+  },
+  options: [
+    {
+      label: 'Accept.',
+      effect: (s) => {
+        const sol = s.player.soldier!;
+        sol.rank++;
+        s.flags.lastPromo = absMonth(s);
+        sol.regard = clamp(sol.regard + 5, 0, 100);
+        log(s, `Promoted ${SOLDIER_RANKS[sol.rank].name}.`, 'good');
+        if (sol.rank >= 3) s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${player(s).praenomen} ${player(s).nomen} was made ${SOLDIER_RANKS[sol.rank].name} in ${provName(sol.province)}.`);
+        return `You are now ${SOLDIER_RANKS[sol.rank].title}. ${fx.dignitas(s, sol.rank)}`;
+      },
+    },
+    {
+      label: 'Decline, and stay with your tentmates.',
+      effect: (s) => {
+        const sol = s.player.soldier!;
+        sol.bond = clamp(sol.bond + 10, 0, 100);
+        s.flags.promoDeclined = absMonth(s);
+        return 'Your tentmates are delighted, and the offer may come again next year. Bond +10.';
+      },
+    },
+  ],
+};
+
+const discharge: EventDef = {
+  id: 'soldier_discharge', image: '🏠',
+  title: () => 'Time to Go Home?',
+  valid: (s) => !!s.player.soldier,
+  text: (s) => {
+    const sol = s.player.soldier!;
+    return `You have served ${sol.campaigns} campaign${sol.campaigns === 1 ? '' : 's'} and risen to ${SOLDIER_RANKS[sol.rank].name}. You are ${player(s).health < 50 ? 'worn and scarred' : 'hard and fit'}, and ${Math.floor((s.year - sol.enlistedYear))} years from the farm you left.\n\nOn discharge: ${PRAEMIA[sol.rank].toLocaleString()} denarii, land, and your comrades as friends for life.${sol.rank >= 5 ? ' As a former first spear you would enter the equestrian order.' : sol.rank < 3 ? ' A centurion would go home with more.' : ''}`;
+  },
+  options: [
+    { label: 'Take your discharge and go home.', effect: (s) => endService(s) },
+    { label: 'Sign on for another campaign.', effect: (s) => { const sol = s.player.soldier!; sol.regard = clamp(sol.regard + 3, 0, 100); return 'Your officers are glad to keep you. Officers\' regard +3.'; } },
+  ],
+};
+
+const orders: EventDef = {
+  id: 'soldier_orders', image: '🦅',
+  title: () => 'New Orders',
+  valid: (s) => !!s.player.soldier,
+  text: (s, c) => {
+    const war = s.world.wars.find((w) => w.province === c.to);
+    return `The legion has been idle too long. Orders come from Rome: march to ${provName(String(c.to))}${war ? `, where Rome is at war with ${war.name}` : ''}.`;
+  },
+  options: [
+    { label: 'March.', effect: (s, c) => { const sol = s.player.soldier!; sol.province = String(c.to); return `Weeks on the road, and then a new camp in ${provName(sol.province)}.`; } },
+    {
+      label: 'Ask for your discharge instead.',
+      blocked: (s) => ((s.player.soldier?.campaigns ?? 0) < 3 ? 'You need three campaigns before you may leave.' : null),
+      effect: (s) => endService(s),
+    },
+  ],
+};
+
+// ——— Camp life: a few random scenes ———
+const camp: Record<string, EventDef> = {
+  camp_dice_brawl: {
+    id: 'camp_dice_brawl', image: '🎲', title: () => 'Loaded Dice', cooldown: 18,
+    weight: (s) => (s.player.soldier ? 2 : 0),
+    text: () => 'A veteran from the next century has been winning all month. You see why: his dice are loaded. Half your tent has lost its pay to him.',
+    options: [
+      { label: 'Expose him in front of everyone.', hint: (s) => `Strength of arm: ${pct(fx.checkChance(s, 'martial', 7))}`, effect: (s) => {
+        const sol = s.player.soldier!;
+        if (fx.roll(s, fx.checkChance(s, 'martial', 7))) { sol.bond = clamp(sol.bond + 8, 0, 100); return `He swings; you put him on the ground. The tent gets its money back. Bond +8, ${fx.money(s, 30)}.`; }
+        return `He swings; you end up on the ground. ${fx.health(s, -6)}.`;
+      } },
+      { label: 'Tell the optio.', effect: (s) => { const sol = s.player.soldier!; sol.regard = clamp(sol.regard + 4, 0, 100); sol.bond = clamp(sol.bond - 4, 0, 100); return 'The cheat is flogged. Officers\' regard +4, bond −4 (nobody likes an informer).'; } },
+    ],
+  },
+  camp_cruel_centurion: {
+    id: 'camp_cruel_centurion', image: '🪵', title: () => 'The Vine-Staff', cooldown: 24,
+    weight: (s) => (s.player.soldier && s.player.soldier.rank < 3 ? 1.5 : 0),
+    text: (s) => `Your centurion breaks his vine-staff over a recruit's back every week and sells leave for silver. Today it is ${pick(s, s.player.soldier!.comrades)}'s turn.`,
+    options: [
+      { label: 'Step between them.', effect: (s) => { const sol = s.player.soldier!; sol.bond = clamp(sol.bond + 10, 0, 100); sol.regard = clamp(sol.regard - 8, 0, 100); return `The staff comes down on you instead. Bond +10, officers' regard −8, ${fx.health(s, -5)}.`; } },
+      { label: 'Keep your head down.', effect: (s) => { const sol = s.player.soldier!; sol.bond = clamp(sol.bond - 3, 0, 100); return 'It is not your back. Bond −3.'; } },
+      { label: 'Pay him for quiet duties.', hint: () => '−40 denarii', blocked: (s) => (s.player.money < 40 ? 'Not enough money' : null), effect: (s) => { const sol = s.player.soldier!; sol.regard = clamp(sol.regard + 3, 0, 100); return `${fx.money(s, -40)}, officers' regard +3.`; } },
+    ],
+  },
+  camp_letter: {
+    id: 'camp_letter', image: '✉', title: () => 'A Letter from Home', cooldown: 24,
+    weight: (s) => (s.player.soldier ? 1 : 0),
+    text: () => 'A letter from home, written for your mother by the village scribe. The harvest failed; the moneylender is at the door.',
+    options: [
+      { label: 'Send home most of your savings.', hint: () => 'Half your money', effect: (s) => `${fx.money(s, -Math.round(Math.max(0, s.player.money) / 2))}. ${fx.stress(s, -8)}. Your family keeps the farm.` },
+      { label: 'You have nothing to spare.', effect: (s) => fx.stress(s, 8) },
+    ],
+  },
+  camp_soothsayer: {
+    id: 'camp_soothsayer', image: '🐔', title: () => 'The Sacred Chickens', cooldown: 30,
+    weight: (s) => (s.player.soldier && atWar(s, s.player.soldier) ? 1 : 0),
+    text: () => 'Before the battle, the sacred chickens will not eat. The men are muttering about bad omens.',
+    options: [
+      { label: 'Joke that if they will not eat, let them drink, and throw them in the river.', hint: (s) => `Oratory: ${pct(fx.checkChance(s, 'oratory', 6))}`, effect: (s) => {
+        const sol = s.player.soldier!;
+        if (fx.roll(s, fx.checkChance(s, 'oratory', 6))) { sol.bond = clamp(sol.bond + 6, 0, 100); return 'The men laugh, and the fear goes out of them. Bond +6.'; }
+        sol.regard = clamp(sol.regard - 5, 0, 100);
+        return 'Nobody laughs. The priests report you. Officers\' regard −5.';
+      } },
+      { label: 'Make a quiet offering of your own.', effect: (s) => `${fx.money(s, -10)}. ${fx.stress(s, -5)}.` },
+    ],
+  },
+};
+
+const intro: EventDef = {
+  id: 'intro_miles', image: '🛡', title: () => 'The Levy',
+  text: (s) => {
+    const sol = s.player.soldier!;
+    const pc = player(s);
+    return `${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}. The recruiting officers came to the hill villages with a list, and your name was on it. Your father is dead and the farm will not feed another mouth: ${pc.praenomen} ${pc.nomen}, sixteen and big for your age, you swore the oath.\n\nNow you are a legionary in ${provName(sol.province)}, with a borrowed sword, a debt to the quartermaster for your armour, and seven tentmates. Three of them matter: ${sol.comrades.join('; ')}.\n\nThe Republic is ruled by men who have never carried a pack. One day, perhaps, you will sit among them. First, survive.\n\nHow it works: in camp you have a few actions a month (The Legion). Now and then you fight, one decision each time, with the odds shown. Renown and your officers' regard bring promotion. Holding your place is always safe; pressing forward while badly wounded is how soldiers die.`;
+  },
+  options: [
+    { label: 'For Rome.', effect: (s) => fx.join(fx.standing(s, 'optimates', 3)) },
+    { label: 'For my tentmates.', effect: (s) => { s.player.soldier!.bond += 10; return 'Bond with your tentmates +10'; } },
+    { label: 'For the plunder.', effect: (s) => fx.money(s, 40) },
+  ],
+};
+
+Object.assign(EVENTS, { soldier_fight: fight, soldier_promotion: promotion, soldier_discharge: discharge, soldier_orders: orders, intro_miles: intro }, camp);
+
+// ——— Camp actions ———
+const inService = (s: GameState) => !!s.player.soldier;
+ACTIONS.push(
+  {
+    id: 'legion_drill', name: 'Drill with Your Century', category: 'camp', desc: 'Sword, shield, pilum, the march with sixty pounds on your back. Officers notice who sweats.',
+    visible: inService,
+    run: (s) => {
+      const sol = s.player.soldier!;
+      const g = study(s, 'martial', ['The drill sticks.', 'Your arms ache and nothing new goes in.']);
+      sol.regard = clamp(sol.regard + 2, 0, 100);
+      return `${g} Officers' regard +2.`;
+    },
+  },
+  {
+    id: 'legion_tentmates', name: 'Share the Fire', category: 'camp', desc: 'Bread, sour wine and stories with your tentmates. They will cover your back, and later canvass for you.',
+    visible: inService,
+    run: (s) => {
+      const sol = s.player.soldier!;
+      sol.bond = clamp(sol.bond + 6, 0, 100);
+      const learn = chance(s, 0.25) ? ` ${pick(s, sol.comrades)} teaches you a trick or two. ${fx.improve(s, chance(s, 0.5) ? 'intrigue' : 'oratory')}.` : '';
+      return `Bond +6. ${fx.stress(s, -6)}.${learn}`;
+    },
+  },
+  {
+    id: 'legion_letters', name: 'Learn Your Letters', category: 'camp', desc: 'The legion\'s clerk teaches reading for a few coins. An optio must keep the rolls, and a man who can read can rise.',
+    visible: inService, cost: () => 5,
+    blocked: (s) => (s.player.money < 5 ? 'Not enough money' : null),
+    run: (s) => { s.player.money -= 5; return study(s, 'learning', ['The letters start to make sense.', 'The letters swim in front of your eyes.']); },
+  },
+  {
+    id: 'legion_dice', name: 'Dice with the Veterans', category: 'camp', desc: 'Win a month\'s pay, or lose it. The veterans like a man who plays.',
+    visible: inService, cost: (s) => SOLDIER_RANKS[s.player.soldier?.rank ?? 0].pay,
+    blocked: (s) => (s.player.money < SOLDIER_RANKS[s.player.soldier?.rank ?? 0].pay ? 'Not enough money' : null),
+    odds: () => 0.45,
+    run: (s) => {
+      const sol = s.player.soldier!;
+      const stake = SOLDIER_RANKS[sol.rank].pay;
+      sol.bond = clamp(sol.bond + 2, 0, 100);
+      return chance(s, 0.45) ? `Venus! ${fx.money(s, stake)}, bond +2.` : `The dogs. ${fx.money(s, -stake)}, bond +2.`;
+    },
+  },
+  {
+    id: 'legion_volunteer', name: 'Volunteer for Danger', category: 'camp', desc: 'Scouting, a night raid, the storming party. Faster renown, if you are willing to risk it.',
+    visible: inService,
+    blocked: (s) => {
+      const sol = s.player.soldier!;
+      if (!atWar(s, sol)) return 'There is no enemy here.';
+      if (player(s).health < 40) return 'You are too badly wounded.';
+      if (winter(s.month)) return 'The legion is in winter quarters.';
+      if (absMonth(s) - sol.lastFight < 4) return 'You fought recently. Wait for the next chance.';
+      return null;
+    },
+    run: (s) => {
+      const sol = s.player.soldier!;
+      const war = atWar(s, sol)!;
+      s.pending.push({ eventId: 'soldier_fight', ctx: { war: war.id, scene: randInt(s, 0, SKIRMISH_SCENES.length - 1) } });
+      sol.regard = clamp(sol.regard + 2, 0, 100);
+      return 'The centurion writes your name down. Officers\' regard +2. You will be in the thick of it.';
+    },
+  },
+  {
+    id: 'legion_train', name: 'Train Your Men', category: 'camp', desc: 'Make your century the best in the legion. The general notices good centuries.',
+    visible: (s) => (s.player.soldier?.rank ?? 0) >= 2,
+    run: (s) => {
+      const sol = s.player.soldier!;
+      sol.renown += 1;
+      sol.regard = clamp(sol.regard + 3, 0, 100);
+      sol.bond = clamp(sol.bond + 2, 0, 100);
+      return `Your men march straighter and throw harder. Renown +1, officers' regard +3, bond +2.${chance(s, 0.25) ? ` ${fx.improve(s, 'martial')}.` : ''}`;
+    },
+  },
+  {
+    id: 'legion_leave', name: 'Seek Your Discharge', category: 'camp', desc: 'Go home with a bounty, a plot of land and your comrades\' friendship. The higher your rank, the richer the bounty.',
+    visible: inService,
+    blocked: (s) => ((s.player.soldier?.campaigns ?? 0) < 3 && s.world.wars.length > 0 ? 'You must serve three campaigns first (or wait for peace).' : null),
+    run: (s) => endService(s),
+  },
+);

@@ -1,3 +1,4 @@
+import { warStory } from './province';
 import { useState } from 'preact/hooks';
 import type { GameState } from '../engine/types';
 import { LAND_PATH, MAP_H, MAP_W, project } from '../data/mapPath';
@@ -27,7 +28,7 @@ export function WorldMap({ s, compact }: { s: GameState; compact?: boolean }) {
   const hWar = h ? s.world.wars.find((w) => w.province === h.id) : undefined;
   const hPs = h && h.from <= s.year ? provState(s, h.id) : undefined;
   const hGov = h ? (cmd?.province === h.id ? undefined : governorOf(s, h.id)) : undefined;
-  const staffProv = s.player.staffPost?.province;
+  const staffProv = s.player.staffPost?.province ?? s.player.soldier?.province;
   function fillFor(id: string, roman: boolean, war: boolean, mine: boolean): string {
     if (!roman) return '#a89a83';
     if (view === 'wars') return mine ? '#d9a93a' : war ? '#b3261e' : '#6b1d14';
@@ -86,7 +87,7 @@ export function WorldMap({ s, compact }: { s: GameState; compact?: boolean }) {
         {h ? (
           <>
             <b>{h.name}</b> · {h.from <= s.year ? `Roman since ${-h.from} BC` : `not yet Roman (from ${-h.from} BC)`} · {h.consular ? 'consular command' : 'praetorian command'}
-            {hWar ? <> · <span class="bad">at war with {hWar.name}</span> (severity {hWar.severity}, progress {Math.round(hWar.progress)}/100)</> : <span class="muted"> · at peace</span>}
+            {hWar ? <> · <span class="bad">at war with {hWar.name}</span> (severity {hWar.severity}, progress {Math.round(hWar.progress)}/100){hWar.hist ? <div>{warStory(hWar)}</div> : null}</> : <span class="muted"> · at peace</span>}
             {cmd?.province === h.id && <> · <b>your command</b> ({cmd.legions} legions, loyalty {Math.round(cmd.loyalty)})</>}
             {hPs && <div>{prosperityWord(hPs.prosperity)} (prosperity {Math.round(hPs.prosperity)}) · unrest {Math.round(hPs.unrest)} · tax-farmers {Math.round(hPs.publicani)} · regard for your house {Math.round(hPs.rep)}{hPs.patron ? ' · ★ you are its patron' : ''}</div>}
             {hPs && hPs.works.length > 0 && <div>Works: {hPs.works.map((w) => w.name).join(', ')}</div>}

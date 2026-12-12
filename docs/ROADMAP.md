@@ -132,13 +132,14 @@ The game is reviewed regularly from five strategy-player points of view, and fea
 | **The Casual / Mobile player** | Clarity, quick turns, guidance, no tedium |
 | **The Historian** | Plausibility of institutions, names, numbers and outcomes |
 
-## Phase 8 — Wars as stories, and a soldier's life
+## Phase 8 — Wars as stories, and a soldier's life (v0.6, first pass)
 Drawn from A Legionary's Life (see [LEGIONARY.md](LEGIONARY.md)): a war should be a story, and a young noble's ten campaigns should shape his career.
-- [ ] **Historical wars in chapters:** Numantia, Jugurtha, the Cimbri and Teutones, the Social War, Mithridates, Spartacus, Gaul. Each has 3–6 named chapters (opening disaster, turning point, siege, decisive battle), with choices for whoever commands. NPC generals fight them if you don't. Principate frontier wars come later.
+- [x] **Historical wars in chapters:** Numantia, the Slave War in Sicily, Jugurtha, the Cimbri and Teutones, Mithridates and Gaul. Each breaks out in a window of years and has 3–5 named chapters with choices and odds for whoever commands. NPC generals fight them if you don't (talent + Fortuna), and a war can be lost.
+- [ ] More great wars: the Social War and Spartacus (need Italy as a theatre), Sertorius, Parthia; principate frontier wars
 - [ ] **A youth under arms:** contubernium → military tribune → staff legate as a chain of events (dispatches, a night attack, holding a gate, leading a cohort)
-- [ ] **Personal battles:** short 2–4 round scenes with Stance and Attitude, odds shown at every step
-- [ ] **Comrades by name:** fellow tribunes and a centurion who can save you, die, or return as legates, clients or rivals
-- [ ] **Decorations:** civic, mural and grass crowns, armillae and phalerae, spolia opima. Each brings dignitas and an election bonus, and appears in the Legacy card and the atrium.
+- [x] **Personal battles, kept short:** one decision per fight (hold, push forward, save a comrade, lead your century). Death only by pressing forward while badly wounded, with the risk shown. *A multi-round version was rejected: fights should stay clean.*
+- [~] **Comrades by name:** tentmates with nicknames who can die and are replaced; their bond becomes clients when you go home. *Still to come: comrades who return later as legates, clients or rivals.*
+- [x] **Decorations:** civic, mural and grass crowns, armillae and phalerae. Each brings dignitas and an election bonus and appears in the Legacy card. *Spolia opima and the atrium display are still to come.*
 - [ ] **Single combat:** a champion's challenge before the line
-- [ ] **Camp life and veterans:** camp events on campaign; veteran colonies after the war (loyal clients, or broken promises)
-- [ ] **A soldier's start:** enlist as a legionary, then centurion, primus pilus, equestrian officer (moved here from Phase 5)
+- [~] **Camp life and veterans:** camp events (loaded dice, a cruel centurion, letters from home, the sacred chickens) and veterans who canvass for you. *Still to come: veteran colonies for a general's men.*
+- [x] **A soldier's start:** "Conscript from the Levy": miles → tesserarius → optio → centurion → pilus prior → primus pilus, with renown, officers' regard, seniority and literacy as gates; discharge brings a bounty, land, clients, a general's patronage and, for a first spear, the equestrian order.

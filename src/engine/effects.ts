@@ -1,5 +1,6 @@
 import type { Faction, GameState, StatKey } from './types';
 import { TRAITS } from '../data/traits';
+import { DECORATIONS } from '../data/histwars';
 import { clamp, rand } from './rng';
 import { addStanding, fmtMoney, player, STAT_NAMES, stat } from './util';
 
@@ -83,4 +84,16 @@ export function join(...parts: string[]): string {
     else out += ', ' + p;
   }
   return out;
+}
+
+/** A military decoration: dignitas, a line in the house chronicle, and a bonus in every election. */
+export function decorate(s: GameState, id: string, why: string): string {
+  const d = DECORATIONS[id];
+  const list = (s.player.decorations ??= []);
+  const pc = player(s);
+  const y = s.year < 0 ? `${-s.year} BC` : `AD ${s.year}`;
+  if (list.includes(id)) return `${d.name} again: ${dignitas(s, Math.round(d.dignitas / 3))}`;
+  list.push(id);
+  s.player.houseHistory.push(`${y}: ${pc.praenomen} ${pc.nomen} won the ${d.latin} ${why}.`);
+  return `You are awarded the ${d.name} (${d.latin}). ${dignitas(s, d.dignitas)}`;
 }

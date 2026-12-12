@@ -1,12 +1,14 @@
 import type { Background, Faction, Family, GameState, Person, Stats } from './types';
 import { GENTES, PRAENOMINA_M, femaleName, FEMALE_ORDINALS } from '../data/names';
 import { BIRTH_TRAITS, TRAITS } from '../data/traits';
-import { START_YEAR } from '../data/world';
+import { PROVINCES, START_YEAR } from '../data/world';
 import { chance, clamp, gauss, pick, randInt, rand, shuffle } from './rng';
 import { log, newId, STAT_KEYS } from './util';
 import { fillMagistratesForYear } from './elections';
+import { enlist } from './soldierState';
+import { HIST_WARS } from '../data/histwars';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export interface NewGameOptions {
   praenomen: string;
@@ -30,6 +32,10 @@ export const BACKGROUNDS: Record<Background, { name: string; desc: string; money
   novus: {
     name: 'Equestrian New Man', desc: 'A wealthy knight from a country town. No ancestor ever held office in Rome — the nobles will sneer at the novus homo. Your money talks.',
     money: 95_000, prestige: 0, patrician: false, stats: { stewardship: 6, intrigue: 3 }, faction: 'moderates', clients: 10, popularity: 6, equestrian: true, properties: ['farm', 'workshop', 'vineyard'],
+  },
+  miles: {
+    name: 'Conscript from the Levy', desc: 'A farmer\'s son from the hills, taken by the levy. You start in the ranks of a legion at war, with a few coins, a borrowed sword and seven tentmates. Rise to centurion and first spear, and from there into the equestrian order and the Forum. (Hard, a story of rags to riches)',
+    money: 120, prestige: 0, patrician: false, stats: { martial: 5 }, faction: 'populares', clients: 0, popularity: 3, equestrian: false, properties: [],
   },
   plebs: {
     name: 'Son of the Subura', desc: 'Born in a cramped tenement, son of a shopkeeper. You have nothing but your wits — and the friendship of the street. (Hard)',
@@ -270,6 +276,19 @@ export function createNewGame(opts: NewGameOptions): GameState {
   // Fill this year's magistrates from the NPC pool, and seed some history.
   fillMagistratesForYear(s, s.year);
 
+  // Great wars already burning when the game opens (Numantia in 140 BC)
+  for (const def of HIST_WARS.filter((d) => d.from <= s.year && d.to >= s.year && d.chance >= 1)) {
+    s.world.wars.push({ id: newId(s, 'w'), name: def.name, province: def.province, enemyStrength: def.strength, startedYear: s.year, progress: 0, severity: def.severity, hist: def.id, chapter: 0 });
+    s.sflags[`hw_${def.id}`] = String(s.year);
+    log(s, `WAR: ${def.title} rages in ${PROVINCES[def.province].name}.`, 'war');
+  }
+  s.flags.hwYear = s.year;
+  if (opts.background === 'miles') {
+    enlist(s, 'hispania_citerior');
+    log(s, `${opts.praenomen} ${opts.nomen} swears the soldier's oath and marches for Spain.`, 'event');
+    s.pending.push({ eventId: 'intro_miles', ctx: {} });
+    return s;
+  }
   log(s, `${opts.praenomen} ${opts.nomen} assumes the toga virilis. At sixteen, you are a man of Rome — and the head of your house.`, 'event');
   log(s, `The consuls for the year are ${s.magistrates.consul?.map((id) => s.people[id].praenomen + ' ' + s.people[id].nomen + (s.people[id].cognomen ? ' ' + s.people[id].cognomen : '')).join(' and ')}.`, 'politics');
   s.pending.push({ eventId: 'intro', ctx: {} });

@@ -1,3 +1,4 @@
+import { warStory } from './province';
 import { WorldMap } from './map';
 import { useState } from 'preact/hooks';
 import type { GameState, Person, StatKey } from '../engine/types';
@@ -231,7 +232,7 @@ export function Republic({ s }: { s: GameState }) {
         <h3>Wars</h3>
         {w.wars.length === 0 ? <p class="muted small">Rome is at peace — for now.</p> : (
           <table><thead><tr><th>Enemy</th><th>Province</th><th>Severity</th><th>Progress</th><th>Commander</th></tr></thead><tbody>
-            {w.wars.map((x) => <tr key={x.id}><td>{x.name}</td><td>{PROVINCES[x.province]?.name}</td><td>{'⚔'.repeat(x.severity)}</td><td class={x.progress >= 0 ? 'good' : 'bad'}>{Math.round(x.progress)}</td><td>{s.player.command?.war === x.id ? <b>You</b> : 'a Roman governor'}</td></tr>)}
+            {w.wars.map((x) => <tr key={x.id}><td>{x.name}{x.hist ? <div class="small muted">{warStory(x)}</div> : null}</td><td>{PROVINCES[x.province]?.name}</td><td>{'⚔'.repeat(x.severity)}</td><td class={x.progress >= 0 ? 'good' : 'bad'}>{Math.round(x.progress)}</td><td>{s.player.command?.war === x.id ? <b>You</b> : 'a Roman governor'}</td></tr>)}
           </tbody></table>
         )}
       </div>

@@ -22,6 +22,8 @@ import { quaestorLots } from './offices';
 import { checkAchievements } from './achievements';
 import { provincesMonthly, provincesYearly } from './provinces';
 import { civilWarMonthly } from './civilwar';
+import { histWarsMonthly } from './histwars';
+import { SOLDIER_RANKS, soldierMonthly } from './soldier';
 
 export interface MonthReport {
   income: number;
@@ -62,6 +64,8 @@ export function economy(s: GameState): MonthReport {
   if (pc.currentOffice) income += OFFICES[pc.currentOffice].rank * 150;
   // clients bring small gifts; also cost
   income += s.player.clients * 2;
+  // a soldier's stipendium
+  if (s.player.soldier) income += SOLDIER_RANKS[s.player.soldier.rank].pay;
   // interest on loans to senators (see lend_senators); some debtors default each January
   const book = s.flags.loanBook ?? 0;
   if (book > 0) {
@@ -145,6 +149,8 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
 
   // —— Wars ——
   monthlyWars(s);
+  histWarsMonthly(s);
+  soldierMonthly(s);
   provincesMonthly(s);
 
   // —— World drift ——
