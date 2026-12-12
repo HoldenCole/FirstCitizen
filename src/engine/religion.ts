@@ -7,7 +7,7 @@ import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { chance, clamp, pick, rand, randInt } from './rng';
-import { addOpinion, addRelation, age, log, player, rankOf, shortName, stat } from './util';
+import { addOpinion, addRelation, age, log, player, rankOf, shortName, stat, gentes } from './util';
 import { absMonth } from './courts';
 import { playerDies } from './family';
 import { PROVINCES } from '../data/world';
@@ -138,7 +138,7 @@ const EV: Record<string, EventDef> = {
   },
   fest_parentalia: {
     id: 'fest_parentalia', image: '🕯', title: () => 'The Parentalia',
-    text: (s) => `Nine days in February belong to the dead. The temples are shut, no marriages are made, and every family goes out to its tombs along the roads with wine, milk, bread and violets. The masks of the ${s.families[s.playerFamilyId].nomen} look down from the atrium.`,
+    text: (s) => `Nine days in February belong to the dead. The temples are shut, no marriages are made, and every family goes out to its tombs along the roads with wine, milk, bread and violets. The masks of the ${gentes(s.families[s.playerFamilyId].nomen)} look down from the atrium.`,
     options: [
       { label: 'Honour the ancestors with a family feast at the tombs.', hint: () => '−300 denarii; pietas +5; prestige of the house +1', effect: (s) => { s.families[s.playerFamilyId].prestige += 1; return fx.join(fx.money(s, -300), pietas(s, 5), 'Prestige of the house +1'); } },
       { label: 'Leave a cake and violets, and get back to work.', effect: (s) => pietas(s, 1) || 'The dead are content, more or less.' },
@@ -310,7 +310,7 @@ ACTIONS.push(
       s.flags.skiesAt = absMonth(s);
       const prop = s.people[m.proposerId];
       if (prop) { addRelation(s, prop.familyId, -15); addOpinion(prop, -20); }
-      return fx.join(`"Alio die!" You report lightning in the west: "${m.title}" cannot be voted on`, prop ? `The ${s.families[prop.familyId].nomen}: relation −15` : '', fx.standing(s, 'optimates', 3), fx.popularity(s, -3), pietas(s, -2));
+      return fx.join(`"Alio die!" You report lightning in the west: "${m.title}" cannot be voted on`, prop ? `The ${gentes(s.families[prop.familyId].nomen)}: relation −15` : '', fx.standing(s, 'optimates', 3), fx.popularity(s, -3), pietas(s, -2));
     },
   },
   {
@@ -324,7 +324,7 @@ ACTIONS.push(
       if (!f) return 'No case.';
       s.flags.rulingAt = absMonth(s);
       addRelation(s, f.id, 15);
-      return fx.join(`You rule for the ${f.nomen} on a disputed adoption`, `The ${f.nomen}: relation +15`, fx.influence(s, 5), fx.dignitas(s, 2));
+      return fx.join(`You rule for the ${gentes(f.nomen)} on a disputed adoption`, `The ${gentes(f.nomen)}: relation +15`, fx.influence(s, 5), fx.dignitas(s, 2));
     },
   },
   {

@@ -81,6 +81,27 @@ export function SenateSeats({ s }: { s: GameState }) {
     }
   }
   const [yes, no] = m ? projectedVotes(s, m) : [0, 0];
+
+  // the last division (discessio): senators walk to either side of the house
+  const last = s.senate.history[0];
+  const canDivide = !m && !!last?.support && last.year === s.year && last.votes[0] + last.votes[1] > 0;
+  const [divided, setDivided] = useState(false);
+  const dividing = canDivide && divided;
+  const side: ('aye' | 'no' | undefined)[] = new Array(total).fill(undefined);
+  const target: [number, number][] = new Array(total).fill([0, 0]);
+  if (dividing && last.support) {
+    let ka = 0, kn = 0;
+    for (const f of LEFT_TO_RIGHT) {
+      const n = Math.round(seats[f] * last.support[f]);
+      byFaction[f].forEach((idx, j) => {
+        const isAye = j < n;
+        side[idx] = isAye ? 'aye' : 'no';
+        const k = isAye ? ka++ : kn++;
+        const col = k % 22, row = Math.floor(k / 22);
+        target[idx] = isAye ? [16 + col * 7.4, 214 - row * 7.4] : [W - 16 - col * 7.4, 214 - row * 7.4];
+      });
+    }
+  }
   const consuls = (s.magistrates.consul ?? []).map((id) => s.people[id]).filter(Boolean);
 
   return (
@@ -89,16 +110,22 @@ export function SenateSeats({ s }: { s: GameState }) {
         <path d={`M ${CX - 205} ${CY + 6} A 205 205 0 0 1 ${CX + 205} ${CY + 6}`} fill="none" stroke="#b99f74" stroke-width="1" />
         {pos.map((p, i) => {
           const f = faction[i];
-          const fill = vote ? (aye.has(i) ? '#3f6b2a' : '#a8321f') : FACTION_COLOR[f];
+          const fill = dividing ? (side[i] === 'aye' ? '#3f6b2a' : '#a8321f') : vote ? (aye.has(i) ? '#3f6b2a' : '#a8321f') : FACTION_COLOR[f];
+          const move = dividing ? `translate(${target[i][0] - p.x}px, ${target[i][1] - p.y}px)` : 'translate(0px, 0px)';
           const mk = marks[i];
           return (
             <circle key={i} cx={p.x} cy={p.y} r={mk === 'you' ? 5.4 : 4.1} fill={mk === 'you' ? '#d9b45a' : fill}
               stroke={mk === 'you' ? '#2b1d14' : mk === 'kin' ? '#5b1f4a' : mk === 'debtor' ? '#b8892d' : 'none'} stroke-width={mk === 'you' ? 1.6 : mk ? 2 : 0}
-              opacity={vote ? 0.92 : 1}>
+              opacity={vote ? 0.92 : 1} style={{ transform: move, transition: `transform 1.3s ease-in-out ${(i % 50) * 18}ms` }}>
               <title>{mk === 'you' ? 'Your seat' : `${FACTION_NAMES[f]}${mk === 'kin' ? ' · a kinsman by marriage' : mk === 'debtor' ? ' · in your debt' : ''}${vote ? (aye.has(i) ? ' · aye' : ' · no') : ''}`}</title>
             </circle>
           );
         })}
+        {dividing && <>
+          <text x={16} y={20} font-size="12" fill="#3f6b2a" font-weight="700">AYE {last.votes[0]}</text>
+          <text x={W - 16} y={20} font-size="12" fill="#a8321f" font-weight="700" text-anchor="end">NO {last.votes[1]}</text>
+          <text x={CX} y={20} font-size="9" fill="#2b1d14" text-anchor="middle">{last.passed ? 'CARRIED' : 'REJECTED'}</text>
+        </>}
         {/* the presiding consuls on the floor of the Curia */}
         {consuls.slice(0, 2).map((c, i) => (
           <g key={c.id} transform={`translate(${CX - 34 + i * 44} ${CY - 34})`}>
@@ -114,6 +141,7 @@ export function SenateSeats({ s }: { s: GameState }) {
         {debtors > 0 && <span><i style={{ background: '#999', border: '2px solid #b8892d' }} />Your debtors {debtors}</span>}
         {vote && <b class={yes > no ? 'good' : 'bad'}>Projected: {yes} aye · {no} no</b>}
         {m && !m.vetoed && <button class="btn small" onClick={() => setShowVote(!showVote)}>{showVote ? 'Show factions' : 'Show projected vote'}</button>}
+        {canDivide && <button class="btn small" data-tip="Pedibus ire in sententiam: senators voted by walking to one side of the house or the other." onClick={() => setDivided(!divided)}>{divided ? 'Return to the benches' : `Replay the division: ${last.title.length > 40 ? last.title.slice(0, 40) + '…' : last.title}`}</button>}
       </div>
     </div>
   );

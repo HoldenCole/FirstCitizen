@@ -8,7 +8,7 @@ export { PLANS, headOf, remember, rivals };
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { chance, clamp, pick, rand } from './rng';
-import { addRelation, age, hasHeld, log, player, shortName, stat } from './util';
+import { addRelation, age, hasHeld, log, player, shortName, stat, gentes } from './util';
 import { absMonth, scheduleTrial } from './courts';
 import { nemesis } from './houses';
 import * as fx from './effects';
@@ -50,7 +50,7 @@ export function rivalsMonthly(s: GameState): void {
     if (cands[0]) {
       const r = newRival(s, cands[0]);
       s.rivals.push(r);
-      log(s, `The ${cands[0].nomen} set themselves against you. Their plan: ${PLANS[r.plan].name.toLowerCase()}.`, 'politics');
+      log(s, `The ${gentes(cands[0].nomen)} set themselves against you. Their plan: ${PLANS[r.plan].name.toLowerCase()}.`, 'politics');
     }
   }
   for (const r of s.rivals) {
@@ -82,7 +82,7 @@ const EV: Record<string, EventDef> = {
       const head = headOf(s, f)!;
       const plan = PLANS[c.plan as RivalPlan];
       const why = rivalOf(s, f.id)!.memory.slice(-1)[0];
-      return `${shortName(head)} of the ${f.nomen} has finished what he started. ${plan.done}.${why ? `\n\nThey have not forgotten: ${why.replace(/^[^:]*: /, '').replace(/\.$/, '')}.` : ''}`;
+      return `${shortName(head)} of the ${gentes(f.nomen)} has finished what he started. ${plan.done}.${why ? `\n\nThey have not forgotten: ${why.replace(/^[^:]*: /, '').replace(/\.$/, '')}.` : ''}`;
     },
     options: [
       { label: 'So be it.', effect: (s, c) => {
@@ -101,7 +101,7 @@ const EV: Record<string, EventDef> = {
         } else if (plan === 'marriage') {
           const allies = Object.values(s.families).filter((x) => x.alliance && !x.isPlayer);
           const target = allies.length ? pick(s, allies) : Object.values(s.families).filter((x) => !x.isPlayer && x.id !== famId).sort((a, b) => b.prestige - a.prestige)[0];
-          if (target) { addRelation(s, target.id, -12); if (target.alliance) { target.alliance = false; delete s.flags[`alliance_${target.id}`]; } out = `The ${target.nomen} marry into the ${f.nomen}: relation −12${allies.includes(target) ? '; your alliance with them is broken' : ''}`; }
+          if (target) { addRelation(s, target.id, -12); if (target.alliance) { target.alliance = false; delete s.flags[`alliance_${target.id}`]; } out = `The ${gentes(target.nomen)} marry into the ${gentes(f.nomen)}: relation −12${allies.includes(target) ? '; your alliance with them is broken' : ''}`; }
         } else { s.flags[`rivalBloc_${famId}`] = absMonth(s) + 12; out = 'Your motions in the Senate lose support for a year (−8% in every bloc)'; }
         nextPlan(s, famId);
         return out;
@@ -122,15 +122,15 @@ ACTIONS.push({
   desc: 'Bribe his agents, warn the house he courts, buy back his witnesses, or simply make sure everyone hears what he is up to. Costs 10 influence.',
   visible: (s) => rivals(s).length > 0,
   blocked: (s) => (s.player.influence < 10 ? 'You need 10 influence.' : null),
-  arg: { kind: 'route', label: 'Whose plan?', options: (s) => rivals(s).map((r) => ({ value: r.famId, label: `The ${s.families[r.famId].nomen}: ${PLANS[r.plan].name.toLowerCase()}`, detail: `${Math.round(r.progress)}% ready. Odds ${Math.round(counterChance(s, r) * 100)}%: success sets it back by 40 points; failure angers them (relation −5).` })) },
+  arg: { kind: 'route', label: 'Whose plan?', options: (s) => rivals(s).map((r) => ({ value: r.famId, label: `The ${gentes(s.families[r.famId].nomen)}: ${PLANS[r.plan].name.toLowerCase()}`, detail: `${Math.round(r.progress)}% ready. Odds ${Math.round(counterChance(s, r) * 100)}%: success sets it back by 40 points; failure angers them (relation −5).` })) },
   odds: (s, arg) => { const r = arg ? rivalOf(s, arg) : undefined; return r ? counterChance(s, r) : 0; },
   run: (s, arg) => {
     const r = rivalOf(s, arg!)!;
     const f = s.families[r.famId];
     s.player.influence -= 10;
-    if (chance(s, counterChance(s, r))) { r.progress = Math.max(0, r.progress - 40); return fx.join(`The ${f.nomen}'s plan is set back (now ${Math.round(r.progress)}%)`, 'Influence −10'); }
+    if (chance(s, counterChance(s, r))) { r.progress = Math.max(0, r.progress - 40); return fx.join(`The ${gentes(f.nomen)}'s plan is set back (now ${Math.round(r.progress)}%)`, 'Influence −10'); }
     addRelation(s, f.id, -5);
     remember(s, f.id, 'you tried to sabotage them', 'insult');
-    return fx.join(`They catch your agent. The ${f.nomen}: relation −5`, 'Influence −10');
+    return fx.join(`They catch your agent. The ${gentes(f.nomen)}: relation −5`, 'Influence −10');
   },
 });

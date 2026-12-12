@@ -4,7 +4,7 @@ import type { GameState, Person, ServantRole } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { chance, clamp, pick, randInt } from './rng';
-import { addOpinion, addRelation, age, fullName, log, newId, player, playerFamilyMembers, shortName, stat, yearLabel } from './util';
+import { addOpinion, addRelation, age, fullName, log, newId, player, playerFamilyMembers, shortName, stat, yearLabel, gentes } from './util';
 import { ROLES, SERVANT_NAMES, household, isVestal, servant } from './householdState';
 import { absMonth } from './courts';
 import { nemesis } from './houses';
@@ -131,10 +131,10 @@ const EV: Record<string, EventDef> = {
   matrons_intelligence: {
     id: 'matrons_intelligence', image: '🏺', title: () => 'What the Matrons Know',
     valid: (s, c) => !!kin(s, c)?.alive,
-    text: (s, c) => { const f = nemesis(s); return `${kin(s, c).nomen} comes back from a dinner of senators' wives with news. ${f ? `The wife of a Senator of the ${f.nomen} let slip that her husband's house is short of money, and meaning to borrow from the moneylenders on the Janus arch.` : 'Two of the great houses are quietly arranging a marriage, and a third is furious about it.'}`; },
+    text: (s, c) => { const f = nemesis(s); return `${kin(s, c).nomen} comes back from a dinner of senators' wives with news. ${f ? `The wife of a Senator of the ${gentes(f.nomen)} let slip that her husband's house is short of money, and meaning to borrow from the moneylenders on the Janus arch.` : 'Two of the great houses are quietly arranging a marriage, and a third is furious about it.'}`; },
     options: [
       { label: 'Use it.', hint: (s) => (nemesis(s) ? 'Your rivals\' relation −5 (they feel it), your influence +6' : 'Influence +6'),
-        effect: (s) => { const f = nemesis(s); if (f) addRelation(s, f.id, -5); return fx.join(fx.influence(s, 6), f ? `You let the moneylenders know. The ${f.nomen}: relation −5` : ''); } },
+        effect: (s) => { const f = nemesis(s); if (f) addRelation(s, f.id, -5); return fx.join(fx.influence(s, 6), f ? `You let the moneylenders know. The ${gentes(f.nomen)}: relation −5` : ''); } },
       { label: 'Thank her, and send her rival a gift.', hint: () => 'Wife\'s opinion +10; influence +2', effect: (s, c) => { addOpinion(kin(s, c), 10); return fx.join(fx.influence(s, 2), `${kin(s, c).nomen}'s opinion +10`); } },
     ],
   },
@@ -203,7 +203,7 @@ ACTIONS.push(
       const f = nemesis(s);
       const pr = s.era === 'principate' && s.princepsId && s.princepsId !== s.playerId ? s.people[s.princepsId] : undefined;
       return [
-        { value: 'feud', label: 'Reconcile your enemies', detail: f ? `The ${f.nomen}: relation +25.` : 'You have no feud to end.', disabled: f ? undefined : 'No feud.' },
+        { value: 'feud', label: 'Reconcile your enemies', detail: f ? `The ${gentes(f.nomen)}: relation +25.` : 'You have no feud to end.', disabled: f ? undefined : 'No feud.' },
         { value: 'princeps', label: 'Soften the Princeps', detail: pr ? `${shortName(pr)}'s opinion +20.` : 'There is no Princeps to ask.', disabled: pr ? undefined : 'No Princeps.' },
         { value: 'gods', label: 'Pray for Rome at the hearth of Vesta', detail: 'Peace with the gods +10.' },
       ];
@@ -211,7 +211,7 @@ ACTIONS.push(
     run: (s, arg) => {
       s.flags.vestalAskedAt = absMonth(s);
       const v = vestalOf(s)!;
-      if (arg === 'feud') { const f = nemesis(s)!; addRelation(s, f.id, 25); return `${v.nomen} visits the ${f.nomen} in her white robes and fillets. Relation +25.`; }
+      if (arg === 'feud') { const f = nemesis(s)!; addRelation(s, f.id, 25); return `${v.nomen} visits the ${gentes(f.nomen)} in her white robes and fillets. Relation +25.`; }
       if (arg === 'princeps') { const pr = s.people[s.princepsId!]; addOpinion(pr, 20); return `${v.nomen} dines on the Palatine. ${shortName(pr)}'s opinion +20.`; }
       return fx.join(`${v.nomen} keeps an all-night vigil at the sacred fire`, pax(s, 10));
     },

@@ -4,8 +4,7 @@ import { LAWS, lawOfAge } from '../data/laws';
 import { remember } from './rivalState';
 import { chance, clamp, rand, randInt } from './rng';
 import {
-  addOpinion, addRelation, age, debtorSenators, fmtMoney, lawEnacted, log, player, rankOf, shortName, stat, STAT_NAMES, propertyValue,
-} from './util';
+  addOpinion, addRelation, age, debtorSenators, fmtMoney, lawEnacted, log, player, rankOf, shortName, stat, STAT_NAMES, propertyValue, gentes } from './util';
 import { PROPERTY_TYPES } from '../data/world';
 import * as fx from './effects';
 import { eligibility } from './elections';
@@ -193,7 +192,7 @@ export const ACTIONS: ActionDef[] = [
       if (rand(s) < 0.12 + stat(sp, 'intrigue') * 0.03) {
         if (s.sflags.nemesis && s.sflags.dirtOn !== s.sflags.nemesis) {
           s.sflags.dirtOn = s.sflags.nemesis;
-          lines.push(`Over the honey cakes she learns where the ${s.families[s.sflags.nemesis].nomen} hide their money. You now have evidence against them.`);
+          lines.push(`Over the honey cakes she learns where the ${gentes(s.families[s.sflags.nemesis].nomen)} hide their money. You now have evidence against them.`);
         } else {
           const f = (['optimates', 'moderates', 'populares'] as const)[randInt(s, 0, 2)];
           lines.push(`She learns which way the ${f} will vote before they know themselves. ${fx.standing(s, f, 3)}`);
@@ -222,7 +221,7 @@ export const ACTIONS: ActionDef[] = [
         addRelation(s, fam.id, d);
         const head = fam.headId ? s.people[fam.headId] : undefined;
         if (head) addOpinion(head, d);
-        rel = ` The ${fam.nomen} are charmed (+${d} relation).`;
+        rel = ` The ${gentes(fam.nomen)} are charmed (+${d} relation).`;
       }
       return `Dormice in honey, Falernian wine, a poet reciting. ${fx.influence(s, 3 + r)}, ${fx.stress(s, -4)}.${rel}`;
     },
@@ -344,10 +343,10 @@ export const ACTIONS: ActionDef[] = [
       const f = s.families[fid!];
       if (rand(s) < endorseChance(s, f.id)) {
         s.player.candidacy!.endorsements.push(f.id);
-        return `The ${f.nomen} declare for you. Their clients will vote your way.`;
+        return `The ${gentes(f.nomen)} declare for you. Their clients will vote your way.`;
       }
       addRelation(s, f.id, -2);
-      return `The ${f.nomen} will not commit. "Perhaps next time."`;
+      return `The ${gentes(f.nomen)} will not commit. "Perhaps next time."`;
     },
   },
   {
@@ -381,6 +380,9 @@ export const ACTIONS: ActionDef[] = [
       const scale = v / 100_000;
       const fam = s.families[s.playerFamilyId];
       fam.prestige += Math.round(2 * Math.sqrt(scale) * 2);
+      const kind = v >= 1_200_000 ? 'basilica' : v >= 400_000 ? 'portico' : 'temple';
+      const temples = ['Saturn', 'Castor', 'Concord', 'Fortuna', 'Honos et Virtus', 'Juno Moneta', 'Hercules'];
+      (s.player.works ??= []).push({ kind, year: s.year, name: kind === 'basilica' ? `Basilica ${fam.nomen.replace(/us$/, 'a')}` : kind === 'portico' ? `Porticus ${fam.nomen.replace(/us$/, 'a')}` : `Temple of ${temples[(s.player.works?.length ?? 0) % temples.length]}, restored` });
       s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(player(s))} built ${v >= 1_200_000 ? 'a basilica' : v >= 400_000 ? 'a portico' : 'restored a temple'} for the Roman people.`);
       return `The work begins. Generations will see your name carved in stone. ${fx.dignitas(s, Math.round(20 * Math.sqrt(scale)))}, ${fx.popularity(s, Math.round(5 * Math.sqrt(scale)))}, house prestige up.`;
     },

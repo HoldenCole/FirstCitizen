@@ -1,7 +1,7 @@
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, rand } from './rng';
-import { player, shortName, stat, addOpinion } from './util';
+import { player, shortName, stat, addOpinion, gentes } from './util';
 import * as fx from './effects';
 import { exilePlayer } from './courts';
 import { playerDies } from './family';
@@ -74,7 +74,7 @@ const ERA_EVENTS: Record<string, EventDef> = {
   },
   became_princeps: {
     id: 'became_princeps', image: '👑', title: () => 'First Citizen',
-    text: (s) => `It is over. Your enemies are dead, fled, or kneeling. The Senate — what remains of it — votes you every honour it can invent. You refuse the crown, of course. You are merely Princeps: first among equals.\n\nBut the legions are yours, the treasury is yours, and the elections will return whomever you commend. Now begins the harder task: to rule, and to survive. Keep the legions paid, the Senate flattered, the people fed — and choose an heir worthy of the masks of the ${s.families[s.playerFamilyId].nomen}.`,
+    text: (s) => `It is over. Your enemies are dead, fled, or kneeling. The Senate — what remains of it — votes you every honour it can invent. You refuse the crown, of course. You are merely Princeps: first among equals.\n\nBut the legions are yours, the treasury is yours, and the elections will return whomever you commend. Now begins the harder task: to rule, and to survive. Keep the legions paid, the Senate flattered, the people fed — and choose an heir worthy of the masks of the ${gentes(s.families[s.playerFamilyId].nomen)}.`,
     options: [
       { label: 'Restore the Republic — in name.', effect: (s) => { s.flags.senateFavour = (s.flags.senateFavour ?? 40) + 15; return fx.join(fx.standing(s, 'optimates', 20), fx.dignitas(s, 20)); } },
       { label: 'Rule openly as Dictator for life.', effect: (s) => { s.flags.legionLoyalty = (s.flags.legionLoyalty ?? 60) + 10; s.flags.senateFavour = (s.flags.senateFavour ?? 40) - 20; return fx.join(fx.standing(s, 'optimates', -20), fx.popularity(s, 6)); } },

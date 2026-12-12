@@ -258,7 +258,7 @@ export interface SenateState {
   seats: Record<Faction, number>;
   motion?: Motion;
   /** motions already handled this year (ids) */
-  history: { title: string; passed: boolean; year: number; month: number; votes: [number, number] }[];
+  history: { title: string; passed: boolean; year: number; month: number; votes: [number, number]; support?: Record<Faction, number> }[];
   princepsSenatus?: string;
 }
 
@@ -344,7 +344,19 @@ export interface Servant {
   since: number;
 }
 
+/** the player's last election, for the results board */
+export interface ElectionNight {
+  office: string;
+  year: number;
+  seats: number;
+  rows: { id: string; score: number }[];
+}
+
 export interface PlayerState {
+  /** the last election you stood in */
+  lastElection?: ElectionNight;
+  /** buildings your house raised in the Forum */
+  works?: { kind: 'temple' | 'portico' | 'basilica'; name: string; year: number }[];
   money: number;
   influence: number;
   popularity: number; // 0-100 favour of the people

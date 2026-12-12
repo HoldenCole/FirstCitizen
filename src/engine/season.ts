@@ -10,7 +10,7 @@ import { EVENTS, type EventDef } from './events';
 import { SKIRMISH_SCENES } from '../data/histwars';
 import { PROVINCES } from '../data/world';
 import { chance, clamp, pick, shuffle } from './rng';
-import { addOpinion, addRelation, addStanding, log, player, shortName, stat } from './util';
+import { addOpinion, addRelation, addStanding, log, player, shortName, stat, gentes } from './util';
 import { absMonth } from './courts';
 import { governorOf, npcGovernors } from './provstate';
 import { doFight, endService, makeComrade, stanceKind } from './soldier';
@@ -314,13 +314,13 @@ const offers: Record<string, EventDef> = {
   offer_client: {
     id: 'offer_client', image: '📜', title: () => 'A Great Man\'s Letter',
     valid: (s, c) => !!s.player.soldier && !!s.families[String(c.fam)],
-    text: (s, c) => { const f = s.families[String(c.fam)]; const h = s.people[f.headId!]; return `A letter comes from Rome, from ${shortName(h)}, head of the ${f.nomen} (${f.faction}). He has heard of your deeds. He would like you as his client: when you come home, his house will open doors in the Forum for you, and expect your loyalty in return.`; },
+    text: (s, c) => { const f = s.families[String(c.fam)]; const h = s.people[f.headId!]; return `A letter comes from Rome, from ${shortName(h)}, head of the ${gentes(f.nomen)} (${f.faction}). He has heard of your deeds. He would like you as his client: when you come home, his house will open doors in the Forum for you, and expect your loyalty in return.`; },
     options: [
-      { labelFn: (s, c) => `Accept the patronage of the ${s.families[String(c.fam)].nomen}.`, label: 'Accept his patronage.', effect: (s, c) => {
+      { labelFn: (s, c) => `Accept the patronage of the ${gentes(s.families[String(c.fam)].nomen)}.`, label: 'Accept his patronage.', effect: (s, c) => {
         const f = s.families[String(c.fam)]; const h = s.people[f.headId!];
         s.sflags.soldierPatronFamily = f.id;
         addRelation(s, f.id, 25); addOpinion(h, 20);
-        return `You are a client of the ${f.nomen}. Relation +25, ${fx.standing(s, f.faction, 6)}, and a purse for the journey: ${fx.money(s, 200)}.`;
+        return `You are a client of the ${gentes(f.nomen)}. Relation +25, ${fx.standing(s, f.faction, 6)}, and a purse for the journey: ${fx.money(s, 200)}.`;
       } },
       { label: 'Politely decline: you will owe no one.', effect: (s) => fx.dignitas(s, 1) },
     ],
@@ -375,7 +375,7 @@ const tribuneGeneral: EventDef = {
       if (!g) return '';
       const war = s.world.wars.find((w) => w.province === c[`p${i}`]);
       const fam = s.families[g.familyId];
-      return `${g.faction}, martial ${stat(g, 'martial')}; the ${fam.nomen} (relation ${Math.round(fam.relation)}); against ${war?.name ?? 'rebels'}${war?.hist ? ', a great war' : ''}, war at ${Math.round(war?.progress ?? 0)}.`;
+      return `${g.faction}, martial ${stat(g, 'martial')}; the ${gentes(fam.nomen)} (relation ${Math.round(fam.relation)}); against ${war?.name ?? 'rebels'}${war?.hist ? ', a great war' : ''}, war at ${Math.round(war?.progress ?? 0)}.`;
     },
     effect: (s: GameState, c: Record<string, string | number>) => {
       const g = s.people[String(c[`g${i}`])];

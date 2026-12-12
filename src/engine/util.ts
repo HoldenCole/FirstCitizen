@@ -236,3 +236,8 @@ export function kinSenators(s: GameState): Person[] {
 export function alliedFamilies(s: GameState): Family[] {
   return Object.values(s.families).filter((f) => !f.isPlayer && f.alliance);
 }
+
+/** A house named in the plural, as Romans did: the Cornelii, the Vibii, the Aurelii Valerii. */
+export function gentes(nomen: string): string {
+  return nomen.split(' ').map((w) => (w.endsWith('ius') ? w.slice(0, -3) + 'ii' : w.endsWith('us') ? w.slice(0, -2) + 'i' : w)).join(' ');
+}

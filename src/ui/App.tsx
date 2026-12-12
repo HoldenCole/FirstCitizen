@@ -17,6 +17,7 @@ import { Senate } from './senate';
 import { Gods } from './gods';
 import { Family, Help, People, Republic } from './family';
 import { legacyScore } from '../engine/family';
+import { ElectionBoard, TriumphScene } from './scenes';
 
 const NAV: { id: Tab; name: string; ico: string }[] = [
   { id: 'overview', name: 'Overview', ico: '🏛' },
@@ -257,6 +258,8 @@ function EventModal({ s }: { s: GameState }) {
     <Modal>
       <div class="glyph">{ev.image ?? '🏛'}</div>
       <h2>{ev.title(s, pe.ctx)}</h2>
+      {(pe.eventId === 'election_won' || pe.eventId === 'election_lost') && s.player.lastElection?.office === pe.ctx.office && <ElectionBoard s={s} />}
+      {pe.eventId === 'triumph' && <TriumphScene s={s} />}
       <div class="text">{ev.text(s, pe.ctx)}</div>
       <div class="opts">
         {ev.options.map((o, i) => {
