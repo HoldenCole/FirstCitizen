@@ -164,6 +164,14 @@ Rome over four centuries, and who you can be in it. Rags to riches first; heirs 
 - [ ] Julian the Apostate (AD 361): the old gods' last emperor
 - [ ] Monks and the desert; Christian senators and the Altar of Victory (AD 382)
 
+## Phase 16 — Decisions
+Inspired by grand strategy games' decisions: rare and weighty choices with visible requirements, separate from the monthly actions.
+- [x] **A Decisions tab** that costs no actions: each decision shows its requirements with ticks and crosses, its cost and its odds; locked decisions stay visible so you can work toward them; once-in-a-life and once-for-the-house rules; a badge for new ones, and a notice when a great decision opens
+- [x] **Great decisions, with requirements:** cross the Rubicon, form a pact of three, found a colony, the edict on the Christians and the high god of Rome, Father of the Fatherland, dictator for life, worship as a living god, divide the Empire, found a new capital, restore the Republic, appoint a Praetorian Prefect
+- [x] **Your life and house:** an earned name (Africanus, Magnus, Pius, Felix, Sapiens), your will (heir, a legacy to the people, freedom for your household, the Princeps as co-heir), your commentaries, a tomb on the Appian Way, descent from a god, going over to the plebs, emancipating a son, divorce, leaving Rome before the verdict, a Roman death, a vow of vengeance, a patron, resigning a post, discharge, the citizenship
+- [x] **The Roman year (small, recurring):** a family council, the Saturnalia, the Parentalia, your birthday, New Year's gifts to the Princeps, the waters at Baiae, a public reading, a statue, letters of recommendation, a philosophy, the morning dole, mourning dress at your trial, a vow for a sick kinsman, funeral games, spoils dedicated to Jupiter
+- [ ] Bots that take decisions; decisions for a soldier in the ranks; more great decisions for the late Republic (a march on Rome as Sulla's, a law of proscription)
+
 ## Phase 15 — Faith and the state (expansion)
 Christianity as a choice, a policy and a danger at every rank.
 - [x] **Born pagan or Christian:** in Principate start dates from AD 50, choose the gods, Christ, or fate. Fate's odds depend on the year (the Church's share), where you were born (Asia and Africa far above Gaul and Britain) and whether the faith was legal when you were born

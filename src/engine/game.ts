@@ -18,6 +18,7 @@ import './household';
 import './rivals';
 import './christianEmpire';
 import './faith';
+import './decisions';
 import type { GameState } from './types';
 import { LAWS } from '../data/laws';
 import { createNewGame, SAVE_VERSION, type NewGameOptions } from './newgame';
@@ -54,6 +55,7 @@ export function migrate(raw: unknown): GameState {
   // v9: optional PlayerState.lastElection (the results board), PlayerState.works (the Forum view) and per-faction support on Senate history.
   // v10: Religion.status/stateCult/patron/favour and Command.enforce are optional (status is derived from the old flags);
   // the edicts on the Christians are actions now, not laws.
+  // v11: PlayerState.decisions/decisionsOpen/decisionsSeen are optional (engine/decisions.ts); decision effects live in flags.
   if (s.version < 10) s.laws = s.laws.filter((l) => LAWS[l.id]);
   // v4: historical wars and the soldier's path add only optional fields (War.hist, player.soldier, player.decorations)
   s.version = SAVE_VERSION;

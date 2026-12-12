@@ -1,0 +1,67 @@
+// Pure helpers for decisions (engine/decisions.ts): safe to import from elections, family and actions.
+import type { GameState, Person, StatKey } from './types';
+import { OFFICES } from '../data/offices';
+
+const am = (s: GameState) => s.year * 12 + s.month;
+
+/** Is this man legally a patrician? (A player who went over to the plebs is not.) */
+export const isPatrician = (s: GameState, p: Person): boolean => !!s.families[p.familyId]?.patrician && !(p.id === s.playerId && s.flags.transitio);
+
+/** A son released from his father's power (emancipatio): he no longer inherits the house. */
+export const isEmancipated = (s: GameState, id: string): boolean => !!s.flags[`emancipated_${id}`];
+
+export const pactActive = (s: GameState): boolean => s.flags.pactUntil !== undefined && s.flags.pactUntil > am(s);
+
+export const PHILOSOPHIES: Record<string, { name: string; text: string }> = {
+  stoa: { name: 'The Stoa', text: 'Virtue is the only good. Stress −0.5 a month.' },
+  garden: { name: 'The Garden of Epicurus', text: 'A quiet life among friends. Health +0.15 and stress −0.3 a month; influence −0.2 a month (Epicureans keep out of politics).' },
+  academy: { name: 'The Academy', text: 'Argue every side. Better chances to improve oratory and learning (+5%).' },
+  porch: { name: 'Roman tradition (mos maiorum)', text: 'The ways of the ancestors. Dignitas +0.15 a month.' },
+};
+
+export function decisionGrowth(s: GameState, k: StatKey): number {
+  return s.sflags.philosophy === 'academy' && (k === 'oratory' || k === 'learning') ? 0.05 : 0;
+}
+
+/** Election parts that come from decisions taken. */
+export function decisionElectionParts(s: GameState, office: string): [string, number][] {
+  const out: [string, number][] = [];
+  const centuriate = OFFICES[office]?.assembly === 'centuriate';
+  if (pactActive(s) && centuriate) out.push(['The pact of three: your partners\' clients and money', 8]);
+  if (s.flags.houseMemoirs) out.push(['Your house\'s memoirs are read', Math.min(4, s.flags.houseMemoirs * 2)]);
+  if (s.sflags.divineAncestor && s.flags.divineBelieved) out.push([`Descended from ${s.sflags.divineAncestor}`, 2]);
+  return out;
+}
+
+/** Carry out the dead man's will. Called from playerDies once the heir has taken over. Returns lines for the log. */
+export function applyWill(s: GameState, deceasedId: string, estateBefore: number): string[] {
+  const lines: string[] = [];
+  const heir = s.people[s.playerId];
+  if (s.flags.will_people) {
+    const legacy = Math.round(Math.max(0, estateBefore) * 0.15);
+    s.player.money -= legacy;
+    s.player.popularity = Math.min(100, s.player.popularity + 15);
+    lines.push(`By his will, ${legacy.toLocaleString()} denarii go to the Roman people, a gift for every citizen. The crowd loves his heir (popularity +15).`);
+  }
+  if (s.flags.will_freedom) {
+    const hh = s.player.household ?? [];
+    const slaves = hh.filter((x) => !x.freed);
+    for (const x of slaves) { x.freed = true; x.loyalty = Math.min(100, x.loyalty + 30); }
+    if (slaves.length) { s.player.clients += slaves.length * 3; lines.push(`His will frees ${slaves.length} of the household; as freedmen they become clients of the house (+${slaves.length * 3} clients).`); }
+  }
+  if (s.flags.will_princeps && s.princepsId && s.princepsId !== s.playerId) {
+    const pr = s.people[s.princepsId];
+    const legacy = Math.round(Math.max(0, estateBefore) * 0.1);
+    s.player.money -= legacy;
+    if (pr) pr.opinion = Math.max(pr.opinion, 25);
+    lines.push(`He named the Princeps co-heir: ${legacy.toLocaleString()} denarii go to the palace, and the Princeps looks kindly on his heir.`);
+  }
+  if (s.flags[`tomb_${deceasedId}`]) {
+    s.families[s.playerFamilyId].prestige += 6;
+    lines.push('He is laid in his tomb on the Appian Way, where every traveller to Rome reads his name (house prestige +6).');
+  }
+  for (const k of ['will_people', 'will_freedom', 'will_princeps', 'transitio', 'vowUntil', `tomb_${deceasedId}`]) delete s.flags[k];
+  delete s.sflags.vowFam; delete s.sflags.vowHead; delete s.sflags.philosophy; delete s.sflags.sportula;
+  if (heir) heir.opinion = 100;
+  return lines;
+}

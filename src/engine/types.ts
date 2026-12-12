@@ -400,6 +400,12 @@ export interface PlayerState {
   decorations?: string[];
   soldier?: Soldier;
   lastStudy: Partial<Record<StatKey, number>>;
+  /** decisions taken: id (and `personId:id`) → absolute month (engine/decisions.ts) */
+  decisions?: Record<string, number>;
+  /** major decisions currently open, to announce new ones once */
+  decisionsOpen?: string[];
+  /** decisions the player has seen on the Decisions tab */
+  decisionsSeen?: string[];
   /** skilled slaves and freedmen of the household (engine/householdState.ts) */
   household?: Servant[];
 }

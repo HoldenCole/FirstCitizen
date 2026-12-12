@@ -4,7 +4,7 @@ import { saveToStorage } from '../engine/game';
 
 type Listener = () => void;
 
-export type Tab = 'overview' | 'actions' | 'career' | 'senate' | 'family' | 'estates' | 'people' | 'republic' | 'gods' | 'chronicle' | 'help';
+export type Tab = 'overview' | 'actions' | 'decisions' | 'career' | 'senate' | 'family' | 'estates' | 'people' | 'republic' | 'gods' | 'chronicle' | 'help';
 
 interface Toast {
   id: number;

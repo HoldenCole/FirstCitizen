@@ -1,4 +1,5 @@
 import { electionReligion } from './religionState';
+import { decisionElectionParts, isPatrician } from './decisionState';
 import type { GameState, Person } from './types';
 import { ELECTED_OFFICES, OFFICES } from '../data/offices';
 import { fated, figureOf } from '../data/contemporaries';
@@ -28,10 +29,9 @@ export function eligibility(s: GameState, p: Person, office: string, electionYea
   if (p.id === s.playerId && s.player.soldier) reasons.push('You are serving in the ranks of the legions.');
   if (p.id === s.playerId && s.player.post?.province) reasons.push('You hold an imperial post abroad.');
   if (p.id === s.playerId && s.flags.peregrinus) reasons.push('You are not a Roman citizen.');
-  const fam = s.families[p.familyId];
-  const minAge = def.minAge - (fam.patrician && office !== 'military_tribune' ? 2 : 0);
-  if (ageInYear(p, termYear) < minAge) reasons.push(`Minimum age ${minAge}${fam.patrician && office !== 'military_tribune' ? ' (patrician)' : ''}.`);
-  if (def.plebeianOnly && fam.patrician) reasons.push('Patricians cannot be tribunes of the plebs.');
+  const minAge = def.minAge - (isPatrician(s, p) && office !== 'military_tribune' ? 2 : 0);
+  if (ageInYear(p, termYear) < minAge) reasons.push(`Minimum age ${minAge}${isPatrician(s, p) && office !== 'military_tribune' ? ' (patrician)' : ''}.`);
+  if (def.plebeianOnly && isPatrician(s, p)) reasons.push('Patricians cannot be tribunes of the plebs.');
   if (def.requires.length && !def.requires.some((r) => hasHeld(p, r))) reasons.push(`Requires having been ${def.requires.map((r) => OFFICES[r].name).join(' or ')}.`);
   const last = lastHeld(p, office);
   if (last !== undefined && yearsBetween(last, termYear) <= def.repeatGap) reasons.push(def.repeatGap >= 99 ? 'Already held.' : `Must wait ${def.repeatGap} years to hold it again.`);
@@ -124,6 +124,7 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     const father = s.sflags.heirFather && !s.sflags.heirInherited ? s.people[s.sflags.heirFather] : undefined;
     if (father?.alive) parts.push([`Your father, ${father.praenomen} ${father.nomen}, canvasses for you`, father.opinion >= 20 ? 6 : 2]);
     for (const pr of electionReligion(s)) parts.push(pr);
+    for (const pr of decisionElectionParts(s, office)) parts.push(pr);
     if (s.flags.veteran) parts.push(['Your old comrades of the legion canvass the centuries', def.assembly === 'centuriate' ? 5 : 3]);
     const games = s.flags.gamesYear !== undefined && s.year - s.flags.gamesYear <= 6 ? Math.round(Math.min(10, s.flags.gamesScale ?? 0)) : 0;
     if (games > 0 && office !== 'aedile') parts.push(['The people remember your games', games]);
