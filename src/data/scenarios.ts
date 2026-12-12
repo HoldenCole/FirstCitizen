@@ -1,4 +1,4 @@
-import type { Background, Era, World } from '../engine/types';
+import type { Background, Era, Stats, World } from '../engine/types';
 
 /** A start date: the year, the state of Rome, and who you can be. */
 export interface Scenario {
@@ -25,7 +25,16 @@ export interface Scenario {
   npcPrinceps?: boolean;
   /** Italian allies are still not citizens. */
   allies: boolean;
+  /** the reigning Princeps (default: Trajan) */
+  princeps?: RulerDef;
+  /** a general who rises against him in the first months */
+  pretender?: RulerDef;
 }
+
+export interface RulerDef { praenomen: string; nomen: string; cognomen: string; age: number; stats: Stats; traits: string[]; health?: number; dignitas?: number }
+
+export const TRAJAN: RulerDef = { praenomen: 'Marcus', nomen: 'Ulpius', cognomen: 'Traianus', age: 45, stats: { oratory: 9, martial: 16, intrigue: 9, stewardship: 12, learning: 8 }, traits: ['brave', 'honest', 'veteran'], health: 85 };
+
 
 const REPUBLIC: Background[] = ['heir', 'patrician', 'nobilis', 'novus', 'plebs', 'miles', 'socius'];
 
@@ -62,6 +71,17 @@ export const SCENARIOS: Scenario[] = [
     laws: ['lex_frumentaria', 'lex_repetundae', 'lex_tabellaria', 'lex_militaris', 'lex_civitate', 'lex_cornelia_magistratibus', 'lex_gabinia', 'lex_ambitus'],
     seats: { optimates: 290, moderates: 200, populares: 110 },
     garrison: 'gallia_transalpina', levy: 'gallia_transalpina', backgrounds: ['heir', 'patrician', 'nobilis', 'novus', 'plebs', 'miles'],
+  },
+  {
+    id: 'nero', name: 'The Year of Four Emperors', year: 68, era: 'principate', allies: false, npcPrinceps: true, garrison: 'hispania_citerior',
+    tagline: 'AD 68. Nero sings while the provinces rise. Four men will wear the purple within a year.',
+    intro: 'The last of Augustus\' line sits on the throne: Nero, thirty years old, who has murdered his mother and his wife, rebuilt Rome after the great fire as a palace for himself, and toured Greece as a singer. The Senate hates him and the treasury is empty. In Gaul a governor has revolted; in Spain the old general Galba, seventy and stern, is being urged to take the purple. Everyone in Rome is choosing a side, quietly. By next year four men will have been Princeps, and three of them will be dead.',
+    world: { treasury: 3_000_000, stability: 30, plebUnrest: 45, alliesDiscontent: 5, corruption: 60, grain: 55, militaryStrength: 64, slaveUnrest: 25, popularPower: 50 },
+    laws: ['lex_frumentaria', 'lex_repetundae', 'lex_tabellaria', 'lex_militaris', 'lex_civitate', 'lex_cornelia_magistratibus', 'lex_maiestas', 'lex_viae', 'lex_aqua'],
+    seats: { optimates: 300, moderates: 230, populares: 70 },
+    levy: 'hispania_citerior', auxLevy: 'hispania_citerior', backgrounds: ['heir', 'patrician', 'nobilis', 'novus', 'plebs', 'miles', 'provincial'],
+    princeps: { praenomen: 'Lucius', nomen: 'Domitius', cognomen: 'Nero', age: 30, stats: { oratory: 11, martial: 2, intrigue: 10, stewardship: 4, learning: 12 }, traits: ['wrathful', 'epicurean', 'deceitful'], health: 75, dignitas: 500 },
+    pretender: { praenomen: 'Servius', nomen: 'Sulpicius', cognomen: 'Galba', age: 70, stats: { oratory: 7, martial: 14, intrigue: 6, stewardship: 10, learning: 8 }, traits: ['stoic', 'greedy', 'veteran'], health: 60, dignitas: 700 },
   },
   {
     id: 'trajan', name: 'The Best of Princes', year: 98, era: 'principate', allies: false, npcPrinceps: true,

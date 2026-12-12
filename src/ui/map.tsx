@@ -1,3 +1,5 @@
+import { yearLabel } from '../engine/util';
+import { provinceKind } from '../engine/imperial';
 import { warStory } from './province';
 import { useState } from 'preact/hooks';
 import type { GameState } from '../engine/types';
@@ -87,7 +89,7 @@ export function WorldMap({ s, compact }: { s: GameState; compact?: boolean }) {
       <div class="map-info small">
         {h ? (
           <>
-            <b>{h.name}</b> · {h.from <= s.year ? `Roman since ${-h.from} BC` : `not yet Roman (from ${-h.from} BC)`} · {h.consular ? 'consular command' : 'praetorian command'}
+            <b>{h.name}</b> · {h.theatre ? 'a theatre of war' : h.from <= s.year ? `Roman since ${yearLabel(h.from)}` : `not yet Roman (from ${yearLabel(h.from)})`} · {s.era === 'principate' ? (provinceKind(s, h.id) === 'senatorial' ? 'senatorial province (proconsul by lot)' : 'imperial province (the Princeps\' legate)') : h.consular ? 'consular command' : 'praetorian command'}
             {hWar ? <> · <span class="bad">at war with {hWar.name}</span> (severity {hWar.severity}, progress {Math.round(hWar.progress)}/100){hWar.hist ? <div>{warStory(hWar)}</div> : null}</> : <span class="muted"> · at peace</span>}
             {cmd?.province === h.id && <> · <b>your command</b> ({cmd.legions} legions, loyalty {Math.round(cmd.loyalty)})</>}
             {hPs && <div>{prosperityWord(hPs.prosperity)} (prosperity {Math.round(hPs.prosperity)}) · unrest {Math.round(hPs.unrest)} · tax-farmers {Math.round(hPs.publicani)} · regard for your house {Math.round(hPs.rep)}{hPs.patron ? ' · ★ you are its patron' : ''}</div>}

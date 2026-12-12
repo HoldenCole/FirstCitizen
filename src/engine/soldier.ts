@@ -103,6 +103,7 @@ export function endService(s: GameState): string {
   parts.push(fx.popularity(s, 2 + sol.rank * 2));
   if (sol.rank >= 5) {
     s.flags.equestrian = 1;
+    s.flags.primipilaris = 1;
     fam.prestige += 10;
     parts.push(fx.dignitas(s, 15), 'You are enrolled among the equites');
   } else if (sol.rank >= 3) {

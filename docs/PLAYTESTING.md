@@ -199,3 +199,20 @@ By background (careerist), the share reaching consul: patrician 80%, nobilis 100
 **Balance (SIM_N=5):** careerist 100/92/63% (consul at 46); demagogue 83/79/50; merchant 96/88/38; warlord 100/100/54 (Princeps 17%); random 100/92/54. Consul age is a little later than before (44 → 46). Within tolerance; watch it.
 
 **Re-scored audit:** religion 2 → 6/10. Still missing: Vestals, the flamen Dialis, temples as places, a deified player emperor, patron gods. Next weakest section: **the Principate (5/10) → Phase 11, the imperial career.**
+
+## Round 8: Phase 11 (the imperial career), quality pass
+
+**Imperial careers (12 bot games from AD 98, 30 years):** most bots hold at least one post. Senatorial sons take the broad-stripe tribunate and the curatorship of a great road; knights (new men, discharged soldiers, provincials) climb from prefect of a cohort through the narrow-stripe tribunate and the cavalry wing to procurator and on to legate. Consulships under Trajan are rare, and come through a suffect gift or the Princeps' commendation, as they should.
+
+**AD 68 (Nero):** Galba rises in the spring and the civil war begins in every test game.
+
+**Checks:** typecheck, 9 test files and 16 tests pass. Playwright: the Imperial service card in a Trajan game, the AD 68 start and the map ran with no page errors.
+
+**Bugs found and fixed in the quality pass:**
+- Senatorial sons were offered the knights' posts. The equestrian ladder is now only for equestrian houses (prestige under 40).
+- The map labelled AD provinces with BC years ("-9 BC").
+- Ending a post brought you home to Rome even while you were exiled.
+- The suffect consulship could not be declined.
+- A knight's intro in AD 68 described only the Republican path of honours. It now names both roads.
+
+**Re-scored audit:** the Principate 5 → 7/10. Next weakest section: **texture (4/10) → Phase 12, living in the period.**

@@ -24,6 +24,7 @@ export function eligibility(s: GameState, p: Person, office: string, electionYea
   if (p.exiled) reasons.push('You are in exile.');
   if (p.id === s.playerId && s.player.staffPost) reasons.push('You are serving abroad on a governor\'s staff.');
   if (p.id === s.playerId && s.player.soldier) reasons.push('You are serving in the ranks of the legions.');
+  if (p.id === s.playerId && s.player.post?.province) reasons.push('You hold an imperial post abroad.');
   if (p.id === s.playerId && s.flags.peregrinus) reasons.push('You are not a Roman citizen.');
   const fam = s.families[p.familyId];
   const minAge = def.minAge - (fam.patrician && office !== 'military_tribune' ? 2 : 0);
