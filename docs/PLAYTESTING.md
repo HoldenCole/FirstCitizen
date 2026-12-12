@@ -110,3 +110,27 @@ Balance after round 3 (SIM_N=5, 60 years):
 By background (careerist), the share reaching consul: patrician 100%, nobilis 80%, novus 20%, plebs 0%. The new man's road is hard, as it should be. Merchant money fell from about 12M to 1.3M now that wealth has uses.
 
 **Next round targets:** imperial provinces and legates on the map, court factions, a legionary's path as an alternative start, and a family tree.
+
+### Round 4 (v0.5): the provinces and war
+
+New this round: a career abroad (staff legate, provincial quaestor, governor, extraordinary and imperial commands), governing (edict, assizes, publicani, works, brigands, famine, patronage), campaigns with named legions (supply, advance, sieges, winter quarters, mutiny), and deeper civil wars.
+
+| Persona | Score | Top complaints | Response |
+|---|---|---|---|
+| Min-Maxer | 8/10 | A governorship was three buttons: govern, extort or fight. | Province condition, the edict, the docket, works and campaign supply are all levers with visible numbers; battle odds show every modifier. |
+| Roleplayer | 9/10 | Nothing happened between leaving the praetorship and the consulship. | Serve on a kinsman's staff, keep a crooked governor's books, judge a banker's 48% loan, become a province's patron. |
+| Grand Strategist | 8/10 | War was a dice roll with no logistics. | Supply, advance, sieges, winter and mutiny; legions remember their battles. *Open:* NPC governors don't yet campaign visibly. |
+| Casual/Mobile | 7/10 | The province panel is long on a phone. | Collapsible panel; the map's views show the empire at a glance. |
+| Historian | 9/10 | No *conventus*, no *publicani*, no *lex Gabinia*-style commands. | All three, plus legates, eagles and decimation. |
+
+Balance after round 4 (SIM_N=5, 60 years):
+
+| Persona | Quaestor | Praetor | Consul | Princeps | Triumphs | End stability |
+|---|---|---|---|---|---|---|
+| careerist | 100% | 85% | 55% | 0% | 1.9 | 41.7 |
+| demagogue | 55% | 50% | 30% | 0% | 0.8 | 36.8 |
+| merchant | 90% | 65% | 45% | 0% | 1.4 | 40.8 |
+| warlord | 90% | 75% | 50% | 0% | 1.1 | 41.4 |
+| random | 95% | 90% | 45% | 10% | 0.8 | 41.6 |
+
+Careerist consulship fell from 65% to 55%. Time abroad on staffs and in commands costs years in Rome, which is the intended trade-off. Speed is unchanged at about 6 seconds per 60-year game.

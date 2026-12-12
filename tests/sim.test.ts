@@ -48,5 +48,5 @@ describe('balance simulation', () => {
     }
     console.table(table);
     expect(table.careerist.pctQuaestor).toBeGreaterThan(30);
-  }, 600_000);
+  }, Math.max(600_000, Number(process.env.SIM_N ?? 6) * 200_000));
 });
