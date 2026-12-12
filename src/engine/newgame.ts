@@ -11,8 +11,9 @@ import { initReligion } from './religionState';
 import { HIST_WARS } from '../data/histwars';
 import { OFFICES } from '../data/offices';
 import { figuresFor } from '../data/contemporaries';
+import { remember } from './rivalState';
 
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 export interface NewGameOptions {
   praenomen: string;
@@ -266,6 +267,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
     if (foe) {
       foe.relation = -32;
       s.sflags.inheritedFoe = foe.id;
+      remember(s, foe.id, 'your father and theirs hated each other for twenty years', 'insult');
       s.sflags.nemesis = foe.id;
       for (const p of Object.values(s.people)) if (p.familyId === foe.id) p.opinion = -32 + randInt(s, -8, 8);
     }

@@ -1,5 +1,6 @@
 import type { Faction, GameState, Motion, Person } from './types';
 import { DECREES, LAWS, lawOfAge } from '../data/laws';
+import { rivalBlocPenalty } from './rivalState';
 import { CLAUSES, clausesFor } from '../data/clauses';
 import { endCommand } from './military';
 import { chance, clamp, gauss, pick, rand } from './rng';
@@ -37,6 +38,8 @@ export function makeLawMotion(s: GameState, lawId: string, proposer: Person, kin
   if (kind === 'repeal' && s.laws.find((x) => x.id === lawId)?.clauses?.includes('sanctio')) for (const f of FACTIONS) support[f] = clamp(support[f] - 0.12, 0.01, 0.99);
   // the proposer's own faction rallies a little
   support[proposer.faction] = clamp(support[proposer.faction] + 0.06, 0, 1);
+  // rival houses have organised a bloc against your motions
+  if (proposer.id === s.playerId) { const pen = rivalBlocPenalty(s); if (pen) for (const f of FACTIONS) support[f] = clamp(support[f] - pen, 0.01, 0.99); }
   const m: Motion = {
     id: newId(s, 'm'), kind, lawId, title: kind === 'repeal' ? `Repeal the ${l.name}` : `${l.name} — ${l.short}`,
     proposerId: proposer.id, support, route, debateRound: 0, playerSpoke: false, playerLobbied: 0,

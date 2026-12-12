@@ -15,6 +15,7 @@ import './religion';
 import './imperial';
 import './dictator';
 import './household';
+import './rivals';
 import type { GameState } from './types';
 import { createNewGame, SAVE_VERSION, type NewGameOptions } from './newgame';
 import { initReligion } from './religionState';
@@ -46,6 +47,7 @@ export function migrate(raw: unknown): GameState {
   if (s.version < 5 && !s.religion) s.religion = initReligion(s);
   // v6: Person.hist (named contemporaries) is optional; older saves simply have none.
   // v7: PlayerState.household and Person.vestal are optional too.
+  // v8: GameState.rivals is optional; rival houses appear as hatred grows.
   // v4: historical wars and the soldier's path add only optional fields (War.hist, player.soldier, player.decorations)
   s.version = SAVE_VERSION;
   return s;

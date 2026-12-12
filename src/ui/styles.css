@@ -284,3 +284,5 @@ details summary { cursor: pointer; }
 .contemporaries table { margin-top: 6px; }
 .contemporaries td { vertical-align: top; }
 .next-fest { display: block; font-size: 0.62em; letter-spacing: 0.04em; opacity: 0.75; font-variant: small-caps; }
+.rivals .rival { border-top: 1px solid var(--line, #d8c9a8); padding: 6px 0; }
+.rivals .rival:first-of-type { border-top: none; }

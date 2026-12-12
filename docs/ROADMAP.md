@@ -161,8 +161,9 @@ Rome over four centuries, and who you can be in it. Rags to riches first; heirs 
 - [ ] A law that toggles toleration and persecution, trading stability against your relations with the great houses
 
 ## Phase 14 — Rivals with plans
-- [ ] Rivals with visible ambitions (the consulship, a command, revenge) and memory of what you did
-- [ ] Rivals who build coalitions, prosecute you, marry against you
+- [x] Rivals with visible ambitions (the consulship, revenge in the courts, a marriage against you, a Senate coalition) and memory of what you did (elections you took from them, prosecutions, sabotage, inherited feuds)
+- [x] Rivals who build coalitions, prosecute you, marry against you; you can see each plan coming and spoil it
+- [ ] Rivals who seek war commands and try to have you recalled
 
 ## Phase 7 — A world that feels alive (UI)
 Small visual touches that make Rome feel like a place, not a spreadsheet.

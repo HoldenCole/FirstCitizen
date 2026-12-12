@@ -235,3 +235,17 @@ By background (careerist), the share reaching consul: patrician 80%, nobilis 100
 - The heir's father, made consul in the start year, could displace a historical consul. He now displaces a fictional one.
 
 **Balance (SIM_N=5):** careerist 88/83/67% (consul at 43.9); demagogue 79/67/54; merchant 96/96/58; warlord 100/100/54; random 96/96/63. Consul age moved back toward the target (46 → 44); the consul rate is at the top of the healthy range.
+
+## Round 10: Phase 5 (the household), quality pass
+
+**Household (8 bot games, 40 years):** 24 skilled servants bought, 5 daughters taken as Vestals (none married while serving), 23 sons came of age. A bailiff raises estate income from the same dice (unit test); a freed slave takes your name.
+
+**Checks:** 11 test files and 21 tests pass. Playwright: the Family page with the household card, schooling stages and the buy-a-slave picker, with no page errors.
+
+**Bugs found and fixed:**
+- Younger brothers could share your praenomen ("Marcus Vibius" twice). Siblings now get distinct names.
+- "1 more properties."
+
+**Balance (SIM_N=5):** careerist 100/92/79% (consul at 45); demagogue 67/67/38; merchant 88/83/54; warlord 100/96/50; random 88/88/54. The careerist's consul rate rose above the target (67 → 79%): a secretary's influence every month made careers too easy. Halved; the rival houses of Phase 14 add pressure too.
+
+**Re-scored audit:** family 5 → 7/10. Next weakest: **NPC rivals as characters (4/10) → Phase 14.**

@@ -2,6 +2,7 @@ import { electionReligion } from './religionState';
 import type { GameState, Person } from './types';
 import { ELECTED_OFFICES, OFFICES } from '../data/offices';
 import { fated, figureOf } from '../data/contemporaries';
+import { remember, rivalCanvass } from './rivalState';
 import { chance, gauss, pick, randInt } from './rng';
 import { makePerson } from './newgame';
 import { addYears, hasHeld, lastHeld, log, player, seatsFor, shortName, stat, yearsBetween, lawEnacted, addRelation, alliedFamilies, debtorSenators } from './util';
@@ -134,6 +135,8 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     const fam = s.families[p.familyId];
     parts.push(['Canvassing', Math.round(8 + p.ambition * 10 + (office === 'consul' || office === 'censor' ? 4 : 0))]);
     parts.push(['Family clients', Math.round(Math.min(16, Math.sqrt(Math.max(0, fam.prestige)) * 1.6 + fam.wealth / 300_000))]);
+    const rc = rivalCanvass(s, p, office);
+    if (rc) parts.push([`Two years of canvassing by his house, against you`, rc]);
     if (fated(p, office, s.year)) parts.push([`${figureOf(p)!.cognomen ?? p.nomen}'s fame: his name is on every lip`, 10]);
   }
   // Under the principate the Princeps' word outweighs the assembly's.
@@ -321,6 +324,7 @@ export function holdElections(s: GameState): void {
         if (lp && lp.id !== pc.id) {
           lp.opinion = Math.max(-100, lp.opinion - 20);
           addRelation(s, lp.familyId, office === 'consul' || office === 'censor' ? -12 : -6);
+          remember(s, lp.familyId, `you took the last seat as ${OFFICES[office].name.toLowerCase()} from ${shortName(lp)}`, 'election');
         }
         // A defeated rival may drag a big spender into the bribery court
         const exposure = cand.spent / 150_000 * (lawEnacted(s, 'lex_ambitus') ? 2 : 1);
