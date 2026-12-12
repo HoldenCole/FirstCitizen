@@ -236,22 +236,6 @@ export const LAWS: Record<string, LawDef> = {
     onEnact: { stability: 8, popularPower: -6 },
     effectsText: 'Stability +8, popular power −6. One man\'s rule is written into law.',
   },
-  edictum_persecutionis: {
-    id: 'edictum_persecutionis', name: 'Edict against the Christians', short: 'Sacrifice or Die', category: 'constitution', eras: ['principate'], years: [200, 450],
-    desc: 'Churches to be pulled down and the scriptures burned; Christians of rank to lose it; clergy to be arrested; and every inhabitant of the Empire to sacrifice to the gods, on pain of death.',
-    history: 'Decius in 250 and Valerian in 257 ordered general sacrifices; Diocletian\'s four edicts of 303–304 began the Great Persecution, which lasted in the East until 311.',
-    stance: { optimates: 0.35, populares: -0.2, moderates: -0.1 }, plebs: -0.1,
-    onEnact: { stability: -4, plebUnrest: 5 },
-    effectsText: 'Stability −4, unrest +5. The Christians are persecuted: informers prosper, and the Church shrinks.',
-  },
-  edictum_tolerantiae: {
-    id: 'edictum_tolerantiae', name: 'Edict of Toleration', short: 'Let Every Man Worship', category: 'constitution', eras: ['principate'], years: [200, 450],
-    desc: 'The Christians may exist and hold their meetings, and are to have back their churches and their cemeteries; every man may worship the god he chooses.',
-    history: 'Gallienus restored the churches in 260; Galerius granted toleration from his deathbed in 311; Constantine and Licinius agreed at Milan in 313.',
-    stance: { optimates: -0.3, populares: 0.25, moderates: 0.25 }, plebs: 0.1,
-    onEnact: { stability: 3, plebUnrest: -3 },
-    effectsText: 'Stability +3, unrest −3. The persecution ends.',
-  },
 };
 
 export interface DecreeDef {

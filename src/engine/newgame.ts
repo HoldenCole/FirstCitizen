@@ -1,3 +1,4 @@
+import { birthChristianChance, setStatus } from './faithState';
 import type { Background, Faction, Family, GameState, Person, Stats } from './types';
 import { GENTES, gentesFor, PRAENOMINA_M, femaleName, FEMALE_ORDINALS } from '../data/names';
 import { BIRTH_TRAITS, TRAITS } from '../data/traits';
@@ -13,7 +14,7 @@ import { OFFICES } from '../data/offices';
 import { figuresFor } from '../data/contemporaries';
 import { remember } from './rivalState';
 
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 
 export interface NewGameOptions {
   praenomen: string;
@@ -25,6 +26,8 @@ export interface NewGameOptions {
   traits?: string[];
   /** start date (data/scenarios.ts); default the Gracchan age */
   scenario?: string;
+  /** the faith you were raised in (the Empire only): chosen, or left to the odds of your birth */
+  faith?: 'pagan' | 'christian' | 'fate';
 }
 
 export const BACKGROUNDS: Record<Background, { name: string; desc: string; money: number; prestige: number; patrician: boolean; stats: Partial<Stats>; faction: Faction; clients: number; popularity: number; equestrian: boolean; properties: string[] }> = {
@@ -329,10 +332,17 @@ export function createNewGame(opts: NewGameOptions): GameState {
     log(s, `WAR: ${def.title} rages in ${PROVINCES[def.province].name}.`, 'war');
   }
   s.flags.hwYear = s.year;
-  if (sc.persecution) s.flags.persecution = 1;
-  else if (sc.year >= 311) s.flags.toleration = 1;
-  // the Christian centuries: the opening asks what you believe (after the intro)
-  const faith = () => { if (sc.faithChoice) s.pending.push({ eventId: 'intro_faith', ctx: {} }); };
+  // the Christians' standing in law when the game opens
+  if (s.era === 'principate' && s.year >= 40) setStatus(s, sc.persecution ? 0 : s.year >= 313 ? 3 : s.year >= 311 || (s.year >= 260 && s.year < 303) ? 2 : 1);
+  // the faith you were raised in
+  const origin = opts.background === 'provincial' || opts.background === 'socius' ? sc.auxLevy ?? sc.levy : 'italia';
+  const odds = s.era === 'principate' ? birthChristianChance(s.year, origin) : 0;
+  const christian = opts.faith === 'christian' ? odds > 0 || s.year >= 50 : opts.faith === 'fate' ? rand(s) < odds : false;
+  if (christian && s.era === 'principate' && s.year >= 50) {
+    s.religion.cults.push('christ');
+    s.flags.heardGospel = 1;
+    s.player.houseHistory.push(`${s.year < 0 ? `${-s.year} BC` : `AD ${s.year}`}: ${opts.praenomen} ${opts.nomen} came of age a Christian, baptised as a child${opts.faith === 'fate' ? ' in a Christian household' : ''}.`);
+  }
   if (opts.background === 'miles' || opts.background === 'socius' || opts.background === 'provincial') {
     const where = opts.background === 'provincial' ? sc.auxLevy ?? sc.levy : sc.levy;
     const sol = enlist(s, where);
@@ -343,19 +353,16 @@ export function createNewGame(opts: NewGameOptions): GameState {
     }
     log(s, `${opts.praenomen} ${opts.nomen} swears the soldier's oath and marches for ${PROVINCES[where].name}.`, 'event');
     s.pending.push({ eventId: 'intro_miles', ctx: {} });
-    faith();
     return s;
   }
   if (father) {
     log(s, `${opts.praenomen} ${opts.nomen} assumes the toga virilis in the house of his father, ${father.praenomen} ${father.nomen}.`, 'event');
     s.pending.push({ eventId: 'intro_heir', ctx: {} });
-    faith();
     return s;
   }
   log(s, `${opts.praenomen} ${opts.nomen} assumes the toga virilis. At sixteen, you are a man of Rome — and the head of your house.`, 'event');
   log(s, `The consuls for the year are ${s.magistrates.consul?.map((id) => s.people[id].praenomen + ' ' + s.people[id].nomen + (s.people[id].cognomen ? ' ' + s.people[id].cognomen : '')).join(' and ')}.`, 'politics');
   s.pending.push({ eventId: 'intro', ctx: {} });
-  faith();
   return s;
 }
 

@@ -17,6 +17,7 @@ import { Senate } from './senate';
 import { Gods } from './gods';
 import { Family, Help, People, Republic } from './family';
 import { legacyScore } from '../engine/family';
+import { birthChristianChance } from '../engine/faithState';
 import { ElectionBoard, TriumphScene } from './scenes';
 
 const NAV: { id: Tab; name: string; ico: string }[] = [
@@ -93,6 +94,10 @@ function NewGame({ onBack }: { onBack?: () => void }) {
   const pickScen = (id: string) => { setScen(id); if (!scenarioOf(id).backgrounds.includes(bg)) setBg('nobilis'); };
   const [diff, setDiff] = useState<GameState['difficulty']>('normal');
   const [traits, setTraits] = useState<string[]>([]);
+  const [faith, setFaith] = useState<'pagan' | 'christian' | 'fate'>('fate');
+  const empire = sc.era === 'principate' && sc.year >= 50;
+  const origin = bg === 'provincial' || bg === 'socius' ? sc.auxLevy ?? sc.levy : 'italia';
+  const odds = empire ? birthChristianChance(sc.year, origin) : 0;
   const toggleTrait = (t: string) => {
     if (traits.includes(t)) setTraits(traits.filter((x) => x !== t));
     else if (traits.length < 2) {
@@ -143,6 +148,15 @@ function NewGame({ onBack }: { onBack?: () => void }) {
             <button class={`btn small ${traits.includes(t) ? 'primary' : ''}`} key={t} onClick={() => toggleTrait(t)} data-tip={TRAITS[t].desc}>{TRAITS[t].name}</button>
           ))}
         </div>
+        {empire && <>
+          <h2 style={{ marginTop: 16 }}>Your faith <span class="small muted">(the house you were raised in)</span></h2>
+          <div class="row">
+            <button class={`btn ${faith === 'pagan' ? 'primary' : ''}`} onClick={() => setFaith('pagan')}>The gods of Rome</button>
+            <button class={`btn ${faith === 'christian' ? 'primary' : ''}`} onClick={() => setFaith('christian')}>Christian, baptised as a child</button>
+            <button class={`btn ${faith === 'fate' ? 'primary' : ''}`} onClick={() => setFaith('fate')}>As fate wills ({odds < 0.01 ? '<1' : Math.round(odds * 100)}% Christian)</button>
+          </div>
+          <div class="small muted" style={{ marginTop: 4 }}>{odds < 0.01 ? 'The Christians are a tiny, illegal sect; a Christian upbringing would be rare and secret.' : `Born ${origin === 'italia' ? 'in Italy' : `in ${origin.replace(/_/g, ' ')}`} in ${sc.year - 16 > 0 ? `AD ${sc.year - 16}` : 'these years'}: about ${Math.round(odds * 100)} in 100 boys like you were raised Christian${sc.persecution ? ', and the persecution has just begun' : ''}. The Christians are thicker in the Greek East and Africa than in the West.`} You can convert later, through instruction and baptism.</div>
+        </>}
         <h2 style={{ marginTop: 16 }}>Difficulty</h2>
         <div class="row">
           {(['easy', 'normal', 'hard'] as const).map((d) => (
@@ -153,7 +167,7 @@ function NewGame({ onBack }: { onBack?: () => void }) {
           {onBack && <button class="btn" onClick={onBack}>Back</button>}
           <button class="btn primary" style={{ fontSize: 18, padding: '10px 28px' }} disabled={!nomen.trim()} onClick={() => {
             const nm = nomen.trim().replace(/^./, (c) => c.toUpperCase());
-            store.setGame(createNewGame({ praenomen, nomen: nm, cognomen: cognomen.trim() || undefined, background: bg, difficulty: diff, traits, scenario: scen }));
+            store.setGame(createNewGame({ praenomen, nomen: nm, cognomen: cognomen.trim() || undefined, background: bg, difficulty: diff, traits, scenario: scen, faith: empire ? faith : undefined }));
           }}>Begin</button>
         </div>
         <p class="small muted" style={{ textAlign: 'center', marginTop: 14 }}>An original game inspired by Roman life-sims and grand strategy. Historical families; fictional individuals.</p>

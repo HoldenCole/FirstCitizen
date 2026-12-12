@@ -1,0 +1,431 @@
+// Faith and the state. Where you stand on the Christians is a choice at every level of Roman life:
+// a private man can give alms or hide a priest; a senator can petition the Princeps; a governor
+// decides how hard to enforce the emperor's edict in his province, and a soldier whether to burn the
+// incense before the standards; an emperor can change the law of the Empire, a century before
+// history did, and live with what follows. A pagan finds his way to the Church by meeting it: a
+// physician, a slave's courage, martyrs in the arena. The Church itself is the Church of the Mass,
+// the Easter vigil, the relics of the martyrs and the bishop of Rome.
+import type { GameState } from './types';
+import { EVENTS, type EventDef } from './events';
+import { ACTIONS } from './actions';
+import { chance, clamp, pick, rand } from './rng';
+import { addOpinion, age, log, player, rankOf, shortName, stat } from './util';
+import { absMonth } from './courts';
+import { reigningPrinceps } from './court';
+import { playerDies } from './family';
+import { provState } from './provstate';
+import { PROVINCES } from '../data/world';
+import { isChristian, rel } from './religionState';
+import { pietas, pax } from './religion';
+import { churchRank } from './christianEmpire';
+import { PATRONS, STATUS_NAMES, christianStatus, patron, patronsFor, regionalShare, setStatus, shareText, type ChristianStatus } from './faithState';
+import * as fx from './effects';
+
+const pending = (s: GameState, id: string) => s.pending.some((e) => e.eventId === id);
+const pct = (p: number) => `${Math.round(p * 100)}%`;
+const yl = (s: GameState) => (s.year < 0 ? `${-s.year} BC` : `AD ${s.year}`);
+const imperial = (s: GameState) => s.era === 'principate' && s.year >= 40;
+
+/** how the Christians regard you */
+export function favour(s: GameState, d: number): string {
+  const r = rel(s);
+  const before = r.favour ?? 0;
+  r.favour = clamp(before + d, -100, 100);
+  const got = Math.round(r.favour - before);
+  return got ? `The Christians' regard for you ${got > 0 ? '+' : ''}${got}` : '';
+}
+const merit = (s: GameState, d: number) => {
+  if (!isChristian(s)) return '';
+  const m = patron(s) === 'peter' && d > 0 ? Math.round(d * 1.25) : d;
+  s.flags.churchMerit = clamp((s.flags.churchMerit ?? 0) + m, 0, 200);
+  return m ? `Standing in the Church ${m > 0 ? '+' : ''}${m}` : '';
+};
+function baptise(s: GameState): void {
+  const r = rel(s);
+  if (!r.cults.includes('christ')) r.cults.push('christ');
+  s.flags.heardGospel = 1;
+  delete s.flags.catechumen;
+  delete s.flags.lapsed;
+  const pc = player(s);
+  pc.traits = pc.traits.filter((t) => !['pontifex', 'augur', 'xvvir', 'epulo'].includes(t));
+  if (r.patron && !PATRONS[r.patron]?.christian) delete r.patron;
+  s.player.houseHistory.push(`${yl(s)}: ${shortName(pc)} was baptised at the Easter vigil.`);
+}
+function lapse(s: GameState): void {
+  const r = rel(s);
+  r.cults = r.cults.filter((x) => x !== 'christ');
+  delete s.flags.churchRank;
+  s.flags.lapsed = 1;
+}
+
+// ————————————————— Monthly —————————————————
+
+export function faithMonthly(s: GameState): void {
+  if (s.gameOver) return;
+  const r = rel(s);
+  const pc = player(s);
+  // patrons
+  const pt = patron(s);
+  if (pt === 'apollo' || pt === 'mary') pc.health = clamp(pc.health + 0.17, 0, 100);
+  if (pt === 'mary' || pt === 'agnes') s.player.stress = clamp(s.player.stress - 0.3, 0, 100);
+  if (pt === 'ceres') s.player.popularity = clamp(s.player.popularity + 0.09, 0, 100);
+  if (pt === 'laurence') s.player.popularity = clamp(s.player.popularity + 0.17, 0, 100);
+  if (pt === 'agnes' && s.month === 0) merit(s, 2);
+  if (!imperial(s) || r.christians <= 0) return;
+
+  // history the emperor does not write: Aurelian's Unconquered Sun; Theodosius' Church of the Empire
+  if (s.princepsId !== s.playerId) {
+    if (s.year >= 274 && s.year < 290 && !s.flags.hbSol && (r.stateCult ?? 'gods') === 'gods') { s.flags.hbSol = 1; r.stateCult = 'sol'; log(s, 'The Princeps dedicates a vast temple to Sol Invictus, the Unconquered Sun, and makes him the high god of the Empire, with a college of pontiffs of his own.', 'politics'); }
+    if (s.year >= 380 && christianStatus(s) === 3 && !s.flags.hbThessalonica) { s.flags.hbThessalonica = 1; setStatus(s, 4); log(s, 'By the edict of Thessalonica, all peoples of the Empire are to hold the faith of the bishops of Rome and Alexandria. The Christian religion is the religion of the Roman state.', 'politics'); }
+  }
+
+  const st = christianStatus(s);
+  const cmd = s.player.command;
+  // a governor receives the edict
+  if (st === 0 && cmd && cmd.enforce === undefined && regionalShare(s, cmd.province) >= 0.5 && !pending(s, 'persecution_orders')) s.pending.push({ eventId: 'persecution_orders', ctx: { province: cmd.province } });
+  if (st !== 0 && cmd) delete cmd.enforce;
+  if (st === 0 && cmd?.enforce !== undefined) {
+    const e = cmd.enforce;
+    const ps = provState(s, cmd.province);
+    if (e === 3) ps.unrest = clamp(ps.unrest + 0.6, 0, 100);
+    if (e >= 2 && chance(s, e === 3 ? 0.06 : 0.025) && !pending(s, 'martyrs_arena')) s.pending.push({ eventId: 'martyrs_arena', ctx: { province: cmd.province } });
+    if (e <= 1 && chance(s, e === 0 ? 0.04 : 0.02) && reigningPrinceps(s) && !pending(s, 'governor_denounced')) s.pending.push({ eventId: 'governor_denounced', ctx: {} });
+  }
+  // the army is purged first
+  const sol = s.player.soldier;
+  if (st === 0 && sol && !s.flags.armySacrifice && chance(s, 0.05)) { s.flags.armySacrifice = 1; s.pending.push({ eventId: 'army_sacrifice', ctx: {} }); }
+  if (st === 0 && cmd && cmd.legions > 0 && !s.flags.legionChristians && chance(s, 0.03)) { s.flags.legionChristians = 1; s.pending.push({ eventId: 'christian_soldiers', ctx: {} }); }
+  if (st !== 0) { delete s.flags.armySacrifice; delete s.flags.legionChristians; }
+
+  // the way into the Church: meeting it
+  const where = cmd?.province ?? sol?.province ?? 'italia';
+  if (!isChristian(s) && !s.flags.catechumen && !s.flags.metChristian && chance(s, 0.002 + regionalShare(s, where) / 2500 + (s.flags.sawMartyrs ? 0.01 : 0))) {
+    s.flags.metChristian = 1;
+    const kinds = ['physician', 'slave', s.flags.sawMartyrs ? 'martyrs' : 'plague', 'neighbour'];
+    s.pending.push({ eventId: 'meet_christian', ctx: { kind: pick(s, kinds) } });
+  }
+  if (s.flags.catechumen && !isChristian(s) && s.month === 3 && (s.flags.instruction ?? 0) >= 4 && !pending(s, 'easter_baptism')) s.pending.push({ eventId: 'easter_baptism', ctx: {} });
+
+  if (!isChristian(s)) return;
+  // the Christian year
+  if (s.month === 3 && s.player.inRome && !sol && chance(s, 0.5) && !pending(s, 'easter_baptism')) s.pending.push({ eventId: 'christian_easter', ctx: {} });
+  if (st >= 2 && r.christians >= 3 && chance(s, 0.006) && absMonth(s) - (s.flags.relicsAt ?? -1e6) > 120) { s.flags.relicsAt = absMonth(s); s.pending.push({ eventId: 'martyr_relics', ctx: { saint: pick(s, ['Laurence', 'Agnes', 'Sebastian', 'Cecilia', 'Hippolytus', 'Pancras', 'Marcellinus and Peter']) } }); }
+  // the see of Peter
+  const rank = churchRank(s);
+  if (rank === 4 && s.player.inRome && age(s, pc) >= 45 && chance(s, 0.006) && !pending(s, 'papal_election')) s.pending.push({ eventId: 'papal_election', ctx: {} });
+  if (rank === 5) {
+    if (s.month % 2 === 1) s.player.influence = clamp(s.player.influence + 2, 0, 9999);
+    if (st === 0 && chance(s, 0.03) && !pending(s, 'christian_denounced')) s.pending.push({ eventId: 'christian_denounced', ctx: {} });
+  }
+}
+
+// ————————————————— Events —————————————————
+
+const where = (c: Record<string, string | number>) => PROVINCES[String(c.province)]?.name ?? 'your province';
+
+const FAITH_EVENTS: Record<string, EventDef> = {
+  persecution_orders: {
+    id: 'persecution_orders', image: '📜', title: () => 'The Emperor\'s Edict',
+    valid: (s) => !!s.player.command && christianStatus(s) === 0,
+    text: (s, c) => `A courier brings the edict, sealed with the emperor's image, to be posted in every city of ${where(c)}: the Christians' meeting-houses are to be pulled down, their books burned, their clergy arrested, and every inhabitant is to sacrifice to the gods.\n\nPerhaps ${Math.max(1, Math.round(regionalShare(s, String(c.province))))} in every hundred of your provincials are Christians: weavers and dockers, a town councillor or two, your own secretary's wife. How hard you enforce it is, in practice, up to you.${isChristian(s) ? '\n\nYou are one of them.' : ''}`,
+    options: [
+      { label: 'Enforce it by the letter: arrest the clergy, ask no questions.', hint: () => 'The Princeps\' opinion +2; some martyrs; the Christians resent you (−10)', effect: (s) => { s.player.command!.enforce = 2; const pr = reigningPrinceps(s); if (pr) addOpinion(pr, 2); return fx.join('The edict goes up in every forum', favour(s, -10), pr ? 'The Princeps\' opinion +2' : ''); } },
+      { label: 'Enforce it with zeal. The arena will have its victims.', hint: () => 'The Princeps\' opinion +6; pietas +4; unrest grows in the province; the Christians will remember your name (−30)', blocked: (s) => (isChristian(s) ? 'You could not.' : null), effect: (s) => { s.player.command!.enforce = 3; s.flags.persecutor = 1; const pr = reigningPrinceps(s); if (pr) addOpinion(pr, 6); return fx.join('Informers are paid by the head', pietas(s, 4), favour(s, -30), pr ? 'The Princeps\' opinion +6' : ''); } },
+      { label: 'Post the edict, and look the other way.', hint: () => 'The Christians are grateful (+10); 2% a month: an informer writes to the emperor', effect: (s) => { s.player.command!.enforce = 1; return fx.join('The edict is posted where no one reads it', favour(s, 10)); } },
+      { label: 'Warn the bishop, and shield them.', hint: () => 'The Christians\' regard +25; standing in the Church +10; 4% a month: you are denounced to the emperor', effect: (s) => { s.player.command!.enforce = 0; return fx.join('A slave carries a message to the bishop the night before the edict is posted', favour(s, 25), merit(s, 10)); } },
+    ],
+  },
+  martyrs_arena: {
+    id: 'martyrs_arena', image: '🦁', title: () => 'The Martyrs',
+    valid: (s) => !!s.player.command && christianStatus(s) === 0,
+    text: (s, c) => `They bring them to your tribunal in ${where(c)}: a young mother of good family, still nursing; her slave girl; three men. Your officer reads the charge. You ask the question the law requires: "Are you a Christian?" Each answers "Christiana sum", "Christianus sum." Their families weep at the back of the hall. The crowd outside wants the games.${isChristian(s) ? '\n\nYou share their faith. You also sit in the governor\'s chair.' : ''}`,
+    options: [
+      { label: 'Let the sentence be carried out.', hint: () => 'Pietas +2; stress +8; the crowd is satisfied; the Christians remember; the blood of martyrs is the seed of the Church', effect: (s) => { s.flags.sawMartyrs = 1; rel(s).christians *= 1.004; return fx.join('They go into the arena singing, and the crowd falls strangely quiet', pietas(s, 2), fx.stress(s, 8), favour(s, -8)); } },
+      { label: 'Plead with them to burn a little incense and live.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 10))}: some recant; the rest die`, effect: (s) => { s.flags.sawMartyrs = 1; return fx.roll(s, fx.checkChance(s, 'oratory', 10)) ? fx.join('The men burn the incense, weeping. The mother will not', fx.stress(s, 5)) : fx.join('They thank you for your kindness and go to their deaths', fx.stress(s, 10)); } },
+      { label: 'Commute it: hard labour in the mines.', hint: () => 'The Christians\' regard +12; the Princeps\' opinion −3; the crowd is cheated', effect: (s) => { const pr = reigningPrinceps(s); if (pr) addOpinion(pr, -3); return fx.join('They are sent to the copper mines with their right eyes put out, as the edict allows. It is mercy, of a sort', favour(s, 12), fx.popularity(s, -2), pr ? 'The Princeps\' opinion −3' : ''); } },
+    ],
+  },
+  governor_denounced: {
+    id: 'governor_denounced', image: '✉', title: () => 'An Informer Writes to the Emperor',
+    valid: (s) => !!reigningPrinceps(s),
+    text: () => 'Your freedman has intercepted a copy of a letter to the palace: the governor, it says, protects the Christians, dines with their bishop and lets their churches stand while loyal provinces burn them. The writer is a local priest of the emperor\'s cult with an estate dispute in your court.',
+    options: [
+      { label: 'Make a show: arrest a few and send them to the arena.', hint: () => 'The danger passes; the Christians\' regard −15', effect: (s) => { if (s.player.command) s.player.command.enforce = 2; s.flags.sawMartyrs = 1; return fx.join('A few poor men die to keep you safe', favour(s, -15), fx.stress(s, 10)); } },
+      { label: 'Settle his estate dispute in his favour.', hint: () => '50%: he withdraws the letter; otherwise the Princeps\' opinion −8', effect: (s) => { if (rand(s) < 0.5) return 'The letter is never sent.'; const pr = reigningPrinceps(s); if (pr) addOpinion(pr, -8); return 'He takes the estate and sends the letter anyway. The Princeps\' opinion −8.'; } },
+      { label: 'Let him write.', hint: () => 'The Princeps\' opinion −12; dignitas −10; the Christians\' regard +5', effect: (s) => { const pr = reigningPrinceps(s); if (pr) addOpinion(pr, -12); return fx.join('A cold letter comes back from the palace', fx.dignitas(s, -10), favour(s, 5), 'The Princeps\' opinion −12'); } },
+    ],
+  },
+  army_sacrifice: {
+    id: 'army_sacrifice', image: '🦅', title: () => 'Sacrifice Before the Standards',
+    valid: (s) => !!s.player.soldier,
+    text: (s) => `On the emperor's birthday the whole legion parades before the standards, and the order has come: every man is to sacrifice, from the legate down to the last recruit. Those who refuse are to be stripped of their belts and thrown out of the army, or worse. Two men in your century are Christians; everyone knows it.${isChristian(s) ? ' So are you.' : ''}\n\n(A centurion named Marcellus once threw down his belt before the standards at Tingis and said he served only Christ. They cut off his head.)`,
+    options: [
+      { label: 'Sacrifice with the rest.', hint: (s) => (isChristian(s) ? 'You have lapsed and leave the Church; stress +20' : 'Nothing happens to you'), effect: (s) => { if (isChristian(s)) { lapse(s); return fx.join('You burn the incense with your eyes shut', fx.stress(s, 20)); } return 'You pour the wine and step back into line.'; } },
+      { label: 'Report sick that day.', hint: (s) => `Intrigue check ${pct(fx.checkChance(s, 'intrigue', 8))}; if caught, the officers' regard −15`, effect: (s) => { if (fx.roll(s, fx.checkChance(s, 'intrigue', 8))) return fx.join('The surgeon, a quiet man, writes you down with a fever', favour(s, 3)); s.player.soldier!.regard = clamp(s.player.soldier!.regard - 15, 0, 100); return 'The centurion has you dragged from your bunk. The officers\' regard −15.'; } },
+      { label: 'Report the Christians in your century.', hint: () => 'The officers\' regard +6; your tentmates\' bond −10', blocked: (s) => (isChristian(s) ? 'You could not.' : null), effect: (s) => { const sol = s.player.soldier!; sol.regard = clamp(sol.regard + 6, 0, 100); sol.bond = clamp(sol.bond - 10, 0, 100); return fx.join('Two men are flogged and thrown out of the camp', favour(s, -10), 'The officers\' regard +6', 'Bond −10'); } },
+      { label: 'Throw down your belt: "I serve Christ the King."', hint: () => 'Christians only. 35%: you are executed, a martyr; otherwise flogged and disgraced (regard −30), and the Church honours you (+30)', blocked: (s) => (isChristian(s) ? null : 'You are not a Christian.'), effect: (s) => {
+        if (rand(s) < 0.35) { s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))} was executed before the standards for refusing to sacrifice, a soldier-martyr.`); playerDies(s, ', beheaded before the standards, a soldier-martyr of Christ'); return 'The legate has no choice, he says.'; }
+        const sol = s.player.soldier!; sol.regard = clamp(sol.regard - 30, 0, 100); sol.bond = clamp(sol.bond + 8, 0, 100);
+        return fx.join('They flog you before the legion and leave you in the stockade, and then, unaccountably, let you go', merit(s, 30), 'Regard −30', 'Bond +8');
+      } },
+    ],
+  },
+  christian_soldiers: {
+    id: 'christian_soldiers', image: '🛡', title: () => 'Christians in the Legion',
+    valid: (s) => !!s.player.command,
+    text: () => 'Your tribunes report that a whole cohort will not sacrifice: Christians, recruited from the eastern towns, good soldiers every one. The edict says they are to be discharged in disgrace, or executed if they persist. There are stories of a legion from Egypt decimated in the Alps for the same refusal.',
+    options: [
+      { label: 'Discharge the refusers quietly, with their savings.', hint: () => 'Loyalty −3; the Christians\' regard +8', effect: (s) => { const c = s.player.command!; c.loyalty = clamp(c.loyalty - 3, 0, 100); return fx.join('Three hundred veterans walk out of the camp in silence', favour(s, 8), 'Loyalty −3'); } },
+      { label: 'Make an example of the ringleaders.', hint: () => 'The Princeps\' opinion +5; loyalty −8; the Christians\' regard −25', blocked: (s) => (isChristian(s) ? 'You could not.' : null), effect: (s) => { const c = s.player.command!; c.loyalty = clamp(c.loyalty - 8, 0, 100); const pr = reigningPrinceps(s); if (pr) addOpinion(pr, 5); s.flags.sawMartyrs = 1; return fx.join('Ten men are beheaded before the eagle', favour(s, -25), 'Loyalty −8', pr ? 'The Princeps\' opinion +5' : ''); } },
+      { label: 'Keep them, and report that the legion has sacrificed.', hint: () => 'Loyalty +4; the Christians\' regard +15; 15%: someone talks (the Princeps\' opinion −15)', effect: (s) => { const c = s.player.command!; c.loyalty = clamp(c.loyalty + 4, 0, 100); const parts = [favour(s, 15), 'Loyalty +4']; if (rand(s) < 0.15) { const pr = reigningPrinceps(s); if (pr) addOpinion(pr, -15); parts.push('A tribune writes to the palace. The Princeps\' opinion −15'); } return fx.join('The report goes to the palace; the cohort stays', ...parts); } },
+    ],
+  },
+  meet_christian: {
+    id: 'meet_christian', image: '🕊', title: () => 'An Encounter',
+    valid: (s) => !isChristian(s),
+    text: (_s, c) => ({
+      physician: 'Your son burns with fever for six days, and the physicians you pay give up. A Greek doctor from the Esquiline, a Christian, sits with the boy through the night, asks nothing for it, and the fever breaks at dawn. Before he goes he makes a small sign over the child: a cross.',
+      slave: 'A slave of your household is caught at a Christian meeting before dawn. Brought before you, she does not deny it or beg. She says she will serve you faithfully in everything but this, and that she prays for you every morning. You have never seen anyone so calm.',
+      plague: 'Plague in the city. The rich flee to the hills, the pagan priests shut the temples, and the bodies lie in the streets. The only people moving among the dying with water and bread are the Christians, who nurse their own and everyone else\'s, and bury the dead.',
+      martyrs: 'You cannot stop thinking about the martyrs: the way they went to their deaths, the young woman who forgave her executioner. A man who saw it too, a decurion of the town, comes to you quietly. He has begun to go to their meetings. Would you come and hear what their bishop says?',
+      neighbour: 'Your neighbour, a senator\'s widow of impeccable family, invites you to a reading in her house. It turns out to be a Christian gathering: a priest reads letters of Paul, there is bread and wine, and a collection for widows and prisoners. Half the guests are people you know.',
+    }[String(c.kind)] ?? 'You meet a Christian.'),
+    options: [
+      { label: 'Thank them, and think no more of it.', effect: () => 'Life goes on.' },
+      { label: 'Ask to learn what they believe.', hint: (s) => `You become a catechumen: instruction (Actions → The Gods), then baptism at Easter${christianStatus(s) <= 1 ? '. It is illegal and must be secret' : ''}`, effect: (s) => { s.flags.heardGospel = 1; s.flags.catechumen = 1; s.flags.instruction = 0; return fx.join('A priest signs your forehead with the cross and enrols you among the catechumens, the hearers who are taught before baptism', favour(s, 10)); } },
+      { label: 'Report them to the magistrates.', hint: () => 'The Christians\' regard −20; pietas +2', blocked: (s) => (christianStatus(s) >= 2 ? 'There is no law against them now.' : null), effect: (s) => fx.join('The magistrate thanks you, without enthusiasm', favour(s, -20), pietas(s, 2)) },
+    ],
+  },
+  easter_baptism: {
+    id: 'easter_baptism', image: '💧', title: () => 'The Easter Vigil',
+    valid: (s) => !isChristian(s) && !!s.flags.catechumen,
+    text: (s) => `The night before Easter. Since Lent you have fasted, been examined, exorcised, and taught the Creed and the Our Father. Now, in the dark, the bishop blesses the water. You will renounce Satan and all his works, go down naked into the font, be anointed with chrism, put on a white robe, and for the first time stay for the whole Mass and receive the Body of Christ.${christianStatus(s) === 0 ? '\n\nThe Church is being hunted. To be baptised now is to put your life in danger.' : christianStatus(s) === 1 ? '\n\nIt is still illegal. Your name will be in the church\'s book.' : ''}`,
+    options: [
+      { label: 'Go down into the water.', hint: (s) => `You become a Christian: no more sacrifices, priesthoods or emperor-worship${christianStatus(s) <= 1 ? '; anyone may denounce you' : ''}`, effect: (s) => { baptise(s); return fx.join('You come up out of the water into the light of the Easter candles, and the congregation sings', fx.stress(s, -25), fx.clients(s, 8), favour(s, 20)); } },
+      { label: 'Ask to wait until you are older, as many do.', hint: () => 'You stay a catechumen (the emperor Constantine was baptised on his deathbed)', effect: () => 'The bishop sighs and blesses you.' },
+      { label: 'Turn back.', effect: (s) => { delete s.flags.catechumen; return 'You leave before the vigil.'; } },
+    ],
+  },
+  christian_easter: {
+    id: 'christian_easter', image: '🕯', title: () => 'Easter',
+    valid: (s) => isChristian(s),
+    text: (s) => `The great feast. After the fast of Lent and the vigil, the Mass of the Resurrection: candles, the Alleluia sung again, the newly baptised in white.${christianStatus(s) <= 1 ? ' The congregation meets in a house behind the baths, with a boy at the door.' : ' The new basilica is packed to the doors.'}`,
+    options: [
+      { label: 'Keep the vigil and receive the Eucharist.', hint: () => 'Stress −12; standing in the Church +3', effect: (s) => fx.join(fx.stress(s, -12), merit(s, 3)) },
+      { label: 'Feed the poor of the congregation at your house.', hint: () => '−2,000 denarii; popularity +3; standing in the Church +5', blocked: (s) => (s.player.money < 2000 ? 'You need 2,000 denarii.' : null), effect: (s) => fx.join(fx.money(s, -2000), fx.popularity(s, 3), merit(s, 5), favour(s, 5)) },
+      { label: 'Host the bishop and the clergy at dinner.', hint: () => '−1,000 denarii; influence +3', blocked: (s) => (s.player.money < 1000 ? 'You need 1,000 denarii.' : null), effect: (s) => fx.join(fx.money(s, -1000), fx.influence(s, 3), merit(s, 2)) },
+    ],
+  },
+  martyr_relics: {
+    id: 'martyr_relics', image: '⛪', title: (_s, c) => `The Tomb of Saint ${c.saint}`,
+    valid: (s) => isChristian(s),
+    text: (_s, c) => `In the catacombs outside the walls, where the Christians bury their dead in galleries cut into the rock, pilgrims crowd around the tomb of the martyr ${c.saint}. They scratch prayers on the walls and lower cloths to touch the bones. The bishop says the saint deserves better: a church over the tomb, where the Mass can be said above the martyr's body.`,
+    options: [
+      { label: 'Build a basilica over the tomb.', hint: () => '−100,000 denarii; standing in the Church +20; the Christians\' regard +15; your name over the door', blocked: (s) => (s.player.money < 100_000 ? 'You need 100,000 denarii.' : null), effect: (s, c) => { (s.player.works ??= []).push({ kind: 'basilica', name: `Basilica of Saint ${c.saint}`, year: s.year }); s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))} built a basilica over the tomb of Saint ${c.saint}.`); return fx.join(fx.money(s, -100_000), merit(s, 20), favour(s, 15), fx.dignitas(s, 10)); } },
+      { label: 'Ask for a relic for your house chapel.', hint: () => '−3,000 denarii; stress −10; standing +4', blocked: (s) => (s.player.money < 3000 ? 'You need 3,000 denarii.' : null), effect: (s, c) => fx.join(fx.money(s, -3000), `A fragment of cloth that touched the bones of Saint ${c.saint} goes into a silver box in your house`, fx.stress(s, -10), merit(s, 4)) },
+      { label: 'Leave it to the bishop.', effect: () => 'Others will build it.' },
+    ],
+  },
+  papal_election: {
+    id: 'papal_election', image: '🗝', title: () => 'The See of Peter',
+    valid: (s) => churchRank(s) === 4,
+    text: (s) => `The bishop of Rome is dead. The clergy and people of the city must choose his successor: the heir of Peter, to whom Christ gave the keys, first among the bishops of the world. The bishops of Italy have come to consecrate him. Your name is shouted in the streets, with two others${christianStatus(s) === 0 ? ' (and in a persecution the bishop of Rome is the first man the police look for)' : ''}.`,
+    options: [
+      { label: 'Let your name go forward.', hint: (s) => `${pct(papalOdds(s))}: you are chosen bishop of Rome`, effect: (s) => {
+        if (rand(s) < papalOdds(s)) { s.flags.churchRank = 5; s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))} was chosen bishop of Rome, successor of Saint Peter.`); log(s, `${shortName(player(s))} is consecrated bishop of Rome.`, 'event'); return fx.join('Holy Father, they call you: papa. You take your seat in the cathedra of Peter', fx.influence(s, 25), fx.dignitas(s, 40), fx.clients(s, 50)); }
+        return 'The people choose another. You kneel to kiss his ring.';
+      } },
+      { label: 'Decline: your own church needs you.', effect: (s) => merit(s, 5) },
+    ],
+  },
+};
+
+export function papalOdds(s: GameState): number {
+  const pc = player(s);
+  return clamp(0.15 + stat(pc, 'oratory') * 0.012 + stat(pc, 'intrigue') * 0.008 + s.player.influence / 1500 + (s.flags.confessor ? 0.15 : 0) - (s.flags.traditor ? 0.3 : 0), 0.05, 0.7);
+}
+
+Object.assign(EVENTS, FAITH_EVENTS);
+
+// ————————————————— Policy —————————————————
+
+/** What a change of the law does to the Empire, at once. */
+export function policyShock(s: GameState, from: ChristianStatus, to: ChristianStatus): string {
+  const share = rel(s).christians;
+  const parts: string[] = [];
+  const d = to - from;
+  if (d > 0) {
+    // the old Rome resents it, more the fewer the Christians are
+    const weak = Math.max(0, 1 - share / 40);
+    s.world.stability = clamp(s.world.stability - Math.round(d * 4 * weak), 0, 100);
+    parts.push(`Stability −${Math.round(d * 4 * weak)}`, pax(s, -Math.round(d * 4 * weak)), fx.standing(s, 'optimates', -d * 4), favour(s, d * 15));
+    s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) - Math.round(d * 3 * weak), 0, 100);
+    s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) - d * 3, 0, 100);
+    if (weak > 0) parts.push(`The legions' loyalty −${Math.round(d * 3 * weak)}`, `The Senate's favour −${d * 3}`);
+  } else {
+    const strong = share / 10;
+    s.world.stability = clamp(s.world.stability - Math.round(-d * 2 * strong), 0, 100);
+    parts.push(`Stability −${Math.round(-d * 2 * strong)}`, pax(s, 3), favour(s, d * 20), fx.standing(s, 'optimates', 2));
+  }
+  return fx.join(...parts);
+}
+
+function petitionOdds(s: GameState, toward: 'tolerate' | 'persecute'): number {
+  const pr = reigningPrinceps(s);
+  if (!pr) return 0;
+  const pc = player(s);
+  const share = rel(s).christians;
+  let p = 0.04 + pr.opinion / 300 + stat(pc, 'oratory') * 0.012 + s.player.influence / 2500 + (pc.currentOffice === 'consul' ? 0.15 : 0) + (rankOf(s, pc) >= 4 ? 0.05 : 0);
+  if (toward === 'tolerate') p += share / 80 + (pr.traits.includes('pious') ? -0.1 : 0) + (pr.traits.includes('generous') || pr.traits.includes('scholarly') || pr.traits.includes('epicurean') ? 0.06 : 0) + (pr.hist === 'constantine' ? 0.4 : 0);
+  else p += (pr.traits.includes('pious') ? 0.15 : 0) + (pr.traits.includes('wrathful') ? 0.08 : 0) - share / 100 + (rel(s).pax < 40 ? 0.1 : 0) + (pr.hist === 'constantine' ? -0.5 : 0);
+  return clamp(p, 0.02, 0.8);
+}
+
+const notChristianYet = (s: GameState) => (!imperial(s) || rel(s).christians < 0.2 ? 'There are hardly any Christians yet.' : null);
+
+ACTIONS.push(
+  {
+    id: 'choose_patron', name: 'Choose a Patron', category: 'religion',
+    desc: 'A god (or, for a Christian, a saint) to whom your house looks first: a shrine in the atrium, a feast day kept, prayers before every venture.',
+    visible: (s) => !s.gameOver,
+    blocked: (s) => (absMonth(s) - (rel(s).patronAt ?? -1e6) < 60 ? 'You chose a patron less than five years ago.' : null),
+    arg: { kind: 'route', label: 'Which patron?', options: (s) => patronsFor(s).map((p) => ({ value: p.id, label: `${p.name}${patron(s) === p.id ? ' (yours)' : ''}`, detail: `${p.desc} Effect: ${p.effect}.`, disabled: patron(s) === p.id ? 'Already yours' : undefined })) },
+    run: (s, arg) => {
+      const p = PATRONS[arg ?? ''];
+      if (!p) return 'Nothing happens.';
+      const r = rel(s);
+      r.patron = p.id;
+      r.patronAt = absMonth(s);
+      return p.christian ? fx.join(`You take ${p.name} as the patron of your house and keep a lamp before the image`, `Effect: ${p.effect}`) : fx.join(`A shrine to ${p.name} in the atrium, and a white victim at the altar`, pietas(s, 3), `Effect: ${p.effect}`);
+    },
+  },
+  {
+    id: 'attend_instruction', name: 'Attend Instruction', category: 'religion',
+    desc: 'As a catechumen you leave the Mass after the readings and the sermon, and are taught apart: the Creed, the Our Father, the commandments, with exorcisms and anointings. At Easter, the font.',
+    visible: (s) => !!s.flags.catechumen && !isChristian(s) && !s.player.soldier,
+    blocked: (s) => (absMonth(s) - (s.flags.instructAt ?? -1e6) < 1 ? 'Once a month.' : null),
+    run: (s) => {
+      s.flags.instructAt = absMonth(s);
+      s.flags.instruction = (s.flags.instruction ?? 0) + 1;
+      const n = s.flags.instruction;
+      const risk = christianStatus(s) === 0 && rand(s) < 0.05;
+      if (risk) s.pending.push({ eventId: 'christian_denounced', ctx: {} });
+      return fx.join(`Lesson ${n}: ${['the one God, maker of heaven and earth', 'Christ, born of the Virgin Mary, crucified under Pontius Pilate', 'the resurrection of the body', 'the Our Father, word by word', 'the commandments, and what you must give up', 'the sacraments of the Church'][(n - 1) % 6]}`, fx.stress(s, -3), n >= 4 ? 'You are ready for baptism at Easter (April)' : `${4 - n} more before you can be baptised`, risk ? 'Someone saw you go in' : '');
+    },
+  },
+  {
+    id: 'aid_christians', name: 'Help the Christians', category: 'religion',
+    desc: 'Christian or not, you can help them: alms for their poor, a roof for a hunted priest, a word in the right ear. They remember their friends, and so do their enemies.',
+    visible: (s) => imperial(s) && rel(s).christians >= 0.2 && christianStatus(s) <= 2 && !s.player.soldier,
+    blocked: notChristianYet,
+    arg: {
+      kind: 'route', label: 'How?', options: (s) => [
+        { value: 'alms', label: 'Give to their poor and their prisoners (3,000 denarii)', detail: 'The Christians\' regard +6; a small risk of talk if they are being hunted.', disabled: s.player.money < 3000 ? 'You need 3,000 denarii.' : undefined },
+        { value: 'shelter', label: 'Hide a hunted priest in your house', detail: 'Only in a persecution. The Christians\' regard +18; standing in the Church +8; 15%: you are discovered.', disabled: christianStatus(s) !== 0 ? 'No one is being hunted.' : undefined },
+        { value: 'quash', label: 'Quash the charges against them in Rome (10 influence)', detail: 'Senators only, when they are illegal. The Christians\' regard +12; 20%: the Princeps hears of it (opinion −6).', disabled: !player(s).senator ? 'Senators only.' : christianStatus(s) >= 2 ? 'There are no charges to quash.' : s.player.influence < 10 ? 'You need 10 influence.' : undefined },
+      ],
+    },
+    run: (s, arg) => {
+      const hunted = christianStatus(s) === 0;
+      if (arg === 'alms') { const parts = [fx.money(s, -3000), favour(s, 6), merit(s, 3)]; if (hunted && rand(s) < 0.05) { s.pending.push({ eventId: isChristian(s) ? 'christian_denounced' : 'court_suspicion', ctx: {} }); parts.push('Someone talks'); } return fx.join('The deacons distribute it at night', ...parts); }
+      if (arg === 'shelter') { const parts = [favour(s, 18), merit(s, 8)]; if (rand(s) < 0.15) { s.pending.push({ eventId: isChristian(s) ? 'christian_denounced' : 'court_suspicion', ctx: {} }); parts.push('A slave sells the secret to an informer'); } return fx.join('A priest sleeps in your granary for a month, and says Mass for your household at dawn', ...parts); }
+      if (arg === 'quash') { s.player.influence -= 10; const parts = ['Influence −10', favour(s, 12)]; if (rand(s) < 0.2) { const pr = reigningPrinceps(s); if (pr) addOpinion(pr, -6); parts.push('The Princeps hears of it. His opinion −6'); } return fx.join('Three accusations die in the prefect\'s office', ...parts); }
+      return 'Nothing happens.';
+    },
+  },
+  {
+    id: 'petition_religion', name: 'Move the Senate on the Christians', category: 'religion',
+    desc: 'The Senate cannot make religious law under the Principate, but it can petition the Princeps, and a consul presiding can make the petition hard to refuse. Ask him to end the persecution and tolerate the Christians, or to enforce the old laws against them.',
+    visible: (s) => imperial(s) && player(s).senator && !!reigningPrinceps(s) && rel(s).christians >= 0.2,
+    blocked: (s) => (absMonth(s) - (s.flags.petitionAt ?? -1e6) < 24 ? 'You petitioned the Princeps less than two years ago.' : !s.player.inRome ? 'You must be in Rome.' : null),
+    odds: (s) => petitionOdds(s, christianStatus(s) <= 1 ? 'tolerate' : 'persecute'),
+    arg: {
+      kind: 'route', label: 'Petition for…', options: (s) => {
+        const st = christianStatus(s);
+        return [
+          { value: 'tolerate', label: st === 0 ? 'An end to the persecution' : 'Toleration: let them worship openly', detail: `${pct(petitionOdds(s, 'tolerate'))} chance. ${player(s).currentOffice === 'consul' ? 'As consul presiding, your motion carries great weight. ' : ''}If he refuses, his opinion −8.`, disabled: st >= 2 ? 'They are already tolerated.' : undefined },
+          { value: 'persecute', label: st >= 2 ? 'Revoke their toleration' : 'Enforce the laws: an edict against them', detail: `${pct(petitionOdds(s, 'persecute'))} chance. If he refuses, his opinion −6. The Christians will hate you.`, disabled: st === 0 ? 'They are already persecuted.' : isChristian(s) ? 'You could not.' : undefined },
+        ];
+      },
+    },
+    run: (s, arg) => {
+      s.flags.petitionAt = absMonth(s);
+      const pr = reigningPrinceps(s)!;
+      const st = christianStatus(s);
+      if (arg === 'tolerate') {
+        const p = petitionOdds(s, 'tolerate');
+        if (rand(s) < p) { const to: ChristianStatus = st === 0 ? 1 : 2; setStatus(s, to); s.player.houseHistory.push(`${yl(s)}: on the motion of ${shortName(player(s))}, the Princeps ${to === 1 ? 'ended the persecution' : 'granted the Christians toleration'}.`); log(s, `On a petition of the Senate, the Princeps ${to === 1 ? 'ends the persecution of the Christians' : 'grants the Christians the right to worship openly'}.`, 'politics'); return fx.join(`${shortName(pr)} agrees`, favour(s, 30), merit(s, 15), fx.dignitas(s, 15), fx.standing(s, 'optimates', -4)); }
+        addOpinion(pr, -8); return fx.join(`${shortName(pr)} refuses, coldly`, 'His opinion −8', favour(s, 8));
+      }
+      const p = petitionOdds(s, 'persecute');
+      if (rand(s) < p) { setStatus(s, st >= 2 ? 1 : 0); delete s.flags.libellus; s.flags.persecutor = 1; log(s, st >= 2 ? 'The Princeps withdraws the Christians\' right to worship.' : 'The Princeps issues an edict against the Christians: every man is to sacrifice.', 'politics'); return fx.join(`${shortName(pr)} agrees`, favour(s, -40), pietas(s, 5), fx.standing(s, 'optimates', 4)); }
+      addOpinion(pr, -6); return fx.join(`${shortName(pr)} will not hear of it`, 'His opinion −6', favour(s, -10));
+    },
+  },
+  {
+    id: 'religious_edict', name: 'Edict on the Christians', category: 'religion',
+    desc: 'You are Princeps: the law of the gods is yours to make. Hunt the Christians, ignore them, tolerate them, favour them, or make theirs the religion of Rome. History need not wait for Constantine; but a Rome that is not ready will make you pay.',
+    visible: (s) => s.princepsId === s.playerId && s.year >= 40,
+    blocked: (s) => (absMonth(s) - (s.flags.edictAt ?? -1e6) < 12 ? 'You issued an edict on religion within the year.' : null),
+    arg: {
+      kind: 'route', label: 'The Christians shall be…', options: (s) => {
+        const st = christianStatus(s);
+        const share = rel(s).christians;
+        return ([0, 1, 2, 3, 4] as ChristianStatus[]).map((v) => ({
+          value: String(v), label: `${STATUS_NAMES[v]}${v === st ? ' (now)' : ''}`,
+          detail: `${['Every man to sacrifice, the churches burned.', 'Criminal in law, not sought out.', 'Free to worship and own churches.', 'Favoured: basilicas, privileges for the clergy.', 'The religion of the state; the temples close.'][v]} ${v > st ? `With ${shareText(share)} of the Empire Christian, the old Rome will resist${share < 20 ? ' bitterly' : ''}.` : v < st ? `Turning on ${share < 1 ? 'a few' : shareText(share)} of your subjects will cost stability.` : ''}`,
+          disabled: v === st ? 'Already the law.' : v === 4 && st < 3 ? 'Favour the Church first.' : v === 0 && isChristian(s) ? 'You could not.' : undefined,
+        }));
+      },
+    },
+    run: (s, arg) => {
+      const to = Number(arg) as ChristianStatus;
+      const from = christianStatus(s);
+      s.flags.edictAt = absMonth(s);
+      setStatus(s, to);
+      if (to === 0) { delete s.flags.libellus; s.flags.persecutor = 1; }
+      s.player.houseHistory.push(`${yl(s)}: the Princeps ${shortName(player(s))} decreed that the Christians be ${STATUS_NAMES[to].toLowerCase()}.`);
+      log(s, `EDICT: the Christians are now ${STATUS_NAMES[to].toLowerCase()}.`, 'politics');
+      return fx.join(`The edict is posted in every city of the Empire: the Christians are now ${STATUS_NAMES[to].toLowerCase()}`, policyShock(s, from, to));
+    },
+  },
+  {
+    id: 'state_cult', name: 'The High God of Rome', category: 'religion',
+    desc: 'Jupiter of the Capitol, the Unconquered Sun of the armies, or the God of the Christians: whom does the Princeps honour first, on the coins and in the processions?',
+    visible: (s) => s.princepsId === s.playerId && s.year >= 40,
+    blocked: (s) => (absMonth(s) - (s.flags.cultAt ?? -1e6) < 24 ? 'You changed the high god of Rome within two years.' : null),
+    arg: {
+      kind: 'route', label: 'The high god of Rome', options: (s) => {
+        const cur = rel(s).stateCult ?? 'gods';
+        return [
+          { value: 'gods', label: 'Jupiter and the gods of the Capitol', detail: 'The gods who made Rome great. Pietas and the Senate approve.', disabled: cur === 'gods' ? 'Already.' : undefined },
+          { value: 'sol', label: 'Sol Invictus, the Unconquered Sun', detail: 'One high god whom every soldier and every province can honour. The legions\' loyalty +6.', disabled: cur === 'sol' ? 'Already.' : s.year < 218 ? 'His cult has not yet come to Rome.' : undefined },
+          { value: 'christ', label: 'Christ', detail: 'The God of the Christians as the God of Rome. Requires that the Christians be favoured; the old aristocracy will never forgive you.', disabled: cur === 'christ' ? 'Already.' : christianStatus(s) < 3 ? 'Favour the Church first.' : undefined },
+        ];
+      },
+    },
+    run: (s, arg) => {
+      const r = rel(s);
+      s.flags.cultAt = absMonth(s);
+      const to = (arg ?? 'gods') as 'gods' | 'sol' | 'christ';
+      r.stateCult = to;
+      if (to === 'gods') return fx.join('The great sacrifice on the Capitol is renewed', pietas(s, 6), pax(s, 6), fx.standing(s, 'optimates', 3));
+      if (to === 'sol') { s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) + 6, 0, 100); return fx.join('The coins show the radiate Sun, "companion of the emperor"', 'The legions\' loyalty +6', pax(s, -2)); }
+      if (christianStatus(s) < 4) { const from = christianStatus(s); setStatus(s, 4); return fx.join('The labarum, Christ\'s monogram on a purple banner, goes before the emperor', policyShock(s, from, 4)); }
+      return 'Christ is the God of Rome.';
+    },
+  },
+  {
+    id: 'pilgrimage', name: 'Pray at the Tomb of Peter', category: 'religion',
+    desc: 'Walk out across the Tiber to the Vatican hill, where the apostle Peter is buried among the tombs beside Nero\'s circus, and pray at the shrine.',
+    visible: (s) => isChristian(s) && s.player.inRome && !s.player.soldier,
+    blocked: (s) => (absMonth(s) - (s.flags.pilgrimAt ?? -1e6) < 12 ? 'Once a year.' : null),
+    run: (s) => {
+      s.flags.pilgrimAt = absMonth(s);
+      const open = christianStatus(s) >= 3;
+      const parts = [fx.stress(s, -12), merit(s, 4)];
+      if (christianStatus(s) === 0 && rand(s) < 0.08) { s.pending.push({ eventId: 'christian_denounced', ctx: {} }); parts.push('You were followed'); }
+      return fx.join(open ? 'You kneel in the vast new basilica of Saint Peter, among pilgrims from Gaul and Syria' : 'You find the little shrine among the tombs, its wall covered with scratched prayers: "Peter, pray for us"', ...parts);
+    },
+  },
+);

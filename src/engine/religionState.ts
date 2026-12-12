@@ -1,4 +1,5 @@
 // Religion state and pure helpers (no event imports, so military, elections and turn can use them).
+import { PATRONS, christianStatus, patronBattle } from './faithState';
 import type { GameState, Religion } from './types';
 import { absMonth } from './courts';
 
@@ -51,6 +52,8 @@ export function battleReligion(s: GameState): { total: number; parts: [string, n
   const now = absMonth(s);
   if (r.auspices && now - r.auspices.at <= 2) parts.push([r.auspices.good ? 'Favourable auspices' : 'You fought against the auspices', r.auspices.good ? 0.06 : -0.05]);
   if (r.vow && !r.vow.won) parts.push([`Your vow of a temple to ${r.vow.god}`, 0.04]);
+  const pb = patronBattle(s);
+  if (pb && r.patron) parts.push([`Your patron, ${PATRONS[r.patron].name}`, pb]);
   return { total: parts.reduce((a, p) => a + p[1], 0), parts };
 }
 
@@ -61,6 +64,14 @@ export function electionReligion(s: GameState): [string, number][] {
   const pv = r.pietas < 20 ? -2 : r.pietas >= 50 ? Math.min(4, 1 + Math.floor((r.pietas - 50) / 15)) : 0;
   if (pv) out.push([pv > 0 ? 'Your reputation for piety' : 'Whispers that you neglect the gods', pv]);
   if (r.omen && r.omen.year === s.year) out.push([r.omen.good ? 'The haruspices read favourable omens' : 'The haruspices found the omens dark', r.omen.good ? 3 : -3]);
+  if (r.patron === 'jupiter') out.push(['Jupiter, your patron', 2]);
+  // when the Christians are many and the law lets them be seen, they vote for their friends
+  const st = christianStatus(s), fav = r.favour ?? 0;
+  if (r.christians >= 5 && st >= 2) {
+    const w = Math.min(5, Math.round((r.christians / 10) * (isChristian(s) ? 1 : fav / 50) * (st >= 3 ? 1.5 : 1)));
+    if (w) out.push([w > 0 ? 'The Christians are for you' : 'The Christians remember what you did', w]);
+  }
+  if (st >= 3 && isChristian(s) && r.christians < 30) out.push(['The old families distrust a Christian', -2]);
   return out;
 }
 

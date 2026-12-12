@@ -6,6 +6,7 @@ import { chance, clamp, rand, randInt } from './rng';
 import {
   addOpinion, addRelation, age, debtorSenators, fmtMoney, lawEnacted, log, player, rankOf, shortName, stat, STAT_NAMES, propertyValue, gentes } from './util';
 import { PROPERTY_TYPES } from '../data/world';
+import { patronGrowth } from './faithState';
 import * as fx from './effects';
 import { eligibility } from './elections';
 import { evidenceAgainst, prosecutionTargets, scheduleTrial } from './courts';
@@ -44,6 +45,7 @@ export function growthChance(s: GameState, k: StatKey): number {
   let p = 0.66 - v * 0.045;
   if (pc.traits.includes('diligent')) p += 0.08;
   if (pc.traits.includes('lazy')) p -= 0.08;
+  p += patronGrowth(s, k);
   if (age(s, pc) > 50) p -= 0.15;
   // diminishing returns for studying the same thing every month
   const last = s.player.lastStudy[k];

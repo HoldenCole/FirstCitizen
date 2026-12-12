@@ -36,7 +36,6 @@ describe('the Christian centuries', () => {
     const d = createNewGame({ praenomen: 'Gaius', nomen: 'Vibius', background: 'nobilis', seed: 3, scenario: 'decius' });
     expect(d.flags.persecution).toBe(1);
     expect(d.world.wars.some((w) => w.hist === 'goths')).toBe(true);
-    expect(d.pending.some((e) => e.eventId === 'intro_faith')).toBe(true);
     expect(d.people[d.princepsId!].hist).toBe('decius');
     const c = createNewGame({ praenomen: 'Gaius', nomen: 'Vibius', background: 'nobilis', seed: 3, scenario: 'constantine' });
     expect(c.flags.toleration).toBe(1);
@@ -73,7 +72,7 @@ describe('the Christian centuries', () => {
     const ranks: number[] = [];
     let confessors = 0, martyrs = 0, nicaea = 0;
     for (let seed = 1; seed <= 6; seed++) {
-      const s = createNewGame({ praenomen: 'Gaius', nomen: 'Vibius', background: 'novus', seed: 10 + seed, scenario: seed % 2 ? 'constantine' : 'diocletian' });
+      const s = createNewGame({ praenomen: 'Gaius', nomen: 'Vibius', background: 'novus', seed: 10 + seed, scenario: seed % 2 ? 'constantine' : 'diocletian', faith: 'christian' });
       for (let m = 0; m < 12 * 25 && !s.gameOver; m++) {
         christianMonth(s);
       }

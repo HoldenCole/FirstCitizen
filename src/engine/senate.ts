@@ -16,7 +16,6 @@ export function lawAvailable(s: GameState, id: string): { ok: boolean; why?: str
   const l = LAWS[id];
   if (lawEnacted(s, id)) return { ok: false, why: 'Already in force.' };
   if (!lawOfAge(l, s.year, s.era)) return { ok: false, why: 'Not a law of this age.' };
-  if (id.startsWith('edictum_') && s.princepsId !== s.playerId) return { ok: false, why: 'Only the Princeps issues edicts on the gods.' };
   if (l.requires && !l.requires.every((r) => lawEnacted(s, r))) return { ok: false, why: `Requires ${l.requires.map((r) => LAWS[r].name).join(', ')}.` };
   if (l.excludes && l.excludes.some((r) => lawEnacted(s, r))) return { ok: false, why: 'Conflicts with a law in force.' };
   if (l.when && !l.when(s.world)) return { ok: false, why: 'Circumstances do not yet call for it.' };
@@ -723,16 +722,12 @@ export function enactMotion(s: GameState, m: Motion): void {
       s.families[s.playerFamilyId].prestige += 2;
     }
     adjustPowerBalance(s, l.stance);
-    // the edicts on the Christians cancel each other
-    if (m.lawId === 'edictum_persecutionis') { s.laws = s.laws.filter((x) => x.id !== 'edictum_tolerantiae'); s.flags.persecution = 1; s.flags.toleration = 0; }
-    if (m.lawId === 'edictum_tolerantiae') { s.laws = s.laws.filter((x) => x.id !== 'edictum_persecutionis'); s.flags.persecution = 0; s.flags.toleration = 1; }
     if (m.lawId === 'lex_gabinia') {
       s.flags.gabiniaCommander = byPlayer ? 1 : 0;
     }
   } else if (m.kind === 'repeal' && m.lawId) {
     const l = LAWS[m.lawId];
     s.laws = s.laws.filter((x) => x.id !== m.lawId);
-    if (m.lawId === 'edictum_persecutionis') s.flags.persecution = 0;
     // partially reverse
     applyWorldDeltas(s, l.onEnact, -0.6);
     if (byPlayer) {

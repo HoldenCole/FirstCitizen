@@ -12,6 +12,7 @@ import { absMonth } from './courts';
 import { playerDies } from './family';
 import { PROVINCES } from '../data/world';
 import { CULTS, COLLEGES, christianShare, collegeOf, isChristian, rel, type College } from './religionState';
+import { GROWTH, christianStatus } from './faithState';
 import * as fx from './effects';
 
 const pending = (s: GameState, id: string) => s.pending.some((e) => e.eventId === id);
@@ -53,7 +54,13 @@ export function religionMonthly(s: GameState): void {
   r.pax = clamp(r.pax + (55 - r.pax) * 0.02 + (pc.currentOffice === 'pontifex_maximus' ? 0.4 : 0), 0, 100);
   // piety fades unless renewed
   r.pietas = clamp(r.pietas - 0.35, 0, 100);
-  if (s.month === 0) r.christians = Math.min(90, christianShare(s.year) * (s.flags.persecution ? 0.8 : 1) * (s.flags.edictMilan ? 1 + Math.min(1.5, (s.year - 312) * 0.04) : 1));
+  // the Church grows about 3.4% a year, faster or slower with the law (history's curve when nothing changes)
+  if ((s.era === 'principate' || s.era === 'civil_war') && s.year >= 33) {
+    if (r.christians <= 0) r.christians = christianShare(s.year);
+    const st = christianStatus(s);
+    // an emperor's favour brings converts of convenience on top: office-seekers, courtiers, whole households
+    r.christians = Math.min(92, r.christians * Math.pow(1 + 0.034 * GROWTH[st], 1 / 12) + (st === 3 ? 0.06 : st === 4 ? 0.2 : 0) / 12);
+  }
   if (r.pietas < 15 && !isChristian(s)) r.pietas = 15; // a baseline of household rites
 
   // prodigies
@@ -384,10 +391,11 @@ ACTIONS.push(
       r.cults.push(c.id);
       s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))} was initiated into ${c.name.toLowerCase()}.`);
       if (c.id === 'christ') {
-        const pc = player(s);
-        const lost = (['pontifex', 'augur', 'xvvir', 'epulo'] as const).filter((t) => pc.traits.includes(t));
-        pc.traits = pc.traits.filter((t) => !lost.includes(t as College));
-        return fx.join('You are baptised at dawn in a house by the Tiber', fx.stress(s, -25), fx.clients(s, 10), lost.length ? 'You resign your priesthood' : '', 'You can no longer sacrifice or take part in the emperor\'s cult');
+        // not yet baptised: first the catechumenate, then the font at Easter
+        r.cults = r.cults.filter((x) => x !== 'christ');
+        s.player.houseHistory.pop();
+        s.flags.heardGospel = 1; s.flags.catechumen = 1; s.flags.instruction = 0;
+        return fx.join('A priest signs your forehead with the cross and enrols you among the catechumens', 'Attend instruction (Actions → The Gods); you can be baptised at the Easter vigil after four lessons');
       }
       if (c.id === 'bacchus') return fx.join(fx.stress(s, -15), fx.popularity(s, 3), fx.standing(s, 'optimates', -2));
       if (c.id === 'isis') return fx.join(fx.stress(s, -15), fx.health(s, 5), pietas(s, 3));
@@ -423,6 +431,6 @@ function priestOdds(s: GameState, c: College): number {
 
 function availableCults(s: GameState) {
   const r = rel(s);
-  return Object.values(CULTS).filter((c) => !c.soldier && s.year >= c.from && (c.to === undefined || s.year <= c.to) && !r.cults.includes(c.id) && !isChristian(s) && (!c.empire || s.era === 'principate' || s.year > 0));
+  return Object.values(CULTS).filter((c) => !c.soldier && s.year >= c.from && (c.to === undefined || s.year <= c.to) && !r.cults.includes(c.id) && !isChristian(s) && !(c.id === 'christ' && s.flags.catechumen) && (!c.empire || s.era === 'principate' || s.year > 0));
 }
 

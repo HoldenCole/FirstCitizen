@@ -296,3 +296,19 @@ By background (careerist), the share reaching consul: patrician 80%, nobilis 100
 **Checks:** 13 test files and 25 tests pass. Save version 9 (the results board, your works and the Senate divisions are new optional fields). The balance is unchanged: no rule changed.
 
 **Re-scored audit:** UI 6 → 7/10.
+
+## Round 14: Phase 15 (faith and the state), quality pass
+
+**What changed:** Christianity became a choice and a policy. Born pagan or Christian by year, birthplace and law (or chosen); conversion through a meeting, instruction and an Easter baptism; a five-step religious policy (persecuted → the Church of the Empire) that history moves unless the player moves it first; alms, shelter and quashed denunciations for anyone, petitions for senators, edicts and the state's high god for a Princeps; the governor's and the soldier's dilemmas under a persecution; patron gods and saints; relics, pilgrimage and the Church career up to Bishop of Rome. The Senate's edicts on religion were removed: the policy belongs to the Princeps.
+
+**Checks:** 14 test files and 31 tests pass (new: `tests/faith.test.ts`: birth odds, start statuses, an emperor's edict, a governor's enforcement, the catechumenate, a patron). Playwright: the new-game faith picker in AD 303 ("As fate wills (7% Christian)" for an Italian), the Faith and the State, Church and Patron cards, the faith actions, and a player Princeps in AD 98 issuing the edict, with no page errors. Save version 10.
+
+**Bugs found and fixed:**
+- The edict picker said "0.0% of the Empire Christian" in AD 98. Small shares now read "under 0.1%" everywhere.
+- Old saves could hold the removed Senate edicts as laws in force; the migration drops any law that no longer exists.
+
+**Balance (SIM_N=5):** careerist 90/85/65% (consul at 46.8); demagogue 80/75/35; merchant 90/75/50; warlord 95/90/55; random 95/90/40. Within the targets; the bots play the Republic, where nothing in the faith system runs.
+
+**Open:** bots do not use the faith features; no Christian faction in the Senate yet; Julian and the last pagans.
+
+**Re-scored audit:** religion 8 → 9/10.
