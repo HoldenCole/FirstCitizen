@@ -75,6 +75,7 @@ export function endWar(s: GameState, war: War, won: boolean): void {
     if (cmd && cmd.province === war.province) {
       log(s, `VICTORY: the war against ${war.name} in ${prov.name} is won under your command!`, 'good');
       s.flags.wonWarAsCommander = 1;
+      s.sflags.lastWonWar = war.province;
       cmd.war = undefined;
       const vow = religionWarEnded(s, true);
       if (vow) log(s, vow, 'event');

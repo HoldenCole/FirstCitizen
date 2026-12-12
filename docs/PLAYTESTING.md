@@ -312,3 +312,25 @@ By background (careerist), the share reaching consul: patrician 80%, nobilis 100
 **Open:** bots do not use the faith features; no Christian faction in the Senate yet; Julian and the last pagans.
 
 **Re-scored audit:** religion 8 → 9/10.
+
+## Round 15: Phase 16 (decisions), quality pass
+
+**What changed:** a Decisions tab, after the decisions of grand strategy games: rare and weighty choices that cost no actions, each with its requirements shown as a checklist, its cost and its odds. There are 41 decisions in three groups:
+- **Great decisions (12):** the Rubicon, the pact of three, colonies, the edict and the high god, Father of the Fatherland, dictator for life, a living god, dividing the Empire, a new capital, restoring the Republic, the Praetorian Prefect.
+- **Your life and house (15):** an earned name, the will, commentaries, a tomb, descent from a god, going over to the plebs, emancipation, divorce, leaving before the verdict, a Roman death, a vow of vengeance, and four moved actions.
+- **The Roman year (15):** small, recurring choices.
+
+Eight one-off actions moved here (bots still take them as actions). Locked great decisions of the Republic are visible from the first month, so a young player can see what to aim for.
+
+**Checks:** 15 test files and 41 tests pass (new: `tests/decisions.test.ts`, 10 tests: no action spent and cooldowns; the earned name; the will carried out at death; a patrician tribune after going over to the plebs; an emancipated son disinherited; the pact of three worth +8 in the consular elections; a Princeps restoring the Republic and the Republic electing consuls 30 months later; the great decisions' requirements; a Roman death passing the estate). Playwright: the tab for a young man and for a doctored consular aged 45 (the pact, the colony and the Rubicon with their checklists, the earned name Africanus taken), the Actions tab without the moved actions, and an iPhone 13 layout, with no page errors. Save version 11.
+
+**Bugs found and fixed:**
+- The pact of three read as "already in force" in every BC game: a month count is negative before Christ, and "no pact" was compared as month 0.
+- A 16-year-old could not make a will (minimum age 18), so a test was silently doing nothing. It now checks the result text.
+- The pact's partner search scanned every man in Rome each month in bot games. It runs only once you otherwise qualify (now 60 ms for a 60-year game).
+
+**Balance (SIM_N=5):** careerist 90/85/65% (consul at 46.8); demagogue 80/75/35; merchant 90/75/50; warlord 95/90/55; random 95/90/40. Identical to Round 14: bots take no decisions, and nothing in force without them rolls dice.
+
+**Open:** bots that take decisions; decisions for a soldier in the ranks.
+
+**Re-scored audit:** UI 7 → 8/10.

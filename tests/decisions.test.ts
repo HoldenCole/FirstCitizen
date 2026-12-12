@@ -1,0 +1,138 @@
+import { describe, expect, it } from 'vitest';
+import '../src/engine/game';
+import { endMonth } from '../src/engine/game';
+import { createNewGame } from '../src/engine/newgame';
+import { resolveEvent } from '../src/engine/events';
+import { DECISIONS, MOVED_ACTIONS, decisionBlocked, decisionReqs, takeDecision, visibleDecisions } from '../src/engine/decisions';
+import { eligibility, candidateScore } from '../src/engine/elections';
+import { currentHeir, playerDies } from '../src/engine/family';
+import { player } from '../src/engine/util';
+import type { GameState } from '../src/engine/types';
+
+const game = (scenario = 'gracchi', background = 'nobilis') => createNewGame({ praenomen: 'Gaius', nomen: 'Vibius', background: background as never, seed: 11, scenario });
+function clear(s: GameState): void { for (let i = 0; i < 10 && s.pending.length; i++) { const n = s.pending.length; resolveEvent(s, 0); if (s.pending.length === n) s.pending.shift(); } }
+const D = (id: string) => DECISIONS.find((d) => d.id === id)!;
+function makeSon(s: GameState, age: number) {
+  const pc = player(s);
+  const id = `son${age}`;
+  s.people[id] = { ...pc, id, praenomen: 'Lucius', birthYear: s.year - age, childrenIds: [], offices: [], spouseId: undefined, fatherId: pc.id, currentOffice: undefined, senator: false, opinion: 50 };
+  pc.childrenIds.push(id);
+  return s.people[id];
+}
+
+describe('decisions', () => {
+  it('every decision has a name, a group and a description, and none breaks when listed', () => {
+    for (const d of DECISIONS) { expect(d.name).toBeTruthy(); expect(d.desc).toBeTruthy(); expect(['major', 'personal', 'regular']).toContain(d.group); }
+    for (const sc of ['hannibal', 'gracchi', 'catiline', 'trajan', 'diocletian']) {
+      const s = game(sc); clear(s);
+      for (const d of visibleDecisions(s)) decisionReqs(s, d);
+    }
+    expect(MOVED_ACTIONS.has('cross_rubicon')).toBe(true);
+  });
+
+  it('a decision costs no action, and its cooldown holds', () => {
+    const s = game(); clear(s);
+    while (s.month !== 1) { s.month = (s.month + 1) % 12; }
+    const before = s.player.actionsLeft;
+    expect(decisionBlocked(s, D('parentalia'))).toBeNull();
+    takeDecision(s, 'parentalia');
+    expect(s.player.actionsLeft).toBe(before);
+    expect(decisionBlocked(s, D('parentalia'))).toMatch(/Again in/);
+  });
+
+  it('an earned name needs a deed, and comes once in a life', () => {
+    const s = game(); clear(s);
+    const pc = player(s);
+    s.year += 12; // aged 28
+    expect(decisionBlocked(s, D('agnomen'))).toMatch(/deed/);
+    s.player.triumphs = 2; pc.dignitas = 450;
+    expect(decisionBlocked(s, D('agnomen'))).toBeNull();
+    takeDecision(s, 'agnomen', 'Magnus');
+    expect(pc.cognomen).toMatch(/Magnus$/);
+    expect(decisionBlocked(s, D('agnomen'))).toMatch(/Once in a lifetime/);
+  });
+
+  it('a will is carried out at death', () => {
+    const s = game(); clear(s);
+    s.year += 4;
+    makeSon(s, 20);
+    s.player.money = 100_000;
+    expect(takeDecision(s, 'make_will', 'people')).toMatch(/Roman people/);
+    const popBefore = s.player.popularity;
+    playerDies(s, 'of old age');
+    expect(s.player.popularity).toBeGreaterThanOrEqual(Math.round(popBefore * 0.5 + 5) + 15 - 1);
+    expect(s.player.money).toBeLessThan(80_000);
+    expect(s.flags.will_people).toBeUndefined();
+  });
+
+  it('a patrician who goes over to the plebs may be tribune', () => {
+    const s = game('gracchi', 'patrician'); clear(s);
+    s.year += 14;
+    expect(eligibility(s, player(s), 'tribune_plebs').reasons.join(' ')).toMatch(/Patricians/);
+    expect(D('transitio').shown(s)).toBe(true);
+    s.player.influence = 30;
+    takeDecision(s, 'transitio');
+    expect(s.player.influence).toBe(15);
+    expect(eligibility(s, player(s), 'tribune_plebs').reasons.join(' ')).not.toMatch(/Patricians/);
+  });
+
+  it('an emancipated son no longer inherits', () => {
+    const s = game(); clear(s);
+    const son = makeSon(s, 18);
+    expect(currentHeir(s)?.id).toBe(son.id);
+    takeDecision(s, 'emancipate', son.id);
+    expect(currentHeir(s)?.id).not.toBe(son.id);
+  });
+
+  it('the pact of three needs two friendly consulars, and wins votes', () => {
+    const s = game('catiline'); clear(s);
+    const pc = player(s);
+    pc.offices.push({ office: 'praetor', year: s.year - 2 }); pc.senator = true; pc.dignitas = 300; s.player.influence = 50;
+    const consulars = Object.values(s.people).filter((p) => p.alive && p.familyId !== s.playerFamilyId && p.offices.some((o) => o.office === 'consul'));
+    for (const p of consulars) p.opinion = -20;
+    expect(decisionBlocked(s, D('triumvirate'))).toMatch(/consulars/);
+    for (const p of consulars.slice(0, 2)) p.opinion = 40;
+    if (decisionBlocked(s, D('triumvirate'))) console.log(decisionReqs(s, D('triumvirate')));
+    expect(decisionBlocked(s, D('triumvirate'))).toBeNull();
+    const before = candidateScore(s, pc, 'consul').parts.reduce((a, [, v]) => a + v, 0);
+    takeDecision(s, 'triumvirate');
+    const after = candidateScore(s, pc, 'consul').parts.reduce((a, [, v]) => a + v, 0);
+    expect(after - before).toBe(8);
+    expect(s.player.influence).toBe(10);
+  });
+
+  it('a Princeps can restore the Republic, and the Republic goes on', () => {
+    const s = game('trajan'); clear(s);
+    const pc = player(s);
+    s.princepsId = pc.id; pc.offices.push({ office: 'princeps', year: s.year - 6 }); pc.currentOffice = 'princeps';
+    s.year += 30; // aged 46
+    s.world.stability = 60;
+    expect(D('restore_republic').shown(s)).toBe(true);
+    expect(decisionBlocked(s, D('restore_republic'))).toBeNull();
+    takeDecision(s, 'restore_republic');
+    expect(s.era).toBe('republic');
+    expect(s.princepsId).toBeUndefined();
+    for (let m = 0; m < 30 && !s.gameOver; m++) { clear(s); endMonth(s); }
+    expect(s.magistrates.consul?.length).toBeGreaterThan(0);
+  });
+
+  it('major decisions show their requirements before they open', () => {
+    const s = game('trajan'); clear(s);
+    const pc = player(s);
+    s.princepsId = pc.id; pc.offices.push({ office: 'princeps', year: s.year }); pc.currentOffice = 'princeps';
+    for (const id of ['pater_patriae', 'new_capital', 'divide_empire', 'divine_life', 'dictator_perpetuo']) {
+      expect(D(id).shown(s)).toBe(true);
+      expect(decisionReqs(s, D(id)).some((r) => !r.ok)).toBe(true);
+    }
+  });
+
+  it('a Roman death passes the estate to the heir', () => {
+    const s = game('trajan'); clear(s);
+    const son = makeSon(s, 20);
+    s.player.trial = { id: 't1', charge: 'maiestas', prosecutorId: son.id, defendantId: s.playerId, month: s.month, year: s.year, playerRole: 'defendant', strength: 60, prepared: 0 };
+    expect(D('roman_death').shown(s)).toBe(true);
+    takeDecision(s, 'roman_death');
+    expect(s.playerId).toBe(son.id);
+    expect(s.gameOver).toBeUndefined();
+  });
+});

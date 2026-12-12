@@ -19,10 +19,12 @@ import { Family, Help, People, Republic } from './family';
 import { legacyScore } from '../engine/family';
 import { birthChristianChance } from '../engine/faithState';
 import { ElectionBoard, TriumphScene } from './scenes';
+import { Decisions, newDecisions } from './decisions';
 
 const NAV: { id: Tab; name: string; ico: string }[] = [
   { id: 'overview', name: 'Overview', ico: '🏛' },
   { id: 'actions', name: 'Actions', ico: '⚡' },
+  { id: 'decisions', name: 'Decisions', ico: '⚖' },
   { id: 'career', name: 'Career', ico: '🗳' },
   { id: 'senate', name: 'Senate', ico: '📜' },
   { id: 'family', name: 'Family', ico: '👪' },
@@ -196,6 +198,7 @@ function GameScreen({ s }: { s: GameState }) {
   const badges: Partial<Record<Tab, number>> = {
     senate: s.senate.motion && pc.senator && p.inRome && !s.senate.motion.playerSpoke ? 1 : 0,
     actions: p.actionsLeft,
+    decisions: newDecisions(s),
   };
   return (
     <div class="app">
@@ -225,6 +228,7 @@ function GameScreen({ s }: { s: GameState }) {
         <main class="main">
           {st.tab === 'overview' && <Overview s={s} />}
           {st.tab === 'actions' && <Actions s={s} />}
+          {st.tab === 'decisions' && <Decisions s={s} />}
           {st.tab === 'career' && <Career s={s} />}
           {st.tab === 'senate' && <Senate s={s} />}
           {st.tab === 'family' && <Family s={s} />}

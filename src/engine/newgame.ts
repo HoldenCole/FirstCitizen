@@ -14,7 +14,7 @@ import { OFFICES } from '../data/offices';
 import { figuresFor } from '../data/contemporaries';
 import { remember } from './rivalState';
 
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 
 export interface NewGameOptions {
   praenomen: string;

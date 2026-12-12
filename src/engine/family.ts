@@ -3,6 +3,7 @@ import { FEMALE_ORDINALS, PRAENOMINA_M, femaleName } from '../data/names';
 import { TRAITS } from '../data/traits';
 import { fameMortality } from '../data/contemporaries';
 import { medicusFactor, tutorBonus } from './householdState';
+import { applyWill, isEmancipated } from './decisionState';
 import { chance, clamp, pick, rand, randInt } from './rng';
 import { makePerson } from './newgame';
 import { addRelation, age, fullName, log, player, playerFamilyMembers, rankOf, shortName, STAT_KEYS, yearLabel } from './util';
@@ -239,7 +240,7 @@ export function relationLabel(s: GameState, p: Person): string {
 export function heirCandidates(s: GameState): Person[] {
   const pc = player(s);
   // a living father of the heir start does not inherit from his son
-  const fam = playerFamilyMembers(s).filter((p) => p.gender === 'm' && p.id !== pc.id && p.id !== s.sflags.heirFather);
+  const fam = playerFamilyMembers(s).filter((p) => p.gender === 'm' && p.id !== pc.id && p.id !== s.sflags.heirFather && !isEmancipated(s, p.id));
   const sons = fam.filter((p) => pc.childrenIds.includes(p.id)).sort((a, b) => a.birthYear - b.birthYear || a.birthMonth - b.birthMonth);
   const others = fam.filter((p) => !pc.childrenIds.includes(p.id)).sort((a, b) => a.birthYear - b.birthYear);
   return [...sons, ...others];
@@ -247,7 +248,7 @@ export function heirCandidates(s: GameState): Person[] {
 
 export function currentHeir(s: GameState): Person | undefined {
   const designated = s.player.heirId ? s.people[s.player.heirId] : undefined;
-  if (designated?.alive && designated.familyId === s.playerFamilyId) return designated;
+  if (designated?.alive && designated.familyId === s.playerFamilyId && !isEmancipated(s, designated.id)) return designated;
   return heirCandidates(s)[0];
 }
 
@@ -275,6 +276,7 @@ export function playerDies(s: GameState, cause: string): void {
     return;
   }
   // Inheritance: Roman law allowed testamentary freedom; we keep the estate whole, minus funeral costs and legacies.
+  const estateBefore = s.player.money;
   const funeral = Math.round(Math.max(0, s.player.money) * 0.1);
   s.player.money -= funeral;
   s.playerId = heir.id;
@@ -291,6 +293,7 @@ export function playerDies(s: GameState, cause: string): void {
   for (const f of ['optimates', 'moderates', 'populares'] as const) s.player.standing[f] = Math.round(s.player.standing[f] * 0.5);
   heir.ambition = 1;
   heir.opinion = 100;
+  for (const line of applyWill(s, pc.id, estateBefore)) log(s, line, 'family');
   s.pending.unshift({ eventId: 'succession', ctx: { heirId: heir.id, funeral, deceased: fullName(pc), age: a } });
 }
 
