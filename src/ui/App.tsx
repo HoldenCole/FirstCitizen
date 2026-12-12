@@ -4,6 +4,7 @@ import type { Background, GameState } from '../engine/game';
 import { createNewGame, endMonth, exportSave, importSave, loadFromStorage, clearSave } from '../engine/game';
 import { EVENTS, cleanPending, resolveEvent, optionLabel } from '../engine/events';
 import { BACKGROUNDS } from '../engine/newgame';
+import { SCENARIOS, scenarioOf, DEFAULT_SCENARIO } from '../data/scenarios';
 import { PRAENOMINA_M, PLAYER_NOMINA, COGNOMINA_NEW } from '../data/names';
 import { MONTHS } from '../data/world';
 import { TRAITS, BIRTH_TRAITS } from '../data/traits';
@@ -83,6 +84,9 @@ function NewGame({ onBack }: { onBack?: () => void }) {
   const [nomen, setNomen] = useState(PLAYER_NOMINA[Math.floor(Math.random() * PLAYER_NOMINA.length)]);
   const [cognomen, setCognomen] = useState('');
   const [bg, setBg] = useState<Background>('nobilis');
+  const [scen, setScen] = useState(DEFAULT_SCENARIO);
+  const sc = scenarioOf(scen);
+  const pickScen = (id: string) => { setScen(id); if (!scenarioOf(id).backgrounds.includes(bg)) setBg('nobilis'); };
   const [diff, setDiff] = useState<GameState['difficulty']>('normal');
   const [traits, setTraits] = useState<string[]>([]);
   const toggleTrait = (t: string) => {
@@ -96,8 +100,18 @@ function NewGame({ onBack }: { onBack?: () => void }) {
     <div class="title-screen">
       <div class="title-card">
         <h1>FIRST CITIZEN</h1>
-        <div class="sub">140 BC. Carthage is ash. The world is Rome's. But Rome is not at peace with itself.</div>
-        <h2>Your name</h2>
+        <div class="sub">{sc.tagline}</div>
+        <h2>When</h2>
+        <div class="scenarios">
+          {SCENARIOS.map((x) => (
+            <button class={`btn scen-option ${scen === x.id ? 'sel' : ''}`} key={x.id} onClick={() => pickScen(x.id)}>
+              <b>{x.name}</b>
+              <div class="small muted">{x.year < 0 ? `${-x.year} BC` : `AD ${x.year}`}</div>
+            </button>
+          ))}
+        </div>
+        <div class="small scen-intro">{sc.intro}</div>
+        <h2 style={{ marginTop: 16 }}>Your name</h2>
         <div class="row">
           <select value={praenomen} onChange={(e) => setPraenomen((e.target as HTMLSelectElement).value)}>
             {PRAENOMINA_M.map((p) => <option key={p}>{p}</option>)}
@@ -108,7 +122,7 @@ function NewGame({ onBack }: { onBack?: () => void }) {
         </div>
         <h2 style={{ marginTop: 16 }}>Your birth</h2>
         <div class="grid2">
-          {(Object.keys(BACKGROUNDS) as Background[]).map((k) => {
+          {sc.backgrounds.map((k) => {
             const b = BACKGROUNDS[k];
             return (
               <button class={`btn bg-option ${bg === k ? 'sel' : ''}`} onClick={() => setBg(k)} key={k}>
@@ -135,7 +149,7 @@ function NewGame({ onBack }: { onBack?: () => void }) {
           {onBack && <button class="btn" onClick={onBack}>Back</button>}
           <button class="btn primary" style={{ fontSize: 18, padding: '10px 28px' }} disabled={!nomen.trim()} onClick={() => {
             const nm = nomen.trim().replace(/^./, (c) => c.toUpperCase());
-            store.setGame(createNewGame({ praenomen, nomen: nm, cognomen: cognomen.trim() || undefined, background: bg, difficulty: diff, traits }));
+            store.setGame(createNewGame({ praenomen, nomen: nm, cognomen: cognomen.trim() || undefined, background: bg, difficulty: diff, traits, scenario: scen }));
           }}>Begin</button>
         </div>
         <p class="small muted" style={{ textAlign: 'center', marginTop: 14 }}>An original game inspired by Roman life-sims and grand strategy. Historical families; fictional individuals.</p>

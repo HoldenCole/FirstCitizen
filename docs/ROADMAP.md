@@ -101,11 +101,23 @@ The provinces become a second ladder beside the one in Rome. A Roman could rise 
 ## Phase 6 — Polish and replayability
 - [x] Honours of the house (17 achievements)
 - [ ] A legacy hall of ancestors (the *imagines* in your atrium) and score history across games
-- [ ] Scenario starts: 133 BC (Gracchi), 91 BC (Social War), 63 BC (Catiline), 44 BC (Ides of March)
+- [x] Scenario starts (Phase 9): 218 BC (Hannibal), 140 BC (Gracchi), 91 BC (Social War), 63 BC (Catiline), AD 98 (Trajan). *Still to come: 44 BC (Ides of March), the third century crisis.*
 - [ ] Sound (ambient Forum, cornu, crowd), music, accessibility options (font size, high contrast, reduced motion)
 - [ ] Save slots in IndexedDB, compressed export codes, cloud save via a file download
 - [ ] Mod format for events and laws (JSON), plus localisation
 - [ ] A tutorial with advisers (freedman secretary, mother, mentor) who comment on situations
+
+## Phase 9 — Start dates and starting places (v0.7, first pass)
+Rome over four centuries, and who you can be in it. Rags to riches first; heirs of great houses next.
+- [x] **Five start dates**, each with its own year, era, state of the Republic (treasury, stability, unrest, the allies' mood), laws already on the books, Senate balance, opening text and a great war already burning: *Hannibal at the Gates* (218 BC), *The Gracchan Age* (140 BC), *The Allies Rise* (91 BC), *The Last Generation* (63 BC, the Republic already in crisis) and *The Best of Princes* (AD 98, an Empire with a reigning Princeps).
+- [x] **New provinces as the map grows:** Syria, Egypt, Pannonia, Britannia, Dacia; Italy as a theatre of war.
+- [x] **Italian Ally** (Republic before 89 BC): serve in the allied cohorts without the citizenship. No vote, no office; slower promotion to the centurionate. Citizenship comes by four campaigns as a centurion, by a crown for valour (a 40% chance per crown), by the Lex de Civitate, or by the Social War, where you choose to stay loyal to Rome, sit it out in a distant province, or desert to Italia.
+- [x] **Provincial Auxiliary** (Empire): the bronze diploma after six campaigns, sooner as a centurion or for valour.
+- [x] **Petition for the citizenship** for a non-citizen out of uniform: gifts, a patron, and odds shown.
+- [ ] **Heir of a great house:** start as the son of a sitting consul or a dynast, with his clients, debts, enemies and expectations
+- [ ] **Starting places beyond Rome:** a Greek of Alexandria, a Gaul of Narbo, a Spaniard of Gades, each with a local career before Rome
+- [ ] More start dates: 44 BC (the Ides of March), AD 14 (Tiberius), AD 69 (the Year of the Four Emperors)
+- [ ] Era-specific events for the Principate start (the Princeps' friendship, the imperial provinces, the equestrian prefectures)
 
 ## Phase 7 — A world that feels alive (UI)
 Small visual touches that make Rome feel like a place, not a spreadsheet.
@@ -135,7 +147,7 @@ The game is reviewed regularly from five strategy-player points of view, and fea
 ## Phase 8 — Wars as stories, and a soldier's life (v0.6, first pass)
 Drawn from A Legionary's Life (see [LEGIONARY.md](LEGIONARY.md)): a war should be a story, and a young noble's ten campaigns should shape his career.
 - [x] **Historical wars in chapters:** Numantia, the Slave War in Sicily, Jugurtha, the Cimbri and Teutones, Mithridates and Gaul. Each breaks out in a window of years and has 3–5 named chapters with choices and odds for whoever commands. NPC generals fight them if you don't (talent + Fortuna), and a war can be lost.
-- [ ] More great wars: the Social War and Spartacus (need Italy as a theatre), Sertorius, Parthia; principate frontier wars
+- [x] More great wars: Hannibal, the Social War and Spartacus (Italy is now a theatre of war, shown on the map only while a war is fought there), Carrhae, Trajan's Dacian War and his war in the East. *Still to come: Sertorius, Pompey's pirates, Caesar's civil war as a story, Britannia, the Marcomanni.*
 - [ ] **A youth under arms:** contubernium → military tribune → staff legate as a chain of events (dispatches, a night attack, holding a gate, leading a cohort)
 - [x] **Campaign seasons, high-level:** a spring muster where you choose your post (your century, scouts, engineers, the general's guard, the quartermaster), small fights resolved by your stance (careful, steady, bold) unless you switch on detailed fights, a midsummer decision that depends on your post, spoils and credit in autumn, and winter offers: follow a general to another war, transfer to a veteran legion, an equestrian officer's post, or a senator's patronage. The war's great chapter battles always come to you as decisions.
 - [x] **Whose army?** A military tribune chooses which general to serve; how that general's year goes rubs off on you and his house.

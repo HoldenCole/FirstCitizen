@@ -3,6 +3,7 @@
 // actions a month, a fight now and then (one decision each), promotion when your renown and your
 // officers' regard are high enough. You will be wounded, but you die only by pressing forward when
 // you are already badly hurt, and the odds always say so.
+import { scenarioOf } from '../data/scenarios';
 import type { GameState, Soldier } from './types';
 export { enlist, makeComrade } from './soldierState';
 import { EVENTS, type EventDef } from './events';
@@ -10,6 +11,7 @@ import { ACTIONS, study } from './actions';
 import { HIST_BY_ID, SKIRMISH_SCENES, WALL_SCENES } from '../data/histwars';
 import { PROVINCES } from '../data/world';
 import { makeComrade } from './soldierState';
+import { dischargeCitizenship } from './citizenState';
 import { chance, clamp, pick, rand, randInt } from './rng';
 import { addOpinion, addRelation, log, newId, player, shortName, stat } from './util';
 import { absMonth } from './courts';
@@ -41,7 +43,7 @@ export function legionPosting(s: GameState, except?: string): string {
   const great = wars.filter((w) => w.hist);
   if (great.length) return pick(s, great).province;
   if (wars.length) return pick(s, wars).province;
-  return 'hispania_citerior';
+  return s.sflags.garrison ?? 'hispania_citerior';
 }
 
 export function promotionBlock(s: GameState): string | null {
@@ -49,9 +51,11 @@ export function promotionBlock(s: GameState): string | null {
   if (!sol || sol.rank >= 5) return 'You hold the highest rank in the legion.';
   const need = RENOWN_FOR[sol.rank + 1];
   if (sol.renown < need) return `Renown ${sol.renown}/${need}.`;
-  const camp = CAMPAIGNS_FOR[sol.rank + 1];
-  if (sol.campaigns < camp) return `Seniority: ${sol.campaigns}/${camp} campaigns.`;
-  const reg = sol.rank + 1 >= 3 ? 50 : 35;
+  // a non-citizen is promoted to the centurionate only after longer service, and only if his officers think the world of him
+  const alien = !!s.flags.peregrinus && sol.rank + 1 >= 3;
+  const camp = CAMPAIGNS_FOR[sol.rank + 1] + (alien ? 1 : 0);
+  if (sol.campaigns < camp) return `Seniority: ${sol.campaigns}/${camp} campaigns${alien ? ' (longer for a non-citizen)' : ''}.`;
+  const reg = alien ? 60 : sol.rank + 1 >= 3 ? 50 : 35;
   if (sol.regard < reg) return `Your officers' regard ${sol.regard}/${reg}.`;
   if (sol.rank + 1 >= 2 && stat(player(s), 'learning') < 4) return 'An optio keeps the rolls: you must be able to read (Learning 4).';
   return null;
@@ -111,6 +115,8 @@ export function endService(s: GameState): string {
     addRelation(s, patron.familyId, 15);
     parts.push(`${shortName(patron)}, under whom you served, will remember you (his house: relation +15)`);
   }
+  const civ = dischargeCitizenship(s, sol.rank, sol.campaigns);
+  if (civ) parts.push(civ);
   s.flags.veteran = 1;
   s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${pc.praenomen} ${pc.nomen} left the legions as ${SOLDIER_RANKS[sol.rank].name} after ${sol.campaigns} campaign${sol.campaigns === 1 ? '' : 's'}.`);
   log(s, `You leave the legions as ${SOLDIER_RANKS[sol.rank].name}.`, 'good');
@@ -439,7 +445,18 @@ const intro: EventDef = {
   text: (s) => {
     const sol = s.player.soldier!;
     const pc = player(s);
-    return `${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}. The recruiting officers came to the hill villages with a list, and your name was on it. Your father is dead and the farm will not feed another mouth: ${pc.praenomen} ${pc.nomen}, sixteen and big for your age, you swore the oath.\n\nNow you are a legionary in ${provName(sol.province)}, with a borrowed sword, a debt to the quartermaster for your armour, and seven tentmates. Three of them matter: ${sol.comrades.join('; ')}.\n\nThe Republic is ruled by men who have never carried a pack. One day, perhaps, you will sit among them. First, survive.\n\nHow it works: in camp you have a few actions a month (The Legion). Now and then you fight, one decision each time, with the odds shown. Renown and your officers' regard bring promotion. Holding your place is always safe; pressing forward while badly wounded is how soldiers die.`;
+    const yl = s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year;
+    const where = provName(sol.province);
+    const mates = sol.comrades.join('; ');
+    const world = scenarioOf(s.sflags.scenario).intro.split('. ').slice(0, 2).join('. ') + '.';
+    const opening = sol.unit === 'ala'
+      ? `${yl}. ${world}\n\nRome demands soldiers from her Italian allies every year, and your town owed its quota. ${pc.praenomen} ${pc.nomen}, sixteen and a farmer's son, you marched in the allied cohort of your people: the same armour, the same drill, half the plunder, and none of the rights. A Roman legionary can appeal against a flogging. You cannot. A Roman can vote. You cannot.\n\nNow you serve in ${where}, beside seven tentmates from your own hills. Three of them matter: ${mates}.\n\nThe Romans say that an ally who wins a crown on the field, or a centurion's vine staff, may be given the citizenship. Others say Italy will have to take it by force. First, survive.\n\n`
+      : sol.unit === 'auxilia'
+      ? `${yl}. ${world}\n\nYou were born beyond the frontier's edge, in a village that pays its taxes in recruits. ${pc.praenomen} ${pc.nomen} is the name the clerk gave you when you signed for twenty-five years in an auxiliary cohort. Serve out your time and you get a bronze diploma: Roman citizenship, for you and your children. Win a crown in battle and it may come sooner.\n\nNow you serve in ${where}, with seven tentmates who speak four languages between them. Three of them matter: ${mates}.\n\nYour grandsons could sit in the Senate. First, survive.\n\n`
+      : s.era === 'principate'
+      ? `${yl}. ${world}\n\nThe farm will not feed another mouth, and the legions pay in silver, every four months, for twenty years. ${pc.praenomen} ${pc.nomen}, sixteen and big for your age, you signed on.\n\nNow you are a legionary in ${where}, with a sword on account, a debt to the quartermaster for your armour, and seven tentmates. Three of them matter: ${mates}.\n\nThe Empire is ruled by one man, and he was a soldier once. Centurions become knights, and knights' sons become senators. First, survive.\n\n`
+      : `${yl}. The recruiting officers came to the hill villages with a list, and your name was on it. Your father is dead and the farm will not feed another mouth: ${pc.praenomen} ${pc.nomen}, sixteen and big for your age, you swore the oath.\n\nNow you are a legionary in ${where}, with a borrowed sword, a debt to the quartermaster for your armour, and seven tentmates. Three of them matter: ${mates}.\n\nThe Republic is ruled by men who have never carried a pack. One day, perhaps, you will sit among them. First, survive.\n\n`;
+    return opening + `How it works: in camp you have a few actions a month (The Legion). Now and then you fight, one decision each time, with the odds shown. Renown and your officers' regard bring promotion. Holding your place is always safe; pressing forward while badly wounded is how soldiers die.`;
   },
   options: [
     { label: 'For Rome.', effect: (s) => fx.join(fx.standing(s, 'optimates', 3)) },

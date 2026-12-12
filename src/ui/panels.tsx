@@ -157,6 +157,9 @@ export function nextGoals(s: GameState): string[] {
     const block = promotionBlock(s);
     out.push(`You serve as ${SOLDIER_RANKS[sol.rank].name} in ${PROVINCES[sol.province]?.name}. ${sol.rank < 5 ? `Next rank: ${SOLDIER_RANKS[sol.rank + 1].name}${block ? ` (${block})` : ' (due soon)'}. ` : ''}Use The Legion actions; when you fight, holding the line is always safe.`);
   }
+  if (s.flags.peregrinus) out.push(p.soldier
+    ? (p.soldier.unit === 'auxilia' ? 'You are not a Roman citizen. Six campaigns earn the diploma; a centurion\'s staff earns it sooner, and a crown for valour may.' : 'You are not a Roman citizen. Four campaigns as a centurion earn it; a crown for valour may; so might a law, or a war.')
+    : 'You are not a Roman citizen, so you cannot stand for office. Petition for the citizenship (Actions, Self) with a great patron behind you.');
   if (p.staffPost) out.push(`You serve abroad as ${p.staffPost.role} in ${PROVINCES[p.staffPost.province]?.name}. Serve the governor well; you return in January.`);
   if (p.candidacy) out.push(`You are standing for ${OFFICES[p.candidacy.office].name}. Election in ${MONTHS[ELECTION_MONTH]} — canvass, win endorsements, maybe spread some silver. Win chance ≈ ${pct(winChance(s, p.candidacy.office))}.`);
   else if (s.month <= DECLARE_BY_MONTH && !pc.exiled && !p.command) {

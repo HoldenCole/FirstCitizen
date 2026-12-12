@@ -4,7 +4,7 @@
 export type Faction = 'optimates' | 'populares' | 'moderates';
 export type Gender = 'm' | 'f';
 export type StatKey = 'oratory' | 'martial' | 'intrigue' | 'stewardship' | 'learning';
-export type Background = 'patrician' | 'nobilis' | 'novus' | 'plebs' | 'miles';
+export type Background = 'patrician' | 'nobilis' | 'novus' | 'plebs' | 'miles' | 'socius' | 'provincial';
 export type Era = 'republic' | 'crisis' | 'civil_war' | 'principate';
 
 export type Stats = Record<StatKey, number>;
@@ -191,6 +191,8 @@ export interface Soldier {
   /** transferred to a crack veteran legion */
   crack?: boolean;
   /** what happened this campaigning season */
+  /** allied cohort or auxiliary unit: a non-citizen's service */
+  unit?: 'ala' | 'auxilia';
   season?: { fights: number; won: number; renown: number; wounds: number; year: number };
 }
 

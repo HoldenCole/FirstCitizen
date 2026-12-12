@@ -1,3 +1,4 @@
+import { scenarioOf } from '../data/scenarios';
 import type { GameState, StatKey } from './types';
 import { OFFICES } from '../data/offices';
 import { chance, clamp, pick, rand, randInt, weightedPick } from './rng';
@@ -51,7 +52,7 @@ export const EVENTS: Record<string, EventDef> = {
     text: (s) => {
       const pc = player(s);
       const fam = s.families[s.playerFamilyId];
-      return `${yearLabel(s.year)}. Rome is mistress of the Mediterranean: Carthage and Corinth lie in ashes, and the wealth of the world pours into the city. But the small farmers who won those wars are losing their land to the great estates of the rich, and the Forum seethes.\n\nToday, before the household gods, you set aside the purple-bordered toga of boyhood. You are ${fullName(pc)}, sixteen years old, and head of the house of the ${fam.nomen}. Your father's death left you ${s.player.money.toLocaleString()} denarii, ${s.player.clients} clients, and a name that is ${fam.prestige > 40 ? 'honoured' : fam.prestige > 10 ? 'known' : 'unknown'} in Rome.${s.sflags.inheritedFoe ? `\n\nHe also left you an enemy. Your father and the ${s.families[s.sflags.inheritedFoe].nomen} hated each other for twenty years; at the funeral, none of them came. Their enmity is now yours.` : ''}\n\nThe path of honours — the cursus honorum — lies before you: military tribune, quaestor, aedile, praetor, consul. Few climb it all. Fewer still go beyond.`;
+      return `${yearLabel(s.year)}. ${scenarioOf(s.sflags.scenario).intro}\n\nToday, before the household gods, you set aside the purple-bordered toga of boyhood. You are ${fullName(pc)}, sixteen years old, and head of the house of the ${fam.nomen}. Your father's death left you ${s.player.money.toLocaleString()} denarii, ${s.player.clients} clients, and a name that is ${fam.prestige > 40 ? 'honoured' : fam.prestige > 10 ? 'known' : 'unknown'} in Rome.${s.sflags.inheritedFoe ? `\n\nHe also left you an enemy. Your father and the ${s.families[s.sflags.inheritedFoe].nomen} hated each other for twenty years; at the funeral, none of them came. Their enmity is now yours.` : ''}\n\nThe path of honours — the cursus honorum — lies before you: military tribune, quaestor, aedile, praetor, consul. Few climb it all. Fewer still go beyond.`;
     },
     options: [
       { label: 'I will serve the Republic, as my ancestors did.', effect: (s) => fx.join(fx.standing(s, 'optimates', 5), fx.dignitas(s, 2)) },
