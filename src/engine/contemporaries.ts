@@ -22,7 +22,9 @@ export function contemporariesMonthly(s: GameState): void {
   for (const p of contemporaries(s)) {
     if (!p.alive) continue;
     const f = figureOf(p)!;
-    if (f.dies === s.year && chance(s, 0.11)) {
+    // a ruler's death is a hinge of history: it comes in its year, by December at the latest
+    const odds = f.ruler ? (s.month === 11 ? 1 : s.month >= 4 ? 0.2 : 0.04) : 0.11;
+    if (f.dies === s.year && chance(s, odds)) {
       const logged = p.dignitas > 150 || s.families[p.familyId].headId === p.id;
       killPerson(s, p, f.death ? `, ${f.death}` : '');
       if (!logged) log(s, `${shortName(p)} has died${f.death ? `, ${f.death}` : ''}.`, 'politics');

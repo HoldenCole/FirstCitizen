@@ -115,7 +115,7 @@ function endPost(s: GameState, why: 'term' | 'resign' | 'recalled'): string {
   const post = s.player.post!;
   const def = POST_BY_ID[post.id];
   delete s.player.post;
-  if (absMonth(s) >= (s.flags.exileUntil ?? -1e6)) s.player.inRome = true;
+  if (!player(s).exiled) s.player.inRome = true;
   (s.player.postsHeld ??= []).push(post.id);
   const pr = reigning(s);
   const parts: string[] = [];

@@ -103,8 +103,10 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     const clientWeight = secret ? 0.04 : 0.08;
     parts.push(['Clients', Math.round(Math.min(16, Math.sqrt(s.player.clients) * clientWeight * 15))]);
     if (c) {
-      parts.push(['Canvassing', Math.round(Math.min(18, Math.sqrt(c.effort) * 6))]);
-      if (c.spent > 0) parts.push(['Largesse', Math.round(Math.min(14, Math.sqrt(c.spent / 500)))]);
+      // for the consulship every great house canvasses and buys: your effort counts for less
+      const crowd = office === 'consul' ? 0.7 : 1;
+      parts.push(['Canvassing', Math.round(Math.min(18, Math.sqrt(c.effort) * 6) * crowd)]);
+      if (c.spent > 0) parts.push(['Largesse', Math.round(Math.min(14, Math.sqrt(c.spent / 500)) * crowd)]);
       if (c.endorsements.length) parts.push(['Endorsements', c.endorsements.length * 4]);
     }
     const st = s.player.standing;

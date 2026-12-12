@@ -1,5 +1,5 @@
 import type { GameState, Person } from './types';
-import { FEMALE_ORDINALS, GENTES, femaleName } from '../data/names';
+import { FEMALE_ORDINALS, femaleName, gensOf, gentesFor } from '../data/names';
 import { chance, clamp, pick, rand, randInt } from './rng';
 import { makePerson } from './newgame';
 import { age, log, player, rankOf, shortName } from './util';
@@ -13,7 +13,7 @@ export function npcYearly(s: GameState): void {
     const men = members.filter((p) => p.gender === 'm' && age(s, p) >= 16);
     // cadet branches and cousins appear so great houses never vanish entirely
     if (men.length < 2 && chance(s, 0.6)) {
-      const g = GENTES.find((x) => x.nomen === fam.nomen);
+      const g = gensOf(fam.nomen);
       const p = makePerson(s, {
         familyId: fam.id, gender: 'm', birthYear: s.year - randInt(s, 18, 34), nomen: fam.nomen,
         cognomen: g && g.cognomina.length ? pick(s, g.cognomina) : fam.cognomen, praenomen: g?.praenomina ? pick(s, g.praenomina) : undefined,
@@ -25,7 +25,7 @@ export function npcYearly(s: GameState): void {
     // marriages & births
     for (const m of men) {
       if (!m.spouseId && age(s, m) >= 24 && chance(s, 0.25)) {
-        const wifeGens = pick(s, GENTES);
+        const wifeGens = pick(s, gentesFor(s.year));
         const w = makePerson(s, { familyId: fam.id, gender: 'f', birthYear: s.year - randInt(s, 16, 24), nomen: femaleName(wifeGens.nomen) });
         w.spouseId = m.id;
         m.spouseId = w.id;

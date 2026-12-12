@@ -263,3 +263,22 @@ By background (careerist), the share reaching consul: patrician 80%, nobilis 100
 **Balance (SIM_N=5):** careerist 92/88/75% (consul at 47); demagogue 75/67/33; merchant 92/79/54; warlord 96/88/54; random 96/88/50. Identical before and after the speed fix (the caches change no logic). The careerist's consul rate is still above target. Of 16 careerist bots, 11 were elected consul and none got it as a suffect or dictator, so the boost is general: the household's comforts. The Greek doctor's health bonus is halved. Watch it next round.
 
 **Re-scored audit:** rivals 4 → 6/10. Next: **Religion II, the Christian Empire (Phase 13)**, the expansion the user asked for.
+
+## Round 12: Phase 13 (the Christian Empire), quality pass
+
+**The three new start dates (6 bot games each):** in AD 250 the Decian commission reached the player in all 6 games, and Decius' edict lapsed after his death in all 6. In AD 303 the persecution ended with Galerius' toleration by 313 in all 6. In AD 312 the Milvian Bridge sign came in all 6 civil wars; Constantine won 5 and lost 1 (history can go another way), and the Edict of Milan followed each of his victories.
+
+**The Church career (6 games of a devoted Christian, 25 years):** with the age canons (deacon 25, presbyter 30, bishop about 35) and a slower climb, 4 reached bishop and 2 presbyter by their late thirties. In the first version everyone was bishop within a decade.
+
+**Checks:** 13 test files and 25 tests pass. Playwright: the three openings with the choice of faith, the certificate, the fourth edict, Constantine's march and "In This Sign", and the Church card on the Gods page, with no page errors.
+
+**Bugs found and fixed:**
+- A posting's end set `inRome` by comparing the month count with the exile year. That is always true, so an exile returned to Rome when any post ended (a Phase 11 bug).
+- The Senate passed the persecution edict on its own in every AD 303 game, which overrode Galerius' toleration. Edicts on religion are now the Princeps' alone, and a history beat that ends a persecution also removes its edict.
+- Decius outlived his year in a quarter of games, so his persecution never ended. A ruler's recorded death now comes in its year (by December at the latest). Maxentius has no fixed death: he drowns only if Constantine wins.
+- Constantine lost almost every war against Maxentius. On paper Maxentius' Italy outweighed him; his Rhine veterans now count.
+- **Texture:** AD 303 Rome was full of Republican houses (an Aemilius slandering you, a Popillius Laenas asking for a loan). From AD 200 the houses are the late-Empire aristocracy: the Anicii, Ceionii, Nummii, Petronii and others.
+
+**Balance (SIM_N=5):** careerist 92/88/63% (consul at 46.2); demagogue 75/67/33; merchant 92/79/54; warlord 96/88/50; random 96/88/50. The careerist's consul rate (75% for two rounds) came down after the bots' canvassing and largesse were damped for the consulship only: every great house canvasses for it. Noble careerists still always reach it; new men 67%, plebeians never.
+
+**Re-scored audit:** religion 6 → 8/10. Next weakest: **UI and presentation (6/10)** and **rivals (6/10)**.
