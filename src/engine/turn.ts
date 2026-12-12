@@ -26,6 +26,7 @@ import { histWarsMonthly } from './histwars';
 import { SOLDIER_RANKS, soldierMonthly } from './soldier';
 import { seasonMonthly } from './season';
 import { citizenshipMonthly } from './citizenship';
+import { allowance, heirMonthly } from './heir';
 
 export interface MonthReport {
   income: number;
@@ -68,6 +69,8 @@ export function economy(s: GameState): MonthReport {
   income += s.player.clients * 2;
   // a soldier's stipendium
   if (s.player.soldier) income += SOLDIER_RANKS[s.player.soldier.rank].pay;
+  // an heir's allowance from his father
+  income += allowance(s);
   // interest on loans to senators (see lend_senators); some debtors default each January
   const book = s.flags.loanBook ?? 0;
   if (book > 0) {
@@ -155,6 +158,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   soldierMonthly(s);
   seasonMonthly(s);
   citizenshipMonthly(s);
+  heirMonthly(s);
   provincesMonthly(s);
 
   // —— World drift ——
