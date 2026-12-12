@@ -11,8 +11,10 @@ import './soldier';
 import './season';
 import './citizenship';
 import './heir';
+import './religion';
 import type { GameState } from './types';
 import { createNewGame, SAVE_VERSION, type NewGameOptions } from './newgame';
+import { initReligion } from './religionState';
 import { endMonth } from './turn';
 import { performAction, declareCandidacy } from './actions';
 import { resolveEvent } from './events';
@@ -37,6 +39,8 @@ export function migrate(raw: unknown): GameState {
     s.provinces = {};
     s.version = 3;
   }
+  // v5: religion
+  if (s.version < 5 && !s.religion) s.religion = initReligion(s);
   // v4: historical wars and the soldier's path add only optional fields (War.hist, player.soldier, player.decorations)
   s.version = SAVE_VERSION;
   return s;

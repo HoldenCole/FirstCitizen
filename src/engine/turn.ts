@@ -27,6 +27,7 @@ import { SOLDIER_RANKS, soldierMonthly } from './soldier';
 import { seasonMonthly } from './season';
 import { citizenshipMonthly } from './citizenship';
 import { allowance, heirMonthly } from './heir';
+import { religionMonthly } from './religion';
 
 export interface MonthReport {
   income: number;
@@ -159,6 +160,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   seasonMonthly(s);
   citizenshipMonthly(s);
   heirMonthly(s);
+  religionMonthly(s);
   provincesMonthly(s);
 
   // —— World drift ——
@@ -293,6 +295,7 @@ export function stabilityParts(s: GameState): StabilityPart[] {
     { label: 'Laws in force', value: s.laws.reduce((a, l) => a + (LAWS[l.id].onEnact.stability ?? 0) * 0.5, 0) },
   ];
   if (s.era === 'principate') parts.push({ label: 'Order of the Principate', value: 25 });
+  if (s.religion) parts.push({ label: 'Peace with the gods', value: (s.religion.pax - 50) * 0.12 });
   return parts.filter((p) => Math.abs(p.value) >= 0.5).map((p) => ({ ...p, value: Math.round(p.value * 10) / 10 }));
 }
 

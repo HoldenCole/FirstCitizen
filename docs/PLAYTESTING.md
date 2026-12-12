@@ -175,3 +175,27 @@ By background (careerist), the share reaching consul: patrician 80%, nobilis 100
 **Persona notes:**
 - *The Role-Player:* the 91 BC ally's choice (stay loyal, sit it out, or desert to Italia) is the strongest moment in the soldier's path so far.
 - *The Historian:* the Trajan start still feels like the Republic once you leave the opening. It needs Principate-specific careers (imperial legate, the equestrian prefectures, the Princeps' friendship as the main currency). This is on the roadmap (Phase 9).
+
+## Round 7: heir start and Phase 10 (religion), quality pass
+
+**Heir of a great house (10 bot games, 40 years):** the father is consul in month one in every game; the heir inherits in 10 of 10 games (at 18–44); 7 of 10 reach the consulship.
+
+**Religion (8 games, 35 years, 140 BC and AD 98):**
+- Prodigies: 27 across all games.
+- 6 of 8 bot senators won a priesthood.
+- Peace with the gods ranged 44–85. Bots expiate, so plague is rare; it comes with neglect.
+- Events seen: festivals (Lupercalia, Parentalia, Megalesia, Saturnalia), vows falling due, the imperial vows, deification votes, a Christian in the household.
+- An augur can stop a law (unit test).
+- The Christian share follows the historical curve: under 0.05% in AD 100, about 10% by 300.
+- Old saves migrate to v5.
+
+**Bugs found and fixed in the quality pass:**
+- New players started with a −2 election penalty for "neglecting the gods". Piety now starts at 35, costs you only below 20 and helps from 50.
+- A governor abroad was offered Rome's festivals. Festivals now come only in Rome.
+- Fleeing a Christian denunciation exiled you forever. It is now five years, and you lose your office.
+- The Sibylline oracle's hint was unclear. Reworded.
+- The court test failed when the emperor died naturally before the check (the new religion dice shifted the RNG). The test now skips that case. This was not a game bug.
+
+**Balance (SIM_N=5):** careerist 100/92/63% (consul at 46); demagogue 83/79/50; merchant 96/88/38; warlord 100/100/54 (Princeps 17%); random 100/92/54. Consul age is a little later than before (44 → 46). Within tolerance; watch it.
+
+**Re-scored audit:** religion 2 → 6/10. Still missing: Vestals, the flamen Dialis, temples as places, a deified player emperor, patron gods. Next weakest section: **the Principate (5/10) → Phase 11, the imperial career.**

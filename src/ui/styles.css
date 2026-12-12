@@ -270,3 +270,7 @@ details summary { cursor: pointer; }
 .scen-option { text-align: left; }
 .scen-option.sel { border-color: var(--red); box-shadow: inset 0 0 0 1px var(--red); background: #fff4dc; }
 .scen-intro { margin-top: 8px; line-height: 1.45; color: var(--ink-soft); }
+
+.festivals { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px; font-size: 0.85rem; }
+.fest { padding: 4px 6px; border-radius: 4px; background: var(--panel-3); }
+.fest.now { outline: 2px solid var(--red); background: #fff4dc; }

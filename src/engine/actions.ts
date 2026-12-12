@@ -12,7 +12,7 @@ import { evidenceAgainst, prosecutionTargets, scheduleTrial } from './courts';
 import { battleOdds, drillLegions, extort, governJustly } from './military';
 import { lawAvailable, makeLawMotion, openDebate } from './senate';
 
-export type ActionCategory = 'self' | 'social' | 'politics' | 'law' | 'command' | 'office' | 'camp';
+export type ActionCategory = 'self' | 'social' | 'politics' | 'law' | 'command' | 'office' | 'camp' | 'religion';
 
 export interface ActionArgSpec {
   kind: 'person' | 'family' | 'law' | 'amount' | 'stat' | 'route';
@@ -408,19 +408,6 @@ export const ACTIONS: ActionDef[] = [
       const before = debtorSenators(s);
       s.flags.loanBook = book + v;
       return `${fx.money(s, -v)}. ${debtorSenators(s) - before} more senators now owe you money — ${debtorSenators(s)} in all. They will vote with you, and you earn ~4.8% a year (some will default). ${fx.influence(s, Math.round(v / 50_000))}`;
-    },
-  },
-  {
-    id: 'seek_priesthood', name: 'Seek a Priesthood', category: 'politics', desc: 'Win co-optation into the college of augurs or pontiffs. A lifetime of dignity and influence.',
-    visible: (s) => player(s).senator && !player(s).traits.includes('augur') && !player(s).traits.includes('pontifex'),
-    blocked: (s) => notInRome(s) ?? (player(s).dignitas < 60 ? 'Requires 60 Dignitas.' : null),
-    odds: (s) => priesthoodChance(s),
-    run: (s) => {
-      if (rand(s) < priesthoodChance(s)) {
-        const which = player(s).traits.includes('pious') || chance(s, 0.5) ? 'pontifex' : 'augur';
-        return `The college elects you to fill a vacancy. ${fx.addTrait(s, which)}. ${fx.dignitas(s, 15)}.`;
-      }
-      return `The college chooses another man. ${fx.stress(s, 3)}.`;
     },
   },
   {

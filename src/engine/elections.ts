@@ -1,3 +1,4 @@
+import { electionReligion } from './religionState';
 import type { GameState, Person } from './types';
 import { ELECTED_OFFICES, OFFICES } from '../data/offices';
 import { chance, gauss, pick, randInt } from './rng';
@@ -117,6 +118,7 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     if (decs) parts.push([`Decorations for valour (${decs})`, Math.min(8, decs * 2)]);
     const father = s.sflags.heirFather && !s.sflags.heirInherited ? s.people[s.sflags.heirFather] : undefined;
     if (father?.alive) parts.push([`Your father, ${father.praenomen} ${father.nomen}, canvasses for you`, father.opinion >= 20 ? 6 : 2]);
+    for (const pr of electionReligion(s)) parts.push(pr);
     if (s.flags.veteran) parts.push(['Your old comrades of the legion canvass the centuries', def.assembly === 'centuriate' ? 5 : 3]);
     const games = s.flags.gamesYear !== undefined && s.year - s.flags.gamesYear <= 6 ? Math.round(Math.min(10, s.flags.gamesScale ?? 0)) : 0;
     if (games > 0 && office !== 'aedile') parts.push(['The people remember your games', games]);

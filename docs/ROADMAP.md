@@ -119,6 +119,49 @@ Rome over four centuries, and who you can be in it. Rags to riches first; heirs 
 - [ ] More start dates: 44 BC (the Ides of March), AD 14 (Tiberius), AD 69 (the Year of the Four Emperors)
 - [ ] Era-specific events for the Principate start (the Princeps' friendship, the imperial provinces, the equestrian prefectures)
 
+## Phase 10 — Religion I: the gods of Rome (v0.8, first pass)
+*Weakest area in the audit (2/10). See [VISION.md](VISION.md).*
+- [x] **Pax deorum:** the peace between Rome and her gods, a world value that prodigies erode and rites restore. A low value means plague, panic and lost stability; it shows in the stability breakdown.
+- [x] **Pietas:** your own reputation for piety. It decays and costs money to keep up (Aut Caesar aut Nihil's model). It helps in elections and with the optimates, and protects you when the gods are angry.
+- [x] **Prodigies:** monthly portents (lightning on the Capitol, a mule foaling, blood rain) that the Senate must expiate. Pay, consult the Sibylline Books, or dismiss them as superstition.
+- [x] **The priestly colleges as offices with powers:** pontiffs (rulings on sacred law, wills and adoptions), augurs (*obnuntiatio*: "watch the skies" to stall an assembly's vote), the quindecimviri (read the Sibylline Books to steer a debate), epulones (sacred banquets). The Pontifex Maximus keeps the peace with the gods.
+- [x] **War and the gods:** take the auspices before battle (the sacred chickens; drown them like Claudius Pulcher if you dare); vow a temple for victory and pay for it afterwards, or face the gods.
+- [x] **The festival year:** Lupercalia, Parentalia, the Megalesia, Saturnalia as yearly choices; a festival calendar on the Gods page. *Floralia and the aediles' ludi as events are in Phase 12.*
+- [x] **Personal rites:** sacrifice, consult a haruspex (a year's omen in elections).
+- [x] **Mystery cults:** Bacchus (suppressed in 186 BC), Isis, the Great Mother, Mithras (soldiers; its grades follow your rank), each with benefits and risks.
+- [x] **Imperial cult:** vows for the emperor's safety, the Senate's vote to deify a dead Princeps (or condemn his memory), divine honours for you.
+- [x] **Christianity's first century:** a growing share of the Empire; Pliny's dilemma for governors; Christians in your household; conversion, with the risk of denunciation.
+- [x] **The Gods page:** your piety, the peace with the gods, the colleges, the festival calendar, your cults.
+- [ ] Still to come: Vestal Virgins (daughters; see Phase 5), the flamen Dialis and his taboos, holy sites and temples you build as places, deification of a player Princeps, gods with patron bonuses (Imperator-style)
+
+## Phase 11 — The imperial career (v0.9)
+*The Principate scores 5/10. Model: Aut Caesar aut Nihil's appointed offices.*
+- [ ] Salaried appointments made by the emperor: legate of a legion (command without a province), legate of an imperial province (no fixed term), proconsul of a senatorial province (one year, by lot)
+- [ ] The equestrian career for knights and ex-centurions: the three posts of the *tres militiae* (prefect of a cohort, tribune, prefect of a cavalry wing), procurator, prefect of the fleet, of the grain, of the watch, of Egypt, of the Praetorian Guard
+- [ ] Command that grows with rank: cohorts as a tribune, a legion as a legate, an army as a governor
+- [ ] Honorary consulships (suffect consuls) given by the emperor; the old magistracies as rungs of imperial favour
+- [ ] The emperor's favour as the main currency: petitions (*libelli*), embassies, asking for posts
+- [ ] The Year of the Four Emperors (AD 68–69) as a start date: back Galba, Otho, Vitellius or Vespasian
+
+## Phase 12 — Living in the period (v1.0)
+*Texture scores 4/10.*
+- [ ] **Named contemporaries** in each start date (Scipio and Fabius in 218; the Gracchi; Marius, Sulla and Drusus in 91; Cicero, Caesar, Pompey, Cato, Catiline in 63; Pliny, Tacitus, Hadrian under Trajan), with their historical careers as defaults that you can change
+- [ ] **A festival calendar** in the header; the ludi of the aediles as real events
+- [ ] **Forum rumours** drawn from what is happening
+- [ ] Era-specific laws (the Lex Hortensia, the Leges Liciniae Sextiae, the Julian laws of Augustus, the Lex de imperio)
+- [ ] Dictator, magister equitum, interrex
+
+## Phase 13 — Religion II: the Christian Empire (expansion)
+- [ ] Start dates in AD 250 (Decius), 284 (Diocletian), 312 (Constantine)
+- [ ] The Decian certificate (*libellus*): sacrifice, buy a forged certificate, or refuse
+- [ ] The Great Persecution; Galerius' edict of toleration; the Milvian Bridge; the Edict of Milan
+- [ ] Bishops as a career: deacon, presbyter, bishop, a council of the Church; heresies (the Donatists, Arius)
+- [ ] A law that toggles toleration and persecution, trading stability against your relations with the great houses
+
+## Phase 14 — Rivals with plans
+- [ ] Rivals with visible ambitions (the consulship, a command, revenge) and memory of what you did
+- [ ] Rivals who build coalitions, prosecute you, marry against you
+
 ## Phase 7 — A world that feels alive (UI)
 Small visual touches that make Rome feel like a place, not a spreadsheet.
 - [x] **Senate seating:** a hemicycle of individual seats coloured by faction, with your seat, your kinsmen and your debtors marked. During a motion, the seats show the projected vote.
