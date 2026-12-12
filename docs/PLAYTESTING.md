@@ -233,3 +233,5 @@ By background (careerist), the share reaching consul: patrician 80%, nobilis 100
 - Rumours printed "was seen undefined" (the hash went negative) and "the war against the the Numantines".
 - The interregnum only looked for vacant consulships from February to June; a consul killed in June left his seat empty all year.
 - The heir's father, made consul in the start year, could displace a historical consul. He now displaces a fictional one.
+
+**Balance (SIM_N=5):** careerist 88/83/67% (consul at 43.9); demagogue 79/67/54; merchant 96/96/58; warlord 100/100/54; random 96/96/63. Consul age moved back toward the target (46 → 44); the consul rate is at the top of the healthy range.
