@@ -31,6 +31,8 @@ import { religionMonthly } from './religion';
 import { imperialMonthly, postSalary } from './imperial';
 import { contemporariesMonthly } from './contemporaries';
 import { dictatorMonthly } from './dictator';
+import { householdMonthly } from './household';
+import { capacityBonus, incomeBonus, servantUpkeep, upkeepFactor } from './householdState';
 
 export interface MonthReport {
   income: number;
@@ -43,20 +45,21 @@ export function propertyCapacity(s: GameState): number {
   let cap = 2 + Math.floor(stat(pc, 'stewardship') / 3);
   const sp = pc.spouseId ? s.people[pc.spouseId] : undefined;
   if (sp) cap += Math.floor(stat(sp, 'stewardship') / 5);
-  return cap;
+  return cap + capacityBonus(s);
 }
 
 /** Monthly finances. Returns income/upkeep for the report. */
 export function economy(s: GameState): MonthReport {
   const lines: string[] = [];
   let income = 0;
-  let upkeep = upkeepPerMonth(s);
+  let upkeep = upkeepPerMonth(s) + servantUpkeep(s);
   const over = Math.max(0, s.player.properties.length - propertyCapacity(s));
   for (const pr of [...s.player.properties]) {
     const t = PROPERTY_TYPES[pr.type];
     const eff = pr.condition / 100;
     let inc = t.income * eff * (1 + (rand(s) * 2 - 1) * t.variance);
     if (over > 0) inc *= 0.75; // mismanagement
+    inc *= incomeBonus(s);
     income += Math.max(0, inc);
     upkeep += t.upkeep;
     pr.condition = clamp(pr.condition - (over > 0 ? 2.5 : 1) * rand(s), 0, 100);
@@ -88,6 +91,7 @@ export function economy(s: GameState): MonthReport {
     }
   }
   income = Math.round(income);
+  upkeep = Math.round(upkeep * upkeepFactor(s));
   s.player.money += income - upkeep;
   return { income, upkeep, lines };
 }
@@ -169,6 +173,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   imperialMonthly(s);
   contemporariesMonthly(s);
   dictatorMonthly(s);
+  householdMonthly(s);
   provincesMonthly(s);
 
   // —— World drift ——

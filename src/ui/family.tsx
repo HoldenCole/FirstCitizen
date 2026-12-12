@@ -1,4 +1,5 @@
 import { warStory } from './province';
+import { ROLES, household, isVestal, schoolStage } from '../engine/householdState';
 import { WorldMap } from './map';
 import { useState } from 'preact/hooks';
 import type { GameState, Person, StatKey } from '../engine/types';
@@ -54,6 +55,7 @@ export function Family({ s }: { s: GameState }) {
       {!pc.spouseId && age(s, pc) >= 16 && (
         <div class="card hl"><div class="spread"><span>You are unmarried. A marriage brings a dowry, an alliance with another house, and heirs.</span><button class="btn primary" disabled={!canAct} onClick={() => setMatchFor(pc.id)}>Seek a wife</button></div></div>
       )}
+      <Household s={s} />
       {matchFor && <MatchModal s={s} forId={matchFor} onClose={() => setMatchFor(null)} spend={spend} />}
       {adopting && (
         <Modal onClose={() => setAdopting(false)}>
@@ -76,7 +78,7 @@ export function Family({ s }: { s: GameState }) {
 function canMarry(s: GameState, p: Person): boolean {
   const pc = player(s);
   if (p.id === pc.motherId || p.id === pc.fatherId) return false;
-  return p.alive && !p.spouseId && age(s, p) >= (p.gender === 'f' ? 14 : 16) && age(s, p) < 50;
+  return p.alive && !p.spouseId && !isVestal(s, p) && age(s, p) >= (p.gender === 'f' ? 14 : 16) && age(s, p) < 50;
 }
 
 function PersonCard({ s, p, me, onMatch }: { s: GameState; p: Person; me?: boolean; onMatch?: () => void }) {
@@ -88,6 +90,8 @@ function PersonCard({ s, p, me, onMatch }: { s: GameState; p: Person; me?: boole
         <Portrait p={p} s={s} />
         <div style={{ flex: 1 }}>
           <div><b>{fullName(p)}</b> · {a}</div>
+          {isVestal(s, p) && <span class="tag gold" data-tip="A Vestal Virgin keeps the sacred fire for thirty years and cannot marry. She can intercede for you (Actions → Social).">Vestal Virgin</span>}
+          {!me && schoolStage(s, p) && <div class="small muted">Schooling: {schoolStage(s, p)}</div>}
           <div class="small muted">{me ? 'Head of the house (you)' : relationLabel(s, p)}{p.spouseId && s.people[p.spouseId] ? ` · married to ${fullName(s.people[p.spouseId])}` : ''}</div>
           <Traits p={p} />
         </div>
@@ -316,6 +320,29 @@ function CourtCard({ s }: { s: GameState }) {
       <p class="small"><b>{shortName(pr)}</b> rules as Princeps, aged {age(s, pr)}. His opinion of you: <b class={pr.opinion >= 0 ? 'good' : 'bad'}>{pr.opinion}</b>
         {' '}(worth {signed(Math.max(-15, Math.min(12, Math.round(pr.opinion / 5))))} in every election){s.flags.amicus && s.sflags.amicusOf === pr.id ? ' · you are among his friends (+5)' : ''}.</p>
       <p class="small muted">Attend his morning reception to win his favour. Fall too far from it and his agents will watch you — and others who hate him may come to you.</p>
+    </div>
+  );
+}
+
+/** The slaves and freedmen of the house. */
+function Household({ s }: { s: GameState }) {
+  const staff = household(s);
+  return (
+    <div class="card">
+      <h3>The Household <span class="latin small">familia</span></h3>
+      <p class="small muted">Skilled slaves and freedmen run a great house. Buy them, or free the loyal ones (Actions → Self). A freedman takes your name and stays in your service.</p>
+      {staff.length === 0 ? <p class="small">No skilled servants yet: your house is run by your wife and a few household slaves.</p> : (
+        <table class="ladder-table"><tbody>
+          {staff.map((x) => (
+            <tr key={x.id}>
+              <td><b>{x.name}</b><div class="small muted">{x.freed ? 'freedman' : 'slave'}</div></td>
+              <td>{ROLES[x.role].name}<div class="small muted latin">{ROLES[x.role].latin}</div></td>
+              <td class="small">Skill {x.skill}/10 · loyalty {Math.round(x.loyalty)}</td>
+              <td class="small">{ROLES[x.role].effect(x.skill)}</td>
+            </tr>
+          ))}
+        </tbody></table>
+      )}
     </div>
   );
 }

@@ -12,7 +12,7 @@ import { HIST_WARS } from '../data/histwars';
 import { OFFICES } from '../data/offices';
 import { figuresFor } from '../data/contemporaries';
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 export interface NewGameOptions {
   praenomen: string;
@@ -282,6 +282,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
     const sib = makePerson(s, {
       familyId: fam.id, gender: male ? 'm' : 'f', birthYear: s.year - randInt(s, 8, 14), nomen: male ? opts.nomen : femaleName(opts.nomen),
       cognomen: male ? opts.cognomen : 'Minor', motherId: mother.id, opinion: 60,
+      praenomen: male ? pick(s, PRAENOMINA_M.filter((n) => n !== opts.praenomen && !mother.childrenIds.some((id) => s.people[id]?.praenomen === n))) : undefined,
     });
     mother.childrenIds.push(sib.id);
   }
