@@ -173,13 +173,15 @@ Rome over four centuries, and who you can be in it. Rags to riches first; heirs 
 Small visual touches that make Rome feel like a place, not a spreadsheet.
 - [x] **Senate seating:** a hemicycle of individual seats coloured by faction, with your seat, your kinsmen and your debtors marked. During a motion, the seats show the projected vote.
 - [x] **Curule chairs:** the year's magistrates sit in their chairs: consuls (12 fasces), praetors (6), curule aediles, censors, and the tribunes on their bench. Names, factions, and you among them.
-- [ ] **Vote animation:** senators leave their seats and walk to either side of the Curia as the division is called (*discessio*).
-- [ ] **Election night:** a results board as the centuries vote in order, first class first.
-- [ ] **The Forum view:** a drawn Forum that changes as temples, basilicas and your own works go up.
-- [ ] **Your atrium:** ancestor masks for each office-holder of your house; your marriage alliances as household shrines.
-- [ ] **Triumph procession:** a dedicated scene with spoils, captives and your laurelled chariot.
+- [x] **Vote animation:** replay the year's last division: senators leave their seats and walk to either side of the Curia (*discessio*), ayes left, noes right.
+- [x] **Election night:** a results board in the election result, revealed from the bottom of the poll to the top, the winners last.
+- [x] **The Forum view:** a drawn Forum (17 landmarks, each standing only in its own years, from the Curia Hostilia to the Basilica of Maxentius), with your house's temples, porticoes and basilicas in gold.
+- [x] **Your atrium:** wax ancestor masks for each curule office-holder of your house, with their honours. *(Marriage alliances as shrines: open.)*
+- [x] **Triumph procession:** a procession scene up the Sacred Way: trumpeters, spoils, white oxen, captive kings, lictors, you, and the singing legions.
 - [ ] **Province view:** a province card with its cities, notables, works and your history there.
-- [ ] **Forum rumours:** a ticker of gossip drawn from what is actually happening (elections, trials, feuds, wars).
+- [x] **Presentation fixes:** houses named in the plural (the Cornelii, not "the Cornelius"); a private citizen is no longer called "Plebeian" beside "Patrician"; one monthly report at a time, in the corner, instead of three stacked over the page.
+- [ ] A family tree and generated portraits (Phase 5)
+- [x] **Forum rumours:** talk of the Forum drawn from what is actually happening (Phase 12).
 - [ ] **Seasons:** the palette and header art shift through the Roman year; festivals marked on the calendar.
 
 ## Quality process

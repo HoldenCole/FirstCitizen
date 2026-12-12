@@ -3,8 +3,7 @@ import type { GameState, StatKey } from './types';
 import { OFFICES } from '../data/offices';
 import { chance, clamp, pick, rand, randInt, weightedPick } from './rng';
 import {
-  addOpinion, addRelation, age, fullName, lawEnacted, log, player, playerFamilyMembers, rankOf, shortName, stat, STAT_NAMES, yearLabel,
-} from './util';
+  addOpinion, addRelation, age, fullName, lawEnacted, log, player, playerFamilyMembers, rankOf, shortName, stat, STAT_NAMES, yearLabel, gentes } from './util';
 import * as fx from './effects';
 import { advocateCost, bribeCost, CHARGES, resolveTrial, scheduleTrial, trialChance, absMonth } from './courts';
 import { battleOdds, fightBattle, TACTICS, type Tactic } from './military';
@@ -52,7 +51,7 @@ export const EVENTS: Record<string, EventDef> = {
     text: (s) => {
       const pc = player(s);
       const fam = s.families[s.playerFamilyId];
-      return `${yearLabel(s.year)}. ${scenarioOf(s.sflags.scenario).intro}\n\nToday, before the household gods, you set aside the purple-bordered toga of boyhood. You are ${fullName(pc)}, sixteen years old, and head of the house of the ${fam.nomen}. Your father's death left you ${s.player.money.toLocaleString()} denarii, ${s.player.clients} clients, and a name that is ${fam.prestige > 40 ? 'honoured' : fam.prestige > 10 ? 'known' : 'unknown'} in Rome.${s.sflags.inheritedFoe ? `\n\nHe also left you an enemy. Your father and the ${s.families[s.sflags.inheritedFoe].nomen} hated each other for twenty years; at the funeral, none of them came. Their enmity is now yours.` : ''}\n\n${s.era === 'principate' && s.flags.equestrian && fam.prestige < 40 ? 'Two roads lie before you. The equestrian service — prefect of a cohort, tribune, prefect of horse, procurator, and at the very top Egypt and the Praetorian Guard — is in the gift of the Princeps. Or you may seek the quaestorship and the Senate, as new men do. Few climb either road to its end.' : 'The path of honours — the cursus honorum — lies before you: military tribune, quaestor, aedile, praetor, consul. Few climb it all. Fewer still go beyond.'}`;
+      return `${yearLabel(s.year)}. ${scenarioOf(s.sflags.scenario).intro}\n\nToday, before the household gods, you set aside the purple-bordered toga of boyhood. You are ${fullName(pc)}, sixteen years old, and head of the house of the ${gentes(fam.nomen)}. Your father's death left you ${s.player.money.toLocaleString()} denarii, ${s.player.clients} clients, and a name that is ${fam.prestige > 40 ? 'honoured' : fam.prestige > 10 ? 'known' : 'unknown'} in Rome.${s.sflags.inheritedFoe ? `\n\nHe also left you an enemy. Your father and the ${gentes(s.families[s.sflags.inheritedFoe].nomen)} hated each other for twenty years; at the funeral, none of them came. Their enmity is now yours.` : ''}\n\n${s.era === 'principate' && s.flags.equestrian && fam.prestige < 40 ? 'Two roads lie before you. The equestrian service — prefect of a cohort, tribune, prefect of horse, procurator, and at the very top Egypt and the Praetorian Guard — is in the gift of the Princeps. Or you may seek the quaestorship and the Senate, as new men do. Few climb either road to its end.' : 'The path of honours — the cursus honorum — lies before you: military tribune, quaestor, aedile, praetor, consul. Few climb it all. Fewer still go beyond.'}`;
     },
     options: [
       { label: 'I will serve the Republic, as my ancestors did.', effect: (s) => fx.join(fx.standing(s, 'optimates', 5), fx.dignitas(s, 2)) },
@@ -115,7 +114,7 @@ export const EVENTS: Record<string, EventDef> = {
   },
   triumph: {
     id: 'triumph', image: '🏆', title: () => 'TRIUMPH',
-    text: (s) => `The Senate has voted you a triumph. You ride through the city in a four-horse chariot, face painted red like Jupiter's, crowned with laurel. Before you march the captives and the spoils; behind you the legions sing obscene songs about their general. A slave holds the golden crown above your head and whispers: "Remember you are mortal."\n\nNo honour stands higher. ${s.families[s.playerFamilyId].nomen}s yet unborn will be told of this day.`,
+    text: (s) => `The Senate has voted you a triumph. You ride through the city in a four-horse chariot, face painted red like Jupiter's, crowned with laurel. Before you march the captives and the spoils; behind you the legions sing obscene songs about their general. A slave holds the golden crown above your head and whispers: "Remember you are mortal."\n\nNo honour stands higher. ${gentes(s.families[s.playerFamilyId].nomen)} yet unborn will be told of this day.`,
     options: [{
       label: 'Io triumphe!', effect: (s) => {
         s.player.triumphs++;
@@ -329,7 +328,7 @@ export const EVENTS: Record<string, EventDef> = {
     ],
   },
   dinner_invitation: {
-    id: 'dinner_invitation', image: '🍷', title: (s, c) => `An Invitation from the ${s.families[String(c.fam)]?.nomen ?? 'nobles'}`,
+    id: 'dinner_invitation', image: '🍷', title: (s, c) => `An Invitation from the ${s.families[String(c.fam)] ? gentes(s.families[String(c.fam)].nomen) : 'nobles'}`,
     weight: (s) => (s.player.inRome ? 2.5 : 0), cooldown: 6,
     text: (s, c) => {
       const f = s.families[String(c.fam)];
@@ -425,9 +424,9 @@ export const EVENTS: Record<string, EventDef> = {
     ],
   },
   rival_smear: {
-    id: 'rival_smear', image: '🐍', title: (s, c) => `Slander from the ${s.families[String(c.fam)]?.nomen}`,
+    id: 'rival_smear', image: '🐍', title: (s, c) => `Slander from the ${gentes(s.families[String(c.fam)]?.nomen ?? '')}`,
     weight: (s) => (Object.values(s.families).some((f) => f.relation < -30) ? 3 : 0), cooldown: 10,
-    text: (s, c) => `Graffiti appears all over the Forum: crude verses about your family, your morals and your ancestry. Everyone knows the ${s.families[String(c.fam)].nomen} paid for them.`,
+    text: (s, c) => `Graffiti appears all over the Forum: crude verses about your family, your morals and your ancestry. Everyone knows the ${gentes(s.families[String(c.fam)].nomen)} paid for them.`,
     options: [
       { label: 'Answer with wit from the Rostra.', hint: (s) => odds(s, 'oratory', 9), effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 9)) ? `Your retort is funnier, and it sticks. ${fx.join(fx.popularity(s, 4), fx.dignitas(s, 2))}` : `You only draw more attention to it. ${fx.popularity(s, -5)}`) },
       { label: 'Respond in kind with your own graffiti.', hint: (s) => odds(s, 'intrigue', 8), effect: (s, c) => { addRelation(s, String(c.fam), -10); return fx.roll(s, fx.checkChance(s, 'intrigue', 8)) ? `Tit for tat. The city laughs at them now. ${fx.popularity(s, 2)}` : `Your hired scribblers are caught. ${fx.join(fx.dignitas(s, -4), fx.popularity(s, -3))}`; } },

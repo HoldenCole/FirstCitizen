@@ -5,7 +5,7 @@ import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { chance, clamp, rand } from './rng';
-import { addOpinion, addRelation, age, log, player, shortName } from './util';
+import { addOpinion, addRelation, age, log, player, shortName, gentes } from './util';
 import { absMonth } from './courts';
 import { marriageCandidates, marry } from './family';
 import { FACTION_NAMES } from './senate';
@@ -57,7 +57,7 @@ const EV: Record<string, EventDef> = {
       const f = fatherOf(s)!;
       const fam = s.families[s.playerFamilyId];
       const yl = s.year < 0 ? `${-s.year} BC` : `AD ${s.year}`;
-      return `${yl}. Today you put on the plain white toga of a man, in the atrium of the house of the ${fam.nomen}, under the wax masks of four consuls. Your father watches from beside the household shrine: ${shortName(f)}, ${f.currentOffice === 'consul' ? 'consul of Rome this very year, with twelve lictors waiting at the door' : 'a consular, one of the first men of Rome'}.\n\nYou are ${pc.praenomen} ${pc.nomen}, sixteen, and the heir to all of it: the name, the clients who crowd the hall each morning, the alliances, and the feuds. Your father keeps the fortune and pays you an allowance. He has plans for you: a marriage, a career, a political line. Fathers in Rome have the power of life and death over their sons, in law if no longer in practice.\n\nWhile he lives, you are his son. When he dies, you will be the head of the house, and everything he built, and everyone he wronged, will be yours.`;
+      return `${yl}. Today you put on the plain white toga of a man, in the atrium of the house of the ${gentes(fam.nomen)}, under the wax masks of four consuls. Your father watches from beside the household shrine: ${shortName(f)}, ${f.currentOffice === 'consul' ? 'consul of Rome this very year, with twelve lictors waiting at the door' : 'a consular, one of the first men of Rome'}.\n\nYou are ${pc.praenomen} ${pc.nomen}, sixteen, and the heir to all of it: the name, the clients who crowd the hall each morning, the alliances, and the feuds. Your father keeps the fortune and pays you an allowance. He has plans for you: a marriage, a career, a political line. Fathers in Rome have the power of life and death over their sons, in law if no longer in practice.\n\nWhile he lives, you are his son. When he dies, you will be the head of the house, and everything he built, and everyone he wronged, will be yours.`;
     },
     options: [
       { label: 'I will be worthy of the masks in this hall.', effect: (s) => { const f = fatherOf(s)!; addOpinion(f, 10); return fx.join(fx.dignitas(s, 3), 'Your father\'s opinion +10'); } },
@@ -72,16 +72,16 @@ const EV: Record<string, EventDef> = {
       const f = fatherOf(s)!;
       const b = s.people[String(c.pid)];
       const bf = s.families[b.familyId];
-      return `${shortName(f)} calls you into his study. The matter is settled, he says: you will marry ${b.nomen}${b.cognomen ? ' ' + b.cognomen : ''}, daughter of the house of the ${bf.nomen}. The dowry is ${Number(c.dowry).toLocaleString()} denarii, the alliance is worth far more, and he has already shaken hands on it.\n\nHe is not asking.`;
+      return `${shortName(f)} calls you into his study. The matter is settled, he says: you will marry ${b.nomen}${b.cognomen ? ' ' + b.cognomen : ''}, daughter of the house of the ${gentes(bf.nomen)}. The dowry is ${Number(c.dowry).toLocaleString()} denarii, the alliance is worth far more, and he has already shaken hands on it.\n\nHe is not asking.`;
     },
     options: [
       {
         label: 'Obey your father.', hint: (_s, c) => `Marriage now; dowry ${Number(c.dowry).toLocaleString()}; alliance with her house; your father's opinion +15`,
-        effect: (s, c) => { const f = fatherOf(s)!; const b = s.people[String(c.pid)]; marry(s, player(s), b, Number(c.dowry)); addOpinion(f, 15); return fx.join(`You marry ${shortName(b)}`, `Dowry +${Number(c.dowry).toLocaleString()}`, `Alliance with the ${s.families[b.familyId].nomen}`, 'Your father\'s opinion +15'); },
+        effect: (s, c) => { const f = fatherOf(s)!; const b = s.people[String(c.pid)]; marry(s, player(s), b, Number(c.dowry)); addOpinion(f, 15); return fx.join(`You marry ${shortName(b)}`, `Dowry +${Number(c.dowry).toLocaleString()}`, `Alliance with the ${gentes(s.families[b.familyId].nomen)}`, 'Your father\'s opinion +15'); },
       },
       {
         label: 'Refuse. You will choose your own wife.', hint: () => 'Your father\'s opinion −25 (your allowance shrinks); her house: relation −10',
-        effect: (s, c) => { const f = fatherOf(s)!; addOpinion(f, -25); const b = s.people[String(c.pid)]; addRelation(s, b.familyId, -10); return fx.join('Your father\'s opinion −25', `The ${s.families[b.familyId].nomen}: relation −10`, fx.stress(s, 8)); },
+        effect: (s, c) => { const f = fatherOf(s)!; addOpinion(f, -25); const b = s.people[String(c.pid)]; addRelation(s, b.familyId, -10); return fx.join('Your father\'s opinion −25', `The ${gentes(s.families[b.familyId].nomen)}: relation −10`, fx.stress(s, 8)); },
       },
     ],
   },
@@ -115,7 +115,7 @@ const EV: Record<string, EventDef> = {
     id: 'heir_inherits', image: '⚱', title: () => 'The Head of the House',
     text: (s, c) => {
       const f = s.people[String(c.fid)];
-      return `${f ? shortName(f) : 'Your father'} is dead. The funeral procession winds through the Forum behind actors wearing the wax masks of your ancestors, and from the Rostra you give the eulogy, listing the offices and the victories of every one of them, ending with his.\n\nNow you are the head of the house of the ${s.families[s.playerFamilyId].nomen}. His fortune is yours, after his debts. So are his clients, who come to your door the next morning. So are his friends. And so are his enemies.`;
+      return `${f ? shortName(f) : 'Your father'} is dead. The funeral procession winds through the Forum behind actors wearing the wax masks of your ancestors, and from the Rostra you give the eulogy, listing the offices and the victories of every one of them, ending with his.\n\nNow you are the head of the house of the ${gentes(s.families[s.playerFamilyId].nomen)}. His fortune is yours, after his debts. So are his clients, who come to your door the next morning. So are his friends. And so are his enemies.`;
     },
     options: [
       {

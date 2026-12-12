@@ -49,6 +49,7 @@ export function migrate(raw: unknown): GameState {
   // v6: Person.hist (named contemporaries) is optional; older saves simply have none.
   // v7: PlayerState.household and Person.vestal are optional too.
   // v8: GameState.rivals is optional; rival houses appear as hatred grows.
+  // v9: optional PlayerState.lastElection (the results board), PlayerState.works (the Forum view) and per-faction support on Senate history.
   // v4: historical wars and the soldier's path add only optional fields (War.hist, player.soldier, player.decorations)
   s.version = SAVE_VERSION;
   return s;

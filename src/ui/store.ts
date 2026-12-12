@@ -45,12 +45,13 @@ class Store {
   }
   toast(text: string) {
     const id = ++this.toastId;
-    this.toasts = [...this.toasts.slice(-2), { id, text }];
+    // one report at a time, so it never buries the page
+    this.toasts = [{ id, text }];
     this.emit();
     setTimeout(() => {
       this.toasts = this.toasts.filter((t) => t.id !== id);
       this.emit();
-    }, 5200);
+    }, 3600);
   }
 }
 

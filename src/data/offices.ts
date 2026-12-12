@@ -103,7 +103,7 @@ export interface RankDef {
 }
 
 export const RANKS: RankDef[] = [
-  { id: 'plebs', name: 'Plebeian', latin: 'Plebeius', desc: 'A citizen of the common people.', requirement: 'Born a Roman citizen.' },
+  { id: 'plebs', name: 'Private Citizen', latin: 'Privatus', desc: 'A Roman citizen who has held no office and sits in no order: patrician or plebeian, rich or poor, you are a private man until the People elect you.', requirement: 'Born a Roman citizen.' },
   { id: 'eques', name: 'Equestrian', latin: 'Eques', desc: 'A man of the census class of knights, wealthy enough to serve on horseback.', requirement: 'Property worth 100,000 denarii, or born to the order.' },
   { id: 'senator', name: 'Senator', latin: 'Senator', desc: 'A member of the Senate of Rome, the council of former magistrates.', requirement: 'Hold the quaestorship (or be enrolled by the censors).' },
   { id: 'praetorius', name: 'Praetorian', latin: 'Vir Praetorius', desc: 'A former praetor — a man of imperium, ranked high in debate.', requirement: 'Hold the praetorship.' },

@@ -4,7 +4,7 @@ import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { chance, clamp, pick, rand } from './rng';
-import { addOpinion, addRelation, age, hasHeld, log, player, rankOf, shortName, stat, yearLabel, alliedFamilies } from './util';
+import { addOpinion, addRelation, age, hasHeld, log, player, rankOf, shortName, stat, yearLabel, alliedFamilies, gentes } from './util';
 import { currentHeir, killPerson, playerDies } from './family';
 import { beginCivilWar, strongmanCandidates } from './era';
 import { exilePlayer } from './courts';
@@ -188,7 +188,7 @@ ACTIONS.push(
       addOpinion(p, 20);
       addRelation(s, p.familyId, 10);
       s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) + 2, 0, 100);
-      return `You let it be known that ${shortName(p)} would make a fine consul. (+20 in the election; his opinion +20, the ${s.families[p.familyId].nomen} +10, Senate favour +2)`;
+      return `You let it be known that ${shortName(p)} would make a fine consul. (+20 in the election; his opinion +20, the ${gentes(s.families[p.familyId].nomen)} +10, Senate favour +2)`;
     },
   },
   {
@@ -342,7 +342,7 @@ const COURT_EVENTS: Record<string, EventDef> = {
         s.flags.plotSuppressed = s.year;
         addRelation(s, p.familyId, -20);
         if (chance(s, 0.6)) { killPerson(s, p, ', condemned for treason'); return `${shortName(p)} is condemned. The Senate is quiet. (Senate favour −6)`; }
-        return `The Senate, for once, acquits. (Senate favour −6; the ${s.families[p.familyId].nomen} −20)`;
+        return `The Senate, for once, acquits. (Senate favour −6; the ${gentes(s.families[p.familyId].nomen)} −20)`;
       } },
       { label: 'Throw the informer out.', hint: () => 'Senate favour +5', effect: (s) => { s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) + 5, 0, 100); return 'Senate favour +5. Word spreads that you despise delators.'; } },
       { label: 'Reward informers, publicly.', hint: () => 'Senate favour −10; far more plots caught from now on', effect: (s) => { s.flags.delatores = 1; s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) - 10, 0, 100); return 'Every slave and freedman now listens at doors for you. (Senate favour −10)'; } },

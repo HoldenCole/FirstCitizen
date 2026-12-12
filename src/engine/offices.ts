@@ -4,7 +4,7 @@ import type { GameState, Person } from './types';
 import { ACTIONS } from './actions';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick, randInt } from './rng';
-import { addOpinion, addRelation, addStanding, fmtMoney, log, player, rankOf, shortName } from './util';
+import { addOpinion, addRelation, addStanding, fmtMoney, log, player, rankOf, shortName, gentes } from './util';
 import { makeDecreeMotion, openDebate } from './senate';
 import { giveCommand, provinceLabel, swapChance } from './military';
 import { joinStaff } from './provinces';
@@ -330,7 +330,7 @@ const OFFICE_EVENTS: Record<string, EventDef> = {
     valid: (s, c) => !!s.people[String(c.def)]?.alive && holds(s, 'praetor'),
     text: (s, c) => {
       const d = s.people[String(c.def)];
-      return `Envoys from the province weep in your court as they describe what ${shortName(d)} did to them: temples stripped, daughters taken, whole towns taxed into slavery. The evidence is strong.\n\nThat evening, a freedman of the ${s.families[d.familyId].nomen} calls at your house with a chest of ${fmtMoney(Number(c.bribe))} denarii "for the expenses of your office". The jury will follow your lead.`;
+      return `Envoys from the province weep in your court as they describe what ${shortName(d)} did to them: temples stripped, daughters taken, whole towns taxed into slavery. The evidence is strong.\n\nThat evening, a freedman of the ${gentes(s.families[d.familyId].nomen)} calls at your house with a chest of ${fmtMoney(Number(c.bribe))} denarii "for the expenses of your office". The jury will follow your lead.`;
     },
     options: [
       { label: 'Convict him. Rome’s good name matters more.', effect: (s, c) => {

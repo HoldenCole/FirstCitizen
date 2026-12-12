@@ -1,3 +1,4 @@
+import { Atrium, ForumView } from './scenes';
 import { warStory } from './province';
 import { RivalHouses } from './rivals';
 import { ROLES, household, isVestal, schoolStage } from '../engine/householdState';
@@ -7,7 +8,7 @@ import type { GameState, Person, StatKey } from '../engine/types';
 import { store } from './store';
 import { Modal, Portrait, Section, Traits, oddsClass, pct, Meter } from './common';
 import { adopt, adoptionCandidates, currentHeir, divorce, heirCandidates, marriageCandidates, proposeMarriage, relationLabel } from '../engine/family';
-import { STAT_KEYS, STAT_NAMES, age, fmtMoney, fullName, player, playerFamilyMembers, shortName, stat, yearLabel, signed } from '../engine/util';
+import { STAT_KEYS, STAT_NAMES, age, fmtMoney, fullName, player, playerFamilyMembers, shortName, stat, yearLabel, signed, gentes } from '../engine/util';
 import { FACTION_NAMES } from '../engine/senate';
 import { OFFICES } from '../data/offices';
 import { stabilityParts, stabilityTarget } from '../engine/turn';
@@ -31,7 +32,7 @@ export function Family({ s }: { s: GameState }) {
   const [canAct, spend] = useAction(s);
   return (
     <div>
-      <Section title={`The House of the ${s.families[s.playerFamilyId].nomen}`} latin="Domus" />
+      <Section title={`The House of the ${gentes(s.families[s.playerFamilyId].nomen)}`} latin="Domus" />
       <div class="card">
         <div class="spread">
           <h3>Heir</h3>
@@ -57,6 +58,7 @@ export function Family({ s }: { s: GameState }) {
         <div class="card hl"><div class="spread"><span>You are unmarried. A marriage brings a dowry, an alliance with another house, and heirs.</span><button class="btn primary" disabled={!canAct} onClick={() => setMatchFor(pc.id)}>Seek a wife</button></div></div>
       )}
       <Household s={s} />
+      <Atrium s={s} />
       {matchFor && <MatchModal s={s} forId={matchFor} onClose={() => setMatchFor(null)} spend={spend} />}
       {adopting && (
         <Modal onClose={() => setAdopting(false)}>
@@ -206,6 +208,7 @@ export function Republic({ s }: { s: GameState }) {
   return (
     <div>
       <Section title="State of the Republic" latin="Res Publica" right={<span class="tag gold">{ERA_NAMES[s.era]}</span>} />
+      <div class="card"><h3>The Forum <span class="small muted">Forum Romanum</span></h3><ForumView s={s} /></div>
       <div class="card"><h3>The Roman World</h3><WorldMap s={s} /></div>
       <div class="grid2">
         <div class="card">

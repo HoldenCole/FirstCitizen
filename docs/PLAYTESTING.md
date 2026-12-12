@@ -282,3 +282,17 @@ By background (careerist), the share reaching consul: patrician 80%, nobilis 100
 **Balance (SIM_N=5):** careerist 92/88/63% (consul at 46.2); demagogue 75/67/33; merchant 92/79/54; warlord 96/88/50; random 96/88/50. The careerist's consul rate (75% for two rounds) came down after the bots' canvassing and largesse were damped for the consulship only: every great house canvasses for it. Noble careerists still always reach it; new men 67%, plebeians never.
 
 **Re-scored audit:** religion 6 → 8/10. Next weakest: **UI and presentation (6/10)** and **rivals (6/10)**.
+
+## Round 13: Phase 7 (the UI), quality pass
+
+**New scenes, checked in the browser (a doctored save forcing each one):** the election-night board (8 candidates, revealed from the bottom of the poll up, winners marked), the triumph procession, the Forum in 140 BC with two buildings of your house in gold, the atrium with your mask, and the replayed Senate division with ayes and noes walking to either side. No page errors. A phone check (iPhone 13) also passed.
+
+**Bugs found and fixed:**
+- House names read in the singular: "The House of the Vibius", "Vibiuss yet unborn", "Feud with the Cornelius". Houses are now named in the Latin plural everywhere (the Vibii, the Cornelii, the Aurelii Valerii).
+- The Overview said "Plebeian · age 16 · Patrician": rank 0 was called Plebeian whatever your birth. It is now "Private Citizen" (*privatus*).
+- Monthly reports stacked three deep over the bottom of the page. Now one at a time, in the corner, for less time.
+- Below 1100px wide (tablets and phones) the Recent Events log was hidden entirely. It now appears at the foot of the Overview.
+
+**Checks:** 13 test files and 25 tests pass. Save version 9 (the results board, your works and the Senate divisions are new optional fields). The balance is unchanged: no rule changed.
+
+**Re-scored audit:** UI 6 → 7/10.

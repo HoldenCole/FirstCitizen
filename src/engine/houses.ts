@@ -4,7 +4,7 @@ import type { Family, GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { chance, clamp, pick, rand } from './rng';
-import { addOpinion, addRelation, age, hasHeld, log, player, shortName, stat, STAT_NAMES } from './util';
+import { addOpinion, addRelation, age, hasHeld, log, player, shortName, stat, STAT_NAMES, gentes } from './util';
 import { byFamily } from './util';
 import { OFFICES } from '../data/offices';
 import * as fx from './effects';
@@ -79,7 +79,7 @@ export function feudMonthly(s: GameState): void {
     const head = headOf(s, cur);
     if (cur.relation > -15 || !head) {
       delete s.sflags.nemesis;
-      log(s, head ? `The feud with the ${cur.nomen} is laid to rest.` : `The ${cur.nomen} are broken; their feud dies with them.`, 'good');
+      log(s, head ? `The feud with the ${gentes(cur.nomen)} is laid to rest.` : `The ${gentes(cur.nomen)} are broken; their feud dies with them.`, 'good');
       return;
     }
     // the rival house schemes
@@ -112,7 +112,7 @@ export function dirtChance(s: GameState): number {
   return clamp(0.2 + stat(player(s), 'intrigue') * 0.035, 0.05, 0.9);
 }
 
-const famName = (s: GameState, c: Record<string, string | number>) => s.families[String(c.fam)]?.nomen ?? 'rival';
+const famName = (s: GameState, c: Record<string, string | number>) => { const n = s.families[String(c.fam)]?.nomen; return n ? gentes(n) : 'rivals'; };
 const headName = (s: GameState, c: Record<string, string | number>) => (s.people[String(c.head)] ? shortName(s.people[String(c.head)]) : 'their head');
 const alive = (s: GameState, c: Record<string, string | number>) => s.sflags.nemesis === c.fam;
 
@@ -191,7 +191,7 @@ const HOUSE_EVENTS: Record<string, EventDef> = {
     ],
   },
   feud_dinner: {
-    id: 'feud_dinner', image: '🍷', valid: alive, title: (s, c) => `Mockery at the ${famName(s, c)} Table`,
+    id: 'feud_dinner', image: '🍷', valid: alive, title: (s, c) => `Mockery at the Table of the ${famName(s, c)}`,
     text: (s, c) => `At a great dinner, ${headName(s, c)} performs an imitation of your walk, your voice and your speeches. The guests laugh until they weep. By morning the whole city has heard.`,
     options: [
       { label: 'Laugh it off publicly.', hint: (s) => `${STAT_NAMES.oratory} check: ${pct(fx.checkChance(s, 'oratory', 8))}`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 8)) ? `Your good humour wins the city over. ${fx.popularity(s, 3)}` : `Your laugh sounds forced. ${fx.join(fx.dignitas(s, -4), fx.stress(s, 4))}`) },
@@ -239,10 +239,10 @@ ACTIONS.push(
         addRelation(s, f.id, 25);
         const h = headOf(s, f);
         if (h) addOpinion(h, 20);
-        return `${h ? shortName(h) : 'Their head'} receives your gifts with cold courtesy. It is a start. (Relation with the ${f.nomen} +25)`;
+        return `${h ? shortName(h) : 'Their head'} receives your gifts with cold courtesy. It is a start. (Relation with the ${gentes(f.nomen)} +25)`;
       }
       addRelation(s, f.id, 4);
-      return `The gifts are accepted; the hatred is not. (Relation with the ${f.nomen} +4)`;
+      return `The gifts are accepted; the hatred is not. (Relation with the ${gentes(f.nomen)} +4)`;
     },
   },
   {
@@ -255,11 +255,11 @@ ACTIONS.push(
       const f = nemesis(s)!;
       if (rand(s) < dirtChance(s)) {
         s.sflags.dirtOn = f.id;
-        return `Your informants come back with a ledger of bribes taken. Prosecute any of the ${f.nomen} now and the court will listen.`;
+        return `Your informants come back with a ledger of bribes taken. Prosecute any of the ${gentes(f.nomen)} now and the court will listen.`;
       }
       if (chance(s, 0.3)) {
         addRelation(s, f.id, -8);
-        return `Your man is caught bribing their steward. The ${f.nomen} are enraged. (Relation −8)`;
+        return `Your man is caught bribing their steward. The ${gentes(f.nomen)} are enraged. (Relation −8)`;
       }
       return 'Nothing useful this month.';
     },

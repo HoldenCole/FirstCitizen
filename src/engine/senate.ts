@@ -664,7 +664,7 @@ export function resolveMotion(s: GameState, playerVote: 'for' | 'against' | 'abs
       assemblyNote = ' — approved by the Senate but rejected by the people in the assembly';
     }
   }
-  s.senate.history.unshift({ title: m.title, passed, year: s.year, month: s.month, votes: [yes, no] });
+  s.senate.history.unshift({ title: m.title, passed, year: s.year, month: s.month, votes: [yes, no], support: { ...m.support } });
   if (s.senate.history.length > 60) s.senate.history.pop();
   const playerProposed = m.proposerId === s.playerId;
 

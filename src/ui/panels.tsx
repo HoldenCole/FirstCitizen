@@ -10,7 +10,7 @@ import type { GameState } from '../engine/types';
 import { store } from './store';
 import { Bar, Meter, Picker, Portrait, Section, Traits, oddsClass, pct } from './common';
 import { ACTIONS, actionBlocked, performAction, declareCandidacy, withdrawCandidacy, upkeepPerMonth, buyProperty, canBuyProperty, sellProperty, repairProperty, repairCost, type ActionCategory, type ActionDef } from '../engine/actions';
-import { STAT_KEYS, STAT_NAMES, STAT_LATIN, age, fmtMoney, fullName, player, rankOf, stat, netWorth, hasHeld, propertyValue, seatsFor, yearLabel, signed } from '../engine/util';
+import { STAT_KEYS, STAT_NAMES, STAT_LATIN, age, fmtMoney, fullName, player, rankOf, stat, netWorth, hasHeld, propertyValue, seatsFor, yearLabel, signed, gentes } from '../engine/util';
 import { ELECTED_OFFICES, OFFICES, RANKS, ELECTION_MONTH, DECLARE_BY_MONTH } from '../data/offices';
 import { MONTHS, PROPERTY_TYPES } from '../data/world';
 import { houseExpectation, nemesis, nemesisHead } from '../engine/houses';
@@ -37,7 +37,7 @@ export function Overview({ s }: { s: GameState }) {
               <Portrait p={pc} s={s} />
               <div>
                 <div><b>{RANKS[r].name}</b> · age {age(s, pc)} · {fam.patrician ? 'Patrician' : 'Plebeian'}</div>
-                <div class="small muted">House of the {fam.nomen} · generation {p.generation} · {pc.currentOffice ? `currently ${OFFICES[pc.currentOffice].name}` : highestTitle(s, pc)}</div>
+                <div class="small muted">House of the {gentes(fam.nomen)} · generation {p.generation} · {pc.currentOffice ? `currently ${OFFICES[pc.currentOffice].name}` : highestTitle(s, pc)}</div>
                 <Traits p={pc} />
               </div>
             </div>
@@ -103,6 +103,7 @@ export function Overview({ s }: { s: GameState }) {
           </ul>
         )}
       </div>
+      <div class="card mobile-log"><SideLog s={s} /></div>
     </div>
   );
 }
@@ -183,7 +184,7 @@ export function nextGoals(s: GameState): string[] {
   const exp = houseExpectation(s);
   if (exp && !exp.met && a >= exp.byAge - 6) out.push(`Your house expects you to be ${OFFICES[exp.office].name} by ${exp.byAge}${a > exp.byAge ? ' — you are overdue' : ''}.`);
   const foe = nemesis(s);
-  if (foe) out.push(`You are in a blood feud with the ${foe.nomen}. Expect sabotage at elections and in the Senate.`);
+  if (foe) out.push(`You are in a blood feud with the ${gentes(foe.nomen)}. Expect sabotage at elections and in the Senate.`);
   if (p.stress > 70) out.push('Your stress is dangerously high. Rest in the country.');
   if (p.money < 0) out.push('You are in debt! Sell property or cut costs before creditors act.');
   if (pc.currentOffice && OFFICES[pc.currentOffice]?.canPropose) out.push('Your office lets you propose laws (Actions → Propose a Law).');
