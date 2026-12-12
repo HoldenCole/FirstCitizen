@@ -40,6 +40,10 @@ export const BACKGROUNDS: Record<Background, { name: string; desc: string; money
     name: 'Conscript from the Levy', desc: 'A farmer\'s son from the hills, taken by the levy. You start in the ranks of a legion at war, with a few coins, a borrowed sword and seven tentmates. Rise to centurion and first spear, and from there into the equestrian order and the Forum. (Hard, a story of rags to riches)',
     money: 120, prestige: 0, patrician: false, stats: { martial: 5 }, faction: 'populares', clients: 0, popularity: 3, equestrian: false, properties: [],
   },
+  heir: {
+    name: 'Heir of a Great House', desc: 'Your father is consul this year, and four consuls look down from the masks in your atrium. You start with his name, his friends and an allowance; he keeps the fortune and has plans for your marriage and your politics. When he dies, his fortune, his clients and his enemies are yours. (Easy, but your father is watching)',
+    money: 6_000, prestige: 70, patrician: false, stats: { oratory: 4, intrigue: 2 }, faction: 'optimates', clients: 15, popularity: 14, equestrian: false, properties: [],
+  },
   socius: {
     name: 'Italian Ally', desc: 'A Samnite or Marsian farmer\'s son, levied into the allied cohorts. You fight Rome\'s wars like a Roman, but you are not a citizen: no vote, no office, and the Roman officers can flog you as they please. Win the citizenship by valour, by long service, or when Rome is finally made to share it. (Very hard)',
     money: 90, prestige: 0, patrician: false, stats: { martial: 5, stewardship: 1 }, faction: 'populares', clients: 0, popularity: 1, equestrian: false, properties: [],
@@ -268,6 +272,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
   const mother = makePerson(s, { familyId: fam.id, gender: 'f', birthYear: s.year - randInt(s, 34, 42), nomen: femaleName(motherGens.nomen), opinion: 80 });
   mother.childrenIds.push(pc.id);
   pc.motherId = mother.id;
+  if (opts.background === 'heir') makeFather(s, fam, pc, mother, bg.faction);
   const sibs = randInt(s, 0, 2);
   for (let i = 0; i < sibs; i++) {
     const male = chance(s, 0.5);
@@ -294,6 +299,17 @@ export function createNewGame(opts: NewGameOptions): GameState {
   if (sc.npcPrinceps) seatPrinceps(s);
   // Fill this year's magistrates from the NPC pool, and seed some history.
   fillMagistratesForYear(s, s.year);
+  const father = s.sflags.heirFather ? s.people[s.sflags.heirFather] : undefined;
+  if (father && s.era !== 'principate') {
+    // the heir's father holds the consulship this year
+    const cons = s.magistrates.consul ?? [];
+    if (cons[0] && s.people[cons[0]]) delete s.people[cons[0]].currentOffice;
+    s.magistrates.consul = [father.id, ...cons.slice(1)];
+    father.currentOffice = 'consul';
+    father.offices.push({ office: 'consul', year: s.year });
+  } else if (father) {
+    father.offices.push({ office: 'consul', year: s.year - 4 });
+  }
 
   // Great wars already burning when the game opens (Numantia in 140 BC)
   for (const def of HIST_WARS.filter((d) => d.from <= s.year && d.to >= s.year && d.chance >= 1 && (!d.when || d.when(s)))) {
@@ -312,6 +328,11 @@ export function createNewGame(opts: NewGameOptions): GameState {
     }
     log(s, `${opts.praenomen} ${opts.nomen} swears the soldier's oath and marches for ${PROVINCES[where].name}.`, 'event');
     s.pending.push({ eventId: 'intro_miles', ctx: {} });
+    return s;
+  }
+  if (father) {
+    log(s, `${opts.praenomen} ${opts.nomen} assumes the toga virilis in the house of his father, ${father.praenomen} ${father.nomen}.`, 'event');
+    s.pending.push({ eventId: 'intro_heir', ctx: {} });
     return s;
   }
   log(s, `${opts.praenomen} ${opts.nomen} assumes the toga virilis. At sixteen, you are a man of Rome — and the head of your house.`, 'event');
@@ -334,4 +355,22 @@ function seatPrinceps(s: GameState): void {
   pr.dignitas = 600;
   pr.currentOffice = 'princeps';
   s.princepsId = pr.id;
+}
+
+/** The heir's living father: a man at the top of his career, with the house's fortune in his hands. */
+function makeFather(s: GameState, fam: Family, pc: Person, mother: Person, faction: Faction): void {
+  const f = makePerson(s, {
+    familyId: fam.id, gender: 'm', birthYear: s.year - randInt(s, 44, 50), nomen: fam.nomen, cognomen: fam.cognomen, faction,
+    stats: { oratory: randInt(s, 9, 13), martial: randInt(s, 6, 12), intrigue: randInt(s, 6, 11), stewardship: randInt(s, 5, 10), learning: randInt(s, 5, 10) },
+    health: randInt(s, 60, 80), ambition: 0.9, opinion: 25,
+  });
+  const by = f.birthYear;
+  f.offices.push({ office: 'military_tribune', year: by + 22 }, { office: 'quaestor', year: by + 31 }, { office: 'aedile', year: by + 37 }, { office: 'praetor', year: by + 40 });
+  f.senator = true;
+  f.dignitas = 220;
+  f.spouseId = mother.id;
+  mother.spouseId = f.id;
+  f.childrenIds.push(pc.id);
+  pc.fatherId = f.id;
+  s.sflags.heirFather = f.id;
 }

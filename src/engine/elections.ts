@@ -115,6 +115,8 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     if (s.sflags.leaderOf) parts.push([`Leader of the ${s.sflags.leaderOf}`, 3]);
     const decs = s.player.decorations?.length ?? 0;
     if (decs) parts.push([`Decorations for valour (${decs})`, Math.min(8, decs * 2)]);
+    const father = s.sflags.heirFather && !s.sflags.heirInherited ? s.people[s.sflags.heirFather] : undefined;
+    if (father?.alive) parts.push([`Your father, ${father.praenomen} ${father.nomen}, canvasses for you`, father.opinion >= 20 ? 6 : 2]);
     if (s.flags.veteran) parts.push(['Your old comrades of the legion canvass the centuries', def.assembly === 'centuriate' ? 5 : 3]);
     const games = s.flags.gamesYear !== undefined && s.year - s.flags.gamesYear <= 6 ? Math.round(Math.min(10, s.flags.gamesScale ?? 0)) : 0;
     if (games > 0 && office !== 'aedile') parts.push(['The people remember your games', games]);

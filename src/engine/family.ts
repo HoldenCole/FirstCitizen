@@ -228,7 +228,8 @@ export function relationLabel(s: GameState, p: Person): string {
 /** Possible heirs: sons first (eldest), then brothers, then adopted. */
 export function heirCandidates(s: GameState): Person[] {
   const pc = player(s);
-  const fam = playerFamilyMembers(s).filter((p) => p.gender === 'm' && p.id !== pc.id);
+  // a living father of the heir start does not inherit from his son
+  const fam = playerFamilyMembers(s).filter((p) => p.gender === 'm' && p.id !== pc.id && p.id !== s.sflags.heirFather);
   const sons = fam.filter((p) => pc.childrenIds.includes(p.id)).sort((a, b) => a.birthYear - b.birthYear || a.birthMonth - b.birthMonth);
   const others = fam.filter((p) => !pc.childrenIds.includes(p.id)).sort((a, b) => a.birthYear - b.birthYear);
   return [...sons, ...others];

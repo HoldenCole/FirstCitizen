@@ -27,7 +27,7 @@ export interface Scenario {
   allies: boolean;
 }
 
-const REPUBLIC: Background[] = ['patrician', 'nobilis', 'novus', 'plebs', 'miles', 'socius'];
+const REPUBLIC: Background[] = ['heir', 'patrician', 'nobilis', 'novus', 'plebs', 'miles', 'socius'];
 
 export const SCENARIOS: Scenario[] = [
   {
@@ -61,7 +61,7 @@ export const SCENARIOS: Scenario[] = [
     world: { treasury: 8_000_000, stability: 30, plebUnrest: 60, alliesDiscontent: 12, corruption: 68, grain: 50, militaryStrength: 62, slaveUnrest: 30, popularPower: 46 },
     laws: ['lex_frumentaria', 'lex_repetundae', 'lex_tabellaria', 'lex_militaris', 'lex_civitate', 'lex_cornelia_magistratibus', 'lex_gabinia', 'lex_ambitus'],
     seats: { optimates: 290, moderates: 200, populares: 110 },
-    garrison: 'gallia_transalpina', levy: 'gallia_transalpina', backgrounds: ['patrician', 'nobilis', 'novus', 'plebs', 'miles'],
+    garrison: 'gallia_transalpina', levy: 'gallia_transalpina', backgrounds: ['heir', 'patrician', 'nobilis', 'novus', 'plebs', 'miles'],
   },
   {
     id: 'trajan', name: 'The Best of Princes', year: 98, era: 'principate', allies: false, npcPrinceps: true,
@@ -70,7 +70,7 @@ export const SCENARIOS: Scenario[] = [
     world: { treasury: 30_000_000, stability: 72, plebUnrest: 25, alliesDiscontent: 5, corruption: 40, grain: 70, militaryStrength: 70, slaveUnrest: 18, popularPower: 50 },
     laws: ['lex_frumentaria', 'lex_repetundae', 'lex_tabellaria', 'lex_militaris', 'lex_civitate', 'lex_cornelia_magistratibus', 'lex_maiestas', 'lex_viae', 'lex_aqua'],
     seats: { optimates: 300, moderates: 230, populares: 70 },
-    garrison: 'pannonia', levy: 'pannonia', auxLevy: 'pannonia', backgrounds: ['patrician', 'nobilis', 'novus', 'plebs', 'miles', 'provincial'],
+    garrison: 'pannonia', levy: 'pannonia', auxLevy: 'pannonia', backgrounds: ['heir', 'patrician', 'nobilis', 'novus', 'plebs', 'miles', 'provincial'],
   },
 ];
 

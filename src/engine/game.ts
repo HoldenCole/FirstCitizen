@@ -10,6 +10,7 @@ import './histwars';
 import './soldier';
 import './season';
 import './citizenship';
+import './heir';
 import type { GameState } from './types';
 import { createNewGame, SAVE_VERSION, type NewGameOptions } from './newgame';
 import { endMonth } from './turn';
