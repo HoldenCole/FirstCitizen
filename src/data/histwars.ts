@@ -3,7 +3,7 @@
 // siege, a decisive battle. If you command, each chapter is your decision, with the odds shown. If an
 // NPC general commands, Fortuna and his talent decide, and you read the news. If you serve in the ranks
 // there, you live the chapter from the line. History can also go another way: a war can be lost.
-import type { StatKey } from '../engine/types';
+import type { GameState, StatKey } from '../engine/types';
 import type { WorldNum } from './laws';
 
 export interface HistChoice {
@@ -55,6 +55,8 @@ export interface HistWarDef {
   chance: number;
   strength: number;
   severity: number;
+  /** the war can only break out while this holds */
+  when?: (s: GameState) => boolean;
   intro: string;
   chapters: HistChapter[];
 }
@@ -376,6 +378,295 @@ export const HIST_WARS: HistWarDef[] = [
     ],
   },
 ];
+
+
+HIST_WARS.push(
+  {
+    id: 'hannibal', name: 'Hannibal of Carthage', title: 'The War with Hannibal', province: 'italia', from: -218, to: -218, chance: 1, strength: 85, severity: 3,
+    intro: 'Hannibal, son of Hamilcar, has crossed the Alps with an army of Africans, Spaniards and Gauls, and elephants. He is in Italy. The consuls march north to meet him. Nobody in Rome yet understands what kind of general he is.',
+    chapters: [
+      {
+        id: 'trebia', title: 'The Trebia', at: 0, odds: 0.25, swing: [10, -20],
+        news: ['On the Trebia, {gov} refuses to be drawn across the freezing river, and Hannibal\'s trap closes on nothing.', 'On the Trebia, the army of {gov} wades a freezing river at dawn, unfed, into Hannibal\'s trap. Two thirds of it never come back.'],
+        scene: 'Winter dawn. You are ordered across a freezing river without breakfast, toward an enemy who has eaten and oiled himself by his fires.',
+        world: [{}, { stability: -4, militaryStrength: -6 }],
+        orders: 'Hannibal\'s Numidians are taunting your camp across the freezing Trebia. Your officers are hot for battle. Your colleague wants to wait.',
+        choices: [
+          { label: 'Wait for spring, and for your colleague.', stat: 'learning', diff: 9, good: 'Hannibal\'s trap closes on nothing.', bad: 'Your men see it as cowardice; Hannibal ravages the countryside.' },
+          { label: 'Cross and attack.', stat: 'martial', diff: 14, good: 'Against all expectation, you drive the Carthaginians from the field.', bad: 'His hidden cavalry falls on your rear.' },
+        ],
+      },
+      {
+        id: 'trasimene', title: 'Lake Trasimene', at: 1, odds: 0.25, swing: [10, -25],
+        news: ['{gov} scouts the lakeshore road and will not march into the mist.', 'In the mist on the shore of Lake Trasimene, Hannibal ambushes the army of {gov} on the march. The consul and fifteen thousand men die between the hills and the water.'],
+        scene: 'A narrow road between hills and a lake, thick morning mist, and then the sound of an army coming down the slopes at once.',
+        world: [{}, { stability: -6, militaryStrength: -8, plebUnrest: 5 }],
+        orders: 'The road to Rome runs along Lake Trasimene between steep hills. The morning is thick with mist. Your scouts have seen nothing.',
+        choices: [
+          { label: 'Wait for the mist to lift and scout the hills.', stat: 'learning', diff: 9, good: 'Your scouts find his army hidden in the hills.', bad: 'Hannibal slips away and ravages Etruria.' },
+          { label: 'March on through.', stat: 'martial', diff: 15, good: 'Your column is ready when the attack comes, and fights its way out.', bad: 'The mist hides an army.' },
+        ],
+      },
+      {
+        id: 'cannae', title: 'Cannae', at: 2, odds: 0.25, swing: [20, -40],
+        news: ['At Cannae, {gov} refuses to fight on Hannibal\'s chosen ground, and the greatest army Rome ever raised survives.', 'At Cannae, eighty thousand Romans are surrounded and destroyed in an afternoon. A consul, eighty senators and a fifth of the men of military age are dead. Rome will never forget this day.'],
+        scene: 'The biggest army Rome has ever sent out, deep in a hot plain. The enemy centre bends back before you; you push on, and the wings close.',
+        world: [{ stability: 3 }, { stability: -12, militaryStrength: -15, plebUnrest: 8, treasury: -1_000_000 }],
+        orders: 'You command the greatest army Rome has ever raised, eight legions and as many allies, on an open plain by Cannae. Hannibal\'s centre is thin and bulges toward you. It looks like an invitation.',
+        choices: [
+          { label: 'Refuse to attack the bulging centre; guard the wings.', stat: 'learning', diff: 12, good: 'You see the trap and do not walk into it.', bad: 'You hold back, and he outmanoeuvres you anyway.' },
+          { label: 'Crush the centre with your mass.', stat: 'martial', diff: 18, good: 'Somehow, the centre breaks before the wings can close.', bad: 'The centre gives, the wings close, and the killing begins.' },
+        ],
+      },
+      {
+        id: 'delay', title: 'The Delayer', at: 3, odds: 0.7, swing: [15, -5],
+        news: ['{gov} shadows Hannibal through the hills, never giving battle. Italy bleeds, but Rome endures, and the allies stay loyal.', 'Some of the allies of the south go over to Hannibal; Capua opens its gates.'],
+        scene: 'Endless marches in the hills, shadowing Hannibal\'s army and never fighting it. The men call the general "the Schoolmaster\'s Pupil".',
+        world: [{ alliesDiscontent: -4 }, { alliesDiscontent: 8 }],
+        orders: 'After the disasters, the strategy is to shadow Hannibal and never fight him. The men hate it. The people hate it.',
+        choices: [
+          { label: 'Shadow him. Never give battle.', stat: 'stewardship', diff: 8, good: 'Hannibal starves while Rome rebuilds.', bad: 'He feeds his army on Italian farms all the same.' },
+          { label: 'Strike at his foragers.', stat: 'martial', diff: 10, good: 'You bleed his army in a hundred small fights.', bad: 'He lures your detachments into ambushes.' },
+        ],
+      },
+      {
+        id: 'metaurus', title: 'The Metaurus', at: 9, gate: 55, odds: 0.6, swing: [25, -10],
+        news: ['On the Metaurus, {gov} catches Hannibal\'s brother marching to join him and destroys his army. Hannibal learns of it when his brother\'s head is thrown into his camp.', 'Hannibal\'s brother joins him in Italy with a fresh army.'],
+        scene: 'A forced march of two hundred miles in six days, to fall on an army that does not know you are there.',
+        world: [{ stability: 4 }, { stability: -4 }],
+        orders: 'Hannibal\'s brother has crossed the Alps with a second army. A captured dispatch tells you where they plan to meet.',
+        choices: [
+          { label: 'Force-march north and catch the brother first.', stat: 'martial', diff: 10, good: 'You fall on him on the Metaurus.', bad: 'You arrive too late.' },
+          { label: 'Hold Hannibal in the south.', stat: 'stewardship', diff: 10, good: 'Hannibal never learns his brother is coming.', bad: 'The two armies meet.' },
+        ],
+      },
+      {
+        id: 'zama', title: 'Zama', at: 14, gate: 75, odds: 0.65, swing: [100, -15], final: true,
+        news: ['Rome carries the war to Africa. At Zama, Hannibal\'s elephants run down lanes left open in the Roman line, and his veterans die where they stand. Carthage sues for peace.', 'The invasion of Africa stalls; Hannibal is still undefeated.'],
+        scene: 'Africa. Elephants coming at the line; the order to open lanes and let them through.',
+        world: [{ stability: 8, treasury: 3_000_000, militaryStrength: 8 }, { stability: -3 }],
+        orders: 'You have carried the war to Africa. Hannibal has been recalled to defend Carthage and faces you at Zama with eighty elephants.',
+        choices: [
+          { label: 'Leave lanes in the line for the elephants.', stat: 'learning', diff: 9, good: 'The elephants run harmlessly through the lanes, and Hannibal\'s veterans are surrounded.', bad: 'The elephants smash the lanes closed.' },
+          { label: 'Meet them head-on with javelins and trumpets.', stat: 'martial', diff: 12, good: 'The terrified beasts turn back on their own lines.', bad: 'The elephants break your first line.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'social', name: 'the Italian allies', title: 'The Social War', province: 'italia', from: -91, to: -91, chance: 1, strength: 75, severity: 3,
+    when: (s) => !s.laws.some((l) => l.id === 'lex_civitate') && s.world.alliesDiscontent > 50,
+    intro: 'The tribune who promised the Italian allies Roman citizenship has been murdered in his own house. The allies who have fought Rome\'s wars for two hundred years without a vote have had enough. The Marsi, the Samnites and a dozen peoples have set up their own state, Italia, with its own senate and consuls. Rome\'s own allies, trained in Rome\'s own way of war, are marching on her.',
+    chapters: [
+      {
+        id: 'asculum', title: 'The Massacre at Asculum', at: 0, odds: 0.3, swing: [6, -15],
+        news: ['{gov} gets the Romans of Asculum out before the town rises.', 'At Asculum a praetor and every Roman in the town are massacred. The war has begun.'],
+        scene: 'An enemy who wears the same armour, uses the same drill and shouts in Latin.',
+        world: [{}, { stability: -5, alliesDiscontent: 8 }],
+        orders: 'The allies are arming. The town of Asculum, full of Roman citizens, is about to rise.',
+        choices: [
+          { label: 'Negotiate with the Italian leaders.', stat: 'oratory', diff: 10, good: 'Some of the allies hold back to talk.', bad: 'They have heard Rome\'s promises before.' },
+          { label: 'Strike first.', stat: 'martial', diff: 11, good: 'You crush the rising in its first towns.', bad: 'You drive the waverers into the revolt.' },
+        ],
+      },
+      {
+        id: 'consul_dead', title: 'A Consul Falls', at: 1, odds: 0.45, swing: [12, -15],
+        news: ['{gov} beats the Marsi in a hard fight on the river Tolenus.', 'On the river Tolenus a Roman consul is killed and his army routed. His body is carried back to Rome; the Senate orders that the dead be buried where they fell, so the people will not see how many.'],
+        scene: 'A hard, bitter battle against men who were your comrades in the last war.',
+        world: [{}, { stability: -5, militaryStrength: -5 }],
+        orders: 'The Marsi hold the far bank of the river. Across the water are men who fought beside your legions in Spain and Africa.',
+        choices: [
+          { label: 'Fight.', stat: 'martial', diff: 11, good: 'The Marsi break.', bad: 'The river runs red with Romans.' },
+          { label: 'Offer citizenship to any town that lays down its arms.', stat: 'oratory', diff: 10, good: 'Towns begin to come over.', bad: 'Only a few listen.' },
+        ],
+      },
+      {
+        id: 'citizenship', title: 'The Gift of Citizenship', at: 1, gate: 40, odds: 0.75, swing: [30, -5],
+        news: ['Rome gives way: citizenship is offered to every ally who has stayed loyal or lays down his arms. The revolt begins to fall apart.', 'The Senate refuses to bend, and the war spreads.'],
+        scene: 'Heralds riding along the line shouting that any Italian who lays down his arms will be a Roman citizen.',
+        world: [{ alliesDiscontent: -40, stability: 4 }, { alliesDiscontent: 10 }],
+        orders: 'A law offering citizenship to the loyal allies, and to any who lay down their arms, is before the people. Your word could carry it.',
+        choices: [
+          { label: 'Back the law with all your authority.', stat: 'oratory', diff: 9, good: 'The law passes; the revolt splits.', bad: 'The diehards in the Senate block it for a year.' },
+          { label: 'No concessions under arms.', stat: 'martial', diff: 13, good: 'You break them in the field first.', bad: 'The war becomes a war of extermination.' },
+        ],
+      },
+      {
+        id: 'samnium', title: 'The Last Samnites', at: 3, gate: 70, odds: 0.7, swing: [100, -10], final: true,
+        news: ['The last Samnite strongholds fall. Italy is one nation of Roman citizens, at a terrible price.', 'The Samnites fight on in their mountains.'],
+        scene: 'Mountain villages in Samnium, where the oldest enemies of Rome fight to the last man.',
+        world: [{ stability: 3 }, { stability: -2 }],
+        orders: 'Only the Samnites still fight, from the mountains where their ancestors defeated Rome three hundred years ago.',
+        choices: [
+          { label: 'Take the strongholds one by one.', stat: 'martial', diff: 10, good: 'The last Samnite town falls.', bad: 'The mountains swallow your columns.' },
+          { label: 'Offer them the same terms as the others.', stat: 'oratory', diff: 10, good: 'Exhausted, they accept.', bad: 'They want nothing from Rome but her ruin.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'spartacus', name: 'the slave army of Spartacus', title: 'The War of Spartacus', province: 'italia', from: -73, to: -72, chance: 0.6, strength: 70, severity: 3,
+    intro: 'Seventy gladiators have broken out of a training school at Capua with kitchen knives and spits. Their leader is a Thracian named Spartacus. They are camped on the slopes of Vesuvius, and every runaway slave in Campania is joining them.',
+    chapters: [
+      {
+        id: 'vesuvius', title: 'Down the Vines of Vesuvius', at: 0, odds: 0.35, swing: [8, -15],
+        news: ['{gov} pens the gladiators on Vesuvius and starves them.', 'The gladiators climb down the cliffs of Vesuvius on ropes of wild vines and fall on the praetor\'s camp from behind. Half of Campania\'s slaves join them.'],
+        scene: 'A camp at the foot of a mountain, the only path blocked. Then, at night, screaming from behind the camp.',
+        world: [{}, { slaveUnrest: 10 }],
+        orders: 'The slaves are trapped on Vesuvius. There is only one path down, and you hold it.',
+        choices: [
+          { label: 'Fortify the camp on every side.', stat: 'learning', diff: 9, good: 'When they come down the cliffs, you are waiting.', bad: 'They find the side you did not guard.' },
+          { label: 'Wait for them to starve.', stat: 'stewardship', diff: 10, good: 'They come out to surrender.', bad: 'They do not starve. They climb.' },
+        ],
+      },
+      {
+        id: 'consuls_beaten', title: 'Consuls Beaten by Slaves', at: 1, odds: 0.35, swing: [10, -20],
+        news: ['{gov} beats a slave column in Picenum.', 'Both consuls are beaten by the slave army in Picenum. Spartacus makes Roman prisoners fight to the death as gladiators.'],
+        scene: 'An army of slaves, better armed every month with Roman equipment, coming on in good order.',
+        world: [{}, { stability: -6, slaveUnrest: 6 }],
+        orders: 'Spartacus is marching north toward the Alps with seventy thousand people. He could leave Italy for good, or turn on Rome.',
+        choices: [
+          { label: 'Let him march north and out of Italy.', stat: 'intrigue', diff: 9, good: 'He leaves; the war is over without glory.', bad: 'He turns south again, laden with plunder.' },
+          { label: 'Block the road north.', stat: 'martial', diff: 13, good: 'You hold the passes.', bad: 'He goes straight through you.' },
+        ],
+      },
+      {
+        id: 'decimation', title: 'The Decimation', at: 2, odds: 0.65, swing: [15, -5],
+        news: ['{gov} decimates the legions that ran from Spartacus, and the army fears its general more than the enemy.', 'The legions, terrified of the slave army, desert in hundreds.'],
+        scene: 'The legion paraded unarmed. Every tenth man is pulled out to be clubbed to death by his comrades.',
+        orders: 'Two of your legions ran from the slaves. The old punishment is decimation.',
+        choices: [
+          { label: 'Decimate them.', stat: 'martial', diff: 8, good: 'The army fears you more than Spartacus.', bad: 'The men hate you and fight badly.' },
+          { label: 'Shame them: barley rations and tents outside the walls.', stat: 'oratory', diff: 9, good: 'They beg to wipe out their disgrace in battle.', bad: 'They slink off in the night.' },
+        ],
+      },
+      {
+        id: 'silarus', title: 'The Silarus', at: 2, gate: 70, odds: 0.7, swing: [100, -12], final: true,
+        news: ['On the river Silarus, the slave army is destroyed. Spartacus dies cutting his way toward the Roman general. Six thousand prisoners are crucified along the Appian Way from Capua to Rome.', 'Spartacus breaks out of the trap in the toe of Italy.'],
+        scene: 'The last battle of the slaves. Their leader kills his own horse before the fight, so he cannot run.',
+        world: [{ slaveUnrest: -30, stability: 4 }, { slaveUnrest: 4 }],
+        orders: 'Spartacus is trapped in the toe of Italy. Your ditch runs from sea to sea. He will try to break out.',
+        choices: [
+          { label: 'Hold the ditch and force a battle.', stat: 'martial', diff: 10, good: 'The slave army dies on the Silarus.', bad: 'He breaks through in a snowstorm.' },
+          { label: 'Bribe the pirates not to ferry him to Sicily.', stat: 'intrigue', diff: 9, good: 'The pirates sail away, and he has nowhere to go.', bad: 'The pirates take his money and yours.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'carrhae', name: 'the Parthians', title: 'The Parthian War', province: 'syria', from: -55, to: -53, chance: 0.4, strength: 75, severity: 3,
+    intro: 'The governor of Syria wants a war to match his rivals\' glory, and the Parthian empire beyond the Euphrates, with its gold and its horse archers, is the obvious target. There is no reason for this war except ambition.',
+    chapters: [
+      {
+        id: 'desert', title: 'Into the Desert', at: 0, odds: 0.4, swing: [10, -10],
+        news: ['{gov} follows the river and keeps his army supplied.', 'An Arab guide leads the army of {gov} away from the river into the open desert.'],
+        scene: 'Sand, heat and no water, and on the horizon, always, the horsemen.',
+        orders: 'An Arab chieftain offers to guide you across the desert by the short road to the Parthian heartland. Your quaestor advises keeping to the river.',
+        choices: [
+          { label: 'Keep to the river.', stat: 'learning', diff: 8, good: 'Slow, but your army is fed and watered.', bad: 'The Parthians burn the crops along the river.' },
+          { label: 'Take the short road.', stat: 'intrigue', diff: 12, good: 'The guide is honest.', bad: 'The guide is in Parthian pay.' },
+        ],
+      },
+      {
+        id: 'carrhae', title: 'Carrhae', at: 1, odds: 0.25, swing: [100, -40], final: true,
+        news: ['Near Carrhae, {gov} forms a hollow square and marches the army back to the river under the arrows. The Parthians, out of arrows, turn for home.', 'Near Carrhae, the Parthian horse archers, resupplied with arrows by a camel train, shoot the Roman army to pieces. The general is killed at a parley. Seven eagles are carried off to Parthia.'],
+        scene: 'Arrows from every side, all day, from horsemen you can never catch. Then a camel train arrives with more arrows.',
+        world: [{ stability: 3 }, { stability: -8, militaryStrength: -12 }],
+        orders: 'The Parthian horse archers ride around your army, shooting. Your cavalry charges and is destroyed. Your men are dying where they stand.',
+        choices: [
+          { label: 'Form a hollow square and march for the river.', stat: 'martial', diff: 12, good: 'The square holds, all the way to the river.', bad: 'The square holds, and the arrows keep coming.' },
+          { label: 'Accept their invitation to parley.', stat: 'intrigue', diff: 14, good: 'You smell the treachery and use the parley to slip away.', bad: 'The parley is a trap.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'dacia', name: 'King Decebalus of Dacia', when: (s) => s.era === 'principate', title: 'The Dacian War', province: 'pannonia', from: 101, to: 101, chance: 1, strength: 72, severity: 3,
+    intro: 'King Decebalus of Dacia has humiliated Rome once already: a Roman army destroyed, a Roman emperor paying him subsidies. His kingdom beyond the Danube is full of gold mines and mountain fortresses. The Princeps has decided that Dacia will be Roman.',
+    chapters: [
+      {
+        id: 'bridge', title: 'The Bridge over the Danube', at: 0, odds: 0.7, swing: [12, -6],
+        news: ['Roman engineers bridge the Danube on twenty stone piers, and the legions march into Dacia.', 'The Danube floods and sweeps away the bridge works.'],
+        scene: 'Twenty stone piers rising out of the Danube, and you hauling timber in the cold water.',
+        orders: 'The Princeps wants a permanent stone bridge across the Danube. His architect says it can be done.',
+        choices: [
+          { label: 'Build the bridge.', stat: 'stewardship', diff: 9, good: 'A wonder of the world, and a road for the legions.', bad: 'The river wins this year.' },
+          { label: 'Cross by boats now and build later.', stat: 'martial', diff: 10, good: 'The army is over before the Dacians are ready.', bad: 'Your bridgehead is cut off.' },
+        ],
+      },
+      {
+        id: 'tapae', title: 'Tapae', at: 0, gate: 30, odds: 0.55, swing: [20, -12],
+        news: ['At Tapae, in a storm, the legions break the Dacian army. The Princeps tears up his own clothes for bandages.', 'At Tapae the Dacians hold the pass, and the legions fall back.'],
+        scene: 'A mountain pass in a thunderstorm; Dacians with curved two-handed blades that can take off a shield arm.',
+        world: [{ stability: 2 }, { stability: -2 }],
+        orders: 'Decebalus holds the pass at Tapae, the gate to his kingdom.',
+        choices: [
+          { label: 'Force the pass.', stat: 'martial', diff: 11, good: 'The pass is yours.', bad: 'The Dacian falxmen hold.' },
+          { label: 'Send the auxiliaries round by the mountain tracks.', stat: 'learning', diff: 10, good: 'Outflanked, the Dacians break.', bad: 'The auxiliaries are lost in the forest.' },
+        ],
+      },
+      {
+        id: 'winter_raid', title: 'The Winter Raid', at: 1, odds: 0.5, swing: [10, -12],
+        news: ['A Dacian winter raid across the frozen Danube is caught and destroyed.', 'The Dacians cross the frozen Danube and ravage Moesia.'],
+        scene: 'The Danube frozen solid, and Dacian and Sarmatian horsemen coming across the ice.',
+        orders: 'The Danube has frozen. Decebalus\'s allies are massing on the far bank.',
+        choices: [
+          { label: 'Garrison every crossing.', stat: 'stewardship', diff: 9, good: 'They come, and find you waiting.', bad: 'Too many crossings, too few men.' },
+          { label: 'Attack across the ice first.', stat: 'martial', diff: 12, good: 'You scatter them before they move.', bad: 'The ice gives way under your cavalry.' },
+        ],
+      },
+      {
+        id: 'sarmizegetusa', title: 'Sarmizegetusa', at: 3, gate: 70, odds: 0.65, swing: [100, -12], final: true, wall: true,
+        news: ['Sarmizegetusa, the mountain capital, falls. Decebalus cuts his own throat rather than be taken; his head is carried to Rome. Dacia becomes a province, and its gold pays for a new forum.', 'Decebalus breaks the peace and the war begins again.'],
+        scene: 'Stone walls high in the mountains, the king\'s sacred capital, and the last Dacians on the walls.',
+        world: [{ stability: 5, treasury: 4_000_000 }, { stability: -3 }],
+        orders: 'Sarmizegetusa stands on its mountain. Decebalus is inside, with his treasure hidden under a river.',
+        choices: [
+          { label: 'Storm the walls.', stat: 'martial', diff: 11, good: 'The capital falls.', bad: 'The walls hold.' },
+          { label: 'Find the king\'s treasure first.', stat: 'intrigue', diff: 10, money: 30_000, good: 'A captured noble shows you the river where the gold is hidden; without it, the king\'s allies desert.', bad: 'The noble lies.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'parthia2', name: 'the Parthian King of Kings', when: (s) => s.era === 'principate', title: 'The War in the East', province: 'syria', from: 113, to: 114, chance: 0.6, strength: 75, severity: 3,
+    intro: 'The Parthians have put their own man on the throne of Armenia. The Princeps, an old soldier, is going east himself, to finish what Alexander started.',
+    chapters: [
+      {
+        id: 'armenia', title: 'Armenia', at: 0, odds: 0.7, swing: [15, -8],
+        news: ['Armenia submits without a battle and becomes a province.', 'The Armenian mountains swallow the legions\' supply columns.'],
+        scene: 'Mountain roads in Armenia, snow in summer, and local kings coming in to bow.',
+        orders: 'The Armenian king comes to your camp, offering to rule as Rome\'s client.',
+        choices: [
+          { label: 'Refuse: Armenia will be a province.', stat: 'martial', diff: 9, good: 'Armenia is annexed.', bad: 'The mountains rise against you.' },
+          { label: 'Accept him as a client king.', stat: 'oratory', diff: 8, good: 'A loyal client guards your flank.', bad: 'He betrays you to Parthia.' },
+        ],
+      },
+      {
+        id: 'ctesiphon', title: 'Ctesiphon', at: 1, gate: 50, odds: 0.6, swing: [25, -10],
+        news: ['The legions take Ctesiphon, the Parthian capital, and march down to the shore of the Persian Gulf.', 'The march down the Tigris stalls in the marshes.'],
+        scene: 'Down the Tigris by boat, to a capital of brick palaces where no Roman army has ever been.',
+        world: [{ stability: 4, treasury: 2_000_000 }, {}],
+        orders: 'The road to Ctesiphon lies open down the Tigris.',
+        choices: [
+          { label: 'March on Ctesiphon.', stat: 'martial', diff: 10, good: 'The Parthian capital falls.', bad: 'The marshes and the heat stop you.' },
+          { label: 'Secure Mesopotamia first.', stat: 'stewardship', diff: 9, good: 'The new province is solid behind you.', bad: 'The cities resent the tax-farmers already.' },
+        ],
+      },
+      {
+        id: 'revolt', title: 'The East in Flames', at: 2, odds: 0.45, swing: [100, -25], final: true,
+        news: ['The revolts in the conquered cities are crushed and the eastern frontier holds.', 'Behind the legions, the conquered cities rise and the Jews of the diaspora revolt from Cyrene to Cyprus. The new provinces are lost.'],
+        scene: 'Cities that surrendered a year ago burning behind the army, and the heat killing more men than the enemy.',
+        world: [{ stability: 3 }, { stability: -6, treasury: -1_000_000 }],
+        orders: 'Behind your lines the conquered cities have risen. Your army is too far east.',
+        choices: [
+          { label: 'Turn back and crush the revolts.', stat: 'martial', diff: 11, good: 'The revolts are crushed.', bad: 'For every city retaken, another rises.' },
+          { label: 'Withdraw to the Euphrates and keep what you can hold.', stat: 'learning', diff: 9, good: 'A frontier that can be held.', bad: 'The withdrawal turns into a rout.' },
+        ],
+      },
+    ],
+  },
+);
 
 export const HIST_BY_ID: Record<string, HistWarDef> = Object.fromEntries(HIST_WARS.map((w) => [w.id, w]));
 

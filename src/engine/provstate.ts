@@ -2,7 +2,7 @@
 import type { Command, GameState, Person, ProvinceState } from './types';
 import { clamp } from './rng';
 import { log } from './util';
-import { PROVINCES } from '../data/world';
+import { PROVINCES, type ProvinceDef } from '../data/world';
 
 export function provState(s: GameState, id: string): ProvinceState {
   if (!s.provinces) s.provinces = {};
@@ -19,7 +19,7 @@ export function provState(s: GameState, id: string): ProvinceState {
 const govCache = new WeakMap<GameState, { key: string; value: Record<string, Person> }>();
 
 export function npcGovernors(s: GameState): Record<string, Person> {
-  const key = `${s.year}:${s.player.command?.province ?? ''}`;
+  const key = `${s.year}:${s.player.command?.province ?? ''}:${s.world.wars.some((w) => PROVINCES[w.province]?.theatre) ? 'T' : ''}`;
   const hit = govCache.get(s);
   if (hit && hit.key === key && Object.values(hit.value).every((p) => p.alive)) return hit.value;
   const value = computeGovernors(s);
@@ -28,7 +28,7 @@ export function npcGovernors(s: GameState): Record<string, Person> {
 }
 
 function computeGovernors(s: GameState): Record<string, Person> {
-  const active = Object.values(PROVINCES).filter((p) => p.from <= s.year && p.id !== s.player.command?.province);
+  const active = Object.values(PROVINCES).filter((p) => provinceActive(s, p) && p.id !== s.player.command?.province);
   const men = Object.values(s.people)
     .filter((p) => p.alive && !p.exiled && p.id !== s.playerId && p.offices.some((o) => (o.office === 'consul' || o.office === 'praetor') && o.year === s.year - 1))
     .sort((a, b) => Number(b.offices.some((o) => o.office === 'consul' && o.year === s.year - 1)) - Number(a.offices.some((o) => o.office === 'consul' && o.year === s.year - 1)) || (a.id < b.id ? -1 : 1));
@@ -38,6 +38,11 @@ function computeGovernors(s: GameState): Record<string, Person> {
   const out: Record<string, Person> = {};
   order.forEach((p, i) => { if (men[i]) out[p.id] = men[i]; });
   return out;
+}
+
+/** Roman this year, and for a theatre of war (Italy), only while a war is fought there. */
+export function provinceActive(s: GameState, p: ProvinceDef): boolean {
+  return p.from <= s.year && (!p.theatre || s.world.wars.some((w) => w.province === p.id));
 }
 
 export function governorOf(s: GameState, provId: string): Person | undefined {

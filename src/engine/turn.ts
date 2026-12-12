@@ -25,6 +25,7 @@ import { civilWarMonthly } from './civilwar';
 import { histWarsMonthly } from './histwars';
 import { SOLDIER_RANKS, soldierMonthly } from './soldier';
 import { seasonMonthly } from './season';
+import { citizenshipMonthly } from './citizenship';
 
 export interface MonthReport {
   income: number;
@@ -153,6 +154,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   histWarsMonthly(s);
   soldierMonthly(s);
   seasonMonthly(s);
+  citizenshipMonthly(s);
   provincesMonthly(s);
 
   // —— World drift ——

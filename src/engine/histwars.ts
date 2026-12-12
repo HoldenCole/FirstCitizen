@@ -32,6 +32,7 @@ function startHistWars(s: GameState): void {
     if (s.sflags[key]) continue;
     if (s.year > def.to) { s.sflags[key] = 'missed'; continue; }
     if (s.year < def.from || (PROVINCES[def.province]?.from ?? 0) > s.year) continue;
+    if (def.when && !def.when(s)) { if (s.year >= def.to) s.sflags[key] = 'missed'; continue; }
     if (s.year < def.to && !chance(s, def.chance)) continue;
     let war = s.world.wars.find((w) => w.province === def.province);
     if (war && war.hist) continue; // another great war already burns there; try again next year

@@ -290,6 +290,7 @@ export function highestTitle(s: GameState, p: Person): string {
     tribune_plebs: 'tribune of the plebs', quaestor: 'quaestor', military_tribune: 'military tribune',
   };
   for (const o of order) if (p.offices.some((x) => x.office === o)) return names[o];
+  if (p.id === s.playerId && s.flags.peregrinus) return s.sflags.origin === 'provincial' ? 'provincial, not a citizen' : 'Italian ally, not a citizen';
   return s.flags.equestrian ? 'Roman knight' : 'Roman citizen';
 }
 

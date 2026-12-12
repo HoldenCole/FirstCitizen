@@ -29,6 +29,7 @@ function SoldierPanel({ s }: { s: GameState }) {
   return (
     <div class="card hl province-panel soldier-panel">
       <div class="spread"><h3 style={{ margin: 0 }}>{SOLDIER_RANKS[sol.rank].name} <span class="small muted">· {PROVINCES[sol.province]?.name}</span></h3><span class="small muted">enlisted {yearLabel(sol.enlistedYear)} · {sol.campaigns} campaign{sol.campaigns === 1 ? '' : 's'} · pay {SOLDIER_RANKS[sol.rank].pay} denarii a month</span></div>
+      {sol.unit && <div class="small"><b>{sol.unit === 'ala' ? 'Allied cohort' : 'Auxiliary cohort'}</b> <span class="muted">· {s.flags.peregrinus ? 'you are not a Roman citizen' : 'a Roman citizen now'}</span></div>}
       <div class="soldier-controls small">
         <span><b>Post:</b> {ROLES[sol.role ?? 'line']?.name ?? 'With your century'} <span class="muted">(chosen at the spring muster)</span></span>
         <span class="seg" data-tip="How you fight when small fights resolve on their own. A careful soldier holds the line; a bold one presses forward. Your stance never takes a deadly risk by itself: when you are badly hurt, you hold.">

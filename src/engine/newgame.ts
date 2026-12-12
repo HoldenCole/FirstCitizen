@@ -1,7 +1,8 @@
 import type { Background, Faction, Family, GameState, Person, Stats } from './types';
 import { GENTES, PRAENOMINA_M, femaleName, FEMALE_ORDINALS } from '../data/names';
 import { BIRTH_TRAITS, TRAITS } from '../data/traits';
-import { PROVINCES, START_YEAR } from '../data/world';
+import { PROVINCES } from '../data/world';
+import { scenarioOf } from '../data/scenarios';
 import { chance, clamp, gauss, pick, randInt, rand, shuffle } from './rng';
 import { log, newId, STAT_KEYS } from './util';
 import { fillMagistratesForYear } from './elections';
@@ -18,6 +19,8 @@ export interface NewGameOptions {
   difficulty?: GameState['difficulty'];
   seed?: number;
   traits?: string[];
+  /** start date (data/scenarios.ts); default the Gracchan age */
+  scenario?: string;
 }
 
 export const BACKGROUNDS: Record<Background, { name: string; desc: string; money: number; prestige: number; patrician: boolean; stats: Partial<Stats>; faction: Faction; clients: number; popularity: number; equestrian: boolean; properties: string[] }> = {
@@ -36,6 +39,14 @@ export const BACKGROUNDS: Record<Background, { name: string; desc: string; money
   miles: {
     name: 'Conscript from the Levy', desc: 'A farmer\'s son from the hills, taken by the levy. You start in the ranks of a legion at war, with a few coins, a borrowed sword and seven tentmates. Rise to centurion and first spear, and from there into the equestrian order and the Forum. (Hard, a story of rags to riches)',
     money: 120, prestige: 0, patrician: false, stats: { martial: 5 }, faction: 'populares', clients: 0, popularity: 3, equestrian: false, properties: [],
+  },
+  socius: {
+    name: 'Italian Ally', desc: 'A Samnite or Marsian farmer\'s son, levied into the allied cohorts. You fight Rome\'s wars like a Roman, but you are not a citizen: no vote, no office, and the Roman officers can flog you as they please. Win the citizenship by valour, by long service, or when Rome is finally made to share it. (Very hard)',
+    money: 90, prestige: 0, patrician: false, stats: { martial: 5, stewardship: 1 }, faction: 'populares', clients: 0, popularity: 1, equestrian: false, properties: [],
+  },
+  provincial: {
+    name: 'Provincial Auxiliary', desc: 'A Thracian, Gaul or Spaniard who has signed on for twenty-five years in the auxiliary cohorts. Serve out your time, or win a crown on the field, and you go home a Roman citizen. Your sons could sit in the Senate; in this Empire, provincials have risen higher still. (Very hard)',
+    money: 100, prestige: 0, patrician: false, stats: { martial: 5, intrigue: 1 }, faction: 'moderates', clients: 0, popularity: 1, equestrian: false, properties: [],
   },
   plebs: {
     name: 'Son of the Subura', desc: 'Born in a cramped tenement, son of a shopkeeper. You have nothing but your wits — and the friendship of the street. (Hard)',
@@ -181,13 +192,14 @@ function createGensFamily(s: GameState, g: (typeof GENTES)[number]): Family {
 
 export function createNewGame(opts: NewGameOptions): GameState {
   const seed = opts.seed ?? Math.floor(Math.random() * 2 ** 31);
+  const sc = scenarioOf(opts.scenario);
   const s: GameState = {
     version: SAVE_VERSION,
     seed,
     rng: seed,
-    year: START_YEAR,
+    year: sc.year,
     month: 0,
-    era: 'republic',
+    era: sc.era,
     difficulty: opts.difficulty ?? 'normal',
     playerId: '',
     playerFamilyId: '',
@@ -215,6 +227,11 @@ export function createNewGame(opts: NewGameOptions): GameState {
     stats: { monthsPlayed: 0, electionsWon: 0, electionsLost: 0, lawsPassed: 0, battlesWon: 0, trialsWon: 0 },
   };
   for (let i = 0; i < 4; i++) rand(s); // warm up
+  s.sflags.scenario = sc.id;
+  s.sflags.garrison = sc.garrison;
+  Object.assign(s.world, sc.world);
+  if (sc.seats) s.senate.seats = { ...sc.seats };
+  for (const id of sc.laws) s.laws.push({ id, enactedYear: sc.year - randInt(s, 3, 40), proposerId: '' });
 
   for (const g of GENTES) createGensFamily(s, g);
 
@@ -273,19 +290,27 @@ export function createNewGame(opts: NewGameOptions): GameState {
   if (opts.difficulty === 'easy') p.money = Math.round(p.money * 1.5) + 5000;
   if (opts.difficulty === 'hard') p.money = Math.round(p.money * 0.6);
 
+  // Under the Principate, a Princeps already rules.
+  if (sc.npcPrinceps) seatPrinceps(s);
   // Fill this year's magistrates from the NPC pool, and seed some history.
   fillMagistratesForYear(s, s.year);
 
   // Great wars already burning when the game opens (Numantia in 140 BC)
-  for (const def of HIST_WARS.filter((d) => d.from <= s.year && d.to >= s.year && d.chance >= 1)) {
+  for (const def of HIST_WARS.filter((d) => d.from <= s.year && d.to >= s.year && d.chance >= 1 && (!d.when || d.when(s)))) {
     s.world.wars.push({ id: newId(s, 'w'), name: def.name, province: def.province, enemyStrength: def.strength, startedYear: s.year, progress: 0, severity: def.severity, hist: def.id, chapter: 0 });
     s.sflags[`hw_${def.id}`] = String(s.year);
     log(s, `WAR: ${def.title} rages in ${PROVINCES[def.province].name}.`, 'war');
   }
   s.flags.hwYear = s.year;
-  if (opts.background === 'miles') {
-    enlist(s, 'hispania_citerior');
-    log(s, `${opts.praenomen} ${opts.nomen} swears the soldier's oath and marches for Spain.`, 'event');
+  if (opts.background === 'miles' || opts.background === 'socius' || opts.background === 'provincial') {
+    const where = opts.background === 'provincial' ? sc.auxLevy ?? sc.levy : sc.levy;
+    const sol = enlist(s, where);
+    if (opts.background !== 'miles') {
+      s.flags.peregrinus = 1;
+      s.sflags.origin = opts.background;
+      sol.unit = opts.background === 'socius' ? 'ala' : 'auxilia';
+    }
+    log(s, `${opts.praenomen} ${opts.nomen} swears the soldier's oath and marches for ${PROVINCES[where].name}.`, 'event');
     s.pending.push({ eventId: 'intro_miles', ctx: {} });
     return s;
   }
@@ -293,4 +318,20 @@ export function createNewGame(opts: NewGameOptions): GameState {
   log(s, `The consuls for the year are ${s.magistrates.consul?.map((id) => s.people[id].praenomen + ' ' + s.people[id].nomen + (s.people[id].cognomen ? ' ' + s.people[id].cognomen : '')).join(' and ')}.`, 'politics');
   s.pending.push({ eventId: 'intro', ctx: {} });
   return s;
+}
+
+/** The reigning First Citizen at the start of an Empire game: a soldier-emperor from Spain, of a new house. */
+function seatPrinceps(s: GameState): void {
+  const fam: Family = { id: newId(s, 'f'), nomen: 'Ulpius', cognomen: 'Traianus', patrician: true, prestige: 90, wealth: 3_000_000, faction: 'moderates', relation: 0 };
+  s.families[fam.id] = fam;
+  const pr = makePerson(s, {
+    familyId: fam.id, gender: 'm', birthYear: s.year - 45, nomen: 'Ulpius', cognomen: 'Traianus', praenomen: 'Marcus', faction: 'moderates',
+    stats: { oratory: 9, martial: 16, intrigue: 9, stewardship: 12, learning: 8 }, traits: ['brave', 'just'].filter((t) => TRAITS[t]), health: 85, ambition: 0.6,
+  });
+  fam.headId = pr.id;
+  pr.offices.push({ office: 'military_tribune', year: s.year - 24 }, { office: 'quaestor', year: s.year - 20 }, { office: 'praetor', year: s.year - 13 }, { office: 'consul', year: s.year - 7 }, { office: 'princeps', year: s.year });
+  pr.senator = true;
+  pr.dignitas = 600;
+  pr.currentOffice = 'princeps';
+  s.princepsId = pr.id;
 }

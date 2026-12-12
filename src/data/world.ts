@@ -9,6 +9,8 @@ export interface ProvinceDef {
   /** year this province becomes Roman (BC negative) */
   from: number;
   consular: boolean; // traditionally a consular (greater) command
+  /** a theatre of war, not a governed province: it appears only while a war is fought there (Italy) */
+  theatre?: boolean;
   /** map position (approximate centre) */
   lon: number;
   lat: number;
@@ -26,6 +28,12 @@ export const PROVINCES: Record<string, ProvinceDef> = {
   africa: { id: 'africa', name: 'Africa', wealth: 10000, warRisk: 0.08, enemies: ['Numidian raiders', 'the Gaetuli'], from: -146, consular: false, lon: 9.7, lat: 35.8 },
   asia: { id: 'asia', name: 'Asia', wealth: 18000, warRisk: 0.1, enemies: ['Pontic armies', 'Aristonicus’ rebels'], from: -129, consular: true, lon: 28.4, lat: 38.6 },
   gallia_transalpina: { id: 'gallia_transalpina', name: 'Gallia Transalpina', wealth: 8000, warRisk: 0.2, enemies: ['the Arverni', 'the Allobroges', 'the Cimbri'], from: -121, consular: true, lon: 4.6, lat: 43.9 },
+  italia: { id: 'italia', name: 'Italia', wealth: 6000, warRisk: 0, enemies: [], from: -500, consular: true, theatre: true, lon: 15.2, lat: 41.2 },
+  syria: { id: 'syria', name: 'Syria', wealth: 16000, warRisk: 0.12, enemies: ['Parthian raiders', 'Arab sheikhs', 'Ituraean brigands'], from: -64, consular: true, lon: 37.2, lat: 35.2 },
+  aegyptus: { id: 'aegyptus', name: 'Aegyptus', wealth: 22000, warRisk: 0.04, enemies: ['Alexandrian rioters', 'the Blemmyes'], from: -30, consular: false, lon: 30.8, lat: 30.2 },
+  pannonia: { id: 'pannonia', name: 'Pannonia', wealth: 6000, warRisk: 0.15, enemies: ['the Marcomanni', 'the Iazyges', 'the Quadi'], from: 9, consular: true, lon: 18.2, lat: 46.4 },
+  britannia: { id: 'britannia', name: 'Britannia', wealth: 7000, warRisk: 0.18, enemies: ['the Brigantes', 'the Caledonians', 'the Silures'], from: 43, consular: true, lon: -2.2, lat: 49.4 },
+  dacia: { id: 'dacia', name: 'Dacia', wealth: 9000, warRisk: 0.14, enemies: ['the free Dacians', 'the Roxolani', 'the Costoboci'], from: 106, consular: true, lon: 24.2, lat: 45.9 },
   cilicia: { id: 'cilicia', name: 'Cilicia', wealth: 9000, warRisk: 0.25, enemies: ['Cilician pirates', 'Isaurian brigands'], from: -102, consular: false, lon: 34.6, lat: 37.0 },
 };
 

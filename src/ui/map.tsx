@@ -62,8 +62,9 @@ export function WorldMap({ s, compact }: { s: GameState; compact?: boolean }) {
         })}
         {provs.map((p) => {
           const [x, y] = project(p.lon, p.lat);
-          const roman = p.from <= s.year;
           const war = s.world.wars.find((w) => w.province === p.id);
+          if (p.theatre && !war) return null;
+          const roman = p.from <= s.year;
           const mine = cmd?.province === p.id;
           const r = mine ? 11 : 8;
           return (

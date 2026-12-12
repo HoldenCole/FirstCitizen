@@ -72,6 +72,8 @@ function handleEvents(s: GameState, persona: Persona): void {
     if (pe.eventId === 'season_end') choice = persona === 'merchant' ? 0 : persona === 'careerist' ? 2 : 0;
     if (pe.eventId === 'soldier_promotion') choice = 0;
     if (pe.eventId === 'soldier_discharge') { const sol = s.player.soldier; choice = sol && (sol.rank >= 5 || age(s, player(s)) >= (sol.rank >= 4 ? 31 : 27)) ? 0 : 1; }
+    if (pe.eventId === 'soldier_discharge' && s.flags.peregrinus) { const sol = s.player.soldier; const earned = sol && ((sol.rank >= 3 && (sol.unit === 'auxilia' || sol.campaigns >= 4)) || (sol.unit === 'auxilia' && sol.campaigns >= 6)); choice = earned || age(s, player(s)) >= 36 ? 0 : 1; }
+    if (pe.eventId === 'socius_rising') choice = 0;
     const before = s.pending.length;
     resolveEvent(s, choice);
     if (s.pending.length === before && s.pending[0] === pe) s.pending.shift(); // blocked option safety
@@ -185,6 +187,7 @@ function planFor(s: GameState, persona: Persona): string[] {
   const p = s.player;
   const base: string[] = [];
   if (p.stress > 70) base.push('rest');
+  if (s.flags.peregrinus && !p.soldier && p.money > 6000) base.push('petition_citizenship');
   if (p.command) {
     const c = p.command.campaign;
     if (p.command.war) {
@@ -203,7 +206,7 @@ function planFor(s: GameState, persona: Persona): string[] {
   if (p.soldier) {
     const sol = p.soldier;
     if (pc.stats.learning < 4) base.push('legion_letters');
-    if (age(s, pc) >= 30 && sol.rank < 4) base.push('legion_leave');
+    if (age(s, pc) >= (s.flags.peregrinus ? 36 : 30) && sol.rank < 4) base.push('legion_leave');
     if (pc.health >= 60 && persona !== 'merchant') base.push('legion_volunteer');
     base.push('legion_train', 'legion_drill', 'legion_tentmates', 'legion_letters');
   }
@@ -253,8 +256,8 @@ export interface SimResult {
   stability: number;
 }
 
-export function simulate(persona: Persona, background: Background, seed: number, months = 12 * 60): SimResult {
-  const s = createNewGame({ praenomen: 'Marcus', nomen: 'Tullius', background, seed });
+export function simulate(persona: Persona, background: Background, seed: number, months = 12 * 60, scenario?: string): SimResult {
+  const s = createNewGame({ praenomen: 'Marcus', nomen: 'Tullius', background, seed, scenario });
   let maxRank = 0;
   const ages: Record<string, number> = {};
   const firstGen = s.playerId;

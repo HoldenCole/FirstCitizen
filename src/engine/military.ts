@@ -4,11 +4,11 @@ import { PROVINCES } from '../data/world';
 import { chance, clamp, gauss, pick, rand, randInt } from './rng';
 import { addYears, age, lawEnacted, log, newId, player, shortName, stat } from './util';
 import { armyModifier, raiseRoster, rosterAfterBattle } from './campaign';
-import { provState, recordHomecoming } from './provstate';
+import { provinceActive, provState, recordHomecoming } from './provstate';
 import { addTrait } from './effects';
 
 export function activeProvinces(s: GameState) {
-  return Object.values(PROVINCES).filter((p) => p.from <= s.year);
+  return Object.values(PROVINCES).filter((p) => provinceActive(s, p));
 }
 
 export function yearlyWars(s: GameState): void {

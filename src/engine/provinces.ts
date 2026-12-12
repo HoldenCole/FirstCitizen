@@ -34,7 +34,7 @@ const city = (s: GameState, prov: string) => pick(s, CITIES[prov] ?? ['the chief
 // ————————————————— Monthly and yearly —————————————————
 export function provincesMonthly(s: GameState): void {
   for (const def of Object.values(PROVINCES)) {
-    if (def.from > s.year) continue;
+    if (def.from > s.year || def.theatre) continue;
     const ps = provState(s, def.id);
     const war = s.world.wars.some((w) => w.province === def.id);
     const calming = ps.works.filter((w) => w.type === 'walls' || w.type === 'aqueduct').length * 3;
@@ -106,7 +106,7 @@ function careerOffers(s: GameState): void {
     if (pr?.alive && pr.opinion > 25 && rankOf(s, pc) >= 3 && (s.flags.legateOfferYear ?? -999) < s.year - 3 && chance(s, 0.03)) {
       s.flags.legateOfferYear = s.year;
       const war = s.world.wars[0];
-      const prov = war ? war.province : pick(s, Object.values(PROVINCES).filter((p) => p.consular && p.from <= s.year)).id;
+      const prov = war ? war.province : pick(s, Object.values(PROVINCES).filter((p) => p.consular && p.from <= s.year && !p.theatre)).id;
       s.pending.push({ eventId: 'imperial_legate_offer', ctx: { province: prov } });
     }
   }
