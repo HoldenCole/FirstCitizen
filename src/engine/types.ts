@@ -88,6 +88,65 @@ export interface Command {
   war?: string; // war id being fought here
   imperatorSalute?: boolean;
   extorted: number;
+  /** months served in this command */
+  months?: number;
+  /** the governor's edict for the province */
+  edict?: 'publicani' | 'provincials' | 'balanced';
+  /** cases waiting for the assize circuit */
+  docket?: number;
+  /** person ids of your legates (kin and allies) */
+  staff?: string[];
+  /** voted by the people, several years, extra legions */
+  extraordinary?: boolean;
+  /** a legate of the Princeps in an imperial province */
+  imperial?: boolean;
+  prorogued?: boolean;
+  /** works begun in this command (type ids) */
+  worksDone?: string[];
+  roster?: Legion[];
+  campaign?: Campaign;
+}
+
+export interface Legion {
+  id: string;
+  name: string;
+  /** experience 0-100 */
+  veterans: number;
+  /** men under the standards, 0-100 */
+  strength: number;
+  eagle: boolean;
+  auxilia?: boolean;
+}
+
+export interface Campaign {
+  /** 0-100 */
+  supply: number;
+  /** how deep into enemy country, 0-100 */
+  advance: number;
+  siege?: { town: string; progress: number };
+  /** year of the last winter quarters */
+  winterYear?: number;
+}
+
+export interface ProvinceState {
+  prosperity: number;
+  unrest: number;
+  /** grip of the Roman tax-farmers, 0-100 */
+  publicani: number;
+  /** the province's regard for your house, -100..100 */
+  rep: number;
+  /** your house is patron of the province */
+  patron?: boolean;
+  works: { type: string; name: string; year: number; by: string }[];
+  /** years in which your house governed it */
+  governed: number[];
+}
+
+export interface StaffPost {
+  governorId: string;
+  province: string;
+  role: 'legate' | 'quaestor';
+  untilYear: number;
 }
 
 export interface War {
@@ -211,6 +270,8 @@ export interface PlayerState {
   properties: Property[];
   candidacy?: Candidacy;
   command?: Command;
+  /** serving abroad on a governor's staff */
+  staffPost?: StaffPost;
   /** months since last salutatio etc. */
   inRome: boolean;
   houseHistory: string[]; // notable deeds for the house chronicle
@@ -256,5 +317,7 @@ export interface GameState {
   /** elected for next year */
   electedNext: Record<string, string[]>;
   princepsId?: string;
+  /** state of each province (created lazily) */
+  provinces: Record<string, ProvinceState>;
   stats: { monthsPlayed: number; electionsWon: number; electionsLost: number; lawsPassed: number; battlesWon: number; trialsWon: number };
 }

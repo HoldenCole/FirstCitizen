@@ -52,6 +52,9 @@ function handleEvents(s: GameState, persona: Persona): void {
       const wantWar = persona === 'warlord' || persona === 'careerist';
       choice = persona !== 'random' && pe.ctx.alt && war(pe.ctx.drawn) !== wantWar && war(pe.ctx.alt) === wantWar ? 1 : persona === 'random' ? choice : 0;
     }
+    if (pe.eventId === 'governor_arrival') choice = persona === 'merchant' ? 0 : persona === 'random' ? choice : persona === 'demagogue' ? 1 : 2;
+    if (pe.eventId === 'extraordinary_offer' || pe.eventId === 'imperial_legate_offer') choice = persona === 'random' ? choice : 0;
+    if (pe.eventId === 'troops_acclaim') choice = persona === 'warlord' ? 0 : 1;
     if (pe.eventId === 'purple_contested') choice = s.player.money > 300_000 ? 0 : persona === 'warlord' ? 1 : 2;
     if (pe.eventId === 'court_plot') choice = persona === 'warlord' ? 0 : 2;
     const before = s.pending.length;
@@ -168,10 +171,22 @@ function planFor(s: GameState, persona: Persona): string[] {
   const base: string[] = [];
   if (p.stress > 70) base.push('rest');
   if (p.command) {
-    base.push('give_battle');
+    const c = p.command.campaign;
+    if (p.command.war) {
+      if (c && c.supply < 30) base.push('campaign_forage');
+      if (c?.siege) base.push('campaign_siege');
+      if ((c?.advance ?? 0) < (persona === 'warlord' ? 55 : 25)) base.push('campaign_march');
+      base.push('winter_quarters', 'give_battle', 'campaign_siege', 'campaign_march');
+      if (persona === 'warlord' && p.money > 200_000) base.push('levy_auxiliaries');
+    }
     if (persona === 'warlord') base.push('cross_rubicon', 'drill');
-    base.push(persona === 'merchant' ? 'extort' : 'govern', 'drill');
+    if ((p.command.docket ?? 0) >= 3) base.push('hold_assizes');
+    if (p.money > 400_000 && persona !== 'merchant') base.push('provincial_works');
+    base.push('seek_prorogation');
+    base.push(persona === 'merchant' ? 'extort' : 'govern', 'hold_assizes', 'drill');
   }
+  if (p.staffPost) base.push('staff_duty');
+  if (!p.command && !p.staffPost && !pc.currentOffice && !p.candidacy && s.month <= 2 && age(s, pc) < 30 && (persona === 'warlord' || persona === 'careerist')) base.push('seek_staff_post');
   if (s.princepsId === s.playerId) base.push('donative', 'flatter_senate', 'imperial_grain', 'appoint_prefect', 'groom_heir', 'commend_candidate', 'imperial_forum', 'imperial_tour');
   if (s.era === 'principate' && s.princepsId !== s.playerId) base.push('court_salutatio');
   if (p.trial) base.push('prepare_case');

@@ -249,3 +249,9 @@ details summary { cursor: pointer; }
 .chair.you .who { font-weight: 700; background: rgba(217, 180, 90, 0.35); border-radius: 3px 3px 0 0; }
 .you-name { font-weight: 700; background: rgba(217, 180, 90, 0.35); }
 .college:last-child { grid-column: 1 / -1; }
+
+.map-views { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.province-panel > summary { cursor: pointer; list-style: none; }
+.province-panel > summary::-webkit-details-marker { display: none; }
+.province-panel > summary::after { content: '▾'; margin-left: 6px; color: var(--ink-soft); }
+.province-panel:not([open]) > summary::after { content: '▸'; }

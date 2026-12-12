@@ -9,7 +9,7 @@ import { PROPERTY_TYPES } from '../data/world';
 import * as fx from './effects';
 import { eligibility } from './elections';
 import { evidenceAgainst, prosecutionTargets, scheduleTrial } from './courts';
-import { drillLegions, extort, governJustly } from './military';
+import { battleOdds, drillLegions, extort, governJustly } from './military';
 import { lawAvailable, makeLawMotion, openDebate } from './senate';
 
 export type ActionCategory = 'self' | 'social' | 'politics' | 'law' | 'command' | 'office';
@@ -518,6 +518,7 @@ export const ACTIONS: ActionDef[] = [
   {
     id: 'give_battle', name: 'Seek Battle', category: 'command', desc: 'March against the enemy and force a decisive engagement.',
     visible: (s) => !!s.player.command?.war, blocked: (s) => (s.flags.foughtThisMonth ? 'You have already fought this month.' : null),
+    odds: (s) => battleOdds(s, 'steady'),
     run: (s) => {
       s.flags.foughtThisMonth = 1;
       s.pending.push({ eventId: 'battle', ctx: {} });

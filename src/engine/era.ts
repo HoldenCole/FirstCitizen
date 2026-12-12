@@ -89,10 +89,14 @@ export function endCivilWar(s: GameState, rebelWon: boolean): void {
   const side = s.sflags.cwSide;
   const playerWon = (side === 'rebel' && rebelWon) || (side === 'loyalist' && !rebelWon);
   const pc = player(s);
+  // the victor decides the fate of the vanquished: you, if you led the winning side
+  if (playerWon && (rebelId === s.playerId || s.sflags.throneClaim === s.playerId || (side === 'loyalist' && rankOf(s, pc) >= 4))) s.pending.push({ eventId: 'proscriptions', ctx: {} });
   delete s.flags.cwProgress;
   delete s.flags.cwMonths;
   const throne = s.sflags.throneClaim;
   delete s.sflags.throneClaim;
+  const fromPrincipate = s.sflags.cwFromPrincipate === '1';
+  delete s.sflags.cwFromPrincipate;
   if (rebelWon) {
     s.era = 'principate';
     s.princepsId = rebelId;
@@ -130,6 +134,13 @@ export function endCivilWar(s: GameState, rebelWon: boolean): void {
     s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(pc)} won the war of succession and ruled as First Citizen.`);
     log(s, `The pretender ${shortName(rebel)} is defeated. You are Princeps by right of inheritance — and of the sword.`, 'war');
     killPerson(s, rebel, ', executed after defeat in civil war');
+  } else if (fromPrincipate) {
+    // a failed usurpation: the Principate goes on under the man who held it
+    s.era = 'principate';
+    s.world.stability = 50;
+    s.flags.cwCooldown = 120;
+    if (rebelId === s.playerId) s.pending.push({ eventId: 'rubicon_lost', ctx: {} });
+    else killPerson(s, rebel, ', executed after a failed usurpation');
   } else {
     s.era = 'republic';
     s.world.stability = 45;
@@ -151,7 +162,7 @@ function principateMonthly(s: GameState): void {
     s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) + (40 - (s.flags.senateFavour ?? 40)) * 0.02 + gauss(s) * 0.5, 0, 100);
     const lowLegions = (s.flags.legionLoyalty ?? 60) < 30;
     const lowSenate = (s.flags.senateFavour ?? 40) < 20;
-    if ((lowLegions || lowSenate || s.player.popularity < 15) && chance(s, 0.06 * (1 - (s.flags.plotGuard ?? 0))) && !s.pending.some((e) => e.eventId === 'conspiracy')) {
+    if ((lowLegions || lowSenate || s.player.popularity < 15) && chance(s, 0.06 * (1 - (s.flags.plotGuard ?? 0)) * (s.flags.clemency ? 1.5 : 1)) && !s.pending.some((e) => e.eventId === 'conspiracy')) {
       s.pending.push({ eventId: 'conspiracy', ctx: { cause: lowLegions ? 'legions' : lowSenate ? 'senate' : 'people' } });
     }
     // imperial revenue

@@ -6,7 +6,7 @@ import { chance, clamp, gauss, pick, randInt, rand, shuffle } from './rng';
 import { log, newId, STAT_KEYS } from './util';
 import { fillMagistratesForYear } from './elections';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export interface NewGameOptions {
   praenomen: string;
@@ -198,6 +198,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
     },
     senate: { seats: { optimates: 135, moderates: 105, populares: 60 }, history: [] },
     laws: [],
+    provinces: {},
     pending: [],
     log: [],
     flags: {},

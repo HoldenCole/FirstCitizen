@@ -14,14 +14,14 @@ export function Bar({ value, max = 100, color = 'var(--gold)' }: { value: number
   );
 }
 
-export function Meter({ label, value, max = 100, color, tip, invert }: { label: string; value: number; max?: number; color?: string; tip?: string; invert?: boolean }) {
+export function Meter({ label, value, max = 100, color, tip, invert, shown }: { label: string; value: number; max?: number; color?: string; tip?: string; invert?: boolean; shown?: string }) {
   const v = Math.round(value);
   const c = color ?? (invert ? (v > 66 ? 'var(--red-2)' : v > 40 ? 'var(--gold)' : 'var(--green)') : v > 60 ? 'var(--green)' : v > 33 ? 'var(--gold)' : 'var(--red-2)');
   return (
     <div class="meter" data-tip={tip}>
       <span>{label}</span>
       <Bar value={value} max={max} color={c} />
-      <b>{v}</b>
+      <b>{shown ?? v}</b>
     </div>
   );
 }

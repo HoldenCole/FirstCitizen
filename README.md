@@ -26,7 +26,8 @@ You can also download [`play/index.html`](play/index.html) and open it directly 
 - **A living world:** 36 historical gentes whose (fictional) members run for office, marry, have children, die and hold grudges.
 - **Family & dynasty:** marriage alliances with dowries, children, education, adoption; play on as your heir.
 - **Courts:** plead cases, prosecute senators, stand trial for extortion or bribery — exile is real.
-- **Provinces & war:** govern justly or squeeze the province; seek battle; petition for a triumph.
+- **A career abroad:** serve as a legate on a governor's staff or as a provincial quaestor (share his plunder, or keep copies of his accounts); govern a province yourself with an edict, the assize circuit, tax-farmers, works that carry your name, brigands and revolts; win an extraordinary command from the people; come home a patron of the province, or an accused man.
+- **War:** named legions with veterans and eagles, legates from your kin, supply, marching, ambushes, sieges, winter quarters, mutinies, battles with visible odds, and triumphs.
 - **The fall of the Republic:** a stability model you can see and influence, crisis, civil war, crossing the Rubicon, the Principate.
 - **The imperial court:** as Princeps, choose a Praetorian Prefect, raise an heir and secure the succession (or fight for it), commend consuls, and face frontier wars, fires, informers and the guard's ambitions. As a senator under another man's rule, court his favour — or join the men with daggers.
 

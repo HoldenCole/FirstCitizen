@@ -53,33 +53,33 @@ Research behind these choices is in [`research/game-design-research.md`](researc
 - [x] **Vote trading**, **senatorial lending**, **faction leadership** with a whip
 - [x] **Rivals with agency** and **families that expect honours**
 
-## Phase 3 — The provinces: a career abroad ⭐ next
+## Phase 3 — The provinces: a career abroad ✅ (v0.5, first pass)
 The provinces become a second ladder beside the one in Rome. A Roman could rise as far through his provinces as through the Forum, and the game should let you.
 
 **3a. Working your way up abroad**
-- [ ] **Military tribune → legate on a governor's staff → provincial quaestor → propraetor → proconsul → extraordinary command.** Each step offers new verbs and makes you more of a name in the province.
-- [ ] **Join a governor's staff (legatus):** ask a kinsman, ally or patron to take you with him. Earn military and administrative experience, his friendship, and a share of the spoils, or the blame.
-- [ ] **Provincial quaestor:** keep the governor's accounts. You can help him extort, or keep honest books and become a witness against him.
-- [ ] **Extraordinary commands** (pirates, an eastern king, a great revolt): a multi-year, multi-province command voted by the assembly. It brings huge glory, huge armies, and a Senate that fears you.
-- [ ] **Under the Principate:** imperial provinces governed by the Princeps' legates (*legati Augusti*) for long terms, while senatorial provinces are allotted. A favourite legate rises; a too-successful one is recalled, or proclaimed emperor by his troops.
+- [x] **Military tribune → legate on a governor's staff → provincial quaestor → propraetor → proconsul → extraordinary command.** Each step offers new verbs and makes you more of a name in the province.
+- [x] **Join a governor's staff (legatus):** ask a kinsman, ally or patron to take you with him. Earn military and administrative experience, his friendship, and a share of the spoils, or the blame.
+- [x] **Provincial quaestor:** keep the governor's accounts. You can help him extort, or keep honest books and become a witness against him.
+- [x] **Extraordinary commands** (pirates, an eastern king, a great revolt): a multi-year, multi-province command voted by the assembly. It brings huge glory, huge armies, and a Senate that fears you.
+- [x] **Under the Principate:** imperial provinces governed by the Princeps' legates (*legati Augusti*) for long terms, while senatorial provinces are allotted. A favourite legate rises; a too-successful one is recalled, or proclaimed emperor by his troops.
 
 **3b. Being the governor**
-- [ ] **Provinces as places:** each has prosperity, unrest, tax yield, garrison, frontier threat, Romanisation, its cities and its leading men (named provincial notables and client kings).
-- [ ] **Arrival and your edict:** choose your staff (legates and prefects from your kin and clients), publish your provincial edict (harsh on tax-farmers or friendly to them), and set your priorities.
-- [ ] **The assize circuit (*conventus*):** a monthly docket of cases, petitions, disputes between cities, debts owed to Roman bankers, and requests for citizenship. Each choice moves prosperity, loyalty, your purse and your reputation.
-- [ ] **The tax-farmers (*publicani*):** let them squeeze the province and the equestrian order will love you, or curb them, win the province's gratitude and make enemies in Rome.
-- [ ] **Works:** roads, aqueducts, harbours, colonies and walls that permanently raise a province's prosperity and carry your name on the map.
-- [ ] **Security:** bandits, pirates, border raids, revolts and client-king intrigue. Raise auxiliaries, fortify, or campaign.
-- [ ] **Multi-turn campaigns:** marching, supply, sieges, winter quarters, mutiny, battles with tactics; a legion roster (named legions, veterans, eagles); legates who are your kin and clients.
-- [ ] **Prorogation:** lobby the Senate to extend your command, or be recalled by enemies. Your successor's arrival is an event.
-- [ ] **Coming home:** an audit of the accounts, a triumph or an ovation, and extortion trials where provincials testify for or against you.
-- [ ] **Patron of the province:** govern well and the province becomes your client. Its embassies come to you in Rome with gifts, votes and witnesses, and your family inherits the patronage.
+- [~] **Provinces as places:** each has prosperity, unrest, the tax-farmers' grip, your house's standing, its cities and works. *Still to come: named provincial notables and client kings as characters, Romanisation.*
+- [x] **Arrival and your edict:** choose your staff (legates and prefects from your kin and clients), publish your provincial edict (harsh on tax-farmers or friendly to them), and set your priorities.
+- [x] **The assize circuit (*conventus*):** a monthly docket of cases, petitions, disputes between cities, debts owed to Roman bankers, and requests for citizenship. Each choice moves prosperity, loyalty, your purse and your reputation.
+- [x] **The tax-farmers (*publicani*):** let them squeeze the province and the equestrian order will love you, or curb them, win the province's gratitude and make enemies in Rome.
+- [x] **Works:** roads, aqueducts, harbours, colonies and walls that permanently raise a province's prosperity and carry your name on the map.
+- [x] **Security:** bandits, pirates, border raids, revolts and client-king intrigue. Raise auxiliaries, fortify, or campaign.
+- [x] **Multi-turn campaigns:** marching, supply, sieges, winter quarters, mutiny, battles with tactics; a legion roster (named legions, veterans, eagles); legates who are your kin and clients.
+- [~] **Prorogation:** lobby the Senate to extend your command, or be recalled by enemies. *Still to come: your successor's arrival as an event.*
+- [x] **Coming home:** an audit of the accounts, a triumph or an ovation, and extortion trials where provincials testify for or against you.
+- [x] **Patron of the province:** govern well and the province becomes your client. Its embassies come to you in Rome with gifts, votes and witnesses, and your family inherits the patronage.
 
 **3c. The wider world**
 - [x] Campaign map of the Mediterranean (Natural Earth, public domain) with wars and your command
-- [ ] Province map layer: colour by prosperity or unrest, your governorships and works marked, legions shown
+- [x] Province map layer: colour by prosperity or unrest, your governorships and works marked, legions shown
 - [ ] Crises generated from world state: slave wars, the Social War, a Mithridates, Cimbrian invasions, pirates
-- [ ] Deeper civil war: choose sides, defections, proscriptions, clemency, exile
+- [x] Deeper civil war: choose sides (neutrals are squeezed), legions bought and sold, wavering legates, towns that shut their gates, proscription or clemency after victory, flight into exile
 
 ## Phase 4 — The Principate (a second act)
 - [x] An imperial court: Praetorian prefect (a loyal guard catches plots, a resentful one stages coups), the Princeps' opinion as the key resource for subjects, commendation of consular candidates
