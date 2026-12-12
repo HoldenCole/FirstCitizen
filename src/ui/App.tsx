@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { store, useStore, type Tab } from './store';
 import type { Background, GameState } from '../engine/game';
 import { createNewGame, endMonth, exportSave, importSave, loadFromStorage, clearSave } from '../engine/game';
-import { EVENTS, cleanPending, resolveEvent } from '../engine/events';
+import { EVENTS, cleanPending, resolveEvent, optionLabel } from '../engine/events';
 import { BACKGROUNDS } from '../engine/newgame';
 import { PRAENOMINA_M, PLAYER_NOMINA, COGNOMINA_NEW } from '../data/names';
 import { MONTHS } from '../data/world';
@@ -251,7 +251,7 @@ function EventModal({ s }: { s: GameState }) {
               setResult(null);
               store.commit();
             }}>
-              {o.label}
+              {optionLabel(s, o, pe.ctx)}
               {(o.hint || why) && <span class="hint">{why ?? o.hint?.(s, pe.ctx)}</span>}
             </button>
           );

@@ -8,6 +8,7 @@ import './provinces';
 import './civilwar';
 import './histwars';
 import './soldier';
+import './season';
 import type { GameState } from './types';
 import { createNewGame, SAVE_VERSION, type NewGameOptions } from './newgame';
 import { endMonth } from './turn';

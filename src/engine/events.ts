@@ -11,6 +11,8 @@ import { highestTitle } from './family';
 
 export interface EventOption {
   label: string;
+  /** a label that depends on the situation (a general's name, a province); falls back to label */
+  labelFn?: (s: GameState, ctx: Ctx) => string;
   /** shown under the label: costs, odds, consequences */
   hint?: (s: GameState, ctx: Ctx) => string;
   /** null = allowed; string = reason disabled */
@@ -527,10 +529,14 @@ export const EVENTS: Record<string, EventDef> = {
   },
 };
 
+const SOLDIER_OK = new Set(['drink', 'mother_marriage']);
+
 export function pickRandomEvent(s: GameState): { eventId: string; ctx: Ctx } | undefined {
   const now = absMonth(s);
   const eligible = Object.values(EVENTS).filter((e) => {
     if (!e.weight) return false;
+    // a soldier in the ranks lives in camp: only camp scenes and the things that happen anywhere
+    if (s.player.soldier && !e.id.startsWith('camp_') && !SOLDIER_OK.has(e.id)) return false;
     const last = s.flags[`ev_${e.id}`];
     if (last !== undefined) {
       if (e.once) return false;
@@ -572,6 +578,10 @@ export function cleanPending(s: GameState): void {
   });
 }
 
+export function optionLabel(s: GameState, o: EventOption, ctx: Ctx): string {
+  return o.labelFn ? o.labelFn(s, ctx) : o.label;
+}
+
 export function resolveEvent(s: GameState, optionIndex: number): string {
   cleanPending(s);
   const pe = s.pending[0];
@@ -581,9 +591,10 @@ export function resolveEvent(s: GameState, optionIndex: number): string {
   if (!opt) return '';
   const why = opt.blocked?.(s, pe.ctx);
   if (why) return why;
+  const label = optionLabel(s, opt, pe.ctx);
   s.pending.shift();
   const out = opt.effect(s, pe.ctx);
-  log(s, `${ev.title(s, pe.ctx)}: ${opt.label} ${out ? '— ' + out : ''}`, 'event');
+  log(s, `${ev.title(s, pe.ctx)}: ${label} ${out ? '— ' + out : ''}`, 'event');
   return out;
 }
 
