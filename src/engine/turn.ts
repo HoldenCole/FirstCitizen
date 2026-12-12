@@ -372,7 +372,7 @@ function newYear(s: GameState): void {
   // Princeps Senatus chosen each lustrum by the censors
   if (s.month === 0 && s.magistrates.censor?.length && !s.flags[`ps_${s.year}`]) {
     s.flags[`ps_${s.year}`] = 1;
-    const senior = Object.values(s.people).filter((p) => p.alive && p.senator && !p.exiled && (p.offices.some((o) => o.office === 'censor' || o.office === 'consul')));
+    const senior = Object.values(s.people).filter((p) => p.alive && p.senator && !p.exiled && p.id !== s.princepsId && !p.offices.some((o) => o.office === 'princeps') && (p.offices.some((o) => o.office === 'censor' || o.office === 'consul')));
     senior.sort((a, b) => b.dignitas - a.dignitas);
     const chosen = senior[0];
     if (chosen && chosen.id !== s.senate.princepsSenatus) {

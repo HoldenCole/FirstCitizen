@@ -19,7 +19,7 @@ export function ElectionBoard({ s }: { s: GameState }) {
   const n = rows.length;
   return (
     <div class="board">
-      <div class="board-head small">{centuriate ? 'The centuries vote by class, the richest first' : 'The tribes vote in an order drawn by lot'} · {e.seats} {e.seats === 1 ? 'seat' : 'seats'} · {OFFICES[e.office]?.name} for {yearLabel(e.year + 1)}</div>
+      <div class="board-head small">{s.era === 'principate' && s.year >= 14 ? 'The Senate chooses, the Princeps\' candidates first' : centuriate ? 'The centuries vote by class, the richest first' : 'The tribes vote in an order drawn by lot'} · {e.seats} {e.seats === 1 ? 'seat' : 'seats'} · {OFFICES[e.office]?.name} for {yearLabel(e.year + 1)}</div>
       {rows.map((r, i) => {
         const p = s.people[r.id];
         const you = r.id === s.playerId;

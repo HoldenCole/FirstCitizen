@@ -2,7 +2,7 @@
 import type { Command, GameState, Person, ProvinceState } from './types';
 import { clamp } from './rng';
 import { log } from './util';
-import { PROVINCES, type ProvinceDef } from '../data/world';
+import { PROVINCES, isRomanIn, type ProvinceDef } from '../data/world';
 
 export function provState(s: GameState, id: string): ProvinceState {
   if (!s.provinces) s.provinces = {};
@@ -42,7 +42,7 @@ function computeGovernors(s: GameState): Record<string, Person> {
 
 /** Roman this year, and for a theatre of war (Italy), only while a war is fought there. */
 export function provinceActive(s: GameState, p: ProvinceDef): boolean {
-  return p.from <= s.year && (!p.theatre || s.world.wars.some((w) => w.province === p.id));
+  return isRomanIn(p, s.year) && (!p.theatre || s.world.wars.some((w) => w.province === p.id));
 }
 
 export function governorOf(s: GameState, provId: string): Person | undefined {

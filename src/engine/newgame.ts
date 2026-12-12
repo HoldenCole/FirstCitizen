@@ -242,7 +242,9 @@ export function createNewGame(opts: NewGameOptions): GameState {
   s.sflags.garrison = sc.garrison;
   Object.assign(s.world, sc.world);
   if (sc.seats) s.senate.seats = { ...sc.seats };
-  for (const id of sc.laws) s.laws.push({ id, enactedYear: sc.year - randInt(s, 3, 40), proposerId: '' });
+  // laws already in force carry the year history gave them (or a plausible one)
+  const HIST_YEAR: Record<string, number> = { lex_frumentaria: -123, lex_repetundae: -149, lex_tabellaria: -139, lex_militaris: -123, lex_civitate: -90, lex_cornelia_magistratibus: -81, lex_gabinia: -67, lex_ambitus: -181, lex_maiestas: -103, lex_viae: -123, lex_aqua: -144 };
+  for (const id of sc.laws) s.laws.push({ id, enactedYear: HIST_YEAR[id] !== undefined && HIST_YEAR[id] < sc.year ? HIST_YEAR[id] : sc.year - randInt(s, 3, 40), proposerId: '' });
 
   for (const g of gentesFor(s.year)) createGensFamily(s, g);
 

@@ -61,7 +61,7 @@ export const SCENARIOS: Scenario[] = [
   {
     id: 'social', name: 'The Allies Rise', year: -91, era: 'republic', allies: true,
     tagline: '91 BC. Marius is old, Sulla is rising, and Italy is about to go to war with Rome.',
-    intro: 'The Cimbri are destroyed, and Marius, consul seven times, is an old man nursing his grudges. The legions are now armies of poor volunteers loyal to their generals. The extortion court is a political weapon, the grain dole is permanent, and the Italian allies, who fill half of every army, have waited a century for the citizenship. Their last friend in Rome has just been murdered.',
+    intro: 'The Cimbri are destroyed, and Marius, six times consul, is an old man nursing his grudges. The legions are now armies of poor volunteers loyal to their generals. The extortion court is a political weapon, the grain dole is permanent, and the Italian allies, who fill half of every army, have waited a century for the citizenship. Their last friend in Rome has just been murdered.',
     world: { treasury: 5_000_000, stability: 44, plebUnrest: 50, alliesDiscontent: 82, corruption: 52, grain: 55, militaryStrength: 58, slaveUnrest: 34, popularPower: 42 },
     laws: ['lex_frumentaria', 'lex_repetundae', 'lex_tabellaria', 'lex_militaris'],
     seats: { optimates: 140, moderates: 90, populares: 70 },

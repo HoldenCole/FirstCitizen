@@ -418,7 +418,7 @@ export const ACTIONS: ActionDef[] = [
     },
   },
   {
-    id: 'propose_law', name: 'Propose a Law', category: 'office', desc: 'Put a bill before the Senate — or, as tribune, straight to the Plebeian Council.',
+    id: 'propose_law', name: 'Propose a Law', category: 'office', desc: 'Put a bill before the Senate — or, as tribune in the Republic, straight to the Plebeian Council.',
     visible: (s) => !!player(s).currentOffice && !!OFFICES[player(s).currentOffice!]?.canPropose,
     blocked: (s) => notInRome(s) ?? (s.senate.motion ? 'Another motion is before the House this month.' : player(s).currentOffice === 'tribune_plebs' && lawEnacted(s, 'lex_tribunicia_limit') ? 'Tribunes may no longer legislate.' : s.player.influence < 10 ? 'Requires 10 Influence.' : null),
     arg: {
@@ -435,7 +435,8 @@ export const ACTIONS: ActionDef[] = [
       const pc = player(s);
       const repeal = lawArg!.startsWith('repeal:');
       const id = repeal ? lawArg!.slice(7) : lawArg!;
-      const tribune = pc.currentOffice === 'tribune_plebs';
+      // under the emperors the Plebeian Council no longer meets: a tribune's bill goes to the Senate too
+      const tribune = pc.currentOffice === 'tribune_plebs' && s.era !== 'principate';
       s.player.influence -= 10;
       s.senate.motion = makeLawMotion(s, id, pc, repeal ? 'repeal' : 'law', tribune ? 'tribal' : 'senate');
       if (!tribune) openDebate(s, s.senate.motion);

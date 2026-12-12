@@ -25,6 +25,7 @@ export function eligibility(s: GameState, p: Person, office: string, electionYea
   const termYear = addYears(electionYear, 1);
   if (!p.alive || p.gender !== 'm') reasons.push('Only living Roman men may stand.');
   if (p.exiled) reasons.push('You are in exile.');
+  if (p.offices.some((o) => o.office === 'princeps')) reasons.push('A man who has worn the purple stands for no lesser office.');
   if (p.id === s.playerId && s.player.staffPost) reasons.push('You are serving abroad on a governor\'s staff.');
   if (p.id === s.playerId && s.player.soldier) reasons.push('You are serving in the ranks of the legions.');
   if (p.id === s.playerId && s.player.post?.province) reasons.push('You hold an imperial post abroad.');
@@ -35,6 +36,13 @@ export function eligibility(s: GameState, p: Person, office: string, electionYea
   if (ageInYear(p, termYear) < minAge) reasons.push(`Minimum age ${minAge}${isPatrician(s, p) && office !== 'military_tribune' ? ' (patrician)' : ''}.`);
   if (def.plebeianOnly && isPatrician(s, p)) reasons.push('Patricians cannot be tribunes of the plebs.');
   if (def.requires.length && !def.requires.some((r) => hasHeld(p, r))) reasons.push(`Requires having been ${def.requires.map((r) => OFFICES[r].name).join(' or ')}.`);
+  // no stepping down the ladder: an ex-consul does not stand for quaestor (tribune and aedile count as one step)
+  const step = (o: string) => (o === 'tribune_plebs' ? OFFICES.aedile.rank : OFFICES[o]?.rank ?? 0);
+  const LADDER = ['military_tribune', 'quaestor', 'tribune_plebs', 'aedile', 'praetor', 'consul', 'censor'];
+  if (LADDER.includes(office)) {
+    const above = p.offices.find((o) => LADDER.includes(o.office) && step(o.office) > step(office) + (office === 'military_tribune' ? 3 : 0));
+    if (above) reasons.push(`Already a former ${OFFICES[above.office].name.toLowerCase()}: one does not stand for a lower office.`);
+  }
   const last = lastHeld(p, office);
   if (last !== undefined && yearsBetween(last, termYear) <= def.repeatGap) reasons.push(def.repeatGap >= 99 ? 'Already held.' : `Must wait ${def.repeatGap} years to hold it again.`);
   // biennium: two years between curule magistracies
@@ -45,7 +53,7 @@ export function eligibility(s: GameState, p: Person, office: string, electionYea
   if (p.currentOffice && p.currentOffice !== 'military_tribune' && office !== 'military_tribune' && OFFICES[p.currentOffice]?.imperium && s.player.command && p.id === s.playerId) {
     // governing abroad — cannot canvass in person
   }
-  if (office === 'censor' && !censorElectionYear(s, electionYear)) reasons.push('Censors are elected only every five years.');
+  if (office === 'censor' && !censorElectionYear(s, electionYear)) reasons.push(s.era === 'principate' ? 'The censorship has lapsed: the Princeps holds the census.' : 'Censors are elected only every five years.');
   if (office === 'pontifex_maximus') reasons.push('Elected only when the office falls vacant.');
   const curb = s.laws.find((l) => l.id === 'lex_tribunicia_limit');
   if (curb && (lastHeld(p, 'tribune_plebs') ?? -9999) >= curb.enactedYear && office !== 'tribune_plebs' && office !== 'military_tribune') reasons.push('Ex-tribunes are barred from higher office (Lex de Tribunicia Potestate).');
@@ -56,6 +64,8 @@ export function eligibility(s: GameState, p: Person, office: string, electionYea
 }
 
 export function censorElectionYear(s: GameState, year: number): boolean {
+  // under the emperors the censorship lapsed: the Princeps took the census himself
+  if (s.era === 'principate') return false;
   return ((year - s.flags.lastCensorElection) % 5 + 5) % 5 === 0 || s.flags.lastCensorElection === undefined;
 }
 

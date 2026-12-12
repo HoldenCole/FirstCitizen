@@ -13,7 +13,7 @@ export function npcYearly(s: GameState): void {
     const men = members.filter((p) => p.gender === 'm' && age(s, p) >= 16);
     // cadet branches and cousins appear so great houses never vanish entirely
     if (men.length < 2 && chance(s, 0.6)) {
-      const g = gensOf(fam.nomen);
+      const g = gensOf(fam.nomen, s.year);
       const p = makePerson(s, {
         familyId: fam.id, gender: 'm', birthYear: s.year - randInt(s, 18, 34), nomen: fam.nomen,
         cognomen: g && g.cognomina.length ? pick(s, g.cognomina) : fam.cognomen, praenomen: g?.praenomina ? pick(s, g.praenomina) : undefined,

@@ -64,9 +64,14 @@ export function makeDecreeMotion(s: GameState, decreeId: string, proposer: Perso
   };
 }
 
-const KINGDOMS: [string, string][] = [
-  ['Numidia', 'King Micipsa'], ['Pontus', 'King Mithridates'], ['Bithynia', 'King Nicomedes'], ['Egypt', 'King Ptolemy'],
-  ['Cappadocia', 'King Ariarathes'], ['Pergamum', 'the heirs of Attalus'], ['Mauretania', 'King Bocchus'], ['Judaea', 'the High Priest Hyrcanus'],
+/** Client kings who might send envoys, with the years they reigned (BC negative). */
+const KINGDOMS: [string, string, number, number][] = [
+  ['Numidia', 'King Masinissa', -202, -148], ['Numidia', 'King Micipsa', -148, -118], ['Pontus', 'King Mithridates', -120, -64], ['Bithynia', 'King Nicomedes', -149, -74],
+  ['Egypt', 'King Ptolemy', -240, -51], ['Cappadocia', 'King Ariarathes', -163, -96], ['Cappadocia', 'King Ariobarzanes', -95, -42], ['Pergamum', 'King Attalus', -241, -133],
+  ['Mauretania', 'King Bocchus', -118, -80], ['Judaea', 'the High Priest Hyrcanus', -67, -40], ['Galatia', 'King Deiotarus', -63, -41],
+  ['Mauretania', 'King Juba', -25, 23], ['Judaea', 'King Herod', -37, -4], ['Commagene', 'King Antiochus', -38, 72], ['the Bosporus', 'King Rhescuporis', 68, 342],
+  ['Osrhoene', 'King Abgar', -94, 242], ['Iberia', 'King Pharasmanes', 1, 150], ['Armenia', 'King Tiridates', 63, 110], ['Armenia', 'King Tiridates', 287, 330],
+  ['Aksum', 'King Ezana', 320, 360], ['Persia', 'the King of Kings Narseh', 293, 302],
 ];
 const GODS = ['Hercules Victor', 'Mars Ultor', 'Fortuna Equestris', 'Juno Regina', 'Castor and Pollux', 'Honos et Virtus', 'Concordia', 'Diana'];
 const COLONIES = ['Narbo Martius', 'Junonia at Carthage', 'Neptunia at Tarentum', 'Eporedia', 'Scolacium', 'Fabrateria', 'Aquae Sextiae', 'Dertona'];
@@ -115,13 +120,14 @@ function routineBusiness(s: GameState, presiding: Person): void {
   // A losing war: accept terms?
   const losing = w.wars.find((x) => x.progress < -40 && s.year - x.startedYear >= 3);
   if (losing) options.push([3, () => makeDecreeMotion(s, 'peace', presiding, { war: losing.id, effects: `Ends the war against ${losing.name}. Stability −3, military strength −4; the Optimates will call it a disgrace.` }, `Accept Terms from ${losing.name}`)]);
-  // Client kings
-  options.push([2, () => {
-    const [kingdom, king] = pick(s, KINGDOMS);
+  // Client kings (those reigning in this year)
+  const kings = KINGDOMS.filter(([, , a, b]) => s.year >= a && s.year <= b);
+  if (kings.length) options.push([2, () => {
+    const [kingdom, king] = pick(s, kings);
     return makeDecreeMotion(s, 'embassy', presiding, { kingdom, effects: `Italian allies' discontent −2, military strength +3, treasury +250,000 in royal gifts. Corruption +2: the envoys' gold finds its way into senatorial purses.` }, `Name ${king} of ${kingdom} Friend and Ally`);
   }]);
-  // Temples vowed by triumphant generals
-  const generals = Object.values(s.people).filter((p) => p.alive && p.id !== s.playerId && p.gender === 'm' && p.senator && (p.offices.some((o) => o.office === 'consul' || o.office === 'praetor')) && s.year - (p.offices[p.offices.length - 1]?.year ?? -9999) <= 4);
+  // Temples vowed by triumphant generals (under the emperors, only the Princeps builds them)
+  const generals = s.era === 'principate' ? [] : Object.values(s.people).filter((p) => p.alive && p.id !== s.playerId && p.gender === 'm' && p.senator && (p.offices.some((o) => o.office === 'consul' || o.office === 'praetor')) && s.year - (p.offices[p.offices.length - 1]?.year ?? -9999) <= 4);
   if (generals.length) options.push([2, () => {
     const g = pick(s, generals);
     const god = pick(s, GODS);
@@ -245,6 +251,8 @@ export function factionLeader(s: GameState, f: Faction): Person | undefined {
   let bs = 0;
   for (const p of Object.values(s.people)) {
     if (p.gender !== 'm' || !p.alive || (!p.senator && p.id !== s.playerId)) continue;
+    // an emperor, reigning or retired, does not lead a bloc in the Senate
+    if (p.id !== s.playerId && (p.id === s.princepsId || p.offices.some((o) => o.office === 'princeps'))) continue;
     const sc = leaderScore(s, p, f);
     if (sc > bs) {
       bs = sc;

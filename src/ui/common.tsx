@@ -58,7 +58,7 @@ export function Modal({ children, onClose, wide }: { children: ComponentChildren
     <div class="overlay" onClick={(e) => e.target === e.currentTarget && onClose?.()}>
       <div class="modal" style={wide ? { maxWidth: '820px' } : undefined}>
         {onClose && (
-          <button class="btn small ghost" style={{ position: 'absolute', right: 8, top: 8 }} onClick={onClose} aria-label="Close">
+          <button class="btn small ghost modal-close" onClick={onClose} aria-label="Close">
             ✕
           </button>
         )}
@@ -69,18 +69,26 @@ export function Modal({ children, onClose, wide }: { children: ComponentChildren
 }
 
 /** Option picker for actions that need a target */
+/** The last choice made in each picker this session, offered first next time. */
+const lastPick = new Map<string, string>();
+
 export function Picker({ spec, s, onPick, onClose }: { spec: ActionArgSpec; s: GameState; onPick: (v: string) => void; onClose: () => void }) {
   const [q, setQ] = useState('');
-  const opts = spec.options(s).filter((o) => !q || o.label.toLowerCase().includes(q.toLowerCase()));
+  const last = lastPick.get(spec.label);
+  const all = spec.options(s);
+  const opts = all.filter((o) => !q || o.label.toLowerCase().includes(q.toLowerCase()));
+  const li = opts.findIndex((o) => o.value === last && !o.disabled);
+  if (li > 0) opts.unshift(...opts.splice(li, 1));
+  const pickIt = (v: string) => { lastPick.set(spec.label, v); onPick(v); };
   return (
     <Modal onClose={onClose}>
       <h2>{spec.label}</h2>
-      {spec.options(s).length > 8 && <input placeholder="Search…" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} style={{ width: '100%', marginBottom: 8 }} />}
+      {all.length > 8 && <input placeholder="Search…" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} style={{ width: '100%', marginBottom: 8 }} />}
       <div class="picker-list">
         {opts.length === 0 && <p class="muted">No options available.</p>}
         {opts.map((o) => (
-          <button class="btn" disabled={!!o.disabled} onClick={() => onPick(o.value)} key={o.value} title={o.disabled}>
-            <span>{o.label}</span>
+          <button class="btn" disabled={!!o.disabled} onClick={() => pickIt(o.value)} key={o.value} title={o.disabled}>
+            <span>{o.label}{o.value === last && !o.disabled && <span class="tag gold" style={{ marginLeft: 6 }}>last time</span>}</span>
             <span class="small muted">{o.disabled ?? o.detail}</span>
           </button>
         ))}

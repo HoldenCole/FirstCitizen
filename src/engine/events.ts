@@ -8,6 +8,7 @@ import * as fx from './effects';
 import { advocateCost, bribeCost, CHARGES, resolveTrial, scheduleTrial, trialChance, absMonth } from './courts';
 import { battleOdds, fightBattle, TACTICS, type Tactic } from './military';
 import { highestTitle } from './family';
+import { isChristian } from './religionState';
 
 export interface EventOption {
   label: string;
@@ -125,6 +126,25 @@ export const EVENTS: Record<string, EventDef> = {
       },
     }],
   },
+  triumph_ornaments: {
+    id: 'triumph_ornaments', image: '🌿', title: () => 'The Triumphal Ornaments',
+    text: () => 'Your war is won, but the triumph belongs to the Princeps now: the victory was won under his auspices. Instead the Senate, at his suggestion, votes you the triumphal ornaments: the embroidered toga and the laurel, and a bronze statue in the Forum of Augustus among the great generals of the past.\n\nIt is the highest honour a man outside the imperial house can hope for.',
+    options: [{
+      label: 'Thank the Princeps for his generosity.', effect: (s) => {
+        s.families[s.playerFamilyId].prestige += 4;
+        s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(player(s))} received the triumphal ornaments.`);
+        const pr = s.princepsId ? s.people[s.princepsId] : undefined;
+        if (pr) pr.opinion = Math.min(100, pr.opinion + 3);
+        return fx.join(fx.dignitas(s, 25), fx.popularity(s, 6), pr ? 'The Princeps\' opinion +3' : '');
+      },
+    }, {
+      label: 'Accept them coldly: a triumph was your due.', effect: (s) => {
+        const pr = s.princepsId ? s.people[s.princepsId] : undefined;
+        if (pr) pr.opinion = Math.max(-100, pr.opinion - 8);
+        return fx.join(fx.dignitas(s, 25), fx.standing(s, 'optimates', 3), pr ? 'The Princeps\' opinion −8' : '');
+      },
+    }],
+  },
   faction_leader: {
     id: 'faction_leader', image: '🏛', title: (_s, c) => `Leader of the ${String(c.f).charAt(0).toUpperCase() + String(c.f).slice(1)}`,
     text: (_s, c) => `The great men of the ${c.f} now come to your house before every debate to learn how you will vote. When you rise in the Senate, a third of the benches watch you, and follow.\n\nAs long as you keep their confidence (standing 60+), you lead the bloc: your vote swings theirs, your name carries weight at the polls, and influence flows to you.`,
@@ -225,7 +245,9 @@ export const EVENTS: Record<string, EventDef> = {
   fire_insula: {
     id: 'fire_insula', image: '🔥', title: () => 'Fire in the Subura',
     weight: (s) => (hasProp(s, 'insula') ? 3 : 0), cooldown: 18,
-    text: () => 'Fire! One of your tenement blocks is ablaze. The fire spreads to the neighbouring buildings. A gang of "fire-fighters" arrives — and their leader offers to buy the burning properties for a pittance before they will lift a bucket.',
+    text: (s) => (s.year >= 6
+      ? 'Fire! One of your tenement blocks is ablaze, and the flames are leaping to the next street. The vigiles of the watch come running with their buckets and hooks, but the block is already lost unless you act.'
+      : 'Fire! One of your tenement blocks is ablaze. The fire spreads to the neighbouring buildings. A gang of "fire-fighters" arrives — and their leader offers to buy the burning properties for a pittance before they will lift a bucket.'),
     options: [
       { label: 'Pay your own slaves to fight the fire.', hint: () => '−3,000 denarii', effect: (s) => { const pr = s.player.properties.find((p) => p.type === 'insula')!; pr.condition = Math.max(10, pr.condition - 30); return `The building is saved, though badly damaged. ${fx.money(s, -3000)}, ${fx.popularity(s, 2)}`; } },
       { label: 'Let it burn; rebuild later.', effect: (s) => { const pr = s.player.properties.find((p) => p.type === 'insula')!; pr.condition = 5; return `Your insula is a smoking shell. ${fx.popularity(s, -3)}`; } },
@@ -250,7 +272,7 @@ export const EVENTS: Record<string, EventDef> = {
     weight: () => 2, cooldown: 14,
     text: () => 'Lightning strikes the roof of your house during the night. By morning the whole street is whispering. What does it mean?',
     options: [
-      { label: 'Consult the haruspices and sacrifice.', hint: () => '−400 denarii', effect: (s) => fx.join(fx.money(s, -400), player(s).traits.includes('pious') ? fx.stress(s, -10) : fx.stress(s, -4), fx.popularity(s, 1)) },
+      { label: 'Consult the haruspices and sacrifice.', hint: () => '−400 denarii', blocked: (s) => (isChristian(s) ? 'A Christian does not sacrifice.' : null), effect: (s) => fx.join(fx.money(s, -400), player(s).traits.includes('pious') ? fx.stress(s, -10) : fx.stress(s, -4), fx.popularity(s, 1)) },
       { label: 'Declare it a sign of Jupiter’s favour!', hint: (s) => odds(s, 'oratory', 8), effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 8)) ? `The people agree: the gods mark you for greatness. ${fx.join(fx.popularity(s, 5), fx.dignitas(s, 2))}` : `People snigger. ${fx.popularity(s, -2)}` },
       { label: 'It is weather. Ignore it.', effect: (s) => (player(s).traits.includes('pious') ? fx.stress(s, 10) : fx.stress(s, 0)) || 'Nothing happens.' },
     ],
@@ -519,7 +541,7 @@ export const EVENTS: Record<string, EventDef> = {
   },
   senate_enrolled: {
     id: 'senate_enrolled', image: '🏛', title: () => 'Senator of Rome',
-    text: () => 'As quaestor you take your seat in the Curia among the three hundred. You are a senator now — the broad purple stripe on your tunic, a voice in the counsels of the Republic. Every month you may now attend the Senate, speak in debate and cast your vote.',
+    text: (s) => (s.year < -81 ? 'As a former quaestor you can expect the censors to enrol you in the Senate at the next review. In the meantime you may already attend and speak' : `As quaestor you take your seat in the Curia among the ${s.year < -45 ? 'six hundred' : 'senators'}`) + '. You are a senator now — the broad purple stripe on your tunic, a voice in the counsels of the Republic. Every month you may now attend the Senate, speak in debate and cast your vote.',
     options: [{ label: 'Take your seat.', effect: (s) => fx.dignitas(s, 5) }],
   },
   consul_year: {

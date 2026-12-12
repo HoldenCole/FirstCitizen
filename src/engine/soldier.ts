@@ -9,7 +9,7 @@ export { enlist, makeComrade } from './soldierState';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS, study } from './actions';
 import { HIST_BY_ID, SKIRMISH_SCENES, WALL_SCENES } from '../data/histwars';
-import { PROVINCES } from '../data/world';
+import { PROVINCES, isRomanIn } from '../data/world';
 import { makeComrade } from './soldierState';
 import { dischargeCitizenship } from './citizenState';
 import { chance, clamp, pick, rand, randInt } from './rng';
@@ -39,7 +39,7 @@ const PRAEMIA = [1500, 2500, 4000, 10_000, 22_000, 60_000];
 
 /** Choose where a legion is needed: a great war first, then any war, else a garrison in Spain. */
 export function legionPosting(s: GameState, except?: string): string {
-  const wars = s.world.wars.filter((w) => w.province !== except && PROVINCES[w.province] && PROVINCES[w.province].from <= s.year);
+  const wars = s.world.wars.filter((w) => w.province !== except && PROVINCES[w.province] && isRomanIn(PROVINCES[w.province], s.year));
   const great = wars.filter((w) => w.hist);
   if (great.length) return pick(s, great).province;
   if (wars.length) return pick(s, wars).province;

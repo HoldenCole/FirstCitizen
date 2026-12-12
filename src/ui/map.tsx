@@ -4,7 +4,7 @@ import { warStory } from './province';
 import { useState } from 'preact/hooks';
 import type { GameState } from '../engine/types';
 import { LAND_PATH, MAP_H, MAP_W, project } from '../data/mapPath';
-import { PROVINCES, ROME_LONLAT } from '../data/world';
+import { PROVINCES, ROME_LONLAT, isRomanIn } from '../data/world';
 import { governorOf, provState, prosperityWord } from '../engine/provstate';
 import { shortName } from '../engine/util';
 
@@ -28,7 +28,7 @@ export function WorldMap({ s, compact }: { s: GameState; compact?: boolean }) {
   const provs = Object.values(PROVINCES);
   const h = hover ? PROVINCES[hover] : undefined;
   const hWar = h ? s.world.wars.find((w) => w.province === h.id) : undefined;
-  const hPs = h && h.from <= s.year ? provState(s, h.id) : undefined;
+  const hPs = h && isRomanIn(h, s.year) ? provState(s, h.id) : undefined;
   const hGov = h ? (cmd?.province === h.id ? undefined : governorOf(s, h.id)) : undefined;
   const staffProv = s.player.staffPost?.province ?? s.player.soldier?.province;
   function fillFor(id: string, roman: boolean, war: boolean, mine: boolean): string {
@@ -66,7 +66,7 @@ export function WorldMap({ s, compact }: { s: GameState; compact?: boolean }) {
           const [x, y] = project(p.lon, p.lat);
           const war = s.world.wars.find((w) => w.province === p.id);
           if (p.theatre && !war) return null;
-          const roman = p.from <= s.year;
+          const roman = isRomanIn(p, s.year);
           const mine = cmd?.province === p.id;
           const r = mine ? 11 : 8;
           return (

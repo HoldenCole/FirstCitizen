@@ -359,3 +359,30 @@ details summary { cursor: pointer; }
 .drow .dstate.gold { background: #f1dca0; }
 .drow .dstate.green { background: #cfe3bd; }
 .drow .dstate.red { background: #f0c2b8; }
+
+/* Modal close button: clear of the title on every screen */
+.modal-close { position: absolute; right: 8px; top: 8px; }
+.modal > h2:first-of-type, .modal > .modal-head h2 { padding: 0 34px; }
+
+/* Phones: touch-sized targets (44px), readable small text, a nav that shows it scrolls, tables that scroll in place */
+@media (max-width: 720px) {
+  .drow { min-height: 44px; }
+  .picker-list .btn { min-height: 44px; }
+  .decision-foot .btn.primary { min-height: 44px; flex: 1 1 100%; margin-left: 0 !important; }
+  .modal-close { min-width: 44px; min-height: 44px; right: 4px; top: 4px; }
+  .modal > h2:first-of-type { padding: 0 44px; }
+  .end-btn { min-height: 44px; }
+  .brand { padding: 10px 4px; }
+  .btn.small { min-height: 40px; }
+  input, select { min-height: 44px; }
+  .res-item .lbl { font-size: 0.68rem; }
+  .nav { scroll-snap-type: x proximity; }
+  /* five and a bit tabs fit, so the cut-off sixth shows that the bar scrolls */
+  .nav button { flex: 0 0 19%; min-width: 0; font-size: 0.72rem; position: relative; scroll-snap-align: start; padding: 8px 4px; }
+  .main table { display: block; overflow-x: auto; max-width: 100%; }
+  .next-fest { font-size: 0.7rem; }
+}
+.mobile-only { display: none; }
+@media (max-width: 720px) { .mobile-only { display: block; margin-bottom: 10px; } .desktop-only { display: none; } }
+/* the new-game screen is long: keep Begin in reach */
+.begin-bar { position: sticky; bottom: 0; z-index: 5; padding: 10px 0; background: linear-gradient(to bottom, rgba(243, 234, 215, 0), var(--panel) 35%); }
