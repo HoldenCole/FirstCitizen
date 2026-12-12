@@ -1,5 +1,5 @@
 import type { Background, Faction, Family, GameState, Person, Stats } from './types';
-import { GENTES, PRAENOMINA_M, femaleName, FEMALE_ORDINALS } from '../data/names';
+import { GENTES, gentesFor, PRAENOMINA_M, femaleName, FEMALE_ORDINALS } from '../data/names';
 import { BIRTH_TRAITS, TRAITS } from '../data/traits';
 import { PROVINCES } from '../data/world';
 import { scenarioOf, TRAJAN, type Scenario } from '../data/scenarios';
@@ -171,7 +171,7 @@ function createGensFamily(s: GameState, g: (typeof GENTES)[number]): Family {
     if (h === 0) fam.headId = head.id;
     // Wife from another (unnamed) house
     if (chance(s, 0.85)) {
-      const wifeGens = pick(s, GENTES);
+      const wifeGens = pick(s, gentesFor(s.year));
       const wife = makePerson(s, {
         familyId: fam.id, gender: 'f', birthYear: head.birthYear + randInt(s, 8, 18), nomen: femaleName(wifeGens.nomen),
       });
@@ -241,7 +241,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
   if (sc.seats) s.senate.seats = { ...sc.seats };
   for (const id of sc.laws) s.laws.push({ id, enactedYear: sc.year - randInt(s, 3, 40), proposerId: '' });
 
-  for (const g of GENTES) createGensFamily(s, g);
+  for (const g of gentesFor(s.year)) createGensFamily(s, g);
 
   // Player house
   const bg = BACKGROUNDS[opts.background];
@@ -273,7 +273,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
     }
   }
   // Widowed mother and maybe siblings
-  const motherGens = pick(s, GENTES);
+  const motherGens = pick(s, gentesFor(s.year));
   const mother = makePerson(s, { familyId: fam.id, gender: 'f', birthYear: s.year - randInt(s, 34, 42), nomen: femaleName(motherGens.nomen), opinion: 80 });
   mother.childrenIds.push(pc.id);
   pc.motherId = mother.id;
@@ -329,6 +329,10 @@ export function createNewGame(opts: NewGameOptions): GameState {
     log(s, `WAR: ${def.title} rages in ${PROVINCES[def.province].name}.`, 'war');
   }
   s.flags.hwYear = s.year;
+  if (sc.persecution) s.flags.persecution = 1;
+  else if (sc.year >= 311) s.flags.toleration = 1;
+  // the Christian centuries: the opening asks what you believe (after the intro)
+  const faith = () => { if (sc.faithChoice) s.pending.push({ eventId: 'intro_faith', ctx: {} }); };
   if (opts.background === 'miles' || opts.background === 'socius' || opts.background === 'provincial') {
     const where = opts.background === 'provincial' ? sc.auxLevy ?? sc.levy : sc.levy;
     const sol = enlist(s, where);
@@ -339,16 +343,19 @@ export function createNewGame(opts: NewGameOptions): GameState {
     }
     log(s, `${opts.praenomen} ${opts.nomen} swears the soldier's oath and marches for ${PROVINCES[where].name}.`, 'event');
     s.pending.push({ eventId: 'intro_miles', ctx: {} });
+    faith();
     return s;
   }
   if (father) {
     log(s, `${opts.praenomen} ${opts.nomen} assumes the toga virilis in the house of his father, ${father.praenomen} ${father.nomen}.`, 'event');
     s.pending.push({ eventId: 'intro_heir', ctx: {} });
+    faith();
     return s;
   }
   log(s, `${opts.praenomen} ${opts.nomen} assumes the toga virilis. At sixteen, you are a man of Rome — and the head of your house.`, 'event');
   log(s, `The consuls for the year are ${s.magistrates.consul?.map((id) => s.people[id].praenomen + ' ' + s.people[id].nomen + (s.people[id].cognomen ? ' ' + s.people[id].cognomen : '')).join(' and ')}.`, 'politics');
   s.pending.push({ eventId: 'intro', ctx: {} });
+  faith();
   return s;
 }
 
@@ -361,6 +368,7 @@ function seatPrinceps(s: GameState, who: NonNullable<Scenario['princeps']>): str
     stats: { ...who.stats }, traits: who.traits.filter((t) => TRAITS[t]), health: who.health ?? 80, ambition: 0.6,
   });
   fam.headId = pr.id;
+  if (who.hist) pr.hist = who.hist;
   pr.offices.push({ office: 'military_tribune', year: s.year - who.age + 20 }, { office: 'quaestor', year: s.year - who.age + 25 }, { office: 'praetor', year: s.year - who.age + 30 }, { office: 'consul', year: s.year - who.age + 35 });
   pr.senator = true;
   pr.dignitas = who.dignitas ?? 600;
@@ -396,7 +404,7 @@ function makeFather(s: GameState, fam: Family, pc: Person, mother: Person, facti
 function seatContemporaries(s: GameState, scenario: string): void {
   for (const f of figuresFor(scenario)) {
     const a = s.year - f.born;
-    if (a < 14 || (f.dies !== undefined && f.dies < s.year)) continue;
+    if (f.ruler || a < 14 || (f.dies !== undefined && f.dies < s.year)) continue;
     const word = f.cognomen?.split(' ')[0];
     const houses = Object.values(s.families).filter((x) => !x.isPlayer && x.nomen === f.nomen);
     let fam = houses.find((x) => x.cognomen === word) ?? houses[0];

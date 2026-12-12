@@ -53,7 +53,7 @@ export function religionMonthly(s: GameState): void {
   r.pax = clamp(r.pax + (55 - r.pax) * 0.02 + (pc.currentOffice === 'pontifex_maximus' ? 0.4 : 0), 0, 100);
   // piety fades unless renewed
   r.pietas = clamp(r.pietas - 0.35, 0, 100);
-  if (s.month === 0) r.christians = christianShare(s.year) * (s.flags.persecution ? 0.8 : 1);
+  if (s.month === 0) r.christians = Math.min(90, christianShare(s.year) * (s.flags.persecution ? 0.8 : 1) * (s.flags.edictMilan ? 1 + Math.min(1.5, (s.year - 312) * 0.04) : 1));
   if (r.pietas < 15 && !isChristian(s)) r.pietas = 15; // a baseline of household rites
 
   // prodigies

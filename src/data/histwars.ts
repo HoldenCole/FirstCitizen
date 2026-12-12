@@ -666,6 +666,34 @@ HIST_WARS.push(
       },
     ],
   },
+  {
+    id: 'goths', name: 'King Cniva of the Goths', when: (s) => s.era === 'principate', title: 'The Gothic War', province: 'dacia', from: 250, to: 250, chance: 1, strength: 70, severity: 3,
+    intro: 'The Goths, a people from beyond the Danube who were hardly a name a generation ago, have crossed the frozen river in their thousands under King Cniva. Moesia is burning, and the Danube legions, who have made and unmade emperors for twenty years, have forgotten how to fight anyone but each other.',
+    chapters: [
+      {
+        id: 'beroe', title: 'Surprise at Beroe', at: 0, odds: 0.4, swing: [10, -18],
+        news: ['{gov} beats off a Gothic night attack at Beroe and keeps the army together.', 'Cniva falls on the Roman camp at Beroe at night. The army scatters into the mountains, and Philippopolis, left without help, is sacked.'],
+        scene: 'A camp in the Thracian hills, the horses unsaddled, and then, out of the dark, shouting in a language no one knows.',
+        world: [{}, { stability: -4, militaryStrength: -5 }],
+        orders: 'The Goths are besieging Philippopolis, the great city of Thrace. Your scouts have lost them. A local guide says he knows the path over the mountains.',
+        choices: [
+          { label: 'Fortify the camp and wait for the scouts.', stat: 'martial', diff: 9, good: 'When Cniva comes at night, he finds a ditch and a wall and goes away.', bad: 'Cniva comes before the rampart is finished.' },
+          { label: 'Trust the guide and march to relieve the city.', stat: 'learning', diff: 10, good: 'The guide is honest. You come down on the besiegers from the hills.', bad: 'The guide was the Goths\' man.' },
+        ],
+      },
+      {
+        id: 'abritus', title: 'The Marsh at Abritus', at: 1, gate: 40, odds: 0.35, swing: [100, -30], final: true,
+        news: ['The Goths are caught at Abritus with their plunder and destroyed. Cniva swims the Danube with a handful of riders.', 'At Abritus the legions follow the Goths into a marsh and are cut to pieces. The Princeps and his son are killed, and their bodies are never found. The Goths go home with their plunder and a treaty that pays them every year.'],
+        scene: 'Reeds as high as a man, mud to the knee, and the enemy\'s arrows coming from three sides at once.',
+        world: [{ stability: 6 }, { stability: -8, militaryStrength: -8, treasury: -1_000_000 }],
+        orders: 'The Goths are heading home with their plunder and their captives, and you have caught them in the marshy country near Abritus. They have drawn up behind a swamp.',
+        choices: [
+          { label: 'Wait them out: they cannot stay in the marsh forever.', stat: 'stewardship', diff: 10, good: 'Hungry, the Goths come out onto dry ground, where the legions are waiting.', bad: 'They slip away by night through paths your scouts never found.' },
+          { label: 'Attack now, before they escape.', stat: 'martial', diff: 12, good: 'You find the firm ground and break their line.', bad: 'The front ranks sink in the mud, and the Gothic archers do the rest.' },
+        ],
+      },
+    ],
+  },
 );
 
 export const HIST_BY_ID: Record<string, HistWarDef> = Object.fromEntries(HIST_WARS.map((w) => [w.id, w]));

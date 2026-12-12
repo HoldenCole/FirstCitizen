@@ -154,11 +154,15 @@ Rome over four centuries, and who you can be in it. Rags to riches first; heirs 
 - [x] Dictator, magister equitum, interrex
 
 ## Phase 13 — Religion II: the Christian Empire (expansion)
-- [ ] Start dates in AD 250 (Decius), 284 (Diocletian), 312 (Constantine)
-- [ ] The Decian certificate (*libellus*): sacrifice, buy a forged certificate, or refuse
-- [ ] The Great Persecution; Galerius' edict of toleration; the Milvian Bridge; the Edict of Milan
-- [ ] Bishops as a career: deacon, presbyter, bishop, a council of the Church; heresies (the Donatists, Arius)
-- [ ] A law that toggles toleration and persecution, trading stability against your relations with the great houses
+- [x] Start dates in AD 250 (Decius and the Goths), 303 (the Great Persecution), 312 (Constantine marches on Maxentius), each opening with a choice of faith
+- [x] The Decian certificate (*libellus*): sacrifice, sit on the commission, buy a forged certificate, or refuse and go to prison as a confessor; the lapsed and their penance afterwards
+- [x] The Great Persecution (the scriptures handed over, the fourth edict); Valerian, Gallienus and Galerius' edict of toleration as history beats; the Milvian Bridge and the Sibyl's riddle; the Edict of Milan
+- [x] Bishops as a career: lector, deacon, presbyter, bishop (chosen by the people of the city), the bishop's court, the Donatist schism, the Council of Nicaea
+- [x] Edicts of persecution and toleration, which only a Princeps can issue
+- [x] Famous men of the three ages: Decius, Valerian, Cyprian; Galerius, Constantius, the young Constantine, Lactantius; Licinius, Hosius, Eusebius, Arius
+- [x] The Gothic War of 250–251 (Beroe, Abritus)
+- [ ] Julian the Apostate (AD 361): the old gods' last emperor
+- [ ] Monks and the desert; Christian senators and the Altar of Victory (AD 382)
 
 ## Phase 14 — Rivals with plans
 - [x] Rivals with visible ambitions (the consulship, revenge in the courts, a marriage against you, a Senate coalition) and memory of what you did (elections you took from them, prosecutions, sabotage, inherited feuds)

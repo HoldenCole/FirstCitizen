@@ -25,6 +25,10 @@ export interface Figure {
   death?: string;
   /** for a house the game does not already have */
   house?: { patrician: boolean; prestige: number; wealth: number };
+  /** seated by the scenario as Princeps or pretender, not here: only his death comes from this list */
+  ruler?: boolean;
+  /** a churchman, not a magistrate */
+  cleric?: boolean;
 }
 
 export const CONTEMPORARIES: Record<string, Figure[]> = {
@@ -147,6 +151,48 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
       bio: 'A rising general and Plutarch\'s friend; Plutarch is dedicating his Parallel Lives to him.', fate: [['consul', 99], ['consul', 107]], dies: 117, house: { patrician: false, prestige: 15, wealth: 500_000 } },
     { key: 'suetonius', praenomen: 'Gaius', nomen: 'Suetonius', cognomen: 'Tranquillus', born: 69, faction: 'moderates', stats: [9, 3, 9, 11, 16], traits: ['craven'],
       bio: 'A knight and scholar, twenty-nine, Pliny\'s protégé, who collects gossip about the Caesars and has no wish for a career in arms.', dies: 122, house: { patrician: false, prestige: 5, wealth: 150_000 } },
+  ],
+  decius: [
+    { key: 'decius', ruler: true, praenomen: 'Gaius', nomen: 'Messius', cognomen: 'Decius', born: 201, faction: 'optimates', stats: [9, 12, 7, 10, 9], traits: ['pious', 'stoic'],
+      bio: 'The Princeps, a senator from Pannonia who wants the old gods back.', dies: 251, death: 'killed with his son in a Gothic ambush in the marshes at Abritus, the first emperor to die fighting a foreign enemy' },
+    { key: 'etruscus', praenomen: 'Quintus', nomen: 'Herennius', cognomen: 'Etruscus', born: 227, faction: 'optimates', stats: [8, 10, 6, 7, 7], traits: ['brave'],
+      bio: 'Decius\' elder son, made Caesar and sent ahead to the Danube.', dies: 251, death: 'killed by a Gothic arrow at Abritus, before his father\'s eyes', house: { patrician: false, prestige: 40, wealth: 500_000 } },
+    { key: 'gallus', praenomen: 'Gaius', nomen: 'Vibius', cognomen: 'Trebonianus Gallus', born: 206, faction: 'moderates', stats: [9, 11, 11, 8, 7], traits: ['ambitious', 'deceitful'],
+      bio: 'Governor of Moesia on the Danube front. Some will say he betrayed his emperor at Abritus.', held: [['consul', 245]], dies: 253, death: 'murdered by his own soldiers at Interamna', house: { patrician: false, prestige: 20, wealth: 300_000 } },
+    { key: 'valerian', praenomen: 'Publius', nomen: 'Licinius', cognomen: 'Valerianus', born: 199, faction: 'optimates', stats: [11, 10, 8, 11, 10], traits: ['pious', 'stoic'],
+      bio: 'An old consular of the best family, whom Decius wants to make censor. He will be emperor, and will die a prisoner of the Persians, used as a footstool.', held: [['consul', 238]], dies: 260, death: 'a prisoner of the Persian king Shapur, after being taken under a flag of truce at Edessa' },
+    { key: 'gallienus', praenomen: 'Publius', nomen: 'Licinius', cognomen: 'Egnatius Gallienus', born: 218, faction: 'moderates', stats: [12, 13, 10, 10, 14], traits: ['scholarly', 'brave'],
+      bio: 'Valerian\'s son, a friend of philosophers, who will end the persecution and fight on every frontier at once.', dies: 268 },
+    { key: 'cyprian', cleric: true, praenomen: 'Thascius', nomen: 'Caecilius', cognomen: 'Cyprianus', born: 210, faction: 'moderates', stats: [16, 2, 10, 13, 16], traits: ['honest', 'charismatic'],
+      bio: 'Bishop of Carthage, a rich rhetor converted in middle age. He has gone into hiding to run his church from outside the city.', dies: 258, death: 'beheaded at Carthage under Valerian, the first bishop of Africa to die a martyr', house: { patrician: false, prestige: 15, wealth: 400_000 } },
+  ],
+  diocletian: [
+    { key: 'diocletian', ruler: true, praenomen: 'Gaius', nomen: 'Aurelius Valerius', cognomen: 'Diocletianus', born: 244, faction: 'optimates', stats: [10, 12, 14, 17, 9], traits: ['shrewd'],
+      bio: 'The senior Augustus, born a freedman\'s son in Dalmatia.', dies: 311, death: 'in his palace at Split, where he grew cabbages and refused to come back' },
+    { key: 'galerius', praenomen: 'Gaius', nomen: 'Galerius Valerius', cognomen: 'Maximianus', born: 258, faction: 'optimates', stats: [7, 15, 11, 9, 5], traits: ['wrathful', 'pious', 'veteran'],
+      bio: 'Diocletian\'s Caesar and son-in-law, a herdsman\'s son who hates the Christians. It was he who urged the persecution.', dies: 311, death: 'of a hideous wasting disease, days after granting the Christians toleration and asking them to pray for him', house: { patrician: false, prestige: 40, wealth: 800_000 } },
+    { key: 'constantius', praenomen: 'Marcus', nomen: 'Flavius Valerius', cognomen: 'Constantius', born: 250, faction: 'moderates', stats: [10, 14, 10, 12, 9], traits: ['honest', 'generous'],
+      bio: 'Caesar in the West, called Chlorus, "the Pale". In his provinces the persecution goes no further than pulling down a few churches.', dies: 306, death: 'at York, with his son Constantine at his side, who was hailed emperor by the army the same day', house: { patrician: false, prestige: 40, wealth: 700_000 } },
+    { key: 'constantine_y', praenomen: 'Flavius', nomen: 'Valerius', cognomen: 'Constantinus', born: 272, faction: 'moderates', stats: [13, 17, 13, 13, 10], traits: ['brave', 'ambitious', 'charismatic'],
+      bio: 'Constantius\' son, thirty-one, kept at Diocletian\'s court in Nicomedia as a pledge for his father\'s loyalty. He watched the church torn down.', dies: 337 },
+    { key: 'maxentius_y', praenomen: 'Marcus', nomen: 'Aurelius Valerius', cognomen: 'Maxentius', born: 278, faction: 'populares', stats: [10, 8, 10, 9, 8], traits: ['epicurean', 'generous'],
+      bio: 'Son of the Augustus Maximian, passed over for the purple and living on his estates near Rome. He is bitter about it.', dies: 312, death: 'drowned in the Tiber when the bridge of boats gave way under his fleeing army, at the Milvian Bridge' },
+    { key: 'lactantius', cleric: true, praenomen: 'Lucius', nomen: 'Caecilius Firmianus', cognomen: 'Lactantius', born: 250, faction: 'moderates', stats: [17, 2, 6, 7, 18], traits: ['scholarly', 'honest'],
+      bio: 'The professor of Latin rhetoric at Nicomedia, a Christian who has just lost his chair. He is writing a book on how persecutors die.', dies: 325, house: { patrician: false, prestige: 5, wealth: 100_000 } },
+  ],
+  constantine: [
+    { key: 'maxentius', ruler: true, praenomen: 'Marcus', nomen: 'Aurelius Valerius', cognomen: 'Maxentius', born: 278, faction: 'populares', stats: [10, 8, 10, 9, 8], traits: ['epicurean'],
+      bio: 'Princeps in Rome these six years. If he falls, it will be in battle against Constantine.' },
+    { key: 'constantine', ruler: true, praenomen: 'Flavius', nomen: 'Valerius', cognomen: 'Constantinus', born: 272, faction: 'moderates', stats: [13, 17, 13, 13, 10], traits: ['brave'],
+      bio: 'Emperor in Gaul and Britain, marching on Rome.', dies: 337, death: 'at Nicomedia, baptised on his deathbed in a white robe' },
+    { key: 'licinius', praenomen: 'Valerius', nomen: 'Licinianus', cognomen: 'Licinius', born: 265, faction: 'moderates', stats: [8, 13, 12, 10, 4], traits: ['greedy', 'veteran'],
+      bio: 'Emperor in the Balkans, Galerius\' old comrade, who will marry Constantine\'s sister and agree with him at Milan to tolerate the Christians — for a while.', dies: 325, death: 'strangled at Thessalonica, a year after Constantine broke him at Chrysopolis', house: { patrician: false, prestige: 30, wealth: 900_000 } },
+    { key: 'hosius', cleric: true, praenomen: 'Hosius', nomen: 'Cordubensis', born: 256, faction: 'moderates', stats: [14, 2, 12, 10, 14], traits: ['honest', 'stoic'],
+      bio: 'Bishop of Corduba, a confessor of the persecution, who travels with Constantine as his adviser on the Church.', dies: 359, house: { patrician: false, prestige: 10, wealth: 100_000 } },
+    { key: 'eusebius', cleric: true, praenomen: 'Eusebius', nomen: 'Pamphili', born: 263, faction: 'moderates', stats: [13, 1, 9, 9, 19], traits: ['scholarly'],
+      bio: 'A scholar at Caesarea in Palestine, writing the first history of the Church.', dies: 339, house: { patrician: false, prestige: 5, wealth: 80_000 } },
+    { key: 'arius', cleric: true, praenomen: 'Arius', nomen: 'Alexandrinus', born: 256, faction: 'populares', stats: [15, 1, 10, 8, 16], traits: ['charismatic', 'ambitious'],
+      bio: 'A popular presbyter at Alexandria who teaches that the Son was created by the Father: "there was when He was not". The dockworkers sing his songs.', dies: 336, death: 'suddenly, in a public latrine in Constantinople, on the eve of his readmission to the Church', house: { patrician: false, prestige: 5, wealth: 50_000 } },
   ],
 };
 

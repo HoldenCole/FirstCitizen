@@ -29,9 +29,13 @@ export interface Scenario {
   princeps?: RulerDef;
   /** a general who rises against him in the first months */
   pretender?: RulerDef;
+  /** the Christians are being hunted when the game starts */
+  persecution?: boolean;
+  /** the opening asks what you believe (the Christian centuries) */
+  faithChoice?: boolean;
 }
 
-export interface RulerDef { praenomen: string; nomen: string; cognomen: string; age: number; stats: Stats; traits: string[]; health?: number; dignitas?: number }
+export interface RulerDef { praenomen: string; nomen: string; cognomen: string; age: number; stats: Stats; traits: string[]; health?: number; dignitas?: number; /** data/contemporaries.ts key, for his historical death */ hist?: string }
 
 export const TRAJAN: RulerDef = { praenomen: 'Marcus', nomen: 'Ulpius', cognomen: 'Traianus', age: 45, stats: { oratory: 9, martial: 16, intrigue: 9, stewardship: 12, learning: 8 }, traits: ['brave', 'honest', 'veteran'], health: 85 };
 
@@ -91,6 +95,37 @@ export const SCENARIOS: Scenario[] = [
     laws: ['lex_frumentaria', 'lex_repetundae', 'lex_tabellaria', 'lex_militaris', 'lex_civitate', 'lex_cornelia_magistratibus', 'lex_maiestas', 'lex_viae', 'lex_aqua'],
     seats: { optimates: 300, moderates: 230, populares: 70 },
     garrison: 'pannonia', levy: 'pannonia', auxLevy: 'pannonia', backgrounds: ['heir', 'patrician', 'nobilis', 'novus', 'plebs', 'miles', 'provincial'],
+  },
+  {
+    id: 'decius', name: 'The Certificate of Sacrifice', year: 250, era: 'principate', allies: false, npcPrinceps: true, faithChoice: true, persecution: true,
+    tagline: 'AD 250. Emperors die every few years, the Goths are over the Danube, and every citizen must sacrifice.',
+    intro: 'Rome is a thousand years old, and falling apart. Emperors are made and killed by the armies every few years; the silver coins are mostly bronze; plague is coming out of Egypt. The new Princeps, Decius, an old senator from the Danube, believes the gods have turned away because Romans have turned away from them. He has ordered every inhabitant of the Empire to sacrifice before a commission and receive a certificate saying so. The Christians, who are now perhaps one Roman in fifty, will not. Beyond the Danube, King Cniva and the Goths are coming.',
+    world: { treasury: 2_000_000, stability: 34, plebUnrest: 45, alliesDiscontent: 5, corruption: 58, grain: 50, militaryStrength: 55, slaveUnrest: 30, popularPower: 50 },
+    laws: ['lex_frumentaria', 'lex_repetundae', 'lex_tabellaria', 'lex_militaris', 'lex_civitate', 'lex_cornelia_magistratibus', 'lex_maiestas', 'lex_viae', 'lex_aqua'],
+    seats: { optimates: 300, moderates: 230, populares: 70 },
+    garrison: 'dacia', levy: 'pannonia', auxLevy: 'pannonia', backgrounds: ['heir', 'patrician', 'nobilis', 'novus', 'plebs', 'miles', 'provincial'],
+    princeps: { praenomen: 'Gaius', nomen: 'Messius', cognomen: 'Decius', age: 49, stats: { oratory: 9, martial: 12, intrigue: 7, stewardship: 10, learning: 9 }, traits: ['pious', 'stoic', 'veteran'], health: 80, dignitas: 600, hist: 'decius' },
+  },
+  {
+    id: 'diocletian', name: 'The Great Persecution', year: 303, era: 'principate', allies: false, npcPrinceps: true, faithChoice: true, persecution: true,
+    tagline: 'AD 303. Four emperors rule a rebuilt Empire, and the last and greatest persecution begins.',
+    intro: 'Diocletian, a Dalmatian of humble birth, has saved the Empire. He divided it among four rulers, doubled the army, reformed the coinage and the provinces, and made the emperor a lord to be approached on the knees. Now, at the urging of his Caesar Galerius, he has turned on the Christians, who are perhaps one Roman in ten and are in the army, the palace and his own family. In February the church opposite his palace at Nicomedia was torn down. The edicts follow: scriptures burned, churches destroyed, clergy arrested, and every man to sacrifice.',
+    world: { treasury: 14_000_000, stability: 60, plebUnrest: 30, alliesDiscontent: 5, corruption: 45, grain: 60, militaryStrength: 70, slaveUnrest: 22, popularPower: 45 },
+    laws: ['lex_frumentaria', 'lex_repetundae', 'lex_tabellaria', 'lex_militaris', 'lex_civitate', 'lex_cornelia_magistratibus', 'lex_maiestas', 'lex_viae', 'lex_aqua'],
+    seats: { optimates: 300, moderates: 230, populares: 70 },
+    garrison: 'pannonia', levy: 'pannonia', auxLevy: 'pannonia', backgrounds: ['heir', 'patrician', 'nobilis', 'novus', 'plebs', 'miles', 'provincial'],
+    princeps: { praenomen: 'Gaius', nomen: 'Aurelius Valerius', cognomen: 'Diocletianus', age: 59, stats: { oratory: 10, martial: 12, intrigue: 14, stewardship: 17, learning: 9 }, traits: ['shrewd', 'pious', 'diligent'], health: 70, dignitas: 800, hist: 'diocletian' },
+  },
+  {
+    id: 'constantine', name: 'In This Sign', year: 312, era: 'principate', allies: false, npcPrinceps: true, faithChoice: true,
+    tagline: 'AD 312. Maxentius holds Rome; Constantine is marching on it from Gaul.',
+    intro: 'The order Diocletian built has collapsed into war among his heirs. In Rome, Maxentius, son of an old emperor, holds the city with the Praetorian Guard and the people\'s love, and the Senate\'s money. In Gaul, Constantine, son of Constantius, has his father\'s army and a mother, Helena, who is said to favour the Christians. The great persecution has ended in exhaustion: the dying Galerius granted the Christians toleration last year. Now Constantine is crossing the Alps.',
+    world: { treasury: 6_000_000, stability: 32, plebUnrest: 40, alliesDiscontent: 5, corruption: 50, grain: 55, militaryStrength: 64, slaveUnrest: 25, popularPower: 50 },
+    laws: ['lex_frumentaria', 'lex_repetundae', 'lex_tabellaria', 'lex_militaris', 'lex_civitate', 'lex_cornelia_magistratibus', 'lex_maiestas', 'lex_viae', 'lex_aqua'],
+    seats: { optimates: 300, moderates: 230, populares: 70 },
+    garrison: 'pannonia', levy: 'pannonia', auxLevy: 'pannonia', backgrounds: ['heir', 'patrician', 'nobilis', 'novus', 'plebs', 'miles', 'provincial'],
+    princeps: { praenomen: 'Marcus', nomen: 'Aurelius Valerius', cognomen: 'Maxentius', age: 34, stats: { oratory: 10, martial: 8, intrigue: 10, stewardship: 9, learning: 8 }, traits: ['epicurean', 'generous', 'wrathful'], health: 80, dignitas: 600, hist: 'maxentius' },
+    pretender: { praenomen: 'Flavius', nomen: 'Valerius', cognomen: 'Constantinus', age: 40, stats: { oratory: 13, martial: 17, intrigue: 13, stewardship: 13, learning: 10 }, traits: ['brave', 'ambitious', 'charismatic'], health: 85, dignitas: 800, hist: 'constantine' },
   },
 ];
 

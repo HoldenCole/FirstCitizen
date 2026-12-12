@@ -16,6 +16,7 @@ import './imperial';
 import './dictator';
 import './household';
 import './rivals';
+import './christianEmpire';
 import type { GameState } from './types';
 import { createNewGame, SAVE_VERSION, type NewGameOptions } from './newgame';
 import { initReligion } from './religionState';
