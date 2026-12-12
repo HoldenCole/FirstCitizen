@@ -1,0 +1,176 @@
+// The emergency magistracies of the Republic: the dictator (six months of absolute command, named by a
+// consul on the Senate's advice), his master of the horse, and the interrex who holds elections when
+// the consulships fall vacant.
+import type { GameState, Person } from './types';
+import { EVENTS, type EventDef } from './events';
+import { ACTIONS } from './actions';
+import { chance, clamp } from './rng';
+import { addOpinion, addStanding, hasHeld, log, player, shortName, stat, yearLabel } from './util';
+import { absMonth } from './courts';
+import { giveCommand } from './military';
+import { beginCivilWar } from './era';
+import { eligibility, runElection, winChance } from './elections';
+import { figureOf } from '../data/contemporaries';
+import * as fx from './effects';
+
+const republic = (s: GameState) => s.era === 'republic' || s.era === 'crisis';
+const dictator = (s: GameState): Person | undefined => (s.sflags.dictator ? s.people[s.sflags.dictator] : undefined);
+const worstWar = (s: GameState) => s.world.wars.filter((w) => w.progress <= -35 && w.severity >= 2).sort((a, b) => a.progress - b.progress)[0];
+
+/** The man the Senate would name: the ablest living consular, or the one history named this year. */
+export function bestDictator(s: GameState): Person | undefined {
+  const pool = Object.values(s.people).filter(
+    (p) => p.alive && !p.exiled && p.gender === 'm' && p.id !== s.playerId && !s.families[p.familyId]?.isPlayer && hasHeld(p, 'consul'),
+  );
+  const fated = pool.find((p) => figureOf(p)?.fate?.some(([o, y]) => o === 'dictator' && y === s.year));
+  if (fated) return fated;
+  return pool.sort((a, b) => stat(b, 'martial') * 3 + b.dignitas / 40 - (stat(a, 'martial') * 3 + a.dignitas / 40))[0];
+}
+
+/** The player's chance of being named dictator, if he puts himself forward. */
+export function selfDictatorOdds(s: GameState): number {
+  const pc = player(s);
+  return clamp(0.1 + pc.dignitas / 2500 + s.player.standing.optimates / 250 + stat(pc, 'martial') / 70, 0.05, 0.75);
+}
+
+function name(s: GameState, p: Person, warId?: string): string {
+  s.sflags.dictator = p.id;
+  s.flags.dictatorUntil = absMonth(s) + 6;
+  s.flags.dictatorAt = absMonth(s);
+  p.offices.push({ office: 'dictator', year: s.year });
+  p.dignitas += 80;
+  const war = s.world.wars.find((w) => w.id === warId);
+  const parts: string[] = [];
+  if (p.id !== s.playerId) {
+    if (war) { war.progress += 20; parts.push(`${war.name}: the war turns (+20)`); }
+    s.world.stability = clamp(s.world.stability + 5, 0, 100);
+    s.world.plebUnrest = clamp(s.world.plebUnrest - 5, 0, 100);
+    parts.push('Stability +5', 'Plebeian unrest −5');
+    log(s, `${shortName(p)} is named dictator for six months. Twenty-four lictors walk before him.`, 'politics');
+    // a dictator names his master of the horse
+    const pc = player(s);
+    if (pc.senator && hasHeld(pc, 'praetor') && p.opinion >= 20 && chance(s, 0.5) && !s.player.command && !s.player.post) s.pending.push({ eventId: 'magister_offer', ctx: {} });
+  } else {
+    log(s, 'You are named dictator for six months.', 'good');
+    s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(p)} was named dictator${war ? ` in the war against ${war.name}` : ''}.`);
+    if (war && !s.player.command && !s.player.post && !s.player.soldier) parts.push(giveCommand(s, 'consul', war.province, { legions: 4, years: 0 }));
+  }
+  return fx.join(...parts);
+}
+
+export function dictatorMonthly(s: GameState): void {
+  if (!republic(s) || s.gameOver) return;
+  const now = absMonth(s);
+  const pc = player(s);
+  const d = dictator(s);
+  if (d && now >= (s.flags.dictatorUntil ?? 0)) {
+    if (d.id === s.playerId && d.alive) { if (!s.pending.some((e) => e.eventId === 'dictator_term_ends')) s.pending.push({ eventId: 'dictator_term_ends', ctx: {} }); }
+    else { if (d.alive) log(s, `${shortName(d)} lays down the dictatorship after six months.`, 'politics'); delete s.sflags.dictator; }
+  }
+  if (!s.sflags.dictator && now - (s.flags.dictatorAt ?? -1e6) >= 36) {
+    const war = worstWar(s);
+    const fatedNow = Object.values(s.people).some((p) => p.alive && figureOf(p)?.fate?.some(([o, y]) => o === 'dictator' && y === s.year));
+    const crisis = !!war || s.world.stability < 22;
+    const p = (crisis ? 0.1 : 0) + (fatedNow && war ? 0.25 : 0);
+    if (p > 0 && chance(s, p)) {
+      if (pc.senator && s.player.inRome && !s.pending.some((e) => e.eventId === 'dictator_crisis')) s.pending.push({ eventId: 'dictator_crisis', ctx: { war: war?.id ?? '' } });
+      else { const b = bestDictator(s); if (b) name(s, b, war?.id); }
+    }
+  }
+  // the consulships fall vacant: an interrex holds the election
+  if (s.month >= 1 && s.month <= 10 && s.month !== 6 && (s.magistrates.consul?.length ?? 0) < 2 && !s.pending.some((e) => e.eventId === 'interregnum')) s.pending.push({ eventId: 'interregnum', ctx: {} });
+}
+
+function electSuffect(s: GameState, withPlayer: boolean): string {
+  const have = s.magistrates.consul ?? [];
+  const res = runElection(s, 'consul', s.year, withPlayer);
+  const w = res.winners.find((id) => !have.includes(id) && !s.people[id].currentOffice) ?? res.ranking.map((r) => r.id).find((id) => !have.includes(id));
+  if (!w) return 'No candidate could be found.';
+  const p = s.people[w];
+  p.offices.push({ office: 'consul', year: s.year });
+  p.currentOffice = 'consul';
+  p.dignitas += 60;
+  s.magistrates.consul = [...have, w];
+  log(s, `${shortName(p)} is elected suffect consul under an interrex.`, 'politics');
+  if (w === s.playerId) { s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(p)} was suffect consul.`); return fx.join('You are consul (suffect) for the rest of the year', fx.dignitas(s, 40)); }
+  return `${shortName(p)} is the new consul.`;
+}
+
+const EV: Record<string, EventDef> = {
+  dictator_crisis: {
+    id: 'dictator_crisis', image: '🪓', title: () => 'Name a Dictator?',
+    valid: (s) => republic(s) && !s.sflags.dictator,
+    text: (s, c) => {
+      const war = s.world.wars.find((w) => w.id === c.war);
+      const b = bestDictator(s);
+      return `${war ? `The news from the war against ${war.name} is very bad: a camp lost, a legion cut up, and the survivors counted in the Forum.` : 'The city is out of hand: the courts are shut, and gangs fight in the streets.'} In the Senate, a consular rises and says the old words: the consul should name a dictator, one man with power over every magistrate and no appeal, for six months and no more.\n\nThe House is looking for its man. ${b ? `Most eyes turn to ${shortName(b)}${figureOf(b) ? ` — ${figureOf(b)!.bio.split('. ')[0].toLowerCase()}` : ''}.` : ''}`;
+    },
+    options: [
+      { label: 'Back the obvious man.', labelFn: (s) => { const b = bestDictator(s); return b ? `Back ${shortName(b)} for dictator.` : 'Back the ablest consular.'; },
+        hint: () => 'He will remember it; optimates +3',
+        effect: (s, c) => { const b = bestDictator(s); if (!b) return 'No one can be found.'; addOpinion(b, 10); addStanding(s, 'optimates', 3); return fx.join(name(s, b, String(c.war || '')), `${shortName(b)}'s opinion +10`, fx.standing(s, 'optimates', 0)); } },
+      { label: 'Put yourself forward.', hint: (s) => `${Math.round(selfDictatorOdds(s) * 100)}% to be named. Fail, and you look like a man who wanted a crown (dignitas −15)`,
+        blocked: (s) => (!hasHeld(player(s), 'consul') ? 'Only a consular can be named dictator.' : null),
+        effect: (s, c) => (chance(s, selfDictatorOdds(s)) ? fx.join('The consul names you dictator, at night and in silence, as the custom is', name(s, player(s), String(c.war || '')), fx.dignitas(s, 20), fx.influence(s, 20)) : fx.join('The House names another man and remembers your ambition', fx.dignitas(s, -15), (() => { const b = bestDictator(s); return b ? name(s, b, String(c.war || '')) : ''; })())) },
+      { label: 'Oppose it: no Roman should hold such power.', hint: () => 'Populares +6, optimates −6; no dictator',
+        effect: (s) => { s.flags.dictatorAt = absMonth(s); return fx.join('The motion fails. The consuls must manage', fx.standing(s, 'populares', 6), fx.standing(s, 'optimates', -6)); } },
+    ],
+  },
+  magister_offer: {
+    id: 'magister_offer', image: '🐎', title: () => 'Master of the Horse',
+    valid: (s) => !!dictator(s) && dictator(s)!.id !== s.playerId,
+    text: (s) => `${shortName(dictator(s)!)}, the new dictator, sends for you. He must name a master of the horse — his second, who commands the cavalry and keeps Rome while the dictator takes the field — and he names you.`,
+    options: [
+      { label: 'Accept the post.', hint: () => 'Dignitas +40, influence +8',
+        effect: (s) => { s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(player(s))} was master of the horse to the dictator ${shortName(dictator(s)!)}.`); s.flags.magisterEquitum = s.year; addOpinion(dictator(s)!, 5); return fx.join(fx.dignitas(s, 40), fx.influence(s, 8)); } },
+      { label: 'Decline: you would be his servant, and share his failures.', hint: () => 'His opinion −10',
+        effect: (s) => { addOpinion(dictator(s)!, -10); return `${shortName(dictator(s)!)}'s opinion −10`; } },
+    ],
+  },
+  dictator_term_ends: {
+    id: 'dictator_term_ends', image: '🪓', title: () => 'Six Months',
+    text: () => 'Your six months are over. The law, and every Roman since Cincinnatus went back to his plough, says you must lay down the dictatorship. Your lictors are watching you. So are the legions.',
+    options: [
+      { label: 'Lay down your power, as Cincinnatus did.', hint: () => 'Dignitas +40, popularity +6, stability +3',
+        effect: (s) => { delete s.sflags.dictator; s.world.stability = clamp(s.world.stability + 3, 0, 100); return fx.join('You dismiss your lictors in the Forum and walk home', fx.dignitas(s, 40), fx.popularity(s, 6), 'Stability +3'); } },
+      { label: 'Keep it. Rome needs you longer than six months.', hint: () => 'Civil war: you are the rebel',
+        blocked: (s) => (s.era !== 'crisis' ? 'In a healthy Republic no one would follow you. (Only in an age of crisis.)' : !s.player.command ? 'You need an army behind you.' : null),
+        effect: (s) => { delete s.sflags.dictator; beginCivilWar(s, s.playerId, 'senate'); return 'You keep your lictors. The Senate declares you a public enemy.'; } },
+    ],
+  },
+  interregnum: {
+    id: 'interregnum', image: '🏛️', title: () => 'An Interregnum',
+    valid: (s) => republic(s) && (s.magistrates.consul?.length ?? 0) < 2,
+    text: (s) => `${(s.magistrates.consul?.length ?? 0) === 0 ? 'Both consulships are' : 'A consulship is'} vacant. By the ancient custom the auspices return to the patrician senators, who name an interrex for five days at a time until the centuries can elect a consul to finish the year.`,
+    options: [
+      { label: 'Serve as interrex and hold the election.', hint: () => 'Dignitas +15. Only for patrician senators',
+        blocked: (s) => (!s.families[s.playerFamilyId].patrician || !player(s).senator ? 'Only a patrician senator can be interrex.' : !s.player.inRome ? 'You are not in Rome.' : null),
+        effect: (s) => { s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(player(s))} was interrex.`); return fx.join(fx.dignitas(s, 15), electSuffect(s, false)); } },
+      { label: 'Stand for suffect consul yourself.', hint: (s) => `${Math.round(winChance(s, 'consul') * 100)}% to win`,
+        blocked: (s) => { const e = eligibility(s, player(s), 'consul'); return !e.ok ? e.reasons[0] : !s.player.inRome ? 'You are not in Rome.' : null; },
+        effect: (s) => electSuffect(s, true) },
+      { label: 'Let the interrex hold the election.', effect: (s) => electSuffect(s, false) },
+    ],
+  },
+};
+Object.assign(EVENTS, EV);
+
+ACTIONS.push({
+  id: 'dictator_edict', name: 'Issue a Dictator\'s Edict', category: 'office',
+  desc: 'As dictator, no tribune can veto you and no citizen can appeal. One great measure, while your six months last.',
+  visible: (s) => s.sflags.dictator === s.playerId,
+  blocked: (s) => (s.flags.dictatorEdict === s.flags.dictatorAt ? 'You have issued your edict.' : null),
+  arg: { kind: 'route', label: 'Which measure?', options: () => [
+    { value: 'levy', label: 'A general levy', detail: 'Military strength +12; every war you fight +10. Plebeian unrest +4.' },
+    { value: 'grain', label: 'Requisition the grain', detail: 'Grain +25, plebeian unrest −6. Treasury −500,000.' },
+    { value: 'tribunes', label: 'Silence the tribunes', detail: 'Popular power −12, stability +4. Populares −15.' },
+  ] },
+  run: (s, arg) => {
+    s.flags.dictatorEdict = s.flags.dictatorAt ?? 0;
+    const w = s.world;
+    if (arg === 'levy') { w.militaryStrength = clamp(w.militaryStrength + 12, 0, 100); for (const war of w.wars) war.progress += 10; w.plebUnrest = clamp(w.plebUnrest + 4, 0, 100); return 'Every man of military age reports to the Capitol. Military strength +12; the wars +10; plebeian unrest +4.'; }
+    if (arg === 'grain') { w.grain = clamp(w.grain + 25, 0, 100); w.plebUnrest = clamp(w.plebUnrest - 6, 0, 100); w.treasury -= 500_000; return 'Granaries are opened by force. Grain +25, plebeian unrest −6, treasury −500,000.'; }
+    w.popularPower = clamp(w.popularPower - 12, 0, 100); w.stability = clamp(w.stability + 4, 0, 100);
+    return fx.join('The tribunes are told to keep to their benches', 'Popular power −12', 'Stability +4', fx.standing(s, 'populares', -15));
+  },
+});

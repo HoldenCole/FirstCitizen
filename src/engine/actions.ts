@@ -1,6 +1,6 @@
 import type { GameState, StatKey } from './types';
 import { OFFICES } from '../data/offices';
-import { LAWS } from '../data/laws';
+import { LAWS, lawOfAge } from '../data/laws';
 import { chance, clamp, rand, randInt } from './rng';
 import {
   addOpinion, addRelation, age, debtorSenators, fmtMoney, lawEnacted, log, player, rankOf, shortName, stat, STAT_NAMES, propertyValue,
@@ -417,9 +417,9 @@ export const ACTIONS: ActionDef[] = [
     arg: {
       kind: 'law', label: 'Which law will you propose?',
       options: (s) => [
-        ...Object.values(LAWS).map((l) => {
+        ...Object.values(LAWS).filter((l) => lawOfAge(l, s.year, s.era)).map((l) => {
           const a = lawAvailable(s, l.id);
-          return { value: l.id, label: `${l.name} — ${l.short}`, detail: l.effectsText, disabled: a.ok ? undefined : a.why };
+          return { value: l.id, label: `${l.name} — ${l.short}`, detail: l.history ? `${l.effectsText} ${l.history}` : l.effectsText, disabled: a.ok ? undefined : a.why };
         }),
         ...s.laws.map((x) => ({ value: 'repeal:' + x.id, label: `Repeal the ${LAWS[x.id].name}`, detail: LAWS[x.id].short })),
       ],

@@ -1,4 +1,11 @@
-import type { Faction, World } from '../engine/types';
+import type { Era, Faction, World } from '../engine/types';
+
+/** An era law outside its age is not offered at all (no Lex Julia in 218 BC). */
+export function lawOfAge(l: LawDef, year: number, era: Era): boolean {
+  if (l.years && (year < l.years[0] || year > l.years[1])) return false;
+  if (l.eras && !l.eras.includes(era)) return false;
+  return true;
+}
 
 export type WorldNum = Exclude<keyof World, 'wars'>;
 
@@ -20,6 +27,11 @@ export interface LawDef {
   category: 'land' | 'grain' | 'citizenship' | 'courts' | 'elections' | 'military' | 'finance' | 'morals' | 'public_works' | 'constitution';
   /** Enacting the law teaches players what it does — shown in UI */
   effectsText: string;
+  /** an era-specific law: only proposed in these years (inclusive), or these eras */
+  years?: [number, number];
+  eras?: Era[];
+  /** the historical note shown with an era law */
+  history?: string;
 }
 
 export const LAWS: Record<string, LawDef> = {
@@ -173,6 +185,56 @@ export const LAWS: Record<string, LawDef> = {
     onEnact: { grain: 25, stability: -3 },
     effectsText: 'Grain +25. A precedent for one-man power.',
     when: (w) => w.grain < 45,
+  },
+  // —— laws of a particular age ——
+  lex_claudia: {
+    id: 'lex_claudia', name: 'Lex Claudia de Nave Senatoria', short: 'Senators out of Trade', category: 'finance', years: [-230, -120],
+    desc: 'No senator, nor senator\'s son, may own a sea-going ship of more than three hundred amphorae: enough to bring in his own harvest, and no more. Trade is for knights.',
+    history: 'Carried by the tribune Q. Claudius in 218 BC, with the backing of Flaminius alone among the senators.',
+    stance: { optimates: -0.65, populares: 0.55, moderates: 0.1 }, plebs: 0.4,
+    onEnact: { corruption: -5, popularPower: 3 },
+    effectsText: 'Corruption −5, popular power +3. Senators are kept out of sea trade; the knights take it over.',
+  },
+  lex_oppia: {
+    id: 'lex_oppia', name: 'Lex Oppia', short: 'Women\'s Gold for the War', category: 'morals', years: [-216, -196],
+    desc: 'In the emergency of the war, no woman may own more than half an ounce of gold, wear dyed clothes, or ride in a carriage in the city. The rest goes to the treasury.',
+    history: 'Passed after Cannae in 215 BC; repealed in 195 over Cato\'s furious protest, after the women of Rome blockaded the Forum.',
+    stance: { optimates: 0.5, populares: -0.1, moderates: 0.2 }, plebs: 0.1,
+    onEnact: { treasury: 600_000, stability: 2 },
+    effectsText: 'Treasury +600,000, stability +2. Only while Rome is at war.',
+    when: (w) => w.wars.length > 0,
+  },
+  lex_aurelia: {
+    id: 'lex_aurelia', name: 'Lex Aurelia Iudiciaria', short: 'Shared Juries', category: 'courts', years: [-80, -50],
+    desc: 'Juries drawn a third each from senators, knights and the treasury tribunes: a compromise between the Senate\'s courts and the knights\'.',
+    history: 'Carried by the praetor L. Aurelius Cotta in 70 BC, the year of Pompey and Crassus, after the scandal of Verres.',
+    stance: { optimates: -0.15, populares: 0.3, moderates: 0.65 }, plebs: 0.3,
+    onEnact: { corruption: -6, stability: 3 },
+    effectsText: 'Corruption −6, stability +3.',
+  },
+  lex_papia: {
+    id: 'lex_papia', name: 'Lex Papia de Peregrinis', short: 'Expel the Foreigners', category: 'citizenship', years: [-70, -40],
+    desc: 'All non-citizens are to leave Rome, and any who pretend to citizenship are to be tried for it.',
+    history: 'Carried by the tribune C. Papius in 65 BC, aimed at the Transpadanes whom Crassus wished to enrol.',
+    stance: { optimates: 0.45, populares: -0.4, moderates: 0 }, plebs: 0.35,
+    onEnact: { alliesDiscontent: 8, plebUnrest: -4 },
+    effectsText: 'Plebeian unrest −4, allies\' discontent +8.',
+  },
+  lex_julia_maritandis: {
+    id: 'lex_julia_maritandis', name: 'Lex Julia de Maritandis Ordinibus', short: 'Marriage Law', category: 'morals', eras: ['principate'],
+    desc: 'Men of the upper orders must marry and raise children; bachelors may not inherit, and fathers of three are preferred for office.',
+    history: 'Augustus\' law of 18 BC, reinforced in AD 9 by the Lex Papia Poppaea — carried, the jokers said, by two consuls who were both bachelors.',
+    stance: { optimates: -0.35, populares: 0.05, moderates: 0.45 }, plebs: -0.2,
+    onEnact: { stability: 4 },
+    effectsText: 'Stability +4. Bachelors and the childless among the senators grumble.',
+  },
+  lex_de_imperio: {
+    id: 'lex_de_imperio', name: 'Lex de Imperio', short: 'The Powers of the Princeps', category: 'constitution', eras: ['principate'],
+    desc: 'The Senate and people formally grant the Princeps all the powers of his predecessors: to make treaties, call the Senate, commend candidates, extend the city\'s boundary, and do whatever he judges in the public interest.',
+    history: 'Part of the law for Vespasian survives on a bronze tablet on the Capitol, found in the fourteenth century.',
+    stance: { optimates: -0.45, populares: 0.15, moderates: 0.55 }, plebs: 0.2,
+    onEnact: { stability: 8, popularPower: -6 },
+    effectsText: 'Stability +8, popular power −6. One man\'s rule is written into law.',
   },
 };
 

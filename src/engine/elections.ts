@@ -1,6 +1,7 @@
 import { electionReligion } from './religionState';
 import type { GameState, Person } from './types';
 import { ELECTED_OFFICES, OFFICES } from '../data/offices';
+import { fated, figureOf } from '../data/contemporaries';
 import { chance, gauss, pick, randInt } from './rng';
 import { makePerson } from './newgame';
 import { addYears, hasHeld, lastHeld, log, player, seatsFor, shortName, stat, yearsBetween, lawEnacted, addRelation, alliedFamilies, debtorSenators } from './util';
@@ -133,6 +134,7 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     const fam = s.families[p.familyId];
     parts.push(['Canvassing', Math.round(8 + p.ambition * 10 + (office === 'consul' || office === 'censor' ? 4 : 0))]);
     parts.push(['Family clients', Math.round(Math.min(16, Math.sqrt(Math.max(0, fam.prestige)) * 1.6 + fam.wealth / 300_000))]);
+    if (fated(p, office, s.year)) parts.push([`${figureOf(p)!.cognomen ?? p.nomen}'s fame: his name is on every lip`, 10]);
   }
   // Under the principate the Princeps' word outweighs the assembly's.
   if (s.era === 'principate' && s.princepsId && s.princepsId !== p.id && office !== 'military_tribune') {
@@ -150,7 +152,7 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
 
 const NOISE = 7;
 
-function npcCandidates(s: GameState, office: string, year: number): Person[] {
+function npcCandidates(s: GameState, office: string, year: number, opts: { fill?: boolean } = {}): Person[] {
   const seats = seatsFor(s, office);
   const eligible = Object.values(s.people).filter(
     (p) => p.id !== s.playerId && !s.families[p.familyId].isPlayer && p.gender === 'm' && p.alive && eligibility(s, p, office, year).ok,
@@ -158,8 +160,17 @@ function npcCandidates(s: GameState, office: string, year: number): Person[] {
   // ambition-weighted selection; ensure competition
   const wanted = Math.max(seats + (seats <= 2 ? 4 : 2), Math.round(seats * 1.5));
   eligible.sort((a, b) => b.ambition + b.dignitas / 300 - (a.ambition + a.dignitas / 300));
-  const out: Person[] = [];
+  // Men whom history gave this office stand for it in that year, by dispensation if need be (Scipio was
+  // consul at 31 without the praetorship; Marius held it five years running). They wait for it otherwise.
+  const out: Person[] = Object.values(s.people).filter(
+    (p) => p.hist && p.alive && !p.exiled && p.id !== s.playerId && !s.families[p.familyId].isPlayer && fated(p, office, year)
+      && !(office === 'tribune_plebs' && s.families[p.familyId].patrician) && !(office === 'censor' && !censorElectionYear(s, year)),
+  );
   for (const p of eligible) {
+    if (out.includes(p)) continue;
+    if (office === 'military_tribune' && p.offices.some((o) => o.office !== 'military_tribune')) continue; // a junior post
+    if (opts.fill && (p.currentOffice || p.hist || p.id === s.sflags.pretender)) continue; // the opening year: famous men are where history put them
+    if (figureOf(p)?.fate?.some(([o, y]) => o === office && y > year)) continue;
     if (out.length >= wanted) break;
     if (chance(s, 0.35 + p.ambition * 0.6)) out.push(p);
   }
@@ -242,9 +253,9 @@ export interface ElectionResult {
   ranking: { id: string; score: number }[];
 }
 
-export function runElection(s: GameState, office: string, year: number, includePlayer: boolean): ElectionResult {
+export function runElection(s: GameState, office: string, year: number, includePlayer: boolean, fill = false): ElectionResult {
   const seats = seatsFor(s, office);
-  const cands = npcCandidates(s, office, year);
+  const cands = npcCandidates(s, office, year, { fill });
   if (includePlayer) cands.push(player(s));
   const ranking = cands.map((p) => ({ id: p.id, score: candidateScore(s, p, office).total + gauss(s) * NOISE }));
   ranking.sort((a, b) => b.score - a.score);
@@ -256,10 +267,18 @@ export function runElection(s: GameState, office: string, year: number, includeP
 export function fillMagistratesForYear(s: GameState, year: number): void {
   const prevYear = addYears(year, -1);
   for (const office of ELECTED_OFFICES) {
-    if (s.magistrates[office]?.length) continue;
-    const res = runElection(s, office, prevYear, false);
-    s.magistrates[office] = res.winners;
-    for (const id of res.winners) {
+    const have = s.magistrates[office] ?? [];
+    const seats = seatsFor(s, office);
+    if (have.length >= seats) continue;
+    const res = runElection(s, office, prevYear, false, true);
+    const fresh = res.winners.filter((id) => !have.includes(id)).slice(0, seats - have.length);
+    if (have.length + fresh.length < seats) {
+      // a thin field: anyone eligible who holds no office this year
+      const more = runElection(s, office, prevYear, false).winners.filter((id) => !have.includes(id) && !fresh.includes(id) && !s.people[id].currentOffice && id !== s.sflags.pretender);
+      fresh.push(...more.slice(0, seats - have.length - fresh.length));
+    }
+    s.magistrates[office] = [...have, ...fresh];
+    for (const id of fresh) {
       const p = s.people[id];
       p.offices.push({ office, year });
       p.currentOffice = office;

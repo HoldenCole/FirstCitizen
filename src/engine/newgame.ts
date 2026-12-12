@@ -9,8 +9,10 @@ import { fillMagistratesForYear } from './elections';
 import { enlist } from './soldierState';
 import { initReligion } from './religionState';
 import { HIST_WARS } from '../data/histwars';
+import { OFFICES } from '../data/offices';
+import { figuresFor } from '../data/contemporaries';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 export interface NewGameOptions {
   praenomen: string;
@@ -300,14 +302,17 @@ export function createNewGame(opts: NewGameOptions): GameState {
   // Under the Principate, a Princeps already rules.
   if (sc.npcPrinceps) crownPrinceps(s, seatPrinceps(s, sc.princeps ?? TRAJAN));
   if (sc.pretender) s.sflags.pretender = seatPrinceps(s, sc.pretender);
+  // The famous men of the age, in the offices history gave them this year.
+  seatContemporaries(s, sc.id);
   // Fill this year's magistrates from the NPC pool, and seed some history.
   fillMagistratesForYear(s, s.year);
   const father = s.sflags.heirFather ? s.people[s.sflags.heirFather] : undefined;
   if (father && s.era !== 'principate') {
     // the heir's father holds the consulship this year
     const cons = s.magistrates.consul ?? [];
-    if (cons[0] && s.people[cons[0]]) delete s.people[cons[0]].currentOffice;
-    s.magistrates.consul = [father.id, ...cons.slice(1)];
+    const out = cons.find((id) => !s.people[id]?.hist) ?? cons[0];
+    if (out && s.people[out]) { delete s.people[out].currentOffice; s.people[out].offices = s.people[out].offices.filter((o) => !(o.office === 'consul' && o.year === s.year)); }
+    s.magistrates.consul = [father.id, ...cons.filter((id) => id !== out)];
     father.currentOffice = 'consul';
     father.offices.push({ office: 'consul', year: s.year });
   } else if (father) {
@@ -382,4 +387,38 @@ function makeFather(s: GameState, fam: Family, pc: Person, mother: Person, facti
   f.childrenIds.push(pc.id);
   pc.fatherId = f.id;
   s.sflags.heirFather = f.id;
+}
+
+/** Seat the real men of the age (data/contemporaries.ts) in their houses, with the careers behind them. */
+function seatContemporaries(s: GameState, scenario: string): void {
+  for (const f of figuresFor(scenario)) {
+    const a = s.year - f.born;
+    if (a < 14 || (f.dies !== undefined && f.dies < s.year)) continue;
+    const word = f.cognomen?.split(' ')[0];
+    const houses = Object.values(s.families).filter((x) => !x.isPlayer && x.nomen === f.nomen);
+    let fam = houses.find((x) => x.cognomen === word) ?? houses[0];
+    if (!fam) {
+      const h = f.house ?? { patrician: false, prestige: 30, wealth: 300_000 };
+      fam = { id: newId(s, 'f'), nomen: f.nomen, cognomen: word, patrician: h.patrician, prestige: h.prestige, wealth: h.wealth, faction: f.faction, relation: randInt(s, -10, 10) };
+      s.families[fam.id] = fam;
+    }
+    const [oratory, martial, intrigue, stewardship, learning] = f.stats;
+    const p = makePerson(s, {
+      familyId: fam.id, gender: 'm', birthYear: f.born, nomen: f.nomen, cognomen: f.cognomen, praenomen: f.praenomen, faction: f.faction,
+      stats: { oratory, martial, intrigue, stewardship, learning }, traits: f.traits.filter((t) => TRAITS[t]), health: 85, ambition: f.fate?.length ? 0.95 : 0.6,
+    });
+    p.hist = f.key;
+    p.opinion = fam.relation + randInt(s, -10, 10);
+    if (!fam.headId || !s.people[fam.headId]?.alive || (s.people[fam.headId].birthYear > p.birthYear && a > 30)) fam.headId = p.id;
+    for (const [office, year] of f.held ?? []) {
+      p.offices.push({ office, year });
+      p.dignitas += OFFICES[office]?.dignitas ?? 0;
+      if (OFFICES[office]?.senator) p.senator = true;
+      if (year === s.year && office !== 'military_tribune') {
+        p.currentOffice = office;
+        (s.magistrates[office] ??= []).push(p.id);
+      }
+    }
+    if (p.offices.some((o) => o.office === 'pontifex_maximus') && !s.magistrates.pontifex_maximus?.length) { s.magistrates.pontifex_maximus = [p.id]; p.currentOffice ??= 'pontifex_maximus'; }
+  }
 }

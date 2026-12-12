@@ -3,7 +3,8 @@
 // which the game treats as a strong default (they stand for office in those years with the weight of
 // their fame) but not a script: they can lose, die early, or be ruined by you. `dies` is the year of a
 // death history recorded; it comes with high odds, not certainty.
-import type { Faction } from '../engine/types';
+import type { Faction, GameState, Person } from '../engine/types';
+import { addYears } from '../engine/util';
 
 export type Career = [office: string, year: number][];
 
@@ -61,7 +62,7 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
     { key: 'pulcher', praenomen: 'Appius', nomen: 'Claudius', cognomen: 'Pulcher', born: -185, faction: 'populares', stats: [11, 8, 10, 9, 8], traits: ['ambitious', 'deceitful'],
       bio: 'Consul in 143. He triumphed against the Senate\'s will with his Vestal daughter in the chariot so no tribune dared stop it. Tiberius Gracchus\' father-in-law.', held: [['consul', -143]], fate: [['censor', -136]], dies: -130 },
     { key: 'nasica', praenomen: 'Publius', nomen: 'Cornelius', cognomen: 'Scipio Nasica', born: -183, faction: 'optimates', stats: [9, 8, 10, 8, 8], traits: ['wrathful', 'pious'],
-      bio: 'A hard old-family noble with a coarse tongue. He will be consul in 138 and Pontifex Maximus.', held: [['praetor', -141]], fate: [['consul', -138], ['pontifex_maximus', -141]], dies: -132, death: 'in Pergamum, sent abroad on an embassy because Rome could not bear to see him' },
+      bio: 'A hard old-family noble with a coarse tongue. He will be consul in 138 and Pontifex Maximus.', held: [['praetor', -141], ['pontifex_maximus', -141]], fate: [['consul', -138]], dies: -132, death: 'in Pergamum, sent abroad on an embassy because Rome could not bear to see him' },
     { key: 'scaevola', praenomen: 'Publius', nomen: 'Mucius', cognomen: 'Scaevola', born: -180, faction: 'moderates', stats: [13, 5, 8, 10, 15], traits: ['honest'],
       bio: 'The greatest jurist of his day. He drafts law in his head over the dinner table.', held: [['tribune_plebs', -141]], fate: [['praetor', -136], ['consul', -133]], dies: -115 },
     { key: 'opimius', praenomen: 'Lucius', nomen: 'Opimius', born: -165, faction: 'optimates', stats: [9, 11, 9, 8, 6], traits: ['wrathful', 'ambitious'],
@@ -104,8 +105,8 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
       bio: 'The great Cato\'s great-grandson, thirty-two, who goes barefoot and drinks at dawn. As quaestor he made the treasury clerks honest.', held: [['military_tribune', -67], ['quaestor', -64]], fate: [['tribune_plebs', -62], ['praetor', -54]], dies: -46, death: 'by his own hand at Utica, rather than accept Caesar\'s pardon' },
     { key: 'catiline', praenomen: 'Lucius', nomen: 'Sergius', cognomen: 'Catilina', born: -108, faction: 'populares', stats: [13, 14, 14, 6, 9], traits: ['ambitious', 'deceitful', 'brave'],
       bio: 'A patrician of an old and broken house, ex-praetor, twice refused the consulship. He promises the indebted a clean slate.', held: [['quaestor', -78], ['praetor', -68]], dies: -62, death: 'fighting in the front rank at Pistoria, the last of his army, among his enemies\' dead' },
-    { key: 'clodius', praenomen: 'Publius', nomen: 'Claudius', cognomen: 'Pulcher', born: -93, faction: 'populares', stats: [14, 6, 15, 7, 8], traits: ['deceitful', 'ambitious', 'epicurean'],
-      bio: 'Thirty, the wildest of the Claudii. He will one day disguise himself as a woman to get into the rites of the Good Goddess.', fate: [['quaestor', -61], ['tribune_plebs', -58], ['aedile', -56]], dies: -52, death: 'killed in a brawl on the Appian Way by the gangs of Milo' },
+    { key: 'clodius', praenomen: 'Publius', nomen: 'Clodius', cognomen: 'Pulcher', house: { patrician: false, prestige: 45, wealth: 500_000 }, born: -93, faction: 'populares', stats: [14, 6, 15, 7, 8], traits: ['deceitful', 'ambitious', 'epicurean'],
+      bio: 'Thirty, the wildest of the Claudii, who spells his name the common way and means to be adopted into the plebs to become a tribune. He will one day disguise himself as a woman to get into the rites of the Good Goddess.', fate: [['quaestor', -61], ['tribune_plebs', -58], ['aedile', -56]], dies: -52, death: 'killed in a brawl on the Appian Way by the gangs of Milo' },
     { key: 'bibulus', praenomen: 'Marcus', nomen: 'Calpurnius', cognomen: 'Bibulus', born: -102, faction: 'optimates', stats: [9, 8, 7, 9, 8], traits: ['stoic'],
       bio: 'Cato\'s son-in-law, always a step behind Caesar: aedile with him, praetor with him. "The temple of Castor and Pollux is called Castor\'s," he complains.', held: [['aedile', -65]], fate: [['praetor', -62], ['consul', -59]], dies: -48 },
     { key: 'brutus', praenomen: 'Marcus', nomen: 'Junius', cognomen: 'Brutus', born: -85, faction: 'optimates', stats: [12, 8, 9, 9, 14], traits: ['honest', 'stoic'],
@@ -150,3 +151,20 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
 };
 
 export const figuresFor = (scenario: string): Figure[] => CONTEMPORARIES[scenario] ?? [];
+
+const INDEX: Record<string, Figure> = Object.fromEntries(Object.values(CONTEMPORARIES).flat().map((f) => [f.key, f]));
+
+export const figureOf = (p: Person | undefined): Figure | undefined => (p?.hist ? INDEX[p.hist] : undefined);
+
+/** True if history gave this man this office in the year after an election held in `electionYear`. */
+export function fated(p: Person, office: string, electionYear: number): boolean {
+  const y = addYears(electionYear, 1);
+  return !!figureOf(p)?.fate?.some(([o, yr]) => o === office && yr === y);
+}
+
+/** Mortality multiplier: famous men usually live to the year history gave them. */
+export function fameMortality(s: GameState, p: Person): number {
+  const f = figureOf(p);
+  if (!f || f.dies === undefined) return 1;
+  return s.year < f.dies ? 0.35 : 1;
+}

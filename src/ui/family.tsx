@@ -9,7 +9,7 @@ import { STAT_KEYS, STAT_NAMES, age, fmtMoney, fullName, player, playerFamilyMem
 import { FACTION_NAMES } from '../engine/senate';
 import { OFFICES } from '../data/offices';
 import { stabilityParts, stabilityTarget } from '../engine/turn';
-import { LAWS } from '../data/laws';
+import { LAWS, lawOfAge } from '../data/laws';
 import { lawAvailable } from '../engine/senate';
 import { PROVINCES } from '../data/world';
 import { ERA_NAMES } from '../engine/era';
@@ -248,10 +248,10 @@ export function Republic({ s }: { s: GameState }) {
         <h3>Possible Legislation</h3>
         <p class="small muted">Laws a consul, praetor or tribune may bring forward. Faction attitudes: O = Optimates, M = Moderates, P = Populares, People.</p>
         <table><thead><tr><th>Law</th><th>O</th><th>M</th><th>P</th><th>People</th><th>Status</th></tr></thead><tbody>
-          {Object.values(LAWS).filter((l) => !s.laws.some((x) => x.id === l.id)).map((l) => {
+          {Object.values(LAWS).filter((l) => !s.laws.some((x) => x.id === l.id) && lawOfAge(l, s.year, s.era)).map((l) => {
             const a = lawAvailable(s, l.id);
             const f = (v: number) => <td class={v > 0.2 ? 'good' : v < -0.2 ? 'bad' : ''}>{v > 0 ? '+' : ''}{Math.round(v * 10)}</td>;
-            return <tr key={l.id}><td><b data-tip={`${l.desc}\n\n${l.effectsText}`}>{l.name}</b><div class="small muted">{l.short}</div></td>{f(l.stance.optimates)}{f(l.stance.moderates)}{f(l.stance.populares)}{f(l.plebs)}<td class="small">{a.ok ? 'Available' : a.why}</td></tr>;
+            return <tr key={l.id}><td><b data-tip={`${l.desc}\n\n${l.effectsText}${l.history ? `\n\n${l.history}` : ''}`}>{l.name}</b>{(l.years || l.eras) && <span class="tag gold small" data-tip="A law of this particular age">of the age</span>}<div class="small muted">{l.short}</div></td>{f(l.stance.optimates)}{f(l.stance.moderates)}{f(l.stance.populares)}{f(l.plebs)}<td class="small">{a.ok ? 'Available' : a.why}</td></tr>;
           })}
         </tbody></table>
       </div>
