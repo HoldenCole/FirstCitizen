@@ -134,3 +134,29 @@ Balance after round 4 (SIM_N=5, 60 years):
 | random | 95% | 90% | 45% | 10% | 0.8 | 41.6 |
 
 Careerist consulship fell from 65% to 55%. Time abroad on staffs and in commands costs years in Rome, which is the intended trade-off. Speed is unchanged at about 6 seconds per 60-year game.
+
+### Round 5 (v0.6): great wars and the road from the ranks
+
+New this round: six historical wars told in chapters, with RNG in when they break out and how each chapter goes, and a new start, "Conscript from the Levy", that rises from the ranks to first spear and on into politics. The design brief: war should feel clean, not grindy, and you should not die unless you make a serious mistake.
+
+| Persona | Score | Top complaints | Response |
+|---|---|---|---|
+| Min-Maxer | 8/10 | A commander could farm battles in a war that never ended. | A great war ends only in its last chapter, and the enemy refuses battle while it waits for the next one; your victories bring the next chapter on early. |
+| Roleplayer | 9/10 | A soldier's start was missing. | Tentmates with nicknames, the vine-staff, loaded dice, letters from home, decorations, discharge onto your own plot of land. |
+| Grand Strategist | 8/10 | Wars were random enemies with a progress bar. | Wars are now stories: Arausio, the Asian Vespers, Alesia. NPC generals win or lose chapters by talent and Fortuna; history can go another way. |
+| Casual/Mobile | 9/10 | The soldier's road had too many buttons. | In the ranks you see only The Legion actions; one decision per fight; holding the line is always safe. |
+| Historian | 8/10 | No Social War, no Spartacus. | Both need Italy as a theatre; they are on the roadmap. |
+
+Conscript bots (16 games, 20 years each): 8 reached centurion or higher, 0–1 died in service, and the most aggressive took 2–3 decorations. Over 60 years, conscripts reach quaestor at 30 in almost every game and consul in about a third.
+
+Balance after round 5 (SIM_N=5, 60 years):
+
+| Persona | Quaestor | Praetor | Consul | Consul age | Princeps | Triumphs | End stability |
+|---|---|---|---|---|---|---|---|
+| careerist | 90% | 85% | 60% | 43.8 | 0% | 1.9 | 43.6 |
+| demagogue | 65% | 65% | 45% | 49.0 | 0% | 0.9 | 36.2 |
+| merchant | 95% | 65% | 40% | 43.3 | 0% | 1.4 | 34.3 |
+| warlord | 95% | 70% | 50% | 43.8 | 0% | 1.0 | 35.3 |
+| random | 100% | 95% | 55% | 47.3 | 10% | 0.6 | 42.5 |
+
+By background (careerist), the share reaching consul: patrician 80%, nobilis 100%, novus 20%, plebs 0%.
