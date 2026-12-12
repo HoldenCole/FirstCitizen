@@ -1,3 +1,4 @@
+import { battleReligion, religionBattleLost, religionWarEnded } from './religionState';
 import * as fx from './effects';
 import type { GameState, War } from './types';
 import { PROVINCES } from '../data/world';
@@ -75,6 +76,8 @@ export function endWar(s: GameState, war: War, won: boolean): void {
       log(s, `VICTORY: the war against ${war.name} in ${prov.name} is won under your command!`, 'good');
       s.flags.wonWarAsCommander = 1;
       cmd.war = undefined;
+      const vow = religionWarEnded(s, true);
+      if (vow) log(s, vow, 'event');
     } else {
       log(s, `The war against ${war.name} in ${prov.name} ends in Roman victory.`, 'war');
       // an NPC general petitions for a triumph
@@ -93,6 +96,7 @@ export function endWar(s: GameState, war: War, won: boolean): void {
     if (cmd && cmd.province === war.province) {
       cmd.war = undefined;
       player(s).dignitas = Math.max(0, player(s).dignitas - 30);
+      religionWarEnded(s, false);
     }
   }
 }
@@ -177,7 +181,7 @@ export function battleOdds(s: GameState, tactic: Tactic): number {
   if (!war) return 0;
   const mine = stat(player(s), 'martial') * 3.2 + cmd.legions * 5 + s.world.militaryStrength / 5 + cmd.loyalty / 10 + TACTICS[tactic].bonus + armyModifier(s, cmd).total;
   const theirs = war.enemyStrength * 0.9 + 12;
-  return clamp(0.5 + (mine - theirs) / (35 * TACTICS[tactic].spread), 0.05, 0.95);
+  return clamp(0.5 + (mine - theirs) / (35 * TACTICS[tactic].spread) + battleReligion(s).total, 0.05, 0.95);
 }
 
 export function fightBattle(s: GameState, tactic: Tactic): { won: boolean; text: string } {
@@ -220,7 +224,8 @@ export function fightBattle(s: GameState, tactic: Tactic): { won: boolean; text:
     wound = ' You are wounded in the rout. ' + addTrait(s, 'scarred') + '.';
   }
   log(s, `Defeat against ${war.name}.`, 'bad');
-  return { won, text: `Your line buckles and the legions fall back in disorder.${wound}${rx ? ' ' + rx : ''}` };
+  const blame = religionBattleLost(s);
+  return { won, text: `Your line buckles and the legions fall back in disorder.${wound}${rx ? ' ' + rx : ''}${blame ? ' ' + blame + '.' : ''}` };
 }
 
 export function extortAmount(s: GameState): number {

@@ -1,0 +1,52 @@
+# Vision and audit: Citizen of Rome's play, Imperator's feel
+
+**The goal:** the game plays like Citizen of Rome: one life, a few clear choices each month, the odds always shown. It *feels* like Imperator: Rome: a living state with institutions, wars, gods and rivals that move without you. A Roman history enthusiast should open it and feel they are living in the period. That means doing the things Romans actually did, with the institutions, rituals and dilemmas of their time, and getting excited about what they can try next.
+
+This document records the analysis behind the roadmap. It is revisited after each section is finished. The section list is in [`ROADMAP.md`](ROADMAP.md) (Phase 10 onward).
+
+## What the references teach
+
+| Source | What to take | What to leave |
+|---|---|---|
+| **Citizen of Rome** | A monthly action budget; one life with an heir; the cursus honorum as the spine; short, readable events | Running out of things to do at the top; numbers you can't see |
+| **Imperator: Rome** | The state as a living system (stability, loyalty, factions); deities, omens, apotheosis; holy sites; characters with loyalty and offices; civil wars that grow out of disloyal generals | Map painting; pop micromanagement |
+| **A Legionary's Life** | Wars as stories; campaign seasons; comrades by name | Long, deadly multi-round fights (see `LEGIONARY.md`) |
+| **Aut Caesar aut Nihil (Mount & Blade: Warband mod, set under Nero)** | **Salaried offices instead of fiefs** (governor, legate of a legion, auxiliary prefect); **senatorial vs imperial provinces** (one-year Senate appointees vs the emperor's men, who serve at his pleasure); command that grows with rank (tribune → prefect → legate); old magistracies as honorary titles in the Empire; **piety that decays and costs wealth**; a law that toggles toleration or persecution of Christians, trading stability against relations; civil-war factions (68–69) reabsorbed afterwards | Real-time battles; bandit patrols |
+| **History** | Priesthoods as political offices (augurs could stall assemblies by "watching the skies"; Caesar won the pontificate in 63 BC); prodigies expiated by Senate decree; the Sibylline Books; mystery cults (Bacchus suppressed in 186 BC, Isis, Cybele, Mithras with seven grades); the imperial cult and deified emperors; Christianity from Pliny's letters to Trajan through Decius' certificates (250), Diocletian (303) and Constantine (312–313) | |
+
+## Audit: strong and weak areas (scores out of 10 for "a history enthusiast feels they are there")
+
+| Area | Score | Strengths | Weaknesses |
+|---|---|---|---|
+| **Senate, laws and elections** | 8 | Seats, debates, clauses, whipping blocs, elections scored transparently, tribunes and vetoes, 20 real laws | Laws are generic until the late Republic; no named historical bills per era; the Senate of the Principate behaves like the Republic's |
+| **Republican offices** | 7 | Every magistracy has duties, decisions and lots (provinces, courts); censors, Princeps Senatus | Dictatorship, interrex, the magister equitum are missing; the aedile's games are thin |
+| **Provinces and command** | 7 | Governorship with assizes, extortion, works, campaigns, sieges, triumphs | Command is one level (you are the governor); no legate or prefect posts under someone else; no senatorial/imperial split in practice |
+| **War as story** | 8 | 12 historical wars in chapters; NPC generals; you in the ranks | Few wars per era after 63 BC; civil wars are not told in chapters |
+| **Soldier's path** | 8 | Clean ladder, seasons, posts, offers, decorations, non-citizen starts | Stops at primus pilus; the equestrian officer career (tres militiae) isn't playable |
+| **Start dates and starts** | 7 | Five eras, rags to riches, the heir of a great house | No historical figures you meet; the AD 98 start plays like the Republic after the opening |
+| **The Principate** | 5 | Succession, prefect, court suspicion, conspiracies | No imperial career (legate of a legion, governor of an imperial province, the equestrian prefectures, Egypt); the emperor's favour is the only currency but has few uses; the senate still elects as before |
+| **Family and household** | 5 | Marriage alliances, heirs, adoption, feuds, house expectations | Wives and daughters are passive; no Vestals; no schooling stages; no freedmen or slaves as people |
+| **Religion** | **6** (was 2) | A priesthood action, the Pontifex Maximus office, pious and cynical traits | No peace with the gods, no prodigies, no colleges with powers, no festivals, no cults, no imperial cult, no Christianity. **This is the weakest area, and the user named it explicitly.** |
+| **Living in the period (texture)** | 4 | Latin terms, era text, chapter wars | No calendar of festivals; no named contemporaries (Marius, Sulla, Cicero, Caesar); no city that changes; no rumours |
+| **NPC rivals as characters** | 4 | Feuding houses, nemesis, ambition | Rivals have no plans of their own you can see; little memory |
+| **UI and presentation** | 6 | Clean Citizen-of-Rome look, Senate hemicycle, curule chairs, map | Phase 7 items still open |
+
+## The order to build in
+
+Build the weakest areas first, weighted by what the user asked for:
+
+1. **Religion I: the gods of Rome** (Phase 10). Peace with the gods, personal piety, priestly colleges with real powers, prodigies, festivals, auspices and vows in war, mystery cults, the imperial cult, and Christianity's first century.
+2. **The imperial career** (Phase 11). The Aut Caesar aut Nihil model: salaried appointments by the emperor (legate of a legion, governor of an imperial province, praetorian and equestrian prefectures, Egypt), senatorial vs imperial provinces, the emperor's favour as the currency, honorary consulships.
+3. **Living in the period** (Phase 12). Named contemporaries in each start date, a festival calendar, Forum rumours, era-specific laws.
+4. **Family and household** (Phase 5). Active wives and daughters, Vestals, schooling, freedmen.
+5. **Religion II: the Christian Empire** (Phase 13, an expansion). Third-century and Constantinian start dates, persecutions, bishops as a career, Constantine's choice.
+6. **NPC rivals with plans** (Phase 14).
+
+## Process
+
+Each section goes through the same loop:
+
+1. Build it.
+2. Do a quality pass: typecheck, tests, the balance sim, bot games in every start date, a browser check in Playwright, a code read for bugs.
+3. Fix what the pass finds.
+4. Update `PLAYTESTING.md` with the results, then re-score the audit table and pick the next weakest section.

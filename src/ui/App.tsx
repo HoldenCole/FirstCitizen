@@ -13,6 +13,7 @@ import { RANKS } from '../data/offices';
 import { Modal } from './common';
 import { Actions, Career, Chronicle, Estates, Overview, SideLog } from './panels';
 import { Senate } from './senate';
+import { Gods } from './gods';
 import { Family, Help, People, Republic } from './family';
 import { legacyScore } from '../engine/family';
 
@@ -25,6 +26,7 @@ const NAV: { id: Tab; name: string; ico: string }[] = [
   { id: 'estates', name: 'Estates', ico: '🏺' },
   { id: 'people', name: 'Houses', ico: '🏠' },
   { id: 'republic', name: 'Republic', ico: '🦅' },
+  { id: 'gods', name: 'Gods', ico: '🔥' },
   { id: 'chronicle', name: 'Chronicle', ico: '📖' },
   { id: 'help', name: 'Guide', ico: '❔' },
 ];
@@ -213,6 +215,7 @@ function GameScreen({ s }: { s: GameState }) {
           {st.tab === 'estates' && <Estates s={s} />}
           {st.tab === 'people' && <People s={s} />}
           {st.tab === 'republic' && <Republic s={s} />}
+          {st.tab === 'gods' && <Gods s={s} />}
           {st.tab === 'chronicle' && <Chronicle s={s} />}
           {st.tab === 'help' && <Help />}
         </main>

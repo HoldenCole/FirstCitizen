@@ -194,6 +194,7 @@ const CATS: { id: ActionCategory; name: string; latin: string }[] = [
   { id: 'politics', name: 'Politics', latin: 'Res Publica' },
   { id: 'law', name: 'The Courts', latin: 'Iudicia' },
   { id: 'social', name: 'Society', latin: 'Amicitia' },
+  { id: 'religion', name: 'The Gods', latin: 'Religio' },
   { id: 'self', name: 'Self & Household', latin: 'Otium' },
 ];
 

@@ -188,13 +188,15 @@ function planFor(s: GameState, persona: Persona): string[] {
   const base: string[] = [];
   if (p.stress > 70) base.push('rest');
   if (s.flags.peregrinus && !p.soldier && p.money > 6000) base.push('petition_citizenship');
+  if (!p.soldier && !p.command && (s.religion?.pietas ?? 50) < 30 && p.money > 15_000 && persona !== 'merchant') base.push('sacrifice');
+  if (pc.senator && pc.dignitas >= 80 && p.money > 10_000 && (s.stats.monthsPlayed % 12) === 5) base.push('seek_priesthood', 'consult_haruspex');
   if (p.command) {
     const c = p.command.campaign;
     if (p.command.war) {
       if (c && c.supply < 30) base.push('campaign_forage');
       if (c?.siege) base.push('campaign_siege');
       if ((c?.advance ?? 0) < (persona === 'warlord' ? 55 : 25)) base.push('campaign_march');
-      base.push('winter_quarters', 'give_battle', 'campaign_siege', 'campaign_march');
+      base.push('take_auspices', 'vow_temple', 'winter_quarters', 'give_battle', 'campaign_siege', 'campaign_march');
       if (persona === 'warlord' && p.money > 200_000) base.push('levy_auxiliaries');
     }
     if (persona === 'warlord') base.push('cross_rubicon', 'drill');

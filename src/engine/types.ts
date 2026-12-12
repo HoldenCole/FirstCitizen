@@ -258,6 +258,21 @@ export interface SenateState {
   princepsSenatus?: string;
 }
 
+export interface Religion {
+  /** pax deorum, 0–100: the peace between Rome and her gods */
+  pax: number;
+  /** the player's reputation for piety, 0–100 */
+  pietas: number;
+  cults: string[];
+  /** % of the Empire that is Christian */
+  christians: number;
+  prodigyAt: number;
+  auspices?: { at: number; good: boolean };
+  vow?: { god: string; cost: number; at: number; won?: boolean; dueBy?: number };
+  omen?: { year: number; good: boolean };
+  lastPrinceps?: string;
+}
+
 export interface World {
   treasury: number; // denarii, state aerarium
   stability: number; // 0-100 concord of the Republic
@@ -356,6 +371,7 @@ export interface GameState {
   /** elected for next year */
   electedNext: Record<string, string[]>;
   princepsId?: string;
+  religion?: Religion;
   /** state of each province (created lazily) */
   provinces: Record<string, ProvinceState>;
   stats: { monthsPlayed: number; electionsWon: number; electionsLost: number; lawsPassed: number; battlesWon: number; trialsWon: number };

@@ -7,9 +7,10 @@ import { chance, clamp, gauss, pick, randInt, rand, shuffle } from './rng';
 import { log, newId, STAT_KEYS } from './util';
 import { fillMagistratesForYear } from './elections';
 import { enlist } from './soldierState';
+import { initReligion } from './religionState';
 import { HIST_WARS } from '../data/histwars';
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 export interface NewGameOptions {
   praenomen: string;
@@ -295,6 +296,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
   if (opts.difficulty === 'easy') p.money = Math.round(p.money * 1.5) + 5000;
   if (opts.difficulty === 'hard') p.money = Math.round(p.money * 0.6);
 
+  s.religion = initReligion(s);
   // Under the Principate, a Princeps already rules.
   if (sc.npcPrinceps) seatPrinceps(s);
   // Fill this year's magistrates from the NPC pool, and seed some history.
