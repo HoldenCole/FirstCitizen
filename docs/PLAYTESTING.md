@@ -215,4 +215,21 @@ By background (careerist), the share reaching consul: patrician 80%, nobilis 100
 - The suffect consulship could not be declined.
 - A knight's intro in AD 68 described only the Republican path of honours. It now names both roads.
 
+**Balance (SIM_N=6):** careerist 100/92/63% (consul at 46), the same as Round 7: the imperial career does not touch the Republic.
+
 **Re-scored audit:** the Principate 5 → 7/10. Next weakest section: **texture (4/10) → Phase 12, living in the period.**
+
+## Round 9: Phase 12 (living in the period), quality pass
+
+**Men of the age (16 bot games, 30 years, four Republican start dates):** 54 named men across the six start dates. Before the fixes below, only 30 of 236 fated offices came true. After them, 197 of 236 are won in their year; the rest are lost at the polls or to an early death, so history usually happens but not always. 86 of 124 historical deaths fall in the right year (Flaminius dies in June 217, at Trasimene). Starting consuls are historical: Scipio and Longus in 218, Laelius in 140, Philippus in 91, Cicero and Hybrida in 63, Frontinus in 98.
+
+**Dictators (6 games from 218 BC, 25 years):** 7 dictators named in the bad years of the Hannibalic war, all Fabius or Marcellus; Fabius in 217 BC in one game, as in history.
+
+**Bugs found and fixed in the quality pass:**
+- Famous men failed their historical careers because of rules history broke: minimum ages, the ten-year gap before a second consulship, the curule interval, and Sulla's bar on ex-tribunes. Men whom history gave an office now stand for it by dispensation in that year, and wait for it otherwise (they had been winning offices years early).
+- Clodius was a patrician and could not be tribune. He is now of the plebeian Clodii, as after his adoption.
+- The opening-year election seated ex-consuls as military tribunes (overwriting their consulship) and seated Galba, the pretender in Spain, as consul in Rome.
+- The AD 68 opening could leave a consulship empty when the field was thin.
+- Rumours printed "was seen undefined" (the hash went negative) and "the war against the the Numantines".
+- The interregnum only looked for vacant consulships from February to June; a consul killed in June left his seat empty all year.
+- The heir's father, made consul in the start year, could displace a historical consul. He now displaces a fictional one.

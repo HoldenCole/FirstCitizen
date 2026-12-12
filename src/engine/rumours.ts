@@ -6,7 +6,7 @@ import { FESTIVALS } from './religionState';
 import { contemporaries, figureOf } from './contemporaries';
 import { age, shortName } from './util';
 
-const hash = (n: number) => { let x = (n * 2654435761) >>> 0; x ^= x >>> 13; x = Math.imul(x, 1274126177) >>> 0; return x ^ (x >>> 16); };
+const hash = (n: number) => { let x = (n * 2654435761) >>> 0; x ^= x >>> 13; x = Math.imul(x, 1274126177) >>> 0; return (x ^ (x >>> 16)) >>> 0; };
 
 function highest(p: Person): string | undefined {
   const order = ['military_tribune', 'quaestor', 'tribune_plebs', 'aedile', 'praetor', 'consul', 'censor', 'dictator', 'princeps'];
@@ -26,10 +26,11 @@ export function rumours(s: GameState, n = 3): string[] {
   if (w.slaveUnrest > 60) out.push('A runaway was crucified on the Esquiline; the bailiffs say the herdsmen of the south are arming.');
   if (w.alliesDiscontent > 70 && s.era !== 'principate') out.push('The Marsi and Samnites in the city have stopped buying at Roman stalls. Something is being sworn in the hill towns.');
   for (const war of w.wars.slice(0, 2)) {
+    const foe = `the war against ${/^(Rebel|Rebels) /.test(war.name) ? war.name[0].toLowerCase() + war.name.slice(1) : war.name}`;
     const cmd = war.commanderId ? s.people[war.commanderId] : undefined;
-    out.push(war.progress < -30 ? `Bad news from the ${war.name}: letters speak of a lost camp, and ${cmd ? shortName(cmd) + ' is blamed' : 'no one will say who commands'}.`
-      : war.progress > 40 ? `They say the ${war.name} is all but won${cmd ? `, and ${shortName(cmd)} is already measuring the Sacred Way for his triumph` : ''}.`
-      : `Nobody knows how the ${war.name} goes. The contractors who supply the legions are raising their prices.`);
+    out.push(war.progress < -30 ? `Bad news from ${foe}: letters speak of a lost camp, and ${cmd ? shortName(cmd) + ' is blamed' : 'no one will say who commands'}.`
+      : war.progress > 40 ? `They say ${foe} is all but won${cmd ? `, and ${shortName(cmd)} is already measuring the Sacred Way for his triumph` : ''}.`
+      : `Nobody knows how ${foe} goes. The contractors who supply the legions are raising their prices.`);
   }
   const pax = s.religion?.pax ?? 60;
   if (pax < 30) out.push('A calf born with two heads at Reate, blood in the rain at Ostia: the haruspices are busy, and the people are frightened.');
@@ -37,6 +38,17 @@ export function rumours(s: GameState, n = 3): string[] {
   const fest = FESTIVALS[s.month];
   if (fest) out.push(`The city is getting ready for the ${fest}.`);
   if (s.era !== 'principate' && s.month >= ELECTION_MONTH - 2 && s.month <= ELECTION_MONTH) out.push('The candidates in their whitened togas are working the Forum from dawn; the bribery agents are seen at the tribal headquarters after dark.');
+  // the Palatine
+  const pr = s.era === 'principate' && s.princepsId && s.princepsId !== s.playerId ? s.people[s.princepsId] : undefined;
+  if (pr?.alive) {
+    const name = pr.cognomen ?? pr.nomen;
+    const tr = pr.traits;
+    if (tr.includes('wrathful') || tr.includes('deceitful')) out.push(`Another senator has been found to have "opened his veins" on a hint from the Palatine. Men are careful what they say about ${name} at dinner.`);
+    if (tr.includes('epicurean')) out.push(`${name} gave a banquet that lasted from noon to midnight; the guests went home with gold and very nervous.`);
+    if (tr.includes('veteran') || tr.includes('brave')) out.push(`${name} walks with the Guard like a common soldier, and the legions love him for it.`);
+    if (age(s, pr) > 60) out.push(`${name} looks old. Everyone is wondering, quietly, who comes next.`);
+    if (s.sflags.pretender && s.people[s.sflags.pretender]?.alive) { const g = s.people[s.sflags.pretender]; out.push(`Letters from Spain: the legions there talk of ${g.cognomen ?? g.nomen}. In Gaul, the governor ${['will not answer the Princeps\' letters', 'is minting his own coins', 'has torn down the imperial images'][s.month % 3]}.`); }
+  }
   // famous men
   const famous = contemporaries(s).filter((p) => p.alive);
   for (const p of famous) {
@@ -44,7 +56,7 @@ export function rumours(s: GameState, n = 3): string[] {
     const next = f.fate?.find(([, y]) => y > s.year);
     const a = age(s, p);
     if (p.currentOffice && OFFICES[p.currentOffice]) out.push(`${shortName(p)}, ${OFFICES[p.currentOffice].name.toLowerCase()} this year, was seen ${['dining with the tax-farmers', 'in a temper on the Rostra', 'at the baths with his clients', 'in close talk with the augurs', 'buying a house on the Palatine'][hash(a + s.month) % 5]}.`);
-    else if (next && next[1] - s.year <= 2) out.push(`They say ${shortName(p)} means to stand for the ${OFFICES[next[0]]?.name.toLowerCase() ?? next[0]} soon.`);
+    else if (next && next[1] - s.year <= 2) out.push(`They say ${shortName(p)} means to stand for ${OFFICES[next[0]]?.name.toLowerCase() ?? next[0]} soon.`);
     else if (highest(p) === undefined && a < 30) out.push(`Young ${shortName(p)} is being talked about. ${f.bio.split('. ').slice(-1)[0]}`);
   }
   for (const p of contemporaries(s).filter((x) => !x.alive && x.deathYear === s.year)) out.push(`The whole city is talking about the death of ${shortName(p)}.`);

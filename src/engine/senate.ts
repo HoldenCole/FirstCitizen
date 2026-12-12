@@ -1,5 +1,5 @@
 import type { Faction, GameState, Motion, Person } from './types';
-import { DECREES, LAWS } from '../data/laws';
+import { DECREES, LAWS, lawOfAge } from '../data/laws';
 import { CLAUSES, clausesFor } from '../data/clauses';
 import { endCommand } from './military';
 import { chance, clamp, gauss, pick, rand } from './rng';
@@ -14,6 +14,7 @@ export const FACTION_NAMES: Record<Faction, string> = { optimates: 'Optimates', 
 export function lawAvailable(s: GameState, id: string): { ok: boolean; why?: string } {
   const l = LAWS[id];
   if (lawEnacted(s, id)) return { ok: false, why: 'Already in force.' };
+  if (!lawOfAge(l, s.year, s.era)) return { ok: false, why: 'Not a law of this age.' };
   if (l.requires && !l.requires.every((r) => lawEnacted(s, r))) return { ok: false, why: `Requires ${l.requires.map((r) => LAWS[r].name).join(', ')}.` };
   if (l.excludes && l.excludes.some((r) => lawEnacted(s, r))) return { ok: false, why: 'Conflicts with a law in force.' };
   if (l.when && !l.when(s.world)) return { ok: false, why: 'Circumstances do not yet call for it.' };

@@ -8,6 +8,7 @@ import { SCENARIOS, scenarioOf, DEFAULT_SCENARIO } from '../data/scenarios';
 import { PRAENOMINA_M, PLAYER_NOMINA, COGNOMINA_NEW } from '../data/names';
 import { MONTHS } from '../data/world';
 import { TRAITS, BIRTH_TRAITS } from '../data/traits';
+import { FESTIVALS } from '../engine/religionState';
 import { auc, fmtMoney, player, yearLabel, rankOf, fullName } from '../engine/util';
 import { RANKS } from '../data/offices';
 import { Modal } from './common';
@@ -185,7 +186,7 @@ function GameScreen({ s }: { s: GameState }) {
     <div class="app">
       <div class="topbar">
         <span class="brand" onClick={() => setMenu(true)} title="Menu">FIRST CITIZEN ☰</span>
-        <span class="date">{MONTHS[s.month]} {yearLabel(s.year)} <span class="auc">AUC {auc(s.year)}</span></span>
+        <span class="date">{MONTHS[s.month]} {yearLabel(s.year)} <span class="auc">AUC {auc(s.year)}</span><NextFestival month={s.month} /></span>
         <div class="res">
           <Res lbl="Denarii" val={fmtMoney(p.money)} tip="Your cash. Income and upkeep are settled at the end of each month." bad={p.money < 0} />
           <Res lbl="Dignitas" val={String(pc.dignitas)} tip="Prestige — your standing among the Roman elite." />
@@ -311,4 +312,14 @@ function GameMenu({ s, onClose }: { s: GameState; onClose: () => void }) {
       <p class="small muted" style={{ marginTop: 12 }}>Seed {s.seed} · Save version {s.version}</p>
     </Modal>
   );
+}
+
+/** The next festival of the Roman calendar, under the date. */
+function NextFestival({ month }: { month: number }) {
+  for (let d = 0; d < 12; d++) {
+    const m = (month + d) % 12;
+    const f = FESTIVALS[m];
+    if (f) return <span class="next-fest" data-tip="The festivals of the year: Lupercalia and Parentalia (Feb), Megalesia (Apr), Floralia (May), Ludi Romani (Sep), Ludi Plebeii (Nov), Saturnalia (Dec). You keep them only when in Rome.">{d === 0 ? `🎉 ${f} this month` : `${f} in ${d} month${d > 1 ? 's' : ''}`}</span>;
+  }
+  return null;
 }

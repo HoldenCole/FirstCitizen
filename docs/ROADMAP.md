@@ -145,12 +145,12 @@ Rome over four centuries, and who you can be in it. Rags to riches first; heirs 
 - [ ] Back Otho, Vitellius or Vespasian in the later rounds of 69
 
 ## Phase 12 — Living in the period (v1.0)
-*Texture scores 4/10.*
-- [ ] **Named contemporaries** in each start date (Scipio and Fabius in 218; the Gracchi; Marius, Sulla and Drusus in 91; Cicero, Caesar, Pompey, Cato, Catiline in 63; Pliny, Tacitus, Hadrian under Trajan), with their historical careers as defaults that you can change
-- [ ] **A festival calendar** in the header; the ludi of the aediles as real events
-- [ ] **Forum rumours** drawn from what is happening
-- [ ] Era-specific laws (the Lex Hortensia, the Leges Liciniae Sextiae, the Julian laws of Augustus, the Lex de imperio)
-- [ ] Dictator, magister equitum, interrex
+*Texture scored 4/10, now 7/10.*
+- [x] **Named contemporaries** in each start date (Scipio and Fabius in 218; the Gracchi; Marius, Sulla and Drusus in 91; Cicero, Caesar, Pompey, Cato, Catiline in 63; Pliny, Tacitus, Hadrian under Trajan), with their historical careers as defaults that you can change
+- [x] **A festival calendar** in the header (the aediles' ludi were already events)
+- [x] **Forum rumours** drawn from what is happening
+- [x] Era-specific laws: the Lex Claudia (218), Lex Oppia (215), Lex Aurelia (70), Lex Papia (65), Augustus' marriage law and the Lex de imperio under the Principate (the Lex Hortensia and the Licinian-Sextian laws are older than any start date, and are taken as given)
+- [x] Dictator, magister equitum, interrex
 
 ## Phase 13 — Religion II: the Christian Empire (expansion)
 - [ ] Start dates in AD 250 (Decius), 284 (Diocletian), 312 (Constantine)

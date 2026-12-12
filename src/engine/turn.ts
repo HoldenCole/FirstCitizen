@@ -29,6 +29,8 @@ import { citizenshipMonthly } from './citizenship';
 import { allowance, heirMonthly } from './heir';
 import { religionMonthly } from './religion';
 import { imperialMonthly, postSalary } from './imperial';
+import { contemporariesMonthly } from './contemporaries';
+import { dictatorMonthly } from './dictator';
 
 export interface MonthReport {
   income: number;
@@ -165,6 +167,8 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   heirMonthly(s);
   religionMonthly(s);
   imperialMonthly(s);
+  contemporariesMonthly(s);
+  dictatorMonthly(s);
   provincesMonthly(s);
 
   // —— World drift ——

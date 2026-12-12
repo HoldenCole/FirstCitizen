@@ -1,3 +1,4 @@
+import { ForumTalk, Contemporaries } from './forum';
 import { PROVINCES } from '../data/world';
 import { DECORATIONS } from '../data/histwars';
 import { promotionBlock, SOLDIER_RANKS } from '../engine/soldier';
@@ -81,6 +82,10 @@ export function Overview({ s }: { s: GameState }) {
           <div class="small">Treasury: <b>{fmtMoney(s.world.treasury)}</b> denarii · Wars: <b>{s.world.wars.length}</b> · Laws in force: <b>{s.laws.length}</b></div>
           <button class="btn small" style={{ marginTop: 6 }} onClick={() => store.setTab('republic')}>State of the Republic →</button>
         </div>
+      </div>
+      <div class="grid2">
+        <ForumTalk s={s} />
+        <Contemporaries s={s} />
       </div>
       <div class="card">
         <div class="spread"><h3>Legacy of the House</h3><span class="tag gold">Legacy score {legacyScore(s).toLocaleString()}</span></div>

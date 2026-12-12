@@ -13,6 +13,7 @@ import './citizenship';
 import './heir';
 import './religion';
 import './imperial';
+import './dictator';
 import type { GameState } from './types';
 import { createNewGame, SAVE_VERSION, type NewGameOptions } from './newgame';
 import { initReligion } from './religionState';
@@ -42,6 +43,7 @@ export function migrate(raw: unknown): GameState {
   }
   // v5: religion
   if (s.version < 5 && !s.religion) s.religion = initReligion(s);
+  // v6: Person.hist (named contemporaries) is optional; older saves simply have none.
   // v4: historical wars and the soldier's path add only optional fields (War.hist, player.soldier, player.decorations)
   s.version = SAVE_VERSION;
   return s;
