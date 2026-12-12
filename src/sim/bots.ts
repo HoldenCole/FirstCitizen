@@ -57,6 +57,13 @@ function handleEvents(s: GameState, persona: Persona): void {
     if (pe.eventId === 'troops_acclaim') choice = persona === 'warlord' ? 0 : 1;
     if (pe.eventId === 'purple_contested') choice = s.player.money > 300_000 ? 0 : persona === 'warlord' ? 1 : 2;
     if (pe.eventId === 'court_plot') choice = persona === 'warlord' ? 0 : 2;
+    if (pe.eventId === 'soldier_fight') {
+      const h = player(s).health;
+      const rank = s.player.soldier?.rank ?? 0;
+      choice = persona === 'random' ? choice : h < 40 ? 0 : rank >= 3 && persona === 'warlord' ? 3 : persona === 'merchant' ? 0 : h >= 60 ? 1 : 2;
+    }
+    if (pe.eventId === 'soldier_promotion') choice = 0;
+    if (pe.eventId === 'soldier_discharge') { const sol = s.player.soldier; choice = sol && (sol.rank >= 5 || age(s, player(s)) >= (sol.rank >= 4 ? 31 : 27)) ? 0 : 1; }
     const before = s.pending.length;
     resolveEvent(s, choice);
     if (s.pending.length === before && s.pending[0] === pe) s.pending.shift(); // blocked option safety
@@ -184,6 +191,13 @@ function planFor(s: GameState, persona: Persona): string[] {
     if (p.money > 400_000 && persona !== 'merchant') base.push('provincial_works');
     base.push('seek_prorogation');
     base.push(persona === 'merchant' ? 'extort' : 'govern', 'hold_assizes', 'drill');
+  }
+  if (p.soldier) {
+    const sol = p.soldier;
+    if (pc.stats.learning < 4) base.push('legion_letters');
+    if (age(s, pc) >= 30 && sol.rank < 4) base.push('legion_leave');
+    if (pc.health >= 60 && persona !== 'merchant') base.push('legion_volunteer');
+    base.push('legion_train', 'legion_drill', 'legion_tentmates', 'legion_letters');
   }
   if (p.staffPost) base.push('staff_duty');
   if (!p.command && !p.staffPost && !pc.currentOffice && !p.candidacy && s.month <= 2 && age(s, pc) < 30 && (persona === 'warlord' || persona === 'careerist')) base.push('seek_staff_post');

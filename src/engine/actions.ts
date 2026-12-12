@@ -12,7 +12,7 @@ import { evidenceAgainst, prosecutionTargets, scheduleTrial } from './courts';
 import { battleOdds, drillLegions, extort, governJustly } from './military';
 import { lawAvailable, makeLawMotion, openDebate } from './senate';
 
-export type ActionCategory = 'self' | 'social' | 'politics' | 'law' | 'command' | 'office';
+export type ActionCategory = 'self' | 'social' | 'politics' | 'law' | 'command' | 'office' | 'camp';
 
 export interface ActionArgSpec {
   kind: 'person' | 'family' | 'law' | 'amount' | 'stat' | 'route';
@@ -51,7 +51,7 @@ export function growthChance(s: GameState, k: StatKey): number {
   return clamp(p, 0.05, 0.9);
 }
 
-function study(s: GameState, k: StatKey, flavour: [string, string]): string {
+export function study(s: GameState, k: StatKey, flavour: [string, string]): string {
   const p = growthChance(s, k);
   s.player.lastStudy[k] = s.stats.monthsPlayed;
   if (rand(s) < p) return `${flavour[0]} ${fx.improve(s, k)}.`;
@@ -69,6 +69,8 @@ function debtorsAfter(book: number): number {
 }
 
 export function upkeepPerMonth(s: GameState): number {
+  // in the ranks, the army feeds you (and docks it from your pay)
+  if (s.player.soldier) return 4;
   const r = rankOf(s, player(s));
   const base = [25, 250, 700, 1100, 1800, 2400, 3000, 6000][r];
   // The great live greatly: a rich senator is expected to keep a lavish household.
@@ -168,7 +170,7 @@ export const ACTIONS: ActionDef[] = [
   },
   {
     id: 'contubernium', name: 'Join a General\u2019s Staff', category: 'social', desc: 'Contubernium: serve as a young aide in a commander\u2019s tent. Learn war by watching it.',
-    visible: (s) => age(s, player(s)) >= 17 && age(s, player(s)) < 26 && !player(s).senator,
+    visible: (s) => age(s, player(s)) >= 17 && age(s, player(s)) < 26 && !player(s).senator && !s.player.soldier,
     odds: (s) => growthChance(s, 'martial'),
     run: (s) => {
       const g = study(s, 'martial', ['You learn how a legion is moved and fed.', 'Mostly you carry messages.']);
@@ -517,7 +519,13 @@ export const ACTIONS: ActionDef[] = [
   },
   {
     id: 'give_battle', name: 'Seek Battle', category: 'command', desc: 'March against the enemy and force a decisive engagement.',
-    visible: (s) => !!s.player.command?.war, blocked: (s) => (s.flags.foughtThisMonth ? 'You have already fought this month.' : null),
+    visible: (s) => !!s.player.command?.war,
+    blocked: (s) => {
+      if (s.flags.foughtThisMonth) return 'You have already fought this month.';
+      const war = s.world.wars.find((w) => w.id === s.player.command?.war);
+      if (war?.hist && war.progress >= 90) return 'The enemy refuses battle. The war waits on its next turning point (an event will come).';
+      return null;
+    },
     odds: (s) => battleOdds(s, 'steady'),
     run: (s) => {
       s.flags.foughtThisMonth = 1;

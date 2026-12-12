@@ -6,6 +6,8 @@ import './offices';
 import './court';
 import './provinces';
 import './civilwar';
+import './histwars';
+import './soldier';
 import type { GameState } from './types';
 import { createNewGame, SAVE_VERSION, type NewGameOptions } from './newgame';
 import { endMonth } from './turn';
@@ -32,6 +34,7 @@ export function migrate(raw: unknown): GameState {
     s.provinces = {};
     s.version = 3;
   }
+  // v4: historical wars and the soldier's path add only optional fields (War.hist, player.soldier, player.decorations)
   s.version = SAVE_VERSION;
   return s;
 }

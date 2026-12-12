@@ -4,7 +4,7 @@
 export type Faction = 'optimates' | 'populares' | 'moderates';
 export type Gender = 'm' | 'f';
 export type StatKey = 'oratory' | 'martial' | 'intrigue' | 'stewardship' | 'learning';
-export type Background = 'patrician' | 'nobilis' | 'novus' | 'plebs';
+export type Background = 'patrician' | 'nobilis' | 'novus' | 'plebs' | 'miles';
 export type Era = 'republic' | 'crisis' | 'civil_war' | 'principate';
 
 export type Stats = Record<StatKey, number>;
@@ -158,6 +158,32 @@ export interface War {
   commanderId?: string; // person id
   progress: number; // -100 (lost) .. 100 (won)
   severity: number; // 1-3
+  /** a historical war (data/histwars.ts) and the chapter it has reached */
+  hist?: string;
+  chapter?: number;
+  /** absolute month of the last chapter, to space them out */
+  chapterAt?: number;
+}
+
+/** Service in the ranks: the soldier's path from conscript to first spear. */
+export interface Soldier {
+  /** 0 miles … 5 primus pilus */
+  rank: number;
+  /** deeds noticed by officers; drives promotion */
+  renown: number;
+  /** what your centurion and the general think of you, 0-100 */
+  regard: number;
+  /** bond with your tentmates, 0-100 */
+  bond: number;
+  province: string;
+  campaigns: number;
+  wounds: number;
+  enlistedYear: number;
+  comrades: string[];
+  /** absolute month of the last engagement */
+  lastFight: number;
+  /** the general you served best, who may become your patron */
+  patronId?: string;
 }
 
 export interface Law {
@@ -286,6 +312,9 @@ export interface PlayerState {
   standing: Record<Faction, number>;
   trial?: Trial;
   triumphs: number;
+  /** military decorations: civica, muralis, armillae, phalerae, graminea */
+  decorations?: string[];
+  soldier?: Soldier;
   lastStudy: Partial<Record<StatKey, number>>;
 }
 

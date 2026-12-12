@@ -5,6 +5,48 @@ import { PROVINCES } from '../data/world';
 import { provState, prosperityWord } from '../engine/provstate';
 import { armyModifier, avgStrength, avgVeterans, inWinterQuarters, isWinter } from '../engine/campaign';
 import { shortName, signed, yearLabel } from '../engine/util';
+import { CAMPAIGNS_FOR, promotionBlock, RENOWN_FOR, SOLDIER_RANKS } from '../engine/soldier';
+import { currentChapter } from '../engine/histwars';
+import { HIST_BY_ID } from '../data/histwars';
+import type { War } from '../engine/types';
+
+/** The great war's title and the chapter it has reached */
+export function warStory(war: War): string {
+  if (!war.hist) return '';
+  const def = HIST_BY_ID[war.hist];
+  const ch = currentChapter(war);
+  return `${def.title}, chapter ${(war.chapter ?? 0) + 1} of ${def.chapters.length}${ch ? `: ${ch.title} lies ahead` : ''}`;
+}
+
+function SoldierPanel({ s }: { s: GameState }) {
+  const sol = s.player.soldier!;
+  const pc = s.people[s.playerId];
+  const war = s.world.wars.find((w) => w.province === sol.province);
+  const next = sol.rank < 5 ? SOLDIER_RANKS[sol.rank + 1] : undefined;
+  const block = promotionBlock(s);
+  return (
+    <div class="card hl province-panel soldier-panel">
+      <div class="spread"><h3 style={{ margin: 0 }}>{SOLDIER_RANKS[sol.rank].name} <span class="small muted">· {PROVINCES[sol.province]?.name}</span></h3><span class="small muted">enlisted {yearLabel(sol.enlistedYear)} · {sol.campaigns} campaign{sol.campaigns === 1 ? '' : 's'} · pay {SOLDIER_RANKS[sol.rank].pay} denarii a month</span></div>
+      <div class="ranks">{SOLDIER_RANKS.map((r, i) => <span key={r.name} class={i < sol.rank ? 'done' : i === sol.rank ? 'now' : ''} title={r.title}>{r.name}</span>)}</div>
+      <div class="grid2">
+        <div>
+          {next && <Meter label={`Renown (next: ${next.name} at ${RENOWN_FOR[sol.rank + 1]})`} value={Math.min(100, (sol.renown / RENOWN_FOR[sol.rank + 1]) * 100)} shown={`${sol.renown}`} tip="Deeds your officers have noticed. Pressing forward and volunteering earn it fastest." />}
+          <Meter label="Officers' regard" value={sol.regard} tip={`Your centurion's and the general's opinion. Promotion needs ${sol.rank + 1 >= 3 ? 50 : 35}. Drill raises it.`} />
+          <Meter label="Bond with your tentmates" value={sol.bond} tip="Your comrades cover your back in battle, and become clients and canvassers when you go home." />
+          <Meter label="Health" value={pc.health} tip="Wounds heal in camp, 2 a month. Below 35, pressing forward can kill you: the odds will say so." />
+        </div>
+        <div class="small">
+          <div><b>Promotion:</b> {next ? (block ? <span class="muted">{block}</span> : <span class="good">your name is before the officers</span>) : 'you are first spear of the legion'}</div>
+          {next && <div class="muted">Seniority for {next.name}: {CAMPAIGNS_FOR[sol.rank + 1]} campaign{CAMPAIGNS_FOR[sol.rank + 1] === 1 ? '' : 's'}</div>}
+          <div><b>Tentmates:</b> {sol.comrades.join('; ')}</div>
+          <div><b>The war:</b> {war ? <><span class="bad">{war.name}</span>{war.hist ? ` · ${warStory(war)}` : ''}</> : <span class="muted">none here; the legion waits for orders</span>}</div>
+          <div><b>Wounds taken:</b> {sol.wounds}</div>
+          <div class="muted">After 6 campaigns, or as first spear, you may take your discharge: money, land, your comrades as clients, and equestrian rank for a primus pilus.</div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 const EDICTS: Record<string, string> = {
   publicani: 'Friendly to the publicani (gifts monthly; the province suffers)',
@@ -15,6 +57,7 @@ const EDICTS: Record<string, string> = {
 export function ProvincePanel({ s }: { s: GameState }) {
   const cmd = s.player.command;
   const sp = s.player.staffPost;
+  if (s.player.soldier) return <SoldierPanel s={s} />;
   if (sp) {
     const g = s.people[sp.governorId];
     const ps = provState(s, sp.province);
@@ -54,7 +97,7 @@ export function ProvincePanel({ s }: { s: GameState }) {
       </div>
       {(war || (cmd.roster && cmd.roster.length > 0)) && (
         <div style={{ marginTop: 8 }}>
-          <h4 style={{ margin: '4px 0' }}>The army {war ? <span class="small bad">· at war with {war.name} (war {Math.round(war.progress)}/100)</span> : <span class="small muted">· at peace</span>}</h4>
+          <h4 style={{ margin: '4px 0' }}>The army {war ? <span class="small bad">· at war with {war.name} (war {Math.round(war.progress)}/100){war.hist ? ` · ${warStory(war)}` : ''}</span> : <span class="small muted">· at peace</span>}</h4>
           {c && war && (
             <div class="grid2">
               <div>

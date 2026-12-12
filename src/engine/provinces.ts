@@ -234,7 +234,7 @@ ACTIONS.push(
   {
     id: 'seek_staff_post', name: 'Join a Governor’s Staff', category: 'politics',
     desc: 'Ask one of this year’s governors to take you with him as a legate. Learn war and government at a great man’s side — and share his glory, or his guilt.',
-    visible: (s) => !s.player.command && !s.player.staffPost && !player(s).currentOffice && !player(s).exiled && age(s, player(s)) >= 22 && s.era !== 'civil_war',
+    visible: (s) => !s.player.command && !s.player.staffPost && !s.player.soldier && !player(s).currentOffice && !player(s).exiled && age(s, player(s)) >= 22 && s.era !== 'civil_war',
     blocked: (s) => (s.player.candidacy ? 'Not while you are standing for office.' : Object.keys(npcGovernors(s)).length === 0 ? 'No governors are going out this year.' : null),
     arg: {
       kind: 'person', label: 'Whose staff will you ask to join?',

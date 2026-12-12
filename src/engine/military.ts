@@ -47,11 +47,14 @@ export function monthlyWars(s: GameState): void {
     const playerHere = cmd && cmd.province === war.province;
     if (!playerHere) {
       const drift = (w.militaryStrength - war.enemyStrength) / 12 + gauss(s) * 7 + 1.5;
-      war.progress += drift;
+      // a great war moves mostly through its chapters (histwars.ts)
+      war.progress += war.hist ? drift * 0.5 : drift;
     } else {
       // enemy pressure if the player sits idle
       war.progress -= war.enemyStrength / 40;
     }
+    // a great war can only be won in its last chapter
+    if (war.hist) war.progress = Math.min(90, war.progress);
     if (war.progress >= 100) endWar(s, war, true);
     else if (war.progress <= -100) endWar(s, war, false);
   }
@@ -60,7 +63,7 @@ export function monthlyWars(s: GameState): void {
   if (strain > 4) w.stability = clamp(w.stability - 0.3, 0, 100);
 }
 
-function endWar(s: GameState, war: War, won: boolean): void {
+export function endWar(s: GameState, war: War, won: boolean): void {
   const w = s.world;
   w.wars = w.wars.filter((x) => x !== war);
   const prov = PROVINCES[war.province];

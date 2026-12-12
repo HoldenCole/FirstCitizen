@@ -255,3 +255,10 @@ details summary { cursor: pointer; }
 .province-panel > summary::-webkit-details-marker { display: none; }
 .province-panel > summary::after { content: '▾'; margin-left: 6px; color: var(--ink-soft); }
 .province-panel:not([open]) > summary::after { content: '▸'; }
+
+/* the soldier's ladder of ranks */
+.soldier-panel .ranks { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0; }
+.soldier-panel .ranks span { font-size: 12px; padding: 2px 8px; border-radius: 10px; border: 1px solid var(--line, #c9b98f); color: var(--ink-soft); }
+.soldier-panel .ranks span.done { background: rgba(120, 100, 40, 0.12); color: inherit; }
+.soldier-panel .ranks span.now { background: var(--gold, #b8860b); border-color: var(--gold, #b8860b); color: #fff; font-weight: 600; }
+.decorations .tag { margin-right: 4px; }

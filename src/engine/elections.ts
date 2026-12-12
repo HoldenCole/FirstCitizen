@@ -22,6 +22,7 @@ export function eligibility(s: GameState, p: Person, office: string, electionYea
   if (!p.alive || p.gender !== 'm') reasons.push('Only living Roman men may stand.');
   if (p.exiled) reasons.push('You are in exile.');
   if (p.id === s.playerId && s.player.staffPost) reasons.push('You are serving abroad on a governor\'s staff.');
+  if (p.id === s.playerId && s.player.soldier) reasons.push('You are serving in the ranks of the legions.');
   const fam = s.families[p.familyId];
   const minAge = def.minAge - (fam.patrician && office !== 'military_tribune' ? 2 : 0);
   if (ageInYear(p, termYear) < minAge) reasons.push(`Minimum age ${minAge}${fam.patrician && office !== 'military_tribune' ? ' (patrician)' : ''}.`);
@@ -111,6 +112,9 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     const patronOf = Object.values(s.provinces ?? {}).filter((x) => x.patron).length;
     if (patronOf) parts.push([`Your provincial clients (${patronOf} province${patronOf > 1 ? 's' : ''})`, Math.min(6, patronOf * 2)]);
     if (s.sflags.leaderOf) parts.push([`Leader of the ${s.sflags.leaderOf}`, 3]);
+    const decs = s.player.decorations?.length ?? 0;
+    if (decs) parts.push([`Decorations for valour (${decs})`, Math.min(8, decs * 2)]);
+    if (s.flags.veteran) parts.push(['Your old comrades of the legion canvass the centuries', def.assembly === 'centuriate' ? 5 : 3]);
     const games = s.flags.gamesYear !== undefined && s.year - s.flags.gamesYear <= 6 ? Math.round(Math.min(10, s.flags.gamesScale ?? 0)) : 0;
     if (games > 0 && office !== 'aedile') parts.push(['The people remember your games', games]);
     if (s.flags.rivalOpposed === s.year && s.sflags.nemesis) parts.push([`The ${s.families[s.sflags.nemesis]?.nomen ?? 'rival'} back your opponent`, -6]);
