@@ -1,0 +1,218 @@
+// The household: skilled slaves and freedmen, Vestal daughters, the matrons' network, and the coming
+// of age of sons. (Pure helpers live in householdState.ts.)
+import type { GameState, Person, ServantRole } from './types';
+import { EVENTS, type EventDef } from './events';
+import { ACTIONS } from './actions';
+import { chance, clamp, pick, randInt } from './rng';
+import { addOpinion, addRelation, age, fullName, log, newId, player, playerFamilyMembers, shortName, stat, yearLabel } from './util';
+import { ROLES, SERVANT_NAMES, household, isVestal, servant } from './householdState';
+import { absMonth } from './courts';
+import { nemesis } from './houses';
+import { pax, pietas } from './religion';
+import { killPerson } from './family';
+import * as fx from './effects';
+
+const daughters = (s: GameState) => playerFamilyMembers(s).filter((p) => p.gender === 'f' && p.fatherId === s.playerId && p.alive);
+const vestalOf = (s: GameState) => playerFamilyMembers(s).find((p) => isVestal(s, p));
+const wife = (s: GameState): Person | undefined => { const id = player(s).spouseId; const w = id ? s.people[id] : undefined; return w?.alive ? w : undefined; };
+
+export function householdMonthly(s: GameState): void {
+  if (s.gameOver || s.player.soldier) return;
+  const pc = player(s);
+  const now = absMonth(s);
+  // loyalty drifts toward what the master deserves
+  for (const x of household(s)) x.loyalty = clamp(x.loyalty + ((x.freed ? 70 : 55) - x.loyalty) * 0.03, 0, 100);
+  const doc = servant(s, 'medicus');
+  if (doc) pc.health = clamp(pc.health + doc.skill * 0.05, 0, 100);
+  const sec = servant(s, 'scriba');
+  if (sec) s.player.influence += sec.skill >= 7 ? 2 : 1;
+  const stew = servant(s, 'dispensator');
+  if (stew && stew.loyalty < 40 && chance(s, 0.04) && !s.pending.some((e) => e.eventId === 'steward_theft')) s.pending.push({ eventId: 'steward_theft', ctx: { id: stew.id } });
+  const rich = household(s).find((x) => x.freed && x.skill >= 6);
+  if (rich && chance(s, 0.015)) s.pending.push({ eventId: 'freedman_fortune', ctx: { id: rich.id } });
+  const slave = household(s).find((x) => !x.freed && x.loyalty < 30);
+  if (slave && chance(s, 0.03)) s.pending.push({ eventId: 'slave_runs', ctx: { id: slave.id } });
+  // the Pontifex Maximus takes a Vestal by lot, from the daughters of good houses
+  const fam = s.families[s.playerFamilyId];
+  if (!vestalOf(s) && (fam.patrician || fam.prestige >= 30) && s.player.inRome && chance(s, 0.012)) {
+    const girl = daughters(s).find((d) => { const a = age(s, d); return a >= 6 && a <= 10 && !d.betrothedTo && d.vestal === undefined; });
+    if (girl) s.pending.push({ eventId: 'vestal_lot', ctx: { id: girl.id } });
+  }
+  const v = vestalOf(s);
+  if (v && chance(s, 0.0015)) s.pending.push({ eventId: 'vestal_accused', ctx: { id: v.id } });
+  if (v && s.year - v.vestal! === 29 && s.month === 11) log(s, `${fullName(v)} completes thirty years in the service of Vesta. She is free to leave the House of the Vestals, and to marry.`, 'family');
+  // the matrons
+  const w = wife(s);
+  if (w && s.player.inRome && chance(s, 0.02) && now - (s.flags.matronAt ?? -1e6) > 18) {
+    s.flags.matronAt = now;
+    s.pending.push({ eventId: pick(s, ['matrons_intelligence', 'matrons_appeal']), ctx: { id: w.id } });
+  }
+  // sons come of age
+  for (const son of playerFamilyMembers(s)) {
+    if (son.gender !== 'm' || son.id === s.playerId || son.fatherId !== s.playerId || !son.alive) continue;
+    if (age(s, son) === 16 && s.month === son.birthMonth && !s.flags[`toga_${son.id}`]) {
+      s.flags[`toga_${son.id}`] = 1;
+      s.pending.push({ eventId: 'son_toga', ctx: { id: son.id } });
+    }
+  }
+}
+
+const sv = (s: GameState, c: Record<string, unknown>) => household(s).find((x) => x.id === c.id);
+const kin = (s: GameState, c: Record<string, unknown>) => s.people[String(c.id)];
+
+const EV: Record<string, EventDef> = {
+  vestal_lot: {
+    id: 'vestal_lot', image: '🔥', title: () => 'The Lot of Vesta',
+    valid: (s, c) => !!kin(s, c)?.alive && !vestalOf(s),
+    text: (s, c) => `A Vestal has died, and the Pontifex Maximus has drawn the lots among twenty girls of good family. He comes to your house himself, takes ${kin(s, c).nomen} by the hand, and says the old words: "I take you, Amata." She is ${age(s, kin(s, c))}. She will serve the goddess thirty years, keep the sacred fire, and be the most honoured woman in Rome — and she will not marry while she serves.`,
+    options: [
+      { label: 'Give her to the goddess.', hint: () => 'Family prestige +6, peace with the gods +4, pietas +5. She can intercede for you once every five years',
+        effect: (s, c) => { const d = kin(s, c); d.vestal = s.year; s.families[s.playerFamilyId].prestige += 6; s.player.houseHistory.push(`${yearLabel(s.year)}: ${fullName(d)} was taken as a Vestal Virgin.`); log(s, `${fullName(d)} enters the House of the Vestals.`, 'family'); return fx.join('Family prestige +6', pax(s, 4), pietas(s, 5)); } },
+      { label: 'Plead that she is promised, or sickly. Find a way out.', hint: () => 'Pietas −6; the Pontifex Maximus is not pleased (if he is a man, his opinion −10)',
+        effect: (s) => { const pm = s.magistrates.pontifex_maximus?.[0]; if (pm && s.people[pm] && pm !== s.playerId) addOpinion(s.people[pm], -10); return fx.join('Another girl is taken', pietas(s, -6)); } },
+    ],
+  },
+  vestal_accused: {
+    id: 'vestal_accused', image: '⚖️', title: () => 'A Vestal Accused',
+    valid: (s, c) => !!kin(s, c) && isVestal(s, kin(s, c)),
+    text: (s, c) => `The sacred fire went out in the temple of Vesta, and the city wants to know why. A slave has sworn that ${kin(s, c).nomen} broke her vow of chastity. If the pontiffs find her guilty, she will be walled up alive in a chamber under the Colline Gate, with a lamp and a loaf of bread. Her lover will be flogged to death in the Comitium.`,
+    options: [
+      { label: 'Defend her before the pontiffs yourself.', hint: (s) => `${Math.round(clamp(0.45 + stat(player(s), 'oratory') / 50, 0, 0.9) * 100)}% to clear her (oratory)`,
+        effect: (s, c) => {
+          const d = kin(s, c);
+          if (chance(s, clamp(0.45 + stat(player(s), 'oratory') / 50, 0, 0.9))) return fx.join(`${d.nomen} is acquitted; the slave is crucified for perjury`, fx.dignitas(s, 10), pietas(s, 2));
+          killPerson(s, d, ', buried alive under the Colline Gate');
+          s.families[s.playerFamilyId].prestige -= 15;
+          s.player.houseHistory.push(`${yearLabel(s.year)}: ${fullName(d)}, a Vestal, was condemned and buried alive.`);
+          return fx.join('The pontiffs condemn her. The procession to the Colline Gate passes in silence', 'Family prestige −15', fx.stress(s, 25), fx.dignitas(s, -20));
+        } },
+      { label: 'Hire the best advocate in Rome.', hint: (s) => `75% to clear her. Costs 10,000${s.player.money < 10_000 ? ' (you cannot afford it)' : ''}`,
+        blocked: (s) => (s.player.money < 10_000 ? 'You cannot afford it.' : null),
+        effect: (s, c) => {
+          const d = kin(s, c);
+          const m = fx.money(s, -10_000);
+          if (chance(s, 0.75)) return fx.join(m, `${d.nomen} is acquitted`);
+          killPerson(s, d, ', buried alive under the Colline Gate');
+          s.families[s.playerFamilyId].prestige -= 15;
+          return fx.join(m, 'The pontiffs condemn her despite everything', 'Family prestige −15', fx.stress(s, 25));
+        } },
+    ],
+  },
+  steward_theft: {
+    id: 'steward_theft', image: '🧾', title: () => 'The Accounts Do Not Add Up',
+    valid: (s, c) => !!sv(s, c),
+    text: (s, c) => `Your steward ${sv(s, c)!.name} has been keeping two sets of books. The difference, as far as you can tell, comes to about ${Math.round(3000 + sv(s, c)!.skill * 600).toLocaleString()} denarii.`,
+    options: [
+      { label: 'Sell him to the mines.', hint: () => 'He is gone; the household is frightened (loyalty −10)',
+        effect: (s, c) => { const x = sv(s, c)!; s.player.household = household(s).filter((y) => y !== x); for (const y of household(s)) y.loyalty -= 10; return fx.join(`${x.name} goes to the silver mines of Spain`, fx.money(s, -Math.round(3000 + x.skill * 600)), 'Household loyalty −10'); } },
+      { label: 'Forgive him, and watch him.', hint: () => 'His loyalty +25',
+        effect: (s, c) => { const x = sv(s, c)!; x.loyalty += 25; return fx.join(fx.money(s, -Math.round(3000 + x.skill * 600)), `${x.name} weeps and swears by every god. Loyalty +25`); } },
+    ],
+  },
+  freedman_fortune: {
+    id: 'freedman_fortune', image: '💰', title: () => 'Your Freedman Prospers',
+    valid: (s, c) => !!sv(s, c),
+    text: (s, c) => `${sv(s, c)!.name}, whom you freed, has done well: a share in a grain ship, a bakery on the Aventine, a warehouse at Ostia. By law and custom he owes you respect and service, and he has come to pay it.`,
+    options: [
+      { label: 'Accept his gift graciously.', effect: (s, c) => fx.join(fx.money(s, 1500 + sv(s, c)!.skill * 400), fx.clients(s, 3)) },
+      { label: 'Ask him to invest it in your name instead.', hint: () => 'A risk: two in three it doubles', effect: (s, c) => (chance(s, 0.66) ? fx.money(s, (1500 + sv(s, c)!.skill * 400) * 2) : 'The ship goes down off Sardinia. Nothing comes of it.') },
+    ],
+  },
+  slave_runs: {
+    id: 'slave_runs', image: '🏃', title: () => 'A Runaway',
+    valid: (s, c) => !!sv(s, c),
+    text: (s, c) => `${sv(s, c)!.name} has run away in the night with a purse and your second-best cloak. The slave-catchers (fugitivarii) say they can find him, for a price.`,
+    options: [
+      { label: 'Pay the slave-catchers.', hint: () => '70% he is brought back; costs 800', effect: (s, c) => { const x = sv(s, c)!; const m = fx.money(s, -800); if (chance(s, 0.7)) { x.loyalty = 35; return fx.join(m, `${x.name} is brought back in chains`); } s.player.household = household(s).filter((y) => y !== x); return fx.join(m, 'He is never found'); } },
+      { label: 'Let him go.', effect: (s, c) => { const x = sv(s, c)!; s.player.household = household(s).filter((y) => y !== x); return `${x.name} is gone.`; } },
+    ],
+  },
+  matrons_intelligence: {
+    id: 'matrons_intelligence', image: '🏺', title: () => 'What the Matrons Know',
+    valid: (s, c) => !!kin(s, c)?.alive,
+    text: (s, c) => { const f = nemesis(s); return `${kin(s, c).nomen} comes back from a dinner of senators' wives with news. ${f ? `The wife of a Senator of the ${f.nomen} let slip that her husband's house is short of money, and meaning to borrow from the moneylenders on the Janus arch.` : 'Two of the great houses are quietly arranging a marriage, and a third is furious about it.'}`; },
+    options: [
+      { label: 'Use it.', hint: (s) => (nemesis(s) ? 'Your rivals\' relation −5 (they feel it), your influence +6' : 'Influence +6'),
+        effect: (s) => { const f = nemesis(s); if (f) addRelation(s, f.id, -5); return fx.join(fx.influence(s, 6), f ? `You let the moneylenders know. The ${f.nomen}: relation −5` : ''); } },
+      { label: 'Thank her, and send her rival a gift.', hint: () => 'Wife\'s opinion +10; influence +2', effect: (s, c) => { addOpinion(kin(s, c), 10); return fx.join(fx.influence(s, 2), `${kin(s, c).nomen}'s opinion +10`); } },
+    ],
+  },
+  matrons_appeal: {
+    id: 'matrons_appeal', image: '🏺', title: () => 'The Matrons Want Something',
+    valid: (s, c) => !!kin(s, c)?.alive,
+    text: (s, c) => `The matrons of Rome, ${kin(s, c).nomen} among them, are raising money for a new temple of Pudicitia (Chastity) and a shrine for the women's goddess, Bona Dea. They expect the husbands of the committee to pay.`,
+    options: [
+      { label: 'Pay handsomely.', hint: () => 'Costs 3,000; popularity +3, pietas +3, wife\'s opinion +10', effect: (s, c) => { addOpinion(kin(s, c), 10); return fx.join(fx.money(s, -3000), fx.popularity(s, 3), pietas(s, 3)); } },
+      { label: 'Give the minimum.', hint: () => 'Costs 500; wife\'s opinion −10', effect: (s, c) => { addOpinion(kin(s, c), -10); return fx.join(fx.money(s, -500), `${kin(s, c).nomen} is embarrassed before her friends. Opinion −10`); } },
+    ],
+  },
+  son_toga: {
+    id: 'son_toga', image: '👦', title: (s, c) => `${kin(s, c)?.praenomen ?? 'Your son'} Comes of Age`,
+    valid: (s, c) => !!kin(s, c)?.alive,
+    text: (s, c) => `At the Liberalia in March, ${fullName(kin(s, c))} puts on the plain white toga of a man, and you lead him to the Forum with your clients and enrol him in his tribe. Now his real education begins. A Roman learns by following a great man for a year.`,
+    options: [
+      { label: 'Apprentice him to the greatest advocate in Rome (tirocinium fori).', hint: () => 'Oratory +2, learning +1', effect: (s, c) => { const k = kin(s, c); k.stats.oratory += 2; k.stats.learning += 1; return `${k.praenomen} follows the advocate to every trial and every meeting of the Senate. Oratory +2, learning +1.`; } },
+      { label: 'Send him to a general\'s staff, to learn war as his tent-companion.', hint: () => 'Martial +2, stewardship +1', effect: (s, c) => { const k = kin(s, c); k.stats.martial += 2; k.stats.stewardship += 1; return `${k.praenomen} rides with the general and comes home brown and hard. Martial +2, stewardship +1.`; } },
+      { label: 'Send him to study in Athens and Rhodes.', hint: (s) => `Learning +2, oratory +2. Costs 6,000${s.player.money < 6000 ? ' (you cannot afford it)' : ''}`, blocked: (s) => (s.player.money < 6000 ? 'You cannot afford it.' : null),
+        effect: (s, c) => { const k = kin(s, c); k.stats.learning += 2; k.stats.oratory += 2; return fx.join(fx.money(s, -6000), `${k.praenomen} hears the philosophers of the Academy and declaims before the old masters of Rhodes. Learning +2, oratory +2`); } },
+    ],
+  },
+};
+Object.assign(EVENTS, EV);
+
+const ROLE_IDS = Object.keys(ROLES) as ServantRole[];
+
+ACTIONS.push(
+  {
+    id: 'buy_servant', name: 'Buy a Skilled Slave', category: 'self',
+    desc: 'The dealers by the temple of Castor sell educated slaves from the East, with a placard round the neck listing their skills. Skill varies; the good ones cost more.',
+    visible: (s) => !s.player.soldier && s.player.inRome,
+    blocked: (s) => (household(s).length >= 8 ? 'Your household is large enough.' : null),
+    arg: { kind: 'route', label: 'Which skill?', options: (s) => ROLE_IDS.map((r) => ({ value: r, label: `${ROLES[r].name} (${ROLES[r].latin}) — about ${ROLES[r].price.toLocaleString()}`, detail: `${ROLES[r].desc} ${ROLES[r].effect(6)} at skill 6. Skill 3–9 when bought.`, disabled: s.player.money < ROLES[r].price ? 'You cannot afford it.' : servant(s, r) ? 'You have one already.' : undefined })) },
+    run: (s, arg) => {
+      const role = arg as ServantRole;
+      const used = new Set(household(s).map((x) => x.name));
+      const x = { id: newId(s, 'sv'), name: pick(s, SERVANT_NAMES.filter((n) => !used.has(n))), role, skill: randInt(s, 3, 9), loyalty: 50, freed: false, since: absMonth(s) };
+      (s.player.household ??= []).push(x);
+      return fx.join(`You buy ${x.name}, a ${ROLES[role].name.toLowerCase()} (skill ${x.skill}/10)`, fx.money(s, -ROLES[role].price), ROLES[role].effect(x.skill));
+    },
+  },
+  {
+    id: 'free_servant', name: 'Free a Slave (manumissio)', category: 'self',
+    desc: 'Free a loyal slave before the praetor. He takes your name, stays in your service as a freedman, owes you lifelong duty, and his sons will be citizens.',
+    visible: (s) => household(s).some((x) => !x.freed),
+    arg: { kind: 'route', label: 'Whom?', options: (s) => household(s).filter((x) => !x.freed).map((x) => ({ value: x.id, label: `${x.name}, ${ROLES[x.role].name.toLowerCase()}`, detail: `Skill ${x.skill}, loyalty ${Math.round(x.loyalty)}. Costs a 5% tax on his value.` })) },
+    run: (s, arg) => {
+      const x = household(s).find((y) => y.id === arg)!;
+      const pc = player(s);
+      x.freed = true;
+      x.loyalty = clamp(x.loyalty + 30, 0, 100);
+      const old = x.name;
+      x.name = `${pc.praenomen} ${pc.nomen} ${old}`;
+      for (const y of household(s)) if (!y.freed) y.loyalty = clamp(y.loyalty + 5, 0, 100);
+      return fx.join(`${old} is free: ${x.name}, your freedman. Loyalty +30; the other slaves take heart (+5)`, fx.money(s, -Math.round(ROLES[x.role].price * 0.05)), fx.clients(s, 4));
+    },
+  },
+  {
+    id: 'vestal_intercede', name: 'Ask the Vestal for Her Intercession', category: 'social',
+    desc: 'A Vestal could ask anything of anyone: Sulla spared the young Caesar at the Vestals\' plea. Your daughter will use her influence for you, once in a while.',
+    visible: (s) => !!vestalOf(s),
+    blocked: (s) => (absMonth(s) - (s.flags.vestalAskedAt ?? -1e6) < 60 ? 'She cannot ask again so soon.' : null),
+    arg: { kind: 'route', label: 'What will she ask?', options: (s) => {
+      const f = nemesis(s);
+      const pr = s.era === 'principate' && s.princepsId && s.princepsId !== s.playerId ? s.people[s.princepsId] : undefined;
+      return [
+        { value: 'feud', label: 'Reconcile your enemies', detail: f ? `The ${f.nomen}: relation +25.` : 'You have no feud to end.', disabled: f ? undefined : 'No feud.' },
+        { value: 'princeps', label: 'Soften the Princeps', detail: pr ? `${shortName(pr)}'s opinion +20.` : 'There is no Princeps to ask.', disabled: pr ? undefined : 'No Princeps.' },
+        { value: 'gods', label: 'Pray for Rome at the hearth of Vesta', detail: 'Peace with the gods +10.' },
+      ];
+    } },
+    run: (s, arg) => {
+      s.flags.vestalAskedAt = absMonth(s);
+      const v = vestalOf(s)!;
+      if (arg === 'feud') { const f = nemesis(s)!; addRelation(s, f.id, 25); return `${v.nomen} visits the ${f.nomen} in her white robes and fillets. Relation +25.`; }
+      if (arg === 'princeps') { const pr = s.people[s.princepsId!]; addOpinion(pr, 20); return `${v.nomen} dines on the Palatine. ${shortName(pr)}'s opinion +20.`; }
+      return fx.join(`${v.nomen} keeps an all-night vigil at the sacred fire`, pax(s, 10));
+    },
+  },
+);

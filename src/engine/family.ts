@@ -2,6 +2,7 @@ import type { GameState, Person, StatKey } from './types';
 import { FEMALE_ORDINALS, PRAENOMINA_M, femaleName } from '../data/names';
 import { TRAITS } from '../data/traits';
 import { fameMortality } from '../data/contemporaries';
+import { medicusFactor, tutorBonus } from './householdState';
 import { chance, clamp, pick, rand, randInt } from './rng';
 import { makePerson } from './newgame';
 import { addRelation, age, fullName, log, player, playerFamilyMembers, rankOf, shortName, STAT_KEYS, yearLabel } from './util';
@@ -33,7 +34,7 @@ export function marriageCandidates(s: GameState, forId: string): Match[] {
   const standing = playerHouseStanding(s);
   const out: Match[] = [];
   for (const p of Object.values(s.people)) {
-    if (!p.alive || p.gender !== wantGender || p.spouseId || p.betrothedTo || p.exiled) continue;
+    if (!p.alive || p.gender !== wantGender || p.spouseId || p.betrothedTo || p.exiled || p.vestal !== undefined) continue;
     const fam = s.families[p.familyId];
     if (fam.isPlayer) continue;
     const a = age(s, p);
@@ -156,7 +157,10 @@ export function educationTick(s: GameState): void {
     const a = age(s, c);
     if (a < 6 || a > 17 || c.id === s.playerId) continue;
     const focus: StatKey = c.education ?? pick(s, STAT_KEYS);
-    c.stats[focus] = clamp(c.stats[focus] + randInt(s, 1, 2), 0, 25);
+    c.stats[focus] = clamp(c.stats[focus] + randInt(s, 1, 2) + (a >= 7 ? tutorBonus(s) : 0), 0, 25);
+    // the grammaticus teaches letters; the rhetor, speaking
+    if (a >= 12 && a < 15 && chance(s, 0.5)) c.stats.learning = clamp(c.stats.learning + 1, 0, 25);
+    if (a >= 15 && c.gender === 'm' && chance(s, 0.5)) c.stats.oratory = clamp(c.stats.oratory + 1, 0, 25);
     if (chance(s, 0.3)) {
       const other = pick(s, STAT_KEYS);
       c.stats[other] = clamp(c.stats[other] + 1, 0, 25);
@@ -170,6 +174,7 @@ export function mortality(s: GameState, p: Person): number {
   base *= 1 + (60 - p.health) / 60;
   for (const t of p.traits) base *= 1 - (TRAITS[t]?.health ?? 0) / 20;
   base *= fameMortality(s, p);
+  if (s.families[p.familyId]?.isPlayer) base *= medicusFactor(s);
   return clamp(base, 0.001, 0.6);
 }
 

@@ -43,6 +43,8 @@ export interface Person {
   betrothedTo?: string;
   /** a real man of the age (data/contemporaries.ts key) */
   hist?: string;
+  /** a Vestal Virgin since this year (thirty years of service) */
+  vestal?: number;
 }
 
 export interface OfficeRecord {
@@ -313,6 +315,21 @@ export interface Trial {
   prepared: number; // player preparation
 }
 
+export type ServantRole = 'vilicus' | 'dispensator' | 'medicus' | 'scriba' | 'paedagogus';
+
+/** A skilled slave or freedman of the household. */
+export interface Servant {
+  id: string;
+  name: string;
+  role: ServantRole;
+  /** 1..10 */
+  skill: number;
+  /** 0..100 */
+  loyalty: number;
+  freed: boolean;
+  since: number;
+}
+
 export interface PlayerState {
   money: number;
   influence: number;
@@ -346,6 +363,8 @@ export interface PlayerState {
   decorations?: string[];
   soldier?: Soldier;
   lastStudy: Partial<Record<StatKey, number>>;
+  /** skilled slaves and freedmen of the household (engine/householdState.ts) */
+  household?: Servant[];
 }
 
 export interface GameState {

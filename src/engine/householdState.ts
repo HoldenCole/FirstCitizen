@@ -1,0 +1,43 @@
+// The familia in the Roman sense: the slaves and freedmen who ran a great house. Pure helpers only
+// (no events), so the economy, mortality and schooling code can read them without import cycles.
+import type { GameState, Person, Servant, ServantRole } from './types';
+import { age } from './util';
+
+export interface RoleDef { name: string; latin: string; desc: string; price: number; effect: (skill: number) => string }
+
+export const ROLES: Record<ServantRole, RoleDef> = {
+  vilicus: { name: 'Bailiff', latin: 'vilicus', price: 6000, desc: 'Runs your farms and villas while you are in Rome.',
+    effect: (k) => `Estate income +${Math.round(k * 1.5)}%, and you can manage ${Math.ceil(k / 4)} more ${Math.ceil(k / 4) === 1 ? 'property' : 'properties'}` },
+  dispensator: { name: 'Steward', latin: 'dispensator', price: 8000, desc: 'Keeps the household accounts and pays the bills.',
+    effect: (k) => `Upkeep −${Math.round(k * 1.5)}%. A disloyal steward steals` },
+  medicus: { name: 'Greek Doctor', latin: 'medicus', price: 12000, desc: 'A physician trained at Alexandria or Cos, for you and your family.',
+    effect: (k) => `Your health +${(k * 0.05).toFixed(2)} a month; deaths in your family ${Math.round(k * 2.5)}% less likely` },
+  scriba: { name: 'Secretary', latin: 'a manu', price: 5000, desc: 'Takes your letters in shorthand and keeps your correspondence moving.',
+    effect: (k) => `Influence +${k >= 7 ? 2 : 1} a month` },
+  paedagogus: { name: 'Greek Tutor', latin: 'paedagogus', price: 7000, desc: 'Teaches your children Greek, Homer and their letters.',
+    effect: (k) => `Children's schooling +${k >= 6 ? 2 : 1} a year in their chosen subject` },
+};
+
+export const SERVANT_NAMES = ['Tiro', 'Eros', 'Philemon', 'Diodotus', 'Alexion', 'Dionysius', 'Hermes', 'Syrus', 'Felix', 'Philotimus', 'Hilarus', 'Chrysogonus', 'Demetrius', 'Pamphilus', 'Callistus', 'Narcissus', 'Pallas', 'Zoilus', 'Menander', 'Statius', 'Acastus', 'Phaedrus', 'Antiochus', 'Epaphroditus'];
+
+export const household = (s: GameState): Servant[] => s.player.household ?? [];
+export const servant = (s: GameState, role: ServantRole): Servant | undefined => household(s).filter((x) => x.role === role).sort((a, b) => b.skill - a.skill)[0];
+const skillOf = (s: GameState, role: ServantRole) => servant(s, role)?.skill ?? 0;
+
+export const incomeBonus = (s: GameState) => 1 + skillOf(s, 'vilicus') * 0.015;
+export const capacityBonus = (s: GameState) => Math.ceil(skillOf(s, 'vilicus') / 4);
+export const upkeepFactor = (s: GameState) => 1 - skillOf(s, 'dispensator') * 0.015;
+export const medicusFactor = (s: GameState) => 1 - skillOf(s, 'medicus') * 0.025;
+export const tutorBonus = (s: GameState) => { const k = skillOf(s, 'paedagogus'); return k >= 6 ? 2 : k > 0 ? 1 : 0; };
+export const servantUpkeep = (s: GameState) => household(s).reduce((a, x) => a + (x.freed ? 60 : 30), 0);
+
+/** The stage of a child's schooling. */
+export function schoolStage(s: GameState, p: Person): string | undefined {
+  const a = age(s, p);
+  if (a < 7 || a > 17) return undefined;
+  if (a < 12) return 'with the litterator, learning letters and sums';
+  if (a < 15) return 'with the grammaticus, reading Homer and Ennius';
+  return p.gender === 'm' ? 'with the rhetor, declaiming' : 'at home, with books and the loom';
+}
+
+export const isVestal = (s: GameState, p: Person) => p.vestal !== undefined && p.alive && s.year - p.vestal < 30;

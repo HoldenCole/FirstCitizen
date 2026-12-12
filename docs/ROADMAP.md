@@ -92,9 +92,10 @@ The provinces become a second ladder beside the one in Rome. A Roman could rise 
 
 ## Phase 5 — Life, family and the household
 - [ ] Portraits (generated busts) and a family tree view
-- [ ] Wife and daughters as active characters: matrons' networks, Vestal careers, female heirs
-- [ ] Children's schooling stages (litterator, grammaticus, rhetor), Greek tutors, and coming-of-age choices
-- [ ] Freedmen and slaves as managers, plus the household budget
+- [x] Wife and daughters as active characters: the matrons' network (intelligence and appeals), Vestal daughters taken by lot, with intercession and the danger of an unchastity charge
+- [ ] Female heirs
+- [x] Children's schooling stages (litterator, grammaticus, rhetor), Greek tutors, and coming-of-age choices (the forum, a general's staff, or Athens and Rhodes)
+- [x] Freedmen and slaves as managers: bailiff, steward, doctor, secretary and tutor with real effects; manumission; theft, runaways and freedmen who prosper
 - [ ] Villas and estates that grow, specialise and appear as places
 - [ ] Alternative starts: a merchant's path (the legionary's path is in Phase 8)
 
