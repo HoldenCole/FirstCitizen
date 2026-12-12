@@ -25,7 +25,7 @@ export function householdMonthly(s: GameState): void {
   const doc = servant(s, 'medicus');
   if (doc) pc.health = clamp(pc.health + doc.skill * 0.05, 0, 100);
   const sec = servant(s, 'scriba');
-  if (sec) s.player.influence += sec.skill >= 7 ? 2 : 1;
+  if (sec && (sec.skill >= 7 || s.month % 2 === 0)) s.player.influence += 1;
   const stew = servant(s, 'dispensator');
   if (stew && stew.loyalty < 40 && chance(s, 0.04) && !s.pending.some((e) => e.eventId === 'steward_theft')) s.pending.push({ eventId: 'steward_theft', ctx: { id: stew.id } });
   const rich = household(s).find((x) => x.freed && x.skill >= 6);

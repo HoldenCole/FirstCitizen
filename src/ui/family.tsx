@@ -1,4 +1,5 @@
 import { warStory } from './province';
+import { RivalHouses } from './rivals';
 import { ROLES, household, isVestal, schoolStage } from '../engine/householdState';
 import { WorldMap } from './map';
 import { useState } from 'preact/hooks';
@@ -156,6 +157,7 @@ export function People({ s }: { s: GameState }) {
   return (
     <div>
       <Section title="The Great Houses" latin="Gentes" />
+      <RivalHouses s={s} />
       <div class="card">
         <table>
           <thead><tr><th>House</th><th>Faction</th><th>Prestige</th><th>Wealth</th><th>Relation</th><th></th></tr></thead>

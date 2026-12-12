@@ -1,0 +1,44 @@
+// Pure helpers for rival houses (no events), so elections, the Senate and courts can use them
+// without import cycles. The plans themselves run in rivals.ts.
+import type { Family, GameState, Person, RivalPlan, Rival } from './types';
+import { absMonth } from './courts';
+import { age } from './util';
+
+export interface PlanDef { name: string; verb: string; months: number; done: string }
+
+export const PLANS: Record<RivalPlan, PlanDef> = {
+  consulship: { name: 'The consulship', verb: 'canvassing the centuries for the consulship', months: 40, done: 'He stands with every client and every debtor in Rome behind him' },
+  prosecution: { name: 'Revenge in the courts', verb: 'collecting witnesses against you', months: 36, done: 'He lays a charge against you' },
+  marriage: { name: 'A marriage against you', verb: 'arranging a marriage with a great house', months: 30, done: 'A great house is bound to him, and turns against you' },
+  coalition: { name: 'A coalition in the Senate', verb: 'gathering senators to vote down whatever you propose', months: 24, done: 'His bloc will vote against your motions for a year' },
+};
+
+export const rivals = (s: GameState): Rival[] => (s.rivals ?? []).filter((r) => s.families[r.famId] && headOf(s, s.families[r.famId]));
+
+export function headOf(s: GameState, f: Family): Person | undefined {
+  return Object.values(s.people)
+    .filter((p) => p.familyId === f.id && p.alive && p.gender === 'm' && !p.exiled && age(s, p) >= 20)
+    .sort((a, b) => b.dignitas - a.dignitas)[0];
+}
+
+/** Record a grievance: a house remembers what you did. */
+export function remember(s: GameState, famId: string, what: string, tag: 'election' | 'court' | 'law' | 'insult'): void {
+  const f = s.families[famId];
+  if (!f || f.isPlayer) return;
+  const r = (s.rivals ?? []).find((x) => x.famId === famId);
+  const entry = `${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${what}`;
+  if (r) { r.memory = [...r.memory, entry].slice(-5); r.tags = [...r.tags, tag].slice(-5); }
+  else (s.sflags[`grudge_${famId}`] = `${s.sflags[`grudge_${famId}`] ? s.sflags[`grudge_${famId}`] + '|' : ''}${tag}:${entry}`.split('|').slice(-4).join('|'));
+}
+
+/** Senate support lost to rival blocs organised against the player. */
+export function rivalBlocPenalty(s: GameState): number {
+  return Object.keys(s.flags).filter((k) => k.startsWith('rivalBloc_') && s.flags[k] > absMonth(s)).length * 0.08;
+}
+
+/** Election bonus for a rival head who finished canvassing for the consulship. */
+export function rivalCanvass(s: GameState, p: Person, office: string): number {
+  const y = s.flags[`rivalConsul_${p.id}`];
+  return office === 'consul' && y !== undefined && s.year - y <= 2 ? 12 : 0;
+}
+

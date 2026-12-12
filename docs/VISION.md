@@ -28,7 +28,7 @@ This document records the analysis behind the roadmap. It is revisited after eac
 | **Family and household** | **7** (was 5) | Marriage alliances, heirs, adoption, feuds, house expectations. Phase 5 added: the household of skilled slaves and freedmen, Vestal daughters, the matrons' network, schooling stages and coming of age | No female heirs; no family tree view or portraits; villas are not places |
 | **Religion** | **6** (was 2) | A priesthood action, the Pontifex Maximus office, pious and cynical traits | No peace with the gods, no prodigies, no colleges with powers, no festivals, no cults, no imperial cult, no Christianity. **This is the weakest area, and the user named it explicitly.** |
 | **Living in the period (texture)** | **7** (was 4) | Latin terms, era text, chapter wars. Phase 12 added: 54 named contemporaries across the six start dates with real careers and deaths as strong defaults, Forum rumours, the festival calendar, era laws, dictators, masters of the horse and interregna | No city that changes (buildings, fires, temples raised); contemporaries do not yet scheme against or court you personally |
-| **NPC rivals as characters** | 4 | Feuding houses, nemesis, ambition | Rivals have no plans of their own you can see; little memory |
+| **NPC rivals as characters** | **6** (was 4) | Feuding houses, nemesis, ambition. Phase 14 added: up to two rival houses with visible plans (consulship, prosecution, marriage, coalition) that ripen and fire, memory of what you did, and a counter-move | Rivals do not yet seek commands, court the Princeps against you, or make peace on their own terms |
 | **UI and presentation** | 6 | Clean Citizen-of-Rome look, Senate hemicycle, curule chairs, map | Phase 7 items still open |
 
 ## The order to build in

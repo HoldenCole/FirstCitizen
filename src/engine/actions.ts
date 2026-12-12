@@ -1,6 +1,7 @@
 import type { GameState, StatKey } from './types';
 import { OFFICES } from '../data/offices';
 import { LAWS, lawOfAge } from '../data/laws';
+import { remember } from './rivalState';
 import { chance, clamp, rand, randInt } from './rng';
 import {
   addOpinion, addRelation, age, debtorSenators, fmtMoney, lawEnacted, log, player, rankOf, shortName, stat, STAT_NAMES, propertyValue,
@@ -292,6 +293,7 @@ export const ACTIONS: ActionDef[] = [
       scheduleTrial(s, { charge, prosecutorId: s.playerId, defendantId: p.id, playerRole: 'prosecutor', strength: evidenceAgainst(s, p) });
       addOpinion(p, -30);
       addRelation(s, p.familyId, -15);
+      remember(s, p.familyId, `you prosecuted ${shortName(p)}`, 'court');
       log(s, `You lay charges against ${shortName(p)}. The trial is set for next month.`, 'politics');
       return `You file the charge with the praetor. ${shortName(p)} is now your enemy. Prepare well: the trial is next month.`;
     },

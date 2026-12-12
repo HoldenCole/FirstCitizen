@@ -1,8 +1,10 @@
-// Rival houses with plans of their own. Up to three houses set themselves against you, each with a
+// Rival houses with plans of their own. Up to two houses set themselves against you, each with a
 // visible ambition that ripens month by month: the consulship, a prosecution, a marriage against you,
 // a coalition in the Senate. They remember what you did to them, and what they remember shapes what
 // they plan. You can see the plan coming, and spend influence to spoil it.
-import type { Family, GameState, Person, Rival, RivalPlan } from './types';
+import type { Family, GameState, Rival, RivalPlan } from './types';
+import { PLANS, headOf, remember, rivals } from './rivalState';
+export { PLANS, headOf, remember, rivals };
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { chance, clamp, pick, rand } from './rng';
@@ -10,33 +12,6 @@ import { addRelation, age, hasHeld, log, player, shortName, stat } from './util'
 import { absMonth, scheduleTrial } from './courts';
 import { nemesis } from './houses';
 import * as fx from './effects';
-
-export interface PlanDef { name: string; verb: string; months: number; done: string }
-
-export const PLANS: Record<RivalPlan, PlanDef> = {
-  consulship: { name: 'The consulship', verb: 'canvassing the centuries for the consulship', months: 24, done: 'He stands with every client and every debtor in Rome behind him' },
-  prosecution: { name: 'Revenge in the courts', verb: 'collecting witnesses against you', months: 14, done: 'He lays a charge against you' },
-  marriage: { name: 'A marriage against you', verb: 'arranging a marriage with a great house', months: 12, done: 'A great house is bound to him, and turns against you' },
-  coalition: { name: 'A coalition in the Senate', verb: 'gathering senators to vote down whatever you propose', months: 10, done: 'His bloc will vote against your motions for a year' },
-};
-
-export const rivals = (s: GameState): Rival[] => (s.rivals ?? []).filter((r) => s.families[r.famId] && headOf(s, s.families[r.famId]));
-
-export function headOf(s: GameState, f: Family): Person | undefined {
-  return Object.values(s.people)
-    .filter((p) => p.familyId === f.id && p.alive && p.gender === 'm' && !p.exiled && age(s, p) >= 20)
-    .sort((a, b) => b.dignitas - a.dignitas)[0];
-}
-
-/** Record a grievance: a house remembers what you did. */
-export function remember(s: GameState, famId: string, what: string, tag: 'election' | 'court' | 'law' | 'insult'): void {
-  const f = s.families[famId];
-  if (!f || f.isPlayer) return;
-  const r = (s.rivals ?? []).find((x) => x.famId === famId);
-  const entry = `${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${what}`;
-  if (r) { r.memory = [...r.memory, entry].slice(-5); r.tags = [...r.tags, tag].slice(-5); }
-  else (s.sflags[`grudge_${famId}`] = `${s.sflags[`grudge_${famId}`] ? s.sflags[`grudge_${famId}`] + '|' : ''}${tag}:${entry}`.split('|').slice(-4).join('|'));
-}
 
 function choosePlan(s: GameState, r: Rival): RivalPlan {
   const head = headOf(s, s.families[r.famId])!;
@@ -66,8 +41,8 @@ export function rivalsMonthly(s: GameState): void {
   const list = (s.rivals ??= []);
   // houses that have made peace, or died out, drop away
   s.rivals = list.filter((r) => { const f = s.families[r.famId]; return f && f.relation < -5 && headOf(s, f); });
-  // up to three houses that hate you, the nemesis first
-  if (s.rivals.length < 3 && s.month % 3 === 0) {
+  // up to two houses that hate you, the nemesis first
+  if (s.rivals.length < 2 && s.month % 3 === 0) {
     const nem = nemesis(s);
     const cands = Object.values(s.families)
       .filter((f) => !f.isPlayer && f.relation < -15 && !s.rivals!.some((r) => r.famId === f.id) && headOf(s, f))
@@ -81,6 +56,7 @@ export function rivalsMonthly(s: GameState): void {
   for (const r of s.rivals) {
     const f = s.families[r.famId];
     const head = headOf(s, f)!;
+    if (absMonth(s) < r.since) continue; // resting after the last blow
     const pace = 100 / PLANS[r.plan].months * (0.7 + stat(head, 'intrigue') / 25 + Math.min(0.4, -f.relation / 150));
     r.progress = clamp(r.progress + pace, 0, 100);
     if (r.progress >= 100 && !s.pending.some((e) => e.eventId === 'rival_plan_done')) {
@@ -94,7 +70,7 @@ const rivalOf = (s: GameState, famId: string) => (s.rivals ?? []).find((r) => r.
 
 function nextPlan(s: GameState, famId: string): void {
   const r = rivalOf(s, famId);
-  if (r) { r.plan = choosePlan(s, r); r.progress = 0; r.since = absMonth(s); }
+  if (r) { r.plan = choosePlan(s, r); r.progress = 0; r.since = absMonth(s) + 12; }
 }
 
 const EV: Record<string, EventDef> = {
@@ -125,7 +101,7 @@ const EV: Record<string, EventDef> = {
         } else if (plan === 'marriage') {
           const allies = Object.values(s.families).filter((x) => x.alliance && !x.isPlayer);
           const target = allies.length ? pick(s, allies) : Object.values(s.families).filter((x) => !x.isPlayer && x.id !== famId).sort((a, b) => b.prestige - a.prestige)[0];
-          if (target) { addRelation(s, target.id, -20); if (target.alliance) { target.alliance = false; delete s.flags[`alliance_${target.id}`]; } out = `The ${target.nomen} marry into the ${f.nomen}: relation −20${allies.includes(target) ? '; your alliance with them is broken' : ''}`; }
+          if (target) { addRelation(s, target.id, -12); if (target.alliance) { target.alliance = false; delete s.flags[`alliance_${target.id}`]; } out = `The ${target.nomen} marry into the ${f.nomen}: relation −12${allies.includes(target) ? '; your alliance with them is broken' : ''}`; }
         } else { s.flags[`rivalBloc_${famId}`] = absMonth(s) + 12; out = 'Your motions in the Senate lose support for a year (−8% in every bloc)'; }
         nextPlan(s, famId);
         return out;
@@ -139,17 +115,6 @@ Object.assign(EVENTS, EV);
 export function counterChance(s: GameState, r: Rival): number {
   const head = headOf(s, s.families[r.famId])!;
   return clamp(0.4 + (stat(player(s), 'intrigue') - stat(head, 'intrigue')) * 0.04, 0.1, 0.85);
-}
-
-/** Senate support lost to rival blocs organised against the player. */
-export function rivalBlocPenalty(s: GameState): number {
-  return Object.keys(s.flags).filter((k) => k.startsWith('rivalBloc_') && s.flags[k] > absMonth(s)).length * 0.08;
-}
-
-/** Election bonus for a rival head who finished canvassing for the consulship. */
-export function rivalCanvass(s: GameState, p: Person, office: string): number {
-  const y = s.flags[`rivalConsul_${p.id}`];
-  return office === 'consul' && y !== undefined && s.year - y <= 2 ? 12 : 0;
 }
 
 ACTIONS.push({

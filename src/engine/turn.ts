@@ -32,6 +32,7 @@ import { imperialMonthly, postSalary } from './imperial';
 import { contemporariesMonthly } from './contemporaries';
 import { dictatorMonthly } from './dictator';
 import { householdMonthly } from './household';
+import { rivalsMonthly } from './rivals';
 import { capacityBonus, incomeBonus, servantUpkeep, upkeepFactor } from './householdState';
 
 export interface MonthReport {
@@ -174,6 +175,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   contemporariesMonthly(s);
   dictatorMonthly(s);
   householdMonthly(s);
+  rivalsMonthly(s);
   provincesMonthly(s);
 
   // —— World drift ——
