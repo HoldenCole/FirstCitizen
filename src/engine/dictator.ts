@@ -11,6 +11,7 @@ import { giveCommand } from './military';
 import { beginCivilWar } from './era';
 import { eligibility, runElection, winChance } from './elections';
 import { figureOf } from '../data/contemporaries';
+import { contemporaries } from './contemporaries';
 import * as fx from './effects';
 
 const republic = (s: GameState) => s.era === 'republic' || s.era === 'crisis';
@@ -22,7 +23,7 @@ export function bestDictator(s: GameState): Person | undefined {
   const pool = Object.values(s.people).filter(
     (p) => p.alive && !p.exiled && p.gender === 'm' && p.id !== s.playerId && !s.families[p.familyId]?.isPlayer && hasHeld(p, 'consul'),
   );
-  const fated = pool.find((p) => figureOf(p)?.fate?.some(([o, y]) => o === 'dictator' && y === s.year));
+  const fated = contemporaries(s).filter((p) => p.alive && !p.exiled && hasHeld(p, 'consul')).find((p) => figureOf(p)?.fate?.some(([o, y]) => o === 'dictator' && y === s.year));
   if (fated) return fated;
   return pool.sort((a, b) => stat(b, 'martial') * 3 + b.dignitas / 40 - (stat(a, 'martial') * 3 + a.dignitas / 40))[0];
 }
@@ -69,7 +70,7 @@ export function dictatorMonthly(s: GameState): void {
   }
   if (!s.sflags.dictator && now - (s.flags.dictatorAt ?? -1e6) >= 36) {
     const war = worstWar(s);
-    const fatedNow = Object.values(s.people).some((p) => p.alive && figureOf(p)?.fate?.some(([o, y]) => o === 'dictator' && y === s.year));
+    const fatedNow = contemporaries(s).some((p) => p.alive && figureOf(p)?.fate?.some(([o, y]) => o === 'dictator' && y === s.year));
     const crisis = !!war || s.world.stability < 22;
     const p = (crisis ? 0.1 : 0) + (fatedNow && war ? 0.25 : 0);
     if (p > 0 && chance(s, p)) {

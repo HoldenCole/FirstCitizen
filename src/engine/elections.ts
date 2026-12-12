@@ -155,6 +155,14 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
 
 const NOISE = 7;
 
+/** Famous men of this game (seated only at the start, so cached per game). */
+const fameIdx = new WeakMap<object, string[]>();
+function eligibleFame(s: GameState): Person[] {
+  let ids = fameIdx.get(s.people);
+  if (!ids) { ids = Object.values(s.people).filter((p) => p.hist).map((p) => p.id); fameIdx.set(s.people, ids); }
+  return ids.map((id) => s.people[id]).filter(Boolean);
+}
+
 function npcCandidates(s: GameState, office: string, year: number, opts: { fill?: boolean } = {}): Person[] {
   const seats = seatsFor(s, office);
   const eligible = Object.values(s.people).filter(
@@ -165,8 +173,8 @@ function npcCandidates(s: GameState, office: string, year: number, opts: { fill?
   eligible.sort((a, b) => b.ambition + b.dignitas / 300 - (a.ambition + a.dignitas / 300));
   // Men whom history gave this office stand for it in that year, by dispensation if need be (Scipio was
   // consul at 31 without the praetorship; Marius held it five years running). They wait for it otherwise.
-  const out: Person[] = Object.values(s.people).filter(
-    (p) => p.hist && p.alive && !p.exiled && p.id !== s.playerId && !s.families[p.familyId].isPlayer && fated(p, office, year)
+  const out: Person[] = eligibleFame(s).filter(
+    (p) => p.alive && !p.exiled && p.id !== s.playerId && !s.families[p.familyId].isPlayer && fated(p, office, year)
       && !(office === 'tribune_plebs' && s.families[p.familyId].patrician) && !(office === 'censor' && !censorElectionYear(s, year)),
   );
   for (const p of eligible) {

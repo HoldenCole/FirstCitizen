@@ -77,12 +77,14 @@ export function marry(s: GameState, a: Person, b: Person, dowry: number): void {
   // Bride moves into the husband's household (in practice — marriage sine manu kept her legally in her father's family)
   if (playerSide.gender === 'm') {
     other.familyId = playerSide.familyId;
+    s.flags.famEpoch = (s.flags.famEpoch ?? 0) + 1;
     other.opinion = Math.max(other.opinion, 40);
     s.player.money += dowry;
     s.flags[`alliance_${otherFam.id}`] = 1;
   } else {
     // a daughter of the house marries out
     playerSide.familyId = other.familyId;
+    s.flags.famEpoch = (s.flags.famEpoch ?? 0) + 1;
     s.flags[`alliance_${otherFam.id}`] = 1;
     s.player.money -= Math.round(Math.max(1000, s.player.money * 0.05));
   }
@@ -99,6 +101,7 @@ export function divorce(s: GameState, personId: string): string {
   const fam = Object.values(s.families).find((f) => !f.isPlayer && femaleName(f.nomen) === b.nomen);
   if (fam) {
     b.familyId = fam.id;
+    s.flags.famEpoch = (s.flags.famEpoch ?? 0) + 1;
     fam.alliance = false;
     addRelation(s, fam.id, -35);
     delete s.flags[`alliance_${fam.id}`];
@@ -324,6 +327,7 @@ export function adopt(s: GameState, id: string): string {
   const fam = s.families[s.playerFamilyId];
   const oldNomen = p.nomen;
   p.familyId = fam.id;
+  s.flags.famEpoch = (s.flags.famEpoch ?? 0) + 1;
   p.nomen = fam.nomen;
   p.cognomen = (fam.cognomen ? fam.cognomen + ' ' : '') + oldNomen.replace(/ius$/, 'ianus');
   p.opinion = 70;

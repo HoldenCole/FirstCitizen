@@ -2,7 +2,7 @@
 // without import cycles. The plans themselves run in rivals.ts.
 import type { Family, GameState, Person, RivalPlan, Rival } from './types';
 import { absMonth } from './courts';
-import { age } from './util';
+import { age, byFamily } from './util';
 
 export interface PlanDef { name: string; verb: string; months: number; done: string }
 
@@ -16,7 +16,7 @@ export const PLANS: Record<RivalPlan, PlanDef> = {
 export const rivals = (s: GameState): Rival[] => (s.rivals ?? []).filter((r) => s.families[r.famId] && headOf(s, s.families[r.famId]));
 
 export function headOf(s: GameState, f: Family): Person | undefined {
-  return Object.values(s.people)
+  return (byFamily(s)[f.id] ?? [])
     .filter((p) => p.familyId === f.id && p.alive && p.gender === 'm' && !p.exiled && age(s, p) >= 20)
     .sort((a, b) => b.dignitas - a.dignitas)[0];
 }

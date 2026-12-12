@@ -9,8 +9,12 @@ import { killPerson } from './family';
 export { figureOf };
 
 /** The famous men of the current game, living and dead. */
+const histIndex = new WeakMap<object, string[]>();
 export function contemporaries(s: GameState): Person[] {
-  return Object.values(s.people).filter((p) => p.hist && !s.families[p.familyId]?.isPlayer);
+  // famous men are seated only at the start of a game, so their ids can be cached per game
+  let ids = histIndex.get(s.people);
+  if (!ids) { ids = Object.values(s.people).filter((p) => p.hist).map((p) => p.id); histIndex.set(s.people, ids); }
+  return ids.map((id) => s.people[id]).filter((p) => p && !s.families[p.familyId]?.isPlayer);
 }
 
 /** Deaths that history recorded: about three in four come in their year, at some month of it. */

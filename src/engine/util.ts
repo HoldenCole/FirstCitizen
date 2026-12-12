@@ -150,8 +150,33 @@ export function isAdultMale(s: GameState, p: Person): boolean {
   return p.alive && p.gender === 'm' && age(s, p) >= 16;
 }
 
+/** Living members of the player's house. Cached: the key changes whenever someone is born or created
+ *  (nextId), changes house (flags.famEpoch, bumped in family.ts), or the player's house changes. */
+const pfmCache = new WeakMap<object, { key: string; list: Person[] }>();
 export function playerFamilyMembers(s: GameState): Person[] {
-  return Object.values(s.people).filter((p) => p.familyId === s.playerFamilyId && p.alive);
+  return playerHouseAll(s).filter((p) => p.alive);
+}
+
+/** Everyone of the player's house, living and dead (cached). */
+export function playerHouseAll(s: GameState): Person[] {
+  const key = `${s.playerFamilyId}:${s.nextId}:${s.flags.famEpoch ?? 0}`;
+  const hit = pfmCache.get(s.people);
+  const all = hit && hit.key === key ? hit.list : Object.values(s.people).filter((p) => p.familyId === s.playerFamilyId);
+  if (!hit || hit.key !== key) pfmCache.set(s.people, { key, list: all });
+  return all.filter((p) => p.familyId === s.playerFamilyId);
+}
+
+/** People grouped by house, cached for the current month (rebuilt when the month or the head count changes).
+ *  Callers must still check alive/familyId: a death or adoption inside the month is not reindexed. */
+const famIndex = new WeakMap<object, { key: string; map: Record<string, Person[]> }>();
+export function byFamily(s: GameState): Record<string, Person[]> {
+  const key = `${s.year}:${s.month}`;
+  const hit = famIndex.get(s.people);
+  if (hit && hit.key === key) return hit.map;
+  const map: Record<string, Person[]> = {};
+  for (const p of Object.values(s.people)) (map[p.familyId] ??= []).push(p);
+  famIndex.set(s.people, { key, map });
+  return map;
 }
 
 export function addOpinion(p: Person, d: number): void {

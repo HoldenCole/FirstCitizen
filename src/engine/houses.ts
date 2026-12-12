@@ -5,6 +5,7 @@ import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { chance, clamp, pick, rand } from './rng';
 import { addOpinion, addRelation, age, hasHeld, log, player, shortName, stat, STAT_NAMES } from './util';
+import { byFamily } from './util';
 import { OFFICES } from '../data/offices';
 import * as fx from './effects';
 
@@ -66,7 +67,7 @@ export function nemesis(s: GameState): Family | undefined {
 }
 
 function headOf(s: GameState, f: Family): Person | undefined {
-  return Object.values(s.people)
+  return (byFamily(s)[f.id] ?? [])
     .filter((p) => p.familyId === f.id && p.alive && p.gender === 'm' && !p.exiled && age(s, p) >= 20)
     .sort((a, b) => b.dignitas - a.dignitas)[0];
 }

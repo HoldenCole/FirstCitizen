@@ -249,3 +249,11 @@ By background (careerist), the share reaching consul: patrician 80%, nobilis 100
 **Balance (SIM_N=5):** careerist 100/92/79% (consul at 45); demagogue 67/67/38; merchant 88/83/54; warlord 100/96/50; random 88/88/54. The careerist's consul rate rose above the target (67 → 79%): a secretary's influence every month made careers too easy. Halved; the rival houses of Phase 14 add pressure too.
 
 **Re-scored audit:** family 5 → 7/10. Next weakest: **NPC rivals as characters (4/10) → Phase 14.**
+
+## Round 11: Phase 14 (rival houses with plans), quality pass
+
+**Rivals (8 bot games, 30 years):** 15 rival houses formed, and 57 plans came to a head (17 prosecutions, 22 hostile marriages, 9 consular canvasses, 9 Senate blocs). That is about seven blows in a 30-year career, two of them in court.
+
+**Bugs found and fixed:**
+- The first version fired 417 plans in the same games, more than one a year: an endless run of prosecutions and broken alliances, each feeding more hatred. Plans now take two to three years, a rival rests a year after a blow, and at most two houses plot at once.
+- **Speed:** the new monthly systems doubled the time a game takes (a 50-year game: 2.9 s → 6.1 s), and the long balance test timed out. The cause was repeated scans of every person in Rome (5,400 by year 50): rival heads, famous men, the household and the honours check. Rival heads and famous men now use cached indexes, and the player's house is cached with a counter that changes whenever anyone joins or leaves it. Back to 2.9 s.

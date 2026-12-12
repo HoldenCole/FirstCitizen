@@ -1,6 +1,6 @@
 // Honours of the house: milestones checked each month and shown in the Legacy card.
 import type { GameState } from './types';
-import { age, hasHeld, log, player } from './util';
+import { age, hasHeld, log, player, playerHouseAll } from './util';
 
 export interface AchievementDef {
   id: string;
@@ -9,7 +9,7 @@ export interface AchievementDef {
   check?: (s: GameState) => boolean;
 }
 
-const anyHeld = (s: GameState, office: string) => Object.values(s.people).some((p) => p.familyId === s.playerFamilyId && hasHeld(p, office));
+const anyHeld = (s: GameState, office: string) => playerHouseAll(s).some((p) => hasHeld(p, office));
 
 export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'quaestor', name: 'The Ladder of Honours', desc: 'A man of your house holds the quaestorship.', check: (s) => anyHeld(s, 'quaestor') },
