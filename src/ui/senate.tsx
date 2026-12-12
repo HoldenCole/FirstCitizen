@@ -10,6 +10,7 @@ import { CLAUSES, clausesFor } from '../data/clauses';
 import { MONTHS } from '../data/world';
 import { debtorSenators, kinSenators, player, shortName, yearLabel, rankOf, stat } from '../engine/util';
 import { OFFICES } from '../data/offices';
+import { Magistrates, SenateSeats } from './curia';
 
 function stanceWord(v: number): string {
   return v > 0.6 ? 'strongly for' : v > 0.2 ? 'for' : v > -0.2 ? 'divided' : v > -0.6 ? 'against' : 'strongly against';
@@ -28,11 +29,7 @@ export function Senate({ s }: { s: GameState }) {
       <Section title="The Senate of Rome" latin="Senatus Populusque Romanus" />
       <div class="card">
         <div class="spread"><h3>Composition of the House</h3><span class="small muted">{total} senators</span></div>
-        <div class="hemicycle">
-          {FACTIONS.map((f) => (
-            <div class={`f-${f}`} style={{ width: `${(seats[f] / total) * 100}%` }} key={f} data-tip={factionDesc(f)}>{FACTION_NAMES[f]} {seats[f]}</div>
-          ))}
-        </div>
+        <SenateSeats s={s} />
         <div class="small" style={{ marginTop: 6 }}>
           Leaders: {FACTIONS.map((f, i) => {
             const l = factionLeader(s, f);
@@ -44,6 +41,7 @@ export function Senate({ s }: { s: GameState }) {
           Princeps Senatus: {s.senate.princepsSenatus ? shortName(s.people[s.senate.princepsSenatus]) : '—'} · Presiding consuls: {(s.magistrates.consul ?? []).map((id) => shortName(s.people[id])).join(', ') || '—'}
         </div>
       </div>
+      <Magistrates s={s} />
 
       {!pc.senator && !tribune && (
         <div class="card"><p>You are not a senator. Win the <b>quaestorship</b> (age 30) to take a seat in the Senate for life. Until then you may watch the debates from the doors of the Curia, like every ambitious young Roman.</p></div>
@@ -267,10 +265,3 @@ function MotionSupport({ s }: { s: GameState }) {
   );
 }
 
-function factionDesc(f: Faction): string {
-  return {
-    optimates: 'The "best men": defenders of senatorial authority, tradition and property.',
-    moderates: 'The pragmatic middle: equestrian interests, order, and the treasury.',
-    populares: 'Those who work through the people and the tribunes: land, grain, citizenship, reform.',
-  }[f];
-}

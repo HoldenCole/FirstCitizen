@@ -39,39 +39,55 @@ Research behind these choices is in [`research/game-design-research.md`](researc
 - [x] A Republic that decays (stability model with visible forces), crisis, civil war, crossing the Rubicon, the Principate
 - [x] About 50 events with choices, odds and cooldowns
 
-## Phase 2 — Depth in the Senate and offices (in progress)
-- [x] **Named senators in debate:** NPC speeches in order of seniority, each moving votes by oratory *(v0.3)*
-- [x] **Routine senatorial business:** embassies, temples, censures, colonies, expulsions, peace terms, prorogation and recall of your own command *(v0.3)*
-- [~] **Office-specific gameplay for each magistracy** *(v0.3: first pass)*
+## Phase 2 — Depth in the Senate and offices ✅ (v0.3–v0.4)
+- [x] **Named senators in debate:** NPC speeches in order of seniority, each moving votes by oratory
+- [x] **Routine senatorial business:** embassies, temples, censures, colonies, expulsions, peace terms, prorogation and recall of your own command
+- [x] **Office-specific gameplay**
+  - [x] Quaestor: lots for posts (urban treasury, Ostia grain, a consul's paymaster), with a swap you can try to arrange
   - [x] Aedile: Ludi Romani at three budgets, remembered at the polls; care of the city
   - [x] Praetor: edict on debts; extortion trials with bribes offered
-  - [x] Consul: set the agenda with decrees; hold a levy
+  - [x] Consul: set the agenda with decrees; hold a levy; provinces drawn by lot (swap or decline)
   - [x] Censor: lectio senatus, public contracts, naming the Princeps Senatus
-  - [ ] Quaestor: an assignment lottery (treasury, Ostia grain, or a provincial governor)
-  - [ ] Consul: assigning provinces (sortitio)
   - [ ] Pontifex Maximus: control of the calendar (intercalation to stretch or shorten terms)
-- [ ] **Law drafting:** choose clauses (land amount, colony location, beneficiaries) that change each faction's stance
-- [x] **Vote trading:** strike a bargain with a senior senator; he calls in the favour later, and broken promises are remembered *(v0.3)*
-- [x] **Senatorial lending:** senators in your debt vote with you *(v0.3)*
-- [ ] **Faction leadership:** become leader of the Optimates or Populares and direct the bloc's votes
-- [x] **Rivals with agency:** inherited enmities and blood feuds; the nemesis house backs your opponents, undermines your bills, poaches clients, plants spies; reconcile or dig for dirt *(v0.3)*
-- [x] **Families that expect honours:** the house expects you to equal your father, with shame before the masks if you are overdue *(v0.3)*
+- [x] **Law drafting:** clauses (commission, sunset, allotment size, beneficiaries) that change each faction's stance
+- [x] **Vote trading**, **senatorial lending**, **faction leadership** with a whip
+- [x] **Rivals with agency** and **families that expect honours**
 
-## Phase 3 — War, provinces, and the road to empire
-- [ ] Campaign map of the Mediterranean (SVG, AWMC data under ODbL)
-- [ ] Multi-turn campaigns: supply, sieges, winter quarters, mutiny
-- [ ] Legion roster (named legions, veterans, eagles), plus legates who are your clients and kin
-- [ ] Provincial governance minigame: tax farmers, client kings, petitions, and extortion trials when you return
-- [ ] Historical-feeling crises generated from world state: slave wars, the Social War, Mithridates, Cimbrian invasions, pirates
-- [ ] Deeper civil war: choose sides, defections, proscriptions, clemency, and an option to go into exile
+## Phase 3 — The provinces: a career abroad ⭐ next
+The provinces become a second ladder beside the one in Rome. A Roman could rise as far through his provinces as through the Forum, and the game should let you.
+
+**3a. Working your way up abroad**
+- [ ] **Military tribune → legate on a governor's staff → provincial quaestor → propraetor → proconsul → extraordinary command.** Each step offers new verbs and makes you more of a name in the province.
+- [ ] **Join a governor's staff (legatus):** ask a kinsman, ally or patron to take you with him. Earn military and administrative experience, his friendship, and a share of the spoils, or the blame.
+- [ ] **Provincial quaestor:** keep the governor's accounts. You can help him extort, or keep honest books and become a witness against him.
+- [ ] **Extraordinary commands** (pirates, an eastern king, a great revolt): a multi-year, multi-province command voted by the assembly. It brings huge glory, huge armies, and a Senate that fears you.
+- [ ] **Under the Principate:** imperial provinces governed by the Princeps' legates (*legati Augusti*) for long terms, while senatorial provinces are allotted. A favourite legate rises; a too-successful one is recalled, or proclaimed emperor by his troops.
+
+**3b. Being the governor**
+- [ ] **Provinces as places:** each has prosperity, unrest, tax yield, garrison, frontier threat, Romanisation, its cities and its leading men (named provincial notables and client kings).
+- [ ] **Arrival and your edict:** choose your staff (legates and prefects from your kin and clients), publish your provincial edict (harsh on tax-farmers or friendly to them), and set your priorities.
+- [ ] **The assize circuit (*conventus*):** a monthly docket of cases, petitions, disputes between cities, debts owed to Roman bankers, and requests for citizenship. Each choice moves prosperity, loyalty, your purse and your reputation.
+- [ ] **The tax-farmers (*publicani*):** let them squeeze the province and the equestrian order will love you, or curb them, win the province's gratitude and make enemies in Rome.
+- [ ] **Works:** roads, aqueducts, harbours, colonies and walls that permanently raise a province's prosperity and carry your name on the map.
+- [ ] **Security:** bandits, pirates, border raids, revolts and client-king intrigue. Raise auxiliaries, fortify, or campaign.
+- [ ] **Multi-turn campaigns:** marching, supply, sieges, winter quarters, mutiny, battles with tactics; a legion roster (named legions, veterans, eagles); legates who are your kin and clients.
+- [ ] **Prorogation:** lobby the Senate to extend your command, or be recalled by enemies. Your successor's arrival is an event.
+- [ ] **Coming home:** an audit of the accounts, a triumph or an ovation, and extortion trials where provincials testify for or against you.
+- [ ] **Patron of the province:** govern well and the province becomes your client. Its embassies come to you in Rome with gifts, votes and witnesses, and your family inherits the patronage.
+
+**3c. The wider world**
+- [x] Campaign map of the Mediterranean (Natural Earth, public domain) with wars and your command
+- [ ] Province map layer: colour by prosperity or unrest, your governorships and works marked, legions shown
+- [ ] Crises generated from world state: slave wars, the Social War, a Mithridates, Cimbrian invasions, pirates
+- [ ] Deeper civil war: choose sides, defections, proscriptions, clemency, exile
 
 ## Phase 4 — The Principate (a second act)
-- [x] An imperial court: Praetorian prefect (loyal guard catches plots, resentful one stages coups), the Princeps' opinion as the key resource for subjects, and commendation of consular candidates
-- [ ] Court factions (family, freedmen) as separate blocs
-- [~] Frontier wars handled in person or by legates (whose fame grows), and provincial tours; imperial provinces as a map layer are still to come
-- [x] Succession: groom an heir; a peaceful-succession chance; contested successions (buy the legions, fight a war of succession, or yield); divine honours
-- [x] Playing a senator under an NPC emperor: salutatio, dinners, posts at court, suspicion, and conspiracies you can lead or betray; informers and maiestas trials when you rule
-- [~] Building programmes (a forum in your name, rebuilding after the great fire); visible changes in the city are still to come
+- [x] An imperial court: Praetorian prefect (a loyal guard catches plots, a resentful one stages coups), the Princeps' opinion as the key resource for subjects, commendation of consular candidates
+- [x] Succession: groom an heir, a peaceful-succession chance, contested successions (buy the legions, fight a war of succession, or yield)
+- [x] Playing a senator under an NPC emperor: salutatio, dinners, posts at court, suspicion, conspiracies you can lead or betray; informers and maiestas trials when you rule
+- [~] Frontier wars in person or by legates; provincial tours. *Imperial and senatorial provinces are part of Phase 3a.*
+- [~] Building programmes (a forum in your name, rebuilding after the fire). *Visible changes in the city are part of Phase 7.*
+- [ ] Court factions (the imperial family, freedmen secretaries, the prefect, senators) as separate blocs
 - [ ] Renamed months for great Principes (Quintilis → Iulius style)
 
 ## Phase 5 — Life, family and the household
@@ -83,12 +99,26 @@ Research behind these choices is in [`research/game-design-research.md`](researc
 - [ ] Alternative starts: a legionary's path (enlist, centurion, primus pilus, equestrian officer) and a merchant's path
 
 ## Phase 6 — Polish and replayability
-- [ ] Achievements, a legacy hall of ancestors, and score history across games
+- [x] Honours of the house (17 achievements)
+- [ ] A legacy hall of ancestors (the *imagines* in your atrium) and score history across games
 - [ ] Scenario starts: 133 BC (Gracchi), 91 BC (Social War), 63 BC (Catiline), 44 BC (Ides of March)
 - [ ] Sound (ambient Forum, cornu, crowd), music, accessibility options (font size, high contrast, reduced motion)
 - [ ] Save slots in IndexedDB, compressed export codes, cloud save via a file download
 - [ ] Mod format for events and laws (JSON), plus localisation
 - [ ] A tutorial with advisers (freedman secretary, mother, mentor) who comment on situations
+
+## Phase 7 — A world that feels alive (UI)
+Small visual touches that make Rome feel like a place, not a spreadsheet.
+- [x] **Senate seating:** a hemicycle of individual seats coloured by faction, with your seat, your kinsmen and your debtors marked. During a motion, the seats show the projected vote.
+- [x] **Curule chairs:** the year's magistrates sit in their chairs: consuls (12 fasces), praetors (6), curule aediles, censors, and the tribunes on their bench. Names, factions, and you among them.
+- [ ] **Vote animation:** senators leave their seats and walk to either side of the Curia as the division is called (*discessio*).
+- [ ] **Election night:** a results board as the centuries vote in order, first class first.
+- [ ] **The Forum view:** a drawn Forum that changes as temples, basilicas and your own works go up.
+- [ ] **Your atrium:** ancestor masks for each office-holder of your house; your marriage alliances as household shrines.
+- [ ] **Triumph procession:** a dedicated scene with spoils, captives and your laurelled chariot.
+- [ ] **Province view:** a province card with its cities, notables, works and your history there.
+- [ ] **Forum rumours:** a ticker of gossip drawn from what is actually happening (elections, trials, feuds, wars).
+- [ ] **Seasons:** the palette and header art shift through the Roman year; festivals marked on the calendar.
 
 ## Quality process
 
