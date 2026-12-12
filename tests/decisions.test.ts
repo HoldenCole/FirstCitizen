@@ -3,9 +3,11 @@ import '../src/engine/game';
 import { endMonth } from '../src/engine/game';
 import { createNewGame } from '../src/engine/newgame';
 import { resolveEvent } from '../src/engine/events';
-import { DECISIONS, MOVED_ACTIONS, decisionBlocked, decisionReqs, takeDecision, visibleDecisions } from '../src/engine/decisions';
+import { DECISIONS, MOVED_ACTIONS, decisionVisible, gateFails, otherLives, decisionBlocked, decisionReqs, takeDecision, visibleDecisions } from '../src/engine/decisions';
 import { eligibility, candidateScore } from '../src/engine/elections';
 import { currentHeir, playerDies } from '../src/engine/family';
+import { moreDecisionsMonthly } from '../src/engine/decisionsMore';
+import { createNewGame as cng } from '../src/engine/newgame';
 import { player } from '../src/engine/util';
 import type { GameState } from '../src/engine/types';
 
@@ -69,7 +71,7 @@ describe('decisions', () => {
     const s = game('gracchi', 'patrician'); clear(s);
     s.year += 14;
     expect(eligibility(s, player(s), 'tribune_plebs').reasons.join(' ')).toMatch(/Patricians/);
-    expect(D('transitio').shown(s)).toBe(true);
+    expect(decisionVisible(s, D('transitio'))).toBe(true);
     s.player.influence = 30;
     takeDecision(s, 'transitio');
     expect(s.player.influence).toBe(15);
@@ -107,7 +109,7 @@ describe('decisions', () => {
     s.princepsId = pc.id; pc.offices.push({ office: 'princeps', year: s.year - 6 }); pc.currentOffice = 'princeps';
     s.year += 30; // aged 46
     s.world.stability = 60;
-    expect(D('restore_republic').shown(s)).toBe(true);
+    expect(decisionVisible(s, D('restore_republic'))).toBe(true);
     expect(decisionBlocked(s, D('restore_republic'))).toBeNull();
     takeDecision(s, 'restore_republic');
     expect(s.era).toBe('republic');
@@ -121,7 +123,7 @@ describe('decisions', () => {
     const pc = player(s);
     s.princepsId = pc.id; pc.offices.push({ office: 'princeps', year: s.year }); pc.currentOffice = 'princeps';
     for (const id of ['pater_patriae', 'new_capital', 'divide_empire', 'divine_life', 'dictator_perpetuo']) {
-      expect(D(id).shown(s)).toBe(true);
+      expect(decisionVisible(s, D(id))).toBe(true);
       expect(decisionReqs(s, D(id)).some((r) => !r.ok)).toBe(true);
     }
   });
@@ -130,9 +132,61 @@ describe('decisions', () => {
     const s = game('trajan'); clear(s);
     const son = makeSon(s, 20);
     s.player.trial = { id: 't1', charge: 'maiestas', prosecutorId: son.id, defendantId: s.playerId, month: s.month, year: s.year, playerRole: 'defendant', strength: 60, prepared: 0 };
-    expect(D('roman_death').shown(s)).toBe(true);
+    expect(decisionVisible(s, D('roman_death'))).toBe(true);
     takeDecision(s, 'roman_death');
     expect(s.playerId).toBe(son.id);
     expect(s.gameOver).toBeUndefined();
+  });
+
+  it('who you are decides which decisions you see', () => {
+    const ids = (s: GameState) => visibleDecisions(s).map((d) => d.id);
+    const soldier = cng({ praenomen: 'Gaius', nomen: 'Vibius', background: 'miles', seed: 5, scenario: 'gracchi' }); clear(soldier);
+    const civ = game(); clear(civ);
+    expect(ids(soldier)).toContain('burial_club');
+    expect(ids(civ)).not.toContain('burial_club');
+    expect(ids(soldier)).not.toContain('cross_rubicon');
+    expect(otherLives(civ).map((d) => d.id)).toContain('burial_club');
+    expect(gateFails(civ, DECISIONS.find((d) => d.id === 'burial_club')!.gate).join(' ')).toMatch(/soldiers/i);
+    const xian = cng({ praenomen: 'Gaius', nomen: 'Vibius', background: 'nobilis', seed: 5, scenario: 'diocletian', faith: 'christian' }); clear(xian);
+    const pagan = cng({ praenomen: 'Gaius', nomen: 'Vibius', background: 'nobilis', seed: 5, scenario: 'diocletian', faith: 'pagan' }); clear(pagan);
+    expect(ids(xian)).toContain('give_to_poor');
+    expect(ids(pagan)).not.toContain('give_to_poor');
+    expect(ids(pagan)).toContain('delphi');
+    expect(ids(xian)).not.toContain('delphi');
+    expect(ids(xian)).toContain('house_church'); // persecution: the Church is not yet favoured
+    const pat = game('gracchi', 'patrician'); clear(pat);
+    expect(ids(pat)).toContain('transitio');
+    expect(ids(civ)).not.toContain('transitio');
+    for (const sc of ['hannibal', 'nero', 'decius', 'constantine']) { const s = game(sc); clear(s); for (const d of otherLives(s)) gateFails(s, d.gate); }
+  });
+
+  it('a King of the Sacred Rites, or a man in retirement, stands for nothing', () => {
+    const s = game('gracchi', 'patrician'); clear(s);
+    s.year += 30;
+    expect(decisionVisible(s, D('rex_sacrorum'))).toBe(true);
+    takeDecision(s, 'rex_sacrorum');
+    expect(eligibility(s, player(s), 'quaestor').reasons.join(' ')).toMatch(/Sacred Rites/);
+    const r = game(); clear(r);
+    r.year += 45; player(r).senator = true;
+    takeDecision(r, 'otium');
+    expect(eligibility(r, player(r), 'quaestor').reasons.join(' ')).toMatch(/withdrawn/);
+    takeDecision(r, 'return_negotium');
+    expect(eligibility(r, player(r), 'quaestor').reasons.join(' ')).not.toMatch(/withdrawn/);
+  });
+
+  it('a knight\'s shares pay out in a year; a soldier\'s savings on discharge', () => {
+    const s = game('gracchi', 'novus'); clear(s);
+    s.flags.equestrian = 1; s.player.money = 30_000;
+    expect(decisionVisible(s, D('publicani'))).toBe(true);
+    takeDecision(s, 'publicani', '20000');
+    expect(s.player.money).toBe(10_000);
+    s.year += 1; moreDecisionsMonthly(s);
+    expect([20_000, 42_000]).toContain(s.player.money);
+    const sol = cng({ praenomen: 'Gaius', nomen: 'Vibius', background: 'miles', seed: 5, scenario: 'gracchi' }); clear(sol);
+    sol.player.money = 1000;
+    takeDecision(sol, 'signa_savings');
+    expect(sol.player.money).toBe(500);
+    sol.player.soldier = undefined; moreDecisionsMonthly(sol);
+    expect(sol.player.money).toBe(1100);
   });
 });

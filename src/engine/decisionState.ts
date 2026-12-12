@@ -10,6 +10,9 @@ export const isPatrician = (s: GameState, p: Person): boolean => !!s.families[p.
 /** A son released from his father's power (emancipatio): he no longer inherits the house. */
 export const isEmancipated = (s: GameState, id: string): boolean => !!s.flags[`emancipated_${id}`];
 
+/** A vow for a child (Juno Lucina or the saints): births likelier for two years. */
+export const fertilityBoost = (s: GameState): number => (s.flags.fertilityUntil !== undefined && s.flags.fertilityUntil > am(s) ? 1.6 : 1);
+
 export const pactActive = (s: GameState): boolean => s.flags.pactUntil !== undefined && s.flags.pactUntil > am(s);
 
 export const PHILOSOPHIES: Record<string, { name: string; text: string }> = {
@@ -60,7 +63,7 @@ export function applyWill(s: GameState, deceasedId: string, estateBefore: number
     s.families[s.playerFamilyId].prestige += 6;
     lines.push('He is laid in his tomb on the Appian Way, where every traveller to Rome reads his name (house prestige +6).');
   }
-  for (const k of ['will_people', 'will_freedom', 'will_princeps', 'transitio', 'vowUntil', `tomb_${deceasedId}`]) delete s.flags[k];
+  for (const k of ['will_people', 'will_freedom', 'will_princeps', 'transitio', 'vowUntil', 'otium', 'rexSacrorum', 'fertilityUntil', 'latusClavus', `tomb_${deceasedId}`]) delete s.flags[k];
   delete s.sflags.vowFam; delete s.sflags.vowHead; delete s.sflags.philosophy; delete s.sflags.sportula;
   if (heir) heir.opinion = 100;
   return lines;

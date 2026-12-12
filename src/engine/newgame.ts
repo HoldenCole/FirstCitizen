@@ -297,6 +297,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
   p.clients = bg.clients;
   p.popularity = bg.popularity;
   if (bg.equestrian) s.flags.equestrian = 1;
+  s.sflags.background = opts.background;
   p.standing[bg.faction] = 15;
   for (const t of bg.properties) {
     p.properties.push({ id: newId(s, 'pr'), type: t, name: '', condition: 80, boughtYear: s.year });

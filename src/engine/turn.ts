@@ -36,6 +36,7 @@ import { rivalsMonthly } from './rivals';
 import { christianMonthly } from './christianEmpire';
 import { faithMonthly } from './faith';
 import { decisionsMonthly } from './decisions';
+import { moreDecisionsMonthly } from './decisionsMore';
 import { patronIncome, policyStability } from './faithState';
 import { capacityBonus, incomeBonus, servantUpkeep, upkeepFactor } from './householdState';
 
@@ -183,6 +184,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   christianMonthly(s);
   faithMonthly(s);
   decisionsMonthly(s);
+  moreDecisionsMonthly(s);
   provincesMonthly(s);
 
   // —— World drift ——

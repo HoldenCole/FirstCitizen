@@ -170,7 +170,18 @@ Inspired by grand strategy games' decisions: rare and weighty choices with visib
 - [x] **Great decisions, with requirements:** cross the Rubicon, form a pact of three, found a colony, the edict on the Christians and the high god of Rome, Father of the Fatherland, dictator for life, worship as a living god, divide the Empire, found a new capital, restore the Republic, appoint a Praetorian Prefect
 - [x] **Your life and house:** an earned name (Africanus, Magnus, Pius, Felix, Sapiens), your will (heir, a legacy to the people, freedom for your household, the Princeps as co-heir), your commentaries, a tomb on the Appian Way, descent from a god, going over to the plebs, emancipating a son, divorce, leaving Rome before the verdict, a Roman death, a vow of vengeance, a patron, resigning a post, discharge, the citizenship
 - [x] **The Roman year (small, recurring):** a family council, the Saturnalia, the Parentalia, your birthday, New Year's gifts to the Princeps, the waters at Baiae, a public reading, a statue, letters of recommendation, a philosophy, the morning dole, mourning dress at your trial, a vow for a sick kinsman, funeral games, spoils dedicated to Jupiter
-- [ ] Bots that take decisions; decisions for a soldier in the ranks; more great decisions for the late Republic (a march on Rome as Sulla's, a law of proscription)
+- [x] **Gates: who you are decides what you see.** Each decision can be gated on your career path (soldier, senator, magistrate, governor, knight, imperial official, priest, clergy, Princeps, exile, non-citizen), your rank, your family (married, sons, daughters, childless, patrician or plebeian, a living father, a household, new man or noble), your faith, your age and the years. Cards are tagged with who they are for; a filter (the state, career, family, religion, daily life) and an "other lives" view show what another path would open
+- [x] **31 gated decisions:**
+  - Soldiers: a burial club, savings with the standards, a veteran legion, a woman in the camp town, selling leave as a centurion.
+  - Knights: tax-farming shares, the parade of the knights, the broad stripe.
+  - Governors: golden crowns, citizenship for a provincial, a trophy, a son on campaign.
+  - Magistrates and senators: the oath on leaving office, sponsoring a new man, retirement and return.
+  - The young: attaching yourself to an advocate.
+  - Priests and the old gods: a forgotten rite, King of the Sacred Rites (patricians; ends your career), Delphi, Eleusis.
+  - Christians: giving your wealth to the poor, freeing slaves in church, a house church, hiding a bishop, a synod.
+  - Families: the son's year in the Forum, adoption, a vow for a child (Juno or the saints), a mistress, asking your father for a household, a bought pedigree.
+  - Exiles: begging recall, teaching rhetoric.
+- [ ] Bots that take decisions; more great decisions for the late Republic (a march on Rome as Sulla's, a law of proscription)
 
 ## Phase 15 — Faith and the state (expansion)
 Christianity as a choice, a policy and a danger at every rank.

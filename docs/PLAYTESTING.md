@@ -334,3 +334,13 @@ Eight one-off actions moved here (bots still take them as actions). Locked great
 **Open:** bots that take decisions; decisions for a soldier in the ranks.
 
 **Re-scored audit:** UI 7 → 8/10.
+
+## Round 16: decisions gated by who you are
+
+**What changed:** decisions now have a **gate**: who they are for. It can be your career path (12 paths, from a soldier in the ranks to the Princeps, an exile or a non-citizen), your rank, your family (12 conditions, such as married, fathers of sons, without a son, patrician, a living father, new man), your faith, your age or the years. A decision whose gate is shut is hidden, so a centurion and a bishop see different tabs. Each card is tagged with who it is for. A filter (the state, career, family, religion, daily life) and an "Other lives" view show what another path would open, with the reasons. The 21 earlier decisions with simple conditions now use gates, and 31 new gated decisions were added (72 in all). Adding a decision for a new kind of Roman is now one entry with a `gate`.
+
+**Checks:** 15 test files and 44 tests pass (3 new: a soldier, a civilian, a Christian, a pagan and a patrician each see their own decisions, with the gate's reasons; the King of the Sacred Rites and a retired senator cannot stand for office; tax-farming shares pay out in a year and a soldier's savings on discharge). Playwright: a Christian in AD 303 sees the Church's decisions, the religion filter and the "Other lives" view (Delphi and Eleusis for the old gods, the synod for bishops, Juno Lucina for the married), with no page errors. The new games record your background (for gates on it); old saves simply have none.
+
+**Balance (SIM_N=5):** careerist 90/85/65%; demagogue 80/75/35; merchant 90/75/50; warlord 95/90/55; random 95/90/40. Identical: no gate or new decision touches a bot's game unless a decision has been taken.
+
+**Open:** bots that take decisions; great decisions for the late Republic.
