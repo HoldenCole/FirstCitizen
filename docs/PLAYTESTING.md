@@ -369,3 +369,5 @@ Found and fixed:
 - Escape now closes modals.
 
 No crashes or non-finite numbers in the fuzz. A 12-year version of the fuzz stays in the suite (`tests/fuzz.test.ts`). Bots take no decisions, so the balance table is unchanged.
+
+Full balance run after the fixes (24 games per persona; reached quaestor / praetor / consul, %): careerist 92/88/63 (consul at 46), demagogue 75/67/33, merchant 92/79/54, warlord 96/88/50, random 96/92/42. These are within a few points of Round 17, which is sampling noise. The browser check confirmed the compact Actions popovers on desktop and phone: a reason is shown when an action is blocked, Escape closes popovers and modals, the popover stays 8px from the screen edge on a phone, and there were no console errors.
