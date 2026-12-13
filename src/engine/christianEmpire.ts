@@ -92,6 +92,13 @@ export function christianMonthly(s: GameState): void {
       if (!pc.exiled) s.pending.push({ eventId: 'edict_milan', ctx: {} });
     }
   }
+  // AD 251: Decius asks the Senate to revive the censorship, and it names Valerian
+  if (!s.flags.deciusCensor && s.year === 251 && princepsHist(s) === 'decius' && !youRule) {
+    s.flags.deciusCensor = 1;
+    const val = Object.values(s.people).find((p) => p.alive && p.hist === 'valerian');
+    if (val && pc.senator && !pc.exiled) s.pending.push({ eventId: 'decius_censor', ctx: { pid: val.id } });
+    else if (val) log(s, `Decius asks the Senate to choose a censor, the first in generations. The fathers shout one name: ${shortName(val)}. He thanks them and declines: the censorship, he says, belongs to the emperor.`, 'politics');
+  }
   // Constantine's veterans of the Rhine are the best army in the Empire
   if (s.era === 'civil_war' && s.people[s.sflags.cwRebel]?.hist === 'constantine') s.flags.cwProgress = (s.flags.cwProgress ?? 0) + 8;
   // the Milvian Bridge: the sign before the battle
@@ -334,6 +341,37 @@ const CE_EVENTS: Record<string, EventDef> = {
       { label: 'Urge Maxentius to stay behind the walls.', hint: (s) => `Only if you are not with Constantine. Oratory check ${pct(fx.checkChance(s, 'oratory', 10))}: he waits, and the siege will be long`, blocked: (s) => (s.sflags.cwSide === 'rebel' ? 'You are in Constantine\'s camp.' : null), effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 10)) ? fx.join('Maxentius listens, for now', cw(s, -15)) : fx.join('"The enemy of the Romans" is Constantine, he says, and marches out', cw(s, 20))) },
       { label: 'Paint the sign on your own men\'s shields.', hint: () => 'Only with Constantine. The war swings his way; you have heard the name of Christ', blocked: (s) => (s.sflags.cwSide !== 'rebel' ? 'You are not with Constantine.' : null), effect: (s) => { s.flags.heardGospel = 1; const c = s.people[s.sflags.cwRebel]; if (c) addOpinion(c, 8); return fx.join('Your men paint the strange letters and ask you what they mean', cw(s, 15), 'Constantine\'s opinion +8'); } },
       { label: 'Watch, and wait for the battle.', hint: () => 'The Sibyl\'s riddle cuts both ways', effect: (s) => fx.join('Maxentius marches out over the bridge of boats', cw(s, 18)) },
+    ],
+  },
+  decius_censor: {
+    id: 'decius_censor', image: '📜', title: () => 'A Censor for Rome',
+    valid: (_s, c) => !!_s.people[String(c.pid)]?.alive,
+    text: (s, c) => `A letter from ${shortName(reigningPrinceps(s)!)}, read out in the curia: the emperor, who means to restore the old Roman virtues and the old gods with them, asks the Senate to choose a censor, as the Republic once did. No senator has held the office in living memory; the emperors have taken it themselves since Vespasian.\n\nThe house does not even wait for the question to be put. "${shortName(s.people[String(c.pid)])}! His whole life has been a censorship!" they cry, over and over. All eyes turn to the old consular, and to you.`,
+    options: [
+      {
+        label: 'Join the acclamation.', hint: () => 'Valerian\'s opinion +10; the Princeps\' opinion +3; Optimates +3',
+        effect: (s, c) => {
+          const v = s.people[String(c.pid)]; const pr = reigningPrinceps(s);
+          addOpinion(v, 10); if (pr) addOpinion(pr, 3);
+          return fx.join(`You shout with the rest. ${shortName(v)} rises, thanks the fathers, and declines: the census of the Roman people, he says, belongs to the emperor, and he will not take it from him. The office stays empty`, `${shortName(v)}'s opinion +10`, pr ? 'The Princeps\' opinion +3' : '', fx.standing(s, 'optimates', 3));
+        },
+      },
+      {
+        label: 'Propose that the emperor keep the census himself.', hint: () => 'The Princeps\' opinion +6; Valerian\'s opinion −5; Optimates −4',
+        effect: (s, c) => {
+          const v = s.people[String(c.pid)]; const pr = reigningPrinceps(s);
+          addOpinion(v, -5); if (pr) addOpinion(pr, 6);
+          return fx.join(`A flatterer's speech, and the house knows it; but ${shortName(v)} declines the office anyway, in nearly your words. The emperor hears who said them first`, pr ? 'The Princeps\' opinion +6' : '', `${shortName(v)}'s opinion −5`, fx.standing(s, 'optimates', -4));
+        },
+      },
+      {
+        label: 'Ask for a censor who will purge the Senate of the unworthy.', hint: () => 'Dignitas +4; Optimates −3; Populares +2',
+        effect: (s, c) => {
+          const v = s.people[String(c.pid)];
+          return fx.join(`There is an uneasy silence: half the benches owe their seats to an emperor's favour. ${shortName(v)} declines the office, and the senators look at you with new dislike`, fx.dignitas(s, 4), fx.standing(s, 'optimates', -3), fx.standing(s, 'populares', 2));
+        },
+      },
+      { label: 'Keep silent.', effect: (s, c) => `${shortName(s.people[String(c.pid)])} declines the office, and the old censorship goes back into the history books.` },
     ],
   },
   edict_milan: {

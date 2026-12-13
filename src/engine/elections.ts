@@ -53,7 +53,7 @@ export function eligibility(s: GameState, p: Person, office: string, electionYea
   if (p.currentOffice && p.currentOffice !== 'military_tribune' && office !== 'military_tribune' && OFFICES[p.currentOffice]?.imperium && s.player.command && p.id === s.playerId) {
     // governing abroad — cannot canvass in person
   }
-  if (office === 'censor' && !censorElectionYear(s, electionYear)) reasons.push(s.era === 'principate' ? 'The censorship has lapsed: the Princeps holds the census.' : 'Censors are elected only every five years.');
+  if (office === 'censor' && !censorElectionYear(s, electionYear)) reasons.push(s.era === 'principate' ? 'Censors are no longer elected: the emperors now take the censorship themselves.' : 'Censors are elected only every five years.');
   if (office === 'pontifex_maximus') reasons.push('Elected only when the office falls vacant.');
   const curb = s.laws.find((l) => l.id === 'lex_tribunicia_limit');
   if (curb && (lastHeld(p, 'tribune_plebs') ?? -9999) >= curb.enactedYear && office !== 'tribune_plebs' && office !== 'military_tribune') reasons.push('Ex-tribunes are barred from higher office (Lex de Tribunicia Potestate).');
@@ -64,7 +64,7 @@ export function eligibility(s: GameState, p: Person, office: string, electionYea
 }
 
 export function censorElectionYear(s: GameState, year: number): boolean {
-  // under the emperors the censorship lapsed: the Princeps took the census himself
+  // under the emperors censors were no longer elected: Claudius, Vespasian and Domitian took the office themselves
   if (s.era === 'principate') return false;
   return ((year - s.flags.lastCensorElection) % 5 + 5) % 5 === 0 || s.flags.lastCensorElection === undefined;
 }
