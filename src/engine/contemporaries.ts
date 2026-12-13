@@ -28,13 +28,15 @@ export function contemporariesMonthly(s: GameState): void {
     if (flavianScriptActive(s) && FLAVIAN_SCRIPTED.has(p.hist!)) continue; // their ends are told in imperialBeats
     // a ruler's death is a hinge of history: it comes in its year, by December at the latest
     // so is a death history tells in detail (murdered on the Capitol, killed at Carrhae): those come in their year too
-    const odds = f.ruler || f.death ? (s.month === 11 ? 1 : s.month >= 4 ? 0.2 : 0.04) : 0.11;
+    // an emperor's told death belongs to his reign: a man the throne passed by dies an ordinary death
+    const told = f.death && (f.reign === undefined || p.offices.some((o) => o.office === 'princeps')) ? f.death : undefined;
+    const odds = f.ruler || told ? (s.month === 11 ? 1 : s.month >= 4 ? 0.2 : 0.04) : 0.11;
     // a man who outlives his year by a few months is not spared: history catches up with him the next year
     const overdue = f.dies !== undefined && f.dies < s.year;
     if ((f.dies === s.year && chance(s, odds)) || (overdue && chance(s, 0.3))) {
       const logged = p.dignitas > 150 || s.families[p.familyId].headId === p.id;
-      killPerson(s, p, f.death ? `, ${f.death}` : '');
-      if (!logged) log(s, `${shortName(p)} has died${f.death ? `, ${f.death}` : ''}.`, 'politics');
+      killPerson(s, p, told ? `, ${told}` : '');
+      if (!logged) log(s, `${shortName(p)} has died${told ? `, ${told}` : ''}.`, 'politics');
     }
   }
 }

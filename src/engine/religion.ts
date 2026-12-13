@@ -3,6 +3,7 @@
 // life with real powers (an augur can stop an assembly); a general takes the auspices and vows temples;
 // the household keeps its festivals; private men seek salvation in the mysteries. Under the Principate
 // come the emperor's cult and, slowly, the Christians.
+import { priestBonus } from './education';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
@@ -427,7 +428,7 @@ function priestOdds(s: GameState, c: College): number {
   const pc = player(s);
   const base = 0.1 + pc.dignitas / 600 + stat(pc, 'learning') * 0.02 + (pc.traits.includes('pious') ? 0.15 : 0) + s.families[s.playerFamilyId].prestige / 400 + rel(s).pietas / 400;
   const mod = c === 'pontifex' ? -0.05 : c === 'augur' ? -0.05 : c === 'epulo' ? 0.1 : 0;
-  return clamp(base + mod, 0.05, 0.85);
+  return clamp(base + mod + priestBonus(s), 0.05, 0.85);
 }
 
 function availableCults(s: GameState) {

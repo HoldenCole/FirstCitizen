@@ -1,3 +1,4 @@
+import { figureOf } from '../data/contemporaries';
 import type { GameState, Person } from './types';
 import { chance, clamp, gauss, rand } from './rng';
 import { addStanding, age, log, player, rankOf, shortName, stat, yearLabel } from './util';
@@ -190,6 +191,16 @@ export function endCivilWar(s: GameState, rebelWon: boolean): void {
   }
 }
 
+/** The man history made Princeps about now (data/interludes.ts): the throne goes to him if he is alive and free. */
+function historicalHeir(s: GameState): Person | undefined {
+  return Object.values(s.people)
+    .filter((p) => {
+      const r = figureOf(p)?.reign;
+      return r !== undefined && p.alive && !p.exiled && p.id !== s.playerId && !s.families[p.familyId]?.isPlayer && r <= s.year + 1 && r >= s.year - 3 && !p.offices.some((o) => o.office === 'princeps');
+    })
+    .sort((a, b) => figureOf(a)!.reign! - figureOf(b)!.reign! || a.birthYear - b.birthYear)[0];
+}
+
 function principateMonthly(s: GameState): void {
   if (s.princepsId === s.playerId) {
     // legions and senate drift
@@ -220,10 +231,11 @@ function principateMonthly(s: GameState): void {
     if (!pr?.alive) {
       // succession: an heir of the princeps' house, or a new strongman
       const heir = pr ? Object.values(s.people).find((p) => p.alive && p.familyId === pr.familyId && p.gender === 'm' && age(s, p) >= 18 && p.id !== s.sflags.retiredPrinceps && !p.offices.some((o) => o.office === 'princeps')) : undefined;
-      const next = heir ?? strongmanCandidates(s)[0];
+      const next = historicalHeir(s) ?? heir ?? strongmanCandidates(s)[0];
       if (next) {
         s.princepsId = next.id;
         next.currentOffice = 'princeps';
+        next.offices.push({ office: 'princeps', year: s.year });
         log(s, `The First Citizen is dead. ${shortName(next)} succeeds him as Princeps.`, 'politics');
         s.pending.push({ eventId: 'imperial_succession', ctx: { pid: next.id } });
       }

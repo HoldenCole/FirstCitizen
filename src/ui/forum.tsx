@@ -1,5 +1,5 @@
 import type { GameState, Person } from '../engine/types';
-import { bioScenarioOf } from '../data/contemporaries';
+import { bioScenarioOf, interludeYear } from '../data/contemporaries';
 import { SCENARIO_BY_ID } from '../data/scenarios';
 import { factionName } from '../engine/senate';
 import { rumours } from '../engine/rumours';
@@ -23,7 +23,8 @@ const RANK = ['military_tribune', 'quaestor', 'tribune_plebs', 'aedile', 'praeto
 
 /** A bio is written for its scenario's year: within three years it still holds. */
 function bioFresh(s: GameState, key: string): boolean {
-  const y = SCENARIO_BY_ID[bioScenarioOf(key) ?? '']?.year;
+  const sc = bioScenarioOf(key) ?? '';
+  const y = SCENARIO_BY_ID[sc]?.year ?? interludeYear(sc);
   return y !== undefined && Math.abs(s.year - y) <= 3;
 }
 

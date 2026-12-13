@@ -1,3 +1,4 @@
+import { speechBonus, studied } from './education';
 import type { Faction, GameState, Motion, Person } from './types';
 import { DECREES, LAWS, lawOfAge } from '../data/laws';
 import { rivalBlocPenalty } from './rivalState';
@@ -448,9 +449,9 @@ export const ARGUMENTS: Record<Argument, { name: string; desc: string; weights: 
 /** Chance that a speech lands well. Shown to the player before speaking. */
 export function speechChance(s: GameState, arg: Argument, stance: 'for' | 'against' = 'for'): number {
   const pc = player(s);
-  const skill = arg === 'invective' ? (stat(pc, 'oratory') + stat(pc, 'intrigue')) / 2 : stat(pc, 'oratory');
+  const skill = arg === 'invective' && !studied(s, 'philosophy_academy') ? (stat(pc, 'oratory') + stat(pc, 'intrigue')) / 2 : stat(pc, 'oratory');
   const seniority = rankOf(s, pc) * 4; // senior men speak earlier and carry more weight
-  const base = 0.25 + skill * 0.035 + seniority / 100 + (pc.traits.includes('famed_orator') ? 0.08 : 0);
+  const base = 0.25 + skill * 0.035 + seniority / 100 + (pc.traits.includes('famed_orator') ? 0.08 : 0) + speechBonus(s);
   // the mood of the House: persuading men who already lean your way is easy; turning them is hard
   let mood = 0;
   const m = s.senate.motion;

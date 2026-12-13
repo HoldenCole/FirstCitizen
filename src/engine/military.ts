@@ -1,3 +1,4 @@
+import { battleBonus } from './education';
 import { battleReligion, religionBattleLost, religionWarEnded } from './religionState';
 import * as fx from './effects';
 import type { GameState, War } from './types';
@@ -188,7 +189,7 @@ export function battleOdds(s: GameState, tactic: Tactic): number {
   if (!war) return 0;
   const mine = stat(player(s), 'martial') * 3.2 + cmd.legions * 5 + s.world.militaryStrength / 5 + cmd.loyalty / 10 + TACTICS[tactic].bonus + armyModifier(s, cmd).total;
   const theirs = war.enemyStrength * 0.9 + 12;
-  return clamp(0.5 + (mine - theirs) / (35 * TACTICS[tactic].spread) + battleReligion(s).total, 0.05, 0.95);
+  return clamp(0.5 + (mine - theirs) / (35 * TACTICS[tactic].spread) + battleReligion(s).total + battleBonus(s), 0.05, 0.95);
 }
 
 export function fightBattle(s: GameState, tactic: Tactic): { won: boolean; text: string } {

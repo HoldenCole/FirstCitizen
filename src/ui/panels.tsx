@@ -15,6 +15,8 @@ import { ACTIONS, actionBlocked, performAction, declareCandidacy, withdrawCandid
 import { STAT_KEYS, STAT_NAMES, STAT_LATIN, age, fmtMoney, fullName, player, rankOf, stat, netWorth, hasHeld, propertyValue, seatsFor, yearLabel, signed, gentes } from '../engine/util';
 import { ELECTED_OFFICES, OFFICES, RANKS, ELECTION_MONTH, DECLARE_BY_MONTH } from '../data/offices';
 import { monthsFor, PROPERTY_TYPES } from '../data/world';
+import { CALLINGS, CALLING_XP, VENTURES } from '../data/trades';
+import { callingPay, callingRank, improveBlocked, improveCost, improveProperty, marketLine, MAX_LEVEL, MAX_VENTURES, practising, propertyFactor, ventureLeft, ventureReturn } from '../engine/commerce';
 import { houseExpectation, nemesis, nemesisHead } from '../engine/houses';
 import { candidateScore, eligibility, projectedWinChance, projectRace, winChance } from '../engine/elections';
 import { propertyCapacity, stabilityTarget } from '../engine/turn';
@@ -216,6 +218,7 @@ const CATS: { id: ActionCategory; name: string; latin: string }[] = [
   { id: 'law', name: 'The Courts', latin: 'Iudicia' },
   { id: 'social', name: 'Society', latin: 'Amicitia' },
   { id: 'religion', name: 'The Gods', latin: 'Religio' },
+  { id: 'trade', name: 'Trade & Business', latin: 'Negotium' },
   { id: 'self', name: 'Self & Household', latin: 'Otium' },
 ];
 
@@ -418,10 +421,14 @@ export function Estates({ s }: { s: GameState }) {
   let income = 0;
   let upkeep = upkeepPerMonth(s);
   for (const pr of p.properties) {
-    income += PROPERTY_TYPES[pr.type].income * (pr.condition / 100);
+    income += PROPERTY_TYPES[pr.type].income * (pr.condition / 100) * propertyFactor(s, pr);
     upkeep += PROPERTY_TYPES[pr.type].upkeep;
   }
-  income += p.clients * 2;
+  income += p.clients * 2 + callingPay(s);
+  const cl = p.calling;
+  const cdef = cl ? CALLINGS[cl.id] : undefined;
+  const crank = cl ? callingRank(cl.xp) : 0;
+  const mode = practising(s);
   return (
     <div>
       <Section title="Estates & Fortune" latin="Res Familiaris" />
@@ -444,16 +451,42 @@ export function Estates({ s }: { s: GameState }) {
               const t = PROPERTY_TYPES[pr.type];
               return (
                 <tr key={pr.id}>
-                  <td><b>{t.name}</b><div class="small muted">~{fmtMoney(t.income * pr.condition / 100)}/mo · upkeep {t.upkeep}</div></td>
+                  <td><b>{t.name}</b>{pr.level ? <span class="tag gold" data-tip="Improvements: each adds a third to its income">{'★'.repeat(pr.level)}</span> : null}<div class="small muted">~{fmtMoney(t.income * pr.condition / 100 * propertyFactor(s, pr))}/mo · upkeep {t.upkeep}{t.commodity ? ` · ${t.inverse ? 'buys' : 'sells'} ${t.commodity}` : ''}</div></td>
                   <td style={{ width: 90 }}><Bar value={pr.condition} color={pr.condition > 50 ? 'var(--green)' : 'var(--red-2)'} /><span class="small">{Math.round(pr.condition)}%</span></td>
                   <td style={{ whiteSpace: 'nowrap' }}>
                     {pr.condition < 95 && <button class="btn small" onClick={() => { store.toast(repairProperty(s, pr.id)); store.commit(); }}>Repair {fmtMoney(repairCost(pr.type, pr.condition))}</button>}{' '}
+                    {t.income > 0 && (pr.level ?? 0) < MAX_LEVEL && <><button class="btn small" disabled={!!improveBlocked(s, pr)} data-tip={`${improveBlocked(s, pr) ?? 'Each improvement adds a third of the base income.'}`} onClick={() => { store.toast(improveProperty(s, pr.id)); store.commit(); }}>Improve {fmtMoney(improveCost(pr))}</button>{' '}</>}
                     <button class="btn small" onClick={() => { if (confirm(`Sell for ${propertyValue(pr.type, pr.condition).toLocaleString()} denarii?`)) { store.toast(sellProperty(s, pr.id)); store.commit(); } }}>Sell</button>
                   </td>
                 </tr>
               );
             })}
           </tbody></table>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <h3>Your Calling</h3>
+          {!cl || !cdef ? (
+            <p class="small muted">You have no trade or profession. A man of leisure lives on his land; a man without land needs a calling. Choose one under Actions → Trade &amp; Business.</p>
+          ) : (
+            <div>
+              <p><b>{cdef.name}</b> <span class="muted">({cdef.latin})</span> — {cdef.ranks[crank]}, rank {crank + 1} of 5</p>
+              <Bar value={crank >= 4 ? 100 : ((cl.xp - CALLING_XP[crank]) / (CALLING_XP[crank + 1] - CALLING_XP[crank])) * 100} />
+              <p class="small muted">{crank < 4 ? `${Math.floor(cl.xp)}/${CALLING_XP[crank + 1]} experience to ${cdef.ranks[crank + 1]}.` : 'The top of your trade.'} {cdef.perk}</p>
+              <p class="small">{mode === 'self' ? `You practise it yourself: ~${fmtMoney(callingPay(s))}/month.` : mode === 'agent' ? `A freedman runs it for you at 40%: ~${fmtMoney(callingPay(s))}/month, and you gain no experience.` : 'Nobody can do this work for you: while you are away it pays nothing.'}</p>
+            </div>
+          )}
+        </div>
+        <div class="card">
+          <h3>Ventures ({p.ventures?.length ?? 0}/{MAX_VENTURES})</h3>
+          {!p.ventures?.length && <p class="small muted">No cargoes at sea. Finance one under Actions → Trade &amp; Business (ships sail April to October).</p>}
+          <table><tbody>
+            {(p.ventures ?? []).map((v, i) => (
+              <tr key={i}><td><b>{VENTURES[v.kind].name}</b><div class="small muted">staked {fmtMoney(v.stake)} · {Math.round(v.odds * 100)}% to return ~{fmtMoney(ventureReturn(s, v.kind, v.stake))}</div></td><td class="small" style={{ textAlign: 'right' }}>{ventureLeft(s, v.due) ? `${ventureLeft(s, v.due)} mo` : 'due'}</td></tr>
+            ))}
+          </tbody></table>
+          <p class="small muted" data-tip="100 is a normal price. Grain is dear before the harvest and when the supply is short; farms and grain cargoes follow it, bakeries suffer from it.">Market prices: {marketLine(s)}</p>
         </div>
       </div>
       <div class="card">

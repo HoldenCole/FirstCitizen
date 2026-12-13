@@ -1,8 +1,11 @@
+import { illnessFactor, startingDiplomas } from './education';
+import { CALLINGS } from '../data/trades';
 import type { GameState, Person, StatKey } from './types';
 import { FEMALE_ORDINALS, PRAENOMINA_M, femaleName } from '../data/names';
 import { TRAITS } from '../data/traits';
 import { fameMortality } from '../data/contemporaries';
 import { medicusFactor, tutorBonus } from './householdState';
+import { teacherBonus } from './commerce';
 import { applyWill, fertilityBoost, isEmancipated } from './decisionState';
 import { chance, clamp, pick, rand, randInt } from './rng';
 import { makePerson } from './newgame';
@@ -170,7 +173,7 @@ export function educationTick(s: GameState): void {
     const a = age(s, c);
     if (a < 6 || a > 17 || c.id === s.playerId) continue;
     const focus: StatKey = c.education ?? pick(s, STAT_KEYS);
-    c.stats[focus] = clamp(c.stats[focus] + randInt(s, 1, 2) + (a >= 7 ? tutorBonus(s) : 0), 0, 25);
+    c.stats[focus] = clamp(c.stats[focus] + randInt(s, 1, 2) + (a >= 7 ? Math.max(tutorBonus(s), teacherBonus(s)) : 0), 0, 25);
     // the grammaticus teaches letters; the rhetor, speaking
     if (a >= 12 && a < 15 && chance(s, 0.5)) c.stats.learning = clamp(c.stats.learning + 1, 0, 25);
     if (a >= 15 && c.gender === 'm' && chance(s, 0.5)) c.stats.oratory = clamp(c.stats.oratory + 1, 0, 25);
@@ -186,8 +189,10 @@ export function mortality(s: GameState, p: Person): number {
   let base = a < 5 ? 0.06 : a < 16 ? 0.008 : a < 40 ? 0.008 : a < 55 ? 0.018 : a < 65 ? 0.04 : a < 75 ? 0.09 : 0.18;
   base *= 1 + (60 - p.health) / 60;
   for (const t of p.traits) base *= 1 - (TRAITS[t]?.health ?? 0) / 20;
-  base *= fameMortality(s, p);
-  if (s.families[p.familyId]?.isPlayer) base *= medicusFactor(s);
+  const fame = fameMortality(s, p);
+  if (fame === 0) return 0; // a famous man with history still ahead of him lives to see it (violence can still take him)
+  base *= fame;
+  if (s.families[p.familyId]?.isPlayer) base *= medicusFactor(s) * illnessFactor(s);
   return clamp(base, 0.001, 0.6);
 }
 
@@ -319,6 +324,14 @@ export function playerDies(s: GameState, cause: string): void {
   delete s.player.staffPost;
   if (!heir.exiled) delete s.flags.exileUntil;
   s.player.inRome = !heir.exiled;
+  // a trade dies with the man (a business is sold into the estate); the heir has his own schooling
+  if (s.player.calling) {
+    const cap = CALLINGS[s.player.calling.id]?.capital ?? 0;
+    if (cap) s.player.money += Math.round(cap * 0.8);
+    delete s.player.calling;
+  }
+  delete s.player.schooling;
+  s.player.diplomas = startingDiplomas(s);
   s.player.stress = 20;
   s.player.influence = Math.round(s.player.influence * 0.4);
   s.player.popularity = Math.round(s.player.popularity * 0.5 + 5);

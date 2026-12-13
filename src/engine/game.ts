@@ -1,5 +1,6 @@
 // Public facade used by the UI and the bot players.
 import './eraEvents';
+import { startingDiplomas } from './education';
 import './eraActions';
 import './houses';
 import './offices';
@@ -62,6 +63,8 @@ export function migrate(raw: unknown): GameState {
   // repair: an heir who inherited his dead father's absence from Rome (fixed in round 21) comes home
   const pc = s.people[s.playerId];
   if (!s.player.inRome && pc && !pc.exiled && !s.player.command && !s.player.soldier && !s.player.post && !s.player.staffPost) s.player.inRome = true;
+  // the education ladder (engine/education.ts): an old save's man has the schooling his learning shows
+  s.player.diplomas ??= startingDiplomas(s);
   s.version = SAVE_VERSION;
   return s;
 }
