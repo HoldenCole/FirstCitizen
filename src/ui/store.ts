@@ -19,6 +19,7 @@ class Store {
   vote: 'for' | 'against' | 'abstain' = 'abstain';
   private listeners = new Set<Listener>();
   private toastId = 0;
+  private saveWarned = false;
 
   subscribe(l: Listener) {
     this.listeners.add(l);
@@ -29,7 +30,13 @@ class Store {
   }
   /** Call after mutating the game: autosaves and re-renders. */
   commit() {
-    if (this.game) saveToStorage(this.game);
+    if (this.game) {
+      const ok = saveToStorage(this.game);
+      if (!ok && !this.saveWarned) {
+        this.saveWarned = true;
+        this.toast('Autosave failed: the browser will not store this game. Export your save from the menu to keep it.');
+      } else if (ok) this.saveWarned = false;
+    }
     this.emit();
   }
   setGame(g: GameState | undefined) {

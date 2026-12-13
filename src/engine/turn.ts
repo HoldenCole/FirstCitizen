@@ -1,3 +1,5 @@
+import { pruneDead } from './prune';
+import { seatLaterFigures } from './newgame';
 import type { GameState } from './types';
 import { LAWS } from '../data/laws';
 import { OFFICES, ELECTION_MONTH } from '../data/offices';
@@ -109,6 +111,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   const report = economy(s);
   const pc = player(s);
   const p = s.player;
+  if (s.month === 0) { pruneDead(s); seatLaterFigures(s); }
 
   // —— Senate vote ——
   if (s.senate.motion) {

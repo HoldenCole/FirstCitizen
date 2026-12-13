@@ -272,11 +272,12 @@ export function extort(s: GameState): string {
 
 export function drillLegions(s: GameState): string {
   const cmd = s.player.command!;
+  const before = cmd.loyalty;
   cmd.loyalty = clamp(cmd.loyalty + 5 + Math.round(stat(player(s), 'martial') / 4), 0, 100);
   for (const l of cmd.roster ?? []) l.veterans = clamp(l.veterans + 2, 0, 100);
   const cost = cmd.legions * 2_000;
   s.player.money -= cost;
-  return `Marches, drills, and a donative from your own purse (${cost.toLocaleString()} denarii). The men grow devoted to you.`;
+  return `Marches, drills, and a donative from your own purse (${cost.toLocaleString()} denarii). The men grow devoted to you: legion loyalty +${cmd.loyalty - before} (now ${cmd.loyalty})${cmd.roster?.length ? '; veterans +2 in every legion' : ''}.`;
 }
 
 export function commanderOf(s: GameState, warId: string): string {

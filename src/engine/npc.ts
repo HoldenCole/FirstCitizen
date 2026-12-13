@@ -7,6 +7,9 @@ import { age, log, player, rankOf, shortName } from './util';
 /** Keep the NPC world alive: marriages, births, cousins arriving, wealth drift, grudges. */
 export function npcYearly(s: GameState): void {
   const people = Object.values(s.people);
+  // unmarried daughters of the houses, of an age to marry
+  const brides = people.filter((p) => p.alive && p.gender === 'f' && !p.spouseId && !p.betrothedTo && p.vestal === undefined && !p.hist
+    && p.familyId !== s.playerFamilyId && age(s, p) >= 16 && age(s, p) <= 28);
   for (const fam of Object.values(s.families)) {
     if (fam.isPlayer) continue;
     const members = people.filter((p) => p.alive && p.familyId === fam.id);
@@ -23,17 +26,22 @@ export function npcYearly(s: GameState): void {
       if (!fam.headId || !s.people[fam.headId]?.alive) fam.headId = p.id;
     }
     // marriages & births
+    // a great house holds a dozen grown men at most: the bigger it is, the fewer children (and the more go unwed)
+    const crowd = men.length >= 12 ? 0.15 : men.length >= 8 ? 0.45 : men.length >= 5 ? 0.8 : 1;
     for (const m of men) {
       if (!m.spouseId && age(s, m) >= 24 && chance(s, 0.25)) {
-        const wifeGens = pick(s, gentesFor(s.year));
-        const w = makePerson(s, { familyId: fam.id, gender: 'f', birthYear: s.year - randInt(s, 16, 24), nomen: femaleName(wifeGens.nomen) });
+        // a daughter of another house if one is of age, else a bride from outside the houses we follow
+        const bride = brides.find((b) => b.familyId !== fam.id && !b.spouseId && b.alive);
+        const w = bride ?? makePerson(s, { familyId: fam.id, gender: 'f', birthYear: s.year - randInt(s, 16, 24), nomen: femaleName(pick(s, gentesFor(s.year)).nomen) });
         w.spouseId = m.id;
         m.spouseId = w.id;
       }
       const w = m.spouseId ? s.people[m.spouseId] : undefined;
-      if (w?.alive && age(s, w) < 40 && chance(s, 0.22)) {
+      if (w?.alive && age(s, w) < 40 && chance(s, 0.22 * crowd)) {
         const male = chance(s, 0.5);
-        const daughters = m.childrenIds.filter((id) => s.people[id]?.gender === 'f').length;
+        let daughters = m.childrenIds.filter((id) => s.people[id]?.gender === 'f').length;
+        // no two living women of a house share a name: a cousin's 'Maior' moves the new girl along
+        if (!male) while (daughters < FEMALE_ORDINALS.length - 1 && people.some((x) => x.alive && x.gender === 'f' && x.familyId === fam.id && x.cognomen === FEMALE_ORDINALS[daughters])) daughters++;
         const kid = makePerson(s, {
           familyId: fam.id, gender: male ? 'm' : 'f', birthYear: s.year, nomen: male ? fam.nomen : femaleName(fam.nomen),
           cognomen: male ? m.cognomen : FEMALE_ORDINALS[daughters], fatherId: m.id, motherId: w.id, faction: m.faction,

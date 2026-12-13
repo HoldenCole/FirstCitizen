@@ -94,6 +94,8 @@ export const ACTIONS: ActionDef[] = [
   {
     id: 'study_rhetoric', name: 'Study Rhetoric', category: 'self', desc: 'Hire a Greek rhetor and declaim until your throat is raw.',
     cost: (s) => 60 + rankOf(s, player(s)) * 40, odds: (s) => growthChance(s, 'oratory'),
+    // the Senate's expulsions never lasted: the rhetors drift back within a couple of years
+    blocked: (s) => (s.flags.lastExpulsion !== undefined && s.year - s.flags.lastExpulsion < 2 && s.player.inRome ? 'The Senate has expelled the Greek rhetoricians; they will drift back within a year or two.' : null),
     run: (s) => {
       fx.money(s, -(60 + rankOf(s, player(s)) * 40));
       fx.stress(s, 3);
@@ -164,11 +166,14 @@ export const ACTIONS: ActionDef[] = [
     },
     run: (s, pid) => {
       const m = s.people[pid!];
-      addOpinion(m, randInt(s, 4, 8));
-      addRelation(s, m.familyId, 3);
+      // a great man's favour grows only so far, and the Forum notices a shadow only a few times a year
+      const warm = m.opinion < 60;
+      const key = `tiro${s.year}`;
+      const seen = (s.flags[key] = (s.flags[key] ?? 0) + 1) <= 4;
+      if (warm) { addOpinion(m, randInt(s, 4, 8)); addRelation(s, m.familyId, 3); s.player.standing[m.faction] = clamp(s.player.standing[m.faction] + 2, -100, 100); }
       const learn = stat(m, 'oratory') > stat(player(s), 'oratory') && rand(s) < 0.5 + (stat(m, 'oratory') - stat(player(s), 'oratory')) * 0.05;
-      s.player.standing[m.faction] = clamp(s.player.standing[m.faction] + 2, -100, 100);
-      return `You spend the month at ${shortName(m)}'s side.${learn ? ' Watching him speak teaches you more than any rhetor. ' + fx.improve(s, 'oratory') + '.' : ''} ${fx.dignitas(s, 1)}, ${fx.influence(s, 1)}.`;
+      const gains = seen ? ` ${fx.dignitas(s, 1)}, ${fx.influence(s, 1)}.` : ' The Forum has seen you at his heels all year: no more dignitas or influence from it this year.';
+      return `You spend the month at ${shortName(m)}'s side.${warm ? '' : ' He already counts you as his own: his favour can grow no further this way.'}${learn ? ' Watching him speak teaches you more than any rhetor. ' + fx.improve(s, 'oratory') + '.' : ''}${gains}`;
     },
   },
   {
@@ -177,7 +182,7 @@ export const ACTIONS: ActionDef[] = [
     odds: (s) => growthChance(s, 'martial'),
     run: (s) => {
       const g = study(s, 'martial', ['You learn how a legion is moved and fed.', 'Mostly you carry messages.']);
-      if (chance(s, 0.12)) s.pending.push({ eventId: 'tribune_skirmish', ctx: {} });
+      if (s.flags.staffSkirmish !== s.year && chance(s, 0.12)) { s.flags.staffSkirmish = s.year; s.pending.push({ eventId: 'tribune_skirmish', ctx: {} }); } // at most one ambush a year
       return `${g} ${fx.stress(s, 2)}`;
     },
   },
@@ -272,14 +277,17 @@ export const ACTIONS: ActionDef[] = [
     },
   },
   {
-    id: 'plead_case', name: 'Plead a Case', category: 'law', desc: 'Act as advocate in the courts — the classic way for a young man to make his name.',
+    id: 'plead_case', name: 'Plead a Case', category: 'law', desc: 'Act as advocate in the courts — the classic way for a young man to make his name. The first three cases of a year make the most noise; after that the Forum has heard you before.',
     blocked: (s) => notInRome(s) ?? (age(s, player(s)) < 17 ? 'Too young.' : null),
     odds: (s) => fx.checkChance(s, 'oratory', 8),
     run: (s) => {
       const p = fx.checkChance(s, 'oratory', 8);
+      const key = `pleas${s.year}`;
+      const n = (s.flags[key] = (s.flags[key] ?? 0) + 1);
       if (rand(s) < p) {
-        const fee = randInt(s, 200, 900) * (1 + rankOf(s, player(s)));
-        return `You win the case for your client. ${fx.dignitas(s, 1)}, ${fx.influence(s, 3)}, ${fx.clients(s, 2)}, and a grateful "gift" of ${fee.toLocaleString()} denarii.${(fx.money(s, fee), '')}`;
+        const fresh = n <= 3;
+        const fee = Math.round(randInt(s, 200, 900) * (1 + rankOf(s, player(s))) * (fresh ? 1 : 0.5));
+        return `You win the case for your client. ${fresh ? fx.dignitas(s, 1) + ', ' : ''}${fx.influence(s, fresh ? 3 : 1)}, ${fx.clients(s, fresh ? 2 : 1)}, and a grateful "gift" of ${fee.toLocaleString()} denarii.${(fx.money(s, fee), '')}${fresh ? '' : ` (Your ${n}th case this year: the Forum has heard you before, so half the reward.)`}`;
       }
       return `You lose the case. ${fx.dignitas(s, -1)}, ${fx.stress(s, 4)}.`;
     },
