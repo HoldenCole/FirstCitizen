@@ -398,4 +398,6 @@ This time the five personas were not an audit of the code. Five separate agents 
 
 **Still open:** Optimates and Populares labels in the imperial eras; no Catilinarian conspiracy event; Tiberius Gracchus can outlive 133 BC; no "repeat last month" shortcut; more for a consular to do in the late game; a Republican path to dictator for life.
 
+**Balance:** the full run found two crashes (a governor arriving after his command ended; a rival house left without a head) and one rule bug: the new ladder rule treated a past tribunate like an aedileship, so a demagogue who began as tribune could never be quaestor (demagogue fell to 21/17/17). All three are fixed. After the fixes (24 games per persona; reached quaestor / praetor / consul, %): careerist 100/100/63 (consul at 47), demagogue 92/79/46, merchant 96/92/50, warlord 92/83/38, random 100/92/50. Consul rates are on target. The careerist now always reaches praetor (88 in Round 18, target 60–80): fewer ex-magistrates crowd the lower elections. This is left open for a tuning pass.
+
 **Checks:** typecheck, 16 test files and 46 tests pass (a new Decius test). Five years on an iPhone 13 viewport: no page errors, and no tab scrolls sideways.
