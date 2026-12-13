@@ -1,4 +1,4 @@
-import { CHILD_ACTIONS, isWard, TOGA_AGE } from './childState';
+import { CHILD_ACTIONS, CHILD_MAX_AGE, CHILD_MIN_AGE, isWard, TOGA_AGE } from './childState';
 import { attend, attendBlocked, callBonus, courseBlocked, enrol, restFactor } from './education';
 import { COURSES, TIER_NAMES } from '../data/schools';
 import type { GameState, Person, StatKey } from './types';
@@ -659,7 +659,7 @@ export function priesthoodChance(s: GameState): number {
 
 /** Whether an action belongs on the player's list at all: a ward sees only what a boy can do. */
 export function actionShown(s: GameState, a: ActionDef): boolean {
-  if (isWard(s) && !CHILD_ACTIONS.has(a.id)) return false;
+  if (isWard(s) && (!CHILD_ACTIONS.has(a.id) || age(s, player(s)) > (CHILD_MAX_AGE[a.id] ?? 99))) return false;
   return !a.visible || a.visible(s);
 }
 
@@ -670,7 +670,12 @@ export function actionBlocked(s: GameState, a: ActionDef): string | null {
   if (c > 0 && s.player.money < c) return `Costs ${c.toLocaleString()} denarii.`;
   if (player(s).exiled && !['self'].includes(a.category)) return 'You are in exile.';
   if (isWard(s) && !CHILD_ACTIONS.has(a.id)) return `Not until you take the toga of manhood (at ${TOGA_AGE}).`;
-  if (isWard(s) && a.id !== 'rest' && age(s, player(s)) < 6) return 'You are still a small child: lessons and games begin at six.';
+  if (isWard(s)) {
+    const a0 = age(s, player(s));
+    const min = CHILD_MIN_AGE[a.id] ?? 0;
+    if (a0 < min) return a0 < 3 ? 'You are still a baby: you sleep, and grow.' : `From the age of ${min}.`;
+    if (a0 > (CHILD_MAX_AGE[a.id] ?? 99)) return 'You are too old for that now.';
+  }
   if (s.player.command && a.category !== 'command' && a.category !== 'self' && a.id !== 'prepare_case') return 'You are governing abroad.';
   return a.blocked?.(s) ?? null;
 }

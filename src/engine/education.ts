@@ -1,7 +1,7 @@
 // The education ladder (data/schools.ts): enrol in a course, attend it month by month, and keep what it
 // teaches for good. The effects of finished courses are read by the systems they touch (speeches, trials,
 // battles, estates, health, the priestly colleges) through the small helpers at the bottom.
-import type { GameState, Person } from './types';
+import type { GameState, Person, StatKey } from './types';
 import { COURSES, type CourseDef } from '../data/schools';
 import { clamp } from './rng';
 import { age, fmtMoney, log, player, stat, STAT_NAMES } from './util';
@@ -29,7 +29,7 @@ export function courseBlocked(s: GameState, id: string): string | null {
   if (s.player.schooling?.course === id) return 'You are studying it now.';
   if (pc.exiled && !c.abroad) return 'You are in exile.';
   if (s.player.soldier) return 'You are serving in the ranks.';
-  if (isWard(s) && age(s, pc) < MIN_AGE[c.tier]) return `From the age of ${MIN_AGE[c.tier]}.`;
+  if (isWard(s) && age(s, pc) < wardMinAge(s, c.tier)) return `From the age of ${MIN_AGE[c.tier]}${EARLY[c.tier] ? ` (at ${MIN_AGE[c.tier] - 2} for a quick child: ${STAT_NAMES[EARLY[c.tier][0]].toLowerCase()} ${EARLY[c.tier][1]}+)` : ''}.`;
   const missing = c.needs.filter((n) => !studied(s, n));
   if (c.anyOf ? missing.length === c.needs.length && c.needs.length > 0 : missing.length) return `First: ${missing.map((n) => COURSES[n].name).join(', ')}.`;
   if (c.school && diplomas(s).some((d) => COURSES[d]?.school)) return 'You already belong to a school of philosophy.';
@@ -127,6 +127,19 @@ export const callBonus = (s: GameState): number => (studied(s, 'grammar') ? 2 : 
 
 /** The least age for each rung; specialisations from fifteen. */
 const MIN_AGE = [7, 11, 14, 15];
+/** A quick child climbs each rung two years early: the skill, and the level of it, that shows he is ready. */
+const EARLY: [StatKey, number][] = [['learning', 5], ['learning', 8], ['oratory', 8], ['learning', 10]];
+/** The age at which the boy you play may begin a rung: earlier if he is quick. */
+export function wardMinAge(s: GameState, tier: number): number {
+  const [k, v] = EARLY[tier] ?? ['learning', 99];
+  return MIN_AGE[tier] - (stat(player(s), k) >= v ? 2 : 0);
+}
+/** A prodigy: through grammar, and far ahead of boys his age in learning or speaking. He may take the toga early. */
+export function isProdigy(s: GameState): boolean {
+  const pc = player(s);
+  return studied(s, 'grammar') && (stat(pc, 'learning') >= 9 || stat(pc, 'oratory') >= 9);
+}
+
 /** Children go on studying until this age. */
 export const SCHOOL_UNTIL = 22;
 

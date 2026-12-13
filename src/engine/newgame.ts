@@ -30,7 +30,7 @@ export interface NewGameOptions {
   scenario?: string;
   /** the faith you were raised in (the Empire only): chosen, or left to the odds of your birth */
   faith?: 'pagan' | 'christian' | 'fate';
-  /** begin as a boy (7 or 10) under a guardian, rather than at sixteen (engine/childhood.ts); Roman houses only */
+  /** begin as a boy (3 to 13) under a guardian, rather than at sixteen (engine/childhood.ts); Roman houses only */
   startAge?: number;
 }
 
@@ -271,7 +271,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
   s.families[fam.id] = fam;
   s.playerFamilyId = fam.id;
   if (bg.prestige < 25) s.sflags.startedNovus = '1';
-  const startAge = opts.startAge && opts.startAge < 16 && CHILD_START_OK(opts.background) ? Math.max(6, opts.startAge) : 16;
+  const startAge = opts.startAge && opts.startAge < 16 && CHILD_START_OK(opts.background) ? Math.max(3, opts.startAge) : 16;
   const stats = randomStats(s, 3, 2);
   for (const [k, v] of Object.entries(bg.stats)) stats[k as keyof Stats] += v as number;
   // a boy has his gifts but not yet his learning: the rest he earns in the schoolroom and the street
@@ -322,7 +322,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
     p.properties.push({ id: newId(s, 'pr'), type: t, name: '', condition: 80, boughtYear: s.year });
   }
   // the rich have schooled their sons; the poor learned what they could (engine/education.ts)
-  p.diplomas = startAge < 16 ? (startAge >= 9 && bg.money >= 5000 ? ['letters'] : []) : bg.money >= 5000 ? ['letters', 'grammar'] : startingDiplomas(s).filter((d) => d === 'letters');
+  p.diplomas = startAge < 16 ? (bg.money < 5000 ? [] : startAge >= 12 ? ['letters', 'grammar'] : startAge >= 9 ? ['letters'] : []) : bg.money >= 5000 ? ['letters', 'grammar'] : startingDiplomas(s).filter((d) => d === 'letters');
   if (opts.difficulty === 'easy') p.money = Math.round(p.money * 1.5) + 5000;
   if (opts.difficulty === 'hard') p.money = Math.round(p.money * 0.6);
 

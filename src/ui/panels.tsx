@@ -26,7 +26,7 @@ import { ERA_NAMES } from '../engine/era';
 import { factionName } from '../engine/senate';
 import { lawEnacted, lastHeld, shortName } from '../engine/util';
 import { isWard, TOGA_AGE } from '../engine/childState';
-import { studied } from '../engine/education';
+import { isProdigy, studied } from '../engine/education';
 import { COURSES } from '../data/schools';
 import { MAX_FRIENDS } from '../engine/childhood';
 
@@ -171,12 +171,14 @@ export function nextGoals(s: GameState): string[] {
   const p = s.player;
   if (s.pending.length) out.push('An event awaits your decision.');
   if (isWard(s)) {
-    if (a < 6) out.push('You are too small for anything but rest. Lessons and games begin at six.');
+    if (a < 3) out.push('You are still a baby. Rest, and grow.');
     else {
-      if (!studied(s, 'letters') && !p.schooling) out.push('Learn to read: Actions → Self & Household → Enrol in a Course (Letters, from 7).');
+      if (!studied(s, 'letters') && !p.schooling) out.push(a < 5 ? 'Listen to your nurse\'s stories and play in the atrium. A quick child (learning 5+) may start Letters at 5; everyone else at 7.' : 'Learn to read: Actions → Self & Household → Enrol in a Course (Letters).');
       else if (p.schooling) out.push(`Go to school: Attend Your Course (${COURSES[p.schooling.course].name}).`);
-      if ((p.friends?.length ?? 0) < MAX_FRIENDS) out.push(`Make friends of the boys of good houses (Play with Other Boys): they will canvass for you as men. ${p.friends?.length ?? 0}/${MAX_FRIENDS}.`);
-      if (studied(s, 'letters') && !s.flags.guardianFound) out.push('Look into the accounts: a guardian may be helping himself to your estate.');
+      if (a >= 5 && (p.friends?.length ?? 0) < MAX_FRIENDS) out.push(`Make friends of the boys of good houses (Play with Other Boys): they will canvass for you as men. ${p.friends?.length ?? 0}/${MAX_FRIENDS}.`);
+      if (studied(s, 'letters') && a >= 7 && !s.flags.guardianFound) out.push('Look into the accounts: a guardian may be helping himself to your estate.');
+      if (a >= 12 && !isProdigy(s)) out.push('A prodigy (Grammar done, learning or oratory 9+) may take the toga early, at 14 or 15.');
+      else if (isProdigy(s) && a >= 14) out.push('You are a prodigy: Decisions → Take the Toga Early.');
     }
     out.push(`You come of age at ${TOGA_AGE}, in March. Until then your guardian runs the estate.`);
     return out;

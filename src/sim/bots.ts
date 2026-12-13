@@ -195,7 +195,7 @@ function wardPlan(s: GameState): string[] {
   const out = ['attend_course', 'enrol_course:letters', 'enrol_course:grammar', 'enrol_course:rhetoric'];
   if (s.player.stress > 60) out.push('rest');
   if (m % 4 === 1 && (s.flags.guardianSkim ?? 0) > (s.flags.guardianFound ?? 0)) out.push('child_accounts');
-  const rota = [mate ? `child_play:${mate.id}` : 'child_play:street', 'child_library', 'child_forum', 'child_campus', 'child_mother', 'child_shrine'];
+  const rota = [mate ? `child_play:${mate.id}` : 'child_play:street', 'child_library', 'child_forum', 'child_campus', 'child_mother', 'child_shrine', 'child_nurse', 'child_atrium', 'child_salutatio'];
   for (let i = 0; i < rota.length; i++) out.push(rota[(m + i) % rota.length]);
   out.push('rest');
   return out;
