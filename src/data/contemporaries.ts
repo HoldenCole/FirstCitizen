@@ -27,6 +27,8 @@ export interface Figure {
   house?: { patrician: boolean; prestige: number; wealth: number };
   /** seated by the scenario as Princeps or pretender, not here: only his death comes from this list */
   ruler?: boolean;
+  /** a later emperor whose reign is scripted (engine/imperialBeats): ordinary illness cannot take him before his year */
+  scripted?: boolean;
   /** a churchman, not a magistrate */
   cleric?: boolean;
 }
@@ -119,13 +121,13 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
       bio: 'Hybrida\'s nephew, twenty, handsome, in debt and in trouble.', fate: [['quaestor', -51], ['tribune_plebs', -49], ['consul', -44]], dies: -30 },
   ],
   nero: [
-    { key: 'vespasian', praenomen: 'Titus', nomen: 'Flavius', cognomen: 'Vespasianus', born: 9, faction: 'moderates', stats: [9, 15, 11, 14, 8], traits: ['honest', 'veteran', 'greedy'],
+    { key: 'vespasian', scripted: true, praenomen: 'Titus', nomen: 'Flavius', cognomen: 'Vespasianus', born: 9, faction: 'moderates', stats: [9, 15, 11, 14, 8], traits: ['honest', 'veteran', 'greedy'],
       bio: 'A muleteer\'s grandson from Reate, consul in 51, disgraced for nodding off during one of Nero\'s recitals. Now he is crushing the Jewish revolt with three legions.', held: [['quaestor', 36], ['aedile', 38], ['praetor', 40], ['consul', 51]], dies: 79, house: { patrician: false, prestige: 20, wealth: 400_000 } },
-    { key: 'titus', praenomen: 'Titus', nomen: 'Flavius', cognomen: 'Vespasianus', born: 39, faction: 'moderates', stats: [12, 14, 9, 10, 11], traits: ['brave', 'ambitious'],
+    { key: 'titus', scripted: true, praenomen: 'Titus', nomen: 'Flavius', cognomen: 'Vespasianus', born: 39, faction: 'moderates', stats: [12, 14, 9, 10, 11], traits: ['brave', 'ambitious'],
       bio: 'Vespasian\'s son, twenty-eight, commanding a legion in Judaea. Raised at court with Nero\'s brother Britannicus, who died at his side.', held: [['military_tribune', 60], ['quaestor', 64]], dies: 81 },
-    { key: 'vitellius', praenomen: 'Aulus', nomen: 'Vitellius', born: 15, faction: 'moderates', stats: [8, 6, 9, 6, 7], traits: ['epicurean', 'greedy'],
+    { key: 'vitellius', scripted: true, praenomen: 'Aulus', nomen: 'Vitellius', born: 15, faction: 'moderates', stats: [8, 6, 9, 6, 7], traits: ['epicurean', 'greedy'],
       bio: 'Consul in 48, a famous glutton, a favourite of three emperors in turn for his skill at dice and chariots.', held: [['consul', 48]], dies: 69, death: 'dragged through the Forum by a rope round his neck and thrown into the Tiber', house: { patrician: false, prestige: 30, wealth: 300_000 } },
-    { key: 'otho', praenomen: 'Marcus', nomen: 'Salvius', cognomen: 'Otho', born: 32, faction: 'populares', stats: [10, 8, 12, 9, 7], traits: ['epicurean', 'ambitious'],
+    { key: 'otho', scripted: true, praenomen: 'Marcus', nomen: 'Salvius', cognomen: 'Otho', born: 32, faction: 'populares', stats: [10, 8, 12, 9, 7], traits: ['epicurean', 'ambitious'],
       bio: 'Nero\'s old companion in pleasure, whose wife Poppaea Nero took. Sent off to govern Lusitania these ten years, where he has been, to everyone\'s surprise, a good governor.', held: [['quaestor', 58]], dies: 69, death: 'by his own hand, after one lost battle, to spare Rome a longer war', house: { patrician: false, prestige: 25, wealth: 500_000 } },
     { key: 'verginius', praenomen: 'Lucius', nomen: 'Verginius', cognomen: 'Rufus', born: 14, faction: 'optimates', stats: [9, 13, 6, 10, 9], traits: ['honest', 'stoic'],
       bio: 'Governor of Upper Germany, a knight\'s son, consul in 63. His legions will offer him the purple more than once; he will refuse it every time.', held: [['consul', 63]], dies: 97, house: { patrician: false, prestige: 20, wealth: 300_000 } },
@@ -212,5 +214,8 @@ export function fated(p: Person, office: string, electionYear: number): boolean 
 export function fameMortality(s: GameState, p: Person): number {
   const f = figureOf(p);
   if (!f || f.dies === undefined) return 1;
-  return s.year < f.dies ? 0.35 : 1;
+  if (s.year >= f.dies) return 1;
+  // a ruler, or a man with offices still ahead of him in history, lives to see them
+  if (f.ruler || f.scripted || f.fate?.some(([, y]) => y >= s.year)) return 0;
+  return 0.35;
 }

@@ -126,7 +126,7 @@ export function endCivilWar(s: GameState, rebelWon: boolean): void {
       s.flags.senateFavour = 40;
       s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(pc)} became First Citizen of Rome.`);
     } else {
-      log(s, fromPrincipate ? `${shortName(rebel)} is master of Rome. The Senate hastens to vote him every title his rival held.` : `${shortName(rebel)} is master of Rome. The Senate votes him the title Princeps — First Citizen. The Republic is ended, though no one says so.`, 'war');
+      log(s, fromPrincipate ? `${shortName(rebel)} is master of Rome. The Senate hastens to vote him every title his rival held.` : (s.year < -27 ? `${shortName(rebel)} is master of Rome. The Senate votes him the dictatorship for life and every honour it can invent. The Republic is ended, though no one says so.` : `${shortName(rebel)} is master of Rome. The Senate votes him the title Princeps — First Citizen. The Republic is ended, though no one says so.`), 'war');
       s.pending.push({ eventId: 'npc_princeps', ctx: { won: playerWon ? 1 : 0, side } });
       rebel.currentOffice = 'princeps';
       rebel.offices.push({ office: 'princeps', year: s.year });

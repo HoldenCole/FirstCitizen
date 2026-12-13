@@ -1,0 +1,111 @@
+// The Year of Four Emperors and the Flavians, AD 68–81: history's emperors rise and fall on their dates,
+// whichever side the player takes, unless the player has taken the purple and history has left its course.
+import type { GameState, Person } from './types';
+import { log, shortName } from './util';
+import { killPerson } from './family';
+import { endCivilWar } from './era';
+import { makePerson } from './newgame';
+
+const byHist = (s: GameState, key: string): Person | undefined => Object.values(s.people).find((p) => p.alive && p.hist === key);
+const byName = (s: GameState, nomen: string, cognomen: string): Person | undefined =>
+  Object.values(s.people).find((p) => p.alive && p.nomen === nomen && p.cognomen === cognomen && p.gender === 'm');
+
+/** Keys whose deaths these beats tell; the ordinary death clock leaves them alone while the beats run. */
+export const FLAVIAN_SCRIPTED = new Set(['otho', 'vitellius', 'vespasian', 'titus']);
+export const flavianScriptActive = (s: GameState): boolean => s.flags.fourEmperors === 1;
+
+function crown(s: GameState, p: Person): void {
+  const old = s.princepsId ? s.people[s.princepsId] : undefined;
+  if (old && old.id !== p.id && old.currentOffice === 'princeps') old.currentOffice = undefined;
+  s.princepsId = p.id;
+  p.currentOffice = 'princeps';
+  if (!p.offices.some((o) => o.office === 'princeps')) p.offices.push({ office: 'princeps', year: s.year });
+}
+
+const at = (s: GameState, year: number, month: number) => s.year > year || (s.year === year && s.month >= month);
+
+/** Called each month after the famous men's deaths. */
+export function flavianBeats(s: GameState): void {
+  // only in a game that began under Nero (Otho is among the famous men), and only while history holds
+  if (s.flags.fourEmperors === undefined) {
+    s.flags.fourEmperors = s.year >= 68 && s.year <= 69 && byHist(s, 'otho') ? 1 : 0;
+  }
+  if (s.flags.fourEmperors !== 1) return;
+  if (s.princepsId === s.playerId || s.sflags.cwRebel === s.playerId) { s.flags.fourEmperors = 2; return; } // you have changed history
+  const step = s.flags.feStep ?? 0;
+  // June 68: the Senate declares Nero a public enemy; he dies in a freedman's villa. Galba is hailed.
+  if (step === 0 && at(s, 68, 5)) {
+    s.flags.feStep = 1;
+    if (s.era === 'civil_war') endCivilWar(s, true);
+    const nero = Object.values(s.people).find((p) => p.alive && p.cognomen === 'Nero' && p.offices.some((o) => o.office === 'princeps'));
+    const galba = byName(s, 'Sulpicius', 'Galba');
+    if (nero) killPerson(s, nero, ', by his own hand in a freedman\'s villa outside the city, crying "What an artist dies in me!"');
+    if (galba) crown(s, galba);
+    delete s.sflags.pretender;
+    log(s, `The Senate declares Nero a public enemy. He flees the city and dies by his own hand. ${galba ? `${shortName(galba)}, seventy-one, is hailed emperor and marches on Rome from Spain.` : 'The legions will choose his successor.'} The line of Augustus is ended.`, 'politics');
+    return;
+  }
+  // 15 January 69: the Praetorians cut Galba down in the Forum and hail Otho.
+  if (step === 1 && at(s, 69, 0)) {
+    s.flags.feStep = 2;
+    const galba = byName(s, 'Sulpicius', 'Galba');
+    const otho = byHist(s, 'otho');
+    if (galba) killPerson(s, galba, ', cut down by the Praetorians beside the Lacus Curtius in the Forum');
+    if (otho) crown(s, otho);
+    log(s, `On the Ides of January the Praetorians murder Galba in the Forum and carry ${otho ? shortName(otho) : 'his rival'} to their camp as emperor. In Germany the legions have already hailed their own man, Aulus Vitellius.`, 'politics');
+    return;
+  }
+  // April 69: Otho's army loses at Bedriacum; he kills himself. Vitellius rules.
+  if (step === 2 && at(s, 69, 3)) {
+    s.flags.feStep = 3;
+    const otho = byHist(s, 'otho'), vit = byHist(s, 'vitellius');
+    if (otho) killPerson(s, otho, ', by his own hand after the defeat at Bedriacum, to spare Rome a longer war');
+    if (vit) crown(s, vit);
+    log(s, `The Vitellian legions beat Otho's army at Bedriacum, near Cremona. Otho, who could have fought on, kills himself the next morning. ${vit ? `${shortName(vit)} is emperor, and his soldiers loot Italy on the road to Rome.` : ''} In the East, the legions of Judaea and Syria hail Vespasian.`, 'politics');
+    return;
+  }
+  // December 69: the Flavian army storms Rome; Vitellius is dragged through the Forum. Vespasian rules.
+  if (step === 3 && at(s, 69, 11)) {
+    s.flags.feStep = 4;
+    const vit = byHist(s, 'vitellius'), vesp = byHist(s, 'vespasian');
+    if (vit) killPerson(s, vit, ', dragged through the Forum by a rope round his neck and thrown into the Tiber');
+    if (vesp) crown(s, vesp);
+    log(s, `The Flavian legions fight their way into Rome street by street; the temple of Jupiter on the Capitol burns. Vitellius is found hiding in the palace and killed. ${vesp ? `The Senate confers every power on ${shortName(vesp)} by a single law.` : ''} The year of four emperors is over.`, 'politics');
+    return;
+  }
+  if (step === 4 && at(s, 70, 8)) {
+    s.flags.feStep = 5;
+    log(s, 'Jerusalem falls to Titus after a siege of five months. The Temple burns. Its treasures will be carried in his triumph, and the spoils will build an amphitheatre in Rome.', 'war');
+    return;
+  }
+  // June 79: Vespasian dies at Aquae Cutiliae. Titus succeeds.
+  if (step === 5 && at(s, 79, 5)) {
+    s.flags.feStep = 6;
+    const vesp = byHist(s, 'vespasian'), titus = byHist(s, 'titus');
+    if (vesp) killPerson(s, vesp, ', of a fever at Aquae Cutiliae, on his feet: "An emperor ought to die standing"');
+    if (titus) crown(s, titus);
+    log(s, `Vespasian is dead. "Alas, I think I am becoming a god," he joked at the end. ${titus ? `${shortName(titus)} succeeds his father.` : ''}`, 'politics');
+    return;
+  }
+  if (step === 6 && at(s, 79, 7)) {
+    s.flags.feStep = 7;
+    log(s, 'Vesuvius erupts. Pompeii and Herculaneum vanish under ash and fire. The admiral of the fleet at Misenum, Pliny, sails into the cloud to rescue the people on the shore and does not come back.', 'politics');
+    const pliny = byHist(s, 'pliny_e');
+    if (pliny) killPerson(s, pliny, ', on the beach at Stabiae, leading the fleet to rescue the people under Vesuvius');
+    return;
+  }
+  // September 81: Titus dies of a fever; his brother Domitian is hailed.
+  if (step === 7 && at(s, 81, 8)) {
+    s.flags.feStep = 8;
+    const titus = byHist(s, 'titus');
+    let dom = Object.values(s.people).find((p) => p.alive && p.cognomen === 'Domitianus');
+    if (!dom && titus) {
+      dom = makePerson(s, { familyId: titus.familyId, gender: 'm', birthYear: 51, birthMonth: 9, nomen: 'Flavius', cognomen: 'Domitianus', praenomen: 'Titus', faction: 'moderates', dignitas: 400 });
+      dom.senator = true;
+    }
+    if (titus) killPerson(s, titus, ', of a fever at the family villa near Reate, after two years in which he lost, he said, only one day');
+    if (dom) crown(s, dom);
+    log(s, `Titus is dead, after two years of a reign everyone loved. ${dom ? `His brother ${shortName(dom)} is hailed by the Praetorians before the body is cold.` : ''}`, 'politics');
+    s.flags.fourEmperors = 3; // the script ends with the Flavians in place
+  }
+}
