@@ -14,7 +14,8 @@ import { nemesis } from './houses';
 import * as fx from './effects';
 
 function choosePlan(s: GameState, r: Rival): RivalPlan {
-  const head = headOf(s, s.families[r.famId])!;
+  const head = headOf(s, s.families[r.famId]);
+  if (!head) return r.plan ?? 'coalition'; // the house has no head just now
   const w: Record<RivalPlan, number> = { consulship: 1, prosecution: 1, marriage: 1, coalition: 1 };
   for (const t of r.tags) { if (t === 'court') w.prosecution += 3; if (t === 'election') { w.consulship += 2; w.coalition += 1; } if (t === 'law') w.coalition += 3; if (t === 'insult') { w.prosecution += 1; w.marriage += 2; } }
   if (head.traits.includes('ambitious')) w.consulship += 2;
@@ -76,7 +77,7 @@ function nextPlan(s: GameState, famId: string): void {
 const EV: Record<string, EventDef> = {
   rival_plan_done: {
     id: 'rival_plan_done', image: '🦂', title: (s, c) => `The ${s.families[String(c.fam)]?.nomen ?? 'rival'} Move`,
-    valid: (s, c) => !!rivalOf(s, String(c.fam)),
+    valid: (s, c) => !!rivalOf(s, String(c.fam)) && !!s.families[String(c.fam)] && !!headOf(s, s.families[String(c.fam)]),
     text: (s, c) => {
       const f = s.families[String(c.fam)];
       const head = headOf(s, f)!;
@@ -113,8 +114,8 @@ Object.assign(EVENTS, EV);
 
 /** Odds of spoiling a rival's plan. */
 export function counterChance(s: GameState, r: Rival): number {
-  const head = headOf(s, s.families[r.famId])!;
-  return clamp(0.4 + (stat(player(s), 'intrigue') - stat(head, 'intrigue')) * 0.04, 0.1, 0.85);
+  const head = headOf(s, s.families[r.famId]);
+  return clamp(0.4 + (stat(player(s), 'intrigue') - (head ? stat(head, 'intrigue') : 0)) * 0.04, 0.1, 0.85);
 }
 
 ACTIONS.push({
