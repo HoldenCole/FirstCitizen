@@ -19,6 +19,9 @@ export interface Eligibility {
 }
 
 /** Can this person stand for `office` in the elections held this year (taking office next year)? */
+/** After Augustus the legions' tribunes are appointed by the emperor's legates. */
+export const imperialTribunes = (s: GameState): boolean => s.era === 'principate' && s.year >= 14;
+
 export function eligibility(s: GameState, p: Person, office: string, electionYear = s.year): Eligibility {
   const def = OFFICES[office];
   const reasons: string[] = [];
@@ -32,6 +35,7 @@ export function eligibility(s: GameState, p: Person, office: string, electionYea
   if (p.id === s.playerId && s.flags.peregrinus) reasons.push('You are not a Roman citizen.');
   if (p.id === s.playerId && s.flags.rexSacrorum) reasons.push('The King of the Sacred Rites may hold no other office.');
   if (p.id === s.playerId && s.flags.otium) reasons.push('You have withdrawn from public life (Decisions: return to it).');
+  if (office === 'military_tribune' && imperialTribunes(s)) reasons.push('Under the emperors military tribunes are appointed, not elected: ask for a tribune\'s commission among the imperial posts.');
   const minAge = def.minAge - (isPatrician(s, p) && office !== 'military_tribune' ? 2 : 0);
   if (ageInYear(p, termYear) < minAge) reasons.push(`Minimum age ${minAge}${isPatrician(s, p) && office !== 'military_tribune' ? ' (patrician)' : ''}.`);
   if (def.plebeianOnly && isPatrician(s, p)) reasons.push('Patricians cannot be tribunes of the plebs.');
@@ -196,8 +200,12 @@ function npcCandidates(s: GameState, office: string, year: number, opts: { fill?
     (p) => p.alive && !p.exiled && p.id !== s.playerId && !s.families[p.familyId].isPlayer && fated(p, office, year)
       && !(office === 'tribune_plebs' && s.families[p.familyId].patrician) && !(office === 'censor' && !censorElectionYear(s, year)),
   );
+  const electedAlready = new Set(Object.values(s.electedNext ?? {}).flat());
+  for (const p of out.splice(0)) if (!electedAlready.has(p.id)) out.push(p);
   for (const p of eligible) {
     if (out.includes(p)) continue;
+    if (electedAlready.has(p.id)) continue; // one office a year
+    if (p.hist) continue; // famous men stand only for the offices history gave them (their fate, above)
     if (office === 'military_tribune' && p.offices.some((o) => o.office !== 'military_tribune')) continue; // a junior post
     if (opts.fill && (p.currentOffice || p.hist || p.id === s.sflags.pretender)) continue; // the opening year: famous men are where history put them
     if (figureOf(p)?.fate?.some(([o, y]) => o === office && y > year)) continue;
@@ -313,6 +321,7 @@ export function runElection(s: GameState, office: string, year: number, includeP
 export function fillMagistratesForYear(s: GameState, year: number): void {
   const prevYear = addYears(year, -1);
   for (const office of ELECTED_OFFICES) {
+    if (office === 'military_tribune' && imperialTribunes(s)) continue;
     const have = s.magistrates[office] ?? [];
     const seats = seatsFor(s, office);
     if (have.length >= seats) continue;
@@ -340,7 +349,8 @@ export function holdElections(s: GameState): void {
   const pc = player(s);
   const cand = s.player.candidacy;
   s.electedNext = {};
-  const offices = [...ELECTED_OFFICES];
+  // under the emperors the military tribunes are the legates' appointments, not the people's (see the imperial posts)
+  const offices = ELECTED_OFFICES.filter((o) => !(o === 'military_tribune' && imperialTribunes(s)));
   if (censorElectionYear(s, s.year)) {
     offices.unshift('censor');
     s.flags.lastCensorElection = s.year;
@@ -358,7 +368,7 @@ export function holdElections(s: GameState): void {
       if (won) {
         s.stats.electionsWon++;
         delete s.flags[`repulsa_${office}`];
-        log(s, `VICTORY! The ${OFFICES[office].assembly === 'centuriate' ? 'centuries' : 'tribes'} have spoken: you are elected ${OFFICES[office].name} (placed ${place} of ${res.ranking.length}).`, 'good');
+        log(s, `VICTORY! ${s.era === 'principate' && s.year >= 14 ? 'The Senate has chosen you' : `The ${OFFICES[office].assembly === 'centuriate' ? 'centuries' : 'tribes'} have spoken`}: you are elected ${OFFICES[office].name} (placed ${place} of ${res.ranking.length}).`, 'good');
         s.pending.push({ eventId: 'election_won', ctx: { office, place, of: res.ranking.length } });
         // endorsing families are pleased
         for (const f of cand.endorsements) addRelation(s, f, 5);

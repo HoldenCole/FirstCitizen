@@ -177,25 +177,30 @@ export function nextGoals(s: GameState): string[] {
   if (pc.exiled) out.push(`You are in exile${s.flags.exileUntil !== undefined ? ` until ${yearLabel(s.flags.exileUntil)} at the earliest` : ''}: no office, no Senate, no Forum. Friends in Rome can work for your recall; the Decisions tab has what an exile may still do.`);
   const curb = s.laws.find((l) => l.id === 'lex_tribunicia_limit');
   if (curb && (lastHeld(pc, 'tribune_plebs') ?? -9999) >= curb.enactedYear) out.push('As a former tribune you are barred from every higher office by the Lex de Tribunicia Potestate: your road through the magistracies is closed unless the law is repealed. Influence, wealth, the courts, your heirs and the Decisions tab are still open to you.');
+  const curbBites = !!curb && !hasHeld(pc, 'tribune_plebs');
+  if (p.candidacy?.office === 'tribune_plebs' && curbBites) out.push('⚠ Under the Lex de Tribunicia Potestate a former tribune is barred from every higher office. If you mean to rise, withdraw your candidacy on the Career page before the election.');
+  const elect = Object.entries(s.electedNext ?? {}).find(([, ids]) => ids.includes(pc.id))?.[0];
+  if (elect && !p.candidacy) out.push(`You were elected ${OFFICES[elect]?.name ?? elect} and take office in ${monthsFor(s.year)[0]}.`);
   if (p.candidacy) out.push(`You are standing for ${OFFICES[p.candidacy.office].name}. Election in ${monthsFor(s.year)[ELECTION_MONTH]} — canvass, win endorsements, maybe spread some silver. Win chance ≈ ${pct(winChance(s, p.candidacy.office))}.`);
   else if (s.month <= DECLARE_BY_MONTH && !pc.exiled && !p.command) {
-    const el = ELECTED_OFFICES.filter((o) => eligibility(s, pc, o).ok);
+    // the tribunate under Sulla's law closes the road: never suggest it to a man who means to rise
+    const el = ELECTED_OFFICES.filter((o) => eligibility(s, pc, o).ok && !(o === 'tribune_plebs' && curbBites));
     if (el.length) out.push(`You may declare candidacy for ${el.map((o) => OFFICES[o].name).join(', ')} (Career page) before ${monthsFor(s.year)[DECLARE_BY_MONTH + 1]}.`);
-  } else if (!pc.exiled && !p.command) {
-    const next = ELECTED_OFFICES.filter((o) => eligibility(s, pc, o, s.year + 1).ok);
+  } else if (!pc.exiled && !p.command && !elect) {
+    const next = ELECTED_OFFICES.filter((o) => eligibility(s, pc, o, s.year + 1).ok && !(o === 'tribune_plebs' && curbBites));
     if (next.length) out.push(`Next year you may stand for ${next.map((o) => OFFICES[o].name).join(', ')}. Declare on the Career page between ${monthsFor(s.year)[0]} and ${monthsFor(s.year)[DECLARE_BY_MONTH]}; build dignitas and clients meanwhile.`);
   }
   if (pc.senator && s.senate.motion && p.inRome) out.push(`The Senate is debating "${s.senate.motion.title}". Speak and vote on the Senate page.`);
   if (!pc.spouseId && a >= 18) out.push('You are unmarried. A good marriage brings a dowry, an alliance and heirs (Family page).');
   if (pc.spouseId && !pc.childrenIds.some((id) => s.people[id]?.alive && s.people[id].gender === 'm') && a > 30) out.push('You have no living son. Without an heir your house will die with you — consider adoption.');
-  if (p.soldier) { /* the legion is your school */ } else if (a < 20) out.push('You are young: attach yourself to a great man (Tirocinium Fori) or join a general\'s staff (Contubernium) — both under Actions. At 20 you may stand for military tribune.');
+  if (p.soldier) { /* the legion is your school */ } else if (a < 20) out.push('You are young: Follow a Great Man (the tirocinium fori) or Join a General\'s Staff (the contubernium) — both under Actions. At 20 you may stand for military tribune.');
   else if (a < 30 && !hasHeld(pc, 'quaestor')) out.push(`Build your name for the quaestorship at 30: plead cases (oratory, clients), study, ${hasHeld(pc, 'military_tribune') ? 'and keep your patrons close' : 'and stand for military tribune (Career)'}.`);
   const exp = houseExpectation(s);
   if (exp && !exp.met && a >= exp.byAge - 6) out.push(`Your house expects you to be ${OFFICES[exp.office].name} by ${exp.byAge}${a > exp.byAge ? ' — you are overdue' : ''}.`);
   const foe = nemesis(s);
   if (foe) out.push(`You are in a blood feud with the ${gentes(foe.nomen)}. Expect sabotage at elections and in the Senate.`);
   if (p.stress > 70) out.push('Your stress is dangerously high. Rest in the country.');
-  if (p.money < 0) out.push('You are in debt! Sell property or cut costs before creditors act.');
+  if (p.money < 0) out.push('You are in debt! Sell property or cut costs before creditors act: the Estates tab shows your income and upkeep.');
   if (pc.currentOffice && OFFICES[pc.currentOffice]?.canPropose) out.push('Your office lets you propose laws (Actions → Propose a Law).');
   if (s.era === 'crisis' && p.command) out.push('The Republic is in crisis, and you have legions... ');
   if (!out.length) out.push('Strengthen your house: invest in estates, cultivate allies, and prepare for the next election.');
@@ -273,7 +278,7 @@ export function Actions({ s }: { s: GameState }) {
                 const odds = a.odds?.(s);
                 const active = sel?.a.id === a.id;
                 return (
-                  <button class={`drow ${why ? 'locked' : 'open'} ${active ? 'active' : ''}`} key={a.id} aria-expanded={active} onClick={(e) => setSel(active ? null : { a, el: e.currentTarget as HTMLElement })}>
+                  <button class={`drow ${why ? 'locked' : 'open'} ${active ? 'active' : ''}`} data-id={a.id} key={a.id} aria-expanded={active} onClick={(e) => setSel(active ? null : { a, el: e.currentTarget as HTMLElement })}>
                     <span class="dot" aria-hidden="true">{why ? '○' : '●'}</span>
                     <span class="dname">{a.name}</span>
                     {cost > 0 && <span class="dstate gold">{fmtMoney(cost)}</span>}
@@ -347,7 +352,7 @@ export function Career({ s }: { s: GameState }) {
                   <td class="small">{pc.currentOffice === o ? <span class="tag gold">Holding now</span> : held.length ? <span class="tag green">Held {held.join(', ')}</span> : el.ok ? <span class="tag green">Eligible</span> : <span class="muted">{el.reasons[0]}</span>}
                     {tribTrap && <div class="bad small">Warning: under the law curbing the tribunes, ex-tribunes are barred from higher office.</div>}</td>
                   <td>{canDeclare && el.ok && o !== 'censor' && (
-                    <button class="btn small primary" data-tip={`Chance as things stand: ${pct(winChance(s, o))}\nWith a full campaign (canvassing, an endorsement): ~${pct(projectedWinChance(s, o))}`} onClick={() => { if (o === 'tribune_plebs' && lawEnacted(s, 'lex_tribunicia_limit') && !window.confirm('The Lex de Tribunicia Potestate is in force: if you serve as tribune, you can never hold a higher office (quaestor, aedile, praetor, consul). Stand anyway?')) return; store.toast(declareCandidacy(s, o)); store.commit(); }}>Stand · {pct(winChance(s, o))} → {pct(projectedWinChance(s, o))}</button>
+                    <button class="btn small primary" data-tip={`Chance as things stand: ${pct(winChance(s, o))}\nWith a full campaign (canvassing, an endorsement): ~${pct(projectedWinChance(s, o))}`} onClick={() => { if (o === 'tribune_plebs' && lawEnacted(s, 'lex_tribunicia_limit') && !window.confirm('The Lex de Tribunicia Potestate is in force: if you serve as tribune, you can never hold a higher office (quaestor, aedile, praetor, consul). Stand anyway?')) return; store.toast(declareCandidacy(s, o)); store.commit(); }}>Stand · {pct(winChance(s, o))} now, {pct(projectedWinChance(s, o))} if you campaign</button>
                   )}{canDeclare && el.ok && o === 'censor' && <button class="btn small primary" onClick={() => { store.toast(declareCandidacy(s, o)); store.commit(); }}>Stand</button>}</td>
                 </tr>
               );

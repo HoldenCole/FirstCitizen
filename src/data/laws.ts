@@ -2,7 +2,7 @@ import type { Era, Faction, World } from '../engine/types';
 
 /** An era law outside its age is not offered at all (no Lex Julia in 218 BC). */
 /** Bills of the Republic's politics that make no sense once an emperor rules (from AD 14 the assemblies no longer legislate). */
-const REPUBLICAN_ONLY = new Set(['lex_agraria', 'lex_gabinia', 'novae_tabulae', 'lex_tribunicia_limit', 'lex_tabellaria', 'lex_judiciaria_senatus', 'lex_aurelia', 'lex_cornelia_magistratibus', 'lex_coloniae', 'lex_ambitus', 'lex_publicani', 'lex_frumentaria_gratis']);
+const REPUBLICAN_ONLY = new Set(['lex_agraria', 'lex_gabinia', 'novae_tabulae', 'lex_tribunicia_limit', 'lex_tabellaria', 'lex_judiciaria_senatus', 'lex_aurelia', 'lex_cornelia_magistratibus', 'lex_coloniae', 'lex_ambitus', 'lex_publicani', 'lex_frumentaria_gratis', 'lex_manumissio', 'lex_vectigalia', 'lex_sumptuaria']);
 export function lawOfAge(l: LawDef, year: number, era: Era): boolean {
   if (era === 'principate' && REPUBLICAN_ONLY.has(l.id)) return false;
   if (l.years && (year < l.years[0] || year > l.years[1])) return false;
@@ -53,7 +53,7 @@ export const LAWS: Record<string, LawDef> = {
     effectsText: 'Grain +15, unrest −10 and slowly falling; costs the treasury 40,000 denarii a month.',
   },
   lex_frumentaria_gratis: {
-    id: 'lex_frumentaria_gratis', name: 'Lex Clodia Frumentaria', short: 'Free Grain', category: 'grain', requires: ['lex_frumentaria'],
+    id: 'lex_frumentaria_gratis', name: 'Lex Clodia Frumentaria', short: 'Free Grain', category: 'grain', years: [-65, 400], requires: ['lex_frumentaria'],
     desc: 'Make the monthly grain ration entirely free for every citizen of Rome.',
     stance: { optimates: -0.9, populares: 0.7, moderates: -0.4 }, plebs: 1,
     onEnact: { plebUnrest: -12, popularPower: 6 }, monthly: { treasury: -90_000, plebUnrest: -0.3 },
@@ -95,7 +95,7 @@ export const LAWS: Record<string, LawDef> = {
     effectsText: 'Corruption −8. Bribery in elections becomes far riskier.',
   },
   lex_militaris: {
-    id: 'lex_militaris', name: 'Lex Militaris', short: 'Army Reform', category: 'military',
+    id: 'lex_militaris', name: 'Lex Militaris', short: 'Army Reform', category: 'military', years: [-110, -27],
     desc: 'Enlist landless volunteers, equip them at state expense, and promise them land on discharge.',
     stance: { optimates: -0.4, populares: 0.6, moderates: 0.25 }, plebs: 0.5,
     onEnact: { militaryStrength: 22, plebUnrest: -6, stability: -4 }, monthly: { treasury: -30_000 },
@@ -109,7 +109,7 @@ export const LAWS: Record<string, LawDef> = {
     effectsText: 'Unrest −9; costs 1.5M denarii.',
   },
   lex_cornelia_magistratibus: {
-    id: 'lex_cornelia_magistratibus', name: 'Lex de Magistratibus', short: 'Expand the Magistracies', category: 'constitution',
+    id: 'lex_cornelia_magistratibus', name: 'Lex de Magistratibus', short: 'Expand the Magistracies', category: 'constitution', years: [-88, -27],
     desc: 'Twenty quaestors and eight praetors, to govern an empire that has outgrown its offices.',
     stance: { optimates: 0.3, populares: -0.05, moderates: 0.5 }, plebs: 0,
     onEnact: { corruption: -3, stability: 3 },
@@ -138,7 +138,7 @@ export const LAWS: Record<string, LawDef> = {
     effectsText: 'Treasury +70,000/month; provincials suffer and corruption rises.',
   },
   lex_tribunicia_limit: {
-    id: 'lex_tribunicia_limit', name: 'Lex de Tribunicia Potestate', short: 'Curb the Tribunes', category: 'constitution',
+    id: 'lex_tribunicia_limit', name: 'Lex de Tribunicia Potestate', short: 'Curb the Tribunes', category: 'constitution', years: [-88, -55],
     desc: 'Tribunes may no longer propose laws without the Senate’s approval, and ex-tribunes may hold no further office.',
     stance: { optimates: 0.9, populares: -0.95, moderates: 0.1 }, plebs: -0.8,
     onEnact: { popularPower: -18, plebUnrest: 10, stability: 2 },
@@ -182,7 +182,7 @@ export const LAWS: Record<string, LawDef> = {
     effectsText: 'Popular power grows; slaves see hope of freedom (slave unrest −6).',
   },
   lex_gabinia: {
-    id: 'lex_gabinia', name: 'Lex Gabinia', short: 'Extraordinary Command', category: 'military',
+    id: 'lex_gabinia', name: 'Lex Gabinia', short: 'Extraordinary Command', category: 'military', years: [-75, -27],
     desc: 'Grant one man unprecedented imperium over the whole sea and its coasts to crush the pirates choking Rome’s grain.',
     stance: { optimates: -0.7, populares: 0.6, moderates: 0.15 }, plebs: 0.7,
     onEnact: { grain: 25, stability: -3 },
@@ -224,7 +224,7 @@ export const LAWS: Record<string, LawDef> = {
     effectsText: 'Plebeian unrest −4, allies\' discontent +8.',
   },
   lex_julia_maritandis: {
-    id: 'lex_julia_maritandis', name: 'Lex Julia de Maritandis Ordinibus', short: 'Marriage Law', category: 'morals', eras: ['principate'],
+    id: 'lex_julia_maritandis', name: 'Lex Julia de Maritandis Ordinibus', short: 'Marriage Law', category: 'morals', years: [-30, -9], eras: ['principate'],
     desc: 'Men of the upper orders must marry and raise children; bachelors may not inherit, and fathers of three are preferred for office.',
     history: 'Augustus\' law of 18 BC, reinforced in AD 9 by the Lex Papia Poppaea — carried, the jokers said, by two consuls who were both bachelors.',
     stance: { optimates: -0.35, populares: 0.05, moderates: 0.45 }, plebs: -0.2,

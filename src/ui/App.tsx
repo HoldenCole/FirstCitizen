@@ -22,7 +22,7 @@ import { ElectionBoard, TriumphScene } from './scenes';
 import { Decisions, newDecisions } from './decisions';
 import { TooltipLayer } from './floating';
 import { CheatMenu } from './cheats';
-import { Tutorial, startTutorial, tutorialSeen } from './tutorial';
+import { Tutorial, startTutorial, tutorialActive, tutorialSeen } from './tutorial';
 import { cheatsUsed } from '../engine/cheats';
 
 const NAV: { id: Tab; name: string; ico: string }[] = [
@@ -195,7 +195,7 @@ function GameScreen({ s }: { s: GameState }) {
   const pending = s.pending[0];
   const doEnd = () => {
     if (s.pending.length) return;
-    if (p.actionsLeft > 0 && !confirm(`You still have ${p.actionsLeft} action${p.actionsLeft > 1 ? 's' : ''} left. End the month anyway?`)) return;
+    if (p.actionsLeft > 0 && !tutorialActive() && !confirm(`You still have ${p.actionsLeft} action${p.actionsLeft > 1 ? 's' : ''} left. End the month anyway?`)) return;
     const before = p.money;
     const rep = endMonth(s, st.vote);
     st.vote = 'abstain';
@@ -263,10 +263,13 @@ function GameScreen({ s }: { s: GameState }) {
   );
 }
 
+/** labels that fit a sixth of a phone's width */
+const SHORT_LBL: Record<string, string> = { Influence: 'Influ.', Popularity: 'Popul.', Dignitas: 'Dignit.' };
+
 function Res({ lbl, val, tip, bad }: { lbl: string; val: string; tip: string; bad?: boolean }) {
   return (
     <div class="res-item" data-tip={tip}>
-      <span class="lbl">{lbl}</span>
+      <span class="lbl"><span class="lbl-long">{lbl}</span><span class="lbl-short">{SHORT_LBL[lbl] ?? lbl}</span></span>
       <span class="val" style={bad ? { color: '#ff9b84' } : undefined}>{val}</span>
     </div>
   );

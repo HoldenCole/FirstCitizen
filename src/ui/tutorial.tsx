@@ -12,8 +12,8 @@ interface TutState { step: number; base: number }
 interface Step {
   title: string;
   text: (s: GameState) => string;
-  /** CSS selector of the element to highlight; the first visible match is used */
-  target?: string;
+  /** CSS selectors of the element to highlight, tried in order; the first visible match is used */
+  target?: string | string[];
   /** a number captured when the step begins, for done() to compare against */
   base?: (s: GameState) => number;
   /** the step completes itself when this is true; steps without it have a Next button */
@@ -21,6 +21,8 @@ interface Step {
 }
 
 const tabIs = (t: Tab) => () => store.tab === t;
+const touch = () => typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
+const narrow = () => typeof matchMedia !== 'undefined' && matchMedia('(max-width: 760px)').matches;
 
 export const STEPS: Step[] = [
   {
@@ -30,7 +32,7 @@ export const STEPS: Step[] = [
   {
     title: 'Your standing',
     target: '.topbar .res',
-    text: () => 'Along the top: your money, Dignitas (your prestige among the elite), Influence (favours you can spend), Popularity (the plebs’ goodwill), Health and Stress. Hover or tap any of them for an explanation. Money matters most early on: elections, games and a career all cost denarii.',
+    text: () => `Along the top: your money, Dignitas (your prestige among the elite), Influence (favours you can spend), Popularity (the plebs’ goodwill), Health and Stress. ${touch() ? 'Tap' : 'Hover over'} any of them for an explanation. Money matters most early on: elections, games and a career all cost denarii.`,
   },
   {
     title: 'What next?',
@@ -45,9 +47,9 @@ export const STEPS: Step[] = [
   },
   {
     title: 'Take an action',
-    target: '.main .drow.open',
+    target: ['.main .drow.open[data-id="tirocinium"]', '.main .drow.open[data-id="study_rhetoric"]', '.main .drow.open'],
     base: (s) => s.player.actionsLeft,
-    text: () => 'Click a row to see what it does, what it costs and its odds, then press its button. A filled circle ● means you can take it now; an empty one ○ tells you what you lack. A good first choice: Follow a Great Man (the tirocinium fori) or Study Rhetoric.',
+    text: () => `${touch() ? 'Tap' : 'Click'} a row to see what it does, what it costs and its odds, then press its button. A filled circle ● means you can take it now; an empty one ○ tells you what you lack. A good first choice is highlighted: Follow a Great Man (the tirocinium fori), or else Study Rhetoric.`,
     done: (s, base) => s.player.actionsLeft < base || s.stats.monthsPlayed > 0,
   },
   {
@@ -72,7 +74,7 @@ export const STEPS: Step[] = [
   {
     title: 'Events and the Chronicle',
     target: 'nav [data-tab="chronicle"]',
-    text: () => 'Events arrive as cards that need an answer. Every risky option shows its chance of success, so read the hints. What happened is kept in the Chronicle and in the log at the side.',
+    text: () => `Events arrive as cards that need an answer. Every risky option shows its chance of success, so read the hints. What happened is kept in the Chronicle${narrow() ? '' : ' and in the log at the side'}.`,
   },
   {
     title: 'Ready',
@@ -106,10 +108,17 @@ function go(s: GameState, step: number): void {
   store.emit();
 }
 
-function visible(sel: string): HTMLElement | null {
-  for (const el of document.querySelectorAll<HTMLElement>(sel)) if (el.offsetParent !== null || getComputedStyle(el).position === 'fixed') return el;
+function visible(target: string | string[]): HTMLElement | null {
+  for (const sel of Array.isArray(target) ? target : [target]) {
+    for (const el of document.querySelectorAll<HTMLElement>(sel)) if (el.offsetParent !== null || getComputedStyle(el).position === 'fixed') return el;
+  }
   return null;
 }
+
+/** Is the tutorial running? (End Month skips its "unused actions" warning meanwhile.) */
+export const tutorialActive = (): boolean => read() !== null;
+
+let scrolledFor = -1;
 
 /** The coach card. Rendered by App; re-renders with the store. */
 export function Tutorial({ s }: { s: GameState }) {
@@ -124,6 +133,8 @@ export function Tutorial({ s }: { s: GameState }) {
     const el = visible(step.target);
     if (!el) return;
     el.classList.add('tut-focus');
+    // bring it into view once per step: a row below the fold, a tab off the end of the phone's bottom bar
+    if (t && scrolledFor !== t.step) { scrolledFor = t.step; el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' }); }
     return () => el.classList.remove('tut-focus');
   });
   if (!t || !step || s.gameOver) return null;

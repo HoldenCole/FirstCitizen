@@ -433,7 +433,7 @@ function scheduleMotionInner(s: GameState): void {
       break;
     }
   }
-  s.senate.motion = makeLawMotion(s, law.id, prop, 'law', isTribune && prop.faction === 'populares' ? 'tribal' : 'senate');
+  s.senate.motion = makeLawMotion(s, law.id, prop, 'law', isTribune && prop.faction === 'populares' && s.era !== 'principate' ? 'tribal' : 'senate');
 }
 
 export type Argument = 'tradition' | 'people' | 'pragmatism' | 'invective';
@@ -669,7 +669,7 @@ export function resolveMotion(s: GameState, playerVote: 'for' | 'against' | 'abs
       passed = chance(s, assemblyChance);
       [yes, no] = [Math.round(35 * assemblyChance), 35 - Math.round(35 * assemblyChance)];
       assemblyNote = ' in the Plebeian Council';
-    } else if (passed && !chance(s, assemblyChance + 0.15)) {
+    } else if (passed && s.era !== 'principate' && !chance(s, assemblyChance + 0.15)) { // the emperors' senatus consulta need no assembly
       passed = false;
       assemblyNote = ' — approved by the Senate but rejected by the people in the assembly';
     }

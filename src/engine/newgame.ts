@@ -107,6 +107,13 @@ export function makePerson(s: GameState, opts: Partial<Person> & { familyId: str
     fatherId: opts.fatherId,
     motherId: opts.motherId,
   };
+  // Romans shared names freely, but two living men called exactly the same read as one man in the lists:
+  // a newcomer whose full name is taken gets another praenomen (famous men keep theirs)
+  if (p.gender === 'm' && !opts.hist) {
+    const key = (x: Person) => `${x.praenomen}|${x.nomen}|${x.cognomen ?? ''}`;
+    const taken = new Set(Object.values(s.people).filter((x) => x.alive && x.gender === 'm').map(key));
+    for (let i = 0; i < 6 && taken.has(key(p)); i++) p.praenomen = pick(s, PRAENOMINA_M);
+  }
   s.people[p.id] = p;
   return p;
 }
@@ -243,7 +250,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
   Object.assign(s.world, sc.world);
   if (sc.seats) s.senate.seats = { ...sc.seats };
   // laws already in force carry the year history gave them (or a plausible one)
-  const HIST_YEAR: Record<string, number> = { lex_frumentaria: -123, lex_repetundae: -149, lex_tabellaria: -139, lex_militaris: -123, lex_civitate: -90, lex_cornelia_magistratibus: -81, lex_gabinia: -67, lex_ambitus: -181, lex_maiestas: -103, lex_viae: -123, lex_aqua: -144 };
+  const HIST_YEAR: Record<string, number> = { lex_frumentaria: -123, lex_repetundae: -149, lex_tabellaria: -139, lex_militaris: -107, lex_civitate: -90, lex_cornelia_magistratibus: -81, lex_gabinia: -67, lex_ambitus: -181, lex_maiestas: -103, lex_viae: -123, lex_aqua: -144 };
   for (const id of sc.laws) s.laws.push({ id, enactedYear: HIST_YEAR[id] !== undefined && HIST_YEAR[id] < sc.year ? HIST_YEAR[id] : sc.year - randInt(s, 3, 40), proposerId: '' });
 
   for (const g of gentesFor(s.year)) createGensFamily(s, g);

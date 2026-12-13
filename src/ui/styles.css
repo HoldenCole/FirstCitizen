@@ -398,3 +398,16 @@ details summary { cursor: pointer; }
 .cheat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; }
 .btn.cheat { text-align: left; }
 .cheat-result { margin: 8px 0; }
+
+/* Round 21 (phone playtest): short stat labels, a shorter top bar, 44px menu buttons, toasts above the bottom bar */
+.lbl-short { display: none; }
+@media (max-width: 720px) {
+  .lbl-long { display: none; }
+  .lbl-short { display: inline; }
+  .res-item .lbl { font-size: 0.62rem; letter-spacing: 0.02em; white-space: nowrap; }
+  .topbar .auc, .topbar .next-fest { display: none; }
+  .modal .btn, .btn.small { min-height: 44px; }
+  .toasts { bottom: 72px; }
+}
+/* the coach steps aside while a popover is open */
+body:has(.fpop) .tutorial { display: none; }
