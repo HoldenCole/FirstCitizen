@@ -81,7 +81,7 @@ export function resolveTrial(s: GameState, approach: 'self' | 'advocate' | 'brib
       s.stats.trialsWon++;
       pc.dignitas += 5;
       if (opp) {
-        addOpinion(opp, -10);
+        addOpinion(opp, -10, 'You beat his prosecution');
         opp.dignitas = Math.max(0, opp.dignitas - 10);
       }
       if (t.charge === 'repetundae') s.player.repetundaeRisk = 0;
@@ -104,14 +104,14 @@ export function resolveTrial(s: GameState, approach: 'self' | 'advocate' | 'brib
     opp.currentOffice = undefined;
     for (const [o, ids] of Object.entries(s.magistrates)) s.magistrates[o] = ids.filter((id) => id !== opp.id);
     addRelation(s, opp.familyId, -45);
-    addOpinion(opp, -60);
+    addOpinion(opp, -60, 'You had him condemned');
     addStanding(s, opp.faction, -8);
     log(s, `You win your prosecution: ${shortName(opp)} is condemned and goes into exile.`, 'good');
     return { won, text: `Condemno! The jury convicts. ${shortName(opp)} flees Rome in disgrace, and every young advocate in the city wants to study your speech.` };
   }
   pc.dignitas = Math.max(0, pc.dignitas - 6);
   addRelation(s, opp.familyId, -25);
-  addOpinion(opp, -40);
+  addOpinion(opp, -40, 'You prosecuted him');
   log(s, `Your prosecution of ${shortName(opp)} fails. He is acquitted — and will not forget.`, 'bad');
   return { won, text: `The jury acquits ${shortName(opp)}. You have made a powerful enemy for nothing.` };
 }

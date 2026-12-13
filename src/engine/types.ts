@@ -9,6 +9,11 @@ export type Era = 'republic' | 'crisis' | 'civil_war' | 'principate';
 
 export type Stats = Record<StatKey, number>;
 
+export interface OpinionMod {
+  r: string;
+  v: number;
+}
+
 export interface Person {
   id: string;
   praenomen: string;
@@ -31,6 +36,8 @@ export interface Person {
   childrenIds: string[];
   /** Opinion of the player character, -100..100 */
   opinion: number;
+  /** Why he feels as he does: remembered reasons (label, points), fading each year. The rest is his house's feeling and older dealings. */
+  opMods?: OpinionMod[];
   /** Highest office ever held (office id), used for rank. */
   offices: OfficeRecord[];
   currentOffice?: string;

@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import { Who } from './character';
 import type { Faction, GameState } from '../engine/types';
 import { store } from './store';
 import { Section, oddsClass, pct } from './common';
@@ -92,7 +93,7 @@ export function Senate({ s }: { s: GameState }) {
                 if (!p) return null;
                 return (
                   <div class="speech" key={i}>
-                    <div class="small"><b>{shortName(p)}</b> <span class="muted">({factionName(s, p.faction)}{s.senate.princepsSenatus === p.id ? ', Princeps Senatus' : ''}{p.id === m.proposerId ? ', proposer' : ''})</span> — <span class={d.stance === 'for' ? 'good' : 'bad'}>{d.stance === 'for' ? 'for' : 'against'}</span>{d.moved ? <span class="muted"> · moved {Math.abs(d.moved)} votes</span> : null}</div>
+                    <div class="small"><b><Who s={s} p={p} you /></b> <span class="muted">({factionName(s, p.faction)}{s.senate.princepsSenatus === p.id ? ', Princeps Senatus' : ''}{p.id === m.proposerId ? ', proposer' : ''})</span> — <span class={d.stance === 'for' ? 'good' : 'bad'}>{d.stance === 'for' ? 'for' : 'against'}</span>{d.moved ? <span class="muted"> · moved {Math.abs(d.moved)} votes</span> : null}</div>
                     <div class="quote">“{d.line}”</div>
                   </div>
                 );
@@ -213,7 +214,7 @@ export function Senate({ s }: { s: GameState }) {
             {s.player.favours.map((f, i) => {
               const p = s.people[f.personId];
               if (!p) return null;
-              return <tr key={i}><td>{shortName(p)}{!p.alive ? ' †' : ''}</td><td class={f.dir === 'due' ? 'good small' : 'bad small'}>{f.dir === 'due' ? 'owes you a favour' : 'you owe him a vote'}</td><td class="small muted">{f.reason} ({yearLabel(f.year)})</td></tr>;
+              return <tr key={i}><td><Who s={s} p={p} />{!p.alive ? ' †' : ''}</td><td class={f.dir === 'due' ? 'good small' : 'bad small'}>{f.dir === 'due' ? 'owes you a favour' : 'you owe him a vote'}</td><td class="small muted">{f.reason} ({yearLabel(f.year)})</td></tr>;
             })}
           </tbody></table>
           <p class="small muted">A man you owe will call in his debt on a motion he cares about. A man who owes you will bargain for free.</p>

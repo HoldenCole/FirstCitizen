@@ -411,3 +411,10 @@ details summary { cursor: pointer; }
 }
 /* the coach steps aside while a popover is open */
 body:has(.fpop) .tutorial { display: none; }
+/* character window links */
+.who-link { color: inherit; cursor: pointer; text-decoration: underline dotted rgba(140, 28, 19, 0.45); text-underline-offset: 3px; }
+.who-link:hover { color: var(--red); text-decoration-style: solid; }
+.portrait.clickable { cursor: pointer; }
+.portrait.clickable:hover { box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.35); }
+.card select { max-width: 100%; min-width: 0; }
+.card .row:has(> select) { flex-wrap: wrap; }

@@ -10,7 +10,7 @@ import { teacherBonus } from './commerce';
 import { applyWill, fertilityBoost, isEmancipated } from './decisionState';
 import { chance, clamp, pick, rand, randInt } from './rng';
 import { makePerson } from './newgame';
-import { addRelation, age, fullName, log, player, playerFamilyMembers, rankOf, shortName, STAT_KEYS, yearLabel } from './util';
+import { addOpinion, addRelation, age, fullName, log, player, playerFamilyMembers, rankOf, shortName, STAT_KEYS, yearLabel } from './util';
 
 export interface Match {
   person: Person;
@@ -80,6 +80,9 @@ export function marry(s: GameState, a: Person, b: Person, dowry: number): void {
   const otherFam = s.families[other.familyId];
   addRelation(s, otherFam.id, 30);
   otherFam.alliance = true;
+  // the bride's (or groom's) kin are your kin now
+  for (const k of Object.values(s.people)) if (k.alive && k.familyId === otherFam.id && k.id !== other.id) addOpinion(k, 15, 'Your houses are joined by marriage');
+  addOpinion(other, 20, 'Married into your house');
   // Bride moves into the husband's household (in practice — marriage sine manu kept her legally in her father's family)
   if (playerSide.gender === 'm') {
     other.familyId = playerSide.familyId;
@@ -344,6 +347,29 @@ export function playerDies(s: GameState, cause: string): void {
   heir.opinion = 100;
   for (const line of applyWill(s, pc.id, estateBefore)) log(s, line, 'family');
   s.pending.unshift({ eventId: 'succession', ctx: { heirId: heir.id, funeral, deceased: fullName(pc), age: a, deadId: pc.id, cause } });
+}
+
+/** How a person is related to you, by blood or marriage, or undefined for a stranger. */
+export function kinTie(s: GameState, p: Person): string | undefined {
+  const pc = player(s);
+  if (p.id === pc.id) return undefined;
+  const f = (id?: string) => (id ? s.people[id] : undefined);
+  const m = p.gender === 'm';
+  if (p.familyId === s.playerFamilyId || p.id === pc.motherId || p.id === pc.fatherId || pc.childrenIds.includes(p.id) || p.id === pc.spouseId) return relationLabel(s, p);
+  const sp = f(pc.spouseId);
+  if (sp) {
+    if (p.id === sp.fatherId) return 'father-in-law';
+    if (p.id === sp.motherId) return 'mother-in-law';
+    if ((sp.fatherId && p.fatherId === sp.fatherId) || (sp.motherId && p.motherId === sp.motherId)) return m ? 'brother-in-law' : 'sister-in-law';
+  }
+  if (pc.childrenIds.some((c) => f(c)?.spouseId === p.id)) return m ? 'son-in-law' : 'daughter-in-law';
+  const mum = f(pc.motherId);
+  if (mum) {
+    if (p.id === mum.fatherId) return 'grandfather';
+    if (p.id === mum.motherId) return 'grandmother';
+    if ((mum.fatherId && p.fatherId === mum.fatherId) || (mum.motherId && p.motherId === mum.motherId)) return m ? 'uncle (your mother\'s brother)' : 'aunt';
+  }
+  return undefined;
 }
 
 export function highestTitle(s: GameState, p: Person): string {

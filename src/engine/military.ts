@@ -4,7 +4,7 @@ import * as fx from './effects';
 import type { GameState, War } from './types';
 import { PROVINCES, enemiesFor } from '../data/world';
 import { chance, clamp, gauss, pick, rand, randInt } from './rng';
-import { addYears, age, lawEnacted, log, newId, player, shortName, stat } from './util';
+import { addOpinion, addYears, age, lawEnacted, log, newId, player, shortName, stat } from './util';
 import { armyModifier, raiseRoster, rosterAfterBattle } from './campaign';
 import { provinceActive, provState, recordHomecoming } from './provstate';
 import { addTrait } from './effects';
@@ -146,7 +146,7 @@ export function giveCommand(s: GameState, rank: 'praetor' | 'consul', provId: st
     months: 0, docket: 2, staff: staff.map((p) => p.id), extraordinary: opts.extraordinary, imperial: opts.imperial,
     roster: raiseRoster(s, legions), campaign: war ? { supply: 70, advance: 0 } : undefined, worksDone: [],
   };
-  for (const p of staff) p.opinion = Math.min(100, p.opinion + 8);
+  for (const p of staff) addOpinion(p, 8, 'You took him onto your staff');
   s.player.inRome = false;
   // a governor holds no other post at the same time
   if (s.player.post) { (s.player.postsHeld ??= []).push(s.player.post.id); delete s.player.post; }

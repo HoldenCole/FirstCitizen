@@ -3,7 +3,7 @@ import type { GameState, Person, StatKey } from './types';
 import { OFFICES } from '../data/offices';
 import { chance, clamp, pick, rand, randInt, weightedPick } from './rng';
 import {
-  addOpinion, addRelation, age, fullName, lawEnacted, log, player, playerFamilyMembers, rankOf, shortName, stat, STAT_NAMES, yearLabel, gentes, houseHasMasks } from './util';
+  addOpinion, addRelation, withCause, age, fullName, lawEnacted, log, player, playerFamilyMembers, rankOf, shortName, stat, STAT_NAMES, yearLabel, gentes, houseHasMasks } from './util';
 import * as fx from './effects';
 import { advocateCost, bribeCost, CHARGES, resolveTrial, scheduleTrial, trialChance, absMonth } from './courts';
 import { battleOdds, fightBattle, TACTICS, type Tactic } from './military';
@@ -181,13 +181,13 @@ export const EVENTS: Record<string, EventDef> = {
         s.families[s.playerFamilyId].prestige += 4;
         s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(player(s))} received the triumphal ornaments.`);
         const pr = s.princepsId ? s.people[s.princepsId] : undefined;
-        if (pr) pr.opinion = Math.min(100, pr.opinion + 3);
+        if (pr) addOpinion(pr, 3);
         return fx.join(fx.dignitas(s, 25), fx.popularity(s, 6), pr ? 'The Princeps\' opinion +3' : '');
       },
     }, {
       label: 'Accept them coldly: a triumph was your due.', effect: (s) => {
         const pr = s.princepsId ? s.people[s.princepsId] : undefined;
-        if (pr) pr.opinion = Math.max(-100, pr.opinion - 8);
+        if (pr) addOpinion(pr, -8);
         return fx.join(fx.dignitas(s, 25), fx.standing(s, 'optimates', 3), pr ? 'The Princeps\' opinion −8' : '');
       },
     }],
@@ -550,7 +550,7 @@ export const EVENTS: Record<string, EventDef> = {
     text: (s, c) => `Your son ${shortName(s.people[String(c.pid)])} has run up gambling debts of 6,000 denarii with some very unpleasant people.`,
     options: [
       { label: 'Pay, and give him a lecture.', effect: (s) => fx.money(s, -6000) },
-      { label: 'Refuse. Let him learn.', effect: (s, c) => { const p = s.people[String(c.pid)]; p.health = clamp(p.health - 20, 1, 100); p.opinion -= 20; return `He is beaten by his creditors. He blames you.`; } },
+      { label: 'Refuse. Let him learn.', effect: (s, c) => { const p = s.people[String(c.pid)]; p.health = clamp(p.health - 20, 1, 100); addOpinion(p, -20); return `He is beaten by his creditors. He blames you.`; } },
     ],
   },
   assassination_plot: {
@@ -718,7 +718,7 @@ export function resolveEvent(s: GameState, optionIndex: number): string {
   if (why) return why;
   const label = optionLabel(s, opt, pe.ctx);
   s.pending.shift();
-  const out = opt.effect(s, pe.ctx);
+  const out = withCause(ev.title(s, pe.ctx), () => opt.effect(s, pe.ctx));
   log(s, `${ev.title(s, pe.ctx)}: ${label} ${out ? '— ' + out : ''}`, 'event');
   return out;
 }

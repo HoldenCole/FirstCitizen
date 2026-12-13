@@ -24,6 +24,7 @@ import { TooltipLayer } from './floating';
 import { CheatMenu } from './cheats';
 import { Tutorial, startTutorial, tutorialActive, tutorialSeen } from './tutorial';
 import { cheatsUsed } from '../engine/cheats';
+import { CharacterWindow } from './character';
 
 const NAV: { id: Tab; name: string; ico: string }[] = [
   { id: 'overview', name: 'Overview', ico: '🏛' },
@@ -259,6 +260,7 @@ function GameScreen({ s }: { s: GameState }) {
         <aside class="side"><SideLog s={s} /></aside>
       </div>
       {pending && !s.gameOver && <EventModal s={s} />}
+      {!pending && !st.lastResult && st.personId && !s.gameOver && <CharacterWindow s={s} id={st.personId} />}
       {!pending && st.lastResult && !s.gameOver && (
         <Modal onClose={() => { st.lastResult = undefined; st.emit(); }}>
           <h2>{st.lastResult.title}</h2>

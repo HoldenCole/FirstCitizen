@@ -120,6 +120,14 @@ The provinces become a second ladder beside the one in Rome. A Roman could rise 
 - [x] **Early childhood and prodigies:** begin as a child of 3 (or 7, 10, 13). The nursery years have their own actions (your nurse's stories, games in the atrium, standing at the morning salutation) and events (the ancestors' masks, letters on a wax tablet at your mother's knee). A quick child climbs each rung of the school ladder two years early. A prodigy (grammar done, learning or oratory 9+) may take the toga at 15, or at 14 with rhetoric too, if his guardian agrees, and a guardian with his hand in the till is slow to agree
 - [ ] Betrothals made in boyhood; a sister's or a younger brother's choices
 
+## Phase 19 — A person among people (v1.3)
+You play one man, and the game is the web of people around him: kin, in-laws, friends, patrons, enemies.
+- [x] **Opinions with reasons:** every change in a person's opinion of you is remembered under its cause (the action, event, decision or Senate vote that caused it, or an explicit reason such as "Your houses are joined by marriage", "You had him condemned", "You broke your word to him"). Reasons fade about a seventh each year; the rest is his house's feeling and older dealings
+- [x] **The character window:** click any name or portrait to see the person: age, house, faction, office, traits, skills, offices held, his family (each name opens its own window), his opinion of you with its reasons and context (kinship, his house's relation, alliance, nemesis or rival, faction, favours owed), and every action and decision you can aim at him or his house
+- [x] **Kinship across houses:** in-laws (father-, mother-, brother-, son-in-law) and the mother's kin are recognised, and a marriage warms the whole other house (+15 each, +20 for the spouse)
+- [ ] **A family that acts:** in-laws who canvass or turn against you, kin who ask for money and posts, a wife's family's feuds, sons who demand commands
+- [ ] Personal ambitions for each life
+
 ## Phase 6 — Polish and replayability
 - [x] Honours of the house (17 achievements)
 - [ ] A legacy hall of ancestors (the *imagines* in your atrium) and score history across games

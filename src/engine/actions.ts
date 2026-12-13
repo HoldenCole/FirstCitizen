@@ -7,7 +7,7 @@ import { LAWS, lawOfAge } from '../data/laws';
 import { remember } from './rivalState';
 import { chance, clamp, rand, randInt, pick } from './rng';
 import {
-  addOpinion, addRelation, age, debtorSenators, fmtMoney, lawEnacted, log, player, rankOf, shortName, stat, STAT_NAMES, propertyValue, gentes } from './util';
+  addOpinion, addRelation, withCause, age, debtorSenators, fmtMoney, lawEnacted, log, player, rankOf, shortName, stat, STAT_NAMES, propertyValue, gentes } from './util';
 import { PROPERTY_TYPES } from '../data/world';
 import { patronGrowth } from './faithState';
 import { decisionGrowth } from './decisionState';
@@ -686,7 +686,7 @@ export function performAction(s: GameState, id: string, arg?: string): string {
   const why = actionBlocked(s, a);
   if (why) return why;
   s.player.actionsLeft -= a.ap ?? 1;
-  const text = a.run(s, arg);
+  const text = withCause(a.name, () => a.run(s, arg));
   log(s, `${a.name}: ${text}`, 'info');
   return text;
 }

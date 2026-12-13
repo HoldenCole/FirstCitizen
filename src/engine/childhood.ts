@@ -40,6 +40,7 @@ function befriendBoy(s: GameState, p: Person): string {
     (s.player.friends ??= []).push(p.id);
     delete s.flags[`fr_${p.id}`];
     addRelation(s, p.familyId, 8);
+    addOpinion(p, 15, 'Your boyhood friend');
     log(s, `${shortName(p)} is your friend now, the way boys are: for life.`, 'family');
     return `${shortName(p)} and you swear brotherhood on a stolen fig. Friends for life: his house warms to yours (+8), and when you are both men he will remember.`;
   }
