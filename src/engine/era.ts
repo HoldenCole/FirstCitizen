@@ -183,7 +183,7 @@ function principateMonthly(s: GameState): void {
     const pr = s.people[s.princepsId];
     if (!pr?.alive) {
       // succession: an heir of the princeps' house, or a new strongman
-      const heir = pr ? Object.values(s.people).find((p) => p.alive && p.familyId === pr.familyId && p.gender === 'm' && age(s, p) >= 18) : undefined;
+      const heir = pr ? Object.values(s.people).find((p) => p.alive && p.familyId === pr.familyId && p.gender === 'm' && age(s, p) >= 18 && p.id !== s.sflags.retiredPrinceps && !p.offices.some((o) => o.office === 'princeps')) : undefined;
       const next = heir ?? strongmanCandidates(s)[0];
       if (next) {
         s.princepsId = next.id;

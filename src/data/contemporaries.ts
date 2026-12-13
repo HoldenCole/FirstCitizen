@@ -171,13 +171,13 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
   diocletian: [
     { key: 'diocletian', ruler: true, praenomen: 'Gaius', nomen: 'Aurelius Valerius', cognomen: 'Diocletianus', born: 244, faction: 'optimates', stats: [10, 12, 14, 17, 9], traits: ['shrewd'],
       bio: 'The senior Augustus, born a freedman\'s son in Dalmatia.', dies: 311, death: 'in his palace at Spalatum, where he grew cabbages and refused every plea to take up the purple again' },
-    { key: 'galerius', praenomen: 'Gaius', nomen: 'Galerius Valerius', cognomen: 'Maximianus', born: 258, faction: 'optimates', stats: [7, 15, 11, 9, 5], traits: ['wrathful', 'pious', 'veteran'],
+    { key: 'galerius', scripted: true, praenomen: 'Gaius', nomen: 'Galerius Valerius', cognomen: 'Maximianus', born: 258, faction: 'optimates', stats: [7, 15, 11, 9, 5], traits: ['wrathful', 'pious', 'veteran'],
       bio: 'Diocletian\'s Caesar and son-in-law, a herdsman\'s son who hates the Christians. It was he who urged the persecution.', dies: 311, death: 'of a hideous wasting disease, days after granting the Christians toleration and asking them to pray for him', house: { patrician: false, prestige: 40, wealth: 800_000 } },
     { key: 'constantius', praenomen: 'Marcus', nomen: 'Flavius Valerius', cognomen: 'Constantius', born: 250, faction: 'moderates', stats: [10, 14, 10, 12, 9], traits: ['honest', 'generous'],
       bio: 'Caesar in the West, called Chlorus, "the Pale". In his provinces the persecution goes no further than pulling down a few churches.', dies: 306, death: 'at York, with his son Constantine at his side, who was hailed emperor by the army the same day', house: { patrician: false, prestige: 40, wealth: 700_000 } },
-    { key: 'constantine_y', praenomen: 'Flavius', nomen: 'Valerius', cognomen: 'Constantinus', born: 272, faction: 'moderates', stats: [13, 17, 13, 13, 10], traits: ['brave', 'ambitious', 'charismatic'],
+    { key: 'constantine_y', scripted: true, praenomen: 'Flavius', nomen: 'Valerius', cognomen: 'Constantinus', born: 272, faction: 'moderates', stats: [13, 17, 13, 13, 10], traits: ['brave', 'ambitious', 'charismatic'],
       bio: 'Constantius\' son, thirty-one, kept at Diocletian\'s court in Nicomedia as a pledge for his father\'s loyalty. He watched the church torn down.', dies: 337 },
-    { key: 'maxentius_y', praenomen: 'Marcus', nomen: 'Aurelius Valerius', cognomen: 'Maxentius', born: 278, faction: 'populares', stats: [10, 8, 10, 9, 8], traits: ['epicurean', 'generous'],
+    { key: 'maxentius_y', scripted: true, praenomen: 'Marcus', nomen: 'Aurelius Valerius', cognomen: 'Maxentius', born: 278, faction: 'populares', stats: [10, 8, 10, 9, 8], traits: ['epicurean', 'generous'],
       bio: 'Son of the Augustus Maximian, passed over for the purple and living on his estates near Rome. He is bitter about it.', dies: 312, death: 'drowned in the Tiber when the bridge of boats gave way under his fleeing army, at the Milvian Bridge' },
     { key: 'lactantius', cleric: true, praenomen: 'Lucius', nomen: 'Caecilius Firmianus', cognomen: 'Lactantius', born: 250, faction: 'moderates', stats: [17, 2, 6, 7, 18], traits: ['scholarly', 'honest'],
       bio: 'The professor of Latin rhetoric at Nicomedia, a Christian who has just lost his chair. He is writing a book on how persecutors die.', dies: 325, house: { patrician: false, prestige: 5, wealth: 100_000 } },
@@ -187,7 +187,7 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
       bio: 'Princeps in Rome these six years. If he falls, it will be in battle against Constantine.' },
     { key: 'constantine', ruler: true, praenomen: 'Flavius', nomen: 'Valerius', cognomen: 'Constantinus', born: 272, faction: 'moderates', stats: [13, 17, 13, 13, 10], traits: ['brave'],
       bio: 'Emperor in Gaul and Britain, marching on Rome.', dies: 337, death: 'at Nicomedia, baptised on his deathbed in a white robe' },
-    { key: 'licinius', praenomen: 'Valerius', nomen: 'Licinianus', cognomen: 'Licinius', born: 265, faction: 'moderates', stats: [8, 13, 12, 10, 4], traits: ['greedy', 'veteran'],
+    { key: 'licinius', scripted: true, praenomen: 'Valerius', nomen: 'Licinianus', cognomen: 'Licinius', born: 265, faction: 'moderates', stats: [8, 13, 12, 10, 4], traits: ['greedy', 'veteran'],
       bio: 'Emperor in the Balkans, Galerius\' old comrade, who will marry Constantine\'s sister and agree with him at Milan to tolerate the Christians — for a while.', dies: 325, death: 'strangled at Thessalonica, a year after Constantine broke him at Chrysopolis', house: { patrician: false, prestige: 30, wealth: 900_000 } },
     { key: 'hosius', cleric: true, praenomen: 'Hosius', nomen: 'Cordubensis', born: 256, faction: 'moderates', stats: [14, 2, 12, 10, 14], traits: ['honest', 'stoic'],
       bio: 'Bishop of Corduba, a confessor of the persecution, who travels with Constantine as his adviser on the Church.', dies: 359, house: { patrician: false, prestige: 10, wealth: 100_000 } },
@@ -213,9 +213,9 @@ export function fated(p: Person, office: string, electionYear: number): boolean 
 /** Mortality multiplier: famous men usually live to the year history gave them. */
 export function fameMortality(s: GameState, p: Person): number {
   const f = figureOf(p);
-  if (!f || f.dies === undefined) return 1;
-  if (s.year >= f.dies) return 1;
+  if (!f) return 1;
+  if (f.dies !== undefined && s.year >= f.dies) return 1;
   // a ruler, or a man with offices still ahead of him in history, lives to see them
   if (f.ruler || f.scripted || f.fate?.some(([, y]) => y >= s.year)) return 0;
-  return 0.35;
+  return f.dies === undefined ? 1 : 0.35;
 }
