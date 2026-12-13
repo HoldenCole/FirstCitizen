@@ -36,11 +36,12 @@ export function eligibility(s: GameState, p: Person, office: string, electionYea
   if (ageInYear(p, termYear) < minAge) reasons.push(`Minimum age ${minAge}${isPatrician(s, p) && office !== 'military_tribune' ? ' (patrician)' : ''}.`);
   if (def.plebeianOnly && isPatrician(s, p)) reasons.push('Patricians cannot be tribunes of the plebs.');
   if (def.requires.length && !def.requires.some((r) => hasHeld(p, r))) reasons.push(`Requires having been ${def.requires.map((r) => OFFICES[r].name).join(' or ')}.`);
-  // no stepping down the ladder: an ex-consul does not stand for quaestor (tribune and aedile count as one step)
+  // no stepping down the ladder: an ex-consul does not stand for quaestor. The tribunate sits beside the ladder:
+  // an ex-aedile does not seek it, but an ex-tribune may still stand for quaestor.
   const step = (o: string) => (o === 'tribune_plebs' ? OFFICES.aedile.rank : OFFICES[o]?.rank ?? 0);
   const LADDER = ['military_tribune', 'quaestor', 'tribune_plebs', 'aedile', 'praetor', 'consul', 'censor'];
   if (LADDER.includes(office)) {
-    const above = p.offices.find((o) => LADDER.includes(o.office) && step(o.office) > step(office) + (office === 'military_tribune' ? 3 : 0));
+    const above = p.offices.find((o) => LADDER.includes(o.office) && o.office !== 'tribune_plebs' && step(o.office) > step(office) + (office === 'military_tribune' ? 3 : 0));
     if (above) reasons.push(`Already a former ${OFFICES[above.office].name.toLowerCase()}: one does not stand for a lower office.`);
   }
   const last = lastHeld(p, office);
