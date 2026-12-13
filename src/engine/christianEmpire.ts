@@ -11,7 +11,7 @@ import { chance, clamp, rand } from './rng';
 import { addOpinion, age, log, player, shortName, stat } from './util';
 import { absMonth } from './courts';
 import { reigningPrinceps } from './court';
-import { beginCivilWar } from './era';
+import { beginCivilWar, endCivilWar } from './era';
 import { killPerson, playerDies } from './family';
 import { isChristian, rel } from './religionState';
 import { christianStatus, setStatus } from './faithState';
@@ -105,6 +105,13 @@ export function christianMonthly(s: GameState): void {
   if (s.era === 'civil_war' && !s.flags.milvian && (s.flags.cwMonths ?? 0) >= 1 && s.people[s.sflags.cwRebel]?.hist === 'constantine') {
     s.flags.milvian = 1;
     s.pending.push({ eventId: 'milvian_vision', ctx: {} });
+  }
+  // 28 October 312: the battle at the Milvian Bridge decides it, whatever the war's slow arithmetic says
+  // (unless you lead one of the armies yourself)
+  if (s.era === 'civil_war' && s.flags.milvian && !s.flags.milvianDone && (s.year > 312 || s.month >= 10) && s.people[s.sflags.cwRebel]?.hist === 'constantine' && s.sflags.cwRebel !== s.playerId && s.sflags.throneClaim !== s.playerId) {
+    s.flags.milvianDone = 1;
+    log(s, 'At the Milvian Bridge, north of Rome, Maxentius gives battle with the Tiber at his back. His line breaks; the bridge of boats gives way under the fleeing Praetorians.', 'war');
+    endCivilWar(s, true);
   }
   if (s.era !== 'principate' && s.era !== 'civil_war') return;
 

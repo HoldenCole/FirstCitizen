@@ -45,3 +45,34 @@ it('the Year of Four Emperors and the Flavians keep their dates (AD 68–81)', (
     expect(s.log.some((l) => l.text.includes('Jerusalem falls'))).toBe(true);
   }
 });
+
+it('91–79 BC: the Lex Julia in 90, Sulla marches in 88, his laws in 81', () => {
+  for (const seed of [4, 5]) {
+    const s = createNewGame({ praenomen: 'Gaius', nomen: 'Vibius', background: 'nobilis', seed, scenario: 'social' });
+    let civ: number | undefined, tribLaw: number | undefined;
+    for (let m = 0; m < 12 * 12 && !s.gameOver; m++) {
+      for (let k = 0; k < 30 && s.pending.length; k++) resolveEvent(s, 0);
+      endMonth(s);
+      civ ??= s.laws.find((l) => l.id === 'lex_civitate')?.enactedYear;
+      tribLaw ??= s.laws.find((l) => l.id === 'lex_tribunicia_limit')?.enactedYear;
+    }
+    expect(civ).toBeDefined(); expect(civ!).toBeLessThanOrEqual(-90);
+    expect(tribLaw).toBeDefined(); expect(tribLaw!).toBeGreaterThanOrEqual(-88);
+    expect(s.log.some((l) => l.text.includes('six legions'))).toBe(true);
+  }
+});
+
+it('the tetrarchy keeps its dates: Galerius 305, Maxentius 306, Constantine after the Milvian Bridge (312)', () => {
+  for (const seed of [1, 3, 4]) {
+    const s = createNewGame({ praenomen: 'Gaius', nomen: 'Vibius', background: 'novus', seed, scenario: 'diocletian' });
+    let last = ''; const r: string[] = [];
+    for (let m = 0; m < 12 * 11 && !s.gameOver; m++) {
+      for (let k = 0; k < 30 && s.pending.length; k++) resolveEvent(s, 0);
+      endMonth(s);
+      const pr = s.princepsId ? s.people[s.princepsId] : undefined; const n = pr?.hist ?? '';
+      if (n !== last) { r.push(`${n}@${s.year}`); last = n; }
+    }
+    if (s.gameOver) continue;
+    expect(r.join(' ')).toBe('diocletian@303 galerius@305 maxentius@306 constantine@312');
+  }
+});
