@@ -1,4 +1,4 @@
-import { illnessFactor, startingDiplomas } from './education';
+import { illnessFactor, inheritSchooling } from './education';
 import { CALLINGS } from '../data/trades';
 import type { GameState, Person, StatKey } from './types';
 import { FEMALE_ORDINALS, PRAENOMINA_M, femaleName } from '../data/names';
@@ -174,9 +174,7 @@ export function educationTick(s: GameState): void {
     if (a < 6 || a > 17 || c.id === s.playerId) continue;
     const focus: StatKey = c.education ?? pick(s, STAT_KEYS);
     c.stats[focus] = clamp(c.stats[focus] + randInt(s, 1, 2) + (a >= 7 ? Math.max(tutorBonus(s), teacherBonus(s)) : 0), 0, 25);
-    // the grammaticus teaches letters; the rhetor, speaking
-    if (a >= 12 && a < 15 && chance(s, 0.5)) c.stats.learning = clamp(c.stats.learning + 1, 0, 25);
-    if (a >= 15 && c.gender === 'm' && chance(s, 0.5)) c.stats.oratory = clamp(c.stats.oratory + 1, 0, 25);
+    // the grammaticus and the rhetor are courses now (engine/education.ts schoolingMonthly)
     if (chance(s, 0.3)) {
       const other = pick(s, STAT_KEYS);
       c.stats[other] = clamp(c.stats[other] + 1, 0, 25);
@@ -330,8 +328,7 @@ export function playerDies(s: GameState, cause: string): void {
     if (cap) s.player.money += Math.round(cap * 0.8);
     delete s.player.calling;
   }
-  delete s.player.schooling;
-  s.player.diplomas = startingDiplomas(s);
+  inheritSchooling(s, heir);
   s.player.stress = 20;
   s.player.influence = Math.round(s.player.influence * 0.4);
   s.player.popularity = Math.round(s.player.popularity * 0.5 + 5);

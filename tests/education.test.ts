@@ -30,3 +30,35 @@ it('a course is climbed rung by rung, and finishing it lasts', () => {
   expect(player(s).traits).toContain('stoic');
   expect(courseBlocked(s, 'philosophy_garden')).toMatch(/school of philosophy/);
 });
+
+it('a son climbs the ladder at the house\'s expense, and an heir keeps his schooling', async () => {
+  const { makePerson } = await import('../src/engine/newgame');
+  const { schoolingMonthly, inheritSchooling } = await import('../src/engine/education');
+  const s = createNewGame({ praenomen: 'Gaius', nomen: 'Vibius', background: 'nobilis', seed: 2 });
+  s.pending = [];
+  s.player.money = 1_000_000;
+  const son = makePerson(s, { familyId: s.playerFamilyId, gender: 'm', birthYear: s.year - 7, nomen: 'Vibius', praenomen: 'Lucius', faction: 'moderates' });
+  son.schoolPlan = 'law';
+  const lines: string[] = [];
+  let fees = 0;
+  for (let m = 0; m < 12 * 12; m++) {
+    fees += schoolingMonthly(s, lines);
+    s.month = (s.month + 1) % 12; if (s.month === 0) s.year += 1; // the son ages with the calendar
+  }
+  expect(fees).toBeGreaterThan(0);
+  for (const d of ['letters', 'grammar', 'rhetoric']) expect(son.diplomas).toContain(d);
+  expect(son.diplomas!.includes('law') || son.studying?.course === 'law').toBe(true);
+  inheritSchooling(s, son);
+  expect(s.player.diplomas).toContain('rhetoric');
+  expect(son.diplomas).toBeUndefined();
+});
+
+it('a house that cannot pay keeps its children at home', async () => {
+  const { makePerson } = await import('../src/engine/newgame');
+  const { schoolingMonthly } = await import('../src/engine/education');
+  const s = createNewGame({ praenomen: 'Gaius', nomen: 'Vibius', background: 'plebs', seed: 2 });
+  s.player.money = 0;
+  const girl = makePerson(s, { familyId: s.playerFamilyId, gender: 'f', birthYear: s.year - 8, nomen: 'Vibia', praenomen: 'Vibia', faction: 'moderates' });
+  for (let m = 0; m < 12; m++) expect(schoolingMonthly(s, [])).toBe(0);
+  expect(girl.studying?.months ?? 0).toBe(0);
+});

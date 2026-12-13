@@ -106,7 +106,8 @@ The provinces become a second ladder beside the one in Rome. A Roman could rise 
 - [x] **Ventures:** finance a cargo or contract (Sicilian grain, wine for Gaul, Spanish oil, British tin, Egyptian grain, pepper and silk, Baltic amber, army supply, Asia's taxes) and wait for it to come home, with stated odds; no ship sails in winter; a senator in trade loses face
 - [x] **Markets:** grain, wine and oil prices that follow the harvest and the grain supply; farms, vineyards and groves sell at them, bakeries buy at them, cargoes return at them
 - [x] **The education ladder:** letters → grammar → rhetoric, then specialisations: the civil law, one of the four schools of Athens (Stoa, Garden, Academy, Lyceum), the masters of Rhodes, the art of war, agronomy, medicine, sacred law. Each finished course raises skills for good and leaves a lasting effect on speeches, trials, battles, estates, health or the priestly colleges
-- [ ] Children's specialisations chosen from the same ladder; an heir who inherits his father's business
+- [x] **Children's schooling:** every child of the house climbs the same ladder at the house's expense (letters from 7, grammar from 11, rhetoric for sons from 14, then a specialisation the head of the house picks on the family card). A good tutor or a father who teaches speeds it; a house that cannot pay keeps its children at home; an heir brings his schooling into the inheritance
+- [ ] An heir who inherits his father's business
 - [ ] Market shocks from wars and famines as events; a merchant's start
 
 ## Phase 6 — Polish and replayability

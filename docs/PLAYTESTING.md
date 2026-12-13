@@ -486,5 +486,18 @@ Three additions, from the open list and a request for more ways to earn money an
 - Careerist praetor rate above target (see above).
 - The consuls of AD 70.
 - A Princeps' budget and frontier crises; a lever for Treasury deficits.
-- Children's specialisations from the same ladder; an heir who inherits his father's business; market shocks as events.
+- An heir who inherits his father's business; market shocks as events.
+
+## Round 23: children's schooling
+
+Every child of the house now climbs the same ladder as its head, and the house pays monthly fees:
+- Letters from age 7, grammar from 11 (sons and daughters).
+- Rhetoric for sons from 14.
+- Then a specialisation: on the family card, "Next course" picks the law, a school of Athens, Rhodes, the art of war, agronomy, medicine or sacred law, and the child takes it when he is old enough and has done the steps before it. "No more schooling" saves the fees.
+
+A paedagogus speeds the work by a quarter (by half if skilled), as does a father whose calling is teaching. A house without three months' fees in hand keeps its children at home and says so each January. The fees appear in the Estates upkeep line. A child's finished courses raise his skills as the head's do. An heir takes over his diplomas and any course in progress. The old yearly learning and oratory bumps at the grammaticus and rhetor ages are replaced by the courses. The coming-of-age choice "Athens and Rhodes" now also completes the Masters of Rhodes for a son who has done his rhetoric.
+
+**Balance** (40 games per persona; quaestor / praetor / consul, %): careerist 93/85/57 (consul at 46), demagogue 98/90/73, merchant 95/85/45, warlord 93/68/38, random 90/57/25. By background: patrician 100/100/90, nobilis 70/60/60, new man 100/90/40, Subura 90/80/20. Consul is on target. Praetor came down from 95% to 85% (heirs no longer get free learning and oratory, and a house pays for what its children learn), but it is still a little above the 60–80% band.
+
+**Checks:** typecheck and tests pass (new: a son climbs to his chosen specialisation and his heir keeps it; a house that cannot pay keeps a daughter at home). In the browser, on desktop and an iPhone 13, the family card shows each child's learning, current course with fee, and the next-course picker, with no errors.
 
