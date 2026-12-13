@@ -1,0 +1,147 @@
+// A guided first month: a coach card walks a new player through the real interface, step by step.
+// Its progress lives in localStorage, not in the save, so it never touches the simulation.
+import { useEffect } from 'preact/hooks';
+import type { GameState } from '../engine/types';
+import { player } from '../engine/util';
+import { store, type Tab } from './store';
+
+const KEY = 'first-citizen-tutorial';
+
+interface TutState { step: number; base: number }
+
+interface Step {
+  title: string;
+  text: (s: GameState) => string;
+  /** CSS selector of the element to highlight; the first visible match is used */
+  target?: string;
+  /** a number captured when the step begins, for done() to compare against */
+  base?: (s: GameState) => number;
+  /** the step completes itself when this is true; steps without it have a Next button */
+  done?: (s: GameState, base: number) => boolean;
+}
+
+const tabIs = (t: Tab) => () => store.tab === t;
+
+export const STEPS: Step[] = [
+  {
+    title: 'Welcome to Rome',
+    text: (s) => `You are ${player(s).praenomen} ${player(s).nomen}, a young Roman of a ${s.families[s.playerFamilyId].patrician ? 'patrician' : 'plebeian'} house. Your goal is to climb the ladder of offices, the cursus honorum, and to leave your house greater than you found it. This short tour shows you how a month works. It takes about two minutes.`,
+  },
+  {
+    title: 'Your standing',
+    target: '.topbar .res',
+    text: () => 'Along the top: your money, Dignitas (your prestige among the elite), Influence (favours you can spend), Popularity (the plebs’ goodwill), Health and Stress. Hover or tap any of them for an explanation. Money matters most early on: elections, games and a career all cost denarii.',
+  },
+  {
+    title: 'What next?',
+    target: '.card.hl',
+    text: () => 'This card always suggests your next sensible step, based on your age, rank and the calendar. When in doubt, follow it.',
+  },
+  {
+    title: 'Open the Actions tab',
+    target: 'nav [data-tab="actions"]',
+    text: () => 'Each month you have three actions: the dots beside End Month. Open the Actions tab to spend them.',
+    done: tabIs('actions'),
+  },
+  {
+    title: 'Take an action',
+    target: '.main .drow.open',
+    base: (s) => s.player.actionsLeft,
+    text: () => 'Click a row to see what it does, what it costs and its odds, then press its button. A filled circle ● means you can take it now; an empty one ○ tells you what you lack. A good first choice: Follow a Great Man (the tirocinium fori) or Study Rhetoric.',
+    done: (s, base) => s.player.actionsLeft < base || s.stats.monthsPlayed > 0,
+  },
+  {
+    title: 'Decisions',
+    target: 'nav [data-tab="decisions"]',
+    text: () => 'The Decisions tab holds bigger, one-off choices: a marriage, a philosophy, a vow, crossing the Rubicon. Each lists its requirements and its odds. Have a look.',
+    done: tabIs('decisions'),
+  },
+  {
+    title: 'Your career',
+    target: 'nav [data-tab="career"]',
+    text: () => 'The Career tab shows the ladder of offices with each one’s minimum age, and lets you stand for election. Elections come once a year, and a projected win chance is shown before you declare. Open it.',
+    done: tabIs('career'),
+  },
+  {
+    title: 'End the month',
+    target: '.end-btn',
+    base: (s) => s.stats.monthsPlayed,
+    text: () => 'When you are done, press End Month. Income and upkeep are settled, the Senate votes, and the world moves on. Unused actions are lost.',
+    done: (s, base) => s.stats.monthsPlayed > base,
+  },
+  {
+    title: 'Events and the Chronicle',
+    target: 'nav [data-tab="chronicle"]',
+    text: () => 'Events arrive as cards that need an answer. Every risky option shows its chance of success, so read the hints. What happened is kept in the Chronicle and in the log at the side.',
+  },
+  {
+    title: 'Ready',
+    target: '.brand',
+    text: () => 'That is all you need. The ☰ menu holds the full guide, this tutorial, saving and loading, and the cheats. Live long, marry well, and may your house be remembered. Good luck.',
+  },
+];
+
+function read(): TutState | null {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw || raw === 'done') return null;
+    return JSON.parse(raw) as TutState;
+  } catch { return null; }
+}
+function write(t: TutState | 'done'): void {
+  try { localStorage.setItem(KEY, t === 'done' ? 'done' : JSON.stringify(t)); } catch { /* storage full or blocked */ }
+}
+
+/** Has the player ever started or dismissed the tutorial? */
+export const tutorialSeen = (): boolean => { try { return localStorage.getItem(KEY) !== null; } catch { return true; } };
+
+export function startTutorial(): void {
+  write({ step: 0, base: 0 });
+  store.setTab('overview');
+}
+
+function go(s: GameState, step: number): void {
+  if (step >= STEPS.length) write('done');
+  else write({ step, base: STEPS[step].base?.(s) ?? 0 });
+  store.emit();
+}
+
+function visible(sel: string): HTMLElement | null {
+  for (const el of document.querySelectorAll<HTMLElement>(sel)) if (el.offsetParent !== null || getComputedStyle(el).position === 'fixed') return el;
+  return null;
+}
+
+/** The coach card. Rendered by App; re-renders with the store. */
+export function Tutorial({ s }: { s: GameState }) {
+  const t = read();
+  const step = t ? STEPS[t.step] : undefined;
+  const complete = !!(step && t && step.done?.(s, t.base));
+  // move on as soon as the player has done what the step asks
+  useEffect(() => { if (t && complete) go(s, t.step + 1); });
+  // highlight the step's target
+  useEffect(() => {
+    if (!step?.target) return;
+    const el = visible(step.target);
+    if (!el) return;
+    el.classList.add('tut-focus');
+    return () => el.classList.remove('tut-focus');
+  });
+  if (!t || !step || s.gameOver) return null;
+  return (
+    <div class="tutorial" role="dialog" aria-label="Tutorial">
+      <div class="spread">
+        <b>{step.title}</b>
+        <span class="small muted">{t.step + 1} / {STEPS.length}</span>
+      </div>
+      <div class="small" style={{ margin: '6px 0 8px' }}>{step.text(s)}</div>
+      <div class="spread">
+        <button class="btn small ghost" onClick={() => { write('done'); store.emit(); }}>Skip tutorial</button>
+        <span>
+          {t.step > 0 && <button class="btn small" onClick={() => go(s, t.step - 1)}>Back</button>}{' '}
+          {!step.done && <button class="btn small primary" onClick={() => go(s, t.step + 1)}>{t.step === STEPS.length - 1 ? 'Finish' : 'Next'}</button>}
+          {step.done && <span class="small muted">Do it to continue</span>}
+        </span>
+      </div>
+    </div>
+  );
+}

@@ -106,7 +106,9 @@ The provinces become a second ladder beside the one in Rome. A Roman could rise 
 - [ ] Sound (ambient Forum, cornu, crowd), music, accessibility options (font size, high contrast, reduced motion)
 - [ ] Save slots in IndexedDB, compressed export codes, cloud save via a file download
 - [ ] Mod format for events and laws (JSON), plus localisation
-- [ ] A tutorial with advisers (freedman secretary, mother, mentor) who comment on situations
+- [x] A guided tutorial: ten steps over the real interface (your standing, "What next?", taking an action, Decisions, Career, ending the month, events). It highlights each element, waits for you to do what it asks, starts on your first game and can be replayed from the ☰ menu
+- [ ] Advisers (freedman secretary, mother, mentor) who comment on situations after the tutorial
+- [x] A cheat menu: money, dignitas, influence, popularity, clients, faction standing, health, actions, skills, ten years younger, enrolment in the Senate, any past office on the ladder, becoming Princeps, stability, the treasury, peace, and skipping ahead to the next event. A cheated game is marked in the menu, the Chronicle and on its final legacy
 
 ## Phase 9 — Start dates and starting places (v0.7, first pass)
 Rome over four centuries, and who you can be in it. Rags to riches first; heirs of great houses next.

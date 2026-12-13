@@ -17,8 +17,9 @@ describe('the household', () => {
     expect(household(s).length).toBe(1);
     expect(r).toContain('Bailiff'.toLowerCase());
     // compare one month's estate income with and without him, from the same RNG state
+    const rng0 = JSON.stringify(before.rng); // copy the RNG state: economy() advances it in place
     const a = economy(before).income;
-    const b = (() => { const t = JSON.parse(JSON.stringify(s)); t.rng = before.rng; return economy(t).income; })();
+    const b = (() => { const t = JSON.parse(JSON.stringify(s)); t.rng = JSON.parse(rng0); return economy(t).income; })();
     expect(b).toBeGreaterThanOrEqual(a);
     s.player.actionsLeft = 3;
     performAction(s, 'free_servant', household(s)[0].id);
