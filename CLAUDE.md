@@ -23,4 +23,6 @@
 - **Calling / venture / course:** `CALLINGS` and `VENTURES` in `data/trades.ts` (run by `engine/commerce.ts`); `COURSES` in `data/schools.ts` (run by `engine/education.ts`, whose small helpers feed each course's lasting effect into the system it touches).
 
 ## Balance
+**Tuning is on hold (user's call):** still run `npm run sim` after gameplay changes to catch crashes and big regressions, but don't spend effort pulling numbers into the bands below (e.g. careerist praetor at ~85%) until the user asks.
+
 After gameplay changes run `npm run sim` and compare with the table in `docs/PLAYTESTING.md`. Healthy targets (careerist bot, 60 years): ~90% reach quaestor, ~60-80% praetor, ~40-65% consul around age 42; some elections lost; stability drifts into crisis over decades in some but not all games; becoming Princeps is rare and earned.
