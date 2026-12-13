@@ -242,15 +242,31 @@ function newManCandidate(s: GameState, office: string): Person {
   return p;
 }
 
+/** The expected strength of a municipal ex-quaestor standing for praetor (see newManCandidate), without creating one. */
+function municipalScore(s: GameState): number {
+  const fams = Object.values(s.families).filter((f) => !f.isPlayer && !f.patrician);
+  if (!fams.length) return 90;
+  const fam = [...fams].sort((a, b) => a.prestige - b.prestige)[Math.floor(fams.length / 2)];
+  const typical = {
+    id: '_municipal', praenomen: 'Gaius', nomen: fam.nomen, gender: 'm', birthYear: addYears(s.year, -41), birthMonth: 0, familyId: fam.id, alive: true,
+    stats: { oratory: 8, martial: 8, intrigue: 8, stewardship: 8, learning: 8 }, traits: [], faction: fam.faction, dignitas: 165, ambition: 0.8,
+    offices: [{ office: 'quaestor', year: addYears(s.year, -8) }], childrenIds: [], opinion: 0, health: 80, senator: true,
+  } as unknown as Person;
+  return candidateScore(s, typical, 'praetor').total;
+}
+
 /** Projected standing of the player in the race (used for the "poll" UI). Deterministic-ish: no RNG used. */
 export function projectRace(s: GameState, office: string): { name: string; score: number; isPlayer: boolean; id: string }[] {
   const year = s.year;
   // derive a stable list without consuming RNG: top eligible by ambition*dignitas
   const seats = seatsFor(s, office);
   const wanted = Math.max(seats + (seats <= 2 ? 4 : 2), Math.round(seats * 1.5));
-  const ids = Object.values(s.people)
-      .filter((p) => p.id !== s.playerId && !s.families[p.familyId].isPlayer && p.gender === 'm' && p.alive && eligibility(s, p, office, year).ok)
-      .sort((a, b) => b.ambition * 2 + b.dignitas / 300 - (a.ambition * 2 + a.dignitas / 300))
+  // the same men npcCandidates would field: famous men only for their fated offices, no ex-magistrates as military tribunes
+  const fame = eligibleFame(s).filter((p) => p.alive && !p.exiled && p.id !== s.playerId && !s.families[p.familyId].isPlayer && fated(p, office, year));
+  const ids = [...fame, ...Object.values(s.people)
+      .filter((p) => p.id !== s.playerId && !s.families[p.familyId].isPlayer && p.gender === 'm' && p.alive && !p.hist && !fame.includes(p)
+        && !(office === 'military_tribune' && p.offices.some((o) => o.office !== 'military_tribune')) && eligibility(s, p, office, year).ok)
+      .sort((a, b) => b.ambition * 2 + b.dignitas / 300 - (a.ambition * 2 + a.dignitas / 300))]
       .slice(0, wanted)
       .map((p) => p.id);
   const rows = ids.map((id) => {
@@ -260,7 +276,7 @@ export function projectRace(s: GameState, office: string): { name: string; score
   // the praetorship draws ex-quaestors from Italy whom nobody in Rome yet knows (see npcCandidates)
   if (office === 'praetor') {
     const crowd = Math.round(seats * 1.9);
-    const est = rows.length ? Math.min(...rows.map((r) => r.score)) : 25;
+    const est = municipalScore(s);
     for (let i = 0; rows.length < crowd; i++) rows.push({ id: `municipal_${i}`, name: 'An ex-quaestor from the towns of Italy', score: est, isPlayer: false });
   }
   const pc = player(s);
