@@ -309,8 +309,8 @@ export interface SimResult {
   stability: number;
 }
 
-export function simulate(persona: Persona, background: Background, seed: number, months = 12 * 60, scenario?: string): SimResult {
-  const s = createNewGame({ praenomen: 'Marcus', nomen: 'Tullius', background, seed, scenario });
+export function simulate(persona: Persona, background: Background, seed: number, months = 12 * 60, scenario?: string, startAge?: number): SimResult {
+  const s = createNewGame({ praenomen: 'Marcus', nomen: 'Tullius', background, seed, scenario, startAge });
   let maxRank = 0;
   const ages: Record<string, number> = {};
   const firstGen = s.playerId;

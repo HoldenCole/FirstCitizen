@@ -528,3 +528,19 @@ Feedback: a "child" start should begin well before coming of age, and a prodigy 
 - **Take the Toga Early** (a decision, ages 14–15): needs a prodigy (grammar finished, and learning or oratory 9+), plus rhetoric at 14. An honest guardian agrees 80% of the time and a skimming one 35%; a boy who can prove the theft gets 90%. The coming-of-age scene then happens at once, at 14 or 15.
 
 **Checks:** typecheck and all 74 tests pass (new: a child of three has the nursery and not the Forum; a quick child starts letters at five; a prodigy comes of age at fifteen). In the browser, on desktop and an iPhone 13, a start at age 3 shows the nursery actions available and the rest marked unavailable with their ages, with no errors.
+
+### Round 24c: boyhood starts in the sim, and the praetor question
+
+The balance sim now plays 20 careerist games that begin at age 7 (each background in turn, 69 years, so the same 60 adult years). Result: quaestor / praetor / consul 85 / 80 / 50%, consul at 45. Close to a start at 16 (93/85/57), and a little lower, because a boy's skills start low and the bots do not take the early toga.
+
+Full table (40 games per persona): careerist 93/85/57, demagogue 98/90/73, merchant 95/85/45, warlord 93/68/38, random 90/57/25, unchanged.
+
+**Why careerist praetor stays at 85%.** A trace of each praetorian race showed:
+- The patrician and noble careerists win at the first try, 10–25 points ahead of the sixth-placed rival.
+- New men and the Subura win on their second to fifth attempt, or fall behind for good after a loss.
+
+Two levers changed nothing:
+- Weighting the player's campaign at 75% instead of 85%: identical results.
+- Rival largesse of +10 instead of +7: careerist praetor still 85%; it only moved which houses won.
+
+Getting under 80% means weakening the noble houses' lead or making repeat candidacies harder, which would also cut the poor houses' already rare consulships. That is a design choice, left open.

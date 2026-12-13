@@ -1,5 +1,8 @@
 # First Citizen — notes for AI agents
 
+## Working style
+- Do whatever the work needs without asking: required checks (`npm run sim` after gameplay changes, tests, release), fixing what you broke or left half-done, and closing gaps in balance or test coverage. Ask only about optional additions, or a decision that is genuinely the user's.
+
 ## Commands
 - `npm run typecheck` — must pass (strict TS, no unused locals)
 - `npm test` — vitest; includes `tests/sim.test.ts` which runs bot games (SIM_N env controls size)

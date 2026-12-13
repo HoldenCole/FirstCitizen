@@ -46,6 +46,12 @@ describe('balance simulation', () => {
       for (let i = 0; i < N; i++) rs.push(simulate('careerist', bg, 5000 + i * 104729));
       table[`careerist/${bg}`] = summarize(rs);
     }
+    // a boyhood start: the same sixty adult years, after a wardship from seven
+    {
+      const rs: SimResult[] = [];
+      for (let i = 0; i < N * 2; i++) rs.push(simulate('careerist', BGS[i % BGS.length], 7000 + i * 15485863 % 100000, 12 * 69, undefined, 7));
+      table['careerist/from age 7'] = summarize(rs);
+    }
     console.table(table);
     expect(table.careerist.pctQuaestor).toBeGreaterThan(30);
   }, Math.max(600_000, Number(process.env.SIM_N ?? 6) * 200_000));
