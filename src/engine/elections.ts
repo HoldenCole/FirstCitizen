@@ -153,7 +153,7 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     parts.push(['Canvassing', Math.round(8 + p.ambition * 10 + (office === 'consul' || office === 'censor' ? 4 : 0))]);
     parts.push(['Family clients', Math.round(Math.min(16, Math.sqrt(Math.max(0, fam.prestige)) * 1.6 + fam.wealth / 300_000))]);
     // the praetorship opens the road to the consulship: its candidates spent and borrowed to win it
-    if (office === 'praetor') parts.push(['Largesse and friends', Math.round(8 + p.ambition * 12)]);
+    if (office === 'praetor') parts.push(['Largesse and friends', Math.round(7 + p.ambition * 10)]);
     const rc = rivalCanvass(s, p, office);
     if (rc) parts.push([`Two years of canvassing by his house, against you`, rc]);
     if (fated(p, office, s.year)) parts.push([`${figureOf(p)!.cognomen ?? p.nomen}'s fame: his name is on every lip`, 10]);
@@ -207,7 +207,7 @@ function npcCandidates(s: GameState, office: string, year: number, opts: { fill?
   // New men from the equestrian families of Italy fill out thin fields.
   while (out.length < wanted && OFFICES[office].requires.length === 0 && !OFFICES[office].plebeianOnly) out.push(newManCandidate(s, office));
   // The praetorship was always crowded: ex-quaestors from the municipal families of Italy stand for it too.
-  if (office === 'praetor') { const crowd = Math.round(seats * 2.2); while (out.length < crowd) out.push(newManCandidate(s, office)); }
+  if (office === 'praetor') { const crowd = Math.round(seats * 1.9); while (out.length < crowd) out.push(newManCandidate(s, office)); }
   return out;
 }
 
@@ -228,7 +228,7 @@ function newManCandidate(s: GameState, office: string): Person {
   if (office === 'praetor') {
     // a municipal grandee: rich, ambitious, with a great house behind him
     p.offices.push({ office: 'quaestor', year: addYears(s.year, -randInt(s, 6, 10)) });
-    p.dignitas += 120 + randInt(s, 0, 220);
+    p.dignitas += 80 + randInt(s, 0, 160);
     p.ambition = Math.max(p.ambition, 0.6 + rand(s) * 0.4);
   }
   return p;
@@ -251,7 +251,7 @@ export function projectRace(s: GameState, office: string): { name: string; score
   });
   // the praetorship draws ex-quaestors from Italy whom nobody in Rome yet knows (see npcCandidates)
   if (office === 'praetor') {
-    const crowd = Math.round(seats * 2.2);
+    const crowd = Math.round(seats * 1.9);
     const est = rows.length ? Math.min(...rows.map((r) => r.score)) : 25;
     for (let i = 0; rows.length < crowd; i++) rows.push({ id: `municipal_${i}`, name: 'An ex-quaestor from the towns of Italy', score: est, isPlayer: false });
   }
