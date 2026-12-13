@@ -110,6 +110,15 @@ The provinces become a second ladder beside the one in Rome. A Roman could rise 
 - [ ] An heir who inherits his father's business
 - [ ] Market shocks from wars and famines as events; a merchant's start
 
+## Phase 18 — Playing as a child (v1.2)
+- [x] **Begin as a boy** of 7 or 10 (Roman houses; the heir and the soldiers begin at 16), or inherit the house under 16: you are a ward, and a guardian (tutor) runs the estate until the toga of manhood at 16
+- [x] **The guardian:** a grown kinsman, or the father's oldest friend among the senators; his honesty follows his character. A dishonest one skims the estate each month. A boy who can read may find it in the accounts (Look into the Accounts), or the old steward may whisper it
+- [x] **Boyhood actions:** play with the sons of other houses (friends for life, up to 5), watch the Forum, the Campus Martius, run wild in the city, the household shrine, sit with your mother, your father's library; and school (letters from 7, grammar from 11, rhetoric from 14)
+- [x] **Boyhood events:** the schoolmaster's cane, a prize for declamation, a bully, a childhood fever, the steward's whisper, a triumph, a great man notices you, dinner at a friend's house, lost in the Subura, a puppy, your old nurse, a portent, your mother's suitor
+- [x] **Boyhood decisions:** petition the praetor for a new guardian, beg for a Greek tutor, ride in the Troy Game (from 29 BC, noble houses), serve as a page at the Palace (the Principate)
+- [x] **Coming of age:** at the Liberalia in March you settle with your guardian (sue him with stated odds, make him repay half, demand the accounts, or thank him), then choose your path as a man. Boyhood friends canvass for you at every election (up to +4)
+- [ ] Betrothals made in boyhood; a sister's or a younger brother's choices
+
 ## Phase 6 — Polish and replayability
 - [x] Honours of the house (17 achievements)
 - [ ] A legacy hall of ancestors (the *imagines* in your atrium) and score history across games

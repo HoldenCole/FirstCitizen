@@ -7,6 +7,7 @@ import { PROPERTY_TYPES } from '../data/world';
 import { chance, clamp, gauss, rand } from './rng';
 import { fmtMoney, log, player, rankOf, stat } from './util';
 import * as fx from './effects';
+import { isWard } from './childState';
 
 const absMonth = (s: GameState): number => s.year * 12 + s.month;
 
@@ -50,6 +51,7 @@ export function propertyFactor(s: GameState, pr: Property): number {
 
 export function improveBlocked(s: GameState, pr: Property): string | null {
   const t = PROPERTY_TYPES[pr.type];
+  if (isWard(s)) return 'Your guardian manages the estate until you come of age.';
   if (t.income <= 0) return 'It earns nothing to improve.';
   if ((pr.level ?? 0) >= MAX_LEVEL) return 'Already improved as far as it will go.';
   if (s.player.money < improveCost(pr)) return `Costs ${fmtMoney(improveCost(pr))} denarii.`;

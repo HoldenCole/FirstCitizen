@@ -1,4 +1,5 @@
 import { illnessFactor, inheritSchooling } from './education';
+import { beginWardship, TOGA_AGE } from './childState';
 import { CALLINGS } from '../data/trades';
 import type { GameState, Person, StatKey } from './types';
 import { FEMALE_ORDINALS, PRAENOMINA_M, femaleName } from '../data/names';
@@ -329,6 +330,11 @@ export function playerDies(s: GameState, cause: string): void {
     delete s.player.calling;
   }
   inheritSchooling(s, heir);
+  // the father's friends are not the son's; a boy under sixteen gets a guardian
+  delete s.player.friends;
+  delete s.sflags.ward;
+  delete s.sflags.guardian;
+  if (age(s, heir) < TOGA_AGE) beginWardship(s);
   s.player.stress = 20;
   s.player.influence = Math.round(s.player.influence * 0.4);
   s.player.popularity = Math.round(s.player.popularity * 0.5 + 5);

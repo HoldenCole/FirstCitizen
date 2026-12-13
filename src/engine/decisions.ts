@@ -19,11 +19,12 @@ import { PHILOSOPHIES, isEmancipated, isPatrician, pactActive } from './decision
 import * as fx from './effects';
 import { civilBattleOdds, civilWarOdds } from './era';
 import { TACTICS } from './military';
+import { isWard } from './childState';
 
 export type DecisionGroup = 'major' | 'personal' | 'regular';
 
 /** Who you are: the path of your life. A decision gated on a path is hidden from everyone else. */
-export type Path = 'civilian' | 'soldier' | 'senator' | 'magistrate' | 'governor' | 'equestrian' | 'imperial' | 'priest' | 'clergy' | 'princeps' | 'exile' | 'noncitizen';
+export type Path = 'civilian' | 'soldier' | 'senator' | 'magistrate' | 'governor' | 'equestrian' | 'imperial' | 'priest' | 'clergy' | 'princeps' | 'exile' | 'noncitizen' | 'child';
 export type FamilyCond = 'married' | 'unmarried' | 'hasSon' | 'noSon' | 'hasDaughter' | 'childless' | 'patrician' | 'plebeian' | 'fatherAlive' | 'household' | 'novus' | 'noble';
 
 /** The gate: what kind of Roman a decision is for (career path, rank, family, faith, age, era). */
@@ -48,7 +49,7 @@ export interface Gate {
 export const PATH_NAMES: Record<Path, string> = {
   civilian: 'Civilians', soldier: 'Soldiers in the ranks', senator: 'Senators', magistrate: 'Magistrates in office', governor: 'Governors and commanders',
   equestrian: 'Knights', imperial: 'Imperial officials', priest: 'Priests of the colleges', clergy: 'Clergy of the Church', princeps: 'The Princeps',
-  exile: 'Exiles', noncitizen: 'Non-citizens',
+  exile: 'Exiles', noncitizen: 'Non-citizens', child: 'Boys not yet of age',
 };
 export const FAMILY_NAMES: Record<FamilyCond, string> = {
   married: 'Married', unmarried: 'Unmarried', hasSon: 'Fathers of sons', noSon: 'Without a son', hasDaughter: 'Fathers of daughters', childless: 'Childless',
@@ -74,6 +75,7 @@ export function onPath(s: GameState, path: Path): boolean {
     case 'princeps': return s.era === 'principate' && s.princepsId === s.playerId;
     case 'exile': return !!pc.exiled;
     case 'noncitizen': return !!s.flags.peregrinus;
+    case 'child': return isWard(s);
   }
 }
 
@@ -807,10 +809,12 @@ export function decisionBlocked(s: GameState, d: DecisionDef): string | null {
 }
 
 const shownOk = (s: GameState, d: DecisionDef) => { try { return !d.shown || d.shown(s); } catch { return false; } };
-export const decisionVisible = (s: GameState, d: DecisionDef) => gateFails(s, d.gate).length === 0 && shownOk(s, d);
+const childOnly = (d: DecisionDef) => !!d.gate?.paths?.includes('child');
+/** A ward sees only the choices a boy can make; a man never sees them again. */
+export const decisionVisible = (s: GameState, d: DecisionDef) => (isWard(s) ? childOnly(d) : true) && gateFails(s, d.gate).length === 0 && shownOk(s, d);
 export const visibleDecisions = (s: GameState): DecisionDef[] => DECISIONS.filter((d) => decisionVisible(s, d));
 /** Decisions for other kinds of Roman: what another path, rank, family or faith would open. */
-export const otherLives = (s: GameState): DecisionDef[] => DECISIONS.filter((d) => gateFails(s, d.gate).length > 0);
+export const otherLives = (s: GameState): DecisionDef[] => (isWard(s) ? [] : DECISIONS.filter((d) => !childOnly(d) && gateFails(s, d.gate).length > 0));
 export const availableDecisions = (s: GameState): DecisionDef[] => visibleDecisions(s).filter((d) => !decisionBlocked(s, d));
 
 export function takeDecision(s: GameState, id: string, arg?: string): string {

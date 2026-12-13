@@ -20,6 +20,7 @@ import './rivals';
 import './christianEmpire';
 import './faith';
 import './decisions';
+import './childhood';
 import './decisionsMore';
 import type { GameState } from './types';
 import { LAWS } from '../data/laws';

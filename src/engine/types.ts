@@ -434,6 +434,8 @@ export interface PlayerState {
   household?: Servant[];
   /** your trade or profession (engine/commerce.ts) */
   calling?: Calling;
+  /** Boyhood friends (person ids) made while a ward: see engine/childhood.ts. */
+  friends?: string[];
   ventures?: Venture[];
   /** courses finished (data/schools.ts) */
   diplomas?: string[];

@@ -4,7 +4,8 @@
 import type { GameState, Person } from './types';
 import { COURSES, type CourseDef } from '../data/schools';
 import { clamp } from './rng';
-import { fmtMoney, log, player, stat, STAT_NAMES } from './util';
+import { age, fmtMoney, log, player, stat, STAT_NAMES } from './util';
+import { isWard } from './childState';
 import { TRAITS } from '../data/traits';
 import * as fx from './effects';
 
@@ -28,6 +29,7 @@ export function courseBlocked(s: GameState, id: string): string | null {
   if (s.player.schooling?.course === id) return 'You are studying it now.';
   if (pc.exiled && !c.abroad) return 'You are in exile.';
   if (s.player.soldier) return 'You are serving in the ranks.';
+  if (isWard(s) && age(s, pc) < MIN_AGE[c.tier]) return `From the age of ${MIN_AGE[c.tier]}.`;
   const missing = c.needs.filter((n) => !studied(s, n));
   if (c.anyOf ? missing.length === c.needs.length && c.needs.length > 0 : missing.length) return `First: ${missing.map((n) => COURSES[n].name).join(', ')}.`;
   if (c.school && diplomas(s).some((d) => COURSES[d]?.school)) return 'You already belong to a school of philosophy.';

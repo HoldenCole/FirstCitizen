@@ -1,6 +1,7 @@
 // The household: skilled slaves and freedmen, Vestal daughters, the matrons' network, and the coming
 // of age of sons. (Pure helpers live in householdState.ts.)
 import type { GameState, Person, ServantRole } from './types';
+import { isWard } from './childState';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { chance, clamp, pick, randInt } from './rng';
@@ -51,7 +52,7 @@ export function householdMonthly(s: GameState): void {
   }
   // a boy who inherited the house comes of age himself, with his guardians and his father's friends around him
   const me = player(s);
-  if (s.player.generation > 1 && age(s, me) >= 16 && age(s, me) <= 17 && s.month === 1 && !s.flags[`toga_${me.id}`]) {
+  if (s.player.generation > 1 && !isWard(s) && age(s, me) >= 16 && age(s, me) <= 17 && s.month === 1 && !s.flags[`toga_${me.id}`]) {
     s.flags[`toga_${me.id}`] = 1;
     s.pending.push({ eventId: 'own_toga', ctx: {} });
   }

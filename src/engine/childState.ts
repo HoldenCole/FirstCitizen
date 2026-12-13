@@ -1,0 +1,82 @@
+// Playing as a child: a boy who heads his house before he comes of age is a ward (pupillus). A guardian (tutor)
+// manages the estate until he takes the toga of manhood at sixteen, and may help himself to it. The boy's own
+// life (lessons, friends, the Forum, mischief) is in engine/childhood.ts; this module holds the state and the
+// monthly upkeep, and imports nothing that imports it back.
+import type { GameState, Person } from './types';
+import { chance, clamp, randInt } from './rng';
+import { age, fmtMoney, log, player, shortName } from './util';
+
+/** The age at which a boy takes the toga of manhood and the wardship ends. */
+export const TOGA_AGE = 16;
+
+export const isWard = (s: GameState): boolean => s.sflags.ward === s.playerId;
+export const guardianOf = (s: GameState): Person | undefined => (s.sflags.guardian ? s.people[s.sflags.guardian] : undefined);
+export const friendsOf = (s: GameState): Person[] => (s.player.friends ?? []).map((id) => s.people[id]).filter((p): p is Person => !!p?.alive);
+
+/** What a ward may do: lessons, play, the Forum from the steps, the household shrine, rest. */
+export const CHILD_ACTIONS = new Set(['rest', 'enrol_course', 'attend_course', 'child_play', 'child_forum', 'child_campus', 'child_mischief', 'child_shrine', 'child_accounts', 'child_mother', 'child_library']);
+/** Adult random events that can still happen to a boy. */
+export const CHILD_EVENTS_OK = new Set(['omen', 'plague', 'fever', 'fire_insula', 'treasure']);
+
+const HONESTY: Record<string, number> = { honest: 85, pious: 70, generous: 70, greedy: 20, deceitful: 25, ambitious: 45 };
+
+/** Choose a guardian: a grown kinsman of the house, or else the father's oldest friend among the senators. */
+export function pickGuardian(s: GameState): Person | undefined {
+  const pc = player(s);
+  const kin = Object.values(s.people).filter((p) => p.alive && p.id !== pc.id && p.gender === 'm' && p.familyId === s.playerFamilyId && age(s, p) >= 25 && age(s, p) <= 70);
+  if (kin.length) return kin.sort((a, b) => age(s, b) - age(s, a))[0];
+  const friends = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.gender === 'm' && !s.families[p.familyId]?.isPlayer && age(s, p) >= 30 && age(s, p) <= 70 && (p.senator || s.families[p.familyId]?.headId === p.id));
+  return friends.sort((a, b) => b.opinion + s.families[b.familyId].relation - (a.opinion + s.families[a.familyId].relation))[0];
+}
+
+/** The boy becomes a ward: a guardian takes over the estate. */
+export function beginWardship(s: GameState): Person | undefined {
+  const g = pickGuardian(s);
+  s.sflags.ward = s.playerId;
+  delete s.flags.guardianSkim;
+  delete s.flags.guardianFound;
+  if (!g) return undefined;
+  s.sflags.guardian = g.id;
+  const traitHonesty = g.traits.map((t) => HONESTY[t]).filter((x) => x !== undefined);
+  s.flags.guardianHonesty = traitHonesty.length ? Math.round(traitHonesty.reduce((a, b) => a + b, 0) / traitHonesty.length) : randInt(s, 35, 80);
+  g.opinion = clamp(g.opinion + 10, -100, 100);
+  log(s, `${shortName(g)} is named your guardian (tutor) until you come of age. He will manage the estate.`, 'family');
+  return g;
+}
+
+/** The guardian at work: he manages the estate, and a dishonest one skims it. A dead guardian is replaced. */
+export function wardMonthly(s: GameState, lines: string[]): void {
+  if (!isWard(s)) return;
+  const pc = player(s);
+  let g = guardianOf(s);
+  if (!g?.alive) {
+    const old = g;
+    delete s.sflags.guardian;
+    g = pickGuardian(s);
+    if (g) {
+      s.sflags.guardian = g.id;
+      s.flags.guardianHonesty = randInt(s, 35, 85);
+      const t = `${old ? `Your guardian ${shortName(old)} is dead. ` : ''}The praetor names ${shortName(g)} your new guardian.`;
+      log(s, t, 'family');
+      lines.push(t);
+    }
+  }
+  const honesty = s.flags.guardianHonesty ?? 60;
+  if (g && honesty < 50 && s.player.money > 2000 && chance(s, 0.5)) {
+    const take = Math.round(s.player.money * (0.01 + (50 - honesty) / 50 * 0.025));
+    s.player.money -= take;
+    s.flags.guardianSkim = (s.flags.guardianSkim ?? 0) + take;
+  }
+  // coming of age: the Liberalia in March of the year he turns sixteen
+  if (age(s, pc) >= TOGA_AGE && s.month === 2 && !s.pending.some((e) => e.eventId === 'child_toga')) {
+    s.flags[`toga_${pc.id}`] = 1;
+    s.pending.push({ eventId: 'child_toga', ctx: {} });
+  }
+}
+
+/** The wardship ends: what the guardian took, and whether the boy found out. */
+export function endWardship(s: GameState): void {
+  delete s.sflags.ward;
+}
+
+export const skimText = (s: GameState): string => (s.flags.guardianFound ? `${fmtMoney(s.flags.guardianFound)} denarii you can prove` : 'nothing you can prove');

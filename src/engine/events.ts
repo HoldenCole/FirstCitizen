@@ -8,6 +8,7 @@ import * as fx from './effects';
 import { advocateCost, bribeCost, CHARGES, resolveTrial, scheduleTrial, trialChance, absMonth } from './courts';
 import { battleOdds, fightBattle, TACTICS, type Tactic } from './military';
 import { isChristian } from './religionState';
+import { CHILD_EVENTS_OK, isWard } from './childState';
 
 export interface EventOption {
   label: string;
@@ -35,6 +36,8 @@ export interface EventDef {
   /** if present and false, the pending event is silently discarded (its premise vanished) */
   valid?: (s: GameState, ctx: Ctx) => boolean;
   image?: string; // emoji/glyph for flavour
+  /** fills the context when picked at random; returning undefined means it cannot happen now */
+  ctx?: (s: GameState) => Ctx | undefined;
 }
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -648,6 +651,8 @@ export function pickRandomEvent(s: GameState): { eventId: string; ctx: Ctx } | u
     // a soldier in the ranks lives in camp: only camp scenes and the things that happen anywhere
     if (s.player.soldier && !e.id.startsWith('camp_') && !SOLDIER_OK.has(e.id)) return false;
     if (player(s).exiled && !EXILE_OK.has(e.id)) return false;
+    // a ward lives a boy's life: boyhood scenes and the things that happen to anyone
+    if (isWard(s) ? !e.id.startsWith('child_') && !CHILD_EVENTS_OK.has(e.id) : e.id.startsWith('child_')) return false;
     const last = s.flags[`ev_${e.id}`];
     if (last !== undefined) {
       if (e.once) return false;
@@ -658,7 +663,12 @@ export function pickRandomEvent(s: GameState): { eventId: string; ctx: Ctx } | u
   // an event seen often comes round less often (the count fades by 15% each year)
   const ev = weightedPick(s, eligible, (e) => e.weight!(s) * Math.max(0.06, Math.pow(0.55, s.flags[`evn_${e.id}`] ?? 0)));
   if (!ev) return;
-  const ctx: Ctx = {};
+  let ctx: Ctx = {};
+  if (ev.ctx) {
+    const c = ev.ctx(s);
+    if (!c) return;
+    ctx = c;
+  }
   // fill context
   if (ev.id === 'dinner_invitation') {
     const fams = Object.values(s.families).filter((f) => !f.isPlayer && f.relation > -20 && f.prestige > 30);

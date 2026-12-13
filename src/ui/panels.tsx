@@ -11,7 +11,7 @@ import { Popover } from './floating';
 import type { GameState } from '../engine/types';
 import { store } from './store';
 import { Bar, Meter, Picker, Portrait, Section, Traits, oddsClass, pct } from './common';
-import { ACTIONS, actionBlocked, performAction, declareCandidacy, withdrawCandidacy, upkeepPerMonth, buyProperty, canBuyProperty, sellProperty, repairProperty, repairCost, type ActionCategory, type ActionDef } from '../engine/actions';
+import { ACTIONS, actionBlocked, actionShown, performAction, declareCandidacy, withdrawCandidacy, upkeepPerMonth, buyProperty, canBuyProperty, sellProperty, repairProperty, repairCost, type ActionCategory, type ActionDef } from '../engine/actions';
 import { STAT_KEYS, STAT_NAMES, STAT_LATIN, age, fmtMoney, fullName, player, rankOf, stat, netWorth, hasHeld, propertyValue, seatsFor, yearLabel, signed, gentes } from '../engine/util';
 import { ELECTED_OFFICES, OFFICES, RANKS, ELECTION_MONTH, DECLARE_BY_MONTH } from '../data/offices';
 import { monthsFor, PROPERTY_TYPES } from '../data/world';
@@ -25,6 +25,10 @@ import { highestTitle, legacyScore } from '../engine/family';
 import { ERA_NAMES } from '../engine/era';
 import { factionName } from '../engine/senate';
 import { lawEnacted, lastHeld, shortName } from '../engine/util';
+import { isWard, TOGA_AGE } from '../engine/childState';
+import { studied } from '../engine/education';
+import { COURSES } from '../data/schools';
+import { MAX_FRIENDS } from '../engine/childhood';
 
 // ————————————————— Overview —————————————————
 export function Overview({ s }: { s: GameState }) {
@@ -166,6 +170,17 @@ export function nextGoals(s: GameState): string[] {
   const a = age(s, pc);
   const p = s.player;
   if (s.pending.length) out.push('An event awaits your decision.');
+  if (isWard(s)) {
+    if (a < 6) out.push('You are too small for anything but rest. Lessons and games begin at six.');
+    else {
+      if (!studied(s, 'letters') && !p.schooling) out.push('Learn to read: Actions → Self & Household → Enrol in a Course (Letters, from 7).');
+      else if (p.schooling) out.push(`Go to school: Attend Your Course (${COURSES[p.schooling.course].name}).`);
+      if ((p.friends?.length ?? 0) < MAX_FRIENDS) out.push(`Make friends of the boys of good houses (Play with Other Boys): they will canvass for you as men. ${p.friends?.length ?? 0}/${MAX_FRIENDS}.`);
+      if (studied(s, 'letters') && !s.flags.guardianFound) out.push('Look into the accounts: a guardian may be helping himself to your estate.');
+    }
+    out.push(`You come of age at ${TOGA_AGE}, in March. Until then your guardian runs the estate.`);
+    return out;
+  }
   if (p.trial) out.push(`You are in a trial next month — use "Prepare Your Case" (${p.trial.prepared}/3).`);
   if (p.command) out.push(`You govern ${PROVINCES[p.command.province]?.name ?? p.command.province}. ${p.command.war ? 'Advance, keep the army fed, besiege his strongholds or seek battle — a victory may earn you a triumph.' : 'Hold the assizes, build, govern justly — or squeeze the province.'}`);
   if (p.soldier) {
@@ -212,6 +227,7 @@ export function nextGoals(s: GameState): string[] {
 
 // ————————————————— Actions —————————————————
 const CATS: { id: ActionCategory; name: string; latin: string }[] = [
+  { id: 'boyhood', name: 'Boyhood', latin: 'Pueritia' },
   { id: 'camp', name: 'The Legion', latin: 'Castra' },
   { id: 'office', name: 'Duties of Office', latin: 'Officia' },
   { id: 'command', name: 'Command', latin: 'Imperium' },
@@ -260,7 +276,7 @@ export function Actions({ s }: { s: GameState }) {
   const [picking, setPicking] = useState<ActionDef | null>(null);
   const [sel, setSel] = useState<{ a: ActionDef; el: HTMLElement } | null>(null);
   const close = useCallback(() => setSel(null), []);
-  const visible = ACTIONS.filter((a) => !MOVED_ACTIONS.has(a.id) && (!a.visible || a.visible(s)));
+  const visible = ACTIONS.filter((a) => !MOVED_ACTIONS.has(a.id) && actionShown(s, a));
   const act = (a: ActionDef) => { setSel(null); if (a.arg) setPicking(a); else runAction(s, a); };
   return (
     <div>
