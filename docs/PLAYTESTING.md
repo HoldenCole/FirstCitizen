@@ -417,3 +417,43 @@ The first setting overshot: careerist praetor 46%, and the plebeian background n
 **A tutorial.** A coach card walks a new player through the real interface in ten steps: their standing, "What next?", opening Actions and taking one, Decisions, Career, ending the month, events and the Chronicle, and the menu. It highlights each element and waits until the player has done what a step asks. It starts on the first game, can be skipped, and can be replayed from the menu. Its progress lives in the browser, not in the save.
 
 **Checks:** typecheck, 17 test files and 49 tests pass (3 new tests for cheats: each runs and marks the save; a granted office opens the consulship; becoming Princeps works in the Republic and under Trajan, and skipping ahead stops at the first event). A household test shared the RNG state between its two runs, so its result depended on the seed; it now copies the state. Playwright, on desktop and an iPhone 13: all ten tutorial steps complete and each highlights its target; the cheat menu works; no page errors.
+
+## Round 21: the second persona round
+
+The same five personas played the built game again in a real browser, each with its own Playwright harness and notes.
+
+| Persona | Start | Score | Biggest complaint |
+|---|---|---|---|
+| Min-Maxer | 140 BC | 6/10 (was 5) | Projected win chances wrong at the edges (praetor too high, military tribune too low); Plead a Case, Follow a Great Man and a general's staff could be farmed |
+| Roleplayer | 140 BC, three generations, and a Subura life | 5/10 (was 6) | The save stopped working after about 70 years; an heir inherited his dead father's absence from Rome; history stopped at 133 BC |
+| Grand Strategist | 63 BC, two games | 6/10 (was 5) | Rubicon odds set by the Republic's weakness, not your army; a flat imperial late game; never able to legislate as a senator |
+| Casual / Mobile | 140 BC on a phone | 7/10 (was 6) | "What next?" suggested the tribunate under Sulla's law; the tutorial lost its target on a phone |
+| Historian | 140, 91 BC and AD 303 | 3/10 (was 5) | The Year of Four Emperors went wrong; famous men took offices history never gave them; laws outside their age; no Gracchan, Sullan or Catilinarian events |
+
+**Fixed: the save.** NPC houses had been growing exponentially (every man married a newly created wife and had about four children), so a 70-year save reached the browser's limit and autosave failed silently. Now births slow in crowded houses, daughters marry into other houses, and men who lost an election stand again before new ones are created. Each January, people dead for more than thirty years are forgotten unless anything still refers to them. A 70-year game is now about 1.1 MB instead of 2.8 MB, and a refused save shows a warning. An heir no longer inherits his father's absence, posting, army service or exile, and old saves with that bug are repaired on load.
+
+**Fixed: history.** Scripted beats keep the great turns on their dates whatever the player does: 91–79 BC (the Lex Julia, Sulla's march, Cinna, the Colline Gate and the proscriptions, Sulla's laws and abdication), the Catilinarian debate of 63 BC, AD 68–81 (Galba, Otho, Vitellius, Vespasian, Jerusalem, Vesuvius, Titus, Domitian), and the tetrarchy and the Milvian Bridge. Famous men stand only for the offices history gave them, and only one office a year. A game that runs past a later start date gains that age's famous men with their careers so far (Marius, Sulla and Pompey in 92 BC). Biographies are shown only near the year they were written for; later the panel says what each man has done in your game. The Senate keeps 300 seats before Sulla, 600 after, 900 under Caesar and 600 again under Augustus (it had been shrinking to 300). Laws are limited to their age. The Plebeian Council does not meet under the emperors. The Sertorian War and the Batavian Revolt are new historical wars. Imperial factions are the Traditionalists, Moderates and Courtiers.
+
+**Fixed: the Min-Maxer.** The win-chance projection now fields the same men as the real race, and the town candidates in a praetor race are scored as typical new men. Measured over 400 bot elections, the projected odds match the results (for example, praetor 80–95% projected: 100% won; quaestor 95–100%: 97%). A candidacy that lapses before the vote (a suffect consul, an exile) is withdrawn instead of letting a sitting consul be re-elected. Diminishing returns:
+- Plead a Case gives full rewards for three cases a year, then half.
+- A great man's favour stops growing at opinion 60, and the Forum notices you at his heels only four times a year.
+- A general's staff brings at most one ambush a year.
+
+Trial odds follow a soft curve, so a strong defence still gains from an advocate or a bribe and nothing reads 95% for every option. Cheats that would do nothing are refused and not counted. The office cheat makes you old enough for the office, and the action refill respects stress. The consul campaign estimate is 24. Rhodes states its cost, and the province event says when you can next canvass.
+
+**Fixed: the Roleplayer.**
+- **Family events:** no child is born within nine months of a wedding. A dying wife is called a wife. A child gets no Rostra funeral, and a house without curule ancestors has no masks to carry (funerals, omens, the Parentalia, street toughs). A boy who inherits the house gets his own toga ceremony. "Your Mother Speaks" is not said to a widower with children. A Vestal's execution is told without a second Mourning scene hiding it, and the Vestal scandal skips a house that has a Vestal.
+- **Exile:** exile closes most decisions and random events, an office won before exile is forfeit, and "Letters from Rome" gives the exile something to do.
+- **Repetition:** event variants now rotate (clients, omens, dinners, poets; a fading counter had stuck them on the first two), and a repeated event fades harder. Failed study has varied lines.
+- **Smaller fixes:** expelled rhetors cannot be hired for two years. NPC daughters' names are not duplicated in a house. A rival's marriage cannot turn your wife's own house against you.
+
+**Fixed: the Grand Strategist.** Rubicon odds follow a soft curve that weighs your own legions, and the decision shows the odds of winning the whole war, not one battle. Each battle shows both. "A Master for Rome" shows its 30% exile and offers a safe retirement. A Princeps whose legions' loyalty falls below 15 can be overthrown by a general his troops hail Imperator: you can buy them back, take the field or trust the Praetorians, and a deposed Princeps dies. A senator can persuade a sitting magistrate to carry his bill, with the odds shown per bill, and gets the credit if it passes. A motion decided in the last three years does not come up again. Drill the Legions and the conspiracy options state their numbers.
+
+**Fixed: Casual / Mobile.** "What next?" never suggests the tribunate under Sulla's law, warns a candidate who stands for it, says when you have already been elected, and names the real actions. The tutorial points at the recommended action, scrolls its target into view, hides behind popovers and modals, and skips the end-of-month warning. Phone layout: short stat labels, a lighter top bar, 44px menu buttons, and toasts above the bottom bar.
+
+**Still open:**
+- No famous men for the gaps between start dates (Marius' consulships of 107–100 BC).
+- The consuls of AD 70.
+- The money scale (the Historian).
+- A Princeps' budget and frontier crises.
+- Deficits still have no player lever.
