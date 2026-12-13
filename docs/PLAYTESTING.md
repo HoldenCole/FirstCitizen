@@ -517,3 +517,14 @@ You can now begin as a boy of 7 or 10 (any Roman house; the heir and the soldier
 **Checks:** typecheck and all 72 tests pass. New tests cover a boy's start, ward gating (actions, property, candidacy, decisions, random events), making friends, the guardian's skim and its discovery, the toga settlement, an heir under 16 becoming a ward, and a boy played from 10 to 18. In the browser, on desktop and an iPhone 13: the start-age buttons, the boyhood intro, the Boyhood action group, the Overview advice and the family card's Boyhood section all work with no errors.
 
 **Still open:** betrothals made in boyhood; a bot persona that starts as a child; careerist praetor slightly above its band.
+
+### Round 24b: early childhood and prodigies
+
+Feedback: a "child" start should begin well before coming of age, and a prodigy should come of age early.
+- **Start ages:** 3, 7, 10 or 13 (or 16 as before). Below 3 a child only rests.
+- **Nursery actions (ages 3–8):** your nurse's stories (learning), games in the atrium, standing beside your guardian at the morning salutation (intrigue or oratory, sometimes a client). Each boyhood action now has an age range: mother and shrine from 3–4, play from 5, the Forum and the library from 6, the Campus, mischief and the accounts from 7.
+- **Early events:** the ancestors' masks at night. A wax tablet at your mother's knee (a learning check, and you can read before school). "They call you a prodigy" (push harder, or stay a boy a little longer).
+- **A quick child climbs early:** each school rung opens two years sooner if the boy is ready (letters at 5 with learning 5+, grammar at 9 with learning 8+, rhetoric at 12 with oratory 8+, specialisations at 13 with learning 10+). The block message says what is needed.
+- **Take the Toga Early** (a decision, ages 14–15): needs a prodigy (grammar finished, and learning or oratory 9+), plus rhetoric at 14. An honest guardian agrees 80% of the time and a skimming one 35%; a boy who can prove the theft gets 90%. The coming-of-age scene then happens at once, at 14 or 15.
+
+**Checks:** typecheck and all 74 tests pass (new: a child of three has the nursery and not the Forum; a quick child starts letters at five; a prodigy comes of age at fifteen). In the browser, on desktop and an iPhone 13, a start at age 3 shows the nursery actions available and the rest marked unavailable with their ages, with no errors.

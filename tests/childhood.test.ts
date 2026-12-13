@@ -119,3 +119,41 @@ it('a child game plays to the toga and beyond without breaking', () => {
   expect(isWard(s)).toBe(false);
   expect(age(s, player(s))).toBeGreaterThanOrEqual(16);
 });
+
+it('a child of three has the nursery, not the Forum', () => {
+  const s = boy(6, 3);
+  s.pending = [];
+  expect(age(s, player(s))).toBe(3);
+  const can = (id: string) => actionBlocked(s, ACTIONS.find((a) => a.id === id)!);
+  expect(can('child_nurse')).toBeNull();
+  expect(can('child_atrium')).toBeNull();
+  expect(can('child_forum')).toMatch(/From the age of 6/);
+  expect(can('enrol_course')).toMatch(/From the age of 5/);
+  expect(performAction(s, 'child_nurse')).not.toMatch(/undefined/);
+});
+
+it('a quick child starts letters at five; a prodigy may take the toga at fifteen', async () => {
+  const { courseBlocked, isProdigy } = await import('../src/engine/education');
+  const s = boy(7, 5);
+  s.pending = [];
+  player(s).stats.learning = 3;
+  expect(courseBlocked(s, 'letters')).toMatch(/quick child/);
+  player(s).stats.learning = 6;
+  expect(courseBlocked(s, 'letters')).toBeNull();
+  // ten years on: grammar done, a gifted speaker, fifteen
+  player(s).birthYear = s.year - 15;
+  s.player.diplomas = ['letters', 'grammar'];
+  player(s).stats.oratory = 10;
+  expect(isProdigy(s)).toBe(true);
+  s.flags.guardianFound = 1; // he dare not refuse
+  const d = visibleDecisions(s).find((x) => x.id === 'child_early_toga');
+  expect(d).toBeDefined();
+  const { takeDecision } = await import('../src/engine/decisions');
+  let tries = 0;
+  while (!s.pending.some((p) => p.eventId === 'child_toga') && tries++ < 10) { s.flags[`dc_child_early_toga`] = -999; takeDecision(s, 'child_early_toga'); }
+  expect(s.pending.map((p) => p.eventId)).toContain('child_toga');
+  s.pending = s.pending.filter((p) => p.eventId === 'child_toga');
+  resolveEvent(s, 3);
+  expect(isWard(s)).toBe(false);
+  expect(age(s, player(s))).toBe(15);
+});

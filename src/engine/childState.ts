@@ -14,7 +14,14 @@ export const guardianOf = (s: GameState): Person | undefined => (s.sflags.guardi
 export const friendsOf = (s: GameState): Person[] => (s.player.friends ?? []).map((id) => s.people[id]).filter((p): p is Person => !!p?.alive);
 
 /** What a ward may do: lessons, play, the Forum from the steps, the household shrine, rest. */
-export const CHILD_ACTIONS = new Set(['rest', 'enrol_course', 'attend_course', 'child_play', 'child_forum', 'child_campus', 'child_mischief', 'child_shrine', 'child_accounts', 'child_mother', 'child_library']);
+export const CHILD_ACTIONS = new Set(['rest', 'enrol_course', 'attend_course', 'child_nurse', 'child_atrium', 'child_salutatio', 'child_play', 'child_forum', 'child_campus', 'child_mischief', 'child_shrine', 'child_accounts', 'child_mother', 'child_library']);
+/** The youngest a boy can do each thing (below three, a child only sleeps and grows). */
+export const CHILD_MIN_AGE: Record<string, number> = {
+  rest: 0, enrol_course: 5, attend_course: 5, child_nurse: 3, child_atrium: 3, child_mother: 3, child_salutatio: 4, child_shrine: 4,
+  child_play: 5, child_forum: 6, child_library: 6, child_accounts: 7, child_campus: 7, child_mischief: 7,
+};
+/** And the oldest: nursery things are left behind. */
+export const CHILD_MAX_AGE: Record<string, number> = { child_nurse: 7, child_atrium: 8, child_salutatio: 11 };
 /** Adult random events that can still happen to a boy. */
 export const CHILD_EVENTS_OK = new Set(['omen', 'plague', 'fever', 'fire_insula', 'treasure']);
 

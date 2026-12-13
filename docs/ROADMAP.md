@@ -117,6 +117,7 @@ The provinces become a second ladder beside the one in Rome. A Roman could rise 
 - [x] **Boyhood events:** the schoolmaster's cane, a prize for declamation, a bully, a childhood fever, the steward's whisper, a triumph, a great man notices you, dinner at a friend's house, lost in the Subura, a puppy, your old nurse, a portent, your mother's suitor
 - [x] **Boyhood decisions:** petition the praetor for a new guardian, beg for a Greek tutor, ride in the Troy Game (from 29 BC, noble houses), serve as a page at the Palace (the Principate)
 - [x] **Coming of age:** at the Liberalia in March you settle with your guardian (sue him with stated odds, make him repay half, demand the accounts, or thank him), then choose your path as a man. Boyhood friends canvass for you at every election (up to +4)
+- [x] **Early childhood and prodigies:** begin as a child of 3 (or 7, 10, 13). The nursery years have their own actions (your nurse's stories, games in the atrium, standing at the morning salutation) and events (the ancestors' masks, letters on a wax tablet at your mother's knee). A quick child climbs each rung of the school ladder two years early. A prodigy (grammar done, learning or oratory 9+) may take the toga at 15, or at 14 with rhetoric too, if his guardian agrees, and a guardian with his hand in the till is slow to agree
 - [ ] Betrothals made in boyhood; a sister's or a younger brother's choices
 
 ## Phase 6 — Polish and replayability

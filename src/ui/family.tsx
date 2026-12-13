@@ -1,7 +1,7 @@
 import { Atrium, ForumView } from './scenes';
 import { warStory } from './province';
 import { COURSES } from '../data/schools';
-import { childCourseBlocked, childDiplomas, SCHOOL_UNTIL } from '../engine/education';
+import { childCourseBlocked, childDiplomas, isProdigy, SCHOOL_UNTIL } from '../engine/education';
 import { CALLINGS } from '../data/trades';
 import { callingRank } from '../engine/commerce';
 import { friendsOf, guardianOf, isWard, TOGA_AGE } from '../engine/childState';
@@ -41,6 +41,7 @@ function Boyhood({ s }: { s: GameState }) {
       {isWard(s) && <>
         <div>Guardian (tutor): {g?.alive ? <><b>{shortName(g)}</b>, {age(s, g)} · opinion {signed(g.opinion)}</> : <span class="muted">to be named by the praetor</span>}</div>
         <div class="small muted">He manages the estate: you cannot buy, sell or improve property, stand for office or act in public until you take the toga of manhood{toGo > 0 ? `, ${toGo} year${toGo > 1 ? 's' : ''} from now (the Liberalia, in March)` : ' this March'}.</div>
+        {isProdigy(s) ? <div class="small good">Your teachers call you a prodigy: you may ask to take the toga early, at 14 or 15 (Decisions).</div> : <div class="small muted">A prodigy (Grammar done, learning or oratory 9+) may come of age at 14 or 15.</div>}
         <div class="small">{s.flags.guardianFound ? <span class="bad">You can prove he has taken {fmtMoney(s.flags.guardianFound)} denarii.</span> : 'You can prove nothing against him. Once you can read, look into the accounts.'}</div>
       </>}
       <div class="small" style={{ marginTop: 4 }} data-tip="Boys you befriend now (Boyhood → Play with Other Boys) canvass for you when you stand for office, up to +4.">

@@ -165,11 +165,11 @@ function NewGame({ onBack }: { onBack?: () => void }) {
           </div>
           <div class="small muted" style={{ marginTop: 4 }}>{odds < 0.01 ? 'The Christians are a tiny, illegal sect; a Christian upbringing would be rare and secret.' : `Born ${origin === 'italia' ? 'in Italy' : `in ${origin.replace(/_/g, ' ')}`} in ${sc.year - 16 > 0 ? `AD ${sc.year - 16}` : 'these years'}: about ${Math.round(odds * 100)} in 100 boys like you were raised Christian${sc.persecution ? ', and the persecution has just begun' : ''}. The Christians are thicker in the Greek East and Africa than in the West.`} You can convert later, through instruction and baptism.</div>
         </>}
-        <h2 style={{ marginTop: 16 }}>Begin as <span class="small muted">(a boy is a ward: a guardian runs the estate until he comes of age)</span></h2>
+        <h2 style={{ marginTop: 16 }}>Begin as <span class="small muted">(a boy is a ward: a guardian runs the estate until he comes of age at 16, or at 14–15 if he is a prodigy)</span></h2>
         <div class="row">
-          {[16, 10, 7].map((a) => (
+          {[16, 13, 10, 7, 3].map((a) => (
             <button class={`btn ${startAge === a ? 'primary' : ''}`} key={a} disabled={a < 16 && !CHILD_START_OK(bg)} onClick={() => setStartAge(a)}>
-              {a === 16 ? 'A man of sixteen' : a === 10 ? 'A boy of ten' : 'A boy of seven'}
+              {a === 16 ? 'A man of sixteen' : a === 13 ? 'A boy of thirteen' : a === 10 ? 'A boy of ten' : a === 7 ? 'A boy of seven' : 'A child of three'}
             </button>
           ))}
         </div>

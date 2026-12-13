@@ -8,7 +8,7 @@ import { DECISIONS, type DecisionDef, type Req } from './decisions';
 import { chance, clamp, pick, rand, randInt } from './rng';
 import { addOpinion, addRelation, age, fmtMoney, log, player, shortName, stat } from './util';
 import { CHILD_ACTIONS, endWardship, friendsOf, guardianOf, isWard, pickGuardian, TOGA_AGE } from './childState';
-import { studied } from './education';
+import { isProdigy, studied } from './education';
 import { isChristian } from './religionState';
 import { pietas } from './religion';
 import { remember } from './rivalState';
@@ -137,6 +137,35 @@ ACTIONS.push(
     run: (s) => study(s, 'learning', ['You read about Regulus going back to Carthage to die, and do not sleep that night.', 'The Greek defeats you this month.']),
   },
 );
+ACTIONS.push(
+  {
+    id: 'child_nurse', name: 'Your Nurse\'s Stories', category: 'boyhood', desc: 'Romulus and the wolf, Horatius at the bridge, the geese on the Capitol, and the Greek tales your nurse half remembers. The first things a Roman learns.',
+    visible: wardOnly, odds: (s) => growthChance(s, 'learning'),
+    run: (s) => {
+      const g = study(s, 'learning', [pick(s, ['You make her tell Horatius at the bridge three times, and then hold the bridge yourself against the cat.', 'She teaches you the names of the gods on the household shrine, and which ones to be afraid of.', 'She tells you about Cloelia swimming the Tiber, and you decide to be braver than a girl.']), 'You fall asleep before Romulus kills Remus.']);
+      return `${g} ${fx.stress(s, -4)}.`;
+    },
+  },
+  {
+    id: 'child_atrium', name: 'Games in the Atrium', category: 'boyhood', desc: 'Hoops, nuts, hobby-horses, the slaves\' children and your brothers and sisters, and the pool under the open roof that you are not allowed to fall into.',
+    visible: wardOnly,
+    run: (s) => {
+      const r = rand(s);
+      if (r < 0.15) return `You fall into the pool. ${fx.health(s, -2)}, ${fx.stress(s, -6)}.`;
+      if (r < 0.5) return `You lead the slaves' children in a war against the kitchen. ${fx.improve(s, 'martial')}, ${fx.stress(s, -6)}.`;
+      return `A whole afternoon of knucklebones and nuts. ${fx.stress(s, -8)}, ${fx.health(s, 1)}.`;
+    },
+  },
+  {
+    id: 'child_salutatio', name: 'Stand at the Morning Salutation', category: 'boyhood', desc: 'At dawn your father\'s clients still come to the house. Stand beside your guardian in a little toga, learn their names, and let them see the boy they will follow.',
+    visible: (s) => wardOnly(s) && s.player.clients > 0, odds: (s) => growthChance(s, 'intrigue'),
+    run: (s) => {
+      const g = study(s, chance(s, 0.5) ? 'intrigue' : 'oratory', ['An old freedman of your father\'s weeps to see you, and tells you who is loyal and who is not.', 'You yawn through it.']);
+      const keep = chance(s, 0.4) ? ` The clients like the boy: ${fx.clients(s, 1)}.` : '';
+      return `${g}${keep}`;
+    },
+  },
+);
 for (const id of CHILD_ACTIONS) if (!ACTIONS.some((a) => a.id === id)) throw new Error(`childhood: missing action ${id}`);
 
 function accountsOdds(s: GameState): number {
@@ -181,7 +210,7 @@ const CHILD_EVENTS: Record<string, EventDef> = {
   },
   child_fever: {
     id: 'child_fever', image: '🤒', title: () => 'A Childhood Fever',
-    weight: childWeight(6, 15, 1.5), cooldown: 24,
+    weight: childWeight(3, 15, 1.5), cooldown: 24,
     text: () => 'You wake burning and cannot keep down water. Your old nurse sits by you with wet cloths. Children die of less every summer in Rome.',
     options: [
       { label: 'Send for a Greek doctor.', hint: () => '−300 denarii; health −4', blocked: (s) => (s.player.money < 300 ? 'Not enough money' : null), effect: (s) => fx.join('He bleeds you, starves you and prescribes cabbage, and you recover', fx.money(s, -300), fx.health(s, -4)) },
@@ -242,7 +271,7 @@ const CHILD_EVENTS: Record<string, EventDef> = {
   },
   child_dog: {
     id: 'child_dog', image: '🐕', title: () => 'A Puppy',
-    weight: childWeight(6, 13, 1), once: true,
+    weight: childWeight(4, 13, 1), once: true,
     text: () => 'The doorkeeper\'s bitch has had puppies, and one of them follows you everywhere.',
     options: [
       { label: 'Keep him. Call him Ferox.', hint: () => 'Stress −10', effect: (s) => { s.flags.childDog = 1; return fx.join('Ferox sleeps on your bed and bites your paedagogus', fx.stress(s, -10)); } },
@@ -281,12 +310,39 @@ const CHILD_EVENTS: Record<string, EventDef> = {
     text: (s) => {
       const g = guardianOf(s);
       const m = mother(s);
-      return `Your father is dead, and the masks of your ancestors look down on a boy of ${myAge(s)}. By law you are head of the house, but until you take the toga of manhood at ${TOGA_AGE} a guardian manages everything: ${g ? `${shortName(g)}, ${g.familyId === s.playerFamilyId ? 'your kinsman' : 'your father\'s old friend'}` : 'whoever the praetor names'}. ${m ? `Your mother ${m.nomen} keeps the house. ` : ''}The estate stands at ${fmtMoney(s.player.money)} denarii.\n\nYour months are your own: lessons (enrol in a course: Letters first), the Forum steps, the Campus, the boys who will one day be your colleagues in the Senate. Guardians have been known to help themselves to a ward's estate: if you can read the accounts, you may find out.`;
+      return `Your father is dead, and the masks of your ancestors look down on a boy of ${myAge(s)}. By law you are head of the house, but until you take the toga of manhood at ${TOGA_AGE} a guardian manages everything: ${g ? `${shortName(g)}, ${g.familyId === s.playerFamilyId ? 'your kinsman' : 'your father\'s old friend'}` : 'whoever the praetor names'}. ${m ? `Your mother ${m.nomen} keeps the house. ` : ''}The estate stands at ${fmtMoney(s.player.money)} denarii.\n\n${myAge(s) < 5 ? 'For now you are small: your nurse\'s stories, games in the atrium, your mother\'s knee. Letters begin at seven, or at five for a quick child. ' : ''}Your months are your own: lessons (enrol in a course: Letters first), the Forum steps, the Campus, the boys who will one day be your colleagues in the Senate. Guardians have been known to help themselves to a ward's estate: if you can read the accounts, you may find out. Most boys come of age at ${TOGA_AGE}; a prodigy may be given the toga at 14 or 15.`;
     },
     options: [
       { label: 'Your father wanted an orator.', hint: () => 'Oratory +1', effect: (s) => fx.improve(s, 'oratory') },
       { label: 'Your father wanted a soldier.', hint: () => 'Martial +1', effect: (s) => fx.improve(s, 'martial') },
       { label: 'Your father wanted a scholar.', hint: () => 'Learning +1', effect: (s) => fx.improve(s, 'learning') },
+    ],
+  },
+  child_masks: {
+    id: 'child_masks', image: '🎭', title: () => 'The Masks in the Atrium',
+    weight: childWeight(3, 6, 2), once: true,
+    text: () => 'In the cupboards of the atrium hang the wax masks of your ancestors, each with a painted label of his offices. At night, by lamplight, they look alive. You cannot sleep.',
+    options: [
+      { label: 'Ask your mother who they were.', hint: () => 'Learning +1; 30% chance to become ambitious', effect: (s) => fx.join('She tells you about each one: who was consul, who triumphed, who disgraced the house', fx.improve(s, 'learning'), chance(s, 0.3) && !player(s).traits.includes('ambitious') ? fx.addTrait(s, 'ambitious') : '') },
+      { label: 'Hide under the blankets.', hint: () => 'Stress +3', effect: (s) => fx.stress(s, 3) },
+    ],
+  },
+  child_tablet: {
+    id: 'child_tablet', image: '✍️', title: () => 'Letters on a Wax Tablet',
+    weight: (s) => (isWard(s) && myAge(s) >= 4 && myAge(s) <= 6 && !studied(s, 'letters') ? 2 : 0), once: true,
+    text: () => 'Your mother (or the old Greek who keeps the accounts) cuts the letters into a wax tablet and lets you trace them with a stylus, as Quintilian says every good parent should, long before school.',
+    options: [
+      { label: 'Trace them until you know them.', hint: (s) => `Learning check ${pct(fx.checkChance(s, 'learning', 4))}: you can read before school (Letters done)`, effect: (s) => { if (fx.roll(s, fx.checkChance(s, 'learning', 4))) { (s.player.diplomas ??= []).push('letters'); log(s, 'You learned to read at your mother\'s knee.', 'family'); return fx.join(`At ${myAge(s)} you can read. The household is astonished; Letters is done without school`, fx.improve(s, 'learning')); } return fx.join('The letters swim. You will learn them at school', fx.stress(s, 2)); } },
+      { label: 'Draw horses instead.', hint: () => 'Stress −4', effect: (s) => fx.stress(s, -4) },
+    ],
+  },
+  child_prodigy: {
+    id: 'child_prodigy', image: '✨', title: () => 'They Call You a Prodigy',
+    weight: (s) => (isWard(s) && myAge(s) >= 8 && myAge(s) <= 14 && (stat(player(s), 'learning') >= 8 || stat(player(s), 'oratory') >= 8) ? 2 : 0), once: true,
+    text: (s) => `Your teacher comes to the house to speak to your ${mother(s) ? 'mother' : 'guardian'}. He has taught a hundred boys; you are something else. You recite Ennius from memory and argue the other side of every set theme. "Push him," he says, "and he will be in the Forum before his beard grows."`,
+    options: [
+      { label: 'Push me.', hint: () => 'Learning +1, oratory +1, stress +10', effect: (s) => fx.join('Lessons at dawn, lessons by lamplight', fx.improve(s, 'learning'), fx.improve(s, 'oratory'), fx.stress(s, 10)) },
+      { label: 'Let me be a boy a little longer.', hint: () => 'Stress −8; popularity +1 among the boys', effect: (s) => fx.join(fx.stress(s, -8), fx.popularity(s, 1)) },
     ],
   },
   // ——— coming of age ———
@@ -295,7 +351,8 @@ const CHILD_EVENTS: Record<string, EventDef> = {
     text: (s) => {
       const g = guardianOf(s);
       const found = s.flags.guardianFound ?? 0;
-      return `At the Liberalia in March you set aside the purple-bordered toga of boyhood and dedicate your bulla to the household gods. You are ${TOGA_AGE}, and a man. ${g?.alive ? `Your guardian ${shortName(g)} hands back the estate: ${fmtMoney(s.player.money)} denarii and ${s.player.properties.length} properties.` : 'Your guardianship is over.'}${found ? ` You know he took ${fmtMoney(found)} denarii from it.` : ''}${friendsOf(s).length ? ` Your boyhood friends walk with you to the Forum: ${friendsOf(s).map(shortName).join(', ')}.` : ''}`;
+      const early = myAge(s) < TOGA_AGE;
+      return `${early ? 'Your family does not wait for the Liberalia: on a day the augurs call lucky' : 'At the Liberalia in March'} you set aside the purple-bordered toga of boyhood and dedicate your bulla to the household gods. You are ${myAge(s)}, and a man${early ? ', younger than most: the Forum has heard about you' : ''}. ${g?.alive ? `Your guardian ${shortName(g)} hands back the estate: ${fmtMoney(s.player.money)} denarii and ${s.player.properties.length} properties.` : 'Your guardianship is over.'}${found ? ` You know he took ${fmtMoney(found)} denarii from it.` : ''}${friendsOf(s).length ? ` Your boyhood friends walk with you to the Forum: ${friendsOf(s).map(shortName).join(', ')}.` : ''}`;
     },
     options: [
       {
@@ -375,7 +432,31 @@ function settle(s: GameState, how: 'sue' | 'half' | 'audit' | 'thank'): string {
 Object.assign(EVENTS, CHILD_EVENTS);
 
 // ————— decisions —————
+const earlyTogaOdds = (s: GameState): number => {
+  if (!guardianOf(s)?.alive) return 0.9;
+  if ((s.flags.guardianFound ?? 0) > 0) return 0.9; // he dare not refuse a boy who can prove what he took
+  return (s.flags.guardianHonesty ?? 60) >= 50 ? 0.8 : 0.35; // a guardian with his hand in the till wants more time
+};
+
 const CHILD_DECISIONS: DecisionDef[] = [
+  {
+    id: 'child_early_toga', name: 'Take the Toga Early', group: 'major', cooldown: 12,
+    gate: { paths: ['child'], minAge: 14, maxAge: 15 },
+    desc: `Most boys come of age at ${TOGA_AGE}, but the day was the family's to choose, and a prodigy might be given the toga at fourteen or fifteen, as Octavian and Marcus Aurelius were. Your guardian must agree to hand back the estate.`,
+    reqs: (s) => [
+      req('A prodigy: Grammar finished, and learning or oratory 9+', isProdigy(s)),
+      req('At fourteen, Rhetoric finished as well', myAge(s) >= 15 || studied(s, 'rhetoric')),
+    ],
+    odds: earlyTogaOdds,
+    run: (s) => {
+      if (rand(s) < earlyTogaOdds(s)) {
+        s.flags[`toga_${s.playerId}`] = 1;
+        s.pending.push({ eventId: 'child_toga', ctx: {} });
+        return `${guardianOf(s)?.alive ? `${shortName(guardianOf(s)!)} agrees` : 'Your family agrees'}: you will put on the toga of manhood at ${myAge(s)}.`;
+      }
+      return fx.join(`${guardianOf(s) ? shortName(guardianOf(s)!) : 'Your family'} says you are too young, and that is that, for now`, fx.stress(s, 6));
+    },
+  },
   {
     id: 'child_new_guardian', name: 'Petition the Praetor for a New Guardian', group: 'personal', once: 'life',
     gate: { paths: ['child'] },
