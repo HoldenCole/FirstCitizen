@@ -6,7 +6,7 @@ import { fated, figureOf } from '../data/contemporaries';
 import { remember, rivalCanvass } from './rivalState';
 import { chance, gauss, pick, rand, randInt, shuffle } from './rng';
 import { makePerson } from './newgame';
-import { addYears, hasHeld, lastHeld, log, player, seatsFor, shortName, stat, yearsBetween, lawEnacted, addRelation, alliedFamilies, debtorSenators } from './util';
+import { addOpinion, addYears, hasHeld, lastHeld, log, player, seatsFor, shortName, stat, yearsBetween, lawEnacted, addRelation, alliedFamilies, debtorSenators } from './util';
 
 /** Age a person will have during the given year (assume birthday has passed). */
 function ageInYear(p: Person, year: number): number {
@@ -410,7 +410,7 @@ export function holdElections(s: GameState): void {
         const loser = res.ranking[res.winners.length];
         const lp = loser && s.people[loser.id];
         if (lp && lp.id !== pc.id) {
-          lp.opinion = Math.max(-100, lp.opinion - 20);
+          addOpinion(lp, -20, `You took his seat as ${OFFICES[office].name.toLowerCase()}`);
           addRelation(s, lp.familyId, office === 'consul' || office === 'censor' ? -12 : -6);
           remember(s, lp.familyId, `you took the last seat as ${OFFICES[office].name.toLowerCase()} from ${shortName(lp)}`, 'election');
         }

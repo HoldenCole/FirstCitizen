@@ -544,3 +544,24 @@ Two levers changed nothing:
 - Rival largesse of +10 instead of +7: careerist praetor still 85%; it only moved which houses won.
 
 Getting under 80% means weakening the noble houses' lead or making repeat candidacies harder, which would also cut the poor houses' already rare consulships. That is a design choice, left open.
+
+## Round 25: a person among people (character window and opinions)
+
+The direction from here: a game that plays like Crusader Kings II with the family connections. You are one person, not a group of people.
+
+- **Opinions with reasons.** A person's opinion of you used to be one number. Now each change is remembered under its cause:
+  - Automatically: the name of the action, event or decision being resolved ("Pay a Call", "The Dinner Invitation").
+  - Explicitly where no action is running: Senate bargains and broken promises, vetoes and attacks on a motion, votes on a decree against a man, prosecutions won and lost, the election seat you took from him, joining your staff, your guardian, a boyhood friend, and marriage (his house +15, the spouse +20).
+
+  The same reason twice makes one line. Up to eight reasons are kept, and they fade with the yearly drift of opinion (×0.85). The breakdown always adds up to the opinion: whatever no reason covers is shown as "His house's feeling for yours, and older dealings".
+- **The character window.** Click any name or portrait: family cards, the heir, the guardian and boyhood friends, the Houses tab, the Senate's chairs and speeches, favours, the Men of the Age, rival houses. It shows:
+  - Who he is: age, house (and whether he heads it), faction, current or highest office, traits, skills, offices held.
+  - His family: father, mother, spouse, betrothed, siblings, children. Every name opens its own window.
+  - His opinion of you, with its reasons and its context: kinship, his house's relation, a marriage alliance, nemesis or rival house, faction, favours either way.
+  - What you can do: every monthly action and decision that can be aimed at him or his house, with its odds, greyed out with the reason when you can't.
+
+  Acting from the window closes it and shows the result. Reopening shows the new reason ("Pay a Call +11").
+- **Kinship across houses:** father-, mother-, brother- and sister-in-law, son- and daughter-in-law, and the mother's father, mother and brothers.
+- **Family tab fixes:** the yearly skill focus is now called "Upbringing" so it no longer looks like a second education picker beside "Next course"; and the course picker no longer spills out of its card.
+
+**Checks:** typecheck and all 77 tests pass (new: reasons are recorded, merged and faded, and the breakdown adds up; an action records itself; kin ties). The balance sim (24 games per persona) runs clean, with no crashes and no large swings: careerist 88/79/54, demagogue 96/88/58, merchant 92/79/46, warlord 92/67/38, random 96/67/29, from age 7 83/83/50. In the browser, on desktop and an iPhone 13: a consul's window opens from his chair, Pay a Call works from the window and then shows as a reason, the close button no longer overlaps the opinion, and the buttons fit on a phone. No errors.

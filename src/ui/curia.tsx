@@ -1,4 +1,5 @@
 // The Curia drawn: a hemicycle of senators' seats coloured by faction, the consuls' curule chairs
+import { Who } from './character';
 // on the floor, and the year's magistrates in their chairs.
 import { useState } from 'preact/hooks';
 import type { Faction, GameState, Person } from '../engine/types';
@@ -208,7 +209,7 @@ export function Magistrates({ s }: { s: GameState }) {
             return (
               <div class="college" key={c.office}>
                 <div class="college-head small"><b>{c.title}</b><span class="muted"> · {holders.length}, no chair of office</span></div>
-                <div class="small">{holders.map((p, i) => <span key={p.id}>{i ? ', ' : ''}<span class={p.id === s.playerId ? 'you-name' : ''} style={{ borderBottom: `2px solid ${FACTION_COLOR[p.faction]}` }}>{p.id === s.playerId ? 'You' : shortName(p)}</span></span>)}</div>
+                <div class="small">{holders.map((p, i) => <span key={p.id}>{i ? ', ' : ''}<span class={p.id === s.playerId ? 'you-name' : ''} style={{ borderBottom: `2px solid ${FACTION_COLOR[p.faction]}` }}>{p.id === s.playerId ? 'You' : <Who s={s} p={p} />}</span></span>)}</div>
               </div>
             );
           }
@@ -221,7 +222,7 @@ export function Magistrates({ s }: { s: GameState }) {
                   return (
                     <div class={`chair ${you ? 'you' : ''}`} key={p.id} title={`${shortName(p)} — ${factionName(s, p.faction)}`}>
                       {c.seat === 'curule' ? <CuruleChair you={you} size={c.office === 'consul' ? 40 : 28} /> : <Bench you={you} />}
-                      <span class="who" style={{ borderColor: FACTION_COLOR[p.faction] }}>{you ? 'You' : shortName(p)}</span>
+                      <span class="who" style={{ borderColor: FACTION_COLOR[p.faction] }}>{you ? 'You' : <Who s={s} p={p} />}</span>
                     </div>
                   );
                 })}

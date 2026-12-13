@@ -1,11 +1,12 @@
 import type { GameState, Person } from '../engine/types';
+import { Who } from './character';
 import { bioScenarioOf, interludeYear } from '../data/contemporaries';
 import { SCENARIO_BY_ID } from '../data/scenarios';
 import { factionName } from '../engine/senate';
 import { rumours } from '../engine/rumours';
 import { contemporaries, figureOf } from '../engine/contemporaries';
 import { OFFICES } from '../data/offices';
-import { age, shortName, yearLabel } from '../engine/util';
+import { age, yearLabel } from '../engine/util';
 
 /** What men are saying in the Forum this month. */
 export function ForumTalk({ s }: { s: GameState }) {
@@ -53,7 +54,7 @@ export function Contemporaries({ s }: { s: GameState }) {
             const status = !p.alive ? `died ${p.deathYear !== undefined ? yearLabel(p.deathYear) : ''}` : p.currentOffice && OFFICES[p.currentOffice] ? `${OFFICES[p.currentOffice].name} now` : best ? `ex-${OFFICES[best]?.name.toLowerCase() ?? best}` : 'no office yet';
             return (
               <tr key={p.id} class={p.alive ? '' : 'muted'} data-tip={bioFresh(s, f.key) ? f.bio : undefined}>
-                <td><b>{shortName(p)}</b>{p.alive && <span class="muted"> · {age(s, p)}</span>}</td>
+                <td><b><Who s={s} p={p} /></b>{p.alive && <span class="muted"> · {age(s, p)}</span>}</td>
                 <td>{status}</td>
                 <td class="small">{bioFresh(s, f.key) ? `${f.bio.split('. ')[0].replace(/\.$/, '')}.` : lateLine(s, p)}</td>
               </tr>

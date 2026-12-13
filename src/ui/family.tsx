@@ -1,4 +1,5 @@
 import { Atrium, ForumView } from './scenes';
+import { Who } from './character';
 import { warStory } from './province';
 import { COURSES } from '../data/schools';
 import { childCourseBlocked, childDiplomas, isProdigy, SCHOOL_UNTIL } from '../engine/education';
@@ -39,13 +40,13 @@ function Boyhood({ s }: { s: GameState }) {
     <div class="card">
       <h3>{isWard(s) ? 'Boyhood' : 'Boyhood friends'} <span class="small muted">{isWard(s) ? 'Pueritia' : 'Amici'}</span></h3>
       {isWard(s) && <>
-        <div>Guardian (tutor): {g?.alive ? <><b>{shortName(g)}</b>, {age(s, g)} · opinion {signed(g.opinion)}</> : <span class="muted">to be named by the praetor</span>}</div>
+        <div>Guardian (tutor): {g?.alive ? <><b><Who s={s} p={g} /></b>, {age(s, g)} · opinion {signed(g.opinion)}</> : <span class="muted">to be named by the praetor</span>}</div>
         <div class="small muted">He manages the estate: you cannot buy, sell or improve property, stand for office or act in public until you take the toga of manhood{toGo > 0 ? `, ${toGo} year${toGo > 1 ? 's' : ''} from now (the Liberalia, in March)` : ' this March'}.</div>
         {isProdigy(s) ? <div class="small good">Your teachers call you a prodigy: you may ask to take the toga early, at 14 or 15 (Decisions).</div> : <div class="small muted">A prodigy (Grammar done, learning or oratory 9+) may come of age at 14 or 15.</div>}
         <div class="small">{s.flags.guardianFound ? <span class="bad">You can prove he has taken {fmtMoney(s.flags.guardianFound)} denarii.</span> : 'You can prove nothing against him. Once you can read, look into the accounts.'}</div>
       </>}
       <div class="small" style={{ marginTop: 4 }} data-tip="Boys you befriend now (Boyhood → Play with Other Boys) canvass for you when you stand for office, up to +4.">
-        Friends ({friends.length}/{MAX_FRIENDS}): {friends.length ? friends.map((f) => `${shortName(f)} (${age(s, f)})`).join(', ') : <span class="muted">none yet</span>}
+        Friends ({friends.length}/{MAX_FRIENDS}): {friends.length ? friends.map((f, i) => <span key={f.id}>{i ? ', ' : ''}<Who s={s} p={f} /> ({age(s, f)})</span>) : <span class="muted">none yet</span>}
       </div>
     </div>
   );
@@ -65,7 +66,7 @@ export function Family({ s }: { s: GameState }) {
       <div class="card">
         <div class="spread">
           <h3>Heir</h3>
-          <span>{heir ? <><b>{fullName(heir)}</b>, {age(s, heir)} ({relationLabel(s, heir)})</> : <span class="bad">No heir! If you die, your house ends.</span>}</span>
+          <span>{heir ? <><b><Who s={s} p={heir} short={false} /></b>, {age(s, heir)} ({relationLabel(s, heir)})</> : <span class="bad">No heir! If you die, your house ends.</span>}</span>
         </div>
         <div class="row small">
           {heirCandidates(s).length > 1 && (
@@ -121,7 +122,7 @@ function PersonCard({ s, p, me, onMatch }: { s: GameState; p: Person; me?: boole
       <div class="row">
         <Portrait p={p} s={s} />
         <div style={{ flex: 1 }}>
-          <div><b>{fullName(p)}</b> · {a}</div>
+          <div><b><Who s={s} p={p} short={false} /></b> · {a}</div>
           {isVestal(s, p) && <span class="tag gold" data-tip="A Vestal Virgin keeps the sacred fire for thirty years and cannot marry. She can intercede for you (Actions → Social).">Vestal Virgin</span>}
           {!me && schoolStage(s, p) && !p.studying && !p.diplomas?.length && <div class="small muted">Schooling: {schoolStage(s, p)}</div>}
           {!me && (p.diplomas?.length || p.studying) ? <div class="small muted" data-tip="Each child climbs the ladder of learning at the house's expense: letters from 7, grammar from 11, rhetoric for sons from 14, then a specialisation you choose.">Learning: {childDiplomas(p).map((d) => COURSES[d]?.name).filter(Boolean).join(', ') || 'none yet'}{p.studying ? ` · studying ${COURSES[p.studying.course].name} (${Math.floor(p.studying.months)}/${COURSES[p.studying.course].months}, ${fmtMoney(COURSES[p.studying.course].fee)}/mo)` : ''}</div> : null}
@@ -133,16 +134,16 @@ function PersonCard({ s, p, me, onMatch }: { s: GameState; p: Person; me?: boole
       <div class="small row" style={{ marginTop: 6, gap: 12 }}>{STAT_KEYS.map((k) => <span key={k} data-tip={STAT_NAMES[k]}>{STAT_NAMES[k].slice(0, 3)} <b>{stat(p, k)}</b></span>)}</div>
       {!me && child && a >= 5 && (
         <div class="small row" style={{ marginTop: 6 }}>
-          Education:
+          <span data-tip="The skill this child practises at home each year, besides the courses below.">Upbringing:</span>
           <select value={p.education ?? ''} onChange={(e) => { p.education = ((e.target as HTMLSelectElement).value || undefined) as StatKey | undefined; store.commit(); }}>
-            <option value="">General</option>
+            <option value="">A bit of everything</option>
             {STAT_KEYS.map((k) => <option value={k} key={k}>{STAT_NAMES[k]}</option>)}
           </select>
         </div>
       )}
       {!me && a >= 6 && a <= SCHOOL_UNTIL && !isVestal(s, p) && (
         <div class="small row" style={{ marginTop: 6 }}>
-          Next course:
+          <span data-tip="The next course at school, paid monthly by the house.">Next course:</span>
           <select value={p.schoolPlan ?? 'auto'} onChange={(e) => { p.schoolPlan = (e.target as HTMLSelectElement).value; store.commit(); }}>
             <option value="auto">The ladder (letters, grammar, rhetoric)</option>
             <option value="none">No more schooling (save the fees)</option>
@@ -229,7 +230,7 @@ export function People({ s }: { s: GameState }) {
             <tbody>
               {members.map((p) => (
                 <tr key={p.id}>
-                  <td>{fullName(p)}{fam.headId === p.id ? ' (head)' : ''}{p.exiled ? ' — exiled' : ''}<Traits p={p} /></td>
+                  <td><Who s={s} p={p} short={false} />{fam.headId === p.id ? ' (head)' : ''}{p.exiled ? ' — exiled' : ''}<Traits p={p} /></td>
                   <td>{age(s, p)}</td>
                   <td class="small">{p.currentOffice ? <b>{OFFICES[p.currentOffice]?.name}</b> : ''} {p.offices.filter((o) => o.office !== 'military_tribune').map((o) => `${OFFICES[o.office]?.name ?? o.office} ${yearLabel(o.year)}`).join(', ')}</td>
                   <td class="small">{p.gender === 'm' ? factionName(s, p.faction) : ''}</td>

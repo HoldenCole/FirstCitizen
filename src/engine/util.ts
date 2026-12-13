@@ -179,8 +179,50 @@ export function byFamily(s: GameState): Record<string, Person[]> {
   return map;
 }
 
-export function addOpinion(p: Person, d: number): void {
+// What is being resolved right now (an action, event or decision): the reason an opinion change is remembered under.
+// Transient and never saved; set only for the length of one synchronous call.
+let cause: string | undefined;
+export function withCause<T>(why: string, f: () => T): T {
+  const prev = cause;
+  cause = why;
+  try { return f(); } finally { cause = prev; }
+}
+
+/** Change a person's opinion of the player, remembering why (the explicit reason, or what is happening now). */
+export function addOpinion(p: Person, d: number, why?: string): void {
+  const before = p.opinion;
   p.opinion = clamp(p.opinion + d, -100, 100);
+  const got = p.opinion - before;
+  const r = why ?? cause;
+  if (got && r) noteOpinion(p, r, got);
+}
+
+const MAX_MODS = 8;
+/** Record a reason for an opinion already changed (for code that sets opinion directly). */
+export function noteOpinion(p: Person, r: string, v: number): void {
+  const mods = p.opMods ?? [];
+  const m = mods.find((x) => x.r === r);
+  if (m) m.v += v;
+  else mods.push({ r, v });
+  const kept = mods.filter((x) => Math.round(x.v) !== 0).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)).slice(0, MAX_MODS);
+  if (kept.length) p.opMods = kept;
+  else delete p.opMods;
+}
+
+/** Remembered reasons fade as the opinion itself drifts back toward his house's feeling (npc.ts, yearly). */
+export function fadeOpinionMods(p: Person, keep: number): void {
+  if (!p.opMods) return;
+  for (const m of p.opMods) m.v *= keep;
+  p.opMods = p.opMods.filter((m) => Math.abs(m.v) >= 1);
+  if (!p.opMods.length) delete p.opMods;
+}
+
+/** His opinion of you, explained: remembered reasons, and the rest (his house's feeling and older dealings). */
+export function opinionBreakdown(p: Person): { r: string; v: number }[] {
+  const mods = (p.opMods ?? []).map((m) => ({ r: m.r, v: Math.round(m.v) })).filter((m) => m.v !== 0);
+  const rest = p.opinion - mods.reduce((a, m) => a + m.v, 0);
+  if (rest) mods.push({ r: 'His house\'s feeling for yours, and older dealings', v: rest });
+  return mods;
 }
 
 export function addStanding(s: GameState, f: keyof GameState['player']['standing'], d: number): void {

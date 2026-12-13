@@ -319,7 +319,7 @@ export function bargain(s: GameState, personId: string, stance: 'for' | 'against
   s.player.actionsLeft--;
   const due = s.player.favours.find((f) => f.personId === p.id && f.dir === 'due');
   if (!due && rand(s) >= bargainChance(s, p)) {
-    addOpinion(p, -5);
+    addOpinion(p, -5, 'You tried to buy his vote');
     return `${shortName(p)} hears you out, smiles, and declines. "I have my own obligations."`;
   }
   const votes = bargainVotes(s, p);
@@ -329,11 +329,11 @@ export function bargain(s: GameState, personId: string, stance: 'for' | 'against
   m.playerStance = stance;
   if (due) {
     s.player.favours = s.player.favours.filter((x) => x !== due);
-    addOpinion(p, 5);
+    addOpinion(p, 5, 'You repaid a favour');
     return `${shortName(p)} remembers what you did for him (${due.reason}). He and his friends — about ${votes} votes — will vote ${stance === 'for' ? 'aye' : 'nay'}. The debt is paid.`;
   }
   s.player.favours.push({ personId: p.id, dir: 'owed', year: s.year, reason: `his vote on "${m.title}"` });
-  addOpinion(p, 5);
+  addOpinion(p, 5, 'A bargain in the Curia');
   return `A handshake behind a column of the Curia. ${shortName(p)} will bring about ${votes} votes to your side. In return, you owe him a vote — and he will name the day.`;
 }
 
@@ -363,10 +363,10 @@ function settleBoundVote(s: GameState, m: Motion, vote: 'for' | 'against' | 'abs
   delete s.sflags.boundVote;
   if (!p) return;
   if (vote === want) {
-    addOpinion(p, 10);
+    addOpinion(p, 10, 'You kept your word in the Senate');
     log(s, `You kept your word to ${shortName(p)}. The debt between you is settled.`, 'politics');
   } else {
-    addOpinion(p, -40);
+    addOpinion(p, -40, 'You broke your word to him');
     addRelation(s, p.familyId, -15);
     player(s).dignitas = Math.max(0, player(s).dignitas - 15);
     log(s, `You broke your word to ${shortName(p)}. All Rome hears that your promises are worthless. (−15 Dignitas)`, 'bad');
@@ -510,7 +510,7 @@ export function speak(s: GameState, stance: 'for' | 'against', arg: Argument): S
   if (arg === 'invective') {
     const prop = s.people[m.proposerId];
     if (prop && prop.id !== pc.id && stance === 'against') {
-      addOpinion(prop, -20);
+      addOpinion(prop, -20, 'You attacked his motion in the Senate');
       addRelation(s, prop.familyId, -8);
     }
   }
@@ -619,7 +619,7 @@ export function veto(s: GameState): string {
   const plebs = m.lawId ? LAWS[m.lawId].plebs * (m.kind === 'repeal' ? -1 : 1) : m.decreeId === 'scu' ? -1 : 0;
   s.player.popularity = clamp(s.player.popularity - plebs * 10, 0, 100);
   const prop = s.people[m.proposerId];
-  if (prop) addOpinion(prop, -25);
+  if (prop) addOpinion(prop, -25, 'You vetoed his motion');
   player(s).dignitas += 3;
   return `"Veto!" The word rings through the Curia. As tribune of the plebs your interdiction cannot be overridden — the motion dies.`;
 }
@@ -695,7 +695,7 @@ export function resolveMotion(s: GameState, playerVote: 'for' | 'against' | 'abs
   if (m.kind === 'decree' && typeof targetId === 'string' && targetId !== s.playerId && playerVote !== 'abstain' && s.people[targetId]) {
     const t = s.people[targetId];
     const friendly = (m.decreeId === 'censure') === (playerVote === 'against');
-    addOpinion(t, friendly ? 15 : -20);
+    addOpinion(t, friendly ? 15 : -20, friendly ? 'You voted to spare him' : 'You voted against him');
     addRelation(s, t.familyId, friendly ? 4 : -6);
     if (friendly && m.decreeId === 'censure' && t.senator && !s.player.favours.some((f) => f.personId === t.id)) {
       s.player.favours.push({ personId: t.id, dir: 'due', year: s.year, reason: 'you stood by him when the Senate tried to censure him' });

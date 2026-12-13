@@ -3,8 +3,8 @@
 // life (lessons, friends, the Forum, mischief) is in engine/childhood.ts; this module holds the state and the
 // monthly upkeep, and imports nothing that imports it back.
 import type { GameState, Person } from './types';
-import { chance, clamp, randInt } from './rng';
-import { age, fmtMoney, log, player, shortName } from './util';
+import { chance, randInt } from './rng';
+import { addOpinion, age, fmtMoney, log, player, shortName } from './util';
 
 /** The age at which a boy takes the toga of manhood and the wardship ends. */
 export const TOGA_AGE = 16;
@@ -46,7 +46,7 @@ export function beginWardship(s: GameState): Person | undefined {
   s.sflags.guardian = g.id;
   const traitHonesty = g.traits.map((t) => HONESTY[t]).filter((x) => x !== undefined);
   s.flags.guardianHonesty = traitHonesty.length ? Math.round(traitHonesty.reduce((a, b) => a + b, 0) / traitHonesty.length) : randInt(s, 35, 80);
-  g.opinion = clamp(g.opinion + 10, -100, 100);
+  addOpinion(g, 10, 'Named your guardian');
   log(s, `${shortName(g)} is named your guardian (tutor) until you come of age. He will manage the estate.`, 'family');
   return g;
 }

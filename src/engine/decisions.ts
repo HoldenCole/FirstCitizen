@@ -3,7 +3,7 @@
 import type { Background, Era, GameState, Person } from './types';
 import { ACTIONS, type ActionArgSpec, type ActionDef } from './actions';
 import { clamp, rand } from './rng';
-import { addOpinion, addRelation, age, gentes, hasHeld, houseHasMasks, lastHeld, log, player, playerFamilyMembers, rankOf, shortName, stat, yearLabel } from './util';
+import { addOpinion, addRelation, withCause, age, gentes, hasHeld, houseHasMasks, lastHeld, log, player, playerFamilyMembers, rankOf, shortName, stat, yearLabel } from './util';
 import { absMonth, exilePlayer } from './courts';
 import { reigningPrinceps } from './court';
 import { divorce, heirCandidates, playerDies } from './family';
@@ -825,7 +825,7 @@ export function takeDecision(s: GameState, id: string, arg?: string): string {
   if (why) return why;
   const c = d.cost?.(s) ?? {};
   const takenBy = s.playerId;
-  const text = d.run(s, arg);
+  const text = withCause(d.name, () => d.run(s, arg));
   // influence and the treasury are charged here; each decision pays its own denarii (so its text can say so)
   if (c.influence) s.player.influence -= c.influence;
   if (c.treasury) s.world.treasury -= c.treasury;

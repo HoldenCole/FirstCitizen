@@ -4,6 +4,7 @@ import type { GameState, Person } from '../engine/types';
 import { TRAITS } from '../data/traits';
 import { age, fullName } from '../engine/util';
 import type { ActionArgSpec } from '../engine/actions';
+import { store } from './store';
 
 export function Bar({ value, max = 100, color = 'var(--gold)' }: { value: number; max?: number; color?: string }) {
   const pct = Math.max(0, Math.min(100, (value / max) * 100));
@@ -29,7 +30,7 @@ export function Meter({ label, value, max = 100, color, tip, invert, shown }: { 
 export function Portrait({ p, s }: { p: Person; s: GameState }) {
   const initials = p.gender === 'm' ? (p.praenomen[0] ?? '') + (p.nomen[0] ?? '') : p.nomen.slice(0, 2);
   return (
-    <div class={`portrait ${p.gender === 'f' ? 'f' : ''} ${p.alive ? '' : 'dead'}`} title={`${fullName(p)}, ${age(s, p)}`}>
+    <div class={`portrait clickable ${p.gender === 'f' ? 'f' : ''} ${p.alive ? '' : 'dead'}`} title={`${fullName(p)}, ${age(s, p)}: click for details`} onClick={(e) => { e.stopPropagation(); store.showPerson(p.id); }}>
       {initials}
     </div>
   );

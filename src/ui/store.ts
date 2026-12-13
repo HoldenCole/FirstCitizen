@@ -16,6 +16,8 @@ class Store {
   tab: Tab = 'overview';
   toasts: Toast[] = [];
   lastResult?: { title: string; text: string };
+  /** The person whose character window is open. */
+  personId?: string;
   vote: 'for' | 'against' | 'abstain' = 'abstain';
   private listeners = new Set<Listener>();
   private toastId = 0;
@@ -44,6 +46,14 @@ class Store {
     this.tab = 'overview';
     this.vote = 'abstain';
     this.commit();
+  }
+  showPerson(id: string) {
+    this.personId = id;
+    this.emit();
+  }
+  closePerson() {
+    this.personId = undefined;
+    this.emit();
   }
   setTab(t: Tab) {
     this.tab = t;
