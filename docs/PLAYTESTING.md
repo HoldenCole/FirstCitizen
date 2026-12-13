@@ -401,3 +401,19 @@ This time the five personas were not an audit of the code. Five separate agents 
 **Balance:** the full run found two crashes (a governor arriving after his command ended; a rival house left without a head) and one rule bug: the new ladder rule treated a past tribunate like an aedileship, so a demagogue who began as tribune could never be quaestor (demagogue fell to 21/17/17). All three are fixed. After the fixes (24 games per persona; reached quaestor / praetor / consul, %): careerist 100/100/63 (consul at 47), demagogue 92/79/46, merchant 96/92/50, warlord 92/83/38, random 100/92/50. Consul rates are on target. The careerist now always reaches praetor (88 in Round 18, target 60–80): fewer ex-magistrates crowd the lower elections. This is left open for a tuning pass.
 
 **Checks:** typecheck, 16 test files and 46 tests pass (a new Decius test). Five years on an iPhone 13 viewport: no page errors, and no tab scrolls sideways.
+
+## Round 20: praetorian elections, a cheat menu and a tutorial
+
+**Praetor tuning.** After Round 19 the careerist always reached praetor. Measured at its first attempt, the careerist scored 100–125 against 75–85 for the sixth-placed rival. Election luck is worth about ±7, so it could not lose. The player's campaign (canvassing, largesse, endorsements, clients, faction support) adds about 75 points; a rival candidate's adds about 30. The new ladder rule had also removed the ex-consuls who used to crowd the lower elections. Now:
+- Ex-quaestors from the towns of Italy stand for the praetorship, so the field is about twice the number of seats.
+- Praetorian candidates spend to win ("Largesse and friends", +7 to +17).
+- Your campaign counts for 85% in this crowded race, as it already counted for 70% for the consulship.
+- The projected field and win chance include the municipal candidates.
+
+The first setting overshot: careerist praetor 46%, and the plebeian background never reached praetor. The final setting, with 40 games per persona (reached quaestor / praetor / consul, %): careerist 98/88/57 (consul at 45), demagogue 88/60/43, merchant 95/53/40, warlord 95/53/33, random 95/55/33. By background: patrician 90/90/90, nobilis 90/70/60, new man 90/60/10, Subura 90/60/20. Consul is on target. Praetor sits at its Round 18 level, a little above the 60–80 target. New men now find the consulship hard, as they did in Rome.
+
+**A cheat menu** in the ☰ menu: money, dignitas, influence, popularity, clients, faction standing, health and stress, refilled actions, skills, ten years younger, a seat in the Senate, any past office (so the next step of the ladder opens), becoming Princeps (in the Republic or over a reigning emperor), stability, the treasury, peace, and skipping ahead until something needs you. It opens behind a warning. Every use is counted (`flags.cheats`), noted in the Chronicle, and shown in the menu and on the final legacy.
+
+**A tutorial.** A coach card walks a new player through the real interface in ten steps: their standing, "What next?", opening Actions and taking one, Decisions, Career, ending the month, events and the Chronicle, and the menu. It highlights each element and waits until the player has done what a step asks. It starts on the first game, can be skipped, and can be replayed from the menu. Its progress lives in the browser, not in the save.
+
+**Checks:** typecheck, 17 test files and 49 tests pass (3 new tests for cheats: each runs and marks the save; a granted office opens the consulship; becoming Princeps works in the Republic and under Trajan, and skipping ahead stops at the first event). A household test shared the RNG state between its two runs, so its result depended on the seed; it now copies the state. Playwright, on desktop and an iPhone 13: all ten tutorial steps complete and each highlights its target; the cheat menu works; no page errors.
