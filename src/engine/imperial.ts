@@ -117,7 +117,7 @@ function endPost(s: GameState, why: 'term' | 'resign' | 'recalled'): string {
   const post = s.player.post!;
   const def = POST_BY_ID[post.id];
   delete s.player.post;
-  if (!player(s).exiled) s.player.inRome = true;
+  if (!player(s).exiled && !s.player.command) s.player.inRome = true;
   (s.player.postsHeld ??= []).push(post.id);
   const pr = reigning(s);
   const parts: string[] = [];
@@ -148,6 +148,14 @@ export function imperialMonthly(s: GameState): void {
   const pc = player(s);
   const post = s.player.post;
   const pr = reigning(s);
+  // a post lapses with the Princeps who gave it, if no emperor rules any more, or if you hold a command instead
+  if (post && (s.era !== 'principate' || s.player.command)) {
+    (s.player.postsHeld ??= []).push(post.id);
+    delete s.player.post;
+    if (!s.player.command && !player(s).exiled) s.player.inRome = true;
+    log(s, `Your post as ${POST_BY_ID[post.id]?.name ?? 'an imperial officer'} lapses.`, 'event');
+    return;
+  }
   if (post) {
     post.merit = clamp(post.merit - 0.6, 0, 100);
     const def = POST_BY_ID[post.id];

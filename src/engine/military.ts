@@ -147,10 +147,12 @@ export function giveCommand(s: GameState, rank: 'praetor' | 'consul', provId: st
   };
   for (const p of staff) p.opinion = Math.min(100, p.opinion + 8);
   s.player.inRome = false;
+  // a governor holds no other post at the same time
+  if (s.player.post) { (s.player.postsHeld ??= []).push(s.player.post.id); delete s.player.post; }
   provState(s, provId).governed.push(s.year);
   const title = opts.imperial ? 'legate of the Princeps' : rank === 'consul' ? 'proconsul' : 'propraetor';
   log(s, `You go out as ${title} to govern ${PROVINCES[provId].name}.`, 'war');
-  s.pending.push({ eventId: 'governor_arrival', ctx: { province: provId } });
+  if (!s.pending.some((e) => e.eventId === 'governor_arrival' && e.ctx.province === provId)) s.pending.push({ eventId: 'governor_arrival', ctx: { province: provId } });
   return `You set out as ${title} of ${PROVINCES[provId].name} with ${legions} legions${staff.length ? `, taking ${staff.map((p) => shortName(p)).join(' and ')} as your legate${staff.length > 1 ? 's' : ''}` : ''}.${war ? ` War with ${war.name} awaits.` : ' The province is quiet: there is money to be made, honestly or otherwise.'} While abroad you cannot attend the Senate or canvass in Rome.`;
 }
 

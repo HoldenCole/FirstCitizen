@@ -218,7 +218,8 @@ export function lawEnacted(s: GameState, id: string): boolean {
 }
 
 export function signed(n: number): string {
-  return n > 0 ? `+${n}` : `${n}`;
+  const r = Math.round(n);
+  return r > 0 ? `+${r}` : `${r}`;
 }
 
 /** Senators in the player's debt (Crassus-style): they vote as their creditor wishes. */

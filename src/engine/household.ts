@@ -40,7 +40,8 @@ export function householdMonthly(s: GameState): void {
     if (girl) s.pending.push({ eventId: 'vestal_lot', ctx: { id: girl.id } });
   }
   const v = vestalOf(s, members);
-  if (v && chance(s, 0.0015)) s.pending.push({ eventId: 'vestal_accused', ctx: { id: v.id } });
+  // a Vestal is tried for her chastity once in a lifetime, if ever
+  if (v && !s.flags[`vestalTried_${v.id}`] && chance(s, 0.0015)) { s.flags[`vestalTried_${v.id}`] = 1; s.pending.push({ eventId: 'vestal_accused', ctx: { id: v.id } }); }
   if (v && s.year - v.vestal! === 29 && s.month === 11) log(s, `${fullName(v)} completes thirty years in the service of Vesta. She is free to leave the House of the Vestals, and to marry.`, 'family');
   // the matrons
   const w = wife(s);
@@ -51,7 +52,8 @@ export function householdMonthly(s: GameState): void {
   // sons come of age
   for (const son of members) {
     if (son.gender !== 'm' || son.id === s.playerId || son.fatherId !== s.playerId || !son.alive) continue;
-    if (age(s, son) === 16 && s.month === son.birthMonth && !s.flags[`toga_${son.id}`]) {
+    // at the Liberalia (17 March) after his sixteenth birthday; this runs before the calendar turns to March
+    if (age(s, son) >= 16 && age(s, son) <= 17 && s.month === 1 && !s.flags[`toga_${son.id}`] && !s.flags[`coa_${son.id}`]) {
       s.flags[`toga_${son.id}`] = 1;
       s.pending.push({ eventId: 'son_toga', ctx: { id: son.id } });
     }

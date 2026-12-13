@@ -51,12 +51,24 @@ export function beginCivilWar(s: GameState, rebelId: string, _against: 'senate')
   }
 }
 
+/** The strength of your army if you march on Rome. */
+export function playerArmyStrength(s: GameState): number {
+  const cmd = s.player.command;
+  return 20 + stat(player(s), 'martial') * 2 + (cmd ? cmd.legions * 5 + cmd.loyalty / 5 : 0) + s.player.popularity / 5;
+}
+
+/** Your chance to win a pitched battle against the Republic's armies with a given tactic (bonus, spread from TACTICS). */
+export function civilBattleOdds(s: GameState, bonus: number, spread: number): number {
+  const cmd = s.player.command;
+  // your legions and their loyalty count, and so does how many soldiers the Republic can still put in the field
+  const mine = playerArmyStrength(s) + bonus + stat(player(s), 'martial') * 0.5 + (cmd ? cmd.legions * 3 + (cmd.loyalty - 70) / 5 : 0);
+  const theirs = loyalistStrength(s) + 12 + s.world.militaryStrength * 0.3;
+  return clamp(0.5 + (mine - theirs) / (60 * spread), 0.08, 0.92);
+}
+
 export function rebelStrength(s: GameState): number {
   const rebel = s.people[s.sflags.cwRebel];
-  if (s.sflags.cwRebel === s.playerId) {
-    const cmd = s.player.command;
-    return 20 + stat(rebel, 'martial') * 2 + (cmd ? cmd.legions * 5 + cmd.loyalty / 5 : 0) + s.player.popularity / 5 + (s.sflags.cwSide === 'rebel' ? 0 : 0);
-  }
+  if (s.sflags.cwRebel === s.playerId) return playerArmyStrength(s);
   return 30 + stat(rebel, 'martial') * 2.5 + rebel.dignitas / 40 + 20;
 }
 

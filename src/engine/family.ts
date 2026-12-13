@@ -120,11 +120,17 @@ export function birthTick(s: GameState): void {
     const a = age(s, w);
     if (a < 15 || a > 44) continue;
     const kids = w.childrenIds.length;
+    // a mother needs a year between children
+    const now = s.year * 12 + s.month;
+    if (w.childrenIds.some((id) => { const c = s.people[id]; return c && now - (c.birthYear * 12 + (c.birthMonth ?? 0)) < 12; })) continue;
     const p = (a < 35 ? 0.045 : 0.02) * Math.pow(0.82, kids) * (h.health / 100) * (h.id === s.playerId ? fertilityBoost(s) : 1);
     if (rand(s) >= p) continue;
     const male = chance(s, 0.5);
     const fam = s.families[h.familyId];
-    const daughters = h.childrenIds.filter((id) => s.people[id]?.gender === 'f').length;
+    let daughters = h.childrenIds.filter((id) => s.people[id]?.gender === 'f').length;
+    // no two living women of the house with the same name: an aunt's 'Maior' moves her niece along to 'Minor'
+    const female = femaleName(fam.nomen);
+    while (!male && daughters < FEMALE_ORDINALS.length - 1 && Object.values(s.people).some((x) => x.alive && x.gender === 'f' && x.familyId === h.familyId && x.nomen === female && x.cognomen === FEMALE_ORDINALS[daughters])) daughters++;
     const usedPraen = new Set(h.childrenIds.map((id) => s.people[id]?.praenomen));
     const praen = male ? (usedPraen.has(h.praenomen) ? pick(s, PRAENOMINA_M.filter((x) => !usedPraen.has(x))) : h.praenomen) : undefined;
     const kid = makePerson(s, {
@@ -141,7 +147,7 @@ export function birthTick(s: GameState): void {
       w.deathYear = s.year;
       h.spouseId = undefined;
       log(s, `${fullName(w)} dies giving birth to ${male ? 'a son' : 'a daughter'}, ${fullName(kid)}. The house mourns.`, 'family');
-      s.pending.push({ eventId: 'death_in_family', ctx: { name: fullName(w), rel: 'wife' } });
+      s.pending.push({ eventId: 'death_in_family', ctx: { name: fullName(w), rel: 'wife', note: `${male ? 'Her son' : 'Her daughter'}, ${fullName(kid)}, lives: the nurse holds the child up to you.` } });
     } else {
       log(s, `A ${male ? 'son' : 'daughter'} is born to your house: ${fullName(kid)}.`, 'family');
       if (h.id === s.playerId) s.pending.push({ eventId: 'birth', ctx: { childId: kid.id, male: male ? 1 : 0 } });
@@ -232,8 +238,21 @@ export function relationLabel(s: GameState, p: Person): string {
   if (pc.childrenIds.includes(p.id)) return p.gender === 'f' ? 'daughter' : 'son';
   if (p.id === pc.motherId) return 'mother';
   if (p.id === pc.fatherId) return 'father';
-  if (p.motherId && p.motherId === pc.motherId) return p.gender === 'f' ? 'sister' : 'brother';
-  return 'kin';
+  const sib = (x?: Person) => !!x && x.id !== pc.id && ((!!x.motherId && x.motherId === pc.motherId) || (!!x.fatherId && x.fatherId === pc.fatherId));
+  const f = (id?: string) => (id ? s.people[id] : undefined);
+  const m = p.gender === 'm';
+  if (sib(p)) return m ? 'brother' : 'sister';
+  if (pc.childrenIds.some((c) => f(c)?.childrenIds.includes(p.id))) return m ? 'grandson' : 'granddaughter';
+  if (sib(f(p.fatherId)) || sib(f(p.motherId))) return m ? 'nephew' : 'niece';
+  const parents = [f(pc.fatherId), f(pc.motherId)];
+  if (p.id === parents[0]?.fatherId || p.id === parents[1]?.fatherId) return 'grandfather';
+  if (p.id === parents[0]?.motherId || p.id === parents[1]?.motherId) return 'grandmother';
+  if (parents.some((x) => x && ((x.fatherId && x.fatherId === p.fatherId) || (x.motherId && x.motherId === p.motherId)) && x.id !== p.id)) return m ? 'uncle' : 'aunt';
+  if (pc.childrenIds.some((c) => f(c)?.spouseId === p.id)) return m ? 'son-in-law' : 'daughter-in-law';
+  if (parents.some((x) => x && p.childrenIds.some((c) => f(c)?.fatherId === x.fatherId && x.fatherId && f(c)?.id !== x.id))) return m ? 'uncle' : 'aunt';
+  if (p.spouseId && sib(f(p.spouseId))) return m ? 'brother-in-law' : 'sister-in-law';
+  if (p.childrenIds.some((c) => sib(f(c))) || p.childrenIds.includes(pc.id)) return m ? 'stepfather' : 'stepmother';
+  return m ? 'kinsman' : 'kinswoman';
 }
 
 /** Possible heirs: sons first (eldest), then brothers, then adopted. */
@@ -242,7 +261,10 @@ export function heirCandidates(s: GameState): Person[] {
   // a living father of the heir start does not inherit from his son
   const fam = playerFamilyMembers(s).filter((p) => p.gender === 'm' && p.id !== pc.id && p.id !== s.sflags.heirFather && !isEmancipated(s, p.id));
   const sons = fam.filter((p) => pc.childrenIds.includes(p.id)).sort((a, b) => a.birthYear - b.birthYear || a.birthMonth - b.birthMonth);
-  const others = fam.filter((p) => !pc.childrenIds.includes(p.id)).sort((a, b) => a.birthYear - b.birthYear);
+  // then the nearest agnates, as Roman law had it: a dead son's sons, then brothers, then nephews, then uncles and cousins
+  const isBrother = (p: Person) => !!pc.fatherId && p.fatherId === pc.fatherId;
+  const kin = (p: Person) => (p.fatherId && pc.childrenIds.includes(p.fatherId) ? 0 : isBrother(p) ? 1 : p.fatherId && s.people[p.fatherId] && isBrother(s.people[p.fatherId]) ? 2 : 3);
+  const others = fam.filter((p) => !pc.childrenIds.includes(p.id)).sort((a, b) => kin(a) - kin(b) || a.birthYear - b.birthYear);
   return [...sons, ...others];
 }
 
@@ -294,7 +316,7 @@ export function playerDies(s: GameState, cause: string): void {
   heir.ambition = 1;
   heir.opinion = 100;
   for (const line of applyWill(s, pc.id, estateBefore)) log(s, line, 'family');
-  s.pending.unshift({ eventId: 'succession', ctx: { heirId: heir.id, funeral, deceased: fullName(pc), age: a } });
+  s.pending.unshift({ eventId: 'succession', ctx: { heirId: heir.id, funeral, deceased: fullName(pc), age: a, deadId: pc.id, cause } });
 }
 
 export function highestTitle(s: GameState, p: Person): string {

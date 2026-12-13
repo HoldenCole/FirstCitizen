@@ -36,7 +36,7 @@ export function Contemporaries({ s }: { s: GameState }) {
               <tr key={p.id} class={p.alive ? '' : 'muted'} data-tip={f.bio}>
                 <td><b>{shortName(p)}</b>{p.alive && <span class="muted"> · {age(s, p)}</span>}</td>
                 <td>{status}</td>
-                <td class="small">{f.bio.split('. ')[0]}.</td>
+                <td class="small">{f.bio.split('. ')[0].replace(/\.$/, '')}.</td>
               </tr>
             );
           })}

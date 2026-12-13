@@ -108,7 +108,9 @@ export function Atrium({ s }: { s: GameState }) {
     <div class="card">
       <h3>The Atrium <span class="small muted">Imagines maiorum</span></h3>
       {holders.length === 0 ? (
-        <p class="small muted">The cupboards in your atrium are empty. A man who holds a curule office (aedile, praetor, consul, censor) earns the right to a wax mask, carried at the funerals of his house forever after. You could be the first {nomen} to have one.</p>
+        s.families[s.playerFamilyId].prestige >= 50
+          ? <p class="small muted">The old masks of your house's ancestors, consuls of generations long dead, look down from the cupboards of your atrium; none of the men of your own family tree has yet added his. A curule office (aedile, praetor, consul, censor) earns the right to a wax mask, carried at the funerals of your house forever after.</p>
+          : <p class="small muted">The cupboards in your atrium are empty. A man who holds a curule office (aedile, praetor, consul, censor) earns the right to a wax mask, carried at the funerals of his house forever after. You could be the first {nomen} to have one.</p>
       ) : (
         <>
           <div class="atrium">

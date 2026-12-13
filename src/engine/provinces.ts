@@ -455,6 +455,7 @@ export function extraordinaryChance(s: GameState): number {
 const PROV_EVENTS: Record<string, EventDef> = {
   governor_arrival: {
     id: 'governor_arrival', image: '📜', title: (_s, c) => `Arrival in ${provName(String(c.province))}`,
+    valid: (s) => !!s.player.command,
     text: (s, c) => {
       const ps = provState(s, String(c.province));
       const cmd = cmdOf(s);

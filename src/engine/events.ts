@@ -1,5 +1,5 @@
 import { scenarioOf } from '../data/scenarios';
-import type { GameState, StatKey } from './types';
+import type { GameState, Person, StatKey } from './types';
 import { OFFICES } from '../data/offices';
 import { chance, clamp, pick, rand, randInt, weightedPick } from './rng';
 import {
@@ -7,7 +7,6 @@ import {
 import * as fx from './effects';
 import { advocateCost, bribeCost, CHARGES, resolveTrial, scheduleTrial, trialChance, absMonth } from './courts';
 import { battleOdds, fightBattle, TACTICS, type Tactic } from './military';
-import { highestTitle } from './family';
 import { isChristian } from './religionState';
 
 export interface EventOption {
@@ -45,6 +44,41 @@ function hasProp(s: GameState, type: string) {
   return s.player.properties.some((p) => p.type === type);
 }
 
+/** The funeral speech: what the dead man actually did, spoken by his heir. */
+function eulogy(s: GameState, deadId: string, heir: Person): string {
+  const d = s.people[deadId];
+  const who = heir ? `his ${heir.fatherId === deadId ? 'son' : 'kinsman'} ${shortName(heir)}` : 'his heir';
+  if (!d) return `${who} recounts the honours of the house.`;
+  const seen = new Set<string>();
+  const offices = d.offices.filter((o) => OFFICES[o.office] && o.office !== 'military_tribune' && !seen.has(o.office) && seen.add(o.office)).map((o) => `${OFFICES[o.office].name.toLowerCase()} in ${yearLabel(o.year)}`);
+  const deeds: string[] = [];
+  if (offices.length) deeds.push(`he was ${offices.join(', ')}`);
+  if (d.id === s.playerId || d.familyId === s.playerFamilyId) {
+    if (s.player.triumphs) deeds.push(s.player.triumphs > 1 ? `he triumphed ${s.player.triumphs} times` : 'he rode in triumph up the Capitol');
+    if (s.player.decorations?.length) deeds.push(`he wore the ${s.player.decorations.map((x) => x === 'civica' ? 'oak-leaf crown' : x === 'muralis' ? 'mural crown' : x === 'graminea' ? 'grass crown' : x).join(' and the ')}`);
+  }
+  const kids = d.childrenIds.map((id) => s.people[id]).filter((k) => k?.alive).length;
+  if (kids) deeds.push(`he leaves ${kids === 1 ? 'one child' : `${kids} children`} to carry his name`);
+  return deeds.length ? `${who} tells the crowd what he was: ${deeds.join('; ')}.` : `${who} speaks of a man who served his house and asked for little.`;
+}
+
+/** Clients who get into trouble: name, trade, what happened. */
+const CLIENT_TROUBLE: [string, string, string][] = [
+  ['Felix', 'a baker', 'has been arrested after a brawl with the slaves of a powerful senator'],
+  ['Eros', 'a freedman fuller', 'is accused of stealing a cloak left with him to clean, and the owner is a knight'],
+  ['Philargyrus', 'a goldsmith on the Sacred Way', 'is charged with mixing lead into a senator\'s silver'],
+  ['Sextus Naevius', 'a carter', 'ran down a magistrate\'s lictor in the Vicus Tuscus'],
+  ['Cerdo', 'a cobbler', 'struck a tax-farmer\'s collector who came to seize his tools'],
+  ['Hilarus', 'a tavern-keeper by the Circus', 'is accused of dicing for money and of watering his wine'],
+  ['Marcus Pupius', 'an old soldier', 'has been seized by his creditors and will be sold into bondage for debt'],
+];
+
+/** Has any earlier man of the player's house (or its long ancestry, for an old noble house) been consul? */
+function playerHouseHadConsul(s: GameState): boolean {
+  if (s.families[s.playerFamilyId].prestige >= 50) return true;
+  return Object.values(s.people).some((p) => p.familyId === s.playerFamilyId && p.id !== s.playerId && p.offices.some((o) => o.office === 'consul'));
+}
+
 export const EVENTS: Record<string, EventDef> = {
   // ————————————————— System / scripted —————————————————
   intro: {
@@ -80,7 +114,7 @@ export const EVENTS: Record<string, EventDef> = {
     id: 'succession', image: '⚱', title: (_s, c) => `The Death of ${c.deceased}`,
     text: (s, c) => {
       const h = s.people[String(c.heirId)];
-      return `${c.deceased} is dead at ${c.age}. The funeral procession winds through the Forum; actors wear the wax masks of the ancestors, and from the Rostra a eulogy recounts the honours of the house.\n\nThe funeral and legacies cost ${Number(c.funeral).toLocaleString()} denarii.\n\nYou are now ${fullName(h)}, aged ${age(s, h)}, head of the house. The masks in the atrium watch you. Live up to them.`;
+      return `${c.deceased} is dead at ${c.age}${c.cause ? `, ${c.cause}` : ''}. The funeral procession winds through the Forum; actors wear the wax masks of the ancestors, and from the Rostra ${eulogy(s, String(c.deadId ?? ''), h)}\n\nThe funeral and legacies cost ${Number(c.funeral).toLocaleString()} denarii.\n\nYou are now ${fullName(h)}, aged ${age(s, h)}, head of the house. The masks in the atrium watch you. Live up to them.`;
     },
     options: [{ label: 'Take up the burden of the house.', effect: (s) => fx.join(fx.stress(s, 5)) }],
   },
@@ -97,8 +131,12 @@ export const EVENTS: Record<string, EventDef> = {
   },
   death_in_family: {
     id: 'death_in_family', image: '⚱', title: () => 'Mourning',
-    text: (_s, c) => `Your ${c.rel}, ${c.name}, has died. The house goes into mourning; the hearth is cold for nine days.`,
-    options: [{ label: 'Grieve.', effect: (s) => fx.stress(s, 12) }],
+    text: (_s, c) => `Your ${c.rel}, ${c.name}, has died.${c.note ? ` ${c.note}` : ''} The house goes into mourning; the hearth is cold for nine days.\n\nHow will you bury ${String(c.rel).match(/^(wife|mother|daughter|sister|aunt|niece|grandmother|granddaughter|kinswoman|stepmother|daughter-in-law|sister-in-law)$/) ? 'her' : 'him'}?`,
+    options: [
+      { label: 'Quietly, with the family alone.', effect: (s) => fx.join('The pyre is lit at dusk outside the city, and the ashes go into the family tomb', fx.stress(s, 12)) },
+      { label: 'A funeral procession with the ancestor masks, and a eulogy from the Rostra.', hint: () => '−3,000 denarii; dignitas +3, popularity +3; the grief weighs a little less (stress +6)', blocked: (s) => (s.player.money < 3000 ? 'You need 3,000 denarii.' : null), effect: (s) => fx.join('Actors wearing the masks of your ancestors walk before the bier, and the Forum stops to listen as you speak of the dead and of all the honours of your house', fx.money(s, -3000), fx.dignitas(s, 3), fx.popularity(s, 3), fx.stress(s, 6)) },
+      { label: 'Bury your grief in work.', hint: () => 'Stress +4; dignitas −1: people think it cold', effect: (s) => fx.join('You are back in the Forum the next morning. People talk', fx.stress(s, 4), fx.dignitas(s, -1)) },
+    ],
   },
   command_assigned: {
     id: 'command_assigned', image: '🦅', title: (_s, c) => `Governor of ${c.province}`,
@@ -260,9 +298,9 @@ export const EVENTS: Record<string, EventDef> = {
   client_in_trouble: {
     id: 'client_in_trouble', image: '🤝', title: () => 'A Client in Trouble',
     weight: (s) => (s.player.clients > 10 && s.player.inRome ? 3 : 0), cooldown: 10,
-    text: () => 'One of your clients, a baker named Felix, has been arrested after a brawl with the slaves of a powerful senator. His family begs you to speak for him. A patron who abandons his clients soon has none.',
+    text: (_s, c) => { const [n, trade, crime] = CLIENT_TROUBLE[Number(c.v ?? 0) % CLIENT_TROUBLE.length]; return `One of your clients, ${trade} named ${n}, ${crime}. His family begs you to speak for him. A patron who abandons his clients soon has none.`; },
     options: [
-      { label: 'Defend him in court.', hint: (s) => odds(s, 'oratory', 7), effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 7)) ? `Felix walks free. The story spreads through the bakeries. ${fx.join(fx.clients(s, 6), fx.influence(s, 2), fx.popularity(s, 2))}` : `Felix is flogged and fined. At least you tried. ${fx.clients(s, 1)}` },
+      { label: 'Defend him in court.', hint: (s) => odds(s, 'oratory', 7), effect: (s, c) => fx.roll(s, fx.checkChance(s, 'oratory', 7)) ? `${CLIENT_TROUBLE[Number(c.v ?? 0) % CLIENT_TROUBLE.length][0]} walks free. The story spreads through the neighbourhood. ${fx.join(fx.clients(s, 6), fx.influence(s, 2), fx.popularity(s, 2))}` : `${CLIENT_TROUBLE[Number(c.v ?? 0) % CLIENT_TROUBLE.length][0]} is flogged and fined. At least you tried. ${fx.clients(s, 1)}` },
       { label: 'Pay his fine quietly.', hint: () => '−800 denarii', effect: (s) => fx.join(fx.money(s, -800), fx.clients(s, 3)) },
       { label: 'Abandon him.', effect: (s) => fx.join(fx.clients(s, -6), fx.dignitas(s, -1)) },
     ],
@@ -270,7 +308,13 @@ export const EVENTS: Record<string, EventDef> = {
   omen: {
     id: 'omen', image: '⚡', title: () => 'An Omen',
     weight: () => 2, cooldown: 14,
-    text: () => 'Lightning strikes the roof of your house during the night. By morning the whole street is whispering. What does it mean?',
+    text: (s) => [
+      'Lightning strikes the roof of your house during the night. By morning the whole street is whispering. What does it mean?',
+      'A swarm of bees settles on the statue of your ancestor in the atrium. The household slaves will not go near it. What does it mean?',
+      'A cow, they say, spoke in the cattle market this morning, and it spoke your name. The whole Forum has heard by noon. What does it mean?',
+      'An eagle drops a hare at your feet on the Capitol steps. Half the crowd saw it. What does it mean?',
+      'The sacred chickens of your household shrine refuse their grain three days running. Your steward is frightened. What does it mean?',
+    ][(Number(s.flags.evn_omen ?? 1) | 0) % 5],
     options: [
       { label: 'Consult the haruspices and sacrifice.', hint: () => '−400 denarii', blocked: (s) => (isChristian(s) ? 'A Christian does not sacrifice.' : null), effect: (s) => fx.join(fx.money(s, -400), player(s).traits.includes('pious') ? fx.stress(s, -10) : fx.stress(s, -4), fx.popularity(s, 1)) },
       { label: 'Declare it a sign of Jupiter’s favour!', hint: (s) => odds(s, 'oratory', 8), effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 8)) ? `The people agree: the gods mark you for greatness. ${fx.join(fx.popularity(s, 5), fx.dignitas(s, 2))}` : `People snigger. ${fx.popularity(s, -2)}` },
@@ -354,7 +398,15 @@ export const EVENTS: Record<string, EventDef> = {
     weight: (s) => (s.player.inRome ? 2.5 : 0), cooldown: 6,
     text: (s, c) => {
       const f = s.families[String(c.fam)];
-      return `${f.headId ? shortName(s.people[f.headId]) : 'The head of the house'} invites you to dine. The guest list includes half the Senate. It is an honour — and an expensive one to return.`;
+      const host = f.headId ? shortName(s.people[f.headId]) : 'The head of the house';
+      const scenes = [
+        `${host} invites you to dine. The guest list includes half the Senate. It is an honour — and an expensive one to return.`,
+        `${host} is giving a dinner for his son's betrothal, nine couches in the summer dining room. You are asked to recline at the host's right hand.`,
+        `${host} has a new Greek cook and wants the whole city to know it. Peacock tongues are rumoured, and a dancer from Gades.`,
+        `A quiet supper at ${host}'s villa on the Pincian: only five guests, and no one says why you were chosen.`,
+        `${host} is feasting the college of priests after a festival, and asks you to join them. Even the wine is said to be a hundred years old.`,
+      ];
+      return scenes[(Number(s.flags.evn_dinner_invitation ?? 0) | 0) % scenes.length];
     },
     options: [
       { label: 'Attend and charm the company.', hint: (s) => odds(s, 'oratory', 6), effect: (s, c) => { const ok = fx.roll(s, fx.checkChance(s, 'oratory', 6)); addRelation(s, String(c.fam), ok ? 10 : 2); return ok ? `You are the wit of the evening. ${fx.join(fx.influence(s, 4), fx.stress(s, -3))} (+10 relation)` : 'A pleasant, unremarkable evening. (+2 relation)'; } },
@@ -364,10 +416,11 @@ export const EVENTS: Record<string, EventDef> = {
   },
   poet: {
     id: 'poet', image: '🎭', title: () => 'A Poet Seeks a Patron',
-    weight: (s) => (rankOf(s, player(s)) >= 2 ? 1.5 : 0.4), cooldown: 36, once: false,
-    text: () => 'A young poet from Cisalpine Gaul — clever, rude and penniless — offers to write verses in your honour, in return for patronage.',
+    // a house keeps one poet at a time (for about ten years)
+    weight: (s) => ((s.flags.poetUntil ?? -1e9) > absMonth(s) ? 0 : rankOf(s, player(s)) >= 2 ? 1.5 : 0.4), cooldown: 36, once: false,
+    text: (s) => `A young poet from ${['Cisalpine Gaul', 'Spain', 'Campania', 'Umbria', 'Africa'][(Number(s.flags.evn_poet ?? 1) | 0) % 5]} — clever, rude and penniless — offers to write verses in your honour, in return for patronage.`,
     options: [
-      { label: 'Become his patron.', hint: () => '−2,000 denarii', effect: (s) => fx.join(fx.money(s, -2000), fx.dignitas(s, 6), fx.popularity(s, 2)) },
+      { label: 'Become his patron.', hint: () => '−2,000 denarii', effect: (s) => { s.flags.poetUntil = absMonth(s) + 120; return fx.join(fx.money(s, -2000), fx.dignitas(s, 6), fx.popularity(s, 2)); } },
       { label: 'Send him away.', effect: () => 'Later you hear he has written a scurrilous epigram about you.' },
     ],
   },
@@ -546,7 +599,7 @@ export const EVENTS: Record<string, EventDef> = {
   },
   consul_year: {
     id: 'consul_year', image: '🦅', title: () => 'Consul of Rome',
-    text: (s) => `The year will be known as the year of your consulship. Twelve lictors bearing the fasces walk before you. You preside over the Senate: each month you may set its agenda with "Propose a Law". Next year you will govern a great province.\n\nYour house is now forever noble. ${highestTitle(s, player(s)) === 'consul' ? '' : ''}`,
+    text: (s) => `The year will be known as the year of your consulship. Twelve lictors bearing the fasces walk before you. You preside over the Senate: each month you may set its agenda with "Propose a Law". Next year you will govern a great province.\n\n${playerHouseHadConsul(s) ? 'Your consular mask will hang in the atrium beside those of your ancestors.' : 'No man of your house has been consul before you: your house is now forever noble.'}`,
     options: [{ label: 'Take the auspices on the Capitol.', effect: (s) => { if (!s.player.achievements.includes('consul')) s.player.achievements.push('consul'); s.families[s.playerFamilyId].prestige += 10; return fx.join(fx.popularity(s, 5), fx.stress(s, 5)); } }],
   },
 };
@@ -566,7 +619,8 @@ export function pickRandomEvent(s: GameState): { eventId: string; ctx: Ctx } | u
     }
     return e.weight(s) > 0;
   });
-  const ev = weightedPick(s, eligible, (e) => e.weight!(s));
+  // an event seen often comes round less often (the count fades by a fifth each year)
+  const ev = weightedPick(s, eligible, (e) => e.weight!(s) * Math.max(0.15, Math.pow(0.7, s.flags[`evn_${e.id}`] ?? 0)));
   if (!ev) return;
   const ctx: Ctx = {};
   // fill context
@@ -584,11 +638,13 @@ export function pickRandomEvent(s: GameState): { eventId: string; ctx: Ctx } | u
     if (!ps.length) return;
     ctx.pid = pick(s, ps).id;
   }
+  if (ev.id === 'client_in_trouble') ctx.v = (s.flags.evn_client_in_trouble ?? 0) | 0;
   if (ev.id === 'son_debts') {
     const sons = playerFamilyMembers(s).filter((p) => p.gender === 'm' && player(s).childrenIds.includes(p.id) && age(s, p) >= 17 && age(s, p) <= 30);
     ctx.pid = pick(s, sons).id;
   }
   s.flags[`ev_${ev.id}`] = now;
+  s.flags[`evn_${ev.id}`] = (s.flags[`evn_${ev.id}`] ?? 0) + 1;
   return { eventId: ev.id, ctx };
 }
 

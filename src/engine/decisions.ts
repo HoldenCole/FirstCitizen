@@ -17,6 +17,8 @@ import { provState } from './provstate';
 import { PROVINCES } from '../data/world';
 import { PHILOSOPHIES, isEmancipated, isPatrician, pactActive } from './decisionState';
 import * as fx from './effects';
+import { civilBattleOdds } from './era';
+import { TACTICS } from './military';
 
 export type DecisionGroup = 'major' | 'personal' | 'regular';
 
@@ -184,6 +186,8 @@ export function pactPartners(s: GameState): Person[] {
   return Object.values(s.people)
     .filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.familyId !== s.playerFamilyId && hasHeld(p, 'consul') && !rivalFams.has(p.familyId) && p.opinion >= 10 && age(s, p) < 70)
     .sort((a, b) => b.dignitas - a.dignitas)
+    // two great men of two different houses
+    .filter((p, i, all) => all.findIndex((q) => q.familyId === p.familyId) === i)
     .slice(0, 2);
 }
 
@@ -260,10 +264,12 @@ export const DECISIONS: DecisionDef[] = [
         req('Command legions in a province', !!cmd),
         req('A consular: you have held the consulship', rankOf(s, player(s)) >= 4),
         req(`Legions loyal to you (${cmd?.loyalty ?? 0}/70)`, (cmd?.loyalty ?? 0) >= 70),
-        req(`The Republic in crisis (stability ${Math.round(s.world.stability)}, below 33)`, s.era === 'crisis'),
+        req(s.era === 'crisis' ? `The Republic in crisis (stability ${Math.round(s.world.stability)}; the crisis lasts until it recovers above 52)` : `The Republic in crisis (stability ${Math.round(s.world.stability)}: it falls into crisis below 33)`, s.era === 'crisis'),
         req('Never before declared a public enemy', !s.flags.wasHostis),
       ];
     },
+    // the odds of a steady battle against the Republic's armies, as things stand
+    odds: (s) => civilBattleOdds(s, TACTICS.steady.bonus, TACTICS.steady.spread),
     run: (s) => (ACTIONS.find((x) => x.id === 'cross_rubicon') as ActionDef).run(s),
   },
   {
@@ -624,7 +630,7 @@ export const DECISIONS: DecisionDef[] = [
     run: (s) => {
       const fam = playerFamilyMembers(s).filter((p) => p.id !== s.playerId && age(s, p) >= 14);
       for (const p of fam) addOpinion(p, 5);
-      return fx.join(`${fam.length} of the house attend. Their opinion of you +5`, fx.stress(s, -5));
+      return fx.join(fam.length ? `${fam.length === 1 ? 'One member' : `${fam.length} members`} of the house attend. Their opinion of you +5` : 'No one of age comes; you sit alone under the masks', fx.stress(s, -5));
     },
   },
   {
