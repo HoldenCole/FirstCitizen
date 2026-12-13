@@ -84,7 +84,7 @@ const EV: Record<string, EventDef> = {
         effect: (s, c) => {
           const d = kin(s, c);
           if (chance(s, clamp(0.45 + stat(player(s), 'oratory') / 50, 0, 0.9))) return fx.join(`${d.nomen} is acquitted; the slave is crucified for perjury`, fx.dignitas(s, 10), pietas(s, 2));
-          killPerson(s, d, ', buried alive under the Colline Gate');
+          killPerson(s, d, ', buried alive under the Colline Gate', true);
           s.families[s.playerFamilyId].prestige -= 15;
           s.player.houseHistory.push(`${yearLabel(s.year)}: ${fullName(d)}, a Vestal, was condemned and buried alive.`);
           return fx.join('The pontiffs condemn her. The procession to the Colline Gate passes in silence', 'Family prestige −15', fx.stress(s, 25), fx.dignitas(s, -20));
@@ -95,7 +95,7 @@ const EV: Record<string, EventDef> = {
           const d = kin(s, c);
           const m = fx.money(s, -10_000);
           if (chance(s, 0.75)) return fx.join(m, `${d.nomen} is acquitted`);
-          killPerson(s, d, ', buried alive under the Colline Gate');
+          killPerson(s, d, ', buried alive under the Colline Gate', true);
           s.families[s.playerFamilyId].prestige -= 15;
           return fx.join(m, 'The pontiffs condemn her despite everything', 'Family prestige −15', fx.stress(s, 25));
         } },

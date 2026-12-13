@@ -5,7 +5,7 @@ import { player, shortName, stat, addOpinion, gentes } from './util';
 import * as fx from './effects';
 import { exilePlayer } from './courts';
 import { playerDies } from './family';
-import { civilBattleOdds } from './era';
+import { civilBattleOdds, civilWarOdds } from './era';
 import { TACTICS, type Tactic } from './military';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -44,7 +44,7 @@ const ERA_EVENTS: Record<string, EventDef> = {
     text: (s) => `The loyalist army blocks your road. Your legions (loyalty ${s.player.command?.loyalty ?? '—'}) face Romans in Roman armour. War progress: ${Math.round(s.flags.cwProgress ?? 0)} (100 = victory).`,
     options: (['aggressive', 'steady', 'cautious'] as Tactic[]).map((t) => ({
       label: `${TACTICS[t].name} — ${TACTICS[t].desc}`,
-      hint: (s: GameState) => `Victory chance: ${pct(cwBattleOdds(s, t))}`,
+      hint: (s: GameState) => `Victory chance this battle: ${pct(cwBattleOdds(s, t))} (the whole war at these odds ≈ ${pct(civilWarOdds(cwBattleOdds(s, t), TACTICS[t].spread))})`,
       effect: (s: GameState) => {
         const won = rand(s) < cwBattleOdds(s, t);
         const swing = Math.round((won ? 32 : -28) * TACTICS[t].spread);
@@ -83,6 +83,7 @@ const ERA_EVENTS: Record<string, EventDef> = {
     text: (s, c) => `${shortName(s.people[s.princepsId!])} rules Rome now, as Princeps. ${Number(c.won) ? 'You chose the winning side, and he does not forget his friends.' : c.side === 'neutral' ? 'You sat out the war. He is coolly polite.' : 'You fought against him. He has offered clemency — this time.'}\n\nUnder the new order, elections are a formality for anyone the Princeps does not favour. Court his friendship, serve in his provinces — or wait for his successor.`,
     options: [{
       label: 'Adapt to the new order.',
+      hint: (_s, c) => (Number(c.won) ? 'Dignitas +25; +50,000 denarii' : c.side === 'loyalist' ? 'Accept his clemency: dignitas −15; 30% chance his friends have you exiled for 4 years' : 'His opinion of you becomes neutral'),
       effect: (s, c) => {
         const pr = s.people[s.princepsId!];
         if (Number(c.won)) {
@@ -91,11 +92,20 @@ const ERA_EVENTS: Record<string, EventDef> = {
         }
         if (c.side === 'loyalist') {
           pr.opinion = -20;
-          if (chance(s, 0.3)) return exilePlayer(s, 4);
-          return fx.join(fx.dignitas(s, -15));
+          if (chance(s, 0.3)) return fx.join('His friends were not so forgiving', exilePlayer(s, 4));
+          return fx.join('He keeps his word', fx.dignitas(s, -15));
         }
         pr.opinion = 0;
         return 'You keep your head down.';
+      },
+    }, {
+      label: 'Retire to your estates until the storm passes.',
+      hint: () => 'Safe: dignitas −30, popularity −10, influence halved; he thinks you harmless',
+      blocked: (_s, c) => (c.side === 'loyalist' && !Number(c.won) ? null : 'Only for those who fought against him'),
+      effect: (s) => {
+        s.people[s.princepsId!].opinion = -5;
+        const inf = Math.floor(s.player.influence / 2);
+        return fx.join('You leave Rome quietly and write letters about agriculture', fx.dignitas(s, -30), fx.popularity(s, -10), fx.influence(s, -inf));
       },
     }],
   },
@@ -115,7 +125,7 @@ const ERA_EVENTS: Record<string, EventDef> = {
     id: 'conspiracy', image: '🗡', title: () => 'Conspiracy!',
     text: (_s, c) => `Your agents uncover a plot against your life. ${c.cause === 'legions' ? 'Officers of the legions, unpaid and resentful, are involved.' : c.cause === 'senate' ? 'Leading senators, nostalgic for liberty, are behind it.' : 'The people’s love has cooled, and the conspirators count on that.'}`,
     options: [
-      { label: 'Strike first: arrests and executions.', effect: (s) => { s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) - 12, 0, 100); return fx.join(fx.popularity(s, -4), fx.stress(s, 8), 'The plotters die.'); } },
+      { label: 'Strike first: arrests and executions.', hint: () => 'Safe: the Senate’s favour −12, popularity −4, stress +8', effect: (s) => { s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) - 12, 0, 100); return fx.join('The plotters die. The Senate’s favour −12', fx.popularity(s, -4), fx.stress(s, 8)); } },
       { label: 'Pardon them publicly — clementia.', hint: (s) => `Survival: ${pct(0.55 + stat(player(s), 'intrigue') * 0.02)}`, effect: (s) => {
         if (rand(s) < 0.55 + stat(player(s), 'intrigue') * 0.02) { s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) + 15, 0, 100); return fx.join(fx.dignitas(s, 15), fx.popularity(s, 5)); }
         playerDies(s, 'stabbed by conspirators he had pardoned');

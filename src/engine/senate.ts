@@ -163,7 +163,8 @@ function routineBusiness(s: GameState, presiding: Person): void {
     r -= wt;
     if (r <= 0) {
       const m = make();
-      if (m) s.senate.motion = m;
+      // the House does not take up again what it decided within the last three years
+      if (m && !s.senate.history.some((h) => h.title === m.title && s.year - h.year < 3)) s.senate.motion = m;
       return;
     }
   }
@@ -664,7 +665,7 @@ export function resolveMotion(s: GameState, playerVote: 'for' | 'against' | 'abs
     const proposer = s.people[m.proposerId];
     const popBonus = proposer?.id === s.playerId ? (s.player.popularity - 40) / 200 : 0;
     const assemblyChance = clamp(0.55 + plebs * 0.4 + popBonus, 0.03, 0.97);
-    if (m.route === 'tribal') {
+    if (m.route === 'tribal' && s.era !== 'principate') { // the Plebeian Council no longer meets under the emperors
       // tribune carries it straight to the plebeian council, bypassing the senate
       passed = chance(s, assemblyChance);
       [yes, no] = [Math.round(35 * assemblyChance), 35 - Math.round(35 * assemblyChance)];
@@ -855,11 +856,19 @@ function enactDecree(s: GameState, m: Motion): void {
 }
 
 /** Seats drift toward the balance of power each year */
+/** Three hundred until Sulla doubled it; Caesar packed it to nine hundred; Augustus purged it back to six. */
+export function senateSize(s: GameState): number {
+  if (s.year < -80) return 300;
+  if (s.year < -45 || s.year >= -28) return 600;
+  return 900;
+}
+
 export function updateSeats(s: GameState): void {
   // the balance of power never stays pinned: new men enter the Senate, old houses die out, the mood swings back
   s.world.popularPower = clamp(s.world.popularPower + (50 - s.world.popularPower) * 0.12, 0, 100);
   const pp = s.world.popularPower;
-  const target = { populares: 30 + pp * 1.4, optimates: 170 - pp * 1.2, moderates: 0 };
-  target.moderates = 300 - target.populares - target.optimates;
+  const k = senateSize(s) / 300;
+  const target = { populares: (30 + pp * 1.4) * k, optimates: (170 - pp * 1.2) * k, moderates: 0 };
+  target.moderates = senateSize(s) - target.populares - target.optimates;
   for (const f of FACTIONS) s.senate.seats[f] = Math.round(s.senate.seats[f] * 0.8 + target[f] * 0.2);
 }

@@ -242,3 +242,10 @@ export function alliedFamilies(s: GameState): Family[] {
 export function gentes(nomen: string): string {
   return nomen.split(' ').map((w) => (w.endsWith('ius') ? w.slice(0, -3) + 'ii' : w.endsWith('us') ? w.slice(0, -2) + 'i' : w)).join(' ');
 }
+
+/** Has anyone of the player's house held a curule office (and so earned a wax mask in the atrium)? */
+export function houseHasMasks(s: GameState): boolean {
+  const curule = ['aedile', 'praetor', 'consul', 'censor', 'dictator'];
+  return s.families[s.playerFamilyId].patrician || s.families[s.playerFamilyId].prestige >= 25 || Object.values(s.people).some((p) => p.familyId === s.playerFamilyId && p.offices.some((o) => curule.includes(o.office)))
+    || !!s.player.houseHistory.some((h) => /consul|praetor|aedile|censor/.test(h));
+}

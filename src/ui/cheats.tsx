@@ -1,8 +1,7 @@
 import { useState } from 'preact/hooks';
 import type { GameState } from '../engine/types';
-import { CHEATS, CHEAT_OFFICES, cheatsUsed, grantOffice, runCheat, type Cheat } from '../engine/cheats';
+import { CHEATS, CHEAT_OFFICES, cheatsUsed, grantOffice, grantOfficeBlocked, runCheat, type Cheat } from '../engine/cheats';
 import { OFFICES } from '../data/offices';
-import { hasHeld, player } from '../engine/util';
 import { Modal } from './common';
 import { store } from './store';
 
@@ -25,7 +24,6 @@ export function CheatMenu({ s, onClose }: { s: GameState; onClose: () => void })
       </Modal>
     );
   }
-  const pc = player(s);
   return (
     <Modal onClose={onClose} wide>
       <h2>Cheats</h2>
@@ -44,7 +42,7 @@ export function CheatMenu({ s, onClose }: { s: GameState; onClose: () => void })
               );
             })}
             {g === 'Career' && CHEAT_OFFICES.map((o) => (
-              <button key={o} class="btn cheat" disabled={hasHeld(pc, o) || !!s.gameOver} data-tip={hasHeld(pc, o) ? 'Already in your record.' : `Enter ${OFFICES[o].name} in your record as held two years ago, so the next step is open.`} onClick={() => act(grantOffice(s, o))}>
+              <button key={o} class="btn cheat" disabled={!!grantOfficeBlocked(s, o)} data-tip={grantOfficeBlocked(s, o) ?? `Enter ${OFFICES[o].name} in your record as if you had held it, so the next step is open.`} onClick={() => act(grantOffice(s, o))}>
                 Former {OFFICES[o].name.toLowerCase()}
               </button>
             ))}

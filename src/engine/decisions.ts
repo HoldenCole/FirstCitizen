@@ -3,7 +3,7 @@
 import type { Background, Era, GameState, Person } from './types';
 import { ACTIONS, type ActionArgSpec, type ActionDef } from './actions';
 import { clamp, rand } from './rng';
-import { addOpinion, addRelation, age, gentes, hasHeld, lastHeld, log, player, playerFamilyMembers, rankOf, shortName, stat, yearLabel } from './util';
+import { addOpinion, addRelation, age, gentes, hasHeld, houseHasMasks, lastHeld, log, player, playerFamilyMembers, rankOf, shortName, stat, yearLabel } from './util';
 import { absMonth, exilePlayer } from './courts';
 import { reigningPrinceps } from './court';
 import { divorce, heirCandidates, playerDies } from './family';
@@ -17,7 +17,7 @@ import { provState } from './provstate';
 import { PROVINCES } from '../data/world';
 import { PHILOSOPHIES, isEmancipated, isPatrician, pactActive } from './decisionState';
 import * as fx from './effects';
-import { civilBattleOdds } from './era';
+import { civilBattleOdds, civilWarOdds } from './era';
 import { TACTICS } from './military';
 
 export type DecisionGroup = 'major' | 'personal' | 'regular';
@@ -268,8 +268,8 @@ export const DECISIONS: DecisionDef[] = [
         req('Never before declared a public enemy', !s.flags.wasHostis),
       ];
     },
-    // the odds of a steady battle against the Republic's armies, as things stand
-    odds: (s) => civilBattleOdds(s, TACTICS.steady.bonus, TACTICS.steady.spread),
+    // the odds of winning the whole war fighting steady battles, as things stand (each battle's odds are shown when it is fought)
+    odds: (s) => civilWarOdds(civilBattleOdds(s, TACTICS.steady.bonus, TACTICS.steady.spread)),
     run: (s) => (ACTIONS.find((x) => x.id === 'cross_rubicon') as ActionDef).run(s),
   },
   {
@@ -647,10 +647,10 @@ export const DECISIONS: DecisionDef[] = [
   },
   {
     id: 'parentalia', name: 'Honour the Dead at the Parentalia', group: 'regular', cooldown: 11,
-    desc: 'February: the days of the dead. Bring wine, bread and violets to the family tomb, and parade the masks of the ancestors.',
+    desc: 'February: the days of the dead. Bring wine, bread and violets to the family tomb, and (if your house has earned them) parade the masks of the ancestors.',
     shown: (s) => s.month === 1,
     cost: () => ({ money: 300 }),
-    run: (s) => fx.join('The masks of your ancestors are carried through the streets', fx.money(s, -300), pietas(s, 3), fx.stress(s, -4), s.families[s.playerFamilyId].prestige >= 20 ? fx.dignitas(s, 1) : ''),
+    run: (s) => fx.join(houseHasMasks(s) ? 'The masks of your ancestors are carried through the streets' : 'You pour wine and scatter violets at the plain tomb of your parents', fx.money(s, -300), pietas(s, 3), fx.stress(s, -4), s.families[s.playerFamilyId].prestige >= 20 ? fx.dignitas(s, 1) : ''),
   },
   {
     id: 'birthday', name: 'Keep Your Birthday', group: 'regular', cooldown: 11,
@@ -795,9 +795,13 @@ export function decisionReqs(s: GameState, d: DecisionDef): Req[] {
   return out;
 }
 
+/** What an exile can still do from Massilia: write, plan, keep faith and settle his household by letter. */
+const EXILE_OK = new Set(['make_will', 'commentarii', 'divorce', 'roman_death', 'vengeance_vow', 'emancipate', 'birthday', 'philosophy', 'commendatio', 'sick_vow', 'agnomen', 'family_council']);
+
 export function decisionBlocked(s: GameState, d: DecisionDef): string | null {
   if (s.pending.length) return 'Resolve the pending event first.';
   if (s.gameOver) return 'The game is over.';
+  if (player(s).exiled && !EXILE_OK.has(d.id) && !d.gate?.paths?.includes('exile')) return 'You are in exile.';
   const bad = decisionReqs(s, d).find((r) => !r.ok);
   return bad ? bad.label : null;
 }

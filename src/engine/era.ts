@@ -2,6 +2,7 @@ import type { GameState, Person } from './types';
 import { chance, clamp, gauss, rand } from './rng';
 import { addStanding, age, log, player, rankOf, shortName, stat, yearLabel } from './util';
 import { killPerson, highestTitle } from './family';
+import { senateSize } from './senate';
 
 export const ERA_NAMES: Record<GameState['era'], string> = {
   republic: 'The Republic',
@@ -62,8 +63,22 @@ export function civilBattleOdds(s: GameState, bonus: number, spread: number): nu
   const cmd = s.player.command;
   // your legions and their loyalty count, and so does how many soldiers the Republic can still put in the field
   const mine = playerArmyStrength(s) + bonus + stat(player(s), 'martial') * 0.5 + (cmd ? cmd.legions * 3 + (cmd.loyalty - 70) / 5 : 0);
-  const theirs = loyalistStrength(s) + 12 + s.world.militaryStrength * 0.3;
-  return clamp(0.5 + (mine - theirs) / (60 * spread), 0.08, 0.92);
+  const theirs = loyalistStrength(s) + 12;
+  // a soft curve: a stronger army keeps improving its odds, but nothing is ever certain
+  return clamp(1 / (1 + Math.exp(-(mine - theirs) / (25 * spread))), 0.05, 0.95);
+}
+
+/**
+ * The chance of winning the whole war if every battle is fought at per-battle odds `p` (a win moves the war
+ * +32, a defeat −28, scaled by the tactic's spread; ±100 ends it). Solved on a grid by value iteration.
+ */
+export function civilWarOdds(p: number, spread = 1): number {
+  const up = Math.round(32 * spread), down = Math.round(28 * spread);
+  const lo = -100 - down, hi = 100 + up;
+  const v = new Map<number, number>();
+  const at = (x: number) => (x >= 100 ? 1 : x <= -100 ? 0 : v.get(x) ?? 0.5);
+  for (let it = 0; it < 300; it++) for (let x = lo; x <= hi; x++) if (x > -100 && x < 100) v.set(x, p * at(x + up) + (1 - p) * at(x - down));
+  return at(0);
 }
 
 export function rebelStrength(s: GameState): number {
@@ -73,7 +88,7 @@ export function rebelStrength(s: GameState): number {
 }
 
 export function loyalistStrength(s: GameState): number {
-  return 55 + s.world.militaryStrength * 0.6 + s.senate.seats.optimates / 6 - (100 - s.world.stability) / 20;
+  return 55 + s.world.militaryStrength * 0.45 + (s.senate.seats.optimates / senateSize(s)) * 50 - (100 - s.world.stability) / 20;
 }
 
 function civilWarMonthly(s: GameState): void {

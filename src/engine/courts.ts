@@ -35,7 +35,8 @@ export function trialChance(s: GameState, approach: 'self' | 'advocate' | 'bribe
   if (pc.traits.includes('honest') && t.playerRole === 'defendant') p += 0.05;
   // kinsmen by marriage on the jury benches
   p += Math.min(0.12, kinSenators(s).length * 0.03);
-  return clamp(p, 0.05, 0.95);
+  // a soft curve, so a strong case still gains from a better advocate or a purse, and nothing is ever certain
+  return clamp(1 / (1 + Math.exp(-(p - 0.5) * 4.4)), 0.03, 0.97);
 }
 
 export function bribeCost(s: GameState): number {

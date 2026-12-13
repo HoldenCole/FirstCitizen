@@ -70,6 +70,7 @@ export function proposeMarriage(s: GameState, forId: string, targetId: string): 
 export function marry(s: GameState, a: Person, b: Person, dowry: number): void {
   a.spouseId = b.id;
   b.spouseId = a.id;
+  s.flags[`wed_${a.gender === 'f' ? a.id : b.id}`] = s.year * 12 + s.month; // no child before nine months are out
   const playerSide = s.families[a.familyId].isPlayer ? a : b;
   const other = playerSide === a ? b : a;
   const otherFam = s.families[other.familyId];
@@ -123,6 +124,8 @@ export function birthTick(s: GameState): void {
     // a mother needs a year between children
     const now = s.year * 12 + s.month;
     if (w.childrenIds.some((id) => { const c = s.people[id]; return c && now - (c.birthYear * 12 + (c.birthMonth ?? 0)) < 12; })) continue;
+    const wed = s.flags[`wed_${w.id}`];
+    if (wed !== undefined && now - wed < 9) continue;
     const p = (a < 35 ? 0.045 : 0.02) * Math.pow(0.82, kids) * (h.health / 100) * (h.id === s.playerId ? fertilityBoost(s) : 1);
     if (rand(s) >= p) continue;
     const male = chance(s, 0.5);
@@ -206,7 +209,9 @@ export function yearlyHealth(s: GameState): string[] {
   return dead;
 }
 
-export function killPerson(s: GameState, p: Person, cause = ''): void {
+/** `quiet`: the caller tells the death itself (no separate Mourning scene, which would hide its text). */
+export function killPerson(s: GameState, p: Person, cause = '', quiet = false): void {
+  const rel = relationLabel(s, p); // before the marriage is dissolved: a wife is still a wife on the day she dies
   p.alive = false;
   p.deathYear = s.year;
   if (p.spouseId) {
@@ -221,7 +226,7 @@ export function killPerson(s: GameState, p: Person, cause = ''): void {
   const fam = s.families[p.familyId];
   if (fam.isPlayer && p.id !== s.playerId) {
     log(s, `${fullName(p)} has died${cause}.`, 'family');
-    s.pending.push({ eventId: 'death_in_family', ctx: { name: fullName(p), rel: relationLabel(s, p) } });
+    if (!quiet) s.pending.push({ eventId: 'death_in_family', ctx: { name: fullName(p), rel, age: age(s, p) } });
   } else if (!fam.isPlayer && (p.dignitas > 150 || fam.headId === p.id)) {
     log(s, `${shortName(p)} has died${cause}.`, 'info');
   }
@@ -308,6 +313,12 @@ export function playerDies(s: GameState, cause: string): void {
   s.player.candidacy = undefined;
   s.player.command = undefined;
   s.player.trial = undefined;
+  // the heir is where he was: the father's posting, army service or exile died with him
+  delete s.player.soldier;
+  delete s.player.post;
+  delete s.player.staffPost;
+  if (!heir.exiled) delete s.flags.exileUntil;
+  s.player.inRome = !heir.exiled;
   s.player.stress = 20;
   s.player.influence = Math.round(s.player.influence * 0.4);
   s.player.popularity = Math.round(s.player.popularity * 0.5 + 5);

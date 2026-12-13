@@ -1,4 +1,7 @@
-import type { GameState } from '../engine/types';
+import type { GameState, Person } from '../engine/types';
+import { bioScenarioOf } from '../data/contemporaries';
+import { SCENARIO_BY_ID } from '../data/scenarios';
+import { factionName } from '../engine/senate';
 import { rumours } from '../engine/rumours';
 import { contemporaries, figureOf } from '../engine/contemporaries';
 import { OFFICES } from '../data/offices';
@@ -18,9 +21,24 @@ export function ForumTalk({ s }: { s: GameState }) {
 
 const RANK = ['military_tribune', 'quaestor', 'tribune_plebs', 'aedile', 'praetor', 'consul', 'censor', 'pontifex_maximus', 'dictator', 'princeps'];
 
+/** A bio is written for its scenario's year: within three years it still holds. */
+function bioFresh(s: GameState, key: string): boolean {
+  const y = SCENARIO_BY_ID[bioScenarioOf(key) ?? '']?.year;
+  return y !== undefined && Math.abs(s.year - y) <= 3;
+}
+
+/** Later on, say what the man has actually done in this game. */
+function lateLine(s: GameState, p: Person): string {
+  if (!p.alive) return p.deathYear !== undefined ? `Dead since ${yearLabel(p.deathYear)}.` : 'Dead.';
+  const held = [...new Set(p.offices.map((o) => o.office))].filter((o) => OFFICES[o]).map((o) => OFFICES[o].name.toLowerCase());
+  const consulships = p.offices.filter((o) => o.office === 'consul').length;
+  return `${factionName(s, p.faction)}${held.length ? `; ${consulships > 1 ? `${consulships} times consul` : `has been ${held[held.length - 1]}`}` : '; no office yet'}${p.exiled ? '; in exile' : ''}.`;
+}
+
 /** The famous men of the age, with what they have done and what history expects of them. */
 export function Contemporaries({ s }: { s: GameState }) {
-  const men = contemporaries(s).sort((a, b) => Number(b.alive) - Number(a.alive) || a.birthYear - b.birthYear);
+  // the dead of a generation ago drop out of the list
+  const men = contemporaries(s).filter((p) => p.alive || (p.deathYear ?? s.year) >= s.year - 15).sort((a, b) => Number(b.alive) - Number(a.alive) || a.birthYear - b.birthYear);
   if (!men.length) return null;
   return (
     <div class="card contemporaries">
@@ -33,10 +51,10 @@ export function Contemporaries({ s }: { s: GameState }) {
             const best = p.offices.reduce<string | undefined>((b, o) => (RANK.indexOf(o.office) > RANK.indexOf(b ?? '') ? o.office : b), undefined);
             const status = !p.alive ? `died ${p.deathYear !== undefined ? yearLabel(p.deathYear) : ''}` : p.currentOffice && OFFICES[p.currentOffice] ? `${OFFICES[p.currentOffice].name} now` : best ? `ex-${OFFICES[best]?.name.toLowerCase() ?? best}` : 'no office yet';
             return (
-              <tr key={p.id} class={p.alive ? '' : 'muted'} data-tip={f.bio}>
+              <tr key={p.id} class={p.alive ? '' : 'muted'} data-tip={bioFresh(s, f.key) ? f.bio : undefined}>
                 <td><b>{shortName(p)}</b>{p.alive && <span class="muted"> · {age(s, p)}</span>}</td>
                 <td>{status}</td>
-                <td class="small">{f.bio.split('. ')[0].replace(/\.$/, '')}.</td>
+                <td class="small">{bioFresh(s, f.key) ? `${f.bio.split('. ')[0].replace(/\.$/, '')}.` : lateLine(s, p)}</td>
               </tr>
             );
           })}

@@ -3,7 +3,7 @@ import type { Background, Faction, Family, GameState, Person, Stats } from './ty
 import { GENTES, gentesFor, PRAENOMINA_M, femaleName, FEMALE_ORDINALS } from '../data/names';
 import { BIRTH_TRAITS, TRAITS } from '../data/traits';
 import { PROVINCES } from '../data/world';
-import { scenarioOf, TRAJAN, type Scenario } from '../data/scenarios';
+import { scenarioOf, SCENARIOS, SCENARIO_BY_ID, TRAJAN, type Scenario } from '../data/scenarios';
 import { chance, clamp, gauss, pick, randInt, rand, shuffle } from './rng';
 import { log, newId, STAT_KEYS } from './util';
 import { fillMagistratesForYear } from './elections';
@@ -417,11 +417,30 @@ function makeFather(s: GameState, fam: Family, pc: Person, mother: Person, facti
   s.sflags.heirFather = f.id;
 }
 
+/**
+ * History moves on: when the game reaches the year a later scenario opens, that age's famous men (those not already
+ * in the game) are seated, with the careers history gave them up to now. Called each January.
+ */
+export function seatLaterFigures(s: GameState): void {
+  const start = SCENARIO_BY_ID[s.sflags.scenario ?? '']?.year;
+  if (start === undefined) return;
+  for (const sc of SCENARIOS) {
+    if (sc.year <= start || sc.year - 1 > s.year || s.flags[`seated_${sc.id}`]) continue; // a year early, so they can stand in that summer's elections
+    s.flags[`seated_${sc.id}`] = 1;
+    const n = seatContemporaries(s, sc.id, true);
+    if (n) { s.flags.figGen = (s.flags.figGen ?? 0) + 1; log(s, `A new generation comes forward in the Forum: ${n} men whose names history will remember.`, 'politics'); }
+  }
+}
+
 /** Seat the real men of the age (data/contemporaries.ts) in their houses, with the careers behind them. */
-function seatContemporaries(s: GameState, scenario: string): void {
+function seatContemporaries(s: GameState, scenario: string, later = false): number {
+  const present = new Set(later ? Object.values(s.people).filter((p) => p.hist).map((p) => p.hist) : []);
+  let n = 0;
   for (const f of figuresFor(scenario)) {
     const a = s.year - f.born;
     if (f.ruler || a < 14 || (f.dies !== undefined && f.dies < s.year)) continue;
+    if (present.has(f.key)) continue;
+    n++;
     const word = f.cognomen?.split(' ')[0];
     const houses = Object.values(s.families).filter((x) => !x.isPlayer && x.nomen === f.nomen);
     let fam = houses.find((x) => x.cognomen === word) ?? houses[0];
@@ -438,7 +457,9 @@ function seatContemporaries(s: GameState, scenario: string): void {
     p.hist = f.key;
     p.opinion = fam.relation + randInt(s, -10, 10);
     if (!fam.headId || !s.people[fam.headId]?.alive || (s.people[fam.headId].birthYear > p.birthYear && a > 30)) fam.headId = p.id;
-    for (const [office, year] of f.held ?? []) {
+    // seated late, a man has also had the career history promised him up to now
+    const career = later ? [...(f.held ?? []), ...(f.fate ?? [])].filter(([, y]) => y < s.year) : f.held ?? [];
+    for (const [office, year] of career) {
       p.offices.push({ office, year });
       p.dignitas += OFFICES[office]?.dignitas ?? 0;
       if (OFFICES[office]?.senator) p.senator = true;
@@ -449,4 +470,5 @@ function seatContemporaries(s: GameState, scenario: string): void {
     }
     if (p.offices.some((o) => o.office === 'pontifex_maximus') && !s.magistrates.pontifex_maximus?.length) { s.magistrates.pontifex_maximus = [p.id]; p.currentOffice ??= 'pontifex_maximus'; }
   }
+  return n;
 }

@@ -3,7 +3,7 @@ import type { GameState, Person, StatKey } from './types';
 import { OFFICES } from '../data/offices';
 import { chance, clamp, pick, rand, randInt, weightedPick } from './rng';
 import {
-  addOpinion, addRelation, age, fullName, lawEnacted, log, player, playerFamilyMembers, rankOf, shortName, stat, STAT_NAMES, yearLabel, gentes } from './util';
+  addOpinion, addRelation, age, fullName, lawEnacted, log, player, playerFamilyMembers, rankOf, shortName, stat, STAT_NAMES, yearLabel, gentes, houseHasMasks } from './util';
 import * as fx from './effects';
 import { advocateCost, bribeCost, CHARGES, resolveTrial, scheduleTrial, trialChance, absMonth } from './courts';
 import { battleOdds, fightBattle, TACTICS, type Tactic } from './military';
@@ -114,7 +114,7 @@ export const EVENTS: Record<string, EventDef> = {
     id: 'succession', image: '⚱', title: (_s, c) => `The Death of ${c.deceased}`,
     text: (s, c) => {
       const h = s.people[String(c.heirId)];
-      return `${c.deceased} is dead at ${c.age}${c.cause ? `, ${c.cause}` : ''}. The funeral procession winds through the Forum; actors wear the wax masks of the ancestors, and from the Rostra ${eulogy(s, String(c.deadId ?? ''), h)}\n\nThe funeral and legacies cost ${Number(c.funeral).toLocaleString()} denarii.\n\nYou are now ${fullName(h)}, aged ${age(s, h)}, head of the house. The masks in the atrium watch you. Live up to them.`;
+      return `${c.deceased} is dead at ${c.age}${c.cause ? `, ${c.cause}` : ''}. The funeral procession winds through the Forum; ${houseHasMasks(s) ? 'actors wear the wax masks of the ancestors, and ' : ''}from the Rostra ${eulogy(s, String(c.deadId ?? ''), h)}\n\nThe funeral and legacies cost ${Number(c.funeral).toLocaleString()} denarii.\n\nYou are now ${fullName(h)}, aged ${age(s, h)}, head of the house. ${houseHasMasks(s) ? 'The masks in the atrium watch you. Live up to them.' : 'There are no masks in your atrium yet. Earn the first.'}`;
     },
     options: [{ label: 'Take up the burden of the house.', effect: (s) => fx.join(fx.stress(s, 5)) }],
   },
@@ -134,13 +134,19 @@ export const EVENTS: Record<string, EventDef> = {
     text: (_s, c) => `Your ${c.rel}, ${c.name}, has died.${c.note ? ` ${c.note}` : ''} The house goes into mourning; the hearth is cold for nine days.\n\nHow will you bury ${String(c.rel).match(/^(wife|mother|daughter|sister|aunt|niece|grandmother|granddaughter|kinswoman|stepmother|daughter-in-law|sister-in-law)$/) ? 'her' : 'him'}?`,
     options: [
       { label: 'Quietly, with the family alone.', effect: (s) => fx.join('The pyre is lit at dusk outside the city, and the ashes go into the family tomb', fx.stress(s, 12)) },
-      { label: 'A funeral procession with the ancestor masks, and a eulogy from the Rostra.', hint: () => '−3,000 denarii; dignitas +3, popularity +3; the grief weighs a little less (stress +6)', blocked: (s) => (s.player.money < 3000 ? 'You need 3,000 denarii.' : null), effect: (s) => fx.join('Actors wearing the masks of your ancestors walk before the bier, and the Forum stops to listen as you speak of the dead and of all the honours of your house', fx.money(s, -3000), fx.dignitas(s, 3), fx.popularity(s, 3), fx.stress(s, 6)) },
-      { label: 'Bury your grief in work.', hint: () => 'Stress +4; dignitas −1: people think it cold', effect: (s) => fx.join('You are back in the Forum the next morning. People talk', fx.stress(s, 4), fx.dignitas(s, -1)) },
+      {
+        label: 'A funeral procession and a eulogy from the Rostra.',
+        labelFn: (s) => (houseHasMasks(s) ? 'A funeral procession with the ancestor masks, and a eulogy from the Rostra.' : 'A funeral procession through the Forum, and a eulogy from the Rostra.'),
+        hint: () => '−3,000 denarii; dignitas +3, popularity +3; the grief weighs a little less (stress +6)',
+        blocked: (s, c) => (Number(c.age ?? 99) < 12 ? 'Rome gives no public funeral to a child: the little ones are buried quietly, by night.' : !s.player.inRome ? 'You are far from Rome.' : s.player.money < 3000 ? 'You need 3,000 denarii.' : null),
+        effect: (s) => fx.join(houseHasMasks(s) ? 'Actors wearing the masks of your ancestors walk before the bier, and the Forum stops to listen as you speak of the dead and of all the honours of your house' : 'Hired mourners and flute-players walk before the bier, and the Forum stops to listen as you speak of the dead', fx.money(s, -3000), fx.dignitas(s, 3), fx.popularity(s, 3), fx.stress(s, 6)),
+      },
+      { label: 'Bury your grief in work.', hint: () => 'Stress +4; dignitas −1: people think it cold', effect: (s) => fx.join(s.player.inRome ? 'You are back in the Forum the next morning. People talk' : 'You are back at your duties the next morning. People talk', fx.stress(s, 4), fx.dignitas(s, -1)) },
     ],
   },
   command_assigned: {
     id: 'command_assigned', image: '🦅', title: (_s, c) => `Governor of ${c.province}`,
-    text: (_s, c) => `Your year in Rome is done. By lot and by the Senate's decree you go out as ${c.rank === 'consul' ? 'proconsul' : 'propraetor'} to govern ${c.province}.${c.war ? `\n\nThe province is at war with ${c.war}. Glory awaits — or disaster.` : '\n\nThe province is quiet. There is money to be made, honestly or otherwise.'}\n\nWhile abroad you cannot attend the Senate or canvass in Rome.`,
+    text: (s, c) => `Your year in Rome is done. By lot and by the Senate's decree you go out as ${c.rank === 'consul' ? 'proconsul' : 'propraetor'} to govern ${c.province}.${c.war ? `\n\nThe province is at war with ${c.war}. Glory awaits — or disaster.` : '\n\nThe province is quiet. There is money to be made, honestly or otherwise.'}\n\nWhile abroad you cannot attend the Senate or canvass in Rome.${s.player.command ? ` Your command runs to the end of ${yearLabel(s.player.command.untilYear)}; until you come home you cannot campaign in Rome, so the first summer elections you can canvass for are those of ${yearLabel(s.player.command.untilYear + (s.player.command.untilYear === -1 ? 2 : 1))}.` : ''}`,
     options: [{ label: 'Set out with your lictors and staff.', effect: () => '' }],
   },
   triumph_request: {
@@ -310,7 +316,7 @@ export const EVENTS: Record<string, EventDef> = {
     weight: () => 2, cooldown: 14,
     text: (s) => [
       'Lightning strikes the roof of your house during the night. By morning the whole street is whispering. What does it mean?',
-      'A swarm of bees settles on the statue of your ancestor in the atrium. The household slaves will not go near it. What does it mean?',
+      `A swarm of bees settles on ${houseHasMasks(s) ? 'the statue of your ancestor in the atrium' : 'the lintel of your door'}. The household slaves will not go near it. What does it mean?`,
       'A cow, they say, spoke in the cattle market this morning, and it spoke your name. The whole Forum has heard by noon. What does it mean?',
       'An eagle drops a hare at your feet on the Capitol steps. Half the crowd saw it. What does it mean?',
       'The sacred chickens of your household shrine refuse their grain three days running. Your steward is frightened. What does it mean?',
@@ -324,7 +330,7 @@ export const EVENTS: Record<string, EventDef> = {
   street_gang: {
     id: 'street_gang', image: '🗡', title: () => 'Thugs in the Street',
     weight: (s) => (s.player.inRome ? 1 + s.world.plebUnrest / 30 : 0), cooldown: 12,
-    text: () => 'Walking home after dark, you are surrounded by a gang of club-wielding toughs. "A toll for passage, noble sir."',
+    text: (s) => `Walking home after dark, you are surrounded by a gang of club-wielding toughs. "A toll for passage, ${houseHasMasks(s) || player(s).senator ? 'noble sir' : 'friend'}."`,
     options: [
       { label: 'Fight your way through.', hint: (s) => odds(s, 'martial', 8), effect: (s) => fx.roll(s, fx.checkChance(s, 'martial', 8)) ? `You break one man's nose and the rest scatter. The tale does you no harm. ${fx.join(fx.popularity(s, 2), fx.dignitas(s, 1))}` : `You are beaten and robbed. ${fx.join(fx.health(s, -18), fx.money(s, -300))}` },
       { label: 'Pay them.', hint: () => '−200 denarii', effect: (s) => fx.money(s, -200) },
@@ -436,7 +442,7 @@ export const EVENTS: Record<string, EventDef> = {
   },
   mother_marriage: {
     id: 'mother_marriage', image: '👪', title: () => 'Your Mother Speaks',
-    weight: (s) => { const pc = player(s); const m = pc.motherId ? s.people[pc.motherId] : undefined; return m?.alive && !pc.spouseId && age(s, pc) >= 22 ? 3 : 0; }, cooldown: 18,
+    weight: (s) => { const pc = player(s); const m = pc.motherId ? s.people[pc.motherId] : undefined; return m?.alive && !pc.spouseId && !pc.childrenIds.length && age(s, pc) >= 22 && age(s, pc) < 36 ? 3 : 0; }, cooldown: 18,
     text: () => '"You are past twenty and still unmarried. Your father had two sons by your age. Who will carry the masks of this house when you are gone? Find a wife — a good family, a good dowry. Go to the Family page."',
     options: [
       { label: '"Yes, mother."', effect: (s) => fx.stress(s, 3) },
@@ -485,7 +491,7 @@ export const EVENTS: Record<string, EventDef> = {
     weight: (s) => { const a = age(s, player(s)); return a >= 18 && a <= 32 && !player(s).senator ? 1.5 : 0; }, once: true,
     text: () => 'The greatest teachers of rhetoric live on Rhodes. A season there would transform your oratory — but it will cost money and time away from Rome.',
     options: [
-      { label: 'Sail for Rhodes.', hint: () => '−5,000 denarii, lose next month’s actions; +2 to +3 Oratory', blocked: (s) => (s.player.money < 5000 ? 'Not enough money' : null), effect: (s) => { fx.money(s, -5000); s.flags.lostActions = 3; return fx.join(fx.improve(s, 'oratory', randInt(s, 2, 3)), fx.improve(s, 'learning'), fx.stress(s, -15)); } },
+      { label: 'Sail for Rhodes.', hint: () => '−5,000 denarii, no actions next month; +2 to +3 Oratory', blocked: (s) => (s.player.money < 5000 ? 'Not enough money' : null), effect: (s) => { s.flags.lostActions = 3; return fx.join(fx.money(s, -5000), 'You will be at sea all next month', fx.improve(s, 'oratory', randInt(s, 2, 3)), fx.improve(s, 'learning'), fx.stress(s, -15)); } },
       { label: 'Rome is the only school I need.', effect: () => '' },
     ],
   },
@@ -555,7 +561,7 @@ export const EVENTS: Record<string, EventDef> = {
   },
   vestal_scandal: {
     id: 'vestal_scandal', image: '🔥', title: () => 'Scandal of the Vestals',
-    weight: (s) => (player(s).senator ? 0.6 : 0), cooldown: 60,
+    weight: (s) => (player(s).senator && !Object.values(s.people).some((p) => p.alive && p.familyId === s.playerFamilyId && p.vestal !== undefined) ? 0.6 : 0), cooldown: 60,
     text: () => 'Three Vestal Virgins are accused of unchastity. The city is in religious panic. The pontiffs want them buried alive; the accused have powerful relatives.',
     options: [
       { label: 'Demand the full rigour of the law.', effect: (s) => fx.join(fx.standing(s, 'optimates', 4), player(s).traits.includes('pious') ? fx.dignitas(s, 4) : fx.dignitas(s, 1)) },
@@ -576,6 +582,25 @@ export const EVENTS: Record<string, EventDef> = {
     id: 'exile_ends', image: '🏛', title: () => 'Recalled from Exile',
     text: () => 'A friendly tribune has carried a law recalling you from exile. The whole of Italy seems to turn out to greet you on the Appian Way.',
     options: [{ label: 'Return to Rome.', effect: (s) => { const pc = player(s); pc.exiled = false; s.player.inRome = true; delete s.flags.exileUntil; return fx.join(fx.popularity(s, 8), fx.stress(s, -15)); } }],
+  },
+  exile_letters: {
+    id: 'exile_letters', image: '✉', title: () => 'Letters from Rome',
+    weight: (s) => (player(s).exiled ? 3 : 0), cooldown: 8,
+    text: (s) => `A ship from Ostia brings a bundle of letters: who was elected, who was prosecuted, who dines with whom. ${s.flags.exileUntil !== undefined ? `Your exile has ${Math.max(0, s.flags.exileUntil - s.year)} year${s.flags.exileUntil - s.year === 1 ? '' : 's'} left to run.` : ''} Rome goes on without you.`,
+    options: [
+      { label: 'Write back to every friend you have.', hint: () => 'Influence +3, stress −4', effect: (s) => fx.join(fx.influence(s, 3), fx.stress(s, -4)) },
+      {
+        label: 'Beg a friendly tribune to move your recall.',
+        hint: (s) => `Costs 15 influence · ${Math.round(recallChance(s) * 100)}% chance your exile is cut by a year`,
+        blocked: (s) => (s.player.influence < 15 ? 'You need 15 influence.' : s.flags.exileUntil === undefined ? 'Your exile has no term to shorten.' : null),
+        effect: (s) => {
+          s.player.influence -= 15;
+          if (rand(s) < recallChance(s)) { s.flags.exileUntil = (s.flags.exileUntil ?? s.year) - 1; return fx.join('The bill passes the Plebeian Council: a year off your exile', 'Influence −15'); }
+          return fx.join('Your enemies talk the bill out', 'Influence −15', fx.stress(s, 5));
+        },
+      },
+      { label: 'Read the philosophers, as exiles do.', hint: () => '+1 Learning (or the chance of it), stress −6', effect: (s) => fx.join(fx.improve(s, 'learning'), fx.stress(s, -6)) },
+    ],
   },
   bankruptcy: {
     id: 'bankruptcy', image: '📉', title: () => 'Bankrupt',
@@ -605,6 +630,9 @@ export const EVENTS: Record<string, EventDef> = {
 };
 
 const SOLDIER_OK = new Set(['drink', 'mother_marriage']);
+/** An exile in Massilia hears of Rome only by letter. */
+const EXILE_OK = new Set(['drink', 'exile_letters', 'omen']);
+const recallChance = (s: GameState) => Math.min(0.75, 0.2 + s.player.popularity / 200 + stat(player(s), 'intrigue') * 0.02);
 
 export function pickRandomEvent(s: GameState): { eventId: string; ctx: Ctx } | undefined {
   const now = absMonth(s);
@@ -612,6 +640,7 @@ export function pickRandomEvent(s: GameState): { eventId: string; ctx: Ctx } | u
     if (!e.weight) return false;
     // a soldier in the ranks lives in camp: only camp scenes and the things that happen anywhere
     if (s.player.soldier && !e.id.startsWith('camp_') && !SOLDIER_OK.has(e.id)) return false;
+    if (player(s).exiled && !EXILE_OK.has(e.id)) return false;
     const last = s.flags[`ev_${e.id}`];
     if (last !== undefined) {
       if (e.once) return false;

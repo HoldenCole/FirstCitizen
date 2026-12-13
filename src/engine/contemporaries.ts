@@ -10,11 +10,13 @@ import { killPerson } from './family';
 export { figureOf };
 
 /** The famous men of the current game, living and dead. */
-const histIndex = new WeakMap<object, string[]>();
+const histIndex = new WeakMap<object, { gen: number; ids: string[] }>();
 export function contemporaries(s: GameState): Person[] {
   // famous men are seated only at the start of a game, so their ids can be cached per game
-  let ids = histIndex.get(s.people);
-  if (!ids) { ids = Object.values(s.people).filter((p) => p.hist).map((p) => p.id); histIndex.set(s.people, ids); }
+  // (flags.figGen moves on when a later era's famous men are seated: see seatLaterFigures)
+  let hit = histIndex.get(s.people);
+  if (!hit || hit.gen !== (s.flags.figGen ?? 0)) { hit = { gen: s.flags.figGen ?? 0, ids: Object.values(s.people).filter((p) => p.hist).map((p) => p.id) }; histIndex.set(s.people, hit); }
+  const ids = hit.ids;
   return ids.map((id) => s.people[id]).filter((p) => p && !s.families[p.familyId]?.isPlayer);
 }
 

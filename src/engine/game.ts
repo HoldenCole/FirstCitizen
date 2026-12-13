@@ -59,15 +59,20 @@ export function migrate(raw: unknown): GameState {
   // v11: PlayerState.decisions/decisionsOpen/decisionsSeen are optional (engine/decisions.ts); decision effects live in flags.
   if (s.version < 10) s.laws = s.laws.filter((l) => LAWS[l.id]);
   // v4: historical wars and the soldier's path add only optional fields (War.hist, player.soldier, player.decorations)
+  // repair: an heir who inherited his dead father's absence from Rome (fixed in round 21) comes home
+  const pc = s.people[s.playerId];
+  if (!s.player.inRome && pc && !pc.exiled && !s.player.command && !s.player.soldier && !s.player.post && !s.player.staffPost) s.player.inRome = true;
   s.version = SAVE_VERSION;
   return s;
 }
 
-export function saveToStorage(s: GameState, slot?: string): void {
+/** Returns false if the browser refused the save (storage full or blocked). */
+export function saveToStorage(s: GameState, slot?: string): boolean {
   try {
     localStorage.setItem(slot ? SLOT_PREFIX + slot : SAVE_KEY, JSON.stringify(s));
+    return true;
   } catch {
-    /* quota or private mode */
+    return false;
   }
 }
 

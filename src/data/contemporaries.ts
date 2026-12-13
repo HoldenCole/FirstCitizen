@@ -203,6 +203,10 @@ export const figuresFor = (scenario: string): Figure[] => CONTEMPORARIES[scenari
 const INDEX: Record<string, Figure> = Object.fromEntries(Object.values(CONTEMPORARIES).flat().map((f) => [f.key, f]));
 
 export const figureOf = (p: Person | undefined): Figure | undefined => (p?.hist ? INDEX[p.hist] : undefined);
+/** The scenario (and so the year) a figure's bio was written for: the first list he appears in. */
+const BIO_SCENARIO: Record<string, string> = {};
+for (const [sc, list] of Object.entries(CONTEMPORARIES)) for (const f of list) BIO_SCENARIO[f.key] ??= sc;
+export const bioScenarioOf = (key: string): string | undefined => BIO_SCENARIO[key];
 
 /** True if history gave this man this office in the year after an election held in `electionYear`. */
 export function fated(p: Person, office: string, electionYear: number): boolean {

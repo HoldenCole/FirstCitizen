@@ -22,8 +22,8 @@ describe('faith and the state', () => {
     expect(isChristian(game('diocletian', { faith: 'christian' }))).toBe(true);
     expect(isChristian(game('diocletian', { faith: 'pagan' }))).toBe(false);
     let born = 0;
-    for (let seed = 1; seed <= 60; seed++) if (isChristian(createNewGame({ praenomen: 'Gaius', nomen: 'Vibius', background: 'provincial', seed, scenario: 'constantine', faith: 'fate' }))) born++;
-    console.log(`fate in AD 312: ${born}/60 provincials born Christian`);
+    for (let seed = 1; seed <= 200; seed++) if (isChristian(createNewGame({ praenomen: 'Gaius', nomen: 'Vibius', background: 'provincial', seed, scenario: 'constantine', faith: 'fate' }))) born++; // about 8% in Pannonia
+    console.log(`fate in AD 312: ${born}/200 provincials born Christian`);
     expect(born).toBeGreaterThan(0);
   });
 

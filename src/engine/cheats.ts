@@ -29,6 +29,8 @@ function mark(s: GameState): void {
 }
 
 const noGame = (s: GameState) => (s.gameOver ? 'The game is over.' : null);
+/** A fresh month's actions, as endMonth gives them. */
+const fullActions = (s: GameState) => { const n = 3 + (s.difficulty === 'easy' ? 1 : 0); return s.player.stress > 90 ? Math.min(n, 2) : n; };
 
 export const CHEATS: Cheat[] = [
   { id: 'money_small', group: 'Purse and name', name: '+100,000 denarii', desc: 'A windfall from a forgotten uncle.', run: (s) => fx.money(s, 100_000) },
@@ -36,14 +38,14 @@ export const CHEATS: Cheat[] = [
   { id: 'debt', group: 'Purse and name', name: 'Clear your debts', desc: 'Your money is set to zero if it is below zero.', blocked: (s) => (s.player.money >= 0 ? 'You owe nothing.' : null), run: (s) => fx.money(s, -s.player.money) },
   { id: 'dignitas', group: 'Purse and name', name: '+100 dignitas', desc: 'Your name is spoken with respect.', run: (s) => fx.dignitas(s, 100) },
   { id: 'influence', group: 'Purse and name', name: '+50 influence', desc: 'Favours owed across the city.', run: (s) => fx.influence(s, 50) },
-  { id: 'popularity', group: 'Purse and name', name: '+25 popularity', desc: 'The plebs cheer your name.', run: (s) => { const before = s.player.popularity; s.player.popularity = clamp(before + 25, 0, 100); return `Popularity ${Math.round(before)} → ${Math.round(s.player.popularity)}`; } },
+  { id: 'popularity', group: 'Purse and name', name: '+25 popularity', desc: 'The plebs cheer your name.', blocked: (s) => (s.player.popularity >= 100 ? 'Your popularity is already 100.' : null), run: (s) => { const before = s.player.popularity; s.player.popularity = clamp(before + 25, 0, 100); return `Popularity ${Math.round(before)} → ${Math.round(s.player.popularity)}`; } },
   { id: 'clients', group: 'Purse and name', name: '+50 clients', desc: 'A crowd at your door every morning.', run: (s) => fx.clients(s, 50) },
   { id: 'standing', group: 'Purse and name', name: 'Every faction warms to you', desc: '+20 standing with the Optimates, Populares and Moderates.', run: (s) => { for (const f of ['optimates', 'populares', 'moderates'] as const) s.player.standing[f] = clamp(s.player.standing[f] + 20, -100, 100); return '+20 standing with every faction'; } },
 
-  { id: 'heal', group: 'Body and mind', name: 'Full health, no stress', desc: 'A month at Baiae in a single moment.', run: (s) => { const p = player(s); p.health = 100; s.player.stress = 0; return 'Health 100, stress 0'; } },
-  { id: 'actions', group: 'Body and mind', name: 'Refill this month’s actions', desc: 'More hours in the day.', blocked: noGame, run: (s) => { s.player.actionsLeft = 3 + (s.difficulty === 'easy' ? 1 : 0); return `${s.player.actionsLeft} actions this month`; } },
-  { id: 'skills', group: 'Body and mind', name: '+5 to every skill', desc: 'Oratory, martial, intrigue, stewardship and learning (at most 25).', run: (s) => { const p = player(s); for (const k of STAT_KEYS) p.stats[k] = clamp(p.stats[k] + 5, 0, 25); return STAT_KEYS.map((k) => `${k} ${p.stats[k]}`).join(', '); } },
-  { id: 'younger', group: 'Body and mind', name: 'Ten years younger', desc: 'Your birth year moves ten years later (no younger than 16).', run: (s) => { const p = player(s); const age = s.year - p.birthYear; const shift = Math.min(10, Math.max(0, age - 16)); p.birthYear = addYears(p.birthYear, shift); return shift ? `You are ${shift} years younger` : 'You cannot be younger than 16'; } },
+  { id: 'heal', group: 'Body and mind', name: 'Full health, no stress', desc: 'A month at Baiae in a single moment.', blocked: (s) => (player(s).health >= 100 && s.player.stress <= 0 ? 'You are already hale and calm.' : null), run: (s) => { const p = player(s); p.health = 100; s.player.stress = 0; return 'Health 100, stress 0'; } },
+  { id: 'actions', group: 'Body and mind', name: 'Refill this month’s actions', desc: 'Back to a fresh month’s actions (two while stress is above 90).', blocked: (s) => noGame(s) ?? (s.player.actionsLeft >= fullActions(s) ? 'Your actions are already full.' : null), run: (s) => { s.player.actionsLeft = fullActions(s); return `${s.player.actionsLeft} actions this month`; } },
+  { id: 'skills', group: 'Body and mind', name: '+5 to every skill', desc: 'Oratory, martial, intrigue, stewardship and learning (at most 25).', blocked: (s) => (STAT_KEYS.every((k) => player(s).stats[k] >= 25) ? 'Every skill is already 25.' : null), run: (s) => { const p = player(s); for (const k of STAT_KEYS) p.stats[k] = clamp(p.stats[k] + 5, 0, 25); return STAT_KEYS.map((k) => `${k} ${p.stats[k]}`).join(', '); } },
+  { id: 'younger', group: 'Body and mind', name: 'Ten years younger', desc: 'Your birth year moves ten years later (no younger than 16).', blocked: (s) => (s.year - player(s).birthYear <= 16 ? 'You cannot be younger than 16.' : null), run: (s) => { const p = player(s); const age = s.year - p.birthYear; const shift = Math.min(10, Math.max(0, age - 16)); p.birthYear = addYears(p.birthYear, shift); return shift ? `You are ${shift} years younger` : 'You cannot be younger than 16'; } },
 
   { id: 'senator', group: 'Career', name: 'Enrol in the Senate', desc: 'The censors add your name to the roll.', blocked: (s) => (player(s).senator ? 'You are already a senator.' : null), run: (s) => { player(s).senator = true; return 'You are now a senator'; } },
   { id: 'princeps', group: 'Career', name: 'Become Princeps', desc: 'Rome is yours. Ends the Republic, or takes the purple from the reigning emperor.', blocked: (s) => (s.princepsId === s.playerId ? 'You are already Princeps.' : s.gameOver ? 'The game is over.' : null), run: (s) => {
@@ -74,11 +76,25 @@ export const CHEATS: Cheat[] = [
   } },
 ];
 
-/** Enter an office in your record as if you had held it two years ago (for eligibility, not the year itself). */
+/** Why an office cannot be entered in your record: already held, or you are younger than its minimum age. */
+export function grantOfficeBlocked(s: GameState, office: string): string | null {
+  const p = player(s);
+  if (s.gameOver) return 'The game is over.';
+  if (p.offices.some((o) => o.office === office)) return 'Already in your record.';
+  const min = OFFICES[office].minAge;
+  if (s.year - p.birthYear < min + 1) return `You must be at least ${min + 1} (the minimum age, ${min}, and a year since).`;
+  return null;
+}
+
+/** Enter an office in your record as if held at its minimum age (or two years ago if that is later), so the next step opens. */
 export function grantOffice(s: GameState, office: string): string {
   const p = player(s);
+  const why = grantOfficeBlocked(s, office);
+  if (why) return why;
   mark(s);
-  if (!p.offices.some((o) => o.office === office)) p.offices.push({ office, year: addYears(s.year, -2) });
+  const year = Math.min(addYears(s.year, -1), Math.max(addYears(p.birthYear, OFFICES[office].minAge), addYears(s.year, -2 - (CHEAT_OFFICES.length - 1 - CHEAT_OFFICES.indexOf(office as typeof CHEAT_OFFICES[number])) * 2)));
+  p.offices.push({ office, year });
+  p.offices.sort((a, b) => a.year - b.year);
   if (office !== 'military_tribune') p.senator = true;
   log(s, `(Cheat) ${OFFICES[office].name} entered in your record.`, 'info');
   return `You are now a former ${OFFICES[office].name.toLowerCase()}${office !== 'military_tribune' ? ' and a senator' : ''}`;
