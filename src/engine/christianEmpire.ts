@@ -349,7 +349,7 @@ const CE_EVENTS: Record<string, EventDef> = {
     text: (s, c) => `A letter from ${shortName(reigningPrinceps(s)!)}, read out in the curia: the emperor, who means to restore the old Roman virtues and the old gods with them, asks the Senate to choose a censor, as the Republic once did. No senator has held the office in living memory; the emperors have taken it themselves since Vespasian.\n\nThe house does not even wait for the question to be put. "${shortName(s.people[String(c.pid)])}! His whole life has been a censorship!" they cry, over and over. All eyes turn to the old consular, and to you.`,
     options: [
       {
-        label: 'Join the acclamation.', hint: () => 'Valerian\'s opinion +10; the Princeps\' opinion +3; Optimates +3',
+        label: 'Join the acclamation.', hint: () => 'Valerian\'s opinion +10; the Princeps\' opinion +3; Traditionalists +3',
         effect: (s, c) => {
           const v = s.people[String(c.pid)]; const pr = reigningPrinceps(s);
           addOpinion(v, 10); if (pr) addOpinion(pr, 3);
@@ -357,7 +357,7 @@ const CE_EVENTS: Record<string, EventDef> = {
         },
       },
       {
-        label: 'Propose that the emperor keep the census himself.', hint: () => 'The Princeps\' opinion +6; Valerian\'s opinion −5; Optimates −4',
+        label: 'Propose that the emperor keep the census himself.', hint: () => 'The Princeps\' opinion +6; Valerian\'s opinion −5; Traditionalists −4',
         effect: (s, c) => {
           const v = s.people[String(c.pid)]; const pr = reigningPrinceps(s);
           addOpinion(v, -5); if (pr) addOpinion(pr, 6);
@@ -365,7 +365,7 @@ const CE_EVENTS: Record<string, EventDef> = {
         },
       },
       {
-        label: 'Ask for a censor who will purge the Senate of the unworthy.', hint: () => 'Dignitas +4; Optimates −3; Populares +2',
+        label: 'Ask for a censor who will purge the Senate of the unworthy.', hint: () => 'Dignitas +4; Traditionalists −3; Courtiers +2',
         effect: (s, c) => {
           const v = s.people[String(c.pid)];
           return fx.join(`There is an uneasy silence: half the benches owe their seats to an emperor's favour. ${shortName(v)} declines the office, and the senators look at you with new dislike`, fx.dignitas(s, 4), fx.standing(s, 'optimates', -3), fx.standing(s, 'populares', 2));

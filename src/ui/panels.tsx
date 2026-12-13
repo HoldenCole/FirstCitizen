@@ -20,7 +20,7 @@ import { candidateScore, eligibility, projectedWinChance, projectRace, winChance
 import { propertyCapacity, stabilityTarget } from '../engine/turn';
 import { highestTitle, legacyScore } from '../engine/family';
 import { ERA_NAMES } from '../engine/era';
-import { FACTION_NAMES } from '../engine/senate';
+import { factionName } from '../engine/senate';
 import { lawEnacted, lastHeld, shortName } from '../engine/util';
 
 // ————————————————— Overview —————————————————
@@ -72,7 +72,7 @@ export function Overview({ s }: { s: GameState }) {
             <div class="meter" data-tip="Clients greet you each morning, vote as you ask and give you influence."><span>Clients</span><Bar value={Math.sqrt(p.clients)} max={20} /><b>{p.clients}</b></div>
             <h3 style={{ marginTop: 10 }}>Factions</h3>
             {(['optimates', 'moderates', 'populares'] as const).map((f) => (
-              <div class="meter" key={f}><span>{FACTION_NAMES[f]}</span><Bar value={p.standing[f] + 100} max={200} color={p.standing[f] >= 0 ? 'var(--green)' : 'var(--red-2)'} /><b>{signed(p.standing[f])}</b></div>
+              <div class="meter" key={f}><span>{factionName(s, f)}</span><Bar value={p.standing[f] + 100} max={200} color={p.standing[f] >= 0 ? 'var(--green)' : 'var(--red-2)'} /><b>{signed(p.standing[f])}</b></div>
             ))}
           </div>
         </div>

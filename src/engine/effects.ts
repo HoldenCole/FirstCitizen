@@ -51,7 +51,8 @@ export function clients(s: GameState, d: number): string {
 }
 export function standing(s: GameState, f: Faction, d: number): string {
   addStanding(s, f, d);
-  const name = { optimates: 'Optimates', populares: 'Populares', moderates: 'Moderates' }[f];
+  // the names match senate.ts factionName (kept here to avoid an import cycle)
+  const name = (s.era === 'principate' ? { optimates: 'Traditionalists', populares: 'Courtiers', moderates: 'Moderates' } : { optimates: 'Optimates', populares: 'Populares', moderates: 'Moderates' })[f];
   return `${d >= 0 ? '+' : ''}${d} standing with the ${name}`;
 }
 export function improve(s: GameState, k: StatKey, n = 1): string {
