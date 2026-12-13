@@ -4,7 +4,7 @@ import type { GameState, Person } from './types';
 import { ELECTED_OFFICES, OFFICES } from '../data/offices';
 import { fated, figureOf } from '../data/contemporaries';
 import { remember, rivalCanvass } from './rivalState';
-import { chance, gauss, pick, randInt } from './rng';
+import { chance, gauss, pick, rand, randInt } from './rng';
 import { makePerson } from './newgame';
 import { addYears, hasHeld, lastHeld, log, player, seatsFor, shortName, stat, yearsBetween, lawEnacted, addRelation, alliedFamilies, debtorSenators } from './util';
 
@@ -116,8 +116,8 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     const clientWeight = secret ? 0.04 : 0.08;
     parts.push(['Clients', Math.round(Math.min(16, Math.sqrt(s.player.clients) * clientWeight * 15))]);
     if (c) {
-      // for the consulship every great house canvasses and buys: your effort counts for less
-      const crowd = office === 'consul' ? 0.7 : 1;
+      // for the consulship (and, less so, the praetorship) every great house canvasses and buys: your effort counts for less
+      const crowd = office === 'consul' ? 0.7 : office === 'praetor' ? 0.85 : 1;
       parts.push(['Canvassing', Math.round(Math.min(18, Math.sqrt(c.effort) * 6) * crowd)]);
       if (c.spent > 0) parts.push(['Largesse', Math.round(Math.min(14, Math.sqrt(c.spent / 500)) * crowd)]);
       // the first great names matter most: each further endorsement adds less (4, 7, 9, 11, 12... at most 16)
@@ -152,6 +152,8 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     const fam = s.families[p.familyId];
     parts.push(['Canvassing', Math.round(8 + p.ambition * 10 + (office === 'consul' || office === 'censor' ? 4 : 0))]);
     parts.push(['Family clients', Math.round(Math.min(16, Math.sqrt(Math.max(0, fam.prestige)) * 1.6 + fam.wealth / 300_000))]);
+    // the praetorship opens the road to the consulship: its candidates spent and borrowed to win it
+    if (office === 'praetor') parts.push(['Largesse and friends', Math.round(8 + p.ambition * 12)]);
     const rc = rivalCanvass(s, p, office);
     if (rc) parts.push([`Two years of canvassing by his house, against you`, rc]);
     if (fated(p, office, s.year)) parts.push([`${figureOf(p)!.cognomen ?? p.nomen}'s fame: his name is on every lip`, 10]);
@@ -204,6 +206,8 @@ function npcCandidates(s: GameState, office: string, year: number, opts: { fill?
   }
   // New men from the equestrian families of Italy fill out thin fields.
   while (out.length < wanted && OFFICES[office].requires.length === 0 && !OFFICES[office].plebeianOnly) out.push(newManCandidate(s, office));
+  // The praetorship was always crowded: ex-quaestors from the municipal families of Italy stand for it too.
+  if (office === 'praetor') { const crowd = Math.round(seats * 2.2); while (out.length < crowd) out.push(newManCandidate(s, office)); }
   return out;
 }
 
@@ -220,6 +224,12 @@ function newManCandidate(s: GameState, office: string): Person {
   if (office !== 'military_tribune' && chance(s, 0.7)) {
     p.offices.push({ office: 'military_tribune', year: addYears(s.year, -randInt(s, 4, 9)) });
     p.dignitas += 8;
+  }
+  if (office === 'praetor') {
+    // a municipal grandee: rich, ambitious, with a great house behind him
+    p.offices.push({ office: 'quaestor', year: addYears(s.year, -randInt(s, 6, 10)) });
+    p.dignitas += 120 + randInt(s, 0, 220);
+    p.ambition = Math.max(p.ambition, 0.6 + rand(s) * 0.4);
   }
   return p;
 }
@@ -239,6 +249,12 @@ export function projectRace(s: GameState, office: string): { name: string; score
     const p = s.people[id];
     return { id, name: shortName(p), score: candidateScore(s, p, office).total, isPlayer: false };
   });
+  // the praetorship draws ex-quaestors from Italy whom nobody in Rome yet knows (see npcCandidates)
+  if (office === 'praetor') {
+    const crowd = Math.round(seats * 2.2);
+    const est = rows.length ? Math.min(...rows.map((r) => r.score)) : 25;
+    for (let i = 0; rows.length < crowd; i++) rows.push({ id: `municipal_${i}`, name: 'An ex-quaestor from the towns of Italy', score: est, isPlayer: false });
+  }
   const pc = player(s);
   rows.push({ id: pc.id, name: shortName(pc), score: candidateScore(s, pc, office).total, isPlayer: true });
   rows.sort((a, b) => b.score - a.score);

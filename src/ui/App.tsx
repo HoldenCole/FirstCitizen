@@ -21,6 +21,9 @@ import { birthChristianChance } from '../engine/faithState';
 import { ElectionBoard, TriumphScene } from './scenes';
 import { Decisions, newDecisions } from './decisions';
 import { TooltipLayer } from './floating';
+import { CheatMenu } from './cheats';
+import { Tutorial, startTutorial, tutorialSeen } from './tutorial';
+import { cheatsUsed } from '../engine/cheats';
 
 const NAV: { id: Tab; name: string; ico: string }[] = [
   { id: 'overview', name: 'Overview', ico: '🏛' },
@@ -171,7 +174,9 @@ function NewGame({ onBack }: { onBack?: () => void }) {
           {onBack && <button class="btn" onClick={onBack}>Back</button>}
           <button class="btn primary" style={{ fontSize: 18, padding: '10px 28px' }} disabled={!nomen.trim()} onClick={() => {
             const nm = nomen.trim().replace(/^./, (c) => c.toUpperCase());
+            const firstGame = !tutorialSeen();
             store.setGame(createNewGame({ praenomen, nomen: nm, cognomen: cognomen.trim() || undefined, background: bg, difficulty: diff, traits, scenario: scen, faith: empire ? faith : undefined }));
+            if (firstGame) startTutorial();
           }}>Begin</button>
         </div>
         <p class="small muted" style={{ textAlign: 'center', marginTop: 14 }}>An original game inspired by Roman life-sims and grand strategy. Historical families; fictional individuals.</p>
@@ -221,7 +226,7 @@ function GameScreen({ s }: { s: GameState }) {
       <div class="body">
         <nav class="nav">
           {NAV.map((n) => (
-            <button class={st.tab === n.id ? 'active' : ''} onClick={() => st.setTab(n.id)} key={n.id}>
+            <button class={st.tab === n.id ? 'active' : ''} data-tab={n.id} onClick={() => st.setTab(n.id)} key={n.id}>
               <span class="ico">{n.ico}</span>{n.name}
               {badges[n.id] ? <span class="badge">{badges[n.id]}</span> : null}
             </button>
@@ -253,6 +258,7 @@ function GameScreen({ s }: { s: GameState }) {
       )}
       {s.gameOver && <GameOver s={s} />}
       {menu && <GameMenu s={s} onClose={() => setMenu(false)} />}
+      <Tutorial s={s} />
     </div>
   );
 }
@@ -311,6 +317,7 @@ function GameOver({ s }: { s: GameState }) {
       <div class="text">{s.gameOver!.reason}</div>
       <div class="card">
         <div><b>Legacy score: {legacyScore(s).toLocaleString()}</b></div>
+        {cheatsUsed(s) > 0 && <div class="small muted">🎲 Cheats were used in this game ({cheatsUsed(s)}).</div>}
         <div class="small">Generations: {s.player.generation} · Triumphs: {s.player.triumphs} · Laws carried: {s.stats.lawsPassed} · Years played: {Math.round(s.stats.monthsPlayed / 12)}</div>
         <ul class="small">{s.player.houseHistory.slice(-12).map((h, i) => <li key={i}>{h}</li>)}</ul>
       </div>
@@ -321,6 +328,8 @@ function GameOver({ s }: { s: GameState }) {
 
 function GameMenu({ s, onClose }: { s: GameState; onClose: () => void }) {
   const [code, setCode] = useState('');
+  const [cheats, setCheats] = useState(false);
+  if (cheats) return <CheatMenu s={s} onClose={() => { setCheats(false); onClose(); }} />;
   return (
     <Modal onClose={onClose}>
       <h2>Menu</h2>
@@ -329,10 +338,12 @@ function GameMenu({ s, onClose }: { s: GameState; onClose: () => void }) {
         {code && <textarea readOnly value={code} style={{ width: '100%', height: 90, fontSize: 11 }} onFocus={(e) => (e.target as HTMLTextAreaElement).select()} />}
         <ImportButton />
         <button class="btn" onClick={() => { store.setTab('help'); onClose(); }}>How to play</button>
+        <button class="btn" onClick={() => { startTutorial(); onClose(); }}>Tutorial</button>
+        <button class="btn" onClick={() => setCheats(true)}>Cheats{cheatsUsed(s) ? ` (used ${cheatsUsed(s)})` : ''}</button>
         <button class="btn" onClick={() => { if (confirm('Abandon this game and start a new one? Your autosave will be lost.')) { clearSave(); store.setGame(undefined); } }}>New game</button>
         <button class="btn primary" onClick={onClose}>Return to Rome</button>
       </div>
-      <p class="small muted" style={{ marginTop: 12 }}>Seed {s.seed} · Save version {s.version}</p>
+      <p class="small muted" style={{ marginTop: 12 }}>Seed {s.seed} · Save version {s.version}{cheatsUsed(s) ? ' · Cheats used' : ''}</p>
     </Modal>
   );
 }

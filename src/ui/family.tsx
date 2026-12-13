@@ -288,6 +288,8 @@ export function Help() {
         <p>Holding the quaestorship makes you a senator for life. Each month a motion comes before the House. Speak (choosing your argument to sway particular factions), lobby with influence, filibuster, or — as tribune — veto. Then vote. As consul, praetor or tribune you may propose your own laws. Laws change the Republic: unrest, grain, the treasury, stability.</p>
         <h3>Family</h3>
         <p>Marry to gain a dowry and an allied house. Have sons — or adopt one — so that when you die, you continue as your heir. Educate your children. A house with no heir ends the game.</p>
+        <h3>Tutorial and cheats</h3>
+        <p>The <b>☰ menu</b> (click FIRST CITIZEN at the top) can replay the <b>tutorial</b>, a two-minute guided first month. It also has <b>cheats</b>: money, skills, a past office to skip ahead on the ladder, becoming Princeps, skipping a year. A game that uses cheats is marked as cheated, in the menu and on its final legacy.</p>
         <h3>Courts</h3>
         <p>Pleading cases is how young Romans make their name. Prosecuting a senator can make you famous — or give you a mortal enemy. Governors who plunder their provinces, and candidates who bribe, risk prosecution themselves.</p>
         <h3>The fall of the Republic</h3>
