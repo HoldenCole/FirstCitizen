@@ -1,3 +1,4 @@
+import { trialBonus } from './education';
 import type { GameState, Person, Trial } from './types';
 import { clamp, rand } from './rng';
 import { addOpinion, addRelation, addYears, lawEnacted, log, newId, player, shortName, stat, addStanding, kinSenators } from './util';
@@ -32,6 +33,7 @@ export function trialChance(s: GameState, approach: 'self' | 'advocate' | 'bribe
   // senatorial juries protect senators
   if (lawEnacted(s, 'lex_judiciaria_senatus')) p += t.playerRole === 'defendant' ? 0.12 : -0.12;
   if (approach === 'bribe') p += 0.22;
+  p += trialBonus(s); // the law, and the masters of Rhodes (engine/education.ts)
   if (pc.traits.includes('honest') && t.playerRole === 'defendant') p += 0.05;
   // kinsmen by marriage on the jury benches
   p += Math.min(0.12, kinSenators(s).length * 0.03);

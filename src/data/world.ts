@@ -73,17 +73,30 @@ export interface PropertyType {
   dignitas: number; // prestige from owning
   requiresRank?: number;
   max?: number;
+  /** the market price its income follows (data/trades.ts); `inverse`: it buys that commodity, so dear is bad */
+  commodity?: 'grain' | 'wine' | 'oil';
+  inverse?: boolean;
+  /** land a gentleman farmer improves (CALLINGS.agricola) */
+  rural?: boolean;
+  /** a senator is not supposed to own it (a ship, a gladiator school): dignitas falls a little each year */
+  sordid?: boolean;
 }
 
 export const PROPERTY_TYPES: Record<string, PropertyType> = {
-  farm: { id: 'farm', name: 'Farmstead', desc: 'A modest farm in Latium worked by tenants. Steady and safe.', cost: 15_000, income: 170, variance: 0.3, upkeep: 20, risk: 0.003, dignitas: 1 },
+  farm: { id: 'farm', name: 'Farmstead', desc: 'A modest farm in Latium worked by tenants. Steady and safe.', cost: 15_000, income: 170, variance: 0.3, upkeep: 20, risk: 0.003, dignitas: 1, commodity: 'grain', rural: true },
+  bakery: { id: 'bakery', name: 'Bakery', desc: 'Millstones turned by donkeys, ovens going before dawn. Bread sells whatever it costs, so cheap grain is your profit.', cost: 18_000, income: 230, variance: 0.25, upkeep: 30, risk: 0.006, dignitas: 0, commodity: 'grain', inverse: true },
   insula: { id: 'insula', name: 'Insula', desc: 'A tenement block in the Subura. Good rents — and a fire risk.', cost: 30_000, income: 420, variance: 0.15, upkeep: 60, risk: 0.012, dignitas: 0 },
   workshop: { id: 'workshop', name: 'Workshop', desc: 'Potters and fullers run by a shrewd freedman.', cost: 22_000, income: 290, variance: 0.4, upkeep: 30, risk: 0.005, dignitas: 0 },
-  vineyard: { id: 'vineyard', name: 'Vineyard', desc: 'Campanian vines. Lucrative in a good year, ruinous in a bad one.', cost: 50_000, income: 700, variance: 0.7, upkeep: 90, risk: 0.006, dignitas: 2 },
-  ship: { id: 'ship', name: 'Trading Venture', desc: 'Shares in a merchant ship. Senators are forbidden such trade — officially.', cost: 40_000, income: 650, variance: 1.0, upkeep: 40, risk: 0.02, dignitas: -1 },
+  olive: { id: 'olive', name: 'Olive Grove', desc: 'Old trees in Sabine country. Oil for lamps, kitchens and the baths; the trees outlive you.', cost: 35_000, income: 430, variance: 0.35, upkeep: 50, risk: 0.003, dignitas: 2, commodity: 'oil', rural: true },
+  vineyard: { id: 'vineyard', name: 'Vineyard', desc: 'Campanian vines. Lucrative in a good year, ruinous in a bad one.', cost: 50_000, income: 700, variance: 0.7, upkeep: 90, risk: 0.006, dignitas: 2, commodity: 'wine', rural: true },
+  ship: { id: 'ship', name: 'Trading Venture', desc: 'Shares in a merchant ship. Senators are forbidden such trade — officially.', cost: 40_000, income: 650, variance: 1.0, upkeep: 40, risk: 0.02, dignitas: -1, sordid: true },
+  horrea: { id: 'horrea', name: 'Warehouses', desc: 'Storehouses by the Tiber wharves. Merchants rent the space; you store your own cargoes for nothing.', cost: 70_000, income: 820, variance: 0.2, upkeep: 90, risk: 0.006, dignitas: 0 },
+  baths: { id: 'baths', name: 'Bathhouse', desc: 'A neighbourhood bath with a hot room and a cold plunge. A quarter-as a visit, and all of Rome bathes every day.', cost: 60_000, income: 720, variance: 0.2, upkeep: 110, risk: 0.01, dignitas: 1 },
+  brickworks: { id: 'brickworks', name: 'Brickworks', desc: 'Clay pits and kilns up the Tiber, stamping your name on every brick. Even senators own these.', cost: 90_000, income: 1050, variance: 0.3, upkeep: 120, risk: 0.004, dignitas: 1 },
+  ludus: { id: 'ludus', name: 'Gladiator School', desc: 'Buy, train and hire out fighters for funeral games and shows. Huge profits, and a smell that never leaves you.', cost: 140_000, income: 1900, variance: 0.6, upkeep: 300, risk: 0.012, dignitas: -4, sordid: true, max: 1 },
   villa: { id: 'villa', name: 'Seaside Villa', desc: 'A luxurious retreat on the Bay of Naples. Costly; restful; impressive.', cost: 120_000, income: 0, variance: 0, upkeep: 250, risk: 0.002, dignitas: 8, max: 2 },
   domus: { id: 'domus', name: 'Domus on the Palatine', desc: 'A grand townhouse near the Forum, full of ancestor masks. Receive clients in style.', cost: 250_000, income: 0, variance: 0, upkeep: 400, risk: 0.003, dignitas: 15, max: 1 },
-  latifundium: { id: 'latifundium', name: 'Latifundium', desc: 'A vast slave-worked estate in the south. Enormous profits; restless slaves.', cost: 180_000, income: 2400, variance: 0.35, upkeep: 300, risk: 0.008, dignitas: 4, requiresRank: 1 },
+  latifundium: { id: 'latifundium', name: 'Latifundium', desc: 'A vast slave-worked estate in the south. Enormous profits; restless slaves.', cost: 180_000, income: 2400, variance: 0.35, upkeep: 300, risk: 0.008, dignitas: 4, requiresRank: 1, commodity: 'grain', rural: true },
   mine: { id: 'mine', name: 'Mining Contract', desc: 'A share in the Spanish silver mines, through a company of publicani.', cost: 300_000, income: 4200, variance: 0.5, upkeep: 400, risk: 0.01, dignitas: 2, requiresRank: 1 },
 };
 

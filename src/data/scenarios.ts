@@ -37,7 +37,7 @@ export interface Scenario {
 
 export interface RulerDef { praenomen: string; nomen: string; cognomen: string; age: number; stats: Stats; traits: string[]; health?: number; dignitas?: number; /** data/contemporaries.ts key, for his historical death */ hist?: string }
 
-export const TRAJAN: RulerDef = { praenomen: 'Marcus', nomen: 'Ulpius', cognomen: 'Traianus', age: 45, stats: { oratory: 9, martial: 16, intrigue: 9, stewardship: 12, learning: 8 }, traits: ['brave', 'honest', 'veteran'], health: 85 };
+export const TRAJAN: RulerDef = { praenomen: 'Marcus', nomen: 'Ulpius', cognomen: 'Traianus', age: 45, stats: { oratory: 9, martial: 16, intrigue: 9, stewardship: 12, learning: 8 }, traits: ['brave', 'honest', 'veteran'], health: 85, hist: 'trajan_f' };
 
 
 const REPUBLIC: Background[] = ['heir', 'patrician', 'nobilis', 'novus', 'plebs', 'miles', 'socius'];

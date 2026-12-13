@@ -1,5 +1,8 @@
 import { Atrium, ForumView } from './scenes';
 import { warStory } from './province';
+import { COURSES } from '../data/schools';
+import { CALLINGS } from '../data/trades';
+import { callingRank } from '../engine/commerce';
 import { RivalHouses } from './rivals';
 import { ROLES, household, isVestal, schoolStage } from '../engine/householdState';
 import { WorldMap } from './map';
@@ -95,6 +98,7 @@ function PersonCard({ s, p, me, onMatch }: { s: GameState; p: Person; me?: boole
           <div><b>{fullName(p)}</b> · {a}</div>
           {isVestal(s, p) && <span class="tag gold" data-tip="A Vestal Virgin keeps the sacred fire for thirty years and cannot marry. She can intercede for you (Actions → Social).">Vestal Virgin</span>}
           {!me && schoolStage(s, p) && <div class="small muted">Schooling: {schoolStage(s, p)}</div>}
+          {me && <div class="small muted" data-tip="The ladder of learning: Actions → Self & Household → Enrol in a Course.">Learning: {(s.player.diplomas ?? []).map((d) => COURSES[d]?.name).filter(Boolean).join(', ') || 'none — you cannot read'}{s.player.schooling ? ` · studying ${COURSES[s.player.schooling.course].name} (${s.player.schooling.months}/${COURSES[s.player.schooling.course].months})` : ''}{s.player.calling ? ` · ${CALLINGS[s.player.calling.id].ranks[callingRank(s.player.calling.xp)]}` : ''}</div>}
           <div class="small muted">{me ? 'Head of the house (you)' : relationLabel(s, p)}{p.spouseId && s.people[p.spouseId] ? ` · married to ${fullName(s.people[p.spouseId])}` : ''}</div>
           <Traits p={p} />
         </div>

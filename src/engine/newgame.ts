@@ -11,7 +11,8 @@ import { enlist } from './soldierState';
 import { initReligion } from './religionState';
 import { HIST_WARS } from '../data/histwars';
 import { OFFICES } from '../data/offices';
-import { figuresFor } from '../data/contemporaries';
+import { figuresFor, LATER_LISTS } from '../data/contemporaries';
+import { startingDiplomas } from './education';
 import { remember } from './rivalState';
 
 export const SAVE_VERSION = 11;
@@ -311,6 +312,8 @@ export function createNewGame(opts: NewGameOptions): GameState {
   for (const t of bg.properties) {
     p.properties.push({ id: newId(s, 'pr'), type: t, name: '', condition: 80, boughtYear: s.year });
   }
+  // the rich have schooled their sons; the poor learned what they could (engine/education.ts)
+  p.diplomas = bg.money >= 5000 ? ['letters', 'grammar'] : startingDiplomas(s).filter((d) => d === 'letters');
   if (opts.difficulty === 'easy') p.money = Math.round(p.money * 1.5) + 5000;
   if (opts.difficulty === 'hard') p.money = Math.round(p.money * 0.6);
 
@@ -424,7 +427,7 @@ function makeFather(s: GameState, fam: Family, pc: Person, mother: Person, facti
 export function seatLaterFigures(s: GameState): void {
   const start = SCENARIO_BY_ID[s.sflags.scenario ?? '']?.year;
   if (start === undefined) return;
-  for (const sc of SCENARIOS) {
+  for (const sc of LATER_LISTS(SCENARIOS)) {
     if (sc.year <= start || sc.year - 1 > s.year || s.flags[`seated_${sc.id}`]) continue; // a year early, so they can stand in that summer's elections
     s.flags[`seated_${sc.id}`] = 1;
     const n = seatContemporaries(s, sc.id, true);

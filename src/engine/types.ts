@@ -74,6 +74,24 @@ export interface Property {
   name: string;
   condition: number; // 0-100
   boughtYear: number;
+  /** improvements made (engine/commerce.ts): each adds a third to its income */
+  level?: number;
+}
+
+/** A trade or profession practised month by month (data/trades.ts CALLINGS). */
+export interface Calling {
+  id: string;
+  xp: number;
+  since: number;
+}
+
+/** A cargo or contract financed and waited on (data/trades.ts VENTURES). */
+export interface Venture {
+  kind: string;
+  stake: number;
+  /** absolute month it comes home */
+  due: number;
+  odds: number;
 }
 
 export interface Candidacy {
@@ -408,6 +426,13 @@ export interface PlayerState {
   decisionsSeen?: string[];
   /** skilled slaves and freedmen of the household (engine/householdState.ts) */
   household?: Servant[];
+  /** your trade or profession (engine/commerce.ts) */
+  calling?: Calling;
+  ventures?: Venture[];
+  /** courses finished (data/schools.ts) */
+  diplomas?: string[];
+  /** the course you are studying, and months done */
+  schooling?: { course: string; months: number };
 }
 
 export interface GameState {

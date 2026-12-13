@@ -97,8 +97,17 @@ The provinces become a second ladder beside the one in Rome. A Roman could rise 
 - [ ] Female heirs
 - [x] Children's schooling stages (litterator, grammaticus, rhetor), Greek tutors, and coming-of-age choices (the forum, a general's staff, or Athens and Rhodes)
 - [x] Freedmen and slaves as managers: bailiff, steward, doctor, secretary and tutor with real effects; manumission; theft, runaways and freedmen who prosper
-- [ ] Villas and estates that grow, specialise and appear as places
+- [ ] Villas and estates that appear as places
+- [x] Estates that grow: each property can be improved twice (+⅓ income each); six new kinds (bakery, olive grove, warehouses, bathhouse, brickworks, gladiator school)
 - [ ] Alternative starts: a merchant's path (the legionary's path is in Phase 8)
+
+## Phase 17 — Making a living, and learning (v1.1)
+- [x] **Callings:** nine trades and professions with five ranks each (advocate, jurist, gentleman farmer, clerk of the Treasury, teacher, merchant, banker, contractor, tax-farmer). Experience comes from a month's work; a senator hands a trade to a freedman at 40% pay; a personal calling pays nothing while you are away
+- [x] **Ventures:** finance a cargo or contract (Sicilian grain, wine for Gaul, Spanish oil, British tin, Egyptian grain, pepper and silk, Baltic amber, army supply, Asia's taxes) and wait for it to come home, with stated odds; no ship sails in winter; a senator in trade loses face
+- [x] **Markets:** grain, wine and oil prices that follow the harvest and the grain supply; farms, vineyards and groves sell at them, bakeries buy at them, cargoes return at them
+- [x] **The education ladder:** letters → grammar → rhetoric, then specialisations: the civil law, one of the four schools of Athens (Stoa, Garden, Academy, Lyceum), the masters of Rhodes, the art of war, agronomy, medicine, sacred law. Each finished course raises skills for good and leaves a lasting effect on speeches, trials, battles, estates, health or the priestly colleges
+- [ ] Children's specialisations chosen from the same ladder; an heir who inherits his father's business
+- [ ] Market shocks from wars and famines as events; a merchant's start
 
 ## Phase 6 — Polish and replayability
 - [x] Honours of the house (17 achievements)
@@ -161,7 +170,8 @@ Rome over four centuries, and who you can be in it. Rags to riches first; heirs 
 - [x] **Scripted history beats** keep the great turns on their dates whatever the player does: the Lex Julia (90 BC), Sulla's march, Cinna's terror, the Colline Gate and the proscriptions, Sulla's laws and abdication (91–79 BC); the Catilinarian debate (63 BC); Galba, Otho, Vitellius, Vespasian, the fall of Jerusalem, Vesuvius and Domitian (AD 68–81); the tetrarchy's abdications and the Milvian Bridge
 - [x] **History moves on:** a game that runs past a later start date gains that age's famous men (Marius and Sulla arrive in 92 BC, Caesar, Pompey and Cicero in 64 BC), with the careers history gave them; biographies give way to what each man has done in your game
 - [x] The Sertorian War (80–72 BC) and the Batavian Revolt (AD 69–70)
-- [ ] Famous men for the gap between start dates (Marius' consulships of 107–100 BC; Augustus' generation for a game begun in 63 BC)
+- [x] **Interludes:** famous men for the years between start dates (data/interludes.ts): Flamininus and Aemilius Paullus (200 BC); Galba and Mummius (165); Marius, Sulla, Metellus Numidicus, Saturninus, Glaucia and Catulus (116); Octavius, Agrippa and Maecenas (47); Tiberius, Germanicus, Sejanus, Claudius, Caligula, Seneca, Corbulo, Nero; Domitian, Nerva and Trajan (AD 90); the Antonines and Severans; the Illyrian emperors
+- [x] **The historical line of emperors:** when the throne falls empty, it goes to the man history crowned about then, if he is alive and free (Trajan → Hadrian → Antoninus → Marcus; Decius → Gallus → Valerian → Gallienus → Claudius; Domitian → Nerva → Trajan; Caesar's heir is Octavius). Otherwise his house, then the strongest general
 - [ ] The consuls of AD 70 (Vespasian and Titus) and other emperors' consulships
 
 ## Phase 13 — Religion II: the Christian Empire (expansion)

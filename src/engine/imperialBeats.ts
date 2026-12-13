@@ -103,6 +103,7 @@ export function flavianBeats(s: GameState): void {
       dom = makePerson(s, { familyId: titus.familyId, gender: 'm', birthYear: 51, birthMonth: 9, nomen: 'Flavius', cognomen: 'Domitianus', praenomen: 'Titus', faction: 'moderates', dignitas: 400 });
       dom.senator = true;
     }
+    if (dom) dom.hist = 'domitian';
     if (titus) killPerson(s, titus, ', of a fever at the family villa near Reate, after two years in which he lost, he said, only one day');
     if (dom) crown(s, dom);
     log(s, `Titus is dead, after two years of a reign everyone loved. ${dom ? `His brother ${shortName(dom)} is hailed by the Praetorians before the body is cold.` : ''}`, 'politics');

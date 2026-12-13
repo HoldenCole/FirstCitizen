@@ -16,6 +16,8 @@
 - **Event:** add to `EVENTS` in `engine/events.ts` (or `eraEvents.ts`). Random events need `weight(s)` (0 = ineligible) and `cooldown`. Context values go in `ctx` (fill them in `pickRandomEvent`). Use `valid` if the premise can vanish while pending.
 - **Action:** add to `ACTIONS` in `engine/actions.ts` (or push from `eraActions.ts`). Use `visible` to hide, `blocked` to explain why it is disabled, `arg` for target pickers.
 - **Law:** add to `LAWS` in `data/laws.ts` with faction `stance`, `plebs`, `onEnact`/`monthly` world deltas and an `effectsText`.
+- **Famous man:** start-date lists are in `data/contemporaries.ts`; men between start dates go in `data/interludes.ts` (`INTERLUDES` gives the seat year). Keys must be unique across all lists. `reign` makes him the heir when the throne falls empty near that year.
+- **Calling / venture / course:** `CALLINGS` and `VENTURES` in `data/trades.ts` (run by `engine/commerce.ts`); `COURSES` in `data/schools.ts` (run by `engine/education.ts`, whose small helpers feed each course's lasting effect into the system it touches).
 
 ## Balance
 After gameplay changes run `npm run sim` and compare with the table in `docs/PLAYTESTING.md`. Healthy targets (careerist bot, 60 years): ~90% reach quaestor, ~60-80% praetor, ~40-65% consul around age 42; some elections lost; stability drifts into crisis over decades in some but not all games; becoming Princeps is rare and earned.

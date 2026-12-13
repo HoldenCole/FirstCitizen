@@ -5,6 +5,9 @@ import type { GameState } from '../engine/types';
 import { createNewGame } from '../engine/newgame';
 import { endMonth } from '../engine/turn';
 import { ACTIONS, actionBlocked, buyProperty, canBuyProperty, declareCandidacy, performAction } from '../engine/actions';
+import { VENTURES } from '../data/trades';
+import { courseBlocked } from '../engine/education';
+import { callingBlocked, ventureAvailable, ventureBlocked, ventureOdds, ventureReturn } from '../engine/commerce';
 import { EVENTS, cleanPending, resolveEvent } from '../engine/events';
 import { eligibility, projectedWinChance } from '../engine/elections';
 import { DECLARE_BY_MONTH, ELECTED_OFFICES, OFFICES } from '../data/offices';
@@ -169,8 +172,9 @@ export function botMonth(s: GameState, persona: Persona): void {
     }
     const plan = planFor(s, persona);
     let done = false;
-    for (const id of plan) {
-      if (tryAct(s, id)) {
+    for (const entry of plan) {
+      const [id, arg] = entry.split(':');
+      if (tryAct(s, id, arg)) {
         done = true;
         break;
       }
@@ -230,14 +234,41 @@ function planFor(s: GameState, persona: Persona): string[] {
   base.push('praetor_edict', 'censor_princeps', 'censor_contracts');
   if (s.world.wars.length) base.push('consul_levy');
   base.push('serve_legions', 'audit_treasury', 'grain_supply', 'hold_court');
+  // schooling: a course at a time, in the order a man of this kind would choose
+  if (p.schooling) base.push('attend_course');
+  else if (p.money > 5_000 && age(s, pc) < 45 && (s.stats.monthsPlayed % 6) === 3) {
+    const want = (persona === 'warlord' ? ['letters', 'war', 'grammar', 'rhetoric'] : persona === 'merchant' ? ['letters', 'agronomy', 'grammar', 'philosophy_lyceum'] : ['letters', 'grammar', 'rhetoric', 'rhodes', 'law', 'philosophy_academy'])
+      .find((c) => !courseBlocked(s, c));
+    if (want) base.push(`enrol_course:${want}`);
+  }
+  // a trade or profession, and (for the merchant) cargoes
+  const want = botCalling(s, persona);
+  if (want && !p.calling && !callingBlocked(s, want)) base.push(`take_calling:${want}`);
+  if (persona === 'merchant') {
+    const v = Object.values(VENTURES).filter((x) => ventureAvailable(s, x.id) && !ventureBlocked(s, x.id) && p.money > x.stake * 3)
+      .sort((a, b) => ventureOdds(s, b.id) * ventureReturn(s, b.id, b.stake) / b.stake - ventureOdds(s, a.id) * ventureReturn(s, a.id, a.stake) / a.stake)[0];
+    if (v && ventureOdds(s, v.id) * ventureReturn(s, v.id, v.stake) > v.stake * 1.1) base.push(`finance_venture:${v.id}`);
+    base.push('practise_calling');
+  }
   if (persona === 'demagogue') base.push('rouse_plebs', 'speech_rostra', 'study_rhetoric', 'private_games', 'patronage');
   if (persona === 'careerist') base.push('spouse_salon', 'plead_case', 'study_rhetoric', 'banquet', 'patronage', 'speech_rostra');
   if (persona === 'merchant') base.push('spouse_salon', 'manage_estates', 'banquet', 'patronage', 'plead_case');
   if (persona === 'warlord') base.push('train_arms', 'plead_case', 'speech_rostra', 'study_rhetoric');
   if (rankOf(s, pc) >= 3 && p.money > 1_500_000) base.push('endow_building');
   if (pc.senator && p.money > (persona === 'merchant' ? 400_000 : 2_000_000)) base.unshift('lend_senators');
-  base.push('study_philosophy', 'rest');
+  base.push('practise_calling', 'study_philosophy', 'rest');
   return base;
+}
+
+/** The calling a bot would take up (none for a soldier, or a warlord with no land). */
+function botCalling(s: GameState, persona: Persona): string | undefined {
+  const pc = player(s);
+  if (s.player.soldier || persona === 'random') return undefined;
+  const rural = s.player.properties.some((x) => PROPERTY_TYPES[x.type].rural);
+  if (persona === 'merchant') return !pc.senator && pc.stats.stewardship >= 5 ? 'negotiator' : rural ? 'agricola' : undefined;
+  if (persona === 'warlord') return rural ? 'agricola' : undefined;
+  if (pc.stats.oratory >= 6) return 'advocate';
+  return !pc.senator && pc.stats.learning >= 4 ? 'scriba' : rural ? 'agricola' : undefined;
 }
 
 export interface SimResult {

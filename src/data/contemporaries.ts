@@ -5,6 +5,7 @@
 // death history recorded; it comes with high odds, not certainty.
 import type { Faction, GameState, Person } from '../engine/types';
 import { addYears } from '../engine/util';
+import { INTERLUDES, INTERLUDE_FIGURES } from './interludes';
 
 export type Career = [office: string, year: number][];
 
@@ -31,6 +32,8 @@ export interface Figure {
   scripted?: boolean;
   /** a churchman, not a magistrate */
   cleric?: boolean;
+  /** the year history made him Princeps: when the throne falls empty near then, it goes to him (engine/era.ts) */
+  reign?: number;
 }
 
 export const CONTEMPORARIES: Record<string, Figure[]> = {
@@ -139,7 +142,7 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
       bio: 'Prefect of the Praetorian Guard, the son of an exile, who trained horses before he trained informers. He will desert Nero in his last hours.', dies: 69, death: 'by his own hand, cutting his throat with a razor among his concubines, on Otho\'s order', house: { patrician: false, prestige: 5, wealth: 600_000 } },
   ],
   trajan: [
-    { key: 'hadrian', praenomen: 'Publius', nomen: 'Aelius', cognomen: 'Hadrianus', born: 76, faction: 'moderates', stats: [14, 13, 13, 14, 17], traits: ['ambitious', 'deceitful'],
+    { key: 'hadrian', reign: 117, praenomen: 'Publius', nomen: 'Aelius', cognomen: 'Hadrianus', born: 76, faction: 'moderates', stats: [14, 13, 13, 14, 17], traits: ['ambitious', 'deceitful'],
       bio: 'Trajan\'s cousin and ward, twenty-one, who rode to Germany to bring him the news of his accession. A Greekling, they call him, for his beard and his poetry.', held: [['military_tribune', 95]], fate: [['quaestor', 101], ['tribune_plebs', 105], ['praetor', 106], ['consul', 108]], dies: 138, house: { patrician: false, prestige: 30, wealth: 900_000 } },
     { key: 'pliny', praenomen: 'Gaius', nomen: 'Plinius', cognomen: 'Caecilius Secundus', born: 61, faction: 'moderates', stats: [16, 5, 7, 13, 16], traits: ['honest', 'craven'],
       bio: 'The Elder Pliny\'s nephew, a careful advocate in the Centumviral court, writing polished letters he means to publish.', held: [['quaestor', 89], ['tribune_plebs', 91], ['praetor', 93]], fate: [['consul', 100]], dies: 113, death: 'in Bithynia, as Trajan\'s special legate, after asking him what to do about the Christians', house: { patrician: false, prestige: 15, wealth: 1_000_000 } },
@@ -159,11 +162,11 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
       bio: 'The Princeps, a senator from Pannonia who wants the old gods back.', dies: 251, death: 'killed with his son in a Gothic ambush in the marshes at Abritus, the first emperor to die fighting a foreign enemy' },
     { key: 'etruscus', praenomen: 'Quintus', nomen: 'Herennius', cognomen: 'Etruscus', born: 227, faction: 'optimates', stats: [8, 10, 6, 7, 7], traits: ['brave'],
       bio: 'Decius\' elder son, made Caesar and sent ahead to the Danube.', dies: 251, death: 'killed by a Gothic arrow at Abritus, before his father\'s eyes', house: { patrician: false, prestige: 40, wealth: 500_000 } },
-    { key: 'gallus', praenomen: 'Gaius', nomen: 'Vibius', cognomen: 'Trebonianus Gallus', born: 206, faction: 'moderates', stats: [9, 11, 11, 8, 7], traits: ['ambitious', 'deceitful'],
+    { key: 'gallus', reign: 251, praenomen: 'Gaius', nomen: 'Vibius', cognomen: 'Trebonianus Gallus', born: 206, faction: 'moderates', stats: [9, 11, 11, 8, 7], traits: ['ambitious', 'deceitful'],
       bio: 'Governor of Moesia on the Danube front. Some will say he betrayed his emperor at Abritus.', held: [['consul', 245]], dies: 253, death: 'murdered by his own soldiers at Interamna', house: { patrician: false, prestige: 20, wealth: 300_000 } },
-    { key: 'valerian', praenomen: 'Publius', nomen: 'Licinius', cognomen: 'Valerianus', born: 199, faction: 'optimates', stats: [11, 10, 8, 11, 10], traits: ['pious', 'stoic'],
+    { key: 'valerian', reign: 253, praenomen: 'Publius', nomen: 'Licinius', cognomen: 'Valerianus', born: 199, faction: 'optimates', stats: [11, 10, 8, 11, 10], traits: ['pious', 'stoic'],
       bio: 'An old consular of the best family, whom Decius wants to make censor. He will be emperor, and will die a prisoner of the Persians, used as a footstool.', held: [['consul', 238]], dies: 260, death: 'a prisoner of the Persian king Shapur, after being taken under a flag of truce at Edessa' },
-    { key: 'gallienus', praenomen: 'Publius', nomen: 'Licinius', cognomen: 'Egnatius Gallienus', born: 218, faction: 'moderates', stats: [12, 13, 10, 10, 14], traits: ['scholarly', 'brave'],
+    { key: 'gallienus', reign: 260, praenomen: 'Publius', nomen: 'Licinius', cognomen: 'Egnatius Gallienus', born: 218, faction: 'moderates', stats: [12, 13, 10, 10, 14], traits: ['scholarly', 'brave'],
       bio: 'Valerian\'s son, a friend of philosophers, who will end the persecution and fight on every frontier at once.', dies: 268 },
     { key: 'cyprian', cleric: true, praenomen: 'Thascius', nomen: 'Caecilius', cognomen: 'Cyprianus', born: 210, faction: 'moderates', stats: [16, 2, 10, 13, 16], traits: ['honest', 'charismatic'],
       bio: 'Bishop of Carthage, a rich rhetor converted in middle age. He has gone into hiding to run his church from outside the city.', dies: 258, death: 'beheaded at Carthage under Valerian, the first bishop of Africa to die a martyr', house: { patrician: false, prestige: 15, wealth: 400_000 } },
@@ -198,14 +201,20 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
   ],
 };
 
-export const figuresFor = (scenario: string): Figure[] => CONTEMPORARIES[scenario] ?? [];
+const INDEX: Record<string, Figure> = Object.fromEntries([...Object.values(CONTEMPORARIES), ...Object.values(INTERLUDE_FIGURES)].flat().map((f) => [f.key, f]));
 
-const INDEX: Record<string, Figure> = Object.fromEntries(Object.values(CONTEMPORARIES).flat().map((f) => [f.key, f]));
+/** A start date's famous men, or an interlude's (data/interludes.ts), with the men it seats early. */
+export const figuresFor = (id: string): Figure[] => [...(CONTEMPORARIES[id] ?? INTERLUDE_FIGURES[id] ?? []), ...(INTERLUDES[id]?.early ?? []).map((k) => INDEX[k]).filter(Boolean)];
+/** Every list of famous men after the start date, in the order history brings them forward. */
+export const LATER_LISTS = (scenarioYears: { id: string; year: number }[]): { id: string; year: number }[] =>
+  [...scenarioYears, ...Object.entries(INTERLUDES).map(([id, i]) => ({ id, year: i.year }))].sort((a, b) => a.year - b.year);
 
 export const figureOf = (p: Person | undefined): Figure | undefined => (p?.hist ? INDEX[p.hist] : undefined);
 /** The scenario (and so the year) a figure's bio was written for: the first list he appears in. */
 const BIO_SCENARIO: Record<string, string> = {};
-for (const [sc, list] of Object.entries(CONTEMPORARIES)) for (const f of list) BIO_SCENARIO[f.key] ??= sc;
+for (const [sc, list] of [...Object.entries(CONTEMPORARIES), ...Object.entries(INTERLUDE_FIGURES)]) for (const f of list) BIO_SCENARIO[f.key] ??= sc;
+/** The year an interlude's bios were written for. */
+export const interludeYear = (id: string): number | undefined => INTERLUDES[id]?.year;
 export const bioScenarioOf = (key: string): string | undefined => BIO_SCENARIO[key];
 
 /** True if history gave this man this office in the year after an election held in `electionYear`. */
@@ -220,6 +229,6 @@ export function fameMortality(s: GameState, p: Person): number {
   if (!f) return 1;
   if (f.dies !== undefined && s.year >= f.dies) return 1;
   // a ruler, or a man with offices still ahead of him in history, lives to see them
-  if (f.ruler || f.scripted || f.fate?.some(([, y]) => y >= s.year)) return 0;
+  if (f.ruler || f.scripted || (f.reign !== undefined && f.reign >= s.year) || f.fate?.some(([, y]) => y >= s.year)) return 0;
   return f.dies === undefined ? 1 : 0.35;
 }

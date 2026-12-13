@@ -1,3 +1,4 @@
+import { eduCapacity } from './education';
 import { pruneDead } from './prune';
 import { seatLaterFigures } from './newgame';
 import type { GameState } from './types';
@@ -43,6 +44,7 @@ import { decisionsMonthly } from './decisions';
 import { moreDecisionsMonthly } from './decisionsMore';
 import { patronIncome, policyStability } from './faithState';
 import { capacityBonus, incomeBonus, servantUpkeep, upkeepFactor } from './householdState';
+import { callingMonthly, marketMonthly, propertyFactor, sordidYearly, venturesMonthly } from './commerce';
 
 export interface MonthReport {
   income: number;
@@ -55,8 +57,10 @@ export function propertyCapacity(s: GameState): number {
   let cap = 2 + Math.floor(stat(pc, 'stewardship') / 3);
   const sp = pc.spouseId ? s.people[pc.spouseId] : undefined;
   if (sp) cap += Math.floor(stat(sp, 'stewardship') / 5);
-  return cap + capacityBonus(s);
+  return cap + capacityBonus(s) + eduCapacity(s);
 }
+
+const DISASTERS: Record<string, string> = { insula: 'fire', ship: 'storm', vineyard: 'blight', olive: 'frost', bakery: 'fire', baths: 'the furnace explodes', ludus: 'a breakout', horrea: 'flood', mine: 'a collapse', brickworks: 'a kiln collapses' };
 
 /** Monthly finances. Returns income/upkeep for the report. */
 export function economy(s: GameState): MonthReport {
@@ -69,13 +73,13 @@ export function economy(s: GameState): MonthReport {
     const eff = pr.condition / 100;
     let inc = t.income * eff * (1 + (rand(s) * 2 - 1) * t.variance);
     if (over > 0) inc *= 0.75; // mismanagement
-    inc *= incomeBonus(s) * patronIncome(s);
+    inc *= incomeBonus(s) * patronIncome(s) * propertyFactor(s, pr);
     income += Math.max(0, inc);
     upkeep += t.upkeep;
     pr.condition = clamp(pr.condition - (over > 0 ? 2.5 : 1) * rand(s), 0, 100);
     if (rand(s) < t.risk) {
       pr.condition = clamp(pr.condition - randInt(s, 25, 60), 0, 100);
-      lines.push(`Disaster strikes your ${t.name.toLowerCase()}: ${pr.type === 'insula' ? 'fire' : pr.type === 'ship' ? 'storm' : pr.type === 'vineyard' ? 'blight' : 'calamity'}. Condition now ${Math.round(pr.condition)}%.`);
+      lines.push(`Disaster strikes your ${t.name.toLowerCase()}: ${DISASTERS[pr.type] ?? 'calamity'}. Condition now ${Math.round(pr.condition)}%.`);
     }
   }
   if (over > 0 && s.player.properties.length && s.month === 0) lines.push(`Your holdings exceed what you can manage (${s.player.properties.length}/${propertyCapacity(s)}). Income suffers.`);
@@ -90,6 +94,11 @@ export function economy(s: GameState): MonthReport {
   income += allowance(s);
   // an imperial post's salary
   income += postSalary(s);
+  // a trade or profession, and cargoes coming home
+  income += callingMonthly(s, lines);
+  venturesMonthly(s, lines);
+  marketMonthly(s);
+  if (s.month === 0) sordidYearly(s);
   // interest on loans to senators (see lend_senators); some debtors default each January
   const book = s.flags.loanBook ?? 0;
   if (book > 0) {

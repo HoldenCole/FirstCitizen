@@ -1,3 +1,4 @@
+import { stressFactor } from './education';
 import type { Faction, GameState, StatKey } from './types';
 import { TRAITS } from '../data/traits';
 import { DECORATIONS } from '../data/histwars';
@@ -35,6 +36,7 @@ export function influence(s: GameState, d: number): string {
 }
 export function stress(s: GameState, d: number): string {
   const before = s.player.stress;
+  if (d > 0 && stressFactor(s) < 1) d = Math.max(1, Math.round(d * stressFactor(s))); // a Stoic minds less (engine/education.ts)
   s.player.stress = clamp(s.player.stress + d, 0, 100);
   const real = Math.round(s.player.stress - before);
   if (real === 0 && d !== 0) return `Stress already ${Math.round(s.player.stress)}`;

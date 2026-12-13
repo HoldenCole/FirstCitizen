@@ -461,3 +461,30 @@ Trial odds follow a soft curve, so a strong defence still gains from an advocate
 - The money scale (the Historian).
 - A Princeps' budget and frontier crises.
 - Deficits still have no player lever.
+
+## Round 22: history between the start dates, making a living, and learning
+
+Three additions, from the open list and a request for more ways to earn money and to learn.
+
+**History between the start dates.** Fourteen interludes (data/interludes.ts) seat the famous men of the generations between start dates, with the careers history gave them so far: Flamininus and Aemilius Paullus (200 BC), Galba and Mummius (165), Marius, Sulla, Metellus Numidicus, Saturninus, Glaucia and Catulus (116), Octavius, Agrippa and Maecenas (47), and under the emperors Tiberius, Germanicus, Sejanus, Claudius, Caligula, Seneca, Corbulo, Nero, Domitian, Nerva, Trajan, the Antonines, the Severans, Ulpian, Cassius Dio and the Illyrian emperors. When the throne falls empty it goes to the man history crowned about then, if he is alive and free, and an emperor's told death comes in his year only if he actually reigned. In test games the line ran Trajan → Hadrian → Antoninus → Marcus, Domitian → Nerva → Trajan, and Decius → Gallus → Valerian → Gallienus → Claudius; Caesar's death passed the throne to Octavius. A famous man with history still ahead of him no longer dies of ordinary illness (Antoninus had died in AD 131 in one game, before his reign).
+
+**Making a living.**
+- **Callings:** nine trades and professions with five ranks each: advocate, jurist, gentleman farmer, clerk of the Treasury, teacher, merchant, banker, contractor and tax-farmer. Each has its own skill, pay and side effects (legacies, dignitas, clients, influence, venture odds, cheaper buildings, provincial corruption). A month's work earns experience, and "Work at Your Calling" earns four times as much. A senator cannot practise a trade himself: a freedman runs it at 40%. Advocacy, law, the clerkship and teaching pay nothing while you are away.
+- **Ventures:** finance a cargo or contract (Sicilian grain, wine for Gaul, Spanish oil, British tin, Egyptian grain from 30 BC, pepper and silk from 25 BC, Baltic amber from AD 50, army supply in wartime, Asia's taxes from 123 to 47 BC). The odds are shown, three can be out at once, and no ship sails between November and March. A senator in trade loses 2 dignitas.
+- **Markets:** grain, wine and oil prices follow the harvest and the grain supply. Farms, vineyards and groves sell at them, bakeries buy at them, and cargoes come home at them.
+- **Property:** six new kinds (bakery, olive grove, warehouses, bathhouse, brickworks, gladiator school), and every earning property can be improved twice for a third more income each time. A senator who owns ships or a gladiator school loses a little dignitas each year.
+
+**Learning.** A ladder: letters → grammar → rhetoric, then specialisations. The specialisations are the civil law; one of the four schools of Athens (Stoa, Garden, Academy or Lyceum, only one); the masters of Rhodes; the art of war; agronomy; medicine; and sacred law. Each course is a run of months at a monthly fee. Finishing it raises skills for good and leaves a lasting effect on speeches, trials, battles, the number of properties you can manage, estate income, illness, stress, rest or the priestly colleges. The rich start with grammar; the poor start with letters at most and must learn to read before they can clerk or teach. Heirs and old saves get the schooling their learning shows.
+
+**Fixed:** the option picker no longer squeezes long descriptions on top of each other on a phone (every picker benefits).
+
+**Balance** (40 games per persona; reached quaestor / praetor / consul, %): careerist 100/95/63 (consul at 45), demagogue 88/85/63, merchant 90/75/50, warlord 98/60/43, random 93/48/28. By background: patrician 100/100/100, nobilis 80/70/70, new man 90/90/30, Subura 100/80/30. Consul is on target. Schooling adds about 12 points of consul (48% with the bots' schooling switched off). Praetor is above its 60–80% band. It stayed at 88% with the bots' schooling switched off, and again with their callings switched off, and cutting calling pay by a quarter did not move it, so it comes from neither. The cause is still open (noise, the interludes, or the new random draws). The Subura careerist's consulship rose from 10% to 30–40%: a poor man can now earn and learn his way up.
+
+**Checks:** typecheck and all tests pass (new: interludes and the imperial line, commerce, education). The usurper test had looped forever on an option it could not afford; tests now choose the first allowed option. In the browser, on desktop and an iPhone 13: the tutorial completes, 60 months on a phone show no errors, and the Trade & Business actions, the course picker, the Estates cards and the family card's learning line all work. A lesson line read "undefined" in BC years; fixed.
+
+**Still open:**
+- Careerist praetor rate above target (see above).
+- The consuls of AD 70.
+- A Princeps' budget and frontier crises; a lever for Treasury deficits.
+- Children's specialisations from the same ladder; an heir who inherits his father's business; market shocks as events.
+

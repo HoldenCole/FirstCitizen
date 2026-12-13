@@ -1,3 +1,5 @@
+import { attend, attendBlocked, callBonus, courseBlocked, enrol, restFactor } from './education';
+import { COURSES, TIER_NAMES } from '../data/schools';
 import type { GameState, Person, StatKey } from './types';
 import { OFFICES } from '../data/offices';
 import { LAWS, lawOfAge } from '../data/laws';
@@ -13,8 +15,10 @@ import { eligibility } from './elections';
 import { absMonth, evidenceAgainst, prosecutionTargets, scheduleTrial } from './courts';
 import { battleOdds, drillLegions, extort, governJustly } from './military';
 import { lawAvailable, makeLawMotion, openDebate } from './senate';
+import { CALLINGS, VENTURES } from '../data/trades';
+import { callingBlocked, contractorDiscount, financeVenture, practiseBlocked, practiseCalling, takeCalling, ventureAvailable, ventureBlocked, ventureOdds, ventureReturn } from './commerce';
 
-export type ActionCategory = 'self' | 'social' | 'politics' | 'law' | 'command' | 'office' | 'camp' | 'religion';
+export type ActionCategory = 'self' | 'trade' | 'social' | 'politics' | 'law' | 'command' | 'office' | 'camp' | 'religion';
 
 export interface ActionArgSpec {
   kind: 'person' | 'family' | 'law' | 'amount' | 'stat' | 'route';
@@ -150,6 +154,64 @@ export const ACTIONS: ActionDef[] = [
     },
   },
   {
+    id: 'enrol_course', name: 'Enrol in a Course', category: 'self', desc: 'The ladder of learning: letters, grammar, rhetoric, and then the law, philosophy in Athens, the masters of Rhodes, the art of war, agronomy, medicine or sacred law.',
+    blocked: (s) => (s.player.soldier ? 'You are serving in the ranks.' : null),
+    arg: {
+      kind: 'route', label: 'Which course?',
+      options: (s) => Object.values(COURSES).filter((c) => !(s.player.diplomas ?? []).includes(c.id)).map((c) => ({
+        value: c.id,
+        label: `${c.name} (${c.latin}) — ${TIER_NAMES[c.tier]}, ${c.months} months at ${fmtMoney(c.fee)}/mo${c.abroad ? `, in ${c.abroad}` : ''}`,
+        detail: `${c.desc} Gains: ${Object.entries(c.gains).map(([k, n]) => `${STAT_NAMES[k as StatKey]} +${n}`).join(', ')}${c.trait ? `, ${c.trait}` : ''}. ${c.perk}`,
+        disabled: courseBlocked(s, c.id) ?? undefined,
+      })),
+    },
+    run: (s, id) => enrol(s, id!),
+  },
+  {
+    id: 'attend_course', name: 'Attend Your Studies', category: 'self', desc: 'A month at your course. Finish it and you keep what it teaches for good.',
+    visible: (s) => !!s.player.schooling,
+    cost: (s) => (s.player.schooling ? COURSES[s.player.schooling.course].fee : 0),
+    blocked: attendBlocked,
+    run: (s) => attend(s),
+  },
+  {
+    id: 'take_calling', name: 'Take Up a Calling', category: 'trade', desc: 'A trade or profession to practise month by month: the courts, the law, the Treasury\'s books, a school, a ship, a bank, the state\'s contracts.',
+    blocked: (s) => (player(s).exiled ? 'You are in exile.' : s.player.soldier ? 'You are serving in the ranks.' : null),
+    arg: {
+      kind: 'route', label: 'Which calling?',
+      options: (s) => {
+        const opts = Object.values(CALLINGS).map((c) => ({
+          value: c.id,
+          label: `${c.name} (${c.latin}) — ${c.pay[4] ? `${fmtMoney(c.pay[0] || c.pay[1])}–${fmtMoney(c.pay[4])}/mo` : '+5% per rank on rural land'}${c.capital ? `; set-up ${fmtMoney(c.capital)}` : ''}`,
+          detail: `${c.desc} ${c.perk}${c.senatorial ? '' : ' Not for senators.'}`,
+          disabled: callingBlocked(s, c.id) ?? undefined,
+        }));
+        if (s.player.calling) opts.push({ value: 'none', label: `Give up your calling (${CALLINGS[s.player.calling.id].name})`, detail: 'Experience is lost.', disabled: undefined });
+        return opts;
+      },
+    },
+    run: (s, id) => takeCalling(s, id!),
+  },
+  {
+    id: 'practise_calling', name: 'Work at Your Calling', category: 'trade', desc: 'A month given wholly to your trade or profession: four times the usual experience, and extra pay.',
+    visible: (s) => !!s.player.calling,
+    blocked: practiseBlocked,
+    run: (s) => practiseCalling(s),
+  },
+  {
+    id: 'finance_venture', name: 'Finance a Venture', category: 'trade', desc: 'Stake money on a cargo or a contract and wait for it to come home. Ships do not sail in winter.',
+    arg: {
+      kind: 'route', label: 'Which venture?',
+      options: (s) => Object.values(VENTURES).filter((v) => ventureAvailable(s, v.id)).map((v) => ({
+        value: v.id,
+        label: `${v.name} — stake ${fmtMoney(v.stake)}, ${v.months} months, ${Math.round(ventureOdds(s, v.id) * 100)}% to return ~${fmtMoney(ventureReturn(s, v.id, v.stake))}`,
+        detail: v.desc,
+        disabled: ventureBlocked(s, v.id) ?? undefined,
+      })),
+    },
+    run: (s, id) => financeVenture(s, id!),
+  },
+  {
     id: 'cultivate_informants', name: 'Cultivate Informants', category: 'self', desc: 'Slaves, barbers and bath attendants hear everything. Pay them to tell you.',
     cost: () => 150, odds: (s) => growthChance(s, 'intrigue'),
     run: (s) => {
@@ -162,7 +224,8 @@ export const ACTIONS: ActionDef[] = [
     id: 'rest', name: 'Retire to the Country', category: 'self', desc: 'Leave the city’s noise for a few weeks. Reduces stress and restores health.',
     run: (s) => {
       const villa = s.player.properties.some((p) => p.type === 'villa');
-      return `${villa ? 'Your seaside villa works its magic.' : 'Fresh air and simple food.'} ${fx.stress(s, villa ? -30 : -18)}, ${fx.health(s, villa ? 6 : 3)}.`;
+      const r = restFactor(s);
+      return `${villa ? 'Your seaside villa works its magic.' : 'Fresh air and simple food.'}${r > 1 ? ' You have learned, in the Garden, how to rest.' : ''} ${fx.stress(s, (villa ? -30 : -18) * r)}, ${fx.health(s, villa ? 6 : 3)}.`;
     },
   },
   {
@@ -255,7 +318,7 @@ export const ACTIONS: ActionDef[] = [
     },
     run: (s, pid) => {
       const p = s.people[pid!];
-      const d = randInt(s, 4, 12) + Math.round(stat(player(s), 'oratory') / 4);
+      const d = randInt(s, 4, 12) + Math.round(stat(player(s), 'oratory') / 4) + callBonus(s);
       const before = p.opinion;
       addOpinion(p, d);
       addRelation(s, p.familyId, Math.round(d / 2));
@@ -395,11 +458,11 @@ export const ACTIONS: ActionDef[] = [
       kind: 'amount', label: 'What will you build?',
       options: (s) => [
         { v: 100_000, l: 'Restore a temple' }, { v: 400_000, l: 'Raise a portico' }, { v: 1_200_000, l: `Basilica ${s.families[s.playerFamilyId].nomen.replace(/us$/, 'a')}` },
-      ].map((o) => ({ value: String(o.v), label: `${o.l} — ${fmtMoney(o.v)} denarii`, disabled: s.player.money < o.v ? 'Not enough money' : undefined })),
+      ].map((o) => { const c = Math.round(o.v * (1 - contractorDiscount(s))); return { value: String(o.v), label: `${o.l} — ${fmtMoney(c)} denarii${c < o.v ? ' (built by your own gangs)' : ''}`, disabled: s.player.money < c ? 'Not enough money' : undefined }; }),
     },
     run: (s, amt) => {
       const v = Number(amt);
-      fx.money(s, -v);
+      fx.money(s, -Math.round(v * (1 - contractorDiscount(s))));
       const scale = v / 100_000;
       const fam = s.families[s.playerFamilyId];
       fam.prestige += Math.round(2 * Math.sqrt(scale) * 2);

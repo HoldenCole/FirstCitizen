@@ -14,7 +14,7 @@ describe('men of the age', () => {
       const s = createNewGame({ praenomen: 'Marcus', nomen: 'Vibius', background: 'novus', seed: 5, scenario: sc.id });
       const men = contemporaries(s);
       expect(men.length).toBeGreaterThan(0);
-      expect(men.length).toBeLessThanOrEqual(figuresFor(sc.id).length);
+      expect(men.length).toBeLessThanOrEqual(figuresFor(sc.id).length + (s.princepsId && s.people[s.princepsId].hist ? 1 : 0)); // a Princeps seated by the scenario may be a famous man too
       const cons = (s.magistrates.consul ?? []).map((id) => shortName(s.people[id]));
       console.log(sc.id, '| consuls:', cons.join(', '), '| men:', men.length, '|', rumours(s)[0]);
       expect(cons.length).toBe(2);
