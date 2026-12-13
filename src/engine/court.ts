@@ -384,7 +384,7 @@ const COURT_EVENTS: Record<string, EventDef> = {
     ],
   },
   court_post: {
-    id: 'court_post', image: '🏛', title: () => 'A Friend of Caesar',
+    id: 'court_post', image: '🏛', title: (s) => `A Friend of ${reigningPrinceps(s)?.nomen === 'Iulius' || reigningPrinceps(s)?.nomen === 'Julius' || s.year >= -27 ? 'Caesar' : 'the Princeps'}`,
     text: (s) => `${shortName(reigningPrinceps(s)!)} offers you a place among his council of friends and the prefecture of the City.`,
     weight: (s) => { const p = reigningPrinceps(s); return p && p.opinion > 35 && !s.flags.amicus && rankOf(s, player(s)) >= 3 ? 3 : 0; }, cooldown: 36,
     valid: (s) => !!reigningPrinceps(s),

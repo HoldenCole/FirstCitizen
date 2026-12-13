@@ -174,6 +174,7 @@ export function nextGoals(s: GameState): string[] {
     ? (p.soldier.unit === 'auxilia' ? 'You are not a Roman citizen. Six campaigns earn the diploma; a centurion\'s staff earns it sooner, and a crown for valour may.' : 'You are not a Roman citizen. Four campaigns as a centurion earn it; a crown for valour may; so might a law, or a war.')
     : 'You are not a Roman citizen, so you cannot stand for office. Petition for the citizenship (Actions, Self) with a great patron behind you.');
   if (p.staffPost) out.push(`You serve abroad as ${p.staffPost.role} in ${PROVINCES[p.staffPost.province]?.name}. Serve the governor well; you return in January.`);
+  if (pc.exiled) out.push(`You are in exile${s.flags.exileUntil !== undefined ? ` until ${yearLabel(s.flags.exileUntil)} at the earliest` : ''}: no office, no Senate, no Forum. Friends in Rome can work for your recall; the Decisions tab has what an exile may still do.`);
   const curb = s.laws.find((l) => l.id === 'lex_tribunicia_limit');
   if (curb && (lastHeld(pc, 'tribune_plebs') ?? -9999) >= curb.enactedYear) out.push('As a former tribune you are barred from every higher office by the Lex de Tribunicia Potestate: your road through the magistracies is closed unless the law is repealed. Influence, wealth, the courts, your heirs and the Decisions tab are still open to you.');
   if (p.candidacy) out.push(`You are standing for ${OFFICES[p.candidacy.office].name}. Election in ${monthsFor(s.year)[ELECTION_MONTH]} — canvass, win endorsements, maybe spread some silver. Win chance ≈ ${pct(winChance(s, p.candidacy.office))}.`);
@@ -478,13 +479,16 @@ export function Estates({ s }: { s: GameState }) {
 
 // ————————————————— Chronicle —————————————————
 export function Chronicle({ s }: { s: GameState }) {
-  const [filter, setFilter] = useState<string>('all');
-  const entries = [...s.log].reverse().filter((l) => filter === 'all' || l.kind === filter);
+  const [filter, setFilter] = useState<string>('story');
+  // the month-by-month results of routine actions ("Study Rhetoric: ...") are hidden unless asked for
+  const actionNames = new Set(ACTIONS.map((x) => x.name));
+  const routine = (l: (typeof s.log)[number]) => l.kind === 'info' && actionNames.has(l.text.split(':')[0]);
+  const entries = [...s.log].reverse().filter((l) => (filter === 'story' ? !routine(l) : filter === 'all' || l.kind === filter));
   return (
     <div>
       <Section title="Chronicle" latin="Annales" right={
         <select value={filter} onChange={(e) => setFilter((e.target as HTMLSelectElement).value)}>
-          {['all', 'event', 'politics', 'family', 'war', 'good', 'bad', 'info'].map((k) => <option value={k} key={k}>{k}</option>)}
+          {['story', 'all', 'event', 'politics', 'family', 'war', 'good', 'bad', 'info'].map((k) => <option value={k} key={k}>{k === 'story' ? 'the story (no routine)' : k === 'all' ? 'everything' : k}</option>)}
         </select>
       } />
       <div class="card">

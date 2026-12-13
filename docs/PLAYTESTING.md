@@ -371,3 +371,31 @@ Found and fixed:
 No crashes or non-finite numbers in the fuzz. A 12-year version of the fuzz stays in the suite (`tests/fuzz.test.ts`). Bots take no decisions, so the balance table is unchanged.
 
 Full balance run after the fixes (24 games per persona; reached quaestor / praetor / consul, %): careerist 92/88/63 (consul at 46), demagogue 75/67/33, merchant 92/79/54, warlord 96/88/50, random 96/92/42. These are within a few points of Round 17, which is sampling noise. The browser check confirmed the compact Actions popovers on desktop and phone: a reason is shown when an action is blocked, Escape closes popovers and modals, the popover stays 8px from the screen edge on a phone, and there were no console errors.
+
+## Round 19: five personas play the real game
+
+This time the five personas were not an audit of the code. Five separate agents each played the built game in a real browser through Playwright, making their own choices, across hundreds of months and several eras. Each kept notes, screenshots and a yearly world log, then scored the game.
+
+| Persona | Start | Score | Biggest complaint |
+|---|---|---|---|
+| Min-Maxer | 140 BC, two lives | 5/10 | Endorsements and the Civic Crown could be farmed; some effect texts lied about numbers at their limits |
+| Roleplayer | 140 BC, three generations | 6/10 | Repetitive events; generic kin words ("kinsman" for a brother); births a month apart; stale biographies |
+| Grand Strategist | 63 BC, 46 years | 5/10 | A frozen Senate; a world that drifts on its own; crossing the Rubicon hopeless; no late game |
+| Casual / Mobile | 140 BC on an iPhone 13 | 6/10 | Small touch targets; tables that scroll the whole page; standing for tribune under Sulla's law silently ends a career |
+| Historian | AD 250 to 312 and 140 BC | 5/10 | Anachronisms: Iulius before Caesar, Dacia after 271, wrong enemies for the century, the tetrarchy collapsing on the wrong timetable |
+
+**Fixed: history.** The months are named by year (Quinctilis until 44 BC, Sextilis until 8 BC). Provinces are Roman only in their real years, and every frontier has enemies of its own century. Triumphs end under the emperors: a general gets the triumphal ornaments instead. Client kingdoms, temple motions, censor elections and the Plebeian Council's laws disappear when they did. Decius revives the censorship in AD 251 (a new event). The tetrarchy follows its dates: Diocletian abdicates in May 305, Maxentius rises in October 306, Constantine marches in September 312. Nobody steps down the ladder (a consul cannot later stand for quaestor), and a man who has worn the purple holds no lesser office. Starting laws carry their real dates, and imperial-era names come from imperial-era houses.
+
+**Fixed: the Min-Maxer.** Endorsements now give diminishing returns (at most +16). Projected win chances assume a realistic campaign. The tribune's skirmish no longer farms Civic Crowns, and ambushes on the march come at most every four months. Loans to senators give influence once, by the size of the loan, and calling them in costs it back. Every effect text now reports the real change, or says the value was already at its limit. The games bonus resets when its six years run out.
+
+**Fixed: the Roleplayer.** Real kin words (brother, nephew, grandson, aunt, in-laws and so on). Heirs follow the agnatic order: a dead son's sons, then brothers, then nephews. A year between a mother's children. A daughter's name is not reused while her elder sister lives. Funerals have three choices and a eulogy built from the dead man's offices, triumphs, decorations and children. Clients, dinners, omens and poets vary, and an event that has just come up becomes rarer for a while. The toga of manhood comes at the Liberalia, festivals are announced in the right month, a Vestal is tried at most once, and stale biographies ("thirty-seven and in debt") are gone. The Chronicle hides routine action results by default.
+
+**Fixed: the Grand Strategist.** The Senate's balance of power drifts back toward the middle each year, so seats move and reforms can pass again. The strain of empire is the Republic's age, not the player's: a game begun in 63 BC inherits it. An empty treasury now also raises the plebs' unrest. A march on Rome now depends on your legions, their loyalty and how many soldiers the Republic can still field, and the Rubicon decision shows the odds of a pitched battle before you cross. Its requirement says when the crisis begins and ends. A command ends any imperial post, and a governor does not arrive twice. House history records an office once. Exile shows in "What next?". Decimals in faction standing are rounded.
+
+**Fixed: Casual / Mobile.** 44px touch targets, larger bottom-bar buttons, wide tables scroll inside their card, a sticky Begin button, "What next?" at the top of the phone layout, a confirmation before an irreversible tribunate, a line when a career is dead, pickers that remember your last choice, and a "best first game" marker on the default start.
+
+**Bugs found by the playtests and fixed:** the decision badge counted every minor decision before your first visit; a governor's arrival could fire after his command ended (a crash found by the balance run); the princeps could become princeps senatus or lead a faction; "proposed by ?" on starting laws.
+
+**Still open:** Optimates and Populares labels in the imperial eras; no Catilinarian conspiracy event; Tiberius Gracchus can outlive 133 BC; no "repeat last month" shortcut; more for a consular to do in the late game; a Republican path to dictator for life.
+
+**Checks:** typecheck, 16 test files and 46 tests pass (a new Decius test). Five years on an iPhone 13 viewport: no page errors, and no tab scrolls sideways.

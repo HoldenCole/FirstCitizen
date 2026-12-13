@@ -5,7 +5,7 @@ import { PROPERTY_TYPES } from '../data/world';
 import { TRAITS } from '../data/traits';
 import { chance, clamp, gauss, rand, randInt, pick } from './rng';
 import {
-  addYears, age, applyWorldDeltas, fmtMoney, fullName, log, netWorth, player, playerFamilyMembers, rankOf, stat, shortName, lawEnacted,
+  addYears, age, applyWorldDeltas, fmtMoney, fullName, log, netWorth, player, rankOf, stat, shortName, lawEnacted,
 } from './util';
 import { holdElections, inaugurate } from './elections';
 import { leadershipMonthly, resolveMotion, scheduleMotion, updateSeats } from './senate';
@@ -288,6 +288,8 @@ function worldMonthly(s: GameState): void {
   if (w.treasury < 0) {
     w.treasury += 60_000 + Math.min(250_000, -w.treasury * 0.012);
     w.alliesDiscontent = clamp(w.alliesDiscontent + 0.05, 0, 100);
+    // the dole is cut and the soldiers' pay runs late
+    w.plebUnrest = clamp(w.plebUnrest + 0.15, 0, 100);
   }
   // Stability seeks a target set by the Republic's ills. Latent strain (latifundia, professional
   // armies, the spoils of empire) grows with time, so the Republic decays unless actively repaired.
@@ -306,6 +308,8 @@ export interface StabilityPart { label: string; value: number }
 export function stabilityParts(s: GameState): StabilityPart[] {
   const w = s.world;
   const years = s.stats.monthsPlayed / 12;
+  // the strain of empire is the Republic's age, not yours: a game begun in 91 BC inherits fifty years of it
+  const strainYears = s.era === 'principate' ? years : Math.max(years, s.year + 140);
   const parts: StabilityPart[] = [
     { label: 'Ancestral concord', value: 75 },
     { label: 'Plebeian unrest', value: -Math.max(0, w.plebUnrest - 30) * 0.45 },
@@ -314,7 +318,7 @@ export function stabilityParts(s: GameState): StabilityPart[] {
     { label: 'Slave unrest', value: -Math.max(0, w.slaveUnrest - 50) * 0.3 },
     { label: 'Wars', value: -w.wars.reduce((a, x) => a + x.severity, 0) * 2.5 },
     { label: 'Empty treasury', value: w.treasury < 0 ? -Math.min(12, 3 + -w.treasury / 1_000_000) : 0 },
-    { label: 'Strain of empire (grows with time)', value: -Math.min(30, years * 0.4) },
+    { label: 'Strain of empire (grows with time)', value: -Math.min(30, strainYears * 0.4) },
     { label: 'Professional armies loyal to generals', value: lawEnacted(s, 'lex_militaris') ? -6 : 0 },
     { label: 'Laws in force', value: s.laws.reduce((a, l) => a + (LAWS[l.id].onEnact.stability ?? 0) * 0.5, 0) },
   ];
@@ -329,6 +333,8 @@ export function stabilityTarget(s: GameState): number {
 }
 
 function newYear(s: GameState): void {
+  // how often each random event has come up fades with time (see pickRandomEvent)
+  for (const k of Object.keys(s.flags)) if (k.startsWith('evn_')) { s.flags[k] *= 0.8; if (s.flags[k] < 0.2) delete s.flags[k]; }
   const pc = player(s);
   const wasOffice = pc.currentOffice;
   // Commands that expire
@@ -346,7 +352,8 @@ function newYear(s: GameState): void {
     s.pending.push({ eventId: 'senate_enrolled', ctx: {} });
   }
   if (nowOffice === 'consul') s.pending.push({ eventId: 'consul_year', ctx: {} });
-  if (nowOffice) s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(player(s))} ${OFFICES[nowOffice].name}.`);
+  // a censorship spans two years and the chief pontificate a lifetime: record the year an office is taken, once
+  if (nowOffice && player(s).offices.some((o) => o.office === nowOffice && o.year === s.year)) s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(player(s))} ${OFFICES[nowOffice].name}.`);
 
   yearlyHealth(s);
   educationTick(s);
@@ -362,13 +369,7 @@ function newYear(s: GameState): void {
       log(s, `The ${LAWS[l.id].name} lapses after its five-year term.`, 'politics');
     }
   }
-  // sons coming of age
-  for (const k of playerFamilyMembers(s)) {
-    if (k.gender === 'm' && age(s, k) === 16 && player(s).childrenIds.includes(k.id) && !s.flags[`coa_${k.id}`]) {
-      s.flags[`coa_${k.id}`] = 1;
-      s.pending.push({ eventId: 'heir_comes_of_age', ctx: { pid: k.id } });
-    }
-  }
+  // (sons come of age at the Liberalia: see household.ts, son_toga)
   // Princeps Senatus chosen each lustrum by the censors
   if (s.month === 0 && s.magistrates.censor?.length && !s.flags[`ps_${s.year}`]) {
     s.flags[`ps_${s.year}`] = 1;

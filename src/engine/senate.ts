@@ -853,6 +853,8 @@ function enactDecree(s: GameState, m: Motion): void {
 
 /** Seats drift toward the balance of power each year */
 export function updateSeats(s: GameState): void {
+  // the balance of power never stays pinned: new men enter the Senate, old houses die out, the mood swings back
+  s.world.popularPower = clamp(s.world.popularPower + (50 - s.world.popularPower) * 0.12, 0, 100);
   const pp = s.world.popularPower;
   const target = { populares: 30 + pp * 1.4, optimates: 170 - pp * 1.2, moderates: 0 };
   target.moderates = 300 - target.populares - target.optimates;

@@ -5,16 +5,12 @@ import { player, shortName, stat, addOpinion, gentes } from './util';
 import * as fx from './effects';
 import { exilePlayer } from './courts';
 import { playerDies } from './family';
-import { loyalistStrength, rebelStrength } from './era';
+import { civilBattleOdds } from './era';
 import { TACTICS, type Tactic } from './military';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 
-function cwBattleOdds(s: GameState, t: Tactic): number {
-  const mine = rebelStrength(s) + TACTICS[t].bonus + stat(player(s), 'martial') * 0.5;
-  const theirs = loyalistStrength(s) + 32;
-  return clamp(0.5 + (mine - theirs) / (60 * TACTICS[t].spread), 0.08, 0.92);
-}
+const cwBattleOdds = (s: GameState, t: Tactic): number => civilBattleOdds(s, TACTICS[t].bonus, TACTICS[t].spread);
 
 const ERA_EVENTS: Record<string, EventDef> = {
   crisis_begins: {

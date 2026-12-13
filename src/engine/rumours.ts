@@ -57,7 +57,8 @@ export function rumours(s: GameState, n = 3): string[] {
     const a = age(s, p);
     if (p.currentOffice && p.currentOffice !== 'princeps' && OFFICES[p.currentOffice]) out.push(`${shortName(p)}, ${OFFICES[p.currentOffice].name.toLowerCase()} this year, was seen ${['dining with the tax-farmers', 'in a temper on the Rostra', 'at the baths with his clients', 'in close talk with the augurs', 'buying a house on the Palatine'][hash(a + s.month) % 5]}.`);
     else if (next && next[1] - s.year <= 2) out.push(`They say ${shortName(p)} means to stand for ${OFFICES[next[0]]?.name.toLowerCase() ?? next[0]} soon.`);
-    else if (highest(p) === undefined && a < 30) out.push(`Young ${shortName(p)} is being talked about. ${f.bio.split('. ').slice(-1)[0]}`);
+    // a young man's starting biography holds only for the first few years of the game
+    else if (highest(p) === undefined && a < 30 && s.stats.monthsPlayed < 72) out.push(`Young ${shortName(p)} is being talked about. ${f.bio.split('. ').slice(-1)[0]}`);
   }
   for (const p of contemporaries(s).filter((x) => !x.alive && x.deathYear === s.year)) out.push(`The whole city is talking about the death of ${shortName(p)}.`);
   if (!out.length) out.push('Nothing much: the price of fish, a fire in the Subura, a senator\'s son in trouble with an actress.');

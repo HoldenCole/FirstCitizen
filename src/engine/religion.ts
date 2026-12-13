@@ -79,9 +79,10 @@ export function religionMonthly(s: GameState): void {
   // festivals of the year
   const a = age(s, pc);
   if (!s.player.soldier && !s.gameOver && s.player.inRome) {
-    if (s.month === 1 && chance(s, 0.6)) s.pending.push({ eventId: a <= 30 && !isChristian(s) ? 'fest_lupercalia' : 'fest_parentalia', ctx: {} });
-    if (s.month === 11 && chance(s, 0.6)) s.pending.push({ eventId: 'fest_saturnalia', ctx: {} });
-    if (s.month === 3 && s.year >= -204 && chance(s, 0.3)) s.pending.push({ eventId: 'fest_megalesia', ctx: {} });
+    // this runs before the calendar turns, and the festival is shown in the month that begins (Lupercalia in February...)
+    if (s.month === 0 && chance(s, 0.6)) s.pending.push({ eventId: a <= 30 && !isChristian(s) ? 'fest_lupercalia' : 'fest_parentalia', ctx: {} });
+    if (s.month === 10 && chance(s, 0.6)) s.pending.push({ eventId: 'fest_saturnalia', ctx: {} });
+    if (s.month === 2 && s.year >= -204 && chance(s, 0.3)) s.pending.push({ eventId: 'fest_megalesia', ctx: {} });
   }
   // a vowed temple falls due
   if (r.vow?.won && r.vow.dueBy !== undefined && absMonth(s) >= r.vow.dueBy && !pending(s, 'vow_due')) s.pending.push({ eventId: 'vow_due', ctx: { late: 1 } });
@@ -157,7 +158,7 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Throw open your house: feast your clients and your household.', hint: () => '−1,500 denarii; clients +6; stress −12; loyalty of the household', effect: (s) => fx.join(fx.money(s, -1500), fx.clients(s, 6), fx.stress(s, -12)) },
       { label: 'Gamble through the holiday.', hint: () => '50%: +1,000; 50%: −1,000', effect: (s) => fx.join(fx.money(s, rand(s) < 0.5 ? 1000 : -1000), fx.stress(s, -8)) },
-      { label: 'Retire to your study, like Pliny, away from the noise.', effect: (s) => fx.join(fx.improve(s, 'learning'), fx.stress(s, -4)) },
+      { label: 'Retire to your study, away from the noise.', effect: (s) => fx.join(fx.improve(s, 'learning'), fx.stress(s, -4)) },
     ],
   },
   fest_megalesia: {
