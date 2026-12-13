@@ -749,8 +749,10 @@ export const DECISIONS: DecisionDef[] = [
     shown: (s) => Object.values(s.people).some((p) => !p.alive && p.familyId === s.playerFamilyId && (p.deathYear ?? -9999) >= s.year - 1),
     cost: () => ({ money: 8000 }),
     run: (s) => {
+      // the people remember the grandest games of the last six years, not games long past
+      const fresh = s.flags.gamesYear === undefined || s.year - s.flags.gamesYear > 6;
+      s.flags.gamesScale = fresh ? 4 : Math.max(s.flags.gamesScale ?? 0, 4);
       s.flags.gamesYear = s.year;
-      s.flags.gamesScale = Math.max(s.flags.gamesScale ?? 0, 4);
       return fx.join('Twenty pairs fight in the Forum in his honour', fx.money(s, -8000), fx.popularity(s, 8), fx.dignitas(s, 4), 'The people will remember your games at the elections');
     },
   },

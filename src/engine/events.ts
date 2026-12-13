@@ -231,9 +231,9 @@ export const EVENTS: Record<string, EventDef> = {
     options: [
       { label: 'Lead a charge up the slope.', hint: (s) => odds(s, 'martial', 7), effect: (s) => {
         if (fx.roll(s, fx.checkChance(s, 'martial', 7))) {
-          const crown = chance(s, 0.3);
-          if (crown) s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(player(s))} won the civic crown for saving a citizen's life in battle.`);
-          return `You break the ambush. ${crown ? 'A legionary whose life you saved presents you with the corona civica — the oak-leaf crown. The Senate will rise when you enter. ' : ''}${fx.join(fx.dignitas(s, crown ? 25 : 8), fx.improve(s, 'martial'), fx.addTrait(s, 'veteran'))}`;
+          // the civic crown is rare, and rarer for a man who already wears one
+          const crown = chance(s, (s.player.decorations ?? []).includes('civica') ? 0.05 : 0.2);
+          return `You break the ambush. ${crown ? 'A legionary whose life you saved presents you with the oak-leaf crown. The Senate will rise when you enter. ' + fx.decorate(s, 'civica', 'for saving a citizen\'s life in an ambush') + '. ' : ''}${fx.join(crown ? '' : fx.dignitas(s, 8), fx.improve(s, 'martial'), fx.addTrait(s, 'veteran'))}`;
         }
         return `The charge falters; you take a spear in the thigh. ${fx.join(fx.health(s, -15), fx.addTrait(s, 'scarred'), fx.dignitas(s, 3))}`;
       } },

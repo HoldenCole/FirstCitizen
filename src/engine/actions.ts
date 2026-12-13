@@ -10,7 +10,7 @@ import { patronGrowth } from './faithState';
 import { decisionGrowth } from './decisionState';
 import * as fx from './effects';
 import { eligibility } from './elections';
-import { evidenceAgainst, prosecutionTargets, scheduleTrial } from './courts';
+import { absMonth, evidenceAgainst, prosecutionTargets, scheduleTrial } from './courts';
 import { battleOdds, drillLegions, extort, governJustly } from './military';
 import { lawAvailable, makeLawMotion, openDebate } from './senate';
 
@@ -236,14 +236,16 @@ export const ACTIONS: ActionDef[] = [
       kind: 'person', label: 'Whom will you visit?',
       options: (s) => Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && !p.exiled && !s.families[p.familyId].isPlayer && age(s, p) >= 18 && (p.senator || s.families[p.familyId].headId === p.id))
         .sort((a, b) => b.dignitas - a.dignitas).slice(0, 40)
-        .map((p) => ({ value: p.id, label: shortName(p), detail: `${OFFICES[p.currentOffice ?? '']?.name ?? (p.senator ? 'Senator' : 'Head of house')} · opinion ${p.opinion}` })),
+        .map((p) => ({ value: p.id, label: shortName(p), detail: `${OFFICES[p.currentOffice ?? '']?.name ?? (p.senator ? 'Senator' : 'Head of house')} · age ${age(s, p)} · opinion ${p.opinion}` })),
     },
     run: (s, pid) => {
       const p = s.people[pid!];
       const d = randInt(s, 4, 12) + Math.round(stat(player(s), 'oratory') / 4);
+      const before = p.opinion;
       addOpinion(p, d);
       addRelation(s, p.familyId, Math.round(d / 2));
-      return `You spend an afternoon with ${shortName(p)}. He seems to like you better (+${d} opinion).`;
+      const real = p.opinion - before;
+      return real > 0 ? `You spend an afternoon with ${shortName(p)}. He seems to like you better (+${real} opinion).` : `You spend an afternoon with ${shortName(p)}. He could hardly think better of you than he does (opinion ${p.opinion}); his family warms a little.`;
     },
   },
   {
@@ -408,13 +410,19 @@ export const ACTIONS: ActionDef[] = [
       if (amt === 'call') {
         const back = Math.round(book * 0.85);
         const n = debtorSenators(s);
+        // the goodwill the loans bought goes with them
+        const lost = Math.max(Math.round(n / 4), Math.round(s.flags.loanInfluence ?? 0));
         s.flags.loanBook = 0;
-        return `You call in your debts. Senators sell their villas to pay you. ${fx.money(s, back)}, ${fx.standing(s, 'optimates', -Math.round(n / 6))}, ${fx.standing(s, 'moderates', -Math.round(n / 8))}, ${fx.influence(s, -Math.round(n / 4))}`;
+        delete s.flags.loanInfluence;
+        return `You call in your debts. Senators sell their villas to pay you. ${fx.money(s, back)}, ${fx.standing(s, 'optimates', -Math.round(n / 6))}, ${fx.standing(s, 'moderates', -Math.round(n / 8))}, ${fx.influence(s, -lost)}`;
       }
       const v = Number(amt);
       const before = debtorSenators(s);
       s.flags.loanBook = book + v;
-      return `${fx.money(s, -v)}. ${debtorSenators(s) - before} more senators now owe you money — ${debtorSenators(s)} in all. They will vote with you, and you earn ~4.8% a year (some will default). ${fx.influence(s, Math.round(v / 50_000))}`;
+      const inf = Math.round(v / 100_000);
+      s.flags.loanInfluence = (s.flags.loanInfluence ?? 0) + inf;
+      const net = s.era === 'republic' ? '~1.8%' : 'a loss of ~4%';
+      return `${fx.money(s, -v)}. ${debtorSenators(s) - before} more senators now owe you money — ${debtorSenators(s)} in all. They will vote with you. Interest is 4.8% a year, but each January some debtors default (${s.era === 'republic' ? '3%' : '9% in these hard times'}): ${net} a year net. ${fx.influence(s, inf)}`;
     },
   },
   {
@@ -455,7 +463,8 @@ export const ACTIONS: ActionDef[] = [
     visible: (s) => player(s).currentOffice === 'military_tribune',
     run: (s) => {
       const g = study(s, 'martial', ['You learn the trade of command.', 'Long marches, little learning.']);
-      if (chance(s, 0.25)) s.pending.push({ eventId: 'tribune_skirmish', ctx: {} });
+      // at most one ambush a season
+      if (chance(s, 0.25) && (s.flags.skirmishAt === undefined || s.flags.skirmishAt < absMonth(s) - 4)) { s.flags.skirmishAt = absMonth(s); s.pending.push({ eventId: 'tribune_skirmish', ctx: {} }); }
       return g;
     },
   },
