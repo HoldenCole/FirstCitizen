@@ -8,7 +8,7 @@ import { chance, clamp, rand } from './rng';
 import { addOpinion, addRelation, age, log, player, shortName, gentes } from './util';
 import { absMonth } from './courts';
 import { marriageCandidates, marry } from './family';
-import { FACTION_NAMES } from './senate';
+import { factionName } from './senate';
 import * as fx from './effects';
 
 export const fatherOf = (s: GameState): Person | undefined => {
@@ -90,10 +90,10 @@ const EV: Record<string, EventDef> = {
     valid: (s) => !!fatherOf(s),
     text: (s) => {
       const f = fatherOf(s)!;
-      return `${shortName(f)} has made his career among the ${FACTION_NAMES[f.faction]}, and men are asking whether the son thinks like the father. At dinner, in front of his friends, he asks you to speak for his cause in the Forum this month.\n\nYour own view may differ. In Rome, a son who contradicts his father in public is remembered, for good or ill.`;
+      return `${shortName(f)} has made his career among the ${factionName(s, f.faction)}, and men are asking whether the son thinks like the father. At dinner, in front of his friends, he asks you to speak for his cause in the Forum this month.\n\nYour own view may differ. In Rome, a son who contradicts his father in public is remembered, for good or ill.`;
     },
     options: [
-      { label: 'Speak for your father\'s cause.', hint: (s) => `Standing with the ${FACTION_NAMES[fatherOf(s)!.faction]} +6; father's opinion +8`, effect: (s) => { const f = fatherOf(s)!; addOpinion(f, 8); return fx.join(fx.standing(s, f.faction, 6), 'Your father\'s opinion +8'); } },
+      { label: 'Speak for your father\'s cause.', hint: (s) => `Standing with the ${factionName(s, fatherOf(s)!.faction)} +6; father's opinion +8`, effect: (s) => { const f = fatherOf(s)!; addOpinion(f, 8); return fx.join(fx.standing(s, f.faction, 6), 'Your father\'s opinion +8'); } },
       {
         label: 'Speak your own mind.', hint: () => 'Popularity +3 and influence +3; father\'s opinion −12',
         effect: (s) => { const f = fatherOf(s)!; addOpinion(f, -12); return fx.join(fx.popularity(s, 3), fx.influence(s, 3), 'Your father\'s opinion −12'); },

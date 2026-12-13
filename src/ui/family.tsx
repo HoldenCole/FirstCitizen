@@ -9,7 +9,7 @@ import { store } from './store';
 import { Modal, Portrait, Section, Traits, oddsClass, pct, Meter } from './common';
 import { adopt, adoptionCandidates, currentHeir, divorce, heirCandidates, marriageCandidates, proposeMarriage, relationLabel } from '../engine/family';
 import { STAT_KEYS, STAT_NAMES, age, fmtMoney, fullName, player, playerFamilyMembers, shortName, stat, yearLabel, signed, gentes } from '../engine/util';
-import { FACTION_NAMES } from '../engine/senate';
+import { factionName } from '../engine/senate';
 import { OFFICES } from '../data/offices';
 import { stabilityParts, stabilityTarget } from '../engine/turn';
 import { LAWS, lawOfAge } from '../data/laws';
@@ -131,7 +131,7 @@ function MatchModal({ s, forId, onClose, spend }: { s: GameState; forId: string;
             <tr key={m.person.id}>
               <td>{fullName(m.person)}, {age(s, m.person)}<Traits p={m.person} /></td>
               <td>{m.familyName}<div class="small muted">prestige {Math.round(s.families[m.person.familyId].prestige)} · relation {s.families[m.person.familyId].relation} · {Object.values(s.people).filter((x) => x.familyId === m.person.familyId && x.alive && x.senator).length} senators</div></td>
-              <td class="small">{FACTION_NAMES[s.families[m.person.familyId].faction]}</td>
+              <td class="small">{factionName(s, s.families[m.person.familyId].faction)}</td>
               <td>{m.dowry ? fmtMoney(m.dowry) : '—'}</td>
               <td class="small">{STAT_KEYS.filter((k) => stat(m.person, k) >= 7).map((k) => STAT_NAMES[k]).join(', ') || '—'}</td>
               <td><span class={`tag ${oddsClass(m.acceptChance)}`}>{pct(m.acceptChance)}</span></td>
@@ -167,7 +167,7 @@ export function People({ s }: { s: GameState }) {
             {fams.map((f) => (
               <tr key={f.id} class={sel === f.id ? 'me' : ''}>
                 <td><b>{f.nomen}</b> {f.cognomen ?? ''} {f.patrician && <span class="tag purple">patrician</span>} {f.alliance && <span class="tag gold">allied</span>}</td>
-                <td class="small">{FACTION_NAMES[f.faction]}</td>
+                <td class="small">{factionName(s, f.faction)}</td>
                 <td>{Math.round(f.prestige)}</td>
                 <td>{fmtMoney(f.wealth)}</td>
                 <td class={f.relation >= 20 ? 'good' : f.relation <= -20 ? 'bad' : ''}>{signed(f.relation)}</td>
@@ -188,7 +188,7 @@ export function People({ s }: { s: GameState }) {
                   <td>{fullName(p)}{fam.headId === p.id ? ' (head)' : ''}{p.exiled ? ' — exiled' : ''}<Traits p={p} /></td>
                   <td>{age(s, p)}</td>
                   <td class="small">{p.currentOffice ? <b>{OFFICES[p.currentOffice]?.name}</b> : ''} {p.offices.filter((o) => o.office !== 'military_tribune').map((o) => `${OFFICES[o.office]?.name ?? o.office} ${yearLabel(o.year)}`).join(', ')}</td>
-                  <td class="small">{p.gender === 'm' ? FACTION_NAMES[p.faction] : ''}</td>
+                  <td class="small">{p.gender === 'm' ? factionName(s, p.faction) : ''}</td>
                   <td>{p.gender === 'm' ? p.dignitas : ''}</td>
                   <td class={p.opinion >= 20 ? 'good' : p.opinion <= -20 ? 'bad' : ''}>{signed(p.opinion)}</td>
                 </tr>

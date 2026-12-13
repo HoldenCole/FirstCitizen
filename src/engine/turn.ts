@@ -30,6 +30,7 @@ import { allowance, heirMonthly } from './heir';
 import { religionMonthly } from './religion';
 import { imperialMonthly, postSalary } from './imperial';
 import { contemporariesMonthly } from './contemporaries';
+import { republicBeats } from './republicBeats';
 import { dictatorMonthly } from './dictator';
 import { householdMonthly } from './household';
 import { rivalsMonthly } from './rivals';
@@ -178,6 +179,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   religionMonthly(s);
   imperialMonthly(s);
   contemporariesMonthly(s);
+  republicBeats(s);
   dictatorMonthly(s);
   householdMonthly(s);
   rivalsMonthly(s);

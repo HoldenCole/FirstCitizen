@@ -3,7 +3,7 @@ import type { Faction, GameState } from '../engine/types';
 import { store } from './store';
 import { Section, oddsClass, pct } from './common';
 import {
-  ARGUMENTS, FACTIONS, FACTION_NAMES, LOBBY_COST, amendMotion, factionLeader, playerLeads, whipVotes, bargain, motionPlebs, bargainChance, bargainPartners, bargainVotes, canVeto, filibuster, filibusterChance, lobby, motionStance, projectedVotes, speak, speechChance, veto, type Argument,
+  ARGUMENTS, FACTIONS, factionName, LOBBY_COST, amendMotion, factionLeader, playerLeads, whipVotes, bargain, motionPlebs, bargainChance, bargainPartners, bargainVotes, canVeto, filibuster, filibusterChance, lobby, motionStance, projectedVotes, speak, speechChance, veto, type Argument,
 } from '../engine/senate';
 import { DECREES, LAWS } from '../data/laws';
 import { CLAUSES, clausesFor } from '../data/clauses';
@@ -33,7 +33,7 @@ export function Senate({ s }: { s: GameState }) {
         <div class="small" style={{ marginTop: 6 }}>
           Leaders: {FACTIONS.map((f, i) => {
             const l = factionLeader(s, f);
-            return <span key={f}>{i ? ' · ' : ''}{FACTION_NAMES[f]} — {l ? (l.id === s.playerId ? <b class="good">you</b> : shortName(l)) : '—'}</span>;
+            return <span key={f}>{i ? ' · ' : ''}{factionName(s, f)} — {l ? (l.id === s.playerId ? <b class="good">you</b> : shortName(l)) : '—'}</span>;
           })}
           <span class="muted" data-tip="To lead a bloc you need rank 3+ (praetorian), standing 60+ with the faction, and a stronger claim (dignitas, rank, standing) than its senior man. A leader's vote swings about 12% of the bloc, adds +3 at elections and 2 influence a month."> ⓘ</span>
         </div>
@@ -54,7 +54,7 @@ export function Senate({ s }: { s: GameState }) {
             <div>
               <div class="small muted">{monthsFor(s.year)[s.month]} {yearLabel(s.year)} · {m.route === 'tribal' ? 'Before the Plebeian Council' : 'Before the Senate'}</div>
               <h3 style={{ fontSize: '1.15rem', marginBottom: 2 }}>{m.title}</h3>
-              <div class="small">Proposed by {m.proposerId === s.playerId ? <b>you</b> : shortName(s.people[m.proposerId])}{s.people[m.proposerId] && m.proposerId !== s.playerId ? ` (${FACTION_NAMES[s.people[m.proposerId].faction]})` : ''}</div>
+              <div class="small">Proposed by {m.proposerId === s.playerId ? <b>you</b> : shortName(s.people[m.proposerId])}{s.people[m.proposerId] && m.proposerId !== s.playerId ? ` (${factionName(s, s.people[m.proposerId].faction)})` : ''}</div>
             </div>
           </div>
           <p class="small">{m.kind === 'decree' ? DECREES[m.decreeId!].desc : LAWS[m.lawId!].desc}</p>
@@ -73,7 +73,7 @@ export function Senate({ s }: { s: GameState }) {
                     <span class="name">{c.name}</span>
                     <span class="desc">{c.desc}</span>
                     <span class="meta">
-                      {FACTIONS.filter((f) => c.stance[f]).map((f) => <span key={f} class={`tag ${(c.stance[f] ?? 0) > 0 ? 'green' : 'red'}`}>{FACTION_NAMES[f]} {(c.stance[f] ?? 0) > 0 ? '+' : ''}{Math.round((c.stance[f] ?? 0) * 0.42 * seats[f])}</span>)}
+                      {FACTIONS.filter((f) => c.stance[f]).map((f) => <span key={f} class={`tag ${(c.stance[f] ?? 0) > 0 ? 'green' : 'red'}`}>{factionName(s, f)} {(c.stance[f] ?? 0) > 0 ? '+' : ''}{Math.round((c.stance[f] ?? 0) * 0.42 * seats[f])}</span>)}
                       {c.plebs ? <span class={`tag ${c.plebs > 0 ? 'green' : 'red'}`}>People {c.plebs > 0 ? '+' : '−'}</span> : null}
                     </span>
                     <span class="why" style={{ color: 'inherit', fontStyle: 'italic' }}>{c.effectsText}</span>
@@ -92,7 +92,7 @@ export function Senate({ s }: { s: GameState }) {
                 if (!p) return null;
                 return (
                   <div class="speech" key={i}>
-                    <div class="small"><b>{shortName(p)}</b> <span class="muted">({FACTION_NAMES[p.faction]}{s.senate.princepsSenatus === p.id ? ', Princeps Senatus' : ''}{p.id === m.proposerId ? ', proposer' : ''})</span> — <span class={d.stance === 'for' ? 'good' : 'bad'}>{d.stance === 'for' ? 'for' : 'against'}</span>{d.moved ? <span class="muted"> · moved {Math.abs(d.moved)} votes</span> : null}</div>
+                    <div class="small"><b>{shortName(p)}</b> <span class="muted">({factionName(s, p.faction)}{s.senate.princepsSenatus === p.id ? ', Princeps Senatus' : ''}{p.id === m.proposerId ? ', proposer' : ''})</span> — <span class={d.stance === 'for' ? 'good' : 'bad'}>{d.stance === 'for' ? 'for' : 'against'}</span>{d.moved ? <span class="muted"> · moved {Math.abs(d.moved)} votes</span> : null}</div>
                     <div class="quote">“{d.line}”</div>
                   </div>
                 );
@@ -119,7 +119,7 @@ export function Senate({ s }: { s: GameState }) {
                     <button class="btn action" disabled={!!blocked} key={a} onClick={() => {
                       s.player.actionsLeft--;
                       const r = speak(s, stance, a);
-                      store.lastResult = { title: `Your speech: ${ARGUMENTS[a].name}`, text: `${r.text}\n\nShift in support: ${FACTIONS.map((f) => `${FACTION_NAMES[f]} ${r.shift[f] >= 0 ? '+' : ''}${Math.round(r.shift[f] * seats[f])}`).join(', ')} senators.` };
+                      store.lastResult = { title: `Your speech: ${ARGUMENTS[a].name}`, text: `${r.text}\n\nShift in support: ${FACTIONS.map((f) => `${factionName(s, f)} ${r.shift[f] >= 0 ? '+' : ''}${Math.round(r.shift[f] * seats[f])}`).join(', ')} senators.` };
                       store.vote = stance;
                       store.commit();
                     }}>
@@ -136,7 +136,7 @@ export function Senate({ s }: { s: GameState }) {
                 {FACTIONS.map((f) => (
                   <button class="btn small" key={f} disabled={s.player.influence < LOBBY_COST || !canAttend} onClick={() => { store.toast(lobby(s, f, stance)); store.commit(); }}
                     data-tip={`Spend ${LOBBY_COST} Influence calling in favours. Effect grows with Intrigue (${stat(pc, 'intrigue')}) and standing with the faction.`}>
-                    Lobby the {FACTION_NAMES[f]} ({stance}) · {LOBBY_COST} inf.
+                    Lobby the {factionName(s, f)} ({stance}) · {LOBBY_COST} inf.
                   </button>
                 ))}
               </div>
@@ -156,7 +156,7 @@ export function Senate({ s }: { s: GameState }) {
                           store.commit();
                         }}>
                           <span class="name">{shortName(p)}</span>
-                          <span class="desc">{FACTION_NAMES[p.faction]} · opinion of you {p.opinion > 0 ? '+' : ''}{Math.round(p.opinion)}{due ? ' · owes you a favour' : ''}</span>
+                          <span class="desc">{factionName(s, p.faction)} · opinion of you {p.opinion > 0 ? '+' : ''}{Math.round(p.opinion)}{due ? ' · owes you a favour' : ''}</span>
                           <span class="meta"><span class={`tag ${oddsClass(ch)}`}>{pct(ch)}</span><span class="tag">~{bargainVotes(s, p)} votes</span><span class="tag">{due ? 'calls in his debt' : 'you will owe him'}</span></span>
                           {blocked && <span class="why">{blocked}</span>}
                         </button>
@@ -253,9 +253,9 @@ function MotionSupport({ s }: { s: GameState }) {
       <table style={{ marginTop: 6 }}>
         <tbody>
           {FACTIONS.map((f: Faction) => (
-            <tr key={f}><td>{FACTION_NAMES[f]}</td><td class="small">{stanceWord(st[f])}</td><td class="small">{Math.round(m.support[f] * 100)}% support</td></tr>
+            <tr key={f}><td>{factionName(s, f)}</td><td class="small">{stanceWord(st[f])}</td><td class="small">{Math.round(m.support[f] * 100)}% support</td></tr>
           ))}
-          {playerLeads(s) && <tr><td>Your bloc</td><td class="small">{FACTION_NAMES[playerLeads(s)!]} (you lead)</td><td class="small">{m.playerStance || m.proposerId === s.playerId ? `~${whipVotes(s)} follow your lead (counted above)` : `~${whipVotes(s)} will follow your vote`}</td></tr>}
+          {playerLeads(s) && <tr><td>Your bloc</td><td class="small">{factionName(s, playerLeads(s)!)} (you lead)</td><td class="small">{m.playerStance || m.proposerId === s.playerId ? `~${whipVotes(s)} follow your lead (counted above)` : `~${whipVotes(s)} will follow your vote`}</td></tr>}
           {kinSenators(s).length > 0 && <tr><td>Your kinsmen</td><td class="small">{kinSenators(s).length} senators by marriage</td><td class="small">{m.playerStance || m.proposerId === s.playerId ? 'vote with you (counted above)' : 'will vote as you vote'}</td></tr>}
           {debtorSenators(s) > 0 && <tr><td>Your debtors</td><td class="small">{debtorSenators(s)} senators</td><td class="small">{m.playerStance || m.proposerId === s.playerId ? `vote ${m.playerStance ?? 'for'} with you (counted above)` : 'will vote as you vote'}</td></tr>}
           {m.lawId && <tr><td>The People</td><td class="small">{stanceWord(motionPlebs(m))}</td><td class="small">must also approve in the assembly</td></tr>}

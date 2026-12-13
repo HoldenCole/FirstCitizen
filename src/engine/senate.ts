@@ -11,6 +11,9 @@ import {
 
 export const FACTIONS: Faction[] = ['optimates', 'moderates', 'populares'];
 export const FACTION_NAMES: Record<Faction, string> = { optimates: 'Optimates', moderates: 'Moderates', populares: 'Populares' };
+/** Under the emperors the old names fall out of use: the old senatorial houses against the emperor's men. */
+export const IMPERIAL_FACTION_NAMES: Record<Faction, string> = { optimates: 'Traditionalists', moderates: 'Moderates', populares: 'Courtiers' };
+export const factionName = (s: { era: string }, f: Faction): string => (s.era === 'principate' ? IMPERIAL_FACTION_NAMES : FACTION_NAMES)[f];
 
 export function lawAvailable(s: GameState, id: string): { ok: boolean; why?: string } {
   const l = LAWS[id];
@@ -276,7 +279,7 @@ export function leadershipMonthly(s: GameState): void {
     s.pending.push({ eventId: 'faction_leader', ctx: { f } });
   } else if (!f && was) {
     delete s.sflags.leaderOf;
-    log(s, `Another man now leads the ${FACTION_NAMES[was]}. Your word no longer moves the bloc.`, 'bad');
+    log(s, `Another man now leads the ${factionName(s, was)}. Your word no longer moves the bloc.`, 'bad');
   }
 }
 
@@ -553,7 +556,7 @@ export function amendMotion(s: GameState, clauseId: string): string {
     const d = (c.stance[f] ?? 0) * 0.42;
     if (!d) continue;
     m.support[f] = clamp(m.support[f] + d, 0.01, 0.99);
-    moved.push(`${FACTION_NAMES[f]} ${d > 0 ? '+' : ''}${Math.round(d * s.senate.seats[f])} votes`);
+    moved.push(`${factionName(s, f)} ${d > 0 ? '+' : ''}${Math.round(d * s.senate.seats[f])} votes`);
   }
   return `You add a clause: ${c.name}. ${moved.join(', ')}${c.plebs ? `; the people ${c.plebs > 0 ? 'like' : 'dislike'} it` : ''}.`;
 }
@@ -568,7 +571,7 @@ export function lobby(s: GameState, f: Faction, stance: 'for' | 'against'): stri
   m.support[f] = clamp(m.support[f] + (stance === 'for' ? eff : -eff), 0.01, 0.99);
   m.playerLobbied++;
   addStanding(s, f, 1);
-  return `You call in favours among the ${FACTION_NAMES[f]}. Roughly ${Math.round(eff * s.senate.seats[f])} senators reconsider.`;
+  return `You call in favours among the ${factionName(s, f)}. Roughly ${Math.round(eff * s.senate.seats[f])} senators reconsider.`;
 }
 
 export function projectedVotes(s: GameState, m: Motion, vote?: 'for' | 'against' | 'abstain'): [number, number] {

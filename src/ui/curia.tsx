@@ -2,7 +2,7 @@
 // on the floor, and the year's magistrates in their chairs.
 import { useState } from 'preact/hooks';
 import type { Faction, GameState, Person } from '../engine/types';
-import { FACTION_NAMES, projectedVotes } from '../engine/senate';
+import { factionName, projectedVotes } from '../engine/senate';
 import { debtorSenators, kinSenators, player, rankOf, shortName } from '../engine/util';
 
 export const FACTION_COLOR: Record<Faction, string> = { populares: '#8c1c13', moderates: '#8a7a4a', optimates: '#2a4d6b' };
@@ -106,7 +106,7 @@ export function SenateSeats({ s }: { s: GameState }) {
 
   return (
     <div class="curia">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Senate: ${LEFT_TO_RIGHT.map((f) => `${FACTION_NAMES[f]} ${seats[f]}`).join(', ')}`}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Senate: ${LEFT_TO_RIGHT.map((f) => `${factionName(s, f)} ${seats[f]}`).join(', ')}`}>
         <path d={`M ${CX - 205} ${CY + 6} A 205 205 0 0 1 ${CX + 205} ${CY + 6}`} fill="none" stroke="#b99f74" stroke-width="1" />
         {pos.map((p, i) => {
           const f = faction[i];
@@ -117,7 +117,7 @@ export function SenateSeats({ s }: { s: GameState }) {
             <circle key={i} cx={p.x} cy={p.y} r={mk === 'you' ? 5.4 : 4.1} fill={mk === 'you' ? '#d9b45a' : fill}
               stroke={mk === 'you' ? '#2b1d14' : mk === 'kin' ? '#5b1f4a' : mk === 'debtor' ? '#b8892d' : 'none'} stroke-width={mk === 'you' ? 1.6 : mk ? 2 : 0}
               opacity={vote ? 0.92 : 1} style={{ transform: move, transition: `transform 1.3s ease-in-out ${(i % 50) * 18}ms` }}>
-              <title>{mk === 'you' ? 'Your seat' : `${FACTION_NAMES[f]}${mk === 'kin' ? ' · a kinsman by marriage' : mk === 'debtor' ? ' · in your debt' : ''}${vote ? (aye.has(i) ? ' · aye' : ' · no') : ''}`}</title>
+              <title>{mk === 'you' ? 'Your seat' : `${factionName(s, f)}${mk === 'kin' ? ' · a kinsman by marriage' : mk === 'debtor' ? ' · in your debt' : ''}${vote ? (aye.has(i) ? ' · aye' : ' · no') : ''}`}</title>
             </circle>
           );
         })}
@@ -135,7 +135,7 @@ export function SenateSeats({ s }: { s: GameState }) {
         ))}
       </svg>
       <div class="curia-legend small">
-        {LEFT_TO_RIGHT.map((f) => <span key={f} data-tip={factionDesc(f)}><i style={{ background: FACTION_COLOR[f] }} />{FACTION_NAMES[f]} {seats[f]}</span>)}
+        {LEFT_TO_RIGHT.map((f) => <span key={f} data-tip={factionDesc(f)}><i style={{ background: FACTION_COLOR[f] }} />{factionName(s, f)} {seats[f]}</span>)}
         {isSenator && <span><i style={{ background: '#d9b45a', border: '1px solid #2b1d14' }} />Your seat</span>}
         {kinSenators(s).length > 0 && <span><i style={{ background: '#999', border: '2px solid #5b1f4a' }} />Kinsmen {kinSenators(s).length}</span>}
         {debtors > 0 && <span><i style={{ background: '#999', border: '2px solid #b8892d' }} />Your debtors {debtors}</span>}
@@ -219,7 +219,7 @@ export function Magistrates({ s }: { s: GameState }) {
                 {holders.map((p) => {
                   const you = p.id === s.playerId;
                   return (
-                    <div class={`chair ${you ? 'you' : ''}`} key={p.id} title={`${shortName(p)} — ${FACTION_NAMES[p.faction]}`}>
+                    <div class={`chair ${you ? 'you' : ''}`} key={p.id} title={`${shortName(p)} — ${factionName(s, p.faction)}`}>
                       {c.seat === 'curule' ? <CuruleChair you={you} size={c.office === 'consul' ? 40 : 28} /> : <Bench you={you} />}
                       <span class="who" style={{ borderColor: FACTION_COLOR[p.faction] }}>{you ? 'You' : shortName(p)}</span>
                     </div>
