@@ -1,8 +1,8 @@
-import type { GameState, StatKey } from './types';
+import type { GameState, Person, StatKey } from './types';
 import { OFFICES } from '../data/offices';
 import { LAWS, lawOfAge } from '../data/laws';
 import { remember } from './rivalState';
-import { chance, clamp, rand, randInt } from './rng';
+import { chance, clamp, rand, randInt, pick } from './rng';
 import {
   addOpinion, addRelation, age, debtorSenators, fmtMoney, lawEnacted, log, player, rankOf, shortName, stat, STAT_NAMES, propertyValue, gentes } from './util';
 import { PROPERTY_TYPES } from '../data/world';
@@ -58,8 +58,17 @@ export function study(s: GameState, k: StatKey, flavour: [string, string]): stri
   const p = growthChance(s, k);
   s.player.lastStudy[k] = s.stats.monthsPlayed;
   if (rand(s) < p) return `${flavour[0]} ${fx.improve(s, k)}.`;
-  return `${flavour[1]} (no improvement this time)`;
+  return `${pick(s, [flavour[1], ...STUDY_FAILS[k]])} (no improvement this time)`;
 }
+
+/** Other ways a month of study can come to nothing, so the same line does not end every failure. */
+const STUDY_FAILS: Record<StatKey, string[]> = {
+  oratory: ['You lose your thread halfway through the peroration, twice.', 'Your voice gives out by the third hour.', 'The rhetor says you sound like a man selling fish.', 'You practise with pebbles in your mouth, like Demosthenes, and nearly choke.'],
+  martial: ['A wrenched shoulder keeps you off the Campus for half the month.', 'Rain turns the Campus to mud; you mostly fall in it.', 'Your sparring partner is better than you and enjoys showing it.'],
+  intrigue: ['Your informant sells the same rumours to three other men.', 'Everyone at the dinner is more careful than you hoped.', 'You learn a great deal that turns out to be false.'],
+  stewardship: ['The accounts do not balance and you cannot see why.', 'Your bailiff explains the olive harvest; you understand half of it.', 'A month of ledgers leaves you none the wiser.'],
+  learning: ['The Greek is harder than you remembered.', 'You fall asleep over Polybius, again.', 'Your tutor and you quarrel about Epicurus and get nowhere.'],
+};
 
 const notInRome = (s: GameState): string | null => {
   if (player(s).exiled) return 'You are in exile.';
@@ -136,7 +145,8 @@ export const ACTIONS: ActionDef[] = [
       }
       bonus = Math.round(bonus);
       const g = study(s, 'stewardship', ['You find savings everywhere.', 'The ledgers defeat you.']);
-      return `${g} ${bonus > 0 ? fx.money(s, bonus) + ' from tighter management;' : ''} properties repaired.`;
+      const n = s.player.properties.length;
+      return `${g} ${bonus > 0 ? fx.money(s, bonus) + ' from tighter management. ' : ''}${n ? `${n} ${n === 1 ? 'property' : 'properties'} repaired (condition +12).` : 'You own no properties to repair.'}`;
     },
   },
   {
@@ -465,6 +475,31 @@ export const ACTIONS: ActionDef[] = [
         : `Your bill is laid before the Senate. Debate and vote this month — go to the Senate to argue for it.`;
     },
   },
+  {
+    id: 'carry_bill', name: 'Persuade a Magistrate to Carry Your Bill', category: 'politics',
+    desc: 'Most laws were written by one man and carried by another. Win over a sitting consul, praetor or tribune to put your bill before the House in his name; if it passes, Rome will know whose it was.',
+    visible: (s) => player(s).senator && !(player(s).currentOffice && OFFICES[player(s).currentOffice!]?.canPropose),
+    blocked: (s) => notInRome(s) ?? (s.senate.motion ? 'Another motion is before the House this month.' : s.player.influence < 20 ? 'Requires 20 Influence.' : !carriers(s).length ? 'No sitting magistrate can put a bill to the House.' : null),
+    arg: {
+      kind: 'law', label: 'Which bill will you ask him to carry?',
+      options: (s) => Object.values(LAWS).filter((l) => lawOfAge(l, s.year, s.era)).map((l) => {
+        const a = lawAvailable(s, l.id);
+        const [who, p] = bestCarrier(s, l.id);
+        return { value: l.id, label: `${l.name} — ${l.short}`, detail: who ? `${shortName(who)} would carry it: ${Math.round(p * 100)}% he agrees. ${l.effectsText}` : l.effectsText, disabled: a.ok ? undefined : a.why };
+      }),
+    },
+    run: (s, id) => {
+      const [who, p] = bestCarrier(s, id!);
+      s.player.influence -= 20;
+      if (!who) return 'No one will carry it. Influence −20';
+      if (rand(s) >= p) { addOpinion(who, -3); return `${shortName(who)} hears you out and declines: he has his own bills. Influence −20`; }
+      const m = makeLawMotion(s, id!, who, 'law', 'senate');
+      m.params = { ...(m.params ?? {}), sponsor: s.playerId };
+      s.senate.motion = m;
+      openDebate(s, m);
+      return `${shortName(who)} agrees to carry your bill. It is laid before the Senate in his name this month — go to the Senate to speak for it. Influence −20`;
+    },
+  },
   // ——— Office duties ———
   {
     id: 'serve_legions', name: 'Serve with the Legions', category: 'office', desc: 'March and drill with your legion. A chance to distinguish yourself in action.',
@@ -637,4 +672,22 @@ export function repairProperty(s: GameState, id: string): string {
 
 export function repairCost(type: string, condition: number): number {
   return Math.round(PROPERTY_TYPES[type].cost * ((100 - condition) / 100) * 0.4);
+}
+
+/** Sitting magistrates who could put a bill to the House (tribunes only while they may still legislate). */
+function carriers(s: GameState): Person[] {
+  const curb = lawEnacted(s, 'lex_tribunicia_limit');
+  return Object.entries(s.magistrates).flatMap(([o, ids]) => (OFFICES[o]?.canPropose && o !== 'princeps' && !(o === 'tribune_plebs' && curb) ? ids : []))
+    .map((id) => s.people[id]).filter((p): p is Person => !!p?.alive && p.id !== s.playerId);
+}
+
+/** The magistrate most likely to carry a given bill for you, and the chance he agrees. */
+function bestCarrier(s: GameState, lawId: string): [Person | undefined, number] {
+  const law = LAWS[lawId];
+  let best: [Person | undefined, number] = [undefined, 0];
+  for (const m of carriers(s)) {
+    const p = clamp(0.15 + m.opinion / 120 + (law?.stance[m.faction] ?? 0) * 0.45 + stat(player(s), 'oratory') * 0.015 + s.player.standing[m.faction] / 300, 0.03, 0.9);
+    if (p > best[1]) best = [m, p];
+  }
+  return best;
 }

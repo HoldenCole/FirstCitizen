@@ -554,6 +554,83 @@ HIST_WARS.push(
     ],
   },
   {
+    id: 'sertorius', name: 'Sertorius and the Spanish rebels', title: 'The Sertorian War', province: 'hispania_citerior', from: -80, to: -79, chance: 0.6, strength: 66, severity: 3,
+    when: (s) => s.era !== 'principate',
+    intro: 'Quintus Sertorius, the last of Marius\' generals, has gone to Spain and will not lay down his arms to Sulla\'s Republic. The Lusitanians follow him like a king; he has a Senate of Roman exiles at Osca, a school for the sons of Spanish chiefs, and a white fawn that the tribesmen believe brings him messages from Diana.',
+    chapters: [
+      {
+        id: 'fawn', title: 'The White Fawn', at: 0, odds: 0.35, swing: [8, -15],
+        news: ['{gov} holds the Ebro line against the rebels.', 'Sertorius beats a Roman army in the hills and vanishes before the next one arrives. The tribes flock to him.'],
+        scene: 'A column in a narrow valley. No enemy in sight for a week, then javelins from every ridge at once.',
+        world: [{}, { stability: -3 }],
+        orders: 'Sertorius will not fight a pitched battle. He raids your supply columns and disappears into the hills.',
+        choices: [
+          { label: 'Guard the convoys and advance slowly.', stat: 'stewardship', diff: 9, good: 'Your army eats; his does not.', bad: 'The convoys are ambushed all the same.' },
+          { label: 'Chase him into the mountains.', stat: 'martial', diff: 12, good: 'You catch his rearguard at a ford.', bad: 'He leads you a dance through the sierras and strikes when you are strung out.' },
+        ],
+      },
+      {
+        id: 'lauro', title: 'Lauro', at: 2, odds: 0.35, swing: [10, -20],
+        news: ['{gov} relieves Lauro before Sertorius can take it.', 'Sertorius takes Lauro under the eyes of a Roman relief army, which can only watch the town burn. "Sulla\'s pupil," he says of its general, "needs a beating to teach him."'],
+        scene: 'A town on a hill burning, and the legions drawn up on the plain, unable to move.',
+        world: [{}, { stability: -4 }],
+        orders: 'Sertorius is besieging Lauro. You can march straight in to relieve it, or take the high ground first.',
+        choices: [
+          { label: 'Seize the hill above the town first.', stat: 'learning', diff: 10, good: 'You hold the hill and the siege is broken.', bad: 'He wanted you on the hill: you are surrounded.' },
+          { label: 'March straight to the walls.', stat: 'martial', diff: 11, good: 'You break the siege lines.', bad: 'You walk into his ambush.' },
+        ],
+      },
+      {
+        id: 'sucro', title: 'The Sucro', at: 4, gate: 40, odds: 0.55, swing: [20, -10],
+        news: ['On the Sucro the rebels are fought to a standstill, and the Spanish tribes begin to tire of the war.', 'A drawn battle on the Sucro. Both armies limp away.'],
+        scene: 'A battle at dusk on a river bank, both wings broken and both centres holding.',
+        orders: 'Sertorius has accepted battle at last, on the river Sucro. Your colleague\'s army is a day away.',
+        choices: [
+          { label: 'Wait for your colleague.', stat: 'intrigue', diff: 9, good: 'Two armies against one: he gives ground.', bad: 'He attacks before your colleague arrives.' },
+          { label: 'Fight now and take the glory.', stat: 'martial', diff: 12, good: 'You drive his wing into the river.', bad: 'You are wounded and your line breaks.' },
+        ],
+      },
+      {
+        id: 'perperna', title: 'A Dinner at Osca', at: 6, gate: 70, odds: 0.75, swing: [100, -10], final: true,
+        news: ['At a banquet in Osca, Sertorius is stabbed by his own lieutenant Perperna. Perperna is beaten in his first battle and executed; Spain submits.', 'The rebels hold out another year in the mountain towns.'],
+        scene: 'Letters, secret meetings, and a rebel officer who has had enough of his general.',
+        orders: 'Perperna, Sertorius\' second-in-command, sends word that he would welcome a pardon. He also offers you the letters of half the Senate who wrote to Sertorius.',
+        choices: [
+          { label: 'Promise him a pardon and wait.', stat: 'intrigue', diff: 9, good: 'Sertorius dies at a dinner. Perperna\'s army breaks at the first charge.', bad: 'Perperna loses his nerve.' },
+          { label: 'Burn the letters unread, as Pompey did.', stat: 'oratory', diff: 8, good: 'Rome hears that you would not use them, and honours you for it.', bad: 'Your enemies say you read them first.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'batavi', name: 'Julius Civilis and the Batavians', when: (s) => s.era === 'principate', title: 'The Batavian Revolt', province: 'gallia_transalpina', from: 69, to: 69, chance: 1, strength: 64, severity: 3,
+    intro: 'While Romans fight Romans for the purple, Julius Civilis, a one-eyed Batavian prince who has served Rome for twenty-five years, has called his people to arms on the Rhine. He says he is fighting for Vespasian. Nobody believes him. The legions at Vetera are besieged, and the Gauls talk of an empire of their own.',
+    chapters: [
+      {
+        id: 'vetera', title: 'The Siege of Vetera', at: 0, odds: 0.35, swing: [8, -20],
+        news: ['{gov} holds Vetera through the winter.', 'Vetera falls. Its starving garrison surrenders and is massacred on the march. Two legions swear allegiance to an "Empire of the Gauls".'],
+        scene: 'A legionary fortress under siege, eating its horses, watching siege towers built by men Rome trained.',
+        world: [{}, { stability: -6, militaryStrength: -5 }],
+        orders: 'Vetera has a month of food left. The relief column is half-trained recruits.',
+        choices: [
+          { label: 'March to Vetera now with what you have.', stat: 'martial', diff: 12, good: 'You break through to the fortress.', bad: 'The recruits break at the first Batavian charge.' },
+          { label: 'Send gold to the Germans across the Rhine to stay home.', stat: 'intrigue', diff: 10, good: 'Civilis\' allies melt away.', bad: 'They take the gold and come anyway.' },
+        ],
+      },
+      {
+        id: 'cerialis', title: 'Cerialis on the Rhine', at: 1, gate: 50, odds: 0.65, swing: [100, -12], final: true,
+        news: ['At Vetera, on ground flooded by the Batavians themselves, the legions of Petillius Cerialis win a two-day battle. Civilis asks for terms; the Batavians return to their old alliance.', 'Civilis slips away into the marshes of the Rhine delta.'],
+        scene: 'A battle in water up to the knees, the Batavians tall and at home in it, the legions slowly giving ground — and then not.',
+        world: [{ stability: 3 }, {}],
+        orders: 'Civilis has flooded the plain before Vetera. A Batavian deserter offers to show you a ford.',
+        choices: [
+          { label: 'Trust the deserter and turn their flank.', stat: 'intrigue', diff: 9, good: 'Your cavalry splashes across the ford and takes them in the rear.', bad: 'The ford is a trap.' },
+          { label: 'Fight it out in the water.', stat: 'martial', diff: 11, good: 'On the second day the Batavians break.', bad: 'The water drowns more Romans than Batavians.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'carrhae', name: 'the Parthians', title: 'The Parthian War', province: 'syria', from: -55, to: -53, chance: 0.4, strength: 75, severity: 3,
     intro: 'The governor of Syria wants a war to match his rivals\' glory, and the Parthian empire beyond the Euphrates, with its gold and its horse archers, is the obvious target. There is no reason for this war except ambition.',
     chapters: [

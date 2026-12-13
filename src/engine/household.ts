@@ -49,6 +49,12 @@ export function householdMonthly(s: GameState): void {
     s.flags.matronAt = now;
     s.pending.push({ eventId: pick(s, ['matrons_intelligence', 'matrons_appeal']), ctx: { id: w.id } });
   }
+  // a boy who inherited the house comes of age himself, with his guardians and his father's friends around him
+  const me = player(s);
+  if (s.player.generation > 1 && age(s, me) >= 16 && age(s, me) <= 17 && s.month === 1 && !s.flags[`toga_${me.id}`]) {
+    s.flags[`toga_${me.id}`] = 1;
+    s.pending.push({ eventId: 'own_toga', ctx: {} });
+  }
   // sons come of age
   for (const son of members) {
     if (son.gender !== 'm' || son.id === s.playerId || son.fatherId !== s.playerId || !son.alive) continue;
@@ -147,6 +153,15 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Pay handsomely.', hint: () => 'Costs 3,000; popularity +3, pietas +3, wife\'s opinion +10', effect: (s, c) => { addOpinion(kin(s, c), 10); return fx.join(fx.money(s, -3000), fx.popularity(s, 3), pietas(s, 3)); } },
       { label: 'Give the minimum.', hint: () => 'Costs 500; wife\'s opinion −10', effect: (s, c) => { addOpinion(kin(s, c), -10); return fx.join(fx.money(s, -500), `${kin(s, c).nomen} is embarrassed before her friends. Opinion −10`); } },
+    ],
+  },
+  own_toga: {
+    id: 'own_toga', image: '👦', title: () => 'You Come of Age',
+    text: (s) => `At the Liberalia in March you put on the plain white toga of a man. There is no father to lead you down to the Forum: ${s.player.clients ? 'your father\'s clients walk with you instead, and his oldest friend' : 'your guardian'} enrols you in your tribe. You have been head of the house for some time already; now the law agrees.`,
+    options: [
+      { label: 'Ask the greatest advocate in Rome to let you follow him.', hint: () => 'Oratory +2, learning +1', effect: (s) => fx.join(fx.improve(s, 'oratory', 2), fx.improve(s, 'learning', 1)) },
+      { label: 'Ride with a general\'s staff for a season.', hint: () => 'Martial +2, stewardship +1', effect: (s) => fx.join(fx.improve(s, 'martial', 2), fx.improve(s, 'stewardship', 1)) },
+      { label: 'Keep the house: there is too much to do.', hint: () => 'Stewardship +2, +2 clients', effect: (s) => fx.join(fx.improve(s, 'stewardship', 2), fx.clients(s, 2)) },
     ],
   },
   son_toga: {

@@ -81,8 +81,6 @@ export function grantOfficeBlocked(s: GameState, office: string): string | null 
   const p = player(s);
   if (s.gameOver) return 'The game is over.';
   if (p.offices.some((o) => o.office === office)) return 'Already in your record.';
-  const min = OFFICES[office].minAge;
-  if (s.year - p.birthYear < min + 1) return `You must be at least ${min + 1} (the minimum age, ${min}, and a year since).`;
   return null;
 }
 
@@ -92,12 +90,16 @@ export function grantOffice(s: GameState, office: string): string {
   const why = grantOfficeBlocked(s, office);
   if (why) return why;
   mark(s);
+  // too young for it? You are made old enough (the minimum age and a year since), so the record makes sense
+  const min = OFFICES[office].minAge;
+  const aged = s.year - p.birthYear < min + 1;
+  if (aged) p.birthYear = addYears(s.year, -(min + 1));
   const year = Math.min(addYears(s.year, -1), Math.max(addYears(p.birthYear, OFFICES[office].minAge), addYears(s.year, -2 - (CHEAT_OFFICES.length - 1 - CHEAT_OFFICES.indexOf(office as typeof CHEAT_OFFICES[number])) * 2)));
   p.offices.push({ office, year });
   p.offices.sort((a, b) => a.year - b.year);
   if (office !== 'military_tribune') p.senator = true;
   log(s, `(Cheat) ${OFFICES[office].name} entered in your record.`, 'info');
-  return `You are now a former ${OFFICES[office].name.toLowerCase()}${office !== 'military_tribune' ? ' and a senator' : ''}`;
+  return `You are now a former ${OFFICES[office].name.toLowerCase()}${office !== 'military_tribune' ? ' and a senator' : ''}${aged ? ` (and ${min + 1} years old, so the record makes sense)` : ''}`;
 }
 
 export function runCheat(s: GameState, id: string): string {

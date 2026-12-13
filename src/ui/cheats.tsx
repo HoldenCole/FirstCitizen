@@ -42,7 +42,7 @@ export function CheatMenu({ s, onClose }: { s: GameState; onClose: () => void })
               );
             })}
             {g === 'Career' && CHEAT_OFFICES.map((o) => (
-              <button key={o} class="btn cheat" disabled={!!grantOfficeBlocked(s, o)} data-tip={grantOfficeBlocked(s, o) ?? `Enter ${OFFICES[o].name} in your record as if you had held it, so the next step is open.`} onClick={() => act(grantOffice(s, o))}>
+              <button key={o} class="btn cheat" disabled={!!grantOfficeBlocked(s, o)} data-tip={grantOfficeBlocked(s, o) ?? `Enter ${OFFICES[o].name} in your record as if you had held it, so the next step is open (you are made at least ${OFFICES[o].minAge + 1} if younger).`} onClick={() => act(grantOffice(s, o))}>
                 Former {OFFICES[o].name.toLowerCase()}
               </button>
             ))}

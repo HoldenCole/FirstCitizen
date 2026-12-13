@@ -1,3 +1,4 @@
+import { femaleName } from '../data/names';
 // Rival houses with plans of their own. Up to two houses set themselves against you, each with a
 // visible ambition that ripens month by month: the consulship, a prosecution, a marriage against you,
 // a coalition in the Senate. They remember what you did to them, and what they remember shapes what
@@ -100,7 +101,9 @@ const EV: Record<string, EventDef> = {
             out = `You are charged with ${charge === 'repetundae' ? 'extortion' : 'electoral bribery'}. The trial is next month (Actions → Law to prepare)`;
           } else out = 'He finds no charge that will stick, this time. Your influence −6' + (s.player.influence -= 6, '');
         } else if (plan === 'marriage') {
-          const allies = Object.values(s.families).filter((x) => x.alliance && !x.isPlayer);
+          // a house your own wife was born into is bound to you by more than an alliance: they will not be turned
+          const sp = player(s).spouseId ? s.people[player(s).spouseId!] : undefined;
+          const allies = Object.values(s.families).filter((x) => x.alliance && !x.isPlayer && !(sp?.alive && sp.nomen === femaleName(x.nomen)));
           const target = allies.length ? pick(s, allies) : Object.values(s.families).filter((x) => !x.isPlayer && x.id !== famId).sort((a, b) => b.prestige - a.prestige)[0];
           if (target) { addRelation(s, target.id, -12); if (target.alliance) { target.alliance = false; delete s.flags[`alliance_${target.id}`]; } out = `The ${gentes(target.nomen)} marry into the ${gentes(f.nomen)}: relation −12${allies.includes(target) ? '; your alliance with them is broken' : ''}`; }
         } else { s.flags[`rivalBloc_${famId}`] = absMonth(s) + 12; out = 'Your motions in the Senate lose support for a year (−8% in every bloc)'; }

@@ -51,6 +51,7 @@ Research behind these choices is in [`research/game-design-research.md`](researc
   - [ ] Pontifex Maximus: control of the calendar (intercalation to stretch or shorten terms)
 - [x] **Law drafting:** clauses (commission, sunset, allotment size, beneficiaries) that change each faction's stance
 - [x] **Vote trading**, **senatorial lending**, **faction leadership** with a whip
+- [x] **A bill carried for you:** a senator without the right to propose can persuade a sitting consul, praetor or tribune to carry his bill (the odds shown per bill); if it passes, the credit is his
 - [x] **Rivals with agency** and **families that expect honours**
 
 ## Phase 3 — The provinces: a career abroad ✅ (v0.5, first pass)
@@ -104,6 +105,7 @@ The provinces become a second ladder beside the one in Rome. A Roman could rise 
 - [ ] A legacy hall of ancestors (the *imagines* in your atrium) and score history across games
 - [x] Scenario starts (Phase 9): 218 BC (Hannibal), 140 BC (Gracchi), 91 BC (Social War), 63 BC (Catiline), AD 98 (Trajan). *Still to come: 44 BC (Ides of March), the third century crisis.*
 - [ ] Sound (ambient Forum, cornu, crowd), music, accessibility options (font size, high contrast, reduced motion)
+- [x] Saves stay small: NPC houses no longer grow without limit, the long dead are forgotten after thirty years, and a save the browser refuses now warns the player (a 70-year game is about 1 MB, down from about 3)
 - [ ] Save slots in IndexedDB, compressed export codes, cloud save via a file download
 - [ ] Mod format for events and laws (JSON), plus localisation
 - [x] A guided tutorial: ten steps over the real interface (your standing, "What next?", taking an action, Decisions, Career, ending the month, events). It highlights each element, waits for you to do what it asks, starts on your first game and can be replayed from the ☰ menu
@@ -146,6 +148,8 @@ Rome over four centuries, and who you can be in it. Rags to riches first; heirs 
 - [x] The emperor's favour as the main currency: petitions (*libelli*), embassies, asking for posts
 - [x] The Year of the Four Emperors (AD 68) as a start date: Nero on the throne, Galba rising in the spring
 - [ ] Back Otho, Vitellius or Vespasian in the later rounds of 69
+- [x] A Princeps who lets his legions' loyalty fall below 15 can be overthrown: a general is hailed Imperator by his own troops, and the emperor can buy the army back, take the field or trust his Praetorians
+- [ ] A Princeps' budget: taxes, debasing the coinage, donatives; frontier crises that need a real commander
 
 ## Phase 12 — Living in the period (v1.0)
 *Texture scored 4/10, now 7/10.*
@@ -154,6 +158,11 @@ Rome over four centuries, and who you can be in it. Rags to riches first; heirs 
 - [x] **Forum rumours** drawn from what is happening
 - [x] Era-specific laws: the Lex Claudia (218), Lex Oppia (215), Lex Aurelia (70), Lex Papia (65), Augustus' marriage law and the Lex de imperio under the Principate (the Lex Hortensia and the Licinian-Sextian laws are older than any start date, and are taken as given)
 - [x] Dictator, magister equitum, interrex
+- [x] **Scripted history beats** keep the great turns on their dates whatever the player does: the Lex Julia (90 BC), Sulla's march, Cinna's terror, the Colline Gate and the proscriptions, Sulla's laws and abdication (91–79 BC); the Catilinarian debate (63 BC); Galba, Otho, Vitellius, Vespasian, the fall of Jerusalem, Vesuvius and Domitian (AD 68–81); the tetrarchy's abdications and the Milvian Bridge
+- [x] **History moves on:** a game that runs past a later start date gains that age's famous men (Marius and Sulla arrive in 92 BC, Caesar, Pompey and Cicero in 64 BC), with the careers history gave them; biographies give way to what each man has done in your game
+- [x] The Sertorian War (80–72 BC) and the Batavian Revolt (AD 69–70)
+- [ ] Famous men for the gap between start dates (Marius' consulships of 107–100 BC; Augustus' generation for a game begun in 63 BC)
+- [ ] The consuls of AD 70 (Vespasian and Titus) and other emperors' consulships
 
 ## Phase 13 — Religion II: the Christian Empire (expansion)
 - [x] Start dates in AD 250 (Decius and the Goths), 303 (the Great Persecution), 312 (Constantine marches on Maxentius), each opening with a choice of faith
