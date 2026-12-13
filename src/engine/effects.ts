@@ -17,27 +17,37 @@ export function popularity(s: GameState, d: number): string {
   const real = Math.round(s.player.popularity - before);
   return `${real >= 0 ? '+' : ''}${real} Popularity`;
 }
+/** "+3 Dignitas", reporting the change that really happened (a value at its limit does not move). */
+function delta(real: number, asked: number, name: string): string {
+  if (real === 0 && asked !== 0) return `${name} unchanged (at its limit)`;
+  return `${real >= 0 ? '+' : ''}${real} ${name}`;
+}
 export function dignitas(s: GameState, d: number): string {
   const pc = player(s);
+  const before = pc.dignitas;
   pc.dignitas = Math.max(0, pc.dignitas + d);
-  return `${d >= 0 ? '+' : ''}${d} Dignitas`;
+  return delta(Math.round(pc.dignitas - before), d, 'Dignitas');
 }
 export function influence(s: GameState, d: number): string {
+  const before = s.player.influence;
   s.player.influence = Math.max(0, s.player.influence + d);
-  return `${d >= 0 ? '+' : ''}${d} Influence`;
+  return delta(Math.round(s.player.influence - before), d, 'Influence');
 }
 export function stress(s: GameState, d: number): string {
+  const before = s.player.stress;
   s.player.stress = clamp(s.player.stress + d, 0, 100);
-  return `${d >= 0 ? '+' : ''}${d} Stress`;
+  return delta(Math.round(s.player.stress - before), d, 'Stress');
 }
 export function health(s: GameState, d: number): string {
   const pc = player(s);
+  const before = pc.health;
   pc.health = clamp(pc.health + d, 0, 100);
-  return `${d >= 0 ? '+' : ''}${d} Health`;
+  return delta(Math.round(pc.health - before), d, 'Health');
 }
 export function clients(s: GameState, d: number): string {
+  const before = s.player.clients;
   s.player.clients = Math.max(0, s.player.clients + d);
-  return `${d >= 0 ? '+' : ''}${d} Clients`;
+  return delta(Math.round(s.player.clients - before), d, 'Clients');
 }
 export function standing(s: GameState, f: Faction, d: number): string {
   addStanding(s, f, d);
@@ -46,8 +56,9 @@ export function standing(s: GameState, f: Faction, d: number): string {
 }
 export function improve(s: GameState, k: StatKey, n = 1): string {
   const pc = player(s);
+  const before = pc.stats[k];
   pc.stats[k] = clamp(pc.stats[k] + n, 0, 25);
-  return `${n >= 0 ? '+' : ''}${n} ${STAT_NAMES[k]}`;
+  return delta(Math.round(pc.stats[k] - before), n, STAT_NAMES[k]);
 }
 export function addTrait(s: GameState, t: string, personId?: string): string {
   const p = personId ? s.people[personId] : player(s);

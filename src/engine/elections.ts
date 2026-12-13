@@ -119,7 +119,8 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
       const crowd = office === 'consul' ? 0.7 : 1;
       parts.push(['Canvassing', Math.round(Math.min(18, Math.sqrt(c.effort) * 6) * crowd)]);
       if (c.spent > 0) parts.push(['Largesse', Math.round(Math.min(14, Math.sqrt(c.spent / 500)) * crowd)]);
-      if (c.endorsements.length) parts.push(['Endorsements', c.endorsements.length * 4]);
+      // the first great names matter most: each further endorsement adds less (4, 7, 9, 11, 12... at most 16)
+      if (c.endorsements.length) parts.push(['Endorsements', Math.round(Math.min(16, 6.9 * Math.sqrt(c.endorsements.length) - 2.9))]);
     }
     const st = s.player.standing;
     const favoured = Math.max(st.optimates, st.moderates, st.populares);
@@ -244,12 +245,14 @@ export function projectRace(s: GameState, office: string): { name: string; score
 }
 
 /** Probability estimate that the player wins, via quick deterministic Monte Carlo using a local PRNG. */
-/** Score a typical campaign adds (canvassing + an endorsement) for someone who has not yet declared. */
-export const CAMPAIGN_ESTIMATE = 14;
+/** Score a full campaign adds (steady canvassing and two or three endorsements) for someone who has not yet declared.
+ *  For the consulship every great house campaigns, so your canvassing counts for less. */
+export const CAMPAIGN_ESTIMATE = 20;
+export const campaignEstimate = (office: string) => (office === 'consul' ? 16 : CAMPAIGN_ESTIMATE);
 
 /** Win chance if the player also runs a full campaign: used before declaring. */
 export function projectedWinChance(s: GameState, office: string): number {
-  return winChance(s, office, s.player.candidacy?.office === office ? 0 : CAMPAIGN_ESTIMATE);
+  return winChance(s, office, s.player.candidacy?.office === office ? 0 : campaignEstimate(office));
 }
 
 export function winChance(s: GameState, office: string, extra = 0): number {
