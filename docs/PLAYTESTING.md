@@ -451,6 +451,10 @@ Trial odds follow a soft curve, so a strong defence still gains from an advocate
 
 **Fixed: Casual / Mobile.** "What next?" never suggests the tribunate under Sulla's law, warns a candidate who stands for it, says when you have already been elected, and names the real actions. The tutorial points at the recommended action, scrolls its target into view, hides behind popovers and modals, and skips the end-of-month warning. Phone layout: short stat labels, a lighter top bar, 44px menu buttons, and toasts above the bottom bar.
 
+**Balance** (40 games per persona; reached quaestor / praetor / consul, %): careerist 93/78/57 (consul at 48), demagogue 90/75/63, merchant 98/63/45, warlord 93/57/30, random 95/63/40. By background: patrician 100/100/100, nobilis 90/90/90, new man 100/100/50, Subura 100/60/10. Every careerist figure is inside its target. A first run with losing candidates reused strongest-first had cut the Subura careerist to 17% praetor; reused men are now drawn at random from a new man's range of standing.
+
+**Checks:** typecheck, 19 test files and 55 tests pass (new: the usurper revolt). The faith test now samples 200 seeds: a Christian birth in Pannonia is an 8% chance, and seeds 1–60 happened to roll none. On desktop and an iPhone 13, all ten tutorial steps complete, the cheats work, and 60 months on a phone show no page errors and no sideways scrolling.
+
 **Still open:**
 - No famous men for the gaps between start dates (Marius' consulships of 107–100 BC).
 - The consuls of AD 70.
