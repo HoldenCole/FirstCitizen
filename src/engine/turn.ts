@@ -168,8 +168,10 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
       s.pending.push({ eventId: 'bankruptcy', ctx: { senator: pc.senator ? 1 : 0 } });
       if (pc.senator) pc.senator = false;
     } else {
-      report.lines.push('You are in debt. Moneylenders charge you 1% a month, and men whisper about your credit.');
-      p.money = Math.round(p.money * 1.01);
+      const interest = Math.round(-p.money * 0.01);
+      // said once a quarter, not every month
+      if (s.month % 3 === 0) report.lines.push(`You are in debt (${fmtMoney(-p.money)} denarii). Moneylenders charge 1% a month (${fmtMoney(interest)} this month), and men whisper about your credit.`);
+      p.money -= interest;
     }
   }
 
@@ -341,7 +343,7 @@ export function stabilityTarget(s: GameState): number {
 
 function newYear(s: GameState): void {
   // how often each random event has come up fades with time (see pickRandomEvent)
-  for (const k of Object.keys(s.flags)) if (k.startsWith('evn_')) { s.flags[k] *= 0.8; if (s.flags[k] < 0.2) delete s.flags[k]; }
+  for (const k of Object.keys(s.flags)) if (k.startsWith('evn_')) { s.flags[k] *= 0.85; if (s.flags[k] < 0.2) delete s.flags[k]; }
   const pc = player(s);
   const wasOffice = pc.currentOffice;
   // Commands that expire

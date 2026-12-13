@@ -36,7 +36,9 @@ export function influence(s: GameState, d: number): string {
 export function stress(s: GameState, d: number): string {
   const before = s.player.stress;
   s.player.stress = clamp(s.player.stress + d, 0, 100);
-  return delta(Math.round(s.player.stress - before), d, 'Stress');
+  const real = Math.round(s.player.stress - before);
+  if (real === 0 && d !== 0) return `Stress already ${Math.round(s.player.stress)}`;
+  return delta(real, d, 'Stress');
 }
 export function health(s: GameState, d: number): string {
   const pc = player(s);

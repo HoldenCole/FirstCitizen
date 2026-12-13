@@ -44,7 +44,7 @@ export const ROME_LONLAT: [number, number] = [12.5, 41.9];
 export const PROVINCES: Record<string, ProvinceDef> = {
   sicilia: { id: 'sicilia', name: 'Sicilia', wealth: 9000, warRisk: 0.04, enemies: ['Rebel slaves', 'Sicilian brigands'], from: -241, consular: false, lon: 14.2, lat: 37.5 },
   sardinia: { id: 'sardinia', name: 'Sardinia et Corsica', wealth: 4000, warRisk: 0.06, enemies: ['Sardinian hill tribes'], from: -238, consular: false, lon: 9.0, lat: 40.4 },
-  hispania_citerior: { id: 'hispania_citerior', name: 'Hispania Citerior', wealth: 8000, warRisk: 0.22, enemies: ['the Celtiberians', 'the Vaccaei', 'Sertorius\' rebels', 'the Cantabri', 'the Astures', 'Moorish raiders', 'Frankish sea-raiders'], from: -197, consular: true, lon: -0.5, lat: 40.8 },
+  hispania_citerior: { id: 'hispania_citerior', name: 'Hispania Citerior', wealth: 8000, warRisk: 0.22, enemies: ['the Celtiberians', 'the Vaccaei', 'the Cantabri', 'the Astures', 'Moorish raiders', 'Frankish sea-raiders'], from: -197, consular: true, lon: -0.5, lat: 40.8 },
   hispania_ulterior: { id: 'hispania_ulterior', name: 'Hispania Ulterior', wealth: 9000, warRisk: 0.2, enemies: ['the Lusitanians', 'Moorish raiders'], from: -197, consular: false, lon: -5.6, lat: 37.6 },
   gallia_cisalpina: { id: 'gallia_cisalpina', name: 'Gallia Cisalpina', wealth: 7000, warRisk: 0.08, enemies: ['the Ligurians', 'Alpine tribes', 'the Alamanni', 'the Iuthungi'], from: -200, consular: true, lon: 10.2, lat: 45.2 },
   macedonia: { id: 'macedonia', name: 'Macedonia', wealth: 11000, warRisk: 0.18, enemies: ['the Scordisci', 'the Thracians', 'the Dardani', 'the Costoboci', 'the Goths', 'the Carpi'], from: -146, consular: true, lon: 22.5, lat: 40.9 },

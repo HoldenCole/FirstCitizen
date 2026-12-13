@@ -121,6 +121,28 @@ const ERA_EVENTS: Record<string, EventDef> = {
       },
     }],
   },
+  usurper: {
+    id: 'usurper', image: '🦅', title: () => 'Hailed Imperator',
+    text: (s, c) => `Your legions have not been paid what they were promised, nor seen their emperor in years. On the frontier, ${shortName(s.people[String(c.rebel)])} has been raised on his soldiers' shields and hailed Imperator. He is marching on Rome.\n\nThe war goes on month by month (the stronger side gains); if it is lost, so is your life.`,
+    options: [
+      {
+        label: 'Buy the army back: a donative to every legion.',
+        hint: (s) => `Treasury −3,000,000${s.world.treasury < 3_000_000 ? ' (the treasury cannot pay it)' : ''}; legion loyalty +25; the war swings 30 your way`,
+        blocked: (s) => (s.world.treasury < 3_000_000 ? 'The treasury cannot pay it.' : null),
+        effect: (s) => { s.world.treasury -= 3_000_000; s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 0) + 25, 0, 100); s.flags.cwProgress = (s.flags.cwProgress ?? 0) - 30; return 'Gold goes north by the wagonload. Treasury −3,000,000; legion loyalty +25; the war swings your way (−30)'; },
+      },
+      {
+        label: 'Take the field yourself.',
+        hint: (s) => `${pct(0.35 + stat(player(s), 'martial') * 0.025)}: the war swings 45 your way, legion loyalty +15; otherwise it swings 25 his way and you are wounded`,
+        effect: (s) => {
+          if (rand(s) < 0.35 + stat(player(s), 'martial') * 0.025) { s.flags.cwProgress = (s.flags.cwProgress ?? 0) - 45; s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 0) + 15, 0, 100); return 'The legions see their emperor in armour, and remember their oath. The war swings your way (−45); legion loyalty +15'; }
+          s.flags.cwProgress = (s.flags.cwProgress ?? 0) + 25;
+          return fx.join('A rout on the road north. The war swings his way (+25)', fx.health(s, -20));
+        },
+      },
+      { label: 'Trust your generals and the Praetorians.', hint: () => 'No cost; the war is fought by others', effect: () => 'You stay in the palace and wait for the dispatches.' },
+    ],
+  },
   conspiracy: {
     id: 'conspiracy', image: '🗡', title: () => 'Conspiracy!',
     text: (_s, c) => `Your agents uncover a plot against your life. ${c.cause === 'legions' ? 'Officers of the legions, unpaid and resentful, are involved.' : c.cause === 'senate' ? 'Leading senators, nostalgic for liberty, are behind it.' : 'The people’s love has cooled, and the conspirators count on that.'}`,

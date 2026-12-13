@@ -320,7 +320,7 @@ export const EVENTS: Record<string, EventDef> = {
       'A cow, they say, spoke in the cattle market this morning, and it spoke your name. The whole Forum has heard by noon. What does it mean?',
       'An eagle drops a hare at your feet on the Capitol steps. Half the crowd saw it. What does it mean?',
       'The sacred chickens of your household shrine refuse their grain three days running. Your steward is frightened. What does it mean?',
-    ][(Number(s.flags.evn_omen ?? 1) | 0) % 5],
+    ][(s.flags.seq_omen ?? 0) % 5],
     options: [
       { label: 'Consult the haruspices and sacrifice.', hint: () => '−400 denarii', blocked: (s) => (isChristian(s) ? 'A Christian does not sacrifice.' : null), effect: (s) => fx.join(fx.money(s, -400), player(s).traits.includes('pious') ? fx.stress(s, -10) : fx.stress(s, -4), fx.popularity(s, 1)) },
       { label: 'Declare it a sign of Jupiter’s favour!', hint: (s) => odds(s, 'oratory', 8), effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 8)) ? `The people agree: the gods mark you for greatness. ${fx.join(fx.popularity(s, 5), fx.dignitas(s, 2))}` : `People snigger. ${fx.popularity(s, -2)}` },
@@ -412,7 +412,7 @@ export const EVENTS: Record<string, EventDef> = {
         `A quiet supper at ${host}'s villa on the Pincian: only five guests, and no one says why you were chosen.`,
         `${host} is feasting the college of priests after a festival, and asks you to join them. Even the wine is said to be a hundred years old.`,
       ];
-      return scenes[(Number(s.flags.evn_dinner_invitation ?? 0) | 0) % scenes.length];
+      return scenes[(s.flags.seq_dinner_invitation ?? 0) % scenes.length];
     },
     options: [
       { label: 'Attend and charm the company.', hint: (s) => odds(s, 'oratory', 6), effect: (s, c) => { const ok = fx.roll(s, fx.checkChance(s, 'oratory', 6)); addRelation(s, String(c.fam), ok ? 10 : 2); return ok ? `You are the wit of the evening. ${fx.join(fx.influence(s, 4), fx.stress(s, -3))} (+10 relation)` : 'A pleasant, unremarkable evening. (+2 relation)'; } },
@@ -424,7 +424,7 @@ export const EVENTS: Record<string, EventDef> = {
     id: 'poet', image: '🎭', title: () => 'A Poet Seeks a Patron',
     // a house keeps one poet at a time (for about ten years)
     weight: (s) => ((s.flags.poetUntil ?? -1e9) > absMonth(s) ? 0 : rankOf(s, player(s)) >= 2 ? 1.5 : 0.4), cooldown: 36, once: false,
-    text: (s) => `A young poet from ${['Cisalpine Gaul', 'Spain', 'Campania', 'Umbria', 'Africa'][(Number(s.flags.evn_poet ?? 1) | 0) % 5]} — clever, rude and penniless — offers to write verses in your honour, in return for patronage.`,
+    text: (s) => `A young poet from ${['Cisalpine Gaul', 'Spain', 'Campania', 'Umbria', 'Africa'][(s.flags.seq_poet ?? 0) % 5]} — clever, rude and penniless — offers to write verses in your honour, in return for patronage.`,
     options: [
       { label: 'Become his patron.', hint: () => '−2,000 denarii', effect: (s) => { s.flags.poetUntil = absMonth(s) + 120; return fx.join(fx.money(s, -2000), fx.dignitas(s, 6), fx.popularity(s, 2)); } },
       { label: 'Send him away.', effect: () => 'Later you hear he has written a scurrilous epigram about you.' },
@@ -634,6 +634,13 @@ const SOLDIER_OK = new Set(['drink', 'mother_marriage']);
 const EXILE_OK = new Set(['drink', 'exile_letters', 'omen']);
 const recallChance = (s: GameState) => Math.min(0.75, 0.2 + s.player.popularity / 200 + stat(player(s), 'intrigue') * 0.02);
 
+/** A counter that only grows (unlike the fading repeat count), so an event's variants come round in turn from a random start. */
+function nextVariant(s: GameState, id: string): number {
+  const k = `seq_${id}`;
+  s.flags[k] = s.flags[k] === undefined ? randInt(s, 0, 9) : s.flags[k] + 1;
+  return s.flags[k];
+}
+
 export function pickRandomEvent(s: GameState): { eventId: string; ctx: Ctx } | undefined {
   const now = absMonth(s);
   const eligible = Object.values(EVENTS).filter((e) => {
@@ -648,8 +655,8 @@ export function pickRandomEvent(s: GameState): { eventId: string; ctx: Ctx } | u
     }
     return e.weight(s) > 0;
   });
-  // an event seen often comes round less often (the count fades by a fifth each year)
-  const ev = weightedPick(s, eligible, (e) => e.weight!(s) * Math.max(0.15, Math.pow(0.7, s.flags[`evn_${e.id}`] ?? 0)));
+  // an event seen often comes round less often (the count fades by 15% each year)
+  const ev = weightedPick(s, eligible, (e) => e.weight!(s) * Math.max(0.06, Math.pow(0.55, s.flags[`evn_${e.id}`] ?? 0)));
   if (!ev) return;
   const ctx: Ctx = {};
   // fill context
@@ -667,7 +674,8 @@ export function pickRandomEvent(s: GameState): { eventId: string; ctx: Ctx } | u
     if (!ps.length) return;
     ctx.pid = pick(s, ps).id;
   }
-  if (ev.id === 'client_in_trouble') ctx.v = (s.flags.evn_client_in_trouble ?? 0) | 0;
+  if (ev.id === 'client_in_trouble') ctx.v = nextVariant(s, ev.id);
+  if (ev.id === 'omen' || ev.id === 'dinner_invitation' || ev.id === 'poet') nextVariant(s, ev.id);
   if (ev.id === 'son_debts') {
     const sons = playerFamilyMembers(s).filter((p) => p.gender === 'm' && player(s).childrenIds.includes(p.id) && age(s, p) >= 17 && age(s, p) <= 30);
     ctx.pid = pick(s, sons).id;

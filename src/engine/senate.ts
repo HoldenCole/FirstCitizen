@@ -717,6 +717,13 @@ export function resolveMotion(s: GameState, playerVote: 'for' | 'against' | 'abs
 export function enactMotion(s: GameState, m: Motion): void {
   const pc = player(s);
   const byPlayer = m.proposerId === s.playerId;
+  if (m.kind === 'law' && m.lawId && m.params?.sponsor === s.playerId && !byPlayer) {
+    // a bill you wrote and another man carried
+    s.stats.lawsPassed++;
+    pc.dignitas += 8;
+    addStanding(s, player(s).faction, 3);
+    log(s, `Your bill is law: everyone knows whose it was, whoever carried it. Dignitas +8.`, 'good');
+  }
   if (m.kind === 'law' && m.lawId) {
     const l = LAWS[m.lawId];
     s.laws.push({ id: l.id, enactedYear: s.year, proposerId: m.proposerId, clauses: m.clauses });

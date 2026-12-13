@@ -1,7 +1,7 @@
 import type { GameState, Person } from './types';
 import { chance, clamp, gauss, rand } from './rng';
 import { addStanding, age, log, player, rankOf, shortName, stat, yearLabel } from './util';
-import { killPerson, highestTitle } from './family';
+import { killPerson, highestTitle, playerDies } from './family';
 import { senateSize } from './senate';
 
 export const ERA_NAMES: Record<GameState['era'], string> = {
@@ -140,6 +140,14 @@ export function endCivilWar(s: GameState, rebelWon: boolean): void {
       s.flags.legionLoyalty = 70;
       s.flags.senateFavour = 40;
       s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(pc)} became First Citizen of Rome.`);
+    } else if (throne === s.playerId && pc.alive && pc.currentOffice === 'princeps') {
+      // a Princeps who loses his throne seldom keeps his life
+      pc.currentOffice = undefined;
+      rebel.currentOffice = 'princeps';
+      rebel.offices.push({ office: 'princeps', year: s.year });
+      rebel.dignitas += 300;
+      log(s, `${shortName(rebel)} is master of Rome. Your own guards open the palace doors to his men.`, 'war');
+      playerDies(s, `killed by the soldiers of ${shortName(rebel)}, who took the purple from him`);
     } else {
       log(s, fromPrincipate ? `${shortName(rebel)} is master of Rome. The Senate hastens to vote him every title his rival held.` : (s.year < -27 ? `${shortName(rebel)} is master of Rome. The Senate votes him the dictatorship for life and every honour it can invent. The Republic is ended, though no one says so.` : `${shortName(rebel)} is master of Rome. The Senate votes him the title Princeps — First Citizen. The Republic is ended, though no one says so.`), 'war');
       s.pending.push({ eventId: 'npc_princeps', ctx: { won: playerWon ? 1 : 0, side } });
@@ -187,6 +195,19 @@ function principateMonthly(s: GameState): void {
     // legions and senate drift
     s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) - 0.4 + gauss(s) * 0.5, 0, 100);
     s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) + (40 - (s.flags.senateFavour ?? 40)) * 0.02 + gauss(s) * 0.5, 0, 100);
+    // legions that have stopped loving their emperor find another: a general is hailed Imperator by his own troops
+    if ((s.flags.legionLoyalty ?? 60) < 15 && !s.flags.cwCooldown && chance(s, 0.04)) {
+      const general = strongmanCandidates(s)[0];
+      if (general) {
+        s.sflags.cwFromPrincipate = '1';
+        s.sflags.throneClaim = s.playerId;
+        beginCivilWar(s, general.id, 'senate');
+        s.sflags.cwSide = 'loyalist';
+        s.pending = s.pending.filter((e) => e.eventId !== 'civil_war');
+        s.pending.push({ eventId: 'usurper', ctx: { rebel: general.id } });
+        return;
+      }
+    }
     const lowLegions = (s.flags.legionLoyalty ?? 60) < 30;
     const lowSenate = (s.flags.senateFavour ?? 40) < 20;
     if ((lowLegions || lowSenate || s.player.popularity < 15) && chance(s, 0.06 * (1 - (s.flags.plotGuard ?? 0)) * (s.flags.clemency ? 1.5 : 1)) && !s.pending.some((e) => e.eventId === 'conspiracy')) {

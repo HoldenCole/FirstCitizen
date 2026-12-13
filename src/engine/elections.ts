@@ -4,7 +4,7 @@ import type { GameState, Person } from './types';
 import { ELECTED_OFFICES, OFFICES } from '../data/offices';
 import { fated, figureOf } from '../data/contemporaries';
 import { remember, rivalCanvass } from './rivalState';
-import { chance, gauss, pick, rand, randInt } from './rng';
+import { chance, gauss, pick, rand, randInt, shuffle } from './rng';
 import { makePerson } from './newgame';
 import { addYears, hasHeld, lastHeld, log, player, seatsFor, shortName, stat, yearsBetween, lawEnacted, addRelation, alliedFamilies, debtorSenators } from './util';
 
@@ -216,8 +216,10 @@ function npcCandidates(s: GameState, office: string, year: number, opts: { fill?
   }
   // New men from the equestrian families of Italy fill out thin fields.
   // Men who stood before and lost come back first; only then do new names appear (so the register does not swell).
-  const spare = eligible.filter((p) => !p.hist && !out.includes(p) && !electedAlready.has(p.id)
-    && !(office === 'military_tribune' && p.offices.some((o) => o.office !== 'military_tribune')));
+  // (they are drawn at random from men of a new man's standing, so a padded field is as strong as a fresh one would be)
+  const spare = shuffle(s, eligible.filter((p) => !p.hist && !out.includes(p) && !electedAlready.has(p.id)
+    && !(office === 'military_tribune' && p.offices.some((o) => o.office !== 'military_tribune'))
+    && !s.families[p.familyId].patrician && (office !== 'praetor' || (p.dignitas >= 100 && p.dignitas <= 320))));
   const another = () => spare.shift() ?? newManCandidate(s, office);
   while (out.length < wanted && OFFICES[office].requires.length === 0 && !OFFICES[office].plebeianOnly) out.push(another());
   // The praetorship was always crowded: ex-quaestors from the municipal families of Italy stand for it too.
