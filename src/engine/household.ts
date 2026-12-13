@@ -172,7 +172,13 @@ const EV: Record<string, EventDef> = {
       { label: 'Apprentice him to the greatest advocate in Rome (tirocinium fori).', hint: () => 'Oratory +2, learning +1', effect: (s, c) => { const k = kin(s, c); k.stats.oratory += 2; k.stats.learning += 1; return `${k.praenomen} follows the advocate to every trial and every meeting of the Senate. Oratory +2, learning +1.`; } },
       { label: 'Send him to a general\'s staff, to learn war as his tent-companion.', hint: () => 'Martial +2, stewardship +1', effect: (s, c) => { const k = kin(s, c); k.stats.martial += 2; k.stats.stewardship += 1; return `${k.praenomen} rides with the general and comes home brown and hard. Martial +2, stewardship +1.`; } },
       { label: 'Send him to study in Athens and Rhodes.', hint: (s) => `Learning +2, oratory +2. Costs 6,000${s.player.money < 6000 ? ' (you cannot afford it)' : ''}`, blocked: (s) => (s.player.money < 6000 ? 'You cannot afford it.' : null),
-        effect: (s, c) => { const k = kin(s, c); k.stats.learning += 2; k.stats.oratory += 2; return fx.join(fx.money(s, -6000), `${k.praenomen} hears the philosophers of the Academy and declaims before the old masters of Rhodes. Learning +2, oratory +2`); } },
+        effect: (s, c) => {
+          const k = kin(s, c); k.stats.learning += 2; k.stats.oratory += 2;
+          // a young man who has done his rhetoric comes home a graduate of the Rhodian school (engine/education.ts)
+          const rhodian = (k.diplomas ?? []).includes('rhetoric') && !(k.diplomas ?? []).includes('rhodes');
+          if (rhodian) { k.diplomas!.push('rhodes'); if (k.studying?.course === 'rhodes') delete k.studying; }
+          return fx.join(fx.money(s, -6000), `${k.praenomen} hears the philosophers of the Academy and declaims before the old masters of Rhodes. Learning +2, oratory +2${rhodian ? '; he has finished the Masters of Rhodes' : ''}`);
+        } },
     ],
   },
 };

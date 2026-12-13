@@ -16,6 +16,7 @@ import { STAT_KEYS, STAT_NAMES, STAT_LATIN, age, fmtMoney, fullName, player, ran
 import { ELECTED_OFFICES, OFFICES, RANKS, ELECTION_MONTH, DECLARE_BY_MONTH } from '../data/offices';
 import { monthsFor, PROPERTY_TYPES } from '../data/world';
 import { CALLINGS, CALLING_XP, VENTURES } from '../data/trades';
+import { schoolingCost } from '../engine/education';
 import { callingPay, callingRank, improveBlocked, improveCost, improveProperty, marketLine, MAX_LEVEL, MAX_VENTURES, practising, propertyFactor, ventureLeft, ventureReturn } from '../engine/commerce';
 import { houseExpectation, nemesis, nemesisHead } from '../engine/houses';
 import { candidateScore, eligibility, projectedWinChance, projectRace, winChance } from '../engine/elections';
@@ -419,7 +420,7 @@ export function Estates({ s }: { s: GameState }) {
   const p = s.player;
   const cap = propertyCapacity(s);
   let income = 0;
-  let upkeep = upkeepPerMonth(s);
+  let upkeep = upkeepPerMonth(s) + schoolingCost(s);
   for (const pr of p.properties) {
     income += PROPERTY_TYPES[pr.type].income * (pr.condition / 100) * propertyFactor(s, pr);
     upkeep += PROPERTY_TYPES[pr.type].upkeep;
@@ -439,7 +440,7 @@ export function Estates({ s }: { s: GameState }) {
             <tr><td>Cash</td><td style={{ textAlign: 'right' }}><b>{fmtMoney(p.money)}</b> den.</td></tr>
             <tr><td>Net worth</td><td style={{ textAlign: 'right' }}>{fmtMoney(netWorth(s))} den.</td></tr>
             <tr><td>Expected income / month</td><td style={{ textAlign: 'right' }} class="good">+{fmtMoney(income)}</td></tr>
-            <tr><td data-tip="Your household, slaves, toga, dinners — a man of rank must live like one.">Upkeep / month (rank & property)</td><td style={{ textAlign: 'right' }} class="bad">−{fmtMoney(upkeep)}</td></tr>
+            <tr><td data-tip="Your household, slaves, toga, dinners — a man of rank must live like one. Includes your children's teachers.">Upkeep / month (rank, property, schooling)</td><td style={{ textAlign: 'right' }} class="bad">−{fmtMoney(upkeep)}</td></tr>
           </tbody></table>
           <p class="small muted">You can manage <b>{cap}</b> properties well (2 + Stewardship/3, plus your spouse's help). Beyond that, income suffers and buildings decay.</p>
         </div>

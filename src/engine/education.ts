@@ -1,7 +1,7 @@
 // The education ladder (data/schools.ts): enrol in a course, attend it month by month, and keep what it
 // teaches for good. The effects of finished courses are read by the systems they touch (speeches, trials,
 // battles, estates, health, the priestly colleges) through the small helpers at the bottom.
-import type { GameState } from './types';
+import type { GameState, Person } from './types';
 import { COURSES, type CourseDef } from '../data/schools';
 import { clamp } from './rng';
 import { fmtMoney, log, player, stat, STAT_NAMES } from './util';
@@ -117,3 +117,116 @@ export const restFactor = (s: GameState): number => (studied(s, 'philosophy_gard
 export const juristMin = (s: GameState): number => (studied(s, 'law') ? 6 : 9);
 /** Senators you call on think a little better of an educated man (actions.ts befriend). */
 export const callBonus = (s: GameState): number => (studied(s, 'grammar') ? 2 : 0);
+
+// ————— the children of the house —————
+// Every child climbs the same ladder, at the house's expense: letters from seven, grammar from eleven, rhetoric
+// for boys from fourteen, and after that whatever specialisation the head of the house chooses for him.
+// Fees are paid monthly (turn.ts economy); a house that cannot pay keeps its children at home.
+
+/** The least age for each rung; specialisations from fifteen. */
+const MIN_AGE = [7, 11, 14, 15];
+/** Children go on studying until this age. */
+export const SCHOOL_UNTIL = 22;
+
+const ageOf = (s: GameState, p: Person): number => s.year - p.birthYear - (s.month < p.birthMonth ? 1 : 0);
+export const childDiplomas = (p: Person): string[] => p.diplomas ?? [];
+
+/** What a child already knows when the ladder first reaches him (an old save, a child born before it). */
+export function childStart(s: GameState, p: Person): string[] {
+  const a = ageOf(s, p);
+  const rich = (s.families[p.familyId]?.wealth ?? 0) >= 5000 || s.player.money >= 5000;
+  const out: string[] = [];
+  if (a >= 9 && (rich || p.stats.learning >= 3)) out.push('letters');
+  if (a >= 14 && rich) out.push('grammar');
+  return out;
+}
+
+export function childCourseBlocked(s: GameState, p: Person, id: string): string | null {
+  const c = COURSES[id];
+  const a = ageOf(s, p);
+  const done = childDiplomas(p);
+  if (done.includes(id)) return 'Already finished.';
+  if (a > SCHOOL_UNTIL) return 'Too old for school.';
+  if (a < MIN_AGE[c.tier]) return `From the age of ${MIN_AGE[c.tier]}.`;
+  if (p.gender === 'f' && c.tier >= 2) return 'Rhetoric and the higher studies are for sons (a daughter learns at home).';
+  if (p.vestal !== undefined) return 'She serves Vesta.';
+  const missing = c.needs.filter((n) => !done.includes(n));
+  if (missing.length) return `First: ${missing.map((n) => COURSES[n].name).join(', ')}.`;
+  if (c.school && done.some((d) => COURSES[d]?.school)) return 'Already of a school of philosophy.';
+  return null;
+}
+
+/** The next course a child takes, by the house's plan. */
+export function childNext(s: GameState, p: Person): string | undefined {
+  const plan = p.schoolPlan ?? 'auto';
+  if (plan === 'none') return undefined;
+  if (plan !== 'auto' && COURSES[plan] && !childCourseBlocked(s, p, plan)) return plan;
+  return ['letters', 'grammar', 'rhetoric'].find((id) => !childCourseBlocked(s, p, id));
+}
+
+/** Months of progress a child makes in a month: a good tutor, or a father who teaches, speeds it. */
+export const childPace = (s: GameState): number => 1 + 0.25 * Math.max(skillPace(s), s.player.calling?.id === 'teacher' ? 1 : 0);
+const skillPace = (s: GameState): number => { const t = (s.player.household ?? []).filter((x) => x.role === 'paedagogus').sort((a, b) => b.skill - a.skill)[0]; return t ? (t.skill >= 6 ? 2 : 1) : 0; };
+
+/** Apply a finished course to a child: skills, trait, diploma. */
+function childFinish(p: Person, c: CourseDef): string {
+  (p.diplomas ??= []).push(c.id);
+  delete p.studying;
+  const parts: string[] = [];
+  for (const [k, n] of Object.entries(c.gains)) {
+    const key = k as keyof Person['stats'];
+    const before = p.stats[key];
+    p.stats[key] = clamp(before + (n ?? 0), 0, 25);
+    if (p.stats[key] > before) parts.push(`${STAT_NAMES[key]} +${p.stats[key] - before}`);
+  }
+  if (c.trait && TRAITS[c.trait] && !p.traits.includes(c.trait)) { p.traits.push(c.trait); parts.push(TRAITS[c.trait].name); }
+  if (p.schoolPlan === c.id) p.schoolPlan = 'auto';
+  return parts.join(', ');
+}
+
+/** A month of schooling for every child of the house. Returns the fees paid. */
+export function schoolingMonthly(s: GameState, lines: string[]): number {
+  let fees = 0;
+  const kids = Object.values(s.people).filter((p) => p.alive && p.id !== s.playerId && s.families[p.familyId]?.isPlayer && ageOf(s, p) >= 6 && ageOf(s, p) <= SCHOOL_UNTIL);
+  for (const p of kids) {
+    p.diplomas ??= childStart(s, p);
+    if (!p.studying) {
+      const next = childNext(s, p);
+      if (!next) continue;
+      p.studying = { course: next, months: 0 };
+      if (COURSES[next].tier >= 1) log(s, `${p.praenomen} begins ${COURSES[next].name} (${COURSES[next].latin}).`, 'family');
+    }
+    const c = COURSES[p.studying.course];
+    // a house in debt keeps its children at home
+    if (s.player.money - fees < c.fee * 3) {
+      if (s.month === 0) lines.push(`You cannot pay ${p.praenomen}'s teachers: ${c.name} waits until the house has money.`);
+      continue;
+    }
+    fees += c.fee;
+    p.studying.months += childPace(s);
+    if (p.studying.months >= c.months) {
+      const got = childFinish(p, c);
+      const text = `${p.praenomen} finishes ${c.name} (${c.latin})${got ? `: ${got}` : ''}.`;
+      log(s, text, 'family');
+      lines.push(text);
+    }
+  }
+  return fees;
+}
+
+/** What the house's schooling costs this month, for the Estates panel. */
+export function schoolingCost(s: GameState): number {
+  return Object.values(s.people)
+    .filter((p) => p.alive && p.id !== s.playerId && s.families[p.familyId]?.isPlayer && p.studying)
+    .reduce((a, p) => a + COURSES[p.studying!.course].fee, 0);
+}
+
+/** An heir brings his schooling with him into the inheritance. */
+export function inheritSchooling(s: GameState, heir: Person): void {
+  s.player.diplomas = heir.diplomas ? [...heir.diplomas] : startingDiplomas(s);
+  delete s.player.schooling;
+  if (heir.studying) s.player.schooling = { course: heir.studying.course, months: Math.floor(heir.studying.months) };
+  delete heir.diplomas;
+  delete heir.studying;
+  delete heir.schoolPlan;
+}

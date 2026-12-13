@@ -40,6 +40,12 @@ export interface Person {
   ambition: number;
   /** player-house fields */
   education?: StatKey;
+  /** courses finished, for a child of the house (the head's own are on PlayerState) */
+  diplomas?: string[];
+  /** the course a child is studying now, and months done (fractional: a good tutor speeds it) */
+  studying?: { course: string; months: number };
+  /** what a child studies next: 'auto' (the ladder: letters, grammar, rhetoric), 'none', or a course id */
+  schoolPlan?: string;
   betrothedTo?: string;
   /** a real man of the age (data/contemporaries.ts key) */
   hist?: string;
