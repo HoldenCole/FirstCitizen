@@ -4,7 +4,9 @@ import '../engine/game';
 import type { GameState } from '../engine/types';
 import { createNewGame } from '../engine/newgame';
 import { endMonth } from '../engine/turn';
-import { ACTIONS, actionBlocked, buyProperty, canBuyProperty, declareCandidacy, performAction } from '../engine/actions';
+import { isWard } from '../engine/childState';
+import { playmates } from '../engine/childhood';
+import { ACTIONS, actionBlocked, actionShown, buyProperty, canBuyProperty, declareCandidacy, performAction } from '../engine/actions';
 import { VENTURES } from '../data/trades';
 import { courseBlocked } from '../engine/education';
 import { callingBlocked, ventureAvailable, ventureBlocked, ventureOdds, ventureReturn } from '../engine/commerce';
@@ -24,7 +26,7 @@ export type Persona = 'careerist' | 'demagogue' | 'merchant' | 'warlord' | 'rand
 function tryAct(s: GameState, id: string, arg?: string): boolean {
   const a = ACTIONS.find((x) => x.id === id);
   if (!a) return false;
-  if (a.visible && !a.visible(s)) return false;
+  if (!actionShown(s, a)) return false;
   if (actionBlocked(s, a)) return false;
   if (a.arg && arg === undefined) {
     const opts = a.arg.options(s).filter((o) => !o.disabled);
@@ -164,7 +166,7 @@ export function botMonth(s: GameState, persona: Persona): void {
   let guard = 0;
   while (s.player.actionsLeft > 0 && guard++ < 10 && !s.pending.length) {
     if (persona === 'random') {
-      const avail = ACTIONS.filter((x) => (!x.visible || x.visible(s)) && !actionBlocked(s, x));
+      const avail = ACTIONS.filter((x) => actionShown(s, x) && !actionBlocked(s, x));
       if (!avail.length) break;
       const pick = avail[Math.floor(rand(s) * avail.length)];
       if (!tryAct(s, pick.id)) break;
@@ -186,7 +188,21 @@ export function botMonth(s: GameState, persona: Persona): void {
   endMonth(s, vote);
 }
 
+/** A ward's month: school first, then friends, the library, the Forum steps and the Campus. */
+function wardPlan(s: GameState): string[] {
+  const m = s.stats.monthsPlayed;
+  const mate = playmates(s)[0];
+  const out = ['attend_course', 'enrol_course:letters', 'enrol_course:grammar', 'enrol_course:rhetoric'];
+  if (s.player.stress > 60) out.push('rest');
+  if (m % 4 === 1 && (s.flags.guardianSkim ?? 0) > (s.flags.guardianFound ?? 0)) out.push('child_accounts');
+  const rota = [mate ? `child_play:${mate.id}` : 'child_play:street', 'child_library', 'child_forum', 'child_campus', 'child_mother', 'child_shrine'];
+  for (let i = 0; i < rota.length; i++) out.push(rota[(m + i) % rota.length]);
+  out.push('rest');
+  return out;
+}
+
 function planFor(s: GameState, persona: Persona): string[] {
+  if (isWard(s)) return wardPlan(s);
   const pc = player(s);
   const p = s.player;
   const base: string[] = [];

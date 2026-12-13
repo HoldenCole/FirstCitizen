@@ -1,4 +1,5 @@
 import { eduCapacity, schoolingMonthly } from './education';
+import { wardMonthly } from './childState';
 import { pruneDead } from './prune';
 import { seatLaterFigures } from './newgame';
 import type { GameState } from './types';
@@ -98,6 +99,7 @@ export function economy(s: GameState): MonthReport {
   income += callingMonthly(s, lines);
   // the children's teachers (engine/education.ts)
   upkeep += schoolingMonthly(s, lines);
+  wardMonthly(s, lines);
   venturesMonthly(s, lines);
   marketMonthly(s);
   if (s.month === 0) sordidYearly(s);

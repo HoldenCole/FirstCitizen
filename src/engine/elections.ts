@@ -140,6 +140,8 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     const decs = s.player.decorations?.length ?? 0;
     if (decs) parts.push([`Decorations for valour (${decs})`, Math.min(8, decs * 2)]);
     const father = s.sflags.heirFather && !s.sflags.heirInherited ? s.people[s.sflags.heirFather] : undefined;
+    const boyhood = (s.player.friends ?? []).filter((id) => s.people[id]?.alive && !s.people[id].exiled);
+    if (boyhood.length) parts.push([`Your boyhood friends canvass for you (${boyhood.length})`, Math.min(4, boyhood.length)]);
     if (father?.alive) parts.push([`Your father, ${father.praenomen} ${father.nomen}, canvasses for you`, father.opinion >= 20 ? 6 : 2]);
     for (const pr of electionReligion(s)) parts.push(pr);
     for (const pr of decisionElectionParts(s, office)) parts.push(pr);

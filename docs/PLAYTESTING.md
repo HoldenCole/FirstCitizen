@@ -501,3 +501,19 @@ A paedagogus speeds the work by a quarter (by half if skilled), as does a father
 
 **Checks:** typecheck and tests pass (new: a son climbs to his chosen specialisation and his heir keeps it; a house that cannot pay keeps a daughter at home). In the browser, on desktop and an iPhone 13, the family card shows each child's learning, current course with fee, and the next-course picker, with no errors.
 
+
+## Round 24: playing as a child
+
+You can now begin as a boy of 7 or 10 (any Roman house; the heir and the soldiers still begin at 16). A house that passes to a son under 16 also starts its next generation this way. The boy is a **ward**: a guardian (a grown kinsman, or else his father's oldest friend among the senators) runs the estate until the toga of manhood at 16. Until then the boy cannot buy, sell or improve property, stand for office, or take any adult action or decision. Adult random events give way to boyhood scenes, apart from the few that can happen to anyone.
+
+- **Boyhood actions** (a new Boyhood group): play with the sons of other houses (three games make a friend for life, up to five); watch the Forum (oratory, sometimes gossip); the Campus Martius (martial, small risk of a fall); run wild in the city (70% it goes well); the household shrine; sit with your mother; your father's library; look into the accounts. Plus school: letters from 7, grammar from 11, rhetoric from 14. Nothing but rest before 6.
+- **The guardian:** his honesty follows his character. A dishonest one skims up to 3.5% of the estate in a month. A boy who can read may find it in the ledgers (odds from stewardship and intrigue), or the old steward may whisper it.
+- **Events:** the schoolmaster's cane, a declamation prize, a bully, a childhood fever, the steward's whisper, a triumph, a great man who notices you, dinner at a friend's house, lost in the Subura, a puppy, the old nurse, a portent, your mother's suitor.
+- **Decisions:** petition the praetor to remove a guardian you can prove robbed you; beg for a Greek tutor; ride in the Troy Game (from 29 BC, noble houses); serve as a page at the Palace (the Principate).
+- **Coming of age** (the Liberalia, March of your sixteenth year): sue the guardian (odds shown; win and he repays all and is disgraced, lose and you pay costs and make an enemy), make him repay half quietly, demand the accounts, or thank him. Then the usual coming-of-age choice. Boyhood friends' houses warm to you, and the friends canvass at every election (+1 each, up to +4).
+
+**Balance** (40 games per persona; quaestor / praetor / consul, %): careerist 93/85/57 (consul at 46), demagogue 98/90/73, merchant 95/85/45, warlord 93/68/38, random 90/57/25. These match Round 23. The bots start at 16, and few heirs inherit under 16 within 60 years, so wardship barely moves the table. Bots that are wards follow a school, friends and library plan.
+
+**Checks:** typecheck and all 72 tests pass. New tests cover a boy's start, ward gating (actions, property, candidacy, decisions, random events), making friends, the guardian's skim and its discovery, the toga settlement, an heir under 16 becoming a ward, and a boy played from 10 to 18. In the browser, on desktop and an iPhone 13: the start-age buttons, the boyhood intro, the Boyhood action group, the Overview advice and the family card's Boyhood section all work with no errors.
+
+**Still open:** betrothals made in boyhood; a bot persona that starts as a child; careerist praetor slightly above its band.

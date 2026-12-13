@@ -14,6 +14,7 @@ import { OFFICES } from '../data/offices';
 import { figuresFor, LATER_LISTS } from '../data/contemporaries';
 import { startingDiplomas } from './education';
 import { remember } from './rivalState';
+import { beginWardship } from './childState';
 
 export const SAVE_VERSION = 11;
 
@@ -29,7 +30,12 @@ export interface NewGameOptions {
   scenario?: string;
   /** the faith you were raised in (the Empire only): chosen, or left to the odds of your birth */
   faith?: 'pagan' | 'christian' | 'fate';
+  /** begin as a boy (7 or 10) under a guardian, rather than at sixteen (engine/childhood.ts); Roman houses only */
+  startAge?: number;
 }
+
+/** Backgrounds that can begin in boyhood: the houses of Rome, not the heir (whose father lives) or the soldiers. */
+export const CHILD_START_OK = (b: Background) => !['heir', 'miles', 'socius', 'provincial'].includes(b);
 
 export const BACKGROUNDS: Record<Background, { name: string; desc: string; money: number; prestige: number; patrician: boolean; stats: Partial<Stats>; faction: Faction; clients: number; popularity: number; equestrian: boolean; properties: string[] }> = {
   patrician: {
@@ -265,11 +271,14 @@ export function createNewGame(opts: NewGameOptions): GameState {
   s.families[fam.id] = fam;
   s.playerFamilyId = fam.id;
   if (bg.prestige < 25) s.sflags.startedNovus = '1';
+  const startAge = opts.startAge && opts.startAge < 16 && CHILD_START_OK(opts.background) ? Math.max(6, opts.startAge) : 16;
   const stats = randomStats(s, 3, 2);
   for (const [k, v] of Object.entries(bg.stats)) stats[k as keyof Stats] += v as number;
+  // a boy has his gifts but not yet his learning: the rest he earns in the schoolroom and the street
+  if (startAge < 16) for (const k of Object.keys(stats) as (keyof Stats)[]) stats[k] = Math.max(1, Math.round(stats[k] * (0.3 + startAge * 0.035)));
   const traits = opts.traits && opts.traits.length ? [...opts.traits] : randomTraits(s, 2);
   const pc = makePerson(s, {
-    familyId: fam.id, gender: 'm', birthYear: s.year - 16, birthMonth: 0, nomen: opts.nomen, cognomen: opts.cognomen,
+    familyId: fam.id, gender: 'm', birthYear: s.year - startAge, birthMonth: 0, nomen: opts.nomen, cognomen: opts.cognomen,
     praenomen: opts.praenomen, stats, traits, faction: bg.faction, health: 90, ambition: 1, opinion: 100,
   });
   s.playerId = pc.id;
@@ -295,7 +304,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
   for (let i = 0; i < sibs; i++) {
     const male = chance(s, 0.5);
     const sib = makePerson(s, {
-      familyId: fam.id, gender: male ? 'm' : 'f', birthYear: s.year - randInt(s, 8, 14), nomen: male ? opts.nomen : femaleName(opts.nomen),
+      familyId: fam.id, gender: male ? 'm' : 'f', birthYear: s.year - (startAge < 16 ? randInt(s, 1, startAge + 3) : randInt(s, 8, 14)), nomen: male ? opts.nomen : femaleName(opts.nomen),
       cognomen: male ? opts.cognomen : 'Minor', motherId: mother.id, opinion: 60,
       praenomen: male ? pick(s, PRAENOMINA_M.filter((n) => n !== opts.praenomen && !mother.childrenIds.some((id) => s.people[id]?.praenomen === n))) : undefined,
     });
@@ -313,7 +322,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
     p.properties.push({ id: newId(s, 'pr'), type: t, name: '', condition: 80, boughtYear: s.year });
   }
   // the rich have schooled their sons; the poor learned what they could (engine/education.ts)
-  p.diplomas = bg.money >= 5000 ? ['letters', 'grammar'] : startingDiplomas(s).filter((d) => d === 'letters');
+  p.diplomas = startAge < 16 ? (startAge >= 9 && bg.money >= 5000 ? ['letters'] : []) : bg.money >= 5000 ? ['letters', 'grammar'] : startingDiplomas(s).filter((d) => d === 'letters');
   if (opts.difficulty === 'easy') p.money = Math.round(p.money * 1.5) + 5000;
   if (opts.difficulty === 'hard') p.money = Math.round(p.money * 0.6);
 
@@ -371,6 +380,12 @@ export function createNewGame(opts: NewGameOptions): GameState {
   if (father) {
     log(s, `${opts.praenomen} ${opts.nomen} assumes the toga virilis in the house of his father, ${father.praenomen} ${father.nomen}.`, 'event');
     s.pending.push({ eventId: 'intro_heir', ctx: {} });
+    return s;
+  }
+  if (startAge < 16) {
+    const g = beginWardship(s);
+    log(s, `${opts.praenomen} ${opts.nomen}, aged ${startAge}, is head of his house; ${g ? `${g.praenomen} ${g.nomen} is his guardian` : 'the praetor will name a guardian'}.`, 'event');
+    s.pending.push({ eventId: 'intro_child', ctx: {} });
     return s;
   }
   log(s, `${opts.praenomen} ${opts.nomen} assumes the toga virilis. At sixteen, you are a man of Rome — and the head of your house.`, 'event');

@@ -1,0 +1,448 @@
+// Playing as a child (see engine/childState.ts for the wardship itself): what a boy can do with his months,
+// what happens to him, the few choices that are his, and the day he comes of age and settles accounts with
+// his guardian. Registered into ACTIONS, EVENTS and DECISIONS on import (engine/game.ts).
+import type { GameState, Person } from './types';
+import { ACTIONS, study, growthChance } from './actions';
+import { EVENTS, type EventDef } from './events';
+import { DECISIONS, type DecisionDef, type Req } from './decisions';
+import { chance, clamp, pick, rand, randInt } from './rng';
+import { addOpinion, addRelation, age, fmtMoney, log, player, shortName, stat } from './util';
+import { CHILD_ACTIONS, endWardship, friendsOf, guardianOf, isWard, pickGuardian, TOGA_AGE } from './childState';
+import { studied } from './education';
+import { isChristian } from './religionState';
+import { pietas } from './religion';
+import { remember } from './rivalState';
+import * as fx from './effects';
+
+const pct = (p: number) => `${Math.round(p * 100)}%`;
+const req = (label: string, ok: boolean): Req => ({ label, ok });
+const myAge = (s: GameState) => age(s, player(s));
+const mother = (s: GameState): Person | undefined => { const id = player(s).motherId; const m = id ? s.people[id] : undefined; return m?.alive ? m : undefined; };
+const wardOnly = (s: GameState) => isWard(s);
+
+// ————— friends —————
+/** Boys of other houses near your age: playmates who may become friends for life. */
+export function playmates(s: GameState): Person[] {
+  const a = myAge(s);
+  const mine = new Set(s.player.friends ?? []);
+  return Object.values(s.people)
+    .filter((p) => p.alive && p.gender === 'm' && !s.families[p.familyId]?.isPlayer && !mine.has(p.id) && Math.abs(age(s, p) - a) <= 3 && age(s, p) >= 6 && age(s, p) <= 18)
+    .sort((x, y) => s.families[y.familyId].prestige - s.families[x.familyId].prestige)
+    .slice(0, 24);
+}
+export const MAX_FRIENDS = 5;
+const friendship = (s: GameState, id: string) => s.flags[`fr_${id}`] ?? 0;
+
+function befriendBoy(s: GameState, p: Person): string {
+  const n = (s.flags[`fr_${p.id}`] = friendship(s, p.id) + 1 + (stat(player(s), 'oratory') >= 8 ? 1 : 0));
+  addOpinion(p, 6);
+  if (n >= 3 && (s.player.friends?.length ?? 0) < MAX_FRIENDS) {
+    (s.player.friends ??= []).push(p.id);
+    delete s.flags[`fr_${p.id}`];
+    addRelation(s, p.familyId, 8);
+    log(s, `${shortName(p)} is your friend now, the way boys are: for life.`, 'family');
+    return `${shortName(p)} and you swear brotherhood on a stolen fig. Friends for life: his house warms to yours (+8), and when you are both men he will remember.`;
+  }
+  return `You and ${shortName(p)} race chariots made of a cart and two dogs. ${shortName(p)} likes you better (friendship ${Math.min(n, 3)}/3).`;
+}
+
+// ————— actions —————
+ACTIONS.push(
+  {
+    id: 'child_play', name: 'Play with Other Boys', category: 'boyhood', desc: 'Knucklebones, hoops, war on the Aventine steps. The boys you play with now will sit beside you in the Senate.',
+    visible: wardOnly,
+    arg: {
+      kind: 'person', label: 'Whom will you play with?',
+      options: (s) => {
+        const ps = playmates(s);
+        if (!ps.length) return [{ value: 'street', label: 'The boys of the street', detail: 'No sons of good houses near your age: the street will do.' }];
+        return ps.map((p) => ({
+          value: p.id, label: `${shortName(p)} · ${age(s, p)}`,
+          detail: `of the ${s.families[p.familyId].nomen}, a house of ${s.families[p.familyId].prestige >= 50 ? 'consuls' : s.families[p.familyId].prestige >= 20 ? 'some name' : 'no name'} · friendship ${friendship(s, p.id)}/3`,
+          disabled: (s.player.friends?.length ?? 0) >= MAX_FRIENDS ? `You already have ${MAX_FRIENDS} close friends.` : undefined,
+        }));
+      },
+    },
+    run: (s, id) => {
+      const p = id && id !== 'street' ? s.people[id] : undefined;
+      if (!p) return `You run with the boys of the street until dark. ${fx.stress(s, -8)}.`;
+      return `${befriendBoy(s, p)} ${fx.stress(s, -6)}.`;
+    },
+  },
+  {
+    id: 'child_forum', name: 'Watch the Forum', category: 'boyhood', desc: 'Sit on the steps of the basilica and watch the advocates, the candidates and the crowds. Boys learn oratory by listening.',
+    visible: wardOnly, odds: (s) => growthChance(s, 'oratory'),
+    run: (s) => {
+      const g = study(s, 'oratory', ['You copy the gestures of the best advocate in Rome, and say his peroration under your breath.', 'The speeches go over your head today.']);
+      const gossip = chance(s, 0.25) ? ` You overhear two senators bargaining for votes: ${fx.improve(s, 'intrigue')}.` : '';
+      return `${g}${gossip}`;
+    },
+  },
+  {
+    id: 'child_campus', name: 'Games on the Campus Martius', category: 'boyhood', desc: 'Riding, running, swimming the Tiber, the wooden sword against a post. A boy of your class is expected to be hard.',
+    visible: wardOnly, odds: (s) => growthChance(s, 'martial'),
+    run: (s) => {
+      const hurt = chance(s, 0.06);
+      const g = study(s, 'martial', ['You stay on the horse when it bolts, and the veterans watching laugh and clap.', 'You spend more time in the Tiber than on the horse.']);
+      return `${g} ${hurt ? `A fall from the horse: ${fx.health(s, -5)}.` : fx.health(s, 1) + '.'}`;
+    },
+  },
+  {
+    id: 'child_mischief', name: 'Run Wild in the City', category: 'boyhood', desc: 'Slip your paedagogus and see Rome: the markets, the river, the wrong streets. 70% it goes well; you may be caught, or hurt.',
+    visible: wardOnly, odds: () => 0.7,
+    run: (s) => {
+      const r = rand(s);
+      const base = fx.stress(s, -15);
+      if (r < 0.55) return `${pick(s, ['You watch a juggler in the Velabrum and a fight at the docks.', 'You climb the Tarpeian Rock and look down on the whole city.', 'You follow an elephant from the circus all the way to its stable.'])} ${base}.`;
+      if (r < 0.7) { const coin = randInt(s, 5, 60); return `You find a purse in the gutter of the Argiletum. ${base}, ${fx.money(s, coin)}.`; }
+      if (r < 0.9) { const g = guardianOf(s); if (g) addOpinion(g, -5); return `Caught. Your paedagogus drags you home by the ear${g ? `, and your guardian ${shortName(g)} is not pleased (opinion −5)` : ''}. ${base}, ${fx.stress(s, 6)}.`; }
+      return `A cart in a narrow street. ${base}, ${fx.health(s, -6)}.`;
+    },
+  },
+  {
+    id: 'child_shrine', name: 'Tend the Household Shrine', category: 'boyhood', desc: 'Garland the Lares, pour the wine, keep the hearth. The head of the house is its priest, even at your age.',
+    visible: wardOnly,
+    run: (s) => (isChristian(s) ? `You pray with your mother and read the psalms with the household. ${fx.stress(s, -4)}.` : `You put fresh garlands on the Lares and pour wine for your father's genius. ${pietas(s, 2)}, ${fx.stress(s, -3)}.`),
+  },
+  {
+    id: 'child_accounts', name: 'Look into the Accounts', category: 'boyhood', desc: 'Ask the old steward for the ledgers your guardian keeps. A boy who can read and count may find where the money goes.',
+    visible: (s) => wardOnly(s) && !!guardianOf(s),
+    blocked: (s) => (!studied(s, 'letters') ? 'You cannot read yet (finish Letters).' : null),
+    odds: (s) => accountsOdds(s),
+    run: (s) => {
+      const g = guardianOf(s)!;
+      const skim = s.flags.guardianSkim ?? 0;
+      const lesson = study(s, 'stewardship', ['The columns of figures begin to make sense.', 'The ledgers defeat you.']);
+      if (skim > (s.flags.guardianFound ?? 0) && rand(s) < accountsOdds(s)) {
+        s.flags.guardianFound = skim;
+        log(s, `You find that your guardian ${shortName(g)} has taken ${fmtMoney(skim)} denarii from your estate.`, 'bad');
+        return `${lesson} The sums do not add up. Sold silver, rents never entered, a farm "repaired" three times: ${shortName(g)} has taken ${fmtMoney(skim)} denarii. You can prove it when you come of age.`;
+      }
+      return `${lesson} ${skim > 0 ? 'The ledgers look in order, which may only mean they were written carefully.' : 'Every denarius is where it should be.'}`;
+    },
+  },
+  {
+    id: 'child_mother', name: 'Sit with Your Mother', category: 'boyhood', desc: 'She tells you about your father, your ancestors and the great houses: who is a friend, who is not, and why.',
+    visible: (s) => wardOnly(s) && !!mother(s), odds: (s) => growthChance(s, 'intrigue'),
+    run: (s) => {
+      const m = mother(s)!;
+      addOpinion(m, 5);
+      const g = study(s, chance(s, 0.5) ? 'intrigue' : 'stewardship', ['She explains which senators owe your father favours, and which hated him.', 'She talks about her own family, at length.']);
+      return `${g} ${fx.stress(s, -5)}. ${m.praenomen ?? m.nomen} likes your company (opinion +5).`;
+    },
+  },
+  {
+    id: 'child_library', name: 'Read in Your Father\'s Library', category: 'boyhood', desc: 'Ennius, Cato\'s Origins, a Greek Homer with your father\'s notes in the margins.',
+    visible: wardOnly, blocked: (s) => (!studied(s, 'letters') ? 'You cannot read yet (finish Letters).' : null), odds: (s) => growthChance(s, 'learning'),
+    run: (s) => study(s, 'learning', ['You read about Regulus going back to Carthage to die, and do not sleep that night.', 'The Greek defeats you this month.']),
+  },
+);
+for (const id of CHILD_ACTIONS) if (!ACTIONS.some((a) => a.id === id)) throw new Error(`childhood: missing action ${id}`);
+
+function accountsOdds(s: GameState): number {
+  const pc = player(s);
+  return clamp(0.15 + stat(pc, 'stewardship') * 0.035 + stat(pc, 'intrigue') * 0.02 + (mother(s) ? 0.05 : 0), 0.05, 0.85);
+}
+
+// ————— events —————
+const childWeight = (min: number, max: number, w: number) => (s: GameState) => (isWard(s) && myAge(s) >= min && myAge(s) <= max ? w : 0);
+
+const CHILD_EVENTS: Record<string, EventDef> = {
+  child_schoolmaster: {
+    id: 'child_schoolmaster', image: '🪵', title: () => 'The Schoolmaster\'s Cane',
+    weight: (s) => (isWard(s) && s.player.schooling ? 3 : 0), cooldown: 10,
+    text: () => 'Your schoolmaster believes, like every schoolmaster in Rome, that learning goes in through the back. Today it was your turn, for a mistake in your sums that was not, in fact, a mistake.',
+    options: [
+      { label: 'Take it without a sound.', hint: () => 'Stress +4; a 30% chance to become stoic', effect: (s) => fx.join('The other boys look at you differently afterwards', fx.stress(s, 4), chance(s, 0.3) && !player(s).traits.includes('stoic') ? fx.addTrait(s, 'stoic') : '') },
+      { label: 'Show him that you were right.', hint: (s) => `Learning check ${pct(fx.checkChance(s, 'learning', 7))}`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'learning', 7)) ? fx.join('He checks the sum twice, and says nothing, and does not cane you again', fx.improve(s, 'learning'), fx.dignitas(s, 1)) : fx.join('He canes you again, for insolence', fx.stress(s, 8))) },
+      { label: 'Play truant for a week.', hint: () => 'Stress −8; a month of your course is lost', effect: (s) => { if (s.player.schooling) s.player.schooling.months = Math.max(0, s.player.schooling.months - 1); return fx.join('You spend the week at the river', fx.stress(s, -8), 'a month of study lost'); } },
+    ],
+  },
+  child_prize: {
+    id: 'child_prize', image: '🏆', title: () => 'A Prize for Declamation',
+    weight: (s) => (isWard(s) && myAge(s) >= 11 && (studied(s, 'grammar') || s.player.schooling?.course === 'rhetoric') ? 2 : 0), cooldown: 18,
+    text: () => 'The school holds its contest at the Quinquatria. Each boy declaims a set piece before the parents. This year: Hannibal, at the Alps, speaking to his frightened army.',
+    options: [
+      { label: 'Give it everything.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 7))}: oratory +1, popularity +2; or stress +5`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 7)) ? fx.join('You win the prize: a book of Ennius and the envy of every boy in the school', fx.improve(s, 'oratory'), fx.popularity(s, 2)) : fx.join('You forget the middle and invent a new one; second place', fx.stress(s, 5))) },
+      { label: 'Speak plainly, as a Roman.', hint: () => 'Dignitas +1', effect: (s) => fx.join('The fathers nod: a sensible boy', fx.dignitas(s, 1)) },
+    ],
+  },
+  child_bully: {
+    id: 'child_bully', image: '👊', title: (s, c) => `${shortName(s.people[String(c.pid)])}`,
+    weight: childWeight(8, 15, 2), cooldown: 24,
+    ctx: (s) => { const p = Object.values(s.people).find((x) => x.alive && x.gender === 'm' && !s.families[x.familyId]?.isPlayer && age(s, x) >= myAge(s) + 1 && age(s, x) <= myAge(s) + 4 && !(s.player.friends ?? []).includes(x.id)); return p ? { pid: p.id } : undefined; },
+    valid: (s, c) => !!s.people[String(c.pid)]?.alive,
+    text: (s, c) => { const p = s.people[String(c.pid)]; return `${shortName(p)}, a bigger boy of the ${s.families[p.familyId].nomen}, has decided you are his to torment: your father's name, your clothes, the way you talk.`; },
+    options: [
+      { label: 'Fight him.', hint: (s) => `Martial check ${pct(fx.checkChance(s, 'martial', 6))}: win and he respects you; lose and you are hurt`, effect: (s, c) => { const p = s.people[String(c.pid)]; if (fx.roll(s, fx.checkChance(s, 'martial', 6))) { addOpinion(p, 15); return fx.join(`You bloody his nose in front of everyone. ${shortName(p)} leaves you alone after that, and almost likes you (opinion +15)`, fx.improve(s, 'martial')); } return fx.join('He is bigger. You go home with a black eye and a torn tunic', fx.health(s, -5), fx.stress(s, 6)); } },
+      { label: 'Tell your guardian.', hint: () => 'The trouble stops; his house is offended (−8), and the boys call you a tattler', effect: (s, c) => { const p = s.people[String(c.pid)]; addRelation(s, p.familyId, -8); return fx.join('A word between grown men, and it stops', fx.stress(s, -3), 'his house −8'); } },
+      { label: 'Win him over with a joke.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 7))}`, effect: (s, c) => { const p = s.people[String(c.pid)]; if (fx.roll(s, fx.checkChance(s, 'oratory', 7))) { s.flags[`fr_${p.id}`] = (s.flags[`fr_${p.id}`] ?? 0) + 2; addOpinion(p, 10); return `He laughs despite himself. By the end of the month you are almost friends (friendship +2).`; } remember(s, p.familyId, 'their boy and yours fought as children', 'insult'); return fx.join('The joke falls flat, and he hates you a little more. His house remembers', fx.stress(s, 5)); } },
+    ],
+  },
+  child_fever: {
+    id: 'child_fever', image: '🤒', title: () => 'A Childhood Fever',
+    weight: childWeight(6, 15, 1.5), cooldown: 24,
+    text: () => 'You wake burning and cannot keep down water. Your old nurse sits by you with wet cloths. Children die of less every summer in Rome.',
+    options: [
+      { label: 'Send for a Greek doctor.', hint: () => '−300 denarii; health −4', blocked: (s) => (s.player.money < 300 ? 'Not enough money' : null), effect: (s) => fx.join('He bleeds you, starves you and prescribes cabbage, and you recover', fx.money(s, -300), fx.health(s, -4)) },
+      { label: 'Trust the old remedies.', hint: () => 'Health −4 to −15', effect: (s) => fx.join('Your nurse doses you with herbs and old charms', fx.health(s, -randInt(s, 4, 15))) },
+      { label: 'Vow a gift to Febris.', hint: () => 'Health −8; piety +3', blocked: (s) => (isChristian(s) ? 'You are a Christian.' : null), effect: (s) => fx.join('Your mother makes the vow at the shrine of Febris on the Palatine', fx.health(s, -8), pietas(s, 3)) },
+    ],
+  },
+  child_whisper: {
+    id: 'child_whisper', image: '🤫', title: () => 'The Old Steward Whispers',
+    weight: (s) => (isWard(s) && (s.flags.guardianSkim ?? 0) > (s.flags.guardianFound ?? 0) + 1000 && myAge(s) >= 9 ? 3 : 0), cooldown: 18,
+    text: (s) => `Your father's old steward finds you alone. "Young master, the silver from the dining room went to a dealer in the Velabrum last month. ${guardianOf(s) ? shortName(guardianOf(s)!) : 'Your guardian'} sold it. I have seen the bill of sale."`,
+    options: [
+      { label: 'Get the bill of sale from him.', hint: (s) => `Intrigue check ${pct(fx.checkChance(s, 'intrigue', 6))}: proof of what has been taken`, effect: (s) => { if (fx.roll(s, fx.checkChance(s, 'intrigue', 6))) { s.flags.guardianFound = s.flags.guardianSkim ?? 0; return `He brings it at night. With it, you can prove ${fmtMoney(s.flags.guardianFound)} denarii taken from your estate.`; } return 'The bill of sale has vanished by the time he goes to fetch it.'; } },
+      { label: 'Tell your mother.', hint: () => '60%: she finds out what has been taken', blocked: (s) => (mother(s) ? null : 'Your mother is dead.'), effect: (s) => { if (chance(s, 0.6)) { s.flags.guardianFound = s.flags.guardianSkim ?? 0; return `Your mother goes through the accounts herself. ${fmtMoney(s.flags.guardianFound)} denarii, and she can prove it.`; } return 'Your mother asks questions, and the guardian becomes very careful.'; } },
+      { label: 'Say nothing: he is a powerful man.', effect: (s) => fx.stress(s, 4) },
+    ],
+  },
+  child_triumph: {
+    id: 'child_triumph', image: '🦅', title: () => 'You Watch a Triumph',
+    weight: childWeight(6, 15, 1.5), cooldown: 30,
+    text: () => 'The whole city is in the streets. Wagons of gold, captive kings in chains, placards of conquered towns, the legions singing filthy songs about their general, and the general himself, painted red like Jupiter, in a gilded chariot. Behind him a slave holds the golden crown, and whispers.',
+    options: [
+      { label: 'One day that will be me.', hint: () => 'Martial +1; 30% chance to become ambitious', effect: (s) => fx.join('You do not sleep for a week', fx.improve(s, 'martial'), chance(s, 0.3) && !player(s).traits.includes('ambitious') ? fx.addTrait(s, 'ambitious') : '') },
+      { label: 'Ask what the slave is whispering.', hint: () => 'Learning +1', effect: (s) => fx.join('"Remember you are mortal," your paedagogus tells you. You think about that for a long time', fx.improve(s, 'learning')) },
+      { label: 'Count the gold.', hint: () => 'Stewardship +1', effect: (s) => fx.improve(s, 'stewardship') },
+    ],
+  },
+  child_famous: {
+    id: 'child_famous', image: '🏛', title: (s, c) => `${shortName(s.people[String(c.pid)])} Notices You`,
+    weight: childWeight(8, 15, 2), cooldown: 24,
+    ctx: (s) => { const ps = Object.values(s.people).filter((p) => p.alive && p.hist && p.gender === 'm' && age(s, p) >= 25 && !s.families[p.familyId]?.isPlayer); return ps.length ? { pid: pick(s, ps).id } : undefined; },
+    valid: (s, c) => !!s.people[String(c.pid)]?.alive,
+    text: (s, c) => `In the Forum, ${shortName(s.people[String(c.pid)])} stops in the middle of his clients, looks down at you and asks whose son you are.`,
+    options: [
+      { label: 'Answer boldly, with your father\'s name and your own.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 6))}: his opinion +20, or +5`, effect: (s, c) => { const p = s.people[String(c.pid)]; const ok = fx.roll(s, fx.checkChance(s, 'oratory', 6)); addOpinion(p, ok ? 20 : 5); return ok ? `He laughs and says you will go far. His opinion +20; he will remember you.` : 'You stammer, and he smiles kindly and walks on. Opinion +5.'; } },
+      { label: 'Bow and say nothing.', hint: () => 'His opinion +8', effect: (s, c) => { addOpinion(s.people[String(c.pid)], 8); return 'A well brought-up boy, he says to his clients. Opinion +8.'; } },
+    ],
+  },
+  child_friend_dinner: {
+    id: 'child_friend_dinner', image: '🍇', title: (s, c) => `Dinner at ${shortName(s.people[String(c.pid)])}'s House`,
+    weight: (s) => (isWard(s) && friendsOf(s).length ? 2 : 0), cooldown: 12,
+    ctx: (s) => { const f = friendsOf(s); return f.length ? { pid: pick(s, f).id } : undefined; },
+    valid: (s, c) => !!s.people[String(c.pid)]?.alive,
+    text: (s, c) => { const p = s.people[String(c.pid)]; return `Your friend ${shortName(p)} has you to dinner. His father${s.families[p.familyId].prestige >= 40 ? ', an ex-consul,' : ''} lies at the head of the table and questions you about your lessons.`; },
+    options: [
+      { label: 'Impress his father.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 7))}: his house +10`, effect: (s, c) => { const p = s.people[String(c.pid)]; if (fx.roll(s, fx.checkChance(s, 'oratory', 7))) { addRelation(s, p.familyId, 10); return 'He tells your friend to bring you again. His house +10.'; } addRelation(s, p.familyId, 2); return 'You knock over a cup of wine, but he is kind about it. His house +2.'; } },
+      { label: 'Spend the evening with your friend.', hint: () => 'Stress −8', effect: (s) => fx.stress(s, -8) },
+    ],
+  },
+  child_lost: {
+    id: 'child_lost', image: '🌙', title: () => 'Lost in the Subura',
+    weight: childWeight(7, 12, 1.5), cooldown: 36,
+    text: () => 'You chased a runaway goat into the Subura and now it is dark: no lamps, upper storeys leaning together overhead, men in doorways watching you.',
+    options: [
+      { label: 'Ask a shopkeeper the way.', hint: () => '75%: he takes you home, and becomes a client of the house; 25%: he wants money', effect: (s) => (chance(s, 0.75) ? fx.join('A cobbler walks you home and will not take a coin. He comes to the morning salutation ever after', fx.clients(s, 1)) : fx.join('He wants paying first', fx.money(s, -Math.min(20, Math.max(0, s.player.money))))) },
+      { label: 'Climb onto a roof and wait for morning.', hint: () => 'Stress +8; martial +1', effect: (s) => fx.join('A long cold night among the chimneys', fx.stress(s, 8), fx.improve(s, 'martial')) },
+    ],
+  },
+  child_dog: {
+    id: 'child_dog', image: '🐕', title: () => 'A Puppy',
+    weight: childWeight(6, 13, 1), once: true,
+    text: () => 'The doorkeeper\'s bitch has had puppies, and one of them follows you everywhere.',
+    options: [
+      { label: 'Keep him. Call him Ferox.', hint: () => 'Stress −10', effect: (s) => { s.flags.childDog = 1; return fx.join('Ferox sleeps on your bed and bites your paedagogus', fx.stress(s, -10)); } },
+      { label: 'A dog is for the door, not the bed.', effect: (s) => fx.dignitas(s, 1) },
+    ],
+  },
+  child_nurse: {
+    id: 'child_nurse', image: '🕯', title: () => 'Your Old Nurse',
+    weight: childWeight(9, 15, 1), once: true,
+    text: () => 'Your nurse, the slave woman who raised you, is old and ill. She asks for one thing before she dies: her freedom, so she may die a freedwoman with her name on a stone.',
+    options: [
+      { label: 'Free her, and pay for the stone.', hint: () => '−200 denarii; dignitas +1, stress −5', blocked: (s) => (s.player.money < 200 ? 'Not enough money' : null), effect: (s) => fx.join('She dies a week later, free. The stone reads: "To the best of nurses, from her foster-son"', fx.money(s, -200), fx.dignitas(s, 1), fx.stress(s, -5)) },
+      { label: 'Your guardian will not allow it.', hint: () => 'Stress +6', effect: (s) => fx.stress(s, 6) },
+    ],
+  },
+  child_omen: {
+    id: 'child_omen', image: '🦅', title: () => 'A Portent',
+    weight: childWeight(7, 15, 0.5), once: true,
+    text: () => 'You are eating bread in the garden when an eagle drops out of the sky, takes it from your hand, circles the house, and gives it back. The whole household saw it. By evening half the street has heard.',
+    options: [
+      { label: 'Let them talk.', hint: () => 'Popularity +3, dignitas +2; 40% chance to become ambitious', effect: (s) => fx.join('The augurs say it means rule. Your mother tells no one, and everyone', fx.popularity(s, 3), fx.dignitas(s, 2), chance(s, 0.4) && !player(s).traits.includes('ambitious') ? fx.addTrait(s, 'ambitious') : '') },
+      { label: 'Offer the bread to the gods.', hint: () => 'Piety +4', blocked: (s) => (isChristian(s) ? 'You are a Christian.' : null), effect: (s) => pietas(s, 4) },
+    ],
+  },
+  child_stepfather: {
+    id: 'child_stepfather', image: '💍', title: () => 'Your Mother Has a Suitor',
+    weight: (s) => { const m = mother(s); return isWard(s) && m && !m.spouseId && age(s, m) < 42 ? 1 : 0; }, once: true,
+    text: (s) => `A senator has asked for your mother ${mother(s)?.nomen ?? ''}'s hand. She will not marry against your wishes, she says, though the law does not require her to ask.`,
+    options: [
+      { label: 'Give her your blessing.', hint: () => 'Her opinion +15; a powerful stepfather helps the house (+5 influence)', effect: (s) => { const m = mother(s); if (m) addOpinion(m, 15); return fx.join('She marries in the spring, and your stepfather takes an interest in you', fx.influence(s, 5)); } },
+      { label: '"My father\'s widow should stay his widow."', hint: () => 'Her opinion −10; dignitas +1', effect: (s) => { const m = mother(s); if (m) addOpinion(m, -10); return fx.join('She sends the senator away, and does not speak to you for a week', fx.dignitas(s, 1)); } },
+    ],
+  },
+  intro_child: {
+    id: 'intro_child', image: '🧒', title: () => 'A Boy at the Head of the House',
+    text: (s) => {
+      const g = guardianOf(s);
+      const m = mother(s);
+      return `Your father is dead, and the masks of your ancestors look down on a boy of ${myAge(s)}. By law you are head of the house, but until you take the toga of manhood at ${TOGA_AGE} a guardian manages everything: ${g ? `${shortName(g)}, ${g.familyId === s.playerFamilyId ? 'your kinsman' : 'your father\'s old friend'}` : 'whoever the praetor names'}. ${m ? `Your mother ${m.nomen} keeps the house. ` : ''}The estate stands at ${fmtMoney(s.player.money)} denarii.\n\nYour months are your own: lessons (enrol in a course: Letters first), the Forum steps, the Campus, the boys who will one day be your colleagues in the Senate. Guardians have been known to help themselves to a ward's estate: if you can read the accounts, you may find out.`;
+    },
+    options: [
+      { label: 'Your father wanted an orator.', hint: () => 'Oratory +1', effect: (s) => fx.improve(s, 'oratory') },
+      { label: 'Your father wanted a soldier.', hint: () => 'Martial +1', effect: (s) => fx.improve(s, 'martial') },
+      { label: 'Your father wanted a scholar.', hint: () => 'Learning +1', effect: (s) => fx.improve(s, 'learning') },
+    ],
+  },
+  // ——— coming of age ———
+  child_toga: {
+    id: 'child_toga', image: '👦', title: () => 'The Toga of Manhood',
+    text: (s) => {
+      const g = guardianOf(s);
+      const found = s.flags.guardianFound ?? 0;
+      return `At the Liberalia in March you set aside the purple-bordered toga of boyhood and dedicate your bulla to the household gods. You are ${TOGA_AGE}, and a man. ${g?.alive ? `Your guardian ${shortName(g)} hands back the estate: ${fmtMoney(s.player.money)} denarii and ${s.player.properties.length} properties.` : 'Your guardianship is over.'}${found ? ` You know he took ${fmtMoney(found)} denarii from it.` : ''}${friendsOf(s).length ? ` Your boyhood friends walk with you to the Forum: ${friendsOf(s).map(shortName).join(', ')}.` : ''}`;
+    },
+    options: [
+      {
+        label: 'Sue your guardian for what he took (the action on guardianship).',
+        hint: (s) => `${pct(suitOdds(s))} to recover ${fmtMoney(s.flags.guardianFound ?? 0)} and disgrace him; if you lose, −2,000 in costs and his house becomes your enemy`,
+        blocked: (s) => (!(s.flags.guardianFound ?? 0) ? 'You have no proof of anything.' : !guardianOf(s)?.alive ? 'He is dead.' : null),
+        effect: (s) => settle(s, 'sue'),
+      },
+      {
+        label: 'Make him repay half, quietly.',
+        hint: (s) => `+${fmtMoney(Math.round((s.flags.guardianFound ?? 0) / 2))}; he stays a friend of the house`,
+        blocked: (s) => (!(s.flags.guardianFound ?? 0) ? 'You have no proof of anything.' : !guardianOf(s)?.alive ? 'He is dead.' : null),
+        effect: (s) => settle(s, 'half'),
+      },
+      {
+        label: 'Demand to see the accounts.',
+        hint: (s) => `${pct(accountsOdds(s))} to find anything he took (he repays 60% to avoid court); if he was honest, his house is offended`,
+        blocked: (s) => ((s.flags.guardianFound ?? 0) ? 'You already know.' : !guardianOf(s)?.alive ? 'He is dead.' : null),
+        effect: (s) => settle(s, 'audit'),
+      },
+      { label: 'Thank him for his care.', hint: () => 'His house +15', effect: (s) => settle(s, 'thank') },
+    ],
+  },
+};
+
+function suitOdds(s: GameState): number {
+  const g = guardianOf(s);
+  const theirs = g ? stat(g, 'oratory') + Math.log10(1 + Math.max(0, g.dignitas)) * 2 : 5;
+  return clamp(0.55 + (stat(player(s), 'oratory') - theirs) * 0.03 + (studied(s, 'law') ? 0.08 : 0), 0.15, 0.9);
+}
+
+function settle(s: GameState, how: 'sue' | 'half' | 'audit' | 'thank'): string {
+  const g = guardianOf(s);
+  const found = s.flags.guardianFound ?? 0;
+  const skim = s.flags.guardianSkim ?? 0;
+  let out = '';
+  if (g?.alive) {
+    if (how === 'sue') {
+      if (rand(s) < suitOdds(s)) {
+        g.dignitas = Math.max(0, g.dignitas - 40);
+        addRelation(s, g.familyId, -25);
+        remember(s, g.familyId, 'you sued him for robbing you as a boy, and won', 'insult');
+        out = fx.join(`The praetor finds for you. ${shortName(g)} must repay everything, and the verdict brands him: a guardian who robbed his ward`, fx.money(s, found), fx.dignitas(s, 5), fx.popularity(s, 3));
+      } else {
+        addRelation(s, g.familyId, -20);
+        remember(s, g.familyId, 'you sued him as a boy, and lost', 'insult');
+        out = fx.join('His advocates are better than yours. You lose, and pay the costs', fx.money(s, -Math.min(2000, Math.max(0, s.player.money))), fx.stress(s, 10));
+      }
+    } else if (how === 'half') {
+      addRelation(s, g.familyId, 5);
+      out = fx.join(`${shortName(g)} pays without argument, and is grateful`, fx.money(s, Math.round(found / 2)));
+    } else if (how === 'audit') {
+      if (skim > 0 && rand(s) < accountsOdds(s)) {
+        addRelation(s, g.familyId, -5);
+        out = fx.join(`Your freedmen go through the ledgers and find ${fmtMoney(skim)} missing. ${shortName(g)} repays 60% rather than face a court`, fx.money(s, Math.round(skim * 0.6)));
+      } else {
+        addRelation(s, g.familyId, skim > 0 ? -5 : -10);
+        out = skim > 0 ? 'The ledgers are a fog. Whatever he took stays taken, and he knows you suspected him' : `Every denarius is accounted for, and ${shortName(g)} is hurt that you asked (his house −10)`;
+      }
+    } else {
+      addRelation(s, g.familyId, 15);
+      addOpinion(g, 10);
+      out = `${shortName(g)} embraces you. His house +15${skim > found ? '' : ''}`;
+    }
+  } else out = 'There is no one to settle with';
+  // boyhood friends' houses remember the day
+  for (const f of friendsOf(s)) addRelation(s, f.familyId, 5);
+  endWardship(s);
+  delete s.sflags.guardian;
+  delete s.flags.guardianHonesty;
+  delete s.flags.guardianSkim;
+  delete s.flags.guardianFound;
+  s.pending.push({ eventId: 'own_toga', ctx: {} });
+  return out;
+}
+
+Object.assign(EVENTS, CHILD_EVENTS);
+
+// ————— decisions —————
+const CHILD_DECISIONS: DecisionDef[] = [
+  {
+    id: 'child_new_guardian', name: 'Petition the Praetor for a New Guardian', group: 'personal', once: 'life',
+    gate: { paths: ['child'] },
+    desc: 'A guardian who robs his ward can be removed: the law calls him "suspect". Your mother\'s kin will bring the case before the praetor.',
+    reqs: (s) => [req('Proof that your guardian has taken from the estate', (s.flags.guardianFound ?? 0) > 0), req('A guardian to remove', !!guardianOf(s)?.alive)],
+    odds: () => 0.7,
+    run: (s) => {
+      const old = guardianOf(s)!;
+      if (rand(s) < 0.7) {
+        addRelation(s, old.familyId, -15);
+        const back = Math.round((s.flags.guardianFound ?? 0) * 0.5);
+        delete s.sflags.guardian;
+        const g = pickGuardianExcept(s, old.id);
+        if (g) { s.sflags.guardian = g.id; s.flags.guardianHonesty = randInt(s, 65, 90); }
+        s.flags.guardianSkim = Math.max(0, (s.flags.guardianSkim ?? 0) - (s.flags.guardianFound ?? 0));
+        delete s.flags.guardianFound;
+        return fx.join(`The praetor removes ${shortName(old)} as suspect and makes him repay half of what he took${g ? `; ${shortName(g)} is your guardian now` : ''}`, fx.money(s, back), `his house −15`);
+      }
+      addRelation(s, old.familyId, -10);
+      return fx.join(`The praetor is ${shortName(old)}'s friend. The petition fails, and your guardian knows you tried`, fx.stress(s, 8));
+    },
+  },
+  {
+    id: 'child_greek_tutor', name: 'Beg for a Greek Tutor', group: 'personal', once: 'life',
+    gate: { paths: ['child'] },
+    desc: 'The sons of the best houses have a learned Greek slave at their elbow all day. Ask your guardian to buy you one from the estate.',
+    reqs: (s) => [req('4,000 denarii in the estate', s.player.money >= 4000), req('No tutor in the household', !(s.player.household ?? []).some((x) => x.role === 'paedagogus'))],
+    odds: (s) => ((s.flags.guardianHonesty ?? 60) >= 40 ? 0.9 : 0.4),
+    run: (s) => {
+      if (rand(s) < ((s.flags.guardianHonesty ?? 60) >= 40 ? 0.9 : 0.4)) {
+        (s.player.household ??= []).push({ id: `sv${s.nextId++}`, name: pick(s, ['Diodotus', 'Antiochus', 'Philemon', 'Menander']), role: 'paedagogus', skill: 7, loyalty: 60, freed: false, since: s.year });
+        return fx.join('Your guardian buys a learned Greek from Rhodes, who corrects your accent and your manners. Your courses go half as fast again', fx.money(s, -4000));
+      }
+      return fx.join('"A waste of money," says your guardian', fx.stress(s, 4));
+    },
+  },
+  {
+    id: 'child_troy', name: 'Ride in the Troy Game', group: 'personal', once: 'life',
+    gate: { paths: ['child'], from: -29, minAge: 9, maxAge: 14, family: ['noble'] },
+    desc: 'Boys of the best families ride intricate manoeuvres in the Circus before the Princeps and all Rome, as Aeneas\' Trojans did at the games in Sicily.',
+    odds: (s) => fx.checkChance(s, 'martial', 5),
+    run: (s) => {
+      if (rand(s) < fx.checkChance(s, 'martial', 5)) {
+        const pr = s.princepsId ? s.people[s.princepsId] : undefined;
+        if (pr) addOpinion(pr, 10);
+        return fx.join('Your squadron wheels and turns without a mistake, and the Circus roars', fx.dignitas(s, 4), fx.popularity(s, 4), pr ? `the Princeps notices you (opinion +10)` : '');
+      }
+      return fx.join('Your horse goes down at the turn. You are carried off; the crowd is kind', fx.health(s, -10), fx.popularity(s, 1));
+    },
+  },
+  {
+    id: 'child_page', name: 'Serve as a Page at the Palace', group: 'personal', once: 'life',
+    gate: { paths: ['child'], eras: ['principate'], minAge: 12, maxAge: 15 },
+    desc: 'The Princeps keeps the sons of good houses at court, to be educated with his own and to learn how power is really done.',
+    reqs: (s) => [req('A house of some name (prestige 20+), or a knight\'s fortune', s.families[s.playerFamilyId].prestige >= 20 || !!s.flags.equestrian)],
+    run: (s) => {
+      const pr = s.princepsId ? s.people[s.princepsId] : undefined;
+      if (pr) addOpinion(pr, 15);
+      return fx.join('A year among the pages on the Palatine: lessons with the princes, errands for freedmen more powerful than consuls', fx.improve(s, 'intrigue'), fx.improve(s, 'learning'), fx.influence(s, 3), pr ? 'the Princeps knows your face (opinion +15)' : '');
+    },
+  },
+];
+
+function pickGuardianExcept(s: GameState, not: string): Person | undefined {
+  const g = pickGuardian(s);
+  if (g && g.id !== not) return g;
+  return Object.values(s.people).filter((p) => p.alive && p.id !== not && p.gender === 'm' && p.senator && !s.families[p.familyId]?.isPlayer && age(s, p) < 70).sort((a, b) => b.opinion - a.opinion)[0];
+}
+
+DECISIONS.push(...CHILD_DECISIONS);

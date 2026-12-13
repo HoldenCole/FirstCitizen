@@ -1,3 +1,4 @@
+import { CHILD_ACTIONS, isWard, TOGA_AGE } from './childState';
 import { attend, attendBlocked, callBonus, courseBlocked, enrol, restFactor } from './education';
 import { COURSES, TIER_NAMES } from '../data/schools';
 import type { GameState, Person, StatKey } from './types';
@@ -18,7 +19,7 @@ import { lawAvailable, makeLawMotion, openDebate } from './senate';
 import { CALLINGS, VENTURES } from '../data/trades';
 import { callingBlocked, contractorDiscount, financeVenture, practiseBlocked, practiseCalling, takeCalling, ventureAvailable, ventureBlocked, ventureOdds, ventureReturn } from './commerce';
 
-export type ActionCategory = 'self' | 'trade' | 'social' | 'politics' | 'law' | 'command' | 'office' | 'camp' | 'religion';
+export type ActionCategory = 'self' | 'trade' | 'social' | 'politics' | 'law' | 'command' | 'office' | 'camp' | 'religion' | 'boyhood';
 
 export interface ActionArgSpec {
   kind: 'person' | 'family' | 'law' | 'amount' | 'stat' | 'route';
@@ -656,12 +657,20 @@ export function priesthoodChance(s: GameState): number {
   return clamp(0.1 + pc.dignitas / 600 + stat(pc, 'learning') * 0.02 + (pc.traits.includes('pious') ? 0.15 : 0) + s.families[s.playerFamilyId].prestige / 400, 0.05, 0.85);
 }
 
+/** Whether an action belongs on the player's list at all: a ward sees only what a boy can do. */
+export function actionShown(s: GameState, a: ActionDef): boolean {
+  if (isWard(s) && !CHILD_ACTIONS.has(a.id)) return false;
+  return !a.visible || a.visible(s);
+}
+
 export function actionBlocked(s: GameState, a: ActionDef): string | null {
   if (s.player.actionsLeft < (a.ap ?? 1)) return 'No actions left this month.';
   if (s.pending.length) return 'Resolve the pending event first.';
   const c = a.cost?.(s) ?? 0;
   if (c > 0 && s.player.money < c) return `Costs ${c.toLocaleString()} denarii.`;
   if (player(s).exiled && !['self'].includes(a.category)) return 'You are in exile.';
+  if (isWard(s) && !CHILD_ACTIONS.has(a.id)) return `Not until you take the toga of manhood (at ${TOGA_AGE}).`;
+  if (isWard(s) && a.id !== 'rest' && age(s, player(s)) < 6) return 'You are still a small child: lessons and games begin at six.';
   if (s.player.command && a.category !== 'command' && a.category !== 'self' && a.id !== 'prepare_case') return 'You are governing abroad.';
   return a.blocked?.(s) ?? null;
 }
@@ -679,6 +688,7 @@ export function performAction(s: GameState, id: string, arg?: string): string {
 
 /** Free (no action point) declaration of candidacy */
 export function declareCandidacy(s: GameState, office: string): string {
+  if (isWard(s)) return `Not until you take the toga of manhood (at ${TOGA_AGE}).`;
   const e = eligibility(s, player(s), office);
   if (!e.ok) return e.reasons.join(' ');
   s.player.candidacy = { office, year: s.year, effort: 0, spent: 0, endorsements: [] };
@@ -694,6 +704,7 @@ export { STAT_NAMES, propertyValue };
 
 export function canBuyProperty(s: GameState, type: string): string | null {
   const t = PROPERTY_TYPES[type];
+  if (isWard(s)) return 'Your guardian manages the estate until you come of age.';
   if (s.player.money < t.cost) return `Costs ${t.cost.toLocaleString()} denarii.`;
   if (t.requiresRank && rankOf(s, player(s)) < t.requiresRank) return 'Requires equestrian rank.';
   if (t.max && s.player.properties.filter((p) => p.type === type).length >= t.max) return `You may own at most ${t.max}.`;
@@ -715,6 +726,7 @@ export function buyProperty(s: GameState, type: string): string {
 export function sellProperty(s: GameState, id: string): string {
   const pr = s.player.properties.find((p) => p.id === id);
   if (!pr) return 'No such property.';
+  if (isWard(s)) return 'Your guardian manages the estate until you come of age.';
   const val = propertyValue(pr.type, pr.condition);
   s.player.properties = s.player.properties.filter((p) => p !== pr);
   s.player.money += val;

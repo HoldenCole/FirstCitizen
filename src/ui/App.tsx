@@ -3,7 +3,7 @@ import { store, useStore, type Tab } from './store';
 import type { Background, GameState } from '../engine/game';
 import { createNewGame, endMonth, exportSave, importSave, loadFromStorage, clearSave } from '../engine/game';
 import { EVENTS, cleanPending, resolveEvent, optionLabel } from '../engine/events';
-import { BACKGROUNDS } from '../engine/newgame';
+import { BACKGROUNDS, CHILD_START_OK } from '../engine/newgame';
 import { SCENARIOS, scenarioOf, DEFAULT_SCENARIO } from '../data/scenarios';
 import { PRAENOMINA_M, PLAYER_NOMINA, COGNOMINA_NEW } from '../data/names';
 import { monthsFor } from '../data/world';
@@ -102,6 +102,7 @@ function NewGame({ onBack }: { onBack?: () => void }) {
   const [diff, setDiff] = useState<GameState['difficulty']>('normal');
   const [traits, setTraits] = useState<string[]>([]);
   const [faith, setFaith] = useState<'pagan' | 'christian' | 'fate'>('fate');
+  const [startAge, setStartAge] = useState(16);
   const empire = sc.era === 'principate' && sc.year >= 50;
   const origin = bg === 'provincial' || bg === 'socius' ? sc.auxLevy ?? sc.levy : 'italia';
   const odds = empire ? birthChristianChance(sc.year, origin) : 0;
@@ -164,6 +165,15 @@ function NewGame({ onBack }: { onBack?: () => void }) {
           </div>
           <div class="small muted" style={{ marginTop: 4 }}>{odds < 0.01 ? 'The Christians are a tiny, illegal sect; a Christian upbringing would be rare and secret.' : `Born ${origin === 'italia' ? 'in Italy' : `in ${origin.replace(/_/g, ' ')}`} in ${sc.year - 16 > 0 ? `AD ${sc.year - 16}` : 'these years'}: about ${Math.round(odds * 100)} in 100 boys like you were raised Christian${sc.persecution ? ', and the persecution has just begun' : ''}. The Christians are thicker in the Greek East and Africa than in the West.`} You can convert later, through instruction and baptism.</div>
         </>}
+        <h2 style={{ marginTop: 16 }}>Begin as <span class="small muted">(a boy is a ward: a guardian runs the estate until he comes of age)</span></h2>
+        <div class="row">
+          {[16, 10, 7].map((a) => (
+            <button class={`btn ${startAge === a ? 'primary' : ''}`} key={a} disabled={a < 16 && !CHILD_START_OK(bg)} onClick={() => setStartAge(a)}>
+              {a === 16 ? 'A man of sixteen' : a === 10 ? 'A boy of ten' : 'A boy of seven'}
+            </button>
+          ))}
+        </div>
+        {startAge < 16 && !CHILD_START_OK(bg) && <div class="small muted" style={{ marginTop: 4 }}>This background begins at sixteen.</div>}
         <h2 style={{ marginTop: 16 }}>Difficulty</h2>
         <div class="row">
           {(['easy', 'normal', 'hard'] as const).map((d) => (
@@ -175,7 +185,7 @@ function NewGame({ onBack }: { onBack?: () => void }) {
           <button class="btn primary" style={{ fontSize: 18, padding: '10px 28px' }} disabled={!nomen.trim()} onClick={() => {
             const nm = nomen.trim().replace(/^./, (c) => c.toUpperCase());
             const firstGame = !tutorialSeen();
-            store.setGame(createNewGame({ praenomen, nomen: nm, cognomen: cognomen.trim() || undefined, background: bg, difficulty: diff, traits, scenario: scen, faith: empire ? faith : undefined }));
+            store.setGame(createNewGame({ praenomen, nomen: nm, cognomen: cognomen.trim() || undefined, background: bg, difficulty: diff, traits, scenario: scen, faith: empire ? faith : undefined, startAge: CHILD_START_OK(bg) ? startAge : 16 }));
             if (firstGame) startTutorial();
           }}>Begin</button>
         </div>

@@ -4,6 +4,8 @@ import { COURSES } from '../data/schools';
 import { childCourseBlocked, childDiplomas, SCHOOL_UNTIL } from '../engine/education';
 import { CALLINGS } from '../data/trades';
 import { callingRank } from '../engine/commerce';
+import { friendsOf, guardianOf, isWard, TOGA_AGE } from '../engine/childState';
+import { MAX_FRIENDS } from '../engine/childhood';
 import { RivalHouses } from './rivals';
 import { ROLES, household, isVestal, schoolStage } from '../engine/householdState';
 import { WorldMap } from './map';
@@ -27,6 +29,27 @@ function useAction(s: GameState): [boolean, () => void] {
   return [ok, () => { s.player.actionsLeft--; }];
 }
 
+/** A ward's card: his guardian, what he can prove against him, and the friends he has made. */
+function Boyhood({ s }: { s: GameState }) {
+  const friends = friendsOf(s);
+  if (!isWard(s) && !friends.length) return null;
+  const g = guardianOf(s);
+  const toGo = TOGA_AGE - age(s, player(s));
+  return (
+    <div class="card">
+      <h3>{isWard(s) ? 'Boyhood' : 'Boyhood friends'} <span class="small muted">{isWard(s) ? 'Pueritia' : 'Amici'}</span></h3>
+      {isWard(s) && <>
+        <div>Guardian (tutor): {g?.alive ? <><b>{shortName(g)}</b>, {age(s, g)} · opinion {signed(g.opinion)}</> : <span class="muted">to be named by the praetor</span>}</div>
+        <div class="small muted">He manages the estate: you cannot buy, sell or improve property, stand for office or act in public until you take the toga of manhood{toGo > 0 ? `, ${toGo} year${toGo > 1 ? 's' : ''} from now (the Liberalia, in March)` : ' this March'}.</div>
+        <div class="small">{s.flags.guardianFound ? <span class="bad">You can prove he has taken {fmtMoney(s.flags.guardianFound)} denarii.</span> : 'You can prove nothing against him. Once you can read, look into the accounts.'}</div>
+      </>}
+      <div class="small" style={{ marginTop: 4 }} data-tip="Boys you befriend now (Boyhood → Play with Other Boys) canvass for you when you stand for office, up to +4.">
+        Friends ({friends.length}/{MAX_FRIENDS}): {friends.length ? friends.map((f) => `${shortName(f)} (${age(s, f)})`).join(', ') : <span class="muted">none yet</span>}
+      </div>
+    </div>
+  );
+}
+
 export function Family({ s }: { s: GameState }) {
   const pc = player(s);
   const members = playerFamilyMembers(s).filter((p) => p.id !== pc.id);
@@ -37,6 +60,7 @@ export function Family({ s }: { s: GameState }) {
   return (
     <div>
       <Section title={`The House of the ${gentes(s.families[s.playerFamilyId].nomen)}`} latin="Domus" />
+      <Boyhood s={s} />
       <div class="card">
         <div class="spread">
           <h3>Heir</h3>
