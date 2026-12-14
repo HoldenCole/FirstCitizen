@@ -599,3 +599,42 @@ Checked in the game at 218 BC (Hannibal in Italy, you in Rome), 100 BC (the Cimb
 `tests/map.test.ts` checks every year from 260 BC to AD 420: each province has an outline and a capital, the map's Roman provinces match the game's, and every holder is a known power. 26 test files and 84 tests pass (the bot-game sim was skipped because this is a display-only change).
 
 The zoomed-in province and estate views were prototyped but are not in the game; they need a redesign first.
+
+## Round 28: the province maps
+
+Clicking a province on the world map now opens its own map (`ui/provinceMap.tsx`), drawn from Natural Earth 1:10m coast, lakes and rivers (`scripts/build-map-detail.cjs` writes `data/mapDetail.ts`) and hand-made province data (`data/provinceDetail.ts`). Buttons on the world map open "Where you are" and "Your estates"; the Estates tab has a button too.
+
+What it shows, and what drives it:
+- **Places.** The capital, cities, towns and ruins come and go with the year: Corinth and Carthage are ruins until Caesar's colonies, and Nicopolis appears after Actium. Clicking a place shows what it is.
+- **Your house** sits at the capital if you serve there.
+- **Your legions.** In a command, your legions show by name: one in winter camp by the capital and the rest at the frontier camp. In a war, the whole army is drawn at the front with its reach circle.
+- **Trouble.** Out of war, a grey raiders' road comes from the province's present enemy. In a war, the enemy host and a broad arrow come in, and the border glows red.
+- **The side panel** shows the war's progress and story, the province's meters, the governor, and a list of places. Your own command panel sits below the map.
+- **The estates map** places each kind of property you own around Latium and Campania, with its net income a month. City property goes on a plan of Rome, and Apulia and the Spanish mines go in a "beyond this map" box. The total is listed beside the map.
+
+Checked in the game at:
+- 218 BC: Italy, with Hannibal.
+- 140 BC: Hispania Citerior at war.
+- 100 BC: Macedonia, Africa, Asia, Sicily, Sardinia and the two Spains, plus the estates map with 14 properties.
+- 60 BC: Cilicia.
+- 58 BC: Gaul and the Helvetii.
+- 51 BC: Syria and the Parthians.
+- 30 BC: Egypt.
+- AD 114: Britain.
+- AD 150: Dacia and Pannonia.
+
+There were no console errors. Fixed along the way:
+- Legion counters now pick the spot that covers the fewest names.
+- Crowded names can be written to the left.
+- Peoples' names next to the enemy, and off-frame, are dropped.
+- The cartouche fits its title.
+- On the estates map, town names under one of your estates are hidden.
+- The plan of Rome sits clear of the cartouche.
+
+`tests/map.test.ts` now also checks:
+- every province has a detailed map whose first place is its capital;
+- some seat of government exists in every year;
+- all points lie in the area of the detail data;
+- every kind of property has a spot on the estates map.
+
+All 85 tests pass. The sim was skipped because this is display only. The single-file game grows by about 0.4 MB for the detailed coastlines.

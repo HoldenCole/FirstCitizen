@@ -25,6 +25,7 @@ import { CheatMenu } from './cheats';
 import { Tutorial, startTutorial, tutorialActive, tutorialSeen } from './tutorial';
 import { cheatsUsed } from '../engine/cheats';
 import { CharacterWindow } from './character';
+import { MapWindow } from './provinceMap';
 
 const NAV: { id: Tab; name: string; ico: string }[] = [
   { id: 'overview', name: 'Overview', ico: '🏛' },
@@ -260,6 +261,7 @@ function GameScreen({ s }: { s: GameState }) {
         <aside class="side"><SideLog s={s} /></aside>
       </div>
       {pending && !s.gameOver && <EventModal s={s} />}
+      {!pending && !st.lastResult && !st.personId && st.mapView && !s.gameOver && <MapWindow s={s} v={st.mapView} />}
       {!pending && !st.lastResult && st.personId && !s.gameOver && <CharacterWindow s={s} id={st.personId} />}
       {!pending && st.lastResult && !s.gameOver && (
         <Modal onClose={() => { st.lastResult = undefined; st.emit(); }}>

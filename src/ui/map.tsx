@@ -8,6 +8,7 @@ import { PROVINCES, ROME_LONLAT, isRomanIn } from '../data/world';
 import { CAPITALS, POWERS, REGIONS, ROADS, SEAS, ownerOf, type MapRegion } from '../data/mapRegions';
 import { governorOf, provState, prosperityWord } from '../engine/provstate';
 import { shortName } from '../engine/util';
+import { store } from './store';
 
 type View = 'wars' | 'prosperity' | 'unrest' | 'regard';
 const VIEWS: { id: View; name: string }[] = [{ id: 'wars', name: 'Wars' }, { id: 'prosperity', name: 'Prosperity' }, { id: 'unrest', name: 'Unrest' }, { id: 'regard', name: 'Your standing' }];
@@ -74,6 +75,10 @@ export function WorldMap({ s, compact }: { s: GameState; compact?: boolean }) {
       {!compact && (
         <div class="map-views small">
           {VIEWS.map((v) => <button key={v.id} class={`btn small ${view === v.id ? 'primary' : ''}`} onClick={() => setView(v.id)}>{v.name}</button>)}
+          <span class="map-zoom">
+            {here.prov && <button class="btn small" onClick={() => store.showMap({ kind: 'province', id: here.prov! })}>⚑ Where you are</button>}
+            <button class="btn small" onClick={() => store.showMap({ kind: 'estates' })}>⌂ Your estates</button>
+          </span>
         </div>
       )}
       <svg viewBox={`0 0 ${MAP_W} ${MAP_H}`} role="img" aria-label="Map of the Mediterranean showing who holds each land, Rome's provinces and its wars" onMouseLeave={() => setHover(undefined)}>
@@ -96,7 +101,7 @@ export function WorldMap({ s, compact }: { s: GameState; compact?: boolean }) {
             return (
               <g key={r.id}>
                 <path d={d} fill={fill} stroke={rome ? 'rgba(91,31,20,.55)' : rgba(POWERS[owner][1], 0.8)} stroke-width={hover === r.id ? 2.2 : 1} stroke-dasharray={rome && !game ? '2 3' : undefined}
-                  class={`region${hover === r.id ? ' hot' : ''}`} onMouseEnter={() => setHover(r.id)} onClick={() => setHover(r.id)} />
+                  data-id={r.id} class={`region${hover === r.id ? ' hot' : ''}`} onMouseEnter={() => setHover(r.id)} onClick={() => (game ? store.showMap({ kind: 'province', id: r.id }) : setHover(r.id))} />
                 {war && <path d={d} fill="url(#wm-hatch)" pointer-events="none" />}
               </g>
             );
@@ -149,7 +154,7 @@ export function WorldMap({ s, compact }: { s: GameState; compact?: boolean }) {
         {hr ? <RegionInfo s={s} r={hr} /> : (
           <span class="muted">
             {s.world.wars.length ? `${s.world.wars.length} war${s.world.wars.length > 1 ? 's' : ''} raging. ` : 'The provinces are at peace. '}
-            {cmd ? `You command in ${PROVINCES[cmd.province]?.name}. ` : here.prov ? `You are in ${PROVINCES[here.prov]?.name}. ` : 'You are in Rome. '}Hover or tap a land for details.
+            {cmd ? `You command in ${PROVINCES[cmd.province]?.name}. ` : here.prov ? `You are in ${PROVINCES[here.prov]?.name}. ` : 'You are in Rome. '}Hover over a land for details; click a province to open its map.
           </span>
         )}
       </div>

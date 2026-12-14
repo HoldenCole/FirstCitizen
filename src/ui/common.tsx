@@ -48,7 +48,7 @@ export function Traits({ p }: { p: Person }) {
   );
 }
 
-export function Modal({ children, onClose, wide }: { children: ComponentChildren; onClose?: () => void; wide?: boolean }) {
+export function Modal({ children, onClose, wide, size }: { children: ComponentChildren; onClose?: () => void; wide?: boolean; size?: 'map' }) {
   useEffect(() => {
     if (!onClose) return;
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -57,7 +57,7 @@ export function Modal({ children, onClose, wide }: { children: ComponentChildren
   }, [onClose]);
   return (
     <div class="overlay" onClick={(e) => e.target === e.currentTarget && onClose?.()}>
-      <div class="modal" style={wide ? { maxWidth: '820px' } : undefined}>
+      <div class={`modal${size ? ` modal-${size}` : ''}`} style={wide ? { maxWidth: '820px' } : undefined}>
         {onClose && (
           <button class="btn small ghost modal-close" onClick={onClose} aria-label="Close">
             ✕

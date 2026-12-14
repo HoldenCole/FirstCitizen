@@ -26,3 +26,24 @@ describe('world map regions', () => {
     expect(new Set(REGIONS.map((r) => r.id)).size).toBe(REGIONS.length);
   });
 });
+
+describe('province maps', () => {
+  it('every province has a detailed map whose first place is its capital', async () => {
+    const { PROVINCE_DETAIL, ESTATE_PLACES } = await import('../src/data/provinceDetail');
+    const { PROPERTY_TYPES } = await import('../src/data/world');
+    for (const id of Object.keys(PROVINCES)) {
+      const d = PROVINCE_DETAIL[id];
+      expect(d, id).toBeTruthy();
+      expect(d.border.length, id).toBeGreaterThan(3);
+      expect(d.places[0].kind, id).toBe('cap');
+      expect(d.places[0].name, id).toBe(CAPITALS[id][0]);
+      for (const p of [...d.border, ...d.places.map((q) => q.at), d.camp]) {
+        expect(p[0] >= -11 && p[0] <= 44 && p[1] >= 27 && p[1] <= 56.5, `${id} ${p}`).toBe(true);
+      }
+      // there is always a seat of government, whatever the year
+      for (let y = -260; y <= 420; y += 10) expect(d.places.some((p) => p.kind === 'cap' && (p.from === undefined || y >= p.from) && (p.to === undefined || y < p.to)), `${id} ${y}`).toBe(true);
+    }
+    // every kind of property has a place on the estates map
+    for (const t of Object.keys(PROPERTY_TYPES)) expect(ESTATE_PLACES[t], t).toBeTruthy();
+  });
+});

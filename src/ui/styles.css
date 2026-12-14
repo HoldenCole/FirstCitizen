@@ -428,3 +428,21 @@ body:has(.fpop) .tutorial { display: none; }
 .card select { max-width: 100%; min-width: 0; }
 .card .row:has(> select) { flex-wrap: wrap; }
 .map-legend .pin-ico { vertical-align: -2px; }
+
+/* the province maps */
+.map-zoom { margin-left: auto; display: flex; gap: 6px; }
+.modal.modal-map { max-width: 1400px; width: 96vw; }
+.pm-head { display: flex; gap: 8px; margin: 0 40px 10px 0; }
+.pm-row { display: flex; gap: 14px; align-items: flex-start; }
+.pm-mapcol { flex: 1 1 auto; min-width: 0; }
+.pm-map { width: 100%; height: auto; display: block; border-radius: 4px; background: #c3d0cb; font-family: Georgia, 'Times New Roman', serif; }
+.pm-map .pm-lbl { font-family: 'Cinzel', Georgia, serif; }
+.pm-map .pm-place { cursor: pointer; }
+.pm-side { flex: 0 0 300px; display: flex; flex-direction: column; gap: 10px; }
+.pm-side .card { margin: 0; }
+.pm-side h3 { margin: 0 0 6px; }
+.pm-sel { border-color: var(--gold); }
+.pm-places { display: flex; flex-wrap: wrap; gap: 4px; }
+.pm-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--muted, #6d5a48); margin-top: 6px; }
+.pm-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.pm-legend svg { overflow: visible; }
