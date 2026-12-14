@@ -582,3 +582,5 @@ Your kin by blood and marriage now do things, and what you do for them is rememb
 - **Family tab:** a "Kin in other houses" card lists your in-laws and your mother's family with their opinion of you; each name opens the character window.
 
 In 8 careerist games of 40 years, kin events came up regularly: loans most often, then feuds, requests for places, trials, canvassing offers and sons. The hostile in-law needs opinion −30 and was rare.
+
+Checks: 26 test files and 82 tests pass (including the new `tests/kin.test.ts`). In the sim, careerist bots reached quaestor, praetor and consul in 92%, 83% and 58% of games, up from 88/79/54 because kin now canvass at elections. Starting from age 7 gave 92/83/58. No crashes. In Playwright on desktop and iPhone 13, the feud event, the "Kin in other houses" card and the father-in-law's character window render with no errors.
