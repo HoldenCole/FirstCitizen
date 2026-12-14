@@ -1,5 +1,6 @@
 import { eduCapacity, schoolingMonthly } from './education';
 import { wardMonthly } from './childState';
+import { kinYearly } from './kinState';
 import { pruneDead } from './prune';
 import { seatLaterFigures } from './newgame';
 import type { GameState } from './types';
@@ -102,7 +103,7 @@ export function economy(s: GameState): MonthReport {
   wardMonthly(s, lines);
   venturesMonthly(s, lines);
   marketMonthly(s);
-  if (s.month === 0) sordidYearly(s);
+  if (s.month === 0) { sordidYearly(s); kinYearly(s, lines); }
   // interest on loans to senators (see lend_senators); some debtors default each January
   const book = s.flags.loanBook ?? 0;
   if (book > 0) {

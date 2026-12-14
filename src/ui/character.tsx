@@ -30,8 +30,6 @@ function PersonLink({ s, id, note }: { s: GameState; id?: string; note?: string 
 function context(s: GameState, p: Person): string[] {
   const out: string[] = [];
   const pc = player(s);
-  const tie = kinTie(s, p);
-  if (tie) out.push(`Your ${tie}`);
   if (p.familyId !== s.playerFamilyId) {
     const fam = s.families[p.familyId];
     if (fam) {

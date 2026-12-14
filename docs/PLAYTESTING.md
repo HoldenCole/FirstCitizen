@@ -565,3 +565,20 @@ The direction from here: a game that plays like Crusader Kings II with the famil
 - **Family tab fixes:** the yearly skill focus is now called "Upbringing" so it no longer looks like a second education picker beside "Next course"; and the course picker no longer spills out of its card.
 
 **Checks:** typecheck and all 77 tests pass (new: reasons are recorded, merged and faded, and the breakdown adds up; an action records itself; kin ties). The balance sim (24 games per persona) runs clean, with no crashes and no large swings: careerist 88/79/54, demagogue 96/88/58, merchant 92/79/46, warlord 92/67/38, random 96/67/29, from age 7 83/83/50. In the browser, on desktop and an iPhone 13: a consul's window opens from his chair, Pay a Call works from the window and then shows as a reason, the close button no longer overlaps the opinion, and the buttons fit on a phone. No errors.
+
+## Round 26: a family that acts
+
+Your kin by blood and marriage now do things, and what you do for them is remembered in their opinion of you (Round 25's reasons). New in `engine/kin.ts` and `engine/kinState.ts`:
+- **Events:**
+  - A kinsman needs money: give it (+20), lend it (+8, 80% repaid at 110% next January), or refuse (−15).
+  - A kinsman wants a place: find him one (influence −4, his opinion +20, and he gains standing), or tell him to make his own way (−12).
+  - Your son wants his chance: a place on a general's staff (cost shown, martial +2, dignitas +15, opinion +20, 10% wounded), the Forum first (oratory +1, −10), or forbid it (−25).
+  - Your wife's family's feud: stand with them (their house +10, the other house −20 and remembers), mediate (oratory check: both +8 and dignitas +3, or both −5), or stay out (−12).
+  - A kinsman in the Senate is on trial: defend him yourself (odds from oratory; acquitted +30 and dignitas +6, condemned means exile for him), pay the best advocate (−3,000, 55%), or keep your distance (−30, and his house remembers).
+  - An in-law who likes you offers his clients while you are a candidate: his house endorses you, and you owe him a favour.
+  - An in-law who hates you speaks against you: a gift (+25), a confrontation (intrigue check), or ignore it (dignitas −2).
+- **Elections:** kin in the Senate canvass for you at opinion +30 or more (+2 each, up to +4) and against you at −30 or less.
+- **Decision, Call on Your Kin:** money from his house (1% of its wealth, 1,000–15,000) or his friends' votes (influence +6). The odds come from his opinion, and asking cools him either way. It appears in each kinsman's character window too.
+- **Family tab:** a "Kin in other houses" card lists your in-laws and your mother's family with their opinion of you; each name opens the character window.
+
+In 8 careerist games of 40 years, kin events came up regularly: loans most often, then feuds, requests for places, trials, canvassing offers and sons. The hostile in-law needs opinion −30 and was rare.
