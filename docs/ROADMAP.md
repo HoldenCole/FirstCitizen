@@ -131,6 +131,10 @@ You play one man, and the game is the web of people around him: kin, in-laws, fr
 - [x] **Kin in other houses** on the Family tab: in-laws and your mother's family, with their opinion of you
 - [ ] Personal ambitions for each life
 
+## Phase 20 — The map (v1.4)
+- [x] **A map of who holds what:** the Republic tab's map now shades land, not dots. Each of the game's provinces is a region with rough borders, Roman land is tinted red, and foreign powers have their own colours and names, changing with the year (Carthage, Macedon, Pergamon, the Seleucids, Ptolemaic Egypt, Pontus, Parthia and Persia, Numidia, the Gauls, Germans, Dacians, Goths and more). Land Rome held without a governorship in the game (Gallia Comata, Thrace, Cyrenaica…) is Roman with a dashed border. Wars are hatched with the enemy written under the province; your command is gold; a pin marks where you are (your command, staff post or legion, else Rome); the great roads appear once built; seas are named. The Prosperity, Unrest and Your standing views, the patron star, works and the hover details are kept
+- [ ] A zoomed-in view of a province and of your own estates (prototyped; to be redesigned)
+
 ## Phase 6 — Polish and replayability
 - [x] Honours of the house (17 achievements)
 - [ ] A legacy hall of ancestors (the *imagines* in your atrium) and score history across games
