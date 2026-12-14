@@ -14,7 +14,8 @@ import { useState } from 'preact/hooks';
 import type { GameState, Person, StatKey } from '../engine/types';
 import { store } from './store';
 import { Modal, Portrait, Section, Traits, oddsClass, pct, Meter } from './common';
-import { adopt, adoptionCandidates, currentHeir, divorce, heirCandidates, marriageCandidates, proposeMarriage, relationLabel } from '../engine/family';
+import { kinsfolk } from '../engine/kinState';
+import { kinTie, adopt, adoptionCandidates, currentHeir, divorce, heirCandidates, marriageCandidates, proposeMarriage, relationLabel } from '../engine/family';
 import { STAT_KEYS, STAT_NAMES, age, fmtMoney, fullName, player, playerFamilyMembers, shortName, stat, yearLabel, signed, gentes } from '../engine/util';
 import { factionName } from '../engine/senate';
 import { OFFICES } from '../data/offices';
@@ -52,6 +53,29 @@ function Boyhood({ s }: { s: GameState }) {
   );
 }
 
+/** Kin in other houses: in-laws and your mother's family, who canvass, ask, quarrel and help. */
+function KinElsewhere({ s }: { s: GameState }) {
+  const kin = kinsfolk(s, { minAge: 14, outside: true }).sort((a, b) => b.opinion - a.opinion);
+  if (!kin.length) return null;
+  return (
+    <div class="card">
+      <h3>Kin in other houses <span class="small muted">Adfines</span></h3>
+      <div class="small muted" style={{ marginBottom: 4 }}>Your in-laws and your mother's family. Kin in the Senate canvass for you if they like you (+2 each, up to +4) and against you if they don't. They will ask for money, places, your help in their feuds and trials. Decisions → Call on Your Kin asks them for help.</div>
+      <table class="small" style={{ width: '100%' }}>
+        <tbody>
+          {kin.slice(0, 12).map((p) => (
+            <tr key={p.id}>
+              <td><Who s={s} p={p} short={false} /></td>
+              <td class="muted">your {kinTie(s, p)}{p.senator ? ' · senator' : ''}</td>
+              <td style={{ textAlign: 'right' }} class={p.opinion >= 30 ? 'good' : p.opinion <= -30 ? 'bad' : ''}>{signed(p.opinion)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export function Family({ s }: { s: GameState }) {
   const pc = player(s);
   const members = playerFamilyMembers(s).filter((p) => p.id !== pc.id);
@@ -63,6 +87,7 @@ export function Family({ s }: { s: GameState }) {
     <div>
       <Section title={`The House of the ${gentes(s.families[s.playerFamilyId].nomen)}`} latin="Domus" />
       <Boyhood s={s} />
+      <KinElsewhere s={s} />
       <div class="card">
         <div class="spread">
           <h3>Heir</h3>

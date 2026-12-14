@@ -1,4 +1,5 @@
 import { electionReligion } from './religionState';
+import { kinElectionParts } from './kinState';
 import { decisionElectionParts, isPatrician } from './decisionState';
 import type { GameState, Person } from './types';
 import { ELECTED_OFFICES, OFFICES } from '../data/offices';
@@ -145,6 +146,7 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     if (father?.alive) parts.push([`Your father, ${father.praenomen} ${father.nomen}, canvasses for you`, father.opinion >= 20 ? 6 : 2]);
     for (const pr of electionReligion(s)) parts.push(pr);
     for (const pr of decisionElectionParts(s, office)) parts.push(pr);
+    for (const pr of kinElectionParts(s)) parts.push(pr);
     if (s.flags.veteran) parts.push(['Your old comrades of the legion canvass the centuries', def.assembly === 'centuriate' ? 5 : 3]);
     const games = s.flags.gamesYear !== undefined && s.year - s.flags.gamesYear <= 6 ? Math.round(Math.min(10, s.flags.gamesScale ?? 0)) : 0;
     if (games > 0 && office !== 'aedile') parts.push(['The people remember your games', games]);
