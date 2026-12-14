@@ -229,10 +229,19 @@ button[data-tip], a[data-tip] { cursor: pointer; }
 .warn-box { background: rgba(160, 40, 30, 0.08); border: 1px solid rgba(160, 40, 30, 0.35); padding: 6px 10px; border-radius: 4px; }
 details summary { cursor: pointer; }
 
-.worldmap svg { width: 100%; height: auto; display: block; border: 1px solid var(--line, #c9b48f); border-radius: 6px; }
-.worldmap .map-label { font-family: var(--head); font-size: 13px; fill: #2b1d14; paint-order: stroke; stroke: #efe2c2; stroke-width: 3px; }
-.worldmap .map-label.rome { font-size: 14px; font-weight: 700; }
-.worldmap .prov:hover circle { filter: brightness(1.2); }
+.worldmap > svg { width: 100%; height: auto; display: block; border: 1px solid var(--line, #c9b48f); border-radius: 6px; }
+.worldmap .map-label { font-family: var(--head); font-size: 12.5px; letter-spacing: 1.4px; fill: #2b1d14; }
+.worldmap .map-sub { font-family: var(--body); font-size: 12px; font-weight: 700; fill: #2b1d14; }
+.worldmap .map-sub.war { fill: #8c1c13; }
+.worldmap .map-works { font-size: 9px; fill: #2b1d14; }
+.worldmap .map-power { font-family: var(--head); font-size: 11px; font-style: italic; }
+.worldmap .map-sea { font-family: var(--body); font-style: italic; letter-spacing: 2px; fill: #7f948f; }
+.worldmap .map-rome { font-family: var(--head); font-size: 12px; font-weight: 700; fill: #2b1d14; }
+.worldmap .region { cursor: pointer; transition: stroke-width .1s; }
+.worldmap .region.hot { filter: brightness(1.06); }
+.map-legend .sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -1px; margin-right: 4px; border: 1px solid rgba(0,0,0,.25); }
+.map-legend .sw.dashed { border-style: dashed; }
+.map-legend .sw.hatch { background: repeating-linear-gradient(45deg, rgba(179,38,30,.6) 0 2px, rgba(179,38,30,.25) 2px 6px); }
 .worldmap .pulse { animation: pulse 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes pulse { 0%, 100% { opacity: 0.9; } 50% { opacity: 0.2; } }
 .map-info { margin-top: 6px; min-height: 1.4em; }
@@ -418,3 +427,4 @@ body:has(.fpop) .tutorial { display: none; }
 .portrait.clickable:hover { box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.35); }
 .card select { max-width: 100%; min-width: 0; }
 .card .row:has(> select) { flex-wrap: wrap; }
+.map-legend .pin-ico { vertical-align: -2px; }

@@ -584,3 +584,18 @@ Your kin by blood and marriage now do things, and what you do for them is rememb
 In 8 careerist games of 40 years, kin events came up regularly: loans most often, then feuds, requests for places, trials, canvassing offers and sons. The hostile in-law needs opinion −30 and was rare.
 
 Checks: 26 test files and 82 tests pass (including the new `tests/kin.test.ts`). In the sim, careerist bots reached quaestor, praetor and consul in 92%, 83% and 58% of games, up from 88/79/54 because kin now canvass at elections. Starting from age 7 gave 92/83/58. No crashes. In Playwright on desktop and iPhone 13, the feud event, the "Kin in other houses" card and the father-in-law's character window render with no errors.
+
+## Round 27: the map of who holds what
+
+We tried five looks in a scratch page: today's dots, a clean dot map, territories, a dark sea, and territories on a dark sea. Territories won. The map on the Republic tab now shades each region by its holder year by year (`data/mapRegions.ts`, drawn by `ui/map.tsx`). The game's provinces are Roman exactly when `isRomanIn` says so; other land follows a short timeline of holders.
+
+Checked in the game at 218 BC (Hannibal in Italy, you in Rome), 100 BC (the Cimbri and the Lusitanians, your command in Macedonia), 51 BC (Parthians in Syria, your command in Cilicia), AD 114 and AD 300 (Dacia lost to the Goths). Fixed along the way:
+- The pin no longer covers the province name: the name moves above it.
+- Syria no longer overlaps Cilicia's corner.
+- Unowned slivers on the Danube delta and between Pannonia and Illyricum are filled.
+- Sea names no longer catch the mouse.
+- The legend's pin icon no longer fills the card.
+
+`tests/map.test.ts` checks every year from 260 BC to AD 420: each province has an outline and a capital, the map's Roman provinces match the game's, and every holder is a known power. 26 test files and 84 tests pass (the bot-game sim was skipped because this is a display-only change).
+
+The zoomed-in province and estate views were prototyped but are not in the game; they need a redesign first.

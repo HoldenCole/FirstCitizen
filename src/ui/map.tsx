@@ -5,40 +5,70 @@ import { useState } from 'preact/hooks';
 import type { GameState } from '../engine/types';
 import { LAND_PATH, MAP_H, MAP_W, project } from '../data/mapPath';
 import { PROVINCES, ROME_LONLAT, isRomanIn } from '../data/world';
+import { CAPITALS, POWERS, REGIONS, ROADS, SEAS, ownerOf, type MapRegion } from '../data/mapRegions';
 import { governorOf, provState, prosperityWord } from '../engine/provstate';
 import { shortName } from '../engine/util';
 
 type View = 'wars' | 'prosperity' | 'unrest' | 'regard';
 const VIEWS: { id: View; name: string }[] = [{ id: 'wars', name: 'Wars' }, { id: 'prosperity', name: 'Prosperity' }, { id: 'unrest', name: 'Unrest' }, { id: 'regard', name: 'Your standing' }];
-/** 0 = bad (red) … 1 = good (green) */
-function ramp(v: number): string {
-  // red → amber → green
+/** 0 = bad (red) … 1 = good (green), as an rgba fill */
+function ramp(v: number, a: number): string {
   const t = Math.max(0, Math.min(1, v));
-  const [a, b, u] = t < 0.5 ? [[179, 38, 30], [217, 169, 58], t * 2] : [[217, 169, 58], [63, 130, 50], (t - 0.5) * 2];
-  const c = a.map((x, i) => Math.round(x + (b[i] - x) * (u as number)));
-  return `rgb(${c[0]},${c[1]},${c[2]})`;
+  const [x, y, u] = t < 0.5 ? [[179, 38, 30], [217, 169, 58], t * 2] : [[217, 169, 58], [63, 130, 50], (t - 0.5) * 2];
+  const c = x.map((q, i) => Math.round(q + (y[i] - q) * (u as number)));
+  return `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+}
+const rgba = (hex: string, a: number): string => {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
+};
+const pathOf = (poly: [number, number][]): string => poly.map(([lo, la], i) => { const [x, y] = project(lo, la); return `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`; }).join('') + 'Z';
+const PATHS = new Map(REGIONS.map((r) => [r.id, pathOf(r.poly)]));
+const ROAD_PATHS = ROADS.map((r) => ({ ...r, d: r.pts.map(([lo, la], i) => { const [x, y] = project(lo, la); return `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`; }).join('') }));
+/** The land a power's name is written on, while it holds it. */
+const POWER_HOME: Record<string, string> = {
+  carthage: 'africa', gauls: 'gaul_n', macedon: 'macedonia', pergamon: 'asia', seleucids: 'syria', ptolemies: 'aegyptus', pontus: 'bithynia',
+  parthia: 'mesopotamia', persia: 'mesopotamia', dacians: 'dacia', thracians: 'moesia', illyrians: 'illyricum', britons: 'britannia', galatians: 'galatia',
+  armenia: 'armenia', nabataeans: 'arabia', cretans: 'crete', goths: 'dacia', celts: 'raetia', sarmatians: 'sarmatia', germans: 'germania',
+  iberians: 'hispania_citerior', numidia: 'numidia', mauri: 'mauretania',
+};
+const shortProv = (n: string): string => n.replace('Sardinia et Corsica', 'Sardinia').replace('Hispania ', 'Hisp. ');
+const HALO = { 'paint-order': 'stroke', stroke: 'rgba(244,236,218,.85)', 'stroke-width': 3.5, 'stroke-linejoin': 'round' } as const;
+
+/** Where the player is: a command, a staff post or the ranks put him in a province's capital; otherwise Rome. */
+function whereYouAre(s: GameState): { prov?: string; at: [number, number] } {
+  const prov = s.player.command?.province ?? s.player.staffPost?.province ?? s.player.soldier?.province;
+  const cap = prov ? CAPITALS[prov] : undefined;
+  return cap ? { prov, at: [cap[1], cap[2]] } : { at: ROME_LONLAT };
 }
 
-/** The Roman world: provinces, wars and your command on a map of the Mediterranean. */
+/** The Roman world: who holds each land, Rome's provinces, wars and your command, on a map of the Mediterranean. */
 export function WorldMap({ s, compact }: { s: GameState; compact?: boolean }) {
   const [hover, setHover] = useState<string | undefined>();
   const [view, setView] = useState<View>('wars');
   const cmd = s.player.command;
+  const year = s.year;
   const [rx, ry] = project(...ROME_LONLAT);
-  const provs = Object.values(PROVINCES);
-  const h = hover ? PROVINCES[hover] : undefined;
-  const hWar = h ? s.world.wars.find((w) => w.province === h.id) : undefined;
-  const hPs = h && isRomanIn(h, s.year) ? provState(s, h.id) : undefined;
-  const hGov = h ? (cmd?.province === h.id ? undefined : governorOf(s, h.id)) : undefined;
+  const warIn = (id: string) => s.world.wars.find((w) => w.province === id);
   const staffProv = s.player.staffPost?.province ?? s.player.soldier?.province;
-  function fillFor(id: string, roman: boolean, war: boolean, mine: boolean): string {
-    if (!roman) return '#a89a83';
-    if (view === 'wars') return mine ? '#d9a93a' : war ? '#b3261e' : '#6b1d14';
-    const ps = provState(s, id);
-    if (view === 'prosperity') return ramp(ps.prosperity / 80);
-    if (view === 'unrest') return ramp(1 - ps.unrest / 90);
-    return ramp((ps.rep + 60) / 120);
+  const here = whereYouAre(s);
+  const hr = hover ? REGIONS.find((r) => r.id === hover) : undefined;
+  const [px, py] = project(...here.at);
+
+  function fillFor(r: MapRegion, owner: string, n: number): string {
+    if (owner !== 'rome') return rgba(POWERS[owner][1], 0.3);
+    if (!PROVINCES[r.id]) return 'rgba(140,28,19,.12)';
+    const war = warIn(r.id);
+    if (view === 'wars') return cmd?.province === r.id ? 'rgba(217,169,58,.62)' : war ? 'rgba(179,38,30,.32)' : `rgba(140,28,19,${0.17 + (n % 3) * 0.05})`;
+    const ps = provState(s, r.id);
+    if (view === 'prosperity') return ramp(ps.prosperity / 80, 0.5);
+    if (view === 'unrest') return ramp(1 - ps.unrest / 90, 0.5);
+    return ramp((ps.rep + 60) / 120, 0.5);
   }
+
+  const owners = REGIONS.map((r) => ownerOf(r, year));
+  const powersShown = [...new Set(owners.filter((o): o is string => !!o && o !== 'rome'))];
+  let romanN = 0;
   return (
     <div class="worldmap">
       {!compact && (
@@ -46,76 +76,118 @@ export function WorldMap({ s, compact }: { s: GameState; compact?: boolean }) {
           {VIEWS.map((v) => <button key={v.id} class={`btn small ${view === v.id ? 'primary' : ''}`} onClick={() => setView(v.id)}>{v.name}</button>)}
         </div>
       )}
-      <svg viewBox={`0 0 ${MAP_W} ${MAP_H}`} role="img" aria-label="Map of the Mediterranean showing Roman provinces and wars">
+      <svg viewBox={`0 0 ${MAP_W} ${MAP_H}`} role="img" aria-label="Map of the Mediterranean showing who holds each land, Rome's provinces and its wars" onMouseLeave={() => setHover(undefined)}>
         <defs>
-          <radialGradient id="sea" cx="50%" cy="50%" r="70%">
-            <stop offset="0%" stop-color="#b9c8c4" />
-            <stop offset="100%" stop-color="#8fa5a3" />
-          </radialGradient>
+          <clipPath id="wm-land"><path d={LAND_PATH} /></clipPath>
+          <pattern id="wm-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2.4" height="7" fill="rgba(140,28,19,.6)" /></pattern>
         </defs>
-        <rect x="0" y="0" width={MAP_W} height={MAP_H} fill="url(#sea)" />
-        <path d={LAND_PATH} fill="#efe2c2" stroke="#8a7355" stroke-width="0.8" stroke-linejoin="round" />
-        {/* lines from Rome to the legions in the field */}
-        {s.world.wars.map((w) => {
-          const p = PROVINCES[w.province];
-          if (!p) return null;
-          const [x, y] = project(p.lon, p.lat);
-          return <line key={w.id} x1={rx} y1={ry} x2={x} y2={y} stroke="#8e1f14" stroke-width="1.2" stroke-dasharray="4 4" opacity="0.55" />;
-        })}
-        {provs.map((p) => {
-          const [x, y] = project(p.lon, p.lat);
-          const war = s.world.wars.find((w) => w.province === p.id);
-          if (p.theatre && !war) return null;
-          const roman = isRomanIn(p, s.year);
-          const mine = cmd?.province === p.id;
-          const r = mine ? 11 : 8;
-          return (
-            <g key={p.id} class="prov" onMouseEnter={() => setHover(p.id)} onMouseLeave={() => setHover(undefined)} onClick={() => setHover(p.id)} style={{ cursor: 'pointer' }}>
-              {war && <circle cx={x} cy={y} r={r + 6} fill="none" stroke="#b3261e" stroke-width="2.5" class="pulse" />}
-              <circle cx={x} cy={y} r={r} fill={fillFor(p.id, roman, !!war, mine)} stroke={mine ? '#2b1d14' : roman ? '#2b1d14' : '#7d705c'} stroke-width={mine ? 2.5 : 1.5} stroke-dasharray={roman ? undefined : '3 2'} />
-              {staffProv === p.id && <circle cx={x} cy={y} r={r + 3} fill="none" stroke="#2a4d6b" stroke-width="2" />}
-              {war && <text x={x} y={y + 4} text-anchor="middle" font-size="11" fill="#fff">⚔</text>}
-              {roman && s.provinces?.[p.id]?.patron && <text x={x + r + 2} y={y - r + 2} font-size="12" fill="#b8892d">★</text>}
-              {roman && (s.provinces?.[p.id]?.works.length ?? 0) > 0 && <text x={x - r - 2} y={y + r + 8} text-anchor="end" font-size="9" fill="#2b1d14">{'▪'.repeat(Math.min(5, s.provinces[p.id].works.length))}</text>}
-              {!compact && <text x={x} y={y - r - 5} text-anchor="middle" class="map-label">{p.name}</text>}
+        <rect x="0" y="0" width={MAP_W} height={MAP_H} fill="#cdd5cc" />
+        {SEAS.map((sea) => { const [x, y] = project(...sea.at); return <text key={sea.name} x={x} y={y} text-anchor="middle" class="map-sea" font-size={sea.size} pointer-events="none">{sea.name}</text>; })}
+        <path d={LAND_PATH} fill="#f4ecda" />
+        <g clip-path="url(#wm-land)">
+          {REGIONS.map((r, i) => {
+            const owner = owners[i];
+            if (!owner) return null;
+            const rome = owner === 'rome';
+            const game = !!PROVINCES[r.id];
+            const d = PATHS.get(r.id)!;
+            const war = rome && game && view === 'wars' && warIn(r.id);
+            const fill = fillFor(r, owner, rome && game ? romanN++ : 0);
+            return (
+              <g key={r.id}>
+                <path d={d} fill={fill} stroke={rome ? 'rgba(91,31,20,.55)' : rgba(POWERS[owner][1], 0.8)} stroke-width={hover === r.id ? 2.2 : 1} stroke-dasharray={rome && !game ? '2 3' : undefined}
+                  class={`region${hover === r.id ? ' hot' : ''}`} onMouseEnter={() => setHover(r.id)} onClick={() => setHover(r.id)} />
+                {war && <path d={d} fill="url(#wm-hatch)" pointer-events="none" />}
+              </g>
+            );
+          })}
+          {ROAD_PATHS.filter((r) => year >= r.from).map((r) => <path key={r.name} d={r.d} fill="none" stroke="#7a5a3a" stroke-width="1.3" stroke-dasharray="5 3" opacity=".7" pointer-events="none" />)}
+        </g>
+        <path d={LAND_PATH} fill="none" stroke="#9a8461" stroke-width=".8" stroke-linejoin="round" pointer-events="none" />
+        <g pointer-events="none">
+          {/* the names of foreign powers, once each */}
+          {powersShown.map((o) => {
+            const home = REGIONS.findIndex((q) => q.id === POWER_HOME[o]);
+            const r = home >= 0 && owners[home] === o ? REGIONS[home] : REGIONS.find((q, i) => owners[i] === o && q.label) ?? REGIONS.find((_, i) => owners[i] === o)!;
+            const at = r.label ?? (PROVINCES[r.id] ? [PROVINCES[r.id].lon, PROVINCES[r.id].lat] as [number, number] : undefined);
+            if (!at) return null;
+            const [x, y] = project(...at);
+            return <text key={o} x={x} y={y} text-anchor="middle" class="map-power" fill={POWERS[o][1]} {...HALO}>{POWERS[o][0]}</text>;
+          })}
+          {/* Roman provinces */}
+          {REGIONS.map((r, i) => {
+            const p = PROVINCES[r.id];
+            if (!p || owners[i] !== 'rome') return null;
+            const war = warIn(r.id);
+            if (p.theatre && !war) return null;
+            const [x, y0] = project(...(r.label ?? [p.lon, p.lat]));
+            // lift the name above the "you are here" pin rather than write over it
+            const y = Math.abs(x - px) < 60 && y0 + 16 > py - 24 && y0 - 12 < py + 2 ? py - 40 : y0;
+            const ps = s.provinces?.[r.id];
+            const sub = war ? `⚔ ${war.name}` : cmd?.province === r.id ? 'your command' : staffProv === r.id ? 'you serve here' : undefined;
+            const name = shortProv(p.name).toUpperCase();
+            return (
+              <g key={r.id}>
+                <text x={x} y={y} text-anchor="middle" class="map-label" {...HALO}>{name}{ps?.patron ? ' ★' : ''}</text>
+                {sub && <text x={x} y={y + 14} text-anchor="middle" class={`map-sub${war ? ' war' : ''}`} {...HALO}>{sub}</text>}
+                {(ps?.works.length ?? 0) > 0 && <text x={x} y={y + (sub ? 27 : 13)} text-anchor="middle" class="map-works" {...HALO}>{'▪'.repeat(Math.min(5, ps!.works.length))}</text>}
+              </g>
+            );
+          })}
+          <circle cx={rx} cy={ry} r="3.5" fill="#2b1d14" />
+          <text x={rx + 6} y={ry + 13} class="map-rome" {...HALO}>Roma</text>
+          {(() => (
+            <g transform={`translate(${px.toFixed(1)},${py.toFixed(1)})`} class="map-pin">
+              <title>You are here</title>
+              <path d="M0 0 L-6 -13 A7 7 0 1 1 6 -13 Z" fill="#b8892d" stroke="#2b1d14" stroke-width="1.2" />
+              <circle cy="-15" r="2.6" fill="#2b1d14" />
             </g>
-          );
-        })}
-        <g>
-          <circle cx={rx} cy={ry} r="7" fill="#d9a93a" stroke="#2b1d14" stroke-width="1.5" />
-          <text x={rx + 10} y={ry + 4} class="map-label rome">ROMA</text>
+          ))()}
         </g>
       </svg>
       <div class="map-info small">
-        {h ? (
-          <>
-            <b>{h.name}</b> · {h.theatre ? 'a theatre of war' : h.from <= s.year ? `Roman since ${yearLabel(h.from)}` : `not yet Roman (from ${yearLabel(h.from)})`} · {s.era === 'principate' ? (provinceKind(s, h.id) === 'senatorial' ? 'senatorial province (proconsul by lot)' : 'imperial province (the Princeps\' legate)') : h.consular ? 'consular command' : 'praetorian command'}
-            {hWar ? <> · <span class="bad">at war with {hWar.name}</span> (severity {hWar.severity}, progress {Math.round(hWar.progress)}/100){hWar.hist ? <div>{warStory(hWar)}</div> : null}</> : <span class="muted"> · at peace</span>}
-            {cmd?.province === h.id && <> · <b>your command</b> ({cmd.legions} legions, loyalty {Math.round(cmd.loyalty)})</>}
-            {hPs && <div>{prosperityWord(hPs.prosperity)} (prosperity {Math.round(hPs.prosperity)}) · unrest {Math.round(hPs.unrest)} · tax-farmers {Math.round(hPs.publicani)} · regard for your house {Math.round(hPs.rep)}{hPs.patron ? ' · ★ you are its patron' : ''}</div>}
-            {hPs && hPs.works.length > 0 && <div>Works: {hPs.works.map((w) => w.name).join(', ')}</div>}
-            {hGov && <div>Governor: {shortName(hGov)}{s.player.staffPost?.governorId === hGov.id ? ' — you serve on his staff' : ''}</div>}
-          </>
-        ) : (
+        {hr ? <RegionInfo s={s} r={hr} /> : (
           <span class="muted">
             {s.world.wars.length ? `${s.world.wars.length} war${s.world.wars.length > 1 ? 's' : ''} raging. ` : 'The provinces are at peace. '}
-            {cmd ? `You command in ${PROVINCES[cmd.province]?.name}. ` : ''}Hover or tap a province for details.
+            {cmd ? `You command in ${PROVINCES[cmd.province]?.name}. ` : here.prov ? `You are in ${PROVINCES[here.prov]?.name}. ` : 'You are in Rome. '}Hover or tap a land for details.
           </span>
         )}
       </div>
-      {!compact && <MapLegend />}
+      {!compact && (
+        <div class="map-legend small muted">
+          <span><i class="sw" style={{ background: 'rgba(140,28,19,.25)' }} /> Roman province</span>
+          <span><i class="sw dashed" style={{ background: 'rgba(140,28,19,.12)' }} /> Roman, no governorship</span>
+          <span><i class="sw" style={{ background: 'rgba(217,169,58,.62)' }} /> your command</span>
+          <span><i class="sw hatch" /> at war</span>
+          <span>★ your house is patron · ▪ works you built · <svg class="pin-ico" viewBox="-8 -24 16 25" width="10" height="15"><path d="M0 0 L-6 -13 A7 7 0 1 1 6 -13 Z" fill="#b8892d" stroke="#2b1d14" stroke-width="1.2" /></svg> you are here</span>
+          {powersShown.map((o) => <span key={o}><i class="sw" style={{ background: rgba(POWERS[o][1], 0.4) }} /> {POWERS[o][0]}</span>)}
+        </div>
+      )}
     </div>
   );
 }
 
-function MapLegend() {
+function RegionInfo({ s, r }: { s: GameState; r: MapRegion }) {
+  const owner = ownerOf(r, s.year);
+  const h = PROVINCES[r.id];
+  if (!h) {
+    return <><b>{r.name}</b> · {owner === 'rome' ? 'Roman land, but no governorship in your time' : owner ? <>held by {POWERS[owner][0]}</> : 'no one\'s'}</>;
+  }
+  if (!isRomanIn(h, s.year)) {
+    return <><b>{h.name}</b> · held by {owner ? POWERS[owner][0] : 'others'} · {h.from > s.year ? `Roman from ${yearLabel(h.from)}` : `lost by Rome in ${yearLabel(h.to!)}`}</>;
+  }
+  const cmd = s.player.command;
+  const war = s.world.wars.find((w) => w.province === h.id);
+  const ps = provState(s, h.id);
+  const gov = cmd?.province === h.id ? undefined : governorOf(s, h.id);
   return (
-    <div class="map-legend small muted">
-      <span><i class="dot" style={{ background: '#6b1d14' }} /> Roman province</span>
-      <span><i class="dot" style={{ background: '#b3261e' }} /> at war</span>
-      <span><i class="dot" style={{ background: '#d9a93a' }} /> your command</span>
-      <span><i class="dot" style={{ background: '#a89a83' }} /> not yet Roman</span>
-      <span>★ your house is patron · ▪ works you built</span>
-    </div>
+    <>
+      <b>{h.name}</b> · {h.theatre ? 'the heart of Rome' : `Roman since ${yearLabel(h.from)}`} · governed from {CAPITALS[h.id]?.[0] ?? '—'} · {s.era === 'principate' ? (provinceKind(s, h.id) === 'senatorial' ? 'senatorial province (proconsul by lot)' : 'imperial province (the Princeps\' legate)') : h.consular ? 'consular command' : 'praetorian command'}
+      {war ? <> · <span class="bad">at war with {war.name}</span> (severity {war.severity}, progress {Math.round(war.progress)}/100){war.hist ? <div>{warStory(war)}</div> : null}</> : <span class="muted"> · at peace</span>}
+      {cmd?.province === h.id && <> · <b>your command</b> ({cmd.legions} legions, loyalty {Math.round(cmd.loyalty)})</>}
+      {!h.theatre && <div>{prosperityWord(ps.prosperity)} (prosperity {Math.round(ps.prosperity)}) · unrest {Math.round(ps.unrest)} · tax-farmers {Math.round(ps.publicani)} · regard for your house {Math.round(ps.rep)}{ps.patron ? ' · ★ you are its patron' : ''}</div>}
+      {ps.works.length > 0 && <div>Works: {ps.works.map((w) => w.name).join(', ')}</div>}
+      {gov && <div>Governor: {shortName(gov)}{s.player.staffPost?.governorId === gov.id ? ' — you serve on his staff' : ''}</div>}
+    </>
   );
 }
