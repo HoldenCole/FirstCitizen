@@ -463,7 +463,7 @@ export function Estates({ s }: { s: GameState }) {
           <p class="small muted">You can manage <b>{cap}</b> properties well (2 + Stewardship/3, plus your spouse's help). Beyond that, income suffers and buildings decay.</p>
         </div>
         <div class="card">
-          <h3>Your Properties ({p.properties.length}/{cap})</h3>
+          <div class="spread"><h3 style={{ margin: 0 }}>Your Properties ({p.properties.length}/{cap})</h3>{p.properties.length > 0 && <button class="btn small" onClick={() => store.showMap({ kind: 'estates' })}>⌂ See them on the map</button>}</div>
           {p.properties.length === 0 && <p class="muted small">You own no property.</p>}
           <table><tbody>
             {p.properties.map((pr) => {

@@ -6,6 +6,9 @@ type Listener = () => void;
 
 export type Tab = 'overview' | 'actions' | 'decisions' | 'career' | 'senate' | 'family' | 'estates' | 'people' | 'republic' | 'gods' | 'chronicle' | 'help';
 
+/** An open province map, or the map of your estates. */
+export type MapView = { kind: 'province'; id: string } | { kind: 'estates' };
+
 interface Toast {
   id: number;
   text: string;
@@ -18,6 +21,8 @@ class Store {
   lastResult?: { title: string; text: string };
   /** The person whose character window is open. */
   personId?: string;
+  /** The zoomed-in map that is open. */
+  mapView?: MapView;
   vote: 'for' | 'against' | 'abstain' = 'abstain';
   private listeners = new Set<Listener>();
   private toastId = 0;
@@ -44,6 +49,7 @@ class Store {
   setGame(g: GameState | undefined) {
     this.game = g;
     this.tab = 'overview';
+    this.mapView = undefined;
     this.vote = 'abstain';
     this.commit();
   }
@@ -53,6 +59,14 @@ class Store {
   }
   closePerson() {
     this.personId = undefined;
+    this.emit();
+  }
+  showMap(v: MapView) {
+    this.mapView = v;
+    this.emit();
+  }
+  closeMap() {
+    this.mapView = undefined;
     this.emit();
   }
   setTab(t: Tab) {
