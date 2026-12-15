@@ -30,12 +30,20 @@ describe('provinces and campaigns', () => {
         expect(ps.unrest).toBeLessThanOrEqual(100);
         if (ps.patron) bump('PATRON');
         bump('WORKS:' + ps.works.length);
+        for (const b of ps.battles ?? []) {
+          bump('BATTLES');
+          expect(b.at).toBeGreaterThanOrEqual(0.1);
+          expect(b.at).toBeLessThanOrEqual(0.9);
+        }
+        expect((ps.battles ?? []).length).toBeLessThanOrEqual(12);
       }
       for (const h of s.player.houseHistory) if (/ took /.test(h)) bump('SIEGE_WON'); else if (/extraordinary command/.test(h)) bump('EXTRAORDINARY'); else if (/ built /.test(h)) bump('BUILT');
       void player;
     }
     console.log(JSON.stringify(seen));
     expect((seen.province_lots ?? 0) + (seen.STAFF_POST ?? 0)).toBeGreaterThan(0);
+    // the battles you fight are remembered where they were fought, for the province map
+    expect(seen.BATTLES ?? 0).toBeGreaterThan(0);
   }, 300_000);
 });
 

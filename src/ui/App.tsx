@@ -260,8 +260,9 @@ function GameScreen({ s }: { s: GameState }) {
         </main>
         <aside class="side"><SideLog s={s} /></aside>
       </div>
+      {/* the map stays open under events and results, so an order given from it keeps your place */}
+      {!st.personId && st.mapView && !s.gameOver && <MapWindow s={s} v={st.mapView} />}
       {pending && !s.gameOver && <EventModal s={s} />}
-      {!pending && !st.lastResult && !st.personId && st.mapView && !s.gameOver && <MapWindow s={s} v={st.mapView} />}
       {!pending && !st.lastResult && st.personId && !s.gameOver && <CharacterWindow s={s} id={st.personId} />}
       {!pending && st.lastResult && !s.gameOver && (
         <Modal onClose={() => { st.lastResult = undefined; st.emit(); }}>

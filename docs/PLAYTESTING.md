@@ -650,3 +650,32 @@ Every mark on a province map now explains itself when the mouse is over it. The 
 - **Estates:** each property of a kind, with its upkeep state and net income a month, plus its distance from Rome. Rome and the towns also have cards.
 
 Checked in the game for Macedonia (100 BC, command), Gaul (the Helvetii war) and the estates map, with no console errors.
+
+## Round 30: zoom, orders and your marks on the map
+
+**Zoom and pan.** Turn the mouse wheel to zoom about the pointer, up to three times closer. Drag to move, kept inside the map. Buttons do the same: closer, further, and the whole map.
+- Labels and marks keep their size on screen, so zooming shows more rather than bigger.
+- Hills are drawn at the zoom's density, only where they can be seen.
+- Mountain names follow what is in view.
+- The frame, cartouche, compass and scale bar are drawn in screen units over the map, so they stay put. The scale bar picks a round number of miles.
+- A drag never counts as a click.
+
+**Orders.** Clicking the seat of government, a town, a legion counter, the enemy host, your siege, your house or your post opens a card with what its hover card says. Under it are the real actions that belong there:
+- **The seat:** govern, assizes, works, squeeze, prorogation, auspices, a vowed temple.
+- **The army:** battle, march, forage, siege, winter quarters, drill, auxiliaries, auspices.
+- **Your post:** serve the governor on a staff post; the camp actions as a soldier.
+
+The engine decides what is open. Closed actions show why, and each button shows its cost and odds, with the description on hover. The map now stays mounted under events and results: after an order you keep your zoom and selection, and Escape closes only the window on top. On the estates map, clicking an estate (or its row) lets you repair, improve or sell each property, as on the Estates tab.
+
+**Your marks.**
+- **Battles:** `fightBattle` now records each battle in the province's state (`battles`, optional, at most 12, no save change). It stores where on the line of the war it was fought, from the war's progress at the time. The map draws each one as crossed swords: gold if won, grey if lost.
+- **Works:** works stand under the capital, gold if your house built them.
+- **Campaigns:** in a campaign, your army moves along the line into enemy country with its advance, a gold track behind it. The enemy stands beyond it, and a siege is drawn with its town and a progress ring. In a war, the map makes room beyond the border.
+- **History card:** a "Your house in …" card lists patronage, the years your house governed, its works and your battles won and lost.
+
+Checked in the game:
+- Gaul at war with a campaign at advance 70 and the siege of Bibracte: wheel zoom, drag, selecting the army (orders with odds and one closed by the siege), then "Govern Justly" run from the seat. The result showed over the map, the map came back with the selection kept, and actions went from 3 to 2.
+- Macedonia at peace: works, battles, history card.
+- The estates map: selected an estate, repaired a farm from the side card, and zoomed.
+
+There were no console errors. `tests/provinces.test.ts` checks that bot games record battles with sane positions. All 85 tests pass.

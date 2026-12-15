@@ -470,3 +470,33 @@ body:has(.fpop) .tutorial { display: none; }
 .pm-map .river:hover { stroke: rgba(111,147,166,.35); }
 .pm-map text.pm-hit:hover { fill: #2b1d14; }
 .pm-map .raid:hover path { stroke-opacity: 1; }
+
+/* zoom, pan and orders on the province maps */
+.pm-map { user-select: none; }
+.pm-map.zoomed { cursor: grab; }
+.pm-map.zoomed:active { cursor: grabbing; }
+.pm-frame { position: absolute; left: 0; top: 0; width: 100%; height: auto; pointer-events: none; font-family: Georgia, 'Times New Roman', serif; }
+.pm-frame .pm-lbl { font-family: 'Cinzel', Georgia, serif; }
+.pm-frame .pm-live { pointer-events: auto; }
+.pm-frame .pm-estate { cursor: pointer; }
+.pm-zoom { position: absolute; top: 18px; right: 18px; display: flex; flex-direction: column; gap: 4px; z-index: 4; }
+.pm-zoom .btn { width: 30px; height: 30px; padding: 0; font-size: 17px; line-height: 1; background: #f7efdc; }
+.pm-hint { margin-top: 2px; }
+.pm-map .pm-counter, .pm-map .pm-estate { cursor: pointer; }
+.pm-sel { position: relative; }
+.pm-sel.war { border-color: #8c1c13; }
+.pm-sel .pm-tip-h { padding-right: 26px; }
+.pm-sel .pm-tip-h b { font-family: 'Cinzel', Georgia, serif; font-size: 15px; }
+.pm-sel p { margin: 4px 0; font-size: 13px; }
+.pm-sel .pm-tip-row { display: flex; justify-content: space-between; gap: 12px; border-top: 1px dotted #c9b48e; padding: 2px 0; font-size: 13px; }
+.pm-sel .pm-tip-row b.good { color: #3f6b2a; } .pm-sel .pm-tip-row b.bad { color: #8c1c13; }
+.pm-sel-x { position: absolute; top: 6px; right: 6px; }
+.pm-orders { margin-top: 10px; border-top: 1px solid #c9b48e; padding-top: 6px; display: flex; flex-direction: column; gap: 7px; }
+.pm-orders-h { font-weight: 700; }
+.pm-order-h { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 2px; }
+.pm-order.locked .btn { opacity: .55; }
+.pm-prop { border-top: 1px dotted #c9b48e; padding: 6px 0 4px; font-size: 13px; }
+.pm-prop .pm-tip-row { border: 0; }
+.pm-prop-btns { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+.pm-proprow { cursor: pointer; }
+.pm-proprow:hover td, .pm-proprow.on td { background: rgba(217,180,90,.18); }
