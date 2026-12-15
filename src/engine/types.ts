@@ -177,6 +177,8 @@ export interface ProvinceState {
   works: { type: string; name: string; year: number; by: string }[];
   /** years in which your house governed it */
   governed: number[];
+  /** battles you fought here, newest last (at most 12): `at` is how far toward the enemy's side it was fought, 0-1 */
+  battles?: { year: number; won: boolean; enemy: string; at: number }[];
 }
 
 export interface StaffPost {

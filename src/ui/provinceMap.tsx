@@ -1,6 +1,6 @@
 // The province maps: a province (or your estates) at real detail, opened from the world map.
 import { createContext, type ComponentChildren } from 'preact';
-import { useContext, useMemo, useRef, useState } from 'preact/hooks';
+import { useContext, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { GameState } from '../engine/types';
 import { project } from '../data/mapPath';
 import { DETAIL_LAKES, DETAIL_LAND, RANGES, RIVERS } from '../data/mapDetail';
@@ -8,13 +8,15 @@ import { ROADS } from '../data/mapRegions';
 import { ESTATES_TOWNS, ESTATES_VIEW, ESTATE_PLACES, PROVINCE_DETAIL, ROME_HILLS, type Place } from '../data/provinceDetail';
 import { PROPERTY_TYPES, PROVINCES, enemiesFor, isRomanIn } from '../data/world';
 import { governorOf, provState, prosperityWord } from '../engine/provstate';
-import { propertyFactor } from '../engine/commerce';
+import { MAX_LEVEL, improveBlocked, improveCost, improveProperty, propertyFactor } from '../engine/commerce';
+import { ACTIONS, actionShown, repairCost, repairProperty, sellProperty, type ActionDef } from '../engine/actions';
 import { TACTICS, battleOdds } from '../engine/military';
 import type { Tactic } from '../engine/military';
 import type { Legion } from '../engine/types';
 import { provinceKind } from '../engine/imperial';
-import { fmtMoney, shortName, signed, yearLabel } from '../engine/util';
-import { Meter, Modal } from './common';
+import { fmtMoney, propertyValue, shortName, signed, yearLabel } from '../engine/util';
+import { Meter, Modal, Picker, oddsClass, pct } from './common';
+import { runAction, uiBlocked } from './panels';
 import { ProvincePanel, warStory } from './province';
 import { store, type MapView } from './store';
 
@@ -59,16 +61,18 @@ function TipLayer({ children, bridge }: { children: ComponentChildren; bridge?: 
   return (
     <div class="pm-mapcol" ref={col}>
       <HoverCtx.Provider value={api}>{children}</HoverCtx.Provider>
-      <div ref={card} class={`pm-tip${tip ? ' on' : ''}${tip?.tone ? ` ${tip.tone}` : ''}`}>
-        {tip && (
-          <>
-            <div class="pm-tip-h"><b>{tip.title}</b>{tip.kind && <span> · {tip.kind}</span>}</div>
-            {tip.lines.map((l, i) => typeof l === 'string' ? <p key={i}>{l}</p> : <div key={i} class="pm-tip-row"><span>{l[0]}</span><b class={l[2]}>{l[1]}</b></div>)}
-            {tip.foot && <div class="pm-tip-foot">{tip.foot}</div>}
-          </>
-        )}
-      </div>
+      <div ref={card} class={`pm-tip${tip ? ' on' : ''}${tip?.tone ? ` ${tip.tone}` : ''}`}>{tip && <TipContent tip={tip} />}</div>
     </div>
+  );
+}
+
+function TipContent({ tip }: { tip: TipBody }) {
+  return (
+    <>
+      <div class="pm-tip-h"><b>{tip.title}</b>{tip.kind && <span> · {tip.kind}</span>}</div>
+      {tip.lines.map((l, i) => typeof l === 'string' ? <p key={i}>{l}</p> : <div key={i} class="pm-tip-row"><span>{l[0]}</span><b class={l[2]}>{l[1]}</b></div>)}
+      {tip.foot && <div class="pm-tip-foot">{tip.foot}</div>}
+    </>
   );
 }
 
@@ -113,27 +117,34 @@ function inPoly(x: number, y: number, p: number[]): boolean {
   return c;
 }
 /** Hill marks on a jittered grid inside the mountain ranges in view, and where to name each range. */
-function hills(b: Box, k: number): { marks: [number, number, number][]; names: { n: string; x: number; y: number }[] } {
+function hills(b: Box, k: number): [number, number, number, number][] {
   const [bx, by, bw, bh] = b;
-  const step = 18 * k, marks: [number, number, number][] = [], names: { n: string; x: number; y: number }[] = [];
-  for (const r of RANGES) {
+  const step = 18 * k, marks: [number, number, number, number][] = [];
+  RANGES.forEach((r, ri) => {
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     for (let i = 0; i < r.p.length; i += 2) { x0 = Math.min(x0, r.p[i]); x1 = Math.max(x1, r.p[i]); y0 = Math.min(y0, r.p[i + 1]); y1 = Math.max(y1, r.p[i + 1]); }
     x0 = Math.max(x0, bx - step); x1 = Math.min(x1, bx + bw + step); y0 = Math.max(y0, by - step); y1 = Math.min(y1, by + bh + step);
-    if (x0 > x1 || y0 > y1) continue;
-    let n = 0, sx = 0, sy = 0;
+    if (x0 > x1 || y0 > y1) return;
     for (let gy = Math.floor(y0 / step) * step, row = 0; gy < y1; gy += step * 0.9, row++) {
       for (let gx = Math.floor(x0 / step) * step + (row % 2) * step * 0.5; gx < x1; gx += step) {
         const h = Math.sin(gx * 12.9898 + gy * 78.233) * 43758.5453;
         const jx = gx + (h - Math.floor(h)) * step * 0.35, jy = gy + (((h * 7) % 1) + 1) % 1 * step * 0.3;
         if (!inPoly(jx, jy, r.p)) continue;
-        marks.push([jx, jy, 0.8 + (((h * 13) % 1) + 1) % 1 * 0.5]);
-        if (jx > bx && jx < bx + bw && jy > by + 30 * k && jy < by + bh) { n++; sx += jx; sy += jy; }
+        marks.push([jx, jy, 0.8 + (((h * 13) % 1) + 1) % 1 * 0.5, ri]);
       }
     }
-    if (r.n && n > 4) names.push({ n: r.n, x: sx / n, y: sy / n });
+  });
+  return marks;
+}
+/** Where to name each mountain range: the middle of its marks inside the view. */
+function rangeNames(marks: [number, number, number, number][], v: Box, k: number): { n: string; x: number; y: number }[] {
+  const acc = new Map<number, [number, number, number]>();
+  for (const [x, y, , ri] of marks) {
+    if (x < v[0] + 40 * k || x > v[0] + v[2] - 40 * k || y < v[1] + 30 * k || y > v[1] + v[3] - 20 * k) continue;
+    const a = acc.get(ri) ?? [0, 0, 0];
+    acc.set(ri, [a[0] + 1, a[1] + x, a[2] + y]);
   }
-  return { marks, names };
+  return [...acc.entries()].filter(([ri, a]) => RANGES[ri].n && a[0] > 4).map(([ri, a]) => ({ n: RANGES[ri].n!, x: a[1] / a[0], y: a[2] / a[0] }));
 }
 
 const near = (a: LL, b2: LL, d: number): boolean => { const [ax, ay] = project(...a), [bx, by] = project(...b2); return Math.hypot(ax - bx, ay - by) < d; };
@@ -164,18 +175,90 @@ const shortFoe = (n: string): string => n.replace(/^the /, '').replace(/ of .*/,
 const numeral = (n: string): string => n.replace(/^Legio /, '');
 const ICONS: Record<string, string> = { domus: '🏠', insula: '🏢', bakery: '🍞', workshop: '🏺', horrea: '📦', baths: '♨', farm: '🌾', olive: '🫒', vineyard: '🍇', villa: '🏛', ship: '⛵', brickworks: '🧱', ludus: '⚔', latifundium: '🌾', mine: '⛏' };
 
-/** The parts every map shares: sea, coast, land, hills, rivers, lakes, the paper. */
-function Ground({ b, k, focus, year, mtnEvery = 1 }: { b: Box; k: number; focus?: LL[]; year: number; mtnEvery?: number }) {
-  const h = useMemo(() => hills(b, k), [b.join(','), k]);
+const unproject = (x: number, y: number): LL => [x / (0.788010753606722 * 23.500337316158866) - 11, 50 - y / 23.500337316158866];
+const halo = (k: number) => ({ 'paint-order': 'stroke', stroke: 'rgba(246,238,219,.9)', 'stroke-width': 3.5 * k, 'stroke-linejoin': 'round' }) as const;
+
+// ———————————————————— zoom and pan ————————————————————
+interface Zoom { view: Box; k: number; hk: number; zoomed: boolean; atMax: boolean; svgProps: Record<string, unknown>; zoomBy: (f: number) => void; reset: () => void }
+/** Wheel to zoom about the mouse and drag to pan, inside the starting box; up to three times closer. */
+function useZoom(base: Box): Zoom {
+  const [view, setView] = useState<Box>(base);
+  const svg = useRef<SVGSVGElement>(null);
+  const drag = useRef<{ x: number; y: number; v: Box; moved: boolean } | null>(null);
+  const dragged = useRef(false);
+  const off = useRef<() => void>(() => undefined);
+  useEffect(() => () => off.current(), []);
+  const fit = (v: Box): Box => {
+    const w = Math.min(base[2], Math.max(base[2] / 3, v[2])), h = w / ASPECT;
+    return [Math.min(base[0] + base[2] - w, Math.max(base[0], v[0])), Math.min(base[1] + base[3] - h, Math.max(base[1], v[1])), w, h];
+  };
+  /** Zoom by `f` (below 1 is closer) about a point given as fractions of the map's width and height. */
+  const zoomAt = (f: number, fx = 0.5, fy = 0.5) => setView((v) => {
+    const px = v[0] + fx * v[2], py = v[1] + fy * v[3], w = v[2] * f;
+    return fit([px - fx * w, py - fy * (w / ASPECT), w, w / ASPECT]);
+  });
+  const frac = (e: MouseEvent): [number, number] => { const r = svg.current!.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+  const onWheel = (e: WheelEvent) => { e.preventDefault(); const [fx, fy] = frac(e); zoomAt(e.deltaY > 0 ? 1.2 : 1 / 1.2, fx, fy); };
+  const onMouseDown = (e: MouseEvent) => {
+    if (e.button !== 0) return;
+    drag.current = { x: e.clientX, y: e.clientY, v: view, moved: false };
+    let raf = 0, last: MouseEvent | undefined;
+    const move = (ev: MouseEvent) => {
+      const d = drag.current;
+      if (!d) return;
+      if (!d.moved && Math.hypot(ev.clientX - d.x, ev.clientY - d.y) < 4) return;
+      d.moved = true;
+      last = ev;
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const r = svg.current?.getBoundingClientRect();
+        if (!r || !last || !drag.current) return;
+        const dd = drag.current;
+        setView(fit([dd.v[0] - ((last.clientX - dd.x) / r.width) * dd.v[2], dd.v[1] - ((last.clientY - dd.y) / r.height) * dd.v[3], dd.v[2], dd.v[3]]));
+      });
+    };
+    const up = () => { dragged.current = !!drag.current?.moved; drag.current = null; off.current(); };
+    off.current = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); off.current = () => undefined; };
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', up);
+  };
+  // a drag must not count as a click on whatever it ended over
+  const onClickCapture = (e: MouseEvent) => { if (dragged.current) { e.stopPropagation(); e.preventDefault(); dragged.current = false; } };
+  const zoomed = view[2] < base[2] - 1e-6;
+  const lvl = Math.round(Math.log2(base[2] / view[2]) * 2) / 2;
+  return {
+    view, k: view[2] / 1000, hk: base[2] / 1000 / 2 ** lvl, zoomed, atMax: view[2] <= base[2] / 3 + 1e-6,
+    svgProps: { ref: svg, viewBox: view.join(' '), onWheel, onMouseDown, onClickCapture, class: `pm-map${zoomed ? ' zoomed' : ''}` },
+    zoomBy: (f) => zoomAt(f), reset: () => setView(base),
+  };
+}
+function ZoomButtons({ z }: { z: Zoom }) {
+  return (
+    <div class="pm-zoom">
+      <button class="btn small" title="Closer (or turn the mouse wheel)" disabled={z.atMax} onClick={() => z.zoomBy(1 / 1.5)}>+</button>
+      <button class="btn small" title="Further" disabled={!z.zoomed} onClick={() => z.zoomBy(1.5)}>−</button>
+      <button class="btn small" title="The whole map" disabled={!z.zoomed} onClick={z.reset}>⤢</button>
+    </div>
+  );
+}
+
+// ———————————————————— the ground ————————————————————
+/** The parts every map shares: sea, coast, land, hills, rivers, lakes, roads, the paper. */
+function Ground({ z, base, focus, year, mtnEvery = 1 }: { z: Zoom; base: Box; focus?: LL[]; year: number; mtnEvery?: number }) {
+  const { view: v, k, hk } = z;
+  const marks = useMemo(() => hills(base, hk), [base.join(','), hk]);
   const hv = useHover();
-  const [bx, by, bw, bh] = b;
+  // the sea and the paper cover the whole box, so a pan never shows their edge
+  const [bx, by, bw, bh] = [base[0] - base[2] * 0.05, base[1] - base[3] * 0.05, base[2] * 1.1, base[3] * 1.1];
+  const m = 20 * k, inView = (x: number, y: number) => x > v[0] - m && x < v[0] + v[2] + m && y > v[1] - m && y < v[1] + v[3] + m;
+  const names = rangeNames(marks, v, k);
   const seen = new Set<string>();
   return (
     <>
       <defs>
         <clipPath id="pm-land"><path d={DETAIL_LAND} /></clipPath>
-        <filter id="pm-paper" x={bx} y={by} width={bw} height={bh} filterUnits="userSpaceOnUse"><feTurbulence type="fractalNoise" baseFrequency={0.85 / k} numOctaves={2} seed={7} /><feColorMatrix values="0 0 0 0 .42  0 0 0 0 .33  0 0 0 0 .2  0 0 0 .16 0" /></filter>
-        <radialGradient id="pm-vig" cx="50%" cy="50%" r="75%"><stop offset="60%" stop-color="#6b4a2a" stop-opacity="0" /><stop offset="100%" stop-color="#6b4a2a" stop-opacity=".22" /></radialGradient>
+        <filter id="pm-paper" x={bx} y={by} width={bw} height={bh} filterUnits="userSpaceOnUse"><feTurbulence type="fractalNoise" baseFrequency={0.85 / hk} numOctaves={2} seed={7} /><feColorMatrix values="0 0 0 0 .42  0 0 0 0 .33  0 0 0 0 .2  0 0 0 .16 0" /></filter>
         <marker id="pm-big" viewBox="0 0 10 10" refX="5" refY="5" markerUnits="userSpaceOnUse" markerWidth={30 * k} markerHeight={30 * k} orient="auto"><path d="M0 0L10 5L0 10z" fill="rgba(140,28,19,.55)" /></marker>
         <marker id="pm-grey" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#7a6a55" /></marker>
       </defs>
@@ -184,8 +267,8 @@ function Ground({ b, k, focus, year, mtnEvery = 1 }: { b: Box; k: number; focus?
       <path d={DETAIL_LAND} fill="#e6dcc0" stroke="#8f7a58" stroke-width={0.9 * k} stroke-linejoin="round" />
       <g clip-path="url(#pm-land)">
         {focus && <path d={polyD(focus)} fill="#f7efdc" />}
-        <g stroke="#7a6142" stroke-width={0.9 * k} fill="none" opacity=".6" stroke-linecap="round">
-          {h.marks.filter((_, i) => i % mtnEvery === 0).map(([x, y, s], i) => { const q = s * k; return <path key={i} d={`M${x - 7 * q} ${y + 3 * q}Q${x} ${y - 9 * q} ${x + 7 * q} ${y + 3 * q}M${x + q} ${y - 2 * q}l${2.5 * q} ${4 * q}M${x + 3.5 * q} ${y - 0.5 * q}l${2 * q} ${3 * q}`} />; })}
+        <g stroke="#7a6142" stroke-width={0.9 * k} fill="none" opacity=".6" stroke-linecap="round" pointer-events="none">
+          {marks.filter((mk, i) => i % mtnEvery === 0 && inView(mk[0], mk[1])).map(([x, y, s]) => { const q = s * k; return <path key={`${x},${y}`} d={`M${x - 7 * q} ${y + 3 * q}Q${x} ${y - 9 * q} ${x + 7 * q} ${y + 3 * q}M${x + q} ${y - 2 * q}l${2.5 * q} ${4 * q}M${x + 3.5 * q} ${y - 0.5 * q}l${2 * q} ${3 * q}`} />; })}
         </g>
         {focus && <><path d={polyD(focus)} fill="none" stroke="rgba(140,28,19,.22)" stroke-width={9 * k} /><path d={polyD(focus)} fill="none" stroke="#7a2418" stroke-width={1.6 * k} stroke-dasharray={`${7 * k} ${3 * k} ${2 * k} ${3 * k}`} /></>}
       </g>
@@ -200,39 +283,44 @@ function Ground({ b, k, focus, year, mtnEvery = 1 }: { b: Box; k: number; focus?
           <path d={lineD(r.pts)} fill="none" stroke="#f0d9a8" stroke-width={2 * k} stroke-linecap="round" />
         </g>
       ))}
-      {h.names.map((m) => <text key={m.n + m.x} {...hv({ title: m.n, kind: 'mountains', lines: ['Hard country: armies go slowly here, and raiders hide in it.'] })} x={m.x} y={m.y} text-anchor="middle" class="pm-lbl pm-hit" font-size={13 * k} font-style="italic" letter-spacing={3 * k} fill="#6d5638" {...halo(k)}>{m.n.toUpperCase()}</text>)}
-      {RIVERS.filter((r) => r.n && r.at && r.at[0] > bx && r.at[0] < bx + bw && r.at[1] > by && r.at[1] < by + bh).filter((r) => (seen.has(r.n!) ? false : (seen.add(r.n!), true))).map((r) => <text key={r.n} x={r.at![0] + 5 * k} y={r.at![1] - 4 * k} font-size={12.5 * k} font-style="italic" fill="#4f7587" {...halo(k)}>{r.n}</text>)}
+      {names.map((n) => <text key={n.n + n.x} {...hv({ title: n.n, kind: 'mountains', lines: ['Hard country: armies go slowly here, and raiders hide in it.'] })} x={n.x} y={n.y} text-anchor="middle" class="pm-lbl pm-hit" font-size={13 * k} font-style="italic" letter-spacing={3 * k} fill="#6d5638" {...halo(k)}>{n.n.toUpperCase()}</text>)}
+      {RIVERS.filter((r) => r.n && r.at && r.at[0] > v[0] && r.at[0] < v[0] + v[2] - 60 * k && r.at[1] > v[1] + 14 * k && r.at[1] < v[1] + v[3]).filter((r) => (seen.has(r.n!) ? false : (seen.add(r.n!), true))).map((r) => <text key={r.n} x={r.at![0] + 5 * k} y={r.at![1] - 4 * k} font-size={12.5 * k} font-style="italic" fill="#4f7587" {...halo(k)} pointer-events="none">{r.n}</text>)}
     </>
   );
 }
-const halo = (k: number) => ({ 'paint-order': 'stroke', stroke: 'rgba(246,238,219,.9)', 'stroke-width': 3.5 * k, 'stroke-linejoin': 'round' }) as const;
 
-function Frame({ b, k, title, sub }: { b: Box; k: number; title: string; sub: string }) {
-  const [bx, by, bw, bh] = b;
-  const miles = 50, px = (miles / 75) * 23.5; // 75 Roman miles to a degree of latitude
-  const tw = Math.max(250, title.length * 19.5 + 30, sub.length * 6.4 + 34) * k;
+/** The frame, cartouche, compass and scale: drawn over the map in screen units, so they stay put while it moves. */
+function FrameOverlay({ title, sub, z, children }: { title: string; sub: string; z: Zoom; children?: ComponentChildren }) {
+  const W = 1000, H = 720;
+  // a scale bar of a round number of miles, some 70 to 170 pixels long
+  const perMile = (23.500337316158866 / 75) / z.k; // 75 Roman miles to a degree of latitude
+  const miles = [5, 10, 20, 25, 50, 100, 200].find((m) => m * perMile >= 70) ?? 200, px = miles * perMile;
+  const tw = Math.max(250, title.length * 19.5 + 30, sub.length * 6.4 + 34);
   return (
-    <g pointer-events="none">
-      <rect x={bx} y={by} width={bw} height={bh} fill="url(#pm-vig)" />
-      <rect x={bx + 4 * k} y={by + 4 * k} width={bw - 8 * k} height={bh - 8 * k} fill="none" stroke="#6b4a2a" stroke-width={1.5 * k} />
-      <rect x={bx + 9 * k} y={by + 9 * k} width={bw - 18 * k} height={bh - 18 * k} fill="none" stroke="#6b4a2a" stroke-width={0.6 * k} />
-      <g transform={`translate(${bx + 24 * k},${by + bh - 82 * k})`}>
-        <rect width={tw} height={58 * k} fill="#f7efdc" stroke="#6b4a2a" stroke-width={1.2 * k} />
-        <rect x={4 * k} y={4 * k} width={tw - 8 * k} height={50 * k} fill="none" stroke="#6b4a2a" stroke-width={0.5 * k} />
-        <text x={14 * k} y={30 * k} class="pm-lbl" font-size={22 * k} font-weight="700" letter-spacing={2 * k} fill="#2b1d14">{title}</text>
-        <text x={14 * k} y={47 * k} font-size={13.5 * k} font-style="italic" fill="#5b4636">{sub}</text>
+    <svg class="pm-frame" viewBox={`0 0 ${W} ${H}`}>
+      <defs><radialGradient id="pm-vig" cx="50%" cy="50%" r="75%"><stop offset="60%" stop-color="#6b4a2a" stop-opacity="0" /><stop offset="100%" stop-color="#6b4a2a" stop-opacity=".22" /></radialGradient></defs>
+      <rect width={W} height={H} fill="url(#pm-vig)" />
+      <rect x="4" y="4" width={W - 8} height={H - 8} fill="none" stroke="#6b4a2a" stroke-width="1.5" />
+      <rect x="9" y="9" width={W - 18} height={H - 18} fill="none" stroke="#6b4a2a" stroke-width=".6" />
+      {children}
+      <g transform={`translate(24,${H - 82})`}>
+        <rect width={tw} height="58" fill="#f7efdc" stroke="#6b4a2a" stroke-width="1.2" />
+        <rect x="4" y="4" width={tw - 8} height="50" fill="none" stroke="#6b4a2a" stroke-width=".5" />
+        <text x="14" y="30" class="pm-lbl" font-size="22" font-weight="700" letter-spacing="2" fill="#2b1d14">{title}</text>
+        <text x="14" y="47" font-size="13.5" font-style="italic" fill="#5b4636">{sub}</text>
       </g>
-      <g transform={`translate(${bx + bw - 60 * k},${by + bh - 80 * k}) scale(${k})`}>
+      <g transform={`translate(${W - 60},${H - 80})`}>
         <circle r="22" fill="#f7efdc" stroke="#6b4a2a" /><path d="M0 -19L5 0L0 19L-5 0Z" fill="#6b4a2a" /><path d="M0 -19L5 0H-5Z" fill="#8c1c13" /><text y="-26" text-anchor="middle" class="pm-lbl" font-size="12" fill="#2b1d14">N</text>
       </g>
-      <g transform={`translate(${bx + bw - 100 * k - px},${by + bh - 24 * k})`}>
-        <rect width={px} height={6 * k} fill="#f7efdc" stroke="#2b1d14" stroke-width={k} /><rect width={px / 2} height={6 * k} fill="#2b1d14" />
-        <text x={px / 2} y={-4 * k} text-anchor="middle" font-size={12 * k} fill="#2b1d14" {...halo(k)}>{miles} Roman miles</text>
+      <g transform={`translate(${W - 100 - px},${H - 24})`}>
+        <rect width={px} height="6" fill="#f7efdc" stroke="#2b1d14" /><rect width={px / 2} height="6" fill="#2b1d14" />
+        <text x={px / 2} y="-4" text-anchor="middle" font-size="12" fill="#2b1d14" {...halo(1)}>{miles} Roman miles</text>
       </g>
-    </g>
+    </svg>
   );
 }
 
+// ———————————————————— marks ————————————————————
 function PlaceMark({ p, k, sel, onSel, tip, hot, onHot }: { p: Place; k: number; sel: boolean; onSel?: () => void; tip?: TipBody; hot?: boolean; onHot?: (on: boolean) => void }) {
   const [x, y] = project(...p.at);
   const fs = (p.kind === 'cap' ? 16 : p.kind === 'city' ? 14 : 12.5) * k;
@@ -240,7 +328,7 @@ function PlaceMark({ p, k, sel, onSel, tip, hot, onHot }: { p: Place; k: number;
   return (
     <g class={`pm-place${hot ? ' hot' : ''}${onSel ? '' : ' still'}`} onClick={(e) => { if (!onSel) return; e.stopPropagation(); onSel(); }} {...hv(tip, onHot)}>
       <circle class="pm-ring" cx={x} cy={y} r={13 * k} fill="rgba(217,180,90,.25)" stroke="#d9b45a" stroke-width={1.5 * k} />
-      {sel && <><circle cx={x} cy={y} r={15 * k} fill="none" stroke="#d9b45a" stroke-width={3 * k} /><circle cx={x} cy={y} r={20 * k} fill="none" stroke="#d9b45a" stroke-width={k} stroke-dasharray={`${3 * k} ${3 * k}`} /></>}
+      {sel && <SelRing x={x} y={y} k={k} />}
       <circle cx={x} cy={y} r={12 * k} fill="transparent" />
       {p.kind === 'cap' && <rect x={x - 6 * k} y={y - 6 * k} width={12 * k} height={12 * k} transform={`rotate(45 ${x} ${y})`} fill="#8c1c13" stroke="#2b1d14" stroke-width={1.2 * k} />}
       {p.kind === 'city' && <><circle cx={x} cy={y} r={5.5 * k} fill="#f7efdc" stroke="#2b1d14" stroke-width={1.6 * k} /><circle cx={x} cy={y} r={2 * k} fill="#2b1d14" /></>}
@@ -251,28 +339,53 @@ function PlaceMark({ p, k, sel, onSel, tip, hot, onHot }: { p: Place; k: number;
     </g>
   );
 }
+const SelRing = ({ x, y, k, r = 15 }: { x: number; y: number; k: number; r?: number }) => (
+  <g pointer-events="none"><circle cx={x} cy={y} r={r * k} fill="none" stroke="#d9b45a" stroke-width={3 * k} /><circle cx={x} cy={y} r={(r + 5) * k} fill="none" stroke="#d9b45a" stroke-width={k} stroke-dasharray={`${3 * k} ${3 * k}`} /></g>
+);
 
-function Counter({ at, k, text, sub, mine, foe, dx = 0, dy = 0, subAbove, tip }: { at: LL; k: number; text: string; sub?: string; mine?: boolean; foe?: boolean; dx?: number; dy?: number; subAbove?: boolean; tip?: TipBody }) {
+function Counter({ at, k, text, sub, mine, foe, dx = 0, dy = 0, tip, sel, onSel }: { at: LL; k: number; text: string; sub?: string; mine?: boolean; foe?: boolean; dx?: number; dy?: number; tip?: TipBody; sel?: boolean; onSel?: () => void }) {
   const [x0, y0] = project(...at);
   const x = x0 + dx * k, y = y0 + dy * k;
   const w = Math.max(46, text.length * 8 + 14) * k;
   const hv = useHover();
   return (
-    <g class={tip ? 'pm-counter' : undefined} pointer-events={tip ? undefined : 'none'} {...hv(tip)}>
+    <g class={tip || onSel ? 'pm-counter' : undefined} pointer-events={tip || onSel ? undefined : 'none'} onClick={(e) => { if (!onSel) return; e.stopPropagation(); onSel(); }} {...hv(tip)}>
+      {sel && <rect x={x - w / 2 - 5 * k} y={y - 18 * k} width={w + 10 * k} height={34 * k} rx={5 * k} fill="none" stroke="#d9b45a" stroke-width={2.5 * k} />}
       <rect x={x - w / 2} y={y - 13 * k} width={w} height={24 * k} rx={3 * k} fill={foe ? '#3a2e25' : '#8c1c13'} stroke={mine ? '#d9b45a' : '#1b1512'} stroke-width={(mine ? 2.5 : 1.2) * k} />
       <text x={x} y={y + 4 * k} text-anchor="middle" class="pm-lbl" font-size={12 * k} font-weight="700" fill="#f7efdc" letter-spacing={k}>{text}</text>
-      {sub && <text x={x} y={y + (subAbove ? -19 : 26) * k} text-anchor="middle" font-size={12 * k} font-style="italic" fill={foe ? '#8c1c13' : '#2b1d14'} {...halo(k)}>{sub}</text>}
+      {sub && <text x={x} y={y + 26 * k} text-anchor="middle" font-size={12 * k} font-style="italic" fill={foe ? '#8c1c13' : '#2b1d14'} {...halo(k)}>{sub}</text>}
     </g>
   );
 }
-function House({ at, k, tip }: { at: LL; k: number; tip?: TipBody }) {
+function House({ at, k, tip, sel, onSel }: { at: LL; k: number; tip?: TipBody; sel?: boolean; onSel?: () => void }) {
   const [x, y] = project(...at);
   const hv = useHover();
-  return <g class="pm-counter" transform={`translate(${x - 22 * k},${y - 24 * k}) scale(${k})`} {...hv(tip)}><path d="M0 8L9 0L18 8V18H0Z" fill="#d9b45a" stroke="#2b1d14" stroke-width="1.3" /><rect x="7" y="11" width="4" height="7" fill="#2b1d14" /></g>;
+  return (
+    <g class="pm-counter" onClick={(e) => { e.stopPropagation(); onSel?.(); }} {...hv(tip)}>
+      {sel && <SelRing x={x - 13 * k} y={y - 15 * k} k={k} r={12} />}
+      <g transform={`translate(${x - 22 * k},${y - 24 * k}) scale(${k})`}><path d="M0 8L9 0L18 8V18H0Z" fill="#d9b45a" stroke="#2b1d14" stroke-width="1.3" /><rect x="7" y="11" width="4" height="7" fill="#2b1d14" /></g>
+    </g>
+  );
 }
 function Ship({ at, k, rot }: { at: LL; k: number; rot: number }) {
   const [x, y] = project(...at);
   return <g transform={`translate(${x},${y}) rotate(${rot}) scale(${k})`} opacity=".8" pointer-events="none"><path d="M-11 2H11L7 7H-7Z" fill="#6b4a2a" /><path d="M0 2V-13M0 -12L9 -1H0Z" stroke="#6b4a2a" stroke-width="1.2" fill="#f7efdc" /></g>;
+}
+/** A small mark of your own: a battle (crossed swords), a work (a temple front) or a siege (a tower). */
+function Marker({ x, y, k, kind, tone, tip, sel, onSel }: { x: number; y: number; k: number; kind: 'battle' | 'work' | 'siege'; tone: 'won' | 'lost' | 'mine' | 'other'; tip: TipBody; sel?: boolean; onSel?: () => void }) {
+  const hv = useHover();
+  const fill = tone === 'won' || tone === 'mine' ? '#d9b45a' : tone === 'lost' ? '#8a7b68' : '#e3d3ae';
+  return (
+    <g class="pm-counter" onClick={(e) => { e.stopPropagation(); onSel?.(); }} {...hv(tip)}>
+      {sel && <SelRing x={x} y={y} k={k} r={11} />}
+      <g transform={`translate(${x},${y}) scale(${k})`}>
+        <circle r="8" fill={fill} stroke="#2b1d14" stroke-width="1.2" />
+        {kind === 'battle' && <path d="M-4.5 -4.5L4.5 4.5M4.5 -4.5L-4.5 4.5M-4.5 1.5l3 3M4.5 1.5l-3 3" stroke="#2b1d14" stroke-width="1.6" stroke-linecap="round" />}
+        {kind === 'work' && <path d="M-5 -1L0 -5L5 -1ZM-4 0v4M-1.3 0v4M1.3 0v4M4 0v4M-5.5 4.5h11" stroke="#2b1d14" stroke-width="1" fill="#2b1d14" />}
+        {kind === 'siege' && <path d="M-4 5V-3h2v-2h2v2h2v-2h2v2h2V5Z" fill="#2b1d14" />}
+      </g>
+    </g>
+  );
 }
 const Legend = ({ items }: { items: [string, string][] }) => (
   <div class="pm-legend">{items.map(([svg, t]) => <span key={t}><svg width="22" height="16" viewBox="-11 -8 22 16" dangerouslySetInnerHTML={{ __html: svg }} /> {t}</span>)}</div>
@@ -291,119 +404,254 @@ const LG: Record<string, [string, string]> = {
   sea: ['<path d="M-10 0H10" stroke="#6b4a2a" stroke-dasharray="3 3"/>', 'sea route'],
   estate: ['<circle r="6.5" fill="#d9b45a" stroke="#2b1d14"/>', 'your estate'],
   raid: ['<path d="M-10 0H6" stroke="#7a6a55" stroke-width="2" stroke-dasharray="4 3"/><path d="M5 -4L10 0L5 4z" fill="#7a6a55"/>', 'raiders\' road'],
+  battle: ['<circle r="6.5" fill="#d9b45a" stroke="#2b1d14"/><path d="M-3.5 -3.5L3.5 3.5M3.5 -3.5L-3.5 3.5" stroke="#2b1d14" stroke-width="1.4"/>', 'your battles'],
+  work: ['<circle r="6.5" fill="#d9b45a" stroke="#2b1d14"/><path d="M-4 -1L0 -4L4 -1Z" fill="#2b1d14"/><path d="M-3 0v3M0 0v3M3 0v3" stroke="#2b1d14"/>', 'works of your house'],
 };
+
+// ———————————————————— orders: the real actions that belong to what is selected ————————————————————
+function Orders({ s, ids }: { s: GameState; ids: string[] }) {
+  const [picking, setPicking] = useState<ActionDef | null>(null);
+  const list = ids.map((id) => ACTIONS.find((a) => a.id === id)).filter((a): a is ActionDef => !!a && actionShown(s, a));
+  if (!list.length) return null;
+  return (
+    <div class="pm-orders">
+      <div class="pm-orders-h small">Orders <span class="muted">· {s.player.actionsLeft} action{s.player.actionsLeft === 1 ? '' : 's'} left this month</span></div>
+      {list.map((a) => {
+        const why = uiBlocked(s, a);
+        const cost = a.cost?.(s) ?? 0;
+        const odds = a.odds?.(s);
+        return (
+          <div key={a.id} class={`pm-order${why ? ' locked' : ''}`}>
+            <div class="pm-order-h">
+              <button class="btn small primary" disabled={!!why} data-tip={a.desc} onClick={() => (a.arg ? setPicking(a) : runAction(s, a))}>{a.name}{a.arg ? '…' : ''}</button>
+              {cost > 0 && <span class="tag gold">{fmtMoney(cost)}</span>}
+              {odds !== undefined && <span class={`tag ${oddsClass(odds)}`}>{pct(odds)}</span>}
+            </div>
+            {why && <div class="small bad">✗ {why}</div>}
+          </div>
+        );
+      })}
+      {picking?.arg && <Picker spec={picking.arg} s={s} onClose={() => setPicking(null)} onPick={(v) => { const a = picking; setPicking(null); runAction(s, a, v); }} />}
+    </div>
+  );
+}
+/** The selected thing in the side panel: what its hover card says, then what you can order there. */
+function SelCard({ s, body, orders, onClose }: { s: GameState; body: TipBody; orders?: string[]; onClose: () => void }) {
+  return (
+    <div class={`card pm-sel${body.tone ? ` ${body.tone}` : ''}`}>
+      <button class="btn small ghost pm-sel-x" onClick={onClose} aria-label="Clear the selection">✕</button>
+      <TipContent tip={{ ...body, foot: undefined }} />
+      {orders && <Orders s={s} ids={orders} />}
+    </div>
+  );
+}
+
+// what each kind of thing on the map lets you order (the engine decides which are open)
+const SEAT_ORDERS = ['govern', 'hold_assizes', 'provincial_works', 'extort', 'seek_prorogation', 'take_auspices', 'vow_temple'];
+const TOWN_ORDERS = ['hold_assizes', 'provincial_works'];
+const ARMY_ORDERS = ['give_battle', 'campaign_march', 'campaign_forage', 'campaign_siege', 'winter_quarters', 'drill', 'levy_auxiliaries', 'take_auspices'];
+const FOE_ORDERS = ['give_battle', 'campaign_march', 'campaign_siege', 'campaign_forage'];
+
+type Sel = { kind: 'place' | 'battle' | 'work'; i: number } | { kind: 'army' | 'winter' | 'front' | 'foe' | 'raid' | 'house' | 'ranks' | 'siege' };
+const sameSel = (a: Sel | undefined, b: Sel): boolean => !!a && a.kind === b.kind && ('i' in a ? a.i : -1) === ('i' in b ? b.i : -1);
 
 // ———————————————————— a province ————————————————————
 function ProvinceMap({ s, id }: { s: GameState; id: string }) {
   const def = PROVINCES[id];
   const d = PROVINCE_DETAIL[id];
   const year = s.year;
-  const [sel, setSel] = useState<number | undefined>();
+  const [sel, setSel] = useState<Sel | undefined>();
   const [hot, setHot] = useState<number | undefined>();
   const [hv, bridge] = useBridge();
-  const b = useMemo(() => (d ? fitBox([...d.border, ...d.places.map((p) => p.at), ...(d.threat ? [d.threat.from] : [])], 0.08) : ([0, 0, 1000, 720] as Box)), [id]);
+  const atWar = s.world.wars.some((w) => w.province === id);
+  const base = useMemo(() => {
+    if (!d) return [0, 0, 1000, 720] as Box;
+    const pts: LL[] = [...d.border, ...d.places.map((p) => p.at)];
+    if (d.threat) {
+      pts.push(d.threat.from);
+      // in a war, room beyond the border for the enemy's country and your march into it
+      if (atWar) { const [fx, fy] = project(...d.threat.from), [tx, ty] = project(...d.threat.to); pts.push(unproject(tx + (fx - tx) * 1.45, ty + (fy - ty) * 1.45)); }
+    }
+    return fitBox(pts, 0.08);
+  }, [id, atWar]);
+  const z = useZoom(base);
   if (!def || !d) return null;
+  const { view, k } = z;
+  const pick = (x: Sel) => () => setSel(sameSel(sel, x) ? undefined : x);
   const places = d.places.filter((p) => live(p, year));
-  const k = b[2] / 1000;
   const cmd = s.player.command?.province === id ? s.player.command : undefined;
   const war = s.world.wars.find((w) => w.province === id);
+  const myWar = !!cmd && !!war && cmd.war === war.id;
   const roman = isRomanIn(def, year);
   const ps = roman ? provState(s, id) : undefined;
   const capital = places[0];
-  const here = cmd || s.player.staffPost?.province === id || s.player.soldier?.province === id;
+  const staff = s.player.staffPost?.province === id ? s.player.staffPost : undefined;
+  const soldier = s.player.soldier?.province === id ? s.player.soldier : undefined;
+  const here = cmd || staff || soldier;
   const foes = enemiesFor(def, year);
   const gov = !cmd && roman ? governorOf(s, id) : undefined;
   const legions = cmd ? (cmd.roster?.filter((l) => !l.auxilia) ?? []) : [];
+  const allLegions = cmd?.roster ?? [];
   const nLeg = cmd ? (legions.length || cmd.legions) : 0;
-  const campNear = d.threat ? d.threat.to : d.camp;
-  const sp = sel !== undefined ? places[sel] : undefined;
-  // where the counters go: clear of the names on the map, of the house and of each other
+  const nomen = s.families[s.playerFamilyId]?.nomen;
+
+  // along the line of trouble: 0 is the province's side, 1 the enemy's
+  const along = (t: number): LL => {
+    if (!d.threat) return d.camp;
+    const [fx, fy] = project(...d.threat.from), [tx, ty] = project(...d.threat.to);
+    return unproject(tx + (fx - tx) * t, ty + (fy - ty) * t);
+  };
+  const camp = myWar && cmd?.campaign && d.threat ? cmd.campaign : undefined;
+  const armyT = camp ? (camp.advance / 100) * 0.95 : 0;
+  const armyAt = camp ? along(armyT) : d.threat ? d.threat.to : d.camp;
+  const foeT = Math.max(1, armyT + 0.5);
+  const foeAt = war && d.threat ? along(foeT) : undefined;
+  // the besieged town stands to one side of the road between your army and theirs
+  const siegeAt = camp?.siege && d.threat ? (() => {
+    const [fx, fy] = project(...d.threat.from), [tx, ty] = project(...d.threat.to), len = Math.hypot(fx - tx, fy - ty) || 1;
+    const [x, y] = project(...along((armyT + foeT) / 2));
+    return unproject(x - ((fy - ty) / len) * 55 * k, y + ((fx - tx) / len) * 55 * k);
+  })() : undefined;
+
+  // where the counters go: clear of the names on the map, of the house, your marks and each other
   const taken: Rect[] = places.map((p) => placeRect(p, k));
+  const works = ps?.works ?? [];
+  const workXY = (i: number): [number, number] => { const [x, y] = project(...capital.at); return [x + (capital.left ? -16 - i * 19 : 16 + i * 19) * k, y + (capital.note ? 34 : 22) * k]; };
+  works.forEach((_, i) => { const [x, y] = workXY(i); taken.push([x - 9 * k, y - 9 * k, x + 9 * k, y + 9 * k]); });
+  const battles = ps?.battles ?? [];
+  const battleXY = (i: number): [number, number] => {
+    const b = battles[i];
+    const [x, y] = project(...(d.threat ? along(b.at) : d.camp));
+    // spread the battles of one war across the line so they do not sit on one another
+    const [fx, fy] = d.threat ? project(...d.threat.from) : [x + 1, y], [tx, ty] = d.threat ? project(...d.threat.to) : [x, y];
+    const len = Math.hypot(fx - tx, fy - ty) || 1, nx = -(fy - ty) / len, ny = (fx - tx) / len;
+    const off = ((i % 3) - 1) * 20 * k + (d.threat ? 0 : 30 * k);
+    return [x + nx * off, y + ny * off];
+  };
+  battles.forEach((_, i) => { const [x, y] = battleXY(i); taken.push([x - 9 * k, y - 9 * k, x + 9 * k, y + 9 * k]); });
   if (capital) { const [x, y] = project(...capital.at); taken.push([x - 26 * k, y - 28 * k, x + 2 * k, y]); }
-  if (war && d.threat) { const [x, y] = project(...d.threat.from); taken.push([x - 50 * k, y - 15 * k, x + 50 * k, y + 32 * k]); }
+  if (foeAt) { const [x, y] = project(...foeAt); taken.push([x - 50 * k, y - 15 * k, x + 50 * k, y + 32 * k]); }
+  if (siegeAt) { const [x, y] = project(...siegeAt); taken.push([x - 12 * k, y - 12 * k, x + 70 * k, y + 26 * k]); }
   const winterAt = capital ? spot(capital.at, k, taken) : [0, 0];
-  const campAt = spot(war ? campNear : d.camp, k, taken);
-  // what the hover cards say
+  const campAt = spot(war ? armyAt : d.camp, k, taken);
+
+  // what the hover cards (and the selected card) say
   const placeTip = (p: Place, i: number): TipBody => {
     const lines: TipBody['lines'] = [p.desc ?? (p.note ? `${cap1(p.note)}.` : `A ${p.kind} of ${def.name}.`)];
     if (p === capital) {
       if (here) lines.push(cmd ? 'You live here, in the governor\'s house.' : 'You live here.');
       else if (gov) lines.push(`${shortName(gov)} governs the province from here.`);
-      if (ps?.works.length) lines.push(['Works', ps.works.map((w) => w.name).join(', ')]);
+      if (ps?.governed.length) lines.push(['Your house governed here', ps.governed.map(yearLabel).join(', ')]);
     } else if (capital) lines.push(distanceLine(capital, p));
-    if (war && d.threat) lines.push(['From the enemy host', `${Math.round(romanMiles(d.threat.from, p.at) / 5) * 5} miles`, 'bad']);
-    return { title: p.name, kind: KIND_WORD[p.kind], lines, foot: sel === i ? undefined : 'Click to pin it in the side panel.' };
+    if (war && foeAt) lines.push(['From the enemy host', `${Math.round(romanMiles(foeAt, p.at) / 5) * 5} miles`, 'bad']);
+    return { title: p.name, kind: KIND_WORD[p.kind], lines, foot: sameSel(sel, { kind: 'place', i }) ? undefined : cmd || staff ? 'Click for what you can order here.' : 'Click to keep it in the side panel.' };
   };
   const legRows = (ls: Legion[]): TipBody['lines'] => ls.map((l) => [`${l.name}${l.eagle ? ' 🦅' : ''}`, `strength ${Math.round(l.strength)} · veterans ${Math.round(l.veterans)}`]);
   const armyLines = (ls: Legion[], n: number): TipBody['lines'] => [...(ls.length ? legRows(ls) : [['Legions', String(n)] as [string, string]]), ['Loyalty to you', String(Math.round(cmd?.loyalty ?? 0))]];
-  const odds: TipBody['lines'] = cmd && war && cmd.war === war.id ? (Object.keys(TACTICS) as Tactic[]).map((tc) => [`Battle odds: ${TACTICS[tc].name}`, `${Math.round(battleOdds(s, tc) * 100)}%`, battleOdds(s, tc) >= 0.5 ? 'good' : 'bad']) : [];
-  const armyTip: TipBody | undefined = cmd && { title: 'Your army', kind: war ? `facing ${war.name}` : def.name, tone: 'mine', lines: [...armyLines(legions, nLeg), ...odds] };
-  const winterTip: TipBody | undefined = cmd && { title: legions[0]?.name ?? 'Your legion', kind: 'in winter camp', tone: 'mine', lines: [`Quartered by ${capital?.name ?? 'the capital'}, close to your house.`, ...armyLines(legions.slice(0, 1), 1)] };
-  const frontTip: TipBody | undefined = cmd && { title: nLeg > 2 ? 'Your frontier legions' : legions[1]?.name ?? 'Your legion', kind: 'on the frontier', tone: 'mine', lines: [foes[0] ? `Watching ${foes[0]}.` : 'Guarding the frontier.', ...armyLines(legions.slice(1), Math.max(1, nLeg - 1))] };
+  const odds: TipBody['lines'] = myWar ? (Object.keys(TACTICS) as Tactic[]).map((tc) => [`Battle odds: ${TACTICS[tc].name}`, `${Math.round(battleOdds(s, tc) * 100)}%`, battleOdds(s, tc) >= 0.5 ? 'good' : 'bad']) : [];
+  const campLines: TipBody['lines'] = camp ? [['Advance into their country', `${Math.round(camp.advance)}/100`], ['Supply', `${Math.round(camp.supply)}/100`, camp.supply < 25 ? 'bad' : undefined]] : [];
+  const armyTip: TipBody | undefined = cmd && { title: 'Your army', kind: war ? `facing ${war.name}` : def.name, tone: 'mine', lines: [...armyLines(allLegions.length ? allLegions : legions, nLeg), ...campLines, ...odds], foot: 'Click for your orders.' };
+  const winterTip: TipBody | undefined = cmd && { title: legions[0]?.name ?? 'Your legion', kind: 'in winter camp', tone: 'mine', lines: [`Quartered by ${capital?.name ?? 'the capital'}, close to your house.`, ...armyLines(legions.slice(0, 1), 1)], foot: 'Click for your orders.' };
+  const frontTip: TipBody | undefined = cmd && { title: nLeg > 2 ? 'Your frontier legions' : legions[1]?.name ?? 'Your legion', kind: 'on the frontier', tone: 'mine', lines: [foes[0] ? `Watching ${foes[0]}.` : 'Guarding the frontier.', ...armyLines(legions.slice(1), Math.max(1, nLeg - 1))], foot: 'Click for your orders.' };
   const foeTip: TipBody | undefined = war && {
     title: cap1(war.name), kind: 'enemy host', tone: 'war',
     lines: [['Strength', String(Math.round(war.enemyStrength))], ['Severity', ['', 'a rising', 'a war', 'a grave threat'][war.severity] ?? String(war.severity), war.severity >= 3 ? 'bad' : undefined], ['Progress of the war', `${signed(Math.round(war.progress))} of ±100`, war.progress >= 0 ? 'good' : 'bad'], ['Began', yearLabel(war.startedYear)],
       ...(war.commanderId && s.people[war.commanderId] ? [['Roman commander', war.commanderId === s.playerId ? 'you' : shortName(s.people[war.commanderId])] as [string, string]] : [])],
+    foot: myWar ? 'Click for your orders against them.' : undefined,
   };
   const warOdds = Math.min(1, Math.max(0, def.warRisk * (1.5 - s.world.militaryStrength / 100)));
   const raidTip: TipBody | undefined = foes.length ? {
     title: cap1(foes[0]), kind: 'beyond the border',
     lines: [`Enemies of the province in this age: ${foes.join(', ')}.`, ['Chance of a war here this year', `${Math.round(warOdds * 100)}%`, warOdds >= 0.15 ? 'bad' : undefined], 'Higher when Rome\'s armies are weak, lower when they are strong.'],
   } : undefined;
-  const houseTip: TipBody = { title: 'Your house', kind: capital?.name, tone: 'mine', lines: [cmd ? `You govern ${def.name} from here until the end of ${yearLabel(cmd.untilYear)}.` : s.player.staffPost?.province === id ? `You serve the governor here as his ${s.player.staffPost.role}.` : 'Your legion winters near here.'] };
+  const houseTip: TipBody = { title: 'Your house', kind: capital?.name, tone: 'mine', lines: [cmd ? `You govern ${def.name} from here until the end of ${yearLabel(cmd.untilYear)}.` : staff ? `You serve the governor here as his ${staff.role}.` : 'Your legion winters near here.'] };
+  const ranksTip: TipBody = { title: soldier ? 'Your legion' : 'The governor\'s army', kind: 'on the frontier', lines: [foes[0] ? `Watching ${foes[0]}.` : 'Guarding the frontier.', soldier ? 'You serve in its ranks.' : 'You serve on the governor\'s staff.'] };
   const peopleTip = (n: string, sea: boolean): TipBody => {
     const foe = foes.find((f) => f.toLowerCase().includes(n.toLowerCase().slice(0, 5)));
     return { title: cap1(n.toLowerCase()), kind: sea ? 'sea' : 'beyond the border', lines: [sea ? 'Open water: ships, grain and pirates.' : foe ? `${cap1(foe)} raid the province in this age.` : 'A people outside Rome\'s rule here.'] };
   };
+  const workTip = (i: number): TipBody => {
+    const w = works[i], ours = w.by === nomen;
+    return { title: w.name, kind: `built ${yearLabel(w.year)}`, tone: ours ? 'mine' : undefined, lines: [ours ? 'Built by your house: the province remembers it.' : `Built by the ${w.by}.`] };
+  };
+  const battleTip = (i: number): TipBody => {
+    const b = battles[i];
+    return { title: `${b.won ? 'Victory over' : 'Defeat by'} ${b.enemy}`, kind: yearLabel(b.year), tone: b.won ? 'mine' : 'war', lines: [b.won ? 'You won here.' : 'You were beaten here.', b.at > 0.6 ? 'Fought deep in their country.' : b.at < 0.4 ? 'Fought on the province\'s side of the border.' : 'Fought on the border.'] };
+  };
+  const siegeTip: TipBody | undefined = camp?.siege && { title: `The siege of ${camp.siege.town}`, kind: 'your siege', tone: 'mine', lines: [['Siege works', `${Math.round(camp.siege.progress)}/100`], ['Supply', `${Math.round(camp.supply)}/100`, camp.supply < 15 ? 'bad' : undefined], 'When the works reach 100 the walls are breached.'], foot: 'Click for your orders.' };
+
+  // the selected card
+  let selBody: TipBody | undefined, selOrders: string[] | undefined;
+  if (sel?.kind === 'place' && places[sel.i]) {
+    const p = places[sel.i];
+    selBody = placeTip(p, sel.i);
+    selOrders = p === capital ? (cmd ? SEAT_ORDERS : staff ? ['staff_duty'] : undefined) : cmd ? TOWN_ORDERS : undefined;
+    if (p === capital && ps?.works.length) selBody = { ...selBody, lines: [...selBody.lines, ['Works', ps.works.map((w) => w.name).join(', ')]] };
+  } else if (sel?.kind === 'army' || sel?.kind === 'winter' || sel?.kind === 'front') { selBody = sel.kind === 'army' ? armyTip : sel.kind === 'winter' ? winterTip : frontTip; selOrders = ARMY_ORDERS; }
+  else if (sel?.kind === 'foe') { selBody = foeTip; selOrders = myWar ? FOE_ORDERS : undefined; }
+  else if (sel?.kind === 'siege') { selBody = siegeTip; selOrders = ['campaign_siege', 'campaign_forage']; }
+  else if (sel?.kind === 'house') { selBody = houseTip; selOrders = cmd ? SEAT_ORDERS : staff ? ['staff_duty'] : undefined; }
+  else if (sel?.kind === 'ranks') { selBody = ranksTip; selOrders = soldier ? ACTIONS.filter((a) => a.category === 'camp').map((a) => a.id) : staff ? ['staff_duty'] : undefined; }
+  else if (sel?.kind === 'raid') selBody = raidTip;
+  else if (sel?.kind === 'battle' && battles[sel.i]) selBody = battleTip(sel.i);
+  else if (sel?.kind === 'work' && works[sel.i]) selBody = workTip(sel.i);
+
+  const ourWorks = works.filter((w) => w.by === nomen);
+  const won = battles.filter((b) => b.won).length;
+  const history = !!ps && (ps.governed.length > 0 || ourWorks.length > 0 || battles.length > 0 || !!ps.patron);
   const title = def.name.toUpperCase();
   const sub = `${def.theatre ? 'The heart of Rome' : !roman ? 'Not yet Roman' : s.era === 'principate' ? (provinceKind(s, id) === 'senatorial' ? 'A senatorial province' : 'An imperial province') : def.consular ? 'A consular province' : 'A praetorian province'}${war ? ` · at war with ${war.name}` : ''} · ${yearLabel(year)}`;
+  const isSel = (x: Sel) => sameSel(sel, x);
   return (
     <>
       <div class="pm-row">
         <TipLayer bridge={bridge}>
-          <svg class="pm-map" viewBox={b.join(' ')} onClick={() => setSel(undefined)}>
-            <Ground b={b} k={k} focus={d.border} year={year} />
+          <svg {...z.svgProps} onClick={() => setSel(undefined)}>
+            <Ground z={z} base={base} focus={d.border} year={year} />
             {war && <path d={polyD(d.border)} fill="none" stroke="rgba(179,38,30,.3)" stroke-width={14 * k} clip-path="url(#pm-land)" pointer-events="none" />}
-            {d.peoples.filter((p) => live(p, year) && inside(b, p.at, 60 * k) && !(d.threat && foes.length > 0 && near(p.at, d.threat.from, 70 * k))).map((p) => { const [x, y] = project(...p.at); const sea = /^(MARE|OCEANUS)/.test(p.name); return <text key={p.name} x={x} y={y} text-anchor="middle" font-size={(sea ? 13 : 14) * k} font-style="italic" letter-spacing={2.5 * k} fill={sea ? '#7f948f' : '#6d5638'} {...halo(k)} class="pm-lbl pm-hit" {...hv(peopleTip(p.name, sea))}>{p.name}</text>; })}
+            {d.peoples.filter((p) => live(p, year) && inside(view, p.at, 60 * k) && !(d.threat && foes.length > 0 && near(p.at, d.threat.from, 70 * k))).map((p) => { const [x, y] = project(...p.at); const sea = /^(MARE|OCEANUS)/.test(p.name); return <text key={p.name} x={x} y={y} text-anchor="middle" font-size={(sea ? 13 : 14) * k} font-style="italic" letter-spacing={2.5 * k} fill={sea ? '#7f948f' : '#6d5638'} {...halo(k)} class="pm-lbl pm-hit" {...hv(peopleTip(p.name, sea))}>{p.name}</text>; })}
             {d.sea && <g class="pm-hit" {...hv({ title: cap1(d.sea.label), kind: 'sea route', lines: ['Ships carry men, letters and supplies this way.'] })}><path d={lineD(d.sea.pts)} fill="none" stroke="transparent" stroke-width={12 * k} /><path d={lineD(d.sea.pts)} stroke="#6b4a2a" stroke-width={1.5 * k} stroke-dasharray={`${4 * k} ${4 * k}`} fill="none" /><Ship at={d.sea.ship} k={k} rot={-25} /><text x={project(...d.sea.labelAt)[0]} y={project(...d.sea.labelAt)[1]} font-size={12 * k} font-style="italic" fill="#5b4636" {...halo(k)}>{d.sea.label}</text></g>}
             {/* trouble beyond the border: raiders now and then, or the enemy's host in a war */}
             {d.threat && !war && foes.length > 0 && def.warRisk >= 0.08 && (() => {
               const [x, y] = project(...d.threat.from);
-              return <g class="pm-hit raid" {...hv(raidTip)}><path d={lineD([d.threat.from, d.threat.to])} fill="none" stroke="transparent" stroke-width={14 * k} /><path d={lineD([d.threat.from, d.threat.to])} fill="none" stroke="#7a6a55" stroke-width={2 * k} stroke-dasharray={`${6 * k} ${4 * k}`} marker-end="url(#pm-grey)" opacity=".85" /><text x={x} y={y - 8 * k} text-anchor="middle" font-size={12.5 * k} font-style="italic" fill="#5b4636" {...halo(k)}>{cap1(foes[0])}: raids now and then</text></g>;
+              return <g class="pm-hit raid" {...hv(raidTip)} onClick={(e) => { e.stopPropagation(); pick({ kind: 'raid' })(); }}><path d={lineD([d.threat.from, d.threat.to])} fill="none" stroke="transparent" stroke-width={14 * k} /><path d={lineD([d.threat.from, d.threat.to])} fill="none" stroke="#7a6a55" stroke-width={2 * k} stroke-dasharray={`${6 * k} ${4 * k}`} marker-end="url(#pm-grey)" opacity=".85" /><text x={x} y={y - 8 * k} text-anchor="middle" font-size={12.5 * k} font-style="italic" fill="#5b4636" {...halo(k)}>{cap1(foes[0])}: raids now and then</text></g>;
             })()}
-            {war && d.threat && (() => {
-              const [fx, fy] = project(...d.threat.from), [tx, ty] = project(...d.threat.to);
+            {war && foeAt && d.threat && (() => {
+              const [fx, fy] = project(...foeAt), [tx, ty] = project(...(camp ? armyAt : d.threat.to));
               const ex = tx - (tx - fx) * 0.12, ey = ty - (ty - fy) * 0.12;
-              return <g class="pm-hit" {...hv(foeTip)}><path d={`M${fx} ${fy}L${ex} ${ey}`} fill="none" stroke="rgba(140,28,19,.28)" stroke-width={18 * k} stroke-linecap="round" marker-end="url(#pm-big)" /><path d={`M${fx} ${fy}L${ex} ${ey}`} fill="none" stroke="#8c1c13" stroke-width={1.5 * k} stroke-dasharray={`${k} ${5 * k}`} stroke-linecap="round" /></g>;
+              return <g class="pm-hit" {...hv(foeTip)} onClick={(e) => { e.stopPropagation(); pick({ kind: 'foe' })(); }}><path d={`M${fx} ${fy}L${ex} ${ey}`} fill="none" stroke="rgba(140,28,19,.28)" stroke-width={18 * k} stroke-linecap="round" marker-end="url(#pm-big)" /><path d={`M${fx} ${fy}L${ex} ${ey}`} fill="none" stroke="#8c1c13" stroke-width={1.5 * k} stroke-dasharray={`${k} ${5 * k}`} stroke-linecap="round" /></g>;
             })()}
-            {places.map((p, i) => <PlaceMark key={p.name + i} p={p} k={k} sel={sel === i} onSel={() => setSel(i)} tip={placeTip(p, i)} hot={hot === i} />)}
-            {war && d.threat && <Counter at={d.threat.from} k={k} text={shortFoe(war.name)} sub={`strength ${Math.round(war.enemyStrength)}`} foe tip={foeTip} />}
-            {here && capital && <House at={capital.at} k={k} tip={houseTip} />}
+            {/* how far your campaign has gone into their country */}
+            {camp && d.threat && camp.advance > 0 && <path d={lineD([d.threat.to, armyAt])} fill="none" stroke="#b8892d" stroke-width={2.2 * k} stroke-dasharray={`${7 * k} ${4 * k}`} opacity=".8" pointer-events="none" />}
+            {places.map((p, i) => <PlaceMark key={p.name + i} p={p} k={k} sel={isSel({ kind: 'place', i })} onSel={pick({ kind: 'place', i })} tip={placeTip(p, i)} hot={hot === i} />)}
+            {works.map((w, i) => { const [x, y] = workXY(i); return <Marker key={`w${i}`} x={x} y={y} k={k} kind="work" tone={w.by === nomen ? 'mine' : 'other'} tip={workTip(i)} sel={isSel({ kind: 'work', i })} onSel={pick({ kind: 'work', i })} />; })}
+            {battles.map((b, i) => { const [x, y] = battleXY(i); return <Marker key={`b${i}`} x={x} y={y} k={k} kind="battle" tone={b.won ? 'won' : 'lost'} tip={battleTip(i)} sel={isSel({ kind: 'battle', i })} onSel={pick({ kind: 'battle', i })} />; })}
+            {siegeAt && camp?.siege && (() => {
+              const [x, y] = project(...siegeAt);
+              return <g><circle cx={x} cy={y} r={18 * k} fill="none" stroke="#b8892d" stroke-width={2 * k} stroke-dasharray={`${(camp.siege.progress / 100) * 113 * k} ${200 * k}`} transform={`rotate(-90 ${x} ${y})`} pointer-events="none" /><Marker x={x} y={y} k={k} kind="siege" tone="mine" tip={siegeTip!} sel={isSel({ kind: 'siege' })} onSel={pick({ kind: 'siege' })} /><text x={x + 22 * k} y={y + 4 * k} font-size={12.5 * k} font-weight="700" fill="#2b1d14" {...halo(k)} pointer-events="none">{camp.siege.town}</text><text x={x + 22 * k} y={y + 18 * k} font-size={11.5 * k} font-style="italic" fill="#5b4636" {...halo(k)} pointer-events="none">siege {Math.round(camp.siege.progress)}/100</text></g>;
+            })()}
+            {war && foeAt && <Counter at={foeAt} k={k} text={shortFoe(war.name)} sub={`strength ${Math.round(war.enemyStrength)}`} foe tip={foeTip} sel={isSel({ kind: 'foe' })} onSel={pick({ kind: 'foe' })} />}
+            {here && capital && <House at={capital.at} k={k} tip={houseTip} sel={isSel({ kind: 'house' })} onSel={pick({ kind: 'house' })} />}
             {cmd && (war ? (
               <>
-                {(() => { const [x, y] = project(...campNear); return <circle cx={x} cy={y} r={62 * k} fill="rgba(217,180,90,.10)" stroke="#b8892d" stroke-width={1.3 * k} stroke-dasharray={`${5 * k} ${4 * k}`} pointer-events="none" />; })()}
-                <Counter at={campNear} dx={campAt[0]} dy={campAt[1]} k={k} text={`LEG ×${nLeg}`} sub={`your army · loyalty ${Math.round(cmd.loyalty)}`} mine tip={armyTip} />
+                {(() => { const [x, y] = project(...armyAt); return <circle cx={x} cy={y} r={62 * k} fill="rgba(217,180,90,.10)" stroke="#b8892d" stroke-width={1.3 * k} stroke-dasharray={`${5 * k} ${4 * k}`} pointer-events="none" />; })()}
+                <Counter at={armyAt} dx={campAt[0]} dy={campAt[1]} k={k} text={`LEG ×${nLeg}`} sub={`your army · loyalty ${Math.round(cmd.loyalty)}`} mine tip={armyTip} sel={isSel({ kind: 'army' })} onSel={pick({ kind: 'army' })} />
               </>
             ) : nLeg > 1 ? (
               <>
-                <Counter at={capital.at} dx={winterAt[0]} dy={winterAt[1]} k={k} text={legions[0] ? `LEG ${numeral(legions[0].name)}` : 'LEG'} sub="in winter camp" mine tip={winterTip} />
-                <Counter at={d.camp} dx={campAt[0]} dy={campAt[1]} k={k} text={nLeg > 2 ? `LEG ×${nLeg - 1}` : legions[1] ? `LEG ${numeral(legions[1].name)}` : 'LEG'} sub={foes[0] ? `watching ${foes[0]}` : 'on the frontier'} mine tip={frontTip} />
+                <Counter at={capital.at} dx={winterAt[0]} dy={winterAt[1]} k={k} text={legions[0] ? `LEG ${numeral(legions[0].name)}` : 'LEG'} sub="in winter camp" mine tip={winterTip} sel={isSel({ kind: 'winter' })} onSel={pick({ kind: 'winter' })} />
+                <Counter at={d.camp} dx={campAt[0]} dy={campAt[1]} k={k} text={nLeg > 2 ? `LEG ×${nLeg - 1}` : legions[1] ? `LEG ${numeral(legions[1].name)}` : 'LEG'} sub={foes[0] ? `watching ${foes[0]}` : 'on the frontier'} mine tip={frontTip} sel={isSel({ kind: 'front' })} onSel={pick({ kind: 'front' })} />
               </>
-            ) : nLeg === 1 ? <Counter at={capital.at} dx={winterAt[0]} dy={winterAt[1]} k={k} text={legions[0] ? `LEG ${numeral(legions[0].name)}` : 'LEG'} sub="in winter camp" mine tip={winterTip} /> : null)}
-            {!cmd && here && <Counter at={d.camp} dx={campAt[0]} dy={campAt[1]} k={k} text={s.player.soldier ? 'YOUR LEGION' : 'THE ARMY'} sub={s.player.soldier ? 'you serve in its ranks' : 'you serve on the staff'} tip={{ title: s.player.soldier ? 'Your legion' : 'The governor\'s army', kind: 'on the frontier', lines: [foes[0] ? `Watching ${foes[0]}.` : 'Guarding the frontier.'] }} />}
-            <Frame b={b} k={k} title={title} sub={sub} />
+            ) : nLeg === 1 ? <Counter at={capital.at} dx={winterAt[0]} dy={winterAt[1]} k={k} text={legions[0] ? `LEG ${numeral(legions[0].name)}` : 'LEG'} sub="in winter camp" mine tip={winterTip} sel={isSel({ kind: 'winter' })} onSel={pick({ kind: 'winter' })} /> : null)}
+            {!cmd && here && <Counter at={d.camp} dx={campAt[0]} dy={campAt[1]} k={k} text={soldier ? 'YOUR LEGION' : 'THE ARMY'} sub={soldier ? 'you serve in its ranks' : 'you serve on the staff'} tip={ranksTip} sel={isSel({ kind: 'ranks' })} onSel={pick({ kind: 'ranks' })} />}
           </svg>
-          <Legend items={[LG.cap, LG.city, LG.town, LG.ruin, LG.house, LG.leg, ...(war ? [LG.foe] : [LG.raid]), LG.road, LG.border, LG.hill]} />
+          <FrameOverlay title={title} sub={sub} z={z} />
+          <ZoomButtons z={z} />
+          <Legend items={[LG.cap, LG.city, LG.town, LG.ruin, LG.house, LG.leg, ...(war ? [LG.foe] : [LG.raid]), LG.road, LG.border, LG.hill, ...(battles.length ? [LG.battle] : []), ...(works.length ? [LG.work] : [])]} />
+          <div class="pm-hint small muted">Turn the mouse wheel to zoom, drag to move. Click a town, your legions or the enemy for orders.</div>
         </TipLayer>
         <div class="pm-side">
-          {sp && (
-            <div class="card pm-sel">
-              <h3>{sp.name} <span class="small muted">· {sp.kind === 'cap' ? 'seat of the governor' : sp.kind === 'ruin' ? 'ruins' : sp.kind}</span></h3>
-              <p class="small">{sp.desc ?? (sp.note ? `${sp.name}: ${sp.note}.` : `A ${sp.kind} of ${def.name}.`)}</p>
-              {sp === capital && here && <p class="small"><b>You live here</b>{cmd ? ', in the governor\'s house.' : '.'}</p>}
-              {sp === capital && ps && ps.works.length > 0 && <p class="small">Works: {ps.works.map((w) => w.name).join(', ')}</p>}
-            </div>
-          )}
+          {selBody && <SelCard s={s} body={selBody} orders={selOrders} onClose={() => setSel(undefined)} />}
           {war && (
             <div class="card">
               <h3>The war with {war.name}</h3>
@@ -419,13 +667,22 @@ function ProvinceMap({ s, id }: { s: GameState; id: string }) {
               <Meter label="Unrest" value={ps.unrest} invert />
               <Meter label="Tax-farmers" value={ps.publicani} invert />
               <Meter label="Regard for you" value={(ps.rep + 100) / 2} shown={signed(Math.round(ps.rep))} />
-              <p class="small">{cap1(prosperityWord(ps.prosperity))}. {gov ? <>Governor: <b>{shortName(gov)}</b></> : def.theatre ? 'Governed from the city itself.' : 'No governor this year.'}{ps.patron ? ' · ★ your house is its patron' : ''}{ps.works.length ? ` · works: ${ps.works.map((w) => w.name).join(', ')}` : ''}</p>
+              <p class="small">{cap1(prosperityWord(ps.prosperity))}. {gov ? <>Governor: <b>{shortName(gov)}</b></> : def.theatre ? 'Governed from the city itself.' : 'No governor this year.'}</p>
+            </div>
+          )}
+          {history && ps && (
+            <div class="card pm-history">
+              <h3>Your house in {def.name}</h3>
+              {ps.patron && <p class="small">★ Your house is the province's patron at Rome.</p>}
+              {ps.governed.length > 0 && <p class="small">Governed by your house in {ps.governed.map(yearLabel).join(', ')}.</p>}
+              {ourWorks.length > 0 && <p class="small">Built: {ourWorks.map((w) => `${w.name} (${yearLabel(w.year)})`).join(', ')}.</p>}
+              {battles.length > 0 && <p class="small">Your battles here: {won} won, {battles.length - won} lost. They are marked on the map.</p>}
             </div>
           )}
           {!roman && <div class="card"><p class="small">Not yet Roman: it becomes a province in {yearLabel(def.from)}.</p></div>}
           <div class="card">
             <h3>Places</h3>
-            <div class="pm-places">{places.map((p, i) => <button key={p.name + i} class={`btn small ${sel === i ? 'primary' : ''}`} onClick={() => setSel(i)} onMouseEnter={() => setHot(i)} onMouseLeave={() => setHot(undefined)}>{p.name}</button>)}</div>
+            <div class="pm-places">{places.map((p, i) => <button key={p.name + i} class={`btn small ${isSel({ kind: 'place', i }) ? 'primary' : ''}`} onClick={pick({ kind: 'place', i })} onMouseEnter={() => setHot(i)} onMouseLeave={() => setHot(undefined)}>{p.name}</button>)}</div>
           </div>
         </div>
       </div>
@@ -435,18 +692,37 @@ function ProvinceMap({ s, id }: { s: GameState; id: string }) {
 }
 
 // ———————————————————— your estates ————————————————————
+type Prop = GameState['player']['properties'][number];
+/** Repair, improve and sell, as on the Estates tab. */
+function PropertyRow({ s, pr, net }: { s: GameState; pr: Prop; net: number }) {
+  const t = PROPERTY_TYPES[pr.type];
+  const impWhy = improveBlocked(s, pr);
+  return (
+    <div class="pm-prop">
+      <div class="pm-tip-row"><span>{pr.name}{pr.level ? ` (improved ×${pr.level})` : ''}</span><b class={net >= 0 ? 'good' : 'bad'}>{net >= 0 ? '+' : '−'}{fmtMoney(Math.abs(Math.round(net)))} a month</b></div>
+      <div class="small muted">{Math.round(pr.condition)}% kept</div>
+      <div class="pm-prop-btns">
+        {pr.condition < 95 && <button class="btn small" disabled={s.player.money < repairCost(pr.type, pr.condition)} onClick={() => { store.toast(repairProperty(s, pr.id)); store.commit(); }}>Repair {fmtMoney(repairCost(pr.type, pr.condition))}</button>}
+        {t.income > 0 && (pr.level ?? 0) < MAX_LEVEL && <button class="btn small" disabled={!!impWhy} data-tip={impWhy ?? 'Each improvement adds a third of the base income.'} onClick={() => { store.toast(improveProperty(s, pr.id)); store.commit(); }}>Improve {fmtMoney(improveCost(pr))}</button>}
+        <button class="btn small" onClick={() => { if (confirm(`Sell for ${propertyValue(pr.type, pr.condition).toLocaleString()} denarii?`)) { store.toast(sellProperty(s, pr.id)); store.commit(); } }}>Sell {fmtMoney(propertyValue(pr.type, pr.condition))}</button>
+      </div>
+    </div>
+  );
+}
+
 function EstatesMap({ s }: { s: GameState }) {
-  const b = useMemo(() => fitBox([[ESTATES_VIEW[0], ESTATES_VIEW[1]], [ESTATES_VIEW[2], ESTATES_VIEW[3]]], 0), []);
+  const base = useMemo(() => fitBox([[ESTATES_VIEW[0], ESTATES_VIEW[1]], [ESTATES_VIEW[2], ESTATES_VIEW[3]]], 0), []);
+  const z = useZoom(base);
   const [hv, bridge] = useBridge();
-  const k = b[2] / 1000;
+  const [sel, setSel] = useState<string | undefined>();
+  const { view, k } = z;
   const year = s.year;
   // group the properties by kind, with what each kind earns after upkeep
   const groups = new Map<string, { n: number; net: number }>();
-  const netOf = (pr: GameState['player']['properties'][number]): number => { const t = PROPERTY_TYPES[pr.type]; return t.income * (pr.condition / 100) * propertyFactor(s, pr) - t.upkeep; };
+  const netOf = (pr: Prop): number => { const t = PROPERTY_TYPES[pr.type]; return t.income * (pr.condition / 100) * propertyFactor(s, pr) - t.upkeep; };
   for (const pr of s.player.properties) {
-    const net = netOf(pr);
     const g = groups.get(pr.type) ?? { n: 0, net: 0 };
-    groups.set(pr.type, { n: g.n + 1, net: g.net + net });
+    groups.set(pr.type, { n: g.n + 1, net: g.net + netOf(pr) });
   }
   const list = [...groups.entries()].filter(([t]) => ESTATE_PLACES[t]);
   const inCity = list.filter(([t]) => ESTATE_PLACES[t].city);
@@ -466,32 +742,36 @@ function EstatesMap({ s }: { s: GameState }) {
       title: name(t, mine.length), kind: e.where, tone: 'mine',
       lines: [pt.desc, ...mine.map((pr) => [`${pr.name}${pr.level ? ` (improved ×${pr.level})` : ''}`, `${Math.round(pr.condition)}% kept · ${money(netOf(pr))}`, netOf(pr) >= 0 ? 'good' : 'bad'] as [string, string, string]),
         ...(e.city || e.far ? [] : [distanceLine(ROMA, { name: e.where, at: e.at, kind: 'town' })])],
-      foot: 'Repair, improve or sell on the Estates tab.',
+      foot: sel === t ? undefined : 'Click to repair, improve or sell.',
     };
   };
   const townTip = (p: Place): TipBody => ({ title: p.name, kind: KIND_WORD[p.kind], lines: [...(p.note ? [`${cap1(p.note)}.`] : []), distanceLine(ROMA, p)] });
-  const ix = b[0] + 24 * k, iy = b[1] + b[3] - 334 * k;
+  const choose = (t: string) => (e: MouseEvent) => { e.stopPropagation(); setSel(sel === t ? undefined : t); };
+  // the plan of Rome and the far estates sit on the frame, in screen units; Rome's place on screen for the leader line
+  const sx = ((rx - view[0]) / view[2]) * 1000, sy = ((ry - view[1]) / view[3]) * 720;
   const farW = Math.max(220, ...far.map(([t, g]) => (name(t, g.n).length + ESTATE_PLACES[t].where.length + money(g.net).length) * 6.9 + 40));
+  const selProps = sel ? s.player.properties.filter((pr) => pr.type === sel) : [];
   return (
     <div class="pm-row">
       <TipLayer bridge={bridge}>
-        <svg class="pm-map" viewBox={b.join(' ')}>
-          <Ground b={b} k={k} focus={PROVINCE_DETAIL.italia.border} year={year} mtnEvery={3} />
-          {[['MARE TYRRHENUM', 12.3, 41.0], ['LATIUM', 12.85, 41.55], ['CAMPANIA', 14.25, 41.38], ['SABINI', 13.35, 42.25]].map(([n, lo, la]) => { const [x, y] = project(lo as number, la as number); return <text key={n} x={x} y={y} text-anchor="middle" class="pm-lbl" font-size={14 * k} font-style="italic" letter-spacing={2.5 * k} fill={n === 'MARE TYRRHENUM' ? '#7f948f' : '#6d5638'} {...halo(k)}>{n}</text>; })}
+        <svg {...z.svgProps} onClick={() => setSel(undefined)}>
+          <Ground z={z} base={base} focus={PROVINCE_DETAIL.italia.border} year={year} mtnEvery={3} />
+          {[['MARE TYRRHENUM', 12.3, 41.0], ['LATIUM', 12.85, 41.55], ['CAMPANIA', 14.25, 41.38], ['SABINI', 13.35, 42.25]].map(([n, lo, la]) => { const [x, y] = project(lo as number, la as number); return <text key={n} x={x} y={y} text-anchor="middle" class="pm-lbl" font-size={14 * k} font-style="italic" letter-spacing={2.5 * k} fill={n === 'MARE TYRRHENUM' ? '#7f948f' : '#6d5638'} {...halo(k)} pointer-events="none">{n}</text>; })}
           <path d={lineD([[11.7, 41.42], [12.0, 41.68], [12.27, 41.73]])} stroke="#6b4a2a" stroke-width={1.5 * k} stroke-dasharray={`${4 * k} ${4 * k}`} fill="none" />
           <Ship at={[11.92, 41.6]} k={k} rot={-35} />
           {(() => { const [x, y] = project(11.92, 41.6); return <text x={x + 14 * k} y={y + 18 * k} font-size={12 * k} font-style="italic" fill="#5b4636" {...halo(k)}>the grain ships</text>; })()}
           {ESTATES_TOWNS.filter((p) => !country.some(([t]) => near(ESTATE_PLACES[t].at, p.at, 40 * k))).map((p, i) => <PlaceMark key={i} p={p} k={k} sel={false} tip={townTip(p)} />)}
           {(() => { const [x, y] = project(14.43, 40.82); return <g pointer-events="none"><path d={`M${x - 11 * k} ${y + 7 * k}L${x - 3 * k} ${y - 8 * k}H${x + 3 * k}L${x + 11 * k} ${y + 7 * k}Z`} fill="#b9a27a" stroke="#6b4a2a" stroke-width={k} /><text x={x} y={y + 21 * k} text-anchor="middle" font-size={12 * k} font-style="italic" fill="#6d5638" {...halo(k)}>Vesuvius</text></g>; })()}
-          <circle class="pm-hit" {...hv({ title: 'Roma', kind: 'the city', lines: ['A million mouths, the Senate and the Forum.', inCity.length ? `Your property in the city earns ${money(inCity.reduce((x, [, g]) => x + g.net, 0))}: see the plan below.` : 'You own nothing in the city yet.'] })} cx={rx} cy={ry} r={13 * k} fill="#f7efdc" stroke="#2b1d14" stroke-width={2.2 * k} stroke-dasharray={`${4 * k} ${2 * k}`} />
-          <circle cx={rx} cy={ry} r={5 * k} fill="#8c1c13" />
-          <text x={rx - 18 * k} y={ry - 12 * k} text-anchor="end" class="pm-lbl" font-size={20 * k} font-weight="700" fill="#2b1d14" {...halo(k)}>ROMA</text>
+          <circle class="pm-hit" {...hv({ title: 'Roma', kind: 'the city', lines: ['A million mouths, the Senate and the Forum.', inCity.length ? `Your property in the city earns ${money(inCity.reduce((x, [, g]) => x + g.net, 0))}: see the plan of the city.` : 'You own nothing in the city yet.'] })} cx={rx} cy={ry} r={13 * k} fill="#f7efdc" stroke="#2b1d14" stroke-width={2.2 * k} stroke-dasharray={`${4 * k} ${2 * k}`} />
+          <circle cx={rx} cy={ry} r={5 * k} fill="#8c1c13" pointer-events="none" />
+          <text x={rx - 18 * k} y={ry - 12 * k} text-anchor="end" class="pm-lbl" font-size={20 * k} font-weight="700" fill="#2b1d14" {...halo(k)} pointer-events="none">ROMA</text>
           {country.map(([t, g]) => {
             const e = ESTATE_PLACES[t];
             const [x, y] = project(...e.at);
             const left = !!e.left;
             return (
-              <g key={t} class="pm-estate" {...hv(estTip(t))}>
+              <g key={t} class="pm-estate" {...hv(estTip(t))} onClick={choose(t)}>
+                {sel === t && <SelRing x={x} y={y} k={k} r={17} />}
                 <circle cx={x} cy={y} r={13 * k} fill="#d9b45a" stroke="#2b1d14" stroke-width={1.5 * k} />
                 <text x={x} y={y + 5 * k} text-anchor="middle" font-size={14 * k}>{ICONS[t]}</text>
                 <text x={left ? x - 18 * k : x + 18 * k} y={y - k} text-anchor={left ? 'end' : 'start'} font-size={13.5 * k} font-weight="700" fill="#2b1d14" {...halo(k)}>{name(t, g.n)}, {e.where}</text>
@@ -499,41 +779,52 @@ function EstatesMap({ s }: { s: GameState }) {
               </g>
             );
           })}
+        </svg>
+        <FrameOverlay title="YOUR ESTATES" sub={`Latium and Campania · ${yearLabel(year)}`} z={z}>
           {/* the plan of Rome */}
-          <path d={`M${rx - 10 * k} ${ry + 10 * k}L${ix + 200 * k} ${iy}`} stroke="#2b1d14" stroke-width={k} stroke-dasharray={`${3 * k} ${3 * k}`} />
-          <g transform={`translate(${ix},${iy}) scale(${k})`}>
+          {sx > 0 && sx < 1000 && sy > 0 && sy < 720 && <path d={`M${sx - 10} ${sy + 10}L${224} ${386}`} stroke="#2b1d14" stroke-dasharray="3 3" />}
+          <g transform="translate(24,386)" class="pm-live">
             <rect width="260" height="232" fill="#f7efdc" stroke="#6b4a2a" stroke-width="1.4" /><rect x="4" y="4" width="252" height="224" fill="none" stroke="#6b4a2a" stroke-width=".5" />
             <path d="M60 4C40 40 30 70 55 100S85 140 60 170S48 190 52 198" fill="none" stroke="#6f93a6" stroke-width="7" opacity=".8" /><text x="26" y="58" font-size="11" font-style="italic" fill="#4f7587">Tiberis</text>
             <ellipse cx="150" cy="112" rx="92" ry="84" fill="none" stroke="#6b4a2a" stroke-width="1.4" stroke-dasharray="5 3" />
             {ROME_HILLS.map(([n, x, y, rx2, ry2]) => <g key={n}><ellipse cx={x} cy={y} rx={rx2} ry={ry2} fill="#e3d3ae" stroke="#9a8461" stroke-width=".8" /><text x={x} y={y + 4} text-anchor="middle" font-size="10.5" font-style="italic" fill="#6d5638">{n}</text></g>)}
             <rect x="118" y="104" width="34" height="13" fill="#d8c79f" stroke="#9a8461" stroke-width=".6" /><text x="135" y="114" text-anchor="middle" font-size="9.5" fill="#2b1d14">Forum</text>
             <text x="152" y="88" text-anchor="end" font-size="10.5" font-style="italic" fill="#6d5638">Subura</text>
-            {inCity.map(([t]) => { const [x, y] = ESTATE_PLACES[t].city!; return <g key={t} class="pm-estate" {...hv(estTip(t))}><circle cx={x} cy={y} r="9" fill="#d9b45a" stroke="#2b1d14" stroke-width="1.3" /><text x={x} y={y + 4} text-anchor="middle" font-size="10">{ICONS[t]}</text></g>; })}
+            {inCity.map(([t]) => { const [x, y] = ESTATE_PLACES[t].city!; return <g key={t} class="pm-estate" {...hv(estTip(t))} onClick={choose(t)}>{sel === t && <SelRing x={x} y={y} k={1} r={12} />}<circle cx={x} cy={y} r="9" fill="#d9b45a" stroke="#2b1d14" stroke-width="1.3" /><text x={x} y={y + 4} text-anchor="middle" font-size="10">{ICONS[t]}</text></g>; })}
             <line x1="8" y1="204" x2="252" y2="204" stroke="#b99f74" />
             <text x="10" y="221" font-size="11" fill="#2b1d14">{inCity.length ? `In the city: ${money(inCity.reduce((x, [, g]) => x + g.net, 0))}` : 'You own nothing in the city.'}</text>
             <text x="248" y="22" text-anchor="end" class="pm-lbl" font-size="13" font-weight="700" fill="#2b1d14">ROMA</text>
           </g>
           {far.length > 0 && (
-            <g transform={`translate(${b[0] + b[2] - (farW + 24) * k},${b[1] + 24 * k}) scale(${k})`}>
+            <g transform={`translate(${1000 - farW - 24},24)`} class="pm-live">
               <rect width={farW} height={30 + far.length * 18} fill="#f7efdc" stroke="#6b4a2a" stroke-width="1.2" />
               <text x="10" y="20" class="pm-lbl" font-size="12" font-weight="700" fill="#2b1d14">BEYOND THIS MAP</text>
-              {far.map(([t, g], i) => <text key={t} class="pm-estate" {...hv(estTip(t))} x="10" y={40 + i * 18} font-size="12.5" fill="#2b1d14">{ICONS[t]} {name(t, g.n)}, {ESTATE_PLACES[t].where} <tspan fill={g.net >= 0 ? '#3f6b2a' : '#8c1c13'}>{money(g.net)}</tspan></text>)}
+              {far.map(([t, g], i) => <text key={t} class="pm-estate" {...hv(estTip(t))} onClick={choose(t)} x="10" y={40 + i * 18} font-size="12.5" fill="#2b1d14" font-weight={sel === t ? 700 : 400}>{ICONS[t]} {name(t, g.n)}, {ESTATE_PLACES[t].where} <tspan fill={g.net >= 0 ? '#3f6b2a' : '#8c1c13'}>{money(g.net)}</tspan></text>)}
             </g>
           )}
-          <Frame b={b} k={k} title="YOUR ESTATES" sub={`Latium and Campania · ${yearLabel(year)}`} />
-        </svg>
+        </FrameOverlay>
+        <ZoomButtons z={z} />
         <Legend items={[LG.estate, LG.city, LG.town, LG.road, LG.sea, LG.hill]} />
+        <div class="pm-hint small muted">Turn the mouse wheel to zoom, drag to move. Click an estate to repair, improve or sell it.</div>
       </TipLayer>
       <div class="pm-side">
+        {sel && selProps.length > 0 && (
+          <div class="card pm-sel mine">
+            <button class="btn small ghost pm-sel-x" onClick={() => setSel(undefined)} aria-label="Clear the selection">✕</button>
+            <TipContent tip={{ title: name(sel, selProps.length), kind: ESTATE_PLACES[sel].where, lines: [PROPERTY_TYPES[sel].desc] }} />
+            {selProps.map((pr) => <PropertyRow key={pr.id} s={s} pr={pr} net={netOf(pr)} />)}
+            <div class="small muted">You have {fmtMoney(s.player.money)} denarii.</div>
+          </div>
+        )}
         <div class="card">
           <h3>Your property</h3>
           {!list.length && <p class="small muted">You own no property yet. Buy land on the Estates tab.</p>}
           <table class="small"><tbody>
-            {list.map(([t, g]) => <tr key={t}><td>{ICONS[t]} {name(t, g.n)}, {ESTATE_PLACES[t].where}</td><td style={{ textAlign: 'right' }} class={g.net >= 0 ? 'good' : 'bad'}>{g.net >= 0 ? '+' : '−'}{fmtMoney(Math.abs(Math.round(g.net)))}</td></tr>)}
+            {list.map(([t, g]) => <tr key={t} class={`pm-proprow${sel === t ? ' on' : ''}`} onClick={() => setSel(sel === t ? undefined : t)}><td>{ICONS[t]} {name(t, g.n)}, {ESTATE_PLACES[t].where}</td><td style={{ textAlign: 'right' }} class={g.net >= 0 ? 'good' : 'bad'}>{g.net >= 0 ? '+' : '−'}{fmtMoney(Math.abs(Math.round(g.net)))}</td></tr>)}
             {list.length > 0 && <tr><td><b>Each month, after upkeep</b></td><td style={{ textAlign: 'right' }}><b>{total >= 0 ? '+' : '−'}{fmtMoney(Math.abs(Math.round(total)))}</b></td></tr>}
           </tbody></table>
           <p class="small muted">The upkeep of your household and rank is not counted here.</p>
-          <button class="btn small" onClick={() => { store.closeMap(); store.setTab('estates'); }}>Buy, improve or sell on the Estates tab</button>
+          <button class="btn small" onClick={() => { store.closeMap(); store.setTab('estates'); }}>Buy more on the Estates tab</button>
         </div>
       </div>
     </div>
@@ -541,7 +832,8 @@ function EstatesMap({ s }: { s: GameState }) {
 }
 
 export function MapWindow({ s, v }: { s: GameState; v: MapView }) {
-  const close = () => store.closeMap();
+  // Escape and clicks belong to an event or a result open over the map, not to the map
+  const close = () => { if (!s.pending.length && !store.lastResult) store.closeMap(); };
   return (
     <Modal onClose={close} size="map">
       <div class="pm-head">

@@ -199,6 +199,10 @@ export function fightBattle(s: GameState, tactic: Tactic): { won: boolean; text:
   const won = rand(s) < p;
   const t = TACTICS[tactic];
   const pc = player(s);
+  // where it was fought, for the province map: the further the war has gone your way, the deeper into their country
+  const ps = provState(s, war.province);
+  (ps.battles ??= []).push({ year: s.year, won, enemy: war.name, at: clamp(0.5 + war.progress / 250, 0.1, 0.9) });
+  if (ps.battles.length > 12) ps.battles.shift();
   if (won) {
     const scale = t.spread;
     const gain = Math.round((25 + randInt(s, 0, 25)) * scale);

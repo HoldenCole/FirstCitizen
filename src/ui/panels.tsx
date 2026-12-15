@@ -248,7 +248,7 @@ export function runAction(s: GameState, a: ActionDef, arg?: string) {
 }
 
 /** Blocked, or open with nothing to choose (every option disabled): the picker would be a dead end. */
-function uiBlocked(s: GameState, a: ActionDef): string | null {
+export function uiBlocked(s: GameState, a: ActionDef): string | null {
   const why = actionBlocked(s, a);
   if (why || !a.arg) return why;
   const opts = a.arg.options(s);
