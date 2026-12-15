@@ -638,3 +638,15 @@ There were no console errors. Fixed along the way:
 - every kind of property has a spot on the estates map.
 
 All 85 tests pass. The sim was skipped because this is display only. The single-file game grows by about 0.4 MB for the detailed coastlines.
+
+## Round 29: hover cards on the province maps
+
+Every mark on a province map now explains itself when the mouse is over it. The card follows the pointer and flips at the edges. It moves without re-rendering the map, so it stays smooth.
+- **Places:** what the place is, how far it is from the capital in Roman miles as the crow flies, and the days' march at 20 miles a day. In a war, it also shows how far the place is from the enemy host. At the capital it shows who lives or governs there and its works. Hovering a name in the places list rings it on the map.
+- **Your legions:** each legion's strength and veterans, the eagle, and loyalty. When the war is yours, it shows the battle odds for each of the three tactics, taken from `battleOdds`.
+- **The enemy host:** strength, severity, progress of the war, the year it began and the Roman commander.
+- **Raiders:** the province's enemies in this age and the chance of a war there this year. That chance is `warRisk × (1.5 − military strength/100)`, the same formula as `yearlyWars`.
+- **Roads** (when paved), **rivers**, **mountains**, **peoples beyond the border** and **sea routes** each get a line.
+- **Estates:** each property of a kind, with its upkeep state and net income a month, plus its distance from Rome. Rome and the towns also have cards.
+
+Checked in the game for Macedonia (100 BC, command), Gaul (the Helvetii war) and the estates map, with no console errors.
