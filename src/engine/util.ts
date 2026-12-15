@@ -291,3 +291,10 @@ export function houseHasMasks(s: GameState): boolean {
   return s.families[s.playerFamilyId].patrician || s.families[s.playerFamilyId].prestige >= 25 || Object.values(s.people).some((p) => p.familyId === s.playerFamilyId && p.offices.some((o) => curule.includes(o.office)))
     || !!s.player.houseHistory.some((h) => /consul|praetor|aedile|censor/.test(h));
 }
+
+/** One of several wordings, chosen by the date (not the RNG, so a text can be shown twice and read the same). */
+export function vary<T>(s: GameState, list: readonly T[], salt = 0): T {
+  let h = Math.imul((s.year + 1000) | 0, 2654435761) ^ Math.imul(s.month + 1, 40503) ^ Math.imul(salt + 1, 97);
+  h = Math.imul(h ^ (h >>> 15), 2246822519);
+  return list[((h ^ (h >>> 13)) >>> 0) % list.length];
+}

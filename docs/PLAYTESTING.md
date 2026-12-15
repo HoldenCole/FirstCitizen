@@ -679,3 +679,61 @@ Checked in the game:
 - The estates map: selected an estate, repaired a farm from the side card, and zoomed.
 
 There were no console errors. `tests/provinces.test.ts` checks that bot games record battles with sane positions. All 85 tests pass.
+
+## Round 31: an audit by playthrough
+
+This round played 41 bot games across every persona, background and start date, including child starts, plus 24 months in the browser clicking as a player would. It logged every text the player reads and checked it for broken wording, repetition, events that never fire and wasted actions. A separate read of the data and event text checked the history.
+
+**Bugs fixed.**
+- **Wards dying of debt:** a ward's money went negative (doctor's fees, school), and debt stress drove him to 100 stress. Above 85, health drained every month until the boy died at ten. A guardian now carries the worry of debt. The physician can't be called without the fee. A boy gets only his own childhood fevers, not the adult fever as well.
+- **Early heirless deaths:** a healthy man under 40 with no heir now meets sudden death at a third of the usual rate. A game over by luck alone teaches nothing.
+- **Wasted actions:** a choice the picker shows as closed (or one no longer offered) is refused without spending an action. Before, "Enrol in a Course: Already finished" cost an action.
+- **The bribe that could not happen:** `bribe_offer` needs a motion before the Senate, but the random roll came before the month's motion was set. It is now offered just after the motion is set.
+- **Nero's fall in AD 68** looked for him by cognomen, and so missed the Nero of the interludes.
+- **A reigning Princeps of history** (Hadrian, say) could die years before his time, because only his future offices protected him. He now reigns until his recorded year, unless he is murdered or deposed.
+
+**Text fixes.**
+- "1 legions" is now "1 legion".
+- "the forts of Tullius is begun" is now "Work on the forts of Tullius is begun".
+- "dead at 38, , a martyr" lost its stray comma.
+- Removed a stray "." after "Imperator!".
+- A nameless "likes your company" now names the mother.
+- Fixed ", Stress already 0" after an empty piety change, and the "+0 standing" and "+0 Stress" results.
+- Sentence-initial town names are capitalised.
+- A change of zero now prints nothing. A value at its floor or ceiling reads "can fall no lower" or "can rise no higher" instead of "unchanged (at its limit)".
+
+**Era and accuracy.**
+- **Events tied to their era:**
+  - The philosopher has four texts by age (Athenian embassy, Rhodes, an imperial Stoic, a late Platonist).
+  - The veterans have three: Spanish wars, unpaid generals' promises, and Tacitus' complaint of the long-service men paid off with marsh.
+  - The Asian tax-farmers appear only from 123 to 48 BC.
+  - The Vestal scandal ends in 382.
+  - The circus has no factions before the 70s BC, then Reds and Whites, and Greens and Blues from Tiberius.
+- **The keepers of the Sibylline Books** are the Ten before Sulla and the Fifteen after.
+- **Martyrs' tombs** appear only after the martyr's death.
+- "Mars Ultor" is now Mars Gradivus outside Augustus' age.
+- The provincial auxiliary is no longer offered after AD 212, when the Constitutio Antoniniana made every free provincial a citizen.
+- **Fixed from the history review:**
+  - Sertorius' eye (the Marsic war, not the Cimbri).
+  - Galba's murder (15 January, not the Ides).
+  - Lactantius and Maxentius in 303.
+  - Fabius as "Hannibal's paedagogus".
+  - Domitian's killer (his niece's steward).
+  - Nero's age at adoption (12) and his name.
+  - The pontoon crossing of the Danube in 101 (the stone bridge came later).
+  - Caligula's family in AD 30, Vespasian's grandfather, and several bios that cited works not yet written.
+  - The Caudine Forks, "a generation ago" for Sicily, and the coinage of 250.
+- **Map:** Bithynia and Pontus are separate kingdoms until 74 and 64 BC. Jerusalem's Temple stands until AD 70; the city is Aelia Capitolina from 132.
+
+**Repetition.**
+- Festivals come less often (40% a year rather than 60%), and each has a line that changes by the year.
+- Fever has six texts by season.
+- The street gang has four settings.
+- The merchant's cargo changes with the age (Gallic wine, Alexandrian linen, Spanish fish sauce, Indian pepper), and so does the place the ship is lost.
+- "Attend to Your Post" has four lines for each kind of post. Once merit is full it earns the Princeps' regard instead of only stress.
+- The general's staff no longer borrows the Campus Martius failure lines.
+- Wordings vary by the date (`vary` in util.ts), not the RNG, so a text reads the same each time it is shown.
+
+**Seen but left for the user.**
+- Every action opens a result window (65 windows in 24 months of the browser run). Simple results could be toasts.
+- The soldier camp events never fire in the audit's games, because no audit persona enlists. In soldier starts they fire as meant: 82 in 461 soldier-months. The imperial informer needs a player who rules.

@@ -103,7 +103,7 @@ ACTIONS.push(
   {
     id: 'child_shrine', name: 'Tend the Household Shrine', category: 'boyhood', desc: 'Garland the Lares, pour the wine, keep the hearth. The head of the house is its priest, even at your age.',
     visible: wardOnly,
-    run: (s) => (isChristian(s) ? `You pray with your mother and read the psalms with the household. ${fx.stress(s, -4)}.` : `You put fresh garlands on the Lares and pour wine for your father's genius. ${pietas(s, 2)}, ${fx.stress(s, -3)}.`),
+    run: (s) => (isChristian(s) ? `You pray with your mother and read the psalms with the household. ${fx.stress(s, -4)}.` : fx.join(`You put fresh garlands on the Lares and pour wine for your father's genius.`, pietas(s, 2), fx.stress(s, -3))),
   },
   {
     id: 'child_accounts', name: 'Look into the Accounts', category: 'boyhood', desc: 'Ask the old steward for the ledgers your guardian keeps. A boy who can read and count may find where the money goes.',
@@ -129,7 +129,7 @@ ACTIONS.push(
       const m = mother(s)!;
       addOpinion(m, 5);
       const g = study(s, chance(s, 0.5) ? 'intrigue' : 'stewardship', ['She explains which senators owe your father favours, and which hated him.', 'She talks about her own family, at length.']);
-      return `${g} ${fx.stress(s, -5)}. ${m.praenomen ?? m.nomen} likes your company (opinion +5).`;
+      return fx.join(g, fx.stress(s, -5), `${m.praenomen || 'Your mother'} likes your company (opinion +5).`);
     },
   },
   {

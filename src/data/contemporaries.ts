@@ -43,7 +43,7 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
     { key: 'longus', praenomen: 'Tiberius', nomen: 'Sempronius', cognomen: 'Longus', born: -262, faction: 'moderates', stats: [8, 9, 6, 8, 6], traits: ['ambitious'],
       bio: 'The other consul, sent to Sicily to invade Africa. He will be recalled north in a hurry.', held: [['aedile', -222], ['praetor', -221], ['consul', -218]], dies: -210 },
     { key: 'fabius', praenomen: 'Quintus', nomen: 'Fabius', cognomen: 'Maximus', born: -280, faction: 'optimates', stats: [11, 13, 10, 12, 10], traits: ['stoic', 'pious', 'veteran'],
-      bio: 'Twice consul, an old augur, slow and patient. They call him Verrucosus, "Warty", and some call him the Delayer.', held: [['quaestor', -265], ['consul', -233], ['censor', -230], ['consul', -228]], fate: [['dictator', -217], ['consul', -215], ['consul', -214], ['consul', -209]], dies: -203, death: 'in his bed, at a great age, before the end of the war he saved' },
+      bio: 'Twice consul, an old augur, slow and patient. They call him Verrucosus, "Warty", and his enemies call him slow.', held: [['quaestor', -265], ['consul', -233], ['censor', -230], ['consul', -228]], fate: [['dictator', -217], ['consul', -215], ['consul', -214], ['consul', -209]], dies: -203, death: 'in his bed, at a great age, before the end of the war he saved' },
     { key: 'marcellus', praenomen: 'Marcus', nomen: 'Claudius', cognomen: 'Marcellus', born: -268, faction: 'optimates', stats: [7, 16, 6, 7, 6], traits: ['brave', 'wrathful', 'veteran'],
       bio: 'Consul in 222, when he killed a Gallic king with his own hand and dedicated the spoils of honour, the third Roman ever to do so. The Sword of Rome.', held: [['aedile', -226], ['praetor', -224], ['consul', -222]], fate: [['consul', -214], ['consul', -210], ['consul', -208]], dies: -208, death: 'killed in an ambush near Venusia, scouting a hill' },
     { key: 'flaminius', praenomen: 'Gaius', nomen: 'Flaminius', born: -275, faction: 'populares', stats: [11, 9, 7, 9, 6], traits: ['ambitious', 'wrathful'],
@@ -61,9 +61,9 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
     { key: 'laelius', praenomen: 'Gaius', nomen: 'Laelius', cognomen: 'Sapiens', born: -188, faction: 'moderates', stats: [12, 8, 7, 9, 14], traits: ['stoic', 'honest'],
       bio: 'Consul this year, Scipio Aemilianus\' oldest friend, a philosopher in a toga. He floated a land law, then dropped it when the nobles frowned: hence "the Wise".', held: [['tribune_plebs', -151], ['praetor', -145], ['consul', -140]], house: { patrician: false, prestige: 35, wealth: 300_000 } },
     { key: 'aemilianus', praenomen: 'Publius', nomen: 'Cornelius', cognomen: 'Scipio Aemilianus', born: -185, faction: 'optimates', stats: [12, 16, 9, 10, 14], traits: ['brave', 'stoic', 'veteran'],
-      bio: 'The destroyer of Carthage, censor two years ago, the first man in Rome. The Gracchi are his cousins by marriage.', held: [['military_tribune', -151], ['consul', -147], ['censor', -142]], fate: [['consul', -134]], dies: -129, death: 'found dead in his bed the morning he was to speak against the land commission; no inquiry was held' },
+      bio: 'The destroyer of Carthage, censor two years ago, the first man in Rome. He is married to the Gracchi\'s sister.', held: [['military_tribune', -151], ['consul', -147], ['censor', -142]], fate: [['consul', -134]], dies: -129, death: 'found dead in his bed the morning he was to speak against the land commission; no inquiry was held' },
     { key: 'tiberius', praenomen: 'Tiberius', nomen: 'Sempronius', cognomen: 'Gracchus', born: -163, faction: 'populares', stats: [15, 9, 9, 10, 12], traits: ['honest', 'ambitious'],
-      bio: 'Twenty-three, grandson of Scipio Africanus, a quaestor-to-be. He has seen Etruria emptied of free farmers and worked by chained slaves.', fate: [['quaestor', -137], ['tribune_plebs', -133]], dies: -133, death: 'clubbed to death on the Capitol with three hundred of his followers, by senators led by the Pontifex Maximus' },
+      bio: 'Twenty-three, grandson of Scipio Africanus, a quaestor-to-be. He has heard his elders complain that the free farmers of Italy are vanishing.', fate: [['quaestor', -137], ['tribune_plebs', -133]], dies: -133, death: 'clubbed to death on the Capitol with three hundred of his followers, by senators led by the Pontifex Maximus' },
     { key: 'gaius_g', praenomen: 'Gaius', nomen: 'Sempronius', cognomen: 'Gracchus', born: -154, faction: 'populares', stats: [18, 9, 10, 12, 11], traits: ['ambitious', 'wrathful'],
       bio: 'Tiberius\' younger brother, fourteen, and already the better speaker.', fate: [['quaestor', -126], ['tribune_plebs', -123], ['tribune_plebs', -122]], dies: -121, death: 'killed on the Aventine, by his own slave at his order, as the consul\'s men closed in' },
     { key: 'macedonicus', praenomen: 'Quintus', nomen: 'Caecilius', cognomen: 'Metellus Macedonicus', born: -210, faction: 'optimates', stats: [10, 13, 8, 11, 9], traits: ['stoic'],
@@ -71,7 +71,7 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
     { key: 'pulcher', praenomen: 'Appius', nomen: 'Claudius', cognomen: 'Pulcher', born: -185, faction: 'populares', stats: [11, 8, 10, 9, 8], traits: ['ambitious', 'deceitful'],
       bio: 'Consul in 143. He triumphed against the Senate\'s will with his Vestal daughter in the chariot so no tribune dared stop it. Tiberius Gracchus\' father-in-law.', held: [['consul', -143]], fate: [['censor', -136]], dies: -130 },
     { key: 'nasica', praenomen: 'Publius', nomen: 'Cornelius', cognomen: 'Scipio Nasica', born: -183, faction: 'optimates', stats: [9, 8, 10, 8, 8], traits: ['wrathful', 'pious'],
-      bio: 'A hard old-family noble with a coarse tongue. He will be consul in 138 and Pontifex Maximus.', held: [['praetor', -141], ['pontifex_maximus', -141]], fate: [['consul', -138]], dies: -132, death: 'in Pergamum, sent abroad on an embassy because Rome could not bear to see him' },
+      bio: 'A hard old-family noble with a coarse tongue. Pontifex Maximus, and consul-to-be in 138.', held: [['praetor', -141], ['pontifex_maximus', -141]], fate: [['consul', -138]], dies: -132, death: 'in Pergamum, sent abroad on an embassy because Rome could not bear to see him' },
     { key: 'scaevola', praenomen: 'Publius', nomen: 'Mucius', cognomen: 'Scaevola', born: -180, faction: 'moderates', stats: [13, 5, 8, 10, 15], traits: ['honest'],
       bio: 'The greatest jurist of his day. He drafts law in his head over the dinner table.', held: [['tribune_plebs', -141]], fate: [['praetor', -136], ['consul', -133]], dies: -115 },
     { key: 'opimius', praenomen: 'Lucius', nomen: 'Opimius', born: -165, faction: 'optimates', stats: [9, 11, 9, 8, 6], traits: ['wrathful', 'ambitious'],
@@ -95,7 +95,7 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
     { key: 'scaurus', praenomen: 'Marcus', nomen: 'Aemilius', cognomen: 'Scaurus', born: -163, faction: 'optimates', stats: [14, 9, 13, 11, 10], traits: ['greedy', 'stoic'],
       bio: 'Leader of the Senate (princeps senatus) these twenty years, consul in 115. Bribed by Jugurtha, everyone says; it has never been proved.', held: [['aedile', -122], ['praetor', -119], ['consul', -115], ['censor', -109]], dies: -89 },
     { key: 'sertorius', praenomen: 'Quintus', nomen: 'Sertorius', born: -123, faction: 'populares', stats: [10, 16, 10, 12, 9], traits: ['brave', 'honest', 'veteran'],
-      bio: 'A Sabine new man who lost an eye against the Cimbri and scouted their camp disguised as a Gaul. Quaestor this year.', held: [['quaestor', -91]], fate: [['praetor', -83]], dies: -72, death: 'murdered at a banquet in Spain by his own officers', house: { patrician: false, prestige: 10, wealth: 120_000 } },
+      bio: 'A Sabine new man who scouted the camp of the Cimbri disguised as a Gaul and has just lost an eye fighting the Marsi. Quaestor this year.', held: [['quaestor', -91]], fate: [['praetor', -83]], dies: -72, death: 'murdered at a banquet in Spain by his own officers', house: { patrician: false, prestige: 10, wealth: 120_000 } },
     { key: 'cicero_y', praenomen: 'Marcus', nomen: 'Tullius', cognomen: 'Cicero', born: -106, faction: 'moderates', stats: [19, 4, 10, 9, 18], traits: ['ambitious', 'craven'],
       bio: 'A boy of fifteen from Arpinum, Marius\' town, sent to Rome to learn law at Scaevola\'s feet.', fate: [['quaestor', -75], ['aedile', -69], ['praetor', -66], ['consul', -63]], dies: -43, house: { patrician: false, prestige: 5, wealth: 180_000 } },
   ],
@@ -125,7 +125,7 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
   ],
   nero: [
     { key: 'vespasian', scripted: true, praenomen: 'Titus', nomen: 'Flavius', cognomen: 'Vespasianus', born: 9, faction: 'moderates', stats: [9, 15, 11, 14, 8], traits: ['honest', 'veteran', 'greedy'],
-      bio: 'A muleteer\'s grandson from Reate, consul in 51, disgraced for nodding off during one of Nero\'s recitals. Now he is crushing the Jewish revolt with three legions.', held: [['quaestor', 36], ['aedile', 38], ['praetor', 40], ['consul', 51]], dies: 79, house: { patrician: false, prestige: 20, wealth: 400_000 } },
+      bio: 'A tax-collector\'s son from Reate, consul in 51, disgraced for nodding off during one of Nero\'s recitals. Now he is crushing the Jewish revolt with three legions.', held: [['quaestor', 36], ['aedile', 38], ['praetor', 40], ['consul', 51]], dies: 79, house: { patrician: false, prestige: 20, wealth: 400_000 } },
     { key: 'titus', scripted: true, praenomen: 'Titus', nomen: 'Flavius', cognomen: 'Vespasianus', born: 39, faction: 'moderates', stats: [12, 14, 9, 10, 11], traits: ['brave', 'ambitious'],
       bio: 'Vespasian\'s son, twenty-eight, commanding a legion in Judaea. Raised at court with Nero\'s brother Britannicus, who died at his side.', held: [['military_tribune', 60], ['quaestor', 64]], dies: 81 },
     { key: 'vitellius', scripted: true, praenomen: 'Aulus', nomen: 'Vitellius', born: 15, faction: 'moderates', stats: [8, 6, 9, 6, 7], traits: ['epicurean', 'greedy'],
@@ -181,9 +181,9 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
     { key: 'constantine_y', scripted: true, praenomen: 'Flavius', nomen: 'Valerius', cognomen: 'Constantinus', born: 272, faction: 'moderates', stats: [13, 17, 13, 13, 10], traits: ['brave', 'ambitious', 'charismatic'],
       bio: 'Constantius\' son, thirty-one, kept at Diocletian\'s court in Nicomedia as a pledge for his father\'s loyalty. He watched the church torn down.', dies: 337 },
     { key: 'maxentius_y', scripted: true, praenomen: 'Marcus', nomen: 'Aurelius Valerius', cognomen: 'Maxentius', born: 278, faction: 'populares', stats: [10, 8, 10, 9, 8], traits: ['epicurean', 'generous'],
-      bio: 'Son of the Augustus Maximian, passed over for the purple and living on his estates near Rome. He is bitter about it.', dies: 312, death: 'drowned in the Tiber when the bridge of boats gave way under his fleeing army, at the Milvian Bridge' },
+      bio: 'Son of the Augustus Maximian and son-in-law of the Caesar Galerius, living on his estates near Rome and waiting to be named Caesar.', dies: 312, death: 'drowned in the Tiber when the bridge of boats gave way under his fleeing army, at the Milvian Bridge' },
     { key: 'lactantius', cleric: true, praenomen: 'Lucius', nomen: 'Caecilius Firmianus', cognomen: 'Lactantius', born: 250, faction: 'moderates', stats: [17, 2, 6, 7, 18], traits: ['scholarly', 'honest'],
-      bio: 'The professor of Latin rhetoric at Nicomedia, a Christian who has just lost his chair. He is writing a book on how persecutors die.', dies: 325, house: { patrician: false, prestige: 5, wealth: 100_000 } },
+      bio: 'The professor of Latin rhetoric at Nicomedia, a Christian who has just lost his chair. He writes on the true worship of God, and watches the persecutors.', dies: 325, house: { patrician: false, prestige: 5, wealth: 100_000 } },
   ],
   constantine: [
     { key: 'maxentius', ruler: true, praenomen: 'Marcus', nomen: 'Aurelius Valerius', cognomen: 'Maxentius', born: 278, faction: 'populares', stats: [10, 8, 10, 9, 8], traits: ['epicurean'],
@@ -230,5 +230,7 @@ export function fameMortality(s: GameState, p: Person): number {
   if (f.dies !== undefined && s.year >= f.dies) return 1;
   // a ruler, or a man with offices still ahead of him in history, lives to see them
   if (f.ruler || f.scripted || (f.reign !== undefined && f.reign >= s.year) || f.fate?.some(([, y]) => y >= s.year)) return 0;
+  // a reigning Princeps of history reigns until his year comes (murder and civil war can still end it)
+  if (f.reign !== undefined && f.dies !== undefined && s.princepsId === p.id) return 0;
   return f.dies === undefined ? 1 : 0.35;
 }

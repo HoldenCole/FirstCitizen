@@ -72,11 +72,11 @@ export const INTERLUDE_FIGURES: Record<string, Figure[]> = {
     { key: 'sejanus', praenomen: 'Lucius', nomen: 'Aelius', cognomen: 'Seianus', born: -20, faction: 'moderates', stats: [10, 10, 18, 12, 8], traits: ['ambitious', 'deceitful'],
       bio: 'A knight from Volsinii, twenty-five, an officer on the staff of the princes, quiet, efficient and liked by everyone who matters.', dies: 31, death: 'strangled in the Tullianum, his body thrown down the Gemonian Stairs', house: { patrician: false, prestige: 5, wealth: 300_000 } },
     { key: 'claudius_e', praenomen: 'Tiberius', nomen: 'Claudius', cognomen: 'Germanicus', born: -10, faction: 'moderates', stats: [9, 2, 8, 11, 18], traits: ['craven', 'honest'],
-      bio: 'Germanicus\' brother, fifteen, lame and stammering, kept out of sight by the family. He is writing a history of the Etruscans.', fate: [['consul', 37]], reign: 41, dies: 54, death: 'of a dish of mushrooms, his wife Agrippina\'s last gift' },
+      bio: 'Germanicus\' brother, fifteen, lame and stammering, kept out of sight by the family. On Livy\'s advice he has begun to write history.', fate: [['consul', 37]], reign: 41, dies: 54, death: 'of a dish of mushrooms, his wife Agrippina\'s last gift' },
   ],
   i_30: [
     { key: 'caligula', praenomen: 'Gaius', nomen: 'Julius', cognomen: 'Caesar', born: 12, faction: 'populares', stats: [12, 6, 14, 6, 10], traits: ['wrathful', 'deceitful'],
-      bio: 'Germanicus\' youngest son, eighteen, raised in his father\'s camps (the soldiers called him Little Boots). Every other member of his family has been exiled or starved.', fate: [['consul', 37]], reign: 37, dies: 41,
+      bio: 'Germanicus\' youngest son, eighteen, raised in his father\'s camps (the soldiers called him Little Boots). His mother and his brother Nero have been sent to island exile, and his brother Drusus is a prisoner on the Palatine.', fate: [['consul', 37]], reign: 37, dies: 41,
       death: 'stabbed by his own Praetorian tribunes in a passage under the Palatine' },
     { key: 'seneca', praenomen: 'Lucius', nomen: 'Annaeus', cognomen: 'Seneca', born: -4, faction: 'moderates', stats: [17, 2, 12, 13, 19], traits: ['stoic', 'greedy'],
       bio: 'A Spaniard from Corduba, thirty-four, back from Egypt with weak lungs and a brilliant tongue. He writes about poverty and owns a great deal.', fate: [['praetor', 50], ['consul', 56]], dies: 65, death: 'on Nero\'s order, opening his veins in a warm bath and dictating to his secretaries to the end', house: { patrician: false, prestige: 5, wealth: 1_500_000 } },
@@ -85,11 +85,11 @@ export const INTERLUDE_FIGURES: Record<string, Figure[]> = {
   ],
   i_50: [
     { key: 'nero_f', praenomen: 'Nero', nomen: 'Claudius', cognomen: 'Caesar', born: 37, faction: 'populares', stats: [11, 2, 12, 6, 14], traits: ['epicurean', 'wrathful', 'charismatic'],
-      bio: 'Agrippina\'s son, adopted by Claudius this year, thirteen going on fourteen, with Seneca for a tutor. He sings.', fate: [['consul', 55]], reign: 54, dies: 68, death: 'by his own hand in a freedman\'s villa outside Rome: "What an artist dies in me"' },
+      bio: 'Agrippina\'s son, adopted by Claudius this year, twelve going on thirteen, with Seneca for a tutor. He sings.', fate: [['consul', 55]], reign: 54, dies: 68, death: 'by his own hand in a freedman\'s villa outside Rome: "What an artist dies in me"' },
   ],
   i_90: [
     { key: 'domitian', praenomen: 'Titus', nomen: 'Flavius', cognomen: 'Domitianus', born: 51, faction: 'moderates', stats: [10, 9, 15, 14, 11], traits: ['wrathful', 'deceitful'],
-      bio: 'Princeps these nine years, efficient, suspicious and increasingly frightened; he walks in a gallery lined with polished stone so he can see who is behind him.', reign: 81, dies: 96, death: 'stabbed in his bedroom by his wife\'s steward, with a dagger hidden in a bandage' },
+      bio: 'Princeps these nine years, efficient, suspicious and increasingly frightened; he walks in a gallery lined with polished stone so he can see who is behind him.', reign: 81, dies: 96, death: 'stabbed in his bedroom by his niece\'s steward, with a dagger hidden in a bandage' },
     { key: 'nerva', praenomen: 'Marcus', nomen: 'Cocceius', cognomen: 'Nerva', born: 30, faction: 'moderates', stats: [12, 4, 13, 11, 12], traits: ['honest', 'craven'],
       bio: 'Sixty, a lawyer\'s grandson who has survived four emperors by being useful and harmless. Consul this year with the Princeps.', held: [['praetor', 65], ['consul', 71], ['consul', 90]], reign: 96, dies: 98, death: 'of a fever after a fit of rage, at sixty-seven' },
     { key: 'trajan_f', praenomen: 'Marcus', nomen: 'Ulpius', cognomen: 'Traianus', born: 53, faction: 'moderates', stats: [9, 18, 10, 14, 9], traits: ['brave', 'veteran', 'ambitious'],
@@ -101,7 +101,7 @@ export const INTERLUDE_FIGURES: Record<string, Figure[]> = {
   ],
   i_150: [
     { key: 'marcus', praenomen: 'Marcus', nomen: 'Aurelius', cognomen: 'Antoninus', born: 121, faction: 'optimates', stats: [14, 10, 8, 14, 19], traits: ['stoic', 'honest'],
-      bio: 'The Princeps\' adopted son and heir, twenty-nine, twice consul, who would rather be a philosopher and keeps a notebook of reproaches to himself.', held: [['quaestor', 139], ['consul', 140], ['consul', 145]], reign: 161, dies: 180, death: 'of the plague in camp on the Danube' },
+      bio: 'The Princeps\' adopted son and heir, twenty-nine, twice consul, who would rather be a philosopher and writes long letters to his old tutor Fronto.', held: [['quaestor', 139], ['consul', 140], ['consul', 145]], reign: 161, dies: 180, death: 'of the plague in camp on the Danube' },
   ],
   i_175: [
     { key: 'commodus', praenomen: 'Lucius', nomen: 'Aurelius', cognomen: 'Commodus', born: 161, faction: 'populares', stats: [8, 9, 7, 4, 5], traits: ['epicurean', 'wrathful'],
@@ -115,7 +115,7 @@ export const INTERLUDE_FIGURES: Record<string, Figure[]> = {
     { key: 'caracalla', praenomen: 'Marcus', nomen: 'Aurelius', cognomen: 'Antoninus', born: 188, faction: 'populares', stats: [7, 13, 12, 6, 5], traits: ['wrathful', 'brave'],
       bio: 'The Princeps\' elder son, seventeen, who hates his brother and wears a Gallic hooded cloak that has given him his nickname.', fate: [['consul', 208]], reign: 211, dies: 217, death: 'stabbed by one of his own guards on the road to Carrhae, when he had stopped by the road to relieve himself' },
     { key: 'ulpian', praenomen: 'Gnaeus', nomen: 'Domitius', cognomen: 'Ulpianus', born: 170, faction: 'optimates', stats: [15, 3, 11, 15, 19], traits: ['honest', 'stoic'],
-      bio: 'A jurist from Tyre, thirty-five, on the council of the prefect Papinian; he is writing a commentary on the praetor\'s edict in eighty-one books.', dies: 228, death: 'murdered in the palace by the Praetorian Guard he commanded', house: { patrician: false, prestige: 5, wealth: 400_000 } },
+      bio: 'A jurist from Tyre, thirty-five, on the council of the prefect Papinian; he writes opinions in a clear, dry Latin that lawyers will copy for centuries.', dies: 228, death: 'murdered in the palace by the Praetorian Guard he commanded', house: { patrician: false, prestige: 5, wealth: 400_000 } },
     { key: 'dio', praenomen: 'Lucius', nomen: 'Cassius', cognomen: 'Dio', born: 155, faction: 'optimates', stats: [14, 6, 9, 12, 18], traits: ['honest'],
       bio: 'A senator from Nicaea, fifty, who has dreamed that the gods want him to write the history of Rome. He has started.', held: [['praetor', 195]], fate: [['consul', 229]], dies: 235, house: { patrician: false, prestige: 15, wealth: 600_000 } },
   ],

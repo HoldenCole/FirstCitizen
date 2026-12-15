@@ -421,7 +421,7 @@ HIST_WARS.push(
       {
         id: 'delay', title: 'The Delayer', at: 3, odds: 0.7, swing: [15, -5],
         news: ['{gov} shadows Hannibal through the hills, never giving battle. Italy bleeds, but Rome endures, and the allies stay loyal.', 'Some of the allies of the south go over to Hannibal; Capua opens its gates.'],
-        scene: 'Endless marches in the hills, shadowing Hannibal\'s army and never fighting it. The men call the general "the Schoolmaster\'s Pupil".',
+        scene: 'Endless marches in the hills, shadowing Hannibal\'s army and never fighting it. The men call the general "Hannibal\'s paedagogus": the slave who trails behind a schoolboy.',
         world: [{ alliesDiscontent: -4 }, { alliesDiscontent: 8 }],
         orders: 'After the disasters, the strategy is to shadow Hannibal and never fight him. The men hate it. The people hate it.',
         choices: [
@@ -496,7 +496,7 @@ HIST_WARS.push(
         news: ['The last Samnite strongholds fall. Italy is one nation of Roman citizens, at a terrible price.', 'The Samnites fight on in their mountains.'],
         scene: 'Mountain villages in Samnium, where the oldest enemies of Rome fight to the last man.',
         world: [{ stability: 3 }, { stability: -2 }],
-        orders: 'Only the Samnites still fight, from the mountains where their ancestors defeated Rome three hundred years ago.',
+        orders: 'Only the Samnites still fight, from the mountains where their ancestors sent a Roman army under the yoke at the Caudine Forks.',
         choices: [
           { label: 'Take the strongholds one by one.', stat: 'martial', diff: 10, good: 'The last Samnite town falls.', bad: 'The mountains swallow your columns.' },
           { label: 'Offer them the same terms as the others.', stat: 'oratory', diff: 10, good: 'Exhausted, they accept.', bad: 'They want nothing from Rome but her ruin.' },
@@ -663,7 +663,7 @@ HIST_WARS.push(
     chapters: [
       {
         id: 'bridge', title: 'The Bridge over the Danube', at: 0, odds: 0.7, swing: [12, -6],
-        news: ['Roman engineers bridge the Danube on twenty stone piers, and the legions march into Dacia.', 'The Danube floods and sweeps away the bridge works.'],
+        news: ['Roman engineers lash boats into bridges across the Danube, and the legions march into Dacia.', 'The Danube floods and sweeps away the bridge works.'],
         scene: 'Twenty stone piers rising out of the Danube, and you hauling timber in the cold water.',
         orders: 'The Princeps wants a permanent stone bridge across the Danube. His architect says it can be done.',
         choices: [

@@ -77,7 +77,7 @@ const KINGDOMS: [string, string, number, number][] = [
   ['Osrhoene', 'King Abgar', -94, 242], ['Iberia', 'King Pharasmanes', 1, 150], ['Armenia', 'King Tiridates', 63, 110], ['Armenia', 'King Tiridates', 287, 330],
   ['Aksum', 'King Ezana', 320, 360], ['Persia', 'the King of Kings Narseh', 293, 302],
 ];
-const GODS = ['Hercules Victor', 'Mars Ultor', 'Fortuna Equestris', 'Juno Regina', 'Castor and Pollux', 'Honos et Virtus', 'Concordia', 'Diana'];
+const GODS = ['Hercules Victor', 'Mars Gradivus', 'Fortuna Equestris', 'Juno Regina', 'Castor and Pollux', 'Honos et Virtus', 'Concordia', 'Diana'];
 const COLONIES = ['Narbo Martius', 'Junonia at Carthage', 'Neptunia at Tarentum', 'Eporedia', 'Scolacium', 'Fabrateria', 'Aquae Sextiae', 'Dertona'];
 
 /** A faction's stance toward a man: their standing with him, mapped to -1..1. */

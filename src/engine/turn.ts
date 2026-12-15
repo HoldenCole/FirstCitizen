@@ -1,5 +1,5 @@
 import { eduCapacity, schoolingMonthly } from './education';
-import { wardMonthly } from './childState';
+import { isWard, wardMonthly } from './childState';
 import { kinYearly } from './kinState';
 import { pruneDead } from './prune';
 import { seatLaterFigures } from './newgame';
@@ -14,9 +14,9 @@ import {
 } from './util';
 import { holdElections, inaugurate } from './elections';
 import { leadershipMonthly, resolveMotion, scheduleMotion, updateSeats } from './senate';
-import { birthTick, educationTick, mortality, playerDies, yearlyHealth } from './family';
+import { birthTick, currentHeir, educationTick, mortality, playerDies, yearlyHealth } from './family';
 import { assignCommand, endCommand, monthlyWars, yearlyWars } from './military';
-import { pickRandomEvent } from './events';
+import { EVENTS, pickRandomEvent } from './events';
 import { absMonth } from './courts';
 import { upkeepPerMonth } from './actions';
 import { npcYearly } from './npc';
@@ -150,7 +150,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   inf = 0;
   const popBase = 10 + rankOf(s, pc) * 3;
   p.popularity = clamp(p.popularity + (popBase - p.popularity) * 0.04, 0, 100);
-  let stressDelta = -3 + (p.money < 0 ? 6 : 0) + (pc.currentOffice ? 2 : 0) + (p.trial ? 5 : 0);
+  let stressDelta = -3 + (p.money < 0 && !isWard(s) ? 6 : 0) // a boy's guardian carries the debts, and the worry + (pc.currentOffice ? 2 : 0) + (p.trial ? 5 : 0);
   for (const t of pc.traits) stressDelta += (TRAITS[t]?.stress ?? 0) * 10;
   if (pc.traits.includes('ambitious') && !pc.currentOffice && rankOf(s, pc) < 4 && age(s, pc) > 25) stressDelta += 1;
   p.stress = clamp(p.stress + stressDelta, 0, 100);
@@ -242,7 +242,9 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   // —— Player mortality (monthly slice) ——
   const cur = player(s);
   if (cur.alive) {
-    const m = mortality(s, cur) / 12 + (cur.health < 15 ? 0.03 : 0);
+    // a healthy young man with no one to carry on the house is spared most sudden deaths: an early game over by bad luck alone teaches nothing
+    const spared = age(s, cur) < 40 && cur.health >= 40 && !currentHeir(s) ? 0.3 : 1;
+    const m = (mortality(s, cur) / 12) * spared + (cur.health < 15 ? 0.03 : 0);
     if (rand(s) < m) playerDies(s, cur.health < 30 ? 'after a long illness' : 'suddenly');
   }
   if (s.gameOver) return report;
@@ -278,6 +280,15 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
 
   // —— New month: schedule Senate business, reset actions ——
   scheduleMotion(s);
+  // a fresh motion brings the men who want it to fail (the random roll above comes before the Senate's business is set)
+  if (s.senate.motion && !s.pending.length && rand(s) < 0.06) {
+    const b = EVENTS.bribe_offer;
+    const last = s.flags.ev_bribe_offer;
+    if (b.weight!(s) > 0 && !(s.player.soldier || pc.exiled || isWard(s)) && (last === undefined || absMonth(s) - last >= (b.cooldown ?? 6))) {
+      s.flags.ev_bribe_offer = absMonth(s);
+      s.pending.push({ eventId: 'bribe_offer', ctx: {} });
+    }
+  }
   p.actionsLeft = 3 - (s.flags.lostActions ?? 0) + (s.difficulty === 'easy' ? 1 : 0);
   delete s.flags.lostActions;
   if (p.stress > 90) p.actionsLeft = Math.min(p.actionsLeft, 2);

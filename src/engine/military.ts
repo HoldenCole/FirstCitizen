@@ -154,7 +154,7 @@ export function giveCommand(s: GameState, rank: 'praetor' | 'consul', provId: st
   const title = opts.imperial ? 'legate of the Princeps' : rank === 'consul' ? 'proconsul' : 'propraetor';
   log(s, `You go out as ${title} to govern ${PROVINCES[provId].name}.`, 'war');
   if (!s.pending.some((e) => e.eventId === 'governor_arrival' && e.ctx.province === provId)) s.pending.push({ eventId: 'governor_arrival', ctx: { province: provId } });
-  return `You set out as ${title} of ${PROVINCES[provId].name} with ${legions} legions${staff.length ? `, taking ${staff.map((p) => shortName(p)).join(' and ')} as your legate${staff.length > 1 ? 's' : ''}` : ''}.${war ? ` War with ${war.name} awaits.` : ' The province is quiet: there is money to be made, honestly or otherwise.'} While abroad you cannot attend the Senate or canvass in Rome.`;
+  return `You set out as ${title} of ${PROVINCES[provId].name} with ${legions} legion${legions === 1 ? '' : 's'}${staff.length ? `, taking ${staff.map((p) => shortName(p)).join(' and ')} as your legate${staff.length > 1 ? 's' : ''}` : ''}.${war ? ` War with ${war.name} awaits.` : ' The province is quiet: there is money to be made, honestly or otherwise.'} While abroad you cannot attend the Senate or canvass in Rome.`;
 }
 
 export function endCommand(s: GameState): void {
@@ -217,7 +217,7 @@ export function fightBattle(s: GameState, tactic: Tactic): { won: boolean; text:
     let extra = '';
     if (!cmd.imperatorSalute && (tactic === 'aggressive' || war.severity >= 2) && chance(s, 0.6)) {
       cmd.imperatorSalute = true;
-      extra = ' On the field the legions hail you "Imperator!" ' + addTrait(s, 'imperator') + '.';
+      extra = ' On the field the legions hail you "Imperator!"' + (pc.traits.includes('imperator') ? '' : ` ${addTrait(s, 'imperator')}.`);
       pc.dignitas += 15;
     }
     if (!pc.traits.includes('veteran')) addTrait(s, 'veteran');

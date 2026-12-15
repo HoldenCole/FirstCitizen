@@ -5,7 +5,7 @@ import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { chance, clamp } from './rng';
-import { addOpinion, addStanding, age, hasHeld, log, player, shortName, stat, yearLabel } from './util';
+import { addOpinion, age, hasHeld, log, player, shortName, stat, yearLabel } from './util';
 import { highestTitle } from './family';
 import { absMonth } from './courts';
 import { giveCommand } from './military';
@@ -44,7 +44,7 @@ function name(s: GameState, p: Person, warId?: string): string {
   const war = s.world.wars.find((w) => w.id === warId);
   const parts: string[] = [];
   if (p.id !== s.playerId) {
-    if (war) { war.progress += 20; parts.push(`${war.name}: the war turns (+20)`); }
+    if (war) { war.progress += 20; parts.push(`The war against ${war.name} turns (+20)`); }
     s.world.stability = clamp(s.world.stability + 5, 0, 100);
     s.world.plebUnrest = clamp(s.world.plebUnrest - 5, 0, 100);
     parts.push('Stability +5', 'Plebeian unrest −5');
@@ -110,7 +110,7 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Back the obvious man.', labelFn: (s) => { const b = bestDictator(s); return b ? `Back ${shortName(b)} for dictator.` : 'Back the ablest consular.'; },
         hint: () => 'He will remember it; optimates +3',
-        effect: (s, c) => { const b = bestDictator(s); if (!b) return 'No one can be found.'; addOpinion(b, 10); addStanding(s, 'optimates', 3); return fx.join(name(s, b, String(c.war || '')), `${shortName(b)}'s opinion +10`, fx.standing(s, 'optimates', 0)); } },
+        effect: (s, c) => { const b = bestDictator(s); if (!b) return 'No one can be found.'; addOpinion(b, 10); return fx.join(name(s, b, String(c.war || '')), `${shortName(b)}'s opinion +10`, fx.standing(s, 'optimates', 3)); } },
       { label: 'Put yourself forward.', hint: (s) => `${Math.round(selfDictatorOdds(s) * 100)}% to be named. Fail, and you look like a man who wanted a crown (dignitas −15)`,
         blocked: (s) => (!hasHeld(player(s), 'consul') ? 'Only a consular can be named dictator.' : null),
         effect: (s, c) => (chance(s, selfDictatorOdds(s)) ? fx.join('The consul names you dictator, at night and in silence, as the custom is', name(s, player(s), String(c.war || '')), fx.dignitas(s, 20), fx.influence(s, 20)) : fx.join('The House names another man and remembers your ambition', fx.dignitas(s, -15), (() => { const b = bestDictator(s); return b ? name(s, b, String(c.war || '')) : ''; })())) },

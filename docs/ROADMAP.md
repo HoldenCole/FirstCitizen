@@ -139,6 +139,13 @@ You play one man, and the game is the web of people around him: kin, in-laws, fr
 - [x] Orders from the map: click the seat of government, a town, your legions, the enemy, a siege or your post to see the real actions that belong there, with cost, odds and why one is closed; click an estate to repair, improve or sell. The map stays open under the result, so you keep your place
 - [x] Your marks on the map: the battles you fought (where on the line of the war, won or lost; the engine now records them), the works your house built, your campaign's march into enemy country and your siege, and a card for your house's history in the province
 
+
+## Phase 21 — Audit by playthrough
+- [x] Bot and browser playthroughs that log everything the player reads: fixed broken wording, wasted actions (a closed choice now costs nothing), a bribe event that could never fire, wards dying of debt stress, and early heirless deaths by luck alone
+- [x] Events tied to their era (philosopher, veterans, Asian tax-farmers, Vestals, circus factions, the Ten or the Fifteen, martyrs' tombs) and a pass of historical fixes from a review of the data
+- [x] Less repetition: festivals less often and different each year, fevers by season, merchants' cargoes by age, a month at your post by kind of post (wordings chosen by the date, not the RNG)
+- [ ] Simple action results as toasts instead of a window each time
+
 ## Phase 6 — Polish and replayability
 - [x] Honours of the house (17 achievements)
 - [ ] A legacy hall of ancestors (the *imagines* in your atrium) and score history across games
