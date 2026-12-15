@@ -22,6 +22,7 @@ import { ElectionBoard, TriumphScene } from './scenes';
 import { Decisions, newDecisions } from './decisions';
 import { TooltipLayer } from './floating';
 import { CheatMenu } from './cheats';
+import { SettingsWindow } from './settings';
 import { Tutorial, startTutorial, tutorialActive, tutorialSeen } from './tutorial';
 import { cheatsUsed } from '../engine/cheats';
 import { CharacterWindow } from './character';
@@ -49,7 +50,12 @@ export function App() {
     <>
       {g ? <GameScreen s={g} /> : <TitleScreen />}
       <TooltipLayer />
-      <div class="toasts">{st.toasts.map((t) => <div class="toast" key={t.id}>{t.text}</div>)}</div>
+      <div class={`toasts at-${st.prefs.notePlace}`}>{st.toasts.map((t) => (
+        <div class={`toast ${t.title ? 'note' : ''}`} key={t.id} onClick={() => st.dismiss(t.id)} title="Click to dismiss">
+          {t.title && <b class="toast-title">{t.title}</b>}
+          {t.text}
+        </div>
+      ))}</div>
     </>
   );
 }
@@ -203,6 +209,7 @@ function GameScreen({ s }: { s: GameState }) {
   const p = s.player;
   const pc = player(s);
   const [menu, setMenu] = useState(false);
+  const [resultPrefs, setResultPrefs] = useState(false);
   cleanPending(s);
   const pending = s.pending[0];
   const doEnd = () => {
@@ -269,10 +276,12 @@ function GameScreen({ s }: { s: GameState }) {
           <h2>{st.lastResult.title}</h2>
           <div class="result">{st.lastResult.text}</div>
           <div style={{ textAlign: 'center' }}><button class="btn primary" onClick={() => { st.lastResult = undefined; st.emit(); }}>Continue</button></div>
+          <div class="result-foot"><button class="linkish small" onClick={() => { st.lastResult = undefined; setResultPrefs(true); st.emit(); }}>⚙ Show results as notes, or not at all</button></div>
         </Modal>
       )}
       {s.gameOver && <GameOver s={s} />}
       {menu && <GameMenu s={s} onClose={() => setMenu(false)} />}
+      {resultPrefs && <SettingsWindow onClose={() => setResultPrefs(false)} />}
       <Tutorial s={s} />
     </div>
   );
@@ -312,7 +321,7 @@ function EventModal({ s }: { s: GameState }) {
             <button class="btn opt" disabled={!!why} key={i} onClick={() => {
               const title = ev.title(s, pe.ctx);
               const text = resolveEvent(s, i);
-              if (text) store.lastResult = { title, text };
+              store.report(title, text, 'event');
               setResult(null);
               store.commit();
             }}>
@@ -347,7 +356,9 @@ function GameOver({ s }: { s: GameState }) {
 function GameMenu({ s, onClose }: { s: GameState; onClose: () => void }) {
   const [code, setCode] = useState('');
   const [cheats, setCheats] = useState(false);
+  const [settings, setSettings] = useState(false);
   if (cheats) return <CheatMenu s={s} onClose={() => { setCheats(false); onClose(); }} />;
+  if (settings) return <SettingsWindow onClose={() => setSettings(false)} />;
   return (
     <Modal onClose={onClose}>
       <h2>Menu</h2>
@@ -355,6 +366,7 @@ function GameMenu({ s, onClose }: { s: GameState; onClose: () => void }) {
         <button class="btn" onClick={() => setCode(exportSave(s))}>Export save code</button>
         {code && <textarea readOnly value={code} style={{ width: '100%', height: 90, fontSize: 11 }} onFocus={(e) => (e.target as HTMLTextAreaElement).select()} />}
         <ImportButton />
+        <button class="btn" onClick={() => setSettings(true)}>Notifications</button>
         <button class="btn" onClick={() => { store.setTab('help'); onClose(); }}>How to play</button>
         <button class="btn" onClick={() => { startTutorial(); onClose(); }}>Tutorial</button>
         <button class="btn" onClick={() => setCheats(true)}>Cheats{cheatsUsed(s) ? ` (used ${cheatsUsed(s)})` : ''}</button>

@@ -500,3 +500,21 @@ body:has(.fpop) .tutorial { display: none; }
 .pm-prop-btns { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
 .pm-proprow { cursor: pointer; }
 .pm-proprow:hover td, .pm-proprow.on td { background: rgba(217,180,90,.18); }
+
+/* notes and notifications (ui/settings.tsx) */
+.toasts.at-top-right { bottom: auto; top: 64px; }
+.toasts.at-bottom-left { right: auto; left: 14px; }
+.toasts.at-top-center { bottom: auto; top: 64px; right: auto; left: 50%; transform: translateX(-50%); }
+.toast { pointer-events: auto; cursor: pointer; white-space: pre-line; }
+.toast.note { border-left-color: #b98a3a; }
+.toast-title { display: block; color: #e8c877; font-family: var(--serif, inherit); margin-bottom: 2px; }
+.set-presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 12px; }
+.set-table { width: 100%; border-collapse: collapse; }
+.set-table th { text-align: left; font-weight: 600; padding: 8px 10px 8px 0; vertical-align: top; width: 46%; }
+.set-table td { padding: 8px 0; vertical-align: top; }
+.set-table tr + tr { border-top: 1px solid rgba(120, 90, 50, .18); }
+.seg { display: flex; flex-wrap: wrap; gap: 4px; }
+.seg.off { opacity: .45; }
+.result-foot { text-align: center; margin-top: 10px; }
+.linkish { background: none; border: none; padding: 0; color: #8a6a3a; text-decoration: underline dotted; cursor: pointer; font: inherit; }
+.linkish:hover { color: #5a3e1a; }

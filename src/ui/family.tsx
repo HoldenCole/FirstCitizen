@@ -122,7 +122,7 @@ export function Family({ s }: { s: GameState }) {
           <div class="picker-list">
             {adoptionCandidates(s).length === 0 && <p class="muted">No house likes you enough to give you a son. Improve your relations first.</p>}
             {adoptionCandidates(s).map((p) => (
-              <button class="btn" key={p.id} onClick={() => { spend(); store.lastResult = { title: 'Adoption', text: adopt(s, p.id) }; setAdopting(false); store.commit(); }}>
+              <button class="btn" key={p.id} onClick={() => { spend(); store.report('Adoption', adopt(s, p.id)); setAdopting(false); store.commit(); }}>
                 <span>{fullName(p)}, {age(s, p)}</span><span class="small muted">{STAT_KEYS.map((k) => `${STAT_NAMES[k].slice(0, 3)} ${stat(p, k)}`).join(' · ')}</span>
               </button>
             ))}
@@ -208,7 +208,7 @@ function MatchModal({ s, forId, onClose, spend }: { s: GameState; forId: string;
               <td><button class="btn small primary" disabled={s.player.actionsLeft < 1} onClick={() => {
                 spend();
                 const r = proposeMarriage(s, forId, m.person.id);
-                store.lastResult = { title: r.ok ? 'Betrothal agreed' : 'Proposal declined', text: r.text };
+                store.report(r.ok ? 'Betrothal agreed' : 'Proposal declined', r.text, 'result', true);
                 onClose();
                 store.commit();
               }}>Propose</button></td>

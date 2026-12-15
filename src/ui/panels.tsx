@@ -243,7 +243,7 @@ const CATS: { id: ActionCategory; name: string; latin: string }[] = [
 
 export function runAction(s: GameState, a: ActionDef, arg?: string) {
   const text = performAction(s, a.id, arg);
-  store.lastResult = { title: a.name, text };
+  store.report(a.name, text);
   store.commit();
 }
 

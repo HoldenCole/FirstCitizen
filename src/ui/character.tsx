@@ -68,7 +68,7 @@ function interactions(s: GameState, p: Person): { name: string; why: string | nu
     const o = optionFor(d.arg);
     if (!o) continue;
     const why = decisionBlocked(s, d) ?? o.disabled ?? null;
-    out.push({ name: `${d.name} (decision)`, why, odds: d.odds?.(s, o.value), run: () => { store.closePerson(); store.lastResult = { title: d.name, text: takeDecision(s, d.id, o.value) }; store.commit(); } });
+    out.push({ name: `${d.name} (decision)`, why, odds: d.odds?.(s, o.value), run: () => { store.closePerson(); store.report(d.name, takeDecision(s, d.id, o.value)); store.commit(); } });
   }
   return out;
 }
