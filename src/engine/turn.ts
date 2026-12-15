@@ -62,7 +62,7 @@ export function propertyCapacity(s: GameState): number {
   return cap + capacityBonus(s) + eduCapacity(s);
 }
 
-const DISASTERS: Record<string, string> = { insula: 'fire', ship: 'storm', vineyard: 'blight', olive: 'frost', bakery: 'fire', baths: 'the furnace explodes', ludus: 'a breakout', horrea: 'flood', mine: 'a collapse', brickworks: 'a kiln collapses' };
+const DISASTERS: Record<string, string> = { insula: 'fire', ship: 'storm', vineyard: 'blight', olive: 'frost', bakery: 'fire', baths: 'the furnace explodes', ludus: 'a breakout', horrea: 'flood', mine: 'a collapse', brickworks: 'a kiln collapses', workshop: 'a fire in the potters\' kilns', farm: 'drought', villa: 'a winter storm off the bay', domus: 'a fire next door', latifundium: 'the slaves run off' };
 
 /** Monthly finances. Returns income/upkeep for the report. */
 export function economy(s: GameState): MonthReport {
@@ -150,7 +150,8 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   inf = 0;
   const popBase = 10 + rankOf(s, pc) * 3;
   p.popularity = clamp(p.popularity + (popBase - p.popularity) * 0.04, 0, 100);
-  let stressDelta = -3 + (p.money < 0 && !isWard(s) ? 6 : 0) // a boy's guardian carries the debts, and the worry + (pc.currentOffice ? 2 : 0) + (p.trial ? 5 : 0);
+  // a boy's guardian carries the debts, and the worry
+  let stressDelta = -3 + (p.money < 0 && !isWard(s) ? 6 : 0) + (pc.currentOffice ? 2 : 0) + (p.trial ? 5 : 0);
   for (const t of pc.traits) stressDelta += (TRAITS[t]?.stress ?? 0) * 10;
   if (pc.traits.includes('ambitious') && !pc.currentOffice && rankOf(s, pc) < 4 && age(s, pc) > 25) stressDelta += 1;
   p.stress = clamp(p.stress + stressDelta, 0, 100);
@@ -284,7 +285,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   if (s.senate.motion && !s.pending.length && rand(s) < 0.06) {
     const b = EVENTS.bribe_offer;
     const last = s.flags.ev_bribe_offer;
-    if (b.weight!(s) > 0 && !(s.player.soldier || pc.exiled || isWard(s)) && (last === undefined || absMonth(s) - last >= (b.cooldown ?? 6))) {
+    if (b.weight!(s) > 0 && !(s.player.soldier || player(s).exiled || isWard(s)) && (last === undefined || absMonth(s) - last >= (b.cooldown ?? 6))) {
       s.flags.ev_bribe_offer = absMonth(s);
       s.pending.push({ eventId: 'bribe_offer', ctx: {} });
     }

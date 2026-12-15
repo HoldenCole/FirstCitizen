@@ -117,7 +117,7 @@ export function religionMonthly(s: GameState): void {
 const EV: Record<string, EventDef> = {
   prodigy: {
     id: 'prodigy', image: '⚡', title: () => 'Prodigies Reported to the Senate',
-    text: (s, c) => `The consul reads the list to the Senate: ${c.text}\n\nThe peace between Rome and her gods (${Math.round(rel(s).pax)}) is a matter of state. The pontiffs propose a full expiation: forty days of sacrifices, a lectisternium, a public supplication. The treasury would bear it.${collegeOf(s) === 'xvvir' ? '\n\nAs one of ${sibylKeepers(s.year).few}, you could propose that the Sibylline Books be consulted, and read the oracle yourself.' : ''}`,
+    text: (s, c) => `The consul reads the list to the Senate: ${c.text}\n\nThe peace between Rome and her gods (${Math.round(rel(s).pax)}) is a matter of state. The pontiffs propose a full expiation: forty days of sacrifices, a lectisternium, a public supplication. The treasury would bear it.${collegeOf(s) === 'xvvir' ? `\n\nAs one of ${sibylKeepers(s.year).few}, you could propose that the Sibylline Books be consulted, and read the oracle yourself.` : ''}`,
     options: [
       { label: 'Speak for the full expiation.', hint: () => 'Treasury −300,000; peace with the gods +12; pietas +4; optimates +2', effect: (s) => { s.world.treasury -= 300_000; return fx.join('Treasury −300,000', pax(s, 12), pietas(s, 4), fx.standing(s, 'optimates', 2)); } },
       { label: 'A modest sacrifice will do.', hint: () => 'Treasury −60,000; peace with the gods +4', effect: (s) => { s.world.treasury -= 60_000; return fx.join('Treasury −60,000', pax(s, 4)); } },

@@ -195,6 +195,10 @@ export function nextGoals(s: GameState): string[] {
     : 'You are not a Roman citizen, so you cannot stand for office. Petition for the citizenship (Actions, Self) with a great patron behind you.');
   if (p.staffPost) out.push(`You serve abroad as ${p.staffPost.role} in ${PROVINCES[p.staffPost.province]?.name}. Serve the governor well; you return in January.`);
   if (pc.exiled) out.push(`You are in exile${s.flags.exileUntil !== undefined ? ` until ${yearLabel(s.flags.exileUntil)} at the earliest` : ''}: no office, no Senate, no Forum. Friends in Rome can work for your recall; the Decisions tab has what an exile may still do.`);
+  // the road leads upward: an office below the highest you have held is not advice (a former aedile does not need the military tribunate)
+  const rung = (o: string) => ELECTED_OFFICES.indexOf(o);
+  const top = Math.min(...ELECTED_OFFICES.filter((o) => hasHeld(pc, o)).map(rung), 99);
+  const onward = (o: string) => rung(o) <= top || (!hasHeld(pc, o) && o !== 'military_tribune' && top > rung('aedile'));
   const curb = s.laws.find((l) => l.id === 'lex_tribunicia_limit');
   if (curb && (lastHeld(pc, 'tribune_plebs') ?? -9999) >= curb.enactedYear) out.push('As a former tribune you are barred from every higher office by the Lex de Tribunicia Potestate: your road through the magistracies is closed unless the law is repealed. Influence, wealth, the courts, your heirs and the Decisions tab are still open to you.');
   const curbBites = !!curb && !hasHeld(pc, 'tribune_plebs');
@@ -204,11 +208,16 @@ export function nextGoals(s: GameState): string[] {
   if (p.candidacy) out.push(`You are standing for ${OFFICES[p.candidacy.office].name}. Election in ${monthsFor(s.year)[ELECTION_MONTH]} — canvass, win endorsements, maybe spread some silver. Win chance ≈ ${pct(winChance(s, p.candidacy.office))}.`);
   else if (s.month <= DECLARE_BY_MONTH && !pc.exiled && !p.command) {
     // the tribunate under Sulla's law closes the road: never suggest it to a man who means to rise
-    const el = ELECTED_OFFICES.filter((o) => eligibility(s, pc, o).ok && !(o === 'tribune_plebs' && curbBites));
+    const el = ELECTED_OFFICES.filter((o) => eligibility(s, pc, o).ok && !(o === 'tribune_plebs' && curbBites) && onward(o));
     if (el.length) out.push(`You may declare candidacy for ${el.map((o) => OFFICES[o].name).join(', ')} (Career page) before ${monthsFor(s.year)[DECLARE_BY_MONTH + 1]}.`);
   } else if (!pc.exiled && !p.command && !elect) {
-    const next = ELECTED_OFFICES.filter((o) => eligibility(s, pc, o, s.year + 1).ok && !(o === 'tribune_plebs' && curbBites));
+    const next = ELECTED_OFFICES.filter((o) => eligibility(s, pc, o, s.year + 1).ok && !(o === 'tribune_plebs' && curbBites) && onward(o));
     if (next.length) out.push(`Next year you may stand for ${next.map((o) => OFFICES[o].name).join(', ')}. Declare on the Career page between ${monthsFor(s.year)[0]} and ${monthsFor(s.year)[DECLARE_BY_MONTH]}; build dignitas and clients meanwhile.`);
+  }
+  // nothing to stand for yet: say what the next rung is and when
+  if (!p.candidacy && !elect && !pc.exiled && !out.some((x) => x.startsWith('You may declare') || x.startsWith('Next year you may'))) {
+    const step = [...ELECTED_OFFICES].reverse().find((o) => !hasHeld(pc, o) && onward(o) && !(o === 'tribune_plebs' && (curbBites || s.families[s.playerFamilyId].patrician)) && OFFICES[o].requires.every((r) => hasHeld(pc, r)));
+    if (step && OFFICES[step].minAge > a) out.push(`Your next rung is ${OFFICES[step].name}, from the age of ${OFFICES[step].minAge} (in ${OFFICES[step].minAge - a} year${OFFICES[step].minAge - a === 1 ? '' : 's'}). Build dignitas, clients and friends meanwhile.`);
   }
   if (pc.senator && s.senate.motion && p.inRome) out.push(`The Senate is debating "${s.senate.motion.title}". Speak and vote on the Senate page.`);
   if (!pc.spouseId && a >= 18) out.push('You are unmarried. A good marriage brings a dowry, an alliance and heirs (Family page).');
