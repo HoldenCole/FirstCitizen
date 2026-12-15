@@ -31,9 +31,10 @@ function bioFresh(s: GameState, key: string): boolean {
 
 /** Later on, say what the man has actually done in this game. */
 function lateLine(s: GameState, p: Person): string {
-  if (!p.alive) return p.deathYear !== undefined ? `Dead since ${yearLabel(p.deathYear)}.` : 'Dead.';
   const held = [...new Set(p.offices.map((o) => o.office))].filter((o) => OFFICES[o]).map((o) => OFFICES[o].name.toLowerCase());
   const consulships = p.offices.filter((o) => o.office === 'consul').length;
+  // the date of death is in the column beside: say what he did
+  if (!p.alive) return held.length ? `Was ${consulships > 1 ? `${consulships} times consul` : held[held.length - 1]}.` : 'Held no office.';
   return `${factionName(s, p.faction)}${held.length ? `; ${consulships > 1 ? `${consulships} times consul` : `has been ${held[held.length - 1]}`}` : '; no office yet'}${p.exiled ? '; in exile' : ''}.`;
 }
 

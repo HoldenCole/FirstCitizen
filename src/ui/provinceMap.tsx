@@ -188,6 +188,10 @@ function useZoom(base: Box): Zoom {
   const dragged = useRef(false);
   const off = useRef<() => void>(() => undefined);
   useEffect(() => () => off.current(), []);
+  // the frame changes (a war begins or ends while the map is open): start again from the whole map
+  const baseKey = base.join(',');
+  const firstBase = useRef(baseKey);
+  useEffect(() => { if (firstBase.current !== baseKey) { firstBase.current = baseKey; setView(base); } }, [baseKey]);
   const fit = (v: Box): Box => {
     const w = Math.min(base[2], Math.max(base[2] / 3, v[2])), h = w / ASPECT;
     return [Math.min(base[0] + base[2] - w, Math.max(base[0], v[0])), Math.min(base[1] + base[3] - h, Math.max(base[1], v[1])), w, h];
@@ -201,6 +205,7 @@ function useZoom(base: Box): Zoom {
   const onWheel = (e: WheelEvent) => { e.preventDefault(); const [fx, fy] = frac(e); zoomAt(e.deltaY > 0 ? 1.2 : 1 / 1.2, fx, fy); };
   const onMouseDown = (e: MouseEvent) => {
     if (e.button !== 0) return;
+    dragged.current = false;
     drag.current = { x: e.clientX, y: e.clientY, v: view, moved: false };
     let raf = 0, last: MouseEvent | undefined;
     const move = (ev: MouseEvent) => {
@@ -218,7 +223,13 @@ function useZoom(base: Box): Zoom {
         setView(fit([dd.v[0] - ((last.clientX - dd.x) / r.width) * dd.v[2], dd.v[1] - ((last.clientY - dd.y) / r.height) * dd.v[3], dd.v[2], dd.v[3]]));
       });
     };
-    const up = () => { dragged.current = !!drag.current?.moved; drag.current = null; off.current(); };
+    const up = () => {
+      dragged.current = !!drag.current?.moved;
+      drag.current = null;
+      off.current();
+      // released outside the map, no click comes to clear it: do it after this event
+      setTimeout(() => { dragged.current = false; }, 0);
+    };
     off.current = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); off.current = () => undefined; };
     window.addEventListener('mousemove', move);
     window.addEventListener('mouseup', up);
@@ -452,7 +463,7 @@ const TOWN_ORDERS = ['hold_assizes', 'provincial_works'];
 const ARMY_ORDERS = ['give_battle', 'campaign_march', 'campaign_forage', 'campaign_siege', 'winter_quarters', 'drill', 'levy_auxiliaries', 'take_auspices'];
 const FOE_ORDERS = ['give_battle', 'campaign_march', 'campaign_siege', 'campaign_forage'];
 
-type Sel = { kind: 'place' | 'battle' | 'work'; i: number } | { kind: 'army' | 'winter' | 'front' | 'foe' | 'raid' | 'house' | 'ranks' | 'siege' };
+type Sel = { kind: 'place' | 'battle' | 'work'; i: number; id?: string } | { kind: 'army' | 'winter' | 'front' | 'foe' | 'raid' | 'house' | 'ranks' | 'siege' };
 const sameSel = (a: Sel | undefined, b: Sel): boolean => !!a && a.kind === b.kind && ('i' in a ? a.i : -1) === ('i' in b ? b.i : -1);
 
 // ———————————————————— a province ————————————————————
@@ -477,7 +488,10 @@ function ProvinceMap({ s, id }: { s: GameState; id: string }) {
   const z = useZoom(base);
   if (!def || !d) return null;
   const { view, k } = z;
-  const pick = (x: Sel) => () => setSel(sameSel(sel, x) ? undefined : x);
+  // a selection by index remembers what it pointed at, so that a list that changes under it (a battle dropped, a town founded) does not move it
+  const identOf = (x: Sel): string | undefined => (x.kind === 'place' ? places[x.i]?.name : x.kind === 'battle' ? (b => b && `${b.year} ${b.enemy} ${b.won}`)(battles[x.i]) : x.kind === 'work' ? works[x.i]?.name : undefined);
+  const still = (x: Sel & { i: number; id?: string }) => identOf(x) === x.id;
+  const pick = (x: Sel) => () => setSel(sameSel(sel, x) ? undefined : 'i' in x ? { ...x, id: identOf(x) } : x);
   const places = d.places.filter((p) => live(p, year));
   const cmd = s.player.command?.province === id ? s.player.command : undefined;
   const war = s.world.wars.find((w) => w.province === id);
@@ -582,7 +596,7 @@ function ProvinceMap({ s, id }: { s: GameState; id: string }) {
 
   // the selected card
   let selBody: TipBody | undefined, selOrders: string[] | undefined;
-  if (sel?.kind === 'place' && places[sel.i]) {
+  if (sel?.kind === 'place' && places[sel.i] && still(sel)) {
     const p = places[sel.i];
     selBody = placeTip(p, sel.i);
     selOrders = p === capital ? (cmd ? SEAT_ORDERS : staff ? ['staff_duty'] : undefined) : cmd ? TOWN_ORDERS : undefined;
@@ -593,8 +607,8 @@ function ProvinceMap({ s, id }: { s: GameState; id: string }) {
   else if (sel?.kind === 'house') { selBody = houseTip; selOrders = cmd ? SEAT_ORDERS : staff ? ['staff_duty'] : undefined; }
   else if (sel?.kind === 'ranks') { selBody = ranksTip; selOrders = soldier ? ACTIONS.filter((a) => a.category === 'camp').map((a) => a.id) : staff ? ['staff_duty'] : undefined; }
   else if (sel?.kind === 'raid') selBody = raidTip;
-  else if (sel?.kind === 'battle' && battles[sel.i]) selBody = battleTip(sel.i);
-  else if (sel?.kind === 'work' && works[sel.i]) selBody = workTip(sel.i);
+  else if (sel?.kind === 'battle' && battles[sel.i] && still(sel)) selBody = battleTip(sel.i);
+  else if (sel?.kind === 'work' && works[sel.i] && still(sel)) selBody = workTip(sel.i);
 
   const ourWorks = works.filter((w) => w.by === nomen);
   const won = battles.filter((b) => b.won).length;

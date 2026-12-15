@@ -33,8 +33,10 @@ function tryAct(s: GameState, id: string, arg?: string): boolean {
     if (!opts.length) return false;
     arg = opts[0].value;
   }
+  // a refused choice (closed or no longer offered) costs nothing: count it as not done, so the plan moves on
+  const before = s.player.actionsLeft;
   performAction(s, id, arg);
-  return true;
+  return s.player.actionsLeft < before || !!s.gameOver;
 }
 
 function handleEvents(s: GameState, persona: Persona): void {
