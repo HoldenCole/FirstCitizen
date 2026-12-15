@@ -8,6 +8,7 @@ import { addOpinion, addRelation, age, hasHeld, log, player, shortName, stat, ST
 import { byFamily } from './util';
 import { OFFICES } from '../data/offices';
 import * as fx from './effects';
+import { isWard } from './childState';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 
@@ -84,7 +85,8 @@ export function feudMonthly(s: GameState): void {
     }
     // the rival house schemes
     if (rand(s) < 0.07 && !s.pending.length) {
-      const opts: string[] = ['feud_clients', 'feud_informer', 'feud_dinner'];
+      // a boy's enemies poach his clients; the dinner-table and the informer wait until he is a man
+      const opts: string[] = isWard(s) ? ['feud_clients'] : ['feud_clients', 'feud_informer', 'feud_dinner'];
       if (s.player.candidacy && s.month < 6) opts.push('feud_candidate', 'feud_candidate');
       if (s.senate.motion?.proposerId === s.playerId) opts.push('feud_bill', 'feud_bill');
       if (player(s).spouseId) opts.push('feud_rumour');

@@ -3,7 +3,7 @@ import type { Faction, GameState, StatKey } from './types';
 import { TRAITS } from '../data/traits';
 import { DECORATIONS } from '../data/histwars';
 import { clamp, rand } from './rng';
-import { addStanding, fmtMoney, player, STAT_NAMES, stat } from './util';
+import { addStanding, fmtMoney, player, sgn, STAT_NAMES, stat } from './util';
 
 // Small effect helpers that also return a human-readable fragment, so that every
 // choice can tell the player exactly what happened ("+5 Popularity, −2,000 denarii").
@@ -16,13 +16,13 @@ export function popularity(s: GameState, d: number): string {
   const before = s.player.popularity;
   s.player.popularity = clamp(s.player.popularity + d, 0, 100);
   const real = Math.round(s.player.popularity - before);
-  return `${real >= 0 ? '+' : ''}${real} Popularity`;
+  return `${sgn(real)} Popularity`;
 }
 /** "+3 Dignitas", reporting the change that really happened (a value at its limit does not move). */
 function delta(real: number, asked: number, name: string): string {
   if (real === 0 && asked === 0) return ''; // nothing asked, nothing to say (no "+0 Stress")
   if (real === 0 && asked !== 0) return asked < 0 ? `${name} can fall no lower` : `${name} can rise no higher`;
-  return `${real >= 0 ? '+' : ''}${real} ${name}`;
+  return `${sgn(real)} ${name}`;
 }
 export function dignitas(s: GameState, d: number): string {
   const pc = player(s);
@@ -40,6 +40,7 @@ export function stress(s: GameState, d: number): string {
   if (d > 0 && stressFactor(s) < 1) d = Math.max(1, Math.round(d * stressFactor(s))); // a Stoic minds less (engine/education.ts)
   s.player.stress = clamp(s.player.stress + d, 0, 100);
   const real = Math.round(s.player.stress - before);
+  if (real === 0 && d < 0) return ''; // calm already: nothing to say
   if (real === 0 && d !== 0) return `Stress already ${Math.round(s.player.stress)}`;
   return delta(real, d, 'Stress');
 }
@@ -58,7 +59,7 @@ export function standing(s: GameState, f: Faction, d: number): string {
   addStanding(s, f, d);
   // the names match senate.ts factionName (kept here to avoid an import cycle)
   const name = (s.era === 'principate' ? { optimates: 'Traditionalists', populares: 'Courtiers', moderates: 'Moderates' } : { optimates: 'Optimates', populares: 'Populares', moderates: 'Moderates' })[f];
-  return `${d >= 0 ? '+' : ''}${d} standing with the ${name}`;
+  return `${sgn(d)} standing with the ${name}`;
 }
 export function improve(s: GameState, k: StatKey, n = 1): string {
   const pc = player(s);
@@ -113,4 +114,17 @@ export function decorate(s: GameState, id: string, why: string): string {
   list.push(id);
   s.player.houseHistory.push(`${y}: ${pc.praenomen} ${pc.nomen} won the ${d.latin} ${why}.`);
   return `You are awarded the ${d.name} (${d.latin}). ${dignitas(s, d.dignitas)}`;
+}
+
+/** Clean the seams a result leaves when one of its parts says nothing: ", ." and " ," and doubled stops or spaces. */
+export function tidy(text: string): string {
+  return text
+    .replace(/[ \t]+([.,;:!?])/g, '$1')
+    .replace(/([.,;:])(?:\s*[,;])+/g, '$1')
+    .replace(/,(\s*[.!?])/g, '$1')
+    .replace(/([!?])\s*\./g, '$1')
+    .replace(/(^|[^.])\.\s*\.(?!\.)/g, '$1.')
+    .replace(/^\s*[,.;]\s*/, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
 }

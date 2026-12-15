@@ -46,6 +46,14 @@ const PRODIGIES = [
 ];
 const GODS = ['Jupiter Stator', 'Mars Gradivus', 'Bellona', 'Fortuna Huiusce Diei', 'Hercules Victor', 'Victoria', 'Juno Sospita'];
 
+/** what an initiation looks like, so the result says what you joined */
+const INITIATION: Record<string, string> = {
+  bacchus: 'By torchlight in a grove outside the city you are initiated into the Bacchic mysteries: wine, drums, and a secret you swear never to tell.',
+  isis: 'Shaven priests in white linen lead you through ten days of fasting to the night of initiation in the temple of Isis. You come out a new man, they say.',
+  magna_mater: 'You join the brotherhood of the Great Mother, and walk in her procession at the Megalesia.',
+  mithras: 'In a cave lit by lamps, under the image of the god slaying the bull, you are made a Raven, the first of the seven grades of Mithras.',
+};
+
 // ————————————————— Monthly —————————————————
 
 export function religionMonthly(s: GameState): void {
@@ -81,7 +89,7 @@ export function religionMonthly(s: GameState): void {
   const a = age(s, pc);
   if (!s.player.soldier && !s.gameOver && s.player.inRome) {
     // this runs before the calendar turns, and the festival is shown in the month that begins (Lupercalia in February...)
-    if (s.month === 0 && !isChristian(s) && chance(s, 0.4)) s.pending.push({ eventId: a <= 30 ? 'fest_lupercalia' : 'fest_parentalia', ctx: {} });
+    if (s.month === 0 && !isChristian(s) && chance(s, 0.4)) s.pending.push({ eventId: a >= 16 && a <= 30 ? 'fest_lupercalia' : 'fest_parentalia', ctx: {} }); // the Luperci are young men, not boys
     if (s.month === 10 && chance(s, 0.4)) s.pending.push({ eventId: 'fest_saturnalia', ctx: {} });
     if (s.month === 2 && s.year >= -204 && chance(s, 0.3)) s.pending.push({ eventId: 'fest_megalesia', ctx: {} });
   }
@@ -399,10 +407,11 @@ ACTIONS.push(
         s.flags.heardGospel = 1; s.flags.catechumen = 1; s.flags.instruction = 0;
         return fx.join('A priest signs your forehead with the cross and enrols you among the catechumens', 'Attend instruction (Actions → The Gods); you can be baptised at the Easter vigil after four lessons');
       }
-      if (c.id === 'bacchus') return fx.join(fx.stress(s, -15), fx.popularity(s, 3), fx.standing(s, 'optimates', -2));
-      if (c.id === 'isis') return fx.join(fx.stress(s, -15), fx.health(s, 5), pietas(s, 3));
-      if (c.id === 'magna_mater') return fx.join(pietas(s, 6), fx.influence(s, 3));
-      return fx.join(fx.stress(s, -10), pietas(s, 3));
+      const rite = INITIATION[c.id] ?? `You are initiated into ${c.name.toLowerCase()}.`;
+      if (c.id === 'bacchus') return fx.join(rite, fx.stress(s, -15), fx.popularity(s, 3), fx.standing(s, 'optimates', -2));
+      if (c.id === 'isis') return fx.join(rite, fx.stress(s, -15), fx.health(s, 5), pietas(s, 3));
+      if (c.id === 'magna_mater') return fx.join(rite, pietas(s, 6), fx.influence(s, 3));
+      return fx.join(rite, fx.stress(s, -10), pietas(s, 3));
     },
   },
   {

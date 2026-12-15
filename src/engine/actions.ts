@@ -72,7 +72,7 @@ const STUDY_FAILS: Record<StatKey, string[]> = {
   martial: ['A wrenched shoulder keeps you off the Campus for half the month.', 'Rain turns the Campus to mud; you mostly fall in it.', 'Your sparring partner is better than you and enjoys showing it.'],
   intrigue: ['Your informant sells the same rumours to three other men.', 'Everyone at the dinner is more careful than you hoped.', 'You learn a great deal that turns out to be false.'],
   stewardship: ['The accounts do not balance and you cannot see why.', 'Your bailiff explains the olive harvest; you understand half of it.', 'A month of ledgers leaves you none the wiser.'],
-  learning: ['The Greek is harder than you remembered.', 'You fall asleep over Polybius, again.', 'Your tutor and you quarrel about Epicurus and get nowhere.'],
+  learning: ['The Greek is harder than you remembered.', 'You fall asleep over Plato, again.', 'Your tutor and you quarrel about Epicurus and get nowhere.'],
 };
 
 const notInRome = (s: GameState): string | null => {
@@ -162,7 +162,7 @@ export const ACTIONS: ActionDef[] = [
       options: (s) => Object.values(COURSES).filter((c) => !(s.player.diplomas ?? []).includes(c.id)).map((c) => ({
         value: c.id,
         label: `${c.name} (${c.latin}) — ${TIER_NAMES[c.tier]}, ${c.months} months at ${fmtMoney(c.fee)}/mo${c.abroad ? `, in ${c.abroad}` : ''}`,
-        detail: `${c.desc} Gains: ${Object.entries(c.gains).map(([k, n]) => `${STAT_NAMES[k as StatKey]} +${n}`).join(', ')}${c.trait ? `, ${c.trait}` : ''}. ${c.perk}`,
+        detail: `${s.player.schooling && s.player.schooling.course !== c.id ? `⚠ You would give up ${COURSES[s.player.schooling.course].name} (${s.player.schooling.months} of ${COURSES[s.player.schooling.course].months} months done). ` : ''}${c.desc} Gains: ${Object.entries(c.gains).map(([k, n]) => `${STAT_NAMES[k as StatKey]} +${n}`).join(', ')}${c.trait ? `, ${c.trait}` : ''}. ${c.perk}`,
         disabled: courseBlocked(s, c.id) ?? undefined,
       })),
     },
@@ -692,7 +692,7 @@ export function performAction(s: GameState, id: string, arg?: string): string {
     if (opt.disabled) return opt.disabled;
   }
   s.player.actionsLeft -= a.ap ?? 1;
-  const text = withCause(a.name, () => a.run(s, arg));
+  const text = fx.tidy(withCause(a.name, () => a.run(s, arg)));
   log(s, `${a.name}: ${text}`, 'info');
   return text;
 }

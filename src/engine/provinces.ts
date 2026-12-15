@@ -5,7 +5,7 @@ import type { Command, GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { chance, clamp, gauss, pick, rand, randInt } from './rng';
-import { addOpinion, addYears, age, log, newId, player, rankOf, shortName, stat } from './util';
+import { addOpinion, addYears, age, log, newId, player, rankOf, sgn, shortName, stat } from './util';
 import { PROVINCES, isRomanIn } from '../data/world';
 import { giveCommand } from './military';
 import { beginCivilWar } from './era';
@@ -170,9 +170,9 @@ export const WORKS: Record<string, { name: (nomen: string) => string; label: str
 
 // ————————————————— Assize cases —————————————————
 interface Case { id: string; title: string; text: (s: GameState, c: Record<string, string | number>) => string; options: EventDef['options']; weight: (s: GameState) => number }
-const repOf = (s: GameState, d: number) => { const c = cmdOf(s); if (!c) return ''; const ps = provState(s, c.province); ps.rep = clamp(ps.rep + d, -100, 100); return `province's regard ${d >= 0 ? '+' : ''}${d}`; };
-const unrestOf = (s: GameState, d: number) => { const c = cmdOf(s); if (!c) return ''; const ps = provState(s, c.province); ps.unrest = clamp(ps.unrest + d, 0, 100); return `unrest ${d >= 0 ? '+' : ''}${d}`; };
-const publOf = (s: GameState, d: number) => { const c = cmdOf(s); if (!c) return ''; const ps = provState(s, c.province); ps.publicani = clamp(ps.publicani + d, 0, 100); return `publicani's grip ${d >= 0 ? '+' : ''}${d}`; };
+const repOf = (s: GameState, d: number) => { const c = cmdOf(s); if (!c) return ''; const ps = provState(s, c.province); ps.rep = clamp(ps.rep + d, -100, 100); return `province's regard ${sgn(d)}`; };
+const unrestOf = (s: GameState, d: number) => { const c = cmdOf(s); if (!c) return ''; const ps = provState(s, c.province); ps.unrest = clamp(ps.unrest + d, 0, 100); return `unrest ${sgn(d)}`; };
+const publOf = (s: GameState, d: number) => { const c = cmdOf(s); if (!c) return ''; const ps = provState(s, c.province); ps.publicani = clamp(ps.publicani + d, 0, 100); return `publicani's grip ${sgn(d)}`; };
 const paren = (...xs: string[]) => `(${xs.filter(Boolean).join(', ')})`;
 
 const CASES: Case[] = [

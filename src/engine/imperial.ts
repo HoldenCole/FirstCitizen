@@ -12,7 +12,7 @@ import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { chance, clamp, pick, rand } from './rng';
-import { addOpinion, age, hasHeld, log, player, shortName, stat, vary } from './util';
+import { addOpinion, age, hasHeld, log, player, sgn, shortName, stat, vary } from './util';
 import { absMonth } from './courts';
 import { giveCommand } from './military';
 import { beginCivilWar } from './era';
@@ -125,7 +125,7 @@ function endPost(s: GameState, why: 'term' | 'resign' | 'recalled'): string {
     const d = Math.round((post.merit - 50) / 4);
     if (pr) addOpinion(pr, d);
     parts.push(`Your merit in the post: ${Math.round(post.merit)}/100`);
-    if (pr) parts.push(`${shortName(pr)}'s opinion ${d >= 0 ? '+' : ''}${d}`);
+    if (pr) parts.push(`${shortName(pr)}'s opinion ${sgn(d)}`);
     if (post.merit >= 70) parts.push(fx.dignitas(s, Math.round(def.dignitas / 2)));
   } else if (why === 'resign' && pr) { addOpinion(pr, -8); parts.push(`${shortName(pr)}'s opinion −8`); }
   else if (why === 'recalled') parts.push(fx.dignitas(s, -Math.round(def.dignitas / 2)));

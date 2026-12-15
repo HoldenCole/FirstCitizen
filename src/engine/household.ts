@@ -199,7 +199,7 @@ ACTIONS.push(
       const used = new Set(household(s).map((x) => x.name));
       const x = { id: newId(s, 'sv'), name: pick(s, SERVANT_NAMES.filter((n) => !used.has(n))), role, skill: randInt(s, 3, 9), loyalty: 50, freed: false, since: absMonth(s) };
       (s.player.household ??= []).push(x);
-      return fx.join(`You buy ${x.name}, a ${ROLES[role].name.toLowerCase()} (skill ${x.skill}/10)`, fx.money(s, -ROLES[role].price), ROLES[role].effect(x.skill));
+      return fx.join(`You buy ${x.name}, a ${ROLES[role].name.toLowerCase()} (skill ${x.skill}/10).`, fx.money(s, -ROLES[role].price), ROLES[role].effect(x.skill));
     },
   },
   {

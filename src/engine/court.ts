@@ -4,7 +4,7 @@ import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { chance, clamp, pick, rand } from './rng';
-import { addOpinion, addRelation, age, hasHeld, log, player, rankOf, shortName, stat, yearLabel, alliedFamilies, gentes } from './util';
+import { addOpinion, addRelation, age, hasHeld, log, player, rankOf, shortName, stat, yearLabel, alliedFamilies, gentes, vary } from './util';
 import { currentHeir, killPerson, playerDies } from './family';
 import { beginCivilWar, strongmanCandidates } from './era';
 import { exilePlayer } from './courts';
@@ -228,9 +228,13 @@ ACTIONS.push(
     run: (s) => {
       const pr = reigningPrinceps(s)!;
       s.flags.salutatioMonth = s.stats.monthsPlayed;
-      if (fx.roll(s, fx.checkChance(s, 'intrigue', 8))) { addOpinion(pr, 6); return `${shortName(pr)} greets you by name. (His opinion +6 → ${pr.opinion})`; }
+      const op = () => `${pr.opinion < 0 ? '−' : ''}${Math.abs(Math.round(pr.opinion))}`;
+      if (fx.roll(s, fx.checkChance(s, 'intrigue', 8))) {
+        addOpinion(pr, 6);
+        return `${shortName(pr)} ${vary(s, pr.opinion > 40 ? ['greets you by name and asks after your family.', 'takes your arm and walks a few steps with you, in front of everyone.', 'calls you over and asks your view of the news from the frontier.'] : ['greets you by name.', 'nods to you, and the crowd notices.', 'stops a moment at your place in the line.'], s.stats.monthsPlayed)} (His opinion +6 → ${op()})`;
+      }
       addOpinion(pr, -1);
-      return `${shortName(pr)} looks through you. (His opinion −1 → ${pr.opinion})`;
+      return `${pr.opinion > 40 ? vary(s, [`${shortName(pr)} is closeted with the prefects all morning; you are sent away with the crowd.`, `A freedman tells the waiting senators that ${shortName(pr)} is unwell today.`], s.stats.monthsPlayed) : vary(s, [`${shortName(pr)} looks through you.`, `The crowd is thick, and ${shortName(pr)} never comes near your place in the line.`, `${shortName(pr)} speaks to the men on either side of you, and not to you.`], s.stats.monthsPlayed)} (His opinion −1 → ${op()})`;
     },
   },
 );
