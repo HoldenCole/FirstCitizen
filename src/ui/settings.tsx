@@ -1,0 +1,87 @@
+// Notifications: how the outcome of what you do is shown, and whether at all.
+import { DEFAULT_PREFS, store, useStore, type Prefs, type ShowMode } from './store';
+import { Modal } from './common';
+
+const MODES: { v: ShowMode; label: string; desc: string }[] = [
+  { v: 'window', label: 'Window', desc: 'A window you close with Continue.' },
+  { v: 'note', label: 'Note', desc: 'A note in the corner that fades. Click it to dismiss.' },
+  { v: 'quiet', label: 'None', desc: 'Nothing pops up. Your stats change and the Chronicle records it.' },
+];
+const TIMES: { v: number; label: string }[] = [{ v: 3, label: 'Short' }, { v: 6, label: 'Normal' }, { v: 12, label: 'Long' }, { v: 0, label: 'Until clicked' }];
+const PLACES: { v: Prefs['notePlace']; label: string }[] = [{ v: 'bottom-right', label: 'Bottom right' }, { v: 'top-right', label: 'Top right' }, { v: 'bottom-left', label: 'Bottom left' }, { v: 'top-center', label: 'Top centre' }];
+const PRESETS: { label: string; desc: string; p: Partial<Prefs> }[] = [
+  { label: 'Every result in a window', desc: 'Read everything, close each one.', p: { results: 'window', events: 'window', notices: true } },
+  { label: 'Quick notes', desc: 'Actions as notes, event outcomes in a window, long results still in a window.', p: { results: 'note', events: 'window', longAsWindow: true, notices: true } },
+  { label: 'All notes', desc: 'Nothing to close, everything in notes.', p: { results: 'note', events: 'note', longAsWindow: false, notices: true } },
+  { label: 'Silent', desc: 'No pop-ups at all; read the Chronicle when you like.', p: { results: 'quiet', events: 'quiet', notices: false } },
+];
+
+function Seg<T extends string | number>({ value, opts, onPick, disabled }: { value: T; opts: { v: T; label: string; desc?: string }[]; onPick: (v: T) => void; disabled?: boolean }) {
+  return (
+    <div class={`seg ${disabled ? 'off' : ''}`}>
+      {opts.map((o) => (
+        <button class={`btn small ${o.v === value ? 'primary' : ''}`} key={String(o.v)} disabled={disabled} data-tip={o.desc} onClick={() => onPick(o.v)}>{o.label}</button>
+      ))}
+    </div>
+  );
+}
+
+export function SettingsWindow({ onClose }: { onClose: () => void }) {
+  const st = useStore();
+  const p = st.prefs;
+  const set = (x: Partial<Prefs>) => store.setPrefs(x);
+  const anyNotes = p.results === 'note' || p.events === 'note' || p.notices;
+  return (
+    <Modal onClose={onClose}>
+      <h2>Notifications</h2>
+      <p class="small muted">How you hear what came of your actions. These settings belong to this browser, not to the save.</p>
+
+      <div class="set-presets">
+        {PRESETS.map((x) => (
+          <button class="btn small" key={x.label} data-tip={x.desc} onClick={() => set(x.p)}>{x.label}</button>
+        ))}
+      </div>
+
+      <table class="set-table">
+        <tbody>
+          <tr>
+            <th>Actions, decisions and the Senate<div class="small muted">Training, pleading a case, a speech, a betrothal…</div></th>
+            <td><Seg value={p.results} opts={MODES} onPick={(v) => set({ results: v })} /></td>
+          </tr>
+          <tr>
+            <th>Event outcomes<div class="small muted">What came of your choice in an event. The event itself always asks.</div></th>
+            <td><Seg value={p.events} opts={MODES} onPick={(v) => set({ events: v })} /></td>
+          </tr>
+          <tr>
+            <th>Small notices<div class="small muted">Purchases, repairs, amendments. Warnings (a failed save) always show.</div></th>
+            <td><Seg value={p.notices ? 1 : 0} opts={[{ v: 1, label: 'Show' }, { v: 0, label: 'Hide' }]} onPick={(v) => set({ notices: v === 1 })} /></td>
+          </tr>
+          <tr>
+            <th>Long results in a window<div class="small muted">In note mode, a result of several sentences still opens a window.</div></th>
+            <td><Seg value={p.longAsWindow ? 1 : 0} opts={[{ v: 1, label: 'Yes' }, { v: 0, label: 'No' }]} onPick={(v) => set({ longAsWindow: v === 1 })} disabled={p.results !== 'note' && p.events !== 'note'} /></td>
+          </tr>
+          <tr>
+            <th>Notes stay<div class="small muted">Longer notes stay a little longer.</div></th>
+            <td><Seg value={p.noteSecs} opts={TIMES} onPick={(v) => set({ noteSecs: v })} disabled={!anyNotes} /></td>
+          </tr>
+          <tr>
+            <th>Notes appear</th>
+            <td><Seg value={p.notePlace} opts={PLACES} onPick={(v) => set({ notePlace: v })} disabled={!anyNotes} /></td>
+          </tr>
+          <tr>
+            <th>Notes at once</th>
+            <td><Seg value={p.noteStack} opts={[{ v: 1, label: '1' }, { v: 3, label: '3' }, { v: 5, label: '5' }]} onPick={(v) => set({ noteStack: v })} disabled={!anyNotes} /></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="row" style={{ justifyContent: 'space-between', marginTop: 12 }}>
+        <div class="row">
+          <button class="btn small" onClick={() => { store.report('Train on the Campus Martius', 'You are harder and quicker than last month. +1 Martial.'); store.toast('Bought a vineyard for 12,000 denarii.'); }}>Show an example</button>
+          <button class="btn small ghost" onClick={() => set(DEFAULT_PREFS)}>Restore defaults</button>
+        </div>
+        <button class="btn primary" onClick={onClose}>Done</button>
+      </div>
+    </Modal>
+  );
+}

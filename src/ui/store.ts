@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { GameState } from '../engine/game';
 import { saveToStorage } from '../engine/game';
+import { log } from '../engine/util';
 
 type Listener = () => void;
 
@@ -12,12 +13,45 @@ export type MapView = { kind: 'province'; id: string } | { kind: 'estates' };
 interface Toast {
   id: number;
   text: string;
+  /** a result note has a title; a plain notice has none */
+  title?: string;
 }
+
+/** How the outcome of something you did is shown: a window to close, a note that fades, or nothing (the Chronicle keeps it). */
+export type ShowMode = 'window' | 'note' | 'quiet';
+export interface Prefs {
+  /** actions, decisions and the Senate */
+  results: ShowMode;
+  /** what came of your choice in an event */
+  events: ShowMode;
+  /** in note mode, a long result (several sentences) still opens a window */
+  longAsWindow: boolean;
+  /** how long a note stays: seconds, or 0 = until clicked */
+  noteSecs: number;
+  notePlace: 'bottom-right' | 'top-right' | 'bottom-left' | 'top-center';
+  /** small notices: purchases, repairs, amendments */
+  notices: boolean;
+  /** how many notes may stand at once */
+  noteStack: number;
+}
+export const DEFAULT_PREFS: Prefs = { results: 'window', events: 'window', longAsWindow: true, noteSecs: 6, notePlace: 'bottom-right', notices: true, noteStack: 3 };
+const PREFS_KEY = 'first-citizen-prefs-v1';
+function loadPrefs(): Prefs {
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(PREFS_KEY) : null;
+    return raw ? { ...DEFAULT_PREFS, ...JSON.parse(raw) } : { ...DEFAULT_PREFS };
+  } catch {
+    return { ...DEFAULT_PREFS };
+  }
+}
+/** a result worth a window even in note mode: long, or in paragraphs */
+export const isLongResult = (text: string): boolean => text.length > 280 || text.includes('\n');
 
 class Store {
   game?: GameState;
   tab: Tab = 'overview';
   toasts: Toast[] = [];
+  prefs: Prefs = loadPrefs();
   lastResult?: { title: string; text: string };
   /** The person whose character window is open. */
   personId?: string;
@@ -41,7 +75,7 @@ class Store {
       const ok = saveToStorage(this.game);
       if (!ok && !this.saveWarned) {
         this.saveWarned = true;
-        this.toast('Autosave failed: the browser will not store this game. Export your save from the menu to keep it.');
+        this.toast('Autosave failed: the browser will not store this game. Export your save from the menu to keep it.', true);
       } else if (ok) this.saveWarned = false;
     }
     this.emit();
@@ -74,15 +108,41 @@ class Store {
     this.emit();
     document.querySelector('.main')?.scrollTo(0, 0);
   }
-  toast(text: string) {
-    const id = ++this.toastId;
-    // one report at a time, so it never buries the page
-    this.toasts = [{ id, text }];
+  setPrefs(p: Partial<Prefs>) {
+    this.prefs = { ...this.prefs, ...p };
+    try { localStorage.setItem(PREFS_KEY, JSON.stringify(this.prefs)); } catch { /* the setting lasts this session */ }
     this.emit();
-    setTimeout(() => {
-      this.toasts = this.toasts.filter((t) => t.id !== id);
-      this.emit();
-    }, 3600);
+  }
+  /** Show what came of something the player did, as the player has asked results to be shown. */
+  report(title: string, text: string, kind: 'result' | 'event' = 'result', chronicle = false) {
+    if (!text) return;
+    // things the engine does not log itself go into the Chronicle, so that nothing is lost when results are not shown
+    if (chronicle && this.game) log(this.game, `${title}: ${text}`, 'politics');
+    const mode = kind === 'event' ? this.prefs.events : this.prefs.results;
+    if (mode === 'quiet') return;
+    if (mode === 'window' || (this.prefs.longAsWindow && isLongResult(text))) {
+      this.lastResult = { title, text };
+      return;
+    }
+    this.note(text, title);
+  }
+  /** A small notice (a purchase, a repair). `force` shows it even when notices are off: warnings the player must see. */
+  toast(text: string, force = false) {
+    if (!text || (!force && !this.prefs.notices)) return;
+    this.note(text);
+  }
+  private note(text: string, title?: string) {
+    const id = ++this.toastId;
+    this.toasts = [...this.toasts, { id, text, title }].slice(-Math.max(1, this.prefs.noteStack));
+    this.emit();
+    const secs = this.prefs.noteSecs;
+    // a note with more to read stays a little longer
+    if (secs > 0) setTimeout(() => this.dismiss(id), (secs + Math.min(6, Math.floor(text.length / 120) * 2)) * 1000);
+  }
+  dismiss(id: number) {
+    if (!this.toasts.some((t) => t.id === id)) return;
+    this.toasts = this.toasts.filter((t) => t.id !== id);
+    this.emit();
   }
 }
 

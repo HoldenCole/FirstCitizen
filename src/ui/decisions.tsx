@@ -25,7 +25,7 @@ export function newDecisions(s: GameState): number {
 
 function run(s: GameState, d: DecisionDef, arg?: string) {
   const text = takeDecision(s, d.id, arg);
-  store.lastResult = { title: d.name, text };
+  store.report(d.name, text);
   store.commit();
 }
 

@@ -120,7 +120,7 @@ export function Senate({ s }: { s: GameState }) {
                     <button class="btn action" disabled={!!blocked} key={a} onClick={() => {
                       s.player.actionsLeft--;
                       const r = speak(s, stance, a);
-                      store.lastResult = { title: `Your speech: ${ARGUMENTS[a].name}`, text: `${r.text}\n\nShift in support: ${FACTIONS.map((f) => `${factionName(s, f)} ${r.shift[f] >= 0 ? '+' : ''}${Math.round(r.shift[f] * seats[f])}`).join(', ')} senators.` };
+                      store.report(`Your speech: ${ARGUMENTS[a].name}`, `${r.text} Shift in support: ${FACTIONS.map((f) => `${factionName(s, f)} ${r.shift[f] >= 0 ? '+' : ''}${Math.round(r.shift[f] * seats[f])}`).join(', ')} senators.`, 'result', true);
                       store.vote = stance;
                       store.commit();
                     }}>
@@ -153,7 +153,7 @@ export function Senate({ s }: { s: GameState }) {
                         <button class="btn action" key={p.id} disabled={!!blocked} onClick={() => {
                           const r = bargain(s, p.id, stance);
                           store.vote = stance;
-                          store.lastResult = { title: `A bargain with ${shortName(p)}`, text: r };
+                          store.report(`A bargain with ${shortName(p)}`, r, 'result', true);
                           store.commit();
                         }}>
                           <span class="name">{shortName(p)}</span>
@@ -171,7 +171,7 @@ export function Senate({ s }: { s: GameState }) {
                   <button class="btn small" disabled={s.player.actionsLeft < 1 || !!m.vetoed || m.route === 'tribal'} onClick={() => {
                     s.player.actionsLeft--;
                     const r = filibuster(s);
-                    store.lastResult = { title: r.ok ? 'Filibuster!' : 'Filibuster fails', text: r.text };
+                    store.report(r.ok ? 'Filibuster!' : 'Filibuster fails', r.text, 'result', true);
                     store.commit();
                   }} data-tip="Talk until sunset so no vote can be taken. Success depends on oratory and seniority.">
                     Filibuster · {pct(filibusterChance(s))} · 1 action
@@ -180,7 +180,7 @@ export function Senate({ s }: { s: GameState }) {
                 {canVeto(s) && (
                   <button class="btn small primary" disabled={!!m.vetoed} onClick={() => {
                     const t = veto(s);
-                    store.lastResult = { title: 'Intercessio', text: t };
+                    store.report('Intercessio', t, 'result', true);
                     store.commit();
                   }} data-tip="As tribune of the plebs you may veto any motion. The faction that wanted it will be furious.">
                     VETO
