@@ -19,6 +19,12 @@ import { governorOf } from './provstate';
 import { playerDies } from './family';
 import * as fx from './effects';
 
+/** Camp ways for a month of drill or letters to come to nothing. */
+const CAMP_FAILS = {
+  martial: ['The centurion\'s vine-staff finds your back more often than the post does.', 'A blister on your sword hand keeps you off the drill ground.', 'Twenty miles under full pack, and no time left to learn anything.'],
+  learning: ['The clerk of the cohort has no time for you this month.', 'You are on guard every night the clerk is free.', 'Your tablet is lost in a river crossing.'],
+};
+
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const provName = (id: string) => PROVINCES[id]?.name ?? id;
 
@@ -396,7 +402,7 @@ const camp: Record<string, EventDef> = {
   camp_cruel_centurion: {
     id: 'camp_cruel_centurion', image: '🪵', title: () => 'The Vine-Staff', cooldown: 24,
     weight: (s) => (s.player.soldier && s.player.soldier.rank < 3 ? 1.5 : 0),
-    text: (s) => `Your centurion breaks his vine-staff over a recruit's back every week and sells leave for silver. Today it is ${pick(s, s.player.soldier!.comrades)}'s turn.`,
+    text: (s) => `Your centurion breaks his vine-staff over a recruit's back every week and sells leave for silver. Today it is the turn of ${pick(s, s.player.soldier!.comrades)}.`,
     options: [
       { label: 'Step between them.', effect: (s) => { const sol = s.player.soldier!; sol.bond = clamp(sol.bond + 10, 0, 100); sol.regard = clamp(sol.regard - 8, 0, 100); return `The staff comes down on you instead. Bond +10, officers' regard −8, ${fx.health(s, -5)}.`; } },
       { label: 'Keep your head down.', effect: (s) => { const sol = s.player.soldier!; sol.bond = clamp(sol.bond - 3, 0, 100); return 'It is not your back. Bond −3.'; } },
@@ -476,7 +482,7 @@ ACTIONS.push(
     visible: inService,
     run: (s) => {
       const sol = s.player.soldier!;
-      const g = study(s, 'martial', ['The drill sticks.', 'Your arms ache and nothing new goes in.']);
+      const g = study(s, 'martial', ['The drill sticks.', 'Your arms ache and nothing new goes in.'], CAMP_FAILS.martial);
       sol.regard = clamp(sol.regard + 2, 0, 100);
       return `${g} Officers' regard +2.`;
     },
@@ -487,7 +493,7 @@ ACTIONS.push(
     run: (s) => {
       const sol = s.player.soldier!;
       sol.bond = clamp(sol.bond + 6, 0, 100);
-      const learn = chance(s, 0.25) ? ` ${pick(s, sol.comrades)} teaches you a trick or two. ${fx.improve(s, chance(s, 0.5) ? 'intrigue' : 'oratory')}.` : '';
+      const learn = chance(s, 0.25) ? ` ${pick(s, sol.comrades)}, teaches you a trick or two. ${fx.improve(s, chance(s, 0.5) ? 'intrigue' : 'oratory')}.` : '';
       return `Bond +6. ${fx.stress(s, -6)}.${learn}`;
     },
   },
@@ -495,7 +501,7 @@ ACTIONS.push(
     id: 'legion_letters', name: 'Learn Your Letters', category: 'camp', desc: 'The legion\'s clerk teaches reading for a few coins. An optio must keep the rolls, and a man who can read can rise.',
     visible: inService, cost: () => 5,
     blocked: (s) => (s.player.money < 5 ? 'Not enough money' : null),
-    run: (s) => { s.player.money -= 5; return study(s, 'learning', ['The letters start to make sense.', 'The letters swim in front of your eyes.']); },
+    run: (s) => { s.player.money -= 5; return study(s, 'learning', ['The letters start to make sense.', 'The letters swim in front of your eyes.'], CAMP_FAILS.learning); },
   },
   {
     id: 'legion_dice', name: 'Dice with the Veterans', category: 'camp', desc: 'Win a month\'s pay, or lose it. The veterans like a man who plays.',

@@ -741,7 +741,7 @@ export function resolveEvent(s: GameState, optionIndex: number): string {
   if (why) return why;
   const label = optionLabel(s, opt, pe.ctx);
   s.pending.shift();
-  const out = withCause(ev.title(s, pe.ctx), () => opt.effect(s, pe.ctx));
+  const out = fx.tidy(withCause(ev.title(s, pe.ctx), () => opt.effect(s, pe.ctx)));
   log(s, `${ev.title(s, pe.ctx)}: ${label} ${out ? '— ' + out : ''}`, 'event');
   return out;
 }

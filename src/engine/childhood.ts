@@ -3,6 +3,17 @@
 // his guardian. Registered into ACTIONS, EVENTS and DECISIONS on import (engine/game.ts).
 import type { GameState, Person } from './types';
 import { ACTIONS, study, growthChance } from './actions';
+import type { StatKey } from './types';
+
+/** A boy's months that come to nothing: his own, not a grown man's at the rhetor's or on the Campus. */
+const CHILD_FAILS: Record<StatKey, string[]> = {
+  oratory: ['The speeches go over your head today.', 'You try to copy an orator and your nurse laughs at you.', 'You lose your voice shouting at the races.'],
+  martial: ['You fall off the pony, twice.', 'The bigger boys knock you down and keep your wooden sword.', 'A cut knee keeps you indoors for a week.'],
+  intrigue: ['Nobody tells a boy anything worth knowing this month.', 'You listen at a door and hear only the cook.', 'The slaves stop talking whenever you come in.'],
+  stewardship: ['The columns of figures swim in front of your eyes.', 'You add the same column three times and get three answers.', 'Your bailiff explains the olive harvest; you understand half of it.'],
+  learning: ['You fall asleep over your Homer.', 'The letters will not stay still on the tablet.', 'You spend the lesson drawing gladiators in the margin.'],
+};
+const childStudy = (s: GameState, k: StatKey, flavour: [string, string]): string => study(s, k, flavour, CHILD_FAILS[k]);
 import { EVENTS, type EventDef } from './events';
 import { DECISIONS, type DecisionDef, type Req } from './decisions';
 import { chance, clamp, pick, rand, randInt } from './rng';
@@ -74,7 +85,7 @@ ACTIONS.push(
     id: 'child_forum', name: 'Watch the Forum', category: 'boyhood', desc: 'Sit on the steps of the basilica and watch the advocates, the candidates and the crowds. Boys learn oratory by listening.',
     visible: wardOnly, odds: (s) => growthChance(s, 'oratory'),
     run: (s) => {
-      const g = study(s, 'oratory', ['You copy the gestures of the best advocate in Rome, and say his peroration under your breath.', 'The speeches go over your head today.']);
+      const g = childStudy(s, 'oratory', ['You copy the gestures of the best advocate in Rome, and say his peroration under your breath.', 'The speeches go over your head today.']);
       const gossip = chance(s, 0.25) ? ` You overhear two senators bargaining for votes: ${fx.improve(s, 'intrigue')}.` : '';
       return `${g}${gossip}`;
     },
@@ -84,7 +95,7 @@ ACTIONS.push(
     visible: wardOnly, odds: (s) => growthChance(s, 'martial'),
     run: (s) => {
       const hurt = chance(s, 0.06);
-      const g = study(s, 'martial', ['You stay on the horse when it bolts, and the veterans watching laugh and clap.', 'You spend more time in the Tiber than on the horse.']);
+      const g = childStudy(s, 'martial', ['You stay on the horse when it bolts, and the veterans watching laugh and clap.', 'You spend more time in the Tiber than on the horse.']);
       return `${g} ${hurt ? `A fall from the horse: ${fx.health(s, -5)}.` : fx.health(s, 1) + '.'}`;
     },
   },
@@ -113,7 +124,7 @@ ACTIONS.push(
     run: (s) => {
       const g = guardianOf(s)!;
       const skim = s.flags.guardianSkim ?? 0;
-      const lesson = study(s, 'stewardship', ['The columns of figures begin to make sense.', 'The ledgers defeat you.']);
+      const lesson = childStudy(s, 'stewardship', ['The columns of figures begin to make sense.', 'The ledgers defeat you.']);
       if (skim > (s.flags.guardianFound ?? 0) && rand(s) < accountsOdds(s)) {
         s.flags.guardianFound = skim;
         log(s, `You find that your guardian ${shortName(g)} has taken ${fmtMoney(skim)} denarii from your estate.`, 'bad');
@@ -128,14 +139,14 @@ ACTIONS.push(
     run: (s) => {
       const m = mother(s)!;
       addOpinion(m, 5);
-      const g = study(s, chance(s, 0.5) ? 'intrigue' : 'stewardship', ['She explains which senators owe your father favours, and which hated him.', 'She talks about her own family, at length.']);
+      const g = childStudy(s, chance(s, 0.5) ? 'intrigue' : 'stewardship', ['She explains which senators owe your father favours, and which hated him.', 'She talks about her own family, at length.']);
       return fx.join(g, fx.stress(s, -5), `${m.praenomen || 'Your mother'} likes your company (opinion +5).`);
     },
   },
   {
     id: 'child_library', name: 'Read in Your Father\'s Library', category: 'boyhood', desc: 'Ennius, Cato\'s Origins, a Greek Homer with your father\'s notes in the margins.',
     visible: wardOnly, blocked: (s) => (!studied(s, 'letters') ? 'You cannot read yet (finish Letters).' : null), odds: (s) => growthChance(s, 'learning'),
-    run: (s) => study(s, 'learning', ['You read about Regulus going back to Carthage to die, and do not sleep that night.', 'The Greek defeats you this month.']),
+    run: (s) => childStudy(s, 'learning', ['You read about Regulus going back to Carthage to die, and do not sleep that night.', 'The Greek defeats you this month.']),
   },
 );
 ACTIONS.push(
@@ -143,7 +154,7 @@ ACTIONS.push(
     id: 'child_nurse', name: 'Your Nurse\'s Stories', category: 'boyhood', desc: 'Romulus and the wolf, Horatius at the bridge, the geese on the Capitol, and the Greek tales your nurse half remembers. The first things a Roman learns.',
     visible: wardOnly, odds: (s) => growthChance(s, 'learning'),
     run: (s) => {
-      const g = study(s, 'learning', [pick(s, ['You make her tell Horatius at the bridge three times, and then hold the bridge yourself against the cat.', 'She teaches you the names of the gods on the household shrine, and which ones to be afraid of.', 'She tells you about Cloelia swimming the Tiber, and you decide to be braver than a girl.']), 'You fall asleep before Romulus kills Remus.']);
+      const g = childStudy(s, 'learning', [pick(s, ['You make her tell Horatius at the bridge three times, and then hold the bridge yourself against the cat.', 'She teaches you the names of the gods on the household shrine, and which ones to be afraid of.', 'She tells you about Cloelia swimming the Tiber, and you decide to be braver than a girl.']), 'You fall asleep before Romulus kills Remus.']);
       return `${g} ${fx.stress(s, -4)}.`;
     },
   },
@@ -161,7 +172,7 @@ ACTIONS.push(
     id: 'child_salutatio', name: 'Stand at the Morning Salutation', category: 'boyhood', desc: 'At dawn your father\'s clients still come to the house. Stand beside your guardian in a little toga, learn their names, and let them see the boy they will follow.',
     visible: (s) => wardOnly(s) && s.player.clients > 0, odds: (s) => growthChance(s, 'intrigue'),
     run: (s) => {
-      const g = study(s, chance(s, 0.5) ? 'intrigue' : 'oratory', ['An old freedman of your father\'s weeps to see you, and tells you who is loyal and who is not.', 'You yawn through it.']);
+      const g = childStudy(s, chance(s, 0.5) ? 'intrigue' : 'oratory', ['An old freedman of your father\'s weeps to see you, and tells you who is loyal and who is not.', 'You yawn through it.']);
       const keep = chance(s, 0.4) ? ` The clients like the boy: ${fx.clients(s, 1)}.` : '';
       return `${g}${keep}`;
     },

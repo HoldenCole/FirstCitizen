@@ -737,3 +737,44 @@ This round played 41 bot games across every persona, background and start date, 
 **Seen but left for the user.**
 - Every action opens a result window (65 windows in 24 months of the browser run). Simple results could be toasts.
 - The soldier camp events never fire in the audit's games, because no audit persona enlists. In soldier starts they fire as meant: 82 in 461 soldier-months. The imperial informer needs a player who rules.
+
+## Round 32: notifications, a detailed check, and six playthroughs
+
+**Notifications.** The menu has a Notifications window, and the result window has a link to it. Results and events can each show as a window, a note in a corner, or nothing. There are four presets: Every result in a window, Quick notes, All notes and Silent. You can also set how long a note stays, which corner it uses, how many stack, and whether long results still open a window. Silent shows nothing, and the Chronicle still records the results. Settings are kept in the browser apart from the save.
+
+**Detailed check.** A code review and a sweep of every tab, a character window and a province map on 14 mid-game saves found these, all now fixed:
+- **A stray inline comment cut two terms out of the monthly stress sum.** Office and trial stress were never counted.
+- The prodigy text printed a literal `${…}`.
+- A bot could spin forever on a choice the engine refused. Bots now count an action only if one was spent.
+- "Saint undefined": martyrs' relics before any martyr had died.
+- On the province map, a drag could leave a click dead, the view kept a stale zoom after the map changed, and a selection could point at the wrong item after a refresh.
+- "What next?" offered offices below the one you hold. It now names your next rung and the age you can stand.
+- The dead in the Forum read "Dead since…" where their career belonged.
+- Fires now strike every kind of property, not just tenements.
+
+**Playthroughs.** Six were played in the browser, with notifications set three ways:
+- the Gracchi start, with notes
+- AD 98, with windows
+- Constantine, silent
+- a child of seven in 218 BC
+- a soldier in 218 BC
+- the Social War
+
+None had console errors. Fixes:
+- **Text:**
+  - Punctuation seams such as ". ," and doubled stops are now tidied in every event, action and decision result (`fx.tidy`).
+  - Signs are one style: "−18 Health" uses the same minus as "−300 denarii".
+  - "Stress −0" no longer appears when you are already calm.
+- **Repetition:**
+  - The morning salutation varies, with the Princeps' mood.
+  - Each calling has three kinds of month.
+  - Each mystery cult has its own initiation.
+  - Children have their own failures at lessons ("You spend the lesson drawing gladiators in the margin"), and so does the camp.
+- **Fit:**
+  - Only young men run at the Lupercalia (16–30).
+  - A ward is not drawn into his guardian's client feuds.
+  - A conscript or a man outside the Senate is no longer asked to act in an interregnum. The suffect consul is chosen without him.
+  - "Polybius" is no longer a failed reading for a beginner.
+  - The tactics course names Xenophon.
+  - A calling that pays nothing at first says so.
+- **Clunky:** enrolling in a new course while you are partway through one now warns that you will give up the months you have done.

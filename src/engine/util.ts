@@ -261,7 +261,11 @@ export function lawEnacted(s: GameState, id: string): boolean {
 
 export function signed(n: number): string {
   const r = Math.round(n);
-  return r > 0 ? `+${r}` : `${r}`;
+  return r > 0 ? `+${r}` : r < 0 ? `−${-r}` : '0';
+}
+/** "+3" / "−3" / "+0", with a true minus sign to match money ("−300 denarii"). */
+export function sgn(n: number): string {
+  return n < 0 ? `−${-n}` : `+${n}`;
 }
 
 /** Senators in the player's debt (Crassus-style): they vote as their creditor wishes. */

@@ -5,7 +5,7 @@ import type { GameState, Property } from './types';
 import { CALLINGS, CALLING_XP, VENTURES, MARKET_NAMES, type Commodity } from '../data/trades';
 import { PROPERTY_TYPES } from '../data/world';
 import { chance, clamp, gauss, rand } from './rng';
-import { fmtMoney, log, player, rankOf, stat } from './util';
+import { fmtMoney, log, player, rankOf, stat, vary } from './util';
 import * as fx from './effects';
 import { isWard } from './childState';
 
@@ -140,7 +140,7 @@ export function takeCalling(s: GameState, id: string): string {
   if (c.capital) text += ` Setting up: ${fx.money(s, -c.capital)}.`;
   s.player.calling = { id, xp: 0, since: s.year };
   log(s, `You take up a new calling: ${c.name.toLowerCase()} (${c.latin}).`, 'info');
-  return `You become a ${c.ranks[0].toLowerCase()}: ${c.name}, ${c.latin}.${text} It pays about ${fmtMoney(callingPay(s))} a month to begin with, more as you rise.`;
+  return `You become a ${c.ranks[0].toLowerCase()}: ${c.name}, ${c.latin}.${text} ${callingPay(s) > 0 ? `It pays about ${fmtMoney(callingPay(s))} a month to begin with, more as you rise.` : 'It pays nothing at first: the reward comes as you rise.'}`;
 }
 
 /** A month at your calling: experience, pay, and what the trade brings besides. Returns the pay. */
@@ -194,21 +194,27 @@ export function practiseCalling(s: GameState): string {
   cl.xp += gain;
   const after = callingRank(cl.xp);
   const extra = Math.round(Math.max(callingPay(s), c.pay[0] === 0 ? 0 : 30));
-  const flavour: Record<string, string> = {
-    advocate: 'You take three cases in a month and win two of them.', jurist: 'Your atrium fills before dawn with men who want an opinion.',
-    agricola: 'You ride round the estates, sack a bailiff and sell the old oxen.', scriba: 'You work late on the quaestors\' ledgers and find an error that saves them face.',
-    teacher: 'Your pupils declaim on "Should Alexander cross the Ocean?" and the parents are pleased.', negotiator: 'You buy cheap at Puteoli and sell dear in Rome.',
-    argentarius: 'You run three auctions and change a mountain of foreign coin.', redemptor: 'You win the contract to repair a stretch of the Via Appia, at the lowest bid.',
-    publicanus: 'You attend the company\'s meetings and make sure the collectors in the province are collecting.',
+  // two or three months of each trade, chosen by the date
+  const lines: Record<string, string[]> = {
+    advocate: ['You take three cases in a month and win two of them.', 'A dispute over a boundary wall takes the whole month, and you win it.', 'You defend a freedman on a charge of theft and get him off with a fine.'],
+    jurist: ['Your atrium fills before dawn with men who want an opinion.', 'You draft a will so tight that no nephew will ever break it.', 'A praetor asks your view on a point of the edict, and follows it.'],
+    agricola: ['You ride round the estates, sack a bailiff and sell the old oxen.', 'You walk the vineyards with the vilicus and decide what to plant next year.', 'You buy a neighbour\'s wood lot cheap and set the slaves to clearing it.'],
+    scriba: ['You work late on the quaestors\' ledgers and find an error that saves them face.', 'You copy the Senate\'s decrees into the treasury\'s books, every word.', 'A magistrate takes you on for his year, and pays well for a careful hand.'],
+    teacher: ['Your pupils declaim on "Should Alexander cross the Ocean?" and the parents are pleased.', 'A new pupil from a good family joins the school, and pays in advance.', 'Your pupils recite Homer for their fathers, and nobody forgets a line.'],
+    negotiator: ['You buy cheap at Puteoli and sell dear in Rome.', 'A cargo of wool from Tarentum turns a fair profit.', 'You beat down a ship\'s captain on the price of his oil, and sell it on the same day.'],
+    argentarius: ['You run three auctions and change a mountain of foreign coin.', 'A senator needs a loan before the elections; you name your rate.', 'You settle a bill of exchange for a merchant bound for Alexandria.'],
+    redemptor: ['You win the contract to repair a stretch of the Via Appia, at the lowest bid.', 'Your gangs finish a warehouse at Ostia a week early.', 'You bid for the upkeep of a temple roof and win it.'],
+    publicanus: ['You attend the company\'s meetings and make sure the collectors in the province are collecting.', 'The company\'s dividend comes in, and you have a word with the auditors.', 'You buy more shares in the company while the price is low.'],
   };
+  const flavour = (id: string) => vary(s, lines[id] ?? [''], s.stats.monthsPlayed);
   const rose = after > before ? ` You are now a ${c.ranks[after].toLowerCase()}.` : '';
   const xpText = `+${gain.toFixed(0)} experience (${Math.floor(cl.xp)}${after < 4 ? `/${CALLING_XP[after + 1]} for the next rank` : ''})`;
   if (c.id === 'agricola') {
     let bonus = 0;
     for (const pr of s.player.properties) if (PROPERTY_TYPES[pr.type].rural) { pr.condition = clamp(pr.condition + 10, 0, 100); bonus += PROPERTY_TYPES[pr.type].income * 0.3; }
-    return `${flavour.agricola} ${xpText}. ${fx.money(s, Math.round(bonus))}; your rural properties are repaired (condition +10).${rose}`;
+    return `${flavour('agricola')} ${xpText}. ${fx.money(s, Math.round(bonus))}; your rural properties are repaired (condition +10).${rose}`;
   }
-  return `${flavour[c.id]} ${xpText}. ${fx.money(s, extra)}.${rose}`;
+  return `${flavour(c.id)} ${xpText}. ${fx.money(s, extra)}.${rose}`;
 }
 
 export function practiseBlocked(s: GameState): string | null {

@@ -144,7 +144,8 @@ You play one man, and the game is the web of people around him: kin, in-laws, fr
 - [x] Bot and browser playthroughs that log everything the player reads: fixed broken wording, wasted actions (a closed choice now costs nothing), a bribe event that could never fire, wards dying of debt stress, and early heirless deaths by luck alone
 - [x] Events tied to their era (philosopher, veterans, Asian tax-farmers, Vestals, circus factions, the Ten or the Fifteen, martyrs' tombs) and a pass of historical fixes from a review of the data
 - [x] Less repetition: festivals less often and different each year, fevers by season, merchants' cargoes by age, a month at your post by kind of post (wordings chosen by the date, not the RNG)
-- [ ] Simple action results as toasts instead of a window each time
+- [x] Notifications the player chooses: results and events each as a window, a note in a corner, or nothing (the Chronicle still records them); presets, note length, corner, stack size, and long results still in a window if wanted
+- [x] A detailed check (code review and a sweep of every tab on 14 saves) and six browser playthroughs across start dates, a child start and a soldier start, with the fixes they found
 
 ## Phase 6 — Polish and replayability
 - [x] Honours of the house (17 achievements)

@@ -80,7 +80,11 @@ export function dictatorMonthly(s: GameState): void {
     }
   }
   // the consulships fall vacant: an interrex holds the election
-  if (s.month >= 1 && s.month <= 10 && s.month !== 6 && (s.magistrates.consul?.length ?? 0) < 2 && !s.pending.some((e) => e.eventId === 'interregnum')) s.pending.push({ eventId: 'interregnum', ctx: {} });
+  if (s.month >= 1 && s.month <= 10 && s.month !== 6 && (s.magistrates.consul?.length ?? 0) < 2 && !s.pending.some((e) => e.eventId === 'interregnum')) {
+    // a man outside the Senate only hears of it afterwards
+    if (pc.senator && !s.player.soldier) s.pending.push({ eventId: 'interregnum', ctx: {} });
+    else electSuffect(s, false);
+  }
 }
 
 function electSuffect(s: GameState, withPlayer: boolean): string {

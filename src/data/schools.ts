@@ -78,7 +78,7 @@ export const COURSES: Record<string, CourseDef> = {
   },
   war: {
     id: 'war', name: 'The Art of War', latin: 'Res militaris', tier: 3, needs: ['letters'], months: 10, fee: 60,
-    desc: 'Xenophon and Polybius, castrametation, the order of march, and long afternoons with a one-eyed veteran.',
+    desc: 'Xenophon and the Greek tacticians, castrametation, the order of march, and long afternoons with a one-eyed veteran.',
     gains: { martial: 2 }, perk: 'Battles you command go 4% better.',
   },
   agronomy: {
