@@ -59,11 +59,11 @@ export function growthChance(s: GameState, k: StatKey): number {
   return clamp(p, 0.05, 0.9);
 }
 
-export function study(s: GameState, k: StatKey, flavour: [string, string]): string {
+export function study(s: GameState, k: StatKey, flavour: [string, string], fails?: string[]): string {
   const p = growthChance(s, k);
   s.player.lastStudy[k] = s.stats.monthsPlayed;
   if (rand(s) < p) return `${flavour[0]} ${fx.improve(s, k)}.`;
-  return `${pick(s, [flavour[1], ...STUDY_FAILS[k]])} (no improvement this time)`;
+  return `${pick(s, [flavour[1], ...(fails ?? STUDY_FAILS[k])])} (no improvement this time)`;
 }
 
 /** Other ways a month of study can come to nothing, so the same line does not end every failure. */
@@ -255,9 +255,9 @@ export const ACTIONS: ActionDef[] = [
     visible: (s) => age(s, player(s)) >= 17 && age(s, player(s)) < 26 && !player(s).senator && !s.player.soldier,
     odds: (s) => growthChance(s, 'martial'),
     run: (s) => {
-      const g = study(s, 'martial', ['You learn how a legion is moved and fed.', 'Mostly you carry messages.']);
+      const g = study(s, 'martial', ['You learn how a legion is moved and fed.', 'Mostly you carry messages.'], ['The general\'s tent is all maps and wine, and you are not asked in.', 'A month escorting the baggage teaches you a great deal about mules.']);
       if (s.flags.staffSkirmish !== s.year && chance(s, 0.12)) { s.flags.staffSkirmish = s.year; s.pending.push({ eventId: 'tribune_skirmish', ctx: {} }); } // at most one ambush a year
-      return `${g} ${fx.stress(s, 2)}`;
+      return fx.join(g, fx.stress(s, 2));
     },
   },
   // ——— Social ———
@@ -641,7 +641,7 @@ export const ACTIONS: ActionDef[] = [
     run: (s) => {
       s.flags.foughtThisMonth = 1;
       s.pending.push({ eventId: 'battle', ctx: {} });
-      return 'Your scouts locate the enemy host. Battle is joined...';
+      return 'Your scouts locate the enemy host. Battle is joined.';
     },
   },
 ];
@@ -685,6 +685,12 @@ export function performAction(s: GameState, id: string, arg?: string): string {
   if (!a) throw new Error(`Unknown action ${id}`);
   const why = actionBlocked(s, a);
   if (why) return why;
+  // a choice the picker shows as unavailable costs nothing: say why and keep the action
+  if (a.arg && arg !== undefined) {
+    const opt = a.arg.options(s).find((o) => o.value === arg);
+    if (!opt) return 'That choice is not open to you now.';
+    if (opt.disabled) return opt.disabled;
+  }
   s.player.actionsLeft -= a.ap ?? 1;
   const text = withCause(a.name, () => a.run(s, arg));
   log(s, `${a.name}: ${text}`, 'info');

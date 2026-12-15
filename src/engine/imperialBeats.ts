@@ -37,7 +37,7 @@ export function flavianBeats(s: GameState): void {
   if (step === 0 && at(s, 68, 5)) {
     s.flags.feStep = 1;
     if (s.era === 'civil_war') endCivilWar(s, true);
-    const nero = Object.values(s.people).find((p) => p.alive && p.cognomen === 'Nero' && p.offices.some((o) => o.office === 'princeps'));
+    const nero = Object.values(s.people).find((p) => p.alive && (p.praenomen === 'Nero' || p.cognomen === 'Nero') && p.offices.some((o) => o.office === 'princeps'));
     const galba = byName(s, 'Sulpicius', 'Galba');
     if (nero) killPerson(s, nero, ', by his own hand in a freedman\'s villa outside the city, crying "What an artist dies in me!"');
     if (galba) crown(s, galba);
@@ -52,7 +52,7 @@ export function flavianBeats(s: GameState): void {
     const otho = byHist(s, 'otho');
     if (galba) killPerson(s, galba, ', cut down by the Praetorians beside the Lacus Curtius in the Forum');
     if (otho) crown(s, otho);
-    log(s, `On the Ides of January the Praetorians murder Galba in the Forum and carry ${otho ? shortName(otho) : 'his rival'} to their camp as emperor. In Germany the legions have already hailed their own man, Aulus Vitellius.`, 'politics');
+    log(s, `On the fifteenth of January the Praetorians murder Galba in the Forum and carry ${otho ? shortName(otho) : 'his rival'} to their camp as emperor. In Germany the legions have already hailed their own man, Aulus Vitellius.`, 'politics');
     return;
   }
   // April 69: Otho's army loses at Bedriacum; he kills himself. Vitellius rules.
@@ -61,7 +61,7 @@ export function flavianBeats(s: GameState): void {
     const otho = byHist(s, 'otho'), vit = byHist(s, 'vitellius');
     if (otho) killPerson(s, otho, ', by his own hand after the defeat at Bedriacum, to spare Rome a longer war');
     if (vit) crown(s, vit);
-    log(s, `The Vitellian legions beat Otho's army at Bedriacum, near Cremona. Otho, who could have fought on, kills himself the next morning. ${vit ? `${shortName(vit)} is emperor, and his soldiers loot Italy on the road to Rome.` : ''} In the East, the legions of Judaea and Syria hail Vespasian.`, 'politics');
+    log(s, `The Vitellian legions beat Otho's army at Bedriacum, near Cremona. Otho, who could have fought on, kills himself the next morning. ${vit ? `${shortName(vit)} is emperor, and his soldiers loot Italy on the road to Rome.` : ''} In the East, Vespasian, who is fighting the Jews, watches and waits.`, 'politics');
     return;
   }
   // December 69: the Flavian army storms Rome; Vitellius is dragged through the Forum. Vespasian rules.

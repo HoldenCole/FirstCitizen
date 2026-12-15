@@ -23,7 +23,7 @@ export const CHILD_MIN_AGE: Record<string, number> = {
 /** And the oldest: nursery things are left behind. */
 export const CHILD_MAX_AGE: Record<string, number> = { child_nurse: 7, child_atrium: 8, child_salutatio: 11 };
 /** Adult random events that can still happen to a boy. */
-export const CHILD_EVENTS_OK = new Set(['omen', 'plague', 'fever', 'fire_insula', 'treasure']);
+export const CHILD_EVENTS_OK = new Set(['omen', 'plague', 'fire_insula', 'treasure']); // fevers come as the boy's own (child_fever)
 
 const HONESTY: Record<string, number> = { honest: 85, pious: 70, generous: 70, greedy: 20, deceitful: 25, ambitious: 45 };
 

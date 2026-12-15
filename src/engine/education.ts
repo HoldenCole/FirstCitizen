@@ -59,7 +59,7 @@ export function attendBlocked(s: GameState): string | null {
 }
 
 const LESSONS: Record<number, string[]> = {
-  0: ['You copy the alphabet on a wax tablet until your fingers ache.', 'The schoolmaster\'s cane teaches you long division.', 'You read your first line of the Twelve Tables aloud, haltingly.'],
+  0: ['You copy the alphabet on a wax tablet until your fingers ache.', 'The schoolmaster\'s cane teaches you to reckon on the abacus.', 'You read your first line of the Twelve Tables aloud, haltingly.'],
   1: ['You construe a hundred lines of the Iliad.', 'Your grammarian makes you parse Ennius until you dream in dactyls.', 'You learn which Greek words a Roman may decently use.'],
   2: ['You declaim for the defence of a man who killed his tyrant father.', 'The rhetor tears your peroration apart, rightly.', 'You argue both sides of "Should Hannibal have marched on Rome?"'],
   3: ['A month of hard study.', 'You fill a notebook with what your teacher says.', 'The work is long, and you are getting better at it.'],

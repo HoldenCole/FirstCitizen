@@ -11,6 +11,7 @@ import { giveCommand } from './military';
 import { beginCivilWar } from './era';
 import { governorOf, npcGovernors, provState, prosperityWord } from './provstate';
 import { ensureRoster, inWinterQuarters, isWinter, raiseRoster, syncLegions, campaignMonthly, winterSeason } from './campaign';
+const upper = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -186,7 +187,7 @@ const CASES: Case[] = [
   },
   {
     id: 'boundary', title: 'A Quarrel Over Boundaries', weight: () => 3,
-    text: (_s, c) => `${c.city} and its neighbour both claim a valley and the temple in it. Their embassies have been shouting in your antechamber for a week, and both have brought gifts.`,
+    text: (_s, c) => `${upper(String(c.city))} and its neighbour both claim a valley and the temple in it. Their embassies have been shouting in your antechamber for a week, and both have brought gifts.`,
     options: [
       { label: 'Find for the richer city.', hint: () => '+15,000 in gifts', effect: (s) => fx.join(fx.money(s, 15_000), paren(repOf(s, -4))) },
       { label: 'Study the ancient treaties and judge truly.', hint: (s) => `Learning check ${pct(fx.checkChance(s, 'learning', 7))}`, effect: (s) => fx.roll(s, fx.checkChance(s, 'learning', 7)) ? fx.join('Your judgement is carved on a stone in the temple.', fx.dignitas(s, 4), paren(repOf(s, 7))) : fx.join('Your reading of the treaties satisfies no one.', paren(repOf(s, -2))) },
@@ -284,7 +285,7 @@ ACTIONS.push(
         return CASES[0];
       })();
       s.pending.push({ eventId: `case_${c.id}`, ctx: { city: city(s, cmd.province) } });
-      return `You hold court in the cities of ${provName(cmd.province)} and settle ${settled} case${settled === 1 ? '' : 's'}. (Unrest −1) One matter needs your judgement...`;
+      return `You hold court in the cities of ${provName(cmd.province)} and settle ${settled} case${settled === 1 ? '' : 's'}. (Unrest −1) One matter needs your judgement.`;
     },
   },
   {
@@ -311,7 +312,7 @@ ACTIONS.push(
       ps.works.push({ type: id!, name: w.name(nomen), year: s.year, by: nomen });
       (cmd.worksDone ??= []).push(id!);
       s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(player(s))} built ${w.name(nomen)} in ${provName(cmd.province)}.`);
-      return fx.join(`${w.name(nomen)} is begun. −${w.cost.toLocaleString()} denarii.`, r, '(province\'s regard +4)');
+      return fx.join(`Work on ${w.name(nomen)} is begun. −${w.cost.toLocaleString()} denarii.`, r, '(province\'s regard +4)');
     },
   },
   {
@@ -619,9 +620,9 @@ function endSiege(s: GameState, sack: boolean): string {
   s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(player(s))} took ${town}.`);
   if (sack) {
     cmd.loyalty = clamp(cmd.loyalty + 10, 0, 100);
-    return fx.join(`${town} is sacked.`, fx.money(s, Math.round(PROVINCES[cmd.province].wealth * 6)), fx.dignitas(s, 8), '(loyalty +10, war +30)');
+    return fx.join(`${upper(town)} is sacked.`, fx.money(s, Math.round(PROVINCES[cmd.province].wealth * 6)), fx.dignitas(s, 8), '(loyalty +10, war +30)');
   }
-  return fx.join(`${town} is spared, and other towns open their gates.`, fx.dignitas(s, 18), fx.standing(s, 'optimates', 2), '(war +40)');
+  return fx.join(`${upper(town)} is spared, and other towns open their gates.`, fx.dignitas(s, 18), fx.standing(s, 'optimates', 2), '(war +40)');
 }
 
 Object.assign(EVENTS, PROV_EVENTS);

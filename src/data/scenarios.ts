@@ -46,7 +46,7 @@ export const SCENARIOS: Scenario[] = [
   {
     id: 'hannibal', name: 'Hannibal at the Gates', year: -218, era: 'republic', allies: true,
     tagline: '218 BC. The middle Republic, and the greatest enemy Rome will ever face.',
-    intro: 'Rome rules Italy and has just taken Sicily from Carthage. Its citizen-farmers fill the legions, its Senate is united, and its nobles still go to war in person. Now Hannibal, son of Hamilcar, has crossed the Alps. The next twenty years will decide whether Rome survives at all.',
+    intro: 'Rome rules Italy and took Sicily from Carthage a generation ago. Its citizen-farmers fill the legions, its Senate is united, and its nobles still go to war in person. Now Hannibal, son of Hamilcar, has crossed the Alps. The next twenty years will decide whether Rome survives at all.',
     world: { treasury: 2_500_000, stability: 78, plebUnrest: 22, alliesDiscontent: 25, corruption: 15, grain: 60, militaryStrength: 60, slaveUnrest: 12, popularPower: 30 },
     laws: [], seats: { optimates: 150, moderates: 110, populares: 40 },
     garrison: 'sicilia', levy: 'italia', backgrounds: REPUBLIC,
@@ -84,7 +84,7 @@ export const SCENARIOS: Scenario[] = [
     laws: ['lex_frumentaria', 'lex_repetundae', 'lex_tabellaria', 'lex_militaris', 'lex_civitate', 'lex_cornelia_magistratibus', 'lex_maiestas', 'lex_viae', 'lex_aqua'],
     seats: { optimates: 300, moderates: 230, populares: 70 },
     levy: 'hispania_citerior', auxLevy: 'hispania_citerior', backgrounds: ['heir', 'patrician', 'nobilis', 'novus', 'plebs', 'miles', 'provincial'],
-    princeps: { praenomen: 'Lucius', nomen: 'Domitius', cognomen: 'Nero', age: 30, stats: { oratory: 11, martial: 2, intrigue: 10, stewardship: 4, learning: 12 }, traits: ['wrathful', 'epicurean', 'deceitful'], health: 75, dignitas: 500 },
+    princeps: { praenomen: 'Nero', nomen: 'Claudius', cognomen: 'Caesar', age: 30, stats: { oratory: 11, martial: 2, intrigue: 10, stewardship: 4, learning: 12 }, traits: ['wrathful', 'epicurean', 'deceitful'], health: 75, dignitas: 500 },
     pretender: { praenomen: 'Servius', nomen: 'Sulpicius', cognomen: 'Galba', age: 70, stats: { oratory: 7, martial: 14, intrigue: 6, stewardship: 10, learning: 8 }, traits: ['stoic', 'greedy', 'veteran'], health: 60, dignitas: 700 },
   },
   {
@@ -99,11 +99,11 @@ export const SCENARIOS: Scenario[] = [
   {
     id: 'decius', name: 'The Certificate of Sacrifice', year: 250, era: 'principate', allies: false, npcPrinceps: true, faithChoice: true, persecution: true,
     tagline: 'AD 250. Emperors die every few years, the Goths are over the Danube, and every citizen must sacrifice.',
-    intro: 'Rome is a thousand years old, and falling apart. Emperors are made and killed by the armies every few years; the silver coins are mostly bronze; plague is coming out of Egypt. The new Princeps, Decius, an old senator from the Danube, believes the gods have turned away because Romans have turned away from them. He has ordered every inhabitant of the Empire to sacrifice before a commission and receive a certificate saying so. The Christians, who are now perhaps one Roman in fifty, will not. Beyond the Danube, King Cniva and the Goths are coming.',
+    intro: 'Rome is a thousand years old, and falling apart. Emperors are made and killed by the armies every few years; the silver coins grow baser every year; plague is coming out of Egypt. The new Princeps, Decius, an old senator from the Danube, believes the gods have turned away because Romans have turned away from them. He has ordered every inhabitant of the Empire to sacrifice before a commission and receive a certificate saying so. The Christians, who are now perhaps one Roman in fifty, will not. Beyond the Danube, King Cniva and the Goths are coming.',
     world: { treasury: 2_000_000, stability: 34, plebUnrest: 45, alliesDiscontent: 5, corruption: 58, grain: 50, militaryStrength: 55, slaveUnrest: 30, popularPower: 50 },
     laws: ['lex_frumentaria', 'lex_repetundae', 'lex_tabellaria', 'lex_militaris', 'lex_civitate', 'lex_cornelia_magistratibus', 'lex_maiestas', 'lex_viae', 'lex_aqua'],
     seats: { optimates: 300, moderates: 230, populares: 70 },
-    garrison: 'dacia', levy: 'pannonia', auxLevy: 'pannonia', backgrounds: ['heir', 'patrician', 'nobilis', 'novus', 'plebs', 'miles', 'provincial'],
+    garrison: 'dacia', levy: 'pannonia', auxLevy: 'pannonia', backgrounds: ['heir', 'patrician', 'nobilis', 'novus', 'plebs', 'miles'],
     princeps: { praenomen: 'Gaius', nomen: 'Messius', cognomen: 'Decius', age: 49, stats: { oratory: 9, martial: 12, intrigue: 7, stewardship: 10, learning: 9 }, traits: ['pious', 'stoic', 'veteran'], health: 80, dignitas: 600, hist: 'decius' },
   },
   {
@@ -113,7 +113,7 @@ export const SCENARIOS: Scenario[] = [
     world: { treasury: 14_000_000, stability: 60, plebUnrest: 30, alliesDiscontent: 5, corruption: 45, grain: 60, militaryStrength: 70, slaveUnrest: 22, popularPower: 45 },
     laws: ['lex_frumentaria', 'lex_repetundae', 'lex_tabellaria', 'lex_militaris', 'lex_civitate', 'lex_cornelia_magistratibus', 'lex_maiestas', 'lex_viae', 'lex_aqua'],
     seats: { optimates: 300, moderates: 230, populares: 70 },
-    garrison: 'pannonia', levy: 'pannonia', auxLevy: 'pannonia', backgrounds: ['heir', 'patrician', 'nobilis', 'novus', 'plebs', 'miles', 'provincial'],
+    garrison: 'pannonia', levy: 'pannonia', auxLevy: 'pannonia', backgrounds: ['heir', 'patrician', 'nobilis', 'novus', 'plebs', 'miles'],
     princeps: { praenomen: 'Gaius', nomen: 'Aurelius Valerius', cognomen: 'Diocletianus', age: 59, stats: { oratory: 10, martial: 12, intrigue: 14, stewardship: 17, learning: 9 }, traits: ['shrewd', 'pious', 'diligent'], health: 70, dignitas: 800, hist: 'diocletian' },
   },
   {
@@ -123,7 +123,7 @@ export const SCENARIOS: Scenario[] = [
     world: { treasury: 6_000_000, stability: 32, plebUnrest: 40, alliesDiscontent: 5, corruption: 50, grain: 55, militaryStrength: 64, slaveUnrest: 25, popularPower: 50 },
     laws: ['lex_frumentaria', 'lex_repetundae', 'lex_tabellaria', 'lex_militaris', 'lex_civitate', 'lex_cornelia_magistratibus', 'lex_maiestas', 'lex_viae', 'lex_aqua'],
     seats: { optimates: 300, moderates: 230, populares: 70 },
-    garrison: 'pannonia', levy: 'pannonia', auxLevy: 'pannonia', backgrounds: ['heir', 'patrician', 'nobilis', 'novus', 'plebs', 'miles', 'provincial'],
+    garrison: 'pannonia', levy: 'pannonia', auxLevy: 'pannonia', backgrounds: ['heir', 'patrician', 'nobilis', 'novus', 'plebs', 'miles'],
     princeps: { praenomen: 'Marcus', nomen: 'Aurelius Valerius', cognomen: 'Maxentius', age: 34, stats: { oratory: 10, martial: 8, intrigue: 10, stewardship: 9, learning: 8 }, traits: ['epicurean', 'generous', 'wrathful'], health: 80, dignitas: 600, hist: 'maxentius' },
     pretender: { praenomen: 'Flavius', nomen: 'Valerius', cognomen: 'Constantinus', age: 40, stats: { oratory: 13, martial: 17, intrigue: 13, stewardship: 13, learning: 10 }, traits: ['brave', 'ambitious', 'charismatic'], health: 85, dignitas: 800, hist: 'constantine' },
   },

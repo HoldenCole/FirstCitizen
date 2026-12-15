@@ -33,7 +33,7 @@ describe('the imperial career', () => {
     for (let seed = 1; seed <= 4; seed++) {
       const s = createNewGame({ praenomen: 'Marcus', nomen: 'Tullius', background: 'nobilis', seed: 50 + seed, scenario: 'nero' });
       const nero = s.princepsId!;
-      expect(s.people[nero].cognomen).toBe('Nero');
+      expect(s.people[nero].praenomen).toBe('Nero');
       for (let m = 0; m < 30 && !s.gameOver; m++) { botMonth(s, 'careerist'); if (s.era === 'civil_war') wars++; }
       expect(s.era === 'principate' || s.era === 'civil_war').toBe(true);
     }

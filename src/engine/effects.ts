@@ -20,7 +20,8 @@ export function popularity(s: GameState, d: number): string {
 }
 /** "+3 Dignitas", reporting the change that really happened (a value at its limit does not move). */
 function delta(real: number, asked: number, name: string): string {
-  if (real === 0 && asked !== 0) return `${name} unchanged (at its limit)`;
+  if (real === 0 && asked === 0) return ''; // nothing asked, nothing to say (no "+0 Stress")
+  if (real === 0 && asked !== 0) return asked < 0 ? `${name} can fall no lower` : `${name} can rise no higher`;
   return `${real >= 0 ? '+' : ''}${real} ${name}`;
 }
 export function dignitas(s: GameState, d: number): string {

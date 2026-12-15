@@ -12,7 +12,7 @@ import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { chance, clamp, pick, rand } from './rng';
-import { addOpinion, age, hasHeld, log, player, shortName, stat } from './util';
+import { addOpinion, age, hasHeld, log, player, shortName, stat, vary } from './util';
 import { absMonth } from './courts';
 import { giveCommand } from './military';
 import { beginCivilWar } from './era';
@@ -191,6 +191,14 @@ const merit = (s: GameState, d: number) => { const p = s.player.post; if (!p) re
 const postName = (c: Record<string, unknown>) => POST_BY_ID[String(c.id)]?.name ?? 'your post';
 const provOf = (s: GameState) => (s.player.post?.province ? PROVINCES[s.player.post.province]?.name : 'Rome');
 
+/** what a month at each kind of post looks like */
+const DUTY: Record<string, string[]> = {
+  military: ['You inspect the camp ditches and find them two feet shallow. The centurions dig.', 'A month of route marches, weapons drill and arguments about the grain ration.', 'You ride the forts along the frontier and read the scouts\' reports by lamplight.', 'Deserters are brought in; you sit in judgement under the standards.'],
+  fiscal: ['You audit the accounts of the imperial estates and find a steward who has been inventive.', 'A month of contracts, receipts and letters to the Palatine about arrears.', 'You ride out to see the mines for yourself. The overseers are not pleased to see you.', 'The tax-collectors\' returns are late again. You send soldiers to remind them.'],
+  city: ['Petitioners from dawn to dusk, and a stack of reports from the watch.', 'You walk the city with your staff and see what the reports leave out.', 'A month of hearings, rosters and complaints from senators who expect favours.', 'A warehouse collapses at the river port; you spend a week on the inquiry.'],
+  egypt: ['You sail up the Nile to inspect the dykes before the flood.', 'The grain fleet sails for Ostia on time, which is all Rome asks of you.', 'Riots between Greeks and Jews in Alexandria take a week to quiet.', 'You hear petitions in the great hall at Alexandria, in Greek, all day.'],
+};
+
 const EV: Record<string, EventDef> = {
   post_offer: {
     id: 'post_offer', image: '📜', title: (_s, c) => `The Princeps Offers: ${postName(c)}`,
@@ -297,7 +305,14 @@ ACTIONS.push(
     id: 'post_duty', name: 'Attend to Your Post', category: 'office',
     desc: 'Inspections, reports, judgements, the endless correspondence with the Palatine. Merit decides how you are remembered when the post ends.',
     visible: (s) => !!s.player.post,
-    run: (s) => fx.join(merit(s, 9 + Math.round(stat(player(s), POST_BY_ID[s.player.post!.id].kind === 'military' ? 'martial' : 'stewardship') / 3)), fx.stress(s, 3)),
+    run: (s) => {
+      const def = POST_BY_ID[s.player.post!.id];
+      const m = merit(s, 9 + Math.round(stat(player(s), def.kind === 'military' ? 'martial' : 'stewardship') / 3));
+      // once your record is spotless, the work still earns you something: the Princeps hears of it
+      const pr = reigning(s);
+      const extra = m ? '' : pr ? (addOpinion(pr, 2), `Your record is already spotless; the Palatine notices (${shortName(pr)}'s opinion +2)`) : fx.dignitas(s, 1);
+      return fx.join(vary(s, DUTY[def.kind] ?? DUTY.city, s.stats.monthsPlayed), m, extra, fx.stress(s, 3));
+    },
   },
   {
     id: 'post_skim', name: 'Profit from Your Post', category: 'office',

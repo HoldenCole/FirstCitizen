@@ -8,11 +8,11 @@ import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { chance, clamp, pick, rand, randInt } from './rng';
-import { addOpinion, addRelation, age, log, player, rankOf, shortName, stat, gentes } from './util';
+import { addOpinion, addRelation, age, log, player, rankOf, shortName, stat, gentes, vary } from './util';
 import { absMonth } from './courts';
 import { playerDies } from './family';
 import { PROVINCES } from '../data/world';
-import { CULTS, COLLEGES, christianShare, collegeOf, isChristian, rel, type College } from './religionState';
+import { CULTS, COLLEGES, christianShare, collegeOf, collegeTitle, isChristian, sibylKeepers, rel, type College } from './religionState';
 import { GROWTH, christianStatus } from './faithState';
 import * as fx from './effects';
 
@@ -44,7 +44,7 @@ const PRODIGIES = [
   'Three suns were seen in the sky over Ariminum. Swarms of bees settled on the standards in the camp of a legion.',
   'The earth opened at Privernum. A cow spoke in the market of Arretium, people swear.',
 ];
-const GODS = ['Jupiter Stator', 'Mars Ultor', 'Bellona', 'Fortuna Huiusce Diei', 'Hercules Victor', 'Victoria', 'Juno Sospita'];
+const GODS = ['Jupiter Stator', 'Mars Gradivus', 'Bellona', 'Fortuna Huiusce Diei', 'Hercules Victor', 'Victoria', 'Juno Sospita'];
 
 // ————————————————— Monthly —————————————————
 
@@ -81,8 +81,8 @@ export function religionMonthly(s: GameState): void {
   const a = age(s, pc);
   if (!s.player.soldier && !s.gameOver && s.player.inRome) {
     // this runs before the calendar turns, and the festival is shown in the month that begins (Lupercalia in February...)
-    if (s.month === 0 && chance(s, 0.6)) s.pending.push({ eventId: a <= 30 && !isChristian(s) ? 'fest_lupercalia' : 'fest_parentalia', ctx: {} });
-    if (s.month === 10 && chance(s, 0.6)) s.pending.push({ eventId: 'fest_saturnalia', ctx: {} });
+    if (s.month === 0 && !isChristian(s) && chance(s, 0.4)) s.pending.push({ eventId: a <= 30 ? 'fest_lupercalia' : 'fest_parentalia', ctx: {} });
+    if (s.month === 10 && chance(s, 0.4)) s.pending.push({ eventId: 'fest_saturnalia', ctx: {} });
     if (s.month === 2 && s.year >= -204 && chance(s, 0.3)) s.pending.push({ eventId: 'fest_megalesia', ctx: {} });
   }
   // a vowed temple falls due
@@ -117,12 +117,12 @@ export function religionMonthly(s: GameState): void {
 const EV: Record<string, EventDef> = {
   prodigy: {
     id: 'prodigy', image: '⚡', title: () => 'Prodigies Reported to the Senate',
-    text: (s, c) => `The consul reads the list to the Senate: ${c.text}\n\nThe peace between Rome and her gods (${Math.round(rel(s).pax)}) is a matter of state. The pontiffs propose a full expiation: forty days of sacrifices, a lectisternium, a public supplication. The treasury would bear it.${collegeOf(s) === 'xvvir' ? '\n\nAs one of the Fifteen, you could propose that the Sibylline Books be consulted, and read the oracle yourself.' : ''}`,
+    text: (s, c) => `The consul reads the list to the Senate: ${c.text}\n\nThe peace between Rome and her gods (${Math.round(rel(s).pax)}) is a matter of state. The pontiffs propose a full expiation: forty days of sacrifices, a lectisternium, a public supplication. The treasury would bear it.${collegeOf(s) === 'xvvir' ? '\n\nAs one of ${sibylKeepers(s.year).few}, you could propose that the Sibylline Books be consulted, and read the oracle yourself.' : ''}`,
     options: [
       { label: 'Speak for the full expiation.', hint: () => 'Treasury −300,000; peace with the gods +12; pietas +4; optimates +2', effect: (s) => { s.world.treasury -= 300_000; return fx.join('Treasury −300,000', pax(s, 12), pietas(s, 4), fx.standing(s, 'optimates', 2)); } },
       { label: 'A modest sacrifice will do.', hint: () => 'Treasury −60,000; peace with the gods +4', effect: (s) => { s.world.treasury -= 60_000; return fx.join('Treasury −60,000', pax(s, 4)); } },
       {
-        label: 'Consult the Sibylline Books, and read them yourself.', hint: () => 'Quindecimviri only. Peace with the gods +8; influence +8; pietas +3; for six months you may produce an oracle on any motion (The Gods actions)', blocked: (s) => (collegeOf(s) === 'xvvir' ? null : 'Only one of the Fifteen may open the Books.'),
+        label: 'Consult the Sibylline Books, and read them yourself.', hint: (s) => `${sibylKeepers(s.year).member}s only. Peace with the gods +8; influence +8; pietas +3; for six months you may produce an oracle on any motion (The Gods actions)`, blocked: (s) => (collegeOf(s) === 'xvvir' ? null : `Only one of ${sibylKeepers(s.year).few} may open the Books.`),
         effect: (s) => { s.flags.sibylAt = absMonth(s); return fx.join(pax(s, 8), fx.influence(s, 8), pietas(s, 3), 'The Books say what Rome needs to hear, in verses only you can construe'); },
       },
       { label: 'Call it superstition for old women.', hint: (s) => (player(s).traits.includes('cynical') ? 'Peace with the gods −6; pietas −8; the populares like plain speaking' : 'Peace with the gods −6; pietas −10'), effect: (s) => fx.join(pax(s, -6), pietas(s, player(s).traits.includes('cynical') ? -8 : -10), fx.standing(s, 'populares', 1)) },
@@ -139,7 +139,7 @@ const EV: Record<string, EventDef> = {
   },
   fest_lupercalia: {
     id: 'fest_lupercalia', image: '🐺', title: () => 'The Lupercalia',
-    text: () => 'The fifteenth of February. At the cave below the Palatine where the she-wolf nursed the twins, goats and a dog are sacrificed, and young men of good family, naked but for goatskins, run round the hill striking everyone they meet with strips of hide. Women hold out their hands: a blow brings children. You have been asked to run.',
+    text: (s) => `The fifteenth of February. At the cave below the Palatine where the she-wolf nursed the twins, goats and a dog are sacrificed, and young men of good family, naked but for goatskins, run round the hill striking everyone they meet with strips of hide. Women hold out their hands: a blow brings children.${vary(s, ['', ' This year the crowd is thick, and the runners are in a mood to use their whips.', ' Rain this year: the runners are muddy to the knees, and nobody minds.', ' A consul\'s son is among the runners, which brings out half the Senate to watch.'])} You have been asked to run.`,
     options: [
       { label: 'Run with the Luperci.', hint: () => 'Popularity +4; pietas +3; a few senators find it undignified', effect: (s) => fx.join(fx.popularity(s, 4), pietas(s, 3), fx.stress(s, -5)) },
       { label: 'Watch from the steps with your friends.', effect: (s) => fx.join(fx.influence(s, 2), fx.stress(s, -3)) },
@@ -147,7 +147,7 @@ const EV: Record<string, EventDef> = {
   },
   fest_parentalia: {
     id: 'fest_parentalia', image: '🕯', title: () => 'The Parentalia',
-    text: (s) => `Nine days in February belong to the dead. The temples are shut, no marriages are made, and every family goes out to its tombs along the roads with wine, milk, bread and violets. The masks of the ${gentes(s.families[s.playerFamilyId].nomen)} look down from the atrium.`,
+    text: (s) => `Nine days in February belong to the dead. The temples are shut, no marriages are made, and every family goes out to its tombs along the roads with wine, milk, bread and violets. The masks of the ${gentes(s.families[s.playerFamilyId].nomen)} look down from the atrium.${vary(s, ['', ' Your mother reminds you which tombs were neglected last year.', ' On the Appian Way the road is crowded with families and their baskets, and the beggars do well.', ' An old freedman of the house has walked in from the country to pour milk on your grandfather\'s tomb.'])}`,
     options: [
       { label: 'Honour the ancestors with a family feast at the tombs.', hint: () => '−300 denarii; pietas +5; prestige of the house +1', effect: (s) => { s.families[s.playerFamilyId].prestige += 1; return fx.join(fx.money(s, -300), pietas(s, 5), 'Prestige of the house +1'); } },
       { label: 'Leave a cake and violets, and get back to work.', effect: (s) => pietas(s, 1) || 'The dead are content, more or less.' },
@@ -155,7 +155,7 @@ const EV: Record<string, EventDef> = {
   },
   fest_saturnalia: {
     id: 'fest_saturnalia', image: '🎲', title: () => 'Io Saturnalia!',
-    text: () => 'December, and the best of days. The schools and courts close, the togas come off, everyone wears the felt cap of a freed slave, dice are legal, and masters serve their slaves at table. A king of misrule is chosen by lot in every house.',
+    text: (s) => `December, and the best of days. The schools and courts close, the togas come off, everyone wears the felt cap of a freed slave, dice are legal, and masters serve their slaves at table. ${vary(s, ['A king of misrule is chosen by lot in every house.', 'In your house the lot for king of misrule falls on the kitchen boy, who orders you to sing.', 'The streets are loud with "Io Saturnalia!" all night, and the shops sell wax candles and little clay dolls for gifts.', 'Friends send you gifts: candles, a book of verses, a pair of figs wrapped in gold leaf. You owe as many in return.'])}`,
     options: [
       { label: 'Throw open your house: feast your clients and your household.', hint: () => '−1,500 denarii; clients +6; stress −12; loyalty of the household', effect: (s) => fx.join(fx.money(s, -1500), fx.clients(s, 6), fx.stress(s, -12)) },
       { label: 'Gamble through the holiday.', hint: () => '50%: +1,000; 50%: −1,000', effect: (s) => fx.join(fx.money(s, rand(s) < 0.5 ? 1000 : -1000), fx.stress(s, -8)) },
@@ -164,7 +164,7 @@ const EV: Record<string, EventDef> = {
   },
   fest_megalesia: {
     id: 'fest_megalesia', image: '🥁', title: () => 'The Megalesia',
-    text: () => 'April, and the Great Mother\'s week. Her eunuch priests dance through the streets to drums and cymbals, the noble houses give dinners for one another, and there are plays in front of her temple on the Palatine.',
+    text: (s) => `April, and the Great Mother's week. Her eunuch priests dance through the streets to drums and cymbals, the noble houses give dinners for one another, and there are plays in front of her temple on the Palatine.${vary(s, ['', ' This year the aediles have put on a new comedy, and the whole city is quoting it.', ' The Phrygian priests cut their arms in the procession, and the blood spatters the front rows.'])}`,
     options: [
       { label: 'Give the customary dinner for your friends.', hint: () => '−800 denarii; influence +4', effect: (s) => fx.join(fx.money(s, -800), fx.influence(s, 4), pietas(s, 1)) },
       { label: 'Go to the plays.', effect: (s) => fx.join(fx.popularity(s, 1), fx.stress(s, -5)) },
@@ -254,7 +254,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Burn the incense. God will understand, or will not.', hint: () => 'You go free and leave the Church; stress +20', effect: (s) => { const r = rel(s); r.cults = r.cults.filter((x) => x !== 'christ'); return fx.join(fx.stress(s, 20), 'You are free. The brethren will not look at you.'); } },
       { label: 'Buy off the informer and the magistrate\'s clerks.', hint: (s) => `−${Math.max(5000, Math.round(s.player.money * 0.25)).toLocaleString()} denarii; 70%: the charge is dropped, otherwise you must choose again`, effect: (s) => { const cost = Math.max(5000, Math.round(s.player.money * 0.25)); const parts = [fx.money(s, -cost)]; if (rand(s) < 0.7) return fx.join(...parts, 'The charge is dropped.'); s.pending.unshift({ eventId: 'christian_denounced', ctx: {} }); return fx.join(...parts, 'The magistrate is not for sale.'); } },
       { label: 'Flee to a distant province.', hint: () => 'Five years in exile; you lose your office; dignitas −40', effect: (s) => { const pc = player(s); pc.exiled = true; s.player.inRome = false; s.flags.exileUntil = s.year + 5; delete pc.currentOffice; return fx.join(fx.dignitas(s, -40), 'You slip away by night with your family.'); } },
-      { label: '"Christianus sum." Confess, and die.', hint: () => 'You will be executed. Your heir inherits; the Church will remember you as a martyr', effect: (s) => { s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))} died a martyr for the Christian faith.`); playerDies(s, ', a martyr for the faith of Christ'); return 'You are led away.'; } },
+      { label: '"Christianus sum." Confess, and die.', hint: () => 'You will be executed. Your heir inherits; the Church will remember you as a martyr', effect: (s) => { s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))} died a martyr for the Christian faith.`); playerDies(s, 'a martyr for the faith of Christ'); return 'You are led away.'; } },
     ],
   },
 };
@@ -293,11 +293,11 @@ ACTIONS.push(
     desc: 'Win co-optation into one of the great colleges of priests: a seat for life, dignitas, and a power to use in politics.',
     visible: (s) => player(s).senator && !collegeOf(s) && !isChristian(s),
     blocked: (s) => inRome(s) ?? (player(s).dignitas < 60 ? 'Requires 60 Dignitas.' : null),
-    arg: { kind: 'route', label: 'Which college?', options: () => (Object.keys(COLLEGES) as College[]).map((c) => ({ value: c, label: COLLEGES[c].name, detail: COLLEGES[c].power })) },
+    arg: { kind: 'route', label: 'Which college?', options: (s) => (Object.keys(COLLEGES) as College[]).map((c) => ({ value: c, label: collegeTitle(s.year, c).name, detail: COLLEGES[c].power })) },
     odds: (s, arg) => priestOdds(s, (arg as College) ?? 'pontifex'),
     run: (s, arg) => {
       const c = ((arg as College) ?? 'pontifex');
-      if (rand(s) < priestOdds(s, c)) return fx.join(`The ${COLLEGES[c].name} co-opts you`, fx.addTrait(s, c), fx.dignitas(s, 15), pietas(s, 10));
+      if (rand(s) < priestOdds(s, c)) return fx.join(`The ${collegeTitle(s.year, c).name} co-opts you`, fx.addTrait(s, c), fx.dignitas(s, 15), pietas(s, 10));
       return fx.join('The college chooses another man', fx.stress(s, 3));
     },
   },
@@ -338,7 +338,7 @@ ACTIONS.push(
   },
   {
     id: 'sibylline_oracle', name: 'Produce an Oracle', category: 'religion',
-    desc: 'After a prodigy, the Fifteen consult the Sibylline Books. The verses are obscure; you decide what they mean. Swing the Senate for or against the motion before it.',
+    desc: 'After a prodigy, the keepers of the Books consult the Sibylline Books. The verses are obscure; you decide what they mean. Swing the Senate for or against the motion before it.',
     visible: (s) => collegeOf(s) === 'xvvir',
     blocked: (s) => (!s.senate.motion ? 'There is no motion before the Senate.' : absMonth(s) - rel(s).prodigyAt > 6 && absMonth(s) - (s.flags.sibylAt ?? -1e6) > 6 ? 'The Books are opened only after a prodigy (within six months).' : absMonth(s) - (s.flags.oracleAt ?? -1e6) < 12 ? 'You produced an oracle this year already.' : null),
     arg: { kind: 'route', label: 'What do the Books say?', options: () => [{ value: 'for', label: 'The gods favour the motion' }, { value: 'against', label: 'The gods forbid it' }] },

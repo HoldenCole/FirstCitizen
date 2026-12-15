@@ -3,7 +3,7 @@ import type { GameState, Person, StatKey } from './types';
 import { OFFICES } from '../data/offices';
 import { chance, clamp, pick, rand, randInt, weightedPick } from './rng';
 import {
-  addOpinion, addRelation, withCause, age, fullName, lawEnacted, log, player, playerFamilyMembers, rankOf, shortName, stat, STAT_NAMES, yearLabel, gentes, houseHasMasks } from './util';
+  addOpinion, addRelation, withCause, age, fullName, lawEnacted, log, player, playerFamilyMembers, rankOf, shortName, stat, STAT_NAMES, yearLabel, gentes, houseHasMasks, vary } from './util';
 import * as fx from './effects';
 import { advocateCost, bribeCost, CHARGES, resolveTrial, scheduleTrial, trialChance, absMonth } from './courts';
 import { battleOdds, fightBattle, TACTICS, type Tactic } from './military';
@@ -80,6 +80,22 @@ const CLIENT_TROUBLE: [string, string, string][] = [
 function playerHouseHadConsul(s: GameState): boolean {
   if (s.families[s.playerFamilyId].prestige >= 50) return true;
   return Object.values(s.people).some((p) => p.familyId === s.playerFamilyId && p.id !== s.playerId && p.offices.some((o) => o.office === 'consul'));
+}
+
+/** the merchant's cargo, by the age: wine for free Gaul in the Republic, eastern luxuries under the emperors */
+function cargo(s: GameState): { what: string; wreck: string } {
+  return vary(s, [
+    s.year < -50 ? { what: 'a cargo of Campanian wine for Gaul, where a single amphora buys a slave', wreck: 'off Corsica' } : { what: 'a cargo of Gallic pottery and Baetican oil for the legions on the Rhine', wreck: 'in the Bay of Biscay' },
+    { what: 'a hold of Alexandrian linen and papyrus for the shops of Puteoli', wreck: 'in the straits off Sicily' },
+    { what: 'jars of Spanish fish sauce from Gades, which the dinner tables of Rome cannot get enough of', wreck: 'off the Balearic islands' },
+    s.year >= 1 ? { what: 'pepper and silk, bought from the Indian ships at a Red Sea port and carried across the desert to the Nile', wreck: 'in a storm off Crete' } : { what: 'Chian wine and Coan silk from the Aegean islands', wreck: 'off Cape Malea' },
+  ], 3);
+}
+/** the circus factions: none in the early Republic, Reds and Whites by the 70s BC, Greens and Blues under the emperors */
+function colours(s: GameState): [string, string, string] {
+  if (s.year < -77) return ['favourite', '', 'The four-horse chariots are lined up in the gates, and the betting is fierce.'];
+  if (s.year < 14) return ['Reds', 'Whites', 'The Reds and the Whites are neck and neck in the betting.'];
+  return vary(s, [['Greens', 'Blues', 'The Greens and the Blues are neck and neck in the betting.'], ['Blues', 'Greens', 'The Blues have won six races running, and the Greens\' partisans are in an ugly mood.']], 5) as [string, string, string];
 }
 
 export const EVENTS: Record<string, EventDef> = {
@@ -327,13 +343,13 @@ export const EVENTS: Record<string, EventDef> = {
     options: [
       { label: 'Consult the haruspices and sacrifice.', hint: () => '−400 denarii', blocked: (s) => (isChristian(s) ? 'A Christian does not sacrifice.' : null), effect: (s) => fx.join(fx.money(s, -400), player(s).traits.includes('pious') ? fx.stress(s, -10) : fx.stress(s, -4), fx.popularity(s, 1)) },
       { label: 'Declare it a sign of Jupiter’s favour!', hint: (s) => odds(s, 'oratory', 8), effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 8)) ? `The people agree: the gods mark you for greatness. ${fx.join(fx.popularity(s, 5), fx.dignitas(s, 2))}` : `People snigger. ${fx.popularity(s, -2)}` },
-      { label: 'It is weather. Ignore it.', effect: (s) => (player(s).traits.includes('pious') ? fx.stress(s, 10) : fx.stress(s, 0)) || 'Nothing happens.' },
+      { label: 'It is weather. Ignore it.', effect: (s) => (player(s).traits.includes('pious') ? fx.stress(s, 10) : 'Nothing happens. The neighbours find something else to talk about.') },
     ],
   },
   street_gang: {
     id: 'street_gang', image: '🗡', title: () => 'Thugs in the Street',
     weight: (s) => (s.player.inRome ? 1 + s.world.plebUnrest / 30 : 0), cooldown: 12,
-    text: (s) => `Walking home after dark, you are surrounded by a gang of club-wielding toughs. "A toll for passage, ${houseHasMasks(s) || player(s).senator ? 'noble sir' : 'friend'}."`,
+    text: (s) => `${vary(s, ['Walking home after dark, you are surrounded by a gang of club-wielding toughs.', 'In an alley of the Subura your torch-bearer drops his torch and runs. Five men with cudgels step out of a doorway.', 'Coming back from a dinner on the Esquiline, you find the street blocked by a knot of men with clubs and no smiles.', 'At the crossroads shrine a gang lounges on the steps. They stand up as you pass.'])} "A toll for passage, ${houseHasMasks(s) || player(s).senator ? 'noble sir' : 'friend'}."`,
     options: [
       { label: 'Fight your way through.', hint: (s) => odds(s, 'martial', 8), effect: (s) => fx.roll(s, fx.checkChance(s, 'martial', 8)) ? `You break one man's nose and the rest scatter. The tale does you no harm. ${fx.join(fx.popularity(s, 2), fx.dignitas(s, 1))}` : `You are beaten and robbed. ${fx.join(fx.health(s, -18), fx.money(s, -300))}` },
       { label: 'Pay them.', hint: () => '−200 denarii', effect: (s) => fx.money(s, -200) },
@@ -347,7 +363,10 @@ export const EVENTS: Record<string, EventDef> = {
   philosopher: {
     id: 'philosopher', image: '📜', title: () => 'A Greek Philosopher',
     weight: (s) => (age(s, player(s)) < 45 ? 1.5 : 0.5), cooldown: 30,
-    text: () => 'A famous philosopher from Rhodes has arrived in Rome with an embassy. He lectures daily to crowds of young nobles — the elder Cato would have had him expelled.',
+    text: (s) => (s.year < -149 ? 'A Greek philosopher has come to Rome with an embassy from Athens. He lectures daily to crowds of young nobles, arguing for justice one day and against it the next. Old Cato wants him sent home before he spoils the youth.'
+      : s.year < -27 ? 'A famous philosopher from Rhodes has arrived in Rome with an embassy. He lectures daily to crowds of young nobles; the elder Cato would have had him expelled.'
+      : s.year < 312 ? 'A bearded Stoic, famous in every city of the Greek East, is lecturing in a hall near the Forum. Young senators crowd in, and the Princeps\' freedmen take note of who attends.'
+      : 'A Platonist from Alexandria is lecturing on the One and the soul\'s ascent to it. Half his hearers are Christians, and the other half think the Christians fools.'),
     options: [
       { label: 'Attend his lectures.', hint: () => '−600 denarii', effect: (s) => fx.join(fx.money(s, -600), fx.improve(s, 'learning'), chance(s, 0.4) ? fx.improve(s, 'oratory') : '', fx.standing(s, 'optimates', -1)) },
       { label: 'Denounce Greek corruption of Roman youth.', effect: (s) => fx.join(fx.standing(s, 'optimates', 4), fx.popularity(s, 1)) },
@@ -357,18 +376,20 @@ export const EVENTS: Record<string, EventDef> = {
   merchant_venture: {
     id: 'merchant_venture', image: '⛵', title: () => 'A Merchant’s Proposal',
     weight: (s) => (s.player.money > 12000 ? 2 : 0), cooldown: 12,
-    text: () => 'A freedman merchant seeks a silent partner: a cargo of Campanian wine for Gaul, where a single amphora buys a slave. He needs 10,000 denarii.',
+    text: (s) => `A freedman merchant seeks a silent partner: ${cargo(s).what}. He needs 10,000 denarii.`,
     options: [
-      { label: 'Invest.', hint: () => '−10,000 now; 60%: +22,000', effect: (s) => { fx.money(s, -10000); if (rand(s) < 0.6) { fx.money(s, 22000); return 'The ship returns heavy with silver. +22,000 denarii (net +12,000).'; } return 'The ship is lost off Corsica. Your 10,000 denarii lie at the bottom of the sea.'; } },
+      { label: 'Invest.', hint: () => '−10,000 now; 60%: +22,000', effect: (s) => { fx.money(s, -10000); if (rand(s) < 0.6) { fx.money(s, 22000); return `The ship returns heavy with silver. +22,000 denarii (net +12,000).`; } return `The ship is lost ${cargo(s).wreck}. Your 10,000 denarii lie at the bottom of the sea.`; } },
       { label: 'Decline.', effect: () => 'Better safe.' },
     ],
   },
   fever: {
     id: 'fever', image: '🤒', title: () => 'Fever',
     weight: (s) => 1 + (s.player.stress > 60 ? 1 : 0) + (player(s).traits.includes('sickly') ? 1.5 : 0) + (s.month >= 6 && s.month <= 8 ? 1 : 0), cooldown: 10,
-    text: () => 'The summer fever of the city takes hold of you. Your skin burns; you drift in and out of sleep.',
+    text: (s) => (s.month >= 6 && s.month <= 8
+      ? vary(s, ['The summer fever of the city takes hold of you. Your skin burns; you drift in and out of sleep.', 'A tertian fever: one day you shake with cold under three blankets, the next you burn, and the day after it starts again.', 'The air off the Tiber marshes is foul this summer, and half your street is down with fever. Now you are too.'])
+      : vary(s, ['A cold wind off the Apennines, a cough, and then a fever that will not break. Your steward sends for the physician.', 'Something at last night\'s dinner disagreed with you, violently. Two days later you are still too weak to stand.', 'A heaviness in the chest, a fever at night. Your household moves quietly around your bed.'])),
     options: [
-      { label: 'Summon a Greek physician.', hint: () => '−1,000 denarii', effect: (s) => fx.join(fx.money(s, -1000), fx.health(s, -6), fx.stress(s, 3)) },
+      { label: 'Summon a Greek physician.', hint: () => '−1,000 denarii', blocked: (s) => (s.player.money < 1000 ? 'You cannot pay a physician.' : null), effect: (s) => fx.join(fx.money(s, -1000), fx.health(s, -6), fx.stress(s, 3)) },
       { label: 'Trust in rest and the gods.', effect: (s) => fx.join(fx.health(s, -randInt(s, 8, 22)), fx.stress(s, 5)) },
       { label: 'Leave for the hills.', hint: () => '−2 actions next month', effect: (s) => { s.flags.lostActions = 2; return fx.join(fx.health(s, -4), fx.stress(s, -6)); } },
     ],
@@ -395,7 +416,7 @@ export const EVENTS: Record<string, EventDef> = {
   },
   publicani: {
     id: 'publicani', image: '💰', title: () => 'The Tax-Farmers’ Offer',
-    weight: (s) => (rankOf(s, player(s)) >= 2 ? 2 : 0), cooldown: 24,
+    weight: (s) => (rankOf(s, player(s)) >= 2 && s.year >= -123 && s.year <= -48 ? 2 : 0), cooldown: 24,
     text: () => 'A company of equestrian publicani offers you a "share" in their Asian tax contract — on the understanding that you will speak for their interests in the Senate.',
     options: [
       { label: 'Accept the share.', hint: () => '+15,000 denarii; corruption', effect: (s) => { s.world.corruption = clamp(s.world.corruption + 2, 0, 100); s.flags.publicaniFriend = 1; return fx.join(fx.money(s, 15000), fx.standing(s, 'moderates', 4), fx.standing(s, 'optimates', -2)); } },
@@ -473,7 +494,9 @@ export const EVENTS: Record<string, EventDef> = {
   veterans: {
     id: 'veterans', image: '🛡', title: () => 'The Old Soldiers',
     weight: (s) => (s.player.inRome ? 1.2 : 0), cooldown: 20,
-    text: () => 'A delegation of grizzled veterans who fought in Spain stops you in the Forum. They came home to find their farms sold for debt. "We gave Rome everything. What does Rome give us?"',
+    text: (s) => (s.year < -100 ? 'A delegation of grizzled veterans who fought in Spain stops you in the Forum. They came home to find their farms sold for debt. "We gave Rome everything. What does Rome give us?"'
+      : s.year < 6 ? 'A knot of old soldiers stops you in the Forum. Their general promised them land when they enlisted; the Senate will not vote it, and they have been sleeping in the porticoes for a month. "We gave Rome everything. What does Rome give us?"'
+      : 'A delegation of veterans stops you in the Forum. Kept under the standards years past their twenty, they were discharged at last with a plot of marsh on the frontier and a bounty that has not been paid. "We gave Rome everything. What does Rome give us?"'),
     options: [
       { label: 'Pledge to fight for land for veterans.', effect: (s) => fx.join(fx.standing(s, 'populares', 4), fx.popularity(s, 4), fx.standing(s, 'optimates', -2)) },
       { label: 'Give them money from your purse.', hint: () => '−1,500 denarii', effect: (s) => fx.join(fx.money(s, -1500), fx.popularity(s, 3), fx.clients(s, 6)) },
@@ -501,9 +524,9 @@ export const EVENTS: Record<string, EventDef> = {
   chariot_races: {
     id: 'chariot_races', image: '🏇', title: () => 'Day at the Circus',
     weight: (s) => (s.player.inRome ? 2 : 0), cooldown: 8,
-    text: () => 'The whole city is at the Circus Maximus. The Greens and the Reds are neck and neck in the betting. Your companions urge you to wager.',
+    text: (s) => `The whole city is at the Circus Maximus for the ${vary(s, ['Roman Games', 'Plebeian Games', 'games of Apollo', 'games of Ceres'])}. ${colours(s)[2]} Your companions urge you to wager.`,
     options: [
-      { label: 'Bet 1,000 on the Greens.', effect: (s) => (rand(s) < 0.48 ? `The Greens win! ${fx.money(s, 1000)}` : `The Greens crash at the turning post. ${fx.money(s, -1000)}`) },
+      { label: 'Bet 1,000.', labelFn: (s) => `Bet 1,000 on the ${colours(s)[0]}.`, effect: (s) => { const one = colours(s)[0] === 'favourite'; return rand(s) < 0.48 ? `The ${colours(s)[0]} win${one ? 's' : ''}! ${fx.money(s, 1000)}` : `The ${colours(s)[0]} crash${one ? 'es' : ''} at the turning post. ${fx.money(s, -1000)}`; } },
       { label: 'Cheer with the crowd and be seen.', effect: (s) => fx.join(fx.popularity(s, 2), fx.stress(s, -5)) },
     ],
   },
@@ -564,7 +587,7 @@ export const EVENTS: Record<string, EventDef> = {
   },
   vestal_scandal: {
     id: 'vestal_scandal', image: '🔥', title: () => 'Scandal of the Vestals',
-    weight: (s) => (player(s).senator && !Object.values(s.people).some((p) => p.alive && p.familyId === s.playerFamilyId && p.vestal !== undefined) ? 0.6 : 0), cooldown: 60,
+    weight: (s) => (player(s).senator && s.year < 382 && !Object.values(s.people).some((p) => p.alive && p.familyId === s.playerFamilyId && p.vestal !== undefined) ? 0.6 : 0), cooldown: 60,
     text: () => 'Three Vestal Virgins are accused of unchastity. The city is in religious panic. The pontiffs want them buried alive; the accused have powerful relatives.',
     options: [
       { label: 'Demand the full rigour of the law.', effect: (s) => fx.join(fx.standing(s, 'optimates', 4), player(s).traits.includes('pious') ? fx.dignitas(s, 4) : fx.dignitas(s, 1)) },

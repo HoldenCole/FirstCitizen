@@ -70,7 +70,7 @@ export function policyStability(s: GameState): number {
 export interface PatronDef { id: string; name: string; christian: boolean; from?: number; desc: string; effect: string }
 export const PATRONS: Record<string, PatronDef> = {
   jupiter: { id: 'jupiter', name: 'Jupiter Best and Greatest', christian: false, desc: 'The god of the Capitol, of the state and its magistrates. Consuls sacrifice to him on taking office.', effect: '+2 in elections' },
-  mars: { id: 'mars', name: 'Mars Ultor', christian: false, desc: 'Father of Romulus, the avenger, god of the legions.', effect: '+4% in battle' },
+  mars: { id: 'mars', name: 'Mars', christian: false, desc: 'Father of Romulus, Gradivus who marches before the legions; under Augustus, Mars the Avenger.', effect: '+4% in battle' },
   mercury: { id: 'mercury', name: 'Mercury', christian: false, desc: 'God of merchants, roads and profit; the patron of every trading house.', effect: '+6% income' },
   minerva: { id: 'minerva', name: 'Minerva', christian: false, desc: 'Goddess of wisdom, crafts and the schools.', effect: 'Your skills grow faster' },
   apollo: { id: 'apollo', name: 'Apollo Medicus', christian: false, desc: 'The healer, god of the physicians and of prophecy.', effect: 'Health +2 a year' },

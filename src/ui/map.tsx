@@ -28,7 +28,7 @@ const PATHS = new Map(REGIONS.map((r) => [r.id, pathOf(r.poly)]));
 const ROAD_PATHS = ROADS.map((r) => ({ ...r, d: r.pts.map(([lo, la], i) => { const [x, y] = project(lo, la); return `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`; }).join('') }));
 /** The land a power's name is written on, while it holds it. */
 const POWER_HOME: Record<string, string> = {
-  carthage: 'africa', gauls: 'gaul_n', macedon: 'macedonia', pergamon: 'asia', seleucids: 'syria', ptolemies: 'aegyptus', pontus: 'bithynia',
+  carthage: 'africa', gauls: 'gaul_n', macedon: 'macedonia', pergamon: 'asia', seleucids: 'syria', ptolemies: 'aegyptus', pontus: 'pontus', bithynia: 'bithynia',
   parthia: 'mesopotamia', persia: 'mesopotamia', dacians: 'dacia', thracians: 'moesia', illyrians: 'illyricum', britons: 'britannia', galatians: 'galatia',
   armenia: 'armenia', nabataeans: 'arabia', cretans: 'crete', goths: 'dacia', celts: 'raetia', sarmatians: 'sarmatia', germans: 'germania',
   iberians: 'hispania_citerior', numidia: 'numidia', mauri: 'mauretania',

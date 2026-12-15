@@ -10,6 +10,15 @@ export const COLLEGES = {
   epulo: { name: 'College of Epulones', member: 'Epulo', power: 'Lay the sacred feast of Jupiter at the games. The people remember who fed them.' },
 } as const;
 export type College = keyof typeof COLLEGES;
+/** Sulla raised the keepers of the Sibylline Books from ten to fifteen (about 81 BC) */
+export const sibylKeepers = (year: number): { few: string; member: string; college: string } =>
+  year < -81 ? { few: 'the Ten', member: 'Decemvir', college: 'The Ten (Decemviri sacris faciundis)' } : { few: 'the Fifteen', member: 'Quindecimvir', college: 'The Fifteen (Quindecimviri sacris faciundis)' };
+/** a college's name and member title as they were in this year */
+export function collegeTitle(year: number, c: College): { name: string; member: string } {
+  if (c !== 'xvvir') return COLLEGES[c];
+  const k = sibylKeepers(year);
+  return { name: k.college, member: k.member };
+}
 
 export interface CultDef { id: string; name: string; from: number; to?: number; desc: string; risk: string; soldier?: boolean; empire?: boolean }
 export const CULTS: Record<string, CultDef> = {
