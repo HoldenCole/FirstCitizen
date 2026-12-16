@@ -2,6 +2,7 @@ import { trialBonus } from './education';
 import type { GameState, Person, Trial } from './types';
 import { clamp, rand } from './rng';
 import { addOpinion, addRelation, addYears, lawEnacted, log, newId, player, shortName, stat, addStanding, kinSenators } from './util';
+import { OFFICES } from '../data/offices';
 
 export const CHARGES: Record<string, { name: string; latin: string; desc: string }> = {
   repetundae: { name: 'Extortion', latin: 'de repetundis', desc: 'Plundering the provincials while governor.' },
@@ -40,6 +41,30 @@ export function trialChance(s: GameState, approach: 'self' | 'advocate' | 'bribe
   p += Math.min(0.12, kinSenators(s).length * 0.03);
   // a soft curve, so a strong case still gains from a better advocate or a purse, and nothing is ever certain
   return clamp(1 / (1 + Math.exp(-(p - 0.5) * 4.4)), 0.03, 0.97);
+}
+
+/**
+ * A man elected and then condemned before January loses his seat, and the next man in the poll takes it
+ * (as Cotta and Torquatus did in 66 BC). If that man is you, you are elected. Returns a line, or ''.
+ */
+export function unseat(s: GameState, id: string): string {
+  for (const [office, ids] of Object.entries(s.electedNext ?? {})) {
+    const at = ids.indexOf(id);
+    if (at < 0) continue;
+    const last = s.player.lastElection;
+    const next = last && last.office === office && last.year === s.year ? last.rows.find((r) => !ids.includes(r.id) && s.people[r.id]?.alive && !s.people[r.id]?.exiled) : undefined;
+    if (!next) { ids.splice(at, 1); return 'His seat stays empty until next year.'; }
+    ids[at] = next.id;
+    const name = OFFICES[office]?.name ?? office;
+    if (next.id === s.playerId) {
+      s.stats.electionsWon++;
+      s.stats.electionsLost = Math.max(0, s.stats.electionsLost - 1);
+      log(s, `With ${shortName(s.people[id])} condemned, his seat passes to the next man in the poll: you. You will be ${name} next year.`, 'good');
+      return `The seat passes to the next man in the poll, and that is you: you will be ${name} next year.`;
+    }
+    return `The seat passes to the next man in the poll, ${shortName(s.people[next.id])}.`;
+  }
+  return '';
 }
 
 export function bribeCost(s: GameState): number {
@@ -117,6 +142,8 @@ export function resolveTrial(s: GameState, approach: 'self' | 'advocate' | 'brib
     addOpinion(opp, -60, 'You had him condemned');
     addStanding(s, opp.faction, -8);
     log(s, `You win your prosecution: ${shortName(opp)} is condemned and goes into exile.`, 'good');
+    const seat = unseat(s, opp.id);
+    if (seat) return { won, text: `Condemno! The jury convicts. ${shortName(opp)} loses the seat he bought and flees Rome. ${seat}` };
     return { won, text: `Condemno! The jury convicts. ${shortName(opp)} flees Rome in disgrace, and every young advocate in the city wants to study your speech.` };
   }
   pc.dignitas = Math.max(0, pc.dignitas - 6);

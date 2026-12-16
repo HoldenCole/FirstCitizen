@@ -1212,3 +1212,24 @@ The tally counts the Flavian side above 0. Odds are on every choice. If you take
   - AD 68 to 70 with three paths through the Year of Four Emperors.
   - Rome-only actions are blocked abroad.
 - A probe across three seeds and three choices saw all six scenes every time, Gaius dead in 121, and the stances recorded.
+
+## Round 42: why the careerist's numbers jumped, and bribery trials after the vote
+
+**The jump was mostly noise.** Round 41's table showed the careerist at consul 79%, up from 46%. Each row of the sim is only 24 games, and any change that adds or moves a dice roll reshuffles every roll after it, so the same seeds play out different lives. Measured on 48 to 100 games with the same seeds:
+- The code before Rounds 38–41: consul 56%, praetor 88%.
+- The current code: consul 62–65%, praetor 90–92%.
+- The current code with rival candidates switched off: consul 60%.
+
+Consul sits inside the 40–65% target. Praetor was already high before these rounds; it waits on tuning.
+
+**The real problem was the rival's trial.** A bot answered every bribing rival with a prosecution. The case started strong (evidence 65) and was tried before the vote, so in 31% of races (447 of 1,462) the chief rival was in exile on election day. A player could have done the same.
+
+Now:
+- **The trial comes the month after the vote**, as Roman law had it. A charge cannot take a rival out of the race.
+- **If he wins a seat and is convicted, he loses it**, and the next man in the poll takes it (as Cotta and Torquatus did in 66 BC). That may be you.
+- **The case is weaker against a man of a great house or high standing**: evidence 20–42 instead of 65.
+- **The odds are shown before you choose:** about how likely a conviction is if you plead it yourself unprepared.
+
+After the change no rival was out of the race on election day (0 of 1,353), and the consul rate held at 62% over 100 lives.
+
+**Checks:** a new test checks that the trial falls after the vote, that the estimate leaves no trial behind, and that a convicted winner's seat passes to the next man in the poll.

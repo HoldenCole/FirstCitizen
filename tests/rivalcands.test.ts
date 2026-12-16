@@ -54,3 +54,27 @@ it('prosecuting a bribing rival puts him on trial; a rival who stands down leave
   expect(rivalCandidate(s)).toBeUndefined();
   expect(projectRace(s, 'quaestor').some((r) => r.id === p.id)).toBe(false);
 });
+
+it('a bribery charge against a rival is tried after the vote; a convicted winner loses his seat to the next man, perhaps you', async () => {
+  const { ELECTION_MONTH } = await import('../src/data/offices');
+  const { unseat } = await import('../src/engine/courts');
+  const { prosecuteOdds } = await import('../src/engine/rivalCands');
+  const s = candidate(5);
+  rivalCandidatesMonthly(s);
+  const p = rivalCandidate(s)!;
+  const odds = prosecuteOdds(s, p);
+  expect(odds).toBeGreaterThan(0);
+  expect(s.player.trial).toBeUndefined(); // the estimate leaves no trial behind
+  s.pending = [{ eventId: 'rc_bribe', ctx: { rival: p.id } }];
+  resolveEvent(s, 0);
+  expect(s.player.trial?.month).toBe(ELECTION_MONTH + 1);
+  expect(s.player.trial?.year).toBe(s.year);
+  // he won, you were next in the poll: his conviction gives you the seat
+  const others = Object.values(s.people).filter((x) => x.alive && x.gender === 'm' && x.id !== p.id && x.id !== s.playerId).slice(0, 7).map((x) => x.id);
+  s.electedNext = { quaestor: [p.id, ...others] };
+  s.player.lastElection = { office: 'quaestor', year: s.year, seats: 8, rows: [p.id, ...others, s.playerId].map((id, i) => ({ id, score: 100 - i })) };
+  s.people[p.id].exiled = true;
+  expect(unseat(s, p.id)).toContain('that is you');
+  expect(s.electedNext.quaestor).toContain(s.playerId);
+  expect(s.electedNext.quaestor).not.toContain(p.id);
+});
