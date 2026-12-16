@@ -17,7 +17,7 @@ import { ELECTED_OFFICES, OFFICES, RANKS, ELECTION_MONTH, DECLARE_BY_MONTH } fro
 import { monthsFor, PROPERTY_TYPES } from '../data/world';
 import { CALLINGS, CALLING_XP, VENTURES } from '../data/trades';
 import { schoolingCost } from '../engine/education';
-import { callingPay, callingRank, improveBlocked, improveCost, improveProperty, marketLine, MAX_LEVEL, MAX_VENTURES, practising, propertyFactor, ventureLeft, ventureReturn } from '../engine/commerce';
+import { callingPay, callingRank, improveBlocked, improveCost, improveProperty, marketLine, MAX_LEVEL, MAX_VENTURES, practising, propertyFactor, ventureLeft, ventureReturn, SAILING_CLOSED } from '../engine/commerce';
 import { houseExpectation, nemesis, nemesisHead } from '../engine/houses';
 import { candidateScore, eligibility, projectedWinChance, projectRace, winChance } from '../engine/elections';
 import { propertyCapacity, stabilityTarget } from '../engine/turn';
@@ -250,10 +250,41 @@ const CATS: { id: ActionCategory; name: string; latin: string }[] = [
   { id: 'self', name: 'Self & Household', latin: 'Otium' },
 ];
 
+// What the player did each month (UI memory only, not saved), for "Repeat last month".
+const done: { mk: string; id: string; arg?: string }[] = [];
+const monthKey = (s: GameState, back = 0) => { const m = s.year * 12 + s.month - back; return `${s.seed}:${m}`; };
+const lastMonth = (s: GameState) => done.filter((d) => d.mk === monthKey(s, 1));
+
 export function runAction(s: GameState, a: ActionDef, arg?: string) {
+  const before = s.player.actionsLeft;
   const text = performAction(s, a.id, arg);
+  if (s.player.actionsLeft < before) { done.push({ mk: monthKey(s), id: a.id, arg }); if (done.length > 40) done.splice(0, done.length - 40); }
   store.report(a.name, text);
   store.commit();
+}
+
+/** Do again what you did last month, as far as it is still open; one report for all of it. */
+function repeatLastMonth(s: GameState) {
+  const parts: string[] = [];
+  for (const d of lastMonth(s)) {
+    if (s.player.actionsLeft <= 0 || s.pending.length) break;
+    const a = ACTIONS.find((x) => x.id === d.id);
+    if (!a || !actionShown(s, a) || uiBlocked(s, a)) { if (a) parts.push(`${a.name}: not open this month.`); continue; }
+    if (a.arg && !a.arg.options(s).some((o) => o.value === d.arg && !o.disabled)) { parts.push(`${a.name}: that choice is not open this month.`); continue; }
+    const before = s.player.actionsLeft;
+    const text = performAction(s, a.id, d.arg);
+    if (s.player.actionsLeft < before) done.push({ mk: monthKey(s), id: a.id, arg: d.arg });
+    parts.push(`${a.name}: ${text}`);
+  }
+  store.report('Last month again', parts.join('\n\n') || 'Nothing from last month can be done again now.');
+  store.commit();
+}
+
+function RepeatButton({ s }: { s: GameState }) {
+  const last = lastMonth(s);
+  if (!last.length || s.player.actionsLeft <= 0) return null;
+  const names = last.map((d) => ACTIONS.find((a) => a.id === d.id)?.name ?? d.id);
+  return <button class="btn small" data-tip={`Do again, in order: ${names.join(', ')}. Anything no longer open is skipped.`} onClick={() => repeatLastMonth(s)}>↻ Repeat last month</button>;
 }
 
 /** Blocked, or open with nothing to choose (every option disabled): the picker would be a dead end. */
@@ -273,10 +304,11 @@ function ActionDetail({ s, a, onAct }: { s: GameState; a: ActionDef; onAct: () =
     <div class="decision-detail">
       <div class="decision-head"><b>{a.name}</b>{(a.ap ?? 1) > 1 && <span class="tag purple">{a.ap} actions</span>}</div>
       <p class="small">{a.desc}</p>
+      {a.gain && <p class="small muted">{a.gain(s)}</p>}
       {why && <p class="small bad">✗ {why}</p>}
       <div class="decision-foot">
         {cost > 0 && <span class="tag gold">{fmtMoney(cost)} den.</span>}
-        {odds !== undefined && <span class={`tag ${oddsClass(odds)}`}>{pct(odds)} success</span>}
+        {odds !== undefined && !why && <span class={`tag ${oddsClass(odds)}`}>{pct(odds)} success</span>}
         <button class="btn small primary" style={{ marginLeft: 'auto' }} disabled={!!why} onClick={onAct}>{a.arg ? `${a.arg.label.replace(/[?…:]+$/, '')}…` : 'Do it'}</button>
       </div>
     </div>
@@ -291,7 +323,7 @@ export function Actions({ s }: { s: GameState }) {
   const act = (a: ActionDef) => { setSel(null); if (a.arg) setPicking(a); else runAction(s, a); };
   return (
     <div>
-      <Section title="Actions" latin="Negotia" right={<span class="small">Actions left this month: <b>{s.player.actionsLeft}</b></span>}>
+      <Section title="Actions" latin="Negotia" right={<span class="small"><RepeatButton s={s} /> Actions left this month: <b>{s.player.actionsLeft}</b></span>}>
         <p class="small muted" style={{ marginTop: 0 }}>Each month you have a few actions: choose one to see what it does, then end the month. <b>●</b> available, <b>○</b> not now. Rare and weighty choices (your will, an earned name, crossing the Rubicon) are on the <a href="#" onClick={(e) => { e.preventDefault(); store.setTab('decisions'); }}>Decisions</a> tab and cost no actions.</p>
       </Section>
       <ProvincePanel s={s} />
@@ -313,7 +345,7 @@ export function Actions({ s }: { s: GameState }) {
                     <span class="dot" aria-hidden="true">{why ? '○' : '●'}</span>
                     <span class="dname">{a.name}</span>
                     {cost > 0 && <span class="dstate gold">{fmtMoney(cost)}</span>}
-                    {odds !== undefined && <span class={`dstate ${oddsClass(odds)}`}>{pct(odds)}</span>}
+                    {odds !== undefined && !why && <span class={`dstate ${oddsClass(odds)}`}>{pct(odds)}</span>}
                   </button>
                 );
               })}
@@ -380,7 +412,7 @@ export function Career({ s }: { s: GameState }) {
                   <td>{d.minAge}</td>
                   <td>{o === 'censor' ? '2 / 5 yrs' : seatsFor(s, o)}</td>
                   <td class="small">{d.requires.map((x) => OFFICES[x].name).join(', ') || '—'}{d.plebeianOnly ? ' (plebeians only)' : ''}</td>
-                  <td class="small">{pc.currentOffice === o ? <span class="tag gold">Holding now</span> : held.length ? <span class="tag green">Held {held.join(', ')}</span> : el.ok ? <span class="tag green">Eligible</span> : <span class="muted">{el.reasons[0]}</span>}
+                  <td class="small">{pc.currentOffice === o ? <span class="tag gold">Holding now</span> : held.length ? <span class="tag green">Held {held.join(', ')}</span> : el.ok ? (s.month > DECLARE_BY_MONTH ? <span class="tag" data-tip="Declarations for this year closed at the end of the month before the election.">Eligible next year</span> : <span class="tag green">Eligible</span>) : <span class="muted">{el.reasons[0]}</span>}
                     {tribTrap && <div class="bad small">Warning: under the law curbing the tribunes, ex-tribunes are barred from higher office.</div>}</td>
                   <td>{canDeclare && el.ok && o !== 'censor' && (
                     <button class="btn small primary" data-tip={`Chance as things stand: ${pct(winChance(s, o))}\nWith a full campaign (canvassing, an endorsement): ~${pct(projectedWinChance(s, o))}`} onClick={() => { if (o === 'tribune_plebs' && lawEnacted(s, 'lex_tribunicia_limit') && !window.confirm('The Lex de Tribunicia Potestate is in force: if you serve as tribune, you can never hold a higher office (quaestor, aedile, praetor, consul). Stand anyway?')) return; store.toast(declareCandidacy(s, o)); store.commit(); }}>Stand · {pct(winChance(s, o))} now, {pct(projectedWinChance(s, o))} if you campaign</button>
@@ -445,6 +477,8 @@ function ElectionRace({ s, office }: { s: GameState; office: string }) {
 // ————————————————— Estates —————————————————
 export function Estates({ s }: { s: GameState }) {
   const p = s.player;
+  // a purchase of a fifth of your cash or more asks once more, on the card itself
+  const [arm, setArm] = useState<string | null>(null);
   const cap = propertyCapacity(s);
   let income = 0;
   let upkeep = upkeepPerMonth(s) + schoolingCost(s);
@@ -511,7 +545,7 @@ export function Estates({ s }: { s: GameState }) {
           {!p.ventures?.length && <p class="small muted">No cargoes at sea. Finance one under Actions → Trade &amp; Business (ships sail April to October).</p>}
           <table><tbody>
             {(p.ventures ?? []).map((v, i) => (
-              <tr key={i}><td><b>{VENTURES[v.kind].name}</b><div class="small muted">staked {fmtMoney(v.stake)} · {Math.round(v.odds * 100)}% to return ~{fmtMoney(ventureReturn(s, v.kind, v.stake))}</div></td><td class="small" style={{ textAlign: 'right' }}>{ventureLeft(s, v.due) ? `${ventureLeft(s, v.due)} mo` : 'due'}</td></tr>
+              <tr key={i}><td><b>{VENTURES[v.kind].name}</b><div class="small muted">staked {fmtMoney(v.stake)} · {Math.round(v.odds * 100)}% to return ~{fmtMoney(ventureReturn(s, v.kind, v.stake))}</div></td><td class="small" style={{ textAlign: 'right' }}>{ventureLeft(s, v.due) ? `${ventureLeft(s, v.due)} mo` : VENTURES[v.kind].sea && SAILING_CLOSED.has(s.month) ? <span data-tip="The sea is closed from November to March: the cargo waits in port until April.">in port till April</span> : 'due'}</td></tr>
             ))}
           </tbody></table>
           <p class="small muted" data-tip="100 is a normal price. Grain is dear before the harvest and when the supply is short; farms and grain cargoes follow it, bakeries suffer from it.">Market prices: {marketLine(s)}</p>
@@ -523,8 +557,11 @@ export function Estates({ s }: { s: GameState }) {
           {Object.values(PROPERTY_TYPES).map((t) => {
             const why = canBuyProperty(s, t.id);
             return (
-              <button class="btn action" key={t.id} disabled={!!why} onClick={() => { store.toast(buyProperty(s, t.id)); store.commit(); }}>
-                <span class="name">{t.name}</span>
+              <button class={`btn action ${arm === t.id ? 'armed' : ''}`} key={t.id} disabled={!!why} onClick={() => {
+                if (t.cost >= Math.max(10_000, p.money * 0.2) && arm !== t.id) { setArm(t.id); setTimeout(() => setArm((a) => (a === t.id ? null : a)), 4000); return; }
+                setArm(null); store.toast(buyProperty(s, t.id)); store.commit();
+              }}>
+                <span class="name">{arm === t.id ? `Buy for ${fmtMoney(t.cost)}? Click again` : t.name}</span>
                 <span class="desc">{t.desc}</span>
                 <span class="meta">
                   <span class="tag gold">{fmtMoney(t.cost)} den.</span>

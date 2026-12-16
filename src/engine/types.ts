@@ -293,7 +293,7 @@ export interface SenateState {
   seats: Record<Faction, number>;
   motion?: Motion;
   /** motions already handled this year (ids) */
-  history: { title: string; passed: boolean; year: number; month: number; votes: [number, number]; support?: Record<Faction, number> }[];
+  history: { title: string; passed: boolean; year: number; month: number; votes: [number, number]; support?: Record<Faction, number>; /** whose votes: senators (default), tribes, or the Senate's vote overturned by the people */ body?: 'tribes' | 'people' }[];
   princepsSenatus?: string;
 }
 

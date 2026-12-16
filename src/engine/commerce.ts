@@ -234,7 +234,7 @@ export const contractorDiscount = (s: GameState): number => (s.player.calling?.i
 
 // ————— ventures —————
 export const MAX_VENTURES = 3;
-const SAILING_CLOSED = new Set([10, 11, 0, 1, 2]); // mare clausum: November to March
+export const SAILING_CLOSED = new Set([10, 11, 0, 1, 2]); // mare clausum: November to March
 
 export function ventureAvailable(s: GameState, kind: string): boolean {
   const v = VENTURES[kind];

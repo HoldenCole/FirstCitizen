@@ -9,6 +9,7 @@ import { byFamily } from './util';
 import { OFFICES } from '../data/offices';
 import * as fx from './effects';
 import { isWard } from './childState';
+import { absMonth } from './courts';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 
@@ -84,13 +85,18 @@ export function feudMonthly(s: GameState): void {
       return;
     }
     // the rival house schemes
-    if (rand(s) < 0.07 && !s.pending.length) {
+    if (rand(s) < 0.07 && !s.pending.length && absMonth(s) - (s.flags.feudAt ?? -99) >= 6) {
       // a boy's enemies poach his clients; the dinner-table and the informer wait until he is a man
       const opts: string[] = isWard(s) ? ['feud_clients'] : ['feud_clients', 'feud_informer', 'feud_dinner'];
       if (s.player.candidacy && s.month < 6) opts.push('feud_candidate', 'feud_candidate');
       if (s.senate.motion?.proposerId === s.playerId) opts.push('feud_bill', 'feud_bill');
       if (player(s).spouseId) opts.push('feud_rumour');
-      s.pending.push({ eventId: pick(s, opts), ctx: { fam: cur.id, head: head.id } });
+      // not the same trick twice running
+      const fresh = opts.filter((o) => o !== s.sflags.feudLast);
+      const ev = pick(s, fresh.length ? fresh : opts);
+      s.sflags.feudLast = ev;
+      s.flags.feudAt = absMonth(s);
+      s.pending.push({ eventId: ev, ctx: { fam: cur.id, head: head.id } });
     }
     return;
   }

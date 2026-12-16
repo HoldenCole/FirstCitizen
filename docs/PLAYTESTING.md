@@ -858,3 +858,57 @@ They would pay $5–15 as it stands, and $15–25 with the changes below.
 - Add opposition: vetoes, backlash, contested elections.
 - Make where you are matter.
 - Cut repetition with per-save cooldowns on flavour lines.
+
+## Round 34: smoother play, and the four buckets of depth
+
+All six Round 33 players said the quality is good but what you do each month is shallow and repetitive. This round fixes what was quick to fix and sorts the rest into four buckets of depth in `docs/DEPTH.md`:
+- **A. Living history:** the age's crises as playable chains, starting with the Gracchi in 133.
+- **B. A month that matters:** postings that take you out of Rome, a season's focus, ambitions, passing quiet years.
+- **C. A world that pushes back:** named rival candidates, the veto and backlash, charges you answer, the money curve.
+- **D. People and memory:** opinion breakdowns, recurring named people, kin with ambitions, a per-save memory of lines.
+
+**Less repetition.**
+- **More wordings:**
+  - Banquets have six menus.
+  - Rhetoric lessons have eight subjects, and the other school stages have six lines each.
+  - The front-rank charge has five lines.
+  - Legion service has its own failure lines, not the Campus ones.
+- **Longer cooldowns (months):**
+  - street thugs: 12 → 30
+  - fire in your tenement: 18 → 36
+  - the old soldiers: 20 → 40
+  - slander: 10 → 24
+  - omens: 14 → 24
+  - the merchant's proposal: 12 → 24
+  - a client in trouble: 10 → 20
+  - dinner invitations: 6 → 10
+  - loaded dice in camp: 18 → 30
+  - the matrons: 18 → 30
+  - the in-laws' feud: 30 → 48
+- **Feuds:** a rival house now schemes at most every six months, and never plays the same trick twice running. Before, "Mockery at the Table" could come two months in a row.
+- "We are family now" no longer greets you four years into a marriage.
+
+**Numbers explained.**
+- **Action payoffs:** an action's detail now says what success gives, and what failure costs. This covers Plead a Case (and the three full cases a year), Take On Clients (how many clients, and what they do), Manage Your Affairs, Speak from the Rostra and Serve with the Legions.
+- **Closed actions** no longer show success odds.
+- **Top bar:**
+  - The dignitas tip gives the floor your offices guarantee, and how much fades above it each month.
+  - The popularity tip gives the level it drifts back to.
+- **Vote tallies say whose votes they are:** "34 tribes to 1", "203 senators for, 97 against". A law the Senate passed and the people rejected reads "Senate yes, people no", not "Failed 203–97". The tribes' count now always agrees with the result.
+- **Marriage odds:** each match's odds show their causes on hover:
+  - the base
+  - their house against yours
+  - your relation with them
+  - faction
+  - both patrician
+  
+  A refusal gives the same reasons, not "Perhaps when your house stands higher".
+- **Ventures:**
+  - A cargo due in winter shows "in port till April".
+  - Net worth counts money staked in ventures.
+
+**Smoother.**
+- **"↻ Repeat last month"** on the Actions page does last month's actions again, in order. Anything no longer open is skipped, and one report covers all of it.
+- **Property:** a warning when a property slips into disrepair (below 40%), with how to repair it.
+- **Purchases:** buying a property that costs a fifth of your cash or more (at least 10,000) asks for a second click on the card.
+- **Career page:** after declarations close, offices you could stand for read "Eligible next year", not "Eligible".

@@ -46,7 +46,7 @@ export function householdMonthly(s: GameState): void {
   if (v && s.year - v.vestal! === 29 && s.month === 11) log(s, `${fullName(v)} completes thirty years in the service of Vesta. She is free to leave the House of the Vestals, and to marry.`, 'family');
   // the matrons
   const w = wife(s);
-  if (w && s.player.inRome && chance(s, 0.02) && now - (s.flags.matronAt ?? -1e6) > 18) {
+  if (w && s.player.inRome && chance(s, 0.02) && now - (s.flags.matronAt ?? -1e6) > 30) {
     s.flags.matronAt = now;
     s.pending.push({ eventId: pick(s, ['matrons_intelligence', 'matrons_appeal']), ctx: { id: w.id } });
   }

@@ -9,7 +9,7 @@ import { PRAENOMINA_M, PLAYER_NOMINA, COGNOMINA_NEW } from '../data/names';
 import { monthsFor } from '../data/world';
 import { TRAITS, BIRTH_TRAITS } from '../data/traits';
 import { festivalOf } from '../engine/religionState';
-import { auc, fmtMoney, player, yearLabel, rankOf, fullName, influenceCap } from '../engine/util';
+import { auc, fmtMoney, player, yearLabel, rankOf, fullName, influenceCap, dignitasFloor, popularityRest } from '../engine/util';
 import { RANKS } from '../data/offices';
 import { Modal } from './common';
 import { Actions, Career, Chronicle, Estates, Overview, SideLog } from './panels';
@@ -236,9 +236,9 @@ function GameScreen({ s }: { s: GameState }) {
         <span class="date">{monthsFor(s.year)[s.month]} {yearLabel(s.year)} <span class="auc">AUC {auc(s.year)}</span><NextFestival month={s.month} year={s.year} /></span>
         <div class="res">
           <Res lbl="Denarii" val={fmtMoney(p.money)} tip="Your cash. Income and upkeep are settled at the end of each month." bad={p.money < 0} />
-          <Res lbl="Dignitas" val={String(pc.dignitas)} tip="Prestige — your standing among the Roman elite." />
+          <Res lbl="Dignitas" val={String(pc.dignitas)} tip={`Prestige: your standing among the Roman elite. Your offices and triumphs guarantee ${dignitasFloor(s)}; anything above that fades by about 1% of the excess each month${pc.dignitas > dignitasFloor(s) ? ` (about −${Math.max(0, Math.round((pc.dignitas - dignitasFloor(s)) * 0.01))} a month now)` : ''}. Hold office to raise the floor.`} />
           <Res lbl="Influence" val={String(p.influence)} tip={`Political capital to spend on lobbying, laws and favours. The most you can hold now is ${influenceCap(s)}: it rises with your rank (office) and your dignitas.`} />
-          <Res lbl="Popularity" val={String(Math.round(p.popularity))} tip="Favour of the common people." />
+          <Res lbl="Popularity" val={String(Math.round(p.popularity))} tip={`Favour of the common people. Left alone it drifts back towards ${popularityRest(s)} (a little each month); higher office raises that level.`} />
           <Res lbl="Health" val={String(Math.round(pc.health))} tip="If it reaches zero, you die." bad={pc.health < 30} />
           <Res lbl="Stress" val={String(Math.round(p.stress))} tip="High stress harms health and costs actions." bad={p.stress > 70} />
         </div>

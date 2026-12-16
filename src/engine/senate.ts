@@ -669,14 +669,18 @@ export function resolveMotion(s: GameState, playerVote: 'for' | 'against' | 'abs
     if (m.route === 'tribal' && s.era !== 'principate') { // the Plebeian Council no longer meets under the emperors
       // tribune carries it straight to the plebeian council, bypassing the senate
       passed = chance(s, assemblyChance);
-      [yes, no] = [Math.round(35 * assemblyChance), 35 - Math.round(35 * assemblyChance)];
+      // the tribes' count agrees with the outcome: 18 of 35 is a majority
+      const t = clamp(Math.round(35 * assemblyChance), passed ? 18 : 1, passed ? 35 : 17);
+      [yes, no] = [t, 35 - t];
       assemblyNote = ' in the Plebeian Council';
     } else if (passed && s.era !== 'principate' && !chance(s, assemblyChance + 0.15)) { // the emperors' senatus consulta need no assembly
       passed = false;
       assemblyNote = ' — approved by the Senate but rejected by the people in the assembly';
     }
   }
-  s.senate.history.unshift({ title: m.title, passed, year: s.year, month: s.month, votes: [yes, no], support: { ...m.support } });
+  const body = assemblyNote.startsWith(' in the Plebeian') ? 'tribes' as const : assemblyNote ? 'people' as const : undefined;
+  s.senate.history.unshift({ title: m.title, passed, year: s.year, month: s.month, votes: [yes, no], support: { ...m.support }, body });
+  const tally = body === 'tribes' ? `${yes} tribes to ${no}` : `${yes} senators for, ${no} against`;
   if (s.senate.history.length > 60) s.senate.history.pop();
   const playerProposed = m.proposerId === s.playerId;
 
@@ -704,10 +708,10 @@ export function resolveMotion(s: GameState, playerVote: 'for' | 'against' | 'abs
   if (m.decreeId === 'expel_greeks' && playerVote === 'for') addStanding(s, 'moderates', -3);
 
   if (passed) {
-    log(s, `PASSED${assemblyNote}: ${m.title} (${yes}–${no}).`, playerProposed ? 'good' : 'politics');
+    log(s, `PASSED${assemblyNote}: ${m.title} (${tally}).`, playerProposed ? 'good' : 'politics');
     enactMotion(s, m);
   } else {
-    log(s, `REJECTED${assemblyNote}: ${m.title} (${yes}–${no}).`, playerProposed ? 'bad' : 'politics');
+    log(s, `REJECTED${assemblyNote}: ${m.title} (${tally}).`, playerProposed ? 'bad' : 'politics');
     if (playerProposed) {
       pc.dignitas = Math.max(0, pc.dignitas - 3);
     }

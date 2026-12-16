@@ -222,7 +222,7 @@ export function doFight(s: GameState, c: Record<string, string | number>, kind: 
     ok = fx.roll(s, p);
     push = 2;
     if (ok) {
-      parts.push(`You go through them like a ploughshare. ${noticed(s, sol, randInt(s, 3, 6) + bonus, sol.role === 'guard' ? 6 : 4)}`);
+      parts.push(`${pick(s, ['You go through them like a ploughshare.', 'You break their line where it is thinnest, and the century follows.', 'Your shield-boss knocks the first man down; the second runs.', 'You are first into the gap, and somehow you come out of it.', 'For a moment the whole line moves because you did.'])} ${noticed(s, sol, randInt(s, 3, 6) + bonus, sol.role === 'guard' ? 6 : 4)}`);
       if (chance(s, 0.3)) parts.push(fx.improve(s, 'martial'));
       if (isWall(c) && chance(s, sol.role === 'engineers' ? 0.35 : 0.25)) parts.push(fx.decorate(s, 'muralis', 'for being first over an enemy wall'));
       else if (chance(s, 0.1)) parts.push(fx.decorate(s, sol.rank >= 3 ? 'phalerae' : 'armillae', 'for valour in the line'));
@@ -387,7 +387,7 @@ const orders: EventDef = {
 // ——— Camp life: a few random scenes ———
 const camp: Record<string, EventDef> = {
   camp_dice_brawl: {
-    id: 'camp_dice_brawl', image: '🎲', title: () => 'Loaded Dice', cooldown: 18,
+    id: 'camp_dice_brawl', image: '🎲', title: () => 'Loaded Dice', cooldown: 30,
     weight: (s) => (s.player.soldier ? 2 : 0),
     text: () => 'A veteran from the next century has been winning all month. You see why: his dice are loaded. Half your tent has lost its pay to him.',
     options: [
