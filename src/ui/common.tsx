@@ -48,7 +48,7 @@ export function Traits({ p }: { p: Person }) {
   );
 }
 
-export function Modal({ children, onClose, wide, size }: { children: ComponentChildren; onClose?: () => void; wide?: boolean; size?: 'map' }) {
+export function Modal({ children, onClose, wide, size }: { children: ComponentChildren; onClose?: () => void; wide?: boolean; size?: 'map' | 'scene' }) {
   useEffect(() => {
     if (!onClose) return;
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };

@@ -36,6 +36,8 @@ export interface EventDef {
   /** if present and false, the pending event is silently discarded (its premise vanished) */
   valid?: (s: GameState, ctx: Ctx) => boolean;
   image?: string; // emoji/glyph for flavour
+  /** a stage of a crisis (engine/arcs.ts): the event is shown as a scene */
+  arc?: { id: string; stage: number; of: number };
   /** fills the context when picked at random; returning undefined means it cannot happen now */
   ctx?: (s: GameState) => Ctx | undefined;
 }

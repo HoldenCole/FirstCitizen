@@ -10,6 +10,8 @@ import { monthsFor } from '../data/world';
 import { TRAITS, BIRTH_TRAITS } from '../data/traits';
 import { festivalOf } from '../engine/religionState';
 import { auc, fmtMoney, player, yearLabel, rankOf, fullName, influenceCap, dignitasFloor, popularityRest } from '../engine/util';
+import { MONTHS } from '../data/world';
+import { ARCS } from '../engine/arcs';
 import { RANKS } from '../data/offices';
 import { Modal } from './common';
 import { Actions, Career, Chronicle, Estates, Overview, SideLog } from './panels';
@@ -302,6 +304,25 @@ function Res({ lbl, val, tip, bad }: { lbl: string; val: string; tip: string; ba
   );
 }
 
+/** The head of a crisis scene: the sky over the city, the arc and its stages, the date. */
+function SceneHead({ s, arc, title }: { s: GameState; arc: { id: string; stage: number; of: number }; title: string }) {
+  return (
+    <div class="scene-head">
+      <div class="scene-sky" aria-hidden="true"><i class="scene-temple" /></div>
+      <div class="scene-words">
+        <div class="scene-arc">{ARCS[arc.id]?.title ?? ''}</div>
+        <h2 class="scene-title">{title}</h2>
+        <div class="scene-date">{MONTHS[s.month]} {yearLabel(s.year)}</div>
+        {arc.of > 1 && (
+          <ol class="scene-steps" aria-label={`Stage ${arc.stage} of ${arc.of}`}>
+            {Array.from({ length: arc.of }, (_, i) => <li key={i} class={i + 1 < arc.stage ? 'past' : i + 1 === arc.stage ? 'now' : ''} />)}
+          </ol>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function EventModal({ s }: { s: GameState }) {
   const pe = s.pending[0];
   const ev = EVENTS[pe.eventId];
@@ -311,9 +332,11 @@ function EventModal({ s }: { s: GameState }) {
     return null;
   }
   return (
-    <Modal>
-      <div class="glyph">{ev.image ?? '🏛'}</div>
-      <h2>{ev.title(s, pe.ctx)}</h2>
+    <Modal size={ev.arc ? 'scene' : undefined}>
+      {ev.arc ? <SceneHead s={s} arc={ev.arc} title={ev.title(s, pe.ctx)} /> : <>
+        <div class="glyph">{ev.image ?? '🏛'}</div>
+        <h2>{ev.title(s, pe.ctx)}</h2>
+      </>}
       {(pe.eventId === 'election_won' || pe.eventId === 'election_lost') && s.player.lastElection?.office === pe.ctx.office && <ElectionBoard s={s} />}
       {pe.eventId === 'triumph' && <TriumphScene s={s} />}
       <div class="text">{ev.text(s, pe.ctx)}</div>

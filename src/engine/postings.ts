@@ -1,0 +1,147 @@
+// A year abroad on a governor's staff (or with the legions as military tribune): its own work and its own
+// troubles. Rome's actions are closed while you are away (actions.ts notInRome); these open instead.
+import type { GameState } from './types';
+import { EVENTS, type EventDef } from './events';
+import { ACTIONS } from './actions';
+import { clamp, pick, rand, randInt } from './rng';
+import { addOpinion, age, player, shortName } from './util';
+import { PROVINCES } from '../data/world';
+import { npcGovernors, provState } from './provstate';
+import { joinStaff } from './provinces';
+import * as fx from './effects';
+
+const provName = (id: string) => PROVINCES[id]?.name ?? id;
+const onPost = (s: GameState) => !!s.player.staffPost && player(s).alive;
+const atWar = (s: GameState) => !!s.player.staffPost && s.world.wars.some((w) => w.province === s.player.staffPost!.province);
+const gov = (s: GameState) => (s.player.staffPost ? s.people[s.player.staffPost.governorId] : undefined);
+const govName = (s: GameState) => { const g = gov(s); return g && g.id !== s.playerId ? shortName(g) : 'the governor'; };
+const here = (s: GameState) => provName(s.player.staffPost?.province ?? '');
+
+const FRONTIER_DIFF = 10;
+const FRONTIER_WOUND = 0.15;
+export const PATRON_REP = 45;
+
+// ————————————————— Actions —————————————————
+ACTIONS.push(
+  {
+    id: 'ride_frontier', name: 'Ride the Frontier', category: 'command',
+    desc: 'Take a squadron of horse along the edge of the province: burn a raiders\' village, show the flag to the hill tribes, map a pass.',
+    visible: onPost,
+    odds: (s) => fx.checkChance(s, 'martial', FRONTIER_DIFF + (atWar(s) ? 2 : 0)),
+    gain: () => `Success: dignitas +3, the governor's regard. Failure: nothing. Either way ${Math.round(FRONTIER_WOUND * 100)}% you take a wound (health −15)`,
+    run: (s) => {
+      const ok = fx.roll(s, fx.checkChance(s, 'martial', FRONTIER_DIFF + (atWar(s) ? 2 : 0)));
+      const hurt = rand(s) < FRONTIER_WOUND ? fx.health(s, -15) : '';
+      const g = gov(s);
+      if (ok && g?.alive && g.id !== s.playerId) addOpinion(g, 3, 'your service on the frontier');
+      const line = ok
+        ? pick(s, [`You come back with forty head of cattle and a chieftain's son as a hostage. ${govName(s)} mentions you in his dispatch to the Senate.`, 'You catch the raiders at a ford at first light. Not one of them gets across.', 'You chart a pass no Roman map shows, and the governor has it copied for the Senate.'])
+        : pick(s, ['A week in the saddle, and the hill-men melt away in front of you like mist.', 'The guide leads you in circles for four days. You suspect he was paid to.', 'Rain, mud and a lame horse. You see no enemy at all.']);
+      return fx.join(line, ok ? fx.dignitas(s, 3) : '', hurt, ok && rand(s) < 0.3 ? fx.improve(s, 'martial') : '');
+    },
+  },
+  {
+    id: 'court_provincials', name: 'Court the Provincials', category: 'command',
+    desc: 'Dine with the leading men of the cities, hear their troubles, take their sons into your household. A province that likes you may one day call your house its patron.',
+    visible: onPost,
+    gain: (s) => `Clients +2 to +4; the province's regard for your house +4 to +7 (now ${provState(s, s.player.staffPost?.province ?? '').rep}; at ${PATRON_REP} it asks you to be its patron)`,
+    run: (s) => {
+      const sp = s.player.staffPost!;
+      const ps = provState(s, sp.province);
+      ps.rep = clamp(ps.rep + randInt(s, 4, 7), -100, 100);
+      const line = pick(s, [
+        `The magistrates of a hill town in ${here(s)} feast you for three days and send their sons to Rome with you as clients.`,
+        'A Greek merchant prince shows you his library and asks you, delicately, how a man becomes a Roman citizen.',
+        'You settle a boundary quarrel between two towns, and both of them thank you, which is rare.',
+        'The local priests make you guest at their festival. You understand one word in ten, and smile at all of them.',
+      ]);
+      return fx.join(line, fx.clients(s, randInt(s, 2, 4)), `${here(s)}'s regard for your house ${ps.rep}`);
+    },
+  },
+  {
+    id: 'write_to_rome', name: 'Write to Rome', category: 'command',
+    desc: 'Letters to your friends in the city: the news from the province, a word for their clients, a jar of the local wine. Out of sight is out of mind in the Forum.',
+    visible: onPost,
+    arg: {
+      kind: 'family', label: 'To which house will you write?',
+      options: (s) => Object.values(s.families).filter((f) => !f.isPlayer).sort((a, b) => b.relation - a.relation).slice(0, 12)
+        .map((f) => ({ value: f.id, label: `${f.nomen} ${f.cognomen ?? ''}`, detail: `Relation ${f.relation}` })),
+    },
+    gain: () => 'Popularity +1, influence +1, relation with the house +3',
+    run: (s, fid) => {
+      const f = fid ? s.families[fid] : undefined;
+      if (f) f.relation = clamp(f.relation + 3, -100, 100);
+      return fx.join(`You write to Rome${f ? `, the longest letter to the head of the ${f.nomen} house` : ''}. Your friends read your news aloud at dinner`, fx.popularity(s, 1), fx.influence(s, 1), f ? `relation with the ${f.nomen} +3` : '');
+    },
+  },
+);
+
+// ————————————————— Events —————————————————
+const EV: Record<string, EventDef> = {
+  post_embassy: {
+    id: 'post_embassy', image: '🏺', title: () => 'An Embassy from the Cities',
+    weight: (s) => (onPost(s) ? 2 : 0), cooldown: 14,
+    valid: onPost,
+    text: (s) => `Envoys from three cities of ${here(s)} wait on you, not on ${govName(s)}: they have heard you are a fair man. The tax-farmers are charging them interest of four in a hundred a month, and the governor will not see them.`,
+    options: [
+      { label: 'Take their case to the governor.', hint: () => 'The province\'s regard +10; the governor\'s opinion −5; the tax-farmers will remember', effect: (s) => { const g = gov(s); if (g && g.id !== s.playerId) addOpinion(g, -5, 'you took the provincials\' side'); const ps = provState(s, s.player.staffPost!.province); ps.rep = clamp(ps.rep + 10, -100, 100); ps.publicani = clamp(ps.publicani - 4, 0, 100); return fx.join(`${govName(s)} listens with a frozen face, and orders the rate cut to one in a hundred`, `${here(s)}'s regard for your house ${ps.rep}`); } },
+      { label: 'Send them to the governor, politely.', hint: () => 'No change', effect: () => 'They go away. You hear later that the governor did not see them either.' },
+      { label: 'Let the tax-farmers know who complained, for a consideration.', hint: () => '+8,000 denarii; the province\'s regard −12; prosecution risk', effect: (s) => { const ps = provState(s, s.player.staffPost!.province); ps.rep = clamp(ps.rep - 12, -100, 100); s.player.repetundaeRisk += 6; return fx.join(fx.money(s, 8000), 'The envoys are not seen in the city again'); } },
+    ],
+  },
+  post_governor_ill: {
+    id: 'post_governor_ill', image: '🤒', title: () => 'The Governor Is Ill',
+    weight: (s) => (onPost(s) && gov(s)?.alive && gov(s)!.id !== s.playerId && s.player.staffPost!.role !== 'quaestor' ? 1.5 : 0), cooldown: 24,
+    valid: (s) => onPost(s) && !!gov(s)?.alive,
+    text: (s) => `${govName(s)} is down with a marsh fever and cannot sit a horse. For a month the province is yours to keep. ${atWar(s) ? 'The enemy will hear of it within days.' : 'The bandits in the hills will hear of it within days.'}`,
+    options: [
+      { label: 'Take the field and strike first.', hint: (s) => `Martial check: ${Math.round(fx.checkChance(s, 'martial', 12) * 100)}%. Success: dignitas +8; failure: dignitas −4 and a wound`, effect: (s) => {
+        if (fx.roll(s, fx.checkChance(s, 'martial', 12))) return fx.join('You march by night and catch them in their camp. When the governor is on his feet again there is a victory to report, and your name in it', fx.dignitas(s, 8), fx.improve(s, 'martial'));
+        return fx.join('They were waiting for you. You bring most of the men home', fx.dignitas(s, -4), fx.health(s, -12));
+      } },
+      { label: 'Hold the towns and wait.', hint: () => 'Dignitas +2; the governor\'s opinion +4', effect: (s) => { const g = gov(s); if (g) addOpinion(g, 4, 'you kept his province safe'); return fx.join('Nothing is lost while he sweats in his bed. He thanks you, a little surprised', fx.dignitas(s, 2)); } },
+    ],
+  },
+  post_hostage: {
+    id: 'post_hostage', image: '👑', title: () => 'A Prince in Your Keeping',
+    weight: (s) => (onPost(s) ? 1 : 0), cooldown: 36,
+    valid: onPost,
+    text: (s) => `A chieftain of the tribes beyond ${here(s)} has given his son as a hostage for the peace, and ${govName(s)} puts the boy in your charge. He is twelve, speaks no Latin, and has tried to run away twice.`,
+    options: [
+      { label: 'Raise him as a Roman.', hint: () => 'Stress +3; one day the tribes may remember a Roman friend (clients +6)', effect: (s) => fx.join('You teach him Latin and to ride the Roman way. When he goes home he takes your name with him', fx.stress(s, 3), fx.clients(s, 6)) },
+      { label: 'Keep him under guard.', hint: () => 'No change', effect: () => 'He sulks under guard until he is sent home. No one blames you.' },
+    ],
+  },
+  post_ambush: {
+    id: 'post_ambush', image: '🗡', title: () => 'Ambush on the Road',
+    weight: (s) => (onPost(s) ? (atWar(s) ? 2 : 0.8) : 0), cooldown: 18,
+    valid: onPost,
+    text: (s) => `Riding between two towns of ${here(s)} with a dozen horsemen, you are caught in a wooded defile. Stones come down from above, then men with spears.`,
+    options: [
+      { label: 'Charge through them.', hint: (s) => `Martial check: ${Math.round(fx.checkChance(s, 'martial', 9) * 100)}%. Failure: health −20`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'martial', 9)) ? fx.join('You break through with the loss of two men and a horse. The story grows each time it is told at dinner', fx.dignitas(s, 3)) : fx.join('You get through, but a spear takes you in the thigh', fx.health(s, -20), fx.stress(s, 5))) },
+      { label: 'Turn back the way you came.', hint: () => 'Stress +4', effect: (s) => fx.join('You lose the baggage, and keep your skin', fx.stress(s, 4), fx.money(s, -1500)) },
+    ],
+  },
+  tribune_posting: {
+    id: 'tribune_posting', image: '⚔', title: () => 'A Tribune\'s Posting',
+    valid: (s, c) => player(s).currentOffice === 'military_tribune' && !s.player.staffPost && !s.player.command && !!s.people[String(c.gov)]?.alive,
+    text: (s, c) => `You are one of the twenty-four tribunes of the people's legions. ${shortName(s.people[String(c.gov)])} is taking two legions to ${provName(String(c.province))}, where there is a war. He has asked for you.`,
+    options: [
+      { label: 'Go with the legions.', hint: () => 'A year in the province: frontier work, battles, the governor\'s favour. Rome\'s actions close until you come home', effect: (s, c) => joinStaff(s, s.people[String(c.gov)], String(c.province), 'tribune') },
+      { label: 'Serve with the legion kept in Italy.', hint: () => 'You stay in Rome; no posting', effect: () => 'You drill recruits on the Campus Martius and sleep in your own bed.' },
+    ],
+  },
+};
+Object.assign(EVENTS, EV);
+
+/** January: a military tribune in a war year may be posted abroad with the legions. */
+export function postingsMonthly(s: GameState): void {
+  const pc = player(s);
+  if (s.month !== 0 || pc.currentOffice !== 'military_tribune' || s.player.staffPost || s.player.command || s.player.soldier || age(s, pc) < 16) return;
+  if (s.flags.tribunePostYear === s.year) return;
+  const govs = npcGovernors(s);
+  const war = s.world.wars.find((w) => govs[w.province]?.alive);
+  if (!war) return;
+  s.flags.tribunePostYear = s.year;
+  s.pending.push({ eventId: 'tribune_posting', ctx: { gov: govs[war.province].id, province: war.province } });
+}

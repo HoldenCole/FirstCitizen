@@ -912,3 +912,55 @@ All six Round 33 players said the quality is good but what you do each month is 
 - **Property:** a warning when a property slips into disrepair (below 40%), with how to repair it.
 - **Purchases:** buying a property that costs a fifth of your cash or more (at least 10,000) asks for a second click on the card.
 - **Career page:** after declarations close, offices you could stand for read "Eligible next year", not "Eligible".
+
+## Round 35: the Gracchan crisis as a story you live through, postings abroad, and scenes
+
+The first step on DEPTH.md buckets A and B, and on the look of big moments. The user wants to playtest the game themselves before showing it anywhere.
+
+**The arc engine** (`engine/arcs.ts`): the age's crises as stories in stages.
+- A stage comes on history's date.
+  - A man who is there (an adult in Rome, free to act) gets a scene with choices and odds.
+  - A man who is not hears it as news, and is remembered as away.
+- **No late starts:** an arc never starts late, so a save loaded after its first date does not replay it.
+- **Deaths the arc tells:** ordinary mortality leaves a famous man alone while an arc tells his death.
+- **Where you stood:** every stance goes on the character screen ("Where you stood") and into the house chronicle.
+
+**The Gracchan crisis, 133–132 BC** (`engine/arcGracchi.ts`), in six scenes:
+1. The land bill.
+2. Octavius' veto and his deposition.
+3. The treasure of Pergamum and the land commission. The Sempronian law comes into force here.
+4. The second candidacy.
+5. The Capitol. Standing by Gracchus: 8% you are killed, 30% you are badly hurt. Tiberius dies whatever you do, when you choose, or as news if you are away.
+6. The reckoning. Popillius' court for his friends: flee, defend yourself (an oratory check, failure means exile), or recant. The hissing crowd for Nasica's men.
+
+**The echo:** in 123 BC Gaius Gracchus sends for his brother's friends and hunts his brother's killers.
+
+**Postings** (`engine/postings.ts`):
+- **On a governor's staff,** the month has work of its own:
+  - Ride the Frontier: martial odds, with a wound risk.
+  - Court the Provincials: clients, and the province's regard. At 45 it makes your house its patron when you come home.
+  - Write to Rome: popularity, influence, and a house's regard.
+- **Four posting events:**
+  - an embassy against the tax-farmers
+  - the governor down with fever, and the province yours for a month
+  - a hostage prince
+  - an ambush
+- **Military tribunes:** a military tribune in a war year is offered a posting with the legions, as "military tribune under" the governor.
+
+**The look.**
+- **Crisis scenes** have their own head:
+  - the sky over the city from dusk to torchlight, with the temple on the hill in silhouette
+  - the arc's name, the date, and a mark for each stage
+  - the choices as cards, with their odds set under a rule
+- **The everyday screens:**
+  - quieter card borders and more air
+  - top-bar labels in small capitals, not shouting capitals
+  - more space between Recent Events lines
+
+**Fixed during the round.** The death of Tiberius was logged a month before the Capitol scene asked you where you stood. It is now told when you choose.
+
+**Checks:**
+- typecheck passes.
+- 94 tests pass. They include the new arc tests (present, absent, no late start, the 123 echo, every stage tagged) and the posting tests.
+- `npm run sim` runs with no crashes (n=24 a persona). Careerist 92/79/42, demagogue 96/96/79, merchant 100/58/42, warlord 92/58/29, random 96/71/29. The careerist's consulships fell from 67% to 42%. Small samples swing, and bots now take sides on the Capitol, but tuning is on hold (the user's call), so this is noted, not chased.
+- In the browser: the land bill and Capitol scenes, with no console errors.

@@ -75,9 +75,9 @@ export function ProvincePanel({ s }: { s: GameState }) {
     const ps = provState(s, sp.province);
     return (
       <div class="card hl">
-        <h3>{sp.role === 'quaestor' ? 'Quaestor' : 'Legate'} in {PROVINCES[sp.province]?.name}</h3>
+        <h3>{sp.role === 'quaestor' ? 'Quaestor' : sp.role === 'tribune' ? 'Military tribune' : 'Legate'} in {PROVINCES[sp.province]?.name}</h3>
         <p class="small">You serve {g ? <b>{shortName(g)}</b> : 'the governor'} (his opinion of you: {g?.opinion ?? '—'}) until the end of {yearLabel(sp.untilYear)}. The province is {prosperityWord(ps.prosperity)}; {s.world.wars.some((w) => w.province === sp.province) ? <span class="bad">it is at war</span> : 'it is at peace'}.</p>
-        <p class="small muted">Use “Serve the Governor” to learn and earn his friendship. You cannot attend the Senate or stand for office while abroad.</p>
+        <p class="small muted">Serve the governor to learn and earn his friendship; ride the frontier for glory; court the provincials, and the province may one day call your house its patron; write to Rome so the city does not forget you. You cannot attend the Senate or stand for office while abroad.</p>
       </div>
     );
   }
