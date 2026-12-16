@@ -22,6 +22,8 @@ The small fixes from their reports are already done (Rounds 33 and 34). This doc
 
 **Status (Round 41):** A's arc engine and seven arcs are built (Hannibal in Italy, Tiberius Gracchus, Gaius Gracchus, Sulla, Catiline, the Ides of March, the Year of Four Emperors), with stances on the character screen. B is built: postings, a standing focus, quiet years, ambitions and the lesser offices. C has named rival candidates, feuds that take work, civil suits, the veto and the backlash (Round 39); its money curve waits on tuning. D is built: recurring named people, kin with ambitions, opinion tips and a per-save memory of lines (Round 40).
 
+**Round 43:** six new raters scored 7, 7, 7, 6, 6 and 6 (average 6.5, up from 5.8). History arcs is now the best-rated segment (7.7). The weakest are courts (3.8), the endgame and money (4.2), and war and family (4.8). See `docs/BENCHMARK.md` for each segment, the benchmark against other games, and the next depth ranked.
+
 Recommended order: A and B together first, then C, then D. A and B were raised by every player, and B also has the most cheap wins. D runs alongside the others: much of it is writing.
 
 ---
