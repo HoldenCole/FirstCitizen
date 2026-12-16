@@ -20,7 +20,7 @@ The small fixes from their reports are already done (Rounds 33 and 34). This doc
 | **C. A world that pushes back** | "Rome resists me, and winning is earned." | 5 of 6 | Named rival candidates, the tribune's veto, and charges you must answer |
 | **D. People and memory** | "These people remember me, and I remember them." | 4 of 6 | Recurring named people from events, and opinion breakdowns |
 
-**Status (Round 40):** A's arc engine and five arcs are built (Hannibal in Italy, the Gracchi, Sulla, Catiline, the Ides of March), with stances on the character screen. B is built: postings, a standing focus, quiet years, ambitions and the lesser offices. C has named rival candidates, feuds that take work, civil suits, the veto and the backlash (Round 39); its money curve waits on tuning. D is built: recurring named people, kin with ambitions, opinion tips and a per-save memory of lines (Round 40).
+**Status (Round 41):** A's arc engine and seven arcs are built (Hannibal in Italy, Tiberius Gracchus, Gaius Gracchus, Sulla, Catiline, the Ides of March, the Year of Four Emperors), with stances on the character screen. B is built: postings, a standing focus, quiet years, ambitions and the lesser offices. C has named rival candidates, feuds that take work, civil suits, the veto and the backlash (Round 39); its money curve waits on tuning. D is built: recurring named people, kin with ambitions, opinion tips and a per-save memory of lines (Round 40).
 
 Recommended order: A and B together first, then C, then D. A and B were raised by every player, and B also has the most cheap wins. D runs alongside the others: much of it is writing.
 
