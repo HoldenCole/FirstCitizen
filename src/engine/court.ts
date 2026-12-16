@@ -2,7 +2,7 @@
 // (salutatio, suspicion, plots, posts at court) — and the succession that decides whether a dynasty lasts.
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
-import { ACTIONS } from './actions';
+import { ACTIONS, notInRome } from './actions';
 import { chance, clamp, pick, rand } from './rng';
 import { addOpinion, addRelation, age, hasHeld, log, player, rankOf, shortName, stat, yearLabel, alliedFamilies, gentes, vary } from './util';
 import { currentHeir, killPerson, playerDies } from './family';
@@ -223,7 +223,7 @@ ACTIONS.push(
     id: 'court_salutatio', name: 'Attend the Princeps’ Morning Reception', category: 'politics',
     desc: 'Join the crowd of senators at the palace door at dawn. Be seen; be remembered kindly.',
     visible: underPrinceps,
-    blocked: (s) => ((s.flags.salutatioMonth ?? -9) === s.stats.monthsPlayed ? 'Once a month.' : null),
+    blocked: (s) => notInRome(s) ?? ((s.flags.salutatioMonth ?? -9) === s.stats.monthsPlayed ? 'Once a month.' : null),
     odds: (s) => fx.checkChance(s, 'intrigue', 8),
     run: (s) => {
       const pr = reigningPrinceps(s)!;

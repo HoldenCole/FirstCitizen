@@ -2,7 +2,7 @@
 // rival houses that scheme against the player month by month.
 import type { Family, GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
-import { ACTIONS } from './actions';
+import { ACTIONS, notInRome } from './actions';
 import { chance, clamp, pick, rand } from './rng';
 import { addOpinion, addRelation, age, hasHeld, log, player, shortName, stat, STAT_NAMES, gentes } from './util';
 import { byFamily, FEUD_CAP, signed } from './util';
@@ -258,7 +258,7 @@ ACTIONS.push(
     desc: 'Send gifts and go-betweens to the head of the house that hates you. Gifts soften a feud, but do not end it: for that, they must accept your terms.',
     visible: (s) => !!nemesis(s),
     cost: (s) => 3000 + (nemesis(s)?.prestige ?? 0) * 100,
-    blocked: (s) => (s.player.money < 3000 + (nemesis(s)?.prestige ?? 0) * 100 ? 'Not enough money for the gifts.' : null),
+    blocked: (s) => notInRome(s) ?? (s.player.money < 3000 + (nemesis(s)?.prestige ?? 0) * 100 ? 'Not enough money for the gifts.' : null),
     odds: (s) => reconcileChance(s),
     run: (s) => {
       const f = nemesis(s)!;
@@ -278,7 +278,7 @@ ACTIONS.push(
     id: 'feud_terms', name: 'Offer Terms of Peace', category: 'social',
     desc: 'End the feud the Roman way: give the other house something it values. A public apology costs your pride, a favour costs your influence, a blood price costs your purse. If they refuse, you have paid all the same.',
     visible: (s) => !!nemesis(s),
-    blocked: (s) => (s.flags.feudTermsAt !== undefined && absMonth(s) - s.flags.feudTermsAt < 6 ? 'They refused your last terms: wait six months before you ask again.' : null),
+    blocked: (s) => notInRome(s) ?? (s.flags.feudTermsAt !== undefined && absMonth(s) - s.flags.feudTermsAt < 6 ? 'They refused your last terms: wait six months before you ask again.' : null),
     odds: (s) => termsChance(s, 'apology'),
     gain: (s) => `Odds: apology ${pct(termsChance(s, 'apology'))}, favour ${pct(termsChance(s, 'favour'))}, blood price ${pct(termsChance(s, 'price'))}. Warmer relations (gifts, calls) raise them all.`,
     arg: {

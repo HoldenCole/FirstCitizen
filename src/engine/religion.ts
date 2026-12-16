@@ -6,7 +6,7 @@
 import { priestBonus } from './education';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
-import { ACTIONS } from './actions';
+import { ACTIONS, notInRome } from './actions';
 import { chance, clamp, pick, rand, randInt } from './rng';
 import { addOpinion, addRelation, age, log, player, rankOf, shortName, stat, gentes, vary } from './util';
 import { absMonth } from './courts';
@@ -282,7 +282,7 @@ ACTIONS.push(
     desc: 'A white bull to Jupiter on the Capitol, incense for the Lares at home, a lamb at the shrine of your family\'s god. Piety fades if it is not renewed, and Rome notices who keeps the old ways. Costs a share of your wealth.',
     visible: (s) => !isChristian(s) && !s.player.soldier,
     cost: sacrificeCost,
-    blocked: (s) => notChristian(s) ?? (s.player.money < sacrificeCost(s) ? 'You cannot afford the victims.' : null),
+    blocked: (s) => notChristian(s) ?? notInRome(s) ?? (s.player.money < sacrificeCost(s) ? 'You cannot afford the victims.' : null),
     run: (s) => fx.join(fx.money(s, -sacrificeCost(s)), pietas(s, 8), pax(s, 0.6), fx.stress(s, player(s).traits.includes('pious') ? -8 : -3)),
   },
   {

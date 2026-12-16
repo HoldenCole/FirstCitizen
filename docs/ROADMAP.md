@@ -129,7 +129,7 @@ You play one man, and the game is the web of people around him: kin, in-laws, fr
 - [x] **Kin at the polls:** kinsmen and in-laws in the Senate canvass for you if they like you (+2 each, up to +4) and against you if they don't
 - [x] **Call on Your Kin** (decision): ask a kinsman or in-law for money from his house or his friends' votes in the Senate; the warmer he feels, the likelier he helps, and asking cools him a little
 - [x] **Kin in other houses** on the Family tab: in-laws and your mother's family, with their opinion of you
-- [ ] Personal ambitions for each life
+- [x] Personal ambitions for each life (Round 37: eight ambitions with milestones)
 
 ## Phase 20 — The map (v1.4)
 - [x] **A map of who holds what:** the Republic tab's map now shades land, not dots. Each of the game's provinces is a region with rough borders, Roman land is tinted red, and foreign powers have their own colours and names, changing with the year (Carthage, Macedon, Pergamon, the Seleucids, Ptolemaic Egypt, Pontus, Parthia and Persia, Numidia, the Gauls, Germans, Dacians, Goths and more). Land Rome held without a governorship in the game (Gallia Comata, Thrace, Cyrenaica…) is Roman with a dashed border. Wars are hatched with the enemy written under the province; your command is gold; a pin marks where you are (your command, staff post or legion, else Rome); the great roads appear once built; seas are named. The Prosperity, Unrest and Your standing views, the patron star, works and the hover details are kept
@@ -150,7 +150,7 @@ You play one man, and the game is the web of people around him: kin, in-laws, fr
 ## Phase 22 — What six strategy players asked for (Rounds 33–34)
 - [x] Fixes from their reports: famous men keep their names, no doubled month-end lines, honest grouping in Recent Events, the influence limit shown, an in-game End Month confirmation, odds on the remaining bets and risks, games and festivals in their months, house names in the plural, and a pass of history fixes
 - [x] Smoother play: payoffs shown on actions, the drift of dignitas and popularity explained, labelled vote tallies, a marriage-odds breakdown, a warning before property falls into disrepair, a second click for big purchases, "Repeat last month", and less repetition (bigger text pools, longer cooldowns, feuds that don't repeat a trick)
-- [ ] **Depth, in four buckets (docs/DEPTH.md):**
+- [~] **Depth, in four buckets (docs/DEPTH.md):** A, B and D are built; C waits only on the money curve (tuning).
   - [x] A. Living history: the age's crises as playable chains. *Done (Round 35): the arc engine, the Gracchan crisis of 133–132 in six scenes with its echo in 123, and stances on the character screen. Round 36: Catiline 63–62 (echo in 58), Sulla 88–82, the Ides of March 44–43. Round 37: Hannibal in Italy, 217–216, following the war as it went. Round 41: Gaius Gracchus, 123–120, and the Year of Four Emperors from the inside, 68–70, six scenes each.*
   - [x] B. A month that matters. *Done (Round 35): staff postings with their own actions and events, and military tribunes posted with the legions. Round 37: a standing focus, passing quiet years, and ambitions with milestones. Round 38: the lesser offices, the boards of the vigintisexviri.*
   - [x] The look of big moments: crisis scenes with their own head, and a quieter everyday screen (Round 35)
@@ -204,7 +204,7 @@ Rome over four centuries, and who you can be in it. Rags to riches first; heirs 
 - [x] Honorary consulships (suffect consuls) given by the emperor; the old magistracies as rungs of imperial favour
 - [x] The emperor's favour as the main currency: petitions (*libelli*), embassies, asking for posts
 - [x] The Year of the Four Emperors (AD 68) as a start date: Nero on the throne, Galba rising in the spring
-- [ ] Back Otho, Vitellius or Vespasian in the later rounds of 69
+- [x] Back Otho, Vitellius or Vespasian in the later rounds of 69 (Round 41: the Year of Four Emperors from the inside)
 - [x] A Princeps who lets his legions' loyalty fall below 15 can be overthrown: a general is hailed Imperator by his own troops, and the emperor can buy the army back, take the field or trust his Praetorians
 - [ ] A Princeps' budget: taxes, debasing the coinage, donatives; frontier crises that need a real commander
 
