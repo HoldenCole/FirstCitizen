@@ -28,6 +28,7 @@ import { lawEnacted, lastHeld, shortName } from '../engine/util';
 import { isWard, TOGA_AGE } from '../engine/childState';
 import { isProdigy, studied } from '../engine/education';
 import { COURSES } from '../data/schools';
+import { FocusBar } from './focus';
 import { MAX_FRIENDS } from '../engine/childhood';
 
 // ————————————————— Overview —————————————————
@@ -325,6 +326,7 @@ export function Actions({ s }: { s: GameState }) {
     <div>
       <Section title="Actions" latin="Negotia" right={<span class="small"><RepeatButton s={s} /> Actions left this month: <b>{s.player.actionsLeft}</b></span>}>
         <p class="small muted" style={{ marginTop: 0 }}>Each month you have a few actions: choose one to see what it does, then end the month. <b>●</b> available, <b>○</b> not now. Rare and weighty choices (your will, an earned name, crossing the Rubicon) are on the <a href="#" onClick={(e) => { e.preventDefault(); store.setTab('decisions'); }}>Decisions</a> tab and cost no actions.</p>
+        <FocusBar s={s} />
       </Section>
       <ProvincePanel s={s} />
       {s.player.soldier && <p class="small muted">While you serve in the ranks, the Forum and the Senate are far away: only camp life is open to you. Your family and estates at home go on without you.</p>}

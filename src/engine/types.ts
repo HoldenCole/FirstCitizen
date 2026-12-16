@@ -406,6 +406,13 @@ export interface PlayerState {
   popularity: number; // 0-100 favour of the people
   stress: number; // 0-100
   actionsLeft: number;
+  /** a personal goal (engine/ambitions.ts) */
+  ambition?: import('./ambitions').AmbitionState;
+  ambitionsDone?: string[];
+  /** a standing focus (engine/focus.ts): unused actions go to it at the month's end */
+  focus?: string;
+  /** passing quiet months: no random events until this absolute month */
+  quietUntil?: number;
   clients: number;
   properties: Property[];
   candidacy?: Candidacy;

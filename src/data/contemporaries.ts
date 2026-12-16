@@ -24,6 +24,8 @@ export interface Figure {
   fate?: Career;
   dies?: number;
   death?: string;
+  /** dies in a battle of a great war ('hannibal_cannae'): spared if that battle is won, and not killed before it is fought */
+  diesIn?: string;
   /** for a house the game does not already have */
   house?: { patrician: boolean; prestige: number; wealth: number };
   /** seated by the scenario as Princeps or pretender, not here: only his death comes from this list */
@@ -47,9 +49,9 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
     { key: 'marcellus', praenomen: 'Marcus', nomen: 'Claudius', cognomen: 'Marcellus', born: -268, faction: 'optimates', stats: [7, 16, 6, 7, 6], traits: ['brave', 'wrathful', 'veteran'],
       bio: 'Consul in 222, when he killed a Gallic king with his own hand and dedicated the spoils of honour, the third Roman ever to do so. The Sword of Rome.', held: [['aedile', -226], ['praetor', -224], ['consul', -222]], fate: [['consul', -214], ['consul', -210], ['consul', -208]], dies: -208, death: 'killed in an ambush near Venusia, scouting a hill' },
     { key: 'flaminius', praenomen: 'Gaius', nomen: 'Flaminius', born: -275, faction: 'populares', stats: [11, 9, 7, 9, 6], traits: ['ambitious', 'wrathful'],
-      bio: 'The people\'s man: he gave the Gallic lands to the poor and built a road and a circus. The Senate loathes him.', held: [['tribune_plebs', -232], ['praetor', -227], ['consul', -223], ['censor', -220]], fate: [['consul', -217]], dies: -217, death: 'killed with his army in the fog by Lake Trasimene', house: { patrician: false, prestige: 20, wealth: 200_000 } },
+      bio: 'The people\'s man: he gave the Gallic lands to the poor and built a road and a circus. The Senate loathes him.', held: [['tribune_plebs', -232], ['praetor', -227], ['consul', -223], ['censor', -220]], fate: [['consul', -217]], dies: -217, death: 'killed with his army in the fog by Lake Trasimene', diesIn: 'hannibal_trasimene', house: { patrician: false, prestige: 20, wealth: 200_000 } },
     { key: 'paullus', praenomen: 'Lucius', nomen: 'Aemilius', cognomen: 'Paullus', born: -265, faction: 'optimates', stats: [9, 11, 6, 9, 8], traits: ['honest'],
-      bio: 'Consul in 219, when he beat the Illyrians. A careful patrician of the old school.', held: [['praetor', -222], ['consul', -219]], fate: [['consul', -216]], dies: -216, death: 'killed at Cannae, refusing a horse to escape' },
+      bio: 'Consul in 219, when he beat the Illyrians. A careful patrician of the old school.', held: [['praetor', -222], ['consul', -219]], fate: [['consul', -216]], dies: -216, death: 'killed at Cannae, refusing a horse to escape', diesIn: 'hannibal_cannae' },
     { key: 'varro', praenomen: 'Gaius', nomen: 'Terentius', cognomen: 'Varro', born: -260, faction: 'populares', stats: [10, 6, 7, 8, 5], traits: ['ambitious'],
       bio: 'A butcher\'s son, they say, risen by his tongue. He promises to end the war the day he sees the enemy.', held: [['quaestor', -230], ['aedile', -221], ['praetor', -218]], fate: [['consul', -216]], house: { patrician: false, prestige: 15, wealth: 250_000 } },
     { key: 'africanus', praenomen: 'Publius', nomen: 'Cornelius', cognomen: 'Scipio', born: -236, faction: 'optimates', stats: [12, 18, 11, 10, 12], traits: ['brave', 'ambitious', 'pious'],

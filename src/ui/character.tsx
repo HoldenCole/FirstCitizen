@@ -11,7 +11,8 @@ import { age, fullName, gentes, opinionBreakdown, player, shortName, signed, sta
 import { friendsOf, guardianOf } from '../engine/childState';
 import { rivals } from '../engine/rivalState';
 import { FACTION_COLOR } from './curia';
-import { Modal, Portrait, Traits, oddsClass, pct } from './common';
+import { Bar, Modal, Portrait, Traits, oddsClass, pct } from './common';
+import { AMBITION_BY_ID, ambitionProgress } from '../engine/ambitions';
 import { store } from './store';
 import { runAction } from './panels';
 
@@ -127,6 +128,7 @@ export function CharacterWindow({ s, id }: { s: GameState; id: string }) {
             <div class="small muted" style={{ marginTop: 4 }}>What you did fades by about a seventh each year.</div>
           </div>
         )}
+        {me && <AmbitionCard s={s} />}
         {me && (
           <div class="card">
             <h3>Where you stood <span class="latin">in the crises of your age</span></h3>
@@ -166,5 +168,26 @@ export function CharacterWindow({ s, id }: { s: GameState; id: string }) {
         </div>
       )}
     </Modal>
+  );
+}
+
+function AmbitionCard({ s }: { s: GameState }) {
+  const a = s.player.ambition;
+  const def = a ? AMBITION_BY_ID[a.id] : undefined;
+  const done = (s.player.ambitionsDone ?? []).map((id) => AMBITION_BY_ID[id]?.name).filter(Boolean);
+  const prog = a ? ambitionProgress(s, a) : 0;
+  const house = a?.target ? s.families[a.target] : undefined;
+  return (
+    <div class="card">
+      <h3>Ambition <span class="latin">quod petis</span></h3>
+      {a && def ? (
+        <div class="small">
+          <div><b>{def.name}</b>{house ? `: the ${gentes(house.nomen)}` : ''}. {def.desc}</div>
+          <div style={{ margin: '6px 0 2px' }}><Bar value={prog} max={def.goal} /></div>
+          <div class="muted">{prog.toLocaleString()} of {def.goal.toLocaleString()} {def.unit}. A small reward at each third of the way; at the end: {def.rewardText}.</div>
+        </div>
+      ) : <div class="small muted">No ambition yet. Choose one with "Set Your Heart on Something" (Self &amp; Household actions): it costs no action.</div>}
+      {done.length > 0 && <div class="small" style={{ marginTop: 6 }}>Achieved: {done.join(', ')}.</div>}
+    </div>
   );
 }

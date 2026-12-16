@@ -366,6 +366,7 @@ export const ACTIONS: ActionDef[] = [
       const key = `pleas${s.year}`;
       const n = (s.flags[key] = (s.flags[key] ?? 0) + 1);
       if (rand(s) < p) {
+        s.flags.casesWon = (s.flags.casesWon ?? 0) + 1;
         const fresh = n <= 3;
         const fee = Math.round(randInt(s, 200, 900) * (1 + rankOf(s, player(s))) * (fresh ? 1 : 0.5));
         return `You win the case for your client. ${fresh ? fx.dignitas(s, 1) + ', ' : ''}${fx.influence(s, fresh ? 3 : 1)}, ${fx.clients(s, fresh ? 2 : 1)}, and a grateful "gift" of ${fee.toLocaleString()} denarii.${(fx.money(s, fee), '')}${fresh ? '' : ` (Your ${n}th case this year: the Forum has heard you before, so half the reward.)`}`;

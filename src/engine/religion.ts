@@ -87,7 +87,9 @@ export function religionMonthly(s: GameState): void {
 
   // festivals of the year
   const a = age(s, pc);
-  if (!s.player.soldier && !s.gameOver && s.player.inRome) {
+  // quiet months passed at your focus (engine/passtime.ts) skip them
+  const quiet = s.player.quietUntil !== undefined && absMonth(s) < s.player.quietUntil;
+  if (!s.player.soldier && !s.gameOver && s.player.inRome && !quiet) {
     // this runs before the calendar turns, and the festival is shown in the month that begins (Lupercalia in February...)
     if (s.month === 0 && !isChristian(s) && chance(s, 0.4)) s.pending.push({ eventId: a >= 16 && a <= 30 ? 'fest_lupercalia' : 'fest_parentalia', ctx: {} }); // the Luperci are young men, not boys
     if (s.month === 10 && chance(s, 0.4)) s.pending.push({ eventId: 'fest_saturnalia', ctx: {} });

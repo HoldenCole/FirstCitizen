@@ -142,3 +142,49 @@ it('a stage waits until the last scene is answered, so it can depend on the answ
   arcsMonthly(s);
   expect(s.pending.map((p) => p.eventId)).toContain('id_flight');
 });
+
+/** Play the Hannibal start through 215, a man of thirty in Rome; `ride` is the choice in the election of 216. */
+function playHannibal(seed: number, ride: number) {
+  const s = createNewGame({ praenomen: 'Gaius', nomen: 'Vibius', background: 'nobilis', seed, scenario: 'hannibal' });
+  const seen: string[] = [];
+  for (let m = 0; m < 12 * 5 && s.year <= -215 && !s.gameOver; m++) {
+    const pc = s.people[s.playerId];
+    pc.birthYear = s.year - 30; pc.health = 100;
+    if (!s.flags.cannaeCaptive) { pc.exiled = false; s.player.inRome = true; delete s.flags.exileUntil; }
+    delete s.player.staffPost; delete s.player.soldier; delete s.player.command;
+    for (let k = 0; k < 30 && s.pending.length; k++) {
+      const id = s.pending[0].eventId;
+      if (EVENTS[id]?.arc) seen.push(id);
+      resolveEvent(s, EVENTS[id]?.arc ? (id === 'han_election' ? ride : 0) : 0);
+    }
+    endMonth(s);
+  }
+  return { s, seen };
+}
+
+it('Hannibal in Italy: the scenes follow the war as it went, and Paullus dies at Cannae only if Cannae is lost', () => {
+  for (const seed of [1, 2, 3, 8]) {
+    const { s, seen } = playHannibal(seed, 0);
+    expect(seen[0]).toBe('han_trasimene');
+    expect(seen).toContain('han_election');
+    expect(seen.includes('han_minucius')).toBe(s.sflags.hwc_hannibal_trasimene === 'lost');
+    const paullus = Object.values(s.people).find((p) => p.hist === 'paullus')!;
+    if (s.sflags.hwc_hannibal_cannae === 'lost') {
+      expect(seen).toContain('han_mourning');
+      expect(seen).toContain('han_varro');
+      expect(paullus.alive).toBe(false);
+    } else if (s.sflags.hwc_hannibal_cannae === 'won') {
+      expect(seen).toContain('han_relief');
+      expect(paullus.alive).toBe(true);
+    }
+  }
+});
+
+it('a man who rides with the legions in 216 is on the field at Cannae', () => {
+  for (const seed of [1, 2]) {
+    const { s, seen } = playHannibal(seed, 2);
+    const at = s.sflags.hwc_hannibal_cannae;
+    if (at) expect(seen).toContain(at === 'lost' ? 'han_field' : 'han_field_won');
+    expect(s.flags.cannaeArmy).toBeUndefined();
+  }
+});

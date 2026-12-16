@@ -5,7 +5,7 @@ import { figureOf } from '../data/contemporaries';
 import { FLAVIAN_SCRIPTED, flavianScriptActive } from './imperialBeats';
 import type { GameState, Person } from './types';
 import { chance } from './rng';
-import { log, shortName } from './util';
+import { addYears, log, shortName } from './util';
 import { killPerson } from './family';
 
 export { figureOf };
@@ -31,11 +31,17 @@ export function contemporariesMonthly(s: GameState): void {
     // a ruler's death is a hinge of history: it comes in its year, by December at the latest
     // so is a death history tells in detail (murdered on the Capitol, killed at Carrhae): those come in their year too
     // an emperor's told death belongs to his reign: a man the throne passed by dies an ordinary death
-    const told = f.death && (f.reign === undefined || p.offices.some((o) => o.office === 'princeps')) ? f.death : undefined;
-    const odds = f.ruler || told ? (s.month === 11 ? 1 : s.month >= 4 ? 0.2 : 0.04) : 0.11;
+    // a man history kills in a battle waits for the battle, and lives on if Rome wins it
+    const battle = f.diesIn ? s.sflags[`hwc_${f.diesIn}`] : undefined;
+    const warOn = f.diesIn ? s.world.wars.some((w) => w.hist === f.diesIn!.split('_')[0]) : false;
+    if (f.diesIn && !battle && warOn && f.dies !== undefined && s.year <= addYears(f.dies, 2)) continue;
+    const spared = battle === 'won';
+    const dies = spared && f.dies !== undefined ? addYears(f.dies, 8) : f.dies;
+    const told = f.death && !spared && (f.reign === undefined || p.offices.some((o) => o.office === 'princeps')) ? f.death : undefined;
+    const odds = battle === 'lost' ? 1 : f.ruler || told ? (s.month === 11 ? 1 : s.month >= 4 ? 0.2 : 0.04) : 0.11;
     // a man who outlives his year by a few months is not spared: history catches up with him the next year
-    const overdue = f.dies !== undefined && f.dies < s.year;
-    if ((f.dies === s.year && chance(s, odds)) || (overdue && chance(s, 0.3))) {
+    const overdue = dies !== undefined && dies < s.year;
+    if ((dies === s.year && chance(s, odds)) || (overdue && chance(s, 0.3))) {
       const logged = p.dignitas > 150 || s.families[p.familyId].headId === p.id;
       killPerson(s, p, told ? `, ${told}` : '');
       if (!logged) log(s, `${shortName(p)} has died${told ? `, ${told}` : ''}.`, 'politics');
