@@ -1202,10 +1202,13 @@ The tally counts the Flavian side above 0. Odds are on every choice. If you take
 
 **The sim bots** no longer volunteer to die in an arc scene. Every bot but the random one now skips a choice whose odds include its own death ("25% you die"). Before this, a bot that always took the first choice went up the Aventine every time, and the soldier test saw 8 deaths in 16 lives.
 
+**Rome-only actions abroad:** sacrifice at the temples, the feud actions and the morning call at the palace are now blocked while you are away from Rome ("You are away from Rome."), as banquets and the salon already were.
+
 **Fixed:** ordinary old age could kill a man whose death an arc under way tells on a set date: Tiberius before the Capitol, or Gaius before the Aventine. Arc-scripted men no longer die in bed before their scene.
 
 **Checks:**
 - New arcs tests:
   - 140 BC to 120 BC with each Aventine choice.
   - AD 68 to 70 with three paths through the Year of Four Emperors.
+  - Rome-only actions are blocked abroad.
 - A probe across three seeds and three choices saw all six scenes every time, Gaius dead in 121, and the stances recorded.
