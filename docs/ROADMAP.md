@@ -147,6 +147,15 @@ You play one man, and the game is the web of people around him: kin, in-laws, fr
 - [x] Notifications the player chooses: results and events each as a window, a note in a corner, or nothing (the Chronicle still records them); presets, note length, corner, stack size, and long results still in a window if wanted
 - [x] A detailed check (code review and a sweep of every tab on 14 saves) and six browser playthroughs across start dates, a child start and a soldier start, with the fixes they found
 
+## Phase 22 — What six strategy players asked for (Round 33)
+- [x] Fixes from their reports: famous men keep their names, no doubled month-end lines, honest grouping in Recent Events, the influence limit shown, an in-game End Month confirmation, odds on the remaining bets and risks, games and festivals in their months, house names in the plural, and a pass of history fixes
+- [ ] The era's crises as playable chains with a side to take (the Gracchan bill and riot in 133, the Catilinarian debate in 63), with consequences years later
+- [ ] Something to aim at between offices (roughly ages 20–30): legations, staff posts and campaigns that take you out of Rome, priesthoods, or a way to pass quiet years quickly
+- [ ] A money curve that bends: returns that fall as more capital chases them, real sinks, and risk that grows with the stake
+- [ ] Opposition: tribunes who veto, backlash for radical laws, rivals who contest elections and bring charges you must answer yourself
+- [ ] Where you are matters: abroad, Rome's actions are closed; camp has its own actions, as the soldier start does
+- [ ] Less repetition: per-save cooldowns on flavour lines and bigger pools for the commonest events
+
 ## Phase 6 — Polish and replayability
 - [x] Honours of the house (17 achievements)
 - [ ] A legacy hall of ancestors (the *imagines* in your atrium) and score history across games

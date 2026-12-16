@@ -730,7 +730,7 @@ export function buyProperty(s: GameState, type: string): string {
   s.player.money -= t.cost;
   s.player.properties.push({ id: `pr${s.nextId++}`, type, name: '', condition: 85, boughtYear: s.year });
   player(s).dignitas += t.dignitas;
-  log(s, `You purchase a ${t.name.toLowerCase()} for ${t.cost.toLocaleString()} denarii.`, 'info');
+  log(s, `You purchase ${/^[aeiou]/i.test(t.name) ? 'an' : 'a'} ${t.name.toLowerCase()} for ${t.cost.toLocaleString()} denarii.`, 'info');
   return `Purchased: ${t.name}.`;
 }
 

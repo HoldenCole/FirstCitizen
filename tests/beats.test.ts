@@ -41,7 +41,7 @@ it('the Year of Four Emperors and the Flavians keep their dates (AD 68–81)', (
       if (name !== last) { reigns.push(`${name}@${s.year}`); last = name; }
     }
     // a player who dies without an heir ends the game early: check the reigns up to then
-    if (s.gameOver) { expect('Nero@68 Galba@68 otho@69 vitellius@69 vespasian@70 titus@79 domitian@81').toContain(reigns.join(' ')); continue; }
+    if (s.gameOver) { expect('Caesar@68 Galba@68 otho@69 vitellius@69 vespasian@70 titus@79 domitian@81').toContain(reigns.join(' ')); continue; }
     expect(reigns.join(' ')).toMatch(/Galba@68 otho@69 vitellius@69 vespasian@70 titus@79 domitian@81/);
     expect(reigns.join(' ')).toMatch(/domitian@81/);
     expect(s.log.some((l) => l.text.includes('Jerusalem falls'))).toBe(true);

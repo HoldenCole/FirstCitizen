@@ -83,7 +83,7 @@ export const COURSES: Record<string, CourseDef> = {
   },
   agronomy: {
     id: 'agronomy', name: 'Agronomy and Accounts', latin: 'Res rustica', tier: 3, needs: ['letters'], months: 8, fee: 40,
-    desc: 'Cato, Varro and the twenty-eight books of Mago the Carthaginian: soils, vines, olives, slaves and ledgers.',
+    desc: 'Cato\'s handbook and the twenty-eight books of Mago the Carthaginian: soils, vines, olives, slaves and ledgers.',
     gains: { stewardship: 2 }, perk: 'You can manage one more property, and your estates earn 5% more.',
   },
   medicine: {

@@ -177,6 +177,7 @@ function createGensFamily(s: GameState, g: (typeof GENTES)[number]): Family {
   const fac = (): Faction => (chance(s, 0.8) ? g.faction : pick(s, ['optimates', 'populares', 'moderates'] as Faction[]));
   // Head of house, maybe a brother, and a cadet line.
   const heads = randInt(s, 1, 3);
+  let daughters = 0; // shared by the brothers' lines, so no two cousins are both 'Maior'
   for (let h = 0; h < heads; h++) {
     const headAge = randInt(s, 34, 66);
     const head = makePerson(s, {
@@ -195,9 +196,9 @@ function createGensFamily(s: GameState, g: (typeof GENTES)[number]): Family {
       wife.spouseId = head.id;
       head.spouseId = wife.id;
       const kids = randInt(s, 0, 4);
-      let daughters = 0;
-      for (let k = 0; k < kids; k++) {
-        const by = wife.birthYear + randInt(s, 17, 36);
+      // eldest first, so the 'Maior' is the elder sister
+      const births = Array.from({ length: kids }, () => wife.birthYear + randInt(s, 17, 36)).sort((a, b) => a - b);
+      for (const by of births) {
         if (by >= s.year) continue;
         const male = chance(s, 0.5);
         const kid = makePerson(s, {
@@ -257,7 +258,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
   Object.assign(s.world, sc.world);
   if (sc.seats) s.senate.seats = { ...sc.seats };
   // laws already in force carry the year history gave them (or a plausible one)
-  const HIST_YEAR: Record<string, number> = { lex_frumentaria: -123, lex_repetundae: -149, lex_tabellaria: -139, lex_militaris: -107, lex_civitate: -90, lex_cornelia_magistratibus: -81, lex_gabinia: -67, lex_ambitus: -181, lex_maiestas: -103, lex_viae: -123, lex_aqua: -144 };
+  const HIST_YEAR: Record<string, number> = { lex_frumentaria: -123, lex_repetundae: -149, lex_tabellaria: -139, lex_militaris: -107, lex_civitate: -90, lex_cornelia_magistratibus: -81, lex_gabinia: -67, lex_ambitus: -181, lex_maiestas: -103, lex_viae: -123, lex_aqua: -144, lex_claudia: -218 };
   for (const id of sc.laws) s.laws.push({ id, enactedYear: HIST_YEAR[id] !== undefined && HIST_YEAR[id] < sc.year ? HIST_YEAR[id] : sc.year - randInt(s, 3, 40), proposerId: '' });
 
   for (const g of gentesFor(s.year)) createGensFamily(s, g);
@@ -301,11 +302,13 @@ export function createNewGame(opts: NewGameOptions): GameState {
   pc.motherId = mother.id;
   if (opts.background === 'heir') makeFather(s, fam, pc, mother, bg.faction);
   const sibs = randInt(s, 0, 2);
+  let sisters = 0;
   for (let i = 0; i < sibs; i++) {
     const male = chance(s, 0.5);
+    if (!male) sisters++;
     const sib = makePerson(s, {
       familyId: fam.id, gender: male ? 'm' : 'f', birthYear: s.year - (startAge < 16 ? randInt(s, 1, startAge + 3) : randInt(s, 8, 14)), nomen: male ? opts.nomen : femaleName(opts.nomen),
-      cognomen: male ? opts.cognomen : 'Minor', motherId: mother.id, opinion: 60,
+      cognomen: male ? opts.cognomen : sisters === 1 ? 'Minor' : 'Minima', motherId: mother.id, opinion: 60,
       praenomen: male ? pick(s, PRAENOMINA_M.filter((n) => n !== opts.praenomen && !mother.childrenIds.some((id) => s.people[id]?.praenomen === n))) : undefined,
     });
     mother.childrenIds.push(sib.id);
@@ -450,6 +453,10 @@ export function seatLaterFigures(s: GameState): void {
   }
 }
 
+/** Plebeian branches of patrician gentes. */
+const PLEBEIAN_BRANCHES = new Set(['Marcellus', 'Vatia', 'Casca', 'Lentulus Sura']);
+const PERSONAL_COGNOMINA = new Set(['Sapiens', 'Africanus', 'Asiaticus', 'Macedonicus', 'Numidicus', 'Creticus', 'Hybrida', 'Magnus', 'Felix', 'Augustus', 'Germanicus', 'Pius', 'Cunctator', 'Ravilla', 'Catilina']);
+
 /** Seat the real men of the age (data/contemporaries.ts) in their houses, with the careers behind them. */
 function seatContemporaries(s: GameState, scenario: string, later = false): number {
   const present = new Set(later ? Object.values(s.people).filter((p) => p.hist).map((p) => p.hist) : []);
@@ -459,17 +466,20 @@ function seatContemporaries(s: GameState, scenario: string, later = false): numb
     if (f.ruler || a < 14 || (f.dies !== undefined && f.dies < s.year)) continue;
     if (present.has(f.key)) continue;
     n++;
-    const word = f.cognomen?.split(' ')[0];
+    // a man's own surname of honour (Sapiens, Africanus) is not his house's name
+    const word = f.cognomen && !PERSONAL_COGNOMINA.has(f.cognomen.split(' ')[0]) ? f.cognomen.split(' ')[0] : undefined;
     const houses = Object.values(s.families).filter((x) => !x.isPlayer && x.nomen === f.nomen);
-    let fam = houses.find((x) => x.cognomen === word) ?? houses[0];
+    // he joins his own branch; another branch of the gens (Claudii Pulchri, Claudii Marcelli) is another house
+    let fam = houses.find((x) => x.cognomen === word) ?? (word ? houses.find((x) => !x.cognomen) : houses[0]);
     if (!fam) {
-      const h = f.house ?? { patrician: false, prestige: 30, wealth: 300_000 };
+      const g = GENTES.find((x) => x.nomen === f.nomen);
+      const h = f.house ?? (g ? { patrician: g.patrician && !PLEBEIAN_BRANCHES.has(word ?? ''), prestige: g.prestige, wealth: g.wealth } : { patrician: false, prestige: 30, wealth: 300_000 });
       fam = { id: newId(s, 'f'), nomen: f.nomen, cognomen: word, patrician: h.patrician, prestige: h.prestige, wealth: h.wealth, faction: f.faction, relation: randInt(s, -10, 10) };
       s.families[fam.id] = fam;
     }
     const [oratory, martial, intrigue, stewardship, learning] = f.stats;
     const p = makePerson(s, {
-      familyId: fam.id, gender: 'm', birthYear: f.born, nomen: f.nomen, cognomen: f.cognomen, praenomen: f.praenomen, faction: f.faction,
+      familyId: fam.id, gender: 'm', birthYear: f.born, nomen: f.nomen, cognomen: f.cognomen, praenomen: f.praenomen, faction: f.faction, hist: f.key,
       stats: { oratory, martial, intrigue, stewardship, learning }, traits: f.traits.filter((t) => TRAITS[t]), health: 85, ambition: f.fate?.length ? 0.95 : 0.6,
     });
     p.hist = f.key;

@@ -3,7 +3,7 @@ import type { Faction, GameState, StatKey } from './types';
 import { TRAITS } from '../data/traits';
 import { DECORATIONS } from '../data/histwars';
 import { clamp, rand } from './rng';
-import { addStanding, fmtMoney, player, sgn, STAT_NAMES, stat } from './util';
+import { addStanding, fmtMoney, influenceCap, player, sgn, STAT_NAMES, stat } from './util';
 
 // Small effect helpers that also return a human-readable fragment, so that every
 // choice can tell the player exactly what happened ("+5 Popularity, −2,000 denarii").
@@ -32,8 +32,12 @@ export function dignitas(s: GameState, d: number): string {
 }
 export function influence(s: GameState, d: number): string {
   const before = s.player.influence;
-  s.player.influence = Math.max(0, s.player.influence + d);
-  return delta(Math.round(s.player.influence - before), d, 'Influence');
+  // gains stop at what your rank and dignitas allow you to hold (the month would cut the rest away anyway)
+  const cap = Math.max(before, influenceCap(s));
+  s.player.influence = clamp(s.player.influence + d, 0, d > 0 ? cap : Infinity);
+  const real = Math.round(s.player.influence - before);
+  if (d > 0 && real === 0) return `Influence is at its limit for your rank (${cap}: it rises with office and dignitas)`;
+  return delta(real, d, 'Influence');
 }
 export function stress(s: GameState, d: number): string {
   const before = s.player.stress;

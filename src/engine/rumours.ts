@@ -2,7 +2,7 @@
 // (no RNG is consumed), so the same month always shows the same talk.
 import type { GameState, Person } from './types';
 import { ELECTION_MONTH, OFFICES } from '../data/offices';
-import { FESTIVALS } from './religionState';
+import { festivalOf } from './religionState';
 import { contemporaries, figureOf } from './contemporaries';
 import { age, shortName } from './util';
 
@@ -35,7 +35,7 @@ export function rumours(s: GameState, n = 3): string[] {
   const pax = s.religion?.pax ?? 60;
   if (pax < 30) out.push('A calf born with two heads at Reate, blood in the rain at Ostia: the haruspices are busy, and the people are frightened.');
   // the season
-  const fest = FESTIVALS[s.month];
+  const fest = festivalOf(s.year, s.month);
   if (fest) out.push(`The city is getting ready for the ${fest}.`);
   if (s.era !== 'principate' && s.month >= ELECTION_MONTH - 2 && s.month <= ELECTION_MONTH) out.push('The candidates in their whitened togas are working the Forum from dawn; the bribery agents are seen at the tribal headquarters after dark.');
   // the Palatine

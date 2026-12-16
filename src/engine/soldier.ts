@@ -421,7 +421,7 @@ const camp: Record<string, EventDef> = {
   camp_fever: {
     id: 'camp_fever', image: '🤒', title: () => 'Camp Fever', cooldown: 24,
     weight: (s) => (s.player.soldier ? 1.2 : 0),
-    text: () => 'Bad water and summer heat: fever runs through the camp. Men are dying in the hospital tents.',
+    text: (s) => `${s.month >= 5 && s.month <= 8 ? 'Bad water and summer heat' : s.month >= 10 || s.month <= 1 ? 'Wet tents, short rations and the cold' : 'Bad water and crowded lines'}: fever runs through the camp. Men are dying in the hospital tents.`,
     options: [
       { label: 'Go to the hospital tent and rest.', effect: (s) => `${fx.health(s, -6)}, but you live. ${fx.stress(s, -4)}.` },
       { label: 'Keep drilling and sweat it out.', hint: (s) => `Health check: ${pct(Math.min(0.9, player(s).health / 110))}`, effect: (s) => {

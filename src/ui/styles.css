@@ -65,6 +65,7 @@ h3 { font-size: 1.02rem; color: var(--ink); }
 }
 .end-btn:hover { filter: brightness(1.08); }
 .end-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.end-btn.armed { background: #8a2e1f; }
 
 .body { display: grid; grid-template-columns: 190px 1fr 320px; min-height: 0; }
 .nav { background: #2a1f19; border-right: 2px solid #4a372a; padding: 10px 0; overflow-y: auto; }

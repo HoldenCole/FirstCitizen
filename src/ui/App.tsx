@@ -8,8 +8,8 @@ import { SCENARIOS, scenarioOf, DEFAULT_SCENARIO } from '../data/scenarios';
 import { PRAENOMINA_M, PLAYER_NOMINA, COGNOMINA_NEW } from '../data/names';
 import { monthsFor } from '../data/world';
 import { TRAITS, BIRTH_TRAITS } from '../data/traits';
-import { FESTIVALS } from '../engine/religionState';
-import { auc, fmtMoney, player, yearLabel, rankOf, fullName } from '../engine/util';
+import { festivalOf } from '../engine/religionState';
+import { auc, fmtMoney, player, yearLabel, rankOf, fullName, influenceCap } from '../engine/util';
 import { RANKS } from '../data/offices';
 import { Modal } from './common';
 import { Actions, Career, Chronicle, Estates, Overview, SideLog } from './panels';
@@ -212,9 +212,12 @@ function GameScreen({ s }: { s: GameState }) {
   const [resultPrefs, setResultPrefs] = useState(false);
   cleanPending(s);
   const pending = s.pending[0];
+  // with actions left, the first click asks (on the button itself) and the second ends the month
+  const [armed, setArmed] = useState(false);
   const doEnd = () => {
     if (s.pending.length) return;
-    if (p.actionsLeft > 0 && !tutorialActive() && !confirm(`You still have ${p.actionsLeft} action${p.actionsLeft > 1 ? 's' : ''} left. End the month anyway?`)) return;
+    if (p.actionsLeft > 0 && !tutorialActive() && !armed) { setArmed(true); setTimeout(() => setArmed(false), 4000); return; }
+    setArmed(false);
     const before = p.money;
     const rep = endMonth(s, st.vote);
     st.vote = 'abstain';
@@ -230,17 +233,17 @@ function GameScreen({ s }: { s: GameState }) {
     <div class="app">
       <div class="topbar">
         <span class="brand" onClick={() => setMenu(true)} title="Menu">FIRST CITIZEN ☰</span>
-        <span class="date">{monthsFor(s.year)[s.month]} {yearLabel(s.year)} <span class="auc">AUC {auc(s.year)}</span><NextFestival month={s.month} /></span>
+        <span class="date">{monthsFor(s.year)[s.month]} {yearLabel(s.year)} <span class="auc">AUC {auc(s.year)}</span><NextFestival month={s.month} year={s.year} /></span>
         <div class="res">
           <Res lbl="Denarii" val={fmtMoney(p.money)} tip="Your cash. Income and upkeep are settled at the end of each month." bad={p.money < 0} />
           <Res lbl="Dignitas" val={String(pc.dignitas)} tip="Prestige — your standing among the Roman elite." />
-          <Res lbl="Influence" val={String(p.influence)} tip="Political capital to spend on lobbying, laws and favours." />
+          <Res lbl="Influence" val={String(p.influence)} tip={`Political capital to spend on lobbying, laws and favours. The most you can hold now is ${influenceCap(s)}: it rises with your rank (office) and your dignitas.`} />
           <Res lbl="Popularity" val={String(Math.round(p.popularity))} tip="Favour of the common people." />
           <Res lbl="Health" val={String(Math.round(pc.health))} tip="If it reaches zero, you die." bad={pc.health < 30} />
           <Res lbl="Stress" val={String(Math.round(p.stress))} tip="High stress harms health and costs actions." bad={p.stress > 70} />
         </div>
         <div class="pips" title="Actions left this month">{Array.from({ length: Math.max(3, p.actionsLeft) }, (_, i) => <span class={`pip ${i < p.actionsLeft ? 'on' : ''}`} key={i} />)}</div>
-        <button class="end-btn" onClick={doEnd} disabled={!!s.pending.length || !!s.gameOver}>End Month ➤</button>
+        <button class={`end-btn ${armed ? 'armed' : ''}`} onClick={doEnd} disabled={!!s.pending.length || !!s.gameOver}>{armed ? `${p.actionsLeft} action${p.actionsLeft > 1 ? 's' : ''} unused. End anyway? ➤` : 'End Month ➤'}</button>
       </div>
       <div class="body">
         <nav class="nav">
@@ -379,10 +382,10 @@ function GameMenu({ s, onClose }: { s: GameState; onClose: () => void }) {
 }
 
 /** The next festival of the Roman calendar, under the date. */
-function NextFestival({ month }: { month: number }) {
+function NextFestival({ month, year }: { month: number; year: number }) {
   for (let d = 0; d < 12; d++) {
     const m = (month + d) % 12;
-    const f = FESTIVALS[m];
+    const f = festivalOf(year, m);
     if (f) return <span class="next-fest" data-tip="The festivals of the year: Lupercalia and Parentalia (Feb), Megalesia (Apr), Floralia (May), Ludi Romani (Sep), Ludi Plebeii (Nov), Saturnalia (Dec). You keep them only when in Rome.">{d === 0 ? `🎉 ${f} this month` : `${f} in ${d} month${d > 1 ? 's' : ''}`}</span>;
   }
   return null;

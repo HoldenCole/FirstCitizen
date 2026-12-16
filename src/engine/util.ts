@@ -80,6 +80,12 @@ export function highestOffice(p: Person): string | undefined {
 }
 
 /** Social rank index (see RANKS) */
+/** The most influence a man can hold: it rises with his rank and his dignitas. */
+export function influenceCap(s: GameState): number {
+  const pc = player(s);
+  return 30 + rankOf(s, pc) * 25 + Math.round(pc.dignitas / 10);
+}
+
 export function rankOf(s: GameState, p: Person): number {
   if (s.princepsId === p.id) return 7;
   if (s.senate.princepsSenatus === p.id) return 6;

@@ -580,7 +580,7 @@ export function SideLog({ s }: { s: GameState }) {
     <div>
       <h3>Recent Events</h3>
       {entries.slice(0, 30).map(({ l, n }, i) => (
-        <div class={`log-entry ${l.kind}`} key={i}><span class="d">{monthsFor(l.year)[l.month].slice(0, 3)} {yearLabel(l.year)}</span>{n > 1 ? <b>×{n} </b> : null}{l.text}</div>
+        <div class={`log-entry ${l.kind}`} key={i}><span class="d">{monthsFor(l.year)[l.month].slice(0, 3)} {yearLabel(l.year)}</span>{n > 1 ? <><b>×{n} </b>{head(l.text)} (latest: {l.text.slice(head(l.text).length + 1).trim()})</> : l.text}</div>
       ))}
     </div>
   );
