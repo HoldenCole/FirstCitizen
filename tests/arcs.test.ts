@@ -76,3 +76,69 @@ it('in 123 Gaius Gracchus remembers which side you took', () => {
     expect(text.includes(tally > 0 ? 'stood by his brother' : 'behind Nasica')).toBe(true);
   }
 });
+
+/** Play a scenario to a given year, keeping the player an adult senator in Rome; take option `pick` in arc scenes. */
+function playArc(scenario: string, seed: number, until: number, pick: number | Record<string, number>) {
+  const s = createNewGame({ praenomen: 'Gaius', nomen: 'Vibius', background: 'nobilis', seed, scenario });
+  const seen: string[] = [];
+  for (let m = 0; m < 12 * 30 && s.year <= until && !s.gameOver; m++) {
+    const pc = s.people[s.playerId];
+    pc.birthYear = s.year - 40; pc.exiled = false; pc.senator = true; pc.health = 100;
+    s.player.inRome = true; delete s.player.staffPost; delete s.player.soldier; delete s.player.command; delete s.flags.exileUntil;
+    s.player.money = Math.max(s.player.money, 50_000);
+    for (let k = 0; k < 30 && s.pending.length; k++) {
+      const ev = EVENTS[s.pending[0].eventId];
+      if (ev?.arc) seen.push(s.pending[0].eventId);
+      const want = typeof pick === 'number' ? pick : (pick[s.pending[0].eventId] ?? 0);
+      resolveEvent(s, ev?.arc ? Math.min(want, ev.options.length - 1) : 0);
+    }
+    endMonth(s);
+  }
+  return { s, seen };
+}
+
+it('the conspiracy of Catiline: five scenes for a senator, Catiline dies at Pistoria, Clodius remembers in 58', () => {
+  const { s, seen } = playArc('catiline', 4, -58, { cat_election: 1, cat_laeca: 2, cat_oration: 0, catiline_debate: 0 }); // the consul's side throughout
+  expect(seen.slice(0, 4)).toEqual(['cat_election', 'cat_laeca', 'cat_oration', 'catiline_debate']);
+  expect(seen).toContain('cat_pater');
+  const cat = Object.values(s.people).find((p) => p.hist === 'catiline')!;
+  expect(cat.alive).toBe(false);
+  expect(cat.deathYear).toBe(-62);
+  if (s.flags.catilineVote === 1 && Object.values(s.people).some((p) => p.hist === 'clodius' && p.alive)) expect(seen).toContain('cat_clodius_enemy');
+});
+
+it('Sulla: the eastern command, the march, Marius\' terror and the lists', () => {
+  for (const pick of [1, 0]) {
+    const { s, seen } = playArc('social', 8, -82, pick);
+    if (!s.arcs?.sulla) continue; // Sulla died young in this game
+    if (s.gameOver || !s.people[s.playerId]) continue;
+    expect(seen[0]).toBe('su_sulpicius');
+    expect(seen).toContain('su_march');
+    expect(seen.some((x) => x.startsWith('su_terror'))).toBe(true);
+    if (pick === 1) expect(seen).toContain('su_auction');
+  }
+});
+
+it('the Ides of March: Caesar dies on the Ides, whatever you do', () => {
+  for (const seed of [2, 5]) {
+    const { s, seen } = playArc('catiline', seed, -43, 0);
+    if (!s.arcs?.ides) continue; // the Republic fell some other way, or Caesar died before his time
+    const c = Object.values(s.people).find((p) => p.hist === 'caesar')!;
+    expect(c.alive).toBe(false);
+    expect(c.deathYear).toBe(-44);
+    expect(seen).toContain('id_ides');
+  }
+});
+
+it('a stage waits until the last scene is answered, so it can depend on the answer', () => {
+  const s = createNewGame({ praenomen: 'Gaius', nomen: 'Vibius', background: 'nobilis', seed: 2, scenario: 'catiline' });
+  s.year = -44; s.month = 2;
+  s.arcs = { ides: { stage: 2, tally: 2, stances: [], waiting: 'id_ides' } };
+  s.pending = [{ eventId: 'id_ides', ctx: {} }];
+  arcsMonthly(s);
+  expect(s.pending.map((p) => p.eventId)).toEqual(['id_ides']);
+  s.pending = [];
+  s.arcs.ides.tally = -1;
+  arcsMonthly(s);
+  expect(s.pending.map((p) => p.eventId)).toContain('id_flight');
+});

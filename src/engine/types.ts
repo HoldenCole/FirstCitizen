@@ -460,6 +460,8 @@ export interface ArcState {
   tally: number;
   stances: string[];
   done?: boolean;
+  /** the scene last pushed, which the next stage waits for */
+  waiting?: string;
 }
 
 export interface GameState {

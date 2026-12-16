@@ -8,6 +8,7 @@ import { exilePlayer } from './courts';
 import { killPerson } from './family';
 import { chance } from './rng';
 import * as fx from './effects';
+import { takeSide } from './arcs';
 
 const living = (s: GameState, key: string): Person | undefined => Object.values(s.people).find((p) => p.alive && p.hist === key && !s.families[p.familyId]?.isPlayer);
 
@@ -20,16 +21,7 @@ function standing(s: GameState, f: 'optimates' | 'populares' | 'moderates', d: n
 export function republicBeats(s: GameState): void {
   if (s.era === 'principate') return;
   sullanBeats(s);
-  // 63 BC. In November Cicero denounces Catiline; on the Nones of December the Senate debates the conspirators' fate.
-  if (s.year === -63 && s.month === 10 && !s.flags.catilinarian) {
-    const cat = living(s, 'catiline');
-    if (!cat || s.playerId === cat.id) return;
-    s.flags.catilinarian = 1;
-    const cic = living(s, 'cicero');
-    log(s, `${cic ? `The consul ${shortName(cic)}` : 'The consul'} denounces ${shortName(cat)} before the Senate: "How long, Catiline, will you abuse our patience?" ${shortName(cat)} leaves Rome for the army gathering in Etruria. His friends in the city are arrested with letters to the Allobroges.`, 'politics');
-    if (player(s).senator && s.player.inRome) s.pending.push({ eventId: 'catiline_debate', ctx: {} });
-    else log(s, 'On the Nones of December the Senate votes death for the conspirators held in Rome. They are strangled in the Tullianum that night, without trial.', 'politics');
-  }
+  // 63 BC, Catiline: told as an arc (engine/arcCatiline.ts)
 }
 
 /** Enact a law on history's date, if it is not already in force (and was never repealed by the player's Rome). */
@@ -95,8 +87,8 @@ const EV: Record<string, EventDef> = {
     ],
   },
   catiline_debate: {
-    id: 'catiline_debate', image: '🗡', title: () => 'The Nones of December',
-    valid: (s) => player(s).senator,
+    id: 'catiline_debate', image: '🗡', arc: { id: 'catiline', stage: 4, of: 5 }, title: () => 'The Nones of December',
+    valid: (s) => player(s).senator && s.player.inRome && !player(s).exiled,
     text: (s) => {
       const cic = living(s, 'cicero'), caesar = living(s, 'caesar'), cato = living(s, 'cato');
       return `The Senate meets in the temple of Concord, ringed by armed knights. Five of Catiline's men sit under guard: a praetor among them. The consul${cic ? `, ${shortName(cic)},` : ''} asks what is to be done with them.\n\n${caesar ? `${shortName(caesar)}, praetor-elect, rises to speak against death without trial: imprison them in the towns of Italy for life, confiscate their goods, and let no one say the Senate murdered citizens.` : 'One senator argues for life imprisonment in the towns of Italy: no citizen may be put to death without trial.'} The benches waver. ${cato ? `Then ${shortName(cato)}, tribune-elect, answers him: they confessed, they are traitors, and pity now is cowardice.` : 'Then a young tribune-elect answers: they confessed, and pity now is cowardice.'}\n\nYour turn comes. The knights at the door are watching who speaks for mercy.`;
@@ -104,13 +96,13 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Speak for death.', hint: () => '+10 standing with the Optimates, −8 with the Populares, dignitas +5. One day a tribune may call it murder', effect: (s) => {
         s.flags.catilineVote = 1;
-        return fx.join('The Senate votes death. The five are strangled in the Tullianum that night, and the consul announces to the crowd: "They have lived."', standing(s, 'optimates', 10), standing(s, 'populares', -8), fx.dignitas(s, 5));
+        return fx.join('The Senate votes death. The five are strangled in the Tullianum that night, and the consul announces to the crowd: "They have lived."', standing(s, 'optimates', 10), standing(s, 'populares', -8), fx.dignitas(s, 5), takeSide(s, 'catiline', -2, 'Spoke for the death of Catiline\'s men in the Senate'));
       } },
       { label: 'Speak for imprisonment, as the law demands.', hint: () => '+10 standing with the Populares, −8 with the Optimates. The knights at the door draw their swords at you as you leave', effect: (s) => {
         s.flags.catilineVote = 2;
-        return fx.join('You speak for the law. The Senate votes death all the same. On the steps the knights crowd you with drawn swords until friends hustle you away', standing(s, 'populares', 10), standing(s, 'optimates', -8), fx.stress(s, 8));
+        return fx.join('You speak for the law. The Senate votes death all the same. On the steps the knights crowd you with drawn swords until friends hustle you away', standing(s, 'populares', 10), standing(s, 'optimates', -8), fx.stress(s, 8), takeSide(s, 'catiline', 2, 'Spoke for the law and against death without trial'));
       } },
-      { label: 'Say nothing. Vote with the majority.', hint: () => 'No change', effect: () => 'You keep your seat and your counsel. The Senate votes death; the five are strangled that night.' },
+      { label: 'Say nothing. Vote with the majority.', hint: () => 'No change', effect: (s) => fx.join('You keep your seat and your counsel. The Senate votes death; the five are strangled that night', takeSide(s, 'catiline', 0, 'Kept silent in the debate on Catiline\'s men')) },
     ],
   },
 };

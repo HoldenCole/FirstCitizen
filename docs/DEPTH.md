@@ -20,7 +20,7 @@ The small fixes from their reports are already done (Rounds 33 and 34). This doc
 | **C. A world that pushes back** | "Rome resists me, and winning is earned." | 5 of 6 | Named rival candidates, the tribune's veto, and charges you must answer |
 | **D. People and memory** | "These people remember me, and I remember them." | 4 of 6 | Recurring named people from events, and opinion breakdowns |
 
-**Status (Round 35):** A's arc engine and the Gracchan arc are built, with stances on the character screen. B's postings are built. Next: B's season focus and ambitions, then further arcs.
+**Status (Round 36):** A's arc engine and four arcs are built (the Gracchi, Sulla, Catiline, the Ides of March), with stances on the character screen. B's postings are built. Next: B's season focus and ambitions, then further arcs.
 
 Recommended order: A and B together first, then C, then D. A and B were raised by every player, and B also has the most cheap wins. D runs alongside the others: much of it is writing.
 

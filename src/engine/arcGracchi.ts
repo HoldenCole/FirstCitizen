@@ -1,27 +1,19 @@
 // The Gracchan crisis, 133–132 BC, and its echo in 123: the first arc. Tiberius Gracchus' land bill,
 // the veto, the deposition of Octavius, the treasure of Pergamum, the second candidacy and the
 // Capitol. History keeps its course; the player chooses where he stands, and is remembered for it.
-import type { GameState, Person } from './types';
+import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
-import { ARCS, arcState, inTheCity, takeSide } from './arcs';
-import { addYears, applyWorldDeltas, age, log, player, shortName } from './util';
+import { ARCS, arcState, inTheCity, living, nameOf, takeSide, whereAway, withdraw } from './arcs';
+import { age, applyWorldDeltas, log, player } from './util';
 import { LAWS } from '../data/laws';
 import { killPerson, playerDies } from './family';
 import { exilePlayer } from './courts';
 import { rand } from './rng';
 import * as fx from './effects';
 
-const living = (s: GameState, key: string): Person | undefined => Object.values(s.people).find((p) => p.alive && p.hist === key && !s.families[p.familyId]?.isPlayer);
 const tib = (s: GameState) => living(s, 'tiberius');
-const name = (s: GameState, key: string, fallback: string) => { const p = living(s, key); return p ? shortName(p) : fallback; };
-const where = (s: GameState): string => {
-  const pc = player(s);
-  if (age(s, pc) < 16) return 'A boy';
-  if (s.player.soldier) return 'In the ranks, far from Rome';
-  if (s.player.staffPost || s.player.command) return 'Away in the provinces';
-  if (pc.exiled) return 'In exile';
-  return 'Away from Rome';
-};
+const name = nameOf;
+const where = whereAway;
 const ARC = 'gracchi';
 
 /** History's part of the Capitol: Tiberius dies, the city shakes. Safe to call twice. */
@@ -152,7 +144,7 @@ const EV: Record<string, EventDef> = {
     valid: (s) => { const st = arcState(s, ARC); return !!st && st.tally > 0 && player(s).alive && !player(s).exiled; },
     text: () => 'The consul Popillius Laenas has been given a court to try "the friends of Gracchus". There is no jury, and no appeal to the people. Your name is on the list. Some of the accused have already been sewn into a sack with snakes and thrown into the river.',
     options: [
-      { label: 'Withdraw to your estates until the storm passes.', hint: () => 'A year away from Rome; dignitas −4', effect: (s) => { const pc = player(s); pc.exiled = true; s.player.inRome = false; s.flags.exileUntil = addYears(s.year, 1); return fx.join('You leave Rome by night. Your bailiff is surprised to see you', fx.dignitas(s, -4), takeSide(s, ARC, 0, 'Left Rome for a year when Popillius tried the Gracchans')); } },
+      { label: 'Withdraw to your estates until the storm passes.', hint: () => 'A year away from Rome; dignitas −4', effect: (s) => { withdraw(s, 1); return fx.join('You leave Rome by night. Your bailiff is surprised to see you', fx.dignitas(s, -4), takeSide(s, ARC, 0, 'Left Rome for a year when Popillius tried the Gracchans')); } },
       { label: 'Stand trial and defend yourself.', hint: (s) => `Oratory check: ${Math.round(fx.checkChance(s, 'oratory', TRIAL_DIFFICULTY) * 100)}%. Failure: exile for five years`, effect: (s) => {
         if (fx.roll(s, fx.checkChance(s, 'oratory', TRIAL_DIFFICULTY))) return fx.join('You speak for three hours, and name the senators who held public land above the limit. Popillius lets you go', fx.dignitas(s, 6), fx.standing(s, 'populares', 6), takeSide(s, ARC, 0, 'Defended himself before Popillius\' court and was acquitted'));
         takeSide(s, ARC, 0, 'Was condemned by Popillius\' court as a friend of Gracchus');

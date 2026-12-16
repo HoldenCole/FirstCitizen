@@ -1,7 +1,7 @@
 // Arcs: the age's crises as stories in stages. Each stage comes on history's date: the player who is
 // there is asked to take a side; the player who is not hears of it. Where he stood is remembered.
-import type { ArcState, GameState } from './types';
-import { addYears, age, log, player, yearLabel } from './util';
+import type { ArcState, GameState, Person } from './types';
+import { addYears, age, log, player, shortName, yearLabel } from './util';
 
 export interface ArcStage {
   /** the year and month the scene is seen */
@@ -59,10 +59,17 @@ export function arcsMonthly(s: GameState): void {
       (s.arcs ??= {})[def.id] = st;
     }
     if (st.done) continue;
+    // the next stage waits until the player has answered the last one: its scene may depend on his answer
+    if (st.waiting && s.pending.some((e) => e.eventId === st!.waiting)) continue;
+    delete st.waiting;
     const stage = def.stages[st.stage];
     if (!stage || ord(ny, nm) < ord(stage.year, stage.month)) continue;
     st.stage++;
-    if (stage.present(s)) s.pending.push({ eventId: typeof stage.eventId === 'string' ? stage.eventId : stage.eventId(s), ctx: {} });
+    if (stage.present(s)) {
+      const eventId = typeof stage.eventId === 'string' ? stage.eventId : stage.eventId(s);
+      s.pending.push({ eventId, ctx: {} });
+      st.waiting = eventId;
+    }
     else {
       const line = stage.absent(s);
       if (line) log(s, line, 'politics');
@@ -97,4 +104,41 @@ export function arcScripted(s: GameState, hist: string | undefined): boolean {
 /** Every stance the player has taken, oldest first. */
 export function allStances(s: GameState): string[] {
   return Object.values(s.arcs ?? {}).flatMap((a) => a.stances);
+}
+
+// ————————————————— Helpers for writing arcs —————————————————
+
+/** A famous man (by his hist key), alive and not of the player's own house. */
+export function living(s: GameState, key: string): Person | undefined {
+  return Object.values(s.people).find((p) => p.alive && p.hist === key && !s.families[p.familyId]?.isPlayer);
+}
+
+/** His short name, or a fallback if he is dead or is the player's kin. */
+export function nameOf(s: GameState, key: string, fallback: string): string {
+  const p = living(s, key);
+  return p ? shortName(p) : fallback;
+}
+
+/** Where the player was, for an "away" stance. */
+export function whereAway(s: GameState): string {
+  const pc = player(s);
+  if (age(s, pc) < 16) return 'A boy';
+  if (s.player.soldier) return 'In the ranks, far from Rome';
+  if (s.player.staffPost || s.player.command) return 'Away in the provinces';
+  if (pc.exiled) return 'In exile';
+  return 'Away from Rome';
+}
+
+/** An adult, alive, not in exile: may be reached by the consequences of what he did, wherever he is. */
+export function reachable(s: GameState): boolean {
+  const pc = player(s);
+  return pc.alive && age(s, pc) >= 16 && !pc.exiled;
+}
+
+/** Leave Rome of your own will for some years (not a court's exile: no fine). */
+export function withdraw(s: GameState, years: number): void {
+  const pc = player(s);
+  pc.exiled = true;
+  s.player.inRome = false;
+  s.flags.exileUntil = addYears(s.year, years);
 }
