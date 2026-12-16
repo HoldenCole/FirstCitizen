@@ -5,6 +5,7 @@ import type { GameState, Person, StatKey } from './types';
 import { FEMALE_ORDINALS, PRAENOMINA_M, femaleName } from '../data/names';
 import { TRAITS } from '../data/traits';
 import { fameMortality } from '../data/contemporaries';
+import { arcScripted } from './arcs';
 import { medicusFactor, tutorBonus } from './householdState';
 import { teacherBonus } from './commerce';
 import { applyWill, fertilityBoost, isEmancipated } from './decisionState';
@@ -199,6 +200,8 @@ export function mortality(s: GameState, p: Person): number {
   for (const t of p.traits) base *= 1 - (TRAITS[t]?.health ?? 0) / 20;
   // in the Year of the Four Emperors each reign ends as history tells it (engine/imperialBeats.ts), not by the death clock
   if (s.flags.fourEmperors === 1 && p.id === s.princepsId) return 0;
+  // a man whose death an arc under way will tell on its date does not die in bed before it
+  if (arcScripted(s, p.hist)) return 0;
   const fame = fameMortality(s, p);
   if (fame === 0) return 0; // a famous man with history still ahead of him lives to see it (violence can still take him)
   base *= fame;

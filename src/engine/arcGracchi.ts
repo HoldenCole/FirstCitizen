@@ -60,18 +60,14 @@ ARCS[ARC] = {
   ],
 };
 
-ARCS.gracchi_echo = {
-  id: 'gracchi_echo', title: 'The Brother',
-  start: (s) => { const st = arcState(s, ARC); return !!st && st.tally !== 0 && !!living(s, 'gaius_g'); },
-  stages: [
-    { year: -123, month: 1, eventId: 'gr_gaius', present: (s) => player(s).alive && age(s, player(s)) >= 16 && !player(s).exiled, absent: () => '' },
-  ],
-};
+// the echo, ten years on, is its own arc: Gaius Gracchus (engine/arcGaius.ts)
 
 /** kill Tiberius and return '' (for fx.join) */
 const capitolDone = (s: GameState): string => { killTiberius(s); return ''; };
 const tag = (stage: number) => ({ id: ARC, stage, of: OF });
 const senator = (s: GameState) => player(s).senator;
+/** where you stood in 133: above 0 with Tiberius, below with the Senate, 0 nowhere */
+const tallyOf = (s: GameState) => arcState(s, ARC)?.tally ?? 0;
 
 const EV: Record<string, EventDef> = {
   gr_bill: {
@@ -163,22 +159,28 @@ const EV: Record<string, EventDef> = {
     ],
   },
   gr_gaius: {
-    id: 'gr_gaius', image: '🔥', arc: { id: 'gracchi_echo', stage: 1, of: 1 }, title: () => 'The Brother',
+    id: 'gr_gaius', image: '🔥', arc: { id: 'gracchi_echo', stage: 1, of: 6 }, title: () => 'The Brother',
     valid: (s) => player(s).alive && !player(s).exiled,
     text: (s) => {
       const g = name(s, 'gaius_g', 'Gaius Gracchus');
-      return arcState(s, ARC)!.tally > 0
+      const tally = arcState(s, ARC)?.tally ?? 0;
+      if (tally === 0) return `Ten years after his brother died on the Capitol, ${g} is tribune of the plebs, and the Forum has not seen a speaker like him. He paces the Rostra as he speaks, and a slave behind him sounds a note on a pipe when his voice rises too high. He has laws for everyone: cheap grain for the poor, the juries for the knights, colonies for the landless. He is counting his friends in the Senate, and he has not counted you yet.`;
+      return tally > 0
         ? `Ten years after the Capitol, ${g} is tribune, the better speaker of the two brothers and the angrier. He paces the Rostra as he speaks, and a slave behind him sounds a note on a pipe when his voice rises too high. He has a long memory. He sends for the men who stood by his brother.`
         : `Ten years after the Capitol, ${g} is tribune, and he has a long memory. His first law outlaws any magistrate who has put a citizen to death without trial. His friends are going through the names of the men who went up the Capitol behind Nasica, and yours is on the list.`;
     },
     options: [
-      { label: 'Stand with him.', hint: (s) => (arcState(s, ARC)!.tally > 0 ? '+10 standing with the Populares, popularity +6, his friendship' : '+8 standing with the Populares, −12 with the Optimates: he will want proof you have changed'), effect: (s) => {
+      { label: 'Stand with him.', hint: (s) => (tallyOf(s) > 0 ? '+10 standing with the Populares, popularity +6, his friendship' : tallyOf(s) === 0 ? '+8 standing with the Populares, popularity +3, his friendship' : '+8 standing with the Populares, −12 with the Optimates: he will want proof you have changed'), effect: (s) => {
         const g = living(s, 'gaius_g');
         if (g) g.opinion = Math.min(100, (g.opinion ?? 0) + 25);
-        return fx.join(arcState(s, ARC)!.tally > 0 ? 'He embraces you in front of the Rostra: "My brother spoke of you."' : 'He hears you out, coldly, and takes your hand.', fx.standing(s, 'populares', arcState(s, ARC)!.tally > 0 ? 10 : 8), arcState(s, ARC)!.tally > 0 ? fx.popularity(s, 6) : fx.standing(s, 'optimates', -12), takeSide(s, 'gracchi_echo', 1, `Stood with Gaius Gracchus, as tribune`));
+        const t = tallyOf(s);
+        const line = t > 0 ? 'He embraces you in front of the Rostra: "My brother spoke of you."' : t === 0 ? 'He takes your hand on the Rostra steps: one more friend in the Senate, and he does not have many.' : 'He hears you out, coldly, and takes your hand.';
+        return fx.join(line, fx.standing(s, 'populares', t > 0 ? 10 : 8), t > 0 ? fx.popularity(s, 6) : t === 0 ? fx.popularity(s, 3) : fx.standing(s, 'optimates', -12), takeSide(s, 'gracchi_echo', 1, `Stood with Gaius Gracchus, as tribune`));
       } },
-      { label: 'Oppose him in the Senate.', hint: (s) => (arcState(s, ARC)!.tally > 0 ? '+8 standing with the Optimates, −12 with the Populares: his brother\'s friends call you a turncoat' : `Oratory check: ${Math.round(fx.checkChance(s, 'oratory', 13) * 100)}% to turn his law aside; failure means a prosecution and dignitas −10`), effect: (s) => {
-        if (arcState(s, ARC)!.tally > 0) return fx.join('You speak against him. Old friends cross the street to avoid you', fx.standing(s, 'optimates', 8), fx.standing(s, 'populares', -12), takeSide(s, 'gracchi_echo', -1, 'Opposed Gaius Gracchus, his brother\'s friend'));
+      { label: 'Oppose him in the Senate.', hint: (s) => (tallyOf(s) > 0 ? '+8 standing with the Optimates, −12 with the Populares: his brother\'s friends call you a turncoat' : tallyOf(s) === 0 ? '+6 standing with the Optimates, −6 with the Populares' : `Oratory check: ${Math.round(fx.checkChance(s, 'oratory', 13) * 100)}% to turn his law aside; failure means a prosecution and dignitas −10`), effect: (s) => {
+        const t = tallyOf(s);
+        if (t > 0) return fx.join('You speak against him. Old friends cross the street to avoid you', fx.standing(s, 'optimates', 8), fx.standing(s, 'populares', -12), takeSide(s, 'gracchi_echo', -1, 'Opposed Gaius Gracchus, his brother\'s friend'));
+        if (t === 0) return fx.join('You speak against his laws in the Senate, and the old men nod', fx.standing(s, 'optimates', 6), fx.standing(s, 'populares', -6), takeSide(s, 'gracchi_echo', -1, 'Opposed Gaius Gracchus in the Senate'));
         if (fx.roll(s, fx.checkChance(s, 'oratory', 13))) return fx.join('You argue that the law cannot reach back ten years, and enough of the tribes agree', fx.standing(s, 'optimates', 8), fx.dignitas(s, 4), takeSide(s, 'gracchi_echo', -1, 'Fought off Gaius Gracchus\' law against the men of the Capitol'));
         return fx.join('The tribes cheer every name he reads, yours among them. You are dragged through the courts for a year', fx.dignitas(s, -10), fx.stress(s, 12), fx.money(s, -Math.round(Math.max(0, s.player.money) * 0.15)), takeSide(s, 'gracchi_echo', -1, 'Was hounded by Gaius Gracchus for the Capitol'));
       } },

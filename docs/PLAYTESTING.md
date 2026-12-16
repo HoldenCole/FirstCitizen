@@ -1171,3 +1171,41 @@ Three pieces of bucket C, all aimed at the playtesters' "no opposition" complain
   - Kin ambitions: a son asks, backing shows odds, a won seat goes to him and never takes yours, a lost race leaves the seats alone, every option of every scene.
   - Acquaintances: meeting, remembering, coming back once, nothing abroad, every option of every meeting and return.
   - Line memory: no repeat until every line has had its turn, no line twice running, names untouched.
+
+## Round 41: Gaius Gracchus, and the Year of Four Emperors from the inside
+
+**The Brother** (`engine/arcGaius.ts`). The single scene of 123 is now an arc in six scenes. It runs whether or not you took a side in 133; Gaius greets you by what you did then, or counts you as a stranger if you did nothing.
+1. **The Brother** (123): stand with him, oppose him, or keep your head down.
+2. **Grain and the Juries** (123): speak for or against the grain law, or buy a share in an Asian tax company (10,000 denarii; 80% it returns 16,000 the next year). The grain law comes into force either way.
+3. **The Citizenship for the Latins** (122): speak for the Latins (the allies remember), back Drusus' empty colonies, or say nothing.
+4. **The Last Decree** (121, senators only): vote for the Senate's first "see to it that the Republic takes no harm", speak against it, or leave before the vote.
+5. **The Aventine** (121), with four choices:
+   - Go up the hill to Gracchus: 25% you die; if you live, four years of exile and the plebs' lasting honour.
+   - Go down with Flaccus' son to plead for terms: an oratory check.
+   - Arm yourself and go up with the consul.
+   - Bar your doors.
+
+   Gaius dies in 121 whatever you do.
+6. **A Temple of Concord** (120): speak for or against Opimius at his trial. He is acquitted either way.
+
+Away from Rome, each scene comes as news in the log.
+
+**The Year of Four Emperors, from the inside** (`engine/arcFourEmperors.ts`). In the AD 68 start the emperors still rise and fall on their dates. A player in Rome now lives through it in six scenes:
+1. **The Old Man From Spain** (October 68): ride out to meet Galba, lend Otho money (8,000 now, 16,000 back if he becomes emperor), or keep away.
+2. **The Fifteenth of January** (69): try to save Piso at the temple of Vesta (15% you die), hail Otho at the Praetorian camp, or bar the door.
+3. **North to the Po** (April 69): ride with Otho's army (10% you die at Bedriacum), go north with the Senate and face the soldiers at Mutina (an oratory check), or plead illness.
+4. **At Vitellius' Table** (August 69): send word to Flavius Sabinus (25% Vitellius' spies find out), give Vitellius a dinner, or keep your head down.
+5. **The Capitol Burns** (December 69): go up to Sabinus (25% you die), hide a Flavian in your house, or stay indoors.
+6. **The Reckoning** (February 70), if you took a side: the Flavians reward their friends, and Mucianus makes the Vitellians pay.
+
+The tally counts the Flavian side above 0. Odds are on every choice. If you take the purple yourself, history leaves its course and the scenes stop.
+
+**The sim bots** no longer volunteer to die in an arc scene. Every bot but the random one now skips a choice whose odds include its own death ("25% you die"). Before this, a bot that always took the first choice went up the Aventine every time, and the soldier test saw 8 deaths in 16 lives.
+
+**Fixed:** ordinary old age could kill a man whose death an arc under way tells on a set date: Tiberius before the Capitol, or Gaius before the Aventine. Arc-scripted men no longer die in bed before their scene.
+
+**Checks:**
+- New arcs tests:
+  - 140 BC to 120 BC with each Aventine choice.
+  - AD 68 to 70 with three paths through the Year of Four Emperors.
+- A probe across three seeds and three choices saw all six scenes every time, Gaius dead in 121, and the stances recorded.

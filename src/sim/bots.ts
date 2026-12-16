@@ -48,6 +48,12 @@ function handleEvents(s: GameState, persona: Persona): void {
     const allowed = ev.options.map((o, i) => ({ o, i })).filter(({ o }) => !o.blocked?.(s, pe.ctx));
     let choice = allowed[0]?.i ?? 0;
     if (persona === 'random' && allowed.length) choice = allowed[Math.floor(rand(s) * allowed.length)].i;
+    // in the age's crises a bot does not volunteer to die: it takes the first choice whose odds do not include its death
+    if (ev.arc && persona !== 'random') {
+      const lethal = (h: string) => /% you (die|are (cut down|killed|found and killed))/.test(h);
+      const safe = allowed.find(({ o }) => !lethal(o.hint?.(s, pe.ctx) ?? ''));
+      if (safe) choice = safe.i;
+    }
     if (pe.eventId === 'trial_day') choice = s.player.money > 60_000 ? 1 : 0;
     if (pe.eventId === 'battle' || pe.eventId === 'cw_battle') choice = persona === 'warlord' ? 0 : 1;
     if (pe.eventId === 'civil_war') choice = persona === 'warlord' || persona === 'demagogue' ? 1 : 0;

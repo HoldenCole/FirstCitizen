@@ -97,6 +97,37 @@ function playArc(scenario: string, seed: number, until: number, pick: number | R
   return { s, seen };
 }
 
+it('Gaius Gracchus: six scenes from 123 to 120, he dies on the Aventine in 121, and the tax share pays or is lost', () => {
+  for (const pick of [0, 1, 2, 3]) {
+    const { s, seen } = playArc('gracchi', 3, -120, { gg_grain: 2, gg_aventine: pick === 0 ? 3 : pick });
+    if (!s.arcs?.gracchi_echo) continue; // he died before his time in this game
+    const gg = Object.values(s.people).find((p) => p.hist === 'gaius_g')!;
+    expect(gg.alive).toBe(false);
+    expect(gg.deathYear).toBe(-121);
+    expect(seen).toContain('gr_gaius');
+    expect(seen).toContain('gg_grain');
+    expect(s.flags.asiaStake ?? 0).toBe(0); // the share was settled
+    if (s.gameOver) continue; // killed on the Aventine
+    expect(seen).toContain('gg_aventine');
+    expect(s.laws.some((l) => l.id === 'lex_frumentaria')).toBe(true);
+    if (pick === 1) expect(s.arcs.gracchi_echo.stances.some((x) => x.includes('Aventine'))).toBe(true);
+  }
+});
+
+it('the Year of Four Emperors from the inside: six scenes, the emperors fall on their dates, and the Flavian side is rewarded', () => {
+  for (const pick of [0, 1, 2]) {
+    const { s, seen } = playArc('nero', 3, 70, { fe_galba: 1, fe_forum: pick === 0 ? 2 : 1, fe_bedriacum: 2, fe_table: pick === 2 ? 1 : 0, fe_capitol: 1, fe_reckoning: 0 });
+    if (s.flags.fourEmperors === 2 || !s.arcs?.four_emperors) continue; // history left its course
+    if (s.gameOver) continue;
+    expect(seen.slice(0, 5)).toEqual(['fe_galba', 'fe_forum', 'fe_bedriacum', 'fe_table', 'fe_capitol']);
+    const vit = Object.values(s.people).find((p) => p.hist === 'vitellius');
+    if (vit) expect(vit.alive).toBe(false);
+    expect(s.flags.othoLoan ?? 0).toBe(0); // the loan was settled
+    expect(s.log.some((l) => /Otho remembers his creditors/.test(l.text))).toBe(true);
+    if (s.arcs.four_emperors.tally !== 0) expect(seen).toContain('fe_reckoning');
+  }
+});
+
 it('the conspiracy of Catiline: five scenes for a senator, Catiline dies at Pistoria, Clodius remembers in 58', () => {
   const { s, seen } = playArc('catiline', 4, -58, { cat_election: 1, cat_laeca: 2, cat_oration: 0, catiline_debate: 0 }); // the consul's side throughout
   expect(seen.slice(0, 4)).toEqual(['cat_election', 'cat_laeca', 'cat_oration', 'catiline_debate']);
