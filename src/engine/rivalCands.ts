@@ -5,7 +5,7 @@ import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { projectRace } from './elections';
-import { scheduleTrial } from './courts';
+import { scheduleTrial, trialChance } from './courts';
 import { ELECTION_MONTH, OFFICES } from '../data/offices';
 import { clamp, pick, rand } from './rng';
 import { addOpinion, gentes, log, seatsFor, shortName } from './util';
@@ -17,6 +17,24 @@ const EXPOSE_DIFF = 10;
 const ANSWER_DIFF = 9;
 const COURT_COST = 5;
 const TREAT_INFLUENCE = 10;
+
+/**
+ * How good the bribery case against a candidate is. Every candidate's agents hand out dinners: proving
+ * it in court before the vote is hard, and a man of a great house, with standing of his own, has friends
+ * on the jury benches and witnesses who forget.
+ */
+export function caseStrength(s: GameState, p: Person): number {
+  return clamp(Math.round(42 - (s.families[p.familyId]?.prestige ?? 0) / 5 - p.dignitas / 100), 20, 42);
+}
+
+/** The odds of a conviction if you plead it yourself, unprepared (preparing and an advocate raise them). */
+export function prosecuteOdds(s: GameState, p: Person): number {
+  const keep = s.player.trial;
+  s.player.trial = { id: 'est', charge: 'ambitus', prosecutorId: s.playerId, defendantId: p.id, playerRole: 'prosecutor', strength: caseStrength(s, p), month: s.month, year: s.year, prepared: 0 };
+  const odds = trialChance(s, 'self');
+  s.player.trial = keep;
+  return odds;
+}
 
 export function rivalCandidate(s: GameState): Person | undefined {
   const r = s.player.candidacy?.rival;
@@ -77,13 +95,16 @@ const EV: Record<string, EventDef> = {
     valid: live,
     text: (s, c) => `Your freedmen report that the agents of ${hisName(s, c)} are going tribe by tribe with purses: a dinner here, a "gift" there, money left with the divisores who deliver the votes. It is illegal. It also works: his campaign gains +6 if nothing is done.`,
     options: [
-      { label: 'Prosecute him for bribery.', hint: () => 'A trial next month with good evidence. Win and he is exiled and out of the race; lose and his house hates you', effect: (s, c) => {
+      { label: 'Prosecute him for bribery.', hint: (s, c) => `The praetors try no candidate in the middle of his campaign: the trial comes the month after the vote, and his money keeps working until then (his campaign +6). ${him(s, c) ? `About ${pct(prosecuteOdds(s, him(s, c)))} to convict if you plead it yourself unprepared (more with preparation or an advocate). ` : ''}If he wins a seat and is convicted, he loses it to the next man in the poll, perhaps you; lose, and his house hates you`, effect: (s, c) => {
         push(s, 6);
         const r = s.player.candidacy?.rival;
         if (r) r.bribing = true;
         if (s.player.trial) return 'You already have a case before the courts. It will have to wait.';
-        scheduleTrial(s, { charge: 'ambitus', prosecutorId: s.playerId, defendantId: String(c.rival), playerRole: 'prosecutor', strength: 65 });
-        return `You lay the charge before the praetor. The trial is next month (Actions → Law to prepare). Until then his money keeps working: his campaign +6`;
+        scheduleTrial(s, { charge: 'ambitus', prosecutorId: s.playerId, defendantId: String(c.rival), playerRole: 'prosecutor', strength: him(s, c) ? caseStrength(s, him(s, c)) : 35 });
+        // after the vote, as the law required: the charge cannot take him out of the race
+        s.player.trial!.month = ELECTION_MONTH + 1;
+        s.player.trial!.year = s.year;
+        return `You lay the charge before the praetor. He sets the trial for the month after the elections (Actions → Law to prepare). Until then his money keeps working: his campaign +6`;
       } },
       { label: 'Expose him in the Forum.', hint: (s) => `Oratory check, ${pct(fx.checkChance(s, 'oratory', EXPOSE_DIFF))}: his campaign −4 and popularity +3; failure: his campaign +6`, effect: (s) => {
         if (fx.roll(s, fx.checkChance(s, 'oratory', EXPOSE_DIFF))) { push(s, -4); return fx.join('You name the divisores from the Rostra, one by one. The crowd hoots his agents out of the Forum', fx.popularity(s, 3)); }
