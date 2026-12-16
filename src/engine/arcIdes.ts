@@ -1,0 +1,116 @@
+// The Ides of March, 44–43 BC: the crown at the Lupercalia, the daggers, Antony and the boy Octavius,
+// and the triumvirs' lists. Below 0 is the side of the Liberators; above 0, Caesar's.
+import type { GameState } from './types';
+import { EVENTS, type EventDef } from './events';
+import { ARCS, arcState, inTheCity, living, reachable, takeSide, whereAway, withdraw } from './arcs';
+import { applyWorldDeltas, player } from './util';
+import { killPerson, playerDies } from './family';
+import { rand } from './rng';
+import * as fx from './effects';
+
+const ARC = 'ides';
+const OF = 4;
+const tag = (stage: number) => ({ id: ARC, stage, of: OF });
+// the names Rome used for them, not the formal ones
+const caesar = (_s: GameState) => 'Caesar';
+const brutus = (_s: GameState) => 'Brutus';
+const antony = (_s: GameState) => 'Antony';
+const tally = (s: GameState) => arcState(s, ARC)?.tally ?? 0;
+const pct = (p: number) => `${Math.round(p * 100)}%`;
+const dictator = (s: GameState) => !!living(s, 'caesar')?.offices.some((o) => o.office === 'dictator');
+
+const MOB_HURT = 0.2;
+const PROSCRIBED_FOUND = 0.3;
+
+function killCaesar(s: GameState): void {
+  const c = living(s, 'caesar');
+  if (!c) return;
+  killPerson(s, c, ', stabbed twenty-three times at the foot of Pompey\'s statue, on the Ides of March');
+  applyWorldDeltas(s, { stability: -12, plebUnrest: 12 });
+}
+const daggers = (s: GameState): string => { killCaesar(s); return ''; };
+
+ARCS[ARC] = {
+  id: ARC, title: 'The Ides of March',
+  start: (s) => !!living(s, 'caesar') && s.era !== 'principate' && s.princepsId !== s.playerId,
+  scripted: ['caesar'],
+  stages: [
+    { year: -44, month: 1, eventId: 'id_lupercalia', present: inTheCity,
+      absent: (s) => `News from Rome: at the Lupercalia the consul ${antony(s)} offered ${caesar(s)} a diadem from the Rostra, three times. Three times he pushed it away, and the crowd cheered each time he refused it, louder than when it was offered.` },
+    { year: -44, month: 2, eventId: 'id_ides', present: inTheCity,
+      absent: (s) => `News from Rome: on the Ides of March ${caesar(s)} was stabbed to death in the Senate, in the hall of Pompey's theatre, by more than sixty senators led by ${brutus(s)} and Gaius Cassius. He fell at the foot of Pompey's statue.`,
+      absentStance: (s) => `${whereAway(s)} on the Ides of March`,
+      after: (s) => { if (!s.pending.some((e) => e.eventId === 'id_ides')) killCaesar(s); } },
+    { year: -44, month: 3, eventId: (s) => (tally(s) < 0 ? 'id_flight' : 'id_heirs'), present: inTheCity,
+      after: killCaesar,
+      absent: (s) => `News from Rome: after ${antony(s)}'s speech at Caesar's funeral the crowd burned the body in the Forum and went looking for the murderers with torches. ${brutus(s)} and Cassius have left the city. Caesar's heir, a boy of eighteen named Octavius, has landed in Italy.` },
+    { year: -43, month: 11, eventId: (s) => (tally(s) < 0 ? 'id_proscribed' : 'id_spoils'), present: (s) => reachable(s) && tally(s) !== 0,
+      absent: () => 'News from Rome: Antony, Lepidus and young Caesar have divided the world between them and posted lists in the Forum, as Sulla did. Cicero is caught on the road at Formiae; his head and his right hand are nailed to the Rostra.' },
+  ],
+};
+
+const EV: Record<string, EventDef> = {
+  id_lupercalia: {
+    id: 'id_lupercalia', image: '👑', arc: tag(1), title: () => 'The Lupercalia',
+    valid: inTheCity,
+    text: (s) => `The Lupercalia. Young nobles run naked round the Palatine, striking the women they pass with strips of goatskin. ${caesar(s)}${dictator(s) ? ', dictator for life,' : ''} watches from a golden chair on the Rostra, in purple. Then the consul ${antony(s)}, naked and oiled from the run, climbs up and holds out a diadem wound with laurel.\n\nThe crowd goes quiet. ${caesar(s)} pushes it away. ${antony(s)} offers it again.`,
+    options: [
+      { label: 'Shout for him to take it.', hint: () => '+8 standing with the Populares, −10 with the Optimates; Caesar\'s friends will remember', effect: (s) => fx.join(`A few voices around you take up the shout, but not enough. ${caesar(s)} refuses a third time and has the crown sent to the temple of Jupiter: "Jupiter alone is king of the Romans"`, fx.standing(s, 'populares', 8), fx.standing(s, 'optimates', -10), takeSide(s, ARC, 2, 'Shouted for Caesar to take the crown at the Lupercalia')) },
+      { label: 'Cheer when he refuses.', hint: () => 'No change in standing', effect: (s) => fx.join('The whole Forum cheers his refusal, louder each time. Everyone understands what that means, including him', takeSide(s, ARC, 0)) },
+      { label: 'Stand silent, and watch who cheers.', hint: () => '+6 standing with the Optimates; someone in the crowd marks you', effect: (s) => fx.join(`On your way home a man you hardly know falls into step beside you. "${brutus(s)} would like to dine with you," he says`, fx.standing(s, 'optimates', 6), takeSide(s, ARC, -1)) },
+    ],
+  },
+  id_ides: {
+    id: 'id_ides', image: '🗡', arc: tag(2), title: () => 'The Ides of March',
+    valid: inTheCity,
+    text: (s) => `${tally(s) < 0 ? `For a month there have been dinners at the house of ${brutus(s)}, and you have been at them. Tonight they told you the day.` : `You have heard the whispers: the dinners at the house of ${brutus(s)}, the soothsayer who told ${caesar(s)} to beware the Ides of March. Tonight, at last, someone tells you the day.`}\n\nThe Senate meets tomorrow in the hall of Pompey's theatre. ${caesar(s)} leaves for Parthia in three days, with sixteen legions. He has dismissed his Spanish bodyguard. ${player(s).senator ? 'There will be daggers under the togas.' : 'Decimus Brutus\' gladiators will be waiting in the theatre next door.'}`,
+    options: [
+      { label: 'Join them.', hint: () => '+12 standing with the Optimates, −15 with the Populares; your name will be on every list Caesar\'s friends ever draw up', effect: (s) => fx.join(daggers(s), `${caesar(s)} reads a petition at the foot of Pompey's statue. Casca strikes first, at the neck, and misses. Then they are all on him. ${player(s).senator ? 'Your dagger is one of twenty-three.' : 'You hold the doors.'} He pulls his toga over his face, and falls`, fx.standing(s, 'optimates', 12), fx.standing(s, 'populares', -15), fx.stress(s, 15), takeSide(s, ARC, -3, player(s).senator ? 'Struck at Caesar on the Ides of March' : 'Held the doors for the Liberators on the Ides of March')) },
+      { label: 'Warn Caesar.', hint: () => '+10 standing with the Populares; Caesar\'s friends will owe you. Whether he reads it is another matter', effect: (s) => fx.join(daggers(s), `Your note is pressed into ${caesar(s)}'s hand on the steps of the theatre. He holds it, unread, with the other petitions, and goes in. It is found in his hand afterwards`, fx.standing(s, 'populares', 10), fx.standing(s, 'optimates', -6), takeSide(s, ARC, 2, 'Sent Caesar a warning on the Ides of March, which he never read')) },
+      { label: 'Stay home tomorrow.', hint: () => 'Stress +6', effect: (s) => fx.join(daggers(s), 'By noon the city is running. The conspirators march up the Capitol with their daggers held high, shouting "Liberty!", and the people shut their doors', fx.stress(s, 6), takeSide(s, ARC, 0, 'Stayed home on the Ides of March')) },
+    ],
+  },
+  id_flight: {
+    id: 'id_flight', image: '🔥', arc: tag(3), title: () => 'The Funeral and After',
+    valid: inTheCity,
+    text: (s) => `The Senate voted an amnesty, and for three days it looked as if the Liberators had won. Then ${antony(s)} spoke at the funeral. He read the will: gardens across the Tiber to the people, three hundred sesterces to every citizen. He held up the bloody toga. The crowd burned the body in the Forum on a pyre of benches and went looking for the murderers with torches. They tore a poet called Cinna to pieces for having the wrong name.\n\n${brutus(s)} and Cassius have left the city. Your name is known.`,
+    options: [
+      { label: 'Leave Rome with the Liberators.', hint: () => 'Two years away; +6 standing with the Optimates', effect: (s) => { withdraw(s, 2); return fx.join(`You ride out by night to ${brutus(s)}'s villa at Lanuvium`, fx.standing(s, 'optimates', 6), takeSide(s, ARC, -1, 'Left Rome with Brutus and Cassius')); } },
+      { label: 'Stay, and face the street.', hint: () => `${pct(MOB_HURT)} the mob catches you (health −25); dignitas +4`, effect: (s) => fx.join('You walk to the Forum with your clients around you', rand(s) < MOB_HURT ? fx.join('A stone opens your scalp before your freedmen drag you home', fx.health(s, -25)) : 'No one dares', fx.dignitas(s, 4), takeSide(s, ARC, 0, 'Stayed in Rome after the Ides and faced the mob')) },
+      { label: `Make your peace with Antony.`, hint: () => 'Dignitas −8; +8 standing with the Populares', effect: (s) => fx.join(`${antony(s)} accepts your submission with a smile you do not like`, fx.dignitas(s, -8), fx.standing(s, 'populares', 8), takeSide(s, ARC, 2, 'Made his peace with Antony after the Ides')) },
+    ],
+  },
+  id_heirs: {
+    id: 'id_heirs', image: '📜', arc: tag(3), title: () => 'Caesar\'s Heirs',
+    valid: inTheCity,
+    text: (s) => `${antony(s)} spoke at Caesar's funeral and turned the city in an afternoon: the will, the bloody toga, the body burned in the Forum. ${brutus(s)} and Cassius have left Rome. Now ${antony(s)} holds Caesar's papers and keeps finding laws in them that Caesar somehow never mentioned.\n\nAnd a boy of eighteen has landed in Italy calling himself Gaius Julius Caesar: the dead man's great-nephew, and in his will, his son.`,
+    options: [
+      { label: `Attach yourself to Antony.`, hint: () => '+8 standing with the Populares, +6,000 denarii from "Caesar\'s papers"', effect: (s) => fx.join(`${antony(s)} finds your name in Caesar's papers, with a sum beside it`, fx.standing(s, 'populares', 8), fx.money(s, 6000), takeSide(s, ARC, 2, 'Joined Antony after the Ides')) },
+      { label: 'Go to meet the boy Caesar.', hint: () => 'Influence +4; a gamble on an eighteen-year-old', effect: (s) => fx.join('He is pale, quiet, and asks very good questions. He has his great-uncle\'s name, and the veterans are already coming to him for it', fx.influence(s, 4), takeSide(s, ARC, 1, 'Went to meet the young Caesar Octavianus')) },
+      { label: 'Stand with Cicero and the Senate.', hint: () => '+8 standing with the Optimates, −6 with the Populares', effect: (s) => fx.join('Cicero is writing speeches against Antony, and needs men to hear them', fx.standing(s, 'optimates', 8), fx.standing(s, 'populares', -6), takeSide(s, ARC, -1, 'Stood with Cicero against Antony')) },
+    ],
+  },
+  id_proscribed: {
+    id: 'id_proscribed', image: '📜', arc: tag(4), title: () => 'The Triumvirs\' Lists',
+    valid: (s) => reachable(s) && tally(s) < 0,
+    text: () => `Antony, Lepidus and the young Caesar have met on an island in a river near Bononia and divided the world. Their price was each other's enemies. The lists are up in the Forum, as in Sulla's day, with a reward for every head. Cicero is on them. So are you.`,
+    options: [
+      { label: 'Sail to Brutus in Macedonia.', hint: () => 'Three years away; your house survives', effect: (s) => { withdraw(s, 3); return fx.join(`You reach ${brutus(s)}'s army in the spring, as it marches for Philippi`, takeSide(s, ARC, -1, 'Fled the triumvirs\' lists to Brutus\' army')); } },
+      { label: 'Buy your name off the list.', hint: (s) => `Half your money (${Math.max(0, Math.round(s.player.money / 2)).toLocaleString()} denarii)`, blocked: (s) => (s.player.money < 20_000 ? 'You need at least 20,000 denarii to make it worth their while.' : null), effect: (s) => fx.join('Fulvia, Antony\'s wife, has a price for everything', fx.money(s, -Math.round(s.player.money / 2)), takeSide(s, ARC, 0, 'Bought his name off the triumvirs\' lists')) },
+      { label: 'Hide in Rome.', hint: () => `${pct(PROSCRIBED_FOUND)} you are found and killed`, effect: (s) => {
+        if (rand(s) < PROSCRIBED_FOUND) { playerDies(s, 'betrayed by a slave to the triumvirs\' soldiers, and beheaded'); return ''; }
+        return fx.join('Your wife hides you in the roof of a tomb on the Appian Way until the lists are closed', fx.stress(s, 15), takeSide(s, ARC, 0, 'Hid from the triumvirs\' lists'));
+      } },
+    ],
+  },
+  id_spoils: {
+    id: 'id_spoils', image: '🔨', arc: tag(4), title: () => 'The Triumvirs\' Lists',
+    valid: (s) => reachable(s) && tally(s) > 0,
+    text: () => 'Antony, Lepidus and the young Caesar have divided the world, and posted lists in the Forum as Sulla did. Three hundred senators and two thousand knights. The goods of the dead are being sold, and the triumvirs\' friends are offered first choice.',
+    options: [
+      { label: 'Take your share.', hint: () => '+30,000 denarii; popularity −8', effect: (s) => fx.join('A villa at Tusculum, its owner\'s head on the Rostra', fx.money(s, 30_000), fx.popularity(s, -8), takeSide(s, ARC, 1, 'Took a share of the goods of the triumvirs\' proscribed')) },
+      { label: 'Refuse it.', hint: () => 'Dignitas +3', effect: (s) => fx.join('You want nothing from the lists. It is safer not to say so too loudly', fx.dignitas(s, 3)) },
+    ],
+  },
+};
+Object.assign(EVENTS, EV);

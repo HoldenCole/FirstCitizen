@@ -964,3 +964,59 @@ The first step on DEPTH.md buckets A and B, and on the look of big moments. The 
 - 94 tests pass. They include the new arc tests (present, absent, no late start, the 123 echo, every stage tagged) and the posting tests.
 - `npm run sim` runs with no crashes (n=24 a persona). Careerist 92/79/42, demagogue 96/96/79, merchant 100/58/42, warlord 92/58/29, random 96/71/29. The careerist's consulships fell from 67% to 42%. Small samples swing, and bots now take sides on the Capitol, but tuning is on hold (the user's call), so this is noted, not chased.
 - In the browser: the land bill and Capitol scenes, with no console errors.
+
+## Round 36: three more crises of the age
+
+The user chose more crisis arcs next. All three are built on the arc engine from Round 35, and history keeps its course in each: Catiline falls at Pistoria, Caesar dies on the Ides. Your choices decide your own fate and memory.
+
+**The conspiracy of Catiline, 63–62 BC** (`engine/arcCatiline.ts`), in five scenes:
+1. The consular elections: new accounts for every debtor in Italy.
+2. The dinner at Laeca's house. Going carries a 25% chance a slave of Cicero's knows your face. You can also take the story to the consul.
+3. "How long, Catiline?": a senator sees the benches empty around Catiline, and stays or moves away.
+4. The Nones of December debate, which was already in the game and is now a stage of the arc.
+5. After Pistoria:
+   - The friends of Catiline face the courts and the informer Vettius: withdraw, defend yourself (an oratory check, failure means three years' exile), or pay him off.
+   - Cicero's friends share his glory.
+
+**The echo in 58 BC:** Clodius' law against men who put citizens to death without trial.
+- If you spoke for death, it comes for you: go into exile with Cicero, face the gangs (an oratory check, failure means a beating), or pay them off.
+- If you stood with Catiline, Clodius' gangs offer their friendship.
+
+**Sulla, 88–82 BC** (`engine/arcSulla.ts`), in four scenes. The history is still told by the existing Sulla beats; the scenes are where you stand in it.
+1. Sulpicius' law giving the eastern command to Marius.
+2. Legions in the city: fight at the Esquiline (6% killed, 25% wounded), open your door to Sulla's officers, or bar it.
+3. Marius' return, in two forms:
+   - For Sulla's men: flee to his camp in Greece for four years, hide (15% found and killed), or beg Marius.
+   - For everyone else: hide a Sullan neighbour (15% found), walk in Marius' train, or keep your door shut.
+4. The lists:
+   - Marians get the existing proscription scene, now a stage of the arc.
+   - Others may buy the goods of the proscribed, or stay out of it. They may also put the head of a house that hates theirs on the list. He dies, and his house becomes your mortal enemy.
+
+**The Ides of March, 44–43 BC** (`engine/arcIdes.ts`), in four scenes:
+1. The Lupercalia crown.
+2. The Ides: join the conspirators, warn Caesar (he holds your note unread), or stay home.
+3. The aftermath:
+   - The Liberators' men see the mob after the funeral: leave with Brutus and Cassius, face the street (20% hurt), or make peace with Antony.
+   - Everyone else chooses between Antony, the boy Caesar, and Cicero.
+4. The triumvirs' lists:
+   - The Liberators' men sail to Brutus, buy their name off, or hide (30% found and killed).
+   - Caesar's men take a share of the spoils, or refuse it.
+
+The arc does not start if the Republic has already fallen some other way.
+
+**The engine.** A stage now waits until the last scene of its arc is answered, because which scene comes next can depend on the answer. The bots found this: the Ides scenes queued up behind a stuck event and chose the wrong aftermath.
+
+**Writing.** The arcs use the names Rome used: Sulla, Marius, Caesar, Brutus, Antony, Catiline, Cicero. The formal "L. Cornelius Sulla" appeared three times in one paragraph.
+
+**Fixed:** the Sulla march scene came a month after the log had told the whole story. It now comes as he marches.
+
+**Checks:**
+- typecheck passes.
+- New tests:
+  - Catiline's five scenes for a senator; his death in 62; Clodius in 58.
+  - Sulla's four scenes on both sides.
+  - Caesar dies in 44 whatever you do.
+  - A stage waits for an unanswered scene.
+- 100 tests pass.
+- `npm run sim` runs with no crashes. Careerist 92/79/46, demagogue 96/96/79, merchant 100/58/42, warlord 92/58/33, random 96/71/29. These are close to Round 35; tuning is still on hold.
+- In the browser: the Ides and the Legions in the City scenes, with no console errors.
