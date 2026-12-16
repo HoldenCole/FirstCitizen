@@ -57,7 +57,7 @@ export function provincesMonthly(s: GameState): void {
   const sp = s.player.staffPost;
   if (sp && !s.pending.some((e) => e.eventId.startsWith('staff_'))) {
     const war = s.world.wars.some((w) => w.province === sp.province);
-    if (war && sp.role === 'legate' && chance(s, 0.12)) s.pending.push({ eventId: 'staff_battle', ctx: {} });
+    if (war && sp.role !== 'quaestor' && chance(s, 0.12)) s.pending.push({ eventId: 'staff_battle', ctx: {} });
     else if (!s.flags.staffExtortionAsked && chance(s, 0.08)) { s.flags.staffExtortionAsked = 1; s.pending.push({ eventId: 'staff_extortion', ctx: {} }); }
   }
   careerOffers(s);
@@ -138,8 +138,11 @@ function endStaffPost(s: GameState): void {
   s.player.inRome = true;
   player(s).dignitas += 8;
   s.player.clients += 5;
-  log(s, `You return to Rome from ${provName(sp.province)}${gov ? `, where you served ${shortName(gov)} as ${sp.role === 'quaestor' ? 'quaestor' : 'legate'}` : ''}. (+8 Dignitas, +5 clients)`, 'info');
-  s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(player(s))} returned from service as ${sp.role} in ${provName(sp.province)}.`);
+  log(s, `You return to Rome from ${provName(sp.province)}${gov ? `, where you served ${shortName(gov)} as ${ROLE_NAME[sp.role]}` : ''}. (+8 Dignitas, +5 clients)`, 'info');
+  // a province that has come to love you asks your house to be its patron
+  const ps = provState(s, sp.province);
+  if (ps.rep >= 45 && !ps.patron) { ps.patron = true; s.pending.push({ eventId: 'province_patron', ctx: { province: sp.province } }); }
+  s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(player(s))} returned from service as ${ROLE_NAME[sp.role]} in ${provName(sp.province)}.`);
 }
 
 // ————————————————— Staff posts —————————————————
@@ -149,11 +152,13 @@ export function staffChance(s: GameState, gov: Person): number {
 }
 
 /** Start a staff post (used by the quaestor's lot as well). */
-export function joinStaff(s: GameState, gov: Person, province: string, role: 'legate' | 'quaestor'): string {
+const ROLE_NAME = { legate: 'legate', quaestor: 'quaestor', tribune: 'military tribune' } as const;
+
+export function joinStaff(s: GameState, gov: Person, province: string, role: 'legate' | 'quaestor' | 'tribune'): string {
   s.player.staffPost = { governorId: gov.id, province, role, untilYear: s.month >= 8 ? addYears(s.year, 1) : s.year };
   s.player.inRome = false;
   addOpinion(gov, 5);
-  return `You sail for ${provName(province)} as ${role === 'quaestor' ? 'quaestor' : 'legate'} to ${shortName(gov)}, until the end of ${s.player.staffPost.untilYear < 0 ? -s.player.staffPost.untilYear + ' BC' : 'AD ' + s.player.staffPost.untilYear}.`;
+  return `You sail for ${provName(province)} as ${ROLE_NAME[role]} ${role === 'tribune' ? 'under' : 'to'} ${shortName(gov)}, until the end of ${s.player.staffPost.untilYear < 0 ? -s.player.staffPost.untilYear + ' BC' : 'AD ' + s.player.staffPost.untilYear}.`;
 }
 
 // ————————————————— Works —————————————————

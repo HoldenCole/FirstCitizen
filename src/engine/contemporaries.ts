@@ -1,5 +1,6 @@
 // Named contemporaries at runtime: deaths that history recorded come with high odds, not certainty.
 // (Lookups and the election and mortality hooks live in data/contemporaries.ts, to avoid import cycles.)
+import { arcScripted } from './arcs';
 import { figureOf } from '../data/contemporaries';
 import { FLAVIAN_SCRIPTED, flavianScriptActive } from './imperialBeats';
 import type { GameState, Person } from './types';
@@ -26,6 +27,7 @@ export function contemporariesMonthly(s: GameState): void {
     if (!p.alive) continue;
     const f = figureOf(p)!;
     if (flavianScriptActive(s) && FLAVIAN_SCRIPTED.has(p.hist!)) continue; // their ends are told in imperialBeats
+    if (arcScripted(s, p.hist)) continue; // so are the deaths an arc tells (engine/arcs.ts)
     // a ruler's death is a hinge of history: it comes in its year, by December at the latest
     // so is a death history tells in detail (murdered on the Capitol, killed at Carrhae): those come in their year too
     // an emperor's told death belongs to his reign: a man the throne passed by dies an ordinary death

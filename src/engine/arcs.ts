@@ -1,0 +1,100 @@
+// Arcs: the age's crises as stories in stages. Each stage comes on history's date: the player who is
+// there is asked to take a side; the player who is not hears of it. Where he stood is remembered.
+import type { ArcState, GameState } from './types';
+import { addYears, age, log, player, yearLabel } from './util';
+
+export interface ArcStage {
+  /** the year and month the scene is seen */
+  year: number;
+  month: number;
+  /** the event to show (or a function choosing one) */
+  eventId: string | ((s: GameState) => string);
+  /** is the player there, and old enough to take part? */
+  present: (s: GameState) => boolean;
+  /** what the player hears instead (a log line), and the stance recorded for it, if any */
+  absent: (s: GameState) => string;
+  absentStance?: (s: GameState) => string | undefined;
+  /** history's own side of the stage, whatever the player did */
+  after?: (s: GameState) => void;
+}
+
+export interface ArcDef {
+  id: string;
+  title: string;
+  /** may the arc begin, on its first stage's date? */
+  start: (s: GameState) => boolean;
+  stages: ArcStage[];
+  /** famous men (hist keys) whose deaths the arc tells, so ordinary mortality leaves them alone */
+  scripted?: string[];
+}
+
+export const ARCS: Record<string, ArcDef> = {};
+
+export function arcState(s: GameState, id: string): ArcState | undefined {
+  return s.arcs?.[id];
+}
+
+/** The month after this one: an event pushed now is seen then. */
+function nextMonth(s: GameState): [number, number] {
+  return s.month === 11 ? [addYears(s.year, 1), 0] : [s.year, s.month + 1];
+}
+const ord = (y: number, m: number) => y * 12 + m;
+
+/** An adult in Rome, free to act: the usual test for being there. */
+export function inTheCity(s: GameState): boolean {
+  const pc = player(s);
+  return pc.alive && age(s, pc) >= 16 && s.player.inRome && !pc.exiled && !s.player.soldier && !s.player.staffPost && !s.player.command && !s.player.post;
+}
+
+/** Called each month before the calendar turns. */
+export function arcsMonthly(s: GameState): void {
+  if (s.gameOver) return;
+  const [ny, nm] = nextMonth(s);
+  for (const def of Object.values(ARCS)) {
+    let st = s.arcs?.[def.id];
+    if (!st) {
+      const first = def.stages[0];
+      if (first.year !== ny || first.month !== nm || !def.start(s)) continue;
+      st = { stage: 0, tally: 0, stances: [] };
+      (s.arcs ??= {})[def.id] = st;
+    }
+    if (st.done) continue;
+    const stage = def.stages[st.stage];
+    if (!stage || ord(ny, nm) < ord(stage.year, stage.month)) continue;
+    st.stage++;
+    if (stage.present(s)) s.pending.push({ eventId: typeof stage.eventId === 'string' ? stage.eventId : stage.eventId(s), ctx: {} });
+    else {
+      const line = stage.absent(s);
+      if (line) log(s, line, 'politics');
+      const stance = stage.absentStance?.(s);
+      if (stance) recordStance(s, st, stance);
+    }
+    stage.after?.(s);
+    if (st.stage >= def.stages.length) st.done = true;
+  }
+}
+
+function recordStance(s: GameState, st: ArcState, stance: string): void {
+  const line = `${stance}, ${yearLabel(s.year)}`;
+  st.stances.push(line);
+  s.player.houseHistory.push(`${yearLabel(s.year)}: ${player(s).praenomen} ${stance.charAt(0).toLowerCase()}${stance.slice(1)}.`);
+}
+
+/** Take a side in an arc: d below 0 is the Senate's side, above 0 the reformers'. Returns '' (for fx.join). */
+export function takeSide(s: GameState, arcId: string, d: number, stance?: string): string {
+  const st = (s.arcs ??= {})[arcId] ??= { stage: 0, tally: 0, stances: [] };
+  st.tally += d;
+  if (stance) recordStance(s, st, stance);
+  return '';
+}
+
+/** Is this famous man's death told by an arc that is under way? */
+export function arcScripted(s: GameState, hist: string | undefined): boolean {
+  if (!hist || !s.arcs) return false;
+  return Object.values(ARCS).some((a) => a.scripted?.includes(hist) && s.arcs![a.id] && !s.arcs![a.id].done);
+}
+
+/** Every stance the player has taken, oldest first. */
+export function allStances(s: GameState): string[] {
+  return Object.values(s.arcs ?? {}).flatMap((a) => a.stances);
+}

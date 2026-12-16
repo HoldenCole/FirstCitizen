@@ -1,5 +1,6 @@
 // The character window: click any name or portrait to see the person, his family, his opinion of you and why,
 // and everything you can do with him (the person-targeted actions and decisions, gathered in one place).
+import { allStances } from '../engine/arcs';
 import type { GameState, Person } from '../engine/types';
 import { ACTIONS, actionBlocked, actionShown, type ActionDef } from '../engine/actions';
 import { DECISIONS, decisionBlocked, decisionVisible, takeDecision, type DecisionDef } from '../engine/decisions';
@@ -124,6 +125,14 @@ export function CharacterWindow({ s, id }: { s: GameState; id: string }) {
             ) : <div class="small muted">He has no particular feeling about you.</div>}
             {ctx.length > 0 && <div class="small muted" style={{ marginTop: 6 }}>{ctx.join(' · ')}</div>}
             <div class="small muted" style={{ marginTop: 4 }}>What you did fades by about a seventh each year.</div>
+          </div>
+        )}
+        {me && (
+          <div class="card">
+            <h3>Where you stood <span class="latin">in the crises of your age</span></h3>
+            {allStances(s).length ? (
+              <ul class="stances">{allStances(s).map((x, i) => <li key={i}>{x}.</li>)}</ul>
+            ) : <div class="small muted">No crisis of the age has tested you yet. When one comes, what you did is written here, and men remember it.</div>}
           </div>
         )}
         <div class="card">

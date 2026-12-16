@@ -184,7 +184,7 @@ export interface ProvinceState {
 export interface StaffPost {
   governorId: string;
   province: string;
-  role: 'legate' | 'quaestor';
+  role: 'legate' | 'quaestor' | 'tribune';
   untilYear: number;
 }
 
@@ -452,6 +452,16 @@ export interface PlayerState {
   schooling?: { course: string; months: number };
 }
 
+/** Where an arc (a crisis in stages) has got to, and where the player stood. */
+export interface ArcState {
+  /** the next stage to fire */
+  stage: number;
+  /** below 0: the Senate's side; above 0: the reformers' */
+  tally: number;
+  stances: string[];
+  done?: boolean;
+}
+
 export interface GameState {
   version: number;
   seed: number;
@@ -473,6 +483,8 @@ export interface GameState {
   flags: Record<string, number>;
   /** string-valued flags (ids, choices) */
   sflags: Record<string, string>;
+  /** the age's crises played as stories (engine/arcs.ts) */
+  arcs?: Record<string, ArcState>;
   nextId: number;
   gameOver?: { reason: string; score: number };
   /** current office-holders keyed by office id -> person ids for current year */

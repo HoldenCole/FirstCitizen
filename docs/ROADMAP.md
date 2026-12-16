@@ -151,8 +151,9 @@ You play one man, and the game is the web of people around him: kin, in-laws, fr
 - [x] Fixes from their reports: famous men keep their names, no doubled month-end lines, honest grouping in Recent Events, the influence limit shown, an in-game End Month confirmation, odds on the remaining bets and risks, games and festivals in their months, house names in the plural, and a pass of history fixes
 - [x] Smoother play: payoffs shown on actions, the drift of dignitas and popularity explained, labelled vote tallies, a marriage-odds breakdown, a warning before property falls into disrepair, a second click for big purchases, "Repeat last month", and less repetition (bigger text pools, longer cooldowns, feuds that don't repeat a trick)
 - [ ] **Depth, in four buckets (docs/DEPTH.md):**
-  - [ ] A. Living history: the age's crises as playable chains, starting with the Gracchi in 133
-  - [ ] B. A month that matters: postings that take you out of Rome, a season's focus instead of three clicks, ambitions with milestones, passing quiet years
+  - [~] A. Living history: the age's crises as playable chains. *Done (Round 35): the arc engine, the Gracchan crisis of 133–132 in six scenes with its echo in 123, and stances on the character screen. Still to come: Marius and Sulla, the Catilinarians, the Ides of March, the Four Emperors.*
+  - [~] B. A month that matters. *Done (Round 35): staff postings with their own actions and events, and military tribunes posted with the legions. Still to come: a season's focus, ambitions with milestones, passing quiet years, priesthoods and the lesser offices.*
+  - [x] The look of big moments: crisis scenes with their own head, and a quieter everyday screen (Round 35)
   - [ ] C. A world that pushes back: named rival candidates, the veto and backlash, charges you answer, feuds that take work, a money curve that bends
   - [ ] D. People and memory: opinion breakdowns, recurring named people, kin with ambitions, a per-save memory of lines
 
