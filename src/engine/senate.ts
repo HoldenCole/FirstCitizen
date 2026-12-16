@@ -1,4 +1,5 @@
 import { speechBonus, studied } from './education';
+import { lawBacklash } from './backlashState';
 import type { Faction, GameState, Motion, Person } from './types';
 import { DECREES, LAWS, lawOfAge } from '../data/laws';
 import { rivalBlocPenalty } from './rivalState';
@@ -744,6 +745,7 @@ export function enactMotion(s: GameState, m: Motion): void {
       for (const f of FACTIONS) addStanding(s, f, Math.round(l.stance[f] * 12));
       s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: carried the ${l.name}.`);
       s.families[s.playerFamilyId].prestige += 2;
+      lawBacklash(s, l.id, false);
     }
     adjustPowerBalance(s, l.stance);
     if (m.lawId === 'lex_gabinia') {
@@ -756,6 +758,7 @@ export function enactMotion(s: GameState, m: Motion): void {
     applyWorldDeltas(s, l.onEnact, -0.6);
     if (byPlayer) {
       pc.dignitas += 8;
+      lawBacklash(s, l.id, true);
       for (const f of FACTIONS) addStanding(s, f, Math.round(-l.stance[f] * 10));
     }
     adjustPowerBalance(s, { optimates: -l.stance.optimates, populares: -l.stance.populares, moderates: -l.stance.moderates });

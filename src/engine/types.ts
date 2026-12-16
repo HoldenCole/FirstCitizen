@@ -113,6 +113,19 @@ export interface Candidacy {
   effort: number; // canvassing points
   spent: number; // largitio money
   endorsements: string[]; // familyIds
+  /** the named man running against you (engine/rivalCands.ts) */
+  rival?: RivalCandidate;
+}
+
+export interface RivalCandidate {
+  id: string;
+  /** what his campaign has added to his score */
+  push: number;
+  /** caught buying votes */
+  bribing?: boolean;
+  /** he stood down */
+  withdrawn?: boolean;
+  moves: number;
 }
 
 export interface Command {
@@ -406,6 +419,12 @@ export interface PlayerState {
   popularity: number; // 0-100 favour of the people
   stress: number; // 0-100
   actionsLeft: number;
+  /** a year on one of the lesser boards (engine/boards.ts); absolute months */
+  board?: { id: string; since: number; until: number; caseDone?: boolean };
+  /** small men met along the way, who come back (engine/acquaintances.ts) */
+  acquaintances?: import('./acquaintances').Acquaintance[];
+  /** a kinsman's candidacy this year, and the odds your backing gave him (engine/kinAmbitions.ts) */
+  kinRun?: { pid: string; office: string; year: number; odds: number; backed: 'full' | 'name' };
   /** a personal goal (engine/ambitions.ts) */
   ambition?: import('./ambitions').AmbitionState;
   ambitionsDone?: string[];
@@ -475,6 +494,8 @@ export interface GameState {
   version: number;
   seed: number;
   rng: number;
+  /** per-save memory of which prose lines each list has used (engine/rng.ts pick), so lines do not repeat until all have had their turn */
+  lineMemory?: Record<string, number>;
   year: number; // negative = BC
   month: number; // 0..11
   era: Era;

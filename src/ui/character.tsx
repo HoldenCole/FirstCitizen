@@ -13,6 +13,7 @@ import { rivals } from '../engine/rivalState';
 import { FACTION_COLOR } from './curia';
 import { Bar, Modal, Portrait, Traits, oddsClass, pct } from './common';
 import { AMBITION_BY_ID, ambitionProgress } from '../engine/ambitions';
+import { acquaintanceLines } from '../engine/acquaintances';
 import { store } from './store';
 import { runAction } from './panels';
 
@@ -129,6 +130,14 @@ export function CharacterWindow({ s, id }: { s: GameState; id: string }) {
           </div>
         )}
         {me && <AmbitionCard s={s} />}
+        {me && (
+          <div class="card">
+            <h3>Men you have known <span class="latin">notī</span></h3>
+            {acquaintanceLines(s).length ? (
+              <ul class="stances">{acquaintanceLines(s).slice(0, 10).map((x, i) => <li key={i}>{x}.</li>)}</ul>
+            ) : <div class="small muted">Small men you help or turn away (a client whose case you won, a poet, an old soldier, an informer) are remembered here, and come back years later.</div>}
+          </div>
+        )}
         {me && (
           <div class="card">
             <h3>Where you stood <span class="latin">in the crises of your age</span></h3>

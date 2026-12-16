@@ -272,7 +272,7 @@ export const EVENTS: Record<string, EventDef> = {
       const t = s.player.trial!;
       const opp = s.people[t.playerRole === 'defendant' ? t.prosecutorId : t.defendantId];
       return t.playerRole === 'defendant'
-        ? `The jury of fifty is seated in the Forum. ${shortName(opp)} rises to accuse you ${CHARGES[t.charge].latin}. If condemned, you face a heavy fine and exile.`
+        ? `The jury of fifty is seated in the Forum. ${shortName(opp)} rises to accuse you ${CHARGES[t.charge].latin}. ${t.charge === 'civil' ? 'If you lose, you pay damages: a fifth of your money, and some of your name.' : 'If condemned, you face a heavy fine and exile.'}`
         : `The jury is seated. You rise to accuse ${shortName(opp)} ${CHARGES[t.charge].latin}. His advocates are among the best in Rome.`;
     },
     options: [

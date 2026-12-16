@@ -16,7 +16,7 @@ import { store } from './store';
 import { Modal, Portrait, Section, Traits, oddsClass, pct, Meter } from './common';
 import { kinsfolk } from '../engine/kinState';
 import { kinTie, adopt, adoptionCandidates, currentHeir, divorce, heirCandidates, marriageCandidates, proposeMarriage, relationLabel } from '../engine/family';
-import { STAT_KEYS, STAT_NAMES, age, fmtMoney, fullName, player, playerFamilyMembers, shortName, stat, yearLabel, signed, gentes } from '../engine/util';
+import { STAT_KEYS, STAT_NAMES, age, fmtMoney, fullName, player, playerFamilyMembers, shortName, stat, yearLabel, signed, gentes, opinionTip } from '../engine/util';
 import { factionName } from '../engine/senate';
 import { OFFICES } from '../data/offices';
 import { stabilityParts, stabilityTarget } from '../engine/turn';
@@ -41,7 +41,7 @@ function Boyhood({ s }: { s: GameState }) {
     <div class="card">
       <h3>{isWard(s) ? 'Boyhood' : 'Boyhood friends'} <span class="small muted">{isWard(s) ? 'Pueritia' : 'Amici'}</span></h3>
       {isWard(s) && <>
-        <div>Guardian (tutor): {g?.alive ? <><b><Who s={s} p={g} /></b>, {age(s, g)} · opinion {signed(g.opinion)}</> : <span class="muted">to be named by the praetor</span>}</div>
+        <div>Guardian (tutor): {g?.alive ? <><b><Who s={s} p={g} /></b>, {age(s, g)} · <span data-tip={opinionTip(g)}>opinion {signed(g.opinion)}</span></> : <span class="muted">to be named by the praetor</span>}</div>
         <div class="small muted">He manages the estate: you cannot buy, sell or improve property, stand for office or act in public until you take the toga of manhood{toGo > 0 ? `, ${toGo} year${toGo > 1 ? 's' : ''} from now (the Liberalia, in March)` : ' this March'}.</div>
         {isProdigy(s) ? <div class="small good">Your teachers call you a prodigy: you may ask to take the toga early, at 14 or 15 (Decisions).</div> : <div class="small muted">A prodigy (Grammar done, learning or oratory 9+) may come of age at 14 or 15.</div>}
         <div class="small">{s.flags.guardianFound ? <span class="bad">You can prove he has taken {fmtMoney(s.flags.guardianFound)} denarii.</span> : 'You can prove nothing against him. Once you can read, look into the accounts.'}</div>
@@ -67,7 +67,7 @@ function KinElsewhere({ s }: { s: GameState }) {
             <tr key={p.id}>
               <td><Who s={s} p={p} short={false} /></td>
               <td class="muted">your {kinTie(s, p)}{p.senator ? ' · senator' : ''}</td>
-              <td style={{ textAlign: 'right' }} class={p.opinion >= 30 ? 'good' : p.opinion <= -30 ? 'bad' : ''}>{signed(p.opinion)}</td>
+              <td style={{ textAlign: 'right' }} class={p.opinion >= 30 ? 'good' : p.opinion <= -30 ? 'bad' : ''} data-tip={opinionTip(p)}>{signed(p.opinion)}</td>
             </tr>
           ))}
         </tbody>
@@ -260,7 +260,7 @@ export function People({ s }: { s: GameState }) {
                   <td class="small">{p.currentOffice ? <b>{OFFICES[p.currentOffice]?.name}</b> : ''} {p.offices.filter((o) => o.office !== 'military_tribune').map((o) => `${OFFICES[o.office]?.name ?? o.office} ${yearLabel(o.year)}`).join(', ')}</td>
                   <td class="small">{p.gender === 'm' ? factionName(s, p.faction) : ''}</td>
                   <td>{p.gender === 'm' ? p.dignitas : ''}</td>
-                  <td class={p.opinion >= 20 ? 'good' : p.opinion <= -20 ? 'bad' : ''}>{signed(p.opinion)}</td>
+                  <td class={p.opinion >= 20 ? 'good' : p.opinion <= -20 ? 'bad' : ''} data-tip={opinionTip(p)}>{signed(p.opinion)}</td>
                 </tr>
               ))}
             </tbody>

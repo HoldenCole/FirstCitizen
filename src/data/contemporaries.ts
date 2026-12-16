@@ -229,6 +229,12 @@ export function fated(p: Person, office: string, electionYear: number): boolean 
 export function fameMortality(s: GameState, p: Person): number {
   const f = figureOf(p);
   if (!f) return 1;
+  // a man history kills in a battle does not die in bed before it, and if Rome wins it his clock moves on eight years
+  if (f.diesIn && f.dies !== undefined) {
+    const battle = s.sflags[`hwc_${f.diesIn}`];
+    if (!battle && s.year <= addYears(f.dies, 2)) return 0;
+    if (battle === 'won' && s.year <= addYears(f.dies, 8)) return 0.35;
+  }
   // past his year he is mortal; a reigning Princeps keeps his last year too, for the history beats that end it (Galba on 15 January 69)
   if (f.dies !== undefined && (s.year > f.dies || (s.year === f.dies && !(f.reign !== undefined && s.princepsId === p.id)))) return 1;
   // a ruler, or a man with offices still ahead of him in history, lives to see them

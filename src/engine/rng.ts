@@ -19,8 +19,42 @@ export function chance(s: GameState, p: number): boolean {
   return nextRandom(s) < p;
 }
 
+/** How many prose lists the save remembers. */
+const LINE_MEMORY_CAP = 400;
+
+function hashLine(x: string): string {
+  let h = 2166136261;
+  for (let i = 0; i < x.length; i++) h = Math.imul(h ^ x.charCodeAt(i), 16777619);
+  return (h >>> 0).toString(36);
+}
+
+/** A list of prose lines (not names or ids): picks from it should not repeat until every line has had its turn. */
+const isProse = (arr: readonly unknown[]) => arr.length >= 2 && arr.length <= 30 && typeof arr[0] === 'string' && (arr[0] as string).length > 25;
+
 export function pick<T>(s: GameState, arr: readonly T[]): T {
-  return arr[Math.floor(nextRandom(s) * arr.length)];
+  const r = nextRandom(s);
+  if (!isProse(arr)) return arr[Math.floor(r * arr.length)];
+  // per-save line memory: each list remembers which lines it has used, and serves the rest first
+  const mem = (s.lineMemory ??= {});
+  const key = hashLine(arr[0] as string);
+  if (!(key in mem)) {
+    const keys = Object.keys(mem);
+    if (keys.length >= LINE_MEMORY_CAP) delete mem[keys[0]];
+  }
+  const full = 2 ** arr.length - 1;
+  const used = (mem[key] ?? 0) & full;
+  let left = 0;
+  for (let i = 0; i < arr.length; i++) if (!(used & (1 << i))) left++;
+  let n = Math.floor(r * left);
+  let idx = 0;
+  for (let i = 0; i < arr.length; i++) {
+    if (used & (1 << i)) continue;
+    if (n-- === 0) { idx = i; break; }
+  }
+  const now = used | (1 << idx);
+  // a used-up list starts again, but never with the line it just gave
+  mem[key] = now === full ? 1 << idx : now;
+  return arr[idx];
 }
 
 export function weightedPick<T>(s: GameState, items: readonly T[], weight: (t: T) => number): T | undefined {

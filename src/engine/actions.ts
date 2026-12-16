@@ -1,4 +1,5 @@
 import { CHILD_ACTIONS, CHILD_MAX_AGE, CHILD_MIN_AGE, isWard, TOGA_AGE } from './childState';
+import { vetoCheck, vetoChance } from './backlashState';
 import { attend, attendBlocked, callBonus, courseBlocked, enrol, restFactor } from './education';
 import { COURSES, TIER_NAMES } from '../data/schools';
 import type { GameState, Person, StatKey } from './types';
@@ -77,7 +78,7 @@ const STUDY_FAILS: Record<StatKey, string[]> = {
   learning: ['The Greek is harder than you remembered.', 'You fall asleep over Plato, again.', 'Your tutor and you quarrel about Epicurus and get nowhere.'],
 };
 
-const notInRome = (s: GameState): string | null => {
+export const notInRome = (s: GameState): string | null => {
   if (player(s).exiled) return 'You are in exile.';
   if (!s.player.inRome) return 'You are away from Rome.';
   return null;
@@ -524,7 +525,9 @@ export const ACTIONS: ActionDef[] = [
       options: (s) => [
         ...Object.values(LAWS).filter((l) => lawOfAge(l, s.year, s.era)).map((l) => {
           const a = lawAvailable(s, l.id);
-          return { value: l.id, label: `${l.name} — ${l.short}`, detail: l.history ? `${l.effectsText} ${l.history}` : l.effectsText, disabled: a.ok ? undefined : a.why };
+          const veto = vetoChance(s, l.id);
+          const vetoNote = veto > 0 ? ` Some bloc hates it: ${Math.round(veto * 100)}% a tribune vetoes it, and if it passes, expect a backlash.` : '';
+          return { value: l.id, label: `${l.name} — ${l.short}`, detail: (l.history ? `${l.effectsText} ${l.history}` : l.effectsText) + vetoNote, disabled: a.ok ? undefined : a.why };
         }),
         ...s.laws.map((x) => ({ value: 'repeal:' + x.id, label: `Repeal the ${LAWS[x.id].name}`, detail: LAWS[x.id].short })),
       ],
@@ -538,6 +541,7 @@ export const ACTIONS: ActionDef[] = [
       s.player.influence -= 10;
       s.senate.motion = makeLawMotion(s, id, pc, repeal ? 'repeal' : 'law', tribune ? 'tribal' : 'senate');
       if (!tribune) openDebate(s, s.senate.motion);
+      vetoCheck(s, id, repeal);
       if (tribune) {
         fx.standing(s, 'optimates', -6);
         s.flags.tribalLaws = (s.flags.tribalLaws ?? 0) + 1;

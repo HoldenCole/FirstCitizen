@@ -5,7 +5,7 @@ import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { chance, clamp, pick, rand } from './rng';
 import { addOpinion, addRelation, age, hasHeld, log, player, shortName, stat, STAT_NAMES, gentes } from './util';
-import { byFamily } from './util';
+import { byFamily, FEUD_CAP, signed } from './util';
 import { OFFICES } from '../data/offices';
 import * as fx from './effects';
 import { isWard } from './childState';
@@ -85,7 +85,7 @@ export function feudMonthly(s: GameState): void {
       return;
     }
     // the rival house schemes
-    if (rand(s) < 0.07 && !s.pending.length && absMonth(s) - (s.flags.feudAt ?? -99) >= 6) {
+    if (rand(s) < 0.07 && !s.pending.length && (s.flags.feudAt === undefined || absMonth(s) - s.flags.feudAt >= 6)) {
       // a boy's enemies poach his clients; the dinner-table and the informer wait until he is a man
       const opts: string[] = isWard(s) ? ['feud_clients'] : ['feud_clients', 'feud_informer', 'feud_dinner'];
       if (s.player.candidacy && s.month < 6) opts.push('feud_candidate', 'feud_candidate');
@@ -116,6 +116,26 @@ export function reconcileChance(s: GameState): number {
   return clamp(0.25 + stat(player(s), 'oratory') * 0.02 + (f.relation + 60) / 200, 0.05, 0.8);
 }
 
+type Terms = 'apology' | 'favour' | 'price';
+const APOLOGY_DIGNITAS = 12;
+const FAVOUR_INFLUENCE = 15;
+const bloodPrice = (f: Family) => 10_000 + f.prestige * 300;
+/** Odds a house in feud accepts your terms: the warmer it already feels, the likelier. */
+export function termsChance(s: GameState, kind: Terms): number {
+  const f = nemesis(s);
+  if (!f) return 0;
+  const base = 0.3 + (f.relation + 60) / 150 + stat(player(s), 'oratory') * 0.01;
+  return clamp(base + (kind === 'price' ? 0.1 : kind === 'favour' ? 0.05 : 0), 0.05, 0.9);
+}
+/** The feud ends: the house is brought back above the feud's line, and its head's anger cools. */
+export function makePeace(s: GameState, famId: string): void {
+  const f = s.families[famId];
+  if (!f) return;
+  f.relation = Math.max(f.relation, -5);
+  const h = headOf(s, f);
+  if (h) addOpinion(h, 20, 'You made peace');
+}
+
 export function dirtChance(s: GameState): number {
   return clamp(0.2 + stat(player(s), 'intrigue') * 0.035, 0.05, 0.9);
 }
@@ -144,7 +164,7 @@ const HOUSE_EVENTS: Record<string, EventDef> = {
       { label: 'Let them come.', effect: (s) => fx.join(fx.stress(s, 5), fx.dignitas(s, 2)) },
       { label: 'Send an olive branch at once.', hint: (s) => `Reconciliation: ${pct(reconcileChance(s))}`, effect: (s, c) => {
         if (rand(s) < reconcileChance(s)) {
-          addRelation(s, String(c.fam), 30);
+          makePeace(s, String(c.fam));
           return `To everyone's surprise, ${headName(s, c)} accepts. The feud is ended before it began.`;
         }
         addRelation(s, String(c.fam), -5);
@@ -235,7 +255,7 @@ export function rivalOpposition(s: GameState): number {
 ACTIONS.push(
   {
     id: 'feud_reconcile', name: 'Seek Reconciliation', category: 'social',
-    desc: 'Send gifts and go-betweens to the head of the house that hates you. Ending a feud is worth a great deal.',
+    desc: 'Send gifts and go-betweens to the head of the house that hates you. Gifts soften a feud, but do not end it: for that, they must accept your terms.',
     visible: (s) => !!nemesis(s),
     cost: (s) => 3000 + (nemesis(s)?.prestige ?? 0) * 100,
     blocked: (s) => (s.player.money < 3000 + (nemesis(s)?.prestige ?? 0) * 100 ? 'Not enough money for the gifts.' : null),
@@ -244,13 +264,47 @@ ACTIONS.push(
       const f = nemesis(s)!;
       fx.money(s, -(3000 + f.prestige * 100));
       if (rand(s) < reconcileChance(s)) {
+        const before = f.relation;
         addRelation(s, f.id, 25);
         const h = headOf(s, f);
         if (h) addOpinion(h, 20);
-        return `${h ? shortName(h) : 'Their head'} receives your gifts with cold courtesy. It is a start. (Relation with the ${gentes(f.nomen)} +25)`;
+        return `${h ? shortName(h) : 'Their head'} receives your gifts with cold courtesy. (Relation with the ${gentes(f.nomen)} ${signed(f.relation - before)})${f.relation <= FEUD_CAP ? ' Gifts will soften them no further: to end the feud, offer terms.' : ''}`;
       }
       addRelation(s, f.id, 4);
       return `The gifts are accepted; the hatred is not. (Relation with the ${gentes(f.nomen)} +4)`;
+    },
+  },
+  {
+    id: 'feud_terms', name: 'Offer Terms of Peace', category: 'social',
+    desc: 'End the feud the Roman way: give the other house something it values. A public apology costs your pride, a favour costs your influence, a blood price costs your purse. If they refuse, you have paid all the same.',
+    visible: (s) => !!nemesis(s),
+    blocked: (s) => (s.flags.feudTermsAt !== undefined && absMonth(s) - s.flags.feudTermsAt < 6 ? 'They refused your last terms: wait six months before you ask again.' : null),
+    odds: (s) => termsChance(s, 'apology'),
+    gain: (s) => `Odds: apology ${pct(termsChance(s, 'apology'))}, favour ${pct(termsChance(s, 'favour'))}, blood price ${pct(termsChance(s, 'price'))}. Warmer relations (gifts, calls) raise them all.`,
+    arg: {
+      kind: 'stat', label: 'What do you offer?',
+      options: (s) => {
+        const f = nemesis(s);
+        const price = f ? bloodPrice(f) : 0;
+        return [
+          { value: 'apology', label: 'A public apology', detail: `In the Forum, before witnesses. Dignitas −${APOLOGY_DIGNITAS}. ${pct(termsChance(s, 'apology'))} they accept.` },
+          { value: 'favour', label: 'A favour', detail: `Your votes and your friends for their next man in the elections. Influence −${FAVOUR_INFLUENCE}. ${pct(termsChance(s, 'favour'))} they accept.`, disabled: s.player.influence < FAVOUR_INFLUENCE ? `Needs ${FAVOUR_INFLUENCE} influence.` : undefined },
+          { value: 'price', label: 'A blood price', detail: `${price.toLocaleString()} denarii, paid to the head of the house. ${pct(termsChance(s, 'price'))} they accept.`, disabled: s.player.money < price ? `Needs ${price.toLocaleString()} denarii.` : undefined },
+        ];
+      },
+    },
+    run: (s, arg) => {
+      const f = nemesis(s)!;
+      const kind = String(arg) as Terms;
+      const paid = kind === 'apology' ? fx.dignitas(s, -APOLOGY_DIGNITAS) : kind === 'favour' ? fx.influence(s, -FAVOUR_INFLUENCE) : fx.money(s, -bloodPrice(f));
+      const p = termsChance(s, kind);
+      if (rand(s) < p) {
+        makePeace(s, f.id);
+        return fx.join(`${headOf(s, f) ? shortName(headOf(s, f)!) : 'The head of the house'} accepts, and gives you his hand in front of the Rostra. The feud with the ${gentes(f.nomen)} is over`, paid);
+      }
+      s.flags.feudTermsAt = absMonth(s);
+      addRelation(s, f.id, -3);
+      return fx.join(`The ${gentes(f.nomen)} take what you offer and laugh at it. The feud goes on`, paid, 'Relation −3');
     },
   },
   {

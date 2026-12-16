@@ -1,0 +1,109 @@
+// The veto and the backlash. A law that one bloc hates draws a tribune's veto when you propose it
+// (the odds are shown); you can let it lapse, lean on him, buy him, or (as tribune yourself) have the
+// tribes depose him, as Tiberius Gracchus did. A radical law that passes leaves heat behind it:
+// riots at your door, a dagger in the crowd, a charge of violence once your office no longer shields you.
+import type { GameState } from './types';
+import { EVENTS, type EventDef } from './events';
+import { LAWS } from '../data/laws';
+import { scheduleTrial } from './courts';
+import { clamp, pick, rand } from './rng';
+import { player, stat } from './util';
+import { addHeat } from './backlashState';
+import { playerDies } from './family';
+import * as fx from './effects';
+
+const pct = (p: number) => `${Math.round(p * 100)}%`;
+const LEAN_INFLUENCE = 12;
+const BUY_COST = 8000;
+const BODYGUARD_COST = 5000;
+const PLOT_WOUND = 0.2;
+const PLOT_DEATH = 0.04;
+
+const motionLive = (s: GameState, c: Record<string, string | number>) => {
+  const m = s.senate.motion;
+  return !!m && m.proposerId === s.playerId && m.lawId === String(c.law) && !m.vetoed;
+};
+const lapse = (s: GameState) => { if (s.senate.motion) s.senate.motion.vetoed = true; };
+const leanChance = (s: GameState) => clamp(0.4 + stat(player(s), 'oratory') * 0.02 + stat(player(s), 'intrigue') * 0.01, 0.1, 0.8);
+const canDepose = (s: GameState) => player(s).currentOffice === 'tribune_plebs' && s.senate.motion?.route === 'tribal';
+
+export function backlashMonthly(s: GameState): void {
+  const heat = s.flags.backlashHeat ?? 0;
+  if (heat <= 0 || s.gameOver) return;
+  const pc = player(s);
+  if (s.pending.length || !pc.alive || pc.exiled || !s.player.inRome || rand(s) > heat / 40) { s.flags.backlashHeat = heat - 1; return; }
+  const kinds = ['backlash_riot'];
+  if (heat >= 10) kinds.push('backlash_plot');
+  if (!pc.currentOffice && !s.player.trial) kinds.push('backlash_charge', 'backlash_charge');
+  s.pending.push({ eventId: pick(s, kinds), ctx: {} });
+  s.flags.backlashHeat = Math.max(0, heat - 5);
+}
+
+const EV: Record<string, EventDef> = {
+  tribune_veto: {
+    id: 'tribune_veto', image: '✋', title: () => 'Veto',
+    valid: motionLive,
+    text: (s, c) => `A tribune of the plebs, a young man in the pay of the bill's enemies, steps forward as your ${LAWS[String(c.law)]?.name ?? 'bill'} is read and speaks one word: "Veto." By law and custom, no vote may now be taken.${canDepose(s) ? '\n\nYou are a tribune yourself. The tribes could vote him out of office, here and now. It has never been done.' : ''}`,
+    options: [
+      { label: 'Let the bill lapse.', hint: () => 'Dignitas −2', effect: (s) => { lapse(s); return fx.join('You roll up the bill. Another year, perhaps', fx.dignitas(s, -2)); } },
+      { label: 'Lean on him.', hint: (s) => `Influence −${LEAN_INFLUENCE}; ${pct(leanChance(s))} he withdraws his veto`, blocked: (s) => (s.player.influence < LEAN_INFLUENCE ? `Needs ${LEAN_INFLUENCE} influence.` : null), effect: (s) => {
+        s.player.influence -= LEAN_INFLUENCE;
+        if (rand(s) < leanChance(s)) return fx.join('A word with his father, a word with his creditors. He discovers he was mistaken', `Influence −${LEAN_INFLUENCE}`);
+        lapse(s);
+        return fx.join('He has stronger friends than you. The bill lapses', `Influence −${LEAN_INFLUENCE}`);
+      } },
+      { label: 'Buy him.', hint: () => `−${BUY_COST.toLocaleString()} denarii; 60% he withdraws; bribery exposure +10`, blocked: (s) => (s.player.money < BUY_COST ? `Needs ${BUY_COST.toLocaleString()} denarii.` : null), effect: (s) => {
+        s.player.bribeRisk += 10;
+        const paid = fx.money(s, -BUY_COST);
+        if (rand(s) < 0.6) return fx.join('He takes the money and remembers an urgent journey to his estates', paid, 'Bribery exposure +10');
+        lapse(s);
+        return fx.join('He takes the money and keeps his veto', paid, 'Bribery exposure +10');
+      } },
+      { label: 'Have the tribes depose him.', hint: () => 'The bill goes to the vote; −15 standing with the Optimates, and the backlash will be fierce', blocked: (s) => (canDepose(s) ? null : 'Only a tribune carrying a bill to the Plebeian Council can do this.'), effect: (s) => {
+        addHeat(s, 10);
+        s.flags.deposedTribune = s.year;
+        return fx.join('Tribe after tribe votes him out of office, and your freedmen drag him from the Rostra. The vote on your bill goes ahead. The Senate calls it tyranny', fx.standing(s, 'optimates', -15), fx.popularity(s, 4));
+      } },
+    ],
+  },
+  backlash_riot: {
+    id: 'backlash_riot', image: '🔥', title: () => 'Stones at Your Door',
+    valid: (s) => player(s).alive && s.player.inRome,
+    text: () => 'Before dawn a crowd of men with clubs, clients and freedmen of the houses your law ruined, comes up your street. They break the shutters, throw stones at the door, and shout what they will do to you.',
+    options: [
+      { label: 'Arm your clients and drive them off.', hint: (s) => (s.player.clients >= 50 ? 'Popularity +3, dignitas +2; exposure to a charge of violence' : 'You need 50 clients for this'), blocked: (s) => (s.player.clients < 50 ? 'You need at least 50 clients.' : null), effect: (s) => { s.flags.vis = (s.flags.vis ?? 0) + 1; return fx.join('Your clients pour out of the side streets with staves. The rioters scatter', fx.popularity(s, 3), fx.dignitas(s, 2)); } },
+      { label: 'Bar the doors and wait.', hint: () => '−3,000 denarii in damage; stress +6', effect: (s) => fx.join('By noon they have gone, and so has your porter\'s nose and half your roof tiles', fx.money(s, -3000), fx.stress(s, 6)) },
+      { label: 'Go out and speak to them.', hint: (s) => `Oratory check, ${pct(fx.checkChance(s, 'oratory', 11))}: popularity +5; failure: health −15`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 11))
+        ? fx.join('You stand on your own doorstep and talk until the clubs come down. Some of them stay to listen', fx.popularity(s, 5))
+        : fx.join('A stone catches you above the eye before your slaves drag you back in', fx.health(s, -15))) },
+    ],
+  },
+  backlash_plot: {
+    id: 'backlash_plot', image: '🗡', title: () => 'A Dagger in the Crowd',
+    valid: (s) => player(s).alive && s.player.inRome,
+    text: () => 'A freedman you do not know stops you on the Sacred Way and whispers that men have been paid to put a knife in you as you go down to the Forum. He will not say by whom. He does not wait for a reward.',
+    options: [
+      { label: 'Hire a bodyguard of gladiators.', hint: () => `−${BODYGUARD_COST.toLocaleString()} denarii; you are safe`, blocked: (s) => (s.player.money < BODYGUARD_COST ? `Needs ${BODYGUARD_COST.toLocaleString()} denarii.` : null), effect: (s) => fx.join('Six Samnites walk around you for a month. Nobody comes close', fx.money(s, -BODYGUARD_COST)) },
+      { label: 'Go about as before.', hint: () => `${pct(PLOT_WOUND)} you are stabbed (health −30); ${pct(PLOT_DEATH)} you die of it; dignitas +3 otherwise`, effect: (s) => {
+        const r = rand(s);
+        if (r < PLOT_DEATH) { playerDies(s, 'stabbed in the crowd on the Sacred Way by a man no one could afterwards describe'); return ''; }
+        if (r < PLOT_WOUND) return fx.join('In the press by the Regia something cold goes in under your ribs. Your clients carry you home', fx.health(s, -30));
+        return fx.join('You walk down to the Forum every morning as you always have. Rome notices', fx.dignitas(s, 3));
+      } },
+      { label: 'Leave for the country for a while.', hint: () => 'Stress −5; popularity −3', effect: (s) => fx.join('A month at your farm. Your enemies say you ran', fx.stress(s, -5), fx.popularity(s, -3)) },
+    ],
+  },
+  backlash_charge: {
+    id: 'backlash_charge', image: '⚖', title: () => 'A Charge of Violence',
+    valid: (s) => player(s).alive && !s.player.trial && !player(s).currentOffice,
+    text: (s) => `Your office no longer protects you, and the men your law ruined have found a prosecutor. The charge is public violence: ${s.flags.deposedTribune ? 'the tribune dragged from the Rostra' : (s.flags.vis ?? 0) > 0 ? 'your armed clients in the streets' : 'the riots your law caused'}. The trial is next month.`,
+    options: [{ label: 'Prepare your defence.', hint: () => 'The trial: plead yourself, hire an advocate, or bribe. Condemned means exile', effect: (s) => {
+      const strength = clamp(40 + (s.flags.deposedTribune ? 20 : 0) + (s.flags.vis ?? 0) * 5, 30, 85);
+      const pros = Object.values(s.people).find((p) => p.alive && p.senator && p.faction === 'optimates' && p.id !== s.playerId && !s.families[p.familyId]?.isPlayer);
+      if (!pros) return 'They cannot find a man willing to bring it. The charge is dropped.';
+      scheduleTrial(s, { charge: 'vis', prosecutorId: pros.id, defendantId: s.playerId, playerRole: 'defendant', strength });
+      return 'You have a month (Actions → Law to prepare your case).';
+    } }],
+  },
+};
+Object.assign(EVENTS, EV);

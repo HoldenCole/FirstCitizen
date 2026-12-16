@@ -241,14 +241,26 @@ export function opinionBreakdown(p: Person): { r: string; v: number }[] {
   return mods;
 }
 
+/** The breakdown as a one-line tip, for any place an opinion is shown. */
+export function opinionTip(p: Person): string {
+  const b = opinionBreakdown(p);
+  if (!b.length) return 'No particular feeling about you.';
+  return `${b.map((m) => `${m.r}: ${signed(m.v)}`).join(' · ')}. What you did fades by about a seventh each year.`;
+}
+
 export function addStanding(s: GameState, f: keyof GameState['player']['standing'], d: number): void {
   s.player.standing[f] = clamp(s.player.standing[f] + d, -100, 100);
 }
 
 export function addRelation(s: GameState, familyId: string, d: number): void {
   const f = s.families[familyId];
-  if (f && !f.isPlayer) f.relation = clamp(f.relation + d, -100, 100);
+  if (!f || f.isPlayer) return;
+  // a house in blood feud with yours is not won back by dinners and gifts: only terms end it (engine/houses.ts)
+  const cap = d > 0 && s.sflags.nemesis === familyId ? Math.max(f.relation, FEUD_CAP) : 100;
+  f.relation = clamp(f.relation + d, -100, cap);
 }
+/** The warmest a house in feud with yours can feel before it accepts terms. */
+export const FEUD_CAP = -20;
 
 export function worldValue(w: World, k: WorldNum): number {
   return (w as unknown as Record<string, number>)[k];
