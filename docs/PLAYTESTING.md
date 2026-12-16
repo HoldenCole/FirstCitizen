@@ -1233,3 +1233,85 @@ Now:
 After the change no rival was out of the race on election day (0 of 1,353), and the consul rate held at 62% over 100 lives.
 
 **Checks:** a new test checks that the trial falls after the vote, that the estimate leaves no trial behind, and that a convicted winner's seat passes to the next man in the poll.
+
+## Round 43: six new raters, a benchmark and segment depth
+
+Six fresh agents played the release build with no access to the code or the docs. They rated it **7, 7, 7, 6, 6 and 6** (average 6.5, up from 5.8 in Round 33). The benchmark against other games and the depth of each of 13 segments are in `docs/BENCHMARK.md`. Their full reports are in `docs/playtests/round43/`.
+
+**The segments, best to worst:**
+
+| Rank | Segment | Average |
+|---|---|---|
+| 1 | History arcs | 7.7 |
+| 2 | Presentation | 7.0 |
+| 3 | Senate | 6.5 |
+| 4 | Childhood | 6.0 |
+| 5 (tie) | Month loop | 5.5 |
+| 5 (tie) | Elections | 5.5 |
+| 7 | Rivals | 5.3 |
+| 8 | Religion | 5.0 |
+| 9 (tie) | Family | 4.8 |
+| 9 (tie) | War | 4.8 |
+| 11 (tie) | Money | 4.2 |
+| 11 (tie) | Endgame | 4.2 |
+| 13 | Courts | 3.8 |
+
+**Bugs they found** (not yet fixed; the number of raters who saw each is in brackets):
+- **Coming of age fires twice:** "The Toga of Manhood", or taking the toga early, then "You Come of Age" [4].
+- **A civil suit is logged as "Trial: Electoral bribery"** [5].
+- **Suits are filed against a sitting consul or a governor holding imperium**, and the governor's actions then vanish [4].
+- **The triumph card reads "Triumph number 0 of your house"** [3].
+- **The scripts and the simulation disagree:**
+  - Opimius is consul on the Aventine, but the consul list shows Popillius and Scaevola, and Men of the Age shows Opimius as "no office yet" [3].
+  - A dead Pontifex Maximus (Nasica) is still listed [2].
+  - Galba is "master of Rome" in June 68, but still on the Flaminian Way in October [1].
+- **Exile is cosmetic:**
+  - Exiled men stay in the Senate, are convicted again, and become consul.
+  - Nasica, exiled in Aprilis 133, leads the senators on the Capitol in Sextilis.
+  - A posting sends you to serve under a man you just exiled [1].
+- **Text that ignores the family you actually have** [3]:
+  - "train your sons" with only daughters
+  - "your wife dines with other men" while widowed
+  - "Your wife, Mucia Quinta, has died", where Mucia was the son's wife
+  - a dead mother speaks at the Parentalia
+  - the "father's will" lawsuit while the father lives
+- **Events that ignore where you are:**
+  - a philosopher's lectures in Rome, the city fever, and a poet while you are abroad
+  - "retire to your villa" offered to an optio in a legion [4]
+- **Premises that have vanished:**
+  - the steward event after the theft is proven
+  - the bully event after you become friends
+  - the insula fire on a 0% ruin
+  - "Recalled from Exile" after only withdrawing to your estates [3]
+- **The atrium is empty** although the background says your grandfather was consul, while events mention the masks [2].
+- **Display and counting:**
+  - unrounded numbers ("Asia's regard 12.9351")
+  - war progress "158/100"
+  - "21th case"
+  - "Win Over the Cornelii" twice in the ambitions
+  - a duplicate bride in the marriage list
+  - the "Promoted Centurion" log line for an optio
+  - "plebsship"
+  - "a advocate"
+  - "1 properties"
+  - "Cottarival", with the badge glued onto the name
+- **Wrong text pool:** the quaestor's "Audit the Treasury" uses estate lines; the quaestor at Ostia gets the treasury duty [2].
+- **Wrong commander:** a military tribune who chooses Scaevola in Sicilia serves Orestes in Hispania [1].
+- **A healthy 18-year-old "dies suddenly"** with no warning [1].
+- **Election results:** one listed the same man twice, and two winners were not in the projection [1].
+- **Kin stand again** for military tribune after already holding it [1].
+- **Calendar:** the vows of 3 January fire in February; a November log line begins "On the Nones of December" [1].
+- **Anachronisms:**
+  - Caesar is a playmate aged 7 in 63 BC.
+  - Tacitus and Pliny the Younger are adult senators in AD 68.
+  - The sanctio clause cites Saturninus in 117.
+  - Gaius Gracchus is tribune in 133 [2].
+- **Tutorial:**
+  - Next can't be clicked under the opening event.
+  - It recommends adult actions to a boy.
+  - It says unused actions are lost, though they go to the Focus [1].
+
+**Exploits:**
+- Serial prosecution from 20: 21 wins in 25 trials, dignitas from 13 to 571.
+- The extortion court bribe every month: 276k to 847k.
+- Squeezing Sicily: 600k in 7 months.
