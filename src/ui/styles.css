@@ -519,3 +519,4 @@ body:has(.fpop) .tutorial { display: none; }
 .result-foot { text-align: center; margin-top: 10px; }
 .linkish { background: none; border: none; padding: 0; color: #8a6a3a; text-decoration: underline dotted; cursor: pointer; font: inherit; }
 .linkish:hover { color: #5a3e1a; }
+.btn.action.armed { outline: 2px solid #8a2e1f; }

@@ -17,7 +17,11 @@ export interface Match {
   dowry: number;
   acceptChance: number;
   familyName: string;
+  /** why the house would or would not accept, in numbers */
+  why?: string;
 }
+
+const pct2 = (x: number) => `${Math.round(x * 100)}%`;
 
 /** Social weight of a house, for matchmaking */
 function housePrestige(s: GameState, familyId: string): number {
@@ -49,10 +53,12 @@ export function marriageCandidates(s: GameState, forId: string): Match[] {
     const theirs = housePrestige(s, fam.id);
     const gap = (theirs - standing) / 40;
     let accept = 0.6 - gap * 0.5 + fam.relation / 200;
-    if (fam.faction === who.faction) accept += 0.05;
-    if (s.families[s.playerFamilyId].patrician && fam.patrician) accept += 0.08;
+    const why = [`their house ${Math.round(theirs)} against yours ${Math.round(standing)} (${gap > 0 ? '−' : '+'}${Math.round(Math.abs(gap * 50))}%)`];
+    if (fam.relation) why.push(`relation ${fam.relation > 0 ? '+' : '−'}${Math.round(Math.abs(fam.relation / 2))}%`);
+    if (fam.faction === who.faction) { accept += 0.05; why.push('same faction +5%'); }
+    if (s.families[s.playerFamilyId].patrician && fam.patrician) { accept += 0.08; why.push('both patrician +8%'); }
     const dowry = wantGender === 'f' ? Math.round(Math.max(2000, fam.wealth * 0.04) / 100) * 100 : 0;
-    out.push({ person: p, dowry, acceptChance: clamp(accept, 0.03, 0.97), familyName: fam.nomen + (fam.cognomen ? ' ' + fam.cognomen : '') });
+    out.push({ person: p, dowry, acceptChance: clamp(accept, 0.03, 0.97), familyName: fam.nomen + (fam.cognomen ? ' ' + fam.cognomen : ''), why: `60% base; ${why.join('; ')}. Your house's standing rises with office, dignitas and wealth; banquets raise the relation.` });
   }
   out.sort((a, b) => housePrestige(s, b.person.familyId) - housePrestige(s, a.person.familyId));
   return out.slice(0, 18);
@@ -65,7 +71,7 @@ export function proposeMarriage(s: GameState, forId: string, targetId: string): 
   const target = m.person;
   if (rand(s) >= m.acceptChance) {
     addRelation(s, target.familyId, -3);
-    return { ok: false, text: `The house of ${m.familyName} politely declines. Perhaps when your house stands higher.` };
+    return { ok: false, text: `The house of ${m.familyName} politely declines (${pct2(m.acceptChance)} chance): ${m.why ?? ''}` };
   }
   marry(s, who, target, m.dowry);
   return { ok: true, text: `Agreed! ${fullName(who)} will marry ${fullName(target)}.${m.dowry ? ` The dowry brings ${m.dowry.toLocaleString()} denarii.` : ''}` };

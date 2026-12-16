@@ -10,7 +10,7 @@ import { PROPERTY_TYPES } from '../data/world';
 import { TRAITS } from '../data/traits';
 import { chance, clamp, gauss, rand, randInt, pick } from './rng';
 import {
-  addYears, age, applyWorldDeltas, fmtMoney, fullName, log, netWorth, player, rankOf, influenceCap, stat, shortName, lawEnacted,
+  addYears, age, applyWorldDeltas, fmtMoney, fullName, log, netWorth, player, rankOf, influenceCap, dignitasFloor, popularityRest, stat, shortName, lawEnacted,
 } from './util';
 import { holdElections, inaugurate } from './elections';
 import { leadershipMonthly, resolveMotion, scheduleMotion, updateSeats } from './senate';
@@ -78,7 +78,10 @@ export function economy(s: GameState): MonthReport {
     inc *= incomeBonus(s) * patronIncome(s) * propertyFactor(s, pr);
     income += Math.max(0, inc);
     upkeep += t.upkeep;
+    const was = pr.condition;
     pr.condition = clamp(pr.condition - (over > 0 ? 2.5 : 1) * rand(s), 0, 100);
+    // a warning as it slips into disrepair (income falls with condition): repair with Manage Your Affairs
+    if (was >= 40 && pr.condition < 40) lines.push(`Your ${t.name.toLowerCase()} is falling into disrepair (${Math.round(pr.condition)}%): its income falls with it. Manage Your Affairs repairs every property.`);
     if (rand(s) < t.risk) {
       pr.condition = clamp(pr.condition - randInt(s, 25, 60), 0, 100);
       lines.push(`Disaster strikes your ${t.name.toLowerCase()}: ${DISASTERS[pr.type] ?? 'calamity'}. Condition now ${Math.round(pr.condition)}%.`);
@@ -136,7 +139,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   }
 
   // —— Fame fades: dignitas above what your offices and triumphs guarantee decays slowly ——
-  const floor = pc.offices.reduce((a, o) => a + (OFFICES[o.office]?.dignitas ?? 0), 0) + p.triumphs * 40;
+  const floor = dignitasFloor(s);
   if (pc.dignitas > floor) pc.dignitas = Math.round(pc.dignitas - (pc.dignitas - floor) * 0.01);
 
   // —— Influence, popularity, stress ——
@@ -148,7 +151,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   const infCap = influenceCap(s);
   p.influence = Math.min(infCap, p.influence + inf);
   inf = 0;
-  const popBase = 10 + rankOf(s, pc) * 3;
+  const popBase = popularityRest(s);
   p.popularity = clamp(p.popularity + (popBase - p.popularity) * 0.04, 0, 100);
   // a boy's guardian carries the debts, and the worry
   let stressDelta = -3 + (p.money < 0 && !isWard(s) ? 6 : 0) + (pc.currentOffice ? 2 : 0) + (p.trial ? 5 : 0);

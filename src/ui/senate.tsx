@@ -227,7 +227,7 @@ export function Senate({ s }: { s: GameState }) {
           <thead><tr><th>Date</th><th>Motion</th><th>Result</th></tr></thead>
           <tbody>
             {s.senate.history.slice(0, 20).map((h, i) => (
-              <tr key={i}><td class="small">{monthsFor(h.year)[h.month].slice(0, 3)} {yearLabel(h.year)}</td><td>{h.title}</td><td class={h.passed ? 'good' : 'bad'}>{h.passed ? 'Passed' : 'Failed'} {h.votes[0] + h.votes[1] > 0 ? `${h.votes[0]}–${h.votes[1]}` : ''}</td></tr>
+              <tr key={i}><td class="small">{monthsFor(h.year)[h.month].slice(0, 3)} {yearLabel(h.year)}</td><td>{h.title}</td><td class={h.passed ? 'good' : 'bad'}>{h.body === 'people' ? 'Senate yes, people no' : h.passed ? 'Passed' : 'Failed'} {h.votes[0] + h.votes[1] > 0 ? <span class="small muted" data-tip={h.body === 'tribes' ? 'Tribes of the Plebeian Council, for and against' : 'Senators for and against'}>{`${h.votes[0]}–${h.votes[1]}`}{h.body === 'tribes' ? ' tribes' : ''}</span> : ''}</td></tr>
             ))}
           </tbody>
         </table>

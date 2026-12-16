@@ -147,14 +147,14 @@ You play one man, and the game is the web of people around him: kin, in-laws, fr
 - [x] Notifications the player chooses: results and events each as a window, a note in a corner, or nothing (the Chronicle still records them); presets, note length, corner, stack size, and long results still in a window if wanted
 - [x] A detailed check (code review and a sweep of every tab on 14 saves) and six browser playthroughs across start dates, a child start and a soldier start, with the fixes they found
 
-## Phase 22 — What six strategy players asked for (Round 33)
+## Phase 22 — What six strategy players asked for (Rounds 33–34)
 - [x] Fixes from their reports: famous men keep their names, no doubled month-end lines, honest grouping in Recent Events, the influence limit shown, an in-game End Month confirmation, odds on the remaining bets and risks, games and festivals in their months, house names in the plural, and a pass of history fixes
-- [ ] The era's crises as playable chains with a side to take (the Gracchan bill and riot in 133, the Catilinarian debate in 63), with consequences years later
-- [ ] Something to aim at between offices (roughly ages 20–30): legations, staff posts and campaigns that take you out of Rome, priesthoods, or a way to pass quiet years quickly
-- [ ] A money curve that bends: returns that fall as more capital chases them, real sinks, and risk that grows with the stake
-- [ ] Opposition: tribunes who veto, backlash for radical laws, rivals who contest elections and bring charges you must answer yourself
-- [ ] Where you are matters: abroad, Rome's actions are closed; camp has its own actions, as the soldier start does
-- [ ] Less repetition: per-save cooldowns on flavour lines and bigger pools for the commonest events
+- [x] Smoother play: payoffs shown on actions, the drift of dignitas and popularity explained, labelled vote tallies, a marriage-odds breakdown, a warning before property falls into disrepair, a second click for big purchases, "Repeat last month", and less repetition (bigger text pools, longer cooldowns, feuds that don't repeat a trick)
+- [ ] **Depth, in four buckets (docs/DEPTH.md):**
+  - [ ] A. Living history: the age's crises as playable chains, starting with the Gracchi in 133
+  - [ ] B. A month that matters: postings that take you out of Rome, a season's focus instead of three clicks, ambitions with milestones, passing quiet years
+  - [ ] C. A world that pushes back: named rival candidates, the veto and backlash, charges you answer, feuds that take work, a money curve that bends
+  - [ ] D. People and memory: opinion breakdowns, recurring named people, kin with ambitions, a per-save memory of lines
 
 ## Phase 6 — Polish and replayability
 - [x] Honours of the house (17 achievements)

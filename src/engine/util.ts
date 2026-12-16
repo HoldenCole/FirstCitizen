@@ -80,6 +80,15 @@ export function highestOffice(p: Person): string | undefined {
 }
 
 /** Social rank index (see RANKS) */
+/** Dignitas your offices and triumphs guarantee: above it, fame fades by a hundredth of the excess a month. */
+export function dignitasFloor(s: GameState): number {
+  return player(s).offices.reduce((a, o) => a + (OFFICES[o.office]?.dignitas ?? 0), 0) + s.player.triumphs * 40;
+}
+/** Where popularity drifts back to, a twenty-fifth of the gap a month. */
+export function popularityRest(s: GameState): number {
+  return 10 + rankOf(s, player(s)) * 3;
+}
+
 /** The most influence a man can hold: it rises with his rank and his dignitas. */
 export function influenceCap(s: GameState): number {
   const pc = player(s);
@@ -104,6 +113,7 @@ export function rankOf(s: GameState, p: Person): number {
 export function netWorth(s: GameState): number {
   let w = s.player.money;
   for (const pr of s.player.properties) w += propertyValue(pr.type, pr.condition);
+  for (const v of s.player.ventures ?? []) w += v.stake; // money at sea is still yours, at cost
   return w;
 }
 

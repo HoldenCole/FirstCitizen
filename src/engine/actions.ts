@@ -7,7 +7,7 @@ import { LAWS, lawOfAge } from '../data/laws';
 import { remember } from './rivalState';
 import { chance, clamp, rand, randInt, pick } from './rng';
 import {
-  addOpinion, addRelation, withCause, age, debtorSenators, fmtMoney, lawEnacted, log, player, rankOf, shortName, stat, STAT_NAMES, propertyValue, gentes } from './util';
+  addOpinion, addRelation, withCause, age, debtorSenators, fmtMoney, lawEnacted, log, player, rankOf, shortName, stat, STAT_NAMES, propertyValue, gentes, vary } from './util';
 import { PROPERTY_TYPES } from '../data/world';
 import { patronGrowth } from './faithState';
 import { decisionGrowth } from './decisionState';
@@ -43,6 +43,8 @@ export interface ActionDef {
   visible?: (s: GameState) => boolean;
   run: (s: GameState, arg?: string) => string;
   ap?: number;
+  /** what success (and failure) gives, shown with the odds */
+  gain?: (s: GameState) => string;
 }
 
 export function growthChance(s: GameState, k: StatKey): number {
@@ -141,6 +143,7 @@ export const ACTIONS: ActionDef[] = [
   },
   {
     id: 'manage_estates', name: 'Manage Your Affairs', category: 'self', desc: 'Go over the accounts with your freedmen, repair properties, chase debtors.',
+    gain: (s) => `Repairs every property (condition +12) and squeezes out about ${Math.round((0.1 + stat(player(s), 'stewardship') / 60) * 100)}% of their monthly income again; the odds are for a point of stewardship.`,
     odds: (s) => growthChance(s, 'stewardship'),
     run: (s) => {
       let bonus = 0;
@@ -305,7 +308,8 @@ export const ACTIONS: ActionDef[] = [
         if (head) addOpinion(head, d);
         rel = ` The ${gentes(fam.nomen)} are charmed (+${d} relation).`;
       }
-      return `Dormice in honey, Falernian wine, a poet reciting. ${fx.influence(s, 3 + r)}, ${fx.stress(s, -4)}.${rel}`;
+      const menu = vary(s, ['Dormice in honey, Falernian wine, a poet reciting.', 'Oysters from the Lucrine lake, a boar carved at the table, and a lyre-player nobody listens to.', 'Peacock, cheap wine in good jars, and a quarrel about Greek philosophy that ends in laughter.', 'A simple country dinner, as the old Romans ate it; your guests say it is charming and eat everything.', 'Fish sauce from Spain, sow\'s udder stuffed with sea urchins, and dancers from Gades.', 'A dinner in the garden under the vines, with the best talk in Rome and the worst cook.'], s.stats.monthsPlayed);
+      return `${menu} ${fx.influence(s, 3 + r)}, ${fx.stress(s, -4)}.${rel}`;
     },
   },
   {
@@ -329,6 +333,7 @@ export const ACTIONS: ActionDef[] = [
   },
   {
     id: 'patronage', name: 'Take On Clients', category: 'social', desc: 'Help small men with loans, lawsuits and introductions. They will greet you each morning — and vote as you ask.',
+    gain: (s) => `About ${5 + Math.round(player(s).dignitas / 40)}–${10 + Math.round(player(s).dignitas / 40)} new clients for 500 denarii. Clients add influence each month (one per 25); in elections they count, with diminishing returns.`,
     cost: () => 500, blocked: notInRome,
     run: (s) => {
       fx.money(s, -500);
@@ -339,6 +344,7 @@ export const ACTIONS: ActionDef[] = [
   // ——— Politics ———
   {
     id: 'speech_rostra', name: 'Speak from the Rostra', category: 'politics', desc: 'Address the crowd in the Forum. Wins popularity — if it goes well.',
+    gain: () => 'Success: popularity +5 (a quarter of the time +9 and dignitas +2). Failure: popularity −2.',
     blocked: (s) => notInRome(s) ?? (age(s, player(s)) < 17 ? 'Too young to address the people.' : null),
     odds: (s) => fx.checkChance(s, 'oratory', 7),
     run: (s) => {
@@ -352,6 +358,7 @@ export const ACTIONS: ActionDef[] = [
   },
   {
     id: 'plead_case', name: 'Plead a Case', category: 'law', desc: 'Act as advocate in the courts — the classic way for a young man to make his name. The first three cases of a year make the most noise; after that the Forum has heard you before.',
+    gain: (s) => { const fresh = (s.flags[`pleas${s.year}`] ?? 0) < 3; return fresh ? `Win: influence +3, clients +2, dignitas +1 and a fee of about ${fmtMoney(550 * (1 + rankOf(s, player(s))))}. Lose: dignitas −1, stress +4. (Your first three cases this year count fully.)` : `Win: influence +1, clients +1, a smaller fee. Lose: dignitas −1, stress +4. (The Forum has heard you three times this year: later cases count for less.)`; },
     blocked: (s) => notInRome(s) ?? (age(s, player(s)) < 17 ? 'Too young.' : null),
     odds: (s) => fx.checkChance(s, 'oratory', 8),
     run: (s) => {
@@ -567,9 +574,10 @@ export const ACTIONS: ActionDef[] = [
   // ——— Office duties ———
   {
     id: 'serve_legions', name: 'Serve with the Legions', category: 'office', desc: 'March and drill with your legion. A chance to distinguish yourself in action.',
+    gain: () => 'The odds are for a point of martial skill; a quarter of the time there is fighting (at most once a season).',
     visible: (s) => player(s).currentOffice === 'military_tribune',
     run: (s) => {
-      const g = study(s, 'martial', ['You learn the trade of command.', 'Long marches, little learning.']);
+      const g = study(s, 'martial', ['You learn the trade of command.', 'Long marches, little learning.'], ['The legion sits in winter quarters and you inspect latrines.', 'You spend the month on the accounts of the grain wagons.', 'A fever in the camp keeps you on your back for a fortnight.', 'The legate keeps his tribunes for errands, not for command.', 'Twenty miles a day through the hills, and nothing to show for it.']);
       // at most one ambush a season
       if (chance(s, 0.25) && (s.flags.skirmishAt === undefined || s.flags.skirmishAt < absMonth(s) - 4)) { s.flags.skirmishAt = absMonth(s); s.pending.push({ eventId: 'tribune_skirmish', ctx: {} }); }
       return g;

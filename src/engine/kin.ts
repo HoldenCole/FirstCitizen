@@ -71,10 +71,10 @@ const KIN_EVENTS: Record<string, EventDef> = {
   },
   kin_feud: {
     id: 'kin_feud', image: '🗡', title: (s, c) => `The ${gentes(s.families[who(s, c).familyId]?.nomen ?? '')} and the ${gentes(s.families[String(c.fam)]?.nomen ?? '')}`,
-    weight: (s) => (grown(s) && inLaws(s).length ? 1.1 : 0), cooldown: 30,
+    weight: (s) => (grown(s) && inLaws(s).length ? 1.1 : 0), cooldown: 48,
     ctx: (s) => { const ps = inLaws(s); if (!ps.length) return undefined; const p = pick(s, ps); const f = feudFoe(s, p); return f ? { pid: p.id, fam: f.id } : undefined; },
     valid: (s, c) => alive(s, c) && !!s.families[String(c.fam)],
-    text: (s, c) => { const p = who(s, c); const f = s.families[String(c.fam)]; return `${kinName(s, p).replace(/^./, (x) => x.toUpperCase())} has quarrelled with the ${gentes(f.nomen)}: an insult at a dinner, a boundary stone moved, a lawsuit. Now his whole house expects yours to stand with it. "We are family now," he says.`; },
+    text: (s, c) => { const p = who(s, c); const f = s.families[String(c.fam)]; return `${kinName(s, p).replace(/^./, (x) => x.toUpperCase())} has quarrelled with the ${gentes(f.nomen)}: an insult at a dinner, a boundary stone moved, a lawsuit. Now his whole house expects yours to stand with it. "Your wife\'s people are your people," he says.`; },
     options: [
       { label: 'Stand with your wife\'s family.', hint: (s, c) => `His opinion +20, his house +10; the ${gentes(s.families[String(c.fam)]?.nomen ?? '')} −20 and remember it`, effect: (s, c) => { const p = who(s, c); const f = s.families[String(c.fam)]; addOpinion(p, 20, 'You stood with his house in its feud'); addRelation(s, p.familyId, 10); addRelation(s, f.id, -20); remember(s, f.id, 'you took sides against them in a feud', 'insult'); return `You make it known whose side you are on. ${shortName(p)}'s house +10; the ${gentes(f.nomen)} −20.`; } },
       { label: 'Offer to mediate.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 7))}: both houses +8 and dignitas +3; or both −5`, effect: (s, c) => { const p = who(s, c); const f = s.families[String(c.fam)]; if (fx.roll(s, fx.checkChance(s, 'oratory', 7))) { addRelation(s, p.familyId, 8); addRelation(s, f.id, 8); addOpinion(p, 5, 'You made peace in his feud'); return fx.join('A dinner, a compromise, a handshake. Both houses are grateful (+8 each)', fx.dignitas(s, 3)); } addRelation(s, p.familyId, -5); addRelation(s, f.id, -5); return 'Each side thinks you favoured the other (both −5).'; } },

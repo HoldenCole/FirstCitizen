@@ -311,7 +311,7 @@ export const EVENTS: Record<string, EventDef> = {
   // ————————————————— Random events —————————————————
   fire_insula: {
     id: 'fire_insula', image: '🔥', title: () => 'Fire in the Subura',
-    weight: (s) => (hasProp(s, 'insula') ? 3 : 0), cooldown: 18,
+    weight: (s) => (hasProp(s, 'insula') ? 3 : 0), cooldown: 36,
     text: (s) => (s.year >= 6
       ? 'Fire! One of your tenement blocks is ablaze, and the flames are leaping to the next street. The vigiles of the watch come running with their buckets and hooks, but the block is already lost unless you act.'
       : 'Fire! One of your tenement blocks is ablaze. The fire spreads to the neighbouring buildings. A gang of "fire-fighters" arrives — and their leader offers to buy the burning properties for a pittance before they will lift a bucket.'),
@@ -326,7 +326,7 @@ export const EVENTS: Record<string, EventDef> = {
   },
   client_in_trouble: {
     id: 'client_in_trouble', image: '🤝', title: () => 'A Client in Trouble',
-    weight: (s) => (s.player.clients > 10 && s.player.inRome ? 3 : 0), cooldown: 10,
+    weight: (s) => (s.player.clients > 10 && s.player.inRome ? 3 : 0), cooldown: 20,
     text: (_s, c) => { const [n, trade, crime] = CLIENT_TROUBLE[Number(c.v ?? 0) % CLIENT_TROUBLE.length]; return `One of your clients, ${trade} named ${n}, ${crime}. His family begs you to speak for him. A patron who abandons his clients soon has none.`; },
     options: [
       { label: 'Defend him in court.', hint: (s) => odds(s, 'oratory', 7), effect: (s, c) => fx.roll(s, fx.checkChance(s, 'oratory', 7)) ? `${CLIENT_TROUBLE[Number(c.v ?? 0) % CLIENT_TROUBLE.length][0]} walks free. The story spreads through the neighbourhood. ${fx.join(fx.clients(s, 6), fx.influence(s, 2), fx.popularity(s, 2))}` : `${CLIENT_TROUBLE[Number(c.v ?? 0) % CLIENT_TROUBLE.length][0]} is flogged and fined. At least you tried. ${fx.clients(s, 1)}` },
@@ -336,7 +336,7 @@ export const EVENTS: Record<string, EventDef> = {
   },
   omen: {
     id: 'omen', image: '⚡', title: () => 'An Omen',
-    weight: () => 2, cooldown: 14,
+    weight: () => 2, cooldown: 24,
     text: (s) => [
       'Lightning strikes the roof of your house during the night. By morning the whole street is whispering. What does it mean?',
       `A swarm of bees settles on ${houseHasMasks(s) ? 'the statue of your ancestor in the atrium' : 'the lintel of your door'}. The household slaves will not go near it. What does it mean?`,
@@ -352,7 +352,7 @@ export const EVENTS: Record<string, EventDef> = {
   },
   street_gang: {
     id: 'street_gang', image: '🗡', title: () => 'Thugs in the Street',
-    weight: (s) => (s.player.inRome ? 1 + s.world.plebUnrest / 30 : 0), cooldown: 12,
+    weight: (s) => (s.player.inRome ? 1 + s.world.plebUnrest / 30 : 0), cooldown: 30,
     text: (s) => `${vary(s, ['Walking home after dark, you are surrounded by a gang of club-wielding toughs.', 'In an alley of the Subura your torch-bearer drops his torch and runs. Five men with cudgels step out of a doorway.', 'Coming back from a dinner on the Esquiline, you find the street blocked by a knot of men with clubs and no smiles.', 'At the crossroads shrine a gang lounges on the steps. They stand up as you pass.'])} "A toll for passage, ${houseHasMasks(s) || player(s).senator ? 'noble sir' : 'friend'}."`,
     options: [
       { label: 'Fight your way through.', hint: (s) => odds(s, 'martial', 8), effect: (s) => fx.roll(s, fx.checkChance(s, 'martial', 8)) ? `You break one man's nose and the rest scatter. The tale does you no harm. ${fx.join(fx.popularity(s, 2), fx.dignitas(s, 1))}` : `You are beaten and robbed. ${fx.join(fx.health(s, -18), fx.money(s, -300))}` },
@@ -379,7 +379,7 @@ export const EVENTS: Record<string, EventDef> = {
   },
   merchant_venture: {
     id: 'merchant_venture', image: '⛵', title: () => 'A Merchant’s Proposal',
-    weight: (s) => (s.player.money > 12000 ? 2 : 0), cooldown: 12,
+    weight: (s) => (s.player.money > 12000 ? 2 : 0), cooldown: 24,
     text: (s) => `A freedman merchant seeks a silent partner: ${cargo(s).what}. He needs 10,000 denarii.`,
     options: [
       { label: 'Invest.', hint: () => '−10,000 now; 60%: +22,000', effect: (s) => { fx.money(s, -10000); if (rand(s) < 0.6) { fx.money(s, 22000); return `The ship returns heavy with silver. +22,000 denarii (net +12,000).`; } return `The ship is lost ${cargo(s).wreck}. Your 10,000 denarii lie at the bottom of the sea.`; } },
@@ -429,7 +429,7 @@ export const EVENTS: Record<string, EventDef> = {
   },
   dinner_invitation: {
     id: 'dinner_invitation', image: '🍷', title: (s, c) => `An Invitation from the ${s.families[String(c.fam)] ? gentes(s.families[String(c.fam)].nomen) : 'nobles'}`,
-    weight: (s) => (s.player.inRome ? 2.5 : 0), cooldown: 6,
+    weight: (s) => (s.player.inRome ? 2.5 : 0), cooldown: 10,
     text: (s, c) => {
       const f = s.families[String(c.fam)];
       const host = f.headId ? shortName(s.people[f.headId]) : 'The head of the house';
@@ -497,7 +497,7 @@ export const EVENTS: Record<string, EventDef> = {
   },
   veterans: {
     id: 'veterans', image: '🛡', title: () => 'The Old Soldiers',
-    weight: (s) => (s.player.inRome ? 1.2 : 0), cooldown: 20,
+    weight: (s) => (s.player.inRome ? 1.2 : 0), cooldown: 40,
     text: (s) => (s.year < -100 ? 'A delegation of grizzled veterans who fought in Spain stops you in the Forum. They came home to find their farms sold for debt. "We gave Rome everything. What does Rome give us?"'
       : s.year < 6 ? 'A knot of old soldiers stops you in the Forum. Their general promised them land when they enlisted; the Senate will not vote it, and they have been sleeping in the porticoes for a month. "We gave Rome everything. What does Rome give us?"'
       : 'A delegation of veterans stops you in the Forum. Kept under the standards years past their twenty, they were discharged at last with a plot of marsh on the frontier and a bounty that has not been paid. "We gave Rome everything. What does Rome give us?"'),
@@ -536,7 +536,7 @@ export const EVENTS: Record<string, EventDef> = {
   },
   rival_smear: {
     id: 'rival_smear', image: '🐍', title: (s, c) => `Slander from the ${gentes(s.families[String(c.fam)]?.nomen ?? '')}`,
-    weight: (s) => (Object.values(s.families).some((f) => f.relation < -30) ? 3 : 0), cooldown: 10,
+    weight: (s) => (Object.values(s.families).some((f) => f.relation < -30) ? 3 : 0), cooldown: 24,
     text: (s, c) => `Graffiti appears all over the Forum: crude verses about your family, your morals and your ancestry. Everyone knows the ${gentes(s.families[String(c.fam)].nomen)} paid for them.`,
     options: [
       { label: 'Answer with wit from the Rostra.', hint: (s) => odds(s, 'oratory', 9), effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 9)) ? `Your retort is funnier, and it sticks. ${fx.join(fx.popularity(s, 4), fx.dignitas(s, 2))}` : `You only draw more attention to it. ${fx.popularity(s, -5)}`) },

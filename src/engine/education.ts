@@ -59,10 +59,10 @@ export function attendBlocked(s: GameState): string | null {
 }
 
 const LESSONS: Record<number, string[]> = {
-  0: ['You copy the alphabet on a wax tablet until your fingers ache.', 'The schoolmaster\'s cane teaches you to reckon on the abacus.', 'You read your first line of the Twelve Tables aloud, haltingly.'],
-  1: ['You construe a hundred lines of the Iliad.', 'Your grammarian makes you parse Ennius until you dream in dactyls.', 'You learn which Greek words a Roman may decently use.'],
-  2: ['You declaim for the defence of a man who killed his tyrant father.', 'The rhetor tears your peroration apart, rightly.', 'You argue both sides of "Should Hannibal have marched on Rome?"'],
-  3: ['A month of hard study.', 'You fill a notebook with what your teacher says.', 'The work is long, and you are getting better at it.'],
+  0: ['You copy the alphabet on a wax tablet until your fingers ache.', 'The schoolmaster\'s cane teaches you to reckon on the abacus.', 'You read your first line of the Twelve Tables aloud, haltingly.', 'You learn to write numbers in tallies and fractions, the way a steward will need them.', 'The whole school chants the Twelve Tables, and you know the first table by heart.', 'You copy a maxim of Appius Claudius twenty times: every man is the maker of his own fortune.'],
+  1: ['You construe a hundred lines of the Iliad.', 'Your grammarian makes you parse Ennius until you dream in dactyls.', 'You learn which Greek words a Roman may decently use.', 'You read Livius Andronicus\' Odyssey, and your teacher says it is worse than Homer.', 'You learn the figures of speech by name: anaphora, chiasmus, the rhetorical question.', 'Your grammarian corrects your accent, and then your grammar, and then your accent again.'],
+  2: ['You declaim for the defence of a man who killed his tyrant father.', 'The rhetor tears your peroration apart, rightly.', 'You argue both sides of "Should Hannibal have marched on Rome?"', 'You learn to hold an audience with a pause, and to lose it with a long one.', 'You argue for a son disinherited for refusing to marry: the class votes for you.', 'A month on gesture: where to put the left hand, how far to walk, when to touch the toga.', 'You prepare a speech for the prosecution of a pirate who was also a prince.', 'Your rhetor makes you speak with the noise of the Forum outside the window.'],
+  3: ['A month of hard study.', 'You fill a notebook with what your teacher says.', 'The work is long, and you are getting better at it.', 'Your teacher sets you a problem and lets you find the answer yourself.', 'You copy out a master\'s notes, and begin to see how he thinks.', 'A month of reading: some of it sticks.'],
 };
 
 export function attend(s: GameState): string {

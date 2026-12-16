@@ -204,7 +204,7 @@ function MatchModal({ s, forId, onClose, spend }: { s: GameState; forId: string;
               <td class="small">{factionName(s, s.families[m.person.familyId].faction)}</td>
               <td>{m.dowry ? fmtMoney(m.dowry) : '—'}</td>
               <td class="small">{STAT_KEYS.filter((k) => stat(m.person, k) >= 7).map((k) => STAT_NAMES[k]).join(', ') || '—'}</td>
-              <td><span class={`tag ${oddsClass(m.acceptChance)}`}>{pct(m.acceptChance)}</span></td>
+              <td><span class={`tag ${oddsClass(m.acceptChance)}`} data-tip={m.why}>{pct(m.acceptChance)}</span></td>
               <td><button class="btn small primary" disabled={s.player.actionsLeft < 1} onClick={() => {
                 spend();
                 const r = proposeMarriage(s, forId, m.person.id);
