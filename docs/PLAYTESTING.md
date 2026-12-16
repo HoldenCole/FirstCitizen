@@ -1071,3 +1071,103 @@ Progress shows on the character page. Each third of the way brings dignitas +2 a
 - 111 tests pass.
 - `npm run sim` runs with no crashes. Careerist 92/79/46, demagogue 96/96/79, merchant 100/58/42, warlord 92/58/33, random 96/71/33. These match Round 36: bots spend all their actions, so the focus does not touch them.
 - In the browser: the After Cannae scene, the focus bar, a passed year, and the ambition card, with no console errors.
+
+## Round 38: the lesser offices
+
+**The boards of the vigintisexviri** (`engine/boards.ts`). A young man from 18 to 30, not yet quaestor, can "Seek a Lesser Office".
+- Asking costs 3 influence, and you can ask once a year. The odds are shown; they rise with your dignitas, your house's prestige and your influence.
+- A place gives a year on one of four boards, each with its own monthly work on the Actions tab (with odds) and one hard case in the middle of the year:
+  - **Master of the Mint** (*tresvir monetalis*): strike the silver (a stewardship check). The hard case is your coin: your ancestors (house prestige +2), the gods, or a message for the times.
+  - **Keeper of the Prison** (*tresvir capitalis*): the night watch (an intrigue check). The hard case is a great house's freedman with a purse, asking that a condemned slave be silenced early.
+  - **Judge of Freedom** (*decemvir stlitibus iudicandis*): freedom suits (a learning check). The hard case is a stolen girl and a senator's claim.
+  - **Warden of the Streets** (*quattuorvir viis purgandis*): clear the streets (a stewardship check). The hard case is a consular's portico blocking the street.
+- At the end of the year: dignitas +5, and a line in the house chronicle.
+- The board shows on the Career page, and the "Your duty" focus does its work for you.
+
+Priesthoods were already in the game (augur, pontifex, and the rest, through the Gods tab).
+
+## Round 39: a world that pushes back (first pieces)
+
+Three pieces of bucket C, all aimed at the playtesters' "no opposition" complaint.
+
+**A named rival in every race** (`engine/rivalCands.ts`).
+- When you stand for office, the man nearest the line between winning and losing becomes your chief rival. He is named in the log and marked in the race table.
+- Through the spring he campaigns against you, about one month in two:
+  - **A great house endorses him** (+4 to his campaign): call on the house yourself (50% to halve it), or let it go.
+  - **He buys votes** (+6): prosecute him for bribery (a trial next month; win and he is exiled), expose him in the Forum (an oratory check), or outspend him (which raises your own exposure to a bribery charge).
+  - **He tells stories about you**: answer from the Rostra (an oratory check), or keep silent (popularity −2).
+- His campaign shows in his score as its own line, "His campaign against you".
+- "Treat with Your Rival" (influence −10 and a sum, once a year): he may stand down and leave the race. The odds are shown and rise the further behind he is.
+
+**Feuds that take work** (`engine/houses.ts`).
+- Gifts, dinners and calls can bring a house in feud no warmer than −20. The feud no longer ends after four banquets.
+- "Offer Terms of Peace" ends it: a public apology (dignitas −12), a favour (influence −15) or a blood price (10,000 denarii plus 300 per point of the house's prestige).
+- The odds are shown for each, and are better the warmer the house already feels.
+- Refused terms are paid all the same, and you must wait six months to offer again.
+
+**Charges you answer** (`engine/courts.ts`, `engine/rivals.ts`).
+- A rival house whose plan is to prosecute no longer gives up with "He finds no charge that will stick" when you are clean or not yet a senator. He sues you instead, over your father's will and your boundaries.
+- You fight it in the trial scene you already know: plead yourself, hire an advocate, or bribe.
+- Losing a civil suit costs damages (a fifth of your money, at least 5,000) and dignitas −5, never exile.
+- A senator with real exposure (15 or more) still faces extortion or bribery charges.
+
+**The veto and the backlash** (`engine/backlash.ts`, `engine/backlashState.ts`).
+- **The veto.** A bill that some bloc truly hates (stance −0.4 or worse) can draw a tribune's veto when you propose it. The law picker shows the odds: up to 60%, lower with popularity and intrigue. When a tribune vetoes, you can:
+  - let the bill lapse
+  - lean on him (influence −12, odds shown)
+  - buy him (8,000 denarii, 60%, bribery exposure +10)
+  - as a tribune carrying the bill to the Plebeian Council, have the tribes depose him, as Tiberius Gracchus did. The vote then goes ahead, at a heavy price.
+- **The backlash.** A radical law of yours that passes leaves heat behind it, and deposing a tribune adds more. While the heat lasts, trouble comes, and each scene uses up some of the heat:
+  - Stones at your door: arm your clients, bar the doors, or go out and speak.
+  - A dagger in the crowd: a bodyguard, or going about as before (20% stabbed, 4% killed).
+  - Once your office no longer shields you, a charge of public violence. It is stronger if you deposed a tribune or armed your clients.
+
+**Checks:**
+- typecheck passes.
+- New tests:
+  - The boards: seeking a place, a year on each board, every scene.
+  - Civil suits.
+  - Feud terms, and the relation cap.
+  - Rival candidates: the push, every move, prosecution, standing down.
+  - Veto odds, a lapsed bill, heat bringing trouble, every backlash scene.
+- Fixed along the way:
+  - Paullus could die of old age in 216 BC before Cannae was fought, or after Rome won it. Ordinary mortality now spares a man history kills in a battle until the battle is fought; if Rome wins, his clock moves on eight years.
+  - In BC years the first feud of a game could never start: the "months since the last feud" check compared against −99, which is still in the future of a negative month count. Fixed.
+
+## Round 40: people who remember you (bucket D, first pieces)
+
+**Men you have known** (`engine/acquaintances.ts`).
+- Small men you meet along the way are kept by name, at most eight waiting at a time. You meet one about once a year at most, and only in Rome:
+  - a tradesman whose case you won (after a won case)
+  - a poor poet (once you have some standing and money)
+  - an old centurion (once you have served)
+  - an informer from the Treasury (with intrigue 7 or more)
+- How you treat him decides what he does when he comes back, two to seven years later:
+  - The client brings his guild: canvassing +4 if you are standing for office, or clients and popularity.
+  - The poet writes a poem in your honour (dignitas and popularity), or a satire if you turned him away.
+  - The centurion brings his veterans, which also cools any backlash heat, or trains your household (martial +1).
+  - The informer sells you a name, or sells your secrets (bribery exposure +6).
+- The character screen lists them under "Men you have known", with what became of each.
+
+**Lines that wait their turn** (`engine/rng.ts`).
+- Every list of prose lines now remembers, per save, which lines it has given. It serves the unused ones first, and when a list starts over it never repeats the line it just gave.
+- Name lists and short labels are picked as before.
+- The memory is kept for at most 400 lists, and survives a save.
+
+**Kin with ambitions of their own** (`engine/kinAmbitions.ts`).
+- **A son or brother stands for office.** In the spring, a man of your house who is old enough and has the right may ask to stand (at most every other year). You can:
+  - back him with everything: money and influence −8, his odds +25%
+  - lend him your name: influence −3, odds +10%
+  - tell him to wait: his opinion −15
+
+  The odds are shown before you choose. The month after the elections he wins or loses. If he wins he takes a seat among next year's magistrates (never yours), and it goes into your house's history.
+- **A brother who resents you.** When you are head of the house and a brother likes you little, he may ask for his share of your father's estate. You can give him money, find him a place, or refuse. A brother refused who comes to hate you dines with your enemies and talks. You can buy his silence, try to make peace (odds shown; if it fails, bribery exposure +6), or cut him off (bribery exposure +6, dignitas +2).
+- **A wife whose salon acts.** A wife with intrigue 5 or more sometimes acts on her own. She makes a friend of a great house that now expects your vote, or she quarrels with its matron in public. You can stand by her or undo it, and either way it costs you with her or with the house.
+
+**Opinion tips.** Hover any opinion number (in the family lists, the guardian line, the Senate bargains) to see why he feels as he does, as on his character screen.
+
+**Checks:**
+- New tests:
+  - Kin ambitions: a son asks, backing shows odds, a won seat goes to him and never takes yours, a lost race leaves the seats alone, every option of every scene.
+  - Acquaintances: meeting, remembering, coming back once, nothing abroad, every option of every meeting and return.
+  - Line memory: no repeat until every line has had its turn, no line twice running, names untouched.

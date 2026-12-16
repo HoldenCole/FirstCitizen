@@ -9,7 +9,7 @@ import {
 import { DECREES, LAWS } from '../data/laws';
 import { CLAUSES, clausesFor } from '../data/clauses';
 import { monthsFor } from '../data/world';
-import { debtorSenators, kinSenators, player, shortName, yearLabel, rankOf, stat } from '../engine/util';
+import { debtorSenators, kinSenators, player, shortName, yearLabel, rankOf, stat, opinionTip } from '../engine/util';
 import { OFFICES } from '../data/offices';
 import { Magistrates, SenateSeats } from './curia';
 
@@ -157,7 +157,7 @@ export function Senate({ s }: { s: GameState }) {
                           store.commit();
                         }}>
                           <span class="name">{shortName(p)}</span>
-                          <span class="desc">{factionName(s, p.faction)} · opinion of you {p.opinion > 0 ? '+' : ''}{Math.round(p.opinion)}{due ? ' · owes you a favour' : ''}</span>
+                          <span class="desc">{factionName(s, p.faction)} · <span data-tip={opinionTip(p)}>opinion of you {p.opinion > 0 ? '+' : ''}{Math.round(p.opinion)}</span>{due ? ' · owes you a favour' : ''}</span>
                           <span class="meta"><span class={`tag ${oddsClass(ch)}`}>{pct(ch)}</span><span class="tag">~{bargainVotes(s, p)} votes</span><span class="tag">{due ? 'calls in his debt' : 'you will owe him'}</span></span>
                           {blocked && <span class="why">{blocked}</span>}
                         </button>

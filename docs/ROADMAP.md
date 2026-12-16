@@ -152,10 +152,10 @@ You play one man, and the game is the web of people around him: kin, in-laws, fr
 - [x] Smoother play: payoffs shown on actions, the drift of dignitas and popularity explained, labelled vote tallies, a marriage-odds breakdown, a warning before property falls into disrepair, a second click for big purchases, "Repeat last month", and less repetition (bigger text pools, longer cooldowns, feuds that don't repeat a trick)
 - [ ] **Depth, in four buckets (docs/DEPTH.md):**
   - [~] A. Living history: the age's crises as playable chains. *Done (Round 35): the arc engine, the Gracchan crisis of 133–132 in six scenes with its echo in 123, and stances on the character screen. Round 36: Catiline 63–62 (echo in 58), Sulla 88–82, the Ides of March 44–43. Round 37: Hannibal in Italy, 217–216, following the war as it went. Still to come: Gaius Gracchus' own tribunates, the Four Emperors from the inside.*
-  - [~] B. A month that matters. *Done (Round 35): staff postings with their own actions and events, and military tribunes posted with the legions. Round 37: a standing focus, passing quiet years, and ambitions with milestones. Still to come: priesthoods and the lesser offices.*
+  - [x] B. A month that matters. *Done (Round 35): staff postings with their own actions and events, and military tribunes posted with the legions. Round 37: a standing focus, passing quiet years, and ambitions with milestones. Round 38: the lesser offices, the boards of the vigintisexviri.*
   - [x] The look of big moments: crisis scenes with their own head, and a quieter everyday screen (Round 35)
-  - [ ] C. A world that pushes back: named rival candidates, the veto and backlash, charges you answer, feuds that take work, a money curve that bends
-  - [ ] D. People and memory: opinion breakdowns, recurring named people, kin with ambitions, a per-save memory of lines
+  - [~] C. A world that pushes back. *Round 39: named rival candidates who campaign against you, feuds that only terms can end, civil suits for clean men, a tribune's veto on hated bills, and the backlash after them. Still to come: the money curve, which waits on tuning.*
+  - [x] D. People and memory: opinion breakdowns and tips, recurring named people, kin with ambitions, a per-save memory of lines (Round 40)
 
 ## Phase 6 — Polish and replayability
 - [x] Honours of the house (17 achievements)

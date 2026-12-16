@@ -95,10 +95,15 @@ const EV: Record<string, EventDef> = {
         let out = '';
         if (plan === 'consulship') { s.flags[`rivalConsul_${head.id}`] = s.year; head.dignitas += 40; out = `${shortName(head)} gains +12 at the next consular election (dignitas +40)`; }
         else if (plan === 'prosecution') {
-          if (!s.player.trial && player(s).senator) {
+          const risk = Math.max(s.player.repetundaeRisk, s.player.bribeRisk);
+          if (!s.player.trial && player(s).senator && risk >= 15) {
             const charge = s.player.repetundaeRisk > s.player.bribeRisk ? 'repetundae' : 'ambitus';
-            scheduleTrial(s, { charge, prosecutorId: head.id, defendantId: s.playerId, playerRole: 'defendant', strength: clamp(35 + Math.max(s.player.repetundaeRisk, s.player.bribeRisk) / 2, 20, 90) });
+            scheduleTrial(s, { charge, prosecutorId: head.id, defendantId: s.playerId, playerRole: 'defendant', strength: clamp(35 + risk / 2, 20, 90) });
             out = `You are charged with ${charge === 'repetundae' ? 'extortion' : 'electoral bribery'}. The trial is next month (Actions → Law to prepare)`;
+          } else if (!s.player.trial && !player(s).exiled) {
+            // a clean man is sued instead: no exile, but damages, and the whole Forum watching
+            scheduleTrial(s, { charge: 'civil', prosecutorId: head.id, defendantId: s.playerId, playerRole: 'defendant', strength: 45 });
+            out = 'Finding no crime, he sues you instead, over your father\'s will and the boundaries of your land. The hearing is next month (Actions → Law to prepare): if you lose, you pay damages';
           } else out = 'He finds no charge that will stick, this time. Influence −6' + (s.player.influence -= 6, '');
         } else if (plan === 'marriage') {
           // a house your own wife was born into is bound to you by more than an alliance: they will not be turned

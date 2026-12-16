@@ -1,0 +1,158 @@
+// Recurring named people. Small men you meet along the way (a client whose case you won, a poet you
+// paid, a centurion you drank with, an informer) are kept by name, and come back years later with a
+// favour, a request or a betrayal. They are light records, not full persons, so saves stay small.
+import type { GameState } from './types';
+import { EVENTS, type EventDef } from './events';
+import { absMonth } from './courts';
+import { PRAENOMINA_M } from '../data/names';
+import { chance, pick, randInt } from './rng';
+import { player, stat, yearLabel } from './util';
+import * as fx from './effects';
+
+export type AcqKind = 'client' | 'poet' | 'centurion' | 'informer';
+
+export interface Acquaintance {
+  id: string;
+  name: string;
+  kind: AcqKind;
+  /** the year you met */
+  met: number;
+  /** how you met, in a phrase: "whose case you won" */
+  how: string;
+  /** what he owes you: above 0 a friend, 0 or below a risk */
+  owed: number;
+  /** the absolute month he comes back */
+  due: number;
+  /** what became of him, once he has come back */
+  after?: string;
+}
+
+const NOMINA = ['Sextius', 'Vettius', 'Otacilius', 'Mamilius', 'Plaetorius', 'Saufeius', 'Tettius', 'Numisius', 'Afranius', 'Lartius', 'Ovinius', 'Rubrius'];
+const TRADES = ['fuller', 'baker', 'shipwright', 'dyer', 'wine-seller', 'lamp-maker', 'tanner', 'goldsmith'];
+const MAX_KNOWN = 8;
+const MEET_GAP = 14;
+
+const list = (s: GameState) => (s.player.acquaintances ??= []);
+const waiting = (s: GameState) => list(s).filter((a) => !a.after);
+const freshName = (s: GameState) => `${pick(s, PRAENOMINA_M.slice(0, 8))} ${pick(s, NOMINA)}`;
+
+function meet(s: GameState, kind: AcqKind, how: string, owed: number, name?: string): Acquaintance {
+  const a: Acquaintance = { id: `a${s.stats.monthsPlayed}_${list(s).length}`, name: name ?? freshName(s), kind, met: s.year, how, owed, due: absMonth(s) + randInt(s, 24, 84) };
+  list(s).push(a);
+  if (list(s).length > 24) list(s).splice(0, list(s).length - 24);
+  return a;
+}
+
+/** Called each month: now and then a meeting worth remembering; and old acquaintances come back when due. */
+export function acquaintancesMonthly(s: GameState): void {
+  const pc = player(s);
+  if (s.gameOver || !pc.alive || s.pending.length) return;
+  const now = absMonth(s);
+  // one comes back
+  const back = waiting(s).find((a) => a.due <= now);
+  if (back && s.player.inRome && !pc.exiled) {
+    s.pending.push({ eventId: `acq_back_${back.kind}`, ctx: { acq: back.id } });
+    return;
+  }
+  // a new meeting, now and then
+  if (waiting(s).length >= MAX_KNOWN || (s.flags.acqMet !== undefined && now - s.flags.acqMet < MEET_GAP) || !s.player.inRome || pc.exiled || !chance(s, 0.12)) return;
+  const kinds: AcqKind[] = [];
+  if ((s.flags.casesWon ?? 0) > (s.flags.acqCases ?? 0)) kinds.push('client', 'client');
+  if (pc.dignitas >= 25 && s.player.money >= 5000) kinds.push('poet');
+  if (s.flags.veteran || pc.offices.some((o) => o.office === 'military_tribune') || s.player.decorations?.length) kinds.push('centurion');
+  if (stat(pc, 'intrigue') >= 7) kinds.push('informer');
+  if (!kinds.length) return;
+  s.flags.acqMet = now;
+  s.flags.acqCases = s.flags.casesWon ?? 0;
+  s.pending.push({ eventId: `acq_meet_${pick(s, kinds)}`, ctx: { name: freshName(s), trade: pick(s, TRADES) } });
+}
+
+const who = (s: GameState, c: Record<string, string | number>) => list(s).find((a) => a.id === String(c.acq));
+const since = (s: GameState, a: Acquaintance) => `${a.met === s.year ? 'this year' : `back in ${yearLabel(a.met)}`}`;
+const close = (s: GameState, c: Record<string, string | number>, what: string) => { const a = who(s, c); if (a) a.after = what; };
+
+const MEET: Record<string, EventDef> = {
+  acq_meet_client: {
+    id: 'acq_meet_client', image: '🧺', title: (_s, c) => `${c.name} the ${c.trade}`,
+    text: (_s, c) => `A ${c.trade} named ${c.name} is waiting at your door with a basket of figs and his whole family. You won his case in the courts: a neighbour had sued him over a party wall, and would have ruined him. He wants to thank you, and he wants you to know that he does not forget.`,
+    options: [
+      { label: 'Take him into your clientela.', hint: () => 'Clients +1; he will remember', effect: (s, c) => { meet(s, 'client', `the ${c.trade} whose case you won`, 2, String(c.name)); return fx.join(`${c.name} will greet you every morning from now on`, fx.clients(s, 1)); } },
+      { label: 'Thank him, and send him home.', hint: () => 'No change', effect: (s, c) => { meet(s, 'client', `the ${c.trade} whose case you won`, 1, String(c.name)); return 'He goes away happy all the same.'; } },
+    ],
+  },
+  acq_meet_poet: {
+    id: 'acq_meet_poet', image: '📜', title: (_s, c) => `A Poet Named ${c.name}`,
+    text: (_s, c) => `A thin young man from the hill towns, ${c.name}, has been reading his verses in the bookshops of the Argiletum. They are rough, and very good. Your freedman says he has no patron and owes money to three landlords.`,
+    options: [
+      { label: 'Become his patron.', hint: () => '−1,500 denarii; popularity +1; poets remember who fed them', effect: (s, c) => { meet(s, 'poet', 'the poet whose debts you paid', 2, String(c.name)); return fx.join(`${c.name} dedicates his next book to you before it is even written`, fx.money(s, -1500), fx.popularity(s, 1)); } },
+      { label: 'Not now.', hint: () => 'He will remember that too', effect: (s, c) => { meet(s, 'poet', 'the poet you turned away', -1, String(c.name)); return 'He bows, and goes, and does not look back.'; } },
+    ],
+  },
+  acq_meet_centurion: {
+    id: 'acq_meet_centurion', image: '🛡', title: (_s, c) => `Centurion ${c.name}`,
+    text: (_s, c) => `In a wine-shop by the Porta Capena a scarred centurion, ${c.name}, recognises you from the legion. He has his discharge and a plot of land promised in Campania, but no money to stock it.`,
+    options: [
+      { label: 'Lend him the money.', hint: () => '−1,000 denarii; he will owe you', effect: (s, c) => { meet(s, 'centurion', 'the centurion whose farm you stocked', 2, String(c.name)); return fx.join(`${c.name} grips your arm and says nothing, which from him is a speech`, fx.money(s, -1000)); } },
+      { label: 'Buy him a drink, and talk of old campaigns.', hint: () => 'Stress −3', effect: (s, c) => { meet(s, 'centurion', 'the centurion you drank with', 1, String(c.name)); return fx.join('Three jugs, and every battle refought on the tabletop', fx.stress(s, -3)); } },
+    ],
+  },
+  acq_meet_informer: {
+    id: 'acq_meet_informer', image: '👁', title: (_s, c) => `${c.name}, Who Hears Things`,
+    text: (_s, c) => `A freedman called ${c.name}, a clerk in the Treasury, sells what he hears. He offers you a sample: who dined with whom last night, and what they said about you. It is accurate.`,
+    options: [
+      { label: 'Put him on a retainer.', hint: () => '−500 denarii; influence +2. Men who sell secrets sell them to anyone', effect: (s, c) => { meet(s, 'informer', 'the Treasury clerk who sells secrets', 0, String(c.name)); return fx.join('He will send word when he hears anything', fx.money(s, -500), fx.influence(s, 2)); } },
+      { label: 'Send him away.', hint: () => 'No change', effect: (s, c) => { meet(s, 'informer', 'the informer you sent away', -1, String(c.name)); return 'He shrugs. There are other buyers.'; } },
+    ],
+  },
+};
+
+const BACK: Record<string, EventDef> = {
+  acq_back_client: {
+    id: 'acq_back_client', image: '🧺', title: (s, c) => `${who(s, c)?.name ?? 'An Old Client'} Remembers`,
+    valid: (s, c) => !!who(s, c),
+    text: (s, c) => { const a = who(s, c)!; return `${a.name}, ${a.how} ${since(s, a)}, is head of his guild now. ${s.player.candidacy ? 'He has heard you are standing for office.' : 'He has heard you have enemies.'} He comes with twenty men of his trade behind him.`; },
+    options: [{ label: 'Welcome them.', hint: (s) => (s.player.candidacy ? 'Your canvassing +4' : 'Clients +4, popularity +2'), effect: (s, c) => {
+      close(s, c, 'brought his guild to your side');
+      if (s.player.candidacy) { s.player.candidacy.effort += 4; return 'His guild walks the Forum for you every morning until the election. (Canvassing +4)'; }
+      return fx.join('Twenty new faces at your morning door', fx.clients(s, 4), fx.popularity(s, 2));
+    } }],
+  },
+  acq_back_poet: {
+    id: 'acq_back_poet', image: '📜', title: (s, c) => `The Verses of ${who(s, c)?.name ?? 'a Poet'}`,
+    valid: (s, c) => !!who(s, c),
+    text: (s, c) => { const a = who(s, c)!; return a.owed > 0
+      ? `${a.name}, ${a.how} ${since(s, a)}, is the most talked-about poet in Rome. His new book opens with a poem to you, and the whole city is reciting it.`
+      : `${a.name}, ${a.how} ${since(s, a)}, has found a patron among your enemies. His new book has a poem about you in it, and it is very funny.`; },
+    options: [{ label: 'Read it.', hint: (s, c) => ((who(s, c)?.owed ?? 0) > 0 ? 'Dignitas +4, popularity +3' : 'Dignitas −3, popularity −2'), effect: (s, c) => {
+      const good = (who(s, c)?.owed ?? 0) > 0;
+      close(s, c, good ? 'wrote a poem in your honour' : 'wrote a satire on you');
+      return good ? fx.join('Your name will outlive you in his lines', fx.dignitas(s, 4), fx.popularity(s, 3)) : fx.join('The boys in the street sing it as you pass', fx.dignitas(s, -3), fx.popularity(s, -2));
+    } }],
+  },
+  acq_back_centurion: {
+    id: 'acq_back_centurion', image: '🛡', title: (s, c) => `${who(s, c)?.name ?? 'An Old Soldier'} Comes to Rome`,
+    valid: (s, c) => !!who(s, c),
+    text: (s, c) => { const a = who(s, c)!; return `${a.name}, ${a.how} ${since(s, a)}, comes up from Campania with a dozen veterans from the colony. ${a.owed > 1 ? 'He has repaid every coin, and brought the interest in kind: men.' : 'They have heard you might need friends.'}`; },
+    options: [
+      { label: 'Take them into your following.', hint: () => 'Clients +6; your house is safer in a riot', effect: (s, c) => { close(s, c, 'brought his veterans to your door'); s.flags.backlashHeat = Math.max(0, (s.flags.backlashHeat ?? 0) - 4); return fx.join('Twelve hard men who know how to stand in a line', fx.clients(s, 6)); } },
+      { label: 'Ask him to train your sons.', hint: () => 'Martial +1', effect: (s, c) => { close(s, c, 'taught your household the sword'); return fx.join('A winter of drill in your courtyard', fx.improve(s, 'martial')); } },
+    ],
+  },
+  acq_back_informer: {
+    id: 'acq_back_informer', image: '👁', title: (s, c) => `${who(s, c)?.name ?? 'The Informer'} Again`,
+    valid: (s, c) => !!who(s, c),
+    text: (s, c) => { const a = who(s, c)!; return a.owed >= 0
+      ? `${a.name}, ${a.how} ${since(s, a)}, sends a note by a slave boy: there is a man going round the houses of your enemies with a list of your debts and your dinners. For another purse he will tell you the name.`
+      : `${a.name}, ${a.how} ${since(s, a)}, has found buyers who pay better. Your steward hears that your accounts have been copied and are being read aloud in a house on the Palatine.`; },
+    options: [
+      { label: 'Pay him.', hint: () => '−1,000 denarii; stress −4, influence +4', effect: (s, c) => { close(s, c, 'sold you a name'); return fx.join('The name is one you know. Now you know what he is doing', fx.money(s, -1000), fx.stress(s, -4), fx.influence(s, 4)); } },
+      { label: 'Have nothing to do with him.', hint: () => 'Bribery exposure +6, influence −3', effect: (s, c) => { close(s, c, 'sold your secrets'); s.player.bribeRisk += 6; return fx.join('What he has goes to someone else', 'Bribery exposure +6', fx.influence(s, -3)); } },
+    ],
+  },
+};
+Object.assign(EVENTS, MEET, BACK);
+
+/** For the character page: everyone remembered, newest first. */
+export function acquaintanceLines(s: GameState): string[] {
+  return [...list(s)].reverse().map((a) => `${a.name}, ${a.how} (${yearLabel(a.met)})${a.after ? `: ${a.after}` : ''}`);
+}

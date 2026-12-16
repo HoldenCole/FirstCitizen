@@ -29,6 +29,7 @@ import { isWard, TOGA_AGE } from '../engine/childState';
 import { isProdigy, studied } from '../engine/education';
 import { COURSES } from '../data/schools';
 import { FocusBar } from './focus';
+import { BOARD_BY_ID } from '../engine/boards';
 import { MAX_FRIENDS } from '../engine/childhood';
 
 // ————————————————— Overview —————————————————
@@ -377,6 +378,12 @@ export function Career({ s }: { s: GameState }) {
     <div>
       <Section title="The Course of Honours" latin="Cursus Honorum" />
       <ImperialService s={s} />
+      {s.player.board && BOARD_BY_ID[s.player.board.id] && (
+        <div class="card">
+          <h3>{BOARD_BY_ID[s.player.board.id].name} <span class="latin">{BOARD_BY_ID[s.player.board.id].latin}</span></h3>
+          <p class="small">{BOARD_BY_ID[s.player.board.id].desc} Your year on the board ends in {Math.max(1, s.player.board.until - (s.year * 12 + s.month))} month{s.player.board.until - (s.year * 12 + s.month) === 1 ? '' : 's'}: its own work is on the Actions tab, and dignitas +5 waits at the end.</p>
+        </div>
+      )}
       <div class="grid2">
         <div class="card">
           <h3>Social Rank</h3>
@@ -443,6 +450,7 @@ export function Career({ s }: { s: GameState }) {
 function ElectionRace({ s, office }: { s: GameState; office: string }) {
   const cand = s.player.candidacy!;
   const race = projectRace(s, office);
+  const rivalId = s.player.candidacy?.office === office && !s.player.candidacy.rival?.withdrawn ? s.player.candidacy.rival?.id : undefined;
   const seats = seatsFor(s, office);
   const sc = candidateScore(s, player(s), office);
   const wc = winChance(s, office);
@@ -463,7 +471,7 @@ function ElectionRace({ s, office }: { s: GameState; office: string }) {
         <summary class="small">Projected field ({race.length} candidates)</summary>
         <table>
           <tbody>
-            {race.map((r, i) => <tr key={r.id} class={r.isPlayer ? 'me' : i < seats ? 'win' : ''}><td>{i + 1}.</td><td>{r.name}</td><td>{r.score}</td></tr>)}
+            {race.map((r, i) => <tr key={r.id} class={r.isPlayer ? 'me' : i < seats ? 'win' : ''}><td>{i + 1}.</td><td>{r.name}{r.id === rivalId ? <span class="tag red" data-tip={`Your chief rival: his own campaign has added ${s.player.candidacy?.rival?.push ?? 0} to his score. Answer his moves, prosecute him if he buys votes, or treat with him (Actions → Politics).`} style={{ marginLeft: 6 }}>rival</span> : null}</td><td>{r.score}</td></tr>)}
           </tbody>
         </table>
         <p class="small muted">Rivals' strength is estimated; on the day, fortune adds or subtracts several points.</p>

@@ -1,4 +1,5 @@
 import { electionReligion } from './religionState';
+import { rivalPush, rivalWithdrawn } from './rivalCandState';
 import { kinElectionParts } from './kinState';
 import { decisionElectionParts, isPatrician } from './decisionState';
 import type { GameState, Person } from './types';
@@ -162,6 +163,8 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     parts.push(['Family clients', Math.round(Math.min(16, Math.sqrt(Math.max(0, fam.prestige)) * 1.6 + fam.wealth / 300_000))]);
     // the praetorship opens the road to the consulship: its candidates spent and borrowed to win it
     if (office === 'praetor') parts.push(['Largesse and friends', Math.round(7 + p.ambition * 10)]);
+    const rp = rivalPush(s, p);
+    if (rp) parts.push(['His campaign against you', rp]);
     const rc = rivalCanvass(s, p, office);
     if (rc) parts.push([`Two years of canvassing by his house, against you`, rc]);
     if (fated(p, office, s.year)) parts.push([`${figureOf(p)!.cognomen ?? p.nomen}'s fame: his name is on every lip`, 10]);
@@ -195,7 +198,7 @@ function eligibleFame(s: GameState): Person[] {
 function npcCandidates(s: GameState, office: string, year: number, opts: { fill?: boolean } = {}): Person[] {
   const seats = seatsFor(s, office);
   const eligible = Object.values(s.people).filter(
-    (p) => p.id !== s.playerId && !s.families[p.familyId].isPlayer && p.gender === 'm' && p.alive && eligibility(s, p, office, year).ok,
+    (p) => p.id !== s.playerId && !s.families[p.familyId].isPlayer && p.gender === 'm' && p.alive && !rivalWithdrawn(s, p.id) && eligibility(s, p, office, year).ok,
   );
   // ambition-weighted selection; ensure competition
   const wanted = Math.max(seats + (seats <= 2 ? 4 : 2), Math.round(seats * 1.5));
@@ -204,7 +207,7 @@ function npcCandidates(s: GameState, office: string, year: number, opts: { fill?
   // consul at 31 without the praetorship; Marius held it five years running). They wait for it otherwise.
   const out: Person[] = eligibleFame(s).filter(
     (p) => p.alive && !p.exiled && p.id !== s.playerId && !s.families[p.familyId].isPlayer && fated(p, office, year)
-      && !(office === 'tribune_plebs' && s.families[p.familyId].patrician) && !(office === 'censor' && !censorElectionYear(s, year)),
+      && !rivalWithdrawn(s, p.id) && !(office === 'tribune_plebs' && s.families[p.familyId].patrician) && !(office === 'censor' && !censorElectionYear(s, year)),
   );
   const electedAlready = new Set(Object.values(s.electedNext ?? {}).flat());
   for (const p of out.splice(0)) if (!electedAlready.has(p.id)) out.push(p);
@@ -274,9 +277,9 @@ export function projectRace(s: GameState, office: string): { name: string; score
   const seats = seatsFor(s, office);
   const wanted = Math.max(seats + (seats <= 2 ? 4 : 2), Math.round(seats * 1.5));
   // the same men npcCandidates would field: famous men only for their fated offices, no ex-magistrates as military tribunes
-  const fame = eligibleFame(s).filter((p) => p.alive && !p.exiled && p.id !== s.playerId && !s.families[p.familyId].isPlayer && fated(p, office, year));
+  const fame = eligibleFame(s).filter((p) => p.alive && !p.exiled && p.id !== s.playerId && !rivalWithdrawn(s, p.id) && !s.families[p.familyId].isPlayer && fated(p, office, year));
   const ids = [...fame, ...Object.values(s.people)
-      .filter((p) => p.id !== s.playerId && !s.families[p.familyId].isPlayer && p.gender === 'm' && p.alive && !p.hist && !fame.includes(p)
+      .filter((p) => p.id !== s.playerId && !s.families[p.familyId].isPlayer && p.gender === 'm' && p.alive && !p.hist && !fame.includes(p) && !rivalWithdrawn(s, p.id)
         && !(office === 'military_tribune' && p.offices.some((o) => o.office !== 'military_tribune')) && eligibility(s, p, office, year).ok)
       .sort((a, b) => b.ambition * 2 + b.dignitas / 300 - (a.ambition * 2 + a.dignitas / 300))]
       .slice(0, wanted)

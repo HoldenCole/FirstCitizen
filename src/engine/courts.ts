@@ -9,6 +9,7 @@ export const CHARGES: Record<string, { name: string; latin: string; desc: string
   maiestas: { name: 'Treason', latin: 'de maiestate', desc: 'Diminishing the majesty of the Roman people.' },
   vis: { name: 'Public violence', latin: 'de vi', desc: 'Armed disorder in the city.' },
   peculatus: { name: 'Embezzlement', latin: 'de peculatu', desc: 'Theft of public funds.' },
+  civil: { name: 'A civil suit', latin: 'in a civil suit, over your father\'s will and the boundaries of your land', desc: 'A suit over money, land or an inheritance: no exile, but damages.' },
 };
 
 export function absMonth(s: GameState): number {
@@ -86,8 +87,17 @@ export function resolveTrial(s: GameState, approach: 'self' | 'advocate' | 'brib
       }
       if (t.charge === 'repetundae') s.player.repetundaeRisk = 0;
       if (t.charge === 'ambitus') s.player.bribeRisk = 0;
-      log(s, `Acquitted of ${CHARGES[t.charge].name.toLowerCase()}! The jury's verdict: absolvo.`, 'good');
+      log(s, t.charge === 'civil' ? 'You win the civil suit: the judges find for you.' : `Acquitted of ${CHARGES[t.charge].name.toLowerCase()}! The jury's verdict: absolvo.`, 'good');
       return { won, text: `The jury votes to acquit. ${opp ? shortName(opp) + ' leaves the court humiliated.' : ''}` };
+    }
+    if (t.charge === 'civil') {
+      const damages = Math.max(5_000, Math.round(Math.max(0, s.player.money) * 0.2));
+      s.player.money -= damages;
+      pc.dignitas = Math.max(0, pc.dignitas - 5);
+      if (opp) addOpinion(opp, 5, 'He won his suit against you');
+      const txt = `The judges find against you. You pay ${damages.toLocaleString()} denarii in damages, and the Forum enjoys it (dignitas −5).`;
+      log(s, txt, 'bad');
+      return { won, text: txt };
     }
     const years = t.charge === 'maiestas' ? 8 : 3;
     const txt = exilePlayer(s, years);
