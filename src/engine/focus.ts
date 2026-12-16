@@ -1,0 +1,55 @@
+// A standing focus: the routine of a season, run for you. Whatever actions you leave unused at the
+// end of a month go to your focus (the courts, your clients, your studies…), exactly as if you had
+// clicked them, so the numbers are the same and the clicks are kept for real choices.
+import type { GameState } from './types';
+import { ACTIONS, actionBlocked, actionShown, performAction } from './actions';
+
+export interface FocusDef {
+  id: string;
+  name: string;
+  desc: string;
+  /** actions tried in order; the first open one (needing no choice of target) is taken */
+  actions: string[];
+}
+
+export const FOCI: FocusDef[] = [
+  { id: 'courts', name: 'The courts', desc: 'Plead cases: fees, clients and a name in the Forum.', actions: ['plead_case'] },
+  { id: 'clients', name: 'Your clients', desc: 'Take on clients: they greet you each morning, and vote as you ask.', actions: ['patronage'] },
+  { id: 'calling', name: 'Your calling', desc: 'Work at your trade or profession.', actions: ['practise_calling'] },
+  { id: 'study', name: 'Study', desc: 'Your course if you have one; otherwise rhetoric, then philosophy.', actions: ['attend_course', 'study_rhetoric', 'study_philosophy'] },
+  { id: 'arms', name: 'Arms', desc: 'Train on the Campus Martius.', actions: ['train_arms'] },
+  { id: 'forum', name: 'The Forum', desc: 'Speak from the Rostra. Wins popularity, if it goes well.', actions: ['speech_rostra'] },
+  { id: 'estates', name: 'Your estates', desc: 'Manage your affairs, and rest when you need it.', actions: ['manage_estates', 'rest'] },
+  { id: 'duty', name: 'Your duty', desc: 'The work of whatever post you hold: the province, the treasury, the courts, the legions.', actions: ['govern', 'court_provincials', 'audit_treasury', 'grain_supply', 'hold_court', 'serve_legions', 'manage_estates'] },
+];
+export const FOCUS_BY_ID: Record<string, FocusDef> = Object.fromEntries(FOCI.map((f) => [f.id, f]));
+
+/** The action the focus would take now, if any. Rest is taken only when stress or health call for it. */
+export function focusAction(s: GameState, focusId: string): string | undefined {
+  const f = FOCUS_BY_ID[focusId];
+  if (!f) return undefined;
+  for (const id of f.actions) {
+    const a = ACTIONS.find((x) => x.id === id);
+    if (!a || a.arg || !actionShown(s, a) || actionBlocked(s, a)) continue;
+    if (id === 'rest' && s.player.stress < 40) continue;
+    return id;
+  }
+  return undefined;
+}
+
+/** Spend the month's unused actions on the focus. Returns how many it took. */
+export function runFocus(s: GameState): number {
+  const id = s.player.focus;
+  if (!id || s.gameOver || s.pending.length) return 0;
+  let n = 0;
+  for (let guard = 0; guard < 6 && s.player.actionsLeft > 0; guard++) {
+    const act = focusAction(s, id);
+    if (!act) break;
+    const before = s.player.actionsLeft;
+    performAction(s, act);
+    if (s.player.actionsLeft >= before) break;
+    n++;
+    if (s.pending.length) break;
+  }
+  return n;
+}

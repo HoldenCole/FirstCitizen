@@ -1,0 +1,51 @@
+// The standing focus and "pass the time": the routine runs itself, and quiet years go by in one click.
+import type { GameState } from '../engine/types';
+import { store } from './store';
+import { FOCI, FOCUS_BY_ID, focusAction } from '../engine/focus';
+import { passBlocked, passTime } from '../engine/passtime';
+import { ACTIONS } from '../engine/actions';
+import { EVENTS } from '../engine/events';
+import { fmtMoney, signed } from '../engine/util';
+
+const SPANS: [number, string][] = [[6, 'Half a year'], [12, 'A year'], [24, 'Two years']];
+
+function passAndReport(s: GameState, months: number) {
+  const sum = passTime(s, months);
+  const ev = sum.stoppedBy ? EVENTS[sum.stoppedBy] : undefined;
+  const title = ev ? ev.title(s, s.pending[0]?.ctx ?? {}) : '';
+  const lines = [
+    `${sum.months} month${sum.months === 1 ? '' : 's'} pass${sum.months === 1 ? 'es' : ''} on your focus${sum.months < months ? '' : ', quietly'}.`,
+    `Denarii ${sum.money >= 0 ? '+' : '−'}${fmtMoney(Math.abs(sum.money))}, dignitas ${signed(sum.dignitas)}, popularity ${signed(sum.popularity)}, influence ${signed(sum.influence)}, clients ${signed(sum.clients)}.`,
+    s.gameOver ? '' : ev ? `The clock stops: ${title || 'something needs your answer'}.` : sum.months < months ? 'The clock stops: something needs your attention.' : '',
+  ].filter(Boolean);
+  store.report('The time passes', lines.join('\n\n'));
+  store.commit();
+}
+
+export function FocusBar({ s }: { s: GameState }) {
+  if (s.player.soldier || s.gameOver) return null;
+  const cur = s.player.focus ?? '';
+  const next = cur ? focusAction(s, cur) : undefined;
+  const nextName = next ? ACTIONS.find((a) => a.id === next)?.name : undefined;
+  const why = passBlocked(s);
+  return (
+    <div class="focus-bar">
+      <label class="small">
+        <b>Focus</b>{' '}
+        <select value={cur} onChange={(e) => { const v = (e.target as HTMLSelectElement).value; if (v) s.player.focus = v; else delete s.player.focus; store.commit(); }}>
+          <option value="">None</option>
+          {FOCI.map((f) => <option value={f.id} key={f.id}>{f.name}</option>)}
+        </select>
+      </label>
+      <span class="small muted focus-note">
+        {cur ? (nextName ? `Actions you leave unused go to ${nextName}. ${FOCUS_BY_ID[cur].desc}` : s.pending.length ? FOCUS_BY_ID[cur].desc : `${FOCUS_BY_ID[cur].desc} Nothing in it is open to you this month.`) : 'Choose a routine, and the actions you leave unused at the month\'s end are spent on it.'}
+      </span>
+      <span class="focus-pass">
+        <span class="small muted">Pass the time:</span>
+        {SPANS.map(([m, name]) => (
+          <button class="btn small" key={m} disabled={!!why} data-tip={why ?? `Let ${m} months go by on your focus, with no chance events. Births, deaths, elections, wars and the crises of the age still stop the clock. You abstain in the Senate meanwhile.`} onClick={() => passAndReport(s, m)}>{name}</button>
+        ))}
+      </span>
+    </div>
+  );
+}

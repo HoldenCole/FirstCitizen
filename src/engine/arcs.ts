@@ -14,6 +14,8 @@ export interface ArcStage {
   /** what the player hears instead (a log line), and the stance recorded for it, if any */
   absent: (s: GameState) => string;
   absentStance?: (s: GameState) => string | undefined;
+  /** waits past its date until this holds (e.g. a battle has been fought) */
+  ready?: (s: GameState) => boolean;
   /** history's own side of the stage, whatever the player did */
   after?: (s: GameState) => void;
 }
@@ -64,6 +66,7 @@ export function arcsMonthly(s: GameState): void {
     delete st.waiting;
     const stage = def.stages[st.stage];
     if (!stage || ord(ny, nm) < ord(stage.year, stage.month)) continue;
+    if (stage.ready && !stage.ready(s)) continue;
     st.stage++;
     if (stage.present(s)) {
       const eventId = typeof stage.eventId === 'string' ? stage.eventId : stage.eventId(s);

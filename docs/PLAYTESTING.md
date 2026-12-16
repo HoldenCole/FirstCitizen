@@ -1020,3 +1020,54 @@ The arc does not start if the Republic has already fallen some other way.
 - 100 tests pass.
 - `npm run sim` runs with no crashes. Careerist 92/79/46, demagogue 96/96/79, merchant 100/58/42, warlord 92/58/33, random 96/71/29. These are close to Round 35; tuning is still on hold.
 - In the browser: the Ides and the Legions in the City scenes, with no console errors.
+
+## Round 37: Cannae, a standing focus, quiet years, ambitions
+
+The user's direction: every depth item needs doing, so keep building through all of them.
+
+**Hannibal in Italy, 217–216 BC** (`engine/arcCannae.ts`). The war with Hannibal is played by the war engine, whose battles can go either way, so the scenes follow the war as it actually went in this game:
+1. Trasimene. If the battle was lost: "We have been beaten in a great battle", and the people must choose a dictator. If it was won: the debate on how to fight him. Call for Fabius, call for a fighting general, or go to the temples.
+2. Hannibal's paedagogus, only after a lost Trasimene: the Metilian law making Minucius equal to the dictator. Vote for it, speak against it (with an oratory check), or stay away.
+3. Eight legions: the elections for 216. Canvass for Varro or for Paullus, or ride with the legions.
+4. Cannae:
+   - A man with the legions is on the field. If the battle is lost: cut your way out (15% killed), stand with the consul Paullus (40% killed, a decoration if you live), or surrender. If it is won: the pursuit, or the wounded.
+   - In Rome: the mourning (Fabius' measures, Hannibal's envoy, the slave legions), or the relief.
+5. The captives: the Senate thanks Varro and refuses the ransom (vote for it, against it, or ransom men of your own tribe). A man who surrendered is in Hannibal's camp: buy his freedom, try to escape (a martial check), or be sold into Greece.
+
+**The war engine** now records how each great battle went. A famous man whom history kills in a battle (Flaminius at Trasimene, Paullus at Cannae) waits for that battle, and lives on if Rome wins it. Before, Paullus could die "at Cannae" in a year when Cannae was won.
+
+**A standing focus** (`engine/focus.ts`, on the Actions tab). Choose a routine: the courts, your clients, your calling, study, arms, the Forum, your estates, or your duty (the work of the post you hold).
+- Actions you leave unused at the end of a month go to it, exactly as if you had clicked them, so the numbers do not change.
+- End Month no longer asks "end anyway?" when the focus will spend the actions.
+- This answers "the same three clicks for ten years".
+
+**Passing quiet years** (`engine/passtime.ts`). "Pass the time": half a year, a year, or two years on your focus, with no chance events and no festivals.
+- Births, deaths, elections, wars, rival plots and the crises of the age still stop the clock.
+- You abstain in the Senate meanwhile.
+- A summary shows what the time brought: denarii, dignitas, popularity, influence and clients.
+- In six test lives, most passed years ran their full twelve months.
+
+**Ambitions** (`engine/ambitions.ts`). "Set Your Heart on Something" (a Self & Household action that costs no action) picks a goal:
+- Prince of the Bar: win fifteen cases.
+- A Great Patron: a hundred more clients.
+- A Senator's Fortune: be worth a million.
+- Win Over a House: aimed at one house, which becomes an ally.
+- A Name in Stone: raise a building.
+- Consul in Your Year: all three offices by 42, or the ambition fails.
+- A Triumph.
+- A Learned Man: Learning 15.
+
+Progress shows on the character page. Each third of the way brings dignitas +2 and stress −3. The end brings a scene, the reward, and a line in the house chronicle.
+
+**Checks:**
+- typecheck passes.
+- New tests:
+  - Cannae on both outcomes, and Paullus' fate.
+  - The man on the field.
+  - The focus spends the actions; with no focus, nothing happens.
+  - Quiet months bring far fewer chance events.
+  - Passing time stops at an event.
+  - The ambition picker; thirds and completion; Consul in Your Year failing; winning over a house; won cases counting.
+- 111 tests pass.
+- `npm run sim` runs with no crashes. Careerist 92/79/46, demagogue 96/96/79, merchant 100/58/42, warlord 92/58/33, random 96/71/33. These match Round 36: bots spend all their actions, so the focus does not touch them.
+- In the browser: the After Cannae scene, the focus bar, a passed year, and the ambition card, with no console errors.

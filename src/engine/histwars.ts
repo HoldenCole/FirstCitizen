@@ -62,6 +62,7 @@ export function npcChapterOdds(s: GameState, war: War, ch: HistChapter): number 
 export function applyChapter(s: GameState, war: War, ch: HistChapter, good: boolean, general: string): string {
   const news = (good ? ch.news[0] : ch.news[1]).replace(/\{gov\}/g, general);
   war.chapterAt = absMonth(s);
+  if (war.hist) s.sflags[`hwc_${war.hist}_${ch.id}`] = good ? 'won' : 'lost';
   const deltas = ch.world?.[good ? 0 : 1];
   if (deltas) applyWorldDeltas(s, deltas);
   log(s, `${ch.title}: ${news}`, good ? 'war' : 'bad');

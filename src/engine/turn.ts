@@ -17,6 +17,7 @@ import { leadershipMonthly, resolveMotion, scheduleMotion, updateSeats } from '.
 import { birthTick, currentHeir, educationTick, mortality, playerDies, yearlyHealth } from './family';
 import { assignCommand, endCommand, monthlyWars, yearlyWars } from './military';
 import { EVENTS, pickRandomEvent } from './events';
+import { runFocus } from './focus';
 import { absMonth } from './courts';
 import { upkeepPerMonth } from './actions';
 import { npcYearly } from './npc';
@@ -41,7 +42,9 @@ import './arcGracchi';
 import './arcCatiline';
 import './arcSulla';
 import './arcIdes';
+import './arcCannae';
 import { postingsMonthly } from './postings';
+import { ambitionsMonthly } from './ambitions';
 import { flavianBeats } from './imperialBeats';
 import { dictatorMonthly } from './dictator';
 import { householdMonthly } from './household';
@@ -131,6 +134,7 @@ export function economy(s: GameState): MonthReport {
 
 /** The core turn. Advances one month. */
 export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain' = 'abstain'): MonthReport {
+  runFocus(s);
   const report = economy(s);
   const pc = player(s);
   const p = s.player;
@@ -212,6 +216,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   republicBeats(s);
   arcsMonthly(s);
   postingsMonthly(s);
+  ambitionsMonthly(s);
   flavianBeats(s);
   dictatorMonthly(s);
   householdMonthly(s);
@@ -277,7 +282,8 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
 
   // —— Random event ——
   const evChance = 0.45;
-  if (s.pending.length === 0 && rand(s) < evChance) {
+  const quiet = s.player.quietUntil !== undefined && absMonth(s) < s.player.quietUntil;
+  if (s.pending.length === 0 && !quiet && rand(s) < evChance) {
     const ev = pickRandomEvent(s);
     if (ev) s.pending.push(ev);
   }
