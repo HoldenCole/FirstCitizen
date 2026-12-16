@@ -98,6 +98,10 @@ function colours(s: GameState): [string, string, string] {
   return vary(s, [['Greens', 'Blues', 'The Greens and the Blues are neck and neck in the betting.'], ['Blues', 'Greens', 'The Blues have won six races running, and the Greens\' partisans are in an ugly mood.']], 5) as [string, string, string];
 }
 
+/** The games that end in chariot races, by the month they were held (and from the year they were founded). */
+const CIRCUS_GAMES: Record<number, [string, number]> = { 3: ['games of Ceres', -202], 6: ['games of Apollo', -212], 8: ['Roman Games', -9999], 10: ['Plebeian Games', -220] };
+const circusGames = (s: GameState): string | null => { const g = CIRCUS_GAMES[s.month]; return g && s.year >= g[1] ? g[0] : null; };
+
 export const EVENTS: Record<string, EventDef> = {
   // ————————————————— System / scripted —————————————————
   intro: {
@@ -390,7 +394,7 @@ export const EVENTS: Record<string, EventDef> = {
       : vary(s, ['A cold wind off the Apennines, a cough, and then a fever that will not break. Your steward sends for the physician.', 'Something at last night\'s dinner disagreed with you, violently. Two days later you are still too weak to stand.', 'A heaviness in the chest, a fever at night. Your household moves quietly around your bed.'])),
     options: [
       { label: 'Summon a Greek physician.', hint: () => '−1,000 denarii', blocked: (s) => (s.player.money < 1000 ? 'You cannot pay a physician.' : null), effect: (s) => fx.join(fx.money(s, -1000), fx.health(s, -6), fx.stress(s, 3)) },
-      { label: 'Trust in rest and the gods.', effect: (s) => fx.join(fx.health(s, -randInt(s, 8, 22)), fx.stress(s, 5)) },
+      { label: 'Trust in rest and the gods.', hint: () => 'Health −8 to −22; stress +5', effect: (s) => fx.join(fx.health(s, -randInt(s, 8, 22)), fx.stress(s, 5)) },
       { label: 'Leave for the hills.', hint: () => '−2 actions next month', effect: (s) => { s.flags.lostActions = 2; return fx.join(fx.health(s, -4), fx.stress(s, -6)); } },
     ],
   },
@@ -508,7 +512,7 @@ export const EVENTS: Record<string, EventDef> = {
     weight: (s) => (s.player.money > 30000 ? 1.5 : 0), cooldown: 16,
     text: (s, c) => `${shortName(s.people[String(c.pid)])}, a senator of your acquaintance, is drowning in debt after an expensive campaign. He asks for 20,000 denarii "for a few months".`,
     options: [
-      { label: 'Lend the money.', hint: () => '−20,000; he may repay with interest — or not', effect: (s, c) => { fx.money(s, -20000); const p = s.people[String(c.pid)]; addOpinion(p, 30); addRelation(s, p.familyId, 10); s.flags[`loan_${p.id}`] = absMonth(s) + randInt(s, 6, 18); return `${shortName(p)} is deeply grateful (+30 opinion).`; } },
+      { label: 'Lend the money.', hint: () => '−20,000; 85% he repays 23,000 within six to eighteen months (if he lives); his opinion +30', effect: (s, c) => { fx.money(s, -20000); const p = s.people[String(c.pid)]; addOpinion(p, 30); addRelation(s, p.familyId, 10); s.flags[`loan_${p.id}`] = absMonth(s) + randInt(s, 6, 18); return `${shortName(p)} is deeply grateful (+30 opinion).`; } },
       { label: 'Refuse.', effect: (s, c) => { addOpinion(s.people[String(c.pid)], -10); return 'He leaves stiffly.'; } },
     ],
   },
@@ -523,10 +527,10 @@ export const EVENTS: Record<string, EventDef> = {
   },
   chariot_races: {
     id: 'chariot_races', image: '🏇', title: () => 'Day at the Circus',
-    weight: (s) => (s.player.inRome ? 2 : 0), cooldown: 8,
-    text: (s) => `The whole city is at the Circus Maximus for the ${vary(s, ['Roman Games', 'Plebeian Games', 'games of Apollo', 'games of Ceres'])}. ${colours(s)[2]} Your companions urge you to wager.`,
+    weight: (s) => (s.player.inRome && circusGames(s) ? 5 : 0), cooldown: 8,
+    text: (s) => `The whole city is at the Circus Maximus for the ${circusGames(s) ?? 'games'}. ${colours(s)[2]} Your companions urge you to wager.`,
     options: [
-      { label: 'Bet 1,000.', labelFn: (s) => `Bet 1,000 on the ${colours(s)[0]}.`, effect: (s) => { const one = colours(s)[0] === 'favourite'; return rand(s) < 0.48 ? `The ${colours(s)[0]} win${one ? 's' : ''}! ${fx.money(s, 1000)}` : `The ${colours(s)[0]} crash${one ? 'es' : ''} at the turning post. ${fx.money(s, -1000)}`; } },
+      { label: 'Bet 1,000.', hint: () => '48%: +1,000; otherwise −1,000', labelFn: (s) => `Bet 1,000 on the ${colours(s)[0]}.`, effect: (s) => { const one = colours(s)[0] === 'favourite'; return rand(s) < 0.48 ? `The ${colours(s)[0]} win${one ? 's' : ''}! ${fx.money(s, 1000)}` : `The ${colours(s)[0]} crash${one ? 'es' : ''} at the turning post. ${fx.money(s, -1000)}`; } },
       { label: 'Cheer with the crowd and be seen.', effect: (s) => fx.join(fx.popularity(s, 2), fx.stress(s, -5)) },
     ],
   },
@@ -564,7 +568,7 @@ export const EVENTS: Record<string, EventDef> = {
     text: () => 'A pestilence sweeps through the crowded city. Funeral pyres burn day and night on the Esquiline.',
     options: [
       { label: 'Flee to the countryside with the household.', effect: (s) => { s.flags.lostActions = 1; return fx.join(fx.popularity(s, -3), fx.stress(s, -3)); } },
-      { label: 'Stay and help organise relief.', hint: () => 'Risk to your health', effect: (s) => fx.join(fx.popularity(s, 7), fx.dignitas(s, 3), chance(s, 0.35) ? fx.health(s, -30) : '') },
+      { label: 'Stay and help organise relief.', hint: () => 'Popularity +7, dignitas +3; 35%: you catch it (health −30)', effect: (s) => fx.join(fx.popularity(s, 7), fx.dignitas(s, 3), chance(s, 0.35) ? fx.health(s, -30) : '') },
     ],
   },
   son_debts: {

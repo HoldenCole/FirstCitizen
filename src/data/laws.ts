@@ -68,7 +68,7 @@ export const LAWS: Record<string, LawDef> = {
   },
   lex_repetundae: {
     id: 'lex_repetundae', name: 'Lex de Repetundis', short: 'Extortion Court', category: 'courts',
-    desc: 'A permanent court to try governors who plunder their provinces, with jurors drawn from the equestrian order.',
+    desc: 'A permanent court to try governors who plunder their provinces, with jurors drawn from the equestrian order instead of senators judging their own.',
     stance: { optimates: -0.3, populares: 0.55, moderates: 0.45 }, plebs: 0.3,
     onEnact: { corruption: -12 }, monthly: { corruption: -0.1 },
     effectsText: 'Corruption −12. Greedy governors (including you) risk prosecution.',
@@ -161,7 +161,7 @@ export const LAWS: Record<string, LawDef> = {
     when: (w) => w.treasury > 2_500_000,
   },
   lex_maiestas: {
-    id: 'lex_maiestas', name: 'Lex de Maiestate', short: 'Treason Law', category: 'courts',
+    id: 'lex_maiestas', name: 'Lex de Maiestate', short: 'Treason Law', category: 'courts', years: [-104, 600],
     desc: 'A standing court for crimes that diminish the majesty of the Roman people.',
     stance: { optimates: 0.45, populares: -0.2, moderates: 0.2 }, plebs: 0,
     onEnact: { stability: 3 },

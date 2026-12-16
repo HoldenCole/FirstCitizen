@@ -152,7 +152,7 @@ function PersonCard({ s, p, me, onMatch }: { s: GameState; p: Person; me?: boole
           {!me && schoolStage(s, p) && !p.studying && !p.diplomas?.length && <div class="small muted">Schooling: {schoolStage(s, p)}</div>}
           {!me && (p.diplomas?.length || p.studying) ? <div class="small muted" data-tip="Each child climbs the ladder of learning at the house's expense: letters from 7, grammar from 11, rhetoric for sons from 14, then a specialisation you choose.">Learning: {childDiplomas(p).map((d) => COURSES[d]?.name).filter(Boolean).join(', ') || 'none yet'}{p.studying ? ` · studying ${COURSES[p.studying.course].name} (${Math.floor(p.studying.months)}/${COURSES[p.studying.course].months}, ${fmtMoney(COURSES[p.studying.course].fee)}/mo)` : ''}</div> : null}
           {me && <div class="small muted" data-tip="The ladder of learning: Actions → Self & Household → Enrol in a Course.">Learning: {(s.player.diplomas ?? []).map((d) => COURSES[d]?.name).filter(Boolean).join(', ') || 'none — you cannot read'}{s.player.schooling ? ` · studying ${COURSES[s.player.schooling.course].name} (${s.player.schooling.months}/${COURSES[s.player.schooling.course].months})` : ''}{s.player.calling ? ` · ${CALLINGS[s.player.calling.id].ranks[callingRank(s.player.calling.xp)]}` : ''}</div>}
-          <div class="small muted">{me ? 'Head of the house (you)' : relationLabel(s, p)}{p.spouseId && s.people[p.spouseId] ? ` · married to ${fullName(s.people[p.spouseId])}` : ''}</div>
+          <div class="small muted">{me ? (s.families[s.playerFamilyId].headId === p.id ? 'Head of the house (you)' : 'You') : relationLabel(s, p)}{p.spouseId && s.people[p.spouseId] ? ` · married to ${fullName(s.people[p.spouseId])}` : ''}</div>
           <Traits p={p} />
         </div>
       </div>
@@ -249,7 +249,7 @@ export function People({ s }: { s: GameState }) {
       </div>
       {fam && (
         <Modal onClose={() => setSel(null)} wide>
-          <h2>The {fam.nomen} {fam.cognomen ?? ''}</h2>
+          <h2>The {gentes(fam.nomen)}{fam.cognomen ? ` ${fam.cognomen}` : ''}</h2>
           <table>
             <thead><tr><th>Name</th><th>Age</th><th>Office / career</th><th>Faction</th><th>Dignitas</th><th>Opinion of you</th></tr></thead>
             <tbody>
@@ -330,7 +330,7 @@ export function Republic({ s }: { s: GameState }) {
           {Object.values(LAWS).filter((l) => !s.laws.some((x) => x.id === l.id) && lawOfAge(l, s.year, s.era)).map((l) => {
             const a = lawAvailable(s, l.id);
             const f = (v: number) => <td class={v > 0.2 ? 'good' : v < -0.2 ? 'bad' : ''}>{v > 0 ? '+' : ''}{Math.round(v * 10)}</td>;
-            return <tr key={l.id}><td><b data-tip={`${l.desc}\n\n${l.effectsText}${l.history ? `\n\n${l.history}` : ''}`}>{l.name}</b>{(l.years || l.eras) && <span class="tag gold small" data-tip="A law of this particular age">of the age</span>}<div class="small muted">{l.short}</div></td>{f(l.stance.optimates)}{f(l.stance.moderates)}{f(l.stance.populares)}{f(l.plebs)}<td class="small">{a.ok ? 'Available' : a.why}</td></tr>;
+            return <tr key={l.id}><td><b data-tip={`${l.desc}\n\n${l.effectsText}${l.history ? `\n\n${l.history}` : ''}`}>{l.name}</b>{(l.years || l.eras) && ' '}{(l.years || l.eras) && <span class="tag gold small" data-tip="A law of this particular age">of the age</span>}<div class="small muted">{l.short}</div></td>{f(l.stance.optimates)}{f(l.stance.moderates)}{f(l.stance.populares)}{f(l.plebs)}<td class="small">{a.ok ? 'Available' : a.why}</td></tr>;
           })}
         </tbody></table>
       </div>
@@ -408,7 +408,7 @@ function Household({ s }: { s: GameState }) {
     <div class="card">
       <h3>The Household <span class="latin small">familia</span></h3>
       <p class="small muted">Skilled slaves and freedmen run a great house. Buy them, or free the loyal ones (Actions → Self). A freedman takes your name and stays in your service.</p>
-      {staff.length === 0 ? <p class="small">No skilled servants yet: your house is run by your wife and a few household slaves.</p> : (
+      {staff.length === 0 ? <p class="small">No skilled servants yet: your house is run by {player(s).spouseId && s.people[player(s).spouseId!]?.alive ? 'your wife' : s.people[player(s).motherId ?? '']?.alive ? 'your mother' : 'your steward'} and a few household slaves.</p> : (
         <table class="ladder-table"><tbody>
           {staff.map((x) => (
             <tr key={x.id}>

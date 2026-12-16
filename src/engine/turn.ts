@@ -10,7 +10,7 @@ import { PROPERTY_TYPES } from '../data/world';
 import { TRAITS } from '../data/traits';
 import { chance, clamp, gauss, rand, randInt, pick } from './rng';
 import {
-  addYears, age, applyWorldDeltas, fmtMoney, fullName, log, netWorth, player, rankOf, stat, shortName, lawEnacted,
+  addYears, age, applyWorldDeltas, fmtMoney, fullName, log, netWorth, player, rankOf, influenceCap, stat, shortName, lawEnacted,
 } from './util';
 import { holdElections, inaugurate } from './elections';
 import { leadershipMonthly, resolveMotion, scheduleMotion, updateSeats } from './senate';
@@ -145,7 +145,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   const rankInf = rankOf(s, pc);
   const priestInf = pc.traits.includes('augur') || pc.traits.includes('pontifex') ? 1 : 0;
   let inf = officeInf + clientInf + rankInf + priestInf + (pc.traits.includes('ambitious') ? 1 : 0);
-  const infCap = 30 + rankOf(s, pc) * 25 + Math.round(pc.dignitas / 10);
+  const infCap = influenceCap(s);
   p.influence = Math.min(infCap, p.influence + inf);
   inf = 0;
   const popBase = 10 + rankOf(s, pc) * 3;
@@ -290,12 +290,16 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
       s.pending.push({ eventId: 'bribe_offer', ctx: {} });
     }
   }
-  p.actionsLeft = 3 - (s.flags.lostActions ?? 0) + (s.difficulty === 'easy' ? 1 : 0);
+  const lost = s.flags.lostActions ?? 0;
+  p.actionsLeft = 3 - lost + (s.difficulty === 'easy' ? 1 : 0);
   delete s.flags.lostActions;
   if (p.stress > 90) p.actionsLeft = Math.min(p.actionsLeft, 2);
-  p.actionsLeft = Math.max(1, p.actionsLeft);
+  // a month away (at sea, say) can take every action; otherwise there is always one
+  p.actionsLeft = Math.max(lost >= 3 ? 0 : 1, p.actionsLeft);
 
-  for (const l of report.lines) log(s, l, 'bad');
+  // some lines were already logged where they happened (ventures, schooling): don't repeat them a month later
+  const logged = new Set(s.log.slice(-80).map((e) => e.text));
+  for (const l of report.lines) if (!logged.has(l)) log(s, l, 'bad');
   return report;
 }
 

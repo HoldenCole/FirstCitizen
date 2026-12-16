@@ -191,6 +191,8 @@ export function mortality(s: GameState, p: Person): number {
   let base = a < 5 ? 0.06 : a < 16 ? 0.008 : a < 40 ? 0.008 : a < 55 ? 0.018 : a < 65 ? 0.04 : a < 75 ? 0.09 : 0.18;
   base *= 1 + (60 - p.health) / 60;
   for (const t of p.traits) base *= 1 - (TRAITS[t]?.health ?? 0) / 20;
+  // in the Year of the Four Emperors each reign ends as history tells it (engine/imperialBeats.ts), not by the death clock
+  if (s.flags.fourEmperors === 1 && p.id === s.princepsId) return 0;
   const fame = fameMortality(s, p);
   if (fame === 0) return 0; // a famous man with history still ahead of him lives to see it (violence can still take him)
   base *= fame;

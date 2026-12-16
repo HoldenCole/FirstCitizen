@@ -4,7 +4,7 @@
 import type { GameState, Person, StatKey } from './types';
 import { COURSES, type CourseDef } from '../data/schools';
 import { clamp } from './rng';
-import { age, fmtMoney, log, player, stat, STAT_NAMES } from './util';
+import { age, fmtMoney, log, player, shortName, stat, STAT_NAMES } from './util';
 import { isWard } from './childState';
 import { TRAITS } from '../data/traits';
 import * as fx from './effects';
@@ -209,7 +209,7 @@ export function schoolingMonthly(s: GameState, lines: string[]): number {
       const next = childNext(s, p);
       if (!next) continue;
       p.studying = { course: next, months: 0 };
-      if (COURSES[next].tier >= 1) log(s, `${p.praenomen} begins ${COURSES[next].name} (${COURSES[next].latin}).`, 'family');
+      if (COURSES[next].tier >= 1) log(s, `${p.praenomen || shortName(p)} begins ${COURSES[next].name} (${COURSES[next].latin}).`, 'family');
     }
     const c = COURSES[p.studying.course];
     // a house in debt keeps its children at home
@@ -221,7 +221,7 @@ export function schoolingMonthly(s: GameState, lines: string[]): number {
     p.studying.months += childPace(s);
     if (p.studying.months >= c.months) {
       const got = childFinish(p, c);
-      const text = `${p.praenomen} finishes ${c.name} (${c.latin})${got ? `: ${got}` : ''}.`;
+      const text = `${p.praenomen || shortName(p)} finishes ${c.name} (${c.latin})${got ? `: ${got}` : ''}.`;
       log(s, text, 'family');
       lines.push(text);
     }

@@ -2,7 +2,7 @@ import type { GameState } from '../engine/game';
 import { Meter } from './common';
 import { store } from './store';
 import { monthsFor } from '../data/world';
-import { COLLEGES, CULTS, FESTIVALS, battleReligion, collegeOf, collegeTitle, electionReligion, isChristian, paxLabel, rel } from '../engine/religionState';
+import { COLLEGES, CULTS, festivalOf, battleReligion, collegeOf, collegeTitle, electionReligion, isChristian, paxLabel, rel } from '../engine/religionState';
 import { player, shortName } from '../engine/util';
 import { PATRONS, STATUS_DESC, STATUS_NAMES, christianStatus, policyStability, regionalShare, shareText } from '../engine/faithState';
 import { CHURCH_AGE, CHURCH_MERIT, CHURCH_RANKS, bishopOdds, christianEmperor, churchRank } from '../engine/christianEmpire';
@@ -41,7 +41,7 @@ export function Gods({ s }: { s: GameState }) {
       <PatronCard s={s} />
       <div class="card">
         <h3>The festival year</h3>
-        <div class="festivals">{monthsFor(s.year).map((m, i) => <span key={m} class={`fest ${i === s.month ? 'now' : ''}`}><b>{m}</b> {FESTIVALS[i] ?? '—'}</span>)}</div>
+        <div class="festivals">{monthsFor(s.year).map((m, i) => <span key={m} class={`fest ${i === s.month ? 'now' : ''}`}><b>{m}</b> {festivalOf(s.year, i) ?? '—'}</span>)}</div>
       </div>
       <div class="card">
         <h3>The priestly colleges</h3>

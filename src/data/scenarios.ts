@@ -55,7 +55,7 @@ export const SCENARIOS: Scenario[] = [
     id: 'gracchi', name: 'The Gracchan Age', year: -140, era: 'republic', allies: true,
     tagline: '140 BC. Carthage is ash. The world is Rome\'s. But Rome is not at peace with itself.',
     intro: 'Rome is mistress of the Mediterranean: Carthage and Corinth lie in ashes, and the wealth of the world pours into the city. But the small farmers who won those wars are losing their land to the great estates of the rich, and the Forum seethes.',
-    world: {}, laws: [],
+    world: {}, laws: ['lex_claudia'],
     garrison: 'hispania_citerior', levy: 'hispania_citerior', backgrounds: REPUBLIC,
   },
   {

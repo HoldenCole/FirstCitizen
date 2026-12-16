@@ -2,6 +2,7 @@ import type { GameState } from '../engine/types';
 import { PLANS, counterChance, headOf, rivals } from '../engine/rivals';
 import { Who } from './character';
 import { Bar } from './common';
+import { gentes } from '../engine/util';
 
 /** The houses set against you, what they plan, and what they remember. */
 export function RivalHouses({ s }: { s: GameState }) {
@@ -17,7 +18,7 @@ export function RivalHouses({ s }: { s: GameState }) {
             const head = headOf(s, f)!;
             return (
               <div class="rival" key={r.famId}>
-                <div class="spread"><b>The {f.nomen}</b><span class="small muted">led by <Who s={s} p={head} /> · relation {f.relation}</span></div>
+                <div class="spread"><b>The {gentes(f.nomen)}</b><span class="small muted">led by <Who s={s} p={head} /> · relation {f.relation}</span></div>
                 <div class="meter" data-tip={`${PLANS[r.plan].done} when it reaches 100%. Your odds of spoiling it: ${Math.round(counterChance(s, r) * 100)}%.`}>
                   <span>{PLANS[r.plan].name}</span><Bar value={r.progress} color="var(--red-2)" /><b>{Math.round(r.progress)}%</b>
                 </div>

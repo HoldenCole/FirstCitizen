@@ -778,3 +778,83 @@ None had console errors. Fixes:
   - The tactics course names Xenophon.
   - A calling that pays nothing at first says so.
 - **Clunky:** enrolling in a new course while you are partway through one now warns that you will give up the months you have done.
+
+## Round 33: six independent strategy players rate the game
+
+Six fresh agents played the release build in a browser, with no access to the code, the docs or our opinions. Each played as one kind of strategy player for about 10 to 12 in-game years. Most chose the Gracchan Age start, and most also tried a soldier start.
+
+| Player | Rating | One line |
+|---|---|---|
+| Crusader Kings / Europa Universalis veteran | 6/10 | A broad, lively simulation under a repetitive loop of monthly actions; the history happens offscreen |
+| Civilization / Stellaris / Old World player | 6/10 | Transparent, deep systems, but after year 3 money snowballs and nothing pushes back |
+| King of Dragon Pass / Reigns narrative fan | 6/10 | Very good prose and a gripping soldier start; too many choices end in "+3 Influence" |
+| Min-maxer | 6/10 | Honest odds, wide systems, solved by a money engine in two years |
+| Rome history buff | 6/10 | The best flavour writing in a Roman game; the history drifts and the big moments are offscreen |
+| Into the Breach / FTL player | 5/10 | A polished first hour, then about ten years of the same three clicks |
+
+They would pay $5–15 as it stands, and $15–25 with the changes below.
+
+**What all six said.**
+1. **The scenario's great crisis happens in the log.** Tiberius Gracchus' death was one line in the Chronicle, with no event and no side to take. The same was true of the Catilinarians in 63.
+2. **The years from about 20 to 30 are a grind.** Between the military tribunate and the quaestorship, players repeat Plead a Case, Take On Clients and Work at Your Calling for years.
+3. **Events and lines repeat word for word.** Examples: Thugs, Fire in the Subura, Old Soldiers, the rhetoric topics, "Dormice in honey".
+4. **Hidden caps.** Influence sat at a ceiling while results said "+3 Influence", and dignitas drained with no explanation.
+5. **Where you are doesn't matter.** A military tribune in Spain still pleads in Rome and trains "on the Campus".
+
+**What four or more said.**
+- **Money breaks the economy.** Army-supply ventures return about 9% a month, money buys dignitas and elections, and there is no sink for it.
+- **There is no opposition.** A Gracchan agrarian law passed 34–1 with no veto and no backlash, and elections sat at 96–100%.
+- **The soldier start is the best part.** It has named tentmates, camp events, and battles with odds.
+
+**Praised.** Odds are shown on choices, and results state their numbers. The election breakdown. The law-drafting screen. The Senate debates. Rival houses with visible plans. Kin events: a father's trial, the house's hidden debt. The festival writing.
+
+**Bugs fixed this round.**
+- **Famous men lost their first names**, whenever a generated man already had the same full name. Examples: "P. Sempronius Gracchus" for Tiberius, "C. Fabius Maximus", "M'. Cornelius Scipio". A historical figure now always keeps his name.
+- **Month-end lines appeared twice:** ventures, and children finishing a course. They were logged where they happened and again at the turn of the month. A child's course could also start with no name ("  begins Grammar"), for daughters.
+- **Recent Events grouped different lines under one label** ("×3 … Spanish oil" for three different ventures). Groups now show the shared heading, the count, and the latest line.
+- **Influence:**
+  - Gains now stop at what your rank allows, and the result says so: "Influence is at its limit for your rank (61: it rises with office and dignitas)".
+  - The top bar's tip names the limit.
+- **"No actions next month"** (sailing to Rhodes, withdrawing) left one action, because a month always kept at least one. A month away now takes them all.
+- **End Month:** the browser's confirm box is gone. With actions left, the button itself asks "3 actions unused. End anyway?" and a second click ends the month.
+- **Galba could die of old age** on New Year's Day 69, before the Praetorians' beat, and Vespasian then reigned for a month before Otho. In the Year of the Four Emperors each reign now ends as history tells it.
+- **Houses and names:**
+  - Houses are named in the plural everywhere ("The Julii", not "The Julius"), including the rival-plan event.
+  - Daughters in one house no longer share a name ("Calpurnia Maior" twice), and the Maior is the elder sister.
+  - Two of the player's sisters are Minor and Minima.
+  - A rival's grand marriage turns a different house each time, not always the most prestigious one, which had fired three times.
+- **Odds added** to:
+  - the circus bet
+  - the loan to a noble (85%: 23,000 back in 6–18 months)
+  - rest during a fever
+  - staying in a plague
+  - "Spoil a Rival's Plan", whose card showed 0% before you picked a target
+- **Family tab:** "Head of the house (you)" only when you are the head. The household is run by your wife, your mother or a steward, whichever you have.
+- **The arranged bride's alliance** named your own house, because it was read after the marriage.
+- **Smaller text fixes:**
+  - "his house +10" is no longer promised for a trial in your own house.
+  - "a olive grove" is now "an olive grove".
+  - The laws table read "Senatoriaof the age".
+  - "Your influence −6" is now "Influence −6".
+
+**History fixed this round.**
+- **Games and festivals:**
+  - The circus fires in the month of its games: Ceres (April), Apollo (July), the Roman Games (September) and the Plebeian Games (November), each from the year it was founded.
+  - The festival calendar leaves out the Megalesia before 204 BC, the Floralia before 173 and the Plebeian Games before 220.
+  - Camp fever names the season it strikes in.
+- **Laws:**
+  - The Lex Claudia (218) is in force at the 140 BC start.
+  - The Lex de Maiestate can't be proposed before 104 BC.
+- **Ages:** the bios of the famous men no longer state an age, which went stale beside the real one ("22 … Twenty-three"). Caesar was "just elected" Pontifex Maximus in January 63; it now says "elected this year".
+- **Varro** is no longer cited in 140 BC.
+- **House names:**
+  - Personal honours (Sapiens, Creticus, Hybrida, Catilina, Ravilla) are no longer house names, and a famous man joins his own branch of the gens.
+  - The Claudii Marcelli and the Servilii Vatiae are plebeian branches, not patrician.
+
+**Left for the user (design).**
+- Make the crises playable: the Gracchan bill and riot, and the Catilinarian debate.
+- Fill the years between offices.
+- Fix the money curve.
+- Add opposition: vetoes, backlash, contested elections.
+- Make where you are matter.
+- Cut repetition with per-save cooldowns on flavour lines.

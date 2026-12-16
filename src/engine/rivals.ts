@@ -77,7 +77,7 @@ function nextPlan(s: GameState, famId: string): void {
 
 const EV: Record<string, EventDef> = {
   rival_plan_done: {
-    id: 'rival_plan_done', image: '🦂', title: (s, c) => `The ${s.families[String(c.fam)]?.nomen ?? 'rival'} Move`,
+    id: 'rival_plan_done', image: '🦂', title: (s, c) => `The ${gentes(s.families[String(c.fam)]?.nomen ?? 'Rival')} Move`,
     valid: (s, c) => !!rivalOf(s, String(c.fam)) && !!s.families[String(c.fam)] && !!headOf(s, s.families[String(c.fam)]),
     text: (s, c) => {
       const f = s.families[String(c.fam)];
@@ -99,13 +99,16 @@ const EV: Record<string, EventDef> = {
             const charge = s.player.repetundaeRisk > s.player.bribeRisk ? 'repetundae' : 'ambitus';
             scheduleTrial(s, { charge, prosecutorId: head.id, defendantId: s.playerId, playerRole: 'defendant', strength: clamp(35 + Math.max(s.player.repetundaeRisk, s.player.bribeRisk) / 2, 20, 90) });
             out = `You are charged with ${charge === 'repetundae' ? 'extortion' : 'electoral bribery'}. The trial is next month (Actions → Law to prepare)`;
-          } else out = 'He finds no charge that will stick, this time. Your influence −6' + (s.player.influence -= 6, '');
+          } else out = 'He finds no charge that will stick, this time. Influence −6' + (s.player.influence -= 6, '');
         } else if (plan === 'marriage') {
           // a house your own wife was born into is bound to you by more than an alliance: they will not be turned
           const sp = player(s).spouseId ? s.people[player(s).spouseId!] : undefined;
           const allies = Object.values(s.families).filter((x) => x.alliance && !x.isPlayer && !(sp?.alive && sp.nomen === femaleName(x.nomen)));
-          const target = allies.length ? pick(s, allies) : Object.values(s.families).filter((x) => !x.isPlayer && x.id !== famId).sort((a, b) => b.prestige - a.prestige)[0];
-          if (target) { addRelation(s, target.id, -12); if (target.alliance) { target.alliance = false; delete s.flags[`alliance_${target.id}`]; } out = `The ${gentes(target.nomen)} marry into the ${gentes(f.nomen)}: relation −12${allies.includes(target) ? '; your alliance with them is broken' : ''}`; }
+          const wed = (x: { id: string }) => !!s.flags[`wed_${famId}_${x.id}`];
+          const great = Object.values(s.families).filter((x) => !x.isPlayer && x.id !== famId && !wed(x)).sort((a, b) => b.prestige - a.prestige).slice(0, 5);
+          const target = allies.length ? pick(s, allies) : great.length ? pick(s, great) : undefined;
+          if (target) s.flags[`wed_${famId}_${target.id}`] = 1;
+          if (target) { addRelation(s, target.id, -12); if (target.alliance) { target.alliance = false; delete s.flags[`alliance_${target.id}`]; } out = `The ${gentes(target.nomen)} marry into the ${gentes(f.nomen)}: relation −12${allies.includes(target) ? '; your alliance with them is broken' : ''}`; } else out = `The ${gentes(f.nomen)} make a grand marriage, but no house that matters to you is turned`;
         } else { s.flags[`rivalBloc_${famId}`] = absMonth(s) + 12; out = 'Your motions in the Senate lose support for a year (−8% in every bloc)'; }
         nextPlan(s, famId);
         return out;
@@ -127,12 +130,12 @@ ACTIONS.push({
   visible: (s) => rivals(s).length > 0,
   blocked: (s) => (s.player.influence < 10 ? 'You need 10 influence.' : null),
   arg: { kind: 'route', label: 'Whose plan?', options: (s) => rivals(s).map((r) => ({ value: r.famId, label: `The ${gentes(s.families[r.famId].nomen)}: ${PLANS[r.plan].name.toLowerCase()}`, detail: `${Math.round(r.progress)}% ready. Odds ${Math.round(counterChance(s, r) * 100)}%: success sets it back by 40 points; failure angers them (relation −5).` })) },
-  odds: (s, arg) => { const r = arg ? rivalOf(s, arg) : undefined; return r ? counterChance(s, r) : 0; },
+  odds: (s, arg) => { const r = arg ? rivalOf(s, arg) : undefined; return r ? counterChance(s, r) : Math.max(0, ...rivals(s).map((x) => counterChance(s, x))); },
   run: (s, arg) => {
     const r = rivalOf(s, arg!)!;
     const f = s.families[r.famId];
     s.player.influence -= 10;
-    if (chance(s, counterChance(s, r))) { r.progress = Math.max(0, r.progress - 40); return fx.join(`The ${gentes(f.nomen)}'s plan is set back (now ${Math.round(r.progress)}%)`, 'Influence −10'); }
+    if (chance(s, counterChance(s, r))) { r.progress = Math.max(0, r.progress - 40); return fx.join(`The plan of the ${gentes(f.nomen)} is set back (now ${Math.round(r.progress)}%)`, 'Influence −10'); }
     addRelation(s, f.id, -5);
     remember(s, f.id, 'you tried to sabotage them', 'insult');
     return fx.join(`They catch your agent. The ${gentes(f.nomen)}: relation −5`, 'Influence −10');
