@@ -62,7 +62,9 @@ export function marriageCandidates(s: GameState, forId: string): Match[] {
     out.push({ person: p, dowry, acceptChance: clamp(accept, 0.03, 0.97), familyName: fam.nomen + (fam.cognomen ? ' ' + fam.cognomen : ''), why: `60% base; ${why.join('; ')}. Your house's standing rises with office, dignitas and wealth; banquets raise the relation.` });
   }
   out.sort((a, b) => housePrestige(s, b.person.familyId) - housePrestige(s, a.person.familyId));
-  return out.slice(0, 18);
+  // two girls of one house can share a name and an age (cousins of different branches): list one
+  const seen = new Set<string>();
+  return out.filter((m) => { const k = `${fullName(m.person)}|${age(s, m.person)}`; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 18);
 }
 
 export function proposeMarriage(s: GameState, forId: string, targetId: string): { ok: boolean; text: string } {
@@ -159,14 +161,18 @@ export function birthTick(s: GameState): void {
     h.childrenIds.push(kid.id);
     w.childrenIds.push(kid.id);
     // childbirth was dangerous
+    const mine = h.id === s.playerId;
+    // whose child: yours, or your son's (a grandchild is news too)
+    const parents = mine ? 'your house' : `your ${relationLabel(s, h)} ${h.praenomen ?? shortName(h)} and his wife ${w.nomen}`;
     if (chance(s, 0.03)) {
+      const rel = relationLabel(s, w); // before the marriage is dissolved: your wife, or your son's
       w.alive = false;
       w.deathYear = s.year;
       h.spouseId = undefined;
       log(s, `${fullName(w)} dies giving birth to ${male ? 'a son' : 'a daughter'}, ${fullName(kid)}. The house mourns.`, 'family');
-      s.pending.push({ eventId: 'death_in_family', ctx: { name: fullName(w), rel: 'wife', note: `${male ? 'Her son' : 'Her daughter'}, ${fullName(kid)}, lives: the nurse holds the child up to you.` } });
+      s.pending.push({ eventId: 'death_in_family', ctx: { name: fullName(w), rel, note: `${male ? 'Her son' : 'Her daughter'}, ${fullName(kid)}, lives: the nurse holds the child up to ${mine ? 'you' : `${h.praenomen ?? 'his father'}`}.` } });
     } else {
-      log(s, `A ${male ? 'son' : 'daughter'} is born to your house: ${fullName(kid)}.`, 'family');
+      log(s, `A ${male ? 'son' : 'daughter'} is born to ${parents}: ${fullName(kid)}.`, 'family');
       if (h.id === s.playerId) s.pending.push({ eventId: 'birth', ctx: { childId: kid.id, male: male ? 1 : 0 } });
     }
   }
@@ -236,11 +242,8 @@ export function killPerson(s: GameState, p: Person, cause = '', quiet = false): 
     const sp = s.people[p.spouseId];
     if (sp) sp.spouseId = undefined;
   }
-  if (p.currentOffice) {
-    const ids = s.magistrates[p.currentOffice];
-    if (ids) s.magistrates[p.currentOffice] = ids.filter((x) => x !== p.id);
-    if (p.currentOffice === 'pontifex_maximus') s.flags.pmVacant = 1;
-  }
+  // every seat he held, including a life priesthood hidden under a yearly magistracy (Nasica was consul and Pontifex Maximus)
+  for (const [o, ids] of Object.entries(s.magistrates)) if (ids.includes(p.id)) s.magistrates[o] = ids.filter((x) => x !== p.id);
   const fam = s.families[p.familyId];
   if (fam.isPlayer && p.id !== s.playerId) {
     log(s, `${fullName(p)} has died${cause}.`, 'family');

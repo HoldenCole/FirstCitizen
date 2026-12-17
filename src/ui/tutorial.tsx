@@ -2,7 +2,7 @@
 // Its progress lives in localStorage, not in the save, so it never touches the simulation.
 import { useEffect } from 'preact/hooks';
 import type { GameState } from '../engine/types';
-import { player } from '../engine/util';
+import { age, player } from '../engine/util';
 import { store, type Tab } from './store';
 
 const KEY = 'first-citizen-tutorial';
@@ -22,12 +22,13 @@ interface Step {
 
 const tabIs = (t: Tab) => () => store.tab === t;
 const touch = () => typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
+const boy = (s: GameState) => age(s, player(s)) < 16;
 const narrow = () => typeof matchMedia !== 'undefined' && matchMedia('(max-width: 760px)').matches;
 
 export const STEPS: Step[] = [
   {
     title: 'Welcome to Rome',
-    text: (s) => `You are ${player(s).praenomen} ${player(s).nomen}, a young Roman of a ${s.families[s.playerFamilyId].patrician ? 'patrician' : 'plebeian'} house. Your goal is to climb the ladder of offices, the cursus honorum, and to leave your house greater than you found it. This short tour shows you how a month works. It takes about two minutes.`,
+    text: (s) => `You are ${player(s).praenomen} ${player(s).nomen}, ${boy(s) ? 'a boy' : 'a young Roman'} of a ${s.families[s.playerFamilyId].patrician ? 'patrician' : 'plebeian'} house. ${boy(s) ? 'For now you are a boy: the friends, skills and habits you make before you take the toga of manhood shape the man. Later you' : 'Your goal is to'} climb the ladder of offices, the cursus honorum, and leave your house greater than you found it. This short tour shows you how a month works. It takes about two minutes.`,
   },
   {
     title: 'Your standing',
@@ -47,28 +48,28 @@ export const STEPS: Step[] = [
   },
   {
     title: 'Take an action',
-    target: ['.main .drow.open[data-id="tirocinium"]', '.main .drow.open[data-id="study_rhetoric"]', '.main .drow.open'],
+    target: ['.main .drow.open[data-id="child_play"]', '.main .drow.open[data-id="tirocinium"]', '.main .drow.open[data-id="study_rhetoric"]', '.main .drow.open'],
     base: (s) => s.player.actionsLeft,
-    text: () => `${touch() ? 'Tap' : 'Click'} a row to see what it does, what it costs and its odds, then press its button. A filled circle ● means you can take it now; an empty one ○ tells you what you lack. A good first choice is highlighted: Follow a Great Man (the tirocinium fori), or else Study Rhetoric.`,
+    text: (s) => `${touch() ? 'Tap' : 'Click'} a row to see what it does, what it costs and its odds, then press its button. A filled circle ● means you can take it now; an empty one ○ tells you what you lack. ${boy(s) ? 'A good first choice is highlighted: Play with Other Boys. The friends you make now stand by you in the Senate.' : 'A good first choice is highlighted: Follow a Great Man (the tirocinium fori), or else Study Rhetoric.'}`,
     done: (s, base) => s.player.actionsLeft < base || s.stats.monthsPlayed > 0,
   },
   {
     title: 'Decisions',
     target: 'nav [data-tab="decisions"]',
-    text: () => 'The Decisions tab holds bigger, one-off choices: a marriage, a philosophy, a vow, crossing the Rubicon. Each lists its requirements and its odds. Have a look.',
+    text: (s) => `The Decisions tab holds bigger, one-off choices: a marriage, a philosophy, a vow, crossing the Rubicon. Each lists its requirements and its odds.${boy(s) ? ' Most open once you come of age.' : ''} Have a look.`,
     done: tabIs('decisions'),
   },
   {
     title: 'Your career',
     target: 'nav [data-tab="career"]',
-    text: () => 'The Career tab shows the ladder of offices with each one’s minimum age, and lets you stand for election. Elections come once a year, and a projected win chance is shown before you declare. Open it.',
+    text: (s) => `The Career tab shows the ladder of offices with each one’s minimum age, and lets you stand for election.${boy(s) ? ' You are years too young yet, but it shows the road ahead.' : ' Elections come once a year, and a projected win chance is shown before you declare.'} Open it.`,
     done: tabIs('career'),
   },
   {
     title: 'End the month',
     target: '.end-btn',
     base: (s) => s.stats.monthsPlayed,
-    text: () => 'When you are done, press End Month. Income and upkeep are settled, the Senate votes, and the world moves on. Unused actions are lost.',
+    text: () => 'When you are done, press End Month. Income and upkeep are settled, the Senate votes, and the world moves on. An action you leave unused goes to your standing focus, if you set one, and is otherwise lost.',
     done: (s, base) => s.stats.monthsPlayed > base,
   },
   {
@@ -138,6 +139,12 @@ export function Tutorial({ s }: { s: GameState }) {
     return () => el.classList.remove('tut-focus');
   });
   if (!t || !step || s.gameOver) return null;
+  if (s.pending.length > 0) return (
+    <div class="tutorial waiting" role="status" aria-label="Tutorial">
+      <b>{step.title}</b>
+      <div class="small" style={{ margin: '4px 0 0' }}>An event needs your answer first. Read the options, then choose one: the tour picks up again after it.</div>
+    </div>
+  );
   return (
     <div class="tutorial" role="dialog" aria-label="Tutorial">
       <div class="spread">

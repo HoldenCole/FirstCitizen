@@ -402,6 +402,7 @@ details summary { cursor: pointer; }
 .tut-focus { outline: 3px solid #d4a72c !important; outline-offset: 2px; border-radius: 4px; animation: tut-pulse 1.6s ease-in-out infinite; position: relative; z-index: 1; }
 @keyframes tut-pulse { 0%, 100% { outline-color: #d4a72c; } 50% { outline-color: rgba(212, 167, 44, 0.35); } }
 @media (max-width: 760px) { .tutorial { left: 8px; right: 8px; width: auto; bottom: 76px; } }
+.tutorial.waiting { z-index: 55; top: 16px; bottom: auto; width: min(320px, calc(100vw - 24px)); }
 
 /* Cheats */
 .cheat-group h3 { margin: 12px 0 6px; }

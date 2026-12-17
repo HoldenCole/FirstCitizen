@@ -330,3 +330,6 @@ export function vary<T>(s: GameState, list: readonly T[], salt = 0): T {
   h = Math.imul(h ^ (h >>> 15), 2246822519);
   return list[((h ^ (h >>> 13)) >>> 0) % list.length];
 }
+
+/** "a" or "an" before a word ("an advocate", "a banker"). */
+export const aOrAn = (word: string): string => `${/^[aeiou]/i.test(word) ? 'an' : 'a'} ${word}`;

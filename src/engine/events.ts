@@ -18,6 +18,8 @@ export interface EventOption {
   hint?: (s: GameState, ctx: Ctx) => string;
   /** null = allowed; string = reason disabled */
   blocked?: (s: GameState, ctx: Ctx) => string | null;
+  /** not shown at all (an empty slot in a list of choices); it should also be blocked, for the bots */
+  hidden?: (s: GameState, ctx: Ctx) => boolean;
   effect: (s: GameState, ctx: Ctx) => string;
 }
 
@@ -44,6 +46,11 @@ export interface EventDef {
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const odds = (s: GameState, k: StatKey, d: number) => `${STAT_NAMES[k]} check: ${pct(fx.checkChance(s, k, d))}`;
+
+/** The tenement that catches fire: one still standing. */
+function burning(s: GameState) {
+  return [...s.player.properties].filter((p) => p.type === 'insula').sort((a, b) => b.condition - a.condition)[0];
+}
 
 function hasProp(s: GameState, type: string) {
   return s.player.properties.some((p) => p.type === type);
@@ -267,12 +274,13 @@ export const EVENTS: Record<string, EventDef> = {
   },
   trial_day: {
     valid: (s) => !!s.player.trial,
-    id: 'trial_day', image: '⚖', title: (s) => `Trial: ${CHARGES[s.player.trial?.charge ?? 'ambitus'].name}`,
+    id: 'trial_day', image: '⚖', title: (s, c) => `Trial: ${CHARGES[s.player.trial?.charge ?? c?.charge ?? 'civil']?.name ?? 'A suit'}`, // ctx keeps the charge for the log after the verdict
     text: (s) => {
       const t = s.player.trial!;
       const opp = s.people[t.playerRole === 'defendant' ? t.prosecutorId : t.defendantId];
       return t.playerRole === 'defendant'
-        ? `The jury of fifty is seated in the Forum. ${shortName(opp)} rises to accuse you ${CHARGES[t.charge].latin}. ${t.charge === 'civil' ? 'If you lose, you pay damages: a fifth of your money, and some of your name.' : 'If condemned, you face a heavy fine and exile.'}`
+        ? t.charge === 'civil' ? `The judge sits on his tribunal in the Forum, with his advisers beside him. ${shortName(opp)} brings his suit against you ${t.claim ?? CHARGES.civil.latin.replace('in a civil suit, ', '')}. If you lose, you pay damages: a fifth of your money, and some of your name.`
+        : `The jury of fifty is seated in the Forum. ${shortName(opp)} rises to accuse you ${CHARGES[t.charge].latin}. If condemned, you face a heavy fine and exile.`
         : `The jury is seated. You rise to accuse ${shortName(opp)} ${CHARGES[t.charge].latin}. His advocates are among the best in Rome.`;
     },
     options: [
@@ -313,13 +321,13 @@ export const EVENTS: Record<string, EventDef> = {
   // ————————————————— Random events —————————————————
   fire_insula: {
     id: 'fire_insula', image: '🔥', title: () => 'Fire in the Subura',
-    weight: (s) => (hasProp(s, 'insula') ? 3 : 0), cooldown: 36,
+    weight: (s) => (s.player.properties.some((p) => p.type === 'insula' && p.condition > 20) ? 3 : 0), cooldown: 36, // not a block that is already a shell
     text: (s) => (s.year >= 6
       ? 'Fire! One of your tenement blocks is ablaze, and the flames are leaping to the next street. The vigiles of the watch come running with their buckets and hooks, but the block is already lost unless you act.'
       : 'Fire! One of your tenement blocks is ablaze. The fire spreads to the neighbouring buildings. A gang of "fire-fighters" arrives — and their leader offers to buy the burning properties for a pittance before they will lift a bucket.'),
     options: [
-      { label: 'Pay your own slaves to fight the fire.', hint: () => '−3,000 denarii', effect: (s) => { const pr = s.player.properties.find((p) => p.type === 'insula')!; pr.condition = Math.max(10, pr.condition - 30); return `The building is saved, though badly damaged. ${fx.money(s, -3000)}, ${fx.popularity(s, 2)}`; } },
-      { label: 'Let it burn; rebuild later.', effect: (s) => { const pr = s.player.properties.find((p) => p.type === 'insula')!; pr.condition = 5; return `Your insula is a smoking shell. ${fx.popularity(s, -3)}`; } },
+      { label: 'Pay your own slaves to fight the fire.', hint: () => '−3,000 denarii', effect: (s) => { const pr = burning(s); pr.condition = Math.max(10, pr.condition - 30); return `The building is saved, though badly damaged. ${fx.money(s, -3000)}, ${fx.popularity(s, 2)}`; } },
+      { label: 'Let it burn; rebuild later.', effect: (s) => { const pr = burning(s); pr.condition = 5; return `Your insula is a smoking shell. ${fx.popularity(s, -3)}`; } },
       { label: 'Buy the neighbouring ruins cheap.', hint: () => '−8,000 denarii, gain an insula', blocked: (s) => (s.player.money < 8000 ? 'Not enough money' : null), effect: (s) => {
         s.player.properties.push({ id: `pr${s.nextId++}`, type: 'insula', name: '', condition: 25, boughtYear: s.year });
         return `A shrewd if unlovely deal. ${fx.money(s, -8000)}, ${fx.popularity(s, -4)}, +1 insula (damaged)`;
@@ -472,6 +480,7 @@ export const EVENTS: Record<string, EventDef> = {
   },
   mother_marriage: {
     id: 'mother_marriage', image: '👪', title: () => 'Your Mother Speaks',
+    valid: (s) => !player(s).spouseId && !!(player(s).motherId && s.people[player(s).motherId!]?.alive),
     weight: (s) => { const pc = player(s); const m = pc.motherId ? s.people[pc.motherId] : undefined; return m?.alive && !pc.spouseId && !pc.childrenIds.length && age(s, pc) >= 22 && age(s, pc) < 36 ? 3 : 0; }, cooldown: 18,
     text: () => '"You are past twenty and still unmarried. Your father had two sons by your age. Who will carry the masks of this house when you are gone? Find a wife — a good family, a good dowry. Go to the Family page."',
     options: [
@@ -611,9 +620,10 @@ export const EVENTS: Record<string, EventDef> = {
     ],
   },
   exile_ends: {
-    id: 'exile_ends', image: '🏛', title: () => 'Recalled from Exile',
-    text: () => 'A friendly tribune has carried a law recalling you from exile. The whole of Italy seems to turn out to greet you on the Appian Way.',
-    options: [{ label: 'Return to Rome.', effect: (s) => { const pc = player(s); pc.exiled = false; s.player.inRome = true; delete s.flags.exileUntil; return fx.join(fx.popularity(s, 8), fx.stress(s, -15)); } }],
+    // a man who only withdrew to his estates (engine/arcs.ts withdraw) was never condemned: he simply comes home
+    id: 'exile_ends', image: '🏛', title: (s) => (s.flags.withdrawn ? 'Back to Rome' : 'Recalled from Exile'),
+    text: (s) => (s.flags.withdrawn ? 'The storm has passed. Your bailiff packs the carts, and you ride back into the city as if you had never been away; your enemies say you hid, your friends that you were wise.' : 'A friendly tribune has carried a law recalling you from exile. The whole of Italy seems to turn out to greet you on the Appian Way.'),
+    options: [{ label: 'Return to Rome.', effect: (s) => { const pc = player(s); pc.exiled = false; s.player.inRome = true; delete s.flags.exileUntil; const quiet = !!s.flags.withdrawn; delete s.flags.withdrawn; return quiet ? fx.stress(s, -8) : fx.join(fx.popularity(s, 8), fx.stress(s, -15)); } }],
   },
   exile_letters: {
     id: 'exile_letters', image: '✉', title: () => 'Letters from Rome',
@@ -664,6 +674,8 @@ export const EVENTS: Record<string, EventDef> = {
 const SOLDIER_OK = new Set(['drink', 'mother_marriage']);
 /** An exile in Massilia hears of Rome only by letter. */
 const EXILE_OK = new Set(['drink', 'exile_letters', 'omen']);
+/** Things that happen to a man in the city: not to one serving abroad (Round 43). */
+const ROME_ONLY = new Set(['street_gang', 'philosopher', 'grain_riot', 'allied_envoys', 'poet', 'bribe_offer', 'dinner_invitation', 'chariot_races', 'vestal_scandal', 'court_dinner', 'fever', 'client_in_trouble', 'rival_smear']);
 const recallChance = (s: GameState) => Math.min(0.75, 0.2 + s.player.popularity / 200 + stat(player(s), 'intrigue') * 0.02);
 
 /** A counter that only grows (unlike the fading repeat count), so an event's variants come round in turn from a random start. */
@@ -680,6 +692,7 @@ export function pickRandomEvent(s: GameState): { eventId: string; ctx: Ctx } | u
     // a soldier in the ranks lives in camp: only camp scenes and the things that happen anywhere
     if (s.player.soldier && !e.id.startsWith('camp_') && !SOLDIER_OK.has(e.id)) return false;
     if (player(s).exiled && !EXILE_OK.has(e.id)) return false;
+    if (!s.player.inRome && ROME_ONLY.has(e.id)) return false;
     // a ward lives a boy's life: boyhood scenes and the things that happen to anyone
     if (isWard(s) ? !e.id.startsWith('child_') && !CHILD_EVENTS_OK.has(e.id) : e.id.startsWith('child_')) return false;
     const last = s.flags[`ev_${e.id}`];
@@ -746,9 +759,11 @@ export function resolveEvent(s: GameState, optionIndex: number): string {
   const why = opt.blocked?.(s, pe.ctx);
   if (why) return why;
   const label = optionLabel(s, opt, pe.ctx);
+  // the title as the player saw it, before the effect changes the state it reads (a promotion, a verdict)
+  const title = ev.title(s, pe.ctx);
   s.pending.shift();
-  const out = fx.tidy(withCause(ev.title(s, pe.ctx), () => opt.effect(s, pe.ctx)));
-  log(s, `${ev.title(s, pe.ctx)}: ${label} ${out ? '— ' + out : ''}`, 'event');
+  const out = fx.tidy(withCause(title, () => opt.effect(s, pe.ctx)));
+  log(s, `${title}: ${label} ${out ? '— ' + out : ''}`, 'event');
   return out;
 }
 

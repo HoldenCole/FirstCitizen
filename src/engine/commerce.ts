@@ -5,7 +5,7 @@ import type { GameState, Property } from './types';
 import { CALLINGS, CALLING_XP, VENTURES, MARKET_NAMES, type Commodity } from '../data/trades';
 import { PROPERTY_TYPES } from '../data/world';
 import { chance, clamp, gauss, rand } from './rng';
-import { fmtMoney, log, player, rankOf, stat, vary } from './util';
+import { aOrAn, fmtMoney, log, player, rankOf, stat, vary } from './util';
 import * as fx from './effects';
 import { isWard } from './childState';
 
@@ -129,7 +129,7 @@ export function takeCalling(s: GameState, id: string): string {
     const c = CALLINGS[old.id];
     delete s.player.calling;
     const back = c.capital ? Math.round(c.capital * 0.8) : 0;
-    return `You give up your life as a ${c.name.toLowerCase()}.${back ? ` You sell the business: ${fx.money(s, back)}.` : ''}`;
+    return `You give up your life as ${aOrAn(c.name.toLowerCase())}.${back ? ` You sell the business: ${fx.money(s, back)}.` : ''}`;
   }
   const why = callingBlocked(s, id);
   if (why) return why;
@@ -140,7 +140,7 @@ export function takeCalling(s: GameState, id: string): string {
   if (c.capital) text += ` Setting up: ${fx.money(s, -c.capital)}.`;
   s.player.calling = { id, xp: 0, since: s.year };
   log(s, `You take up a new calling: ${c.name.toLowerCase()} (${c.latin}).`, 'info');
-  return `You become a ${c.ranks[0].toLowerCase()}: ${c.name}, ${c.latin}.${text} ${callingPay(s) > 0 ? `It pays about ${fmtMoney(callingPay(s))} a month to begin with, more as you rise.` : 'It pays nothing at first: the reward comes as you rise.'}`;
+  return `You become ${aOrAn(c.ranks[0].toLowerCase())}: ${c.name}, ${c.latin}.${text} ${callingPay(s) > 0 ? `It pays about ${fmtMoney(callingPay(s))} a month to begin with, more as you rise.` : 'It pays nothing at first: the reward comes as you rise.'}`;
 }
 
 /** A month at your calling: experience, pay, and what the trade brings besides. Returns the pay. */
@@ -155,7 +155,7 @@ export function callingMonthly(s: GameState, lines: string[]): number {
     cl.xp += 1 + stat(pc, c.stat) / 6;
     const now = callingRank(cl.xp);
     if (now > rank) {
-      log(s, `Your reputation as a ${c.name.toLowerCase()} grows: you are now a ${c.ranks[now].toLowerCase()} (rank ${now + 1} of 5).`, 'good');
+      log(s, `Your reputation as ${aOrAn(c.name.toLowerCase())} grows: you are now ${aOrAn(c.ranks[now].toLowerCase())} (rank ${now + 1} of 5).`, 'good');
       lines.push(`Calling: you rise to ${c.ranks[now]}.`);
     }
   }

@@ -100,10 +100,11 @@ const EV: Record<string, EventDef> = {
             const charge = s.player.repetundaeRisk > s.player.bribeRisk ? 'repetundae' : 'ambitus';
             scheduleTrial(s, { charge, prosecutorId: head.id, defendantId: s.playerId, playerRole: 'defendant', strength: clamp(35 + risk / 2, 20, 90) });
             out = `You are charged with ${charge === 'repetundae' ? 'extortion' : 'electoral bribery'}. The trial is next month (Actions → Law to prepare)`;
-          } else if (!s.player.trial && !player(s).exiled) {
+          } else if (!s.player.trial && !player(s).exiled && !(s.flags[`suit_${famId}`] !== undefined && s.year - s.flags[`suit_${famId}`] < 5)) {
+            s.flags[`suit_${famId}`] = s.year;
             // a clean man is sued instead: no exile, but damages, and the whole Forum watching
             scheduleTrial(s, { charge: 'civil', prosecutorId: head.id, defendantId: s.playerId, playerRole: 'defendant', strength: 45 });
-            out = 'Finding no crime, he sues you instead, over your father\'s will and the boundaries of your land. The hearing is next month (Actions → Law to prepare): if you lose, you pay damages';
+            out = `Finding no crime, he sues you instead, ${(s.player.trial as { claim?: string } | undefined)?.claim ?? 'over money and land'}. The hearing is next month (Actions → Law to prepare): if you lose, you pay damages`;
           } else out = 'He finds no charge that will stick, this time. Influence −6' + (s.player.influence -= 6, '');
         } else if (plan === 'marriage') {
           // a house your own wife was born into is bound to you by more than an alliance: they will not be turned

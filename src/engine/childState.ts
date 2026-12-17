@@ -73,6 +73,7 @@ export function wardMonthly(s: GameState, lines: string[]): void {
     const take = Math.round(s.player.money * (0.01 + (50 - honesty) / 50 * 0.025));
     s.player.money -= take;
     s.flags.guardianSkim = (s.flags.guardianSkim ?? 0) + take;
+    if (s.flags.guardianFound) s.flags.guardianFound += take; // the steward who gave you the proof keeps the tally
   }
   // coming of age: the Liberalia in March of the year he turns sixteen
   if (age(s, pc) >= TOGA_AGE && s.month === 2 && !s.pending.some((e) => e.eventId === 'child_toga')) {

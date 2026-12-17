@@ -43,6 +43,7 @@ export interface Person {
   currentOffice?: string;
   senator: boolean;
   exiled?: boolean;
+  exiledUntil?: number; // year a condemned man may first hope to be recalled
   /** NPC ambition: how likely they are to run for office */
   ambition: number;
   /** player-house fields */
@@ -138,6 +139,7 @@ export interface Command {
   /** how hard you enforce an edict of persecution here: 0 shield them … 3 zealous */
   enforce?: number;
   extorted: number;
+  squeezes?: number; // times you have squeezed this province (each takes less and angers more)
   /** months served in this command */
   months?: number;
   /** the governor's edict for the province */
@@ -370,6 +372,8 @@ export interface Trial {
   playerRole: 'prosecutor' | 'defendant' | 'advocate';
   strength: number; // evidence strength, 0-100 (favours prosecution)
   prepared: number; // player preparation
+  claim?: string; // what a civil suit is about, fixed when it is brought
+  waiting?: number; // 1 once it has been put off because the defendant holds office
 }
 
 export type RivalPlan = 'consulship' | 'prosecution' | 'marriage' | 'coalition';

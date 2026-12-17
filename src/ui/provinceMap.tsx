@@ -669,7 +669,7 @@ function ProvinceMap({ s, id }: { s: GameState; id: string }) {
           {war && (
             <div class="card">
               <h3>The war with {war.name}</h3>
-              <Meter label="Progress" value={(war.progress + 100) / 2} shown={`${Math.round(war.progress)}/100`} tip="From −100 (lost) to +100 (won)." />
+              <Meter label="Progress" value={(war.progress + 100) / 2} shown={`${Math.min(100, Math.round(war.progress))}/100`} tip="From −100 (lost) to +100 (won)." />
               <p class="small">Severity {war.severity} · began {yearLabel(war.startedYear)} · enemy strength {Math.round(war.enemyStrength)}{war.commanderId && s.people[war.commanderId] && war.commanderId !== s.playerId ? ` · commanded by ${shortName(s.people[war.commanderId])}` : ''}</p>
               {war.hist && <p class="small">{warStory(war)}</p>}
             </div>

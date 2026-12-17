@@ -106,6 +106,12 @@ export function gamesCost(level: number): number {
   return [15_000, 50_000, 150_000][level];
 }
 
+const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
+
+/** The first thief is easy to find; once you have hanged a few, the rest have hidden their tracks. */
+const auditOdds = (s: GameState) => 0.35 / (1 + (s.flags.auditYear === s.year ? s.flags.auditFinds ?? 0 : 0));
+const TREASURY_FAILS = ['The scribes of the treasury have lost the key to the chest of receipts, again.', 'Every account balances to the as, which in the aerarium is itself suspicious.', 'You spend a week on the contracts for the Via Aurelia and find nothing but bad Latin.', 'The old freedman who really runs the treasury is ill, and nobody else can find anything.'];
+
 export const ACTIONS: ActionDef[] = [
   // ——— Self ———
   {
@@ -370,7 +376,7 @@ export const ACTIONS: ActionDef[] = [
         s.flags.casesWon = (s.flags.casesWon ?? 0) + 1;
         const fresh = n <= 3;
         const fee = Math.round(randInt(s, 200, 900) * (1 + rankOf(s, player(s))) * (fresh ? 1 : 0.5));
-        return `You win the case for your client. ${fresh ? fx.dignitas(s, 1) + ', ' : ''}${fx.influence(s, fresh ? 3 : 1)}, ${fx.clients(s, fresh ? 2 : 1)}, and a grateful "gift" of ${fee.toLocaleString()} denarii.${(fx.money(s, fee), '')}${fresh ? '' : ` (Your ${n}th case this year: the Forum has heard you before, so half the reward.)`}`;
+        return `You win the case for your client. ${fresh ? fx.dignitas(s, 1) + ', ' : ''}${fx.influence(s, fresh ? 3 : 1)}, ${fx.clients(s, fresh ? 2 : 1)}, and a grateful "gift" of ${fee.toLocaleString()} denarii.${(fx.money(s, fee), '')}${fresh ? '' : ` (Your ${ordinal(n)} case this year: the Forum has heard you before, so half the reward.)`}`;
       }
       return `You lose the case. ${fx.dignitas(s, -1)}, ${fx.stress(s, 4)}.`;
     },
@@ -590,12 +596,15 @@ export const ACTIONS: ActionDef[] = [
   },
   {
     id: 'audit_treasury', name: 'Audit the Treasury', category: 'office', desc: 'As quaestor, comb the accounts of the aerarium. Who has been stealing?',
-    visible: (s) => player(s).currentOffice === 'quaestor', blocked: notInRome,
+    // only the urban quaestor keeps the aerarium's books (engine/offices.ts draws the lots)
+    visible: (s) => player(s).currentOffice === 'quaestor' && (!s.sflags.quaestorPost || s.sflags.quaestorPost === 'urbanus'), blocked: notInRome,
+    odds: (s) => auditOdds(s),
     run: (s) => {
-      const g = study(s, 'stewardship', ['You master the public accounts.', 'Columns of figures blur together.']);
+      const g = study(s, 'stewardship', ['You master the public accounts.', 'Columns of figures blur together.'], TREASURY_FAILS);
       s.world.corruption = clamp(s.world.corruption - 1, 0, 100);
-      const found = rand(s) < 0.35;
+      const found = rand(s) < auditOdds(s);
       if (found) {
+        s.flags.auditFinds = (s.flags.auditFinds ?? 0) + 1; s.flags.auditYear = s.year;
         const recovered = randInt(s, 50, 200) * 1000;
         s.world.treasury += recovered;
         return `${g} You uncover embezzlement and recover ${recovered.toLocaleString()} denarii for the state! ${fx.dignitas(s, 5)}.`;

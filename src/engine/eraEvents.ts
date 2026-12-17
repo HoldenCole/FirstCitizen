@@ -30,7 +30,7 @@ const ERA_EVENTS: Record<string, EventDef> = {
     options: [
       { label: 'Stand with those who hold Rome.', effect: (s) => { s.sflags.cwSide = 'loyalist'; addOpinion(s.people[s.sflags.cwRebel], -40); return fx.join(fx.standing(s, 'optimates', 10), fx.standing(s, 'populares', -5)); } },
       { label: `Join the march on Rome.`, effect: (s) => { s.sflags.cwSide = 'rebel'; addOpinion(s.people[s.sflags.cwRebel], 40); return fx.join(fx.standing(s, 'optimates', -12), fx.standing(s, 'populares', 6)); } },
-      { label: 'Retire to your villa and wait.', effect: (s) => { s.sflags.cwSide = 'neutral'; return fx.join(fx.dignitas(s, -5), fx.stress(s, -5)); } },
+      { label: 'Retire to your villa and wait.', labelFn: (s) => (s.player.soldier ? 'Keep your head down, and go where your legion goes.' : !s.player.inRome ? 'Stay at your post, far from Italy, and wait.' : 'Retire to your villa and wait.'), effect: (s) => { s.sflags.cwSide = 'neutral'; return fx.join(fx.dignitas(s, -5), fx.stress(s, -5)); } },
     ],
   },
   rubicon: {

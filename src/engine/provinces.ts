@@ -8,6 +8,7 @@ import { chance, clamp, gauss, pick, rand, randInt } from './rng';
 import { addOpinion, addYears, age, log, newId, player, rankOf, sgn, shortName, stat } from './util';
 import { PROVINCES, isRomanIn } from '../data/world';
 import { giveCommand } from './military';
+import { absMonth } from './courts';
 import { beginCivilWar } from './era';
 import { governorOf, npcGovernors, provState, prosperityWord } from './provstate';
 import { ensureRoster, inWinterQuarters, isWinter, raiseRoster, syncLegions, campaignMonthly, winterSeason } from './campaign';
@@ -284,11 +285,15 @@ ACTIONS.push(
       ps.unrest = clamp(ps.unrest - 1, 0, 100);
       const c = (() => {
         let total = 0;
-        const w = CASES.map((x) => { const v = x.weight(s); total += v; return v; });
+        // the same matter does not come before you twice in a year
+        const heard = (x: Case) => s.flags[`case_${x.id}`] !== undefined && absMonth(s) - s.flags[`case_${x.id}`] < 12;
+        const w = CASES.map((x) => { const v = heard(x) ? 0 : x.weight(s); total += v; return v; });
+        if (total <= 0) { total = 0; for (let i = 0; i < CASES.length; i++) { w[i] = CASES[i].weight(s); total += w[i]; } }
         let r = rand(s) * total;
         for (let i = 0; i < CASES.length; i++) { r -= w[i]; if (r <= 0) return CASES[i]; }
         return CASES[0];
       })();
+      s.flags[`case_${c.id}`] = absMonth(s);
       s.pending.push({ eventId: `case_${c.id}`, ctx: { city: city(s, cmd.province) } });
       return `You hold court in the cities of ${provName(cmd.province)} and settle ${settled} case${settled === 1 ? '' : 's'}. (Unrest −1) One matter needs your judgement.`;
     },

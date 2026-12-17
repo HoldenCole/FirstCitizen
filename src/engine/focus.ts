@@ -20,7 +20,7 @@ export const FOCI: FocusDef[] = [
   { id: 'arms', name: 'Arms', desc: 'Train on the Campus Martius.', actions: ['train_arms'] },
   { id: 'forum', name: 'The Forum', desc: 'Speak from the Rostra. Wins popularity, if it goes well.', actions: ['speech_rostra'] },
   { id: 'estates', name: 'Your estates', desc: 'Manage your affairs, and rest when you need it.', actions: ['manage_estates', 'rest'] },
-  { id: 'duty', name: 'Your duty', desc: 'The work of whatever post you hold: a board, the province, the treasury, the courts, the legions.', actions: ['govern', 'court_provincials', 'board_mint', 'board_watch', 'board_freedom', 'board_streets', 'audit_treasury', 'grain_supply', 'hold_court', 'serve_legions', 'manage_estates'] },
+  { id: 'duty', name: 'Your duty', desc: 'The work of whatever post you hold: a board, the province, the treasury, the courts, the legions.', actions: ['govern', 'court_provincials', 'board_mint', 'board_watch', 'board_freedom', 'board_streets', 'audit_treasury', 'quaestor_grain', 'grain_supply', 'hold_court', 'serve_legions', 'manage_estates'] },
 ];
 export const FOCUS_BY_ID: Record<string, FocusDef> = Object.fromEntries(FOCI.map((f) => [f.id, f]));
 

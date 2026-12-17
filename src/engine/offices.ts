@@ -1,3 +1,4 @@
+import { exileNpc } from './courts';
 // Duties of office: each magistracy has its own decisions, so holding office is something
 // you play rather than a rank you wear.
 import type { GameState, Person } from './types';
@@ -143,8 +144,11 @@ ACTIONS.push(
   {
     id: 'praetor_quaestio', name: 'Preside over the Extortion Court', category: 'office',
     desc: 'A former governor stands accused by his provincials. The verdict is in your hands — and so, perhaps, is his purse.',
-    visible: (s) => holds(s, 'praetor'), blocked: (s) => inRome(s) ?? (exGovernors(s).length ? null : 'No governor stands accused at present.'),
+    visible: (s) => holds(s, 'praetor'),
+    // a governor is accused when the provincials have gathered their case: one every few months, not one a month
+    blocked: (s) => inRome(s) ?? (s.stats.monthsPlayed - (s.flags.quaestioAt ?? -99) < 3 ? 'The next case is not ready: the provincials need months to gather witnesses (one every three months).' : exGovernors(s).length ? null : 'No governor stands accused at present.'),
     run: (s) => {
+      s.flags.quaestioAt = s.stats.monthsPlayed;
       const d = pick(s, exGovernors(s));
       s.pending.push({ eventId: 'praetor_trial', ctx: { def: d.id, bribe: randInt(s, 3, 9) * 10_000 } });
       return `The case of the provincials against ${shortName(d)} comes before your tribunal.`;
@@ -336,8 +340,7 @@ const OFFICE_EVENTS: Record<string, EventDef> = {
     options: [
       { label: 'Convict him. Rome’s good name matters more.', effect: (s, c) => {
         const d = s.people[String(c.def)];
-        d.exiled = true;
-        d.dignitas = Math.round(d.dignitas * 0.4);
+        exileNpc(s, d);
         addRelation(s, d.familyId, -25);
         addOpinion(d, -50);
         s.world.alliesDiscontent = clamp(s.world.alliesDiscontent - 3, 0, 100);
@@ -345,11 +348,14 @@ const OFFICE_EVENTS: Record<string, EventDef> = {
         log(s, `${shortName(d)} is convicted of extortion and goes into exile.`, 'politics');
         return `Guilty. ${shortName(d)} leaves for Massilia that night. ${fx.join(fx.dignitas(s, 8), fx.standing(s, 'populares', 4), fx.popularity(s, 3))}`;
       } },
-      { label: 'Take the chest and steer the jury to acquit.', hint: (_s, c) => `+${fmtMoney(Number(c.bribe))} denarii; the house of the accused grateful; bribery risk`, effect: (s, c) => {
+      { label: 'Take the chest and steer the jury to acquit.', hint: (s, c) => `+${fmtMoney(Number(c.bribe))} denarii; the house of the accused grateful; bribery exposure +${15 + 10 * (s.flags.quaestioBribes ?? 0)} (each chest you take is talked of more): a charge will wait for you when your year ends`, effect: (s, c) => {
         const d = s.people[String(c.def)];
         addRelation(s, d.familyId, 15);
         addOpinion(d, 30);
-        s.player.bribeRisk += 15;
+        // the provincials go home and tell everyone: every bought verdict is louder than the last
+        s.player.bribeRisk += 15 + 10 * (s.flags.quaestioBribes ?? 0);
+        s.player.repetundaeRisk = (s.player.repetundaeRisk ?? 0) + 10 * (s.flags.quaestioBribes ?? 0);
+        s.flags.quaestioBribes = (s.flags.quaestioBribes ?? 0) + 1;
         s.world.corruption = clamp(s.world.corruption + 1, 0, 100);
         if (!s.player.favours.some((f) => f.personId === d.id)) s.player.favours.push({ personId: d.id, dir: 'due', year: s.year, reason: 'you saved him in the extortion court' });
         return `Acquitted, by a narrow vote. The provincials curse you in Greek on the steps. ${fx.join(fx.money(s, Number(c.bribe)), fx.dignitas(s, -3))}`;
@@ -357,7 +363,7 @@ const OFFICE_EVENTS: Record<string, EventDef> = {
       { label: 'Let the jury decide on the evidence.', effect: (s, c) => {
         const d = s.people[String(c.def)];
         if (chance(s, 0.6)) {
-          d.exiled = true;
+          exileNpc(s, d);
           addRelation(s, d.familyId, -8);
           return `The jury convicts. ${shortName(d)} goes into exile. Nobody blames you. ${fx.dignitas(s, 3)}`;
         }

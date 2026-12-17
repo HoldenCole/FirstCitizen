@@ -188,7 +188,7 @@ function RegionInfo({ s, r }: { s: GameState; r: MapRegion }) {
   return (
     <>
       <b>{h.name}</b> · {h.theatre ? 'the heart of Rome' : `Roman since ${yearLabel(h.from)}`} · governed from {CAPITALS[h.id]?.[0] ?? '—'} · {s.era === 'principate' ? (provinceKind(s, h.id) === 'senatorial' ? 'senatorial province (proconsul by lot)' : 'imperial province (the Princeps\' legate)') : h.consular ? 'consular command' : 'praetorian command'}
-      {war ? <> · <span class="bad">at war with {war.name}</span> (severity {war.severity}, progress {Math.round(war.progress)}/100){war.hist ? <div>{warStory(war)}</div> : null}</> : <span class="muted"> · at peace</span>}
+      {war ? <> · <span class="bad">at war with {war.name}</span> (severity {war.severity}, progress {Math.min(100, Math.round(war.progress))}/100){war.hist ? <div>{warStory(war)}</div> : null}</> : <span class="muted"> · at peace</span>}
       {cmd?.province === h.id && <> · <b>your command</b> ({cmd.legions} legions, loyalty {Math.round(cmd.loyalty)})</>}
       {!h.theatre && <div>{prosperityWord(ps.prosperity)} (prosperity {Math.round(ps.prosperity)}) · unrest {Math.round(ps.unrest)} · tax-farmers {Math.round(ps.publicani)} · regard for your house {Math.round(ps.rep)}{ps.patron ? ' · ★ you are its patron' : ''}</div>}
       {ps.works.length > 0 && <div>Works: {ps.works.map((w) => w.name).join(', ')}</div>}

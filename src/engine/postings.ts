@@ -6,8 +6,9 @@ import { ACTIONS } from './actions';
 import { clamp, pick, rand, randInt } from './rng';
 import { addOpinion, age, player, shortName } from './util';
 import { PROVINCES } from '../data/world';
-import { npcGovernors, provState } from './provstate';
+import { provState } from './provstate';
 import { joinStaff } from './provinces';
+import { tribuneChoiceCtx } from './season';
 import * as fx from './effects';
 
 const provName = (id: string) => PROVINCES[id]?.name ?? id;
@@ -44,7 +45,7 @@ ACTIONS.push(
     id: 'court_provincials', name: 'Court the Provincials', category: 'command',
     desc: 'Dine with the leading men of the cities, hear their troubles, take their sons into your household. A province that likes you may one day call your house its patron.',
     visible: onPost,
-    gain: (s) => `Clients +2 to +4; the province's regard for your house +4 to +7 (now ${provState(s, s.player.staffPost?.province ?? '').rep}; at ${PATRON_REP} it asks you to be its patron)`,
+    gain: (s) => `Clients +2 to +4; the province's regard for your house +4 to +7 (now ${Math.round(provState(s, s.player.staffPost?.province ?? '').rep)}; at ${PATRON_REP} it asks you to be its patron)`,
     run: (s) => {
       const sp = s.player.staffPost!;
       const ps = provState(s, sp.province);
@@ -55,7 +56,7 @@ ACTIONS.push(
         'You settle a boundary quarrel between two towns, and both of them thank you, which is rare.',
         'The local priests make you guest at their festival. You understand one word in ten, and smile at all of them.',
       ]);
-      return fx.join(line, fx.clients(s, randInt(s, 2, 4)), `${here(s)}'s regard for your house ${ps.rep}`);
+      return fx.join(line, fx.clients(s, randInt(s, 2, 4)), `${here(s)}'s regard for your house ${Math.round(ps.rep)}`);
     },
   },
   {
@@ -84,7 +85,7 @@ const EV: Record<string, EventDef> = {
     valid: onPost,
     text: (s) => `Envoys from three cities of ${here(s)} wait on you, not on ${govName(s)}: they have heard you are a fair man. The tax-farmers are charging them interest of four in a hundred a month, and the governor will not see them.`,
     options: [
-      { label: 'Take their case to the governor.', hint: () => 'The province\'s regard +10; the governor\'s opinion −5; the tax-farmers will remember', effect: (s) => { const g = gov(s); if (g && g.id !== s.playerId) addOpinion(g, -5, 'you took the provincials\' side'); const ps = provState(s, s.player.staffPost!.province); ps.rep = clamp(ps.rep + 10, -100, 100); ps.publicani = clamp(ps.publicani - 4, 0, 100); return fx.join(`${govName(s)} listens with a frozen face, and orders the rate cut to one in a hundred`, `${here(s)}'s regard for your house ${ps.rep}`); } },
+      { label: 'Take their case to the governor.', hint: () => 'The province\'s regard +10; the governor\'s opinion −5; the tax-farmers will remember', effect: (s) => { const g = gov(s); if (g && g.id !== s.playerId) addOpinion(g, -5, 'you took the provincials\' side'); const ps = provState(s, s.player.staffPost!.province); ps.rep = clamp(ps.rep + 10, -100, 100); ps.publicani = clamp(ps.publicani - 4, 0, 100); return fx.join(`${govName(s)} listens with a frozen face, and orders the rate cut to one in a hundred`, `${here(s)}'s regard for your house ${Math.round(ps.rep)}`); } },
       { label: 'Send them to the governor, politely.', hint: () => 'No change', effect: () => 'They go away. You hear later that the governor did not see them either.' },
       { label: 'Let the tax-farmers know who complained, for a consideration.', hint: () => '+8,000 denarii; the province\'s regard −12; prosecution risk', effect: (s) => { const ps = provState(s, s.player.staffPost!.province); ps.rep = clamp(ps.rep - 12, -100, 100); s.player.repetundaeRisk += 6; return fx.join(fx.money(s, 8000), 'The envoys are not seen in the city again'); } },
     ],
@@ -139,9 +140,10 @@ export function postingsMonthly(s: GameState): void {
   const pc = player(s);
   if (s.month !== 0 || pc.currentOffice !== 'military_tribune' || s.player.staffPost || s.player.command || s.player.soldier || age(s, pc) < 16) return;
   if (s.flags.tribunePostYear === s.year) return;
-  const govs = npcGovernors(s);
-  const war = s.world.wars.find((w) => govs[w.province]?.alive);
-  if (!war) return;
+  // the young noble chooses whose army to serve in, and goes with it (engine/season.ts)
+  const ctx = tribuneChoiceCtx(s);
+  if (!ctx) return;
   s.flags.tribunePostYear = s.year;
-  s.pending.push({ eventId: 'tribune_posting', ctx: { gov: govs[war.province].id, province: war.province } });
+  s.flags.tribuneChoice = s.year;
+  s.pending.push({ eventId: 'tribune_general', ctx });
 }

@@ -5,7 +5,7 @@ import { isWard } from './childState';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { chance, clamp, pick, randInt } from './rng';
-import { addOpinion, addRelation, age, fullName, log, newId, player, playerFamilyMembers, shortName, stat, yearLabel, gentes } from './util';
+import { addOpinion, addRelation, aOrAn, age, fullName, log, newId, player, playerFamilyMembers, shortName, stat, yearLabel, gentes } from './util';
 import { ROLES, SERVANT_NAMES, household, isVestal, servant } from './householdState';
 import { absMonth } from './courts';
 import { nemesis } from './houses';
@@ -157,8 +157,9 @@ const EV: Record<string, EventDef> = {
     ],
   },
   own_toga: {
-    id: 'own_toga', image: '👦', title: () => 'You Come of Age',
-    text: (s) => `At the Liberalia in March you put on the plain white toga of a man. There is no father to lead you down to the Forum: ${s.player.clients ? 'your father\'s clients walk with you instead, and his oldest friend' : 'your guardian'} enrols you in your tribe. You have been head of the house for some time already; now the law agrees.`,
+    id: 'own_toga', image: '👦', title: (_s, c) => (c?.after ? 'A Year to Learn' : 'You Come of Age'),
+    // after the boyhood toga (engine/childhood.ts) this is only the choice of how to spend the first year as a man
+    text: (s, c) => c?.after ? `A Roman learns by following a great man for a year. Now that the estate is yours, how will you spend your first year as a man?` : `At the Liberalia in March you put on the plain white toga of a man. There is no father to lead you down to the Forum: ${s.player.clients ? 'your father\'s clients walk with you instead, and his oldest friend' : 'your guardian'} enrols you in your tribe. You have been head of the house for some time already; now the law agrees.`,
     options: [
       { label: 'Ask the greatest advocate in Rome to let you follow him.', hint: () => 'Oratory +2, learning +1', effect: (s) => fx.join(fx.improve(s, 'oratory', 2), fx.improve(s, 'learning', 1)) },
       { label: 'Ride with a general\'s staff for a season.', hint: () => 'Martial +2, stewardship +1', effect: (s) => fx.join(fx.improve(s, 'martial', 2), fx.improve(s, 'stewardship', 1)) },
@@ -199,7 +200,7 @@ ACTIONS.push(
       const used = new Set(household(s).map((x) => x.name));
       const x = { id: newId(s, 'sv'), name: pick(s, SERVANT_NAMES.filter((n) => !used.has(n))), role, skill: randInt(s, 3, 9), loyalty: 50, freed: false, since: absMonth(s) };
       (s.player.household ??= []).push(x);
-      return fx.join(`You buy ${x.name}, a ${ROLES[role].name.toLowerCase()} (skill ${x.skill}/10).`, fx.money(s, -ROLES[role].price), ROLES[role].effect(x.skill));
+      return fx.join(`You buy ${x.name}, ${aOrAn(ROLES[role].name.toLowerCase())} (skill ${x.skill}/10).`, fx.money(s, -ROLES[role].price), ROLES[role].effect(x.skill));
     },
   },
   {

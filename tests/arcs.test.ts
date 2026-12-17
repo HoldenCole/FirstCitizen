@@ -6,6 +6,15 @@ import { EVENTS, resolveEvent } from '../src/engine/events';
 import { allStances, ARCS, arcsMonthly } from '../src/engine/arcs';
 import type { GameState } from '../src/engine/types';
 
+/** Answer the event in front: the given option, or the first one open if that is blocked (a man with no money cannot pay a physician). */
+function answer(s: GameState, i: number): string {
+  const pe = s.pending[0];
+  const ev = pe && EVENTS[pe.eventId];
+  if (ev && ev.options[i]?.blocked?.(s, pe.ctx)) { const j = ev.options.findIndex((o) => !o.blocked?.(s, pe.ctx)); if (j >= 0) i = j; }
+  return resolveEvent(s, i);
+}
+
+
 const GR = ['gr_bill', 'gr_veto', 'gr_treasure', 'gr_again', 'gr_capitol', 'gr_trials', 'gr_hissed'];
 
 /** Play a gracchi game from late 134 to the end of 132, keeping the player an adult in Rome; choose `pick` in arc scenes. */
@@ -17,7 +26,7 @@ function playThrough(seed: number, pick: number, keep: (s: GameState) => void) {
     for (let k = 0; k < 30 && s.pending.length; k++) {
       const id = s.pending[0].eventId;
       if (GR.includes(id)) seen.push(id);
-      resolveEvent(s, GR.includes(id) ? pick : 0);
+      answer(s, GR.includes(id) ? pick : 0);
     }
     endMonth(s);
   }
@@ -90,7 +99,7 @@ function playArc(scenario: string, seed: number, until: number, pick: number | R
       const ev = EVENTS[s.pending[0].eventId];
       if (ev?.arc) seen.push(s.pending[0].eventId);
       const want = typeof pick === 'number' ? pick : (pick[s.pending[0].eventId] ?? 0);
-      resolveEvent(s, ev?.arc ? Math.min(want, ev.options.length - 1) : 0);
+      answer(s, ev?.arc ? Math.min(want, ev.options.length - 1) : 0);
     }
     endMonth(s);
   }
@@ -186,7 +195,7 @@ function playHannibal(seed: number, ride: number) {
     for (let k = 0; k < 30 && s.pending.length; k++) {
       const id = s.pending[0].eventId;
       if (EVENTS[id]?.arc) seen.push(id);
-      resolveEvent(s, EVENTS[id]?.arc ? (id === 'han_election' ? ride : 0) : 0);
+      answer(s, EVENTS[id]?.arc ? (id === 'han_election' ? ride : 0) : 0);
     }
     endMonth(s);
   }

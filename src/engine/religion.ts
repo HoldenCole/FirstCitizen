@@ -8,7 +8,7 @@ import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS, notInRome } from './actions';
 import { chance, clamp, pick, rand, randInt } from './rng';
-import { addOpinion, addRelation, age, log, player, rankOf, shortName, stat, gentes, vary } from './util';
+import { addOpinion, addRelation, age, houseHasMasks, log, player, rankOf, shortName, stat, gentes, vary } from './util';
 import { absMonth } from './courts';
 import { playerDies } from './family';
 import { PROVINCES } from '../data/world';
@@ -109,7 +109,7 @@ export function religionMonthly(s: GameState): void {
       if (dead && !dead.alive && dead.id !== s.playerId && pc.senator && !pending(s, 'deification')) s.pending.push({ eventId: 'deification', ctx: { pid: dead.id } });
     }
     r.lastPrinceps = s.princepsId;
-    if (s.month === 0 && s.princepsId !== s.playerId && rankOf(s, pc) >= 1 && s.year % 3 === 0 && !s.player.soldier) s.pending.push({ eventId: 'imperial_vows', ctx: {} });
+    if (s.month === 11 && s.princepsId !== s.playerId && rankOf(s, pc) >= 1 && (s.year + 1) % 3 === 0 && !s.player.soldier) s.pending.push({ eventId: 'imperial_vows', ctx: {} }); // December's hook: shown on the 3rd of January
   } else r.lastPrinceps = undefined;
 
   // Christians in the Empire
@@ -157,7 +157,7 @@ const EV: Record<string, EventDef> = {
   },
   fest_parentalia: {
     id: 'fest_parentalia', image: '🕯', title: () => 'The Parentalia',
-    text: (s) => `Nine days in February belong to the dead. The temples are shut, no marriages are made, and every family goes out to its tombs along the roads with wine, milk, bread and violets. The masks of the ${gentes(s.families[s.playerFamilyId].nomen)} look down from the atrium.${vary(s, ['', ' Your mother reminds you which tombs were neglected last year.', ' On the Appian Way the road is crowded with families and their baskets, and the beggars do well.', ' An old freedman of the house has walked in from the country to pour milk on your grandfather\'s tomb.'])}`,
+    text: (s) => `Nine days in February belong to the dead. The temples are shut, no marriages are made, and every family goes out to its tombs along the roads with wine, milk, bread and violets.${houseHasMasks(s) ? ` The masks of the ${gentes(s.families[s.playerFamilyId].nomen)} look down from the atrium.` : ''}${vary(s, ['', player(s).motherId && s.people[player(s).motherId!]?.alive ? ' Your mother reminds you which tombs were neglected last year.' : ' You find your mother\'s tomb swept, and fresh violets on it: an old nurse of the house has been before you.', ' On the Appian Way the road is crowded with families and their baskets, and the beggars do well.', ' An old freedman of the house has walked in from the country to pour milk on your grandfather\'s tomb.'])}`,
     options: [
       { label: 'Honour the ancestors with a family feast at the tombs.', hint: () => '−300 denarii; pietas +5; prestige of the house +1', effect: (s) => { s.families[s.playerFamilyId].prestige += 1; return fx.join(fx.money(s, -300), pietas(s, 5), 'Prestige of the house +1'); } },
       { label: 'Leave a cake and violets, and get back to work.', effect: (s) => pietas(s, 1) || 'The dead are content, more or less.' },

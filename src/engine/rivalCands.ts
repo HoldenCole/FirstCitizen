@@ -6,9 +6,9 @@ import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { projectRace } from './elections';
 import { scheduleTrial, trialChance } from './courts';
-import { ELECTION_MONTH, OFFICES } from '../data/offices';
+import { ELECTION_MONTH, officeship } from '../data/offices';
 import { clamp, pick, rand } from './rng';
-import { addOpinion, gentes, log, seatsFor, shortName } from './util';
+import { addOpinion, gentes, log, player, seatsFor, shortName } from './util';
 import * as fx from './effects';
 
 
@@ -23,6 +23,18 @@ const TREAT_INFLUENCE = 10;
  * it in court before the vote is hard, and a man of a great house, with standing of his own, has friends
  * on the jury benches and witnesses who forget.
  */
+/** What a rival can say about you: only stories that fit your life. */
+function smears(s: GameState): string[] {
+  const pc = player(s);
+  const wife = pc.spouseId ? s.people[pc.spouseId] : undefined;
+  return [
+    'that your grandfather was a freedman who sold fish',
+    pc.offices.some((o) => o.office === 'military_tribune') || s.flags.veteran ? 'that you ran from the line in your first campaign' : 'that you have never seen a battle line and never will',
+    wife?.alive ? 'that your wife dines with other men' : 'that you keep a Greek flute-girl in a house on the Quirinal',
+    'that you owe money to half the bankers of the Forum',
+  ];
+}
+
 export function caseStrength(s: GameState, p: Person): number {
   return clamp(Math.round(42 - (s.families[p.familyId]?.prestige ?? 0) / 5 - p.dignitas / 100), 20, 42);
 }
@@ -61,7 +73,7 @@ export function rivalCandidatesMonthly(s: GameState): void {
     const p = pickRival(s);
     if (!p) return;
     c.rival = { id: p.id, push: 0, moves: 0 };
-    log(s, `Your chief rival for the ${OFFICES[c.office].name.toLowerCase()}ship is ${shortName(p)}${s.families[p.familyId] ? `, of the ${gentes(s.families[p.familyId].nomen)}` : ''}. He means to beat you.`, 'politics');
+    log(s, `Your chief rival for the ${officeship(c.office)} is ${shortName(p)}${s.families[p.familyId] ? `, of the ${gentes(s.families[p.familyId].nomen)}` : ''}. He means to beat you.`, 'politics');
     return;
   }
   const p = rivalCandidate(s);
@@ -123,7 +135,7 @@ const EV: Record<string, EventDef> = {
   rc_slander: {
     id: 'rc_slander', image: '🗣', title: (s, c) => `What ${hisName(s, c)} Is Saying`,
     valid: live,
-    text: (s, c) => `${hisName(s, c)} has a story about you, and he tells it well: ${pick(s, ['that your grandfather was a freedman who sold fish', 'that you ran from the line in your first campaign', 'that your wife dines with other men', 'that you owe money to half the bankers of the Forum'])}. It is going round the barbers' shops.`,
+    text: (s, c) => `${hisName(s, c)} has a story about you, and he tells it well: ${pick(s, smears(s))}. It is going round the barbers' shops.`,
     options: [
       { label: 'Answer him from the Rostra.', hint: (s) => `Oratory check, ${pct(fx.checkChance(s, 'oratory', ANSWER_DIFF))}: popularity +3 and his campaign −3; failure: popularity −4`, effect: (s) => {
         if (fx.roll(s, fx.checkChance(s, 'oratory', ANSWER_DIFF))) { push(s, -3); return fx.join('You turn the story on him so neatly that the crowd repeats your joke instead of his', fx.popularity(s, 3)); }

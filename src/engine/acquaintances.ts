@@ -61,10 +61,14 @@ export function acquaintancesMonthly(s: GameState): void {
   if (pc.dignitas >= 25 && s.player.money >= 5000) kinds.push('poet');
   if (s.flags.veteran || pc.offices.some((o) => o.office === 'military_tribune') || s.player.decorations?.length) kinds.push('centurion');
   if (stat(pc, 'intrigue') >= 7) kinds.push('informer');
-  if (!kinds.length) return;
+  // two of a kind in a life is a pattern; nine is a template
+  const fresh = kinds.filter((k) => (s.flags[`acqN_${k}_${s.playerId}`] ?? 0) < 2);
+  if (!fresh.length) return;
+  const kind = pick(s, fresh);
+  s.flags[`acqN_${kind}_${s.playerId}`] = (s.flags[`acqN_${kind}_${s.playerId}`] ?? 0) + 1;
   s.flags.acqMet = now;
   s.flags.acqCases = s.flags.casesWon ?? 0;
-  s.pending.push({ eventId: `acq_meet_${pick(s, kinds)}`, ctx: { name: freshName(s), trade: pick(s, TRADES) } });
+  s.pending.push({ eventId: `acq_meet_${kind}`, ctx: { name: freshName(s), trade: pick(s, TRADES) } });
 }
 
 const who = (s: GameState, c: Record<string, string | number>) => list(s).find((a) => a.id === String(c.acq));
@@ -135,7 +139,7 @@ const BACK: Record<string, EventDef> = {
     text: (s, c) => { const a = who(s, c)!; return `${a.name}, ${a.how} ${since(s, a)}, comes up from Campania with a dozen veterans from the colony. ${a.owed > 1 ? 'He has repaid every coin, and brought the interest in kind: men.' : 'They have heard you might need friends.'}`; },
     options: [
       { label: 'Take them into your following.', hint: () => 'Clients +6; your house is safer in a riot', effect: (s, c) => { close(s, c, 'brought his veterans to your door'); s.flags.backlashHeat = Math.max(0, (s.flags.backlashHeat ?? 0) - 4); return fx.join('Twelve hard men who know how to stand in a line', fx.clients(s, 6)); } },
-      { label: 'Ask him to train your sons.', hint: () => 'Martial +1', effect: (s, c) => { close(s, c, 'taught your household the sword'); return fx.join('A winter of drill in your courtyard', fx.improve(s, 'martial')); } },
+      { label: 'Ask him to train your sons.', labelFn: (s) => (player(s).childrenIds.some((id) => s.people[id]?.alive && s.people[id].gender === 'm') ? 'Ask him to train your sons.' : 'Ask him to drill you, the old way.'), hint: () => 'Martial +1', effect: (s, c) => { close(s, c, 'taught your household the sword'); return fx.join('A winter of drill in your courtyard', fx.improve(s, 'martial')); } },
     ],
   },
   acq_back_informer: {

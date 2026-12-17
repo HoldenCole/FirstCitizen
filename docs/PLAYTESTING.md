@@ -1256,7 +1256,7 @@ Six fresh agents played the release build with no access to the code or the docs
 | 11 (tie) | Endgame | 4.2 |
 | 13 | Courts | 3.8 |
 
-**Bugs they found** (not yet fixed; the number of raters who saw each is in brackets):
+**Bugs they found** (fixed in Round 44; the number of raters who saw each is in brackets):
 - **Coming of age fires twice:** "The Toga of Manhood", or taking the toga early, then "You Come of Age" [4].
 - **A civil suit is logged as "Trial: Electoral bribery"** [5].
 - **Suits are filed against a sitting consul or a governor holding imperium**, and the governor's actions then vanish [4].
@@ -1315,3 +1315,63 @@ Six fresh agents played the release build with no access to the code or the docs
 - Serial prosecution from 20: 21 wins in 25 trials, dignitas from 13 to 571.
 - The extortion court bribe every month: 276k to 847k.
 - Squeezing Sicily: 600k in 7 months.
+
+## Round 44: the Round 43 bugs and exploits, fixed
+
+Every bug and exploit in the Round 43 list is fixed, except the serial-prosecution exploit, which the courts work (Round 45) takes on. The main changes:
+
+- **Coming of age** fires once. A boy who takes the toga early gets "A Year to Learn" later, not a second coming of age.
+- **Trials:**
+  - A civil suit is labelled as one, and says what it is about. It is a will only if your father is dead; otherwise a boundary stone, an old loan, a wall or a water channel.
+  - A house sues a clean man at most once in five years.
+  - A magistrate in office, or a man abroad with imperium, on a staff or in the legions, cannot be tried. The charge waits until he is back and out of office.
+- **Exile sticks:** a condemned man loses his seat in the Senate and any office, falls out of the lists, and may be recalled only after ten years (10% a year). He plays no part in the history arcs while away.
+- **The Fasti:**
+  - Famous men win the offices history gave them (84 of 84 checked), and men seated between start dates keep their later careers.
+  - The ballot is the same field as the projection, and no man is listed twice.
+  - A dead man leaves every seat. A new Pontifex Maximus is chosen when the old one dies.
+  - Galba cannot receive you before he reaches Rome.
+  - A random Roman never borrows a famous man's full name (no Cornelius Tacitus senator in AD 68, no second Gaius Gracchus).
+- **The military tribune** chooses among the generals actually at war, and serves the one he chose.
+- **Text that fits your life:**
+  - the right wife dies in childbirth, and a grandchild is logged as one
+  - no "train your sons" with only daughters
+  - smears fit your household
+  - no dead mother at the Parentalia
+  - the atrium shows masks whenever the house has them
+  - Rome-only events wait while you are abroad
+  - "retire to your villa" reads differently for a soldier
+- **Vanished premises:**
+  - the steward event ends once the theft is proven
+  - friends are not bullies
+  - only a standing insula burns
+  - withdrawing to your estates is not "exile"
+- **Display:**
+  - war progress caps at 100, and regard is rounded
+  - ordinals ("21st case")
+  - "aedileship", not "plebsship"; "an advocate"; "one property"
+  - the rival badge is spaced, and twin houses are told apart in the ambitions
+  - no duplicate brides
+  - the promotion log names the rank you reached
+- **Quaestor:**
+  - the treasury audit is the urban quaestor's alone, with its own lines, and its odds fall with each find in a year
+  - the Ostia quaestor has the grain duty
+- **Death and kin:**
+  - no "sudden death" under 40 at good health, and every death names its cause
+  - kin never stand again for a junior post they have held
+- **Calendar:**
+  - the vows of 3 January are pushed in December
+  - news is dated on the month it happens
+- **The sanctio clause** no longer cites Saturninus.
+- **Tutorial:**
+  - while an event is open, a note above it says to answer first, instead of a hidden Next button
+  - a boy is told to play, not to follow a great man
+  - unused actions are said to go to the focus
+- **Repetition:**
+  - each kind of acquaintance (informer, client, poet, centurion) comes to you at most twice a life
+  - a province's assize case does not repeat within a year
+- **Exploits:**
+  - The extortion court: a bribe at most every three months, and each chest taken adds bribery exposure.
+  - Squeezing a province: each squeeze in a command yields 15% less than the last and stirs more unrest and extortion risk.
+
+**Sim (SIM_N=6):** no crashes. Careerist 100% quaestor, 92% praetor, 79% consul (it was 100/88/54). The rise comes mostly from sparing healthy young men sudden deaths, and partly from the ballot now matching the projection. Tuning is on hold.

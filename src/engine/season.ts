@@ -14,6 +14,7 @@ import { addOpinion, addRelation, addStanding, log, player, shortName, stat, gen
 import { absMonth } from './courts';
 import { governorOf, npcGovernors } from './provstate';
 import { doFight, endService, makeComrade, stanceKind } from './soldier';
+import { joinStaff } from './provinces';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -328,21 +329,23 @@ const offers: Record<string, EventDef> = {
 };
 
 // ——— the young noble's choice: whose army to serve in as military tribune ———
+// (the choice itself is offered in January by engine/postings.ts, through tribuneChoiceCtx, and leads to the posting)
 function tribuneSeason(s: GameState): void {
-  const pc = player(s);
   if (s.month === 11 && s.sflags.tribuneWith) {
     const out = tribuneYearEnd(s);
     if (out) log(s, out, 'war');
   }
-  if (pc.currentOffice !== 'military_tribune' || s.month !== 1 || s.flags.tribuneChoice === s.year || s.player.soldier) return;
+}
+
+/** Up to three armies in the field for a military tribune to choose between, or null if there is no war. */
+export function tribuneChoiceCtx(s: GameState): Record<string, string | number> | null {
   const govs = npcGovernors(s);
-  const wars = s.world.wars.filter((w) => govs[w.province]?.alive);
-  if (!wars.length) return;
-  s.flags.tribuneChoice = s.year;
+  const wars = s.world.wars.filter((w) => govs[w.province]?.alive && !govs[w.province].exiled);
+  if (!wars.length) return null;
   const picks = shuffle(s, [...wars]).slice(0, 3);
   const ctx: Record<string, string | number> = {};
   picks.forEach((w, i) => { ctx[`g${i}`] = govs[w.province].id; ctx[`p${i}`] = w.province; });
-  s.pending.push({ eventId: 'tribune_general', ctx });
+  return ctx;
 }
 
 export function tribuneYearEnd(s: GameState): string | null {
@@ -361,21 +364,22 @@ export function tribuneYearEnd(s: GameState): string | null {
 
 const tribuneGeneral: EventDef = {
   id: 'tribune_general', image: '🦅', title: () => 'Whose Army?',
-  valid: (s) => player(s).currentOffice === 'military_tribune',
+  valid: (s) => player(s).currentOffice === 'military_tribune' && !s.player.staffPost && !s.player.command,
   text: () => 'As military tribune you may ask to serve in any army in the field. The choice is political as much as military: a general who wins makes the careers of his officers, and his house will remember who stood beside him.',
-  options: [0, 1, 2].map((i) => ({
+  options: [...[0, 1, 2].map((i) => ({
     label: `Serve the ${['first', 'second', 'third'][i]} general.`,
     labelFn: (s: GameState, c: Record<string, string | number>) => {
       const g = s.people[String(c[`g${i}`])];
       return g ? `Serve with ${shortName(g)} in ${provName(String(c[`p${i}`]))}.` : 'No other army is in the field.';
     },
     blocked: (s: GameState, c: Record<string, string | number>) => (c[`g${i}`] && s.people[String(c[`g${i}`])]?.alive ? null : 'No other army is in the field.'),
+    hidden: (_s: GameState, c: Record<string, string | number>) => !c[`g${i}`],
     hint: (s: GameState, c: Record<string, string | number>) => {
       const g = s.people[String(c[`g${i}`])];
       if (!g) return '';
       const war = s.world.wars.find((w) => w.province === c[`p${i}`]);
       const fam = s.families[g.familyId];
-      return `${g.faction}, martial ${stat(g, 'martial')}; the ${gentes(fam.nomen)} (relation ${Math.round(fam.relation)}); against ${war?.name ?? 'rebels'}${war?.hist ? ', a great war' : ''}, war at ${Math.round(war?.progress ?? 0)}.`;
+      return `${g.faction}, martial ${stat(g, 'martial')}; the ${gentes(fam.nomen)} (relation ${Math.round(fam.relation)}); against ${war?.name ?? 'rebels'}${war?.hist ? ', a great war' : ''}, war at ${Math.min(100, Math.round(war?.progress ?? 0))}/100.`;
     },
     effect: (s: GameState, c: Record<string, string | number>) => {
       const g = s.people[String(c[`g${i}`])];
@@ -383,9 +387,11 @@ const tribuneGeneral: EventDef = {
       s.sflags.tribuneProv = String(c[`p${i}`]);
       addOpinion(g, 6);
       addStanding(s, g.faction, 3);
-      return `You join ${shortName(g)}'s army in ${provName(String(c[`p${i}`]))}. His opinion +6, ${g.faction} standing +3. How his war goes this year will rub off on you.`;
+      const go = joinStaff(s, g, String(c[`p${i}`]), 'tribune');
+      return `${go} His opinion +6, ${g.faction} standing +3. How his war goes this year will rub off on you.`;
     },
   })),
+  { label: 'Serve with the legion kept in Italy.', hint: () => 'You stay in Rome; no posting', effect: () => 'You drill recruits on the Campus Martius and sleep in your own bed.' }],
 };
 
 Object.assign(EVENTS, { season_muster: muster, season_end: seasonEnd, tribune_general: tribuneGeneral }, moments, offers);
