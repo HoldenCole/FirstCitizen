@@ -1,7 +1,8 @@
 import { trialBonus } from './education';
 import type { GameState, Person, Trial } from './types';
 import { clamp, rand } from './rng';
-import { addOpinion, addRelation, addYears, lawEnacted, log, newId, player, shortName, stat, addStanding, kinSenators } from './util';
+import { addOpinion, addRelation, addYears, lawEnacted, log, newId, player, shortName, stat, addStanding, kinSenators, yearsBetween } from './util';
+import { npcGovernors } from './provstate';
 import { OFFICES } from '../data/offices';
 
 export const CHARGES: Record<string, { name: string; latin: string; desc: string }> = {
@@ -36,6 +37,30 @@ export function immuneFromTrial(s: GameState): boolean {
   return (!!o && IMMUNE_OFFICES.includes(o)) || !!s.player.command;
 }
 
+/** The same for another man: in office, or governing a province. */
+export function npcImmune(s: GameState, p: Person): boolean {
+  return (!!p.currentOffice && IMMUNE_OFFICES.includes(p.currentOffice)) || Object.values(npcGovernors(s)).some((g) => g.id === p.id);
+}
+
+/** Prosecutions you have brought in the last ten years. */
+export function informerCount(s: GameState): number {
+  return (s.player.prosecutions ?? []).filter((y) => yearsBetween(y, s.year) < 10).length;
+}
+/** Juries distrust a man who lives by accusing others: from the fourth prosecution in ten years, −4% a case (at most −20%). */
+export function informerMalus(s: GameState): number {
+  return Math.min(0.2, Math.max(0, informerCount(s) - 3) * 0.04);
+}
+/** From the fourth prosecution in a decade the Forum has a word for you: delator. */
+export const isInformer = (s: GameState): boolean => informerCount(s) >= 4;
+
+/** The best speaker in the Senate who is free to take your case: not a party to it, not of your house, not in exile. */
+export function findAdvocate(s: GameState): Person | undefined {
+  const t = s.player.trial;
+  return Object.values(s.people)
+    .filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.senator && p.id !== s.playerId && p.id !== t?.prosecutorId && p.id !== t?.defendantId && !s.families[p.familyId]?.isPlayer)
+    .sort((a, b) => stat(b, 'oratory') - stat(a, 'oratory') || b.dignitas - a.dignitas)[0];
+}
+
 export function absMonth(s: GameState): number {
   return s.year * 12 + s.month;
 }
@@ -43,18 +68,27 @@ export function absMonth(s: GameState): number {
 export function scheduleTrial(s: GameState, t: Omit<Trial, 'id' | 'month' | 'year' | 'prepared' | 'claim'> & { claim?: string }): void {
   const next = s.month === 11 ? { month: 0, year: addYears(s.year, 1) } : { month: s.month + 1, year: s.year };
   s.player.trial = { ...t, id: newId(s, 't'), ...next, prepared: 0, ...(t.charge === 'civil' && !t.claim ? { claim: civilClaim(s) } : {}) };
+  if (t.playerRole === 'prosecutor') (s.player.prosecutions ??= []).push(s.year);
 }
 
-/** Probability the player's side wins the trial with the given approach. */
-export function trialChance(s: GameState, approach: 'self' | 'advocate' | 'bribe'): number {
+/** Probability the player's side wins the trial with the given approach (extra: a last push, such as the jurors' patrons). */
+export function trialChance(s: GameState, approach: 'self' | 'advocate' | 'bribe', extra = 0): number {
   const t = s.player.trial!;
   const pc = player(s);
   const opp = s.people[t.playerRole === 'defendant' ? t.prosecutorId : t.defendantId];
-  const mine = stat(pc, 'oratory') + (approach === 'advocate' ? 6 : 0);
-  const theirs = opp ? stat(opp, 'oratory') + (t.playerRole === 'prosecutor' ? 2 : 0) : 6;
-  let p = 0.5 + (mine - theirs) * 0.035 + t.prepared * 0.06;
+  // an advocate retained for the speech speaks in your place, if he is the better speaker
+  const own = stat(pc, 'oratory');
+  const mine = t.advocate ? Math.max(own, t.advocateOratory ?? own) + 2 : own + (approach === 'advocate' ? 6 : 0);
+  // a great man hires the great advocates: the higher his standing, the better the speakers against you
+  const theirs = opp ? stat(opp, 'oratory') + (t.playerRole === 'prosecutor' ? 2 + Math.min(5, opp.dignitas / 100) : Math.min(3, opp.dignitas / 150)) : 6;
+  let p = 0.5 + (mine - theirs) * 0.035 + t.prepared * 0.06 + (t.edge ?? 0) + extra;
   // evidence
   p += (t.playerRole === 'defendant' ? -1 : 1) * (t.strength - 50) / 160;
+  if (t.playerRole === 'prosecutor') {
+    // jurors are slow to condemn a man far above his accuser, and slow to believe a professional informer
+    if (opp) p -= clamp((opp.dignitas - pc.dignitas) / 1500, 0, 0.12);
+    p -= informerMalus(s);
+  }
   // senatorial juries protect senators
   if (lawEnacted(s, 'lex_judiciaria_senatus')) p += t.playerRole === 'defendant' ? 0.12 : -0.12;
   if (approach === 'bribe') p += 0.22;
@@ -90,11 +124,15 @@ export function unseat(s: GameState, id: string): string {
   return '';
 }
 
+/** Each jury you have bought makes the next one dearer: the jurors talk, and want more for the risk. */
 export function bribeCost(s: GameState): number {
-  return Math.max(20_000, Math.round(s.player.money * 0.15));
+  return Math.round(Math.max(20_000, s.player.money * 0.15) * (1 + 0.5 * (s.flags.juryBribes ?? 0)));
 }
+/** A famous advocate's fee: a share of your purse, and more the greater the man on the other side. */
 export function advocateCost(s: GameState): number {
-  return Math.max(4_000, Math.round(s.player.money * 0.05));
+  const t = s.player.trial;
+  const opp = t ? s.people[t.playerRole === 'defendant' ? t.prosecutorId : t.defendantId] : undefined;
+  return Math.max(4_000, Math.round(s.player.money * 0.04)) + Math.round((opp?.dignitas ?? 0) * 25);
 }
 
 /**
@@ -127,15 +165,16 @@ export function exilePlayer(s: GameState, years: number): string {
   return `Condemned. You are fined ${fine.toLocaleString()} denarii and must leave Rome — exiled to Massilia for ${years} years.`;
 }
 
-export function resolveTrial(s: GameState, approach: 'self' | 'advocate' | 'bribe'): { won: boolean; text: string } {
+export function resolveTrial(s: GameState, approach: 'self' | 'advocate' | 'bribe', extra = 0): { won: boolean; text: string } {
   const t = s.player.trial!;
-  const p = trialChance(s, approach);
-  s.player.trial = undefined;
-  if (approach === 'advocate') s.player.money -= advocateCost(s);
+  const p = trialChance(s, approach, extra);
+  if (approach === 'advocate' && !t.advocate) s.player.money -= advocateCost(s);
   if (approach === 'bribe') {
     s.player.money -= bribeCost(s);
-    s.player.bribeRisk += 20;
+    s.player.bribeRisk += 20 + 10 * (s.flags.juryBribes ?? 0);
+    s.flags.juryBribes = (s.flags.juryBribes ?? 0) + 1;
   }
+  s.player.trial = undefined;
   const won = rand(s) < p;
   const pc = player(s);
   const opp = s.people[t.playerRole === 'defendant' ? t.prosecutorId : t.defendantId] as Person | undefined;
@@ -170,8 +209,14 @@ export function resolveTrial(s: GameState, approach: 'self' | 'advocate' | 'brib
   if (!opp) return { won: false, text: 'The defendant has died. The case is dropped.' };
   if (won) {
     s.stats.trialsWon++;
-    pc.dignitas += 18 + Math.round(opp.dignitas / 20);
-    s.player.popularity = clamp(s.player.popularity + 6, 0, 100);
+    // the first convictions make a name; an informer's tenth makes him rich and despised
+    const n = informerCount(s);
+    pc.dignitas += Math.round((18 + opp.dignitas / 20) * (n <= 3 ? 1 : 3 / n));
+    s.player.popularity = clamp(s.player.popularity + (n >= 4 ? -3 : 6), 0, 100);
+    if (n >= 4) {
+      addStanding(s, 'optimates', -3);
+      if (!s.flags.delatorNamed) { s.flags.delatorNamed = 1; log(s, 'The Forum has a word for a man who lives by accusing others, and now it is yours: delator, informer. Juries trust you less, and each conviction earns you less.', 'bad'); }
+    }
     exileNpc(s, opp);
     addRelation(s, opp.familyId, -45);
     addOpinion(opp, -60, 'You had him condemned');
@@ -191,9 +236,22 @@ export function resolveTrial(s: GameState, approach: 'self' | 'advocate' | 'brib
 /** Plausible targets for a prosecution: ex-governors and magistrates, not the player's own house. */
 export function prosecutionTargets(s: GameState): Person[] {
   return Object.values(s.people)
-    .filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.senator && !s.families[p.familyId].isPlayer && p.offices.length > 0)
+    // a magistrate in office or a governor with imperium cannot be charged until he lays it down
+    .filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.senator && !s.families[p.familyId].isPlayer && p.offices.length > 0 && !npcImmune(s, p))
     .sort((a, b) => b.dignitas - a.dignitas)
     .slice(0, 40);
+}
+
+/** The odds of convicting this man if you plead it yourself, unprepared, counting this case toward an informer's name. */
+export function estimateConviction(s: GameState, p: Person, strength = evidenceAgainst(s, p)): number {
+  const keep = s.player.trial;
+  const pros = s.player.prosecutions;
+  s.player.trial = { id: 'est', charge: 'ambitus', prosecutorId: s.playerId, defendantId: p.id, playerRole: 'prosecutor', strength, month: s.month, year: s.year, prepared: 0 };
+  s.player.prosecutions = [...(pros ?? []), s.year];
+  const odds = trialChance(s, 'self');
+  s.player.trial = keep;
+  s.player.prosecutions = pros;
+  return odds;
 }
 
 export function evidenceAgainst(s: GameState, p: Person): number {

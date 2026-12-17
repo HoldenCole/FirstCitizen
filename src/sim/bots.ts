@@ -54,7 +54,9 @@ function handleEvents(s: GameState, persona: Persona): void {
       const safe = allowed.find(({ o }) => !lethal(o.hint?.(s, pe.ctx) ?? ''));
       if (safe) choice = safe.i;
     }
-    if (pe.eventId === 'trial_day') choice = s.player.money > 60_000 ? 1 : 0;
+    if (pe.eventId === 'trial_day') choice = (s.player.trial?.prepared ?? 0) >= 2 ? 0 : 1;
+    if (pe.eventId === 'trial_speech') choice = s.player.money > 60_000 ? 2 : 1;
+    if (pe.eventId === 'trial_verdict') choice = s.player.influence >= 30 ? 1 : 0;
     if (pe.eventId === 'battle' || pe.eventId === 'cw_battle') choice = persona === 'warlord' ? 0 : 1;
     if (pe.eventId === 'civil_war') choice = persona === 'warlord' || persona === 'demagogue' ? 1 : 0;
     if (pe.eventId === 'rubicon_lost') choice = 1;
@@ -87,6 +89,8 @@ function handleEvents(s: GameState, persona: Persona): void {
     if (pe.eventId === 'soldier_discharge') { const sol = s.player.soldier; choice = sol && (sol.rank >= 5 || age(s, player(s)) >= (sol.rank >= 4 ? 31 : 27)) ? 0 : 1; }
     if (pe.eventId === 'soldier_discharge' && s.flags.peregrinus) { const sol = s.player.soldier; const earned = sol && ((sol.rank >= 3 && (sol.unit === 'auxilia' || sol.campaigns >= 4)) || (sol.unit === 'auxilia' && sol.campaigns >= 6)); choice = earned || age(s, player(s)) >= 36 ? 0 : 1; }
     if (pe.eventId === 'socius_rising') choice = 0;
+    // a special choice that is blocked (no money for the advocate) falls back to the first open one
+    if (ev.options[choice]?.blocked?.(s, pe.ctx) && allowed.length) choice = allowed[0].i;
     const before = s.pending.length;
     resolveEvent(s, choice);
     if (s.pending.length === before && s.pending[0] === pe) s.pending.shift(); // blocked option safety

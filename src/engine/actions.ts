@@ -14,7 +14,7 @@ import { patronGrowth } from './faithState';
 import { decisionGrowth } from './decisionState';
 import * as fx from './effects';
 import { eligibility } from './elections';
-import { absMonth, evidenceAgainst, prosecutionTargets, scheduleTrial } from './courts';
+import { absMonth, estimateConviction, evidenceAgainst, informerCount, prosecutionTargets, scheduleTrial } from './courts';
 import { battleOdds, drillLegions, extort, governJustly } from './military';
 import { lawAvailable, makeLawMotion, openDebate } from './senate';
 import { CALLINGS, VENTURES } from '../data/trades';
@@ -382,11 +382,11 @@ export const ACTIONS: ActionDef[] = [
     },
   },
   {
-    id: 'prosecute', name: 'Prosecute a Senator', category: 'law', desc: 'Bring charges against a powerful man. Win and you are famous; lose and you have a mortal enemy. The trial is next month.',
+    id: 'prosecute', name: 'Prosecute a Senator', category: 'law', desc: 'Bring charges against a powerful man. Win and you are famous; lose and you have a mortal enemy. The trial is next month. A magistrate in office or a governor cannot be charged. The greater the man, the better his advocates; and from the fourth prosecution in ten years you are an informer, trusted less and rewarded less.',
     blocked: (s) => notInRome(s) ?? (s.player.trial ? 'You are already involved in a trial.' : age(s, player(s)) < 20 ? 'Too young to prosecute.' : null),
     arg: {
       kind: 'person', label: 'Whom will you accuse?',
-      options: (s) => prosecutionTargets(s).map((p) => ({ value: p.id, label: shortName(p), detail: `Dignitas ${p.dignitas} · ${p.faction} · evidence ${evidenceAgainst(s, p)}%` })),
+      options: (s) => prosecutionTargets(s).map((p) => ({ value: p.id, label: shortName(p), detail: `Dignitas ${p.dignitas} · ${p.faction} · evidence ${evidenceAgainst(s, p)}% · conviction ${Math.round(estimateConviction(s, p) * 100)}% unprepared${informerCount(s) >= 3 ? ` · your ${ordinal(informerCount(s) + 1)} prosecution in ten years: juries trust an informer less` : ''}` })),
     },
     run: (s, pid) => {
       const p = s.people[pid!];
