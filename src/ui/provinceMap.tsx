@@ -8,7 +8,8 @@ import { ROADS } from '../data/mapRegions';
 import { ESTATES_TOWNS, ESTATES_VIEW, ESTATE_PLACES, PROVINCE_DETAIL, ROME_HILLS, type Place } from '../data/provinceDetail';
 import { PROPERTY_TYPES, PROVINCES, enemiesFor, isRomanIn } from '../data/world';
 import { governorOf, provState, prosperityWord } from '../engine/provstate';
-import { MAX_LEVEL, improveBlocked, improveCost, improveProperty, propertyFactor } from '../engine/commerce';
+import { MAX_LEVEL, improveBlocked, improveCost, improveProperty, propertyUpkeep } from '../engine/commerce';
+import { expectedIncome } from '../engine/turn';
 import { ACTIONS, actionShown, repairCost, repairProperty, sellProperty, type ActionDef } from '../engine/actions';
 import { TACTICS, battleOdds } from '../engine/military';
 import type { Tactic } from '../engine/military';
@@ -733,7 +734,7 @@ function EstatesMap({ s }: { s: GameState }) {
   const year = s.year;
   // group the properties by kind, with what each kind earns after upkeep
   const groups = new Map<string, { n: number; net: number }>();
-  const netOf = (pr: Prop): number => { const t = PROPERTY_TYPES[pr.type]; return t.income * (pr.condition / 100) * propertyFactor(s, pr) - t.upkeep; };
+  const netOf = (pr: Prop): number => expectedIncome(s, pr) - propertyUpkeep(pr);
   for (const pr of s.player.properties) {
     const g = groups.get(pr.type) ?? { n: 0, net: 0 };
     groups.set(pr.type, { n: g.n + 1, net: g.net + netOf(pr) });

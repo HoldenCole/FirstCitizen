@@ -37,7 +37,7 @@ export const CALLINGS: Record<string, CallingDef> = {
   advocate: {
     id: 'advocate', name: 'Advocate', latin: 'Patronus causarum', stat: 'oratory', minStat: 6, senatorial: true, personal: true, variance: 0.6,
     desc: 'Speak for men in the courts. The lex Cincia forbids fees, so the grateful send gifts, and remember you in their wills.',
-    pay: [20, 80, 200, 450, 900], ranks: ['Novice pleader', 'Pleader', 'Patron of causes', 'Renowned advocate', 'Prince of the bar'],
+    pay: [20, 70, 160, 320, 600], ranks: ['Novice pleader', 'Pleader', 'Patron of causes', 'Renowned advocate', 'Prince of the bar'],
     perk: 'From the third rank, +1 influence twice a year; now and then a client leaves you a legacy.',
   },
   jurist: {

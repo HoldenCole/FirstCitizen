@@ -281,7 +281,8 @@ export function fightBattle(s: GameState, tactic: Tactic, extra = 0): { won: boo
 
 export function extortAmount(s: GameState): number {
   const cmd = s.player.command!;
-  return Math.round(PROVINCES[cmd.province].wealth * (3 + stat(player(s), 'stewardship') / 4) * (0.4 + provState(s, cmd.province).prosperity / 80));
+  // a governor's take is a fortune, but not one that ends the need for money for the rest of his life
+  return Math.round(PROVINCES[cmd.province].wealth * (1.8 + stat(player(s), 'stewardship') / 6) * (0.4 + provState(s, cmd.province).prosperity / 80));
 }
 
 export function governJustly(s: GameState): string {
@@ -304,7 +305,7 @@ export function extort(s: GameState): string {
   // a province squeezed again has less to give, and less patience: the take shrinks and the anger grows
   const n = cmd.squeezes ?? 0;
   cmd.squeezes = n + 1;
-  const amt = Math.round(extortAmount(s) * Math.pow(0.85, n));
+  const amt = Math.round(extortAmount(s) * Math.pow(0.8, n));
   s.player.money += amt;
   cmd.extorted += amt;
   s.player.repetundaeRisk += 15;

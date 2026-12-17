@@ -90,6 +90,14 @@ export interface Property {
   boughtYear: number;
   /** improvements made (engine/commerce.ts): each adds a third to its income */
   level?: number;
+  /** who works the land (rural only): slaves earn more and run off; tenants pay less but steadily */
+  labour?: 'slaves' | 'tenants';
+  /** what a farm or estate grows (engine/commerce.ts CROPS); unset = its type's own commodity */
+  crop?: 'grain' | 'wine' | 'oil' | 'pasture';
+  /** replanted: earns half until this absolute month, while the new crop comes in */
+  replantedUntil?: number;
+  /** a watch, a guard or a sea-wall against its disaster: costs upkeep, cuts the risk */
+  guarded?: boolean;
 }
 
 /** A trade or profession practised month by month (data/trades.ts CALLINGS). */
@@ -106,6 +114,13 @@ export interface Venture {
   /** absolute month it comes home */
   due: number;
   odds: number;
+  /** the ship (or caravan) and the partner who sails with it, for the story */
+  ship?: string;
+  partner?: string;
+  /** a mid-voyage decision changed what it will bring home (×) */
+  mult?: number;
+  /** its mid-voyage moment has come (or been skipped) */
+  moment?: number;
 }
 
 export interface Candidacy {
@@ -414,6 +429,8 @@ export interface Servant {
   loyalty: number;
   freed: boolean;
   since: number;
+  /** a bailiff who keeps a share of the estates' income (hidden until Manage Your Affairs catches him) */
+  thief?: boolean;
 }
 
 /** the player's last election, for the results board */
@@ -489,6 +506,10 @@ export interface PlayerState {
   /** Boyhood friends (person ids) made while a ward: see engine/childhood.ts. */
   friends?: string[];
   ventures?: Venture[];
+  /** money lent to named senators (engine/fortune.ts): a debtor votes with you, and a called loan can ruin him */
+  loans?: { personId: string; amount: number; year: number }[];
+  /** how the house lives (engine/fortune.ts): below your rank costs dignitas, splendour buys it */
+  style?: 'frugal' | 'fitting' | 'splendid';
   /** courses finished (data/schools.ts) */
   diplomas?: string[];
   /** the course you are studying, and months done */

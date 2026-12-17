@@ -3,7 +3,7 @@ import { isWard, wardMonthly } from './childState';
 import { kinYearly } from './kinState';
 import { pruneDead } from './prune';
 import { seatLaterFigures } from './newgame';
-import type { GameState } from './types';
+import type { GameState, Property } from './types';
 import { LAWS } from '../data/laws';
 import { OFFICES, ELECTION_MONTH } from '../data/offices';
 import { PROPERTY_TYPES } from '../data/world';
@@ -61,8 +61,10 @@ import { faithMonthly } from './faith';
 import { decisionsMonthly } from './decisions';
 import { moreDecisionsMonthly } from './decisionsMore';
 import { patronIncome, policyStability } from './faithState';
-import { capacityBonus, incomeBonus, servantUpkeep, upkeepFactor } from './householdState';
-import { callingMonthly, marketMonthly, propertyFactor, sordidYearly, venturesMonthly } from './commerce';
+import { capacityBonus, incomeBonus, servant, servantUpkeep, upkeepFactor } from './householdState';
+import { callingMonthly, callingPay, marketMonthly, propertyFactor, propertyRisk, propertyUpkeep, propertyVariance, sordidYearly, venturesMonthly } from './commerce';
+import { fortuneYearly, loanInterest, loansMonthly, styleName } from './fortune';
+import { schoolingCost } from './education';
 
 export interface MonthReport {
   income: number;
@@ -80,29 +82,63 @@ export function propertyCapacity(s: GameState): number {
 
 const DISASTERS: Record<string, string> = { insula: 'fire', ship: 'storm', vineyard: 'blight', olive: 'frost', bakery: 'fire', baths: 'the furnace explodes', ludus: 'a breakout', horrea: 'flood', mine: 'a collapse', brickworks: 'a kiln collapses', workshop: 'a fire in the potters\' kilns', farm: 'drought', villa: 'a winter storm off the bay', domus: 'a fire next door', latifundium: 'the slaves run off' };
 
+/** A property's income this month before chance: condition, market, crop, labour, bailiff, patron, and too many to manage. */
+export function expectedIncome(s: GameState, pr: Property): number {
+  const t = PROPERTY_TYPES[pr.type];
+  const over = s.player.properties.length > propertyCapacity(s);
+  return t.income * (pr.condition / 100) * (over ? 0.75 : 1) * incomeBonus(s) * patronIncome(s) * propertyFactor(s, pr);
+}
+
+export interface Forecast { income: [string, number][]; upkeep: [string, number][]; net: number }
+
+/** What a month should bring in and cost, before chance: the Estates panel shows this, and the economy pays the same. */
+export function forecast(s: GameState): Forecast {
+  const inc: [string, number][] = [];
+  const up: [string, number][] = [];
+  const pc = player(s);
+  const add = (a: [string, number][], k: string, v: number) => { if (Math.round(v)) a.push([k, Math.round(v)]); };
+  add(inc, 'Property', s.player.properties.reduce((a, pr) => a + expectedIncome(s, pr), 0));
+  add(inc, 'Your calling', callingPay(s));
+  if (pc.currentOffice) add(inc, 'Office perquisites', OFFICES[pc.currentOffice].rank * 150);
+  add(inc, 'Gifts from clients', s.player.clients * 2);
+  if (s.player.soldier) add(inc, 'Army pay', SOLDIER_RANKS[s.player.soldier.rank].pay);
+  add(inc, "Your father's allowance", allowance(s));
+  add(inc, 'Salary', postSalary(s));
+  add(inc, 'Interest on loans', loanInterest(s));
+  const f = upkeepFactor(s);
+  add(up, `Household (${styleName(s)})`, upkeepPerMonth(s) * f);
+  add(up, 'Slaves and freedmen', servantUpkeep(s) * f);
+  add(up, 'Property upkeep', s.player.properties.reduce((a, pr) => a + propertyUpkeep(pr), 0) * f);
+  add(up, "Children's teachers", schoolingCost(s) * f);
+  const net = inc.reduce((a, x) => a + x[1], 0) - up.reduce((a, x) => a + x[1], 0);
+  return { income: inc, upkeep: up, net };
+}
+
 /** Monthly finances. Returns income/upkeep for the report. */
 export function economy(s: GameState): MonthReport {
   const lines: string[] = [];
   let income = 0;
   let upkeep = upkeepPerMonth(s) + servantUpkeep(s);
   const over = Math.max(0, s.player.properties.length - propertyCapacity(s));
+  let skim = 0;
+  const bailiff = servant(s, 'vilicus');
   for (const pr of [...s.player.properties]) {
     const t = PROPERTY_TYPES[pr.type];
-    const eff = pr.condition / 100;
-    let inc = t.income * eff * (1 + (rand(s) * 2 - 1) * t.variance);
-    if (over > 0) inc *= 0.75; // mismanagement
-    inc *= incomeBonus(s) * patronIncome(s) * propertyFactor(s, pr);
+    let inc = expectedIncome(s, pr) * (1 + (rand(s) * 2 - 1) * propertyVariance(pr));
+    // a thieving bailiff keeps a share of what the land brings in (Manage Your Affairs may catch him)
+    if (bailiff?.thief && t.rural) { const k = Math.max(0, inc) * 0.15; skim += k; inc -= k; }
     income += Math.max(0, inc);
-    upkeep += t.upkeep;
+    upkeep += propertyUpkeep(pr);
     const was = pr.condition;
     pr.condition = clamp(pr.condition - (over > 0 ? 2.5 : 1) * rand(s), 0, 100);
     // a warning as it slips into disrepair (income falls with condition): repair with Manage Your Affairs
     if (was >= 40 && pr.condition < 40) lines.push(`Your ${t.name.toLowerCase()} is falling into disrepair (${Math.round(pr.condition)}%): its income falls with it. Manage Your Affairs repairs every property.`);
-    if (rand(s) < t.risk) {
+    if (rand(s) < propertyRisk(pr)) {
       pr.condition = clamp(pr.condition - randInt(s, 25, 60), 0, 100);
-      lines.push(`Disaster strikes your ${t.name.toLowerCase()}: ${DISASTERS[pr.type] ?? 'calamity'}. Condition now ${Math.round(pr.condition)}%.`);
+      lines.push(`Disaster strikes your ${t.name.toLowerCase()}: ${DISASTERS[pr.type] ?? 'calamity'}. Condition now ${Math.round(pr.condition)}%.${pr.guarded ? '' : ' (A guard against it can be set under Actions → Run Your Estates.)'}`);
     }
   }
+  if (skim > 0) s.flags.skimmed = (s.flags.skimmed ?? 0) + Math.round(skim);
   if (over > 0 && s.player.properties.length && s.month === 0) lines.push(`Your holdings exceed what you can manage (${s.player.properties.length}/${propertyCapacity(s)}). Income suffers.`);
   // office income: governors & magistrates have expenses but also perquisites
   const pc = player(s);
@@ -121,18 +157,10 @@ export function economy(s: GameState): MonthReport {
   upkeep += schoolingMonthly(s, lines);
   wardMonthly(s, lines);
   venturesMonthly(s, lines);
-  marketMonthly(s);
+  marketMonthly(s, lines);
   if (s.month === 0) { sordidYearly(s); kinYearly(s, lines); }
-  // interest on loans to senators (see lend_senators); some debtors default each January
-  const book = s.flags.loanBook ?? 0;
-  if (book > 0) {
-    income += book * 0.004;
-    if (s.month === 0) {
-      const loss = Math.round(book * (s.era === 'republic' ? 0.03 : 0.09));
-      s.flags.loanBook = book - loss;
-      lines.push(`Some of your debtors default: ${fmtMoney(loss)} denarii written off.`);
-    }
-  }
+  income += loansMonthly(s, lines);
+  if (s.month === 0) fortuneYearly(s, lines);
   income = Math.round(income);
   upkeep = Math.round(upkeep * upkeepFactor(s));
   s.player.money += income - upkeep;

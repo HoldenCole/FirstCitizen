@@ -4,7 +4,7 @@ import { estateBonus, juristMin, studied } from './education';
 import type { GameState, Property } from './types';
 import { CALLINGS, CALLING_XP, VENTURES, MARKET_NAMES, type Commodity } from '../data/trades';
 import { PROPERTY_TYPES } from '../data/world';
-import { chance, clamp, gauss, rand } from './rng';
+import { chance, clamp, gauss, pick, rand } from './rng';
 import { aOrAn, fmtMoney, log, player, rankOf, stat, vary } from './util';
 import * as fx from './effects';
 import { isWard } from './childState';
@@ -15,16 +15,73 @@ const absMonth = (s: GameState): number => s.year * 12 + s.month;
 export const COMMODITIES: Commodity[] = ['grain', 'wine', 'oil'];
 export const price = (s: GameState, c: Commodity): number => s.flags[`mkt_${c}`] ?? 100;
 
-/** Prices wander, revert to 100, and answer to the harvest: grain is dear before it and when the supply is short. */
-export function marketMonthly(s: GameState): void {
+const SHOCKS: Record<Commodity, { up: string[]; down: string[] }> = {
+  grain: { up: ['The Sicilian grain fleet is late, and the bakers are hoarding', 'Locusts in Africa: the grain ships come back half empty'], down: ['A glut of Egyptian wheat comes up the Tiber', 'The Sicilian harvest is the best in memory, and it all comes to Rome'] },
+  wine: { up: ['Hail flattens the Campanian vines', 'Blight in the Falernian vineyards: the good wine is scarce'], down: ['A wine glut: every cellar in Campania is full', 'The Gallic chiefs stop buying Italian wine this year'] },
+  oil: { up: ['A hard frost kills the young olives across Sabine country', 'The oil fleet from Baetica is lost in a storm'], down: ['A glut of Spanish oil at Ostia', 'Every grove in Italy bears at once, and oil is cheap'] },
+};
+
+/** The harvest for the year to come, rolled each July: good, poor or ordinary. Moves the grain price for a year. */
+export const harvestShift = (s: GameState): number => (s.flags.harvestUntil !== undefined && absMonth(s) < s.flags.harvestUntil ? s.flags.harvest ?? 0 : 0);
+const shockShift = (s: GameState, c: Commodity): number => (absMonth(s) < (s.flags[`shockUntil_${c}`] ?? -Infinity) ? s.flags[`shock_${c}`] ?? 0 : 0);
+/** What armies at war eat and burn: grain dear, and oil. */
+const warShift = (s: GameState, c: Commodity): number => {
+  const n = Math.min(3, s.world.wars.length);
+  return c === 'grain' ? n * 6 : c === 'oil' ? n * 3 : 0;
+};
+
+/** Why prices stand where they do, for the market panel. */
+export function marketCauses(s: GameState): string[] {
+  const out: string[] = [];
+  if (s.world.grain < 40) out.push('the grain supply is short');
+  const h = harvestShift(s);
+  if (h > 0) out.push('last summer\'s harvest was poor'); else if (h < 0) out.push('last summer\'s harvest was good');
+  if (s.world.wars.length) out.push(`${s.world.wars.length === 1 ? 'a war' : `${s.world.wars.length} wars`} to feed`);
+  for (const c of COMMODITIES) { const k = shockShift(s, c); if (k) out.push(`${MARKET_NAMES[c].toLowerCase()} ${k > 0 ? 'scarce' : 'in glut'}`); }
+  return out;
+}
+
+/** Prices wander, revert to a target, and answer to the harvest, the grain supply, wars and sudden gluts or shortages. */
+export function marketMonthly(s: GameState, lines: string[] = []): void {
+  if (s.month === 6) {
+    const r = rand(s);
+    const h = r < 0.2 ? 25 : r < 0.45 ? -18 : 0;
+    s.flags.harvest = h;
+    s.flags.harvestUntil = absMonth(s) + 12;
+    if (h) lines.push(h > 0 ? 'Market: the harvest is poor across Italy. Grain will be dear for a year: good for your fields, bad for a bakery.' : 'Market: a fine harvest across Italy. Grain will be cheap for a year.');
+  }
   for (const c of COMMODITIES) {
-    let target = 100;
-    if (c === 'grain') target += (50 - s.world.grain) * 0.8 + (s.month >= 3 && s.month <= 5 ? 10 : s.month >= 6 && s.month <= 8 ? -10 : 0);
+    if (absMonth(s) >= (s.flags[`shockUntil_${c}`] ?? -Infinity) && chance(s, 0.015)) {
+      const up = chance(s, 0.5);
+      s.flags[`shock_${c}`] = up ? 30 : -25;
+      s.flags[`shockUntil_${c}`] = absMonth(s) + 6;
+      lines.push(`Market: ${pick(s, SHOCKS[c][up ? 'up' : 'down'])}. ${MARKET_NAMES[c]} will be ${up ? 'dear' : 'cheap'} for some months.`);
+    }
+    let target = 100 + shockShift(s, c) + warShift(s, c);
+    if (c === 'grain') target += (50 - s.world.grain) * 0.8 + harvestShift(s) + (s.month >= 3 && s.month <= 5 ? 10 : s.month >= 6 && s.month <= 8 ? -10 : 0);
     if (c === 'wine' && s.month === 9) target -= 15; // the vintage
     if (c === 'oil' && (s.month === 11 || s.month === 0)) target -= 10; // the olive harvest
     const v = price(s, c);
-    s.flags[`mkt_${c}`] = Math.round(clamp(v + (target - v) * 0.12 + gauss(s) * 4, 50, 200));
+    s.flags[`mkt_${c}`] = Math.round(clamp(v + (target - v) * 0.15 + gauss(s) * 4, 50, 200));
   }
+  if (price(s, 'grain') >= 140 && famineEligible(s)) s.pending.push({ eventId: 'grain_famine', ctx: {} });
+}
+
+/** Grain to sell in a famine: what your grain lands and warehouses bring in a month. */
+export function grainStock(s: GameState): number {
+  let n = 0;
+  for (const pr of s.player.properties) {
+    if (commodityOf(pr) === 'grain' && !PROPERTY_TYPES[pr.type].inverse) n += PROPERTY_TYPES[pr.type].income * (pr.condition / 100) * (1 + (pr.level ?? 0) / 3);
+    if (pr.type === 'horrea') n += 400;
+  }
+  return Math.round(n);
+}
+function famineEligible(s: GameState): boolean {
+  if (grainStock(s) < 150 || !s.player.inRome || player(s).exiled) return false;
+  if (s.flags.famineAt !== undefined && absMonth(s) - s.flags.famineAt < 36) return false;
+  if (s.pending.some((e) => e.eventId === 'grain_famine')) return false;
+  s.flags.famineAt = absMonth(s);
+  return true;
 }
 
 export function marketLine(s: GameState): string {
@@ -35,14 +92,69 @@ export function marketLine(s: GameState): string {
 export const MAX_LEVEL = 2;
 export const improveCost = (pr: Property): number => Math.round(PROPERTY_TYPES[pr.type].cost * 0.4 * ((pr.level ?? 0) + 1));
 
-/** What the market, improvements and a gentleman farmer's care do to a property's income. */
+// ————— running an estate: crops, labour, guards —————
+export type Crop = 'grain' | 'wine' | 'oil' | 'pasture';
+/** What a farm or estate can be turned over to: income ×, variance ×, and months to come in. */
+export const CROPS: Record<Crop, { name: string; mult: number; variance: number; months: number; desc: string }> = {
+  grain: { name: 'grain', mult: 1, variance: 1, months: 6, desc: 'Wheat and barley: follows the grain price, which a famine or a war drives up.' },
+  wine: { name: 'vines', mult: 1.25, variance: 1.6, months: 18, desc: 'Vines pay best and swing hardest; the vintage floods the market each autumn.' },
+  oil: { name: 'olives', mult: 1.1, variance: 0.9, months: 24, desc: 'Olives are slow to come in and steady once they do.' },
+  pasture: { name: 'sheep and cattle', mult: 0.85, variance: 0.5, months: 4, desc: 'Flocks on the hills: less money, no market to fear, few hands needed.' },
+};
+/** Only these can change what they grow: groves and vineyards are what they are. */
+export const canReplant = (pr: Property): boolean => pr.type === 'farm' || pr.type === 'latifundium';
+export const cropOf = (pr: Property): Crop | undefined => pr.crop ?? (canReplant(pr) ? 'grain' : undefined);
+export function commodityOf(pr: Property): Commodity | undefined {
+  const c = pr.crop;
+  if (c === 'pasture') return undefined;
+  return c ?? PROPERTY_TYPES[pr.type].commodity;
+}
+/** Who works it: an estate defaults to slaves, a farm to tenants. */
+export const labourOf = (pr: Property): 'slaves' | 'tenants' | undefined => (PROPERTY_TYPES[pr.type].rural ? pr.labour ?? (pr.type === 'latifundium' ? 'slaves' : 'tenants') : undefined);
+export const LABOUR = {
+  slaves: { income: 1.15, upkeep: 1.3, variance: 1, risk: 1.6, desc: 'Slaves in chain-gangs earn more and cost their keep; they run off, and they rise.' },
+  tenants: { income: 0.9, upkeep: 1, variance: 0.6, risk: 0.7, desc: 'Free tenants (coloni) pay a rent: less, but steady, and they do not run.' },
+} as const;
+/** A fire watch, a sea-wall, armed guards: a monthly cost against the property's disaster. */
+export const guardCost = (pr: Property): number => Math.max(15, Math.round(PROPERTY_TYPES[pr.type].cost * 0.0015));
+export const GUARD_NAMES: Record<string, string> = {
+  insula: 'a fire watch with buckets and hooks', bakery: 'a night watchman for the ovens', workshop: 'a night watchman for the kilns', baths: 'a skilled furnace-man',
+  ship: 'marines on board, and a better pilot', horrea: 'a flood wall along the wharf', vineyard: 'sulphur and smoke-fires against blight', olive: 'straw and braziers against the frost',
+  farm: 'a cistern against drought', ludus: 'iron bars and more guards', latifundium: 'armed overseers on horseback', mine: 'timber props in every gallery',
+  brickworks: 'a kiln-master who knows his trade', villa: 'a breakwater below the terrace', domus: 'a private fire brigade',
+};
+
+/** A month's chance of disaster: rarer than it was, and much rarer for a guarded property. */
+export function propertyRisk(pr: Property): number {
+  const t = PROPERTY_TYPES[pr.type];
+  const l = labourOf(pr);
+  return t.risk * 0.6 * (pr.guarded ? 0.35 : 1) * (l ? LABOUR[l].risk : 1);
+}
+export function propertyVariance(pr: Property): number {
+  const t = PROPERTY_TYPES[pr.type];
+  const c = canReplant(pr) ? cropOf(pr) : undefined;
+  const l = labourOf(pr);
+  return t.variance * (c ? CROPS[c].variance : 1) * (l ? LABOUR[l].variance : 1);
+}
+export function propertyUpkeep(pr: Property): number {
+  const t = PROPERTY_TYPES[pr.type];
+  const l = labourOf(pr);
+  return Math.round(t.upkeep * (l ? LABOUR[l].upkeep : 1) + (pr.guarded ? guardCost(pr) : 0));
+}
+
+/** What the market, improvements, crop, labour and a gentleman farmer's care do to a property's income. */
 export function propertyFactor(s: GameState, pr: Property): number {
   const t = PROPERTY_TYPES[pr.type];
   let f = 1 + (pr.level ?? 0) / 3;
-  if (t.commodity) {
-    const p = price(s, t.commodity) / 100;
+  const com = commodityOf(pr);
+  if (com) {
+    const p = price(s, com) / 100;
     f *= t.inverse ? clamp(2 - p, 0.5, 1.5) : p;
   }
+  if (canReplant(pr)) f *= CROPS[cropOf(pr)!].mult;
+  const l = labourOf(pr);
+  if (l) f *= LABOUR[l].income;
+  if (pr.replantedUntil !== undefined && absMonth(s) < pr.replantedUntil) f *= 0.5;
   const c = s.player.calling;
   if (t.rural && c?.id === 'agricola') f *= 1 + 0.05 * callingRank(c.xp);
   if (t.rural) f *= estateBonus(s);
@@ -164,8 +276,8 @@ export function callingMonthly(s: GameState, lines: string[]): number {
   // what each trade brings besides its pay
   if (c.id === 'advocate' && mode === 'self' && rank >= 2) {
     if (s.month % 6 === 0) s.player.influence += 1;
-    if (chance(s, 0.02 * rank)) {
-      const legacy = Math.round(c.pay[rank] * (4 + rand(s) * 6));
+    if (chance(s, 0.01 * rank)) {
+      const legacy = Math.round(c.pay[rank] * (3 + rand(s) * 4));
       pay += legacy;
       lines.push(`A grateful client remembers you in his will: +${fmtMoney(legacy)} denarii.`);
     }
@@ -261,52 +373,96 @@ export function ventureOdds(s: GameState, kind: string): number {
 }
 
 /** What the stake comes home as, at today's prices. */
-export function ventureReturn(s: GameState, kind: string, stake: number): number {
+export function ventureReturn(s: GameState, kind: string, stake: number, mult?: number): number {
   const v = VENTURES[kind];
   const c = s.player.calling;
   let m = v.mult;
   if (v.commodity) m = 1 + (m - 1) * (price(s, v.commodity) / 100);
   if (c?.id === 'negotiator') m *= 1 + 0.05 * callingRank(c.xp);
-  return Math.round(stake * m);
+  return Math.round(stake * m * (mult ?? 1));
 }
+
+const SHIPS = ['Fortuna', 'Isis', 'Concordia', 'Felicitas', 'Castor', 'Delphinus', 'Victoria', 'Pax', 'Spes', 'Minerva', 'Neptunus', 'Aurora', 'Tyche', 'Europa', 'Ceres'];
+const PARTNERS = ['Lucius Rufus of Puteoli', 'Gnaeus Octavius the shipper', 'the freedman Philargyrus', 'a Syrian called Barsimso', 'Aulus Caecina of Ostia', 'the brothers Seius', 'a Greek of Delos named Nicanor', 'Titus Pinnius, an old soldier', 'Marcus Vettius of Puteoli', 'the Alexandrian Theon'];
+const CARAVANS = ['a mule train', 'a column of wagons', 'a caravan of forty camels'];
+
+/** "the Fortuna" or "a mule train": what the venture travels in. */
+export const carrier = (x: { kind: string; ship?: string }): string => (x.ship ? `the ${x.ship}` : VENTURES[x.kind].sea ? 'the ship' : 'the caravan');
 
 export function financeVenture(s: GameState, kind: string): string {
   const why = ventureBlocked(s, kind);
   if (why) return why;
   const v = VENTURES[kind];
   const odds = ventureOdds(s, kind);
-  (s.player.ventures ??= []).push({ kind, stake: v.stake, due: absMonth(s) + v.months, odds });
-  let text = `${v.name}: ${fx.money(s, -v.stake)}. It comes home in about ${v.months} months (${Math.round(odds * 100)}% likely), worth ~${fmtMoney(ventureReturn(s, kind, v.stake))} at today's prices.`;
+  const ship = v.sea ? pick(s, SHIPS) : kind === 'army_supply' || kind === 'asia_taxes' ? undefined : pick(s, CARAVANS);
+  const partner = pick(s, PARTNERS);
+  (s.player.ventures ??= []).push({ kind, stake: v.stake, due: absMonth(s) + v.months, odds, ship: v.sea ? ship : undefined, partner });
+  const how = v.sea ? `The ${ship} sails with ${partner} as your partner on board.` : ship ? `${ship.replace(/^./, (x) => x.toUpperCase())} sets out under ${partner}.` : `${partner.replace(/^./, (x) => x.toUpperCase())} manages it for you.`;
+  let text = `${v.name}: ${fx.money(s, -v.stake)}. ${how} It comes home in about ${v.months} months (${Math.round(odds * 100)}% likely), worth ~${fmtMoney(ventureReturn(s, kind, v.stake))} at today's prices. Something may happen on the way, and you may have a decision to make.`;
   if (player(s).senator) text += ` A senator in trade: the lex Claudia says no, and men talk. ${fx.dignitas(s, -2)}.`;
   return text;
 }
 
-/** Ventures that are due come home, or do not. */
+const HOME_GOOD = [
+  (c: string, p: string) => `${c.replace(/^./, (x) => x.toUpperCase())} ties up at Ostia, low in the water, and ${p} comes to your door with the accounts.`,
+  (c: string, p: string) => `${p.replace(/^./, (x) => x.toUpperCase())} brings ${c} home a week early and sells before the market turns.`,
+  (c: string) => `${c.replace(/^./, (x) => x.toUpperCase())} comes home battered but whole, and the cargo sells at once.`,
+];
+const HOME_BAD: Record<string, string[]> = {
+  sea: ['went down off the coast with all hands', 'was taken by pirates off Crete', 'ran aground in the Syrtes and broke up'],
+  land: ['never came back from the forests', 'was ambushed in the passes', 'was seized by a chieftain who wanted it more than he wanted your friendship'],
+  army_supply: ['the quartermasters refuse to pay: the legion has moved on', 'the general\'s accounts are seized, and your bills with them'],
+  asia_taxes: ['the province cannot pay', 'the company\'s collectors are driven out of the cities'],
+};
+
+/** Ventures that are due come home, or do not; halfway there, something may happen that needs a decision. */
 export function venturesMonthly(s: GameState, lines: string[]): void {
   const vs = s.player.ventures;
   if (!vs?.length) return;
   const now = absMonth(s);
   for (const x of [...vs]) {
-    if (x.due > now) continue;
     const v = VENTURES[x.kind];
+    if (x.due > now) {
+      // halfway: storm, pirates, a crash in the price, a partner who wants more
+      if (!x.moment && now >= x.due - Math.ceil(v.months / 2)) {
+        x.moment = 1;
+        if (chance(s, 0.5) && !s.pending.some((e) => e.eventId === 'venture_moment')) s.pending.push({ eventId: 'venture_moment', ctx: { i: vs.indexOf(x), kind: momentKind(s, x) } });
+      }
+      continue;
+    }
     // ships do not sail in winter: a cargo due then waits in port until spring
     if (v.sea && SAILING_CLOSED.has(s.month)) continue;
     s.player.ventures = s.player.ventures!.filter((y) => y !== x);
+    const c = x.ship ? carrier(x) : v.sea ? 'the ship' : 'the cargo';
+    const p = x.partner ?? 'your partner';
     if (rand(s) < x.odds) {
-      const back = ventureReturn(s, x.kind, x.stake);
+      const back = ventureReturn(s, x.kind, x.stake, x.mult);
       s.player.money += back;
-      const t = `Your venture comes home: ${v.name}. +${fmtMoney(back)} denarii (staked ${fmtMoney(x.stake)}).`;
+      const t = `${v.name}: ${pick(s, HOME_GOOD)(c, p)} +${fmtMoney(back)} denarii (staked ${fmtMoney(x.stake)}).`;
       log(s, t, 'good');
       lines.push(t);
     } else {
       const salvage = Math.round(x.stake * 0.2 * rand(s));
       s.player.money += salvage;
-      const why = v.sea ? 'the ship went down off the coast' : x.kind === 'army_supply' ? 'the quartermasters refuse to pay' : x.kind === 'asia_taxes' ? 'the province cannot pay' : 'the caravan never came back';
+      const pool = HOME_BAD[x.kind] ?? HOME_BAD[v.sea ? 'sea' : 'land'];
+      const why = HOME_BAD[x.kind] ? pick(s, pool) : `${c} ${pick(s, pool)}`;
       const t = `Your venture is lost: ${v.name}, ${why}. ${salvage ? `You salvage ${fmtMoney(salvage)} of the ${fmtMoney(x.stake)} staked.` : `The whole ${fmtMoney(x.stake)} is gone.`}`;
       log(s, t, 'bad');
       lines.push(t);
     }
   }
+}
+
+/** What goes wrong halfway, for a venture of this kind. */
+function momentKind(s: GameState, x: { kind: string }): string {
+  const v = VENTURES[x.kind];
+  if (x.kind === 'army_supply') return 'quartermaster';
+  if (x.kind === 'asia_taxes') return 'revolt';
+  const pool = ['partner'];
+  if (v.sea) pool.push('storm', 'storm', s.year < -67 ? 'pirates' : 'storm', s.year < -67 ? 'pirates' : 'partner');
+  else pool.push('bandits', 'bandits');
+  if (v.commodity) pool.push('crash');
+  return pick(s, pool);
 }
 
 /** Expected months until a venture is home, for the UI. */

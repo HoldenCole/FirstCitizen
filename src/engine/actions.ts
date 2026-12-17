@@ -18,6 +18,7 @@ import { estimateConviction, evidenceAgainst, informerCount, prosecutionTargets,
 import { battleOdds, drillLegions, extort, governJustly } from './military';
 import { beginBattle } from './battle';
 import { tribuneDuty } from './tribunate';
+import { auditBailiff } from './householdState';
 import { lawAvailable, makeLawMotion, openDebate } from './senate';
 import { CALLINGS, VENTURES } from '../data/trades';
 import { callingBlocked, contractorDiscount, financeVenture, practiseBlocked, practiseCalling, takeCalling, ventureAvailable, ventureBlocked, ventureOdds, ventureReturn } from './commerce';
@@ -90,14 +91,23 @@ function debtorsAfter(book: number): number {
   return book <= 0 ? 0 : Math.min(90, Math.floor(Math.sqrt(book / 20_000) * 4));
 }
 
+export type Style = 'frugal' | 'fitting' | 'splendid';
+/** The household's monthly cost by rank (boy or pleb → princeps). */
+export const STYLE_BASE = [25, 250, 700, 1100, 1800, 2400, 3000, 6000];
+/** Household cost for a style (engine/fortune.ts): frugal is cheap and fixed; fitting and splendid grow with what you have. */
+export function styleCost(s: GameState, st: Style = s.player.style ?? 'fitting'): number {
+  const r = rankOf(s, player(s));
+  const base = STYLE_BASE[r];
+  const cash = Math.max(0, s.player.money);
+  const c = st === 'frugal' ? base * 0.6 : st === 'splendid' ? base * 1.8 + cash * 0.005 : base + (r >= 1 ? cash * 0.002 : 0);
+  return Math.round(c * (lawEnacted(s, 'lex_sumptuaria') ? 0.9 : 1));
+}
+
 export function upkeepPerMonth(s: GameState): number {
   // in the ranks, the army feeds you (and docks it from your pay)
   if (s.player.soldier) return 4;
-  const r = rankOf(s, player(s));
-  const base = [25, 250, 700, 1100, 1800, 2400, 3000, 6000][r];
-  // The great live greatly: a rich senator is expected to keep a lavish household.
-  const lifestyle = r >= 1 ? Math.max(0, s.player.money) * 0.002 : 0;
-  return Math.round((base + lifestyle) * (lawEnacted(s, 'lex_sumptuaria') ? 0.9 : 1));
+  // The great live greatly: a rich senator is expected to keep a lavish household (engine/fortune.ts styles).
+  return styleCost(s);
 }
 
 export function banquetCost(s: GameState): number {
@@ -161,6 +171,7 @@ export const ACTIONS: ActionDef[] = [
         bonus += PROPERTY_TYPES[pr.type].income * (0.1 + stat(player(s), 'stewardship') / 60);
       }
       bonus = Math.round(bonus);
+      auditBailiff(s);
       const g = study(s, 'stewardship', ['You find savings everywhere.', 'The ledgers defeat you.']);
       const n = s.player.properties.length;
       return `${g} ${bonus > 0 ? fx.money(s, bonus) + ' from tighter management. ' : ''}${n ? `${n} ${n === 1 ? 'property' : 'properties'} repaired (condition +12).` : 'You own no properties to repair.'}`;

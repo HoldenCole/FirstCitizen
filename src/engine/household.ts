@@ -1,6 +1,6 @@
 // The household: skilled slaves and freedmen, Vestal daughters, the matrons' network, and the coming
 // of age of sons. (Pure helpers live in householdState.ts.)
-import type { GameState, Person, ServantRole } from './types';
+import type { GameState, Person, Servant, ServantRole } from './types';
 import { isWard } from './childState';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
@@ -198,7 +198,9 @@ ACTIONS.push(
     run: (s, arg) => {
       const role = arg as ServantRole;
       const used = new Set(household(s).map((x) => x.name));
-      const x = { id: newId(s, 'sv'), name: pick(s, SERVANT_NAMES.filter((n) => !used.has(n))), role, skill: randInt(s, 3, 9), loyalty: 50, freed: false, since: absMonth(s) };
+      const x: Servant = { id: newId(s, 'sv'), name: pick(s, SERVANT_NAMES.filter((n) => !used.has(n))), role, skill: randInt(s, 3, 9), loyalty: 50, freed: false, since: absMonth(s) };
+      // a bailiff may be honest or a thief, and nobody knows which until the accounts are checked (engine/fortune.ts)
+      if (role === 'vilicus' && chance(s, 0.3)) x.thief = true;
       (s.player.household ??= []).push(x);
       return fx.join(`You buy ${x.name}, ${aOrAn(ROLES[role].name.toLowerCase())} (skill ${x.skill}/10).`, fx.money(s, -ROLES[role].price), ROLES[role].effect(x.skill));
     },

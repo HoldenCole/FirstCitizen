@@ -299,7 +299,10 @@ export function sgn(n: number): string {
 /** Senators in the player's debt (Crassus-style): they vote as their creditor wishes. */
 export function debtorSenators(s: GameState): number {
   const book = s.flags.loanBook ?? 0;
-  return book <= 0 ? 0 : Math.min(90, Math.floor(Math.sqrt(book / 20_000) * 4));
+  const fromBook = book <= 0 ? 0 : Math.floor(Math.sqrt(book / 20_000) * 4);
+  // and the named men you lent to (engine/fortune.ts)
+  const named = (s.player.loans ?? []).filter((l) => { const p = s.people[l.personId]; return p?.alive && p.senator && !p.exiled; }).length;
+  return Math.min(90, fromBook + named);
 }
 
 /** Senators of houses bound to the player by marriage who still think well of him. */

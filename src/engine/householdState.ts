@@ -1,7 +1,8 @@
 // The familia in the Roman sense: the slaves and freedmen who ran a great house. Pure helpers only
 // (no events), so the economy, mortality and schooling code can read them without import cycles.
 import type { GameState, Person, Servant, ServantRole } from './types';
-import { age } from './util';
+import { age, player, stat } from './util';
+import { chance } from './rng';
 
 export interface RoleDef { name: string; latin: string; desc: string; price: number; effect: (skill: number) => string }
 
@@ -41,3 +42,10 @@ export function schoolStage(s: GameState, p: Person): string | undefined {
 }
 
 export const isVestal = (s: GameState, p: Person) => p.vestal !== undefined && p.alive && s.year - p.vestal < 30;
+
+/** Going over the accounts (Manage Your Affairs) may catch a thieving bailiff (event in engine/fortune.ts). */
+export function auditBailiff(s: GameState): void {
+  const b = servant(s, 'vilicus');
+  if (!b?.thief || (s.flags.skimmed ?? 0) < 500) return;
+  if (chance(s, 0.25 + stat(player(s), 'stewardship') * 0.03) && !s.pending.some((e) => e.eventId === 'bailiff_caught')) s.pending.push({ eventId: 'bailiff_caught', ctx: { id: b.id, sum: s.flags.skimmed ?? 0 } });
+}
