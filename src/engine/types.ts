@@ -157,6 +157,8 @@ export interface Command {
   worksDone?: string[];
   roster?: Legion[];
   campaign?: Campaign;
+  /** a battle being fought, scene by scene (engine/battle.ts): the grounds on offer, then the ground and tactic chosen */
+  battle?: { grounds: string[]; ground?: string; tactic?: string; waited?: boolean };
 }
 
 export interface Legion {
@@ -178,6 +180,8 @@ export interface Campaign {
   siege?: { town: string; progress: number };
   /** year of the last winter quarters */
   winterYear?: number;
+  /** battles you have won in this war */
+  wins?: number;
 }
 
 export interface ProvinceState {
@@ -217,6 +221,10 @@ export interface War {
   chapter?: number;
   /** absolute month of the last chapter, to space them out */
   chapterAt?: number;
+  /** a stronghold of theirs has fallen to you: the war can now be finished (engine/military.ts) */
+  stronghold?: boolean;
+  /** absolute month their envoys last came to you */
+  envoysAt?: number;
 }
 
 /** Service in the ranks: the soldier's path from conscript to first spear. */
