@@ -11,16 +11,16 @@ import { Popover } from './floating';
 import type { GameState } from '../engine/types';
 import { store } from './store';
 import { Bar, Meter, Picker, Portrait, Section, Traits, oddsClass, pct } from './common';
-import { ACTIONS, actionBlocked, actionShown, performAction, declareCandidacy, withdrawCandidacy, upkeepPerMonth, buyProperty, canBuyProperty, sellProperty, repairProperty, repairCost, type ActionCategory, type ActionDef } from '../engine/actions';
+import { ACTIONS, actionBlocked, actionShown, performAction, declareCandidacy, withdrawCandidacy, buyProperty, canBuyProperty, sellProperty, repairProperty, repairCost, type ActionCategory, type ActionDef } from '../engine/actions';
 import { STAT_KEYS, STAT_NAMES, STAT_LATIN, age, fmtMoney, fullName, player, rankOf, stat, netWorth, hasHeld, propertyValue, seatsFor, yearLabel, signed, gentes } from '../engine/util';
 import { ELECTED_OFFICES, OFFICES, RANKS, ELECTION_MONTH, DECLARE_BY_MONTH } from '../data/offices';
 import { monthsFor, PROPERTY_TYPES } from '../data/world';
 import { CALLINGS, CALLING_XP, VENTURES } from '../data/trades';
-import { schoolingCost } from '../engine/education';
-import { callingPay, callingRank, improveBlocked, improveCost, improveProperty, marketLine, MAX_LEVEL, MAX_VENTURES, practising, propertyFactor, ventureLeft, ventureReturn, SAILING_CLOSED } from '../engine/commerce';
+import { callingPay, callingRank, commodityOf, cropOf, improveBlocked, improveCost, improveProperty, labourOf, marketCauses, marketLine, MAX_LEVEL, MAX_VENTURES, practising, propertyUpkeep, ventureLeft, ventureReturn, SAILING_CLOSED } from '../engine/commerce';
 import { houseExpectation, nemesis, nemesisHead } from '../engine/houses';
 import { candidateScore, eligibility, projectedWinChance, projectRace, winChance } from '../engine/elections';
-import { propertyCapacity, stabilityTarget } from '../engine/turn';
+import { expectedIncome, forecast, propertyCapacity, stabilityTarget } from '../engine/turn';
+import { absMonth } from '../engine/courts';
 import { highestTitle, legacyScore } from '../engine/family';
 import { ERA_NAMES } from '../engine/era';
 import { factionName } from '../engine/senate';
@@ -490,13 +490,9 @@ export function Estates({ s }: { s: GameState }) {
   // a purchase of a fifth of your cash or more asks once more, on the card itself
   const [arm, setArm] = useState<string | null>(null);
   const cap = propertyCapacity(s);
-  let income = 0;
-  let upkeep = upkeepPerMonth(s) + schoolingCost(s);
-  for (const pr of p.properties) {
-    income += PROPERTY_TYPES[pr.type].income * (pr.condition / 100) * propertyFactor(s, pr);
-    upkeep += PROPERTY_TYPES[pr.type].upkeep;
-  }
-  income += p.clients * 2 + callingPay(s);
+  const fc = forecast(s);
+  const income = fc.income.reduce((a, x) => a + x[1], 0);
+  const upkeep = fc.upkeep.reduce((a, x) => a + x[1], 0);
   const cl = p.calling;
   const cdef = cl ? CALLINGS[cl.id] : undefined;
   const crank = cl ? callingRank(cl.xp) : 0;
@@ -510,8 +506,11 @@ export function Estates({ s }: { s: GameState }) {
           <table><tbody>
             <tr><td>Cash</td><td style={{ textAlign: 'right' }}><b>{fmtMoney(p.money)}</b> den.</td></tr>
             <tr><td>Net worth</td><td style={{ textAlign: 'right' }}>{fmtMoney(netWorth(s))} den.</td></tr>
-            <tr><td>Expected income / month</td><td style={{ textAlign: 'right' }} class="good">+{fmtMoney(income)}</td></tr>
-            <tr><td data-tip="Your household, slaves, toga, dinners — a man of rank must live like one. Includes your children's teachers.">Upkeep / month (rank, property, schooling)</td><td style={{ textAlign: 'right' }} class="bad">−{fmtMoney(upkeep)}</td></tr>
+            <tr><td data-tip={fc.income.map(([k, v]) => `${k}: +${fmtMoney(v)}`).join('\n') || 'Nothing'}>Expected income / month</td><td style={{ textAlign: 'right' }} class="good">+{fmtMoney(income)}</td></tr>
+            {fc.income.map(([k, v]) => <tr key={k} class="small muted"><td style={{ paddingLeft: 14 }}>{k}</td><td style={{ textAlign: 'right' }}>+{fmtMoney(v)}</td></tr>)}
+            <tr><td data-tip="Your household, slaves, toga, dinners — a man of rank must live like one (Actions → Set Your Household). Includes your children's teachers.">Upkeep / month</td><td style={{ textAlign: 'right' }} class="bad">−{fmtMoney(upkeep)}</td></tr>
+            {fc.upkeep.map(([k, v]) => <tr key={k} class="small muted"><td style={{ paddingLeft: 14 }}>{k}</td><td style={{ textAlign: 'right' }}>−{fmtMoney(v)}</td></tr>)}
+            <tr><td><b>Net / month</b></td><td style={{ textAlign: 'right' }} class={fc.net >= 0 ? 'good' : 'bad'}><b>{fc.net >= 0 ? '+' : '−'}{fmtMoney(Math.abs(fc.net))}</b></td></tr>
           </tbody></table>
           <p class="small muted">You can manage <b>{cap}</b> properties well (2 + Stewardship/3, plus your spouse's help). Beyond that, income suffers and buildings decay.</p>
         </div>
@@ -523,7 +522,7 @@ export function Estates({ s }: { s: GameState }) {
               const t = PROPERTY_TYPES[pr.type];
               return (
                 <tr key={pr.id}>
-                  <td><b>{t.name}</b>{pr.level ? <span class="tag gold" data-tip="Improvements: each adds a third to its income">{'★'.repeat(pr.level)}</span> : null}<div class="small muted">~{fmtMoney(t.income * pr.condition / 100 * propertyFactor(s, pr))}/mo · upkeep {t.upkeep}{t.commodity ? ` · ${t.inverse ? 'buys' : 'sells'} ${t.commodity}` : ''}</div></td>
+                  <td><b>{t.name}</b>{pr.level ? <span class="tag gold" data-tip="Improvements: each adds a third to its income">{'★'.repeat(pr.level)}</span> : null}<div class="small muted">~{fmtMoney(expectedIncome(s, pr))}/mo · upkeep {propertyUpkeep(pr)}{commodityOf(pr) ? ` · ${t.inverse ? 'buys' : 'sells'} ${commodityOf(pr)}` : cropOf(pr) === 'pasture' ? ' · pasture' : ''}{labourOf(pr) ? ` · ${labourOf(pr)}` : ''}{pr.guarded ? ' · guarded' : ''}{pr.replantedUntil !== undefined && absMonth(s) < pr.replantedUntil ? ` · new crop coming in (${pr.replantedUntil - absMonth(s)} mo)` : ''}</div></td>
                   <td style={{ width: 90 }}><Bar value={pr.condition} color={pr.condition > 50 ? 'var(--green)' : 'var(--red-2)'} /><span class="small">{Math.round(pr.condition)}%</span></td>
                   <td style={{ whiteSpace: 'nowrap' }}>
                     {pr.condition < 95 && <button class="btn small" onClick={() => { store.toast(repairProperty(s, pr.id)); store.commit(); }}>Repair {fmtMoney(repairCost(pr.type, pr.condition))}</button>}{' '}
@@ -558,7 +557,7 @@ export function Estates({ s }: { s: GameState }) {
               <tr key={i}><td><b>{VENTURES[v.kind].name}</b><div class="small muted">staked {fmtMoney(v.stake)} · {Math.round(v.odds * 100)}% to return ~{fmtMoney(ventureReturn(s, v.kind, v.stake))}</div></td><td class="small" style={{ textAlign: 'right' }}>{ventureLeft(s, v.due) ? `${ventureLeft(s, v.due)} mo` : VENTURES[v.kind].sea && SAILING_CLOSED.has(s.month) ? <span data-tip="The sea is closed from November to March: the cargo waits in port until April.">in port till April</span> : 'due'}</td></tr>
             ))}
           </tbody></table>
-          <p class="small muted" data-tip="100 is a normal price. Grain is dear before the harvest and when the supply is short; farms and grain cargoes follow it, bakeries suffer from it.">Market prices: {marketLine(s)}</p>
+          <p class="small muted" data-tip="100 is a normal price. Grain is dear before the harvest and when the supply is short; farms and grain cargoes follow it, bakeries suffer from it.">Market prices: {marketLine(s)}{marketCauses(s).length ? ` — ${marketCauses(s).join(', ')}` : ''}</p>
         </div>
       </div>
       <div class="card">

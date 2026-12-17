@@ -38,7 +38,7 @@ it('a venture comes home or is lost, and improvements raise income', () => {
   expect(s.player.ventures).toHaveLength(1);
   for (let m = 0; m < 4; m++) { s.pending = []; endMonth(s); }
   expect(s.player.ventures ?? []).toHaveLength(0);
-  expect(s.log.some((l) => /Your venture (comes home|is lost)/.test(l.text))).toBe(true);
+  expect(s.log.some((l) => /Sicilian grain: .*denarii \(staked|Your venture is lost/.test(l.text))).toBe(true);
   const pr = s.player.properties[0];
   const f = propertyFactor(s, pr);
   s.player.money = 1_000_000;

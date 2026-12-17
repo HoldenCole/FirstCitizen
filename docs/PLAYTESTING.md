@@ -1460,3 +1460,58 @@ Changes:
 - The guide has a War section.
 
 **Checks:** 149 tests pass, and the sim (SIM_N=6) runs with no crashes. Careerist 100% quaestor, 92% praetor, 58% consul at 43. Warlord bots triumph about half as often (0.7 a game, was 1.4) because wars take longer. Tuning is on hold. The three scenes were walked through in the built page: hidden options stay hidden, and every option shows its odds.
+
+## Round 47: the economy in depth
+
+The economy was about 2/10 for depth. The goal was 5/10. The complaints:
+- Money stopped mattering after about 25.
+- Estates were numbers that went up.
+- Ventures were a bet with no story.
+- The market wandered but nothing moved it.
+- The Estates panel's "expected income" left out half of what the month really did (it showed +953 when the month brought in about 177).
+
+Changes:
+
+- **Living to your station** (engine/fortune.ts). **Set Your Household** takes no action. It chooses how the house lives:
+  - **Frugal** (0.6× the rank's base cost, fixed) costs dignitas −2×rank each January. A Stoic gains +1 instead (Cato's thrift).
+  - **Fitting** is the old cost (base + 0.2% of cash a month).
+  - **Splendid** (1.8× base + 0.5% of cash) gives dignitas +2×rank and popularity +2 each January.
+- **Money as power.**
+  - **Lend to a Senator:** a named man, a sum by his rank (20,000 + 15,000 a rank). He votes with you (he counts among your debtors in the Senate and at elections), pays 6% a year, and each January has a 6% chance (12% after the Republic) of asking for mercy (give him a year, forgive the debt for a favour, or seize).
+  - **Call In a Loan:** he pays in full (opinion −20), or he cannot and is ruined: struck from the Senate, his dignitas halved, his house your enemy, and half the money back. The odds come from his family's wealth and are shown in the picker. A sitting magistrate always pays.
+  - A senator now and then comes to ask for a loan (with or without a favour named).
+  - **Great works** (temples, porticoes, basilicas) give dignitas (+1/+2/+3 each, at most 8) and popularity (+1 each, at most 4) every January for 40 years.
+- **Ventures with moments** (engine/commerce.ts, fortune.ts).
+  - Every venture has a named ship or caravan and a named partner.
+  - Halfway home, half of them bring a decision: a storm (wait in port or sail on), pirates (pay the toll or hire marines), a crash in the price (sell now or store it), a partner who wants more money (75% he is honest), bandits, an unpaid quartermaster, or a revolt in Asia.
+  - The homecoming and the loss are told several ways.
+- **Estates you run.** **Run Your Estates** gives orders for each property:
+  - **Labour:** slaves give income ×1.15, upkeep ×1.3 and disaster ×1.6. Tenants give income ×0.9, steadier rents and disaster ×0.7.
+  - **Crop:** a farm or estate can grow grain, vines (×1.25, swings hardest), olives (×1.1) or pasture (×0.85, no market). It earns half while the new crop comes in.
+  - **A guard** against the property's disaster (a fire watch, a sea-wall, armed overseers) costs about 0.15% of its price a month and makes the disaster a third as likely.
+  - Every disaster is now 40% rarer.
+  - **A bailiff** may be a thief (30% when bought). He keeps 15% of the estates' income until Manage Your Affairs catches him. Then you make him pay half back and keep him, or sell him to the mines.
+  - **True expected income:** one forecast (turn.ts) now covers every source and cost, and the economy pays the same. The Estates panel lists it line by line with the net.
+- **A market that moves.**
+  - Each July rolls the harvest: poor (+25 to grain for a year), good (−18) or ordinary.
+  - Wars raise grain (+6 a war) and oil (+3).
+  - A sudden glut or shortage (1.5% a month per good) moves a price ±25–30 for six months, with news.
+  - The panel says why prices stand where they do.
+  - **Famine:** grain at 140 or more with grain land or warehouses (at most once in three years) asks you to sell fairly (popularity +3), hoard (a fortune; popularity −10, Populares −4, unrest), or give it away (popularity +12, dignitas +5; the price eases).
+- **Tuning.**
+  - Advocate pay is now 20/70/160/320/600 a month (it was up to 900).
+  - Legacies come half as often and are smaller.
+  - Squeezing a province takes about 40% less, and each squeeze after the first takes 20% less again (it was 15%).
+- The guide has a Money section.
+
+**Checks:** 157 tests pass, 8 of them new (tests/economy.test.ts):
+- the forecast matches the month's real income within 8% over 400 months
+- household styles
+- loans: the vote, and both outcomes of a called loan
+- venture moments
+- replanting and guards
+- the thieving bailiff
+- famine
+- the yearly glory of works
+
+The sim (SIM_N=6) runs with no crashes. Careerist 100% quaestor, 96% praetor, 63% consul at 44. The bots finish with about the same money as before: they spend their surplus, and ending wealth mostly reflects heirs. A money probe showed careerists holding 30k–400k through life, and no longer piling up governor fortunes.
