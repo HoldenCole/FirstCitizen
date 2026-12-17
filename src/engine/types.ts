@@ -374,6 +374,9 @@ export interface Trial {
   prepared: number; // player preparation
   claim?: string; // what a civil suit is about, fixed when it is brought
   waiting?: number; // 1 once it has been put off because the defendant holds office
+  edge?: number; // what the witnesses and the speech have won or lost so far (courts.ts trialChance)
+  advocate?: string; // the advocate retained for the speech, by name
+  advocateOratory?: number; // his oratory, which speaks in place of yours
 }
 
 export type RivalPlan = 'consulship' | 'prosecution' | 'marriage' | 'coalition';
@@ -458,6 +461,8 @@ export interface PlayerState {
   /** standing with factions -100..100 */
   standing: Record<Faction, number>;
   trial?: Trial;
+  /** years in which you brought a prosecution: many in a decade and the Forum calls you an informer (courts.ts) */
+  prosecutions?: number[];
   triumphs: number;
   /** military decorations: civica, muralis, armillae, phalerae, graminea */
   decorations?: string[];

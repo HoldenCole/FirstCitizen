@@ -1375,3 +1375,38 @@ Every bug and exploit in the Round 43 list is fixed, except the serial-prosecuti
   - Squeezing a province: each squeeze in a command yields 15% less than the last and stirs more unrest and extortion risk.
 
 **Sim (SIM_N=6):** no crashes. Careerist 100% quaestor, 92% praetor, 79% consul (it was 100/88/54). The rise comes mostly from sparing healthy young men sudden deaths, and partly from the ballot now matching the projection. Tuning is on hold.
+
+## Round 45: courts in depth
+
+Courts were the weakest segment in Round 43 (3.8). A trial was one card with three buttons, an exile changed nothing, and a serial prosecutor went from dignitas 13 to 571 in 25 trials. Changes:
+
+- **A trial is three scenes in one month.** Each choice moves the odds of the next, and every option shows them.
+  - **The witnesses:**
+    - call your own (40%, +17% for each preparation)
+    - cross-examine theirs (an oratory check, with a bigger swing)
+    - read out letters bought against him (certain, when you hold them)
+    - as defendant, stand your children or your scars before the jury
+  - **The speech:**
+    - argue the law (learning, a safe swing)
+    - move their hearts (oratory, a big swing)
+    - retain the best free speaker in the Senate, named, to speak in your place
+  - **The verdict:**
+    - await it
+    - have friends call on the jurors' patrons (influence −10, +7%)
+    - bribe them
+- **The defendant's standing counts:**
+  - A great man has better advocates against you (up to +5 oratory).
+  - Jurors are slow to condemn a man far above his accuser (up to −12%).
+  - Your advocate's fee rises by 25 denarii per point of the other man's dignitas.
+- **The informer (delator):**
+  - From the fourth prosecution in ten years, juries trust you 4% less a case (at most −20%).
+  - Each conviction earns less dignitas, and costs popularity and Optimate standing instead of winning them.
+  - A log line names you the first time.
+  - The prosecution picker shows the conviction odds for each man, and warns you.
+- **Bribed juries escalate:** each jury bought costs 50% more than the last, and adds 10 more bribery exposure.
+- **No charges against a magistrate in office or a governor.** (Exile that sticks, and the player's own immunity, came in Round 44.)
+- The guide explains all of it.
+
+**The exploit, replayed:** prosecuting from age 20 at every chance, with oratory 14 and full preparation, 25 trials now win 15 to 18 times and take dignitas from 0 to 49–74. Conviction odds fall from about 80% to about 40% as the informer's name grows.
+
+**Sim (SIM_N=6):** no crashes; 143 tests pass. Careerist 100% quaestor, 96% praetor, 54% consul at 42, within the target bands. More careerist games end with the house dying out (21%, was 8%): they are men dying in old age without an heir, and with six games per background that is noise.

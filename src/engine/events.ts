@@ -5,7 +5,7 @@ import { chance, clamp, pick, rand, randInt, weightedPick } from './rng';
 import {
   addOpinion, addRelation, withCause, age, fullName, lawEnacted, log, player, playerFamilyMembers, rankOf, shortName, stat, STAT_NAMES, yearLabel, gentes, houseHasMasks, vary } from './util';
 import * as fx from './effects';
-import { advocateCost, bribeCost, CHARGES, resolveTrial, scheduleTrial, trialChance, absMonth } from './courts';
+import { advocateCost, bribeCost, CHARGES, findAdvocate, isInformer, resolveTrial, scheduleTrial, trialChance, absMonth } from './courts';
 import { battleOdds, fightBattle, TACTICS, type Tactic } from './military';
 import { isChristian } from './religionState';
 import { CHILD_EVENTS_OK, isWard } from './childState';
@@ -272,21 +272,60 @@ export const EVENTS: Record<string, EventDef> = {
       },
     }],
   },
+  // A trial in three beats, all in one month: the witnesses, the speech, the verdict. What each beat wins or
+  // loses is kept on the trial (t.edge) and moves the odds of the next, which every option shows.
   trial_day: {
     valid: (s) => !!s.player.trial,
     id: 'trial_day', image: '⚖', title: (s, c) => `Trial: ${CHARGES[s.player.trial?.charge ?? c?.charge ?? 'civil']?.name ?? 'A suit'}`, // ctx keeps the charge for the log after the verdict
     text: (s) => {
       const t = s.player.trial!;
       const opp = s.people[t.playerRole === 'defendant' ? t.prosecutorId : t.defendantId];
-      return t.playerRole === 'defendant'
+      const open = t.playerRole === 'defendant'
         ? t.charge === 'civil' ? `The judge sits on his tribunal in the Forum, with his advisers beside him. ${shortName(opp)} brings his suit against you ${t.claim ?? CHARGES.civil.latin.replace('in a civil suit, ', '')}. If you lose, you pay damages: a fifth of your money, and some of your name.`
         : `The jury of fifty is seated in the Forum. ${shortName(opp)} rises to accuse you ${CHARGES[t.charge].latin}. If condemned, you face a heavy fine and exile.`
-        : `The jury is seated. You rise to accuse ${shortName(opp)} ${CHARGES[t.charge].latin}. His advocates are among the best in Rome.`;
+        : `The jury is seated. You rise to accuse ${shortName(opp)} ${CHARGES[t.charge].latin}.${opp && opp.dignitas >= 200 ? ' A man of his standing has the best advocates in Rome, and the jurors know whose dinners they eat.' : ' His advocates are among the best in Rome.'}${isInformer(s) ? ' Some of the jurors are smiling: they know you, the informer, and they wonder who paid you this time.' : ''}`;
+      return `${open}\n\nFirst, the witnesses. Your chance now: ${pct(trialChance(s, 'self'))}.`;
     },
     options: [
-      { label: 'Plead the case yourself.', hint: (s) => `Chance: ${pct(trialChance(s, 'self'))}`, effect: (s) => resolveTrial(s, 'self').text },
-      { label: 'Retain a famous advocate.', hint: (s) => `Chance: ${pct(trialChance(s, 'advocate'))} · costs ${advocateCost(s).toLocaleString()} denarii`, blocked: (s) => (s.player.money < advocateCost(s) ? 'Not enough money' : null), effect: (s) => resolveTrial(s, 'advocate').text },
-      { label: 'Bribe the jury.', hint: (s) => `Chance: ${pct(trialChance(s, 'bribe'))} · costs ${bribeCost(s).toLocaleString()} denarii · raises bribery exposure`, blocked: (s) => (s.player.money < bribeCost(s) ? 'Not enough money' : null), effect: (s) => resolveTrial(s, 'bribe').text },
+      { label: 'Call your own witnesses, and let them speak.', hint: (s) => `${pct(witnessOdds(s))}, better the more you prepared: your chance +7%, or −3% if they stumble`,
+        effect: (s) => fx.roll(s, witnessOdds(s)) ? nextBeat(s, 0.07, 'Your witnesses are steady, and the jurors lean forward to hear them.') : nextBeat(s, -0.03, 'Your best witness loses his nerve and contradicts himself.') },
+      { label: 'Break their witnesses under cross-examination.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 9))}: your chance +10%, or −7%`,
+        effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 9)) ? nextBeat(s, 0.10, 'You catch their chief witness in a lie, and the benches laugh at him.') : nextBeat(s, -0.07, 'The witness is better than you, and makes you look a bully.') },
+      { label: 'Read out the letters.', hint: () => 'Certain: your chance +12%. The evidence you were sold is spent',
+        hidden: (s) => !lettersFor(s), blocked: (s) => (lettersFor(s) ? null : 'You have no letters against him.'),
+        effect: (s) => { const t = s.player.trial!; if (s.sflags.dirtOn === s.people[t.defendantId]?.familyId) delete s.sflags.dirtOn; if (s.sflags.witnessAgainst === t.defendantId) delete s.sflags.witnessAgainst; return nextBeat(s, 0.12, 'You read the letters aloud, slowly. His advocates have no answer.'); } },
+      { label: 'Stand your family and your scars before the jury.', hint: () => 'Certain: your chance +5%. Romans pity a man with children or wounds',
+        hidden: (s) => !pityFor(s), blocked: (s) => (pityFor(s) ? null : 'You have no children or wounds to show.'),
+        effect: (s) => nextBeat(s, 0.05, player(s).childrenIds.length ? 'Your children stand by you in mourning grey, and a juror wipes his eyes.' : 'You pull aside your tunic and show the scars you took for Rome.') },
+    ],
+  },
+  trial_speech: {
+    valid: (s) => !!s.player.trial,
+    id: 'trial_speech', image: '🗣', title: () => 'The Speech',
+    text: (s) => `The witnesses have been heard. Now the speeches: the water-clock is filled, and when it runs dry you must be silent. Your chance now: ${pct(trialChance(s, 'self'))}.`,
+    options: [
+      { label: 'Speak to the law: statutes and precedents.', hint: (s) => `Learning check ${pct(fx.checkChance(s, 'learning', 8))}: your chance +6%, or −2%`,
+        effect: (s) => fx.roll(s, fx.checkChance(s, 'learning', 8)) ? toVerdict(s, 0.06, 'You cite the law and its precedents, one after another, and the president of the court nods.') : toVerdict(s, -0.02, 'The jurors are bored by your precedents, and some of them sleep.') },
+      { label: 'Speak to their hearts.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 10))}: your chance +12%, or −8%`,
+        effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 10)) ? toVerdict(s, 0.12, 'You make them weep, and then you make them angry. The crowd around the court roars.') : toVerdict(s, -0.08, 'You overreach. A heckler gets the laugh, and the water runs out mid-sentence.') },
+      { label: 'Retain an advocate to speak for you.',
+        labelFn: (s) => { const a = findAdvocate(s); return a ? `Retain ${shortName(a)} to speak for you.` : 'Retain an advocate to speak for you.'; },
+        hint: (s) => { const a = findAdvocate(s); if (!a) return 'No advocate is free'; const t = s.player.trial!; const keep = [t.advocate, t.advocateOratory] as const; t.advocate = shortName(a); t.advocateOratory = stat(a, 'oratory'); const ch = trialChance(s, 'self'); [t.advocate, t.advocateOratory] = keep; return `His oratory is ${stat(a, 'oratory')}: your chance goes to ${pct(ch)} · costs ${advocateCost(s).toLocaleString()} denarii (more against a greater man)`; },
+        blocked: (s) => (!findAdvocate(s) ? 'No advocate is free to take your case.' : s.player.money < advocateCost(s) ? 'Not enough money' : null),
+        effect: (s) => { const a = findAdvocate(s)!; const cost = advocateCost(s); const t = s.player.trial!; t.advocate = shortName(a); t.advocateOratory = stat(a, 'oratory'); addOpinion(a, 3, 'You retained him'); return toVerdict(s, 0, fx.join(`${shortName(a)} speaks for you, and the Forum fills to hear him`, fx.money(s, -cost))); } },
+    ],
+  },
+  trial_verdict: {
+    valid: (s) => !!s.player.trial,
+    id: 'trial_verdict', image: '🏺', title: () => 'The Verdict',
+    text: (s) => `The speeches are over. Each juror is given a wax tablet marked A for absolvo on one side and C for condemno on the other, and the urn goes round. Your chance: ${pct(trialChance(s, 'self'))}.`,
+    options: [
+      { label: 'Await the verdict.', hint: (s) => `Chance: ${pct(trialChance(s, 'self'))}`, effect: (s) => resolveTrial(s, 'self').text },
+      { label: 'Have your friends call on the jurors\' patrons.', hint: (s) => `Influence −10: chance ${pct(trialChance(s, 'self', 0.07))}`,
+        blocked: (s) => (s.player.influence < 10 ? 'Not enough influence (10)' : null),
+        effect: (s) => { s.player.influence -= 10; return fx.join(resolveTrial(s, 'self', 0.07).text, '(Influence −10)'); } },
+      { label: 'Bribe the jury.', hint: (s) => `Chance: ${pct(trialChance(s, 'bribe'))} · costs ${bribeCost(s).toLocaleString()} denarii · bribery exposure +${20 + 10 * (s.flags.juryBribes ?? 0)}${s.flags.juryBribes ? ` (you have bought ${s.flags.juryBribes} ${s.flags.juryBribes === 1 ? 'jury' : 'juries'}: each costs more, and is talked of more)` : ''}`,
+        blocked: (s) => (s.player.money < bribeCost(s) ? 'Not enough money' : null), effect: (s) => resolveTrial(s, 'bribe').text },
     ],
   },
   battle: {
@@ -747,6 +786,27 @@ export function cleanPending(s: GameState): void {
 
 export function optionLabel(s: GameState, o: EventOption, ctx: Ctx): string {
   return o.labelFn ? o.labelFn(s, ctx) : o.label;
+}
+
+// ————— the beats of a trial (trial_day, trial_speech, trial_verdict) —————
+const witnessOdds = (s: GameState) => Math.min(0.9, 0.4 + (s.player.trial?.prepared ?? 0) * 0.17);
+/** letters bought against the man you accuse (an informer's dirt, a witness turned) */
+const lettersFor = (s: GameState) => { const t = s.player.trial; if (!t || t.playerRole !== 'prosecutor') return false; return s.sflags.dirtOn === s.people[t.defendantId]?.familyId || s.sflags.witnessAgainst === t.defendantId; };
+const pityFor = (s: GameState) => s.player.trial?.playerRole === 'defendant' && (player(s).childrenIds.some((id) => s.people[id]?.alive) || (s.player.decorations?.length ?? 0) > 0 || player(s).traits.includes('scarred'));
+function moveEdge(s: GameState, d: number): string {
+  const t = s.player.trial!;
+  t.edge = (t.edge ?? 0) + d;
+  return d ? `(your chance ${d > 0 ? '+' : '−'}${Math.round(Math.abs(d) * 100)}%)` : '';
+}
+function nextBeat(s: GameState, d: number, line: string): string {
+  const out = fx.join(line, moveEdge(s, d));
+  s.pending.unshift({ eventId: 'trial_speech', ctx: { charge: s.player.trial!.charge } });
+  return out;
+}
+function toVerdict(s: GameState, d: number, line: string): string {
+  const out = fx.join(line, moveEdge(s, d));
+  s.pending.unshift({ eventId: 'trial_verdict', ctx: { charge: s.player.trial!.charge } });
+  return out;
 }
 
 export function resolveEvent(s: GameState, optionIndex: number): string {
