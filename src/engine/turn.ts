@@ -18,7 +18,7 @@ import { birthTick, currentHeir, educationTick, mortality, playerDies, yearlyHea
 import { assignCommand, endCommand, monthlyWars, yearlyWars } from './military';
 import { EVENTS, pickRandomEvent } from './events';
 import { runFocus } from './focus';
-import { absMonth } from './courts';
+import { immuneFromTrial, absMonth } from './courts';
 import { upkeepPerMonth } from './actions';
 import { npcYearly } from './npc';
 import { checkEra } from './era';
@@ -246,8 +246,16 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   if (s.month === ELECTION_MONTH) holdElections(s);
 
   // —— Trial due? ——
+  // a magistrate or a governor cannot be tried while he holds office: the charge waits for him (engine/courts.ts)
+  const away = !!(p.staffPost || p.soldier) && !player(s).exiled; // a man serving abroad answers when he is home again
+  if (p.trial && p.trial.playerRole === 'defendant' && (immuneFromTrial(s) || away) && absMonth(s) >= p.trial.year * 12 + p.trial.month - 1) {
+    if (!p.trial.waiting) log(s, immuneFromTrial(s) ? 'The charge against you must wait: no magistrate can be brought to trial while he holds office. It will be heard when you lay it down.' : 'The charge against you must wait until you are back in Rome to answer it.', 'info');
+    p.trial.waiting = 1;
+    const next = absMonth(s) + 2;
+    p.trial.year = Math.floor(next / 12); p.trial.month = next - p.trial.year * 12;
+  }
   if (p.trial && absMonth(s) >= p.trial.year * 12 + p.trial.month - 1 && !s.pending.some((e) => e.eventId === 'trial_day')) {
-    s.pending.push({ eventId: 'trial_day', ctx: {} });
+    s.pending.push({ eventId: 'trial_day', ctx: { charge: p.trial.charge } });
   }
 
   // —— Births ——
@@ -272,9 +280,10 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   const cur = player(s);
   if (cur.alive) {
     // a healthy young man with no one to carry on the house is spared most sudden deaths: an early game over by bad luck alone teaches nothing
-    const spared = age(s, cur) < 40 && cur.health >= 40 && !currentHeir(s) ? 0.3 : 1;
+    // and a young man in good health does not die of nothing at all: his deaths come from wounds, fevers and plague, whose odds are shown (Round 43)
+    const spared = age(s, cur) < 40 && cur.health >= 60 ? 0 : age(s, cur) < 40 && cur.health >= 40 && !currentHeir(s) ? 0.3 : 1;
     const m = (mortality(s, cur) / 12) * spared + (cur.health < 15 ? 0.03 : 0);
-    if (rand(s) < m) playerDies(s, cur.health < 30 ? 'after a long illness' : 'suddenly');
+    if (rand(s) < m) playerDies(s, cur.health < 30 ? 'after a long illness' : cur.health < 60 ? 'of a fever that would not break' : age(s, cur) >= 55 ? 'suddenly, of a stroke at his own table' : 'suddenly, of a fever caught on the road');
   }
   if (s.gameOver) return report;
 

@@ -32,7 +32,8 @@ export function kinCandidates(s: GameState): { p: Person; office: string }[] {
   const out: { p: Person; office: string }[] = [];
   for (const p of Object.values(s.people)) {
     if (!p.alive || p.id === pc.id || p.gender !== 'm' || p.familyId !== s.playerFamilyId || p.exiled || p.currentOffice) continue;
-    const office = LADDER.find((o) => eligibility(s, p, o, s.year).ok);
+    // the next step up: never a junior post he has already held (the consulship and praetorship may come round again)
+    const office = LADDER.find((o) => eligibility(s, p, o, s.year).ok && !(['military_tribune', 'quaestor', 'aedile', 'tribune_plebs'].includes(o) && p.offices.some((x) => x.office === o)));
     if (office && !(s.player.candidacy?.year === s.year && s.player.candidacy.office === office)) out.push({ p, office });
   }
   return out;

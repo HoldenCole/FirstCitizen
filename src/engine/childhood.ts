@@ -17,7 +17,7 @@ const childStudy = (s: GameState, k: StatKey, flavour: [string, string]): string
 import { EVENTS, type EventDef } from './events';
 import { DECISIONS, type DecisionDef, type Req } from './decisions';
 import { chance, clamp, pick, rand, randInt } from './rng';
-import { addOpinion, addRelation, age, fmtMoney, log, player, shortName, stat } from './util';
+import { addOpinion, addRelation, age, fmtMoney, houseHasMasks, log, player, shortName, stat } from './util';
 import { CHILD_ACTIONS, endWardship, friendsOf, guardianOf, isWard, pickGuardian, TOGA_AGE } from './childState';
 import { isProdigy, studied } from './education';
 import { isChristian } from './religionState';
@@ -130,6 +130,7 @@ ACTIONS.push(
         log(s, `You find that your guardian ${shortName(g)} has taken ${fmtMoney(skim)} denarii from your estate.`, 'bad');
         return `${lesson} The sums do not add up. Sold silver, rents never entered, a farm "repaired" three times: ${shortName(g)} has taken ${fmtMoney(skim)} denarii. You can prove it when you come of age.`;
       }
+      if (s.flags.guardianFound) return `${lesson} You already have the proof you need: ${fmtMoney(s.flags.guardianFound)} denarii, and the old steward adds to the tally every month.`;
       return `${lesson} ${skim > 0 ? 'The ledgers look in order, which may only mean they were written carefully.' : 'Every denarius is where it should be.'}`;
     },
   },
@@ -139,7 +140,7 @@ ACTIONS.push(
     run: (s) => {
       const m = mother(s)!;
       addOpinion(m, 5);
-      const g = childStudy(s, chance(s, 0.5) ? 'intrigue' : 'stewardship', ['She explains which senators owe your father favours, and which hated him.', 'She talks about her own family, at length.']);
+      const g = childStudy(s, 'intrigue', ['She explains which senators owe your father favours, and which hated him.', 'She talks about her own family, at length.']);
       return fx.join(g, fx.stress(s, -5), `${m.praenomen || 'Your mother'} likes your company (opinion +5).`);
     },
   },
@@ -211,8 +212,8 @@ const CHILD_EVENTS: Record<string, EventDef> = {
   child_bully: {
     id: 'child_bully', image: '👊', title: (s, c) => `${shortName(s.people[String(c.pid)])}`,
     weight: childWeight(8, 15, 2), cooldown: 24,
-    ctx: (s) => { const p = Object.values(s.people).find((x) => x.alive && x.gender === 'm' && !s.families[x.familyId]?.isPlayer && age(s, x) >= myAge(s) + 1 && age(s, x) <= myAge(s) + 4 && !(s.player.friends ?? []).includes(x.id)); return p ? { pid: p.id } : undefined; },
-    valid: (s, c) => !!s.people[String(c.pid)]?.alive,
+    ctx: (s) => { const p = Object.values(s.people).find((x) => x.alive && x.gender === 'm' && !s.families[x.familyId]?.isPlayer && age(s, x) >= myAge(s) + 1 && age(s, x) <= myAge(s) + 4 && !(s.player.friends ?? []).includes(x.id) && !s.flags[`fr_${x.id}`] && x.opinion < 30); return p ? { pid: p.id } : undefined; },
+    valid: (s, c) => !!s.people[String(c.pid)]?.alive && !(s.player.friends ?? []).includes(String(c.pid)),
     text: (s, c) => { const p = s.people[String(c.pid)]; return `${shortName(p)}, a bigger boy of the ${s.families[p.familyId].nomen}, has decided you are his to torment: your father's name, your clothes, the way you talk.`; },
     options: [
       { label: 'Fight him.', hint: (s) => `Martial check ${pct(fx.checkChance(s, 'martial', 6))}: win and he respects you; lose and you are hurt`, effect: (s, c) => { const p = s.people[String(c.pid)]; if (fx.roll(s, fx.checkChance(s, 'martial', 6))) { addOpinion(p, 15); return fx.join(`You bloody his nose in front of everyone. ${shortName(p)} leaves you alone after that, and almost likes you (opinion +15)`, fx.improve(s, 'martial')); } return fx.join('He is bigger. You go home with a black eye and a torn tunic', fx.health(s, -5), fx.stress(s, 6)); } },
@@ -232,7 +233,7 @@ const CHILD_EVENTS: Record<string, EventDef> = {
   },
   child_whisper: {
     id: 'child_whisper', image: '🤫', title: () => 'The Old Steward Whispers',
-    weight: (s) => (isWard(s) && (s.flags.guardianSkim ?? 0) > (s.flags.guardianFound ?? 0) + 1000 && myAge(s) >= 9 ? 3 : 0), cooldown: 18,
+    weight: (s) => (isWard(s) && !s.flags.guardianFound && (s.flags.guardianSkim ?? 0) > 1000 && myAge(s) >= 9 ? 3 : 0), cooldown: 18, // once you have proof, the steward keeps the tally for you (childState.ts)
     text: (s) => `Your father's old steward finds you alone. "Young master, the silver from the dining room went to a dealer in the Velabrum last month. ${guardianOf(s) ? shortName(guardianOf(s)!) : 'Your guardian'} sold it. I have seen the bill of sale."`,
     options: [
       { label: 'Get the bill of sale from him.', hint: (s) => `Intrigue check ${pct(fx.checkChance(s, 'intrigue', 6))}: proof of what has been taken`, effect: (s) => { if (fx.roll(s, fx.checkChance(s, 'intrigue', 6))) { s.flags.guardianFound = s.flags.guardianSkim ?? 0; return `He brings it at night. With it, you can prove ${fmtMoney(s.flags.guardianFound)} denarii taken from your estate.`; } return 'The bill of sale has vanished by the time he goes to fetch it.'; } },
@@ -322,7 +323,7 @@ const CHILD_EVENTS: Record<string, EventDef> = {
     text: (s) => {
       const g = guardianOf(s);
       const m = mother(s);
-      return `Your father is dead, and the masks of your ancestors look down on a boy of ${myAge(s)}. By law you are head of the house, but until you take the toga of manhood at ${TOGA_AGE} a guardian manages everything: ${g ? `${shortName(g)}, ${g.familyId === s.playerFamilyId ? 'your kinsman' : 'your father\'s old friend'}` : 'whoever the praetor names'}. ${m ? `Your mother ${m.nomen} keeps the house. ` : ''}The estate stands at ${fmtMoney(s.player.money)} denarii.\n\n${myAge(s) < 5 ? 'For now you are small: your nurse\'s stories, games in the atrium, your mother\'s knee. Letters begin at seven, or at five for a quick child. ' : ''}Your months are your own: lessons (enrol in a course: Letters first), the Forum steps, the Campus, the boys who will one day be your colleagues in the Senate. Guardians have been known to help themselves to a ward's estate: if you can read the accounts, you may find out. Most boys come of age at ${TOGA_AGE}; a prodigy may be given the toga at 14 or 15.`;
+      return `Your father is dead, and ${houseHasMasks(s) ? 'the masks of your ancestors look down on' : 'his house is left to'} a boy of ${myAge(s)}. By law you are head of the house, but until you take the toga of manhood at ${TOGA_AGE} a guardian manages everything: ${g ? `${shortName(g)}, ${g.familyId === s.playerFamilyId ? 'your kinsman' : 'your father\'s old friend'}` : 'whoever the praetor names'}. ${m ? `Your mother ${m.nomen} keeps the house. ` : ''}The estate stands at ${fmtMoney(s.player.money)} denarii.\n\n${myAge(s) < 5 ? 'For now you are small: your nurse\'s stories, games in the atrium, your mother\'s knee. Letters begin at seven, or at five for a quick child. ' : ''}Your months are your own: lessons (enrol in a course: Letters first), the Forum steps, the Campus, the boys who will one day be your colleagues in the Senate. Guardians have been known to help themselves to a ward's estate: if you can read the accounts, you may find out. Most boys come of age at ${TOGA_AGE}; a prodigy may be given the toga at 14 or 15.`;
     },
     options: [
       { label: 'Your father wanted an orator.', hint: () => 'Oratory +1', effect: (s) => fx.improve(s, 'oratory') },
@@ -332,7 +333,7 @@ const CHILD_EVENTS: Record<string, EventDef> = {
   },
   child_masks: {
     id: 'child_masks', image: '🎭', title: () => 'The Masks in the Atrium',
-    weight: childWeight(3, 6, 2), once: true,
+    weight: (s) => (houseHasMasks(s) ? childWeight(3, 6, 2)(s) : 0), once: true,
     text: () => 'In the cupboards of the atrium hang the wax masks of your ancestors, each with a painted label of his offices. At night, by lamplight, they look alive. You cannot sleep.',
     options: [
       { label: 'Ask your mother who they were.', hint: () => 'Learning +1; 30% chance to become ambitious', effect: (s) => fx.join('She tells you about each one: who was consul, who triumphed, who disgraced the house', fx.improve(s, 'learning'), chance(s, 0.3) && !player(s).traits.includes('ambitious') ? fx.addTrait(s, 'ambitious') : '') },
@@ -364,7 +365,7 @@ const CHILD_EVENTS: Record<string, EventDef> = {
       const g = guardianOf(s);
       const found = s.flags.guardianFound ?? 0;
       const early = myAge(s) < TOGA_AGE;
-      return `${early ? 'Your family does not wait for the Liberalia: on a day the augurs call lucky' : 'At the Liberalia in March'} you set aside the purple-bordered toga of boyhood and dedicate your bulla to the household gods. You are ${myAge(s)}, and a man${early ? ', younger than most: the Forum has heard about you' : ''}. ${g?.alive ? `Your guardian ${shortName(g)} hands back the estate: ${fmtMoney(s.player.money)} denarii and ${s.player.properties.length} properties.` : 'Your guardianship is over.'}${found ? ` You know he took ${fmtMoney(found)} denarii from it.` : ''}${friendsOf(s).length ? ` Your boyhood friends walk with you to the Forum: ${friendsOf(s).map(shortName).join(', ')}.` : ''}`;
+      return `${early ? 'Your family does not wait for the Liberalia: on a day the augurs call lucky' : 'At the Liberalia in March'} you set aside the purple-bordered toga of boyhood and dedicate your bulla to the household gods. You are ${myAge(s)}, and a man${early ? ', younger than most: the Forum has heard about you' : ''}. ${g?.alive ? `Your guardian ${shortName(g)} hands back the estate: ${fmtMoney(s.player.money)} denarii and ${s.player.properties.length === 1 ? "one property" : `${s.player.properties.length} properties`}.` : 'Your guardianship is over.'}${found ? ` You know he took ${fmtMoney(found)} denarii from it.` : ''}${friendsOf(s).length ? ` Your boyhood friends walk with you to the Forum: ${friendsOf(s).map(shortName).join(', ')}.` : ''}`;
     },
     options: [
       {
@@ -437,7 +438,7 @@ function settle(s: GameState, how: 'sue' | 'half' | 'audit' | 'thank'): string {
   delete s.flags.guardianHonesty;
   delete s.flags.guardianSkim;
   delete s.flags.guardianFound;
-  s.pending.push({ eventId: 'own_toga', ctx: {} });
+  s.pending.push({ eventId: 'own_toga', ctx: { after: 1 } });
   return out;
 }
 

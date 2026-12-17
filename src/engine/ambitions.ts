@@ -172,7 +172,9 @@ ACTIONS.push({
       if (def.id === 'friend') {
         const fams = friendTargets(s).filter((f) => s.player.ambition?.target !== f);
         if (!fams.length) return [{ value: 'friend', label: def.name, detail: def.desc, disabled: 'No house worth winning over just now.' }];
-        return fams.map((f) => ({ value: `friend:${f}`, label: `${def.name}: the ${gentes(s.families[f].nomen)}`, detail: `Relation now ${s.families[f].relation}. Reward: ${def.rewardText}.` }));
+        // two branches of one gens (the Cornelii Scipiones and Lentuli) are told apart by their cognomen
+        const twin = (f: string) => fams.filter((g) => s.families[g].nomen === s.families[f].nomen).length > 1;
+        return fams.map((f) => ({ value: `friend:${f}`, label: `${def.name}: the ${gentes(s.families[f].nomen)}${twin(f) && s.families[f].cognomen ? ` (the ${s.families[f].cognomen} branch)` : ''}`, detail: `Relation now ${s.families[f].relation}. Reward: ${def.rewardText}.` }));
       }
       return [{ value: def.id, label: def.name, detail: `${def.desc} Reward: ${def.rewardText}.`, disabled: why ?? undefined }];
     }),

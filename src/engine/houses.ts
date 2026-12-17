@@ -6,7 +6,7 @@ import { ACTIONS, notInRome } from './actions';
 import { chance, clamp, pick, rand } from './rng';
 import { addOpinion, addRelation, age, hasHeld, log, player, shortName, stat, STAT_NAMES, gentes } from './util';
 import { byFamily, FEUD_CAP, signed } from './util';
-import { OFFICES } from '../data/offices';
+import { OFFICES, officeship } from '../data/offices';
 import * as fx from './effects';
 import { isWard } from './childState';
 import { absMonth } from './courts';
@@ -43,7 +43,7 @@ export function houseExpectation(s: GameState): Expectation | undefined {
   if (idx >= LADDER.length) return { office: 'consul', byAge: 99, met: true, why: 'You have reached the summit your ancestors dreamed of.' };
   const office = LADDER[idx];
   const met = hasHeld(pc, office);
-  if (idx > 0 && hasHeld(pc, LADDER[idx - 1])) why = `Having reached the ${OFFICES[LADDER[idx - 1]].name.toLowerCase()}ship, your house now looks higher.`;
+  if (idx > 0 && hasHeld(pc, LADDER[idx - 1])) why = `Having reached the ${officeship(LADDER[idx - 1])}, your house now looks higher.`;
   return { office, byAge: BY_AGE[office], met, why };
 }
 

@@ -78,6 +78,8 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
       bio: 'The greatest jurist of his day. He drafts law in his head over the dinner table.', held: [['tribune_plebs', -141]], fate: [['praetor', -136], ['consul', -133]], dies: -115 },
     { key: 'opimius', praenomen: 'Lucius', nomen: 'Opimius', born: -165, faction: 'optimates', stats: [9, 11, 9, 8, 6], traits: ['wrathful', 'ambitious'],
       bio: 'A young officer who will one day hold the first "ultimate decree" of the Senate in his hand.', fate: [['praetor', -125], ['consul', -121]], dies: -100 },
+    { key: 'popillius', praenomen: 'Publius', nomen: 'Popillius', cognomen: 'Laenas', born: -175, faction: 'optimates', stats: [9, 8, 10, 9, 8], traits: ['stoic', 'wrathful'],
+      bio: 'A hard man of a hard house: his father drew a circle in the sand round a Syrian king. He will be consul in the year after the Gracchan troubles.', held: [['praetor', -135]], fate: [['consul', -132]], dies: -110 },
   ],
   social: [
     { key: 'philippus', praenomen: 'Lucius', nomen: 'Marcius', cognomen: 'Philippus', born: -136, faction: 'optimates', stats: [12, 8, 10, 9, 9], traits: ['deceitful', 'ambitious'],
@@ -205,6 +207,13 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
 
 const INDEX: Record<string, Figure> = Object.fromEntries([...Object.values(CONTEMPORARIES), ...Object.values(INTERLUDE_FIGURES)].flat().map((f) => [f.key, f]));
 
+/** "Gaius|Julius|Caesar" for each famous man living in a year: an ordinary boy is not given one of these names. */
+let FAMOUS: Set<string> | undefined;
+/** Every famous man's full name, in any era: a random Roman never borrows one (no 'Cornelius Tacitus' senator before Tacitus is grown). */
+export function famousNames(): Set<string> {
+  return (FAMOUS ??= new Set(Object.values(INDEX).map((f) => `${f.praenomen}|${f.nomen}|${f.cognomen ?? ''}`)));
+}
+
 /** A start date's famous men, or an interlude's (data/interludes.ts), with the men it seats early. */
 export const figuresFor = (id: string): Figure[] => [...(CONTEMPORARIES[id] ?? INTERLUDE_FIGURES[id] ?? []), ...(INTERLUDES[id]?.early ?? []).map((k) => INDEX[k]).filter(Boolean)];
 /** Every list of famous men after the start date, in the order history brings them forward. */
@@ -222,7 +231,9 @@ export const bioScenarioOf = (key: string): string | undefined => BIO_SCENARIO[k
 /** True if history gave this man this office in the year after an election held in `electionYear`. */
 export function fated(p: Person, office: string, electionYear: number): boolean {
   const y = addYears(electionYear, 1);
-  return !!figureOf(p)?.fate?.some(([o, yr]) => o === office && yr === y);
+  // a man seated between start dates (data/interludes.ts) still has part of his remembered career ahead of him
+  const f = figureOf(p);
+  return !!f && [...(f.held ?? []), ...(f.fate ?? [])].some(([o, yr]) => o === office && yr === y);
 }
 
 /** Mortality multiplier: famous men usually live to the year history gave them. */

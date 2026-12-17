@@ -10,16 +10,39 @@ export const CHARGES: Record<string, { name: string; latin: string; desc: string
   maiestas: { name: 'Treason', latin: 'de maiestate', desc: 'Diminishing the majesty of the Roman people.' },
   vis: { name: 'Public violence', latin: 'de vi', desc: 'Armed disorder in the city.' },
   peculatus: { name: 'Embezzlement', latin: 'de peculatu', desc: 'Theft of public funds.' },
-  civil: { name: 'A civil suit', latin: 'in a civil suit, over your father\'s will and the boundaries of your land', desc: 'A suit over money, land or an inheritance: no exile, but damages.' },
+  civil: { name: 'A civil suit', latin: 'in a civil suit, over money and the boundaries of your land', desc: 'A suit over money, land or an inheritance: no exile, but damages.' },
 };
+
+/** What a civil suit is about: a will only if the father is dead. Drawn once, when the suit is brought. */
+export function civilClaim(s: GameState): string {
+  const pc = player(s);
+  const father = pc.fatherId ? s.people[pc.fatherId] : undefined;
+  const fatherDead = !father || !father.alive;
+  const claims = [
+    'over a boundary stone on your land that his steward swears has been moved in the night',
+    'over a loan his father made to yours, which he says was never repaid',
+    'over a wall of your house that he says darkens his own',
+    'over water from a shared channel that your bailiff has been diverting to your vines',
+    'over a slave sold to him as sound who turned out to be a runaway',
+  ];
+  if (fatherDead) claims.unshift('over a legacy in your father\'s will that he says was promised to him');
+  return claims[Math.floor(rand(s) * claims.length)];
+}
+
+const IMMUNE_OFFICES = ['quaestor', 'tribune_plebs', 'aedile', 'praetor', 'consul', 'censor', 'dictator', 'princeps'];
+/** A magistrate in office, or a governor holding imperium, could not be brought to trial: charges waited until he laid it down. */
+export function immuneFromTrial(s: GameState): boolean {
+  const o = player(s).currentOffice;
+  return (!!o && IMMUNE_OFFICES.includes(o)) || !!s.player.command;
+}
 
 export function absMonth(s: GameState): number {
   return s.year * 12 + s.month;
 }
 
-export function scheduleTrial(s: GameState, t: Omit<Trial, 'id' | 'month' | 'year' | 'prepared'>): void {
+export function scheduleTrial(s: GameState, t: Omit<Trial, 'id' | 'month' | 'year' | 'prepared' | 'claim'> & { claim?: string }): void {
   const next = s.month === 11 ? { month: 0, year: addYears(s.year, 1) } : { month: s.month + 1, year: s.year };
-  s.player.trial = { ...t, id: newId(s, 't'), ...next, prepared: 0 };
+  s.player.trial = { ...t, id: newId(s, 't'), ...next, prepared: 0, ...(t.charge === 'civil' && !t.claim ? { claim: civilClaim(s) } : {}) };
 }
 
 /** Probability the player's side wins the trial with the given approach. */
@@ -74,6 +97,19 @@ export function advocateCost(s: GameState): number {
   return Math.max(4_000, Math.round(s.player.money * 0.05));
 }
 
+/**
+ * A condemned man (not the player) goes into exile: he loses his seat in the Senate and any office,
+ * cannot be tried again, and may be recalled only after years, if ever (Metellus Numidicus was; most were not).
+ */
+export function exileNpc(s: GameState, p: Person, years = 10): void {
+  p.exiled = true;
+  p.exiledUntil = addYears(s.year, years);
+  p.senator = false;
+  p.currentOffice = undefined;
+  p.dignitas = Math.round(p.dignitas * 0.4);
+  for (const [o, ids] of Object.entries(s.magistrates)) if (ids.includes(p.id)) s.magistrates[o] = ids.filter((id) => id !== p.id);
+}
+
 export function exilePlayer(s: GameState, years: number): string {
   const pc = player(s);
   const fine = Math.round(Math.max(0, s.player.money) * 0.35);
@@ -86,6 +122,7 @@ export function exilePlayer(s: GameState, years: number): string {
   pc.exiled = true;
   s.player.inRome = false;
   s.flags.exileUntil = addYears(s.year, years);
+  delete s.flags.withdrawn; // condemned, not merely withdrawn
   s.player.popularity = Math.max(0, s.player.popularity - 15);
   return `Condemned. You are fined ${fine.toLocaleString()} denarii and must leave Rome — exiled to Massilia for ${years} years.`;
 }
@@ -135,9 +172,7 @@ export function resolveTrial(s: GameState, approach: 'self' | 'advocate' | 'brib
     s.stats.trialsWon++;
     pc.dignitas += 18 + Math.round(opp.dignitas / 20);
     s.player.popularity = clamp(s.player.popularity + 6, 0, 100);
-    opp.exiled = true;
-    opp.currentOffice = undefined;
-    for (const [o, ids] of Object.entries(s.magistrates)) s.magistrates[o] = ids.filter((id) => id !== opp.id);
+    exileNpc(s, opp);
     addRelation(s, opp.familyId, -45);
     addOpinion(opp, -60, 'You had him condemned');
     addStanding(s, opp.faction, -8);

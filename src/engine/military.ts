@@ -262,7 +262,10 @@ export function governJustly(s: GameState): string {
 
 export function extort(s: GameState): string {
   const cmd = s.player.command!;
-  const amt = extortAmount(s);
+  // a province squeezed again has less to give, and less patience: the take shrinks and the anger grows
+  const n = cmd.squeezes ?? 0;
+  cmd.squeezes = n + 1;
+  const amt = Math.round(extortAmount(s) * Math.pow(0.85, n));
   s.player.money += amt;
   cmd.extorted += amt;
   s.player.repetundaeRisk += 15;
@@ -271,8 +274,10 @@ export function extort(s: GameState): string {
   const ps = provState(s, cmd.province);
   ps.rep = clamp(ps.rep - 10, -100, 100);
   ps.prosperity = clamp(ps.prosperity - 3, 0, 100);
-  ps.unrest = clamp(ps.unrest + 3, 0, 100);
-  return `"Gifts," "requisitions," "loans" — the cities of ${PROVINCES[cmd.province].name} pay ${amt.toLocaleString()} denarii into your strongbox. There will be talk in Rome. (The province's regard −10, prosperity −3, unrest +3)`;
+  const anger = 3 + 2 * n;
+  ps.unrest = clamp(ps.unrest + anger, 0, 100);
+  s.player.repetundaeRisk += 5 * n; // every embassy of complaint to Rome is better documented than the last
+  return `"Gifts," "requisitions," "loans" — the cities of ${PROVINCES[cmd.province].name} pay ${amt.toLocaleString()} denarii into your strongbox${n ? ', less than last time: they have less left to give' : ''}. There will be talk in Rome. (The province's regard −10, prosperity −3, unrest +${anger})`;
 }
 
 export function drillLegions(s: GameState): string {

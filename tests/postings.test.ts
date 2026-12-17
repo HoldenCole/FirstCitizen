@@ -43,10 +43,10 @@ it('a military tribune in a war year is offered a posting with the legions', () 
   s.people[s.playerId].currentOffice = 'military_tribune';
   s.month = 0; s.pending = [];
   postingsMonthly(s);
-  expect(s.pending[0]?.eventId).toBe('tribune_posting');
+  expect(s.pending[0]?.eventId).toBe('tribune_general');
   resolveEvent(s, 0);
   expect(s.player.staffPost?.role).toBe('tribune');
   expect(s.player.inRome).toBe(false);
   postingsMonthly(s); // not twice
-  expect(s.pending.some((p) => p.eventId === 'tribune_posting')).toBe(false);
+  expect(s.pending.some((p) => p.eventId === 'tribune_general')).toBe(false);
 });

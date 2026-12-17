@@ -167,7 +167,7 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     if (rp) parts.push(['His campaign against you', rp]);
     const rc = rivalCanvass(s, p, office);
     if (rc) parts.push([`Two years of canvassing by his house, against you`, rc]);
-    if (fated(p, office, s.year)) parts.push([`${figureOf(p)!.cognomen ?? p.nomen}'s fame: his name is on every lip`, 10]);
+    if (fated(p, office, s.year)) parts.push([`${figureOf(p)!.cognomen ?? p.nomen}'s fame: his name is on every lip`, 15]);
   }
   // Under the principate the Princeps' word outweighs the assembly's.
   if (s.era === 'principate' && s.princepsId && s.princepsId !== p.id && office !== 'military_tribune') {
@@ -202,7 +202,8 @@ function npcCandidates(s: GameState, office: string, year: number, opts: { fill?
   );
   // ambition-weighted selection; ensure competition
   const wanted = Math.max(seats + (seats <= 2 ? 4 : 2), Math.round(seats * 1.5));
-  eligible.sort((a, b) => b.ambition + b.dignitas / 300 - (a.ambition + a.dignitas / 300));
+  // the same order the projected field uses (projectRace), so the men in the projection are the men on the ballot
+  eligible.sort((a, b) => b.ambition * 2 + b.dignitas / 300 - (a.ambition * 2 + a.dignitas / 300));
   // Men whom history gave this office stand for it in that year, by dispensation if need be (Scipio was
   // consul at 31 without the praetorship; Marius held it five years running). They wait for it otherwise.
   const out: Person[] = eligibleFame(s).filter(
@@ -219,7 +220,7 @@ function npcCandidates(s: GameState, office: string, year: number, opts: { fill?
     if (opts.fill && (p.currentOffice || p.hist || p.id === s.sflags.pretender)) continue; // the opening year: famous men are where history put them
     if (figureOf(p)?.fate?.some(([o, y]) => o === office && y > year)) continue;
     if (out.length >= wanted) break;
-    if (chance(s, 0.35 + p.ambition * 0.6)) out.push(p);
+    out.push(p);
   }
   // New men from the equestrian families of Italy fill out thin fields.
   // Men who stood before and lost come back first; only then do new names appear (so the register does not swell).
@@ -340,10 +341,21 @@ export interface ElectionResult {
 
 export function runElection(s: GameState, office: string, year: number, includePlayer: boolean, fill = false): ElectionResult {
   const seats = seatsFor(s, office);
-  const cands = npcCandidates(s, office, year, { fill });
-  if (includePlayer) cands.push(player(s));
+  const cands = [...new Map(npcCandidates(s, office, year, { fill }).map((p) => [p.id, p])).values()]; // one name, one place in the poll
+  if (includePlayer && !cands.some((p) => p.id === s.playerId)) cands.push(player(s));
   const ranking = cands.map((p) => ({ id: p.id, score: candidateScore(s, p, office).total + gauss(s) * NOISE }));
   ranking.sort((a, b) => b.score - a.score);
+  // The fasti run true among the other candidates: a man history gave this office takes a seat from an
+  // ordinary noble who out-polled him (the player still has to beat him on his own). Round 43.
+  for (const r of ranking.slice(seats)) {
+    const p = s.people[r.id];
+    if (p.id === s.playerId || !fated(p, office, year)) continue;
+    const top = ranking.slice(0, seats);
+    const out = [...top].reverse().find((w) => w.id !== s.playerId && !fated(s.people[w.id], office, year));
+    if (!out) continue;
+    [r.score, out.score] = [out.score + 0.5, r.score];
+    ranking.sort((a, b) => b.score - a.score);
+  }
   const winners = ranking.slice(0, seats).map((r) => r.id);
   return { office, winners, ranking };
 }
@@ -446,7 +458,12 @@ export function inaugurate(s: GameState): void {
   const keepPM = s.magistrates.pontifex_maximus;
   const keepCensors = s.magistrates.censor && s.flags.censorUntil !== undefined && s.flags.censorUntil >= s.year ? s.magistrates.censor : undefined;
   s.magistrates = {};
-  if (keepPM) s.magistrates.pontifex_maximus = keepPM;
+  if (keepPM?.some((id) => s.people[id]?.alive)) s.magistrates.pontifex_maximus = keepPM.filter((id) => s.people[id]?.alive);
+  else {
+    // the tribes choose a new chief priest from among the senior pontiffs: here, the first consular of the Senate
+    const pm = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.id !== s.playerId && p.offices.some((o) => o.office === 'consul')).sort((a, b) => b.dignitas - a.dignitas)[0];
+    if (pm) { s.magistrates.pontifex_maximus = [pm.id]; pm.offices.push({ office: 'pontifex_maximus', year: s.year }); log(s, `The tribes elect ${shortName(pm)} Pontifex Maximus, chief priest of Rome for life.`, 'info'); }
+  }
   if (keepCensors && !s.electedNext.censor) {
     s.magistrates.censor = keepCensors;
     for (const id of keepCensors) if (s.people[id]?.alive) s.people[id].currentOffice = 'censor';

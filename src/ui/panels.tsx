@@ -471,7 +471,7 @@ function ElectionRace({ s, office }: { s: GameState; office: string }) {
         <summary class="small">Projected field ({race.length} candidates)</summary>
         <table>
           <tbody>
-            {race.map((r, i) => <tr key={r.id} class={r.isPlayer ? 'me' : i < seats ? 'win' : ''}><td>{i + 1}.</td><td>{r.name}{r.id === rivalId ? <span class="tag red" data-tip={`Your chief rival: his own campaign has added ${s.player.candidacy?.rival?.push ?? 0} to his score. Answer his moves, prosecute him if he buys votes, or treat with him (Actions → Politics).`} style={{ marginLeft: 6 }}>rival</span> : null}</td><td>{r.score}</td></tr>)}
+            {race.map((r, i) => <tr key={r.id} class={r.isPlayer ? 'me' : i < seats ? 'win' : ''}><td>{i + 1}.</td><td>{r.name}{r.id === rivalId ? ' ' : ''}{r.id === rivalId ? <span class="tag red" data-tip={`Your chief rival: his own campaign has added ${s.player.candidacy?.rival?.push ?? 0} to his score. Answer his moves, prosecute him if he buys votes, or treat with him (Actions → Politics).`} style={{ marginLeft: 6 }}>rival</span> : null}</td><td>{r.score}</td></tr>)}
           </tbody>
         </table>
         <p class="small muted">Rivals' strength is estimated; on the day, fortune adds or subtracts several points.</p>

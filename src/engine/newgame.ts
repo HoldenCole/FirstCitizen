@@ -11,7 +11,7 @@ import { enlist } from './soldierState';
 import { initReligion } from './religionState';
 import { HIST_WARS } from '../data/histwars';
 import { OFFICES } from '../data/offices';
-import { figuresFor, LATER_LISTS } from '../data/contemporaries';
+import { famousNames, figuresFor, LATER_LISTS } from '../data/contemporaries';
 import { startingDiplomas } from './education';
 import { remember } from './rivalState';
 import { beginWardship } from './childState';
@@ -118,7 +118,8 @@ export function makePerson(s: GameState, opts: Partial<Person> & { familyId: str
   // a newcomer whose full name is taken gets another praenomen (famous men keep theirs)
   if (p.gender === 'm' && !opts.hist) {
     const key = (x: Person) => `${x.praenomen}|${x.nomen}|${x.cognomen ?? ''}`;
-    const taken = new Set(Object.values(s.people).filter((x) => x.alive && x.gender === 'm').map(key));
+    // and, for a man whose praenomen was drawn at random, every famous man of any age (Nero or a famous man being seated is named on purpose)
+    const taken = new Set([...Object.values(s.people).filter((x) => x.alive && x.gender === 'm').map(key), ...(opts.praenomen === undefined ? famousNames() : [])]);
     for (let i = 0; i < 6 && taken.has(key(p)); i++) p.praenomen = pick(s, PRAENOMINA_M);
   }
   s.people[p.id] = p;

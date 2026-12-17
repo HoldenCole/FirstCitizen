@@ -89,6 +89,12 @@ export const OFFICES: Record<string, OfficeDef> = {
 };
 
 /** Offices contested at the annual elections, in order of announcement. */
+/** The office as a noun: "the consulship", "the tribunate". */
+export function officeship(id: string): string {
+  const special: Record<string, string> = { tribune_plebs: 'tribunate', military_tribune: 'military tribunate', pontifex_maximus: 'chief pontificate', princeps: 'principate' };
+  return special[id] ?? `${(OFFICES[id]?.name ?? id).toLowerCase()}ship`;
+}
+
 export const ELECTED_OFFICES = ['consul', 'praetor', 'aedile', 'tribune_plebs', 'quaestor', 'military_tribune'];
 
 export const ELECTION_MONTH = 6; // Quintilis — the comitia meet in high summer

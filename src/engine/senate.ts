@@ -1,3 +1,4 @@
+import { exileNpc } from './courts';
 import { speechBonus, studied } from './education';
 import { lawBacklash } from './backlashState';
 import type { Faction, GameState, Motion, Person } from './types';
@@ -848,7 +849,7 @@ function enactDecree(s: GameState, m: Motion): void {
       if (t) {
         t.dignitas = Math.max(0, t.dignitas - 80);
         if (chance(s, 0.35)) {
-          t.exiled = true;
+          exileNpc(s, t);
           log(s, `${shortName(t)} chooses exile rather than face the courts.`, 'politics');
         }
       }

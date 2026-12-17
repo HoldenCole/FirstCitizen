@@ -49,7 +49,7 @@ export const CLAUSES: Record<string, ClauseDef> = {
   },
   sanctio: {
     id: 'sanctio', name: 'An oath of obedience (sanctio)',
-    desc: 'Every senator must swear to uphold the law or be exiled — as Saturninus once demanded.',
+    desc: 'Every senator must swear to uphold the law within five days, or lose his seat and be fined.',
     applies: popular,
     stance: { populares: 0.1, optimates: -0.15 },
     plebs: 0.1,

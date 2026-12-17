@@ -76,7 +76,7 @@ export function npcYearly(s: GameState): void {
 
   // Exiled NPCs may be recalled after some years
   for (const p of people) {
-    if (p.alive && p.exiled && p.id !== s.playerId && chance(s, 0.15)) p.exiled = false;
+    if (p.alive && p.exiled && p.id !== s.playerId && s.year >= (p.exiledUntil ?? s.year) && chance(s, 0.1)) { p.exiled = false; delete p.exiledUntil; }
   }
 
   // Grudges: a hostile house may move against the player

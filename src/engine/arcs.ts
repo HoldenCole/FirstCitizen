@@ -1,7 +1,7 @@
 // Arcs: the age's crises as stories in stages. Each stage comes on history's date: the player who is
 // there is asked to take a side; the player who is not hears of it. Where he stood is remembered.
 import type { ArcState, GameState, Person } from './types';
-import { addYears, age, log, player, shortName, yearLabel } from './util';
+import { addYears, age, player, shortName, yearLabel } from './util';
 
 export interface ArcStage {
   /** the year and month the scene is seen */
@@ -75,7 +75,8 @@ export function arcsMonthly(s: GameState): void {
     }
     else {
       const line = stage.absent(s);
-      if (line) log(s, line, 'politics');
+      // dated on the stage's own month (the hook runs the month before), so "the Nones of December" is not filed in November
+      if (line) { s.log.push({ year: ny, month: nm, text: line, kind: 'politics' }); if (s.log.length > 600) s.log.splice(0, s.log.length - 600); }
       const stance = stage.absentStance?.(s);
       if (stance) recordStance(s, st, stance);
     }
@@ -113,7 +114,7 @@ export function allStances(s: GameState): string[] {
 
 /** A famous man (by his hist key), alive and not of the player's own house. */
 export function living(s: GameState, key: string): Person | undefined {
-  return Object.values(s.people).find((p) => p.alive && p.hist === key && !s.families[p.familyId]?.isPlayer);
+  return Object.values(s.people).find((p) => p.alive && !p.exiled && p.hist === key && !s.families[p.familyId]?.isPlayer); // an exile is not in Rome to play his part
 }
 
 /** His short name, or a fallback if he is dead or is the player's kin. */
@@ -144,4 +145,5 @@ export function withdraw(s: GameState, years: number): void {
   pc.exiled = true;
   s.player.inRome = false;
   s.flags.exileUntil = addYears(s.year, years);
+  s.flags.withdrawn = 1; // not condemned: the homecoming is a quiet one (events.ts exile_ends)
 }

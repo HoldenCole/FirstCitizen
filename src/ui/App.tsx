@@ -344,6 +344,7 @@ function EventModal({ s }: { s: GameState }) {
       <div class="text">{ev.text(s, pe.ctx)}</div>
       <div class="opts">
         {ev.options.map((o, i) => {
+          if (o.hidden?.(s, pe.ctx)) return null;
           const why = o.blocked?.(s, pe.ctx);
           return (
             <button class="btn opt" disabled={!!why} key={i} onClick={() => {
