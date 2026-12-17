@@ -1,0 +1,63 @@
+// The military tribune's year when there is no battle: the levy, the night watch, the road, a quarrel in
+// the camp. Serve with the Legions brings one of these now and then (never the same twice running), and an
+// ambush only where there is a war to be ambushed in.
+import type { GameState } from './types';
+import { EVENTS, type EventDef } from './events';
+import { absMonth } from './courts';
+import { chance, pick } from './rng';
+import * as fx from './effects';
+
+const pct = (p: number) => `${Math.round(p * 100)}%`;
+const DUTIES = ['trib_levy', 'trib_watch', 'trib_road', 'trib_quarrel'];
+
+/** Called by Serve with the Legions: now and then a duty that needs a decision. */
+export function tribuneDuty(s: GameState): void {
+  if (s.flags.tribDutyAt !== undefined && absMonth(s) - s.flags.tribDutyAt < 3) return;
+  if (!chance(s, 0.4)) return;
+  const war = s.world.wars.length > 0;
+  const last = s.sflags.tribDutyLast;
+  const pool = [...DUTIES.filter((d) => d !== last), ...(war ? ['tribune_skirmish'] : [])];
+  const id = pick(s, pool);
+  s.flags.tribDutyAt = absMonth(s);
+  s.sflags.tribDutyLast = id;
+  if (!s.pending.some((e) => e.eventId === id)) s.pending.push({ eventId: id, ctx: {} });
+}
+
+const EV: Record<string, EventDef> = {
+  trib_levy: {
+    id: 'trib_levy', image: '📜', title: () => 'The Levy',
+    text: () => 'On the Capitol the tribunes sit by tribes to choose the year\'s recruits. A rich man\'s steward takes you aside: his master\'s son is "sickly", and would be so grateful to be passed over. Behind him a line of farmers\' sons waits in the sun.',
+    options: [
+      { label: 'Choose fairly, rich and poor alike.', hint: () => 'Dignitas +4; the rich man will not forget', effect: (s) => fx.join('The rich man\'s son serves like everyone else, and the farmers notice.', fx.dignitas(s, 4), fx.popularity(s, 2)) },
+      { label: 'Take the gift, and pass the boy over.', hint: () => '+3,000 denarii; bribery exposure +5', effect: (s) => { s.player.bribeRisk += 5; return fx.join('A farmer\'s son goes in his place.', fx.money(s, 3_000), '(bribery exposure +5)'); } },
+      { label: 'Pick the strongest, and nothing else.', hint: (s) => `Martial check ${pct(fx.checkChance(s, 'martial', 6))}: a good legion is remembered`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'martial', 6)) ? fx.join('Your recruits are the best of the year; the consul asks who chose them.', fx.dignitas(s, 6), fx.improve(s, 'martial')) : 'You choose by the look of them, which is not the same thing.') },
+    ],
+  },
+  trib_watch: {
+    id: 'trib_watch', image: '🌙', title: () => 'Asleep on Watch',
+    text: () => 'Going the rounds at the third watch with the tessera, you find a sentry asleep at his post. By the law of the camp the penalty is the fustuarium: his own comrades club him to death. He is nineteen.',
+    options: [
+      { label: 'Report him. The law is the law.', hint: () => 'Discipline: the general\'s regard, stress +6', effect: (s) => fx.join('He dies under the clubs of his own century, and nobody sleeps on watch again.', fx.dignitas(s, 3), fx.standing(s, 'optimates', 2), fx.stress(s, 6)) },
+      { label: 'Wake him, and say nothing.', hint: () => 'His comrades\' gratitude; a risk if it comes out', effect: (s) => (chance(s, 0.2) ? fx.join('It comes out. The legate calls you soft in front of the other tribunes.', fx.dignitas(s, -4)) : fx.join('He will follow you anywhere now, and so will his friends.', fx.popularity(s, 1), fx.stress(s, -2))) },
+      { label: 'Have him flogged instead, quietly.', hint: () => 'A middle way', effect: (s) => fx.join('Twenty lashes and a month of barley bread instead of wheat. He lives.', fx.dignitas(s, 1)) },
+    ],
+  },
+  trib_road: {
+    id: 'trib_road', image: '🛤', title: () => 'The Road',
+    text: () => 'With no enemy to fight, the legion is put to building a road through the hills: ditches, gravel, paving stones, and milestones every thousand paces. The legate leaves the work to you.',
+    options: [
+      { label: 'Drive them hard and finish it this season.', hint: (s) => `Stewardship check ${pct(fx.checkChance(s, 'stewardship', 7))}: a road with your name on the milestones`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'stewardship', 7)) ? fx.join('The road is done by the autumn. The milestones carry your name.', fx.dignitas(s, 5), fx.improve(s, 'stewardship')) : fx.join('Half the men are down with fever and the road is half done.', fx.stress(s, 4))) },
+      { label: 'Work them steadily, and keep them fit.', hint: () => 'Safe; legion loyalty to you', effect: (s) => fx.join('A good road, built without killing anyone. The men like you for it.', fx.dignitas(s, 2), fx.improve(s, 'martial')) },
+    ],
+  },
+  trib_quarrel: {
+    id: 'trib_quarrel', image: '⚖', title: () => 'A Quarrel in the Camp',
+    text: () => 'Two centurions of your legion have drawn swords over a dead man\'s pay and a woman in the camp town. Each has half the cohort behind him. The legate is away; it falls to you.',
+    options: [
+      { label: 'Hear both, and judge.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 7))}: both accept your judgement`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 7)) ? fx.join('Both centurions accept your judgement, sullenly. The cohort is one again.', fx.dignitas(s, 4), fx.improve(s, 'oratory')) : fx.join('Neither accepts it. The feud goes on and the legate hears of it.', fx.dignitas(s, -2))) },
+      { label: 'Break them both to the ranks.', hint: () => 'Order, and two enemies', effect: (s) => fx.join('Two vine-staves are broken over your knee. The camp is quiet, and watchful.', fx.dignitas(s, 2), fx.stress(s, 3)) },
+      { label: 'Leave it to the legate.', hint: () => 'No risk, no credit', effect: () => 'The legate settles it when he returns, and asks why you did not.' },
+    ],
+  },
+};
+Object.assign(EVENTS, EV);

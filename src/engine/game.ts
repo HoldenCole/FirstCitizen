@@ -6,6 +6,8 @@ import './houses';
 import './offices';
 import './court';
 import './provinces';
+import './battle';
+import './warCommand';
 import './civilwar';
 import './histwars';
 import './soldier';

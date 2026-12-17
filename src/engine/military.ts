@@ -8,6 +8,8 @@ import { addOpinion, addYears, age, lawEnacted, log, newId, player, shortName, s
 import { armyModifier, raiseRoster, rosterAfterBattle } from './campaign';
 import { provinceActive, provState, recordHomecoming } from './provstate';
 import { addTrait } from './effects';
+import { absMonth } from './courts';
+import { enemyKind, GROUNDS, KINDS, type EnemyKind, type Ground } from '../data/warfare';
 
 export function activeProvinces(s: GameState) {
   return Object.values(PROVINCES).filter((p) => provinceActive(s, p));
@@ -59,6 +61,14 @@ export function monthlyWars(s: GameState): void {
     }
     // a great war can only be won in its last chapter
     if (war.hist) war.progress = Math.min(90, war.progress);
+    // your own war is not over until a stronghold falls or they ask for terms: battles alone only bring it to that point
+    else if (playerHere && cmd.war === war.id && !war.stronghold) {
+      war.progress = Math.min(80, war.progress);
+      if (war.progress >= 60 && (cmd.campaign?.wins ?? 0) >= 2 && absMonth(s) - (war.envoysAt ?? -1e6) >= 6 && chance(s, 0.35) && !s.pending.some((e) => e.eventId === 'enemy_envoys')) {
+        war.envoysAt = absMonth(s);
+        s.pending.push({ eventId: 'enemy_envoys', ctx: { war: war.id } });
+      }
+    }
     if (war.progress >= 100) endWar(s, war, true);
     else if (war.progress <= -100) endWar(s, war, false);
   }
@@ -72,6 +82,7 @@ export function endWar(s: GameState, war: War, won: boolean): void {
   w.wars = w.wars.filter((x) => x !== war);
   const prov = PROVINCES[war.province];
   const cmd = s.player.command;
+  if (cmd && cmd.war === war.id && cmd.campaign) cmd.campaign.wins = 0; // a new war, if one comes, is counted afresh
   if (won) {
     w.treasury += war.severity * 800_000;
     w.stability = clamp(w.stability + war.severity * 2, 0, 100);
@@ -183,19 +194,45 @@ export const TACTICS: Record<Tactic, { name: string; desc: string; bonus: number
   cautious: { name: 'Fortified camp', desc: 'Entrench and let them break on your works. Small wins, small losses.', bonus: -3, spread: 0.55 },
 };
 
-export function battleOdds(s: GameState, tactic: Tactic): number {
+/** The enemy's way of war in this war (data/warfare.ts). */
+export function warKind(war: War | undefined): EnemyKind {
+  return war ? enemyKind(war.name) : 'host';
+}
+
+/** What favours you in this battle besides your army: the enemy's way of war against your tactic and ground. */
+export function battleParts(s: GameState, tactic: Tactic, ground?: Ground): [string, number][] {
+  const war = s.world.wars.find((w) => w.id === s.player.command?.war);
+  const kind = KINDS[warKind(war)];
+  const parts: [string, number][] = [[`${TACTICS[tactic].name} against ${kind.name}`, kind.tactic[tactic]]];
+  if (ground) {
+    parts.push([`${GROUNDS[ground].name} against ${kind.name}`, kind.ground[ground]]);
+    parts.push([`${TACTICS[tactic].name} on ${GROUNDS[ground].name.toLowerCase()}`, GROUNDS[ground].tactic[tactic]]);
+  }
+  return parts;
+}
+
+/**
+ * Chance of victory. Your general's skill, the legions and their loyalty against the enemy's strength;
+ * then the enemy's way of war, the ground (once chosen) and your tactic; extra is the crisis of the day.
+ * A soft curve, so a strong army still has reason to choose well, and nothing is ever certain.
+ */
+export function battleOdds(s: GameState, tactic: Tactic, ground?: Ground, extra = 0): number {
   const cmd = s.player.command!;
   const war = s.world.wars.find((w) => w.id === cmd.war);
   if (!war) return 0;
-  const mine = stat(player(s), 'martial') * 3.2 + cmd.legions * 5 + s.world.militaryStrength / 5 + cmd.loyalty / 10 + TACTICS[tactic].bonus + armyModifier(s, cmd).total;
+  const g = ground ?? (cmd.battle?.ground as Ground | undefined);
+  const situational = battleParts(s, tactic, g).reduce((a, [, v]) => a + v, 0);
+  const mine = stat(player(s), 'martial') * 3.2 + cmd.legions * 5 + s.world.militaryStrength / 5 + cmd.loyalty / 10 + TACTICS[tactic].bonus + armyModifier(s, cmd).total + situational;
   const theirs = war.enemyStrength * 0.9 + 12;
-  return clamp(0.5 + (mine - theirs) / (35 * TACTICS[tactic].spread) + battleReligion(s).total + battleBonus(s), 0.05, 0.95);
+  const raw = 0.5 + (mine - theirs) / (48 * TACTICS[tactic].spread) + battleReligion(s).total + battleBonus(s) + extra;
+  return clamp(1 / (1 + Math.exp(-(raw - 0.5) * 3.2)), 0.04, 0.95);
 }
 
-export function fightBattle(s: GameState, tactic: Tactic): { won: boolean; text: string } {
+export function fightBattle(s: GameState, tactic: Tactic, extra = 0): { won: boolean; text: string } {
   const cmd = s.player.command!;
   const war = s.world.wars.find((w) => w.id === cmd.war)!;
-  const p = battleOdds(s, tactic);
+  const p = battleOdds(s, tactic, undefined, extra);
+  delete cmd.battle;
   const won = rand(s) < p;
   const t = TACTICS[tactic];
   const pc = player(s);
@@ -205,7 +242,9 @@ export function fightBattle(s: GameState, tactic: Tactic): { won: boolean; text:
   if (ps.battles.length > 12) ps.battles.shift();
   if (won) {
     const scale = t.spread;
-    const gain = Math.round((25 + randInt(s, 0, 25)) * scale);
+    // one battle seldom ends a war: it takes several, and a stronghold or a treaty (monthlyWars)
+    const gain = Math.round((16 + randInt(s, 0, 16)) * scale);
+    if (cmd.campaign) cmd.campaign.wins = (cmd.campaign.wins ?? 0) + 1;
     war.progress += gain;
     war.enemyStrength = Math.max(10, war.enemyStrength - Math.round(6 * scale));
     const glory = Math.round(10 * scale * war.severity);
@@ -223,7 +262,7 @@ export function fightBattle(s: GameState, tactic: Tactic): { won: boolean; text:
     if (!pc.traits.includes('veteran')) addTrait(s, 'veteran');
     const rx = rosterAfterBattle(s, cmd, true, scale, war.severity);
     log(s, `Victory over ${war.name}! (+${glory} Dignitas, ${loot.toLocaleString()} denarii in plunder)`, 'good');
-    return { won, text: `The enemy line breaks and flees. Your share of the plunder: ${loot.toLocaleString()} denarii. +${glory} Dignitas.${extra}${rx ? ' ' + rx : ''}` };
+    return { won, text: `The enemy line breaks and flees. Your share of the plunder: ${loot.toLocaleString()} denarii. +${glory} Dignitas, legion loyalty +6, the war +${gain}.${extra}${rx ? ' ' + rx : ''}` };
   }
   const loss = Math.round((15 + randInt(s, 0, 20)) * t.spread);
   war.progress -= loss;
@@ -237,7 +276,7 @@ export function fightBattle(s: GameState, tactic: Tactic): { won: boolean; text:
   }
   log(s, `Defeat against ${war.name}.`, 'bad');
   const blame = religionBattleLost(s);
-  return { won, text: `Your line buckles and the legions fall back in disorder.${wound}${rx ? ' ' + rx : ''}${blame ? ' ' + blame + '.' : ''}` };
+  return { won, text: `Your line buckles and the legions fall back in disorder. (Dignitas −${Math.round(8 * t.spread)}, legion loyalty −8, the war −${loss})${wound}${rx ? ' ' + rx : ''}${blame ? ' ' + blame + '.' : ''}` };
 }
 
 export function extortAmount(s: GameState): number {

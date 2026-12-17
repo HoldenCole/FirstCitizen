@@ -6,7 +6,6 @@ import {
   addOpinion, addRelation, withCause, age, fullName, lawEnacted, log, player, playerFamilyMembers, rankOf, shortName, stat, STAT_NAMES, yearLabel, gentes, houseHasMasks, vary } from './util';
 import * as fx from './effects';
 import { advocateCost, bribeCost, CHARGES, findAdvocate, isInformer, resolveTrial, scheduleTrial, trialChance, absMonth } from './courts';
-import { battleOdds, fightBattle, TACTICS, type Tactic } from './military';
 import { isChristian } from './religionState';
 import { CHILD_EVENTS_OK, isWard } from './childState';
 
@@ -327,19 +326,6 @@ export const EVENTS: Record<string, EventDef> = {
       { label: 'Bribe the jury.', hint: (s) => `Chance: ${pct(trialChance(s, 'bribe'))} · costs ${bribeCost(s).toLocaleString()} denarii · bribery exposure +${20 + 10 * (s.flags.juryBribes ?? 0)}${s.flags.juryBribes ? ` (you have bought ${s.flags.juryBribes} ${s.flags.juryBribes === 1 ? 'jury' : 'juries'}: each costs more, and is talked of more)` : ''}`,
         blocked: (s) => (s.player.money < bribeCost(s) ? 'Not enough money' : null), effect: (s) => resolveTrial(s, 'bribe').text },
     ],
-  },
-  battle: {
-    valid: (s) => !!s.player.command?.war && s.world.wars.some((w) => w.id === s.player.command?.war),
-    id: 'battle', image: '⚔', title: (s) => `Battle against ${s.world.wars.find((w) => w.id === s.player.command?.war)?.name ?? 'the enemy'}`,
-    text: (s) => {
-      const cmd = s.player.command!;
-      return `The armies face each other across a shallow valley. You command ${cmd.legions} legion${cmd.legions > 1 ? 's' : ''}; your men's loyalty stands at ${cmd.loyalty}. The enemy is ${(s.world.wars.find((w) => w.id === cmd.war)?.enemyStrength ?? 50) > 60 ? 'numerous and confident' : 'ragged but dangerous'}.\n\nHow will you fight?`;
-    },
-    options: (['aggressive', 'steady', 'cautious'] as Tactic[]).map((t) => ({
-      label: `${TACTICS[t].name} — ${TACTICS[t].desc}`,
-      hint: (s: GameState) => `Victory chance: ${pct(battleOdds(s, t))}`,
-      effect: (s: GameState) => fightBattle(s, t).text,
-    })),
   },
   tribune_skirmish: {
     id: 'tribune_skirmish', image: '🛡', title: () => 'Ambush in the Pass',

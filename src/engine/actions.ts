@@ -14,8 +14,10 @@ import { patronGrowth } from './faithState';
 import { decisionGrowth } from './decisionState';
 import * as fx from './effects';
 import { eligibility } from './elections';
-import { absMonth, estimateConviction, evidenceAgainst, informerCount, prosecutionTargets, scheduleTrial } from './courts';
+import { estimateConviction, evidenceAgainst, informerCount, prosecutionTargets, scheduleTrial } from './courts';
 import { battleOdds, drillLegions, extort, governJustly } from './military';
+import { beginBattle } from './battle';
+import { tribuneDuty } from './tribunate';
 import { lawAvailable, makeLawMotion, openDebate } from './senate';
 import { CALLINGS, VENTURES } from '../data/trades';
 import { callingBlocked, contractorDiscount, financeVenture, practiseBlocked, practiseCalling, takeCalling, ventureAvailable, ventureBlocked, ventureOdds, ventureReturn } from './commerce';
@@ -585,12 +587,12 @@ export const ACTIONS: ActionDef[] = [
   // ——— Office duties ———
   {
     id: 'serve_legions', name: 'Serve with the Legions', category: 'office', desc: 'March and drill with your legion. A chance to distinguish yourself in action.',
-    gain: () => 'The odds are for a point of martial skill; a quarter of the time there is fighting (at most once a season).',
+    gain: () => 'The odds are for a point of martial skill; now and then a duty to decide (the levy, the watch, a road, a quarrel; an ambush if Rome is at war), at most once in three months.',
     visible: (s) => player(s).currentOffice === 'military_tribune',
     run: (s) => {
       const g = study(s, 'martial', ['You learn the trade of command.', 'Long marches, little learning.'], ['The legion sits in winter quarters and you inspect latrines.', 'You spend the month on the accounts of the grain wagons.', 'A fever in the camp keeps you on your back for a fortnight.', 'The legate keeps his tribunes for errands, not for command.', 'Twenty miles a day through the hills, and nothing to show for it.']);
-      // at most one ambush a season
-      if (chance(s, 0.25) && (s.flags.skirmishAt === undefined || s.flags.skirmishAt < absMonth(s) - 4)) { s.flags.skirmishAt = absMonth(s); s.pending.push({ eventId: 'tribune_skirmish', ctx: {} }); }
+      // now and then a duty that needs a decision: the levy, the watch, the road, a quarrel, an ambush in wartime
+      tribuneDuty(s);
       return g;
     },
   },
@@ -651,7 +653,7 @@ export const ACTIONS: ActionDef[] = [
     visible: (s) => !!s.player.command, cost: (s) => (s.player.command?.legions ?? 0) * 2000, run: (s) => drillLegions(s),
   },
   {
-    id: 'give_battle', name: 'Seek Battle', category: 'command', desc: 'March against the enemy and force a decisive engagement.',
+    id: 'give_battle', name: 'Seek Battle', category: 'command', desc: 'March against the enemy and force a battle: choose the ground (advance into his country first, or he chooses), the tactic, and what to do in the crisis of the day.',
     visible: (s) => !!s.player.command?.war,
     blocked: (s) => {
       if (s.flags.foughtThisMonth) return 'You have already fought this month.';
@@ -662,8 +664,8 @@ export const ACTIONS: ActionDef[] = [
     odds: (s) => battleOdds(s, 'steady'),
     run: (s) => {
       s.flags.foughtThisMonth = 1;
-      s.pending.push({ eventId: 'battle', ctx: {} });
-      return 'Your scouts locate the enemy host. Battle is joined.';
+      beginBattle(s);
+      return 'Your scouts go out to find the enemy, and ground to fight him on.';
     },
   },
 ];

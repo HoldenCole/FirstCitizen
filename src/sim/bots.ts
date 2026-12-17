@@ -10,6 +10,7 @@ import { ACTIONS, actionBlocked, actionShown, buyProperty, canBuyProperty, decla
 import { VENTURES } from '../data/trades';
 import { courseBlocked } from '../engine/education';
 import { callingBlocked, ventureAvailable, ventureBlocked, ventureOdds, ventureReturn } from '../engine/commerce';
+import { bestGroundIndex, bestTacticIndex } from '../engine/battle';
 import { EVENTS, cleanPending, resolveEvent } from '../engine/events';
 import { eligibility, projectedWinChance } from '../engine/elections';
 import { DECLARE_BY_MONTH, ELECTED_OFFICES, OFFICES } from '../data/offices';
@@ -57,7 +58,11 @@ function handleEvents(s: GameState, persona: Persona): void {
     if (pe.eventId === 'trial_day') choice = (s.player.trial?.prepared ?? 0) >= 2 ? 0 : 1;
     if (pe.eventId === 'trial_speech') choice = s.player.money > 60_000 ? 2 : 1;
     if (pe.eventId === 'trial_verdict') choice = s.player.influence >= 30 ? 1 : 0;
-    if (pe.eventId === 'battle' || pe.eventId === 'cw_battle') choice = persona === 'warlord' ? 0 : 1;
+    if (pe.eventId === 'cw_battle') choice = persona === 'warlord' ? 0 : 1;
+    // a general picks the best ground and tactic the odds show; the warlord leads from the front, others commit the reserve
+    if (pe.eventId === 'battle') choice = persona === 'random' ? choice : bestGroundIndex(s);
+    if (pe.eventId === 'battle_deploy') choice = persona === 'random' ? choice : bestTacticIndex(s);
+    if (pe.eventId === 'battle_crisis') choice = persona === 'warlord' ? 1 : persona === 'random' ? choice : 0;
     if (pe.eventId === 'civil_war') choice = persona === 'warlord' || persona === 'demagogue' ? 1 : 0;
     if (pe.eventId === 'rubicon_lost') choice = 1;
     if (pe.eventId === 'triumph_request') choice = 0;

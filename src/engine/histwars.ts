@@ -81,7 +81,11 @@ function chapterDue(s: GameState, war: War, ch: HistChapter, mine: boolean): boo
   const since = absMonth(s) - (war.chapterAt ?? -1e6);
   const yrs = yearsBetween(war.startedYear, s.year);
   // a commander who drives the war forward brings its turning points on quickly
-  if (mine) return since >= 2 && (yrs >= ch.at || war.progress >= (ch.gate ?? 40) || war.progress >= 85);
+  // but a season apart at least, and the last turning point waits until you have won battles of your own
+  if (mine) {
+    if (ch.final && (s.player.command?.campaign?.wins ?? 0) < 2) return false;
+    return since >= 4 && (yrs >= ch.at || war.progress >= (ch.gate ?? 40) || war.progress >= 85);
+  }
   if (since < 8 || !CAMPAIGN_MONTHS.has(s.month)) return false;
   return yrs >= ch.at || (ch.gate !== undefined && war.progress >= ch.gate);
 }

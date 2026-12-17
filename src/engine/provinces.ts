@@ -7,6 +7,7 @@ import { ACTIONS } from './actions';
 import { chance, clamp, gauss, pick, rand, randInt } from './rng';
 import { addOpinion, addYears, age, log, newId, player, rankOf, sgn, shortName, stat } from './util';
 import { PROVINCES, isRomanIn } from '../data/world';
+import { KINDS, enemyKind } from '../data/warfare';
 import { giveCommand } from './military';
 import { absMonth } from './courts';
 import { beginCivilWar } from './era';
@@ -58,7 +59,10 @@ export function provincesMonthly(s: GameState): void {
   const sp = s.player.staffPost;
   if (sp && !s.pending.some((e) => e.eventId.startsWith('staff_'))) {
     const war = s.world.wars.some((w) => w.province === sp.province);
-    if (war && sp.role !== 'quaestor' && chance(s, 0.12)) s.pending.push({ eventId: 'staff_battle', ctx: {} });
+    // in the campaigning season a staff officer sees battle: a fair chance a month, and at least once a summer
+    const season = s.month >= 3 && s.month <= 8;
+    const due = season && s.flags.staffBattleYear !== s.year && (chance(s, 0.2) || s.month === 8);
+    if (war && sp.role !== 'quaestor' && due) { s.flags.staffBattleYear = s.year; s.pending.push({ eventId: 'staff_battle', ctx: {} }); }
     else if (!s.flags.staffExtortionAsked && chance(s, 0.08)) { s.flags.staffExtortionAsked = 1; s.pending.push({ eventId: 'staff_extortion', ctx: {} }); }
   }
   careerOffers(s);
@@ -236,6 +240,12 @@ const CASES: Case[] = [
   },
 ];
 
+/** A staff officer's check: his martial skill, and a little from the general's. */
+function staffOdds(s: GameState, difficulty: number): number {
+  const g = s.player.staffPost ? s.people[s.player.staffPost.governorId] : undefined;
+  return clamp(fx.checkChance(s, 'martial', difficulty) + (g ? (stat(g, 'martial') - 8) * 0.01 : 0), 0.05, 0.95);
+}
+
 // ————————————————— Actions —————————————————
 ACTIONS.push(
   {
@@ -387,7 +397,7 @@ ACTIONS.push(
   },
   {
     id: 'campaign_siege', name: 'Besiege a Stronghold', category: 'command',
-    desc: 'Invest an enemy town with ditch and rampart, bring up the rams. Months of work — and the war may end when it falls.',
+    desc: 'Invest an enemy town with ditch and rampart, bring up the rams. Months of work. Battles alone cannot finish a war: it ends when a stronghold falls, or when they ask for terms.',
     visible: (s) => !!s.player.command?.war && (s.player.command.campaign?.advance ?? 0) >= 50,
     blocked: (s) => ((s.player.command?.campaign?.supply ?? 0) < 15 ? 'Your army is too hungry to sit before walls.' : null),
     run: (s) => {
@@ -522,17 +532,32 @@ const PROV_EVENTS: Record<string, EventDef> = {
       { label: 'Send them away.', effect: (s, c) => { const ps = provState(s, String(c.province)); ps.rep = clamp(ps.rep - 12, -100, 100); if (ps.rep < 10) { ps.patron = false; return 'They will find another patron.'; } return 'They leave disappointed.'; } },
     ],
   },
+  // the battle as a tribune or legate sees it: your piece of the line, against this enemy's way of war
   staff_battle: {
-    id: 'staff_battle', image: '⚔', title: () => 'You Command a Wing',
-    text: (s) => `${shortName(s.people[s.player.staffPost!.governorId])} gives battle and puts you in command of the left wing. Across the field the enemy horse is massing opposite you.`,
-    valid: (s) => !!s.player.staffPost,
+    id: 'staff_battle', image: '⚔',
+    title: (s) => (s.player.staffPost?.role === 'tribune' ? 'Your Cohorts in the Line' : 'You Command a Wing'),
+    valid: (s) => !!s.player.staffPost && s.world.wars.some((w) => w.province === s.player.staffPost!.province),
+    text: (s) => {
+      const sp = s.player.staffPost!;
+      const g = s.people[sp.governorId];
+      const war = s.world.wars.find((w) => w.province === sp.province)!;
+      const kind = KINDS[enemyKind(war.name)];
+      const mine = sp.role === 'tribune' ? 'two cohorts of the left' : 'the whole left wing';
+      return `${g ? shortName(g) : 'The general'} gives battle against ${war.name}, ${kind.name}, and puts you in command of ${mine}. ${kind.deploy}\n\n${kind.crisis.split('.')[0]}, and it is happening in front of you.`;
+    },
     options: [
-      { label: 'Charge before they do.', hint: (s) => `Martial check ${pct(fx.checkChance(s, 'martial', 8))}`, effect: (s) => {
+      { label: 'Counter-attack before it spreads.', hint: (s) => `Martial check ${pct(staffOdds(s, 9))}: the day turns on you (dignitas +15, the general's favour); otherwise you are carried from the field`, effect: (s) => {
         const g = s.people[s.player.staffPost!.governorId];
-        if (fx.roll(s, fx.checkChance(s, 'martial', 8))) { if (g) addOpinion(g, 10); return fx.join('Your charge breaks their horse and turns the battle.', fx.dignitas(s, 15), fx.improve(s, 'martial'), fx.addTrait(s, 'veteran')); }
-        return fx.join('The charge is thrown back; you are carried from the field.', fx.health(s, -12), fx.dignitas(s, 3));
+        const war = s.world.wars.find((w) => w.province === s.player.staffPost!.province);
+        if (fx.roll(s, staffOdds(s, 9))) { if (g) addOpinion(g, 10, 'You turned the battle for him'); if (war) war.progress += 6; return fx.join('Your counter-attack catches them in the flank, and the line steadies, then goes forward.', fx.dignitas(s, 15), fx.improve(s, 'martial'), fx.addTrait(s, 'veteran'), '(the war +6)'); }
+        return fx.join('The counter-attack is thrown back; you are carried from the field.', fx.health(s, -12), fx.dignitas(s, 3));
       } },
-      { label: 'Hold your ground and wait for orders.', effect: (s) => fx.join('A steady, unremarkable day.', fx.dignitas(s, 3)) },
+      { label: 'Close up and hold, as ordered.', hint: (s) => `Steady: ${pct(staffOdds(s, 6))} your men hold and he notices (dignitas +6); otherwise a hard day, no more`, effect: (s) => {
+        const g = s.people[s.player.staffPost!.governorId];
+        if (fx.roll(s, staffOdds(s, 6))) { if (g) addOpinion(g, 4, 'Your line held'); return fx.join('Your cohorts hold where others give way. The general marks it.', fx.dignitas(s, 6)); }
+        return fx.join('A long, bloody day of holding; nobody will remember it but you.', fx.dignitas(s, 2), fx.stress(s, 4));
+      } },
+      { label: 'Send to the general for orders, and wait.', hint: () => 'Safe; he may think you timid', effect: (s) => { const g = s.people[s.player.staffPost!.governorId]; if (g) addOpinion(g, -3, 'You waited for orders'); return fx.join('By the time the orders come, the crisis has passed without you.', fx.dignitas(s, 1)); } },
     ],
   },
   staff_extortion: {
@@ -625,7 +650,8 @@ function endSiege(s: GameState, sack: boolean): string {
   const war = s.world.wars.find((w) => w.id === cmd.war);
   const town = cmd.campaign!.siege!.town;
   cmd.campaign!.siege = undefined;
-  if (war) war.progress += sack ? 30 : 40;
+  // a fallen stronghold is what lets a war be finished (military.ts monthlyWars)
+  if (war) { war.progress += sack ? 30 : 40; war.stronghold = true; }
   for (const l of ensureRoster(s, cmd)) l.veterans = clamp(l.veterans + 5, 0, 100);
   s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(player(s))} took ${town}.`);
   if (sack) {

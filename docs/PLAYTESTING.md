@@ -1410,3 +1410,53 @@ Courts were the weakest segment in Round 43 (3.8). A trial was one card with thr
 **The exploit, replayed:** prosecuting from age 20 at every chance, with oratory 14 and full preparation, 25 trials now win 15 to 18 times and take dignitas from 0 to 49–74. Conviction odds fall from about 80% to about 40% as the informer's name grows.
 
 **Sim (SIM_N=6):** no crashes; 143 tests pass. Careerist 100% quaestor, 96% praetor, 54% consul at 42, within the target bands. More careerist games end with the house dying out (21%, was 8%): they are men dying in old age without an heir, and with six games per background that is noise.
+
+## Round 46: the military career in depth
+
+War was the joint ninth segment in Round 43 (4.8). The raters' complaints:
+- Every battle was one card with three tactics at near-identical odds (95% each in Asia), always with the same "shallow valley" text.
+- Wars ended in a few months.
+- There was no way to seek a command.
+- The tribune's year was "Serve with the Legions" over and over.
+- For the soldier, "drag a fallen comrade" always won.
+
+Changes:
+
+- **Battles in three scenes** (engine/battle.ts). Every option shows its odds.
+  - **The ground.** Until you have advanced 20 into enemy country, the enemy chooses where to fight. After that your scouts offer two places, or three past 50. You may wait in camp once for better ground (supply −8, loyalty −3).
+  - **The deployment.** Charge, hold the line or a fortified camp. What works depends on the ground and on the enemy's way of war (data/warfare.ts):
+    - a tribal **war-host**: terrible in the first rush; breaks on a camp; deadly in woods
+    - a **cavalry people** (Numidians, Moors): ride down a slow line on the open plain; useless in hills and woods
+    - a **royal army** with a phalanx: unbeatable on level ground; broken by rough ground
+    - **raiders and rebels**: vanish into the hills; finished if caught in the open
+  - **The crisis of the day,** told for that enemy. You choose one of:
+    - the reserve (+7%, heavier losses)
+    - lead them yourself (+14%; 15% you die if the day is lost)
+    - a named legate's flank march (his martial skill decides)
+    - trust the drill (your veterans decide)
+  - The victory and defeat text fits the enemy and the ground.
+  - The odds follow a softer curve, so a strong army still has reason to choose well.
+  - Example: against Numidians, the open plain gives 11–46% across the three tactics, broken hills 42–62%.
+- **Wars take seasons.**
+  - A won battle moves a war 16–32 (it was 25–50).
+  - Your own war stops at 80 until you take one of their strongholds by siege, or their envoys come.
+  - **The envoys** come after two wins at 60 or more. You may grant terms, demand surrender (a martial check: more glory, or they fight on stronger), or send them away.
+  - A great war's chapters come at least four months apart under you (they were two). Its last chapter waits until you have won two battles.
+  - A bot general's war now lasts 7–17 months and takes 5–13 battles (it was often 2–3 months).
+- **Seeking a war** (engine/warCommand.ts). A former praetor or consul in Rome may, once a year:
+  - **Ask the Senate for a War.** Influence −20. The odds come from Optimate standing, dignitas and influence; a sitting consul has the best claim.
+  - **Have a Tribune Give You a War.** 30,000 denarii and influence −15. The odds come from popularity and the Populares. You get a two-year command; Optimates −10.
+  - **Lay Down Your Command** is open to any governor: come home to stand for office. Leaving a war unfinished costs dignitas −10.
+- **The staff officer's battle.**
+  - A tribune or legate in a war province sees at least one battle every summer (it was 12% a month).
+  - The scene names the enemy and the crisis in front of you. You can counter-attack, hold as ordered, or wait for orders.
+- **The peacetime tribune.** Serve with the Legions brings a duty now and then, never the same one twice running:
+  - the levy (choose fairly, take a bribe, or pick the strongest)
+  - a sentry asleep on watch (the fustuarium, mercy, or flogging)
+  - building a road
+  - two centurions quarrelling
+  - an ambush only when Rome is at war
+- **The soldier.** Dragging a fallen comrade is now a harder check (martial 8), the bond gain shrinks as the bond grows, and the civic crown is rare (8%, 2% for a second).
+- The guide has a War section.
+
+**Checks:** 149 tests pass, and the sim (SIM_N=6) runs with no crashes. Careerist 100% quaestor, 92% praetor, 58% consul at 43. Warlord bots triumph about half as often (0.7 a game, was 1.4) because wars take longer. Tuning is on hold. The three scenes were walked through in the built page: hidden options stay hidden, and every option shows its odds.

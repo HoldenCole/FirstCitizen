@@ -205,6 +205,10 @@ function after(s: GameState, c: Record<string, string | number>, sol: Soldier, o
 export type FightKind = 'hold' | 'forward' | 'comrade' | 'lead';
 
 /** One fight, resolved. Used by the detailed fight event and by brief (stance) mode alike. */
+/** Going back for a fallen man: harder than holding the line, and it takes you out of it. */
+const comradeOdds = (s: GameState) => fx.checkChance(s, 'martial', 8);
+const comradeBond = (bond: number) => Math.max(3, 10 - Math.floor(bond / 10));
+
 export function doFight(s: GameState, c: Record<string, string | number>, kind: FightKind): string {
   const sol = s.player.soldier!;
   const renown0 = sol.renown;
@@ -235,11 +239,13 @@ export function doFight(s: GameState, c: Record<string, string | number>, kind: 
       parts.push(`The press closes around you. ${noticed(s, sol, 1, 0)}`, wound(s, 10, 22));
     }
   } else if (kind === 'comrade') {
-    ok = fx.roll(s, fx.checkChance(s, 'martial', 6));
+    ok = fx.roll(s, comradeOdds(s));
     if (ok) {
-      sol.bond = clamp(sol.bond + 10, 0, 100);
-      parts.push(`You get him out alive. ${noticed(s, sol, 3, 2)}, bond with your tentmates +10`);
-      if (chance(s, 0.2)) parts.push(fx.decorate(s, 'civica', 'for saving a citizen\'s life in battle'));
+      // the tentmates' bond grows less the closer it already is; the civic crown is rare, and rarer for a man who has one
+      const gain = comradeBond(sol.bond);
+      sol.bond = clamp(sol.bond + gain, 0, 100);
+      parts.push(`You get him out alive. ${noticed(s, sol, 2, 1)}, bond with your tentmates +${gain}`);
+      if (chance(s, (s.player.decorations ?? []).includes('civica') ? 0.02 : 0.08)) parts.push(fx.decorate(s, 'civica', 'for saving a citizen\'s life in battle'));
     } else {
       parts.push('You reach him too late.', wound(s, 6, 14));
     }
@@ -301,7 +307,7 @@ const fight: EventDef = {
     },
     {
       label: 'Drag a fallen comrade out of the press.',
-      hint: (s) => `Success ${pct(fx.checkChance(s, 'martial', 6))}: your tentmates' bond, and perhaps the civic crown; a wound if it goes wrong`,
+      hint: (s) => `Success ${pct(comradeOdds(s))}: your tentmates' bond +${comradeBond(s.player.soldier?.bond ?? 0)}, and rarely the civic crown; a wound if it goes wrong`,
       effect: (s, c) => doFight(s, c, 'comrade'),
     },
     {
