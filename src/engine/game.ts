@@ -66,6 +66,7 @@ import './divinatio';
 import './oldFriend';
 import './athens';
 import './hands';
+import './rebate';
 import './imagines';
 import './embassy';
 import './friendRace';
