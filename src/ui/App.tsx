@@ -26,6 +26,7 @@ import { MONTHS } from '../data/world';
 import { ARCS } from '../engine/arcs';
 import { RANKS } from '../data/offices';
 import { Modal, Portrait, Marked, EventText } from './common';
+import { vignetteFor } from './vignettes';
 import { Actions, Annals, Career, Chronicle, Estates, Overview, SideLog } from './panels';
 import { Senate } from './senate';
 import { Gods } from './gods';
@@ -142,6 +143,7 @@ function NewGame({ onBack }: { onBack?: () => void }) {
       <div class="title-card">
         <h1>FIRST CITIZEN</h1>
         <div class="sub">{sc.tagline}</div>
+        <TitleVignette id={sc.id} year={sc.year} />
         <h2>When</h2>
         <div class="scenarios">
           {SCENARIOS.map((x) => (
@@ -369,10 +371,21 @@ function castOf(s: GameState, ctx: Record<string, string | number>): Person[] {
   return out.slice(0, 3);
 }
 
+/** The emblem of each starting age, carved: Hannibal's war, the Gracchi's grain, the allies' shields, Catiline's dagger, the contested crown of AD 68, Trajan's eagles, the altar of Decius' certificates, Diocletian's edict, and Constantine's labarum. */
+const SCEN_EMBLEM: Record<string, string> = { hannibal: '⚔', gracchi: '🌾', social: '🛡', catiline: '🗡', nero: '👑', trajan: '🦅', decius: '🔥', diocletian: '📜', constantine: '🦅' };
+function TitleVignette({ id, year }: { id: string; year: number }) {
+  const art = vignetteFor(SCEN_EMBLEM[id] ?? '🏛', year);
+  return art ? <div class="title-vignette" aria-hidden="true" dangerouslySetInnerHTML={{ __html: art }} /> : null;
+}
+
 /** A framed band of portraits for the people in the scene; the old glyph if there is nobody to show. */
 function CastStrip({ s, glyph, ctx }: { s: GameState; glyph: string; ctx: Record<string, string | number> }) {
   const cast = castOf(s, ctx);
-  if (!cast.length) return <div class="glyph">{glyph}</div>;
+  if (!cast.length) {
+    // nobody to show: a carved relief of the scene's emblem, or the plain glyph where none is drawn
+    const art = vignetteFor(glyph, s.year);
+    return art ? <div class="vignette" aria-hidden="true" dangerouslySetInnerHTML={{ __html: art }} /> : <div class="glyph">{glyph}</div>;
+  }
   return (
     <div class="cast-strip">
       <span class="cast-glyph">{glyph}</span>

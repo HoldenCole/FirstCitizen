@@ -182,6 +182,7 @@ import './follis';
 import './episcopus';
 import './provinciaVerdict';
 import './virgoSacra';
+import './persecutorum';
 import './imperator';
 import './embassy';
 import './friendRace';
