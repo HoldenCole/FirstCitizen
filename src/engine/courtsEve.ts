@@ -35,6 +35,7 @@ export function courtsEveMonthly(s: GameState): void {
   if (friend && t.playerRole === 'defendant' && chance(s, 0.4)) { s.pending.push({ eventId: 'trial_friend', ctx: { pid: friend.p.id, why: friend.why } }); return; }
   const kinds = ['trial_witness', 'trial_jury'];
   if (t.charge !== 'civil') kinds.push('trial_terms');
+  if (t.charge !== 'civil' && t.playerRole === 'defendant') kinds.push('trial_slaves');
   s.pending.push({ eventId: pick(s, kinds), ctx: { witness: freshName(s) } });
 }
 
@@ -52,6 +53,8 @@ const lower = (r: string) => r.charAt(0).toLowerCase() + r.slice(1);
 const amendCost = (s: GameState) => Math.round(Math.max(5_000, s.player.money * 0.05) / 500) * 500;
 const silenceCost = (s: GameState) => Math.round(amendCost(s) * 0.6 / 500) * 500;
 export const SILENCE_RISK = 0.25;
+export const MANUMIT = 3000;
+export const BREAKS = 0.35;
 const voice = (s: GameState, c: Record<string, unknown>, side: 'for' | 'against') => { const t = s.player.trial!; (t.voices ??= []).push({ id: String(c.pid), side }); };
 const discreditOdds = (s: GameState) => fx.checkChance(s, 'intrigue', 8);
 
@@ -125,6 +128,21 @@ const EV: Record<string, EventDef> = {
       { label: 'Refuse, and let it be known you refused.', hint: () => 'The jurors hear of it: your chance at trial +3%; your opponent’s opinion −10',
         effect: (s) => { const o = opp(s); if (o) addOpinion(o, -10, 'You refused his terms and told the Forum'); return fx.join('You repeat the offer, loudly, in the Forum', edge(s, 0.03), o ? `${shortName(o)}'s opinion −10` : ''); } },
       { label: 'Refuse quietly.', hint: () => 'Nothing changes', effect: () => 'You send the man away. The trial will go ahead' },
+    ],
+  },
+  // A slave could testify against his master only under torture, and the prosecution could demand it; a master who
+  // would not hand them over looked guilty. Milo freed the slaves who had been with him at Bovillae, so that no one
+  // could put them to the question: as freedmen, they were beyond it (Cicero, pro Milone 57).
+  trial_slaves: {
+    id: 'trial_slaves', image: '⛓', title: () => 'The Prosecution Demands Your Slaves', valid,
+    text: (s) => `${shortName(opp(s))} has asked the praetor for the slaves of your household who were with you at the time, to be questioned under torture, as the law allows. What a slave says on the rack is evidence, the jurists say, because he cannot be lying for his master. What he says to make it stop is another matter. Your chance now: ${pct(trialChance(s, 'self'))}.`,
+    options: [
+      { label: 'Free them first, so that no one can put them to the question.', hint: () => `−${MANUMIT.toLocaleString()} (the manumission tax, and their peculium); your chance +4%; dignitas −2 (everyone asks why you were afraid of what they would say)`,
+        blocked: (s) => (s.player.money < MANUMIT ? 'Not enough money' : null),
+        effect: (s) => fx.join('You stand them before the praetor and touch each with the rod. As freedmen they cannot be tortured. The prosecutor tells the jury what that means.', fx.money(s, -MANUMIT), edge(s, 0.04), fx.dignitas(s, -2)) },
+      { label: 'Hand them over: they have nothing to hide.', hint: () => `${pct(1 - BREAKS)} they say nothing against you, and that is strong evidence for you (your chance +6%); ${pct(BREAKS)} one of them says what the torturer wants (your chance −10%)`,
+        effect: (s) => (chance(s, BREAKS) ? fx.join('On the second day your steward\'s boy screams out whatever he thinks they want to hear. The prosecution writes it all down.', edge(s, -0.1)) : fx.join('They say the same thing on the rack that they said at home, and the jurors notice.', edge(s, 0.06))) },
+      { label: 'Refuse: no Roman hands his household to the torturer.', hint: () => 'Your chance −5% (the jury takes refusal as a confession)', effect: (s) => fx.join('You refuse. The prosecutor turns to the jury and says nothing at all, for a long time.', edge(s, -0.05)) },
     ],
   },
   trial_jury: {

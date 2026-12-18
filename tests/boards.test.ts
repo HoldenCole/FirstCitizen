@@ -38,7 +38,7 @@ it('a year on the board: its own action, a hard case, and a name at the end', ()
     performAction(s, b.action);
     let sawCase = false;
     for (let m = 0; m < 13 && !s.gameOver; m++) {
-      for (let k = 0; k < 20 && s.pending.length; k++) { if (s.pending[0].eventId === b.event) sawCase = true; resolveEvent(s, 0); }
+      for (let k = 0; k < 20 && s.pending.length; k++) { if (s.pending[0].eventId === b.event) sawCase = true; const pe = s.pending[0]; const i = EVENTS[pe.eventId].options.findIndex((o) => !o.blocked?.(s, pe.ctx)); resolveEvent(s, Math.max(0, i)); }
       endMonth(s);
     }
     expect(sawCase).toBe(true);
