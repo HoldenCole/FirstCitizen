@@ -62,3 +62,16 @@ export function inheritDynast(s: GameState): string {
   s.flags.dynastLedger = Math.trunc(ledger(s) / 2);
   return `${shortName(d)} writes to the heir as "the son of my old friend": the account passes at half (${ledger(s) > 0 ? `he owes ${ledger(s)}` : ledger(s) < 0 ? `the house owes ${-ledger(s)}` : 'even'}).`;
 }
+
+/** A rival house that has attached itself to a great man of its own (not yours). */
+export function rivalDynast(s: GameState): { fam: string; man: Person } | undefined {
+  const man = s.people[s.sflags.rivalDynastOf ?? ''];
+  const f = s.families[s.sflags.rivalDynastFam ?? ''];
+  if (!man?.alive || man.exiled || !f || s.era === 'principate' || man.id === myDynast(s)?.id) return undefined;
+  return { fam: f.nomen, man };
+}
+/** The vote-tally line for a rival house's great man. */
+export function rivalDynastPart(s: GameState): [string, number] | undefined {
+  const r = rivalDynast(s);
+  return r ? [`${shortName(r.man)}'s men canvass for the ${r.fam}`, -2] : undefined;
+}

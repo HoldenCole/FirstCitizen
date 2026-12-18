@@ -46,3 +46,14 @@ it('the great man keeps the heir at half the account', async () => {
   expect(inheritDynast(s)).toContain('half');
   expect(ledger(s)).toBe(2);
 });
+
+it('a rival house with its own great man canvasses against you, unless you share him', async () => {
+  const { rivalDynastPart } = await import('../src/engine/dynastState');
+  const s = createNewGame({ praenomen: 'Gaius', nomen: 'Plinius', background: 'nobilis', seed: 336, scenario: 'social' });
+  const g = Object.values(s.people).find((p) => p.alive && p.familyId !== s.playerFamilyId)!;
+  const fam = Object.values(s.families).find((f) => f.id !== s.playerFamilyId)!;
+  g.exiled = false; s.sflags.rivalDynastOf = g.id; s.sflags.rivalDynastFam = fam.id; s.era = 'republic';
+  expect(rivalDynastPart(s)?.[1]).toBe(-2);
+  s.sflags.dynastOf = g.id;
+  expect(rivalDynastPart(s)).toBeUndefined();
+});
