@@ -2499,3 +2499,13 @@ Consultant review 9's first feature.
   - flog the ringleaders: loyalty −5, but no mutiny for a year.
 - **The mutiny itself:** a new option, the Vesontio speech: "I will march with one legion alone." On a successful oratory check loyalty rises to at least 60 and dignitas +4; if they jeer you down, loyalty −10 and stress +10.
 - **Decimation:** its hint now states its numbers, and it costs popularity −3.
+
+## Round 134: friend of Caesar (Endgame, Empire)
+Consultant review 9's Amicus Caesaris. Under the Principate, once Caesar takes you among his friends (court_post), his favour becomes scenes instead of a number:
+- **The morning salutation:** climb the Palatine and wait (opinion +4), tip the freedman with the list (opinion +8, dignitas −2), send your son (he is seen at court), or stay in bed (opinion −6).
+- **A question at dinner:** his poem, a condemned senator, an omen. You can flatter, answer honestly with an oratory check (+10 or −15), or change the subject.
+- **The informer (delator):** a senator who hates you lays a charge of maiestas. Answer him in the Senate (oratory: he is disgraced, or Caesar cools), appeal to Caesar (odds by his opinion; the informer goes to an island), or buy him off. The monthly chance is 0.5–4%, rising as Caesar cools.
+- **Renuntiatio amicitiae:** when his opinion falls below −10, his letter renounces you. Plead at his door (odds shown; forgiven but humbled, or exiled), withdraw to your villa (no longer a friend, influence halved), or open your veins before the verdict. Your heir keeps the whole estate, minus only the funeral, and the house gains prestige +10.
+- **A new reign:** when Caesar dies, his successor counts the old friends. Retire gracefully, court him with a gift (odds shown), or stand on the old friendship.
+- **Tests:** tests/amicus.test.ts (3). The full non-sim suite passes, 263/263.
+
