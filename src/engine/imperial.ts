@@ -8,18 +8,16 @@
 //   the grain, Egypt and the Praetorian Guard.
 // Each post pays a salary, has duties that build merit, and brings crises. Merit decides how the
 // Princeps remembers you when the post ends.
-import type { GameState } from './types';
+import type { GameState, StatKey } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { chance, clamp, pick, rand } from './rng';
-import { addOpinion, age, hasHeld, log, player, sgn, shortName, stat, vary } from './util';
+import { addOpinion, age, hasHeld, log, player, sgn, shortName, stat, STAT_NAMES, vary } from './util';
 import { absMonth } from './courts';
 import { giveCommand } from './military';
 import { beginCivilWar } from './era';
 import { PROVINCES, isRomanIn } from '../data/world';
 import * as fx from './effects';
-/** A line chosen for this month without drawing on the RNG: event text is rendered again and again. */
-const stableLine = <T,>(s: { stats: { monthsPlayed: number } }, xs: T[]): T => xs[s.stats.monthsPlayed % xs.length];
 
 type Track = 'senatorial' | 'equestrian';
 type Kind = 'military' | 'fiscal' | 'city' | 'egypt';
@@ -29,6 +27,8 @@ export interface PostDef {
 }
 
 const held = (s: GameState, id: string) => (s.player.postsHeld ?? []).includes(id);
+/** how many terms you have served in a post: the junior posts were not given to the same man again and again */
+export const timesHeld = (s: GameState, id: string) => (s.player.postsHeld ?? []).filter((x) => x === id).length;
 const senator = (s: GameState) => player(s).senator;
 /** a knight's career is for equestrian families, not the sons of senatorial houses (prestige 40+) */
 const knight = (s: GameState) => !!s.flags.equestrian && !player(s).senator && s.families[s.playerFamilyId].prestige < 40;
@@ -77,6 +77,14 @@ export const POSTS: PostDef[] = [
     desc: 'Commander of the Guard, the Princeps\' right hand, judge of appeals. The most powerful man in Rome who is not the Princeps, and often the most dangerous.',
     needs: (s) => (!knight(s) ? 'For knights.' : !held(s, 'praef_aegypti') && !held(s, 'praef_annonae') ? 'After Egypt or the grain.' : null) },
 ];
+/** Terms a man may serve in one post: two (a procurator stewards up to four provinces in turn). Without a limit the
+ *  Princeps offered the same post again each time it ended, and a man kept one road for forty years. */
+const MAX_TERMS: Record<string, number> = { procurator: 4 };
+export const maxTerms = (id: string) => MAX_TERMS[id] ?? 2;
+for (const p of POSTS) {
+  const needs = p.needs;
+  p.needs = (s) => needs(s) ?? (timesHeld(s, p.id) >= maxTerms(p.id) ? `You have served ${maxTerms(p.id) === 2 ? 'two terms' : `${maxTerms(p.id)} terms`} in this post already; the Princeps has other men to reward.` : null);
+}
 export const POST_BY_ID: Record<string, PostDef> = Object.fromEntries(POSTS.map((p) => [p.id, p]));
 
 /** Senatorial provinces are governed by proconsuls chosen by lot; the rest belong to the Princeps. */
@@ -164,10 +172,12 @@ export function imperialMonthly(s: GameState): void {
   }
   if (post) {
     post.merit = clamp(post.merit - 0.6, 0, 100);
-    const def = POST_BY_ID[post.id];
-    if (absMonth(s) >= post.until) { s.pending.push({ eventId: 'post_ends', ctx: { id: post.id } }); return; }
+    if (absMonth(s) >= post.until) {
+      if (!s.pending.some((e) => e.eventId === 'post_ends')) s.pending.push({ eventId: 'post_ends', ctx: { id: post.id, v: fresh(s, 'postEnds', [0, 1, 2, 3, 4, 5, 6, 7, 8], 2) } });
+      return;
+    }
     if (post.merit < 15 && pr && chance(s, 0.1)) { s.pending.push({ eventId: 'post_recalled', ctx: { id: post.id } }); return; }
-    if (chance(s, 0.1) && !s.pending.some((e) => e.eventId.startsWith('post_'))) s.pending.push({ eventId: `post_${def.kind}`, ctx: { id: post.id } });
+    queuePostScene(s, post.id);
     return;
   }
   if (!pr || busy(s) || s.gameOver) return;
@@ -207,6 +217,471 @@ const DUTY: Record<string, string[]> = {
   egypt: ['You sail up the Nile to inspect the dykes before the flood.', 'The grain fleet sails for Ostia on time, which is all Rome asks of you.', 'Riots between Greeks and Jews in Alexandria take a week to quiet.', 'You hear petitions in the great hall at Alexandria, in Greek, all day.'],
 };
 
+// ————————————————— Scenes at a post —————————————————
+// Each kind of post has its own troubles, and each trouble its own three answers: a bribe is answered with a
+// bribe's choices, a fire with a fire's. Which trouble comes up is rolled when the scene is queued (ctx.sit, plus
+// ctx.n for names and places), never one of the last few at the same kind of desk, and scenes come at most
+// once in POST_SCENE_GAP months.
+
+/** Months between two scenes at a post (post_military, post_fiscal, post_city, post_egypt). */
+export const POST_SCENE_GAP = 12;
+const POST_SCENE_CHANCE = 0.08;
+
+type Ctx = Record<string, string | number>;
+/** What an answer does: merit at the post, the usual stats, the Princeps' opinion, Rome's grain. */
+interface Delta { money?: number; merit?: number; dignitas?: number; popularity?: number; clients?: number; influence?: number; opinion?: number; grain?: number; stress?: number; health?: number }
+/** A sure answer (d); a test of a stat (k: win or lose); or a sure gain (d) with a chance (p) of a cost (risk). */
+export interface Answer { label: string; d?: Delta; k?: StatKey; win?: Delta; lose?: Delta; p?: number; risk?: Delta; riskText?: string; note?: string }
+export interface Situation { id: string; title: string; posts?: string[]; text: (s: GameState, c: Ctx) => string; answers: [Answer, Answer, Answer] }
+
+const at = <T,>(xs: readonly T[], i: unknown): T => xs[Math.abs(Math.trunc(Number(i) || 0)) % xs.length];
+const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+/** the emperor's household: the Palatine, until the tetrarchs moved the court about the Empire */
+const court = (s: GameState) => (s.year >= 284 ? 'the court' : 'the Palatine');
+const fill = (s: GameState, x: string) => x.replace(/\{court\}/g, court(s));
+const prName = (s: GameState) => { const pr = reigning(s); return pr ? shortName(pr) : 'the Princeps'; };
+
+const D_ORDER = ['money', 'merit', 'dignitas', 'popularity', 'clients', 'influence', 'opinion', 'grain', 'stress', 'health'] as const;
+const D_NAME: Record<keyof Delta, string> = { money: 'denarii', merit: 'merit', dignitas: 'dignitas', popularity: 'popularity', clients: 'clients', influence: 'influence', opinion: 'the Princeps\' opinion', grain: 'grain in Rome', stress: 'stress', health: 'health' };
+/** "+3,000 denarii, merit +8, clients +4": the numbers an answer applies, in the order they are applied */
+export function describeDelta(d: Delta): string {
+  return D_ORDER.filter((k) => d[k]).map((k) => (k === 'money' ? `${d.money! > 0 ? '+' : '−'}${Math.abs(d.money!).toLocaleString()} denarii` : `${D_NAME[k]} ${sgn(d[k]!)}`)).join(', ');
+}
+function applyDelta(s: GameState, d: Delta): string {
+  const parts: string[] = [];
+  if (d.money) parts.push(fx.money(s, d.money));
+  if (d.merit) parts.push(merit(s, d.merit));
+  if (d.dignitas) parts.push(fx.dignitas(s, d.dignitas));
+  if (d.popularity) parts.push(fx.popularity(s, d.popularity));
+  if (d.clients) parts.push(fx.clients(s, d.clients));
+  if (d.influence) parts.push(fx.influence(s, d.influence));
+  const pr = reigning(s);
+  if (d.opinion && pr) { addOpinion(pr, d.opinion); parts.push(`${shortName(pr)}'s opinion ${sgn(d.opinion)}`); }
+  if (d.grain) { s.world.grain = clamp(s.world.grain + d.grain, 0, 100); parts.push(`Grain ${sgn(d.grain)}`); }
+  if (d.stress) parts.push(fx.stress(s, d.stress));
+  if (d.health) parts.push(fx.health(s, d.health));
+  return fx.join(...parts);
+}
+/** the odds of a test at a post: 50% and 3% a point of the stat, between 30% and 90% */
+const sceneOdds = (s: GameState, k: StatKey) => clamp(0.5 + stat(player(s), k) * 0.03, 0.3, 0.9);
+export function answerHint(s: GameState, a: Answer): string {
+  if (a.k) return `${STAT_NAMES[a.k]} ${Math.round(sceneOdds(s, a.k) * 100)}%: ${describeDelta(a.win ?? {})}; otherwise ${describeDelta(a.lose ?? {})}`;
+  const base = cap(describeDelta(a.d ?? {})) + (a.note ? ` (${a.note})` : '');
+  return a.p ? `${base}; ${Math.round(a.p * 100)}%: ${fill(s, a.riskText ?? 'it goes wrong')} (${describeDelta(a.risk ?? {})})` : base;
+}
+function answerBlocked(s: GameState, a: Answer): string | null {
+  const cost = -(a.d?.money ?? 0);
+  return cost > 0 && s.player.money < cost ? `You don't have ${cost.toLocaleString()} denarii.` : null;
+}
+function runAnswer(s: GameState, a: Answer): string {
+  if (a.k) return rand(s) < sceneOdds(s, a.k) ? fx.join('It goes your way.', applyDelta(s, a.win ?? {})) : fx.join('It goes badly.', applyDelta(s, a.lose ?? {}));
+  const parts = [applyDelta(s, a.d ?? {})];
+  if (a.p && rand(s) < a.p) { const r = applyDelta(s, a.risk ?? {}); if (r) parts.push(`${cap(fill(s, a.riskText ?? 'it goes wrong'))}: ${r}`); }
+  return fx.join(...parts) || 'It is done.';
+}
+
+const ROADS: { name: string; towns: string[] }[] = [
+  { name: 'the Via Appia', towns: ['Tarracina', 'Fundi', 'Capua', 'Beneventum', 'Venusia'] },
+  { name: 'the Via Flaminia', towns: ['Narnia', 'Spoletium', 'Fanum Fortunae', 'Ocriculum', 'Forum Flaminii'] },
+  { name: 'the Via Aemilia', towns: ['Bononia', 'Mutina', 'Parma', 'Placentia', 'Faventia'] },
+  { name: 'the Via Latina', towns: ['Anagnia', 'Ferentinum', 'Fabrateria', 'Aquinum', 'Casinum'] },
+  { name: 'the Via Salaria', towns: ['Reate', 'Asculum', 'Eretum', 'Interocrea', 'Truentum'] },
+  { name: 'the Via Valeria', towns: ['Tibur', 'Carsioli', 'Alba Fucens', 'Corfinium', 'Marruvium'] },
+  { name: 'the Via Aurelia', towns: ['Alsium', 'Centumcellae', 'Cosa', 'Pisae', 'Luna'] },
+  { name: 'the Via Cassia', towns: ['Sutrium', 'Volsinii', 'Clusium', 'Arretium', 'Florentia'] },
+];
+/** the road a curator keeps, fixed for his term (by the month he took it up) */
+const roadOf = (s: GameState) => at(ROADS, s.player.post?.since ?? 0);
+const PROV_TOWNS: Record<string, string[]> = {
+  pannonia: ['Carnuntum', 'Savaria', 'Siscia', 'Poetovio', 'Emona'],
+  britannia: ['Londinium', 'Camulodunum', 'Verulamium', 'Eboracum', 'Lindum'],
+  syria: ['Antioch', 'Apamea', 'Damascus', 'Berytus', 'Emesa'],
+  hispania_citerior: ['Tarraco', 'Carthago Nova', 'Caesaraugusta', 'Clunia', 'Asturica'],
+  dacia: ['Sarmizegetusa', 'Apulum', 'Napoca', 'Porolissum', 'Drobeta'],
+  aegyptus: ['Oxyrhynchus', 'Hermopolis', 'Arsinoe', 'Thebes', 'Syene'],
+};
+/** a town where the post is: on the curator's road, in the procurator's province, or near Rome */
+function townOf(s: GameState, c: Ctx): string {
+  const post = s.player.post;
+  if (post?.id === 'curator_viarum') return at(roadOf(s).towns, c.n);
+  if (post?.province) return PROV_TOWNS[post.province] ? at(PROV_TOWNS[post.province], c.n) : `a town in ${provOf(s)}`;
+  return at(['Ostia', 'Tibur', 'Praeneste', 'Aricia', 'Lanuvium'], c.n);
+}
+/** where the post is held, for the scenes: the fleet lies at Misenum */
+const placeOf = (s: GameState) => (s.player.post?.id === 'praef_classis' ? 'Misenum' : provOf(s));
+/** the aqueducts that stand in a given year (the Claudia and the Anio Novus were finished in AD 52) */
+const AQUEDUCTS: [string, number][] = [['Aqua Appia', -312], ['Aqua Marcia', -144], ['Aqua Julia', -33], ['Aqua Virgo', -19], ['Aqua Claudia', 52], ['Anio Novus', 52], ['Aqua Traiana', 109]];
+const aqueduct = (s: GameState, i: unknown) => at(AQUEDUCTS.filter(([, y]) => y <= s.year).map(([n]) => n), i);
+const CONTRACTORS = ['Lucius Cominius', 'Gaius Vibius', 'Quintus Fufius', 'Marcus Sittius', 'Gnaeus Lollius', 'Publius Annius'];
+const FREEDMEN = ['Felix', 'Hermes', 'Phoebus', 'Euhodus', 'Epaphras', 'Abascantus', 'Zosimus'];
+const bribe = (label: string, sum: number, m: number, p = 0.25, op = -15, riskText = 'it reaches the Princeps'): Answer => ({ label, d: { money: sum, merit: -m }, p, risk: { opinion: op }, riskText });
+const LAND = ['trib_lat', 'leg_legionis', 'praef_coh', 'trib_ang', 'praef_alae'];
+
+const FISCAL: Situation[] = [
+  { id: 'contractor', title: 'A Contractor\'s Offer',
+    text: (s, c) => `${at(CONTRACTORS, c.n)}, who has bid for ${s.player.post?.id === 'curator_viarum' ? `the resurfacing of twenty miles of ${roadOf(s).name}` : `the lease of the imperial quarries in ${provOf(s)}`}, offers you a tenth of the contract if he gets it. His is not the lowest bid.`,
+    answers: [
+      { label: 'Award it to the lowest bid.', d: { merit: 10, dignitas: 2 } },
+      bribe('Take his tenth.', 8000, 6),
+      { label: 'Bar him from public contracts, and let it be known why.', d: { merit: 6, dignitas: 4, influence: -3 }, note: 'his friends among the knights remember' },
+    ] },
+  { id: 'predecessor', title: 'Your Predecessor\'s Books',
+    text: () => 'The books of your predecessor do not add up: ten thousand denarii have gone somewhere between the receipts and the treasury. He was, and is, a friend of the Princeps.',
+    answers: [
+      { label: 'Report it all to {court}.', d: { merit: 10, opinion: -5 }, note: 'you embarrass his friend' },
+      { label: 'Cover the gap quietly from next year\'s revenue.', d: { merit: -3, opinion: 4 } },
+      { label: 'Write to your predecessor and invite him to repay it.', k: 'intrigue', win: { merit: 8, influence: 3 }, lose: { merit: -2, stress: 5 } },
+    ] },
+  { id: 'arrears', title: 'A Town in Arrears',
+    text: (s, c) => `The council of ${townOf(s, c)} begs to have its arrears forgiven: the harvest failed, and half the town is living on acorns.`,
+    answers: [
+      { label: 'Collect in full: the law is the law.', d: { merit: 8, stress: 2 } },
+      { label: 'Forgive the arrears, and answer for it to {court}.', d: { merit: -3, dignitas: 2, clients: 8 } },
+      { label: 'Spread the debt over five years.', d: { merit: 4, clients: 3, stress: 2 } },
+    ] },
+  { id: 'freedman', title: 'A Freedman of the Household',
+    text: (_s, c) => `${at(FREEDMEN, Number(c.n) >> 2)}, a freedman of the Princeps' household, asks you to overlook certain irregularities on an imperial estate he manages. He mentions, in passing, how often he sees his master.`,
+    answers: [
+      { label: 'Write it all down and send it to Rome.', d: { merit: 10, influence: -4 }, note: 'the freedmen of the household have long memories' },
+      bribe('Overlook it, for a consideration.', 6000, 5, 0.2),
+      { label: 'Overlook it, and make a friend at court.', d: { merit: -4, influence: 6 } },
+    ] },
+  { id: 'oxen', title: 'The Plough Oxen', posts: ['procurator'],
+    text: (s, c) => `The tax collectors have seized the plough oxen of a village near ${townOf(s, c)} for arrears. The headman has walked three days to stand in your hall, and says that without oxen there will be no harvest to tax next year.`,
+    answers: [
+      { label: 'Give back the oxen and fine the collectors.', d: { merit: -2, dignitas: 3, clients: 5 } },
+      { label: 'Let the collectors keep them: the arrears are owed.', d: { merit: 6, stress: 3 } },
+      { label: 'Pay the arrears from your own purse.', d: { money: -2000, merit: 4, clients: 8 } },
+    ] },
+  { id: 'tenants', title: 'The Tenants\' Petition', posts: ['procurator'],
+    text: () => 'The tenants of an imperial estate complain that the head lessee makes them work six days a year on his land, not the two the law allows, and has had those who complained beaten. They have sent their petition to you, and a copy to the Princeps.',
+    answers: [
+      { label: 'Uphold the law: two days, no more.', d: { merit: 6, clients: 6, influence: -3 }, note: 'the lessee has friends' },
+      { label: 'Side with the lessee: he pays the rents on time.', d: { merit: 4 }, p: 0.3, risk: { opinion: -10 }, riskText: 'the Princeps reads their copy' },
+      { label: 'Leave it to the Princeps, since he has the copy.', d: { merit: -2, opinion: 3 } },
+    ] },
+  { id: 'silver', title: 'The Light Cart', posts: ['procurator'],
+    text: (s) => `A cart of the tax silver of ${provOf(s)} has reached your strongroom light by a fifth. The escort swear that bandits fell on them in the hills; not one of them has a scratch.`,
+    answers: [
+      { label: 'Have the escort searched and questioned.', d: { merit: 8, stress: 3 } },
+      { label: 'Make up the shortfall from your own purse.', d: { money: -4000, merit: 6 } },
+      { label: 'Report the loss as the work of bandits.', d: { merit: -4 } },
+    ] },
+  { id: 'landowner', title: 'A Consular Who Will Not Pay', posts: ['curator_viarum'],
+    text: (s, c) => `By ancient custom the estates along ${roadOf(s).name} pay for its upkeep. A former consul with a villa near ${townOf(s, c)} refuses his share, and dares you to make him.`,
+    answers: [
+      { label: 'Make him pay, consular or not.', d: { merit: 10, influence: -5 }, note: 'he has friends in the Senate' },
+      { label: 'Let it go, and pay the masons from the road fund.', d: { merit: -4, influence: 3 } },
+      { label: 'Shame him in the Senate.', k: 'oratory', win: { merit: 8, dignitas: 4 }, lose: { influence: -3, stress: 5 } },
+    ] },
+  { id: 'bridge', title: 'The Cracked Bridge', posts: ['curator_viarum'],
+    text: (s, c) => `The new stone bridge on ${roadOf(s).name} near ${townOf(s, c)} has cracked within a year of its dedication. The contractor, ${at(CONTRACTORS, Number(c.n) >> 1)}, swears the masonry is sound and the river is to blame.`,
+    answers: [
+      { label: 'Have it pulled down and rebuilt at his cost.', d: { merit: 8, stress: 3 } },
+      { label: 'Inspect the foundations yourself.', k: 'stewardship', win: { merit: 12, dignitas: 3 }, lose: { merit: -2, stress: 4 } },
+      { label: 'Prop it up and say nothing.', d: { merit: -2 }, p: 0.3, risk: { merit: -8, dignitas: -5 }, riskText: 'it falls in the spring flood' },
+    ] },
+  { id: 'milestones', title: 'The Milestones', posts: ['curator_viarum'],
+    text: (s) => `The towns along ${roadOf(s).name} want new milestones cut with the Princeps' name in letters a foot high, and yours beneath it, and they want you to pay for the stone.`,
+    answers: [
+      { label: 'Pay for the stone: his name deserves it.', d: { money: -3000, merit: 4, opinion: 3 } },
+      { label: 'Let the towns pay, and cut only his name.', d: { merit: 3 } },
+      { label: 'Let the towns pay, and cut both names.', d: { merit: 2, dignitas: 3 }, p: 0.2, risk: { opinion: -5 }, riskText: 'someone at {court} finds your letters too large' },
+    ] },
+];
+
+const MILITARY: Situation[] = [
+  { id: 'pay', title: 'Four Months Unpaid',
+    text: (s) => `${s.player.post?.id === 'praef_classis' ? 'The rowers of the fleet' : 'The men'} have not been paid for four months: the pay chests are ${s.player.post?.province ? `somewhere on the road from Rome to ${provOf(s)}` : 'stuck in some office in Rome'}. This morning they refused to drill.`,
+    answers: [
+      { label: 'Pay them from your own purse until the chests come.', d: { money: -3000, merit: 8, clients: 4 } },
+      { label: 'Face them down on the parade ground.', k: 'martial', win: { merit: 10, dignitas: 3 }, lose: { merit: -6, stress: 6 } },
+      { label: 'Write to {court} for the pay chests, and wait.', d: { merit: -4 } },
+    ] },
+  { id: 'quartermaster', title: 'The Quartermaster\'s Stores',
+    text: () => 'The stores are short: a thousand pairs of boots, two hundred cloaks and half the winter\'s grain have been sold to traders by the quartermaster, who has a house in town he could never have bought on his pay.',
+    answers: [
+      { label: 'Flog him, and make him buy it all back.', d: { merit: 8, stress: 2 } },
+      { label: 'Buy new stores at once from your own purse.', d: { money: -2000, merit: 6, clients: 2 } },
+      bribe('Take a share and keep quiet.', 4000, 8),
+    ] },
+  { id: 'raid', title: 'Raiders Across the River', posts: LAND,
+    text: (s) => `Raiders have crossed the river at night and burned a fort in ${provOf(s)}. The smoke could be seen from your camp at dawn.`,
+    answers: [
+      { label: 'Lead the pursuit yourself.', k: 'martial', win: { merit: 15, dignitas: 5 }, lose: { merit: -5, health: -10 } },
+      { label: 'Rebuild the fort and double the watch.', d: { merit: 5, stress: 3 } },
+      { label: 'Write to the governor and wait for orders.', d: { merit: -4 } },
+    ] },
+  { id: 'king', title: 'A King Beyond the River', posts: LAND,
+    text: (_s, c) => `A king of the tribes beyond the frontier comes to your camp to ask for the friendship of Rome. He has brought his sons, his warriors and ${at(['a list of the gifts he expects', 'a herd of horses as a present, and a longer list of what he expects in return', 'twelve wagons of furs and amber, and expectations to match'], c.n)}.`,
+    answers: [
+      { label: 'Receive him with gifts from your own purse.', d: { money: -2000, merit: 8, dignitas: 3 } },
+      { label: 'Take his eldest son as a hostage for his good faith.', d: { merit: 6, stress: 2 } },
+      { label: 'Send him away: Rome does not buy friends.', d: { dignitas: 2 }, p: 0.3, risk: { merit: -8 }, riskText: 'he raids the frontier in the spring' },
+    ] },
+  { id: 'centurion', title: 'A Death Under the Vine Staff', posts: LAND,
+    text: (_s, c) => `A centurion the men call "${at(['Bring Me Another', 'Old Iron', 'the Butcher', 'Vine Staff', 'the Ox'], c.n)}" has flogged a soldier to death for a dirty shield, and the cohort is muttering about him.`,
+    answers: [
+      { label: 'Try him under the standards.', d: { merit: 6, clients: 4, stress: 3 } },
+      { label: 'Back him: discipline is discipline.', d: { merit: 4 }, p: 0.25, risk: { merit: -10, health: -5 }, riskText: 'the cohort riots' },
+      { label: 'Transfer him quietly to another legion.', d: { merit: -3 } },
+    ] },
+  { id: 'fort', title: 'Before the Snow', posts: LAND,
+    text: () => 'The governor wants a new fort finished before the snow, and the men, who have dug ditches since the spring, are worn out.',
+    answers: [
+      { label: 'Drive them: the governor wants it.', d: { merit: 8, health: -3, stress: 3 } },
+      { label: 'Hire local labour from your own purse.', d: { money: -2500, merit: 6, clients: 3 } },
+      { label: 'Tell the governor it cannot be done this year.', d: { merit: -5 } },
+    ] },
+  { id: 'pirates', title: 'Pirates', posts: ['praef_classis'],
+    text: (_s, c) => `Pirates out of ${at(['the Illyrian islands', 'the coves of Cilicia', 'the Balearic harbours', 'the coast of Mauretania'], c.n)} have taken two grain ships off ${at(['Brundisium', 'Puteoli', 'Sicily', 'Ostia'], Number(c.n) >> 2)}.`,
+    answers: [
+      { label: 'Sail against them yourself.', k: 'martial', win: { merit: 15, dignitas: 5 }, lose: { merit: -5, health: -10 } },
+      { label: 'Convoy the grain ships until the autumn.', d: { merit: 6, grain: 2, stress: 4 } },
+      { label: 'Report it to {court} and wait for orders.', d: { merit: -4 } },
+    ] },
+  { id: 'storm', title: 'Storm off the Cape', posts: ['praef_classis'],
+    text: () => 'A squadron was caught by a storm off Cape Misenum: four ships lost with their crews, and the surviving captains blame each other.',
+    answers: [
+      { label: 'Hold an inquiry and punish the guilty.', d: { merit: 6, stress: 3 } },
+      { label: 'Pay the drowned men\'s families from your own purse.', d: { money: -3000, merit: 4, clients: 6 } },
+      { label: 'Blame the weather in your report.', d: { merit: -4 } },
+    ] },
+];
+
+const CITY: Situation[] = [
+  { id: 'fire', title: 'Fire', posts: ['praef_urbi', 'praef_praetorio', 'curator_aquarum'],
+    text: (_s, c) => `Fire has broken out in the tenements ${at(['below the Esquiline', 'of the Subura', 'across the river', 'by the Circus', 'on the Aventine'], c.n)}, and the wind is rising.`,
+    answers: [
+      { label: 'Take charge in person.', k: 'stewardship', win: { merit: 14, popularity: 4 }, lose: { merit: -6 } },
+      { label: 'Pull down the houses in its path.', d: { merit: 6, popularity: -5 } },
+      { label: 'Leave it to the watch.', d: { merit: -3 } },
+    ] },
+  { id: 'grain', title: 'The Bakeries Shut', posts: ['praef_annonae', 'praef_urbi'],
+    text: () => 'The grain ships are late, the bakeries are shutting, and the crowd outside the warehouses grows every morning.',
+    answers: [
+      { label: 'Buy grain in Campania at any price, with your own money.', d: { money: -5000, merit: 10, popularity: 4, grain: 3 } },
+      { label: 'Ration the dole and post soldiers at the bakeries.', d: { merit: 5, popularity: -4 } },
+      { label: 'Report it to {court} and let them decide.', d: { merit: -3 } },
+    ] },
+  { id: 'factions', title: 'The Factions', posts: ['praef_urbi', 'praef_praetorio'],
+    text: (_s, c) => `The ${at(['Greens', 'Blues'], c.n)} and the ${at(['Blues', 'Greens'], c.n)} are fighting in the streets after the races, with clubs and knives.`,
+    answers: [
+      { label: 'Send in the cohorts.', d: { merit: 6, popularity: -5 } },
+      { label: 'Meet the faction leaders and broker a truce.', k: 'oratory', win: { merit: 12, popularity: 3 }, lose: { merit: -5 } },
+      { label: 'Close the Circus for a month.', d: { merit: 3, popularity: -2, stress: 2 } },
+    ] },
+  { id: 'slaves', title: 'Four Hundred Slaves', posts: ['praef_urbi'],
+    text: () => 'A senator\'s slaves have murdered their master in his bed, and by the old law every slave under his roof must die: four hundred of them, women and children among them. A crowd is gathering to stop it.',
+    answers: [
+      { label: 'Carry out the law.', d: { merit: 6, popularity: -6 } },
+      { label: 'Ask the Senate to spare the women and children.', k: 'oratory', win: { merit: 2, popularity: 6, dignitas: 3 }, lose: { merit: -4, popularity: 2 } },
+      { label: 'Refer it to the Princeps.', d: { merit: -2 } },
+    ] },
+  { id: 'appeal', title: 'An Appeal', posts: ['praef_urbi', 'praef_praetorio'],
+    text: (_s, c) => `An appeal comes before your court from ${at(['a shipper of Puteoli', 'a widow of Carthage', 'a town councillor of Lugdunum', 'a merchant of Ephesus', 'a veteran of the Danube legions'], c.n)}: a freedman of a great house has seized an inheritance that was not his, and every lower court found for the freedman.`,
+    answers: [
+      { label: 'Find for the appellant.', d: { merit: 8, influence: -3 } },
+      { label: 'Find for the freedman: his patron has friends.', d: { merit: -4, influence: 5 } },
+      { label: 'Send it up to the Princeps.', d: { merit: -2, opinion: 2 } },
+    ] },
+  { id: 'astrologers', title: 'The Astrologers', posts: ['praef_urbi', 'praef_praetorio'],
+    text: () => 'Astrologers in the Forum are selling horoscopes that give the year of the Princeps\' death, and doing a brisk trade.',
+    answers: [
+      { label: 'Expel every astrologer from the city.', d: { merit: 6, opinion: 3 } },
+      { label: 'Find out who has been buying.', k: 'intrigue', win: { merit: 10, opinion: 4 }, lose: { influence: -4, stress: 4 } },
+      { label: 'Ignore it: astrologers are always expelled, and always come back.', d: { merit: -3 } },
+    ] },
+  { id: 'guard', title: 'Talk in the Barracks', posts: ['praef_praetorio'],
+    text: () => 'A tribune of the Guard has been heard in the barracks wondering aloud whether another master might pay the Guard better.',
+    answers: [
+      { label: 'Arrest him tonight.', d: { merit: 8, stress: 3 } },
+      { label: 'Report it to the Princeps and let him decide.', d: { merit: 2, opinion: 4 } },
+      { label: 'Buy his loyalty with a promotion.', d: { merit: -3, influence: 5 } },
+    ] },
+  { id: 'theft', title: 'Stolen Water', posts: ['curator_aquarum'],
+    text: (s, c) => `Your inspectors find a rich man's villa on the ${at(['Quirinal', 'Esquiline', 'Pincian', 'Caelian'], c.n)} drawing from the ${aqueduct(s, Number(c.n) >> 2)} through a pipe that is in no register, as half the neighbourhood does.`,
+    answers: [
+      { label: 'Cut the pipe and fine him.', d: { merit: 8, influence: -4 } },
+      { label: 'Make him buy a grant, and register the pipe.', d: { merit: 5, clients: 2 } },
+      { label: 'Look the other way: he is a friend of a friend.', d: { merit: -4, influence: 4 } },
+    ] },
+  { id: 'burst', title: 'The Arches Leak', posts: ['curator_aquarum'],
+    text: (s, c) => `A channel of the ${aqueduct(s, c.n)} has burst outside the walls, and half the fountains of the city are dry.`,
+    answers: [
+      { label: 'Put all seven hundred slaves of the water staff on it, day and night.', d: { merit: 10, stress: 5 } },
+      { label: 'Hire contractors from your own purse to finish it faster.', d: { money: -4000, merit: 8, popularity: 3 } },
+      { label: 'Let the repairs take their course.', d: { merit: -5, popularity: -3 } },
+    ] },
+  { id: 'drought', title: 'A Dry Summer', posts: ['curator_aquarum'],
+    text: () => 'A dry summer: the springs in the hills are low, and the baths, the fountains and the private grants cannot all have their water.',
+    answers: [
+      { label: 'Cut the private grants first.', d: { merit: 6, influence: -5 } },
+      { label: 'Cut the baths first.', d: { merit: 6, popularity: -4 } },
+      { label: 'Cut everyone a little.', d: { merit: 3 } },
+    ] },
+  { id: 'weights', title: 'Short Weight', posts: ['praef_annonae'],
+    text: () => 'The bakers of Ostia are selling their loaves short-weight, and your inspectors have been paid to weigh them with a thumb on the scale.',
+    answers: [
+      { label: 'Break the guild masters in court.', d: { merit: 8, popularity: 3 } },
+      { label: 'Replace the inspectors and say no more.', d: { merit: 4 } },
+      bribe('Take a share, like the inspectors.', 5000, 6),
+    ] },
+  { id: 'tokens', title: 'The Dole Tokens', posts: ['praef_annonae'],
+    text: (s) => `A crowd ${s.year >= 41 ? 'at the Porticus Minucia' : 'outside the grain office'} says the dole tokens have been stolen and sold, and they want their bread today.`,
+    answers: [
+      { label: 'Issue bread from the warehouses now.', d: { merit: 4, popularity: 5, grain: -3 } },
+      { label: 'Find the thieves first.', k: 'stewardship', win: { merit: 12, popularity: 3 }, lose: { merit: -4, popularity: -3 } },
+      { label: 'Clear them away with soldiers.', d: { merit: 3, popularity: -6 } },
+    ] },
+  { id: 'shipowners', title: 'The Shipowners', posts: ['praef_annonae'],
+    text: () => 'The shipowners of Alexandria will not sail until their old privileges are renewed: freedom from other public burdens, and a bounty for every ship that risks the winter sea.',
+    answers: [
+      { label: 'Renew them on the old terms.', d: { merit: 6, grain: 3 } },
+      { label: 'Bargain hard.', k: 'stewardship', win: { merit: 10, grain: 2 }, lose: { merit: -4, grain: -3 } },
+      { label: 'Refer it to the Princeps.', d: { merit: -3 } },
+    ] },
+];
+
+const EGYPT: Situation[] = [
+  { id: 'nile', title: 'A Low Nile',
+    text: () => 'The Nile flood is low this year: the nilometer at Memphis stands three cubits short, and the grain fleet for Rome will be short with it.',
+    answers: [
+      { label: 'Send Rome every grain you can, whatever it costs Egypt.', d: { merit: 12, grain: 6 } },
+      { label: 'Open the granaries to the villages first.', d: { merit: -4, clients: 8, grain: -2 } },
+      bribe('Speculate on the shortage, as prefects do.', 20_000, 8, 0.3, -20, 'the Princeps hears'),
+    ] },
+  { id: 'riots', title: 'Riots in Alexandria',
+    text: () => 'Greeks and Jews are rioting in Alexandria again: the theatre is full of shouting, and a synagogue has burned.',
+    answers: [
+      { label: 'Keep order with the legions.', d: { merit: 6 } },
+      { label: 'Summon the leaders of both peoples and hear them out.', k: 'oratory', win: { merit: 10, dignitas: 3 }, lose: { merit: -4, stress: 4 } },
+      { label: 'Side with the Greeks: the gymnasium has the louder friends.', d: { merit: -2, influence: 4 } },
+    ] },
+  { id: 'priests', title: 'The Priests',
+    text: (_s, c) => `The priests of ${at(['the temple of Isis at Philae', 'the temple of Horus at Edfu', 'the temple of Hathor at Dendera', 'the Serapeum at Memphis'], c.n)} ask for their old privileges back: their lands untaxed, and their sacred animals fed at the state's cost.`,
+    answers: [
+      { label: 'Restore them: the gods of Egypt keep the villages quiet.', d: { merit: 4, dignitas: 2 } },
+      { label: 'Refuse: Caesar is pharaoh now, and the temples pay.', d: { merit: 6, stress: 2 } },
+      bribe('Sell the privileges back to them.', 10_000, 6, 0.25, -15, 'the Princeps hears'),
+    ] },
+  { id: 'flight', title: 'The Empty Village',
+    text: () => 'A whole village in the Fayum has fled into the marshes rather than pay its taxes, and its fields lie empty in the sowing season.',
+    answers: [
+      { label: 'Forgive the arrears and bring them home.', d: { merit: -2, clients: 5, grain: 1 } },
+      { label: 'Send soldiers into the marshes.', d: { merit: 5, stress: 3 } },
+      { label: 'Make the next village pay their share.', d: { merit: 6 }, p: 0.3, risk: { merit: -8 }, riskText: 'that village flees too' },
+    ] },
+  { id: 'nubia', title: 'Raiders from the South',
+    text: () => 'Raiders from beyond the First Cataract have fallen on Syene and Elephantine and carried off the statues of the Princeps.',
+    answers: [
+      { label: 'Lead a column up the Nile yourself.', k: 'martial', win: { merit: 15, dignitas: 5 }, lose: { merit: -5, health: -10 } },
+      { label: 'Fortify the frontier at the cataract.', d: { merit: 5, stress: 2 } },
+      { label: 'Buy them off.', d: { money: -5000, merit: 3 } },
+    ] },
+];
+
+export const SITUATIONS: Record<Kind, Situation[]> = { military: MILITARY, fiscal: FISCAL, city: CITY, egypt: EGYPT };
+/** the troubles a post can have: those of its kind, less the ones that belong to other desks */
+export const situationsFor = (postId: string): number[] => {
+  const def = POST_BY_ID[postId];
+  if (!def) return [];
+  return SITUATIONS[def.kind].map((x, i) => (!x.posts || x.posts.includes(postId) ? i : -1)).filter((i) => i >= 0);
+};
+/** One of `pool`, avoiding the last `keep` choices remembered under `key` in s.flags (key_1 is the latest). */
+function fresh(s: GameState, key: string, pool: number[], keep: number): number {
+  const recent: number[] = [];
+  for (let k = 1; k <= keep; k++) { const v = s.flags[`${key}_${k}`]; if (v !== undefined) recent.push(v); }
+  let left = pool.filter((i) => !recent.includes(i));
+  if (!left.length) left = pool.filter((i) => i !== recent[0]);
+  if (!left.length) left = pool;
+  const v = left[Math.floor(rand(s) * left.length)];
+  for (let k = keep; k > 1; k--) { const prev = s.flags[`${key}_${k - 1}`]; if (prev !== undefined) s.flags[`${key}_${k}`] = prev; }
+  s.flags[`${key}_1`] = v;
+  return v;
+}
+/** queue a scene at the post, if one is due: at most one in POST_SCENE_GAP months */
+function queuePostScene(s: GameState, postId: string): void {
+  const def = POST_BY_ID[postId];
+  if (!def || absMonth(s) - (s.flags.postSceneAt ?? -1e6) < POST_SCENE_GAP || s.pending.some((e) => e.eventId.startsWith('post_'))) return;
+  if (!chance(s, POST_SCENE_CHANCE)) return;
+  const pool = situationsFor(postId);
+  if (!pool.length) return;
+  // never one of the last three troubles (two at a desk with only four, so that the order cannot be foretold)
+  const sit = fresh(s, `postSit_${def.kind}`, pool, Math.max(1, Math.min(3, pool.length - 2)));
+  s.flags.postSceneAt = absMonth(s);
+  s.pending.push({ eventId: `post_${def.kind}`, ctx: { id: postId, sit, n: Math.floor(rand(s) * 1000) } });
+}
+const sitOf = (kind: Kind, c: Ctx): Situation => at(SITUATIONS[kind], c.sit);
+function sceneOptions(kind: Kind): EventDef['options'] {
+  return [0, 1, 2].map((i) => ({
+    label: SITUATIONS[kind][0].answers[i].label,
+    labelFn: (s: GameState, c: Ctx) => fill(s, sitOf(kind, c).answers[i].label),
+    hint: (s: GameState, c: Ctx) => answerHint(s, sitOf(kind, c).answers[i]),
+    blocked: (s: GameState, c: Ctx) => answerBlocked(s, sitOf(kind, c).answers[i]),
+    effect: (s: GameState, c: Ctx) => runAnswer(s, sitOf(kind, c).answers[i]),
+  }));
+}
+const atPost = (s: GameState, c: Ctx) => !!s.player.post && (c.id === undefined || s.player.post.id === String(c.id));
+
+// ————————————————— The end of a term —————————————————
+// How the handing-over reads depends on the kind of post and on how it went (merit at the end); the wording is
+// rolled when the scene is queued (ctx.v), never one of the last two.
+
+const END_OPEN: Record<Kind | 'fleet', ((s: GameState) => string)[]> = {
+  military: [
+    () => 'Your successor rides into camp with his letters of appointment, and the men parade for him as they paraded for you.',
+    () => 'You hand the standards, the strongbox keys and the duty rosters to your successor at the gate of the camp.',
+    (s) => `The trumpets sound for you one last time: your successor has reached ${placeOf(s)} with his letters of appointment.`,
+  ],
+  fleet: [
+    () => 'Your successor steps ashore at Misenum with his letters of appointment, and the fleet dips its oars for him as it did for you.',
+    () => 'You hand over the fleet, its ten thousand sailors and its leaking triremes to your successor on the mole at Misenum.',
+    () => 'The flagship\'s trumpets sound for you one last time: your successor has come down from Rome with his letters.',
+  ],
+  fiscal: [
+    () => 'Your successor arrives with his letters of appointment and a train of clerks who want the keys to your archive.',
+    () => 'You hand over the ledgers, the seals and the keys of the strongroom to the man who replaces you.',
+    (s) => (s.player.post?.id === 'curator_viarum' ? `You ride ${roadOf(s).name} one last time, milestone by milestone, with your successor beside you.` : 'Your last month goes on receipts, and your successor signs for every one of them.'),
+  ],
+  city: [
+    () => 'Your successor arrives at your offices with his letters of appointment, and the petitioners in the hall turn to face him.',
+    () => 'The rosters, the reports and the endless petitions pass to your successor.',
+    () => 'Rome wakes to a new name on the notices outside your offices: your successor has his letters.',
+  ],
+  egypt: [
+    () => 'Your successor lands at Alexandria with his letters of appointment; the grain fleet that brought him will carry you home.',
+    () => 'You hand Egypt to your successor in the great hall at Alexandria, before the priests, the Greeks and the soldiers.',
+    () => 'The last petitions in Greek, the last report on the flood: your successor has reached Alexandria.',
+  ],
+};
+const END_VERDICT: ((s: GameState) => string)[][] = [
+  [ // merit 70 and over
+    (s) => `The reports that went to ${court(s)} about you were glowing.`,
+    (s) => `Word comes from ${court(s)} that ${prName(s)} read your last report twice and spoke of it at dinner.`,
+    (s) => `Men you have never met greet you in the street: your name has been spoken at ${court(s)}.`,
+  ],
+  [ // 40 to 69
+    () => 'You did what was asked, no more, no less.',
+    (s) => `${cap(court(s))} files your last report with a hundred others.`,
+    (s) => `Nobody at ${court(s)} will remember your term, which is not the worst thing that can be said of it.`,
+  ],
+  [ // under 40
+    (s) => `The reports that went to ${court(s)} were not kind.`,
+    (s) => `A freedman at ${court(s)} lets it be known that ${prName(s)} was disappointed in you.`,
+    (s) => `Your successor's first letter to ${court(s)} is about the state you left things in.`,
+  ],
+];
+/** the wording of a term's end (ctx.v: 0–8, the opening line v % 3 and the verdict ⌊v / 3⌋) */
+export function postEndText(s: GameState, c: Ctx): string {
+  const def = POST_BY_ID[String(c.id)];
+  const m = s.player.post?.merit ?? 50;
+  const v = Math.abs(Math.trunc(Number(c.v) || 0));
+  const open = at(END_OPEN[def?.id === 'praef_classis' ? 'fleet' : def?.kind ?? 'city'], v)(s);
+  const verdict = at(END_VERDICT[m >= 70 ? 0 : m >= 40 ? 1 : 2], Math.floor(v / 3))(s);
+  return `${open} Your years as ${postName(c)} are over. ${verdict}`;
+}
+
 const EV: Record<string, EventDef> = {
   post_offer: {
     id: 'post_offer', image: '📜', title: (_s, c) => `The Princeps Offers: ${postName(c)}`,
@@ -220,7 +695,7 @@ const EV: Record<string, EventDef> = {
   post_ends: {
     id: 'post_ends', image: '🏛', title: (_s, c) => `The End of Your Term: ${postName(c)}`,
     valid: (s, c) => s.player.post?.id === String(c.id),
-    text: (s, c) => { const m = s.player.post?.merit ?? 50; return `Your successor arrives with his letters of appointment. Your years as ${postName(c)} are over. ${m >= 70 ? 'The reports that went to the Palatine about you were glowing.' : m >= 40 ? 'You did what was asked, no more, no less.' : 'The reports that went to the Palatine were not kind.'}`; },
+    text: (s, c) => postEndText(s, c),
     options: [{ label: 'Hand over your post.', effect: (s) => endPost(s, 'term') }],
   },
   post_recalled: {
@@ -230,44 +705,28 @@ const EV: Record<string, EventDef> = {
     options: [{ label: 'Go home.', effect: (s) => endPost(s, 'recalled') }],
   },
   post_military: {
-    id: 'post_military', image: '⚔', title: () => 'Trouble on the Frontier',
-    valid: (s) => !!s.player.post,
-    text: (s, c) => `As ${postName(c)} in ${provOf(s)}: ${stableLine(s, ['raiders have crossed the river at night and burned a fort', 'the men have not been paid for four months and are refusing to drill', 'a tribal king beyond the frontier asks to become a friend of Rome, and wants gifts', 'a centurion has flogged a soldier to death, and the cohort is muttering'])}.`,
-    options: [
-      { label: 'Lead from the front.', hint: (s) => `${Math.round(clamp(0.5 + stat(player(s), 'martial') * 0.03, 0.3, 0.9) * 100)}%: merit +15 and dignitas +5; otherwise merit −5 and a wound (health −10)`, effect: (s) => (rand(s) < clamp(0.5 + stat(player(s), 'martial') * 0.03, 0.3, 0.9) ? fx.join(merit(s, 15), fx.dignitas(s, 5)) : fx.join(merit(s, -5), fx.health(s, -10))) },
-      { label: 'Pay from your own purse to settle it.', hint: () => '−3,000 denarii; merit +8; the men love you', effect: (s) => fx.join(fx.money(s, -3000), merit(s, 8), fx.clients(s, 4)) },
-      { label: 'Write to the governor and wait for orders.', hint: () => 'Merit −4', effect: (s) => merit(s, -4) || 'You wait.' },
-    ],
+    id: 'post_military', image: '⚔', title: (_s, c) => `${postName(c)}: ${sitOf('military', c).title}`,
+    valid: atPost,
+    text: (s, c) => sitOf('military', c).text(s, c),
+    options: sceneOptions('military'),
   },
   post_fiscal: {
-    id: 'post_fiscal', image: '💰', title: () => 'The Accounts',
-    valid: (s) => !!s.player.post,
-    text: (s, c) => `As ${postName(c)}: ${stableLine(s, ['a contractor offers you a tenth of a fat contract if he gets it', 'the books of your predecessor do not add up, and he was a friend of the Princeps', 'a town begs to have its arrears forgiven after a bad harvest', 'a freedman of the Palatine asks you to overlook irregularities on an imperial estate'])}.`,
-    options: [
-      { label: 'Do it by the book.', hint: () => 'Merit +10; no friends made', effect: (s) => fx.join(merit(s, 10), fx.dignitas(s, 2)) },
-      { label: 'Take the money.', hint: () => '+8,000 denarii; merit −6; 25%: it reaches the Princeps (his opinion −15)', effect: (s) => { const parts = [fx.money(s, 8000), merit(s, -6)]; if (rand(s) < 0.25 && reigning(s)) { addOpinion(reigning(s)!, -15); parts.push('It reaches the Princeps: his opinion −15'); } return fx.join(...parts); } },
-      { label: 'Be generous to the town.', hint: () => 'Merit −3; popularity +4; clients +6', effect: (s) => fx.join(merit(s, -3), fx.popularity(s, 4), fx.clients(s, 6)) },
-    ],
+    id: 'post_fiscal', image: '💰', title: (_s, c) => `${postName(c)}: ${sitOf('fiscal', c).title}`,
+    valid: atPost,
+    text: (s, c) => sitOf('fiscal', c).text(s, c),
+    options: sceneOptions('fiscal'),
   },
   post_city: {
-    id: 'post_city', image: '🔥', title: () => 'Trouble in Rome',
-    valid: (s) => !!s.player.post,
-    text: (s, c) => `As ${postName(c)}: ${stableLine(s, ['fire has broken out in the tenements below the Esquiline', 'the grain ships are late and the bakeries are shutting', 'two gangs of the Circus factions are fighting in the streets', 'a senator\'s slaves have murdered their master, and by law all four hundred must die'])}.`,
-    options: [
-      { label: 'Take charge in person.', hint: (s) => `${Math.round(clamp(0.5 + stat(player(s), 'stewardship') * 0.03, 0.3, 0.9) * 100)}%: merit +14 and popularity +4; otherwise merit −6`, effect: (s) => (rand(s) < clamp(0.5 + stat(player(s), 'stewardship') * 0.03, 0.3, 0.9) ? fx.join(merit(s, 14), fx.popularity(s, 4)) : merit(s, -6)) },
-      { label: 'Use force, and quickly.', hint: () => 'Merit +6; popularity −5', effect: (s) => fx.join(merit(s, 6), fx.popularity(s, -5)) },
-      { label: 'Report it to the Palatine and let them decide.', hint: () => 'Merit −3', effect: (s) => merit(s, -3) || 'You report it.' },
-    ],
+    id: 'post_city', image: '🔥', title: (_s, c) => `${postName(c)}: ${sitOf('city', c).title}`,
+    valid: atPost,
+    text: (s, c) => sitOf('city', c).text(s, c),
+    options: sceneOptions('city'),
   },
   post_egypt: {
-    id: 'post_egypt', image: '🐊', title: () => 'Egypt',
-    valid: (s) => !!s.player.post,
-    text: (s) => `As Prefect of Egypt: ${stableLine(s, ['the Nile flood is low, and the grain fleet for Rome will be short', 'Greeks and Jews are rioting in Alexandria again', 'the priests of a temple in the south ask for their old privileges back'])}. Rome is watching, and Rome is hungry.`,
-    options: [
-      { label: 'Send Rome every grain you can, whatever it costs Egypt.', hint: () => 'Merit +12; Egypt suffers; grain in Rome +6', effect: (s) => { s.world.grain = clamp(s.world.grain + 6, 0, 100); return fx.join(merit(s, 12), 'Grain +6'); } },
-      { label: 'Keep order with the legions.', hint: () => 'Merit +6', effect: (s) => merit(s, 6) || 'Order is kept.' },
-      { label: 'Take your share, as prefects do.', hint: () => '+20,000 denarii; merit −8; 30%: the Princeps hears (opinion −20)', effect: (s) => { const parts = [fx.money(s, 20_000), merit(s, -8)]; if (rand(s) < 0.3 && reigning(s)) { addOpinion(reigning(s)!, -20); parts.push('The Princeps hears: opinion −20'); } return fx.join(...parts); } },
-    ],
+    id: 'post_egypt', image: '🐊', title: (_s, c) => `${postName(c)}: ${sitOf('egypt', c).title}`,
+    valid: atPost,
+    text: (s, c) => `${sitOf('egypt', c).text(s, c)} Rome is watching, and Rome is hungry.`,
+    options: sceneOptions('egypt'),
   },
   proconsul_lot: {
     id: 'proconsul_lot', image: '🏺', title: (_s, c) => `The Lot Falls on You: ${PROVINCES[String(c.province)]?.name}`,
@@ -299,7 +758,8 @@ ACTIONS.push(
     visible: (s) => !!reigning(s) && !busy(s),
     blocked: (s) => (s.player.influence < 10 ? 'You need 10 influence to get a petition read.' : absMonth(s) - (s.flags.petitionPostAt ?? -1e6) < 6 ? 'Your last petition is still on his desk.' : null),
     arg: { kind: 'route', label: 'Which post?', options: (s) => POSTS.filter((p) => p.track === (knight(s) ? 'equestrian' : 'senatorial')).map((p) => ({ value: p.id, label: `${p.name} (${p.latin})`, detail: `${p.desc} ${p.years} years, ${p.salary.toLocaleString()}/month. Odds ${Math.round(postOdds(s, p) * 100)}%.`, disabled: p.needs(s) ?? undefined })) },
-    odds: (s, arg) => (arg && POST_BY_ID[arg] ? postOdds(s, POST_BY_ID[arg]) : 0),
+    // with no post chosen yet (the odds tag on the action), the best odds among the posts open to you
+    odds: (s, arg) => (arg ? (POST_BY_ID[arg] ? postOdds(s, POST_BY_ID[arg]) : 0) : Math.max(0, ...POSTS.filter((p) => p.track === (knight(s) ? 'equestrian' : 'senatorial') && !p.needs(s)).map((p) => postOdds(s, p)))),
     run: (s, arg) => {
       const def = POST_BY_ID[arg ?? ''];
       if (!def) return 'No post chosen.';

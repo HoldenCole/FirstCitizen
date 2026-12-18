@@ -64,17 +64,22 @@ export function armyModifier(s: GameState, cmd: Command): { total: number; parts
   return { total: parts.reduce((a, [, v]) => a + v, 0), parts: parts.filter(([, v]) => v !== 0) };
 }
 
-/** After a battle: experience, losses, eagles. Returns extra text. */
-export function rosterAfterBattle(s: GameState, cmd: Command, won: boolean, spread: number, severity: number): string {
+/** Strength a legion loses in a battle won, and in one lost (before the tactic's spread): rosterAfterBattle, quoted by the battle hints. */
+export const WON_LOSS = [2, 9] as const;
+export const LOST_LOSS = [10, 22] as const;
+
+/** After a battle: experience, losses, eagles. lossMult scales the losses (the tactic and the crisis of the day, military.ts
+ *  fightBattle). Returns extra text. */
+export function rosterAfterBattle(s: GameState, cmd: Command, won: boolean, spread: number, severity: number, lossMult = 1): string {
   const roster = ensureRoster(s, cmd);
   const out: string[] = [];
   for (const l of roster) {
     if (won) {
       l.veterans = clamp(l.veterans + 6 + severity * 2, 0, 100);
-      l.strength = clamp(l.strength - randInt(s, 2, 9), 0, 100);
+      l.strength = clamp(l.strength - Math.round(randInt(s, WON_LOSS[0], WON_LOSS[1]) * lossMult), 0, 100);
     } else {
       l.veterans = clamp(l.veterans + 2, 0, 100);
-      l.strength = clamp(l.strength - Math.round(randInt(s, 10, 22) * spread), 0, 100);
+      l.strength = clamp(l.strength - Math.round(randInt(s, LOST_LOSS[0], LOST_LOSS[1]) * spread * lossMult), 0, 100);
     }
   }
   if (won && severity >= 2) {

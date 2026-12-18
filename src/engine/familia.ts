@@ -202,7 +202,7 @@ function starFights(s: GameState): void {
     return;
   }
   s.flags.familiaWins = wins(s) + 1;
-  log(s, `News from ${from(s)}: ${n} has won again at ${where}, his ${nth(wins(s))} victory. They chant his name in the taverns.${rudisDue(s) ? ' The crowd has begun to call for the wooden sword.' : ''}`, 'good');
+  log(s, `News from ${from(s)}: ${n} has won${wins(s) > 1 ? ' again' : ''} at ${where}, his ${nth(wins(s))} victory. They chant his name in the taverns.${rudisDue(s) ? ' The crowd has begun to call for the wooden sword.' : ''}`, 'good');
 }
 
 export function familiaMonthly(s: GameState): void {

@@ -5,13 +5,14 @@ import * as fx from './effects';
 import type { GameState, War } from './types';
 import { PROVINCES, enemiesFor } from '../data/world';
 import { chance, clamp, gauss, pick, rand, randInt } from './rng';
-import { addOpinion, addYears, age, lawEnacted, log, newId, player, shortName, stat } from './util';
-import { armyModifier, raiseRoster, rosterAfterBattle } from './campaign';
+import { addOpinion, addYears, age, lawEnacted, log, newId, player, sgn, shortName, stat } from './util';
+import { armyModifier, ensureRoster, LOST_LOSS, raiseRoster, rosterAfterBattle, WON_LOSS } from './campaign';
 import { provinceActive, provState, recordHomecoming } from './provstate';
 import { addTrait } from './effects';
 import { absMonth } from './courts';
 import { enemyKind, GROUNDS, KINDS, type EnemyKind, type Ground } from '../data/warfare';
 import { followers } from './followingState';
+import { foeName } from './foeName';
 
 export function activeProvinces(s: GameState) {
   return Object.values(PROVINCES).filter((p) => provinceActive(s, p));
@@ -119,10 +120,42 @@ export function endWar(s: GameState, war: War, won: boolean): void {
   }
 }
 
+/** The Senate's provinces under the Principate (the settlement of 27 BC, Dio 53.12-14), still drawn by lot and every one governed by
+ *  a proconsul: Sardinia passed to the emperor in AD 6 (Dio 55.28), Macedonia was his from AD 15 to 44 (Tacitus, Annals 1.76;
+ *  Suetonius, Claudius 25), and Gallia Narbonensis came to the Senate in 22 BC (Dio 54.4). Egypt was the emperor's own from 30 BC,
+ *  under an equestrian prefect and closed to senators (Tacitus, Annals 2.59); every other province with an army was his, under his
+ *  legates. */
+export function publicProvince(provId: string, year: number): boolean {
+  switch (provId) {
+    case 'asia': case 'africa': case 'sicilia': case 'hispania_ulterior': return true;
+    case 'sardinia': return year < 6;
+    case 'macedonia': return year < 15 || year > 44;
+    case 'gallia_transalpina': return year >= -22;
+    default: return false;
+  }
+}
+/** Asia and Africa went to former consuls, the rest of the Senate's provinces to former praetors. */
+const consularLot = (provId: string) => provId === 'asia' || provId === 'africa';
+/** The title a man goes out with. The Republic's proconsul and propraetor; from 27 BC a proconsul in the Senate's provinces and in the
+ *  emperor's his legate, pro praetore; from AD 284 the soldiers answer to a dux, or for a great command a comes, and only the
+ *  proconsuls of Africa and Asia keep the old name. */
+export function commandTitle(s: GameState, rank: 'praetor' | 'consul', provId: string, opts: CommandOpts = {}): string {
+  const legate = "the Princeps' legate (legatus Augusti pro praetore)";
+  if (s.year < -27) return opts.imperial ? legate : rank === 'consul' ? 'proconsul' : 'propraetor';
+  if (s.year < 284) return !opts.imperial && publicProvince(provId, s.year) ? 'proconsul' : legate;
+  if (!opts.imperial && !opts.extraordinary && consularLot(provId)) return 'proconsul';
+  return rank === 'consul' || opts.imperial || opts.extraordinary ? 'comes rei militaris' : 'dux';
+}
+
 /** After a year of praetorship/consulship the provinces are allotted. The lot draws one; you may
- * try to arrange a swap with a colleague, or decline a province altogether. */
+ * try to arrange a swap with a colleague, or decline a province altogether. Under the Principate the lot holds only the Senate's
+ * provinces; the emperor draws no lot, and from AD 284 there is none: he names every governor, and no governor leads soldiers. */
 export function assignCommand(s: GameState, rank: 'praetor' | 'consul'): void {
-  const provs = activeProvinces(s).filter((p) => (rank === 'consul' ? true : !p.consular || chance(s, 0.3)));
+  if (s.princepsId === s.playerId || s.year >= 284) return;
+  const provs = activeProvinces(s).filter((p) => p.id !== 'aegyptus' && (s.year < -27
+    ? rank === 'consul' || !p.consular || chance(s, 0.3)
+    : publicProvince(p.id, s.year) && consularLot(p.id) === (rank === 'consul')));
+  if (!provs.length) return;
   const warProvs = provs.filter((p) => s.world.wars.some((w) => w.province === p.id));
   const drawn = rank === 'consul' && warProvs.length && chance(s, 0.8) ? pick(s, warProvs) : warProvs.length && chance(s, 0.4) ? pick(s, warProvs) : pick(s, provs);
   const drawnWar = warProvs.includes(drawn);
@@ -168,10 +201,13 @@ export function giveCommand(s: GameState, rank: 'praetor' | 'consul', provId: st
   // a governor holds no other post at the same time
   if (s.player.post) { (s.player.postsHeld ??= []).push(s.player.post.id); delete s.player.post; }
   provState(s, provId).governed.push(s.year);
-  const title = opts.imperial ? 'legate of the Princeps' : rank === 'consul' ? 'proconsul' : 'propraetor';
-  log(s, `You go out as ${title} to govern ${PROVINCES[provId].name}.`, 'war');
+  const title = commandTitle(s, rank, provId, opts);
+  const name = PROVINCES[provId].name;
+  const soldier = title === 'dux' || title.startsWith('comes');
+  log(s, `You go out as ${title} ${soldier ? `to command the troops in ${name}` : `to govern ${name}`}.`, 'war');
   if (!s.pending.some((e) => e.eventId === 'governor_arrival' && e.ctx.province === provId)) s.pending.push({ eventId: 'governor_arrival', ctx: { province: provId } });
-  return `You set out as ${title} of ${PROVINCES[provId].name} with ${legions} legion${legions === 1 ? '' : 's'}${staff.length ? `, taking ${staff.map((p) => shortName(p)).join(' and ')} as your legate${staff.length > 1 ? 's' : ''}` : ''}.${war ? ` War with ${war.name} awaits.` : ' The province is quiet: there is money to be made, honestly or otherwise.'} While abroad you cannot attend the Senate or canvass in Rome.`;
+  const aide = s.year >= 284 ? 'officer' : 'legate';
+  return `You set out for ${name} as ${title} with ${legions} legion${legions === 1 ? '' : 's'}${staff.length ? `, taking ${staff.map((p) => shortName(p)).join(' and ')} as your ${aide}${staff.length > 1 ? 's' : ''}` : ''}.${war ? ` War with ${foeName(war.name)} awaits.` : ' The province is quiet: there is money to be made, honestly or otherwise.'} While abroad you cannot attend the Senate or canvass in Rome.`;
 }
 
 export function endCommand(s: GameState): void {
@@ -201,6 +237,70 @@ export const TACTICS: Record<Tactic, { name: string; desc: string; bonus: number
   steady: { name: 'Hold the line', desc: 'The triplex acies, as the drill-books teach.', bonus: 2, spread: 1 },
   cautious: { name: 'Fortified camp', desc: 'Entrench and let them break on your works. Small wins, small losses.', bonus: -3, spread: 0.55 },
 };
+/** A tactic as the age knew it: the three lines of the Republic and the early empire; the late empire fought in two lines with a
+ *  reserve behind them (Vegetius 3.14-17). */
+export function tacticDesc(s: GameState, t: Tactic): string {
+  return t === 'steady' && s.year >= 284 ? 'Two lines and a reserve behind them, as the drill-books teach.' : TACTICS[t].desc;
+}
+
+/** How the crisis of the day was met (engine/battle.ts): what it costs or wins besides the odds. fightBattle applies it. */
+export interface Conduct {
+  /** strength every legion spends on the day, win or lose (a reserve thrown in) */
+  spent?: number;
+  /** the battle's own losses in every legion, multiplied (0.5: a line that holds and does not pursue) */
+  lossMult?: number;
+  /** on a victory, war progress beyond the usual (negative: the beaten enemy gets away); half as much again off his strength */
+  pursuit?: number;
+  /** on a victory, the glory multiplied */
+  gloryMult?: number;
+  /** legion loyalty beyond the usual, win or lose */
+  loyalty?: number;
+}
+
+/** war progress a victory wins and a defeat loses, before the tactic's spread (fightBattle) */
+const WAR_GAIN = [16, 32] as const;
+const WAR_LOSS = [15, 35] as const;
+/** a general hailed Imperator on the field: once a command, after a charge or in a grave war */
+export const SALUTE_ODDS = 0.6;
+export const SALUTE_DIGNITAS = 15;
+/** After Junius Blaesus in AD 22 no general but the emperor (or a prince of his house) was hailed Imperator: the legions'
+ *  acclamation went to Caesar, whose legate had won it (Tacitus, Annals 3.74). */
+export const privateSaluteOver = (s: GameState) => s.era === 'principate' && s.year >= 23 && s.princepsId !== s.playerId;
+export const saluteOpen = (s: GameState, tactic: Tactic) => {
+  const cmd = s.player.command;
+  return !!cmd && !cmd.imperatorSalute && !privateSaluteOver(s) && (tactic === 'aggressive' || (s.world.wars.find((w) => w.id === cmd.war)?.severity ?? 1) >= 2);
+};
+
+/** What a victory with this tactic wins and a defeat costs, with the crisis of the day met this way: the numbers fightBattle applies. */
+export function battleStakes(s: GameState, tactic: Tactic, c: Conduct = {}) {
+  const war = s.world.wars.find((w) => w.id === s.player.command?.war);
+  const sp = TACTICS[tactic].spread;
+  const pursuit = c.pursuit ?? 0;
+  return {
+    /** war progress on a victory, least and most */
+    gain: [Math.max(0, Math.round(WAR_GAIN[0] * sp) + pursuit), Math.max(0, Math.round(WAR_GAIN[1] * sp) + pursuit)] as const,
+    /** the enemy strength a victory takes off him (he cannot fall below 10) */
+    broken: Math.max(0, Math.round(6 * sp) + Math.round(pursuit / 2)),
+    glory: Math.round(10 * sp * (war?.severity ?? 1) * (c.gloryMult ?? 1)),
+    /** war progress lost in a defeat, least and most */
+    loss: [Math.round(WAR_LOSS[0] * sp), Math.round(WAR_LOSS[1] * sp)] as const,
+    shame: Math.round(8 * sp),
+    loyaltyWon: 6 + (c.loyalty ?? 0),
+    loyaltyLost: -8 + (c.loyalty ?? 0),
+  };
+}
+
+/** The multiplier rosterAfterBattle puts on its losses: a charge costs more men than a camp, win or lose (it already scales a lost
+ *  battle by the spread), and the crisis of the day multiplies again. */
+const lossMultFor = (won: boolean, spread: number, c: Conduct) => (won ? spread * (c.lossMult ?? 1) : c.lossMult ?? 1);
+/** Strength each legion loses in a battle won or lost, least and most: the arithmetic of campaign.ts rosterAfterBattle. */
+export function legionLosses(won: boolean, spread: number, c: Conduct = {}): [number, number] {
+  const m = lossMultFor(won, spread, c);
+  return won ? [Math.round(WON_LOSS[0] * m), Math.round(WON_LOSS[1] * m)] : [Math.round(LOST_LOSS[0] * spread * m), Math.round(LOST_LOSS[1] * spread * m)];
+}
+/** the chance you are wounded in a rout, times the tactic's spread, and the health it costs */
+export const ROUT_WOUND = 0.12;
+export const ROUT_HEALTH = 25;
 
 /** The enemy's way of war in this war (data/warfare.ts). */
 export function warKind(war: War | undefined): EnemyKind {
@@ -236,14 +336,26 @@ export function battleOdds(s: GameState, tactic: Tactic, ground?: Ground, extra 
   return clamp(1 / (1 + Math.exp(-(raw - 0.5) * 3.2)), 0.04, 0.95);
 }
 
-export function fightBattle(s: GameState, tactic: Tactic, extra = 0): { won: boolean; text: string } {
+/** A battle fought and decided. conduct is how the crisis of the day was met (engine/battle.ts): the men it spends or spares, the
+ *  pursuit, the glory, the legions' regard. The odds are those battleOdds shows before anything is spent. The text is the
+ *  numbers; engine/battle.ts tells how the day ended. */
+export function fightBattle(s: GameState, tactic: Tactic, extra = 0, conduct: Conduct = {}): { won: boolean; text: string } {
   const cmd = s.player.command!;
   const war = s.world.wars.find((w) => w.id === cmd.war)!;
   const p = battleOdds(s, tactic, undefined, extra);
   delete cmd.battle;
   const won = rand(s) < p;
   const t = TACTICS[tactic];
+  const st = battleStakes(s, tactic, conduct);
   const pc = player(s);
+  // what the day costs in men, counted when it is over; a reserve thrown in is spent whatever happens
+  const legions = [...ensureRoster(s, cmd)];
+  const before = legions.map((l) => l.strength);
+  if (conduct.spent) for (const l of legions) l.strength = clamp(l.strength - conduct.spent, 0, 100);
+  const losses = () => {
+    const n = Math.round(legions.reduce((a, l, i) => a + before[i] - l.strength, 0) / legions.length);
+    return n > 0 ? ` Your legions lose ${n} men in a hundred on average (strength −${n}).` : '';
+  };
   // where it was fought, for the province map: the further the war has gone your way, the deeper into their country
   const ps = provState(s, war.province);
   (ps.battles ??= []).push({ year: s.year, won, enemy: war.name, at: clamp(0.5 + war.progress / 250, 0.1, 0.9) });
@@ -251,40 +363,43 @@ export function fightBattle(s: GameState, tactic: Tactic, extra = 0): { won: boo
   if (won) {
     const scale = t.spread;
     // one battle seldom ends a war: it takes several, and a stronghold or a treaty (monthlyWars)
-    const gain = Math.round((16 + randInt(s, 0, 16)) * scale);
+    const gain = Math.max(0, Math.round((WAR_GAIN[0] + randInt(s, 0, WAR_GAIN[1] - WAR_GAIN[0])) * scale) + (conduct.pursuit ?? 0));
     if (cmd.campaign) cmd.campaign.wins = (cmd.campaign.wins ?? 0) + 1;
     war.progress += gain;
-    war.enemyStrength = Math.max(10, war.enemyStrength - Math.round(6 * scale));
-    const glory = Math.round(10 * scale * war.severity);
-    pc.dignitas += glory;
-    cmd.loyalty = clamp(cmd.loyalty + 6, 0, 100);
+    const was = war.enemyStrength;
+    war.enemyStrength = Math.max(10, war.enemyStrength - st.broken);
+    const broken = was - war.enemyStrength;
+    pc.dignitas += st.glory;
+    cmd.loyalty = clamp(cmd.loyalty + st.loyaltyWon, 0, 100);
     const loot = Math.round(PROVINCES[cmd.province].wealth * (2 + rand(s) * 3) * war.severity);
     s.player.money += loot;
     s.stats.battlesWon++;
     let extra = '';
-    if (!cmd.imperatorSalute && (tactic === 'aggressive' || war.severity >= 2) && chance(s, 0.6)) {
+    if (saluteOpen(s, tactic) && chance(s, SALUTE_ODDS)) {
       cmd.imperatorSalute = true;
-      extra = ' On the field the legions hail you "Imperator!" (+15 Dignitas)' + (pc.traits.includes('imperator') ? '' : ` ${addTrait(s, 'imperator')}.`);
-      pc.dignitas += 15;
+      extra = ` On the field the legions hail you "Imperator!" (+${SALUTE_DIGNITAS} Dignitas)` + (pc.traits.includes('imperator') ? '' : ` ${addTrait(s, 'imperator')}.`);
+      pc.dignitas += SALUTE_DIGNITAS;
     }
     if (!pc.traits.includes('veteran')) addTrait(s, 'veteran');
-    const rx = rosterAfterBattle(s, cmd, true, scale, war.severity);
-    log(s, `Victory over ${war.name}! (+${glory} Dignitas, ${loot.toLocaleString()} denarii in plunder)`, 'good');
-    return { won, text: `The enemy line breaks and flees. Your share of the plunder: ${loot.toLocaleString()} denarii. +${glory} Dignitas, legion loyalty +6, the war +${gain}.${extra}${rx ? ' ' + rx : ''}` };
+    const rx = rosterAfterBattle(s, cmd, true, scale, war.severity, lossMultFor(true, scale, conduct));
+    log(s, `Victory over ${war.name}! (+${st.glory} Dignitas, ${loot.toLocaleString()} denarii in plunder)`, 'good');
+    return { won, text: `Your share of the plunder: ${loot.toLocaleString()} denarii. +${st.glory} Dignitas, legion loyalty ${sgn(st.loyaltyWon)}, the war +${gain}, ${broken ? `the enemy's strength −${broken}` : 'the enemy\'s strength untouched'}.${extra}${losses()}${rx ? ' ' + rx : ''}` };
   }
-  const loss = Math.round((15 + randInt(s, 0, 20)) * t.spread);
+  const loss = Math.round((WAR_LOSS[0] + randInt(s, 0, WAR_LOSS[1] - WAR_LOSS[0])) * t.spread);
   war.progress -= loss;
-  cmd.loyalty = clamp(cmd.loyalty - 8, 0, 100);
-  pc.dignitas = Math.max(0, pc.dignitas - Math.round(8 * t.spread));
-  const rx = rosterAfterBattle(s, cmd, false, t.spread, war.severity);
+  cmd.loyalty = clamp(cmd.loyalty + st.loyaltyLost, 0, 100);
+  pc.dignitas = Math.max(0, pc.dignitas - st.shame);
+  const rx = rosterAfterBattle(s, cmd, false, t.spread, war.severity, lossMultFor(false, t.spread, conduct));
   let wound = '';
-  if (chance(s, 0.12 * t.spread)) {
-    pc.health = clamp(pc.health - 25, 1, 100);
-    wound = ' You are wounded in the rout. ' + addTrait(s, 'scarred') + '.';
+  if (chance(s, ROUT_WOUND * t.spread)) {
+    const h = pc.health;
+    pc.health = clamp(pc.health - ROUT_HEALTH, 1, 100);
+    const scar = addTrait(s, 'scarred');
+    wound = ` You are wounded in the rout (health −${h - pc.health}).${scar ? ` ${scar}.` : ''}`;
   }
   log(s, `Defeat against ${war.name}.`, 'bad');
   const blame = religionBattleLost(s);
-  return { won, text: `Your line buckles and the legions fall back in disorder. (Dignitas −${Math.round(8 * t.spread)}, legion loyalty −8, the war −${loss})${wound}${rx ? ' ' + rx : ''}${blame ? ' ' + blame + '.' : ''}` };
+  return { won, text: `(Dignitas −${st.shame}, legion loyalty ${sgn(st.loyaltyLost)}, the war −${loss})${wound}${losses()}${rx ? ' ' + rx : ''}${blame ? ' ' + blame + '.' : ''}` };
 }
 
 export function extortAmount(s: GameState): number {

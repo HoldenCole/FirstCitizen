@@ -48,6 +48,7 @@ export function captatioMonthly(s: GameState): void {
     return;
   }
   if (s.pending.length || !s.player.inRome || now - (s.flags.captatioAt ?? -99) < 36 || !chance(s, 0.025)) return;
+  if (s.era === 'principate' && s.princepsId === s.playerId) return; // no legacy-hunter courts Caesar, and Caesar hunts no legacies
   const a = age(s, pc);
   if (a >= 62) { s.flags.captatioAt = now; s.pending.push({ eventId: 'captatores', ctx: { gift: Math.round(Math.max(2_000, s.player.money * 0.03) / 500) * 500 } }); return; }
   if (a < 28) return;

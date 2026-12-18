@@ -19,7 +19,7 @@ export const libraryOdds = (s: GameState): number => Math.min(0.9, growthChance(
 import { EVENTS, type EventDef } from './events';
 import { DECISIONS, type DecisionDef, type Req } from './decisions';
 import { chance, clamp, pick, rand, randInt } from './rng';
-import { addOpinion, addRelation, age, fmtMoney, houseHasMasks, log, player, shortName, stat } from './util';
+import { addOpinion, addRelation, age, fmtMoney, houseHasMasks, log, player, shortName, stat, STAT_NAMES } from './util';
 import { CHILD_ACTIONS, endWardship, friendsOf, guardianOf, isWard, pickGuardian, TOGA_AGE } from './childState';
 import { isProdigy, studied } from './education';
 import { isChristian } from './religionState';
@@ -210,15 +210,105 @@ function accountsOdds(s: GameState): number {
 
 // ————— events —————
 const childWeight = (min: number, max: number, w: number) => (s: GameState) => (isWard(s) && myAge(s) >= min && myAge(s) <= max ? w : 0);
+const at = <T,>(xs: readonly T[], i: unknown): T => xs[Math.abs(Math.trunc(Number(i) || 0)) % xs.length];
+/** one of the indices `ok` allows, avoiding the last `keep` remembered under `key` in s.flags (key_1 the latest) */
+function freshIndex(s: GameState, key: string, n: number, keep: number, ok: (i: number) => boolean = () => true): number {
+  const recent: number[] = [];
+  for (let k = 1; k <= keep; k++) { const v = s.flags[`${key}_${k}`]; if (v !== undefined) recent.push(v); }
+  const all = Array.from({ length: n }, (_, i) => i).filter(ok);
+  const left = all.filter((i) => !recent.includes(i));
+  const pool = left.length ? left : all.length ? all : [0];
+  const v = pool[Math.floor(rand(s) * pool.length)];
+  for (let k = keep; k > 1; k--) { const prev = s.flags[`${key}_${k - 1}`]; if (prev !== undefined) s.flags[`${key}_${k}`] = prev; }
+  s.flags[`${key}_1`] = v;
+  return v;
+}
+
+/** What the master caned you for this time (child_schoolmaster): rolled when the scene is queued (ctx.v), never one of
+ *  the last two, and only what fits the course you are taking (ctx.course). Answering back tests the stat it is about. */
+interface SchoolScene { courses?: string[]; text: string; label: string; k: StatKey; diff: number; win: string; lose: string }
+export const SCHOOL_SCENES: SchoolScene[] = [
+  { courses: ['letters', 'agronomy'], text: 'Your schoolmaster believes, like every schoolmaster in Rome, that learning goes in through the back. Today it was your turn, for a mistake in your sums that was not, in fact, a mistake.',
+    label: 'Show him that you were right.', k: 'learning', diff: 7, win: 'He checks the sum twice, and says nothing, and does not cane you again', lose: 'He canes you again, for insolence' },
+  { courses: ['letters', 'grammar'], text: 'Asked for the next line of the Iliad, you give him the next line of the Odyssey. The rod comes down before the class has finished laughing.',
+    label: 'Recite the line he wanted, and the twenty after it.', k: 'learning', diff: 7, win: 'You reach the twentieth line without a slip. He puts the rod away', lose: 'You lose your place at the ninth line, and the rod finds its own' },
+  { text: 'Someone has drawn the master on the schoolroom wall as a donkey in a toga, and he has decided that the someone is you.',
+    label: 'Deny it with a straight face.', k: 'intrigue', diff: 6, win: 'You look so wounded that he canes the boy beside you instead', lose: 'You smirk at the wrong moment. He canes you for the donkey, and again for the smirk' },
+  { text: 'Your paedagogus lost you in the crowd on the way to school, and the master does not want to hear why you are late.',
+    label: 'Talk your way out of it.', k: 'oratory', diff: 6, win: 'By the end of your story the master is laughing despite himself, and the cane stays on its hook', lose: 'He lets you finish, and then canes you for the story as well' },
+  { courses: ['letters', 'grammar', 'rhetoric'], text: 'Your Greek, the master announces, sounds like a sailor\'s in a tavern at the Piraeus, and he means to beat a better accent into you.',
+    label: 'Answer him in his own Greek, faultlessly.', k: 'learning', diff: 8, win: 'You answer in Greek so pure that he asks, a little stiffly, who taught you', lose: 'Your Greek fails you halfway through a sentence, and the strap finishes it' },
+  { courses: ['rhetoric'], text: 'Your declamation (should Agamemnon sacrifice his daughter?) ran long, wandered, and ended nowhere, and the rhetor\'s strap is quicker than his patience.',
+    label: 'Give it again, shorter and better.', k: 'oratory', diff: 7, win: 'The second time Agamemnon spares the girl, and the class applauds. The strap stays where it is', lose: 'The second time is longer than the first. So is the strapping' },
+  { courses: ['law', 'sacred_law'], text: 'Asked for the old jurists\' ruling on an ox that strays into a neighbour\'s field, you give the opinion of the wrong jurist, and your teacher, who rarely raises his voice, raises his cane.',
+    label: 'Cite the right jurist, and the case.', k: 'learning', diff: 8, win: 'You cite the case and the jurist. He writes it down, and does not cane you again', lose: 'You cite a case that does not exist, and are caned for inventing law' },
+  { text: 'You fell asleep in the warm hour after lunch with your head on your wax tablet, and woke to the cane and the laughter of the whole class.',
+    label: 'Swear you were only thinking with your eyes shut.', k: 'intrigue', diff: 7, win: 'He does not believe you, but he admires the nerve', lose: 'There is wax on your cheek in the shape of your letters. He canes you again' },
+  { courses: ['war'], text: 'The old centurion your guardian hired to teach you the sword finds your arm lazy at the practice post, and he uses his vine staff the way he did in the legions.',
+    label: 'Ask for another round at the post.', k: 'martial', diff: 6, win: 'You hack at the post until your arm shakes, and he grunts, which from him is praise', lose: 'You drop the wooden sword, and the vine staff comes down again' },
+  { courses: ['medicine'], text: 'Asked which humour rules the spleen, you say blood, and your Greek physician, who believes in balance, applies the cane to restore it.',
+    label: 'Name the four humours and their seats.', k: 'learning', diff: 7, win: 'Blood, phlegm, yellow bile and black bile: you name them all, and their seats. He nods', lose: 'You put the phlegm in the heart, and are caned for it' },
+];
+const SCHOOL_TITLE: Record<string, string> = { letters: 'The Schoolmaster\'s Cane', grammar: 'The Grammarian\'s Rod', rhetoric: 'The Rhetor\'s Strap', war: 'The Centurion\'s Vine Staff' };
+const schoolScene = (c: Record<string, unknown>) => at(SCHOOL_SCENES, c.v);
+export const schoolScenesFor = (course: string): number[] => SCHOOL_SCENES.map((x, i) => (!x.courses || x.courses.includes(course) ? i : -1)).filter((i) => i >= 0);
+
+/** Triumphs under the emperors that a boy in Rome could have watched, by year and month (0 = January), as history
+ *  has them: the day happens in a game only if `under` reigns and every man in `alive` lives. */
+export const IMPERIAL_TRIUMPHS: { y: number; m: number; name: string; over: string; sight: string; under: string; alive?: string[]; two?: boolean }[] = [
+  { y: -29, m: 7, name: 'Octavian', over: 'Illyricum, Actium and Egypt', sight: 'On one of the wagons lies a figure of Cleopatra with the asp at her arm, and her children by Antony walk behind it.', under: 'octavian' },
+  { y: -19, m: 2, name: 'Lucius Cornelius Balbus', over: 'the Garamantes of the desert', sight: 'The placards name desert towns and mountains no one in the crowd has ever heard of. Men say that no one outside Caesar\'s family will ride like this again.', under: 'octavian' },
+  { y: -7, m: 0, name: 'Tiberius', over: 'the Germans', sight: 'German chiefs walk in chains, taller than the soldiers who guard them.', under: 'octavian', alive: ['tiberius_c'] },
+  { y: 12, m: 9, name: 'Tiberius', over: 'Pannonia and Dalmatia', sight: 'Before he climbs the Capitol he steps down from his chariot and kneels at the feet of old Augustus.', under: 'octavian', alive: ['tiberius_c'] },
+  { y: 17, m: 4, name: 'Germanicus', over: 'the Cherusci, the Chatti and the tribes of Germany', sight: 'Thusnelda, the wife of Arminius, walks in the procession with the little son she bore in captivity; her husband is still free.', under: 'tiberius_c', alive: ['germanicus'] },
+  { y: 44, m: 2, name: 'Claudius', over: 'Britain', sight: 'At the foot of the Capitol the Princeps gets down and climbs the steps on his knees, his sons-in-law holding him up on either side.', under: 'claudius_e' },
+  { y: 71, m: 5, name: 'Vespasian and his son Titus', over: 'Judaea', sight: 'The soldiers carry the golden table and the seven-branched lampstand from the Temple at Jerusalem.', under: 'vespasian', alive: ['titus'], two: true },
+  { y: 83, m: 9, name: 'Domitian', over: 'the Chatti', sight: 'People in the crowd whisper that half the captives are slaves bought in the market, their hair dyed and dressed up as Germans.', under: 'domitian' },
+  { y: 89, m: 10, name: 'Domitian', over: 'the Chatti and the Dacians', sight: 'A placard shows the king of the Dacians kneeling, though everyone knows he is still on his throne.', under: 'domitian' },
+  { y: 102, m: 11, name: 'Trajan', over: 'the Dacians', sight: 'Dacian nobles in their felt caps walk behind the wagons, and the Senate has voted him the name Dacicus.', under: 'trajan_f' },
+  { y: 107, m: 5, name: 'Trajan', over: 'Dacia', sight: 'Cartload after cartload of King Decebalus\' gold rolls past, and the games that follow are to last a hundred and twenty-three days.', under: 'trajan_f' },
+  { y: 166, m: 9, name: 'Marcus Aurelius and Lucius Verus', over: 'Parthia', sight: 'The emperors\' children ride in the procession, Marcus\' little sons among them.', under: 'marcus', two: true },
+  { y: 176, m: 11, name: 'Marcus Aurelius and his son Commodus', over: 'the Germans and the Sarmatians', sight: 'Commodus, fifteen years old, runs beside his father\'s chariot in the Circus.', under: 'marcus', alive: ['commodus'], two: true },
+  { y: 180, m: 9, name: 'Commodus', over: 'the Germans', sight: 'His favourite Saoterus rides in the chariot behind him, and the young emperor keeps turning round to kiss him in front of the whole city.', under: 'commodus' },
+  { y: 274, m: 4, name: 'Aurelian', over: 'Zenobia of Palmyra and Tetricus of Gaul', sight: 'Zenobia walks in golden chains so heavy that a jester must carry them for her, and Tetricus wears Gallic trousers under a scarlet cloak.', under: 'aurelian' },
+  { y: 281, m: 5, name: 'Probus', over: 'the Germans and the Blemmyes', sight: 'Captive Blemmyes from beyond Egypt walk in the procession, and the crowd stares at them.', under: 'probus' },
+  { y: 303, m: 10, name: 'Diocletian and Maximian', over: 'the Persians and the tribes of the north', sight: 'Painted images of the Persian king\'s wives, sisters and children, taken in the last war, are carried before the chariots.', under: 'diocletian', two: true },
+];
+/** How long after the day a boy can still be shown it (months). */
+const TRIUMPH_WINDOW = 3;
+const TRIUMPH_LOG = /^(.+) rides in triumph through the streets of Rome\.$/; // senate.ts, when a general's triumph is decreed
+const VICTORY_LOG = /^The war against (.+) in .+ ends in Roman victory\.$/; // military.ts, endWar
+/** The newest triumph this boy has not been shown, within TRIUMPH_WINDOW months: one this game recorded, or one from
+ *  history under the emperors. Each is shown once (s.flags.childTriumphSeen holds the month of the last one shown). */
+export function unseenTriumph(s: GameState): { at: number; name: string; over: string; sight: string; two: boolean } | undefined {
+  const now = s.year * 12 + s.month;
+  const seen = s.flags.childTriumphSeen ?? -1e9;
+  for (let i = s.log.length - 1; i >= 0; i--) {
+    const e = s.log[i];
+    const when = e.year * 12 + e.month;
+    if (now - when > TRIUMPH_WINDOW || when <= seen) break;
+    const m = TRIUMPH_LOG.exec(e.text);
+    if (!m) continue;
+    let over = '';
+    for (let j = i - 1; j >= 0 && when - (s.log[j].year * 12 + s.log[j].month) <= 36; j--) { const v = VICTORY_LOG.exec(s.log[j].text); if (v) { over = v[1]; break; } }
+    return { at: when, name: m[1], over, sight: '', two: false };
+  }
+  const ruler = reigningPrinceps(s)?.hist;
+  const t = IMPERIAL_TRIUMPHS.find((x) => { const when = x.y * 12 + x.m; return when <= now && now - when <= TRIUMPH_WINDOW && when > seen && ruler === x.under && (x.alive ?? []).every((k) => Object.values(s.people).some((p) => p.alive && p.hist === k)); });
+  return t ? { at: t.y * 12 + t.m, name: t.name, over: t.over, sight: t.sight, two: !!t.two } : undefined;
+}
 
 const CHILD_EVENTS: Record<string, EventDef> = {
   child_schoolmaster: {
-    id: 'child_schoolmaster', image: '🪵', title: () => 'The Schoolmaster\'s Cane',
-    weight: (s) => (isWard(s) && s.player.schooling ? 3 : 0), cooldown: 10,
-    text: () => 'Your schoolmaster believes, like every schoolmaster in Rome, that learning goes in through the back. Today it was your turn, for a mistake in your sums that was not, in fact, a mistake.',
+    id: 'child_schoolmaster', image: '🪵', title: (_s, c) => SCHOOL_TITLE[String(c.course ?? 'letters')] ?? 'The Teacher\'s Cane',
+    weight: (s) => (isWard(s) && s.player.schooling ? 2 : 0), cooldown: 24,
+    ctx: (s) => { const course = s.player.schooling?.course ?? ''; const ok = schoolScenesFor(course); return { v: freshIndex(s, 'schoolScene', SCHOOL_SCENES.length, 2, (i) => ok.includes(i)), course }; },
+    text: (_s, c) => schoolScene(c).text,
     options: [
       { label: 'Take it without a sound.', hint: () => 'Stress +4; a 30% chance to become stoic', effect: (s) => fx.join('The other boys look at you differently afterwards', fx.stress(s, 4), chance(s, 0.3) && !player(s).traits.includes('stoic') ? fx.addTrait(s, 'stoic') : '') },
-      { label: 'Show him that you were right.', hint: (s) => `Learning check ${pct(fx.checkChance(s, 'learning', 7))}: he does not cane you again (learning +1, dignitas +1); otherwise he canes you for insolence (stress +8)`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'learning', 7)) ? fx.join('He checks the sum twice, and says nothing, and does not cane you again', fx.improve(s, 'learning'), fx.dignitas(s, 1)) : fx.join('He canes you again, for insolence', fx.stress(s, 8))) },
+      { label: 'Show him that you were right.', labelFn: (_s, c) => schoolScene(c).label,
+        hint: (s, c) => { const sc = schoolScene(c); return `${STAT_NAMES[sc.k]} check ${pct(fx.checkChance(s, sc.k, sc.diff))}: he does not cane you again (${STAT_NAMES[sc.k].toLowerCase()} +1, dignitas +1); otherwise he canes you again (stress +8)`; },
+        effect: (s, c) => { const sc = schoolScene(c); return fx.roll(s, fx.checkChance(s, sc.k, sc.diff)) ? fx.join(sc.win, fx.improve(s, sc.k), fx.dignitas(s, 1)) : fx.join(sc.lose, fx.stress(s, 8)); } },
       { label: 'Play truant for a week.', hint: () => 'Stress −8; a month of your course is lost', effect: (s) => { if (s.player.schooling) s.player.schooling.months = Math.max(0, s.player.schooling.months - 1); return fx.join('You spend the week at the river', fx.stress(s, -8), 'a month of study lost'); } },
     ],
   },
@@ -264,9 +354,15 @@ const CHILD_EVENTS: Record<string, EventDef> = {
     ],
   },
   child_triumph: {
-    id: 'child_triumph', image: '🦅', title: () => 'You Watch a Triumph',
-    weight: childWeight(6, 15, 1.5), cooldown: 30,
-    text: () => 'The whole city is in the streets. Wagons of gold, captive kings in chains, placards of conquered towns, the legions singing filthy songs about their general, and the general himself, painted red like Jupiter, in a gilded chariot. Behind him a slave holds the golden crown, and whispers.',
+    id: 'child_triumph', image: '🦅', title: (_s, c) => (c.name ? `The Triumph of ${String(c.name)}` : 'You Watch a Triumph'),
+    // only a real triumph, and each one once: one this game recorded in the last few months, or one from history
+    weight: (s) => (childWeight(6, 15, 8)(s) && s.player.inRome && unseenTriumph(s) ? 8 : 0), cooldown: 6,
+    ctx: (s) => { const t = unseenTriumph(s); if (!t) return undefined; s.flags.childTriumphSeen = t.at; return { name: t.name, over: t.over, sight: t.sight, two: t.two ? 1 : 0, at: t.at }; },
+    text: (_s, c) => {
+      if (!c.name) return 'The whole city is in the streets. Wagons of gold, captive kings in chains, placards of conquered towns, the legions singing filthy songs about their general, and the general himself, painted red like Jupiter, in a gilded chariot. Behind him a slave holds the golden crown, and whispers.';
+      const two = Number(c.two) === 1;
+      return `The whole city is in the streets for the triumph of ${String(c.name)}${c.over ? ` over ${String(c.over)}` : ''}. Wagons of gold, captives in chains, placards of conquered towns, the legions singing filthy songs about ${two ? 'their generals' : 'their general'}, and ${two ? 'the generals themselves, painted red like Jupiter, in gilded chariots' : `${String(c.name)} himself, painted red like Jupiter, in a gilded chariot`}.${c.sight ? ` ${String(c.sight)}` : ''} Behind ${two ? 'each of them' : 'him'} a slave holds the golden crown, and whispers.`;
+    },
     options: [
       { label: 'One day that will be me.', hint: () => 'Martial +1; 30% chance to become ambitious', effect: (s) => fx.join('You do not sleep for a week', fx.improve(s, 'martial'), chance(s, 0.3) && !player(s).traits.includes('ambitious') ? fx.addTrait(s, 'ambitious') : '') },
       { label: 'Ask what the slave is whispering.', hint: () => 'Learning +1', effect: (s) => fx.join('"Remember you are mortal," your paedagogus tells you. You think about that for a long time', fx.improve(s, 'learning')) },
@@ -473,13 +569,18 @@ const earlyTogaOdds = (s: GameState): number => {
   return (s.flags.guardianHonesty ?? 60) >= 50 ? 0.8 : 0.35; // a guardian with his hand in the till wants more time
 };
 
+/** The famous boys who took the toga early, as far as a Roman of the year could know them: Octavian at fifteen in
+ *  48 BC, Marcus Aurelius at fifteen in AD 136 (DecisionDef.desc is one fixed string, so the names go in the lines
+ *  that are written for the year: the requirement and the result). */
+export const earlyTogaFamous = (year: number): string => (year >= 136 ? 'Octavian and Marcus Aurelius' : year >= -48 ? 'Octavian' : '');
+
 const CHILD_DECISIONS: DecisionDef[] = [
   {
     id: 'child_early_toga', name: 'Take the Toga Early', group: 'major', cooldown: 12,
     gate: { paths: ['child'], minAge: 14, maxAge: 15 },
-    desc: `Most boys come of age at ${TOGA_AGE}, but the day was the family's to choose, and a prodigy might be given the toga at fourteen or fifteen, as Octavian and Marcus Aurelius were. Your guardian must agree to hand back the estate.`,
+    desc: `Most boys come of age at ${TOGA_AGE}, but the day was the family's to choose, and a prodigy might be given the toga at fourteen or fifteen. Your guardian must agree to hand back the estate.`,
     reqs: (s) => [
-      req('A prodigy: Grammar finished, and learning or oratory 9+', isProdigy(s)),
+      req(`A prodigy${earlyTogaFamous(s.year) ? `, as ${earlyTogaFamous(s.year)} ${earlyTogaFamous(s.year).includes(' and ') ? 'were' : 'was'}` : ''}: Grammar finished, and learning or oratory 9+`, isProdigy(s)),
       req('At fourteen, Rhetoric finished as well', myAge(s) >= 15 || studied(s, 'rhetoric')),
     ],
     odds: earlyTogaOdds,
@@ -487,7 +588,7 @@ const CHILD_DECISIONS: DecisionDef[] = [
       if (rand(s) < earlyTogaOdds(s)) {
         s.flags[`toga_${s.playerId}`] = 1;
         s.pending.push({ eventId: 'child_toga', ctx: {} });
-        return `${guardianOf(s)?.alive ? `${shortName(guardianOf(s)!)} agrees` : 'Your family agrees'}: you will put on the toga of manhood at ${myAge(s)}.`;
+        return `${guardianOf(s)?.alive ? `${shortName(guardianOf(s)!)} agrees` : 'Your family agrees'}: you will put on the toga of manhood at ${myAge(s)}${earlyTogaFamous(s.year) ? `, as ${earlyTogaFamous(s.year)} did` : ''}.`;
       }
       return fx.join(`${guardianOf(s) ? shortName(guardianOf(s)!) : 'Your family'} says you are too young, and that is that, for now`, fx.stress(s, 6));
     },

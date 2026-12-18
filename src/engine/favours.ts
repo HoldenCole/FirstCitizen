@@ -48,7 +48,13 @@ ACTIONS.push({
       disabled: ASKS[a.kind].ok(s) ?? undefined,
     })),
   },
-  odds: (s, arg) => { const a = list(s).find((x) => x.id === arg); return a ? favourOdds(a) : 0; },
+  // with no one chosen yet (the odds tag on the action), the best of the men who could do something for you now
+  odds: (s, arg) => {
+    if (arg) { const a = list(s).find((x) => x.id === arg); return a ? favourOdds(a) : 0; }
+    const fs = friends(s);
+    const able = fs.filter((a) => !ASKS[a.kind].ok(s));
+    return Math.max(0, ...(able.length ? able : fs).map(favourOdds));
+  },
   run: (s, arg) => {
     const a = list(s).find((x) => x.id === arg)!;
     if (chance(s, favourOdds(a))) { const out = ASKS[a.kind].grant(s, a); a.owed = Math.max(0, a.owed - 2); return fx.join(out, `he owes you ${a.owed} now`); }

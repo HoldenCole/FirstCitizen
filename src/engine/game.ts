@@ -191,6 +191,7 @@ import './expositio';
 import './adoptioRogata';
 import './sterilitas';
 import './luctus';
+import './circus';
 import './imperator';
 import './embassy';
 import './friendRace';

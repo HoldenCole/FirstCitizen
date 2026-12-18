@@ -7,12 +7,15 @@ import { chance, clamp, pick, rand, randInt, weightedPick } from './rng';
 import { addBond, bonded } from './bonds';
 import { remember } from './rivalState';
 import {
-  addOpinion, addRelation, withCause, age, fullName, lawEnacted, log, ownTriumphs, player, playerFamilyMembers, rankOf, shortName, stat, STAT_NAMES, yearLabel, gentes, houseHasMasks, vary } from './util';
+  addOpinion, addRelation, withCause, age, fullName, lawEnacted, log, ownTriumphs, player, playerFamilyMembers, rankOf, sgn, shortName, stat, STAT_NAMES, yearLabel, gentes, houseHasMasks, vary } from './util';
 import * as fx from './effects';
 import { advocateCost, benchLine, bribeCost, CHARGES, findAdvocate, isInformer, resolveTrial, scheduleTrial, trialChance, absMonth } from './courts';
 import { isChristian } from './religionState';
 import { CHILD_EVENTS_OK, isWard } from './childState';
 import { DECORATIONS } from '../data/histwars';
+import { PROVINCES } from '../data/world';
+import { provState } from './provstate';
+import { ensureRoster } from './campaign';
 
 export interface EventOption {
   label: string;
@@ -129,6 +132,22 @@ const laudator = (s: GameState): Person | undefined => Object.values(s.people)
   .sort((a, b) => b.dignitas - a.dignitas)[0];
 /** Defending a will before the hundred judges. */
 const willChance = (s: GameState) => clamp(0.45 + stat(player(s), 'oratory') * 0.025, 0.1, 0.9);
+
+/** Sons who can run up debts on your name (son_debts): grown, and not disowned in the Forum. */
+const debtorSons = (s: GameState): Person[] => playerFamilyMembers(s).filter((p) => p.alive && p.gender === 'm' && player(s).childrenIds.includes(p.id) && age(s, p) >= 17 && age(s, p) <= 30 && !s.flags[`sonDebtBarred_${p.id}`]);
+/** What a son spends money he does not have on (son_debts): the base sum, which grows by half each time he does it again. */
+export const SON_DEBTS: { base: number; ok?: (s: GameState, p: Person) => boolean; text: (s: GameState, sum: string, p: Person | undefined) => string }[] = [
+  { base: 6000, text: (_s, sum) => `gambling debts of ${sum} denarii at the dice tables of the Subura, owed to some very unpleasant people` },
+  { base: 12_000, text: (_s, sum, p) => `${sum} denarii for a team of racehorses he means to race for the ${['Greens', 'Blues', 'Reds', 'Whites'][Math.abs(p?.birthYear ?? 0) % 4]}; the dealer wants paying` },
+  { base: 8000, text: (_s, sum) => `${sum} denarii on a mistress, a freedwoman who sings, kept in an apartment on the Aventine with jewels, a litter and eight bearers, all on credit` },
+  { base: 15_000, text: (s, sum) => `${sum} denarii for a party ${s.year >= -100 ? 'at Baiae' : 'on the Bay of Naples'} that is still talked about, with a hired yacht, a hundred guests and roses floating on the water` },
+  { base: 10_000, text: (_s, sum) => `${sum} denarii promised to a dancing girl from Gades, whose manager has come to collect` },
+  { base: 20_000, ok: (s, p) => s.era !== 'principate' && age(s, p) >= 24, text: (_s, sum) => `a loan of ${sum} denarii to buy his first election, which he lost; the lenders are at your door` },
+  { base: 9000, text: (_s, sum) => `a friend's loan of ${sum} denarii, for which he stood surety before the friend fled to Massilia` },
+];
+const sonDebt = (c: Record<string, unknown>) => SON_DEBTS[Math.abs(Math.trunc(Number(c.k) || 0)) % SON_DEBTS.length];
+/** the sum asked: fixed when the scene is queued, half as much again for each time before (an old save's scene: 6,000) */
+const sonDebtSum = (c: Record<string, unknown>) => Number(c.sum) || 6000;
 
 export const EVENTS: Record<string, EventDef> = {
   // ————————————————— System / scripted —————————————————
@@ -645,22 +664,85 @@ export const EVENTS: Record<string, EventDef> = {
       { label: 'Improve their rations and promise manumission for the loyal.', hint: () => '−3,000 denarii', effect: (s) => fx.join(fx.money(s, -3000), fx.standing(s, 'populares', 1)) },
     ],
   },
+  // Rome's own pestilence (ROME_ONLY); a man serving abroad meets plague_abroad instead
   plague: {
     id: 'plague', image: '☠', title: () => 'Pestilence',
     weight: (s) => (s.world.grain < 35 ? 1 : 0.3), cooldown: 60,
+    valid: (s) => s.player.inRome && !player(s).exiled,
     text: () => 'A pestilence sweeps through the crowded city. Funeral pyres burn day and night on the Esquiline.',
     options: [
       { label: 'Flee to the countryside with the household.', hint: () => 'One action fewer next month; popularity −3; stress −3', effect: (s) => { s.flags.lostActions = 1; return fx.join(fx.popularity(s, -3), fx.stress(s, -3)); } },
       { label: 'Stay and help organise relief.', hint: () => 'Popularity +7, dignitas +3; 35%: you catch it (health −30)', effect: (s) => fx.join(fx.popularity(s, 7), fx.dignitas(s, 3), chance(s, 0.35) ? fx.health(s, -30) : '') },
     ],
   },
-  son_debts: {
-    id: 'son_debts', image: '🎲', title: (s, c) => `${shortName(s.people[String(c.pid)])}’s Debts`,
-    weight: (s) => (playerFamilyMembers(s).some((p) => p.gender === 'm' && player(s).childrenIds.includes(p.id) && age(s, p) >= 17 && age(s, p) <= 30) ? 1.5 : 0), cooldown: 24,
-    text: (s, c) => `Your son ${shortName(s.people[String(c.pid)])} has run up gambling debts of 6,000 denarii with some very unpleasant people.`,
+  // The pestilence where a man serving abroad is: the camp of an army in the field, the province he governs, or the
+  // staff or post he holds under another. The great ones have their own words: the plague that came out of the East
+  // with the army of Lucius Verus in AD 165 and went round the empire until 189 (HA Verus 8; Dio 72.14), the plague
+  // of Cyprian from AD 249 (De mortalitate 14), which came back with the Gothic war of 269-270 (Zosimus 1.46), and
+  // the autumn of 212 BC in the marshes before Syracuse (Livy 25.26).
+  plague_abroad: {
+    id: 'plague_abroad', image: '☠', title: (s, c) => { const k = pestilenceOf(s, String(c.prov)); return k === 'antonine' ? 'The Pestilence from the East' : k === 'cyprian' ? 'The Great Pestilence' : c.role === 'army' ? 'Pestilence in the Camp' : 'Pestilence in the Province'; },
+    weight: (s) => { const st = plagueStation(s); return !st ? 0 : pestilenceOf(s, st.prov) ? 3 : 0.3; }, cooldown: 60,
+    ctx: (s) => { const st = plagueStation(s); return st ? { prov: st.prov, role: st.role } : undefined; },
+    // gone if he came home, or changed posts, while it waited
+    valid: (s, c) => { const st = plagueStation(s); return !!st && st.prov === c.prov && st.role === c.role; },
+    text: (s, c) => plagueText(s, c),
     options: [
-      { label: 'Pay, and give him a lecture.', hint: () => '−6,000 denarii', effect: (s) => fx.money(s, -6000) },
+      { label: 'March the legions to clean, high ground.', labelFn: (s, c) => (pestilenceOf(s, String(c.prov)) === 'syracuse' ? 'Take the men off the marsh, into the houses of the captured quarter.' : 'March the legions to clean, high ground.'),
+        hidden: (s, c) => plagueRole(s, c) !== 'army', blocked: (s, c) => (plagueRole(s, c) !== 'army' ? 'You have no army in the field.' : null),
+        hint: (s, c) => plagueHint(s, c, 'march'), effect: (s, c) => plagueDo(s, c, 'march', pestilenceOf(s, String(c.prov)) === 'syracuse' ? 'The cohorts leave the river flats for the stone houses of the quarter you hold, out of the fog and the sun.' : 'You break camp and march the legions up out of the river flats to a dry ridge in the wind, leaving the old lines and their dead behind.') },
+      { label: 'Isolate the sick in their own lines, and burn the dead.',
+        hidden: (s, c) => plagueRole(s, c) !== 'army', blocked: (s, c) => (plagueRole(s, c) !== 'army' ? 'You have no army in the field.' : null),
+        hint: (s, c) => plagueHint(s, c, 'isolate'), effect: (s, c) => plagueDo(s, c, 'isolate', 'The sick are carried to a camp of their own downwind; the dead are burned in the ditch each evening. The men hate leaving their tentmates to die among strangers, but the sickness slows.') },
+      { label: 'Pay the cities\' public physicians to stay at their posts.',
+        hidden: (s, c) => plagueRole(s, c) !== 'governor', blocked: (s, c) => (plagueRole(s, c) !== 'governor' ? 'You do not govern the province.' : s.player.money < PLAGUE_PHYSICIANS ? `You need ${PLAGUE_PHYSICIANS.toLocaleString()} denarii.` : null),
+        hint: (s, c) => plagueHint(s, c, 'physicians'), effect: (s, c) => plagueDo(s, c, 'physicians', 'The public doctors, who were packing to follow the rich to the hills, stay at the governor\'s pay; you go round the sick-houses with them, so the cities can see you do.') },
+      { label: 'Have the dead burned outside the walls, and the sick kept apart.',
+        hidden: (s, c) => plagueRole(s, c) !== 'governor', blocked: (s, c) => (plagueRole(s, c) !== 'governor' ? 'You do not govern the province.' : null),
+        hint: (s, c) => plagueHint(s, c, 'burials'), effect: (s, c) => plagueDo(s, c, 'burials', 'Your soldiers carry the dead out to pyres beyond the walls and shut the sick in their houses. Families fight them in the streets for their dead, but the sickness slows.') },
+      { label: 'Go among the sick yourself.',
+        hidden: (s, c) => plagueRole(s, c) !== 'officer', blocked: (s, c) => (plagueRole(s, c) !== 'officer' ? 'You have men of your own to answer for.' : null),
+        hint: (s, c) => plagueHint(s, c, 'tend'), effect: (s, c) => plagueDo(s, c, 'tend', 'You sit with the sick in the hospital tents, write their last letters home, and see the dead decently burned. The men notice who came.') },
+      { label: 'Sacrifice to Apollo the Healer.', labelFn: (s, c) => { const k = pestilenceOf(s, String(c.prov)); return k === 'antonine' ? `Write the oracle's verse over the ${c.role === 'army' ? 'camp gate' : 'gates'}: "Phoebus the unshorn keeps off the cloud of plague."` : k === 'cyprian' ? 'Sacrifice to Apollo Salutaris, Apollo the Saviour, whose name is on the new coins.' : 'Sacrifice to Apollo the Healer.'; },
+        blocked: (s) => (isChristian(s) ? 'A Christian does not sacrifice.' : s.player.money < PLAGUE_SACRIFICE ? `You need ${PLAGUE_SACRIFICE.toLocaleString()} denarii.` : null),
+        hint: (s, c) => plagueHint(s, c, 'apollo'), effect: (s, c) => plagueDo(s, c, 'apollo', 'The victims are led to the altar with gilded horns, and the smoke goes up straight. The sick go on dying, but no one can say the gods were not asked.') },
+      { label: 'Keep to your quarters until it passes.',
+        hint: (s, c) => plagueHint(s, c, 'quarters'), effect: (s, c) => plagueDo(s, c, 'quarters', 'You shut yourself in with sulphur burning in every room and see no one who has not been seen in daylight. Outside, it runs its course.') },
+    ],
+  },
+  son_debts: {
+    id: 'son_debts', image: '🎲', title: (s, c) => `${shortName(s.people[String(c.pid)])}’s Debts${Number(c.n) >= 1 ? ', Again' : ''}`,
+    weight: (s) => (debtorSons(s).length ? 1.5 : 0), cooldown: 36,
+    // which son, what for (never one of the last two follies), and how much: the sum grows by half each time he does it again
+    ctx: (s) => {
+      const sons = debtorSons(s);
+      if (!sons.length) return undefined;
+      const p = pick(s, sons);
+      const n = s.flags[`sonDebtN_${p.id}`] ?? 0;
+      s.flags[`sonDebtN_${p.id}`] = n + 1;
+      const recent = [s.flags.sonDebtK_1, s.flags.sonDebtK_2];
+      const fits = SON_DEBTS.map((d, i) => (!d.ok || d.ok(s, p) ? i : -1)).filter((i) => i >= 0);
+      const fresh = fits.filter((i) => !recent.includes(i));
+      const k = pick(s, fresh.length ? fresh : fits);
+      if (s.flags.sonDebtK_1 !== undefined) s.flags.sonDebtK_2 = s.flags.sonDebtK_1;
+      s.flags.sonDebtK_1 = k;
+      return { pid: p.id, k, n, sum: Math.round((SON_DEBTS[k].base * (1 + n / 2)) / 100) * 100 };
+    },
+    valid: (s, c) => !!s.people[String(c.pid)]?.alive,
+    text: (s, c) => {
+      const name = shortName(s.people[String(c.pid)]);
+      const n = Number(c.n) || 0;
+      const what = sonDebt(c).text(s, sonDebtSum(c).toLocaleString(), s.people[String(c.pid)]);
+      const nth = ['third', 'fourth', 'fifth', 'sixth', 'seventh'][n - 2];
+      return n >= 2 ? `${nth ? `For the ${nth} time` : 'Yet again'}, your son ${name} needs money. This time it is ${what}. Each time the sum is larger, and each time he swears it is the last.`
+        : n === 1 ? `Your son ${name} has done it again: ${what}. He swore, the last time, that it would never happen again.`
+        : `Your son ${name} has run up debts: ${what}.`;
+    },
+    options: [
+      { label: 'Pay, and give him a lecture.', hint: (_s, c) => `−${sonDebtSum(c).toLocaleString()} denarii`, blocked: (s, c) => (s.player.money < sonDebtSum(c) ? `You don't have ${sonDebtSum(c).toLocaleString()} denarii.` : null), effect: (s, c) => fx.money(s, -sonDebtSum(c)) },
       { label: 'Refuse. Let him learn.', hint: () => 'His creditors beat him (his health −20); his opinion −20', effect: (s, c) => { const p = s.people[String(c.pid)]; p.health = clamp(p.health - 20, 1, 100); addOpinion(p, -20); return `He is beaten by his creditors. He blames you.`; } },
+      { label: 'Pay, and declare in the Forum that you will never pay his debts again.', hint: (_s, c) => `−${sonDebtSum(c).toLocaleString()} denarii; dignitas −2; his opinion −10; no lender will trust him again`, blocked: (s, c) => (s.player.money < sonDebtSum(c) ? `You don't have ${sonDebtSum(c).toLocaleString()} denarii.` : null),
+        effect: (s, c) => { const p = s.people[String(c.pid)]; s.flags[`sonDebtBarred_${p.id}`] = 1; addOpinion(p, -10); return fx.join('The bankers of the Forum take note: no one will lend to him now on your name', fx.money(s, -sonDebtSum(c)), fx.dignitas(s, -2), 'his opinion −10'); } },
     ],
   },
   assassination_plot: {
@@ -746,8 +828,111 @@ export const EVENTS: Record<string, EventDef> = {
 const SOLDIER_OK = new Set(['drink', 'mother_marriage']);
 /** An exile in Massilia hears of Rome only by letter. */
 const EXILE_OK = new Set(['drink', 'exile_letters', 'omen']);
-/** Things that happen to a man in the city: not to one serving abroad (Round 43). */
-const ROME_ONLY = new Set(['street_gang', 'philosopher', 'grain_riot', 'allied_envoys', 'poet', 'bribe_offer', 'dinner_invitation', 'chariot_races', 'vestal_scandal', 'court_dinner', 'fever', 'client_in_trouble', 'rival_smear']);
+/** Things that happen to a man in the city: not to one serving abroad (Round 43). Rome's pestilence too: abroad it is plague_abroad. */
+export const ROME_ONLY = new Set(['street_gang', 'philosopher', 'grain_riot', 'allied_envoys', 'poet', 'bribe_offer', 'dinner_invitation', 'chariot_races', 'vestal_scandal', 'court_dinner', 'fever', 'client_in_trouble', 'rival_smear', 'plague']);
+
+// ————— the pestilence abroad (plague_abroad) —————
+type PlagueRole = 'army' | 'governor' | 'officer';
+/** health lost by a man who takes the pestilence himself */
+export const PLAGUE_HEALTH = 25;
+const PLAGUE_PHYSICIANS = 3000;
+const PLAGUE_SACRIFICE = 1000;
+/** Where a man serving abroad is, and as what: in command of an army in the field, governing a province, or on the
+ *  staff or in the post of another. Nothing for a man in Rome, an exile, or a soldier in the ranks (whose camp has
+ *  its own fevers, soldier.ts camp_fever). */
+export function plagueStation(s: GameState): { prov: string; role: PlagueRole } | undefined {
+  const p = s.player;
+  if (p.inRome || p.soldier || player(s).exiled) return undefined;
+  if (p.command) return { prov: p.command.province, role: p.command.war && p.command.legions > 0 ? 'army' : 'governor' };
+  if (p.staffPost) return { prov: p.staffPost.province, role: 'officer' };
+  if (p.post?.province) return { prov: p.post.province, role: p.post.id === 'praef_aegypti' ? 'governor' : 'officer' };
+  return undefined;
+}
+const plagueRole = (s: GameState, c: Ctx): PlagueRole => (c.role as PlagueRole | undefined) ?? plagueStation(s)?.role ?? 'officer';
+/** Verus' army at Antioch and on the Euphrates, where it began in AD 165; the Danube armies of the Gothic war of 269-270 */
+const EAST_165 = new Set(['syria', 'cilicia']);
+const GOTHIC_WAR = new Set(['pannonia', 'macedonia', 'dacia']);
+/** The great pestilences, by year and province (an ordinary one otherwise). */
+export function pestilenceOf(s: GameState, prov: string): 'antonine' | 'cyprian' | 'syracuse' | undefined {
+  const y = s.year;
+  if (y === -212 && prov === 'sicilia' && s.month >= 6) return 'syracuse';
+  if ((y === 165 && EAST_165.has(prov)) || (y >= 166 && y <= 172) || (y >= 178 && y <= 180) || y === 189) return 'antonine';
+  if ((y === 249 && prov === 'aegyptus') || (y >= 250 && y <= 262) || ((y === 269 || y === 270) && GOTHIC_WAR.has(prov))) return 'cyprian';
+  return undefined;
+}
+function plagueText(s: GameState, c: Ctx): string {
+  const prov = String(c.prov);
+  const name = PROVINCES[prov]?.name ?? 'the province';
+  const role = plagueRole(s, c);
+  const kind = pestilenceOf(s, prov);
+  const what = kind === 'antonine'
+    ? `It came out of the East with the army of Lucius Verus${s.year >= 178 ? ', and now it has come back' : ''}: the story in the camps is that a soldier at Seleucia broke open a golden casket in the temple of Apollo and let it out. A fever, then black pustules over the whole body, then a cough of blood; in nine days the sick are dead or slowly mending.`
+    : kind === 'cyprian'
+      ? `The pestilence that rose in Ethiopia and Egypt ${s.year >= 269 ? 'has come back with the Gothic war, and the Goths are dying of it too' : `has reached ${name}`}. The bowels give way and the strength runs out with them, the throat burns, the eyes run red with blood, and in some it rots the feet away. The pagans say the Christians brought it by angering the gods; the bishops tell their people not to be afraid of dying.`
+      : kind === 'syracuse'
+        ? 'Autumn in the marshes below Syracuse. The heat and the foul air off the Anapus have brought pestilence into both camps: the Carthaginians on the low ground by the river are dying in thousands, and your own men have begun to sicken.'
+        : role === 'army'
+          ? 'Sickness has come into the camp. It began in the lines nearest the water, a fever and then the flux; now men die in the hospital tents faster than the burial parties can dig, and the rest look at the ground and mutter that it is cursed.'
+          : `A pestilence is going through ${name}. The shops are shut, the courts do not sit, and the only traffic in the streets is the carts of the dead.`;
+  const ask = role === 'army' ? 'The camp prefect and the surgeons are waiting outside your tent for orders.'
+    : role === 'governor' ? 'The councils of the cities send to the governor\'s residence to ask what he will do.'
+      : 'It is in your own quarters too: two of your slaves have begun to cough, and the clerks and soldiers under you watch to see what you will do.';
+  return `${what}\n\n${ask}`;
+}
+interface PlagueDeed { money?: number; str?: number; supply?: number; loyal?: number; prosper?: number; unrest?: number; regard?: number; dignitas?: number; favour?: number; stress?: number; sick: number }
+/** What each answer to a pestilence abroad does, by the post you hold: `str` is each legion's strength, `favour` the
+ *  governor's opinion of a staff officer (or merit in an imperial post), `sick` your own chance of taking it. */
+export const PLAGUE_DO: Record<string, Partial<Record<PlagueRole, PlagueDeed>>> = {
+  march: { army: { str: -3, supply: -10, sick: 0.1 } },
+  isolate: { army: { str: -4, loyal: -3, sick: 0.15 } },
+  physicians: { governor: { money: -PLAGUE_PHYSICIANS, prosper: -2, regard: 6, sick: 0.15 } },
+  burials: { governor: { prosper: -3, unrest: 5, sick: 0.1 } },
+  tend: { officer: { dignitas: 4, favour: 6, sick: 0.3 } },
+  apollo: { army: { money: -PLAGUE_SACRIFICE, loyal: 3, str: -8, sick: 0.15 }, governor: { money: -PLAGUE_SACRIFICE, regard: 3, prosper: -6, sick: 0.15 }, officer: { money: -PLAGUE_SACRIFICE, stress: -4, sick: 0.15 } },
+  quarters: { army: { str: -8, loyal: -5, stress: 4, sick: 0.05 }, governor: { prosper: -6, regard: -5, stress: 4, sick: 0.05 }, officer: { stress: 4, sick: 0.05 } },
+};
+const favourWho = (s: GameState) => (s.player.staffPost ? 'the governor\'s opinion' : 'merit');
+function plagueHint(s: GameState, c: Ctx, key: string): string {
+  const d = PLAGUE_DO[key][plagueRole(s, c)];
+  if (!d) return '';
+  const parts: string[] = [];
+  if (d.money) parts.push(`${d.money < 0 ? '−' : '+'}${Math.abs(d.money).toLocaleString()} denarii`);
+  if (d.str) parts.push(`each legion's strength ${sgn(d.str)}`);
+  if (d.supply && s.player.command?.campaign) parts.push(`supplies ${sgn(d.supply)}`);
+  if (d.loyal) parts.push(`the soldiers' loyalty ${sgn(d.loyal)}`);
+  if (d.prosper) parts.push(`the province's prosperity ${sgn(d.prosper)}`);
+  if (d.unrest) parts.push(`its unrest ${sgn(d.unrest)}`);
+  if (d.regard) parts.push(`its regard for your house ${sgn(d.regard)}`);
+  if (d.dignitas) parts.push(`dignitas ${sgn(d.dignitas)}`);
+  if (d.favour) parts.push(`${favourWho(s)} ${sgn(d.favour)}`);
+  if (d.stress) parts.push(`stress ${sgn(d.stress)}`);
+  parts.push(`${pct(d.sick)} ${key === 'quarters' ? 'it finds you anyway' : 'you take it yourself'} (health −${PLAGUE_HEALTH})`);
+  const out = parts.join('; ');
+  return out.charAt(0).toUpperCase() + out.slice(1);
+}
+function plagueDo(s: GameState, c: Ctx, key: string, line: string): string {
+  const d = PLAGUE_DO[key][plagueRole(s, c)];
+  if (!d) return '';
+  const parts: string[] = [line];
+  const cmd = s.player.command;
+  const ps = provState(s, String(c.prov));
+  if (d.money) parts.push(fx.money(s, d.money));
+  if (d.str && cmd) { for (const l of ensureRoster(s, cmd)) l.strength = clamp(l.strength + d.str, 0, 100); parts.push(`Each legion's strength ${sgn(d.str)}`); }
+  if (d.supply && cmd?.campaign) { cmd.campaign.supply = clamp(cmd.campaign.supply + d.supply, 0, 100); parts.push(`Supplies ${sgn(d.supply)}`); }
+  if (d.loyal && cmd) { cmd.loyalty = clamp(cmd.loyalty + d.loyal, 0, 100); parts.push(`The soldiers' loyalty ${sgn(d.loyal)}`); }
+  if (d.prosper) { ps.prosperity = clamp(ps.prosperity + d.prosper, 0, 100); parts.push(`The province's prosperity ${sgn(d.prosper)}`); }
+  if (d.unrest) { ps.unrest = clamp(ps.unrest + d.unrest, 0, 100); parts.push(`Its unrest ${sgn(d.unrest)}`); }
+  if (d.regard) { ps.rep = clamp(ps.rep + d.regard, -100, 100); parts.push(`Its regard for your house ${sgn(d.regard)}`); }
+  if (d.dignitas) parts.push(fx.dignitas(s, d.dignitas));
+  if (d.favour) {
+    const gov = s.player.staffPost ? s.people[s.player.staffPost.governorId] : undefined;
+    if (gov) { addOpinion(gov, d.favour, 'He stayed with the sick in the pestilence'); parts.push(`The governor's opinion ${sgn(d.favour)}`); }
+    else if (s.player.post) { s.player.post.merit = clamp(s.player.post.merit + d.favour, 0, 100); parts.push(`Merit ${sgn(d.favour)}`); }
+  }
+  if (d.stress) parts.push(fx.stress(s, d.stress));
+  if (fx.roll(s, d.sick)) parts.push(key === 'quarters' ? 'It comes in anyway, with the bread' : 'On the tenth day you wake burning, and for a week your household waits outside your door', fx.health(s, -PLAGUE_HEALTH));
+  return fx.join(...parts);
+}
 const recallChance = (s: GameState) => Math.min(0.75, 0.2 + s.player.popularity / 200 + stat(player(s), 'intrigue') * 0.02);
 
 /** A counter that only grows (unlike the fading repeat count), so an event's variants come round in turn from a random start. */
@@ -805,10 +990,6 @@ export function pickRandomEvent(s: GameState): { eventId: string; ctx: Ctx } | u
   }
   if (ev.id === 'client_in_trouble') ctx.v = nextVariant(s, ev.id);
   if (ev.id === 'omen' || ev.id === 'dinner_invitation' || ev.id === 'poet') nextVariant(s, ev.id);
-  if (ev.id === 'son_debts') {
-    const sons = playerFamilyMembers(s).filter((p) => p.gender === 'm' && player(s).childrenIds.includes(p.id) && age(s, p) >= 17 && age(s, p) <= 30);
-    ctx.pid = pick(s, sons).id;
-  }
   s.flags[`ev_${ev.id}`] = now;
   s.flags[`evn_${ev.id}`] = (s.flags[`evn_${ev.id}`] ?? 0) + 1;
   return { eventId: ev.id, ctx };

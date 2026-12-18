@@ -42,7 +42,8 @@ import { Tutorial, startTutorial, tutorialActive, tutorialSeen } from './tutoria
 import { cheatsUsed } from '../engine/cheats';
 import { CharacterWindow } from './character';
 import { MapWindow } from './provinceMap';
-import { play, cueFor } from './sound';
+import { kindFor, kindForEvent, moodFor, play, setMood } from './sound';
+import { SoundToggle } from './soundToggle';
 import { legacyLines } from '../engine/legacyLines';
 
 const NAV: { id: Tab; name: string; ico: string }[] = [
@@ -64,6 +65,7 @@ const NAV: { id: Tab; name: string; ico: string }[] = [
 export function App() {
   const st = useStore();
   const g = st.game;
+  useEffect(() => { setMood(g ? moodFor(g) : 'peace'); }); // the music follows the house: war, mourning, a triumph
   return (
     <>
       {g ? <GameScreen s={g} /> : <TitleScreen />}
@@ -281,6 +283,7 @@ function GameScreen({ s }: { s: GameState }) {
           <Res lbl="Stress" val={String(Math.round(p.stress))} tip="High stress harms health and costs actions." bad={p.stress > 70} />
         </div>
         <div class="pips" title="Actions left this month">{Array.from({ length: Math.max(3, p.actionsLeft) }, (_, i) => <span class={`pip ${i < p.actionsLeft ? 'on' : ''}`} key={i} />)}</div>
+        <SoundToggle />
         <button class={`end-btn ${armed ? 'armed' : ''}`} onClick={doEnd} disabled={!!s.pending.length || !!s.gameOver}>{armed ? `${p.actionsLeft} action${p.actionsLeft > 1 ? 's' : ''} unused. End anyway? ➤` : 'End Month ➤'}<kbd class="key">Enter</kbd></button>
       </div>
       <div class="body">
@@ -404,13 +407,13 @@ function EventModal({ s }: { s: GameState }) {
   const choose = (i: number) => {
     const title = ev.title(s, pe.ctx);
     const text = resolveEvent(s, i);
-    play(cueFor(text));
+    play(kindFor(text));
     store.report(title, text, 'event');
     setResult(null);
     store.commit();
   };
   const chooseRef = useRef(choose); chooseRef.current = choose;
-  useEffect(() => { play('event'); }, [pe]); // a lyre as each event opens
+  useEffect(() => { play(kindForEvent(pe.eventId, ev?.image)); }, [pe]); // a lyre as each event opens; a horn for a battle, the crowd for an election
   const shown = ev ? ev.options.map((o, i) => ({ o, i })).filter(({ o }) => !o.hidden?.(s, pe.ctx)) : [];
   const shownRef = useRef(shown); shownRef.current = shown;
   useEffect(() => {

@@ -29,6 +29,8 @@ export interface HistChapter {
   swing: [number, number];
   /** the news from the front; {gov} is the Roman general */
   news: [string, string];
+  /** when no man history gave the battle is in the game, the news names these (the consuls of 207 BC at the Metaurus) */
+  npcGeneral?: string;
   /** what the ranks see */
   scene: string;
   /** a siege: the first man over the wall wins the mural crown */
@@ -430,8 +432,9 @@ HIST_WARS.push(
         ],
       },
       {
-        id: 'metaurus', title: 'The Metaurus', at: 9, gate: 55, odds: 0.6, swing: [25, -10],
-        news: ['On the Metaurus, {gov} catches Hannibal\'s brother marching to join him and destroys his army. Hannibal learns of it when his brother\'s head is thrown into his camp.', 'Hannibal\'s brother joins him in Italy with a fresh army.'],
+        id: 'metaurus', title: 'The Metaurus', at: 11, gate: 55, odds: 0.6, swing: [25, -10],
+        npcGeneral: 'the consuls Claudius Nero and Livius Salinator',
+        news: ['On the Metaurus, Hannibal\'s brother, marching to join him, is caught by {gov} and his army destroyed. Hannibal learns of it when his brother\'s head is thrown into his camp.', 'Hannibal\'s brother joins him in Italy with a fresh army.'],
         scene: 'A forced march of two hundred miles in six days, to fall on an army that does not know you are there.',
         world: [{ stability: 4 }, { stability: -4 }],
         orders: 'Hannibal\'s brother has crossed the Alps with a second army. A captured dispatch tells you where they plan to meet.',
@@ -441,7 +444,7 @@ HIST_WARS.push(
         ],
       },
       {
-        id: 'zama', title: 'Zama', at: 14, gate: 75, odds: 0.65, swing: [100, -15], final: true,
+        id: 'zama', title: 'Zama', at: 16, gate: 75, odds: 0.65, swing: [100, -15], final: true,
         news: ['Rome carries the war to Africa. At Zama, Hannibal\'s elephants run down lanes left open in the Roman line, and his veterans die where they stand. Carthage sues for peace.', 'The invasion of Africa stalls; Hannibal is still undefeated.'],
         scene: 'Africa. Elephants coming at the line; the order to open lanes and let them through.',
         world: [{ stability: 8, treasury: 3_000_000, militaryStrength: 8 }, { stability: -3 }],

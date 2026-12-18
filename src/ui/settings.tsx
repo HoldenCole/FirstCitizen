@@ -1,7 +1,8 @@
 // Notifications: how the outcome of what you do is shown, and whether at all.
 import { DEFAULT_PREFS, store, useStore, type Prefs, type ShowMode } from './store';
 import { Modal } from './common';
-import { play } from './sound';
+import { useEffect, useState } from 'preact/hooks';
+import { getMusic, onSoundChange, play, setMusic } from './sound';
 
 const MODES: { v: ShowMode; label: string; desc: string }[] = [
   { v: 'window', label: 'Window', desc: 'A window you close with Continue.' },
@@ -16,6 +17,9 @@ const PRESETS: { label: string; desc: string; p: Partial<Prefs> }[] = [
   { label: 'All notes', desc: 'Nothing to close, everything in notes.', p: { results: 'note', events: 'note', longAsWindow: false, notices: true } },
   { label: 'Silent', desc: 'No pop-ups at all; read the Chronicle when you like.', p: { results: 'quiet', events: 'quiet', notices: false } },
 ];
+
+// the speaker's slider can set any volume: light the nearest of the three buttons
+const nearestVolume = (v: number): number => [0.3, 0.6, 1].reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a));
 
 function Seg<T extends string | number>({ value, opts, onPick, disabled }: { value: T; opts: { v: T; label: string; desc?: string }[]; onPick: (v: T) => void; disabled?: boolean }) {
   return (
@@ -32,6 +36,8 @@ export function SettingsWindow({ onClose }: { onClose: () => void }) {
   const p = st.prefs;
   const set = (x: Partial<Prefs>) => store.setPrefs(x);
   const anyNotes = p.results === 'note' || p.events === 'note' || p.notices;
+  const [music, setMusicShown] = useState(getMusic);
+  useEffect(() => onSoundChange(() => setMusicShown(getMusic())), []);
   return (
     <Modal onClose={onClose}>
       <h2>Notifications and sound</h2>
@@ -70,12 +76,16 @@ export function SettingsWindow({ onClose }: { onClose: () => void }) {
             <td><Seg value={p.notePlace} opts={PLACES} onPick={(v) => set({ notePlace: v })} disabled={!anyNotes} /></td>
           </tr>
           <tr>
-            <th>Sound<div class="small muted">A lyre for events, a gong for the month, a horn for victories.</div></th>
+            <th>Sound<div class="small muted">A lyre for events, a page turned for the month, a horn for battles and triumphs.</div></th>
             <td><Seg value={p.sound ? 1 : 0} opts={[{ v: 1, label: 'On' }, { v: 0, label: 'Off' }]} onPick={(v) => { set({ sound: v === 1 }); if (v === 1) play('event'); }} /></td>
           </tr>
           <tr>
             <th>Volume</th>
-            <td><Seg value={p.volume} opts={[{ v: 0.3, label: 'Soft' }, { v: 0.6, label: 'Normal' }, { v: 1, label: 'Loud' }]} onPick={(v) => { set({ volume: v }); play('coin'); }} disabled={!p.sound} /></td>
+            <td><Seg value={nearestVolume(p.volume)} opts={[{ v: 0.3, label: 'Soft' }, { v: 0.6, label: 'Normal' }, { v: 1, label: 'Loud' }]} onPick={(v) => { set({ volume: v }); play('coin'); }} disabled={!p.sound} /></td>
+          </tr>
+          <tr>
+            <th>Music<div class="small muted">Quiet music beneath the game: a drum in war, a lament in mourning.</div></th>
+            <td><Seg value={music ? 1 : 0} opts={[{ v: 1, label: 'On' }, { v: 0, label: 'Off' }]} onPick={(v) => setMusic(v === 1)} disabled={!p.sound} /></td>
           </tr>
           <tr>
             <th>Notes at once</th>
