@@ -1951,3 +1951,10 @@ The Estates panel lists what you owe, to whom, and when it falls due.
   - **a defence of your name** (only if it was stained by exile, the nota or condemnation): prestige +3, and your heir begins with dignitas +15;
   - **the Res Gestae on bronze** (the Princeps only): Senate's favour +8, which counts toward deification; prestige +6.
 - The memoir is read at the funeral: the prestige is added and a line goes into the house history.
+
+## Round 81: invective
+- A senator in Rome (3% a month, at most once every two years) is attacked by name in the Senate by the head of a rival house: his grandfather, his province, his wife's friends. The answers:
+  - **Answer in kind:** odds 50% plus 5% per point of oratory over his. Win: dignitas +5, their plan −30, and the house remembers the humiliation. Lose: dignitas −5, their plan +10.
+  - **Read the letters** (if you hold dirt on that house, for example from an informer called in with a favour): his dignitas −15 and their plan ruined.
+  - **A dignified silence:** dignitas −1, moderates +4.
+  - **Walk out** to the Rostra: popularity +3, Optimates −4.

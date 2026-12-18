@@ -31,6 +31,7 @@ import './legates';
 import './boyhood';
 import './letters';
 import './memoirs';
+import './invective';
 import './civilwar';
 import './histwars';
 import './soldier';
