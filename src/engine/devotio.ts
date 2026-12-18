@@ -38,11 +38,12 @@ const EV: Record<string, EventDef> = {
           if (s.player.command) s.player.command.loyalty = clamp(s.player.command.loyalty - 10, 0, 100);
           return fx.join('A legionary of the first line volunteers, a farmer\'s son from the Sabine hills. The pontiff speaks the words for him, and he goes into the enemy shouting them.', `war progress +${SOLDIER_TURN}`, 'loyalty −10');
         } },
-      { label: 'Veil your head, stand on a spear, and devote yourself.', hint: () => `You ride into the enemy to die (${pct(1 - SURVIVE)}): the war turns (+${SELF_TURN}), your house is glorified for ever (prestige +20) and your heir takes your place. If you live, the war still turns, but you are a man the gods refused: pietas −15`,
+      { label: 'Veil your head, stand on a spear, and devote yourself.', hint: () => `You ride into the enemy to die (${pct(1 - SURVIVE)}): the war turns (+${SELF_TURN}), your house is glorified for ever (prestige +20) and your heir takes your place. If you live, the war still turns and dignitas +15, but you are a man the gods refused: pietas −15, and you may never hold a priesthood`,
         effect: (s) => {
           const w = war(s)!; w.progress = clamp(w.progress + SELF_TURN, -100, 100);
           const f = s.families[s.playerFamilyId];
           if (chance(s, SURVIVE)) {
+            s.flags.devotusVivit = 1;
             s.player.houseHistory.push(`${yl(s)}: ${player(s).praenomen} devoted himself to the gods below for his army, and lived; his image was buried seven feet deep.`);
             return fx.join('You ride through the enemy and out the other side, with the words still in your mouth and not a scratch on you. The battle turns. Afterwards the pontiffs bury an image of you seven feet deep, and you may never sacrifice for Rome again.', `war progress +${SELF_TURN}`, pietas(s, -15), fx.dignitas(s, 15));
           }
