@@ -2190,3 +2190,9 @@ The review's biggest structural point was that bonds are scored once and then fo
 - **Rival hunters:** each month there is a 25% chance your odds slip 3%, so you must keep calling.
 - **The will** rolls against the odds you built.
 - **Deferred:** making the hostage a real person. Putting a foreign boy into your family risks the heir logic (`familyId === playerFamilyId` paths), so it needs a ward status first.
+
+## Round 97: marriage binds houses (Family, bonds ledger)
+- **Marriage:** every marriage of a player's kin into another house now makes amicitia with that house's head ("the marriage of X and Y"), as well as the alliance it already gave.
+- **Divorcing her yourself** (the Family-page decision, or Caesar's answer to the rumour) breaks faith with her house's head: his opinion −25, his house −15, dignitas −4, and your other friends −5. The decision text says so.
+- **When she divorces you** (wife_leaves), the bond dissolves without a breach.
+- A marriage made at the start of the game (before the ledger) has no bond, so ending it costs only what it did before.

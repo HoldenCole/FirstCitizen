@@ -53,3 +53,17 @@ it('a pact makes amicitia with both partners; the pact breaking dissolves it wit
   expect(s.people[s.playerId].dignitas).toBe(d);
   expect(s.player.bonds!.length).toBe(0);
 });
+
+it('marriage binds you to her house head; divorcing her breaks faith with him', async () => {
+  const { marry, divorce } = await import('../src/engine/family');
+  const s = createNewGame({ praenomen: 'Marcus', nomen: 'Tullius', background: 'nobilis', seed: 25, scenario: 'social' });
+  const pc = s.people[s.playerId];
+  if (pc.spouseId) divorce(s, s.playerId);
+  const fam = Object.values(s.families).find((f) => !f.isPlayer && f.headId && Object.values(s.people).some((p) => p.alive && p.gender === 'f' && !p.spouseId && p.familyId === f.id && p.id !== f.headId))!;
+  const bride = Object.values(s.people).find((p) => p.alive && p.gender === 'f' && !p.spouseId && p.familyId === fam.id && p.id !== fam.headId)!;
+  marry(s, pc, bride, 0);
+  expect(bonded(s, fam.headId!, 'amicitia')).toBe(true);
+  divorce(s, s.playerId);
+  expect(bonded(s, fam.headId!)).toBe(false);
+  expect(s.player.bonds!.find((b) => b.pid === fam.headId)?.broken).toBeDefined();
+});
