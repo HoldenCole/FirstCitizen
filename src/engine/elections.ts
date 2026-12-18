@@ -146,6 +146,8 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     if (c && s.flags.beneficiumVotesYear === c.year && s.flags.beneficiumVotes) parts.push(['Men who owed you canvass for you', s.flags.beneficiumVotes]);
     if (c && s.flags.dreamVotesYear === c.year && s.flags.dreamVotes) parts.push(['A dream you chose to believe', s.flags.dreamVotes]);
     if (c && s.flags.morbusVotesYear === c.year && s.flags.morbusVotes) parts.push(['The falling sickness on the Campus', s.flags.morbusVotes]);
+    if (c && s.flags.promiseVotesYear === c.year && s.flags.promiseVotes) parts.push(['Promises on the canvass', s.flags.promiseVotes]);
+    if (c && s.flags.promisesBroken) parts.push(['Promises you broke before', -2 * s.flags.promisesBroken]);
     // sworn friends canvass for you (engine/bonds.ts)
     const amici = (s.player.bonds ?? []).filter((b) => b.kind === 'amicitia' && b.broken === undefined && s.people[b.pid]?.alive && s.people[b.pid].opinion >= 10 && b.pid !== s.sflags.ranAgainst).length;
     if (amici && c) parts.push(['Your sworn friends canvass for you', Math.min(4, amici * 2)]);
