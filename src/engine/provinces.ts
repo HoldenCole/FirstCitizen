@@ -432,6 +432,7 @@ ACTIONS.push(
       for (const l of ensureRoster(s, cmd)) l.strength = clamp(l.strength + 10, 0, 100);
       const war = s.world.wars.find((w) => w.id === cmd.war);
       if (war) war.progress -= 5;
+      s.pending.push({ eventId: 'winter_where', ctx: {} });
       return 'The legions dig in for the winter. (Supply → 80, loyalty +5, ranks refilled +10; the enemy recovers a little)';
     },
   },
@@ -661,6 +662,19 @@ function endSiege(s: GameState, sack: boolean): string {
   return fx.join(`${upper(town)} is spared, and other towns open their gates.`, fx.dignitas(s, 18), fx.standing(s, 'optimates', 2), '(war +40)');
 }
 
+PROV_EVENTS.winter_where = {
+  id: 'winter_where', image: '❄️', title: () => 'Where the Legions Winter',
+  valid: (s) => !!s.player.command,
+  text: (s) => `The marching season is over. ${s.player.command!.legions} legion${s.player.command!.legions === 1 ? '' : 's'} must be housed until spring, and how a general houses his men is something the provincials, the soldiers and his enemies in Rome all watch.`,
+  options: [
+    { label: 'Billet them on the allied towns.', hint: () => 'Legions\' loyalty +5 (warm beds, local wine); the towns pay for it: extortion on your record +4,000, which a prosecutor can use',
+      effect: (s) => { const c = s.player.command!; c.loyalty = clamp(c.loyalty + 5, 0, 100); c.extorted += 4_000; return 'The men sleep under roofs and eat the towns\' bread. The town councils send you polite letters that are not polite (loyalty +5; extortion +4,000)'; } },
+    { label: 'Build a hard camp and drill them all winter.', hint: () => 'Every legion\'s experience +5; loyalty −3, for soldiers hate digging in the snow',
+      effect: (s) => { const c = s.player.command!; for (const l of ensureRoster(s, c)) l.veterans = clamp(l.veterans + 5, 0, 100); c.loyalty = clamp(c.loyalty - 3, 0, 100); return 'Ditches, ramparts, route marches in the sleet. By spring they move like one animal, and curse your name with affection (experience +5; loyalty −3)'; } },
+    { label: 'Leave a legate in command and go south to meet your friends from Rome.', hint: () => 'Influence +6; dignitas +2; loyalty −2, for the men notice an absent general',
+      effect: (s) => { const c = s.player.command!; c.loyalty = clamp(c.loyalty - 2, 0, 100); return fx.join('At a town on the edge of your province you hold court all winter: senators come north to dine with you, and leave with understandings', fx.influence(s, 6), fx.dignitas(s, 2), 'loyalty −2'); } },
+  ],
+};
 Object.assign(EVENTS, PROV_EVENTS);
 
 export { governorOf };
