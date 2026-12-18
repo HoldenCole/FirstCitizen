@@ -59,6 +59,7 @@ import './morbus';
 import './poet';
 import './promises';
 import './usura';
+import './streetWar';
 import './embassy';
 import './friendRace';
 import './civilwar';

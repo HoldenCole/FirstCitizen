@@ -18,6 +18,8 @@ import { giveCommand } from './military';
 import { beginCivilWar } from './era';
 import { PROVINCES, isRomanIn } from '../data/world';
 import * as fx from './effects';
+/** A line chosen for this month without drawing on the RNG: event text is rendered again and again. */
+const stableLine = <T,>(s: { stats: { monthsPlayed: number } }, xs: T[]): T => xs[s.stats.monthsPlayed % xs.length];
 
 type Track = 'senatorial' | 'equestrian';
 type Kind = 'military' | 'fiscal' | 'city' | 'egypt';
@@ -224,7 +226,7 @@ const EV: Record<string, EventDef> = {
   post_military: {
     id: 'post_military', image: '⚔', title: () => 'Trouble on the Frontier',
     valid: (s) => !!s.player.post,
-    text: (s, c) => `As ${postName(c)} in ${provOf(s)}: ${pick(s, ['raiders have crossed the river at night and burned a fort', 'the men have not been paid for four months and are refusing to drill', 'a tribal king beyond the frontier asks to become a friend of Rome, and wants gifts', 'a centurion has flogged a soldier to death, and the cohort is muttering'])}.`,
+    text: (s, c) => `As ${postName(c)} in ${provOf(s)}: ${stableLine(s, ['raiders have crossed the river at night and burned a fort', 'the men have not been paid for four months and are refusing to drill', 'a tribal king beyond the frontier asks to become a friend of Rome, and wants gifts', 'a centurion has flogged a soldier to death, and the cohort is muttering'])}.`,
     options: [
       { label: 'Lead from the front.', hint: (s) => `${Math.round(clamp(0.5 + stat(player(s), 'martial') * 0.03, 0.3, 0.9) * 100)}%: merit +15 and dignitas +5; otherwise merit −5 and a wound (health −10)`, effect: (s) => (rand(s) < clamp(0.5 + stat(player(s), 'martial') * 0.03, 0.3, 0.9) ? fx.join(merit(s, 15), fx.dignitas(s, 5)) : fx.join(merit(s, -5), fx.health(s, -10))) },
       { label: 'Pay from your own purse to settle it.', hint: () => '−3,000 denarii; merit +8; the men love you', effect: (s) => fx.join(fx.money(s, -3000), merit(s, 8), fx.clients(s, 4)) },
@@ -234,7 +236,7 @@ const EV: Record<string, EventDef> = {
   post_fiscal: {
     id: 'post_fiscal', image: '💰', title: () => 'The Accounts',
     valid: (s) => !!s.player.post,
-    text: (s, c) => `As ${postName(c)}: ${pick(s, ['a contractor offers you a tenth of a fat contract if he gets it', 'the books of your predecessor do not add up, and he was a friend of the Princeps', 'a town begs to have its arrears forgiven after a bad harvest', 'a freedman of the Palatine asks you to overlook irregularities on an imperial estate'])}.`,
+    text: (s, c) => `As ${postName(c)}: ${stableLine(s, ['a contractor offers you a tenth of a fat contract if he gets it', 'the books of your predecessor do not add up, and he was a friend of the Princeps', 'a town begs to have its arrears forgiven after a bad harvest', 'a freedman of the Palatine asks you to overlook irregularities on an imperial estate'])}.`,
     options: [
       { label: 'Do it by the book.', hint: () => 'Merit +10; no friends made', effect: (s) => fx.join(merit(s, 10), fx.dignitas(s, 2)) },
       { label: 'Take the money.', hint: () => '+8,000 denarii; merit −6; 25%: it reaches the Princeps (his opinion −15)', effect: (s) => { const parts = [fx.money(s, 8000), merit(s, -6)]; if (rand(s) < 0.25 && reigning(s)) { addOpinion(reigning(s)!, -15); parts.push('It reaches the Princeps: his opinion −15'); } return fx.join(...parts); } },
@@ -244,7 +246,7 @@ const EV: Record<string, EventDef> = {
   post_city: {
     id: 'post_city', image: '🔥', title: () => 'Trouble in Rome',
     valid: (s) => !!s.player.post,
-    text: (s, c) => `As ${postName(c)}: ${pick(s, ['fire has broken out in the tenements below the Esquiline', 'the grain ships are late and the bakeries are shutting', 'two gangs of the Circus factions are fighting in the streets', 'a senator\'s slaves have murdered their master, and by law all four hundred must die'])}.`,
+    text: (s, c) => `As ${postName(c)}: ${stableLine(s, ['fire has broken out in the tenements below the Esquiline', 'the grain ships are late and the bakeries are shutting', 'two gangs of the Circus factions are fighting in the streets', 'a senator\'s slaves have murdered their master, and by law all four hundred must die'])}.`,
     options: [
       { label: 'Take charge in person.', hint: (s) => `${Math.round(clamp(0.5 + stat(player(s), 'stewardship') * 0.03, 0.3, 0.9) * 100)}%: merit +14 and popularity +4; otherwise merit −6`, effect: (s) => (rand(s) < clamp(0.5 + stat(player(s), 'stewardship') * 0.03, 0.3, 0.9) ? fx.join(merit(s, 14), fx.popularity(s, 4)) : merit(s, -6)) },
       { label: 'Use force, and quickly.', hint: () => 'Merit +6; popularity −5', effect: (s) => fx.join(merit(s, 6), fx.popularity(s, -5)) },
@@ -254,7 +256,7 @@ const EV: Record<string, EventDef> = {
   post_egypt: {
     id: 'post_egypt', image: '🐊', title: () => 'Egypt',
     valid: (s) => !!s.player.post,
-    text: (s) => `As Prefect of Egypt: ${pick(s, ['the Nile flood is low, and the grain fleet for Rome will be short', 'Greeks and Jews are rioting in Alexandria again', 'the priests of a temple in the south ask for their old privileges back'])}. Rome is watching, and Rome is hungry.`,
+    text: (s) => `As Prefect of Egypt: ${stableLine(s, ['the Nile flood is low, and the grain fleet for Rome will be short', 'Greeks and Jews are rioting in Alexandria again', 'the priests of a temple in the south ask for their old privileges back'])}. Rome is watching, and Rome is hungry.`,
     options: [
       { label: 'Send Rome every grain you can, whatever it costs Egypt.', hint: () => 'Merit +12; Egypt suffers; grain in Rome +6', effect: (s) => { s.world.grain = clamp(s.world.grain + 6, 0, 100); return fx.join(merit(s, 12), 'Grain +6'); } },
       { label: 'Keep order with the legions.', hint: () => 'Merit +6', effect: (s) => merit(s, 6) || 'Order is kept.' },

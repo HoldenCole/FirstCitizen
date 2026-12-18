@@ -2880,3 +2880,19 @@ A senator with 60,000 or more may be approached by envoys of a provincial city o
 - **Refuse.**
 
 Tests: tests/usura.test.ts.
+
+## Round 162: the street war (Rivals, Month loop)
+In the Republic, a senator of 28 or more may find that his rival's house has hired a gang leader, a named man of the Subura (0.5% a month, once in a life). This is modelled on Clodius against Milo. Every three months his men come again: they stone your litter, set fires against your house, beat your clients, or hold the temple steps on voting day. You choose one of four:
+- **Hire gladiators from Capua:** −8,000, your men +1.
+- **Buy off his captains:** −5,000, his men −1.
+- **Charge him with violence:** an oratory check against a bribed jury. If you win, he is condemned and the war ends (dignitas +6). If not, his men +1.
+- **Keep your head down:** popularity −3 and stress +4 if he is stronger.
+
+His patron adds a man every second round. After four rounds you meet him on the Via Appia near Bovillae:
+- **If your men are as strong as his,** you can let them finish him. You then stand trial for violence, prosecuted by his patron, and popularity −4.
+- **If he is stronger,** you fight your way through (a martial check, or health −30).
+- **Or hold your men back:** dignitas −2.
+
+**A fix found while building this:** five older events (in imperial.ts and rivalCands.ts) drew a random line inside their text. That advanced the RNG every time the window redrew, so the line could change. They now choose a line from the month instead.
+
+Tests: tests/streetWar.test.ts.
