@@ -10,9 +10,16 @@ import { log, player } from './util';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
-const KINGS = [
-  { name: 'Ariobarzanes', realm: 'Cappadocia' }, { name: 'Deiotarus', realm: 'Galatia' }, { name: 'Hiempsal', realm: 'Numidia' },
-  { name: 'Antiochus', realm: 'Commagene' }, { name: 'Bocchus', realm: 'Mauretania' }, { name: 'Tigranes', realm: 'Sophene' },
+/** Kings who sought a Roman patron, with the years they reigned (BC negative): only a living king can ask. */
+const KINGS: { name: string; realm: string; from: number; to: number }[] = [
+  { name: 'Hiero', realm: 'Syracuse', from: -270, to: -215 }, { name: 'Attalus', realm: 'Pergamum', from: -241, to: -133 },
+  { name: 'Prusias', realm: 'Bithynia', from: -228, to: -149 }, { name: 'Masinissa', realm: 'Numidia', from: -206, to: -148 },
+  { name: 'Ptolemy', realm: 'Egypt', from: -205, to: -51 }, { name: 'Ariarathes', realm: 'Cappadocia', from: -163, to: -96 },
+  { name: 'Micipsa', realm: 'Numidia', from: -148, to: -118 }, { name: 'Nicomedes', realm: 'Bithynia', from: -149, to: -74 },
+  { name: 'Bocchus', realm: 'Mauretania', from: -118, to: -80 }, { name: 'Ariobarzanes', realm: 'Cappadocia', from: -95, to: -42 },
+  { name: 'Tigranes', realm: 'Sophene', from: -95, to: -55 }, { name: 'Hiempsal', realm: 'Numidia', from: -88, to: -60 },
+  { name: 'Antiochus', realm: 'Commagene', from: -70, to: -38 }, { name: 'Deiotarus', realm: 'Galatia', from: -63, to: -41 },
+  { name: 'Juba', realm: 'Numidia', from: -60, to: -46 },
 ];
 export const TRIBUTE = 15_000;
 const republican = (s: GameState) => s.era === 'republic' || s.era === 'crisis';
@@ -40,7 +47,7 @@ export function kingsMonthly(s: GameState): void {
   if (!isGreat(s) || s.flags.kingOffered !== undefined && s.year - s.flags.kingOffered < 10 || !chance(s, 0.02)) return;
   s.flags.kingOffered = s.year;
   const used = (s.sflags.kingsLost ?? '').split(',');
-  const fresh = KINGS.filter((x) => !used.includes(x.name));
+  const fresh = KINGS.filter((x) => !used.includes(x.name) && s.year >= x.from && s.year <= x.to);
   if (fresh.length) s.pending.push({ eventId: 'king_offer', ctx: { king: pick(s, fresh).name } });
 }
 

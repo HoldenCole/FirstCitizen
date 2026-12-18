@@ -6,6 +6,7 @@ import { scheduleTrial } from '../src/engine/courts';
 import {
   witnessMonthly, breakOdds, buyCost, scareOdds, slaveOdds, DIG_COST, BREAK_WIN, BREAK_LOSE, BUY_WIN, BUY_LOSE, BUY_EXPOSURE,
   SCARE_WIN, SCARE_LOSE, SLAVES_FREED, SLAVES_BREAK, SLAVES_HOLD, WITNESS_COOLDOWN,
+  RETURN_MIN, RETURN_MAX, RETURN_AGAIN, returnPrice, exposeOdds, EXPOSE_DIG, EXPOSE_RISK, LEAVE_COST, leaveOdds,
 } from '../src/engine/witness';
 import type { GameState } from '../src/engine/types';
 
@@ -127,4 +128,100 @@ it('a prosecutor meets an alibi witness on other charges; never without a trial,
   away.player.inRome = false;
   for (let k = 0; k < 200; k++) witnessMonthly(away);
   expect(away.pending.length).toBe(0);
+});
+
+/** Buy their witness until he takes ship (the purse works), and return the state with his return armed. */
+function bought(): { s: GameState; name: string; paid: number } {
+  for (let seed = 0; seed < 40; seed++) {
+    const s = setup('defendant', 'vis');
+    s.rng = seed * 7919 + 1;
+    const c = fire(s);
+    const paid = buyCost(s);
+    ev().options[1].effect(s, c);
+    if (edgeOf(s) === BUY_WIN) return { s, name: String(c.witness), paid };
+    // the purse shown to the jury: he will not be back for more
+    expect(s.flags.witnessBackAt).toBeUndefined();
+  }
+  throw new Error('the purse never worked');
+}
+function returns(s: GameState) {
+  delete s.player.trial; // he comes back whether or not you are in court
+  s.stats.monthsPlayed = s.flags.witnessBackAt!;
+  witnessMonthly(s);
+  expect(s.pending[0]?.eventId).toBe('witness_returns');
+  return s.pending.shift()!.ctx;
+}
+const back = () => EVENTS.witness_returns;
+
+it('the witness you bought comes back in 1-4 years for half as much again, and the hint says so', () => {
+  const { s, name, paid } = bought();
+  expect(ev().options[1].hint!(s, {})).toContain('1–4 years');
+  expect(s.sflags.witnessBought).toBe(name);
+  expect(s.flags.witnessPaid).toBe(paid);
+  const wait = s.flags.witnessBackAt! - s.stats.monthsPlayed;
+  expect(wait).toBeGreaterThanOrEqual(RETURN_MIN);
+  expect(wait).toBeLessThanOrEqual(RETURN_MAX);
+  // not before his time
+  s.stats.monthsPlayed += RETURN_MIN - 1;
+  if (s.stats.monthsPlayed < s.flags.witnessBackAt!) { delete s.player.trial; witnessMonthly(s); expect(s.pending.length).toBe(0); }
+  const c = returns(s);
+  expect(c.witness).toBe(name);
+  expect(back().title(s, c)).toContain(name);
+  expect(back().text(s, c)).toContain(returnPrice(paid).toLocaleString());
+  expect(s.flags.witnessBackAt).toBeUndefined();
+  // paying him again costs the price the hint shows, and 30% of the time he will be back once more
+  const price = returnPrice(paid);
+  expect(back().options[0].hint!(s, c)).toContain(price.toLocaleString());
+  expect(back().options[0].hint!(s, c)).toContain(`${Math.round(RETURN_AGAIN * 100)}%`);
+  const money = s.player.money;
+  back().options[0].effect(s, c);
+  expect(s.player.money).toBe(money - price);
+  if (s.flags.witnessBackAt !== undefined) expect(s.flags.witnessPaid).toBe(price);
+  s.player.money = price - 1;
+  expect(back().options[0].blocked!(s, c)).toBeTruthy();
+});
+
+it('refusing the witness risks exposure at the odds the hint shows; a great name makes it less likely', () => {
+  const { s } = bought();
+  const c = returns(s);
+  s.people[s.playerId].dignitas = 0;
+  const low = exposeOdds(s);
+  s.people[s.playerId].dignitas = 60;
+  expect(exposeOdds(s)).toBeLessThan(low);
+  expect(back().options[1].hint!(s, c)).toContain(`${Math.round(exposeOdds(s) * 100)}%`);
+  let exposedSeen = false, quietSeen = false;
+  for (let seed = 0; seed < 40 && !(exposedSeen && quietSeen); seed++) {
+    s.rng = seed * 104729 + 3; s.people[s.playerId].dignitas = 60;
+    const risk = s.player.bribeRisk;
+    back().options[1].effect(s, c);
+    if (s.player.bribeRisk === risk + EXPOSE_RISK) { exposedSeen = true; expect(s.people[s.playerId].dignitas).toBe(60 - EXPOSE_DIG); }
+    else { quietSeen = true; expect(s.player.bribeRisk).toBe(risk); expect(s.people[s.playerId].dignitas).toBe(60); }
+  }
+  expect(exposedSeen && quietSeen).toBe(true);
+});
+
+it('putting the witness on a ship costs the passage, and an intrigue check decides whether he talks anyway', () => {
+  const { s } = bought();
+  const c = returns(s);
+  expect(back().options[2].hint!(s, c)).toContain(`${Math.round(leaveOdds(s) * 100)}%`);
+  s.people[s.playerId].dignitas = 30;
+  const money = s.player.money, risk = s.player.bribeRisk;
+  back().options[2].effect(s, c);
+  expect(s.player.money).toBe(money - LEAVE_COST);
+  if (s.player.bribeRisk !== risk) { expect(s.player.bribeRisk).toBe(risk + EXPOSE_RISK); expect(s.people[s.playerId].dignitas).toBe(30 - EXPOSE_DIG); }
+  expect(s.flags.witnessBackAt).toBeUndefined();
+  s.player.money = LEAVE_COST - 1;
+  expect(back().options[2].blocked!(s, c)).toBeTruthy();
+});
+
+it('an heir is not visited by the man his father bought', () => {
+  const { s } = bought();
+  const heir = Object.values(s.people).find((p) => p.alive && p.id !== s.playerId && p.gender === 'm')!;
+  s.playerId = heir.id;
+  s.player.inRome = true; delete s.player.trial; heir.exiled = false;
+  s.stats.monthsPlayed = s.flags.witnessBackAt! + 1;
+  witnessMonthly(s);
+  expect(s.pending.length).toBe(0);
+  expect(s.flags.witnessBackAt).toBeUndefined();
+  expect(s.sflags.witnessBought).toBeUndefined();
 });

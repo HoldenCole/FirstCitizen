@@ -16,6 +16,7 @@ const GAP = 4;
 export function octoberHorseMonthly(s: GameState): void {
   const pc = player(s);
   if (s.month !== 9 || s.year >= 390 || s.gameOver || pc.exiled || s.pending.length || !s.player.inRome || isWard(s) || age(s, pc) < 18) return;
+  if (s.era === 'principate' && s.princepsId === s.playerId) return; // the emperor does not stand the Subura its wine
   if (s.year - (s.flags.octoberAt ?? -9999) < GAP) return;
   s.flags.octoberAt = s.year;
   s.pending.push({ eventId: 'october_horse', ctx: {} });

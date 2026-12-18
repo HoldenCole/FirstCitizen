@@ -7,6 +7,7 @@ import { MOVED_ACTIONS } from '../engine/decisions';
 import { ImperialService, CourtPanel, FamePanel } from './imperial';
 import { Threads } from './threads';
 import { ACHIEVEMENTS } from '../engine/achievements';
+import { annalsForView } from '../engine/annals';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { Popover } from './floating';
 import type { GameState } from '../engine/types';
@@ -619,6 +620,23 @@ export function Estates({ s }: { s: GameState }) {
 }
 
 // ————————————————— Chronicle —————————————————
+/** the annals of the house, year by year from the first (engine/annals.ts) */
+export function Annals({ s, newestFirst = false }: { s: GameState; newestFirst?: boolean }) {
+  const years = annalsForView(s);
+  if (!years.length) return <div class="card small muted">Nothing has been written in the annals yet. Each year's milestones and turning points are written up when the year ends.</div>;
+  const shown = newestFirst ? [...years].reverse() : years;
+  return (
+    <div class="card annals">
+      {shown.map((a) => (
+        <div class="annal" key={a.year}>
+          <div class="annal-head"><b>{yearLabel(a.year)}</b>{a.who ? <span class="muted"> · {a.who}{a.age > 0 ? `, ${a.age}` : ''}</span> : null}{a.open ? <span class="muted"> (the year so far)</span> : null}</div>
+          <ul>{a.lines.map((l, i) => <li key={i}>{l}</li>)}</ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function Chronicle({ s }: { s: GameState }) {
   const [filter, setFilter] = useState<string>('story');
   // the month-by-month results of routine actions ("Study Rhetoric: ...") are hidden unless asked for
@@ -629,14 +647,14 @@ export function Chronicle({ s }: { s: GameState }) {
     <div>
       <Section title="Chronicle" latin="Annales" right={
         <select value={filter} onChange={(e) => setFilter((e.target as HTMLSelectElement).value)}>
-          {['story', 'all', 'event', 'politics', 'family', 'war', 'good', 'bad', 'info'].map((k) => <option value={k} key={k}>{k === 'story' ? 'the story (no routine)' : k === 'all' ? 'everything' : k}</option>)}
+          {['story', 'annals', 'all', 'event', 'politics', 'family', 'war', 'good', 'bad', 'info'].map((k) => <option value={k} key={k}>{k === 'story' ? 'the story (no routine)' : k === 'annals' ? 'the annals (every year of the house)' : k === 'all' ? 'everything' : k}</option>)}
         </select>
       } />
-      <div class="card">
+      {filter === 'annals' ? <Annals s={s} newestFirst /> : <div class="card">
         {entries.slice(0, 400).map((l, i) => (
           <div class={`log-entry ${l.kind}`} key={i}><span class="d">{monthsFor(l.year)[l.month].slice(0, 3)} {yearLabel(l.year)}</span>{l.text}</div>
         ))}
-      </div>
+      </div>}
     </div>
   );
 }

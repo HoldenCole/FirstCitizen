@@ -16,7 +16,7 @@ import { startingDiplomas } from './education';
 import { remember } from './rivalState';
 import { beginWardship } from './childState';
 
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 12;
 
 export interface NewGameOptions {
   praenomen: string;

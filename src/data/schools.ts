@@ -73,7 +73,7 @@ export const COURSES: Record<string, CourseDef> = {
   },
   rhodes: {
     id: 'rhodes', name: 'The Masters of Rhodes', latin: 'Schola Rhodia', tier: 3, needs: ['rhetoric'], months: 6, fee: 300, abroad: 'Rhodes',
-    desc: 'The finest teachers of oratory alive, between the florid Asian style and the plain Attic. Cicero and Caesar both went.',
+    desc: 'The finest teachers of oratory alive, between the florid Asian style and the plain Attic. In time Cicero and Caesar would both study here.',
     gains: { oratory: 1 }, perk: 'Your trials go 5% better, and speeches 3% likelier to persuade.',
   },
   war: {

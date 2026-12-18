@@ -8,13 +8,19 @@ import { isWard } from './childState';
 import { age, player } from './util';
 import * as fx from './effects';
 
-export const EVERY = 4; // months between the market days that bring you something
+export const EVERY = 4; // months between the market days that bring you something, while they are new
+export const LIFE_MAX = 24;
+export const gapAfter = (seen: number) => (seen < 8 ? EVERY : 12);
 const KINDS = ['petition', 'rumour', 'dealer', 'farms'] as const;
 
 export function nundinaeMonthly(s: GameState): void {
   const pc = player(s);
-  if (s.gameOver || pc.exiled || s.pending.length || !s.player.inRome || isWard(s) || age(s, pc) < 18) return;
-  if (s.stats.monthsPlayed - (s.flags.nundinaeAt ?? -999) < EVERY) return;
+  // the emperor does not walk the stalls: his petitions come by other roads
+  if (s.gameOver || pc.exiled || s.pending.length || !s.player.inRome || isWard(s) || age(s, pc) < 18 || (s.era === 'principate' && s.princepsId === s.playerId)) return;
+  // every four months while it is new, then once a year, and two dozen market days in a life at most
+  const life = s.flags[`nundinaeL_${s.playerId}`] ?? 0;
+  if (life >= LIFE_MAX || s.stats.monthsPlayed - (s.flags.nundinaeAt ?? -999) < gapAfter(life)) return;
+  s.flags[`nundinaeL_${s.playerId}`] = life + 1;
   const n = s.flags.nundinaeN ?? 0;
   s.flags.nundinaeAt = s.stats.monthsPlayed;
   s.flags.nundinaeN = n + 1;

@@ -35,7 +35,10 @@ export function pontifexMonthly(s: GameState): void {
   const cur = s.magistrates.pontifex_maximus?.filter((id) => s.people[id]?.alive) ?? [];
   if (cur.length) { s.magistrates.pontifex_maximus = cur; return; }
   const pc = player(s);
-  if (!pc.senator || pc.exiled || pc.dignitas < 80 || s.flags.pmRaceYear === s.year || s.pending.some((e) => e.eventId === 'pm_race')) return;
+  if (s.pending.some((e) => e.eventId === 'pm_race')) return;
+  // a man abroad, outside the Senate or of no account does not stand: the tribes choose among the consulars without him
+  if (!pc.senator || pc.exiled || pc.dignitas < 80 || !s.player.inRome) { if (pmRivals(s)[0]) log(s, `The chief priest is dead. ${lose(s)}`, 'politics'); return; }
+  if (s.flags.pmRaceYear === s.year) return;
   s.flags.pmRaceYear = s.year;
   s.pending.push({ eventId: 'pm_race', ctx: {} });
 }

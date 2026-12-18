@@ -778,7 +778,7 @@ export function enactMotion(s: GameState, m: Motion): void {
       pc.dignitas += 15 + (l.id === 'lex_aqua' ? 25 : 0);
       s.player.popularity = clamp(s.player.popularity + l.plebs * 12, 0, 100);
       for (const f of FACTIONS) addStanding(s, f, Math.round(l.stance[f] * 12));
-      s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: carried the ${l.name}.`);
+      s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(pc)} carried the ${l.name}.`);
       s.families[s.playerFamilyId].prestige += 2;
       lawBacklash(s, l.id, false);
     }

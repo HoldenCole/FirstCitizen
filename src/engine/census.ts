@@ -35,7 +35,7 @@ const appealOdds = (s: GameState) => clamp(0.3 + (colleague(s)?.opinion ?? 0) / 
 
 export function censusMonthly(s: GameState): void {
   const pc = player(s);
-  if (s.gameOver || s.month !== 3 || !pc.senator || pc.exiled || s.pending.length || !strict(s)) return;
+  if (s.gameOver || s.month !== 3 || !pc.senator || pc.exiled || !s.player.inRome || s.pending.length || !strict(s)) return; // the roll is read in Rome
   const key = s.flags.lastCensorElection ?? s.year;
   if (s.flags.lustrumFor === key) return;
   s.flags.lustrumFor = key;

@@ -98,8 +98,8 @@ it('a new emperor recalls the exiles, and no court will hear a new charge', () =
   s.princepsId = heir.id;
   reditusMonthly(s);
   expect(foe.exiled).toBe(false);
-  s.pending = [];
-  const home = drive(s, 'reditus_home');
+  // he may be at the gate in the very month of the recall (a 50% roll), or in a later one
+  const home = s.pending.find((e) => e.eventId === 'reditus_home') ?? (() => { s.pending = []; return drive(s, 'reditus_home'); })();
   expect(home?.ctx.kind).toBe('princeps');
   expect(home?.ctx.nova).toBe(1);
   expect(opt('reditus_home', 'Charge him again').blocked!(s, home!.ctx)).toMatch(/forbidden/);

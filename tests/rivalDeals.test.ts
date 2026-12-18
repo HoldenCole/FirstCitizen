@@ -17,7 +17,8 @@ function feud(trait: string): { s: GameState; fam: string } {
   s.rivals = [{ famId: f.id, plan: 'coalition', progress: 60, since: 0, memory: ['63 BC: you voted down his land law'], tags: ['law'] }];
   return { s, fam: f.id };
 }
-const until = (s: GameState) => { for (let i = 0; i < 400 && !s.pending.length; i++) rivalDealsMonthly(s); return s.pending[0]; };
+// each plan gets one roll for terms (40%): clear that memory between tries so the test does not hang on one roll of the dice
+const until = (s: GameState) => { for (let i = 0; i < 400 && !s.pending.length; i++) { for (const k of Object.keys(s.flags)) if (k.startsWith('terms_')) delete s.flags[k]; rivalDealsMonthly(s); } return s.pending[0]; };
 
 it('a rival halfway through a plan sends terms that fit his temperament, and remembers', () => {
   const { s, fam } = feud('greedy');

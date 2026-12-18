@@ -25,7 +25,7 @@ import { MONTHS } from '../data/world';
 import { ARCS } from '../engine/arcs';
 import { RANKS } from '../data/offices';
 import { Modal, Portrait, Marked, EventText } from './common';
-import { Actions, Career, Chronicle, Estates, Overview, SideLog } from './panels';
+import { Actions, Annals, Career, Chronicle, Estates, Overview, SideLog } from './panels';
 import { Senate } from './senate';
 import { Gods } from './gods';
 import { Family, Help, People, Republic } from './family';
@@ -432,6 +432,7 @@ function EventModal({ s }: { s: GameState }) {
 }
 
 function GameOver({ s }: { s: GameState }) {
+  const [annals, setAnnals] = useState(false);
   return (
     <Modal>
       <div class="glyph">⚱</div>
@@ -446,7 +447,11 @@ function GameOver({ s }: { s: GameState }) {
         {legacyLines(s).length > 0 && <div class="small" style={{ marginTop: 6 }}><b>What he left</b><ul>{legacyLines(s).map((l, i) => <li key={i}>{l}</li>)}</ul></div>}
         <ul class="small">{s.player.houseHistory.slice(-12).map((h, i) => <li key={i}>{h}</li>)}</ul>
       </div>
-      <div style={{ textAlign: 'center' }}><button class="btn primary" onClick={() => { clearSave(); store.setGame(undefined); }}>Begin a new house</button></div>
+      {annals ? <div class="annals scroll"><Annals s={s} /></div> : null}
+      <div style={{ textAlign: 'center', display: 'flex', gap: 8, justifyContent: 'center' }}>
+        <button class="btn" onClick={() => setAnnals(!annals)}>{annals ? 'Close the annals' : 'Read the annals of the house'}</button>
+        <button class="btn primary" onClick={() => { clearSave(); store.setGame(undefined); }}>Begin a new house</button>
+      </div>
     </Modal>
   );
 }

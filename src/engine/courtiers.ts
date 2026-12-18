@@ -68,9 +68,14 @@ export function courtiersMonthly(s: GameState): void {
   }
   // a petition sets one courtier against another: both must be at court (no petition from the heir with no wife to lose by it)
   const paired = roles.filter((r) => roles.includes(RIVAL_OF[r]));
-  if (paired.length && chance(s, 0.2)) {
-    const r = pick(s, paired);
-    s.pending.push({ eventId: 'ct_petition', ctx: { role: r, kind: pick(s, PETITIONS[r]).id } });
+  // a petition every nine months at most, and never one you have heard among the last four
+  const seen = (s.sflags.ctPetSeen ?? '').split(',').filter(Boolean);
+  const asks = paired.flatMap((r) => PETITIONS[r].filter((p) => !seen.includes(`${r}.${p.id}`)).map((p) => ({ r, p })));
+  if (asks.length && s.stats.monthsPlayed - (s.flags.ctPetAt ?? -99) >= 9 && chance(s, 0.2)) {
+    const { r, p } = pick(s, asks);
+    s.flags.ctPetAt = s.stats.monthsPlayed;
+    s.sflags.ctPetSeen = [`${r}.${p.id}`, ...seen].slice(0, 4).join(',');
+    s.pending.push({ eventId: 'ct_petition', ctx: { role: r, kind: p.id } });
   }
 }
 
@@ -82,20 +87,26 @@ export const PETITIONS: Record<CourtRole, Petition[]> = {
   freedman: [
     { id: 'sell_post', ask: 'leave to sell the governorship of a quiet province to the highest bidder, with a share for the treasury of your house', grantHint: '+50,000 denarii; Senate\'s favour −4',
       grant: (s) => fx.join(fx.money(s, 50_000), sf(s, -4)) },
-    { id: 'audit', ask: 'leave to audit the accounts of the senators who farm the taxes of Asia', grantHint: '+30,000 denarii; Senate\'s favour −3; Stoic −8',
+    { id: 'audit', ask: 'leave to audit the tax returns of the senators\' great estates, which pay less than their own tenants do', grantHint: '+30,000 denarii; Senate\'s favour −3; Stoic −8',
       grant: (s) => { const st = courtier(s, 'stoic'); if (st) addOpinion(st, -8, 'Your freedman audited his friends'); return fx.join(fx.money(s, 30_000), sf(s, -3)); } },
+    { id: 'statue', ask: 'leave to raise a bronze statue of himself in the Forum, "at his own expense", with the insignia of a praetor', grantHint: 'Senate\'s favour −3; popularity −1',
+      grant: (s) => fx.join('The bronze goes up beside the consuls\' statues, and the senators walk the long way round it.', sf(s, -3), fx.popularity(s, -1)) },
   ],
   prefect: [
     { id: 'donative', ask: 'a donative for the Guard: 500 denarii a man, to remind them whom they serve', grantHint: '−60,000 denarii; legions\' loyalty +6',
       grant: (s) => fx.join(fx.money(s, -60_000), ll(s, 6)) },
     { id: 'police', ask: 'leave for the Guard to patrol the city and arrest whom it pleases', grantHint: 'Plots caught more often for about 3 years; popularity −3',
       grant: (s) => { s.flags.plotSuppressed = s.year + 1; return fx.join('The cohorts march through the Forum by day.', fx.popularity(s, -3)); } },
+    { id: 'frontier', ask: 'a frontier legion for his cousin, a Guard tribune who has never seen a battle', grantHint: 'Legions\' loyalty −3; Senate\'s favour −2',
+      grant: (s) => fx.join('The cousin rides north with a new cloak and no idea what to do with it.', ll(s, -3), sf(s, -2)) },
   ],
   wife: [
     { id: 'kin_consul', ask: 'a consulship for her brother', grantHint: 'Her house +15; Senate\'s favour −3',
       grant: (s) => { const w = courtier(s, 'wife'); if (w) addRelation(s, w.familyId, 15); return fx.join('Her brother takes the fasces.', sf(s, -3)); } },
     { id: 'banish', ask: 'the banishment of a senator\'s wife who mocked her at the games', grantHint: 'Senate\'s favour −4; stress −3',
       grant: (s) => fx.join('The woman sails for an island.', sf(s, -4), fx.stress(s, -3)) },
+    { id: 'shrine', ask: 'a shrine in her name, built from the treasury, to the power she most honours', grantHint: '−40,000 denarii; popularity +2',
+      grant: (s) => fx.join(fx.money(s, -40_000), 'Her name goes up over the door in letters a foot high.', fx.popularity(s, 2)) },
   ],
   heir: [
     { id: 'command', ask: 'a command on the frontier, to make his name with the legions', grantHint: 'Your heir gains auctoritas (+12); legions\' loyalty +2',
@@ -108,6 +119,8 @@ export const PETITIONS: Record<CourtRole, Petition[]> = {
       grant: (s) => { s.flags.plotSuppressed = s.year - 5; return fx.join('The Curia rings with something like the old voice.', sf(s, 8)); } },
     { id: 'recall', ask: 'the recall of the exiles you banished', grantHint: 'Senate\'s favour +6; dignitas +3',
       grant: (s) => fx.join('Old men come home to Rome and weep at the gates.', sf(s, 6), fx.dignitas(s, 3)) },
+    { id: 'informers', ask: 'that informers who bring a charge and lose it pay the penalty the accused would have paid', grantHint: 'Senate\'s favour +5; dignitas +2',
+      grant: (s) => fx.join('The informers go quiet. So, for a while, does everyone else.', sf(s, 5), fx.dignitas(s, 2)) },
   ],
 };
 
