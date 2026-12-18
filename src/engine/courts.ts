@@ -102,7 +102,7 @@ export function trialChance(s: GameState, approach: 'self' | 'advocate' | 'bribe
   // a soft curve, so a strong case still gains from a better advocate or a purse, and nothing is ever certain
   // what the witnesses, the jury draw and the oaths have won or lost (trial.edge) is added after the curve, so the
   // "+5%" a hint promises is five points on your real chance
-  return clamp(1 / (1 + Math.exp(-(p - 0.5) * 4.4)) + (t.edge ?? 0), 0.03, 0.97);
+  return clamp(1 / (1 + Math.exp(-(p - 0.5) * 4.4)) + (t.edge ?? 0) + benchEdge(s), 0.03, 0.97);
 }
 
 /**
@@ -170,8 +170,32 @@ export function exilePlayer(s: GameState, years: number): string {
   return `Condemned. You are fined ${fine.toLocaleString()} denarii and must leave Rome — exiled to Massilia for ${years} years.`;
 }
 
+/** Who sits on your benches at your trial: the men bound to you come in mourning grey, and the men whose faith you
+ *  broke come to watch you fall. Each friend +1.5% (at most +6%); each wronged man −2% (at most −6%). */
+export function benches(s: GameState): { forYou: Person[]; against: Person[] } {
+  const t = s.player.trial;
+  if (!t || t.playerRole !== 'defendant') return { forYou: [], against: [] };
+  const ok = (p: Person | undefined): p is Person => !!p?.alive && !p.exiled && p.id !== t.prosecutorId && p.gender === 'm';
+  const bs = s.player.bonds ?? [];
+  const forYou = [...new Set(bs.filter((b) => b.broken === undefined && b.kind !== 'gratia' && b.kind !== 'fides').map((b) => b.pid))].map((id) => s.people[id]).filter(ok);
+  const against = [...new Set(bs.filter((b) => b.broken !== undefined).map((b) => b.pid))].map((id) => s.people[id]).filter(ok).filter((p) => p.opinion < 0 && !forYou.includes(p));
+  return { forYou, against };
+}
+/** The benches as a sentence for the verdict scene, with the shift they make. */
+export function benchLine(s: GameState): string {
+  const b = benches(s);
+  if (!b.forYou.length && !b.against.length) return '';
+  const e = benchEdge(s), parts: string[] = [];
+  if (b.forYou.length) parts.push(`On your benches in mourning grey: ${b.forYou.map(shortName).join(', ')}.`);
+  if (b.against.length) parts.push(`Watching from the crowd, the men whose faith you broke: ${b.against.map(shortName).join(', ')}.`);
+  return ` ${parts.join(' ')} (Included above: ${e >= 0 ? '+' : '−'}${Math.round(Math.abs(e) * 100)}%.)`;
+}
+export const benchEdge = (s: GameState) => { const b = benches(s); return Math.min(0.06, b.forYou.length * 0.015) - Math.min(0.06, b.against.length * 0.02); };
+
 export function resolveTrial(s: GameState, approach: 'self' | 'advocate' | 'bribe', extra = 0): { won: boolean; text: string } {
-  const voices = s.player.trial?.voices ?? [];
+  const b = benches(s);
+  const listed = s.player.trial?.voices ?? [];
+  const voices = [...listed, ...b.forYou.filter((p) => !listed.some((v) => v.id === p.id)).map((p) => ({ id: p.id, side: 'for' as const })), ...b.against.filter((p) => !listed.some((v) => v.id === p.id)).map((p) => ({ id: p.id, side: 'against' as const }))];
   const r = resolveTrialInner(s, approach, extra);
   return voices.length ? { won: r.won, text: `${r.text} ${voiceLine(s, voices, r.won)}` } : r;
 }

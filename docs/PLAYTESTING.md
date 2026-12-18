@@ -2326,3 +2326,10 @@ Consultant review 7's top ask.
   - **How it is made:** you rescue a trapped legate yourself; you acquit an accused man for nothing when you owed him nothing; or you stand aside for a sworn friend at an election.
   - **"Call in a favour"** (Politics) spends it. During a candidacy he canvasses for you (votes +3, shown in the election breakdown). Otherwise he lends you his following (influence +6). Or he sends a purse: 1% of his house's wealth, 1,000–10,000.
   - **At your trial:** a man who owes you may come as your friend, and his help settles the debt instead of creating a new one.
+
+## Round 111: the benches (Courts, bonds)
+Consultant review 7: "at trial, bound men choose sides."
+- **Who sits with you:** when you are the accused, every man bound to you by amicitia, or who owes you a beneficium, sits on your benches in mourning grey: +1.5% each, at most +6%.
+- **Who sits against you:** every man whose faith you broke, and who still thinks ill of you (opinion below 0), comes to watch you fall: −2% each, at most −6%.
+- **Display:** the verdict scene names both groups and the net shift. The verdict names them again, and their houses remember which side they took (±10).
+- **Effect:** a life of kept faith now shows in the courtroom, and so does a life of broken faith.

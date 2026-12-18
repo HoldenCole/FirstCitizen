@@ -5,7 +5,7 @@ import { chance, clamp, pick, rand, randInt, weightedPick } from './rng';
 import {
   addOpinion, addRelation, withCause, age, fullName, lawEnacted, log, player, playerFamilyMembers, rankOf, shortName, stat, STAT_NAMES, yearLabel, gentes, houseHasMasks, vary } from './util';
 import * as fx from './effects';
-import { advocateCost, bribeCost, CHARGES, findAdvocate, isInformer, resolveTrial, scheduleTrial, trialChance, absMonth } from './courts';
+import { advocateCost, benchLine, bribeCost, CHARGES, findAdvocate, isInformer, resolveTrial, scheduleTrial, trialChance, absMonth } from './courts';
 import { isChristian } from './religionState';
 import { CHILD_EVENTS_OK, isWard } from './childState';
 
@@ -353,7 +353,7 @@ export const EVENTS: Record<string, EventDef> = {
   trial_verdict: {
     valid: (s) => !!s.player.trial,
     id: 'trial_verdict', image: '🏺', title: () => 'The Verdict',
-    text: (s) => `The speeches are over. Each juror is given a wax tablet marked A for absolvo on one side and C for condemno on the other, and the urn goes round. Your chance: ${pct(trialChance(s, 'self'))}.`,
+    text: (s) => `The speeches are over. Each juror is given a wax tablet marked A for absolvo on one side and C for condemno on the other, and the urn goes round. Your chance: ${pct(trialChance(s, 'self'))}.${benchLine(s)}`,
     options: [
       { label: 'Await the verdict.', hint: (s) => `Chance: ${pct(trialChance(s, 'self'))}`, effect: (s) => resolveTrial(s, 'self').text },
       { label: 'Have your friends call on the jurors\' patrons.', hint: (s) => `Influence −10: chance ${pct(trialChance(s, 'self', 0.07))}`,
