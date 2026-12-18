@@ -515,6 +515,9 @@ export function Estates({ s }: { s: GameState }) {
             <tr><td><b>Net / month</b></td><td style={{ textAlign: 'right' }} class={fc.net >= 0 ? 'good' : 'bad'}><b>{fc.net >= 0 ? '+' : '−'}{fmtMoney(Math.abs(fc.net))}</b></td></tr>
           </tbody></table>
           <p class="small muted">You can manage <b>{cap}</b> properties well (2 + Stewardship/3, plus your spouse's help). Beyond that, income suffers and buildings decay.</p>
+          {(p.debts ?? []).length ? <div style={{ marginTop: 6 }}><b class="small">What you owe</b>
+            <table class="small"><tbody>{(p.debts ?? []).map((d) => { const m = d.due - absMonth(s); return <tr key={d.personId}><td>{s.people[d.personId] ? shortName(s.people[d.personId]) : '—'}</td><td style={{ textAlign: 'right' }}>{fmtMoney(d.amount)}</td><td class={m <= 6 ? 'bad' : 'muted'} style={{ textAlign: 'right' }}>{m <= 0 ? 'due now' : `due in ${m} months`}</td></tr>; })}</tbody></table>
+            <p class="small muted">When a debt falls due its creditor wants money, your votes for his kin, or more time at a price. A creditor owed 100,000 or more may stop you at the gate when you leave for a province.</p></div> : null}
         </div>
         <div class="card">
           <div class="spread"><h3 style={{ margin: 0 }}>Your Properties ({p.properties.length}/{cap})</h3>{p.properties.length > 0 && <button class="btn small" onClick={() => store.showMap({ kind: 'estates' })}>⌂ See them on the map</button>}</div>
