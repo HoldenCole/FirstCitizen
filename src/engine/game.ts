@@ -85,6 +85,7 @@ import './octoberHorse';
 import './epitaph';
 import './robigalia';
 import './praevaricatio';
+import './magnaMater';
 import './imagines';
 import './embassy';
 import './friendRace';
