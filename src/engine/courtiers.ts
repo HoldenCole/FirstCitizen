@@ -53,6 +53,10 @@ export function courtiersMonthly(s: GameState): void {
     s.pending.push({ eventId: `ct_move_${strong}`, ctx: { role: strong } });
     return;
   }
+  if (s.month % 3 === 0 && chance(s, 0.35)) {
+    const issues = ISSUES.filter((x) => roles.includes(x.a) && roles.includes(x.b));
+    if (issues.length) { s.pending.push({ eventId: 'ct_consilium', ctx: { issue: pick(s, issues).id } }); return; }
+  }
   if (chance(s, 0.2)) {
     const r = pick(s, roles);
     s.pending.push({ eventId: 'ct_petition', ctx: { role: r, kind: pick(s, PETITIONS[r]).id } });
@@ -96,10 +100,53 @@ export const PETITIONS: Record<CourtRole, Petition[]> = {
   ],
 };
 
+/** A matter of state argued before you by two courtiers who resent each other. */
+interface Issue { id: string; title: string; a: CourtRole; b: CourtRole; what: string; caseA: string; caseB: string; hintA: string; hintB: string; doA: (s: GameState) => string; doB: (s: GameState) => string }
+export const ISSUES: Issue[] = [
+  { id: 'governor', title: 'The Governor of Asia', a: 'freedman', b: 'stoic', what: 'The governor of Asia is accused of extortion by the cities of his province.',
+    caseA: 'quash the charge: the governor has paid well for his post, and others are waiting to buy', caseB: 'let the Senate try him, as the law requires',
+    hintA: '+30,000 denarii; Senate’s favour −5', hintB: "Senate’s favour +6; popularity +2",
+    doA: (s) => fx.join(fx.money(s, 30_000), sf(s, -5)), doB: (s) => fx.join(sf(s, 6), fx.popularity(s, 2)) },
+  { id: 'grain', title: 'The Grain Fleet', a: 'prefect', b: 'freedman', what: 'The grain fleet from Alexandria is late, and there is bread rioting in the Subura.',
+    caseA: 'send the Guard into the streets and hang the ringleaders', caseB: 'buy grain at any price from his friends the shippers, and feed the city',
+    hintA: 'Popularity −4; plots caught more often for two years', hintB: '−40,000 denarii; popularity +4',
+    doA: (s) => { s.flags.plotSuppressed = s.year; return fx.join('The cohorts clear the streets', fx.popularity(s, -4)); }, doB: (s) => fx.join(fx.money(s, -40_000), fx.popularity(s, 4)) },
+  { id: 'german', title: 'War Beyond the Rhine', a: 'heir', b: 'wife', what: 'The German tribes have crossed the Rhine and burned a fort.',
+    caseA: 'give him the legions to punish them: a war to make his name', caseB: 'buy peace with subsidies and keep him at Rome, where he is safe and watched',
+    hintA: '−50,000 denarii; your heir’s auctoritas +15; legions’ loyalty +3', hintB: '−20,000 denarii; legions’ loyalty −3',
+    doA: (s) => { const h = courtier(s, 'heir'); if (h && s.sflags.groomedHeir !== h.id) { s.sflags.groomedHeir = h.id; s.flags.heirAuct = 0; } s.flags.heirAuct = Math.min(60, (s.flags.heirAuct ?? 0) + 15); return fx.join(fx.money(s, -50_000), ll(s, 3)); },
+    doB: (s) => fx.join(fx.money(s, -20_000), ll(s, -3)) },
+  { id: 'delatores', title: 'The Informers', a: 'prefect', b: 'stoic', what: 'An informer has named three senators in a plot against you.',
+    caseA: 'arrest all three and their households tonight', caseB: 'let the Senate examine the evidence: informers lie for their reward',
+    hintA: 'Plots caught more often for three years; Senate’s favour −8', hintB: 'Senate’s favour +5; 20% the plot was real and grows',
+    doA: (s) => { s.flags.plotSuppressed = s.year + 1; return fx.join('Three houses are emptied before dawn', sf(s, -8)); },
+    doB: (s) => (chance(s, 0.2) ? fx.join('The Senate acquits them. One of the three was guilty', sf(s, 5), ll(s, -2)) : fx.join('The informer is exposed as a liar and flogged', sf(s, 5))) },
+];
+const issueOf = (c: Record<string, unknown>) => ISSUES.find((x) => x.id === c.issue);
+
 const petitionOf = (c: Record<string, unknown>) => PETITIONS[c.role as CourtRole]?.find((p) => p.id === c.kind);
 const pname = (s: GameState, c: Record<string, unknown>) => courtierName(s, c.role as CourtRole);
 
 const EV: Record<string, EventDef> = {
+  ct_consilium: {
+    id: 'ct_consilium', image: '🏛', title: (_s, c) => `Council: ${issueOf(c)?.title ?? 'A Matter of State'}`,
+    valid: (s, c) => { const x = issueOf(c); return isPrinceps(s) && !!x && presentRoles(s).includes(x.a) && presentRoles(s).includes(x.b); },
+    text: (s, c) => { const x = issueOf(c)!; return `Your council meets in the palace. ${x.what}
+
+${courtierName(s, x.a)} (${ROLE_NAME[x.a].toLowerCase()}) urges you to ${x.caseA}.
+
+${courtierName(s, x.b)} (${ROLE_NAME[x.b].toLowerCase()}) urges you to ${x.caseB}.
+
+Whoever you overrule will remember it.`; },
+    options: [
+      { label: 'Side with the first.', labelFn: (s, c) => `Side with ${courtierName(s, issueOf(c)!.a)}.`, hint: (_s, c) => { const x = issueOf(c)!; return `${x.hintA}. ${ROLE_NAME[x.a]}'s power +10; ${ROLE_NAME[x.b]}'s power −10 and opinion −8`; },
+        effect: (s, c) => { const x = issueOf(c)!; addPower(s, x.a, 10); addPower(s, x.b, -10); const q = courtier(s, x.b); if (q) addOpinion(q, -8, 'You overruled him in council'); return fx.join(x.doA(s), `${courtierName(s, x.a)}'s power +10`, `${courtierName(s, x.b)}'s power −10`); } },
+      { label: 'Side with the second.', labelFn: (s, c) => `Side with ${courtierName(s, issueOf(c)!.b)}.`, hint: (_s, c) => { const x = issueOf(c)!; return `${x.hintB}. ${ROLE_NAME[x.b]}'s power +10; ${ROLE_NAME[x.a]}'s power −10 and opinion −8`; },
+        effect: (s, c) => { const x = issueOf(c)!; addPower(s, x.b, 10); addPower(s, x.a, -10); const q = courtier(s, x.a); if (q) addOpinion(q, -8, 'You overruled him in council'); return fx.join(x.doB(s), `${courtierName(s, x.b)}'s power +10`, `${courtierName(s, x.a)}'s power −10`); } },
+      { label: 'Decide nothing, and let the matter take its course.', hint: () => 'No one gains power; both think you weak (opinion −4); dignitas −2',
+        effect: (s, c) => { const x = issueOf(c)!; for (const r of [x.a, x.b]) { const q = courtier(s, r); if (q) addOpinion(q, -4); } return fx.join('The council breaks up without a decision. The matter decides itself, badly', fx.dignitas(s, -2)); } },
+    ],
+  },
   ct_petition: {
     id: 'ct_petition', image: '🏛', title: (s, c) => `${pname(s, c)} Asks a Favour`,
     valid: (s, c) => isPrinceps(s) && presentRoles(s).includes(c.role as CourtRole),
@@ -174,7 +221,7 @@ const EV: Record<string, EventDef> = {
     text: (s) => `${courtierName(s, 'stoic')} rose in the Curia and spoke of Cato and Brutus, and of the days when the Senate ruled. The young senators cheered. He has not called you a tyrant. He did not need to.`,
     options: [
       { label: 'Honour him: a second consulship.', hint: () => 'Senate\'s favour +6; your freedman loses face (power −15)', effect: (s) => { addPower(s, 'freedman', -15); return fx.join('He takes the fasces with dignity.', sf(s, 6), `${freedmanName(s)}'s power −15`); } },
-      { label: 'Send him the order to open his veins.', hint: () => 'He dies; Senate\'s favour −15; plots caught more often for a year', effect: (s) => {
+      { label: 'Send him the order to open his veins.', hint: () => 'He dies; Senate\'s favour −15; plots caught more often for two years', effect: (s) => {
         const p = courtier(s, 'stoic');
         if (p) killPerson(s, p, 'by his own hand, on the order of the Princeps');
         delete s.sflags.courtStoic; s.flags.cp_stoic = 30; s.flags.plotSuppressed = s.year;

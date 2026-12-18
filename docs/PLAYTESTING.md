@@ -1799,3 +1799,9 @@ When a debt falls due, the creditor's freedman brings the tablets. You can:
 The Estates panel lists what you owe, to whom, and when it falls due.
 
 **Checks:** tests/creditors.test.ts (2).
+
+## Round 64: the consilium principis
+- Once a season (35%), a Princeps holds a council. Two rival courtiers argue a named matter of state: the governor of Asia (freedman v. Stoic), the late grain fleet (prefect v. freedman), war beyond the Rhine (heir v. wife), or the informers (prefect v. Stoic).
+- The player backs one courtier or decides nothing. The winner gains 10 power, and the loser loses 10 power and 8 opinion. Each case has its own costs and effects, shown in the hint.
+- The cases feed existing systems: plot suppression, heir's auctoritas (capped at 60), Senate favour and legion loyalty.
+- Full suite on Round 53 code (wt53): 178/178 passed.

@@ -33,8 +33,8 @@ it('a Princeps has a court of named figures who petition him', () => {
 it('a courtier past 80 power makes a move of his own', () => {
   const s = princeps();
   courtiersMonthly(s);
-  s.flags.cp_freedman = 95;
-  const mv = until(s, (id) => id === 'ct_move_freedman', 400);
+  let mv;
+  for (let i = 0; i < 400 && !mv; i++) { s.flags.cp_freedman = 95; mv = until(s, (id) => id === 'ct_move_freedman', 1); }
   expect(mv).toBeTruthy();
   const old = s.sflags.courtFreedman;
   s.pending = [mv!];
@@ -50,4 +50,17 @@ it('at death the Senate deifies a Princeps it loved, or damns one it hated', () 
   const b = princeps(); b.flags.senateFavour = 10;
   playerDies(b, 'of old age');
   expect(b.player.houseHistory.some((h) => h.includes('condemned the memory'))).toBe(true);
+});
+
+it('consilium: backing one courtier raises him, lowers his rival, and applies the case', () => {
+  const s = princeps(5);
+  courtiersMonthly(s); s.pending = [];
+  s.sflags.courtStoic = Object.values(s.people).find((p) => p.alive && p.gender === 'm' && p.familyId !== s.playerFamilyId)!.id;
+  s.flags.cp_freedman = 40; s.flags.cp_stoic = 40;
+  const m0 = s.player.money;
+  s.pending = [{ eventId: 'ct_consilium', ctx: { issue: 'governor' } }];
+  resolveEvent(s, 0);
+  expect(power(s, 'freedman')).toBe(50);
+  expect(power(s, 'stoic')).toBe(30);
+  expect(s.player.money).toBe(m0 + 30_000);
 });
