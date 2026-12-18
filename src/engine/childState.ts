@@ -31,6 +31,9 @@ const HONESTY: Record<string, number> = { honest: 85, pious: 70, generous: 70, g
 /** Choose a guardian: a grown kinsman of the house, or else the father's oldest friend among the senators. */
 export function pickGuardian(s: GameState): Person | undefined {
   const pc = player(s);
+  // the man the father named in his will (engine/tutorWill.ts) comes first, if he lives
+  const named = s.people[s.sflags.namedTutor ?? ''];
+  if (named?.alive && !named.exiled && named.id !== pc.id) return named;
   // a father's will named his sworn friend tutor before his kin, if he had one (tutor testamentarius)
   const sworn = bonds(s).filter((b) => b.kind === 'amicitia' && b.broken === undefined).map((b) => s.people[b.pid]).filter((p) => p?.alive && !p.exiled && age(s, p) >= 25 && age(s, p) <= 70);
   if (sworn.length) return sworn.sort((a, b) => b.opinion - a.opinion)[0];
@@ -43,6 +46,7 @@ export function pickGuardian(s: GameState): Person | undefined {
 /** The boy becomes a ward: a guardian takes over the estate. */
 export function beginWardship(s: GameState): Person | undefined {
   const g = pickGuardian(s);
+  delete s.sflags.namedTutor;
   s.sflags.ward = s.playerId;
   delete s.flags.guardianSkim;
   delete s.flags.guardianFound;

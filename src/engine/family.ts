@@ -362,7 +362,7 @@ export function playerDies(s: GameState, cause: string): void {
   s.player.heirId = undefined;
   // threads that belonged to the dead man end with him (a son at Athens, a gang war, a young heir, pledges); his heir earns his own mask
   for (const k of ['athensSon', 'athensSeen', 'gangLead', 'gangPatron', 'heirOf', 'heirStance', 'promises', 'promiseAsked', 'epitaph', 'portrait']) delete s.sflags[k];
-  for (const k of ['athensLetters', 'athensNext', 'gangBeat', 'gangAt', 'gangFoe', 'gang', 'heirYear', 'maskTitulus', 'maskFuneral', 'promiseAsks', 'promisesBroken', 'spoliaSeen', 'lastCaseSeen', 'papiriusSeen', 'lemuriaSeen', 'epitaphSeen', 'devotioSeen', 'devotusVivit', 'childEulogy', 'tablesSeen', 'testamentSeen', 'eclipseSeen', 'caecusSeen', 'portraitSeen', 'maidenDone', 'annSnap']) delete s.flags[k]; // the heir's first annal starts from his own year
+  for (const k of ['athensLetters', 'athensNext', 'gangBeat', 'gangAt', 'gangFoe', 'gang', 'heirYear', 'maskTitulus', 'maskFuneral', 'promiseAsks', 'promisesBroken', 'spoliaSeen', 'lastCaseSeen', 'papiriusSeen', 'lemuriaSeen', 'epitaphSeen', 'devotioSeen', 'devotusVivit', 'childEulogy', 'tablesSeen', 'testamentSeen', 'eclipseSeen', 'caecusSeen', 'portraitSeen', 'maidenDone', 'tutorNamed', 'annSnap']) delete s.flags[k]; // the heir's first annal starts from his own year
   s.player.candidacy = undefined;
   s.player.command = undefined;
   s.player.trial = undefined;
@@ -389,6 +389,7 @@ export function playerDies(s: GameState, cause: string): void {
   delete s.sflags.ward;
   delete s.sflags.guardian;
   if (age(s, heir) < TOGA_AGE) beginWardship(s);
+  delete s.sflags.namedTutor; // the clause in the old will is spent either way
   s.player.stress = 20;
   s.player.influence = Math.round(s.player.influence * 0.4);
   if (s.flags.memoirHeirDig) { heir.dignitas += s.flags.memoirHeirDig; delete s.flags.memoirHeirDig; } // a father's name defended in his memoirs
