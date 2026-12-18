@@ -2519,3 +2519,16 @@ Consultant review 9's "games in three beats". Paying for games (the aedile's Lud
 - **The crowd demands mercy:** pay 5,000 for the gladiator's freedom (popularity +5), or let the fight go on (dignitas +2, popularity −4).
 - **Tests:** tests/games.test.ts (3).
 
+## Round 136: the secretary (Family, Endgame)
+Consultant review 9's Tiro. From age 24 a house-born slave who writes shorthand may be offered to you. Make him your secretary (loyalty 60%) or sell him (+8,000). His loyalty is shown in each scene:
+- **Fever on the road (abroad):** leave him with a physician and write daily (−1,500; +10), wait with him (+20; influence −3), or go on (−15).
+- **His freedom:** free him (+20; clients +3; he can publish your letters), promise it in your will (−10), or refuse (−25).
+- **An enemy's purse:** while you are standing for office or on trial, a man who hates you bids for your letters. His loyalty is the chance that he comes to you instead of selling. If he comes to you:
+  - reward him;
+  - feed the enemy forgeries (intrigue check; the enemy's dignitas −10);
+  - confront the enemy.
+
+  If he sells, your letters are read in the Forum (dignitas −4, popularity −4): sell him to the mines, or forgive him.
+- **After your death:** a freed, loyal secretary publishes your letters (house prestige +8, your heir's dignitas +5). A disloyal one sells them to your enemies (dignitas −5).
+- **Tests:** tests/secretary.test.ts (3).
+
