@@ -23,6 +23,7 @@ import './courtsEve';
 import './favours';
 import './kings';
 import './rivalFuneral';
+import './famousCase';
 import './civilwar';
 import './histwars';
 import './soldier';
