@@ -112,7 +112,7 @@ export function histWarsMonthly(s: GameState): void {
     const good = chance(s, npcChapterOdds(s, war, ch));
     // the man history gave this battle, if he is alive and in the game; otherwise whoever governs the province
     const hg = (HIST_GENERALS[`${def.id}.${ch.id}`] ?? []).map((k) => Object.values(s.people).find((p) => p.alive && p.hist === k)).find(Boolean);
-    const general = hg ? shortName(hg) : gov ? shortName(gov) : 'the consul';
+    const general = hg ? shortName(hg) : ch.npcGeneral ?? (gov ? shortName(gov) : 'the consul');
     applyChapter(s, war, ch, good, general);
     const sol = s.player.soldier;
     if (sol && sol.province === war.province) {

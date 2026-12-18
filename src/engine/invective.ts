@@ -4,13 +4,59 @@
 // walk out and take the quarrel to the people.
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
-import { chance, clamp, pick } from './rng';
+import { chance, clamp, pick, rand } from './rng';
 import { gentes, hasWife, player, shortName, stat } from './util';
 import { rivals, headOf, remember } from './rivalState';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
-const TAUNTS = ['your grandfather, who sold fish', 'the money you made in your province', 'your wife\'s friends', 'the bribes at your last election', 'the way you ran at the first charge'];
+/** Months between two attacks in the Senate. */
+export const INVECTIVE_GAP = 36;
+const grownSon = (s: GameState) => player(s).childrenIds.some((id) => { const p = s.people[id]; return !!p?.alive && p.gender === 'm' && s.year - p.birthYear >= 16; });
+const newMan = (s: GameState) => (s.families[s.playerFamilyId]?.prestige ?? 0) < 30;
+const heldOffice = (s: GameState, ...offices: string[]) => player(s).offices.some((o) => offices.includes(o.office));
+/** What he speaks of for an hour, if it can be said of you: never one of the last two (s.flags.invTaunt_1, _2). */
+export const TAUNTS: [string, (s: GameState) => boolean][] = [
+  ['your grandfather, who sold fish', newMan],
+  ['your ancestors, whose wax masks are the only thing in your house that has not decayed', (s) => !newMan(s)],
+  ['the money you made in your province', (s) => heldOffice(s, 'praetor', 'consul')],
+  ['your wife\'s friends', hasWife],
+  ['the bribes at your last election', (s) => player(s).offices.length > 0],
+  ['the way you ran at the first charge', () => true],
+  ['your debts, and the moneylenders who sit on your doorstep', () => true],
+  ['your son\'s debts and your son\'s mistresses', grownSon],
+  ['the Greek you speak at dinner, and the Greek boys who serve it', () => true],
+  ['your fishponds, and the bearded mullets you feed by hand', () => true],
+  ['your accent, which still smells of the country town you came from', newMan],
+  ['the freedmen who run your house, and the one who runs you', () => true],
+  ['your perfume, your curled hair and the way you scratch your head with one finger', () => true],
+  ['every speech you have ever made, which he quotes back to you, badly', () => true],
+  ['the friends you keep, and the friends you have sold', () => true],
+];
+/** What the House was doing when he rose (and returns to, if you keep silent): never the same twice running. */
+export const DEBATES: [string, string][] = [
+  ['a debate on the water supply', 'the water supply'],
+  ['a motion about repairs to the roads', 'the roads'],
+  ['a governor\'s dispatch, read out in full', 'the dispatch'],
+  ['a dispute over the boundaries of a temple estate', 'the temple boundaries'],
+  ['a debate on the grain contracts', 'the grain contracts'],
+  ['a letter from a client king about his succession', 'the king\'s letter'],
+  ['a motion to decree thanksgivings to the gods', 'the thanksgivings'],
+  ['a report on the state of the sewers', 'the sewers'],
+];
+const at = <T,>(xs: readonly T[], i: unknown): T => xs[Math.abs(Math.trunc(Number(i) || 0)) % xs.length];
+/** one of the indices `ok` allows, avoiding the last `keep` remembered under `key` (key_1 the latest) */
+function fresh(s: GameState, key: string, n: number, keep: number, ok: (i: number) => boolean = () => true): number {
+  const recent: number[] = [];
+  for (let k = 1; k <= keep; k++) { const v = s.flags[`${key}_${k}`]; if (v !== undefined) recent.push(v); }
+  const all = Array.from({ length: n }, (_, i) => i).filter(ok);
+  const left = all.filter((i) => !recent.includes(i));
+  const pool = left.length ? left : all.length ? all : [0];
+  const v = pool[Math.floor(rand(s) * pool.length)];
+  for (let k = keep; k > 1; k--) { const prev = s.flags[`${key}_${k - 1}`]; if (prev !== undefined) s.flags[`${key}_${k}`] = prev; }
+  s.flags[`${key}_1`] = v;
+  return v;
+}
 const him = (s: GameState, c: Record<string, unknown>): Person | undefined => { const f = s.families[String(c.fam)]; return f ? headOf(s, f) : undefined; };
 export const answerOdds = (s: GameState, p: Person) => clamp(0.5 + (stat(player(s), 'oratory') - stat(p, 'oratory')) * 0.05, 0.1, 0.9);
 const rival = (s: GameState, c: Record<string, unknown>) => (s.rivals ?? []).find((r) => r.famId === c.fam);
@@ -18,18 +64,20 @@ const rival = (s: GameState, c: Record<string, unknown>) => (s.rivals ?? []).fin
 export function invectiveMonthly(s: GameState): void {
   const pc = player(s);
   if (s.gameOver || !pc.senator || pc.exiled || !s.player.inRome || s.pending.length) return;
-  if (s.stats.monthsPlayed - (s.flags.invectiveAt ?? -99) < 24 || !chance(s, 0.03)) return;
+  if (s.stats.monthsPlayed - (s.flags.invectiveAt ?? -99) < INVECTIVE_GAP || !chance(s, 0.03)) return;
   const rs = rivals(s).filter((r) => headOf(s, s.families[r.famId])?.senator);
   if (!rs.length) return;
   s.flags.invectiveAt = s.stats.monthsPlayed;
-  s.pending.push({ eventId: 'rival_invective', ctx: { fam: pick(s, rs).famId, taunt: pick(s, TAUNTS.filter((x) => hasWife(s) || !x.includes('wife'))) } });
+  const fam = pick(s, rs).famId;
+  const t = fresh(s, 'invTaunt', TAUNTS.length, 2, (i) => TAUNTS[i][1](s));
+  s.pending.push({ eventId: 'rival_invective', ctx: { fam, taunt: TAUNTS[t][0], t, d: fresh(s, 'invDebate', DEBATES.length, 1) } });
 }
 
 const EV: Record<string, EventDef> = {
   rival_invective: {
     id: 'rival_invective', image: '🗣', title: (s, c) => `${shortName(him(s, c)!)} Attacks You in the Senate`,
     valid: (s, c) => !!him(s, c)?.alive && player(s).senator,
-    text: (s, c) => `The Senate is half asleep over a debate on the water supply when ${shortName(him(s, c)!)} of the ${gentes(s.families[String(c.fam)].nomen)} asks leave to speak, and turns to face you. For an hour he speaks of ${String(c.taunt)}. The benches are awake now, and looking at you.`,
+    text: (s, c) => `The Senate is half asleep over ${at(DEBATES, c.d)[0]} when ${shortName(him(s, c)!)} of the ${gentes(s.families[String(c.fam)].nomen)} asks leave to speak, and turns to face you. For an hour he speaks of ${String(c.taunt)}. The benches are awake now, and looking at you.`,
     options: [
       { label: 'Rise and answer him in kind.', hint: (s, c) => `Oratory against his: ${pct(answerOdds(s, him(s, c)!))}. Win: dignitas +5 and his house's plan against you set back (−30). Lose: dignitas −5 and his plan advances (+10)`,
         effect: (s, c) => {
@@ -42,7 +90,7 @@ const EV: Record<string, EventDef> = {
         hidden: (s, c) => s.sflags.dirtOn !== c.fam, blocked: (s, c) => (s.sflags.dirtOn === c.fam ? null : 'You hold nothing against him.'),
         effect: (s, c) => { const p = him(s, c)!; const r = rival(s, c); p.dignitas = Math.max(0, p.dignitas - 15); if (r) r.progress = 0; delete s.sflags.dirtOn; return fx.join(`You do not answer. You read, in a level voice, a letter in ${shortName(p)}'s own hand. He leaves the Curia before you finish`, `${shortName(p)}'s dignitas −15`, r ? 'their plan ruined' : ''); } },
       { label: 'Keep a dignified silence.', hint: () => 'Dignitas −1; the moderates admire your restraint (+4)',
-        effect: (s) => fx.join('You let him talk himself out, and then ask the consul to return to the water supply', fx.dignitas(s, -1), fx.standing(s, 'moderates', 4)) },
+        effect: (s, c) => fx.join(`You let him talk himself out, and then ask the consul to return to ${at(DEBATES, c.d)[1]}`, fx.dignitas(s, -1), fx.standing(s, 'moderates', 4)) },
       { label: 'Walk out, and take the quarrel to the Forum.', hint: () => 'Popularity +3; Optimates −4',
         effect: (s) => fx.join('You walk out in the middle of his speech, and give your answer from the Rostra to a crowd that likes it better', fx.popularity(s, 3), fx.standing(s, 'optimates', -4)) },
     ],

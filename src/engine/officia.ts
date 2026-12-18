@@ -5,7 +5,7 @@
 import type { GameState, Person } from './types';
 import { ACTIONS } from './actions';
 import { EVENTS, type EventDef } from './events';
-import { chance } from './rng';
+import { chance, rand } from './rng';
 import { addOpinion, addRelation, age, log, player, shortName } from './util';
 import { addBond, bonds, bondsWith, breach, repay } from './bonds';
 import { rel } from './religionState';
@@ -76,9 +76,9 @@ export function officiaMonthly(s: GameState): void {
   const mourned = (s.sflags.mourned ?? '').split(',').filter((id) => s.people[id]);
   if (s.month === 0 && mourned.length && s.flags.parentaliaYear !== s.year && s.player.inRome && chance(s, 0.5)) { s.flags.parentaliaYear = s.year; s.pending.push({ eventId: 'parentalia_friends', ctx: { ids: mourned.join(',') } }); return; }
   // abroad: a sworn friend in Rome keeps your name alive in the Senate while you are away
-  if (!s.player.inRome && !player(s).exiled && now - (s.flags.romeFriendAt ?? -99) >= 18 && chance(s, 0.05)) {
+  if (!s.player.inRome && !player(s).exiled && now - (s.flags.romeFriendAt ?? -99) >= ROME_FRIEND_GAP && chance(s, 0.05)) {
     const f = bonds(s).filter((b) => b.kind === 'amicitia' && b.broken === undefined).map((b) => s.people[b.pid]).find((q) => q?.alive && q.senator && !q.exiled && q.opinion >= 10);
-    if (f) { s.flags.romeFriendAt = now; s.pending.push({ eventId: 'friend_in_rome', ctx: { pid: f.id } }); return; }
+    if (f) { s.flags.romeFriendAt = now; s.pending.push({ eventId: 'friend_in_rome', ctx: { pid: f.id, v: freshLetter(s) } }); return; }
   }
   // old age: the reckoning of a life's obligations, once
   if (!s.flags.lastAccounts && age(s, player(s)) >= 62 && s.player.inRome && bonds(s).length >= 2 && chance(s, 0.03)) { s.flags.lastAccounts = 1; s.pending.push({ eventId: 'last_accounts', ctx: {} }); return; }
@@ -108,11 +108,34 @@ const refuse = { label: 'Refuse him.', hint: () => 'Ingratitude: you break faith
 /** A bond's reason as a noun phrase: "he stood by you at your trial" reads "how he stood by you at your trial". */
 const deed = (why: unknown): string => { const w = String(why); return /^(he|you|his|your|they)\b/.test(w) ? `how ${w}` : w; };
 
+/** Months between two letters from a friend in Rome while you are abroad. */
+export const ROME_FRIEND_GAP = 36;
+/** What the friend in Rome writes (friend_in_rome): the news differs, the offer is the same. Chosen when the letter is
+ *  queued (ctx.v), never one of the last two he sent (s.flags.romeLetter_1, _2). */
+export const ROME_LETTERS: ((s: GameState, name: string) => string)[] = [
+  (_s, n) => `A letter reaches you from Rome, from your sworn friend ${n}. The city forgets an absent man quickly, he writes; men who smiled at you are already saying things in the Senate they would not say to your face. "Tell me what you want done, and I will do it."`,
+  (_s, n) => `${n} writes from Rome: someone in the Senate has taken to calling you "our absent Alexander", and the joke is getting more laughter than it deserves. "Say the word and I will answer it, in the House or out of it."`,
+  (_s, n) => `A thick packet from ${n}: the price of bread, a trial the whole Forum is talking about, a scandal at a dinner party, and at the very end, as if in passing, that two of your clients have been seen at another man's door in the mornings. "I can keep them warm for you, if you like."`,
+  (_s, n) => `${n} writes that a story is going round the barbers' shops: that you are making yourself rich where you are, and will come home to buy the consulship. He does not believe it, he says, but others are beginning to. "Let me answer it for you."`,
+  (_s, n) => `A letter from ${n}, written in Greek in case it is opened on the road. A man has been asking about your affairs in Rome: your debts, your freedmen, who visits your house. He has been paying for the answers. "Tell me how you want this handled."`,
+  (_s, n) => `${n} has called at your house in Rome, he writes. Your steward keeps it well, but the morning crowd at your door has thinned, and men who used to wait there have found other doors. "A house needs a master, or a friend who stands in for him."`,
+  (_s, n) => `${n} writes from his villa in the hills: the city is hot and empty and the House is in recess, but in the autumn certain men mean to raise your name in the Senate while you cannot answer. "Use me. That is what friends are for."`,
+];
+/** the next letter: never one of the last two (key_1 is the latest) */
+function freshLetter(s: GameState): number {
+  const recent = [s.flags.romeLetter_1, s.flags.romeLetter_2].filter((x) => x !== undefined);
+  const left = ROME_LETTERS.map((_, i) => i).filter((i) => !recent.includes(i));
+  const v = left[Math.floor(rand(s) * left.length)];
+  if (s.flags.romeLetter_1 !== undefined) s.flags.romeLetter_2 = s.flags.romeLetter_1;
+  s.flags.romeLetter_1 = v;
+  return v;
+}
+
 const EV: Record<string, EventDef> = {
   friend_in_rome: {
     id: 'friend_in_rome', image: '✉', title: (s, c) => `A Letter from ${shortName(him(s, c))}`,
     valid: (s, c) => !!him(s, c)?.alive,
-    text: (s, c) => `A letter reaches you from Rome, from your sworn friend ${shortName(him(s, c))}. The city forgets an absent man quickly, he writes; men who smiled at you are already saying things in the Senate they would not say to your face. "Tell me what you want done, and I will do it."`,
+    text: (s, c) => ROME_LETTERS[Math.abs(Math.trunc(Number(c.v) || 0)) % ROME_LETTERS.length](s, shortName(him(s, c))),
     options: [
       { label: 'Ask him to speak for you in the Senate.', hint: () => 'Dignitas +3; his opinion −2, for it costs him', effect: (s, c) => { addOpinion(him(s, c), -2, 'He spoke for you in the Senate while you were away'); return fx.join(`${shortName(him(s, c))} rises in the Curia and answers your critics by name`, fx.dignitas(s, 3)); } },
       { label: 'Ask him to keep your clients warm.', hint: () => 'Clients +3; influence +2', effect: (s, c) => fx.join(`${shortName(him(s, c))}'s door is open to your clients every morning you are away`, fx.clients(s, 3), fx.influence(s, 2)) },
@@ -269,7 +292,13 @@ ACTIONS.push({
       return o;
     }),
   },
-  odds: (s, arg) => { const p = s.people[String(arg).split('|')[0]]; return p ? askOdds(s, p) : 0; },
+  // with no one chosen yet (the odds tag on the action), the best of the men you could ask for something now
+  odds: (s, arg) => {
+    if (arg) { const p = s.people[String(arg).split('|')[0]]; return p ? askOdds(s, p) : 0; }
+    const men = askable(s);
+    const open = men.filter((p) => openLoans(s) < MAX_LOANS || (!!s.player.candidacy && !s.player.candidacy.endorsements.includes(p.familyId)));
+    return Math.max(0, ...(open.length ? open : men).map((p) => askOdds(s, p)));
+  },
   run: (s, arg) => {
     const [pid, what] = String(arg).split('|');
     const p = s.people[pid];

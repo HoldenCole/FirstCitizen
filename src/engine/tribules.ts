@@ -19,6 +19,7 @@ export function tribusMonthly(s: GameState): void {
   if (s.gameOver || s.pending.length || player(s).exiled || s.flags.peregrinus || age(s, player(s)) < TOGA_AGE) return;
   // a tribesman asks at your door in Rome (the court, the tribe's dinner): not of a man in camp or abroad
   if (!s.player.inRome || s.player.soldier) return;
+  if (s.era === 'principate' && s.princepsId === s.playerId) return; // a tribesman petitions Caesar through his secretaries, not at the door
   if (s.flags.tribusAt !== undefined && s.stats.monthsPlayed - s.flags.tribusAt < 20) return;
   if (!chance(s, 0.04)) return;
   s.flags.tribusAt = s.stats.monthsPlayed;

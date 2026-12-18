@@ -688,3 +688,18 @@ kbd.key { display: inline-block; min-width: 1.3em; padding: 0 .35em; margin-righ
 
 /* the date a scene opens with, set above its text so that the drop capital falls on a word ("63 BC", not a giant 6) */
 .ev-text .ev-dateline { display: inline-block; font-family: var(--head); font-size: 0.78rem; letter-spacing: 0.14em; color: #7a2a1a; border-bottom: 1px solid var(--gold-2); padding-bottom: 1px; margin: 0 0 8px; }
+
+/* the speaker beside End Month: click to cycle sound and music, the arrow opens the volume (ui/soundToggle.tsx) */
+.sound-toggle { position: relative; display: flex; align-items: center; }
+.sound-toggle button { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0; background: none; border: 1px solid rgba(217, 180, 90, 0.55); color: var(--gold-2); cursor: pointer; }
+.sound-toggle button:hover { background: rgba(217, 180, 90, 0.16); border-color: var(--gold-2); }
+.sound-toggle button:focus-visible { outline: 2px solid var(--gold-2); outline-offset: 2px; }
+.sound-toggle__btn { width: 36px; border-radius: 4px 0 0 4px; }
+.sound-toggle__more { width: 20px; border-left: none !important; border-radius: 0 4px 4px 0; font-size: 0.7rem; }
+.sound-toggle__btn:only-child { border-radius: 4px; }
+.sound-toggle--sfx .sound-toggle__btn { color: #f3e5c4; }
+.sound-toggle--off .sound-toggle__btn { color: rgba(243, 229, 196, 0.45); }
+.sound-toggle__panel { position: absolute; top: calc(100% + 8px); right: 0; z-index: 40; padding: 10px 12px; background: var(--panel); border: 2px solid var(--gold); border-radius: var(--radius); box-shadow: var(--shadow); }
+.sound-toggle__panel[hidden] { display: none; }
+.sound-toggle__volume { display: block; width: 150px; accent-color: var(--gold); }
+.sound-toggle__volume:disabled { opacity: 0.45; }

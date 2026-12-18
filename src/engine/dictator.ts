@@ -16,6 +16,9 @@ import { contemporaries } from './contemporaries';
 import * as fx from './effects';
 
 const republic = (s: GameState) => s.era === 'republic' || s.era === 'crisis';
+/** No dictator was named between C. Servilius Geminus in 202 BC and Sulla in 82 BC, and the office was abolished after
+ *  Caesar's death in 44 BC (Appian, Civil Wars 1.98, 3.25): a crisis in those years is met by the consuls. */
+export const dictatorOpen = (s: GameState) => s.year < -201 || (s.year >= -82 && s.year <= -44);
 const dictator = (s: GameState): Person | undefined => (s.sflags.dictator ? s.people[s.sflags.dictator] : undefined);
 const worstWar = (s: GameState) => s.world.wars.filter((w) => w.progress <= -35 && w.severity >= 2).sort((a, b) => a.progress - b.progress)[0];
 
@@ -74,7 +77,7 @@ export function dictatorMonthly(s: GameState): void {
     const fatedNow = contemporaries(s).some((p) => p.alive && figureOf(p)?.fate?.some(([o, y]) => o === 'dictator' && y === s.year));
     const crisis = !!war || s.world.stability < 22;
     const p = (crisis ? 0.1 : 0) + (fatedNow && war ? 0.25 : 0);
-    if (p > 0 && chance(s, p)) {
+    if (p > 0 && (dictatorOpen(s) || fatedNow) && chance(s, p)) {
       if (pc.senator && s.player.inRome && !s.pending.some((e) => e.eventId === 'dictator_crisis')) s.pending.push({ eventId: 'dictator_crisis', ctx: { war: war?.id ?? '' } });
       else { const b = bestDictator(s); if (b) name(s, b, war?.id); }
     }
@@ -105,7 +108,7 @@ function electSuffect(s: GameState, withPlayer: boolean): string {
 const EV: Record<string, EventDef> = {
   dictator_crisis: {
     id: 'dictator_crisis', image: '🪓', title: () => 'Name a Dictator?',
-    valid: (s) => republic(s) && !s.sflags.dictator,
+    valid: (s) => republic(s) && !s.sflags.dictator && (dictatorOpen(s) || contemporaries(s).some((p) => p.alive && figureOf(p)?.fate?.some(([o, y]) => o === 'dictator' && y === s.year))),
     text: (s, c) => {
       const war = s.world.wars.find((w) => w.id === c.war);
       const b = bestDictator(s);

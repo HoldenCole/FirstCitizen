@@ -2,23 +2,45 @@
 // accounts, govern a province yourself (edict, assizes, tax-farmers, works, security), campaign with
 // named legions, win an extraordinary command — and come home a patron, or an accused man.
 import type { Command, GameState, Person } from './types';
-import { EVENTS, type EventDef } from './events';
+import { EVENTS, type EventDef, type EventOption } from './events';
 import { ACTIONS } from './actions';
-import { chance, clamp, gauss, pick, rand, randInt } from './rng';
+import { chance, clamp, gauss, pick, rand, randInt, weightedPick } from './rng';
 import { addOpinion, addYears, age, log, newId, player, rankOf, sgn, shortName, stat } from './util';
 import { PROVINCES, isRomanIn } from '../data/world';
 import { KINDS, enemyKind } from '../data/warfare';
 import { giveCommand } from './military';
 import { absMonth } from './courts';
-import { beginCivilWar } from './era';
+import { isPrinceps, reigningPrinceps } from './court';
+import { isWard } from './childState';
 import { governorOf, npcGovernors, provState, prosperityWord } from './provstate';
 import { ensureRoster, inWinterQuarters, isWinter, raiseRoster, syncLegions, campaignMonthly, winterSeason } from './campaign';
 const upper = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 import * as fx from './effects';
 
+type Ctx = Record<string, string | number>;
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const cmdOf = (s: GameState) => s.player.command;
 const provName = (id: string) => PROVINCES[id]?.name ?? id;
+/** The variant a scene was given when it was queued (ctx), read back without dice. */
+const at = <T,>(xs: readonly T[], i: unknown): T => xs[Math.abs(Math.trunc(Number(i) || 0)) % xs.length];
+
+/** A variant for a scene being queued, never one of the last `keep` it was given (they are kept in s.flags as
+ *  `${key}_1`, `${key}_2`...): the same text does not come round twice running. `ok` leaves out variants that do not fit. */
+export function freshVariant(s: GameState, key: string, n: number, keep = 2, ok: (i: number) => boolean = () => true): number {
+  const recent: number[] = [];
+  for (let k = 1; k <= keep; k++) { const v = s.flags[`${key}_${k}`]; if (v !== undefined) recent.push(v); }
+  const all = Array.from({ length: n }, (_, i) => i).filter(ok);
+  let pool = all.filter((i) => !recent.includes(i));
+  if (!pool.length) pool = all.filter((i) => i !== recent[0]);
+  if (!pool.length) pool = all.length ? all : [0];
+  const v = pool[Math.floor(rand(s) * pool.length)];
+  for (let k = keep; k > 1; k--) { const prev = s.flags[`${key}_${k - 1}`]; if (prev !== undefined) s.flags[`${key}_${k}`] = prev; }
+  s.flags[`${key}_1`] = v;
+  return v;
+}
+
+/** A man who would strip a province: greedy or deceitful (data/traits.ts), and not honest. */
+export const corrupt = (p: Person): boolean => !p.traits.includes('honest') && (p.traits.includes('greedy') || p.traits.includes('deceitful'));
 
 export const CITIES: Record<string, string[]> = {
   sicilia: ['Syracuse', 'Agrigentum', 'Panormus', 'Messana'],
@@ -32,7 +54,15 @@ export const CITIES: Record<string, string[]> = {
   gallia_transalpina: ['Narbo', 'Massilia', 'Nemausus', 'Tolosa'],
   cilicia: ['Tarsus', 'Soli', 'Mopsuestia'],
 };
-const city = (s: GameState, prov: string) => pick(s, CITIES[prov] ?? ['the chief city']);
+/** Cities of the later provinces, for this module's scenes only (conventus.ts and provinciaVerdict.ts keep their own). */
+const MORE_CITIES: Record<string, string[]> = {
+  syria: ['Antioch', 'Apamea', 'Laodicea', 'Damascus'],
+  aegyptus: ['Alexandria', 'Memphis', 'Pelusium'],
+  pannonia: ['Carnuntum', 'Siscia', 'Savaria', 'Poetovio'],
+  britannia: ['Camulodunum', 'Londinium', 'Verulamium'],
+  dacia: ['Sarmizegetusa', 'Apulum', 'Napoca'],
+};
+const city = (s: GameState, prov: string) => pick(s, CITIES[prov] ?? MORE_CITIES[prov] ?? ['the chief city']);
 
 // ————————————————— Monthly and yearly —————————————————
 export function provincesMonthly(s: GameState): void {
@@ -63,9 +93,23 @@ export function provincesMonthly(s: GameState): void {
     const season = s.month >= 3 && s.month <= 8;
     const due = season && s.flags.staffBattleYear !== s.year && (chance(s, 0.2) || s.month === 8);
     if (war && sp.role !== 'quaestor' && due) { s.flags.staffBattleYear = s.year; s.pending.push({ eventId: 'staff_battle', ctx: {} }); }
-    else if (!s.flags.staffExtortionAsked && chance(s, 0.08)) { s.flags.staffExtortionAsked = 1; s.pending.push({ eventId: 'staff_extortion', ctx: {} }); }
+    else if (!s.flags.staffExtortionAsked && chance(s, 0.08)) {
+      s.flags.staffExtortionAsked = 1;
+      // only a man of that character strips a province: the governor if he is one, else a colleague who is, else no one
+      const p = extortioner(s, s.people[sp.governorId]);
+      if (p) s.pending.push({ eventId: 'staff_extortion', ctx: { pid: p.id, v: randInt(s, 0, SCHEMES.length - 1) } });
+    }
   }
   careerOffers(s);
+}
+
+/** Who on a governor's staff offers you a share of the plunder: the governor himself if he is corrupt; otherwise a
+ *  corrupt man of the right age to be one of his legates or tribunes; otherwise nobody, and the year passes clean. */
+export function extortioner(s: GameState, gov: Person | undefined): Person | undefined {
+  if (gov?.alive && corrupt(gov)) return gov;
+  const pool = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.gender === 'm' && !p.hist && p.id !== s.playerId && p.id !== gov?.id
+    && p.familyId !== s.playerFamilyId && !p.currentOffice && age(s, p) >= 24 && age(s, p) <= 45 && corrupt(p));
+  return pool.length ? pick(s, pool) : undefined;
 }
 
 function governingMonthly(s: GameState, cmd: Command): void {
@@ -123,13 +167,31 @@ function careerOffers(s: GameState): void {
   }
 }
 
+/** Months between embassies from any of your client provinces, months before the same province sends another, and
+ *  the chance each January that one comes once both have passed. */
+export const EMBASSY_GAP = 36;
+export const PROVINCE_EMBASSY_GAP = 60;
+export const EMBASSY_CHANCE = 0.4;
+
 /** January: staff posts end, patron provinces send their embassies. */
 export function provincesYearly(s: GameState): void {
   const sp = s.player.staffPost;
   if (sp && s.year > sp.untilYear) endStaffPost(s);
-  const patronOf = Object.entries(s.provinces ?? {}).filter(([, p]) => p.patron).map(([id]) => id);
-  if (patronOf.length && chance(s, 0.4)) s.pending.push({ eventId: 'provincial_embassy', ctx: { province: pick(s, patronOf) } });
+  // the master of the world is no province's patron (their petitions reach Caesar by other roads: imperator.ts);
+  // nor is a boy, or a man in exile; and envoys wait in a patron's atrium in Rome, not on a man who is abroad
+  if (isPrinceps(s) || isWard(s) || player(s).exiled || !s.player.inRome) return;
+  const now = absMonth(s);
+  if (now - (s.flags.embassyAt ?? -1e9) < EMBASSY_GAP) return;
+  const due = patronProvinces(s).filter((id) => !yoursToRule(s, id) && now - (s.flags[`embassyAt_${id}`] ?? -1e9) >= PROVINCE_EMBASSY_GAP);
+  if (!due.length || !chance(s, EMBASSY_CHANCE)) return;
+  const province = pick(s, due);
+  s.flags.embassyAt = now;
+  s.flags[`embassyAt_${province}`] = now;
+  const ask = EMBASSY_ASKS[freshVariant(s, 'embassyAsk', EMBASSY_ASKS.length, 2, (i) => EMBASSY_ASKS[i].can?.(s, province) ?? true)];
+  s.pending.push({ eventId: 'provincial_embassy', ctx: { province, ask: ask.id, o: freshVariant(s, 'embassyOpen', EMBASSY_OPENINGS.length, 1), city: city(s, province), gid: governorOf(s, province)?.id ?? '' } });
 }
+/** A province you govern, make war in, or serve in: its people bring their troubles to you there, not to your door in Rome. */
+export const yoursToRule = (s: GameState, prov: string): boolean => s.player.command?.province === prov || s.player.staffPost?.province === prov || s.player.post?.province === prov;
 
 export function patronProvinces(s: GameState): string[] {
   return Object.entries(s.provinces ?? {}).filter(([, p]) => p.patron).map(([id]) => id);
@@ -179,66 +241,159 @@ export const WORKS: Record<string, { name: (nomen: string) => string; label: str
 };
 
 // ————————————————— Assize cases —————————————————
-interface Case { id: string; title: string; text: (s: GameState, c: Record<string, string | number>) => string; options: EventDef['options']; weight: (s: GameState) => number }
+/** One telling of an assize case: its title and facts, the answers as this case puts them (`labels`, in the order of
+ *  the case's answers), and how each lands (`lines`, in the order each case lists below). */
+interface CaseVariant { title: string; text: (city: string) => string; labels: string[]; lines: string[]; gifts?: number }
+interface CaseAnswer { hint: (s: GameState, v: CaseVariant) => string; effect: (s: GameState, v: CaseVariant) => string }
+interface Case { id: string; weight: (s: GameState) => number; variants: CaseVariant[]; answers: CaseAnswer[] }
+/** Months before the same kind of matter comes before you again (and how many of its tellings are kept from coming back). */
+export const CASE_COOLDOWN = 24;
 const repOf = (s: GameState, d: number) => { const c = cmdOf(s); if (!c) return ''; const ps = provState(s, c.province); ps.rep = clamp(ps.rep + d, -100, 100); return `province's regard ${sgn(d)}`; };
 const unrestOf = (s: GameState, d: number) => { const c = cmdOf(s); if (!c) return ''; const ps = provState(s, c.province); ps.unrest = clamp(ps.unrest + d, 0, 100); return `unrest ${sgn(d)}`; };
 const publOf = (s: GameState, d: number) => { const c = cmdOf(s); if (!c) return ''; const ps = provState(s, c.province); ps.publicani = clamp(ps.publicani + d, 0, 100); return `publicani's grip ${sgn(d)}`; };
 const paren = (...xs: string[]) => `(${xs.filter(Boolean).join(', ')})`;
+/** under the emperors a client king's quarrel goes to Caesar, not to the Fathers */
+const toCaesar = (s: GameState, x: string) => (s.era === 'principate' ? x.replace('the Senate', 'Caesar').replace('the Fathers', 'Caesar') : x);
 
-const CASES: Case[] = [
+export const CASES: Case[] = [
   {
-    id: 'banker', title: 'The Banker’s Loan', weight: () => 3,
-    text: (_s, c) => `A Roman knight's agent presents a bond: the council of ${c.city} borrowed from his master at 48% a year and has stopped paying. He asks for a troop of cavalry to shut the councillors in their chamber until they pay.`,
-    options: [
-      { label: 'Lend him the cavalry. A debt is a debt.', hint: () => 'Knights (Moderates) +4; +15,000 denarii; the province hates it (regard −12, unrest +4)', effect: (s) => fx.join(fx.standing(s, 'moderates', 4), fx.money(s, 15_000), paren(repOf(s, -12), unrestOf(s, 4))) },
-      { label: 'Cap the interest at 12%, as your edict says.', hint: () => 'The province is grateful (regard +8); the knights are not (Moderates −4); dignitas +3', effect: (s) => fx.join(fx.standing(s, 'moderates', -4), fx.dignitas(s, 3), paren(repOf(s, 8))) },
-      { label: 'Send it to a jury of local Romans.', hint: (s) => `Stewardship check ${pct(fx.checkChance(s, 'stewardship', 7))}: a fair verdict (Moderates +1, province's regard +4); otherwise the banker buys the jury and nothing changes`, effect: (s) => fx.roll(s, fx.checkChance(s, 'stewardship', 7)) ? fx.join('A fair verdict that both sides can live with.', fx.standing(s, 'moderates', 1), paren(repOf(s, 4))) : 'The jury is bought by the banker. Nobody thanks you.' },
+    // lines: the cavalry, the cap, a fair jury, a bought jury
+    id: 'banker', weight: () => 3,
+    variants: [
+      { title: 'The Banker’s Loan', text: (c) => `A Roman knight's agent presents a bond: the council of ${c} borrowed from his master at 48% a year and has stopped paying. He asks for a troop of cavalry to shut the councillors in their chamber until they pay.`,
+        labels: ['Lend him the cavalry. A debt is a debt.', 'Cap the interest at 12%, as your edict says.', 'Send it to a jury of local Romans.'],
+        lines: ['The cavalry ride, and the councillors pay: those who do not starve first.', 'The agent tears up his master\'s bond and writes a new one at twelve per cent, swearing.', 'A fair verdict that both sides can live with.', 'The jury is bought by the banker. Nobody thanks you.'] },
+      { title: 'The Tribute Loan', text: (c) => `A company of Roman bankers lent ${c} the money for last year's tribute at four per cent a month, and the interest is now three times the loan. Their agent wants the city's common lands sold at auction to pay it, with soldiers to keep order at the sale.`,
+        labels: ['Send the soldiers. A debt is a debt.', 'Cap the interest at 12% a year, as your edict says.', 'Send it to a jury of local Romans.'],
+        lines: ['The common lands are sold under guard, mostly to the bankers\' own agents.', 'The bankers reckon again at twelve per cent, and discover they have been paid already.', 'A fair verdict that both sides can live with.', 'The jury is bought by the bankers. Nobody thanks you.'] },
+      { title: 'The Seized Harvest', text: (c) => `A Roman moneylender has seized the harvest of half the farms around ${c} for debts their fathers signed, and the farmers have come to your tribunal with their wives and children. His freedman says the bonds are sealed and witnessed, and asks for soldiers to guard the granaries.`,
+        labels: ['Give him his soldiers. A bond is a bond.', 'Cap the interest at 12%, as your edict says.', 'Send it to a jury of local Romans.'],
+        lines: ['Soldiers guard the granaries while the farmers watch their harvest go.', 'The interest is cut to twelve per cent, and most of the harvest goes home.', 'A fair verdict that both sides can live with.', 'The jury is bought by the moneylender. Nobody thanks you.'] },
+    ],
+    answers: [
+      { hint: () => 'Knights (Moderates) +4; +15,000 denarii; the province hates it (regard −12, unrest +4)', effect: (s, v) => fx.join(v.lines[0], fx.standing(s, 'moderates', 4), fx.money(s, 15_000), paren(repOf(s, -12), unrestOf(s, 4))) },
+      { hint: () => 'The province is grateful (regard +8); the knights are not (Moderates −4); dignitas +3', effect: (s, v) => fx.join(v.lines[1], fx.standing(s, 'moderates', -4), fx.dignitas(s, 3), paren(repOf(s, 8))) },
+      { hint: (s) => `Stewardship check ${pct(fx.checkChance(s, 'stewardship', 7))}: a fair verdict (Moderates +1, province's regard +4); otherwise the lender buys the jury and nothing changes`, effect: (s, v) => (fx.roll(s, fx.checkChance(s, 'stewardship', 7)) ? fx.join(v.lines[2], fx.standing(s, 'moderates', 1), paren(repOf(s, 4))) : v.lines[3]) },
     ],
   },
   {
-    id: 'boundary', title: 'A Quarrel Over Boundaries', weight: () => 3,
-    text: (_s, c) => `${upper(String(c.city))} and its neighbour both claim a valley and the temple in it. Their embassies have been shouting in your antechamber for a week, and both have brought gifts.`,
-    options: [
-      { label: 'Find for the richer city.', hint: () => '+15,000 in gifts', effect: (s) => fx.join(fx.money(s, 15_000), paren(repOf(s, -4))) },
-      { label: 'Study the ancient treaties and judge truly.', hint: (s) => `Learning check ${pct(fx.checkChance(s, 'learning', 7))}: your judgement carved in the temple (dignitas +4, province's regard +7); otherwise it satisfies no one (province's regard −2)`, effect: (s) => fx.roll(s, fx.checkChance(s, 'learning', 7)) ? fx.join('Your judgement is carved on a stone in the temple.', fx.dignitas(s, 4), paren(repOf(s, 7))) : fx.join('Your reading of the treaties satisfies no one.', paren(repOf(s, -2))) },
-      { label: 'Divide the valley between them.', hint: () => 'Province\'s regard +2', effect: (s) => fx.join('Both cities grumble, which suggests it was fair.', paren(repOf(s, 2))) },
+    // lines: for the richer side, a true judgement, a muddled one, the difference split
+    id: 'boundary', weight: () => 3,
+    variants: [
+      { title: 'A Quarrel Over Boundaries', gifts: 15_000, text: (c) => `${upper(c)} and its neighbour both claim a valley and the temple in it. Their embassies have been shouting in your antechamber for a week, and both have brought gifts.`,
+        labels: ['Find for the richer city.', 'Study the ancient treaties and judge truly.', 'Divide the valley between them.'],
+        lines: ['The richer city goes home with the valley, and leaves its gifts behind.', 'Your judgement is carved on a stone in the temple.', 'Your reading of the treaties satisfies no one.', 'Both cities grumble, which suggests it was fair.'] },
+      { title: 'The Wandering Boundary Stone', gifts: 12_000, text: (c) => `Between the estate of a Roman knight and the common land of ${c}, a boundary stone has walked forty paces in a night and taken an olive grove with it. The knight's steward swears it has always stood there; the town's oldest men swear it has not. The knight has sent a gift.`,
+        labels: ['Find for the knight.', 'Send a surveyor with the old land maps, and judge by them.', 'Set the stone back halfway.'],
+        lines: ['The stone stays where it walked to, and the knight is grateful.', 'The surveyor finds the old line on the bronze map in the town\'s record office, and the stone goes back with your decree cut into its side.', 'The maps disagree with one another, and so does everyone about your verdict.', 'The stone moves twenty paces back. Both sides call it robbery, which suggests it was fair.'] },
+      { title: 'The River Moves', gifts: 8_000, text: (c) => `The spring floods moved the river below ${c} into a new bed: forty acres that lay on one man's bank now lie on his neighbour's side, and the neighbour has already ploughed them. The first says land does not change hands with the weather; the second says the river is the boundary, wherever it runs. Both have brought gifts.`,
+        labels: ['Find for the man with the larger gifts.', 'Hear the jurists on land and running water, and judge by the law.', 'Let them share the forty acres.'],
+        lines: ['The forty acres go to the more generous man.', 'The jurists are clear: a river that changes its bed does not carry the fields with it. You rule so, and the town has the ruling cut in stone.', 'The jurists contradict one another, and so, in the end, do you.', 'Twenty acres each. Both men say the river was fairer.'] },
+      { title: 'The Drove Road', gifts: 10_000, text: (c) => `A rich landowner near ${c} has walled off the old drove road across his land, and the villagers' flocks can no longer reach the summer pastures in the hills. The village says the road is older than his family; he says no one ever granted it, and his gifts are larger than theirs.`,
+        labels: ['Find for the landowner.', 'Search the town\'s records for the old right of way, and judge by them.', 'Order a gate in the wall, open in the droving months.'],
+        lines: ['The wall stays. The village sells its sheep.', 'The right of way is in the records, granted by a magistrate two hundred years dead. The wall comes down, and the villagers set up a stone to you beside the road.', 'The records are lost, and the verdict you give without them pleases no one.', 'A gate in the wall, open in spring and autumn. Everyone complains about the gate.'] },
+      { title: 'The Aqueduct and the Vineyard', gifts: 12_000, text: (c) => `${upper(c)} is building an aqueduct, and the channel must cross the estate of its richest citizen. He wants it carried round his vineyards at the town's cost, or paid for by the foot; the council says the water is for everyone. He has sent you a gift.`,
+        labels: ['Find for the landowner.', 'Rule on the right of water by the old law.', 'Have the town pay him a fair price for the strip.'],
+        lines: ['The channel goes the long way round his vines, and the town pays for every foot of it.', 'The law lets a town take its water across private land at a price fixed by assessors. You appoint them, and the council carves your ruling on the fountain-house.', 'The assessors you appoint cannot agree, and the work stops for a year.', 'The town pays and grumbles; he takes the money and grumbles.'] },
+      { title: 'The Leaning Wall', gifts: 6_000, text: (c) => `In ${c} a rich man's house wall leans over his neighbour's courtyard, a little further every winter. The neighbour wants a bond against the day it falls on his children; the owner says it has leaned for fifty years and stood, and has brought a gift to say so.`,
+        labels: ['Find for the rich man.', 'Send masons to measure it, and judge by what they find.', 'Make them share the cost of a buttress.'],
+        lines: ['The wall leans on, and so does the neighbour, on everyone he meets.', 'The masons drop a plumb-line and find the wall a foot out of true. The owner gives his bond, as the praetor\'s edict requires, and the neighbour sleeps again.', 'The masons argue about the plumb-line, and both men say you took the other\'s side.', 'A buttress goes up, paid for by both. They will never speak to each other again.'] },
+      { title: 'The Oak on the Line', gifts: 4_000, text: (c) => `Two farmers near ${c} have quarrelled for twenty years over an old oak on the line between their fields. Its branches shade one man's vines, its acorns fall on his land, and its owner climbs the wall to gather them. Now there has been a fight with pruning hooks, and the richer of the two has brought a gift.`,
+        labels: ['Find for the richer farmer.', 'Judge by the Twelve Tables.', 'Order the branches cut back and the acorns shared.'],
+        lines: ['The richer farmer keeps his oak, his shade and his acorns.', 'The Twelve Tables settled it centuries ago: branches over the line are cut back to fifteen feet, and a man may gather his own acorns from his neighbour\'s ground. You read the law aloud, and both men go home quoting it.', 'You misremember the Table, and the farmers\' advocates do not.', 'The branches come down and the acorns are shared. Only the oak seems satisfied.'] },
+    ],
+    answers: [
+      { hint: (_s, v) => `+${(v.gifts ?? 15_000).toLocaleString()} denarii in gifts; province's regard −4`, effect: (s, v) => fx.join(v.lines[0], fx.money(s, v.gifts ?? 15_000), paren(repOf(s, -4))) },
+      { hint: (s) => `Learning check ${pct(fx.checkChance(s, 'learning', 7))}: your ruling stands and is remembered (dignitas +4, province's regard +7); otherwise it satisfies no one (province's regard −2)`,
+        effect: (s, v) => (fx.roll(s, fx.checkChance(s, 'learning', 7)) ? fx.join(v.lines[1], fx.dignitas(s, 4), paren(repOf(s, 7))) : fx.join(v.lines[2], paren(repOf(s, -2)))) },
+      { hint: () => 'Province\'s regard +2', effect: (s, v) => fx.join(v.lines[3], paren(repOf(s, 2))) },
     ],
   },
   {
-    id: 'citizen_killed', title: 'A Roman Citizen Killed', weight: () => 2,
-    text: (_s, c) => `A Roman trader has been beaten to death in a riot in the market of ${c.city}. The Roman community demands vengeance; the locals say he cheated half the town.`,
-    options: [
-      { label: 'Make an example of the town.', hint: (s) => `Romans cheer (${s.era === 'principate' ? 'Traditionalists' : 'Optimates'} +3, dignitas +3); the province seethes (regard −8, unrest +6)`, effect: (s) => fx.join(fx.standing(s, 'optimates', 3), fx.dignitas(s, 3), paren(repOf(s, -8), unrestOf(s, 6))) },
-      { label: 'Find the real killers.', hint: (s) => `Intrigue check ${pct(fx.checkChance(s, 'intrigue', 7))}: the guilty are punished and the town spared (province's regard +6, unrest −3); otherwise the trail goes cold (unrest +3)`, effect: (s) => fx.roll(s, fx.checkChance(s, 'intrigue', 7)) ? fx.join('The guilty men are found and punished; the town is spared.', paren(repOf(s, 6), unrestOf(s, -3))) : fx.join('The trail goes cold, and both sides feel cheated.', paren(unrestOf(s, 3))) },
-      { label: 'Fine the town and close the matter.', hint: () => '+10,000 denarii; province\'s regard −3', effect: (s) => fx.join(fx.money(s, 10_000), paren(repOf(s, -3))) },
+    // lines: an example made, the killers found, the trail cold, the fine
+    id: 'citizen_killed', weight: () => 2,
+    variants: [
+      { title: 'A Roman Citizen Killed', text: (c) => `A Roman trader has been beaten to death in a riot in the market of ${c}. The Roman community demands vengeance; the locals say he cheated half the town.`,
+        labels: ['Make an example of the town.', 'Find the real killers.', 'Fine the town and close the matter.'],
+        lines: ['The ringleaders are scourged in the market where he died.', 'The guilty men are found and punished; the town is spared.', 'The trail goes cold, and both sides feel cheated.', 'The town pays, and the matter is closed, at least on paper.'] },
+      { title: 'A Tax-Gatherer in a Well', text: (c) => `A Roman tax-farmer's agent has been found at the bottom of a well outside ${c}, with his ledgers burned beside it. The Romans of the province want the village razed; the villagers say he took their seed-corn as well as their tithe.`,
+        labels: ['Burn the village. Rome\'s agents must be safe.', 'Find out who killed him.', 'Fine the village and close the matter.'],
+        lines: ['The village burns. The tax-farmers send their thanks, and the hill country its hatred.', 'The killers are found and hanged; the rest of the village is spared.', 'Nobody saw anything. The village keeps its secret, and the Romans their grudge.', 'The village pays its fine in coin it does not have, and the matter is closed.'] },
+      { title: 'Murder on the Road', text: (c) => `A Roman knight on his way to ${c} was dragged from his litter and killed on the road, and his slaves say the killers spoke the local tongue. The Roman merchants have shut their shops in protest; the city council swears its people had nothing to do with it.`,
+        labels: ['Make an example of the city.', 'Hunt down the real killers.', 'Fine the city for the roads it does not police.'],
+        lines: ['Hostages are taken from the best families of the city, and two councillors are flogged.', 'The killers turn out to be brigands from the hills, and are crucified where the knight fell.', 'The trail goes cold in the hills, and both sides feel cheated.', 'The city pays for the roads it does not police, and the merchants open their shops.'] },
+    ],
+    answers: [
+      { hint: (s) => `Romans cheer (${s.era === 'principate' ? 'Traditionalists' : 'Optimates'} +3, dignitas +3); the province seethes (regard −8, unrest +6)`, effect: (s, v) => fx.join(v.lines[0], fx.standing(s, 'optimates', 3), fx.dignitas(s, 3), paren(repOf(s, -8), unrestOf(s, 6))) },
+      { hint: (s) => `Intrigue check ${pct(fx.checkChance(s, 'intrigue', 7))}: the guilty are punished and the rest spared (province's regard +6, unrest −3); otherwise the trail goes cold (unrest +3)`,
+        effect: (s, v) => (fx.roll(s, fx.checkChance(s, 'intrigue', 7)) ? fx.join(v.lines[1], paren(repOf(s, 6), unrestOf(s, -3))) : fx.join(v.lines[2], paren(unrestOf(s, 3)))) },
+      { hint: () => '+10,000 denarii; province\'s regard −3', effect: (s, v) => fx.join(v.lines[3], fx.money(s, 10_000), paren(repOf(s, -3))) },
     ],
   },
   {
-    id: 'publicani', title: 'The Tax-Farmers and the Temple', weight: (s) => (provState(s, cmdOf(s)!.province).publicani > 45 ? 4 : 1),
-    text: (_s, c) => `The company of publicani that farms the province's taxes has seized the sacred lands of a temple near ${c.city}, claiming they were never exempt. The priests have come to you in mourning.`,
-    options: [
-      { label: 'Back the publicani.', hint: () => 'The equestrian companies remember their friends: Moderates +3, +10,000 denarii; province\'s regard −8, publicani\'s grip +8', effect: (s) => fx.join(fx.standing(s, 'moderates', 3), fx.money(s, 10_000), paren(repOf(s, -8), publOf(s, 8))) },
-      { label: 'Restore the temple’s lands.', hint: () => 'The province blesses you (regard +10, dignitas +4); the companies do not (Moderates −3); publicani\'s grip −8', effect: (s) => fx.join(fx.standing(s, 'moderates', -3), fx.dignitas(s, 4), paren(repOf(s, 10), publOf(s, -8))) },
+    // lines: the company backed, the wronged party upheld
+    id: 'publicani', weight: (s) => (provState(s, cmdOf(s)!.province).publicani > 45 ? 4 : 1),
+    variants: [
+      { title: 'The Tax-Farmers and the Temple', text: (c) => `The company of publicani that farms the province's taxes has seized the sacred lands of a temple near ${c}, claiming they were never exempt. The priests have come to you in mourning.`,
+        labels: ['Back the publicani.', 'Restore the temple’s lands.'],
+        lines: ['The company keeps the temple lands, and its directors in Rome remember who let them.', 'The lands go back to the god, and the priests sacrifice for your health.'] },
+      { title: 'The Tax-Farmers and the Fishermen', text: (c) => `The tax-farmers' company has begun to take a tenth of every catch from the fishermen of ${c}, which the city's old treaty with Rome forbids, and has seized their boats when they would not pay. The fishermen have brought you the treaty, cut in bronze.`,
+        labels: ['Back the publicani.', 'Uphold the treaty, and give back the boats.'],
+        lines: ['The boats are sold at auction. The company\'s directors in Rome remember who let them.', 'The boats go back to the harbour, and the bronze treaty back to its temple wall.'] },
+      { title: 'The Tax-Farmers and the Free City', text: (c) => `The tax-farmers have begun to collect customs at the gates of ${c}, which the Senate declared a free city long ago, and their men have beaten the city's own officers for objecting. The council has brought you its charter.`,
+        labels: ['Back the publicani.', 'Uphold the city\'s charter.'],
+        lines: ['The company\'s men stay at the gates. Its directors in Rome remember who let them.', 'The company\'s men are sent away from the gates, and the council writes your name into its prayers.'] },
+    ],
+    answers: [
+      { hint: () => 'The equestrian companies remember their friends: Moderates +3, +10,000 denarii; province\'s regard −8, publicani\'s grip +8', effect: (s, v) => fx.join(v.lines[0], fx.standing(s, 'moderates', 3), fx.money(s, 10_000), paren(repOf(s, -8), publOf(s, 8))) },
+      { hint: () => 'The province blesses you (regard +10, dignitas +4); the companies do not (Moderates −3); publicani\'s grip −8', effect: (s, v) => fx.join(v.lines[1], fx.standing(s, 'moderates', -3), fx.dignitas(s, 4), paren(repOf(s, 10), publOf(s, -8))) },
     ],
   },
   {
-    id: 'citizenship', title: 'A Petition for Citizenship', weight: () => 2,
-    text: (_s, c) => `The leading man of ${c.city}, who fed your legions last winter, asks you to recommend him for Roman citizenship.`,
-    options: [
-      { label: 'Recommend him.', hint: () => '+15 clients; a friend in the province', effect: (s) => fx.join(fx.clients(s, 15), fx.standing(s, 'optimates', -1), paren(repOf(s, 4))) },
-      { label: 'Refuse: citizenship is not a reward for grain.', hint: () => 'Optimates +2; province\'s regard −3', effect: (s) => fx.join(fx.standing(s, 'optimates', 2), paren(repOf(s, -3))) },
+    // lines: recommended, refused
+    id: 'citizenship', weight: () => 2,
+    variants: [
+      { title: 'A Petition for Citizenship', text: (c) => `The leading man of ${c}, who fed your legions last winter, asks you to recommend him for Roman citizenship.`,
+        labels: ['Recommend him.', 'Refuse: citizenship is not a reward for grain.'],
+        lines: ['When the grant comes he will take your family name, as new citizens do, and bring his town with him.', 'He bows, and goes home to tell his town what Roman gratitude is worth.'] },
+      { title: 'The Doctor’s Petition', text: (c) => `A Greek doctor of ${c}, who pulled your quaestor through the fever last autumn, asks you to write to Rome for his citizenship, and his sons'.`,
+        labels: ['Write to Rome for him.', 'Refuse: citizenship is not a fee for physic.'],
+        lines: ['When the grant comes he will take your family name, and half the sick of the province will come to his door as your friends.', 'He bows, and goes home to tell his patients what Roman gratitude is worth.'] },
+      { title: 'The Old Cavalryman', text: (c) => `The captain of the horsemen raised in ${c}, who has ridden for Rome for twenty years and has the scars to show it, asks you to recommend him and his troopers for citizenship, as other generals have done for men like them.`,
+        labels: ['Recommend them.', 'Refuse: the citizenship is not a soldier\'s pay.'],
+        lines: ['When the grant comes they will take your family name, and their sons will serve in your legions.', 'The old captain salutes, and rides home to tell his men what Roman gratitude is worth.'] },
+    ],
+    answers: [
+      { hint: () => 'Clients +15, a friend in the province (province\'s regard +4); Optimates −1', effect: (s, v) => fx.join(v.lines[0], fx.clients(s, 15), fx.standing(s, 'optimates', -1), paren(repOf(s, 4))) },
+      { hint: () => 'Optimates +2; province\'s regard −3', effect: (s, v) => fx.join(v.lines[1], fx.standing(s, 'optimates', 2), paren(repOf(s, -3))) },
     ],
   },
   {
-    id: 'king', title: 'Two Princes, One Throne', weight: () => 1,
-    text: () => 'Envoys of a neighbouring client kingdom arrive: the old king is dead, and his sons each ask Rome to recognise them. The younger has brought a great deal of gold.',
-    options: [
-      { label: 'Recognise the elder, as custom demands.', hint: () => 'Dignitas +4', effect: (s) => fx.join(fx.dignitas(s, 4), 'The border stays quiet.') },
-      { label: 'Recognise the one who pays.', hint: () => '+40,000; extortion (repetundae) risk +8', effect: (s) => { s.player.repetundaeRisk += 8; return fx.join(fx.money(s, 40_000), 'There will be a war of brothers, and talk in Rome.'); } },
-      { label: 'Refer the matter to the Senate.', hint: () => 'Influence +3', effect: (s) => fx.join(fx.influence(s, 3), 'Let the Fathers decide, and take the blame.') },
+    // lines: custom kept, the payer recognised, the matter referred
+    id: 'king', weight: () => 1,
+    variants: [
+      { title: 'Two Princes, One Throne', text: () => 'Envoys of a neighbouring client kingdom arrive: the old king is dead, and his sons each ask Rome to recognise them. The younger has brought a great deal of gold.',
+        labels: ['Recognise the elder, as custom demands.', 'Recognise the one who pays.', 'Refer the matter to the Senate.'],
+        lines: ['The border stays quiet.', 'There will be a war of brothers, and talk in Rome.', 'Let the Fathers decide, and take the blame.'] },
+      { title: 'The Mad King', text: () => 'The queen-mother of a neighbouring client kingdom writes that her son the king has gone mad and must be set aside for his cousin. The cousin\'s escort waits in your courtyard with chests of silver, to carry your answer home.',
+        labels: ['Stand by the king, as the treaty requires.', 'Recognise the cousin who pays.', 'Refer the matter to the Senate.'],
+        lines: ['The king keeps his throne, mad or not, and the border stays quiet.', 'The king is shut up in a tower, and there is talk in Rome about who paid whom.', 'Let the Fathers decide, and take the blame.'] },
+      { title: 'The Exiled Chief', text: (c) => `A chieftain beyond the frontier has driven out his brother and asks to be enrolled as a friend and ally of the Roman people. The brother has fled to ${c}, and begs you to put him back, with a great deal of gold.`,
+        labels: ['Recognise the chief who holds the land.', 'Restore the brother who pays.', 'Refer the matter to the Senate.'],
+        lines: ['The new chief sends hostages and grain, and the border stays quiet.', 'The brother goes home behind Roman spears: there will be a war of brothers, and talk in Rome.', 'Let the Fathers decide, and take the blame.'] },
+    ],
+    answers: [
+      { hint: () => 'Dignitas +4', effect: (s, v) => fx.join(fx.dignitas(s, 4), v.lines[0]) },
+      { hint: () => '+40,000 denarii; extortion (repetundae) risk +8', effect: (s, v) => { s.player.repetundaeRisk += 8; return fx.join(fx.money(s, 40_000), v.lines[1]); } },
+      { hint: () => 'Influence +3', effect: (s, v) => fx.join(fx.influence(s, 3), toCaesar(s, v.lines[2])) },
     ],
   },
 ];
+/** The case that comes before you at the assizes, if any: never one heard within CASE_COOLDOWN months. */
+function nextCase(s: GameState): Case | undefined {
+  const fresh = CASES.filter((x) => { const t = s.flags[`case_${x.id}`]; return t === undefined || absMonth(s) - t >= CASE_COOLDOWN; });
+  return weightedPick(s, fresh, (x) => x.weight(s)) ?? fresh[0];
+}
 
 /** A staff officer's check: his martial skill, and a little from the general's. */
 function staffOdds(s: GameState, difficulty: number): number {
@@ -303,19 +458,14 @@ ACTIONS.push(
       cmd.docket = Math.max(0, (cmd.docket ?? 0) - settled);
       const ps = provState(s, cmd.province);
       ps.unrest = clamp(ps.unrest - 1, 0, 100);
-      const c = (() => {
-        let total = 0;
-        // the same matter does not come before you twice in a year
-        const heard = (x: Case) => s.flags[`case_${x.id}`] !== undefined && absMonth(s) - s.flags[`case_${x.id}`] < 12;
-        const w = CASES.map((x) => { const v = heard(x) ? 0 : x.weight(s); total += v; return v; });
-        if (total <= 0) { total = 0; for (let i = 0; i < CASES.length; i++) { w[i] = CASES[i].weight(s); total += w[i]; } }
-        let r = rand(s) * total;
-        for (let i = 0; i < CASES.length; i++) { r -= w[i]; if (r <= 0) return CASES[i]; }
-        return CASES[0];
-      })();
+      const done = `You hold court in the cities of ${provName(cmd.province)} and settle ${settled} case${settled === 1 ? '' : 's'}. (Unrest −1)`;
+      // the same kind of matter does not come before you twice in two years, nor in the same telling twice running
+      const c = nextCase(s);
+      if (!c) return `${done} Nothing on this circuit needs more than a morning.`;
       s.flags[`case_${c.id}`] = absMonth(s);
-      s.pending.push({ eventId: `case_${c.id}`, ctx: { city: city(s, cmd.province) } });
-      return `You hold court in the cities of ${provName(cmd.province)} and settle ${settled} case${settled === 1 ? '' : 's'}. (Unrest −1) One matter needs your judgement.`;
+      const v = freshVariant(s, `case_${c.id}_v`, c.variants.length, c.variants.length > 4 ? 3 : 2);
+      s.pending.push({ eventId: `case_${c.id}`, ctx: { city: city(s, cmd.province), v } });
+      return `${done} One matter needs your judgement.`;
     },
   },
   {
@@ -348,7 +498,8 @@ ACTIONS.push(
   {
     id: 'seek_prorogation', name: 'Ask the Senate to Extend Your Command', category: 'command',
     desc: 'Write to your friends in the Senate: your work here is not finished. Another year of imperium — if your enemies allow it.',
-    visible: (s) => !!s.player.command && s.player.command.untilYear === s.year && !s.player.command.prorogued && !s.player.command.imperial && s.era !== 'civil_war',
+    // an emperor's own command is nobody's to extend (senate.ts, senateCommand)
+    visible: (s) => !!s.player.command && s.player.command.untilYear === s.year && !s.player.command.prorogued && !s.player.command.imperial && s.princepsId !== s.playerId && s.era !== 'civil_war',
     blocked: (s) => (s.player.influence < 15 ? 'You need 15 influence.' : null),
     odds: (s) => prorogueChance(s),
     run: (s) => {
@@ -485,6 +636,126 @@ export function extraordinaryChance(s: GameState): number {
   return clamp(0.3 + s.player.popularity / 200 + s.player.standing.populares / 300 - Math.max(0, s.player.standing.optimates) / 600, 0.05, 0.9);
 }
 
+// ————————————————— What a client province's embassy asks of its patron —————————————————
+interface EmbassyAnswer { label: string; hint: (s: GameState, c: Ctx) => string; blocked?: (s: GameState, c: Ctx) => string | null; effect: (s: GameState, c: Ctx) => string }
+interface EmbassyAsk { id: string; title: string; can?: (s: GameState, prov: string) => boolean; text: (s: GameState, c: Ctx) => string; answers: [EmbassyAnswer, EmbassyAnswer, EmbassyAnswer] }
+/** The province's regard for your house, which you are patron of while it stays at 10 or more. */
+const theirRegard = (s: GameState, c: Ctx, d: number) => { const ps = provState(s, String(c.province)); ps.rep = clamp(ps.rep + d, -100, 100); return `their regard ${sgn(d)}`; };
+const fathers = (s: GameState) => (s.era === 'principate' ? 'the Senate and Caesar' : 'the Senate');
+/** Who is at your door (the subject of every request's first sentence): chosen when the embassy is queued (ctx.o), never
+ *  the same twice running; an old save's embassy has none and reads as the first. */
+export const EMBASSY_OPENINGS: ((place: string) => string)[] = [
+  (place) => `Envoys from ${place}, your clients,`,
+  (place) => `Two grey-bearded councillors from ${place}, sent by its people to their patron in Rome,`,
+  (place) => `The envoys of ${place}, tired from the journey and anxious to be heard before they lose their nerve,`,
+  (place) => `Men from ${place}, who call your house their patron,`,
+];
+const envoysFrom = (c: Ctx) => at(EMBASSY_OPENINGS, c.o)(`${c.city ? `${c.city} in ` : ''}${provName(String(c.province))}`);
+const theirCity = (c: Ctx) => String(c.city || 'their city');
+const short = (s: GameState, n: number) => (s.player.money < n ? 'Not enough money' : null);
+/** Sent away: below 10 they look for another patron. */
+const dismissed = (s: GameState, c: Ctx, d: number, line: string) => {
+  const ps = provState(s, String(c.province));
+  const r = theirRegard(s, c, -d);
+  if (ps.rep < 10) { ps.patron = false; return fx.join(line, 'They will find another patron.', paren(r)); }
+  return fx.join(line, paren(r));
+};
+/** Where the earth shakes: the Greek East and Sicily. */
+const QUAKES = new Set(['asia', 'sicilia', 'macedonia', 'cilicia', 'syria']);
+/** Whom a client city builds its temple to: before AD 14 the living ruler is honoured beside Rome (Octavian as Caesar
+ *  until 27 BC gave him the name Augustus); after it, Rome and the deified emperors. */
+const templeGod = (s: GameState) => {
+  if (s.year < -195) return 'Jupiter, for the victories of the Roman people';
+  if (s.era !== 'principate') return 'the goddess Roma';
+  if (s.year >= 14) return 'Rome and the deified emperors';
+  const p = reigningPrinceps(s);
+  if (p?.hist === 'octavian') return s.year < -27 ? 'Rome and Caesar' : 'Rome and Augustus';
+  return p ? `Rome and ${shortName(p)}` : 'the goddess Roma';
+};
+
+export const EMBASSY_ASKS: EmbassyAsk[] = [
+  {
+    id: 'governor', title: 'A Complaint',
+    // only a governor they can name, and only if he is that kind of man (never you: you are not asked while you govern it)
+    can: (s, prov) => { const g = governorOf(s, prov); return !!g && g.alive && g.id !== s.playerId && !yoursToRule(s, prov) && corrupt(g); },
+    text: (s, c) => { const g = s.people[String(c.gid ?? '')]; return `${envoysFrom(c)} wait in your atrium in mourning clothes. ${g?.alive ? `Their governor, ${shortName(g)},` : 'Their governor'} is stripping them bare: "gifts" from every city, verdicts for sale, grain bought cheap at harvest and sold back dear in spring. They beg you to speak for them before ${fathers(s)}.`; },
+    answers: [
+      { label: 'Champion their cause in the Senate.', hint: () => '−10 influence; dignitas +5, clients +10; their regard +10',
+        effect: (s, c) => fx.join('You rise in the Curia with their petition in your hand and read out the list of what was taken', fx.influence(s, -10), fx.dignitas(s, 5), fx.clients(s, 10), paren(theirRegard(s, c, 10))) },
+      { label: 'Accept their gifts and promise to help.', hint: () => '+30,000 denarii; their regard −4',
+        effect: (s, c) => fx.join('The gifts go into your strongroom; the promise is kept as long as such promises are', fx.money(s, 30_000), paren(theirRegard(s, c, -4))) },
+      { label: 'Send them away.', hint: () => 'Their regard −12; below 10 you are no longer their patron', effect: (s, c) => dismissed(s, c, 12, 'They leave disappointed.') },
+    ],
+  },
+  {
+    id: 'temple', title: 'A Temple', can: (s) => s.year < 312,
+    text: (s, c) => `${envoysFrom(c)} have brought a model of a temple in painted wood. ${theirCity(c)} has vowed it to ${templeGod(s)}, and the walls are up; the money for the roof is not. They ask their patron for a gift, and for his name on the front of it.`,
+    answers: [
+      { label: 'Pay for the roof, and put your name on it.', hint: () => '−15,000 denarii; dignitas +4; their regard +12', blocked: (s) => short(s, 15_000),
+        effect: (s, c) => fx.join('Your name goes up across the front in letters a foot high', fx.money(s, -15_000), fx.dignitas(s, 4), paren(theirRegard(s, c, 12))) },
+      { label: 'Ask the Senate to let them keep a year\'s harbour dues for it.', hint: () => '−6 influence; their regard +8',
+        effect: (s, c) => fx.join('The Fathers grant it without a debate; the envoys sail home with the decree', fx.influence(s, -6), paren(theirRegard(s, c, 8))) },
+      { label: 'Send your regrets: you have temples enough to pay for in Rome.', hint: () => 'Their regard −6', effect: (s, c) => dismissed(s, c, 6, 'They take the model home again.') },
+    ],
+  },
+  {
+    id: 'remission', title: 'A Bad Year',
+    text: (s, c) => `${envoysFrom(c)} wait in your atrium. Locusts, then a summer without rain: ${theirCity(c)} cannot pay this year's tribute, and the tax-collectors' men are already taking the seed-corn. They beg you to win them a remission from ${fathers(s)}.`,
+    answers: [
+      { label: 'Move the remission in the Senate.', hint: () => '−8 influence; their regard +10; Moderates −3, for the tax-farmers lose their year',
+        effect: (s, c) => fx.join('You carry the remission, and the tax-farmers\' friends remember it', fx.influence(s, -8), fx.standing(s, 'moderates', -3), paren(theirRegard(s, c, 10))) },
+      { label: 'Pay part of their tribute from your own purse.', hint: () => '−15,000 denarii; clients +10; their regard +14', blocked: (s) => short(s, 15_000),
+        effect: (s, c) => fx.join('Your steward pays the collectors, and the seed-corn stays in the ground', fx.money(s, -15_000), fx.clients(s, 10), paren(theirRegard(s, c, 14))) },
+      { label: 'Tell them Rome must be paid.', hint: () => 'Their regard −8; Moderates +2', effect: (s, c) => fx.join(dismissed(s, c, 8, 'They go home to sell what the collectors have left.'), fx.standing(s, 'moderates', 2)) },
+    ],
+  },
+  {
+    id: 'boundary', title: 'A Boundary Quarrel',
+    text: (s, c) => `${envoysFrom(c)} have brought a chest of old treaties and a map painted on linen. For three generations ${theirCity(c)} and its neighbour have quarrelled over a strip of hill pasture and the shrine on it; now ${fathers(s)} will send commissioners to settle it, and they want their patron to argue their side.`,
+    answers: [
+      { label: 'Argue their case before the commissioners.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 8))}: the pasture is theirs (dignitas +4, their regard +10); otherwise you lose it for them (stress +4, their regard −4)`,
+        effect: (s, c) => (fx.roll(s, fx.checkChance(s, 'oratory', 8)) ? fx.join('You make the commissioners laugh at the other side\'s map, and they find for your clients', fx.dignitas(s, 4), paren(theirRegard(s, c, 10))) : fx.join('The other side has the better treaty and the better advocate', fx.stress(s, 4), paren(theirRegard(s, c, -4)))) },
+      { label: 'Have a friend among the commissioners settle it quietly.', hint: () => '−5 influence; their regard +6',
+        effect: (s, c) => fx.join('A word over dinner, and the line on the map moves a mile in their favour', fx.influence(s, -5), paren(theirRegard(s, c, 6))) },
+      { label: 'Stay out of a quarrel between two cities.', hint: () => 'Their regard −5', effect: (s, c) => dismissed(s, c, 5, 'They find another advocate, and do not forget.') },
+    ],
+  },
+  {
+    id: 'statue', title: 'A Statue',
+    text: (_s, c) => `${envoysFrom(c)} have come to tell you that ${theirCity(c)} has voted you a gilded statue in its forum, "to its patron and saviour", and to ask, with some delicacy, who is to pay for the games at the dedication.`,
+    answers: [
+      { label: 'Accept, and pay for the dedication games.', hint: () => '−10,000 denarii; dignitas +5; their regard +8', blocked: (s) => short(s, 10_000),
+        effect: (s, c) => fx.join('Three days of games, and your statue unveiled in the middle of them', fx.money(s, -10_000), fx.dignitas(s, 5), paren(theirRegard(s, c, 8))) },
+      { label: 'Accept with thanks, and let them pay.', hint: () => 'Dignitas +3; their regard +2',
+        effect: (s, c) => fx.join('The statue goes up; the games are short', fx.dignitas(s, 3), paren(theirRegard(s, c, 2))) },
+      { label: 'Decline: statues of the living are for kings.', hint: () => 'Optimates +2; their regard −3',
+        effect: (s, c) => fx.join(dismissed(s, c, 3, 'They put up an altar to Concord instead.'), fx.standing(s, 'optimates', 2)) },
+    ],
+  },
+  {
+    id: 'earthquake', title: 'News of an Earthquake', can: (_s, prov) => QUAKES.has(prov),
+    text: (s, c) => `${envoysFrom(c)} come in mourning, with dust still in the folds of their cloaks. An earthquake in the night has thrown down half of ${theirCity(c)}: the theatre, the baths, whole streets of houses with the families asleep inside. They ask their patron to win them five years free of tribute from ${fathers(s)}, and whatever he can give himself.`,
+    answers: [
+      { label: 'Send money for the rebuilding.', hint: () => '−20,000 denarii; dignitas +4; their regard +15', blocked: (s) => short(s, 20_000),
+        effect: (s, c) => fx.join('Your money rebuilds the baths first, because that is what they ask for', fx.money(s, -20_000), fx.dignitas(s, 4), paren(theirRegard(s, c, 15))) },
+      { label: 'Win them five years\' remission in the Senate.', hint: () => '−10 influence; Moderates −2; their regard +12',
+        effect: (s, c) => fx.join(`Five years free of tribute${s.year > 17 ? ', as Tiberius gave the twelve cities of Asia after the great earthquake' : ', and the Fathers grant it'}`, fx.influence(s, -10), fx.standing(s, 'moderates', -2), paren(theirRegard(s, c, 12))) },
+      { label: 'Send your condolences, in a letter to be read to their council.', hint: () => 'Their regard −6', effect: (s, c) => dismissed(s, c, 6, 'The letter is read in a council house with no roof.') },
+    ],
+  },
+];
+const askOf = (c: Ctx): EmbassyAsk => EMBASSY_ASKS.find((a) => a.id === c.ask) ?? EMBASSY_ASKS[0];
+
+/** The man who offered you a share: the one named when the scene was queued (an old save's scene: the governor). */
+const culprit = (s: GameState, c: Ctx): Person | undefined => s.people[String(c.pid ?? s.player.staffPost?.governorId ?? '')];
+const isGovernor = (s: GameState, c: Ctx) => !!s.player.staffPost && culprit(s, c)?.id === s.player.staffPost.governorId;
+/** What a corrupt man on a governor's staff is doing (staff_extortion): the governor's own ways, and a colleague's. */
+const SCHEMES = [
+  { gov: 'is stripping the province: "gifts" from every city, and grain bought at harvest and sold back to the starving at ten times its price', aide: 'sells exemptions from the levy, and takes a tenth of every contract for the army\'s grain' },
+  { gov: 'is selling his verdicts: at his assizes the richer man wins, and the poorer man\'s advocate is told to sail home', aide: 'lends the cities the money for their tribute at four per cent a month, and sends soldiers to collect it' },
+  { gov: 'quarters the troops on every city that will not pay to be spared them, and the cities are paying', aide: 'signs the governor\'s name to requisitions the governor never sees, and keeps the difference' },
+];
+
 // ————————————————— Events —————————————————
 const mutinySpeech = (s: GameState) => fx.checkChance(s, 'oratory', 9);
 const PROV_EVENTS: Record<string, EventDef> = {
@@ -538,13 +809,14 @@ const PROV_EVENTS: Record<string, EventDef> = {
     options: [{ label: 'Accept the honour.', effect: (s) => fx.join(fx.dignitas(s, 15), fx.clients(s, 30)) }],
   },
   provincial_embassy: {
-    id: 'provincial_embassy', image: '🏺', title: (_s, c) => `An Embassy from ${provName(String(c.province))}`,
-    text: (_s, c) => `Envoys from ${provName(String(c.province))}, your clients, wait in your atrium. A greedy governor is stripping them bare; they beg you to speak for them in the Senate.`,
-    options: [
-      { label: 'Champion their cause in the Senate.', hint: () => '−10 influence; their gratitude grows (the province\'s regard +10); dignitas +5, clients +10', effect: (s, c) => { const ps = provState(s, String(c.province)); ps.rep = clamp(ps.rep + 10, -100, 100); return fx.join(fx.influence(s, -10), fx.dignitas(s, 5), fx.clients(s, 10)); } },
-      { label: 'Accept their gifts and promise to help.', hint: () => '+30,000', effect: (s, c) => { const ps = provState(s, String(c.province)); ps.rep = clamp(ps.rep - 4, -100, 100); return fx.money(s, 30_000); } },
-      { label: 'Send them away.', hint: () => 'Their regard −12; below 10 you are no longer their patron', effect: (s, c) => { const ps = provState(s, String(c.province)); ps.rep = clamp(ps.rep - 12, -100, 100); if (ps.rep < 10) { ps.patron = false; return 'They will find another patron.'; } return 'They leave disappointed.'; } },
-    ],
+    id: 'provincial_embassy', image: '🏺', title: (_s, c) => `Envoys from ${provName(String(c.province))}: ${askOf(c).title}`,
+    valid: (s, c) => !isPrinceps(s) && !!s.provinces?.[String(c.province)]?.patron && s.player.inRome && !yoursToRule(s, String(c.province)),
+    text: (s, c) => askOf(c).text(s, c),
+    options: [0, 1, 2].map((i): EventOption => ({
+      label: EMBASSY_ASKS[0].answers[i].label, labelFn: (_s, c) => askOf(c).answers[i].label,
+      hint: (s, c) => askOf(c).answers[i].hint(s, c), blocked: (s, c) => askOf(c).answers[i].blocked?.(s, c) ?? null,
+      effect: (s, c) => askOf(c).answers[i].effect(s, c),
+    })),
   },
   // the battle as a tribune or legate sees it: your piece of the line, against this enemy's way of war
   staff_battle: {
@@ -575,13 +847,21 @@ const PROV_EVENTS: Record<string, EventDef> = {
     ],
   },
   staff_extortion: {
-    id: 'staff_extortion', image: '💰', title: () => 'The Governor’s Bargain',
-    text: (s) => `${shortName(s.people[s.player.staffPost!.governorId])} is stripping the province: "gifts" from every city, grain sold back to the starving at ten times its price. He offers you a share, and your silence.`,
-    valid: (s) => !!s.player.staffPost && !!s.people[s.player.staffPost.governorId],
+    id: 'staff_extortion', image: '💰', title: (s, c) => (isGovernor(s, c) ? 'The Governor’s Bargain' : 'A Colleague’s Bargain'),
+    text: (s, c) => {
+      const p = culprit(s, c)!;
+      const gov = s.people[s.player.staffPost!.governorId];
+      const scheme = at(SCHEMES, c.v);
+      if (isGovernor(s, c)) return `${shortName(p)} ${scheme.gov}. He offers you a share, and your silence.`;
+      return `${shortName(p)}, ${p.senator ? 'one of the legates' : 'a tribune'} on ${gov ? `${shortName(gov)}'s` : 'the governor\'s'} staff, ${scheme.aide}, behind the governor's back. He offers you a share, and your silence.`;
+    },
+    valid: (s, c) => !!s.player.staffPost && !!culprit(s, c)?.alive,
     options: [
-      { label: 'Take your share.', hint: (s) => { const sp = s.player.staffPost; return `+${(sp ? Math.round(PROVINCES[sp.province].wealth * 4) : 0).toLocaleString()} denarii; his opinion +15; extortion (repetundae) risk +12`; }, effect: (s) => { const sp = s.player.staffPost!; addOpinion(s.people[sp.governorId], 15); s.player.repetundaeRisk += 12; return fx.money(s, Math.round(PROVINCES[sp.province].wealth * 4)); } },
-      { label: 'Refuse, quietly.', hint: () => 'His opinion −8; dignitas +3', effect: (s) => { addOpinion(s.people[s.player.staffPost!.governorId], -8); return fx.dignitas(s, 3); } },
-      { label: 'Refuse — and keep copies of his accounts.', hint: () => 'Prosecute him later with +25 evidence', effect: (s) => { const id = s.player.staffPost!.governorId; s.sflags.witnessAgainst = id; addOpinion(s.people[id], -3); return 'When he comes home, you will be ready. (Prosecuting him: +25 evidence)'; } },
+      { label: 'Take your share.', hint: (s) => { const sp = s.player.staffPost; return `+${(sp ? Math.round(PROVINCES[sp.province].wealth * 4) : 0).toLocaleString()} denarii; his opinion +15; extortion (repetundae) risk +12`; },
+        effect: (s, c) => { const sp = s.player.staffPost!; addOpinion(culprit(s, c)!, 15); s.player.repetundaeRisk += 12; return fx.money(s, Math.round(PROVINCES[sp.province].wealth * 4)); } },
+      { label: 'Refuse, quietly.', hint: () => 'His opinion −8; dignitas +3', effect: (s, c) => { addOpinion(culprit(s, c)!, -8); return fx.dignitas(s, 3); } },
+      { label: 'Refuse — and keep copies of his accounts.', hint: () => 'His opinion −3; prosecute him later with +25 evidence',
+        effect: (s, c) => { const p = culprit(s, c)!; s.sflags.witnessAgainst = p.id; addOpinion(p, -3); return 'When he comes home, you will be ready. (His opinion −3; prosecuting him: +25 evidence)'; } },
     ],
   },
   extraordinary_offer: {
@@ -610,15 +890,6 @@ const PROV_EVENTS: Record<string, EventDef> = {
     options: [
       { label: 'Accept with gratitude.', hint: (_s, c) => `Govern ${provName(String(c.province))} with 3 legions for two years; the Princeps' opinion +5`, effect: (s, c) => { if (s.princepsId) addOpinion(s.people[s.princepsId], 5); return giveCommand(s, 'consul', String(c.province), { legions: 3, years: 2, imperial: true }); } },
       { label: 'Plead your health and stay in Rome.', hint: () => 'His opinion −5', effect: (s) => { if (s.princepsId) addOpinion(s.people[s.princepsId], -5); return 'He does not insist. He does not forget.'; } },
-    ],
-  },
-  troops_acclaim: {
-    id: 'troops_acclaim', image: '👑', title: () => 'Hail, Imperator!',
-    text: (s) => `After the evening sacrifice the legions crowd round your tribunal. Someone has torn a purple cloak from a standard; they are shouting your name — and "Augustus". If you refuse, they may kill you. If you accept, you march on ${s.princepsId ? shortName(s.people[s.princepsId]) : 'Rome'}.`,
-    valid: (s) => !!s.player.command && s.era === 'principate',
-    options: [
-      { label: 'Accept the purple and march on Rome.', hint: () => 'Civil war: you are the rebel', effect: (s) => { s.sflags.cwFromPrincipate = '1'; beginCivilWar(s, s.playerId, 'senate'); return 'The die is cast — again.'; } },
-      { label: 'Refuse, and send the cloak to the Princeps.', hint: () => 'Loyalty −10; his opinion +15', effect: (s) => { s.player.command!.loyalty = clamp(s.player.command!.loyalty - 10, 0, 100); if (s.princepsId) addOpinion(s.people[s.princepsId], 15); return 'The soldiers mutter. In Rome, your loyalty is noted.'; } },
     ],
   },
   ambush: {
@@ -670,7 +941,16 @@ const PROV_EVENTS: Record<string, EventDef> = {
   },
 };
 for (const c of CASES) {
-  PROV_EVENTS[`case_${c.id}`] = { id: `case_${c.id}`, image: '⚖', title: () => c.title, text: c.text, options: c.options, valid: (s) => !!cmdOf(s) };
+  const tell = (ctx: Ctx) => at(c.variants, ctx.v);
+  PROV_EVENTS[`case_${c.id}`] = {
+    id: `case_${c.id}`, image: '⚖', title: (_s, ctx) => tell(ctx).title,
+    text: (_s, ctx) => tell(ctx).text(String(ctx.city ?? 'the chief city')),
+    valid: (s) => !!cmdOf(s),
+    options: c.answers.map((a, i): EventOption => ({
+      label: c.variants[0].labels[i], labelFn: (s, ctx) => toCaesar(s, tell(ctx).labels[i]),
+      hint: (s, ctx) => a.hint(s, tell(ctx)), effect: (s, ctx) => a.effect(s, tell(ctx)),
+    })),
+  };
 }
 
 function endSiege(s: GameState, sack: boolean): string {
@@ -694,8 +974,8 @@ PROV_EVENTS.winter_where = {
   valid: (s) => !!s.player.command,
   text: (s) => `The marching season is over. ${s.player.command!.legions} legion${s.player.command!.legions === 1 ? '' : 's'} must be housed until spring, and how a general houses his men is something the provincials, the soldiers and his enemies in Rome all watch.`,
   options: [
-    { label: 'Billet them on the allied towns.', hint: () => 'Legions\' loyalty +5 (warm beds, local wine); the towns pay for it: extortion on your record +4,000, which a prosecutor can use',
-      effect: (s) => { const c = s.player.command!; c.loyalty = clamp(c.loyalty + 5, 0, 100); c.extorted += 4_000; return 'The men sleep under roofs and eat the towns\' bread. The town councils send you polite letters that are not polite (loyalty +5; extortion +4,000)'; } },
+    { label: 'Billet them on the allied towns.', hint: () => 'Legions\' loyalty +5 (warm beds, local wine); the towns pay for it: extortion on your record +4,000 denarii, which a prosecutor can use',
+      effect: (s) => { const c = s.player.command!; c.loyalty = clamp(c.loyalty + 5, 0, 100); c.extorted += 4_000; return 'The men sleep under roofs and eat the towns\' bread. The town councils send you polite letters that are not polite (loyalty +5; extortion +4,000 denarii)'; } },
     { label: 'Build a hard camp and drill them all winter.', hint: () => 'Every legion\'s experience +5; loyalty −3, for soldiers hate digging in the snow',
       effect: (s) => { const c = s.player.command!; for (const l of ensureRoster(s, c)) l.veterans = clamp(l.veterans + 5, 0, 100); c.loyalty = clamp(c.loyalty - 3, 0, 100); return 'Ditches, ramparts, route marches in the sleet. By spring they move like one animal, and curse your name with affection (experience +5; loyalty −3)'; } },
     { label: 'Leave a legate in command and go south to meet your friends from Rome.', hint: () => 'Influence +6; dignitas +2; loyalty −2, for the men notice an absent general',

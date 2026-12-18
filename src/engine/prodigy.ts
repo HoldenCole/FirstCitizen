@@ -14,7 +14,10 @@ const pct = (p: number) => `${Math.round(p * 100)}%`;
 /** His greater gift: arms or speech. */
 export const talent = (s: GameState): number => Math.max(stat(player(s), 'martial'), stat(player(s), 'oratory'));
 const isPrincepsNow = (s: GameState) => s.era === 'principate' && s.princepsId === s.playerId;
-const free = (s: GameState) => !s.player.command && !s.player.soldier && !player(s).exiled && !s.player.staffPost && !s.pending.some((e) => PRODIGY_EVENTS.includes(e.eventId));
+/** In Rome and his own master: no command, no service abroad, no exile. The doors below open in the Forum and on the
+ *  Campus Martius, so a scene that waited while he sailed away (to Brutus in Macedonia, say) is dropped (`valid`). */
+export const atLiberty = (s: GameState) => s.player.inRome && !s.player.command && !s.player.soldier && !player(s).exiled && !s.player.staffPost;
+const free = (s: GameState) => atLiberty(s) && !s.pending.some((e) => PRODIGY_EVENTS.includes(e.eventId));
 const PRODIGY_EVENTS = ['prodigy_noticed', 'young_crown', 'private_legion', 'young_imperium', 'agnomen', 'dispensation'];
 
 /** The greatest man of the day who is not of your house: a living consular, the most honoured. */
@@ -88,7 +91,7 @@ function crown(s: GameState, history: string, text: string, dig: number, pop: nu
 const EV: Record<string, EventDef> = {
   prodigy_noticed: {
     id: 'prodigy_noticed', image: '🦅', title: (s, c) => `${shortName(s.people[String(c.pid)])} Notices You`,
-    valid: (s, c) => !!s.people[String(c.pid)]?.alive,
+    valid: (s, c) => atLiberty(s) && !!s.people[String(c.pid)]?.alive,
     text: (s, c) => { const g = s.people[String(c.pid)]; return c.kind === 'arms'
       ? `On the Campus Martius the young men of good family ride, run, swim the Tiber in armour and fight with wooden swords. Today an old man in a consular toga stands at the rail watching one of them, and asks his name. It is ${shortName(g)}, and the one he is watching is you. Afterwards a freedman finds you: his master dines at the ninth hour, and you are expected.`
       : `You speak for a client in the Basilica, a small case about a boundary wall, and the crowd at the back grows as you go on. When you sit down, ${shortName(g)}, who has been consul and fills a bench just by sitting on it, sends his secretary across the floor: would the young man call on him tomorrow?`; },
@@ -99,7 +102,9 @@ const EV: Record<string, EventDef> = {
   },
   young_crown: {
     id: 'young_crown', image: '🌿', title: () => 'The Wall',
-    text: (_s, c) => `The army is storming a town of ${c.war}. Ladders go up; the first wave is thrown back, and a Roman citizen lies wounded under the wall with the enemy coming out to finish him. The men around you hesitate. You are a military tribune, and twenty years old, and everyone is looking at you.`,
+    // the storming happens where he serves: gone if he came home while it waited
+    valid: (s) => !!s.player.staffPost || player(s).currentOffice === 'military_tribune',
+    text: (s, c) => { const r = s.player.staffPost?.role; return `The army is storming a town of ${c.war}. Ladders go up; the first wave is thrown back, and a Roman citizen lies wounded under the wall with the enemy coming out to finish him. The men around you hesitate. You are ${r === 'legate' ? 'the general\'s legate' : r === 'quaestor' ? 'the quaestor' : 'a military tribune'}, and ${age(s, player(s))} years old, and everyone is looking at you.`; },
     options: [
       { label: 'Go over the wall first.', hint: (s) => `Martial check ${pct(fx.checkChance(s, 'martial', 10))}: the corona muralis (dignitas +20, popularity +6, +4 at every election); otherwise a spear through the shoulder (health −20, dignitas +4)`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'martial', 10)) ? crown(s, 'was first over the wall, and won the mural crown', 'You are on the wall before you have decided to be. The men come up behind you shouting your name, and the town falls by evening. The general crowns you before the army with the golden corona muralis: when you enter the theatre in Rome, people will stand', 20, 6) : fx.join('You are first up the ladder and first off it, with a spear through the shoulder. The men carry you back; the town falls a week later without you', fx.health(s, -20), fx.dignitas(s, 4))) },
       { label: 'Drag the wounded man back under your shield.', hint: (s) => `Martial check ${pct(fx.checkChance(s, 'martial', 7))}: the corona civica, the crown of oak for saving a citizen (dignitas +16, popularity +8, +4 at every election); otherwise you reach him too late`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'martial', 7)) ? crown(s, 'saved a citizen under the walls and won the civic crown', 'You get him back. The man you saved must by law crown you with oak, and does, weeping. Senators will rise when you enter', 16, 8) : 'You reach him too late. Nobody blames you; you blame yourself.') },
@@ -108,16 +113,16 @@ const EV: Record<string, EventDef> = {
   },
   private_legion: {
     id: 'private_legion', image: '⚔', title: () => 'Legions of Your Own',
-    valid: (s, c) => s.world.wars.some((w) => w.id === c.war),
+    valid: (s, c) => atLiberty(s) && s.world.wars.some((w) => w.id === c.war),
     text: (s, c) => { const w = s.world.wars.find((x) => x.id === c.war)!; return `The war against ${w.name} has gone on for ${s.year - w.startedYear} years and Rome is losing it. The Senate has no general it trusts. Your father's veterans and your clients in the country towns send word: say the word, and they will march under your eagle.\n\nYou hold no office. You have never commanded more than a cohort. Pompey was twenty-three when he raised three legions in Picenum.`; },
     options: [
-      { label: 'Raise three legions and offer them to the Republic.', blocked: (s) => (s.player.money < 60_000 ? 'You need 60,000 denarii for arms and pay.' : null), hint: () => '−60,000; a command of 3 legions for two years by special decree; dignitas +15, popularity +6; Optimates −10: they will never forgive it', effect: (s, c) => fx.join(fx.money(s, -60_000), warCommand(s, String(c.war), 3, 2, 'The Senate, with a gun to its head, legalises your army.'), fx.dignitas(s, 15), fx.popularity(s, 6), fx.standing(s, 'optimates', -10)) },
+      { label: 'Raise three legions and offer them to the Republic.', blocked: (s) => (s.player.money < 60_000 ? 'You need 60,000 denarii for arms and pay.' : null), hint: () => '−60,000; a command of 3 legions for two years by special decree; dignitas +15, popularity +6; Optimates −10: they will never forgive it', effect: (s, c) => fx.join(fx.money(s, -60_000), warCommand(s, String(c.war), 3, 2, 'The Senate, with a sword at its throat, legalises your army.'), fx.dignitas(s, 15), fx.popularity(s, 6), fx.standing(s, 'optimates', -10)) },
       { label: 'Not yet. A Roman waits for his year.', hint: () => 'Dignitas +2; the chance will not come again', effect: (s) => fx.join('You thank them and send them home. Some of them will remember that you could have.', fx.dignitas(s, 2)) },
     ],
   },
   young_imperium: {
     id: 'young_imperium', image: '🦅', title: () => 'No One Else Will Go',
-    valid: (s, c) => s.world.wars.some((w) => w.id === c.war),
+    valid: (s, c) => atLiberty(s) && s.world.wars.some((w) => w.id === c.war),
     text: (s, c) => { const w = s.world.wars.find((x) => x.id === c.war)!; return `The war against ${w.name} goes badly, and at the assembly to choose a commander no man of consular rank puts his name forward. Then someone calls yours. You are ${age(s, player(s))} and have held no office that carries imperium. The crowd takes it up. Scipio was twenty-five when the people gave him Spain.`; },
     options: [
       { label: 'Step forward and accept.', hint: () => 'A command of 2 legions for three years with proconsular power; dignitas +12; the senior men −1 opinion each, and Optimates −6', effect: (s, c) => fx.join(warCommand(s, String(c.war), 2, 3, 'The people give you proconsular imperium by a special law.'), fx.dignitas(s, 12), fx.standing(s, 'optimates', -6)) },
@@ -134,6 +139,8 @@ const EV: Record<string, EventDef> = {
   },
   dispensation: {
     id: 'dispensation', image: '📜', title: () => 'Exempt from the Laws',
+    // the bill is voted in the Forum: gone if he left Rome (or was exiled) while it waited
+    valid: (s) => atLiberty(s),
     text: (s) => `A tribune puts a bill to the people: that you, ${shortName(player(s))}, may stand for the consulship though you have not reached the lawful age${hasHeld(player(s), 'praetor') ? '' : ' nor held the praetorship'}. The Forum is packed with your veterans. It happened for Scipio Aemilianus and it happened for Pompey; the Senate says that is exactly the problem.`,
     options: [
       { label: 'Let the bill go forward.', hint: () => 'You may stand for praetor and consul eight years early, and for consul without the praetorship; popularity +4; Optimates −8; your enemies will say you think yourself above the law', effect: (s) => { s.flags[`dispensation_${s.playerId}`] = s.year; return fx.join('The tribes vote it in a morning. The age laws no longer bind you', fx.popularity(s, 4), fx.standing(s, 'optimates', -8)); } },

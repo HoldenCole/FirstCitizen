@@ -29,12 +29,13 @@ const heads = (s: GameState): Person[] => {
   const close = new Set([...(s.sflags.pact ?? '').split(','), s.flags.aemulusSworn === 1 ? s.sflags.aemulus ?? '' : '']);
   const wife = player(s).spouseId ? s.people[player(s).spouseId!] : undefined;
   return Object.values(s.families).filter((f) => !f.isPlayer).map((f) => headOf(s, f))
-    .filter((p): p is Person => !!p && p.alive && p.senator && !p.exiled && !arcAwaits(s, p.hist) && !npcImmune(s, p) && !close.has(p.id) && !(wife && p.childrenIds?.includes(wife.id)));
+    .filter((p): p is Person => !!p && p.alive && p.senator && !p.exiled && p.id !== s.princepsId && !arcAwaits(s, p.hist) && !npcImmune(s, p) && !close.has(p.id) && !(wife && p.childrenIds?.includes(wife.id)));
 };
 
 export function jurorMonthly(s: GameState): void {
   const pc = player(s);
   if (s.gameOver || !pc.senator || pc.exiled || !s.player.inRome || s.pending.length || s.player.trial) return;
+  if (s.era === 'principate' && s.princepsId === s.playerId) return; // Caesar is not drawn for a jury: he hears appeals
   if (s.stats.monthsPlayed - (s.flags.juryAt ?? -99) < 30 || !chance(s, 0.025)) return;
   const hs = heads(s);
   if (hs.length < 2) return;

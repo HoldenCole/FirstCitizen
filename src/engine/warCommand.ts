@@ -41,7 +41,7 @@ const seekBlocked = (s: GameState, influence: number): string | null =>
     : !openWars(s).length ? 'Rome is at peace: there is no war to ask for.'
     : s.player.influence < influence ? `You need ${influence} influence.` : null);
 const warOptions = (s: GameState, odds: (w: War) => number) => openWars(s).map((w) => ({
-  value: w.id, label: `${w.name}, in ${PROVINCES[w.province].name}`, detail: `${['', 'a small war', 'a serious war', 'a grave war'][w.severity]} · ${pct(odds(w))} you are given it`,
+  value: w.id, label: `${w.name.charAt(0).toUpperCase()}${w.name.slice(1)}, in ${PROVINCES[w.province].name}`, detail: `${['', 'a small war', 'a serious war', 'a grave war'][w.severity]} · ${pct(odds(w))} you are given it`,
 }));
 
 ACTIONS.push(
