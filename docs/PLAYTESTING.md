@@ -2348,3 +2348,11 @@ Consultant review 7: "the hostage as a ward."
   - give it back to his sons (dignitas +3, his house +20, and his eldest son owes you a beneficium);
   - spend it on funeral games in his name (popularity +4, dignitas +1).
 - **Inherited obligations:** what you owed a dead man (gratia), or what he owed you (beneficium), passes to his eldest grown son, as Roman obligations did. Your log says so. Other bonds with a dead man simply lapse.
+
+## Round 114: the ledger shown (Presentation)
+- **Threads card:** bonds are now grouped by kind:
+  - Sworn friends;
+  - Under your protection;
+  - You owe (marked "may call it in" once a debt is a year old);
+  - They owe you.
+- **Tooltips:** each group's tooltip says what it does: canvassing, the benches at trial, wills, calling in, and inheritance by sons. The screenshot is at docs/threads.png.

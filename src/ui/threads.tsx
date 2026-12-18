@@ -1,5 +1,5 @@
 import type { GameState } from '../engine/types';
-import { BOND_NAME } from '../engine/bonds';
+import { RIPE } from '../engine/officia';
 import { aemulus } from '../engine/aemulus';
 import { shortName, yearLabel } from '../engine/util';
 
@@ -29,11 +29,22 @@ export function Threads({ s }: { s: GameState }) {
     <div class="card">
       <h3>Threads <span class="latin small">officia</span></h3>
       {items.map((x, i) => <div key={i} class={`small ${x.cls ?? ''}`} data-tip={x.tip}>{x.text}</div>)}
-      {live.length ? (
-        <div class="small" style={{ marginTop: 6 }} data-tip="Sworn friends canvass for you and stand by you at trial; a debt of gratia is repaid by a service. Voting against, prosecuting or savaging a man you are bound to breaks faith, and every man bound to you hears of it.">
-          <b>Bound to you:</b> {live.map((b) => `${shortName(s.people[b.pid])} (${BOND_NAME[b.kind].split(' (')[0].toLowerCase()})`).join(', ')}
-        </div>
-      ) : null}
+      {(['amicitia', 'fides', 'gratia', 'beneficium'] as const).map((k) => {
+        const of = live.filter((b) => b.kind === k);
+        if (!of.length) return null;
+        const head = { amicitia: 'Sworn friends', fides: 'Under your protection', gratia: 'You owe', beneficium: 'They owe you' }[k];
+        const tip = {
+          amicitia: 'Sworn friends canvass for you (opinion 10+), sit on your benches at trial, and remember you in their wills. Voting against, prosecuting or savaging one breaks faith, and every man bound to you hears of it.',
+          fides: 'Your word given. Abandoning a man under your protection breaks faith.',
+          gratia: `A service you must repay. A debt more than ${RIPE} months old may be called in: a vote, a son to bring forward, a loan. Refusing is ingratitude, a breach. When he dies, the debt passes to his eldest son.`,
+          beneficium: 'A service you did. Call it in from Politics → Call in a favour: votes at your election, his following, or a purse. He sits on your benches at trial.',
+        }[k];
+        return (
+          <div key={k} class="small" style={{ marginTop: 4 }} data-tip={tip}>
+            <b>{head}:</b> {of.map((b) => `${shortName(s.people[b.pid])}${k === 'gratia' && s.stats.monthsPlayed - b.since >= RIPE ? ' (may call it in)' : ''}`).join(', ')}
+          </div>
+        );
+      })}
       {broken.length ? <div class="small bad">Faith broken with: {broken.map((b) => shortName(s.people[b.pid])).join(', ')}</div> : null}
     </div>
   );
