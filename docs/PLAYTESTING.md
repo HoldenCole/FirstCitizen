@@ -2269,3 +2269,8 @@ A new rival clears the old sworn flag, so friendship with one rival no longer ca
 - **Refuse:** −5%, dignitas −1.
 - **Sacrifice first, then swear with care:** −2,000 denarii, +3%. A perjurer pays pietas −4 and receives no sign; an innocent man gets pietas +3.
 - The text says plainly whether your conscience is clear, so the choice is informed. This ties the courts to the vows module's prodigies.
+
+## Round 105: a friend's motion (Senate, bonds)
+- **His vote memory:** when a man bound to you proposes a motion, he remembers your vote. For: his opinion +6. Against: −8. Abstaining changes nothing.
+- **Honest disagreement is no breach.** Only savaging his motion with invective breaks faith (Round 94).
+- **Display:** the Senate screen marks the proposer "bound to you", with a tooltip giving the stakes.

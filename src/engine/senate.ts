@@ -1,4 +1,4 @@
-import { breach } from './bonds';
+import { bonded, breach } from './bonds';
 import { exileNpc } from './courts';
 import { speechBonus, studied } from './education';
 import { lawBacklash } from './backlashState';
@@ -658,6 +658,11 @@ export function resolveMotion(s: GameState, playerVote: 'for' | 'against' | 'abs
     s.senate.history.unshift({ title: m.title, passed: false, year: s.year, month: s.month, votes: [0, 0] });
     log(s, `The motion "${m.title}" lapsed without a vote.`, 'politics');
     return false;
+  }
+  // a sworn friend's motion (engine/bonds.ts): he remembers how you voted, though honest disagreement is no breach
+  const proposer = s.people[m.proposerId];
+  if (proposer && proposer.id !== s.playerId && bonded(s, proposer.id) && playerVote !== 'abstain') {
+    addOpinion(proposer, playerVote === 'for' ? 6 : -8, playerVote === 'for' ? 'You voted for his motion' : 'You voted against his motion');
   }
   // last-minute drift
   for (const f of FACTIONS) m.support[f] = clamp(m.support[f] + gauss(s) * 0.03, 0, 1);
