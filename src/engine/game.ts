@@ -84,6 +84,7 @@ import './lemuria';
 import './octoberHorse';
 import './epitaph';
 import './robigalia';
+import './praevaricatio';
 import './imagines';
 import './embassy';
 import './friendRace';
