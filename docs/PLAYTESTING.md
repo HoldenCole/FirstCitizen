@@ -1755,3 +1755,9 @@ Consultant review 2 read Rounds 49–58 and found fourteen concrete defects. All
 - how many skies you have watched
 
 **Checks:** the tests for every Round 49–58 system: 20/20.
+
+## Round 61: a cast strip on event cards
+
+Following the consultant's presentation advice, an event card no longer opens with a lone emoji when it is about people. A framed band (double gold rules, a wash of Pompeian red into ochre) shows up to three portraits of the people in the scene, with names and ages. They are read from the event's context: named persons, the heads of named houses, and a courtier by role. The emoji shrinks to a corner mark. Events about nobody keep the old glyph.
+
+The dinner scene now shows the guest of honour and the enemy facing each other (docs/cast-strip.png). The same works for the suitors, the courtier, the rival's terms, the pupil and the arbiter's two houses.

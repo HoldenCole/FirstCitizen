@@ -1,6 +1,9 @@
 import { useState } from 'preact/hooks';
 import { store, useStore, type Tab } from './store';
 import type { Background, GameState } from '../engine/game';
+import type { Person } from '../engine/types';
+import { headOf } from '../engine/rivalState';
+import { courtier, type CourtRole } from '../engine/courtiers';
 import { focusAction } from '../engine/focus';
 import { createNewGame, endMonth, exportSave, importSave, loadFromStorage, clearSave } from '../engine/game';
 import { EVENTS, cleanPending, resolveEvent, optionLabel } from '../engine/events';
@@ -10,11 +13,11 @@ import { PRAENOMINA_M, PLAYER_NOMINA, COGNOMINA_NEW } from '../data/names';
 import { monthsFor } from '../data/world';
 import { TRAITS, BIRTH_TRAITS } from '../data/traits';
 import { festivalOf } from '../engine/religionState';
-import { auc, fmtMoney, player, yearLabel, rankOf, fullName, influenceCap, dignitasFloor, popularityRest } from '../engine/util';
+import { auc, fmtMoney, player, yearLabel, rankOf, fullName, influenceCap, dignitasFloor, popularityRest, shortName, age } from '../engine/util';
 import { MONTHS } from '../data/world';
 import { ARCS } from '../engine/arcs';
 import { RANKS } from '../data/offices';
-import { Modal } from './common';
+import { Modal, Portrait } from './common';
 import { Actions, Career, Chronicle, Estates, Overview, SideLog } from './panels';
 import { Senate } from './senate';
 import { Gods } from './gods';
@@ -325,6 +328,31 @@ function SceneHead({ s, arc, title }: { s: GameState; arc: { id: string; stage: 
   );
 }
 
+/** The people an event is about, from its context: named persons, the heads of named houses, a courtier. */
+function castOf(s: GameState, ctx: Record<string, string | number>): Person[] {
+  const out: Person[] = [];
+  const add = (p?: Person) => { if (p && p.alive && p.id !== s.playerId && !out.some((q) => q.id === p.id)) out.push(p); };
+  for (const [k, v] of Object.entries(ctx)) {
+    if (typeof v !== 'string' || !v) continue;
+    if (s.people[v]) add(s.people[v]);
+    else if (s.families[v] && !s.families[v].isPlayer && /^(fam|second|a|b|house)$/.test(k)) add(headOf(s, s.families[v]));
+    else if (k === 'role') add(courtier(s, v as CourtRole));
+  }
+  return out.slice(0, 3);
+}
+
+/** A framed band of portraits for the people in the scene; the old glyph if there is nobody to show. */
+function CastStrip({ s, glyph, ctx }: { s: GameState; glyph: string; ctx: Record<string, string | number> }) {
+  const cast = castOf(s, ctx);
+  if (!cast.length) return <div class="glyph">{glyph}</div>;
+  return (
+    <div class="cast-strip">
+      <span class="cast-glyph">{glyph}</span>
+      {cast.map((p) => <div class="cast-member" key={p.id}><Portrait p={p} s={s} /><div class="cast-name">{shortName(p)}<span>{age(s, p)}</span></div></div>)}
+    </div>
+  );
+}
+
 function EventModal({ s }: { s: GameState }) {
   const pe = s.pending[0];
   const ev = EVENTS[pe.eventId];
@@ -336,7 +364,7 @@ function EventModal({ s }: { s: GameState }) {
   return (
     <Modal size={ev.arc ? 'scene' : undefined}>
       {ev.arc ? <SceneHead s={s} arc={ev.arc} title={ev.title(s, pe.ctx)} /> : <>
-        <div class="glyph">{ev.image ?? '🏛'}</div>
+        <CastStrip s={s} glyph={ev.image ?? '🏛'} ctx={pe.ctx} />
         <h2>{ev.title(s, pe.ctx)}</h2>
       </>}
       {(pe.eventId === 'election_won' || pe.eventId === 'election_lost') && s.player.lastElection?.office === pe.ctx.office && <ElectionBoard s={s} />}
