@@ -421,7 +421,7 @@ export interface Rival {
   tags: ('election' | 'court' | 'law' | 'insult')[];
 }
 
-export type ServantRole = 'vilicus' | 'dispensator' | 'medicus' | 'scriba' | 'paedagogus';
+export type ServantRole = 'vilicus' | 'dispensator' | 'medicus' | 'scriba' | 'paedagogus' | 'nomenclator';
 
 /** A skilled slave or freedman of the household. */
 export interface Servant {

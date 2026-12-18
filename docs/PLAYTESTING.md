@@ -2081,3 +2081,10 @@ Rich, childless old Romans were courted for their wills (src/engine/captatio.ts)
   - take their gifts (3% of your money, dignitas −2);
   - play them against each other (intrigue check: double gifts and stress −4, or dignitas −4);
   - drive them off (dignitas +2, stress −3).
+
+## Round 91: the nomenclator (Elections)
+A new skilled slave, the name-caller (9,000 denarii). He walks at your elbow and whispers each voter's name and tribe.
+- **Loyal:** when you stand for office he adds votes, skill ÷ 3 rounded up (+1 to +3).
+- **Disloyal:** under 30 loyalty he has been paid to forget names (−3).
+- The election breakdown names him, which ties the household's loyalty system to the campaign.
+- The part is written inline in elections.ts (no householdState import, by the import-cycle rule).

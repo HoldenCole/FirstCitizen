@@ -138,6 +138,9 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     if ((s.flags.kinClientsUntil ?? -9999) >= s.year) parts.push(['Your clients are canvassing for your kinsman', -5]);
     // favours called in from the small men who owe you (engine/favours.ts)
     if (s.flags.favourVotesYear === s.year && s.flags.favourVotes) parts.push(['Friends who owed you', s.flags.favourVotes]);
+    // the slave who whispers every voter's name (engine/household.ts); a disloyal one is paid to forget them
+    const nom = (s.player.household ?? []).filter((x) => x.role === 'nomenclator').sort((a, b) => b.skill - a.skill)[0];
+    if (nom && c) parts.push(nom.loyalty < 30 ? [`${nom.name}, your nomenclator, was paid to forget names`, -3] : [`${nom.name}, your nomenclator, knows every voter`, Math.ceil(nom.skill / 3)]);
     if (c) {
       // for the consulship (and, less so, the praetorship) every great house canvasses and buys: your effort counts for less
       const crowd = office === 'consul' ? 0.7 : office === 'praetor' ? 0.85 : 1;
