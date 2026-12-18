@@ -27,6 +27,7 @@ import './famousCase';
 import './wife';
 import './childFever';
 import './census';
+import './legates';
 import './civilwar';
 import './histwars';
 import './soldier';
