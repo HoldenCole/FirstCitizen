@@ -1,5 +1,7 @@
 import type { GameState } from '../engine/types';
 import { RIPE } from '../engine/officia';
+import { pledgeOf } from '../engine/bonds';
+import { loyalty as hostageLoyalty } from '../engine/hostage';
 import { aemulus } from '../engine/aemulus';
 import { shortName, yearLabel } from '../engine/util';
 
@@ -15,9 +17,11 @@ export function Threads({ s }: { s: GameState }) {
     const left = (s.flags.vowDueAt ?? 0) >= 1e9 ? 0 : Math.max(0, (s.flags.vowDueAt ?? now) - now);
     items.push({ text: `You owe ${s.flags.vowDebt.toLocaleString()} denarii to ${s.sflags.vowGod ?? 'the god'}${left ? `, due in ${left} month${left === 1 ? '' : 's'}` : ', due now'}.`, cls: 'bad', tip: 'Voti reus: the god kept his side. A broken vow brings a sign to your house.' });
   }
+  const pl = pledgeOf(s);
+  if (pl && s.people[pl.pid]) items.push({ text: `You promised ${shortName(s.people[pl.pid])} your vote ${pl.stance === 'for' ? 'for' : 'against'} "${s.senate.motion!.title}". It is cast that way unless you vote otherwise; voting otherwise or abstaining breaks faith.`, cls: 'bad' });
   if (s.flags.prodigyAt !== undefined) items.push({ text: 'You broke a vow. The household waits for the sign.', cls: 'bad' });
   if (s.sflags.captatioOf) items.push({ text: `Hunting the legacy of ${s.sflags.captatioOf}: your chance ${pct(s.flags.captatioOdds ?? 0)}${s.sflags.captatioRival ? ', against a rival house' : ''}.`, tip: 'Court the Old Man (Actions) each month to raise it.' });
-  if (s.sflags.hostage) items.push({ text: `${s.sflags.hostage}, a chief’s son, is growing up ${s.sflags.hostageWay === 'son' ? 'in your house as a son' : 'under guard'}; he goes home about ${yearLabel(s.flags.hostageDue ?? s.year)}.` });
+  if (s.sflags.hostage) items.push({ text: `${s.sflags.hostage}, a chief’s son, is growing up ${s.sflags.hostageWay === 'son' ? 'in your house as a son' : 'under guard'}; he goes home about ${yearLabel(s.flags.hostageDue ?? s.year)}, ${pct(hostageLoyalty(s))} likely a friend of Rome.` });
   if (s.flags.oathLoanBack !== undefined) items.push({ text: `A boyhood friend owes you ${(s.flags.oathLoanSum ?? 0).toLocaleString()} denarii, due next January.`, cls: 'good' });
   const r = aemulus(s);
   if (r) items.push({ text: `Rome measures you against ${shortName(r)}${s.flags.aemulusSworn === 1 ? ', your sworn friend' : ''}.` });

@@ -3,6 +3,7 @@ import { store, useStore, type Tab } from './store';
 import type { Background, GameState } from '../engine/game';
 import type { Person } from '../engine/types';
 import { headOf } from '../engine/rivalState';
+import { pledgeOf } from '../engine/bonds';
 import { courtier, type CourtRole } from '../engine/courtiers';
 import { focusAction } from '../engine/focus';
 import { createNewGame, endMonth, exportSave, importSave, loadFromStorage, clearSave } from '../engine/game';
@@ -226,7 +227,7 @@ function GameScreen({ s }: { s: GameState }) {
     setArmed(false);
     const before = p.money;
     const focusName = p.focus && p.actionsLeft > 0 ? focusAction(s, p.focus) : undefined;
-    const rep = endMonth(s, st.vote);
+    const rep = endMonth(s, st.vote === 'abstain' ? pledgeOf(s)?.stance ?? 'abstain' : st.vote); // a promised vote is cast unless you choose otherwise
     st.vote = 'abstain';
     if (!s.gameOver) st.toast(`${monthsFor(s.year)[s.month]} ${yearLabel(s.year)}. Income +${fmtMoney(rep.income)}, upkeep −${fmtMoney(rep.upkeep)} (net ${fmtMoney(p.money - before)}).${focusName ? ' Your unused actions went to your focus: see the log.' : ''}`);
     st.commit();

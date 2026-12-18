@@ -2364,3 +2364,28 @@ Consultant review 7: "the hostage as a ward."
 ## Round 116: the friend as guardian (Childhood, bonds)
 - **Who is named:** when a boy inherits, his father's sworn friend (an inherited amicitia) is named his guardian before any kinsman. This is the tutor testamentarius, the father's own choice in his will.
 - **How he keeps the estate:** a sworn friend keeps faith with the dead. His honesty in running the estate is at least 75, so he skims less and hands over sooner. The log says why he was chosen.
+
+## Round 117: defending kin earns a claim (Courts, bonds)
+- **The claim:** acquit an in-law on a capital charge and he owes you a beneficium.
+- **Threads:** the hostage's line now shows his chance of going home a friend of Rome.
+
+## Consultant review 8 and fixes (Round 118)
+Scores: Childhood 6.6, Month 6.5, Elections 6.5, Senate 6.6, Courts 6.9, Family 6.6, Rivals 7.0, War 6.5, Money 6.6, Religion 6.6, History 7.5, Endgame 6.5, Presentation 7.1, Great man 6.5. Rivals is the first segment to reach the bar. The key point was: "no breach without a visible choice."
+
+The balance sim at the review-7 commit ran clean: careerist 100/88/71 (quaestor/praetor/consul %), consul at 42.5.
+
+Fixes:
+- **Pledges you can see:** a promised vote is shown on the Senate screen and in Threads. It is cast that way unless you choose another vote, so forgetting can no longer break faith. Keeping it is logged.
+- **Votes:** called-in beneficium votes have their own counter; favours.ts votes are no longer counted twice.
+- **Standing aside:**
+  - If you stand aside for a friend, you cannot declare again that year.
+  - A friend who stands aside for you is now owed (gratia).
+- **New claims:**
+  - The son you bring forward owes you (beneficium), as the hint promised.
+  - A boyhood friend you save from ruin owes you a beneficium.
+- **Friends' wills:** wills of friends who die in the same month are read one after another instead of being lost. The legacy comes out of the dead man's family's wealth.
+- **Benches:** a bound man who has come to hate you (opinion below 0) does not sit on your benches.
+- **Hints:** the pay-off and half-loan options now say their real net change (−5).
+- **Names:** the officia action is now "Call in a beneficium", so it is no longer confused with "Call In a Favour".
+- **Hostage:** no fixed age in his text and no assumed sons. He goes home even if you are in exile.
+- **Divorce:** the text describes the breach conditionally. A wife leaving dissolves only the marriage bond with her father, not other friendships with him.

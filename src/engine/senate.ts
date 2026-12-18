@@ -665,7 +665,7 @@ export function resolveMotion(s: GameState, playerVote: 'for' | 'against' | 'abs
     addOpinion(proposer, playerVote === 'for' ? 6 : -8, playerVote === 'for' ? 'You voted for his motion' : 'You voted against his motion');
   }
   // a vote promised to a man you owed (engine/officia.ts)
-  keepPledge(s, m.id, playerVote);
+  { const pt = keepPledge(s, m.id, playerVote); if (pt && !pt.startsWith('You have broken')) log(s, `You kept your word on "${m.title}": ${pt}.`, 'good'); }
   // last-minute drift
   for (const f of FACTIONS) m.support[f] = clamp(m.support[f] + gauss(s) * 0.03, 0, 1);
   let [yes, no] = projectedVotes(s, m, playerVote);

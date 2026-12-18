@@ -590,7 +590,7 @@ export const DECISIONS: DecisionDef[] = [
   },
   {
     id: 'divorce', name: 'Divorce Your Wife', group: 'personal',
-    desc: 'A Roman marriage ends when either side says so. The dowry goes back, and so does the alliance with her family; and you break faith with the head of her house, who was bound to you by the marriage (his opinion −25, his house −15, dignitas −4, your other friends −5).',
+    desc: 'A Roman marriage ends when either side says so. The dowry goes back, and so does the alliance with her family; and if the marriage bound you to the head of her house, you break faith with him, who was bound to you by the marriage (his opinion −25, his house −15, dignitas −4, your other friends −5).',
     gate: { family: ['married'] },
     run: (s) => divorce(s, s.playerId),
   },

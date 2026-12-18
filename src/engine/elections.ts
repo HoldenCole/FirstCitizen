@@ -36,6 +36,7 @@ export function eligibility(s: GameState, p: Person, office: string, electionYea
   if (p.id === s.playerId && s.player.post?.province) reasons.push('You hold an imperial post abroad.');
   if (p.id === s.playerId && s.flags.peregrinus) reasons.push('You are not a Roman citizen.');
   if (p.id === s.playerId && s.flags.rexSacrorum) reasons.push('The King of the Sacred Rites may hold no other office.');
+  if (p.id === s.playerId && s.flags.stoodAsideYear === electionYear) reasons.push('You stood aside for a sworn friend this year.');
   if (p.id === s.playerId && s.flags.otium) reasons.push('You have withdrawn from public life (Decisions: return to it).');
   if (office === 'military_tribune' && imperialTribunes(s)) reasons.push('Under the emperors military tribunes are appointed, not elected: ask for a tribune\'s commission among the imperial posts.');
   // the people may exempt a prodigy from the age laws (engine/prodigy.ts): eight years early for praetor and consul
@@ -141,7 +142,7 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     // a sworn friend in the same race (engine/friendRace.ts): a joint canvass, or he stood aside
     if (c && s.flags.friendVotesYear === c.year && s.flags.friendVotes) parts.push([s.sflags.friendVotesWhy ?? 'A friend in the race', s.flags.friendVotes]);
     // men who owed you, called in (engine/officia.ts)
-    if (c && s.flags.favourVotesYear === c.year && s.flags.favourVotes) parts.push(['Men who owed you canvass for you', s.flags.favourVotes]);
+    if (c && s.flags.beneficiumVotesYear === c.year && s.flags.beneficiumVotes) parts.push(['Men who owed you canvass for you', s.flags.beneficiumVotes]);
     // sworn friends canvass for you (engine/bonds.ts)
     const amici = (s.player.bonds ?? []).filter((b) => b.kind === 'amicitia' && b.broken === undefined && s.people[b.pid]?.alive && s.people[b.pid].opinion >= 10 && b.pid !== s.sflags.ranAgainst).length;
     if (amici && c) parts.push(['Your sworn friends canvass for you', Math.min(4, amici * 2)]);

@@ -36,8 +36,9 @@ export function deadBonds(s: GameState): void {
       log(s, `${shortName(p)} is dead, and ${b.kind === 'gratia' ? 'what you owed him passes to' : 'what he owed you passes to'} his son ${shortName(son)}, as such things do.`, 'event');
       continue;
     }
+    if (b.kind === 'amicitia' && s.pending.some((e) => e.eventId === 'amici_will')) continue; // one will at a time; the next is read next month
     s.player.bonds = bonds(s).filter((x) => x !== b);
-    if (b.kind === 'amicitia' && !s.pending.some((e) => e.eventId === 'amici_will')) s.pending.push({ eventId: 'amici_will', ctx: { pid: p.id, sum: willLegacy(s, p), son: son?.id ?? '' } });
+    if (b.kind === 'amicitia') s.pending.push({ eventId: 'amici_will', ctx: { pid: p.id, sum: willLegacy(s, p), son: son?.id ?? '' } });
   }
 }
 
@@ -69,7 +70,7 @@ const EV: Record<string, EventDef> = {
     id: 'amici_will', image: '📜', title: (s, c) => `The Will of ${shortName(him(s, c))}`,
     text: (s, c) => `${shortName(him(s, c))}, your sworn friend, is dead, and his will is read before the seven witnesses. After the heirs come the friends, in the order he valued them, and your name is among the first: ${Number(c.sum).toLocaleString()} denarii "to my friend, who kept faith." Rome reads wills the way it reads election results.`,
     options: [
-      { label: 'Accept it, and wear mourning for him.', hint: (_s, c) => `+${Number(c.sum).toLocaleString()} denarii; dignitas +1, for a man remembered in a friend's will`, effect: (s, c) => fx.join('You take the legacy, and the dark toga, and Rome counts the one as honour as surely as the other', fx.money(s, Number(c.sum)), fx.dignitas(s, 1)) },
+      { label: 'Accept it, and wear mourning for him.', hint: (_s, c) => `+${Number(c.sum).toLocaleString()} denarii; dignitas +1, for a man remembered in a friend's will`, effect: (s, c) => { const f = s.families[him(s, c)?.familyId ?? '']; if (f) f.wealth = Math.max(0, f.wealth - Number(c.sum)); return fx.join('You take the legacy, and the dark toga, and Rome counts the one as honour as surely as the other', fx.money(s, Number(c.sum)), fx.dignitas(s, 1)); } },
       { label: 'Give it back to his sons.', hint: (s, c) => `Dignitas +3; his house +20${s.people[String(c.son)] ? `; his son's opinion +25, and he owes you (beneficium)` : ''}`,
         effect: (s, c) => { const p = him(s, c); const son = s.people[String(c.son)]; addRelation(s, p.familyId, 20); if (son?.alive) { addOpinion(son, 25, 'You gave back his father\'s legacy'); addBond(s, 'beneficium', son.id, 'you gave back his father\'s legacy'); }
           return fx.join('You return the legacy to the family, with a letter that is read aloud in their atrium', fx.dignitas(s, 3), 'his house +20', son?.alive ? `${shortName(son)} +25, and he owes you (beneficium)` : ''); } },
@@ -83,7 +84,7 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Give him your word.', labelFn: (_s, c) => `Give him your word: you will vote ${c.stance === 'for' ? 'for' : 'against'} it.`, hint: (_s, c) => `When the vote is taken: vote ${c.stance === 'for' ? 'for' : 'against'} it and the debt is repaid (his opinion +5). Vote the other way, or abstain, and you break faith`,
         effect: (s, c) => { s.sflags.officiaPledge = `${String(c.pid)}|${String(c.stance)}|${String(c.motion)}`; return `You give him your hand on it. Now you must vote ${c.stance === 'for' ? 'for' : 'against'} "${String(c.title)}"`; } },
-      { label: 'Offer him something else: a gift, and your regrets.', hint: (s) => `−${loanAsk(s).toLocaleString()} denarii; the debt is repaid, but he takes it as an insult wrapped in silver (his opinion −10)`,
+      { label: 'Offer him something else: a gift, and your regrets.', hint: (s) => `−${loanAsk(s).toLocaleString()} denarii; the debt is repaid, but he takes it as an insult wrapped in silver (his opinion −5 in all)`,
         blocked: (s) => (s.player.money < loanAsk(s) ? 'You cannot afford a gift that would not insult him more' : null),
         effect: (s, c) => { const amt = loanAsk(s); const r = repay(s, String(c.pid)); addOpinion(him(s, c), -10, 'You paid him off instead of voting with him'); return fx.join('He takes the silver. He does not smile', fx.money(s, -amt), r, 'his opinion −10'); } },
       { ...refuse, effect: (s, c) => ingrate(s, c, 'you refused him your vote when he asked for it') },
@@ -95,7 +96,7 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => `${shortName(him(s, c))} brings his son ${shortName(s.people[String(c.son)])} to your morning reception. The boy is ${age(s, s.people[String(c.son)])} and wants a career. His father reminds you, gently, of ${String(c.why)}, and asks you to take the young man into your following: to be seen at your side in the Forum, to learn the work, to be introduced.`,
     options: [
       { label: 'Take the boy on. You remember being young.', hint: () => 'Influence −4 and −1,000 denarii for his keep; the debt is repaid (his opinion +5); the son\'s opinion +25 and his house +5. A young man who owes you',
-        effect: (s, c) => { const son = s.people[String(c.son)]; const r = repay(s, String(c.pid)); addOpinion(son, 25, 'You brought him forward as a young man'); addRelation(s, son.familyId, 5); return fx.join(`${shortName(son)} walks behind you in the Forum all that year, and learns fast`, fx.influence(s, -4), fx.money(s, -1_000), r, 'his son +25, his house +5'); } },
+        effect: (s, c) => { const son = s.people[String(c.son)]; const r = repay(s, String(c.pid)); addOpinion(son, 25, 'You brought him forward as a young man'); addRelation(s, son.familyId, 5); addBond(s, 'beneficium', son.id, 'you brought him forward as a young man'); return fx.join(`${shortName(son)} walks behind you in the Forum all that year, and learns fast`, fx.influence(s, -4), fx.money(s, -1_000), r, 'his son +25, his house +5, and the son owes you (beneficium)'); } },
       { ...refuse, effect: (s, c) => ingrate(s, c, 'you would not bring his son forward') },
     ],
   },
@@ -107,7 +108,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Give it, and do not speak of repayment.', hint: (s) => `−${loanAsk(s).toLocaleString()} denarii; the debt is repaid with interest (his opinion +15, his house +5)`,
         blocked: (s) => (s.player.money < loanAsk(s) ? 'You do not have it' : null),
         effect: (s, c) => { const amt = loanAsk(s); const p = him(s, c); const r = repay(s, p.id); addOpinion(p, 10, 'You gave him money without a word of repayment'); addRelation(s, p.familyId, 5); return fx.join(`He weeps a little, and is ashamed of it`, fx.money(s, -amt), r, 'his opinion +10 more, his house +5'); } },
-      { label: 'Give half, with excuses about your own expenses.', hint: (s) => `−${Math.round(loanAsk(s) / 2).toLocaleString()} denarii; the debt is repaid, but grudgingly (his opinion −10)`,
+      { label: 'Give half, with excuses about your own expenses.', hint: (s) => `−${Math.round(loanAsk(s) / 2).toLocaleString()} denarii; the debt is repaid, but grudgingly (his opinion −5 in all)`,
         blocked: (s) => (s.player.money < loanAsk(s) / 2 ? 'You do not have even half' : null),
         effect: (s, c) => { const r = repay(s, String(c.pid)); addOpinion(him(s, c), -10, 'You gave him half of what he needed'); return fx.join('He thanks you, precisely', fx.money(s, -Math.round(loanAsk(s) / 2)), r, 'his opinion −10'); } },
       { ...refuse, effect: (s, c) => ingrate(s, c, 'you turned him away in his need') },
@@ -120,7 +121,7 @@ Object.assign(EVENTS, EV);
 const purse = (s: GameState, p: Person) => Math.round(Math.min(10_000, Math.max(1_000, (s.families[p.familyId]?.wealth ?? 0) * 0.01)) / 500) * 500;
 export const FAVOUR_VOTES = 3;
 ACTIONS.push({
-  id: 'call_in_favour', name: 'Call in a favour', category: 'politics',
+  id: 'call_in_favour', name: 'Call in a beneficium', category: 'politics',
   desc: 'A man who owes you a service (beneficium) can be asked to repay it: votes, patronage or a purse. The claim is spent.',
   visible: (s) => bonds(s).some((b) => b.kind === 'beneficium' && b.broken === undefined && s.people[b.pid]?.alive),
   blocked: (s) => (!s.player.inRome ? 'You must be in Rome.' : null),
@@ -144,7 +145,7 @@ ACTIONS.push({
     s.player.bonds = bonds(s).filter((x) => x !== b);
     if (what === 'votes' && s.player.candidacy) {
       const yr = s.player.candidacy.year;
-      s.flags.favourVotes = (s.flags.favourVotesYear === yr ? s.flags.favourVotes ?? 0 : 0) + FAVOUR_VOTES; s.flags.favourVotesYear = yr;
+      s.flags.beneficiumVotes = (s.flags.beneficiumVotesYear === yr ? s.flags.beneficiumVotes ?? 0 : 0) + FAVOUR_VOTES; s.flags.beneficiumVotesYear = yr;
       return fx.join(`${shortName(p)} walks the tribes for you, and tells every man he meets what you did for him`, `votes +${FAVOUR_VOTES} at the election`);
     }
     if (what === 'patron') return fx.join(`${shortName(p)}'s clients wait at your door for a month`, fx.influence(s, 6));
