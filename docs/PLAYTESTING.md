@@ -2663,3 +2663,11 @@ Consultant review 10's second UX fix. Threads entries now lead where the thread 
 
 Friend of Caesar opens Caesar's character window, and your rival opens his. Every name in the bond lists (sworn friends, debts, faith broken) opens its character window too. I checked it in Chromium: clicking the Caesar thread opened Nero's window.
 
+## Round 147: the Julian law on adultery (Family, Courts, Endgame)
+Consultant review 10's third feature. Under the Principate (from 18 BC), a senator who dislikes you may charge your married daughter under Augustus's law, once in your life. You can:
+- defend her yourself (oratory check: acquitted and her accuser disgraced; otherwise she is relegated to an island and you lose 8 dignitas);
+- plead with Caesar (odds by his opinion, better if you are his friend: dropped, Caesar −5; otherwise relegated, Caesar −10);
+- denounce her yourself ("as Augustus did his Julia", from 2 BC): relegated, dignitas +4, Caesar +8, but her opinion −60 and your wife's −20.
+
+Tests: tests/adultery.test.ts.
+

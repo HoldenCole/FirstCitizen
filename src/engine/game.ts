@@ -50,6 +50,7 @@ import './triumph';
 import './pirates';
 import './horoscope';
 import './silanian';
+import './adultery';
 import './embassy';
 import './friendRace';
 import './civilwar';
