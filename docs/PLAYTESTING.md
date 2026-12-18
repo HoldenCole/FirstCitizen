@@ -1929,3 +1929,11 @@ The Estates panel lists what you owe, to whom, and when it falls due.
   - **Ruined** (the usual case): give him 8% of your money (at least 5k; his opinion +25, his house +10); lend it on a bond, repaid next January with a tenth more (opinion −5); or refuse (opinion −30, and he is no longer your friend).
   - **To serve** (if you hold a command): take him on as a legate (opinion +20, his house +8), or decline (−8).
   - **The truth** (if you are great): listen (the boni stop combining against you, Optimates +6, dignitas −2); thank him (−10); or throw him out (he leaves your friends, and 50% his house turns, −20).
+
+## Round 78: letters
+- From the age of 20, a friend abroad (a generated name, in Athens, Rhodes, Alexandria or Massilia) writes about once a year. A letter brings one of:
+  - a grain tip: stake 10k, 60% it doubles;
+  - gossip about a named senator: if he is hostile, influence +4; if he is in debt, pay 5k and his opinion +25;
+  - statues for the library: 8k, dignitas +3;
+  - philosophy: stress −10, influence −1.
+- Each letter opens by remembering what you did with the last one ("He asks whether the Hermes stands well in your library"), so a thread runs through the years.
