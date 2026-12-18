@@ -103,3 +103,29 @@ it('buying the tribes beats full backing, and lending your clients costs your ow
   expect(s.player.kinRun?.backed).toBe('clients');
   expect(s.flags.kinClientsUntil).toBe(s.year + 1);
 });
+
+it('a backed kinsman who wins is still bound by the college rules: never two of one gens in the consulship', () => {
+  const s = man();
+  const p = son(s);
+  s.month = ELECTION_MONTH + 1;
+  const others = Object.values(s.people).filter((x) => x.alive && x.gender === 'm' && x.familyId !== s.playerFamilyId && !x.hist && x.nomen !== p.nomen).slice(0, 2).map((x) => x.id);
+  const [a, b] = others;
+  // one consul-elect of his own gens: he takes that man's seat, not the other's
+  s.people[a].nomen = p.nomen;
+  s.electedNext = { consul: [a, b] };
+  s.player.kinRun = { pid: p.id, office: 'consul', year: s.year, odds: 1, backed: 'full' };
+  kinAmbitionsMonthly(s);
+  expect(s.electedNext.consul).toEqual([p.id, b]);
+  expect(s.pending[0].ctx.won).toBe(1);
+  // both seats held by his gens (whatever the cause): the rules pass him over, and the result says so
+  const t = man();
+  const q = son(t);
+  t.month = ELECTION_MONTH + 1;
+  t.people[a].nomen = q.nomen;
+  t.people[b].nomen = q.nomen;
+  t.electedNext = { consul: [a, b] };
+  t.player.kinRun = { pid: q.id, office: 'consul', year: t.year, odds: 1, backed: 'full' };
+  kinAmbitionsMonthly(t);
+  expect(t.electedNext.consul).toEqual([a, b]);
+  expect(t.pending[0].ctx.won).toBe(0);
+});

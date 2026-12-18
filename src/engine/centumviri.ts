@@ -22,7 +22,7 @@ import { headOf } from './rivalState';
 import { trialBonus } from './education';
 import { isCitizen } from './citizenState';
 import { freshName } from './acquaintances';
-import { PRAENOMINA_M } from '../data/names';
+import { PRAENOMINA_M, femaleName } from '../data/names';
 
 type C = Record<string, string | number>;
 type Kind = 'daughter' | 'stepmother' | 'brother';
@@ -83,7 +83,7 @@ function cast(s: GameState, k?: Kind): C | undefined {
   const f = pick(s, houses);
   const which = k ?? pick(s, KINDS);
   const nomen = f.nomen.split(' ')[0];
-  const fem = nomen.replace(/ius$/, 'ia').replace(/us$/, 'a');
+  const fem = femaleName(nomen);
   return { fam: f.id, kind: which, name: which === 'brother' ? `${pick(s, PRAENOMINA_M.slice(0, 8))} ${nomen}` : fem, other: freshName(s) };
 }
 

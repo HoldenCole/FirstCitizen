@@ -295,11 +295,11 @@ function hallImpulse(ctx: BaseAudioContext, seconds = REVERB_SECONDS): AudioBuff
       lp += a * (Math.random() * 2 - 1 - lp);
       y1 = lp - x1 + R * y1;
       x1 = lp;
-      d[i] = y1 * env;
+      d[i] = clamp(y1 * env, -1, 1); // the DC blocker can overshoot a noise peak; a sample never leaves [−1, 1]
     }
     for (let k = 0; k < 5; k++) {
       const at = pre + Math.floor(sr * rnd(0.006, 0.06));
-      if (at < len) d[at] += (Math.random() < 0.5 ? -1 : 1) * (0.32 - k * 0.05);
+      if (at < len) d[at] = clamp(d[at] + (Math.random() < 0.5 ? -1 : 1) * (0.32 - k * 0.05), -1, 1);
     }
   }
   return buf;
