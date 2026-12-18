@@ -2532,3 +2532,15 @@ Consultant review 9's Tiro. From age 24 a house-born slave who writes shorthand 
 - **After your death:** a freed, loyal secretary publishes your letters (house prestige +8, your heir's dignitas +5). A disloyal one sells them to your enemies (dignitas −5).
 - **Tests:** tests/secretary.test.ts (3).
 
+## Round 137: raise a temple (Endgame)
+Consultant review 9's late-life goal. A man past 40 who has been praetor or consul can **Raise a Temple** to one of six gods (100,000 now for the vow and the site). Then:
+- **The bids (3 months on):**
+  - a Greek architect in Pentelic marble (−150,000; the finest; 5% of failure);
+  - a Roman contractor in travertine (−70,000; 15%);
+  - the lowest bid in stuccoed tufa (−30,000; 50%).
+- **Trouble (18 months on):** a cracked column (the cheap bid's risk), late marble, or an overrun. Pay, sue the contractor (oratory; a year's delay if you lose), or let it stand for 18 months.
+- **The dedication (a year later):** your hand on the doorpost while the pontiff dictates. Sometimes enemies shout that your son is dead, as they did to Horatius Pulvillus; you finish the words, and the report was false. The reward scales with the stone: dignitas +15/+20/+25, pietas +5, and house prestige +5/+7/+9. You can also feast the city (−20,000; popularity +8). The temple joins your works and the house history.
+- **Its birthday:** every year in its month, the priests sacrifice in your name (dignitas +1).
+- **Fix:** the new action first shared the id `vow_temple` with the general's battle vow. It was renamed, and tests/actionIds.test.ts now guards against duplicate action ids.
+- **Tests:** tests/temple.test.ts.
+
