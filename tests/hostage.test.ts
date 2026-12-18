@@ -52,3 +52,13 @@ it('placing a son with a great man names him and makes a debt', async () => {
   if (lbl.includes('greatest advocate in Rome,')) expect((s.player.bonds ?? []).some((b) => b.kind === 'gratia')).toBe(true);
   expect(txt).toContain('Oratory +2');
 });
+
+it('the hostage who goes home a friend becomes your client king (Republic)', async () => {
+  const { createNewGame } = await import('../src/engine/newgame');
+  const { EVENTS } = await import('../src/engine/events');
+  const s = createNewGame({ praenomen: 'Marcus', nomen: 'Tullius', background: 'nobilis', seed: 9, scenario: 'social' });
+  delete s.sflags.kingClient;
+  EVENTS.hostage_friend.options[0].effect(s, { name: 'Cotys' });
+  expect(s.sflags.kingClient).toBe('Cotys');
+  expect(s.sflags.kingRealm).toBeTruthy();
+});

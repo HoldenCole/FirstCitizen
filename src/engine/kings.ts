@@ -16,7 +16,13 @@ const KINGS = [
 ];
 export const TRIBUTE = 15_000;
 const republican = (s: GameState) => s.era === 'republic' || s.era === 'crisis';
-const king = (s: GameState) => (s.sflags.kingClient ? KINGS.find((k) => k.name === s.sflags.kingClient) : undefined);
+const king = (s: GameState) => (s.sflags.kingClient ? KINGS.find((k) => k.name === s.sflags.kingClient) ?? (s.sflags.kingRealm ? { name: s.sflags.kingClient, realm: s.sflags.kingRealm } : undefined) : undefined);
+/** A king of your own making (the hostage you raised, engine/hostage.ts): he becomes your client if you have none. */
+export function makeClientKing(s: GameState, name: string, realm: string): boolean {
+  if (s.sflags.kingClient || !republican(s)) return false;
+  s.sflags.kingClient = name; s.sflags.kingRealm = realm; s.flags.kingNeedAt = s.stats.monthsPlayed;
+  return true;
+}
 const speakOdds = (s: GameState) => fx.checkChance(s, 'oratory', 9);
 
 export function kingsMonthly(s: GameState): void {
@@ -66,7 +72,7 @@ const EV: Record<string, EventDef> = {
         blocked: (s) => (s.player.money < 25_000 ? 'You need 25,000 denarii.' : null),
         effect: (s) => { s.player.bribeRisk += 5; return fx.join('Twenty senators find the king’s cause just', fx.money(s, -25_000), 'bribery exposure +5'); } },
       { label: 'Abandon him. Kings come and go.', hint: () => 'He is no longer your client: no more gifts, no cavalry. Dignitas −5: the East hears what your friendship is worth',
-        effect: (s) => { const k = king(s)!; s.sflags.kingsLost = [...(s.sflags.kingsLost ?? '').split(',').filter(Boolean), k.name].join(','); delete s.sflags.kingClient; return fx.join(`King ${k.name} loses his case and his throne. Every king from the Euphrates to the Ocean takes note`, fx.dignitas(s, -5)); } },
+        effect: (s) => { const k = king(s)!; s.sflags.kingsLost = [...(s.sflags.kingsLost ?? '').split(',').filter(Boolean), k.name].join(','); delete s.sflags.kingClient; delete s.sflags.kingRealm; return fx.join(`King ${k.name} loses his case and his throne. Every king from the Euphrates to the Ocean takes note`, fx.dignitas(s, -5)); } },
     ],
   },
 };
