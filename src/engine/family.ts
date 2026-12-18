@@ -361,7 +361,7 @@ export function playerDies(s: GameState, cause: string): void {
   s.player.generation++;
   s.player.heirId = undefined;
   // threads that belonged to the dead man end with him (a son at Athens, a gang war, a young heir, pledges); his heir earns his own mask
-  for (const k of ['athensSon', 'athensSeen', 'gangLead', 'gangPatron', 'heirOf', 'heirStance', 'promises', 'promiseAsked', 'epitaph', 'portrait', 'tutelaOf']) delete s.sflags[k];
+  for (const k of ['athensSon', 'athensSeen', 'gangLead', 'gangPatron', 'heirOf', 'heirStance', 'promises', 'promiseAsked', 'epitaph', 'portrait', 'tutelaOf', 'laudBy']) delete s.sflags[k];
   for (const k of ['athensLetters', 'athensNext', 'gangBeat', 'gangAt', 'gangFoe', 'gang', 'heirYear', 'maskTitulus', 'maskFuneral', 'promiseAsks', 'promisesBroken', 'spoliaSeen', 'lastCaseSeen', 'papiriusSeen', 'lemuriaSeen', 'epitaphSeen', 'devotioSeen', 'devotusVivit', 'childEulogy', 'tablesSeen', 'testamentSeen', 'eclipseSeen', 'caecusSeen', 'portraitSeen', 'maidenDone', 'tutorNamed', 'tutelaSkim', 'tutelaEstate', 'tutelaSince', 'annSnap']) delete s.flags[k]; // the heir's first annal starts from his own year
   s.player.candidacy = undefined;
   s.player.command = undefined;

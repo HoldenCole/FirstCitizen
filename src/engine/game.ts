@@ -130,6 +130,7 @@ import './imagines';
 import './hospitium';
 import './tutela';
 import './ingratus';
+import './laudReturn';
 import './embassy';
 import './friendRace';
 import './civilwar';
