@@ -6,8 +6,9 @@ import { ACTIONS } from '../src/engine/actions';
 import { repeatCost, dealerCost } from '../src/engine/games';
 import { bonds } from '../src/engine/bonds';
 
-const open = (ev: string, c: Record<string, unknown>, s: Parameters<typeof EVENTS[string]['options'][0]['effect']>[0]) =>
-  EVENTS[ev].options.map((o, i) => ({ o, i })).filter(({ o }) => !o.blocked?.(s, c));
+type Ctx = Parameters<typeof EVENTS[string]['options'][0]['effect']>[1];
+type S = Parameters<typeof EVENTS[string]['options'][0]['effect']>[0];
+const open = (ev: string, c: Ctx, s: S) => EVENTS[ev].options.map((o, i) => ({ o, i })).filter(({ o }) => !o.blocked?.(s, c));
 
 it('each hitch offers its own three answers, and none of the others', () => {
   const s = createNewGame({ praenomen: 'Gaius', nomen: 'Julius', background: 'patrician', seed: 3, scenario: 'social' });
