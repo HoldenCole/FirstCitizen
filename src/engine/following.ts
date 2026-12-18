@@ -26,7 +26,7 @@ const ASKS = [
 
 export function followingMonthly(s: GameState): void {
   const pc = player(s);
-  if (s.gameOver || s.pending.length || pc.exiled || !consular(s)) return;
+  if (s.gameOver || s.pending.length || pc.exiled || !s.player.inRome || !consular(s)) return;
   if (s.flags.followAt !== undefined && s.stats.monthsPlayed - s.flags.followAt < 12) return;
   if (!chance(s, 0.05)) return;
   const fs = followers(s);

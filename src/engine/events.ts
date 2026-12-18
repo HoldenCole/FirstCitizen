@@ -421,7 +421,7 @@ export const EVENTS: Record<string, EventDef> = {
     options: [
       { label: 'Consult the haruspices and sacrifice.', hint: () => '−400 denarii', blocked: (s) => (isChristian(s) ? 'A Christian does not sacrifice.' : null), effect: (s) => fx.join(fx.money(s, -400), player(s).traits.includes('pious') ? fx.stress(s, -10) : fx.stress(s, -4), fx.popularity(s, 1)) },
       { label: 'Declare it a sign of Jupiter’s favour!', hint: (s) => odds(s, 'oratory', 8), effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 8)) ? `The people agree: the gods mark you for greatness. ${fx.join(fx.popularity(s, 5), fx.dignitas(s, 2))}` : `People snigger. ${fx.popularity(s, -2)}` },
-      { label: 'It is weather. Ignore it.', hint: (s) => (player(s).traits.includes('pious') ? 'You are pious: stress +10' : 'Nothing happens'), effect: (s) => (player(s).traits.includes('pious') ? fx.stress(s, 10) : 'Nothing happens. The neighbours find something else to talk about.') },
+      { label: 'It is weather. Ignore it.', hint: (s) => (player(s).traits.includes('pious') ? 'You are pious: stress +10' : 'Nothing happens (only a pious man would fret: stress +10)'), effect: (s) => (player(s).traits.includes('pious') ? fx.stress(s, 10) : 'Nothing happens. The neighbours find something else to talk about.') },
     ],
   },
   street_gang: {
@@ -566,7 +566,7 @@ export const EVENTS: Record<string, EventDef> = {
     weight: (s) => (s.player.stress > 80 ? 4 : 0), cooldown: 12,
     text: () => 'You wake each morning exhausted and stare at the ceiling. The physicians speak of an excess of black bile.',
     options: [
-      { label: 'Withdraw from public life for a while.', hint: () => 'Lose next month’s actions', effect: (s) => { s.flags.lostActions = 3; return fx.join(fx.stress(s, -40)); } },
+      { label: 'Withdraw from public life for a while.', hint: () => 'Stress −40; you lose next month’s actions', effect: (s) => { s.flags.lostActions = 3; return fx.join(fx.stress(s, -40)); } },
       { label: 'Push on.', hint: () => 'Health −8; 60%: you fall into melancholy (depressed trait)', effect: (s) => fx.join(chance(s, 0.6) ? fx.addTrait(s, 'depressed') : '', fx.health(s, -8)) },
     ],
   },

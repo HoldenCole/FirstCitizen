@@ -87,6 +87,7 @@ ACTIONS.push(
   {
     id: 'child_forum', name: 'Watch the Forum', category: 'boyhood', desc: 'Sit on the steps of the basilica and watch the advocates, the candidates and the crowds. Boys learn oratory by listening.',
     visible: wardOnly, odds: (s) => growthChance(s, 'oratory'),
+    gain: () => '25% chance you also learn intrigue from senators bargaining',
     run: (s) => {
       const g = childStudy(s, 'oratory', ['You copy the gestures of the best advocate in Rome, and say his peroration under your breath.', 'The speeches go over your head today.']);
       const gossip = chance(s, 0.25) ? ` You overhear two senators bargaining for votes: ${fx.improve(s, 'intrigue')}.` : '';
@@ -112,6 +113,17 @@ ACTIONS.push(
       if (r < 0.7) { const coin = randInt(s, 5, 60); return `You find a purse in the gutter of the Argiletum. ${base}, ${fx.money(s, coin)}.`; }
       if (r < 0.9) { const g = guardianOf(s); if (g) addOpinion(g, -5); return `Caught. Your paedagogus drags you home by the ear${g ? `, and your guardian ${shortName(g)} is not pleased (opinion −5)` : ''}. ${base}, ${fx.stress(s, 6)}.`; }
       return `A cart in a narrow street. ${base}, ${fx.health(s, -6)}.`;
+    },
+  },
+  {
+    id: 'child_foster', name: 'Errands with Your Foster-Brother', category: 'boyhood', desc: 'The nurse\'s son knows every slave, stall and back door in the quarter. Go with him to the market for the cook, and learn how a house is really run.',
+    visible: (s) => wardOnly(s) && s.flags.fosterMet === 2 && !s.flags.fosterFreed, odds: (s) => growthChance(s, 'stewardship'),
+    gain: () => '25% chance you also learn intrigue from the market talk',
+    run: (s) => {
+      const who = s.sflags.fosterName ?? 'your foster-brother';
+      const g = childStudy(s, 'stewardship', [`${who} shows you how the cook is cheated on the oil, and how to haggle him back.`, 'The market is too loud to learn anything in.']);
+      const gossip = chance(s, 0.25) ? ` The stallholders talk freely in front of two boys: ${fx.improve(s, 'intrigue')}.` : '';
+      return `${g}${gossip}`;
     },
   },
   {
@@ -226,9 +238,9 @@ const CHILD_EVENTS: Record<string, EventDef> = {
     valid: (s, c) => !!s.people[String(c.pid)]?.alive && !(s.player.friends ?? []).includes(String(c.pid)),
     text: (s, c) => { const p = s.people[String(c.pid)]; return `${shortName(p)}, a bigger boy of the ${s.families[p.familyId].nomen}, has decided you are his to torment: your father's name, your clothes, the way you talk. Boys like this grow into men who remember.`; },
     options: [
-      { label: 'Fight him.', hint: (s) => `Martial check ${pct(fx.checkChance(s, 'martial', 6))}: win and he respects you; lose and you are hurt. Either way he will not forget you`, effect: (s, c) => { const p = s.people[String(c.pid)]; s.sflags.boyRival = p.id; if (fx.roll(s, fx.checkChance(s, 'martial', 6))) { addOpinion(p, 15); return fx.join(`You bloody his nose in front of everyone. ${shortName(p)} leaves you alone after that, and almost likes you (opinion +15)`, fx.improve(s, 'martial')); } return fx.join('He is bigger. You go home with a black eye and a torn tunic', fx.health(s, -5), fx.stress(s, 6)); } },
-      { label: 'Tell your guardian.', hint: () => 'The trouble stops; his house is offended (−8), and the boys call you a tattler', effect: (s, c) => { const p = s.people[String(c.pid)]; s.sflags.boyRival = p.id; addRelation(s, p.familyId, -8); return fx.join('A word between grown men, and it stops', fx.stress(s, -3), 'his house −8'); } },
-      { label: 'Win him over with a joke.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 7))}`, effect: (s, c) => { const p = s.people[String(c.pid)]; if (fx.roll(s, fx.checkChance(s, 'oratory', 7))) { s.flags[`fr_${p.id}`] = (s.flags[`fr_${p.id}`] ?? 0) + 2; addOpinion(p, 10); return `He laughs despite himself. By the end of the month you are almost friends (friendship +2).`; } remember(s, p.familyId, 'their boy and yours fought as children', 'insult'); s.sflags.boyRival = p.id; return fx.join('The joke falls flat, and he hates you a little more. His house remembers', fx.stress(s, 5)); } },
+      { label: 'Fight him.', hint: (s) => `Martial check ${pct(fx.checkChance(s, 'martial', 6))}: win: martial +1 and he respects you (+15); lose: health −5, stress +6. Either way he will not forget you`, effect: (s, c) => { const p = s.people[String(c.pid)]; s.sflags.boyRival = p.id; if (fx.roll(s, fx.checkChance(s, 'martial', 6))) { addOpinion(p, 15); return fx.join(`You bloody his nose in front of everyone. ${shortName(p)} leaves you alone after that, and almost likes you (opinion +15)`, fx.improve(s, 'martial')); } return fx.join('He is bigger. You go home with a black eye and a torn tunic', fx.health(s, -5), fx.stress(s, 6)); } },
+      { label: 'Tell your guardian.', hint: () => 'The trouble stops (stress −3); his house is offended (−8), and the boys call you a tattler', effect: (s, c) => { const p = s.people[String(c.pid)]; s.sflags.boyRival = p.id; addRelation(s, p.familyId, -8); return fx.join('A word between grown men, and it stops', fx.stress(s, -3), 'his house −8'); } },
+      { label: 'Win him over with a joke.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 7))}: friendship +2 and he warms to you (+10); or stress +5 and his house takes it as an insult`, effect: (s, c) => { const p = s.people[String(c.pid)]; if (fx.roll(s, fx.checkChance(s, 'oratory', 7))) { s.flags[`fr_${p.id}`] = (s.flags[`fr_${p.id}`] ?? 0) + 2; addOpinion(p, 10); return `He laughs despite himself. By the end of the month you are almost friends (friendship +2).`; } remember(s, p.familyId, 'their boy and yours fought as children', 'insult'); s.sflags.boyRival = p.id; return fx.join('The joke falls flat, and he hates you a little more. His house remembers', fx.stress(s, 5)); } },
     ],
   },
   child_fever: {

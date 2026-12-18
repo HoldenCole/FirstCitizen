@@ -48,7 +48,7 @@ const EV: Record<string, EventDef> = {
         } },
       { label: 'Have your college vouch for you.', hint: () => 'Influence −8; the questions stop, and your record is cleared by one', blocked: (s) => (s.player.influence < 8 ? 'You need 8 influence.' : null),
         effect: (s) => { s.flags.falseOmens = Math.max(0, (s.flags.falseOmens ?? 0) - 1); return fx.join('The augurs close ranks: the science of omens is theirs to judge, not a tribune\'s', fx.influence(s, -8)); } },
-      { label: 'Promise to watch the skies no more.', hint: () => 'Pietas −5; your record is cleared', effect: (s) => { s.flags.falseOmens = 0; s.flags.skiesAt = Infinity; return fx.join('You swear you will not watch the skies again. The augurs are embarrassed for you', fx.dignitas(s, -2)); } },
+      { label: 'Promise to watch the skies no more.', hint: () => 'Dignitas −2; your record is cleared', effect: (s) => { s.flags.falseOmens = 0; s.flags.skiesAt = Infinity; return fx.join('You swear you will not watch the skies again. The augurs are embarrassed for you', fx.dignitas(s, -2)); } },
     ],
   },
 };

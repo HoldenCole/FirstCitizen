@@ -145,7 +145,7 @@ const EV: Record<string, EventDef> = {
       : `Vespasian is still in Egypt, but his man Mucianus rules Rome in his name. The new regime is making lists. On one of them are the men who sat at Vitellius' table and gave him their money and their praise, and yours is there.`),
     options: [
       { label: 'Accept what is offered.', labelFn: (s) => (tally(s) > 0 ? 'Accept the thanks of the new regime.' : 'Make your peace with Mucianus.'),
-        hint: (s) => (tally(s) > 0 ? 'Dignitas +10, influence +8' : 'A gift of a tenth of your money; the matter is closed'),
+        hint: (s) => (tally(s) > 0 ? 'Dignitas +10, influence +8' : `A gift of a tenth of your money (−${Math.round(Math.max(0, s.player.money) * 0.1).toLocaleString()} denarii); the matter is closed`),
         effect: (s) => {
           if (tally(s) > 0) { like(s, 'vespasian', 10, 'You kept faith in the year of four emperors'); return fx.join('A seat near the consuls at the games, and a place on the emperor\'s list of friends', fx.dignitas(s, 10), fx.influence(s, 8)); }
           return fx.join('Mucianus counts the money twice and forgets your name', fx.money(s, -Math.round(Math.max(0, s.player.money) * 0.1)));

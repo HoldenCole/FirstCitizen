@@ -86,7 +86,7 @@ const ERA_EVENTS: Record<string, EventDef> = {
     text: (s, c) => `${shortName(s.people[s.princepsId!])} rules Rome now, as Princeps. ${Number(c.won) ? 'You chose the winning side, and he does not forget his friends.' : c.side === 'neutral' ? 'You sat out the war. He is coolly polite.' : 'You fought against him. He has offered clemency — this time.'}\n\nUnder the new order, elections are a formality for anyone the Princeps does not favour. Court his friendship, serve in his provinces — or wait for his successor.`,
     options: [{
       label: 'Adapt to the new order.',
-      hint: (_s, c) => (Number(c.won) ? 'Dignitas +25; +50,000 denarii' : c.side === 'loyalist' ? 'Accept his clemency: dignitas −15; 30% chance his friends have you exiled for 4 years' : 'His opinion of you becomes neutral'),
+      hint: (_s, c) => (Number(c.won) ? 'Dignitas +25; +50,000 denarii' : c.side === 'loyalist' ? 'Accept his clemency: dignitas −15; 30% chance his friends have you exiled for 4 years' : 'His opinion of you becomes neutral (0); nothing else changes'),
       effect: (s, c) => {
         const pr = s.people[s.princepsId!];
         if (Number(c.won)) {

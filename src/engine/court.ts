@@ -271,7 +271,7 @@ const COURT_EVENTS: Record<string, EventDef> = {
         },
       },
       {
-        label: 'Yield, and live as a private man.', hint: () => 'He rules; he is grateful',
+        label: 'Yield, and live as a private man.', hint: () => 'He rules; he is grateful (his opinion at least 25); dignitas −40, stress −10',
         effect: (s, c) => {
           const r = s.people[String(c.rival)];
           npcTakesPurple(s, r);
@@ -332,7 +332,7 @@ const COURT_EVENTS: Record<string, EventDef> = {
     options: [
       { label: 'Rebuild from your own purse.', hint: () => '−250,000', blocked: (s) => (s.player.money < 250_000 ? 'Not enough money' : null), effect: (s) => fx.join(fx.money(s, -250_000), fx.popularity(s, 10), fx.dignitas(s, 15)) },
       { label: 'Build a great palace on the ashes.', hint: () => '−400,000; they will say you lit it', blocked: (s) => (s.player.money < 400_000 ? 'Not enough money' : null), effect: (s) => { s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) - 6, 0, 100); return fx.join(fx.money(s, -400_000), fx.dignitas(s, 30), fx.popularity(s, -8), 'Senate favour −6.'); } },
-      { label: 'Blame a foreign sect.', hint: () => 'Cheap. Cruel.', effect: (s) => fx.join(fx.popularity(s, 2), fx.stress(s, 6)) },
+      { label: 'Blame a foreign sect.', hint: () => 'Cheap. Cruel. Popularity +2, stress +6', effect: (s) => fx.join(fx.popularity(s, 2), fx.stress(s, 6)) },
     ],
   },
   imp_informer: {
