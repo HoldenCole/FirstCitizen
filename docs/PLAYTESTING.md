@@ -3115,3 +3115,7 @@ Once in a life, a general at war under 56 may face the enemy king riding out alo
 - **Send a centurion:** loyalty +3.
 - **Ignore him:** loyalty −3.
 Under the Republic, claiming the honour gives dignitas +25, popularity +8 and a line in the house history. Under a Caesar, it is refused, as Octavian refused Crassus: insist (Caesar's opinion −30, dignitas +6), or yield (Caesar's opinion +10, dignitas +3).
+
+Round 185 housekeeping:
+- **Historical figures excluded:** the divinatio's governor and the old man's last case now leave out famous historical men. Prosecuting Sulla for extortion while he is dictator made no sense.
+- **Beats test:** one seed of the 91–79 BC test took an alternate-history path (the emergent civil war made Sulla dictator for life early). The test now uses seeds that follow history.
