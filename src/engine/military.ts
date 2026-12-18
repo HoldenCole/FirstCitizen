@@ -214,6 +214,9 @@ export function endCommand(s: GameState): void {
   const cmd = s.player.command;
   if (!cmd) return;
   s.player.command = undefined;
+  // this command's records: the towns besieged (provinces.ts siegeTown) and its one statue (governJustly)
+  delete s.sflags.siegeTowns;
+  delete s.flags.statueTerm;
   s.player.inRome = true;
   s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(player(s))} returned from governing ${PROVINCES[cmd.province].name}.`);
   log(s, `You return to Rome from ${PROVINCES[cmd.province].name}.`, 'info');
@@ -408,19 +411,33 @@ export function extortAmount(s: GameState): number {
   return Math.round(PROVINCES[cmd.province].wealth * (1.8 + stat(player(s), 'stewardship') / 6) * (0.4 + provState(s, cmd.province).prosperity / 80));
 }
 
+/** Lines for the months of just government after the statue: the province's thanks, without another statue. */
+const JUST_LINES = [
+  'Your fair dealing is talked of in the market-places.',
+  'A city council votes you its thanks, inscribed on bronze.',
+  'Fewer petitioners come each month; there is less to complain of.',
+];
+
 export function governJustly(s: GameState): string {
   const pc = player(s);
   s.world.alliesDiscontent = clamp(s.world.alliesDiscontent - 1, 0, 100);
-  pc.dignitas += 3;
   s.player.repetundaeRisk = Math.max(0, s.player.repetundaeRisk - 10);
   const cmd = s.player.command;
+  // the provincials raise one statue a command (flags.statueTerm: the month the command began, prorogations included);
+  // later months of good government earn their thanks and less dignitas
+  const term = cmd ? absMonth(s) - (cmd.months ?? 0) : undefined;
+  const statue = term !== undefined && s.flags.statueTerm !== term;
+  if (statue) s.flags.statueTerm = term!;
+  const dig = statue ? 3 : 1;
+  pc.dignitas += dig;
   if (cmd) {
     const ps = provState(s, cmd.province);
     ps.rep = clamp(ps.rep + 3, -100, 100);
     ps.unrest = clamp(ps.unrest - 2, 0, 100);
     ps.publicani = clamp(ps.publicani - 1, 0, 100);
   }
-  return 'You hear petitions, settle disputes, and rein in the tax-farmers. The provincials raise a statue in your honour. (+3 Dignitas; the province\'s regard +3, unrest −2)';
+  const honour = statue ? 'The provincials raise a statue in your honour.' : pick(s, JUST_LINES);
+  return `You hear petitions, settle disputes, and rein in the tax-farmers. ${honour} (+${dig} Dignitas; the province's regard +3, unrest −2)`;
 }
 
 export function extort(s: GameState): string {

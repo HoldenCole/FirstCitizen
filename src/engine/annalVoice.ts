@@ -30,7 +30,7 @@ const IRREGULAR: Record<string, string> = {
 
 /** regular verbs the game's lines use: the first words of its choices, and the verbs of its news */
 const REGULAR = `
-  abandon abdicate abide abstain accept accuse acquit act adapt add adopt advance agree aim allow ally answer apologise appeal appear
+  abandon abdicate abide abstain wreck pen accept accuse acquit act adapt add adopt advance agree aim allow ally answer apologise appeal appear
   apply appoint apprentice approve argue arm arrange arrest arrive ask assume attach attack attempt attend auction avenge avoid await
   back ban banish bar bark beg behead believe besiege betray betroth billet blame bless block blockade boast borrow bow bribe bridge
   burn bury call calm campaign cancel canvass cap capture carry cashier celebrate challenge champion change charge charm chase cheat

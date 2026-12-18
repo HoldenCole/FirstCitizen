@@ -1,7 +1,7 @@
 // The imperial court: ruling as Princeps (prefect, heir, commendation, crises), or living under one
 // (salutatio, suspicion, plots, posts at court) — and the succession that decides whether a dynasty lasts.
 import type { GameState, Person } from './types';
-import { EVENTS, type EventDef } from './events';
+import { EVENTS, grainWar, openingText, rollOpening, type EventDef, type Opening } from './events';
 import { ACTIONS, notInRome, type ActionDef } from './actions';
 import { chance, clamp, pick, rand } from './rng';
 import { addOpinion, addRelation, age, hasHeld, log, player, rankOf, shortName, stat, yearLabel, alliedFamilies, gentes, vary } from './util';
@@ -259,6 +259,35 @@ ACTIONS.push(
 // ————————————————— Events —————————————————
 const legate = (s: GameState) => strongmanCandidates(s).find((p) => p.familyId !== s.playerFamilyId);
 
+// The ruler's frontier wars and famines open in words that fit the year: the opening is rolled when the scene is
+// chosen (its ctx) and text() only reads it (events.ts rollOpening/openingText).
+const WATCHES = 'The province cries for help, and every senator watches what you do.';
+const FRONTIER_OPEN: Opening[] = [
+  { text: () => `Tribes beyond the river have crossed in force, burning forts and villages. ${WATCHES}` },
+  { ok: (s) => s.year >= -12 && s.year < 260, text: () => `The Germans have crossed the Rhine in force: forts burned, a legion's camp under siege, settlers fleeing west. ${WATCHES}` },
+  { ok: (s) => s.year >= 85 && s.year <= 106, text: () => 'The Dacians have come over the Danube again, and their king sends insolent letters. Moesia cries for help, and every senator watches what you do.' },
+  { ok: (s) => s.year >= 167 && s.year <= 180, text: () => 'The Marcomanni and the Quadi have broken through the Danube frontier and are raiding into Italy itself, as far as Aquileia. Every senator watches what you do.' },
+  { ok: (s) => s.year >= 238, text: () => `The Goths have crossed the Danube on rafts and boats, burning the towns of Moesia and Thrace. ${WATCHES}` },
+  { ok: (s) => s.year >= 256, text: () => `The Franks and the Alamanni are over the Rhine, sacking the cities of Gaul. ${WATCHES}` },
+  { ok: (s) => s.year >= 43, text: () => 'The tribes of northern Britain have come down on the forts of the frontier, burning as they go. The governor writes for help, and every senator watches what you do.' },
+  { ok: (s) => s.year >= 40 && s.year <= 300, text: () => `Moorish raiders have come down out of the Atlas and are burning the estates of Mauretania. ${WATCHES}` },
+  { ok: (s) => s.year < 10, text: () => `The Illyrian tribes have risen behind the frontier and cut the roads to the coast. ${WATCHES}` },
+  { text: () => 'A rider comes in on a foaming horse: the frontier is broken. Tribes beyond the river have crossed in force, and the garrisons are falling back. Every senator watches what you do.' },
+];
+const UGLY = 'The granaries are nearly empty and the crowds in the Forum are ugly.';
+const FAMINE_OPEN: Opening[] = [
+  { ok: (s) => s.year >= -30 && s.year < 332, text: () => 'Storms have held the Egyptian fleet at Alexandria. The granaries of Ostia are nearly empty and the crowds in the Forum are ugly.' },
+  { ok: (s) => s.year < -30, text: () => 'The harvest has failed in Sicily and Sardinia, and the dealers have bought up what little came in. The granaries of Ostia are nearly empty and the crowds in the Forum are ugly.' },
+  { ok: (s) => s.year >= -29, text: () => `The African fleet is late out of Carthage, held by contrary winds. ${UGLY}` },
+  { ok: (s) => s.year >= 64 && s.year < 332, text: () => 'The great harbour at Portus is full of empty hulls, and the warehouses behind it hold more rats than grain. The fleet from Alexandria is a month late, and the crowds in the Forum are ugly.' },
+  { ok: (s) => s.year >= 332, text: () => `Egypt's grain goes to the New Rome now; the old city lives on Africa's, and Africa's harvest has failed. ${UGLY}` },
+  { ok: (s) => grainWar(s), text: () => `War has closed the sea lanes from the grain provinces. ${UGLY}` },
+  { ok: (s) => s.year >= 8, text: () => 'The prefect of the grain supply comes to you grey-faced: the dealers are hoarding against higher prices. The granaries are nearly empty and the crowds in the Forum are ugly.' },
+  { ok: (s) => s.year >= 14, text: () => 'At the races the crowd stops watching the horses, turns to your box, and chants for bread. The granaries are nearly empty.' },
+  { text: () => `Storms have closed the sea for a month, and the city eats what is left in its stores. ${UGLY}` },
+  { text: () => 'Bread has doubled in a week, and the lists of men owed grain are longer than the grain to fill them. The crowds in the Forum are ugly.' },
+];
+
 const COURT_EVENTS: Record<string, EventDef> = {
   purple_passes: {
     id: 'purple_passes', image: '👑', title: () => 'The Purple Passes',
@@ -324,8 +353,9 @@ const COURT_EVENTS: Record<string, EventDef> = {
   },
   imp_frontier: {
     id: 'imp_frontier', image: '🏹', title: () => 'War on the Frontier',
-    text: () => 'Tribes beyond the river have crossed in force, burning forts and villages. The province cries for help, and every senator watches what you do.',
-    weight: (s) => (isPrinceps(s) ? 3 : 0), cooldown: 30,
+    weight: (s) => (isPrinceps(s) ? 3 : 0), cooldown: 36,
+    ctx: (s) => { const c: Record<string, string | number> = {}; c.o = rollOpening(s, 'impFrontier', FRONTIER_OPEN, c); return c; },
+    text: (s, c) => openingText(FRONTIER_OPEN, s, c),
     options: [
       { label: 'Lead the legions yourself.', hint: (s) => `Martial check: ${pct(fx.checkChance(s, 'martial', 9))}: victory (dignitas +40, popularity +6, legion loyalty +10); otherwise a bloody check (popularity −6, health −10, legion loyalty −10)`, effect: (s) => {
         if (fx.roll(s, fx.checkChance(s, 'martial', 9))) { s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) + 10, 0, 100); return fx.join(fx.dignitas(s, 40), fx.popularity(s, 6), 'Legion loyalty +10.'); }
@@ -381,8 +411,9 @@ const COURT_EVENTS: Record<string, EventDef> = {
   },
   imp_famine: {
     id: 'imp_famine', image: '🌾', title: () => 'The Grain Ships Are Late',
-    text: () => 'Storms have held the Egyptian fleet at Alexandria. The granaries of Ostia are nearly empty and the crowds in the Forum are ugly.',
-    weight: (s) => (isPrinceps(s) && s.world.grain < 45 ? 3 : 0), cooldown: 24,
+    weight: (s) => (isPrinceps(s) && s.world.grain < 45 ? 3 : 0), cooldown: 36,
+    ctx: (s) => { const c: Record<string, string | number> = {}; c.o = rollOpening(s, 'impFamine', FAMINE_OPEN, c); return c; },
+    text: (s, c) => openingText(FAMINE_OPEN, s, c),
     options: [
       { label: 'Buy grain at any price.', hint: () => '−150,000; grain +30, popularity +5', blocked: (s) => (s.player.money < 150_000 ? 'Not enough money' : null), effect: (s) => { s.world.grain = clamp(s.world.grain + 30, 0, 100); return fx.join(fx.money(s, -150_000), fx.popularity(s, 5), 'Grain +30.'); } },
       { label: 'Blame and punish the grain dealers.', hint: () => 'Grain +10, unrest −5', effect: (s) => { s.world.grain = clamp(s.world.grain + 10, 0, 100); s.world.plebUnrest = clamp(s.world.plebUnrest - 5, 0, 100); return 'Several merchants are flogged; hidden stocks appear. (Grain +10, unrest −5)'; } },

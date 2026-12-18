@@ -17,7 +17,7 @@ import { store } from './store';
 import { Bar, Meter, Picker, Portrait, Section, Traits, oddsClass, pct } from './common';
 import { Lexed } from './lexicon';
 import { ACTIONS, actionBlocked, actionShown, performAction, declareCandidacy, withdrawCandidacy, buyProperty, canBuyProperty, sellProperty, repairProperty, repairCost, type ActionCategory, type ActionDef } from '../engine/actions';
-import { STAT_KEYS, STAT_NAMES, STAT_LATIN, age, auc, fmtMoney, fullName, player, rankOf, stat, netWorth, hasHeld, propertyValue, seatsFor, yearLabel, signed, gentes } from '../engine/util';
+import { STAT_KEYS, STAT_NAMES, STAT_LATIN, addYears, age, auc, fmtMoney, fullName, player, rankOf, stat, netWorth, hasHeld, propertyValue, seatsFor, yearLabel, signed, gentes } from '../engine/util';
 import { ELECTED_OFFICES, OFFICES, RANKS, ELECTION_MONTH, DECLARE_BY_MONTH } from '../data/offices';
 import { monthsFor, PROPERTY_TYPES } from '../data/world';
 import { CALLINGS, CALLING_XP, VENTURES } from '../data/trades';
@@ -38,6 +38,52 @@ import { BOARD_BY_ID } from '../engine/boards';
 import { MAX_FRIENDS } from '../engine/childhood';
 
 // ————————————————— Overview —————————————————
+/** the ladder of offices at a glance: each one held (with its years), held now, open to him this year, or the year he
+ *  is old enough to stand; and the highest office of the head of the rival house */
+const CURSUS = ['quaestor', 'aedile', 'praetor', 'consul', 'censor'];
+/** the rival's highest office and what he holds now, said once ("consul now", "praetor 101 BC, tribune of the plebs now") */
+function foeLine(foe: { currentOffice?: string }, top: { office: string; year: number } | undefined): string {
+  const name = (o: string) => OFFICES[o].name.toLowerCase();
+  const cur = foe.currentOffice && OFFICES[foe.currentOffice] ? foe.currentOffice : undefined;
+  if (top && cur === top.office) return `${name(cur)} now`;
+  return `${top ? `${name(top.office)} ${yearLabel(top.year)}` : 'no office yet'}${cur ? `, ${name(cur)} now` : ''}`;
+}
+function CursusRibbon({ s }: { s: GameState }) {
+  const pc = player(s);
+  if (pc.offices.some((o) => o.office === 'princeps') || s.princepsId === s.playerId) return null;
+  // the first election year in which the age law no longer bars him (the scan stops after forty years)
+  const standsIn = (o: string): number | undefined => {
+    for (let n = 0; n <= 40; n++) {
+      const y = addYears(s.year, n);
+      if (!eligibility(s, pc, o, y).reasons.some((x) => x.startsWith('Minimum age'))) return y;
+    }
+    return undefined;
+  };
+  const steps = CURSUS.map((o) => {
+    const held = pc.offices.filter((x) => x.office === o).map((x) => x.year);
+    if (pc.currentOffice === o) return { o, cls: 'now', note: `holding it now${held.length > 1 ? ` (and ${held.slice(0, -1).map(yearLabel).join(', ')})` : ''}` };
+    if (held.length) return { o, cls: 'done', note: held.map(yearLabel).join(', ') };
+    const el = eligibility(s, pc, o);
+    if (el.ok) return { o, cls: 'open', note: s.month > DECLARE_BY_MONTH ? 'you may stand next year' : 'you may stand this year' };
+    const y = standsIn(o);
+    const aged = y !== undefined && y !== s.year;
+    return { o, cls: '', note: aged ? `old enough to stand in ${yearLabel(y!)}` : el.reasons[0]?.replace(/\.$/, '') ?? '' };
+  });
+  const foe = nemesisHead(s);
+  const foeTop = foe ? [...foe.offices].filter((x) => OFFICES[x.office]).sort((a, b) => (OFFICES[b.office].rank ?? 0) - (OFFICES[a.office].rank ?? 0) || b.year - a.year)[0] : undefined;
+  return (
+    <div class="cursus" aria-label="Your course of honours">
+      {steps.map((x) => (
+        <div class={`step ${x.cls}`} key={x.o} data-tip={OFFICES[x.o].desc}>
+          <b>{x.cls === 'done' ? '✓ ' : x.cls === 'now' ? '★ ' : ''}{OFFICES[x.o].name}</b>
+          <span>{x.note}</span>
+        </div>
+      ))}
+      {foe && <div class="rival">Your rival {shortName(foe)}, head of the {gentes(s.families[foe.familyId]?.nomen ?? foe.nomen)}: {foeLine(foe, foeTop)}.</div>}
+    </div>
+  );
+}
+
 export function Overview({ s }: { s: GameState }) {
   const pc = player(s);
   const p = s.player;
@@ -56,6 +102,7 @@ export function Overview({ s }: { s: GameState }) {
     <div>
       {goalsCard('mobile-only')}
       <Section title={fullName(pc)} latin={RANKS[r].latin}>
+        <CursusRibbon s={s} />
         <div class="grid2">
           <div class="card">
             <div class="row">

@@ -423,8 +423,28 @@ export function runElection(s: GameState, office: string, year: number, includeP
     [r.score, out.score] = [out.score + 0.5, r.score];
     ranking.sort((a, b) => b.score - a.score);
   }
-  const winners = ranking.slice(0, seats).map((r) => r.id);
+  // read down the poll, passing over a man the college rules bar (collegeBarred); history's men in the top seats are read
+  // first, so the gens rule passes over an ordinary noble, not a man of the fasti. A thin field falls back to the top of the poll.
+  const fasti = ranking.slice(0, seats).filter((r) => r.id !== s.playerId && fated(s.people[r.id], office, year));
+  const winners: string[] = [];
+  for (const r of [...fasti, ...ranking.filter((x) => !fasti.includes(x))]) if (winners.length < seats && !collegeBarred(s, office, year, r.id, winners)) winners.push(r.id);
+  for (const r of ranking) if (winners.length < seats && !winners.includes(r.id)) winners.push(r.id);
   return { office, winners, ranking };
+}
+
+/** May this man take a seat beside `colleagues` in the poll held in `year`? Two men of one gens never sit together in a
+ *  two-man college (consuls, censors): the seat passes to the next man of another family (unless history seated both, as
+ *  the two Metelli censors of 102 BC). No man is consul again within ten years (the plebiscite of 342 BC, restated by
+ *  Sulla), save the reigning princeps and a man whom history gave that consulship (the fasti record the exceptions:
+ *  Marius, Cinna). The player is never passed over. */
+export function collegeBarred(s: GameState, office: string, year: number, id: string, colleagues: string[]): boolean {
+  const p = s.people[id];
+  if (!p || id === s.playerId) return false;
+  const fasti = fated(p, office, year);
+  if (seatsFor(s, office) <= 2 && colleagues.some((c) => c !== id && s.people[c]?.nomen === p.nomen && !(fasti && fated(s.people[c], office, year)))) return true;
+  if (office !== 'consul' || id === s.princepsId || fasti) return false;
+  const last = lastHeld(p, 'consul');
+  return last !== undefined && yearsBetween(last, addYears(year, 1)) < 10;
 }
 
 /** Used at game start: put NPCs in this year's offices without player involvement. */
@@ -491,7 +511,7 @@ export function holdElections(s: GameState): void {
         // endorsing families are pleased
         for (const f of cand!.endorsements) addRelation(s, f, 5);
         // the man who missed the last seat blames you, and his house with him
-        const loser = res.ranking[res.winners.length];
+        const loser = res.ranking.find((r) => !res.winners.includes(r.id)); // the college rules may pass over a man (collegeBarred)
         const lp = loser && s.people[loser.id];
         if (lp && lp.id !== pc.id) {
           addOpinion(lp, -20, `You took his seat as ${OFFICES[office].name.toLowerCase()}`);
@@ -508,7 +528,7 @@ export function holdElections(s: GameState): void {
         s.flags[`repulsa_${office}`] = (recent ? s.flags[`repulsa_${office}`] ?? 0 : 0) + 1;
         s.flags[`repulsaYear_${office}`] = s.year;
         log(s, `Defeat. You placed ${place} of ${res.ranking.length} in the race for the ${officeship(office)}.`, 'bad');
-        const w = res.ranking[res.winners.length - 1]; // the man who took the last seat, the one you nearly beat
+        const w = res.ranking.filter((r) => res.winners.includes(r.id)).pop(); // the man who took the last seat, the one you nearly beat
         s.pending.push({ eventId: 'election_lost', ctx: { office, place, of: res.ranking.length, winner: w && s.people[w.id] && s.people[w.id].familyId !== s.playerFamilyId ? w.id : '' } });
       }
     }
@@ -534,9 +554,9 @@ export function inaugurate(s: GameState): void {
       s.magistrates.pontifex_maximus = [pr.id];
       if (!pr.offices.some((o) => o.office === 'pontifex_maximus')) pr.offices.push({ office: 'pontifex_maximus', year: s.year });
     }
-  } else if (s.year < 382 && !(s.year >= -12 && imperialNames(s))) {
+  } else if (s.year < -12) {
     // the tribes choose a new chief priest from among the senior pontiffs: here, the first consular of the Senate.
-    // Under the emperors the robe waits for the next man on the throne (a war for it included); after Gratian, for no one.
+    // From 12 BC the robe waits for the next man on the throne (a war for it included); after Gratian, for no one.
     const pm = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.id !== s.playerId && p.offices.some((o) => o.office === 'consul')).sort((a, b) => b.dignitas - a.dignitas)[0];
     if (pm) { s.magistrates.pontifex_maximus = [pm.id]; pm.offices.push({ office: 'pontifex_maximus', year: s.year }); log(s, `The tribes elect ${shortName(pm)} Pontifex Maximus, chief priest of Rome for life.`, 'info'); }
   }

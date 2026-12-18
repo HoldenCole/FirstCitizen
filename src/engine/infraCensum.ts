@@ -256,7 +256,7 @@ const EV: Record<string, EventDef> = {
           marry(s, m.groom, m.bride, m.dowry);
           return `${shortName(m.groom)} marries ${shortName(m.bride)}, and her dowry comes into your strongbox: +${dn(m.dowry)} denarii; her house is joined to yours (their regard +30, her kin +15, she +20).`;
         } },
-      { label: 'Go to Caesar, as old houses do.', hint: (s) => `You petition the emperor (the next scene): ${pct(petitionOdds(s, false))} by letter${sonsOf(s).length && s.player.inRome ? `, ${pct(petitionOdds(s, true))} with your sons at the Senate door` : ''}, for up to ${dn(Math.max(grantSum(s), isTiberius(caesar(s)) && sonsOf(s).length && s.player.inRome ? hortalusSum(s) : 0))} denarii`,
+      { label: 'Go to Caesar, as old houses do.', hint: (s) => `You petition ${s.year >= -27 || !caesar(s) ? 'the emperor' : shortName(caesar(s)!)} (the next scene): ${pct(petitionOdds(s, false))} by letter${sonsOf(s).length && s.player.inRome ? `, ${pct(petitionOdds(s, true))} with your sons at the Senate door` : ''}, for up to ${dn(Math.max(grantSum(s), isTiberius(caesar(s)) && sonsOf(s).length && s.player.inRome ? hortalusSum(s) : 0))} denarii`,
         hidden: (s) => !caesar(s), blocked: (s) => (caesar(s) ? null : 'There is no Caesar to ask.'),
         effect: (s) => { s.pending.push({ eventId: 'infra_caesar', ctx: { o: opening(s, 'infraCaesarO', CAESAR_OPEN.length) } }); return 'You call for wax tablets and your best secretary.'; } },
       { label: 'Let it ride.', hint: (s) => `No cost now (0 denarii); the gap of ${dn(censusGap(s))} stays${s.era === 'principate' ? '' : `, and if nothing changes ${pct(strikeRisk(s))} the censors strike you when they next read the roll`}`,

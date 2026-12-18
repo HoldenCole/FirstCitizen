@@ -163,6 +163,13 @@ export const GIFTS = 10_000;
 export const GIFTS_EXPOSURE = 6;
 const withGifts = (s: GameState) => chanceIf(s, (c) => { c.spent += GIFTS; return () => { c.spent -= GIFTS; }; });
 
+/** how the scene at the ballot baskets opens (it turns with the year) */
+const BASKET_OPEN = [
+  'The afternoon wears on. You wait in the shade of the Villa Publica while the tablets are counted, and one of your guards at the baskets comes running:',
+  'The count drags on into the heat of the day. A guard you posted at the baskets pushes through the crowd to you, out of breath:',
+  'You are eating figs in the Villa Publica, pretending not to care how the count goes, when one of your guards finds you:',
+  'Halfway through the count a slave of yours comes back from the baskets with a face that tells you something is wrong before he speaks:',
+];
 const EV: Record<string, EventDef> = {
   // Under the emperors the consuls read out the candidates and the fathers voted; from Trajan's time by secret ballot
   // (Pliny, Letters 3.20, 4.25). Candidates still went round the houses of the consulars, and the Senate asked Trajan
@@ -191,9 +198,10 @@ const EV: Record<string, EventDef> = {
   // a basket found stuffed with tablets in one hand was a scandal, and a candidate who sat out the count at the Villa Publica
   // heard of it first.
   polling_baskets: {
+    // the opening turns with the year (text may roll no dice), so a man who stands year after year hears it told four ways
     id: 'polling_baskets', image: '🧺', title: () => 'At the Ballot Baskets',
     valid: (s) => !!s.player.candidacy && s.player.candidacy.year === s.year && !!liveRival(s),
-    text: (s) => `The afternoon wears on. You wait in the shade of the Villa Publica while the tablets are counted, and one of your guards at the baskets comes running: in the ${TRIBES[(Math.abs(s.year) + 3) % TRIBES.length]}, the basket holds more tablets than the century has voters, half of them in the same hand, and all for ${shortName(s.people[liveRival(s)!.id])}.`,
+    text: (s) => `${BASKET_OPEN[Math.abs(s.year) % BASKET_OPEN.length]} in the ${TRIBES[(Math.abs(s.year) + 3) % TRIBES.length]}, the basket holds more tablets than the century has voters, half of them in the same hand, and all for ${shortName(s.people[liveRival(s)!.id])}.`,
     options: [
       { label: 'Challenge the basket before the presiding consul.', hint: (s) => `Oratory check ${pct(challengeOdds(s))}: the false tablets are thrown out (your rival's support −${CHALLENGE}); otherwise the consul rules the count good, and you look a bad loser (dignitas −2)`,
         effect: (s) => {

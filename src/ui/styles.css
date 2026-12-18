@@ -735,3 +735,15 @@ kbd.key { display: inline-block; min-width: 1.3em; padding: 0 .35em; margin-righ
 .lex-entry cite { color: var(--ink-soft); font-size: 0.86em; }
 .lex-entry.learned dt { color: var(--ink-soft); }
 .lex-tick { color: var(--green); }
+
+/* the course of honours as a ribbon on the overview: held, held now, open this year, or the year he may stand */
+.cursus { display: flex; flex-wrap: wrap; margin: 2px 0 12px; }
+.cursus .step { flex: 1 1 0; min-width: 104px; padding: 6px 10px; border: 1px solid var(--line); border-left-width: 0; background: rgba(255, 255, 255, 0.22); }
+.cursus .step:first-child { border-left-width: 1px; border-radius: 4px 0 0 4px; }
+.cursus .step:nth-child(5) { border-radius: 0 4px 4px 0; }
+.cursus .step b { display: block; font-family: var(--head); font-size: 0.84rem; font-weight: 600; }
+.cursus .step span { display: block; font-size: 0.76rem; color: var(--ink-soft); line-height: 1.3; }
+.cursus .step.done { background: rgba(217, 180, 90, 0.2); }
+.cursus .step.now { background: rgba(217, 180, 90, 0.4); box-shadow: inset 0 0 0 1px var(--gold-2); }
+.cursus .step.open span { color: var(--green); font-weight: 600; }
+.cursus .rival { flex-basis: 100%; margin-top: 5px; font-size: 0.8rem; color: var(--ink-soft); }

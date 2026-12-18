@@ -74,7 +74,7 @@ function first(s: GameState, stance: 'for' | 'against'): string {
 const EV: Record<string, EventDef> = {
   sententia_first: {
     id: 'sententia_first',
-    image: 'senate',
+    image: '🏛',
     title: () => 'Rogatus sententiam',
     text: (s) => {
       const m = s.senate.motion;
@@ -110,7 +110,7 @@ const EV: Record<string, EventDef> = {
   },
   pedarius_walk: {
     id: 'pedarius_walk',
-    image: 'senate',
+    image: '🏛',
     title: () => 'The House divides',
     text: (s, c) => {
       const a = s.people[String(c.forId)];

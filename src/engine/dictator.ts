@@ -1,16 +1,16 @@
 // The emergency magistracies of the Republic: the dictator (six months of absolute command, named by a
 // consul on the Senate's advice), his master of the horse, and the interrex who holds elections when
-// the consulships fall vacant.
+// both consulships fall vacant (one empty seat is filled by the surviving consul's election of a suffect).
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { chance, clamp } from './rng';
-import { addOpinion, age, hasHeld, log, player, shortName, stat, yearLabel } from './util';
+import { addOpinion, addYears, age, hasHeld, log, player, shortName, stat, yearLabel } from './util';
 import { highestTitle } from './family';
 import { absMonth } from './courts';
 import { giveCommand } from './military';
 import { beginCivilWar } from './era';
-import { eligibility, runElection, winChance } from './elections';
+import { collegeBarred, eligibility, runElection, winChance } from './elections';
 import { figureOf } from '../data/contemporaries';
 import { contemporaries } from './contemporaries';
 import * as fx from './effects';
@@ -82,27 +82,41 @@ export function dictatorMonthly(s: GameState): void {
       else { const b = bestDictator(s); if (b) name(s, b, war?.id); }
     }
   }
-  // the consulships fall vacant: an interrex holds the election
-  if (s.month >= 1 && s.month <= 10 && s.month !== 6 && (s.magistrates.consul?.length ?? 0) < 2 && !s.pending.some((e) => e.eventId === 'interregnum')) {
+  // a consulship falls vacant: the surviving consul holds the election for a suffect colleague. Only when both seats are
+  // empty do the auspices return to the patrician senators, and an interrex holds it.
+  const seated = s.magistrates.consul?.length ?? 0;
+  if (s.month >= 1 && s.month <= 10 && s.month !== 6 && seated < 2 && !s.pending.some((e) => e.eventId === 'interregnum')) {
+    if (seated === 1) electSuffect(s, false);
     // a man outside the Senate only hears of it afterwards
-    if (pc.senator && !s.player.soldier) s.pending.push({ eventId: 'interregnum', ctx: {} });
+    else if (pc.senator && !s.player.soldier) s.pending.push({ eventId: 'interregnum', ctx: {} });
     else electSuffect(s, false);
   }
 }
 
+/** Fill the empty consulships for the rest of the year: the surviving consul presides over the election for one seat, an
+ *  interrex over the election for both. The poll is for this year's seats, so the laws and the fasti are counted against
+ *  this year: a man whom history gave next year's consulship waits for it, and no colleague comes from the same gens. */
 function electSuffect(s: GameState, withPlayer: boolean): string {
-  const have = s.magistrates.consul ?? [];
-  const res = runElection(s, 'consul', s.year, withPlayer);
-  const w = res.winners.find((id) => !have.includes(id) && !s.people[id].currentOffice) ?? res.ranking.map((r) => r.id).find((id) => !have.includes(id));
-  if (!w) return 'No candidate could be found.';
-  const p = s.people[w];
-  p.offices.push({ office: 'consul', year: s.year });
-  p.currentOffice = 'consul';
-  if (w !== s.playerId) p.dignitas += 60;
-  s.magistrates.consul = [...have, w];
-  log(s, `${shortName(p)} is elected suffect consul under an interrex.`, 'politics');
-  if (w === s.playerId) { s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(p)} was suffect consul.`); return fx.join('You are consul (suffect) for the rest of the year', fx.dignitas(s, 100)); }
-  return `${shortName(p)} is the new consul.`;
+  const have = [...(s.magistrates.consul ?? [])];
+  const chair = have.length === 1 ? s.people[have[0]] : undefined;
+  const year = addYears(s.year, -1);
+  const ranked = runElection(s, 'consul', year, withPlayer).ranking.map((r) => r.id);
+  const parts: string[] = [];
+  while (have.length < 2) {
+    const free = (id: string) => !have.includes(id) && !s.people[id].currentOffice;
+    const w = ranked.find((id) => free(id) && !collegeBarred(s, 'consul', year, id, have)) ?? ranked.find(free) ?? ranked.find((id) => !have.includes(id));
+    if (!w) break;
+    const p = s.people[w];
+    p.offices.push({ office: 'consul', year: s.year });
+    p.currentOffice = 'consul';
+    if (w !== s.playerId) p.dignitas += 60;
+    have.push(w);
+    s.magistrates.consul = [...have];
+    log(s, !chair ? `${shortName(p)} is elected suffect consul under an interrex.` : chair.id === s.playerId ? `You hold the election for your colleague: ${shortName(p)} is elected suffect consul.` : `${shortName(p)} is elected suffect consul at an election held by his colleague ${shortName(chair)}.`, 'politics');
+    if (w === s.playerId) { s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(p)} was suffect consul.`); parts.push(fx.join('You are consul (suffect) for the rest of the year', fx.dignitas(s, 100))); }
+    else parts.push(`${shortName(p)} is the new consul.`);
+  }
+  return parts.length ? fx.join(...parts) : 'No candidate could be found.';
 }
 
 const EV: Record<string, EventDef> = {
@@ -149,8 +163,9 @@ const EV: Record<string, EventDef> = {
   },
   interregnum: {
     id: 'interregnum', image: '🏛️', title: () => 'An Interregnum',
-    valid: (s) => republic(s) && (s.magistrates.consul?.length ?? 0) < 2,
-    text: (s) => `${(s.magistrates.consul?.length ?? 0) === 0 ? 'Both consulships are' : 'A consulship is'} vacant. By the ancient custom the auspices return to the patrician senators, who name an interrex for five days at a time until the centuries can elect a consul to finish the year.`,
+    // only with both seats empty: one empty seat is filled by the surviving consul's election (dictatorMonthly)
+    valid: (s) => republic(s) && (s.magistrates.consul?.length ?? 0) === 0,
+    text: () => 'Both consulships are vacant, and no consul is left to hold an election. By the ancient custom the auspices return to the patrician senators, who name an interrex for five days at a time until the centuries can elect two consuls to finish the year.',
     options: [
       { label: 'Serve as interrex and hold the election.', hint: () => 'Dignitas +15. Only for patrician senators',
         blocked: (s) => (!s.families[s.playerFamilyId].patrician || !player(s).senator ? 'Only a patrician senator can be interrex.' : !s.player.inRome ? 'You are not in Rome.' : null),

@@ -51,6 +51,7 @@ it('a broken pact with an army at your back can end in civil war', () => {
   giveCommand(s, 'consul', 'macedonia', { legions: 4, years: 3 });
   s.flags.pactStrain = 100;
   expect(until(s, 'pact_broken', 3)).toBeTruthy();
+  s.era = 'crisis'; // the march on Rome is open only in the Republic's crisis, as the Rubicon is
   answer(s, 'pact_broken', 2);
   expect(s.era).toBe('civil_war');
   expect(s.sflags.cwRebel).toBe(s.playerId);

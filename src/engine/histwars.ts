@@ -59,8 +59,10 @@ export function npcChapterOdds(s: GameState, war: War, ch: HistChapter): number 
 }
 
 /** Apply a chapter's outcome to the war and the Republic, and move the story on. Returns the news. */
-export function applyChapter(s: GameState, war: War, ch: HistChapter, good: boolean, general: string): string {
-  const news = (good ? ch.news[0] : ch.news[1]).replace(/\{gov\}/g, general);
+export function applyChapter(s: GameState, war: War, ch: HistChapter, good: boolean, general: string, npc = false): string {
+  // an NPC-led chapter with a known history tells it with history's names, not the governor's
+  const src = npc && ch.npcNews ? ch.npcNews : ch.news;
+  const news = (good ? src[0] : src[1]).replace(/\{gov\}/g, general);
   war.chapterAt = absMonth(s);
   if (war.hist) s.sflags[`hwc_${war.hist}_${ch.id}`] = good ? 'won' : 'lost';
   const deltas = ch.world?.[good ? 0 : 1];
@@ -113,7 +115,7 @@ export function histWarsMonthly(s: GameState): void {
     // the man history gave this battle, if he is alive and in the game; otherwise whoever governs the province
     const hg = (HIST_GENERALS[`${def.id}.${ch.id}`] ?? []).map((k) => Object.values(s.people).find((p) => p.alive && p.hist === k)).find(Boolean);
     const general = hg ? shortName(hg) : ch.npcGeneral ?? (gov ? shortName(gov) : 'the consul');
-    applyChapter(s, war, ch, good, general);
+    applyChapter(s, war, ch, good, general, true);
     const sol = s.player.soldier;
     if (sol && sol.province === war.province) {
       s.pending.push({ eventId: 'soldier_fight', ctx: { war: war.id, hw: def.id, ch: ch.id, good: good ? 1 : 0 } });

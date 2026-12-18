@@ -222,6 +222,8 @@ const VETERANS_OPEN: Opening[] = [
   { ok: (s) => s.flags.veteransLast === 3, text: () => 'The old soldiers you walked past last time are still in the Forum, and this time they block your way. "We gave Rome everything," their spokesman says, louder than before. "What does Rome give us?"' },
   { ok: (s) => imperialNames(s) && s.year >= 6, text: () => `Petitioners from a veterans' colony on the frontier have come all the way to Rome: their discharge bounties are years late, and the treasury clerks send them from office to office. ${GAVE}` },
   { text: () => `An old centurion with one arm stands at the foot of the Rostra every day, holding up his discharge for anyone who will read it. Today he catches your eye. ${GAVE}` },
+  { text: () => `Outside the temple of Saturn, where the treasury is kept, a line of old soldiers waits with petitions no clerk will take. One of them, a standard-bearer by his scars, knows your face. ${GAVE}` },
+  { text: () => `A veteran with a ruined knee sits every day at the corner of your street. Today he has brought his old comrades, and they stand in your way. ${GAVE}` },
 ];
 const LICTORS = ['consul', 'praetor', 'dictator'];
 const ASSASSIN_OPEN: Opening[] = [
@@ -248,6 +250,7 @@ const OMEN_OPEN: Opening[] = [
   { ok: (s) => !s.player.inRome && !player(s).exiled && !!s.player.command, text: () => 'A swarm of bees settles on the standards outside your tent. The soldiers will not go near them.' },
   { ok: (s) => !s.player.inRome && !player(s).exiled, text: () => 'Lightning strikes the roof of the house where you are lodging, far from Rome. By morning the whole town is whispering.' },
   { ok: (s) => !s.player.inRome && !player(s).exiled, text: () => 'An eagle drops a hare at your horse\'s feet on the road. Your escort saw it, and by nightfall the whole province will have heard.' },
+  { ok: (s) => !s.player.inRome && !player(s).exiled, text: () => 'A two-headed calf is born on the estate where you are lodging, and by evening the whole district has come to look at it, and at you.' },
   // in exile
   { ok: (s) => !!player(s).exiled, text: () => 'Lightning strikes the roof of the house you rent in exile. Your few slaves are sure the gods are speaking to you.' },
   { ok: (s) => !!player(s).exiled, text: () => 'An eagle settles on the roof of your house in exile and sits there all day, looking towards Italy.' },

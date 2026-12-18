@@ -78,7 +78,7 @@ export function playerArmyStrength(s: GameState): number {
  *  province, the allies' and the client kings' contingents. The more dangerous the man, the more of it the Senate gives
  *  its generals (it gave Pompey every coast of the sea against the pirates), so most of a rebel's strength above an
  *  ordinary consular army's is matched. Counted only in a war you lead against Rome. */
-export const republicLevy = (rebel: number): number => 55 + 0.75 * Math.max(0, rebel - 110);
+export const republicLevy = (rebel: number): number => 30 + 0.85 * Math.max(0, rebel - 110);
 
 /** Your chance to win a pitched battle against the Republic's armies with a given tactic (bonus, spread from TACTICS). */
 export function civilBattleOdds(s: GameState, bonus: number, spread: number): number {

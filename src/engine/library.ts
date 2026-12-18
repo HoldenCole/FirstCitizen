@@ -8,13 +8,22 @@ import { chance, pick } from './rng';
 import * as fx from './effects';
 import { age, player } from './util';
 
-const LOTS = [
-  { name: 'a Greek grammarian\'s working library: Homer with the scholia, Hesiod, the lyric poets', vols: 300, cost: 3000 },
-  { name: 'the Latin books of a dead senator: Ennius, Cato\'s Origins, the annalists, the speeches of the Gracchi', vols: 250, cost: 2500 },
-  { name: 'philosophy from Athens: Plato complete, the Stoics, and Epicurus in a fine Alexandrian hand', vols: 400, cost: 5000 },
-  { name: 'histories: Herodotus, Thucydides, Polybius, and Fabius Pictor in Greek', vols: 350, cost: 4000 },
-  { name: 'the library of a ruined eastern prince, shipped in cedar chests', vols: 900, cost: 12000 },
+/** The lots a dealer might bring, each with the first year it could be had (`from`, BC negative): the year its
+ *  latest book was written, or the year such books first came to Rome. A dealer offers only books already written. */
+export const LOTS = [
+  // Crates of Mallos taught Rome grammar in 168 BC, the year Aemilius Paullus brought the Macedonian kings' books home
+  { name: 'a Greek grammarian\'s working library: Homer with the scholia, Hesiod, the lyric poets', vols: 300, cost: 3000, from: -168 },
+  // Cato's Origins came out after his death in 149 BC; Gaius Gracchus's speeches were read after his death in 121
+  { name: 'the Latin books of a dead senator: Ennius, Cato\'s Origins, the annalists, the speeches of the Gracchi', vols: 250, cost: 2500, from: -120 },
+  // Chrysippus, the last of the great Stoics, died about 206 BC
+  { name: 'philosophy from Athens: Plato complete, the Stoics, and Epicurus in a fine Alexandrian hand', vols: 400, cost: 5000, from: -200 },
+  // Polybius wrote his Histories after the fall of Carthage and Corinth in 146 BC
+  { name: 'histories: Herodotus, Thucydides, Polybius, and Fabius Pictor in Greek', vols: 350, cost: 4000, from: -140 },
+  // the spoils of the eastern kings came to Rome after Pydna (168 BC)
+  { name: 'the library of a ruined eastern prince, shipped in cedar chests', vols: 900, cost: 12000, from: -168 },
 ];
+/** The lots already written by this year. */
+export const lotsFor = (s: GameState) => LOTS.filter((l) => l.from <= s.year);
 export const vols = (s: GameState) => s.flags.libraryVols ?? 0;
 const TIERS = [500, 1500, 3000];
 /** Add rolls; a stat point each time the collection crosses a tier. */
@@ -34,10 +43,11 @@ export function libraryMonthly(s: GameState): void {
   if (age(s, pc) >= 60 && vols(s) >= 800 && !s.flags.libraryGiven && !s.flags.libraryAsked && chance(s, 0.02)) { s.flags.libraryAsked = 1; s.pending.push({ eventId: 'library_bequest', ctx: {} }); return; }
   if (s.player.money < 0 && vols(s) >= 300 && (s.flags.librarySoldAt === undefined || s.stats.monthsPlayed - s.flags.librarySoldAt >= 36) && chance(s, 0.04)) { s.flags.librarySoldAt = s.stats.monthsPlayed; s.pending.push({ eventId: 'library_sale', ctx: {} }); return; }
   if (s.flags.libraryAt !== undefined && s.stats.monthsPlayed - s.flags.libraryAt < 30) return;
-  if (!chance(s, 0.025)) return;
+  const lots = lotsFor(s);
+  if (!lots.length || !chance(s, 0.025)) return;
   s.flags.libraryAt = s.stats.monthsPlayed;
-  const lot = pick(s, LOTS);
-  s.pending.push({ eventId: 'library_offer', ctx: { ...lot } });
+  const { name, vols: n, cost } = pick(s, lots);
+  s.pending.push({ eventId: 'library_offer', ctx: { name, vols: n, cost } });
 }
 
 const EV: Record<string, EventDef> = {

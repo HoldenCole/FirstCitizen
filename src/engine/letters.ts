@@ -14,6 +14,10 @@ const STAKE = 10_000;
 const TIP_ODDS = 0.6;
 const STATUES = 8_000;
 const KINDS = ['tip', 'gossip', 'statues', 'counsel'] as const;
+/** At most this many letters from the friend in one life, at least LETTER_GAP months apart (Atticus wrote often; a game
+ *  that showed every letter would show nothing else). The count is in flags `letterN_<player id>`. */
+export const LETTER_CAP = 8;
+export const LETTER_GAP = 48;
 /** What you did with his last letter, as he will ask about it. */
 /** The tips, the works of art and the books a friend abroad might send: one of each is chosen when the letter comes. */
 const TIPS = [
@@ -31,8 +35,11 @@ const BOOKS = (s: GameState) => [
   s.year >= 65 ? 'a copy of Seneca\'s letters to Lucilius he has had made for you, with the passages on anger marked' : 'a copy of Xenophon on the running of a household he has had made for you, with the passages on a quiet mind marked',
   s.year >= 400 ? 'a long letter on the Confessions of the bishop of Hippo, which he begs you to read slowly' : 'a long letter on how his grandfather grew old without growing bitter, which he begs you to read slowly',
 ];
-const tipOf = (c: Record<string, unknown>) => TIPS[Number(c.v ?? 0) % TIPS.length];
-const artOf = (c: Record<string, unknown>) => ARTS[Number(c.v ?? 0) % ARTS.length];
+/** The tip and the work of art a letter offers: the one named in its ctx when it was queued, else the one its number picks. */
+const tipOf = (c: Record<string, unknown>) => TIPS.find((t) => t.what === c.what) ?? TIPS[Number(c.v ?? 0) % TIPS.length];
+const artOf = (c: Record<string, unknown>) => ARTS.find((a) => a.what === c.what) ?? ARTS[Number(c.v ?? 0) % ARTS.length];
+/** The first choice of a letter, naming what he offers. */
+export const actLabel = (c: Record<string, unknown>): string => ({ tip: `Buy ${tipOf(c).what} on his advice (${STAKE.toLocaleString()} denarii).`, gossip: 'Use what he tells you.', statues: `Send for ${artOf(c).what} (${STATUES.toLocaleString()} denarii).`, counsel: 'Take his advice, and rest.' } as Record<string, string>)[String(c.kind)] ?? 'Act on his letter.';
 const ECHO: Record<string, (s: GameState) => string> = {
   tip_in: (s) => `He hopes the ${s.sflags.letterWhat ?? 'Egyptian grain'} did well by you.`,
   tip_out: (s) => `He forgives you for not trusting him on the ${s.sflags.letterWhat ?? 'Egyptian grain'}; it did well, he says, without saying how well.`,
@@ -56,9 +63,9 @@ const senator = (s: GameState): Person | undefined => {
 export function lettersMonthly(s: GameState): void {
   const pc = player(s);
   if (s.gameOver || age(s, pc) < 20 || pc.exiled || s.pending.length) return;
-  // a letter every year or so while the friendship is young, every two years once a dozen have come
+  // a letter every four or five years, and no more than LETTER_CAP in a life
   const n = s.flags[`letterN_${s.playerId}`] ?? 0;
-  if (s.stats.monthsPlayed - (s.flags.letterAt ?? -99) < (n < 12 ? 7 : 18) || !chance(s, 0.18)) return;
+  if (n >= LETTER_CAP || s.stats.monthsPlayed - (s.flags.letterAt ?? -999) < LETTER_GAP || !chance(s, 0.18)) return;
   s.flags.letterAt = s.stats.monthsPlayed;
   s.flags[`letterN_${s.playerId}`] = n + 1;
   correspondent(s);
@@ -68,6 +75,9 @@ export function lettersMonthly(s: GameState): void {
   const ctx: Record<string, string | number> = { kind, v: Math.floor(n / KINDS.length) + (s.flags.letterV ?? 0) };
   s.flags.letterV = (s.flags.letterV ?? 0) + 1;
   if (kind === 'gossip') { const p = senator(s); if (!p) return; ctx.pid = p.id; }
+  // the thing he offers, named once here so the letter, the choice and its outcome all speak of the same cargo or work
+  if (kind === 'tip') ctx.what = tipOf(ctx).what;
+  if (kind === 'statues') ctx.what = artOf(ctx).what;
   s.pending.push({ eventId: 'letter', ctx });
 }
 
@@ -90,7 +100,7 @@ const EV: Record<string, EventDef> = {
       return `${opens(s)}\n\n${body[String(c.kind)]}`;
     },
     options: [
-      { label: 'Act on his letter.', labelFn: (_s, c) => ({ tip: `Buy grain on his advice (${STAKE.toLocaleString()} denarii).`, gossip: 'Use what he tells you.', statues: `Send for the statues (${STATUES.toLocaleString()} denarii).`, counsel: 'Take his advice, and rest.' } as Record<string, string>)[String(c.kind)],
+      { label: 'Act on his letter.', labelFn: (_s, c) => actLabel(c),
         hint: (s, c) => { const p = s.people[String(c.pid)]; return ({ tip: `${pct(TIP_ODDS)} it doubles (+${STAKE.toLocaleString()}); otherwise you lose the stake`, gossip: p && p.opinion < 0 ? 'Influence +4: you are ready for his friends; his opinion −5 when he learns how' : `−5,000 denarii to his creditors; his opinion +25: his vote is yours`, statues: `−${STATUES.toLocaleString()} denarii; dignitas +3 for a cultured house`, counsel: 'Stress −10; you spend fewer hours on business (influence −1)' } as Record<string, string>)[String(c.kind)]; },
         blocked: (s, c) => (c.kind === 'tip' && s.player.money < STAKE ? 'You do not have the stake.' : c.kind === 'statues' && s.player.money < STATUES ? 'You cannot afford them.' : c.kind === 'gossip' && (s.people[String(c.pid)]?.opinion ?? 0) >= 0 && s.player.money < 5_000 ? 'You cannot pay his creditors.' : null),
         effect: (s, c) => {

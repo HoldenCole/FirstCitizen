@@ -280,7 +280,7 @@ export const OPENINGS: readonly Opening[] = [
   { ok: (s) => s.year >= -69,
     text: (s, c) => `${cap(found(c))}. Marcus Crassus, ${crassus(s)}, gave Hercules a tenth of everything he had, feasted the people at ten thousand tables and gave every citizen grain for three months, and was richer afterwards than before. That is the story the bankers tell, at any rate.` },
   { ok: (s) => (s.flags.decumaKept ?? 0) > 0, stake: true,
-    text: (_s, c) => `${cap(found(c))}. The last time Fortune was kind to you, you gave Hercules nothing, and the cattle market has not forgotten. The old men there tell the story of the Potitii, whose family kept the god's altar for generations until the censor Appius Claudius persuaded them to teach his rite to public slaves: within the year every grown man of the family was dead, thirty of them, and the name with them, and some years later Appius went blind.` },
+    text: (_s, c) => `${cap(found(c))}. The last time Fortune was kind to you, you gave Hercules nothing, and the cattle market has not forgotten. The old men there tell the story of the Potitii, whose family kept the god's altar for generations until Appius Claudius, in the year he held the census, persuaded them to teach his rite to public slaves: within the year every grown man of the family was dead, thirty of them, and the name with them, and some years later Appius went blind.` },
   { ok: (s) => (s.flags.decumaKept ?? 0) > 0, stake: true,
     text: (_s, c) => `${cap(found(c))}. In the cattle market the dealers nudge each other when your litter goes by: there is the man who kept back Hercules' tenth, and Fortune has been kind to him again. A god, they say, can wait for what he is owed.` },
   { ok: (s) => s.year >= 312 && christianStatus(s) >= 3,
