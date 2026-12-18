@@ -486,6 +486,8 @@ export const ACTIONS: ActionDef[] = [
     run: (s, lvl) => {
       const l = Number(lvl);
       fx.money(s, -gamesCost(l));
+      // the day may go wrong (engine/games.ts stages it): panthers that never came, or a crowd that wants mercy
+      if (!s.pending.some((e) => e.eventId === 'games_hitch') && chance(s, 0.4)) s.pending.push({ eventId: 'games_hitch', ctx: { hitch: pick(s, ['panthers', 'crowd']), kind: 'munus', cost: gamesCost(l) } });
       const aedile = player(s).currentOffice === 'aedile';
       const pop = [7, 15, 26][l] * (aedile ? 1.5 : 1);
       const dig = [3, 8, 18][l] * (aedile ? 1.5 : 1);

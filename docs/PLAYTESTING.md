@@ -2509,3 +2509,13 @@ Consultant review 9's Amicus Caesaris. Under the Principate, once Caesar takes y
 - **A new reign:** when Caesar dies, his successor counts the old friends. Retire gracefully, court him with a gift (odds shown), or stand on the old friendship.
 - **Tests:** tests/amicus.test.ts (3). The full non-sim suite passes, 263/263.
 
+## Round 135: the games you give (Money, Religion)
+Consultant review 9's "games in three beats". Paying for games (the aedile's Ludi, 60% of the time; a private munus, 40%) can now bring a hitch on the day:
+- **A flaw in the rite (Ludi only):** the flute-player stops mid-prayer. You can:
+  - hold the games again in full (half the cost; pietas +4, popularity +3);
+  - repeat only the procession (a tenth of the cost; pietas −1);
+  - go on regardless (pietas −5, and a 30% chance of a sign against your house).
+- **The panthers have not come:** pay the dealer at Ostia (30% of the cost), write to a senator abroad who likes you (he sends them and you owe him, gratia), or show bears (popularity −4, dignitas −2).
+- **The crowd demands mercy:** pay 5,000 for the gladiator's freedom (popularity +5), or let the fight go on (dignitas +2, popularity −4).
+- **Tests:** tests/games.test.ts (3).
+

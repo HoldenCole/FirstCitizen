@@ -11,6 +11,7 @@ import { giveCommand, provinceLabel, swapChance } from './military';
 import { joinStaff } from './provinces';
 import { npcGovernors } from './provstate';
 import * as fx from './effects';
+import { maybeHitch } from './games';
 
 /** A fellow holder of the office the player held last year (or holds now). */
 function colleagueOf(s: GameState, office: string): Person | undefined {
@@ -72,6 +73,7 @@ ACTIONS.push(
       s.flags.gamesScale = fresh ? Math.round(3 * k) : Math.max(s.flags.gamesScale ?? 0, Math.round(3 * k));
       s.flags.gamesYear = s.year;
       s.world.plebUnrest = clamp(s.world.plebUnrest - 2 * k, 0, 100);
+      maybeHitch(s, 'ludi', v);
       return `${fx.money(s, -v)}. ${v >= 400_000 ? 'Rome has never seen the like.' : v >= 120_000 ? 'The crowds will talk of nothing else for a month.' : 'Decent games. Nobody complains.'} ${fx.join(fx.popularity(s, Math.round(5 * k)), fx.dignitas(s, Math.round(4 * k)))}. The people will remember at the polls (election score +${Math.round(Math.min(10, 3 * k))} for six years).`;
     },
   },

@@ -41,6 +41,7 @@ import './hostage';
 import './captatio';
 import './officia';
 import './amicusCaesaris';
+import './games';
 import './embassy';
 import './friendRace';
 import './civilwar';
