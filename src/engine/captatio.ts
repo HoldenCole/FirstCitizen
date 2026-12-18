@@ -9,6 +9,7 @@ import { addOpinion, addRelation, age, gentes, log, player, shortName, stat } fr
 import { rivals, remember } from './rivalState';
 import { freshName } from './acquaintances';
 import * as fx from './effects';
+import { caduca, caducaHint } from './iusLiberorum';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 export const GIFT = 3_000;
@@ -62,7 +63,7 @@ const EV: Record<string, EventDef> = {
     id: 'captatio_offer', image: '📜', title: () => 'An Old Man Without Heirs',
     text: (s, c) => `${String(c.old)} is old and rich, with no son and no nephew, and a cough the doctors shake their heads at. His fortune is said to be ${Number(c.sum).toLocaleString()} denarii. Every morning his atrium is full of men who have suddenly discovered his genius for verse.${c.rival ? ` The ${gentes(s.families[String(c.rival)]?.nomen ?? '')} are among them.` : ''}`,
     options: [
-      { label: 'Join the hunt: gifts, visits, praise of his verses.', hint: (s, c) => `−${GIFT.toLocaleString()} denarii now; when the will is read${c.pid ? ' (when he dies)' : ' (6–24 months)'}, ${pct(willOdds(s, !!c.rival))} you are the heir to start with; visits raise it; named heir, you take ${Number(c.sum).toLocaleString()} denarii, otherwise a token. Dignitas −1 for the chase`,
+      { label: 'Join the hunt: gifts, visits, praise of his verses.', hint: (s, c) => `−${GIFT.toLocaleString()} denarii now; when the will is read${c.pid ? ' (when he dies)' : ' (6–24 months)'}, ${pct(willOdds(s, !!c.rival))} you are the heir to start with; visits raise it; named heir, you take ${Number(c.sum).toLocaleString()} denarii${caducaHint(s)}, otherwise a token. Dignitas −1 for the chase`,
         blocked: (s) => (s.player.money < GIFT ? `You need ${GIFT.toLocaleString()} denarii for the gifts` : null),
         effect: (s, c) => {
           s.sflags.captatioOf = String(c.old); s.flags.captatioSum = Number(c.sum); s.flags.captatioOdds = willOdds(s, !!c.rival);
@@ -77,14 +78,15 @@ const EV: Record<string, EventDef> = {
     id: 'captatio_will', image: '⚱️', title: () => 'The Will Is Read',
     text: (_s, c) => `${String(c.old)} is dead, and his will is opened before the witnesses who sealed it. The atrium is full of men in mourning who did not know him two years ago.`,
     options: [
-      { label: 'Listen for your name.', hint: (_s, c) => `${pct(Number(c.odds ?? 0.3))} you are the heir (+${Number(c.sum).toLocaleString()} denarii); otherwise a token of 1,000 and the Forum laughs at a hunter who came away with a spoon (dignitas −2)`,
+      { label: 'Listen for your name.', hint: (s, c) => `${pct(Number(c.odds ?? 0.3))} you are the heir (+${caduca(s, Number(c.sum)).kept.toLocaleString()} denarii${caducaHint(s)}); otherwise a token of 1,000 and the Forum laughs at a hunter who came away with a spoon (dignitas −2)`,
         effect: (s, c) => {
           const rf = c.rival ? s.families[String(c.rival)] : undefined;
           if (chance(s, Number(c.odds ?? 0.3))) {
             if (rf) remember(s, rf.id, 'You took the legacy they hunted', 'insult');
             const of = c.pid ? s.families[s.people[String(c.pid)]?.familyId ?? ''] : undefined;
             if (of) of.wealth = Math.max(0, of.wealth - Number(c.sum));
-            return fx.join('"Let my heir be..." and the name is yours. The other hunters leave without speaking', fx.money(s, Number(c.sum)), rf ? `the ${gentes(rf.nomen)} will not forget it` : '');
+            const cd = caduca(s, Number(c.sum));
+            return fx.join('"Let my heir be..." and the name is yours. The other hunters leave without speaking', fx.money(s, cd.kept), cd.note, rf ? `the ${gentes(rf.nomen)} will not forget it` : '');
           }
           return fx.join(rf ? `The heir is a ${gentes(rf.nomen).replace(/s$/, '')}. You are left a silver spoon and a line of verse` : 'The heir is a freedman who nursed him. You are left a silver spoon and a line of verse', fx.money(s, 1_000), fx.dignitas(s, -2));
         } },

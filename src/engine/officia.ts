@@ -10,6 +10,7 @@ import { addOpinion, addRelation, age, log, player, shortName } from './util';
 import { addBond, bonds, bondsWith, breach, repay } from './bonds';
 import { rel } from './religionState';
 import * as fx from './effects';
+import { caduca, caducaHint } from './iusLiberorum';
 
 /** Months before a debt can be called in, the gap between calls, and the monthly chance once one is ripe. */
 export const RIPE = 12, GAP = 12, CALL = 0.05;
@@ -152,7 +153,7 @@ const EV: Record<string, EventDef> = {
     id: 'amici_will', image: '📜', title: (s, c) => `The Will of ${shortName(him(s, c))}`,
     text: (s, c) => `${shortName(him(s, c))}, your sworn friend, is dead, and his will is read before the seven witnesses. After the heirs come the friends, in the order he valued them, and your name is among the first: ${Number(c.sum).toLocaleString()} denarii "to my friend, who kept faith." Rome reads wills the way it reads election results.`,
     options: [
-      { label: 'Accept it, and wear mourning for him.', hint: (_s, c) => `+${Number(c.sum).toLocaleString()} denarii; dignitas +1, for a man remembered in a friend's will`, effect: (s, c) => { const f = s.families[him(s, c)?.familyId ?? '']; if (f) f.wealth = Math.max(0, f.wealth - Number(c.sum)); return fx.join('You take the legacy, and the dark toga, and Rome counts the one as honour as surely as the other', fx.money(s, Number(c.sum)), fx.dignitas(s, 1)); } },
+      { label: 'Accept it, and wear mourning for him.', hint: (s, c) => `+${caduca(s, Number(c.sum)).kept.toLocaleString()} denarii${caducaHint(s)}; dignitas +1, for a man remembered in a friend's will`, effect: (s, c) => { const f = s.families[him(s, c)?.familyId ?? '']; if (f) f.wealth = Math.max(0, f.wealth - Number(c.sum)); const cd = caduca(s, Number(c.sum)); return fx.join('You take the legacy, and the dark toga, and Rome counts the one as honour as surely as the other', fx.money(s, cd.kept), cd.note, fx.dignitas(s, 1)); } },
       { label: 'Give it back to his sons.', hint: (s, c) => `Dignitas +3; his house +20${s.people[String(c.son)] ? `; his son's opinion +25, and he owes you (beneficium)` : ''}`,
         effect: (s, c) => { const p = him(s, c); const son = s.people[String(c.son)]; addRelation(s, p.familyId, 20); if (son?.alive) { addOpinion(son, 25, 'You gave back his father\'s legacy'); addBond(s, 'beneficium', son.id, 'you gave back his father\'s legacy'); }
           return fx.join('You return the legacy to the family, with a letter that is read aloud in their atrium', fx.dignitas(s, 3), 'his house +20', son?.alive ? `${shortName(son)} +25, and he owes you (beneficium)` : ''); } },
