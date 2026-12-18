@@ -5,6 +5,7 @@ import { promotionBlock, SOLDIER_RANKS } from '../engine/soldier';
 import { ProvincePanel } from './province';
 import { MOVED_ACTIONS } from '../engine/decisions';
 import { ImperialService, CourtPanel, FamePanel } from './imperial';
+import { Threads } from './threads';
 import { ACHIEVEMENTS } from '../engine/achievements';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { Popover } from './floating';
@@ -86,6 +87,7 @@ export function Overview({ s }: { s: GameState }) {
           </div>
         </div>
       </Section>
+      <Threads s={s} />
       <div class="grid2">
         {goalsCard('desktop-only')}
         <div class="card">
