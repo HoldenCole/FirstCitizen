@@ -77,6 +77,7 @@ import './lastCase';
 import './compitalia';
 import './seaLoan';
 import './spolia';
+import './walls';
 import './imagines';
 import './embassy';
 import './friendRace';
