@@ -11,6 +11,7 @@ import { absMonth } from './courts';
 import { nemesis } from './houses';
 import { pax, pietas } from './religion';
 import { killPerson } from './family';
+import { addBond } from './bonds';
 import * as fx from './effects';
 
 const daughters = (s: GameState, fam = playerFamilyMembers(s)) => fam.filter((p) => p.gender === 'f' && p.fatherId === s.playerId && p.alive);
@@ -70,6 +71,18 @@ export function householdMonthly(s: GameState): void {
 const sv = (s: GameState, c: Record<string, unknown>) => household(s).find((x) => x.id === c.id);
 const kin = (s: GameState, c: Record<string, unknown>) => s.people[String(c.id)];
 
+/** The great man a son is placed with: the best speaker, or the best soldier, among the consulars outside your house. */
+function mentor(s: GameState, k: 'oratory' | 'martial'): Person | undefined {
+  return Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && age(s, p) <= 70 && p.offices.some((o) => o.office === 'consul' || o.office === 'praetor'))
+    .sort((a, b) => stat(b, k) - stat(a, k))[0];
+}
+/** Placing a son makes a debt to the great man, and a bond between him and the boy. */
+function placed(s: GameState, m: Person | undefined, son: Person): string {
+  if (!m) return '';
+  addBond(s, 'gratia', m.id, `he took your son ${son.praenomen} into his following`);
+  addOpinion(m, 5, 'You placed your son with him');
+  return `you owe ${shortName(m)} (gratia)`;
+}
 const EV: Record<string, EventDef> = {
   vestal_lot: {
     id: 'vestal_lot', image: '🔥', title: () => 'The Lot of Vesta',
@@ -171,8 +184,12 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => !!kin(s, c)?.alive,
     text: (s, c) => `At the Liberalia in March, ${fullName(kin(s, c))} puts on the plain white toga of a man, and you lead him to the Forum with your clients and enrol him in his tribe. Now his real education begins. A Roman learns by following a great man for a year.`,
     options: [
-      { label: 'Apprentice him to the greatest advocate in Rome (tirocinium fori).', hint: () => 'Oratory +2, learning +1', effect: (s, c) => { const k = kin(s, c); k.stats.oratory += 2; k.stats.learning += 1; return `${k.praenomen} follows the advocate to every trial and every meeting of the Senate. Oratory +2, learning +1.`; } },
-      { label: 'Send him to a general\'s staff, to learn war as his tent-companion.', hint: () => 'Martial +2, stewardship +1', effect: (s, c) => { const k = kin(s, c); k.stats.martial += 2; k.stats.stewardship += 1; return `${k.praenomen} rides with the general and comes home brown and hard. Martial +2, stewardship +1.`; } },
+      { label: 'Apprentice him to the greatest advocate in Rome (tirocinium fori).', labelFn: (s) => { const m = mentor(s, 'oratory'); return m ? `Apprentice him to ${shortName(m)}, the greatest advocate in Rome (tirocinium fori).` : 'Apprentice him to the greatest advocate in Rome (tirocinium fori).'; },
+        hint: (s) => `Oratory +2, learning +1${mentor(s, 'oratory') ? `; ${shortName(mentor(s, 'oratory')!)} takes him into his following (his opinion +5), and you owe him (gratia)` : ''}`,
+        effect: (s, c) => { const k = kin(s, c); k.stats.oratory += 2; k.stats.learning += 1; const m = mentor(s, 'oratory'); const owe = placed(s, m, k); return fx.join(`${k.praenomen} follows ${m ? shortName(m) : 'the advocate'} to every trial and every meeting of the Senate. Oratory +2, learning +1`, owe); } },
+      { label: 'Send him to a general\'s staff, to learn war as his tent-companion.', labelFn: (s) => { const m = mentor(s, 'martial'); return m ? `Send him to ${shortName(m)}'s staff, to learn war as his tent-companion (contubernium).` : 'Send him to a general\'s staff, to learn war as his tent-companion.'; },
+        hint: (s) => `Martial +2, stewardship +1${mentor(s, 'martial') ? `; you owe ${shortName(mentor(s, 'martial')!)} (gratia)` : ''}`,
+        effect: (s, c) => { const k = kin(s, c); k.stats.martial += 2; k.stats.stewardship += 1; const m = mentor(s, 'martial'); const owe = placed(s, m, k); return fx.join(`${k.praenomen} rides with ${m ? shortName(m) : 'the general'} and comes home brown and hard. Martial +2, stewardship +1`, owe); } },
       { label: 'Send him to study in Athens and Rhodes.', hint: (s) => `Learning +2, oratory +2. Costs 6,000${s.player.money < 6000 ? ' (you cannot afford it)' : ''}`, blocked: (s) => (s.player.money < 6000 ? 'You cannot afford it.' : null),
         effect: (s, c) => {
           const k = kin(s, c); k.stats.learning += 2; k.stats.oratory += 2;
