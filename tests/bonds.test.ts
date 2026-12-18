@@ -1,0 +1,44 @@
+import { it, expect } from 'vitest';
+import '../src/engine/game';
+import { createNewGame } from '../src/engine/newgame';
+import { addBond, bonded, breach, repay, BREACH } from '../src/engine/bonds';
+import { scheduleTrial } from '../src/engine/courts';
+import { candidateScore } from '../src/engine/elections';
+
+function setup() {
+  const s = createNewGame({ praenomen: 'Marcus', nomen: 'Tullius', background: 'nobilis', seed: 24, scenario: 'social' });
+  const men = Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && p.familyId !== s.playerFamilyId);
+  return { s, a: men[0], b: men[1] };
+}
+
+it('breaking faith costs with the man, his house, and every other man bound to you', () => {
+  const { s, a, b } = setup();
+  addBond(s, 'amicitia', a.id, 'test');
+  addBond(s, 'fides', b.id, 'test');
+  const oa = a.opinion, ob = b.opinion, rel = s.families[a.familyId].relation;
+  const txt = breach(s, a.id, 'a test');
+  expect(txt).toContain('broken');
+  expect(a.opinion).toBe(Math.max(-100, oa + BREACH.opinion));
+  expect(b.opinion).toBe(ob + BREACH.others);
+  expect(s.families[a.familyId].relation).toBeLessThan(rel);
+  expect(bonded(s, a.id)).toBe(false);
+  expect(breach(s, a.id, 'again')).toBe('');
+});
+
+it('prosecuting a sworn friend breaks faith; gratia can be repaid', () => {
+  const { s, a, b } = setup();
+  addBond(s, 'amicitia', a.id, 'test');
+  scheduleTrial(s, { charge: 'repetundae', prosecutorId: s.playerId, defendantId: a.id, playerRole: 'prosecutor', strength: 50 });
+  expect(bonded(s, a.id)).toBe(false);
+  addBond(s, 'gratia', b.id, 'test');
+  expect(repay(s, b.id)).toContain('repaid');
+  expect(bonded(s, b.id)).toBe(false);
+});
+
+it('sworn friends canvass at elections', () => {
+  const { s, a } = setup();
+  s.player.candidacy = { office: 'quaestor', year: s.year, effort: 0, spent: 0, endorsements: [] };
+  addBond(s, 'amicitia', a.id, 'test');
+  const part = candidateScore(s, s.people[s.playerId], 'quaestor').parts.find((p) => p[0].includes('sworn friends'));
+  expect(part?.[1]).toBe(2);
+});

@@ -9,6 +9,7 @@ import { factionName } from '../engine/senate';
 import { OFFICES } from '../data/offices';
 import { age, fullName, gentes, opinionBreakdown, player, shortName, signed, stat, STAT_KEYS, STAT_NAMES } from '../engine/util';
 import { friendsOf, guardianOf } from '../engine/childState';
+import { BOND_NAME } from '../engine/bonds';
 import { rivals } from '../engine/rivalState';
 import { FACTION_COLOR } from './curia';
 import { Bar, Modal, Portrait, Traits, oddsClass, pct } from './common';
@@ -47,6 +48,7 @@ function context(s: GameState, p: Person): string[] {
   if (guardianOf(s)?.id === p.id) out.push('Your guardian');
   if (s.player.favours.some((f) => f.personId === p.id && f.dir === 'due')) out.push('He owes you a favour');
   if (s.player.favours.some((f) => f.personId === p.id && f.dir === 'owed')) out.push('You owe him a favour');
+  for (const b of (s.player.bonds ?? []).filter((x) => x.pid === p.id)) out.push(b.broken !== undefined ? `${BOND_NAME[b.kind]}, broken: ${b.why}` : `${BOND_NAME[b.kind]}: ${b.why}`);
   return out;
 }
 

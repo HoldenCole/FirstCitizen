@@ -2147,3 +2147,29 @@ Rome sent its elders to tell kings what the Senate wanted (src/engine/embassy.ts
   - The trial eve stays first, because it is tied to the trial date.
 - **Frequency probe** (same seeds, 270 game-years): the total is unchanged at 13.2 events a year. The late modules gain a little (e.g. rival_invective 0.067, aemulus 0.06 across its three events, elder_embassy 0.011). The rest of their rarity is their own gap and chance, by design.
 - A full event director (weighting open threads and each segment's silence) is still to come.
+
+## Round 94: the web of obligation (bonds ledger, review 6 step #1)
+The review's biggest structural point was that bonds are scored once and then forgotten. Now they are objects: `s.player.bonds` holds typed bonds with real people (src/engine/bonds.ts). It is a state module with no events, so core modules can import it.
+- **Kinds:**
+  - *amicitia*: sworn friendship.
+  - *gratia*: a service you owe.
+  - *fides*: your word or protection.
+- **Made by:**
+  - swearing friendship with your aemulus (amicitia);
+  - keeping the boyhood oath in a friend's ruin (amicitia);
+  - taking a boyhood friend onto your staff (fides);
+  - accepting a man who stands by you at trial (gratia).
+- **Honoured by:**
+  - Sworn friends canvass at elections (+2 each, at most +4).
+  - A sworn friend or a man under your fides is the first to stand by you at your trial.
+  - Acquitting, on the jury, a man you owe repays the gratia (his opinion +5).
+- **Broken by** (each a named breach):
+  - voting to condemn or denouncing a bonded man on the jury;
+  - prosecuting him (the prosecution picker warns you);
+  - savaging his motion with invective in the Senate.
+- **What a breach costs:**
+  - his opinion −25, his house −15, dignitas −4;
+  - every other man bound to you −5 ("You broke faith with X");
+  - a log line.
+- **Display:** a man's page shows the bond, or "broken: …". The jury hints warn before a vote breaks faith.
+- `broken` holds months played, so 0 is a valid value; every check uses `=== undefined`, and the test caught this.
