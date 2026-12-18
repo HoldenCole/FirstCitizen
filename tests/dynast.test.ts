@@ -1,0 +1,26 @@
+import { it, expect } from 'vitest';
+import '../src/engine/game';
+import { createNewGame } from '../src/engine/newgame';
+import { EVENTS } from '../src/engine/events';
+import { dynastMonthly } from '../src/engine/dynast';
+import { dynastPart, ledger, myDynast } from '../src/engine/dynastState';
+
+it('the great man offers friendship, calls in favours, and canvasses by the ledger', () => {
+  const s = createNewGame({ praenomen: 'Gaius', nomen: 'Plinius', background: 'nobilis', seed: 326, scenario: 'social' });
+  s.pending = []; s.player.money = 50_000;
+  const g = Object.values(s.people).find((p) => p.alive && p.hist && p.familyId !== s.playerFamilyId)!;
+  g.hist = 'caesar'; s.year = -55; s.people[s.playerId].birthYear = -90;
+  for (let k = 0; k < 3000 && !s.pending.length; k++) dynastMonthly(s);
+  expect(s.pending[0]?.eventId).toBe('dynast_offer');
+  EVENTS.dynast_offer.options[0].effect(s, s.pending[0].ctx); s.pending = [];
+  expect(myDynast(s)?.id).toBe(g.id);
+  expect(dynastPart(s)?.[1]).toBe(2);
+  EVENTS.dynast_call.options[0].effect(s, { key: 'loan' });
+  EVENTS.dynast_call.options[0].effect(s, { key: 'law' });
+  expect(ledger(s)).toBe(2);
+  expect(dynastPart(s)?.[1]).toBe(4);
+  for (let i = 0; i < 3; i++) EVENTS.dynast_call.options[1].effect(s, { key: 'law' });
+  expect(dynastPart(s)?.[1]).toBe(-2);
+  EVENTS.dynast_call.options[2].effect(s, { key: 'law' });
+  expect(myDynast(s)).toBeUndefined();
+});
