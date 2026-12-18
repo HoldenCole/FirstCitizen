@@ -18,7 +18,7 @@ How the cycle works:
 | 6 | Family and dynasty | 4.8 | 5.8 | R51: disinheritance and contested wills, legacies, the funeral as a choice, bought adoption; R58: children's own wills in love and marriage |
 | 7 | Rivals, houses and people | 5.3 | 5.9 | R52: temperaments, terms offered mid-plan, grievances spoken back, peace by marriage; R56: the dinner party as a scene |
 | 8 | War, command and provinces | 4.8 | 6.0 | R46: battles in three scenes, seeking a war, campaigns of seasons |
-| 9 | Money | 4.2 | 5.5 | R47: household style, loans, ventures, estates, market |
+| 9 | Money | 4.2 | 6.0 | R47: household style, loans, ventures, estates, market; R63: creditors as people, liens, surety at the gate |
 | 10 | Religion and festivals | 5.0 | 6.0 | R53: false omens remembered and tried as sacrilege; blaming rivals for prodigies; R62: the race for Pontifex Maximus, the calendar as a weapon, the reform |
 | 11 | History and story arcs | 7.7 | 7.7 | |
 | 12 | Endgame (Princeps, late life) | 4.2 | 5.7 | R48: a Princeps is spared private troubles; R50: the court as people, deification or damnatio; R57: pupils and arbitration for the old consular |

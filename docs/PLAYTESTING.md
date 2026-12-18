@@ -1781,3 +1781,21 @@ The winner holds it for life, alongside any other office, and gains the pax bonu
 Each political use drifts the calendar a month (pax −2). At 3 months of drift comes the calendar reform: Sosigenes, the 445-day year, dignitas +40, prestige +10, pax +10.
 
 **Checks:** tests/pontifex.test.ts.
+
+## Round 63: creditors as people
+
+The consultant's money round (engine/creditors.ts). **Borrow from a Great Man:** choose one of the four richest senators who don't dislike you, and an amount (50k / 150k / 400k, as his house's wealth allows). A third more falls due in three years. At most three such debts at a time.
+
+When a debt falls due, the creditor's freedman brings the tablets. You can:
+- pay
+- repay in votes: his kin get +12 at consular elections for 2 years, influence −8
+- ask for three more years (another third, his opinion −15)
+
+**At the gate.** Leaving for a province while owing a living creditor 100k or more brings his agents to the gate. You can:
+- find a friend (opinion 40+) to stand surety, as Crassus did for Caesar: the debt passes to him
+- pay what you can
+- flee by night: he sues you when you come home
+
+The Estates panel lists what you owe, to whom, and when it falls due.
+
+**Checks:** tests/creditors.test.ts (2).

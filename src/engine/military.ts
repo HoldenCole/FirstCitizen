@@ -159,6 +159,9 @@ export function giveCommand(s: GameState, rank: 'praetor' | 'consul', provId: st
   };
   for (const p of staff) addOpinion(p, 8, 'You took him onto your staff');
   s.player.inRome = false;
+  // a great creditor may stop you at the gate (engine/creditors.ts; inline to avoid an import cycle)
+  const bigDebt = (s.player.debts ?? []).filter((d) => s.people[d.personId]?.alive && d.amount >= 100_000).sort((a, b) => b.amount - a.amount)[0];
+  if (bigDebt && !s.pending.some((e) => e.eventId === 'debt_gate')) s.pending.push({ eventId: 'debt_gate', ctx: { pid: bigDebt.personId } });
   // a governor holds no other post at the same time
   if (s.player.post) { (s.player.postsHeld ??= []).push(s.player.post.id); delete s.player.post; }
   provState(s, provId).governed.push(s.year);

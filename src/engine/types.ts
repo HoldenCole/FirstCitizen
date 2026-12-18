@@ -508,6 +508,8 @@ export interface PlayerState {
   ventures?: Venture[];
   /** money lent to named senators (engine/fortune.ts): a debtor votes with you, and a called loan can ruin him */
   loans?: { personId: string; amount: number; year: number }[];
+  /** what you owe to great men (engine/creditors.ts): due is an absolute month */
+  debts?: { personId: string; amount: number; due: number }[];
   /** how the house lives (engine/fortune.ts): below your rank costs dignitas, splendour buys it */
   style?: 'frugal' | 'fitting' | 'splendid';
   /** courses finished (data/schools.ts) */
