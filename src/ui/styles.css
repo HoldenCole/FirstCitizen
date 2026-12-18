@@ -588,3 +588,8 @@ body:has(.fpop) .tutorial { display: none; }
 .cast-member .portrait { width: 64px; height: 64px; font-size: 1.3rem; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); }
 .cast-name { font-family: var(--head); font-size: 0.8rem; letter-spacing: 0.04em; text-align: center; }
 .cast-name span { display: block; font-family: inherit; font-size: 0.7rem; opacity: 0.6; }
+
+/* keyboard shortcuts shown on buttons */
+kbd.key { display: inline-block; min-width: 1.3em; padding: 0 .35em; margin-right: .5em; border: 1px solid currentColor; border-radius: 3px; font: 600 .72em/1.5 ui-monospace, monospace; opacity: .55; text-align: center; vertical-align: .1em; }
+.end-btn kbd.key { margin: 0 0 0 .6em; }
+.btn:disabled kbd.key { opacity: .25; }

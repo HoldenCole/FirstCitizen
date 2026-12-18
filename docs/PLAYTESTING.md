@@ -2601,3 +2601,6 @@ Review 10's next rounds:
 
 UX: keyboard play, and clickable Threads.
 
+## Round 141: keyboard play (Presentation)
+Consultant review 10's first UX fix. Number keys 1–9 choose among an event's visible options, and each option shows its key. Enter dismisses a result window, and otherwise ends the month: with actions unused it arms the button first, then ends the month on a second Enter, as a click does. Keys typed into a text field, or with Ctrl, Alt or Cmd, are ignored. I checked this in Chromium on the built page: 1 resolved the salutation, Enter closed the result, and Enter moved the game from Ianuarius to Februarius.
+
