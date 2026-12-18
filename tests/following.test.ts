@@ -45,3 +45,15 @@ it('followers may stay with a grown heir', async () => {
   inheritFollowing(s, () => 0);
   expect(followers(s).length).toBe(0);
 });
+
+it('a follower rides out as your legate', async () => {
+  const { addFollower } = await import('../src/engine/followingState');
+  const { giveCommand } = await import('../src/engine/military');
+  const { PROVINCES } = await import('../src/data/world');
+  const s = createNewGame({ praenomen: 'Gaius', nomen: 'Plinius', background: 'nobilis', seed: 337, scenario: 'social' });
+  const y = Object.values(s.people).find((p) => p.alive && !p.hist && p.gender === 'm' && p.familyId !== s.playerFamilyId && !p.currentOffice)!;
+  y.exiled = false; y.birthYear = s.year - 35; y.stats.martial = 20; s.families[y.familyId].relation = 0;
+  addFollower(s, y);
+  giveCommand(s, 'consul', Object.keys(PROVINCES)[0]);
+  expect(s.player.command!.staff).toContain(y.id);
+});
