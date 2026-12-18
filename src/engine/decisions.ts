@@ -20,6 +20,7 @@ import * as fx from './effects';
 import { civilBattleOdds, civilWarOdds } from './era';
 import { TACTICS } from './military';
 import { isWard } from './childState';
+import { tribeFavor, tribus } from './tribus';
 
 export type DecisionGroup = 'major' | 'personal' | 'regular';
 
@@ -232,6 +233,8 @@ const WILL_OPTIONS = (s: GameState) => {
   for (const f of friends) opts.push({ value: `legacy:${f.id}`, label: `A legacy to ${shortName(f)}`, detail: `${size.toLocaleString()} denarii at your death. His opinion +10 now; at your death his house thinks better of yours (+10).` });
   opts.push({ value: 'people', label: 'A legacy to the Roman people', detail: '15% of your estate to every citizen at your death; your heir starts with popularity +15.', disabled: s.flags.will_people ? 'Already in your will.' : undefined });
   if (s.player.household?.some((x) => !x.freed)) opts.push({ value: 'freedom', label: 'Free your household at your death', detail: 'Your slaves go free and become clients of the house (+3 clients each).', disabled: s.flags.will_freedom ? 'Already in your will.' : undefined });
+  if (!s.flags.peregrinus && s.year < 14) opts.push({ value: 'tribe', label: `A legacy to your tribe, the ${tribus(s)}`, detail: "Tribe's goodwill +1 now (" + tribeFavor(s) + '/10); at your death 5% of your estate goes to your tribesmen, and your heir gets goodwill +3 more.', disabled: s.flags.will_tribe ? 'Already in your will.' : undefined });
+  if (s.sflags.hospes) opts.push({ value: 'hospes', label: `A gift to your guest-friend ${s.sflags.hospes} of ${s.sflags.hospesAt}`, detail: '2,000 denarii and your silver at your death; the token is renewed with your heir (guest-friendship +2).', disabled: s.flags.will_hospes ? 'Already in your will.' : undefined });
   if (s.era === 'principate' && s.princepsId && s.princepsId !== s.playerId) opts.push({ value: 'princeps', label: 'Name the Princeps co-heir', detail: '10% of your estate to the palace; the Princeps will think well of your heir. Prudent under a jealous emperor.', disabled: s.flags.will_princeps ? 'Already in your will.' : undefined });
   return opts;
 };
@@ -491,6 +494,8 @@ export const DECISIONS: DecisionDef[] = [
       }
       if (arg === 'people') { s.flags.will_people = 1; return 'Your will leaves 15% of your estate to the Roman people. The Forum will hear of it when it is read.'; }
       if (arg === 'freedom') { s.flags.will_freedom = 1; for (const x of s.player.household ?? []) x.loyalty = Math.min(100, x.loyalty + 15); return 'Your will frees your household at your death. They know it: loyalty +15.'; }
+      if (arg === 'tribe') { s.flags.will_tribe = 1; s.flags.tribeFavor = Math.min(10, tribeFavor(s) + 1); return `Your will leaves 5% of your estate to the men of the ${tribus(s)}. The tribe hears of it (goodwill +1 now, ${s.flags.tribeFavor}/10).`; }
+      if (arg === 'hospes') { s.flags.will_hospes = 1; return `Your will leaves 2,000 denarii and your silver to ${s.sflags.hospes} of ${s.sflags.hospesAt}, so that the token passes with honour to your son.`; }
       if (arg === 'princeps') { s.flags.will_princeps = 1; const pr = reigningPrinceps(s); if (pr) addOpinion(pr, 8); return `Your will names the Princeps co-heir.${pr ? ` ${shortName(pr)} hears of it: his opinion +8.` : ''}`; }
       return 'Nothing changed.';
     },
