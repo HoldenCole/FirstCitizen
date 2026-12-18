@@ -91,7 +91,7 @@ const MORE: DecisionDef[] = [
     id: 'latus_clavus', name: 'Ask the Princeps for the Broad Stripe', group: 'personal', once: 'life',
     gate: { paths: ['equestrian'], eras: ['principate'] },
     shown: (s) => !!s.princepsId && s.princepsId !== s.playerId,
-    desc: 'A knight\'s son may wear the senator\'s broad purple stripe only by the emperor\'s grant. With it, the road to the quaestorship and the Senate is open to your house (+3 in the quaestorian elections, for your heirs too).',
+    desc: 'A knight\'s son may wear the senator\'s broad purple stripe only by the Princeps\' grant. With it, the road to the quaestorship and the Senate is open to your house (+3 in the quaestorian elections, for your heirs too).',
     reqs: (s) => [req(`The senatorial census: 250,000 denarii (${fmt(Math.round(s.player.money))})`, s.player.money >= 250_000), req(`Dignitas ${player(s).dignitas}/40`, player(s).dignitas >= 40)],
     odds: (s) => clamp(0.35 + (s.people[s.princepsId!]?.opinion ?? 0) / 100, 0.1, 0.95),
     run: (s) => {
@@ -170,7 +170,7 @@ const MORE: DecisionDef[] = [
     id: 'otium', name: 'Withdraw from Public Life', group: 'personal',
     gate: { paths: ['senator'], minAge: 55 },
     shown: (s) => !s.flags.otium,
-    desc: 'Retire to your villa and your books, as Scipio did at Liternum and Cicero dreamed of doing. You keep your seat but stand for nothing; your stress melts away.',
+    desc: 'Retire to your villa and your books, as Cincinnatus went back to his plough. You keep your seat but stand for nothing; your stress melts away.',
     run: (s) => { s.flags.otium = 1; s.player.candidacy = undefined; return fx.join('You retire to the country: no more elections while in retirement, stress −2 a month', fx.stress(s, -10)); },
   },
   {
@@ -182,7 +182,7 @@ const MORE: DecisionDef[] = [
   {
     id: 'apprentice_advocate', name: 'Attach Yourself to a Great Advocate', group: 'personal', once: 'life',
     gate: { maxRank: 1, notPaths: ['soldier'], minAge: 16, maxAge: 25 },
-    desc: 'Follow a famous orator through the Forum for a year, as Cicero followed Scaevola: carry his books, sit at his trials, learn how it is done.',
+    desc: 'Follow a famous orator through the Forum for a year, as young men of good family always have: carry his books, sit at his trials, learn how it is done.',
     run: (s) => fx.join('A year at the elbow of the best speaker in Rome', fx.improve(s, 'oratory'), fx.influence(s, 3)),
   },
 
@@ -215,7 +215,7 @@ const MORE: DecisionDef[] = [
   {
     id: 'eleusis', name: 'Be Initiated at Eleusis', group: 'personal', once: 'life',
     gate: { faith: 'pagan', to: 395, minAge: 18, notPaths: ['soldier'] },
-    desc: 'The Mysteries of Demeter, near Athens: what happens in the Hall of Initiation may never be told. Cicero said they taught men to live with joy and die with hope.',
+    desc: 'The Mysteries of Demeter, near Athens: what happens in the Hall of Initiation may never be told. Isocrates wrote that those who share in them have sweeter hopes for the end of life and for all eternity.',
     cost: () => ({ money: 2000 }),
     run: (s) => fx.join('You walk the Sacred Way from Athens by torchlight, and see what cannot be told', fx.money(s, -2000), pietas(s, 6), fx.stress(s, -10), fx.dignitas(s, 3)),
   },
@@ -352,12 +352,12 @@ const MORE: DecisionDef[] = [
   {
     id: 'beg_recall', name: 'Write to Rome Begging Your Recall', group: 'regular', cooldown: 12,
     gate: { paths: ['exile'] },
-    desc: 'Letters to every friend you have left, as Cicero wrote from Thessalonica: the tribunes, the consuls, your wife, the great men. A law of recall needs friends and luck.',
+    desc: 'Letters to every friend you have left, to your wife, and to every great man who owes you a favour. A recall needs friends and luck.',
     cost: () => ({ influence: 5 }),
     odds: (s) => clamp(0.1 + s.player.influence / 200 + playerFamilyMembers(s).filter((p) => p.senator).length * 0.05 + Math.max(0, s.player.popularity) / 300, 0.05, 0.6),
     run: (s) => {
       const p = clamp(0.1 + s.player.influence / 200 + playerFamilyMembers(s).filter((x) => x.senator).length * 0.05 + Math.max(0, s.player.popularity) / 300, 0.05, 0.6);
-      if (rand(s) < p) { s.flags.exileUntil = s.year + 1; return 'A tribune carries a law for your recall. You may come home in January.'; }
+      if (rand(s) < p) { s.flags.exileUntil = s.year + 1; return s.princepsId && s.princepsId !== s.playerId ? 'The Princeps signs your recall. You may come home in January.' : 'A tribune carries a law for your recall. You may come home in January.'; }
       return fx.join('Your letters are read, and put away', fx.stress(s, 5));
     },
   },

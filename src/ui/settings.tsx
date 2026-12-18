@@ -86,7 +86,7 @@ export function SettingsWindow({ onClose }: { onClose: () => void }) {
 
       <div class="row" style={{ justifyContent: 'space-between', marginTop: 12 }}>
         <div class="row">
-          <button class="btn small" onClick={() => { store.report('Train on the Campus Martius', 'You are harder and quicker than last month. +1 Martial.'); store.toast('Bought a vineyard for 12,000 denarii.'); }}>Show an example</button>
+          <button class="btn small" onClick={() => { store.report('Train at Arms', 'You are harder and quicker than last month. +1 Martial.'); store.toast('Bought a vineyard for 12,000 denarii.'); }}>Show an example</button>
           <button class="btn small ghost" onClick={() => set(DEFAULT_PREFS)}>Restore defaults</button>
         </div>
         <button class="btn primary" onClick={onClose}>Done</button>

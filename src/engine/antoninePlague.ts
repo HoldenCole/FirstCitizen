@@ -24,6 +24,7 @@ export function antoninePlagueMonthly(s: GameState): void {
 const EV: Record<string, EventDef> = {
   antonine_plague: {
     id: 'antonine_plague', image: '⚰', title: () => 'The pestilence from the East',
+    valid: (s) => s.player.inRome && !player(s).exiled,
     text: (s) => `It came home with the legions from the East${s.year >= 178 ? ', and it has come back' : ''}: a fever, then black pustules over the whole body, then a cough of blood, and in nine days the sick are dead or slowly mending. The carts go out of the Esquiline Gate loaded twice a day now. The physicians have no answer; the great Galen, men say, has packed his books and gone home to Pergamum. The Princeps has stayed, and is burying the poor at public cost. Your steward asks, with his bags half packed, whether the household is leaving for the hills.`,
     options: [
       { label: 'Stay, and pay to bury the poor of your quarter.', hint: () => `−${BURY}; popularity +7, dignitas +3; ${pct(STAY_SICK)} you take the fever yourself (health −25)`,
