@@ -101,8 +101,12 @@ export function postOdds(s: GameState, def: PostDef): number {
   return clamp(0.3 + (pr.opinion - def.opinion) / 80 + pc.dignitas / 1500 + (s.flags.amicus ? 0.1 : 0) + stat(pc, def.kind === 'military' ? 'martial' : def.kind === 'fiscal' ? 'stewardship' : 'oratory') * 0.015, 0.05, 0.9);
 }
 
+/** the posts past the officer grades: a man commanded before he stewarded a province (Pflaum's careers: procurators were rarely under thirty) */
+const SENIOR = new Set(['procurator', 'praef_classis', 'praef_annonae', 'praef_aegypti', 'praef_praetorio', 'leg_legionis', 'curator_aquarum', 'praef_urbi']);
 export function eligiblePosts(s: GameState): PostDef[] {
-  return POSTS.filter((p) => !p.needs(s));
+  const a = age(s, player(s));
+  if (a < 18) return []; // no boy is made an officer of Caesar's, whatever his father held
+  return POSTS.filter((p) => !p.needs(s) && (a >= 30 || !SENIOR.has(p.id)));
 }
 
 export function takePost(s: GameState, id: string): string {

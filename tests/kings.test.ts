@@ -7,7 +7,7 @@ import { playerArmyStrength } from '../src/engine/era';
 
 it('a great man may take a king as client: tribute, cavalry, and a debt of patronage', () => {
   const s = createNewGame({ praenomen: 'Gnaeus', nomen: 'Pompeius', background: 'nobilis', seed: 9, scenario: 'social' });
-  s.pending = []; s.player.triumphs = 2;
+  s.pending = []; s.player.triumphs = 2; s.flags[`triumphs_${s.playerId}`] = 2;
   for (let i = 0; i < 3000 && !s.pending.length; i++) { s.stats.monthsPlayed++; kingsMonthly(s); }
   expect(s.pending[0]?.eventId).toBe('king_offer');
   const str = playerArmyStrength(s);

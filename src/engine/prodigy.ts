@@ -7,7 +7,7 @@ import { EVENTS, type EventDef } from './events';
 import { giveCommand } from './military';
 import { PROVINCES } from '../data/world';
 import { chance } from './rng';
-import { addOpinion, age, hasHeld, log, player, shortName, stat } from './util';
+import { addOpinion, age, hasHeld, log, ownTriumphs, player, shortName, stat } from './util';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -36,7 +36,7 @@ const AGNOMEN: Record<string, string> = {
   hispania_citerior: 'Hispanicus', hispania_ulterior: 'Hispanicus', gallia_transalpina: 'Allobrogicus', gallia_cisalpina: 'Gallicus', gallia: 'Gallicus', illyricum: 'Dalmaticus',
   syria: 'Parthicus', germania: 'Germanicus', britannia: 'Britannicus', sardinia: 'Sardus', sicilia: 'Siculus', pontus: 'Ponticus', aegyptus: 'Aegyptiacus', thracia: 'Thracicus',
 };
-export const agnomenFor = (s: GameState): string => (s.player.triumphs >= 2 && !s.flags.magnusRefused ? 'Magnus' : AGNOMEN[s.sflags.lastWarProv ?? ''] ?? 'Magnus');
+export const agnomenFor = (s: GameState): string => (ownTriumphs(s) >= 2 && !s.flags.magnusRefused ? 'Magnus' : AGNOMEN[s.sflags.lastWarProv ?? ''] ?? 'Magnus');
 
 /** Monthly: does the prodigy's path open a door this month? Each door opens at most once in a life. */
 export function prodigyMonthly(s: GameState): void {
@@ -49,7 +49,7 @@ export function prodigyMonthly(s: GameState): void {
   const push = (id: string, ctx: Record<string, string | number> = {}) => { s.pending.push({ eventId: id, ctx }); mark(id); };
   if (s.pending.some((e) => PRODIGY_EVENTS.includes(e.eventId))) return;
   // the agnomen comes after a triumph, whoever you are
-  if (s.player.triumphs > 0 && !s.sflags[`agnomen_${pc.id}`] && s.sflags.lastWarProv && once('agnomen')) return push('agnomen');
+  if (ownTriumphs(s) > 0 && !s.sflags[`agnomen_${pc.id}`] && s.sflags.lastWarProv && once('agnomen')) return push('agnomen');
   if (!free(s)) {
     // a military tribune at war may win a crown
     if (pc.currentOffice === 'military_tribune' || s.player.staffPost) {
@@ -66,7 +66,7 @@ export function prodigyMonthly(s: GameState): void {
   const neverPraetor = !hasHeld(pc, 'praetor') && !hasHeld(pc, 'consul');
   if (war && a >= 21 && a <= 34 && neverPraetor && stat(pc, 'martial') >= 14 && (s.player.clients >= 60 || s.player.money >= 150_000) && once('private_legion') && chance(s, 0.08)) return push('private_legion', { war: war.id });
   if (war && a >= 24 && a <= 37 && neverPraetor && stat(pc, 'martial') >= 15 && pc.dignitas >= 50 && once('young_imperium') && chance(s, 0.06)) return push('young_imperium', { war: war.id });
-  if (a >= 30 && a < 41 && s.player.triumphs > 0 && s.player.popularity >= 45 && !hasHeld(pc, 'consul') && once('dispensation') && chance(s, 0.1)) return push('dispensation');
+  if (a >= 30 && a < 41 && ownTriumphs(s) > 0 && s.player.popularity >= 45 && !hasHeld(pc, 'consul') && once('dispensation') && chance(s, 0.1)) return push('dispensation');
 }
 
 

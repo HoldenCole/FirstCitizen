@@ -6,6 +6,7 @@ import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { grantCitizenship, isCitizen } from './citizenState';
+import { comradeMid } from './soldierState';
 import { clamp, rand } from './rng';
 import { absMonth } from './courts';
 import { addOpinion, log, player, shortName, stat } from './util';
@@ -60,7 +61,7 @@ const EV: Record<string, EventDef> = {
   },
   socius_rising: {
     id: 'socius_rising', image: '🔥', title: () => 'Italia Against Rome',
-    text: (s) => `News comes up the road: the allies have risen. Your own people, your father's town, have sworn an oath to a new state called Italia, with its own consuls and its own silver, and are marching against Rome.\n\nThe Roman officers watch the allied cohorts with new eyes. Two of your tentmates are already talking about slipping away in the night. ${s.player.soldier ? `${s.player.soldier.comrades[0]} asks what you will do.` : ''}`,
+    text: (s) => `News comes up the road: the allies have risen. Your own people, your father's town, have sworn an oath to a new state called Italia, with its own consuls and its own silver, and are marching against Rome.\n\nThe Roman officers watch the allied cohorts with new eyes. Two of your tentmates are already talking about slipping away in the night. ${s.player.soldier ? `${comradeMid(s.player.soldier.comrades[0])} asks what you will do.` : ''}`,
     options: [
       {
         label: 'Stay with the legion. Rome will have to reward the allies who kept faith.',

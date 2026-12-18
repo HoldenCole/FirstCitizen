@@ -15,6 +15,10 @@ export function makeComrade(s: GameState): string {
   return `${pick(s, PRAENOMINA_M)} ${pick(s, nomina)}, called ${pick(s, free.length ? free : NICKNAMES)}`;
 }
 
+/** A tentmate named in the middle of a sentence: his nickname is set off by a comma on each side
+ *  ("Aulus Pupius, called Sparrow, comes with you"). At the end of a sentence or a list, use the name as it is. */
+export const comradeMid = (name: string): string => (name.includes(', called ') ? `${name},` : name);
+
 export function enlist(s: GameState, province: string): Soldier {
   const sol: Soldier = {
     rank: 0, renown: 0, regard: 30, bond: 20, province, campaigns: 0, wounds: 0, enlistedYear: s.year,

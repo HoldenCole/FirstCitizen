@@ -5,15 +5,16 @@
 // you are already badly hurt, and the odds always say so.
 import { scenarioOf } from '../data/scenarios';
 import type { GameState, Soldier } from './types';
-export { enlist, makeComrade } from './soldierState';
+export { comradeMid, enlist, makeComrade } from './soldierState';
 import { EVENTS, type EventDef } from './events';
-import { ACTIONS, study } from './actions';
+import { ACTIONS, masteredBlock, study } from './actions';
 import { HIST_BY_ID, SKIRMISH_SCENES, WALL_SCENES } from '../data/histwars';
 import { PROVINCES, isRomanIn } from '../data/world';
-import { makeComrade } from './soldierState';
+import { comradeMid, makeComrade } from './soldierState';
 import { dischargeCitizenship, isCitizen } from './citizenState';
+import { isChristian } from './religionState';
 import { chance, clamp, pick, rand, randInt } from './rng';
-import { addOpinion, addRelation, log, newId, player, shortName, stat } from './util';
+import { addOpinion, addRelation, fmtMoney, log, newId, player, shortName, stat } from './util';
 import { absMonth } from './courts';
 import { governorOf } from './provstate';
 import { playerDies } from './family';
@@ -122,6 +123,7 @@ export function endService(s: GameState): string {
     addRelation(s, patron.familyId, 15);
     parts.push(`${shortName(patron)}, under whom you served, will remember you (his house: relation +15)`);
   }
+  const born = isCitizen(s);
   const civ = dischargeCitizenship(s, sol.rank, sol.campaigns);
   if (civ) parts.push(civ);
   s.flags.veteran = 1;
@@ -130,7 +132,10 @@ export function endService(s: GameState): string {
   delete s.player.soldier;
   delete s.flags.soldierIdle;
   s.player.inRome = true;
-  return `${fx.join(...parts)}. You go home to Rome, a veteran. Your comrades will canvass for you if you stand for office.`;
+  // an ally or auxiliary who leaves without the citizenship goes back to his own people, and has no vote to canvass for
+  const home = !isCitizen(s) ? 'You go home to your own people, a veteran.'
+    : `${born ? 'You go home to Rome, a veteran.' : 'You go to Rome a veteran, and a Roman like any other.'} Your comrades will canvass for you if you stand for office.`;
+  return `${fx.join(...parts)}. ${home}`;
 }
 
 /** What endService will give, for option hints (pure). `withPatron` false leaves out the old general's thanks. */
@@ -138,7 +143,8 @@ export function dischargeHint(s: GameState, withPatron = true): string {
   const sol = s.player.soldier;
   if (!sol) return '';
   const aux = sol.unit === 'auxilia';
-  const civ = !isCitizen(s) && ((sol.rank >= 3 && (aux || sol.campaigns >= 4)) || (aux && sol.campaigns >= 6));
+  const born = isCitizen(s);
+  const civ = !born && ((sol.rank >= 3 && (aux || sol.campaigns >= 4)) || (aux && sol.campaigns >= 6));
   const patron = withPatron && sol.patronId ? s.people[sol.patronId] : undefined;
   return [
     `+${PRAEMIA[sol.rank].toLocaleString()} denarii`,
@@ -148,7 +154,7 @@ export function dischargeHint(s: GameState, withPatron = true): string {
     sol.rank >= 5 ? 'dignitas +15, house prestige +10; you become an eques' : sol.rank >= 3 ? 'dignitas +6, house prestige +4' : '',
     patron?.alive && sol.regard >= 50 ? `${shortName(patron)}'s opinion +20, his house +15` : '',
     civ ? 'the citizenship' : '',
-    'you go home to Rome',
+    born ? 'you go home to Rome' : civ ? 'you go to Rome' : 'no citizenship: you go home to your own people',
   ].filter(Boolean).join('; ');
 }
 
@@ -214,7 +220,7 @@ function after(s: GameState, c: Record<string, string | number>, sol: Soldier, o
   if (c.good !== undefined && !Number(c.good) && sol.comrades.length > 1 && chance(s, 0.25)) {
     const dead = sol.comrades.splice(randInt(s, 0, sol.comrades.length - 1), 1)[0];
     sol.comrades.push(makeComrade(s));
-    lines.push(`${dead} does not come back from the field. A recruit takes his place in your tent.`);
+    lines.push(`${comradeMid(dead)} does not come back from the field. A recruit takes his place in your tent.`);
     sol.bond = clamp(sol.bond - 5, 0, 100);
   }
   if (player(s).health < 35) lines.push('The surgeon says one more wound could kill you. Stay in the line until you heal.');
@@ -418,6 +424,11 @@ const orders: EventDef = {
 };
 
 // ——— Camp life: a few random scenes ———
+/** The letter from home: half your savings goes to the farm, if you have saved anything worth sending. */
+const SEND_MIN = 20;
+const sendHome = (s: GameState) => Math.round(Math.max(0, s.player.money) / 2);
+/** A recruit who is no citizen fights for the citizenship: his officers notice a man who means to stay. */
+const CITIZENSHIP_REGARD = 5;
 const camp: Record<string, EventDef> = {
   camp_dice_brawl: {
     id: 'camp_dice_brawl', image: '🎲', title: () => 'Loaded Dice', cooldown: 30,
@@ -447,7 +458,9 @@ const camp: Record<string, EventDef> = {
     weight: (s) => (s.player.soldier ? 1 : 0),
     text: () => 'A letter from home, written for your mother by the village scribe. The harvest failed; the moneylender is at the door.',
     options: [
-      { label: 'Send home most of your savings.', hint: () => 'Half your money; stress −8', effect: (s) => `${fx.money(s, -Math.round(Math.max(0, s.player.money) / 2))}. ${fx.stress(s, -8)}. Your family keeps the farm.` },
+      { label: 'Send home most of your savings.', hint: (s) => `${fmtMoney(-sendHome(s))} denarii (half your savings); stress −8`,
+        blocked: (s) => (s.player.money < SEND_MIN ? `You have almost nothing saved (under ${SEND_MIN} denarii).` : null),
+        effect: (s) => fx.join(fx.money(s, -sendHome(s)), fx.stress(s, -8), 'Your family keeps the farm') },
       { label: 'You have nothing to spare.', hint: () => 'Stress +8', effect: (s) => fx.stress(s, 8) },
     ],
   },
@@ -475,7 +488,7 @@ const camp: Record<string, EventDef> = {
         sol.regard = clamp(sol.regard - 5, 0, 100);
         return 'Nobody laughs. The priests report you. Officers\' regard −5.';
       } },
-      { label: 'Make a quiet offering of your own.', hint: () => '−10 denarii; stress −5', effect: (s) => `${fx.money(s, -10)}. ${fx.stress(s, -5)}.` },
+      { label: 'Make a quiet offering of your own.', hint: () => '−10 denarii; stress −5', blocked: (s) => (isChristian(s) ? 'A Christian does not sacrifice.' : null), effect: (s) => fx.join(fx.money(s, -10), fx.stress(s, -5)) },
     ],
   },
 };
@@ -499,7 +512,15 @@ const intro: EventDef = {
     return opening + `How it works: in camp you have a few actions a month (The Legion). Now and then you fight, one decision each time, with the odds shown. Renown and your officers' regard bring promotion. Holding your place is always safe; pressing forward while badly wounded is how soldiers die.`;
   },
   options: [
-    { label: 'For Rome.', hint: () => 'Optimates +3', effect: (s) => fx.join(fx.standing(s, 'optimates', 3)) },
+    // an ally or an auxiliary does not fight for a city that will not let him vote: he fights to be made its citizen
+    { label: 'For Rome.', labelFn: (s) => (isCitizen(s) ? 'For Rome.' : 'For the citizenship at my discharge.'),
+      hint: (s) => (isCitizen(s) ? 'Optimates +3' : `Officers' regard +${CITIZENSHIP_REGARD}`),
+      effect: (s) => {
+        if (isCitizen(s)) return fx.join(fx.standing(s, 'optimates', 3));
+        const sol = s.player.soldier!;
+        sol.regard = clamp(sol.regard + CITIZENSHIP_REGARD, 0, 100);
+        return `Your officers mark a man who means to serve out his time. Officers' regard +${CITIZENSHIP_REGARD}.`;
+      } },
     { label: 'For my tentmates.', hint: () => 'Bond with your tentmates +10', effect: (s) => { s.player.soldier!.bond += 10; return 'Bond with your tentmates +10'; } },
     { label: 'For the plunder.', hint: () => '+40 denarii', effect: (s) => fx.money(s, 40) },
   ],
@@ -544,14 +565,14 @@ ACTIONS.push(
     run: (s) => {
       const sol = s.player.soldier!;
       sol.bond = clamp(sol.bond + 6, 0, 100);
-      const learn = chance(s, TENT_LEARN) ? ` ${pick(s, sol.comrades)}, teaches you a trick or two. ${fx.improve(s, chance(s, 0.5) ? 'intrigue' : 'oratory')}.` : '';
+      const learn = chance(s, TENT_LEARN) ? ` ${comradeMid(pick(s, sol.comrades))} teaches you a trick or two. ${fx.improve(s, chance(s, 0.5) ? 'intrigue' : 'oratory')}.` : '';
       return `Bond +6. ${fx.stress(s, -6)}.${learn}`;
     },
   },
   {
     id: 'legion_letters', name: 'Learn Your Letters', category: 'camp', desc: 'The legion\'s clerk teaches reading for a few coins. An optio must keep the rolls, and a man who can read can rise.',
     visible: inService, cost: () => 5,
-    blocked: (s) => (s.player.money < 5 ? 'Not enough money' : null),
+    blocked: (s) => (s.player.money < 5 ? 'Not enough money' : masteredBlock(s, 'learning')),
     run: (s) => { s.player.money -= 5; return study(s, 'learning', ['The letters start to make sense.', 'The letters swim in front of your eyes.'], CAMP_FAILS.learning); },
   },
   {

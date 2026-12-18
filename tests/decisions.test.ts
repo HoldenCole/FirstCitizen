@@ -47,7 +47,7 @@ describe('decisions', () => {
     const pc = player(s);
     s.year += 12; // aged 28
     expect(decisionBlocked(s, D('agnomen'))).toMatch(/deed/);
-    s.player.triumphs = 2; pc.dignitas = 450;
+    s.player.triumphs = 2; s.flags[`triumphs_${s.playerId}`] = 2; pc.dignitas = 450;
     expect(decisionBlocked(s, D('agnomen'))).toBeNull();
     takeDecision(s, 'agnomen', 'Magnus');
     expect(pc.cognomen).toMatch(/Magnus$/);

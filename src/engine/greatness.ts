@@ -6,16 +6,16 @@ import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { beginCivilWar, playerArmyStrength, loyalistStrength } from './era';
 import { chance } from './rng';
-import { addOpinion, age, log, player, shortName, stat } from './util';
+import { addOpinion, age, log, ownTriumphs, player, shortName, stat } from './util';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const GREAT_EVENTS = ['veterans_land', 'boni_combine', 'senate_recall', 'pact_offer', 'pact_strain', 'pact_broken'];
 
 /** Your fame: dignitas, and every triumph counts for 80 more. */
-export const fame = (s: GameState): number => player(s).dignitas + s.player.triumphs * 80;
+export const fame = (s: GameState): number => player(s).dignitas + ownTriumphs(s) * 80;
 /** Too great for the Republic to sit easy with: 350 fame or two triumphs. */
-export const isGreat = (s: GameState): boolean => fame(s) >= 350 || s.player.triumphs >= 2;
+export const isGreat = (s: GameState): boolean => fame(s) >= 350 || ownTriumphs(s) >= 2;
 const republican = (s: GameState) => s.era === 'republic' || s.era === 'crisis';
 
 /** Your partners in the pact, while they live. */
@@ -112,7 +112,7 @@ const EV: Record<string, EventDef> = {
   },
   boni_combine: {
     id: 'boni_combine', image: '🏛', title: () => 'The Boni Combine',
-    text: (s) => `Your name is in every mouth: ${fame(s)} fame, ${s.player.triumphs} triumph${s.player.triumphs === 1 ? '' : 's'}. The old men of the Senate, who agree on nothing, have found something to agree on: you. At a dinner on the Palatine they swear to block your laws, your candidates and your commands.`,
+    text: (s) => `Your name is in every mouth: ${fame(s)} fame, ${ownTriumphs(s)} triumph${ownTriumphs(s) === 1 ? '' : 's'}. The old men of the Senate, who agree on nothing, have found something to agree on: you. At a dinner on the Palatine they swear to block your laws, your candidates and your commands.`,
     options: [
       { label: 'Court them: dinners, gifts, a daughter’s dowry for one of their sons.', hint: () => 'Costs 40,000 denarii. Optimates +10; no combination against you', blocked: (s) => (s.player.money < 40_000 ? 'You need 40,000 denarii.' : null),
         effect: (s) => fx.join('They take your money and smile. For now.', fx.money(s, -40_000), fx.standing(s, 'optimates', 10)) },

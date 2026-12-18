@@ -49,7 +49,7 @@ it('a dispensation lets him stand for consul years early and without the praetor
 
 it('a triumph earns a name from the conquered land', () => {
   const s = prodigy(40);
-  s.player.triumphs = 1;
+  s.player.triumphs = 1; s.flags[`triumphs_${s.playerId}`] = 1;
   s.sflags.lastWarProv = 'africa';
   expect(until(s, 'agnomen', 2)).toBeTruthy();
   answer(s, 'agnomen', 0);

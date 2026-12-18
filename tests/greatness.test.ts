@@ -12,7 +12,7 @@ function great(seed = 5): GameState {
   const pc = s.people[s.playerId];
   pc.birthYear = s.year - 45;
   pc.dignitas = 400;
-  s.player.triumphs = 2;
+  s.player.triumphs = 2; s.flags[`triumphs_${s.playerId}`] = 2;
   s.player.money = 300_000;
   s.pending = [];
   if (s.era !== 'republic' && s.era !== 'crisis') s.era = 'republic';
@@ -69,7 +69,7 @@ it('a great man whose command ends must find land for his veterans', async () =>
   const { createNewGame } = await import('../src/engine/newgame');
   const { resolveEvent } = await import('../src/engine/events');
   const s = createNewGame({ praenomen: 'Gnaeus', nomen: 'Pompeius', background: 'nobilis', seed: 8, scenario: 'social' });
-  s.pending = []; s.player.triumphs = 2; s.player.money = 500_000;
+  s.pending = []; s.player.triumphs = 2; s.flags[`triumphs_${s.playerId}`] = 2; s.player.money = 500_000;
   s.flags.vetLegions = 4; delete s.player.command;
   greatnessMonthly(s);
   expect(s.pending.map((e) => e.eventId)).toContain('veterans_land');

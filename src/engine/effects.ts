@@ -1,5 +1,6 @@
 import { stressFactor } from './education';
 import type { Faction, GameState, StatKey } from './types';
+import { factionName } from './factionNames';
 import { TRAITS } from '../data/traits';
 import { DECORATIONS } from '../data/histwars';
 import { clamp, rand } from './rng';
@@ -60,8 +61,7 @@ export function clients(s: GameState, d: number): string {
 }
 export function standing(s: GameState, f: Faction, d: number): string {
   addStanding(s, f, d);
-  // the names match senate.ts factionName (kept here to avoid an import cycle)
-  const name = (s.era === 'principate' ? { optimates: 'Traditionalists', populares: 'Courtiers', moderates: 'Moderates' } : { optimates: 'Optimates', populares: 'Populares', moderates: 'Moderates' })[f];
+  const name = factionName(s, f);
   return `${sgn(d)} standing with the ${name}`;
 }
 export function improve(s: GameState, k: StatKey, n = 1): string {
@@ -101,7 +101,9 @@ export function join(...parts: string[]): string {
   for (const p of parts.filter(Boolean)) {
     if (!out) out = p;
     else if (/[.!?…]$/.test(out)) out += ' ' + p.charAt(0).toUpperCase() + p.slice(1); // a new sentence starts with a capital
-    else if (/\)$/.test(out) || p.startsWith('(')) out += ' ' + p;
+    else if (p.startsWith('(')) out += ' ' + p;
+    // after a bracket a capital starts a new sentence ("(no improvement this time). Officers' regard +2")
+    else if (/\)$/.test(out)) out += (/^[A-Z‘“]/.test(p) ? '. ' : ', ') + p;
     else if (/^[A-Z‘“]/.test(p)) out += '. ' + p;
     else out += ', ' + p;
   }

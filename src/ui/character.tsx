@@ -93,7 +93,7 @@ export function CharacterWindow({ s, id }: { s: GameState; id: string }) {
   return (
     <Modal onClose={close} wide>
       <div class="row" style={{ gap: 14, alignItems: 'flex-start', flexWrap: 'wrap', paddingRight: 28 }}>
-        <Portrait p={p} s={s} />
+        <Portrait p={p} s={s} big />
         <div style={{ flex: '1 1 220px' }}>
           <h2 style={{ margin: 0 }}>{fullName(p)}</h2>
           <div class="small muted">

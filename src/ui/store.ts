@@ -15,6 +15,8 @@ interface Toast {
   text: string;
   /** a result note has a title; a plain notice has none */
   title?: string;
+  /** the month's accounts come on the steward's wax tablet */
+  tablet?: boolean;
 }
 
 /** How the outcome of something you did is shown: a window to close, a note that fades, or nothing (the Chronicle keeps it). */
@@ -138,9 +140,14 @@ class Store {
     if (!text || (!force && !this.prefs.notices)) return;
     this.note(text);
   }
-  private note(text: string, title?: string) {
+  /** the month's accounts, scratched on the steward's wax tablet */
+  tablet(text: string) {
+    if (!text || !this.prefs.notices) return;
+    this.note(text, 'Your steward’s accounts', true);
+  }
+  private note(text: string, title?: string, tablet = false) {
     const id = ++this.toastId;
-    this.toasts = [...this.toasts, { id, text, title }].slice(-Math.max(1, this.prefs.noteStack));
+    this.toasts = [...this.toasts, { id, text, title, tablet }].slice(-Math.max(1, this.prefs.noteStack));
     this.emit();
     const secs = this.prefs.noteSecs;
     // a note with more to read stays a little longer

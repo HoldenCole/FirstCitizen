@@ -134,7 +134,10 @@ export function iuventusMonthly(s: GameState): void {
     if (who) armSurety(s, who.id, paid ? 'paid' : 'cleared');
   }
   if (s.pending.length) return;
-  if (s.player.inRome && (loveAfter(s) || suretyAfter(s))) return;
+  // the mimes at the Floralia, the moneylenders on the Sacred Way and the great men's litters are Rome's: none of it
+  // reaches a man in camp or abroad
+  if (!s.player.inRome || s.player.soldier) return;
+  if (loveAfter(s) || suretyAfter(s)) return;
   if (a < 16 || a > 24) return;
   if (!s.flags.youthLove && !pc.spouseId && a <= 21 && chance(s, 0.03)) { s.flags.youthLove = 1; s.pending.push({ eventId: 'youth_love', ctx: { name: pick(s, NAMES) } }); return; }
   if (!s.flags.youthSurety && a >= 17 && chance(s, 0.02)) {

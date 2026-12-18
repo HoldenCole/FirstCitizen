@@ -7,7 +7,7 @@ import { chance, clamp, pick, rand, randInt, weightedPick } from './rng';
 import { addBond, bonded } from './bonds';
 import { remember } from './rivalState';
 import {
-  addOpinion, addRelation, withCause, age, fullName, lawEnacted, log, player, playerFamilyMembers, rankOf, shortName, stat, STAT_NAMES, yearLabel, gentes, houseHasMasks, vary } from './util';
+  addOpinion, addRelation, withCause, age, fullName, lawEnacted, log, ownTriumphs, player, playerFamilyMembers, rankOf, shortName, stat, STAT_NAMES, yearLabel, gentes, houseHasMasks, vary } from './util';
 import * as fx from './effects';
 import { advocateCost, benchLine, bribeCost, CHARGES, findAdvocate, isInformer, resolveTrial, scheduleTrial, trialChance, absMonth } from './courts';
 import { isChristian } from './religionState';
@@ -60,19 +60,25 @@ function hasProp(s: GameState, type: string) {
   return s.player.properties.some((p) => p.type === type);
 }
 
-/** The funeral speech: what the dead man actually did, spoken by his heir. */
-function eulogy(s: GameState, deadId: string, heir: Person): string {
+/** The funeral speech: what the dead man himself did, spoken by his heir (or, for a boy, by the eldest man of the house). */
+function eulogy(s: GameState, deadId: string, heir: Person, crowns = ''): string {
   const d = s.people[deadId];
-  const who = heir ? `his ${heir.fatherId === deadId ? 'son' : 'kinsman'} ${shortName(heir)}` : 'his heir';
+  // a boy under fourteen does not speak from the Rostra: an uncle or the eldest man of the house does it for him
+  const elder = heir && age(s, heir) < 14 ? Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && p.familyId === s.playerFamilyId && p.id !== heir.id && p.id !== deadId && age(s, p) >= 20).sort((a, b) => age(s, b) - age(s, a))[0] : undefined;
+  const who = !heir ? 'his heir'
+    : age(s, heir) >= 14 ? `his ${heir.fatherId === deadId ? 'son' : 'kinsman'} ${shortName(heir)}`
+    : elder ? `his ${d && elder.fatherId && elder.fatherId === d.fatherId ? 'brother' : 'kinsman'} ${shortName(elder)}, speaking for the boy,`
+    : 'an old friend of the house, speaking for the boy,';
   if (!d) return `${who} recounts the honours of the house.`;
   const seen = new Set<string>();
   const offices = d.offices.filter((o) => OFFICES[o.office] && o.office !== 'military_tribune' && !seen.has(o.office) && seen.add(o.office)).map((o) => `${OFFICES[o.office].name.toLowerCase()} in ${yearLabel(o.year)}`);
   const deeds: string[] = [];
   if (offices.length) deeds.push(`he was ${offices.join(', ')}`);
-  if (d.id === s.playerId || d.familyId === s.playerFamilyId) {
-    if (s.player.triumphs) deeds.push(s.player.triumphs > 1 ? `he triumphed ${s.player.triumphs} times` : 'he rode in triumph up the Capitol');
-    if (s.player.decorations?.length) deeds.push(`he wore the ${s.player.decorations.map((x) => x === 'civica' ? 'oak-leaf crown' : x === 'muralis' ? 'mural crown' : x === 'graminea' ? 'grass crown' : x).join(' and the ')}`);
-  }
+  // his own triumphs and crowns, not the house's (the crowns were taken down from his door at his death and are in the context)
+  const won = ownTriumphs(s, d);
+  if (won) deeds.push(won > 1 ? `he triumphed ${won} times` : 'he rode in triumph up the Capitol');
+  const crownList = crowns.split(',').filter(Boolean);
+  if (crownList.length) deeds.push(`he wore the ${crownList.map((x) => x === 'civica' ? 'oak-leaf crown' : x === 'muralis' ? 'mural crown' : x === 'graminea' ? 'grass crown' : x).join(' and the ')}`);
   const kids = d.childrenIds.map((id) => s.people[id]).filter((k) => k?.alive).length;
   if (kids) deeds.push(`he leaves ${kids === 1 ? 'one child' : `${kids} children`} to carry his name`);
   return deeds.length ? `${who} tells the crowd what he was: ${deeds.join('; ')}.` : `${who} speaks of a man who served his house and asked for little.`;
@@ -167,7 +173,7 @@ export const EVENTS: Record<string, EventDef> = {
     id: 'succession', image: '⚱', title: (_s, c) => `The Death of ${c.deceased}`,
     text: (s, c) => {
       const h = s.people[String(c.heirId)];
-      return `${c.deceased} is dead at ${c.age}${c.cause ? `, ${c.cause}` : ''}. The funeral procession winds through the Forum; ${houseHasMasks(s) ? 'actors wear the wax masks of the ancestors, and ' : ''}from the Rostra ${eulogy(s, String(c.deadId ?? ''), h)}\n\nThe funeral and legacies cost ${Number(c.funeral).toLocaleString()} denarii.\n\nYou are now ${fullName(h)}, aged ${age(s, h)}, head of the house. ${houseHasMasks(s) ? 'The masks in the atrium watch you. Live up to them.' : 'There are no masks in your atrium yet. Earn the first.'}`;
+      return `${c.deceased} is dead at ${c.age}${c.cause ? `, ${c.cause}` : ''}. The funeral procession winds through the Forum; ${houseHasMasks(s) ? 'actors wear the wax masks of the ancestors, and ' : ''}from the Rostra ${eulogy(s, String(c.deadId ?? ''), h, String(c.crowns ?? ''))}\n\nThe funeral and legacies cost ${Number(c.funeral).toLocaleString()} denarii.\n\nYou are now ${fullName(h)}, aged ${age(s, h)}, head of the house. ${houseHasMasks(s) ? 'The masks in the atrium watch you. Live up to them.' : 'There are no masks in your atrium yet. Earn the first.'}`;
     },
     options: [
       { label: 'Take up the burden of the house.', hint: () => 'A plain rite: stress +5', effect: (s) => fx.join(fx.stress(s, 5)) },

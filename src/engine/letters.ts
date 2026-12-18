@@ -62,7 +62,8 @@ export function lettersMonthly(s: GameState): void {
   s.flags.letterAt = s.stats.monthsPlayed;
   s.flags[`letterN_${s.playerId}`] = n + 1;
   correspondent(s);
-  const kind = pick(s, KINDS.filter((k) => k !== s.sflags.letterKind)); // never the same kind of letter twice running
+  // never the same kind of letter twice running; a senator's table talk is no use to a man in the ranks
+  const kind = pick(s, KINDS.filter((k) => k !== s.sflags.letterKind && !(k === 'gossip' && s.player.soldier)));
   s.sflags.letterKind = kind;
   const ctx: Record<string, string | number> = { kind, v: Math.floor(n / KINDS.length) + (s.flags.letterV ?? 0) };
   s.flags.letterV = (s.flags.letterV ?? 0) + 1;
@@ -100,7 +101,7 @@ const EV: Record<string, EventDef> = {
           remember(s, 'counsel_took'); return fx.join('You read his letter twice, and go to bed early for a month', fx.stress(s, -10), fx.influence(s, -1));
         } },
       { label: 'Write back with thanks, and do nothing.', hint: () => 'Nothing changes; he will ask about it in his next letter',
-        effect: (s, c) => { remember(s, ({ tip: 'tip_out', gossip: 'gossip_kept', statues: 'statues_no', counsel: 'counsel_not' } as Record<string, string>)[String(c.kind)]); if (c.kind === 'tip') s.sflags.letterWhat = tipOf(c).what; if (c.kind === 'statues') s.sflags.letterWhat = artOf(c).what; return `You write him two pages about the weather in Rome and the price of fish.`; } },
+        effect: (s, c) => { remember(s, ({ tip: 'tip_out', gossip: 'gossip_kept', statues: 'statues_no', counsel: 'counsel_not' } as Record<string, string>)[String(c.kind)]); if (c.kind === 'tip') s.sflags.letterWhat = tipOf(c).what; if (c.kind === 'statues') s.sflags.letterWhat = artOf(c).what; return `You write him two pages about ${s.player.soldier ? 'the mud of the camp and the price of wine' : s.player.inRome ? 'the weather in Rome and the price of fish' : 'the weather and the price of fish'}.`; } },
     ],
   },
 };

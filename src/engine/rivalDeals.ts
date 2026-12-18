@@ -6,8 +6,10 @@ import { EVENTS, type EventDef } from './events';
 import { chance } from './rng';
 import { addOpinion, addRelation, age, gentes, playerFamilyMembers, shortName } from './util';
 import { headOf, rivals, PLANS } from './rivalState';
+import { isWard } from './childState';
 import { marry } from './family';
 import * as fx from './effects';
+import { veiled } from './virgoState';
 
 export type Temper = 'venal' | 'ambitious' | 'vindictive' | 'proud';
 export const TEMPER_NAME: Record<Temper, string> = { venal: 'Venal: he can be bought', ambitious: 'Ambitious: he wants advancement for his kin', vindictive: 'Vindictive: he wants you humbled', proud: 'Proud: he wants his house raised by yours' };
@@ -28,7 +30,7 @@ export const dowryOf = (s: GameState) => Math.round(Math.max(1000, s.player.mone
 export const bribeFor = (_s: GameState, head: Person) => Math.round((15_000 + head.dignitas * 100) / 1000) * 1000;
 /** An unmarried daughter of your house who could seal a peace, and an unmarried man of his to take her. */
 export function peaceMatch(s: GameState, famId: string): [Person, Person] | undefined {
-  const d = playerFamilyMembers(s).find((p) => p.alive && p.gender === 'f' && !p.spouseId && age(s, p) >= 14 && age(s, p) <= 25);
+  const d = playerFamilyMembers(s).find((p) => p.alive && p.gender === 'f' && !p.spouseId && !p.betrothedTo && p.vestal === undefined && !veiled(s, p) && age(s, p) >= 14 && age(s, p) <= 25);
   const g = Object.values(s.people).find((p) => p.alive && p.gender === 'm' && p.familyId === famId && !p.spouseId && age(s, p) >= 16 && age(s, p) <= 40);
   return d && g ? [d, g] : undefined;
 }
@@ -44,7 +46,8 @@ export function grievance(r: Rival): string | undefined {
 
 /** Monthly: a rival halfway through his plan may send terms, once per plan. */
 export function rivalDealsMonthly(s: GameState): void {
-  if (s.gameOver || s.pending.some((e) => e.eventId === 'rival_terms')) return;
+  // no house sends terms to a boy under a guardian (rivals.ts holds their plans until he takes the toga)
+  if (s.gameOver || isWard(s) || s.pending.some((e) => e.eventId === 'rival_terms')) return;
   for (const r of rivals(s)) {
     const key = `terms_${r.famId}`;
     if ((s.flags[`termsTaken_${r.famId}`] ?? -99) > s.year - 5) continue;
