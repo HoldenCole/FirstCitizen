@@ -177,6 +177,7 @@ export function endCommand(s: GameState): void {
   log(s, `You return to Rome from ${PROVINCES[cmd.province].name}.`, 'info');
   if (s.flags.wonWarAsCommander) {
     delete s.flags.wonWarAsCommander;
+    s.sflags.lastWarProv = cmd.province; // the land that may give him a name (engine/prodigy.ts)
     // after 19 BC only the Princeps' house triumphed; other generals received the triumphal ornaments
     s.pending.push({ eventId: s.era !== 'principate' ? 'triumph_request' : s.princepsId === s.playerId ? 'triumph' : 'triumph_ornaments', ctx: {} });
   }

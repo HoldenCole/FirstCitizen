@@ -1515,3 +1515,30 @@ Changes:
 - the yearly glory of works
 
 The sim (SIM_N=6) runs with no crashes. Careerist 100% quaestor, 96% praetor, 63% consul at 44. The bots finish with about the same money as before: they spend their surplus, and ending wealth mostly reflects heirs. A money probe showed careerists holding 30k–400k through life, and no longer piling up governor fortunes.
+
+## Round 48: the prodigy's path
+
+An overpowered playthrough came first. Six lives (Caesar from 63 BC, an Octavian-style heir from 91 BC, a Darrow-style conscript from 140 BC) had every stat at the top and the warlord bot's choices. What it found:
+- Every life reached quaestor at 27–29, praetor at 37–38 and consul at 41–42: the legal minimum ages, never earlier.
+- Caesar placed 28th of 37 in his first election.
+- Checks sat at 95%: one life saw 96 of them.
+- Half the lives became Princeps after a civil war of three battles in about three months.
+- A Princeps still got clients in court, street gangs and bets at the Circus.
+- A master soldier was told "nothing new goes in" every month.
+- The vow reminder came 29 times in one life.
+
+Changes (engine/prodigy.ts):
+- **Noticed young.** A man of 17–27 with martial or oratory 13+ may be noticed by the greatest consular of the day: on the Campus if his gift is arms, in the courts if it is speech. Becoming his man gives opinion +25, dignitas +6, influence +5 and +5 at every election while the patron lives and likes you. He will call in a favour one day.
+- **A young man's crown.** A military tribune or staff officer at war (martial 12+) may face the wall: go over it first (the mural crown) or drag back a wounded citizen (the civic crown). Either crown gives +4 at every election for life.
+- **Legions of his own** (Pompey). In a war Rome has been losing for two years or more, a man of 21–34 who has never been praetor, with martial 14+ and 60 clients or 150,000 denarii, may raise three legions. That costs 60,000 and brings a two-year command by special decree, and the Optimates' lasting anger (−10).
+- **No one else will go** (Scipio). In the same kind of war, a man of 24–37 with martial 15+ and dignitas 50+ may be given proconsular imperium by the people.
+- **A name won in war.** After a triumph you may take an agnomen from the land you conquered (Africanus, Macedonicus, Hispanicus and more), or Magnus after a second triumph. It is added to your name. You may also refuse it, with a smile.
+- **Exempt from the laws.** A man of 30–40 with a triumph and popularity 45+ may have the people exempt him from the age laws: praetor and consul eight years early, and consul without the praetorship. Optimates −8.
+- None of these doors open under the emperors except being noticed young, and each opens at most once in a life.
+- **A Princeps' life.** Nineteen private-citizen events no longer come to the Princeps.
+- **The vow reminder** allows two delays, then the priests will wait no longer.
+- **Mastery.** At 15+ a stat that can no longer grow gets a master's line instead of "no improvement this time".
+
+**Checks:** tests/prodigy.test.ts (6 tests). The full suite and sim ran in a separate checkout; see Round 49.
+
+docs/SEGMENTS.md is the living scorecard from now on.
