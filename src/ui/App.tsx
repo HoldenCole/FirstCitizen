@@ -1,4 +1,7 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
+
+/** Keys typed into a text field or with a modifier are not shortcuts. */
+const typing = (e: KeyboardEvent) => e.ctrlKey || e.metaKey || e.altKey || (e.target instanceof HTMLElement && (e.target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)));
 import { store, useStore, type Tab } from './store';
 import type { Background, GameState } from '../engine/game';
 import type { Person } from '../engine/types';
@@ -232,6 +235,18 @@ function GameScreen({ s }: { s: GameState }) {
     if (!s.gameOver) st.toast(`${monthsFor(s.year)[s.month]} ${yearLabel(s.year)}. Income +${fmtMoney(rep.income)}, upkeep −${fmtMoney(rep.upkeep)} (net ${fmtMoney(p.money - before)}).${focusName ? ' Your unused actions went to your focus: see the log.' : ''}`);
     st.commit();
   };
+  // Enter ends the month (twice with actions left, as the button does) when no window is open
+  const endRef = useRef(doEnd); endRef.current = doEnd;
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' || typing(e)) return;
+      if (st.lastResult && !st.game?.pending.length) { e.preventDefault(); st.lastResult = undefined; st.emit(); return; } // Enter dismisses a result window
+      if (document.querySelector('.modal')) return;
+      e.preventDefault(); endRef.current();
+    };
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
+  }, []);
   const badges: Partial<Record<Tab, number>> = {
     senate: s.senate.motion && pc.senator && p.inRome && !s.senate.motion.playerSpoke ? 1 : 0,
     actions: p.actionsLeft,
@@ -251,7 +266,7 @@ function GameScreen({ s }: { s: GameState }) {
           <Res lbl="Stress" val={String(Math.round(p.stress))} tip="High stress harms health and costs actions." bad={p.stress > 70} />
         </div>
         <div class="pips" title="Actions left this month">{Array.from({ length: Math.max(3, p.actionsLeft) }, (_, i) => <span class={`pip ${i < p.actionsLeft ? 'on' : ''}`} key={i} />)}</div>
-        <button class={`end-btn ${armed ? 'armed' : ''}`} onClick={doEnd} disabled={!!s.pending.length || !!s.gameOver}>{armed ? `${p.actionsLeft} action${p.actionsLeft > 1 ? 's' : ''} unused. End anyway? ➤` : 'End Month ➤'}</button>
+        <button class={`end-btn ${armed ? 'armed' : ''}`} onClick={doEnd} disabled={!!s.pending.length || !!s.gameOver}>{armed ? `${p.actionsLeft} action${p.actionsLeft > 1 ? 's' : ''} unused. End anyway? ➤` : 'End Month ➤'}<kbd class="key">Enter</kbd></button>
       </div>
       <div class="body">
         <nav class="nav">
@@ -358,6 +373,27 @@ function EventModal({ s }: { s: GameState }) {
   const pe = s.pending[0];
   const ev = EVENTS[pe.eventId];
   const [result, setResult] = useState<{ id: string; text: string } | null>(null);
+  // number keys choose among the options shown (1 is the first visible option)
+  const choose = (i: number) => {
+    const title = ev.title(s, pe.ctx);
+    const text = resolveEvent(s, i);
+    store.report(title, text, 'event');
+    setResult(null);
+    store.commit();
+  };
+  const chooseRef = useRef(choose); chooseRef.current = choose;
+  const shown = ev ? ev.options.map((o, i) => ({ o, i })).filter(({ o }) => !o.hidden?.(s, pe.ctx)) : [];
+  const shownRef = useRef(shown); shownRef.current = shown;
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (typing(e) || !/^[1-9]$/.test(e.key) || document.querySelectorAll('.modal').length > 1) return;
+      const pick = shownRef.current[Number(e.key) - 1];
+      if (!pick || pick.o.blocked?.(s, pe.ctx)) return;
+      e.preventDefault(); chooseRef.current(pick.i);
+    };
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
+  }, [pe]);
   if (!ev) {
     s.pending.shift();
     return null;
@@ -372,18 +408,11 @@ function EventModal({ s }: { s: GameState }) {
       {pe.eventId === 'triumph' && <TriumphScene s={s} />}
       <div class="text">{ev.text(s, pe.ctx)}</div>
       <div class="opts">
-        {ev.options.map((o, i) => {
-          if (o.hidden?.(s, pe.ctx)) return null;
+        {shown.map(({ o, i }, n) => {
           const why = o.blocked?.(s, pe.ctx);
           return (
-            <button class="btn opt" disabled={!!why} key={i} onClick={() => {
-              const title = ev.title(s, pe.ctx);
-              const text = resolveEvent(s, i);
-              store.report(title, text, 'event');
-              setResult(null);
-              store.commit();
-            }}>
-              {optionLabel(s, o, pe.ctx)}
+            <button class="btn opt" disabled={!!why} key={i} onClick={() => choose(i)}>
+              {n < 9 && <kbd class="key">{n + 1}</kbd>}{optionLabel(s, o, pe.ctx)}
               {(o.hint || why) && <span class="hint">{why ?? o.hint?.(s, pe.ctx)}</span>}
             </button>
           );
