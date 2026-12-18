@@ -2869,3 +2869,14 @@ All its defects are fixed:
 - A first paragraph that opens with a quotation mark gets no drop capital.
 
 298 tests pass.
+
+## Round 161: the loan at 48% (Money)
+A senator with 60,000 or more may be approached by envoys of a provincial city or king (0.8% a month, at most once in fifteen years). They want to borrow a third of your purse, between 20,000 and 200,000, to pay their taxes. You choose one of three:
+- **Lend through front men at 4% a month, as Brutus lent to Salamis:** 2.44 times the sum back in three years. But each January there is a 35% chance they default, and then you choose how to collect:
+  - Send the governor's cavalry to collect the whole debt. There is a 40% chance the story reaches Rome and your enemy (`enemyOf`) prosecutes you for extortion as the money's real owner.
+  - Accept the legal 12%: dignitas +2.
+  - Forgive the debt: dignitas +4, clients +4.
+- **Lend openly at the legal 12%:** 1.36 times back, safely; clients +2.
+- **Refuse.**
+
+Tests: tests/usura.test.ts.

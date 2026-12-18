@@ -58,6 +58,7 @@ import './domus';
 import './morbus';
 import './poet';
 import './promises';
+import './usura';
 import './embassy';
 import './friendRace';
 import './civilwar';
