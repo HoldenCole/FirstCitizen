@@ -1897,3 +1897,18 @@ The Estates panel lists what you owe, to whom, and when it falls due.
   - or withdraws with grace before the count (dignitas +2, the rival's opinion +15).
 - Each option shows the chance it leaves. The roll is made when the eve is scheduled, not in the display text, so bots and players see the same thing.
 - The Round 66 sim crashed on the veterans' pact option (fixed in Round 73).
+
+## Round 75: the lustrum
+- Once in each censorship (April), a senator comes before the stricter censor, the one who likes him least. The event lists what counts against him, each with its weight:
+  - a base of 4%;
+  - debts: 7% each;
+  - insolvency: 15%;
+  - a splendid household: 10%;
+  - talk of bribery: up to 15%;
+  - a censor who is his enemy: +15% (a friend: −8%);
+  - having dined him: −10%.
+- Options:
+  - **Declare honestly:** the risk as shown.
+  - **Understate your fortune:** the risk is halved, but 25% the lie is found (40% if the censor dislikes you), and then the mark is certain.
+  - **Dine the censor first:** 15k, his opinion +10, the risk −10%.
+- **The nota:** appeal to the other censor (odds from his opinion; failing costs dignitas −3 more), or accept it and go to the people (popularity +3). Either way the result is struck from the Senate, dignitas −12, and a line in the house history. Winning any senatorial office restores the seat.
