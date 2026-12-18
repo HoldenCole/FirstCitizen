@@ -3273,3 +3273,9 @@ When the Senate rejects your triumph, it can vote the lesser honour instead: you
 - **Accept it:** dignitas +20, popularity +6.
 - **Pay for laurel, as Crassus did:** −10,000. 50% you get it (dignitas +26); otherwise you ride in myrtle anyway (dignitas +14).
 - **Refuse it:** dignitas −2, the Optimates +2.
+
+## Round 206: The nurse (Family)
+After 40% of your own children's births, you choose who nurses the child.
+- **The mother herself:** the child's health +10, the mother's health −5. Hidden if she is dead.
+- **A well-spoken Greek nurse:** −1,500; the child's oratory +1.
+- **A slave woman of the house:** free; her own child grows up as a foster-brother (the child's intrigue +1).

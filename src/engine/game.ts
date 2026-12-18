@@ -92,6 +92,7 @@ import './caristia';
 import './legatio';
 import './theatreVerdict';
 import './ovation';
+import './nutrix';
 import './imagines';
 import './embassy';
 import './friendRace';
