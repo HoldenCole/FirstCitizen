@@ -70,7 +70,7 @@ const EV: Record<string, EventDef> = {
     id: 'nota_given', image: '✒', title: () => 'The Censor\'s Mark',
     text: (s) => `${shortName(strict(s) ?? player(s))} has set the nota against your name. Unless it is undone, you are struck from the roll of the Senate: you may not sit, speak or vote there until the people elect you to a magistracy again. ${colleague(s) ? `His colleague ${shortName(colleague(s)!)} could refuse to countersign.` : ''}`,
     options: [
-      { label: 'Appeal to the other censor.', hint: (s) => `${pct(appealOdds(s))}, from his opinion of you: the mark is void. Otherwise it stands, and dignitas −3 more for the scene`,
+      { label: 'Appeal to the other censor.', hint: (s) => `${pct(appealOdds(s))}, from his opinion of you: the mark is void (dignitas −2 for the quarrel). Otherwise it stands, and dignitas −3 more for the scene`,
         hidden: (s) => !colleague(s), blocked: (s) => (colleague(s) ? null : 'There is no other censor.'),
         effect: (s) => (chance(s, appealOdds(s)) ? fx.join(`${shortName(colleague(s)!)} refuses to countersign. The mark is void, and two censors no longer speak to each other`, fx.dignitas(s, -2)) : fx.join(notaFalls(s), fx.dignitas(s, -3))) },
       { label: 'Accept it, and go to the people.', hint: () => 'Struck from the Senate; dignitas −12; popularity +3, for the crowd likes a man the censors hate',
