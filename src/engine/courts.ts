@@ -5,6 +5,7 @@ import { chance, clamp, rand } from './rng';
 import { addOpinion, addRelation, addYears, lawEnacted, log, newId, player, shortName, stat, addStanding, kinSenators, yearsBetween } from './util';
 import { npcGovernors } from './provstate';
 import { OFFICES } from '../data/offices';
+import { followers } from './followingState';
 
 export const CHARGES: Record<string, { name: string; latin: string; desc: string }> = {
   repetundae: { name: 'Extortion', latin: 'de repetundis', desc: 'Plundering the provincials while governor.' },
@@ -180,13 +181,13 @@ export function exilePlayer(s: GameState, years: number): string {
 }
 
 /** Who sits on your benches at your trial: the men bound to you come in mourning grey, and the men whose faith you
- *  broke come to watch you fall. Each friend +1.5% (at most +6%); each wronged man −2% (at most −6%). */
+ *  broke come to watch you fall. Each friend or follower +1.5% (at most +6%); each wronged man −2% (at most −6%). */
 export function benches(s: GameState): { forYou: Person[]; against: Person[] } {
   const t = s.player.trial;
   if (!t || t.playerRole !== 'defendant') return { forYou: [], against: [] };
   const ok = (p: Person | undefined): p is Person => !!p?.alive && !p.exiled && p.id !== t.prosecutorId && p.gender === 'm';
   const bs = s.player.bonds ?? [];
-  const forYou = [...new Set(bs.filter((b) => b.broken === undefined && b.kind !== 'gratia' && b.kind !== 'fides').map((b) => b.pid))].map((id) => s.people[id]).filter(ok).filter((p) => p.opinion >= 0);
+  const forYou = [...new Set([...bs.filter((b) => b.broken === undefined && b.kind !== 'gratia' && b.kind !== 'fides').map((b) => b.pid), ...followers(s).map((p) => p.id)])].map((id) => s.people[id]).filter(ok).filter((p) => p.opinion >= 0); // your following comes too (engine/following.ts)
   const against = [...new Set(bs.filter((b) => b.broken !== undefined).map((b) => b.pid))].map((id) => s.people[id]).filter(ok).filter((p) => p.opinion < 0 && !forYou.includes(p));
   return { forYou, against };
 }
