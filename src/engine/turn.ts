@@ -85,6 +85,7 @@ import { boyhoodMonthly } from './boyhood';
 import { lettersMonthly } from './letters';
 import { invectiveMonthly } from './invective';
 import { jurorMonthly } from './juror';
+import { senateVoiceMonthly } from './senateVoice';
 import { fortuneYearly, loanInterest, loansMonthly, styleName } from './fortune';
 import { schoolingCost } from './education';
 
@@ -391,6 +392,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
 
   // —— New month: schedule Senate business, reset actions ——
   scheduleMotion(s);
+  senateVoiceMonthly(s);
   // a fresh motion brings the men who want it to fail (the random roll above comes before the Senate's business is set)
   if (s.senate.motion && !s.pending.length && rand(s) < 0.06) {
     const b = EVENTS.bribe_offer;

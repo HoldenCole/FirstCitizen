@@ -1988,3 +1988,17 @@ Defects fixed:
 - **Wife's counsel:** the hint shows her opinion +8. Bad advice costs dignitas −2 as well as influence −3.
 - **Census appeal and augur's thunder:** the hint and text now state what you pay.
 - **Jury duty:** the verdict now happens. Conviction (base 55%, shifted by your vote: purse/acquit −10, condemn +5, denounce +40 or −15 if it fails) exiles the accused. Every option shows its odds. Acquitting for nothing now earns his opinion +20 and his house +15, so it is no longer worse than the purse.
+
+## Round 84: your sententia (Senate)
+The Senate had speeches, lobbying, bargains, the veto and the filibuster, but every senator took part in the same way. Now your rank decides how you take part (src/engine/senateVoice.ts).
+- **The order of asking:** you are ranked among the senators by office, then by dignitas, with the princeps senatus first.
+- **Asked first** (only the top 3 ranks):
+  - "dic, quid censes?" Speak for or against with your best argument; this counts as your speech.
+  - A speech that lands moves every bloc a further 5 points.
+  - A speech that fails costs dignitas −2.
+  - Or agree with the princeps senatus: his opinion +10, dignitas −1.
+- **The House divides** (any rank below the top 3):
+  - Cross the floor to the senior speaker on either side: his opinion +10, his bloc's standing +2 and +2 points of support, and −1 standing with the opposing blocs.
+  - Or linger by the pillars: stress −2.
+- **How often:** 12% chance with each new motion, at most once every 8 months, and only on motions you did not propose.
+- **Wiring:** the hook runs right after the month's motion is scheduled, so it sees the new debate.

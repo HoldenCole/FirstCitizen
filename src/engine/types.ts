@@ -307,6 +307,8 @@ export interface Motion {
   bargained?: boolean;
   /** clauses the proposer has written into the bill */
   clauses?: string[];
+  /** the player has been asked for a sententia or seen the House divide on this motion */
+  asked?: number;
 }
 
 export interface DebateSpeech {
