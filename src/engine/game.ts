@@ -14,6 +14,7 @@ import './courtiers';
 import './rivalDeals';
 import './salutatio';
 import './electionEve';
+import './convivium';
 import './civilwar';
 import './histwars';
 import './soldier';
