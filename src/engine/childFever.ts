@@ -10,6 +10,7 @@ import { rel, isChristian } from './religionState';
 import { pietas } from './religion';
 import { rivals, headOf } from './rivalState';
 import * as fx from './effects';
+import { oweVow } from './vows';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const PHYSICIAN = 3_000;
@@ -42,10 +43,12 @@ const EV: Record<string, EventDef> = {
         hint: (s) => `Free; ${pct(dreamOdds(s))} the child lives, better the more pious you are; pietas +3`,
         effect: (s, c) => outcome(s, c, dreamOdds(s), isChristian(s) ? 'The bishop says it was the martyrs' : 'In the night you dreamed of a serpent, and the priests nod', pietas(s, 3)) },
       { label: 'Vow a gift to the god if the child lives.', labelFn: (s) => (isChristian(s) ? 'Vow a gift to the church if the child lives.' : 'Vow a silver offering to Aesculapius if the child lives.'),
-        hint: () => `${pct(0.65)} the child lives; if so, you pay ${VOW.toLocaleString()} denarii and pietas +5`,
+        hint: () => `${pct(0.65)} the child lives; if so, you owe ${VOW.toLocaleString()} denarii within a year (pietas +5 when you pay; a broken vow is remembered)`,
         effect: (s, c) => {
-          const out = outcome(s, c, 0.65, 'You keep your vow');
-          return kid(s, c).alive ? fx.join(out, fx.money(s, -VOW), pietas(s, 5)) : out;
+          const out = outcome(s, c, 0.65, 'The god has done his part');
+          if (!kid(s, c).alive) return out;
+          oweVow(s, VOW, isChristian(s) ? 'the church' : 'Aesculapius', kid(s, c).id);
+          return fx.join(out, `you owe ${VOW.toLocaleString()} denarii within the year`);
         } },
       { label: 'Search the house for a curse, and name who put it there.', hint: () => `${pct(0.6)} the child lives. A rival house is named: their relation −15; 40% Rome believes you (their head's dignitas −10), otherwise your dignitas −4`,
         hidden: (s) => !rivals(s).length, blocked: (s) => (rivals(s).length ? null : 'You have no enemies to blame.'),
