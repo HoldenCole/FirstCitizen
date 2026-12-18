@@ -17,12 +17,12 @@ const gamesCost = (s: GameState) => Math.round(Math.max(15_000, s.player.money *
 const whisperOdds = (s: GameState) => fx.checkChance(s, 'intrigue', 9);
 const witOdds = (s: GameState) => fx.checkChance(s, 'oratory', 9);
 
-function choose(s: GameState): Person | undefined {
+export function choose(s: GameState): Person | undefined {
   const pc = player(s);
   const mine = age(s, pc);
   return Object.values(s.people)
     .filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.familyId !== s.playerFamilyId && s.families[p.familyId] && age(s, p) >= 18 && Math.abs(age(s, p) - mine) <= 10)
-    .sort((a, b) => (b.senator ? 1000 : 0) + b.dignitas - (a.senator ? 1000 : 0) - a.dignitas)[0];
+    .sort((a, b) => (b.id === s.sflags.boyRival ? 5000 : 0) + (b.senator ? 1000 : 0) + b.dignitas - (a.id === s.sflags.boyRival ? 5000 : 0) - (a.senator ? 1000 : 0) - a.dignitas)[0]; // the boy who tormented you at school comes first
 }
 
 export function aemulusMonthly(s: GameState): void {
@@ -45,7 +45,7 @@ export function aemulusMonthly(s: GameState): void {
     s.sflags.aemulus = p.id;
     delete s.flags.aemulusSworn;
     s.flags.aemulusAt = s.stats.monthsPlayed;
-    log(s, `Rome has begun to speak of you and ${shortName(p)} in one breath. Whatever one of you does, the other will be measured by it.`, 'politics');
+    log(s, `Rome has begun to speak of you and ${shortName(p)} in one breath.${p.id === s.sflags.boyRival ? ' It is the boy who made your schooldays a misery, grown up and remembering.' : ''} Whatever one of you does, the other will be measured by it.`, 'politics');
     return;
   }
   // he keeps pace with you
