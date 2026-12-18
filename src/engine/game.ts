@@ -67,6 +67,8 @@ import './oldFriend';
 import './athens';
 import './hands';
 import './rebate';
+import './papirius';
+import './creditCrisis';
 import './imagines';
 import './embassy';
 import './friendRace';
