@@ -595,3 +595,9 @@ kbd.key { display: inline-block; min-width: 1.3em; padding: 0 .35em; margin-righ
 .btn:disabled kbd.key { opacity: .25; }
 .thread-link { cursor: pointer; }
 .thread-link:hover { text-decoration: underline dotted; }
+
+/* signed numbers in results */
+.mk-up { color: #2f6b2a; font-weight: 600; }
+.mk-down { color: #9b2c1f; font-weight: 600; }
+.toast .mk-up { color: #9fd88f; }
+.toast .mk-down { color: #f0a08f; }
