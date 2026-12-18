@@ -90,6 +90,7 @@ import './insula';
 import './deditio';
 import './caristia';
 import './legatio';
+import './theatreVerdict';
 import './imagines';
 import './embassy';
 import './friendRace';
