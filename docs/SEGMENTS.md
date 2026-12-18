@@ -10,7 +10,7 @@ How the cycle works:
 
 | # | Segment | Round 43 | Now | Last raised by |
 |---|---|---|---|---|
-| 1 | Childhood and youth | 6.0 | 6.0 | |
+| 1 | Childhood and youth | 6.0 | 6.4 | R77: the boyhood oath (friends come back as men: a ruined friend, a place on your staff, the one who tells a great man the truth) |
 | 2 | Month loop and actions | 5.5 | 6.0 | R67: calling in favours, and friends who ask back; R54: the morning salutatio, named clients who come again |
 | 3 | Elections and campaigning | 5.5 | 6.4 | R74: polling day (the prerogative century’s omen, greet the centuries, an augur’s thunder, withdraw with grace); R67: favours canvass; R68: buying the tribes for a kinsman, lending him your clients; R55: the night before the vote, with the odds of each last move |
 | 4 | Senate, laws and politics | 6.5 | 6.5 | |
@@ -23,7 +23,7 @@ How the cycle works:
 | 11 | History and story arcs | 7.7 | 7.7 | |
 | 12 | Endgame (Princeps, late life) | 4.2 | 6.1 | R64: the consilium, two courtiers argue a named matter of state and the loser remembers; R48: a Princeps is spared private troubles; R50: the court as people, deification or damnatio; R57: pupils and arbitration for the old consular |
 | 13 | Presentation | 7.0 | 7.0 | R61: portraits of the people in each event |
-| 14 | The great man's rise (talent, fame, its price) | — | 6.0 | R69: kings for clients (tribute, cavalry, the Senate debate you must win for them); R66: veterans want land (the bill, a tribune, your purse, the pact; colonies swell your army); R48: the prodigy's path; R49: the boni, recall, the pact, long civil wars |
+| 14 | The great man's rise (talent, fame, its price) | — | 6.3 | R77: the friend who tells you the truth; R69: kings for clients (tribute, cavalry, the Senate debate you must win for them); R66: veterans want land (the bill, a tribune, your purse, the pact; colonies swell your army); R48: the prodigy's path; R49: the boni, recall, the pact, long civil wars |
 
 Segment 14 is new. It comes from the overpowered playthrough (Round 48): six lives with the best stats possible climbed on the normal timetable, every check sat at 95%, and the game never noticed a genius.
 
