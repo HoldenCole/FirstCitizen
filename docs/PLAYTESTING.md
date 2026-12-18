@@ -3285,3 +3285,11 @@ When your criminal prosecution fails on thin evidence (strength under 40), there
 - **Defend your oath:** an oratory check. If it passes, dignitas +2; if not, dignitas −15 and popularity −4.
 - **Pay him off:** 8% of your cash, at least 5,000.
 - **Apologise publicly:** dignitas −6, his opinion +20.
+
+Sims (SIM EXIT 0), quaestor / praetor / consul:
+
+| Persona | After review 15 fixes | After Rounds 190–195 | After Rounds 196–204 |
+|---|---|---|---|
+| Careerist | 100/71/79 | 100/79/63 | 100/92/67 |
+| Demagogue | 100/75/83 | 100/88/79 | 100/79/83 |
+| Warlord | 96/42/54 | 100/46/42 | 96/54/46 |
