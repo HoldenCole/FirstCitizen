@@ -3350,3 +3350,9 @@ At 7–11, before 60 BC, a schoolboy must recite a Table of the Twelve Tables al
 - **Learn it by lamplight:** learning +1, stress +3.
 - **Have a slave whisper it:** an intrigue check. Success gives intrigue +1; if caught you are beaten (health −3, stress +5).
 - **Take the rod instead:** health −3, martial +1.
+
+## Round 217: Freedom in your will (Endgame)
+At 60 or older you decide whom your will frees.
+- **Free them all:** clients +12, popularity +3, stress −4, dignitas −2. From 2 BC the lex Fufia Caninia caps it, and the option becomes "as many as the law allows": clients +6, popularity +2, stress −4.
+- **Free the few who earned it:** clients +4, stress −2.
+- **Leave them all to your heir.**
