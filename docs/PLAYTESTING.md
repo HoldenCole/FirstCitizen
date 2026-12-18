@@ -2547,3 +2547,11 @@ Consultant review 9's late-life goal. A man past 40 who has been praetor or cons
 ## Round 138: fewer, weightier wills (Month loop)
 Consultant review 9 asked for fewer, weightier ledger scenes. Friends' wills were the most frequent ledger scene (26 in 360 bot-years). Now only a close friend's will is a scene (his opinion 30+, or a legacy of 10,000+), and at most one every two years. A lesser friend's will is a line in the news: a silver cup, his Ennius, and a quarter of the legacy, taken from his house's wealth.
 
+## Round 139: invidia (Great man)
+In the Republic, a senator with dignitas 200+ who stands 30% above the greatest man outside his house draws envy as scenes:
+- **Honours beyond measure:** accept them all (dignitas +15; the three leading men −8 each), take only the statue (+6), or refuse them all like Cato (dignitas +3, Optimates +5, the leading men +5 each).
+- **Your oldest sworn friend keeps away:** go to his house (influence −3; his opinion +15), back his next campaign (influence −6; his opinion +10, his house +8), or let him drift. The friendship then lapses with no breach of faith.
+- **The leading men combine (when you stand 60% above them):** give a dinner of reconciliation (−10,000; an oratory check, each +10 or −5), make yourself smaller (dignitas −10; each +5), or defy them before the people (popularity +5, Optimates −8, each −10).
+- **Under the Principate:** none of this. Caesar's envy is the amicus arc.
+- **Tests:** tests/invidia.test.ts (2).
+
