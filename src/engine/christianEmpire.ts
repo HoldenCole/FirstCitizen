@@ -64,7 +64,7 @@ function leaveChurch(s: GameState): void {
 function confess(s: GameState, deathChance: number): string {
   if (rand(s) < deathChance) {
     s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))} died in prison, a confessor of the Christian faith.`);
-    playerDies(s, ' in prison, a confessor of the faith of Christ');
+    playerDies(s, 'in prison, a confessor of the faith of Christ');
     return 'You die in the dark of the prison, singing.';
   }
   s.flags.confessor = 1;
@@ -82,10 +82,10 @@ export function christianMonthly(s: GameState): void {
   // history, when another man rules
   if (!youRule) { historyBeats(s); tetrarchyBeats(s); }
 
-  // Constantine's victory: Maxentius drowns, and next spring the edict at Milan
+  // Constantine's victory: Maxentius drowns, and next spring the edict at Milan (agreed in February 313, published in June)
   if (princepsHist(s) === 'constantine') {
     for (const p of Object.values(s.people)) if (p.alive && p.hist === 'maxentius') killPerson(s, p, ', drowned in the Tiber at the Milvian Bridge');
-    if (!s.flags.edictMilan && s.month >= 1) {
+    if (!s.flags.edictMilan && (s.year > 313 || (s.year === 313 && s.month >= 1))) {
       s.flags.edictMilan = 1;
       if (christianStatus(s) < 3) setStatus(s, 3);
       log(s, `At Milan, ${shortName(reigningPrinceps(s)!)} and his colleague Licinius agree that every man may worship as he chooses, and that the Christians shall have back what was taken from them.`, 'politics');
@@ -309,6 +309,8 @@ const CE_EVENTS: Record<string, EventDef> = {
   },
   lapsed_return: {
     id: 'lapsed_return', image: '🕯', title: () => 'The Lapsed',
+    // gone if he was taken back another way while it waited (faithState.ts readmit)
+    valid: (s) => !!s.flags.lapsed && !isChristian(s),
     text: () => 'The persecution is over. The Christians who sacrificed are knocking on the doors of the churches, asking to be taken back. The bishops argue about it furiously: some say never, some say after years of penance in sackcloth at the church door, and some confessors are handing out letters of pardon to anyone who asks.',
     options: [
       { label: 'Stay away. You made your choice.', hint: () => 'Nothing', effect: () => 'You keep to the old rites.' },
@@ -386,7 +388,9 @@ const CE_EVENTS: Record<string, EventDef> = {
     text: (s) => `${shortName(reigningPrinceps(s)!)} has won Rome under the sign of Christ, and now, with his colleague Licinius, has declared that "every man may worship as he pleases": the Christians' churches, cemeteries and lands are to be given back, at the treasury's expense. He has given the bishop of Rome the old Lateran palace, and is building a vast basilica beside it. The Senate still sacrifices in the curia, and the emperor still calls himself Pontifex Maximus; but everyone at court has noticed who has his ear.`,
     options: [
       { label: 'Keep to the gods of your fathers, quietly.', hint: () => 'Pietas +3', blocked: (s) => (isChristian(s) ? 'You are a Christian.' : null), effect: (s) => fx.join('The old rites go on in your house', pietas(s, 3)) },
-      { label: 'Ask to be taught the faith, as a catechumen.', hint: () => 'The Princeps\' opinion +6; you may be baptised (Actions → The Gods)', blocked: (s) => (isChristian(s) ? 'You are a Christian.' : null), effect: (s) => { s.flags.heardGospel = 1; const pr = reigningPrinceps(s); if (pr) addOpinion(pr, 6); return fx.join('You begin to go to the instruction before Easter', 'The Princeps\' opinion +6'); } },
+      { label: 'Ask to be taught the faith, as a catechumen.', labelFn: (s) => (s.flags.lapsed ? 'Ask the bishop to take you back, after penance.' : 'Ask to be taught the faith, as a catechumen.'),
+        hint: (s) => `The Princeps' opinion +6; ${s.flags.lapsed ? 'you were baptised once and lapsed, so you may be readmitted after public penance' : 'you may be baptised'} (Actions → The Gods)`, blocked: (s) => (isChristian(s) ? 'You are a Christian.' : null),
+        effect: (s) => { s.flags.heardGospel = 1; const pr = reigningPrinceps(s); if (pr) addOpinion(pr, 6); return fx.join(s.flags.lapsed ? 'You go to the bishop and ask to be enrolled among the penitents' : 'You begin to go to the instruction before Easter', 'The Princeps\' opinion +6'); } },
       { label: 'Give thanks publicly, and give to the new churches.', hint: () => '−5,000 denarii; the Princeps\' opinion +8; standing in the Church +10', blocked: (s) => (!isChristian(s) ? 'You are not a Christian.' : s.player.money < 5000 ? 'You need 5,000 denarii.' : null), effect: (s) => { const pr = reigningPrinceps(s); if (pr) addOpinion(pr, 8); return fx.join(fx.money(s, -5000), 'The Princeps\' opinion +8', merit(s, 10)); } },
     ],
   },

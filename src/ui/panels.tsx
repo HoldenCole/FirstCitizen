@@ -621,12 +621,32 @@ export function Estates({ s }: { s: GameState }) {
 
 // ————————————————— Chronicle —————————————————
 /** the annals of the house, year by year from the first (engine/annals.ts) */
+/** The annals as plain text, oldest year first, to copy and share. */
+export function annalsText(s: GameState): string {
+  const fam = s.families[s.playerFamilyId];
+  const head = `The Annals of the House of the ${fam ? gentes(fam.nomen) : 'house'}`;
+  const body = annalsForView(s).map((a) => `${yearLabel(a.year)}${a.who ? ` — ${a.who}${a.age > 0 ? `, ${a.age}` : ''}` : ''}${a.open ? ' (the year so far)' : ''}\n${a.lines.map((l) => `  · ${l}`).join('\n')}`).join('\n\n');
+  return `${head}\n\n${body}\n`;
+}
+
+function CopyAnnals({ s }: { s: GameState }) {
+  const [done, setDone] = useState('');
+  const copy = () => {
+    const text = annalsText(s);
+    const save = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = 'annals.txt'; a.click(); setDone('Saved as annals.txt'); };
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(() => setDone('Copied: paste it anywhere'), save);
+    else save();
+  };
+  return <div class="annals-share"><button class="btn small" onClick={copy}>Copy the annals as text</button>{done ? <span class="small muted"> {done}</span> : null}</div>;
+}
+
 export function Annals({ s, newestFirst = false }: { s: GameState; newestFirst?: boolean }) {
   const years = annalsForView(s);
   if (!years.length) return <div class="card small muted">Nothing has been written in the annals yet. Each year's milestones and turning points are written up when the year ends.</div>;
   const shown = newestFirst ? [...years].reverse() : years;
   return (
     <div class="card annals">
+      <CopyAnnals s={s} />
       {shown.map((a) => (
         <div class="annal" key={a.year}>
           <div class="annal-head"><b>{yearLabel(a.year)}</b>{a.who ? <span class="muted"> · {a.who}{a.age > 0 ? `, ${a.age}` : ''}</span> : null}{a.open ? <span class="muted"> (the year so far)</span> : null}</div>

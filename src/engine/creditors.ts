@@ -6,6 +6,7 @@ import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { absMonth, scheduleTrial } from './courts';
 import { addOpinion, age, player, shortName } from './util';
+import { fathersTime, isWard } from './childState';
 import * as fx from './effects';
 
 const debts = (s: GameState) => (s.player.debts ??= []);
@@ -21,7 +22,8 @@ const dueAmount = (n: number) => Math.round(n * 1.36);
 
 /** Monthly: a debt that falls due is called in, by its creditor in person. */
 export function creditorsMonthly(s: GameState): void {
-  if (s.gameOver) return;
+  // a boy's guardian answers for the estate: the creditors wait until he takes the toga
+  if (s.gameOver || isWard(s)) return;
   // a man who fled his debt by night is sued when he comes home
   if (s.player.inRome && !s.player.command && !s.player.trial) {
     const k = Object.keys(s.flags).find((x) => x.startsWith('debtFled_') && s.people[x.slice(9)]?.alive);
@@ -41,8 +43,9 @@ const surety = (s: GameState, not: string) => Object.values(s.people).filter((p)
 const EV: Record<string, EventDef> = {
   debt_due: {
     id: 'debt_due', image: '📜', title: (s, c) => `${shortName(s.people[String(c.pid)])} Calls In His Loan`,
-    valid: (s, c) => !!debtOf(s, String(c.pid)),
-    text: (s, c) => { const d = debtOf(s, String(c.pid))!; return `${shortName(s.people[d.personId])} sends his freedman with the tablets: ${d.amount.toLocaleString()} denarii, due today. He is a reasonable man, the freedman says. There are other ways a friend can be repaid.`; },
+    valid: (s, c) => !isWard(s) && !!debtOf(s, String(c.pid)),
+    // the loan was made three years before it fell due: in your father's time, if he held the house then
+    text: (s, c) => { const d = debtOf(s, String(c.pid))!; return `${shortName(s.people[d.personId])} sends his freedman with the tablets${fathersTime(s, Math.floor((d.due - 36) / 12)) ? ' of the loan he made your father' : ''}: ${d.amount.toLocaleString()} denarii, due today. He is a reasonable man, the freedman says. There are other ways a friend can be repaid.`; },
     options: [
       { label: 'Pay him in full.', hint: (s, c) => `−${debtOf(s, String(c.pid))!.amount.toLocaleString()} denarii; his opinion +10`, blocked: (s, c) => (s.player.money < debtOf(s, String(c.pid))!.amount ? 'You do not have it.' : null),
         effect: (s, c) => { const d = debtOf(s, String(c.pid))!; clear(s, d.personId); addOpinion(s.people[d.personId], 10, 'You repaid him on the day'); return fx.join('The tablets are broken in front of witnesses', fx.money(s, -d.amount)); } },

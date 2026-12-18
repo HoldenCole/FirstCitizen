@@ -2,6 +2,7 @@ import { it, expect } from 'vitest';
 import '../src/engine/game';
 import { performAction } from '../src/engine/game';
 import { createNewGame } from '../src/engine/newgame';
+import { EVENTS } from '../src/engine/events';
 import { feudMonthly, termsChance } from '../src/engine/houses';
 import { addRelation, FEUD_CAP } from '../src/engine/util';
 import type { GameState } from '../src/engine/types';
@@ -39,4 +40,12 @@ it('terms the other house accepts end the feud; refused terms cost you all the s
   }
   expect(ended + refused).toBe(8);
   expect(ended).toBeGreaterThan(0);
+});
+
+it('the price of matching a rival house\'s gifts is written with a thousands separator', () => {
+  const { s, fid } = feuding();
+  s.player.clients = 345; s.player.money = 100_000;
+  const o = EVENTS.feud_clients.options[0];
+  expect(o.hint!(s, { fam: fid })).toBe('Costs 2,760 denarii');
+  expect(o.effect(s, { fam: fid })).toBe('−2,760 denarii');
 });

@@ -3,7 +3,8 @@
 // man you fought, go in silence, stay away, or make it plain you are glad: and the heir remembers which.
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
-import { rivals, headOf, remember } from './rivalState';
+import { grievanceText, rivals, headOf, remember } from './rivalState';
+import { isWard } from './childState';
 import { chance } from './rng';
 import { addOpinion, addRelation, gentes, player, shortName } from './util';
 import * as fx from './effects';
@@ -21,7 +22,8 @@ export function rivalFuneralMonthly(s: GameState): void {
     const was = s.sflags[key];
     if (head) s.sflags[key] = head.id;
     if (!was || !head || was === head.id || s.people[was]?.alive) continue;
-    if (s.player.inRome && !s.pending.length) s.pending.push({ eventId: 'rival_funeral', ctx: { fam: r.famId, dead: was, heir: head.id } });
+    // a boy does not answer for his father's quarrels at the pyre (the new head is noted all the same)
+    if (s.player.inRome && !s.pending.length && !isWard(s)) s.pending.push({ eventId: 'rival_funeral', ctx: { fam: r.famId, dead: was, heir: head.id } });
     return;
   }
 }
@@ -36,7 +38,8 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => {
       const f = s.families[String(c.fam)]; const dead = s.people[String(c.dead)]; const heir = s.people[String(c.heir)];
       const mem = (s.rivals ?? []).find((r) => r.famId === f.id)?.memory.slice(-1)[0];
-      return `${shortName(dead)} is dead, and the ${gentes(f.nomen)} carry him to the Forum with the masks of his ancestors walking before him. You fought him for years${mem ? `: ${lowerStart(mem.replace(/^[^:]+: /, ''))}` : ''}. His son ${shortName(heir)} walks behind the bier in his father's mask, and looks for you in the crowd. What you do today, he will remember.`;
+      const what = mem ? grievanceText(s, mem) : ''; // "your father prosecuted X" when it was in his time
+      return `${shortName(dead)} is dead, and the ${gentes(f.nomen)} carry him to the Forum with the masks of his ancestors walking before him. ${/^your father\b/.test(what) ? 'Your house fought him for years' : 'You fought him for years'}${what ? `: ${lowerStart(what)}` : ''}. His son ${shortName(heir)} walks behind the bier in his father's mask, and looks for you in the crowd. What you do today, he will remember.`;
     },
     options: [
       { label: 'Mount the Rostra and praise the man you fought.', hint: (s) => `Oratory check ${pct(praiseOdds(s))}: their relation +25, the heir's opinion +20, dignitas +3; if it rings false, relation −5`,

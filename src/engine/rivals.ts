@@ -4,8 +4,9 @@ import { femaleName } from '../data/names';
 // a coalition in the Senate. They remember what you did to them, and what they remember shapes what
 // they plan. You can see the plan coming, and spend influence to spoil it.
 import type { Family, GameState, Rival, RivalPlan } from './types';
-import { PLANS, headOf, remember, rivals } from './rivalState';
+import { PLANS, grievanceText, headOf, remember, rivals } from './rivalState';
 export { PLANS, headOf, remember, rivals };
+import { isWard } from './childState';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { chance, clamp, pick, rand } from './rng';
@@ -39,7 +40,8 @@ function newRival(s: GameState, f: Family): Rival {
 }
 
 export function rivalsMonthly(s: GameState): void {
-  if (s.gameOver || (s.era === 'principate' && s.princepsId === s.playerId) || s.player.soldier) return;
+  // a boy under a guardian is no one's rival: the houses wait until he takes the toga
+  if (s.gameOver || isWard(s) || (s.era === 'principate' && s.princepsId === s.playerId) || s.player.soldier) return;
   const list = (s.rivals ??= []);
   // houses that have made peace, or died out, drop away
   s.rivals = list.filter((r) => { const f = s.families[r.famId]; return f && f.relation < -5 && headOf(s, f); });
@@ -78,13 +80,13 @@ function nextPlan(s: GameState, famId: string): void {
 const EV: Record<string, EventDef> = {
   rival_plan_done: {
     id: 'rival_plan_done', image: '🦂', title: (s, c) => `The ${gentes(s.families[String(c.fam)]?.nomen ?? 'Rival')} Move`,
-    valid: (s, c) => !!rivalOf(s, String(c.fam)) && !!s.families[String(c.fam)] && !!headOf(s, s.families[String(c.fam)]),
+    valid: (s, c) => !isWard(s) && !!rivalOf(s, String(c.fam)) && !!s.families[String(c.fam)] && !!headOf(s, s.families[String(c.fam)]),
     text: (s, c) => {
       const f = s.families[String(c.fam)];
       const head = headOf(s, f)!;
       const plan = PLANS[c.plan as RivalPlan];
       const why = rivalOf(s, f.id)!.memory.slice(-1)[0];
-      return `${shortName(head)} of the ${gentes(f.nomen)} has finished what he started. ${plan.done}.${why ? `\n\nThey have not forgotten: ${why.replace(/^[^:]*: /, '').replace(/\.$/, '')}.` : ''}`;
+      return `${shortName(head)} of the ${gentes(f.nomen)} has finished what he started. ${plan.done}.${why ? `\n\nThey have not forgotten: ${grievanceText(s, why)}.` : ''}`;
     },
     options: [
       { label: 'So be it.', effect: (s, c) => {

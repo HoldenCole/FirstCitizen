@@ -1,8 +1,53 @@
 import { describe, expect, it } from 'vitest';
 import '../src/engine/game';
-import { createNewGame } from '../src/engine/newgame';
+import { createNewGame, makePerson } from '../src/engine/newgame';
 import { botMonth } from '../src/sim/bots';
-import { rivals } from '../src/engine/rivals';
+import { headOf, remember, rivals, rivalsMonthly } from '../src/engine/rivals';
+import { EVENTS } from '../src/engine/events';
+import { playerDies } from '../src/engine/family';
+import { isWard } from '../src/engine/childState';
+import { player } from '../src/engine/util';
+import type { GameState } from '../src/engine/types';
+
+/** A house set against you with a prosecution ready to strike, over something you did this year. */
+function hated(seed: number): { s: GameState; famId: string } {
+  const s = createNewGame({ praenomen: 'Marcus', nomen: 'Vibius', background: 'nobilis', seed, scenario: 'social' });
+  s.pending = [];
+  const f = Object.values(s.families).find((x) => !x.isPlayer && headOf(s, x))!;
+  f.relation = -40;
+  s.rivals = [{ famId: f.id, plan: 'prosecution', progress: 99, since: -1e9, memory: [], tags: [] }];
+  remember(s, f.id, 'you prosecuted Ser. Licinius', 'court');
+  return { s, famId: f.id };
+}
+/** The head of the house dies, and his son of `sonAge` takes it over (under sixteen, as a ward). */
+function sonInherits(s: GameState, sonAge: number): void {
+  const pc = player(s);
+  pc.birthYear = s.year - 60;
+  const son = makePerson(s, { familyId: s.playerFamilyId, gender: 'm', birthYear: s.year - sonAge, nomen: pc.nomen, fatherId: pc.id });
+  pc.childrenIds.push(son.id);
+  playerDies(s, 'of a fever');
+  s.pending = [];
+}
+
+it('a boy heir is no house\'s target; a grown heir hears of his father\'s deeds as his father\'s', () => {
+  const boy = hated(41);
+  sonInherits(boy.s, 9);
+  expect(isWard(boy.s)).toBe(true);
+  for (let m = 0; m < 6; m++) rivalsMonthly(boy.s);
+  expect(boy.s.pending.some((e) => e.eventId === 'rival_plan_done')).toBe(false);
+  expect(EVENTS.rival_plan_done.valid!(boy.s, { fam: boy.famId, plan: 'prosecution' })).toBe(false);
+  const man = hated(41);
+  sonInherits(man.s, 30);
+  rivalsMonthly(man.s);
+  const ev = man.s.pending.find((e) => e.eventId === 'rival_plan_done');
+  expect(ev).toBeTruthy();
+  const text = EVENTS.rival_plan_done.text(man.s, ev!.ctx);
+  expect(text).toContain('They have not forgotten: your father prosecuted Ser. Licinius.');
+  // what the heir does himself, after his father's year, is his own
+  man.s.year += 1;
+  remember(man.s, man.famId, 'you prosecuted Ser. Licinius again', 'court');
+  expect(EVENTS.rival_plan_done.text(man.s, ev!.ctx)).toContain('They have not forgotten: you prosecuted Ser. Licinius again.');
+});
 
 describe('rival houses', () => {
   it('rivals form, plan, and act over a career', () => {

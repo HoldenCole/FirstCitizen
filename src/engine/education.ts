@@ -50,6 +50,8 @@ export function enrol(s: GameState, id: string): string {
 export function attendBlocked(s: GameState): string | null {
   const sc = s.player.schooling;
   if (!sc) return 'You are not enrolled in a course.';
+  // a course is so many months of lessons: one month of it in each month of the calendar
+  if (s.flags.lessonAt === s.stats.monthsPlayed) return 'You have had this month\'s lessons. Come back next month.';
   const c = COURSES[sc.course];
   if (s.player.money < c.fee) return `The fee is ${fmtMoney(c.fee)} denarii.`;
   if (s.player.soldier) return 'You are serving in the ranks.';
@@ -72,6 +74,7 @@ export function attend(s: GameState): string {
   const c = COURSES[sc.course];
   fx.money(s, -c.fee);
   sc.months += 1;
+  s.flags.lessonAt = s.stats.monthsPlayed;
   const lines = LESSONS[c.tier];
   const lesson = lines[(((sc.months + s.year) % lines.length) + lines.length) % lines.length]; // BC years are negative
   let abroad = '';
@@ -214,7 +217,7 @@ export function schoolingMonthly(s: GameState, lines: string[]): number {
     const c = COURSES[p.studying.course];
     // a house in debt keeps its children at home
     if (s.player.money - fees < c.fee * 3) {
-      if (s.month === 0) lines.push(`You cannot pay ${p.praenomen}'s teachers: ${c.name} waits until the house has money.`);
+      if (s.month === 0) lines.push(`You cannot pay ${p.praenomen || shortName(p)}'s teachers: ${c.name} waits until the house has money.`);
       continue;
     }
     fees += c.fee;

@@ -6,10 +6,11 @@
 import type { GameState } from './types';
 import { ACTIONS } from './actions';
 import { EVENTS, type EventDef } from './events';
-import { list, type Acquaintance } from './acquaintances';
+import { howOf, list, type Acquaintance } from './acquaintances';
 import { chance, pick } from './rng';
 import { log, player } from './util';
 import { rivals } from './rivalState';
+import { fathersTime, isWard } from './childState';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -42,7 +43,7 @@ ACTIONS.push({
     kind: 'route', label: 'Whom do you ask?',
     options: (s) => friends(s).map((a) => ({
       value: a.id,
-      label: `${a.name}, ${a.how}: ${ASKS[a.kind].label}`,
+      label: `${a.name}, ${howOf(s, a)}: ${ASKS[a.kind].label}`,
       detail: `${ASKS[a.kind].detail(s)}. He owes you ${a.owed}: ${pct(favourOdds(a))} he does it.`,
       disabled: ASKS[a.kind].ok(s) ?? undefined,
     })),
@@ -59,8 +60,10 @@ ACTIONS.push({
 /** Monthly: now and then a man who owes you asks something back. */
 export function favoursMonthly(s: GameState): void {
   if (s.gameOver) return;
-  if (s.flags.favourLoanBack !== undefined && s.flags.favourLoanBack < s.year) { delete s.flags.favourLoanBack; log(s, fx.join('An old friend repays the loan you made him', fx.money(s, LOAN)), 'good'); }
-  if (s.pending.length || !s.player.inRome || player(s).exiled) return;
+  const lent = s.flags.favourLoanBack;
+  if (lent !== undefined && lent < s.year) { delete s.flags.favourLoanBack; log(s, fx.join(`An old friend repays the loan ${fathersTime(s, lent) ? 'your father' : 'you'} made him`, fx.money(s, LOAN)), 'good'); }
+  // a boy under a guardian is not asked for loans, places or his voice in the courts
+  if (s.pending.length || !s.player.inRome || player(s).exiled || isWard(s)) return;
   const fs = friends(s);
   if (!fs.length || s.stats.monthsPlayed - (s.flags.favourAskedAt ?? -99) < 18 || !chance(s, 0.04)) return;
   s.flags.favourAskedAt = s.stats.monthsPlayed;
@@ -78,8 +81,8 @@ const WANTS: Record<string, { what: string; give: string; hint: string; cost: (s
 const EV: Record<string, EventDef> = {
   favour_asked: {
     id: 'favour_asked', image: '🙏', title: (s, c) => `${who(s, c)?.name ?? 'An Old Friend'} Asks`,
-    valid: (s, c) => !!who(s, c),
-    text: (s, c) => { const a = who(s, c)!; return `${a.name}, ${a.how}, waits in your atrium with his hat in his hands. He has always been grateful, he says, and he would not ask if he had anyone else to ask: ${WANTS[String(c.kind)].what}. He owes you ${a.owed}.`; },
+    valid: (s, c) => !isWard(s) && !!who(s, c),
+    text: (s, c) => { const a = who(s, c)!; return `${a.name}, ${howOf(s, a)}, waits in your atrium with his hat in his hands. He has always been grateful, he says, and he would not ask if he had anyone else to ask: ${WANTS[String(c.kind)].what}. He owes you ${a.owed}.`; },
     options: [
       { label: 'Grant it.', labelFn: (_s, c) => WANTS[String(c.kind)].give, hint: (_s, c) => `${WANTS[String(c.kind)].hint}. He owes you 2 more`,
         blocked: (s, c) => (c.kind === 'loan' && s.player.money < LOAN ? `You do not have ${LOAN.toLocaleString()} denarii to lend.` : null),

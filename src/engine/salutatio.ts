@@ -6,7 +6,7 @@ import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, pick } from './rng';
 import { age, player, rankOf } from './util';
-import { freshName, list, meet, TRADES } from './acquaintances';
+import { freshName, howOf, list, meet, TRADES } from './acquaintances';
 import { isWard } from './childState';
 import * as fx from './effects';
 
@@ -44,7 +44,7 @@ const EV: Record<string, EventDef> = {
     id: 'salutatio', image: '🌅', title: () => 'The Morning Salutatio',
     text: (s, c) => {
       const a = String(c.acq) ? list(s).find((x) => x.id === String(c.acq)) : undefined;
-      const who = a ? `${a.name}, ${a.how}, is here again` : `A ${c.trade} named ${c.name} pushes to the front`;
+      const who = a ? `${a.name}, ${howOf(s, a)}, is here again` : `A ${c.trade} named ${c.name} pushes to the front`;
       return `${atriumCrowd(s)} (${s.player.clients} clients). ${who}. He asks for ${ASKS[c.ask as Ask].ask}.`;
     },
     options: [

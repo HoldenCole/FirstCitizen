@@ -32,6 +32,23 @@ export function setStatus(s: GameState, st: ChristianStatus): void {
   else if (r.stateCult === 'christ') r.stateCult = 'gods';
 }
 
+/** A Christian who lapsed is not baptised again: after public penance the bishop readmits him to communion, at the foot
+ *  of the Church (his standing starts again from 0), and as at baptism he lays down any priesthood of the old gods and
+ *  any pagan patron. The callers apply the penance itself (stress +10, dignitas −5) and show readmitHint. */
+export function readmit(s: GameState): void {
+  const r = rel(s);
+  if (!r.cults.includes('christ')) r.cults.push('christ');
+  delete s.flags.lapsed;
+  delete s.flags.catechumen;
+  s.flags.heardGospel = 1;
+  s.flags.churchMerit = 0;
+  const pc = s.people[s.playerId];
+  pc.traits = pc.traits.filter((t) => !['pontifex', 'augur', 'xvvir', 'epulo'].includes(t));
+  if (r.patron && !PATRONS[r.patron]?.christian) delete r.patron;
+}
+/** The hint on every door back into the Church for the lapsed: what readmit and its penance do. */
+export const readmitHint = (s: GameState): string => `You were baptised and lapsed, and baptism is not given twice: public penance before the bishop, then readmission to communion. You are a Christian again: no more sacrifices, priesthoods or emperor-worship${christianStatus(s) <= 1 ? '; anyone may denounce you' : ''}; stress +10, dignitas −5; your standing in the Church starts again from 0`;
+
 /** Christians are far thicker in the Greek East and Africa than in the Latin West */
 export const REGION: Record<string, number> = {
   asia: 2.6, syria: 2.2, aegyptus: 2.2, cilicia: 2.0, africa: 2.0, macedonia: 1.4, achaea: 1.5, italia: 1, sicilia: 1, sardinia: 0.7,
