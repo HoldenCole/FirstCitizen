@@ -457,7 +457,7 @@ export interface PlayerState {
   /** small men met along the way, who come back (engine/acquaintances.ts) */
   acquaintances?: import('./acquaintances').Acquaintance[];
   /** a kinsman's candidacy this year, and the odds your backing gave him (engine/kinAmbitions.ts) */
-  kinRun?: { pid: string; office: string; year: number; odds: number; backed: 'full' | 'name' };
+  kinRun?: { pid: string; office: string; year: number; odds: number; backed: 'full' | 'name' | 'bought' | 'clients' };
   /** a personal goal (engine/ambitions.ts) */
   ambition?: import('./ambitions').AmbitionState;
   ambitionsDone?: string[];

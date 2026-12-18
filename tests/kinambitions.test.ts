@@ -93,3 +93,13 @@ it('every kin ambition scene resolves with every option', () => {
     }
   }
 });
+
+it('buying the tribes beats full backing, and lending your clients costs your own elections', () => {
+  const s = man();
+  const p = son(s);
+  expect(kinOdds(s, p, 'quaestor', 'bought')).toBeGreaterThan(kinOdds(s, p, 'quaestor', 'full'));
+  s.pending = [{ eventId: 'kin_stands', ctx: { pid: p.id, office: 'quaestor' } }];
+  resolveEvent(s, 3);
+  expect(s.player.kinRun?.backed).toBe('clients');
+  expect(s.flags.kinClientsUntil).toBe(s.year + 1);
+});
