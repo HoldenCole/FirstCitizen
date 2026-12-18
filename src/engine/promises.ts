@@ -54,7 +54,8 @@ export function promisesMonthly(s: GameState): void {
   if (s.pending.length || (s.flags.promiseAsks ?? 0) >= 2 || s.stats.monthsPlayed - (s.flags.promiseAt ?? -99) < 3 || !chance(s, 0.08)) return;
   s.flags.promiseAt = s.stats.monthsPlayed;
   const used = new Set([...l.map((p) => p.k), ...(s.sflags.promiseAsked ?? '').split(',').filter(Boolean)]);
-  const k = pick(s, (Object.keys(ASKS) as Kind[]).filter((x) => !used.has(x)));
+  // Asia's taxes were farmed at Rome only after Gaius Gracchus' law of 123 BC; the thirty-five tribes were complete in 241 BC
+  const k = pick(s, (Object.keys(ASKS) as Kind[]).filter((x) => !used.has(x) && !(x === 'publicani' && s.year < -123) && !(x === 'freedmen' && s.year < -241)));
   if (!k) return;
   s.flags.promiseAsks = (s.flags.promiseAsks ?? 0) + 1; s.sflags.promiseAsked = [...used, k].join(',');
   s.pending.push({ eventId: 'promise_ask', ctx: { k } });
@@ -63,7 +64,7 @@ export function promisesMonthly(s: GameState): void {
 const EV: Record<string, EventDef> = {
   promise_ask: {
     id: 'promise_ask', image: '🤝', title: () => 'A Promise on the Canvass',
-    text: (_s, c) => { const a = ASKS[c.k as Kind]; return `${a.who} wait for you in the atrium in their best togas. They bring the votes of a good many men, they say, and they want only one thing: ${a.want}. Your brother's handbook says to promise everything. Your father said a Roman's word is his whole estate.`; },
+    text: (_s, c) => { const a = ASKS[c.k as Kind]; return `${a.who} wait for you in the atrium in their best togas. They bring the votes of a good many men, they say, and they want only one thing: ${a.want}. The old hands at canvassing say to promise everything: most men forget, and the rest forgive. Your father said a Roman's word is his whole estate.`; },
     valid: (s) => !!s.player.candidacy,
     options: [
       { label: 'Promise it.', hint: (_s, c) => `+${PROMISE_VOTES} in the election. If you win, they will come to collect (${ASKS[c.k as Kind].cost}), and a broken promise costs popularity and votes for years`,

@@ -127,7 +127,7 @@ export function ambitionsMonthly(s: GameState): void {
   const thirds = Math.floor((prog / def.goal) * 3);
   if (thirds > a.marks && thirds < 3) {
     a.marks = thirds;
-    log(s, `${def.name}: ${thirds === 1 ? 'a third' : 'two thirds'} of the way. ${fx.dignitas(s, 2)}, ${fx.stress(s, -3)}.`, 'good');
+    log(s, `${def.name}: ${thirds === 1 ? 'a third' : 'two thirds'} of the way. ${fx.join(fx.dignitas(s, 2), fx.stress(s, -3))}.`, 'good');
   }
 }
 

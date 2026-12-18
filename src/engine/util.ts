@@ -336,3 +336,6 @@ export function vary<T>(s: GameState, list: readonly T[], salt = 0): T {
 
 /** "a" or "an" before a word ("an advocate", "a banker"). */
 export const aOrAn = (word: string): string => `${/^[aeiou]/i.test(word) ? 'an' : 'a'} ${word}`;
+
+/** The player has a living wife at home (scenes that mention her check this first). */
+export const hasWife = (s: GameState): boolean => { const pc = s.people[s.playerId]; const w = pc?.spouseId ? s.people[pc.spouseId] : undefined; return !!w?.alive && w.gender === 'f'; };

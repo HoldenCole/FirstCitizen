@@ -82,6 +82,7 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => { const a = who(s, c)!; return `${a.name}, ${a.how}, waits in your atrium with his hat in his hands. He has always been grateful, he says, and he would not ask if he had anyone else to ask: ${WANTS[String(c.kind)].what}. He owes you ${a.owed}.`; },
     options: [
       { label: 'Grant it.', labelFn: (_s, c) => WANTS[String(c.kind)].give, hint: (_s, c) => `${WANTS[String(c.kind)].hint}. He owes you 2 more`,
+        blocked: (s, c) => (c.kind === 'loan' && s.player.money < LOAN ? `You do not have ${LOAN.toLocaleString()} denarii to lend.` : null),
         effect: (s, c) => { const a = who(s, c)!; a.owed += 2; return fx.join(WANTS[String(c.kind)].cost(s), `${a.name} owes you ${a.owed} now`); } },
       { label: 'Refuse him kindly.', hint: (s, c) => `He owes you 2 less${(who(s, c)?.owed ?? 0) <= 2 ? '; that leaves nothing, and he will not forget it' : ''}`,
         effect: (s, c) => {

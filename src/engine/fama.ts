@@ -23,6 +23,8 @@ export const NAMES: Name[] = [
   { trait: 'honest', when: (s) => age(s, player(s)) >= 40 && s.player.bribeRisk === 0 && s.player.repetundaeRisk === 0, talk: 'Men say that your account books could be read aloud in the Forum, and nobody would blush' },
 ];
 /** Bad names can be fought; good ones can be declined with modesty. */
+/** A living wife at home, to bring you the gossip. */
+const wedded = (s: GameState) => { const w = player(s).spouseId ? s.people[player(s).spouseId!] : undefined; return !!w?.alive; };
 const BAD = new Set(['greedy', 'deceitful', 'cynical']);
 const done = (s: GameState) => (s.sflags.famaDone ?? '').split(',').filter(Boolean);
 export const nextName = (s: GameState): Name | undefined => NAMES.find((n) => !done(s).includes(n.trait) && !player(s).traits.includes(n.trait) && n.when(s));
@@ -48,7 +50,7 @@ const wear = (t: string) => `You gain the trait ${TRAITS[t].name}${bonus(t) ? ` 
 const EV: Record<string, EventDef> = {
   fama_name: {
     id: 'fama_name', image: '🗣', title: (_s, c) => `Rome calls you ${TRAITS[T(c)].name.toLowerCase()}`,
-    text: (s, c) => `${isChristian(s) && N(c).christian ? N(c).christian : N(c).talk}. You hear it from your barber, from your wife, from a boy singing it in the street. A name like this, once it sticks, follows a Roman to his tomb.`,
+    text: (s, c) => `${isChristian(s) && N(c).christian ? N(c).christian : N(c).talk}. You hear it from your barber, ${wedded(s) ? 'from your wife, ' : 'from your steward, '}from a boy singing it in the street. A name like this, once it sticks, follows a Roman to his tomb.`,
     options: [
       { label: 'Let the name stand.', hint: (_s, c) => wear(T(c)), effect: (s, c) => fx.join('You let them talk', fx.addTrait(s, T(c))) },
       { label: 'Fight it: answer with open-handed generosity.', hint: (s) => `−${fightCost(s).toLocaleString('en-US')} denarii (8% of your money, at least 2,000); popularity +3; the name does not stick`,

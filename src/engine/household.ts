@@ -43,8 +43,8 @@ export function householdMonthly(s: GameState): void {
     if (girl) s.pending.push({ eventId: 'vestal_lot', ctx: { id: girl.id } });
   }
   const v = vestalOf(s, members);
-  // a Vestal is tried for her chastity once in a lifetime, if ever
-  if (v && !s.flags[`vestalTried_${v.id}`] && chance(s, 0.0015)) { s.flags[`vestalTried_${v.id}`] = 1; s.pending.push({ eventId: 'vestal_accused', ctx: { id: v.id } }); }
+  // a Vestal is tried for her chastity once in a lifetime, if ever, and only a grown priestess, never a child
+  if (v && age(s, v) >= 16 && !s.flags[`vestalTried_${v.id}`] && chance(s, 0.0015)) { s.flags[`vestalTried_${v.id}`] = 1; s.pending.push({ eventId: 'vestal_accused', ctx: { id: v.id } }); }
   if (v && s.year - v.vestal! === 29 && s.month === 11) log(s, `${fullName(v)} completes thirty years in the service of Vesta. She is free to leave the House of the Vestals, and to marry.`, 'family');
   // the matrons
   const w = wife(s);

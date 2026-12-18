@@ -304,6 +304,9 @@ export function stanceKind(s: GameState): FightKind {
   return h >= 60 ? (chance(s, 0.5) ? 'forward' : 'comrade') : 'hold';
 }
 
+/** A comrade named in a scene's text: fixed for the month, so reading the text draws no dice. */
+const comrade = (s: GameState): string => { const cs = s.player.soldier?.comrades ?? []; return cs.length ? cs[(((s.year * 12 + s.month) % cs.length) + cs.length) % cs.length] : 'a stranger'; }; // BC years are negative
+
 const fight: EventDef = {
   id: 'soldier_fight', image: '🛡',
   title: (_s, c) => (c.hw ? 'Into the Line' : 'A Fight'),
@@ -311,7 +314,7 @@ const fight: EventDef = {
   text: (s, c) => {
     const sol = s.player.soldier!;
     const h = player(s).health;
-    return `${fightScene(c)}\n\nYou are ${SOLDIER_RANKS[sol.rank].title}. Beside you is ${pick(s, sol.comrades)}.${h < 35 ? ' Your old wounds have not healed.' : ''}`;
+    return `${fightScene(c)}\n\nYou are ${SOLDIER_RANKS[sol.rank].title}. Beside you is ${comrade(s)}.${h < 35 ? ' Your old wounds have not healed.' : ''}`;
   },
   options: [
     { label: 'Hold your place in the line.', hint: (s, c) => `Safe: renown +1 to +2, officers' regard +${s.player.soldier?.role === 'guard' ? 3 : 1}${c.war ? ', the war +1' : ''}; ${pct(woundChance('hold', true))} a light wound (health −3 to −8)`, effect: (s, c) => doFight(s, c, 'hold') },
@@ -432,7 +435,7 @@ const camp: Record<string, EventDef> = {
   camp_cruel_centurion: {
     id: 'camp_cruel_centurion', image: '🪵', title: () => 'The Vine-Staff', cooldown: 24,
     weight: (s) => (s.player.soldier && s.player.soldier.rank < 3 ? 1.5 : 0),
-    text: (s) => `Your centurion breaks his vine-staff over a recruit's back every week and sells leave for silver. Today it is the turn of ${pick(s, s.player.soldier!.comrades)}.`,
+    text: (s) => `Your centurion breaks his vine-staff over a recruit's back every week and sells leave for silver. Today it is the turn of ${comrade(s)}.`,
     options: [
       { label: 'Step between them.', hint: () => 'Bond +10; officers\' regard −8; health −5', effect: (s) => { const sol = s.player.soldier!; sol.bond = clamp(sol.bond + 10, 0, 100); sol.regard = clamp(sol.regard - 8, 0, 100); return `The staff comes down on you instead. Bond +10, officers' regard −8, ${fx.health(s, -5)}.`; } },
       { label: 'Keep your head down.', hint: () => 'Bond −3', effect: (s) => { const sol = s.player.soldier!; sol.bond = clamp(sol.bond - 3, 0, 100); return 'It is not your back. Bond −3.'; } },
@@ -485,7 +488,7 @@ const intro: EventDef = {
     const yl = s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year;
     const where = provName(sol.province);
     const mates = sol.comrades.join('; ');
-    const world = scenarioOf(s.sflags.scenario).intro.split('. ').slice(0, 2).join('. ') + '.';
+    const world = scenarioOf(s.sflags.scenario).intro.split('. ').slice(0, 2).join('. ').replace(/\.*$/, '.');
     const opening = sol.unit === 'ala'
       ? `${yl}. ${world}\n\nRome demands soldiers from her Italian allies every year, and your town owed its quota. ${pc.praenomen} ${pc.nomen}, sixteen and a farmer's son, you marched in the allied cohort of your people: the same armour, the same drill, half the plunder, and none of the rights. A Roman legionary can appeal against a flogging. You cannot. A Roman can vote. You cannot.\n\nNow you serve in ${where}, beside seven tentmates from your own hills. Three of them matter: ${mates}.\n\nThe Romans say that an ally who wins a crown on the field, or a centurion's vine staff, may be given the citizenship. Others say Italy will have to take it by force. First, survive.\n\n`
       : sol.unit === 'auxilia'

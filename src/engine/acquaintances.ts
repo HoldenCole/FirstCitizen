@@ -1,6 +1,7 @@
 // Recurring named people. Small men you meet along the way (a client whose case you won, a poet you
 // paid, a centurion you drank with, an informer) are kept by name, and come back years later with a
 // favour, a request or a betrayal. They are light records, not full persons, so saves stay small.
+import { isWard } from './childState';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { absMonth } from './courts';
@@ -55,7 +56,7 @@ export function acquaintancesMonthly(s: GameState): void {
     return;
   }
   // a new meeting, now and then
-  if (waiting(s).length >= MAX_KNOWN || (s.flags.acqMet !== undefined && now - s.flags.acqMet < MEET_GAP) || !s.player.inRome || pc.exiled || !chance(s, 0.12)) return;
+  if (isWard(s) || waiting(s).length >= MAX_KNOWN || (s.flags.acqMet !== undefined && now - s.flags.acqMet < MEET_GAP) || !s.player.inRome || pc.exiled || !chance(s, 0.12)) return;
   const kinds: AcqKind[] = [];
   if ((s.flags.casesWon ?? 0) > (s.flags.acqCases ?? 0)) kinds.push('client', 'client');
   if (pc.dignitas >= 25 && s.player.money >= 5000) kinds.push('poet');
@@ -88,7 +89,7 @@ const MEET: Record<string, EventDef> = {
     id: 'acq_meet_poet', image: '📜', title: (_s, c) => `A Poet Named ${c.name}`,
     text: (_s, c) => `A thin young man from the hill towns, ${c.name}, has been reading his verses in the bookshops of the Argiletum. They are rough, and very good. Your freedman says he has no patron and owes money to three landlords.`,
     options: [
-      { label: 'Become his patron.', hint: () => '−1,500 denarii; popularity +1; poets remember who fed them', effect: (s, c) => { meet(s, 'poet', 'the poet whose debts you paid', 2, String(c.name)); return fx.join(`${c.name} dedicates his next book to you before it is even written`, fx.money(s, -1500), fx.popularity(s, 1)); } },
+      { label: 'Become his patron.', hint: () => '−1,500 denarii; popularity +1; poets remember who fed them', blocked: (s) => (s.player.money < 1500 ? 'You need 1,500 denarii.' : null), effect: (s, c) => { meet(s, 'poet', 'the poet whose debts you paid', 2, String(c.name)); return fx.join(`${c.name} dedicates his next book to you before it is even written`, fx.money(s, -1500), fx.popularity(s, 1)); } },
       { label: 'Not now.', hint: () => 'He will remember that too', effect: (s, c) => { meet(s, 'poet', 'the poet you turned away', -1, String(c.name)); return 'He bows, and goes, and does not look back.'; } },
     ],
   },
@@ -96,7 +97,7 @@ const MEET: Record<string, EventDef> = {
     id: 'acq_meet_centurion', image: '🛡', title: (_s, c) => `Centurion ${c.name}`,
     text: (_s, c) => `In a wine-shop by the Porta Capena a scarred centurion, ${c.name}, recognises you from the legion. He has his discharge and a plot of land promised in Campania, but no money to stock it.`,
     options: [
-      { label: 'Lend him the money.', hint: () => '−1,000 denarii; he will owe you', effect: (s, c) => { meet(s, 'centurion', 'the centurion whose farm you stocked', 2, String(c.name)); return fx.join(`${c.name} grips your arm and says nothing, which from him is a speech`, fx.money(s, -1000)); } },
+      { label: 'Lend him the money.', hint: () => '−1,000 denarii; he will owe you', blocked: (s) => (s.player.money < 1000 ? 'You need 1,000 denarii.' : null), effect: (s, c) => { meet(s, 'centurion', 'the centurion whose farm you stocked', 2, String(c.name)); return fx.join(`${c.name} grips your arm and says nothing, which from him is a speech`, fx.money(s, -1000)); } },
       { label: 'Buy him a drink, and talk of old campaigns.', hint: () => 'Stress −3', effect: (s, c) => { meet(s, 'centurion', 'the centurion you drank with', 1, String(c.name)); return fx.join('Three jugs, and every battle refought on the tabletop', fx.stress(s, -3)); } },
     ],
   },
@@ -104,7 +105,7 @@ const MEET: Record<string, EventDef> = {
     id: 'acq_meet_informer', image: '👁', title: (_s, c) => `${c.name}, Who Hears Things`,
     text: (_s, c) => `A freedman called ${c.name}, a clerk in the Treasury, sells what he hears. He offers you a sample: who dined with whom last night, and what they said about you. It is accurate.`,
     options: [
-      { label: 'Put him on a retainer.', hint: () => '−500 denarii; influence +2. Men who sell secrets sell them to anyone', effect: (s, c) => { meet(s, 'informer', 'the Treasury clerk who sells secrets', 0, String(c.name)); return fx.join('He will send word when he hears anything', fx.money(s, -500), fx.influence(s, 2)); } },
+      { label: 'Put him on a retainer.', hint: () => '−500 denarii; influence +2. Men who sell secrets sell them to anyone', blocked: (s) => (s.player.money < 500 ? 'You need 500 denarii.' : null), effect: (s, c) => { meet(s, 'informer', 'the Treasury clerk who sells secrets', 0, String(c.name)); return fx.join('He will send word when he hears anything', fx.money(s, -500), fx.influence(s, 2)); } },
       { label: 'Send him away.', hint: () => 'No change', effect: (s, c) => { meet(s, 'informer', 'the informer you sent away', -1, String(c.name)); return 'He shrugs. There are other buyers.'; } },
     ],
   },

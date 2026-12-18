@@ -5,6 +5,7 @@ import { addBond } from './bonds';
 // the household keeps its festivals; private men seek salvation in the mysteries. Under the Principate
 // come the emperor's cult and, slowly, the Christians.
 import { priestBonus } from './education';
+import { isWard } from './childState';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS, notInRome } from './actions';
@@ -90,7 +91,7 @@ export function religionMonthly(s: GameState): void {
   const a = age(s, pc);
   // quiet months passed at your focus (engine/passtime.ts) skip them
   const quiet = s.player.quietUntil !== undefined && absMonth(s) < s.player.quietUntil;
-  if (!s.player.soldier && !s.gameOver && s.player.inRome && !quiet) {
+  if (!s.player.soldier && !s.gameOver && s.player.inRome && !quiet && !isWard(s)) {
     // this runs before the calendar turns, and the festival is shown in the month that begins (Lupercalia in February...)
     if (s.month === 0 && !isChristian(s) && !s.pending.some((e) => e.eventId === 'parentalia_friends') && chance(s, 0.4)) s.pending.push({ eventId: a >= 16 && a <= 30 ? 'fest_lupercalia' : 'fest_parentalia', ctx: {} }); // the Luperci are young men, not boys
     if (s.month === 10 && chance(s, 0.4)) s.pending.push({ eventId: 'fest_saturnalia', ctx: {} });
@@ -160,7 +161,7 @@ const EV: Record<string, EventDef> = {
     id: 'fest_parentalia', image: '🕯', title: () => 'The Parentalia',
     text: (s) => `Nine days in February belong to the dead. The temples are shut, no marriages are made, and every family goes out to its tombs along the roads with wine, milk, bread and violets.${houseHasMasks(s) ? ` The masks of the ${gentes(s.families[s.playerFamilyId].nomen)} look down from the atrium.` : ''}${vary(s, ['', player(s).motherId && s.people[player(s).motherId!]?.alive ? ' Your mother reminds you which tombs were neglected last year.' : ' You find your mother\'s tomb swept, and fresh violets on it: an old nurse of the house has been before you.', ' On the Appian Way the road is crowded with families and their baskets, and the beggars do well.', ' An old freedman of the house has walked in from the country to pour milk on your grandfather\'s tomb.'])}`,
     options: [
-      { label: 'Honour the ancestors with a family feast at the tombs.', hint: () => '−300 denarii; pietas +5; prestige of the house +1', effect: (s) => { s.families[s.playerFamilyId].prestige += 1; return fx.join(fx.money(s, -300), pietas(s, 5), 'Prestige of the house +1'); } },
+      { label: 'Honour the ancestors with a family feast at the tombs.', hint: () => '−300 denarii; pietas +5; prestige of the house +1', blocked: (s) => (s.player.money < 300 ? 'You need 300 denarii.' : null), effect: (s) => { s.families[s.playerFamilyId].prestige += 1; return fx.join(fx.money(s, -300), pietas(s, 5), 'Prestige of the house +1'); } },
       { label: 'Leave a cake and violets, and get back to work.', hint: () => 'Pietas +1', effect: (s) => pietas(s, 1) || 'The dead are content, more or less.' },
     ],
   },
@@ -168,8 +169,8 @@ const EV: Record<string, EventDef> = {
     id: 'fest_saturnalia', image: '🎲', title: () => 'Io Saturnalia!',
     text: (s) => `December, and the best of days. The schools and courts close, the togas come off, everyone wears the felt cap of a freed slave, dice are legal, and masters serve their slaves at table. ${vary(s, ['A king of misrule is chosen by lot in every house.', 'In your house the lot for king of misrule falls on the kitchen boy, who orders you to sing.', 'The streets are loud with "Io Saturnalia!" all night, and the shops sell wax candles and little clay dolls for gifts.', 'Friends send you gifts: candles, a book of verses, a pair of figs wrapped in gold leaf. You owe as many in return.'])}`,
     options: [
-      { label: 'Throw open your house: feast your clients and your household.', hint: () => '−1,500 denarii; clients +6; stress −12; your household\'s loyalty +5', effect: (s) => { for (const x of s.player.household ?? []) x.loyalty = Math.min(100, x.loyalty + 5); return fx.join(fx.money(s, -1500), fx.clients(s, 6), fx.stress(s, -12), (s.player.household ?? []).length ? 'your household\'s loyalty +5' : ''); } },
-      { label: 'Gamble through the holiday.', hint: () => '50%: +1,000; 50%: −1,000; stress −8 either way', effect: (s) => fx.join(fx.money(s, rand(s) < 0.5 ? 1000 : -1000), fx.stress(s, -8)) },
+      { label: 'Throw open your house: feast your clients and your household.', hint: () => '−1,500 denarii; clients +6; stress −12; your household\'s loyalty +5', blocked: (s) => (s.player.money < 1500 ? 'You need 1,500 denarii.' : null), effect: (s) => { for (const x of s.player.household ?? []) x.loyalty = Math.min(100, x.loyalty + 5); return fx.join(fx.money(s, -1500), fx.clients(s, 6), fx.stress(s, -12), (s.player.household ?? []).length ? 'your household\'s loyalty +5' : ''); } },
+      { label: 'Gamble through the holiday.', hint: () => '50%: +1,000; 50%: −1,000; stress −8 either way', blocked: (s) => (s.player.money < 1000 ? 'You need 1,000 denarii to stake.' : null), effect: (s) => fx.join(fx.money(s, rand(s) < 0.5 ? 1000 : -1000), fx.stress(s, -8)) },
       { label: 'Retire to your study, away from the noise.', hint: () => 'Learning +1; stress −4', effect: (s) => fx.join(fx.improve(s, 'learning'), fx.stress(s, -4)) },
     ],
   },
@@ -177,7 +178,7 @@ const EV: Record<string, EventDef> = {
     id: 'fest_megalesia', image: '🥁', title: () => 'The Megalesia',
     text: (s) => `April, and the Great Mother's week. Her eunuch priests dance through the streets to drums and cymbals, the noble houses give dinners for one another, and there are plays in front of her temple on the Palatine.${vary(s, ['', ' This year the aediles have put on a new comedy, and the whole city is quoting it.', ' The Phrygian priests cut their arms in the procession, and the blood spatters the front rows.'])}`,
     options: [
-      { label: 'Give the customary dinner for your friends.', hint: () => '−800 denarii; influence +4; pietas +1', effect: (s) => fx.join(fx.money(s, -800), fx.influence(s, 4), pietas(s, 1)) },
+      { label: 'Give the customary dinner for your friends.', hint: () => '−800 denarii; influence +4; pietas +1', blocked: (s) => (s.player.money < 800 ? 'You need 800 denarii.' : null), effect: (s) => fx.join(fx.money(s, -800), fx.influence(s, 4), pietas(s, 1)) },
       { label: 'Go to the plays.', hint: () => 'Popularity +1; stress −5', effect: (s) => fx.join(fx.popularity(s, 1), fx.stress(s, -5)) },
     ],
   },

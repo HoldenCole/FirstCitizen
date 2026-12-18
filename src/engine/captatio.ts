@@ -88,7 +88,7 @@ const EV: Record<string, EventDef> = {
             const cd = caduca(s, Number(c.sum));
             return fx.join('"Let my heir be..." and the name is yours. The other hunters leave without speaking', fx.money(s, cd.kept), cd.note, rf ? `the ${gentes(rf.nomen)} will not forget it` : '');
           }
-          return fx.join(rf ? `The heir is a ${gentes(rf.nomen).replace(/s$/, '')}. You are left a silver spoon and a line of verse` : 'The heir is a freedman who nursed him. You are left a silver spoon and a line of verse', fx.money(s, 1_000), fx.dignitas(s, -2));
+          return fx.join(rf ? `The heir is one of the ${gentes(rf.nomen)}. You are left a silver spoon and a line of verse` : 'The heir is a freedman who nursed him. You are left a silver spoon and a line of verse', fx.money(s, 1_000), fx.dignitas(s, -2));
         } },
     ],
   },

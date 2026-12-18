@@ -41,7 +41,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Pay an antiquarian to find you a nobler descent.', hint: () => `−${FORGERY.toLocaleString()} denarii; dignitas +6 now. If you have an enemy, ${(EXPOSE * 100).toFixed(1)}% a month (about ${Math.round((1 - (1 - EXPOSE) ** 120) * 100)}% within ten years) he exposes it: a learning check (dignitas +2, or −8), or repaint the label (dignitas −4)`,
         blocked: (s) => (s.player.money < FORGERY ? 'Not enough money' : null),
         effect: (s) => { s.flags.maskForged = 1; return fx.join(fx.money(s, -FORGERY), 'The antiquarian finds, in a tradition preserved by a family of Tusculum, that your line goes back to a king of Alba Longa. The label says so in red.', fx.dignitas(s, 6)); } },
-      { label: '"My scars are my ancestors."', hidden: (s) => !newMan(s), blocked: (s) => (newMan(s) ? null : 'Your house has masks already'), hint: () => 'Popularity +4, Optimates −2: the new man\'s boast, as Marius made it',
+      { label: '"My scars are my ancestors."', hidden: (s) => !newMan(s), blocked: (s) => (newMan(s) ? null : 'Your house has masks already'), hint: (s) => `Popularity +4, Optimates −2: the new man's boast${s.year >= -107 ? ', as Marius made it' : ''}`,
         effect: (s) => fx.join('You tell the crowd that the nobles have their ancestors\' masks and you have your own wounds, and you show them.', fx.popularity(s, 4), fx.standing(s, 'optimates', -2)) },
     ],
   },

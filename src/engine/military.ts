@@ -264,7 +264,7 @@ export function fightBattle(s: GameState, tactic: Tactic, extra = 0): { won: boo
     let extra = '';
     if (!cmd.imperatorSalute && (tactic === 'aggressive' || war.severity >= 2) && chance(s, 0.6)) {
       cmd.imperatorSalute = true;
-      extra = ' On the field the legions hail you "Imperator!"' + (pc.traits.includes('imperator') ? '' : ` ${addTrait(s, 'imperator')}.`);
+      extra = ' On the field the legions hail you "Imperator!" (+15 Dignitas)' + (pc.traits.includes('imperator') ? '' : ` ${addTrait(s, 'imperator')}.`);
       pc.dignitas += 15;
     }
     if (!pc.traits.includes('veteran')) addTrait(s, 'veteran');

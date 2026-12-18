@@ -30,7 +30,7 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => !!s.people[String(c.rid)]?.alive,
     text: (s, c) => { const r = s.people[String(c.rid)]; return `At the games, the theatre gives its verdict as the great men come to their seats. When you walk in, the benches rise and applaud. A moment later ${shortName(r)} comes in, and the same benches hiss him, and keep hissing, ${roscia(s) ? 'the people above against the knights in their fourteen front rows, whom his friends have packed with men who cheer him' : 'louder and louder, with whistles from the top rows'}. He stands at his seat, red to the ears.\n\nEveryone is watching you to see what you do.`; },
     options: [
-      { label: 'Stand up and quiet the house, as Cicero did.', hint: (s) => `Oratory check ${pct(calmChance(s))}: they listen (dignitas +4; his opinion +10, for you spared him); if not, they shout you down too (popularity −2)`,
+      { label: 'Stand up and quiet the house.', labelFn: (s) => (s.year >= -63 ? 'Stand up and quiet the house, as Cicero did.' : 'Stand up and quiet the house.'), hint: (s) => `Oratory check ${pct(calmChance(s))}: they listen (dignitas +4; his opinion +10, for you spared him); if not, they shout you down too (popularity −2)`,
         effect: (s, c) => {
           const r = s.people[String(c.rid)];
           if (chance(s, calmChance(s))) { addOpinion(r, 10, 'you quieted the theatre for him'); return fx.join('You raise your hand, and say something about the games, the gods and the Roman people, and the hissing dies away into laughter. Afterwards men say the theatre has never been handled better.', fx.dignitas(s, 4), `${shortName(r)}'s opinion +10`); }

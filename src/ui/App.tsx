@@ -7,6 +7,7 @@ const typing = (e: KeyboardEvent) => e.ctrlKey || e.metaKey || e.altKey || (e.ta
 import { store, useStore, type Tab } from './store';
 import type { Background, GameState } from '../engine/game';
 import type { Person } from '../engine/types';
+import { eraFactionWords } from '../engine/factionNames';
 import { headOf } from '../engine/rivalState';
 import { pledgeOf } from '../engine/bonds';
 import { courtier, type CourtRole } from '../engine/courtiers';
@@ -420,7 +421,7 @@ function EventModal({ s }: { s: GameState }) {
           return (
             <button class="btn opt" disabled={!!why} key={i} onClick={() => choose(i)}>
               {n < 9 && <kbd class="key">{n + 1}</kbd>}{optionLabel(s, o, pe.ctx)}
-              {(o.hint || why) && <span class="hint">{why ?? o.hint?.(s, pe.ctx)}</span>}
+              {(o.hint || why) && <span class="hint">{why ?? eraFactionWords(s, o.hint?.(s, pe.ctx) ?? '')}</span>}
             </button>
           );
         })}

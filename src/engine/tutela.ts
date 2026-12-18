@@ -31,9 +31,11 @@ export function tutelaMonthly(s: GameState): void {
   }
   if (s.pending.length || age(s, pc) < 30 || (s.flags.tutelaOffered && s.year - s.flags.tutelaOffered < 15)) return;
   // a friend died this year, leaving a boy
-  const dead = Object.values(s.people).find((p) => !p.alive && p.gender === 'm' && p.familyId !== s.playerFamilyId && (p.deathYear ?? -1e9) === s.year && p.opinion >= 40);
+  const dead = Object.values(s.people).find((p) => !p.alive && p.gender === 'm' && p.familyId !== s.playerFamilyId && (p.deathYear ?? -1e9) === s.year && p.opinion >= 40
+    // a Princeps' sons and the great men of the histories have their guardians named by history, not by you
+    && !p.hist && p.id !== s.princepsId && (!s.princepsId || p.familyId !== s.people[s.princepsId]?.familyId));
   if (!dead) return;
-  const boy = Object.values(s.people).find((p) => p.alive && p.fatherId === dead.id && p.gender === 'm' && age(s, p) >= 3 && age(s, p) <= 10);
+  const boy = Object.values(s.people).find((p) => p.alive && p.fatherId === dead.id && p.gender === 'm' && age(s, p) >= 3 && age(s, p) <= 10 && !p.hist);
   if (!boy || !chance(s, 0.5)) return;
   s.flags.tutelaOffered = s.year;
   s.pending.push({ eventId: 'tutela_named', ctx: { dead: dead.id, boy: boy.id } });
