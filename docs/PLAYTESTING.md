@@ -3161,3 +3161,48 @@ Sim after Rounds 186–188 (SIM EXIT 0):
 Round 189 (safety):
 - **New test:** any event whose options or text insist on a candidacy, command, trial or campaign must check for it in `valid`.
 - **Audit:** "Governor of…" read the command in its text without that check, and now has it.
+
+## Review 15 fixes (after Round 189)
+- **Spolia opima:** only a foe with a king rides out, and the text names him. No challenge from slave armies, rebels, Sertorius, the Italian allies or Hannibal.
+- **Succession:** the heir starts fresh with the once-a-life scenes (spolia, last case, Papirius, Lemuria, epitaph).
+- **Ballot baskets:** a rival's support no longer drops below zero; the challenge says he is now known to be buying votes.
+- **Troy Game:** the 40% gold torque is shown in the description, and only a living Princeps gives it.
+- **Caesar's loan:** it needs a country estate to pledge.
+- **Sea loan:** a voyage meets a storm two times in five. The storm raises the loss odds (fleet 10%→25%, one ship 35%→60%), and the banker offers half the promised return. Holding or selling is now a real choice.
+- **Threads:** both the sea loan and Caesar's loan appear, with the months left.
+- **Compitalia:** it can come in January or February.
+
+## Round 190: The Latin Festival (Month loop)
+Each consul goes up the Alban Mount once in his year. A son aged 14–24 keeps the city as prefect (his dignitas +3, opinion +10).
+- **Keep every word:** 15% a flaw is still found.
+- **Hurry:** 40% a flaw; influence +2.
+- **A Christian consul** can stand silent: 50% a flaw.
+After a flaw:
+- **Repeat the rite:** influence −3; a hostile colleague has Rome to himself (his dignitas +8).
+- **Declare it good enough:** pietas −4, dignitas −3.
+
+## Round 191: The Lemuria (Childhood)
+A boy of 6–13 wakes in May as his father (or guardian) throws black beans to the dead.
+- **Shut your eyes and say the words:** pietas +2, stress +2.
+- **Look:** 50% something stoops behind him (stress +6, Pious); otherwise only a frightened man (intrigue +1, Cynical).
+- **Whisper to the ghost:** only if someone of the house died in the last two years. Stress −4, Brave.
+
+## Round 192: The October Horse (Month loop)
+Every four years in October, in Rome, the Subura and the Sacred Way fight for the horse's head. Each side's wine costs 500.
+- **Back the Subura:** 50% popularity +4 and the Populares' regard +3; otherwise popularity +1.
+- **Back the Sacred Way:** 50% dignitas +2 and the Optimates' regard +3; otherwise dignitas −1.
+- **Watch.**
+
+## Round 193: The fasti (Presentation)
+The year is named after its consuls ("the consulship of X and Y"), beside the date in the header and in the new-year log. In your own year it reads "your consulship, with Y", logged as good news.
+
+## Round 194: The calendar ahead (Month loop)
+The Threads panel lists the fixed dates of the next six months, soonest first: market day, the Compitalia, the October Horse, the Latin Festival, the elections, your trial, ships due and Caesar's loan.
+
+## Round 195: The epitaph (Endgame)
+At 62 or older, the stonecutter asks what your tomb should say. The stone costs 2,000.
+- **Your offices in order:** dignitas +3.
+- **"The best of good men":** dignitas +6 if your dignitas is 300 or more; otherwise popularity −3.
+- **The Epicurean shrug:** stress −8.
+- **The chi-rho and "in peace":** Christians only; stress −8.
+The words are saved to the house history and shown on the end screen.

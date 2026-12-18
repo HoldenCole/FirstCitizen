@@ -119,3 +119,23 @@ Childhood 7.0, Month loop 6.8, Elections 7.0, Senate 7.2, Courts 7.1, Family 7.2
 3. Polling day as a scene: guards at the ballot baskets, stuffed tablets, the wait at the Villa Publica.
 4. The sea loan: Cato's fifty-partner shipping syndicate, with news of storms in later months.
 5. The spolia opima: a king killed in single combat, and the honour refused (Crassus, 29 BC).
+
+## Consultant review 15 (Round 189)
+Childhood 7.1, Month loop 6.9, Elections 7.3, Senate 7.2, Courts 7.1, Family 7.2, Rivals 7.1, War 7.3, Money 7.1, Religion 7.1, History 7.6, Endgame 7.1, Presentation 7.0, Great man 7.1. The lowest are the Month loop and Presentation.
+
+Defects found and fixed:
+- A king rode out of slave armies and provincial revolts: the challenge now comes only from a foe with a king, and names him.
+- The spolia, last-case, Papirius and Lemuria flags outlived the man: they are now cleared when the heir takes over.
+- The ballot-basket challenge could push a rival's support below zero.
+- The Troy Game's gold-torque chance was hidden, and a dead Princeps could hand it out.
+- Caesar's loan could be pledged against a town house, which the banks cannot take.
+- Selling the sea loan was never worth it: the storm now worsens the odds, and the banker offers half the return.
+- The Threads panel hid both loans.
+- The Compitalia was lost if anything else was waiting in January.
+
+Next rounds proposed (all done in Rounds 190–194, plus 195):
+1. A calendar of the months ahead.
+2. The Latin Festival on the Alban Mount.
+3. Years named after their consuls.
+4. The Lemuria.
+5. The October Horse.
