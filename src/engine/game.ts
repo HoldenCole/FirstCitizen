@@ -109,6 +109,7 @@ import './blackBanquet';
 import './firstBeard';
 import './standard';
 import './laudatores';
+import './caecus';
 import './imagines';
 import './embassy';
 import './friendRace';
