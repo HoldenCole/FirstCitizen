@@ -1,5 +1,6 @@
 import { bonded, boundSenators, breach, keepPledge } from './bonds';
 import { exileNpc } from './courts';
+import { arcAwaits } from './arcs';
 import { speechBonus, studied } from './education';
 import { lawBacklash } from './backlashState';
 import type { Faction, GameState, Motion, Person } from './types';
@@ -876,7 +877,7 @@ function enactDecree(s: GameState, m: Motion): void {
       const t = s.people[String(m.params?.target ?? '')];
       if (t) {
         t.dignitas = Math.max(0, t.dignitas - 80);
-        if (chance(s, 0.35)) {
+        if (!arcAwaits(s, t.hist) && chance(s, 0.35)) {
           exileNpc(s, t);
           log(s, `${shortName(t)} chooses exile rather than face the courts.`, 'politics');
         }
