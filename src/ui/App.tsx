@@ -1,3 +1,4 @@
+import { consulship } from '../engine/fasti';
 import { useEffect, useRef, useState } from 'preact/hooks';
 
 /** Keys typed into a text field or with a modifier are not shortcuts. */
@@ -258,7 +259,7 @@ function GameScreen({ s }: { s: GameState }) {
     <div class="app">
       <div class="topbar">
         <span class="brand" onClick={() => setMenu(true)} title="Menu">FIRST CITIZEN ☰</span>
-        <span class="date">{monthsFor(s.year)[s.month]} {yearLabel(s.year)} <span class="auc">AUC {auc(s.year)}</span><NextFestival month={s.month} year={s.year} /></span>
+        <span class="date">{monthsFor(s.year)[s.month]} {yearLabel(s.year)} <span class="auc">AUC {auc(s.year)}</span>{consulship(s) ? <span class="auc" title="Romans named each year after its two consuls"> · {consulship(s)}</span> : null}<NextFestival month={s.month} year={s.year} /></span>
         <div class="res">
           <Res lbl="Denarii" val={fmtMoney(p.money)} tip="Your cash. Income and upkeep are settled at the end of each month." bad={p.money < 0} />
           <Res lbl="Dignitas" val={String(pc.dignitas)} tip={`Prestige: your standing among the Roman elite. Your offices and triumphs guarantee ${dignitasFloor(s)}; anything above that fades by about 1% of the excess each month${pc.dignitas > dignitasFloor(s) ? ` (about −${Math.max(0, Math.round((pc.dignitas - dignitasFloor(s)) * 0.01))} a month now)` : ''}. Hold office to raise the floor.`} />
