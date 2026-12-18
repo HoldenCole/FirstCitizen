@@ -2620,3 +2620,15 @@ Consultant review 10's first feature.
   Each also brings the triumph itself: dignitas +40, popularity +20.
 - **Tests:** tests/triumph.test.ts. The full non-sim suite passes, 278/278.
 
+## Round 143: taken by pirates (Childhood and youth, Money)
+Consultant review 10's second feature. Before Pompey's law of 67 BC, a young man setting out to study abroad (Rhodes or Athens) has one chance in four, once in his life, of being taken by Cilician pirates. Their price is 15% of your money, between 12,000 and 60,000.
+1. **Taken.** You can:
+   - laugh and say you are worth more (the price ×2.5; dignitas +8);
+   - agree;
+   - swim for it (martial check: free; otherwise health −15 and the price doubles).
+2. **Thirty-eight days.** If you boasted, you join their games and promise them crosses. Pay the ransom from your estate, borrow it from a friend (a gratia debt for the full sum, called in when he likes), or let the cities of Asia pay it (influence −4, clients +3).
+3. **Free at Miletus.** Man ships and hunt them (−3,000; martial check: recover the whole ransom), or go on to your studies.
+4. **Caught.** Crucify them as promised (dignitas +10, popularity +4), cut their throats first (Caesar's mercy: +8, +3, stress −5), or sell them at Delos (+8,000; dignitas −3).
+
+Tests: tests/pirates.test.ts.
+
