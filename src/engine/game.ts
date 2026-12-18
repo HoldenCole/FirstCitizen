@@ -11,6 +11,7 @@ import './warCommand';
 import './fortune';
 import './greatness';
 import './courtiers';
+import './rivalDeals';
 import './civilwar';
 import './histwars';
 import './soldier';
