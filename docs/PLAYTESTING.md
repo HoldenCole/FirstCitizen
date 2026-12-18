@@ -3032,3 +3032,11 @@ A former consul of 40 or more with 500,000 in Rome, under the Republic, may be o
 - **Hide it behind a temple of Venus Victrix:** 600,000. Dignitas +20, popularity +8, pietas +2, Optimates −3, and a work in your name.
 - **Build it plainly:** 500,000, with a 40% chance the Senate has it torn down (dignitas −5).
 - **Decline:** Optimates +2.
+
+## Round 177: Your slaves to the question (Courts)
+On the eve of a criminal trial in which you are the defendant, the prosecution may demand your slaves for questioning under torture.
+- **Free them first, as Milo did:** −3,000. Your chance +4%, dignitas −2.
+- **Hand them over:** 65% they say nothing against you (+6%); 35% one breaks (−10%).
+- **Refuse:** −5%.
+
+The boards test now picks the first open option, as the bots do. It had always picked option 0, which market day blocks unless the errand is a petition.
