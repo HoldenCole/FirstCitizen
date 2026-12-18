@@ -79,6 +79,7 @@ import { favoursMonthly } from './favours';
 import { kingsMonthly } from './kings';
 import { rivalFuneralMonthly } from './rivalFuneral';
 import { wifeMonthly } from './wife';
+import { censusMonthly } from './census';
 import { fortuneYearly, loanInterest, loansMonthly, styleName } from './fortune';
 import { schoolingCost } from './education';
 
@@ -292,6 +293,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   kingsMonthly(s);
   rivalFuneralMonthly(s);
   wifeMonthly(s);
+  censusMonthly(s);
   christianMonthly(s);
   faithMonthly(s);
   decisionsMonthly(s);
