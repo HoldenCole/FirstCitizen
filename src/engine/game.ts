@@ -56,6 +56,7 @@ import './dreams';
 import './collega';
 import './domus';
 import './morbus';
+import './poet';
 import './embassy';
 import './friendRace';
 import './civilwar';

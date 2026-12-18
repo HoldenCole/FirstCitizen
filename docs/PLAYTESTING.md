@@ -2793,3 +2793,13 @@ During a candidacy the fit comes on the Campus, before the voters:
 - **Leave the Campus:** −4 in the election.
 
 Both show in the canvass breakdown. Tests: tests/morbus.test.ts.
+
+## Round 156: the poet (Great man, Rivals)
+A senator of 30 or more with dignitas 150 may become the subject of a young poet's verses (0.6% a month, once in a life). The poet dines at the table of the head of a rival house, or else of the senator who hates you most. The verse aims at your weak spot: your debts, your new family, your wife, or your hair. You choose one of three:
+- **Sue him under the Twelve Tables:** an oratory check. If you win, he is silenced (dignitas +2, popularity −3). If you lose, the court laughs with him (dignitas −6).
+- **Ask him to dinner that same day, as Caesar did Catullus:** −1,500 and a learning check. If he is charmed, he leaves your enemy's table and becomes your friend (dignitas +2). If not, he writes about your fish (dignitas −2).
+- **Laugh it off:** dignitas −3, stress +3.
+
+Years later, a poet you won over may dedicate his book to you. You can send him a farm (−10,000, dignitas +8, entered in your house history) or ask him for an epic instead (dignitas +3; he never writes it).
+
+Tests: tests/poet.test.ts.
