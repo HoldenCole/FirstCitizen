@@ -3305,3 +3305,6 @@ Once in a life, when a Republic general's war is at −30 or worse, the pontiff 
 - **Devote a soldier in your place:** war progress +15; the legions' loyalty −10.
 - **Devote yourself:** war progress +45. 85% you die riding into the enemy: house prestige +20, a line in the house history, and your heir takes over. 15% you live, a man the gods refused: pietas −15, dignitas +15, and your image is buried.
 - **Fight on.**
+
+## Round 210: The next date in the header (Month loop / Presentation)
+After the consuls' names, the header shows the next fixed date, for example "next: market day, next month". Hovering over it lists the whole six-month calendar.
