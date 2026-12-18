@@ -16,7 +16,7 @@ export const NOTICE = 0.4;
 
 /** A great man you owe (a gratia bond), and a man you have wronged who is not of his house. */
 function pair(s: GameState): [Person, Person] | undefined {
-  const creditor = bonds(s).filter((b) => b.kind === 'gratia' && b.broken === undefined).map((b) => s.people[b.pid]).find((p) => p?.alive && !p.exiled && p.senator);
+  const creditor = bonds(s).filter((b) => b.kind === 'gratia' && b.broken === undefined).map((b) => s.people[b.pid]).find((p) => p?.alive && !p.exiled && p.senator && p.dignitas >= 150);
   if (!creditor) return undefined;
   const enemy = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.familyId !== creditor.familyId && p.opinion <= -30)
     .sort((a, b) => a.opinion - b.opinion)[0];
@@ -39,18 +39,18 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => { const cr = s.people[String(c.cid)]; const e = s.people[String(c.eid)]; return `${shortName(e)} is on trial for extortion, and everyone in Rome knows what you think of him: you have said it in the Senate often enough. This morning ${shortName(cr)}, to whom you owe more than you can easily repay, sent a note. ${shortName(e)} is his friend now. He would take it as a great kindness if you would defend him. He does not say what he would take a refusal as.`; },
     valid: (s, c) => !!s.people[String(c.cid)]?.alive && !!s.people[String(c.eid)]?.alive && !s.people[String(c.eid)].exiled,
     options: [
-      { label: 'Defend him, and defend him well.', hint: (s) => `Oratory check ${pct(pleadChance(s))}: acquitted; your debt to the great man is paid (the bond is discharged) and the accused's opinion +30. Win or lose, dignitas −3 (Rome laughs at the turn)`,
+      { label: 'Defend him, and defend him well.', hint: (s) => `Oratory check ${pct(pleadChance(s))}: acquitted; your debt to the great man is paid (the bond is discharged) and the accused's opinion +30. the great man's opinion +10. Lose: the accused's opinion +5. Win or lose, dignitas −3 (Rome laughs at the turn)`,
         effect: (s, c) => {
           const cr = s.people[String(c.cid)]; const e = s.people[String(c.eid)];
-          if (fx.roll(s, pleadChance(s))) { dissolve(s, cr.id, 'gratia'); addOpinion(e, 30, 'you saved him'); addOpinion(cr, 10, 'you did as he asked'); return fx.join(`You praise ${shortName(e)} as a man of old Roman virtue, in the same voice in which you once called him a disgrace. The jury acquits. ${shortName(cr)} considers your debt paid.`, fx.dignitas(s, -3)); }
-          addOpinion(e, 5, 'you tried'); return fx.join('You do your best, and it is not enough. The jury convicts. You owe the great man still.', fx.dignitas(s, -3));
+          if (fx.roll(s, pleadChance(s))) { dissolve(s, cr.id, 'gratia'); addOpinion(e, 30, 'you saved him'); addOpinion(cr, 10, 'you did as he asked'); return fx.join(`You praise ${shortName(e)} as a man of old Roman virtue, in the same voice in which you once called him a disgrace. The jury acquits. ${shortName(cr)} considers your debt paid. (${shortName(e)}'s opinion +30, ${shortName(cr)}'s +10)`, fx.dignitas(s, -3)); }
+          addOpinion(e, 5, 'you tried'); return fx.join(`You do your best, and it is not enough. The jury convicts. You owe the great man still. (${shortName(e)}'s opinion +5)`, fx.dignitas(s, -3));
         } },
-      { label: 'Take the case, and lose it on purpose.', hint: () => `The accused is convicted and exiled; ${pct(NOTICE)} the great man sees what you did, and your bond to him breaks in bad faith`,
+      { label: 'Take the case, and lose it on purpose.', hint: () => `The accused is convicted and exiled; dignitas −3 (Rome laughs at the turn, and at the speech); ${pct(NOTICE)} the great man sees what you did, and your bond to him breaks in bad faith`,
         effect: (s, c) => {
           const cr = s.people[String(c.cid)]; const e = s.people[String(c.eid)];
           exileNpc(s, e);
-          if (chance(s, NOTICE)) return fx.join(`Your speech is long, dull, and full of admissions. ${shortName(e)} goes into exile.`, breach(s, cr.id, 'you threw the case he asked you to win'));
-          return `Your speech is long, dull, and full of admissions. ${shortName(e)} goes into exile, and ${shortName(cr)} writes to thank you for trying.`;
+          if (chance(s, NOTICE)) return fx.join(`Your speech is long, dull, and full of admissions. ${shortName(e)} goes into exile.`, fx.dignitas(s, -3), breach(s, cr.id, 'you threw the case he asked you to win'));
+          return fx.join(`Your speech is long, dull, and full of admissions. ${shortName(e)} goes into exile, and ${shortName(cr)} writes to thank you for trying.`, fx.dignitas(s, -3));
         } },
       { label: 'Refuse.', hint: () => 'Your bond to the great man breaks in bad faith; dignitas +3 (a man of his word, at least about his enemies)',
         effect: (s, c) => { const cr = s.people[String(c.cid)]; return fx.join(`You write to ${shortName(cr)} that there are things you cannot do, even for him.`, breach(s, cr.id, 'you refused the case he asked of you'), fx.dignitas(s, 3)); } },
