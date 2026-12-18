@@ -39,6 +39,9 @@ it('sworn friends canvass at elections', () => {
   const { s, a } = setup();
   s.player.candidacy = { office: 'quaestor', year: s.year, effort: 0, spent: 0, endorsements: [] };
   addBond(s, 'amicitia', a.id, 'test');
+  a.opinion = -5; // a cold friend does not canvass
+  expect(candidateScore(s, s.people[s.playerId], 'quaestor').parts.find((p) => p[0].startsWith('Your sworn friends'))).toBeUndefined();
+  a.opinion = 20;
   const part = candidateScore(s, s.people[s.playerId], 'quaestor').parts.find((p) => p[0].includes('sworn friends'));
   expect(part?.[1]).toBe(2);
 });

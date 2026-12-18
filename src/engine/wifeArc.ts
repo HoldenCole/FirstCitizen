@@ -42,7 +42,7 @@ function goes(s: GameState, c: Record<string, unknown>, keepDowry: boolean): str
   const w = her(s, c);
   // she ended it, so the bond with her father's house dissolves without a breach on your side
   const fam = Object.values(s.families).find((f) => !f.isPlayer && femaleName(f.nomen) === w.nomen);
-  if (fam?.headId) dissolve(s, fam.headId);
+  if (fam?.headId) dissolve(s, fam.headId, 'amicitia');
   divorce(s, s.playerId, keepDowry ? 'kept' : 'returned');
   return keepDowry ? `${shortName(w)} goes back to her father's house` : fx.join(`${shortName(w)} goes back to her father's house, and her dowry goes with her`, fx.money(s, -Number(c.dowry)));
 }

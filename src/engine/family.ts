@@ -115,7 +115,11 @@ export function marry(s: GameState, a: Person, b: Person, dowry: number): void {
   log(s, `Wedding: ${fullName(a)} and ${fullName(b)}. The houses are joined.`, 'family');
 }
 
-export function divorce(s: GameState, personId: string, dowry: 'returned' | 'kept' = 'returned'): string {
+/** The dowry a divorced wife takes home: 6% of your money, at least 5,000. */
+export const dowryBack = (s: GameState) => Math.round(Math.max(5_000, s.player.money * 0.06) / 500) * 500;
+
+/** End a marriage. 'pay': you repay her dowry here; 'returned': the caller has settled the money; 'kept': you keep it. */
+export function divorce(s: GameState, personId: string, dowry: 'pay' | 'returned' | 'kept' = 'pay'): string {
   const a = s.people[personId];
   const b = a.spouseId ? s.people[a.spouseId] : undefined;
   if (!b) return 'Not married.';
@@ -129,10 +133,16 @@ export function divorce(s: GameState, personId: string, dowry: 'returned' | 'kep
     fam.alliance = false;
     addRelation(s, fam.id, -35);
     delete s.flags[`alliance_${fam.id}`];
-    if (fam.headId && personId === s.playerId) breach(s, fam.headId, 'you divorced his kinswoman');
+  }
+  // the man bound to you by this marriage (engine/bonds.ts), whoever heads her house now
+  const parts: string[] = [];
+  if (personId === s.playerId) {
+    const pids = new Set((s.player.bonds ?? []).filter((x) => x.broken === undefined && x.why.startsWith('the marriage of') && x.why.includes(fullName(b))).map((x) => x.pid));
+    for (const pid of pids) { const br = breach(s, pid, 'you divorced his kinswoman'); if (br) parts.push(br); }
+    if (dowry === 'pay') { const back = dowryBack(s); s.player.money -= back; parts.unshift(`her dowry goes back with her (−${back.toLocaleString()} denarii)`); }
   }
   log(s, `${fullName(a)} divorces ${fullName(b)}. ${dowry === 'kept' ? 'The dowry stays with your house.' : 'The dowry is returned.'}`, 'family');
-  return `The marriage is dissolved. Her family is offended.`;
+  return ['The marriage is dissolved. Her family is offended (−35)', ...parts].join('; ') + '.';
 }
 
 /** Monthly chance of births in the player's house */

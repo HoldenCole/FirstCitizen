@@ -7,7 +7,7 @@ import { chance, pick } from './rng';
 import { addOpinion, addRelation, age, log, player, shortName } from './util';
 import { fame } from './greatness';
 import * as fx from './effects';
-import { addBond } from './bonds';
+import { addBond, bonded } from './bonds';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 /** Rome starts to pair you with a rival at this fame. */
@@ -33,7 +33,8 @@ export function aemulusMonthly(s: GameState): void {
     const dead = s.people[s.sflags.aemulus];
     delete s.sflags.aemulus;
     s.flags.aemulusGone = s.year;
-    if (dead && !dead.alive && !pc.exiled) { s.pending.push({ eventId: 'aemulus_dies', ctx: { pid: dead.id } }); return; }
+    if (dead && !dead.alive && !pc.exiled && s.player.inRome) { s.pending.push({ eventId: 'aemulus_dies', ctx: { pid: dead.id } }); return; }
+    if (dead && !dead.alive) { log(s, `Word reaches you abroad: ${shortName(dead)} is dead, and buried before you could have come. Rome will speak of you alone now.`, 'politics'); return; }
     if (dead) log(s, `${shortName(dead)} is gone from Rome. For years Rome spoke of the two of you in one breath; now it speaks of you alone, and the city feels smaller.`, 'politics');
     return;
   }
@@ -84,7 +85,7 @@ const EV: Record<string, EventDef> = {
         blocked: (s) => (s.player.money < gamesCost(s) ? `You need ${gamesCost(s).toLocaleString()} denarii` : null),
         effect: (s) => fx.join('Your games run two days longer than his, and the crowd counts', fx.money(s, -gamesCost(s)), fx.popularity(s, 6), fx.dignitas(s, 4)) },
       { label: 'Praise him in the Senate, generously.', hint: () => 'His opinion +15; dignitas −1', effect: (s, c) => { addOpinion(him(s, c), 15, 'You praised him in the Senate'); return fx.join(`${shortName(him(s, c))} looks across the Curia at you and nods`, `his opinion +15`, fx.dignitas(s, -1)); } },
-      { label: 'Let it be known his glory was bought.', blocked: (s) => (s.flags.aemulusSworn === 1 ? 'You swore friendship with him' : null), hidden: (s) => s.flags.aemulusSworn === 1, hint: (s) => `Intrigue check ${pct(whisperOdds(s))}: his dignitas −15. If it fails: your dignitas −4 and his opinion −20`,
+      { label: 'Let it be known his glory was bought.', blocked: (s, c) => (s.flags.aemulusSworn === 1 || bonded(s, String(c.pid)) ? 'You swore friendship with him' : null), hidden: (s, c) => s.flags.aemulusSworn === 1 || bonded(s, String(c.pid)), hint: (s) => `Intrigue check ${pct(whisperOdds(s))}: his dignitas −15. If it fails: your dignitas −4 and his opinion −20`,
         effect: (s, c) => {
           const p = him(s, c);
           if (chance(s, whisperOdds(s))) { p.dignitas = Math.max(0, p.dignitas - 15); return fx.join('By the end of the month the jokes about his triumph are better known than his triumph', `${shortName(p)}'s dignitas −15`); }
@@ -95,7 +96,7 @@ const EV: Record<string, EventDef> = {
   },
   aemulus_offer: {
     id: 'aemulus_offer', image: '🤝', title: (s, c) => `${shortName(him(s, c))} Proposes Friendship`, valid,
-    text: (s, c) => `${shortName(him(s, c))} invites you to dine, alone. Over the wine he says what both of you know: while you fight each other, smaller men divide what should be yours. He offers amicitia: his friends become yours, and yours his.`,
+    text: (s, c) => `${shortName(him(s, c))} invites you to dine, alone. Over the wine he says what both of you know: while you fight each other, smaller men divide what should be yours. He offers amicitia: an end to the war between you, and his word that he will stand at your side.`,
     options: [
       { label: 'Take his hand.', hint: () => 'His opinion +25; his house +20; amicitia: a bond, and breaking faith with him later costs you with every man bound to you', effect: (s, c) => { s.flags.aemulusSworn = 1; addBond(s, 'amicitia', him(s, c).id, 'sworn at his table'); addOpinion(him(s, c), 25, 'You swore friendship with him'); addRelation(s, him(s, c).familyId, 20); return fx.join('You clasp hands across the table. Rome will be surprised', 'his opinion +25', 'his house +20'); } },
       { label: 'Refuse him. Rome has room for one first man.', hint: () => 'His opinion −15; dignitas +2', effect: (s, c) => { s.flags.aemulusSworn = -1; addOpinion(him(s, c), -15, 'You refused his friendship'); return fx.join('He smiles and pours more wine, and you both understand each other perfectly', 'his opinion −15', fx.dignitas(s, 2)); } },

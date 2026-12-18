@@ -1,3 +1,4 @@
+import { dowryBack } from '../engine/family';
 import { Atrium, ForumView } from './scenes';
 import { Who } from './character';
 import { warStory } from './province';
@@ -181,7 +182,7 @@ function PersonCard({ s, p, me, onMatch }: { s: GameState; p: Person; me?: boole
       )}
       <div class="row" style={{ marginTop: 6 }}>
         {onMatch && <button class="btn small" onClick={onMatch}>Arrange a marriage…</button>}
-        {me && p.spouseId && <button class="btn small" onClick={() => { if (confirm('Divorce? Her family will be offended.')) { store.toast(divorce(s, p.id)); store.commit(); } }}>Divorce</button>}
+        {me && p.spouseId && <button class="btn small" onClick={() => { if (confirm(`Divorce? Her dowry goes back with her (−${dowryBack(s).toLocaleString()} denarii), her family is offended, and if her house was bound to you by the marriage you break faith with its head.`)) { store.toast(divorce(s, p.id)); store.commit(); } }}>Divorce</button>}
       </div>
     </div>
   );

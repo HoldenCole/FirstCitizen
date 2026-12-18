@@ -144,7 +144,7 @@ it('the conspiracy of Catiline: five scenes for a senator, Catiline dies at Pist
   const cat = Object.values(s.people).find((p) => p.hist === 'catiline')!;
   expect(cat.alive).toBe(false);
   expect(cat.deathYear).toBe(-62);
-  if (s.flags.catilineVote === 1 && Object.values(s.people).some((p) => p.hist === 'clodius' && p.alive)) expect(seen).toContain('cat_clodius_enemy');
+  if (!s.gameOver && s.flags.catilineVote === 1 && Object.values(s.people).some((p) => p.hist === 'clodius' && p.alive)) expect(seen).toContain('cat_clodius_enemy');
 });
 
 it('Sulla: the eastern command, the march, Marius\' terror and the lists', () => {

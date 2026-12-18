@@ -48,8 +48,8 @@ export function breach(s: GameState, pid: string, how: string): string {
 }
 
 /** A bond that ends without fault on your side (he broke it, or the pact dissolved): removed, no breach. */
-export function dissolve(s: GameState, pid: string): void {
-  s.player.bonds = bonds(s).filter((b) => b.pid !== pid || b.broken !== undefined);
+export function dissolve(s: GameState, pid: string, kind?: BondKind): void {
+  s.player.bonds = bonds(s).filter((b) => b.pid !== pid || b.broken !== undefined || (kind !== undefined && b.kind !== kind));
 }
 
 /** At the heir's succession: friendships become the house's, debts pass to the son, broken faith is remembered, fides lapses. */

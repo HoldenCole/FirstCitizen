@@ -2284,3 +2284,32 @@ A new rival clears the old sworn flag, so friendship with one rival no longer ca
 - **The sponsor:** the senator who thinks best of you (opinion 30 or more, outside your house) nominates you for a priesthood. The odds rise +8%.
 - **The debt:** if you are co-opted, you owe him (gratia), and the result names him.
 - **Display:** the college picker names your sponsor, or says that no one thinks well enough of you yet.
+
+## Consultant review 7 and fixes (Rounds 108–109)
+Scores: Childhood 6.6, Month 6.4, Elections 6.5, Senate 6.6, Courts 6.5, Family 6.4, Rivals 6.7, War 6.4, Money 6.3, Religion 6.6, History 7.5, Endgame 6.4, Presentation 7.1, Great man 6.5. The key point was: "obligations must come due."
+
+Fixes:
+- **Divorce:**
+  - You repay the dowry: about 6% of your money, at least 5,000.
+  - It breaks the marriage bond with her father's house.
+  - A wife who leaves, or whose dowry you keep after a fight, is not charged twice.
+  - The hints and the confirm dialog give the figures.
+- **Senate:** the invective speech button warns when the proposer is bound to you.
+- **Friend in the race:**
+  - A sworn friend who stands aside really leaves this year's race.
+  - Only friends with opinion 10 or more canvass for you, and never the one you ran against.
+- **Bonds:** a bond dissolves only for its kind. Lending to a boyhood friend, a wife leaving, or a broken pact ends the amicitia but keeps any debt.
+- **Legates:** holding the line has an upside: the legions' loyalty +2.
+- **Captatio:**
+  - A visit costs about 1% of the legacy, and each one counts for less.
+  - Successful slander costs relation −10 with the rival house.
+  - An inherited legacy comes out of the old man's family's wealth.
+  - The join hint now reads correctly.
+- **Boyhood:**
+  - The loan at interest has a 25% chance of default, and is lost if he dies.
+  - Throwing a friend out for telling the truth now shows the breach.
+- **Aemulus:**
+  - The funeral scene needs you in Rome; abroad, you get a letter.
+  - The offer no longer promises "his friends become yours".
+  - The smear is blocked against any man you are bonded to.
+- **Tests:** the Catiline test is guarded against a random fever death.
