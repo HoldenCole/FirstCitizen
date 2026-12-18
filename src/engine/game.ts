@@ -81,6 +81,7 @@ import './walls';
 import './rivalLetters';
 import './feriae';
 import './lemuria';
+import './octoberHorse';
 import './imagines';
 import './embassy';
 import './friendRace';
