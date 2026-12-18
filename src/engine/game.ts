@@ -33,6 +33,7 @@ import './letters';
 import './memoirs';
 import './invective';
 import './juror';
+import './senateVoice';
 import './civilwar';
 import './histwars';
 import './soldier';

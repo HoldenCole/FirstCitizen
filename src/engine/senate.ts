@@ -204,7 +204,7 @@ const LINES: Record<Faction, Record<'for' | 'against', string[]>> = {
   },
 };
 
-function seniority(s: GameState, p: Person): number {
+export function seniority(s: GameState, p: Person): number {
   let v = rankOf(s, p) * 1000 + p.dignitas;
   if (s.senate.princepsSenatus === p.id) v += 100_000;
   return v;
