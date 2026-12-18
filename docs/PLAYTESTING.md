@@ -2418,3 +2418,9 @@ Consultant review 8, on the first two hours.
 Consultant review 8's fourth feature, in part.
 - **The king:** in the Republic, a hostage you raised who goes home a friend of Rome becomes your client king, unless you already have one. He sends 15,000 in gifts each January, and the client-king scenes (kings.ts) apply: his brother, his debts and his borders are your problem in the Senate.
 - **Display:** the hint says this before you choose.
+
+## Round 124: the accounts of a life (Endgame, bonds)
+- **The scene:** once, after 62 and with a ledger of at least two bonds, you take stock. The text counts the men you still owe and the living men whose faith you broke. You can:
+  - **repay every debt** in coin: 2,000 each, every man +5, and nothing passes to your son;
+  - **ask pardon** of each man you wronged: dignitas −2; each is +20 and the breach is closed, so he no longer comes to watch you fall at trial;
+  - **write a dialogue on friendship** that names your friends: dignitas +4, each living sworn friend +10, and your heir gains dignitas +5 when he inherits.

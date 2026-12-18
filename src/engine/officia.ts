@@ -15,6 +15,7 @@ export const RIPE = 12, GAP = 12, CALL = 0.05;
 const him = (s: GameState, c: Record<string, unknown>) => s.people[String(c.pid)];
 /** What he asks: the sum he lent you, if this debt was a loan, else a share of your fortune. */
 const due = (s: GameState, c: Record<string, unknown>) => Number(c.sum) || loanAsk(s);
+const settleCost = (s: GameState) => 2_000 * bonds(s).filter((b) => b.kind === 'gratia' && b.broken === undefined).length;
 export const loanAsk = (s: GameState) => Math.round(Math.min(20_000, Math.max(2_000, s.player.money * 0.05)) / 500) * 500;
 const sonOf = (s: GameState, p: Person) => Object.values(s.people).find((q) => q.fatherId === p.id && q.alive && q.gender === 'm' && age(s, q) >= 15 && age(s, q) <= 25);
 /** Which way a man wants the pending motion to go: with his proposer, else with his bloc. */
@@ -51,6 +52,8 @@ export function officiaMonthly(s: GameState): void {
   if (pl && pl.split('|')[2] !== s.senate.motion?.id) delete s.sflags.officiaPledge;
   if (s.gameOver || s.pending.length || s.player.soldier) return;
   const now = s.stats.monthsPlayed;
+  // old age: the reckoning of a life's obligations, once
+  if (!s.flags.lastAccounts && age(s, player(s)) >= 62 && s.player.inRome && bonds(s).length >= 2 && chance(s, 0.03)) { s.flags.lastAccounts = 1; s.pending.push({ eventId: 'last_accounts', ctx: {} }); return; }
   if (now - (s.flags.officiaAt ?? -99) < GAP || !chance(s, CALL)) return;
   const due = bonds(s).filter((b) => b.kind === 'gratia' && b.broken === undefined && now - b.since >= RIPE && s.people[b.pid]?.alive && !s.people[b.pid].exiled).sort((a, b) => a.since - b.since)[0];
   if (!due) return;
@@ -70,6 +73,19 @@ const ingrate = (s: GameState, c: Record<string, unknown>, how: string) => breac
 const refuse = { label: 'Refuse him.', hint: () => 'Ingratitude: you break faith with him (his opinion −25, his house −15, dignitas −4, every man bound to you −5)' };
 
 const EV: Record<string, EventDef> = {
+  last_accounts: {
+    id: 'last_accounts', image: '🕯️', title: () => 'The Accounts of a Life',
+    text: (s) => { const owe = bonds(s).filter((b) => b.kind === 'gratia' && b.broken === undefined).length, broken = bonds(s).filter((b) => b.broken !== undefined && s.people[b.pid]?.alive).length; return `You are old. One winter evening you have the steward bring the household books, and then, because they are not in the books, you make a list of the other debts: ${owe ? `${owe} m${owe === 1 ? 'an' : 'en'} you still owe` : 'no man you still owe'}, ${broken ? `${broken} living m${broken === 1 ? 'an' : 'en'} whose faith you broke` : 'no living man whose faith you broke'}. Cicero wrote that friendship is the only thing in human life on whose usefulness everyone agrees.`; },
+    options: [
+      { label: 'Repay every debt you owe, in coin, before you die.', hint: (s) => `−${settleCost(s).toLocaleString()} denarii (2,000 a debt); every debt of gratia is repaid (each man +5), and none passes to your son`,
+        blocked: (s) => (!bonds(s).some((b) => b.kind === 'gratia' && b.broken === undefined) ? 'You owe no one' : s.player.money < settleCost(s) ? 'You cannot afford it' : null),
+        effect: (s) => { const cost = settleCost(s); const owed = bonds(s).filter((b) => b.kind === 'gratia' && b.broken === undefined).map((b) => b.pid); for (const pid of owed) repay(s, pid); return fx.join(`Letters go out with your seal, each with a gift. ${owed.length} m${owed.length === 1 ? 'an is' : 'en are'} repaid`, fx.money(s, -cost)); } },
+      { label: 'Go to the men whose faith you broke, and ask their pardon.', hint: () => 'Dignitas −2, for pride swallowed; each living man you wronged: the breach is forgiven (his opinion +20, the bond is ended)',
+        blocked: (s) => (!bonds(s).some((b) => b.broken !== undefined && s.people[b.pid]?.alive) ? 'There is no one to ask' : null),
+        effect: (s) => { const ws = bonds(s).filter((b) => b.broken !== undefined && s.people[b.pid]?.alive); for (const b of ws) addOpinion(s.people[b.pid], 20, 'He came, old, to ask my pardon'); s.player.bonds = bonds(s).filter((b) => !ws.includes(b)); return fx.join(`You go on foot, without lictors. ${ws.map((b) => shortName(s.people[b.pid])).join(', ')} ${ws.length === 1 ? 'hears' : 'hear'} you out`, fx.dignitas(s, -2), 'the old wounds are closed'); } },
+      { label: 'Write a dialogue on friendship, and name your friends in it.', hint: () => 'Dignitas +4; every sworn friend still living +10; your son inherits the fame of it', effect: (s) => { const fs = bonds(s).filter((b) => b.kind === 'amicitia' && b.broken === undefined && s.people[b.pid]?.alive); for (const b of fs) addOpinion(s.people[b.pid], 10, 'He named me in his dialogue on friendship'); s.flags.memoirHeirDig = (s.flags.memoirHeirDig ?? 0) + 5; return fx.join(`The book is copied and read aloud at dinners${fs.length ? `; ${fs.map((b) => shortName(s.people[b.pid])).join(', ')} find themselves in it` : ''}`, fx.dignitas(s, 4), 'your heir: dignitas +5 when he inherits'); } },
+    ],
+  },
   amici_will: {
     id: 'amici_will', image: '📜', title: (s, c) => `The Will of ${shortName(him(s, c))}`,
     text: (s, c) => `${shortName(him(s, c))}, your sworn friend, is dead, and his will is read before the seven witnesses. After the heirs come the friends, in the order he valued them, and your name is among the first: ${Number(c.sum).toLocaleString()} denarii "to my friend, who kept faith." Rome reads wills the way it reads election results.`,
