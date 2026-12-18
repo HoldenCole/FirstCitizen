@@ -1718,3 +1718,40 @@ Changes:
 - About two plans in five bring terms; the rest run to the end in silence.
 
 Pact strain (0.31 a year for a bot that always joins) and the other systems were left alone.
+
+## Round 60: the consultant's defects
+
+Consultant review 2 read Rounds 49–58 and found fourteen concrete defects. All are fixed.
+
+**The court:**
+- Moves had no cooldown, and "Let him" left the freedman strong: a money pump. Now a courtier's move comes at most once in two years, and making it drops his power to 60.
+- The freedman's move is now a real trade: +100k with the Senate −10, or +40k with the Senate +8 and a new freedman.
+- Honouring the Stoic is Senate +6 and costs the freedman power, no longer a free, repeatable Senate +10.
+- The petition is drawn at random, not by even and odd months.
+- The petition hints now say what the code does: police powers last about 3 years, and the Stoic's trials petition ends them.
+
+**Rivals:**
+- The ambitious man's terms state the real effect: +12 at consular elections for 2 years.
+- Accepting terms says what happens: the plan is set aside for 18 months, and no more terms come for 5 years.
+- A man without a telling trait no longer always falls into "proud" (which needs a daughter to marry). His temper is drawn once from his identity.
+
+**Religion:** a failed defence of your omens no longer has you prosecute yourself when you have no rival. The accuser is the most dignified senator of another house, or no one dares.
+
+**Salutatio and election eve:**
+- The salutatio's asks scale with your rank and wealth: money asks are 1.5–2% of your money, influence asks 2–3 + rank.
+- The customary basket now earns popularity +1, so granting is no longer always best.
+- Walking the Campus now costs 25 denarii a client for wine and bread, so it no longer always beats sleeping.
+
+**Family:**
+- Daughters and sons in Round 58 must be your own children, not nieces or nephews.
+- Only houses with at least a 35% chance of saying yes come asking for a daughter.
+- Every daughter's marriage now states the dowry it costs, in hints, results and the wedding log.
+- The pupil's age in the text is his real age.
+
+**Visible numbers.** A new "Your fame" card shows:
+- your fame against the 350 bar
+- whether the boni are combined against you
+- your pact partners and the pact's strain meter
+- how many skies you have watched
+
+**Checks:** the tests for every Round 49–58 system: 20/20.

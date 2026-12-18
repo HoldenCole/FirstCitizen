@@ -49,3 +49,17 @@ Its main risks:
 - A childless old man has no way out.
 
 The rounds from here follow its order: Endgame (the Princeps' court as people), Family (a real will and funeral), Rivals (temperament, deals, memory read back), Religion (watching the skies as a weapon).
+
+## Consultant review 2 (after Round 58)
+
+The consultant's scores: Childhood 6.0, Month loop 5.5, Elections 6.0, Senate 6.3, Courts 5.3, Family 5.3, Rivals 5.4, War 6.0, Money 5.0, Religion 5.0, History 7.5, Endgame 5.0, Presentation 6.0, Greatness 5.3.
+
+Keep the bar at 6. Raise it to 7 once Money, Religion and Endgame pass 6.
+
+Its fourteen defects were fixed in Round 60. Its next rounds:
+- Endgame: the consilium principis, two courtiers arguing opposite cases.
+- Religion: the race for Pontifex Maximus, and the calendar as a weapon.
+- Money: creditors as people, with liens.
+- Presentation: a cast strip of portraits on event cards instead of an emoji.
+
+From here, the "Now" column above should be read beside the consultant's scores, which are the stricter of the two.

@@ -23,6 +23,8 @@ function chanceIf(s: GameState, f: (c: NonNullable<GameState['player']['candidac
 const withBribe = (s: GameState) => chanceIf(s, (c) => { c.spent += BRIBE; return () => { c.spent -= BRIBE; }; });
 const withWalk = (s: GameState) => chanceIf(s, (c) => { c.effort += WALK; return () => { c.effort -= WALK; }; });
 const withSmear = (s: GameState) => chanceIf(s, (c) => { const r = c.rival!; r.push -= 4; return () => { r.push += 4; }; });
+/** Feeding the procession: 25 denarii a client. */
+const walkCost = (s: GameState) => s.player.clients * 25;
 const liveRival = (s: GameState) => { const r = s.player.candidacy?.rival; return r && !r.withdrawn && s.people[r.id]?.alive ? r : undefined; };
 
 export function electionEveMonthly(s: GameState): void {
@@ -46,9 +48,9 @@ const EV: Record<string, EventDef> = {
       { label: 'Send the divisores into the tribes with silver.', hint: (s) => `−${BRIBE.toLocaleString()} denarii; your chance becomes ${pct(withBribe(s))}; your exposure to a bribery charge grows (+12)`,
         blocked: (s) => (s.player.money < BRIBE ? `You need ${BRIBE.toLocaleString()} denarii.` : null),
         effect: (s) => { s.player.candidacy!.spent += BRIBE; s.player.bribeRisk += 12; return fx.join('Purses change hands in the tribal halls all night', fx.money(s, -BRIBE), 'bribery exposure +12'); } },
-      { label: 'Walk the Campus at dawn with every client you have.', hint: (s) => `Stress +6; your chance becomes ${pct(withWalk(s))}`,
-        blocked: (s) => (s.player.clients < 20 ? 'You need at least 20 clients to make a show.' : null),
-        effect: (s) => { s.player.candidacy!.effort += WALK; return fx.join(`You walk down to the Campus with ${s.player.clients} men around you. Voters see a winner`, fx.stress(s, 6)); } },
+      { label: 'Walk the Campus at dawn with every client you have.', hint: (s) => `Wine and bread for every man: −${walkCost(s).toLocaleString()} denarii; stress +6; your chance becomes ${pct(withWalk(s))}`,
+        blocked: (s) => (s.player.clients < 20 ? 'You need at least 20 clients to make a show.' : s.player.money < walkCost(s) ? `You need ${walkCost(s).toLocaleString()} denarii to feed them.` : null),
+        effect: (s) => { s.player.candidacy!.effort += WALK; return fx.join(`You walk down to the Campus with ${s.player.clients} men around you. Voters see a winner`, fx.money(s, -walkCost(s)), fx.stress(s, 6)); } },
       { label: 'Spread a story about your rival.', labelFn: (s) => { const r = liveRival(s); return r ? `Spread a story about ${shortName(s.people[r.id])}.` : 'Spread a story about your rival.'; },
         hint: (s) => (liveRival(s) ? `Your chance becomes ${pct(withSmear(s))}; 30% it is traced to you: dignitas −6` : ''),
         blocked: (s) => (!liveRival(s) ? 'No named rival is standing against you.' : null),
