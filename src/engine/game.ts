@@ -128,6 +128,7 @@ import './damnatio';
 import './antoninePlague';
 import './imagines';
 import './hospitium';
+import './tutela';
 import './embassy';
 import './friendRace';
 import './civilwar';
