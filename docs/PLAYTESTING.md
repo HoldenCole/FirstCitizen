@@ -3344,3 +3344,9 @@ Once per candidacy (Republic), the master of a tribe's electoral club (sodalitas
 - **Show him the door:** dignitas +2 once it is a crime.
 
 Sim after Rounds 205–207 (SIM EXIT 0): careerist 100/83/71, demagogue 100/96/92, warlord 100/54/46.
+
+## Round 216: The necessary song (Childhood)
+At 7–11, before 60 BC, a schoolboy must recite a Table of the Twelve Tables alone, with the schoolmaster's rod on the bench.
+- **Learn it by lamplight:** learning +1, stress +3.
+- **Have a slave whisper it:** an intrigue check. Success gives intrigue +1; if caught you are beaten (health −3, stress +5).
+- **Take the rod instead:** health −3, martial +1.

@@ -101,6 +101,7 @@ import './firstEulogy';
 import './tabulaeNovae';
 import './patronCity';
 import './sodalitas';
+import './twelveTables';
 import './imagines';
 import './embassy';
 import './friendRace';
