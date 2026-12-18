@@ -2055,3 +2055,14 @@ Great Romans rose in pairs (Marius and Sulla, Pompey and Crassus, Caesar and Cat
     - demand an apology: influence −5, dignitas +1, his opinion −10.
 - **When he dies or leaves Rome:** Rome "speaks of you alone". A new rival may come after 10 years.
 - **Display:** the Fame panel shows him with his dignitas and his opinion of you.
+
+## Round 89: the hostage (War)
+Beaten peoples gave chiefs' sons to Rome: Juba II went home a scholar-king, Arminius went home and destroyed three legions (src/engine/hostage.ts).
+- **A chief's son:** during a command with a war, 2% a month, once per command, the beaten chiefs offer a boy. You can:
+  - raise him as a son of your house: −5,000 denarii, 80% he stays loyal;
+  - keep him under guard: free, 45% loyal;
+  - refuse him: dignitas +1.
+- **8–12 years later he goes home**, one way or the other.
+  - **As a friend:** send him to rule (clients +8, dignitas +4) or keep him in your following (clients +3, influence +5).
+  - **Turned against Rome:** two cohorts lost in a forest. Either say nothing (dignitas −8, popularity −4) or denounce him and ask to be sent against him (oratory check: dignitas −2 if it works, −10 if not).
+- The arc ties war to culture: how Romanised you make the boy decides which man comes back.
