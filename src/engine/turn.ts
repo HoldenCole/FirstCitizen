@@ -63,6 +63,7 @@ import { moreDecisionsMonthly } from './decisionsMore';
 import { patronIncome, policyStability } from './faithState';
 import { capacityBonus, incomeBonus, servant, servantUpkeep, upkeepFactor } from './householdState';
 import { callingMonthly, callingPay, marketMonthly, propertyFactor, propertyRisk, propertyUpkeep, propertyVariance, sordidYearly, venturesMonthly } from './commerce';
+import { prodigyMonthly } from './prodigy';
 import { fortuneYearly, loanInterest, loansMonthly, styleName } from './fortune';
 import { schoolingCost } from './education';
 
@@ -261,6 +262,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   dictatorMonthly(s);
   householdMonthly(s);
   rivalsMonthly(s);
+  prodigyMonthly(s);
   christianMonthly(s);
   faithMonthly(s);
   decisionsMonthly(s);

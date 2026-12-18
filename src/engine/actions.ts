@@ -68,9 +68,20 @@ export function growthChance(s: GameState, k: StatKey): number {
 export function study(s: GameState, k: StatKey, flavour: [string, string], fails?: string[]): string {
   const p = growthChance(s, k);
   s.player.lastStudy[k] = s.stats.monthsPlayed;
+  // a master has nothing left to learn here: say so, instead of failing him month after month
+  if (stat(player(s), k) >= 15 && p <= 0.05) return `${pick(s, MASTERY[k])} (You are a master: Training has nothing left to teach you.)`;
   if (rand(s) < p) return `${flavour[0]} ${fx.improve(s, k)}.`;
   return `${pick(s, [flavour[1], ...(fails ?? STUDY_FAILS[k])])} (no improvement this time)`;
 }
+
+/** What a master does with a month of practice. */
+const MASTERY: Record<StatKey, string[]> = {
+  oratory: ['The young men gather to hear you declaim, and take notes.', 'You speak for an hour without a note, and nobody looks away.'],
+  martial: ['You spar with three men at once, and the centurions bring recruits to watch.', 'You teach the others; there is no one left here to teach you.', 'You put the drill-master on his back, politely.'],
+  intrigue: ['You already know everything they tell you, and some of what they do not.', 'Your informants have started informing on each other to you.'],
+  stewardship: ['You find the error in the accounts before the clerk has finished reading them.', 'Your freedmen bring you their own ledgers to check.'],
+  learning: ['You correct your tutor\'s Greek, gently.', 'You write a commentary that the Greeks borrow.'],
+};
 
 /** Other ways a month of study can come to nothing, so the same line does not end every failure. */
 const STUDY_FAILS: Record<StatKey, string[]> = {

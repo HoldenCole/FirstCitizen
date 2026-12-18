@@ -710,6 +710,9 @@ function nextVariant(s: GameState, id: string): number {
   return s.flags[k];
 }
 
+/** A private citizen's troubles, not a Princeps'. */
+const PRIVATE_LIFE = new Set(['client_in_trouble', 'street_gang', 'poet', 'merchant_venture', 'chariot_races', 'rival_smear', 'dinner_invitation', 'friend_loan', 'loan_request', 'fire_insula', 'philosopher', 'feud_clients', 'feud_dinner', 'feud_rumour', 'feud_informer', 'bribe_offer', 'acq_meet_informer', 'acq_meet_poet', 'acq_meet_centurion']);
+
 export function pickRandomEvent(s: GameState): { eventId: string; ctx: Ctx } | undefined {
   const now = absMonth(s);
   const eligible = Object.values(EVENTS).filter((e) => {
@@ -718,6 +721,8 @@ export function pickRandomEvent(s: GameState): { eventId: string; ctx: Ctx } | u
     if (s.player.soldier && !e.id.startsWith('camp_') && !SOLDIER_OK.has(e.id)) return false;
     if (player(s).exiled && !EXILE_OK.has(e.id)) return false;
     if (!s.player.inRome && ROME_ONLY.has(e.id)) return false;
+    // the master of the world does not defend fullers in court or bet on the Reds
+    if (s.era === 'principate' && s.princepsId === s.playerId && PRIVATE_LIFE.has(e.id)) return false;
     // a ward lives a boy's life: boyhood scenes and the things that happen to anyone
     if (isWard(s) ? !e.id.startsWith('child_') && !CHILD_EVENTS_OK.has(e.id) : e.id.startsWith('child_')) return false;
     const last = s.flags[`ev_${e.id}`];

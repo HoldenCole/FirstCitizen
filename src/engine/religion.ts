@@ -198,10 +198,10 @@ const EV: Record<string, EventDef> = {
     options: [
       {
         label: 'Build the temple, in your name.', hint: (s) => `−${rel(s).vow!.cost.toLocaleString()} denarii; dignitas +25; pietas +15; peace with the gods +5`, blocked: (s) => (s.player.money < (rel(s).vow?.cost ?? 0) ? 'You cannot afford it yet.' : null),
-        effect: (s) => { const v = rel(s).vow!; rel(s).vow = undefined; s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))} dedicated a temple to ${v.god}, vowed in battle.`); return fx.join(fx.money(s, -v.cost), fx.dignitas(s, 25), pietas(s, 15), pax(s, 5)); },
+        effect: (s) => { const v = rel(s).vow!; rel(s).vow = undefined; delete s.flags.vowDelays; s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))} dedicated a temple to ${v.god}, vowed in battle.`); return fx.join(fx.money(s, -v.cost), fx.dignitas(s, 25), pietas(s, 15), pax(s, 5)); },
       },
-      { label: 'Ask for more time.', hint: () => 'A year more; pietas −3', effect: (s) => { const v = rel(s).vow!; v.dueBy = absMonth(s) + 12; return pietas(s, -3) || 'A year more.'; } },
-      { label: 'Forget the vow.', hint: () => 'Pietas −25; peace with the gods −8; dignitas −10. Rome remembers men who cheat the gods', effect: (s) => { rel(s).vow = undefined; return fx.join(pietas(s, -25), pax(s, -8), fx.dignitas(s, -10)); } },
+      { label: 'Ask for more time.', hint: (s) => `A year more; pietas −3 (${2 - (s.flags.vowDelays ?? 0)} delay${2 - (s.flags.vowDelays ?? 0) === 1 ? '' : 's'} left)`, blocked: (s) => ((s.flags.vowDelays ?? 0) >= 2 ? 'The priests will wait no longer.' : null), effect: (s) => { const v = rel(s).vow!; v.dueBy = absMonth(s) + 12; s.flags.vowDelays = (s.flags.vowDelays ?? 0) + 1; return pietas(s, -3) || 'A year more.'; } },
+      { label: 'Forget the vow.', hint: () => 'Pietas −25; peace with the gods −8; dignitas −10. Rome remembers men who cheat the gods', effect: (s) => { rel(s).vow = undefined; delete s.flags.vowDelays; return fx.join(pietas(s, -25), pax(s, -8), fx.dignitas(s, -10)); } },
     ],
   },
   bacchanalia: {

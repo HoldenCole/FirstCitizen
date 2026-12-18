@@ -38,10 +38,12 @@ export function eligibility(s: GameState, p: Person, office: string, electionYea
   if (p.id === s.playerId && s.flags.rexSacrorum) reasons.push('The King of the Sacred Rites may hold no other office.');
   if (p.id === s.playerId && s.flags.otium) reasons.push('You have withdrawn from public life (Decisions: return to it).');
   if (office === 'military_tribune' && imperialTribunes(s)) reasons.push('Under the emperors military tribunes are appointed, not elected: ask for a tribune\'s commission among the imperial posts.');
-  const minAge = def.minAge - (isPatrician(s, p) && office !== 'military_tribune' ? 2 : 0);
+  // the people may exempt a prodigy from the age laws (engine/prodigy.ts): eight years early for praetor and consul
+  const exempt = p.id === s.playerId && !!s.flags[`dispensation_${p.id}`] && (office === 'praetor' || office === 'consul');
+  const minAge = def.minAge - (isPatrician(s, p) && office !== 'military_tribune' ? 2 : 0) - (exempt ? 8 : 0);
   if (ageInYear(p, termYear) < minAge) reasons.push(`Minimum age ${minAge}${isPatrician(s, p) && office !== 'military_tribune' ? ' (patrician)' : ''}.`);
   if (def.plebeianOnly && isPatrician(s, p)) reasons.push('Patricians cannot be tribunes of the plebs.');
-  if (def.requires.length && !def.requires.some((r) => hasHeld(p, r))) reasons.push(`Requires having been ${def.requires.map((r) => OFFICES[r].name).join(' or ')}.`);
+  if (def.requires.length && !def.requires.some((r) => hasHeld(p, r)) && !(exempt && office === 'consul')) reasons.push(`Requires having been ${def.requires.map((r) => OFFICES[r].name).join(' or ')}.`);
   // no stepping down the ladder: an ex-consul does not stand for quaestor. The tribunate sits beside the ladder:
   // an ex-aedile does not seek it, but an ex-tribune may still stand for quaestor.
   const step = (o: string) => (o === 'tribune_plebs' ? OFFICES.aedile.rank : OFFICES[o]?.rank ?? 0);
@@ -121,6 +123,10 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     const c = s.player.candidacy;
     const clientWeight = secret ? 0.04 : 0.08;
     parts.push(['Clients', Math.round(Math.min(16, Math.sqrt(s.player.clients) * clientWeight * 15))]);
+    // a crown won in war, and a great patron's name (engine/prodigy.ts)
+    if (s.flags[`crown_${p.id}`]) parts.push(['Your crown won in war', 4]);
+    const patron = s.sflags.prodigyPatron ? s.people[s.sflags.prodigyPatron] : undefined;
+    if (patron?.alive && patron.opinion > 0) parts.push([`Your patron ${shortName(patron)}`, 5]);
     if (c) {
       // for the consulship (and, less so, the praetorship) every great house canvasses and buys: your effort counts for less
       const crowd = office === 'consul' ? 0.7 : office === 'praetor' ? 0.85 : 1;
