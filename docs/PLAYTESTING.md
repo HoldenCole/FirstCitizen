@@ -2458,3 +2458,10 @@ Consultant review 8's fourth feature, in part.
 ## Round 130: a loan is a loan (Presentation)
 - **What the screenshot showed:** the called-in loan scene reads well, but the full repayment said "repaid with interest" and paid the gift's bonus.
 - **The fix:** repaying a loan now says what it is: the loan and the debt are repaid, his opinion +5. The gift wording and bonus apply only to the needy-friend version of the scene.
+
+## Round 131: where the legions winter (War)
+The sim at Round 121 ran clean: careerist 100/83/67, demagogue 100/92/92.
+- **The choice:** going into winter quarters now asks where the men winter:
+  - billet them on the allied towns: loyalty +5, but extortion on your record +4,000, which a repetundae prosecutor can use;
+  - build a hard camp and drill: every legion's experience +5, loyalty −3;
+  - leave a legate in command and hold court in the south for senators from Rome (as at Luca): influence +6, dignitas +2, loyalty −2.

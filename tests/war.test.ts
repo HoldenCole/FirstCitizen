@@ -124,3 +124,16 @@ it('wounded in the front rank, you owe the officer who stood over you (corona ci
   }
   expect(saved).toBe(true);
 });
+
+it('going into winter quarters asks where the legions winter', () => {
+  const s = atWar();
+  s.month = 11;
+  const act = ACTIONS.find((a) => a.id === 'winter_quarters')!;
+  performAction(s, act.id);
+  expect(s.pending.some((e) => e.eventId === 'winter_where')).toBe(true);
+  const i = s.pending.findIndex((e) => e.eventId === 'winter_where');
+  s.pending = [s.pending[i]];
+  const ex = s.player.command!.extorted;
+  resolveEvent(s, 0);
+  expect(s.player.command!.extorted).toBe(ex + 4_000);
+});
