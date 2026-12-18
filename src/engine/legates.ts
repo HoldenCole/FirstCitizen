@@ -2,7 +2,8 @@
 // Cicero's brother Quintus holding a winter camp), and a general then had to decide whose glory a victory was, and
 // whose fault a defeat. Credit him and his house loves you; claim it and he remembers. Cashier a failure, cover for
 // him, or let him earn it back on the flank of the next battle.
-import { addBond } from './bonds';
+import { addBond, bonded, breach } from './bonds';
+import { killPerson } from './family';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick } from './rng';
@@ -21,6 +22,8 @@ export function legatesMonthly(s: GameState): void {
   if (s.stats.monthsPlayed - (s.flags.legateActAt ?? -99) < 18 || !chance(s, 0.04)) return;
   s.flags.legateActAt = s.stats.monthsPlayed;
   const l = pick(s, staff(s));
+  // a quarter of the time he is not winning or losing but cut off, and it is your choice whether he comes back
+  if (chance(s, 0.25)) { s.pending.push({ eventId: 'legate_trapped', ctx: { lid: l.id, target: pick(s, TARGETS) } }); return; }
   const won = chance(s, sallyOdds(l));
   s.pending.push({ eventId: won ? 'legate_victory' : 'legate_blunder', ctx: { lid: l.id, target: pick(s, TARGETS) } });
 }
@@ -28,7 +31,32 @@ export function legatesMonthly(s: GameState): void {
 const leg = (s: GameState, c: Record<string, unknown>) => s.people[String(c.lid)];
 const valid = (s: GameState, c: Record<string, unknown>) => !!s.player.command && !!leg(s, c)?.alive;
 const loyalty = (s: GameState, d: number) => { const c = s.player.command!; c.loyalty = clamp(c.loyalty + d, 0, 100); return `legions' loyalty ${d >= 0 ? '+' : '−'}${Math.abs(d)}`; };
+export const rescueOdds = (s: GameState) => fx.checkChance(s, 'martial', 8);
+const kinOf = (s: GameState, p: Person) => p.familyId === s.playerFamilyId;
 const EV: Record<string, EventDef> = {
+  legate_trapped: {
+    id: 'legate_trapped', image: '⚔️', title: (s, c) => `${shortName(leg(s, c))} Is Cut Off`, valid,
+    text: (s, c) => `Smoke on the ridge. Your legate ${shortName(leg(s, c))}${kinOf(s, leg(s, c)) ? ', your own kinsman,' : ''} went forward against ${String(c.target)} with two cohorts, and the enemy has closed behind him. A wounded trumpeter says they are holding in a ring of shields, and will not hold till dark.${bonded(s, leg(s, c).id) ? ' He is under your protection: you gave your word.' : ''}`,
+    options: [
+      { label: 'Lead the rescue yourself.', hint: (s) => `Martial check ${pct(rescueOdds(s))}: he is saved (his opinion +25, his house +15, dignitas +5, legions' loyalty +5). If it goes wrong you are wounded (health −15), and he is saved all the same`,
+        effect: (s, c) => {
+          const l = leg(s, c);
+          addOpinion(l, 25, 'You rode to his rescue yourself'); addRelation(s, l.familyId, 15);
+          if (chance(s, rescueOdds(s))) return fx.join(`You go in at the head of the cavalry, and the ring of shields opens to let you through. ${shortName(l)} embraces you in front of the men`, fx.dignitas(s, 5), loyalty(s, 5));
+          return fx.join('You break through, but a spear finds your thigh on the way back', fx.health(s, -15), `${shortName(l)} is saved`, loyalty(s, 5));
+        } },
+      { label: 'Send the reserve cohorts.', hint: () => 'Certain: he is saved, at a cost in men (legions\' loyalty −3); his opinion +10',
+        effect: (s, c) => { addOpinion(leg(s, c), 10, 'You sent the reserve to save him'); return fx.join(`The reserve fights its way through and brings ${shortName(leg(s, c))} out`, loyalty(s, -3)); } },
+      { label: 'Hold the line. You will not risk the army for two cohorts.', hint: (s, c) => `50% he dies with his men; otherwise he fights his way out and hates you (opinion −40)${bonded(s, String(c.lid)) ? '. He is under your protection: this breaks faith' : ''}${kinOf(s, leg(s, c)) ? '. He is your kinsman' : ''}`,
+        effect: (s, c) => {
+          const l = leg(s, c);
+          const br = breach(s, l.id, 'you left him to die');
+          if (chance(s, 0.5)) { killPerson(s, l, 'cut off with his cohorts', false); return fx.join(`By dark the shouting on the ridge has stopped. ${shortName(l)} died with his men`, br, kinOf(s, l) ? fx.stress(s, 10) : ''); }
+          addOpinion(l, -40, 'You left him to die on the ridge');
+          return fx.join(`At midnight ${shortName(l)} walks into camp with a third of his men, and will not look at you`, br);
+        } },
+    ],
+  },
   legate_victory: {
     id: 'legate_victory', image: '🦅', title: (s, c) => `${shortName(leg(s, c))} Attacks Without Orders`, valid,
     text: (s, c) => `A rider comes in at a gallop. Your legate ${shortName(leg(s, c))}, without waiting for your orders, has fallen on ${String(c.target)} with two cohorts, and taken it. The men are cheering him in the camp. Now you must write your dispatch to the Senate, and say whose victory this was.`,

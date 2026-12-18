@@ -2196,3 +2196,17 @@ The review's biggest structural point was that bonds are scored once and then fo
 - **Divorcing her yourself** (the Family-page decision, or Caesar's answer to the rumour) breaks faith with her house's head: his opinion −25, his house −15, dignitas −4, and your other friends −5. The decision text says so.
 - **When she divorces you** (wife_leaves), the bond dissolves without a breach.
 - A marriage made at the start of the game (before the ledger) has no bond, so ending it costs only what it did before.
+
+## Round 98: a legate cut off (War, bonds)
+- **When:** a quarter of legate moments are now *legate_trapped*: he went forward with two cohorts and the enemy closed behind him.
+- **Choices:**
+  - Lead the rescue yourself:
+    - he is always saved: his opinion +25, his house +15;
+    - on a martial check, dignitas +5 and legions' loyalty +5;
+    - if the check fails you are wounded (health −15), but loyalty still +5.
+  - Send the reserve: certain, loyalty −3, his opinion +10.
+  - Hold the line:
+    - 50% he dies with his men (stress +10 if he was kin);
+    - otherwise he walks in at midnight and hates you (−40);
+    - if he was under your fides (a redeemed legate, a boyhood friend on your staff), it is a breach.
+- The text and hints say when he is your kinsman or under your protection. This ties command, family and the bonds ledger together.
