@@ -28,6 +28,7 @@ import './faith';
 import './decisions';
 import './childhood';
 import './kin';
+import './religionPolitics'; // after religion.ts: it wraps watch_skies and adds to the prodigy event
 import './decisionsMore';
 import type { GameState } from './types';
 import { LAWS } from '../data/laws';

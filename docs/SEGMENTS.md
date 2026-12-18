@@ -19,7 +19,7 @@ How the cycle works:
 | 7 | Rivals, houses and people | 5.3 | 5.6 | R52: temperaments, terms offered mid-plan, grievances spoken back, peace by marriage |
 | 8 | War, command and provinces | 4.8 | 6.0 | R46: battles in three scenes, seeking a war, campaigns of seasons |
 | 9 | Money | 4.2 | 5.5 | R47: household style, loans, ventures, estates, market |
-| 10 | Religion and festivals | 5.0 | 5.0 | |
+| 10 | Religion and festivals | 5.0 | 5.5 | R53: false omens remembered and tried as sacrilege; blaming rivals for prodigies |
 | 11 | History and story arcs | 7.7 | 7.7 | |
 | 12 | Endgame (Princeps, late life) | 4.2 | 5.3 | R48: a Princeps is spared private troubles; R50: the court as people, deification or damnatio |
 | 13 | Presentation | 7.0 | 7.0 | |
