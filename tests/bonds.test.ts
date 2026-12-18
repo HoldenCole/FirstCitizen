@@ -4,6 +4,7 @@ import { createNewGame } from '../src/engine/newgame';
 import { addBond, bonded, breach, repay, BREACH } from '../src/engine/bonds';
 import { scheduleTrial } from '../src/engine/courts';
 import { candidateScore } from '../src/engine/elections';
+import { rel } from '../src/engine/religionState';
 
 function setup() {
   const s = createNewGame({ praenomen: 'Marcus', nomen: 'Tullius', background: 'nobilis', seed: 24, scenario: 'social' });
@@ -91,4 +92,13 @@ it('a sworn friend is named guardian before kin, and keeps faith with the dead',
   beginWardship(s);
   expect(s.sflags.guardian).toBe(f.id);
   expect(s.flags.guardianHonesty).toBeGreaterThanOrEqual(75);
+});
+
+it('breaking a sworn bond is perjury before Fides', () => {
+  const { s, a } = setup();
+  addBond(s, 'amicitia', a.id, 'the boyhood oath');
+  const pi = rel(s).pietas;
+  const txt = breach(s, a.id, 'test');
+  expect(txt).toContain('Fides');
+  expect(rel(s).pietas).toBeLessThan(pi);
 });

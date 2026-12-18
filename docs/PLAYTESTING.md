@@ -2403,3 +2403,8 @@ Consultant review 8's second feature.
 - **Who takes him:** when your son puts on the toga, the tirocinium fori and contubernium options name a real man. The advocate is the best speaker among the former consuls and praetors outside your house; the general is the best soldier among them.
 - **The debt:** placing him makes you owe that man a gratia (his opinion +5). He may call it in, and the debt passes to your son if you die first.
 - **Fallback:** with no such man, the options work as before.
+
+## Round 121: Fides has a temple (Religion, bonds)
+Consultant review 8's third feature.
+- **Perjury:** breaking a bond sworn before the gods (the boyhood oath, a marriage, a sworn friendship) is perjury as well as a breach. It costs pietas −6.
+- **A sign:** there is a 35% chance of a sign on the house (the vows.ts prodigy, expiated for about 3,000). The breach text says so.
