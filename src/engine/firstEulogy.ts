@@ -14,7 +14,7 @@ export const heartChance = (s: GameState) => fx.checkChance(s, 'oratory', 7);
 
 /** A woman of your house who died this year or last, to be praised. */
 export const deadMatron = (s: GameState): Person | undefined =>
-  Object.values(s.people).filter((p) => !p.alive && p.gender === 'f' && p.familyId === s.playerFamilyId && (p.deathYear ?? -9999) >= s.year - 1)[0];
+  Object.values(s.people).filter((p) => !p.alive && p.gender === 'f' && p.familyId === s.playerFamilyId && (p.deathYear ?? -9999) >= s.year && (p.deathYear ?? 0) - p.birthYear >= 25)[0];
 const eligible = (s: GameState) => { const a = age(s, player(s)); return a >= 10 && a <= 15 && !!deadMatron(s); };
 
 const EV: Record<string, EventDef> = {

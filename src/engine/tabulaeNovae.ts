@@ -18,7 +18,7 @@ export function tabulaeNovaeMonthly(s: GameState): void {
   const pc = player(s);
   if (s.era === 'principate' || s.year < -88 || !pc.senator || pc.exiled || !s.player.inRome || s.gameOver || s.pending.length || age(s, pc) < 25) return;
   const crisis = [-63, -48, -47].includes(s.year) || s.world.plebUnrest > 70;
-  if (!crisis || s.year - (s.flags.tabulaeAt ?? -9999) < 10 || !chance(s, 0.03)) return;
+  if (!crisis || s.laws.some((l) => l.id === 'novae_tabulae') || s.year - (s.flags.tabulaeAt ?? -9999) < 10 || !chance(s, 0.03)) return;
   s.flags.tabulaeAt = s.year;
   s.pending.push({ eventId: 'tabulae_novae', ctx: {} });
 }
@@ -28,14 +28,16 @@ function cancel(s: GameState): string {
   const a = lent(s); const b = owed(s);
   for (const l of s.player.loans ?? []) { const p = s.people[l.personId]; if (p) addOpinion(p, 10, 'his debt to you was cancelled'); }
   s.player.loans = []; s.player.debts = [];
-  s.world.plebUnrest = clamp(s.world.plebUnrest - 15, 0, 100);
-  return `The bill passes: every debt in Rome is cancelled${a ? `, and ${a.toLocaleString()} owed to you is gone` : ''}${b ? `, and so is the ${b.toLocaleString()} you owed` : ''}; the plebs' unrest −15`;
+  s.world.plebUnrest = clamp(s.world.plebUnrest - 22, 0, 100);
+  s.world.stability = clamp(s.world.stability - 12, 0, 100);
+  s.laws.push({ id: 'novae_tabulae', enactedYear: s.year, proposerId: s.playerId });
+  return `The bill passes: every debt in Rome is cancelled${a ? `, and ${a.toLocaleString()} owed to you is gone` : ''}${b ? `, and so is the ${b.toLocaleString()} you owed` : ''}; the plebs' unrest −22, stability −12`;
 }
 
 const EV: Record<string, EventDef> = {
   tabulae_novae: {
     id: 'tabulae_novae', image: '🧾', title: () => 'New tablets',
-    text: (s) => `A ${s.year === -48 ? 'praetor' : 'tribune'} has posted a bill in the Forum: tabulae novae, new account books. Every debt in Rome would be cancelled at a stroke. The tenements cheer him; the bankers have shut their tables; half the Senate owes more than it owns and is suddenly very quiet.\n\n${lent(s) ? `You have ${lent(s).toLocaleString()} out on loan. ` : ''}${owed(s) ? `You owe ${owed(s).toLocaleString()}. ` : ''}${!lent(s) && !owed(s) ? 'You neither lend nor owe, which in Rome makes you almost unique.' : ''}`,
+    text: (s) => `${s.year === -63 ? 'Catiline is standing for the consulship on one promise, and everyone knows what it is' : `A ${s.year === -48 ? 'praetor' : 'tribune'} has posted a bill in the Forum`}: tabulae novae, new account books. Every debt in Rome would be cancelled at a stroke. The tenements cheer him; the bankers have shut their tables; half the Senate owes more than it owns and is suddenly very quiet.\n\n${lent(s) ? `You have ${lent(s).toLocaleString()} out on loan. ` : ''}${owed(s) ? `You owe ${owed(s).toLocaleString()}. ` : ''}${!lent(s) && !owed(s) ? 'You neither lend nor owe, which in Rome makes you almost unique.' : ''}`,
     options: [
       { label: 'Speak for the bill.', hint: () => `${pct(PASS + 0.1)} it passes and every debt, to you or from you, is wiped; the Populares' regard +5, the Optimates' −5, popularity +4`,
         effect: (s) => fx.join(fx.standing(s, 'populares', 5), fx.standing(s, 'optimates', -5), fx.popularity(s, 4), chance(s, PASS + 0.1) ? cancel(s) : 'The Senate passes its last decree, and the bill dies on the Rostra with its author.') },
