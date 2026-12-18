@@ -1887,3 +1887,13 @@ The Estates panel lists what you owe, to whom, and when it falls due.
 - A death costs stress +12.
 - The id collided with the player's own childhood `child_fever`, which would silently have been replaced, so it is now `kin_fever`. A new test (tests/eventIds.test.ts) fails if any event key is defined in two modules. A scan found no other collisions.
 - Fix (found by the Round 66 full suite): bots could choose the veterans' hidden "ask the pact" option without a pact, and crashed. It is now blocked without a pact.
+
+## Round 74: polling day
+- Polling day follows the night before the vote. The lot for the prerogative century (for tribal elections, the first tribe) is drawn with the player's own chance of winning. Its vote counts as an omen: +3 or −3 effort.
+- The player then:
+  - lets the vote run its course;
+  - greets every century (+2, stress +5);
+  - has an augur hear thunder, if the omen went against him: influence −10, the bad omen undone; 25% exposed (dignitas −5); counted as a false omen;
+  - or withdraws with grace before the count (dignitas +2, the rival's opinion +15).
+- Each option shows the chance it leaves. The roll is made when the eve is scheduled, not in the display text, so bots and players see the same thing.
+- The Round 66 sim crashed on the veterans' pact option (fixed in Round 73).

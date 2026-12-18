@@ -21,5 +21,8 @@ it('the night before the vote offers a last choice with its odds, and walking th
   expect(s.player.candidacy!.effort).toBe(8);
   expect(winChance(s, 'quaestor')).toBeGreaterThanOrEqual(before);
   electionEveMonthly(s);
-  expect(s.pending.length).toBe(0); // once a year
+  expect(s.pending.map((e) => e.eventId)).toEqual(['polling_day']); // once a year; polling day follows the eve
+  resolveEvent(s, 0);
+  expect(s.player.candidacy!.effort).toBe(s.flags.prerogFor ? 11 : 5); // the prerogative century's omen, ±3
+  expect(s.flags.omenYear).toBe(s.year);
 });

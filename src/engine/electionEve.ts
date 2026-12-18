@@ -5,7 +5,7 @@ import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ELECTION_MONTH, OFFICES } from '../data/offices';
 import { chance } from './rng';
-import { shortName } from './util';
+import { addOpinion, shortName } from './util';
 import { winChance } from './elections';
 import * as fx from './effects';
 
@@ -25,6 +25,13 @@ const withWalk = (s: GameState) => chanceIf(s, (c) => { c.effort += WALK; return
 const withSmear = (s: GameState) => chanceIf(s, (c) => { const r = c.rival!; r.push -= 4; return () => { r.push += 4; }; });
 /** Feeding the procession: 25 denarii a client. */
 const walkCost = (s: GameState) => s.player.clients * 25;
+const OMEN = 3;
+const GREET = 2;
+const TRIBES = ['tribe Romilia', 'tribe Pollia', 'tribe Galeria', 'tribe Fabia', 'tribe Cornelia', 'tribe Aemilia', 'tribe Voltinia'];
+/** The prerogative century's vote moves the rest: applied once, when polling day is resolved. */
+const omen = (s: GameState) => (s.flags.omenYear === s.year ? 0 : s.flags.prerogFor ? OMEN : -OMEN);
+const applyOmen = (s: GameState) => { if (s.flags.omenYear !== s.year) { s.player.candidacy!.effort += omen(s); s.flags.omenYear = s.year; } };
+const withDay = (s: GameState, d: number) => chanceIf(s, (c) => { const x = omen(s) + d; c.effort += x; return () => { c.effort -= x; }; });
 const liveRival = (s: GameState) => { const r = s.player.candidacy?.rival; return r && !r.withdrawn && s.people[r.id]?.alive ? r : undefined; };
 
 export function electionEveMonthly(s: GameState): void {
@@ -32,6 +39,8 @@ export function electionEveMonthly(s: GameState): void {
   if (!c || c.year !== s.year || s.month !== ELECTION_MONTH - 1 || !s.player.inRome || s.flags.eveYear === s.year) return;
   s.flags.eveYear = s.year;
   s.pending.push({ eventId: 'election_eve', ctx: {} });
+  s.flags.prerogFor = chance(s, winChance(s, c.office)) ? 1 : 0; // the lot for the prerogative century, drawn now and shown on the day
+  s.pending.push({ eventId: 'polling_day', ctx: {} });
 }
 
 const EV: Record<string, EventDef> = {
@@ -61,6 +70,35 @@ const EV: Record<string, EventDef> = {
           if (chance(s, 0.3)) return fx.join(`The story about ${name} spreads, and so does the name of the man who started it`, fx.dignitas(s, -6));
           return `By morning every voter has heard what ${name} did with the grain money. Nobody knows who said it first.`;
         } },
+    ],
+  },
+  // Polling day. The lot picks the prerogative century, which votes first, and its vote is taken as an omen by all
+  // the rest. Then one last move: silver at the voting bridges, an augur's thunder to put the vote off, a greeting
+  // for every century as it crosses, or a graceful withdrawal from a race you cannot win.
+  polling_day: {
+    id: 'polling_day', image: '🗳', title: () => 'Polling Day',
+    valid: (s) => !!s.player.candidacy && s.player.candidacy.year === s.year,
+    text: (s) => {
+      const c = s.player.candidacy!;
+      const tribe = TRIBES[Math.abs(s.year) % TRIBES.length];
+      const first = OFFICES[c.office].assembly === 'centuriate' ? `the juniors of the ${tribe}, the prerogative century,` : `the ${tribe}`;
+      return `Dawn on the Campus Martius. The urn is shaken, and the lot falls on ${first} to vote first. ${s.flags.prerogFor ? 'They vote for you' : 'They vote against you'}. The crowd murmurs that the gods have spoken, and the others usually follow the first. Your chance now: ${pct(withDay(s, 0))}.`;
+    },
+    options: [
+      { label: 'Let the voting run its course.', hint: (s) => `Your chance stays at ${pct(withDay(s, 0))}`, effect: (s) => { applyOmen(s); return 'You stand by the voting bridge and wait for the count'; } },
+      { label: 'Greet every century by name as it crosses the bridge.', hint: (s) => `Stress +5; your chance becomes ${pct(withDay(s, GREET))}`,
+        effect: (s) => { applyOmen(s); s.player.candidacy!.effort += GREET; return fx.join('All day you shake hands and remember names: the men see a candidate who knows them', fx.stress(s, 5)); } },
+      { label: 'Have a friendly augur hear thunder, and put the vote off a day.', hint: (s) => `Influence −10; the bad omen is undone: your chance becomes ${pct(withDay(s, OMEN))}. 25% it is exposed: dignitas −5, and the false omen is remembered`,
+        hidden: (s) => !!s.flags.prerogFor, blocked: (s) => (s.flags.prerogFor ? 'The first century voted for you.' : s.player.influence < 10 ? 'You need 10 influence.' : null),
+        effect: (s) => {
+          s.flags.omenYear = s.year; // the bad omen never lands
+          s.flags.falseOmens = (s.flags.falseOmens ?? 0) + 1;
+          const out = fx.influence(s, -10);
+          if (chance(s, 0.25)) return fx.join('The augur hears thunder from a clear sky, and everyone knows who asked him to', out, fx.dignitas(s, -5));
+          return fx.join('Thunder, says the augur, on the left. The assembly is dismissed until tomorrow, when the lot falls again', out);
+        } },
+      { label: 'Withdraw with grace before the count.', hint: () => 'You do not stand this year; dignitas +2; your rival\'s opinion +15', hidden: (s) => !!s.flags.prerogFor,
+        effect: (s) => { s.flags.omenYear = s.year; const r = liveRival(s); if (r) addOpinion(s.people[r.id], 15, 'You withdrew with grace'); s.player.candidacy = undefined; return fx.join('You walk to the tribunal and withdraw your name. Men who expected a bad loser see a gentleman', fx.dignitas(s, 2)); } },
     ],
   },
 };
