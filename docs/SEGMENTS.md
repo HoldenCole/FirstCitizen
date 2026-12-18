@@ -210,3 +210,19 @@ Next rounds proposed:
 3. The Secular Games.
 4. Sumptuary inspectors at your dinner.
 5. The alimenta.
+
+## Rounds 225–234
+- **R225, The Tiber rises (Money, Month loop):** a winter flood soaks your buildings on the low ground. Hire boats for the drowned, tell the Senate the gods are punishing an enemy (oratory check), save your own, or wait.
+- **R226, Games no one will see again (Religion, History):** the Secular Games of 17 BC and AD 47, 88, 204 and 248. Officiate as a quindecimvir, put a child forward for Horace's choir, pay for a night of shows, or watch.
+- **R227, The law at the door (Money):** sumptuary lictors at a rich man's dinner, under Caesar's law or the lex sumptuaria. Hide the mullet, bribe, or serve turnips like Cato.
+- **R228, Water from the public main (Money, Rivals):** a stolen aqueduct pipe under the curators of the waters. Bribe the water-man, confess, or inform on an enemy.
+- **R229, Bread for the children (Money, Family):** Trajan's alimenta. Take a loan of an eighth of your land's value, or give the capital yourself. Either way a yearly lien passes to your heirs.
+- **R230, Men at your door (Rivals):** when a man of a rival house is exiled, his clients come to you. Take them all, take the useful few, or send them back to his house.
+- **R231, The council of friends (Great man):** a consular asked for advice by the Princeps. Flatter, speak honestly, or say little. Under Domitian, the question is Juvenal's turbot.
+- **R232, You alone must judge (Courts):** a private suit as iudex. Believe the better man as Cato taught, follow the law, or swear non liquet like Gellius.
+- **R233, Your face in marble (Endgame):** a bust in old age, in the fashion of the age: every wrinkle, young again, or a philosopher's beard. The bust is named on the final screen.
+- **R234, Red paint on the walls (Elections):** a candidate smeared with "the late drinkers ask you to elect him". Paint the city over, turn the joke, or wait for rain. It counts in the election tally.
+
+Fixes:
+- **Blind trait:** Blind is marked acquired, so it is never given at birth.
+- **Arc protection:** chance can no longer exile a famous man an arc still needs. A Senate censure had sent Catiline away in early 63 BC.
