@@ -7,7 +7,7 @@ import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp } from './rng';
 import * as fx from './effects';
-import { player, shortName } from './util';
+import { addOpinion, player, shortName } from './util';
 import { enemyOf } from './rivalState';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -44,7 +44,7 @@ const EV: Record<string, EventDef> = {
         hint: (s) => `Oratory check (${pct(blameOdds(s))}): the city believes you (his dignitas −10, his opinion −15, your influence +3); or the Senate thinks it beneath you (dignitas −3, his opinion −15)${low(s).length ? `; your buildings soak (condition −${SOAK})` : ''}`,
         blocked: (s, c) => (!target(s, c) ? 'No enemy of yours to blame' : null), hidden: (s, c) => !target(s, c),
         effect: (s, c) => {
-          const r = target(s, c)!; r.opinion = clamp(r.opinion - 15, -100, 100);
+          const r = target(s, c)!; addOpinion(r, -15, 'You blamed him for the flood before the Senate');
           if (fx.roll(s, blameOdds(s))) { r.dignitas = Math.max(0, r.dignitas - 10); return fx.join(`You remind the Fathers, gravely, of what ${shortName(r)} did, and of what the Sibyl says of such things. By evening the boatmen are cursing his name.`, `${shortName(r)}'s dignitas −10`, `his opinion −15`, fx.influence(s, 3), soak(s, SOAK)); }
           return fx.join('You hint at the gods\' anger. An old consular asks drily whether the gods also flooded the river last winter, and the year before. Laughter.', fx.dignitas(s, -3), `${shortName(r)}'s opinion −15`, soak(s, SOAK));
         } },

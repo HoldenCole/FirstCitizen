@@ -4,9 +4,9 @@
 // (de aquis 75-76, 112-115). The lex Quinctia of 9 BC fined such theft 100,000 sesterces.
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
-import { chance, clamp } from './rng';
+import { chance } from './rng';
 import * as fx from './effects';
-import { player, shortName } from './util';
+import { addOpinion, player, shortName } from './util';
 import { enemyOf } from './rivalState';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -44,7 +44,7 @@ const EV: Record<string, EventDef> = {
         hint: (s) => `Intrigue check (${pct(turnOdds(s))}): he is fined and shamed (his dignitas −8, his opinion −20); or your own old pipe is found first (fine −${FINE}, dignitas −4, his opinion −20)`,
         blocked: (s, c) => (!rival(s, c) ? 'No enemy to inform on' : null), hidden: (s, c) => !rival(s, c),
         effect: (s, c) => {
-          const r = rival(s, c)!; r.opinion = clamp(r.opinion - 20, -100, 100);
+          const r = rival(s, c)!; addOpinion(r, -20, 'You informed on his water pipe');
           if (fx.roll(s, turnOdds(s))) { r.dignitas = Math.max(0, r.dignitas - 8); return fx.join(`Your pipe is changed in a night. A week later an anonymous letter guides the curator's men to ${shortName(r)}'s garden wall, and the dig there draws a crowd.`, `${shortName(r)}'s dignitas −8`, 'his opinion −20'); }
           return fx.join(`The curator, acting on your letter, begins with the whole street, and your old pipe has not yet been changed.`, fx.money(s, -FINE), fx.dignitas(s, -4), `${shortName(r)}'s opinion −20`);
         } },

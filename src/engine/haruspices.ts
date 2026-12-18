@@ -5,9 +5,9 @@
 // responso) turning every clause of the reply against Clodius. A prodigy was a weapon in whoever's hand held it.
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
-import { chance, clamp } from './rng';
+import { chance } from './rng';
 import * as fx from './effects';
-import { player, shortName } from './util';
+import { addOpinion, player, shortName } from './util';
 import { enemyOf } from './rivalState';
 import { pietas } from './religion';
 
@@ -41,7 +41,7 @@ const EV: Record<string, EventDef> = {
         } },
       { label: 'Turn the answer on him, clause by clause.', hint: (s) => `Oratory check (${pct(turnOdds(s))}): the Senate laughs him down (his dignitas −10, your dignitas +5); or it becomes a brawl of prodigies (stress +10). His opinion −15 either way`,
         effect: (s, c) => {
-          const r = foe(s, c)!; r.opinion = clamp(r.opinion - 15, -100, 100);
+          const r = foe(s, c)!; addOpinion(r, -15, 'You turned the soothsayers\' answer against him');
           if (fx.roll(s, turnOdds(s))) { r.dignitas = Math.max(0, r.dignitas - 10); return fx.join(`You take the soothsayers' answer line by line. Sacred places held as private? Let the Senate ask who fenced in the grove of the Lares at the crossroads behind his villa. Each clause fits ${shortName(r)} better than the last, and by the end the Fathers are laughing at him.`, `${shortName(r)}'s dignitas −10`, fx.dignitas(s, 5), 'his opinion −15'); }
           return fx.join('You answer prodigy with prodigy, and he answers yours, and for a month the Forum is a quarrel between two men about the gods. Nobody comes out of it well.', fx.stress(s, 10), `${shortName(r)}'s opinion −15`);
         } },
