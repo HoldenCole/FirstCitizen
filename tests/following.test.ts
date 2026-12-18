@@ -33,3 +33,15 @@ it('your following crosses the floor with you in the Senate', async () => {
   y.senator = true; y.exiled = false; addFollower(s, y);
   expect(projectedVotes(s, m, 'for')[0]).toBeGreaterThan(before);
 });
+
+it('followers may stay with a grown heir', async () => {
+  const { addFollower, inheritFollowing } = await import('../src/engine/followingState');
+  const s = createNewGame({ praenomen: 'Gaius', nomen: 'Plinius', background: 'nobilis', seed: 334, scenario: 'social' });
+  s.people[s.playerId].birthYear = s.year - 30;
+  const ys = Object.values(s.people).filter((p) => p.alive && !p.hist && p.gender === 'm' && p.familyId !== s.playerFamilyId).slice(0, 2);
+  for (const y of ys) { y.exiled = false; addFollower(s, y); }
+  expect(inheritFollowing(s, () => 0)).toContain('2 of his 2');
+  s.people[s.playerId].birthYear = s.year - 10;
+  inheritFollowing(s, () => 0);
+  expect(followers(s).length).toBe(0);
+});

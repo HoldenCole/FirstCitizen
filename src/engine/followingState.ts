@@ -2,6 +2,7 @@
 // to his own great man: they walked with him to the Senate, voted at his nod, and asked for his help in their own
 // careers (Cicero's young men: Caelius, Curio, Dolabella). Pure helpers so elections and the UI can read them.
 import type { GameState, Person } from './types';
+import { age, player } from './util';
 
 const ids = (s: GameState) => (s.sflags.followers ?? '').split(',').filter(Boolean);
 /** Your living followers. */
@@ -14,4 +15,14 @@ export const MAX_FOLLOWERS = 5;
 export function followingPart(s: GameState): [string, number] | undefined {
   const n = followers(s).length;
   return n ? [`Your following in the Senate (${n})`, Math.min(4, n)] : undefined;
+}
+
+/** On succession: each follower decides whether to stay with the heir (half do, more if they liked the father). */
+export function inheritFollowing(s: GameState, rnd: () => number): string {
+  const fs = followers(s);
+  if (!fs.length) { delete s.sflags.followers; return ''; }
+  if (age(s, player(s)) < 25) { delete s.sflags.followers; return 'His followers in the Senate will not wait for a boy to grow up, and go to other men.'; }
+  const stay = fs.filter((p) => rnd() < 0.35 + Math.max(0, p.opinion) / 200);
+  s.sflags.followers = stay.map((p) => p.id).join(',');
+  return stay.length ? `${stay.length} of his ${fs.length} followers in the Senate stay with his son.` : 'His followers in the Senate drift away to other men.';
 }

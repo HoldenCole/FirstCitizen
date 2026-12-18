@@ -13,6 +13,8 @@ import { applyWill, fertilityBoost, isEmancipated } from './decisionState';
 import { chance, clamp, pick, rand, randInt } from './rng';
 import { makePerson } from './newgame';
 import { addOpinion, addRelation, age, fullName, log, player, playerFamilyMembers, rankOf, shortName, STAT_KEYS, yearLabel } from './util';
+import { inheritDynast } from './dynastState';
+import { inheritFollowing } from './followingState';
 
 export interface Match {
   person: Person;
@@ -361,8 +363,8 @@ export function playerDies(s: GameState, cause: string): void {
   s.player.generation++;
   s.player.heirId = undefined;
   // threads that belonged to the dead man end with him (a son at Athens, a gang war, a young heir, pledges); his heir earns his own mask
-  for (const k of ['athensSon', 'athensSeen', 'gangLead', 'gangPatron', 'heirOf', 'heirStance', 'promises', 'promiseAsked', 'epitaph', 'portrait', 'tutelaOf', 'laudBy', 'dynastOf', 'followers']) delete s.sflags[k];
-  for (const k of ['athensLetters', 'athensNext', 'gangBeat', 'gangAt', 'gangFoe', 'gang', 'heirYear', 'maskTitulus', 'maskFuneral', 'promiseAsks', 'promisesBroken', 'spoliaSeen', 'lastCaseSeen', 'papiriusSeen', 'lemuriaSeen', 'epitaphSeen', 'devotioSeen', 'devotusVivit', 'childEulogy', 'tablesSeen', 'testamentSeen', 'eclipseSeen', 'caecusSeen', 'portraitSeen', 'maidenDone', 'tutorNamed', 'tutelaSkim', 'tutelaEstate', 'tutelaSince', 'libraryAsked', 'libraryGiven', 'dynastLedger', 'dynastRefused', 'muneraFree', 'annSnap']) delete s.flags[k]; // the heir's first annal starts from his own year
+  for (const k of ['athensSon', 'athensSeen', 'gangLead', 'gangPatron', 'heirOf', 'heirStance', 'promises', 'promiseAsked', 'epitaph', 'portrait', 'tutelaOf', 'laudBy']) delete s.sflags[k];
+  for (const k of ['athensLetters', 'athensNext', 'gangBeat', 'gangAt', 'gangFoe', 'gang', 'heirYear', 'maskTitulus', 'maskFuneral', 'promiseAsks', 'promisesBroken', 'spoliaSeen', 'lastCaseSeen', 'papiriusSeen', 'lemuriaSeen', 'epitaphSeen', 'devotioSeen', 'devotusVivit', 'childEulogy', 'tablesSeen', 'testamentSeen', 'eclipseSeen', 'caecusSeen', 'portraitSeen', 'maidenDone', 'tutorNamed', 'tutelaSkim', 'tutelaEstate', 'tutelaSince', 'libraryAsked', 'libraryGiven', 'dynastRefused', 'muneraFree', 'annSnap']) delete s.flags[k]; // the heir's first annal starts from his own year
   s.player.candidacy = undefined;
   s.player.command = undefined;
   s.player.trial = undefined;
@@ -393,6 +395,7 @@ export function playerDies(s: GameState, cause: string): void {
   s.player.stress = 20;
   s.player.influence = Math.round(s.player.influence * 0.4);
   if (s.flags.memoirHeirDig) { heir.dignitas += s.flags.memoirHeirDig; delete s.flags.memoirHeirDig; } // a father's name defended in his memoirs
+  { const t1 = inheritDynast(s); if (t1) log(s, t1, 'event'); const t2 = inheritFollowing(s, () => rand(s)); if (t2) log(s, t2, 'event'); } // the great man's account and the father's following (engine/dynastState.ts, followingState.ts)
   s.player.popularity = Math.round(s.player.popularity * 0.5 + 5);
   s.player.clients = Math.round(s.player.clients * 0.7);
   for (const f of ['optimates', 'moderates', 'populares'] as const) s.player.standing[f] = Math.round(s.player.standing[f] * 0.5);

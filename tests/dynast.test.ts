@@ -37,3 +37,12 @@ it('the civil war settles the account with your great man', async () => {
   dynastCivilWar(s, 'loyalist');
   expect(myDynast(s)).toBeUndefined();
 });
+
+it('the great man keeps the heir at half the account', async () => {
+  const { inheritDynast } = await import('../src/engine/dynastState');
+  const s = createNewGame({ praenomen: 'Gaius', nomen: 'Plinius', background: 'nobilis', seed: 335, scenario: 'social' });
+  const g = Object.values(s.people).find((p) => p.alive && p.familyId !== s.playerFamilyId)!;
+  g.exiled = false; s.sflags.dynastOf = g.id; s.flags.dynastLedger = 5;
+  expect(inheritDynast(s)).toContain('half');
+  expect(ledger(s)).toBe(2);
+});

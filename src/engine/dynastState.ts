@@ -54,3 +54,11 @@ export function dynastCivilWar(s: GameState, side: CwSide): string {
   addOpinion(d, -30, 'You took the other side in the civil war');
   return `you have broken with ${shortName(d)} (his opinion −30)`;
 }
+
+/** On succession: the great man keeps the son of his old friend, at half the account. */
+export function inheritDynast(s: GameState): string {
+  const d = myDynast(s);
+  if (!d) { delete s.sflags.dynastOf; delete s.flags.dynastLedger; return ''; }
+  s.flags.dynastLedger = Math.trunc(ledger(s) / 2);
+  return `${shortName(d)} writes to the heir as "the son of my old friend": the account passes at half (${ledger(s) > 0 ? `he owes ${ledger(s)}` : ledger(s) < 0 ? `the house owes ${-ledger(s)}` : 'even'}).`;
+}
