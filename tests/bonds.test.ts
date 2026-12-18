@@ -67,3 +67,14 @@ it('marriage binds you to her house head; divorcing her breaks faith with him', 
   expect(bonded(s, fam.headId!)).toBe(false);
   expect(s.player.bonds!.find((b) => b.pid === fam.headId)?.broken).toBeDefined();
 });
+
+it('bonds pass to the heir: friendships and debts stay, his word given lapses', async () => {
+  const { inheritBonds } = await import('../src/engine/bonds');
+  const { s, a, b } = setup();
+  addBond(s, 'amicitia', a.id, 'the oath');
+  addBond(s, 'fides', b.id, 'your staff');
+  inheritBonds(s);
+  expect(bonded(s, a.id, 'amicitia')).toBe(true);
+  expect(s.player.bonds![0].why).toBe("your father's: the oath");
+  expect(bonded(s, b.id)).toBe(false);
+});
