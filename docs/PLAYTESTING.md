@@ -3040,3 +3040,17 @@ On the eve of a criminal trial in which you are the defendant, the prosecution m
 - **Refuse:** −5%.
 
 The boards test now picks the first open option, as the bots do. It had always picked option 0, which market day blocks unless the errand is a petition.
+
+Sim after Rounds 172–177 (SIM EXIT 0):
+
+| Persona | Quaestor | Praetor | Consul |
+|---|---|---|---|
+| Careerist | 100% | 75% | 71% |
+| Demagogue | 100% | 88% | 88% |
+| Warlord | 96% | 46% | 38% |
+
+## Round 178: The morning escort (Elections)
+Two to four months before the vote, Rome counts the crowd that walks you down to the Forum (Quintus Cicero's handbook on canvassing). It does not come once the Senate holds the elections, from AD 14.
+- **Call out every client:** 10 denarii each, and +1 vote for every 25 clients, up to +4. Fewer than 25 clients reads as a losing campaign (−2).
+- **Borrow your friends' clients:** influence −3, +2 votes.
+- **Hire a crowd:** −2,000. 70% of the time +3 votes; 30% the hire is spotted (−3 votes).
