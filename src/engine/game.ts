@@ -93,6 +93,7 @@ import './legatio';
 import './theatreVerdict';
 import './ovation';
 import './nutrix';
+import './calumnia';
 import './imagines';
 import './embassy';
 import './friendRace';
