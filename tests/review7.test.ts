@@ -53,5 +53,5 @@ it('after a defeat you may congratulate the winner or prosecute him', async () =
   expect(a.opinion).toBeGreaterThan(op);
   delete s.player.trial;
   ev.options[3].effect(s, c);
-  expect(s.player.trial?.defendantId).toBe(a.id);
+  expect((s.player as { trial?: { defendantId: string } }).trial?.defendantId).toBe(a.id);
 });
