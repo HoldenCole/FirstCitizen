@@ -78,6 +78,7 @@ import './compitalia';
 import './seaLoan';
 import './spolia';
 import './walls';
+import './rivalLetters';
 import './imagines';
 import './embassy';
 import './friendRace';
