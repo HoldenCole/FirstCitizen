@@ -8,6 +8,7 @@ import { EVENTS, type EventDef } from './events';
 import { chance } from './rng';
 import { addOpinion, addRelation, age, log, player, shortName } from './util';
 import { addBond, bonds, bondsWith, breach, repay } from './bonds';
+import { rel } from './religionState';
 import * as fx from './effects';
 
 /** Months before a debt can be called in, the gap between calls, and the monthly chance once one is ripe. */
@@ -15,6 +16,7 @@ export const RIPE = 12, GAP = 12, CALL = 0.05;
 const him = (s: GameState, c: Record<string, unknown>) => s.people[String(c.pid)];
 /** What he asks: the sum he lent you, if this debt was a loan, else a share of your fortune. */
 const due = (s: GameState, c: Record<string, unknown>) => Number(c.sum) || loanAsk(s);
+const pietasUp = (s: GameState, d: number) => { const r = rel(s); const b = r.pietas; r.pietas = Math.max(0, Math.min(100, r.pietas + d)); const g = Math.round(r.pietas - b); return g ? `pietas ${g > 0 ? '+' : ''}${g}` : ''; };
 const settleCost = (s: GameState) => 2_000 * bonds(s).filter((b) => b.kind === 'gratia' && b.broken === undefined).length;
 export const loanAsk = (s: GameState) => Math.round(Math.min(20_000, Math.max(2_000, s.player.money * 0.05)) / 500) * 500;
 const sonOf = (s: GameState, p: Person) => Object.values(s.people).find((q) => q.fatherId === p.id && q.alive && q.gender === 'm' && age(s, q) >= 15 && age(s, q) <= 25);
@@ -41,6 +43,7 @@ export function deadBonds(s: GameState): void {
     }
     if (b.kind === 'amicitia' && s.pending.some((e) => e.eventId === 'amici_will')) continue; // one will at a time; the next is read next month
     s.player.bonds = bonds(s).filter((x) => x !== b);
+    if (b.kind === 'amicitia') s.sflags.mourned = [...(s.sflags.mourned ?? '').split(',').filter(Boolean).filter((x) => x !== p.id), p.id].slice(-5).join(',');
     if (b.kind === 'amicitia') s.pending.push({ eventId: 'amici_will', ctx: { pid: p.id, sum: willLegacy(s, p), son: son?.id ?? '' } });
   }
 }
@@ -52,6 +55,9 @@ export function officiaMonthly(s: GameState): void {
   if (pl && pl.split('|')[2] !== s.senate.motion?.id) delete s.sflags.officiaPledge;
   if (s.gameOver || s.pending.length || s.player.soldier) return;
   const now = s.stats.monthsPlayed;
+  // the Parentalia in February: the rites at the tombs of the friends whose wills named you
+  const mourned = (s.sflags.mourned ?? '').split(',').filter((id) => s.people[id]);
+  if (s.month === 1 && mourned.length && s.flags.parentaliaYear !== s.year && s.player.inRome && chance(s, 0.5)) { s.flags.parentaliaYear = s.year; s.pending.push({ eventId: 'parentalia_friends', ctx: { ids: mourned.join(',') } }); return; }
   // old age: the reckoning of a life's obligations, once
   if (!s.flags.lastAccounts && age(s, player(s)) >= 62 && s.player.inRome && bonds(s).length >= 2 && chance(s, 0.03)) { s.flags.lastAccounts = 1; s.pending.push({ eventId: 'last_accounts', ctx: {} }); return; }
   // a young man of another house asks to follow you in the Forum, as you once followed a great man
@@ -79,6 +85,16 @@ const ingrate = (s: GameState, c: Record<string, unknown>, how: string) => breac
 const refuse = { label: 'Refuse him.', hint: () => 'Ingratitude: you break faith with him (his opinion −25, his house −15, dignitas −4, every man bound to you −5)' };
 
 const EV: Record<string, EventDef> = {
+  parentalia_friends: {
+    id: 'parentalia_friends', image: '🌸', title: () => 'The Parentalia',
+    text: (s, c) => `It is the days of the Parentalia, when the temples close and Romans carry violets, salt and bread soaked in wine out to the tombs along the roads. Your own dead have their rites. So do your friends: ${String(c.ids).split(',').map((id) => shortName(s.people[id])).join(', ')}, whose wills named you. Their sons will notice who comes.`,
+    options: [
+      { label: 'Go out to their tombs yourself, with offerings.', hint: (_s, c) => `−${(300 * String(c.ids).split(',').length).toLocaleString()} denarii; pietas +2; each friend's house +5`,
+        effect: (s, c) => { const ids = String(c.ids).split(','); for (const id of ids) { const f = s.families[s.people[id]?.familyId ?? '']; if (f) addRelation(s, f.id, 5); } return fx.join('You stand at each tomb on the Appian Way while the slaves set out the violets. The sons see you', fx.money(s, -300 * ids.length), pietasUp(s, 2), `${ids.length === 1 ? 'his house' : 'their houses'} +5`); } },
+      { label: 'Send a freedman with the offerings.', hint: () => '−200 denarii; nothing more', effect: (s) => fx.join('The rites are done, correctly, by someone else', fx.money(s, -200)) },
+      { label: 'Let the dead look after themselves this year.', hint: () => 'Pietas −2; each friend\'s house −5', effect: (s, c) => { const ids = String(c.ids).split(','); for (const id of ids) { const f = s.families[s.people[id]?.familyId ?? '']; if (f) addRelation(s, f.id, -5); } return fx.join('No one from your house is seen at their tombs. It is remarked on', pietasUp(s, -2), `${ids.length === 1 ? 'his house' : 'their houses'} −5`); } },
+    ],
+  },
   protege_asks: {
     id: 'protege_asks', image: '🧑‍🎓', title: (s, c) => `${shortName(him(s, c))} Asks to Follow You`,
     valid: (s, c) => !!him(s, c)?.alive && !!s.people[String(c.father)]?.alive,

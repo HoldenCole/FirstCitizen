@@ -2441,3 +2441,10 @@ Consultant review 8's fourth feature, in part.
 - **Call on him and congratulate him:** his opinion +15, and a 35% chance he offers amicitia ("next year my clients walk for you").
 - **Prosecute him for bribery:** a de ambitu trial in a few months; his house is −15 and remembers it whatever the verdict.
 - **Unchanged:** the old options (accept with dignity, or blame bribery loudly) remain.
+
+## Round 128: the Parentalia (Religion, bonds)
+- **The rites:** in February, in some years, the friends whose wills named you (the last five) are owed rites at their tombs. You can:
+  - go yourself: −300 each, pietas +2, each friend's house +5;
+  - send a freedman: −200;
+  - neglect them: pietas −2, each house −5.
+- **Effect:** the dead are now part of the ledger too, and religion is part of how obligation is kept.

@@ -2,7 +2,7 @@ import { it, expect } from 'vitest';
 import '../src/engine/game';
 import { createNewGame } from '../src/engine/newgame';
 import { addBond, bonded, breach, keepPledge } from '../src/engine/bonds';
-import { officiaMonthly, loanAsk } from '../src/engine/officia';
+import { officiaMonthly, loanAsk, deadBonds as deadBondsCall } from '../src/engine/officia';
 import { EVENTS } from '../src/engine/events';
 import { ACTIONS } from '../src/engine/actions';
 import { candidateScore } from '../src/engine/elections';
@@ -119,4 +119,18 @@ it('a young man asks to follow a great senator, and owes him for it', () => {
   expect(pe).toBeTruthy();
   EVENTS.protege_asks.options[0].effect(s, pe.ctx);
   expect(bonded(s, String(pe.ctx.pid), 'beneficium')).toBe(true);
+});
+
+it('the Parentalia: rites at the tombs of friends whose wills named you', () => {
+  const { s, a } = setup();
+  addBond(s, 'amicitia', a.id, 'friends');
+  a.alive = false;
+  deadBondsCall(s);
+  s.pending = [];
+  s.month = 1;
+  for (let i = 0; i < 100 && !s.pending.length; i++) { delete s.flags.parentaliaYear; officiaMonthly(s); }
+  expect(s.pending[0]?.eventId).toBe('parentalia_friends');
+  const m0 = s.player.money;
+  EVENTS.parentalia_friends.options[0].effect(s, s.pending[0].ctx);
+  expect(s.player.money).toBe(m0 - 300);
 });
