@@ -476,6 +476,7 @@ function ElectionRace({ s, office }: { s: GameState; office: string }) {
   const rivalId = s.player.candidacy?.office === office && !s.player.candidacy.rival?.withdrawn ? s.player.candidacy.rival?.id : undefined;
   const seats = seatsFor(s, office);
   const sc = candidateScore(s, player(s), office);
+  const small = sc.parts.filter(([, v]) => v !== 0 && Math.abs(v) < 3); // tribe, freedmen, friends: shown folded so the big levers stand out
   const wc = winChance(s, office);
   return (
     <div>
@@ -486,10 +487,12 @@ function ElectionRace({ s, office }: { s: GameState; office: string }) {
       <div class="small muted">Canvassing {cand.effort} · Largesse {fmtMoney(cand.spent)} · Endorsements {cand.endorsements.length}</div>
       <table style={{ marginTop: 6 }}>
         <tbody>
-          {sc.parts.map(([k, v]) => <tr key={k}><td class="small">{k}</td><td class="small" style={{ textAlign: 'right' }}>{signed(v)}</td></tr>)}
+          {sc.parts.filter(([, v]) => Math.abs(v) >= 3).map(([k, v]) => <tr key={k}><td class="small">{k}</td><td class="small" style={{ textAlign: 'right' }}>{signed(v)}</td></tr>)}
+          {small.length > 0 && <tr><td class="small muted">{small.length} smaller factors (below)</td><td class="small muted" style={{ textAlign: 'right' }}>{signed(small.reduce((a, [, v]) => a + v, 0))}</td></tr>}
           <tr><td><b>Your strength</b></td><td style={{ textAlign: 'right' }}><b>{sc.total}</b></td></tr>
         </tbody>
       </table>
+      {small.length > 0 && <details><summary class="small">The smaller factors</summary><table><tbody>{small.map(([k, v]) => <tr key={k}><td class="small">{k}</td><td class="small" style={{ textAlign: 'right' }}>{signed(v)}</td></tr>)}</tbody></table></details>}
       <details style={{ marginTop: 6 }}>
         <summary class="small">Projected field ({race.length} candidates)</summary>
         <table>
