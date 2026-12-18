@@ -109,3 +109,14 @@ it('the accounts of a life: settling debts, asking pardon, a dialogue on friends
   ev.options[1].effect(s, {});
   expect((s.player.bonds ?? []).some((x) => x.broken !== undefined)).toBe(false);
 });
+
+it('a young man asks to follow a great senator, and owes him for it', () => {
+  const { s } = setup();
+  const pc = s.people[s.playerId];
+  pc.senator = true; pc.dignitas = 300; pc.birthYear = s.year - 45;
+  for (let i = 0; i < 600 && !s.pending.some((e) => e.eventId === 'protege_asks'); i++) { s.pending = []; delete s.flags.protegeAt; officiaMonthly(s); }
+  const pe = s.pending.find((e) => e.eventId === 'protege_asks')!;
+  expect(pe).toBeTruthy();
+  EVENTS.protege_asks.options[0].effect(s, pe.ctx);
+  expect(bonded(s, String(pe.ctx.pid), 'beneficium')).toBe(true);
+});

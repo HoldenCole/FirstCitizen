@@ -2424,3 +2424,9 @@ Consultant review 8's fourth feature, in part.
   - **repay every debt** in coin: 2,000 each, every man +5, and nothing passes to your son;
   - **ask pardon** of each man you wronged: dignitas −2; each is +20 and the breach is closed, so he no longer comes to watch you fall at trial;
   - **write a dialogue on friendship** that names your friends: dignitas +4, each living sworn friend +10, and your heir gains dignitas +5 when he inherits.
+
+## Round 125: protégés (Great man, bonds)
+- **Who asks:** once you are a senator of standing (dignitas 150+, age 38+), the fathers of other houses bring their sons, aged 17–24, to ask that they follow you in the Forum. This happens at most every three years.
+- **Taking him on:** influence −3; the young man owes you a beneficium (opinion +20); his father is +15 and his house +10.
+- **Limits:** at most three men you have brought forward at a time. Declining kindly costs his father −5.
+- **The arc:** as a boy you followed a great man; now the boys follow you.
