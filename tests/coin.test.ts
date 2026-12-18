@@ -71,3 +71,24 @@ it('a wax mask stands in its shrine: closed eyes for the dead, darker with the s
   expect(smokeOf(60)).toBe(1);
   expect(smokeOf(150)).toBe(2);
 });
+
+it('a man wears the hair of his age: comma-locks under the Julio-Claudians, the crop and stubble of the soldier emperors, Constantine\'s cap', () => {
+  const s = createNewGame({ praenomen: 'Marcus', nomen: 'Tullius', background: 'novus', seed: 9, scenario: 'catiline' });
+  const pc = s.people[s.playerId];
+  const at = (year: number, ageNow: number) => { s.year = year; pc.birthYear = year - ageNow; return coinSpec(s, pc); };
+  expect(at(-63, 30).hair).toBe('curls');
+  expect(at(14, 30).hair).toBe('fringe');
+  expect(at(60, 30).hair).toBe('steps');
+  expect(at(105, 30).hair).toBe('fringe');
+  const soldier = at(250, 40);
+  expect(soldier.hair).toBe('crop');
+  expect(soldier.beard && soldier.stubble).toBe(true);
+  const hadrianic = at(140, 40);
+  expect(hadrianic.beard).toBe(true);
+  expect(hadrianic.stubble).toBe(false);
+  expect(at(330, 30).hair).toBe('cap');
+  expect(at(362, 30).beard).toBe(true); // Julian's philosopher's beard
+  const big = coinSvg(at(250, 40), 132);
+  expect(big).toContain('-relief'); // the light catches the edge of the relief
+  expect(big).not.toMatch(/NaN|undefined/);
+});

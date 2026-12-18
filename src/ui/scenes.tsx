@@ -6,6 +6,7 @@ import type { GameState, Person } from '../engine/types';
 import { OFFICES } from '../data/offices';
 import { houseHasMasks, player, playerHouseAll, shortName, yearLabel } from '../engine/util';
 import { coinSpec, smokeOf, waxSvg } from './coinSvg';
+import { vignetteFor } from './vignettes';
 
 // ————————————————— Election night —————————————————
 
@@ -130,7 +131,11 @@ export function Procession({ s }: { s: GameState }) {
     .filter((p) => p.gender === 'm' && highest(p))
     .sort((a, b) => a.birthYear - b.birthYear)
     .slice(-9);
-  if (!men.length) return <div class="glyph">⚱</div>;
+  if (!men.length) {
+    // no curule masks to carry: the urn, carved
+    const art = vignetteFor('⚱', s.year);
+    return art ? <div class="vignette" aria-hidden="true" dangerouslySetInnerHTML={{ __html: art }} /> : <div class="glyph">⚱</div>;
+  }
   return (
     <div class="procession" aria-label="The masks of the house walk before the bier">
       {men.map((p) => {
