@@ -2,6 +2,7 @@
 // stopped, a horse stumbled in the procession) meant they had to be held again from the start (instauratio). They
 // were logistics: Caelius begged Cicero, governing Cilicia, for panthers. And they were a contract with the crowd,
 // which could demand a gladiator's freedom, or weep for Pompey's elephants and curse the man who gave the show.
+// (Gladiators fought at a munus, not at the state's Ludi, so the crowd's demand for mercy belongs to the munus.)
 // The aedile's Ludi and a private munus push one of these hitches (not every time); this module stages it.
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
@@ -26,14 +27,14 @@ export function beastFriend(s: GameState): Person | undefined {
 /** Roll whether the games you just paid for go wrong, and how. Ludi (state festivals) can suffer a ritual flaw. */
 export function maybeHitch(s: GameState, kind: 'ludi' | 'munus', paid: number): void {
   if (s.pending.some((e) => e.eventId === 'games_hitch') || !chance(s, kind === 'ludi' ? 0.6 : 0.4)) return;
-  const hitch: Hitch = pick(s, kind === 'ludi' ? ['flaw', 'panthers', 'crowd'] : ['panthers', 'crowd']);
+  const hitch: Hitch = pick(s, kind === 'ludi' ? ['flaw', 'panthers'] : ['panthers', 'crowd']);
   s.pending.push({ eventId: 'games_hitch', ctx: { hitch, kind, cost: paid } });
 }
 
 const TITLE: Record<Hitch, string> = { flaw: 'A Flaw in the Rite', panthers: 'The Panthers Have Not Come', crowd: 'The Crowd Demands Mercy' };
 const TEXT: Record<Hitch, string> = {
   flaw: 'On the first morning, as the procession enters the Circus, the flute-player stops for breath in the middle of the prayer. The pontiffs confer. A rite broken is a rite not done: the gods have had nothing. By law and custom the games must be held again, from the beginning (instauratio). The crowd does not object to more games. Your steward does.',
-  panthers: 'The beast hunts were to be the glory of the programme: panthers from Africa. The ship has not come. A dealer at Ostia has animals, at a price that would shame a pirate, and there are senators abroad who could send you beasts if you asked them.',
+  panthers: 'The beast hunts were to be the glory of the programme: panthers from Africa. The ship has not come. A dealer at Ostia has animals, at a price that would shame a pirate, and there are senators with friends in Africa who could find you beasts if you asked them.',
   crowd: 'The last pair of the day: a Thracian the crowd adores, beaten to his knees, his finger raised for mercy. Forty thousand people are on their feet shouting for him to be given the wooden sword (the rudis) and his freedom. His owner, the lanista, is watching you. A freed gladiator is a gladiator you pay for.',
 };
 
@@ -60,13 +61,13 @@ const EV: Record<string, EventDef> = {
       { label: 'Pay the dealer at Ostia.', hidden: (_s, c) => c.hitch !== 'panthers', blocked: (s, c) => (c.hitch !== 'panthers' ? 'Not this time' : s.player.money < dealerCost(c) ? 'Not enough money' : null),
         hint: (_s, c) => `−${dealerCost(c).toLocaleString()} denarii; the hunts go ahead (popularity +2)`,
         effect: (s, c) => fx.join(fx.money(s, -dealerCost(c)), 'The panthers are thin and bad-tempered, which suits a beast hunt.', fx.popularity(s, 2)) },
-      { label: 'Write to a friend governing abroad.', hidden: (s, c) => c.hitch !== 'panthers' || !beastFriend(s), blocked: (s, c) => (c.hitch !== 'panthers' ? 'Not this time' : !beastFriend(s) ? 'No senator abroad likes you enough' : null),
+      { label: 'Write to a friend with connections in Africa.', hidden: (s, c) => c.hitch !== 'panthers' || !beastFriend(s), blocked: (s, c) => (c.hitch !== 'panthers' ? 'Not this time' : !beastFriend(s) ? 'No senator likes you well enough to ask' : null),
         hint: (s) => { const f = beastFriend(s); return f ? `${shortName(f)} sends them; you owe him (gratia); popularity +2` : ''; },
         effect: (s) => {
           const f = beastFriend(s)!;
           addBond(s, 'gratia', f.id, 'panthers for your games');
           addOpinion(f, 3, 'you asked him a favour');
-          return fx.join(`Twenty panthers arrive from ${shortName(f)}'s province with a letter that says he hopes you will remember it. You owe him (gratia).`, fx.popularity(s, 2));
+          return fx.join(`Twenty panthers arrive at Ostia, bought through ${shortName(f)}'s friends in Africa, with a letter that says he hopes you will remember it. You owe him (gratia).`, fx.popularity(s, 2));
         } },
       { label: 'Make do with bears from the Apennines.', hidden: (_s, c) => c.hitch !== 'panthers', blocked: (_s, c) => (c.hitch !== 'panthers' ? 'Not this time' : null),
         hint: () => 'Popularity −4, dignitas −2',

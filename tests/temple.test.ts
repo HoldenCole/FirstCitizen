@@ -30,3 +30,10 @@ it('a consular vows a temple, takes bids, survives trouble and dedicates it with
   expect(s.sflags.templeGod).toBeUndefined();
   expect(BIDS[0].q).toBe(2);
 });
+
+it('the bids can always be answered: a man short of money can put off the contract', () => {
+  const s = createNewGame({ praenomen: 'Quintus', nomen: 'Lutatius', background: 'nobilis', seed: 13, scenario: 'social' });
+  s.player.money = 0;
+  const open = EVENTS.temple_bids.options.filter((o) => !o.blocked?.(s, {}));
+  expect(open.length).toBe(1);
+});

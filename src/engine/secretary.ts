@@ -32,14 +32,15 @@ export function secretaryMonthly(s: GameState): void {
     const old = s.people[s.sflags.secMaster];
     s.sflags.secMaster = s.playerId;
     if (old && !old.alive && hasSecretary(s)) {
-      if (freed(s) && loyal(s) >= 50) {
+      if ((freed(s) || s.flags.secWill === 1) && loyal(s) >= 50) {
+        s.flags.secFreed = 1; // freed by the will, as most were
         s.families[s.playerFamilyId].prestige += 8;
         pc.dignitas += 5;
         s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${sec(s)}, freedman of ${shortName(old)}, published his letters in sixteen books.`);
-        log(s, `${sec(s)} gathers your father's letters and publishes them, and a book of his jokes besides. Rome reads ${shortName(old)} as he talked. (House prestige +8; your dignitas +5)`, 'good');
+        log(s, `${sec(s)}${s.flags.secWill === 1 ? ', freed by the will,' : ''} gathers the letters of ${shortName(old)} and publishes them, and a book of his jokes besides. Rome reads ${shortName(old)} as he talked. (House prestige +8; your dignitas +5)`, 'good');
       } else if (loyal(s) < 30) {
         pc.dignitas -= 5;
-        log(s, `${sec(s)} sells your father's private letters to his enemies; the worst of them are read aloud in the Forum. (Your dignitas −5)`, 'bad');
+        log(s, `${sec(s)} sells the private letters of ${shortName(old)} to his enemies; the worst of them are read aloud in the Forum. (Your dignitas −5)`, 'bad');
         delete s.sflags.secretary;
         return;
       }
@@ -82,13 +83,13 @@ const EV: Record<string, EventDef> = {
     text: (s) => `${sec(s)} has served you for years. Tonight he asks, very correctly, whether he might one day wear the cap of a freedman. Freed, he would take your name, owe you duties as his patron, and bring his own friends into your clientela.`,
     options: [
       { label: 'Free him before the praetor.', hint: () => 'Loyalty +20; clients +3; he can publish your letters when you die', effect: (s) => { s.flags.secFreed = 1; return fx.join(`The praetor's rod touches his shoulder. ${sec(s)} is a Roman citizen and your freedman.`, shift(s, 20), fx.clients(s, 3)); } },
-      { label: '"In time." Promise it in your will.', hint: () => 'Loyalty −10', effect: (s) => fx.join('He thanks you. He has heard that promise made to other men.', shift(s, -10)) },
+      { label: '"In time." Promise it in your will.', hint: () => 'Loyalty −10; freed at your death, and he may still publish your letters if loyal (50%+)', effect: (s) => { s.flags.secWill = 1; return fx.join('He thanks you. He has heard that promise made to other men.', shift(s, -10)); } },
       { label: 'Refuse.', hint: () => 'Loyalty −25', effect: (s) => fx.join('"Of course, master."', shift(s, -25)) },
     ],
   },
   sec_bribe: {
     id: 'sec_bribe', image: '💰', title: (s) => `${sec(s)} Was Offered a Purse`,
-    text: (s, c) => { const e = s.people[String(c.eid)]; return `${sec(s)} comes to you white-faced. A man of ${e ? shortName(e) : 'your enemy'}'s offered him ten thousand denarii for copies of your letters. He refused, and came straight to you.`; },
+    text: (s, c) => { const e = s.people[String(c.eid)]; return `${sec(s)} comes to you white-faced. One of ${e ? shortName(e) : 'your enemy'}'s men offered him ten thousand denarii for copies of your letters. He refused, and came straight to you.`; },
     valid: (s, c) => !!s.people[String(c.eid)]?.alive && hasSecretary(s),
     options: [
       { label: 'Reward him.', hint: () => `−${REWARD.toLocaleString()} denarii; loyalty +10`, blocked: (s) => (s.player.money < REWARD ? 'Not enough money' : null), effect: (s) => fx.join(fx.money(s, -REWARD), shift(s, 10)) },
@@ -104,9 +105,9 @@ const EV: Record<string, EventDef> = {
   sec_leak: {
     id: 'sec_leak', image: '📜', title: () => 'Your Letters, Read Aloud',
     text: (s, c) => { const e = s.people[String(c.eid)]; return `${e ? shortName(e) : 'An enemy'} reads one of your private letters to a crowd in the Forum: what you really think of the voters, and of half the Senate. Only one man had copies. ${sec(s)} will not meet your eye.`; },
-    valid: (_s, c) => !!c.eid,
+    valid: (s, c) => !!c.eid && hasSecretary(s),
     options: [
-      { label: 'Sell him to the mines.', hint: () => 'You lose your secretary; dignitas −4, popularity −4', effect: (s) => { const n = sec(s); delete s.sflags.secretary; delete s.flags.secFreed; return fx.join(`${n} is gone by morning.`, fx.dignitas(s, -4), fx.popularity(s, -4)); } },
+      { label: 'Sell him to the mines.', labelFn: (s) => (freed(s) ? 'Drive him from your house.' : 'Sell him to the mines.'), hint: () => 'You lose your secretary; dignitas −4, popularity −4', effect: (s) => { const n = sec(s); delete s.sflags.secretary; delete s.flags.secFreed; delete s.flags.secWill; return fx.join(`${n} is gone by morning.`, fx.dignitas(s, -4), fx.popularity(s, -4)); } },
       { label: 'Forgive him, and watch him.', hint: () => 'Dignitas −4, popularity −4; his loyalty +15', effect: (s) => fx.join('He weeps. Perhaps he means it.', fx.dignitas(s, -4), fx.popularity(s, -4), shift(s, 15)) },
     ],
   },

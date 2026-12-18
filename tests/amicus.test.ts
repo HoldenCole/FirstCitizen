@@ -64,3 +64,14 @@ it('an informer can be answered, and a new reign counts the old friends', () => 
   EVENTS.ac_new_reign.options[0].effect(s, s.pending[0].ctx);
   expect(s.flags.amicus).toBeUndefined();
 });
+
+it('a failed plea is condemnation: exile and most of the estate, so dying first really does save it', () => {
+  for (let seed = 10; seed < 40; seed++) {
+    const { s, pr } = friend(seed);
+    pr.opinion = -100; s.people[s.playerId].stats.oratory = 0;
+    const m = s.player.money;
+    EVENTS.ac_renuntiatio.options[0].effect(s, { pid: pr.id });
+    if (s.people[s.playerId].exiled) { expect(s.player.money).toBeLessThanOrEqual(Math.round(m * 0.27)); return; }
+  }
+  throw new Error('no plea failed');
+});

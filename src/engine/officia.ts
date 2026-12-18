@@ -51,7 +51,8 @@ export function deadBonds(s: GameState): void {
     if (b.kind === 'amicitia') {
       // the will of a close friend is a scene (at most every two years); a lesser friend's is a line in the day's news
       const sum = willLegacy(s, p);
-      if ((p.opinion >= 30 || sum >= 10_000) && s.stats.monthsPlayed - (s.flags.willSceneAt ?? -99) >= 24) {
+      // a true friend's will is always a scene; a rich acquaintance's only when no will has been staged for two years
+      if (p.opinion >= 30 || (sum >= 10_000 && s.stats.monthsPlayed - (s.flags.willSceneAt ?? -99) >= 24)) {
         s.flags.willSceneAt = s.stats.monthsPlayed;
         s.pending.push({ eventId: 'amici_will', ctx: { pid: p.id, sum, son: son?.id ?? '' } });
       } else {
