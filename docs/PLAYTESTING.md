@@ -3299,3 +3299,9 @@ Between 169 BC and the end of the Republic, about every fifteen years. Under the
 - **Hand it all over (Peducaeus):** dignitas +6.
 - **Keep half:** +10,000, with a 40% chance it becomes known (dignitas −4).
 - **Keep it all (Fadius Gallus):** +20,000, dignitas −10, popularity −3.
+
+## Round 209: The devotio (War / Great man)
+Once in a life, when a Republic general's war is at −30 or worse, the pontiff offers the rite of the Decii.
+- **Devote a soldier in your place:** war progress +15; the legions' loyalty −10.
+- **Devote yourself:** war progress +45. 85% you die riding into the enemy: house prestige +20, a line in the house history, and your heir takes over. 15% you live, a man the gods refused: pietas −15, dignitas +15, and your image is buried.
+- **Fight on.**
