@@ -116,6 +116,7 @@ import './sumptuary';
 import './waterTheft';
 import './alimenta';
 import './orphanClients';
+import './consilium';
 import './imagines';
 import './embassy';
 import './friendRace';
