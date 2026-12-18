@@ -3206,3 +3206,24 @@ At 62 or older, the stonecutter asks what your tomb should say. The stone costs 
 - **The Epicurean shrug:** stress −8.
 - **The chi-rho and "in peace":** Christians only; stress −8.
 The words are saved to the house history and shown on the end screen.
+
+## Round 196: The annals (Presentation)
+At the turn of each year, before the new consuls take office, a line in the annalist's voice sums up what you did under the old ones: elections won or lost, laws carried, battles and cases won, and any big rise or fall in esteem. For example: "The annals for 64 BC: in the consulship of Caesar and Figulus, Cicero carried 2 laws and won a battle." A quiet year leaves no line.
+
+## Round 197: The Robigalia (Money)
+In April, roughly every six years, rust appears in the wheat of a man who owns farms. It costs 1,500 per farm, up to 6,000.
+- **The rite at the grove of Robigus** (or a priest's blessing, for a Christian): 70% the crop is saved; pietas +1 for the rite.
+- **Burn the sick fields:** a certain loss of a third of that.
+- **Leave it to the weather:** a 50% chance of the full loss.
+
+## Round 198: Praevaricatio (Courts)
+In the month or two before a criminal trial in which you prosecute, the defendant's friend offers a purse (at least 8,000) to argue badly.
+- **Refuse and tell the jury:** chance +5%; his opinion −10.
+- **Refuse quietly.**
+- **Take it:** chance −25%; his opinion +20. 25% it comes out: dignitas −10, popularity −3, bribery exposure +10.
+
+## Round 199: The Great Mother (Great man)
+Hannibal scenario, 204 BC. The Senate chooses the best man in Rome to receive the Mother of the Gods at Ostia. The chance rises with dignitas, pietas and the Pious trait, from 10% up to 65%.
+- **Chosen:** dignitas +15, pietas +5, and a line in the house history.
+- **Passed over:** dignitas −2.
+- **Modest refusal:** dignitas +2, Optimates +2.
