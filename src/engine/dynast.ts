@@ -3,9 +3,10 @@ import type { Faction, GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, pick } from './rng';
 import * as fx from './effects';
-import { addOpinion, age, log, player, shortName } from './util';
+import { addOpinion, age, gentes, log, player, shortName } from './util';
 import { TOGA_AGE } from './childState';
-import { dynastNow, ledger, moveLedger, myDynast } from './dynastState';
+import { dynastNow, dynastsNow, ledger, moveLedger, myDynast, rivalDynast } from './dynastState';
+import { rivals } from './rivalState';
 
 /** The faction his law offends. */
 const other = (s: GameState): Faction => (myDynast(s)?.faction === 'optimates' ? 'populares' : 'optimates');
@@ -21,6 +22,11 @@ export function dynastMonthly(s: GameState): void {
   if (s.gameOver || s.pending.length || pc.exiled || age(s, pc) < Math.max(TOGA_AGE, 22) || s.era === 'principate' || s.princepsId === s.playerId) return;
   const mine = s.people[s.sflags.dynastOf ?? ''];
   if (mine && !myDynast(s)) { log(s, `${shortName(mine)} is gone, and with him the account you kept.`, 'event'); delete s.sflags.dynastOf; delete s.flags.dynastLedger; return; }
+  // a rival house goes to a great man of its own
+  if (!rivalDynast(s) && chance(s, 0.01)) {
+    const r = rivals(s)[0]; const other = dynastsNow(s).filter((p) => p.id !== myDynast(s)?.id);
+    if (r && other.length) { const g = pick(s, other); s.sflags.rivalDynastFam = r.famId; s.sflags.rivalDynastOf = g.id; log(s, `The ${gentes(s.families[r.famId].nomen)} have gone over to ${shortName(g)}. His men will canvass against you (votes −2) while they stand with him.`, 'bad'); }
+  }
   if (s.flags.dynastAt !== undefined && s.stats.monthsPlayed - s.flags.dynastAt < 14) return;
   if (!chance(s, 0.05)) return;
   const d = myDynast(s);
