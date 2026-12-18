@@ -41,7 +41,8 @@ export function promisesMonthly(s: GameState): void {
   if (!c && l.length) {
     // won only if you hold (or will hold) the office you canvassed for; a withdrawal, a trial or a defeat ends it
     // (a promise put off a year is marked o: 'later', y: the month it falls due)
-    const won = l.filter((p) => p.o === 'later' || player(s).offices.some((o) => o.office === p.o && o.year >= p.y));
+    // elected men are listed in electedNext until they take office in January, when the record is written
+    const won = l.filter((p) => p.o === 'later' || !!s.electedNext?.[p.o]?.includes(s.playerId) || player(s).offices.some((o) => o.office === p.o && o.year >= p.y));
     if (won.length < l.length) { log(s, `Your promises die with your candidacy: ${l.length - won.length} ${l.length - won.length > 1 ? 'men go' : 'man goes'} home without what you swore.`, 'info'); save(s, won); }
     const due = won.find((p) => p.o !== 'later' || s.stats.monthsPlayed >= p.y);
     if (due && !s.pending.length && chance(s, 0.25)) { save(s, won.filter((p) => p !== due)); s.pending.push({ eventId: 'promise_due', ctx: { k: due.k } }); }

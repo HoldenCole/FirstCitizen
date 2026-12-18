@@ -2683,7 +2683,7 @@ Wit is beaten by gravity, fact by facts, fear by ridicule, and the matching answ
 
 
 ## Round 149: dreams and incubation (Religion)
-When you are a candidate, on trial or commanding at war, you may dream (4% a month, at least 18 months apart). The dream fits what is at stake: the shut door on the Capitol, bees out of your mouth before the jury, the eagle that does not come back. The dream-reader offers two readings, and you choose one:
+When you are a candidate, on trial or commanding at war, you may dream (3% a month, at least 18 months apart). The dream fits what is at stake: the shut door on the Capitol, bees out of your mouth before the jury, the eagle that does not come back. The dream-reader offers two readings, and you choose one:
 - **Believe the good one:** +3 in the election (shown in the canvass breakdown), trial odds +3%, or legions' loyalty +5. Stress −5.
 - **Take it as a warning:** −500 denarii for offerings, pietas +3, stress −3.
 - **Dismiss it, as Epicurus would:** stress +3.
@@ -2928,3 +2928,27 @@ Under a Caesar, a house with masks may hold a grand funeral where the mask of an
 - **Leave it:** Caesar's opinion +3, popularity +1, because everyone sees which mask is missing.
 
 Tests: tests/imagines.test.ts.
+
+## Round 166: a frequency probe, and two scenes that never fired
+A temporary probe counted how often the new scenes fire, across 6 careerist bot games of 60 years each. Two were broken:
+- **Promises never came due.** You take office the January after your election, so between the vote and January a winner had no office record, and his promises lapsed as if he had lost. The check now also reads `electedNext`, the list of men elected for next year.
+- **The hostile colleague never appeared.** A fellow consul rarely had opinion below −10. He may now also be a man of the other party whose opinion of you is below 10.
+
+Dreams came about six times a game, so the rate drops from 4% to 3%.
+
+After the fixes the probe found, across the 6 games:
+
+| Scene | Count |
+|---|---|
+| Colleague starts | 9 |
+| Promises due | 4 |
+| Dreams | 25 |
+| House auctions | 6 |
+| Poets | 5 |
+| Loans | 8 |
+| Young heirs | 5 |
+| Street wars | 1 |
+| Defending an enemy | 2 |
+| Masks | 6 |
+
+The bots always share the credit with the colleague, so his sky-watching never shows in their games.
