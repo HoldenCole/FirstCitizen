@@ -3092,3 +3092,10 @@ Sim after Rounds 178–180 (SIM EXIT 0):
 | Careerist | 100% | 83% | 71% |
 | Demagogue | 100% | 67% | 83% |
 | Warlord | 96% | 46% | 50% |
+
+## Round 182: The Compitalia (Month loop)
+Every January, if you are in Rome and grown, your street's crossroads club asks the great house to help with the feast of the Lares.
+- **Pay for the games:** −300, popularity +1, clients +1.
+- **During a street war, take the club under your wing:** −1,000, clients +3, and the gang leader's men −1. The clubs were his recruiting halls.
+- **Send wine.**
+Between 64 and 58 BC the text notes the Senate's ban on the clubs; under the emperors it has the Lares of Augustus.
