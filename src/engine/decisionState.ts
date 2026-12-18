@@ -60,6 +60,24 @@ export function applyWill(s: GameState, deceasedId: string, estateBefore: number
     if (pr) pr.opinion = Math.max(pr.opinion, 25);
     lines.push(`He named the Princeps co-heir: ${legacy.toLocaleString()} denarii go to the palace, and the Princeps looks kindly on his heir.`);
   }
+  for (const entry of (s.sflags.willLegacies ?? '').split(',').filter(Boolean)) {
+    const [id, amt] = entry.split(':');
+    const f = s.people[id];
+    if (!f?.alive) continue;
+    const sum = Math.min(Number(amt) || 0, Math.max(0, s.player.money));
+    s.player.money -= sum;
+    const fam = s.families[f.familyId];
+    if (fam) fam.relation = Math.max(-100, Math.min(100, (fam.relation ?? 0) + 10));
+    lines.push(`By his will, ${sum.toLocaleString()} denarii go to ${f.praenomen} ${f.nomen}, his friend. His house remembers it (+10).`);
+  }
+  for (const id of (s.sflags.willDisinherit ?? '').split(',').filter(Boolean)) {
+    const son = s.people[id];
+    if (!son?.alive || son.id === s.playerId) continue;
+    son.opinion = Math.min(son.opinion, -40);
+    lines.push(`The will is read: ${son.praenomen} is left nothing. He walks out of the atrium without a word.`);
+    if (son.birthYear <= s.year - 18 && !s.pending.some((e) => e.eventId === 'will_contested')) s.pending.push({ eventId: 'will_contested', ctx: { pid: son.id, estate: Math.max(0, s.player.money) } });
+  }
+  delete s.sflags.willLegacies; delete s.sflags.willDisinherit;
   if (s.flags[`tomb_${deceasedId}`]) {
     s.families[s.playerFamilyId].prestige += 6;
     lines.push('He is laid in his tomb on the Appian Way, where every traveller to Rome reads his name (house prestige +6).');

@@ -129,7 +129,7 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     if (patron?.alive && patron.opinion > 0) parts.push([`Your patron ${shortName(patron)}`, 5]);
     // greatness (engine/greatness.ts): the pact's votes, the boni's enmity
     const partners = (s.sflags.pact ?? '').split(',').map((id) => s.people[id]).filter((q): q is Person => !!q?.alive);
-    if (partners.length) parts.push([`Your pact with ${partners.map(shortName).join(' and ')}`, 8]);
+    if (partners.length && !s.sflags.pactWith) parts.push([`Your pact with ${partners.map(shortName).join(' and ')}`, 8]);
     if ((s.flags.boniUntil ?? 0) >= s.year) parts.push(['The boni combine against you', -5]);
     if (c) {
       // for the consulship (and, less so, the praetorship) every great house canvasses and buys: your effort counts for less

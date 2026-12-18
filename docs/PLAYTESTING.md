@@ -1596,3 +1596,23 @@ You can grant (power +15, the rival's −10, opinions move), refuse, or refer it
 The new Court card shows the meters and what the verdict would be today.
 
 **Checks:** tests/courtiers.test.ts (3 tests). Typecheck clean.
+
+## Round 51: the will, the funeral, a bought son
+
+The consultant scored Family 4.0: the will was three flat transfers and death was a single card.
+
+**New clauses in Make Your Will:**
+- **Disinherit a son.** He learns of it at once (opinion −40). At your death, if he is grown, he contests the will before the centumviral court: defend it (odds from your oratory; a loss costs a quarter of the estate), or settle for a tenth.
+- **A legacy to a friend.** 5,000 × your rank. His opinion +10 now; at your death the money is paid and his house remembers (+10 relation).
+
+**The funeral is now a choice** (the succession card):
+- a plain rite
+- speak the laudatio yourself (oratory odds; a fine speech is dignitas +8)
+- ask the greatest friendly consular to speak (dignitas +10, prestige +3, he takes an interest in you, influence −5)
+- funeral games at the tomb (30k, popularity +10)
+
+**Buy an Adoption.** This closes the consultant's dead end. A sonless man of 50+ with no friendly house can buy a younger son from any house not hostile to his (relation above −30) for 40k. Dignitas −3: the Forum calls it a purchase.
+
+**Two pacts made one.** The old "Form a Pact of Three" decision now feeds Round 49's strain and breakdown. The election bonus counts once, and a break ends both.
+
+**Checks:** tests/will.test.ts (4), plus the greatness, decisions and family tests: 25/25.

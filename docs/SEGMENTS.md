@@ -15,7 +15,7 @@ How the cycle works:
 | 3 | Elections and campaigning | 5.5 | 5.5 | |
 | 4 | Senate, laws and politics | 6.5 | 6.5 | |
 | 5 | Courts and trials | 3.8 | 5.5 | R45: trials in three scenes, informers, advocates |
-| 6 | Family and dynasty | 4.8 | 4.8 | |
+| 6 | Family and dynasty | 4.8 | 5.4 | R51: disinheritance and contested wills, legacies, the funeral as a choice, bought adoption |
 | 7 | Rivals, houses and people | 5.3 | 5.3 | |
 | 8 | War, command and provinces | 4.8 | 6.0 | R46: battles in three scenes, seeking a war, campaigns of seasons |
 | 9 | Money | 4.2 | 5.5 | R47: household style, loans, ventures, estates, market |

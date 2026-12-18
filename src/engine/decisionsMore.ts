@@ -283,6 +283,16 @@ const MORE: DecisionDef[] = [
     run: (s, arg) => adopt(s, arg!),
   },
   {
+    id: 'adopt_bought', name: 'Buy an Adoption', group: 'personal', cooldown: 60,
+    gate: { family: ['noSon'], minAge: 50 },
+    shown: (s) => adoptionCandidates(s).length === 0,
+    desc: 'No friendly house will give you a son. But a poor branch of any house not your enemy will part with a younger son for silver, and he will take your name and your masks. The Forum will call it a purchase, and it will be right.',
+    cost: () => ({ money: 40_000 }),
+    reqs: (s) => [req(`A young man of a house not hostile to yours (${adoptionCandidates(s, -30).length} available)`, adoptionCandidates(s, -30).length > 0)],
+    arg: { kind: 'person', label: 'Whom?', options: (s) => adoptionCandidates(s, -30).map((p) => ({ value: p.id, label: shortName(p), detail: `Aged ${age(s, p)}, of the ${gentes(p.nomen)}.` })) },
+    run: (s, arg) => { const p = s.people[arg!]; const fam = p.familyId; const out = adopt(s, arg!); addRelation(s, fam, 10); return fx.join(out, 'His father\'s house is paid and content (+10); dignitas −3: the Forum calls it a purchase', fx.dignitas(s, -3)); },
+  },
+  {
     id: 'juno_lucina', name: 'Pray to Juno Lucina for a Child', group: 'regular', cooldown: 24,
     gate: { family: ['married', 'childless'], faith: 'pagan' },
     shown: (s) => { const w = wife(s); return !!w && age(s, w) <= 42; },

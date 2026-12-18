@@ -38,22 +38,22 @@ export function greatnessMonthly(s: GameState): void {
   if (s.sflags.pact && pactPartners(s).length < 2) {
     const dead = (s.sflags.pact ?? '').split(',').find((id) => !s.people[id]?.alive);
     const left = pactPartners(s)[0];
-    delete s.sflags.pact;
+    delete s.sflags.pact; delete s.flags.pactUntil; delete s.sflags.pactWith;
     delete s.flags.pactStrain;
     log(s, `With ${dead ? shortName(s.people[dead]) : 'your partner'} dead, the pact is over.`, 'politics');
     if (left) push('pact_broken', { pid: left.id, why: 'death' });
     return;
   }
-  if (!isGreat(s)) return;
   if (s.sflags.pact) {
     if ((s.flags.pactStrain ?? 0) >= 100) return push('pact_broken', { pid: pactPartners(s).sort((a, b) => b.dignitas - a.dignitas)[0].id, why: 'strain' });
     if (chance(s, 0.06)) return push('pact_strain', { pid: pactPartners(s)[s.month % 2].id, kind: ['province', 'law', 'kin'][s.month % 3] });
     s.flags.pactStrain = (s.flags.pactStrain ?? 0) + 0.5; // every month of three great men in one city wears at the bond
     return;
   }
+  if (!isGreat(s)) return;
   const lastPact = s.flags.pactOffered ?? -999;
   const cands = pactCandidates(s);
-  if (cands.length === 2 && s.year - lastPact >= 8 && chance(s, 0.03)) { s.flags.pactOffered = s.year; return push('pact_offer', { a: cands[0].id, b: cands[1].id }); }
+  if (cands.length === 2 && !s.flags.pactUntil && s.year - lastPact >= 8 && chance(s, 0.03)) { s.flags.pactOffered = s.year; return push('pact_offer', { a: cands[0].id, b: cands[1].id }); }
   if (s.player.command && !s.player.command.imperial && s.player.command.untilYear > s.year && s.year - (s.flags.recallTried ?? -999) >= 4 && chance(s, 0.025)) {
     s.flags.recallTried = s.year;
     return push('senate_recall');
@@ -142,11 +142,11 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => !!s.people[String(c.pid)]?.alive,
     options: [
       { label: 'Make your peace with the Senate.', hint: () => 'Dignitas −10; Optimates +10; he becomes your rival (opinion −40)',
-        effect: (s, c) => { delete s.sflags.pact; delete s.flags.pactStrain; addOpinion(s.people[String(c.pid)], -40); return fx.join('You bow your head to the Senate. They will not forget it.', fx.dignitas(s, -10), fx.standing(s, 'optimates', 10)); } },
+        effect: (s, c) => { delete s.sflags.pact; delete s.flags.pactStrain; delete s.flags.pactUntil; delete s.sflags.pactWith; addOpinion(s.people[String(c.pid)], -40); return fx.join('You bow your head to the Senate. They will not forget it.', fx.dignitas(s, -10), fx.standing(s, 'optimates', 10)); } },
       { label: 'Stand on your rights in the Forum.', hint: () => 'Popularity +5; Optimates −15; he becomes your enemy (opinion −60)',
-        effect: (s, c) => { delete s.sflags.pact; delete s.flags.pactStrain; s.flags.boniUntil = s.year + 3; addOpinion(s.people[String(c.pid)], -60); return fx.join('You will not be stripped like a slave. The city divides.', fx.popularity(s, 5), fx.standing(s, 'optimates', -15)); } },
+        effect: (s, c) => { delete s.sflags.pact; delete s.flags.pactStrain; delete s.flags.pactUntil; delete s.sflags.pactWith; s.flags.boniUntil = s.year + 3; addOpinion(s.people[String(c.pid)], -60); return fx.join('You will not be stripped like a slave. The city divides.', fx.popularity(s, 5), fx.standing(s, 'optimates', -15)); } },
       { label: 'The die is cast. March on Rome.', hint: (s) => (s.player.command ? `Civil war. Chance to win: ${pct(marchOdds(s))}` : 'You need an army.'), blocked: (s) => (!s.player.command ? 'You hold no army.' : null),
-        effect: (s, c) => { delete s.sflags.pact; delete s.flags.pactStrain; addOpinion(s.people[String(c.pid)], -80); beginCivilWar(s, s.playerId, 'senate'); return 'You give the order. There is no going back.'; } },
+        effect: (s, c) => { delete s.sflags.pact; delete s.flags.pactStrain; delete s.flags.pactUntil; delete s.sflags.pactWith; addOpinion(s.people[String(c.pid)], -80); beginCivilWar(s, s.playerId, 'senate'); return 'You give the order. There is no going back.'; } },
     ],
   },
 };
