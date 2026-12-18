@@ -11,6 +11,7 @@ import { addOpinion, age, player, shortName } from './util';
 import { hostileColleague } from './collega';
 import { pietas } from './religion';
 import { isChristian } from './religionState';
+import { favour } from './faith';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -18,6 +19,10 @@ export const CAREFUL_FLAW = 0.15;
 export const HURRIED_FLAW = 0.4;
 export const SILENT_FLAW = 0.5;
 export const COLLEAGUE_GAIN = 8;
+/** a Christian who sacrifices to Jupiter has lapsed, in his Church's eyes */
+export const LAPSE = 15;
+const lapse = (s: GameState) => (isChristian(s) ? favour(s, -LAPSE) : '');
+const lapseHint = (s: GameState) => (isChristian(s) ? `; you sacrifice to Jupiter: the Christians' regard −${LAPSE}` : '');
 
 /** A son old enough to keep the city for the festival (the post went to youths, some barely of age). */
 export const prefectSon = (s: GameState): Person | undefined =>
@@ -53,10 +58,10 @@ const EV: Record<string, EventDef> = {
       return `Before the campaigning season the consuls must leave Rome together and go up the Alban Mount, to the old shrine of Jupiter of the Latins, and sacrifice a white bull for all the Latin towns. Each of the forty-seven peoples must get its piece of the meat, and each magistrate must say his prayer word for word. If anything is missed, the whole festival must be done again.\n\n${son ? `You name your son ${shortName(son)} prefect of the city for the days you are away, as consuls do. He tries very hard not to look pleased.` : 'A young man of a good house is named prefect of the city for the days you are away.'} Your lictors wait at the gate.`;
     },
     options: [
-      { label: 'Keep every word of the rite, however long it takes.', hint: () => `${pct(CAREFUL_FLAW)} a flaw is still found; pietas +1; stress +2`,
-        effect: (s) => fx.join('You stand three hours in the wind on the mountain, with your head veiled, and correct the magistrate of Lanuvium twice.', prefect(s), pietas(s, 1), fx.stress(s, 2), flaw(s, CAREFUL_FLAW)) },
-      { label: 'Hurry the rite: there is business in Rome.', hint: () => `${pct(HURRIED_FLAW)} a flaw is found and the festival must be done again; influence +2 for the days saved`,
-        effect: (s) => fx.join('The bull is down and the meat is shared before noon. You are back in the Forum the next day.', prefect(s), fx.influence(s, 2), flaw(s, HURRIED_FLAW)) },
+      { label: 'Keep every word of the rite, however long it takes.', hint: (s) => `${pct(CAREFUL_FLAW)} a flaw is still found; pietas +1; stress +2${lapseHint(s)}`,
+        effect: (s) => fx.join('You stand three hours in the wind on the mountain, with your head veiled, and correct the magistrate of Lanuvium twice.', prefect(s), pietas(s, 1), fx.stress(s, 2), lapse(s), flaw(s, CAREFUL_FLAW)) },
+      { label: 'Hurry the rite: there is business in Rome.', hint: (s) => `${pct(HURRIED_FLAW)} a flaw is found and the festival must be done again; influence +2 for the days saved${lapseHint(s)}`,
+        effect: (s) => fx.join('The bull is down and the meat is shared before noon. You are back in the Forum the next day.', prefect(s), fx.influence(s, 2), lapse(s), flaw(s, HURRIED_FLAW)) },
       { label: 'Go up the mountain, but say no prayer to Jupiter.', hint: () => `For a Christian consul. ${pct(SILENT_FLAW)} the pontiffs call it a flaw; your faith is not compromised`,
         hidden: (s) => !isChristian(s), blocked: (s) => (!isChristian(s) ? 'Only a Christian would refuse the prayer' : null),
         effect: (s) => fx.join('You stand at the altar with your hands at your sides while your colleague says the words. The pontiffs notice.', prefect(s), flaw(s, SILENT_FLAW)) },

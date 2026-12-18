@@ -15,8 +15,8 @@ export const SINGLE_LOSS = 0.35;
 /** after news of a storm off Malea the odds worsen */
 export const FLEET_STORM = 0.25;
 export const SINGLE_STORM = 0.6;
-/** the banker offers half of what the loan would pay */
-export const sellPrice = (s: GameState) => (s.flags.seaLoanSingle === 1 ? SINGLE_RETURN : RETURN) / 2;
+/** what the banker offers after the storm: 70% of a fleet share's return, 40% of one ship's (each close to its odds, so it is a matter of nerve) */
+export const sellPrice = (s: GameState) => (s.flags.seaLoanSingle === 1 ? SINGLE_RETURN * 0.4 : RETURN * 0.7);
 const lossOdds = (s: GameState) => (s.flags.seaLoanSingle === 1 ? (s.flags.seaStorm === 1 ? SINGLE_STORM : SINGLE_LOSS) : (s.flags.seaStorm === 1 ? FLEET_STORM : FLEET_LOSS));
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -64,7 +64,7 @@ const EV: Record<string, EventDef> = {
   },
   sea_overdue: {
     id: 'sea_overdue', image: '🌊', title: () => 'Ships overdue',
-    text: (s) => (s.flags.seaLoanSingle === 1 ? 'There has been a great storm off Cape Malea, and your captain\'s ship has not been seen at any port since. A Greek banker at Puteoli offers to buy your loan from you, now, for half of what it would pay: he likes a gamble.' : 'There has been a great storm off Cape Malea, and several of the company\'s ships are overdue. A Greek banker at Puteoli offers to buy your share, now, for half of what it would pay: he likes a gamble.'),
+    text: (s) => (s.flags.seaLoanSingle === 1 ? 'There has been a great storm off Cape Malea, and your captain\'s ship has not been seen at any port since. A Greek banker at Puteoli offers to buy your loan from you, now, at a price: he likes a gamble.' : 'There has been a great storm off Cape Malea, and several of the company\'s ships are overdue. A Greek banker at Puteoli offers to buy your share, now, at a price: he likes a gamble.'),
     valid: (s) => s.flags.seaLoanDue !== undefined,
     options: [
       { label: 'Hold on, and wait for the ships.', hint: (s) => `After the storm, ${pct(lossOdds(s))} it is lost (it was ${pct(s.flags.seaLoanSingle === 1 ? SINGLE_LOSS : FLEET_LOSS)}); otherwise ${(s.flags.seaLoanSingle === 1 ? SINGLE_RETURN : RETURN).toLocaleString()} when the ships come in`, effect: () => 'You sacrifice a lamb to Neptune, and wait.' },

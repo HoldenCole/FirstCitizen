@@ -139,3 +139,25 @@ Next rounds proposed (all done in Rounds 190–194, plus 195):
 3. Years named after their consuls.
 4. The Lemuria.
 5. The October Horse.
+
+## Consultant review 16 (Round 199)
+Childhood 7.2, Month loop 7.2, Elections 7.3, Senate 7.2, Courts 7.2, Family 7.2, Rivals 7.1, War 7.3, Money 7.2, Religion 7.3, History 7.8, Endgame 7.3, Presentation 7.4, Great man 7.2. The lowest is now Rivals, followed by the Month loop, Senate and Family.
+
+Defects found and fixed:
+- After a succession, the annals credited the heir with his father's year.
+- Spolia named "the king of King Decebalus", and let pirates, rioters, Numantines and Batavians send a champion.
+- The Robigalia hints showed no number, and the rite always won (the rite now saves 55%).
+- After the storm, the sea-loan sale had a right answer every time. The banker now offers 70% of a fleet share's return and 40% of one ship's.
+- The Great Mother came even after Hannibal was beaten.
+- The calendar showed market day a month late, showed the Compitalia before age 20 and the October Horse after AD 390, and listed loans twice.
+- The Robigalia was described in the present tense after the pagan rites ended.
+- "Refuse and tell the jury" was always the better refusal: it now has a 30% chance the jury takes it as theatre (dignitas −3).
+- A Christian consul could sacrifice at the Latin Festival for free: it now costs the Christians' regard −15.
+- A historical slip in a comment (Clodius was the prosecutor of Catiline).
+
+Next rounds proposed:
+1. The Mancinus surrender (137 BC).
+2. The Caristia, the family peace feast.
+3. The free embassy (legatio libera).
+4. The Lex Voconia trust.
+5. The Lex Roscia theatre seats.

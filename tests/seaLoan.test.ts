@@ -17,7 +17,7 @@ it('a share in fifty ships: storm news worsens the odds, the banker offers half,
   for (let m = 0; m < 4; m++) { s.stats.monthsPlayed++; s.pending = []; seaLoanMonthly(s); seen.push(...s.pending.map((p) => p.eventId)); }
   expect(seen).toContain('sea_overdue');
   expect(String(EVENTS.sea_overdue.options[0].hint!(s, {}))).toContain('25%');
-  expect(String(EVENTS.sea_overdue.options[1].hint!(s, {}))).toContain((RETURN / 2).toLocaleString());
+  expect(String(EVENTS.sea_overdue.options[1].hint!(s, {}))).toContain((RETURN * 0.7).toLocaleString());
   for (let m = 0; m < 4; m++) { s.stats.monthsPlayed++; s.pending = []; seaLoanMonthly(s); seen.push(...s.pending.map((p) => p.eventId)); }
   expect(seen).toContain('sea_overdue');
   expect(s.flags.seaLoanDue).toBeUndefined();

@@ -14,6 +14,5 @@ it('the calendar ahead lists the fixed dates of the next six months, soonest fir
   expect(cal.find((c) => c.text === 'the October Horse')!.months).toBe(1);
   expect(cal.find((c) => c.text === 'the Compitalia')!.months).toBe(4);
   for (let i = 1; i < cal.length; i++) expect(cal[i].months).toBeGreaterThanOrEqual(cal[i - 1].months);
-  s.flags.seaLoanDue = s.stats.monthsPlayed + 3;
-  expect(upcoming(s).some((c) => c.text.includes('grain ships') && c.months === 3)).toBe(true);
+  s.year = 400; expect(upcoming(s).some((c) => c.text === 'the October Horse')).toBe(false); // abolished with the pagan rites
 });
