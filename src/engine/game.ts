@@ -89,6 +89,7 @@ import './magnaMater';
 import './insula';
 import './deditio';
 import './caristia';
+import './legatio';
 import './imagines';
 import './embassy';
 import './friendRace';
