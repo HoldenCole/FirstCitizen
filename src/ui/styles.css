@@ -129,11 +129,6 @@ tr.win td { background: #e6efd8; }
 
 /* ——— Log ——— */
 .log-entry { font-size: 0.86rem; padding: 4px 0; border-bottom: 1px dotted #c7b28a; }
-.annals .annal { padding: 6px 0; border-bottom: 1px dotted #c7b28a; }
-.annals .annal-head { font-family: var(--head); font-size: 0.82rem; letter-spacing: 0.03em; }
-.annals ul { margin: 3px 0 0 1.1em; padding: 0; font-size: 0.86rem; }
-.annals li { margin: 1px 0; }
-.annals.scroll { max-height: 320px; overflow-y: auto; text-align: left; }
 .log-entry .d { font-family: var(--head); font-size: 0.68rem; color: var(--ink-soft); margin-right: 4px; }
 .log-entry.good { color: #2f5a1e; }
 .log-entry.bad { color: #8c1c13; }
@@ -655,3 +650,41 @@ kbd.key { display: inline-block; min-width: 1.3em; padding: 0 .35em; margin-righ
 .house-cell { display: inline-flex; align-items: center; gap: 8px; }
 
 .annals-share { display: flex; align-items: center; gap: 8px; justify-content: flex-end; margin-bottom: 6px; }
+
+/* ——— The annals of the house: each year under its consuls, as on the pontiff's whitened board ——— */
+.annals-intro { margin: -4px 0 12px; max-width: 70ch; }
+.annals { padding: 8px 20px 12px; }
+.annals .annal { display: grid; grid-template-columns: 96px 1fr; gap: 0 18px; padding: 12px 0 11px; border-bottom: 1px solid rgba(185, 159, 116, 0.45); }
+.annals .annal:last-child { border-bottom: none; }
+.annals .annal-date { text-align: right; border-right: 2px solid var(--gold-2); padding: 1px 14px 0 0; }
+.annals .annal-year { font-family: var(--head); font-weight: 700; font-size: 1.06rem; color: var(--red); letter-spacing: 0.04em; line-height: 1.2; white-space: nowrap; }
+.annals .annal-auc { font-family: var(--head); font-size: 0.62rem; letter-spacing: 0.09em; color: var(--ink-soft); opacity: 0.75; margin-top: 3px; white-space: nowrap; }
+.annals .annal-consuls { font-style: italic; color: var(--ink-soft); font-size: 0.96rem; line-height: 1.35; }
+.annals .annal-who { font-variant: small-caps; letter-spacing: 0.05em; font-size: 0.84rem; color: var(--ink-soft); margin: 1px 0 5px; }
+.annals .annal-open { font-style: italic; font-variant: normal; letter-spacing: 0; }
+.annals .annal.open .annal-date { border-right-style: dashed; }
+.annals .annal ul { margin: 0; padding: 0; list-style: none; font-size: 0.96rem; line-height: 1.45; }
+.annals .annal li { margin: 2px 0; padding-left: 0.95em; position: relative; }
+.annals .annal li::before { content: '·'; position: absolute; left: 0; top: -0.05em; color: var(--gold); font-weight: 700; }
+.annals .annal-gen { display: flex; align-items: center; gap: 12px; margin: 16px 0 2px; font-family: var(--head); font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); }
+.annals .annal-gen::before, .annals .annal-gen::after { content: ''; flex: 1; border-top: 3px double var(--gold-2); }
+.annals-scroll { max-height: 360px; overflow-y: auto; text-align: left; margin: 0 0 10px; }
+.app[data-era="empire"] .annals .annal-year { color: #6a2357; }
+.app[data-era="late"] .annals .annal-year { color: #1f4b6e; }
+@media (max-width: 720px) {
+  .annals { padding: 6px 12px 10px; }
+  .annals .annal { grid-template-columns: 1fr; }
+  .annals .annal-date { display: flex; gap: 10px; align-items: baseline; text-align: left; border-right: none; padding: 0 0 2px; }
+}
+
+/* the side log folds a month's run of small notices (deaths outside the house, one action's results, the Senate's votes) */
+.log-fold > summary { cursor: pointer; list-style: none; }
+.log-fold > summary::-webkit-details-marker { display: none; }
+.log-fold > summary::after { content: ' ▸'; color: var(--gold); font-size: 0.85em; }
+.log-fold[open] > summary::after { content: ' ▾'; }
+.log-fold > summary:hover { text-decoration: underline dotted; }
+.log-fold ul { margin: 4px 0 2px 2px; padding: 0 0 0 8px; list-style: none; font-size: 0.8rem; color: var(--ink-soft); border-left: 2px solid rgba(185, 159, 116, 0.55); }
+.log-fold li { padding: 1px 0; }
+
+/* the date a scene opens with, set above its text so that the drop capital falls on a word ("63 BC", not a giant 6) */
+.ev-text .ev-dateline { display: inline-block; font-family: var(--head); font-size: 0.78rem; letter-spacing: 0.14em; color: #7a2a1a; border-bottom: 1px solid var(--gold-2); padding-bottom: 1px; margin: 0 0 8px; }

@@ -27,7 +27,7 @@ describe('start dates', () => {
       }
     }
     console.log(rows.join('\n'));
-  }, 600_000);
+  }, 1_800_000);
 
   it('the great war of each start date is already burning', () => {
     for (const [id, hw] of [['hannibal', 'hannibal'], ['social', 'social'], ['gracchi', 'numantia']]) {

@@ -75,7 +75,7 @@ export const STEPS: Step[] = [
   {
     title: 'Events and the Chronicle',
     target: 'nav [data-tab="chronicle"]',
-    text: () => `Events arrive as cards that need an answer. Every risky option shows its chance of success, so read the hints. What happened is kept in the Chronicle${narrow() ? '' : ' and in the log at the side'}.`,
+    text: () => `Events arrive as cards that need an answer. Every risky option shows its chance of success, so read the hints. What happened is kept in the Chronicle${narrow() ? '' : ' and in the log at the side'}; each year's turning points go into the Annals of the house for good.`,
   },
   {
     title: 'Ready',

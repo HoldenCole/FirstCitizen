@@ -126,11 +126,19 @@ export function Marked({ text }: { text: string }) {
 }
 
 /** An event's text as paragraphs: the first opens with a drop capital; a paragraph that is all speech is set apart. */
+/** a date at the head of a scene ("63 BC. You are sixteen…"): set above the text, so the drop capital falls on a word */
+const DATELINE = /^(\d+ BC|AD \d+)\.\s+/;
+/** a drop capital only where a paragraph opens with a word: never a number, a quotation or an abbreviation ("AD 303", "M. Tullius") */
+const LEDE = /^\p{L}(\p{Ll}|\s)/u;
+
 export function EventText({ text }: { text: string }) {
   const paras = text.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
+  const date = paras[0]?.match(DATELINE);
+  if (date) paras[0] = paras[0].slice(date[0].length);
   return (
     <div class="text ev-text">
-      {paras.map((p, i) => <p key={i} class={`${i === 0 && !/^["“'‘]/.test(p) ? 'lede' : ''} ${/^["“]/.test(p) && /["”]$/.test(p) ? 'speech' : ''}`}>{p}</p>)}
+      {date ? <div class="ev-dateline">{date[1]}</div> : null}
+      {paras.map((p, i) => <p key={i} class={`${i === 0 && LEDE.test(p) ? 'lede' : ''} ${/^["“]/.test(p) && /["”]$/.test(p) ? 'speech' : ''}`}>{p}</p>)}
     </div>
   );
 }

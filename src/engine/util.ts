@@ -338,7 +338,7 @@ export function gentes(nomen: string): string {
 export function houseHasMasks(s: GameState): boolean {
   const curule = ['aedile', 'praetor', 'consul', 'censor', 'dictator'];
   return s.families[s.playerFamilyId].patrician || s.families[s.playerFamilyId].prestige >= 25 || Object.values(s.people).some((p) => p.familyId === s.playerFamilyId && p.offices.some((o) => curule.includes(o.office)))
-    || !!s.player.houseHistory.some((h) => /consul|praetor|aedile|censor/.test(h));
+    || !!s.player.houseHistory.some((h) => /consul|praetor|aedile|censor/i.test(h));
 }
 
 /** One of several wordings, chosen by the date (not the RNG, so a text can be shown twice and read the same). */

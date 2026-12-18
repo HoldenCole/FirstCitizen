@@ -23,7 +23,7 @@ const he = (p: Person) => (p.gender === 'f' ? 'she' : 'he');
 function outcome(s: GameState, c: Record<string, unknown>, odds: number, saved: string, extra = ''): string {
   const k = kid(s, c);
   if (chance(s, odds)) return fx.join(`On the seventh day the fever breaks. ${shortName(k)} asks for bread. ${saved}`, extra);
-  killPerson(s, k, 'of a fever', true);
+  killPerson(s, k, ' of a fever', true);
   return fx.join(`On the seventh night ${shortName(k)} stops breathing. The house is filled with the sound of the women mourning`, fx.stress(s, 12), extra);
 }
 

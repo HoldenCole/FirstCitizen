@@ -112,7 +112,9 @@ export function faithMonthly(s: GameState): void {
   const where = cmd?.province ?? sol?.province ?? 'italia';
   if (!isChristian(s) && !s.flags.catechumen && !s.flags.metChristian && chance(s, 0.002 + regionalShare(s, where) / 2500 + (s.flags.sawMartyrs ? 0.01 : 0))) {
     s.flags.metChristian = 1;
-    const kinds = ['physician', 'slave', s.flags.sawMartyrs ? 'martyrs' : 'plague', 'neighbour'];
+    // only meetings whose premise holds: a young son to fall ill, a house in Rome with neighbours
+    const sonAtHome = pc.childrenIds.some((id) => { const k = s.people[id]; return !!k?.alive && k.gender === 'm' && age(s, k) < 16; });
+    const kinds = [...(sonAtHome ? ['physician'] : []), 'slave', s.flags.sawMartyrs ? 'martyrs' : 'plague', ...(s.player.inRome ? ['neighbour'] : [])];
     s.pending.push({ eventId: 'meet_christian', ctx: { kind: pick(s, kinds) } });
   }
   if (s.flags.catechumen && !isChristian(s) && s.month === 3 && (s.flags.instruction ?? 0) >= 4 && !pending(s, 'easter_baptism')) s.pending.push({ eventId: 'easter_baptism', ctx: {} });
