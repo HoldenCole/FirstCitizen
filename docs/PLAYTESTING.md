@@ -1965,3 +1965,8 @@ The Estates panel lists what you owe, to whom, and when it falls due.
   - condemn on the evidence: dignitas +2, the prosecutor's house +10, the accused's −15;
   - acquit for nothing, as a man of your order: +10 and −10;
   - denounce the bribe in court (oratory check): dignitas +6, popularity +3, or dignitas −3; either way the accused's house −25.
+
+## Frequency probe after Round 82
+- 6 bot lives of 45 years each (270 years in all): about 10.2 events a year in all, under one a month.
+- Busiest of the new systems, per year: salutatio 0.61, letters 0.60, election eve and polling day 0.29 each, pact strain 0.14. Everything else is 0.1 or less, for example the jury drawn 0.09, the lustrum 0.08, client kings 0.07, a child's fever 0.03, invective 0.03.
+- No new system spams the player.
