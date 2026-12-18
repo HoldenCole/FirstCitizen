@@ -124,3 +124,13 @@ export function oddsClass(p: number): string {
 export function Marked({ text }: { text: string }) {
   return <>{markup(text).map((p, i) => (p.cls ? <b key={i} class={`mk-${p.cls}`}>{p.t}</b> : p.t))}</>;
 }
+
+/** An event's text as paragraphs: the first opens with a drop capital; a paragraph that is all speech is set apart. */
+export function EventText({ text }: { text: string }) {
+  const paras = text.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
+  return (
+    <div class="text ev-text">
+      {paras.map((p, i) => <p key={i} class={`${i === 0 ? 'lede' : ''} ${/^["“]/.test(p) && /["”]$/.test(p) ? 'speech' : ''}`}>{p}</p>)}
+    </div>
+  );
+}

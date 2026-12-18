@@ -21,7 +21,7 @@ import { auc, fmtMoney, player, yearLabel, rankOf, fullName, influenceCap, digni
 import { MONTHS } from '../data/world';
 import { ARCS } from '../engine/arcs';
 import { RANKS } from '../data/offices';
-import { Modal, Portrait, Marked } from './common';
+import { Modal, Portrait, Marked, EventText } from './common';
 import { Actions, Career, Chronicle, Estates, Overview, SideLog } from './panels';
 import { Senate } from './senate';
 import { Gods } from './gods';
@@ -410,7 +410,7 @@ function EventModal({ s }: { s: GameState }) {
       </>}
       {(pe.eventId === 'election_won' || pe.eventId === 'election_lost') && s.player.lastElection?.office === pe.ctx.office && <ElectionBoard s={s} />}
       {pe.eventId === 'triumph' && <TriumphScene s={s} />}
-      <div class="text">{ev.text(s, pe.ctx)}</div>
+      <EventText text={ev.text(s, pe.ctx)} />
       <div class="opts">
         {shown.map(({ o, i }, n) => {
           const why = o.blocked?.(s, pe.ctx);

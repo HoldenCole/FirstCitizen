@@ -601,3 +601,9 @@ kbd.key { display: inline-block; min-width: 1.3em; padding: 0 .35em; margin-righ
 .mk-down { color: #9b2c1f; font-weight: 600; }
 .toast .mk-up { color: #9fd88f; }
 .toast .mk-down { color: #f0a08f; }
+
+/* event text: paragraphs, a drop capital, speech set apart */
+.ev-text { white-space: normal; font-family: var(--serif, Georgia, serif); line-height: 1.55; }
+.ev-text p { margin: 0 0 0.7em; white-space: pre-wrap; }
+.ev-text p.lede::first-letter { float: left; font-size: 2.6em; line-height: 0.9; padding: 4px 6px 0 0; color: #7a2a1a; font-weight: 700; }
+.ev-text p.speech { font-style: italic; margin-left: 1.2em; padding-left: 0.8em; border-left: 3px solid #c9a75a; color: #3d2a18; }
