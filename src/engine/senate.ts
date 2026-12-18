@@ -1,4 +1,4 @@
-import { bonded, breach } from './bonds';
+import { bonded, breach, keepPledge } from './bonds';
 import { exileNpc } from './courts';
 import { speechBonus, studied } from './education';
 import { lawBacklash } from './backlashState';
@@ -664,6 +664,8 @@ export function resolveMotion(s: GameState, playerVote: 'for' | 'against' | 'abs
   if (proposer && proposer.id !== s.playerId && bonded(s, proposer.id) && playerVote !== 'abstain') {
     addOpinion(proposer, playerVote === 'for' ? 6 : -8, playerVote === 'for' ? 'You voted for his motion' : 'You voted against his motion');
   }
+  // a vote promised to a man you owed (engine/officia.ts)
+  keepPledge(s, m.id, playerVote);
   // last-minute drift
   for (const f of FACTIONS) m.support[f] = clamp(m.support[f] + gauss(s) * 0.03, 0, 1);
   let [yes, no] = projectedVotes(s, m, playerVote);

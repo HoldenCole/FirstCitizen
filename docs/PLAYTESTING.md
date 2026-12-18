@@ -2313,3 +2313,16 @@ Fixes:
   - The offer no longer promises "his friends become yours".
   - The smear is blocked against any man you are bonded to.
 - **Tests:** the Catiline test is guarded against a random fever death.
+
+## Round 110: obligations come due (Rivals, bonds)
+Consultant review 7's top ask.
+- **Debts called in.**
+  - A debt of gratia at least a year old can be called in: about 5% a month, at most once a year, oldest debt first.
+  - **Vote:** if a motion is before the House, he asks your vote on it. Give your word and the Senate vote enforces it: keep it and the debt is repaid; vote the other way or abstain and you break faith. You can instead pay him off (he takes it as an insult, opinion −10), or refuse.
+  - **Son:** if he has a son aged 15–25, he asks you to bring the boy forward (influence −4, −1,000; the son +25).
+  - **Loan:** otherwise he needs money: 5% of yours, 2,000–20,000. Give it all (opinion +15), give half (opinion −10), or refuse.
+  - Refusing any of these is ingratitude: a full breach.
+- **Beneficium: men who owe you.** A new bond kind.
+  - **How it is made:** you rescue a trapped legate yourself; you acquit an accused man for nothing when you owed him nothing; or you stand aside for a sworn friend at an election.
+  - **"Call in a favour"** (Politics) spends it. During a candidacy he canvasses for you (votes +3, shown in the election breakdown). Otherwise he lends you his following (influence +6). Or he sends a purse: 1% of his house's wealth, 1,000–10,000.
+  - **At your trial:** a man who owes you may come as your friend, and his help settles the debt instead of creating a new one.

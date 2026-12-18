@@ -388,7 +388,7 @@ export interface PendingEvent {
 }
 
 /** A bond between you and a real man (engine/bonds.ts): sworn friendship, a debt of service, your word given. */
-export type BondKind = 'amicitia' | 'gratia' | 'fides';
+export type BondKind = 'amicitia' | 'gratia' | 'fides' | 'beneficium';
 export interface Bond {
   kind: BondKind;
   pid: string;
