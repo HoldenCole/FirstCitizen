@@ -218,6 +218,18 @@ const WILL_OPTIONS = (s: GameState) => {
     value: `heir:${h.id}`, label: `Name ${shortName(h)} your heir`, detail: `Aged ${age(s, h)}. ${s.player.heirId === h.id ? 'Already named.' : ''}`,
     disabled: s.player.heirId === h.id ? 'Already your heir.' : undefined,
   }));
+  // cut a son out: he will hate you now, and may contest the will in the centumviral court when you are dead
+  const heirNow = s.player.heirId ?? heirs[0]?.id;
+  const cut = (s.sflags.willDisinherit ?? '').split(',').filter(Boolean);
+  for (const h of heirs.filter((h) => h.id !== heirNow && !cut.includes(h.id) && age(s, h) >= 14).slice(0, 2)) {
+    opts.push({ value: `disinherit:${h.id}`, label: `Disinherit ${shortName(h)}`, detail: `He learns of it at once (his opinion −40). At your death, if he is grown, he may contest the will in court.` });
+  }
+  // legacies to friends outside the house: goodwill now, a debt paid at your death
+  const left = (s.sflags.willLegacies ?? '').split(',').filter(Boolean).map((x) => x.split(':')[0]);
+  const size = 5000 * Math.max(1, rankOf(s, player(s)));
+  const friends = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.familyId !== s.playerFamilyId && p.gender === 'm' && p.opinion >= 30 && !left.includes(p.id))
+    .sort((a, b) => b.dignitas - a.dignitas).slice(0, 3);
+  for (const f of friends) opts.push({ value: `legacy:${f.id}`, label: `A legacy to ${shortName(f)}`, detail: `${size.toLocaleString()} denarii at your death. His opinion +10 now; at your death his house thinks better of yours (+10).` });
   opts.push({ value: 'people', label: 'A legacy to the Roman people', detail: '15% of your estate to every citizen at your death; your heir starts with popularity +15.', disabled: s.flags.will_people ? 'Already in your will.' : undefined });
   if (s.player.household?.some((x) => !x.freed)) opts.push({ value: 'freedom', label: 'Free your household at your death', detail: 'Your slaves go free and become clients of the house (+3 clients each).', disabled: s.flags.will_freedom ? 'Already in your will.' : undefined });
   if (s.era === 'principate' && s.princepsId && s.princepsId !== s.playerId) opts.push({ value: 'princeps', label: 'Name the Princeps co-heir', detail: '10% of your estate to the palace; the Princeps will think well of your heir. Prudent under a jealous emperor.', disabled: s.flags.will_princeps ? 'Already in your will.' : undefined });
@@ -288,13 +300,14 @@ export const DECISIONS: DecisionDef[] = [
         req('You have held the praetorship', rankOf(s, pc) >= 3),
         req(`Dignitas ${pc.dignitas}/250`, pc.dignitas >= 250),
         req(`Two consulars who think well of you and are not your rivals (${ready ? `${partners.length}/2${partners.length ? `: ${partners.map(shortName).join(', ')}` : ''}` : 'looked for once you qualify'})`, partners.length >= 2),
-        req('No pact already in force', !pactActive(s)),
+        req('No pact already in force', !pactActive(s) && !s.sflags.pact),
       ];
     },
     run: (s) => {
       const partners = pactPartners(s);
       s.flags.pactUntil = absMonth(s) + 60;
       s.sflags.pactWith = partners.map((p) => p.id).join(',');
+      s.sflags.pact = s.sflags.pactWith; s.flags.pactStrain = 0; // three great men strain each other (engine/greatness.ts)
       for (const p of partners) { addOpinion(p, 15); addRelation(s, p.familyId, 15); }
       history(s, `${shortName(player(s))} made a pact of three with ${partners.map(shortName).join(' and ')}.`);
       log(s, `THE PACT OF THREE: you, ${partners.map(shortName).join(' and ')} divide the Republic between you.`, 'politics');
@@ -463,6 +476,19 @@ export const DECISIONS: DecisionDef[] = [
     arg: { kind: 'route', label: 'Add to your will', options: WILL_OPTIONS },
     run: (s, arg) => {
       if (arg?.startsWith('heir:')) { const h = s.people[arg.slice(5)]; s.player.heirId = h.id; return `${shortName(h)} is named your heir in your will.`; }
+      if (arg?.startsWith('disinherit:')) {
+        const h = s.people[arg.slice(11)];
+        s.sflags.willDisinherit = [...(s.sflags.willDisinherit ?? '').split(',').filter(Boolean), h.id].join(',');
+        addOpinion(h, -40, 'You cut him out of your will');
+        return `${shortName(h)} is cut out of your will. He hears of it before the wax is dry (his opinion −40).`;
+      }
+      if (arg?.startsWith('legacy:')) {
+        const f = s.people[arg.slice(7)];
+        const size = 5000 * Math.max(1, rankOf(s, player(s)));
+        s.sflags.willLegacies = [...(s.sflags.willLegacies ?? '').split(',').filter(Boolean), `${f.id}:${size}`].join(',');
+        addOpinion(f, 10, 'You remembered him in your will');
+        return `Your will leaves ${size.toLocaleString()} denarii to ${shortName(f)}. Romans read wills as the last word on friendship (his opinion +10).`;
+      }
       if (arg === 'people') { s.flags.will_people = 1; return 'Your will leaves 15% of your estate to the Roman people. The Forum will hear of it when it is read.'; }
       if (arg === 'freedom') { s.flags.will_freedom = 1; for (const x of s.player.household ?? []) x.loyalty = Math.min(100, x.loyalty + 15); return 'Your will frees your household at your death. They know it: loyalty +15.'; }
       if (arg === 'princeps') { s.flags.will_princeps = 1; const pr = reigningPrinceps(s); if (pr) addOpinion(pr, 8); return `Your will names the Princeps co-heir.${pr ? ` ${shortName(pr)} hears of it: his opinion +8.` : ''}`; }

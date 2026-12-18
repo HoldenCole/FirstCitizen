@@ -409,13 +409,13 @@ export function legacyScore(s: GameState): number {
 }
 
 /** Adopt a young man from an allied or friendly house as heir */
-export function adoptionCandidates(s: GameState): Person[] {
+export function adoptionCandidates(s: GameState, minRelation = 25): Person[] {
   return Object.values(s.people).filter((p) => {
     if (!p.alive || p.gender !== 'm' || p.exiled) return false;
     const f = s.families[p.familyId];
     if (f.isPlayer || f.headId === p.id) return false;
     const a = age(s, p);
-    return a >= 14 && a <= 30 && f.relation >= 25;
+    return a >= 14 && a <= 30 && f.relation >= minRelation;
   }).slice(0, 12);
 }
 

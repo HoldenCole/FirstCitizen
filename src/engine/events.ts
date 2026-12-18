@@ -110,6 +110,15 @@ function colours(s: GameState): [string, string, string] {
 const CIRCUS_GAMES: Record<number, [string, number]> = { 3: ['games of Ceres', -202], 6: ['games of Apollo', -212], 8: ['Roman Games', -9999], 10: ['Plebeian Games', -220] };
 const circusGames = (s: GameState): string | null => { const g = CIRCUS_GAMES[s.month]; return g && s.year >= g[1] ? g[0] : null; };
 
+/** The laudatio's odds: oratory, and the dead man's fame to speak of. */
+const laudChance = (s: GameState) => clamp(0.35 + stat(player(s), 'oratory') * 0.04, 0.1, 0.9);
+/** The greatest living consular outside your house who thinks well enough of it to speak at its funeral. */
+const laudator = (s: GameState): Person | undefined => Object.values(s.people)
+  .filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.opinion >= 0 && p.offices.some((o) => o.office === 'consul'))
+  .sort((a, b) => b.dignitas - a.dignitas)[0];
+/** Defending a will before the hundred judges. */
+const willChance = (s: GameState) => clamp(0.45 + stat(player(s), 'oratory') * 0.025, 0.1, 0.9);
+
 export const EVENTS: Record<string, EventDef> = {
   // ————————————————— System / scripted —————————————————
   intro: {
@@ -147,7 +156,34 @@ export const EVENTS: Record<string, EventDef> = {
       const h = s.people[String(c.heirId)];
       return `${c.deceased} is dead at ${c.age}${c.cause ? `, ${c.cause}` : ''}. The funeral procession winds through the Forum; ${houseHasMasks(s) ? 'actors wear the wax masks of the ancestors, and ' : ''}from the Rostra ${eulogy(s, String(c.deadId ?? ''), h)}\n\nThe funeral and legacies cost ${Number(c.funeral).toLocaleString()} denarii.\n\nYou are now ${fullName(h)}, aged ${age(s, h)}, head of the house. ${houseHasMasks(s) ? 'The masks in the atrium watch you. Live up to them.' : 'There are no masks in your atrium yet. Earn the first.'}`;
     },
-    options: [{ label: 'Take up the burden of the house.', effect: (s) => fx.join(fx.stress(s, 5)) }],
+    options: [
+      { label: 'Take up the burden of the house.', hint: () => 'A plain rite: stress +5', effect: (s) => fx.join(fx.stress(s, 5)) },
+      { label: 'Speak the laudatio yourself, from the Rostra.', hint: (s) => `Your oratory ${stat(player(s), 'oratory')}: a fine speech ${Math.round(laudChance(s) * 100)}% (dignitas +8, popularity +3); a poor one dignitas −2`,
+        blocked: (s) => (age(s, player(s)) < 12 ? 'You are too young to speak in the Forum.' : null),
+        effect: (s) => (rand(s) < laudChance(s) ? fx.join('The Forum falls silent, then weeps. Men say a new voice has been heard in Rome', fx.dignitas(s, 8), fx.popularity(s, 3)) : fx.join('Your voice breaks; the crowd drifts away before you finish', fx.dignitas(s, -2), fx.stress(s, 4))) },
+      { label: 'Ask a great man to give the laudatio.', labelFn: (s) => { const l = laudator(s); return l ? `Ask ${shortName(l)} to give the laudatio.` : 'Ask a great man to give the laudatio.'; },
+        hint: () => 'Dignitas +10, house prestige +3, he takes an interest in you (opinion +15); it costs influence 5: you owe him',
+        blocked: (s) => (!laudator(s) ? 'No great man of Rome is friendly enough to speak for your house.' : null),
+        effect: (s) => { const l = laudator(s)!; addOpinion(l, 15, 'He spoke at your father\'s funeral'); s.families[s.playerFamilyId].prestige += 3; return fx.join(`${shortName(l)} speaks of the dead as of a friend, and of you as his hope`, fx.dignitas(s, 10), fx.influence(s, -5), 'house prestige +3'); } },
+      { label: 'Give funeral games at the tomb: gladiators for the dead.', hint: () => '−30,000 denarii; popularity +10, dignitas +4', blocked: (s) => (s.player.money < 30_000 ? 'You need 30,000 denarii.' : null),
+        effect: (s) => fx.join('Three days of games in his memory. The crowd chants his name, and yours', fx.money(s, -30_000), fx.popularity(s, 10), fx.dignitas(s, 4)) },
+    ],
+  },
+  will_contested: {
+    id: 'will_contested', image: '⚖', title: (s, c) => `${shortName(s.people[String(c.pid)])} Contests the Will`,
+    valid: (s, c) => !!s.people[String(c.pid)]?.alive,
+    text: (s, c) => `${shortName(s.people[String(c.pid)])}, cut out of the will, brings a suit before the centumviral court: the hundred judges who hear inheritance cases in the Basilica Julia. He claims the will is undutiful, made against a son by a father not in his right mind. Half of Rome comes to watch a family tear itself apart.`,
+    options: [
+      { label: 'Defend the will in court.', hint: (s) => `Your chance: ${Math.round(willChance(s) * 100)}%. Win: dignitas +4. Lose: a quarter of the estate goes to him, dignitas −4`,
+        effect: (s, c) => {
+          const son = s.people[String(c.pid)];
+          if (rand(s) < willChance(s)) { addOpinion(son, -20); return fx.join('The judges uphold the will. Your brother leaves Rome', fx.dignitas(s, 4)); }
+          const share = Math.round(Math.max(0, s.player.money) * 0.25);
+          return fx.join('The judges break the will as undutiful', fx.money(s, -share), fx.dignitas(s, -4));
+        } },
+      { label: 'Settle: give him a tenth of the estate.', hint: (s) => `−${Math.round(Math.max(0, s.player.money) * 0.1).toLocaleString()} denarii; his opinion rises to 0`,
+        effect: (s, c) => { const son = s.people[String(c.pid)]; son.opinion = Math.max(son.opinion, 0); return fx.join('You settle out of court. He takes the money and the bitterness with him', fx.money(s, -Math.round(Math.max(0, s.player.money) * 0.1))); } },
+    ],
   },
   birth: {
     id: 'birth', image: '👶', title: (_s, c) => (Number(c.male) ? 'A Son Is Born' : 'A Daughter Is Born'),
