@@ -6,7 +6,7 @@ import { ProvincePanel } from './province';
 import { MOVED_ACTIONS } from '../engine/decisions';
 import { ImperialService, CourtPanel, FamePanel } from './imperial';
 import { ACHIEVEMENTS } from '../engine/achievements';
-import { useCallback, useState } from 'preact/hooks';
+import { useCallback, useEffect, useState } from 'preact/hooks';
 import { Popover } from './floating';
 import type { GameState } from '../engine/types';
 import { store } from './store';
@@ -317,12 +317,21 @@ function ActionDetail({ s, a, onAct }: { s: GameState; a: ActionDef; onAct: () =
   );
 }
 
+/** Actions the player has seen before (kept in the browser, not the save), so new ones can be marked. */
+const SEEN_KEY = 'first-citizen-seen-actions';
+function loadSeen(): Set<string> { try { return new Set(JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]')); } catch { return new Set(); } }
+
 export function Actions({ s }: { s: GameState }) {
   const [picking, setPicking] = useState<ActionDef | null>(null);
+  const [openLocked, setOpenLocked] = useState<Record<string, boolean>>({});
+  const [seen] = useState(loadSeen);
   const [sel, setSel] = useState<{ a: ActionDef; el: HTMLElement } | null>(null);
   const close = useCallback(() => setSel(null), []);
   const visible = ACTIONS.filter((a) => !MOVED_ACTIONS.has(a.id) && actionShown(s, a));
   const act = (a: ActionDef) => { setSel(null); if (a.arg) setPicking(a); else runAction(s, a); };
+  // remember what has been shown, for next time; the first life shows only a few, and opens up with your station
+  useEffect(() => { try { localStorage.setItem(SEEN_KEY, JSON.stringify([...new Set([...seen, ...visible.map((a) => a.id)])])); } catch { /* private mode */ } });
+  const firstLife = seen.size === 0;
   return (
     <div>
       <Section title="Actions" latin="Negotia" right={<span class="small"><RepeatButton s={s} /> Actions left this month: <b>{s.player.actionsLeft}</b></span>}>
@@ -332,8 +341,12 @@ export function Actions({ s }: { s: GameState }) {
       <ProvincePanel s={s} />
       {s.player.soldier && <p class="small muted">While you serve in the ranks, the Forum and the Senate are far away: only camp life is open to you. Your family and estates at home go on without you.</p>}
       {CATS.filter((c) => !s.player.soldier || c.id === 'camp').map((c) => {
-        const list = visible.filter((a) => a.category === c.id);
-        if (!list.length) return null;
+        const all = visible.filter((a) => a.category === c.id);
+        if (!all.length) return null;
+        // open actions first; the ones not open now fold away behind a line, so a new player sees what he can do
+        const open = all.filter((a) => !uiBlocked(s, a));
+        const shut = all.filter((a) => uiBlocked(s, a));
+        const list = openLocked[c.id] ? [...open, ...shut] : open;
         return (
           <div key={c.id} class="dgroup">
             <h3>{c.name} <span class="latin small">{c.latin}</span></h3>
@@ -346,12 +359,18 @@ export function Actions({ s }: { s: GameState }) {
                 return (
                   <button class={`drow ${why ? 'locked' : 'open'} ${active ? 'active' : ''}`} data-id={a.id} key={a.id} aria-expanded={active} onClick={(e) => setSel(active ? null : { a, el: e.currentTarget as HTMLElement })}>
                     <span class="dot" aria-hidden="true">{why ? '○' : '●'}</span>
-                    <span class="dname">{a.name}</span>
+                    <span class="dname">{a.name}{!firstLife && !seen.has(a.id) && <span class="tag gold" style={{ marginLeft: '6px' }}>new</span>}</span>
                     {cost > 0 && <span class="dstate gold">{fmtMoney(cost)}</span>}
                     {odds !== undefined && !why && <span class={`dstate ${oddsClass(odds)}`}>{pct(odds)}</span>}
                   </button>
                 );
               })}
+              {shut.length > 0 && (
+                <button class="drow locked" onClick={() => setOpenLocked({ ...openLocked, [c.id]: !openLocked[c.id] })} aria-expanded={!!openLocked[c.id]}>
+                  <span class="dot" aria-hidden="true">{openLocked[c.id] ? '▾' : '▸'}</span>
+                  <span class="dname muted">{openLocked[c.id] ? 'Hide what is not open now' : `${shut.length} more, not open now`}</span>
+                </button>
+              )}
             </div>
           </div>
         );
