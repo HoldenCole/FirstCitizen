@@ -97,6 +97,7 @@ import './calumnia';
 import './fideicommissum';
 import './devotio';
 import './monument';
+import './firstEulogy';
 import './imagines';
 import './embassy';
 import './friendRace';
