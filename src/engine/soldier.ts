@@ -491,9 +491,9 @@ const intro: EventDef = {
     return opening + `How it works: in camp you have a few actions a month (The Legion). Now and then you fight, one decision each time, with the odds shown. Renown and your officers' regard bring promotion. Holding your place is always safe; pressing forward while badly wounded is how soldiers die.`;
   },
   options: [
-    { label: 'For Rome.', effect: (s) => fx.join(fx.standing(s, 'optimates', 3)) },
-    { label: 'For my tentmates.', effect: (s) => { s.player.soldier!.bond += 10; return 'Bond with your tentmates +10'; } },
-    { label: 'For the plunder.', effect: (s) => fx.money(s, 40) },
+    { label: 'For Rome.', hint: () => 'Optimates +3', effect: (s) => fx.join(fx.standing(s, 'optimates', 3)) },
+    { label: 'For my tentmates.', hint: () => 'Bond with your tentmates +10', effect: (s) => { s.player.soldier!.bond += 10; return 'Bond with your tentmates +10'; } },
+    { label: 'For the plunder.', hint: () => '+40 denarii', effect: (s) => fx.money(s, 40) },
   ],
 };
 
