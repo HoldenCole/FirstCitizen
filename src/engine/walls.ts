@@ -18,7 +18,8 @@ export const laughChance = (s: GameState) => Math.max(0.2, Math.min(0.8, 0.3 + (
 const MOCKERS = ['the late drinkers', 'the petty thieves', 'the sleepers', 'the runaway slaves', 'the dice-players of the Subura', 'the debtors'];
 
 function votes(s: GameState, d: number): void {
-  const c = s.player.candidacy!;
+  const c = s.player.candidacy;
+  if (!c) return;
   s.flags.wallVotes = (s.flags.wallVotesYear === c.year ? s.flags.wallVotes ?? 0 : 0) + d;
   s.flags.wallVotesYear = c.year;
 }
