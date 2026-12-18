@@ -2274,3 +2274,8 @@ A new rival clears the old sworn flag, so friendship with one rival no longer ca
 - **His vote memory:** when a man bound to you proposes a motion, he remembers your vote. For: his opinion +6. Against: −8. Abstaining changes nothing.
 - **Honest disagreement is no breach.** Only savaging his motion with invective breaks faith (Round 94).
 - **Display:** the Senate screen marks the proposer "bound to you", with a tooltip giving the stakes.
+
+## Round 106: trial shifts mean what they say (Courts)
+- **The bug:** review 6 noted that "+6% to your acquittal" was added before the trial's logistic curve, so at high odds it was worth only about +2.4.
+- **The fix:** `trial.edge` (the witnesses, jury draw, wife's plea, oaths, friends at trial) is now added after the curve, still clamped to 3–97%. Every "+5%" in a hint is now five points on the real chance.
+- **Balance:** the effect is unchanged near even odds. Pre-trial moments now matter as much in strong cases as in weak ones.

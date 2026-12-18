@@ -84,7 +84,7 @@ export function trialChance(s: GameState, approach: 'self' | 'advocate' | 'bribe
   const mine = t.advocate ? Math.max(own, t.advocateOratory ?? own) + 2 : own + (approach === 'advocate' ? 6 : 0);
   // a great man hires the great advocates: the higher his standing, the better the speakers against you
   const theirs = opp ? stat(opp, 'oratory') + (t.playerRole === 'prosecutor' ? 2 + Math.min(5, opp.dignitas / 100) : Math.min(3, opp.dignitas / 150)) : 6;
-  let p = 0.5 + (mine - theirs) * 0.035 + t.prepared * 0.06 + (t.edge ?? 0) + extra;
+  let p = 0.5 + (mine - theirs) * 0.035 + t.prepared * 0.06 + extra;
   // evidence
   p += (t.playerRole === 'defendant' ? -1 : 1) * (t.strength - 50) / 160;
   if (t.playerRole === 'prosecutor') {
@@ -100,7 +100,9 @@ export function trialChance(s: GameState, approach: 'self' | 'advocate' | 'bribe
   // kinsmen by marriage on the jury benches
   p += Math.min(0.12, kinSenators(s).length * 0.03);
   // a soft curve, so a strong case still gains from a better advocate or a purse, and nothing is ever certain
-  return clamp(1 / (1 + Math.exp(-(p - 0.5) * 4.4)), 0.03, 0.97);
+  // what the witnesses, the jury draw and the oaths have won or lost (trial.edge) is added after the curve, so the
+  // "+5%" a hint promises is five points on your real chance
+  return clamp(1 / (1 + Math.exp(-(p - 0.5) * 4.4)) + (t.edge ?? 0), 0.03, 0.97);
 }
 
 /**
