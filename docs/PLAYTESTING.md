@@ -1649,3 +1649,22 @@ The consultant asked for obnuntiatio. It already existed as Watch the Skies, so 
 **Round 48 sim** (the separate checkout, finished): no crashes. Careerist quaestor 100%, praetor 71%, consul 71%, consul age 44.7; patrician 100/100/100, novus 100/100/33, plebs 100/67/50.
 
 **Checks:** tests/religionPolitics.test.ts (2), plus the religion and courts tests: 13/13.
+
+## Round 54: the morning salutatio
+
+The consultant's first mark of "the Roman RPG": the salutatio as the heartbeat of the month. About one month in four in Rome, a grown man's atrium fills at dawn (engine/salutatio.ts). The crowd is described by your client count, from "a handful" to "the crowd blocks the street; your nomenclator whispers names as fast as he can".
+
+One client pushes to the front with an ask:
+- help with a lawsuit
+- a loan
+- a clerk's post for his son
+- a dowry
+- protection from a moneylender
+
+You can grant it (money or influence), give him the customary basket (−20), or refuse (popularity −1).
+
+Every grant or refusal becomes a named acquaintance. He comes back years later through the existing return events, with votes, men or a grudge. A third of the time it is a face you already helped, "here again", and his debt to you grows.
+
+The Princeps has his court instead. Wards, soldiers and exiles have no atrium.
+
+**Checks:** tests/salutatio.test.ts, plus the acquaintance tests: 4/4.

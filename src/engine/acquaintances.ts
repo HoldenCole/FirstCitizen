@@ -28,15 +28,15 @@ export interface Acquaintance {
 }
 
 const NOMINA = ['Sextius', 'Vettius', 'Otacilius', 'Mamilius', 'Plaetorius', 'Saufeius', 'Tettius', 'Numisius', 'Afranius', 'Lartius', 'Ovinius', 'Rubrius'];
-const TRADES = ['fuller', 'baker', 'shipwright', 'dyer', 'wine-seller', 'lamp-maker', 'tanner', 'goldsmith'];
+export const TRADES = ['fuller', 'baker', 'shipwright', 'dyer', 'wine-seller', 'lamp-maker', 'tanner', 'goldsmith'];
 const MAX_KNOWN = 8;
 const MEET_GAP = 14;
 
-const list = (s: GameState) => (s.player.acquaintances ??= []);
+export const list = (s: GameState) => (s.player.acquaintances ??= []);
 const waiting = (s: GameState) => list(s).filter((a) => !a.after);
-const freshName = (s: GameState) => `${pick(s, PRAENOMINA_M.slice(0, 8))} ${pick(s, NOMINA)}`;
+export const freshName = (s: GameState) => `${pick(s, PRAENOMINA_M.slice(0, 8))} ${pick(s, NOMINA)}`;
 
-function meet(s: GameState, kind: AcqKind, how: string, owed: number, name?: string): Acquaintance {
+export function meet(s: GameState, kind: AcqKind, how: string, owed: number, name?: string): Acquaintance {
   const a: Acquaintance = { id: `a${s.stats.monthsPlayed}_${list(s).length}`, name: name ?? freshName(s), kind, met: s.year, how, owed, due: absMonth(s) + randInt(s, 24, 84) };
   list(s).push(a);
   if (list(s).length > 24) list(s).splice(0, list(s).length - 24);
