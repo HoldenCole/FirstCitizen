@@ -593,3 +593,5 @@ body:has(.fpop) .tutorial { display: none; }
 kbd.key { display: inline-block; min-width: 1.3em; padding: 0 .35em; margin-right: .5em; border: 1px solid currentColor; border-radius: 3px; font: 600 .72em/1.5 ui-monospace, monospace; opacity: .55; text-align: center; vertical-align: .1em; }
 .end-btn kbd.key { margin: 0 0 0 .6em; }
 .btn:disabled kbd.key { opacity: .25; }
+.thread-link { cursor: pointer; }
+.thread-link:hover { text-decoration: underline dotted; }

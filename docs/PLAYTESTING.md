@@ -2653,3 +2653,13 @@ Consultant review 10's fourth feature. Under the Principate (from AD 10), a sena
 
 If you have a secretary, he was in the gallery, and his loyalty moves (−10 for the law, +8 for mercy). Tests: tests/silanian.test.ts.
 
+## Round 146: clickable Threads (Presentation)
+Consultant review 10's second UX fix. Threads entries now lead where the thread lives:
+- a trial opens Career;
+- a vow or an offended god opens the Gods;
+- a promised vote opens the Senate;
+- the legacy hunt and the temple open Actions;
+- the hostage opens Family.
+
+Friend of Caesar opens Caesar's character window, and your rival opens his. Every name in the bond lists (sworn friends, debts, faith broken) opens its character window too. I checked it in Chromium: clicking the Caesar thread opened Nero's window.
+
