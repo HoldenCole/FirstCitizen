@@ -40,6 +40,7 @@ import './aemulus';
 import './hostage';
 import './captatio';
 import './embassy';
+import './friendRace';
 import './civilwar';
 import './histwars';
 import './soldier';

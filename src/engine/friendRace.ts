@@ -1,0 +1,51 @@
+// Two friends, one office. When a man you are sworn to stands for the same office, Roman custom offered a coitio
+// (a joint canvass: each asks his voters for the other too, which the law of bribery viewed darkly), or one of you
+// could stand aside and be owed for it. Or you could run against him, and see what the friendship was worth.
+import type { GameState, Person } from './types';
+import { EVENTS, type EventDef } from './events';
+import { chance } from './rng';
+import { addOpinion, shortName } from './util';
+import { bonds } from './bonds';
+import { projectRace } from './elections';
+import { OFFICES } from '../data/offices';
+import * as fx from './effects';
+
+const pct = (p: number) => `${Math.round(p * 100)}%`;
+export const COITIO = 4;
+const askOdds = (s: GameState) => fx.checkChance(s, 'oratory', 9);
+
+export function friendRaceMonthly(s: GameState): void {
+  const c = s.player.candidacy;
+  if (!c || s.gameOver || s.pending.length || s.flags.friendRaceFor === c.year) return;
+  const amici = bonds(s).filter((b) => b.kind === 'amicitia' && b.broken === undefined).map((b) => s.people[b.pid]).filter((p): p is Person => !!p?.alive);
+  if (!amici.length) return;
+  const racing = new Set(projectRace(s, c.office).filter((r) => !r.isPlayer).map((r) => r.id));
+  const f = amici.find((p) => racing.has(p.id));
+  if (!f) return;
+  s.flags.friendRaceFor = c.year;
+  s.pending.push({ eventId: 'friend_race', ctx: { pid: f.id, office: c.office } });
+}
+
+const him = (s: GameState, c: Record<string, unknown>) => s.people[String(c.pid)];
+const votes = (s: GameState, n: number, why: string) => { s.flags.friendVotes = n; s.flags.friendVotesYear = s.player.candidacy!.year; s.sflags.friendVotesWhy = why; return `${n >= 0 ? '+' : ''}${n} at the election`; };
+const EV: Record<string, EventDef> = {
+  friend_race: {
+    id: 'friend_race', image: '🗳️', title: (s, c) => `${shortName(him(s, c))} Stands Too`,
+    valid: (s, c) => !!s.player.candidacy && !!him(s, c)?.alive,
+    text: (s, c) => `${shortName(him(s, c))}, your sworn friend, has put on the whitened toga for the ${OFFICES[String(c.office)]?.name ?? 'same office'}. His freedmen and yours will be working the same tribes. He comes to you before anyone else to ask what you mean to do.`,
+    options: [
+      { label: 'A coitio: canvass together, each for the other.', hint: () => `Votes +${COITIO}; bribery exposure +5, for the law looks hard at joint canvasses`,
+        effect: (s) => { s.player.bribeRisk += 5; return fx.join('Your clients and his walk the tribes together, two names on every lip', votes(s, COITIO, 'Your coitio with a sworn friend'), 'bribery exposure +5'); } },
+      { label: 'Ask him to stand aside, this year, for you.', hint: (s) => `Oratory check ${pct(askOdds(s))}: he canvasses for you (votes +3; his opinion −5). If he refuses: his opinion −10`,
+        effect: (s, c) => {
+          const p = him(s, c);
+          if (chance(s, askOdds(s))) { addOpinion(p, -5, 'He stood aside for you'); return fx.join(`${shortName(p)} takes off the whitened toga, and asks his voters for you`, votes(s, 3, `${shortName(p)} stood aside for you`)); }
+          addOpinion(p, -10, 'You asked him to stand aside'); return `${shortName(p)} hears you out, and says no. It is his year too`;
+        } },
+      { label: 'Stand aside yourself, and canvass for him.', hint: () => 'You withdraw your candidacy; his opinion +30; dignitas +2 for magnanimity',
+        effect: (s, c) => { addOpinion(him(s, c), 30, 'You stood aside for him'); s.player.candidacy = undefined; return fx.join(`You give your voters to ${shortName(him(s, c))}. He will not forget it`, fx.dignitas(s, 2)); } },
+      { label: 'Run against him. Friendship is friendship; office is office.', hint: () => 'His opinion −10', effect: (s, c) => { addOpinion(him(s, c), -10, 'You ran against him'); return 'You shake hands in the Forum, smiling, and both of you mean only half of it'; } },
+    ],
+  },
+};
+Object.assign(EVENTS, EV);

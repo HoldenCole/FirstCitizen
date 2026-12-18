@@ -2241,3 +2241,14 @@ At the heir's succession, `inheritBonds` reshapes the ledger:
 - **Bonds with dead men** are dropped.
 
 The father's rival, his legacy hunt and the oath flag also reset, so the heir swears his own boyhood oath and gets a rival of his own. An unpaid vow still binds the heir, as Roman vows did.
+
+## Round 102: two friends, one office (Elections, bonds)
+- **When:** a sworn friend (amicitia) is among the projected candidates for the office you seek; once per candidacy (src/engine/friendRace.ts).
+- **Choices:**
+  - *Coitio*, a joint canvass: votes +4, bribery exposure +5.
+  - Ask him to stand aside: oratory check. If he agrees, he canvasses for you (votes +3, his opinion −5). If he refuses, his opinion −10.
+  - Stand aside yourself: your candidacy is withdrawn, his opinion +30, dignitas +2.
+  - Run against him: his opinion −10.
+- **The vote** appears in the election breakdown under its own name.
+- **Cost check:** the bonds are read before `projectRace`, so the race is only projected when you have a sworn friend.
+- The hook joins the rotating story hooks.
