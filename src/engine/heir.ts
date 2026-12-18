@@ -60,9 +60,9 @@ const EV: Record<string, EventDef> = {
       return `${yl}. Today you put on the plain white toga of a man, in the atrium of the house of the ${gentes(fam.nomen)}, under the wax masks of four consuls. Your father watches from beside the household shrine: ${shortName(f)}, ${f.currentOffice === 'consul' ? 'consul of Rome this very year, with twelve lictors waiting at the door' : 'a consular, one of the first men of Rome'}.\n\nYou are ${pc.praenomen} ${pc.nomen}, sixteen, and the heir to all of it: the name, the clients who crowd the hall each morning, the alliances, and the feuds. Your father keeps the fortune and pays you an allowance. He has plans for you: a marriage, a career, a political line. Fathers in Rome have the power of life and death over their sons, in law if no longer in practice.\n\nWhile he lives, you are his son. When he dies, you will be the head of the house, and everything he built, and everyone he wronged, will be yours.`;
     },
     options: [
-      { label: 'I will be worthy of the masks in this hall.', effect: (s) => { const f = fatherOf(s)!; addOpinion(f, 10); return fx.join(fx.dignitas(s, 3), 'Your father\'s opinion +10'); } },
-      { label: 'I will go further than any of them.', effect: (s) => fx.join(fx.influence(s, 5), fx.stress(s, 5)) },
-      { label: 'I will make my own friends, not just inherit his.', effect: (s) => fx.join(fx.popularity(s, 4), fx.clients(s, 5)) },
+      { label: 'I will be worthy of the masks in this hall.', hint: () => 'Dignitas +3; your father\'s opinion +10', effect: (s) => { const f = fatherOf(s)!; addOpinion(f, 10); return fx.join(fx.dignitas(s, 3), 'Your father\'s opinion +10'); } },
+      { label: 'I will go further than any of them.', hint: () => 'Influence +5; stress +5', effect: (s) => fx.join(fx.influence(s, 5), fx.stress(s, 5)) },
+      { label: 'I will make my own friends, not just inherit his.', hint: () => 'Popularity +4; clients +5', effect: (s) => fx.join(fx.popularity(s, 4), fx.clients(s, 5)) },
     ],
   },
   father_match: {

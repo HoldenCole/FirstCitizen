@@ -132,9 +132,9 @@ export const EVENTS: Record<string, EventDef> = {
       return `${yearLabel(s.year)}. ${scenarioOf(s.sflags.scenario).intro}\n\nToday, before the household gods, you set aside the purple-bordered toga of boyhood. You are ${fullName(pc)}, sixteen years old, and head of the house of the ${gentes(fam.nomen)}. Your father's death left you ${s.player.money.toLocaleString()} denarii, ${s.player.clients} clients, and a name that is ${fam.prestige > 40 ? 'honoured' : fam.prestige > 10 ? 'known' : 'unknown'} in Rome.${s.sflags.inheritedFoe ? `\n\nHe also left you an enemy. Your father and the ${gentes(s.families[s.sflags.inheritedFoe].nomen)} hated each other for twenty years; at the funeral, none of them came. Their enmity is now yours.` : ''}\n\n${s.era === 'principate' && s.flags.equestrian && fam.prestige < 40 ? 'Two roads lie before you. The equestrian service — prefect of a cohort, tribune, prefect of horse, procurator, and at the very top Egypt and the Praetorian Guard — is in the gift of the Princeps. Or you may seek the quaestorship and the Senate, as new men do. Few climb either road to its end.' : 'The path of honours — the cursus honorum — lies before you: military tribune, quaestor, aedile, praetor, consul. Few climb it all. Fewer still go beyond.'}`;
     },
     options: [
-      { label: 'I will serve the Republic, as my ancestors did.', effect: (s) => fx.join(fx.standing(s, 'optimates', 5), fx.dignitas(s, 2)) },
-      { label: 'I will serve the people of Rome.', effect: (s) => fx.join(fx.standing(s, 'populares', 5), fx.popularity(s, 3)) },
-      { label: 'I will serve my own house first.', effect: (s) => fx.join(fx.money(s, 500), fx.influence(s, 3)) },
+      { label: 'I will serve the Republic, as my ancestors did.', hint: () => 'Optimates +5; dignitas +2', effect: (s) => fx.join(fx.standing(s, 'optimates', 5), fx.dignitas(s, 2)) },
+      { label: 'I will serve the people of Rome.', hint: () => 'Populares +5; popularity +3', effect: (s) => fx.join(fx.standing(s, 'populares', 5), fx.popularity(s, 3)) },
+      { label: 'I will serve my own house first.', hint: () => '+500 denarii; influence +3', effect: (s) => fx.join(fx.money(s, 500), fx.influence(s, 3)) },
     ],
   },
   election_won: {
