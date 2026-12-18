@@ -3054,3 +3054,15 @@ Two to four months before the vote, Rome counts the crowd that walks you down to
 - **Call out every client:** 10 denarii each, and +1 vote for every 25 clients, up to +4. Fewer than 25 clients reads as a losing campaign (−2).
 - **Borrow your friends' clients:** influence −3, +2 votes.
 - **Hire a crowd:** −2,000. 70% of the time +3 votes; 30% the hire is spotted (−3 votes).
+
+## Round 179: The evocatio (Religion and War)
+Once in each siege, when the works are a quarter to four-fifths done, your priests offer the old formula that called the gods out of Veii and Carthage.
+- **Speak it:** −5,000 for the vowed temple. Siege +15, pietas +3, loyalty +5.
+- **A Christian general prays with his soldiers instead:** loyalty +5.
+- **Leave their gods alone.**
+
+## Round 180: The old man's last case (Endgame)
+A former praetor or consul of 70 or more is asked by provincials to accuse a man nobody else will touch (Cato the Elder against Galba).
+- **Take the case:** your oratory, less your years, decides it. If he is condemned, dignitas +10 and popularity +4; if acquitted, dignitas +3. Either way health −5.
+- **Send a younger man your letter and notes:** clients +3.
+- **Decline.**
