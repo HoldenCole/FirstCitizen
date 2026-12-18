@@ -102,6 +102,7 @@ import './tabulaeNovae';
 import './patronCity';
 import './sodalitas';
 import './twelveTables';
+import './testamentum';
 import './imagines';
 import './embassy';
 import './friendRace';
