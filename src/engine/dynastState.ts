@@ -31,3 +31,20 @@ export function dynastPart(s: GameState): [string, number] | undefined {
   if (ledger(s) <= -3) return [`${shortName(p)} lets his men stay home`, -2];
   return [`${shortName(p)}'s friends canvass for you`, ledger(s) >= 2 ? 4 : 2];
 }
+
+type CwSide = 'loyalist' | 'rebel' | 'neutral';
+const hisSide = (s: GameState, d: Person): CwSide => (d.id === s.sflags.cwRebel ? 'rebel' : 'loyalist');
+/** A hint clause for a civil-war choice, if you are one of a great man's men. */
+export function dynastCivilHint(s: GameState, side: CwSide): string {
+  const d = myDynast(s); if (!d) return '';
+  if (side === hisSide(s, d)) return `; ${shortName(d)}'s side: his ledger +2`;
+  return side === 'neutral' ? `; ${shortName(d)} expected you: his ledger −1` : `; against ${shortName(d)}: you break with him`;
+}
+/** Settle the ledger when the civil war forces a choice. */
+export function dynastCivilWar(s: GameState, side: CwSide): string {
+  const d = myDynast(s); if (!d) return '';
+  if (side === hisSide(s, d)) return moveLedger(s, 2);
+  if (side === 'neutral') return moveLedger(s, -1);
+  delete s.sflags.dynastOf; delete s.flags.dynastLedger;
+  return `you have broken with ${shortName(d)}`;
+}
