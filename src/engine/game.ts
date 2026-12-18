@@ -119,7 +119,6 @@ import './orphanClients';
 import './consilium';
 import './iudex';
 import './portrait';
-import './programmata';
 import './sacramentum';
 import './maidenSpeech';
 import './tutorWill';

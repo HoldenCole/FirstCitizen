@@ -35,7 +35,7 @@ export const TRAITS: Record<string, TraitDef> = {
   robust: { id: 'robust', name: 'Robust', desc: 'Rarely ill.', opposite: 'sickly', health: 2 },
   sickly: { id: 'sickly', name: 'Sickly', desc: 'Prone to fevers.', opposite: 'robust', health: -4 },
   // acquired
-  blind: { id: 'blind', name: 'Blind', desc: 'Has lost his sight in old age. Others read to him and lead him.', stats: { martial: -4, stewardship: -2 }, acquired: true },
+  blind: { id: 'blind', name: 'Blind', desc: 'Has lost his sight in old age. Others read to him and lead him. Cannot seek a war command.', stats: { martial: -4, stewardship: -2 }, acquired: true },
   stoic: { id: 'stoic', name: 'Stoic', desc: 'Follower of the Porch. Stress weighs lightly.', stats: { learning: 1 }, stress: -0.25, acquired: true },
   epicurean: { id: 'epicurean', name: 'Epicurean', desc: 'Seeks tranquil pleasure, avoids politics.', stats: { learning: 1 }, stress: -0.15, acquired: true },
   veteran: { id: 'veteran', name: 'Veteran', desc: 'Has seen the battle line.', stats: { martial: 2 }, acquired: true },

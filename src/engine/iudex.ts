@@ -13,12 +13,12 @@ import { freshName } from './acquaintances';
 
 export function iudexMonthly(s: GameState): void {
   const pc = player(s);
-  if (!pc.senator || pc.exiled || !s.player.inRome || age(s, pc) < 25 || s.year > 300 || s.gameOver || s.pending.length) return;
+  if (!pc.senator || pc.traits.includes('blind') || pc.exiled || !s.player.inRome || age(s, pc) < 25 || s.year > 300 || s.gameOver || s.pending.length) return;
   if (s.flags.iudexYear && s.year - s.flags.iudexYear < 6) return;
   if (!chance(s, 0.006)) return;
   s.flags.iudexYear = s.year;
-  const rogue = Object.values(s.people).find((p) => p.alive && !p.exiled && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.id !== s.playerId && p.opinion < 0 && !p.senator);
-  s.pending.push({ eventId: 'iudex', ctx: { honest: freshName(s), rogue: rogue?.id ?? '', rogueName: rogue ? '' : freshName(s) } });
+  const rogue = Object.values(s.people).find((p) => p.alive && !p.exiled && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.id !== s.playerId && p.opinion < 0 && !p.senator && age(s, p) >= 25);
+  s.pending.push({ eventId: 'iudex', ctx: { honest: freshName(s), rogue: rogue?.id ?? '', rogueName: rogue ? shortName(rogue) : freshName(s) } });
 }
 
 const rogue = (s: GameState, c: Record<string, unknown>): Person | undefined => { const p = s.people[String(c.rogue ?? '')]; return p?.alive ? p : undefined; };

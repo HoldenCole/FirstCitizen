@@ -35,7 +35,7 @@ const EV: Record<string, EventDef> = {
       { label: `A feast for the clients and the friends of the house (${FEAST}).`, hint: (s, c) => `−${FEAST}; clients +3, ${shortName(son(s, c))}'s opinion +8`,
         blocked: (s) => (s.player.money < FEAST ? `You need ${FEAST} denarii.` : null),
         effect: (s, c) => fx.join(`Half the Forum comes to dinner and drinks to ${shortName(son(s, c))}'s smooth chin. He is introduced to every man who might one day be useful.`, fx.money(s, -FEAST), fx.clients(s, 3), fond(s, c, 8)) },
-      { label: `A golden box, set with pearls, dedicated on the Capitol (${GOLD}).`, hint: (s, c) => `As Nero did: −${GOLD}; dignitas +3 but popularity −3, for the Forum calls it a prince's vanity; ${shortName(son(s, c))}'s opinion +12`,
+      { label: `A golden box, set with pearls, dedicated on the Capitol (${GOLD}).`, hint: (s, c) => `${s.year >= 59 ? 'As Nero did: ' : ''}−${GOLD}; dignitas +3 but popularity −3, for the Forum calls it a prince's vanity; ${shortName(son(s, c))}'s opinion +12`,
         blocked: (s) => (s.player.money < GOLD ? `You need ${GOLD} denarii.` : null),
         effect: (s, c) => fx.join(`The box goes up the Capitol in procession and into Jupiter's keeping. ${shortName(son(s, c))} walks behind it like a young king. Some of the crowd are impressed; more are amused.`, fx.money(s, -GOLD), fx.dignitas(s, 3), fx.popularity(s, -3), fond(s, c, 12)) },
     ],

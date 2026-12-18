@@ -34,7 +34,7 @@ const EV: Record<string, EventDef> = {
           if (fx.roll(s, hurlOdds(s))) return fx.join('The standard turns once in the air and falls among the enemy. There is a roar behind you, and the whole line goes forward after it at a run. They bring it back with blood on the shaft and half the enemy\'s front rank dead around it.', move(s, HURL_TURN), fx.dignitas(s, 6), loy(s, 5));
           return fx.join('The standard falls among the enemy, and the line, gods help you, does not follow. That night it is carried round the enemy camp on a spear, and every man in your army can hear them singing.', move(s, LOST), fx.dignitas(s, -10), loy(s, -8));
         } },
-      { label: 'Ride along the front yourself, calling men by name.', hint: (s) => `Martial check (${pct(fx.checkChance(s, 'martial', 6))}): they go forward (war progress +6, loyalty +3); or you are wounded for nothing (health −10)`,
+      { label: 'Ride along the front yourself, calling men by name.', blocked: (s) => (s.people[s.playerId].traits.includes('blind') ? 'You cannot see the line.' : null), hint: (s) => `Martial check (${pct(fx.checkChance(s, 'martial', 6))}): they go forward (war progress +6, loyalty +3); or you are wounded for nothing (health −10)`,
         effect: (s) => {
           if (fx.roll(s, fx.checkChance(s, 'martial', 6))) return fx.join('You ride the length of the line within a spear\'s throw of the enemy, naming centurions and old soldiers. They go forward to be rid of you.', move(s, 6), loy(s, 3));
           return fx.join('A sling-stone takes you on the shoulder halfway along the line and you are carried back. The line holds, but goes nowhere.', fx.health(s, -10));

@@ -1,6 +1,7 @@
 import { exileNpc } from './courts';
 // Duties of office: each magistracy has its own decisions, so holding office is something
 // you play rather than a rank you wear.
+import { arcAwaits } from './arcs';
 import type { GameState, Person } from './types';
 import { ACTIONS } from './actions';
 import { EVENTS, type EventDef } from './events';
@@ -27,7 +28,7 @@ const markYear = (s: GameState, key: string) => {
 
 
 function exGovernors(s: GameState): Person[] {
-  return Object.values(s.people).filter((p) => p.alive && !p.exiled && p.id !== s.playerId && p.gender === 'm' && p.offices.some((o) => (o.office === 'praetor' || o.office === 'consul') && s.year - o.year <= 8 && s.year - o.year >= 1));
+  return Object.values(s.people).filter((p) => p.alive && !p.exiled && p.id !== s.playerId && p.gender === 'm' && !arcAwaits(s, p.hist) && p.offices.some((o) => (o.office === 'praetor' || o.office === 'consul') && s.year - o.year <= 8 && s.year - o.year >= 1));
 }
 
 const CONSUL_DECREES: { id: string; title: (s: GameState) => string; ok: (s: GameState) => boolean; params: (s: GameState) => Record<string, string | number> }[] = [
@@ -362,7 +363,7 @@ const OFFICE_EVENTS: Record<string, EventDef> = {
         if (!s.player.favours.some((f) => f.personId === d.id)) s.player.favours.push({ personId: d.id, dir: 'due', year: s.year, reason: 'you saved him in the extortion court' });
         return `Acquitted, by a narrow vote. The provincials curse you in Greek on the steps. ${fx.join(fx.money(s, Number(c.bribe)), fx.dignitas(s, -3))}`;
       } },
-      { label: 'Let the jury decide on the evidence.', effect: (s, c) => {
+      { label: 'Let the jury decide on the evidence.', hint: () => '60% the jury convicts and he goes into exile', effect: (s, c) => {
         const d = s.people[String(c.def)];
         if (chance(s, 0.6)) {
           exileNpc(s, d);

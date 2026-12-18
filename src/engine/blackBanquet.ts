@@ -33,7 +33,7 @@ const EV: Record<string, EventDef> = {
     valid: (s) => s.era === 'principate' && !!reigningPrinceps(s),
     text: () => 'The invitation came from the Palace, and no one refuses the Palace. The room is black: walls, ceiling, floor, couches. Beside each guest stands a slab cut like a gravestone, with his name on it and a small lamp of the kind set in tombs. Boys painted black come in and dance among you like the shades, and serve the cakes and beans one leaves for the dead. Domitian talks all evening of murders and executions. No one else speaks. The man on the next couch has not touched his cup.',
     options: [
-      { label: 'Answer him: say something dry about the cooking.', hint: (s) => `Oratory check (${pct(jestOdds(s))}): a jest that lands earns the emperor's notice (his opinion +10, dignitas +5); one that falls flat is remembered (his opinion −12, stress +15)`,
+      { label: 'Answer him: say something dry about the cooking.', hint: (s) => `Oratory check (${pct(jestOdds(s))}): a jest that lands earns the emperor's notice (his opinion +10, dignitas +5); one that falls flat is remembered (his opinion −12, stress +15). Either way the gifts come at midnight (+${GIFTS})`,
         effect: (s) => {
           if (fx.roll(s, jestOdds(s))) return fx.join('Into the silence you remark that the beans at least are cooked better than at most funerals. There is a dreadful pause; then the emperor laughs, and so, at once, does everyone. ' + home, princ(s, 10), fx.dignitas(s, 5), fx.money(s, GIFTS));
           return fx.join('Your jest lands in the silence like a stone in a well. Domitian looks at you for a long moment and writes something on a tablet. ' + home, princ(s, -12), fx.stress(s, 15), fx.money(s, GIFTS));
