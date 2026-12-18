@@ -117,6 +117,7 @@ import './waterTheft';
 import './alimenta';
 import './orphanClients';
 import './consilium';
+import './iudex';
 import './imagines';
 import './embassy';
 import './friendRace';
