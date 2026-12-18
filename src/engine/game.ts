@@ -69,6 +69,8 @@ import './hands';
 import './rebate';
 import './papirius';
 import './creditCrisis';
+import './nundinae';
+import './theatre';
 import './imagines';
 import './embassy';
 import './friendRace';
