@@ -3134,3 +3134,9 @@ Half the time when you face a named rival, polling day gains a second beat: the 
 - **Have your own guards even the score:** support +3, with a 30% chance it is seen (dignitas −8, bribery exposure +10).
 - **Let it go.**
 Also fixed: "Withdraw with grace" on polling day was hidden but not blocked, so bots could still pick it.
+
+## Round 187: Notices on the walls (Elections)
+Painted endorsements during a canvass, as at Pompeii.
+- **Sign-painters:** hire them for the whole city (−500, +2 votes), have your clients paint (+1 vote, clients −1), or leave it.
+- **A rival's mock endorsement:** "All the late drinkers ask you to elect…". Laugh it off (a wit check: +1 vote, or −3 if it fails), or whitewash it (−100, −1 vote).
+Each result shows as its own line in the election breakdown. A new test also checks that every option that can be hidden can be blocked; all events pass.

@@ -149,6 +149,7 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     if (c && s.flags.promiseVotesYear === c.year && s.flags.promiseVotes) parts.push(['Promises on the canvass', s.flags.promiseVotes]);
     if (c && s.flags.handVotesYear === c.year && s.flags.handVotes) parts.push(['The farmer\'s hands', s.flags.handVotes]);
     if (c && s.flags.escortVotesYear === c.year && s.flags.escortVotes) parts.push(['Your escort to the Forum', s.flags.escortVotes]);
+    if (c && s.flags.wallVotesYear === c.year && s.flags.wallVotes) parts.push(['Notices on the walls', s.flags.wallVotes]);
     if (c && s.flags.promisesBroken) parts.push(['Promises you broke before', -2 * s.flags.promisesBroken]);
     // sworn friends canvass for you (engine/bonds.ts)
     const amici = (s.player.bonds ?? []).filter((b) => b.kind === 'amicitia' && b.broken === undefined && s.people[b.pid]?.alive && s.people[b.pid].opinion >= 10 && b.pid !== s.sflags.ranAgainst).length;
