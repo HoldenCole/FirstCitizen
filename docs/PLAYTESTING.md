@@ -2360,3 +2360,7 @@ Consultant review 7: "the hostage as a ward."
 ## Round 115: the oak crown (War, bonds)
 - **When you are saved:** if you are wounded leading the line yourself, an officer from your staff stands over you with his shield. By custom (Polybius 6.39) you crown him with oak and honour him as a father: you owe him a gratia, which he may call in later (officia.ts). With no staff, a nameless centurion drags you clear. The hint gives the wound chance.
 - **When you save:** if you rescue a trapped legate yourself, you are awarded the corona civica, and he owes you his life (beneficium).
+
+## Round 116: the friend as guardian (Childhood, bonds)
+- **Who is named:** when a boy inherits, his father's sworn friend (an inherited amicitia) is named his guardian before any kinsman. This is the tutor testamentarius, the father's own choice in his will.
+- **How he keeps the estate:** a sworn friend keeps faith with the dead. His honesty in running the estate is at least 75, so he skims less and hands over sooner. The log says why he was chosen.

@@ -2,6 +2,7 @@
 // manages the estate until he takes the toga of manhood at sixteen, and may help himself to it. The boy's own
 // life (lessons, friends, the Forum, mischief) is in engine/childhood.ts; this module holds the state and the
 // monthly upkeep, and imports nothing that imports it back.
+import { bonded, bonds } from './bonds';
 import type { GameState, Person } from './types';
 import { chance, randInt } from './rng';
 import { addOpinion, age, fmtMoney, log, player, shortName } from './util';
@@ -30,6 +31,9 @@ const HONESTY: Record<string, number> = { honest: 85, pious: 70, generous: 70, g
 /** Choose a guardian: a grown kinsman of the house, or else the father's oldest friend among the senators. */
 export function pickGuardian(s: GameState): Person | undefined {
   const pc = player(s);
+  // a father's will named his sworn friend tutor before his kin, if he had one (tutor testamentarius)
+  const sworn = bonds(s).filter((b) => b.kind === 'amicitia' && b.broken === undefined).map((b) => s.people[b.pid]).filter((p) => p?.alive && !p.exiled && age(s, p) >= 25 && age(s, p) <= 70);
+  if (sworn.length) return sworn.sort((a, b) => b.opinion - a.opinion)[0];
   const kin = Object.values(s.people).filter((p) => p.alive && p.id !== pc.id && p.gender === 'm' && p.familyId === s.playerFamilyId && age(s, p) >= 25 && age(s, p) <= 70);
   if (kin.length) return kin.sort((a, b) => age(s, b) - age(s, a))[0];
   const friends = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.gender === 'm' && !s.families[p.familyId]?.isPlayer && age(s, p) >= 30 && age(s, p) <= 70 && (p.senator || s.families[p.familyId]?.headId === p.id));
@@ -46,8 +50,10 @@ export function beginWardship(s: GameState): Person | undefined {
   s.sflags.guardian = g.id;
   const traitHonesty = g.traits.map((t) => HONESTY[t]).filter((x) => x !== undefined);
   s.flags.guardianHonesty = traitHonesty.length ? Math.round(traitHonesty.reduce((a, b) => a + b, 0) / traitHonesty.length) : randInt(s, 35, 80);
+  const friend = bonded(s, g.id, 'amicitia');
+  if (friend) s.flags.guardianHonesty = Math.max(s.flags.guardianHonesty, 75); // a sworn friend keeps faith with the dead
   addOpinion(g, 10, 'Named your guardian');
-  log(s, `${shortName(g)} is named your guardian (tutor) until you come of age. He will manage the estate.`, 'family');
+  log(s, `${shortName(g)} is named your guardian (tutor) until you come of age. He will manage the estate.${friend ? ' He was your father\'s sworn friend, and your father named him in his will for that reason.' : ''}`, 'family');
   return g;
 }
 
