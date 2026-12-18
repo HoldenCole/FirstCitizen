@@ -140,6 +140,8 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     if (s.flags.favourVotesYear === s.year && s.flags.favourVotes) parts.push(['Friends who owed you', s.flags.favourVotes]);
     // a sworn friend in the same race (engine/friendRace.ts): a joint canvass, or he stood aside
     if (c && s.flags.friendVotesYear === c.year && s.flags.friendVotes) parts.push([s.sflags.friendVotesWhy ?? 'A friend in the race', s.flags.friendVotes]);
+    // men who owed you, called in (engine/officia.ts)
+    if (c && s.flags.favourVotesYear === c.year && s.flags.favourVotes) parts.push(['Men who owed you canvass for you', s.flags.favourVotes]);
     // sworn friends canvass for you (engine/bonds.ts)
     const amici = (s.player.bonds ?? []).filter((b) => b.kind === 'amicitia' && b.broken === undefined && s.people[b.pid]?.alive && s.people[b.pid].opinion >= 10 && b.pid !== s.sflags.ranAgainst).length;
     if (amici && c) parts.push(['Your sworn friends canvass for you', Math.min(4, amici * 2)]);

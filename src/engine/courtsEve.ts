@@ -9,7 +9,7 @@ import { shortName, player, stat, addOpinion } from './util';
 import { absMonth, trialChance, CHARGES } from './courts';
 import { freshName } from './acquaintances';
 import * as fx from './effects';
-import { addBond, bonds } from './bonds';
+import { addBond, bonded, bonds } from './bonds';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const opp = (s: GameState) => { const t = s.player.trial!; return s.people[t.playerRole === 'defendant' ? t.prosecutorId : t.defendantId]; };
@@ -83,8 +83,8 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => valid(s) && !!s.people[String(c.pid)]?.alive,
     text: (s, c) => `${shortName(s.people[String(c.pid)])} calls at your house. He has heard about the trial, and he has not forgotten either: ${lower(String(c.why))}. He offers to sit on your benches in mourning grey and speak to your character, whatever it costs him with your opponents. Your chance now: ${pct(trialChance(s, 'self'))}.`,
     options: [
-      { label: 'Accept, gratefully.', hint: () => 'Certain: your chance +5%; you owe him (gratia)',
-        effect: (s, c) => { voice(s, c, 'for'); addBond(s, 'gratia', String(c.pid), 'he stood by you at your trial'); return fx.join(`${shortName(s.people[String(c.pid)])} will stand by you`, edge(s, 0.05), 'you owe him (gratia)'); } },
+      { label: 'Accept, gratefully.', hint: (s, c) => `Certain: your chance +5%; ${bonded(s, String(c.pid), 'beneficium') ? 'he owed you, and this repays it' : 'you owe him (gratia)'}`,
+        effect: (s, c) => { voice(s, c, 'for'); const pid = String(c.pid); if (bonded(s, pid, 'beneficium')) { s.player.bonds = (s.player.bonds ?? []).filter((b) => !(b.pid === pid && b.kind === 'beneficium' && b.broken === undefined)); return fx.join(`${shortName(s.people[pid])} will stand by you. "Now we are quits," he says`, edge(s, 0.05), 'his debt to you is repaid'); } addBond(s, 'gratia', pid, 'he stood by you at your trial'); return fx.join(`${shortName(s.people[pid])} will stand by you`, edge(s, 0.05), 'you owe him (gratia)'); } },
       { label: 'Spare him: this is your quarrel, not his.', hint: () => 'His opinion +15; dignitas +2, for a man who fights alone; nothing changes at trial', effect: (s, c) => { addOpinion(s.people[String(c.pid)], 15, 'You spared him your quarrel'); return fx.join('He argues, and then embraces you', 'his opinion +15', fx.dignitas(s, 2)); } },
     ],
   },

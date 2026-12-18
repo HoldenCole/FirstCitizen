@@ -5,7 +5,7 @@
 import type { Bond, BondKind, GameState, Person } from './types';
 import { addOpinion, addRelation, log, player, shortName } from './util';
 
-export const BOND_NAME: Record<BondKind, string> = { amicitia: 'Sworn friend (amicitia)', gratia: 'You owe him (gratia)', fides: 'Your word given (fides)' };
+export const BOND_NAME: Record<BondKind, string> = { amicitia: 'Sworn friend (amicitia)', gratia: 'You owe him (gratia)', beneficium: 'He owes you (beneficium)', fides: 'Your word given (fides)' };
 /** What a breach costs. */
 export const BREACH = { opinion: -25, house: -15, dignitas: -4, others: -5 };
 
@@ -55,4 +55,15 @@ export function dissolve(s: GameState, pid: string, kind?: BondKind): void {
 /** At the heir's succession: friendships become the house's, debts pass to the son, broken faith is remembered, fides lapses. */
 export function inheritBonds(s: GameState): void {
   s.player.bonds = bonds(s).filter((b) => b.kind !== 'fides' && s.people[b.pid]?.alive).map((b) => (b.broken !== undefined || b.why.startsWith('your father') ? b : { ...b, why: `your father's: ${b.why}` }));
+}
+
+/** Called when the Senate votes (senate.ts#resolveMotion): a promised vote is kept, or faith is broken. */
+export function keepPledge(s: GameState, motionId: string, vote: 'for' | 'against' | 'abstain'): string {
+  const pl = s.sflags.officiaPledge;
+  if (!pl) return '';
+  const [pid, stance, mid] = pl.split('|');
+  if (mid !== motionId) return '';
+  delete s.sflags.officiaPledge;
+  if (vote === stance) return repay(s, pid);
+  return breach(s, pid, vote === 'abstain' ? 'you stayed away from the vote you promised him' : 'you voted against him after giving your word');
 }

@@ -5,7 +5,7 @@ import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance } from './rng';
 import { addOpinion, shortName } from './util';
-import { bonds } from './bonds';
+import { addBond, bonds } from './bonds';
 import { projectRace } from './elections';
 import { OFFICES } from '../data/offices';
 import * as fx from './effects';
@@ -42,8 +42,8 @@ const EV: Record<string, EventDef> = {
           if (chance(s, askOdds(s))) { addOpinion(p, -5, 'He stood aside for you'); s.sflags.friendWithdrew = p.id; s.flags.friendWithdrewYear = s.player.candidacy!.year; return fx.join(`${shortName(p)} takes off the whitened toga, and asks his voters for you`, votes(s, 3, `${shortName(p)} stood aside for you`)); }
           addOpinion(p, -10, 'You asked him to stand aside'); return `${shortName(p)} hears you out, and says no. It is his year too`;
         } },
-      { label: 'Stand aside yourself, and canvass for him.', hint: () => 'You withdraw your candidacy; his opinion +30; dignitas +2 for magnanimity',
-        effect: (s, c) => { addOpinion(him(s, c), 30, 'You stood aside for him'); s.player.candidacy = undefined; return fx.join(`You give your voters to ${shortName(him(s, c))}. He will not forget it`, fx.dignitas(s, 2)); } },
+      { label: 'Stand aside yourself, and canvass for him.', hint: () => 'You withdraw your candidacy; his opinion +30; dignitas +2 for magnanimity; he owes you (beneficium)',
+        effect: (s, c) => { addOpinion(him(s, c), 30, 'You stood aside for him'); addBond(s, 'beneficium', him(s, c).id, 'you stood aside for him at an election'); s.player.candidacy = undefined; return fx.join(`You give your voters to ${shortName(him(s, c))}. He will not forget it`, fx.dignitas(s, 2)); } },
       { label: 'Run against him. Friendship is friendship; office is office.', hint: () => 'His opinion −10; he will not canvass for you', effect: (s, c) => { addOpinion(him(s, c), -10, 'You ran against him'); s.sflags.ranAgainst = him(s, c).id; return 'You shake hands in the Forum, smiling, and both of you mean only half of it'; } },
     ],
   },

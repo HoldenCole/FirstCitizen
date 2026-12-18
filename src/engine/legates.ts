@@ -39,10 +39,10 @@ const EV: Record<string, EventDef> = {
     id: 'legate_trapped', image: '⚔️', title: (s, c) => `${shortName(leg(s, c))} Is Cut Off`, valid,
     text: (s, c) => `Smoke on the ridge. Your legate ${shortName(leg(s, c))}${kinOf(s, leg(s, c)) ? ', your own kinsman,' : ''} went forward against ${String(c.target)} with two cohorts, and the enemy has closed behind him. A wounded trumpeter says they are holding in a ring of shields, and will not hold till dark.${bonded(s, leg(s, c).id) ? ' He is under your protection: you gave your word.' : ''}`,
     options: [
-      { label: 'Lead the rescue yourself.', hint: (s) => `Martial check ${pct(rescueOdds(s))}: he is saved (his opinion +25, his house +15, dignitas +5, legions' loyalty +5). If it goes wrong you are wounded (health −15), and he is saved all the same`,
+      { label: 'Lead the rescue yourself.', hint: (s) => `Martial check ${pct(rescueOdds(s))}: he is saved (his opinion +25, his house +15, dignitas +5, legions' loyalty +5; he owes you his life (beneficium)). If it goes wrong you are wounded (health −15), and he is saved all the same`,
         effect: (s, c) => {
           const l = leg(s, c);
-          addOpinion(l, 25, 'You rode to his rescue yourself'); addRelation(s, l.familyId, 15);
+          addOpinion(l, 25, 'You rode to his rescue yourself'); addRelation(s, l.familyId, 15); addBond(s, 'beneficium', l.id, 'you rode into the ring of shields for him');
           if (chance(s, rescueOdds(s))) return fx.join(`You go in at the head of the cavalry, and the ring of shields opens to let you through. ${shortName(l)} embraces you in front of the men`, fx.dignitas(s, 5), loyalty(s, 5));
           return fx.join('You break through, but a spear finds your thigh on the way back', fx.health(s, -15), `${shortName(l)} is saved`, loyalty(s, 5));
         } },

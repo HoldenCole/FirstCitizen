@@ -1,0 +1,63 @@
+import { it, expect } from 'vitest';
+import '../src/engine/game';
+import { createNewGame } from '../src/engine/newgame';
+import { addBond, bonded, keepPledge } from '../src/engine/bonds';
+import { officiaMonthly, loanAsk } from '../src/engine/officia';
+import { EVENTS } from '../src/engine/events';
+import { ACTIONS } from '../src/engine/actions';
+import { candidateScore } from '../src/engine/elections';
+
+function setup() {
+  const s = createNewGame({ praenomen: 'Marcus', nomen: 'Tullius', background: 'nobilis', seed: 31, scenario: 'social' });
+  const a = Object.values(s.people).find((p) => p.alive && p.gender === 'm' && p.familyId !== s.playerFamilyId && !p.exiled)!;
+  s.pending = []; s.player.inRome = true; s.player.money = 50_000;
+  return { s, a };
+}
+
+it('a ripe debt is called in, and paying it discharges the bond', () => {
+  const { s, a } = setup();
+  addBond(s, 'gratia', a.id, 'a test service');
+  s.player.bonds![0].since = s.stats.monthsPlayed - 20;
+  for (let i = 0; i < 400 && !s.pending.length; i++) { delete s.flags.officiaAt; officiaMonthly(s); }
+  const pe = s.pending[0];
+  expect(pe?.eventId).toMatch(/^officium_/);
+  const ev = EVENTS[pe.eventId];
+  const m0 = s.player.money;
+  const txt = ev.options[0].effect(s, pe.ctx);
+  expect(bonded(s, a.id, 'gratia')).toBe(false);
+  expect(txt.length).toBeGreaterThan(10);
+  if (pe.eventId === 'officium_loan') expect(s.player.money).toBe(m0 - loanAsk({ ...s, player: { ...s.player, money: m0 } }));
+});
+
+it('refusing a creditor is a breach', () => {
+  const { s, a } = setup();
+  addBond(s, 'gratia', a.id, 'a test service');
+  const ev = EVENTS.officium_loan;
+  const op = a.opinion;
+  ev.options[ev.options.length - 1].effect(s, { pid: a.id, why: 'x' });
+  expect(s.player.bonds![0].broken).toBeDefined();
+  expect(a.opinion).toBeLessThan(op);
+});
+
+it('a promised vote: kept repays, broken breaches', () => {
+  const { s, a } = setup();
+  addBond(s, 'gratia', a.id, 'x');
+  s.sflags.officiaPledge = `${a.id}|for|m1`;
+  expect(keepPledge(s, 'm2', 'against')).toBe(''); // another motion
+  expect(keepPledge(s, 'm1', 'for')).toContain('repaid');
+  addBond(s, 'gratia', a.id, 'y');
+  s.sflags.officiaPledge = `${a.id}|for|m1`;
+  expect(keepPledge(s, 'm1', 'abstain')).toContain('broken');
+});
+
+it('calling in a beneficium spends it for votes at your election', () => {
+  const { s, a } = setup();
+  addBond(s, 'beneficium', a.id, 'you saved him');
+  s.player.candidacy = { office: 'quaestor', year: s.year, effort: 0, spent: 0, endorsements: [] };
+  const act = ACTIONS.find((x) => x.id === 'call_in_favour')!;
+  expect(act.visible?.(s)).toBe(true);
+  act.run(s, `${a.id}|votes`);
+  expect(bonded(s, a.id, 'beneficium')).toBe(false);
+  const part = candidateScore(s, s.people[s.playerId], 'quaestor').parts.find((p) => p[0].startsWith('Men who owed you'));
+  expect(part?.[1]).toBe(3);
+});
