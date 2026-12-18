@@ -112,6 +112,7 @@ import { poetMonthly } from './poet';
 import { promisesMonthly } from './promises';
 import { athensMonthly } from './athens';
 import { rebateMonthly } from './rebate';
+import { seaLoanMonthly } from './seaLoan';
 import { nundinaeMonthly } from './nundinae';
 import { evocatioMonthly } from './evocatio';
 import { usuraMonthly } from './usura';
@@ -343,6 +344,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   collegaMonthly(s); // the colleague's year is a fixed course (start, sky, last day): not one of the rotating hooks
   athensMonthly(s); // a son's letters from Athens come on their own schedule
   rebateMonthly(s); // the rebate motion, and a bet on it, keep their own time
+  seaLoanMonthly(s); // a sea loan, its storm news and its return keep their own time
   evocatioMonthly(s); // a siege follows its own course
   triumphMonthly(s); // a delayed triumph is due, whatever else the month holds
   const start = s.stats.monthsPlayed % story.length;

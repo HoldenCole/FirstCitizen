@@ -75,6 +75,7 @@ import './escort';
 import './evocatio';
 import './lastCase';
 import './compitalia';
+import './seaLoan';
 import './imagines';
 import './embassy';
 import './friendRace';

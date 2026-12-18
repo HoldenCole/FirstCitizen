@@ -3099,3 +3099,12 @@ Every January, if you are in Rome and grown, your street's crossroads club asks 
 - **During a street war, take the club under your wing:** −1,000, clients +3, and the gang leader's men −1. The clubs were his recruiting halls.
 - **Send wine.**
 Between 64 and 58 BC the text notes the Senate's ban on the clubs; under the emperors it has the Lares of Augustus.
+
+## Round 183: The Troy Game fall (Childhood)
+A boy who falls in the Troy Game now has a 40% chance that Caesar comes down and puts a gold torque round his neck, as Augustus did for Nonius Asprenas: dignitas +5, popularity +3, Caesar's opinion +15, and a line in the house history. The fall costs health −15.
+
+## Round 184: The sea loan (Money)
+Every ten years or so, your freedman at Puteoli offers you a sea loan.
+- **A share in Cato's company of fifty ships:** stake 5,000; in six months 8,000 back, with a 10% chance of loss.
+- **One ship at the higher rate:** stake 5,000; 12,000 back, with a 35% chance of loss.
+Three months in, news of a storm arrives: hold on, or sell to a Greek banker for 2,500.
