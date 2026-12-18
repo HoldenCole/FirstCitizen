@@ -121,6 +121,7 @@ import './iudex';
 import './portrait';
 import './programmata';
 import './sacramentum';
+import './maidenSpeech';
 import './imagines';
 import './embassy';
 import './friendRace';
