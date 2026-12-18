@@ -119,6 +119,7 @@ import './orphanClients';
 import './consilium';
 import './iudex';
 import './portrait';
+import './programmata';
 import './imagines';
 import './embassy';
 import './friendRace';
