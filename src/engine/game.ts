@@ -113,6 +113,7 @@ import './caecus';
 import './flood';
 import './secularGames';
 import './sumptuary';
+import './waterTheft';
 import './imagines';
 import './embassy';
 import './friendRace';
