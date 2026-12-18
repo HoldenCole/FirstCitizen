@@ -3373,3 +3373,5 @@ Quaestor/praetor/consul: careerist 100/79/71, demagogue 92/67/92, warlord 96/42/
 Quaestor/praetor/consul: careerist 100/67/79, demagogue 100/58/92, warlord 100/63/50.
 ## Sim after Round 260 (sim260, SIM EXIT 0)
 Quaestor/praetor/consul: careerist 100/67/88, demagogue 100/75/88, warlord 96/54/50.
+## Sim after Round 266 (sim266, SIM EXIT 0)
+Quaestor/praetor/consul: careerist 100/75/96, demagogue 100/67/83, warlord 88/54/46. Consul rates are drifting above the target band as vote lines accumulate (tribe, dynast, following, ius liberorum); tuning is on hold.
