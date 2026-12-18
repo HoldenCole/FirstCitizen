@@ -2,6 +2,9 @@ import type { GameState } from '../engine/types';
 import { RIPE } from '../engine/officia';
 import { pledgeOf } from '../engine/bonds';
 import { loyalty as hostageLoyalty } from '../engine/hostage';
+import { isAmicus, delatorChance } from '../engine/amicusCaesaris';
+import { hasSecretary, sec, loyal as secLoyal } from '../engine/secretary';
+import { god as templeGod } from '../engine/templeVow';
 import { aemulus } from '../engine/aemulus';
 import { shortName, yearLabel } from '../engine/util';
 
@@ -22,6 +25,9 @@ export function Threads({ s }: { s: GameState }) {
   if (s.flags.prodigyAt !== undefined) items.push({ text: 'You broke a vow. The household waits for the sign.', cls: 'bad' });
   if (s.sflags.captatioOf) items.push({ text: `Hunting the legacy of ${s.sflags.captatioOf}: your chance ${pct(s.flags.captatioOdds ?? 0)}${s.sflags.captatioRival ? ', against a rival house' : ''}.`, tip: 'Court the Old Man (Actions) each month to raise it.' });
   if (s.sflags.hostage) items.push({ text: `${s.sflags.hostage}, a chief’s son, is growing up ${s.sflags.hostageWay === 'son' ? 'in your house as a son' : 'under guard'}; he goes home about ${yearLabel(s.flags.hostageDue ?? s.year)}, ${pct(hostageLoyalty(s))} likely a friend of Rome.` });
+  if (isAmicus(s)) items.push({ text: `You are a friend of Caesar. An informer names a friend who has cooled: ${pct(delatorChance(s))} a month now.`, tip: 'Keep his favour at the salutation and at dinner. If it falls below −10 he renounces your friendship.' });
+  if (hasSecretary(s)) items.push({ text: `${sec(s)}, your ${s.flags.secFreed === 1 ? 'freedman' : 'slave'} secretary, writes your letters: loyalty ${Math.round(secLoyal(s))}%.`, tip: 'His loyalty decides whether an enemy can buy your letters, and whether he publishes them after your death (only if freed).' });
+  if (s.sflags.templeGod) items.push({ text: `Your temple of ${templeGod(s)} is being built (${['', 'the site bought', 'the contract let', 'the walls rising'][s.flags.templeStage ?? 1] ?? 'nearly done'}).` });
   if (s.flags.oathLoanBack !== undefined) items.push({ text: `A boyhood friend owes you ${(s.flags.oathLoanSum ?? 0).toLocaleString()} denarii, due next January.`, cls: 'good' });
   const r = aemulus(s);
   if (r) items.push({ text: `Rome measures you against ${shortName(r)}${s.flags.aemulusSworn === 1 ? ', your sworn friend' : ''}.` });
