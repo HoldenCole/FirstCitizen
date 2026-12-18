@@ -24,6 +24,7 @@ import './favours';
 import './kings';
 import './rivalFuneral';
 import './famousCase';
+import './wife';
 import './civilwar';
 import './histwars';
 import './soldier';

@@ -15,7 +15,7 @@ How the cycle works:
 | 3 | Elections and campaigning | 5.5 | 6.0 | R67: favours canvass; R68: buying the tribes for a kinsman, lending him your clients; R55: the night before the vote, with the odds of each last move |
 | 4 | Senate, laws and politics | 6.5 | 6.5 | |
 | 5 | Courts and trials | 3.8 | 6.1 | R71: a famous case against a great man’s money (name him, argue the facts, or decline); R65: the weeks before a trial (a witness bought, terms offered, the jury drawn); R45: trials in three scenes, informers, advocates |
-| 6 | Family and dynasty | 4.8 | 6.0 | R68: a kinsman’s campaign as a real choice (buy, lend clients, back, name, refuse); R51: disinheritance and contested wills, legacies, the funeral as a choice, bought adoption; R58: children's own wills in love and marriage |
+| 6 | Family and dynasty | 4.8 | 6.4 | R72: your wife as a person (a rumour, her counsel, her family against yours); R68: a kinsman’s campaign as a real choice (buy, lend clients, back, name, refuse); R51: disinheritance and contested wills, legacies, the funeral as a choice, bought adoption; R58: children's own wills in love and marriage |
 | 7 | Rivals, houses and people | 5.3 | 6.1 | R70: an enemy’s funeral and the heir who inherits the feud; R52: temperaments, terms offered mid-plan, grievances spoken back, peace by marriage; R56: the dinner party as a scene |
 | 8 | War, command and provinces | 4.8 | 6.0 | R46: battles in three scenes, seeking a war, campaigns of seasons |
 | 9 | Money | 4.2 | 6.0 | R47: household style, loans, ventures, estates, market; R63: creditors as people, liens, surety at the gate |
@@ -63,3 +63,16 @@ Its fourteen defects were fixed in Round 60. Its next rounds:
 - Presentation: a cast strip of portraits on event cards instead of an emoji.
 
 From here, the "Now" column above should be read beside the consultant's scores, which are the stricter of the two.
+
+## Consultant review 4: the road to 7 (after Round 71)
+What keeps each segment at about 6:
+- **Childhood:** nothing you do at 9 comes back at 39.
+- **War:** your legates are only a stat.
+- **Money:** your fortune is never judged in public.
+- **Religion:** piety is a meter, not private fear.
+- **Month loop:** no thread carries across months (letters).
+- **Elections:** polling day is a calculation, not a scene.
+- **Family:** your wife is not a person.
+- **Great man:** fame never costs a friendship.
+
+Ranked rounds: Caesar's wife; your legate; polling day; the lustrum (censors and the nota); the vow on Tiber Island (a child's fever). Honourable mention: the boyhood oath. UX: reveal actions as your station opens them.
