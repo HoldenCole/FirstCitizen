@@ -134,3 +134,11 @@ it('the Parentalia: rites at the tombs of friends whose wills named you', () => 
   EVENTS.parentalia_friends.options[0].effect(s, s.pending[0].ctx);
   expect(s.player.money).toBe(m0 - 300);
 });
+
+it('abroad, a sworn friend in Rome offers to keep your name alive', () => {
+  const { s, a } = setup();
+  a.senator = true; a.opinion = 30; addBond(s, 'amicitia', a.id, 'friends');
+  s.player.inRome = false;
+  for (let i = 0; i < 300 && !s.pending.length; i++) { delete s.flags.romeFriendAt; officiaMonthly(s); }
+  expect(s.pending[0]?.eventId).toBe('friend_in_rome');
+});

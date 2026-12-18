@@ -58,6 +58,11 @@ export function officiaMonthly(s: GameState): void {
   // the Parentalia in February: the rites at the tombs of the friends whose wills named you
   const mourned = (s.sflags.mourned ?? '').split(',').filter((id) => s.people[id]);
   if (s.month === 1 && mourned.length && s.flags.parentaliaYear !== s.year && s.player.inRome && chance(s, 0.5)) { s.flags.parentaliaYear = s.year; s.pending.push({ eventId: 'parentalia_friends', ctx: { ids: mourned.join(',') } }); return; }
+  // abroad: a sworn friend in Rome keeps your name alive in the Senate while you are away
+  if (!s.player.inRome && !player(s).exiled && now - (s.flags.romeFriendAt ?? -99) >= 18 && chance(s, 0.05)) {
+    const f = bonds(s).filter((b) => b.kind === 'amicitia' && b.broken === undefined).map((b) => s.people[b.pid]).find((q) => q?.alive && q.senator && !q.exiled && q.opinion >= 10);
+    if (f) { s.flags.romeFriendAt = now; s.pending.push({ eventId: 'friend_in_rome', ctx: { pid: f.id } }); return; }
+  }
   // old age: the reckoning of a life's obligations, once
   if (!s.flags.lastAccounts && age(s, player(s)) >= 62 && s.player.inRome && bonds(s).length >= 2 && chance(s, 0.03)) { s.flags.lastAccounts = 1; s.pending.push({ eventId: 'last_accounts', ctx: {} }); return; }
   // a young man of another house asks to follow you in the Forum, as you once followed a great man
@@ -85,6 +90,16 @@ const ingrate = (s: GameState, c: Record<string, unknown>, how: string) => breac
 const refuse = { label: 'Refuse him.', hint: () => 'Ingratitude: you break faith with him (his opinion −25, his house −15, dignitas −4, every man bound to you −5)' };
 
 const EV: Record<string, EventDef> = {
+  friend_in_rome: {
+    id: 'friend_in_rome', image: '✉', title: (s, c) => `A Letter from ${shortName(him(s, c))}`,
+    valid: (s, c) => !!him(s, c)?.alive,
+    text: (s, c) => `A letter reaches you from Rome, from your sworn friend ${shortName(him(s, c))}. The city forgets an absent man quickly, he writes; men who smiled at you are already saying things in the Senate they would not say to your face. "Tell me what you want done, and I will do it."`,
+    options: [
+      { label: 'Ask him to speak for you in the Senate.', hint: () => 'Dignitas +3; his opinion −2, for it costs him', effect: (s, c) => { addOpinion(him(s, c), -2, 'He spoke for you in the Senate while you were away'); return fx.join(`${shortName(him(s, c))} rises in the Curia and answers your critics by name`, fx.dignitas(s, 3)); } },
+      { label: 'Ask him to keep your clients warm.', hint: () => 'Clients +3; influence +2', effect: (s, c) => fx.join(`${shortName(him(s, c))}'s door is open to your clients every morning you are away`, fx.clients(s, 3), fx.influence(s, 2)) },
+      { label: 'Tell him you need nothing, and thank him.', hint: () => 'His opinion +5', effect: (s, c) => { addOpinion(him(s, c), 5, 'You asked nothing of him'); return `You write back about the weather, the wine and his children. He keeps the letter (his opinion +5)`; } },
+    ],
+  },
   parentalia_friends: {
     id: 'parentalia_friends', image: '🌸', title: () => 'The Parentalia',
     text: (s, c) => `It is the days of the Parentalia, when the temples close and Romans carry violets, salt and bread soaked in wine out to the tombs along the roads. Your own dead have their rites. So do your friends: ${String(c.ids).split(',').map((id) => shortName(s.people[id])).join(', ')}, whose wills named you. Their sons will notice who comes.`,

@@ -2448,3 +2448,9 @@ Consultant review 8's fourth feature, in part.
   - send a freedman: −200;
   - neglect them: pietas −2, each house −5.
 - **Effect:** the dead are now part of the ledger too, and religion is part of how obligation is kept.
+
+## Round 129: a friend in Rome (Month, bonds)
+- **The letter:** while you are away from Rome (on staff, governing or campaigning), a sworn friend who is a senator, and still warm to you, may write at most every 18 months to say the city forgets an absent man. You can:
+  - ask him to speak for you in the Senate: dignitas +3, his opinion −2;
+  - ask him to keep your clients warm: clients +3, influence +2;
+  - thank him and ask nothing: his opinion +5.
