@@ -3315,3 +3315,9 @@ Every ten years or so, a rival with dignitas of 120 or more has gilded statues o
 - **Move its removal:** an oratory check. If it passes, his dignitas −15 and opinion −25; if not, dignitas −3.
 - **Pull it down at night:** his dignitas −10 and opinion −40. 40% it is traced to you and his friends riot: popularity −3, dignitas −5, Optimates −3.
 - **Let it stand:** his dignitas +10.
+
+## Round 212: Your first speech (Childhood)
+At 10–15, if a woman of the house died this year or last, the family puts you up to give her funeral speech from the Rostra, as the eleven-year-old Octavian did for Julia.
+- **Learn a rhetor's speech:** −300. An easy oratory check: success gives oratory +1 and dignitas +3; failure gives stress +4.
+- **Your own words:** a harder check. Success gives oratory +1 and popularity +3; failure gives stress +2.
+- **Let your uncle speak.**
