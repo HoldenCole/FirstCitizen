@@ -9,7 +9,7 @@ import { MAX_FOLLOWERS, addFollower, dropFollower, followers } from './following
 const consular = (s: GameState) => player(s).offices.some((o) => o.office === 'consul');
 const candidate = (s: GameState): Person | undefined => {
   const have = new Set(followers(s).map((p) => p.id));
-  return Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && !p.hist && p.familyId !== s.playerFamilyId && !have.has(p.id) && age(s, p) >= 25 && age(s, p) <= 40 && p.opinion >= 10).sort((a, b) => b.opinion - a.opinion)[0];
+  return Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && !p.hist && p.familyId !== s.playerFamilyId && !s.families[p.familyId]?.alliance && !have.has(p.id) && age(s, p) >= (s.year < 14 ? 30 : 25) && age(s, p) <= 40 && p.opinion >= 10).sort((a, b) => b.opinion - a.opinion)[0];
 };
 const ASKS = [
   { key: 'staff', ask: 'asks for a place on your staff when you next hold a province, or a word to a governor who will take him', cost: (_s: GameState) => 'influence −3', pay: (s: GameState) => fx.influence(s, -3), need: (s: GameState) => (s.player.influence < 3 ? 'You need 3 influence' : null) },

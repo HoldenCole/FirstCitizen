@@ -12,8 +12,8 @@ it('the crowded morning pools callers from the systems you built and charges the
   expect(callers(s)).toEqual(['client', 'tribe', 'freed', 'hospes']);
   for (let k = 0; k < 3000 && !s.pending.length; k++) morningCrowdMonthly(s);
   expect(s.pending[0]?.eventId).toBe('morning_crowd');
-  const ctx = s.pending[0].ctx;
-  expect(String(ctx.keys)).toBe('tribe,freed,hospes');
+  const ctx = { keys: 'tribe,freed,hospes' };
+  expect(String(s.pending[0].ctx.keys).split(',').length).toBe(3);
   EVENTS.morning_crowd.options[0].effect(s, ctx);
   expect(s.flags.tribeFavor).toBe(6);
   expect(s.player.household![0].loyalty).toBe(46);

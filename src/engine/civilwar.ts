@@ -6,6 +6,7 @@ import { chance, clamp, pick } from './rng';
 import { addOpinion, addRelation, shortName } from './util';
 import { killPerson } from './family';
 import * as fx from './effects';
+import { dynastCivilHint, dynastCivilWar } from './dynastState';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 /** +1 when progress favours the player's side */
@@ -78,8 +79,8 @@ const CW_EVENTS: Record<string, EventDef> = {
     text: (s) => `Agents of both ${shortName(s.people[s.sflags.cwRebel])} and the consuls visit your house. "He who is not with us," says one, "is against us." The other only looks at your strongroom.`,
     valid: (s) => s.era === 'civil_war',
     options: [
-      { label: 'Declare for the Senate.', effect: (s) => { s.sflags.cwSide = 'loyalist'; addOpinion(s.people[s.sflags.cwRebel], -30); return fx.standing(s, 'optimates', 8); } },
-      { label: `Declare for the march on Rome.`, effect: (s) => { s.sflags.cwSide = 'rebel'; addOpinion(s.people[s.sflags.cwRebel], 30); return fx.join(fx.standing(s, 'optimates', -10), fx.standing(s, 'populares', 5)); } },
+      { label: 'Declare for the Senate.', hint: (s) => `Optimates +8; ${shortName(s.people[s.sflags.cwRebel])} −30${dynastCivilHint(s, 'loyalist')}`, effect: (s) => { const dl = dynastCivilWar(s, 'loyalist'); s.sflags.cwSide = 'loyalist'; addOpinion(s.people[s.sflags.cwRebel], -30); return fx.join(fx.standing(s, 'optimates', 8), dl); } },
+      { label: `Declare for the march on Rome.`, hint: (s) => `Optimates −10; populares +5; ${shortName(s.people[s.sflags.cwRebel])} +30${dynastCivilHint(s, 'rebel')}`, effect: (s) => { const dl = dynastCivilWar(s, 'rebel'); s.sflags.cwSide = 'rebel'; addOpinion(s.people[s.sflags.cwRebel], 30); return fx.join(fx.standing(s, 'optimates', -10), fx.standing(s, 'populares', 5), dl); } },
       { label: 'Pay both, and stay home.', hint: () => '−10% of your money', effect: (s) => fx.money(s, -Math.round(Math.max(0, s.player.money) * 0.1)) },
     ],
   },

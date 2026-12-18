@@ -3,21 +3,26 @@
 // any other amicitia, only larger (Cicero's letters to and about Pompey and Caesar, passim). Pure helpers, no events,
 // so elections can read the tally (the scenes are in engine/dynast.ts).
 import type { GameState, Person } from './types';
-import { shortName } from './util';
+import { addOpinion, shortName } from './util';
+import { pick } from './rng';
 
 /** The dynast of each span, by famous-man key. */
 const ERAS: { key: string; from: number; to: number }[] = [
   { key: 'marius', from: -107, to: -87 }, { key: 'sulla', from: -88, to: -79 },
   { key: 'pompey_m', from: -77, to: -49 }, { key: 'pompey', from: -77, to: -49 },
-  { key: 'caesar', from: -59, to: -45 }, { key: 'antony', from: -44, to: -31 },
+  { key: 'caesar', from: -59, to: -45 }, { key: 'antony', from: -44, to: -31 }, { key: 'octavian', from: -43, to: -28 },
 ];
 const find = (s: GameState, key: string): Person | undefined => Object.values(s.people).find((p) => p.alive && !p.exiled && p.hist === key && p.familyId !== s.playerFamilyId);
 
-/** The great man of the hour, if any, and the newest one when spans overlap. */
-export function dynastNow(s: GameState): Person | undefined {
-  for (const e of [...ERAS].reverse()) if (s.year >= e.from && s.year <= e.to) { const p = find(s, e.key); if (p) return p; }
-  return undefined;
+/** The great men of the hour (Pompey and Caesar, Antony and Octavian can court you in the same years). */
+export function dynastsNow(s: GameState): Person[] {
+  if (s.era === 'principate' || s.princepsId === s.playerId) return [];
+  const out: Person[] = [];
+  for (const e of ERAS) if (s.year >= e.from && s.year <= e.to) { const p = find(s, e.key); if (p && !out.includes(p)) out.push(p); }
+  return out;
 }
+/** One of them, chosen by fortune (uses the game's RNG: call only from monthly code). */
+export function dynastNow(s: GameState): Person | undefined { const d = dynastsNow(s); return d.length ? pick(s, d) : undefined; }
 /** The man you are attached to, while he lives and is in Rome's affairs. */
 export const myDynast = (s: GameState): Person | undefined => { const p = s.people[s.sflags.dynastOf ?? '']; return p?.alive && !p.exiled ? p : undefined; };
 /** The ledger: above 0 he owes you, below 0 you owe him. */
@@ -27,7 +32,7 @@ export const moveLedger = (s: GameState, d: number) => { s.flags.dynastLedger = 
 /** The vote-tally line. */
 export function dynastPart(s: GameState): [string, number] | undefined {
   const p = myDynast(s);
-  if (!p) return undefined;
+  if (!p || s.era === 'principate' || s.princepsId === s.playerId) return undefined;
   if (ledger(s) <= -3) return [`${shortName(p)} lets his men stay home`, -2];
   return [`${shortName(p)}'s friends canvass for you`, ledger(s) >= 2 ? 4 : 2];
 }
@@ -38,13 +43,14 @@ const hisSide = (s: GameState, d: Person): CwSide => (d.id === s.sflags.cwRebel 
 export function dynastCivilHint(s: GameState, side: CwSide): string {
   const d = myDynast(s); if (!d) return '';
   if (side === hisSide(s, d)) return `; ${shortName(d)}'s side: his ledger +2`;
-  return side === 'neutral' ? `; ${shortName(d)} expected you: his ledger −1` : `; against ${shortName(d)}: you break with him`;
+  return side === 'neutral' ? `; ${shortName(d)} expected you: his ledger −1` : `; against ${shortName(d)}: you break with him (his opinion −30)`;
 }
 /** Settle the ledger when the civil war forces a choice. */
 export function dynastCivilWar(s: GameState, side: CwSide): string {
   const d = myDynast(s); if (!d) return '';
   if (side === hisSide(s, d)) return moveLedger(s, 2);
   if (side === 'neutral') return moveLedger(s, -1);
-  delete s.sflags.dynastOf; delete s.flags.dynastLedger;
-  return `you have broken with ${shortName(d)}`;
+  delete s.sflags.dynastOf; delete s.flags.dynastLedger; s.flags.dynastRefused = s.year;
+  addOpinion(d, -30, 'You took the other side in the civil war');
+  return `you have broken with ${shortName(d)} (his opinion −30)`;
 }
