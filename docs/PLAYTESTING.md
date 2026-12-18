@@ -2435,3 +2435,9 @@ Consultant review 8's fourth feature, in part.
 - **Who follows you:** sworn friends and men who owe you a beneficium, if they are senators, outside your house, and still well disposed (opinion 0 or more), vote as you vote. They count the same way kinsmen and debtors already did.
 - **Display:** the Senate's vote breakdown has a "Bound to you" row; hover it for their names.
 - **Effect:** the ledger now carries weight in the Curia as well as in the courts and at elections.
+
+## Round 127: the day after a defeat (Elections, Courts, bonds)
+- **The winner is named:** after an electoral defeat, the scene names the man who took the last seat (if he is not of your house).
+- **Call on him and congratulate him:** his opinion +15, and a 35% chance he offers amicitia ("next year my clients walk for you").
+- **Prosecute him for bribery:** a de ambitu trial in a few months; his house is −15 and remembers it whatever the verdict.
+- **Unchanged:** the old options (accept with dignity, or blame bribery loudly) remain.

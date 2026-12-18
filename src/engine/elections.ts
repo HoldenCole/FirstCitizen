@@ -469,7 +469,8 @@ export function holdElections(s: GameState): void {
         s.flags[`repulsa_${office}`] = (recent ? s.flags[`repulsa_${office}`] ?? 0 : 0) + 1;
         s.flags[`repulsaYear_${office}`] = s.year;
         log(s, `Defeat. You placed ${place} of ${res.ranking.length} in the race for ${OFFICES[office].name}.`, 'bad');
-        s.pending.push({ eventId: 'election_lost', ctx: { office, place, of: res.ranking.length } });
+        const w = res.ranking[res.winners.length - 1]; // the man who took the last seat, the one you nearly beat
+        s.pending.push({ eventId: 'election_lost', ctx: { office, place, of: res.ranking.length, winner: w && s.people[w.id] && s.people[w.id].familyId !== s.playerFamilyId ? w.id : '' } });
       }
     }
   }
