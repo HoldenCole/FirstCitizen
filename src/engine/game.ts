@@ -83,6 +83,7 @@ import './feriae';
 import './lemuria';
 import './octoberHorse';
 import './epitaph';
+import './robigalia';
 import './imagines';
 import './embassy';
 import './friendRace';
