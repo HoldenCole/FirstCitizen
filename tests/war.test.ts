@@ -137,3 +137,16 @@ it('going into winter quarters asks where the legions winter', () => {
   resolveEvent(s, 0);
   expect(s.player.command!.extorted).toBe(ex + 4_000);
 });
+
+it('before a mutiny the camp murmurs; flogging the ringleaders buys a quiet year', async () => {
+  const { campaignMonthly } = await import('../src/engine/campaign');
+  const s = atWar();
+  const cmd = s.player.command!;
+  cmd.months = 24; cmd.loyalty = 35;
+  for (let i = 0; i < 400 && !s.pending.some((e) => e.eventId === 'army_murmurs'); i++) { s.pending = []; delete s.flags.murmurAt; cmd.loyalty = 35; s.month = 5; campaignMonthly(s, cmd); }
+  expect(s.pending.some((e) => e.eventId === 'army_murmurs')).toBe(true);
+  s.pending = [{ eventId: 'army_murmurs', ctx: {} }];
+  resolveEvent(s, 2);
+  expect(s.flags.mutinyQuiet).toBeGreaterThan(s.stats.monthsPlayed);
+  expect(EVENTS.mutiny.options.some((o) => o.label.includes('march with one legion'))).toBe(true);
+});
