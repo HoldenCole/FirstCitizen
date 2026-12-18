@@ -63,7 +63,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Challenge the basket before the presiding consul.', hint: (s) => `Oratory check ${pct(challengeOdds(s))}: the false tablets are thrown out (your rival's support −${CHALLENGE}); otherwise the consul rules the count good, and you look a bad loser (dignitas −2)`,
         effect: (s) => {
           const r = liveRival(s)!;
-          if (fx.roll(s, challengeOdds(s))) { r.push -= CHALLENGE; r.bribing = true; return `You hold up a fistful of tablets in one hand, all in one slanting script, and the consul has the basket recounted. (Your rival's support −${CHALLENGE})`; }
+          if (fx.roll(s, challengeOdds(s))) { r.push = Math.max(0, r.push - CHALLENGE); r.bribing = true; return `You hold up a fistful of tablets in one hand, all in one slanting script, and the consul has the basket recounted. (Your rival's support −${CHALLENGE}; he is now known to be buying votes)`; }
           return fx.join('The consul looks at the tablets, and at you, and rules the count good.', fx.dignitas(s, -2));
         } },
       { label: 'Have your own guards even the score.', hint: () => `Your support +${STUFF}; ${pct(STUFF_CAUGHT)} it is seen: dignitas −8, and bribery exposure +10`,
@@ -97,7 +97,7 @@ const EV: Record<string, EventDef> = {
         blocked: (s) => (!liveRival(s) ? 'No named rival is standing against you.' : null),
         effect: (s) => {
           const r = liveRival(s)!;
-          r.push -= 4;
+          r.push = Math.max(0, r.push - 4);
           const name = shortName(s.people[r.id]);
           if (chance(s, 0.3)) return fx.join(`The story about ${name} spreads, and so does the name of the man who started it`, fx.dignitas(s, -6));
           return `By morning every voter has heard what ${name} did with the grain money. Nobody knows who said it first.`;

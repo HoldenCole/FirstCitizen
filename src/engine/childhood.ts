@@ -21,6 +21,7 @@ import { addOpinion, addRelation, age, fmtMoney, houseHasMasks, log, player, sho
 import { CHILD_ACTIONS, endWardship, friendsOf, guardianOf, isWard, pickGuardian, TOGA_AGE } from './childState';
 import { isProdigy, studied } from './education';
 import { isChristian } from './religionState';
+import { reigningPrinceps } from './court';
 import { pietas } from './religion';
 import { remember } from './rivalState';
 import * as fx from './effects';
@@ -509,16 +510,16 @@ const CHILD_DECISIONS: DecisionDef[] = [
   {
     id: 'child_troy', name: 'Ride in the Troy Game', group: 'personal', once: 'life',
     gate: { paths: ['child'], from: -29, minAge: 9, maxAge: 14, family: ['noble'] },
-    desc: 'Boys of the best families ride intricate manoeuvres in the Circus before the Princeps and all Rome, as Aeneas\' Trojans did at the games in Sicily. A boy who falls may be honoured for it: Augustus gave one a gold torque.',
+    desc: 'Boys of the best families ride intricate manoeuvres in the Circus before the Princeps and all Rome, as Aeneas\' Trojans did at the games in Sicily. A boy who falls may be honoured for it: Augustus gave one a gold torque (after a fall, 40% the Princeps does the same for you).',
     odds: (s) => fx.checkChance(s, 'martial', 5),
     run: (s) => {
       if (rand(s) < fx.checkChance(s, 'martial', 5)) {
-        const pr = s.princepsId ? s.people[s.princepsId] : undefined;
+        const pr = reigningPrinceps(s);
         if (pr) addOpinion(pr, 10);
         return fx.join('Your squadron wheels and turns without a mistake, and the Circus roars', fx.dignitas(s, 4), fx.popularity(s, 4), pr ? `the Princeps notices you (opinion +10)` : '');
       }
       // Nonius Asprenas was lamed in a fall at the Troy Game, and Augustus gave him a gold torque and the name Torquatus (Suetonius, Augustus 43)
-      const pr = s.princepsId ? s.people[s.princepsId] : undefined;
+      const pr = reigningPrinceps(s);
       if (pr && rand(s) < 0.4) { addOpinion(pr, 15); s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${player(s).praenomen}, fallen in the Troy Game, was given a gold torque by ${shortName(pr)}.`); return fx.join(`Your horse goes down at the turn, and you are carried off with a broken leg. ${shortName(pr)} comes down from his box himself, and puts a gold torque round your neck in front of all Rome (opinion +15)`, fx.health(s, -15), fx.dignitas(s, 5), fx.popularity(s, 3)); }
       return fx.join('Your horse goes down at the turn. You are carried off; the crowd is kind', fx.health(s, -10), fx.popularity(s, 1));
     },

@@ -64,8 +64,8 @@ const EV: Record<string, EventDef> = {
           return fx.join('Your freedmen go from house to house with the tablets. Most of them pay something, and nobody forgives you.', fx.money(s, back), 'Each debtor\'s opinion −10');
         } },
       { label: 'Borrow from Caesar\'s bank, interest-free, against your land.', labelFn: (s) => { const p = reigningPrinceps(s); return p ? `Borrow from ${shortName(p)}'s bank, interest-free, against your land.` : 'Borrow from Caesar\'s bank, interest-free, against your land.'; },
-        hint: (s) => `+${caesarLoan(s).toLocaleString()} now, repaid in full in three years with no interest; ${reigningPrinceps(s) ? 'Caesar\'s opinion +5; ' : ''}you need land to pledge`,
-        blocked: (s) => (!s.player.properties.length ? 'You have no land to pledge' : !reigningPrinceps(s) ? 'There is no Caesar to lend' : null),
+        hint: (s) => `+${caesarLoan(s).toLocaleString()} now, repaid in full in three years with no interest; ${reigningPrinceps(s) ? 'Caesar\'s opinion +5; ' : ''}you need a country estate to pledge, and if you cannot pay the banks take estates at half their price`,
+        blocked: (s) => (!s.player.properties.some((p) => PROPERTY_TYPES[p.type]?.rural) ? 'You have no country estate to pledge (a town house will not do)' : !reigningPrinceps(s) ? 'There is no Caesar to lend' : null),
         effect: (s) => {
           const p = reigningPrinceps(s)!; const sum = caesarLoan(s);
           // not an ordinary debt (engine/creditors.ts would let it be paid in votes or rolled over at interest): the banks collect it on the day

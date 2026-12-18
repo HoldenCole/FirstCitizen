@@ -12,14 +12,22 @@ export const RETURN = 8000;
 export const SINGLE_RETURN = 12000;
 export const FLEET_LOSS = 0.1; // one share in fifty ships: rarely all lost, but a bad season costs
 export const SINGLE_LOSS = 0.35;
-export const SELL = 2500;
+/** after news of a storm off Malea the odds worsen */
+export const FLEET_STORM = 0.25;
+export const SINGLE_STORM = 0.6;
+/** the banker offers half of what the loan would pay */
+export const sellPrice = (s: GameState) => (s.flags.seaLoanSingle === 1 ? SINGLE_RETURN : RETURN) / 2;
+const lossOdds = (s: GameState) => (s.flags.seaLoanSingle === 1 ? (s.flags.seaStorm === 1 ? SINGLE_STORM : SINGLE_LOSS) : (s.flags.seaStorm === 1 ? FLEET_STORM : FLEET_LOSS));
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 
 export function seaLoanMonthly(s: GameState): void {
   const due = s.flags.seaLoanDue;
   if (due !== undefined) {
-    if (s.stats.monthsPlayed === due - 3 && !s.pending.length) s.pending.push({ eventId: 'sea_overdue', ctx: {} });
+    const m = s.stats.monthsPlayed;
+    // two voyages in five meet a storm (seaStorm 1); the rest sail calm (2). The news comes in the middle months, whenever one is clear
+    if (!s.flags.seaStorm && m >= due - 4) s.flags.seaStorm = chance(s, 0.4) ? -1 : 2;
+    if (s.flags.seaStorm === -1 && m >= due - 4 && m <= due - 2 && !s.pending.length && (m === due - 2 || chance(s, 0.5))) { s.flags.seaStorm = 1; s.pending.push({ eventId: 'sea_overdue', ctx: {} }); }
     if (s.stats.monthsPlayed >= due) settle(s);
     return;
   }
@@ -32,8 +40,9 @@ export function seaLoanMonthly(s: GameState): void {
 
 function settle(s: GameState): void {
   const single = s.flags.seaLoanSingle === 1;
-  delete s.flags.seaLoanDue; delete s.flags.seaLoanSingle;
-  if (chance(s, single ? SINGLE_LOSS : FLEET_LOSS)) { log(s, single ? 'Your ship went down off Malea with all her cargo. The sea loan is lost.' : 'A bad season: storms took enough of the company\'s fifty ships that your share pays nothing.', 'bad'); return; }
+  const loss = lossOdds(s);
+  delete s.flags.seaLoanDue; delete s.flags.seaLoanSingle; delete s.flags.seaStorm;
+  if (chance(s, loss)) { log(s, single ? 'Your ship went down off Malea with all her cargo. The sea loan is lost.' : 'A bad season: storms took enough of the company\'s fifty ships that your share pays nothing.', 'bad'); return; }
   const back = single ? SINGLE_RETURN : RETURN;
   s.player.money += back;
   log(s, `The grain ships are in at Puteoli: your sea loan pays ${back.toLocaleString()} denarii.`, 'good');
@@ -55,12 +64,12 @@ const EV: Record<string, EventDef> = {
   },
   sea_overdue: {
     id: 'sea_overdue', image: '🌊', title: () => 'Ships overdue',
-    text: (s) => (s.flags.seaLoanSingle === 1 ? 'There has been a great storm off Cape Malea, and your captain\'s ship has not been seen at any port since. A Greek banker at Puteoli offers to buy your loan from you, now, for half: he likes a gamble.' : 'There has been a great storm off Cape Malea, and several of the company\'s ships are overdue. A Greek banker at Puteoli offers to buy your share, now, for half: he likes a gamble.'),
+    text: (s) => (s.flags.seaLoanSingle === 1 ? 'There has been a great storm off Cape Malea, and your captain\'s ship has not been seen at any port since. A Greek banker at Puteoli offers to buy your loan from you, now, for half of what it would pay: he likes a gamble.' : 'There has been a great storm off Cape Malea, and several of the company\'s ships are overdue. A Greek banker at Puteoli offers to buy your share, now, for half of what it would pay: he likes a gamble.'),
     valid: (s) => s.flags.seaLoanDue !== undefined,
     options: [
-      { label: 'Hold on, and wait for the ships.', hint: (s) => `The odds are unchanged: ${pct(s.flags.seaLoanSingle === 1 ? SINGLE_LOSS : FLEET_LOSS)} it is lost`, effect: () => 'You sacrifice a lamb to Neptune, and wait.' },
-      { label: 'Sell to the banker for half.', hint: () => `+${SELL.toLocaleString()} now, and the risk is his`,
-        effect: (s) => { delete s.flags.seaLoanDue; delete s.flags.seaLoanSingle; return fx.join('The banker counts out the coin with the cheerful face of a man who has done this before.', fx.money(s, SELL)); } },
+      { label: 'Hold on, and wait for the ships.', hint: (s) => `After the storm, ${pct(lossOdds(s))} it is lost (it was ${pct(s.flags.seaLoanSingle === 1 ? SINGLE_LOSS : FLEET_LOSS)}); otherwise ${(s.flags.seaLoanSingle === 1 ? SINGLE_RETURN : RETURN).toLocaleString()} when the ships come in`, effect: () => 'You sacrifice a lamb to Neptune, and wait.' },
+      { label: 'Sell to the banker for half.', hint: (s) => `+${sellPrice(s).toLocaleString()} now, and the risk is his`,
+        effect: (s) => { const v = sellPrice(s); delete s.flags.seaLoanDue; delete s.flags.seaLoanSingle; delete s.flags.seaStorm; return fx.join('The banker counts out the coin with the cheerful face of a man who has done this before.', fx.money(s, v)); } },
     ],
   },
 };

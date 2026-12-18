@@ -17,7 +17,7 @@ const gangWar = (s: GameState) => !!s.sflags.gangLead;
 
 export function compitaliaMonthly(s: GameState): void {
   const pc = player(s);
-  if (s.month !== 0 || s.flags.compitaliaYear === s.year || s.gameOver || pc.exiled || s.pending.length || !s.player.inRome || isWard(s) || age(s, pc) < 20) return;
+  if (s.month > 1 || s.flags.compitaliaYear === s.year || s.gameOver || pc.exiled || s.pending.length || !s.player.inRome || isWard(s) || age(s, pc) < 20) return;
   s.flags.compitaliaYear = s.year;
   s.pending.push({ eventId: 'compitalia', ctx: {} });
 }
