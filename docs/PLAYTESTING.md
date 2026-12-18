@@ -2179,3 +2179,14 @@ The review's biggest structural point was that bonds are scored once and then fo
 - **A redeemed legate:** giving a disgraced legate his chance is fides. Cashiering him later is not a breach, because you never vowed not to.
 - **New helper:** `dissolve(s, pid)` for bonds that end with no fault on your side.
 - **Left out on purpose:** reconciling two men at your table puts *them* in your debt, which is the opposite direction to gratia. If bonds owed *to* you prove worth having, they would need a fourth kind, such as beneficium.
+
+## Round 96: captatio as a contest over months (review 6 step #4)
+- **The quarry:** a real old man of the Senate (63 or older, no living child, the oldest such man). His legacy is 15% of his house's wealth, between 15k and 80k. If no such man exists, the old named-stranger version still runs.
+- **When the will is read:** when he actually dies. If he outlives the hunt by 48 months, you give up (log).
+- **Your odds:** they start at willOdds and are now a number you work on with a new action, "Court the Old Man" (once a month, in Rome):
+  - Call with a gift: −500 denarii, +5%, his opinion +3.
+  - Slander the other hunters (only when a rival house hunts him): intrigue check, +10% on success, −5% on failure.
+  - Odds are capped at 85%.
+- **Rival hunters:** each month there is a 25% chance your odds slip 3%, so you must keep calling.
+- **The will** rolls against the odds you built.
+- **Deferred:** making the hostage a real person. Putting a foreign boy into your family risks the heir logic (`familyId === playerFamilyId` paths), so it needs a ward status first.
