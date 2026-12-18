@@ -321,3 +321,8 @@ Next rounds proposed: rivals use your systems; two dynasts at once; the boy's ho
 - **R264, The heir inherits the accounts (Endgame, Great man):** the great man keeps the son of his old friend at half the account. Each follower may stay with a grown heir (35%, more if he liked the father). None stays with a boy.
 - **R265, A rival's great man (Rivals, Elections):** a rival house can go over to another dynast, and his men canvass against you (votes −2) until you share him or he falls.
 - **R266, Followers as legates (War, Great man):** your followers ride out on your staff when you take a command.
+- **R267, Friends' sons join your following (Childhood, Great man):** the son of a boyhood or sworn friend is first in line, and says his father sent him.
+- **R268, Jupiter Hospitalis (Religion):** breaking a guest-friendship costs pietas −5.
+- **R269, Followers on your benches (Courts):** your following sits with you in mourning grey when you are tried (+1.5% each, within the existing +6% cap).
+- **R270, A readable election tally (Presentation, Elections):** factors of 3 or more are listed; the smaller ones fold into one line you can open.
+- **R271, Selling the books (Money):** a debtor can sell the best half of his library to a dealer (8 denarii a roll), at dignitas −1.
