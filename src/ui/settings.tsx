@@ -1,6 +1,7 @@
 // Notifications: how the outcome of what you do is shown, and whether at all.
 import { DEFAULT_PREFS, store, useStore, type Prefs, type ShowMode } from './store';
 import { Modal } from './common';
+import { play } from './sound';
 
 const MODES: { v: ShowMode; label: string; desc: string }[] = [
   { v: 'window', label: 'Window', desc: 'A window you close with Continue.' },
@@ -33,7 +34,7 @@ export function SettingsWindow({ onClose }: { onClose: () => void }) {
   const anyNotes = p.results === 'note' || p.events === 'note' || p.notices;
   return (
     <Modal onClose={onClose}>
-      <h2>Notifications</h2>
+      <h2>Notifications and sound</h2>
       <p class="small muted">How you hear what came of your actions. These settings belong to this browser, not to the save.</p>
 
       <div class="set-presets">
@@ -67,6 +68,14 @@ export function SettingsWindow({ onClose }: { onClose: () => void }) {
           <tr>
             <th>Notes appear</th>
             <td><Seg value={p.notePlace} opts={PLACES} onPick={(v) => set({ notePlace: v })} disabled={!anyNotes} /></td>
+          </tr>
+          <tr>
+            <th>Sound<div class="small muted">A lyre for events, a gong for the month, a horn for victories.</div></th>
+            <td><Seg value={p.sound ? 1 : 0} opts={[{ v: 1, label: 'On' }, { v: 0, label: 'Off' }]} onPick={(v) => { set({ sound: v === 1 }); if (v === 1) play('event'); }} /></td>
+          </tr>
+          <tr>
+            <th>Volume</th>
+            <td><Seg value={p.volume} opts={[{ v: 0.3, label: 'Soft' }, { v: 0.6, label: 'Normal' }, { v: 1, label: 'Loud' }]} onPick={(v) => { set({ volume: v }); play('coin'); }} disabled={!p.sound} /></td>
           </tr>
           <tr>
             <th>Notes at once</th>
