@@ -63,6 +63,7 @@ export function eligibility(s: GameState, p: Person, office: string, electionYea
   if (p.currentOffice && p.currentOffice !== 'military_tribune' && office !== 'military_tribune' && OFFICES[p.currentOffice]?.imperium && s.player.command && p.id === s.playerId) {
     // governing abroad — cannot canvass in person
   }
+  if (p.id === s.playerId && (s.flags.triumphWaitUntil ?? -1) > s.stats.monthsPlayed) reasons.push('You are waiting outside the sacred boundary for your triumph: to canvass in the city you would have to give it up.');
   if (office === 'censor' && !censorElectionYear(s, electionYear)) reasons.push(s.era === 'principate' ? 'Censors are no longer elected: the emperors now take the censorship themselves.' : 'Censors are elected only every five years.');
   if (office === 'pontifex_maximus') reasons.push('Elected only when the office falls vacant.');
   const curb = s.laws.find((l) => l.id === 'lex_tribunicia_limit');

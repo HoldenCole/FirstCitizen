@@ -2604,3 +2604,19 @@ UX: keyboard play, and clickable Threads.
 ## Round 141: keyboard play (Presentation)
 Consultant review 10's first UX fix. Number keys 1–9 choose among an event's visible options, and each option shows its key. Enter dismisses a result window, and otherwise ends the month: with actions unused it arms the button first, then ends the month on a second Enter, as a click does. Keys typed into a text field, or with Ctrl, Alt or Cmd, are ignored. I checked this in Chromium on the built page: 1 resolved the salutation, Enter closed the result, and Enter moved the game from Ianuarius to Februarius.
 
+## Round 142: the triumph in three scenes (War, Senate, Religion)
+Consultant review 10's first feature.
+- **The pomerium:** when you petition, you wait outside the walls with your command, and you cannot stand for office until the vote (up to 6 months; the eligibility panel says why). If you could stand for consul this year, you can instead cross the boundary and give up the triumph, as Caesar did (dignitas +6, Populares +3).
+- **The veto:** when the Senate votes the triumph, a tribune outside your house who dislikes you vetoes it 35% of the time. You can:
+  - pay him (−20,000);
+  - have a senator bound to you lean on him (you then owe that senator, gratia);
+  - wait until January (popularity −3);
+  - march your veterans into the voting pens (popularity +5, Optimates −8, the tribune −20).
+- **The day:** the soldiers sing one of five licensed verses ("we bring you home the bald adulterer"), and at the Capitol you decide the captive king's fate:
+  - custom: strangled in the Tullianum (Optimates +2);
+  - spared, to live at Alba like Perseus (dignitas +5, popularity −2);
+  - sent home a client king (influence +5, Optimates −3).
+
+  Each also brings the triumph itself: dignitas +40, popularity +20.
+- **Tests:** tests/triumph.test.ts. The full non-sim suite passes, 278/278.
+
