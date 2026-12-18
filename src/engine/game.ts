@@ -44,6 +44,7 @@ import './amicusCaesaris';
 import './games';
 import './secretary';
 import './templeVow';
+import './invidia';
 import './embassy';
 import './friendRace';
 import './civilwar';
