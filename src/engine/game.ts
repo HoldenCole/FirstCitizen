@@ -36,6 +36,7 @@ import './juror';
 import './senateVoice';
 import './wifeArc';
 import './vows';
+import './aemulus';
 import './civilwar';
 import './histwars';
 import './soldier';

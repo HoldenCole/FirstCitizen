@@ -88,6 +88,7 @@ import { jurorMonthly } from './juror';
 import { senateVoiceMonthly } from './senateVoice';
 import { wifeArcMonthly } from './wifeArc';
 import { vowsMonthly } from './vows';
+import { aemulusMonthly } from './aemulus';
 import { fortuneYearly, loanInterest, loansMonthly, styleName } from './fortune';
 import { schoolingCost } from './education';
 
@@ -309,6 +310,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   jurorMonthly(s);
   wifeArcMonthly(s);
   vowsMonthly(s);
+  aemulusMonthly(s);
   christianMonthly(s);
   faithMonthly(s);
   decisionsMonthly(s);

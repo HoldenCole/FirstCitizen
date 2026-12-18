@@ -2038,3 +2038,20 @@ Vows are now debts (src/engine/vows.ts). The child's-fever vow no longer charges
   - Houses that spoke against you −10; houses that stood by you +10.
   - A friend who stood by you in defeat gains opinion +10 ("He stood by you in your ruin").
 - `resolveTrial` is now a thin wrapper around `resolveTrialInner`, so every verdict path gets the line.
+
+## Round 88: the rival of your stature (Great man)
+Great Romans rose in pairs (Marius and Sulla, Pompey and Crassus, Caesar and Cato). Now you have one too (src/engine/aemulus.ts).
+- **Pairing:** at fame 180, Rome pairs you with your *aemulus*. He is a grown man of another house within 10 years of your age; senators come first, then dignitas.
+- **He keeps pace:** +10 dignitas each January while he trails you by less than 60.
+- **Events:** 3% a month, at most once every 24 months, in Rome:
+  - **His glory** (triumph, a famous case, games, a temple):
+    - outdo him with games: 10% of your money, popularity +6, dignitas +4;
+    - praise him: his opinion +15, dignitas −1;
+    - whisper it was bought: intrigue check; success costs him dignitas −15, failure costs you dignitas −4 and his opinion −20.
+  - **His offer of amicitia** (while his opinion of you is −10 or better, once): accept (his opinion +25, his house +20) or refuse (his opinion −15, dignitas +2).
+  - **His joke at dinner:**
+    - answer with wit: oratory check, success gives dignitas +3 and him −5, failure dignitas −3;
+    - laugh along: stress +4;
+    - demand an apology: influence −5, dignitas +1, his opinion −10.
+- **When he dies or leaves Rome:** Rome "speaks of you alone". A new rival may come after 10 years.
+- **Display:** the Fame panel shows him with his dignitas and his opinion of you.
