@@ -16,6 +16,7 @@ import { store, type Tab } from './store';
 import { Who } from './character';
 import { tribus, tribusPart } from '../engine/tribus';
 import { ledger, myDynast } from '../engine/dynastState';
+import { followers } from '../engine/followingState';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 
@@ -43,6 +44,7 @@ export function Threads({ s }: { s: GameState }) {
   if (s.sflags.tutelaOf && s.people[s.sflags.tutelaOf]?.alive) items.push({ text: `Guardian of ${shortName(s.people[s.sflags.tutelaOf])}'s estate (${(s.flags.tutelaEstate ?? 0).toLocaleString()} denarii) until he comes of age at 14.`, cls: (s.flags.tutelaSkim ?? 0) > 0 ? 'bad' : undefined, pid: s.sflags.tutelaOf });
   if (s.flags.libraryVols) items.push({ text: `Your library: ${s.flags.libraryVols.toLocaleString()} rolls.`, tip: "Booksellers call every few years. At 500, 1,500 and 3,000 rolls your learning rises. The library passes to your heir, unless in old age you give it to the people." });
   { const dy = myDynast(s); if (dy) items.push({ text: `One of ${shortName(dy)}'s men: ${ledger(s) > 0 ? `he owes you ${ledger(s)}` : ledger(s) < 0 ? `you owe him ${-ledger(s)}` : 'your account stands even'}.`, cls: ledger(s) <= -3 ? 'bad' : undefined, pid: dy.id, tip: 'His friends canvass for you while the account is healthy. Answer his calls to raise it, ask favours to spend it; fall 3 into his debt and his men work against you.' }); }
+  { const fs = followers(s); if (fs.length) items.push({ text: `Your following: ${fs.map((p) => shortName(p)).join(', ')}.`, tip: 'Each follower brings a vote in elections (at most 4); with 3 or more your influence grows by 1 a month. They will ask for your help, and leave if you refuse.' }); }
   if (s.flags.tribeFavor !== undefined) { const tp = tribusPart(s); items.push({ text: `Your tribe, the ${tribus(s)}: goodwill ${s.flags.tribeFavor}/10${tp ? ` (${tp[1] > 0 ? "+" : ""}${tp[1]} votes)` : ""}.`, cls: s.flags.tribeFavor <= 1 ? "bad" : undefined, tip: "Help your tribesmen with dowries, loans and suits. While the tribes still elect (to AD 14), goodwill of 4 or more brings votes in every election; 1 or less costs them." }); }
   if (s.flags.alimentaCap) items.push({ text: `Your land is pledged to the alimenta: ${interest(s.flags.alimentaCap).toLocaleString()} denarii every January to feed your town's children, for you and your heirs.` });
   if (s.sflags.namedTutor && s.people[s.sflags.namedTutor]?.alive) items.push({ text: `Your will names ${shortName(s.people[s.sflags.namedTutor])} guardian of your heir, should you die before the boy comes of age.` });
