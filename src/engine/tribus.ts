@@ -7,9 +7,13 @@ import { player } from './util';
 
 const TRIBES = ['Aemilia', 'Aniensis', 'Arnensis', 'Camilia', 'Claudia', 'Clustumina', 'Cornelia', 'Esquilina', 'Fabia', 'Falerna', 'Galeria', 'Horatia', 'Lemonia', 'Maecia', 'Menenia', 'Oufentina', 'Palatina', 'Papiria', 'Pollia', 'Pomptina', 'Publilia', 'Pupinia', 'Quirina', 'Romilia', 'Sabatina', 'Scaptia', 'Sergia', 'Stellatina', 'Suburana', 'Teretina', 'Tromentina', 'Velina', 'Voltinia', 'Voturia', 'Collina'];
 
+/** The old gentes gave their names to the rural tribes; the Tullii of Arpinum sat in the Cornelia. */
+const EPONYM: Record<string, string> = { Cornelius: 'Cornelia', Claudius: 'Claudia', Fabius: 'Fabia', Aemilius: 'Aemilia', Papirius: 'Papiria', Sergius: 'Sergia', Veturius: 'Voturia', Menenius: 'Menenia', Horatius: 'Horatia', Romilius: 'Romilia', Pupinius: 'Pupinia', Voltinius: 'Voltinia', Camilius: 'Camilia', Galerius: 'Galeria', Lemonius: 'Lemonia', Pollius: 'Pollia', Tullius: 'Cornelia', Julius: 'Fabia', Sempronius: 'Falerna', Licinius: 'Stellatina', Pompeius: 'Clustumina' };
+
 /** Your tribe's name: fixed by your house's name, so father and son vote in the same one. */
 export function tribus(s: GameState): string {
   const n = player(s).nomen;
+  if (EPONYM[n]) return EPONYM[n];
   let h = 0; for (const ch of String(n)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return TRIBES[h % TRIBES.length];
 }

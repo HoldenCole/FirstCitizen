@@ -10,6 +10,9 @@ import * as fx from './effects';
 import { age, player } from './util';
 import { freshName } from './acquaintances';
 
+const ITALY = new Set(['Arpinum', 'Tusculum', 'Capua', 'Puteoli', 'Ariminum', 'Brundisium']);
+/** An exile under interdict was barred from Italy: an Italian host can only send money. */
+export const hostInItaly = (s: GameState) => ITALY.has(s.sflags.hospesAt ?? '');
 const TOWNS = ['Arpinum', 'Tusculum', 'Capua', 'Puteoli', 'Ariminum', 'Brundisium', 'Massilia', 'Gades', 'Syracuse', 'Athens', 'Rhodes', 'Ephesus', 'Antioch', 'Carthage', 'Lugdunum'];
 export const LODGE = 600;
 export const hasHospes = (s: GameState) => !!s.sflags.hospes;
@@ -53,7 +56,7 @@ const EV: Record<string, EventDef> = {
     id: 'hospitium_offer', image: '🤝', title: () => 'A token broken in half',
     text: (_s, c) => `${String(c.name)}, a leading man of ${String(c.town)}, has been your guest for a week on business in Rome, and on the morning he leaves he brings out a little bronze tablet shaped like two clasped hands and breaks it cleanly in two. He offers you one half. "My house to yours, and yours to mine, and our sons' to our sons'." If you take it, his people will lodge with you in Rome and yours with him, and either of you may one day need the other more than either can now imagine.`,
     options: [
-      { label: 'Take the half-token, and give him your hand.', hint: () => 'Hospitium with his house, passing to your heirs: his son will come to stay, and in bad years he may ask for shelter, or give it',
+      { label: 'Take the half-token, and give him your hand.', hint: () => 'Clients +2; hospitium with his house, passing to your heirs: his son will come to stay, and in bad years he may ask for shelter, or give it',
         effect: (s, c) => { s.sflags.hospes = String(c.name); s.sflags.hospesAt = String(c.town); s.flags.hospesBond = 2; s.player.houseHistory.push(`${yl(s)}: hospitium was sworn with ${String(c.name)} of ${String(c.town)}.`); return fx.join(`The half-token goes into the box by the household gods. You are guest-friends with ${String(c.name)} of ${String(c.town)}.`, fx.clients(s, 2)); } },
       { label: 'Thank him warmly, and keep your house to yourself.', hint: () => 'Nothing is sworn', effect: (_s, c) => `${String(c.name)} puts the halves back in his purse with a good grace and goes home to ${String(c.town)}.` },
     ],
@@ -75,7 +78,7 @@ const EV: Record<string, EventDef> = {
     valid: hasHospes,
     text: (s) => `It is ${host(s)} himself, in a slave's cloak, with dust to the knees. His name is on a list, or soon will be; men with swords have been to his house. He holds out his half of the token, and his hand is shaking. "You said: my house to yours."`,
     options: [
-      { label: 'Hide him in the house until it is safe.', hint: () => '30% you are found out: dignitas −6, stress +12, and the men in power remember; otherwise guest-friendship +2 and dignitas +2 among those who hear of it later',
+      { label: 'Hide him in the house until it is safe.', hint: () => '30% you are found out: dignitas −6, stress +12, guest-friendship +1; otherwise guest-friendship +2 and dignitas +2 among those who hear of it later',
         effect: (s) => {
           if (fx.roll(s, 0.3)) return fx.join('Someone talks. Soldiers search the house while you stand in the atrium; he is out over the roofs before they reach him, but everyone knows whose roof it was.', fx.dignitas(s, -6), fx.stress(s, 12), bond(s, 1));
           return fx.join('He lives a month in your storeroom behind the amphorae, and leaves for the coast on a cart of firewood. Years later the story is told in his town, with your name in it.', bond(s, 2), fx.dignitas(s, 2));
@@ -88,12 +91,19 @@ const EV: Record<string, EventDef> = {
   hospitium_refuge: {
     id: 'hospitium_refuge', image: '🏡', title: () => 'A house that remembers',
     valid: hasHospes,
-    text: (s) => `In exile, with Rome closed to you, you take the road to ${s.sflags.hospesAt}. At the door of your guest-friend's house you hold up your half of the token. ${(s.flags.hospesBond ?? 1) >= 3 ? 'He is in the doorway before the slave has finished announcing you, and weeping.' : 'There is a long wait in the vestibule before he comes out.'}`,
+    text: (s) => hostInItaly(s)
+      ? `In exile, barred by the interdict from fire and water anywhere in Italy, you cannot go to ${s.sflags.hospesAt}. But a letter finds you on the road, with your guest-friend's seal and his half of the token pressed into the wax. ${(s.flags.hospesBond ?? 1) >= 3 ? 'A heavy purse comes with it.' : 'A small purse comes with it.'}`
+      : `In exile, with Rome closed to you, you take the road to ${s.sflags.hospesAt}. At the door of your guest-friend's house you hold up your half of the token. ${(s.flags.hospesBond ?? 1) >= 3 ? 'He is in the doorway before the slave has finished announcing you, and weeping.' : 'There is a long wait in the vestibule before he comes out.'}`,
     options: [
-      { label: 'Accept his roof.', hint: (s) => ((s.flags.hospesBond ?? 1) >= 3 ? 'A warm welcome: stress −15, +2,000 from his purse' : 'A cool one: stress −6'),
-        effect: (s) => ((s.flags.hospesBond ?? 1) >= 3
-          ? fx.join(`${host(s)} gives you the best rooms, a purse, and his name in every house of the town. Exile is easier than you feared.`, fx.stress(s, -15), fx.money(s, 2000))
-          : fx.join('He does his duty: a room, a place at table, and the clear sense that you should not stay too long.', fx.stress(s, -6))) },
+      { label: 'Accept his help.', labelFn: (s) => (hostInItaly(s) ? 'Accept his purse.' : 'Accept his roof.'),
+        hint: (s) => (hostInItaly(s) ? ((s.flags.hospesBond ?? 1) >= 3 ? '+3,000 denarii; stress −6' : '+800 denarii; stress −2') : (s.flags.hospesBond ?? 1) >= 3 ? 'A warm welcome: stress −15, +2,000 from his purse' : 'A cool one: stress −6'),
+        effect: (s) => {
+          const warm = (s.flags.hospesBond ?? 1) >= 3;
+          if (hostInItaly(s)) return warm ? fx.join(`${host(s)} writes that his house is yours the day the interdict is lifted.`, fx.money(s, 3000), fx.stress(s, -6)) : fx.join('He has done his duty, and says so.', fx.money(s, 800), fx.stress(s, -2));
+          return warm
+            ? fx.join(`${host(s)} gives you the best rooms, a purse, and his name in every house of the town. Exile is easier than you feared.`, fx.stress(s, -15), fx.money(s, 2000))
+            : fx.join('He does his duty: a room, a place at table, and the clear sense that you should not stay too long.', fx.stress(s, -6));
+        } },
     ],
   },
 };

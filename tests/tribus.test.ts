@@ -7,7 +7,7 @@ import { tribus, tribusPart } from '../src/engine/tribus';
 
 it('your tribe asks favours and repays them in votes while the tribes elect', () => {
   const s = createNewGame({ praenomen: 'Gaius', nomen: 'Plinius', background: 'nobilis', seed: 323, scenario: 'social' });
-  s.pending = []; s.player.money = 10_000; s.year = -80;
+  s.pending = []; s.player.money = 10_000; s.year = -80; s.people[s.playerId].birthYear = -110;
   expect(tribus(s)).toMatch(/^[A-Z]/);
   expect(tribusPart(s)).toBeUndefined();
   for (let k = 0; k < 2000 && !s.pending.length; k++) tribusMonthly(s);

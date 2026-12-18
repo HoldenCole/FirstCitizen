@@ -7,7 +7,7 @@ import { caduca, inheritShare } from '../src/engine/iusLiberorum';
 
 it("the freedmen's days come every few years in March and pay or bind", () => {
   const s = createNewGame({ praenomen: 'Gaius', nomen: 'Plinius', background: 'nobilis', seed: 321, scenario: 'social' });
-  s.pending = []; s.month = 3;
+  s.pending = []; s.month = 0; s.people[s.playerId].birthYear = s.year - 30;
   s.player.household = [{ id: 'x1', name: 'Hermes', role: 'vilicus', skill: 5, loyalty: 50, freed: true, since: s.year } as unknown as NonNullable<typeof s.player.household>[number]];
   for (let k = 0; k < 200 && !s.pending.length; k++) { delete s.flags.operaeYear; operaeMonthly(s); }
   expect(s.pending[0]?.eventId).toBe('operae');
