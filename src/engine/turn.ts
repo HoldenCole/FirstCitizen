@@ -90,6 +90,7 @@ import { wifeArcMonthly } from './wifeArc';
 import { vowsMonthly } from './vows';
 import { aemulusMonthly } from './aemulus';
 import { hostageMonthly } from './hostage';
+import { captatioMonthly } from './captatio';
 import { fortuneYearly, loanInterest, loansMonthly, styleName } from './fortune';
 import { schoolingCost } from './education';
 
@@ -313,6 +314,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   vowsMonthly(s);
   aemulusMonthly(s);
   hostageMonthly(s);
+  captatioMonthly(s);
   christianMonthly(s);
   faithMonthly(s);
   decisionsMonthly(s);

@@ -2066,3 +2066,18 @@ Beaten peoples gave chiefs' sons to Rome: Juba II went home a scholar-king, Armi
   - **As a friend:** send him to rule (clients +8, dignitas +4) or keep him in your following (clients +3, influence +5).
   - **Turned against Rome:** two cohorts lost in a forest. Either say nothing (dignitas −8, popularity −4) or denounce him and ask to be sent against him (oratory check: dignitas −2 if it works, −10 if not).
 - The arc ties war to culture: how Romanised you make the boy decides which man comes back.
+
+## Round 90: captatio, the hunt for legacies (Money)
+Rich, childless old Romans were courted for their wills (src/engine/captatio.ts). The hunt runs both ways across a life.
+- **Hunting a legacy** (ages 28–61, in Rome, 2.5% a month, at most once every 36 months):
+  - Join the hunt: gifts 3,000, dignitas −1.
+    - 6–24 months later the will is read.
+    - Your odds of being the heir: 35% + oratory and intrigue, −15% if a rival house hunts too.
+    - The legacy is 25% of your money, at least 40,000.
+    - If you lose, you get a token of 1,000.
+    - If you beat a rival house to it, they remember.
+  - Or disdain the chase: dignitas +2.
+- **Being hunted** (age 62 and over), when the hunters come to your door. You can:
+  - take their gifts (3% of your money, dignitas −2);
+  - play them against each other (intrigue check: double gifts and stress −4, or dignitas −4);
+  - drive them off (dignitas +2, stress −3).
