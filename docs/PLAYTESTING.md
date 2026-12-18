@@ -1943,3 +1943,11 @@ The Estates panel lists what you owe, to whom, and when it falls due.
 - Actions you have never seen before get a small "new" tag. The seen list is kept in the browser, not the save, and the first life shows no tags. When you win an office or a command, its actions stand out.
 - Screenshot: docs/actions-folded.png.
 - Full suite at 4fef477: 198/199. The one failure was the Trajan succession test timing out under load (now given 30s). The sim test passed.
+
+## Round 80: memoirs
+- A new action from age 55, once per life, costing 2 actions: **Write Your Memoirs**. The ways to tell it:
+  - **the plain truth:** learning check; house prestige +8 when you die, or +2 if few read it;
+  - **a tale of glory:** prestige +5; if rival houses exist, 50% they publish an answer now (dignitas −5, prestige +2);
+  - **a defence of your name** (only if it was stained by exile, the nota or condemnation): prestige +3, and your heir begins with dignitas +15;
+  - **the Res Gestae on bronze** (the Princeps only): Senate's favour +8, which counts toward deification; prestige +6.
+- The memoir is read at the funeral: the prestige is added and a line goes into the house history.

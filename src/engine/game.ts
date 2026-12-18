@@ -30,6 +30,7 @@ import './census';
 import './legates';
 import './boyhood';
 import './letters';
+import './memoirs';
 import './civilwar';
 import './histwars';
 import './soldier';

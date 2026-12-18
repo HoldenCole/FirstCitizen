@@ -313,6 +313,12 @@ export function playerDies(s: GameState, cause: string): void {
   log(s, `${fullName(pc)} dies ${cause}, aged ${a}.`, 'bad');
   s.player.gloryTotal += pc.dignitas;
   s.player.houseHistory.push(`${yearLabel(s.year)}: death of ${fullName(pc)}, ${highestTitle(s, pc)}, aged ${a}.`);
+  // his memoirs are read at the funeral (engine/memoirs.ts); the Senate's favour from a Res Gestae counts below
+  if (s.flags.memoirPrestige) {
+    s.families[s.playerFamilyId].prestige += s.flags.memoirPrestige;
+    s.player.houseHistory.push(`${yearLabel(s.year)}: ${fullName(pc)} left ${s.sflags.memoirKind ?? 'his memoirs'} (house prestige +${s.flags.memoirPrestige}).`);
+    delete s.flags.memoirPrestige; delete s.sflags.memoirKind;
+  }
   s.families[s.playerFamilyId].prestige += Math.round(pc.dignitas / 40);
   // a Princeps is judged by the Senate he leaves behind: a god, or a name chiselled from every stone
   if (s.era === 'principate' && s.princepsId === pc.id) {
@@ -363,6 +369,7 @@ export function playerDies(s: GameState, cause: string): void {
   if (age(s, heir) < TOGA_AGE) beginWardship(s);
   s.player.stress = 20;
   s.player.influence = Math.round(s.player.influence * 0.4);
+  if (s.flags.memoirHeirDig) { heir.dignitas += s.flags.memoirHeirDig; delete s.flags.memoirHeirDig; } // a father's name defended in his memoirs
   s.player.popularity = Math.round(s.player.popularity * 0.5 + 5);
   s.player.clients = Math.round(s.player.clients * 0.7);
   for (const f of ['optimates', 'moderates', 'populares'] as const) s.player.standing[f] = Math.round(s.player.standing[f] * 0.5);
