@@ -2916,3 +2916,15 @@ If you owe a great man (an open gratia bond) and there is a senator who hates yo
 - **Refuse:** the bond breaks in bad faith; dignitas +3.
 
 The scene is self-contained, because the trial engine has no third-party defence role. Tests: tests/defendEnemy.test.ts.
+
+## Round 165: the masks of the ancestors (Family, Great man, Endgame)
+Your first curule office brings the wax-modeller, and you choose the label (titulus) under your mask:
+- **Plain:** dignitas +1.
+- **A forged descent from a king of Alba Longa:** −5,000, dignitas +6. Each month after, an enemy (`enemyOf`) has a 0.4% chance of exposing it in the Senate. You can answer from the annals (a learning check: dignitas +2, or −8) or quietly repaint the label (dignitas −4).
+- **For a new man, Marius's boast "My scars are my ancestors":** popularity +4, Optimates −2.
+
+Under a Caesar, a house with masks may hold a grand funeral where the mask of an ancestor who died fighting the first Caesar must be carried or left out, as at Junia's funeral in AD 22:
+- **Carry it:** popularity +3, dignitas +3, Caesar's opinion −15.
+- **Leave it:** Caesar's opinion +3, popularity +1, because everyone sees which mask is missing.
+
+Tests: tests/imagines.test.ts.
