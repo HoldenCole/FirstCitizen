@@ -2563,3 +2563,41 @@ Between 18 and 25, with no office, envoys of a province may ask you to prosecute
 
 From 33 on, the accused's grown son, now a senator, may confront you. Offer him friendship (50%: sworn friends; otherwise −5), ask pardon in public (dignitas −4; his opinion +20, his house +10), or let him keep his list (his opinion −15, and his house remembers). Tests: tests/youthCase.test.ts.
 
+## Consultant review 10 and fixes (after Round 140)
+Scores: Childhood 6.5, Month 6.4, Elections 6.8, Senate 6.5, Courts 6.7, Family 6.8, Rivals 6.6, War 6.8, Money 6.5, Religion 6.6, History 7.5, Endgame 7.0, Presentation 6.0, Great man 6.5.
+
+Fixed:
+- **Temple:**
+  - The bids could freeze the game when every option was blocked. There is now a "put off the contract" option, and the vow needs the price of the cheapest builder too.
+  - Unpaid trouble (a lost lawsuit, or letting the site stand) now makes a plainer temple, and an unappeased cracked column costs pietas −3.
+  - At the dedication you can now let go of the post. The rite is spoiled and redone a year later (dignitas −5). The false news names your son only if you have one.
+  - The six gods are now ones who had no such temple yet, or were vowed a second (Venus Victrix, the Fortune of This Day, Hercules the Victor, the Lares of the Sea, Jupiter Stator, Diana of the Crossroads).
+  - A second temple no longer overwrites the first one's birthday.
+- **Friend of Caesar:**
+  - Condemnation (a failed plea) now confiscates about three quarters of the estate, as the letter warns.
+  - Withdrawing to your villa leaves a 25% chance that an informer comes anyway.
+  - These make the honourable death a real choice.
+  - Only a grown heir can be sent to the salutation.
+  - A disgraced informer is exiled, not killed, and the hint shows Caesar's +3.
+  - Tips are rounded.
+  - The death text names your secretary only if you have one.
+  - A player who becomes Princeps stops being a "friend of Caesar".
+- **Secretary:**
+  - Promising freedom in your will is now real: he is freed at your death and publishes if loyal.
+  - A freedman is driven from the house, not sold to the mines.
+  - The death texts name the dead man instead of "your father".
+  - `sec_leak` checks that he is still there.
+- **Games:** the crowd's demand for mercy belongs to the munus, not the Ludi. Panthers come through a friend's connections in Africa, not "his province".
+- **Threads:** the sign after cheating a rite no longer says "you broke a vow"; the informer's odds read "up to"; a stalled temple says so.
+- **Murmurs:** the oath is to Caesar under the Principate; there is no forest in every war; "the mutiny smoulders" is removed; the mutiny pay hint gains "denarii".
+- **Wills:** a close friend's will is always a scene again. The two-year gate applies only to rich acquaintances.
+
+Review 10's next rounds:
+1. The triumph in three scenes.
+2. Taken by pirates.
+3. The adultery law.
+4. The Silanian decree.
+5. Your son's horoscope.
+
+UX: keyboard play, and clickable Threads.
+

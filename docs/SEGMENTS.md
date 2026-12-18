@@ -76,3 +76,12 @@ What keeps each segment at about 6:
 - **Great man:** fame never costs a friendship.
 
 Ranked rounds: Caesar's wife; your legate; polling day; the lustrum (censors and the nota); the vow on Tiber Island (a child's fever). Honourable mention: the boyhood oath. UX: reveal actions as your station opens them.
+
+## Consultant review 10 (after Round 140)
+Childhood 6.5, Month loop 6.4, Elections 6.8, Senate 6.5, Courts 6.7, Family 6.8, Rivals 6.6, War 6.8, Money 6.5, Religion 6.6, History 7.5, Endgame 7.0, Presentation 6.0, Great man 6.5. Presentation is lowest: emoji in place of art, no audio, dense text; keyboard play is missing. Next rounds:
+1. The triumph in three scenes.
+2. Taken by pirates.
+3. The Lex Julia on adultery.
+4. The Silanian decree.
+5. A son's horoscope.
+

@@ -6,9 +6,10 @@
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick } from './rng';
-import { addOpinion, addRelation, player, shortName } from './util';
-import { currentHeir, playerDies, killPerson } from './family';
-import { exilePlayer } from './courts';
+import { addOpinion, addRelation, age, player, shortName } from './util';
+import { currentHeir, playerDies } from './family';
+import { exileNpc, exilePlayer } from './courts';
+import { hasSecretary, sec } from './secretary';
 import { reigningPrinceps } from './court';
 import * as fx from './effects';
 
@@ -29,11 +30,21 @@ function delatorOf(s: GameState): Person | undefined {
 export const delatorChance = (s: GameState): number => clamp((40 - (caesar(s)?.opinion ?? 0)) / 1500, 0.005, 0.04);
 export const pleaChance = (s: GameState): number => clamp(0.25 + (caesar(s)?.opinion ?? 0) / 200 + fx.checkChance(s, 'oratory', 10) * 0.3, 0.1, 0.75);
 export const appealChance = (s: GameState): number => clamp(0.2 + (caesar(s)?.opinion ?? 0) / 100, 0.1, 0.9);
+const tip = (s: GameState) => Math.round(bribe(s) / 5 / 100) * 100;
 const bribe = (s: GameState) => Math.max(10_000, Math.round(Math.max(0, s.player.money) * 0.05));
+export const FORGOTTEN = 0.75;
+/** Condemned for maiestas: exile, and the treasury takes three quarters of what you own (exile's fine included). */
+function condemned(s: GameState): string {
+  const ex = exilePlayer(s, 10);
+  const more = Math.round(Math.max(0, s.player.money) * 0.6);
+  s.player.money -= more;
+  return fx.join(ex, `The treasury confiscates a further ${more.toLocaleString()} denarii, and a quarter of it goes to the informer.`);
+}
 const courtGift = (s: GameState) => Math.max(20_000, Math.round(Math.max(0, s.player.money) * 0.05));
 
 export function amicusMonthly(s: GameState): void {
   const pc = player(s);
+  if (s.princepsId === s.playerId && s.flags.amicus) drop(s); // you are Caesar now: you have no Caesar to befriend
   const pr = caesar(s);
   if (s.gameOver || !pr || pc.exiled || s.pending.some((e) => e.eventId.startsWith('ac_'))) return;
   // the old Caesar is dead: his friends are the first men the new one watches
@@ -68,10 +79,10 @@ const EV: Record<string, EventDef> = {
     valid: stillCaesar,
     options: [
       { label: 'Climb the hill and wait your turn.', hint: () => "Caesar's opinion +4; stress +2", effect: (s) => fx.join(op(s, 4), fx.stress(s, 2)) },
-      { label: 'Tip the freedman with the list.', hint: (s) => `−${(bribe(s) / 5).toLocaleString()} denarii; Caesar's opinion +8, dignitas −2`, blocked: (s) => (s.player.money < bribe(s) / 5 ? 'Not enough money' : null),
-        effect: (s) => fx.join(fx.money(s, -Math.round(bribe(s) / 5)), 'You are greeted by name, first after the consuls.', op(s, 8), fx.dignitas(s, -2)) },
-      { label: 'Send your son in your place.', hint: (s) => (currentHeir(s) ? "Caesar's opinion −2; your heir is seen at court (+5 dignitas)" : 'You have no grown son'),
-        blocked: (s) => { const h = currentHeir(s); return h && h.id !== s.playerId ? null : 'You have no son to send'; },
+      { label: 'Tip the freedman with the list.', hint: (s) => `−${tip(s).toLocaleString()} denarii; Caesar's opinion +8, dignitas −2`, blocked: (s) => (s.player.money < tip(s) ? 'Not enough money' : null),
+        effect: (s) => fx.join(fx.money(s, -tip(s)), 'You are greeted by name, first after the consuls.', op(s, 8), fx.dignitas(s, -2)) },
+      { label: 'Send your heir in your place.', hint: () => "Caesar's opinion −2; your heir is seen at court (his dignitas +5)",
+        blocked: (s) => { const h = currentHeir(s); return h && h.id !== s.playerId && age(s, h) >= 16 ? null : 'You have no grown heir to send'; },
         effect: (s) => { const h = currentHeir(s)!; h.dignitas += 5; return fx.join(`${shortName(h)} stands where you would have stood. His dignitas +5.`, op(s, -2)); } },
       { label: 'Stay in bed.', hint: () => "Caesar's opinion −6", effect: (s) => fx.join('The freedman with the list notes the empty place.', op(s, -6)) },
     ],
@@ -107,10 +118,10 @@ const EV: Record<string, EventDef> = {
           }
           return fx.join('The vote is put off. That is worse than an acquittal: the charge hangs over you, and over Caesar\'s table.', op(s, -20), fx.dignitas(s, -10));
         } },
-      { label: 'Appeal to Caesar as his friend.', hint: (s) => `${pct(appealChance(s))}: the informer is exiled; otherwise Caesar's opinion −15`,
+      { label: 'Appeal to Caesar as his friend.', hint: (s) => `${pct(appealChance(s))}: the informer is exiled and Caesar's opinion +3; otherwise Caesar's opinion −15`,
         effect: (s, c) => {
           const d = s.people[String(c.did)];
-          if (chance(s, appealChance(s))) { killPerson(s, d, ', exiled to an island for false accusation'); addRelation(s, d.familyId, -15); return fx.join(`Caesar has the slave questioned. By evening ${shortName(d)} is on his way to an island.`, op(s, 3)); }
+          if (chance(s, appealChance(s))) { exileNpc(s, d, 10); addRelation(s, d.familyId, -15); return fx.join(`Caesar has the slave questioned. By evening ${shortName(d)} is on his way to an island.`, op(s, 3)); }
           return fx.join('"The courts must take their course," he says, and does not meet your eye.', op(s, -15));
         } },
       { label: 'Buy the informer off.', hint: (s) => `−${bribe(s).toLocaleString()} denarii; Caesar's opinion −3 (he hears of it)`, blocked: (s) => (s.player.money < bribe(s) ? 'Not enough money' : null),
@@ -119,18 +130,20 @@ const EV: Record<string, EventDef> = {
   },
   ac_renuntiatio: {
     id: 'ac_renuntiatio', image: '📜', title: () => 'Renuntiatio Amicitiae',
-    text: (s, c) => `A letter comes from the Palatine, in ${prName(s, c)}'s own hand. He renounces your friendship. You are forbidden his house and his provinces.\n\nEveryone in Rome knows what follows such a letter: an informer, a trial before the Senate, and the confiscation of all you own. Some men plead. Some vanish to their villas and hope to be forgotten. Some open their veins in a warm bath before the verdict, because a dead man's will stands and his son keeps the estate.`,
+    text: (s, c) => `A letter comes from the Palatine, in ${prName(s, c)}'s own hand. He renounces your friendship. You are forbidden his house and his provinces.\n\nEveryone in Rome knows what follows such a letter: an informer, a trial before the Senate, and the confiscation of most of what you own. Some men plead. Some vanish to their villas and hope to be forgotten. Some open their veins in a warm bath before the verdict, because a dead man's will stands and his son keeps the estate.`,
     valid: (s, c) => stillCaesar(s, c) && isAmicus(s),
     options: [
-      { label: 'Go to his door and plead.', hint: (s) => `${pct(pleaChance(s))}: forgiven, but humbled (dignitas −10); otherwise condemned and exiled`,
+      { label: 'Go to his door and plead.', hint: (s) => `${pct(pleaChance(s))}: forgiven, but humbled (dignitas −10); otherwise condemned: exile, and the treasury takes three quarters of your estate`,
         effect: (s, c) => {
           const pr = s.people[String(c.pid)];
           if (chance(s, pleaChance(s))) { pr.opinion = Math.max(pr.opinion, 5); return fx.join(`You wait three days at the door. On the fourth he lets you in, and weeps, and calls you his friend again. Caesar's opinion → ${pr.opinion}.`, fx.dignitas(s, -10)); }
-          drop(s); return fx.join('The door stays shut. An informer is found within the week.', exilePlayer(s, 10));
+          drop(s); return condemned(s);
         } },
-      { label: 'Withdraw to your villa and be forgotten.', hint: (s) => `You are no longer his friend; influence −${Math.round(s.player.influence / 2)}, dignitas −15; he lets you be`,
+      { label: 'Withdraw to your villa and be forgotten.', hint: (s) => `You are no longer his friend; influence −${Math.round(s.player.influence / 2)}, dignitas −15; ${pct(FORGOTTEN)} he lets you be, otherwise an informer finds you anyway (condemned)`,
         effect: (s, c) => {
-          const pr = s.people[String(c.pid)]; drop(s); pr.opinion = Math.max(pr.opinion, -5);
+          const pr = s.people[String(c.pid)]; drop(s);
+          if (!chance(s, FORGOTTEN)) return fx.join('You leave Rome by night. It is not far enough: within the month an informer lays the charge.', condemned(s));
+          pr.opinion = Math.max(pr.opinion, -5);
           return fx.join('You leave Rome by night and write to no one.', fx.influence(s, -Math.round(s.player.influence / 2)), fx.dignitas(s, -15), fx.stress(s, -5));
         } },
       { label: 'Open your veins before the verdict.', hint: (s) => (currentHeir(s) ? 'You die; the estate passes whole to your heir, and Rome remembers how you died (house prestige +10)' : 'You die, with no heir to keep the estate'),
@@ -138,7 +151,7 @@ const EV: Record<string, EventDef> = {
           drop(s);
           s.families[s.playerFamilyId].prestige += 10;
           s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(player(s))} died by his own hand when Caesar renounced his friendship, and saved his house.`);
-          playerDies(s, 'by his own hand, in a warm bath, dictating to his secretary to the end');
+          playerDies(s, `by his own hand, in a warm bath, ${hasSecretary(s) ? `dictating to ${sec(s)} to the end` : 'talking with his friends to the end'}`);
           return 'He speaks of the soul with his friends while the water clouds. The will stands. (House prestige +10)';
         } },
     ],
