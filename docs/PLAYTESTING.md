@@ -2024,3 +2024,17 @@ Vows are now debts (src/engine/vows.ts). The child's-fever vow no longer charges
   - Defy it: stress +10, popularity −3, and the child who was spared loses health −30.
 - `oweVow(s, sum, god, forId)` is the hook for future vows (battle vows already run through the temple vow in religionState).
 - Timing uses months played, not dates. Asked vows are marked 1e9 rather than Infinity, because JSON saves have no Infinity; the test round-trips the save to check.
+
+## Round 87: witnesses named in the verdict (Courts)
+- **Buy his silence:** a new option when a man you wronged offers to testify.
+  - Price: 60% of the amends price, plus bribery exposure +6.
+  - 25% he keeps the purse and tells the court who sent it (−8%).
+- **Witnesses are recorded:** the trial now keeps a list (`trial.voices`) of every named man who will speak:
+  - the man you let testify against you;
+  - the man whose discrediting failed;
+  - the bribed man who talked;
+  - the friend who sat on your benches.
+- **The verdict names them:** "X spoke against you, for nothing" / "Y sat on your benches in grey to the end".
+  - Houses that spoke against you −10; houses that stood by you +10.
+  - A friend who stood by you in defeat gains opinion +10 ("He stood by you in your ruin").
+- `resolveTrial` is now a thin wrapper around `resolveTrialInner`, so every verdict path gets the line.

@@ -52,6 +52,14 @@ it('a man you wronged comes forward to testify against you', async () => {
   for (let seed = 0; seed < 300 && ev?.eventId !== 'trial_grudge'; seed++) { delete t.eve; s.pending = []; courtsEveMonthly(s); ev = s.pending[0]; }
   expect(ev?.eventId).toBe('trial_grudge');
   expect(ev?.ctx.pid).toBe(p.id);
-  resolveEvent(s, 2);
+  resolveEvent(s, 3);
   expect(t.edge).toBeCloseTo(-0.05);
+  expect(t.voices).toEqual([{ id: p.id, side: 'against' }]);
+  const { resolveTrial } = await import('../src/engine/courts');
+  const { shortName } = await import('../src/engine/util');
+  const fam = s.families[p.familyId];
+  const rel = fam?.relation ?? 0;
+  const r = resolveTrial(s, 'self');
+  expect(r.text).toContain(`${shortName(p)} spoke against you`);
+  if (fam && !fam.isPlayer) expect(fam.relation).toBeLessThan(rel);
 });

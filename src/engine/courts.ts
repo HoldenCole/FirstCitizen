@@ -167,6 +167,25 @@ export function exilePlayer(s: GameState, years: number): string {
 }
 
 export function resolveTrial(s: GameState, approach: 'self' | 'advocate' | 'bribe', extra = 0): { won: boolean; text: string } {
+  const voices = s.player.trial?.voices ?? [];
+  const r = resolveTrialInner(s, approach, extra);
+  return voices.length ? { won: r.won, text: `${r.text} ${voiceLine(s, voices, r.won)}` } : r;
+}
+
+/** The men who spoke at the trial are named in the verdict, and their houses remember which side they took. */
+function voiceLine(s: GameState, voices: { id: string; side: 'for' | 'against' }[], won: boolean): string {
+  const name = (side: 'for' | 'against') => voices.filter((v) => v.side === side).map((v) => s.people[v.id]).filter((p): p is Person => !!p?.alive);
+  const against = name('against');
+  const forYou = name('for');
+  for (const p of against) addRelation(s, p.familyId, -10);
+  for (const p of forYou) { addRelation(s, p.familyId, 10); if (!won) addOpinion(p, 10, 'He stood by you in your ruin'); }
+  const parts: string[] = [];
+  if (against.length) parts.push(`${against.map(shortName).join(' and ')} spoke against you${won ? ', for nothing' : ''} (${against.length > 1 ? 'their houses' : 'his house'} −10).`);
+  if (forYou.length) parts.push(`${forYou.map(shortName).join(' and ')} sat on your benches in grey${won ? '' : ' to the end'} (${forYou.length > 1 ? 'their houses' : 'his house'} +10${won ? '' : '; his opinion +10'}).`);
+  return parts.join(' ');
+}
+
+function resolveTrialInner(s: GameState, approach: 'self' | 'advocate' | 'bribe', extra = 0): { won: boolean; text: string } {
   const t = s.player.trial!;
   const p = trialChance(s, approach, extra);
   if (approach === 'advocate' && !t.advocate) s.player.money -= advocateCost(s);
