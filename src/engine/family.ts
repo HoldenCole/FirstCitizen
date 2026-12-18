@@ -311,6 +311,12 @@ export function playerDies(s: GameState, cause: string): void {
   s.player.gloryTotal += pc.dignitas;
   s.player.houseHistory.push(`${yearLabel(s.year)}: death of ${fullName(pc)}, ${highestTitle(s, pc)}, aged ${a}.`);
   s.families[s.playerFamilyId].prestige += Math.round(pc.dignitas / 40);
+  // a Princeps is judged by the Senate he leaves behind: a god, or a name chiselled from every stone
+  if (s.era === 'principate' && s.princepsId === pc.id) {
+    const favour = s.flags.senateFavour ?? 40;
+    if (favour >= 55) { s.families[s.playerFamilyId].prestige += 20; s.player.houseHistory.push(`${yearLabel(s.year)}: the Senate declared ${fullName(pc)} a god, Divus.`); log(s, `The Senate votes ${fullName(pc)} among the gods. A witness swears he saw his spirit rise from the pyre.`, 'good'); }
+    else if (favour <= 20) { s.families[s.playerFamilyId].prestige -= 15; s.player.houseHistory.push(`${yearLabel(s.year)}: the Senate condemned the memory of ${fullName(pc)}.`); log(s, `The Senate condemns the memory of ${fullName(pc)}. His statues are thrown down and his name chiselled from the stones.`, 'bad'); }
+  }
   if (pc.spouseId) {
     const sp = s.people[pc.spouseId];
     if (sp) sp.spouseId = undefined;

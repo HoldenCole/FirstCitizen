@@ -21,7 +21,7 @@ How the cycle works:
 | 9 | Money | 4.2 | 5.5 | R47: household style, loans, ventures, estates, market |
 | 10 | Religion and festivals | 5.0 | 5.0 | |
 | 11 | History and story arcs | 7.7 | 7.7 | |
-| 12 | Endgame (Princeps, late life) | 4.2 | 4.6 | R48: a Princeps is spared private troubles |
+| 12 | Endgame (Princeps, late life) | 4.2 | 5.3 | R48: a Princeps is spared private troubles; R50: the court as people, deification or damnatio |
 | 13 | Presentation | 7.0 | 7.0 | |
 | 14 | The great man's rise (talent, fame, its price) | — | 5.5 | R48: the prodigy's path; R49: the boni, recall, the pact, long civil wars |
 

@@ -1558,3 +1558,41 @@ docs/SEGMENTS.md is the living scorecard from now on.
 - **Guide:** a new Greatness section.
 
 **Checks:** tests/greatness.test.ts (4 tests) plus the province and prodigy tests: 13/13. Typecheck clean.
+
+## Round 50: the Princeps' court as people
+
+The consultant scored the endgame 3.5: "being Princeps is the fantasy, and right now it's a quiet screen." A Princeps now has a court (engine/courtiers.ts) of five figures, each with a power meter (0–100) and a rival at court:
+- your freedman secretary, a named Narcissus or Pallas
+- the Praetorian prefect
+- your wife
+- your heir
+- the Voice of the Senate, the most dignified senior senator
+
+Rivals at court:
+- the freedman and the Stoic resent each other
+- the prefect resents the freedman
+- your wife and your heir resent each other (stepmother politics)
+
+**Petitions (20% a month).** Each courtier has two concrete asks:
+- sell a governorship (+50k, Senate −4)
+- a donative for the Guard
+- a consulship for your wife's brother
+- a frontier command for your heir (auctoritas for the succession)
+- let the Senate try its own members
+
+You can grant (power +15, the rival's −10, opinions move), refuse, or refer it to the Senate.
+
+**Moves at 80 power:**
+- The freedman sells Rome: take his money, or strangle him and seize his fortune.
+- The prefect holds the keys: make him your partner (the existing guard-coup risk), or split his command.
+- Your wife and the mushrooms: send her away, set your heir aside, or trust your taster (30% poison).
+- Your heir is impatient: make him your colleague (+30 auctoritas), or humiliate him.
+- The Stoic speaks of liberty: a second consulship, or the order to open his veins.
+
+**The verdict.** At a Princeps' death the Senate's favour decides it:
+- 55 or more: deified (prestige +20).
+- 20 or less: memory condemned (prestige −15).
+
+The new Court card shows the meters and what the verdict would be today.
+
+**Checks:** tests/courtiers.test.ts (3 tests). Typecheck clean.

@@ -10,6 +10,7 @@ import './battle';
 import './warCommand';
 import './fortune';
 import './greatness';
+import './courtiers';
 import './civilwar';
 import './histwars';
 import './soldier';

@@ -24,6 +24,7 @@ import { npcYearly } from './npc';
 import { checkEra } from './era';
 import { expectationsYearly, feudMonthly } from './houses';
 import { courtMonthly } from './court';
+import { courtiersMonthly } from './courtiers';
 import { quaestorLots } from './offices';
 import { checkAchievements } from './achievements';
 import { provincesMonthly, provincesYearly } from './provinces';
@@ -344,6 +345,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   // —— Era checks (crisis, civil war, principate) ——
   feudMonthly(s);
   courtMonthly(s);
+  courtiersMonthly(s);
   checkAchievements(s);
   leadershipMonthly(s);
   checkEra(s);
