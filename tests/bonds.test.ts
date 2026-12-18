@@ -102,3 +102,12 @@ it('breaking a sworn bond is perjury before Fides', () => {
   expect(txt).toContain('Fides');
   expect(rel(s).pietas).toBeLessThan(pi);
 });
+
+it('senators bound to you follow your vote in the House', async () => {
+  const { projectedVotes } = await import('../src/engine/senate');
+  const { s, a } = setup();
+  const m = { id: 'mx', kind: 'law', title: 'T', proposerId: s.playerId, support: { optimates: 0.4, moderates: 0.4, populares: 0.4 }, route: 'senate', debateRound: 0, playerSpoke: false, playerLobbied: 0 } as any;
+  const before = projectedVotes(s, m, 'for')[0];
+  a.senator = true; a.opinion = 30; addBond(s, 'amicitia', a.id, 'x');
+  expect(projectedVotes(s, m, 'for')[0]).toBeGreaterThan(before);
+});

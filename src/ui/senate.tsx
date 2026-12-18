@@ -1,4 +1,4 @@
-import { bonded, pledgeOf } from '../engine/bonds';
+import { bonded, boundSenators, pledgeOf } from '../engine/bonds';
 import { useState } from 'preact/hooks';
 import { Who } from './character';
 import type { Faction, GameState } from '../engine/types';
@@ -262,6 +262,7 @@ function MotionSupport({ s }: { s: GameState }) {
           {playerLeads(s) && <tr><td>Your bloc</td><td class="small">{factionName(s, playerLeads(s)!)} (you lead)</td><td class="small">{m.playerStance || m.proposerId === s.playerId ? `~${whipVotes(s)} follow your lead (counted above)` : `~${whipVotes(s)} will follow your vote`}</td></tr>}
           {kinSenators(s).length > 0 && <tr><td>Your kinsmen</td><td class="small">{kinSenators(s).length} senators by marriage</td><td class="small">{m.playerStance || m.proposerId === s.playerId ? 'vote with you (counted above)' : 'will vote as you vote'}</td></tr>}
           {debtorSenators(s) > 0 && <tr><td>Your debtors</td><td class="small">{debtorSenators(s)} senators</td><td class="small">{m.playerStance || m.proposerId === s.playerId ? `vote ${m.playerStance ?? 'for'} with you (counted above)` : 'will vote as you vote'}</td></tr>}
+          {boundSenators(s).length > 0 && <tr><td>Bound to you</td><td class="small" title={boundSenators(s).map(shortName).join(', ')}>{boundSenators(s).length} sworn friends and men who owe you</td><td class="small">{m.playerStance || m.proposerId === s.playerId ? `vote ${m.playerStance ?? 'for'} with you (counted above)` : 'will vote as you vote'}</td></tr>}
           {m.lawId && <tr><td>The People</td><td class="small">{stanceWord(motionPlebs(m))}</td><td class="small">must also approve in the assembly</td></tr>}
         </tbody>
       </table>
