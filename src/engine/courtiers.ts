@@ -66,8 +66,10 @@ export function courtiersMonthly(s: GameState): void {
       s.pending.push({ eventId: 'ct_consilium', ctx: { issue: x.id } }); return;
     }
   }
-  if (chance(s, 0.2)) {
-    const r = pick(s, roles);
+  // a petition sets one courtier against another: both must be at court (no petition from the heir with no wife to lose by it)
+  const paired = roles.filter((r) => roles.includes(RIVAL_OF[r]));
+  if (paired.length && chance(s, 0.2)) {
+    const r = pick(s, paired);
     s.pending.push({ eventId: 'ct_petition', ctx: { role: r, kind: pick(s, PETITIONS[r]).id } });
   }
 }

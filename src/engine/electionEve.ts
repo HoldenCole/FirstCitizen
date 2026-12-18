@@ -30,7 +30,7 @@ const GREET = 2;
 const TRIBES = ['tribe Romilia', 'tribe Pollia', 'tribe Galeria', 'tribe Fabia', 'tribe Cornelia', 'tribe Aemilia', 'tribe Voltinia'];
 /** The prerogative century's vote moves the rest: applied once, when polling day is resolved. */
 const omen = (s: GameState) => (s.flags.omenYear === s.year ? 0 : s.flags.prerogFor ? OMEN : -OMEN);
-const applyOmen = (s: GameState) => { if (s.flags.omenYear !== s.year) { s.player.candidacy!.effort += omen(s); s.flags.omenYear = s.year; } };
+const applyOmen = (s: GameState) => { if (s.flags.omenYear !== s.year) { s.player.candidacy!.effort = Math.max(0, s.player.candidacy!.effort + omen(s)); s.flags.omenYear = s.year; } };
 const withDay = (s: GameState, d: number) => chanceIf(s, (c) => { const x = omen(s) + d; c.effort += x; return () => { c.effort -= x; }; });
 const liveRival = (s: GameState) => { const r = s.player.candidacy?.rival; return r && !r.withdrawn && s.people[r.id]?.alive ? r : undefined; };
 
@@ -38,6 +38,8 @@ export function electionEveMonthly(s: GameState): void {
   const c = s.player.candidacy;
   if (!c || c.year !== s.year || s.month !== ELECTION_MONTH - 1 || !s.player.inRome || s.flags.eveYear === s.year) return;
   s.flags.eveYear = s.year;
+  // from AD 14 the Senate chooses the magistrates (Tacitus, Annals 1.15): no tribes, no Campus, no prerogative century
+  if (senateChooses(s)) { s.pending.push({ eventId: 'senate_eve', ctx: {} }); return; }
   s.pending.push({ eventId: 'election_eve', ctx: {} });
   s.flags.prerogFor = chance(s, winChance(s, c.office)) ? 1 : 0; // the lot for the prerogative century, drawn now and shown on the day
   s.pending.push({ eventId: 'polling_day', ctx: {} });
@@ -50,8 +52,34 @@ export const CHALLENGE = 4;
 export const STUFF = 3;
 export const STUFF_CAUGHT = 0.3;
 const challengeOdds = (s: GameState) => fx.checkChance(s, 'oratory', 8);
+export const senateChooses = (s: GameState) => s.era === 'principate' && s.year >= 14;
+/** The Senate's eve: a night at the consulars' doors, or a dinner and a gift for each of them. */
+export const CALLS_INFLUENCE = 8;
+export const GIFTS = 10_000;
+export const GIFTS_EXPOSURE = 6;
+const withGifts = (s: GameState) => chanceIf(s, (c) => { c.spent += GIFTS; return () => { c.spent -= GIFTS; }; });
 
 const EV: Record<string, EventDef> = {
+  // Under the emperors the consuls read out the candidates and the fathers voted; from Trajan's time by secret ballot
+  // (Pliny, Letters 3.20, 4.25). Candidates still went round the houses of the consulars, and the Senate asked Trajan
+  // to curb their dinners and presents (Letters 6.19).
+  senate_eve: {
+    id: 'senate_eve', image: '🌙', title: () => 'The Night Before the Senate Votes',
+    valid: (s) => !!s.player.candidacy && s.player.candidacy.year === s.year,
+    text: (s) => {
+      const c = s.player.candidacy!;
+      return `Tomorrow the consuls read out the names of the candidates for the ${OFFICES[c.office].name.toLowerCase()}, and the fathers in the Curia choose. There is no crowd on the Campus to win now, only six hundred men who know you, and remember what you said about them. Your friends say your chance stands at ${pct(winChance(s, c.office))}.`;
+    },
+    options: [
+      { label: 'Sleep. You have done what you can.', hint: (s) => `Stress +2; your chance stays at ${pct(winChance(s, s.player.candidacy!.office))}`, effect: (s) => fx.join('You sleep badly, and rise before dawn', fx.stress(s, 2)) },
+      { label: 'Spend the night going round the consulars\' doors.', hint: (s) => `Influence −${CALLS_INFLUENCE}; stress +4; your chance becomes ${pct(withWalk(s))}`,
+        blocked: (s) => (s.player.influence < CALLS_INFLUENCE ? `You need ${CALLS_INFLUENCE} influence.` : null),
+        effect: (s) => { s.player.candidacy!.effort += WALK; return fx.join('Door after door, lamp after lamp: old men in their night-tunics hear you out and promise nothing', fx.influence(s, -CALLS_INFLUENCE), fx.stress(s, 4)); } },
+      { label: 'Send a dinner and a present to each of the consulars.', hint: (s) => `−${GIFTS.toLocaleString()} denarii; your chance becomes ${pct(withGifts(s))}; your exposure to a bribery charge grows (+${GIFTS_EXPOSURE})`,
+        blocked: (s) => (s.player.money < GIFTS ? `You need ${GIFTS.toLocaleString()} denarii.` : null),
+        effect: (s) => { s.player.candidacy!.spent += GIFTS; s.player.bribeRisk += GIFTS_EXPOSURE; return fx.join('Silver cups and Falernian go out from your house to every consular on the Palatine and the Esquiline', fx.money(s, -GIFTS), `bribery exposure +${GIFTS_EXPOSURE}`); } },
+    ],
+  },
   // Each candidate could post his own guards (custodes) at the baskets where the tablets were dropped (Varro, On Farming 3.5.18);
   // a basket found stuffed with tablets in one hand was a scandal, and a candidate who sat out the count at the Villa Publica
   // heard of it first.

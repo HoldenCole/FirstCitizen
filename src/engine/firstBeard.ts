@@ -6,7 +6,7 @@ import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance } from './rng';
 import * as fx from './effects';
-import { addOpinion, age, shortName } from './util';
+import { addOpinion, age, hasWife, shortName } from './util';
 
 export const FEAST = 1500;
 export const GOLD = 6000;
@@ -31,7 +31,7 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => `${shortName(son(s, c))} has worn a young man's beard for a year or two now, soft and uneven, and the barber says it is time. The first shaving is a day for the house: the hair is gathered up and given to a god, and after that he is a man in his face as well as in his toga. He asks you, a little too casually, what you mean to do for it.`,
     options: [
       { label: 'Keep it in the house: the Lares, a cake, the family at dinner.', hint: (s, c) => `Stress −3; ${shortName(son(s, c))}'s opinion +3`,
-        effect: (s, c) => fx.join('The clippings go into a little box before the household gods, and your wife cries, and the slaves get wine.', fx.stress(s, -3), fond(s, c, 3)) },
+        effect: (s, c) => fx.join(`The clippings go into a little box before the household gods, and ${hasWife(s) ? 'your wife cries' : 'his old nurse cries'}, and the slaves get wine.`, fx.stress(s, -3), fond(s, c, 3)) },
       { label: `A feast for the clients and the friends of the house (${FEAST}).`, hint: (s, c) => `−${FEAST}; clients +3, ${shortName(son(s, c))}'s opinion +8`,
         blocked: (s) => (s.player.money < FEAST ? `You need ${FEAST} denarii.` : null),
         effect: (s, c) => fx.join(`Half the Forum comes to dinner and drinks to ${shortName(son(s, c))}'s smooth chin. He is introduced to every man who might one day be useful.`, fx.money(s, -FEAST), fx.clients(s, 3), fond(s, c, 8)) },

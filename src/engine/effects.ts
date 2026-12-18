@@ -15,8 +15,7 @@ export function money(s: GameState, d: number): string {
 export function popularity(s: GameState, d: number): string {
   const before = s.player.popularity;
   s.player.popularity = clamp(s.player.popularity + d, 0, 100);
-  const real = Math.round(s.player.popularity - before);
-  return `${sgn(real)} Popularity`;
+  return delta(Math.round(s.player.popularity - before), d, 'Popularity');
 }
 /** "+3 Dignitas", reporting the change that really happened (a value at its limit does not move). */
 function delta(real: number, asked: number, name: string): string {
@@ -36,7 +35,7 @@ export function influence(s: GameState, d: number): string {
   const cap = Math.max(before, influenceCap(s));
   s.player.influence = clamp(s.player.influence + d, 0, d > 0 ? cap : Infinity);
   const real = Math.round(s.player.influence - before);
-  if (d > 0 && real === 0) return `Influence is at its limit for your rank (${cap}: it rises with office and dignitas)`;
+  if (d > 0 && real === 0) return `Influence is at its limit for your rank (${Math.round(cap)}: it rises with office and dignitas)`;
   return delta(real, d, 'Influence');
 }
 export function stress(s: GameState, d: number): string {
@@ -101,7 +100,8 @@ export function join(...parts: string[]): string {
   let out = '';
   for (const p of parts.filter(Boolean)) {
     if (!out) out = p;
-    else if (/[.!?…)]$/.test(out) || p.startsWith('(')) out += ' ' + p;
+    else if (/[.!?…]$/.test(out)) out += ' ' + p.charAt(0).toUpperCase() + p.slice(1); // a new sentence starts with a capital
+    else if (/\)$/.test(out) || p.startsWith('(')) out += ' ' + p;
     else if (/^[A-Z‘“]/.test(p)) out += '. ' + p;
     else out += ', ' + p;
   }

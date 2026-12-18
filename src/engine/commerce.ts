@@ -319,7 +319,8 @@ export function practiseCalling(s: GameState): string {
     publicanus: ['You attend the company\'s meetings and make sure the collectors in the province are collecting.', 'The company\'s dividend comes in, and you have a word with the auditors.', 'You buy more shares in the company while the price is low.'],
   };
   const flavour = (id: string) => vary(s, lines[id] ?? [''], s.stats.monthsPlayed);
-  const rose = after > before ? ` You are now a ${c.ranks[after].toLowerCase()}.` : '';
+  const rankName = c.ranks[after].charAt(0).toLowerCase() + c.ranks[after].slice(1);
+  const rose = after > before ? ` You are now ${/^(a|an|the) /.test(rankName) ? rankName : aOrAn(rankName)}.` : '';
   const xpText = `+${gain.toFixed(0)} experience (${Math.floor(cl.xp)}${after < 4 ? `/${CALLING_XP[after + 1]} for the next rank` : ''})`;
   if (c.id === 'agricola') {
     let bonus = 0;

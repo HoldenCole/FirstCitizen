@@ -65,8 +65,8 @@ const EV: Record<string, EventDef> = {
     id: 'dream', image: '🌙', title: () => 'A Dream',
     text: (_s, c) => `${DREAMS[c.kind as Kind][Number(c.line) % 3]}\n\nIn the morning the dream-reader from the Circus comes, as he comes to every house that pays him. "It can be read two ways," he says, as they always do. "Either ${GOOD[c.kind as Kind]}, or ${BAD[c.kind as Kind]}."`,
     options: [
-      { label: 'Believe the good reading.', hint: (_s, c) => '−200 denarii (his fee, doubled); ' + (c.kind === 'election' ? `+${DREAM_VOTES} in the election` : c.kind === 'trial' ? `Trial odds +${Math.round(DREAM_EDGE * 100)}%` : `Legions' loyalty +${DREAM_LOYALTY}`) + '; stress −5',
-        effect: (s, c) => fx.join('You pay him double.', fx.money(s, -Math.min(200, Math.max(0, s.player.money))), believe(s, c.kind as Kind), fx.stress(s, -5)) },
+      { label: 'Believe the good reading.', blocked: (s) => (s.player.money < 200 ? 'Not enough money' : null), hint: (_s, c) => '−200 denarii (his fee, doubled); ' + (c.kind === 'election' ? `+${DREAM_VOTES} in the election` : c.kind === 'trial' ? `Trial odds +${Math.round(DREAM_EDGE * 100)}%` : `Legions' loyalty +${DREAM_LOYALTY}`) + '; stress −5',
+        effect: (s, c) => fx.join('You pay him double.', fx.money(s, -200), believe(s, c.kind as Kind), fx.stress(s, -5)) },
       { labelFn: (s) => (isChristian(s) ? 'Take it as a warning, and keep a vigil.' : 'Take it as a warning, and make offerings.'), label: 'Take it as a warning, and make offerings.', hint: () => '−500 denarii; pietas +3, stress −3', blocked: (s) => (s.player.money < 500 ? 'Not enough money' : null),
         effect: (s) => fx.join(fx.money(s, -500), isChristian(s) ? 'A night\'s vigil at a martyr\'s shrine, and alms for the poor at the door.' : 'A lamb at the altar of the household gods, and incense for good measure.', pietas(s, 3), fx.stress(s, -3)) },
       { label: 'Dreams are the stomach talking, as Epicurus says.', hint: () => 'Nothing; stress +3 (it stays with you all the same)', effect: (s) => fx.join('You send him away without his fee. All the same, you think of it at odd moments.', fx.stress(s, 3)) },

@@ -5,7 +5,7 @@
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick } from './rng';
-import { gentes, player, shortName, stat } from './util';
+import { gentes, hasWife, player, shortName, stat } from './util';
 import { rivals, headOf, remember } from './rivalState';
 import * as fx from './effects';
 
@@ -22,7 +22,7 @@ export function invectiveMonthly(s: GameState): void {
   const rs = rivals(s).filter((r) => headOf(s, s.families[r.famId])?.senator);
   if (!rs.length) return;
   s.flags.invectiveAt = s.stats.monthsPlayed;
-  s.pending.push({ eventId: 'rival_invective', ctx: { fam: pick(s, rs).famId, taunt: pick(s, TAUNTS) } });
+  s.pending.push({ eventId: 'rival_invective', ctx: { fam: pick(s, rs).famId, taunt: pick(s, TAUNTS.filter((x) => hasWife(s) || !x.includes('wife'))) } });
 }
 
 const EV: Record<string, EventDef> = {

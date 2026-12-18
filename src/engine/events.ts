@@ -1,6 +1,7 @@
 import { eligibility } from './elections';
 import { scenarioOf } from '../data/scenarios';
-import type { GameState, Person, StatKey } from './types';
+import type { Faction, GameState, Person, StatKey } from './types';
+import { eraFactionWords, factionName } from './factionNames';
 import { OFFICES } from '../data/offices';
 import { chance, clamp, pick, rand, randInt, weightedPick } from './rng';
 import { addBond, bonded } from './bonds';
@@ -261,8 +262,8 @@ export const EVENTS: Record<string, EventDef> = {
     }],
   },
   faction_leader: {
-    id: 'faction_leader', image: '🏛', title: (_s, c) => `Leader of the ${String(c.f).charAt(0).toUpperCase() + String(c.f).slice(1)}`,
-    text: (_s, c) => `The great men of the ${c.f} now come to your house before every debate to learn how you will vote. When you rise in the Senate, a third of the benches watch you, and follow.\n\nAs long as you keep their confidence (standing 60+), you lead the bloc: your vote swings theirs, your name carries weight at the polls, and influence flows to you.`,
+    id: 'faction_leader', image: '🏛', title: (s, c) => `Leader of the ${factionName(s, c.f as Faction)}`,
+    text: (s, c) => `The great men of the ${factionName(s, c.f as Faction)} now come to your house before every debate to learn how you will vote. When you rise in the Senate, a third of the benches watch you, and follow.\n\nAs long as you keep their confidence (standing 60+), you lead the bloc: your vote swings theirs, your name carries weight at the polls, and influence flows to you.`,
     options: [{ label: 'Lead them well.', effect: (s) => fx.join(fx.dignitas(s, 10), fx.influence(s, 10)) }],
   },
   favour_called: {
@@ -478,7 +479,7 @@ export const EVENTS: Record<string, EventDef> = {
     weight: (s) => (s.player.inRome && s.world.grain < 40 ? 4 : 0), cooldown: 8,
     text: () => 'Grain is scarce and prices have tripled. A crowd has smashed the stalls of the grain dealers near the Tiber and is marching on the Forum.',
     options: [
-      { label: 'Distribute grain from your own stores.', hint: (s) => `−${(2000 + rankOf(s, player(s)) * 1500).toLocaleString()} denarii; popularity +10, ${s.era === 'principate' ? 'Courtiers' : 'Populares'} +4`, effect: (s) => fx.join(fx.money(s, -(2000 + rankOf(s, player(s)) * 1500)), fx.popularity(s, 10), fx.standing(s, 'populares', 4)) },
+      { label: 'Distribute grain from your own stores.', blocked: (s) => (s.player.money < 2000 + rankOf(s, player(s)) * 1500 ? `You need ${(2000 + rankOf(s, player(s)) * 1500).toLocaleString()} denarii.` : null), hint: (s) => `−${(2000 + rankOf(s, player(s)) * 1500).toLocaleString()} denarii; popularity +10, ${s.era === 'principate' ? 'Courtiers' : 'Populares'} +4`, effect: (s) => fx.join(fx.money(s, -(2000 + rankOf(s, player(s)) * 1500)), fx.popularity(s, 10), fx.standing(s, 'populares', 4)) },
       { label: 'Speak to calm the crowd.', hint: (s) => `${odds(s, 'oratory', 9)}: the crowd disperses (popularity +6, dignitas +3); otherwise a stone hits you (health −10, popularity −2)`, effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 9)) ? `The crowd disperses, and remembers who spoke to them. ${fx.join(fx.popularity(s, 6), fx.dignitas(s, 3))}` : `A stone hits you in the head. ${fx.join(fx.health(s, -10), fx.popularity(s, -2))}` },
       { label: 'Stay indoors.', hint: () => 'Popularity −2', effect: (s) => fx.popularity(s, -2) },
     ],
@@ -546,11 +547,11 @@ export const EVENTS: Record<string, EventDef> = {
   mother_marriage: {
     id: 'mother_marriage', image: '👪', title: () => 'Your Mother Speaks',
     valid: (s) => !player(s).spouseId && !!(player(s).motherId && s.people[player(s).motherId!]?.alive),
-    weight: (s) => { const pc = player(s); const m = pc.motherId ? s.people[pc.motherId] : undefined; return m?.alive && !pc.spouseId && !pc.childrenIds.length && age(s, pc) >= 22 && age(s, pc) < 36 ? 3 : 0; }, cooldown: 18,
-    text: () => '"You are past twenty and still unmarried. Your father had two sons by your age. Who will carry the masks of this house when you are gone? Find a wife — a good family, a good dowry. Go to the Family page."',
+    weight: (s) => { const pc = player(s); const m = pc.motherId ? s.people[pc.motherId] : undefined; return m?.alive && !pc.spouseId && !pc.childrenIds.length && age(s, pc) >= 22 && age(s, pc) < 36 && (s.flags[`motherNag_${s.playerId}`] ?? 0) < 3 ? 3 : 0; }, cooldown: 18,
+    text: (s) => `"You are past twenty and still unmarried. Your father had two sons by your age. Who will ${houseHasMasks(s) ? 'carry the masks of this house' : 'keep the name of this house'} when you are gone? Find a wife — a good family, a good dowry. Go to the Family page."`,
     options: [
-      { label: '"Yes, mother."', hint: () => 'Stress +3', effect: (s) => fx.stress(s, 3) },
-      { label: '"I am married to the Republic."', hint: () => 'Stress +6', effect: (s) => fx.stress(s, 6) },
+      { label: '"Yes, mother."', hint: () => 'Stress +3', effect: (s) => { s.flags[`motherNag_${s.playerId}`] = (s.flags[`motherNag_${s.playerId}`] ?? 0) + 1; return fx.stress(s, 3); } },
+      { label: '"I am married to the Republic."', labelFn: (s) => (s.era !== 'principate' ? '"I am married to the Republic."' : '"I am married to my work."'), hint: () => 'Stress +6', effect: (s) => { s.flags[`motherNag_${s.playerId}`] = (s.flags[`motherNag_${s.playerId}`] ?? 0) + 1; return fx.stress(s, 6); } },
     ],
   },
   drink: {
@@ -853,7 +854,7 @@ export function resolveEvent(s: GameState, optionIndex: number): string {
   // the title as the player saw it, before the effect changes the state it reads (a promotion, a verdict)
   const title = ev.title(s, pe.ctx);
   s.pending.shift();
-  const out = fx.tidy(withCause(title, () => opt.effect(s, pe.ctx)));
+  const out = eraFactionWords(s, fx.tidy(withCause(title, () => opt.effect(s, pe.ctx))));
   log(s, `${title}: ${label} ${out ? '— ' + out : ''}`, 'event');
   return out;
 }

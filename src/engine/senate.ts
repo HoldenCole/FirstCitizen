@@ -17,10 +17,8 @@ import {
 } from './util';
 
 export const FACTIONS: Faction[] = ['optimates', 'moderates', 'populares'];
-export const FACTION_NAMES: Record<Faction, string> = { optimates: 'Optimates', moderates: 'Moderates', populares: 'Populares' };
-/** Under the emperors the old names fall out of use: the old senatorial houses against the emperor's men. */
-export const IMPERIAL_FACTION_NAMES: Record<Faction, string> = { optimates: 'Traditionalists', moderates: 'Moderates', populares: 'Courtiers' };
-export const factionName = (s: { era: string }, f: Faction): string => (s.era === 'principate' ? IMPERIAL_FACTION_NAMES : FACTION_NAMES)[f];
+import { FACTION_NAMES, IMPERIAL_FACTION_NAMES, factionName } from './factionNames';
+export { FACTION_NAMES, IMPERIAL_FACTION_NAMES, factionName };
 
 export function lawAvailable(s: GameState, id: string): { ok: boolean; why?: string } {
   const l = LAWS[id];
@@ -284,7 +282,10 @@ export function leadershipMonthly(s: GameState): void {
   if (f) s.player.influence += 2;
   if (f && f !== was) {
     s.sflags.leaderOf = f;
-    s.pending.push({ eventId: 'faction_leader', ctx: { f } });
+    // the scene plays the first time you take a bloc; later the lead changes hands with a line in the log
+    const key = `ledOnce_${f}`;
+    if (!s.flags[key]) { s.flags[key] = 1; s.pending.push({ eventId: 'faction_leader', ctx: { f } }); }
+    else log(s, `The ${factionName(s, f)} look to you again. Your vote swings theirs.`, 'good');
   } else if (!f && was) {
     delete s.sflags.leaderOf;
     log(s, `Another man now leads the ${factionName(s, was)}. Your word no longer moves the bloc.`, 'bad');

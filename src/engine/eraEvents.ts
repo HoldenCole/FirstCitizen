@@ -162,7 +162,7 @@ const ERA_EVENTS: Record<string, EventDef> = {
   imperial_succession: {
     id: 'imperial_succession', image: '👑', title: () => 'A New Princeps',
     text: (s, c) => `${shortName(s.people[String(c.pid)])} is now First Citizen. The courtiers are already rearranging themselves around him.`,
-    options: [{ label: 'Pay your respects.', effect: (s, c) => { addOpinion(s.people[String(c.pid)], 10); return ''; } }],
+    options: [{ label: 'Pay your respects.', hint: () => 'His opinion of you +10', effect: (s, c) => { const p = s.people[String(c.pid)]; addOpinion(p, 10); return `${shortName(p)}'s opinion of you +10`; } }],
   },
 };
 

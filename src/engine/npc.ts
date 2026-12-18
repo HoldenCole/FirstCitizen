@@ -29,7 +29,7 @@ export function npcYearly(s: GameState): void {
     // a great house holds a dozen grown men at most: the bigger it is, the fewer children (and the more go unwed)
     const crowd = men.length >= 12 ? 0.15 : men.length >= 8 ? 0.45 : men.length >= 5 ? 0.8 : 1;
     for (const m of men) {
-      if (!m.spouseId && age(s, m) >= 24 && chance(s, 0.25)) {
+      if (!m.spouseId && age(s, m) >= 24 && age(s, m) <= 60 && chance(s, 0.25)) {
         // a daughter of another house if one is of age, else a bride from outside the houses we follow
         const bride = brides.find((b) => b.familyId !== fam.id && !b.spouseId && b.alive);
         const w = bride ?? makePerson(s, { familyId: fam.id, gender: 'f', birthYear: s.year - randInt(s, 16, 24), nomen: femaleName(pick(s, gentesFor(s.year)).nomen) });
@@ -37,7 +37,7 @@ export function npcYearly(s: GameState): void {
         m.spouseId = w.id;
       }
       const w = m.spouseId ? s.people[m.spouseId] : undefined;
-      if (w?.alive && age(s, w) < 40 && chance(s, 0.22 * crowd)) {
+      if (w?.alive && age(s, w) < 40 && age(s, m) <= 65 && chance(s, 0.22 * crowd)) { // no fathers of ninety
         const male = chance(s, 0.5);
         let daughters = m.childrenIds.filter((id) => s.people[id]?.gender === 'f').length;
         // no two living women of a house share a name: a cousin's 'Maior' moves the new girl along

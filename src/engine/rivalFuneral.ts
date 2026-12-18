@@ -27,13 +27,16 @@ export function rivalFuneralMonthly(s: GameState): void {
 }
 
 const ctxOk = (s: GameState, c: Record<string, unknown>) => !!s.families[String(c.fam)] && !!s.people[String(c.heir)]?.alive;
+/** Lower-case a memory's first word only when it is a plain word, never a name ("Gaius Marius..." stays). */
+const lowerStart = (m: string): string => (/^(The|He|His|You|Your|A|An|In|At|On|When|They|It|We|Our|After|Before|For)\b/.test(m) ? m.charAt(0).toLowerCase() + m.slice(1) : m);
+
 const EV: Record<string, EventDef> = {
   rival_funeral: {
     id: 'rival_funeral', image: '⚱', title: (s, c) => `The Funeral of ${shortName(s.people[String(c.dead)])}`, valid: ctxOk,
     text: (s, c) => {
       const f = s.families[String(c.fam)]; const dead = s.people[String(c.dead)]; const heir = s.people[String(c.heir)];
       const mem = (s.rivals ?? []).find((r) => r.famId === f.id)?.memory.slice(-1)[0];
-      return `${shortName(dead)} is dead, and the ${gentes(f.nomen)} carry him to the Forum with the masks of his ancestors walking before him. You fought him for years${mem ? `: ${mem.replace(/^[^:]+: /, '').toLowerCase()}` : ''}. His son ${shortName(heir)} walks behind the bier in his father's mask, and looks for you in the crowd. What you do today, he will remember.`;
+      return `${shortName(dead)} is dead, and the ${gentes(f.nomen)} carry him to the Forum with the masks of his ancestors walking before him. You fought him for years${mem ? `: ${lowerStart(mem.replace(/^[^:]+: /, ''))}` : ''}. His son ${shortName(heir)} walks behind the bier in his father's mask, and looks for you in the crowd. What you do today, he will remember.`;
     },
     options: [
       { label: 'Mount the Rostra and praise the man you fought.', hint: (s) => `Oratory check ${pct(praiseOdds(s))}: their relation +25, the heir's opinion +20, dignitas +3; if it rings false, relation −5`,

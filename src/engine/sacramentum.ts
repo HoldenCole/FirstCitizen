@@ -26,9 +26,9 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'In the name of the Senate and People, as the old form says.', hint: () => 'Loyalty +3; the optimates +3',
         effect: (s) => fx.join('They swear to the Senate and the Roman People and to the consul who leads them in the People\'s name. The old men in the Curia will hear of it, and approve.', loy(s, 3), fx.standing(s, 'optimates', 3)) },
-      { label: 'In your name: to follow you, wherever you lead.', hint: () => 'Loyalty +12; the optimates −6, dignitas −2: the Senate sees a Sulla in the making',
+      { label: 'In your name: to follow you, wherever you lead.', hint: (s) => `Loyalty +12; the optimates −6, dignitas −2: the Senate sees ${s.year >= -88 ? 'a Sulla' : 'a king'} in the making`,
         blocked: (s) => (!personal(s) ? 'Before Marius, no Roman army swears to a man.' : null), hidden: (s) => !personal(s),
-        effect: (s) => fx.join('They swear by your name, and roar it after the oath. Somewhere in the ranks a centurion who was with Sulla is grinning.', loy(s, 12), fx.standing(s, 'optimates', -6), fx.dignitas(s, -2)) },
+        effect: (s) => fx.join(`They swear by your name, and roar it after the oath. Somewhere in the ranks a centurion who was with ${s.year >= -88 ? 'Sulla' : 'Marius in Africa'} is grinning.`, loy(s, 12), fx.standing(s, 'optimates', -6), fx.dignitas(s, -2)) },
       { label: 'Let them swear among themselves too, by centuries, as their grandfathers did.', hint: () => 'Loyalty +6: men keep faith with the comrades they swore to',
         effect: (s) => fx.join('After the formal oath each century swears its own: not to run, not to break ranks from fear, to stand by one another. It takes all afternoon, and it is worth it.', loy(s, 6)) },
     ],

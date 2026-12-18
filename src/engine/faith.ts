@@ -28,6 +28,7 @@ const imperial = (s: GameState) => s.era === 'principate' && s.year >= 40;
 
 /** how the Christians regard you */
 export function favour(s: GameState, d: number): string {
+  if (s.year < 33) return ''; // there are no Christians to care yet
   const r = rel(s);
   const before = r.favour ?? 0;
   r.favour = clamp(before + d, -100, 100);

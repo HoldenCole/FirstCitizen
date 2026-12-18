@@ -14,7 +14,7 @@ import { christianStatus } from './faithState';
 import { pietas, pax } from './religion';
 import { favour } from './faith';
 import { provState } from './provstate';
-import { PROVINCES } from '../data/world';
+import { PROVINCES, isRomanIn } from '../data/world';
 import { PHILOSOPHIES, isEmancipated, isPatrician, pactActive } from './decisionState';
 import * as fx from './effects';
 import { civilBattleOdds, civilWarOdds } from './era';
@@ -242,7 +242,8 @@ const WILL_OPTIONS = (s: GameState) => {
 const COLONY_SITES = (s: GameState) => {
   const cmd = s.player.command?.province;
   const base = ['gallia_transalpina', 'africa', 'hispania_ulterior', 'macedonia', 'gallia_cisalpina', 'asia'];
-  const list = cmd && !base.includes(cmd) ? [cmd, ...base] : base;
+  // only land Rome holds this year: no colony in Asia before the kingdom is willed to Rome
+  const list = (cmd && !base.includes(cmd) ? [cmd, ...base] : base).filter((p) => !PROVINCES[p] || isRomanIn(PROVINCES[p], s.year));
   return list.map((p) => ({ value: p, label: `${PROVINCES[p]?.name ?? p}${p === cmd ? ' (your province)' : ''}`, detail: p === cmd ? 'Your veterans are already here; the province will look to your house as patron.' : 'Land for your veterans and the city poor; the province will look to your house as patron.' }));
 };
 
@@ -326,6 +327,7 @@ export const DECISIONS: DecisionDef[] = [
     reqs: (s) => [
       req('Consul now, governing a province, or Princeps', player(s).currentOffice === 'consul' || !!s.player.command || isPrinceps(s)),
       req('Veterans to settle: a triumph or a war won in command', s.player.triumphs >= 1 || !!s.sflags.lastWonWar || isPrinceps(s)),
+      req('Provincial land to settle', COLONY_SITES(s).length > 0),
     ],
     arg: { kind: 'route', label: 'Where?', options: (s) => COLONY_SITES(s) },
     run: (s, arg) => {
@@ -374,7 +376,7 @@ export const DECISIONS: DecisionDef[] = [
   },
   {
     id: 'divine_life', name: 'Accept Worship as a Living God', group: 'major', once: 'life',
-    desc: 'The cities of the East already raise altars to you. Let Rome do the same: a temple, a priest, your image among the gods. The provinces will love it; the Senate will remember Caligula.',
+    desc: 'The cities of the East already raise altars to you. Let Rome do the same: a temple, a priest, your image among the gods. The provinces will love it; the Senate will never forgive it.',
     gate: { paths: ['princeps'], faith: 'pagan' },
     reqs: (s) => [
       req(`Princeps for 5 years (${reignYears(s)})`, reignYears(s) >= 5),
@@ -570,7 +572,7 @@ export const DECISIONS: DecisionDef[] = [
     run: (s) => {
       s.flags.transitio = 1;
       history(s, `${shortName(player(s))} went over to the plebs.`);
-      return fx.join('A plebeian of twenty adopts you, a man of forty, before the assembly, and frees you the same afternoon. You are a plebeian: you may be tribune, and lose the patricians\' two years\' grace', fx.standing(s, 'optimates', -15), fx.standing(s, 'populares', 15), fx.dignitas(s, -5));
+      return fx.join(`A plebeian of twenty adopts you, a man of ${age(s, player(s))}, before the assembly, and frees you the same afternoon. You are a plebeian: you may be tribune, and lose the patricians\' two years' grace`, fx.standing(s, 'optimates', -15), fx.standing(s, 'populares', 15), fx.dignitas(s, -5));
     },
   },
   {
@@ -909,7 +911,7 @@ export function decisionsMonthly(s: GameState): void {
     if (r) r.progress = Math.max(0, r.progress - 1);
     const done = !f || !head || !head.alive || head.exiled || f.prestige <= (s.flags.vowPrestige ?? 0) - 15;
     if (done) {
-      log(s, `Your vow is fulfilled: the ${f ? gentes(f.nomen) : 'enemy house'} are humbled. You shave, and sacrifice to Jupiter. ${fx.dignitas(s, 25)}, ${fx.stress(s, -15)}.`, 'good');
+      log(s, `Your vow is fulfilled: the ${f ? gentes(f.nomen) : 'enemy house'} are humbled. You shave, and sacrifice to Jupiter. ${fx.join(fx.dignitas(s, 25), fx.stress(s, -15))}.`, 'good');
       delete s.sflags.vowFam; delete s.sflags.vowHead; delete s.flags.vowUntil; delete s.flags.vowPrestige;
     } else if (now >= s.flags.vowUntil) {
       log(s, `Ten years, and the ${gentes(f.nomen)} still flourish. You are forsworn, and Rome has noticed your beard. ${fx.dignitas(s, -15)}, ${fx.stress(s, 10)}.`, 'bad');

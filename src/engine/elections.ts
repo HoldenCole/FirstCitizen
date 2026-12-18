@@ -6,7 +6,8 @@ import { dynastPart, rivalDynastPart } from './dynastState';
 import { rivalPush, rivalWithdrawn } from './rivalCandState';
 import { kinElectionParts } from './kinState';
 import { decisionElectionParts, isPatrician } from './decisionState';
-import type { GameState, Person } from './types';
+import type { Faction, GameState, Person } from './types';
+import { factionName } from './factionNames';
 import { ELECTED_OFFICES, OFFICES } from '../data/offices';
 import { fated, figureOf } from '../data/contemporaries';
 import { remember, rivalCanvass } from './rivalState';
@@ -170,7 +171,7 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     if (c) {
       // for the consulship (and, less so, the praetorship) every great house canvasses and buys: your effort counts for less
       const crowd = office === 'consul' ? 0.7 : office === 'praetor' ? 0.85 : 1;
-      parts.push(['Canvassing', Math.round(Math.min(18, Math.sqrt(c.effort) * 6) * crowd)]);
+      parts.push(['Canvassing', Math.round(Math.min(18, Math.sqrt(Math.max(0, c.effort)) * 6) * crowd)]);
       if (c.spent > 0) parts.push(['Largesse', Math.round(Math.min(14, Math.sqrt(c.spent / 500)) * crowd)]);
       // the first great names matter most: each further endorsement adds less (4, 7, 9, 11, 12... at most 16)
       if (c.endorsements.length) parts.push(['Endorsements', Math.round(Math.min(16, 6.9 * Math.sqrt(c.endorsements.length) - 2.9))]);
@@ -184,7 +185,7 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     if (allies.length) parts.push([`Allied houses canvass for you (${allies.map((f) => f.nomen).join(', ')})`, Math.round(Math.min(5, allies.reduce((a, f) => a + Math.sqrt(Math.max(0, f.prestige)) * 0.5, 0)))]);
     const patronOf = Object.values(s.provinces ?? {}).filter((x) => x.patron).length;
     if (patronOf) parts.push([`Your provincial clients (${patronOf} province${patronOf > 1 ? 's' : ''})`, Math.min(6, patronOf * 2)]);
-    if (s.sflags.leaderOf) parts.push([`Leader of the ${s.sflags.leaderOf}`, 3]);
+    if (s.sflags.leaderOf) parts.push([`Leader of the ${factionName(s, s.sflags.leaderOf as Faction)}`, 3]);
     const decs = s.player.decorations?.length ?? 0;
     if (decs) parts.push([`Decorations for valour (${decs})`, Math.min(8, decs * 2)]);
     const father = s.sflags.heirFather && !s.sflags.heirInherited ? s.people[s.sflags.heirFather] : undefined;

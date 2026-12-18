@@ -39,8 +39,9 @@ export function heirMonthly(s: GameState): void {
     const m = marriageCandidates(s, pc.id).find((x) => x.acceptChance >= 0.45);
     if (m) { s.flags.fatherMatch = 1; s.pending.push({ eventId: 'father_match', ctx: { pid: m.person.id, dowry: m.dowry } }); }
   }
-  if (a >= 19 && s.month === 8 && (s.flags.fatherLineYear ?? -1e6) <= s.year - 3 && chance(s, 0.5) && !pending(s, 'father_line')) {
+  if (a >= 19 && s.month === 8 && (s.flags.fatherLineYear ?? -1e6) <= s.year - 3 && (s.flags[`fatherLineN_${pc.id}`] ?? 0) < 3 && chance(s, 0.5) && !pending(s, 'father_line')) {
     s.flags.fatherLineYear = s.year;
+    s.flags[`fatherLineN_${pc.id}`] = (s.flags[`fatherLineN_${pc.id}`] ?? 0) + 1; // three talks in a life, not seven
     s.pending.push({ eventId: 'father_line', ctx: {} });
   }
   if (a >= 21 && !s.flags.fatherDebts && chance(s, 0.02) && !pending(s, 'father_debts')) {

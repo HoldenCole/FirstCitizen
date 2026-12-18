@@ -105,6 +105,9 @@ export function officiaMonthly(s: GameState): void {
 const ingrate = (s: GameState, c: Record<string, unknown>, how: string) => breach(s, String(c.pid), how) || `${shortName(him(s, c))} says nothing, and does not ask again`;
 const refuse = { label: 'Refuse him.', hint: () => 'Ingratitude: you break faith with him (his opinion −25, his house −15, dignitas −4, every man bound to you −5)' };
 
+/** A bond's reason as a noun phrase: "he stood by you at your trial" reads "how he stood by you at your trial". */
+const deed = (why: unknown): string => { const w = String(why); return /^(he|you|his|your|they)\b/.test(w) ? `how ${w}` : w; };
+
 const EV: Record<string, EventDef> = {
   friend_in_rome: {
     id: 'friend_in_rome', image: '✉', title: (s, c) => `A Letter from ${shortName(him(s, c))}`,
@@ -138,7 +141,7 @@ const EV: Record<string, EventDef> = {
   },
   last_accounts: {
     id: 'last_accounts', image: '🕯️', title: () => 'The Accounts of a Life',
-    text: (s) => { const owe = bonds(s).filter((b) => b.kind === 'gratia' && b.broken === undefined).length, broken = bonds(s).filter((b) => b.broken !== undefined && s.people[b.pid]?.alive).length; return `You are old. One winter evening you have the steward bring the household books, and then, because they are not in the books, you make a list of the other debts: ${owe ? `${owe} m${owe === 1 ? 'an' : 'en'} you still owe` : 'no man you still owe'}, ${broken ? `${broken} living m${broken === 1 ? 'an' : 'en'} whose faith you broke` : 'no living man whose faith you broke'}. Cicero wrote that friendship is the only thing in human life on whose usefulness everyone agrees.`; },
+    text: (s) => { const owe = bonds(s).filter((b) => b.kind === 'gratia' && b.broken === undefined).length, broken = bonds(s).filter((b) => b.broken !== undefined && s.people[b.pid]?.alive).length; return `You are old. One winter evening you have the steward bring the household books, and then, because they are not in the books, you make a list of the other debts: ${owe ? `${owe} m${owe === 1 ? 'an' : 'en'} you still owe` : 'no man you still owe'}, ${broken ? `${broken} living m${broken === 1 ? 'an' : 'en'} whose faith you broke` : 'no living man whose faith you broke'}. ${s.year >= -44 ? 'Cicero wrote that friendship is the only thing in human life on whose usefulness everyone agrees.' : 'Your father used to say that a man is worth what his friends will do for him.'}`; },
     options: [
       { label: 'Repay every debt you owe, in coin, before you die.', hint: (s) => `−${settleCost(s).toLocaleString()} denarii (each loan at its full sum, other debts 2,000); every debt of gratia is repaid (each man +5), and none passes to your son`,
         blocked: (s) => (!bonds(s).some((b) => b.kind === 'gratia' && b.broken === undefined) ? 'You owe no one' : s.player.money < settleCost(s) ? 'You cannot afford it' : null),
@@ -163,7 +166,7 @@ const EV: Record<string, EventDef> = {
   officium_vote: {
     id: 'officium_vote', image: '🏛️', title: (s, c) => `${shortName(him(s, c))} Asks Your Vote`,
     valid: (s, c) => !!him(s, c)?.alive && s.senate.motion?.id === c.motion,
-    text: (s, c) => `${shortName(him(s, c))} comes before the Senate meets. He does not mention ${String(c.why)}; he does not need to. He asks you to vote ${c.stance === 'for' ? 'for' : 'against'} "${String(c.title)}". "I know your mind on it," he says. "I am asking anyway."`,
+    text: (s, c) => `${shortName(him(s, c))} comes before the Senate meets. He does not mention ${deed(c.why)}; he does not need to. He asks you to vote ${c.stance === 'for' ? 'for' : 'against'} "${String(c.title)}". "I know your mind on it," he says. "I am asking anyway."`,
     options: [
       { label: 'Give him your word.', labelFn: (_s, c) => `Give him your word: you will vote ${c.stance === 'for' ? 'for' : 'against'} it.`, hint: (_s, c) => `When the vote is taken: vote ${c.stance === 'for' ? 'for' : 'against'} it and the debt is repaid (his opinion +5). Vote the other way, or abstain, and you break faith`,
         effect: (s, c) => { s.sflags.officiaPledge = `${String(c.pid)}|${String(c.stance)}|${String(c.motion)}`; return `You give him your hand on it. Now you must vote ${c.stance === 'for' ? 'for' : 'against'} "${String(c.title)}"`; } },
@@ -176,7 +179,7 @@ const EV: Record<string, EventDef> = {
   officium_son: {
     id: 'officium_son', image: '👦', title: (s, c) => `${shortName(him(s, c))}'s Son`,
     valid: (s, c) => !!him(s, c)?.alive && !!s.people[String(c.son)]?.alive,
-    text: (s, c) => `${shortName(him(s, c))} brings his son ${shortName(s.people[String(c.son)])} to your morning reception. The boy is ${age(s, s.people[String(c.son)])} and wants a career. His father reminds you, gently, of ${String(c.why)}, and asks you to take the young man into your following: to be seen at your side in the Forum, to learn the work, to be introduced.`,
+    text: (s, c) => `${shortName(him(s, c))} brings his son ${shortName(s.people[String(c.son)])} to your morning reception. The boy is ${age(s, s.people[String(c.son)])} and wants a career. His father reminds you, gently, of ${deed(c.why)}, and asks you to take the young man into your following: to be seen at your side in the Forum, to learn the work, to be introduced.`,
     options: [
       { label: 'Take the boy on. You remember being young.', hint: () => 'Influence −4 and −1,000 denarii for his keep; the debt is repaid (his opinion +5); the son\'s opinion +25 and his house +5. A young man who owes you',
         effect: (s, c) => { const son = s.people[String(c.son)]; const r = repay(s, String(c.pid)); addOpinion(son, 25, 'You brought him forward as a young man'); addRelation(s, son.familyId, 5); addBond(s, 'beneficium', son.id, 'you brought him forward as a young man'); return fx.join(`${shortName(son)} walks behind you in the Forum all that year, and learns fast`, fx.influence(s, -4), fx.money(s, -1_000), r, 'his son +25, his house +5, and the son owes you (beneficium)'); } },
@@ -186,7 +189,7 @@ const EV: Record<string, EventDef> = {
   officium_loan: {
     id: 'officium_loan', image: '💰', title: (s, c) => `${shortName(him(s, c))} Needs Money`,
     valid: (s, c) => !!him(s, c)?.alive,
-    text: (s, c) => c.sum ? `${shortName(him(s, c))} sends his freedman with a polite note: the ${due(s, c).toLocaleString()} denarii he lent you without interest are wanted back. It has been a bad year for him.` : `It is a bad year for ${shortName(him(s, c))}: a ship lost, a harvest failed, a son's debts. He would not ask a stranger. He asks you, because of ${String(c.why)}. The sum is ${due(s, c).toLocaleString()} denarii.`,
+    text: (s, c) => c.sum ? `${shortName(him(s, c))} sends his freedman with a polite note: the ${due(s, c).toLocaleString()} denarii he lent you without interest are wanted back. It has been a bad year for him.` : `It is a bad year for ${shortName(him(s, c))}: a ship lost, a harvest failed, a son's debts. He would not ask a stranger. He asks you, because of ${deed(c.why)}. The sum is ${due(s, c).toLocaleString()} denarii.`,
     options: [
       { label: 'Give it, and do not speak of repayment.', labelFn: (_s, c) => (c.sum ? 'Repay him in full, with your thanks.' : 'Give it, and do not speak of repayment.'), hint: (s, c) => (c.sum ? `−${due(s, c).toLocaleString()} denarii; the loan is repaid, and the debt with it (his opinion +5)` : `−${due(s, c).toLocaleString()} denarii; the debt is repaid with interest (his opinion +15, his house +5)`),
         blocked: (s, c) => (s.player.money < due(s, c) ? 'You do not have it' : null),

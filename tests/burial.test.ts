@@ -45,7 +45,7 @@ it('after a lost battle the centurions ask to bury the dead; the general who lay
   expect(s.player.command!.loyalty).toBe(Math.min(100, loy + RITES_LOYALTY));
   expect(rel(s).pietas).toBe(Math.min(100, piety + RITES_PIETAS));
   expect(s.player.command!.campaign!.supply).toBe(supply - 10);
-  expect(out).toContain(`legions' loyalty +${RITES_LOYALTY}`);
+  expect(out.toLowerCase()).toContain(`legions' loyalty +${RITES_LOYALTY}`);
   expect(s.sflags.burialChoice).toBe('rites');
   lose(s);
   for (let k = 0; k < 3; k++) burialMonthly(s);
