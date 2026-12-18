@@ -3,7 +3,7 @@
 // test them; breaking one is a named breach that the man, his house and all your other friends hear about.
 // This is a state module: it pushes no events, so any module (core ones included) can import it.
 import type { Bond, BondKind, GameState, Person } from './types';
-import { addOpinion, addRelation, log, player, shortName } from './util';
+import { addOpinion, addRelation, kinSenators, log, player, shortName } from './util';
 import { chance } from './rng';
 import { rel } from './religionState';
 
@@ -26,7 +26,7 @@ export function addBond(s: GameState, kind: BondKind, pid: string, why: string):
 }
 /** What each kind of bond means, said once, the first time you make one. */
 export const EXPLAIN: Record<BondKind, string> = {
-  amicitia: 'a sworn friend canvasses for you, sits on your benches at trial and remembers you in his will. Vote against him, prosecute him or savage him in the Senate and you break faith, which every man bound to you hears about.',
+  amicitia: 'a sworn friend canvasses for you, sits on your benches at trial and remembers you in his will. Votes against him cost his regard; prosecute him or savage him in the Senate and you break faith, which every man bound to you hears about.',
   gratia: 'you owe him a service. After a year he may call it in: a vote, his son brought forward, money. Refusing is ingratitude, a breach. If he dies, his son inherits the claim.',
   fides: 'you have given your word. Abandon him and you break faith.',
   beneficium: 'he owes you. Call it in from Politics: votes at your election, his following, or a purse. He sits on your benches at trial.',
@@ -91,9 +91,10 @@ export function keepPledge(s: GameState, motionId: string, vote: 'for' | 'agains
 }
 
 /** Senators bound to you (sworn friends and men who owe you, still well disposed) who follow your vote. */
-export function boundSenators(s: GameState): Person[] {
+export function boundSenators(s: GameState, except?: string): Person[] {
+  const kin = new Set(kinSenators(s).map((k) => k.id)); // kinsmen by marriage are counted as kin already
   const ids = new Set(bonds(s).filter((b) => b.broken === undefined && (b.kind === 'amicitia' || b.kind === 'beneficium')).map((b) => b.pid));
-  return [...ids].map((id) => s.people[id]).filter((p): p is Person => !!p?.alive && !!p.senator && !p.exiled && p.opinion >= 0 && p.familyId !== s.playerFamilyId);
+  return [...ids].map((id) => s.people[id]).filter((p): p is Person => !!p?.alive && !!p.senator && !p.exiled && p.opinion >= 0 && p.familyId !== s.playerFamilyId && !kin.has(p.id) && p.id !== except);
 }
 
 /** A vote you promised a creditor on the motion now before the House (engine/officia.ts), if any. */

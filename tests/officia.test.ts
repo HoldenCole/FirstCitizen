@@ -127,7 +127,7 @@ it('the Parentalia: rites at the tombs of friends whose wills named you', () => 
   a.alive = false;
   deadBondsCall(s);
   s.pending = [];
-  s.month = 1;
+  s.month = 0;
   for (let i = 0; i < 100 && !s.pending.length; i++) { delete s.flags.parentaliaYear; officiaMonthly(s); }
   expect(s.pending[0]?.eventId).toBe('parentalia_friends');
   const m0 = s.player.money;
@@ -141,4 +141,19 @@ it('abroad, a sworn friend in Rome offers to keep your name alive', () => {
   s.player.inRome = false;
   for (let i = 0; i < 300 && !s.pending.length; i++) { delete s.flags.romeFriendAt; officiaMonthly(s); }
   expect(s.pending[0]?.eventId).toBe('friend_in_rome');
+});
+
+it('loans: the sum rides on the bond, at most two at once, and the accounts charge it in full', async () => {
+  const { MAX_LOANS, openLoans } = await import('../src/engine/officia');
+  const { s } = setup();
+  const men = Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && p.familyId !== s.playerFamilyId && !p.exiled && s.year - p.birthYear >= 30).slice(0, 4);
+  for (const p of men) { p.opinion = 95; p.senator = true; }
+  const act = ACTIONS.find((x) => x.id === 'ask_favour')!;
+  for (let i = 0; i < 60; i++) { delete s.flags.askedAt; const p = men[i % men.length]; act.run(s, `${p.id}|loan`); }
+  expect(openLoans(s)).toBe(MAX_LOANS);
+  const owed = (s.player.bonds ?? []).filter((b) => b.sum).reduce((n, b) => n + b.sum!, 0);
+  s.player.money = 1e6;
+  const m0 = s.player.money;
+  EVENTS.last_accounts.options[0].effect(s, {});
+  expect(m0 - s.player.money).toBe(owed);
 });
