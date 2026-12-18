@@ -2490,3 +2490,12 @@ Fixes:
   - The defeat scene's prosecution hint warns when the winner is bound to you.
   - The civic crown's text no longer promises a lifelong debt.
 - **Guardian:** a replacement guardian who is a sworn friend also keeps the honesty floor of 75.
+
+## Round 133: murmurs and mutiny (War)
+Consultant review 9's first feature.
+- **The murmuring:** in a long war (18+ months in command), with the legions' loyalty between 25 and 45, the camp starts to murmur: wills written in the tents, the oath questioned. This happens at most every two years. You can:
+  - hold a council of centurions: an oratory check, loyalty +12 on success or −5 on failure;
+  - pay a donative: 5,000 a legion, loyalty +10;
+  - flog the ringleaders: loyalty −5, but no mutiny for a year.
+- **The mutiny itself:** a new option, the Vesontio speech: "I will march with one legion alone." On a successful oratory check loyalty rises to at least 60 and dignitas +4; if they jeer you down, loyalty −10 and stress +10.
+- **Decimation:** its hint now states its numbers, and it costs popularity −3.

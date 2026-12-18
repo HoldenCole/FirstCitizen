@@ -129,7 +129,12 @@ export function campaignMonthly(s: GameState, cmd: Command): void {
   }
   // the ranks refill slowly from recruits
   for (const l of roster) if (l.strength < 100) l.strength = clamp(l.strength + 1.5, 0, 100);
-  if (cmd.loyalty < 25 && (!camp || camp.supply < 30 || isWinter(s)) && chance(s, 0.15) && !s.pending.some((e) => e.eventId === 'mutiny')) {
+  const quiet = (s.flags.mutinyQuiet ?? -1) > s.stats.monthsPlayed; // ringleaders punished: the men keep their heads down for a while
+  if (!quiet && cmd.loyalty < 25 && (!camp || camp.supply < 30 || isWinter(s)) && chance(s, 0.15) && !s.pending.some((e) => e.eventId === 'mutiny')) {
     s.pending.push({ eventId: 'mutiny', ctx: {} });
+  } else if (!quiet && cmd.war && (cmd.months ?? 0) >= 18 && cmd.loyalty >= 25 && cmd.loyalty < 45 && s.stats.monthsPlayed - (s.flags.murmurAt ?? -99) >= 24 && !s.pending.length && chance(s, 0.04)) {
+    // before a mutiny, the murmuring: the men question the oath (as at Vesontio, before Caesar's speech)
+    s.flags.murmurAt = s.stats.monthsPlayed;
+    s.pending.push({ eventId: 'army_murmurs', ctx: {} });
   }
 }

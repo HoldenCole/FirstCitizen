@@ -474,6 +474,7 @@ export function extraordinaryChance(s: GameState): number {
 }
 
 // ————————————————— Events —————————————————
+const mutinySpeech = (s: GameState) => fx.checkChance(s, 'oratory', 9);
 const PROV_EVENTS: Record<string, EventDef> = {
   governor_arrival: {
     id: 'governor_arrival', image: '📜', title: (_s, c) => `Arrival in ${provName(String(c.province))}`,
@@ -631,13 +632,27 @@ const PROV_EVENTS: Record<string, EventDef> = {
       { label: 'Spare it: Roman clemency.', hint: () => 'Dignitas and a quicker peace', effect: (s) => endSiege(s, false) },
     ],
   },
+  army_murmurs: {
+    id: 'army_murmurs', image: '🗣️', title: () => 'Murmuring in the Camp',
+    valid: (s) => !!s.player.command,
+    text: () => 'Your tribunes bring word: the men are talking. The war is long, the pay is late, and some say the oath they swore binds them to the Republic, not to a general who leads them into forests. Wills are being written in the tents. Nobody has refused an order yet.',
+    options: [
+      { label: 'Call the centurions to a council and speak to them.', hint: (s) => `Oratory check ${Math.round(mutinySpeech(s) * 100)}%: loyalty +12. If the words fall flat: loyalty −5`,
+        effect: (s) => { const cmd = s.player.command!; if (chance(s, mutinySpeech(s))) { cmd.loyalty = clamp(cmd.loyalty + 12, 0, 100); return 'You ask the centurions whether they think so little of their general, or of themselves. The senior centurion of the first cohort answers for all of them (loyalty +12)'; } cmd.loyalty = clamp(cmd.loyalty - 5, 0, 100); return 'They listen in silence and go back to their men no surer than before (loyalty −5)'; } },
+      { label: 'A donative from your own purse.', hint: (s) => `−${((s.player.command?.legions ?? 2) * 5_000).toLocaleString()} denarii; loyalty +10`, blocked: (s) => (s.player.money < (s.player.command?.legions ?? 2) * 5_000 ? 'Not enough money' : null),
+        effect: (s) => { const cmd = s.player.command!; cmd.loyalty = clamp(cmd.loyalty + 10, 0, 100); return fx.join('Silver goes round the cohorts. The talk in the tents changes', fx.money(s, -cmd.legions * 5_000), 'loyalty +10'); } },
+      { label: 'Find the ringleaders and flog them before the legion.', hint: () => 'Loyalty −5; no mutiny for a year', effect: (s) => { const cmd = s.player.command!; cmd.loyalty = clamp(cmd.loyalty - 5, 0, 100); s.flags.mutinyQuiet = s.stats.monthsPlayed + 12; return 'Six men are flogged in front of the standards. The talk stops, at least where you can hear it (loyalty −5; quiet for a year)'; } },
+    ],
+  },
   mutiny: {
     id: 'mutiny', image: '🔥', title: () => 'Mutiny!',
     text: () => 'Unpaid, hungry and sick of the war, the legions refuse to march. Centurions have been beaten; the standards are surrounded by shouting men.',
     valid: (s) => !!s.player.command,
     options: [
       { label: 'Pay them from your own purse.', hint: (s) => `−${((s.player.command?.legions ?? 2) * 15_000).toLocaleString()}; loyalty +20`, blocked: (s) => (s.player.money < (s.player.command?.legions ?? 2) * 15_000 ? 'Not enough money' : null), effect: (s) => { const cmd = s.player.command!; cmd.loyalty = clamp(cmd.loyalty + 20, 0, 100); return fx.money(s, -cmd.legions * 15_000); } },
-      { label: 'Decimate the worst legion.', hint: () => 'Discipline restored by terror', effect: (s) => { const cmd = s.player.command!; cmd.loyalty = Math.max(cmd.loyalty, 45); const r = ensureRoster(s, cmd); r[0].strength = clamp(r[0].strength - 10, 0, 100); return fx.join('Every tenth man is clubbed to death by his comrades. The rest obey.', fx.stress(s, 8), fx.standing(s, 'optimates', 3)); } },
+      { label: 'Stand on the tribunal and shame them: "I will march with one legion alone."', hint: (s) => `Oratory check ${Math.round(mutinySpeech(s) * 100)}%: loyalty rises to at least 60 and dignitas +4. If they jeer you down: loyalty −10, stress +10, and the mutiny smoulders`,
+        effect: (s) => { const cmd = s.player.command!; if (chance(s, mutinySpeech(s))) { cmd.loyalty = Math.max(cmd.loyalty, 60); return fx.join('You name one legion as the only men in the army you still trust, and say you will march with them alone. By nightfall the others send their centurions to beg your pardon', fx.dignitas(s, 4), 'loyalty at least 60'); } cmd.loyalty = clamp(cmd.loyalty - 10, 0, 100); return fx.join('They shout you down. You leave the tribunal with your lictors closing ranks around you', fx.stress(s, 10), 'loyalty −10'); } },
+      { label: 'Decimate the worst legion.', hint: () => 'Loyalty rises to at least 45; the worst legion −10 strength; stress +8; Optimates +3, popularity −3: discipline restored by terror', effect: (s) => { const cmd = s.player.command!; cmd.loyalty = Math.max(cmd.loyalty, 45); const r = ensureRoster(s, cmd); r[0].strength = clamp(r[0].strength - 10, 0, 100); return fx.join('Every tenth man is clubbed to death by his comrades. The rest obey.', fx.stress(s, 8), fx.standing(s, 'optimates', 3), fx.popularity(s, -3)); } },
       { label: 'Give in to their demands.', hint: () => 'Loyalty +15; the campaign stalls; dignitas −10', effect: (s) => { const cmd = s.player.command!; cmd.loyalty = clamp(cmd.loyalty + 15, 0, 100); if (cmd.campaign) { cmd.campaign.advance = 0; cmd.campaign.siege = undefined; } return fx.dignitas(s, -10); } },
     ],
   },
