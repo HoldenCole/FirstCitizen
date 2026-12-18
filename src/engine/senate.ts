@@ -1,4 +1,5 @@
 import { bonded, boundSenators, breach, keepPledge } from './bonds';
+import { followers } from './followingState';
 import { exileNpc } from './courts';
 import { arcAwaits } from './arcs';
 import { speechBonus, studied } from './education';
@@ -612,6 +613,12 @@ export function projectedVotes(s: GameState, m: Motion, vote?: 'for' | 'against'
   if (dir && bound) {
     const share = yes / total;
     yes += dir === 'for' ? bound * (1 - share) : -bound * share;
+  }
+  // your following walks across the floor with you (engine/following.ts)
+  const fol = followers(s).filter((p) => p.senator && p.id !== m.proposerId && !bonded(s, p.id)).length;
+  if (dir && fol) {
+    const share = yes / total;
+    yes += dir === 'for' ? fol * (1 - share) : -fol * share;
   }
   // a bloc leader's lead is followed by his faction
   const led = playerLeads(s);

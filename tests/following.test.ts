@@ -22,3 +22,14 @@ it('a consular gathers a following that votes for him and leaves if abandoned', 
   expect(followers(s).length).toBe(0);
   expect(followingPart(s)).toBeUndefined();
 });
+
+it('your following crosses the floor with you in the Senate', async () => {
+  const { projectedVotes } = await import('../src/engine/senate');
+  const { addFollower } = await import('../src/engine/followingState');
+  const s = createNewGame({ praenomen: 'Gaius', nomen: 'Plinius', background: 'nobilis', seed: 329, scenario: 'social' });
+  const m = { id: 'mx', kind: 'law', title: 'T', proposerId: s.playerId, support: { optimates: 0.4, moderates: 0.4, populares: 0.4 }, route: 'senate', debateRound: 0, playerSpoke: false, playerLobbied: 0 } as unknown as Parameters<typeof projectedVotes>[1];
+  const before = projectedVotes(s, m, 'for')[0];
+  const y = Object.values(s.people).find((p) => p.alive && !p.hist && p.gender === 'm' && p.familyId !== s.playerFamilyId)!;
+  y.senator = true; y.exiled = false; addFollower(s, y);
+  expect(projectedVotes(s, m, 'for')[0]).toBeGreaterThan(before);
+});
