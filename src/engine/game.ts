@@ -123,6 +123,7 @@ import './programmata';
 import './sacramentum';
 import './maidenSpeech';
 import './tutorWill';
+import './haruspices';
 import './imagines';
 import './embassy';
 import './friendRace';
