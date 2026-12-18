@@ -40,12 +40,13 @@ export function kinCandidates(s: GameState): { p: Person; office: string }[] {
 }
 
 /** His odds with a given backing: the office, his oratory, your name. */
-export function kinOdds(s: GameState, p: Person, office: string, backing: 'full' | 'name'): number {
+export function kinOdds(s: GameState, p: Person, office: string, backing: 'full' | 'name' | 'bought' | 'clients'): number {
   const yours = clamp(player(s).dignitas / 2000, 0, 0.1);
-  return clamp((BASE[office] ?? 0.3) + stat(p, 'oratory') * 0.01 + yours + (backing === 'full' ? BACK_FULL : BACK_NAME), 0.05, 0.9);
+  return clamp((BASE[office] ?? 0.3) + stat(p, 'oratory') * 0.01 + yours + ({ full: BACK_FULL, name: BACK_NAME, bought: BACK_FULL + 0.15, clients: BACK_FULL + 0.05 }[backing]), 0.05, 0.9);
 }
 
 export const kinBackCost = (s: GameState) => Math.round(clamp(s.player.money * 0.04, 3000, 25_000) / 100) * 100;
+export const kinBuyCost = (s: GameState) => kinBackCost(s) * 2 + 10_000;
 
 /** Called each month: in the spring a kinsman may ask for your backing; the month after the elections, his result. */
 export function kinAmbitionsMonthly(s: GameState): void {
@@ -107,6 +108,11 @@ const EV: Record<string, EventDef> = {
         effect: (s, c) => { const p = who(s, c); const odds = kinOdds(s, p, String(c.office), 'full'); s.player.kinRun = { pid: p.id, office: String(c.office), year: s.year, odds, backed: 'full' }; addOpinion(p, 15, 'You backed his candidacy with everything you had'); return fx.join(`Your clients walk the Forum for him every morning (his odds ${pct(odds)})`, fx.money(s, -kinBackCost(s)), fx.influence(s, -8)); } },
       { label: 'Lend him your name, and no more.', hint: (s, c) => `Influence −3; his odds ${pct(kinOdds(s, who(s, c), String(c.office), 'name'))}`,
         effect: (s, c) => { const p = who(s, c); const odds = kinOdds(s, p, String(c.office), 'name'); s.player.kinRun = { pid: p.id, office: String(c.office), year: s.year, odds, backed: 'name' }; return fx.join(`He stands as a man of your house (his odds ${pct(odds)})`, fx.influence(s, -3)); } },
+      { label: 'Buy the tribes for him.', hint: (s, c) => `−${fmtMoney(kinBuyCost(s))} denarii; his odds ${pct(kinOdds(s, who(s, c), String(c.office), 'bought'))}; his opinion +15. If he wins, 25% the bribery comes out: your bribery exposure +10, dignitas −5`,
+        blocked: (s) => (s.player.money < kinBuyCost(s) ? `You need ${fmtMoney(kinBuyCost(s))} denarii.` : null),
+        effect: (s, c) => { const p = who(s, c); const odds = kinOdds(s, p, String(c.office), 'bought'); s.player.kinRun = { pid: p.id, office: String(c.office), year: s.year, odds, backed: 'bought' }; addOpinion(p, 15, 'You bought the tribes for him'); return fx.join(`Your agents carry purses to the heads of the tribes (his odds ${pct(odds)})`, fx.money(s, -kinBuyCost(s))); } },
+      { label: 'Give him your own clients, and go without them yourself.', hint: (s, c) => `Free; his odds ${pct(kinOdds(s, who(s, c), String(c.office), 'clients'))}; his opinion +20. Your own elections this year and next −5`,
+        effect: (s, c) => { const p = who(s, c); const odds = kinOdds(s, p, String(c.office), 'clients'); s.player.kinRun = { pid: p.id, office: String(c.office), year: s.year, odds, backed: 'clients' }; s.flags.kinClientsUntil = s.year + 1; addOpinion(p, 20, 'You gave him your own clients'); return `Every man who greets you in the morning now walks the Forum for ${shortName(p)} instead (his odds ${pct(odds)}; your own elections −5 until ${yearLabel(s.year + 1)})`; } },
       { label: 'Tell him to wait a year.', hint: () => 'He does not stand; his opinion −15',
         effect: (s, c) => { addOpinion(who(s, c), -15, 'You told him to wait his turn'); return 'He bows to the head of the house, and goes out without a word (opinion −15).'; } },
     ],
@@ -116,16 +122,20 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => (c.won
       ? `The tribes have spoken, and among the names the herald reads is ${shortName(who(s, c))}'s. He will be ${officeName(c)} next year: another man of your house in the Fasti.`
       : `The herald reads the names, and ${shortName(who(s, c))}'s is not among them. He took it well in the Forum, and badly at home.`),
-    options: [{ label: 'So it goes.', hint: (_s, c) => (c.won ? 'Dignitas +3; his opinion +10' : c.backed === 'full' ? 'His opinion −3' : 'His opinion −8: he thinks your purse would have made the difference'), effect: (s, c) => {
+    options: [{ label: 'So it goes.', hint: (_s, c) => (c.won ? `Dignitas +3; his opinion +10${c.backed === 'bought' ? '; 25% the bribery comes out (bribery exposure +10, dignitas −5)' : ''}` : c.backed !== 'name' ? 'His opinion −3' : 'His opinion −8: he thinks your purse would have made the difference'), effect: (s, c) => {
       const p = who(s, c);
       if (c.won) {
         addOpinion(p, 10, 'He won office as a man of your house');
         s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(p)} was elected ${officeName(c)}.`);
         log(s, `${shortName(p)}, your ${tie(s, p)}, is elected ${officeName(c)}.`, 'good');
+        if (c.backed === 'bought' && chance(s, 0.25)) {
+          s.player.bribeRisk += 10;
+          return fx.join(`Your house's name is on the lists again, and so is the price: the tribes talk about who paid them`, fx.dignitas(s, 3), fx.dignitas(s, -5), 'bribery exposure +10');
+        }
         return fx.join(`Your house's name is on the lists again`, fx.dignitas(s, 3));
       }
-      addOpinion(p, c.backed === 'full' ? -3 : -8, 'He lost an election as a man of your house');
-      return `He will try again (opinion ${c.backed === 'full' ? '−3' : '−8'}).`;
+      addOpinion(p, c.backed !== 'name' ? -3 : -8, 'He lost an election as a man of your house');
+      return `He will try again (opinion ${c.backed !== 'name' ? '−3' : '−8'}).`;
     } }],
   },
   kin_brother_share: {

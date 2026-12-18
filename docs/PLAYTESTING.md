@@ -1840,3 +1840,9 @@ The Estates panel lists what you owe, to whom, and when it falls due.
 - His odds are 45% plus 10% for each point he owes, shown on the action. A success costs 2 of what he owes; a refusal sets it to 0.
 - **He asks back** (4% a month, at most once every 18 months): a loan of 3,000 (half are repaid the next year), a place for his son (clients +2), or your voice in a lawsuit. Granting adds 2 to what he owes; refusing takes 2. A man left owing nothing turns against you (popularity −1).
 - The election breakdown shows "Friends who owed you".
+
+## Round 68: a kinsman's campaign
+- When a son or brother stands for office there are two new kinds of backing:
+  - **Buy the tribes:** costs twice the backing cost plus 10k; odds 15 points above full backing. If he wins, 25% the bribery comes out (bribery exposure +10, dignitas −5).
+  - **Give him your own clients:** free; odds 5 points above full backing; his opinion +20. Your own elections this year and next take −5, shown in the election breakdown.
+- A loss under any backing but "name only" costs just −3 opinion.
