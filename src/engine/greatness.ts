@@ -4,7 +4,8 @@
 import { addBond, dissolve } from './bonds';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
-import { beginCivilWar, playerArmyStrength, loyalistStrength } from './era';
+import { beginCivilWar, civilBattleOdds, civilWarOdds } from './era';
+import { TACTICS } from './military';
 import { bloodKin, marry } from './family';
 import { dowryOf } from './rivalDeals';
 import { veiled } from './virgoState';
@@ -20,6 +21,12 @@ export const fame = (s: GameState): number => player(s).dignitas + ownTriumphs(s
 /** Too great for the Republic to sit easy with: 350 fame or two triumphs. */
 export const isGreat = (s: GameState): boolean => fame(s) >= 350 || ownTriumphs(s) >= 2;
 const republican = (s: GameState) => s.era === 'republic' || s.era === 'crisis';
+/** Pacts of great men and marches on Rome belong to the last century of the Republic (Marius, Sulla, Pompey, Caesar). */
+export const PACT_FROM = -100;
+/** The march on Rome, as the Rubicon decision allows it (decisions.ts cross_rubicon): the Republic in crisis, in the late
+ *  Republic, before the Principate. */
+export const marchEra = (s: GameState): boolean => s.year >= PACT_FROM && s.year <= -28;
+export const marchAllowed = (s: GameState): boolean => marchEra(s) && s.era === 'crisis';
 
 /** Your partners in the pact, while they live. */
 export function pactPartners(s: GameState): Person[] {
@@ -98,7 +105,7 @@ export function greatnessMonthly(s: GameState): void {
   }
   if (!isGreat(s)) return;
   const lastPact = s.flags.pactOffered ?? -999;
-  const cands = pactCandidates(s);
+  const cands = s.year >= PACT_FROM ? pactCandidates(s) : [];
   if (cands.length === 2 && !s.flags.pactUntil && s.year - lastPact >= 8 && chance(s, 0.03)) { s.flags.pactOffered = s.year; return push('pact_offer', { a: cands[0].id, b: cands[1].id }); }
   if (s.player.command && !s.player.command.imperial && s.player.command.untilYear > s.year && s.year - (s.flags.recallTried ?? -999) >= 4 && chance(s, 0.025)) {
     s.flags.recallTried = s.year;
@@ -109,8 +116,9 @@ export function greatnessMonthly(s: GameState): void {
 
 /** The odds a bought tribune's veto holds. */
 const vetoOdds = (s: GameState) => Math.min(0.9, 0.4 + stat(player(s), 'intrigue') * 0.025 + s.player.popularity / 400);
-/** The odds your army would win if you marched on Rome now. */
-export const marchOdds = (s: GameState) => Math.max(0.05, Math.min(0.9, 0.5 + (playerArmyStrength(s) - loyalistStrength(s)) / 80));
+/** The odds your army would win the civil war if you marched on Rome now: the same chance the Rubicon decision shows
+ *  (era.ts, every battle fought steady against the Republic and its levies), for the war beginCivilWar starts. */
+export const marchOdds = (s: GameState) => civilWarOdds(civilBattleOdds(s, TACTICS.steady.bonus, TACTICS.steady.spread));
 
 /** The odds the Senate passes your land bill: the Optimates must not hate you, and the boni must not be combined. */
 export const landBillOdds = (s: GameState) => Math.max(0.05, Math.min(0.85, 0.35 + s.player.standing.optimates / 150 - ((s.flags.boniUntil ?? -999) >= s.year ? 0.2 : 0)));
@@ -233,7 +241,9 @@ const EV: Record<string, EventDef> = {
         effect: (s, c) => { delete s.sflags.pact; delete s.flags.pactStrain; delete s.flags.pactUntil; delete s.sflags.pactWith; dissolve(s, String(c.pid), 'amicitia'); addOpinion(s.people[String(c.pid)], -40); return fx.join('You bow your head to the Senate. They will not forget it.', fx.dignitas(s, -10), fx.standing(s, 'optimates', 10)); } },
       { label: 'Stand on your rights in the Forum.', hint: () => 'Popularity +5; Optimates −15; he becomes your enemy (opinion −60)',
         effect: (s, c) => { delete s.sflags.pact; delete s.flags.pactStrain; delete s.flags.pactUntil; delete s.sflags.pactWith; dissolve(s, String(c.pid), 'amicitia'); s.flags.boniUntil = s.year + 3; addOpinion(s.people[String(c.pid)], -60); return fx.join('You will not be stripped like a slave. The city divides.', fx.popularity(s, 5), fx.standing(s, 'optimates', -15)); } },
-      { label: 'The die is cast. March on Rome.', hint: (s) => (s.player.command ? `Civil war. Chance to win: ${pct(marchOdds(s))}` : 'You need an army.'), blocked: (s) => (!s.player.command ? 'You hold no army.' : null),
+      { label: 'The die is cast. March on Rome.', hint: (s) => (s.player.command ? `Civil war. Chance to win: ${pct(marchOdds(s))}` : 'You need an army.'),
+        hidden: (s) => !marchEra(s),
+        blocked: (s) => (!s.player.command ? 'You hold no army.' : !marchAllowed(s) ? `The Republic is not in crisis (stability ${Math.round(s.world.stability)}; it falls into crisis below 33): your legions will not march on Rome.` : null),
         effect: (s, c) => { delete s.sflags.pact; delete s.flags.pactStrain; delete s.flags.pactUntil; delete s.sflags.pactWith; dissolve(s, String(c.pid), 'amicitia'); addOpinion(s.people[String(c.pid)], -80); beginCivilWar(s, s.playerId, 'senate'); return 'You give the order. There is no going back.'; } },
     ],
   },

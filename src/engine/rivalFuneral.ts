@@ -24,12 +24,38 @@ export function rivalFuneralMonthly(s: GameState): void {
     if (head) s.sflags[key] = head.id;
     if (!was || !head || was === head.id || s.people[was]?.alive) continue;
     // a boy does not answer for his father's quarrels at the pyre (the new head is noted all the same)
-    if (s.player.inRome && !s.pending.length && !isWard(s)) s.pending.push({ eventId: 'rival_funeral', ctx: { fam: r.famId, dead: was, heir: head.id } });
+    // a man who died proscribed, executed or in exile has no public funeral (Cicero's head was on the Rostra)
+    if (s.player.inRome && !s.pending.length && !isWard(s) && !deniedFuneral(s, s.people[was])) s.pending.push({ eventId: 'rival_funeral', ctx: { fam: r.famId, dead: was, heir: head.id } });
     return;
   }
 }
 
-const ctxOk = (s: GameState, c: Record<string, unknown>) => !!s.families[String(c.fam)] && !!s.people[String(c.heir)]?.alive;
+/** How a man's death was told in the annals bars a funeral in the Forum: proscribed, executed, condemned, killed on
+ *  someone's orders, or his body thrown away. */
+const DISGRACE = /proscri|execut|condemn|strangl|Tullianum|Gemonian|nailed|sentence|orders?\b|centurion sent|into the Tiber|clubbed to death/i;
+/** Whether the dead man is denied a public funeral: he died in exile, or the annals tell of a proscription or an execution. */
+export function deniedFuneral(s: GameState, dead: Person | undefined): boolean {
+  if (!dead) return false;
+  if (dead.exiled) return true;
+  const said = `${shortName(dead)} has died`;
+  const told = [...s.log].reverse().find((e) => e.text.startsWith(said) && (dead.deathYear === undefined || e.year >= dead.deathYear - 1));
+  return !!told && DISGRACE.test(told.text.slice(said.length));
+}
+const CURULE = ['aedile', 'praetor', 'consul', 'censor', 'dictator'];
+const curule = (p: Person | undefined): boolean => !!p?.offices.some((o) => CURULE.includes(o.office));
+/** Whether masks of ancestors walk before his bier: a patrician or noble house (prestige 25, as for your own house), or
+ *  a father or forefather who held a curule office. A new man's house has none. */
+export function ancestralMasks(s: GameState, dead: Person): boolean {
+  const f = s.families[dead.familyId];
+  if (f?.patrician || (f?.prestige ?? 0) >= 25) return true;
+  let p = dead.fatherId ? s.people[dead.fatherId] : undefined;
+  for (let i = 0; p && i < 6; i++, p = p.fatherId ? s.people[p.fatherId] : undefined) if (curule(p)) return true;
+  return false;
+}
+/** A mask for the dead man himself: his fathers' masks, or a curule office of his own. */
+const hasMask = (s: GameState, dead: Person): boolean => ancestralMasks(s, dead) || curule(dead);
+
+const ctxOk = (s: GameState, c: Record<string, unknown>) => !!s.families[String(c.fam)] && !!s.people[String(c.heir)]?.alive && !deniedFuneral(s, s.people[String(c.dead)]);
 /** What the new head of the house was to the dead man, by the family tree: [heir is his …, dead was the heir's …].
  *  Empty when the tree does not say (a kinsman of a far branch): the text then speaks of the new head of the house. */
 export function kinship(s: GameState, heir: Person, dead: Person): [string, string] | undefined {
@@ -53,7 +79,8 @@ const deadAs = (s: GameState, c: Record<string, unknown>) => {
 const mourner = (s: GameState, heir: Person, dead: Person): string => {
   const k = kinship(s, heir, dead);
   if (!k) return `${shortName(heir)}, the new head of the house, walks behind the bier`;
-  if (k[0] === 'son' || k[0] === 'grandson') return `His ${k[0]} ${shortName(heir)} walks behind the bier in his ${k[1]}'s mask`;
+  if ((k[0] === 'son' || k[0] === 'grandson') && hasMask(s, dead)) return `His ${k[0]} ${shortName(heir)} walks behind the bier in his ${k[1]}'s mask`;
+  if (k[0] === 'son' || k[0] === 'grandson') return `His ${k[0]} ${shortName(heir)} walks behind the bier`;
   return `His ${k[0]} ${shortName(heir)}, the new head of the house, walks behind the bier`;
 };
 /** Lower-case a memory's first word only when it is a plain word, never a name ("Gaius Marius..." stays). */
@@ -66,7 +93,7 @@ const EV: Record<string, EventDef> = {
       const f = s.families[String(c.fam)]; const dead = s.people[String(c.dead)]; const heir = s.people[String(c.heir)];
       const mem = (s.rivals ?? []).find((r) => r.famId === f.id)?.memory.slice(-1)[0];
       const what = mem ? grievanceText(s, mem) : ''; // "your father prosecuted X" when it was in his time
-      return `${shortName(dead)} is dead, and the ${gentes(f.nomen)} carry him to the Forum with the masks of his ancestors walking before him. ${/^your father\b/.test(what) ? 'Your house fought him for years' : 'You fought him for years'}${what ? `: ${lowerStart(what)}` : ''}. ${mourner(s, heir, dead)}, and looks for you in the crowd. What you do today, he will remember.`;
+      return `${shortName(dead)} is dead, and the ${gentes(f.nomen)} carry him to the Forum${ancestralMasks(s, dead) ? ' with the masks of his ancestors walking before him' : curule(dead) ? ', the first man of his house to earn the right to a mask' : ''}. ${/^your father\b/.test(what) ? 'Your house fought him for years' : 'You fought him for years'}${what ? `: ${lowerStart(what)}` : ''}. ${mourner(s, heir, dead)}, and looks for you in the crowd. What you do today, he will remember.`;
     },
     options: [
       { label: 'Mount the Rostra and praise the man you fought.', hint: (s) => `Oratory check ${pct(praiseOdds(s))}: their relation +25, the heir's opinion +20, dignitas +3; if it rings false, relation −5`,

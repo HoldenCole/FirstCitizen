@@ -72,7 +72,24 @@ export function offerGrounds(s: GameState): string[] {
 export function beginBattle(s: GameState): void {
   const cmd = s.player.command!;
   cmd.battle = { grounds: offerGrounds(s) };
-  s.pending.push({ eventId: 'battle', ctx: {} });
+  s.pending.push({ eventId: 'battle', ctx: { o: nextGroundOpening(s) } });
+}
+
+/** How the ground beat opens: the openings come round in turn (no dice), so one never follows itself. */
+function nextGroundOpening(s: GameState): number {
+  const o = ((s.flags.battleGroundOpen ?? -1) + 1) % 4;
+  s.flags.battleGroundOpen = o;
+  return o;
+}
+/** The first sentence of the ground beat: where the enemy is, and the legions and their loyalty, said one of four ways. */
+function groundOpening(o: number, foe: string, prov: string, legions: number, loyalty: number): string {
+  const legs = `${legions} legion${legions === 1 ? '' : 's'}`;
+  switch (o % 4) {
+    case 1: return `Your scouts bring word: ${foe} are within a day's march of you in ${prov}. You have ${legs} under you, and their loyalty stands at ${loyalty}.`;
+    case 2: return `${cap(foe)} are in front of you in ${prov}, close enough to see their fires at night. Your ${legs} watch them; their loyalty stands at ${loyalty}.`;
+    case 3: return `In ${prov} the two armies have come within sight of each other: ${foe} on one side, your ${legs} on the other, their loyalty at ${loyalty}.`;
+    default: return `You have found ${foe} in ${prov}, with ${legs} whose loyalty stands at ${loyalty}.`;
+  }
 }
 
 const bestTactic = (s: GameState, g?: Ground): [Tactic, number] =>
@@ -379,7 +396,7 @@ const EV: Record<string, EventDef> = {
     id: 'battle', image: '🗺',
     valid: (s) => !!warOf(s) && !!bat(s),
     title: (s) => `Battle against ${foeName(warOf(s)?.name ?? 'the enemy')}: the Ground`,
-    text: (s) => {
+    text: (s, c) => {
       const cmd = s.player.command!;
       const war = warOf(s)!;
       const kind = KINDS[warKind(war)];
@@ -388,7 +405,7 @@ const EV: Record<string, EventDef> = {
       const stall = !war.hist && !war.stronghold && war.progress >= 80 ? '\n\nBattles alone will not finish this war now: take one of their strongholds (Besiege a Stronghold), or wait for their envoys.' : '';
       const same = b.grounds.length > 1 ? sameOdds(b.grounds.map((g) => bestTactic(s, g as Ground)[1])) : '';
       const any = same ? ` On any of them your best tactic gives you the same chance (${same}): the ground will not decide this battle.` : '';
-      return `You have found ${foeName(war.name)} in ${PROVINCES[war.province]?.name ?? 'the province'}, with ${cmd.legions} legion${cmd.legions === 1 ? '' : 's'} whose loyalty stands at ${cmd.loyalty}. They are ${kind.name}. ${kind.desc}\n\n${forced ? 'You have not advanced far enough into their country to choose where to fight: they have chosen, and chosen well. (Advance into enemy country first, and your scouts find you ground.)' : `Your scouts have found ${b.grounds.length} places where you could make them fight.${any}`}${stall}`;
+      return `${groundOpening(Number(c.o ?? 0), foeName(war.name), PROVINCES[war.province]?.name ?? 'the province', cmd.legions, cmd.loyalty)} They are ${kind.name}. ${kind.desc}\n\n${forced ? 'You have not advanced far enough into their country to choose where to fight: they have chosen, and chosen well. (Advance into enemy country first, and your scouts find you ground.)' : `Your scouts have found ${b.grounds.length} places where you could make them fight.${any}`}${stall}`;
     },
     options: [
       ...[0, 1, 2].map((i) => ({
@@ -421,7 +438,7 @@ const EV: Record<string, EventDef> = {
           cmd.loyalty = clamp(cmd.loyalty - 3, 0, 100);
           b.grounds = (cmd.campaign?.advance ?? 0) < 20 && chance(s, 0.5) ? b.grounds : shuffle(s, [...GROUND_IDS]).slice(0, 2);
           b.waited = true;
-          s.pending.unshift({ eventId: 'battle', ctx: {} });
+          s.pending.unshift({ eventId: 'battle', ctx: { o: nextGroundOpening(s) } });
           return 'Days of manoeuvre, and grumbling in the ranks. (Supply −8, loyalty −3)';
         },
       },

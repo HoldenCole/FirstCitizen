@@ -31,6 +31,9 @@ export interface HistChapter {
   news: [string, string];
   /** when no man history gave the battle is in the game, the news names these (the consuls of 207 BC at the Metaurus) */
   npcGeneral?: string;
+  /** when an NPC leads, the news as history tells it, with its own names (the treaty of Mancinus, the fall of Vetera);
+   *  a commanding player still gets `news` */
+  npcNews?: [string, string];
   /** what the ranks see */
   scene: string;
   /** a siege: the first man over the wall wins the mural crown */
@@ -69,8 +72,9 @@ export const HIST_WARS: HistWarDef[] = [
     intro: 'Numantia, a hill town of the Celtiberians above the river Durius, has broken two Roman armies and the careers of the men who led them. Young nobles find excuses not to serve in Spain. The levy is hated. Someone will have to take the town.',
     chapters: [
       {
-        id: 'treaty', title: 'Trapped in the Fog', at: 2, odds: 0.35, swing: [8, -20],
+        id: 'treaty', title: 'Trapped in the Fog', at: 3, odds: 0.35, swing: [8, -20],
         news: ['{gov} slips the army out of a Numantine trap before the snows.', 'Trapped and starving, the army of {gov} buys its life with a treaty of equals. The Senate repudiates it in shame.'],
+        npcNews: ['The consul C. Hostilius Mancinus slips his army out of a Numantine trap before the snows.', 'Trapped and starving, the army of the consul C. Hostilius Mancinus buys its life with a treaty of equals, sworn on the word of his quaestor, the young Tiberius Gracchus. The Senate repudiates it in shame and hands Mancinus over to the Numantines, naked and in chains. They refuse him.'],
         scene: 'Fog fills the valley. The enemy is on every ridge, and the rumour in the tents is that the general is talking terms.',
         world: [{}, { stability: -3, militaryStrength: -4 }],
         orders: 'Your army is caught in broken country, short of food, with the Numantines on every ridge. Their envoys offer to let you march out under a treaty of equals. The Senate will hate it.',
@@ -130,6 +134,7 @@ export const HIST_WARS: HistWarDef[] = [
       {
         id: 'tauromenium', title: 'The Siege of Tauromenium', at: 1, gate: 45, odds: 0.6, swing: [20, -10], wall: true,
         news: ['{gov} starves Tauromenium into surrender.', 'The rebels in Tauromenium hold out against {gov}.'],
+        npcNews: ['A consular army starves Tauromenium into surrender.', 'The rebels in Tauromenium hold out against a consular army.'],
         scene: 'Ladders against the walls of a hill town. Above you, slaves with nothing to lose.',
         orders: 'Tauromenium is starving. A rebel captain offers to open a gate if you spare his life.',
         choices: [
@@ -157,6 +162,7 @@ export const HIST_WARS: HistWarDef[] = [
       {
         id: 'gold', title: 'A Bought Peace', at: 0, odds: 0.45, swing: [10, -12],
         news: ['{gov} refuses the king\'s gold and presses the war.', '{gov} accepts a peace that smells of Numidian silver. The tribunes demand an inquiry.'],
+        npcGeneral: 'L. Calpurnius Bestia',
         scene: 'Numidian horsemen circle the column all day, just out of javelin range.',
         world: [{}, { corruption: 4, plebUnrest: 3 }],
         orders: 'Jugurtha\'s envoys come to your tent with a peace treaty and a chest of silver for you personally.',
@@ -168,6 +174,7 @@ export const HIST_WARS: HistWarDef[] = [
       {
         id: 'yoke', title: 'Under the Yoke', at: 1, odds: 0.4, swing: [8, -20],
         news: ['{gov} beats off a night attack at Suthul.', 'At Suthul the army of {gov} is surprised by night and sent under the yoke. Rome boils.'],
+        npcGeneral: 'Aulus Postumius Albinus',
         scene: 'A night attack on the camp: torches, screaming, half the sentries bribed.',
         world: [{}, { stability: -4, plebUnrest: 4 }],
         orders: 'You learn that some of your officers have taken Numidian money to leave the gates unguarded tonight.',
@@ -216,6 +223,7 @@ export const HIST_WARS: HistWarDef[] = [
       {
         id: 'noreia', title: 'Ambush at Noreia', at: 0, odds: 0.35, swing: [8, -15],
         news: ['{gov} turns the barbarians back from the Alps.', 'At Noreia, the army of {gov} attacks the barbarians by treachery and is cut to pieces.'],
+        npcGeneral: 'Cn. Papirius Carbo',
         scene: 'Giants in the forest, howling, with swords as long as a man.',
         world: [{}, { militaryStrength: -4 }],
         orders: 'The barbarians have offered to withdraw if Rome gives them guides out of the Alps. You could use the guides to lead them into an ambush.',
@@ -226,6 +234,7 @@ export const HIST_WARS: HistWarDef[] = [
       },
       {
         id: 'arausio', title: 'Arausio', at: 3, odds: 0.3, swing: [15, -35],
+        npcGeneral: 'the consul Mallius Maximus',
         news: ['At Arausio on the Rhodanus, {gov} keeps the two Roman armies together, and the barbarians turn away.', 'At Arausio on the Rhodanus, two Roman armies whose generals would not speak to each other are destroyed one after the other. Eighty thousand dead. Not since Cannae has Rome known such a day.'],
         scene: 'Two Roman camps on the river, a mile apart, and between them nothing but pride.',
         world: [{ stability: 2 }, { stability: -8, militaryStrength: -12, plebUnrest: 6 }],
@@ -474,6 +483,7 @@ HIST_WARS.push(
       },
       {
         id: 'consul_dead', title: 'A Consul Falls', at: 1, odds: 0.45, swing: [12, -15],
+        npcGeneral: 'The consul Rutilius Lupus',
         news: ['{gov} beats the Marsi in a hard fight on the river Tolenus.', 'On the river Tolenus a Roman consul is killed and his army routed. His body is carried back to Rome; the Senate orders that the dead be buried where they fell, so the people will not see how many.'],
         scene: 'A hard, bitter battle against men who were your comrades in the last war.',
         world: [{}, { stability: -5, militaryStrength: -5 }],
@@ -513,6 +523,7 @@ HIST_WARS.push(
     chapters: [
       {
         id: 'vesuvius', title: 'Down the Vines of Vesuvius', at: 0, odds: 0.35, swing: [8, -15],
+        npcGeneral: 'The praetor Claudius Glaber',
         news: ['{gov} pens the gladiators on Vesuvius and starves them.', 'The gladiators climb down the cliffs of Vesuvius on ropes of wild vines and fall on the praetor\'s camp from behind. Half of Campania\'s slaves join them.'],
         scene: 'A camp at the foot of a mountain, the only path blocked. Then, at night, screaming from behind the camp.',
         world: [{}, { slaveUnrest: 10 }],
@@ -524,6 +535,7 @@ HIST_WARS.push(
       },
       {
         id: 'consuls_beaten', title: 'Consuls Beaten by Slaves', at: 1, odds: 0.35, swing: [10, -20],
+        npcGeneral: 'The consul Gellius',
         news: ['{gov} beats a slave column in Picenum.', 'Both consuls are beaten by the slave army in Picenum. Spartacus makes Roman prisoners fight to the death as gladiators.'],
         scene: 'An army of slaves, better armed every month with Roman equipment, coming on in good order.',
         world: [{}, { stability: -6, slaveUnrest: 6 }],
@@ -611,6 +623,7 @@ HIST_WARS.push(
     chapters: [
       {
         id: 'vetera', title: 'The Siege of Vetera', at: 0, odds: 0.35, swing: [8, -20],
+        npcNews: ['Under Munius Lupus, the starving garrison of Vetera lasts the winter on its horses, its mules and then the grass between the stones, and surrenders in March. The long defence has bought Rome time to gather a relief army.', 'Vetera falls. Its starving garrison surrenders and is massacred on the march. Two legions swear allegiance to an "Empire of the Gauls".'],
         news: ['{gov} holds Vetera through the winter.', 'Vetera falls. Its starving garrison surrenders and is massacred on the march. Two legions swear allegiance to an "Empire of the Gauls".'],
         scene: 'A legionary fortress under siege, eating its horses, watching siege towers built by men Rome trained.',
         world: [{}, { stability: -6, militaryStrength: -5 }],
@@ -640,6 +653,7 @@ HIST_WARS.push(
       {
         id: 'desert', title: 'Into the Desert', at: 0, odds: 0.4, swing: [10, -10],
         news: ['{gov} follows the river and keeps his army supplied.', 'An Arab guide leads the army of {gov} away from the river into the open desert.'],
+        npcGeneral: 'Crassus',
         scene: 'Sand, heat and no water, and on the horizon, always, the horsemen.',
         orders: 'An Arab chieftain offers to guide you across the desert by the short road to the Parthian heartland. Your quaestor advises keeping to the river.',
         choices: [
@@ -753,6 +767,7 @@ HIST_WARS.push(
       {
         id: 'beroe', title: 'Surprise at Beroe', at: 0, odds: 0.4, swing: [10, -18],
         news: ['{gov} beats off a Gothic night attack at Beroe and keeps the army together.', 'Cniva falls on the Roman camp at Beroe at night. The army scatters into the mountains, and Philippopolis, left without help, is sacked.'],
+        npcGeneral: 'Decius',
         scene: 'A camp in the Thracian hills, the horses unsaddled, and then, out of the dark, shouting in a language no one knows.',
         world: [{}, { stability: -4, militaryStrength: -5 }],
         orders: 'The Goths are besieging Philippopolis, the great city of Thrace. Your scouts have lost them. A local guide says he knows the path over the mountains.',
@@ -805,14 +820,14 @@ export const DECORATIONS: Record<string, { name: string; latin: string; desc: st
 export const HIST_GENERALS: Record<string, string[]> = {
   'numantia.discipline': ['aemilianus'], 'numantia.wall': ['aemilianus'], 'numantia.fall': ['aemilianus'],
   'jugurtha.muthul': ['numidicus'], 'jugurtha.thala': ['numidicus', 'marius'], 'jugurtha.bocchus': ['marius'],
-  'cimbri.aquae': ['marius'], 'cimbri.vercellae': ['marius', 'catulus'],
+  'cimbri.respite': ['marius'], 'cimbri.aquae': ['marius'], 'cimbri.vercellae': ['marius', 'catulus'],
   'mithridates.athens': ['sulla'], 'mithridates.chaeronea': ['sulla'], 'mithridates.dardanus': ['sulla'],
   'gaul.helvetii': ['caesar'], 'gaul.sambre': ['caesar'], 'gaul.britannia': ['caesar'], 'gaul.revolt': ['caesar'], 'gaul.alesia': ['caesar'],
   'hannibal.trebia': ['longus'], 'hannibal.trasimene': ['flaminius'], 'hannibal.cannae': ['paullus', 'varro'], 'hannibal.delay': ['fabius'], 'hannibal.zama': ['africanus'],
   'social.samnium': ['sulla'],
   'spartacus.decimation': ['crassus'], 'spartacus.silarus': ['crassus'],
   'sertorius.lauro': ['pompey', 'pompey_m'], 'sertorius.sucro': ['pompey', 'pompey_m'], 'sertorius.perperna': ['pompey', 'pompey_m'],
-  'carrhae.carrhae': ['crassus'],
+  'carrhae.desert': ['crassus'], 'carrhae.carrhae': ['crassus'],
   'dacia.bridge': ['trajan_f'], 'dacia.tapae': ['trajan_f'], 'dacia.sarmizegetusa': ['trajan_f'],
-  'goths.abritus': ['decius'],
+  'goths.beroe': ['decius'], 'goths.abritus': ['decius'],
 };

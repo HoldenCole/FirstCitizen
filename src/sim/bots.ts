@@ -12,6 +12,8 @@ import { courseBlocked } from '../engine/education';
 import { callingBlocked, ventureAvailable, ventureBlocked, ventureOdds, ventureReturn } from '../engine/commerce';
 import { bestGroundIndex, bestTacticIndex } from '../engine/battle';
 import { bestPurpleTactic, throneOdds, PURPLE_FROM } from '../engine/purple';
+import { civilBattleOdds, civilWarOdds } from '../engine/era';
+import { TACTICS } from '../engine/military';
 import { EVENTS, cleanPending, resolveEvent } from '../engine/events';
 import { eligibility, projectedWinChance } from '../engine/elections';
 import { DECLARE_BY_MONTH, ELECTED_OFFICES, OFFICES } from '../data/offices';
@@ -244,7 +246,9 @@ function planFor(s: GameState, persona: Persona): string[] {
       base.push('take_auspices', 'vow_temple', 'winter_quarters', 'give_battle', 'campaign_siege', 'campaign_march');
       if (persona === 'warlord' && p.money > 200_000) base.push('levy_auxiliaries');
     }
-    if (persona === 'warlord') base.push('cross_rubicon', 'drill');
+    // a warlord crosses the Rubicon only when he has a real chance of winning the war (the odds the Decisions tab shows)
+    if (persona === 'warlord' && civilWarOdds(civilBattleOdds(s, TACTICS.steady.bonus, TACTICS.steady.spread)) >= 0.25) base.push('cross_rubicon');
+    if (persona === 'warlord') base.push('drill');
     if (persona === 'warlord' && s.era === 'principate' && s.princepsId !== s.playerId && throneOdds(s) >= 0.4) base.push('purple_bid');
     if ((p.command.docket ?? 0) >= 3) base.push('hold_assizes');
     if (p.money > 400_000 && persona !== 'merchant') base.push('provincial_works');

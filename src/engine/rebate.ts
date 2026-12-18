@@ -15,6 +15,10 @@ export const PASSES = 0.5;
 export const KNIGHTS_SULK = 0.3;
 export const GIFT = 2000;
 
+/** The years a company farmed the taxes of Asia: from Gaius Gracchus's law (123/122 BC) until Caesar took the tithe
+ *  of Asia away from the publicani (48/47 BC). */
+export const rebateYears = (s: GameState): boolean => s.year >= -122 && s.year <= -48;
+
 export function rebateMonthly(s: GameState): void {
   // a bet on the motion pays (or not) a year later
   if (s.flags.rebateBetDue !== undefined && s.stats.monthsPlayed >= s.flags.rebateBetDue) {
@@ -23,6 +27,7 @@ export function rebateMonthly(s: GameState): void {
     else log(s, 'The rebate motion dies in the Senate, and the shares you bought on it are worth nothing.', 'bad');
   }
   const pc = player(s);
+  if (!rebateYears(s)) return;
   if (s.flags.rebateSeen || s.gameOver || pc.exiled || s.pending.length || !s.player.inRome || !pc.senator || s.era === 'principate' || age(s, pc) < 30 || !chance(s, 0.004)) return;
   s.flags.rebateSeen = 1;
   s.pending.push({ eventId: 'asian_rebate', ctx: {} });

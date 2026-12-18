@@ -162,6 +162,10 @@ export function senateCommand(s: GameState): Command | undefined {
 }
 
 /** Ordinary senatorial business: embassies, temples, colonies, censures, commands. */
+/** The motion to expel the rhetors comes up only near the real expulsions: the decree against the Greek philosophers
+ *  and rhetors of 161 BC, and the censors' edict of 92 BC (Crassus and Ahenobarbus) against the new Latin rhetors. */
+export const expulsionAt = (year: number): 'greek' | 'latin' | undefined => (year >= -165 && year <= -155 ? 'greek' : year >= -95 && year <= -90 ? 'latin' : undefined);
+
 function routineBusiness(s: GameState, presiding: Person): void {
   const w = s.world;
   const cmd = senateCommand(s);
@@ -224,9 +228,7 @@ function routineBusiness(s: GameState, presiding: Person): void {
     return makeDecreeMotion(s, 'colony', presiding, { place, effects: 'Plebeian unrest −6; allies’ discontent −2; treasury −600,000.' }, `Found a Colony at ${place}`);
   }]);
   // Moral panics
-  // only near the real expulsions: the decree against the philosophers and rhetors of 161 BC, and the censors' edict
-  // of 92 BC (Crassus and Ahenobarbus) against the new Latin rhetors
-  const expulsion = s.year >= -165 && s.year <= -155 ? 'greek' : s.year >= -95 && s.year <= -90 ? 'latin' : undefined;
+  const expulsion = expulsionAt(s.year);
   if (!imperial && expulsion && (s.flags.lastExpulsion ?? -9999) < s.year - 25) options.push([0.6, () => makeDecreeMotion(s, 'expel_greeks', presiding, { effects: 'Stability +1. Cultured men resent it: Moderate standing suffers for those who vote for it.', ...(expulsion === 'latin' ? { latin: 1 } : {}) }, expulsion === 'latin' ? 'Close the Schools of the Latin Rhetors' : undefined)]);
   // Thanksgiving games
   options.push([1.2, () => makeDecreeMotion(s, 'games', presiding, { god: pick(s, GODS), effects: 'Treasury −300,000; plebeian unrest −4.' }, `Votive Games for ${pick(s, GODS)}`)]);

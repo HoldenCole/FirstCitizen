@@ -240,6 +240,20 @@ export const WORKS: Record<string, { name: (nomen: string) => string; label: str
     apply: (s, p) => { provState(s, p).unrest -= 4; const w = s.world.wars.find((x) => x.province === p); if (w) w.enemyStrength = Math.max(10, w.enemyStrength - 8); return fx.dignitas(s, 6); } },
 };
 
+const ORDINALS = ['second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'];
+/** A work's name: your nomen's (Via Caecilia), unless a work of that name already stands in some province, when it is the
+ *  second (third…) of the name, so no two works ever share one. Read-only. */
+export function workName(s: GameState, id: string, nomen: string): string {
+  const base = WORKS[id].name(nomen);
+  const taken = new Set(Object.values(s.provinces ?? {}).flatMap((p) => (p.works ?? []).map((w) => w.name)));
+  if (!taken.has(base)) return base;
+  for (const o of ORDINALS) {
+    const n = base.startsWith('the ') ? `the ${o} line of ${base.slice(4)}` : `the ${o} ${base}`;
+    if (!taken.has(n)) return n;
+  }
+  return `the last ${base}`;
+}
+
 // ————————————————— Assize cases —————————————————
 /** One telling of an assize case: its title and facts, the answers as this case puts them (`labels`, in the order of
  *  the case's answers), and how each lands (`lines`, in the order each case lists below). */
@@ -475,7 +489,7 @@ ACTIONS.push(
     arg: {
       kind: 'route', label: 'What will you build?',
       options: (s) => Object.entries(WORKS).map(([id, w]) => ({
-        value: id, label: `${w.label}: ${w.name(s.families[s.playerFamilyId].nomen)}`, detail: `${w.cost.toLocaleString()} denarii · ${w.desc}`,
+        value: id, label: `${w.label}: ${workName(s, id, s.families[s.playerFamilyId].nomen)}`, detail: `${w.cost.toLocaleString()} denarii · ${w.desc}`,
         disabled: s.player.command?.worksDone?.includes(id) ? 'Already built in this command' : s.player.money < w.cost ? 'Not enough money' : undefined,
       })),
     },
@@ -484,15 +498,16 @@ ACTIONS.push(
       const w = WORKS[id!];
       const ps = provState(s, cmd.province);
       const nomen = s.families[s.playerFamilyId].nomen;
+      const name = workName(s, id!, nomen);
       fx.money(s, -w.cost);
       const r = w.apply(s, cmd.province);
       ps.prosperity = clamp(ps.prosperity, 0, 100);
       ps.unrest = clamp(ps.unrest, 0, 100);
       ps.rep = clamp(ps.rep + 4, -100, 100);
-      ps.works.push({ type: id!, name: w.name(nomen), year: s.year, by: nomen });
+      ps.works.push({ type: id!, name, year: s.year, by: nomen });
       (cmd.worksDone ??= []).push(id!);
-      s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(player(s))} built ${w.name(nomen)} in ${provName(cmd.province)}.`);
-      return fx.join(`Work on ${w.name(nomen)} is begun. −${w.cost.toLocaleString()} denarii.`, r, '(province\'s regard +4)');
+      s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(player(s))} built ${name} in ${provName(cmd.province)}.`);
+      return fx.join(`Work on ${name} is begun. −${w.cost.toLocaleString()} denarii.`, r, '(province\'s regard +4)');
     },
   },
   {
@@ -568,7 +583,7 @@ ACTIONS.push(
       const c = cmd.campaign!;
       const war = s.world.wars.find((w) => w.id === cmd.war)!;
       if (!c.siege) {
-        c.siege = { town: siegeTown(s, war.name), progress: 0 };
+        c.siege = { town: siegeTown(s, war.province), progress: 0 };
         return `You close round ${c.siege.town} with a ditch and a wall of your own. (Siege begun: keep at it month by month)`;
       }
       const d = siegeBase(s) + randInt(s, 0, 10);
@@ -627,9 +642,52 @@ export function prorogueChance(s: GameState): number {
 }
 
 const TOWN_PREFIX = ['the hill-fort of', 'the walled town of', 'the stronghold of', 'the citadel of'];
-const TOWN_NAMES = ['Numantia', 'Uxellodunum', 'Aduatuca', 'Contrebia', 'Gergovia', 'Bibracte', 'Cales', 'Thala', 'Zama Regia', 'Sinope', 'Coracesium', 'Durocortorum'];
-function siegeTown(s: GameState, _enemy: string): string {
-  return `${pick(s, TOWN_PREFIX)} ${pick(s, TOWN_NAMES)}`;
+/** Enemy towns and hill-forts a Roman army could besiege in each province, as the histories name them (never the town of
+ *  an ally: no Massilia, no Bibracte of the Aedui, no Durocortorum of the Remi). */
+export const PROVINCE_TOWNS: Record<string, string[]> = {
+  hispania_citerior: ['Numantia', 'Contrebia', 'Termes', 'Segeda', 'Calagurris', 'Intercatia'],
+  hispania_ulterior: ['Talabriga', 'Erisane', 'Medobriga', 'Conistorgis'],
+  gallia_transalpina: ['Tolosa', 'Solonium', 'Gergovia', 'Avaricum', 'Uxellodunum', 'Alesia'],
+  gallia_cisalpina: ['Mediolanum', 'Clastidium', 'Acerrae', 'Comum'],
+  italia: ['Asculum', 'Bovianum', 'Aeclanum', 'Nola', 'Pompeii', 'Capua'],
+  sicilia: ['Enna', 'Tauromenium', 'Triocala'],
+  sardinia: ['Cornus'],
+  macedonia: ['Uscudama', 'Cabyle', 'Uscana', 'Apollonia Pontica'],
+  africa: ['Thala', 'Capsa', 'Zama Regia', 'Suthul', 'Vaga', 'Thapsus'],
+  asia: ['Stratonicea', 'Leucae', 'Mitylene', 'Thyatira'],
+  cilicia: ['Coracesium', 'Olympus', 'Isaura', 'Pindenissum', 'Phaselis'],
+  syria: ['Jerusalem', 'Machaerus', 'Alexandreion', 'Jotapata', 'Gamala'],
+  aegyptus: ['Pelusium', 'Coptos', 'Heroonpolis', 'Diospolis Magna'],
+  pannonia: ['Segestica', 'Metulum', 'Arduba', 'Andetrium'],
+  britannia: ['Camulodunum', 'Mona'],
+  dacia: ['Sarmizegetusa', 'Apulon', 'Piroboridava', 'Porolissum'],
+};
+/** Towns that only belong to part of the age: [from, to] years (BC negative). Caesar's towns of free Gaul are not besieged
+ *  before his war; Numantia, razed in 133 BC, is not besieged again. */
+const TOWN_YEARS: Record<string, [number, number]> = {
+  Gergovia: [-58, 9999], Avaricum: [-58, 9999], Uxellodunum: [-58, 9999], Alesia: [-58, 9999],
+  Numantia: [-9999, -133], Intercatia: [-9999, -133], Segeda: [-9999, -133],
+};
+/** The towns of a province that a Roman army could besiege this year. Read-only. */
+export function provinceTowns(s: GameState, prov: string): string[] {
+  return (PROVINCE_TOWNS[prov] ?? []).filter((t) => !TOWN_YEARS[t] || (s.year >= TOWN_YEARS[t][0] && s.year <= TOWN_YEARS[t][1]));
+}
+/** When the province has no list, or this command has taken every town on it: a nameless place, never a wrong name. */
+const NAMELESS_TOWNS = ['the enemy\'s hill-fort', 'the enemy\'s walled town', 'the enemy\'s stronghold'];
+/** One key for a whole command (prorogations included): its province and the month it began. */
+const commandKey = (s: GameState): string => { const c = s.player.command; return c ? `${c.province}@${absMonth(s) - (c.months ?? 0)}` : ''; };
+/** The town your army closes round: one of the province's own, never one already besieged in this command (the record in
+ *  sflags.siegeTowns is keyed to the command and cleared when it ends). A province with no list, or none left, gets a
+ *  nameless place. */
+export function siegeTown(s: GameState, prov: string): string {
+  const key = commandKey(s);
+  const rec = (s.sflags.siegeTowns ?? '').split('|');
+  const used = rec[0] === key ? rec.slice(1) : [];
+  const free = provinceTowns(s, prov).filter((t) => !used.includes(t));
+  if (!free.length) return pick(s, NAMELESS_TOWNS);
+  const town = pick(s, free);
+  s.sflags.siegeTowns = [key, ...used, town].join('|');
+  return `${pick(s, TOWN_PREFIX)} ${town}`;
 }
 
 export function extraordinaryChance(s: GameState): number {
