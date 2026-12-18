@@ -85,3 +85,12 @@ Childhood 6.5, Month loop 6.4, Elections 6.8, Senate 6.5, Courts 6.7, Family 6.8
 4. The Silanian decree.
 5. A son's horoscope.
 
+
+
+## Consultant review 11 (Round 152)
+Childhood 6.8, Month loop 6.4, Elections 6.8, Senate 7.1, Courts 6.8, Family 7.1, Rivals 6.5, War 7.2, Money 6.5, Religion 6.9, History 7.5, Endgame 7.0, Presentation 6.6, Great man 6.5. The lowest are Month loop, Rivals, Money and Great man. Next rounds:
+1. The hostile colleague (Bibulus watching the skies), with your real rival.
+2. A house worthy of your rank (Cicero's Palatine house: bought on loans, burned in exile, pleaded back).
+3. A chronic illness carried across months (the falling sickness).
+4. The atrium of masks.
+5. The poet who writes verses about you (Catullus).

@@ -13,6 +13,11 @@ export const loyal = (s: GameState): number => s.flags.secLoyal ?? 60;
 const shift = (s: GameState, d: number): string => { const b = loyal(s); s.flags.secLoyal = clamp(b + d, 0, 100); const g = Math.round(loyal(s) - b); return g ? `${sec(s)}'s loyalty ${g > 0 ? '+' : '−'}${Math.abs(g)} → ${Math.round(loyal(s))}%.` : ''; };
 export const sec = (s: GameState): string => s.sflags.secretary ?? 'your secretary';
 export const hasSecretary = (s: GameState): boolean => !!s.sflags.secretary;
+/** the desk is empty: a new secretary may be offered in time */
+function vacate(s: GameState): void {
+  delete s.sflags.secretary; delete s.sflags.secMaster;
+  for (const k of ['secFreed', 'secWill', 'secLoyal', 'secAsked', 'secFever', 'secOffered', 'secSince'] as const) delete s.flags[k];
+}
 const freed = (s: GameState) => s.flags.secFreed === 1;
 const since = (s: GameState) => s.stats.monthsPlayed - (s.flags.secAt ?? 0);
 const pend = (s: GameState, id: string, ctx: Record<string, string | number> = {}) => { s.flags.secAt = s.stats.monthsPlayed; s.pending.push({ eventId: id, ctx }); };
@@ -27,6 +32,7 @@ function enemy(s: GameState): Person | undefined {
 export function secretaryMonthly(s: GameState): void {
   if (s.gameOver) return;
   const pc = player(s);
+  let retireAfter = false;
   // the master is dead: the freedman publishes his letters, and serves the son (a little less warmly)
   if (s.sflags.secMaster && s.sflags.secMaster !== s.playerId) {
     const old = s.people[s.sflags.secMaster];
@@ -37,6 +43,7 @@ export function secretaryMonthly(s: GameState): void {
         s.families[s.playerFamilyId].prestige += 8;
         pc.dignitas += 5;
         s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${sec(s)}, freedman of ${shortName(old)}, published his letters in sixteen books.`);
+        retireAfter = true; // the work of his life done, he goes to the farm his master left him
         log(s, `${sec(s)}${s.flags.secWill === 1 ? ', freed by the will,' : ''} gathers the letters of ${shortName(old)} and publishes them, and a book of his jokes besides. Rome reads ${shortName(old)} as he talked. (House prestige +8; your dignitas +5)`, 'good');
       } else if (loyal(s) < 30) {
         pc.dignitas -= 5;
@@ -44,8 +51,14 @@ export function secretaryMonthly(s: GameState): void {
         delete s.sflags.secretary;
         return;
       }
+      if (retireAfter) { log(s, `${sec(s)} retires to a farm in the Sabine hills. You will need a new hand for your letters.`, 'family'); vacate(s); return; }
       shift(s, -10);
     }
+  }
+  // he grows old too: after twenty years at the desk, death may take him in any month
+  if (hasSecretary(s)) {
+    s.flags.secSince ??= s.year;
+    if (s.year - s.flags.secSince >= 20 && chance(s, 0.005)) { log(s, `${sec(s)}, who wrote your letters for ${s.year - s.flags.secSince} years, has died at his desk. You find his last draft finished, and sealed.`, 'family'); vacate(s); return; }
   }
   if (s.pending.length || pc.exiled) return;
   if (!hasSecretary(s)) {

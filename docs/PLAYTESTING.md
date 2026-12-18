@@ -2703,3 +2703,44 @@ Results pick their sound from their own words. Settings → Notifications and so
 
 ## Round 151: numbers in colour (Presentation)
 Signed numbers in results, notes and event outcomes are coloured: gains in green, losses in red. Stress, enmity, unrest, debt, suspicion and scandal read the other way, so "Stress −5" is green. Unsigned numbers (dates, ranges) are left alone. The rule is in src/ui/marks.ts and is tested in tests/marks.test.ts. Checked in Chromium: "Caesar's opinion +4" is green and "+2 Stress" is red.
+
+## Consultant review 11 and fixes (Round 152)
+Scores: Childhood 6.8, Month loop 6.4, Elections 6.8, Senate 7.1, Courts 6.8, Family 7.1, Rivals 6.5, War 7.2, Money 6.5, Religion 6.9, History 7.5, Endgame 7.0, Presentation 6.6, Great man 6.5.
+
+All the defects it found are fixed:
+
+**Bugs**
+- **Triumph veto:** if the vetoing tribune dies, the triumph is no longer lost. The scene offers "Ride in triumph."
+- **Waiting outside the walls:** choosing to wait out the tribune's year now keeps you outside the walls until January, so you cannot canvass.
+- **Pirates' ransom:** the hunt gives the recovered money back to whoever paid it. If you paid, you get it back. If a friend paid, his loan is cleared. If the cities of Asia paid, you get clients +3. The ship sails for your own school (Athens or Rhodes). "You promised them crosses" and the broken-word penalty apply only if you boasted.
+- **Dreams:** a dream now comes in the month of the vote or the trial too. The good reading costs the dream-reader's doubled fee (200).
+- **Incubation:** once a year at most.
+- **Horoscope:** the yearly discovery roll happens whatever else is pending, so its odds are the shown odds.
+- **Secretary:** he ages. After twenty years he may die at his desk. After publishing his master's letters he retires, and a new secretary can be offered.
+
+**Text that contradicted the game**
+- The Silanian title counts three hundred or four hundred correctly.
+- Caesar says "For an old friend" only to an amicus.
+- The youth case never names a man you are bound to as the accused, and the son who remembers must really be a senator.
+- The temple's collapse blames the stone you actually bought, and only a marble temple waits for ships.
+- The triumph's captive is "their leader", not always a king. The client option no longer promises a king.
+- Altercatio: on a motion you opposed, its fact and fear lines defend the motion. The jibe at your ancestors is used only on a new man.
+
+**Hints**
+- Adultery: acquittal (dignitas +4) and the husband's house (+5).
+- The triumph's dignitas (+40 on top of the Senate's +60).
+- The escape's cost.
+- The youth case's strength.
+- The games' prodigy odds when the gods are already angry.
+
+**History**
+- Under the Principate, raising a temple in Rome needs Caesar's leave (his opinion at least 50).
+
+**Repetition**
+- The Senate's honours escalate, at most three times: a statue, then Father of His Country, then a month and a priest.
+
+**Sound**
+- Failure is checked before success, so "not elected" and "routed" no longer sound the horn.
+- The lyre for the next event waits until the result's sound has finished.
+
+Tests: tests/review11.test.ts. 290 tests pass.

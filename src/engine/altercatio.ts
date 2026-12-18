@@ -32,6 +32,26 @@ const LINES: Record<Style, string[]> = {
     '"There are armies in Italy that would welcome this precedent. Ask yourselves whose."',
   ],
 };
+// when you spoke against his motion, he defends it: the lines turn round
+const DEFENCE: Record<'fact' | 'fear', string[]> = {
+  fact: [
+    '"He says it cannot work. Let him name the year it was tried and failed. He cannot, because it never was."',
+    '"Three harvests short in five years, Fathers. I have the figures from Ostia. What has he?"',
+    '"He says the treasury cannot bear it. The treasury\'s own clerks say it can, and I have their accounts here."',
+  ],
+  fear: [
+    '"He tells you to fear the crowd. I tell you the crowd is at the doors because this House did nothing."',
+    '"Refuse this, and the next man to offer it will not come to the Senate first. He will go straight to the people."',
+    '"There are armies in Italy that would be glad to see this House refuse. Ask yourselves whose."',
+  ],
+};
+/** His line, fitted to which side you took and to your family: the jibe at your ancestors only lands on a new man. */
+export function lineFor(s: GameState, style: Style, stance: string, n: number): string {
+  const i = n % 3;
+  if (style === 'wit' && i === 0 && s.families[s.playerFamilyId].prestige >= 25) return '"My colleague speaks so finely of the ancestors. A pity he is the first of them to bore this House."';
+  if (style !== 'wit' && stance === 'against') return DEFENCE[style][i];
+  return LINES[style][i];
+}
 const REPLY: Record<Reply, { label: string; stat: 'oratory' | 'learning' | 'intrigue' }> = {
   gravity: { label: 'Answer with gravity: ignore the jibe and speak to the House.', stat: 'oratory' },
   detail: { label: 'Answer with the facts: dates, sums, names.', stat: 'learning' },
@@ -66,7 +86,7 @@ function answer(s: GameState, c: Record<string, unknown>, r: Reply): string {
 const EV: Record<string, EventDef> = {
   altercatio: {
     id: 'altercatio', image: '🗣', title: (s, c) => `${shortName(s.people[String(c.oid)])} Rises to Answer`,
-    text: (s, c) => { const o = s.people[String(c.oid)]; const style = String(c.style) as Style; return `You have hardly sat down when ${shortName(o)} is on his feet, ${style === 'wit' ? 'smiling' : style === 'fact' ? 'holding a sheaf of tablets' : 'grave as a funeral'}.\n\n${LINES[style][Number(c.line) % 3]}\n\nThe House turns to see how you will answer.`; },
+    text: (s, c) => { const o = s.people[String(c.oid)]; const style = String(c.style) as Style; return `You have hardly sat down when ${shortName(o)} is on his feet, ${style === 'wit' ? 'smiling' : style === 'fact' ? 'holding a sheaf of tablets' : 'grave as a funeral'}.\n\n${lineFor(s, style, String(c.stance), Number(c.line))}\n\nThe House turns to see how you will answer.`; },
     valid: (s, c) => !!s.senate.motion && !!s.people[String(c.oid)]?.alive,
     options: (['gravity', 'detail', 'ridicule'] as Reply[]).map((r) => ({
       label: REPLY[r].label,

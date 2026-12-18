@@ -28,11 +28,16 @@ function tone(a: AudioContext, freq: number, at: number, dur: number, type: Osci
 
 // a Dorian lyre: D E F G A B C
 const LYRE = [293.7, 329.6, 349.2, 392.0, 440.0, 493.9, 523.3];
+let lastAt = 0;
 export function play(cue: Cue): void {
   const a = audio(); if (!a) return;
+  // a result's sound and the next event's lyre would land together: let the lyre wait
+  const now = a.currentTime;
+  const wait = cue === 'event' && now - lastAt < 0.4 ? 0.5 : 0;
+  lastAt = now + wait;
   switch (cue) {
     case 'turn': tone(a, 110, 0, 1.2, 'sine', 0.18, 0.98); tone(a, 220.5, 0, 0.8, 'sine', 0.05); break;
-    case 'event': [0, 2, 4].forEach((n, i) => tone(a, LYRE[n], i * 0.07, 0.9, 'triangle', 0.08)); break;
+    case 'event': [0, 2, 4].forEach((n, i) => tone(a, LYRE[n], wait + i * 0.07, 0.9, 'triangle', 0.08)); break;
     case 'choose': tone(a, LYRE[4], 0, 0.25, 'triangle', 0.06); break;
     case 'coin': tone(a, 1975, 0, 0.18, 'square', 0.025); tone(a, 2637, 0.06, 0.3, 'sine', 0.04); break;
     case 'horn': [0, 0.28, 0.56].forEach((t, i) => tone(a, i === 2 ? 220 : 165, t, i === 2 ? 0.9 : 0.24, 'sawtooth', 0.04)); break;
@@ -44,9 +49,9 @@ export function play(cue: Cue): void {
 /** Pick a sound for a result from what it says: plain words, no hidden state. */
 export function cueFor(text: string): Cue {
   if (/\b(dies|died|is dead|death of|you are dead)\b/i.test(text)) return 'death';
-  if (/\b(triumph|elected|victory|routed|legions)\b/i.test(text)) return 'horn';
-  if (/\b(acquitted|you win|you won)\b/i.test(text)) return 'horn';
-  if (/\b(condemned|defeated|you lose|you lost|fails|failed)\b/i.test(text)) return 'fail';
+  // failure first: "you were not elected" and "your legions are routed" must not sound a fanfare
+  if (/\b(not elected|condemned|defeated|routed|you lose|you lost|fails|failed|vetoed|denied|refused)\b/i.test(text)) return 'fail';
+  if (/\b(triumph|elected|victory|acquitted|you win|you won)\b/i.test(text)) return 'horn';
   if (/\+[\d,]+ denarii|denarii \+/i.test(text)) return 'coin';
   return 'choose';
 }

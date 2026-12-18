@@ -33,7 +33,7 @@ export function silanianMonthly(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   silanian: {
-    id: 'silanian', image: '⚖', title: () => 'Four Hundred Under One Roof',
+    id: 'silanian', image: '⚖', title: (_s, c) => `${Number(c.n) === 300 ? 'Three' : 'Four'} Hundred Under One Roof`,
     text: (s, c) => { const v = s.people[String(c.vid)]; return `${v ? shortName(v) : 'A consular'} was murdered by one of his slaves: over a woman, or over the price of his freedom; nobody is sure. The law is old and clear: when a master is killed in his house, every slave under his roof dies. There were ${c.n} of them, women and children among them.\n\nThe plebs has gathered outside the Senate house with stones and torches, shouting for mercy. Inside, a grim old jurist has risen to speak for the law: "Our ancestors distrusted slaves even when they were born on our estates. Now we keep whole nations of them. You will not restrain that scum except by fear." The consul asks your opinion next.`; },
     options: [
       { label: 'Speak for the law, and for fear.', hint: () => 'Dignitas +3, Optimates +5; popularity −6; your own household hears it', effect: (s, c) => fx.join(`The House votes for death. Soldiers line the road to the place of execution, and the crowd throws stones at your litter on the way home. ${c.n} die the next morning.`, fx.dignitas(s, 3), fx.standing(s, 'optimates', 5), fx.popularity(s, -6), households(s, -10)) },

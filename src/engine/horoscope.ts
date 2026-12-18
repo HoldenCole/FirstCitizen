@@ -18,15 +18,18 @@ const caesar = (s: GameState) => (s.era === 'principate' && s.princepsId !== s.p
 export const FOUND = 0.02;
 
 export function horoscopeMonthly(s: GameState): void {
-  if (s.gameOver || s.pending.length || player(s).exiled) return;
-  // the chart in the strongbox: under a Caesar, one day a slave or a freedman sells it
+  if (s.gameOver || player(s).exiled) return;
+  // the chart in the strongbox: under a Caesar, one day a slave or a freedman sells it. The yearly roll is made in
+  // July whatever else is happening, and the scene waits for the first free month, so the odds shown are the odds.
   const kept = s.sflags.horoscopeOf;
   if (kept) {
     const boy = s.people[kept];
-    if (!boy?.alive) { delete s.sflags.horoscopeOf; return; }
-    if (caesar(s) && s.month === 6 && chance(s, FOUND * 12)) s.pending.push({ eventId: 'horoscope_found', ctx: { sid: kept } });
+    if (!boy?.alive) { delete s.sflags.horoscopeOf; delete s.flags.horoscopeDue; return; }
+    if (caesar(s) && s.month === 6 && !s.flags.horoscopeDue && chance(s, FOUND * 12)) s.flags.horoscopeDue = 1;
+    if (s.flags.horoscopeDue && !s.pending.length) { delete s.flags.horoscopeDue; s.pending.push({ eventId: 'horoscope_found', ctx: { sid: kept } }); }
     return;
   }
+  if (s.pending.length) return;
   if (s.flags.horoscopeSeen) return;
   const sons = sonsUnder(s, 2);
   if (sons.length && chance(s, 0.03)) { s.flags.horoscopeSeen = 1; s.pending.push({ eventId: 'horoscope_cast', ctx: { sid: pick(s, sons).id, who: pick(s, ASTROLOGERS) } }); }

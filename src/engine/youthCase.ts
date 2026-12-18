@@ -6,7 +6,7 @@ import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, pick, randInt } from './rng';
 import { addOpinion, addRelation, age, player, shortName } from './util';
-import { addBond } from './bonds';
+import { addBond, bonded } from './bonds';
 import { scheduleTrial } from './courts';
 import { remember } from './rivalState';
 import * as fx from './effects';
@@ -14,10 +14,10 @@ import * as fx from './effects';
 const PEOPLES = ['the Macedonians', 'the Sicilians', 'the cities of Asia', 'the Sardinians', 'the Achaeans', 'the people of Cilicia'];
 /** A consular or praetorian outside your house: the kind of man provincials accuse. */
 function accused(s: GameState): Person | undefined {
-  const pool = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.dignitas >= 150 && !p.currentOffice);
+  const pool = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.dignitas >= 150 && !p.currentOffice && !bonded(s, p.id)); // never a man you are bound to
   return pool.length ? pick(s, pool) : undefined;
 }
-const sonOf = (s: GameState, id: string): Person | undefined => Object.values(s.people).filter((q) => q.fatherId === id && q.alive && q.gender === 'm' && q.familyId !== s.playerFamilyId && age(s, q) >= 25).sort((a, b) => a.birthYear - b.birthYear)[0];
+const sonOf = (s: GameState, id: string): Person | undefined => Object.values(s.people).filter((q) => q.fatherId === id && q.alive && q.gender === 'm' && q.familyId !== s.playerFamilyId && q.senator && age(s, q) >= 25).sort((a, b) => a.birthYear - b.birthYear)[0];
 
 export function youthCaseMonthly(s: GameState): void {
   const pc = player(s);
@@ -42,7 +42,7 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => { const d = s.people[String(c.did)]; return `Men in foreign cloaks wait at your door at dawn: envoys of ${c.who}. Their governor, ${shortName(d)}, stripped their temples and sold their magistracies. They have been to every great advocate in Rome, and every one of them dines with ${shortName(d)}. "They say you are young, and not afraid of him."\n\nYoung men make their names this way. ${shortName(d)}'s sons will learn it too.`; },
     valid: (s, c) => !!s.people[String(c.did)]?.alive && !s.player.trial,
     options: [
-      { label: 'Take the case.', hint: () => 'A trial for extortion next month, against a man of consular weight. Dignitas +3 now; win and Rome knows your name; his house will remember either way',
+      { label: 'Take the case.', hint: () => 'A trial for extortion next month, against a man of consular weight (the evidence is fair: case strength 55–75 of 100; the trial shows your odds). Dignitas +3 now; win and Rome knows your name; his house will remember either way',
         effect: (s, c) => {
           const d = s.people[String(c.did)];
           scheduleTrial(s, { charge: 'repetundae', prosecutorId: s.playerId, defendantId: d.id, playerRole: 'prosecutor', strength: randInt(s, 55, 75) });
