@@ -2979,3 +2979,9 @@ On the canvass you take a countryman's hand, hard as horn (Scipio Nasica's joke,
 - **Joke:** whether it lands depends on your intrigue. If it does, +2 votes and popularity +2; if not, −4 votes.
 - **Move on:** nothing gained or lost.
 The result shows as its own line in the election breakdown.
+
+## Round 171: The Asian rebate (Money)
+Once per career, the Asian tax companies ask the Senate to cancel a third of their contract (61 BC: Crassus for it, Cato against).
+- **Speak for it:** Populares +4, Optimates −4, and a gift of 2,000.
+- **Oppose it:** Optimates +4, Populares −2, and a 30% chance of clients −5.
+- **Buy their shares while they are cheap:** −5,000. A year later, a 50% chance they pay 12,000.
