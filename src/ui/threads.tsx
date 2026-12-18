@@ -37,6 +37,7 @@ export function Threads({ s }: { s: GameState }) {
   if (s.sflags.templeGod) items.push({go: 'actions',  text: `Your temple of ${templeGod(s)} is being built (${(s.flags.templeAt ?? 0) > s.stats.monthsPlayed ? 'the work has stopped' : ['', 'the site bought', 'the contract let', 'the walls rising'][s.flags.templeStage ?? 1] ?? 'nearly done'}).` });
   const cal = upcoming(s);
   if (cal.length) items.push({ text: `Ahead: ${cal.map((c) => `${c.text} (${whenText(c.months)})`).join(' · ')}.`, tip: 'The fixed dates of the next six months: market days, festivals, elections, trials and money falling due.' });
+  if (s.sflags.hospes) items.push({ text: `Guest-friend of ${s.sflags.hospes} of ${s.sflags.hospesAt} (${s.flags.hospesBond ?? 1}/5): his house is yours, and yours his.`, tip: 'Hospitium passes to your heirs. His son may come to stay; in bad years he may ask for shelter, and if you are exiled his door is open.' });
   if (s.flags.alimentaCap) items.push({ text: `Your land is pledged to the alimenta: ${interest(s.flags.alimentaCap).toLocaleString()} denarii every January to feed your town's children, for you and your heirs.` });
   if (s.sflags.namedTutor && s.people[s.sflags.namedTutor]?.alive) items.push({ text: `Your will names ${shortName(s.people[s.sflags.namedTutor])} guardian of your heir, should you die before the boy comes of age.` });
   if (s.sflags.patronOf && PROVINCES[s.sflags.patronOf]) items.push({ text: `Patron of ${PROVINCES[s.sflags.patronOf].name}: its tablet hangs in your atrium, and its petitions come to you.`, cls: 'good' });

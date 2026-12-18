@@ -127,6 +127,7 @@ import './proscriptionSale';
 import './damnatio';
 import './antoninePlague';
 import './imagines';
+import './hospitium';
 import './embassy';
 import './friendRace';
 import './civilwar';
