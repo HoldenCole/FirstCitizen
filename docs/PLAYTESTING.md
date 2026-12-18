@@ -3023,3 +3023,12 @@ Under the emperors, in AD 33–34, a rich senator learns that the old law on len
 - **Call in your loans:** you get back 80% of what is owed; each debtor's opinion −10.
 - **Borrow from Caesar's bank:** interest-free for three years, pledged on your land; Caesar's opinion +5.
 - **Wait:** a 40% chance an informer names you, and you pay a 20% fine.
+
+## Round 175: Market day (Month loop)
+Every four months, if you are in Rome and grown, market day brings an errand to your door. The four kinds come in turn: a petition from country clients, a rumour for sale, a dealer's bronze, news from your farms. Each has two small choices (clients +1; influence +1 for 100; dignitas +1 for 400; stress −3). It is a regular beat in the month, not a random draw, and it runs after the story scenes so it never crowds them out.
+
+## Round 176: The stone theatre (Great man)
+A former consul of 40 or more with 500,000 in Rome, under the Republic, may be offered a theatre of stone, once per career.
+- **Hide it behind a temple of Venus Victrix:** 600,000. Dignitas +20, popularity +8, pietas +2, Optimates −3, and a work in your name.
+- **Build it plainly:** 500,000, with a 40% chance the Senate has it torn down (dignitas −5).
+- **Decline:** Optimates +2.
