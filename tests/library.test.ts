@@ -28,3 +28,11 @@ it("a boy reading in a great house library learns faster", async () => {
   s.flags.libraryVols = 3000;
   expect(libraryOdds(s)).toBeGreaterThan(base);
 });
+
+it('a debtor can sell half his library', () => {
+  const s = createNewGame({ praenomen: 'Gaius', nomen: 'Plinius', background: 'nobilis', seed: 339, scenario: 'social' });
+  s.flags.libraryVols = 1000; s.player.money = -5000;
+  EVENTS.library_sale.options[0].effect(s, {});
+  expect(vols(s)).toBe(500);
+  expect(s.player.money).toBe(-1000);
+});
