@@ -80,6 +80,7 @@ import './spolia';
 import './walls';
 import './rivalLetters';
 import './feriae';
+import './lemuria';
 import './imagines';
 import './embassy';
 import './friendRace';
