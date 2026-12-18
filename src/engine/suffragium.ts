@@ -11,7 +11,7 @@ import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ELECTION_MONTH, OFFICES } from '../data/offices';
 import { PROPERTY_TYPES } from '../data/world';
-import { eligibility, npcWinChance, projectRace } from './elections';
+import { collegeBarred, eligibility, npcWinChance, projectRace } from './elections';
 import { reigningPrinceps } from './court';
 import { addBond, bonded } from './bonds';
 import { enemyOf, remember } from './rivalState';
@@ -76,8 +76,9 @@ function seat(s: GameState, p: Person, office: string, won: boolean): boolean {
   const seats = s.electedNext[office];
   const has = seats.includes(p.id);
   if (won && !has) {
-    // he takes the last seat from a man of no history (never from you)
-    const i = [...seats].reverse().findIndex((id) => id !== s.playerId && !s.people[id]?.hist);
+    // he takes the last seat from a man of no history (never from you), if the college rules let him sit with the rest (collegeBarred)
+    const i = [...seats].reverse().findIndex((id, k) => id !== s.playerId && !s.people[id]?.hist
+      && !collegeBarred(s, office, s.year, p.id, seats.filter((_, j) => j !== seats.length - 1 - k)));
     if (i < 0) return false;
     for (const [o, ids] of Object.entries(s.electedNext)) if (o !== office && ids.includes(p.id)) s.electedNext[o] = ids.filter((id) => id !== p.id);
     seats[seats.length - 1 - i] = p.id;
@@ -87,7 +88,8 @@ function seat(s: GameState, p: Person, office: string, won: boolean): boolean {
     // the best of the men who stood and were not chosen takes his place
     const taken = new Set(Object.values(s.electedNext).flat());
     const next = projectRace(s, office).map((r) => s.people[r.id])
-      .find((q) => !!q?.alive && !q.exiled && q.id !== s.playerId && q.id !== p.id && !taken.has(q.id) && eligibility(s, q, office, s.year).ok);
+      .find((q) => !!q?.alive && !q.exiled && q.id !== s.playerId && q.id !== p.id && !taken.has(q.id) && eligibility(s, q, office, s.year).ok
+        && !collegeBarred(s, office, s.year, q.id, seats.filter((id) => id !== p.id)));
     if (!next) return true;
     seats[seats.indexOf(p.id)] = next.id;
     return false;

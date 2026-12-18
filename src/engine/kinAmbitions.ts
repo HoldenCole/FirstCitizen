@@ -3,7 +3,7 @@
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ELECTION_MONTH, OFFICES } from '../data/offices';
-import { eligibility } from './elections';
+import { collegeBarred, eligibility } from './elections';
 import { kinTie } from './family';
 import { isWard } from './childState';
 import { chance, clamp, pick } from './rng';
@@ -58,13 +58,15 @@ export function kinAmbitionsMonthly(s: GameState): void {
     const p = s.people[run.pid];
     const seats = s.electedNext[run.office];
     if (!p?.alive || p.exiled || !seats?.length) return;
-    const won = chance(s, run.odds);
+    let won = chance(s, run.odds);
     if (won) {
-      // he takes the last seat from a man of no house of yours (never from you)
-      const i = [...seats].reverse().findIndex((id) => id !== s.playerId && !s.people[id]?.hist);
-      const at = i < 0 ? seats.findIndex((id) => id !== s.playerId) : seats.length - 1 - i;
-      if (at < 0) return;
-      seats[at] = p.id;
+      // he takes the last seat from a man of no house of yours (never from you); the college rules (collegeBarred) can still
+      // pass him over: no two of one gens in a college of two, no second consulship inside ten years
+      const fits = (k: number) => !collegeBarred(s, run.office, s.year, p.id, seats.filter((_, j) => j !== k));
+      const i = [...seats].reverse().findIndex((id, k) => id !== s.playerId && !s.people[id]?.hist && fits(seats.length - 1 - k));
+      const at = i >= 0 ? seats.length - 1 - i : seats.findIndex((id, k) => id !== s.playerId && fits(k));
+      if (at < 0) won = false;
+      else seats[at] = p.id;
     }
     s.pending.push({ eventId: 'kin_stands_result', ctx: { pid: p.id, office: run.office, won: won ? 1 : 0, backed: run.backed } });
     return;

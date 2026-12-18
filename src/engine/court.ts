@@ -237,7 +237,7 @@ ACTIONS.push(
   },
   {
     id: 'court_salutatio', name: 'Attend the Princeps’ Morning Reception', category: 'politics',
-    desc: 'Join the crowd of senators at the palace door at dawn. Be seen; be remembered kindly.',
+    desc: 'Join the crowd of senators waiting at his door at dawn. Be seen; be remembered kindly.',
     visible: underPrinceps,
     // Galba was hailed in Spain and recognised in June 68, but only reached Rome in October (engine/arcFourEmperors.ts)
     blocked: (s) => notInRome(s) ?? (reigningPrinceps(s)?.cognomen === 'Galba' && s.year === 68 && s.month < 9 ? 'Galba is still on the road from Spain; he will not reach Rome before the autumn.' : null) ?? ((s.flags.salutatioMonth ?? -9) === s.stats.monthsPlayed ? 'Once a month.' : null),
