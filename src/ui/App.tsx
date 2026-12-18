@@ -40,6 +40,7 @@ import { cheatsUsed } from '../engine/cheats';
 import { CharacterWindow } from './character';
 import { MapWindow } from './provinceMap';
 import { play, cueFor } from './sound';
+import { legacyLines } from '../engine/legacyLines';
 
 const NAV: { id: Tab; name: string; ico: string }[] = [
   { id: 'overview', name: 'Overview', ico: '🏛' },
@@ -441,6 +442,7 @@ function GameOver({ s }: { s: GameState }) {
         <div><b>Legacy score: {legacyScore(s).toLocaleString()}</b></div>
         {cheatsUsed(s) > 0 && <div class="small muted">🎲 Cheats were used in this game ({cheatsUsed(s)}).</div>}
         <div class="small">Generations: {s.player.generation} · Triumphs: {s.player.triumphs} · Laws carried: {s.stats.lawsPassed} · Years played: {Math.round(s.stats.monthsPlayed / 12)}</div>
+        {legacyLines(s).length > 0 && <div class="small" style={{ marginTop: 6 }}><b>What he left</b><ul>{legacyLines(s).map((l, i) => <li key={i}>{l}</li>)}</ul></div>}
         <ul class="small">{s.player.houseHistory.slice(-12).map((h, i) => <li key={i}>{h}</li>)}</ul>
       </div>
       <div style={{ textAlign: 'center' }}><button class="btn primary" onClick={() => { clearSave(); store.setGame(undefined); }}>Begin a new house</button></div>
