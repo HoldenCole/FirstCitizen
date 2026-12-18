@@ -1979,3 +1979,12 @@ The Estates panel lists what you owe, to whom, and when it falls due.
   - let him speak: −5%.
 - **If someone owes you** (40%), he offers to stand by you: +5%, or you spare him (his opinion +5).
 - This ties the newer one-shot choices together (credit taken, oaths broken, a wife's family refused, a legate cashiered or covered for, a man thrown out for telling the truth): they now come back at trial.
+
+## Consultant review 5 and fixes (after Round 83)
+Review 5 scores: Childhood 6.4, Month 6.4, Elections 6.7, Senate 6.3, Courts 6.2, Family 6.5, Rivals 6.5, War 6.3, Money 6.4, Religion 6.2, History 7.5, Endgame 6.4, Presentation 7.0, Great man 6.3.
+Defects fixed:
+- **kin_fever:** the curse-tablet blame now uses a proper `believed` roll (40%), not a string check.
+- **Boyhood oaths:** the gift now hands you clients +3. The loan costs his opinion −15 and his friendship.
+- **Wife's counsel:** the hint shows her opinion +8. Bad advice costs dignitas −2 as well as influence −3.
+- **Census appeal and augur's thunder:** the hint and text now state what you pay.
+- **Jury duty:** the verdict now happens. Conviction (base 55%, shifted by your vote: purse/acquit −10, condemn +5, denounce +40 or −15 if it fails) exiles the accused. Every option shows its odds. Acquitting for nothing now earns his opinion +20 and his house +15, so it is no longer worse than the purse.

@@ -95,7 +95,7 @@ const EV: Record<string, EventDef> = {
           s.flags.falseOmens = (s.flags.falseOmens ?? 0) + 1;
           const out = fx.influence(s, -10);
           if (chance(s, 0.25)) return fx.join('The augur hears thunder from a clear sky, and everyone knows who asked him to', out, fx.dignitas(s, -5));
-          return fx.join('Thunder, says the augur, on the left. The assembly is dismissed until tomorrow, when the lot falls again', out);
+          return fx.join('Thunder, says the augur, on the left. The assembly is dismissed until tomorrow, and the omen of the first century is forgotten', out);
         } },
       { label: 'Withdraw with grace before the count.', hint: () => 'You do not stand this year; dignitas +2; your rival\'s opinion +15', hidden: (s) => !!s.flags.prerogFor,
         effect: (s) => { s.flags.omenYear = s.year; const r = liveRival(s); if (r) addOpinion(s.people[r.id], 15, 'You withdrew with grace'); s.player.candidacy = undefined; return fx.join('You walk to the tribunal and withdraw your name. Men who expected a bad loser see a gentleman', fx.dignitas(s, 2)); } },

@@ -52,8 +52,9 @@ const EV: Record<string, EventDef> = {
         effect: (s, c) => {
           const r = pick(s, rivals(s)); const f = s.families[r.famId]; const h = headOf(s, f);
           addRelation(s, f.id, -15);
-          const blame = chance(s, 0.4) && h ? fx.join(`Under the threshold your slaves find a lead tablet with ${shortName(kid(s, c))}'s name, nailed through. You name the ${gentes(f.nomen)}, and Rome believes it`, `${shortName(h)}'s dignitas −10`, `the ${gentes(f.nomen)} −15`) : fx.join(`You accuse the ${gentes(f.nomen)} of witchcraft. No one believes you`, fx.dignitas(s, -4), `the ${gentes(f.nomen)} −15`);
-          if (h && blame.includes('believes')) h.dignitas = Math.max(0, h.dignitas - 10);
+          const believed = chance(s, 0.4) && !!h;
+          const blame = believed && h ? fx.join(`Under the threshold your slaves find a lead tablet with ${shortName(kid(s, c))}'s name, nailed through. You name the ${gentes(f.nomen)}, and Rome believes it`, `${shortName(h)}'s dignitas −10`, `the ${gentes(f.nomen)} −15`) : fx.join(`You accuse the ${gentes(f.nomen)} of witchcraft. No one believes you`, fx.dignitas(s, -4), `the ${gentes(f.nomen)} −15`);
+          if (h && believed) h.dignitas = Math.max(0, h.dignitas - 10);
           return fx.join(blame, outcome(s, c, 0.6, 'Whatever the tablet was, its power is broken'));
         } },
     ],

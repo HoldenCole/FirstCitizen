@@ -4,7 +4,8 @@
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, pick } from './rng';
-import { addRelation, gentes, player, shortName } from './util';
+import { addOpinion, addRelation, gentes, log, player, shortName } from './util';
+import { exileNpc } from './courts';
 import { headOf } from './rivalState';
 import * as fx from './effects';
 
@@ -12,6 +13,13 @@ const pct = (p: number) => `${Math.round(p * 100)}%`;
 const CHARGES = ['extortion in his province', 'bribery at the consular elections', 'treason against the majesty of the Roman people', 'violence in the Forum'];
 const purse = (s: GameState) => Math.round(Math.max(10_000, s.player.money * 0.1) / 1000) * 1000;
 const denounceOdds = (s: GameState) => fx.checkChance(s, 'oratory', 9);
+/** The verdict, with your vote and the men who follow your lead: the evidence is strong (55% to convict). */
+const convictOdds = (lean: number) => Math.min(0.95, Math.max(0.05, 0.55 + lean));
+function verdict(s: GameState, c: Record<string, unknown>, lean: number): string {
+  const d = P(s, c, 'def');
+  if (chance(s, convictOdds(lean))) { exileNpc(s, d); log(s, `${shortName(d)} is condemned and goes into exile.`, 'politics'); return `The urn is emptied: ${shortName(d)} is condemned, and leaves Rome`; }
+  return `The urn is emptied: ${shortName(d)} is acquitted`;
+}
 const heads = (s: GameState): Person[] => Object.values(s.families).filter((f) => !f.isPlayer).map((f) => headOf(s, f)).filter((p): p is Person => !!p && p.alive && p.senator && !p.exiled);
 
 export function jurorMonthly(s: GameState): void {
@@ -34,14 +42,14 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => !!P(s, c, 'def')?.alive && !!P(s, c, 'pros')?.alive,
     text: (s, c) => `The lot has drawn your name for the jury in the trial of ${shortName(P(s, c, 'def'))} of the ${fam(s, P(s, c, 'def'))}, accused of ${String(c.charge)} by ${shortName(P(s, c, 'pros'))} of the ${fam(s, P(s, c, 'pros'))}. The evidence is strong. The night before the vote, a freedman of the accused calls at your house with a purse of ${purse(s).toLocaleString()} denarii, and a smile.`,
     options: [
-      { label: 'Take the purse, and vote to acquit.', hint: (s) => `+${purse(s).toLocaleString()} denarii; bribery exposure +8; the accused's house +10, the prosecutor's −10`,
-        effect: (s, c) => { addRelation(s, P(s, c, 'def').familyId, 10); addRelation(s, P(s, c, 'pros').familyId, -10); s.player.bribeRisk += 8; return fx.join('You drop your tablet marked A, for absolvo, into the urn', fx.money(s, purse(s)), 'bribery exposure +8'); } },
-      { label: 'Send the purse back, and vote on the evidence: condemn.', hint: () => 'Dignitas +2; the prosecutor\'s house +10, the accused\'s −15',
-        effect: (s, c) => { addRelation(s, P(s, c, 'pros').familyId, 10); addRelation(s, P(s, c, 'def').familyId, -15); return fx.join('Your tablet is marked C, for condemno. The vote is close', fx.dignitas(s, 2)); } },
-      { label: 'Send the purse back, but vote to acquit: he is a man of your order.', hint: () => 'The accused\'s house +10, the prosecutor\'s −10',
-        effect: (s, c) => { addRelation(s, P(s, c, 'def').familyId, 10); addRelation(s, P(s, c, 'pros').familyId, -10); return 'You acquit him for nothing, which he will remember better than a bribe'; } },
-      { label: 'Rise in court and denounce the bribe.', hint: (s) => `Oratory check ${pct(denounceOdds(s))}: dignitas +6 and popularity +3, the accused's house −25; if they make you look a liar, dignitas −3 and the same enmity`,
-        effect: (s, c) => { addRelation(s, P(s, c, 'def').familyId, -25); if (chance(s, denounceOdds(s))) return fx.join('You hold up the purse before the praetor and tell the court where it came from. The accused is condemned by a large majority', fx.dignitas(s, 6), fx.popularity(s, 3)); return fx.join('The freedman swears he has never seen you. The jurors who took their purses look at the floor', fx.dignitas(s, -3)); } },
+      { label: 'Take the purse, and vote to acquit.', hint: (s) => `+${purse(s).toLocaleString()} denarii; bribery exposure +8; the accused's house +10, the prosecutor's −10. Conviction ${pct(convictOdds(-0.1))}`,
+        effect: (s, c) => { addRelation(s, P(s, c, 'def').familyId, 10); addRelation(s, P(s, c, 'pros').familyId, -10); s.player.bribeRisk += 8; return fx.join('You drop your tablet marked A, for absolvo, into the urn', fx.money(s, purse(s)), 'bribery exposure +8', verdict(s, c, -0.1)); } },
+      { label: 'Send the purse back, and vote on the evidence: condemn.', hint: () => `Dignitas +2; the prosecutor's house +10, the accused's −15. Conviction ${pct(convictOdds(0.05))}`,
+        effect: (s, c) => { addRelation(s, P(s, c, 'pros').familyId, 10); addRelation(s, P(s, c, 'def').familyId, -15); return fx.join('Your tablet is marked C, for condemno', fx.dignitas(s, 2), verdict(s, c, 0.05)); } },
+      { label: 'Send the purse back, but vote to acquit: he is a man of your order.', hint: () => `The accused's house +15 and his own opinion +20, for a vote not bought is remembered; the prosecutor's house −10. Conviction ${pct(convictOdds(-0.1))}`,
+        effect: (s, c) => { const d = P(s, c, 'def'); addRelation(s, d.familyId, 15); addOpinion(d, 20, 'You acquitted him without taking his money'); addRelation(s, P(s, c, 'pros').familyId, -10); return fx.join('You acquit him for nothing, which he will remember better than a bribe', verdict(s, c, -0.1)); } },
+      { label: 'Rise in court and denounce the bribe.', hint: (s) => `Oratory check ${pct(denounceOdds(s))}: dignitas +6 and popularity +3, the accused's house −25 and conviction ${pct(convictOdds(0.4))}; if they make you look a liar, dignitas −3, the same enmity, and conviction ${pct(convictOdds(-0.15))}`,
+        effect: (s, c) => { addRelation(s, P(s, c, 'def').familyId, -25); if (chance(s, denounceOdds(s))) return fx.join('You hold up the purse before the praetor and tell the court where it came from', fx.dignitas(s, 6), fx.popularity(s, 3), verdict(s, c, 0.4)); return fx.join('The freedman swears he has never seen you. The jurors who took their purses look at the floor', fx.dignitas(s, -3), verdict(s, c, -0.15)); } },
     ],
   },
 };

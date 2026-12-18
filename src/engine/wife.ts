@@ -49,10 +49,10 @@ const EV: Record<string, EventDef> = {
     id: 'wife_counsel', image: '🕯', title: (s, c) => `${shortName(her(s, c))} Speaks Her Mind`, valid,
     text: (s, c) => { const r = rivals(s)[0]; return `Late at night, when the household is asleep, ${shortName(her(s, c))} tells you what she has heard from the other wives at the baths and the temple: ${r ? `the ${gentes(s.families[r.famId].nomen)} are further along against you than you think, and she knows who is helping them` : 'two of the men you count as friends speak differently of you at their own tables'}. She is clever, and she has been right before, and wrong.`; },
     options: [
-      { label: 'Act on what she tells you.', hint: (s, c) => `${pct(counselOdds(her(s, c)))} she is right, from her intrigue: a rival's plan set back (−30) or influence +4; if wrong, influence −3 and a friend offended`,
+      { label: 'Act on what she tells you.', hint: (s, c) => `Her opinion +8. ${pct(counselOdds(her(s, c)))} she is right, from her intrigue: a rival's plan set back (−30) or influence +4; if wrong, influence −3 and dignitas −2 for the man you accused wrongly`,
         effect: (s, c) => {
           const w = her(s, c); addOpinion(w, 8, 'You trusted her counsel');
-          if (!chance(s, counselOdds(w))) return fx.join('Her source was wrong, and the man you confronted is wounded by it', fx.influence(s, -3));
+          if (!chance(s, counselOdds(w))) return fx.join('Her source was wrong, and the man you confronted tells everyone', fx.influence(s, -3), fx.dignitas(s, -2));
           const r = rivals(s)[0];
           if (r) { r.progress = Math.max(0, r.progress - 30); return `She was right. You reach the men helping the ${gentes(s.families[r.famId].nomen)} before they finish (their plan −30)`; }
           return fx.join('She was right, and you know your friends better now', fx.influence(s, 4));
