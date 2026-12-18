@@ -16,6 +16,7 @@ import './salutatio';
 import './electionEve';
 import './convivium';
 import './elder';
+import './familyVoices';
 import './civilwar';
 import './histwars';
 import './soldier';
