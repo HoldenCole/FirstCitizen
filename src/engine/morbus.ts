@@ -25,11 +25,12 @@ export function morbusMonthly(s: GameState): void {
   const pc = player(s);
   if (s.gameOver) return;
   // the physician's yearly fee, in January
+  if (care(s) === 'physician' && s.month === 0 && s.flags.morbusFeeYear !== s.year && s.player.money < PHYSICIAN) { delete s.sflags.morbusCare; log(s, 'You can no longer pay your physician. He goes to a richer patient, with your thanks.', 'bad'); }
   if (care(s) === 'physician' && s.month === 0 && s.flags.morbusFeeYear !== s.year) { s.flags.morbusFeeYear = s.year; s.player.money -= PHYSICIAN; log(s, `Your physician's yearly fee: −${PHYSICIAN.toLocaleString()} denarii.`, 'info'); }
   if (s.pending.length) return;
   const a = age(s, pc);
   if (!s.flags.morbus) {
-    if (a >= 30 && a <= 60 && pc.senator && chance(s, 0.0015)) { s.flags.morbus = 1; s.pending.push({ eventId: 'morbus_onset', ctx: {} }); }
+    if (a >= 30 && a <= 60 && pc.senator && chance(s, 0.0003)) { s.flags.morbus = 1; s.pending.push({ eventId: 'morbus_onset', ctx: {} }); }
     return;
   }
   if (s.stats.monthsPlayed - (s.flags.morbusAt ?? 0) < 6 || !chance(s, fitChance(s))) return;
@@ -64,6 +65,7 @@ const EV: Record<string, EventDef> = {
           if (fx.roll(s, holdChance(s))) return fx.join('You grip the back of a chair until your knuckles whiten. It passes. Nobody noticed, or nobody says.', fx.stress(s, 3));
           return fall(s);
         } },
+      { label: 'Dismiss your physician: his cure does nothing.', hidden: (s) => care(s) !== 'physician', blocked: (s) => (care(s) === 'physician' ? null : 'No physician'), hint: () => `No more fee (${PHYSICIAN.toLocaleString()} a year); fits come twice as often; health −3 now`, effect: (s) => { s.sflags.morbusCare = 'gods'; return fx.join('You send him back to his Greeks. The fit takes you that evening, as if to prove him right.', fx.health(s, -3)); } },
       { label: 'Get out before it takes you.', hint: () => 'Stress +4; health −3; you leave whatever you were doing', effect: (s) => fx.join('You make an excuse and are in your litter before your legs go. It takes you behind the curtains.', fx.stress(s, 4), fx.health(s, -3)) },
     ],
   },
@@ -90,7 +92,7 @@ function votes(s: GameState, d: number): void {
 }
 function fall(s: GameState): string {
   const out = [fx.health(s, -5), fx.dignitas(s, -4)];
-  if (care(s) === 'hide' && chance(s, HIDE_FOUND)) { s.sflags.morbusCare = 'physician'; out.push('This time it is in front of strangers. The secret you paid for is all over Rome by night, and a man who hid it looks worse than a man who had it.', fx.dignitas(s, -6), 'You send for a physician at last.'); }
+  if (care(s) === 'hide' && chance(s, HIDE_FOUND)) { s.sflags.morbusCare = 'physician'; out.push('This time it is in front of strangers. The secret you paid for is all over Rome by night, and a man who hid it looks worse than a man who had it.', fx.dignitas(s, -6), `You send for a physician at last (${PHYSICIAN.toLocaleString()} denarii a year from now on).`); }
   else if (care(s) === 'gods') out.push('"The god has him," someone says, almost reverently.', fx.popularity(s, 1));
   return fx.join('You wake on the floor with your head in a slave\'s lap.', ...out);
 }

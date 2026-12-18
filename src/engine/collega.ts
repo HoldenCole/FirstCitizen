@@ -35,15 +35,17 @@ const colleague = (s: GameState): Person | undefined => { const p = s.people[s.s
 
 export function collegaMonthly(s: GameState): void {
   if (s.gameOver || player(s).exiled) return;
-  // the year after: the man who watched the skies moves that your law is void
-  const v = s.sflags.collegaVoid; const enemy = s.people[s.sflags.collegaEnemy ?? ''];
-  if (v && !s.sflags.collegaId) {
-    if (!enemy?.alive || !s.laws.some((x) => x.id === v) || s.year > (s.flags.collegaVoidYear ?? s.year) + 1) { delete s.sflags.collegaVoid; return; }
+  // the year after: the man who watched the skies moves, one law at a time, that your laws are void
+  const marked = (s.sflags.collegaVoid ?? '').split(',').filter(Boolean); const enemy = s.people[s.sflags.collegaEnemy ?? ''];
+  if (marked.length && !s.sflags.collegaId) {
+    const live = marked.filter((id) => s.laws.some((x) => x.id === id));
+    if (!enemy?.alive || !live.length || s.year > (s.flags.collegaVoidYear ?? s.year) + 1) { clearVoid(s); return; }
     if (!s.senate.motion && enemy.senator && chance(s, 0.25)) {
+      const v = live[0];
       const m = makeLawMotion(s, v, enemy, 'repeal');
       for (const f of ['optimates', 'moderates', 'populares'] as const) m.support[f] = Math.min(0.99, m.support[f] + VOID_PUSH);
       s.senate.motion = m;
-      delete s.sflags.collegaVoid;
+      if (live.length > 1) s.sflags.collegaVoid = live.slice(1).join(','); else clearVoid(s);
       log(s, `${shortName(enemy)} moves that your ${LAWS[v]?.name ?? 'law'} is void: it was carried while he was watching the skies. The motion is before the Senate (each side +${Math.round(VOID_PUSH * 100)}% for repeal, for the auspices).`, 'bad');
     }
     return;
@@ -55,7 +57,8 @@ export function collegaMonthly(s: GameState): void {
     if (s.month === 11 && !s.pending.some((p) => p.eventId === 'collega_oath')) s.pending.push({ eventId: 'collega_oath', ctx: { cid: c.id } });
     return;
   }
-  if (s.month > 1 || s.flags.collegaYear === s.year || s.pending.length) return;
+  // the duel starts in the first months of the year; it waits for nothing else in the queue
+  if (s.month > 3 || s.flags.collegaYear === s.year || s.pending.some((p) => p.eventId === 'collega_start')) return;
   const h = hostileColleague(s);
   if (!h) return;
   s.flags.collegaYear = s.year;
@@ -71,7 +74,8 @@ function skyWatch(s: GameState): void {
 proposeHooks.push(skyWatch);
 
 const end = (s: GameState) => { delete s.sflags.collegaId; delete s.flags.collegaShut; };
-const voided = (s: GameState, c: Person, lid: string) => { s.sflags.collegaVoid = lid; s.sflags.collegaEnemy = c.id; s.flags.collegaVoidYear = s.year; };
+const voided = (s: GameState, c: Person, lid: string) => { const l = (s.sflags.collegaVoid ?? '').split(',').filter(Boolean); if (!l.includes(lid)) l.push(lid); s.sflags.collegaVoid = l.join(','); s.sflags.collegaEnemy = c.id; s.flags.collegaVoidYear = s.year; };
+function clearVoid(s: GameState): void { delete s.sflags.collegaVoid; delete s.sflags.collegaEnemy; delete s.flags.collegaVoidYear; }
 
 const EV: Record<string, EventDef> = {
   collega_start: {

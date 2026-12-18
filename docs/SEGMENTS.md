@@ -94,3 +94,12 @@ Childhood 6.8, Month loop 6.4, Elections 6.8, Senate 7.1, Courts 6.8, Family 7.1
 3. A chronic illness carried across months (the falling sickness).
 4. The atrium of masks.
 5. The poet who writes verses about you (Catullus).
+
+
+## Consultant review 12 (Round 160)
+Childhood 6.9, Month loop 6.6, Elections 6.8, Senate 7.2, Courts 6.8, Family 7.1, Rivals 6.9, War 7.2, Money 6.8, Religion 7.0, History 7.6, Endgame 6.9, Presentation 7.0, Great man 6.7. The lowest are Month loop, Great man, Elections and Courts. Next rounds:
+1. The atrium of masks as play (a forged family tree; a tyrannicide's mask at a funeral under a Caesar).
+2. The street war (a named gang leader, ending at Bovillae and the defence of Milo).
+3. Made to defend your enemy (a great man you owe calls in the debt: defend the man you attacked).
+4. The loan at 48% (Salamis and Brutus; cavalry to collect; extortion charges).
+5. The young heir who calls you father (Octavian and Cicero; the proscription table).

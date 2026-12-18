@@ -50,7 +50,7 @@ export function play(cue: Cue): void {
 export function cueFor(text: string): Cue {
   if (/\b(dies|died|is dead|death of|you are dead)\b/i.test(text)) return 'death';
   // failure first: "you were not elected" and "your legions are routed" must not sound a fanfare
-  if (/\b(not elected|condemned|defeated|routed|you lose|you lost|fails|failed|vetoed|denied|refused)\b/i.test(text)) return 'fail';
+  if (/\b(not elected|condemned|defeated|routed|you lose|you lost|you fail|vetoed|relegated)\b/i.test(text)) return 'fail';
   if (/\b(triumph|elected|victory|acquitted|you win|you won)\b/i.test(text)) return 'horn';
   if (/\+[\d,]+ denarii|denarii \+/i.test(text)) return 'coin';
   return 'choose';

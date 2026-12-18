@@ -18,7 +18,9 @@ export function markup(text: string): Piece[] {
     const rest = text.slice(i + m[1].length);
     const end = rest.search(/[.,;)]\s|[.,;)]$/);
     const ctx = text.slice(from, i) + (end < 0 ? rest : rest.slice(0, end));
-    const bad = BAD.test(ctx);
+    // a loss to someone else ("his dignitas −10", "her opinion −60") is not your loss: read it the other way
+    const theirs = /\b(his|her|their)\b/i.test(ctx) && !/\b(your|you)\b/i.test(ctx);
+    const bad = BAD.test(ctx) !== theirs;
     out.push({ t: m[1], cls: up !== bad ? 'up' : 'down' });
     last = i + m[1].length;
   }

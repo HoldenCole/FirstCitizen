@@ -130,7 +130,7 @@ export function EventText({ text }: { text: string }) {
   const paras = text.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
   return (
     <div class="text ev-text">
-      {paras.map((p, i) => <p key={i} class={`${i === 0 ? 'lede' : ''} ${/^["“]/.test(p) && /["”]$/.test(p) ? 'speech' : ''}`}>{p}</p>)}
+      {paras.map((p, i) => <p key={i} class={`${i === 0 && !/^["“'‘]/.test(p) ? 'lede' : ''} ${/^["“]/.test(p) && /["”]$/.test(p) ? 'speech' : ''}`}>{p}</p>)}
     </div>
   );
 }

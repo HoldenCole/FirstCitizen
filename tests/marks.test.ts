@@ -8,5 +8,7 @@ it('colours gains green and losses red, stress the other way, and leaves ranges 
   expect(cls('Stress +4.', '+4')).toBe('down');
   expect(markup('health +10-20 in 63 BC').map((p) => p.cls).filter(Boolean)).toEqual(['up']);
   expect(markup('No numbers here').length).toBe(1);
+  expect(cls('He leaves to jeers (his dignitas −15).', '−15')).toBe('up');
+  expect(cls('Your dignitas −3.', '−3')).toBe('down');
   expect(markup('+3 Martial, −2 Oratory').map((p) => p.t).join('')).toBe('+3 Martial, −2 Oratory');
 });
