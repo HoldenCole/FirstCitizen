@@ -416,6 +416,7 @@ export interface Trial {
   edge?: number; // what the witnesses and the speech have won or lost so far (courts.ts trialChance)
   advocate?: string; // the advocate retained for the speech, by name
   advocateOratory?: number; // his oratory, which speaks in place of yours
+  oath?: number; // 1 once you have been challenged to swear by Jupiter Lapis (vows.ts)
   voices?: { id: string; side: 'for' | 'against' }[]; // named men who will speak at the trial (courtsEve.ts), named in the verdict
   wife?: number; // 1 once your wife has had her chance to plead for you (wifeArc.ts)
 }

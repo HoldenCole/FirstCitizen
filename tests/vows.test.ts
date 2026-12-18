@@ -35,3 +35,15 @@ it('a broken vow brings a sign to the house, and defying it strikes the one who 
   resolveEvent(s, 1);
   expect(kid.health).toBe(Math.max(1, h - 30));
 });
+
+it('swearing falsely by Jupiter Lapis wins at trial and brings the sign', async () => {
+  const s = createNewGame({ praenomen: 'Gaius', nomen: 'Verres', background: 'nobilis', seed: 29, scenario: 'social' });
+  s.pending = [];
+  const pros = Object.values(s.people).find((p) => p.alive && p.id !== s.playerId)!;
+  s.player.trial = { id: 't', charge: 'repetundae', prosecutorId: pros.id, defendantId: s.playerId, month: 11, year: s.year + 1, playerRole: 'defendant', strength: 80, prepared: 0 };
+  for (let i = 0; i < 200 && !s.pending.length; i++) vowsMonthly(s);
+  expect(s.pending[0]?.eventId).toBe('oath_lapis');
+  resolveEvent(s, 0);
+  expect(s.player.trial!.edge).toBeCloseTo(0.06);
+  expect(s.flags.prodigyAt).toBeGreaterThan(0);
+});
