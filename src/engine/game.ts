@@ -108,6 +108,7 @@ import './earthquake';
 import './blackBanquet';
 import './firstBeard';
 import './standard';
+import './laudatores';
 import './imagines';
 import './embassy';
 import './friendRace';

@@ -36,6 +36,7 @@ export function courtsEveMonthly(s: GameState): void {
   const kinds = ['trial_witness', 'trial_jury'];
   if (t.charge !== 'civil') kinds.push('trial_terms');
   if (t.charge !== 'civil' && t.playerRole === 'defendant') kinds.push('trial_slaves');
+  if (t.playerRole === 'defendant') kinds.push('trial_laudatores');
   s.pending.push({ eventId: pick(s, kinds), ctx: { witness: freshName(s) } });
 }
 
