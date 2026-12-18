@@ -2681,3 +2681,25 @@ Wit is beaten by gravity, fact by facts, fear by ridicule, and the matching answ
 
 **CI:** the failure emails came from CI. On every push, the Gaius Gracchus arc test took about 5.5 s on GitHub's runners, against vitest's default 5 s timeout, and about half the runs failed. The test timeout is now 60 s, and a newer push cancels the CI run it replaces. tests/decius.test.ts now finds a seed where Decius lives into 251, instead of depending on the random stream.
 
+
+## Round 149: dreams and incubation (Religion)
+When you are a candidate, on trial or commanding at war, you may dream (4% a month, at least 18 months apart). The dream fits what is at stake: the shut door on the Capitol, bees out of your mouth before the jury, the eagle that does not come back. The dream-reader offers two readings, and you choose one:
+- **Believe the good one:** +3 in the election (shown in the canvass breakdown), trial odds +3%, or legions' loyalty +5. Stress −5.
+- **Take it as a warning:** −500 denarii for offerings, pietas +3, stress −3.
+- **Dismiss it, as Epicurus would:** stress +3.
+
+A new self action, **Sleep in the Temple of Aesculapius**, is offered when your health is below 60, you are in Rome and you are not a Christian. It costs 300 denarii. The odds of a cure (health +12) are 35% plus pietas/200, between 30% and 80%; otherwise health +2. Tests: tests/dreams.test.ts.
+
+## Round 150: sound (Presentation)
+The game makes sound now, synthesized with the Web Audio API (no files):
+- a Dorian lyre when an event opens;
+- a low gong at the turn of the month;
+- a coin when money comes in;
+- a cornu for victories, elections and acquittals;
+- a falling phrase for failure;
+- a drum for a death.
+
+Results pick their sound from their own words. Settings → Notifications and sound has On/Off and Soft/Normal/Loud. Checked in Chromium: no page errors, and keyboard play still works.
+
+## Round 151: numbers in colour (Presentation)
+Signed numbers in results, notes and event outcomes are coloured: gains in green, losses in red. Stress, enmity, unrest, debt, suspicion and scandal read the other way, so "Stress −5" is green. Unsigned numbers (dates, ranges) are left alone. The rule is in src/ui/marks.ts and is tested in tests/marks.test.ts. Checked in Chromium: "Caesar's opinion +4" is green and "+2 Stress" is red.
