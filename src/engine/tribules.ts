@@ -6,7 +6,7 @@ import * as fx from './effects';
 import { age, player } from './util';
 import { TOGA_AGE } from './childState';
 import { freshName } from './acquaintances';
-import { bump, comitia, tribeFavor, tribus } from './tribus';
+import { bump, comitia, rivalInTribe, tribeFavor, tribus } from './tribus';
 
 const ASKS = [
   { key: 'dowry', text: 'needs a dowry for his daughter, or the match falls through', cost: 1500 },
@@ -27,7 +27,7 @@ export function tribusMonthly(s: GameState): void {
 const EV: Record<string, EventDef> = {
   tribules: {
     id: 'tribules', image: '🗳️', title: (s) => `A man of the ${tribus(s)}`,
-    text: (s, c) => `${String(c.who)}, of your own tribe, the ${tribus(s)}, ${String(c.text)}. ${comitia(s) ? 'Tribesmen vote together, and remember who stood by them.' : 'The tribes no longer elect, but a man is still judged by how he treats his own.'} Your tribe's goodwill: ${tribeFavor(s)}/10.`,
+    text: (s, c) => `${String(c.who)}, of your own tribe, the ${tribus(s)}, ${String(c.text)}. ${comitia(s) ? 'Tribesmen vote together, and remember who stood by them.' : 'The tribes no longer elect, but a man is still judged by how he treats his own.'} Your tribe's goodwill: ${tribeFavor(s)}/10.${rivalInTribe(s) ? ` The ${rivalInTribe(s)} are enrolled in the same tribe, and court the same men: while they do, your tribe is worth a vote less to you.` : ''}`,
     options: [
       { label: 'Do what he asks.', labelFn: (_s, c) => (c.key === 'suit' ? 'Stand beside him in court.' : c.key === 'feast' ? 'Give the tribe its dinner.' : 'Give him the money.'),
         hint: (s, c) => `${Number(c.cost) ? `−${Number(c.cost).toLocaleString()} denarii; ` : 'Stress +2; '}${c.key === 'feast' && s.year >= -63 && s.year < 14 ? 'a dinner for the tribe is bribery under the lex Tullia: exposure +5; ' : ''}tribe's goodwill +2; clients +1${comitia(s) ? '; at 4 or more, votes in every election' : ''}`,
