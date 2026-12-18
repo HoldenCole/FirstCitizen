@@ -6,8 +6,8 @@
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, pick } from './rng';
-import { age, log, player, shortName } from './util';
-import { rivals, headOf } from './rivalState';
+import { addOpinion, age, log, player, shortName } from './util';
+import { enemyOf } from './rivalState';
 import { owed } from './creditors';
 import * as fx from './effects';
 
@@ -18,10 +18,7 @@ export const sueChance = (s: GameState) => fx.checkChance(s, 'oratory', 13);
 export const dinnerChance = (s: GameState) => fx.checkChance(s, 'learning', 11);
 
 /** The man whose dinners the poet eats: the head of a rival house, else a senator who hates you. */
-function patronOfPoet(s: GameState): Person | undefined {
-  for (const r of rivals(s)) { const h = headOf(s, s.families[r.famId]); if (h?.alive) return h; }
-  return Object.values(s.people).filter((p) => p.alive && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.opinion < -20).sort((a, b) => a.opinion - b.opinion)[0];
-}
+const patronOfPoet = (s: GameState): Person | undefined => enemyOf(s);
 
 /** What the verses say: your weak spot, as the taverns see it. */
 function verse(s: GameState): string {
@@ -57,7 +54,7 @@ const EV: Record<string, EventDef> = {
         blocked: (s) => (s.player.money < DINNER ? 'Not enough money' : null),
         effect: (s, c) => {
           const paid = fx.money(s, -DINNER);
-          if (fx.roll(s, dinnerChance(s))) { s.sflags.poetFriend = String(c.name); s.flags.poetAt = s.stats.monthsPlayed; return fx.join(paid, `You talk about Callimachus until the lamps gutter. ${c.name} leaves a little drunk and a little ashamed. He does not dine at ${shortName(s.people[String(c.pid)])}'s again.`, fx.dignitas(s, 2)); }
+          if (fx.roll(s, dinnerChance(s))) { const pat = s.people[String(c.pid)]; if (pat) addOpinion(pat, -10, 'you stole his poet'); s.sflags.poetFriend = String(c.name); s.flags.poetAt = s.stats.monthsPlayed; return fx.join(paid, `You talk about Callimachus until the lamps gutter. ${c.name} leaves a little drunk and a little ashamed. He does not dine at ${shortName(s.people[String(c.pid)])}'s again (his opinion of you −10).`, fx.dignitas(s, 2)); }
           return fx.join(paid, 'He praises your fish and your cook, and three days later the taverns are singing about your fish and your cook.', fx.dignitas(s, -2));
         } },
       { label: 'Laugh it off, and let it fade.', hint: () => 'Dignitas −3, stress +3', effect: (s) => fx.join('You let it be known you rather liked it. Nobody believes you.', fx.dignitas(s, -3), fx.stress(s, 3)) },
@@ -68,8 +65,8 @@ const EV: Record<string, EventDef> = {
     text: (_s, c) => `${c.name}'s new book comes from the copyists today, rolled and labelled, with a poem at its head: "To whom shall I give this new little book, just smoothed with dry pumice? To you, my friend..." Your name is the first word Rome will read in it, for as long as Rome reads.`,
     options: [
       { label: 'Thank him, and send him a farm.', hint: () => '−10,000 denarii; dignitas +8; your name lives in the book', blocked: (s) => (s.player.money < 10_000 ? 'Not enough money' : null),
-        effect: (s, c) => { s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${c.name} dedicated his book of poems to ${shortName(player(s))}.`); log(s, `${c.name} has dedicated his book to you.`, 'good'); return fx.join(fx.money(s, -10_000), 'A small farm in the Sabine hills, with a spring. He writes a poem about the spring.', fx.dignitas(s, 8)); } },
-      { label: 'Ask him for an epic of your deeds instead.', hint: () => 'Dignitas +3; he is hurt (he writes short poems, not epics)', effect: (s, c) => fx.join(`${c.name} says he will think about it. He never writes it, and the dedication in the next book is to someone else.`, fx.dignitas(s, 3)) },
+        effect: (s, c) => { delete s.sflags.poetFriend; s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${c.name} dedicated his book of poems to ${shortName(player(s))}.`); log(s, `${c.name} has dedicated his book to you.`, 'good'); return fx.join(fx.money(s, -10_000), 'A small farm in the Sabine hills, with a spring. He writes a poem about the spring.', fx.dignitas(s, 8)); } },
+      { label: 'Ask him for an epic of your deeds instead.', hint: () => 'Dignitas +3; he is hurt (he writes short poems, not epics)', effect: (s, c) => { delete s.sflags.poetFriend; return fx.join(`${c.name} says he will think about it. He never writes it, and the dedication in the next book is to someone else.`, fx.dignitas(s, 3)); } },
     ],
   },
 };

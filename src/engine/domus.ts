@@ -39,7 +39,7 @@ export function domusMonthly(s: GameState): void {
   if (s.gameOver) return;
   // exiled: your enemies burn the house and consecrate the ground
   const d = s.player.properties.find((p) => p.type === 'domus');
-  if (pc.exiled && d && !s.flags.domusBurned && chance(s, 0.2)) {
+  if (pc.exiled && d && s.era !== 'principate' && !s.flags.domusBurned && chance(s, 0.2)) { // the gangs of the late Republic
     s.player.properties = s.player.properties.filter((p) => p !== d);
     pc.dignitas = Math.max(0, pc.dignitas - PROPERTY_TYPES.domus.dignitas);
     s.flags.domusBurned = 1;
@@ -57,7 +57,7 @@ export function domusMonthly(s: GameState): void {
 const EV: Record<string, EventDef> = {
   domus_auction: {
     id: 'domus_auction', image: '🏛', title: () => 'A House on the Palatine',
-    text: (s, c) => { const v = s.people[String(c.vid)]; const whose = v ? (v.alive ? `${shortName(v)}, now in exile,` : `the late ${shortName(v)}`) : 'a ruined consular'; return `The house of ${whose} is to be sold at auction under the spear. It stands on the slope of the Palatine above the Forum, where every man going down to the Rostra passes its door: forty rooms, a peristyle with a fishpond, the masks of six consuls (not yours) in the atrium. A consular, your friends say, must live where the city can see him. Its price will be about ${PRICE.toLocaleString()} denarii.`; },
+    text: (s, c) => { const v = s.people[String(c.vid)]; const whose = v ? (v.alive ? `${shortName(v)}, now in exile,` : `the late ${shortName(v)}`) : 'a ruined consular'; return `The house of ${whose} is to be sold at auction under the spear. It stands on the slope of the Palatine above the Forum, where every man going down to the Rostra passes its door: forty rooms, a peristyle with a fishpond, the beaks of enemy ships nailed up in the vestibule by a man who once won a sea fight. A consular, your friends say, must live where the city can see him. Its price will be about ${PRICE.toLocaleString()} denarii.`; },
     options: [
       { label: 'Buy it outright.', hint: () => `−${PRICE.toLocaleString()} denarii; dignitas +${PROPERTY_TYPES.domus.dignitas}`, blocked: (s) => (s.player.money < PRICE ? 'Not enough money' : null),
         effect: (s, c) => { const v = s.people[String(c.vid)]; return fx.join(fx.money(s, -PRICE), 'The herald\'s spear comes down. The keys are yours.', grant(s, v ? `the house of ${shortName(v)}` : 'the house on the Palatine')); } },
@@ -76,10 +76,10 @@ const EV: Record<string, EventDef> = {
     id: 'domus_pontiffs', image: '⚖', title: () => 'On His House',
     text: () => 'You are home. Where your house stood on the Palatine there is a little shrine to Liberty among the blackened walls, and a portico your enemy built across the site so that it can never be yours again. The question goes to the college of pontiffs: was the consecration lawful? If it was not, the ground is yours, and the Senate must pay to rebuild.',
     options: [
-      { label: 'Plead your own case before the pontiffs.', hint: (s) => `Oratory check ${pct(pleadChance(s))}: the consecration is void, the Senate pays ${REBUILD.toLocaleString()} denarii and the house rises again (dignitas +${PROPERTY_TYPES.domus.dignitas} and +5 for the speech); otherwise the shrine stands (dignitas −3)`,
+      { label: 'Plead your own case before the pontiffs.', hint: (s) => `Oratory check ${pct(pleadChance(s))}: the consecration is void, the Senate pays the ${REBUILD.toLocaleString()} denarii to rebuild and the house rises again (dignitas +${PROPERTY_TYPES.domus.dignitas} and +5 for the speech); otherwise the shrine stands (dignitas −3)`,
         effect: (s) => {
           delete s.flags.domusBurned;
-          if (fx.roll(s, pleadChance(s))) return fx.join('You speak for three hours on religion, law, and the crimes of a man who would make a god his accomplice. The pontiffs find the dedication void.', fx.money(s, REBUILD), grant(s, 'the house on the Palatine, rebuilt'), fx.dignitas(s, 5));
+          if (fx.roll(s, pleadChance(s))) return fx.join('You speak for three hours on religion, law, and the crimes of a man who would make a god his accomplice. The pontiffs find the dedication void, and the Senate votes the money to rebuild.', grant(s, 'the house on the Palatine, rebuilt'), fx.dignitas(s, 5));
           return fx.join('The pontiffs will not unmake a god\'s ground. The shrine to Liberty stays where your atrium was.', fx.dignitas(s, -3));
         } },
       { label: 'Let it go, and live elsewhere.', hint: () => 'Stress +5', effect: (s) => { delete s.flags.domusBurned; return fx.join('You will not beg priests for the ground of your own house.', fx.stress(s, 5)); } },

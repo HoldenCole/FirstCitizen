@@ -9,7 +9,7 @@ import { log, player } from './util';
 import * as fx from './effects';
 
 type Kind = 'fullers' | 'road' | 'publicani' | 'freedmen';
-interface Promise { k: Kind; y: number; o: string }
+interface Pledge { k: Kind; y: number; o: string }
 export const PROMISE_VOTES = 3;
 export const VAGUE_VOTES = 1;
 export const BROKEN_VOTES = 2;
@@ -25,8 +25,8 @@ const ASKS: Record<Kind, { who: string; want: string; cost: string; deliver: (s:
     deliver: (s) => fx.join('You put your name to the bill. It will not pass; but you kept your word.', fx.standing(s, 'populares', 4), fx.standing(s, 'optimates', -6)) },
 };
 
-const list = (s: GameState): Promise[] => { try { return JSON.parse(s.sflags.promises ?? '[]') as Promise[]; } catch { return []; } };
-const save = (s: GameState, l: Promise[]) => { if (l.length) s.sflags.promises = JSON.stringify(l); else delete s.sflags.promises; };
+const list = (s: GameState): Pledge[] => { try { return JSON.parse(s.sflags.promises ?? '[]') as Pledge[]; } catch { return []; } };
+const save = (s: GameState, l: Pledge[]) => { if (l.length) s.sflags.promises = JSON.stringify(l); else delete s.sflags.promises; };
 function votes(s: GameState, d: number): void {
   const c = s.player.candidacy; if (!c) return;
   s.flags.promiseVotes = (s.flags.promiseVotesYear === c.year ? s.flags.promiseVotes ?? 0 : 0) + d;
@@ -39,17 +39,24 @@ export function promisesMonthly(s: GameState): void {
   const l = list(s);
   // after the vote: if you won the office they come to collect, one at a time; if you lost, the promises die
   if (!c && l.length) {
-    // a defeat records its year (engine/elections.ts repulsaYear_<office>); no defeat that year means you won
-    const won = l.filter((p) => (s.flags[`repulsaYear_${p.o}`] ?? -1e9) < p.y);
+    // won only if you hold (or will hold) the office you canvassed for; a withdrawal, a trial or a defeat ends it
+    // (a promise put off a year is marked o: 'later', y: the month it falls due)
+    const won = l.filter((p) => p.o === 'later' || player(s).offices.some((o) => o.office === p.o && o.year >= p.y));
     if (won.length < l.length) { log(s, `Your promises die with your candidacy: ${l.length - won.length} ${l.length - won.length > 1 ? 'men go' : 'man goes'} home without what you swore.`, 'info'); save(s, won); }
-    if (won.length && !s.pending.length && chance(s, 0.25)) { const p = won[0]; save(s, won.slice(1)); s.pending.push({ eventId: 'promise_due', ctx: { k: p.k } }); }
+    const due = won.find((p) => p.o !== 'later' || s.stats.monthsPlayed >= p.y);
+    if (due && !s.pending.length && chance(s, 0.25)) { save(s, won.filter((p) => p !== due)); s.pending.push({ eventId: 'promise_due', ctx: { k: due.k } }); }
     return;
   }
-  if (!c || s.pending.length || l.filter((p) => p.y === c.year).length >= 2 || s.stats.monthsPlayed - (s.flags.promiseAt ?? -99) < 3 || !chance(s, 0.08)) return;
+  if (!c) return;
+  // every ask counts toward the two a candidacy brings, whatever you answered
+  if (s.flags.promiseAskYear !== c.year) { s.flags.promiseAskYear = c.year; s.flags.promiseAsks = 0; delete s.sflags.promiseAsked; }
+  if (s.pending.length || (s.flags.promiseAsks ?? 0) >= 2 || s.stats.monthsPlayed - (s.flags.promiseAt ?? -99) < 3 || !chance(s, 0.08)) return;
   s.flags.promiseAt = s.stats.monthsPlayed;
-  const used = new Set(l.map((p) => p.k));
+  const used = new Set([...l.map((p) => p.k), ...(s.sflags.promiseAsked ?? '').split(',').filter(Boolean)]);
   const k = pick(s, (Object.keys(ASKS) as Kind[]).filter((x) => !used.has(x)));
-  if (k) s.pending.push({ eventId: 'promise_ask', ctx: { k } });
+  if (!k) return;
+  s.flags.promiseAsks = (s.flags.promiseAsks ?? 0) + 1; s.sflags.promiseAsked = [...used, k].join(',');
+  s.pending.push({ eventId: 'promise_ask', ctx: { k } });
 }
 
 const EV: Record<string, EventDef> = {
@@ -69,6 +76,7 @@ const EV: Record<string, EventDef> = {
     text: (_s, c) => { const a = ASKS[c.k as Kind]; return `${a.who} are back in your atrium, smiling now. You are elected; they voted for you, every man of them, and they have come for what you swore on the Campus: ${a.want}.`; },
     options: [
       { label: 'Keep your word.', hint: (_s, c) => ASKS[c.k as Kind].cost, blocked: (s, c) => ASKS[c.k as Kind].blocked?.(s) ?? null, effect: (s, c) => ASKS[c.k as Kind].deliver(s) },
+      { label: 'Ask them to wait until next year.', hint: () => 'Stress +4; they will come back', effect: (s, c) => { save(s, [...list(s), { k: c.k as Kind, y: s.stats.monthsPlayed + 12, o: 'later' }]); return fx.join('You swear it again, with a date this time. They go away, less happy.', fx.stress(s, 4)); } },
       { label: 'Break it: things look different from the curule chair.', hint: () => `Popularity −4; −${BROKEN_VOTES} in every election from now on (men remember)`,
         effect: (s) => { s.flags.promisesBroken = (s.flags.promisesBroken ?? 0) + 1; return fx.join('You explain, at length, why it cannot be done this year. They leave without a word, and say a great many words outside.', fx.popularity(s, -4)); } },
     ],

@@ -2823,3 +2823,49 @@ Event text is now laid out in paragraphs, in the serif face:
 - A paragraph that is all speech (a verse, an opponent's line, a dream-reader's words) is set in italic, indented, with a gold rule.
 
 This breaks up the long events. Checked in Chromium.
+
+## Consultant review 12 and fixes (Round 160)
+Scores: Childhood 6.9, Month loop 6.6, Elections 6.8, Senate 7.2, Courts 6.8, Family 7.1, Rivals 6.9, War 7.2, Money 6.8, Religion 7.0, History 7.6, Endgame 6.9, Presentation 7.0, Great man 6.7.
+
+All its defects are fixed:
+
+**Promises**
+- A promise comes due only if you actually hold the office you canvassed for. A withdrawal, a trial or standing aside no longer counts as a win.
+- A candidacy brings at most two petitioners whatever you answer, and never the same one twice.
+- A promise you cannot afford can be put off a year (stress +4) instead of being forced into a breach.
+- `Promise` is renamed `Pledge`, so it no longer shadows the global.
+
+**The Palatine house**
+- The Senate's rebuilding money goes into the house, not your purse.
+- The vestibule shows ships' beaks, not masks (masks stay with the family).
+- Burning in exile happens only in the Republic.
+
+**The falling sickness**
+- Onset is now 0.03% a month, so it is rare.
+- An exposed secret states the physician's fee.
+- You can dismiss the physician during a fit.
+- He leaves on his own when you cannot pay.
+
+**The hostile colleague**
+- Every law you carried against the sky is marked, not just the last, and he moves against them one at a time.
+- All its flags are cleared when the threat ends.
+- The duel starts any time from January to April, whatever else is waiting.
+
+**The poet**
+- The poet's patron comes from `enemyOf`.
+- Winning the poet costs the patron −10 opinion.
+- The friendship flag clears after the book.
+
+**Dreams**
+- A Christian keeps a vigil at a martyr's shrine instead of sacrificing a lamb.
+- The duplicate pietas helper is gone.
+
+**`enemyOf`**
+- It makes one 70% roll among all rival heads, not one roll per house.
+
+**Presentation**
+- Fail sounds key on specific outcome words only.
+- An enemy's loss ("his dignitas −15") is green.
+- A first paragraph that opens with a quotation mark gets no drop capital.
+
+298 tests pass.

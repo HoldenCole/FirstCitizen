@@ -48,7 +48,8 @@ export function rivalCanvass(s: GameState, p: Person, office: string): number {
  *  turning up), else a senator outside your house who dislikes you. `extra` narrows who can play the part. */
 export function enemyOf(s: GameState, extra: (p: Person) => boolean = () => true): Person | undefined {
   const ok = (p?: Person): p is Person => !!p && p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && extra(p);
-  for (const r of rivals(s)) { const f = s.families[r.famId]; const h = f ? headOf(s, f) : undefined; if (ok(h) && chance(s, 0.7)) return h; }
+  const heads = rivals(s).map((r) => s.families[r.famId]).map((f) => (f ? headOf(s, f) : undefined)).filter(ok);
+  if (heads.length && chance(s, 0.7)) return pick(s, heads); // one roll in all, however many rival houses
   const pool = Object.values(s.people).filter((p) => ok(p) && p.opinion < 0);
   return pool.length ? pick(s, pool) : undefined;
 }
