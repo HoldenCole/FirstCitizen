@@ -13,6 +13,7 @@ import * as fx from './effects';
 export const PLAIN = 500_000;
 export const SHRINE = 600_000;
 export const PULLED_DOWN = 0.4;
+export const FIG_LEAF = 0.1;
 
 const yl = (s: GameState) => (s.year < 0 ? `${-s.year} BC` : `AD ${s.year}`);
 
@@ -24,7 +25,7 @@ function build(s: GameState): void {
 
 export function theatreMonthly(s: GameState): void {
   const pc = player(s);
-  if (s.flags.theatreSeen || s.gameOver || pc.exiled || s.pending.length || !s.player.inRome || s.era === 'principate' || age(s, pc) < 40) return;
+  if (s.flags.theatreSeen || s.gameOver || pc.exiled || s.pending.length || !s.player.inRome || s.era === 'principate' || s.year <= -151 || s.year >= -55 || age(s, pc) < 40) return; // after the censors' theatre was pulled down, before Pompey's stood
   if (!pc.offices.some((o) => o.office === 'consul') || s.player.money < PLAIN || !chance(s, 0.02)) return;
   s.flags.theatreSeen = 1;
   s.pending.push({ eventId: 'stone_theatre', ctx: {} });
@@ -35,9 +36,9 @@ const EV: Record<string, EventDef> = {
     id: 'stone_theatre', image: '🏛', title: () => 'A theatre of stone',
     text: () => 'Every festival the aediles put up a wooden stage and wooden benches on the Campus Martius, and every festival they pull them down again, because the Fathers decided long ago that a permanent theatre would make the Roman people soft. The last time censors began one in stone, the Senate had it demolished half built.\n\nAn architect from Greece has brought you drawings: a great half-circle of seats for forty thousand, a portico of gardens behind the stage, a hall where the Senate itself might meet, and room in it for a statue. He has a suggestion about the Fathers, too: put a temple at the top of the seats, and the seats become its steps.',
     options: [
-      { label: 'Build it, and put a temple of Venus Victrix at the top.', hint: () => `−${SHRINE.toLocaleString()}; it stands: dignitas +20, popularity +8, pietas +2, a lasting work in your name; Optimates −3`,
+      { label: 'Build it, and put a temple of Venus Victrix at the top.', hint: () => `−${SHRINE.toLocaleString()}; ${Math.round((1 - FIG_LEAF) * 100)}% it stands: dignitas +20, popularity +8, pietas +2, a lasting work in your name, Optimates −3; ${Math.round(FIG_LEAF * 100)}% the Senate sees through the shrine and has the seats torn down (dignitas −5, pietas +2)`,
         blocked: (s) => (s.player.money < SHRINE ? 'Not enough money' : null),
-        effect: (s) => { build(s); return fx.join('You dedicate the temple and invite the Senate to the steps. Nobody quite dares to call a shrine of Venus bad for public morals. Rome has a theatre.', fx.money(s, -SHRINE), fx.dignitas(s, 20), fx.popularity(s, 8), pietas(s, 2), fx.standing(s, 'optimates', -3)); } },
+        effect: (s) => { if (chance(s, FIG_LEAF)) return fx.join('A consular rises to observe that the goddess seems to need forty thousand seats. The House laughs, and votes. The temple stays; the seats go.', fx.money(s, -SHRINE), fx.dignitas(s, -5), pietas(s, 2)); build(s); return fx.join('You dedicate the temple and invite the Senate to the steps. Nobody quite dares to call a shrine of Venus bad for public morals. Rome has a theatre.', fx.money(s, -SHRINE), fx.dignitas(s, 20), fx.popularity(s, 8), pietas(s, 2), fx.standing(s, 'optimates', -3)); } },
       { label: 'Build it as a theatre, plainly, and let them object.', hint: () => `−${PLAIN.toLocaleString()}; ${Math.round(PULLED_DOWN * 100)}% the Senate votes it down as bad for morals and it is demolished (dignitas −5); otherwise dignitas +20, popularity +8, Optimates −6`,
         blocked: (s) => (s.player.money < PLAIN ? 'Not enough money' : null),
         effect: (s) => {

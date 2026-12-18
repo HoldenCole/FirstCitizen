@@ -6,6 +6,7 @@ import { EVENTS, type EventDef } from './events';
 import { chance, clamp } from './rng';
 import { addOpinion, age, player, shortName, stat } from './util';
 import { enemyOf } from './rivalState';
+import { reigningPrinceps } from './court';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -15,7 +16,9 @@ export const lastChance = (s: GameState) => clamp(0.25 + stat(player(s), 'orator
 export function lastCaseMonthly(s: GameState): void {
   const pc = player(s);
   if (s.flags.lastCaseSeen || s.gameOver || pc.exiled || s.pending.length || !s.player.inRome || age(s, pc) < 70 || !pc.offices.some((o) => o.office === 'consul' || o.office === 'praetor') || !chance(s, 0.02)) return;
-  const accused = enemyOf(s);
+  const prince = reigningPrinceps(s)?.id;
+  // a man who has commanded armies (a former praetor or consul), and not Caesar himself
+  const accused = enemyOf(s, (p) => p.id !== prince && p.offices.some((o) => o.office === 'praetor' || o.office === 'consul'));
   if (!accused) return;
   s.flags.lastCaseSeen = 1;
   s.pending.push({ eventId: 'last_case', ctx: { aid: accused.id } });

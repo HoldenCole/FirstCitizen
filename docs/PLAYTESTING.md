@@ -3066,3 +3066,29 @@ A former praetor or consul of 70 or more is asked by provincials to accuse a man
 - **Take the case:** your oratory, less your years, decides it. If he is condemned, dignitas +10 and popularity +4; if acquitted, dignitas +3. Either way health −5.
 - **Send a younger man your letter and notes:** clients +3.
 - **Decline.**
+
+## Review 14 fixes (Round 181)
+- **Market day:**
+  - It now runs after the story scenes, and waits a month if one came. Before, it ran first and crowded them out every four months.
+  - Each kind of errand has four texts. A bug had shown the same single text for each kind every time.
+  - Bronzes give dignitas only for the first three.
+- **The theatre:**
+  - It is offered only between 151 BC, when the censors' theatre was torn down, and 55 BC, when Pompey's stood.
+  - The temple disguise now carries a 10% chance that the seats are torn down anyway.
+- **The credit crisis:**
+  - Buying land now adds farms: up to four, a third of your cash's worth, plus 15% overpaid.
+  - Caesar's interest-free loan is collected on the day, from cash and then from pledged land. The ordinary creditor options (pay in votes, roll over at interest) no longer apply to it.
+- **The escort:**
+  - "All your clients" is blocked with fewer than 25 clients, or without money to feed them.
+  - A new last option, walking down with a few friends, costs −1 vote.
+- **The last case:** the accused must be a former praetor or consul, and never Caesar.
+- **Papirius:** it needs a living mother. It can now also happen under the emperors (Augustus revived the custom). The hint shows the guardian's opinion +5.
+- **Slaves to the question:** under the Republic, the law forbade torturing a slave against his master, so the prosecutor dares you, before the jury, to offer them. Under the emperors, they are sold to the treasury to get round the law.
+
+Sim after Rounds 178–180 (SIM EXIT 0):
+
+| Persona | Quaestor | Praetor | Consul |
+|---|---|---|---|
+| Careerist | 100% | 83% | 71% |
+| Demagogue | 100% | 67% | 83% |
+| Warlord | 96% | 46% | 50% |

@@ -8,7 +8,8 @@ import { EVENTS, type EventDef } from './events';
 import { reigningPrinceps } from './court';
 import { absMonth } from './courts';
 import { chance } from './rng';
-import { addOpinion, player, shortName } from './util';
+import { addOpinion, log, player, shortName } from './util';
+import { PROPERTY_TYPES } from '../data/world';
 import * as fx from './effects';
 
 export const LAND_LOSS = 0.15;
@@ -17,14 +18,30 @@ export const INFORMER = 0.4;
 export const FINE = 0.2;
 export const CAP = 30000;
 
+/** How many farms the law makes you buy (a third of your cash, at 15,000 each), and what you pay in a seller's panic. */
+export const farms = (s: GameState) => Math.max(1, Math.min(4, Math.floor(s.player.money * 0.3 / 15000)));
+export const landCost = (s: GameState) => farms(s) * 15000 + Math.round(s.player.money * LAND_LOSS);
 const lent = (s: GameState) => (s.player.loans ?? []).reduce((a, l) => a + l.amount, 0);
 export const caesarLoan = (s: GameState) => Math.min(CAP, Math.round(Math.max(0, s.player.money) / 3 / 100) * 100);
 
 export function creditCrisisMonthly(s: GameState): void {
+  if (s.flags.caesarLoan && absMonth(s) >= (s.flags.caesarLoanDue ?? 0)) repayCaesar(s);
   const pc = player(s);
   if (s.flags.creditCrisisSeen || s.year < 33 || s.year > 34 || s.gameOver || pc.exiled || s.pending.length || !pc.senator || s.player.money < 20000 || !chance(s, 0.15)) return;
   s.flags.creditCrisisSeen = 1;
   s.pending.push({ eventId: 'credit_crisis', ctx: {} });
+}
+
+/** Three years on, the banks want Caesar's money back, to the coin: from the strongbox, or else from the pledged land. */
+function repayCaesar(s: GameState): void {
+  const owe = s.flags.caesarLoan ?? 0;
+  delete s.flags.caesarLoan; delete s.flags.caesarLoanDue;
+  if (s.player.money >= owe) { s.player.money -= owe; log(s, `The banks collect Caesar's interest-free loan: ${owe.toLocaleString()} denarii, to the coin.`, 'info'); return; }
+  const short = owe - Math.max(0, s.player.money);
+  s.player.money = Math.min(s.player.money, 0);
+  let taken = 0; let n = 0;
+  while (taken < short) { const i = s.player.properties.findIndex((p) => PROPERTY_TYPES[p.type]?.rural); if (i < 0) break; taken += PROPERTY_TYPES[s.player.properties[i].type].cost / 2; s.player.properties.splice(i, 1); n++; }
+  log(s, `You cannot repay Caesar's loan in full. The banks take your cash${n ? ` and ${n} of your pledged estates, at half their price` : ''}${taken < short ? `; ${Math.round(short - taken).toLocaleString()} is written off, and remembered` : ''}.`, 'bad');
 }
 
 const EV: Record<string, EventDef> = {
@@ -32,8 +49,12 @@ const EV: Record<string, EventDef> = {
     id: 'credit_crisis', image: '📉', title: () => 'The law on lending',
     text: (s) => `The informers have found an old law of the dictator Caesar: no man may keep more than a third of his capital out of Italian land. Every senator in Rome breaks it, and so do you: your strongbox holds ${s.player.money.toLocaleString()} denarii${lent(s) ? `, and ${lent(s).toLocaleString()} more is out on loan` : ''}. The Senate has given everyone eighteen months to put things right.\n\nSo every man in Rome is calling in his loans to buy land at once. There is no coin to be had anywhere, and estates are selling for half what they fetched last year, because the men who owned them must sell to pay what they owe.`,
     options: [
-      { label: 'Buy land, as the law says.', hint: (s) => `Money −${Math.round(s.player.money * LAND_LOSS).toLocaleString()} (bought at the top of a falling market); dignitas +1, and the informers have nothing on you`,
-        effect: (s) => fx.join('You buy two farms in the Sabine country from a desperate neighbour, then watch the price of land keep falling.', fx.money(s, -Math.round(s.player.money * LAND_LOSS)), fx.dignitas(s, 1)) },
+      { label: 'Buy land, as the law says.', hint: (s) => `${farms(s)} farmstead${farms(s) > 1 ? 's' : ''} for ${landCost(s).toLocaleString()}: you pay ${Math.round(s.player.money * LAND_LOSS).toLocaleString()} over what they will be worth when the panic ends; dignitas +1, and the informers have nothing on you`,
+        effect: (s) => {
+          const n = farms(s); const cost = landCost(s);
+          for (let i = 0; i < n; i++) s.player.properties.push({ id: `pr${s.nextId++}`, type: 'farm', name: '', condition: 85, boughtYear: s.year });
+          return fx.join(`You buy ${n === 1 ? 'a farm' : `${n} farms`} in the Sabine country from a desperate neighbour, then watch the price of land keep falling. (${n} farmstead${n > 1 ? 's' : ''} added to your estates)`, fx.money(s, -cost), fx.dignitas(s, 1));
+        } },
       { label: 'Call in every loan you have made.', hint: (s) => `+${Math.round(lent(s) * RECALL).toLocaleString()} now (${Math.round(RECALL * 100)}% of what is owed: your debtors pay what they can); each debtor's opinion −10`,
         hidden: (s) => !lent(s), blocked: (s) => (!lent(s) ? 'You have nothing out on loan' : null),
         effect: (s) => {
@@ -47,7 +68,8 @@ const EV: Record<string, EventDef> = {
         blocked: (s) => (!s.player.properties.length ? 'You have no land to pledge' : !reigningPrinceps(s) ? 'There is no Caesar to lend' : null),
         effect: (s) => {
           const p = reigningPrinceps(s)!; const sum = caesarLoan(s);
-          (s.player.debts ??= []).push({ personId: p.id, amount: sum, due: absMonth(s) + 36 });
+          // not an ordinary debt (engine/creditors.ts would let it be paid in votes or rolled over at interest): the banks collect it on the day
+          s.flags.caesarLoan = sum; s.flags.caesarLoanDue = absMonth(s) + 36;
           addOpinion(p, 5, 'you took his loan and calmed the market');
           return fx.join(`The bankers in the Forum count out the money against your estates, at twice what they would fetch today. You owe it to ${shortName(p)} in three years, to the coin. (Caesar's opinion +5)`, fx.money(s, sum));
         } },

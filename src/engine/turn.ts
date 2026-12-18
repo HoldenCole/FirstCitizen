@@ -343,10 +343,10 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   athensMonthly(s); // a son's letters from Athens come on their own schedule
   rebateMonthly(s); // the rebate motion, and a bet on it, keep their own time
   evocatioMonthly(s); // a siege follows its own course
-  nundinaeMonthly(s); // market day comes round on its own beat
   triumphMonthly(s); // a delayed triumph is due, whatever else the month holds
   const start = s.stats.monthsPlayed % story.length;
   for (let i = 0; i < story.length; i++) story[(start + i) % story.length](s);
+  nundinaeMonthly(s); // market day comes round on its own beat, after the story scenes: it waits a month if one came
   christianMonthly(s);
   faithMonthly(s);
   decisionsMonthly(s);

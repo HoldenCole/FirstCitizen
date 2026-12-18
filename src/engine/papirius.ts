@@ -13,7 +13,9 @@ import * as fx from './effects';
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 export const inventChance = (s: GameState) => fx.checkChance(s, 'intrigue', 6);
 
-const eligible = (s: GameState) => { const g = guardianOf(s); const a = age(s, player(s)); return isWard(s) && !!g?.alive && g.senator && a >= 9 && a <= 14 && s.era !== 'principate'; };
+// the custom lapsed after Papirius, and Augustus revived it (Suetonius, Augustus 38.2): so any age, but the boy needs a mother to ask
+const motherAlive = (s: GameState) => { const id = player(s).motherId; return !!(id && s.people[id]?.alive); };
+const eligible = (s: GameState) => { const g = guardianOf(s); const a = age(s, player(s)); return isWard(s) && !!g?.alive && g.senator && a >= 9 && a <= 14 && motherAlive(s); };
 
 const EV: Record<string, EventDef> = {
   child_papirius: {
@@ -24,7 +26,7 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Tell her it is the Senate\'s secret, and keep it.', hint: () => 'Your guardian\'s opinion +10; dignitas +2 (he tells the Fathers); stress +3 (a cold week at home)',
         effect: (s) => { s.flags.papiriusSeen = 1; const g = guardianOf(s); if (g) addOpinion(g, 10, 'you kept the Senate\'s secret'); return fx.join('You say that you swore, and that is all you say. Your mother does not speak to you for a week. Your guardian tells the story in the Senate house with some pride.', g ? `${shortName(g)}'s opinion +10` : '', fx.dignitas(s, 2), fx.stress(s, 3)); } },
-      { label: 'Invent a debate: whether a man should have two wives, or a woman two husbands.', hint: (s) => `Intrigue check ${pct(inventChance(s))}: she believes it, the matrons storm the Curia, the Senate laughs and praises you (dignitas +5, intrigue +1); otherwise she sees through it (intrigue +1, stress +3)`,
+      { label: 'Invent a debate: whether a man should have two wives, or a woman two husbands.', hint: (s) => `Intrigue check ${pct(inventChance(s))}: she believes it, the matrons storm the Curia, the Senate laughs and praises you (dignitas +5, intrigue +1, your guardian's opinion +5); otherwise she sees through it (intrigue +1, stress +3)`,
         effect: (s) => {
           s.flags.papiriusSeen = 1;
           if (fx.roll(s, inventChance(s))) { const g = guardianOf(s); if (g) addOpinion(g, 5, 'you made the Senate laugh'); return fx.join('Your mother goes pale, and out. In the morning the matrons of Rome crowd the steps of the Curia, begging the Fathers that a woman may have two husbands rather than a man two wives. The Senate learns why, and laughs until the consul has to sit down. They decide that boys will no longer be brought into the house: all but you.', g ? `${shortName(g)}'s opinion +5` : '', fx.dignitas(s, 5), fx.improve(s, 'intrigue')); }
