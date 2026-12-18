@@ -105,6 +105,7 @@ import './twelveTables';
 import './testamentum';
 import './eclipse';
 import './earthquake';
+import './blackBanquet';
 import './imagines';
 import './embassy';
 import './friendRace';
