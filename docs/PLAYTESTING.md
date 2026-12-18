@@ -2555,3 +2555,11 @@ In the Republic, a senator with dignitas 200+ who stands 30% above the greatest 
 - **Under the Principate:** none of this. Caesar's envy is the amicus arc.
 - **Tests:** tests/invidia.test.ts (2).
 
+## Round 140: the young man's first case (Childhood and youth)
+Between 18 and 25, with no office, envoys of a province may ask you to prosecute their governor, a great man no senior advocate will face (Caesar and Dolabella; Crassus and Carbo). You can:
+- take the case: a real extortion trial next month, dignitas +3, his house −15 and remembers;
+- send them to an older advocate: clients +2, influence +1;
+- send them away.
+
+From 33 on, the accused's grown son, now a senator, may confront you. Offer him friendship (50%: sworn friends; otherwise −5), ask pardon in public (dignitas −4; his opinion +20, his house +10), or let him keep his list (his opinion −15, and his house remembers). Tests: tests/youthCase.test.ts.
+
