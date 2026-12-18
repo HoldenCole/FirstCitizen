@@ -72,6 +72,8 @@ import './creditCrisis';
 import './nundinae';
 import './theatre';
 import './escort';
+import './evocatio';
+import './lastCase';
 import './imagines';
 import './embassy';
 import './friendRace';
