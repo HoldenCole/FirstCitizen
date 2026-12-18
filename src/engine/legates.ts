@@ -2,6 +2,7 @@
 // Cicero's brother Quintus holding a winter camp), and a general then had to decide whose glory a victory was, and
 // whose fault a defeat. Credit him and his house loves you; claim it and he remembers. Cashier a failure, cover for
 // him, or let him earn it back on the flank of the next battle.
+import { addBond } from './bonds';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick } from './rng';
@@ -49,7 +50,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Cover for him in your dispatch.', hint: () => 'His opinion +25; 30% the truth reaches Rome: dignitas −4',
         effect: (s, c) => { addOpinion(leg(s, c), 25, 'You covered for his blunder'); return chance(s, 0.3) ? fx.join('A tribune writes home what really happened', fx.dignitas(s, -4)) : 'Your dispatch tells of a reconnaissance in force. No one asks more'; } },
       { label: 'Let him earn it back: give him the flank in the next battle.', hint: (s, c) => `His opinion +10; next battle, his flank march is likelier (+10%: ${pct(Math.min(0.95, 0.3 + stat(leg(s, c), 'martial') * 0.04 + 0.1))}); legions' loyalty −2`,
-        effect: (s, c) => { const l = leg(s, c); addOpinion(l, 10, 'You gave him a chance to redeem himself'); s.sflags.legateRedeem = l.id; return fx.join(`${shortName(l)} swears he will not fail you again`, loyalty(s, -2)); } },
+        effect: (s, c) => { const l = leg(s, c); addOpinion(l, 10, 'You gave him a chance to redeem himself'); s.sflags.legateRedeem = l.id; addBond(s, 'fides', l.id, 'you gave him a chance to redeem himself'); return fx.join(`${shortName(l)} swears he will not fail you again`, loyalty(s, -2)); } },
     ],
   },
 };
