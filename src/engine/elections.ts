@@ -1,4 +1,5 @@
 import { electionReligion } from './religionState';
+import { iusLiberorumPart } from './iusLiberorum';
 import { rivalPush, rivalWithdrawn } from './rivalCandState';
 import { kinElectionParts } from './kinState';
 import { decisionElectionParts, isPatrician } from './decisionState';
@@ -152,6 +153,7 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     if (c && s.flags.wallVotesYear === c.year && s.flags.wallVotes) parts.push(['Notices on the walls', s.flags.wallVotes]);
     if (c && s.flags.sodalVotesYear === c.year && s.flags.sodalVotes) parts.push(['A club in the tribes', s.flags.sodalVotes]);
     if (c && s.flags.promisesBroken) parts.push(['Promises you broke before', -2 * s.flags.promisesBroken]);
+    const ius = iusLiberorumPart(s); if (ius) parts.push(ius);
     // sworn friends canvass for you (engine/bonds.ts)
     const amici = (s.player.bonds ?? []).filter((b) => b.kind === 'amicitia' && b.broken === undefined && s.people[b.pid]?.alive && s.people[b.pid].opinion >= 10 && b.pid !== s.sflags.ranAgainst).length;
     if (amici && c) parts.push(['Your sworn friends canvass for you', Math.min(4, amici * 2)]);
