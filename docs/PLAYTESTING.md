@@ -2333,3 +2333,11 @@ Consultant review 7: "at trial, bound men choose sides."
 - **Who sits against you:** every man whose faith you broke, and who still thinks ill of you (opinion below 0), comes to watch you fall: −2% each, at most −6%.
 - **Display:** the verdict scene names both groups and the net shift. The verdict names them again, and their houses remember which side they took (±10).
 - **Effect:** a life of kept faith now shows in the courtroom, and so does a life of broken faith.
+
+## Round 112: the hostage grows up (Family, War)
+Consultant review 7: "the hostage as a ward."
+- **The arc:** two moments while the chief's son lives in your house.
+  - **His father's letter** (after 2 years): give it to him (+8%), give it and write to the chief yourself (+5%, dignitas +2), or burn it (−12%).
+  - **Raised as a son**, at sixteen: he asks to put on the toga with your boys. Allow it (+12%, −1,000, dignitas −1) or refuse kindly (−15%).
+  - **Kept under guard:** he asks for your door. Take him in (+20%, −2,000; he is now raised as a son) or keep the guard (−5%).
+- **His loyalty** starts at 80% if raised as a son, or 45% under guard. It stays between 10% and 95%, every hint shows its old and new value, and it decides whether he goes home a friend or an enemy.
