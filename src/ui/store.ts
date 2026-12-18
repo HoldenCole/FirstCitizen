@@ -33,8 +33,12 @@ export interface Prefs {
   notices: boolean;
   /** how many notes may stand at once */
   noteStack: number;
+  /** short synthesized sounds */
+  sound: boolean;
+  /** 0..1 */
+  volume: number;
 }
-export const DEFAULT_PREFS: Prefs = { results: 'window', events: 'window', longAsWindow: true, noteSecs: 6, notePlace: 'bottom-right', notices: true, noteStack: 3 };
+export const DEFAULT_PREFS: Prefs = { results: 'window', events: 'window', longAsWindow: true, noteSecs: 6, notePlace: 'bottom-right', notices: true, noteStack: 3, sound: true, volume: 0.6 };
 const PREFS_KEY = 'first-citizen-prefs-v1';
 function loadPrefs(): Prefs {
   try {
@@ -114,8 +118,11 @@ class Store {
     this.emit();
   }
   /** Show what came of something the player did, as the player has asked results to be shown. */
+  /** set by sound.ts: a cue for an action's result */
+  onResult?: (text: string) => void;
   report(title: string, text: string, kind: 'result' | 'event' = 'result', chronicle = false) {
     if (!text) return;
+    if (kind === 'result') this.onResult?.(text);
     // things the engine does not log itself go into the Chronicle, so that nothing is lost when results are not shown
     if (chronicle && this.game) log(this.game, `${title}: ${text}`, 'politics');
     const mode = kind === 'event' ? this.prefs.events : this.prefs.results;

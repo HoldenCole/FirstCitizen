@@ -37,6 +37,7 @@ import { Tutorial, startTutorial, tutorialActive, tutorialSeen } from './tutoria
 import { cheatsUsed } from '../engine/cheats';
 import { CharacterWindow } from './character';
 import { MapWindow } from './provinceMap';
+import { play, cueFor } from './sound';
 
 const NAV: { id: Tab; name: string; ico: string }[] = [
   { id: 'overview', name: 'Overview', ico: '🏛' },
@@ -232,6 +233,7 @@ function GameScreen({ s }: { s: GameState }) {
     const focusName = p.focus && p.actionsLeft > 0 ? focusAction(s, p.focus) : undefined;
     const rep = endMonth(s, st.vote === 'unset' ? pledgeOf(s)?.stance ?? 'abstain' : st.vote); // a promised vote is cast unless you choose otherwise
     st.vote = 'unset';
+    play(s.gameOver ? 'death' : 'turn');
     if (!s.gameOver) st.toast(`${monthsFor(s.year)[s.month]} ${yearLabel(s.year)}. Income +${fmtMoney(rep.income)}, upkeep −${fmtMoney(rep.upkeep)} (net ${fmtMoney(p.money - before)}).${focusName ? ' Your unused actions went to your focus: see the log.' : ''}`);
     st.commit();
   };
@@ -377,11 +379,13 @@ function EventModal({ s }: { s: GameState }) {
   const choose = (i: number) => {
     const title = ev.title(s, pe.ctx);
     const text = resolveEvent(s, i);
+    play(cueFor(text));
     store.report(title, text, 'event');
     setResult(null);
     store.commit();
   };
   const chooseRef = useRef(choose); chooseRef.current = choose;
+  useEffect(() => { play('event'); }, [pe]); // a lyre as each event opens
   const shown = ev ? ev.options.map((o, i) => ({ o, i })).filter(({ o }) => !o.hidden?.(s, pe.ctx)) : [];
   const shownRef = useRef(shown); shownRef.current = shown;
   useEffect(() => {
