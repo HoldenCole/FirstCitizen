@@ -95,6 +95,7 @@ import './ovation';
 import './nutrix';
 import './calumnia';
 import './fideicommissum';
+import './devotio';
 import './imagines';
 import './embassy';
 import './friendRace';
