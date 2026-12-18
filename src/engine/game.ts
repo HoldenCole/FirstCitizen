@@ -88,6 +88,7 @@ import './praevaricatio';
 import './magnaMater';
 import './insula';
 import './deditio';
+import './caristia';
 import './imagines';
 import './embassy';
 import './friendRace';
