@@ -190,7 +190,7 @@ export function birthTick(s: GameState): void {
       s.pending.push({ eventId: 'death_in_family', ctx: { name: fullName(w), rel, note: `${male ? 'Her son' : 'Her daughter'}, ${fullName(kid)}, lives: the nurse holds the child up to ${mine ? 'you' : `${h.praenomen ?? 'his father'}`}.` } });
     } else {
       log(s, `A ${male ? 'son' : 'daughter'} is born to ${parents}: ${fullName(kid)}.`, 'family');
-      if (h.id === s.playerId) s.pending.push({ eventId: 'birth', ctx: { childId: kid.id, male: male ? 1 : 0 } });
+      if (h.id === s.playerId) { s.pending.push({ eventId: 'birth', ctx: { childId: kid.id, male: male ? 1 : 0 } }); if (chance(s, 0.4)) s.pending.push({ eventId: 'birth_nurse', ctx: { childId: kid.id } }); }
     }
   }
 }
