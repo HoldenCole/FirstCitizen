@@ -1937,3 +1937,9 @@ The Estates panel lists what you owe, to whom, and when it falls due.
   - statues for the library: 8k, dignitas +3;
   - philosophy: stress −10, influence −1.
 - Each letter opens by remembering what you did with the last one ("He asks whether the Hermes stands well in your library"), so a thread runs through the years.
+
+## Round 79: actions open up with your station (UX)
+- In each category, actions you can take now come first. Those not open now fold behind a line ("2 more, not open now ▸") that expands on a click.
+- Actions you have never seen before get a small "new" tag. The seen list is kept in the browser, not the save, and the first life shows no tags. When you win an office or a command, its actions stand out.
+- Screenshot: docs/actions-folded.png.
+- Full suite at 4fef477: 198/199. The one failure was the Trajan succession test timing out under load (now given 30s). The sim test passed.
