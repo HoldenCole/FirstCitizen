@@ -14,7 +14,7 @@ How the cycle works:
 | 2 | Month loop and actions | 5.5 | 5.8 | R54: the morning salutatio, named clients who come again |
 | 3 | Elections and campaigning | 5.5 | 5.8 | R55: the night before the vote, with the odds of each last move |
 | 4 | Senate, laws and politics | 6.5 | 6.5 | |
-| 5 | Courts and trials | 3.8 | 5.5 | R45: trials in three scenes, informers, advocates |
+| 5 | Courts and trials | 3.8 | 5.9 | R65: the weeks before a trial (a witness bought, terms offered, the jury drawn); R45: trials in three scenes, informers, advocates |
 | 6 | Family and dynasty | 4.8 | 5.8 | R51: disinheritance and contested wills, legacies, the funeral as a choice, bought adoption; R58: children's own wills in love and marriage |
 | 7 | Rivals, houses and people | 5.3 | 5.9 | R52: temperaments, terms offered mid-plan, grievances spoken back, peace by marriage; R56: the dinner party as a scene |
 | 8 | War, command and provinces | 4.8 | 6.0 | R46: battles in three scenes, seeking a war, campaigns of seasons |

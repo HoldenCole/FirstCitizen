@@ -1805,3 +1805,10 @@ The Estates panel lists what you owe, to whom, and when it falls due.
 - The player backs one courtier or decides nothing. The winner gains 10 power, and the loser loses 10 power and 8 opinion. Each case has its own costs and effects, shown in the hint.
 - The cases feed existing systems: plot suppression, heir's auctoritas (capped at 60), Senate favour and legion loyalty.
 - Full suite on Round 53 code (wt53): 178/178 passed.
+
+## Round 65: the weeks before a trial
+- One to three months before any trial, once per trial (45% a month), the player gets one moment out of court:
+  - **A witness wavers:** outbid the other side, have clients lean on him (odds by clients: +4%, or −6% and popularity −2), or let him go (−5%).
+  - **Terms before trial** (not civil suits): the accused can pay 15% of his money to have the charge dropped (dignitas −3); a prosecutor can take the other house's purse (dignitas −4, opinion +10). Refusing in public gives +3% at trial.
+  - **The jury is drawn:** strike his friends (learning check, +5% or +1%), ask patrons (certain, +2–6% from intrigue), or accept the panel.
+- The odds carry onto the trial day through `trial.edge`. Every option states the new chance.

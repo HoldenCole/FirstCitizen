@@ -397,6 +397,7 @@ export interface Trial {
   prepared: number; // player preparation
   claim?: string; // what a civil suit is about, fixed when it is brought
   waiting?: number; // 1 once it has been put off because the defendant holds office
+  eve?: number; // 1 once the weeks before the trial have had their moment (courtsEve.ts)
   edge?: number; // what the witnesses and the speech have won or lost so far (courts.ts trialChance)
   advocate?: string; // the advocate retained for the speech, by name
   advocateOratory?: number; // his oratory, which speaks in place of yours
