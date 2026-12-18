@@ -2813,3 +2813,6 @@ During a candidacy, petitioners may come to your door (8% a month, at least thre
 **If you lose,** the promises lapse. **If you win,** each promise comes due in turn. You can keep it (8,000 for a guild hall, 15,000 for a road, Optimates −5 for the tax remission, or Populares +4 and Optimates −6 for the freedmen's bill) or break it. A broken promise costs popularity −4 and −2 in every election afterwards. All of it shows in the canvass breakdown.
 
 Win or loss is read from the defeat record the election already keeps. Tests: tests/promises.test.ts.
+
+## Round 158: your rival plays the villain (Rivals)
+Consultant review 11 noted that the new antagonists were random senators who disliked you, and your actual rival never appeared. The new helper `enemyOf` in rivalState.ts picks the head of a rival house 70% of the time, else a senator who dislikes you. It now chooses the accuser in the adultery case and the informer who names you to Caesar. The poet (R156) and the hostile colleague (R153) already prefer your rival. Tests: tests/enemyOf.test.ts.

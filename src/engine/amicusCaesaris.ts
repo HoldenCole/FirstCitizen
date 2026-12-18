@@ -4,6 +4,7 @@
 // by pleading, by vanishing to their villas, or by opening their veins before the verdict so that the estate passed
 // whole to their sons. A dead man's goods could not be confiscated.
 import type { GameState, Person } from './types';
+import { enemyOf } from './rivalState';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick } from './rng';
 import { addOpinion, addRelation, age, player, shortName } from './util';
@@ -23,8 +24,7 @@ const drop = (s: GameState) => { delete s.flags.amicus; delete s.sflags.amicusOf
 
 /** Who might inform against you: a senator outside your house who dislikes you. */
 function delatorOf(s: GameState): Person | undefined {
-  const pool = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.opinion < 0 && p.id !== s.princepsId);
-  return pool.length ? pick(s, pool) : undefined;
+  return enemyOf(s, (p) => p.id !== s.princepsId);
 }
 /** Each month: the chance an informer names you. Worse as Caesar cools, never zero. */
 export const delatorChance = (s: GameState): number => clamp((40 - (caesar(s)?.opinion ?? 0)) / 1500, 0.005, 0.04);
