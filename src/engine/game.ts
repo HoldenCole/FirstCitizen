@@ -32,6 +32,7 @@ import './boyhood';
 import './letters';
 import './memoirs';
 import './invective';
+import './juror';
 import './civilwar';
 import './histwars';
 import './soldier';

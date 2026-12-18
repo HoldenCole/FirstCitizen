@@ -1958,3 +1958,10 @@ The Estates panel lists what you owe, to whom, and when it falls due.
   - **Read the letters** (if you hold dirt on that house, for example from an informer called in with a favour): his dignitas −15 and their plan ruined.
   - **A dignified silence:** dignitas −1, moderates +4.
   - **Walk out** to the Rostra: popularity +3, Optimates −4.
+
+## Round 82: on the jury
+- A senator in Rome (2.5% a month, at most once every 30 months) is drawn for the jury in a trial between the heads of two houses. The night before, a purse arrives: 10% of his money, at least 10k. The choices:
+  - take it and acquit: the money, bribery exposure +8, the accused's house +10, the prosecutor's −10;
+  - condemn on the evidence: dignitas +2, the prosecutor's house +10, the accused's −15;
+  - acquit for nothing, as a man of your order: +10 and −10;
+  - denounce the bribe in court (oratory check): dignitas +6, popularity +3, or dignitas −3; either way the accused's house −25.
