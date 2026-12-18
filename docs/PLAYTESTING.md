@@ -2952,3 +2952,23 @@ After the fixes the probe found, across the 6 games:
 | Masks | 6 |
 
 The bots always share the credit with the colleague, so his sky-watching never shows in their games.
+
+## Round 167: The divinatio (Courts)
+Provincials sometimes come to you to prosecute their former governor: a former praetor or consul who is no friend of yours. His friend offers to bring the charge himself, meaning to lose it, and the jurors must hear you both and choose the accuser.
+- **Claim the prosecution:** an oratory check. If you win, an extortion trial is set with strength 70. If you lose, his friend prosecutes and he goes free. Either way the governor turns against you.
+- **Speak for the provincials:** clients +4.
+- **Send them away.**
+
+## Round 168: The friend outgrown (Great man)
+Once you have been praetor, a friend from your youth (opinion 40 or more, far below you in rank) may appear in your morning queue.
+- **Bring him in first:** his opinion +15, but dignitas −2 and clients −3.
+- **Leave him in the second admission:** his opinion −20, and a 35% chance he goes over to your enemies.
+- **Dine with him alone:** −300.
+Fame can now cost you a friend.
+
+## Round 169: A son at Athens (Month loop)
+Sending a son to Athens at his coming of age now starts a thread. Three letters arrive five months apart:
+- **His tutor's praise:** send money for books, or write that you are proud.
+- **His debts:** pay all, pay half, or pay nothing.
+- **Drinking with Gorgias:** dismiss Gorgias, recall him home, or let him be young (50% he reforms).
+He then comes home with a little more learning.

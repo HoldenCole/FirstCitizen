@@ -12,6 +12,7 @@ import { nemesis } from './houses';
 import { pax, pietas } from './religion';
 import { killPerson } from './family';
 import { addBond } from './bonds';
+import { startAthens } from './athens';
 import * as fx from './effects';
 
 const daughters = (s: GameState, fam = playerFamilyMembers(s)) => fam.filter((p) => p.gender === 'f' && p.fatherId === s.playerId && p.alive);
@@ -196,7 +197,8 @@ const EV: Record<string, EventDef> = {
           // a young man who has done his rhetoric comes home a graduate of the Rhodian school (engine/education.ts)
           const rhodian = (k.diplomas ?? []).includes('rhetoric') && !(k.diplomas ?? []).includes('rhodes');
           if (rhodian) { k.diplomas!.push('rhodes'); if (k.studying?.course === 'rhodes') delete k.studying; }
-          return fx.join(fx.money(s, -6000), `${k.praenomen} hears the philosophers of the Academy and declaims before the old masters of Rhodes. Learning +2, oratory +2${rhodian ? '; he has finished the Masters of Rhodes' : ''}`);
+          startAthens(s, k); // letters home follow (engine/athens.ts)
+          return fx.join(fx.money(s, -6000), `${k.praenomen} sails for Athens, to hear the philosophers of the Academy and declaim before the old masters of Rhodes. Learning +2, oratory +2${rhodian ? '; he has finished the Masters of Rhodes' : ''}. He promises to write`);
         } },
     ],
   },
