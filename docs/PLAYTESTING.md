@@ -2816,3 +2816,10 @@ Win or loss is read from the defeat record the election already keeps. Tests: te
 
 ## Round 158: your rival plays the villain (Rivals)
 Consultant review 11 noted that the new antagonists were random senators who disliked you, and your actual rival never appeared. The new helper `enemyOf` in rivalState.ts picks the head of a rival house 70% of the time, else a senator who dislikes you. It now chooses the accuser in the adultery case and the informer who names you to Caesar. The poet (R156) and the hostile colleague (R153) already prefer your rival. Tests: tests/enemyOf.test.ts.
+
+## Round 159: event text set like a page (Presentation)
+Event text is now laid out in paragraphs, in the serif face:
+- The first paragraph opens with a red drop capital.
+- A paragraph that is all speech (a verse, an opponent's line, a dream-reader's words) is set in italic, indented, with a gold rule.
+
+This breaks up the long events. Checked in Chromium.
