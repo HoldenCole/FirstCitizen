@@ -2279,3 +2279,8 @@ A new rival clears the old sworn flag, so friendship with one rival no longer ca
 - **The bug:** review 6 noted that "+6% to your acquittal" was added before the trial's logistic curve, so at high odds it was worth only about +2.4.
 - **The fix:** `trial.edge` (the witnesses, jury draw, wife's plea, oaths, friends at trial) is now added after the curve, still clamped to 3–97%. Every "+5%" in a hint is now five points on the real chance.
 - **Balance:** the effect is unchanged near even odds. Pre-trial moments now matter as much in strong cases as in weak ones.
+
+## Round 107: a sponsor for the college (Religion, bonds)
+- **The sponsor:** the senator who thinks best of you (opinion 30 or more, outside your house) nominates you for a priesthood. The odds rise +8%.
+- **The debt:** if you are co-opted, you owe him (gratia), and the result names him.
+- **Display:** the college picker names your sponsor, or says that no one thinks well enough of you yet.
