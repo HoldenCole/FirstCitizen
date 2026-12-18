@@ -2139,3 +2139,11 @@ Rome sent its elders to tell kings what the Senate wanted (src/engine/embassy.ts
 - **Vows:** an unpaid vow is added to the new one, not overwritten. The hint now says the sign is certain.
 - **Crossing the floor:** this now records your stance on the motion.
 - **Not fixed yet:** the edge hints still state the raw shift, before the trial curve.
+
+## Round 93: the story hooks take turns (Month loop, review 6 step #2, part 1)
+- **Rotation:** the 16 story hooks after the trial eve (favours through the embassy) now run in a rotated order each month, starting at months-played mod 16.
+  - Before, whichever came first in turn.ts won the month whenever two were ready.
+  - Each hook still does its upkeep every month (loan repayments, drift, wills and vows falling due). A beat that falls due waits and retries the next month.
+  - The trial eve stays first, because it is tied to the trial date.
+- **Frequency probe** (same seeds, 270 game-years): the total is unchanged at 13.2 events a year. The late modules gain a little (e.g. rival_invective 0.067, aemulus 0.06 across its three events, elder_embassy 0.011). The rest of their rarity is their own gap and chance, by design.
+- A full event director (weighting open threads and each segment's silence) is still to come.

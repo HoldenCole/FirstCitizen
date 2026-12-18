@@ -301,22 +301,11 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   pontifexMonthly(s);
   creditorsMonthly(s);
   courtsEveMonthly(s);
-  favoursMonthly(s);
-  kingsMonthly(s);
-  rivalFuneralMonthly(s);
-  wifeMonthly(s);
-  censusMonthly(s);
-  legatesMonthly(s);
-  boyhoodMonthly(s);
-  lettersMonthly(s);
-  invectiveMonthly(s);
-  jurorMonthly(s);
-  wifeArcMonthly(s);
-  vowsMonthly(s);
-  aemulusMonthly(s);
-  hostageMonthly(s);
-  captatioMonthly(s);
-  embassyMonthly(s);
+  // The story hooks below each give way when an event is already waiting, so whichever runs first wins the month.
+  // Rotate their order each month so no module's place in this list is a hidden priority (each still does its upkeep).
+  const story = [favoursMonthly, kingsMonthly, rivalFuneralMonthly, wifeMonthly, censusMonthly, legatesMonthly, boyhoodMonthly, lettersMonthly, invectiveMonthly, jurorMonthly, wifeArcMonthly, vowsMonthly, aemulusMonthly, hostageMonthly, captatioMonthly, embassyMonthly];
+  const start = s.stats.monthsPlayed % story.length;
+  for (let i = 0; i < story.length; i++) story[(start + i) % story.length](s);
   christianMonthly(s);
   faithMonthly(s);
   decisionsMonthly(s);
