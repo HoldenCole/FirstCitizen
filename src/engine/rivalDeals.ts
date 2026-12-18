@@ -42,8 +42,9 @@ export function rivalDealsMonthly(s: GameState): void {
   if (s.gameOver || s.pending.some((e) => e.eventId === 'rival_terms')) return;
   for (const r of rivals(s)) {
     const key = `terms_${r.famId}`;
-    if (r.progress >= 45 && r.progress <= 85 && s.flags[key] !== r.since && chance(s, 0.08)) {
+    if (r.progress >= 45 && r.progress <= 85 && s.flags[key] !== r.since) {
       s.flags[key] = r.since;
+      if (!chance(s, 0.4)) continue; // not every man sends terms: most plans run to the end in silence
       s.pending.push({ eventId: 'rival_terms', ctx: { fam: r.famId } });
       return;
     }

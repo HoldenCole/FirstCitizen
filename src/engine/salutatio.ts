@@ -27,11 +27,11 @@ export function atriumCrowd(s: GameState): string {
   return n < 15 ? 'A handful of clients wait in your atrium at dawn' : n < 60 ? 'Your atrium is busy at dawn, a few dozen togas' : n < 200 ? 'Your atrium is crowded at dawn; the line runs out into the street' : 'At dawn the crowd before your house blocks the street; your nomenclator whispers names as fast as he can';
 }
 
-/** Monthly: about one month in four in Rome, a client asks for something at the morning salutatio. */
+/** Monthly: about one month in seven in Rome, a client asks for something at the morning salutatio. */
 export function salutatioMonthly(s: GameState): void {
   const pc = player(s);
   if (s.gameOver || !pc.alive || pc.exiled || !s.player.inRome || s.player.soldier || isWard(s) || age(s, pc) < 18) return;
-  if ((s.era === 'principate' && s.princepsId === s.playerId) || s.pending.length || !chance(s, 0.25)) return;
+  if ((s.era === 'principate' && s.princepsId === s.playerId) || s.pending.length || !chance(s, 0.14)) return;
   const ask = pick(s, Object.keys(ASKS) as Ask[]);
   // a face you have helped before comes back about a third of the time
   const known = list(s).filter((a) => a.kind === 'client' && a.owed > 0);
@@ -57,7 +57,7 @@ const EV: Record<string, EventDef> = {
           if (cost.influence) parts.push(fx.influence(s, -cost.influence));
           const a = String(c.acq) ? list(s).find((x) => x.id === String(c.acq)) : undefined;
           if (a) { a.owed += 1; parts.push(`${a.name} owes you more than ever`); }
-          else meet(s, 'client', `the ${c.trade} you helped at the salutatio`, 2, String(c.name));
+          else if (chance(s, 0.5)) meet(s, 'client', `the ${c.trade} you helped at the salutatio`, 2, String(c.name)); // half the men you help are remembered by name
           parts.push(fx.clients(s, 1));
           return fx.join(...parts);
         } },
@@ -65,7 +65,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Refuse. You cannot carry every man in Rome.', hint: (_s, c) => (String(c.acq) ? 'He owes you less; popularity −1' : 'He will remember it; popularity −1'),
         effect: (s, c) => {
           const a = String(c.acq) ? list(s).find((x) => x.id === String(c.acq)) : undefined;
-          if (a) a.owed -= 1; else meet(s, 'client', `the ${c.trade} you turned away at the salutatio`, -1, String(c.name));
+          if (a) a.owed -= 1; else if (chance(s, 0.5)) meet(s, 'client', `the ${c.trade} you turned away at the salutatio`, -1, String(c.name));
           return fx.join('He goes away with his hat in his hands. Others in the atrium saw it', fx.popularity(s, -1));
         } },
     ],
