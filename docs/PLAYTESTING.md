@@ -1856,3 +1856,10 @@ The Estates panel lists what you owe, to whom, and when it falls due.
   - buy the senators (25k, certain, bribery exposure +5);
   - abandon him (he is gone, dignitas −5, and he never offers again).
 - The fame panel shows your client king.
+
+## Round 70: an enemy's funeral
+- When the head of a rival house dies, the player (in Rome) sees his funeral. The heir walks behind the bier, and the text recalls the feud's last grievance. Options:
+  - **Praise him from the Rostra** (oratory check): relation +25, the heir's opinion +20, dignitas +3. If it rings false: relation −5.
+  - **Stand in silence:** relation +8, opinion +5.
+  - **Stay away:** the heir's opinion −10.
+  - **Rejoice:** popularity +2, relation −20, opinion −30, and the house remembers it.

@@ -22,6 +22,7 @@ import './creditors';
 import './courtsEve';
 import './favours';
 import './kings';
+import './rivalFuneral';
 import './civilwar';
 import './histwars';
 import './soldier';
