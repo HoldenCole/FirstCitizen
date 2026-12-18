@@ -45,6 +45,7 @@ import './games';
 import './secretary';
 import './templeVow';
 import './invidia';
+import './youthCase';
 import './embassy';
 import './friendRace';
 import './civilwar';
