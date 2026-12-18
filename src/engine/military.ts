@@ -11,6 +11,7 @@ import { provinceActive, provState, recordHomecoming } from './provstate';
 import { addTrait } from './effects';
 import { absMonth } from './courts';
 import { enemyKind, GROUNDS, KINDS, type EnemyKind, type Ground } from '../data/warfare';
+import { followers } from './followingState';
 
 export function activeProvinces(s: GameState) {
   return Object.values(PROVINCES).filter((p) => provinceActive(s, p));
@@ -147,10 +148,11 @@ export function giveCommand(s: GameState, rank: 'praetor' | 'consul', provId: st
   const legions = opts.legions ?? (rank === 'consul' ? 4 : 2);
   // kinsmen and allies go out as your legates
   const pc = player(s);
+  const mine = new Set(followers(s).map((p) => p.id)); // your following asks to go with you (engine/following.ts)
   const staff = Object.values(s.people)
     .filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.id !== pc.id && age(s, p) >= 24 && age(s, p) <= 60 && !p.currentOffice
-      && (p.familyId === s.playerFamilyId || (s.families[p.familyId]?.relation ?? 0) >= 40))
-    .sort((a, b) => stat(b, 'martial') - stat(a, 'martial'))
+      && (p.familyId === s.playerFamilyId || (s.families[p.familyId]?.relation ?? 0) >= 40 || mine.has(p.id)))
+    .sort((a, b) => stat(b, 'martial') + (mine.has(b.id) ? 3 : 0) - stat(a, 'martial') - (mine.has(a.id) ? 3 : 0))
     .slice(0, opts.extraordinary ? 3 : 2);
   s.player.command = {
     province: provId, legions, loyalty: 45 + (lawEnacted(s, 'lex_militaris') ? 10 : 0),
