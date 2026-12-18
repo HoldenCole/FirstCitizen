@@ -2803,3 +2803,13 @@ A senator of 30 or more with dignitas 150 may become the subject of a young poet
 Years later, a poet you won over may dedicate his book to you. You can send him a farm (−10,000, dignitas +8, entered in your house history) or ask him for an epic instead (dignitas +3; he never writes it).
 
 Tests: tests/poet.test.ts.
+
+## Round 157: promises on the canvass (Elections)
+During a candidacy, petitioners may come to your door (8% a month, at least three months apart, at most two per candidacy). They are the fullers' guild, a rural tribe, a company of tax-farmers, or the freedmen of the Aventine, and each wants something. You choose one of three:
+- **Promise it:** +3 in the election.
+- **Promise "to do what can be done":** +1.
+- **Refuse:** dignitas +2, Optimates +1.
+
+**If you lose,** the promises lapse. **If you win,** each promise comes due in turn. You can keep it (8,000 for a guild hall, 15,000 for a road, Optimates −5 for the tax remission, or Populares +4 and Optimates −6 for the freedmen's bill) or break it. A broken promise costs popularity −4 and −2 in every election afterwards. All of it shows in the canvass breakdown.
+
+Win or loss is read from the defeat record the election already keeps. Tests: tests/promises.test.ts.
