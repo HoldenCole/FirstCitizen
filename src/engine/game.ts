@@ -71,6 +71,7 @@ import './papirius';
 import './creditCrisis';
 import './nundinae';
 import './theatre';
+import './escort';
 import './imagines';
 import './embassy';
 import './friendRace';
