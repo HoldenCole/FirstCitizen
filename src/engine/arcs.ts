@@ -105,6 +105,18 @@ export function arcScripted(s: GameState, hist: string | undefined): boolean {
   return Object.values(ARCS).some((a) => a.scripted?.includes(hist) && s.arcs![a.id] && !s.arcs![a.id].done);
 }
 
+/** Is this famous man still needed by an arc that has not yet run its course (started or not)? Chance, as
+ *  opposed to the player, should not exile him before his story is told. */
+export function arcAwaits(s: GameState, hist: string | undefined): boolean {
+  if (!hist) return false;
+  const now = ord(s.year, s.month);
+  return Object.values(ARCS).some((a) => {
+    if (!a.scripted?.includes(hist) || s.arcs?.[a.id]?.done) return false;
+    const last = a.stages[a.stages.length - 1];
+    return now <= ord(last.year, last.month);
+  });
+}
+
 /** Every stance the player has taken, oldest first. */
 export function allStances(s: GameState): string[] {
   return Object.values(s.arcs ?? {}).flatMap((a) => a.stances);
