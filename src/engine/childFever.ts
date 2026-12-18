@@ -36,21 +36,21 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => !!kid(s, c)?.alive,
     text: (s, c) => { const k = kid(s, c); return `${shortName(k)}, aged ${age(s, k)}, has had a fever for three days, and it is getting worse, not better. ${he(k)[0].toUpperCase() + he(k).slice(1)} no longer knows the nurse. The household goes about on tiptoe and looks at you to see what you will do.`; },
     options: [
-      { label: 'Send for the best Greek physician in Rome.', hint: () => `−${PHYSICIAN.toLocaleString()} denarii; ${pct(0.75)} the child lives`,
+      { label: 'Send for the best Greek physician in Rome.', hint: () => `−${PHYSICIAN.toLocaleString()} denarii; ${pct(0.75)} the child lives; otherwise the child dies (stress +12)`,
         blocked: (s) => (s.player.money < PHYSICIAN ? 'You cannot pay a physician.' : null),
         effect: (s, c) => outcome(s, c, 0.75, 'The Greek takes his fee and his credit', fx.money(s, -PHYSICIAN)) },
       { label: 'Carry the child to Tiber Island and sleep in the god’s temple.', labelFn: (s) => (isChristian(s) ? 'Keep vigil all night at the shrine of the martyrs.' : 'Carry the child to Tiber Island and sleep in the god’s temple.'),
-        hint: (s) => `Free; ${pct(dreamOdds(s))} the child lives, better the more pious you are; pietas +3`,
+        hint: (s) => `Free; ${pct(dreamOdds(s))} the child lives, better the more pious you are; otherwise the child dies (stress +12); pietas +3`,
         effect: (s, c) => outcome(s, c, dreamOdds(s), isChristian(s) ? 'The bishop says it was the martyrs' : 'In the night you dreamed of a serpent, and the priests nod', pietas(s, 3)) },
       { label: 'Vow a gift to the god if the child lives.', labelFn: (s) => (isChristian(s) ? 'Vow a gift to the church if the child lives.' : 'Vow a silver offering to Aesculapius if the child lives.'),
-        hint: () => `${pct(0.65)} the child lives; if so, you owe ${VOW.toLocaleString()} denarii within a year (pietas +5 when you pay; a broken vow is remembered)`,
+        hint: () => `${pct(0.65)} the child lives; if so, you owe ${VOW.toLocaleString()} denarii within a year (pietas +5 when you pay; a broken vow is remembered); otherwise the child dies (stress +12)`,
         effect: (s, c) => {
           const out = outcome(s, c, 0.65, 'The god has done his part');
           if (!kid(s, c).alive) return out;
           oweVow(s, VOW, isChristian(s) ? 'the church' : 'Aesculapius', kid(s, c).id);
           return fx.join(out, `you owe ${VOW.toLocaleString()} denarii within the year`);
         } },
-      { label: 'Search the house for a curse, and name who put it there.', hint: () => `${pct(0.6)} the child lives. A rival house is named: their relation −15; 40% Rome believes you (their head's dignitas −10), otherwise your dignitas −4`,
+      { label: 'Search the house for a curse, and name who put it there.', hint: () => `${pct(0.6)} the child lives; otherwise the child dies (stress +12). A rival house is named: their relation −15; 40% Rome believes you (their head's dignitas −10), otherwise your dignitas −4`,
         hidden: (s) => !rivals(s).length, blocked: (s) => (rivals(s).length ? null : 'You have no enemies to blame.'),
         effect: (s, c) => {
           const r = pick(s, rivals(s)); const f = s.families[r.famId]; const h = headOf(s, f);

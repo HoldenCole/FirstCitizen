@@ -34,7 +34,7 @@ const EV: Record<string, EventDef> = {
     id: 'omens_questioned', image: '⚡', title: () => 'Lightning on a Clear Day',
     text: (s) => `You have watched the skies ${s.flags.falseOmens} time${s.flags.falseOmens === 1 ? '' : 's'}, and every time the omens fell against your enemies. Now a tribune asks in the Forum how the gods came to agree with you so often. If the omens were false, every law they stopped was stopped by sacrilege, and the augur who lied is a criminal.`,
     options: [
-      { label: 'Answer him from the Rostra.', hint: (s) => `Your name for piety (${Math.round(rel(s).pietas)}) against your record. Chance the crowd believes you: ${pct(omenDefence(s))}. If not, you are charged with sacrilege`,
+      { label: 'Answer him from the Rostra.', hint: (s) => `Your name for piety (${Math.round(rel(s).pietas)}) against your record. Chance the crowd believes you: ${pct(omenDefence(s))} (dignitas +3). If not, you are charged with sacrilege (or, if no senator will put his name to it, dignitas −5)`,
         effect: (s) => {
           if (rand(s) < omenDefence(s)) { s.flags.falseOmens = Math.max(0, (s.flags.falseOmens ?? 0) - 2); return fx.join('You speak of Romulus and the twelve vultures. The crowd decides the gods are on your side', fx.dignitas(s, 3)); }
           const r = rivals(s)[0];

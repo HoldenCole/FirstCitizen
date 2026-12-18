@@ -66,7 +66,7 @@ const EV: Record<string, EventDef> = {
           if (chance(s, SCANDAL) && foe && !s.player.trial) { scheduleTrial(s, { charge: 'repetundae', prosecutorId: foe.id, defendantId: s.playerId, playerRole: 'defendant', strength: 60 }); return fx.join(out, `Envoys from ${l.city} come to Rome in mourning. Your enemy takes up their case: you will stand trial for extortion next month.`); }
           return fx.join(out, 'Nobody in Rome asks whose cavalry it was.');
         } },
-      { label: 'Accept the legal twelve per cent.', hint: (s) => `+${owedOn(loan(s)!, s, LEGAL).toLocaleString()} (the principal and lawful interest)`,
+      { label: 'Accept the legal twelve per cent.', hint: (s) => `+${owedOn(loan(s)!, s, LEGAL).toLocaleString()} (the principal and lawful interest); dignitas +2`,
         effect: (s) => { const l = loan(s)!; const due = owedOn(l, s, LEGAL); delete s.sflags.usura; return fx.join(`You take what the law allows. ${l.city} pays it gladly, and sends a statue.`, fx.money(s, due), fx.dignitas(s, 2)); } },
       { label: 'Forgive the debt.', hint: (s) => `You lose the ${loan(s)!.sum.toLocaleString()}; dignitas +4, clients +4 (a city in your clientela)`,
         effect: (s) => { const l = loan(s)!; delete s.sflags.usura; return fx.join(`${l.city} votes you its patron and puts up your statue in its marketplace.`, fx.dignitas(s, 4), fx.clients(s, 4)); } },

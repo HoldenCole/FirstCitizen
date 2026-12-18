@@ -243,7 +243,7 @@ function sacrificeEvent(id: string, title: string, intro: string, prison: number
     options: [
       {
         label: 'Sacrifice and take the certificate.',
-        hint: (s) => (isChristian(s) ? 'You go free; you have lapsed and leave the Church; stress +25' : 'Pietas +3; the Princeps notes your loyalty'),
+        hint: (s) => (isChristian(s) ? 'You go free; you have lapsed and leave the Church; stress +25' : 'Pietas +3; the Princeps notes your loyalty (his opinion +2)'),
         effect: (s) => {
           if (isChristian(s)) { leaveChurch(s); return fx.join('The incense smokes. You walk out with the paper in your hand and cannot look at anyone', fx.stress(s, 25)); }
           const pr = reigningPrinceps(s);
@@ -253,7 +253,7 @@ function sacrificeEvent(id: string, title: string, intro: string, prison: number
       },
       {
         label: 'Sit on the commission yourself.',
-        hint: () => 'Senators only. The Princeps\' opinion +6; dignitas +5; the Christians will remember your name',
+        hint: () => 'Senators only. The Princeps\' opinion +6; dignitas +5, stress +5; the Christians will remember your name',
         blocked: (s) => (!player(s).senator ? 'Only a senator is asked.' : isChristian(s) ? 'You cannot.' : null),
         effect: (s) => {
           s.flags.persecutor = 1;
@@ -264,7 +264,7 @@ function sacrificeEvent(id: string, title: string, intro: string, prison: number
       },
       {
         label: 'Buy a certificate from a clerk without sacrificing.',
-        hint: (s) => `−${bribe.toLocaleString()} denarii; 80%: no one checks${isChristian(s) ? '; the Church calls it a lesser sin (standing −10)' : ''}; otherwise you are denounced`,
+        hint: (s) => `−${bribe.toLocaleString()} denarii; 80%: no one checks${isChristian(s) ? '; the Church calls it a lesser sin (standing −10)' : ''}; otherwise ${isChristian(s) ? 'the clerk names you and you are denounced' : 'the fraud comes out (dignitas −10)'}`,
         blocked: (s) => (s.player.money < bribe ? `You need ${bribe.toLocaleString()} denarii.` : null),
         effect: (s) => {
           const parts = [fx.money(s, -bribe)];
@@ -276,7 +276,7 @@ function sacrificeEvent(id: string, title: string, intro: string, prison: number
       },
       {
         label: 'Refuse. "I am a Christian."',
-        hint: () => `Prison; ${pct(prison)}: you die there. Otherwise you come out a confessor (standing +40) and lose any office`,
+        hint: () => `Prison; ${pct(prison)}: you die there. Otherwise you come out a confessor (standing +40; health −15, stress +15, dignitas −20) and lose any office`,
         blocked: (s) => (isChristian(s) ? null : 'You are not a Christian.'),
         effect: (s) => confess(s, prison),
       },
@@ -291,7 +291,7 @@ const CE_EVENTS: Record<string, EventDef> = {
     options: [
       { label: 'The gods of Rome, who made her great.', hint: () => 'Pietas +5', effect: (s) => fx.join('You pour a little wine for the Lares, as your father did', pietas(s, 5)) },
       { label: 'You are a Christian, baptised as a child.', hint: (s) => `You cannot sacrifice, hold a priesthood or honour the emperor's genius${s.flags.persecution ? '; under the edicts anyone may denounce you' : ''}. The Church career is open to you; standing in the Church +5, clients +5`, effect: (s) => fx.join(becomeChristian(s), 'You were baptised in your mother\'s house, and you have kept the faith', merit(s, 5), fx.clients(s, 5)) },
-      { label: 'You have listened to them, and you do not know.', hint: () => 'Learning; you may be baptised later (Actions → The Gods)', effect: (s) => { s.flags.heardGospel = 1; return fx.join('You keep the old rites, and sometimes go to hear the Christians\' teacher', fx.improve(s, 'learning')); } },
+      { label: 'You have listened to them, and you do not know.', hint: () => 'Learning +1; you may be baptised later (Actions → The Gods)', effect: (s) => { s.flags.heardGospel = 1; return fx.join('You keep the old rites, and sometimes go to hear the Christians\' teacher', fx.improve(s, 'learning')); } },
     ],
   },
   decian_libellus: sacrificeEvent('decian_libellus', 'The Certificate of Sacrifice',
@@ -302,9 +302,9 @@ const CE_EVENTS: Record<string, EventDef> = {
     id: 'traditor', image: '📜', title: () => 'Hand Over the Scriptures',
     text: () => 'The first edict: the churches are to be pulled down and the holy books handed over to be burned. As a cleric, you know where your church\'s books are kept. The magistrate\'s men are at the door, with a list.',
     options: [
-      { label: 'Give them the books.', hint: () => 'You are safe; the stricter brethren will call you a traditor, a betrayer (standing −30)', effect: (s) => { s.flags.traditor = 1; return fx.join('The books go into the fire in the forum', merit(s, -30), fx.stress(s, 15)); } },
-      { label: 'Hand over books of medicine and heresy instead.', hint: (s) => `Intrigue check ${pct(fx.checkChance(s, 'intrigue', 8))}: the clerks cannot read Greek; if caught, you are arrested`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'intrigue', 8)) ? fx.join('The magistrate burns a pile of Galen and is satisfied. The Gospels are under your floor', merit(s, 10)) : (s.pending.unshift({ eventId: 'christian_denounced', ctx: {} }), 'A clerk who reads Greek opens a book and laughs.')) },
-      { label: 'Refuse: "I have them, and I will not give them up."', hint: () => 'Prison; 20%: you die there. Otherwise a confessor (standing +40)', effect: (s) => confess(s, 0.2) },
+      { label: 'Give them the books.', hint: () => 'You are safe; the stricter brethren will call you a traditor, a betrayer (standing −30); stress +15', effect: (s) => { s.flags.traditor = 1; return fx.join('The books go into the fire in the forum', merit(s, -30), fx.stress(s, 15)); } },
+      { label: 'Hand over books of medicine and heresy instead.', hint: (s) => `Intrigue check ${pct(fx.checkChance(s, 'intrigue', 8))}: the clerks cannot read Greek (standing in the Church +10); if caught, you are denounced as a Christian`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'intrigue', 8)) ? fx.join('The magistrate burns a pile of Galen and is satisfied. The Gospels are under your floor', merit(s, 10)) : (s.pending.unshift({ eventId: 'christian_denounced', ctx: {} }), 'A clerk who reads Greek opens a book and laughs.')) },
+      { label: 'Refuse: "I have them, and I will not give them up."', hint: () => 'Prison; 20%: you die there. Otherwise a confessor (standing +40; health −15, stress +15, dignitas −20) and you lose any office', effect: (s) => confess(s, 0.2) },
     ],
   },
   lapsed_return: {
@@ -327,8 +327,8 @@ const CE_EVENTS: Record<string, EventDef> = {
     id: 'bishop_election', image: '⛪', title: () => 'The Bishop Is Dead',
     text: () => 'The old bishop is dead, and the church of the city must choose another. The clergy put forward names, the bishops of the neighbouring towns come to lay on hands, and the people shout for the man they want. Yours is one of the names. So is a rival presbyter\'s, a hard man who stood firm in the persecution.',
     options: [
-      { label: 'Let your name go forward.', hint: (s) => `${pct(bishopOdds(s))}: you are chosen`, effect: (s) => winBishop(s, bishopOdds(s)) },
-      { label: 'Feed the poor of the city before the vote.', hint: (s) => `−15,000 denarii; ${pct(Math.min(0.92, bishopOdds(s) + 0.2))}: you are chosen`, blocked: (s) => (s.player.money < 15_000 ? 'You need 15,000 denarii.' : null), effect: (s) => fx.join(fx.money(s, -15_000), winBishop(s, Math.min(0.92, bishopOdds(s) + 0.2))) },
+      { label: 'Let your name go forward.', hint: (s) => `${pct(bishopOdds(s))}: you are chosen (clients +30, influence +10, dignitas +15); otherwise standing in the Church −25`, effect: (s) => winBishop(s, bishopOdds(s)) },
+      { label: 'Feed the poor of the city before the vote.', hint: (s) => `−15,000 denarii; ${pct(Math.min(0.92, bishopOdds(s) + 0.2))}: you are chosen (clients +30, influence +10, dignitas +15); otherwise standing in the Church −25`, blocked: (s) => (s.player.money < 15_000 ? 'You need 15,000 denarii.' : null), effect: (s) => fx.join(fx.money(s, -15_000), winBishop(s, Math.min(0.92, bishopOdds(s) + 0.2))) },
       { label: 'Withdraw in favour of the confessor.', hint: () => 'Standing in the Church +5', effect: (s) => fx.join('You kiss him and step aside', merit(s, 5)) },
     ],
   },
@@ -337,7 +337,7 @@ const CE_EVENTS: Record<string, EventDef> = {
     text: () => 'Since the emperor gave bishops the right to judge civil cases, people prefer your court to the governor\'s: it is cheaper, quicker and less corrupt. This morning a widow of the congregation says a rich neighbour has moved her boundary stones. The neighbour, also a Christian, sits with his advocate and a purse he has not quite hidden.',
     options: [
       { label: 'Judge for the widow.', hint: () => 'Popularity +3, clients +5; the rich man is offended', effect: (s) => fx.join('The stones go back', fx.popularity(s, 3), fx.clients(s, 5)) },
-      { label: 'Reconcile them as brothers.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 8))}`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 8)) ? fx.join('They embrace, and he gives her a field besides', merit(s, 5), fx.influence(s, 2)) : 'They leave angrier than they came.') },
+      { label: 'Reconcile them as brothers.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 8))}: they embrace (standing in the Church +5, influence +2); otherwise they leave angrier than they came`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 8)) ? fx.join('They embrace, and he gives her a field besides', merit(s, 5), fx.influence(s, 2)) : 'They leave angrier than they came.') },
       { label: 'Judge for the rich man, who gives to the church.', hint: () => '+4,000 denarii for the church (and you); standing in the Church −8', effect: (s) => fx.join(fx.money(s, 4000), merit(s, -8), 'The widow weeps in the street') },
     ],
   },
@@ -345,9 +345,9 @@ const CE_EVENTS: Record<string, EventDef> = {
     id: 'milvian_vision', image: '☧', title: () => 'In This Sign',
     text: (s) => `Constantine's army is a few miles up the Via Flaminia from Rome. In his camp they say the emperor saw a sign in the sky at noon, a cross of light with the words "in this sign, conquer", and then dreamed of Christ, who told him to put the sign on his soldiers' shields. The smiths are painting the letters chi and rho on every shield in the army.\n\nIn Rome, ${shortName(s.people[s.princepsId ?? ''] ?? player(s))} has had the Milvian Bridge cut and a bridge of boats built beside it. The Sibylline Books have been consulted. They say: "On this day, the enemy of the Romans will perish."`,
     options: [
-      { label: 'Urge Maxentius to stay behind the walls.', hint: (s) => `Only if you are not with Constantine. Oratory check ${pct(fx.checkChance(s, 'oratory', 10))}: he waits, and the siege will be long`, blocked: (s) => (s.sflags.cwSide === 'rebel' ? 'You are in Constantine\'s camp.' : null), effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 10)) ? fx.join('Maxentius listens, for now', cw(s, -15)) : fx.join('"The enemy of the Romans" is Constantine, he says, and marches out', cw(s, 20))) },
-      { label: 'Paint the sign on your own men\'s shields.', hint: () => 'Only with Constantine. The war swings his way; you have heard the name of Christ', blocked: (s) => (s.sflags.cwSide !== 'rebel' ? 'You are not with Constantine.' : null), effect: (s) => { s.flags.heardGospel = 1; const c = s.people[s.sflags.cwRebel]; if (c) addOpinion(c, 8); return fx.join('Your men paint the strange letters and ask you what they mean', cw(s, 15), 'Constantine\'s opinion +8'); } },
-      { label: 'Watch, and wait for the battle.', hint: () => 'The Sibyl\'s riddle cuts both ways', effect: (s) => fx.join('Maxentius marches out over the bridge of boats', cw(s, 18)) },
+      { label: 'Urge Maxentius to stay behind the walls.', hint: (s) => `Only if you are not with Constantine. Oratory check ${pct(fx.checkChance(s, 'oratory', 10))}: he waits, and the siege will be long (the war swings 15 toward Maxentius); otherwise he marches out (20 toward Constantine)`, blocked: (s) => (s.sflags.cwSide === 'rebel' ? 'You are in Constantine\'s camp.' : null), effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 10)) ? fx.join('Maxentius listens, for now', cw(s, -15)) : fx.join('"The enemy of the Romans" is Constantine, he says, and marches out', cw(s, 20))) },
+      { label: 'Paint the sign on your own men\'s shields.', hint: () => 'Only with Constantine. The war swings 15 his way; Constantine\'s opinion +8; you have heard the name of Christ', blocked: (s) => (s.sflags.cwSide !== 'rebel' ? 'You are not with Constantine.' : null), effect: (s) => { s.flags.heardGospel = 1; const c = s.people[s.sflags.cwRebel]; if (c) addOpinion(c, 8); return fx.join('Your men paint the strange letters and ask you what they mean', cw(s, 15), 'Constantine\'s opinion +8'); } },
+      { label: 'Watch, and wait for the battle.', hint: () => 'The Sibyl\'s riddle cuts both ways: Maxentius marches out (the war swings 18 toward Constantine)', effect: (s) => fx.join('Maxentius marches out over the bridge of boats', cw(s, 18)) },
     ],
   },
   decius_censor: {
@@ -396,7 +396,7 @@ const CE_EVENTS: Record<string, EventDef> = {
     options: [
       { label: 'Back Caecilian and the emperor\'s Church.', hint: () => 'The Princeps\' opinion +5; the Africans hate you', effect: (s) => { const pr = reigningPrinceps(s); if (pr) addOpinion(pr, 5); return fx.join('The council finds for Caecilian', 'The Princeps\' opinion +5'); } },
       { label: 'Back Donatus and the Church of the martyrs.', hint: () => 'Clients +10; standing in the Church +5; the Princeps\' opinion −8', effect: (s) => { const pr = reigningPrinceps(s); if (pr) addOpinion(pr, -8); return fx.join('The rigorists cheer you through the streets of Carthage', fx.clients(s, 10), merit(s, 5), 'The Princeps\' opinion −8'); } },
-      { label: 'Plead for a council and forgiveness on both sides.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 10))}`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 10)) ? fx.join('Bishops are summoned to Arles; for a moment, both sides listen', fx.dignitas(s, 8), merit(s, 8)) : 'Each side hears only the half of your speech that condemns the other.') },
+      { label: 'Plead for a council and forgiveness on both sides.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 10))}: a council at Arles (dignitas +8, standing in the Church +8); otherwise each side hears only what condemns the other`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 10)) ? fx.join('Bishops are summoned to Arles; for a moment, both sides listen', fx.dignitas(s, 8), merit(s, 8)) : 'Each side hears only the half of your speech that condemns the other.') },
     ],
   },
   nicaea: {
@@ -404,7 +404,7 @@ const CE_EVENTS: Record<string, EventDef> = {
     text: () => 'Some three hundred bishops have come to Nicaea at the emperor\'s expense, on the imperial post, many of them with scars from the persecution. Constantine opens the council himself, in purple and gold. The question is Arius\' teaching that the Son was created by the Father: "there was when He was not." Bishop Alexander of Alexandria and his deacon Athanasius want a creed that says the Son is "of one substance" with the Father. The emperor wants agreement, and will exile whoever refuses to sign.',
     options: [
       { label: 'Sign the creed: the Son is of one substance with the Father.', hint: () => 'The Princeps\' opinion +10; standing in the Church +15; dignitas +20', effect: (s) => { const pr = reigningPrinceps(s); if (pr) addOpinion(pr, 10); s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))} signed the creed at the Council of Nicaea.`); return fx.join('You sign with the others, and dine with the emperor', 'The Princeps\' opinion +10', merit(s, 15), fx.dignitas(s, 20)); } },
-      { label: 'Sign, and tell your friends you meant it in your own sense.', hint: (s) => `Intrigue check ${pct(fx.checkChance(s, 'intrigue', 9))}; a failure costs you with both sides`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'intrigue', 9)) ? fx.join('You keep your seat and your friends', fx.influence(s, 4)) : fx.join('Athanasius calls you a hypocrite in front of everyone', merit(s, -10))) },
+      { label: 'Sign, and tell your friends you meant it in your own sense.', hint: (s) => `Intrigue check ${pct(fx.checkChance(s, 'intrigue', 9))}: you keep your seat and your friends (influence +4); otherwise Athanasius calls you a hypocrite (standing in the Church −10)`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'intrigue', 9)) ? fx.join('You keep your seat and your friends', fx.influence(s, 4)) : fx.join('Athanasius calls you a hypocrite in front of everyone', merit(s, -10))) },
       { label: 'Stand with Arius and refuse.', hint: () => 'Exile for three years; you lose your see; dignitas −30, stress +20', effect: (s) => { const pc = player(s); pc.exiled = true; s.player.inRome = false; s.flags.exileUntil = s.year + 3; s.flags.churchRank = 3; return fx.join('You are deposed and sent to Illyricum with Arius', fx.dignitas(s, -30), fx.stress(s, 20)); } },
     ],
   },

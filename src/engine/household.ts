@@ -101,7 +101,7 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => !!kin(s, c) && isVestal(s, kin(s, c)),
     text: (s, c) => `The sacred fire went out in the temple of Vesta, and the city wants to know why. A slave has sworn that ${kin(s, c).nomen} broke her vow of chastity. If the pontiffs find her guilty, she will be walled up alive in a chamber under the Colline Gate, with a lamp and a loaf of bread. Her lover will be flogged to death in the Comitium.`,
     options: [
-      { label: 'Defend her before the pontiffs yourself.', hint: (s) => `${Math.round(clamp(0.45 + stat(player(s), 'oratory') / 50, 0, 0.9) * 100)}% to clear her (oratory)`,
+      { label: 'Defend her before the pontiffs yourself.', hint: (s) => `${Math.round(clamp(0.45 + stat(player(s), 'oratory') / 50, 0, 0.9) * 100)}% to clear her, from your oratory (dignitas +10, pietas +2); if she is condemned she is buried alive (house prestige −15, stress +25, dignitas −20)`,
         effect: (s, c) => {
           const d = kin(s, c);
           if (chance(s, clamp(0.45 + stat(player(s), 'oratory') / 50, 0, 0.9))) return fx.join(`${d.nomen} is acquitted; the slave is crucified for perjury`, fx.dignitas(s, 10), pietas(s, 2));
@@ -110,7 +110,7 @@ const EV: Record<string, EventDef> = {
           s.player.houseHistory.push(`${yearLabel(s.year)}: ${fullName(d)}, a Vestal, was condemned and buried alive.`);
           return fx.join('The pontiffs condemn her. The procession to the Colline Gate passes in silence', 'Family prestige −15', fx.stress(s, 25), fx.dignitas(s, -20));
         } },
-      { label: 'Hire the best advocate in Rome.', hint: (s) => `75% to clear her. Costs 10,000${s.player.money < 10_000 ? ' (you cannot afford it)' : ''}`,
+      { label: 'Hire the best advocate in Rome.', hint: (s) => `75% to clear her; if she is condemned she is buried alive (house prestige −15, stress +25). Costs 10,000${s.player.money < 10_000 ? ' (you cannot afford it)' : ''}`,
         blocked: (s) => (s.player.money < 10_000 ? 'You cannot afford it.' : null),
         effect: (s, c) => {
           const d = kin(s, c);
@@ -147,7 +147,7 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => !!sv(s, c),
     text: (s, c) => `${sv(s, c)!.name} has run away in the night with a purse and your second-best cloak. The slave-catchers (fugitivarii) say they can find him, for a price.`,
     options: [
-      { label: 'Pay the slave-catchers.', hint: () => '70% he is brought back; costs 800', effect: (s, c) => { const x = sv(s, c)!; const m = fx.money(s, -800); if (chance(s, 0.7)) { x.loyalty = 35; return fx.join(m, `${x.name} is brought back in chains`); } s.player.household = household(s).filter((y) => y !== x); return fx.join(m, 'He is never found'); } },
+      { label: 'Pay the slave-catchers.', hint: () => '−800 denarii; 70% he is brought back in chains (his loyalty 35); otherwise he is never found', effect: (s, c) => { const x = sv(s, c)!; const m = fx.money(s, -800); if (chance(s, 0.7)) { x.loyalty = 35; return fx.join(m, `${x.name} is brought back in chains`); } s.player.household = household(s).filter((y) => y !== x); return fx.join(m, 'He is never found'); } },
       { label: 'Let him go.', hint: (s, c) => `${sv(s, c)?.name ?? 'He'} is gone from your household`, effect: (s, c) => { const x = sv(s, c)!; s.player.household = household(s).filter((y) => y !== x); return `${x.name} is gone.`; } },
     ],
   },

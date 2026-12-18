@@ -141,7 +141,7 @@ const EV: Record<string, EventDef> = {
     text: () => 'The consul Popillius Laenas has been given a court to try "the friends of Gracchus". There is no jury, and no appeal to the people. Your name is on the list. Some of the accused have already been sewn into a sack with snakes and thrown into the river.',
     options: [
       { label: 'Withdraw to your estates until the storm passes.', hint: () => 'A year away from Rome; dignitas −4', effect: (s) => { withdraw(s, 1); return fx.join('You leave Rome by night. Your bailiff is surprised to see you', fx.dignitas(s, -4), takeSide(s, ARC, 0, 'Left Rome for a year when Popillius tried the Gracchans')); } },
-      { label: 'Stand trial and defend yourself.', hint: (s) => `Oratory check: ${Math.round(fx.checkChance(s, 'oratory', TRIAL_DIFFICULTY) * 100)}%. Failure: exile for five years`, effect: (s) => {
+      { label: 'Stand trial and defend yourself.', hint: (s) => `Oratory check: ${Math.round(fx.checkChance(s, 'oratory', TRIAL_DIFFICULTY) * 100)}%: acquitted (dignitas +6, +6 standing with the Populares). Failure: exile for five years (a fine of 35% of your money, dignitas −40%, any office lost)`, effect: (s) => {
         if (fx.roll(s, fx.checkChance(s, 'oratory', TRIAL_DIFFICULTY))) return fx.join('You speak for three hours, and name the senators who held public land above the limit. Popillius lets you go', fx.dignitas(s, 6), fx.standing(s, 'populares', 6), takeSide(s, ARC, 0, 'Defended himself before Popillius\' court and was acquitted'));
         takeSide(s, ARC, 0, 'Was condemned by Popillius\' court as a friend of Gracchus');
         return fx.join('Popillius hardly listens.', exilePlayer(s, 5));
@@ -170,14 +170,14 @@ const EV: Record<string, EventDef> = {
         : `Ten years after the Capitol, ${g} is tribune, and he has a long memory. His first law outlaws any magistrate who has put a citizen to death without trial. His friends are going through the names of the men who went up the Capitol behind Nasica, and yours is on the list.`;
     },
     options: [
-      { label: 'Stand with him.', hint: (s) => (tallyOf(s) > 0 ? '+10 standing with the Populares, popularity +6, his friendship' : tallyOf(s) === 0 ? '+8 standing with the Populares, popularity +3, his friendship' : '+8 standing with the Populares, −12 with the Optimates: he will want proof you have changed'), effect: (s) => {
+      { label: 'Stand with him.', hint: (s) => (tallyOf(s) > 0 ? '+10 standing with the Populares, popularity +6, his friendship (his opinion +25)' : tallyOf(s) === 0 ? '+8 standing with the Populares, popularity +3, his friendship (his opinion +25)' : '+8 standing with the Populares, −12 with the Optimates, his opinion +25: he will want proof you have changed'), effect: (s) => {
         const g = living(s, 'gaius_g');
         if (g) g.opinion = Math.min(100, (g.opinion ?? 0) + 25);
         const t = tallyOf(s);
         const line = t > 0 ? 'He embraces you in front of the Rostra: "My brother spoke of you."' : t === 0 ? 'He takes your hand on the Rostra steps: one more friend in the Senate, and he does not have many.' : 'He hears you out, coldly, and takes your hand.';
         return fx.join(line, fx.standing(s, 'populares', t > 0 ? 10 : 8), t > 0 ? fx.popularity(s, 6) : t === 0 ? fx.popularity(s, 3) : fx.standing(s, 'optimates', -12), takeSide(s, 'gracchi_echo', 1, `Stood with Gaius Gracchus, as tribune`));
       } },
-      { label: 'Oppose him in the Senate.', hint: (s) => (tallyOf(s) > 0 ? '+8 standing with the Optimates, −12 with the Populares: his brother\'s friends call you a turncoat' : tallyOf(s) === 0 ? '+6 standing with the Optimates, −6 with the Populares' : `Oratory check: ${Math.round(fx.checkChance(s, 'oratory', 13) * 100)}% to turn his law aside; failure means a prosecution and dignitas −10`), effect: (s) => {
+      { label: 'Oppose him in the Senate.', hint: (s) => (tallyOf(s) > 0 ? '+8 standing with the Optimates, −12 with the Populares: his brother\'s friends call you a turncoat' : tallyOf(s) === 0 ? '+6 standing with the Optimates, −6 with the Populares' : `Oratory check: ${Math.round(fx.checkChance(s, 'oratory', 13) * 100)}% to turn his law aside (+8 standing with the Optimates, dignitas +4); failure means a year in the courts (dignitas −10, stress +12, −15% of your money)`), effect: (s) => {
         const t = tallyOf(s);
         if (t > 0) return fx.join('You speak against him. Old friends cross the street to avoid you', fx.standing(s, 'optimates', 8), fx.standing(s, 'populares', -12), takeSide(s, 'gracchi_echo', -1, 'Opposed Gaius Gracchus, his brother\'s friend'));
         if (t === 0) return fx.join('You speak against his laws in the Senate, and the old men nod', fx.standing(s, 'optimates', 6), fx.standing(s, 'populares', -6), takeSide(s, 'gracchi_echo', -1, 'Opposed Gaius Gracchus in the Senate'));

@@ -4,13 +4,14 @@
 // ask you to stand up for the very man you once tried to ruin.
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
-import { bonds, breach, dissolve } from './bonds';
+import { bonds, breach, BREACH, dissolve } from './bonds';
 import { exileNpc } from './courts';
 import { chance } from './rng';
 import { addOpinion, age, player, shortName } from './util';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
+const breachText = () => `his opinion −${Math.abs(BREACH.opinion)}, his house −${Math.abs(BREACH.house)}, dignitas −${Math.abs(BREACH.dignitas)}, your other bound friends −${Math.abs(BREACH.others)}`;
 export const pleadChance = (s: GameState) => fx.checkChance(s, 'oratory', 12);
 export const NOTICE = 0.4;
 
@@ -45,14 +46,14 @@ const EV: Record<string, EventDef> = {
           if (fx.roll(s, pleadChance(s))) { dissolve(s, cr.id, 'gratia'); addOpinion(e, 30, 'you saved him'); addOpinion(cr, 10, 'you did as he asked'); return fx.join(`You praise ${shortName(e)} as a man of old Roman virtue, in the same voice in which you once called him a disgrace. The jury acquits. ${shortName(cr)} considers your debt paid. (${shortName(e)}'s opinion +30, ${shortName(cr)}'s +10)`, fx.dignitas(s, -3)); }
           addOpinion(e, 5, 'you tried'); return fx.join(`You do your best, and it is not enough. The jury convicts. You owe the great man still. (${shortName(e)}'s opinion +5)`, fx.dignitas(s, -3));
         } },
-      { label: 'Take the case, and lose it on purpose.', hint: () => `The accused is convicted and exiled; dignitas −3 (Rome laughs at the turn, and at the speech); ${pct(NOTICE)} the great man sees what you did, and your bond to him breaks in bad faith`,
+      { label: 'Take the case, and lose it on purpose.', hint: () => `The accused is convicted and exiled; dignitas −3 (Rome laughs at the turn, and at the speech); ${pct(NOTICE)} the great man sees what you did, and your bond to him breaks in bad faith (${breachText()})`,
         effect: (s, c) => {
           const cr = s.people[String(c.cid)]; const e = s.people[String(c.eid)];
           exileNpc(s, e);
           if (chance(s, NOTICE)) return fx.join(`Your speech is long, dull, and full of admissions. ${shortName(e)} goes into exile.`, fx.dignitas(s, -3), breach(s, cr.id, 'you threw the case he asked you to win'));
           return fx.join(`Your speech is long, dull, and full of admissions. ${shortName(e)} goes into exile, and ${shortName(cr)} writes to thank you for trying.`, fx.dignitas(s, -3));
         } },
-      { label: 'Refuse.', hint: () => 'Your bond to the great man breaks in bad faith; dignitas +3 (a man of his word, at least about his enemies)',
+      { label: 'Refuse.', hint: () => `Your bond to the great man breaks in bad faith (${breachText()}); dignitas +3 (a man of his word, at least about his enemies)`,
         effect: (s, c) => { const cr = s.people[String(c.cid)]; return fx.join(`You write to ${shortName(cr)} that there are things you cannot do, even for him.`, breach(s, cr.id, 'you refused the case he asked of you'), fx.dignitas(s, 3)); } },
     ],
   },

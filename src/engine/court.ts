@@ -254,7 +254,7 @@ const COURT_EVENTS: Record<string, EventDef> = {
     text: (s, c) => `${shortName(s.people[String(c.rival)])}, a consular with the legions' respect, refuses to swear to you. (Peaceful succession was only ${c.p}% likely.) Some legions waver. Rome waits to see who blinks.`,
     options: [
       {
-        label: 'Buy the legions outright.', hint: (s) => `−300,000 denarii · success ${pct(0.45 + s.player.popularity / 300)}`,
+        label: 'Buy the legions outright.', hint: (s) => `−300,000 denarii · success ${pct(0.45 + s.player.popularity / 300)}: the legions hail you and the pretender flees; otherwise they take the silver and it is war`,
         blocked: (s) => (s.player.money < 300_000 ? 'Not enough money' : null),
         effect: (s, c) => {
           fx.money(s, -300_000);
@@ -286,9 +286,9 @@ const COURT_EVENTS: Record<string, EventDef> = {
     text: (s, c) => `${shortName(s.people[String(c.pid)])}, your Praetorian Prefect, has filled the guard with his own men. Senators court him as if he were the heir.`,
     valid: (s, c) => s.sflags.prefect === String(c.pid) && isPrinceps(s),
     options: [
-      { label: 'Dismiss him.', hint: () => 'Legion loyalty −6; he becomes an enemy', effect: (s, c) => { const p = s.people[String(c.pid)]; delete s.sflags.prefect; addOpinion(p, -30); s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) - 6, 0, 100); return `${shortName(p)} hands back his sword. (Legion loyalty −6)`; } },
+      { label: 'Dismiss him.', hint: () => 'Legion loyalty −6; he becomes an enemy (his opinion −30)', effect: (s, c) => { const p = s.people[String(c.pid)]; delete s.sflags.prefect; addOpinion(p, -30); s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) - 6, 0, 100); return `${shortName(p)} hands back his sword. (Legion loyalty −6)`; } },
       { label: 'Have him killed before he moves.', hint: () => 'Senate favour +4, legion loyalty −10, stress +10', effect: (s, c) => { const p = s.people[String(c.pid)]; delete s.sflags.prefect; killPerson(s, p, ', killed on the Princeps’ orders'); s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) - 10, 0, 100); s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) + 4, 0, 100); return fx.join(fx.stress(s, 10), 'Senate favour +4, legion loyalty −10.'); } },
-      { label: 'Trust him. Loyalty is earned by trust.', hint: () => 'Risk: a coup by the guard later', effect: (s, c) => { s.flags.prefectTrusted = 1; addOpinion(s.people[String(c.pid)], 10); return 'You keep him close.'; } },
+      { label: 'Trust him. Loyalty is earned by trust.', hint: () => 'His opinion +10. Risk: a coup by the guard later', effect: (s, c) => { s.flags.prefectTrusted = 1; addOpinion(s.people[String(c.pid)], 10); return 'You keep him close.'; } },
     ],
   },
   guard_coup: {
@@ -296,11 +296,11 @@ const COURT_EVENTS: Record<string, EventDef> = {
     text: (s, c) => `At night the corridors of the palace fill with armed men. They are your own guard, and ${shortName(s.people[String(c.pid)])} leads them.`,
     valid: (s) => isPrinceps(s),
     options: [
-      { label: 'Face them and command them to their knees.', hint: (s) => `Survival ${pct(fx.checkChance(s, 'oratory', 10))}`, effect: (s, c) => {
+      { label: 'Face them and command them to their knees.', hint: (s) => `Survival ${pct(fx.checkChance(s, 'oratory', 10))}: the soldiers kill their prefect instead (dignitas +30); otherwise they murder you`, effect: (s, c) => {
         if (fx.roll(s, fx.checkChance(s, 'oratory', 10))) { const p = s.people[String(c.pid)]; delete s.sflags.prefect; killPerson(s, p, ', cut down by his own men'); return fx.join(fx.dignitas(s, 30), 'The soldiers waver, then kill their prefect.'); }
         playerDies(s, 'murdered by his own guard'); return '';
       } },
-      { label: 'Flee through the gardens.', hint: (s) => `Survival ${pct(fx.checkChance(s, 'intrigue', 8))}`, effect: (s, c) => {
+      { label: 'Flee through the gardens.', hint: (s) => `Survival ${pct(fx.checkChance(s, 'intrigue', 8))}: you escape to the legions (dignitas −30, legion loyalty −10, his opinion −50); otherwise the guard catches you`, effect: (s, c) => {
         if (fx.roll(s, fx.checkChance(s, 'intrigue', 8))) { delete s.sflags.prefect; addOpinion(s.people[String(c.pid)], -50); s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) - 10, 0, 100); return fx.join(fx.dignitas(s, -30), 'You escape to the legions; the plotters scatter. (Legion loyalty −10)'); }
         playerDies(s, 'caught in flight by the guard'); return '';
       } },
@@ -311,12 +311,12 @@ const COURT_EVENTS: Record<string, EventDef> = {
     text: () => 'Tribes beyond the river have crossed in force, burning forts and villages. The province cries for help, and every senator watches what you do.',
     weight: (s) => (isPrinceps(s) ? 3 : 0), cooldown: 30,
     options: [
-      { label: 'Lead the legions yourself.', hint: (s) => `Martial check: ${pct(fx.checkChance(s, 'martial', 9))}`, effect: (s) => {
+      { label: 'Lead the legions yourself.', hint: (s) => `Martial check: ${pct(fx.checkChance(s, 'martial', 9))}: victory (dignitas +40, popularity +6, legion loyalty +10); otherwise a bloody check (popularity −6, health −10, legion loyalty −10)`, effect: (s) => {
         if (fx.roll(s, fx.checkChance(s, 'martial', 9))) { s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) + 10, 0, 100); return fx.join(fx.dignitas(s, 40), fx.popularity(s, 6), 'Legion loyalty +10.'); }
         s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) - 10, 0, 100);
         return fx.join(fx.popularity(s, -6), fx.health(s, -10), 'A bloody check. Legion loyalty −10.');
       } },
-      { label: 'Send your best general.', hint: (s) => { const l = legate(s); return l ? `${shortName(l)} — 70% success, and his own fame grows` : '70% success'; }, effect: (s) => {
+      { label: 'Send your best general.', hint: (s) => { const l = legate(s); return `${l ? `${shortName(l)} — ` : ''}70% success: he wins and his own fame grows (his dignitas +60, his opinion +5); otherwise legion loyalty −5`; }, effect: (s) => {
         const l = legate(s);
         if (chance(s, 0.7)) { if (l) { l.dignitas += 60; addOpinion(l, 5); } return `${l ? shortName(l) : 'Your legate'} wins. The army cheers his name, not yours.`; }
         s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) - 5, 0, 100);
@@ -330,8 +330,8 @@ const COURT_EVENTS: Record<string, EventDef> = {
     text: () => 'A fire starts among the shops by the Circus and burns for six days. Whole districts are ash; the homeless crowd the Campus Martius.',
     weight: (s) => (isPrinceps(s) ? 1 : 0), cooldown: 120,
     options: [
-      { label: 'Rebuild from your own purse.', hint: () => '−250,000', blocked: (s) => (s.player.money < 250_000 ? 'Not enough money' : null), effect: (s) => fx.join(fx.money(s, -250_000), fx.popularity(s, 10), fx.dignitas(s, 15)) },
-      { label: 'Build a great palace on the ashes.', hint: () => '−400,000; they will say you lit it', blocked: (s) => (s.player.money < 400_000 ? 'Not enough money' : null), effect: (s) => { s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) - 6, 0, 100); return fx.join(fx.money(s, -400_000), fx.dignitas(s, 30), fx.popularity(s, -8), 'Senate favour −6.'); } },
+      { label: 'Rebuild from your own purse.', hint: () => '−250,000; popularity +10, dignitas +15', blocked: (s) => (s.player.money < 250_000 ? 'Not enough money' : null), effect: (s) => fx.join(fx.money(s, -250_000), fx.popularity(s, 10), fx.dignitas(s, 15)) },
+      { label: 'Build a great palace on the ashes.', hint: () => '−400,000; dignitas +30, popularity −8, Senate favour −6: they will say you lit it', blocked: (s) => (s.player.money < 400_000 ? 'Not enough money' : null), effect: (s) => { s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) - 6, 0, 100); return fx.join(fx.money(s, -400_000), fx.dignitas(s, 30), fx.popularity(s, -8), 'Senate favour −6.'); } },
       { label: 'Blame a foreign sect.', hint: () => 'Cheap. Cruel. Popularity +2, stress +6', effect: (s) => fx.join(fx.popularity(s, 2), fx.stress(s, 6)) },
     ],
   },
@@ -341,7 +341,7 @@ const COURT_EVENTS: Record<string, EventDef> = {
     weight: (s) => (isPrinceps(s) ? 2 : 0), cooldown: 18,
     valid: (s, c) => !!s.people[String(c.pid)]?.alive,
     options: [
-      { label: 'Try him for treason (maiestas).', hint: () => 'Senate favour −6; fewer plots for a year', effect: (s, c) => {
+      { label: 'Try him for treason (maiestas).', hint: () => 'Senate favour −6; fewer plots for a year; his house −20; 60% he is condemned and dies, otherwise the Senate acquits', effect: (s, c) => {
         const p = s.people[String(c.pid)];
         s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) - 6, 0, 100);
         s.flags.plotSuppressed = s.year;
@@ -358,7 +358,7 @@ const COURT_EVENTS: Record<string, EventDef> = {
     text: () => 'The cities of Asia send an embassy: they wish to build a temple to you, and to offer sacrifice to your name as to a god.',
     weight: (s) => (isPrinceps(s) ? 1 : 0), once: true,
     options: [
-      { label: 'Accept. Gods are not assassinated so easily.', hint: () => 'Senate favour −8', effect: (s) => { s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) - 8, 0, 100); return fx.join(fx.dignitas(s, 40), 'Senate favour −8.'); } },
+      { label: 'Accept. Gods are not assassinated so easily.', hint: () => 'Dignitas +40; Senate favour −8', effect: (s) => { s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) - 8, 0, 100); return fx.join(fx.dignitas(s, 40), 'Senate favour −8.'); } },
       { label: 'Only together with the goddess Roma.', hint: () => 'Dignitas +20', effect: (s) => fx.dignitas(s, 20) },
       { label: 'Refuse with becoming modesty.', hint: () => 'Senate favour +8', effect: (s) => { s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) + 8, 0, 100); return 'Senate favour +8.'; } },
     ],
@@ -368,9 +368,9 @@ const COURT_EVENTS: Record<string, EventDef> = {
     text: () => 'Storms have held the Egyptian fleet at Alexandria. The granaries of Ostia are nearly empty and the crowds in the Forum are ugly.',
     weight: (s) => (isPrinceps(s) && s.world.grain < 45 ? 3 : 0), cooldown: 24,
     options: [
-      { label: 'Buy grain at any price.', hint: () => '−150,000; grain +30', blocked: (s) => (s.player.money < 150_000 ? 'Not enough money' : null), effect: (s) => { s.world.grain = clamp(s.world.grain + 30, 0, 100); return fx.join(fx.money(s, -150_000), fx.popularity(s, 5), 'Grain +30.'); } },
+      { label: 'Buy grain at any price.', hint: () => '−150,000; grain +30, popularity +5', blocked: (s) => (s.player.money < 150_000 ? 'Not enough money' : null), effect: (s) => { s.world.grain = clamp(s.world.grain + 30, 0, 100); return fx.join(fx.money(s, -150_000), fx.popularity(s, 5), 'Grain +30.'); } },
       { label: 'Blame and punish the grain dealers.', hint: () => 'Grain +10, unrest −5', effect: (s) => { s.world.grain = clamp(s.world.grain + 10, 0, 100); s.world.plebUnrest = clamp(s.world.plebUnrest - 5, 0, 100); return 'Several merchants are flogged; hidden stocks appear. (Grain +10, unrest −5)'; } },
-      { label: 'Wait for the ships.', hint: () => 'Unrest +12', effect: (s) => { s.world.plebUnrest = clamp(s.world.plebUnrest + 12, 0, 100); return fx.join(fx.popularity(s, -8), 'Unrest +12.'); } },
+      { label: 'Wait for the ships.', hint: () => 'Unrest +12, popularity −8', effect: (s) => { s.world.plebUnrest = clamp(s.world.plebUnrest + 12, 0, 100); return fx.join(fx.popularity(s, -8), 'Unrest +12.'); } },
     ],
   },
   court_dinner: {
@@ -380,7 +380,7 @@ const COURT_EVENTS: Record<string, EventDef> = {
     valid: (s) => !!reigningPrinceps(s),
     options: [
       { label: 'Flatter him shamelessly.', hint: () => 'His opinion +8, your dignitas −5', effect: (s) => { const p = reigningPrinceps(s)!; addOpinion(p, 8); return fx.join(`His opinion +8 → ${p.opinion}.`, fx.dignitas(s, -5)); } },
-      { label: 'Speak your mind, wittily.', hint: (s) => `Oratory check: ${pct(fx.checkChance(s, 'oratory', 9))}`, effect: (s) => {
+      { label: 'Speak your mind, wittily.', hint: (s) => `Oratory check: ${pct(fx.checkChance(s, 'oratory', 9))}: he laughs, and remembers you (his opinion +12, dignitas +5); otherwise a silence falls (his opinion −15)`, effect: (s) => {
         const p = reigningPrinceps(s)!;
         if (fx.roll(s, fx.checkChance(s, 'oratory', 9))) { addOpinion(p, 12); return fx.join(`He laughs, and remembers you. His opinion +12 → ${p.opinion}.`, fx.dignitas(s, 5)); }
         addOpinion(p, -15); return `A silence falls. His opinion −15 → ${p.opinion}.`;
@@ -394,8 +394,8 @@ const COURT_EVENTS: Record<string, EventDef> = {
     weight: (s) => { const p = reigningPrinceps(s); return p && p.opinion > 35 && !s.flags.amicus && rankOf(s, player(s)) >= 3 ? 3 : 0; }, cooldown: 36,
     valid: (s) => !!reigningPrinceps(s),
     options: [
-      { label: 'Accept with gratitude.', hint: () => '+5 in elections while he reigns; old republicans sneer', effect: (s) => { s.flags.amicus = 1; s.sflags.amicusOf = s.princepsId!; return fx.join(fx.dignitas(s, 30), fx.influence(s, 15), fx.standing(s, 'optimates', -5)); } },
-      { label: 'Decline: you serve the Republic.', hint: () => 'His opinion −10', effect: (s) => { addOpinion(reigningPrinceps(s)!, -10); return fx.join(fx.standing(s, 'optimates', 8), fx.dignitas(s, 10)); } },
+      { label: 'Accept with gratitude.', hint: (s) => `Dignitas +30, influence +15; +5 in elections while he reigns; old republicans sneer (${s.era === 'principate' ? 'Traditionalists' : 'Optimates'} −5)`, effect: (s) => { s.flags.amicus = 1; s.sflags.amicusOf = s.princepsId!; return fx.join(fx.dignitas(s, 30), fx.influence(s, 15), fx.standing(s, 'optimates', -5)); } },
+      { label: 'Decline: you serve the Republic.', hint: (s) => `His opinion −10; ${s.era === 'principate' ? 'Traditionalists' : 'Optimates'} +8, dignitas +10`, effect: (s) => { addOpinion(reigningPrinceps(s)!, -10); return fx.join(fx.standing(s, 'optimates', 8), fx.dignitas(s, 10)); } },
     ],
   },
   court_suspicion: {
@@ -403,7 +403,7 @@ const COURT_EVENTS: Record<string, EventDef> = {
     text: (s) => `Slaves you do not own linger by your door. Your letters arrive opened. ${shortName(reigningPrinceps(s)!)} suspects you.`,
     valid: (s) => !!reigningPrinceps(s),
     options: [
-      { label: 'Retire to your villa and grow roses.', hint: () => 'His opinion +20; influence halved', effect: (s) => { addOpinion(reigningPrinceps(s)!, 20); return fx.join(fx.influence(s, -Math.round(s.player.influence / 2)), fx.stress(s, -10)); } },
+      { label: 'Retire to your villa and grow roses.', hint: () => 'His opinion +20; influence halved; stress −10', effect: (s) => { addOpinion(reigningPrinceps(s)!, 20); return fx.join(fx.influence(s, -Math.round(s.player.influence / 2)), fx.stress(s, -10)); } },
       { label: 'Send him a lavish gift.', hint: () => '−50,000; his opinion +10', blocked: (s) => (s.player.money < 50_000 ? 'Not enough money' : null), effect: (s) => { addOpinion(reigningPrinceps(s)!, 10); return fx.money(s, -50_000); } },
       { label: 'Let the plotters know you are listening.', hint: () => 'Leads to a conspiracy', effect: (s) => { s.pending.push({ eventId: 'court_plot', ctx: {} }); return 'Someone will come to you.'; } },
     ],
@@ -414,7 +414,7 @@ const COURT_EVENTS: Record<string, EventDef> = {
     valid: (s) => !!reigningPrinceps(s),
     options: [
       {
-        label: 'Join them, and lead.', hint: (s) => `Success ${pct(plotChance(s))}; then ${pct(acclaimChance(s))} that you are acclaimed`,
+        label: 'Join them, and lead.', hint: (s) => `Success ${pct(plotChance(s))}: he dies (dignitas +20), then ${pct(acclaimChance(s))} that you are acclaimed Princeps (dignitas +100 instead); if the plot fails, 50% you are executed, otherwise exile for 10 years (a fine of 35% of your money, dignitas −40%) and his opinion −40`,
         effect: (s) => {
           const pr = reigningPrinceps(s)!;
           if (rand(s) < plotChance(s)) {
@@ -436,7 +436,7 @@ const COURT_EVENTS: Record<string, EventDef> = {
           return fx.join('The plot is betrayed. You escape with your life.', exilePlayer(s, 10));
         },
       },
-      { label: 'Betray them to the Princeps.', hint: () => 'His opinion +40; optimates −10', effect: (s) => {
+      { label: 'Betray them to the Princeps.', hint: (s) => `His opinion +40; dignitas +20, ${s.era === 'principate' ? 'Traditionalists' : 'Optimates'} −10; a senator who dislikes you, if there is one, is executed (his house −40)`, effect: (s) => {
         const pr = reigningPrinceps(s)!;
         addOpinion(pr, 40);
         const victims = Object.values(s.people).filter((p) => p.alive && p.senator && p.familyId !== s.playerFamilyId && p.opinion < 0);

@@ -106,7 +106,7 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => !!s.people[String(c.eid)]?.alive && hasSecretary(s),
     options: [
       { label: 'Reward him.', hint: () => `−${REWARD.toLocaleString()} denarii; loyalty +10`, blocked: (s) => (s.player.money < REWARD ? 'Not enough money' : null), effect: (s) => fx.join(fx.money(s, -REWARD), shift(s, 10)) },
-      { label: 'Have him sell them forged letters.', hint: (s) => `Intrigue check ${Math.round(fx.checkChance(s, 'intrigue', 9) * 100)}%: your enemy reads a forgery aloud and is laughed at (his dignitas −10), or he sees through it (his opinion −10)`,
+      { label: 'Have him sell them forged letters.', hint: (s) => `Intrigue check ${Math.round(fx.checkChance(s, 'intrigue', 9) * 100)}%: your enemy reads a forgery aloud and is laughed at (his dignitas −10, your dignitas +3), or he sees through it (his opinion −10)`,
         effect: (s, c) => {
           const e = s.people[String(c.eid)];
           if (fx.roll(s, fx.checkChance(s, 'intrigue', 9))) { e.dignitas = Math.max(0, e.dignitas - 10); return fx.join(`${shortName(e)} reads your "secret letter" in the Senate. It is a recipe for fish sauce. His dignitas −10.`, fx.dignitas(s, 3)); }

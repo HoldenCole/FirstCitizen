@@ -218,7 +218,7 @@ const CHILD_EVENTS: Record<string, EventDef> = {
     text: () => 'Your schoolmaster believes, like every schoolmaster in Rome, that learning goes in through the back. Today it was your turn, for a mistake in your sums that was not, in fact, a mistake.',
     options: [
       { label: 'Take it without a sound.', hint: () => 'Stress +4; a 30% chance to become stoic', effect: (s) => fx.join('The other boys look at you differently afterwards', fx.stress(s, 4), chance(s, 0.3) && !player(s).traits.includes('stoic') ? fx.addTrait(s, 'stoic') : '') },
-      { label: 'Show him that you were right.', hint: (s) => `Learning check ${pct(fx.checkChance(s, 'learning', 7))}`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'learning', 7)) ? fx.join('He checks the sum twice, and says nothing, and does not cane you again', fx.improve(s, 'learning'), fx.dignitas(s, 1)) : fx.join('He canes you again, for insolence', fx.stress(s, 8))) },
+      { label: 'Show him that you were right.', hint: (s) => `Learning check ${pct(fx.checkChance(s, 'learning', 7))}: he does not cane you again (learning +1, dignitas +1); otherwise he canes you for insolence (stress +8)`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'learning', 7)) ? fx.join('He checks the sum twice, and says nothing, and does not cane you again', fx.improve(s, 'learning'), fx.dignitas(s, 1)) : fx.join('He canes you again, for insolence', fx.stress(s, 8))) },
       { label: 'Play truant for a week.', hint: () => 'Stress −8; a month of your course is lost', effect: (s) => { if (s.player.schooling) s.player.schooling.months = Math.max(0, s.player.schooling.months - 1); return fx.join('You spend the week at the river', fx.stress(s, -8), 'a month of study lost'); } },
     ],
   },
@@ -258,8 +258,8 @@ const CHILD_EVENTS: Record<string, EventDef> = {
     weight: (s) => (isWard(s) && !s.flags.guardianFound && (s.flags.guardianSkim ?? 0) > 1000 && myAge(s) >= 9 ? 3 : 0), cooldown: 18, // once you have proof, the steward keeps the tally for you (childState.ts)
     text: (s) => `Your father's old steward finds you alone. "Young master, the silver from the dining room went to a dealer in the Velabrum last month. ${guardianOf(s) ? shortName(guardianOf(s)!) : 'Your guardian'} sold it. I have seen the bill of sale."`,
     options: [
-      { label: 'Get the bill of sale from him.', hint: (s) => `Intrigue check ${pct(fx.checkChance(s, 'intrigue', 6))}: proof of what has been taken`, effect: (s) => { if (fx.roll(s, fx.checkChance(s, 'intrigue', 6))) { s.flags.guardianFound = s.flags.guardianSkim ?? 0; return `He brings it at night. With it, you can prove ${fmtMoney(s.flags.guardianFound)} denarii taken from your estate.`; } return 'The bill of sale has vanished by the time he goes to fetch it.'; } },
-      { label: 'Tell your mother.', hint: () => '60%: she finds out what has been taken', blocked: (s) => (mother(s) ? null : 'Your mother is dead.'), effect: (s) => { if (chance(s, 0.6)) { s.flags.guardianFound = s.flags.guardianSkim ?? 0; return `Your mother goes through the accounts herself. ${fmtMoney(s.flags.guardianFound)} denarii, and she can prove it.`; } return 'Your mother asks questions, and the guardian becomes very careful.'; } },
+      { label: 'Get the bill of sale from him.', hint: (s) => `Intrigue check ${pct(fx.checkChance(s, 'intrigue', 6))}: proof of what has been taken, to use when you come of age; otherwise the bill of sale vanishes`, effect: (s) => { if (fx.roll(s, fx.checkChance(s, 'intrigue', 6))) { s.flags.guardianFound = s.flags.guardianSkim ?? 0; return `He brings it at night. With it, you can prove ${fmtMoney(s.flags.guardianFound)} denarii taken from your estate.`; } return 'The bill of sale has vanished by the time he goes to fetch it.'; } },
+      { label: 'Tell your mother.', hint: () => '60%: she finds out what has been taken, and can prove it; otherwise the guardian becomes very careful', blocked: (s) => (mother(s) ? null : 'Your mother is dead.'), effect: (s) => { if (chance(s, 0.6)) { s.flags.guardianFound = s.flags.guardianSkim ?? 0; return `Your mother goes through the accounts herself. ${fmtMoney(s.flags.guardianFound)} denarii, and she can prove it.`; } return 'Your mother asks questions, and the guardian becomes very careful.'; } },
       { label: 'Say nothing: he is a powerful man.', hint: () => 'Stress +4', effect: (s) => fx.stress(s, 4) },
     ],
   },
@@ -291,7 +291,7 @@ const CHILD_EVENTS: Record<string, EventDef> = {
     valid: (s, c) => !!s.people[String(c.pid)]?.alive,
     text: (s, c) => { const p = s.people[String(c.pid)]; return `Your friend ${shortName(p)} has you to dinner. His father${s.families[p.familyId].prestige >= 40 ? ', an ex-consul,' : ''} lies at the head of the table and questions you about your lessons.`; },
     options: [
-      { label: 'Impress his father.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 7))}: his house +10`, effect: (s, c) => { const p = s.people[String(c.pid)]; if (fx.roll(s, fx.checkChance(s, 'oratory', 7))) { addRelation(s, p.familyId, 10); return 'He tells your friend to bring you again. His house +10.'; } addRelation(s, p.familyId, 2); return 'You knock over a cup of wine, but he is kind about it. His house +2.'; } },
+      { label: 'Impress his father.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 7))}: his house +10; otherwise his house +2`, effect: (s, c) => { const p = s.people[String(c.pid)]; if (fx.roll(s, fx.checkChance(s, 'oratory', 7))) { addRelation(s, p.familyId, 10); return 'He tells your friend to bring you again. His house +10.'; } addRelation(s, p.familyId, 2); return 'You knock over a cup of wine, but he is kind about it. His house +2.'; } },
       { label: 'Spend the evening with your friend.', hint: () => 'Stress −8', effect: (s) => fx.stress(s, -8) },
     ],
   },
@@ -300,7 +300,7 @@ const CHILD_EVENTS: Record<string, EventDef> = {
     weight: childWeight(7, 12, 1.5), cooldown: 36,
     text: () => 'You chased a runaway goat into the Subura and now it is dark: no lamps, upper storeys leaning together overhead, men in doorways watching you.',
     options: [
-      { label: 'Ask a shopkeeper the way.', hint: () => '75%: he takes you home, and becomes a client of the house; 25%: he wants money', effect: (s) => (chance(s, 0.75) ? fx.join('A cobbler walks you home and will not take a coin. He comes to the morning salutation ever after', fx.clients(s, 1)) : fx.join('He wants paying first', fx.money(s, -Math.min(20, Math.max(0, s.player.money))))) },
+      { label: 'Ask a shopkeeper the way.', hint: () => '75%: he takes you home, and becomes a client of the house (clients +1); 25%: he wants paying first (up to −20 denarii)', effect: (s) => (chance(s, 0.75) ? fx.join('A cobbler walks you home and will not take a coin. He comes to the morning salutation ever after', fx.clients(s, 1)) : fx.join('He wants paying first', fx.money(s, -Math.min(20, Math.max(0, s.player.money))))) },
       { label: 'Climb onto a roof and wait for morning.', hint: () => 'Stress +8; martial +1', effect: (s) => fx.join('A long cold night among the chimneys', fx.stress(s, 8), fx.improve(s, 'martial')) },
     ],
   },
@@ -309,7 +309,7 @@ const CHILD_EVENTS: Record<string, EventDef> = {
     weight: childWeight(4, 13, 1), once: true,
     text: () => 'The doorkeeper\'s bitch has had puppies, and one of them follows you everywhere.',
     options: [
-      { label: 'Keep him. Call him Ferox.', hint: () => 'Stress −10', effect: (s) => { s.flags.childDog = 1; return fx.join('Ferox sleeps on your bed and bites your paedagogus', fx.stress(s, -10)); } },
+      { label: 'Keep him. Call him Ferox.', hint: () => 'Stress −10; he stays at your side for 10 to 14 years (each month a 50% chance of stress −1)', effect: (s) => { s.flags.childDog = 1; return fx.join('Ferox sleeps on your bed and bites your paedagogus', fx.stress(s, -10)); } },
       { label: 'A dog is for the door, not the bed.', hint: () => 'Dignitas +1', effect: (s) => fx.dignitas(s, 1) },
     ],
   },
@@ -367,7 +367,7 @@ const CHILD_EVENTS: Record<string, EventDef> = {
     weight: (s) => (isWard(s) && myAge(s) >= 4 && myAge(s) <= 6 && !studied(s, 'letters') ? 2 : 0), once: true,
     text: () => 'Your mother (or the old Greek who keeps the accounts) cuts the letters into a wax tablet and lets you trace them with a stylus, as Quintilian says every good parent should, long before school.',
     options: [
-      { label: 'Trace them until you know them.', hint: (s) => `Learning check ${pct(fx.checkChance(s, 'learning', 4))}: you can read before school (Letters done)`, effect: (s) => { if (fx.roll(s, fx.checkChance(s, 'learning', 4))) { (s.player.diplomas ??= []).push('letters'); log(s, 'You learned to read at your mother\'s knee.', 'family'); return fx.join(`At ${myAge(s)} you can read. The household is astonished; Letters is done without school`, fx.improve(s, 'learning')); } return fx.join('The letters swim. You will learn them at school', fx.stress(s, 2)); } },
+      { label: 'Trace them until you know them.', hint: (s) => `Learning check ${pct(fx.checkChance(s, 'learning', 4))}: you can read before school (Letters done, learning +1); otherwise stress +2`, effect: (s) => { if (fx.roll(s, fx.checkChance(s, 'learning', 4))) { (s.player.diplomas ??= []).push('letters'); log(s, 'You learned to read at your mother\'s knee.', 'family'); return fx.join(`At ${myAge(s)} you can read. The household is astonished; Letters is done without school`, fx.improve(s, 'learning')); } return fx.join('The letters swim. You will learn them at school', fx.stress(s, 2)); } },
       { label: 'Draw horses instead.', hint: () => 'Stress −4', effect: (s) => fx.stress(s, -4) },
     ],
   },
@@ -392,23 +392,23 @@ const CHILD_EVENTS: Record<string, EventDef> = {
     options: [
       {
         label: 'Sue your guardian for what he took (the action on guardianship).',
-        hint: (s) => `${pct(suitOdds(s))} to recover ${fmtMoney(s.flags.guardianFound ?? 0)} and disgrace him; if you lose, −2,000 in costs and his house becomes your enemy`,
+        hint: (s) => `${pct(suitOdds(s))} to recover ${fmtMoney(s.flags.guardianFound ?? 0)} and disgrace him (his dignitas −40, his house −25; dignitas +5, popularity +3); if you lose, up to −2,000 in costs, stress +10 and his house −20. Your boyhood friends' houses +5`,
         blocked: (s) => (!(s.flags.guardianFound ?? 0) ? 'You have no proof of anything.' : !guardianOf(s)?.alive ? 'He is dead.' : null),
         effect: (s) => settle(s, 'sue'),
       },
       {
         label: 'Make him repay half, quietly.',
-        hint: (s) => `+${fmtMoney(Math.round((s.flags.guardianFound ?? 0) / 2))}; he stays a friend of the house`,
+        hint: (s) => `+${fmtMoney(Math.round((s.flags.guardianFound ?? 0) / 2))}; he stays a friend of the house (his house +5). Your boyhood friends' houses +5`,
         blocked: (s) => (!(s.flags.guardianFound ?? 0) ? 'You have no proof of anything.' : !guardianOf(s)?.alive ? 'He is dead.' : null),
         effect: (s) => settle(s, 'half'),
       },
       {
         label: 'Demand to see the accounts.',
-        hint: (s) => `${pct(accountsOdds(s))} to find anything he took (he repays 60% to avoid court); if he was honest, his house is offended`,
+        hint: (s) => `${pct(accountsOdds(s))} to find anything he took (he repays 60% to avoid court; his house −5); otherwise his house −5, or −10 if he was honest. Your boyhood friends' houses +5`,
         blocked: (s) => ((s.flags.guardianFound ?? 0) ? 'You already know.' : !guardianOf(s)?.alive ? 'He is dead.' : null),
         effect: (s) => settle(s, 'audit'),
       },
-      { label: 'Thank him for his care.', hint: () => 'His house +15', effect: (s) => settle(s, 'thank') },
+      { label: 'Thank him for his care.', hint: () => 'His house +15, his opinion +10. Your boyhood friends\' houses +5', effect: (s) => settle(s, 'thank') },
     ],
   },
 };

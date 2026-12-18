@@ -674,6 +674,7 @@ export function resolveMotion(s: GameState, playerVote: 'for' | 'against' | 'abs
   if (!m) return false;
   s.senate.motion = undefined;
   const pc = player(s);
+  if (playerVote !== 'abstain' || m.playerSpoke || m.proposerId === pc.id) s.flags.curiaAt = s.stats.monthsPlayed; // seen in the Curia (engine/senatusMunus.ts)
   if (m.vetoed) {
     s.senate.history.unshift({ title: m.title, passed: false, year: s.year, month: s.month, votes: [0, 0] });
     log(s, `The motion "${m.title}" lapsed without a vote.`, 'politics');

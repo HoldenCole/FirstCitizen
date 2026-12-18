@@ -47,7 +47,7 @@ const ERA_EVENTS: Record<string, EventDef> = {
     text: (s) => `The campaign is in ${cwTheatre(s.flags.cwProgress ?? 0)}. The loyalist army blocks your road. Your legions (loyalty ${s.player.command?.loyalty ?? '—'}) face Romans in Roman armour. War progress: ${Math.round(s.flags.cwProgress ?? 0)} (100 = victory).`,
     options: (['aggressive', 'steady', 'cautious'] as Tactic[]).map((t) => ({
       label: `${TACTICS[t].name} — ${TACTICS[t].desc}`,
-      hint: (s: GameState) => `Victory chance this battle: ${pct(cwBattleOdds(s, t))} (the whole war at these odds ≈ ${pct(civilWarOdds(cwBattleOdds(s, t), TACTICS[t].spread))})`,
+      hint: (s: GameState) => `Victory chance this battle: ${pct(cwBattleOdds(s, t))} (the whole war at these odds ≈ ${pct(civilWarOdds(cwBattleOdds(s, t), TACTICS[t].spread))}): war +${Math.round(20 * TACTICS[t].spread)}, legion loyalty +2; if beaten, war −${Math.round(18 * TACTICS[t].spread)}, loyalty −8`,
       effect: (s: GameState) => {
         const won = rand(s) < cwBattleOdds(s, t);
         const swing = Math.round((won ? 20 : -18) * TACTICS[t].spread);
@@ -62,7 +62,7 @@ const ERA_EVENTS: Record<string, EventDef> = {
     text: () => 'Your army is broken. The last of your men surrender, and the consuls’ cavalry close in. A slave offers you a sword.',
     options: [
       { label: 'Die like a Roman.', hint: () => 'You die by your own hand', effect: (s) => { playerDies(s, 'by his own hand after defeat in civil war'); return ''; } },
-      { label: 'Flee to the East and beg for mercy later.', hint: (s) => `Escape: ${pct(0.3 + stat(player(s), 'intrigue') * 0.03)}`, effect: (s) => {
+      { label: 'Flee to the East and beg for mercy later.', hint: (s) => `Escape: ${pct(0.3 + stat(player(s), 'intrigue') * 0.03)}: exile for 10 years (a fine of 35% of your money, dignitas −40%); otherwise you are cut down as you flee`, effect: (s) => {
         if (rand(s) < 0.3 + stat(player(s), 'intrigue') * 0.03) {
           s.player.command = undefined;
           s.flags.wasHostis = 1;
@@ -86,7 +86,7 @@ const ERA_EVENTS: Record<string, EventDef> = {
     text: (s, c) => `${shortName(s.people[s.princepsId!])} rules Rome now, as Princeps. ${Number(c.won) ? 'You chose the winning side, and he does not forget his friends.' : c.side === 'neutral' ? 'You sat out the war. He is coolly polite.' : 'You fought against him. He has offered clemency — this time.'}\n\nUnder the new order, elections are a formality for anyone the Princeps does not favour. Court his friendship, serve in his provinces — or wait for his successor.`,
     options: [{
       label: 'Adapt to the new order.',
-      hint: (_s, c) => (Number(c.won) ? 'Dignitas +25; +50,000 denarii' : c.side === 'loyalist' ? 'Accept his clemency: dignitas −15; 30% chance his friends have you exiled for 4 years' : 'His opinion of you becomes neutral (0); nothing else changes'),
+      hint: (_s, c) => (Number(c.won) ? 'Dignitas +25; +50,000 denarii; his opinion of you becomes 60' : c.side === 'loyalist' ? 'Accept his clemency (his opinion becomes −20): dignitas −15, or 30% his friends have you exiled for 4 years instead (a fine of 35% of your money, dignitas −40%, any office lost)' : 'His opinion of you becomes neutral (0); nothing else changes'),
       effect: (s, c) => {
         const pr = s.people[s.princepsId!];
         if (Number(c.won)) {
@@ -103,7 +103,7 @@ const ERA_EVENTS: Record<string, EventDef> = {
       },
     }, {
       label: 'Retire to your estates until the storm passes.',
-      hint: () => 'Safe: dignitas −30, popularity −10, influence halved; he thinks you harmless',
+      hint: () => 'Safe: dignitas −30, popularity −10, influence halved; he thinks you harmless (his opinion becomes −5)',
       blocked: (_s, c) => (c.side === 'loyalist' && !Number(c.won) ? null : 'Only for those who fought against him'),
       effect: (s) => {
         s.people[s.princepsId!].opinion = -5;
@@ -136,7 +136,7 @@ const ERA_EVENTS: Record<string, EventDef> = {
       },
       {
         label: 'Take the field yourself.',
-        hint: (s) => `${pct(0.35 + stat(player(s), 'martial') * 0.025)}: the war swings 45 your way, legion loyalty +15; otherwise it swings 25 his way and you are wounded`,
+        hint: (s) => `${pct(0.35 + stat(player(s), 'martial') * 0.025)}: the war swings 45 your way, legion loyalty +15; otherwise it swings 25 his way and you are wounded (health −20)`,
         effect: (s) => {
           if (rand(s) < 0.35 + stat(player(s), 'martial') * 0.025) { s.flags.cwProgress = (s.flags.cwProgress ?? 0) - 45; s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 0) + 15, 0, 100); return 'The legions see their emperor in armour, and remember their oath. The war swings your way (−45); legion loyalty +15'; }
           s.flags.cwProgress = (s.flags.cwProgress ?? 0) + 25;
@@ -151,12 +151,12 @@ const ERA_EVENTS: Record<string, EventDef> = {
     text: (_s, c) => `Your agents uncover a plot against your life. ${c.cause === 'legions' ? 'Officers of the legions, unpaid and resentful, are involved.' : c.cause === 'senate' ? 'Leading senators, nostalgic for liberty, are behind it.' : 'The people’s love has cooled, and the conspirators count on that.'}`,
     options: [
       { label: 'Strike first: arrests and executions.', hint: () => 'Safe: the Senate’s favour −12, popularity −4, stress +8', effect: (s) => { s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) - 12, 0, 100); return fx.join('The plotters die. The Senate’s favour −12', fx.popularity(s, -4), fx.stress(s, 8)); } },
-      { label: 'Pardon them publicly — clementia.', hint: (s) => `Survival: ${pct(0.55 + stat(player(s), 'intrigue') * 0.02)}`, effect: (s) => {
+      { label: 'Pardon them publicly — clementia.', hint: (s) => `Survival: ${pct(0.55 + stat(player(s), 'intrigue') * 0.02)}: the Senate's favour +15, dignitas +15, popularity +5; otherwise the men you pardoned stab you`, effect: (s) => {
         if (rand(s) < 0.55 + stat(player(s), 'intrigue') * 0.02) { s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) + 15, 0, 100); return fx.join(fx.dignitas(s, 15), fx.popularity(s, 5)); }
         playerDies(s, 'stabbed by conspirators he had pardoned');
         return '';
       } },
-      { label: 'Pay a donative to the legions.', hint: () => '−200,000 denarii', blocked: (s) => (s.player.money < 200_000 ? 'Not enough money' : null), effect: (s) => { s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) + 25, 0, 100); return fx.money(s, -200_000); } },
+      { label: 'Pay a donative to the legions.', hint: () => '−200,000 denarii; legion loyalty +25', blocked: (s) => (s.player.money < 200_000 ? 'Not enough money' : null), effect: (s) => { s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) + 25, 0, 100); return fx.money(s, -200_000); } },
     ],
   },
   imperial_succession: {

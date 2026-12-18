@@ -70,7 +70,7 @@ const EV: Record<string, EventDef> = {
     valid: (s) => !!ward(s),
     text: (s) => { const w = ward(s)!; return `${shortName(w)} has taken the toga of manhood, and with it his estate. He comes to your house with his own advocate, very correct, to receive the account of your guardianship. ${(s.flags.tutelaSkim ?? 0) > 0 ? 'You know what is in the ledgers. The question is whether his advocate will.' : 'There is nothing in the ledgers you would not show his father.'}`; },
     options: [
-      { label: 'Hand over the ledgers.', hint: (s) => ((s.flags.tutelaSkim ?? 0) > 0 ? `${pct(auditOdds(s))} his advocate finds the gap: you repay double, dignitas −10, and his opinion of you −60 for life; otherwise he thanks you as a son would` : 'He thanks you as a son would: his opinion +30, and he is bound to you (beneficium)'),
+      { label: 'Hand over the ledgers.', hint: (s) => ((s.flags.tutelaSkim ?? 0) > 0 ? `${pct(auditOdds(s))} his advocate finds the gap: you repay double (−${((s.flags.tutelaSkim ?? 0) * 2).toLocaleString()} denarii), dignitas −10, and his opinion of you −60 for life; otherwise he thanks you as a son would (his opinion +30, and he is bound to you: beneficium)` : 'He thanks you as a son would: his opinion +30, and he is bound to you (beneficium)'),
         effect: (s) => {
           const w = ward(s)!; const skim = s.flags.tutelaSkim ?? 0; const odds = auditOdds(s);
           delete s.sflags.tutelaOf; delete s.flags.tutelaSkim; delete s.flags.tutelaEstate;

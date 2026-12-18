@@ -39,7 +39,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Do your duty to your town.', hint: (s) => `−${muneraCost(s).toLocaleString()} denarii; dignitas +1; popularity +1`,
         blocked: (s) => (s.player.money < muneraCost(s) ? `You need ${muneraCost(s).toLocaleString()} denarii` : null),
         effect: (s) => fx.join('Your name goes on the council\'s stone among the benefactors', fx.money(s, -muneraCost(s)), fx.dignitas(s, 1), fx.popularity(s, 1)) },
-      { label: 'Petition the emperor for immunity.', hint: () => `Influence −${immunityInfluence}; 60% a rescript frees you from the council for life; otherwise you serve after all, at double cost if you can, or dignitas −3`,
+      { label: 'Petition the emperor for immunity.', hint: (s) => `Influence −${immunityInfluence}; 60% a rescript frees you from the council for life; otherwise you serve after all, at double cost if you can (−${(muneraCost(s) * 2).toLocaleString()} denarii), or dignitas −3`,
         blocked: (s) => (s.player.influence < immunityInfluence ? `You need ${immunityInfluence} influence` : null),
         effect: (s) => {
           const t = fx.influence(s, -immunityInfluence);
@@ -50,7 +50,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Take orders in the Church, which frees the clergy from the council.', hint: () => 'Freed from the council for life; dignitas −2 among the pagan gentry; the bishop counts you as his',
         hidden: (s) => !clergyOpen(s), blocked: (s) => (!clergyOpen(s) ? 'Only a Christian, between AD 313 and 320' : null),
         effect: (s) => { s.flags.muneraFree = 1; return fx.join('You are ordained a deacon; the council strikes your name with bad grace', fx.dignitas(s, -2)); } },
-      { label: 'Refuse, and let them take you to the governor.', hint: () => 'Dignitas −4; popularity −2; 50% your estate is distrained for the sum anyway', effect: (s) => fx.join('You refuse before the whole ordo', fx.dignitas(s, -4), fx.popularity(s, -2), chance(s, 0.5) ? fx.money(s, -muneraCost(s)) : 'the governor has other things to do this year') },
+      { label: 'Refuse, and let them take you to the governor.', hint: (s) => `Dignitas −4; popularity −2; 50% your estate is distrained for the sum anyway (−${muneraCost(s).toLocaleString()} denarii)`, effect: (s) => fx.join('You refuse before the whole ordo', fx.dignitas(s, -4), fx.popularity(s, -2), chance(s, 0.5) ? fx.money(s, -muneraCost(s)) : 'the governor has other things to do this year') },
     ],
   },
 };

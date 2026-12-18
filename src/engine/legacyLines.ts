@@ -5,6 +5,8 @@ import { household } from './householdState';
 import { followers } from './followingState';
 import { myDynast } from './dynastState';
 import { tribus } from './tribus';
+import { player } from './util';
+import { TRAITS } from '../data/traits';
 
 export function legacyLines(s: GameState): string[] {
   const out: string[] = [];
@@ -21,5 +23,12 @@ export function legacyLines(s: GameState): string[] {
   if (fr) out.push(`${fr} ${fr === 1 ? 'freedman' : 'freedmen'} who bore his name.`);
   const w = s.people[s.sflags.tutelaOf ?? ''];
   if (w?.alive) out.push(`Guardian of ${shortName(w)}.`);
+  const names = (s.sflags.famaDone ?? '').split(',').filter((t) => t && player(s).traits.includes(t)).map((t) => TRAITS[t]?.name.toLowerCase()).filter(Boolean);
+  if (names.length) out.push(`Rome called him ${names.join(', ')}.`);
+  const fb = household(s).find((x) => x.id === s.sflags.foster);
+  if (fb) out.push(`${fb.name}, his foster-brother, ${fb.freed ? 'freed on the day he took the toga' : 'still at his side'}.`);
+  if (s.sflags.dogName) out.push(`${s.sflags.dogName}, his dog, waiting at the door.`);
+  if (s.flags.partes) out.push(`Shares worth ${s.flags.partes.toLocaleString()} denarii in a tax company, held in a knight's name.`);
+  if (s.flags.colonies) out.push(`Veterans settled on the land in ${s.flags.colonies} ${s.flags.colonies === 1 ? 'colony' : 'colonies'}.`);
   return out;
 }

@@ -53,7 +53,7 @@ const EV: Record<string, EventDef> = {
           addRelation(s, g.familyId, -5); addRelation(s, h.familyId, -5);
           return fx.join(`An old insult comes up with the fish course. Cups are thrown; ${shortName(h)} storms out. All Rome hears of it by morning`, fx.dignitas(s, -3));
         } },
-      { label: 'Keep the cups full, and listen.', hint: (s) => `Your intrigue decides it: ${pct(listenChance(s))} a secret slips (a rival's plan set back 35%, or influence +6). Otherwise nothing but bad poetry`,
+      { label: 'Keep the cups full, and listen.', hint: (s) => `Your intrigue decides it: ${pct(listenChance(s))} a secret slips (a rival's plan set back 35%, or influence +6). Otherwise nothing but bad poetry (stress −2)`,
         effect: (s) => {
           if (!chance(s, listenChance(s))) return fx.join('You hear a great deal about racehorses and nothing of use', fx.stress(s, -2));
           const r = rivals(s)[0];

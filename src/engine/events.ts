@@ -11,6 +11,7 @@ import * as fx from './effects';
 import { advocateCost, benchLine, bribeCost, CHARGES, findAdvocate, isInformer, resolveTrial, scheduleTrial, trialChance, absMonth } from './courts';
 import { isChristian } from './religionState';
 import { CHILD_EVENTS_OK, isWard } from './childState';
+import { DECORATIONS } from '../data/histwars';
 
 export interface EventOption {
   label: string;
@@ -169,7 +170,7 @@ export const EVENTS: Record<string, EventDef> = {
     },
     options: [
       { label: 'Take up the burden of the house.', hint: () => 'A plain rite: stress +5', effect: (s) => fx.join(fx.stress(s, 5)) },
-      { label: 'Speak the laudatio yourself, from the Rostra.', hint: (s) => `Your oratory ${stat(player(s), 'oratory')}: a fine speech ${Math.round(laudChance(s) * 100)}% (dignitas +8, popularity +3); a poor one dignitas −2`,
+      { label: 'Speak the laudatio yourself, from the Rostra.', hint: (s) => `Your oratory ${stat(player(s), 'oratory')}: a fine speech ${Math.round(laudChance(s) * 100)}% (dignitas +8, popularity +3); a poor one dignitas −2, stress +4`,
         blocked: (s) => (age(s, player(s)) < 12 ? 'You are too young to speak in the Forum.' : null),
         effect: (s) => (rand(s) < laudChance(s) ? fx.join('The Forum falls silent, then weeps. Men say a new voice has been heard in Rome', fx.dignitas(s, 8), fx.popularity(s, 3)) : fx.join('Your voice breaks; the crowd drifts away before you finish', fx.dignitas(s, -2), fx.stress(s, 4))) },
       { label: 'Ask a great man to give the laudatio.', labelFn: (s) => { const l = laudator(s); return l ? `Ask ${shortName(l)} to give the laudatio.` : 'Ask a great man to give the laudatio.'; },
@@ -203,7 +204,7 @@ export const EVENTS: Record<string, EventDef> = {
       return `On the ninth day the child is purified and named: ${fullName(kid)}. You lift ${Number(c.male) ? 'him' : 'her'} from the floor before the household gods, acknowledging ${Number(c.male) ? 'him' : 'her'} as your own.${Number(c.male) ? '\n\nA son: an heir to carry the name of the house.' : '\n\nA daughter: one day, a marriage alliance with a great house.'}`;
     },
     options: [
-      { label: 'Hold a feast for the clients.', hint: () => '−1,000 denarii', effect: (s) => fx.join(fx.money(s, -1000), fx.clients(s, 3), fx.stress(s, -5)) },
+      { label: 'Hold a feast for the clients.', hint: () => '−1,000 denarii; clients +3, stress −5', effect: (s) => fx.join(fx.money(s, -1000), fx.clients(s, 3), fx.stress(s, -5)) },
       { label: 'A quiet family celebration.', hint: () => 'Stress −3', effect: (s) => fx.stress(s, -3) },
     ],
   },
@@ -290,7 +291,7 @@ export const EVENTS: Record<string, EventDef> = {
     text: () => 'The Senate has passed the senatus consultum ultimum. Armed senators and their slaves patrol the Forum. Men known as friends of the people are being rounded up — some are found in the Tiber. Your name is mentioned.',
     options: [
       { label: 'Lie low until the storm passes.', hint: () => 'Popularity −6, Populares −5; stress +10', effect: (s) => fx.join(fx.popularity(s, -6), fx.standing(s, 'populares', -5), fx.stress(s, 10)) },
-      { label: 'Defy them publicly.', hint: (s) => odds(s, 'intrigue', 9), effect: (s) => {
+      { label: 'Defy them publicly.', hint: (s) => `${odds(s, 'intrigue', 9)}: they dare not touch you (popularity +12, Populares +10); otherwise a mob catches you (health −30, popularity +8). Optimates −10 either way`, effect: (s) => {
         if (fx.roll(s, fx.checkChance(s, 'intrigue', 9))) return `You stand on the steps of the Temple of Castor and dare them. They don't. ${fx.join(fx.popularity(s, 12), fx.standing(s, 'populares', 10), fx.standing(s, 'optimates', -10))}`;
         return `A mob of senatorial clients catches you near the Capitol. You escape with your life — barely. ${fx.join(fx.health(s, -30), fx.popularity(s, 8), fx.standing(s, 'optimates', -10))}`;
       } },
@@ -370,7 +371,7 @@ export const EVENTS: Record<string, EventDef> = {
     id: 'tribune_skirmish', image: '🛡', title: () => 'Ambush in the Pass',
     text: () => 'Your cohort is ambushed in a narrow pass. The centurions look to you. Men are falling.',
     options: [
-      { label: 'Lead a charge up the slope.', hint: (s) => odds(s, 'martial', 7), effect: (s) => {
+      { label: 'Lead a charge up the slope.', hint: (s) => { const again = (s.player.decorations ?? []).includes('civica'); return `${odds(s, 'martial', 7)}: you break the ambush (martial +1, the veteran trait, and dignitas +8, or ${again ? '5%' : '20%'} the civic crown in its place: dignitas +${again ? Math.round(DECORATIONS.civica.dignitas / 3) : DECORATIONS.civica.dignitas}); otherwise a spear in the thigh (health −15, scarred, dignitas +3)`; }, effect: (s) => {
         if (fx.roll(s, fx.checkChance(s, 'martial', 7))) {
           // the civic crown is rare, and rarer for a man who already wears one
           const crown = chance(s, (s.player.decorations ?? []).includes('civica') ? 0.05 : 0.2);
@@ -390,9 +391,9 @@ export const EVENTS: Record<string, EventDef> = {
       ? 'Fire! One of your tenement blocks is ablaze, and the flames are leaping to the next street. The vigiles of the watch come running with their buckets and hooks, but the block is already lost unless you act.'
       : 'Fire! One of your tenement blocks is ablaze. The fire spreads to the neighbouring buildings. A gang of "fire-fighters" arrives — and their leader offers to buy the burning properties for a pittance before they will lift a bucket.'),
     options: [
-      { label: 'Pay your own slaves to fight the fire.', hint: () => '−3,000 denarii', effect: (s) => { const pr = burning(s); pr.condition = Math.max(10, pr.condition - 30); return `The building is saved, though badly damaged. ${fx.money(s, -3000)}, ${fx.popularity(s, 2)}`; } },
+      { label: 'Pay your own slaves to fight the fire.', hint: () => '−3,000 denarii; the insula is saved, though badly damaged (condition −30); popularity +2', effect: (s) => { const pr = burning(s); pr.condition = Math.max(10, pr.condition - 30); return `The building is saved, though badly damaged. ${fx.money(s, -3000)}, ${fx.popularity(s, 2)}`; } },
       { label: 'Let it burn; rebuild later.', hint: () => 'The insula is left a shell (condition 5); popularity −3', effect: (s) => { const pr = burning(s); pr.condition = 5; return `Your insula is a smoking shell. ${fx.popularity(s, -3)}`; } },
-      { label: 'Buy the neighbouring ruins cheap.', hint: () => '−8,000 denarii, gain an insula', blocked: (s) => (s.player.money < 8000 ? 'Not enough money' : null), effect: (s) => {
+      { label: 'Buy the neighbouring ruins cheap.', hint: () => '−8,000 denarii, gain a damaged insula (condition 25); popularity −4', blocked: (s) => (s.player.money < 8000 ? 'Not enough money' : null), effect: (s) => {
         s.player.properties.push({ id: `pr${s.nextId++}`, type: 'insula', name: '', condition: 25, boughtYear: s.year });
         return `A shrewd if unlovely deal. ${fx.money(s, -8000)}, ${fx.popularity(s, -4)}, +1 insula (damaged)`;
       } },
@@ -403,8 +404,8 @@ export const EVENTS: Record<string, EventDef> = {
     weight: (s) => (s.player.clients > 10 && s.player.inRome ? 3 : 0), cooldown: 20,
     text: (_s, c) => { const [n, trade, crime] = CLIENT_TROUBLE[Number(c.v ?? 0) % CLIENT_TROUBLE.length]; return `One of your clients, ${trade} named ${n}, ${crime}. His family begs you to speak for him. A patron who abandons his clients soon has none.`; },
     options: [
-      { label: 'Defend him in court.', hint: (s) => odds(s, 'oratory', 7), effect: (s, c) => fx.roll(s, fx.checkChance(s, 'oratory', 7)) ? `${CLIENT_TROUBLE[Number(c.v ?? 0) % CLIENT_TROUBLE.length][0]} walks free. The story spreads through the neighbourhood. ${fx.join(fx.clients(s, 6), fx.influence(s, 2), fx.popularity(s, 2))}` : `${CLIENT_TROUBLE[Number(c.v ?? 0) % CLIENT_TROUBLE.length][0]} is flogged and fined. At least you tried. ${fx.clients(s, 1)}` },
-      { label: 'Pay his fine quietly.', hint: () => '−800 denarii', effect: (s) => fx.join(fx.money(s, -800), fx.clients(s, 3)) },
+      { label: 'Defend him in court.', hint: (s) => `${odds(s, 'oratory', 7)}: he walks free (clients +6, influence +2, popularity +2); otherwise he is flogged and fined (clients +1)`, effect: (s, c) => fx.roll(s, fx.checkChance(s, 'oratory', 7)) ? `${CLIENT_TROUBLE[Number(c.v ?? 0) % CLIENT_TROUBLE.length][0]} walks free. The story spreads through the neighbourhood. ${fx.join(fx.clients(s, 6), fx.influence(s, 2), fx.popularity(s, 2))}` : `${CLIENT_TROUBLE[Number(c.v ?? 0) % CLIENT_TROUBLE.length][0]} is flogged and fined. At least you tried. ${fx.clients(s, 1)}` },
+      { label: 'Pay his fine quietly.', hint: () => '−800 denarii; clients +3', effect: (s) => fx.join(fx.money(s, -800), fx.clients(s, 3)) },
       { label: 'Abandon him.', hint: () => 'Clients −6; dignitas −1', effect: (s) => fx.join(fx.clients(s, -6), fx.dignitas(s, -1)) },
     ],
   },
@@ -419,8 +420,8 @@ export const EVENTS: Record<string, EventDef> = {
       'The sacred chickens of your household shrine refuse their grain three days running. Your steward is frightened. What does it mean?',
     ][(s.flags.seq_omen ?? 0) % 5],
     options: [
-      { label: 'Consult the haruspices and sacrifice.', hint: () => '−400 denarii', blocked: (s) => (isChristian(s) ? 'A Christian does not sacrifice.' : null), effect: (s) => fx.join(fx.money(s, -400), player(s).traits.includes('pious') ? fx.stress(s, -10) : fx.stress(s, -4), fx.popularity(s, 1)) },
-      { label: 'Declare it a sign of Jupiter’s favour!', hint: (s) => odds(s, 'oratory', 8), effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 8)) ? `The people agree: the gods mark you for greatness. ${fx.join(fx.popularity(s, 5), fx.dignitas(s, 2))}` : `People snigger. ${fx.popularity(s, -2)}` },
+      { label: 'Consult the haruspices and sacrifice.', hint: (s) => `−400 denarii; stress ${player(s).traits.includes('pious') ? '−10' : '−4 (−10 for a pious man)'}; popularity +1`, blocked: (s) => (isChristian(s) ? 'A Christian does not sacrifice.' : null), effect: (s) => fx.join(fx.money(s, -400), player(s).traits.includes('pious') ? fx.stress(s, -10) : fx.stress(s, -4), fx.popularity(s, 1)) },
+      { label: 'Declare it a sign of Jupiter’s favour!', hint: (s) => `${odds(s, 'oratory', 8)}: popularity +5, dignitas +2; otherwise people snigger (popularity −2)`, effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 8)) ? `The people agree: the gods mark you for greatness. ${fx.join(fx.popularity(s, 5), fx.dignitas(s, 2))}` : `People snigger. ${fx.popularity(s, -2)}` },
       { label: 'It is weather. Ignore it.', hint: (s) => (player(s).traits.includes('pious') ? 'You are pious: stress +10' : 'Nothing happens (only a pious man would fret: stress +10)'), effect: (s) => (player(s).traits.includes('pious') ? fx.stress(s, 10) : 'Nothing happens. The neighbours find something else to talk about.') },
     ],
   },
@@ -429,9 +430,9 @@ export const EVENTS: Record<string, EventDef> = {
     weight: (s) => (s.player.inRome ? 1 + s.world.plebUnrest / 30 : 0), cooldown: 30,
     text: (s) => `${vary(s, ['Walking home after dark, you are surrounded by a gang of club-wielding toughs.', 'In an alley of the Subura your torch-bearer drops his torch and runs. Five men with cudgels step out of a doorway.', 'Coming back from a dinner on the Esquiline, you find the street blocked by a knot of men with clubs and no smiles.', 'At the crossroads shrine a gang lounges on the steps. They stand up as you pass.'])} "A toll for passage, ${houseHasMasks(s) || player(s).senator ? 'noble sir' : 'friend'}."`,
     options: [
-      { label: 'Fight your way through.', hint: (s) => odds(s, 'martial', 8), effect: (s) => fx.roll(s, fx.checkChance(s, 'martial', 8)) ? `You break one man's nose and the rest scatter. The tale does you no harm. ${fx.join(fx.popularity(s, 2), fx.dignitas(s, 1))}` : `You are beaten and robbed. ${fx.join(fx.health(s, -18), fx.money(s, -300))}` },
+      { label: 'Fight your way through.', hint: (s) => `${odds(s, 'martial', 8)}: they scatter (popularity +2, dignitas +1); otherwise you are beaten and robbed (health −18, −300 denarii)`, effect: (s) => fx.roll(s, fx.checkChance(s, 'martial', 8)) ? `You break one man's nose and the rest scatter. The tale does you no harm. ${fx.join(fx.popularity(s, 2), fx.dignitas(s, 1))}` : `You are beaten and robbed. ${fx.join(fx.health(s, -18), fx.money(s, -300))}` },
       { label: 'Pay them.', hint: () => '−200 denarii', effect: (s) => fx.money(s, -200) },
-      { label: 'Hire them.', hint: (s) => `−1,500 denarii · ${odds(s, 'intrigue', 7)}`, blocked: (s) => (s.player.money < 1500 ? 'Not enough money' : null), effect: (s) => {
+      { label: 'Hire them.', hint: (s) => `−1,500 denarii · ${odds(s, 'intrigue', 7)}: they become your street muscle at election time (influence +4, ${s.era === 'principate' ? 'Traditionalists' : 'Optimates'} −2); otherwise they vanish with the money`, blocked: (s) => (s.player.money < 1500 ? 'Not enough money' : null), effect: (s) => {
         fx.money(s, -1500);
         if (fx.roll(s, fx.checkChance(s, 'intrigue', 7))) { s.flags.gang = (s.flags.gang ?? 0) + 1; return `They become your street muscle. Useful at election time. ${fx.join(fx.influence(s, 4), fx.standing(s, 'optimates', -2))}`; }
         return 'They take your money and vanish.';
@@ -446,7 +447,7 @@ export const EVENTS: Record<string, EventDef> = {
       : s.year < 312 ? 'A bearded Stoic, famous in every city of the Greek East, is lecturing in a hall near the Forum. Young senators crowd in, and the Princeps\' freedmen take note of who attends.'
       : 'A Platonist from Alexandria is lecturing on the One and the soul\'s ascent to it. Half his hearers are Christians, and the other half think the Christians fools.'),
     options: [
-      { label: 'Attend his lectures.', hint: () => '−600 denarii', effect: (s) => fx.join(fx.money(s, -600), fx.improve(s, 'learning'), chance(s, 0.4) ? fx.improve(s, 'oratory') : '', fx.standing(s, 'optimates', -1)) },
+      { label: 'Attend his lectures.', hint: (s) => `−600 denarii; learning +1, and 40%: oratory +1; ${s.era === 'principate' ? 'Traditionalists' : 'Optimates'} −1`, effect: (s) => fx.join(fx.money(s, -600), fx.improve(s, 'learning'), chance(s, 0.4) ? fx.improve(s, 'oratory') : '', fx.standing(s, 'optimates', -1)) },
       { label: 'Denounce Greek corruption of Roman youth.', hint: () => 'Optimates +4; popularity +1', effect: (s) => fx.join(fx.standing(s, 'optimates', 4), fx.popularity(s, 1)) },
       { label: 'Ignore him.', hint: () => 'Nothing', effect: () => 'You have better things to do.' },
     ],
@@ -467,9 +468,9 @@ export const EVENTS: Record<string, EventDef> = {
       ? vary(s, ['The summer fever of the city takes hold of you. Your skin burns; you drift in and out of sleep.', 'A tertian fever: one day you shake with cold under three blankets, the next you burn, and the day after it starts again.', 'The air off the Tiber marshes is foul this summer, and half your street is down with fever. Now you are too.'])
       : vary(s, ['A cold wind off the Apennines, a cough, and then a fever that will not break. Your steward sends for the physician.', 'Something at last night\'s dinner disagreed with you, violently. Two days later you are still too weak to stand.', 'A heaviness in the chest, a fever at night. Your household moves quietly around your bed.'])),
     options: [
-      { label: 'Summon a Greek physician.', hint: () => '−1,000 denarii', blocked: (s) => (s.player.money < 1000 ? 'You cannot pay a physician.' : null), effect: (s) => fx.join(fx.money(s, -1000), fx.health(s, -6), fx.stress(s, 3)) },
+      { label: 'Summon a Greek physician.', hint: () => '−1,000 denarii; the fever runs a milder course (health −6); stress +3', blocked: (s) => (s.player.money < 1000 ? 'You cannot pay a physician.' : null), effect: (s) => fx.join(fx.money(s, -1000), fx.health(s, -6), fx.stress(s, 3)) },
       { label: 'Trust in rest and the gods.', hint: () => 'Health −8 to −22; stress +5', effect: (s) => fx.join(fx.health(s, -randInt(s, 8, 22)), fx.stress(s, 5)) },
-      { label: 'Leave for the hills.', hint: () => '−2 actions next month', effect: (s) => { s.flags.lostActions = 2; return fx.join(fx.health(s, -4), fx.stress(s, -6)); } },
+      { label: 'Leave for the hills.', hint: () => '−2 actions next month; health −4, stress −6', effect: (s) => { s.flags.lostActions = 2; return fx.join(fx.health(s, -4), fx.stress(s, -6)); } },
     ],
   },
   grain_riot: {
@@ -477,8 +478,8 @@ export const EVENTS: Record<string, EventDef> = {
     weight: (s) => (s.player.inRome && s.world.grain < 40 ? 4 : 0), cooldown: 8,
     text: () => 'Grain is scarce and prices have tripled. A crowd has smashed the stalls of the grain dealers near the Tiber and is marching on the Forum.',
     options: [
-      { label: 'Distribute grain from your own stores.', hint: (s) => `−${(2000 + rankOf(s, player(s)) * 1500).toLocaleString()} denarii`, effect: (s) => fx.join(fx.money(s, -(2000 + rankOf(s, player(s)) * 1500)), fx.popularity(s, 10), fx.standing(s, 'populares', 4)) },
-      { label: 'Speak to calm the crowd.', hint: (s) => odds(s, 'oratory', 9), effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 9)) ? `The crowd disperses, and remembers who spoke to them. ${fx.join(fx.popularity(s, 6), fx.dignitas(s, 3))}` : `A stone hits you in the head. ${fx.join(fx.health(s, -10), fx.popularity(s, -2))}` },
+      { label: 'Distribute grain from your own stores.', hint: (s) => `−${(2000 + rankOf(s, player(s)) * 1500).toLocaleString()} denarii; popularity +10, ${s.era === 'principate' ? 'Courtiers' : 'Populares'} +4`, effect: (s) => fx.join(fx.money(s, -(2000 + rankOf(s, player(s)) * 1500)), fx.popularity(s, 10), fx.standing(s, 'populares', 4)) },
+      { label: 'Speak to calm the crowd.', hint: (s) => `${odds(s, 'oratory', 9)}: the crowd disperses (popularity +6, dignitas +3); otherwise a stone hits you (health −10, popularity −2)`, effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 9)) ? `The crowd disperses, and remembers who spoke to them. ${fx.join(fx.popularity(s, 6), fx.dignitas(s, 3))}` : `A stone hits you in the head. ${fx.join(fx.health(s, -10), fx.popularity(s, -2))}` },
       { label: 'Stay indoors.', hint: () => 'Popularity −2', effect: (s) => fx.popularity(s, -2) },
     ],
   },
@@ -517,8 +518,8 @@ export const EVENTS: Record<string, EventDef> = {
       return scenes[(s.flags.seq_dinner_invitation ?? 0) % scenes.length];
     },
     options: [
-      { label: 'Attend and charm the company.', hint: (s) => odds(s, 'oratory', 6), effect: (s, c) => { const ok = fx.roll(s, fx.checkChance(s, 'oratory', 6)); addRelation(s, String(c.fam), ok ? 10 : 2); return ok ? `You are the wit of the evening. ${fx.join(fx.influence(s, 4), fx.stress(s, -3))} (+10 relation)` : 'A pleasant, unremarkable evening. (+2 relation)'; } },
-      { label: 'Attend and listen for secrets.', hint: (s) => odds(s, 'intrigue', 7), effect: (s, c) => { addRelation(s, String(c.fam), 3); return fx.roll(s, fx.checkChance(s, 'intrigue', 7)) ? `You overhear who is backing whom in next year's elections. ${fx.influence(s, 7)}` : 'You learn nothing worth the indigestion.'; } },
+      { label: 'Attend and charm the company.', hint: (s) => `${odds(s, 'oratory', 6)}: the wit of the evening (influence +4, stress −3, their house +10); otherwise a pleasant evening (their house +2)`, effect: (s, c) => { const ok = fx.roll(s, fx.checkChance(s, 'oratory', 6)); addRelation(s, String(c.fam), ok ? 10 : 2); return ok ? `You are the wit of the evening. ${fx.join(fx.influence(s, 4), fx.stress(s, -3))} (+10 relation)` : 'A pleasant, unremarkable evening. (+2 relation)'; } },
+      { label: 'Attend and listen for secrets.', hint: (s) => `Their house +3; ${odds(s, 'intrigue', 7)}: you overhear next year's election deals (influence +7); otherwise nothing`, effect: (s, c) => { addRelation(s, String(c.fam), 3); return fx.roll(s, fx.checkChance(s, 'intrigue', 7)) ? `You overhear who is backing whom in next year's elections. ${fx.influence(s, 7)}` : 'You learn nothing worth the indigestion.'; } },
       { label: 'Decline politely.', hint: () => 'Their house −3', effect: (s, c) => { addRelation(s, String(c.fam), -3); return 'They notice.'; } },
     ],
   },
@@ -528,7 +529,7 @@ export const EVENTS: Record<string, EventDef> = {
     weight: (s) => ((s.flags.poetUntil ?? -1e9) > absMonth(s) ? 0 : rankOf(s, player(s)) >= 2 ? 1.5 : 0.4), cooldown: 36, once: false,
     text: (s) => `A young poet from ${['Cisalpine Gaul', 'Spain', 'Campania', 'Umbria', 'Africa'][(s.flags.seq_poet ?? 0) % 5]} — clever, rude and penniless — offers to write verses in your honour, in return for patronage.`,
     options: [
-      { label: 'Become his patron.', hint: () => '−2,000 denarii', effect: (s) => { s.flags.poetUntil = absMonth(s) + 120; return fx.join(fx.money(s, -2000), fx.dignitas(s, 6), fx.popularity(s, 2)); } },
+      { label: 'Become his patron.', hint: () => '−2,000 denarii; dignitas +6, popularity +2', effect: (s) => { s.flags.poetUntil = absMonth(s) + 120; return fx.join(fx.money(s, -2000), fx.dignitas(s, 6), fx.popularity(s, 2)); } },
       { label: 'Send him away.', hint: () => 'Nothing', effect: () => 'Later you hear he has written a scurrilous epigram about you.' },
     ],
   },
@@ -539,7 +540,7 @@ export const EVENTS: Record<string, EventDef> = {
     options: [
       { label: 'Take the money and do as asked.', hint: () => '+8,000 denarii; stress +4; the motion loses 3% support in every faction, and you must vote against it', effect: (s) => { const m = s.senate.motion; if (m) for (const f of ['optimates', 'moderates', 'populares'] as const) m.support[f] = clamp(m.support[f] - 0.03, 0, 1); s.flags.mustVoteAgainst = 1; return fx.join(fx.money(s, 8000), fx.stress(s, 4)); } },
       { label: 'Refuse indignantly.', hint: (s) => `Dignitas +2${player(s).traits.includes('honest') ? '; stress −3 (honest)' : ''}`, effect: (s) => fx.join(fx.dignitas(s, 2), player(s).traits.includes('honest') ? fx.stress(s, -3) : '') },
-      { label: 'Take the money and vote as you please.', hint: (s) => odds(s, 'intrigue', 10), effect: (s) => { fx.money(s, 8000); if (fx.roll(s, fx.checkChance(s, 'intrigue', 10))) return 'Nobody can prove a thing. +8,000 denarii'; return `Word gets out that you can't be trusted. ${fx.join(fx.influence(s, -8), fx.dignitas(s, -4))}`; } },
+      { label: 'Take the money and vote as you please.', hint: (s) => `+8,000 denarii; ${odds(s, 'intrigue', 10)}: nobody can prove a thing; otherwise word gets out (influence −8, dignitas −4)`, effect: (s) => { fx.money(s, 8000); if (fx.roll(s, fx.checkChance(s, 'intrigue', 10))) return 'Nobody can prove a thing. +8,000 denarii'; return `Word gets out that you can't be trusted. ${fx.join(fx.influence(s, -8), fx.dignitas(s, -4))}`; } },
     ],
   },
   mother_marriage: {
@@ -558,7 +559,7 @@ export const EVENTS: Record<string, EventDef> = {
     text: () => 'The pressure is unbearable. Every evening you find yourself reaching for the wine jug a little earlier.',
     options: [
       { label: 'Drink. It helps.', hint: () => 'Stress −25; 50%: you become a drunkard (trait)', effect: (s) => fx.join(fx.stress(s, -25), chance(s, 0.5) ? fx.addTrait(s, 'drunkard') : '') },
-      { label: 'Master yourself.', hint: (s) => odds(s, 'learning', 7), effect: (s) => fx.roll(s, fx.checkChance(s, 'learning', 7)) ? `Discipline wins. ${fx.stress(s, -5)}` : `You fail, and drink anyway. ${fx.join(fx.stress(s, -15), chance(s, 0.3) ? fx.addTrait(s, 'drunkard') : '')}` },
+      { label: 'Master yourself.', hint: (s) => `${odds(s, 'learning', 7)}: stress −5; otherwise you drink anyway (stress −15, and 30%: you become a drunkard)`, effect: (s) => fx.roll(s, fx.checkChance(s, 'learning', 7)) ? `Discipline wins. ${fx.stress(s, -5)}` : `You fail, and drink anyway. ${fx.join(fx.stress(s, -15), chance(s, 0.3) ? fx.addTrait(s, 'drunkard') : '')}` },
     ],
   },
   melancholy: {
@@ -578,7 +579,7 @@ export const EVENTS: Record<string, EventDef> = {
       : 'A delegation of veterans stops you in the Forum. Kept under the standards years past their twenty, they were discharged at last with a plot of marsh on the frontier and a bounty that has not been paid. "We gave Rome everything. What does Rome give us?"'),
     options: [
       { label: 'Pledge to fight for land for veterans.', hint: () => 'Populares +4, popularity +4; Optimates −2', effect: (s) => fx.join(fx.standing(s, 'populares', 4), fx.popularity(s, 4), fx.standing(s, 'optimates', -2)) },
-      { label: 'Give them money from your purse.', hint: () => '−1,500 denarii', effect: (s) => fx.join(fx.money(s, -1500), fx.popularity(s, 3), fx.clients(s, 6)) },
+      { label: 'Give them money from your purse.', hint: () => '−1,500 denarii; popularity +3, clients +6', effect: (s) => fx.join(fx.money(s, -1500), fx.popularity(s, 3), fx.clients(s, 6)) },
       { label: '"Such is fortune." Walk on.', hint: () => 'Popularity −2', effect: (s) => fx.popularity(s, -2) },
     ],
   },
@@ -596,7 +597,7 @@ export const EVENTS: Record<string, EventDef> = {
     weight: (s) => { const a = age(s, player(s)); return a >= 18 && a <= 32 && !player(s).senator ? 1.5 : 0; }, once: true,
     text: () => 'The greatest teachers of rhetoric live on Rhodes. A season there would transform your oratory — but it will cost money and time away from Rome.',
     options: [
-      { label: 'Sail for Rhodes.', hint: () => '−5,000 denarii, no actions next month; +2 to +3 Oratory', blocked: (s) => (s.player.money < 5000 ? 'Not enough money' : null), effect: (s) => { s.flags.lostActions = 3; return fx.join(fx.money(s, -5000), 'You will be at sea all next month', fx.improve(s, 'oratory', randInt(s, 2, 3)), fx.improve(s, 'learning'), fx.stress(s, -15)); } },
+      { label: 'Sail for Rhodes.', hint: () => '−5,000 denarii, no actions next month; +2 to +3 Oratory, +1 Learning, stress −15', blocked: (s) => (s.player.money < 5000 ? 'Not enough money' : null), effect: (s) => { s.flags.lostActions = 3; return fx.join(fx.money(s, -5000), 'You will be at sea all next month', fx.improve(s, 'oratory', randInt(s, 2, 3)), fx.improve(s, 'learning'), fx.stress(s, -15)); } },
       { label: 'Rome is the only school I need.', hint: () => 'Nothing', effect: () => '' },
     ],
   },
@@ -614,8 +615,8 @@ export const EVENTS: Record<string, EventDef> = {
     weight: (s) => (Object.values(s.families).some((f) => f.relation < -30) ? 3 : 0), cooldown: 24,
     text: (s, c) => `Graffiti appears all over the Forum: crude verses about your family, your morals and your ancestry. Everyone knows the ${gentes(s.families[String(c.fam)].nomen)} paid for them.`,
     options: [
-      { label: 'Answer with wit from the Rostra.', hint: (s) => odds(s, 'oratory', 9), effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 9)) ? `Your retort is funnier, and it sticks. ${fx.join(fx.popularity(s, 4), fx.dignitas(s, 2))}` : `You only draw more attention to it. ${fx.popularity(s, -5)}`) },
-      { label: 'Respond in kind with your own graffiti.', hint: (s) => odds(s, 'intrigue', 8), effect: (s, c) => { addRelation(s, String(c.fam), -10); return fx.roll(s, fx.checkChance(s, 'intrigue', 8)) ? `Tit for tat. The city laughs at them now. ${fx.popularity(s, 2)}` : `Your hired scribblers are caught. ${fx.join(fx.dignitas(s, -4), fx.popularity(s, -3))}`; } },
+      { label: 'Answer with wit from the Rostra.', hint: (s) => `${odds(s, 'oratory', 9)}: your retort sticks (popularity +4, dignitas +2); otherwise you draw more attention to it (popularity −5)`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 9)) ? `Your retort is funnier, and it sticks. ${fx.join(fx.popularity(s, 4), fx.dignitas(s, 2))}` : `You only draw more attention to it. ${fx.popularity(s, -5)}`) },
+      { label: 'Respond in kind with your own graffiti.', hint: (s) => `Their house −10; ${odds(s, 'intrigue', 8)}: the city laughs at them (popularity +2); otherwise your scribblers are caught (dignitas −4, popularity −3)`, effect: (s, c) => { addRelation(s, String(c.fam), -10); return fx.roll(s, fx.checkChance(s, 'intrigue', 8)) ? `Tit for tat. The city laughs at them now. ${fx.popularity(s, 2)}` : `Your hired scribblers are caught. ${fx.join(fx.dignitas(s, -4), fx.popularity(s, -3))}`; } },
       { label: 'Ignore it, as a Roman should.', hint: () => 'Popularity −3; stress +4', effect: (s) => fx.join(fx.popularity(s, -3), fx.stress(s, 4)) },
     ],
   },
@@ -661,7 +662,7 @@ export const EVENTS: Record<string, EventDef> = {
     text: () => 'One of your informants brings word: men are being paid to kill you on your way to the Senate.',
     options: [
       { label: 'Surround yourself with armed clients.', hint: () => '−4,000 denarii', effect: (s) => fx.join(fx.money(s, -4000), fx.standing(s, 'optimates', -2), 'The attack never comes.') },
-      { label: 'Uncover the conspirators.', hint: (s) => odds(s, 'intrigue', 12), effect: (s) => fx.roll(s, fx.checkChance(s, 'intrigue', 12)) ? `You expose the plot in the Senate. ${fx.join(fx.dignitas(s, 12), fx.popularity(s, 6))}` : `The assassins strike. ${fx.join(fx.health(s, -45), fx.stress(s, 20))}` },
+      { label: 'Uncover the conspirators.', hint: (s) => `${odds(s, 'intrigue', 12)}: you expose the plot in the Senate (dignitas +12, popularity +6); otherwise the assassins strike (health −45, stress +20)`, effect: (s) => fx.roll(s, fx.checkChance(s, 'intrigue', 12)) ? `You expose the plot in the Senate. ${fx.join(fx.dignitas(s, 12), fx.popularity(s, 6))}` : `The assassins strike. ${fx.join(fx.health(s, -45), fx.stress(s, 20))}` },
     ],
   },
   vestal_scandal: {
@@ -697,7 +698,7 @@ export const EVENTS: Record<string, EventDef> = {
       { label: 'Write back to every friend you have.', hint: () => 'Influence +3, stress −4', effect: (s) => fx.join(fx.influence(s, 3), fx.stress(s, -4)) },
       {
         label: 'Beg a friendly tribune to move your recall.',
-        hint: (s) => `Costs 15 influence · ${Math.round(recallChance(s) * 100)}% chance your exile is cut by a year`,
+        hint: (s) => `Costs 15 influence · ${Math.round(recallChance(s) * 100)}% chance your exile is cut by a year; otherwise stress +5`,
         blocked: (s) => (s.player.influence < 15 ? 'You need 15 influence.' : s.flags.exileUntil === undefined ? 'Your exile has no term to shorten.' : null),
         effect: (s) => {
           s.player.influence -= 15;

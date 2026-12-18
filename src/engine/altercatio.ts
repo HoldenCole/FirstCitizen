@@ -90,7 +90,7 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => !!s.senate.motion && !!s.people[String(c.oid)]?.alive,
     options: (['gravity', 'detail', 'ridicule'] as Reply[]).map((r) => ({
       label: REPLY[r].label,
-      hint: (s: GameState, c: Record<string, unknown>) => `${REPLY[r].stat[0].toUpperCase() + REPLY[r].stat.slice(1)} ${Math.round(replyChance(s, String(c.style) as Style, r) * 100)}%: the House moves ${Math.round(SHIFT * 100)}% your way and dignitas +2; otherwise it moves against you and dignitas −2`,
+      hint: (s: GameState, c: Record<string, unknown>) => `${REPLY[r].stat[0].toUpperCase() + REPLY[r].stat.slice(1)} ${Math.round(replyChance(s, String(c.style) as Style, r) * 100)}%: the House moves ${Math.round(SHIFT * 100)}% your way, dignitas +2, and his opinion −5; otherwise it moves ${Math.round(SHIFT * 80)}% against you and dignitas −2`,
       effect: (s: GameState, c: Record<string, unknown>) => answer(s, c, r),
     })).concat([{ label: 'Let it pass.', hint: () => 'Nothing changes', effect: () => 'You do not dignify it with an answer. Some think that wise.' } as never]),
   },

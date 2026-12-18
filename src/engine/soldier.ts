@@ -314,28 +314,33 @@ const fight: EventDef = {
     return `${fightScene(c)}\n\nYou are ${SOLDIER_RANKS[sol.rank].title}. Beside you is ${pick(s, sol.comrades)}.${h < 35 ? ' Your old wounds have not healed.' : ''}`;
   },
   options: [
-    { label: 'Hold your place in the line.', hint: () => 'Safe. A little credit; small risk of a wound.', effect: (s, c) => doFight(s, c, 'hold') },
+    { label: 'Hold your place in the line.', hint: (s, c) => `Safe: renown +1 to +2, officers' regard +${s.player.soldier?.role === 'guard' ? 3 : 1}${c.war ? ', the war +1' : ''}; ${pct(woundChance('hold', true))} a light wound (health −3 to −8)`, effect: (s, c) => doFight(s, c, 'hold') },
     {
       label: 'Push forward with the front rank.',
       hint: (s, c) => {
         const p = forwardOdds(s);
         const d = deathRisk(s, p);
-        return `Distinction ${pct(p)}${isWall(c) ? ' (first over the wall wins the mural crown)' : ''}; wounded if it goes wrong${d ? `; you are badly hurt: risk of death ${pct(d)}` : ''}`;
+        const sol = s.player.soldier;
+        const bonus = sol ? (sol.crack ? 1 : 0) + (sol.role === 'scouts' ? 1 : 0) : 0;
+        const crown = isWall(c) ? `${sol?.role === 'engineers' ? '35%' : '25%'} the mural crown, for first over the wall` : `10% a decoration for valour`;
+        return `Distinction ${pct(p)}: renown +${3 + bonus} to +${6 + bonus}, officers' regard +${sol?.role === 'guard' ? 6 : 4}${c.war ? ', the war +2' : ''}; 30% martial +1; ${crown}; ${pct(woundChance('forward', true))} a wound (health −4 to −10). Otherwise renown +1 and a wound (health −10 to −22)${d ? `; you are badly hurt: risk of death ${pct(d)}` : ''}`;
       },
       effect: (s, c) => doFight(s, c, 'forward'),
     },
     {
       label: 'Drag a fallen comrade out of the press.',
-      hint: (s) => `Success ${pct(comradeOdds(s))}: your tentmates' bond +${comradeBond(s.player.soldier?.bond ?? 0)}, and rarely the civic crown; a wound if it goes wrong`,
+      hint: (s, c) => `Success ${pct(comradeOdds(s))}: your tentmates' bond +${comradeBond(s.player.soldier?.bond ?? 0)}, renown +2, officers' regard +1${c.war ? ', the war +1' : ''}, and ${(s.player.decorations ?? []).includes('civica') ? '2%' : '8%'} the civic crown; otherwise a wound (health −6 to −14)`,
       effect: (s, c) => doFight(s, c, 'comrade'),
     },
     {
       label: 'Lead your century into the gap.',
       blocked: (s) => ((s.player.soldier?.rank ?? 0) < 3 ? 'Only a centurion leads a century.' : null),
-      hint: (s) => {
+      hint: (s, c) => {
         const p = leadOdds(s);
         const d = deathRisk(s, p);
-        return `Success ${pct(p)}: great renown and a push for the war${d ? `; you are badly hurt: risk of death ${pct(d)}` : ''}`;
+        const sol = s.player.soldier;
+        const bonus = sol ? (sol.crack ? 1 : 0) + (sol.role === 'scouts' ? 1 : 0) : 0;
+        return `Success ${pct(p)}: great renown (renown +${5 + bonus} to +${8 + bonus}, officers' regard +6${c.war ? ', the war +3' : ''}; 15% the phalerae); otherwise renown +2, officers' regard −2 and a wound (health −8 to −18)${d ? `; you are badly hurt: risk of death ${pct(d)}` : ''}`;
       },
       effect: (s, c) => doFight(s, c, 'lead'),
     },
@@ -416,7 +421,7 @@ const camp: Record<string, EventDef> = {
     weight: (s) => (s.player.soldier ? 2 : 0),
     text: () => 'A veteran from the next century has been winning all month. You see why: his dice are loaded. Half your tent has lost its pay to him.',
     options: [
-      { label: 'Expose him in front of everyone.', hint: (s) => `Strength of arm: ${pct(fx.checkChance(s, 'martial', 7))}`, effect: (s) => {
+      { label: 'Expose him in front of everyone.', hint: (s) => `Strength of arm: ${pct(fx.checkChance(s, 'martial', 7))}: you put him on the ground (bond +8, +30 denarii); otherwise you end up there (health −6)`, effect: (s) => {
         const sol = s.player.soldier!;
         if (fx.roll(s, fx.checkChance(s, 'martial', 7))) { sol.bond = clamp(sol.bond + 8, 0, 100); return `He swings; you put him on the ground. The tent gets its money back. Bond +8, ${fx.money(s, 30)}.`; }
         return `He swings; you end up on the ground. ${fx.health(s, -6)}.`;
@@ -449,7 +454,7 @@ const camp: Record<string, EventDef> = {
     text: (s) => `${s.month >= 5 && s.month <= 8 ? 'Bad water and summer heat' : s.month >= 10 || s.month <= 1 ? 'Wet tents, short rations and the cold' : 'Bad water and crowded lines'}: fever runs through the camp. Men are dying in the hospital tents.`,
     options: [
       { label: 'Go to the hospital tent and rest.', hint: () => 'Health −6; stress −4', effect: (s) => `${fx.health(s, -6)}, but you live. ${fx.stress(s, -4)}.` },
-      { label: 'Keep drilling and sweat it out.', hint: (s) => `Health check: ${pct(Math.min(0.9, player(s).health / 110))}`, effect: (s) => {
+      { label: 'Keep drilling and sweat it out.', hint: (s) => `Health check: ${pct(Math.min(0.9, player(s).health / 110))}: you shake it off (officers' regard +3); otherwise it lays you flat for a month (health −14)`, effect: (s) => {
         const sol = s.player.soldier!;
         if (chance(s, Math.min(0.9, player(s).health / 110))) { sol.regard = clamp(sol.regard + 3, 0, 100); return 'You shake it off. Officers\' regard +3.'; }
         return `It lays you flat for a month. ${fx.health(s, -14)}.`;
@@ -461,7 +466,7 @@ const camp: Record<string, EventDef> = {
     weight: (s) => (s.player.soldier && atWar(s, s.player.soldier) ? 1 : 0),
     text: () => 'Before the battle, the sacred chickens will not eat. The men are muttering about bad omens.',
     options: [
-      { label: 'Joke that if they will not eat, let them drink, and throw them in the river.', hint: (s) => `Oratory: ${pct(fx.checkChance(s, 'oratory', 6))}`, effect: (s) => {
+      { label: 'Joke that if they will not eat, let them drink, and throw them in the river.', hint: (s) => `Oratory: ${pct(fx.checkChance(s, 'oratory', 6))}: the men laugh (bond +6); otherwise the priests report you (officers' regard −5)`, effect: (s) => {
         const sol = s.player.soldier!;
         if (fx.roll(s, fx.checkChance(s, 'oratory', 6))) { sol.bond = clamp(sol.bond + 6, 0, 100); return 'The men laugh, and the fear goes out of them. Bond +6.'; }
         sol.regard = clamp(sol.regard - 5, 0, 100);

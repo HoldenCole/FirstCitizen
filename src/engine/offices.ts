@@ -304,7 +304,7 @@ const OFFICE_EVENTS: Record<string, EventDef> = {
     options: [
       { label: 'Accept the lot.', hint: (_s, c) => { const p = String(c.drawn); return `${Q_POSTS[p].name}: ${p === 'militaris' ? 'martial +1, dignitas +8' : p === 'ostiensis' ? 'a new duty, Hasten the Grain Ships' : p === 'provincialis' ? 'you join a governor\'s staff abroad (the city treasury if none needs you)' : 'influence +5'}`; }, effect: (s, c) => takePost(s, String(c.drawn)) },
       {
-        label: 'Arrange a swap with your colleague.', hint: (s, c) => `For ${Q_POSTS[String(c.alt)].name}: intrigue check ${Math.round(swapChance(s) * 100)}%; you will owe him a favour`,
+        label: 'Arrange a swap with your colleague.', hint: (s, c) => `For ${Q_POSTS[String(c.alt)].name}: intrigue check ${Math.round(swapChance(s) * 100)}%; you will owe him a favour; otherwise you keep the lot you drew`,
         effect: (s, c) => {
           if (fx.roll(s, swapChance(s))) {
             const col = colleagueOf(s, 'quaestor');
@@ -322,7 +322,7 @@ const OFFICE_EVENTS: Record<string, EventDef> = {
     options: [
       { label: 'Accept the lot.', hint: (s, c) => `Govern ${provinceLabel(s, String(c.drawn))} as ${c.rank === 'consul' ? 'proconsul with 4 legions' : 'propraetor with 2 legions'}; you leave Rome`, effect: (s, c) => giveCommand(s, c.rank === 'consul' ? 'consul' : 'praetor', String(c.drawn)) },
       {
-        label: 'Arrange a swap with your colleague.', hint: (s, c) => (c.alt ? `For ${provinceLabel(s, String(c.alt))}: intrigue check ${Math.round(swapChance(s) * 100)}%; you will owe him a favour` : 'No other province to trade for'),
+        label: 'Arrange a swap with your colleague.', hint: (s, c) => (c.alt ? `For ${provinceLabel(s, String(c.alt))}: intrigue check ${Math.round(swapChance(s) * 100)}%; you will owe him a favour; otherwise you keep the lot you drew` : 'No other province to trade for'),
         blocked: (_s, c) => (c.alt ? null : 'No other province is available.'),
         effect: (s, c) => {
           const rank = c.rank === 'consul' ? 'consul' : 'praetor';
@@ -355,7 +355,7 @@ const OFFICE_EVENTS: Record<string, EventDef> = {
         log(s, `${shortName(d)} is convicted of extortion and goes into exile.`, 'politics');
         return `Guilty. ${shortName(d)} leaves for Massilia that night. ${fx.join(fx.dignitas(s, 8), fx.standing(s, 'populares', 4), fx.popularity(s, 3))}`;
       } },
-      { label: 'Take the chest and steer the jury to acquit.', hint: (s, c) => `+${fmtMoney(Number(c.bribe))} denarii; the house of the accused grateful; bribery exposure +${15 + 10 * (s.flags.quaestioBribes ?? 0)} (each chest you take is talked of more): a charge will wait for you when your year ends`, effect: (s, c) => {
+      { label: 'Take the chest and steer the jury to acquit.', hint: (s, c) => `+${fmtMoney(Number(c.bribe))} denarii, dignitas −3; the house of the accused grateful (+15, his opinion +30, and he owes you a favour); bribery exposure +${15 + 10 * (s.flags.quaestioBribes ?? 0)}${s.flags.quaestioBribes ? `, extortion exposure +${10 * s.flags.quaestioBribes}` : ''} (each chest you take is talked of more): a charge will wait for you when your year ends`, effect: (s, c) => {
         const d = s.people[String(c.def)];
         addRelation(s, d.familyId, 15);
         addOpinion(d, 30);
@@ -367,7 +367,7 @@ const OFFICE_EVENTS: Record<string, EventDef> = {
         if (!s.player.favours.some((f) => f.personId === d.id)) s.player.favours.push({ personId: d.id, dir: 'due', year: s.year, reason: 'you saved him in the extortion court' });
         return `Acquitted, by a narrow vote. The provincials curse you in Greek on the steps. ${fx.join(fx.money(s, Number(c.bribe)), fx.dignitas(s, -3))}`;
       } },
-      { label: 'Let the jury decide on the evidence.', hint: () => '60% the jury convicts and he goes into exile', effect: (s, c) => {
+      { label: 'Let the jury decide on the evidence.', hint: () => '60% the jury convicts and he goes into exile (dignitas +3, his house −8); otherwise dignitas +1', effect: (s, c) => {
         const d = s.people[String(c.def)];
         if (chance(s, 0.6)) {
           exileNpc(s, d);

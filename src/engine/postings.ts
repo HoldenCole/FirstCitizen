@@ -96,7 +96,7 @@ const EV: Record<string, EventDef> = {
     valid: (s) => onPost(s) && !!gov(s)?.alive,
     text: (s) => `${govName(s)} is down with a marsh fever and cannot sit a horse. For a month the province is yours to keep. ${atWar(s) ? 'The enemy will hear of it within days.' : 'The bandits in the hills will hear of it within days.'}`,
     options: [
-      { label: 'Take the field and strike first.', hint: (s) => `Martial check: ${Math.round(fx.checkChance(s, 'martial', 12) * 100)}%. Success: dignitas +8; failure: dignitas −4 and a wound`, effect: (s) => {
+      { label: 'Take the field and strike first.', hint: (s) => `Martial check: ${Math.round(fx.checkChance(s, 'martial', 12) * 100)}%. Success: dignitas +8, martial +1; failure: dignitas −4 and a wound (health −12)`, effect: (s) => {
         if (fx.roll(s, fx.checkChance(s, 'martial', 12))) return fx.join('You march by night and catch them in their camp. When the governor is on his feet again there is a victory to report, and your name in it', fx.dignitas(s, 8), fx.improve(s, 'martial'));
         return fx.join('They were waiting for you. You bring most of the men home', fx.dignitas(s, -4), fx.health(s, -12));
       } },
@@ -119,8 +119,8 @@ const EV: Record<string, EventDef> = {
     valid: onPost,
     text: (s) => `Riding between two towns of ${here(s)} with a dozen horsemen, you are caught in a wooded defile. Stones come down from above, then men with spears.`,
     options: [
-      { label: 'Charge through them.', hint: (s) => `Martial check: ${Math.round(fx.checkChance(s, 'martial', 9) * 100)}%. Failure: health −20`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'martial', 9)) ? fx.join('You break through with the loss of two men and a horse. The story grows each time it is told at dinner', fx.dignitas(s, 3)) : fx.join('You get through, but a spear takes you in the thigh', fx.health(s, -20), fx.stress(s, 5))) },
-      { label: 'Turn back the way you came.', hint: () => 'Stress +4', effect: (s) => fx.join('You lose the baggage, and keep your skin', fx.stress(s, 4), fx.money(s, -1500)) },
+      { label: 'Charge through them.', hint: (s) => `Martial check: ${Math.round(fx.checkChance(s, 'martial', 9) * 100)}%. Success: you break through (dignitas +3); failure: a spear in the thigh (health −20, stress +5)`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'martial', 9)) ? fx.join('You break through with the loss of two men and a horse. The story grows each time it is told at dinner', fx.dignitas(s, 3)) : fx.join('You get through, but a spear takes you in the thigh', fx.health(s, -20), fx.stress(s, 5))) },
+      { label: 'Turn back the way you came.', hint: () => 'Stress +4; you lose the baggage (−1,500 denarii)', effect: (s) => fx.join('You lose the baggage, and keep your skin', fx.stress(s, 4), fx.money(s, -1500)) },
     ],
   },
   tribune_posting: {

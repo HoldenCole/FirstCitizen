@@ -62,9 +62,9 @@ const EV: Record<string, EventDef> = {
       return `The Pontifex Maximus is dead. The chief priesthood of Rome, held for life, goes to whoever the tribes choose. ${rv.length ? `${rv.map((p) => `${shortName(p)} (dignitas ${p.dignitas})`).join(' and ')} have already declared.` : ''} Your own chance as things stand: ${pct(pmChance(s, false))}. If you stake everything on it, buying every tribe that can be bought: ${pct(pmChance(s, true))}.`;
     },
     options: [
-      { label: 'Stand, and spend whatever it takes.', hint: (s) => `−${STAKE.toLocaleString()} denarii (even into debt); chance ${pct(pmChance(s, true))}. Lose and you are ruined in the Forum's eyes: dignitas −15`,
+      { label: 'Stand, and spend whatever it takes.', hint: (s) => `−${STAKE.toLocaleString()} denarii (even into debt); bribery exposure +10; chance ${pct(pmChance(s, true))}: Pontifex Maximus for life (dignitas +25). Lose and you are ruined in the Forum's eyes: dignitas −15`,
         effect: (s) => { const p = pmChance(s, true); s.player.money -= STAKE; s.player.bribeRisk += 10; const out = `−${STAKE.toLocaleString()} denarii`; return chance(s, p) ? fx.join(win(s), out) : fx.join(lose(s), out, fx.dignitas(s, -15)); } },
-      { label: 'Stand on your name alone.', hint: (s) => `Chance ${pct(pmChance(s, false))}. Lose and dignitas −4`,
+      { label: 'Stand on your name alone.', hint: (s) => `Chance ${pct(pmChance(s, false))}: Pontifex Maximus for life (dignitas +25). Lose and dignitas −4`,
         effect: (s) => (chance(s, pmChance(s, false)) ? win(s) : fx.join(lose(s), fx.dignitas(s, -4))) },
       { label: 'Do not stand.', hint: () => 'The greatest consular takes it', effect: (s) => lose(s) },
     ],
