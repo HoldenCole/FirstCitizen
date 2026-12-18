@@ -1846,3 +1846,13 @@ The Estates panel lists what you owe, to whom, and when it falls due.
   - **Buy the tribes:** costs twice the backing cost plus 10k; odds 15 points above full backing. If he wins, 25% the bribery comes out (bribery exposure +10, dignitas −5).
   - **Give him your own clients:** free; odds 5 points above full backing; his opinion +20. Your own elections this year and next take −5, shown in the election breakdown.
 - A loss under any backing but "name only" costs just −3 opinion.
+
+## Round 69: kings for clients
+- A great man (republican eras) may be offered a client king, at most once every ten years: Ariobarzanes of Cappadocia, Deiotarus of Galatia, Hiempsal of Numidia and others.
+  - Accept: dignitas +4, Optimates −3. He sends 15,000 every January and adds 4 to your army's strength if you march.
+  - Decline: dignitas +2, Optimates +3.
+- Every 30+ months the king needs you, over a rival brother, his Roman creditors or a border case:
+  - speak for him (oratory check; a failure costs dignitas −3, Optimates −5);
+  - buy the senators (25k, certain, bribery exposure +5);
+  - abandon him (he is gone, dignitas −5, and he never offers again).
+- The fame panel shows your client king.
