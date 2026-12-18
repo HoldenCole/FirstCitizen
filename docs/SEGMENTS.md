@@ -494,6 +494,7 @@ Next rounds proposed: decimation (the cohort that ran), the tenth for Hercules, 
 - **R373, The advocate's fee (Courts, Money):** after you win a case a grateful client offers a gift the lex Cincia forbids (a legacy, a silver service, a farm, or a loan never to be called in, as P. Sulla lent Cicero the price of his Palatine house): refuse it for dignitas, as Pliny did, take it quietly at a stated risk that grows with every gift, or from AD 47 take only the fee Claudius allowed. Years later an accuser may threaten to prosecute you for the gifts, under the lex Cincia or, from AD 58, as Suillius was: settle, fight it in court, or give them back.
 - **R374, The course of honours at a glance (Presentation, Elections, Endgame):** under your name on the overview a ribbon shows the ladder (quaestor, aedile, praetor, consul, censor): the years each was held, the office you hold now, the ones open to you this year, and for the rest the year you will be old enough to stand; under it, the head of the rival house and the highest office he has reached. The Rubicon is a long gamble rather than a lost cause: the levy Rome raises against a rebel is lighter, and the bots' warlord crosses only with a real chance of winning (the odds the Decisions tab shows). The annals no longer mix tenses in the war news ("Caesar wrecked the Helvetii… and sent the survivors home").
 - **R376, The college rules everywhere (Elections, Writing):** the two other places that seat a man after the vote (your canvass for a friend and a kinsman's run) now obey the same college rules as the poll: never two of one gens in a college of two, never a second consulship inside ten years. A kinsman the rules pass over is told he lost. The morning reception no longer opens at "the palace door" in the years before there was a palace, and the Hundred Men's women take their names from the same helper as every other woman.
+- **R377, Consultant 28's quick fixes (Elections, War, History, Great man, Month loop):** an election won under the emperors is read out as the Senate's vote (no tally of centuries after AD 14), and a Christian gives thanks to his own God; a suffect consulship needs two clear years after the praetorship and no office in hand; the town that shuts its gates in a civil war needs an army of yours on the march, and its towns belong to their own war (Praeneste for Sulla, Corfinium for Caesar, Cremona in 69, Aquileia later); "Your Veterans Want Land" waits for Marius' landless soldiers (103 BC on) and comes home three ways; a month of just government opens seven ways instead of one; the war news names provinces as their own year did (northern Italy after 42 BC, Baetica and Tarraconensis after 27 BC, Gaul after the conquest). Test: qa28.
 ## Consultant review 27 (Round 363)
 Childhood 7.4, Month loop 7.4, Elections 7.4, Senate 7.6, Courts 7.8, Family 8.0, Rivals 7.5, War 7.5, Money 7.6, Religion 7.6, History 7.0, Endgame 7.0, Presentation 8.0, Great man 7.6. War rose on battles told for their age; Presentation on sound, music and the annals. The bar was raised again: every Republican system must be dated (pacts, marches, priesthoods, motions, books, tax contracts), colleges must be real colleges (no two men of one gens, the ten-year rule), a historical beat must name the real commander, and a notice-only popup now counts as a defect.
 
@@ -504,3 +505,47 @@ Defects found (being fixed in Rounds 364–366 and after):
 - **Popups:** a rival's finished plan shown as "So be it." with no answer, 8 to 23 times a life.
 
 Next rounds proposed: the quaestor's father (keep the governor's books honestly, falsify them, or desert him with the war chest as Verres deserted Carbo); the returning officer who refuses to declare a seditious winner (Piso and Palicanus); Hortensia's speech of 42 BC against the tax on 1,400 women; the advocate's fee under the lex Cincia and Claudius' cap; Thrasea's empty seat; the Goths quartered on your estates after AD 400 (Paulinus of Pella). For the first hour, a guided first year with a patron who sets three goals, a quieter log with repeated actions folded and Senate votes hidden until he is a senator, and Mancinus' treaty with Tiberius Gracchus as his quaestor so the choice of 133 BC has roots. For presentation, hints laid out as cost, gain and risk with a small odds bar, a month digest card, and a ribbon of the cursus on the main screen.
+
+## Consultant review 28 (Round 375)
+
+Four careerist lives of 40 years: a nobilis from 140 BC, a new man from 63 BC, an AD 68 start and a Christian of AD 250. 1,787 events, no crashes.
+
+| Segment | Score (review 27) | Notes |
+|---|---|---|
+| Childhood | 7.4 (7.4) | The tiro arc remembers the past; nothing new surfaced. |
+| Month loop | 7.6 (7.4) | Salutatio and market day open 13 to 17 ways in 20; a friend's letters 7 to 8 times a life (21 to 33 before). "Govern Justly" was one sentence 168 to 257 times a life (fixed in R377). |
+| Elections | 7.5 (7.4) | 160 game-years: no two consuls of one gens, no consul again inside ten years. "Tally of the centuries" in AD 274 (fixed in R377). |
+| Senate | 7.6 (7.6) | Thrasea's empty seat never fired, even for a senator under Domitian. |
+| Courts | 7.9 (7.8) | The advocate's fee about four times a life, with Claudius' cap. |
+| Family | 8.1 (8.0) | Hortensia's speech, with your own wife on the list, carried through to the levy: the best scene of the run. |
+| Rivals | 7.5 (7.5) | Grudges remember their year; always delivered by a freedman at dusk. |
+| War | 7.7 (7.5) | News names the real commanders (Mancinus, his quaestor Ti. Gracchus); provincial statues down from 256 to 0. Abritus contradicts itself. |
+| Money | 7.6 (7.6) | Nothing new surfaced in play. |
+| Religion | 7.6 (7.6) | Certificates, the lapsed, Valerian's edict and Cyprian's death land on their dates. |
+| History | 7.2 (7.0) | Pollio's letter, Hortensia, named battles; against: Abritus, "Gallia Cisalpina" in AD 256 (fixed in R377), a Gallic war that runs ahead of its years. |
+| Endgame | 7.0 (7.0) | The Rubicon, the purple and decimation never came up in 160 bot-years. |
+| Presentation | 8.0 (8.0) | The cursus ribbon was not checked without a browser; the log is as flooded as before. |
+| Great man | 7.6 (7.6) | "Your Veterans Want Land" three times in one life, word for word, from 113 BC (fixed in R377). |
+
+What a 9 needs, in any segment: the new scenes reach an ordinary life, and no line contradicts an earlier one.
+
+Defects found (each checked in the code):
+- **Abritus (histwars.ts, contemporaries.ts):** you win the battle, and the same month Herennius Etruscus dies "by a Gothic arrow at Abritus"; eight months later Decius dies "in a Gothic ambush in the marshes at Abritus". A battle that goes against history should rewrite or postpone the deaths tied to it. Open.
+- **Civil war town (civilwar.ts):** a 16-year-old with no army is asked to storm Praeneste in AD 68. Fixed in R377.
+- **Suffect after praetor (imperial.ts):** praetor and suffect consul in the same year (AD 275). Fixed in R377.
+- **Election result (events.ts):** "tally of the centuries" in AD 274 and 286; "Give thanks to Jupiter" for a Christian. Fixed in R377.
+- **Govern Justly (military.ts):** one sentence up to 257 times a life. Fixed in R377 (seven openings); folding repeats in the log is still open.
+- **Province names (military.ts, histwars.ts):** "the Alamanni rise in Gallia Cisalpina" in AD 256. Fixed in R377 for the war news.
+- **Veterans' land (greatness.ts):** landless veterans before Marius, and identical text. Fixed in R377.
+- **Battle order (histwars.ts):** battles run in war order, not by year: the Sambre in 58 BC, Britain in 57, Vercingetorix in 55. Each battle needs a year floor. Open.
+- **Dated scenes starved (adulatio.ts, quaestorPater.ts):** both hooks return whenever any event is pending; Thrasea's seat and the quaestor's father never fired in 160 bot-years. Open: hold a dated scene for the next free month.
+
+Next rounds proposed:
+1. **Outcomes that bind (History, War):** a battle that goes against history rewrites the deaths and successions that follow from it (Jordanes, Getica 101–103; Zosimus 1.23).
+2. **Elections under the emperors (Elections, Senate):** Senate ballots, the emperor's commendati, and proper intervals between offices (Tacitus, Annals 1.15; Pliny, Letters 3.20, 4.25).
+3. **The governor's year (Month loop, Money):** twelve assize scenes from Cicero's Cilician letters (Att. 5.21, 6.1: Brutus' loan to Salamis at 48%).
+4. **A civilian's civil war, AD 69 (Endgame, Family):** Otho's praetorians at the banquet (Histories 1.80–82), Cremona sacked (3.33), the Capitol burning (3.71–72).
+5. **A scene scheduler (Senate, Great man, Endgame):** rare and dated scenes outrank routine ones, so Thrasea (Annals 14.12, 16.21–35), Verres deserting Carbo (Verr. 2.1.34–40) and the Rubicon reach an ordinary life.
+
+First hour: the tiro's patron runs a guided first year with three stated goals checked at its end; repeated action results fold into one line a month with a digest card; Senate votes and distant war news stay hidden until he is a senator, and the cursus ribbon shows his odds before he declares.
+

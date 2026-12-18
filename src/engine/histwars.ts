@@ -5,7 +5,7 @@
 import type { GameState, War } from './types';
 import { EVENTS, type EventDef } from './events';
 import { HIST_BY_ID, HIST_GENERALS, HIST_WARS, type HistChapter, type HistWarDef } from '../data/histwars';
-import { PROVINCES, isRomanIn } from '../data/world';
+import { PROVINCES, isRomanIn, provinceNameIn } from '../data/world';
 import { chance, clamp } from './rng';
 import { applyWorldDeltas, log, newId, player, shortName, stat, STAT_NAMES, yearsBetween } from './util';
 import { absMonth } from './courts';
@@ -48,7 +48,7 @@ function startHistWars(s: GameState): void {
     war.chapter = 0;
     war.startedYear = s.year;
     s.sflags[key] = String(s.year);
-    log(s, `WAR: ${def.title} begins in ${PROVINCES[def.province].name}.`, 'war');
+    log(s, `WAR: ${def.title} begins in ${provinceNameIn(def.province, s.year)}.`, 'war');
     s.pending.push({ eventId: 'hw_begins', ctx: { hw: def.id } });
   }
 }

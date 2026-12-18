@@ -13,6 +13,16 @@ const pct = (p: number) => `${Math.round(p * 100)}%`;
 const mySign = (s: GameState) => (s.sflags.cwSide === 'rebel' ? 1 : s.sflags.cwSide === 'loyalist' ? -1 : 0);
 const push = (s: GameState, d: number) => { s.flags.cwProgress = (s.flags.cwProgress ?? 0) + d * mySign(s); return `(War ${d >= 0 ? 'in your favour' : 'against you'} ${Math.abs(d)})`; };
 
+/** The towns that had to choose in each age's civil war: Sulla's (Praeneste, Norba), Caesar's (Corfinium, Ariminum),
+ *  the Perusine war, the year of the four emperors (Cremona, Narnia) and the wars of the third century (Aquileia). */
+export function cwTowns(year: number): string[] {
+  if (year < -70) return ['Praeneste', 'Norba', 'Capua', 'Volaterrae', 'Aesernia'];
+  if (year < -45) return ['Ariminum', 'Corfinium', 'Brundisium', 'Arretium', 'Auximum', 'Iguvium'];
+  if (year < 0) return ['Perusia', 'Sentinum', 'Nursia', 'Mutina'];
+  if (year < 100) return ['Cremona', 'Placentia', 'Ticinum', 'Narnia', 'Interamna'];
+  return ['Aquileia', 'Ravenna', 'Verona', 'Mediolanum', 'Cremona'];
+}
+
 export function civilWarMonthly(s: GameState): void {
   // a bid for the purple has its own scenes (engine/purple.ts): no war-progress events beside them
   if (s.era !== 'civil_war' || s.sflags.purple || s.pending.some((e) => e.eventId.startsWith('cw_'))) return;
@@ -27,7 +37,9 @@ export function civilWarMonthly(s: GameState): void {
     if (staff.length && losing && chance(s, 0.5)) s.pending.push({ eventId: 'cw_legate_wavers', ctx: { pid: pick(s, staff).id } });
     else s.pending.push({ eventId: 'cw_defector', ctx: {} });
   } else if (chance(s, 0.05)) {
-    s.pending.push({ eventId: 'cw_town', ctx: { town: pick(s, ['Ariminum', 'Corfinium', 'Capua', 'Arretium', 'Brundisium', 'Praeneste', 'Perusia']) } });
+    // a town on your line of march needs an army of yours on the march (consultant review 28)
+    const town = pick(s, cwTowns(s.year));
+    if (s.player.command) s.pending.push({ eventId: 'cw_town', ctx: { town } });
   }
 }
 
@@ -68,7 +80,7 @@ const CW_EVENTS: Record<string, EventDef> = {
   cw_town: {
     id: 'cw_town', image: '🏰', title: (_s, c) => `${c.town} Shuts Its Gates`,
     text: (_s, c) => `The council of ${c.town} has closed its gates against both armies and says it will wait to see who wins. It sits on your line of march.`,
-    valid: (s) => s.era === 'civil_war',
+    valid: (s) => s.era === 'civil_war' && !!s.player.command,
     options: [
       { label: 'Storm it as a warning to others.', hint: (s) => `Martial check ${pct(fx.checkChance(s, 'martial', 7))}: the town falls and others open their gates (war +8, popularity −3); otherwise the assault fails (war −5)`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'martial', 7)) ? fx.join('The town falls; others open their gates in a hurry.', fx.popularity(s, -3), push(s, 8)) : fx.join('The assault fails under the walls.', push(s, -5))) },
       { label: 'Offer the town your protection.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 7))}: the gates open and the town feeds your men (dignitas +5, war +5); otherwise they keep the gates shut`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 7)) ? fx.join('The gates open, and the town feeds your men.', fx.dignitas(s, 5), push(s, 5)) : 'They thank you politely and keep the gates shut.') },

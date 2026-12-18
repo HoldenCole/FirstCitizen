@@ -198,7 +198,9 @@ export function imperialMonthly(s: GameState): void {
     }
   }
   // a suffect consulship as a gift
-  if (pc.senator && hasHeld(pc, 'praetor') && !hasHeld(pc, 'consul') && age(s, pc) >= 33 && pr.opinion >= 30 && chance(s, 0.015)) s.pending.push({ eventId: 'suffect_offer', ctx: {} });
+  // (two clear years after the praetorship, and not while he holds another office: never praetor and consul in one year)
+  const prYear = pc.offices.filter((o) => o.office === 'praetor').map((o) => o.year).pop();
+  if (pc.senator && hasHeld(pc, 'praetor') && prYear !== undefined && s.year - prYear >= 2 && !pc.currentOffice && !hasHeld(pc, 'consul') && age(s, pc) >= 33 && pr.opinion >= 30 && chance(s, 0.015)) s.pending.push({ eventId: 'suffect_offer', ctx: {} });
 }
 
 // ————————————————— Events —————————————————
