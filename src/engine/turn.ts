@@ -132,7 +132,7 @@ import { wallsMonthly } from './walls';
 import { rivalLettersMonthly } from './rivalLetters';
 import { feriaeMonthly } from './feriae';
 import { octoberHorseMonthly } from './octoberHorse';
-import { consulship } from './fasti';
+import { annalYearly, consulship } from './fasti';
 import { epitaphMonthly } from './epitaph';
 import { imaginesMonthly } from './imagines';
 import { fortuneYearly, loanInterest, loansMonthly, styleName } from './fortune';
@@ -543,6 +543,7 @@ function newYear(s: GameState): void {
   // Commands that expire
   if (s.player.command && s.year > s.player.command.untilYear && !(s.era === 'civil_war' && s.sflags.cwRebel === s.playerId)) endCommand(s);
   provincesYearly(s);
+  annalYearly(s); // the year just ended, under its own consuls
   inaugurate(s);
   const nowOffice = player(s).currentOffice;
   if (wasOffice === 'praetor' || wasOffice === 'consul') {
