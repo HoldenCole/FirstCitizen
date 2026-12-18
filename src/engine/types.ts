@@ -403,6 +403,7 @@ export interface Trial {
   edge?: number; // what the witnesses and the speech have won or lost so far (courts.ts trialChance)
   advocate?: string; // the advocate retained for the speech, by name
   advocateOratory?: number; // his oratory, which speaks in place of yours
+  wife?: number; // 1 once your wife has had her chance to plead for you (wifeArc.ts)
 }
 
 export type RivalPlan = 'consulship' | 'prosecution' | 'marriage' | 'coalition';

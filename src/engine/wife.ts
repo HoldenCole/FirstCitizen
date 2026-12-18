@@ -17,7 +17,7 @@ const birthHouse = (s: GameState, w: Person) => Object.values(s.families).find((
 const counselOdds = (w: Person) => Math.min(0.9, 0.35 + stat(w, 'intrigue') * 0.05);
 const mediateOdds = (s: GameState) => fx.checkChance(s, 'stewardship', 8);
 const suitOdds = (s: GameState) => fx.checkChance(s, 'oratory', 9);
-const dowrySum = (s: GameState) => Math.round(Math.max(5_000, s.player.money * 0.06) / 500) * 500;
+export const dowrySum = (s: GameState) => Math.round(Math.max(5_000, s.player.money * 0.06) / 500) * 500;
 
 export function wifeMonthly(s: GameState): void {
   const w = wifeOf(s);
