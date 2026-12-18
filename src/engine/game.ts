@@ -133,6 +133,7 @@ import './ingratus';
 import './laudReturn';
 import './operae';
 import './tribules';
+import './library';
 import './embassy';
 import './friendRace';
 import './civilwar';

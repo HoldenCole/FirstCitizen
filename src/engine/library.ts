@@ -1,0 +1,66 @@
+// The library. A cultivated Roman collected books (rolls) all his life: Cicero begged Atticus for Greek books and
+// kept libraries at several villas; Lucullus opened his to every Greek scholar; Sulla carried Aristotle's own library
+// out of Athens in 86 BC. Asinius Pollio founded Rome's first public library in 39 BC, and a great man could
+// leave his books to his town, as the younger Pliny did to Comum (Pliny, Letters 1.8).
+import type { GameState } from './types';
+import { EVENTS, type EventDef } from './events';
+import { chance, pick } from './rng';
+import * as fx from './effects';
+import { age, player } from './util';
+
+const LOTS = [
+  { name: 'a Greek grammarian\'s working library: Homer with the scholia, Hesiod, the lyric poets', vols: 300, cost: 3000 },
+  { name: 'the Latin books of a dead senator: Ennius, Cato\'s Origins, the annalists, the speeches of the Gracchi', vols: 250, cost: 2500 },
+  { name: 'philosophy from Athens: Plato complete, the Stoics, and Epicurus in a fine Alexandrian hand', vols: 400, cost: 5000 },
+  { name: 'histories: Herodotus, Thucydides, Polybius, and Fabius Pictor in Greek', vols: 350, cost: 4000 },
+  { name: 'the library of a ruined eastern prince, shipped in cedar chests', vols: 900, cost: 12000 },
+];
+export const vols = (s: GameState) => s.flags.libraryVols ?? 0;
+const TIERS = [500, 1500, 3000];
+/** Add rolls; a stat point each time the collection crosses a tier. */
+function add(s: GameState, n: number): string {
+  const before = vols(s); s.flags.libraryVols = before + n;
+  const crossed = TIERS.filter((t) => before < t && vols(s) >= t).length;
+  return fx.join(`your library now holds ${vols(s).toLocaleString()} rolls`, crossed ? fx.improve(s, 'learning', crossed) : '');
+}
+const haggle = (s: GameState) => fx.checkChance(s, 'stewardship', 6);
+
+export function libraryMonthly(s: GameState): void {
+  const pc = player(s);
+  if (s.gameOver || s.pending.length || pc.exiled || age(s, pc) < 25) return;
+  if (age(s, pc) >= 60 && vols(s) >= 800 && !s.flags.libraryGiven && !s.flags.libraryAsked && chance(s, 0.02)) { s.flags.libraryAsked = 1; s.pending.push({ eventId: 'library_bequest', ctx: {} }); return; }
+  if (s.flags.libraryAt !== undefined && s.stats.monthsPlayed - s.flags.libraryAt < 30) return;
+  if (!chance(s, 0.025)) return;
+  s.flags.libraryAt = s.stats.monthsPlayed;
+  const lot = pick(s, LOTS);
+  s.pending.push({ eventId: 'library_offer', ctx: { ...lot } });
+}
+
+const EV: Record<string, EventDef> = {
+  library_offer: {
+    id: 'library_offer', image: '📚', title: () => 'A bookseller at the door',
+    text: (s, c) => `A dealer from the Argiletum, where the booksellers have their stalls, has ${String(c.name)}: ${Number(c.vols)} rolls, asking ${Number(c.cost).toLocaleString()} denarii. ${vols(s) ? `Your library holds ${vols(s).toLocaleString()} rolls.` : 'You have no library worth the name.'} Every 500, 1,500 and 3,000 rolls make a man more learned.`,
+    options: [
+      { label: 'Buy them all.', hint: (_s, c) => `−${Number(c.cost).toLocaleString()} denarii; +${Number(c.vols)} rolls`,
+        blocked: (s, c) => (s.player.money < Number(c.cost) ? `You need ${Number(c.cost).toLocaleString()} denarii` : null),
+        effect: (s, c) => fx.join('Your Greek librarian unpacks them and starts on the labels', fx.money(s, -Number(c.cost)), add(s, Number(c.vols))) },
+      { label: 'Haggle him down to half.', hint: (s, c) => `Stewardship check ${Math.round(haggle(s) * 100)}%: −${Math.round(Number(c.cost) / 2).toLocaleString()} denarii for the lot; otherwise he packs up and goes`,
+        blocked: (s, c) => (s.player.money < Math.round(Number(c.cost) / 2) ? `You need ${Math.round(Number(c.cost) / 2).toLocaleString()} denarii` : null),
+        effect: (s, c) => (chance(s, haggle(s)) ? fx.join('He sighs, and takes the money', fx.money(s, -Math.round(Number(c.cost) / 2)), add(s, Number(c.vols))) : 'He says a man who haggles over Plato does not deserve him, and takes his chests elsewhere') },
+      { label: 'Send him away.', hint: () => 'Nothing', effect: () => 'He tries your neighbour' },
+    ],
+  },
+  library_bequest: {
+    id: 'library_bequest', image: '🏛️', title: () => 'What becomes of the books',
+    valid: (s) => vols(s) >= 800 && !s.flags.libraryGiven,
+    text: (s) => `You are old, and your library holds ${vols(s).toLocaleString()} rolls, gathered over a lifetime. ${s.year >= -39 ? 'Since Asinius Pollio opened the first public library in the Atrium Libertatis, great men have given their books to the people.' : 'Rome has no public library yet; a man who gave his books to the people would be the first.'} Or they can stay in the house, for your son.`,
+    options: [
+      { label: 'Give them to the people, with a hall to read them in.', hint: (s) => `−5,000 denarii for the hall; dignitas +${s.year >= -39 ? 4 : 7}; popularity +3; your heir: dignitas +4; the books leave the house`,
+        blocked: (s) => (s.player.money < 5000 ? 'You need 5,000 denarii for the hall' : null),
+        effect: (s) => { s.flags.libraryGiven = 1; s.flags.libraryVols = 0; s.flags.memoirHeirDig = (s.flags.memoirHeirDig ?? 0) + 4;
+          return fx.join('Your bust is set up among the poets in the new reading-room', fx.money(s, -5000), fx.dignitas(s, s.year >= -39 ? 4 : 7), fx.popularity(s, 3), 'your heir: dignitas +4 when he inherits'); } },
+      { label: 'Keep them for your son.', hint: () => 'The library passes to your heir with the house', effect: () => 'The books stay where they are, and your son will have them' },
+    ],
+  },
+};
+Object.assign(EVENTS, EV);
