@@ -13,6 +13,7 @@ import './greatness';
 import './courtiers';
 import './rivalDeals';
 import './salutatio';
+import './electionEve';
 import './civilwar';
 import './histwars';
 import './soldier';

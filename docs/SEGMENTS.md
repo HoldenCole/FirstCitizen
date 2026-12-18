@@ -12,7 +12,7 @@ How the cycle works:
 |---|---|---|---|---|
 | 1 | Childhood and youth | 6.0 | 6.0 | |
 | 2 | Month loop and actions | 5.5 | 5.8 | R54: the morning salutatio, named clients who come again |
-| 3 | Elections and campaigning | 5.5 | 5.5 | |
+| 3 | Elections and campaigning | 5.5 | 5.8 | R55: the night before the vote, with the odds of each last move |
 | 4 | Senate, laws and politics | 6.5 | 6.5 | |
 | 5 | Courts and trials | 3.8 | 5.5 | R45: trials in three scenes, informers, advocates |
 | 6 | Family and dynasty | 4.8 | 5.4 | R51: disinheritance and contested wills, legacies, the funeral as a choice, bought adoption |

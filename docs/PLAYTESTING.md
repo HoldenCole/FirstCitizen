@@ -1668,3 +1668,13 @@ Every grant or refusal becomes a named acquaintance. He comes back years later t
 The Princeps has his court instead. Wards, soldiers and exiles have no atrium.
 
 **Checks:** tests/salutatio.test.ts, plus the acquaintance tests: 4/4.
+
+## Round 55: the night before the vote
+
+The consultant asked for a "why are my odds X" panel. The candidacy card already shows every part of your strength, so instead elections get a climax (engine/electionEve.ts). The month before the comitia, a candidate in Rome has one last night. Every option shows the win chance it would give, measured by the real odds model and then undone:
+- sleep
+- send the divisores into the tribes (−20k, bribery exposure +12)
+- walk the Campus at dawn with every client (needs 20; canvassing +6)
+- spread a story about your named rival (his campaign −4; 30% it is traced to you, dignitas −6)
+
+**Checks:** tests/electionEve.test.ts.
