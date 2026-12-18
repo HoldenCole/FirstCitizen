@@ -126,6 +126,7 @@ import './tutorWill';
 import './haruspices';
 import './proscriptionSale';
 import './damnatio';
+import './antoninePlague';
 import './imagines';
 import './embassy';
 import './friendRace';
