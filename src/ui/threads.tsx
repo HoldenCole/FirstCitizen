@@ -7,30 +7,32 @@ import { hasSecretary, sec, loyal as secLoyal } from '../engine/secretary';
 import { god as templeGod } from '../engine/templeVow';
 import { aemulus } from '../engine/aemulus';
 import { shortName, yearLabel } from '../engine/util';
+import { store, type Tab } from './store';
+import { Who } from './character';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 
 /** The open threads of your life: whom you are bound to, what you owe, what is coming. Read-only: built from engine state. */
 export function Threads({ s }: { s: GameState }) {
   const now = s.stats.monthsPlayed;
-  const items: { text: string; cls?: string; tip?: string }[] = [];
+  const items: { text: string; cls?: string; tip?: string; go?: Tab; pid?: string }[] = [];
   const t = s.player.trial;
-  if (t) items.push({ text: `A trial in ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][t.month]} ${yearLabel(t.year)}: you are the ${t.playerRole}.`, cls: 'bad' });
+  if (t) items.push({go: 'career',  text: `A trial in ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][t.month]} ${yearLabel(t.year)}: you are the ${t.playerRole}.`, cls: 'bad' });
   if (s.flags.vowDebt) {
     const left = (s.flags.vowDueAt ?? 0) >= 1e9 ? 0 : Math.max(0, (s.flags.vowDueAt ?? now) - now);
-    items.push({ text: `You owe ${s.flags.vowDebt.toLocaleString()} denarii to ${s.sflags.vowGod ?? 'the god'}${left ? `, due in ${left} month${left === 1 ? '' : 's'}` : ', due now'}.`, cls: 'bad', tip: 'Voti reus: the god kept his side. A broken vow brings a sign to your house.' });
+    items.push({go: 'gods',  text: `You owe ${s.flags.vowDebt.toLocaleString()} denarii to ${s.sflags.vowGod ?? 'the god'}${left ? `, due in ${left} month${left === 1 ? '' : 's'}` : ', due now'}.`, cls: 'bad', tip: 'Voti reus: the god kept his side. A broken vow brings a sign to your house.' });
   }
   const pl = pledgeOf(s);
-  if (pl && s.people[pl.pid]) items.push({ text: `You promised ${shortName(s.people[pl.pid])} your vote ${pl.stance === 'for' ? 'for' : 'against'} "${s.senate.motion!.title}". It is cast that way unless you vote otherwise; voting otherwise or abstaining breaks faith.`, cls: 'bad' });
-  if (s.flags.prodigyAt !== undefined) items.push({ text: 'You have offended the gods. The household waits for a sign.', cls: 'bad' });
-  if (s.sflags.captatioOf) items.push({ text: `Hunting the legacy of ${s.sflags.captatioOf}: your chance ${pct(s.flags.captatioOdds ?? 0)}${s.sflags.captatioRival ? ', against a rival house' : ''}.`, tip: 'Court the Old Man (Actions) each month to raise it.' });
-  if (s.sflags.hostage) items.push({ text: `${s.sflags.hostage}, a chief’s son, is growing up ${s.sflags.hostageWay === 'son' ? 'in your house as a son' : 'under guard'}; he goes home about ${yearLabel(s.flags.hostageDue ?? s.year)}, ${pct(hostageLoyalty(s))} likely a friend of Rome.` });
-  if (isAmicus(s)) items.push({ text: `You are a friend of Caesar. Informers watch a friend who has cooled: up to ${pct(delatorChance(s))} a month at his present favour.`, tip: 'Keep his favour at the salutation and at dinner. If it falls below −10 he renounces your friendship.' });
+  if (pl && s.people[pl.pid]) items.push({go: 'senate',  text: `You promised ${shortName(s.people[pl.pid])} your vote ${pl.stance === 'for' ? 'for' : 'against'} "${s.senate.motion!.title}". It is cast that way unless you vote otherwise; voting otherwise or abstaining breaks faith.`, cls: 'bad' });
+  if (s.flags.prodigyAt !== undefined) items.push({go: 'gods',  text: 'You have offended the gods. The household waits for a sign.', cls: 'bad' });
+  if (s.sflags.captatioOf) items.push({go: 'actions',  text: `Hunting the legacy of ${s.sflags.captatioOf}: your chance ${pct(s.flags.captatioOdds ?? 0)}${s.sflags.captatioRival ? ', against a rival house' : ''}.`, tip: 'Court the Old Man (Actions) each month to raise it.' });
+  if (s.sflags.hostage) items.push({go: 'family',  text: `${s.sflags.hostage}, a chief’s son, is growing up ${s.sflags.hostageWay === 'son' ? 'in your house as a son' : 'under guard'}; he goes home about ${yearLabel(s.flags.hostageDue ?? s.year)}, ${pct(hostageLoyalty(s))} likely a friend of Rome.` });
+  if (isAmicus(s)) items.push({pid: s.sflags.amicusOf,  text: `You are a friend of Caesar. Informers watch a friend who has cooled: up to ${pct(delatorChance(s))} a month at his present favour.`, tip: 'Keep his favour at the salutation and at dinner. If it falls below −10 he renounces your friendship.' });
   if (hasSecretary(s)) items.push({ text: `${sec(s)}, your ${s.flags.secFreed === 1 ? 'freedman' : 'slave'} secretary, writes your letters: loyalty ${Math.round(secLoyal(s))}%.`, tip: 'His loyalty decides whether an enemy can buy your letters, and whether he publishes them after your death (only if freed).' });
-  if (s.sflags.templeGod) items.push({ text: `Your temple of ${templeGod(s)} is being built (${(s.flags.templeAt ?? 0) > s.stats.monthsPlayed ? 'the work has stopped' : ['', 'the site bought', 'the contract let', 'the walls rising'][s.flags.templeStage ?? 1] ?? 'nearly done'}).` });
+  if (s.sflags.templeGod) items.push({go: 'actions',  text: `Your temple of ${templeGod(s)} is being built (${(s.flags.templeAt ?? 0) > s.stats.monthsPlayed ? 'the work has stopped' : ['', 'the site bought', 'the contract let', 'the walls rising'][s.flags.templeStage ?? 1] ?? 'nearly done'}).` });
   if (s.flags.oathLoanBack !== undefined) items.push({ text: `A boyhood friend owes you ${(s.flags.oathLoanSum ?? 0).toLocaleString()} denarii, due next January.`, cls: 'good' });
   const r = aemulus(s);
-  if (r) items.push({ text: `Rome measures you against ${shortName(r)}${s.flags.aemulusSworn === 1 ? ', your sworn friend' : ''}.` });
+  if (r) items.push({pid: r.id,  text: `Rome measures you against ${shortName(r)}${s.flags.aemulusSworn === 1 ? ', your sworn friend' : ''}.` });
   const bonds = (s.player.bonds ?? []).filter((b) => s.people[b.pid]);
   const live = bonds.filter((b) => b.broken === undefined && s.people[b.pid].alive);
   const broken = bonds.filter((b) => b.broken !== undefined);
@@ -38,7 +40,7 @@ export function Threads({ s }: { s: GameState }) {
   return (
     <div class="card">
       <h3>Threads <span class="latin small">officia</span></h3>
-      {items.map((x, i) => <div key={i} class={`small ${x.cls ?? ''}`} data-tip={x.tip}>{x.text}</div>)}
+      {items.map((x, i) => <div key={i} class={`small ${x.cls ?? ''}${x.go || x.pid ? ' thread-link' : ''}`} data-tip={x.tip} onClick={x.pid ? () => store.showPerson(x.pid!) : x.go ? () => store.setTab(x.go!) : undefined}>{x.text}</div>)}
       {(['amicitia', 'fides', 'gratia', 'beneficium'] as const).map((k) => {
         const of = live.filter((b) => b.kind === k);
         if (!of.length) return null;
@@ -51,11 +53,11 @@ export function Threads({ s }: { s: GameState }) {
         }[k];
         return (
           <div key={k} class="small" style={{ marginTop: 4 }} data-tip={tip}>
-            <b>{head}:</b> {of.map((b) => `${shortName(s.people[b.pid])}${k === 'gratia' && s.stats.monthsPlayed - b.since >= RIPE ? ' (may call it in)' : ''}`).join(', ')}
+            <b>{head}:</b> {of.map((b, i) => <span key={b.pid + i}>{i ? ', ' : ''}<Who s={s} p={s.people[b.pid]} />{k === 'gratia' && s.stats.monthsPlayed - b.since >= RIPE ? ' (may call it in)' : ''}</span>)}
           </div>
         );
       })}
-      {broken.length ? <div class="small bad">Faith broken with: {broken.map((b) => shortName(s.people[b.pid])).join(', ')}</div> : null}
+      {broken.length ? <div class="small bad">Faith broken with: {broken.map((b, i) => <span key={b.pid + i}>{i ? ', ' : ''}<Who s={s} p={s.people[b.pid]} /></span>)}</div> : null}
     </div>
   );
 }
