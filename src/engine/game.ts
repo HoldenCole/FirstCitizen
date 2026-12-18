@@ -15,6 +15,7 @@ import './rivalDeals';
 import './salutatio';
 import './electionEve';
 import './convivium';
+import './elder';
 import './civilwar';
 import './histwars';
 import './soldier';

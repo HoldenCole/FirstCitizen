@@ -1687,3 +1687,11 @@ The consultant's third mark. Host a Banquet was "a menu string plus influence". 
 - keep the cups full and listen (odds from your intrigue: a secret slips that sets a rival's plan back 35%, or influence +6)
 
 **Checks:** tests/convivium.test.ts.
+
+## Round 57: the old consular
+
+Endgame for a man who is not Princeps (engine/elder.ts). After 50, with the praetorship or more, in Rome, a few times a year:
+- **A pupil.** A noble youth of 16–19 asks to attach himself to you and learn the Forum (the tirocinium fori; Cicero and Scaevola). If you take him on, he is your man for life (opinion +40, his house +10). Once he sits in the Senate he helps you at elections: "Your pupils in the Senate", +1 each, up to 3.
+- **An arbiter.** Two great houses bring you a quarrel: a boundary, a dowry, water rights, an inheritance. Find for one (+12 / −10), or craft a settlement (odds from your oratory and learning: both +6 and dignitas +3, or both −4).
+
+**Checks:** tests/elder.test.ts.
