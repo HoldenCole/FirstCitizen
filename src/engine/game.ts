@@ -125,6 +125,7 @@ import './maidenSpeech';
 import './tutorWill';
 import './haruspices';
 import './proscriptionSale';
+import './damnatio';
 import './imagines';
 import './embassy';
 import './friendRace';
