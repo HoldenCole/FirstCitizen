@@ -31,3 +31,19 @@ it('when the rival dies, Rome speaks of you alone', () => {
   expect(s.sflags.aemulus).toBeUndefined();
   expect(s.flags.aemulusGone).toBe(s.year);
 });
+
+it('the rival’s death is a scene: staying away costs a sworn friend more', async () => {
+  const { resolveEvent: res } = await import('../src/engine/events');
+  const s = createNewGame({ praenomen: 'Gaius', nomen: 'Julius', background: 'patrician', seed: 28, scenario: 'social' });
+  s.pending = [];
+  const pc = s.people[s.playerId];
+  pc.dignitas = AEMULUS_FAME;
+  aemulusMonthly(s);
+  s.flags.aemulusSworn = 1;
+  aemulus(s)!.alive = false;
+  aemulusMonthly(s);
+  expect(s.pending[0]?.eventId).toBe('aemulus_dies');
+  const d = pc.dignitas;
+  res(s, 2);
+  expect(pc.dignitas).toBe(d - 6);
+});

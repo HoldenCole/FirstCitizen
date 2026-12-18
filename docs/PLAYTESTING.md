@@ -2252,3 +2252,11 @@ The father's rival, his legacy hunt and the oath flag also reset, so the heir sw
 - **The vote** appears in the election breakdown under its own name.
 - **Cost check:** the bonds are read before `projectRace`, so the race is only projected when you have a sworn friend.
 - The hook joins the rotating story hooks.
+
+## Round 103: the rival's funeral (Great man)
+Your aemulus's death is now a scene (*aemulus_dies*), not a log line.
+- **Give the oration:** oratory check. Success: dignitas +6 and his house +20. If it rings false: dignitas −2 and his house +10.
+- **Stand silent among the mourners:** his house +10, dignitas +1.
+- **Stay away and drink to it:** popularity +2, his house −25, dignitas −3 (or −6 if he was your sworn friend).
+
+A new rival clears the old sworn flag, so friendship with one rival no longer carries over to the next. (Leaving Rome is not death: that path still just logs.)
