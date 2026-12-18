@@ -820,7 +820,11 @@ function enactDecree(s: GameState, m: Motion): void {
         g.dignitas += 60;
         s.families[g.familyId].prestige += 4;
         if (g.id === s.playerId) {
-          s.pending.push({ eventId: 'triumph', ctx: {} });
+          // the vote is won, but one tribune can still stand in the way (engine/triumph.ts stages both scenes)
+          delete s.flags.triumphWaitUntil;
+          const tribunes = (s.magistrates.tribune_plebs ?? []).map((id) => s.people[id]).filter((p) => p?.alive && p.familyId !== s.playerFamilyId && p.opinion < 10);
+          const t = tribunes.length && chance(s, 0.35) ? pick(s, tribunes) : undefined;
+          s.pending.push(t ? { eventId: 'triumph_veto', ctx: { tid: t.id } } : { eventId: 'triumph', ctx: { verse: Math.floor(rand(s) * 5) } });
         } else log(s, `${shortName(g)} rides in triumph through the streets of Rome.`, 'politics');
       }
       break;

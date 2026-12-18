@@ -1,0 +1,71 @@
+// The triumph in three scenes. First the pomerium: a general who wants a triumph keeps his imperium and so must
+// wait outside the sacred boundary until the Senate votes, which bars him from canvassing in the city (Caesar in
+// 60 BC gave up his triumph to stand for the consulship). Then the vote, which one tribune could veto. Then the day:
+// the captive king led before the chariot and, by custom, strangled in the Tullianum when the procession reached
+// the Capitol; the soldiers' licensed mockery of their general; the slave with the crown.
+import type { GameState, Person } from './types';
+import { EVENTS, type EventDef } from './events';
+import { pick } from './rng';
+import { addOpinion, player, shortName, yearLabel } from './util';
+import { addBond, bonds } from './bonds';
+import * as fx from './effects';
+
+export const WAIT = 6;
+export const TRIBUNE_PRICE = 20_000;
+export const waitingForTriumph = (s: GameState) => (s.flags.triumphWaitUntil ?? -1) > s.stats.monthsPlayed;
+
+/** A senator bound to you who could lean on the tribune. */
+const patronOf = (s: GameState): Person | undefined => bonds(s).filter((b) => (b.kind === 'amicitia' || b.kind === 'beneficium') && b.broken === undefined && s.people[b.pid]?.alive && s.people[b.pid].senator)
+  .map((b) => s.people[b.pid]).sort((a, b) => b.dignitas - a.dignitas)[0];
+
+export function triumphMonthly(s: GameState): void {
+  // a triumph put off until the hostile tribune's year ended
+  if (s.flags.triumphDelayed !== undefined && s.month === 0 && s.year > s.flags.triumphDelayed && !s.gameOver) {
+    delete s.flags.triumphDelayed;
+    s.pending.push({ eventId: 'triumph', ctx: { verse: pick(s, VERSES.map((_, i) => i)) } });
+  }
+}
+
+const VERSES = [
+  'Citizens, lock up your wives: we bring you home the bald adulterer!',
+  'He spent the province\'s gold on women, and borrowed more to spend on us!',
+  'Our general sleeps in a tent, and lies awake counting the spoils!',
+  'He beat the barbarians; now let him beat his creditors!',
+  'Give him the laurel: it hides where his hair used to be!',
+];
+
+function triumphed(s: GameState): string {
+  s.player.triumphs++;
+  s.families[s.playerFamilyId].prestige += 8;
+  s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(player(s))} celebrated a triumph.`);
+  if (!s.player.achievements.includes('triumph')) s.player.achievements.push('triumph');
+  return fx.join(fx.popularity(s, 20), fx.dignitas(s, 40), fx.stress(s, -20));
+}
+
+const EV: Record<string, EventDef> = {
+  triumph_veto: {
+    id: 'triumph_veto', image: '✋', title: () => 'A Tribune Says No',
+    text: (s, c) => { const t = s.people[String(c.tid)]; return `The Senate voted your triumph, but the law that lets you keep your command inside the city on the day must pass the people, and ${t ? shortName(t) : 'a tribune'} has said he will veto it. Your legions are camped on the Campus Martius, waiting to march. They are not patient men.`; },
+    valid: (s, c) => !!s.people[String(c.tid)]?.alive,
+    options: [
+      { label: 'Pay him to withdraw his veto.', hint: () => `−${TRIBUNE_PRICE.toLocaleString()} denarii; the triumph goes ahead`, blocked: (s) => (s.player.money < TRIBUNE_PRICE ? 'Not enough money' : null),
+        effect: (s, c) => { const t = s.people[String(c.tid)]; addOpinion(t, 10, 'you paid him'); s.pending.push({ eventId: 'triumph', ctx: { verse: pick(s, VERSES.map((_, i) => i)) } }); return fx.join(fx.money(s, -TRIBUNE_PRICE), `${shortName(t)} discovers that he was misinformed about the law.`); } },
+      { label: 'Ask a friend in the Senate to lean on him.', hidden: (s) => !patronOf(s), blocked: (s) => (patronOf(s) ? null : 'No senator bound to you'),
+        hint: (s) => { const p = patronOf(s); return p ? `${shortName(p)} talks to him; you owe ${shortName(p)} for it (gratia); the triumph goes ahead` : ''; },
+        effect: (s, c) => { const p = patronOf(s)!; const t = s.people[String(c.tid)]; addBond(s, 'gratia', p.id, 'he cleared the way for your triumph'); s.pending.push({ eventId: 'triumph', ctx: { verse: pick(s, VERSES.map((_, i) => i)) } }); return `${shortName(p)} has a quiet word with ${shortName(t)} about his own career. The veto is withdrawn. You owe ${shortName(p)} (gratia).`; } },
+      { label: 'Wait until his year ends.', hint: () => 'The triumph next January; popularity −3 (the camp grows restless)', effect: (s) => { s.flags.triumphDelayed = s.year; return fx.join('You wait in a villa outside the walls through the winter, receiving visitors at the gate.', fx.popularity(s, -3)); } },
+      { label: 'March your veterans into the Campus to vote it through.', hint: () => 'The triumph goes ahead; popularity +5, Optimates −8, the tribune −20',
+        effect: (s, c) => { const t = s.people[String(c.tid)]; addOpinion(t, -20, 'your soldiers voted him down'); s.pending.push({ eventId: 'triumph', ctx: { verse: pick(s, VERSES.map((_, i) => i)) } }); return fx.join('Ten thousand men on leave fill the voting pens. The tribune does not dare to speak.', fx.popularity(s, 5), fx.standing(s, 'optimates', -8)); } },
+    ],
+  },
+  triumph: {
+    id: 'triumph', image: '🏆', title: () => 'TRIUMPH',
+    text: (_s, c) => `You ride through the city in a four-horse chariot, face painted red like Jupiter's, crowned with laurel. Before you march the spoils, painted pictures of your battles, and the captives in chains, with their king at their head. Behind you the legions sing the verses a triumph allows them: "${VERSES[Number(c.verse) || 0]}" A slave holds the golden crown above your head and whispers: "Remember you are mortal."\n\nAt the foot of the Capitol the procession halts. By custom, the captive king is now led aside to the prison below, and strangled, before you climb to sacrifice to Jupiter.`,
+    options: [
+      { label: 'Let custom take its course.', hint: () => 'Triumph (dignitas +40, popularity +20); Optimates +2', effect: (s) => fx.join('The executioner comes up the steps and nods. You climb to the temple.', triumphed(s), fx.standing(s, 'optimates', 2)) },
+      { label: 'Spare the king, and let him live in comfort at Alba.', hint: () => 'Triumph; dignitas +5 more for clemency; popularity −2 (the crowd wanted blood)', effect: (s) => fx.join('Like Aemilius Paullus with Perseus, you send him to live out his days in a house at Alba.', triumphed(s), fx.dignitas(s, 5), fx.popularity(s, -2)) },
+      { label: 'Send him home as a client king, bound to you.', hint: () => 'Triumph; influence +5; Optimates −3 (an enemy of Rome set free)', effect: (s) => fx.join('He swears by his own gods and by yours to be the friend of the Roman people, and of you.', triumphed(s), fx.influence(s, 5), fx.standing(s, 'optimates', -3)) },
+    ],
+  },
+};
+Object.assign(EVENTS, EV);

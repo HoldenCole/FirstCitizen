@@ -1,3 +1,4 @@
+import { eligibility } from './elections';
 import { scenarioOf } from '../data/scenarios';
 import type { GameState, Person, StatKey } from './types';
 import { OFFICES } from '../data/offices';
@@ -230,22 +231,13 @@ export const EVENTS: Record<string, EventDef> = {
     id: 'triumph_request', image: '🏆', title: () => 'Petition for a Triumph',
     text: () => 'Your war is won. Outside the sacred boundary of the city, with your legions camped on the Campus Martius, you may petition the Senate for the highest honour Rome can give: a triumph.',
     options: [
-      { label: 'Petition the Senate.', effect: (s) => { s.flags.triumphPetition = 1; s.sflags.triumphPetitionId = s.playerId; return 'Your petition will come before the Senate.'; } },
+      { label: 'Petition the Senate, and wait outside the walls.', hint: () => 'You keep your command and wait beyond the sacred boundary until the vote: you cannot stand for office meanwhile (up to 6 months)',
+        effect: (s) => { s.flags.triumphPetition = 1; s.sflags.triumphPetitionId = s.playerId; s.flags.triumphWaitUntil = s.stats.monthsPlayed + 6; return 'Your petition will come before the Senate. You take a villa outside the walls and receive your friends at the gate.'; } },
+      { label: 'Cross the boundary and stand for the consulship.', hint: () => 'You give up the triumph to canvass (as Caesar did); dignitas +6, Populares +3',
+        blocked: (s) => (eligibility(s, player(s), 'consul').ok ? null : 'You could not stand for the consulship this year anyway'),
+        effect: (s) => fx.join('You lay down your command at the gate and walk into the Forum in a white toga. The boni are furious: they had hoped the triumph would keep you out of the race.', fx.dignitas(s, 6), fx.standing(s, 'populares', 3)) },
       { label: 'Decline — the victory speaks for itself.', effect: (s) => fx.join(fx.dignitas(s, 10), fx.standing(s, 'optimates', 4)) },
     ],
-  },
-  triumph: {
-    id: 'triumph', image: '🏆', title: () => 'TRIUMPH',
-    text: (s) => `The Senate has voted you a triumph. You ride through the city in a four-horse chariot, face painted red like Jupiter's, crowned with laurel. Before you march the captives and the spoils; behind you the legions sing obscene songs about their general. A slave holds the golden crown above your head and whispers: "Remember you are mortal."\n\nNo honour stands higher. ${gentes(s.families[s.playerFamilyId].nomen)} yet unborn will be told of this day.`,
-    options: [{
-      label: 'Io triumphe!', effect: (s) => {
-        s.player.triumphs++;
-        s.families[s.playerFamilyId].prestige += 8;
-        s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(player(s))} celebrated a triumph.`);
-        if (!s.player.achievements.includes('triumph')) s.player.achievements.push('triumph');
-        return fx.join(fx.popularity(s, 20), fx.dignitas(s, 40), fx.stress(s, -20));
-      },
-    }],
   },
   triumph_ornaments: {
     id: 'triumph_ornaments', image: '🌿', title: () => 'The Triumphal Ornaments',
