@@ -10,6 +10,7 @@ export const CHARGES: Record<string, { name: string; latin: string; desc: string
   ambitus: { name: 'Electoral bribery', latin: 'de ambitu', desc: 'Buying votes.' },
   maiestas: { name: 'Treason', latin: 'de maiestate', desc: 'Diminishing the majesty of the Roman people.' },
   vis: { name: 'Public violence', latin: 'de vi', desc: 'Armed disorder in the city.' },
+  sacrilege: { name: 'Sacrilege', latin: 'de sacrilegio', desc: 'Profaning the rites or the omens of the Roman people.' },
   peculatus: { name: 'Embezzlement', latin: 'de peculatu', desc: 'Theft of public funds.' },
   civil: { name: 'A civil suit', latin: 'in a civil suit, over money and the boundaries of your land', desc: 'A suit over money, land or an inheritance: no exile, but damages.' },
 };

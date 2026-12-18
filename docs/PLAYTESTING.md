@@ -1636,3 +1636,16 @@ The Rival Houses card shows it.
 You can accept (the plan is abandoned, relation +15), refuse (his plan +10%, and he remembers it), or play for time (influence −4, his plan −15%).
 
 **Checks:** tests/rivalDeals.test.ts (2), plus the rival tests: 7/7.
+
+## Round 53: the gods as a weapon, and its price
+
+The consultant asked for obnuntiatio. It already existed as Watch the Skies, so this round adds its price and a second use of religion in politics (engine/religionPolitics.ts):
+- **A record of omens.** Every sky watched is counted. The more there are, the likelier a tribune asks how the gods agree with you so often (1.2% a month for each). You can:
+  - answer from the Rostra (odds from your pietas against your record; failing brings a sacrilege trial, a new charge)
+  - have your college vouch (influence −8)
+  - swear off watching the skies
+- **Blame a rival for the prodigies.** A senator at the prodigy debate can lay the gods' anger on a rival head's impiety: his dignitas −15, his house −15, pax +3. His house remembers it.
+
+**Round 48 sim** (the separate checkout, finished): no crashes. Careerist quaestor 100%, praetor 71%, consul 71%, consul age 44.7; patrician 100/100/100, novus 100/100/33, plebs 100/67/50.
+
+**Checks:** tests/religionPolitics.test.ts (2), plus the religion and courts tests: 13/13.
