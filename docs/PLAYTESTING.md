@@ -1678,3 +1678,12 @@ The consultant asked for a "why are my odds X" panel. The candidacy card already
 - spread a story about your named rival (his campaign −4; 30% it is traced to you, dignitas −6)
 
 **Checks:** tests/electionEve.test.ts.
+
+## Round 56: the dinner party as a scene
+
+The consultant's third mark. Host a Banquet was "a menu string plus influence". Now it opens a scene at table (engine/convivium.ts). Your guest of honour and a second great man recline. The second man is a rival of yours if you have one: enemies at one table. Both glance at the empty place of honour on the middle couch. You can:
+- give the place of honour to your guest of honour (his house +5; the other man is slighted)
+- seat the two men side by side and let the wine work (odds from your oratory and charisma: they part friends of your house, and a rival's plan is set back 25%; or they brawl, and all Rome hears of it)
+- keep the cups full and listen (odds from your intrigue: a secret slips that sets a rival's plan back 35%, or influence +6)
+
+**Checks:** tests/convivium.test.ts.
