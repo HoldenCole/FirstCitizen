@@ -118,6 +118,7 @@ import './alimenta';
 import './orphanClients';
 import './consilium';
 import './iudex';
+import './portrait';
 import './imagines';
 import './embassy';
 import './friendRace';
