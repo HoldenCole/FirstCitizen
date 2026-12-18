@@ -136,6 +136,7 @@ import { annalYearly, consulship } from './fasti';
 import { epitaphMonthly } from './epitaph';
 import { robigaliaMonthly } from './robigalia';
 import { praevaricatioMonthly } from './praevaricatio';
+import { magnaMaterMonthly } from './magnaMater';
 import { imaginesMonthly } from './imagines';
 import { fortuneYearly, loanInterest, loansMonthly, styleName } from './fortune';
 import { schoolingCost } from './education';
@@ -348,7 +349,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   courtsEveMonthly(s);
   // The story hooks below each give way when an event is already waiting, so whichever runs first wins the month.
   // Rotate their order each month so no module's place in this list is a hidden priority (each still does its upkeep).
-  const story = [favoursMonthly, kingsMonthly, rivalFuneralMonthly, wifeMonthly, censusMonthly, legatesMonthly, boyhoodMonthly, lettersMonthly, invectiveMonthly, jurorMonthly, wifeArcMonthly, vowsMonthly, aemulusMonthly, hostageMonthly, captatioMonthly, embassyMonthly, friendRaceMonthly, officiaMonthly, amicusMonthly, secretaryMonthly, templeMonthly, invidiaMonthly, youthCaseMonthly, piratesMonthly, horoscopeMonthly, silanianMonthly, adulteryMonthly, dreamsMonthly, domusMonthly, morbusMonthly, poetMonthly, usuraMonthly, streetWarMonthly, youngHeirMonthly, defendEnemyMonthly, imaginesMonthly, divinatioMonthly, oldFriendMonthly, handsMonthly, creditCrisisMonthly, theatreMonthly, escortMonthly, lastCaseMonthly, compitaliaMonthly, spoliaMonthly, wallsMonthly, rivalLettersMonthly, feriaeMonthly, octoberHorseMonthly, epitaphMonthly, robigaliaMonthly, praevaricatioMonthly];
+  const story = [favoursMonthly, kingsMonthly, rivalFuneralMonthly, wifeMonthly, censusMonthly, legatesMonthly, boyhoodMonthly, lettersMonthly, invectiveMonthly, jurorMonthly, wifeArcMonthly, vowsMonthly, aemulusMonthly, hostageMonthly, captatioMonthly, embassyMonthly, friendRaceMonthly, officiaMonthly, amicusMonthly, secretaryMonthly, templeMonthly, invidiaMonthly, youthCaseMonthly, piratesMonthly, horoscopeMonthly, silanianMonthly, adulteryMonthly, dreamsMonthly, domusMonthly, morbusMonthly, poetMonthly, usuraMonthly, streetWarMonthly, youngHeirMonthly, defendEnemyMonthly, imaginesMonthly, divinatioMonthly, oldFriendMonthly, handsMonthly, creditCrisisMonthly, theatreMonthly, escortMonthly, lastCaseMonthly, compitaliaMonthly, spoliaMonthly, wallsMonthly, rivalLettersMonthly, feriaeMonthly, octoberHorseMonthly, epitaphMonthly, robigaliaMonthly, praevaricatioMonthly, magnaMaterMonthly];
   promisesMonthly(s); // promises follow the candidacy and the vote, not the rotation
   collegaMonthly(s); // the colleague's year is a fixed course (start, sky, last day): not one of the rotating hooks
   athensMonthly(s); // a son's letters from Athens come on their own schedule
