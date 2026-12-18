@@ -2972,3 +2972,10 @@ Sending a son to Athens at his coming of age now starts a thread. Three letters 
 - **His debts:** pay all, pay half, or pay nothing.
 - **Drinking with Gorgias:** dismiss Gorgias, recall him home, or let him be young (50% he reforms).
 He then comes home with a little more learning.
+
+## Round 170: The farmer's hands (Elections)
+On the canvass you take a countryman's hand, hard as horn (Scipio Nasica's joke, which cost him the aedileship).
+- **Praise it:** +2 votes.
+- **Joke:** whether it lands depends on your intrigue. If it does, +2 votes and popularity +2; if not, −4 votes.
+- **Move on:** nothing gained or lost.
+The result shows as its own line in the election breakdown.
