@@ -3140,3 +3140,10 @@ Painted endorsements during a canvass, as at Pompeii.
 - **Sign-painters:** hire them for the whole city (−500, +2 votes), have your clients paint (+1 vote, clients −1), or leave it.
 - **A rival's mock endorsement:** "All the late drinkers ask you to elect…". Laugh it off (a wit check: +1 vote, or −3 if it fails), or whitewash it (−100, −1 vote).
 Each result shows as its own line in the election breakdown. A new test also checks that every option that can be hidden can be blocked; all events pass.
+
+## Round 188: A rival's letters (Rivals)
+Every twelve years or so, a rival's dismissed secretary offers you copies of his master's letters for 3,000.
+- **Read them in the Senate:** the rival's dignitas −30, his house −15, his opinion −40; your dignitas −3.
+- **Let him know you hold them:** his opinion +20 (careful of you), but his house −10.
+- **Return them unread:** his opinion +30, dignitas +4.
+- **Send the man away.**
