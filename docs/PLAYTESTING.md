@@ -1631,7 +1631,7 @@ The Rival Houses card shows it.
 - the venal man names a price
 - the ambitious man wants your clients behind his house at the next elections
 - the vindictive man wants an apology in the Senate (dignitas −10)
-- the proud man wants your houses joined: your unmarried daughter for a man of his, a 25k dowry, and the feud is over
+- the proud man wants your houses joined: your unmarried daughter for a man of his (the dowry is a twentieth of your money), and the feud is over
 
 You can accept (the plan is abandoned, relation +15), refuse (his plan +10%, and he remembers it), or play for time (influence −4, his plan −15%).
 
@@ -1695,3 +1695,13 @@ Endgame for a man who is not Princeps (engine/elder.ts). After 50, with the prae
 - **An arbiter.** Two great houses bring you a quarrel: a boundary, a dowry, water rights, an inheritance. Find for one (+12 / −10), or craft a settlement (odds from your oratory and learning: both +6 and dignitas +3, or both −4).
 
 **Checks:** tests/elder.test.ts.
+
+## Round 58: children with wills of their own
+
+Every few years a grown child forces a choice (engine/familyVoices.ts):
+- **A daughter has chosen.** The greatest house that would have her asks for her, and she loves the least of them. You can marry her to the great house (her opinion −40), let her marry for love (her opinion +30, the great house −8, dignitas −2), or plead her youth and wait.
+- **A son loves a freedwoman,** an actress he may not lawfully marry. You can forbid it (his opinion −30), let him keep her as a concubina (dignitas −2), or emancipate him: he is his own man, and out of your line of heirs.
+
+**Fix:** Round 52's peace-by-marriage promised a 25,000 dowry, but marriage takes a twentieth of your money. The text now says so.
+
+**Checks:** tests/familyVoices.test.ts (2), plus the rival deal tests: 4/4.

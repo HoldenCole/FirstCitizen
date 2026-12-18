@@ -73,7 +73,7 @@ const EV: Record<string, EventDef> = {
       hint: (s, c) => {
         const head = headOf(s, s.families[String(c.fam)]); if (!head) return '';
         const t = temperOf(head);
-        const cost = t === 'venal' ? `−${bribeFor(s, head).toLocaleString()} denarii` : t === 'ambitious' ? 'Influence −10; his house +6 at the next elections; clients −10%' : t === 'vindictive' ? 'Dignitas −10' : 'Your daughter marries into his house (dowry 25,000); they stop being your rivals';
+        const cost = t === 'venal' ? `−${bribeFor(s, head).toLocaleString()} denarii` : t === 'ambitious' ? 'Influence −10; his house +6 at the next elections; clients −10%' : t === 'vindictive' ? 'Dignitas −10' : 'Your daughter marries into his house (the dowry: a twentieth of your money); they stop being your rivals';
         return `${cost}. His plan is abandoned and the feud cools (relation +15)`;
       },
       blocked: (s, c) => {
@@ -81,7 +81,7 @@ const EV: Record<string, EventDef> = {
         const t = temperOf(head);
         if (t === 'venal' && s.player.money < bribeFor(s, head)) return `You need ${bribeFor(s, head).toLocaleString()} denarii.`;
         if (t === 'ambitious' && s.player.influence < 10) return 'You need 10 influence.';
-        if (t === 'proud' && (!peaceMatch(s, String(c.fam)) || s.player.money < 25_000)) return 'You need an unmarried daughter of 14–25, a groom in his house, and 25,000 for the dowry.';
+        if (t === 'proud' && !peaceMatch(s, String(c.fam))) return 'You need an unmarried daughter of 14–25, and an unmarried man in his house.';
         return null;
       },
       effect: (s, c) => {
@@ -95,9 +95,9 @@ const EV: Record<string, EventDef> = {
         else if (t === 'vindictive') out = fx.join('You rise and say it. The words taste of ashes; he smiles for the first time in years', fx.dignitas(s, -10));
         else {
           const [d, g] = peaceMatch(s, famId)!;
-          marry(s, d, g, 25_000);
+          marry(s, d, g, 0);
           s.rivals = (s.rivals ?? []).filter((x) => x.famId !== famId);
-          out = fx.join(`${shortName(d)} marries ${shortName(g)}. Two houses that hated each other share a hearth`, 'dowry −25,000');
+          out = `${shortName(d)} marries ${shortName(g)}. Two houses that hated each other share a hearth.`;
         }
         r.progress = 0; r.since = s.year * 12 + s.month + 18;
         addRelation(s, famId, 15);
