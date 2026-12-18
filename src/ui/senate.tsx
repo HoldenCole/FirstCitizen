@@ -1,4 +1,4 @@
-import { bonded } from '../engine/bonds';
+import { bonded, pledgeOf } from '../engine/bonds';
 import { useState } from 'preact/hooks';
 import { Who } from './character';
 import type { Faction, GameState } from '../engine/types';
@@ -56,6 +56,7 @@ export function Senate({ s }: { s: GameState }) {
             <div>
               <div class="small muted">{monthsFor(s.year)[s.month]} {yearLabel(s.year)} · {m.route === 'tribal' ? 'Before the Plebeian Council' : 'Before the Senate'}</div>
               <h3 style={{ fontSize: '1.15rem', marginBottom: 2 }}>{m.title}</h3>
+              {pledgeOf(s) && <div class="small bad">You promised {shortName(s.people[pledgeOf(s)!.pid])} your vote {pledgeOf(s)!.stance === 'for' ? 'for' : 'against'} this motion. It is cast that way unless you choose otherwise; another vote or abstaining breaks faith.</div>}
               <div class="small">Proposed by {m.proposerId === s.playerId ? <b>you</b> : shortName(s.people[m.proposerId])}{s.people[m.proposerId] && m.proposerId !== s.playerId ? ` (${factionName(s, s.people[m.proposerId].faction)})` : ''}{bonded(s, m.proposerId) ? <span class="good" data-tip="He will remember your vote: for, his opinion +6; against, −8. Savaging his motion with invective breaks faith."> · bound to you</span> : null}</div>
             </div>
           </div>

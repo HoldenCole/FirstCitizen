@@ -4,7 +4,7 @@
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, pick, randInt } from './rng';
-import { log, player } from './util';
+import { log } from './util';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -30,7 +30,7 @@ export function hostageMonthly(s: GameState): void {
     s.pending.push({ eventId: stage === 0 ? 'hostage_letter' : s.sflags.hostageWay === 'son' ? 'hostage_toga' : 'hostage_plea', ctx: { name: s.sflags.hostage } });
     return;
   }
-  if (s.sflags.hostage && s.year >= (s.flags.hostageDue ?? 1e9) && !player(s).exiled) {
+  if (s.sflags.hostage && s.year >= (s.flags.hostageDue ?? 1e9)) {
     const loyal = chance(s, loyalty(s));
     s.sflags.hostageWas = s.sflags.hostageWay ?? 'guard';
     s.pending.push({ eventId: loyal ? 'hostage_friend' : 'hostage_turns', ctx: { name: s.sflags.hostage } });
@@ -64,16 +64,16 @@ const EV: Record<string, EventDef> = {
   hostage_toga: {
     id: 'hostage_toga', image: '🧥', title: (_s, c) => `${String(c.name)} and the Toga`,
     valid: (s) => !!s.sflags.hostage,
-    text: (_s, c) => `${String(c.name)} is sixteen. At the Liberalia your sons' age-mates put on the toga of manhood, and he asks if he may too: go up to the Capitol with them, his name written in the roll. Old men at your table say a chief's son in a toga is a joke, or a danger.`,
+    text: (_s, c) => `${String(c.name)} is nearly a man. At the Liberalia the boys of his age put on the toga of manhood, and he asks if he may too: go up to the Capitol with them, his name written in the roll. Old men at your table say a chief's son in a toga is a joke, or a danger.`,
     options: [
-      { label: 'Let him put on the toga, beside your own boys.', hint: (s) => `−1,000 denarii for the feast; ${moved(s, 0.12)}; dignitas −1, for the old men mutter`, effect: (s, c) => fx.join(`${String(c.name)} walks up the Capitol in white, and does not look at anyone, and is happier than you have seen him`, fx.money(s, -1_000), shift(s, 0.12), fx.dignitas(s, -1)) },
+      { label: 'Let him put on the toga with the Roman boys.', hint: (s) => `−1,000 denarii for the feast; ${moved(s, 0.12)}; dignitas −1, for the old men mutter`, effect: (s, c) => fx.join(`${String(c.name)} walks up the Capitol in white, and does not look at anyone, and is happier than you have seen him`, fx.money(s, -1_000), shift(s, 0.12), fx.dignitas(s, -1)) },
       { label: 'Refuse him, kindly. Some things are for Romans.', hint: (s) => moved(s, -0.15), effect: (s, c) => fx.join(`${String(c.name)} says he understands. He is quieter after that`, shift(s, -0.15)) },
     ],
   },
   hostage_plea: {
     id: 'hostage_plea', image: '🚪', title: (_s, c) => `${String(c.name)} Asks for Your Door`,
     valid: (s) => !!s.sflags.hostage,
-    text: (_s, c) => `${String(c.name)} has grown up behind a guarded door on the Aventine. Your freedman says he has taught himself to read Latin from the street-signs, and asks, through him, to study with the boys of your house.`,
+    text: (_s, c) => `${String(c.name)} has grown up behind a guarded door on the Aventine. Your freedman says he has taught himself to read Latin from the street-signs, and asks, through him, to study in your house with proper tutors.`,
     options: [
       { label: 'Bring him into your house, with tutors.', hint: (s) => `−2,000 denarii; ${moved(s, 0.2)}`, effect: (s, c) => { s.sflags.hostageWay = 'son'; return fx.join(`${String(c.name)} arrives with everything he owns in one bag`, fx.money(s, -2_000), shift(s, 0.2)); } },
       { label: 'Keep the guard on the door.', hint: (s) => moved(s, -0.05), effect: (s, c) => fx.join(`${String(c.name)} is told no. The guard reports that he has stopped asking for books`, shift(s, -0.05)) },

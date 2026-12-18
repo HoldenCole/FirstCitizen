@@ -177,7 +177,7 @@ export function benches(s: GameState): { forYou: Person[]; against: Person[] } {
   if (!t || t.playerRole !== 'defendant') return { forYou: [], against: [] };
   const ok = (p: Person | undefined): p is Person => !!p?.alive && !p.exiled && p.id !== t.prosecutorId && p.gender === 'm';
   const bs = s.player.bonds ?? [];
-  const forYou = [...new Set(bs.filter((b) => b.broken === undefined && b.kind !== 'gratia' && b.kind !== 'fides').map((b) => b.pid))].map((id) => s.people[id]).filter(ok);
+  const forYou = [...new Set(bs.filter((b) => b.broken === undefined && b.kind !== 'gratia' && b.kind !== 'fides').map((b) => b.pid))].map((id) => s.people[id]).filter(ok).filter((p) => p.opinion >= 0);
   const against = [...new Set(bs.filter((b) => b.broken !== undefined).map((b) => b.pid))].map((id) => s.people[id]).filter(ok).filter((p) => p.opinion < 0 && !forYou.includes(p));
   return { forYou, against };
 }

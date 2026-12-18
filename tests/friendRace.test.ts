@@ -22,3 +22,11 @@ it('a sworn friend in the same race: a coitio adds votes and exposure', () => {
   friendRaceMonthly(s);
   expect(s.pending.length).toBe(0);
 });
+
+it('standing aside for a friend means you cannot stand this year', async () => {
+  const { createNewGame } = await import('../src/engine/newgame');
+  const { eligibility } = await import('../src/engine/elections');
+  const s = createNewGame({ praenomen: 'Marcus', nomen: 'Tullius', background: 'nobilis', seed: 24, scenario: 'social' });
+  s.flags.stoodAsideYear = s.year;
+  expect(eligibility(s, s.people[s.playerId], 'quaestor').reasons.join(' ')).toContain('stood aside');
+});

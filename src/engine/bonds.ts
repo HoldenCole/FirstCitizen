@@ -67,3 +67,11 @@ export function keepPledge(s: GameState, motionId: string, vote: 'for' | 'agains
   if (vote === stance) return repay(s, pid);
   return breach(s, pid, vote === 'abstain' ? 'you stayed away from the vote you promised him' : 'you voted against him after giving your word');
 }
+
+/** A vote you promised a creditor on the motion now before the House (engine/officia.ts), if any. */
+export function pledgeOf(s: GameState): { pid: string; stance: 'for' | 'against' } | undefined {
+  const pl = s.sflags.officiaPledge;
+  if (!pl) return undefined;
+  const [pid, stance, mid] = pl.split('|');
+  return mid === s.senate.motion?.id ? { pid, stance: stance as 'for' | 'against' } : undefined;
+}
