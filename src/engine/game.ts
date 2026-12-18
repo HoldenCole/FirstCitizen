@@ -100,6 +100,7 @@ import './monument';
 import './firstEulogy';
 import './tabulaeNovae';
 import './patronCity';
+import './sodalitas';
 import './imagines';
 import './embassy';
 import './friendRace';

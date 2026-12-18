@@ -3336,3 +3336,11 @@ After that, every five years or more, an embassy brings a petition:
 - **Raise it in the Senate:** influence −3, clients +5, dignitas +2.
 - **Dine them and send them home with a gift:** −2,000.
 - **Refuse:** the tie is broken; clients −10.
+
+## Round 215: A club with votes (Elections)
+Once per candidacy (Republic), the master of a tribe's electoral club (sodalitas) offers its votes. The result shows in the election breakdown.
+- **Pay him:** −5,000, votes +3. Before 55 BC, bribery exposure +5. From 55 BC (Crassus' lex Licinia) it is a crime: 25% it comes out (dignitas −6, exposure +15).
+- **Ask for friendship:** influence −2, votes +1.
+- **Show him the door:** dignitas +2 once it is a crime.
+
+Sim after Rounds 205–207 (SIM EXIT 0): careerist 100/83/71, demagogue 100/96/92, warlord 100/54/46.
