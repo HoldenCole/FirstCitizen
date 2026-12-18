@@ -81,3 +81,14 @@ it('bonds pass to the heir: friendships and debts stay, his word given lapses', 
   expect(s.player.bonds![0].why).toBe("your father's: the oath");
   expect(bonded(s, b.id)).toBe(false);
 });
+
+it('a sworn friend is named guardian before kin, and keeps faith with the dead', async () => {
+  const { pickGuardian, beginWardship } = await import('../src/engine/childState');
+  const { s } = setup();
+  const f = Object.values(s.people).find((p) => p.alive && p.gender === 'm' && p.familyId !== s.playerFamilyId && !p.exiled && s.year - p.birthYear >= 30 && s.year - p.birthYear <= 60)!;
+  addBond(s, 'amicitia', f.id, 'test');
+  expect(pickGuardian(s)?.id).toBe(f.id);
+  beginWardship(s);
+  expect(s.sflags.guardian).toBe(f.id);
+  expect(s.flags.guardianHonesty).toBeGreaterThanOrEqual(75);
+});

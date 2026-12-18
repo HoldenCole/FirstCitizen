@@ -10,7 +10,7 @@ How the cycle works:
 
 | # | Segment | Round 43 | Now | Last raised by |
 |---|---|---|---|---|
-| 1 | Childhood and youth | 6.0 | 6.6 | R99: the oath sworn at the toga becomes a lifelong bond (canvass, trial, breach); R77: the boyhood oath (friends come back as men: a ruined friend, a place on your staff, the one who tells a great man the truth) |
+| 1 | Childhood and youth | 6.0 | 6.7 | R116: your father's sworn friend is named your guardian in his will, and keeps faith with the estate; R99: the oath sworn at the toga becomes a lifelong bond (canvass, trial, breach); R77: the boyhood oath (friends come back as men: a ruined friend, a place on your staff, the one who tells a great man the truth) |
 | 2 | Month loop and actions | 5.5 | 6.6 | R100: the Threads journal (what you owe, what is coming, whom you are bound to); R93: story hooks take turns (no hidden priority by line); R78: letters from a friend abroad that remember your last answer; R67: calling in favours, and friends who ask back; R54: the morning salutatio, named clients who come again |
 | 3 | Elections and campaigning | 5.5 | 6.7 | R102: a sworn friend in the same race (coitio, stand aside, or run against him); R94: sworn friends canvass; R91: the nomenclator (a slave who knows every voter, or is paid to forget them); R74: polling day (the prerogative century’s omen, greet the centuries, an augur’s thunder, withdraw with grace); R67: favours canvass; R68: buying the tribes for a kinsman, lending him your clients; R55: the night before the vote, with the odds of each last move |
 | 4 | Senate, laws and politics | 6.5 | 6.8 | R105: a friend’s motion remembers your vote; R84: your sententia (asked first by rank and framing the debate; crossing the floor when the House divides) |
