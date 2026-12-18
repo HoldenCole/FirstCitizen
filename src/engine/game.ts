@@ -106,6 +106,7 @@ import './testamentum';
 import './eclipse';
 import './earthquake';
 import './blackBanquet';
+import './firstBeard';
 import './imagines';
 import './embassy';
 import './friendRace';
