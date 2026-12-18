@@ -23,12 +23,15 @@ function add(s: GameState, n: number): string {
   const crossed = TIERS.filter((t) => before < t && vols(s) >= t).length;
   return fx.join(`your library now holds ${vols(s).toLocaleString()} rolls`, crossed ? fx.improve(s, 'learning', crossed) : '');
 }
+/** A dealer pays 8 denarii a roll for the best half. */
+export const saleSum = (s: GameState) => Math.floor(vols(s) / 2) * 8;
 const haggle = (s: GameState) => fx.checkChance(s, 'stewardship', 6);
 
 export function libraryMonthly(s: GameState): void {
   const pc = player(s);
   if (s.gameOver || s.pending.length || pc.exiled || age(s, pc) < 25) return;
   if (age(s, pc) >= 60 && vols(s) >= 800 && !s.flags.libraryGiven && !s.flags.libraryAsked && chance(s, 0.02)) { s.flags.libraryAsked = 1; s.pending.push({ eventId: 'library_bequest', ctx: {} }); return; }
+  if (s.player.money < 0 && vols(s) >= 300 && (s.flags.librarySoldAt === undefined || s.stats.monthsPlayed - s.flags.librarySoldAt >= 36) && chance(s, 0.04)) { s.flags.librarySoldAt = s.stats.monthsPlayed; s.pending.push({ eventId: 'library_sale', ctx: {} }); return; }
   if (s.flags.libraryAt !== undefined && s.stats.monthsPlayed - s.flags.libraryAt < 30) return;
   if (!chance(s, 0.025)) return;
   s.flags.libraryAt = s.stats.monthsPlayed;
@@ -48,6 +51,16 @@ const EV: Record<string, EventDef> = {
         blocked: (s, c) => (s.player.money < Math.round(Number(c.cost) / 2) ? `You need ${Math.round(Number(c.cost) / 2).toLocaleString()} denarii` : null),
         effect: (s, c) => (chance(s, haggle(s)) ? fx.join('He sighs, and takes the money', fx.money(s, -Math.round(Number(c.cost) / 2)), add(s, Number(c.vols))) : 'He says a man who haggles over Plato does not deserve him, and takes his chests elsewhere') },
       { label: 'Send him away.', hint: () => 'Nothing', effect: () => 'He tries your neighbour' },
+    ],
+  },
+  library_sale: {
+    id: 'library_sale', image: '📦', title: () => 'A dealer in the atrium',
+    valid: (s) => vols(s) >= 300,
+    text: (s) => `Word of your debts has reached the Argiletum. A bookdealer has come to look over your library of ${vols(s).toLocaleString()} rolls, and offers ${saleSum(s).toLocaleString()} denarii for half of it, the best half.`,
+    options: [
+      { label: 'Sell him half.', hint: (s) => `+${saleSum(s).toLocaleString()} denarii; the library falls to ${Math.floor(vols(s) / 2).toLocaleString()} rolls; dignitas −1 for a gentleman who sells his books`,
+        effect: (s) => { const m = saleSum(s); s.flags.libraryVols = Math.floor(vols(s) / 2); return fx.join('His slaves carry the chests out past your clients', fx.money(s, m), `your library now holds ${vols(s).toLocaleString()} rolls`, fx.dignitas(s, -1)); } },
+      { label: 'Never. Find the money elsewhere.', hint: () => 'Stress +4', effect: (s) => fx.join('You show him the door, and lie awake over the accounts', fx.stress(s, 4)) },
     ],
   },
   library_bequest: {
