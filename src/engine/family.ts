@@ -1,3 +1,4 @@
+import { addBond, breach } from './bonds';
 import { illnessFactor, inheritSchooling } from './education';
 import { beginWardship, TOGA_AGE } from './childState';
 import { CALLINGS } from '../data/trades';
@@ -92,6 +93,8 @@ export function marry(s: GameState, a: Person, b: Person, dowry: number): void {
   // the bride's (or groom's) kin are your kin now
   for (const k of Object.values(s.people)) if (k.alive && k.familyId === otherFam.id && k.id !== other.id) addOpinion(k, 15, 'Your houses are joined by marriage');
   addOpinion(other, 20, 'Married into your house');
+  // the head of her (or his) house is bound to yours: divorcing her later breaks faith with him (engine/bonds.ts)
+  if (otherFam.headId && otherFam.headId !== other.id) addBond(s, 'amicitia', otherFam.headId, `the marriage of ${fullName(a)} and ${fullName(b)}`);
   // Bride moves into the husband's household (in practice — marriage sine manu kept her legally in her father's family)
   if (playerSide.gender === 'm') {
     other.familyId = playerSide.familyId;
@@ -126,6 +129,7 @@ export function divorce(s: GameState, personId: string, dowry: 'returned' | 'kep
     fam.alliance = false;
     addRelation(s, fam.id, -35);
     delete s.flags[`alliance_${fam.id}`];
+    if (fam.headId && personId === s.playerId) breach(s, fam.headId, 'you divorced his kinswoman');
   }
   log(s, `${fullName(a)} divorces ${fullName(b)}. ${dowry === 'kept' ? 'The dowry stays with your house.' : 'The dowry is returned.'}`, 'family');
   return `The marriage is dissolved. Her family is offended.`;
