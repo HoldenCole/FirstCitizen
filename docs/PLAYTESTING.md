@@ -2218,3 +2218,16 @@ The review's biggest structural point was that bonds are scored once and then fo
   - Throwing out the friend who told you the truth also breaks faith (−40 in all).
   - Lending at interest dissolves the bond without a breach.
 - **What follows:** friends from childhood now canvass for you as sworn friends, stand by you at trial, and react when you betray one of them. Childhood choices carry through to the end of the life.
+
+## Round 100: Threads, the journal of a life (Month loop, Presentation)
+A new Overview card, **Threads** (*officia*), in src/ui/threads.tsx. It is read-only and built from engine state, so the open stories of your life are visible in one place.
+- **Open threads it lists:**
+  - a pending trial and your role in it;
+  - a vow owed, and the months until it is due;
+  - a broken vow still waiting for its sign;
+  - a legacy hunt, with your current odds and whether a rival house is in it;
+  - the hostage growing up, and the year he goes home;
+  - a boyhood friend's loan to collect;
+  - your aemulus, and whether he is sworn to you.
+- **Bonds:** every man bound to you, by kind, and every man you broke faith with. Tooltips explain what bonds do.
+- **Screenshot:** docs/threads.png, which also served as the visual check (no page errors).
