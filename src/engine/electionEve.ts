@@ -41,9 +41,41 @@ export function electionEveMonthly(s: GameState): void {
   s.pending.push({ eventId: 'election_eve', ctx: {} });
   s.flags.prerogFor = chance(s, winChance(s, c.office)) ? 1 : 0; // the lot for the prerogative century, drawn now and shown on the day
   s.pending.push({ eventId: 'polling_day', ctx: {} });
+  // written tablets came in with the ballot laws of 139–107 BC; under the emperors from AD 14 the Senate elects
+  const tablets = s.year >= -139 && !(s.era === 'principate' && s.year >= 14);
+  if (tablets && s.player.candidacy?.rival && chance(s, 0.5)) s.pending.push({ eventId: 'polling_baskets', ctx: {} }); // the count, at the ballot baskets
 }
 
+export const CHALLENGE = 4;
+export const STUFF = 3;
+export const STUFF_CAUGHT = 0.3;
+const challengeOdds = (s: GameState) => fx.checkChance(s, 'oratory', 8);
+
 const EV: Record<string, EventDef> = {
+  // Each candidate could post his own guards (custodes) at the baskets where the tablets were dropped (Varro, On Farming 3.5.18);
+  // a basket found stuffed with tablets in one hand was a scandal, and a candidate who sat out the count at the Villa Publica
+  // heard of it first.
+  polling_baskets: {
+    id: 'polling_baskets', image: '🧺', title: () => 'At the Ballot Baskets',
+    valid: (s) => !!s.player.candidacy && s.player.candidacy.year === s.year && !!liveRival(s),
+    text: (s) => `The afternoon wears on. You wait in the shade of the Villa Publica while the tablets are counted, and one of your guards at the baskets comes running: in the ${TRIBES[(Math.abs(s.year) + 3) % TRIBES.length]}, the basket holds more tablets than the century has voters, half of them in the same hand, and all for ${shortName(s.people[liveRival(s)!.id])}.`,
+    options: [
+      { label: 'Challenge the basket before the presiding consul.', hint: (s) => `Oratory check ${pct(challengeOdds(s))}: the false tablets are thrown out (your rival's support −${CHALLENGE}); otherwise the consul rules the count good, and you look a bad loser (dignitas −2)`,
+        effect: (s) => {
+          const r = liveRival(s)!;
+          if (fx.roll(s, challengeOdds(s))) { r.push -= CHALLENGE; r.bribing = true; return `You hold up a fistful of tablets in one hand, all in one slanting script, and the consul has the basket recounted. (Your rival's support −${CHALLENGE})`; }
+          return fx.join('The consul looks at the tablets, and at you, and rules the count good.', fx.dignitas(s, -2));
+        } },
+      { label: 'Have your own guards even the score.', hint: () => `Your support +${STUFF}; ${pct(STUFF_CAUGHT)} it is seen: dignitas −8, and bribery exposure +10`,
+        effect: (s) => {
+          s.player.candidacy!.effort += STUFF;
+          if (chance(s, STUFF_CAUGHT)) { s.player.bribeRisk += 10; return fx.join(`Your guards drop a few hundred tablets of their own into the next basket, and a juror's freedman sees them do it. (Support +${STUFF}; bribery exposure +10)`, fx.dignitas(s, -8)); }
+          return `Your guards drop a few hundred tablets of their own into the next basket. Nobody sees. (Support +${STUFF})`;
+        } },
+      { label: 'Let it go: the count is the count.', hint: () => 'Nothing changes', effect: () => 'You go back to the shade and wait.' },
+    ],
+  },
+
   election_eve: {
     id: 'election_eve', image: '🌙', title: () => 'The Night Before the Vote',
     valid: (s) => !!s.player.candidacy && s.player.candidacy.year === s.year,
@@ -97,7 +129,7 @@ const EV: Record<string, EventDef> = {
           if (chance(s, 0.25)) return fx.join('The augur hears thunder from a clear sky, and everyone knows who asked him to', out, fx.dignitas(s, -5));
           return fx.join('Thunder, says the augur, on the left. The assembly is dismissed until tomorrow, and the omen of the first century is forgotten', out);
         } },
-      { label: 'Withdraw with grace before the count.', hint: () => 'You do not stand this year; dignitas +2; your rival\'s opinion +15', hidden: (s) => !!s.flags.prerogFor,
+      { label: 'Withdraw with grace before the count.', hint: () => 'You do not stand this year; dignitas +2; your rival\'s opinion +15', hidden: (s) => !!s.flags.prerogFor, blocked: (s) => (s.flags.prerogFor ? 'The first century voted for you.' : null),
         effect: (s) => { s.flags.omenYear = s.year; const r = liveRival(s); if (r) addOpinion(s.people[r.id], 15, 'You withdrew with grace'); s.player.candidacy = undefined; return fx.join('You walk to the tribunal and withdraw your name. Men who expected a bad loser see a gentleman', fx.dignitas(s, 2)); } },
     ],
   },
