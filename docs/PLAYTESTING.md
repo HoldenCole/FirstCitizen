@@ -2632,3 +2632,16 @@ Consultant review 10's second feature. Before Pompey's law of 67 BC, a young man
 
 Tests: tests/pirates.test.ts.
 
+## Round 144: a son's horoscope (Religion, Family, Endgame)
+Consultant review 10's fifth feature. Once in a life, a son under 3 may have his chart cast by a famous astrologer (Thrasyllus, Nigidius, Balbillus and others), who swears the boy will be master of the world. You can:
+- keep the chart (the son's dignitas +10);
+- burn it (your wife −10);
+- pay the astrologer to forget it (−5,000).
+
+Under a Caesar, a kept chart is found each July with 24% odds. The informer is a dismissed freedman. You can then:
+- burn it and deny everything (intrigue check: nothing is found, or Caesar −25);
+- take it to Caesar and laugh it off (Caesar −5, dignitas −3, your son −10);
+- send your son to Rhodes for 8 years (an exile in all but name; Caesar −5).
+
+Tests: tests/horoscope.test.ts.
+

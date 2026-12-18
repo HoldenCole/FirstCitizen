@@ -48,6 +48,7 @@ import './invidia';
 import './youthCase';
 import './triumph';
 import './pirates';
+import './horoscope';
 import './embassy';
 import './friendRace';
 import './civilwar';
