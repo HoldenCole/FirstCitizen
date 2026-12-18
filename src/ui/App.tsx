@@ -436,6 +436,7 @@ function GameOver({ s }: { s: GameState }) {
       <h2>The End of a House</h2>
       <div class="text">{s.gameOver!.reason}</div>
       {s.sflags.epitaph ? <div class="text" style={{ textAlign: 'center', fontStyle: 'italic' }}>On the stone by the road: “{s.sflags.epitaph}”</div> : null}
+      {s.sflags.portrait ? <div class="text" style={{ textAlign: 'center', fontStyle: 'italic' }}>In the atrium his bust stands, {s.sflags.portrait}.</div> : null}
       <div class="card">
         <div><b>Legacy score: {legacyScore(s).toLocaleString()}</b></div>
         {cheatsUsed(s) > 0 && <div class="small muted">🎲 Cheats were used in this game ({cheatsUsed(s)}).</div>}
