@@ -74,6 +74,7 @@ import './theatre';
 import './escort';
 import './evocatio';
 import './lastCase';
+import './compitalia';
 import './imagines';
 import './embassy';
 import './friendRace';
