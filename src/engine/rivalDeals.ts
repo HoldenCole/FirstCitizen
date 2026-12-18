@@ -61,6 +61,15 @@ export function rivalDealsMonthly(s: GameState): void {
   }
 }
 
+/** How a rival's terms reach you, chosen by the date (no dice in text): not always a freedman at dusk (consultant review 28). */
+const MESSENGER: ((head: string) => string)[] = [
+  (h) => `A freedman of ${h} comes to your door at dusk.`,
+  (h) => `A letter under the seal of ${h} is put into your hand in the Forum by a man who will not wait for an answer in public.`,
+  (h) => `At the baths a friend of ${h} takes the bench beside yours and speaks without looking at you.`,
+  (h) => `The steward of ${h} finds you at a dinner and asks, very politely, for a word in the garden.`,
+  (h) => `A kinsman of ${h} calls at your house in the morning crowd, and waits until the others have gone.`,
+];
+
 const EV: Record<string, EventDef> = {
   rival_terms: {
     id: 'rival_terms', image: '📨', title: (s, c) => `Terms from the ${gentes(s.families[String(c.fam)].nomen)}`,
@@ -73,7 +82,7 @@ const EV: Record<string, EventDef> = {
         : t === 'ambitious' ? 'He will drop the matter if you swing your clients behind his house at the next elections.'
           : t === 'vindictive' ? 'He will drop it if you rise in the Senate and say, before everyone, that you wronged him.'
             : 'He will drop it if your houses are joined: a daughter of yours for a man of his.';
-      return `A freedman of ${shortName(head)} comes to your door at dusk. His master is ${planVerb(s, r.plan)}, and is ${Math.round(r.progress)}% of the way there. ${grievance(s, r) ?? ''}\n\n${offer}\n\nThis man is ${TEMPER_NAME[t].toLowerCase()}.`;
+      return `${MESSENGER[(Math.abs(s.year) * 12 + s.month) % MESSENGER.length](shortName(head))} The word is that ${shortName(head)} is ${planVerb(s, r.plan)}, and is ${Math.round(r.progress)}% of the way there. ${grievance(s, r) ?? ''}\n\n${offer}\n\nThis man is ${TEMPER_NAME[t].toLowerCase()}.`;
     },
     options: [
       { label: 'Accept his terms.', labelFn: (s, c) => {
