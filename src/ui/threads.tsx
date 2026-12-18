@@ -8,6 +8,7 @@ import { god as templeGod } from '../engine/templeVow';
 import { aemulus } from '../engine/aemulus';
 import { shortName, yearLabel } from '../engine/util';
 import { absMonth } from '../engine/courts';
+import { upcoming, whenText } from '../engine/calendar';
 import { RETURN as SEA_RETURN, SINGLE_RETURN as SEA_SINGLE } from '../engine/seaLoan';
 import { store, type Tab } from './store';
 import { Who } from './character';
@@ -32,6 +33,8 @@ export function Threads({ s }: { s: GameState }) {
   if (isAmicus(s)) items.push({pid: s.sflags.amicusOf,  text: `You are a friend of Caesar. Informers watch a friend who has cooled: up to ${pct(delatorChance(s))} a month at his present favour.`, tip: 'Keep his favour at the salutation and at dinner. If it falls below −10 he renounces your friendship.' });
   if (hasSecretary(s)) items.push({ text: `${sec(s)}, your ${s.flags.secFreed === 1 ? 'freedman' : 'slave'} secretary, writes your letters: loyalty ${Math.round(secLoyal(s))}%.`, tip: 'His loyalty decides whether an enemy can buy your letters, and whether he publishes them after your death (only if freed).' });
   if (s.sflags.templeGod) items.push({go: 'actions',  text: `Your temple of ${templeGod(s)} is being built (${(s.flags.templeAt ?? 0) > s.stats.monthsPlayed ? 'the work has stopped' : ['', 'the site bought', 'the contract let', 'the walls rising'][s.flags.templeStage ?? 1] ?? 'nearly done'}).` });
+  const cal = upcoming(s);
+  if (cal.length) items.push({ text: `Ahead: ${cal.map((c) => `${c.text} (${whenText(c.months)})`).join(' · ')}.`, tip: 'The fixed dates of the next six months: market days, festivals, elections, trials and money falling due.' });
   if (s.flags.seaLoanDue !== undefined) { const m = Math.max(0, s.flags.seaLoanDue - s.stats.monthsPlayed); items.push({ text: `A sea loan of yours is at sea: ${(s.flags.seaLoanSingle === 1 ? SEA_SINGLE : SEA_RETURN).toLocaleString()} denarii due in ${m} month${m === 1 ? '' : 's'}${s.flags.seaStorm === 1 ? ', if the ships survived the storm' : ''}.`, cls: 'good' }); }
   if (s.flags.caesarLoan) { const m = Math.max(0, (s.flags.caesarLoanDue ?? 0) - absMonth(s)); items.push({ text: `You owe ${s.flags.caesarLoan.toLocaleString()} denarii to Caesar's bank, due in ${m} month${m === 1 ? '' : 's'}.`, cls: 'bad', tip: 'Collected to the coin on the day: from your strongbox, or else your pledged estates at half their price.' }); }
   if (s.flags.oathLoanBack !== undefined) items.push({ text: `A boyhood friend owes you ${(s.flags.oathLoanSum ?? 0).toLocaleString()} denarii, due next January.`, cls: 'good' });
