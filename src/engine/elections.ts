@@ -134,6 +134,8 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     // pupils you taught the Forum (engine/elder.ts), now senators
     const pupils = Object.keys(s.flags).filter((k) => k.startsWith('pupil_')).map((k) => s.people[k.slice(6)]).filter((q) => q?.alive && q.senator && q.opinion > 0).length;
     if (pupils) parts.push(['Your pupils in the Senate', Math.min(3, pupils)]);
+    // favours called in from the small men who owe you (engine/favours.ts)
+    if (s.flags.favourVotesYear === s.year && s.flags.favourVotes) parts.push(['Friends who owed you', s.flags.favourVotes]);
     if (c) {
       // for the consulship (and, less so, the praetorship) every great house canvasses and buys: your effort counts for less
       const crowd = office === 'consul' ? 0.7 : office === 'praetor' ? 0.85 : 1;

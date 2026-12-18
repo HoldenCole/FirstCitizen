@@ -378,7 +378,7 @@ export function Help() {
           <li><b>As Princeps</b> you rule through a court of five: your freedman secretary, the prefect of the Guard, your wife, your heir and the voice of the Senate. Each has power and a rival. At your death the Senate's favour makes you a god, or condemns your memory.</li>
         </ul>
         <h3>Money</h3>
-        <p><b>Set Your Household</b> (it takes no action) chooses how your house lives. Frugal is cheap and costs you dignitas each year, unless you are a Stoic. Fitting is what your rank expects. Splendid is dear, and buys dignitas and popularity. The Estates panel shows what a month should bring in and cost, line by line, before chance.</p>
+        <p><b>Set Your Household</b> (it takes no action) chooses how your house lives. Frugal is cheap and costs you dignitas each year, unless you are a Stoic. Fitting is what your rank expects. Splendid is dear, and buys dignitas and popularity. The Estates panel shows what a month should bring in and cost, line by line, before chance. The small men you help remember it: <b>Call In a Favour</b> asks one of them to canvass, write, stand for you or find dirt, likelier the more he owes. Now and then one asks something back; refuse a man who owes you little, and he turns against you.</p>
         <p><b>Run Your Estates</b> gives orders for each property:</p>
         <ul>
           <li>Work the land with slaves (more money; they run off) or let it to tenants (less, but steady).</li>
