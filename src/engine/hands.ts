@@ -14,7 +14,8 @@ export const JOKE = 4;
 export const jokeChance = (s: GameState) => Math.max(0.15, Math.min(0.75, 0.25 + stat(player(s), 'intrigue') / 40));
 
 function votes(s: GameState, d: number): void {
-  const c = s.player.candidacy!;
+  const c = s.player.candidacy;
+  if (!c) return;
   s.flags.handVotes = (s.flags.handVotesYear === c.year ? s.flags.handVotes ?? 0 : 0) + d;
   s.flags.handVotesYear = c.year;
 }

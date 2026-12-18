@@ -16,7 +16,8 @@ const pct = (p: number) => `${Math.round(p * 100)}%`;
 export const ownVotes = (s: GameState) => (s.player.clients < 25 ? -2 : Math.min(4, Math.floor(s.player.clients / 25)));
 
 function votes(s: GameState, d: number): void {
-  const c = s.player.candidacy!;
+  const c = s.player.candidacy;
+  if (!c) return;
   s.flags.escortVotes = (s.flags.escortVotesYear === c.year ? s.flags.escortVotes ?? 0 : 0) + d;
   s.flags.escortVotesYear = c.year;
 }
@@ -33,6 +34,7 @@ export function escortMonthly(s: GameState): void {
 const EV: Record<string, EventDef> = {
   canvass_escort: {
     id: 'canvass_escort', image: '👥', title: () => 'The morning escort',
+    valid: (s) => !!s.player.candidacy, // the candidacy can lapse while the scene waits
     text: (s) => `Every morning of the canvass you walk down to the Forum, and every morning Rome counts the men walking with you. Yesterday your rival came down the Sacred Way with a crowd that filled the street from wall to wall, and the shopkeepers stood in their doorways to watch. You have ${s.player.clients} clients on your books. The handbooks say a candidate's escort is a poll the whole city reads.`,
     options: [
       { label: 'Call out every client you have.', hint: (s) => `Money −${s.player.clients * 10} (bread and a coin for each); votes ${sign(ownVotes(s))}`,
