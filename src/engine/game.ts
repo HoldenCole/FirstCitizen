@@ -61,6 +61,7 @@ import './promises';
 import './usura';
 import './streetWar';
 import './youngHeir';
+import './defendEnemy';
 import './embassy';
 import './friendRace';
 import './civilwar';

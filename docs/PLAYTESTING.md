@@ -2908,3 +2908,11 @@ Five or more years later he is the first man in Rome:
 - **If you refused him,** he simply passes you over: influence −3.
 
 Tests: tests/youngHeir.test.ts.
+
+## Round 164: made to defend your enemy (Courts, Rivals)
+If you owe a great man (an open gratia bond) and there is a senator who hates you (opinion −30 or worse) outside his house, the creditor may ask you to defend your enemy (1% a month, at most once in eight years). This is modelled on Cicero defending Vatinius and Gabinius. You choose one of three:
+- **Defend him well:** an oratory check, and dignitas −3 either way. If he is acquitted, your debt is discharged (the bond lapses without a breach), his opinion +30 and the creditor's +10.
+- **Lose on purpose:** he is exiled, and there is a 40% chance the creditor sees it and the bond breaks in bad faith.
+- **Refuse:** the bond breaks in bad faith; dignitas +3.
+
+The scene is self-contained, because the trial engine has no third-party defence role. Tests: tests/defendEnemy.test.ts.
