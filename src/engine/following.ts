@@ -4,12 +4,19 @@ import { EVENTS, type EventDef } from './events';
 import { chance, pick } from './rng';
 import * as fx from './effects';
 import { addOpinion, age, player, shortName } from './util';
+import { bonded } from './bonds';
 import { MAX_FOLLOWERS, addFollower, dropFollower, followers } from './followingState';
 
 const consular = (s: GameState) => player(s).offices.some((o) => o.office === 'consul');
+/** The father he is the son of, if that father was your boyhood friend or is your sworn friend. */
+export const friendSon = (s: GameState, p: Person): Person | undefined => {
+  const f = s.people[p.fatherId ?? ''];
+  if (!f) return undefined;
+  return (s.player.friends ?? []).includes(f.id) || bonded(s, f.id, 'amicitia') ? f : undefined;
+};
 const candidate = (s: GameState): Person | undefined => {
   const have = new Set(followers(s).map((p) => p.id));
-  return Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && !p.hist && p.familyId !== s.playerFamilyId && !s.families[p.familyId]?.alliance && !have.has(p.id) && age(s, p) >= (s.year < 14 ? 30 : 25) && age(s, p) <= 40 && p.opinion >= 10).sort((a, b) => b.opinion - a.opinion)[0];
+  return Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && !p.hist && p.familyId !== s.playerFamilyId && !s.families[p.familyId]?.alliance && !have.has(p.id) && age(s, p) >= (s.year < 14 ? 30 : 25) && age(s, p) <= 40 && p.opinion >= 10).sort((a, b) => b.opinion + (friendSon(s, b) ? 100 : 0) - a.opinion - (friendSon(s, a) ? 100 : 0))[0];
 };
 const ASKS = [
   { key: 'staff', ask: 'asks for a place on your staff when you next hold a province, or a word to a governor who will take him', cost: (_s: GameState) => 'influence −3', pay: (s: GameState) => fx.influence(s, -3), need: (s: GameState) => (s.player.influence < 3 ? 'You need 3 influence' : null) },
@@ -40,7 +47,7 @@ const EV: Record<string, EventDef> = {
   follower_offer: {
     id: 'follower_offer', image: '🧑‍🤝‍🧑', title: (s, c) => `${shortName(P(s, c))} asks to be your man`,
     valid: (s, c) => !!P(s, c)?.alive && followers(s).length < MAX_FOLLOWERS,
-    text: (s, c) => `${shortName(P(s, c))}, a young senator of ${age(s, P(s, c))}, has walked behind you to the Senate three mornings running. Today he asks it outright: may he count himself one of your men? ${followers(s).length ? `You have ${followers(s).length} already.` : 'You have none yet; a consular without a following is a monument, not a power.'}`,
+    text: (s, c) => `${shortName(P(s, c))}, a young senator of ${age(s, P(s, c))}, has walked behind you to the Senate three mornings running. Today he asks it outright: may he count himself one of your men? ${followers(s).length ? `You have ${followers(s).length} already.` : 'You have none yet; a consular without a following is a monument, not a power.'}${friendSon(s, P(s, c)) ? ` He is the son of ${shortName(friendSon(s, P(s, c))!)}, ${(s.player.friends ?? []).includes(friendSon(s, P(s, c))!.id) ? 'your friend since boyhood' : 'your sworn friend'}, and says his father sent him.` : ''}`,
     options: [
       { label: 'Take him on.', hint: (s) => `Votes +1 in every election for each follower (now ${followers(s).length}, at most 4); influence +1 a month while you have 3 or more; he rides with you as a legate when you command; he will come to you for help, and leave if refused`,
         effect: (s, c) => { const p = P(s, c); addFollower(s, p); addOpinion(p, 15, 'He took me on as one of his men'); return fx.join(`${shortName(p)} walks at your shoulder from tomorrow`, `followers: ${followers(s).length}`, `${shortName(p)} +15`); } },
