@@ -54,6 +54,12 @@ export function officiaMonthly(s: GameState): void {
   const now = s.stats.monthsPlayed;
   // old age: the reckoning of a life's obligations, once
   if (!s.flags.lastAccounts && age(s, player(s)) >= 62 && s.player.inRome && bonds(s).length >= 2 && chance(s, 0.03)) { s.flags.lastAccounts = 1; s.pending.push({ eventId: 'last_accounts', ctx: {} }); return; }
+  // a young man of another house asks to follow you in the Forum, as you once followed a great man
+  const pc0 = player(s);
+  if (pc0.senator && pc0.dignitas >= 150 && age(s, pc0) >= 38 && s.player.inRome && now - (s.flags.protegeAt ?? -99) >= 36 && bonds(s).filter((b) => b.why.startsWith('you brought him forward')).length < 3 && chance(s, 0.03)) {
+    const y = Object.values(s.people).find((q) => q.alive && !q.exiled && q.gender === 'm' && q.familyId !== s.playerFamilyId && age(s, q) >= 17 && age(s, q) <= 24 && q.fatherId && s.people[q.fatherId]?.alive && !bondsWith(s, q.id).length && chance(s, 0.3));
+    if (y) { s.flags.protegeAt = now; s.pending.push({ eventId: 'protege_asks', ctx: { pid: y.id, father: y.fatherId! } }); return; }
+  }
   if (now - (s.flags.officiaAt ?? -99) < GAP || !chance(s, CALL)) return;
   const due = bonds(s).filter((b) => b.kind === 'gratia' && b.broken === undefined && now - b.since >= RIPE && s.people[b.pid]?.alive && !s.people[b.pid].exiled).sort((a, b) => a.since - b.since)[0];
   if (!due) return;
@@ -73,6 +79,16 @@ const ingrate = (s: GameState, c: Record<string, unknown>, how: string) => breac
 const refuse = { label: 'Refuse him.', hint: () => 'Ingratitude: you break faith with him (his opinion −25, his house −15, dignitas −4, every man bound to you −5)' };
 
 const EV: Record<string, EventDef> = {
+  protege_asks: {
+    id: 'protege_asks', image: '🧑‍🎓', title: (s, c) => `${shortName(him(s, c))} Asks to Follow You`,
+    valid: (s, c) => !!him(s, c)?.alive && !!s.people[String(c.father)]?.alive,
+    text: (s, c) => `${shortName(s.people[String(c.father)])} brings his son ${shortName(him(s, c))} to your morning reception. The young man wants what you once wanted: to follow a great man for a year, carry his papers, hear him speak, and be seen at his side. His father does not say that this would put his house in your debt. He does not need to.`,
+    options: [
+      { label: 'Take him on.', hint: () => 'Influence −3; the young man owes you (beneficium); his opinion +20, his father +15, his house +10',
+        effect: (s, c) => { const y = him(s, c), f = s.people[String(c.father)]; addBond(s, 'beneficium', y.id, 'you brought him forward in the Forum'); addOpinion(y, 20, 'You brought him forward'); addOpinion(f, 15, 'You took his son into your following'); addRelation(s, y.familyId, 10); return fx.join(`${shortName(y)} walks behind your lictors all year, and learns how a Roman speaks`, fx.influence(s, -3), 'he owes you (beneficium); his father +15, his house +10'); } },
+      { label: 'Decline, kindly: your following is full.', hint: () => 'His father −5', effect: (s, c) => { addOpinion(s.people[String(c.father)], -5, 'You declined his son'); return 'The father bows and takes his son to another man\'s door'; } },
+    ],
+  },
   last_accounts: {
     id: 'last_accounts', image: '🕯️', title: () => 'The Accounts of a Life',
     text: (s) => { const owe = bonds(s).filter((b) => b.kind === 'gratia' && b.broken === undefined).length, broken = bonds(s).filter((b) => b.broken !== undefined && s.people[b.pid]?.alive).length; return `You are old. One winter evening you have the steward bring the household books, and then, because they are not in the books, you make a list of the other debts: ${owe ? `${owe} m${owe === 1 ? 'an' : 'en'} you still owe` : 'no man you still owe'}, ${broken ? `${broken} living m${broken === 1 ? 'an' : 'en'} whose faith you broke` : 'no living man whose faith you broke'}. Cicero wrote that friendship is the only thing in human life on whose usefulness everyone agrees.`; },
