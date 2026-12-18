@@ -18,6 +18,9 @@ it('the young heir: lend him your name, and years later he remembers', () => {
   expect(s.sflags.heirStance).toBe('name');
   expect(protectChance(s, boy)).toBeGreaterThan(0.45);
   s.year += PAYOFF_YEARS;
+  let w; for (let k = 0; k < 300 && !w; k++) { s.pending = []; youngHeirMonthly(s); w = s.pending.find((p) => p.eventId === 'heir_table'); }
+  expect(w).toBeUndefined(); // a boy who has not risen brings no reckoning
+  boy.dignitas = 300;
   let t;
   for (let k = 0; k < 2000 && !t; k++) { s.pending = []; youngHeirMonthly(s); t = s.pending.find((p) => p.eventId === 'heir_table'); }
   expect(t).toBeTruthy();

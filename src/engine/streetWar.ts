@@ -34,7 +34,7 @@ export function streetWarMonthly(s: GameState): void {
     s.pending.push({ eventId: n > BEATS ? 'street_bovillae' : 'street_beat', ctx: { line: pick(s, [0, 1, 2, 3]) } });
     return;
   }
-  if (s.flags.gangWarSeen || s.era === 'principate' || !pc.senator || age(s, pc) < 28 || !chance(s, 0.005)) return;
+  if (s.flags.gangWarSeen || s.era === 'principate' || s.year < -70 || !pc.senator || age(s, pc) < 28 || !chance(s, 0.005)) return;
   const foe = enemyOf(s);
   if (!foe) return;
   s.flags.gangWarSeen = 1; s.flags.gangFoe = 2; s.flags.gangBeat = 0; s.flags.gangAt = s.stats.monthsPlayed;
@@ -50,7 +50,8 @@ const EV: Record<string, EventDef> = {
     id: 'street_start', image: '🗡', title: (s) => `${lead(s).replace(/^a /, 'A ')}`,
     text: (s, c) => { const p = s.people[String(c.pid)]; return `There is a new man in the Subura: ${lead(s)}, who runs the street clubs from the Argiletum to the Esquiline gate, and who is paid, everyone knows, by ${p ? shortName(p) : 'your enemies'}. Yesterday his men broke up your friends' meeting in the Forum with clubs and stones. Today they are outside your door, singing. There are no police in Rome. There is only what you can hire. (${odds(s)})`; },
     options: [
-      { label: 'Answer force with force.', hint: () => 'The street war begins: every few months his men come again, and what you do decides how it ends', effect: () => 'You send your freedman to the gladiator schools at Capua.' },
+      { label: 'Answer force with force.', hint: () => `−${GLADIATORS.toLocaleString()} denarii; your men +1. The street war begins: every few months his men come again, and what you do decides how it ends`, blocked: (s) => (s.player.money < GLADIATORS ? 'Not enough money' : null),
+        effect: (s) => { s.flags.gang = mine(s) + 1; return fx.join(fx.money(s, -GLADIATORS), 'You send your freedman to the gladiator schools at Capua; twenty men come back with him (your men +1).'); } },
       { label: 'Complain to the consuls.', hint: () => 'Dignitas +1; the consuls do nothing; the street war begins all the same', effect: (s) => fx.join('The consuls express their concern. The singing goes on.', fx.dignitas(s, 1)) },
     ],
   },
@@ -62,7 +63,7 @@ const EV: Record<string, EventDef> = {
         effect: (s) => { s.flags.gang = mine(s) + 1; return fx.join(fx.money(s, -GLADIATORS), 'Twenty men with scars and short swords move into the back rooms of your house.'); } },
       { label: 'Buy off his captains.', hint: () => `−${BRIBE.toLocaleString()} denarii; his men −1`, blocked: (s) => (s.player.money < BRIBE ? 'Not enough money' : null),
         effect: (s) => { s.flags.gangFoe = Math.max(0, his(s) - 1); return fx.join(fx.money(s, -BRIBE), 'Two of his lieutenants discover that they have other business.'); } },
-      { label: 'Charge him in the court for violence.', hint: (s) => `Oratory check ${pct(chargeChance(s))} (his patron bribes the jury): he is condemned and the street war ends (dignitas +6); otherwise he is acquitted and his men grow bolder (his men +1)`,
+      { label: 'Charge him in the court for violence.', hint: (s) => `Oratory check ${pct(chargeChance(s))} (his patron bribes the jury): he is condemned and the street war ends (dignitas +6); otherwise he is acquitted, his men grow bolder (his men +1) and dignitas −2`,
         effect: (s) => { if (fx.roll(s, chargeChance(s))) { const n = lead(s); end(s); return fx.join(`${n} is condemned de vi and leaves Rome by night. His clubs go quiet.`, fx.dignitas(s, 6)); } s.flags.gangFoe = his(s) + 1; return fx.join('The jury acquits him by three votes. Men say the votes cost a hundred thousand each.', fx.dignitas(s, -2)); } },
       { label: 'Keep your head down.', hint: (s) => (his(s) > mine(s) ? 'Popularity −3, stress +4 (his men rule the street)' : 'Nothing: your men hold your street'),
         effect: (s) => (his(s) > mine(s) ? fx.join('You stay at home. Rome notices.', fx.popularity(s, -3), fx.stress(s, 4)) : 'Your gladiators keep the street outside your house. His men go elsewhere.') },
@@ -73,7 +74,7 @@ const EV: Record<string, EventDef> = {
     text: (s) => `You are riding out to your villa along the Via Appia with your household and your men when, near Bovillae, you meet ${lead(s)} coming the other way with his. The road is narrow. Somebody throws a spear. (${odds(s)})`,
     options: [
       { labelFn: (s) => (mine(s) >= his(s) ? 'Let your men finish him.' : 'Fight your way through.'), label: 'Fight.',
-        hint: (s) => (mine(s) >= his(s) ? 'He dies at the inn where he takes refuge. You will stand trial for violence (de vi) next month; the plebs may riot' : `Martial check ${pct(escapeChance(s))}: you break through (health −10); otherwise you are badly hurt (health −30, dignitas −5)`),
+        hint: (s) => (mine(s) >= his(s) ? 'He dies at the inn where he takes refuge. You will stand trial for violence (de vi) next month; popularity −4' : `Martial check ${pct(escapeChance(s))}: you break through (health −10); otherwise you are badly hurt (health −30, dignitas −5)`),
         effect: (s) => {
           const n = lead(s); const patron = s.sflags.gangPatron; const stronger = mine(s) >= his(s); end(s);
           if (stronger) {

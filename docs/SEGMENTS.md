@@ -103,3 +103,11 @@ Childhood 6.9, Month loop 6.6, Elections 6.8, Senate 7.2, Courts 6.8, Family 7.1
 3. Made to defend your enemy (a great man you owe calls in the debt: defend the man you attacked).
 4. The loan at 48% (Salamis and Brutus; cavalry to collect; extortion charges).
 5. The young heir who calls you father (Octavian and Cicero; the proscription table).
+
+## Consultant review 13 (Round 171)
+Childhood 6.9, Month loop 6.7, Elections 6.9, Senate 7.2, Courts 7.0, Family 7.2, Rivals 7.0, War 7.2, Money 6.9, Religion 7.0, History 7.6, Endgame 7.0, Presentation 7.0, Great man 6.9. The lowest are Childhood, Month loop, Elections, Money and Great man. Next rounds:
+1. Papirius Praetextatus: a boy in the Senate keeps its secret from his mother.
+2. The credit crisis of AD 33: a usury law revived, land prices crash, and Tiberius lends without interest.
+3. The nundinae: a market day every eighth day, a fixed beat in the month.
+4. The stone theatre: Pompey's theatre, disguised as a temple stair.
+5. The escort: the crowd that walks you to the Forum works as a public poll.

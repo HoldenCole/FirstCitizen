@@ -2985,3 +2985,28 @@ Once per career, the Asian tax companies ask the Senate to cancel a third of the
 - **Speak for it:** Populares +4, Optimates −4, and a gift of 2,000.
 - **Oppose it:** Optimates +4, Populares −2, and a 30% chance of clients −5.
 - **Buy their shares while they are cheap:** −5,000. A year later, a 50% chance they pay 12,000.
+
+## Review 13 fixes (Round 172)
+- **Succession:** a new head of house no longer inherits his father's threads (the son at Athens, a gang war, a young heir, pledges), and he gets his own mask scene. A son at Athens who becomes the player stops getting letters.
+- **Street war:**
+  - "Answer force with force" now costs 8,000 for one more man; before it was free and did nothing.
+  - The hints now state dignitas −2 when a charge fails and popularity −4 after Bovillae.
+  - The gang war can't start before 70 BC.
+- **Divinatio:** only after 149 BC, when the extortion court was founded. The governor must have held office in the last 1–6 years, and every opinion change appears in the text.
+- **Young heir:**
+  - The reckoning comes only if he has really risen (dignitas 150, or a praetorship or consulship). A boy who never rises fades out after 15 years.
+  - There are no proscription lists before 82 BC and no treason charge before 103 BC.
+  - The text names the heir as the accuser, matching the code. The odds are shown, and opinion changes appear in the text.
+- **Athens:** each kind of letter comes once. Dismissing Gorgias now also gives learning +1. Books and paying half are blocked if you can't afford them.
+- **Masks:** the forgery hint now gives the odds of exposure and the stakes.
+- **Defending your enemy:** the great man must have dignitas of at least 150. Throwing the case now costs dignitas −3, and the opinion changes appear in the text.
+- **The 48% loan:** the hint gives the odds of at least one default in three years (about 72%), and the conditions for prosecution.
+- **The friend outgrown:** opinion changes now appear in the text.
+
+Sim after Rounds 166–171 (SIM EXIT 0):
+
+| Persona | Quaestor | Praetor | Consul |
+|---|---|---|---|
+| Careerist | 100% | 83% | 79% |
+| Demagogue | 100% | 79% | 83% |
+| Warlord | 96% | 42% | 42% |

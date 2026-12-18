@@ -15,7 +15,7 @@ type Stance = 'name' | 'steer' | 'refuse';
 export const PAYOFF_YEARS = 5;
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 /** Chance he protects you when he has risen: your stance and his opinion of you. */
-export const protectChance = (s: GameState, h: Person) => clamp((s.sflags.heirStance === 'name' ? 0.45 : 0.2) + h.opinion / 200, 0.05, 0.9);
+export const protectChance = (s: GameState, h: Person, stance = s.sflags.heirStance) => clamp((stance === 'name' ? 0.45 : 0.2) + h.opinion / 200, 0.05, 0.9);
 export const steerChance = (s: GameState) => fx.checkChance(s, 'intrigue', 13);
 
 /** A young man of another house, 18 to 22, whose father was a great man and died in the last two years. */
@@ -35,7 +35,11 @@ export function youngHeirMonthly(s: GameState): void {
   if (hid) {
     const h = s.people[hid];
     if (!h?.alive || h.exiled) { delete s.sflags.heirOf; delete s.sflags.heirStance; return; }
-    if (s.year - (s.flags.heirYear ?? s.year) >= PAYOFF_YEARS && chance(s, 0.05)) s.pending.push({ eventId: s.sflags.heirStance === 'refuse' ? 'heir_passed' : 'heir_table', ctx: { hid } });
+    const yrs = s.year - (s.flags.heirYear ?? s.year);
+    // the reckoning comes only if he has really risen; a boy who came to nothing simply fades from your life
+    const risen = h.dignitas >= 150 || h.offices.some((o) => o.office === 'praetor' || o.office === 'consul');
+    if (s.sflags.heirStance !== 'refuse' && !risen) { if (yrs >= 15) done(s); return; }
+    if (yrs >= PAYOFF_YEARS && chance(s, 0.05)) s.pending.push({ eventId: s.sflags.heirStance === 'refuse' ? 'heir_passed' : 'heir_table', ctx: { hid } });
     return;
   }
   if (s.flags.heirSeen || !pc.senator || age(s, pc) < 45 || pc.dignitas < 200 || !chance(s, 0.03)) return;
@@ -54,25 +58,25 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => { const h = s.people[String(c.hid)]; const f = h?.fatherId ? s.people[h.fatherId] : undefined; return `${shortName(h)} is ${age(s, h)}, thin, pale, with his dead father's name and his father's veterans already gathering round him. ${f ? shortName(f) : 'His father'} was the greatest man in Rome; now the boy comes to your house, sits at your feet like a pupil, and calls you father. He wants your name behind him in the Senate. ${Number(c.line) ? 'Your friends say he is a child. Your freedman says children grow.' : 'Your wife says he has cold eyes. Your friends say he can be managed.'}`; },
     valid: (s, c) => !!s.people[String(c.hid)]?.alive,
     options: [
-      { label: 'Lend him your name, and mean it.', hint: () => `Influence −5; his opinion +25. Years from now, when he has risen, a fair chance he remembers it`,
+      { label: 'Lend him your name, and mean it.', hint: (s, c) => `Influence −5; his opinion +25. Years from now, if he rises, about ${pct(protectChance(s, { ...s.people[String(c.hid)], opinion: Math.min(100, s.people[String(c.hid)].opinion + 25) }, 'name'))} he remembers it`,
         effect: (s, c) => { const h = s.people[String(c.hid)]; addOpinion(h, 25, 'you stood by him'); s.player.influence = Math.max(0, s.player.influence - 5); set(s, h, 'name'); return fx.join(`You speak for him in the Senate: a young man of great promise and a good Roman. ${shortName(h)} thanks you with tears in his eyes.`, 'Influence −5.', `His opinion +25 → ${h.opinion}.`); } },
       { label: 'Use him against your enemies, and drop him after.', hint: (s) => `Influence +6 now (his veterans are useful); intrigue check ${pct(steerChance(s))}: he never learns what you said of him; otherwise he does (his opinion −30). Years from now, he will remember either way`,
-        effect: (s, c) => { const h = s.people[String(c.hid)]; set(s, h, 'steer'); s.player.influence += 6; if (fx.roll(s, steerChance(s))) { addOpinion(h, 10, 'you seemed to back him'); return fx.join('You praise him in public. In private you tell your friends he must be praised, honoured, and lifted up, and laugh at your own pun. Nobody repeats it.', 'Influence +6.'); } addOpinion(h, -30, 'he heard your joke'); return fx.join('"Praised, honoured, and lifted up," you say at dinner; and lifted up means got rid of. Someone repeats it. By morning the boy has heard it too.', 'Influence +6.', `His opinion −30 → ${h.opinion}.`); } },
-      { label: 'Refuse: a boy with an army is no business of yours.', hint: () => 'Dignitas +2; he will not forget, but neither will he owe you', effect: (s, c) => { const h = s.people[String(c.hid)]; addOpinion(h, -10, 'you turned him away'); set(s, h, 'refuse'); return fx.join('He thanks you very politely and does not come again.', fx.dignitas(s, 2)); } },
+        effect: (s, c) => { const h = s.people[String(c.hid)]; set(s, h, 'steer'); s.player.influence += 6; if (fx.roll(s, steerChance(s))) { addOpinion(h, 10, 'you seemed to back him'); return fx.join('You praise him in public. In private you tell your friends he must be praised, honoured, and lifted up, and laugh at your own pun. Nobody repeats it.', 'Influence +6.', `His opinion +10 → ${h.opinion}.`); } addOpinion(h, -30, 'he heard your joke'); return fx.join('"Praised, honoured, and lifted up," you say at dinner; and lifted up means got rid of. Someone repeats it. By morning the boy has heard it too.', 'Influence +6.', `His opinion −30 → ${h.opinion}.`); } },
+      { label: 'Refuse: a boy with an army is no business of yours.', hint: () => 'Dignitas +2; he will not forget, but neither will he owe you', effect: (s, c) => { const h = s.people[String(c.hid)]; addOpinion(h, -10, 'you turned him away'); set(s, h, 'refuse'); return fx.join(`He thanks you very politely and does not come again. (His opinion −10 → ${h.opinion})`, fx.dignitas(s, 2)); } },
     ],
   },
   heir_table: {
     id: 'heir_table', image: '📜', title: (s, c) => `${shortName(s.people[String(c.hid)])} Has Risen`,
-    text: (s, c) => { const h = s.people[String(c.hid)]; return `The boy who sat at your feet is the first man in Rome now, with legions behind him and friends who are not your friends. They say he and his allies are drawing up lists. Every senator in Rome is waiting to learn what his own name is worth to ${shortName(h)}. He has asked you to dinner.`; },
+    text: (s, c) => { const h = s.people[String(c.hid)]; return `The boy who sat at your feet is the first man in Rome now, with legions behind him and friends who are not your friends. ${s.year >= -82 ? 'They say he and his allies are drawing up lists.' : 'They say he and his allies are deciding who in the Senate is a friend and who an enemy.'} Every senator in Rome is waiting to learn what his own name is worth to ${shortName(h)}. He has asked you to dinner.`; },
     valid: (s, c) => !!s.people[String(c.hid)]?.alive,
     options: [
-      { label: 'Go to dinner.', hint: (s, c) => `${pct(protectChance(s, s.people[String(c.hid)]))}: he keeps your name off the lists, and raises you (dignitas +8, influence +5); otherwise you are charged with treason by his friends (a trial next month)`,
+      { label: 'Go to dinner.', hint: (s, c) => `${pct(protectChance(s, s.people[String(c.hid)]))}: he ${s.year >= -82 ? 'keeps your name off the lists' : 'stands by you'}, and raises you (dignitas +8, influence +5); otherwise he charges you with ${s.year >= -103 ? 'treason' : 'violence'} (a trial next month)`,
         effect: (s, c) => {
           const h = s.people[String(c.hid)]; done(s);
           if (chance(s, protectChance(s, h))) { s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(h)}, whom ${shortName(player(s))} had raised up, protected him.`); return fx.join('He embraces you at the door and calls you father again, in front of everyone.', fx.dignitas(s, 8), fx.influence(s, 5)); }
-          if (!s.player.trial) scheduleTrial(s, { charge: 'maiestas', prosecutorId: h.id, defendantId: s.playerId, playerRole: 'defendant', strength: 70 });
+          if (!s.player.trial) scheduleTrial(s, { charge: s.year >= -103 ? 'maiestas' : 'vis', prosecutorId: h.id, defendantId: s.playerId, playerRole: 'defendant', strength: 70 });
           log(s, `${shortName(h)} has given up your name to his allies.`, 'bad');
-          return 'He is gracious at dinner. The next morning a friend of his lays a charge of treason against you.';
+          return `He is gracious at dinner. The next morning he lays a charge of ${s.year >= -103 ? 'treason' : 'violence'} against you himself, in the gentlest words.`;
         } },
       { label: 'Leave for your villa by the sea, and wait.', hint: () => 'Out of his way: influence −6, dignitas −4; nothing worse', effect: (s) => { done(s); return fx.join('You take a ship to your villa and stay there until the lists are posted. Your name is not on them. Your career is.', fx.influence(s, -6), fx.dignitas(s, -4)); } },
     ],

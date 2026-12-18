@@ -9,7 +9,7 @@ it('the great man you owe asks you to defend your enemy; refusing breaks the bon
   const s = createNewGame({ praenomen: 'Marcus', nomen: 'Tullius', background: 'novus', seed: 14, scenario: 'social' });
   const pc = s.people[s.playerId]; pc.senator = true; pc.birthYear = s.year - 40; s.player.inRome = true;
   const sen = Object.values(s.people).filter((p) => p.alive && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId);
-  const cr = sen[0]; const foe = sen.find((p) => p.familyId !== cr.familyId)!;
+  const cr = sen[0]; cr.dignitas = 400; const foe = sen.find((p) => p.familyId !== cr.familyId)!;
   addBond(s, 'gratia', cr.id, 'he lent you his name');
   foe.opinion = -60;
   let e;

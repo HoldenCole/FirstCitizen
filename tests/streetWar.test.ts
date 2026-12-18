@@ -6,6 +6,7 @@ import { streetWarMonthly, BEATS } from '../src/engine/streetWar';
 
 it('the street war: a named gang leader, rounds of choices, and a reckoning on the Via Appia', () => {
   const s = createNewGame({ praenomen: 'Marcus', nomen: 'Tullius', background: 'novus', seed: 6, scenario: 'social' });
+  s.year = -60;
   const pc = s.people[s.playerId]; pc.senator = true; pc.birthYear = s.year - 40; s.player.inRome = true;
   const foe = Object.values(s.people).find((p) => p.alive && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId)!;
   foe.opinion = -50;

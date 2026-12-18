@@ -35,16 +35,16 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => !!s.people[String(c.fid)]?.alive,
     options: [
       { label: 'Have him brought in first, ahead of the senators.', hint: () => 'His opinion +15; dignitas −2 and clients −3 (the senators kept waiting take note)',
-        effect: (s, c) => { const f = s.people[String(c.fid)]; addOpinion(f, 15, 'you put him ahead of the senators'); return fx.join(`You send the doorkeeper down the line, and ${shortName(f)} walks past three former praetors to embrace you. They will remember the order of the morning; so will he.`, fx.dignitas(s, -2), fx.clients(s, -3)); } },
+        effect: (s, c) => { const f = s.people[String(c.fid)]; addOpinion(f, 15, 'you put him ahead of the senators'); return fx.join(`You send the doorkeeper down the line, and ${shortName(f)} walks past three former praetors to embrace you. They will remember the order of the morning; so will he. (His opinion +15)`, fx.dignitas(s, -2), fx.clients(s, -3)); } },
       { label: 'Let him wait with the second admission, as the custom is.', hint: () => `His opinion −20; ${Math.round(OUTGROWN * 100)}% he does not forgive it and goes over to your enemies (opinion −20 more)`,
         effect: (s, c) => {
           const f = s.people[String(c.fid)];
           addOpinion(f, -20, 'you kept him waiting with the crowd');
-          if (chance(s, OUTGROWN)) { addOpinion(f, -20, 'he has stopped calling you a friend'); log(s, `${shortName(f)} no longer speaks of you as a friend.`, 'bad'); return `${shortName(f)} greets you with the others, correctly, and leaves before the crowd thins. You hear later that he dines now with men who do not love you.`; }
-          return `${shortName(f)} greets you with the others and says nothing about it. Neither do you.`;
+          if (chance(s, OUTGROWN)) { addOpinion(f, -20, 'he has stopped calling you a friend'); log(s, `${shortName(f)} no longer speaks of you as a friend.`, 'bad'); return `${shortName(f)} greets you with the others, correctly, and leaves before the crowd thins. You hear later that he dines now with men who do not love you. (His opinion −40)`; }
+          return `${shortName(f)} greets you with the others and says nothing about it. Neither do you. (His opinion −20)`;
         } },
       { label: 'Dine with him tonight, alone, as you used to.', hint: () => `Money −${DINNER}; his opinion +10; stress −5`,
-        effect: (s, c) => { const f = s.people[String(c.fid)]; addOpinion(f, 10, 'you dined with him as of old'); return fx.join(`You send word down the line: dinner, tonight, no one else. You talk until the lamps fail about masters long dead and girls long married.`, fx.money(s, -DINNER), fx.stress(s, -5)); } },
+        effect: (s, c) => { const f = s.people[String(c.fid)]; addOpinion(f, 10, 'you dined with him as of old'); return fx.join(`You send word down the line: dinner, tonight, no one else. You talk until the lamps fail about masters long dead and girls long married. (His opinion +10)`, fx.money(s, -DINNER), fx.stress(s, -5)); } },
     ],
   },
 };
