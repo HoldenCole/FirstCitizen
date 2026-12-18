@@ -2260,3 +2260,12 @@ Your aemulus's death is now a scene (*aemulus_dies*), not a log line.
 - **Stay away and drink to it:** popularity +2, his house −25, dignitas −3 (or −6 if he was your sworn friend).
 
 A new rival clears the old sworn flag, so friendship with one rival no longer carries over to the next. (Leaving Rome is not death: that path still just logs.)
+
+## Round 104: the oath by Jupiter Lapis (Religion, Courts)
+- **When:** a defendant may be challenged to swear by the flint stone of Jupiter Feretrius. 30% per trial, once, if the weeks before the trial brought no other moment.
+- **Swear:** your chance +6%.
+  - If the evidence against you is 60 or more, it is perjury: pietas −10, and the god's sign comes to your house in 2–8 months (the same house_prodigy as a broken vow).
+  - If you are innocent: pietas +2.
+- **Refuse:** −5%, dignitas −1.
+- **Sacrifice first, then swear with care:** −2,000 denarii, +3%. A perjurer pays pietas −4 and receives no sign; an innocent man gets pietas +3.
+- The text says plainly whether your conscience is clear, so the choice is informed. This ties the courts to the vows module's prodigies.
