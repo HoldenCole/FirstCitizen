@@ -297,3 +297,6 @@ Next rounds proposed:
 - **R256, A rival in your tribe (Rivals, Elections):** a rival house enrolled in your own tribe splits its vote with you.
 - Defeat at the polls: the first two options now show their effects.
 - **R257, Will clauses for the new systems (Endgame, Family):** your will can now leave 5% of the estate to your tribe (the heir starts with its goodwill +3) and a gift to your guest-friend (the token is renewed with your heir, +2).
+- **R258, Your following in the House (Senate, Great man):** followers who are senators cross the floor with you, and the Senate screen shows them.
+- **R259, Munera (History, Money):** from AD 100 a man of property who is not a senator is named to his town council's duties: collect the tax and cover the shortfall, feed a marching cohort, mend the baths. Costs rise in the third century. You can petition for an imperial immunity, or, as a Christian between AD 313 and 320, escape into the clergy.
+- **R260, What he left (Endgame, Presentation):** the last screen lists the library, the following, the great man, the guest-friend, the tribe's goodwill, the freedmen and any ward.
