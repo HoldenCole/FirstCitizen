@@ -149,8 +149,8 @@ export const EVENTS: Record<string, EventDef> = {
     id: 'election_lost', image: '🗳', title: () => 'Defeated at the Polls',
     text: (_s, c) => `The tally is read and your name is not among the winners: you placed ${c.place} of ${c.of}. Your rivals smirk as they pass. There will be other years — but every defeat is remembered.`,
     options: [
-      { label: 'Accept it with dignity.', effect: (s) => fx.join(fx.dignitas(s, 1), fx.stress(s, 5)) },
-      { label: 'Blame bribery by your rivals, loudly.', effect: (s) => fx.join(fx.popularity(s, 2), fx.standing(s, 'optimates', -3), fx.stress(s, 2)) },
+      { label: 'Accept it with dignity.', hint: () => 'Dignitas +1; stress +5', effect: (s) => fx.join(fx.dignitas(s, 1), fx.stress(s, 5)) },
+      { label: 'Blame bribery by your rivals, loudly.', hint: () => 'Popularity +2; optimates −3; stress +2', effect: (s) => fx.join(fx.popularity(s, 2), fx.standing(s, 'optimates', -3), fx.stress(s, 2)) },
       { label: 'Call at the winner\'s house, and congratulate him.', labelFn: (s, c) => (s.people[String(c.winner)] ? `Call on ${shortName(s.people[String(c.winner)])}, who took the last seat, and congratulate him.` : 'Call at the winner\'s house, and congratulate him.'),
         hint: () => 'His opinion +15; 35% he offers his friendship (amicitia), and a man who beat you once may canvass for you next time',
         blocked: (s, c) => (!s.people[String(c.winner)]?.alive ? 'There is no one to call on' : null), hidden: (s, c) => !s.people[String(c.winner)]?.alive,

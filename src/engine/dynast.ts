@@ -1,0 +1,74 @@
+// The scenes of the great man's ledger (state and vote tally in engine/dynastState.ts).
+import type { Faction, GameState } from './types';
+import { EVENTS, type EventDef } from './events';
+import { chance, pick } from './rng';
+import * as fx from './effects';
+import { addOpinion, age, log, player, shortName } from './util';
+import { TOGA_AGE } from './childState';
+import { dynastNow, ledger, moveLedger, myDynast } from './dynastState';
+
+/** The faction his law offends. */
+const other = (s: GameState): Faction => (myDynast(s)?.faction === 'optimates' ? 'populares' : 'optimates');
+
+const CALLS = [
+  { key: 'law', ask: 'wants your voice and your clients for his law in the assembly', cost: (s: GameState) => `${other(s)} −3`, pay: (s: GameState) => fx.standing(s, other(s), -3) },
+  { key: 'loan', ask: 'is short of ready money for his games and asks for a loan of 10,000, on his word', cost: () => '−10,000 denarii', pay: (s: GameState) => fx.money(s, -10_000) },
+  { key: 'accuse', ask: 'wants a man of his enemies charged in the courts, and wants your name on the charge', cost: () => 'stress +6; dignitas −2', pay: (s: GameState) => fx.join(fx.stress(s, 6), fx.dignitas(s, -2)) },
+];
+
+export function dynastMonthly(s: GameState): void {
+  const pc = player(s);
+  if (s.gameOver || s.pending.length || pc.exiled || age(s, pc) < Math.max(TOGA_AGE, 22)) return;
+  const mine = s.people[s.sflags.dynastOf ?? ''];
+  if (mine && !myDynast(s)) { log(s, `${shortName(mine)} is gone, and with him the account you kept.`, 'event'); delete s.sflags.dynastOf; delete s.flags.dynastLedger; return; }
+  if (s.flags.dynastAt !== undefined && s.stats.monthsPlayed - s.flags.dynastAt < 14) return;
+  if (!chance(s, 0.05)) return;
+  const d = myDynast(s);
+  if (!d) {
+    const g = dynastNow(s);
+    if (!g || (s.flags.dynastRefused && s.year - s.flags.dynastRefused < 6)) return;
+    s.flags.dynastAt = s.stats.monthsPlayed;
+    s.pending.push({ eventId: 'dynast_offer', ctx: { pid: g.id } });
+    return;
+  }
+  s.flags.dynastAt = s.stats.monthsPlayed;
+  if (ledger(s) >= 1 && chance(s, 0.4)) { s.pending.push({ eventId: 'dynast_ask', ctx: {} }); return; }
+  const c = pick(s, CALLS);
+  s.pending.push({ eventId: 'dynast_call', ctx: { key: c.key } });
+}
+
+const EV: Record<string, EventDef> = {
+  dynast_offer: {
+    id: 'dynast_offer', image: '🦅', title: (s, c) => `The friendship of ${shortName(s.people[String(c.pid)])}`,
+    valid: (s, c) => !!s.people[String(c.pid)]?.alive && !myDynast(s),
+    text: (s, c) => `${shortName(s.people[String(c.pid)])} is the greatest man in Rome, and his freedman has come to say that his master would be glad to count you among his friends. Everyone knows what it means: his men canvass for you and his favour opens doors, and when he calls, you come.`,
+    options: [
+      { label: 'Accept. Become one of his men.', hint: (s, c) => `His friends canvass for you in every election (votes +2, +4 while he owes you; −2 if you fall 3 into his debt); he will call on you, and you on him. ${shortName(s.people[String(c.pid)])} +15`,
+        effect: (s, c) => { const p = s.people[String(c.pid)]; s.sflags.dynastOf = p.id; s.flags.dynastLedger = 0; addOpinion(p, 15, 'You became one of my men'); return fx.join(`You go to ${shortName(p)}'s morning reception, and are taken in ahead of the line`, `${shortName(p)} +15`); } },
+      { label: 'Stay your own man.', hint: (s, c) => `Dignitas +1; ${shortName(s.people[String(c.pid)])} −5`, effect: (s, c) => { const p = s.people[String(c.pid)]; s.flags.dynastRefused = s.year; addOpinion(p, -5, 'You declined my friendship'); return fx.join('You send back a courteous letter that says nothing', fx.dignitas(s, 1), `${shortName(p)} −5`); } },
+    ],
+  },
+  dynast_call: {
+    id: 'dynast_call', image: '📨', title: () => 'The great man calls',
+    valid: (s) => !!myDynast(s),
+    text: (s, c) => `A letter under ${shortName(myDynast(s)!)}'s seal: he ${CALLS.find((x) => x.key === c.key)!.ask}. ${ledger(s) > 0 ? `He owes you ${ledger(s)}; he has not forgotten.` : ledger(s) < 0 ? `You owe him ${-ledger(s)}, and he knows it.` : 'Your account with him stands even.'}`,
+    options: [
+      { label: 'Do as he asks.', hint: (s, c) => `${CALLS.find((x) => x.key === c.key)!.cost(s)}; his ledger +1`,
+        blocked: (s, c) => (c.key === 'loan' && s.player.money < 10_000 ? 'You need 10,000 denarii' : null),
+        effect: (s, c) => fx.join('It is done, and his freedman writes it down', CALLS.find((x) => x.key === c.key)!.pay(s), moveLedger(s, 1)) },
+      { label: 'Find an excuse.', hint: () => 'His ledger −2; at 3 in his debt his men stop canvassing for you and work against you', effect: (s) => fx.join('He reads your letter twice, and puts it aside', moveLedger(s, -2)) },
+      { label: 'Break with him.', hint: (s) => `The friendship ends; ${shortName(myDynast(s)!)} −25; dignitas +2 among those who fear him`, effect: (s) => { const p = myDynast(s)!; addOpinion(p, -25, 'You broke with me'); delete s.sflags.dynastOf; delete s.flags.dynastLedger; s.flags.dynastRefused = s.year; return fx.join(`You return his letter unopened. Rome talks of nothing else for a week`, `${shortName(p)} −25`, fx.dignitas(s, 2)); } },
+    ],
+  },
+  dynast_ask: {
+    id: 'dynast_ask', image: '🤝', title: () => 'What he owes you',
+    valid: (s) => !!myDynast(s) && ledger(s) >= 1,
+    text: (s) => `${shortName(myDynast(s)!)} owes you ${ledger(s)}, and this morning he is in a generous temper. A word now would be heard.`,
+    options: [
+      { label: 'Ask for money for your next campaign.', hint: () => '+8,000 denarii; his ledger −1', effect: (s) => fx.join('A banker brings it in the afternoon, with no paper', fx.money(s, 8000), moveLedger(s, -1)) },
+      { label: 'Ask him to speak for you in the Senate.', hint: () => 'Influence +6; dignitas +2; his ledger −1', effect: (s) => fx.join('He names you in the House as a man of the future', fx.influence(s, 6), fx.dignitas(s, 2), moveLedger(s, -1)) },
+      { label: 'Ask nothing. Let the debt grow.', hint: () => 'Nothing now; his men keep canvassing at full strength', effect: () => 'You say only that you are glad to see him well' },
+    ],
+  },
+};
+Object.assign(EVENTS, EV);

@@ -135,6 +135,7 @@ import './operae';
 import './tribules';
 import './library';
 import './morningCrowd';
+import './dynast';
 import './embassy';
 import './friendRace';
 import './civilwar';
