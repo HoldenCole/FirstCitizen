@@ -3308,3 +3308,10 @@ Once in a life, when a Republic general's war is at −30 or worse, the pontiff 
 
 ## Round 210: The next date in the header (Month loop / Presentation)
 After the consuls' names, the header shows the next fixed date, for example "next: market day, next month". Hovering over it lists the whole six-month calendar.
+
+## Round 211: Bronze on the Capitol (Rivals)
+Every ten years or so, a rival with dignitas of 120 or more has gilded statues of his deed set up on the Capitol, as Bocchus did for Sulla against Marius.
+- **Raise a finer one:** −8,000, dignitas +6, his opinion −10.
+- **Move its removal:** an oratory check. If it passes, his dignitas −15 and opinion −25; if not, dignitas −3.
+- **Pull it down at night:** his dignitas −10 and opinion −40. 40% it is traced to you and his friends riot: popularity −3, dignitas −5, Optimates −3.
+- **Let it stand:** his dignitas +10.
