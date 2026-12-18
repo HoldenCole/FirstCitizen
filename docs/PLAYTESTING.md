@@ -3279,3 +3279,9 @@ After 40% of your own children's births, you choose who nurses the child.
 - **The mother herself:** the child's health +10, the mother's health −5. Hidden if she is dead.
 - **A well-spoken Greek nurse:** −1,500; the child's oratory +1.
 - **A slave woman of the house:** free; her own child grows up as a foster-brother (the child's intrigue +1).
+
+## Round 207: Calumnia (Courts)
+When your criminal prosecution fails on thin evidence (strength under 40), there is a 50% chance the acquitted man charges you with malicious prosecution under the lex Remmia.
+- **Defend your oath:** an oratory check. If it passes, dignitas +2; if not, dignitas −15 and popularity −4.
+- **Pay him off:** 8% of your cash, at least 5,000.
+- **Apologise publicly:** dignitas −6, his opinion +20.

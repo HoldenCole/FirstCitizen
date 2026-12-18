@@ -1,7 +1,7 @@
 import { breach } from './bonds';
 import { trialBonus } from './education';
 import type { GameState, Person, Trial } from './types';
-import { clamp, rand } from './rng';
+import { chance, clamp, rand } from './rng';
 import { addOpinion, addRelation, addYears, lawEnacted, log, newId, player, shortName, stat, addStanding, kinSenators, yearsBetween } from './util';
 import { npcGovernors } from './provstate';
 import { OFFICES } from '../data/offices';
@@ -278,6 +278,8 @@ function resolveTrialInner(s: GameState, approach: 'self' | 'advocate' | 'bribe'
   addRelation(s, opp.familyId, -25);
   addOpinion(opp, -40, 'You prosecuted him');
   log(s, `Your prosecution of ${shortName(opp)} fails. He is acquitted — and will not forget.`, 'bad');
+  // on thin evidence, the acquitted man may charge his accuser with calumnia, malicious prosecution (engine/calumnia.ts)
+  if (t.charge !== 'civil' && t.strength < 40 && chance(s, 0.5)) s.pending.push({ eventId: 'calumnia', ctx: { oid: opp.id } });
   return { won, text: `The jury acquits ${shortName(opp)}. You have made a powerful enemy for nothing.` };
 }
 
