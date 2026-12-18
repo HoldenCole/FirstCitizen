@@ -51,7 +51,7 @@ const EV: Record<string, EventDef> = {
         hint: (_s, c) => `−${Math.round(cost(c) / 10).toLocaleString()} denarii; pietas −1 (the pontiffs call it thrift)`,
         effect: (s, c) => fx.join(fx.money(s, -Math.round(cost(c) / 10)), 'A careful lawyer\'s instauratio. The pontiffs accept it with their mouths.', pietas(s, -1)) },
       { label: 'Go on as if nothing happened.', hidden: (_s, c) => c.hitch !== 'flaw', blocked: (_s, c) => (c.hitch !== 'flaw' ? 'Not this time' : null),
-        hint: () => `Pietas −5; ${Math.round(PRODIGY_RISK * 100)}% the gods send a sign against your house`,
+        hint: (s) => (s.flags.prodigyAt === undefined ? `Pietas −5; ${Math.round(PRODIGY_RISK * 100)}% the gods send a sign against your house` : 'Pietas −5 (the gods are already angry with your house)'),
         effect: (s) => {
           let sign = '';
           if (s.flags.prodigyAt === undefined && chance(s, PRODIGY_RISK)) { s.flags.prodigyOwed = Math.max(s.flags.prodigyOwed ?? 0, 3_000); s.flags.prodigyAt = s.stats.monthsPlayed + 3; sign = 'Old women in the Forum say the gods were cheated. Your household waits for a sign.'; }

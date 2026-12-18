@@ -43,7 +43,8 @@ function context(s: GameState): Kind | undefined {
 }
 
 export function dreamsMonthly(s: GameState): void {
-  if (s.gameOver || s.pending.length || player(s).exiled) return;
+  // a dream comes in the month of the vote or the trial too, when the eve scenes fill the queue
+  if (s.gameOver || player(s).exiled || s.pending.some((p) => p.eventId === 'dream')) return;
   const k = context(s);
   if (!k || s.stats.monthsPlayed - (s.flags.dreamAt ?? -99) < 18 || !chance(s, 0.04)) return;
   s.flags.dreamAt = s.stats.monthsPlayed;
@@ -64,8 +65,8 @@ const EV: Record<string, EventDef> = {
     id: 'dream', image: '🌙', title: () => 'A Dream',
     text: (_s, c) => `${DREAMS[c.kind as Kind][Number(c.line) % 3]}\n\nIn the morning the dream-reader from the Circus comes, as he comes to every house that pays him. "It can be read two ways," he says, as they always do. "Either ${GOOD[c.kind as Kind]}, or ${BAD[c.kind as Kind]}."`,
     options: [
-      { label: 'Believe the good reading.', hint: (_s, c) => (c.kind === 'election' ? `+${DREAM_VOTES} in the election` : c.kind === 'trial' ? `Trial odds +${Math.round(DREAM_EDGE * 100)}%` : `Legions' loyalty +${DREAM_LOYALTY}`) + '; stress −5',
-        effect: (s, c) => fx.join('You pay him double.', believe(s, c.kind as Kind), fx.stress(s, -5)) },
+      { label: 'Believe the good reading.', hint: (_s, c) => '−200 denarii (his fee, doubled); ' + (c.kind === 'election' ? `+${DREAM_VOTES} in the election` : c.kind === 'trial' ? `Trial odds +${Math.round(DREAM_EDGE * 100)}%` : `Legions' loyalty +${DREAM_LOYALTY}`) + '; stress −5',
+        effect: (s, c) => fx.join('You pay him double.', fx.money(s, -Math.min(200, Math.max(0, s.player.money))), believe(s, c.kind as Kind), fx.stress(s, -5)) },
       { label: 'Take it as a warning, and make offerings.', hint: () => '−500 denarii; pietas +3, stress −3', blocked: (s) => (s.player.money < 500 ? 'Not enough money' : null),
         effect: (s) => fx.join(fx.money(s, -500), 'A lamb at the altar of the household gods, and incense for good measure.', pietas(s, 3), fx.stress(s, -3)) },
       { label: 'Dreams are the stomach talking, as Epicurus says.', hint: () => 'Nothing; stress +3 (it stays with you all the same)', effect: (s) => fx.join('You send him away without his fee. All the same, you think of it at odd moments.', fx.stress(s, 3)) },
@@ -81,9 +82,10 @@ ACTIONS.push({
   id: 'incubation', name: 'Sleep in the Temple of Aesculapius', category: 'self',
   desc: 'On Tiber Island the sick sleep in the god’s portico and wait for him to come in a dream with a cure. The priests interpret; the grateful leave clay models of what was healed.',
   visible: (s) => player(s).health < 60 && !isChristian(s),
-  blocked: (s) => notInRome(s) ?? (s.player.money < INCUBATION ? `The offering costs ${INCUBATION} denarii.` : null),
+  blocked: (s) => notInRome(s) ?? (s.player.money < INCUBATION ? `The offering costs ${INCUBATION} denarii.` : s.stats.monthsPlayed - (s.flags.incubationAt ?? -99) < 12 ? 'The priests will not take you back within the year.' : null),
   odds: (s) => healChance(s),
   run: (s) => {
+    s.flags.incubationAt = s.stats.monthsPlayed;
     const paid = fx.money(s, -INCUBATION);
     if (chance(s, healChance(s))) return fx.join(paid, 'In the night a tall man with a staff and a snake bends over you and tells you to eat no beans and walk by the river each morning. The priests nod: it is the god.', fx.health(s, 12), fx.stress(s, -5));
     return fx.join(paid, 'You sleep badly among the coughing and wake with nothing but a stiff neck.', fx.health(s, 2));

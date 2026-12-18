@@ -9,6 +9,8 @@ import { ACTIONS, notInRome } from './actions';
 import { chance, pick } from './rng';
 import { age, fmtMoney, log, player } from './util';
 import { pietas } from './religion';
+import { reigningPrinceps } from './court';
+const caesarSaysNo = (s: GameState) => { const c = s.era === 'principate' && s.princepsId !== s.playerId ? reigningPrinceps(s) : undefined; return !!c && c.opinion < 50; };
 import * as fx from './effects';
 
 // gods who had no temple of this kind in Rome yet, or (like Jupiter Stator) were vowed a second one by a general
@@ -32,7 +34,8 @@ ACTIONS.push({
   id: 'raise_temple', name: 'Raise a Temple', category: 'politics',
   desc: 'A consular’s great work: vow a temple to a god, and spend years and a fortune building it. Your name goes over the door.',
   visible: (s) => age(s, player(s)) >= 40 && (held(s, 'praetor') || held(s, 'consul')),
-  blocked: (s) => notInRome(s) ?? (s.sflags.templeGod ? `You are already building the temple of ${god(s)}.` : s.player.money < VOW_COST + 30_000 ? `The vow and the site cost ${fmtMoney(VOW_COST)}, and the cheapest builder ${fmtMoney(30_000)} more.` : null),
+  // under the Principate the temples of Rome are Caesar's to build: a private man needs his leave
+  blocked: (s) => notInRome(s) ?? (caesarSaysNo(s) ? `Under Caesar, temples in Rome are his to raise. He would have to give you leave (his opinion of you is ${reigningPrinceps(s)!.opinion}; 50 needed).` : null) ?? (s.sflags.templeGod ? `You are already building the temple of ${god(s)}.` : s.player.money < VOW_COST + 30_000 ? `The vow and the site cost ${fmtMoney(VOW_COST)}, and the cheapest builder ${fmtMoney(30_000)} more.` : null),
   arg: { kind: 'route', label: 'To which god?', options: () => GODS.map((g) => ({ value: g, label: g, detail: `${fmtMoney(VOW_COST)} now for the site and the vow; the building costs 30,000–150,000 more`, disabled: undefined })) },
   run: (s, g) => {
     s.sflags.templeGod = String(g); next(s, 1);
@@ -54,14 +57,14 @@ export function templeMonthly(s: GameState): void {
     next(s, 3);
     const bid = BIDS.find((b) => b.id === s.sflags.templeBid) ?? BIDS[1];
     if (chance(s, bid.risk)) { s.pending.push({ eventId: 'temple_trouble', ctx: { kind: 'collapse' } }); return; }
-    s.pending.push({ eventId: 'temple_trouble', ctx: { kind: pick(s, ['marble', 'overrun']) } });
+    s.pending.push({ eventId: 'temple_trouble', ctx: { kind: bid.id === 'greek' ? pick(s, ['marble', 'overrun']) : 'overrun' } }); // only marble comes by sea
     return;
   }
   if (st === 3 && since(s) >= 12) { next(s, 4); s.pending.push({ eventId: 'temple_dedication', ctx: { omen: chance(s, 0.4) ? 1 : 0 } }); }
 }
 
 const TROUBLE: Record<string, string> = {
-  collapse: 'A column of the new pronaos cracks from top to bottom in the night, and takes part of the pediment with it. Nobody was killed. The contractor says the tufa was bad; the quarry says the contractor was cheap. Everyone in the Forum says the god is displeased.',
+  collapse: 'A column of the new pronaos cracks from top to bottom in the night, and takes part of the pediment with it. Nobody was killed. The contractor says the STONE was bad; the quarry says the contractor was cheap. Everyone in the Forum says the god is displeased.',
   marble: 'The ship carrying the column drums is held at Puteoli by a customs dispute, and the work stands still. Your foreman says the masons will drift away if they are not paid to wait.',
   overrun: 'The contractor comes with his accounts: the foundations went deeper than the survey, the scaffolding burned, the price of lime has doubled. He wants another third or he will walk off the site.',
 };
@@ -84,7 +87,7 @@ const EV: Record<string, EventDef> = {
   },
   temple_trouble: {
     id: 'temple_trouble', image: '🧱', title: (_s, c) => (c.kind === 'collapse' ? 'The Column Cracks' : c.kind === 'marble' ? 'The Marble Is Late' : 'The Contractor Wants More'),
-    text: (_s, c) => TROUBLE[String(c.kind)] ?? TROUBLE.overrun,
+    text: (s, c) => (TROUBLE[String(c.kind)] ?? TROUBLE.overrun).replace('STONE', { greek: 'marble', roman: 'travertine', cheap: 'tufa' }[s.sflags.templeBid as 'greek'] ?? 'stone'),
     options: [
       { label: 'Pay, and keep the work going.', hint: (_s, c) => `−${fixCost(String(c.kind)).toLocaleString()} denarii${c.kind === 'collapse' ? '; pietas +2 (an expiation)' : ''}`,
         blocked: (s, c) => (s.player.money < fixCost(String(c.kind)) ? 'Not enough money' : null),

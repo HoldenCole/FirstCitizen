@@ -36,7 +36,7 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => { const d = s.people[String(c.did)]; const a = s.people[String(c.aid)]; return `${shortName(a)} has laid a charge under Augustus's law: your daughter ${shortName(d)}, he says, has taken a lover, a young knight who sings at dinner parties. Her husband has not divorced her, which makes him liable as her pander, and his family is already talking of divorce to save itself. If she is convicted she goes to an island, and ${shortName(a)} takes a share of what she loses. Whether it is true, you do not know. ${shortName(d)} swears it is not.`; },
     valid: (s, c) => !!s.people[String(c.did)]?.alive && !s.people[String(c.did)].exiled && !!s.people[String(c.aid)]?.alive,
     options: [
-      { label: 'Defend her yourself in the court.', hint: (s) => `Oratory check ${Math.round(defendChance(s) * 100)}%: acquitted, and her accuser disgraced (his dignitas −15); otherwise she is relegated and you are mocked (dignitas −8)`,
+      { label: 'Defend her yourself in the court.', hint: (s) => `Oratory check ${Math.round(defendChance(s) * 100)}%: acquitted (dignitas +4), and her accuser disgraced (his dignitas −15); otherwise she is relegated and you are mocked (dignitas −8)`,
         effect: (s, c) => {
           const d = s.people[String(c.did)]; const a = s.people[String(c.aid)];
           if (fx.roll(s, defendChance(s))) { a.dignitas = Math.max(0, a.dignitas - 15); addOpinion(a, -15, 'you shamed him in court'); addOpinion(d, 20, 'you defended her'); return fx.join(`You take the slaves' evidence apart: the "lover" was in Capua that month. ${shortName(d)} is acquitted, and ${shortName(a)} leaves the court to jeers (his dignitas −15).`, fx.dignitas(s, 4)); }
@@ -45,10 +45,10 @@ const EV: Record<string, EventDef> = {
       { label: 'Plead with Caesar to quash the charge.', hint: (s) => `${Math.round(pleaChance(s) * 100)}%: the charge is dropped (Caesar's opinion −5: he dislikes the favour); otherwise she is relegated and Caesar's opinion −10`,
         effect: (s, c) => {
           const d = s.people[String(c.did)]; const pr = caesar(s)!;
-          if (chance(s, pleaChance(s))) { addOpinion(pr, -5, 'a favour for an adulteress'); addOpinion(d, 15, 'you saved her'); return `Caesar hears you out, and lets you wait a long moment. "For an old friend, then." The charge is dropped. Caesar's opinion −5 → ${pr.opinion}.`; }
+          if (chance(s, pleaChance(s))) { addOpinion(pr, -5, 'a favour for an adulteress'); addOpinion(d, 15, 'you saved her'); return `Caesar hears you out, and lets you wait a long moment. ${s.flags.amicus ? '"For an old friend, then."' : '"This once."'} The charge is dropped. Caesar's opinion −5 → ${pr.opinion}.`; }
           addOpinion(pr, -10, 'asked him to bend his own law'); return fx.join(`"The law is the law, and I made it." Caesar's opinion −10 → ${pr.opinion}.`, relegate(s, d));
         } },
-      { label: 'Denounce her yourself, as the law expects of a Roman father.', labelFn: (s) => (s.year >= -2 ? 'Denounce her yourself, as Augustus did his Julia.' : 'Denounce her yourself, as the law expects of a Roman father.'), hint: () => "She is relegated; dignitas +4, Caesar's opinion +8; her opinion −60, your wife's −20",
+      { label: 'Denounce her yourself, as the law expects of a Roman father.', labelFn: (s) => (s.year >= -2 ? 'Denounce her yourself, as Augustus did his Julia.' : 'Denounce her yourself, as the law expects of a Roman father.'), hint: () => "She is relegated; dignitas +4, Caesar's opinion +8; her opinion −60, your wife's −20; her husband's house +5",
         effect: (s, c) => {
           const d = s.people[String(c.did)]; const pr = caesar(s)!; const w = wifeOf(s);
           addOpinion(pr, 8, 'you upheld his law'); addOpinion(d, -60, 'you denounced her'); if (w) addOpinion(w, -20, 'you denounced your daughter');

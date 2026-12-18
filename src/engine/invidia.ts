@@ -25,6 +25,13 @@ const oldFriend = (s: GameState): Person | undefined => {
 };
 const leaders = (s: GameState, n = 3): Person[] => peers(s).sort((a, b) => b.dignitas - a.dignitas).slice(0, n);
 export const RECONCILE = 10_000;
+// each time the Senate goes further: the statue, then the title, then something close to worship. Three at most.
+const HONOURS = [
+  'honours never given a living man: a gilded statue on the Rostra, a chair of state at the games, your name in the prayers.',
+  'the title of Father of His Country, the right to wear triumphal dress at every festival, and a laurel wreath for life.',
+  'that the month of your birth bear your name, that your image ride with the gods\' in the procession to the Circus, and that a priest be named for your genius.',
+];
+const honN = (s: GameState) => s.flags.invHonN ?? 0;
 
 export function invidiaMonthly(s: GameState): void {
   const pc = player(s);
@@ -34,17 +41,17 @@ export function invidiaMonthly(s: GameState): void {
   if (e >= TOWERING && since(s, 'invCoalAt') >= 60 && chance(s, 0.03)) { s.flags.invCoalAt = s.stats.monthsPlayed; s.pending.push({ eventId: 'inv_coalition', ctx: { ids: leaders(s).map((p) => p.id).join(',') } }); return; }
   const f = oldFriend(s);
   if (f && since(s, 'invFriendAt') >= 36 && chance(s, 0.03)) { s.flags.invFriendAt = s.stats.monthsPlayed; s.pending.push({ eventId: 'inv_friend', ctx: { pid: f.id } }); return; }
-  if (s.player.inRome && since(s, 'invHonAt') >= 48 && chance(s, 0.03)) { s.flags.invHonAt = s.stats.monthsPlayed; s.pending.push({ eventId: 'inv_honours', ctx: { by: pick(s, leaders(s, 5))?.id ?? '' } }); }
+  if (s.player.inRome && honN(s) < HONOURS.length && since(s, 'invHonAt') >= 48 && chance(s, 0.03)) { s.flags.invHonAt = s.stats.monthsPlayed; s.pending.push({ eventId: 'inv_honours', ctx: { by: pick(s, leaders(s, 5))?.id ?? '' } }); }
 }
 
 const EV: Record<string, EventDef> = {
   inv_honours: {
-    id: 'inv_honours', image: '🏅', title: () => 'Honours Beyond Measure',
-    text: (s, c) => { const p = s.people[String(c.by)]; return `${p ? shortName(p) : 'A senior senator'} moves that the Senate vote you honours never given a living man: a gilded statue on the Rostra, a chair of state at the games, your name in the prayers. The vote will pass. Older men in the House watch you to see how much you will take. Honours heaped on a man are also a way of marking him.`; },
+    id: 'inv_honours', image: '🏅', title: (s) => ['Honours Beyond Measure', 'Father of His Country?', 'Like a God'][honN(s)] ?? 'Honours Beyond Measure',
+    text: (s, c) => { const p = s.people[String(c.by)]; return `${p ? shortName(p) : 'A senior senator'} moves that the Senate vote you ${HONOURS[honN(s)]} The vote will pass. Older men in the House watch you to see how much you will take. Honours heaped on a man are also a way of marking him.`; },
     options: [
-      { label: 'Accept them all, with thanks.', hint: () => 'Dignitas +15; the leading men resent you (each −8)', effect: (s) => { for (const p of leaders(s)) addOpinion(p, -8, 'honours above his station'); return fx.join('The gilded statue goes up beside the Rostra.', fx.dignitas(s, 15), 'The three greatest men in the House are each −8 towards you.'); } },
-      { label: 'Accept the statue, refuse the rest.', hint: () => 'Dignitas +6', effect: (s) => fx.join('A bronze, not a gilded one. Men call it moderate.', fx.dignitas(s, 6)) },
-      { label: 'Refuse them all, like Cato.', hint: () => 'Dignitas +3; Optimates +5; the leading men +5 each', effect: (s) => { for (const p of leaders(s)) addOpinion(p, 5, 'refused honours'); return fx.join('"I would rather men asked why Cato has no statue than why he has one."', fx.dignitas(s, 3), fx.standing(s, 'optimates', 5), 'The three greatest men in the House are each +5 towards you.'); } },
+      { label: 'Accept them all, with thanks.', hint: (s) => `Dignitas +15; the leading men resent you (each −${8 + 4 * honN(s)})`, effect: (s) => { const n = 8 + 4 * honN(s); s.flags.invHonN = honN(s) + 1; for (const p of leaders(s)) addOpinion(p, -n, 'honours above his station'); return fx.join('The gilded statue goes up beside the Rostra.', fx.dignitas(s, 15), 'The three greatest men in the House are each −8 towards you.'); } },
+      { labelFn: (s) => ['Accept the statue, refuse the rest.', 'Accept the title, refuse the rest.', 'Accept the month, refuse the priest.'][honN(s)] ?? 'Accept a little, refuse the rest.', label: 'Accept a little, refuse the rest.', hint: () => 'Dignitas +6', effect: (s) => { s.flags.invHonN = honN(s) + 1; return fx.join('A bronze, not a gilded one. Men call it moderate.', fx.dignitas(s, 6)); } },
+      { label: 'Refuse them all, like Cato.', hint: () => 'Dignitas +3; Optimates +5; the leading men +5 each', effect: (s) => { s.flags.invHonN = honN(s) + 1; for (const p of leaders(s)) addOpinion(p, 5, 'refused honours'); return fx.join('"I would rather men asked why Cato has no statue than why he has one."', fx.dignitas(s, 3), fx.standing(s, 'optimates', 5), 'The three greatest men in the House are each +5 towards you.'); } },
     ],
   },
   inv_friend: {
