@@ -11,7 +11,7 @@ How the cycle works:
 | # | Segment | Round 43 | Now | Last raised by |
 |---|---|---|---|---|
 | 1 | Childhood and youth | 6.0 | 6.0 | |
-| 2 | Month loop and actions | 5.5 | 5.8 | R54: the morning salutatio, named clients who come again |
+| 2 | Month loop and actions | 5.5 | 6.0 | R67: calling in favours, and friends who ask back; R54: the morning salutatio, named clients who come again |
 | 3 | Elections and campaigning | 5.5 | 5.8 | R55: the night before the vote, with the odds of each last move |
 | 4 | Senate, laws and politics | 6.5 | 6.5 | |
 | 5 | Courts and trials | 3.8 | 5.9 | R65: the weeks before a trial (a witness bought, terms offered, the jury drawn); R45: trials in three scenes, informers, advocates |

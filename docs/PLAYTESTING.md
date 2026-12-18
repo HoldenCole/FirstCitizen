@@ -1830,3 +1830,13 @@ The Estates panel lists what you owe, to whom, and when it falls due.
   - make them wait.
 - Settled colonies add 3 a legion (at most 15) to the army's strength in a civil war, and so to the march odds. Angry veterans subtract 6 for two years. The fame panel shows both.
 - Round 53 sim (wt53, SIM_N=6): careerist 100/79/63, consul age 44.1, no crash. Full suite 178/178.
+
+## Round 67: favours, a ledger of small men
+- New action **Call In a Favour**: pick a man who owes you. What he can do depends on who he is:
+  - a client canvasses his tribe (+4 at this year's election);
+  - a poet writes verses (popularity +3, dignitas +2);
+  - a centurion swears at your trial (+4%) or brings old soldiers to vote (+3);
+  - an informer brings letters against a rival house, which you can read out at a trial.
+- His odds are 45% plus 10% for each point he owes, shown on the action. A success costs 2 of what he owes; a refusal sets it to 0.
+- **He asks back** (4% a month, at most once every 18 months): a loan of 3,000 (half are repaid the next year), a place for his son (clients +2), or your voice in a lawsuit. Granting adds 2 to what he owes; refusing takes 2. A man left owing nothing turns against you (popularity −1).
+- The election breakdown shows "Friends who owed you".

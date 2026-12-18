@@ -20,6 +20,7 @@ import './familyVoices';
 import './pontifex';
 import './creditors';
 import './courtsEve';
+import './favours';
 import './civilwar';
 import './histwars';
 import './soldier';
