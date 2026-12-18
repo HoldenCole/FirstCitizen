@@ -84,6 +84,7 @@ import { legatesMonthly } from './legates';
 import { boyhoodMonthly } from './boyhood';
 import { lettersMonthly } from './letters';
 import { invectiveMonthly } from './invective';
+import { jurorMonthly } from './juror';
 import { fortuneYearly, loanInterest, loansMonthly, styleName } from './fortune';
 import { schoolingCost } from './education';
 
@@ -302,6 +303,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   boyhoodMonthly(s);
   lettersMonthly(s);
   invectiveMonthly(s);
+  jurorMonthly(s);
   christianMonthly(s);
   faithMonthly(s);
   decisionsMonthly(s);
