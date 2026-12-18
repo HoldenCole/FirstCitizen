@@ -80,3 +80,18 @@ it('a dead friend\'s will names you; a dead creditor\'s claim passes to his son'
   EVENTS.amici_will.options[0].effect(s, s.pending[0].ctx);
   expect(s.player.money).toBe(m0 + Number(s.pending[0].ctx.sum));
 });
+
+it('asking a favour: a loan granted is owed back in full when he calls it in', async () => {
+  const { askable, askLoan } = await import('../src/engine/officia');
+  const { s, a } = setup();
+  a.opinion = 90; a.senator = true;
+  expect(askable(s).map((p) => p.id)).toContain(a.id);
+  const act = ACTIONS.find((x) => x.id === 'ask_favour')!;
+  const m0 = s.player.money, amt = askLoan(s, a);
+  for (let i = 0; i < 20 && !bonded(s, a.id, 'gratia'); i++) { delete s.flags.askedAt; act.run(s, `${a.id}|loan`); }
+  expect(s.player.money).toBe(m0 + amt);
+  s.player.bonds![0].since = -50;
+  for (let i = 0; i < 400 && !s.pending.length; i++) { delete s.flags.officiaAt; officiaMonthly(s); }
+  expect(s.pending[0].eventId).toBe('officium_loan');
+  expect(Number(s.pending[0].ctx.sum)).toBe(amt);
+});

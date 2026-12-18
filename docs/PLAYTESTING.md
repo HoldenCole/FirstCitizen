@@ -2389,3 +2389,11 @@ Fixes:
 - **Names:** the officia action is now "Call in a beneficium", so it is no longer confused with "Call In a Favour".
 - **Hostage:** no fixed age in his text and no assumed sons. He goes home even if you are in exile.
 - **Divorce:** the text describes the breach conditionally. A wife leaving dissolves only the marriage bond with her father, not other friendships with him.
+
+## Round 119: asking a favour (Elections, Money, bonds)
+Consultant review 8's first feature: debts you make on purpose.
+- **The action:** "Ask a favour" (Politics), once a month. It targets the men who think best of you: opinion 15 or more, senators or house heads, at most four, none you already owe. The chance is 35% + opinion/100 + (your dignitas − his)/1000, between 10% and 90%. A refusal costs his opinion −3.
+- **What you can ask:**
+  - A loan without interest: 5% of his house's wealth, 2,000–25,000.
+  - During a candidacy, his house's endorsement.
+- **The debt:** either one makes you owe him (gratia). When he calls in a loan, he asks for that exact sum back. Repay it in full, repay half (opinion −5), or refuse (a breach).

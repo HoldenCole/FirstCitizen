@@ -13,6 +13,8 @@ import * as fx from './effects';
 /** Months before a debt can be called in, the gap between calls, and the monthly chance once one is ripe. */
 export const RIPE = 12, GAP = 12, CALL = 0.05;
 const him = (s: GameState, c: Record<string, unknown>) => s.people[String(c.pid)];
+/** What he asks: the sum he lent you, if this debt was a loan, else a share of your fortune. */
+const due = (s: GameState, c: Record<string, unknown>) => Number(c.sum) || loanAsk(s);
 export const loanAsk = (s: GameState) => Math.round(Math.min(20_000, Math.max(2_000, s.player.money * 0.05)) / 500) * 500;
 const sonOf = (s: GameState, p: Person) => Object.values(s.people).find((q) => q.fatherId === p.id && q.alive && q.gender === 'm' && age(s, q) >= 15 && age(s, q) <= 25);
 /** Which way a man wants the pending motion to go: with his proposer, else with his bloc. */
@@ -53,13 +55,15 @@ export function officiaMonthly(s: GameState): void {
   const due = bonds(s).filter((b) => b.kind === 'gratia' && b.broken === undefined && now - b.since >= RIPE && s.people[b.pid]?.alive && !s.people[b.pid].exiled).sort((a, b) => a.since - b.since)[0];
   if (!due) return;
   const p = s.people[due.pid];
+  const due0 = due;
   const m = s.senate.motion;
   const pc = player(s);
   let kind = 'officium_loan';
-  if (m && pc.senator && s.player.inRome && m.proposerId !== s.playerId && !s.sflags.officiaPledge && chance(s, 0.6)) kind = 'officium_vote';
+  if (due.why.startsWith('he lent you')) kind = 'officium_loan';
+  else if (m && pc.senator && s.player.inRome && m.proposerId !== s.playerId && !s.sflags.officiaPledge && chance(s, 0.6)) kind = 'officium_vote';
   else if (sonOf(s, p) && chance(s, 0.6)) kind = 'officium_son';
   s.flags.officiaAt = now;
-  s.pending.push({ eventId: kind, ctx: { pid: p.id, why: due.why, stance: m ? wantsVote(s, p) : 'for', motion: m?.id ?? '', title: m?.title ?? '', son: sonOf(s, p)?.id ?? '' } });
+  s.pending.push({ eventId: kind, ctx: { pid: p.id, why: due.why, stance: m ? wantsVote(s, p) : 'for', motion: m?.id ?? '', title: m?.title ?? '', son: sonOf(s, p)?.id ?? '', sum: kind === 'officium_loan' ? Number(/^he lent you ([\d,]+)/.exec(due0.why)?.[1].replace(/,/g, '') ?? 0) : 0 } });
 }
 
 const ingrate = (s: GameState, c: Record<string, unknown>, how: string) => breach(s, String(c.pid), how) || `${shortName(him(s, c))} says nothing, and does not ask again`;
@@ -103,14 +107,14 @@ const EV: Record<string, EventDef> = {
   officium_loan: {
     id: 'officium_loan', image: '💰', title: (s, c) => `${shortName(him(s, c))} Needs Money`,
     valid: (s, c) => !!him(s, c)?.alive,
-    text: (s, c) => `It is a bad year for ${shortName(him(s, c))}: a ship lost, a harvest failed, a son's debts. He would not ask a stranger. He asks you, because of ${String(c.why)}. The sum is ${loanAsk(s).toLocaleString()} denarii.`,
+    text: (s, c) => c.sum ? `${shortName(him(s, c))} sends his freedman with a polite note: the ${due(s, c).toLocaleString()} denarii he lent you without interest are wanted back. It has been a bad year for him.` : `It is a bad year for ${shortName(him(s, c))}: a ship lost, a harvest failed, a son's debts. He would not ask a stranger. He asks you, because of ${String(c.why)}. The sum is ${due(s, c).toLocaleString()} denarii.`,
     options: [
-      { label: 'Give it, and do not speak of repayment.', hint: (s) => `−${loanAsk(s).toLocaleString()} denarii; the debt is repaid with interest (his opinion +15, his house +5)`,
-        blocked: (s) => (s.player.money < loanAsk(s) ? 'You do not have it' : null),
-        effect: (s, c) => { const amt = loanAsk(s); const p = him(s, c); const r = repay(s, p.id); addOpinion(p, 10, 'You gave him money without a word of repayment'); addRelation(s, p.familyId, 5); return fx.join(`He weeps a little, and is ashamed of it`, fx.money(s, -amt), r, 'his opinion +10 more, his house +5'); } },
-      { label: 'Give half, with excuses about your own expenses.', hint: (s) => `−${Math.round(loanAsk(s) / 2).toLocaleString()} denarii; the debt is repaid, but grudgingly (his opinion −5 in all)`,
-        blocked: (s) => (s.player.money < loanAsk(s) / 2 ? 'You do not have even half' : null),
-        effect: (s, c) => { const r = repay(s, String(c.pid)); addOpinion(him(s, c), -10, 'You gave him half of what he needed'); return fx.join('He thanks you, precisely', fx.money(s, -Math.round(loanAsk(s) / 2)), r, 'his opinion −10'); } },
+      { label: 'Give it, and do not speak of repayment.', labelFn: (_s, c) => (c.sum ? 'Repay him in full, with your thanks.' : 'Give it, and do not speak of repayment.'), hint: (s, c) => `−${due(s, c).toLocaleString()} denarii; the debt is repaid with interest (his opinion +15, his house +5)`,
+        blocked: (s, c) => (s.player.money < due(s, c) ? 'You do not have it' : null),
+        effect: (s, c) => { const amt = due(s, c); const p = him(s, c); const r = repay(s, p.id); addOpinion(p, 10, 'You gave him money without a word of repayment'); addRelation(s, p.familyId, 5); return fx.join(`He weeps a little, and is ashamed of it`, fx.money(s, -amt), r, 'his opinion +10 more, his house +5'); } },
+      { label: 'Give half, with excuses about your own expenses.', labelFn: (_s, c) => (c.sum ? 'Repay half, and ask for time on the rest he will never see.' : 'Give half, with excuses about your own expenses.'), hint: (s, c) => `−${Math.round(due(s, c) / 2).toLocaleString()} denarii; the debt is repaid, but grudgingly (his opinion −5 in all)`,
+        blocked: (s, c) => (s.player.money < due(s, c) / 2 ? 'You do not have even half' : null),
+        effect: (s, c) => { const r = repay(s, String(c.pid)); addOpinion(him(s, c), -10, 'You gave him half of what he needed'); return fx.join('He thanks you, precisely', fx.money(s, -Math.round(due(s, c) / 2)), r, 'his opinion −10'); } },
       { ...refuse, effect: (s, c) => ingrate(s, c, 'you turned him away in his need') },
     ],
   },
@@ -150,5 +154,46 @@ ACTIONS.push({
     }
     if (what === 'patron') return fx.join(`${shortName(p)}'s clients wait at your door for a month`, fx.influence(s, 6));
     return fx.join(`${shortName(p)} sends a purse, and a note that says only "We are quits"`, fx.money(s, purse(s, p)));
+  },
+});
+
+/** Asking a favour: obligation as a currency you choose to spend. The man who grants it is owed (gratia), and will
+ *  call it in when it suits him (officiaMonthly). */
+export const askOdds = (s: GameState, p: Person) => Math.min(0.9, Math.max(0.1, 0.35 + p.opinion / 100 + (player(s).dignitas - p.dignitas) / 1000));
+export const askLoan = (s: GameState, p: Person) => Math.round(Math.min(25_000, Math.max(2_000, (s.families[p.familyId]?.wealth ?? 0) * 0.05)) / 500) * 500;
+export function askable(s: GameState): Person[] {
+  return Object.values(s.people)
+    .filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.id !== s.playerId && p.familyId !== s.playerFamilyId && p.opinion >= 15 && age(s, p) >= 25 && (p.senator || s.families[p.familyId]?.headId === p.id) && !bondsWith(s, p.id, 'gratia').length)
+    .sort((a, b) => b.opinion - a.opinion).slice(0, 4);
+}
+ACTIONS.push({
+  id: 'ask_favour', name: 'Ask a favour', category: 'politics',
+  desc: 'Ask a man who thinks well of you for a service: a loan without interest, or his endorsement. If he grants it, you owe him (gratia), and one day he will ask something back.',
+  visible: (s) => askable(s).length > 0,
+  blocked: (s) => (!s.player.inRome ? 'You must be in Rome.' : s.flags.askedAt === s.stats.monthsPlayed ? 'You have asked one favour this month already.' : null),
+  arg: {
+    kind: 'route', label: 'Of whom, and what?',
+    options: (s) => askable(s).flatMap((p) => {
+      const c = s.player.candidacy;
+      const o = [{ value: `${p.id}|loan`, label: `${shortName(p)}: a loan without interest`, detail: `${Math.round(askOdds(s, p) * 100)}%: +${askLoan(s, p).toLocaleString()} denarii, repaid when he asks; you owe him (gratia). If he refuses, his opinion −3` }];
+      if (c && !c.endorsements.includes(p.familyId)) o.push({ value: `${p.id}|endorse`, label: `${shortName(p)}: his endorsement`, detail: `${Math.round(askOdds(s, p) * 100)}%: his house endorses your candidacy; you owe him (gratia). If he refuses, his opinion −3` });
+      return o;
+    }),
+  },
+  odds: (s, arg) => { const p = s.people[String(arg).split('|')[0]]; return p ? askOdds(s, p) : 0; },
+  run: (s, arg) => {
+    const [pid, what] = String(arg).split('|');
+    const p = s.people[pid];
+    if (!p) return 'He is not to be found.';
+    s.flags.askedAt = s.stats.monthsPlayed;
+    if (!chance(s, askOdds(s, p))) { addOpinion(p, -3, 'You asked him a favour he would not grant'); return `${shortName(p)} regrets that he cannot, just now. (his opinion −3)`; }
+    if (what === 'endorse' && s.player.candidacy) {
+      s.player.candidacy.endorsements.push(p.familyId);
+      addBond(s, 'gratia', p.id, 'he endorsed your candidacy when you asked');
+      return fx.join(`${shortName(p)} lets it be known in the Forum that his house is for you`, 'endorsement +1', 'you owe him (gratia)');
+    }
+    const amt = askLoan(s, p);
+    addBond(s, 'gratia', p.id, `he lent you ${amt.toLocaleString()} denarii without interest`);
+    return fx.join(`${shortName(p)} sends the money by his freedman the same afternoon, without a contract`, fx.money(s, amt), 'you owe him (gratia)');
   },
 });
