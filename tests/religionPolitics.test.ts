@@ -16,7 +16,7 @@ it('an augur who watches the skies too often is called to account, and may face 
   for (let k = 0; k < 20 && !tried; k++) {
     s.flags.falseOmens = 6; s.player.trial = undefined; s.pending = [{ eventId: 'omens_questioned', ctx: {} }];
     resolveEvent(s, 0);
-    tried = s.player.trial?.charge === 'sacrilege';
+    tried = (s.player.trial as { charge: string } | undefined)?.charge === 'sacrilege';
   }
   expect(tried).toBe(true);
 });
