@@ -2341,3 +2341,10 @@ Consultant review 7: "the hostage as a ward."
   - **Raised as a son**, at sixteen: he asks to put on the toga with your boys. Allow it (+12%, −1,000, dignitas −1) or refuse kindly (−15%).
   - **Kept under guard:** he asks for your door. Take him in (+20%, −2,000; he is now raised as a son) or keep the guard (−5%).
 - **His loyalty** starts at 80% if raised as a son, or 45% under guard. It stays between 10% and 95%, every hint shows its old and new value, and it decides whether he goes home a friend or an enemy.
+
+## Round 113: bonds outlive the man (Money, bonds)
+- **A friend's will:** when a sworn friend dies, his will names you. The legacy is 2% of his house's wealth, more if he thought well of you, from 2,000 to 30,000. You can:
+  - accept it (dignitas +1);
+  - give it back to his sons (dignitas +3, his house +20, and his eldest son owes you a beneficium);
+  - spend it on funeral games in his name (popularity +4, dignitas +1).
+- **Inherited obligations:** what you owed a dead man (gratia), or what he owed you (beneficium), passes to his eldest grown son, as Roman obligations did. Your log says so. Other bonds with a dead man simply lapse.

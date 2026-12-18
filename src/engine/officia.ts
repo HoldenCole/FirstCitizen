@@ -6,8 +6,8 @@ import type { GameState, Person } from './types';
 import { ACTIONS } from './actions';
 import { EVENTS, type EventDef } from './events';
 import { chance } from './rng';
-import { addOpinion, addRelation, age, player, shortName } from './util';
-import { bonds, bondsWith, breach, repay } from './bonds';
+import { addOpinion, addRelation, age, log, player, shortName } from './util';
+import { addBond, bonds, bondsWith, breach, repay } from './bonds';
 import * as fx from './effects';
 
 /** Months before a debt can be called in, the gap between calls, and the monthly chance once one is ripe. */
@@ -22,8 +22,28 @@ export function wantsVote(s: GameState, p: Person): 'for' | 'against' {
   return (m.support[p.faction] ?? 0.5) >= 0.5 ? 'for' : 'against';
 }
 
+/** A legacy from a sworn friend's will: Romans named their amici in their wills, and counted them. */
+export const willLegacy = (s: GameState, p: Person) => Math.round(Math.min(30_000, Math.max(2_000, (s.families[p.familyId]?.wealth ?? 0) * 0.02 * (0.5 + Math.max(0, p.opinion) / 100))) / 500) * 500;
+const heirOf = (s: GameState, p: Person) => Object.values(s.people).filter((q) => q.fatherId === p.id && q.alive && q.gender === 'm' && age(s, q) >= 16 && q.familyId !== s.playerFamilyId).sort((a, b) => a.birthYear - b.birthYear)[0];
+
+/** Bonds outlive the man: a friend's will is read, and debts pass to the eldest son, as Roman obligations did. */
+export function deadBonds(s: GameState): void {
+  for (const b of bonds(s).filter((x) => x.broken === undefined && s.people[x.pid] && !s.people[x.pid].alive)) {
+    const p = s.people[b.pid];
+    const son = heirOf(s, p);
+    if ((b.kind === 'gratia' || b.kind === 'beneficium') && son && !bondsWith(s, son.id, b.kind).length) {
+      b.pid = son.id; b.why = `his father's: ${b.why.replace(/^his father's: /, '')}`;
+      log(s, `${shortName(p)} is dead, and ${b.kind === 'gratia' ? 'what you owed him passes to' : 'what he owed you passes to'} his son ${shortName(son)}, as such things do.`, 'event');
+      continue;
+    }
+    s.player.bonds = bonds(s).filter((x) => x !== b);
+    if (b.kind === 'amicitia' && !s.pending.some((e) => e.eventId === 'amici_will')) s.pending.push({ eventId: 'amici_will', ctx: { pid: p.id, sum: willLegacy(s, p), son: son?.id ?? '' } });
+  }
+}
+
 /** The oldest ripe debt is called in, now and then. */
 export function officiaMonthly(s: GameState): void {
+  if (!s.gameOver && !s.pending.length) deadBonds(s);
   const pl = s.sflags.officiaPledge; // a promised vote on a motion that lapsed or was withdrawn is void
   if (pl && pl.split('|')[2] !== s.senate.motion?.id) delete s.sflags.officiaPledge;
   if (s.gameOver || s.pending.length || s.player.soldier) return;
@@ -45,6 +65,17 @@ const ingrate = (s: GameState, c: Record<string, unknown>, how: string) => breac
 const refuse = { label: 'Refuse him.', hint: () => 'Ingratitude: you break faith with him (his opinion −25, his house −15, dignitas −4, every man bound to you −5)' };
 
 const EV: Record<string, EventDef> = {
+  amici_will: {
+    id: 'amici_will', image: '📜', title: (s, c) => `The Will of ${shortName(him(s, c))}`,
+    text: (s, c) => `${shortName(him(s, c))}, your sworn friend, is dead, and his will is read before the seven witnesses. After the heirs come the friends, in the order he valued them, and your name is among the first: ${Number(c.sum).toLocaleString()} denarii "to my friend, who kept faith." Rome reads wills the way it reads election results.`,
+    options: [
+      { label: 'Accept it, and wear mourning for him.', hint: (_s, c) => `+${Number(c.sum).toLocaleString()} denarii; dignitas +1, for a man remembered in a friend's will`, effect: (s, c) => fx.join('You take the legacy, and the dark toga, and Rome counts the one as honour as surely as the other', fx.money(s, Number(c.sum)), fx.dignitas(s, 1)) },
+      { label: 'Give it back to his sons.', hint: (s, c) => `Dignitas +3; his house +20${s.people[String(c.son)] ? `; his son's opinion +25, and he owes you (beneficium)` : ''}`,
+        effect: (s, c) => { const p = him(s, c); const son = s.people[String(c.son)]; addRelation(s, p.familyId, 20); if (son?.alive) { addOpinion(son, 25, 'You gave back his father\'s legacy'); addBond(s, 'beneficium', son.id, 'you gave back his father\'s legacy'); }
+          return fx.join('You return the legacy to the family, with a letter that is read aloud in their atrium', fx.dignitas(s, 3), 'his house +20', son?.alive ? `${shortName(son)} +25, and he owes you (beneficium)` : ''); } },
+      { label: 'Spend it on funeral games in his name.', hint: () => 'Popularity +4; dignitas +1', effect: (s) => fx.join('Gladiators fight at his tomb, and the people who never knew him cheer his name', fx.popularity(s, 4), fx.dignitas(s, 1)) },
+    ],
+  },
   officium_vote: {
     id: 'officium_vote', image: '🏛️', title: (s, c) => `${shortName(him(s, c))} Asks Your Vote`,
     valid: (s, c) => !!him(s, c)?.alive && s.senate.motion?.id === c.motion,

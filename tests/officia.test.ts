@@ -61,3 +61,22 @@ it('calling in a beneficium spends it for votes at your election', () => {
   const part = candidateScore(s, s.people[s.playerId], 'quaestor').parts.find((p) => p[0].startsWith('Men who owed you'));
   expect(part?.[1]).toBe(3);
 });
+
+it('a dead friend\'s will names you; a dead creditor\'s claim passes to his son', async () => {
+  const { deadBonds, willLegacy } = await import('../src/engine/officia');
+  const { makePerson } = await import('../src/engine/newgame');
+  const { s, a } = setup();
+  const b = Object.values(s.people).find((p) => p.alive && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.id !== a.id)!;
+  addBond(s, 'amicitia', a.id, 'friends');
+  addBond(s, 'gratia', b.id, 'he helped');
+  const son = makePerson(s, { familyId: b.familyId, gender: 'm', birthYear: s.year - 20, nomen: b.nomen, fatherId: b.id });
+  a.alive = false; b.alive = false;
+  deadBonds(s);
+  expect(s.pending[0]?.eventId).toBe('amici_will');
+  expect(Number(s.pending[0].ctx.sum)).toBe(willLegacy(s, a));
+  expect(bonded(s, son.id, 'gratia')).toBe(true);
+  expect(bonded(s, a.id)).toBe(false);
+  const m0 = s.player.money;
+  EVENTS.amici_will.options[0].effect(s, s.pending[0].ctx);
+  expect(s.player.money).toBe(m0 + Number(s.pending[0].ctx.sum));
+});
