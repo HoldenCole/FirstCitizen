@@ -131,6 +131,7 @@ import './hospitium';
 import './tutela';
 import './ingratus';
 import './laudReturn';
+import './operae';
 import './embassy';
 import './friendRace';
 import './civilwar';
