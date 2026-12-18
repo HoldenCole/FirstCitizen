@@ -7,6 +7,7 @@ import { chance, pick } from './rng';
 import { addOpinion, addRelation, age, log, player, shortName } from './util';
 import { isGreat } from './greatness';
 import * as fx from './effects';
+import { addBond } from './bonds';
 
 const MEMORIES = [
   'the fig you stole together from the priest\'s garden, and the oath you swore on it',
@@ -45,7 +46,7 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Give it to him. An oath is an oath.', hint: (s) => `−${loan(s).toLocaleString()} denarii; his opinion +25; his house +10; one of his clients becomes yours (clients +3)`,
         blocked: (s) => (s.player.money < loan(s) ? 'You do not have it to give.' : null),
-        effect: (s, c) => { const f = fr(s, c); addOpinion(f, 25, 'You kept the boyhood oath when he was ruined'); addRelation(s, f.familyId, 10); return fx.join(`${shortName(f)} cannot speak. He grips your arm the way he did when you were nine`, fx.money(s, -loan(s)), fx.clients(s, 3)); } },
+        effect: (s, c) => { const f = fr(s, c); addOpinion(f, 25, 'You kept the boyhood oath when he was ruined'); addBond(s, 'amicitia', f.id, 'the boyhood oath, kept in his ruin'); addRelation(s, f.familyId, 10); return fx.join(`${shortName(f)} cannot speak. He grips your arm the way he did when you were nine`, fx.money(s, -loan(s)), fx.clients(s, 3)); } },
       { label: 'Lend it, at interest, with a written bond.', hint: (s) => `−${loan(s).toLocaleString()} denarii now; he repays it next January with a tenth more. His opinion −15, and he is no longer the friend who canvasses for you: you made a brother into a debtor`,
         blocked: (s) => (s.player.money < loan(s) ? 'You do not have it to lend.' : null),
         effect: (s, c) => { const f = fr(s, c); addOpinion(f, -15, 'You lent him money at interest'); s.player.friends = (s.player.friends ?? []).filter((id) => id !== f.id); s.flags.oathLoanBack = s.year; s.flags.oathLoanSum = Math.round(loan(s) * 1.1); return fx.join(`He signs the bond without looking at it. "Of course," he says. "Of course."`, fx.money(s, -loan(s))); } },
@@ -58,7 +59,7 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => `${opening(s, c)} He has heard you have an army. He has never commanded anything but a dinner, he admits, but he wants to serve under you, the way you always said you would, when you were boys and played at war.`,
     options: [
       { label: 'Take him onto your staff.', hint: () => 'He joins your legates; his opinion +20; his house +8',
-        effect: (s, c) => { const f = fr(s, c); const cmd = s.player.command!; cmd.staff = [...(cmd.staff ?? []), f.id]; addOpinion(f, 20, 'You took him onto your staff'); addRelation(s, f.familyId, 8); return `${shortName(f)} rides out to join you with a new sword and an old cloak`; } },
+        effect: (s, c) => { const f = fr(s, c); const cmd = s.player.command!; cmd.staff = [...(cmd.staff ?? []), f.id]; addOpinion(f, 20, 'You took him onto your staff'); addBond(s, 'fides', f.id, 'you took him onto your staff'); addRelation(s, f.familyId, 8); return `${shortName(f)} rides out to join you with a new sword and an old cloak`; } },
       { label: 'Tell him gently that war is not a game.', hint: () => 'His opinion −8',
         effect: (s, c) => { addOpinion(fr(s, c), -8, 'You would not take him onto your staff'); return 'He laughs, and says you were always the serious one'; } },
     ],

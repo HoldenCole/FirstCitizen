@@ -1,3 +1,4 @@
+import { breach } from './bonds';
 import { exileNpc } from './courts';
 import { speechBonus, studied } from './education';
 import { lawBacklash } from './backlashState';
@@ -513,6 +514,7 @@ export function speak(s: GameState, stance: 'for' | 'against', arg: Argument): S
     const prop = s.people[m.proposerId];
     if (prop && prop.id !== pc.id && stance === 'against') {
       addOpinion(prop, -20, 'You attacked his motion in the Senate');
+      breach(s, prop.id, 'you savaged him in the Senate');
       addRelation(s, prop.familyId, -8);
     }
   }

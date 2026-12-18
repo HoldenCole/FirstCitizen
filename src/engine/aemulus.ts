@@ -7,6 +7,7 @@ import { chance, pick } from './rng';
 import { addOpinion, addRelation, age, log, player, shortName } from './util';
 import { fame } from './greatness';
 import * as fx from './effects';
+import { addBond } from './bonds';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 /** Rome starts to pair you with a rival at this fame. */
@@ -79,7 +80,7 @@ const EV: Record<string, EventDef> = {
     id: 'aemulus_offer', image: '🤝', title: (s, c) => `${shortName(him(s, c))} Proposes Friendship`, valid,
     text: (s, c) => `${shortName(him(s, c))} invites you to dine, alone. Over the wine he says what both of you know: while you fight each other, smaller men divide what should be yours. He offers amicitia: his friends become yours, and yours his.`,
     options: [
-      { label: 'Take his hand.', hint: () => 'His opinion +25; his house +20', effect: (s, c) => { s.flags.aemulusSworn = 1; addOpinion(him(s, c), 25, 'You swore friendship with him'); addRelation(s, him(s, c).familyId, 20); return fx.join('You clasp hands across the table. Rome will be surprised', 'his opinion +25', 'his house +20'); } },
+      { label: 'Take his hand.', hint: () => 'His opinion +25; his house +20; amicitia: a bond, and breaking faith with him later costs you with every man bound to you', effect: (s, c) => { s.flags.aemulusSworn = 1; addBond(s, 'amicitia', him(s, c).id, 'sworn at his table'); addOpinion(him(s, c), 25, 'You swore friendship with him'); addRelation(s, him(s, c).familyId, 20); return fx.join('You clasp hands across the table. Rome will be surprised', 'his opinion +25', 'his house +20'); } },
       { label: 'Refuse him. Rome has room for one first man.', hint: () => 'His opinion −15; dignitas +2', effect: (s, c) => { s.flags.aemulusSworn = -1; addOpinion(him(s, c), -15, 'You refused his friendship'); return fx.join('He smiles and pours more wine, and you both understand each other perfectly', 'his opinion −15', fx.dignitas(s, 2)); } },
     ],
   },

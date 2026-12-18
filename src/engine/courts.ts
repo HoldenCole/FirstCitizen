@@ -1,3 +1,4 @@
+import { breach } from './bonds';
 import { trialBonus } from './education';
 import type { GameState, Person, Trial } from './types';
 import { clamp, rand } from './rng';
@@ -70,6 +71,7 @@ export function scheduleTrial(s: GameState, t: Omit<Trial, 'id' | 'month' | 'yea
   const next = s.month === 11 ? { month: 0, year: addYears(s.year, 1) } : { month: s.month + 1, year: s.year };
   s.player.trial = { ...t, id: newId(s, 't'), ...next, prepared: 0, ...(t.charge === 'civil' && !t.claim ? { claim: civilClaim(s) } : {}) };
   if (t.playerRole === 'prosecutor') (s.player.prosecutions ??= []).push(s.year);
+  if (t.playerRole === 'prosecutor') breach(s, t.defendantId, 'you prosecuted him'); // engine/bonds.ts logs it
 }
 
 /** Probability the player's side wins the trial with the given approach (extra: a last push, such as the jurors' patrons). */

@@ -387,6 +387,19 @@ export interface PendingEvent {
   ctx: Record<string, string | number>;
 }
 
+/** A bond between you and a real man (engine/bonds.ts): sworn friendship, a debt of service, your word given. */
+export type BondKind = 'amicitia' | 'gratia' | 'fides';
+export interface Bond {
+  kind: BondKind;
+  pid: string;
+  /** months played when it was made */
+  since: number;
+  /** how it was made, in a few words */
+  why: string;
+  /** months played when you broke it */
+  broken?: number;
+}
+
 export interface Trial {
   id: string;
   charge: string; // key into CHARGES
@@ -471,6 +484,8 @@ export interface PlayerState {
   quietUntil?: number;
   clients: number;
   properties: Property[];
+  /** sworn friendships, debts of service and words given (engine/bonds.ts) */
+  bonds?: Bond[];
   candidacy?: Candidacy;
   command?: Command;
   /** serving abroad on a governor's staff */

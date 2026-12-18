@@ -1,0 +1,48 @@
+// The web of obligation. A Roman life was held together by bonds with names: amicitia (sworn political friendship),
+// gratia (a service done that must be repaid), fides (your word, your protection). Other modules make bonds and
+// test them; breaking one is a named breach that the man, his house and all your other friends hear about.
+// This is a state module: it pushes no events, so any module (core ones included) can import it.
+import type { Bond, BondKind, GameState, Person } from './types';
+import { addOpinion, addRelation, log, player, shortName } from './util';
+
+export const BOND_NAME: Record<BondKind, string> = { amicitia: 'Sworn friend (amicitia)', gratia: 'You owe him (gratia)', fides: 'Your word given (fides)' };
+/** What a breach costs. */
+export const BREACH = { opinion: -25, house: -15, dignitas: -4, others: -5 };
+
+export const bonds = (s: GameState): Bond[] => s.player.bonds ?? [];
+/** Live (unbroken) bonds with a man, of any kind or of one kind. */
+export const bondsWith = (s: GameState, pid: string, kind?: BondKind): Bond[] => bonds(s).filter((b) => b.pid === pid && b.broken === undefined && (!kind || b.kind === kind));
+export const bonded = (s: GameState, pid: string, kind?: BondKind): boolean => bondsWith(s, pid, kind).length > 0;
+
+/** Make a bond (one of each kind per man). */
+export function addBond(s: GameState, kind: BondKind, pid: string, why: string): void {
+  if (!s.people[pid] || pid === s.playerId || bonded(s, pid, kind)) return;
+  (s.player.bonds ??= []).push({ kind, pid, since: s.stats.monthsPlayed, why });
+}
+
+/** A debt of gratia repaid: the bond is discharged with honour. */
+export function repay(s: GameState, pid: string): string {
+  const b = bondsWith(s, pid, 'gratia')[0];
+  if (!b) return '';
+  s.player.bonds = bonds(s).filter((x) => x !== b);
+  const p = s.people[pid];
+  if (p) addOpinion(p, 5, 'You repaid what you owed him');
+  return p ? `your debt to ${shortName(p)} is repaid (his opinion +5)` : '';
+}
+
+/** You have broken faith with a man you were bound to. Returns the effect text, or '' if there was no bond. */
+export function breach(s: GameState, pid: string, how: string): string {
+  const live = bondsWith(s, pid);
+  const p = s.people[pid];
+  if (!live.length || !p) return '';
+  for (const b of live) b.broken = s.stats.monthsPlayed;
+  addOpinion(p, BREACH.opinion, `You broke faith with him: ${how}`);
+  addRelation(s, p.familyId, BREACH.house);
+  const pc = player(s);
+  pc.dignitas = Math.max(0, pc.dignitas + BREACH.dignitas);
+  const others = bonds(s).filter((b) => b.broken === undefined && b.pid !== pid).map((b) => s.people[b.pid]).filter((q): q is Person => !!q?.alive);
+  for (const q of new Set(others)) addOpinion(q, BREACH.others, `You broke faith with ${shortName(p)}`);
+  const kinds = live.map((b) => b.kind).join(' and ');
+  log(s, `You broke your ${kinds} with ${shortName(p)}: ${how}. Rome remembers who keeps faith.`, 'bad');
+  return `You have broken your ${kinds} with ${shortName(p)}: his opinion ${BREACH.opinion}, his house ${BREACH.house}, dignitas ${BREACH.dignitas}${others.length ? `, and every man bound to you hears of it (opinion ${BREACH.others})` : ''}`;
+}

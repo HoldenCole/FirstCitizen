@@ -7,6 +7,7 @@ import { chance, pick } from './rng';
 import { addOpinion, addRelation, gentes, log, player, shortName } from './util';
 import { exileNpc, npcImmune } from './courts';
 import { headOf } from './rivalState';
+import { BREACH, bonded, breach, repay } from './bonds';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -21,6 +22,8 @@ function verdict(s: GameState, c: Record<string, unknown>, lean: number): string
   return `The urn is emptied: ${shortName(d)} is acquitted`;
 }
 /** Heads of houses who can be tried: not in office or governing (npcImmune), not your wife's father, your pact partner or your sworn friend. */
+/** A warning on any vote against a man you are bound to. */
+const boundWarn = (s: GameState, c: Record<string, unknown>) => (bonded(s, String(c.def)) ? `. You are bound to him: this breaks faith (his opinion ${BREACH.opinion}, his house ${BREACH.house}, dignitas ${BREACH.dignitas}, your other friends ${BREACH.others})` : '');
 const heads = (s: GameState): Person[] => {
   const close = new Set([...(s.sflags.pact ?? '').split(','), s.flags.aemulusSworn === 1 ? s.sflags.aemulus ?? '' : '']);
   const wife = player(s).spouseId ? s.people[player(s).spouseId!] : undefined;
@@ -50,12 +53,12 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Take the purse, and vote to acquit.', hint: (s) => `+${purse(s).toLocaleString()} denarii; bribery exposure +8; the accused's house +10, the prosecutor's −10. Conviction ${pct(convictOdds(-0.1))}`,
         effect: (s, c) => { addRelation(s, P(s, c, 'def').familyId, 10); addRelation(s, P(s, c, 'pros').familyId, -10); s.player.bribeRisk += 8; return fx.join('You drop your tablet marked A, for absolvo, into the urn', fx.money(s, purse(s)), 'bribery exposure +8', verdict(s, c, -0.1)); } },
-      { label: 'Send the purse back, and vote on the evidence: condemn.', hint: () => `Dignitas +2; the prosecutor's house +10, the accused's −15. Conviction ${pct(convictOdds(0.05))}`,
-        effect: (s, c) => { addRelation(s, P(s, c, 'pros').familyId, 10); addRelation(s, P(s, c, 'def').familyId, -15); return fx.join('Your tablet is marked C, for condemno', fx.dignitas(s, 2), verdict(s, c, 0.05)); } },
+      { label: 'Send the purse back, and vote on the evidence: condemn.', hint: (s, c) => `Dignitas +2; the prosecutor's house +10, the accused's −15. Conviction ${pct(convictOdds(0.05))}${boundWarn(s, c)}`,
+        effect: (s, c) => { addRelation(s, P(s, c, 'pros').familyId, 10); addRelation(s, P(s, c, 'def').familyId, -15); return fx.join(breach(s, String(c.def), 'you voted to condemn him'), 'Your tablet is marked C, for condemno', fx.dignitas(s, 2), verdict(s, c, 0.05)); } },
       { label: 'Send the purse back, but vote to acquit: he is a man of your order.', hint: () => `The accused's house +15 and his own opinion +20, for a vote not bought is remembered; the prosecutor's house −10. Conviction ${pct(convictOdds(-0.1))}`,
-        effect: (s, c) => { const d = P(s, c, 'def'); addRelation(s, d.familyId, 15); addOpinion(d, 20, 'You acquitted him without taking his money'); addRelation(s, P(s, c, 'pros').familyId, -10); return fx.join('You acquit him for nothing, which he will remember better than a bribe', verdict(s, c, -0.1)); } },
-      { label: 'Rise in court and denounce the bribe.', hint: (s) => `Oratory check ${pct(denounceOdds(s))}: dignitas +6 and popularity +3, the accused's house −25 and conviction ${pct(convictOdds(0.4))}; if they make you look a liar, dignitas −3, the same enmity, and conviction ${pct(convictOdds(-0.15))}`,
-        effect: (s, c) => { addRelation(s, P(s, c, 'def').familyId, -25); if (chance(s, denounceOdds(s))) return fx.join('You hold up the purse before the praetor and tell the court where it came from', fx.dignitas(s, 6), fx.popularity(s, 3), verdict(s, c, 0.4)); return fx.join('The freedman swears he has never seen you. The jurors who took their purses look at the floor', fx.dignitas(s, -3), verdict(s, c, -0.15)); } },
+        effect: (s, c) => { const d = P(s, c, 'def'); const paid = repay(s, d.id); addRelation(s, d.familyId, 15); addOpinion(d, 20, 'You acquitted him without taking his money'); addRelation(s, P(s, c, 'pros').familyId, -10); return fx.join('You acquit him for nothing, which he will remember better than a bribe', paid, verdict(s, c, -0.1)); } },
+      { label: 'Rise in court and denounce the bribe.', hint: (s, c) => `Oratory check ${pct(denounceOdds(s))}: dignitas +6 and popularity +3, the accused's house −25 and conviction ${pct(convictOdds(0.4))}; if they make you look a liar, dignitas −3, the same enmity, and conviction ${pct(convictOdds(-0.15))}${boundWarn(s, c)}`,
+        effect: (s, c) => { addRelation(s, P(s, c, 'def').familyId, -25); const br = breach(s, String(c.def), 'you denounced him to the court'); if (chance(s, denounceOdds(s))) return fx.join(br, 'You hold up the purse before the praetor and tell the court where it came from', fx.dignitas(s, 6), fx.popularity(s, 3), verdict(s, c, 0.4)); return fx.join(br, 'The freedman swears he has never seen you. The jurors who took their purses look at the floor', fx.dignitas(s, -3), verdict(s, c, -0.15)); } },
     ],
   },
 };
