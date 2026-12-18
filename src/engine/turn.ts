@@ -1,4 +1,5 @@
 import { eduCapacity, schoolingMonthly } from './education';
+import { annalsYearly } from './annals';
 import { isWard, wardMonthly } from './childState';
 import { kinYearly } from './kinState';
 import { pruneDead } from './prune';
@@ -124,6 +125,7 @@ import { suffragiumMonthly } from './suffragium';
 import { maiestasMonthly } from './maiestas';
 import { reditusMonthly } from './reditus';
 import { senexNuptiaeMonthly } from './senexNuptiae';
+import { iterMonthly } from './iter';
 import { nundinaeMonthly } from './nundinae';
 import { evocatioMonthly } from './evocatio';
 import { usuraMonthly } from './usura';
@@ -431,7 +433,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   witnessMonthly(s); // the other side's witness, a month before your trial (only if the eve brought nothing)
   // The story hooks below each give way when an event is already waiting, so whichever runs first wins the month.
   // Rotate their order each month so no module's place in this list is a hidden priority (each still does its upkeep).
-  const story = [favoursMonthly, kingsMonthly, rivalFuneralMonthly, wifeMonthly, censusMonthly, legatesMonthly, boyhoodMonthly, lettersMonthly, invectiveMonthly, jurorMonthly, wifeArcMonthly, vowsMonthly, aemulusMonthly, hostageMonthly, captatioMonthly, embassyMonthly, friendRaceMonthly, officiaMonthly, amicusMonthly, secretaryMonthly, templeMonthly, invidiaMonthly, youthCaseMonthly, piratesMonthly, horoscopeMonthly, silanianMonthly, adulteryMonthly, dreamsMonthly, domusMonthly, morbusMonthly, poetMonthly, usuraMonthly, streetWarMonthly, youngHeirMonthly, defendEnemyMonthly, imaginesMonthly, divinatioMonthly, oldFriendMonthly, handsMonthly, creditCrisisMonthly, theatreMonthly, escortMonthly, lastCaseMonthly, compitaliaMonthly, spoliaMonthly, wallsMonthly, rivalLettersMonthly, feriaeMonthly, octoberHorseMonthly, epitaphMonthly, robigaliaMonthly, praevaricatioMonthly, magnaMaterMonthly, insulaMonthly, deditioMonthly, caristiaMonthly, legatioMonthly, theatreVerdictMonthly, fideicommissumMonthly, devotioMonthly, monumentMonthly, tabulaeNovaeMonthly, patronCityMonthly, sodalitasMonthly, testamentumMonthly, eclipseMonthly, earthquakeMonthly, blackBanquetMonthly, firstBeardMonthly, standardMonthly, caecusMonthly, floodMonthly, secularGamesMonthly, sumptuaryMonthly, waterTheftMonthly, alimentaMonthly, consiliumMonthly, iudexMonthly, portraitMonthly, sacramentumMonthly, maidenSpeechMonthly, tutorWillMonthly, haruspicesMonthly, proscriptionSaleMonthly, damnatioMonthly, antoninePlagueMonthly, hospitiumMonthly, tutelaMonthly, ingratusMonthly, laudReturnMonthly, operaeMonthly, tribusMonthly, libraryMonthly, morningCrowdMonthly, dynastMonthly, followingMonthly, muneraMonthly, rivalPoachMonthly, collactaneusMonthly, avusMonthly, otiumScenesMonthly, bonaLibertorumMonthly, followerTrialMonthly, contioMonthly, defixioMonthly, famaMonthly, podagraMonthly, canisMonthly, partesMonthly, edictsMonthly, amphitheatrumMonthly, britanniaMonthly, seianusMonthly, supremiMonthly, burialMonthly, iuventusMonthly, hibernaMonthly, apotheosisMonthly, constantinopolisMonthly, centumviriMonthly, nuptiaeMonthly, senatusMunusMonthly, aedilitasMonthly, urbsCaptaMonthly, suffragiumMonthly, maiestasMonthly, reditusMonthly, senexNuptiaeMonthly];
+  const story = [favoursMonthly, kingsMonthly, rivalFuneralMonthly, wifeMonthly, censusMonthly, legatesMonthly, boyhoodMonthly, lettersMonthly, invectiveMonthly, jurorMonthly, wifeArcMonthly, vowsMonthly, aemulusMonthly, hostageMonthly, captatioMonthly, embassyMonthly, friendRaceMonthly, officiaMonthly, amicusMonthly, secretaryMonthly, templeMonthly, invidiaMonthly, youthCaseMonthly, piratesMonthly, horoscopeMonthly, silanianMonthly, adulteryMonthly, dreamsMonthly, domusMonthly, morbusMonthly, poetMonthly, usuraMonthly, streetWarMonthly, youngHeirMonthly, defendEnemyMonthly, imaginesMonthly, divinatioMonthly, oldFriendMonthly, handsMonthly, creditCrisisMonthly, theatreMonthly, escortMonthly, lastCaseMonthly, compitaliaMonthly, spoliaMonthly, wallsMonthly, rivalLettersMonthly, feriaeMonthly, octoberHorseMonthly, epitaphMonthly, robigaliaMonthly, praevaricatioMonthly, magnaMaterMonthly, insulaMonthly, deditioMonthly, caristiaMonthly, legatioMonthly, theatreVerdictMonthly, fideicommissumMonthly, devotioMonthly, monumentMonthly, tabulaeNovaeMonthly, patronCityMonthly, sodalitasMonthly, testamentumMonthly, eclipseMonthly, earthquakeMonthly, blackBanquetMonthly, firstBeardMonthly, standardMonthly, caecusMonthly, floodMonthly, secularGamesMonthly, sumptuaryMonthly, waterTheftMonthly, alimentaMonthly, consiliumMonthly, iudexMonthly, portraitMonthly, sacramentumMonthly, maidenSpeechMonthly, tutorWillMonthly, haruspicesMonthly, proscriptionSaleMonthly, damnatioMonthly, antoninePlagueMonthly, hospitiumMonthly, tutelaMonthly, ingratusMonthly, laudReturnMonthly, operaeMonthly, tribusMonthly, libraryMonthly, morningCrowdMonthly, dynastMonthly, followingMonthly, muneraMonthly, rivalPoachMonthly, collactaneusMonthly, avusMonthly, otiumScenesMonthly, bonaLibertorumMonthly, followerTrialMonthly, contioMonthly, defixioMonthly, famaMonthly, podagraMonthly, canisMonthly, partesMonthly, edictsMonthly, amphitheatrumMonthly, britanniaMonthly, seianusMonthly, supremiMonthly, burialMonthly, iuventusMonthly, hibernaMonthly, apotheosisMonthly, constantinopolisMonthly, centumviriMonthly, nuptiaeMonthly, senatusMunusMonthly, aedilitasMonthly, urbsCaptaMonthly, suffragiumMonthly, maiestasMonthly, reditusMonthly, senexNuptiaeMonthly, iterMonthly];
   promisesMonthly(s); // promises follow the candidacy and the vote, not the rotation
   collegaMonthly(s); // the colleague's year is a fixed course (start, sky, last day): not one of the rotating hooks
   athensMonthly(s); // a son's letters from Athens come on their own schedule
@@ -477,6 +479,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   s.stats.monthsPlayed++;
   delete s.flags.foughtThisMonth;
   if (s.month > 11) {
+    annalsYearly(s); // the closing year goes into the annals before the calendar turns
     s.month = 0;
     s.year = addYears(s.year, 1);
     newYear(s);
@@ -551,8 +554,16 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
 
   // some lines were already logged where they happened (ventures, schooling): don't repeat them a month later
   const logged = new Set(s.log.slice(-80).map((e) => e.text));
-  for (const l of report.lines) if (!logged.has(l)) log(s, l, 'bad');
+  for (const l of report.lines) if (!logged.has(l)) log(s, l, reportTone(l));
   return report;
+}
+
+/** the month's report mixes windfalls with losses: colour each line by what it says, not all of them red */
+export function reportTone(l: string): 'good' | 'bad' | 'info' {
+  if (/^Market:/.test(l)) return 'info';
+  if (/[−-]\d|\bdebt|default|disrepair|disaster|cannot pay|force the sale|exceed|written off|whisper|suffers|freedman|poor across/i.test(l)) return 'bad';
+  if (/\+\d|\brise to\b|grateful|remembers you|sought|splendid|talk of Rome|fine harvest|old Roman virtue/i.test(l)) return 'good';
+  return 'info';
 }
 
 function worldMonthly(s: GameState): void {

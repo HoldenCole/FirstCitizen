@@ -198,6 +198,8 @@ const DUTY: Record<string, string[]> = {
   military: ['You inspect the camp ditches and find them two feet shallow. The centurions dig.', 'A month of route marches, weapons drill and arguments about the grain ration.', 'You ride the forts along the frontier and read the scouts\' reports by lamplight.', 'Deserters are brought in; you sit in judgement under the standards.'],
   fiscal: ['You audit the accounts of the imperial estates and find a steward who has been inventive.', 'A month of contracts, receipts and letters to the Palatine about arrears.', 'You ride out to see the mines for yourself. The overseers are not pleased to see you.', 'The tax-collectors\' returns are late again. You send soldiers to remind them.'],
   city: ['Petitioners from dawn to dusk, and a stack of reports from the watch.', 'You walk the city with your staff and see what the reports leave out.', 'A month of hearings, rosters and complaints from senators who expect favours.', 'A warehouse collapses at the river port; you spend a week on the inquiry.'],
+  // the road curator has his own month: milestones and culverts, not tax returns
+  curator_viarum: ['You ride the road from milestone to milestone and note every rut. The contractors will hear of each one.', 'A spring flood carries off a culvert below a hill town; you spend the month on masons and gravel.', 'The landowners along the road owe its upkeep by ancient custom, and every one of them has a reason why not this year.', 'You inspect the posting-stations and find the post horses lent out to the station-master\'s friends.', 'A new bridge is to be built in stone; you read the bids and choose the one that will not fall down.'],
   egypt: ['You sail up the Nile to inspect the dykes before the flood.', 'The grain fleet sails for Ostia on time, which is all Rome asks of you.', 'Riots between Greeks and Jews in Alexandria take a week to quiet.', 'You hear petitions in the great hall at Alexandria, in Greek, all day.'],
 };
 
@@ -313,7 +315,7 @@ ACTIONS.push(
       // once your record is spotless, the work still earns you something: the Princeps hears of it
       const pr = reigning(s);
       const extra = m ? '' : pr ? (addOpinion(pr, 2), `Your record is already spotless; the Palatine notices (${shortName(pr)}'s opinion +2)`) : fx.dignitas(s, 1);
-      return fx.join(vary(s, DUTY[def.kind] ?? DUTY.city, s.stats.monthsPlayed), m, extra, fx.stress(s, 3));
+      return fx.join(vary(s, DUTY[def.id] ?? DUTY[def.kind] ?? DUTY.city, s.stats.monthsPlayed), m, extra, fx.stress(s, 3));
     },
   },
   {

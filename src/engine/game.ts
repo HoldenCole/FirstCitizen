@@ -1,6 +1,7 @@
 // Public facade used by the UI and the bot players.
 import './eraEvents';
 import { startingDiplomas } from './education';
+import { seedAnnals } from './annals';
 import './eraActions';
 import './houses';
 import './offices';
@@ -174,6 +175,7 @@ import './suffragium';
 import './maiestas';
 import './reditus';
 import './senexNuptiae';
+import './iter';
 import './embassy';
 import './friendRace';
 import './civilwar';
@@ -232,6 +234,8 @@ export function migrate(raw: unknown): GameState {
   // the edicts on the Christians are actions now, not laws.
   // v11: PlayerState.decisions/decisionsOpen/decisionsSeen are optional (engine/decisions.ts); decision effects live in flags.
   if (s.version < 10) s.laws = s.laws.filter((l) => LAWS[l.id]);
+  // v12: optional GameState.annals (engine/annals.ts); an old save starts its annals from what its log still holds.
+  if (s.version < 12) s.annals ??= seedAnnals(s);
   // v4: historical wars and the soldier's path add only optional fields (War.hist, player.soldier, player.decorations)
   // repair: an heir who inherited his dead father's absence from Rome (fixed in round 21) comes home
   const pc = s.people[s.playerId];

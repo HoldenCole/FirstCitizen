@@ -5,10 +5,11 @@
 // under the Twelve Tables and, from Sulla, under the law on poisoners (lex Cornelia de sicariis et veneficis, 81 BC),
 // which punished the man who bought a poison as well as the one who made or sold it (Marcian, Digest 48.8.3). Before
 // Sulla the Senate gave a praetor a special inquiry: in 331 BC a hundred and seventy matrons were condemned (Livy 8.18),
-// and in 184 BC one praetor condemned some two thousand for poisoning (Livy 39.41). Under the emperors magicians were driven from Italy and one was put to death outside the Esquiline Gate
-// in the old way (Tacitus, Annals 2.32), and the jurists' rule was the beasts or the cross for the low-born who knew the
-// art, and the fire for the magician himself (Paul, Sententiae 5.23.17). So the charm-seller you paid may be taken up
-// a year to four years later ('defixio_trial'), and asked for the names of her clients.
+// and in 184 BC one praetor condemned some two thousand for poisoning (Livy 39.41). Under the emperors magicians were
+// driven from Italy and one was put to death outside the Esquiline Gate in the old way (Tacitus, Annals 2.32), and the
+// jurists' rule was the beasts or the cross for the low-born who knew the art, and the fire for the magician himself
+// (Paul, Sententiae 5.23.17). So the charm-seller you paid, if she was not caught at once, is taken up a year to four
+// years later ('defixio_trial') and asked for the names of her clients.
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, randInt } from './rng';

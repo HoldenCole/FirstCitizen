@@ -49,8 +49,8 @@ it('prosecuting a bribing rival puts him on trial; a rival who stands down leave
   resolveEvent(s, 0);
   expect(s.player.trial?.defendantId).toBe(p.id);
   // treat with him until he accepts (one try a year: reset for the test)
-  s.player.money = 1_000_000; s.player.influence = 500;
-  for (let i = 0; i < 40 && rivalCandidate(s); i++) { s.player.actionsLeft = 3; delete s.flags.treatYear; performAction(s, 'treat_rival'); }
+  // (his odds can be as low as 5% a try: give him enough tries, and the purse and influence for each, that the dice cannot fail the test)
+  for (let i = 0; i < 200 && rivalCandidate(s); i++) { s.player.money = 1_000_000; s.player.influence = 500; s.player.actionsLeft = 3; delete s.flags.treatYear; performAction(s, 'treat_rival'); }
   expect(rivalCandidate(s)).toBeUndefined();
   expect(projectRace(s, 'quaestor').some((r) => r.id === p.id)).toBe(false);
 });

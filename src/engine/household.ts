@@ -1,6 +1,7 @@
 // The household: skilled slaves and freedmen, Vestal daughters, the matrons' network, and the coming
 // of age of sons. (Pure helpers live in householdState.ts.)
 import type { GameState, Person, Servant, ServantRole } from './types';
+import { isChristian } from './religionState';
 import { isWard } from './childState';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
@@ -38,7 +39,9 @@ export function householdMonthly(s: GameState): void {
   if (slave && chance(s, 0.03)) s.pending.push({ eventId: 'slave_runs', ctx: { id: slave.id } });
   // the Pontifex Maximus takes a Vestal by lot, from the daughters of good houses
   const fam = s.families[s.playerFamilyId];
-  if (!vestalOf(s, members) && (fam.patrician || fam.prestige >= 30) && s.player.inRome && chance(s, 0.012)) {
+  // the lot falls on pagan houses only, never on the emperor's or the chief priest's own daughter, and Theodosius put out Vesta's fire in 394
+  const lotFalls = !isChristian(s) && s.year < 394 && !(s.era === 'principate' && s.princepsId === s.playerId) && !s.magistrates.pontifex_maximus?.includes(s.playerId);
+  if (lotFalls && !vestalOf(s, members) && (fam.patrician || fam.prestige >= 30) && s.player.inRome && chance(s, 0.012)) {
     const girl = daughters(s, members).find((d) => { const a = age(s, d); return a >= 6 && a <= 10 && !d.betrothedTo && d.vestal === undefined; });
     if (girl) s.pending.push({ eventId: 'vestal_lot', ctx: { id: girl.id } });
   }

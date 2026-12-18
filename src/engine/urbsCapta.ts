@@ -150,6 +150,8 @@ export const ransomFor = (amount: number) => Math.round((Number(amount) || 0) / 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const fmt = (n: number) => n.toLocaleString('en-US');
 const town = (c: Ctx) => String(c.town || 'the town');
+/** a barbarian hill-fort yields torques and cauldrons, not Greek marbles */
+const rough = (c: Ctx) => /hill-fort|fortified village|mountain|stronghold|fortress/.test(town(c));
 const provName = (c: Ctx) => PROVINCES[String(c.prov)]?.name ?? 'the province';
 const list = (...xs: string[]) => xs.filter(Boolean).join(', ');
 const kids = (s: GameState) => player(s).childrenIds.filter((id) => s.people[id]?.alive).length;
@@ -402,21 +404,24 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => {
       const lead = c.how === 'siege' ? `Whatever became of the houses of ${town(c)}, its temples are yours by the law of war.` : `The fires in ${town(c)} are out.`;
       const pre = spoliaPrecedent(s);
-      return `${lead} Your quartermasters are crating its gods on the quay in straw: bronze gods and marble athletes, a painted panel older than Rome, the silver plate of its treasury, the gilded horns from the altar. A Greek in your train who knows such things says that some of them would buy a senator's house. They are yours to dispose of.${pre ? `\n\n${pre}` : ''}`;
+      const haul = rough(c)
+        ? 'in the wagon lines: gods of carved oak sheathed in bronze, gold torques from the chieftain\'s hall, a cauldron big enough to boil an ox, silver arm-rings by the basket, the war-trumpets of its warriors. Your quartermaster says the gold alone would buy a senator\'s house.'
+        : 'on the quay in straw: bronze gods and marble athletes, a painted panel older than Rome, the silver plate of its treasury, the gilded horns from the altar. A Greek in your train who knows such things says that some of them would buy a senator\'s house.';
+      return `${lead} Your quartermasters are crating its gods ${haul} They are yours to dispose of.${pre ? `\n\n${pre}` : ''}`;
     },
     options: [
       { label: 'Dedicate them in a temple in Rome, in the name of the Roman people.', labelFn: (s) => dedicateLabel(s),
         hint: () => `Pietas +${SPOLIA_PIETAS}, dignitas +${SPOLIA_DIGNITAS}, popularity +${SPOLIA_POPULARITY} (the people come to stare)`,
         effect: (s, c) => {
           chronicle(s, `dedicated the spoils of ${town(c)} to the gods of the Roman people`);
-          return fx.join(`The crates go down the coast to Ostia, and up the river. On the day of the dedication the crowd stands for hours in front of the bronzes of ${town(c)}, with your name cut on every base.`, pietas(s, SPOLIA_PIETAS), fx.dignitas(s, SPOLIA_DIGNITAS), fx.popularity(s, SPOLIA_POPULARITY));
+          return fx.join((rough(c) ? `The wagons roll for the coast and the ships for Ostia. On the day of the dedication the crowd stands for hours in front of the gold and the war-trumpets of ${town(c)}, with your name cut on the base.` : `The crates go down the coast to Ostia, and up the river. On the day of the dedication the crowd stands for hours in front of the bronzes of ${town(c)}, with your name cut on every base.`), pietas(s, SPOLIA_PIETAS), fx.dignitas(s, SPOLIA_DIGNITAS), fx.popularity(s, SPOLIA_POPULARITY));
         } },
       { label: 'Keep them for your own house and villa.',
-        hint: (s, c) => `+${fmtMoney(plateValue(c))} denarii (the plate, melted down), dignitas +${VILLA_DIGNITAS} (a house full of Greek gods); ${later} ${censor(s)} may ask where they came from`,
+        hint: (s, c) => `+${fmtMoney(plateValue(c))} denarii (the plate, melted down), dignitas +${VILLA_DIGNITAS} (${rough(c) ? 'a house full of barbarian gold' : 'a house full of Greek gods'}); ${later} ${censor(s)} may ask where they came from`,
         effect: (s, c) => {
           const v = plateValue(c);
           remember(s, 'villa', c, v);
-          return fx.join('The plate goes to the melting pot. The gods go to your villa, where they look out over your fishponds with an expression your guests find hard to describe.', fx.money(s, v), fx.dignitas(s, VILLA_DIGNITAS));
+          return fx.join(rough(c) ? 'The arm-rings go to the melting pot. The oak gods and the cauldron go to your villa, where your guests stare at them and lower their voices.' : 'The plate goes to the melting pot. The gods go to your villa, where they look out over your fishponds with an expression your guests find hard to describe.', fx.money(s, v), fx.dignitas(s, VILLA_DIGNITAS));
         } },
       { label: 'Send the town back its gods.',
         hint: (s, c) => `${list(`Pietas +${RETURN_PIETAS}`, `dignitas +${RETURN_DIGNITAS}`, loyHint(s, RETURN_LOYALTY) && `${loyHint(s, RETURN_LOYALTY)} (they expected a share)`)}; ${later} ${town(c)} may send envoys to make you its patron`,

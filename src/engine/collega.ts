@@ -70,6 +70,12 @@ export function collegaMonthly(s: GameState): void {
 function skyWatch(s: GameState): void {
   const c = colleague(s); const m = s.senate.motion;
   if (!c || !m || m.kind !== 'law' || m.proposerId !== s.playerId || !m.lawId) return;
+  // he watches the skies against each law once, and twice in a year at most: after that he sulks in his house, as Bibulus did
+  if (s.flags.collegaSkyYear !== s.year) { s.flags.collegaSkyYear = s.year; s.flags.collegaSkyN = 0; s.sflags.collegaSkyLaws = ''; }
+  const watched = (s.sflags.collegaSkyLaws ?? '').split(',').filter(Boolean);
+  if (watched.includes(m.lawId) || (s.flags.collegaSkyN ?? 0) >= 2) return;
+  s.flags.collegaSkyN = (s.flags.collegaSkyN ?? 0) + 1;
+  s.sflags.collegaSkyLaws = [...watched, m.lawId].join(',');
   s.pending.push({ eventId: 'collega_sky', ctx: { cid: c.id, lid: m.lawId } });
 }
 proposeHooks.push(skyWatch);

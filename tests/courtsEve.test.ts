@@ -21,7 +21,7 @@ it('the weeks before a trial bring one out-of-court moment that moves the odds',
   for (let i = 0; i < 200 && !s.player.trial!.eve; i++) courtsEveMonthly(s);
   expect(s.player.trial!.eve).toBe(1);
   const ev = s.pending.find((e) => e.eventId.startsWith('trial_'));
-  expect(['trial_witness', 'trial_terms', 'trial_jury']).toContain(ev?.eventId);
+  expect(['trial_witness', 'trial_terms', 'trial_jury', 'trial_slaves', 'trial_laudatores', 'trial_grudge', 'trial_friend']).toContain(ev?.eventId);
   courtsEveMonthly(s);
   expect(s.pending.filter((e) => e.eventId.startsWith('trial_')).length).toBe(1);
 });

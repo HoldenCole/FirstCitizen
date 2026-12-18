@@ -374,6 +374,15 @@ export interface World {
   wars: War[];
 }
 
+/** one year in the annals of the house (engine/annals.ts) */
+export interface AnnalYear {
+  year: number;
+  /** the head of the house when the year closed, and his age */
+  who: string;
+  age: number;
+  lines: string[];
+}
+
 export interface LogEntry {
   year: number;
   month: number;
@@ -559,6 +568,8 @@ export interface GameState {
   rng: number;
   /** per-save memory of which prose lines each list has used (engine/rng.ts pick), so lines do not repeat until all have had their turn */
   lineMemory?: Record<string, number>;
+  /** the annals of the house: each closed year's milestones and turning points, kept when the log forgets them (engine/annals.ts) */
+  annals?: AnnalYear[];
   year: number; // negative = BC
   month: number; // 0..11
   era: Era;

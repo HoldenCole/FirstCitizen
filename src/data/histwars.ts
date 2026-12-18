@@ -796,3 +796,20 @@ export const DECORATIONS: Record<string, { name: string; latin: string; desc: st
   armillae: { name: 'Armillae', latin: 'armillae', desc: 'Gold armbands, for courage in the line.', dignitas: 6 },
   graminea: { name: 'Grass Crown', latin: 'corona graminea', desc: 'Woven from the grass of the battlefield, given by an army to the man who saved it. The rarest honour of all.', dignitas: 30 },
 };
+
+/** The men history gave each battle (hist keys, first living one wins): when an NPC leads, the news names him, not a
+ * generated governor. Flaminius dies at Trasimene in the histories, so he should be the man ambushed there. */
+export const HIST_GENERALS: Record<string, string[]> = {
+  'numantia.discipline': ['aemilianus'], 'numantia.wall': ['aemilianus'], 'numantia.fall': ['aemilianus'],
+  'jugurtha.muthul': ['numidicus'], 'jugurtha.thala': ['numidicus', 'marius'], 'jugurtha.bocchus': ['marius'],
+  'cimbri.aquae': ['marius'], 'cimbri.vercellae': ['marius', 'catulus'],
+  'mithridates.athens': ['sulla'], 'mithridates.chaeronea': ['sulla'], 'mithridates.dardanus': ['sulla'],
+  'gaul.helvetii': ['caesar'], 'gaul.sambre': ['caesar'], 'gaul.britannia': ['caesar'], 'gaul.revolt': ['caesar'], 'gaul.alesia': ['caesar'],
+  'hannibal.trebia': ['longus'], 'hannibal.trasimene': ['flaminius'], 'hannibal.cannae': ['paullus', 'varro'], 'hannibal.delay': ['fabius'], 'hannibal.zama': ['africanus'],
+  'social.samnium': ['sulla'],
+  'spartacus.decimation': ['crassus'], 'spartacus.silarus': ['crassus'],
+  'sertorius.lauro': ['pompey', 'pompey_m'], 'sertorius.sucro': ['pompey', 'pompey_m'], 'sertorius.perperna': ['pompey', 'pompey_m'],
+  'carrhae.carrhae': ['crassus'],
+  'dacia.bridge': ['trajan_f'], 'dacia.tapae': ['trajan_f'], 'dacia.sarmizegetusa': ['trajan_f'],
+  'goths.abritus': ['decius'],
+};

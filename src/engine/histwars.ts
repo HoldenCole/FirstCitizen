@@ -4,7 +4,7 @@
 // it from the line. The war cannot be won before its last chapter; it can be lost at any time.
 import type { GameState, War } from './types';
 import { EVENTS, type EventDef } from './events';
-import { HIST_BY_ID, HIST_WARS, type HistChapter, type HistWarDef } from '../data/histwars';
+import { HIST_BY_ID, HIST_GENERALS, HIST_WARS, type HistChapter, type HistWarDef } from '../data/histwars';
 import { PROVINCES, isRomanIn } from '../data/world';
 import { chance, clamp } from './rng';
 import { applyWorldDeltas, log, newId, player, shortName, stat, STAT_NAMES, yearsBetween } from './util';
@@ -110,7 +110,9 @@ export function histWarsMonthly(s: GameState): void {
     }
     const gov = governorOf(s, war.province);
     const good = chance(s, npcChapterOdds(s, war, ch));
-    const general = gov ? shortName(gov) : 'the consul';
+    // the man history gave this battle, if he is alive and in the game; otherwise whoever governs the province
+    const hg = (HIST_GENERALS[`${def.id}.${ch.id}`] ?? []).map((k) => Object.values(s.people).find((p) => p.alive && p.hist === k)).find(Boolean);
+    const general = hg ? shortName(hg) : gov ? shortName(gov) : 'the consul';
     applyChapter(s, war, ch, good, general);
     const sol = s.player.soldier;
     if (sol && sol.province === war.province) {

@@ -170,7 +170,8 @@ export function suffragiumMonthly(s: GameState): void {
   if (s.gameOver) return;
   resolveCanvass(s);
   const pc = player(s);
-  if (s.pending.length || pc.exiled || !senateElects(s)) return;
+  // the emperor is canvassed, he does not canvass; and by the late third century the old offices are gone or in the emperor's gift
+  if (s.pending.length || pc.exiled || !senateElects(s) || s.princepsId === s.playerId || s.year > 284) return;
   const c = s.player.candidacy;
   // 3. a candidate under Trajan, short of his third in Italian land
   if (c && c.year === s.year && s.month < ELECTION_MONTH && underTrajan(s) && s.year >= TERTIA_FROM && s.year <= 117

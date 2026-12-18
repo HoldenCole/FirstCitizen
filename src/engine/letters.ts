@@ -15,15 +15,33 @@ const TIP_ODDS = 0.6;
 const STATUES = 8_000;
 const KINDS = ['tip', 'gossip', 'statues', 'counsel'] as const;
 /** What you did with his last letter, as he will ask about it. */
-const ECHO: Record<string, string> = {
-  tip_in: 'He hopes the Egyptian grain did well by you.',
-  tip_out: 'He forgives you for not trusting his Egyptian grain; it did well, he says, without saying how well.',
-  gossip_used: 'He hears you made use of what he told you, and asks you to burn his letters.',
-  gossip_kept: 'He is glad you kept his gossip to yourself: the walls of Rome have ears.',
-  statues_yes: 'He asks whether the Hermes stands well in your library.',
-  statues_no: 'He has sold the Hermes to a Campanian banker, who does not deserve it.',
-  counsel_took: 'He asks whether his advice served you.',
-  counsel_not: 'He does not ask whether you took his advice. You both know.',
+/** The tips, the works of art and the books a friend abroad might send: one of each is chosen when the letter comes. */
+const TIPS = [
+  { what: 'Egyptian grain', body: 'There will be a shortage of grain in Italy this autumn, he writes: the Nile flood was low. A man who bought Egyptian grain now would do well. He is buying himself.' },
+  { what: 'Campanian oil', body: 'The olive harvest has failed in Baetica and in Africa both, he writes, and oil will be dear by winter. A man who bought Campanian oil now, while the dealers are asleep, would do well. He is buying himself.' },
+  { what: 'Chian wine', body: 'A cargo of Chian wine is coming in at Puteoli under a captain who owes him money, he writes, and the price on the quay will be half what Rome pays by the Saturnalia. He has taken a share himself.' },
+];
+const ARTS = [
+  { what: 'the Hermes', body: 'a bronze Hermes of the best Greek work, and two marble herms for a library' },
+  { what: 'the painted panel', body: 'a painted panel of Achilles among the daughters of Lycomedes, by a pupil of a pupil of Apelles, he swears' },
+  { what: 'the silver cups', body: 'a pair of silver cups chased with the ransom of Hector, old work from a house in Pergamum that has fallen on hard times' },
+];
+const BOOKS = (s: GameState) => [
+  'three pages of philosophy: the Stoics, the Epicureans, and a story about his uncle',
+  s.year >= 65 ? 'a copy of Seneca\'s letters to Lucilius he has had made for you, with the passages on anger marked' : 'a copy of Xenophon on the running of a household he has had made for you, with the passages on a quiet mind marked',
+  s.year >= 400 ? 'a long letter on the Confessions of the bishop of Hippo, which he begs you to read slowly' : 'a long letter on how his grandfather grew old without growing bitter, which he begs you to read slowly',
+];
+const tipOf = (c: Record<string, unknown>) => TIPS[Number(c.v ?? 0) % TIPS.length];
+const artOf = (c: Record<string, unknown>) => ARTS[Number(c.v ?? 0) % ARTS.length];
+const ECHO: Record<string, (s: GameState) => string> = {
+  tip_in: (s) => `He hopes the ${s.sflags.letterWhat ?? 'Egyptian grain'} did well by you.`,
+  tip_out: (s) => `He forgives you for not trusting him on the ${s.sflags.letterWhat ?? 'Egyptian grain'}; it did well, he says, without saying how well.`,
+  gossip_used: () => 'He hears you made use of what he told you, and asks you to burn his letters.',
+  gossip_kept: () => 'He is glad you kept his gossip to yourself: the walls of Rome have ears.',
+  statues_yes: (s) => `He asks whether ${s.sflags.letterWhat ?? 'the Hermes'} look${(s.sflags.letterWhat ?? '').endsWith('s') ? '' : 's'} well in your house.`,
+  statues_no: (s) => `He has sold ${s.sflags.letterWhat ?? 'the Hermes'} to a Campanian banker, who does not deserve ${(s.sflags.letterWhat ?? '').endsWith('s') ? 'them' : 'it'}.`,
+  counsel_took: () => 'He asks whether his advice served you.',
+  counsel_not: () => 'He does not ask whether you took his advice. You both know.',
 };
 
 function correspondent(s: GameState) {
@@ -38,16 +56,21 @@ const senator = (s: GameState): Person | undefined => {
 export function lettersMonthly(s: GameState): void {
   const pc = player(s);
   if (s.gameOver || age(s, pc) < 20 || pc.exiled || s.pending.length) return;
-  if (s.stats.monthsPlayed - (s.flags.letterAt ?? -99) < 7 || !chance(s, 0.18)) return;
+  // a letter every year or so while the friendship is young, every two years once a dozen have come
+  const n = s.flags[`letterN_${s.playerId}`] ?? 0;
+  if (s.stats.monthsPlayed - (s.flags.letterAt ?? -99) < (n < 12 ? 7 : 18) || !chance(s, 0.18)) return;
   s.flags.letterAt = s.stats.monthsPlayed;
+  s.flags[`letterN_${s.playerId}`] = n + 1;
   correspondent(s);
-  const kind = pick(s, [...KINDS]);
-  const ctx: Record<string, string | number> = { kind };
+  const kind = pick(s, KINDS.filter((k) => k !== s.sflags.letterKind)); // never the same kind of letter twice running
+  s.sflags.letterKind = kind;
+  const ctx: Record<string, string | number> = { kind, v: Math.floor(n / KINDS.length) + (s.flags.letterV ?? 0) };
+  s.flags.letterV = (s.flags.letterV ?? 0) + 1;
   if (kind === 'gossip') { const p = senator(s); if (!p) return; ctx.pid = p.id; }
   s.pending.push({ eventId: 'letter', ctx });
 }
 
-const echo = (s: GameState) => (s.sflags.letterLast ? ECHO[s.sflags.letterLast] ?? '' : '');
+const echo = (s: GameState) => (s.sflags.letterLast ? ECHO[s.sflags.letterLast]?.(s) ?? '' : '');
 const remember = (s: GameState, k: string) => { s.sflags.letterLast = k; };
 const opens = (s: GameState) => { const c = correspondent(s); return `A letter from ${c.name} in ${c.city}, sealed with his ring. ${echo(s)}`; };
 
@@ -58,10 +81,10 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => {
       const p = s.people[String(c.pid)];
       const body: Record<string, string> = {
-        tip: `There will be a shortage of grain in Italy this autumn, he writes: the Nile flood was low. A man who bought Egyptian grain now would do well. He is buying himself.`,
+        tip: tipOf(c).body,
         gossip: `He has dined with a freedman of ${p ? shortName(p) : 'a senator'}, who drinks too much. ${p ? shortName(p) : 'The senator'} ${p && p.opinion < 0 ? 'speaks of you with contempt at his own table, and is gathering friends against you' : 'is in debt to his eyes, and would sell his vote to anyone who paid his creditors'}.`,
-        statues: `He has found a bronze Hermes of the best Greek work, and two marble herms for a library. He can have them shipped to you for ${STATUES.toLocaleString()} denarii, which he swears is half what a Roman dealer would ask.`,
-        counsel: `He has heard you are troubled, and writes three pages of philosophy: the Stoics, the Epicureans, and a story about his uncle. It is long, and kind, and he begs you to sleep more.`,
+        statues: `He has found ${artOf(c).body}. He can have them shipped to you for ${STATUES.toLocaleString()} denarii, which he swears is half what a Roman dealer would ask.`,
+        counsel: `He has heard you are troubled, and sends ${BOOKS(s)[Number(c.v ?? 0) % 3]}. It is long, and kind, and he begs you to sleep more.`,
       };
       return `${opens(s)}\n\n${body[String(c.kind)]}`;
     },
@@ -71,13 +94,13 @@ const EV: Record<string, EventDef> = {
         blocked: (s, c) => (c.kind === 'tip' && s.player.money < STAKE ? 'You do not have the stake.' : c.kind === 'statues' && s.player.money < STATUES ? 'You cannot afford them.' : c.kind === 'gossip' && (s.people[String(c.pid)]?.opinion ?? 0) >= 0 && s.player.money < 5_000 ? 'You cannot pay his creditors.' : null),
         effect: (s, c) => {
           const k = String(c.kind);
-          if (k === 'tip') { remember(s, 'tip_in'); return chance(s, TIP_ODDS) ? fx.join('The fleet is late and the price doubles. You sell in October', fx.money(s, STAKE)) : fx.join('The rains come after all, and grain is cheap. Your stake rots in a warehouse at Puteoli', fx.money(s, -STAKE)); }
+          if (k === 'tip') { remember(s, 'tip_in'); s.sflags.letterWhat = tipOf(c).what; return chance(s, TIP_ODDS) ? fx.join('He was right: the price doubles before the season turns, and you sell at the top', fx.money(s, STAKE)) : fx.join('He was wrong: the price falls instead, and your stake sits in a warehouse at Puteoli until it is worth nothing', fx.money(s, -STAKE)); }
           if (k === 'gossip') { remember(s, 'gossip_used'); const p = s.people[String(c.pid)]; if (p.opinion < 0) { addOpinion(p, -5, 'You knew what he said at his own table'); return fx.join(`You are ready for ${shortName(p)}'s friends before they move`, fx.influence(s, 4)); } addOpinion(p, 25, 'You paid his creditors'); return fx.join(`${shortName(p)}'s creditors are quietly paid. He votes as you vote`, fx.money(s, -5_000)); }
-          if (k === 'statues') { remember(s, 'statues_yes'); return fx.join('The Hermes arrives in straw, and visitors to your library stop talking when they see it', fx.money(s, -STATUES), fx.dignitas(s, 3)); }
+          if (k === 'statues') { remember(s, 'statues_yes'); const a = artOf(c); s.sflags.letterWhat = a.what; const many = a.what.endsWith('s'); return fx.join(`${a.what.charAt(0).toUpperCase() + a.what.slice(1)} arrive${many ? '' : 's'} packed in straw, and visitors to your house stop talking when they see ${many ? 'them' : 'it'}`, fx.money(s, -STATUES), fx.dignitas(s, 3)); }
           remember(s, 'counsel_took'); return fx.join('You read his letter twice, and go to bed early for a month', fx.stress(s, -10), fx.influence(s, -1));
         } },
       { label: 'Write back with thanks, and do nothing.', hint: () => 'Nothing changes; he will ask about it in his next letter',
-        effect: (s, c) => { remember(s, ({ tip: 'tip_out', gossip: 'gossip_kept', statues: 'statues_no', counsel: 'counsel_not' } as Record<string, string>)[String(c.kind)]); return `You write him two pages about the weather in Rome and the price of fish.`; } },
+        effect: (s, c) => { remember(s, ({ tip: 'tip_out', gossip: 'gossip_kept', statues: 'statues_no', counsel: 'counsel_not' } as Record<string, string>)[String(c.kind)]); if (c.kind === 'tip') s.sflags.letterWhat = tipOf(c).what; if (c.kind === 'statues') s.sflags.letterWhat = artOf(c).what; return `You write him two pages about the weather in Rome and the price of fish.`; } },
     ],
   },
 };

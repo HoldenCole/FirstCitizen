@@ -111,16 +111,18 @@ export function religionMonthly(s: GameState): void {
       if (dead && !dead.alive && dead.id !== s.playerId && pc.senator && !pending(s, 'deification')) s.pending.push({ eventId: 'deification', ctx: { pid: dead.id } });
     }
     r.lastPrinceps = s.princepsId;
-    if (s.month === 11 && s.princepsId !== s.playerId && rankOf(s, pc) >= 1 && (s.year + 1) % 3 === 0 && !s.player.soldier) s.pending.push({ eventId: 'imperial_vows', ctx: {} }); // December's hook: shown on the 3rd of January
+    if (s.month === 11 && s.princepsId !== s.playerId && rankOf(s, pc) >= 1 && (s.year + 1) % 3 === 0 && !s.player.soldier && christianStatus(s) < 3) s.pending.push({ eventId: 'imperial_vows', ctx: {} }); // a Christian emperor's vows are prayers in church, not sacrifice // December's hook: shown on the 3rd of January
   } else r.lastPrinceps = undefined;
 
   // Christians in the Empire
   if (r.christians > 0 && s.era === 'principate') {
     const cmd = s.player.command;
     const east = cmd && ['asia', 'syria', 'cilicia', 'aegyptus', 'macedonia', 'africa'].includes(cmd.province);
-    if (east && chance(s, 0.02 + r.christians / 200) && !s.flags.plinyAt && !pending(s, 'christians_accused')) { s.flags.plinyAt = s.year; s.pending.push({ eventId: 'christians_accused', ctx: { province: cmd.province } }); }
+    // once the Church is tolerated (311) no governor hears charges of being a Christian, and no informer denounces one
+    const hunted = christianStatus(s) < 2;
+    if (hunted && east && chance(s, 0.02 + r.christians / 200) && !s.flags.plinyAt && !pending(s, 'christians_accused')) { s.flags.plinyAt = s.year; s.pending.push({ eventId: 'christians_accused', ctx: { province: cmd.province } }); }
     if (!isChristian(s) && !s.flags.christianHouse && chance(s, 0.002 + r.christians / 3000)) { s.flags.christianHouse = 1; s.pending.push({ eventId: 'christian_household', ctx: {} }); }
-    if (isChristian(s) && chance(s, 0.006 * (s.flags.persecution ? 4 : 1) * (rankOf(s, pc) >= 3 ? 2 : 1)) && !pending(s, 'christian_denounced')) s.pending.push({ eventId: 'christian_denounced', ctx: {} });
+    if (hunted && isChristian(s) && chance(s, 0.006 * (s.flags.persecution ? 4 : 1) * (rankOf(s, pc) >= 3 ? 2 : 1)) && !pending(s, 'christian_denounced')) s.pending.push({ eventId: 'christian_denounced', ctx: {} });
   }
 }
 
@@ -260,7 +262,7 @@ const EV: Record<string, EventDef> = {
   },
   christian_denounced: {
     id: 'christian_denounced', image: '⚖', title: () => 'Denounced as a Christian',
-    valid: (s) => isChristian(s),
+    valid: (s) => isChristian(s) && christianStatus(s) < 2,
     text: () => 'An informer has laid a charge: you are a Christian. You are summoned before the magistrate, who is not a cruel man. He has an altar and a pinch of incense ready. Sacrifice to the gods and the emperor\'s genius, curse Christ, and you go free. Many have.',
     options: [
       { label: 'Burn the incense. God will understand, or will not.', hint: () => 'You go free and leave the Church; stress +20', effect: (s) => { const r = rel(s); r.cults = r.cults.filter((x) => x !== 'christ'); return fx.join(fx.stress(s, 20), 'You are free. The brethren will not look at you.'); } },
