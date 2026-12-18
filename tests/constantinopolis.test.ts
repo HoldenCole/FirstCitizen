@@ -50,3 +50,37 @@ it('the emperors after Constantine are seated in their generation', () => {
   expect(figuresFor('i_355').find((f) => f.key === 'julian')?.reign).toBe(361);
   expect(figuresFor('i_355').find((f) => f.key === 'valentinian')?.reign).toBe(364);
 });
+
+it('Adrianople, Symmachus\' plea, Eugenius and the Frigidus', () => {
+  const s = createNewGame({ praenomen: 'Gaius', nomen: 'Vibius', background: 'nobilis', seed: 32, scenario: 'constantine' });
+  s.pending = [];
+  const pc = s.people[s.playerId];
+  pc.senator = true; s.player.inRome = true; s.player.money = 100_000;
+  rel(s).cults = rel(s).cults.filter((c) => c !== 'christ');
+  s.year = 378; s.month = 8;
+  constantinopolisMonthly(s);
+  expect(s.pending[0]?.eventId).toBe('adrianople');
+  EVENTS.adrianople.options[0].effect(s, {});
+  expect(s.player.money).toBe(97_000);
+
+  s.pending = []; s.year = 384; s.month = 7;
+  constantinopolisMonthly(s);
+  expect(s.pending[0]?.eventId).toBe('altar_symmachus');
+  EVENTS.altar_symmachus.options[0].effect(s, {});
+  expect(s.sflags.altar384).toBe('signed');
+
+  s.pending = []; s.year = 393; s.month = 6;
+  constantinopolisMonthly(s);
+  expect(s.pending[0]?.eventId).toBe('eugenius_rome');
+  EVENTS.eugenius_rome.options[0].effect(s, {});
+  expect(s.sflags.eugenius).toBe('joined');
+
+  s.pending = []; s.year = 394; s.month = 9;
+  constantinopolisMonthly(s);
+  expect(s.pending[0]?.eventId).toBe('frigidus');
+  const ev = EVENTS.frigidus;
+  expect(ev.options[2].blocked!(s, {})).toBeTruthy();
+  expect(ev.options[1].blocked!(s, {})).toBeNull();
+  ev.options[1].effect(s, {});
+  expect(s.sflags.eugenius).toBeUndefined();
+});

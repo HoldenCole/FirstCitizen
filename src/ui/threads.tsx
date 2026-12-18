@@ -21,6 +21,7 @@ import { followers } from '../engine/followingState';
 import { foster } from '../engine/collactaneus';
 import { dogAge } from '../engine/canis';
 import { partes } from '../engine/partes';
+import { betrothal } from '../engine/nuptiae';
 
 const FOLD = 8;
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -52,6 +53,8 @@ export function Threads({ s }: { s: GameState }) {
   { const dy = myDynast(s); if (dy) items.push({ text: `One of ${shortName(dy)}'s men: ${ledger(s) > 0 ? `he owes you ${ledger(s)}` : ledger(s) < 0 ? `you owe him ${-ledger(s)}` : 'your account stands even'}.`, cls: ledger(s) <= -3 ? 'bad' : undefined, pid: dy.id, tip: 'His friends canvass for you while the account is healthy. Answer his calls to raise it, ask favours to spend it; fall 3 into his debt and his men work against you.' }); }
   { const rd = rivalDynast(s); if (rd) items.push({ text: `The ${rd.fam} stand with ${shortName(rd.man)}: his men canvass against you (−2 votes).`, cls: 'bad', pid: rd.man.id, tip: 'A rival house has gone to a great man of its own. It lasts while he lives and stays in politics, or until you join him yourself.' }); }
   if (partes(s)) items.push({ text: `Shares in a tax company: ${partes(s).toLocaleString('en-US')} denarii, held through a knight.`, tip: 'Each January the company pays −5% to +18% of your stake. Sell with Sell Your Company Shares.' });
+  { const b = betrothal(s); if (b?.[0] && b[1]) { const m = Math.max(0, (s.flags.nuptDay ?? 0) - s.stats.monthsPlayed); items.push({ text: `${shortName(b[0])} is promised to ${shortName(b[1])}: the wedding in ${m} month${m === 1 ? '' : 's'}.`, pid: b[1].id, tip: 'Weddings are never held in May or February. Give her to another man and his house will not forgive it.' }); } }
+  if (s.flags.dosInstLeft) { const fam = s.families[s.sflags.dosInstFam ?? '']; const m = Math.max(0, (s.flags.dosInstNext ?? 0) - s.stats.monthsPlayed); items.push({ text: `A dowry to repay${fam ? ` to the ${fam.nomen}` : ''}: ${(s.flags.dosInstOwed ?? 0).toLocaleString('en-US')} denarii in ${s.flags.dosInstLeft} yearly instalment${s.flags.dosInstLeft === 1 ? '' : 's'}, the next in ${m} month${m === 1 ? '' : 's'}.`, cls: 'bad', tip: 'The law allowed a husband to return a dowry in three yearly payments.' }); }
   if (s.flags.britLoan) items.push({ text: `A loan to the British kings: ${s.flags.britLoan.toLocaleString('en-US')} denarii at 12%.`, tip: 'Interest comes each January. Britain is restless.' });
   if (s.sflags.dogName) items.push({ text: `${s.sflags.dogName}, your dog, is ${dogAge(s)} years old.`, tip: 'Each month a 50% chance she eases your stress by 1. Dogs grow old in 10 to 14 years.' });
   if (s.flags.gout === 2) items.push({ text: 'Gout: you live as you always have.', cls: 'bad', tip: 'Each month a 10% chance of a flare (health −3, stress +2).' });

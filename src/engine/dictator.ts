@@ -40,9 +40,9 @@ function name(s: GameState, p: Person, warId?: string): string {
   s.flags.dictatorUntil = absMonth(s) + 6;
   s.flags.dictatorAt = absMonth(s);
   p.offices.push({ office: 'dictator', year: s.year });
-  p.dignitas += 80;
   const war = s.world.wars.find((w) => w.id === warId);
   const parts: string[] = [];
+  if (p.id === s.playerId) parts.push(fx.dignitas(s, 80)); else p.dignitas += 80;
   if (p.id !== s.playerId) {
     if (war) { war.progress += 20; parts.push(`The war against ${war.name} turns (+20)`); }
     s.world.stability = clamp(s.world.stability + 5, 0, 100);
@@ -95,10 +95,10 @@ function electSuffect(s: GameState, withPlayer: boolean): string {
   const p = s.people[w];
   p.offices.push({ office: 'consul', year: s.year });
   p.currentOffice = 'consul';
-  p.dignitas += 60;
+  if (w !== s.playerId) p.dignitas += 60;
   s.magistrates.consul = [...have, w];
   log(s, `${shortName(p)} is elected suffect consul under an interrex.`, 'politics');
-  if (w === s.playerId) { s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(p)} was suffect consul.`); return fx.join('You are consul (suffect) for the rest of the year', fx.dignitas(s, 40)); }
+  if (w === s.playerId) { s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(p)} was suffect consul.`); return fx.join('You are consul (suffect) for the rest of the year', fx.dignitas(s, 100)); }
   return `${shortName(p)} is the new consul.`;
 }
 

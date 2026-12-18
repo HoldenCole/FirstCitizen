@@ -13,6 +13,7 @@ it('AD 212 makes a provincial a citizen; AD 301 fixes prices', () => {
   EVENTS.edict_caracalla.options[1].effect(s, {});
   expect(isCitizen(s)).toBe(true);
   s.pending = []; s.year = 301; s.month = 11;
+  if (!s.player.properties.some((p) => p.type === 'farm')) s.player.properties.push({ id: 'prT', type: 'farm', name: '', condition: 80, boughtYear: 290 });
   edictsMonthly(s);
   expect(s.pending[0]?.eventId).toBe('edict_prices');
   EVENTS.edict_prices.options[0].effect(s, {});

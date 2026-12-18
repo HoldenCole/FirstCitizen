@@ -10,11 +10,12 @@
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import * as fx from './effects';
-import { addOpinion, log, player, shortName } from './util';
+import { addOpinion, log, player, shortName, yearLabel } from './util';
 import { reigningPrinceps } from './court';
 import { isChristian } from './religionState';
 import { pietas } from './religion';
 import { favour, merit } from './faith';
+import { killPerson } from './family';
 
 /** what a house in the new city costs a senator who keeps his house in Rome */
 export const NOVA_HOUSE = 5000;
@@ -22,6 +23,12 @@ export const NOVA_HOUSE = 5000;
 export const templeCost = (s: GameState) => Math.max(2000, Math.round(Math.max(0, s.player.money) * 0.04 / 100) * 100);
 /** the chance an oration for the old altar moves the emperor to courtesy, not anger */
 export const altarOdds = (s: GameState) => fx.checkChance(s, 'oratory', 12);
+/** the gold a senator pays in place of recruits after Adrianople: 3% of your money, at least 1,500 */
+export const recruitGold = (s: GameState) => Math.max(1500, Math.round(Math.max(0, s.player.money) * 0.03 / 100) * 100);
+/** what Theodosius made Eugenius' men repay: 4% of your money, at least 2,000 */
+export const repayCost = (s: GameState) => Math.max(2000, Math.round(Math.max(0, s.player.money) * 0.04 / 100) * 100);
+/** the chance of a hand in Symmachus' plea: learning */
+export const pleaOdds = (s: GameState) => fx.checkChance(s, 'learning', 12);
 /** the chance a Christian who will not return temple stones is reported to the governor */
 export const STONES_RISK = 0.35;
 
@@ -37,6 +44,8 @@ const op = (e: Person | undefined, d: number, why: string) => {
 const ok = (s: GameState) => !s.gameOver && !s.pending.length && !player(s).exiled && s.era === 'principate';
 
 export function constantinopolisMonthly(s: GameState): void {
+  // 26 June 363: a cavalry spear on the retreat from Ctesiphon, whatever else the month holds
+  if (s.year === 363 && s.month >= 5) { const j = emperor(s, 'julian'); if (j) killPerson(s, j, ', of a spear wound in a skirmish on the retreat from Ctesiphon'); }
   if (!ok(s)) return;
   const pc = player(s);
   if (s.year === 330 && s.month >= 4 && !s.flags.novaRoma && pc.senator && emperor(s, 'constantine')) {
@@ -54,9 +63,31 @@ export function constantinopolisMonthly(s: GameState): void {
     s.pending.push({ eventId: 'julian_temples', ctx: {} });
     return;
   }
-  if (s.year === 363 && s.month >= 7 && !s.flags.julianDead && s.flags.julianTemples) {
+  if ((s.year === 363 && s.month >= 6 || s.year === 364) && !s.flags.julianDead && s.flags.julianTemples && !Object.values(s.people).some((p) => p.hist === 'julian' && p.alive)) {
     s.flags.julianDead = 1;
     s.pending.push({ eventId: 'julian_dead', ctx: {} });
+    return;
+  }
+  const princeps = reigningPrinceps(s);
+  if (s.year === 378 && s.month >= 8 && !s.flags.adrianople && pc.senator && princeps) {
+    s.flags.adrianople = 1;
+    s.pending.push({ eventId: 'adrianople', ctx: {} });
+    return;
+  }
+  if (s.year === 384 && s.month >= 7 && !s.flags.altar384 && pc.senator && s.player.inRome && princeps) {
+    s.flags.altar384 = 1;
+    s.pending.push({ eventId: 'altar_symmachus', ctx: {} });
+    return;
+  }
+  if (s.year === 393 && s.month >= 6 && !s.flags.eugenius && pc.senator && s.player.inRome && princeps) {
+    s.flags.eugenius = 1;
+    s.pending.push({ eventId: 'eugenius_rome', ctx: {} });
+    return;
+  }
+  if (s.year === 394 && s.month >= 9 && !s.flags.frigidus && s.flags.eugenius) {
+    s.flags.frigidus = 1;
+    if (s.sflags.eugenius === 'joined' || s.sflags.eugenius === 'fled') s.pending.push({ eventId: 'frigidus', ctx: {} });
+    else log(s, 'At the Frigidus river, below the Julian Alps, Theodosius destroys the army of Eugenius and Arbogast; a gale blows the western arrows back into their faces. Nicomachus Flavianus falls on his sword. The last emperor of the gods is dead.', 'war');
   }
 }
 
@@ -67,7 +98,7 @@ const EV: Record<string, EventDef> = {
     text: (s) => `On the eleventh of May the emperor dedicated his city on the Bosporus: walls four miles out from the old Byzantium, a Senate house, a hippodrome, and statues stripped from every temple in the East. He wants senators in it. Those who come are given a house and a daily ration of bread from the Egyptian fleet, and the emperor's ear. Those who stay behind keep the Senate of Romulus, half empty.${isChristian(s) ? ' The new city has no temples of the old gods, only churches.' : ' The new city has no temples of the old gods at all.'}`,
     options: [
       { label: 'Go: take the house and the bread, and sit in the new Senate.', hint: (s) => `Influence +6; ${emperor(s, 'constantine') ? `${shortName(emperor(s, 'constantine')!)} +10` : 'the emperor +10'}; standing with the optimates −4 (the old families call it desertion)`,
-        effect: (s) => { s.sflags.novaRoma = 'went'; return fx.join('You sail for the Bosporus with your household and your bronzes', fx.influence(s, 6), op(emperor(s, 'constantine'), 10, 'You came to my city'), fx.standing(s, 'optimates', -4)); } },
+        effect: (s) => { s.sflags.novaRoma = 'went'; s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(player(s))} took a house in Constantine's new city, and a seat in its Senate.`); return fx.join('You sail for the Bosporus with your household and your bronzes', fx.influence(s, 6), op(emperor(s, 'constantine'), 10, 'You came to my city'), fx.standing(s, 'optimates', -4)); } },
       { label: 'Buy a house there to show willing, and stay in Rome.', hint: (s) => `−${NOVA_HOUSE.toLocaleString('en-US')} denarii; ${emperor(s, 'constantine') ? `${shortName(emperor(s, 'constantine')!)} +4` : 'the emperor +4'}`,
         blocked: (s) => (s.player.money < NOVA_HOUSE ? `You need ${NOVA_HOUSE.toLocaleString('en-US')} denarii` : null),
         effect: (s) => { s.sflags.novaRoma = 'house'; return fx.join('A steward goes east with the deeds; your shutters there stay closed', fx.money(s, -NOVA_HOUSE), op(emperor(s, 'constantine'), 4, 'You bought a house in my city')); } },
@@ -113,7 +144,7 @@ const EV: Record<string, EventDef> = {
   },
   julian_dead: {
     id: 'julian_dead', image: '⚔', title: () => 'News from Persia',
-    text: (s) => `Julian is dead. He rode out without his breastplate to rally the rearguard on the retreat from Ctesiphon, and a cavalry spear went into his side; he died that night in his tent, talking with philosophers about the soul. The army has chosen an officer named Jovian, a Christian, who has bought peace by giving up five provinces beyond the Tigris.${isChristian(s) ? ' In the churches they say he died crying "You have won, Galilean."' : ' The temples stay open for now, but the priests are already packing.'}${s.sflags.julianMan === 'sacrificed' || s.sflags.julianMan === 'restored' ? '\n\nEveryone remembers who stood beside his altars.' : ''}`,
+    text: (s) => `Julian is dead. He rode out without his breastplate to rally the rearguard on the retreat from Ctesiphon, and a cavalry spear went into his side; he died that night in his tent, talking with philosophers about the soul. The army has chosen a Christian officer, who has bought its way home by giving up five provinces beyond the Tigris.${isChristian(s) ? ' In the churches they say he died crying "You have won, Galilean."' : ' The temples stay open for now, but the priests are already packing.'}${s.sflags.julianMan === 'sacrificed' || s.sflags.julianMan === 'restored' ? '\n\nEveryone remembers who stood beside his altars.' : ''}`,
     options: [
       { label: 'Mourn him openly: he was the last emperor of the gods.', hint: (s) => `Pietas +4; dignitas +1${s.sflags.julianMan === 'sacrificed' || s.sflags.julianMan === 'restored' ? '; the Christians\' regard −5' : ''}`,
         blocked: (s) => (isChristian(s) ? 'You are a Christian.' : null),
@@ -122,6 +153,67 @@ const EV: Record<string, EventDef> = {
         blocked: (s) => (!isChristian(s) ? 'Only a Christian would.' : null),
         effect: (s) => { delete s.sflags.julianMan; log(s, 'Julian, the last pagan emperor, dies in Persia.', 'politics'); return fx.join('The basilica is packed and the deacons sing the psalm of the fallen tyrant', favour(s, 4), merit(s, 3)); } },
       { label: 'Say nothing, and adjust.', hint: () => 'Stress +2', effect: (s) => { delete s.sflags.julianMan; log(s, 'Julian, the last pagan emperor, dies in Persia.', 'politics'); return fx.join('You take the statue of Apollo out of the vestibule, for now', fx.stress(s, 2)); } },
+    ],
+  },
+  adrianople: {
+    id: 'adrianople', image: '⚔', title: () => 'Adrianople',
+    text: () => `On the ninth of August, outside Adrianople in Thrace, the Goths destroyed the army of the East. Two-thirds of it lies dead on the plain; the emperor Valens was never found (they say he was burned alive in a farmhouse where he had been carried wounded). The Goths are at the walls of Constantinople, and the court writes to every senator: he must find recruits from his estates, or pay their price in gold.`,
+    options: [
+      { label: 'Pay the gold for recruits.', hint: (s) => `−${recruitGold(s).toLocaleString('en-US')} denarii; the emperor +4`,
+        blocked: (s) => (s.player.money < recruitGold(s) ? `You need ${recruitGold(s).toLocaleString('en-US')} denarii` : null),
+        effect: (s) => fx.join('Your gold goes east to buy Goths to fight Goths', fx.money(s, -recruitGold(s)), op(reigningPrinceps(s), 4, 'You paid for recruits')) },
+      { label: 'Send young men from your estates.', hint: () => 'Clients −4 (their families will not forgive it); the emperor +4',
+        effect: (s) => fx.join('The bailiffs choose the sons of your tenants, and their mothers curse your name at the gate', fx.clients(s, -4), op(reigningPrinceps(s), 4, 'You sent recruits')) },
+      { label: 'Plead a senator\'s exemption.', hint: () => 'Influence −3; dignitas −1', effect: (s) => fx.join('Your petition is granted, slowly, and remembered', fx.influence(s, -3), fx.dignitas(s, -1)) },
+    ],
+  },
+  altar_symmachus: {
+    id: 'altar_symmachus', image: '🗽', title: () => 'The plea for the altar',
+    valid: (s) => s.player.inRome,
+    text: (s) => `The altar of Victory is gone from the Senate house again, and Symmachus, the prefect of the city and the finest Latin stylist alive, has written to the emperor in the Senate's name to ask for it back. One line is already on everyone's lips: "We cannot reach so great a mystery by one road alone." The bishop of Milan, Ambrose, is writing the answer, and the Christian senators are gathering names for a petition of their own.${isChristian(s) ? '' : ' Symmachus asks whether you will put your name to his.'}`,
+    options: [
+      { label: 'Sign Symmachus\' plea.', hint: () => 'Pietas +5; standing with the optimates +3; the Christians\' regard −8',
+        blocked: (s) => (isChristian(s) ? 'You are a Christian.' : null),
+        effect: (s) => { s.sflags.altar384 = 'signed'; return fx.join('Your name goes on the roll beneath Symmachus\'. Ambrose answers with a letter of his own, and the altar stays where it is: outside', pietas(s, 5), fx.standing(s, 'optimates', 3), favour(s, -8)); } },
+      { label: 'Help Symmachus with the words.', hint: (s) => `Learning check ${Math.round(pleaOdds(s) * 100)}%: a sentence of yours stays in the plea (dignitas +3, pietas +3); either way the Christians\' regard −8`,
+        blocked: (s) => (isChristian(s) ? 'You are a Christian.' : null),
+        effect: (s) => { s.sflags.altar384 = 'signed'; return fx.roll(s, pleaOdds(s)) ? (s.player.houseHistory.push(`${yearLabel(s.year)}: a sentence of ${shortName(player(s))}'s stood in Symmachus' plea for the Altar of Victory.`), fx.join('Symmachus keeps your sentence, and copies of the plea go round every library in Rome. The altar stays outside, all the same', fx.dignitas(s, 3), pietas(s, 3), favour(s, -8))) : fx.join('He thanks you graciously and writes it all himself', favour(s, -8)); } },
+      { label: 'Sign the Christians\' counter-petition.', hint: (s) => `The Christians' regard +6${isChristian(s) ? '; standing in the Church +4' : ''}; standing with the optimates −3`,
+        effect: (s) => { s.sflags.altar384 = 'counter'; return fx.join('The bishop of Rome sends your names to Milan, and the emperor refuses Symmachus', favour(s, 6), merit(s, 4), fx.standing(s, 'optimates', -3)); } },
+      { label: 'Keep your name off both.', hint: () => 'No cost and no risk (0%)', effect: () => 'You find you have business on your estates until the matter is settled.' },
+    ],
+  },
+  eugenius_rome: {
+    id: 'eugenius_rome', image: '🔥', title: () => 'The last revival',
+    valid: (s) => s.player.inRome,
+    text: (s) => `In the West the general Arbogast has made a rhetoric teacher named Eugenius emperor, and Eugenius has given Rome what Theodosius would not: the altar of Victory is back in the Senate house, the temples' funds restored, and the praetorian prefect Nicomachus Flavianus is purifying the city with the old rites, the Floralia, the procession of Isis, the bull's blood of the taurobolium. Theodosius is gathering an army in the East.${isChristian(s) ? ' The churches are quiet. The bishop of Milan has left the city rather than meet the new emperor.' : ' For the first time in your life the gods of your fathers are the gods of the state again.'}`,
+    options: [
+      { label: 'Join the revival: sacrifice with Flavianus.', hint: () => 'Pietas +8; standing with the optimates +3; if Theodosius wins, you will have to answer for it',
+        blocked: (s) => (isChristian(s) ? 'You are a Christian.' : null),
+        effect: (s) => { s.sflags.eugenius = 'joined'; return fx.join('You walk in the procession of the Great Mother with the old houses of Rome, and for a summer it feels like the world before Constantine', pietas(s, 8), fx.standing(s, 'optimates', 3)); } },
+      { label: 'Go east to Theodosius.', hint: () => '−2,000 denarii for the journey; if Theodosius wins, he will remember who came',
+        blocked: (s) => (s.player.money < 2000 ? 'You need 2,000 denarii' : null),
+        effect: (s) => { s.sflags.eugenius = 'fled'; return fx.join('You take ship for Thessalonica with your family and your silver', fx.money(s, -2000)); } },
+      { label: 'Keep your head down.', hint: () => 'No cost and no risk (0%)', effect: () => 'You attend what you must and say nothing at dinner.' },
+    ],
+  },
+  frigidus: {
+    id: 'frigidus', image: '🌬', title: () => 'The Frigidus',
+    valid: (s) => s.sflags.eugenius === 'joined' || s.sflags.eugenius === 'fled',
+    text: (s) => `At the Frigidus river, below the Julian Alps, Theodosius has destroyed the army of Eugenius and Arbogast. On the second day a gale came down the valley and blew the western arrows back into their faces; the Christians call it the hand of God. Eugenius was beheaded at the emperor's feet; Arbogast and Nicomachus Flavianus fell on their swords. ${s.sflags.eugenius === 'joined' ? 'Theodosius has promised pardon to the senators who followed them, at the bishop of Milan\'s plea, but he wants back every salary Eugenius paid, and he wants to see who comes to church.' : 'In the emperor\'s camp men remember the senators who came east before the battle.'}`,
+    options: [
+      { label: 'Repay what is asked, and go to church at Easter.', hint: (s) => `−${repayCost(s).toLocaleString('en-US')} denarii; the Christians' regard +5`,
+        blocked: (s) => (s.sflags.eugenius !== 'joined' ? 'You did not follow Eugenius.' : s.player.money < repayCost(s) ? `You need ${repayCost(s).toLocaleString('en-US')} denarii` : null),
+        hidden: (s) => s.sflags.eugenius !== 'joined',
+        effect: (s) => { delete s.sflags.eugenius; return fx.join('You stand at the back of the basilica among the other pardoned men, and are counted', fx.money(s, -repayCost(s)), favour(s, 5)); } },
+      { label: 'Retire to your estates and stay there.', hint: () => 'Influence −5; stress −5',
+        blocked: (s) => (s.sflags.eugenius !== 'joined' ? 'You did not follow Eugenius.' : null),
+        hidden: (s) => s.sflags.eugenius !== 'joined',
+        effect: (s) => { delete s.sflags.eugenius; return fx.join('You leave Rome to the Christians and write letters about farming', fx.influence(s, -5), fx.stress(s, -5)); } },
+      { label: 'Come home with the victors.', hint: () => 'Dignitas +3; influence +3; the emperor +6',
+        blocked: (s) => (s.sflags.eugenius !== 'fled' ? 'You stayed in Rome.' : null),
+        hidden: (s) => s.sflags.eugenius !== 'fled',
+        effect: (s) => { delete s.sflags.eugenius; return fx.join('You ride into Rome in the emperor\'s train', fx.dignitas(s, 3), fx.influence(s, 3), op(reigningPrinceps(s), 6, 'You came to me before the battle')); } },
     ],
   },
 };

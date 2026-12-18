@@ -168,6 +168,8 @@ import './centumviri';
 import './conventus';
 import './nuptiae';
 import './senatusMunus';
+import './aedilitas';
+import './urbsCapta';
 import './embassy';
 import './friendRace';
 import './civilwar';

@@ -84,7 +84,7 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Grant them terms: tribute, hostages and their arms.', hint: () => 'The war ends now, won: dignitas +6 (a treaty is less glorious than a surrender, +15)',
         effect: (s, c) => { const w = s.world.wars.find((x) => x.id === String(c.war)); if (!w) return 'They have gone.'; endWar(s, w, true); return fx.join(`The treaty is sworn over a slaughtered pig, in the old way. ${w.name} are at peace with Rome.`, fx.dignitas(s, 6)); } },
-      { label: 'Demand their surrender into the faith of the Roman people.', hint: (s) => `Martial check ${pct(fx.checkChance(s, 'martial', 9))}: they give themselves up and the war is won, with more glory; otherwise they go home to fight on, stronger`,
+      { label: 'Demand their surrender into the faith of the Roman people.', hint: (s) => `Martial check ${pct(fx.checkChance(s, 'martial', 9))}: they give themselves up and the war is won (dignitas +15); otherwise they go home to fight on, stronger (enemy strength +6)`,
         effect: (s, c) => {
           const w = s.world.wars.find((x) => x.id === String(c.war));
           if (!w) return 'They have gone.';
@@ -168,7 +168,7 @@ const EV: Record<string, EventDef> = {
     options: [
       {
         label: 'Send in the reserve: the triarii, the veterans of the third line.',
-        hint: (s) => `Victory ${pct(crisisOdds(s, 0.07))}; heavier losses whatever happens`,
+        hint: (s) => `Victory ${pct(crisisOdds(s, 0.07))}; strength −3 in every legion whatever happens`,
         effect: (s) => {
           for (const l of ensureRoster(s, s.player.command!)) l.strength = clamp(l.strength - 3, 0, 100);
           return decide(s, 0.07, 'The old men of the third line go forward, kneeling behind their shields until the last moment.').text;
@@ -176,7 +176,7 @@ const EV: Record<string, EventDef> = {
       },
       {
         label: 'Take the standard and lead them in yourself.',
-        hint: (s) => { const p = crisisOdds(s, 0.14); return `Victory ${pct(p)}; ${pct((1 - p) * LEAD_DEATH)} you are killed; about ${pct(0.15 + (1 - p) * 0.2)} you are wounded (health −15), and the officer who saves you is owed as a father (gratia)`; },
+        hint: (s) => { const p = crisisOdds(s, 0.14); return `Victory ${pct(p)}; ${pct((1 - p) * LEAD_DEATH)} you are killed; about ${pct(0.15 + (1 - p) * 0.2)} you are wounded (health −15), and the officer who saves you is owed as a father (gratia); unhurt, dignitas +6`; },
         effect: (s) => {
           const p = crisisOdds(s, 0.14);
           const { won, text: out } = decide(s, 0.14, 'You seize a standard and go forward on foot. The men cannot let their general die alone.');

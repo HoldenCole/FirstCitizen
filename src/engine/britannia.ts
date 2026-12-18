@@ -15,12 +15,12 @@ export const loanOut = (s: GameState) => s.flags.britLoan ?? 0;
 export function britanniaMonthly(s: GameState): void {
   const pc = player(s);
   if (s.gameOver || pc.exiled) return;
-  if (loanOut(s) && s.month === 0 && s.flags.britPaid !== s.year && s.year < 60) {
+  if (loanOut(s) && s.month === 0 && s.flags.britPaid !== s.year && s.year <= 60) {
     s.flags.britPaid = s.year;
     log(s, fx.join('The interest comes in from your British kings, in silver and hunting dogs', fx.money(s, Math.round(loanOut(s) * RATE))), 'good');
   }
   if (s.pending.length) return;
-  if (loanOut(s) && s.year === 60 && s.month >= 4 && !s.flags.britRevolt) { s.flags.britRevolt = 1; s.pending.push({ eventId: 'brit_revolt', ctx: {} }); return; }
+  if (loanOut(s) && (s.year > 60 || (s.year === 60 && s.month >= 4)) && !s.flags.britRevolt) { s.flags.britRevolt = 1; s.pending.push({ eventId: 'brit_revolt', ctx: {} }); return; }
   if (loanOut(s) && s.year === 59 && s.month >= 6 && !s.flags.britCall) { s.flags.britCall = 1; s.pending.push({ eventId: 'brit_call', ctx: {} }); return; }
   if (!loanOut(s) && !s.flags.britOffer && s.year >= 52 && s.year <= 58 && age(s, pc) >= 25 && s.player.money >= LOAN * 2 && chance(s, 0.02)) {
     s.flags.britOffer = 1; s.pending.push({ eventId: 'brit_offer', ctx: {} });
