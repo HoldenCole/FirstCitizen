@@ -758,6 +758,7 @@ export function enactMotion(s: GameState, m: Motion): void {
     const l = LAWS[m.lawId];
     s.laws.push({ id: l.id, enactedYear: s.year, proposerId: m.proposerId, clauses: m.clauses });
     applyWorldDeltas(s, l.onEnact);
+    if (l.id === 'novae_tabulae') { s.player.loans = []; s.player.debts = []; }
     for (const c of m.clauses ?? []) {
       const line = CLAUSES[c].onEnact?.(s, byPlayer);
       if (line) log(s, line, 'good');

@@ -7,12 +7,16 @@ import { EVENTS, type EventDef } from './events';
 import { chance } from './rng';
 import { player } from './util';
 import { PROVINCES } from '../data/world';
+import { provState } from './provstate';
 import * as fx from './effects';
 
 export const GIFT = 2000;
 /** Ruled well: not much squeezed out of them. */
 export function offerPatronage(s: GameState, province: string, extorted: number): void {
-  if (s.sflags.patronOf || extorted > 20_000 || !PROVINCES[province] || province === 'italia' || !chance(s, 0.4)) return;
+  if (s.sflags.patronOf || extorted > 20_000 || !PROVINCES[province] || province === 'italia') return;
+  // already your clients by the older tie (a legate's service): the tablet is theirs already, and its petitions come to you
+  if (provState(s, province).patron) { s.sflags.patronOf = province; return; }
+  if (!chance(s, 0.4)) return;
   s.pending.push({ eventId: 'patron_city', ctx: { prov: province } });
 }
 
@@ -30,10 +34,10 @@ const pname = (s: GameState) => PROVINCES[s.sflags.patronOf ?? '']?.name ?? 'the
 const EV: Record<string, EventDef> = {
   patron_city: {
     id: 'patron_city', image: '🛡', title: () => 'A bronze tablet',
-    text: (_s, c) => `Envoys have followed you home from ${PROVINCES[String(c.prov)]?.name ?? 'your province'}: grave old men in Greek cloaks, with a bronze tablet wrapped in linen. On it, in Latin and their own tongue, their council records that they take you and your children and your children's children as their patron, and themselves as your clients, for ever.\n\nA patron of a people must speak for them in the Senate when they need it, and receive their embassies, and they will stand by him when he needs them.`,
+    text: (_s, c) => `Envoys have followed you home from ${PROVINCES[String(c.prov)]?.name ?? 'your province'}: grave old men in their finest cloaks, with a bronze tablet wrapped in linen. On it, in Latin and their own tongue, their council records that they take you and your children and your children's children as their patron, and themselves as your clients, for ever.\n\nA patron of a people must speak for them in the Senate when they need it, and receive their embassies, and they will stand by him when he needs them.`,
     options: [
       { label: 'Accept the tablet, and hang it in your atrium.', hint: () => 'Clients +10, dignitas +4; their petitions will come to you, and the tie passes to your heirs',
-        effect: (s, c) => { s.sflags.patronOf = String(c.prov); s.flags.patronAskAt = s.stats.monthsPlayed; s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: the people of ${PROVINCES[String(c.prov)]?.name} took ${player(s).praenomen} and his descendants as their patrons.`); return fx.join('The tablet goes up beside the masks of your ancestors, where every morning caller can read it.', fx.clients(s, 10), fx.dignitas(s, 4)); } },
+        effect: (s, c) => { s.sflags.patronOf = String(c.prov); provState(s, String(c.prov)).patron = true; s.flags.patronAskAt = s.stats.monthsPlayed; s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: the people of ${PROVINCES[String(c.prov)]?.name} took ${player(s).praenomen} and his descendants as their patrons.`); return fx.join('The tablet goes up beside the masks of your ancestors, where every morning caller can read it.', fx.clients(s, 10), fx.dignitas(s, 4)); } },
       { label: 'Thank them, and decline: you served Rome, not them.', hint: () => 'Dignitas +2', effect: (s) => fx.join('The old men bow, a little hurt, and take their bronze home.', fx.dignitas(s, 2)) },
     ],
   },
@@ -47,7 +51,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Receive them kindly, and send them home with a gift.', hint: () => `−${GIFT.toLocaleString()}; their loyalty holds for now`, blocked: (s) => (s.player.money < GIFT ? 'Not enough money' : null),
         effect: (s) => fx.join('You dine them, give them silver cups for their council, and promise to keep an eye on the governor.', fx.money(s, -GIFT)) },
       { label: 'Tell them you cannot help.', hint: () => 'They will look for another patron: the tie is broken (clients −10)',
-        effect: (s) => { delete s.sflags.patronOf; return fx.join('The envoys leave without a word. Within the year, they have a new tablet hanging in another man\'s atrium.', fx.clients(s, -10)); } },
+        effect: (s) => { provState(s, s.sflags.patronOf ?? '').patron = false; delete s.sflags.patronOf; return fx.join('The envoys leave without a word. Within the year, they have a new tablet hanging in another man\'s atrium.', fx.clients(s, -10)); } },
     ],
   },
 };

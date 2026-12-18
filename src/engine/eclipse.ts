@@ -42,6 +42,7 @@ const EV: Record<string, EventDef> = {
           return fx.join('You explain the shadow of the earth; the men hear a general talking Greek nonsense while the gods eat the moon. The next day they fight like men who expect to lose.', move(s, PANIC), loy(s, -5));
         } },
       { label: 'Sacrifice to the moon and read the entrails.', hint: () => `The haruspex finds whatever you need him to find: costs 400; war progress +4, pietas +3`,
+        blocked: (s) => (s.player.money < 400 ? 'You need 400 denarii.' : null),
         effect: (s) => fx.join('A white heifer, the haruspex\'s long knife, and a liver that by good fortune is perfect in every lobe. The men go back to their tents reassured.', fx.money(s, -400), move(s, 4), pietas(s, 3)) },
       { label: 'Wait for a better sign before giving battle.', hint: () => `The safe course, as Nicias thought: the enemy gains a month (war progress ${WAIT_COST}), but no one panics`,
         effect: (s) => fx.join('You put off the battle until the omens are clean. The enemy uses the days well.', move(s, WAIT_COST)) },

@@ -16,6 +16,7 @@ export const SELF_TURN = 45;
 export const SURVIVE = 0.15;
 export const SOLDIER_TURN = 15;
 const war = (s: GameState) => s.world.wars.find((w) => w.id === s.player.command?.war);
+const COLLEGES = ['pontifex', 'augur', 'xvvir', 'epulo'];
 const yl = (s: GameState) => (s.year < 0 ? `${-s.year} BC` : `AD ${s.year}`);
 
 export function devotioMonthly(s: GameState): void {
@@ -38,14 +39,15 @@ const EV: Record<string, EventDef> = {
           if (s.player.command) s.player.command.loyalty = clamp(s.player.command.loyalty - 10, 0, 100);
           return fx.join('A legionary of the first line volunteers, a farmer\'s son from the Sabine hills. The pontiff speaks the words for him, and he goes into the enemy shouting them.', `war progress +${SOLDIER_TURN}`, 'loyalty −10');
         } },
-      { label: 'Veil your head, stand on a spear, and devote yourself.', hint: () => `You ride into the enemy to die (${pct(1 - SURVIVE)}): the war turns (+${SELF_TURN}), your house is glorified for ever (prestige +20) and your heir takes your place. If you live, the war still turns and dignitas +15, but you are a man the gods refused: pietas −15, and you may never hold a priesthood`,
+      { label: 'Veil your head, stand on a spear, and devote yourself.', hint: () => `You ride into the enemy to die (${pct(1 - SURVIVE)}): the war turns (+${SELF_TURN}), your house is glorified for ever (prestige +20) and your heir takes your place. If you live, the war still turns and dignitas +15, but you are a man the gods refused: pietas −15, and you lose any priesthood and may never hold one`,
         effect: (s) => {
           const w = war(s)!; w.progress = clamp(w.progress + SELF_TURN, -100, 100);
           const f = s.families[s.playerFamilyId];
           if (chance(s, SURVIVE)) {
             s.flags.devotusVivit = 1;
+            const pc = player(s); const held = pc.traits.filter((x) => COLLEGES.includes(x)); pc.traits = pc.traits.filter((x) => !COLLEGES.includes(x));
             s.player.houseHistory.push(`${yl(s)}: ${player(s).praenomen} devoted himself to the gods below for his army, and lived; his image was buried seven feet deep.`);
-            return fx.join('You ride through the enemy and out the other side, with the words still in your mouth and not a scratch on you. The battle turns. Afterwards the pontiffs bury an image of you seven feet deep, and you may never sacrifice for Rome again.', `war progress +${SELF_TURN}`, pietas(s, -15), fx.dignitas(s, 15));
+            return fx.join('You ride through the enemy and out the other side, with the words still in your mouth and not a scratch on you. The battle turns. Afterwards the pontiffs bury an image of you seven feet deep, and you may never sacrifice for Rome again.', held.length ? 'Your priesthood is taken from you' : '', `war progress +${SELF_TURN}`, pietas(s, -15), fx.dignitas(s, 15));
           }
           f.prestige += 20;
           s.player.houseHistory.push(`${yl(s)}: ${player(s).praenomen} devoted himself and the enemy to the gods below, as the Decii did, and died; the battle turned.`);

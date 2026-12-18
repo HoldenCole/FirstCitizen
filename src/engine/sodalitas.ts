@@ -35,15 +35,16 @@ const EV: Record<string, EventDef> = {
     valid: (s) => !!s.player.candidacy,
     text: (s, c) => `A heavy man with a gold ring and the manners of a butcher calls after dark. He is the master of a club in the ${String(c.tribe)} tribe: a dining society, he says, of good friends who vote together. For ${PRICE.toLocaleString()} denarii, spread among the right households, the ${String(c.tribe)} will vote as one man, for you.${illegal(s) ? '\n\nSince Crassus\' law, what he is offering is a crime, and he knows you know it.' : ''}`,
     options: [
-      { label: 'Pay him.', hint: (s) => `−${PRICE.toLocaleString()}; votes +${VOTES}${illegal(s) ? `; ${pct(CAUGHT)} it comes out: dignitas −6, bribery exposure +15` : '; bribery exposure +5'}`,
+      { label: 'Pay him.', hint: (s) => `−${PRICE.toLocaleString()}; votes +${VOTES}${illegal(s) ? `; a crime now: bribery exposure +10, and ${pct(CAUGHT)} it comes out: dignitas −6, exposure +10 more` : '; bribery exposure +5'}`,
         blocked: (s) => (s.player.money < PRICE ? 'Not enough money' : null),
         effect: (s) => {
           votes(s, VOTES);
           const base = fx.join('The money goes in small purses to a dozen houses. On the day, the tribe votes like a legion.', fx.money(s, -PRICE), `votes +${VOTES}`);
           if (!illegal(s)) { s.player.bribeRisk += 5; return fx.join(base, 'bribery exposure +5'); }
-          if (!chance(s, CAUGHT)) return base;
-          s.player.bribeRisk += 15;
-          return fx.join(base, 'But one of the households talks', fx.dignitas(s, -6), 'bribery exposure +15');
+          s.player.bribeRisk += 10;
+          if (!chance(s, CAUGHT)) return fx.join(base, 'bribery exposure +10');
+          s.player.bribeRisk += 10;
+          return fx.join(base, 'But one of the households talks', fx.dignitas(s, -6), 'bribery exposure +20');
         } },
       { label: 'Ask for his friendship, not his price.', hint: () => `Influence −2; votes +1: he likes a man who asks nicely`, blocked: (s) => (s.player.influence < 2 ? 'Not enough influence' : null),
         effect: (s) => { votes(s, 1); return fx.join('You promise him a word with the aediles about his licence, and he promises to mention your name at dinner.', fx.influence(s, -2), 'votes +1'); } },
