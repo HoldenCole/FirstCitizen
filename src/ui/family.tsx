@@ -366,6 +366,16 @@ export function Help() {
         <h3>Greatness</h3>
         <p>A man of rare talent may be noticed young, win a crown in battle, raise legions of his own, take a name from the land he conquered, or have the age laws set aside for him. Once your fame (dignitas, plus 80 for each triumph) passes 350, or you have triumphed twice, the Republic grows afraid. The <b>boni</b> combine to block you, and the Senate moves to recall you from your army. The other great men may offer a <b>pact</b>: +8 at every election while it lasts. But they will want provinces, votes and marriages, and its strain (0–100) rises month by month. When it breaks, a partner goes over to your enemies, and a man with an army must choose between the Senate and the river.</p>
         <p>A <b>civil war</b> is fought in the campaigning season (March to October), theatre by theatre, from Italy to Spain, Greece and Africa. It takes many battles, not three.</p>
+        <h3>Your house and your people</h3>
+        <ul>
+          <li><b>The salutatio.</b> Now and then at dawn a client asks for help: a lawsuit, a loan, a post, a dowry. Men you help or refuse may be remembered by name, and come back years later.</li>
+          <li><b>At table.</b> Hosting a banquet opens a scene. Give the place of honour, seat two enemies together and let the wine work, or keep the cups full and listen for secrets.</li>
+          <li><b>Rivals</b> have a temperament (shown on their card): venal, ambitious, vindictive or proud. Halfway through a plan one may send terms that fit the man, and he will tell you what he remembers.</li>
+          <li><b>Your will</b> can name your heir, disinherit a son (he may contest it in court after your death), and leave legacies to friends. At a death, the heir chooses the funeral: a plain rite, his own laudatio, a great man's, or funeral games. A sonless man of 50+ with no friendly house can buy an adoption.</li>
+          <li><b>Children</b> have wills of their own. A daughter may love a lesser man than the one who asks for her. A son may love a freedwoman.</li>
+          <li><b>In old age</b> a former praetor or consul may take pupils, who later help him in elections, and be asked to arbitrate between great houses.</li>
+          <li><b>As Princeps</b> you rule through a court of five: your freedman secretary, the prefect of the Guard, your wife, your heir and the voice of the Senate. Each has power and a rival. At your death the Senate's favour makes you a god, or condemns your memory.</li>
+        </ul>
         <h3>Money</h3>
         <p><b>Set Your Household</b> (it takes no action) chooses how your house lives. Frugal is cheap and costs you dignitas each year, unless you are a Stoic. Fitting is what your rank expects. Splendid is dear, and buys dignitas and popularity. The Estates panel shows what a month should bring in and cost, line by line, before chance.</p>
         <p><b>Run Your Estates</b> gives orders for each property:</p>
