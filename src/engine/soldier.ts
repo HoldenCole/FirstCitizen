@@ -501,6 +501,24 @@ Object.assign(EVENTS, { soldier_fight: fight, soldier_promotion: promotion, sold
 
 // ——— Camp actions ———
 const inService = (s: GameState) => !!s.player.soldier;
+/** The chance a month of camp life also teaches you something: by your tentmates' fire, or drilling your men. */
+const TENT_LEARN = 0.25;
+const TRAIN_LEARN = 0.25;
+
+/** What volunteering leads to: the fight you choose yourself, or the one your stance picks (as stanceKind does). */
+function volunteerGain(s: GameState): string {
+  if (s.flags.fightDetail) return 'Officers\' regard +2, then a fight in which you choose what to do; each choice shows its odds.';
+  const sol = s.player.soldier;
+  if (!sol) return '';
+  const h = player(s).health;
+  const st = sol.stance ?? 'steady';
+  const fwd = `pressing forward succeeds ${pct(forwardOdds(s))} (a wound of 10 to 22 if not)`;
+  const how = st === 'bold' && sol.rank >= 3 && h >= 60 ? `your stance leads your century into the gap: ${pct(leadOdds(s))} success (a wound of 8 to 18 if not)`
+    : st === 'steady' && h >= 60 ? `your stance sends you forward or back for a fallen comrade, even odds: ${fwd}; the rescue ${pct(comradeOdds(s))} (a wound of 6 to 14 if not)`
+      : `you volunteered, so you go forward: ${fwd}`;
+  return `Officers' regard +2, then a fight: ${how}.`;
+}
+
 ACTIONS.push(
   {
     id: 'legion_drill', name: 'Drill with Your Century', category: 'camp', desc: 'Sword, shield, pilum, the march with sixty pounds on your back. Officers notice who sweats.',
@@ -513,12 +531,12 @@ ACTIONS.push(
     },
   },
   {
-    id: 'legion_tentmates', name: 'Share the Fire', category: 'camp', desc: 'Bread, sour wine and stories with your tentmates. They will cover your back, and later canvass for you.',
+    id: 'legion_tentmates', name: 'Share the Fire', category: 'camp', desc: `Bread, sour wine and stories with your tentmates. They will cover your back, and later canvass for you. Bond +6, stress −6; ${Math.round(TENT_LEARN * 100)}% a comrade teaches you a point of intrigue or oratory.`,
     visible: inService,
     run: (s) => {
       const sol = s.player.soldier!;
       sol.bond = clamp(sol.bond + 6, 0, 100);
-      const learn = chance(s, 0.25) ? ` ${pick(s, sol.comrades)}, teaches you a trick or two. ${fx.improve(s, chance(s, 0.5) ? 'intrigue' : 'oratory')}.` : '';
+      const learn = chance(s, TENT_LEARN) ? ` ${pick(s, sol.comrades)}, teaches you a trick or two. ${fx.improve(s, chance(s, 0.5) ? 'intrigue' : 'oratory')}.` : '';
       return `Bond +6. ${fx.stress(s, -6)}.${learn}`;
     },
   },
@@ -543,6 +561,7 @@ ACTIONS.push(
   {
     id: 'legion_volunteer', name: 'Volunteer for Danger', category: 'camp', desc: 'Scouting, a night raid, the storming party. Faster renown, if you are willing to risk it.',
     visible: inService,
+    gain: volunteerGain,
     blocked: (s) => {
       const sol = s.player.soldier!;
       if (!atWar(s, sol)) return 'There is no enemy here.';
@@ -560,18 +579,19 @@ ACTIONS.push(
         s.pending.push({ eventId: 'soldier_fight', ctx });
         return 'The centurion writes your name down. Officers\' regard +2. You will be in the thick of it.';
       }
-      return `Officers' regard +2. ${SKIRMISH_SCENES[ctx.scene]} ${doFight(s, ctx, stanceKind(s) === 'hold' ? 'forward' : stanceKind(s))}`;
+      const k = stanceKind(s);
+      return `Officers' regard +2. ${SKIRMISH_SCENES[ctx.scene]} ${doFight(s, ctx, k === 'hold' ? 'forward' : k)}`;
     },
   },
   {
-    id: 'legion_train', name: 'Train Your Men', category: 'camp', desc: 'Make your century the best in the legion. The general notices good centuries.',
+    id: 'legion_train', name: 'Train Your Men', category: 'camp', desc: `Make your century the best in the legion. The general notices good centuries. Renown +1, officers' regard +3, bond +2; ${Math.round(TRAIN_LEARN * 100)}% you learn a point of martial skill.`,
     visible: (s) => (s.player.soldier?.rank ?? 0) >= 2,
     run: (s) => {
       const sol = s.player.soldier!;
       sol.renown += 1;
       sol.regard = clamp(sol.regard + 3, 0, 100);
       sol.bond = clamp(sol.bond + 2, 0, 100);
-      return `Your men march straighter and throw harder. Renown +1, officers' regard +3, bond +2.${chance(s, 0.25) ? ` ${fx.improve(s, 'martial')}.` : ''}`;
+      return `Your men march straighter and throw harder. Renown +1, officers' regard +3, bond +2.${chance(s, TRAIN_LEARN) ? ` ${fx.improve(s, 'martial')}.` : ''}`;
     },
   },
   {

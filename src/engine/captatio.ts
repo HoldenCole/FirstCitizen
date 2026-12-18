@@ -121,7 +121,7 @@ ACTIONS.push({
       { value: 'slander', label: 'Tell him what the other hunters say about him', detail: `Intrigue check ${pct(slanderOdds(s))}: +10%, and the rival house learns who spoke (relation −10). If he sees through it: −5%`, disabled: s.sflags.captatioRival ? undefined : 'No rival house is hunting him.' },
     ],
   },
-  odds: (s, arg) => (arg === 'slander' ? slanderOdds(s) : 1),
+  odds: (s, arg) => (arg === 'visit' ? 1 : slanderOdds(s)),
   run: (s, arg) => {
     s.flags.captatioVisit = s.stats.monthsPlayed;
     const old = s.sflags.captatioPid ? s.people[s.sflags.captatioPid] : undefined;
