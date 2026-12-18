@@ -191,7 +191,7 @@ const FAITH_EVENTS: Record<string, EventDef> = {
       neighbour: 'Your neighbour, a senator\'s widow of impeccable family, invites you to a reading in her house. It turns out to be a Christian gathering: a priest reads letters of Paul, there is bread and wine, and a collection for widows and prisoners. Half the guests are people you know.',
     }[String(c.kind)] ?? 'You meet a Christian.'),
     options: [
-      { label: 'Thank them, and think no more of it.', effect: () => 'Life goes on.' },
+      { label: 'Thank them, and think no more of it.', hint: () => 'Nothing', effect: () => 'Life goes on.' },
       { label: 'Ask to learn what they believe.', hint: (s) => `You become a catechumen: instruction (Actions → The Gods), then baptism at Easter${christianStatus(s) <= 1 ? '. It is illegal and must be secret' : ''}`, effect: (s) => { s.flags.heardGospel = 1; s.flags.catechumen = 1; s.flags.instruction = 0; return fx.join('A priest signs your forehead with the cross and enrols you among the catechumens, the hearers who are taught before baptism', favour(s, 10)); } },
       { label: 'Report them to the magistrates.', hint: () => 'The Christians\' regard −20; pietas +2', blocked: (s) => (christianStatus(s) >= 2 ? 'There is no law against them now.' : null), effect: (s) => fx.join('The magistrate thanks you, without enthusiasm', favour(s, -20), pietas(s, 2)) },
     ],
@@ -203,7 +203,7 @@ const FAITH_EVENTS: Record<string, EventDef> = {
     options: [
       { label: 'Go down into the water.', hint: (s) => `You become a Christian: no more sacrifices, priesthoods or emperor-worship${christianStatus(s) <= 1 ? '; anyone may denounce you' : ''}`, effect: (s) => { baptise(s); return fx.join('You come up out of the water into the light of the Easter candles, and the congregation sings', fx.stress(s, -25), fx.clients(s, 8), favour(s, 20)); } },
       { label: 'Ask to wait until you are older, as many do.', hint: () => 'You stay a catechumen (the emperor Constantine was baptised on his deathbed)', effect: () => 'The bishop sighs and blesses you.' },
-      { label: 'Turn back.', effect: (s) => { delete s.flags.catechumen; return 'You leave before the vigil.'; } },
+      { label: 'Turn back.', hint: () => 'You are no longer a catechumen', effect: (s) => { delete s.flags.catechumen; return 'You leave before the vigil.'; } },
     ],
   },
   christian_easter: {
@@ -223,7 +223,7 @@ const FAITH_EVENTS: Record<string, EventDef> = {
     options: [
       { label: 'Build a basilica over the tomb.', hint: () => '−100,000 denarii; standing in the Church +20; the Christians\' regard +15; your name over the door', blocked: (s) => (s.player.money < 100_000 ? 'You need 100,000 denarii.' : null), effect: (s, c) => { (s.player.works ??= []).push({ kind: 'basilica', name: `Basilica of Saint ${c.saint}`, year: s.year }); s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))} built a basilica over the tomb of Saint ${c.saint}.`); return fx.join(fx.money(s, -100_000), merit(s, 20), favour(s, 15), fx.dignitas(s, 10)); } },
       { label: 'Ask for a relic for your house chapel.', hint: () => '−3,000 denarii; stress −10; standing +4', blocked: (s) => (s.player.money < 3000 ? 'You need 3,000 denarii.' : null), effect: (s, c) => fx.join(fx.money(s, -3000), `A fragment of cloth that touched the bones of Saint ${c.saint} goes into a silver box in your house`, fx.stress(s, -10), merit(s, 4)) },
-      { label: 'Leave it to the bishop.', effect: () => 'Others will build it.' },
+      { label: 'Leave it to the bishop.', hint: () => 'Nothing', effect: () => 'Others will build it.' },
     ],
   },
   papal_election: {
@@ -235,7 +235,7 @@ const FAITH_EVENTS: Record<string, EventDef> = {
         if (rand(s) < papalOdds(s)) { s.flags.churchRank = 5; s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))} was chosen bishop of Rome, successor of Saint Peter.`); log(s, `${shortName(player(s))} is consecrated bishop of Rome.`, 'event'); return fx.join('Holy Father, they call you: papa. You take your seat in the cathedra of Peter', fx.influence(s, 25), fx.dignitas(s, 40), fx.clients(s, 50)); }
         return 'The people choose another. You kneel to kiss his ring.';
       } },
-      { label: 'Decline: your own church needs you.', effect: (s) => merit(s, 5) },
+      { label: 'Decline: your own church needs you.', hint: (s) => `Standing in the Church +${patron(s) === 'peter' ? 6 : 5}`, effect: (s) => merit(s, 5) },
     ],
   },
 };

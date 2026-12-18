@@ -18,9 +18,9 @@ const ERA_EVENTS: Record<string, EventDef> = {
     id: 'crisis_begins', image: '🌩', title: () => 'The Republic in Crisis',
     text: () => 'Riots in the Forum. Tribunes murdered on the Capitol. Generals who will not lay down their commands. Old men in the Senate say the Republic has not been so close to ruin since Hannibal stood at the gates.\n\nIn times like these, men with legions behind them begin to wonder what the laws are worth. (Stability below 33: civil war becomes possible. Commanders with loyal legions may march on Rome.)',
     options: [
-      { label: 'Stand for the laws and the Senate.', effect: (s) => fx.join(fx.standing(s, 'optimates', 6), fx.dignitas(s, 3)) },
-      { label: 'The people must be heard — reform or ruin.', effect: (s) => fx.join(fx.standing(s, 'populares', 6), fx.popularity(s, 4)) },
-      { label: 'Watch. Wait. Prepare.', effect: (s) => fx.influence(s, 6) },
+      { label: 'Stand for the laws and the Senate.', hint: () => 'Optimates +6; dignitas +3', effect: (s) => fx.join(fx.standing(s, 'optimates', 6), fx.dignitas(s, 3)) },
+      { label: 'The people must be heard — reform or ruin.', hint: () => 'Populares +6; popularity +4', effect: (s) => fx.join(fx.standing(s, 'populares', 6), fx.popularity(s, 4)) },
+      { label: 'Watch. Wait. Prepare.', hint: () => 'Influence +6', effect: (s) => fx.influence(s, 6) },
     ],
   },
   civil_war: {
@@ -61,7 +61,7 @@ const ERA_EVENTS: Record<string, EventDef> = {
     id: 'rubicon_lost', image: '☠', title: () => 'Defeat',
     text: () => 'Your army is broken. The last of your men surrender, and the consuls’ cavalry close in. A slave offers you a sword.',
     options: [
-      { label: 'Die like a Roman.', effect: (s) => { playerDies(s, 'by his own hand after defeat in civil war'); return ''; } },
+      { label: 'Die like a Roman.', hint: () => 'You die by your own hand', effect: (s) => { playerDies(s, 'by his own hand after defeat in civil war'); return ''; } },
       { label: 'Flee to the East and beg for mercy later.', hint: (s) => `Escape: ${pct(0.3 + stat(player(s), 'intrigue') * 0.03)}`, effect: (s) => {
         if (rand(s) < 0.3 + stat(player(s), 'intrigue') * 0.03) {
           s.player.command = undefined;
@@ -77,8 +77,8 @@ const ERA_EVENTS: Record<string, EventDef> = {
     id: 'became_princeps', image: '👑', title: () => 'First Citizen',
     text: (s) => `It is over. Your enemies are dead, fled, or kneeling. The Senate — what remains of it — votes you every honour it can invent. You refuse the crown, of course. You are merely Princeps: first among equals.\n\nBut the legions are yours, the treasury is yours, and the elections will return whomever you commend. Now begins the harder task: to rule, and to survive. Keep the legions paid, the Senate flattered, the people fed — and choose an heir worthy of the masks of the ${gentes(s.families[s.playerFamilyId].nomen)}.`,
     options: [
-      { label: 'Restore the Republic — in name.', effect: (s) => { s.flags.senateFavour = (s.flags.senateFavour ?? 40) + 15; return fx.join(fx.standing(s, 'optimates', 20), fx.dignitas(s, 20)); } },
-      { label: 'Rule openly as Dictator for life.', effect: (s) => { s.flags.legionLoyalty = (s.flags.legionLoyalty ?? 60) + 10; s.flags.senateFavour = (s.flags.senateFavour ?? 40) - 20; return fx.join(fx.standing(s, 'optimates', -20), fx.popularity(s, 6)); } },
+      { label: 'Restore the Republic — in name.', hint: () => 'Senate favour +15; Optimates +20, dignitas +20', effect: (s) => { s.flags.senateFavour = (s.flags.senateFavour ?? 40) + 15; return fx.join(fx.standing(s, 'optimates', 20), fx.dignitas(s, 20)); } },
+      { label: 'Rule openly as Dictator for life.', hint: () => 'Legion loyalty +10, Senate favour −20; Optimates −20, popularity +6', effect: (s) => { s.flags.legionLoyalty = (s.flags.legionLoyalty ?? 60) + 10; s.flags.senateFavour = (s.flags.senateFavour ?? 40) - 20; return fx.join(fx.standing(s, 'optimates', -20), fx.popularity(s, 6)); } },
     ],
   },
   npc_princeps: {

@@ -11,7 +11,7 @@ import { ACTIONS, study } from './actions';
 import { HIST_BY_ID, SKIRMISH_SCENES, WALL_SCENES } from '../data/histwars';
 import { PROVINCES, isRomanIn } from '../data/world';
 import { makeComrade } from './soldierState';
-import { dischargeCitizenship } from './citizenState';
+import { dischargeCitizenship, isCitizen } from './citizenState';
 import { chance, clamp, pick, rand, randInt } from './rng';
 import { addOpinion, addRelation, log, newId, player, shortName, stat } from './util';
 import { absMonth } from './courts';
@@ -131,6 +131,25 @@ export function endService(s: GameState): string {
   delete s.flags.soldierIdle;
   s.player.inRome = true;
   return `${fx.join(...parts)}. You go home to Rome, a veteran. Your comrades will canvass for you if you stand for office.`;
+}
+
+/** What endService will give, for option hints (pure). `withPatron` false leaves out the old general's thanks. */
+export function dischargeHint(s: GameState, withPatron = true): string {
+  const sol = s.player.soldier;
+  if (!sol) return '';
+  const aux = sol.unit === 'auxilia';
+  const civ = !isCitizen(s) && ((sol.rank >= 3 && (aux || sol.campaigns >= 4)) || (aux && sol.campaigns >= 6));
+  const patron = withPatron && sol.patronId ? s.people[sol.patronId] : undefined;
+  return [
+    `+${PRAEMIA[sol.rank].toLocaleString()} denarii`,
+    s.player.properties.some((p) => p.type === 'farm') ? '' : 'a farm',
+    `clients +${4 + sol.rank * 5 + Math.round(sol.bond / 10)}`,
+    `popularity +${2 + sol.rank * 2}`,
+    sol.rank >= 5 ? 'dignitas +15, house prestige +10; you become an eques' : sol.rank >= 3 ? 'dignitas +6, house prestige +4' : '',
+    patron?.alive && sol.regard >= 50 ? `${shortName(patron)}'s opinion +20, his house +15` : '',
+    civ ? 'the citizenship' : '',
+    'you go home to Rome',
+  ].filter(Boolean).join('; ');
 }
 
 function woundChance(kind: 'hold' | 'forward' | 'comrade' | 'lead', ok: boolean): number {
@@ -335,7 +354,7 @@ const promotion: EventDef = {
   },
   options: [
     {
-      label: 'Accept.',
+      label: 'Accept.', hint: (s) => { const sol = s.player.soldier; if (!sol) return ''; const next = SOLDIER_RANKS[sol.rank + 1]; return `You become ${next.name}: pay ${next.pay} a month; officers' regard +5; dignitas +${sol.rank + 1}`; },
       effect: (s) => {
         const sol = s.player.soldier!;
         sol.rank++;
@@ -347,7 +366,7 @@ const promotion: EventDef = {
       },
     },
     {
-      label: 'Decline, and stay with your tentmates.',
+      label: 'Decline, and stay with your tentmates.', hint: () => 'Bond +10; the offer may come again next year',
       effect: (s) => {
         const sol = s.player.soldier!;
         sol.bond = clamp(sol.bond + 10, 0, 100);
@@ -367,8 +386,8 @@ const discharge: EventDef = {
     return `You have served ${sol.campaigns} campaign${sol.campaigns === 1 ? '' : 's'} and risen to ${SOLDIER_RANKS[sol.rank].name}. You are ${player(s).health < 50 ? 'worn and scarred' : 'hard and fit'}, and ${Math.floor((s.year - sol.enlistedYear))} years from the farm you left.\n\nOn discharge: ${PRAEMIA[sol.rank].toLocaleString()} denarii, land, and your comrades as friends for life.${sol.rank >= 5 ? ' As a former first spear you would enter the equestrian order.' : sol.rank < 3 ? ' A centurion would go home with more.' : ''}`;
   },
   options: [
-    { label: 'Take your discharge and go home.', effect: (s) => endService(s) },
-    { label: 'Sign on for another campaign.', effect: (s) => { const sol = s.player.soldier!; sol.regard = clamp(sol.regard + 3, 0, 100); return 'Your officers are glad to keep you. Officers\' regard +3.'; } },
+    { label: 'Take your discharge and go home.', hint: (s) => dischargeHint(s), effect: (s) => endService(s) },
+    { label: 'Sign on for another campaign.', hint: () => 'Officers\' regard +3', effect: (s) => { const sol = s.player.soldier!; sol.regard = clamp(sol.regard + 3, 0, 100); return 'Your officers are glad to keep you. Officers\' regard +3.'; } },
   ],
 };
 
@@ -381,9 +400,9 @@ const orders: EventDef = {
     return `The legion has been idle too long. Orders come from Rome: march to ${provName(String(c.to))}${war ? `, where Rome is at war with ${war.name}` : ''}.`;
   },
   options: [
-    { label: 'March.', effect: (s, c) => { const sol = s.player.soldier!; sol.province = String(c.to); return `Weeks on the road, and then a new camp in ${provName(sol.province)}.`; } },
+    { label: 'March.', hint: (_s, c) => `Your legion moves to ${provName(String(c.to))}`, effect: (s, c) => { const sol = s.player.soldier!; sol.province = String(c.to); return `Weeks on the road, and then a new camp in ${provName(sol.province)}.`; } },
     {
-      label: 'Ask for your discharge instead.',
+      label: 'Ask for your discharge instead.', hint: (s) => dischargeHint(s),
       blocked: (s) => ((s.player.soldier?.campaigns ?? 0) < 3 ? 'You need three campaigns before you may leave.' : null),
       effect: (s) => endService(s),
     },
@@ -402,7 +421,7 @@ const camp: Record<string, EventDef> = {
         if (fx.roll(s, fx.checkChance(s, 'martial', 7))) { sol.bond = clamp(sol.bond + 8, 0, 100); return `He swings; you put him on the ground. The tent gets its money back. Bond +8, ${fx.money(s, 30)}.`; }
         return `He swings; you end up on the ground. ${fx.health(s, -6)}.`;
       } },
-      { label: 'Tell the optio.', effect: (s) => { const sol = s.player.soldier!; sol.regard = clamp(sol.regard + 4, 0, 100); sol.bond = clamp(sol.bond - 4, 0, 100); return 'The cheat is flogged. Officers\' regard +4, bond −4 (nobody likes an informer).'; } },
+      { label: 'Tell the optio.', hint: () => 'Officers\' regard +4; bond −4', effect: (s) => { const sol = s.player.soldier!; sol.regard = clamp(sol.regard + 4, 0, 100); sol.bond = clamp(sol.bond - 4, 0, 100); return 'The cheat is flogged. Officers\' regard +4, bond −4 (nobody likes an informer).'; } },
     ],
   },
   camp_cruel_centurion: {
@@ -410,8 +429,8 @@ const camp: Record<string, EventDef> = {
     weight: (s) => (s.player.soldier && s.player.soldier.rank < 3 ? 1.5 : 0),
     text: (s) => `Your centurion breaks his vine-staff over a recruit's back every week and sells leave for silver. Today it is the turn of ${pick(s, s.player.soldier!.comrades)}.`,
     options: [
-      { label: 'Step between them.', effect: (s) => { const sol = s.player.soldier!; sol.bond = clamp(sol.bond + 10, 0, 100); sol.regard = clamp(sol.regard - 8, 0, 100); return `The staff comes down on you instead. Bond +10, officers' regard −8, ${fx.health(s, -5)}.`; } },
-      { label: 'Keep your head down.', effect: (s) => { const sol = s.player.soldier!; sol.bond = clamp(sol.bond - 3, 0, 100); return 'It is not your back. Bond −3.'; } },
+      { label: 'Step between them.', hint: () => 'Bond +10; officers\' regard −8; health −5', effect: (s) => { const sol = s.player.soldier!; sol.bond = clamp(sol.bond + 10, 0, 100); sol.regard = clamp(sol.regard - 8, 0, 100); return `The staff comes down on you instead. Bond +10, officers' regard −8, ${fx.health(s, -5)}.`; } },
+      { label: 'Keep your head down.', hint: () => 'Bond −3', effect: (s) => { const sol = s.player.soldier!; sol.bond = clamp(sol.bond - 3, 0, 100); return 'It is not your back. Bond −3.'; } },
       { label: 'Pay him for quiet duties.', hint: () => '−40 denarii', blocked: (s) => (s.player.money < 40 ? 'Not enough money' : null), effect: (s) => { const sol = s.player.soldier!; sol.regard = clamp(sol.regard + 3, 0, 100); return `${fx.money(s, -40)}, officers' regard +3.`; } },
     ],
   },
@@ -420,8 +439,8 @@ const camp: Record<string, EventDef> = {
     weight: (s) => (s.player.soldier ? 1 : 0),
     text: () => 'A letter from home, written for your mother by the village scribe. The harvest failed; the moneylender is at the door.',
     options: [
-      { label: 'Send home most of your savings.', hint: () => 'Half your money', effect: (s) => `${fx.money(s, -Math.round(Math.max(0, s.player.money) / 2))}. ${fx.stress(s, -8)}. Your family keeps the farm.` },
-      { label: 'You have nothing to spare.', effect: (s) => fx.stress(s, 8) },
+      { label: 'Send home most of your savings.', hint: () => 'Half your money; stress −8', effect: (s) => `${fx.money(s, -Math.round(Math.max(0, s.player.money) / 2))}. ${fx.stress(s, -8)}. Your family keeps the farm.` },
+      { label: 'You have nothing to spare.', hint: () => 'Stress +8', effect: (s) => fx.stress(s, 8) },
     ],
   },
   camp_fever: {
@@ -429,7 +448,7 @@ const camp: Record<string, EventDef> = {
     weight: (s) => (s.player.soldier ? 1.2 : 0),
     text: (s) => `${s.month >= 5 && s.month <= 8 ? 'Bad water and summer heat' : s.month >= 10 || s.month <= 1 ? 'Wet tents, short rations and the cold' : 'Bad water and crowded lines'}: fever runs through the camp. Men are dying in the hospital tents.`,
     options: [
-      { label: 'Go to the hospital tent and rest.', effect: (s) => `${fx.health(s, -6)}, but you live. ${fx.stress(s, -4)}.` },
+      { label: 'Go to the hospital tent and rest.', hint: () => 'Health −6; stress −4', effect: (s) => `${fx.health(s, -6)}, but you live. ${fx.stress(s, -4)}.` },
       { label: 'Keep drilling and sweat it out.', hint: (s) => `Health check: ${pct(Math.min(0.9, player(s).health / 110))}`, effect: (s) => {
         const sol = s.player.soldier!;
         if (chance(s, Math.min(0.9, player(s).health / 110))) { sol.regard = clamp(sol.regard + 3, 0, 100); return 'You shake it off. Officers\' regard +3.'; }
@@ -448,7 +467,7 @@ const camp: Record<string, EventDef> = {
         sol.regard = clamp(sol.regard - 5, 0, 100);
         return 'Nobody laughs. The priests report you. Officers\' regard −5.';
       } },
-      { label: 'Make a quiet offering of your own.', effect: (s) => `${fx.money(s, -10)}. ${fx.stress(s, -5)}.` },
+      { label: 'Make a quiet offering of your own.', hint: () => '−10 denarii; stress −5', effect: (s) => `${fx.money(s, -10)}. ${fx.stress(s, -5)}.` },
     ],
   },
 };

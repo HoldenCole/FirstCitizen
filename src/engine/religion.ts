@@ -152,8 +152,8 @@ const EV: Record<string, EventDef> = {
     id: 'fest_lupercalia', image: '🐺', title: () => 'The Lupercalia',
     text: (s) => `The fifteenth of February. At the cave below the Palatine where the she-wolf nursed the twins, goats and a dog are sacrificed, and young men of good family, naked but for goatskins, run round the hill striking everyone they meet with strips of hide. Women hold out their hands: a blow brings children.${vary(s, ['', ' This year the crowd is thick, and the runners are in a mood to use their whips.', ' Rain this year: the runners are muddy to the knees, and nobody minds.', ' A consul\'s son is among the runners, which brings out half the Senate to watch.'])} You have been asked to run.`,
     options: [
-      { label: 'Run with the Luperci.', hint: () => 'Popularity +4; pietas +3; a few senators find it undignified', effect: (s) => fx.join(fx.popularity(s, 4), pietas(s, 3), fx.stress(s, -5)) },
-      { label: 'Watch from the steps with your friends.', effect: (s) => fx.join(fx.influence(s, 2), fx.stress(s, -3)) },
+      { label: 'Run with the Luperci.', hint: () => 'Popularity +4; pietas +3; stress −5', effect: (s) => fx.join(fx.popularity(s, 4), pietas(s, 3), fx.stress(s, -5)) },
+      { label: 'Watch from the steps with your friends.', hint: () => 'Influence +2; stress −3', effect: (s) => fx.join(fx.influence(s, 2), fx.stress(s, -3)) },
     ],
   },
   fest_parentalia: {
@@ -161,24 +161,24 @@ const EV: Record<string, EventDef> = {
     text: (s) => `Nine days in February belong to the dead. The temples are shut, no marriages are made, and every family goes out to its tombs along the roads with wine, milk, bread and violets.${houseHasMasks(s) ? ` The masks of the ${gentes(s.families[s.playerFamilyId].nomen)} look down from the atrium.` : ''}${vary(s, ['', player(s).motherId && s.people[player(s).motherId!]?.alive ? ' Your mother reminds you which tombs were neglected last year.' : ' You find your mother\'s tomb swept, and fresh violets on it: an old nurse of the house has been before you.', ' On the Appian Way the road is crowded with families and their baskets, and the beggars do well.', ' An old freedman of the house has walked in from the country to pour milk on your grandfather\'s tomb.'])}`,
     options: [
       { label: 'Honour the ancestors with a family feast at the tombs.', hint: () => '−300 denarii; pietas +5; prestige of the house +1', effect: (s) => { s.families[s.playerFamilyId].prestige += 1; return fx.join(fx.money(s, -300), pietas(s, 5), 'Prestige of the house +1'); } },
-      { label: 'Leave a cake and violets, and get back to work.', effect: (s) => pietas(s, 1) || 'The dead are content, more or less.' },
+      { label: 'Leave a cake and violets, and get back to work.', hint: () => 'Pietas +1', effect: (s) => pietas(s, 1) || 'The dead are content, more or less.' },
     ],
   },
   fest_saturnalia: {
     id: 'fest_saturnalia', image: '🎲', title: () => 'Io Saturnalia!',
     text: (s) => `December, and the best of days. The schools and courts close, the togas come off, everyone wears the felt cap of a freed slave, dice are legal, and masters serve their slaves at table. ${vary(s, ['A king of misrule is chosen by lot in every house.', 'In your house the lot for king of misrule falls on the kitchen boy, who orders you to sing.', 'The streets are loud with "Io Saturnalia!" all night, and the shops sell wax candles and little clay dolls for gifts.', 'Friends send you gifts: candles, a book of verses, a pair of figs wrapped in gold leaf. You owe as many in return.'])}`,
     options: [
-      { label: 'Throw open your house: feast your clients and your household.', hint: () => '−1,500 denarii; clients +6; stress −12; loyalty of the household', effect: (s) => fx.join(fx.money(s, -1500), fx.clients(s, 6), fx.stress(s, -12)) },
+      { label: 'Throw open your house: feast your clients and your household.', hint: () => '−1,500 denarii; clients +6; stress −12; your household\'s loyalty +5', effect: (s) => { for (const x of s.player.household ?? []) x.loyalty = Math.min(100, x.loyalty + 5); return fx.join(fx.money(s, -1500), fx.clients(s, 6), fx.stress(s, -12), (s.player.household ?? []).length ? 'your household\'s loyalty +5' : ''); } },
       { label: 'Gamble through the holiday.', hint: () => '50%: +1,000; 50%: −1,000', effect: (s) => fx.join(fx.money(s, rand(s) < 0.5 ? 1000 : -1000), fx.stress(s, -8)) },
-      { label: 'Retire to your study, away from the noise.', effect: (s) => fx.join(fx.improve(s, 'learning'), fx.stress(s, -4)) },
+      { label: 'Retire to your study, away from the noise.', hint: () => 'Learning +1; stress −4', effect: (s) => fx.join(fx.improve(s, 'learning'), fx.stress(s, -4)) },
     ],
   },
   fest_megalesia: {
     id: 'fest_megalesia', image: '🥁', title: () => 'The Megalesia',
     text: (s) => `April, and the Great Mother's week. Her eunuch priests dance through the streets to drums and cymbals, the noble houses give dinners for one another, and there are plays in front of her temple on the Palatine.${vary(s, ['', ' This year the aediles have put on a new comedy, and the whole city is quoting it.', ' The Phrygian priests cut their arms in the procession, and the blood spatters the front rows.'])}`,
     options: [
-      { label: 'Give the customary dinner for your friends.', hint: () => '−800 denarii; influence +4', effect: (s) => fx.join(fx.money(s, -800), fx.influence(s, 4), pietas(s, 1)) },
-      { label: 'Go to the plays.', effect: (s) => fx.join(fx.popularity(s, 1), fx.stress(s, -5)) },
+      { label: 'Give the customary dinner for your friends.', hint: () => '−800 denarii; influence +4; pietas +1', effect: (s) => fx.join(fx.money(s, -800), fx.influence(s, 4), pietas(s, 1)) },
+      { label: 'Go to the plays.', hint: () => 'Popularity +1; stress −5', effect: (s) => fx.join(fx.popularity(s, 1), fx.stress(s, -5)) },
     ],
   },
   chickens: {
@@ -217,8 +217,8 @@ const EV: Record<string, EventDef> = {
     id: 'isis_banned', image: '𓋹', title: () => 'The Altars of Isis Torn Down',
     text: () => 'The Senate has ordered the altars of Isis on the Capitol destroyed. No workman would touch them; the consul took an axe to the temple door himself. Those known to be her devotees are being watched.',
     options: [
-      { label: 'Keep your devotion private.', effect: (s) => fx.stress(s, 4) },
-      { label: 'Speak in the goddess\'s defence.', hint: () => 'Populares +4; optimates −5; pietas −2 with the old-fashioned', effect: (s) => fx.join(fx.standing(s, 'populares', 4), fx.standing(s, 'optimates', -5)) },
+      { label: 'Keep your devotion private.', hint: () => 'Stress +4', effect: (s) => fx.stress(s, 4) },
+      { label: 'Speak in the goddess\'s defence.', hint: () => 'Populares +4; optimates −5', effect: (s) => fx.join(fx.standing(s, 'populares', 4), fx.standing(s, 'optimates', -5)) },
     ],
   },
   imperial_vows: {
@@ -226,7 +226,7 @@ const EV: Record<string, EventDef> = {
     text: (s) => `The third of January: across the Empire, magistrates, priests and soldiers renew their vows to the gods for the safety of ${s.princepsId ? shortName(s.people[s.princepsId]) : 'the Princeps'}, and pour incense before his image. Who attends, and who is generous, is noted.${isChristian(s) ? '\n\nYou are a Christian. You cannot burn incense to his genius.' : ''}`,
     options: [
       { label: 'Sacrifice generously and be seen to do it.', hint: () => '−1,000 denarii; his opinion +5; pietas +3', blocked: (s) => (isChristian(s) ? 'Your faith forbids it.' : null), effect: (s) => { const pr = s.princepsId ? s.people[s.princepsId] : undefined; if (pr) addOpinion(pr, 5); return fx.join(fx.money(s, -1000), pietas(s, 3), 'The Princeps\' opinion +5'); } },
-      { label: 'Attend, as everyone does.', blocked: (s) => (isChristian(s) ? 'Your faith forbids it.' : null), effect: () => 'You pour the incense with the rest.' },
+      { label: 'Attend, as everyone does.', hint: () => 'Nothing', blocked: (s) => (isChristian(s) ? 'Your faith forbids it.' : null), effect: () => 'You pour the incense with the rest.' },
       { label: 'Find a reason to be away from Rome.', hint: (s) => `His opinion −4; ${isChristian(s) ? '30%' : '10%'}: an informer notices`, effect: (s) => { const pr = s.princepsId ? s.people[s.princepsId] : undefined; if (pr) addOpinion(pr, -4); if (rand(s) < (isChristian(s) ? 0.3 : 0.1)) { s.pending.push({ eventId: isChristian(s) ? 'christian_denounced' : 'court_suspicion', ctx: {} }); return 'The Princeps\' opinion −4. Someone noticed.'; } return 'The Princeps\' opinion −4.'; } },
     ],
   },
@@ -235,7 +235,7 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => { const d = s.people[String(c.pid)]; return `${shortName(d)} is dead, and the Senate must decide what he was. His successor wants him declared a god, Divus, with a temple and a priest of his own. Some senators remember things about him that gods should not have done. Others propose that his memory be damned, his name chiselled off every monument.`; },
     options: [
       { label: 'Vote him among the gods.', hint: () => 'The new Princeps\' opinion +8; pietas +2', effect: (s, c) => { const pr = s.princepsId ? s.people[s.princepsId] : undefined; if (pr) addOpinion(pr, 8); log(s, `The Senate declares ${shortName(s.people[String(c.pid)])} a god.`, 'politics'); return fx.join(pietas(s, 2), 'The Princeps\' opinion +8'); } },
-      { label: 'Abstain, and say nothing.', effect: () => 'The vote passes without you.' },
+      { label: 'Abstain, and say nothing.', hint: () => 'Nothing', effect: () => 'The vote passes without you.' },
       { label: 'Move that his memory be damned.', hint: (s, c) => { const pr = s.princepsId ? s.people[s.princepsId] : undefined; const kin = pr && pr.familyId === s.people[String(c.pid)].familyId; return kin ? 'He was the new Princeps\' own kin: his opinion −30. Traditionalists +6' : 'The new Princeps\' opinion −5 (he may agree in private); Traditionalists +6'; }, effect: (s, c) => { const pr = s.princepsId ? s.people[s.princepsId] : undefined; const kin = pr && pr.familyId === s.people[String(c.pid)].familyId; if (pr) addOpinion(pr, kin ? -30 : -5); return fx.join(fx.standing(s, 'optimates', 6), kin ? 'The Princeps\' opinion −30' : 'The Princeps\' opinion −5'); } },
     ],
   },

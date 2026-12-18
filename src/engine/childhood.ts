@@ -248,7 +248,7 @@ const CHILD_EVENTS: Record<string, EventDef> = {
     options: [
       { label: 'Get the bill of sale from him.', hint: (s) => `Intrigue check ${pct(fx.checkChance(s, 'intrigue', 6))}: proof of what has been taken`, effect: (s) => { if (fx.roll(s, fx.checkChance(s, 'intrigue', 6))) { s.flags.guardianFound = s.flags.guardianSkim ?? 0; return `He brings it at night. With it, you can prove ${fmtMoney(s.flags.guardianFound)} denarii taken from your estate.`; } return 'The bill of sale has vanished by the time he goes to fetch it.'; } },
       { label: 'Tell your mother.', hint: () => '60%: she finds out what has been taken', blocked: (s) => (mother(s) ? null : 'Your mother is dead.'), effect: (s) => { if (chance(s, 0.6)) { s.flags.guardianFound = s.flags.guardianSkim ?? 0; return `Your mother goes through the accounts herself. ${fmtMoney(s.flags.guardianFound)} denarii, and she can prove it.`; } return 'Your mother asks questions, and the guardian becomes very careful.'; } },
-      { label: 'Say nothing: he is a powerful man.', effect: (s) => fx.stress(s, 4) },
+      { label: 'Say nothing: he is a powerful man.', hint: () => 'Stress +4', effect: (s) => fx.stress(s, 4) },
     ],
   },
   child_triumph: {
@@ -298,7 +298,7 @@ const CHILD_EVENTS: Record<string, EventDef> = {
     text: () => 'The doorkeeper\'s bitch has had puppies, and one of them follows you everywhere.',
     options: [
       { label: 'Keep him. Call him Ferox.', hint: () => 'Stress −10', effect: (s) => { s.flags.childDog = 1; return fx.join('Ferox sleeps on your bed and bites your paedagogus', fx.stress(s, -10)); } },
-      { label: 'A dog is for the door, not the bed.', effect: (s) => fx.dignitas(s, 1) },
+      { label: 'A dog is for the door, not the bed.', hint: () => 'Dignitas +1', effect: (s) => fx.dignitas(s, 1) },
     ],
   },
   child_nurse: {

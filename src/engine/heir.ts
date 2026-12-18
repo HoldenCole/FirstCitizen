@@ -98,7 +98,7 @@ const EV: Record<string, EventDef> = {
         label: 'Speak your own mind.', hint: () => 'Popularity +3 and influence +3; father\'s opinion −12',
         effect: (s) => { const f = fatherOf(s)!; addOpinion(f, -12); return fx.join(fx.popularity(s, 3), fx.influence(s, 3), 'Your father\'s opinion −12'); },
       },
-      { label: 'Plead your youth and stay silent.', effect: (s) => fx.stress(s, -3) },
+      { label: 'Plead your youth and stay silent.', hint: () => 'Stress −3', effect: (s) => fx.stress(s, -3) },
     ],
   },
   father_debts: {

@@ -155,7 +155,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Stand for suffect consul yourself.', hint: (s) => `${Math.round(winChance(s, 'consul') * 100)}% to win`,
         blocked: (s) => { const e = eligibility(s, player(s), 'consul'); return !e.ok ? e.reasons[0] : !s.player.inRome ? 'You are not in Rome.' : null; },
         effect: (s) => electSuffect(s, true) },
-      { label: 'Let the interrex hold the election.', effect: (s) => electSuffect(s, false) },
+      { label: 'Let the interrex hold the election.', hint: () => 'Nothing', effect: (s) => electSuffect(s, false) },
     ],
   },
 };
