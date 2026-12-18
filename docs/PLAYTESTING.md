@@ -3119,3 +3119,18 @@ Under the Republic, claiming the honour gives dignitas +25, popularity +8 and a 
 Round 185 housekeeping:
 - **Historical figures excluded:** the divinatio's governor and the old man's last case now leave out famous historical men. Prosecuting Sulla for extortion while he is dictator made no sense.
 - **Beats test:** one seed of the 91–79 BC test took an alternate-history path (the emergent civil war made Sulla dictator for life early). The test now uses seeds that follow history.
+
+Sim after Rounds 181–185 (SIM EXIT 0):
+
+| Persona | Quaestor | Praetor | Consul |
+|---|---|---|---|
+| Careerist | 100% | 83% | 75% |
+| Demagogue | 96% | 75% | 79% |
+| Warlord | 92% | 42% | 46% |
+
+## Round 186: At the ballot baskets (Elections)
+Half the time when you face a named rival, polling day gains a second beat: the count. It happens only once written ballots exist (from 139 BC), and not after AD 14. Your guard at the baskets finds one stuffed for your rival.
+- **Challenge it before the consul:** an oratory check. If it succeeds, your rival's support −4 and he is marked a briber; if not, dignitas −2.
+- **Have your own guards even the score:** support +3, with a 30% chance it is seen (dignitas −8, bribery exposure +10).
+- **Let it go.**
+Also fixed: "Withdraw with grace" on polling day was hidden but not blocked, so bots could still pick it.
