@@ -1812,3 +1812,21 @@ The Estates panel lists what you owe, to whom, and when it falls due.
   - **Terms before trial** (not civil suits): the accused can pay 15% of his money to have the charge dropped (dignitas −3); a prosecutor can take the other house's purse (dignitas −4, opinion +10). Refusing in public gives +3% at trial.
   - **The jury is drawn:** strike his friends (learning check, +5% or +1%), ask patrons (certain, +2–6% from intrigue), or accept the panel.
 - The odds carry onto the trial day through `trial.edge`. Every option states the new chance.
+
+## Round 66: the consultant's third review, and veterans who want land
+- Consultant review 3 rescored: Courts 6.0, Endgame 5.8, Great man 5.4, Family 5.5, Month loop 5.6. Keep the bar at 6. Next rounds: veterans' land, calling in favours, standing a son for office.
+- Defects fixed:
+  - The delatores hint now states what actually happens.
+  - Accepting the jury gives a certain +1%; a failed strike gives −2%, so no option is strictly worst.
+  - Deciding nothing in council now costs popularity −2.
+  - The heir's cap of 60 is shown.
+  - Three new council issues: the Christians of Bithynia, an aqueduct contract (whose cheap build may crack later), and the Guard's donative.
+  - The last three issues are not repeated.
+- **Veterans want land:** when a great man's command ends (republican eras), his veterans come to Rome. The player can:
+  - put a land bill to the Senate (odds from the Optimates, worse while the boni combine);
+  - have a tribune carry it (30k, veto odds; the boni combine);
+  - buy farms himself (12k a legion, certain);
+  - ask his pact partners (certain, strain +20);
+  - make them wait.
+- Settled colonies add 3 a legion (at most 15) to the army's strength in a civil war, and so to the march odds. Angry veterans subtract 6 for two years. The fame panel shows both.
+- Round 53 sim (wt53, SIM_N=6): careerist 100/79/63, consul age 44.1, no crash. Full suite 178/178.

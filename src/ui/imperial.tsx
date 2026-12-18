@@ -61,7 +61,9 @@ export function FamePanel({ s }: { s: GameState }) {
   const partners = pactPartners(s);
   const omens = s.flags.falseOmens ?? 0;
   const boni = (s.flags.boniUntil ?? -9999) >= s.year;
-  if (f < 150 && !partners.length && !omens && !boni) return null;
+  const colonies = s.flags.colonies ?? 0;
+  const angry = (s.flags.veteransAngry ?? 0) > 0;
+  if (f < 150 && !partners.length && !omens && !boni && !colonies && !angry) return null;
   return (
     <div class="card fame-panel">
       <h3>Your fame <span class="latin small">gloria</span></h3>
@@ -70,6 +72,8 @@ export function FamePanel({ s }: { s: GameState }) {
       {boni ? <div class="small bad">The boni combine against you until {yearLabel(s.flags.boniUntil!)} (−5 at elections).</div> : null}
       {partners.length ? <div style="margin-top:6px"><div class="small">Your pact with {partners.map(shortName).join(' and ')} (+8 at elections).</div>
         <Meter label="Strain" value={Math.round(s.flags.pactStrain ?? 0)} invert tip="Rises half a point a month and with every refusal. At 100 the pact breaks." /></div> : null}
+      {colonies ? <div class="small good" data-tip="Veterans you settled on land come back to the standards if you call: each legion settled adds to your army's strength in a civil war (up to five).">Colonies of your veterans: {colonies} legion{colonies === 1 ? '' : 's'} settled.</div> : null}
+      {angry ? <div class="small bad">Your veterans are angry that they got no land, and would not follow you now.</div> : null}
       {omens ? <div class="small" data-tip="Each time you watch the skies against a law it is remembered. The more often, the likelier you are asked how the gods came to agree with you, and the likelier a sacrilege trial.">Skies watched: {omens}. Questions grow likelier with each.</div> : null}
     </div>
   );

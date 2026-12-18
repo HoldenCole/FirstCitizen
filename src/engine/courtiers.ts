@@ -8,6 +8,7 @@ import { chance, clamp, pick } from './rng';
 import { addOpinion, addRelation, age, log, player, shortName } from './util';
 import { currentHeir, killPerson } from './family';
 import * as fx from './effects';
+import { pietas } from './religion';
 
 export type CourtRole = 'freedman' | 'prefect' | 'wife' | 'heir' | 'stoic';
 export const ROLES: CourtRole[] = ['freedman', 'prefect', 'wife', 'heir', 'stoic'];
@@ -44,6 +45,10 @@ export function courtiersMonthly(s: GameState): void {
     if (st) s.sflags.courtStoic = st.id; else delete s.sflags.courtStoic;
   }
   for (const r of ROLES) s.flags[`cp_${r}`] = power(s, r) + (40 - power(s, r)) * 0.02; // influence ebbs without favour
+  if (s.flags.badAqueduct === 1 && chance(s, 1 / 12)) {
+    s.flags.badAqueduct = 0;
+    log(s, fx.join('The new aqueduct cracks, and a street in the Subura floods. The freedman’s contractor has left Rome', fx.popularity(s, -6)), 'politics');
+  }
   if (s.pending.some((e) => e.eventId.startsWith('ct_'))) return;
   const roles = presentRoles(s);
   const strong = roles.find((r) => power(s, r) >= 80);
@@ -54,8 +59,12 @@ export function courtiersMonthly(s: GameState): void {
     return;
   }
   if (s.month % 3 === 0 && chance(s, 0.35)) {
-    const issues = ISSUES.filter((x) => roles.includes(x.a) && roles.includes(x.b));
-    if (issues.length) { s.pending.push({ eventId: 'ct_consilium', ctx: { issue: pick(s, issues).id } }); return; }
+    const issues = ISSUES.filter((x) => roles.includes(x.a) && roles.includes(x.b) && !(s.sflags.lastIssues ?? '').split(',').includes(x.id));
+    if (issues.length) {
+      const x = pick(s, issues);
+      s.sflags.lastIssues = [x.id, ...(s.sflags.lastIssues ?? '').split(',').filter(Boolean)].slice(0, 3).join(',');
+      s.pending.push({ eventId: 'ct_consilium', ctx: { issue: x.id } }); return;
+    }
   }
   if (chance(s, 0.2)) {
     const r = pick(s, roles);
@@ -113,14 +122,26 @@ export const ISSUES: Issue[] = [
     doA: (s) => { s.flags.plotSuppressed = s.year; return fx.join('The cohorts clear the streets', fx.popularity(s, -4)); }, doB: (s) => fx.join(fx.money(s, -40_000), fx.popularity(s, 4)) },
   { id: 'german', title: 'War Beyond the Rhine', a: 'heir', b: 'wife', what: 'The German tribes have crossed the Rhine and burned a fort.',
     caseA: 'give him the legions to punish them: a war to make his name', caseB: 'buy peace with subsidies and keep him at Rome, where he is safe and watched',
-    hintA: '−50,000 denarii; your heir’s auctoritas +15; legions’ loyalty +3', hintB: '−20,000 denarii; legions’ loyalty −3',
+    hintA: '−50,000 denarii; your heir’s auctoritas +15 (at most 60); legions’ loyalty +3', hintB: '−20,000 denarii; legions’ loyalty −3',
     doA: (s) => { const h = courtier(s, 'heir'); if (h && s.sflags.groomedHeir !== h.id) { s.sflags.groomedHeir = h.id; s.flags.heirAuct = 0; } s.flags.heirAuct = Math.min(60, (s.flags.heirAuct ?? 0) + 15); return fx.join(fx.money(s, -50_000), ll(s, 3)); },
     doB: (s) => fx.join(fx.money(s, -20_000), ll(s, -3)) },
   { id: 'delatores', title: 'The Informers', a: 'prefect', b: 'stoic', what: 'An informer has named three senators in a plot against you.',
     caseA: 'arrest all three and their households tonight', caseB: 'let the Senate examine the evidence: informers lie for their reward',
-    hintA: 'Plots caught more often for three years; Senate’s favour −8', hintB: 'Senate’s favour +5; 20% the plot was real and grows',
+    hintA: 'Plots caught more often for three years; Senate’s favour −8', hintB: 'Senate’s favour +5; 20% one of them was guilty after all (legions’ loyalty −2)',
     doA: (s) => { s.flags.plotSuppressed = s.year + 1; return fx.join('Three houses are emptied before dawn', sf(s, -8)); },
     doB: (s) => (chance(s, 0.2) ? fx.join('The Senate acquits them. One of the three was guilty', sf(s, 5), ll(s, -2)) : fx.join('The informer is exposed as a liar and flogged', sf(s, 5))) },
+  { id: 'christians', title: 'The New Superstition', a: 'stoic', b: 'prefect', what: 'The governor of Bithynia writes: men are accused of a foreign cult, and refuse to sacrifice to your image.',
+    caseA: 'answer that they are not to be hunted, nor anonymous accusations heard', caseB: 'answer that those who refuse the sacrifice must die, as an example',
+    hintA: 'Senate’s favour +3; piety −3', hintB: 'Piety +4; popularity −1; Senate’s favour −2',
+    doA: (s) => fx.join(sf(s, 3), pietas(s, -3)), doB: (s) => fx.join(pietas(s, 4), fx.popularity(s, -1), sf(s, -2)) },
+  { id: 'aqueduct', title: 'A New Aqueduct', a: 'freedman', b: 'wife', what: 'The city needs water. Two contractors want the work.',
+    caseA: 'give it to his contractor, who will build cheaply and pay well for the favour', caseB: 'give it to the contractor of her family, who will build to last, and expensively',
+    hintA: '+20,000 denarii; popularity +2; 30% it cracks in the next years (popularity −6)', hintB: '−30,000 denarii; popularity +5',
+    doA: (s) => { s.flags.badAqueduct = chance(s, 0.3) ? 1 : 0; return fx.join(fx.money(s, 20_000), fx.popularity(s, 2)); }, doB: (s) => fx.join(fx.money(s, -30_000), fx.popularity(s, 5)) },
+  { id: 'donative', title: 'The Guard’s Donative', a: 'prefect', b: 'stoic', what: 'The Praetorians remind you that a donative is customary on your anniversary.',
+    caseA: 'pay them generously, and sleep safely', caseB: 'refuse: soldiers who are paid for loyalty sell it to the next man',
+    hintA: '−60,000 denarii; legions’ loyalty +6; plots caught more often for two years', hintB: 'Senate’s favour +5; legions’ loyalty −6',
+    doA: (s) => { s.flags.plotSuppressed = s.year; return fx.join(fx.money(s, -60_000), ll(s, 6)); }, doB: (s) => fx.join(sf(s, 5), ll(s, -6)) },
 ];
 const issueOf = (c: Record<string, unknown>) => ISSUES.find((x) => x.id === c.issue);
 
@@ -143,8 +164,8 @@ Whoever you overrule will remember it.`; },
         effect: (s, c) => { const x = issueOf(c)!; addPower(s, x.a, 10); addPower(s, x.b, -10); const q = courtier(s, x.b); if (q) addOpinion(q, -8, 'You overruled him in council'); return fx.join(x.doA(s), `${courtierName(s, x.a)}'s power +10`, `${courtierName(s, x.b)}'s power −10`); } },
       { label: 'Side with the second.', labelFn: (s, c) => `Side with ${courtierName(s, issueOf(c)!.b)}.`, hint: (_s, c) => { const x = issueOf(c)!; return `${x.hintB}. ${ROLE_NAME[x.b]}'s power +10; ${ROLE_NAME[x.a]}'s power −10 and opinion −8`; },
         effect: (s, c) => { const x = issueOf(c)!; addPower(s, x.b, 10); addPower(s, x.a, -10); const q = courtier(s, x.a); if (q) addOpinion(q, -8, 'You overruled him in council'); return fx.join(x.doB(s), `${courtierName(s, x.b)}'s power +10`, `${courtierName(s, x.a)}'s power −10`); } },
-      { label: 'Decide nothing, and let the matter take its course.', hint: () => 'No one gains power; both think you weak (opinion −4); dignitas −2',
-        effect: (s, c) => { const x = issueOf(c)!; for (const r of [x.a, x.b]) { const q = courtier(s, r); if (q) addOpinion(q, -4); } return fx.join('The council breaks up without a decision. The matter decides itself, badly', fx.dignitas(s, -2)); } },
+      { label: 'Decide nothing, and let the matter take its course.', hint: () => 'No one gains power; both think you weak (opinion −4); dignitas −2; the matter festers (popularity −2)',
+        effect: (s, c) => { const x = issueOf(c)!; for (const r of [x.a, x.b]) { const q = courtier(s, r); if (q) addOpinion(q, -4); } return fx.join('The council breaks up without a decision. The matter decides itself, badly', fx.dignitas(s, -2), fx.popularity(s, -2)); } },
     ],
   },
   ct_petition: {

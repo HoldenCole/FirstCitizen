@@ -75,11 +75,11 @@ const EV: Record<string, EventDef> = {
     id: 'trial_jury', image: '🏺', title: () => 'The Jury Is Drawn', valid,
     text: (s) => `The urn is shaken and the names of the jurors are drawn from the album. Each side may strike some of them. ${shortName(opp(s))}'s people already know which jurors owe him money; you know fewer. Your chance now: ${pct(trialChance(s, 'self'))}.`,
     options: [
-      { label: 'Study the list and strike his friends.', hint: (s) => `Learning check ${pct(strikeOdds(s))}: your chance +5%, or +1% if you miss the ones who matter`,
-        effect: (s) => (chance(s, strikeOdds(s)) ? fx.join('You strike five men who have dined at his table this year', edge(s, 0.05)) : fx.join('You strike the wrong men', edge(s, 0.01))) },
+      { label: 'Study the list and strike his friends.', hint: (s) => `Learning check ${pct(strikeOdds(s))}: your chance +5%, or −2% if you strike the wrong men and offend the order`,
+        effect: (s) => (chance(s, strikeOdds(s)) ? fx.join('You strike five men who have dined at his table this year', edge(s, 0.05)) : fx.join('You strike the wrong men, and their friends on the benches resent it', edge(s, -0.02))) },
       { label: 'Ask your patrons and kinsmen who is safe.', hint: (s) => `Certain: your chance +${2 + Math.min(4, Math.floor(stat(player(s), 'intrigue') / 4))}%, from intrigue`,
         effect: (s) => fx.join('Your friends name the jurors to keep and the ones to strike', edge(s, (2 + Math.min(4, Math.floor(stat(player(s), 'intrigue') / 4))) / 100)) },
-      { label: 'Accept the panel as drawn.', hint: () => 'Nothing changes; the jurors note that you trust them', effect: () => 'You let the urn decide' },
+      { label: 'Accept the panel as drawn.', hint: () => 'Certain: your chance +1%, for the jurors like a man who trusts them', effect: (s) => fx.join('You let the urn decide', edge(s, 0.01)) },
     ],
   },
 };
