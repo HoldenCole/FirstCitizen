@@ -92,7 +92,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Pay, and keep the work going.', hint: (_s, c) => `−${fixCost(String(c.kind)).toLocaleString()} denarii${c.kind === 'collapse' ? '; pietas +2 (an expiation)' : ''}`,
         blocked: (s, c) => (s.player.money < fixCost(String(c.kind)) ? 'Not enough money' : null),
         effect: (s, c) => fx.join(fx.money(s, -fixCost(String(c.kind))), 'The work goes on.', c.kind === 'collapse' ? pietas(s, 2) : '') },
-      { label: 'Take the contractor to court.', hint: (s) => `Oratory check ${Math.round(fx.checkChance(s, 'oratory', 9) * 100)}%: he pays for it; otherwise a year's delay, dignitas −3 and a meaner temple`,
+      { label: 'Take the contractor to court.', hint: (s) => `Oratory check ${Math.round(fx.checkChance(s, 'oratory', 9) * 100)}%: the praetor makes him pay for it (dignitas +2); otherwise a year's delay, dignitas −3 and a meaner temple`,
         effect: (s) => {
           if (fx.roll(s, fx.checkChance(s, 'oratory', 9))) return fx.join('The praetor finds for you: the contractor makes it good at his own cost.', fx.dignitas(s, 2));
           s.flags.templeAt = (s.flags.templeAt ?? s.stats.monthsPlayed) + 12;

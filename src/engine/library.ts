@@ -48,7 +48,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Buy them all.', hint: (_s, c) => `−${Number(c.cost).toLocaleString()} denarii; +${Number(c.vols)} rolls`,
         blocked: (s, c) => (s.player.money < Number(c.cost) ? `You need ${Number(c.cost).toLocaleString()} denarii` : null),
         effect: (s, c) => fx.join('Your Greek librarian unpacks them and starts on the labels', fx.money(s, -Number(c.cost)), add(s, Number(c.vols))) },
-      { label: 'Haggle him down to half.', hint: (s, c) => `Stewardship check ${Math.round(haggle(s) * 100)}%: −${Math.round(Number(c.cost) / 2).toLocaleString()} denarii for the lot; otherwise he packs up and goes`,
+      { label: 'Haggle him down to half.', hint: (s, c) => `Stewardship check ${Math.round(haggle(s) * 100)}%: −${Math.round(Number(c.cost) / 2).toLocaleString()} denarii for the lot (+${Number(c.vols)} rolls); otherwise he packs up and goes`,
         blocked: (s, c) => (s.player.money < Math.round(Number(c.cost) / 2) ? `You need ${Math.round(Number(c.cost) / 2).toLocaleString()} denarii` : null),
         effect: (s, c) => (chance(s, haggle(s)) ? fx.join('He sighs, and takes the money', fx.money(s, -Math.round(Number(c.cost) / 2)), add(s, Number(c.vols))) : 'He says a man who haggles over Plato does not deserve him, and takes his chests elsewhere') },
       { label: 'Send him away.', hint: () => 'Nothing', effect: () => 'He tries your neighbour' },

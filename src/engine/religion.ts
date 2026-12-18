@@ -143,8 +143,8 @@ const EV: Record<string, EventDef> = {
     id: 'pestilence', image: '☠', title: () => 'Pestilence',
     text: (s) => `A sickness is in the city. The pyres burn day and night on the Esquiline; the courts are closed; men say the gods have turned their faces from Rome (peace with the gods ${Math.round(rel(s).pax)}).`,
     options: [
-      { label: 'Flee to the country with your household.', hint: () => 'Safe; popularity −3', effect: (s) => fx.join(fx.popularity(s, -3), fx.stress(s, 5)) },
-      { label: 'Stay, pay for physicians and sacrifices for your district.', hint: () => '−3,000 denarii; popularity +5; pietas +5; 25%: you fall ill (health −20)', effect: (s) => { const parts = [fx.money(s, -3000), fx.popularity(s, 5), pietas(s, 5), pax(s, 3)]; if (rand(s) < 0.25) parts.push(fx.health(s, -20)); return fx.join(...parts); } },
+      { label: 'Flee to the country with your household.', hint: () => 'Safe; popularity −3, stress +5', effect: (s) => fx.join(fx.popularity(s, -3), fx.stress(s, 5)) },
+      { label: 'Stay, pay for physicians and sacrifices for your district.', hint: () => '−3,000 denarii; popularity +5; pietas +5; peace with the gods +3; 25%: you fall ill (health −20)', effect: (s) => { const parts = [fx.money(s, -3000), fx.popularity(s, 5), pietas(s, 5), pax(s, 3)]; if (rand(s) < 0.25) parts.push(fx.health(s, -20)); return fx.join(...parts); } },
       { label: 'Call for a dictator to drive the nail into the temple wall, as in the old days.', hint: () => 'Peace with the gods +10; pietas +3; stability +2', effect: (s) => { s.world.stability = clamp(s.world.stability + 2, 0, 100); return fx.join(pax(s, 10), pietas(s, 3), 'Stability +2'); } },
     ],
   },
@@ -169,7 +169,7 @@ const EV: Record<string, EventDef> = {
     text: (s) => `December, and the best of days. The schools and courts close, the togas come off, everyone wears the felt cap of a freed slave, dice are legal, and masters serve their slaves at table. ${vary(s, ['A king of misrule is chosen by lot in every house.', 'In your house the lot for king of misrule falls on the kitchen boy, who orders you to sing.', 'The streets are loud with "Io Saturnalia!" all night, and the shops sell wax candles and little clay dolls for gifts.', 'Friends send you gifts: candles, a book of verses, a pair of figs wrapped in gold leaf. You owe as many in return.'])}`,
     options: [
       { label: 'Throw open your house: feast your clients and your household.', hint: () => '−1,500 denarii; clients +6; stress −12; your household\'s loyalty +5', effect: (s) => { for (const x of s.player.household ?? []) x.loyalty = Math.min(100, x.loyalty + 5); return fx.join(fx.money(s, -1500), fx.clients(s, 6), fx.stress(s, -12), (s.player.household ?? []).length ? 'your household\'s loyalty +5' : ''); } },
-      { label: 'Gamble through the holiday.', hint: () => '50%: +1,000; 50%: −1,000', effect: (s) => fx.join(fx.money(s, rand(s) < 0.5 ? 1000 : -1000), fx.stress(s, -8)) },
+      { label: 'Gamble through the holiday.', hint: () => '50%: +1,000; 50%: −1,000; stress −8 either way', effect: (s) => fx.join(fx.money(s, rand(s) < 0.5 ? 1000 : -1000), fx.stress(s, -8)) },
       { label: 'Retire to your study, away from the noise.', hint: () => 'Learning +1; stress −4', effect: (s) => fx.join(fx.improve(s, 'learning'), fx.stress(s, -4)) },
     ],
   },
@@ -210,7 +210,7 @@ const EV: Record<string, EventDef> = {
     text: () => 'A freedwoman has told the consul everything about the night rites of Bacchus: the oaths, the crimes said to be committed in the dark, the thousands sworn in. The Senate has decreed that the cult be hunted down across Italy. Lists are being drawn up. Your name is known to the priestess.',
     options: [
       { label: 'Denounce the cult first, and name others.', hint: () => 'Safe; your fellow initiates are ruined; pietas +5; stress +10', effect: (s) => { const r = rel(s); r.cults = r.cults.filter((x) => x !== 'bacchus'); return fx.join(pietas(s, 5), fx.stress(s, 10), fx.standing(s, 'optimates', 4), fx.popularity(s, -3)); } },
-      { label: 'Burn your tokens and keep silent.', hint: (s) => `${pct(0.55 + stat(player(s), 'intrigue') * 0.02)}: no one names you; otherwise dignitas −30 and a heavy fine`, effect: (s) => { const r = rel(s); r.cults = r.cults.filter((x) => x !== 'bacchus'); if (rand(s) < 0.55 + stat(player(s), 'intrigue') * 0.02) return 'No one names you.'; return fx.join(fx.dignitas(s, -30), fx.money(s, -Math.round(Math.max(2000, s.player.money * 0.2))), 'Named before the consul'); } },
+      { label: 'Burn your tokens and keep silent.', hint: (s) => `${pct(0.55 + stat(player(s), 'intrigue') * 0.02)}: no one names you; otherwise dignitas −30 and a heavy fine (−${Math.round(Math.max(2000, s.player.money * 0.2)).toLocaleString()} denarii)`, effect: (s) => { const r = rel(s); r.cults = r.cults.filter((x) => x !== 'bacchus'); if (rand(s) < 0.55 + stat(player(s), 'intrigue') * 0.02) return 'No one names you.'; return fx.join(fx.dignitas(s, -30), fx.money(s, -Math.round(Math.max(2000, s.player.money * 0.2))), 'Named before the consul'); } },
     ],
   },
   isis_banned: {
@@ -244,7 +244,7 @@ const EV: Record<string, EventDef> = {
     text: (_s, c) => `In ${PROVINCES[String(c.province)].name}, an anonymous pamphlet has been nailed up naming dozens of people as Christians: tradesmen, slaves, two of the town council, and a widow of good family. The temple priests say the sacrifices go unbought and the gods are neglected. The law is unclear. Those who admit it and persist are, in principle, to be executed for their obstinacy.`,
     options: [
       { label: 'Follow the emperor\'s line: do not hunt them; punish only those accused openly who refuse to sacrifice.', hint: () => 'Provincial stability; pietas +2; some executions', effect: (s) => fx.join(pietas(s, 2), fx.dignitas(s, 2), 'A few die. Most sacrifice and go home. The pamphlet is ignored.') },
-      { label: 'Make an example of them.', hint: () => 'Pietas +5 with the temples; the Christians remember you; 20%: riots in the city', effect: (s) => { s.flags.persecutor = 1; const parts = [pietas(s, 5)]; if (rand(s) < 0.2 && s.player.command) { s.player.command.loyalty = clamp(s.player.command.loyalty - 5, 0, 100); parts.push('Riots: loyalty −5'); } return fx.join(...parts, 'The arena has its victims.'); } },
+      { label: 'Make an example of them.', hint: () => 'Pietas +5 with the temples; the Christians remember you; 20%: riots in the city (your legions\' loyalty −5, if you hold a command)', effect: (s) => { s.flags.persecutor = 1; const parts = [pietas(s, 5)]; if (rand(s) < 0.2 && s.player.command) { s.player.command.loyalty = clamp(s.player.command.loyalty - 5, 0, 100); parts.push('Riots: loyalty −5'); } return fx.join(...parts, 'The arena has its victims.'); } },
       { label: 'Throw out anonymous accusations: they have no place in our age.', hint: () => 'Pietas −2; a reputation for justice (dignitas +4)', effect: (s) => fx.join(pietas(s, -2), fx.dignitas(s, 4)) },
     ],
   },

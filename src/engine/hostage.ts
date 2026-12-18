@@ -105,7 +105,7 @@ const EV: Record<string, EventDef> = {
     text: (_s, c) => `${String(c.name)}, the hostage you brought home, went back to his people last spring. This winter he led them over the frontier. He knows how a legion marches, because he learned it in Rome; two cohorts were caught in a forest and none came back. In the Forum they ask who raised him.`,
     options: [
       { label: 'Say nothing, and let it pass.', hint: () => 'Dignitas −8; popularity −4', effect: (s, c) => { log(s, `${String(c.name)}, raised in your house, has turned on Rome.`, 'bad'); return fx.join('Your name is spoken alongside his for a season', fx.dignitas(s, -8), fx.popularity(s, -4)); } },
-      { label: 'Denounce him in the Senate as a traitor to the house that raised him.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 9))}: dignitas −2 only. If it fails: dignitas −10`,
+      { label: 'Denounce him in the Senate as a traitor to the house that raised him.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 9))}: the shame is his, not yours (dignitas −2 only). If it fails: dignitas −10`,
         effect: (s) => (chance(s, fx.checkChance(s, 'oratory', 9)) ? fx.join('Your fury wins the House: the shame is his, not yours', fx.dignitas(s, -2)) : fx.join('The fathers hear a man excusing himself', fx.dignitas(s, -10))) },
     ],
   },

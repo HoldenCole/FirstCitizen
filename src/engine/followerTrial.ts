@@ -67,9 +67,9 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => !!F(s, c)?.alive && !F(s, c).exiled,
     text: (s, c) => `The benches are full. ${shortName(A(s, c))} has witnesses from the province and the accounts of a tax-farmer. Your other followers sit behind the accused in grey. It is your turn to speak.`,
     options: [
-      { label: 'Answer the evidence point by point.', hint: (s) => `Oratory check with your following on the benches: ${pct(speechOdds(s))} acquittal (dignitas +2, he +25, your other followers +5); otherwise exile for him (he leaves your following, dignitas −2)`,
+      { label: 'Answer the evidence point by point.', hint: (s) => `Oratory check with your following on the benches: ${pct(speechOdds(s))} acquittal (dignitas +2, he +25, your other followers +5, the accuser −10); otherwise exile for him (he leaves your following, dignitas −2)`,
         effect: (s, c) => (chance(s, speechOdds(s)) ? acquitted(s, c, 'You take the tax-farmer\'s accounts apart line by line.') : convicted(s, c, 'The accounts are too good.')) },
-      { label: 'Ignore the charge: speak of his family, his service and your own name.', hint: (s) => `Your dignitas decides it: ${pct(characterOdds(s))} acquittal (as above); otherwise exile for him (as above)`,
+      { label: 'Ignore the charge: speak of his family, his service and your own name.', hint: (s) => `Your dignitas decides it: ${pct(characterOdds(s))} acquittal (dignitas +2, he +25, your other followers +5, the accuser −10); otherwise exile for him (he leaves your following, dignitas −2)`,
         effect: (s, c) => (chance(s, characterOdds(s)) ? acquitted(s, c, 'You end in tears with his small son held up to the jurors.') : convicted(s, c, 'The jurors have heard great men weep before.')) },
     ],
   },

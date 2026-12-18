@@ -2,7 +2,8 @@
 // Cicero's brother Quintus holding a winter camp), and a general then had to decide whose glory a victory was, and
 // whose fault a defeat. Credit him and his house loves you; claim it and he remembers. Cashier a failure, cover for
 // him, or let him earn it back on the flank of the next battle.
-import { addBond, bonded, breach } from './bonds';
+import { addBond, bonded, breach, BREACH } from './bonds';
+import { DECORATIONS } from '../data/histwars';
 import { killPerson } from './family';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
@@ -39,7 +40,7 @@ const EV: Record<string, EventDef> = {
     id: 'legate_trapped', image: '⚔️', title: (s, c) => `${shortName(leg(s, c))} Is Cut Off`, valid,
     text: (s, c) => `Smoke on the ridge. Your legate ${shortName(leg(s, c))}${kinOf(s, leg(s, c)) ? ', your own kinsman,' : ''} went forward against ${String(c.target)} with two cohorts, and the enemy has closed behind him. A wounded trumpeter says they are holding in a ring of shields, and will not hold till dark.${bonded(s, leg(s, c).id) ? ' He is under your protection: you gave your word.' : ''}`,
     options: [
-      { label: 'Lead the rescue yourself.', hint: (s) => `Martial check ${pct(rescueOdds(s))}: he is saved (his opinion +25, his house +15, dignitas +5, legions' loyalty +5, the civic crown; he owes you his life (beneficium)). If it goes wrong you are wounded (health −15), and he is saved all the same`,
+      { label: 'Lead the rescue yourself.', hint: (s) => `Martial check ${pct(rescueOdds(s))}: you bring him out unhurt (dignitas +5, and the civic crown: dignitas +${(s.player.decorations ?? []).includes('civica') ? Math.round(DECORATIONS.civica.dignitas / 3) : DECORATIONS.civica.dignitas}); if it goes wrong you are wounded (health −15), and he is saved all the same. Either way his opinion +25, his house +15, legions' loyalty +5, and he owes you his life (beneficium)`,
         effect: (s, c) => {
           const l = leg(s, c);
           addOpinion(l, 25, 'You rode to his rescue yourself'); addRelation(s, l.familyId, 15); addBond(s, 'beneficium', l.id, 'you rode into the ring of shields for him');
@@ -48,7 +49,7 @@ const EV: Record<string, EventDef> = {
         } },
       { label: 'Send the reserve cohorts.', hint: () => 'Certain: he is saved, at a cost in men (legions\' loyalty −3); his opinion +10',
         effect: (s, c) => { addOpinion(leg(s, c), 10, 'You sent the reserve to save him'); return fx.join(`The reserve fights its way through and brings ${shortName(leg(s, c))} out`, loyalty(s, -3)); } },
-      { label: 'Hold the line. You will not risk the army for two cohorts.', hint: (s, c) => `The legions' loyalty +2. 50% he dies with his men; otherwise he fights his way out and hates you (opinion −40)${bonded(s, String(c.lid)) ? '. He is under your protection: this breaks faith' : ''}${kinOf(s, leg(s, c)) ? '. He is your kinsman' : ''}`,
+      { label: 'Hold the line. You will not risk the army for two cohorts.', hint: (s, c) => `The legions' loyalty +2. 50% he dies with his men; otherwise he fights his way out and hates you (opinion −40)${bonded(s, String(c.lid)) ? `. He is under your protection: this breaks faith (his opinion −${Math.abs(BREACH.opinion)}, his house −${Math.abs(BREACH.house)}, dignitas −${Math.abs(BREACH.dignitas)}, your other friends −${Math.abs(BREACH.others)})` : ''}${kinOf(s, leg(s, c)) ? '. He is your kinsman: stress +10 if he dies' : ''}`,
         effect: (s, c) => {
           const l = leg(s, c);
           const br = breach(s, l.id, 'you left him to die');

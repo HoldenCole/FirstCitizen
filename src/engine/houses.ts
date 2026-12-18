@@ -162,7 +162,7 @@ const HOUSE_EVENTS: Record<string, EventDef> = {
     text: (s, c) => `${headName(s, c)} has sworn, before witnesses, to ruin you. Whatever began it, it is now a blood feud between your houses. The ${famName(s, c)} will use every weapon Rome allows — courts, elections, slander — and a few it does not.\n\nThey will scheme against you until the feud is reconciled or one house is broken.`,
     options: [
       { label: 'Let them come.', hint: () => 'Stress +5; dignitas +2', effect: (s) => fx.join(fx.stress(s, 5), fx.dignitas(s, 2)) },
-      { label: 'Send an olive branch at once.', hint: (s) => `Reconciliation: ${pct(reconcileChance(s))}`, effect: (s, c) => {
+      { label: 'Send an olive branch at once.', hint: (s) => `Reconciliation: ${pct(reconcileChance(s))}: the feud ends before it begins; otherwise your messenger comes back shaved (dignitas −3, their house −5)`, effect: (s, c) => {
         if (rand(s) < reconcileChance(s)) {
           makePeace(s, String(c.fam));
           return `To everyone's surprise, ${headName(s, c)} accepts. The feud is ended before it began.`;
@@ -176,7 +176,7 @@ const HOUSE_EVENTS: Record<string, EventDef> = {
     id: 'feud_candidate', image: '🗳', valid: (s, c) => alive(s, c) && !!s.player.candidacy, title: (s, c) => `The ${famName(s, c)} Back Your Opponent`,
     text: (s, c) => `The ${famName(s, c)} have opened their purses for the man running against you. Their clients are telling every tribe that you are a bankrupt, a coward and worse.`,
     options: [
-      { label: 'Out-canvass them: more handshakes, more promises.', hint: (s) => `${STAT_NAMES.oratory} check: ${pct(fx.checkChance(s, 'oratory', 10))}`, effect: (s) => {
+      { label: 'Out-canvass them: more handshakes, more promises.', hint: (s) => `${STAT_NAMES.oratory} check: ${pct(fx.checkChance(s, 'oratory', 10))}: campaign +2, stress +5; otherwise election score −6 this year, stress +6`, effect: (s) => {
         if (fx.roll(s, fx.checkChance(s, 'oratory', 10))) { s.player.candidacy!.effort += 2; return `You answer every slander in person. Campaign +2. ${fx.stress(s, 5)}`; }
         s.flags.rivalOpposed = s.year;
         return `Their money talks louder. Your election score suffers (−6). ${fx.stress(s, 6)}`;
@@ -189,7 +189,7 @@ const HOUSE_EVENTS: Record<string, EventDef> = {
     id: 'feud_bill', image: '📜', valid: (s, c) => alive(s, c) && s.senate.motion?.proposerId === s.playerId, title: (s, c) => `The ${famName(s, c)} Oppose Your Bill`,
     text: (s, c) => `${headName(s, c)} is going from house to house the night before the debate, telling senators your bill is a trick. Some of them believe him.`,
     options: [
-      { label: 'Answer him in the Curia tomorrow.', hint: (s) => `${STAT_NAMES.oratory} check: ${pct(fx.checkChance(s, 'oratory', 10))}`, effect: (s) => {
+      { label: 'Answer him in the Curia tomorrow.', hint: (s) => `${STAT_NAMES.oratory} check: ${pct(fx.checkChance(s, 'oratory', 10))}: Moderate support for your bill +4%; otherwise Moderates −7% and Optimates −4%`, effect: (s) => {
         const m = s.senate.motion!;
         if (fx.roll(s, fx.checkChance(s, 'oratory', 10))) { m.support.moderates = clamp(m.support.moderates + 0.04, 0, 1); return 'You turn his whispers against him. The Moderates warm to your bill.'; }
         m.support.moderates = clamp(m.support.moderates - 0.07, 0, 1); m.support.optimates = clamp(m.support.optimates - 0.04, 0, 1);
@@ -210,20 +210,20 @@ const HOUSE_EVENTS: Record<string, EventDef> = {
     id: 'feud_informer', image: '👁', valid: alive, title: (s, c) => `A Spy of the ${famName(s, c)}`,
     text: (s, c) => `Your steward has caught a household slave copying your letters. Under questioning he admits the ${famName(s, c)} paid him.`,
     options: [
-      { label: 'Feed him false letters and send him back.', hint: (s) => `${STAT_NAMES.intrigue} check: ${pct(fx.checkChance(s, 'intrigue', 10))}`, effect: (s, c) => {
+      { label: 'Feed him false letters and send him back.', hint: (s) => `${STAT_NAMES.intrigue} check: ${pct(fx.checkChance(s, 'intrigue', 10))}: evidence for a prosecution of their head, influence +4; otherwise he runs with your secrets (bribery and extortion exposure +10 each)`, effect: (s, c) => {
         if (fx.roll(s, fx.checkChance(s, 'intrigue', 10))) { s.sflags.dirtOn = String(c.fam); return `They swallow every word. And his report back tells you a great deal about THEM: you have evidence for a prosecution. ${fx.influence(s, 4)}`; }
         s.player.bribeRisk += 10; s.player.repetundaeRisk += 10;
         return 'He sees through it, and runs. Your enemies now know your secrets (prosecution risk up).';
       } },
-      { label: 'Sell him in Delos and say nothing.', hint: () => 'Bribery prosecution risk +5', effect: (s) => { s.player.bribeRisk += 5; return 'He is gone. But how much did he already tell them? (prosecution risk up)'; } },
+      { label: 'Sell him in Delos and say nothing.', hint: () => 'Bribery exposure +5', effect: (s) => { s.player.bribeRisk += 5; return 'He is gone. But how much did he already tell them? (prosecution risk up)'; } },
     ],
   },
   feud_dinner: {
     id: 'feud_dinner', image: '🍷', valid: alive, title: (s, c) => `Mockery at the Table of the ${famName(s, c)}`,
     text: (s, c) => `At a great dinner, ${headName(s, c)} performs an imitation of your walk, your voice and your speeches. The guests laugh until they weep. By morning the whole city has heard.`,
     options: [
-      { label: 'Laugh it off publicly.', hint: (s) => `${STAT_NAMES.oratory} check: ${pct(fx.checkChance(s, 'oratory', 8))}`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 8)) ? `Your good humour wins the city over. ${fx.popularity(s, 3)}` : `Your laugh sounds forced. ${fx.join(fx.dignitas(s, -4), fx.stress(s, 4))}`) },
-      { label: 'Write a scathing pamphlet in reply.', hint: (s) => `${STAT_NAMES.learning} check: ${pct(fx.checkChance(s, 'learning', 9))}`, effect: (s, c) => { addRelation(s, String(c.fam), -5); return fx.roll(s, fx.checkChance(s, 'learning', 9)) ? `The pamphlet is copied all over Rome. ${fx.join(fx.dignitas(s, 4), fx.popularity(s, 2))}` : `It is clumsy and bitter. ${fx.dignitas(s, -3)}`; } },
+      { label: 'Laugh it off publicly.', hint: (s) => `${STAT_NAMES.oratory} check: ${pct(fx.checkChance(s, 'oratory', 8))}: popularity +3; otherwise dignitas −4, stress +4`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 8)) ? `Your good humour wins the city over. ${fx.popularity(s, 3)}` : `Your laugh sounds forced. ${fx.join(fx.dignitas(s, -4), fx.stress(s, 4))}`) },
+      { label: 'Write a scathing pamphlet in reply.', hint: (s) => `Their house −5; ${STAT_NAMES.learning} check: ${pct(fx.checkChance(s, 'learning', 9))}: dignitas +4, popularity +2; otherwise dignitas −3`, effect: (s, c) => { addRelation(s, String(c.fam), -5); return fx.roll(s, fx.checkChance(s, 'learning', 9)) ? `The pamphlet is copied all over Rome. ${fx.join(fx.dignitas(s, 4), fx.popularity(s, 2))}` : `It is clumsy and bitter. ${fx.dignitas(s, -3)}`; } },
     ],
   },
   feud_rumour: {
@@ -231,7 +231,7 @@ const HOUSE_EVENTS: Record<string, EventDef> = {
     text: (s, c) => `A story is going round the baths: your wife was seen leaving a young man's house at dawn. Everyone knows where it began: with the ${famName(s, c)}.`,
     options: [
       { label: 'Stand by her, loudly and publicly.', hint: () => 'Her opinion +10; dignitas −2; stress +4', effect: (s) => { const sp = s.people[player(s).spouseId!]; addOpinion(sp, 10); return fx.join(fx.dignitas(s, -2), fx.stress(s, 4)); } },
-      { label: 'Have the rumour traced back and exposed.', hint: (s) => `${STAT_NAMES.intrigue} check: ${pct(fx.checkChance(s, 'intrigue', 9))}`, effect: (s, c) => {
+      { label: 'Have the rumour traced back and exposed.', hint: (s) => `${STAT_NAMES.intrigue} check: ${pct(fx.checkChance(s, 'intrigue', 9))}: the gossips name their patron (his dignitas −30); otherwise the story spreads (dignitas −4, stress +6)`, effect: (s, c) => {
         if (fx.roll(s, fx.checkChance(s, 'intrigue', 9))) { const h = s.people[String(c.head)]; if (h) h.dignitas = Math.max(0, h.dignitas - 30); return `The paid gossips confess, naming their patron. It is ${headName(s, c)} who looks small now.`; }
         return `The trail goes cold, and asking questions only spreads the story further. ${fx.join(fx.dignitas(s, -4), fx.stress(s, 6))}`;
       } },

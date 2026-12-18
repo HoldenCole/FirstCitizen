@@ -43,7 +43,7 @@ const CW_EVENTS: Record<string, EventDef> = {
     valid: (s) => s.era === 'civil_war',
     options: [
       { label: 'Pay him.', hint: () => '−120,000 · war +12', blocked: (s) => (s.player.money < 120_000 ? 'Not enough money' : null), effect: (s) => fx.join(fx.money(s, -120_000), 'The legion marches into your camp with its eagle.', push(s, 12)) },
-      { label: 'Promise him everything after the victory.', hint: (s) => `Intrigue check ${pct(fx.checkChance(s, 'intrigue', 8))} · war +8`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'intrigue', 8)) ? fx.join('He believes you.', push(s, 8)) : 'He wanted gold, not promises. The legion stays where it is.') },
+      { label: 'Promise him everything after the victory.', hint: (s) => `Intrigue check ${pct(fx.checkChance(s, 'intrigue', 8))}: he believes you (war +8); otherwise the legion stays where it is`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'intrigue', 8)) ? fx.join('He believes you.', push(s, 8)) : 'He wanted gold, not promises. The legion stays where it is.') },
       { label: 'Refuse: a man who betrays once will betray twice.', hint: () => 'Dignitas +3', effect: (s) => fx.dignitas(s, 3) },
     ],
   },
@@ -52,7 +52,7 @@ const CW_EVENTS: Record<string, EventDef> = {
     text: (s, c) => `Your legate ${shortName(s.people[String(c.pid)])} has been writing to the enemy. The war is going badly, and he is thinking of his own neck.`,
     valid: (s, c) => s.era === 'civil_war' && !!s.people[String(c.pid)]?.alive,
     options: [
-      { label: 'Confront him and appeal to his honour.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 8))}`, effect: (s, c) => {
+      { label: 'Confront him and appeal to his honour.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 8))}: he swears himself to you again (his opinion +20); otherwise he rides off to the enemy (war −10, his opinion −30)`, effect: (s, c) => {
         const p = s.people[String(c.pid)];
         if (fx.roll(s, fx.checkChance(s, 'oratory', 8))) { addOpinion(p, 20); return `${shortName(p)} weeps and swears himself to you again.`; }
         const cmd = s.player.command;
@@ -60,7 +60,7 @@ const CW_EVENTS: Record<string, EventDef> = {
         addOpinion(p, -30);
         return fx.join(`${shortName(p)} rides off to the enemy with his cohorts.`, push(s, -10));
       } },
-      { label: 'Have him arrested.', hint: () => 'Loyalty −5', effect: (s, c) => { const cmd = s.player.command; if (cmd) { cmd.staff = (cmd.staff ?? []).filter((x) => x !== String(c.pid)); cmd.loyalty = clamp(cmd.loyalty - 5, 0, 100); } addRelation(s, s.people[String(c.pid)].familyId, -20); return 'He goes to Rome in chains. His house will not forget.'; } },
+      { label: 'Have him arrested.', hint: () => 'Loyalty −5; his house −20', effect: (s, c) => { const cmd = s.player.command; if (cmd) { cmd.staff = (cmd.staff ?? []).filter((x) => x !== String(c.pid)); cmd.loyalty = clamp(cmd.loyalty - 5, 0, 100); } addRelation(s, s.people[String(c.pid)].familyId, -20); return 'He goes to Rome in chains. His house will not forget.'; } },
       { label: 'Let him go — and save your breath.', hint: () => 'War −6', effect: (s) => push(s, -6) },
     ],
   },
@@ -69,8 +69,8 @@ const CW_EVENTS: Record<string, EventDef> = {
     text: (_s, c) => `The council of ${c.town} has closed its gates against both armies and says it will wait to see who wins. It sits on your line of march.`,
     valid: (s) => s.era === 'civil_war',
     options: [
-      { label: 'Storm it as a warning to others.', hint: (s) => `Martial check ${pct(fx.checkChance(s, 'martial', 7))}`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'martial', 7)) ? fx.join('The town falls; others open their gates in a hurry.', fx.popularity(s, -3), push(s, 8)) : fx.join('The assault fails under the walls.', push(s, -5))) },
-      { label: 'Offer the town your protection.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 7))}`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 7)) ? fx.join('The gates open, and the town feeds your men.', fx.dignitas(s, 5), push(s, 5)) : 'They thank you politely and keep the gates shut.') },
+      { label: 'Storm it as a warning to others.', hint: (s) => `Martial check ${pct(fx.checkChance(s, 'martial', 7))}: the town falls and others open their gates (war +8, popularity −3); otherwise the assault fails (war −5)`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'martial', 7)) ? fx.join('The town falls; others open their gates in a hurry.', fx.popularity(s, -3), push(s, 8)) : fx.join('The assault fails under the walls.', push(s, -5))) },
+      { label: 'Offer the town your protection.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 7))}: the gates open and the town feeds your men (dignitas +5, war +5); otherwise they keep the gates shut`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 7)) ? fx.join('The gates open, and the town feeds your men.', fx.dignitas(s, 5), push(s, 5)) : 'They thank you politely and keep the gates shut.') },
       { label: 'March round it.', hint: () => 'Nothing', effect: () => 'You lose a few days.' },
     ],
   },

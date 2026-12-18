@@ -85,7 +85,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Speak for the grain law.', hint: () => '+6 standing with the Populares, popularity +5, −4 with the Optimates', effect: (s) => fx.join('The crowd outside the Curia cheers your name', fx.standing(s, 'populares', 6), fx.popularity(s, 5), fx.standing(s, 'optimates', -4), takeSide(s, ARC, 1, 'Spoke for Gaius Gracchus\' grain law')) },
       { label: 'Speak against it: the treasury cannot bear it.', hint: () => '+6 standing with the Optimates, popularity −4', effect: (s) => fx.join('You read the treasury\'s accounts aloud. The Senate applauds; the street does not', fx.standing(s, 'optimates', 6), fx.popularity(s, -4), takeSide(s, ARC, -1, 'Spoke against Gaius Gracchus\' grain law')) },
       { label: `Buy a share in an Asian tax company.`, blocked: (s) => (s.player.money < ASIA_STAKE ? `You need ${ASIA_STAKE.toLocaleString()} denarii.` : null),
-        hint: () => `−${ASIA_STAKE.toLocaleString()} denarii now; ${Math.round(ASIA_ODDS * 100)}% it returns ${ASIA_RETURN.toLocaleString()} within the year. The knights will count you a friend`,
+        hint: () => `−${ASIA_STAKE.toLocaleString()} denarii now; ${Math.round(ASIA_ODDS * 100)}% it returns ${ASIA_RETURN.toLocaleString()} within the year. The knights will count you a friend (+3 standing with the Moderates)`,
         effect: (s) => { s.flags.asiaStake = 1; return fx.join('Your name goes on the company\'s tablets beside the knights\'', fx.money(s, -ASIA_STAKE), fx.standing(s, 'moderates', 3)); } },
     ],
   },
@@ -95,7 +95,7 @@ const EV: Record<string, EventDef> = {
     text: (s) => `${g(s)}, tribune a second time, has gone further than his brother ever did: the full citizenship for the Latins, and the vote for the Italian allies. The Senate has found its answer in a tribune of its own. Marcus Livius Drusus promises twelve colonies of three thousand settlers each and asks nothing of the allies. He means none of it. The consul Fannius asks the people: "If you give the Latins the citizenship, do you think you will still have your place at the assembly and the games?"`,
     options: [
       { label: 'Speak for the Latins.', hint: () => '+8 standing with the Populares, −8 with the Optimates; the allies remember (discontent −3)', effect: (s) => { applyWorldDeltas(s, { alliesDiscontent: -3 }); return fx.join('The Latin envoys in the gallery stand to applaud you', fx.standing(s, 'populares', 8), fx.standing(s, 'optimates', -8), takeSide(s, ARC, 1, 'Spoke for the citizenship of the Latins, with Gaius Gracchus')); } },
-      { label: 'Back Drusus\' colonies.', hint: () => '+6 standing with the Optimates, popularity +2; Gracchus will not forget it', effect: (s) => { const gg = living(s, 'gaius_g'); if (gg) gg.opinion = Math.max(-100, gg.opinion - 20); return fx.join('Twelve colonies that will never be founded, and the crowd loves them', fx.standing(s, 'optimates', 6), fx.popularity(s, 2), takeSide(s, ARC, -1, 'Backed Livius Drusus against Gaius Gracchus')); } },
+      { label: 'Back Drusus\' colonies.', hint: () => '+6 standing with the Optimates, popularity +2; Gracchus will not forget it (his opinion −20)', effect: (s) => { const gg = living(s, 'gaius_g'); if (gg) gg.opinion = Math.max(-100, gg.opinion - 20); return fx.join('Twelve colonies that will never be founded, and the crowd loves them', fx.standing(s, 'optimates', 6), fx.popularity(s, 2), takeSide(s, ARC, -1, 'Backed Livius Drusus against Gaius Gracchus')); } },
       { label: 'Say nothing.', hint: () => 'No change', effect: () => 'The bill fails without your voice. The allies count who spoke for them.' },
     ],
   },
@@ -114,7 +114,7 @@ const EV: Record<string, EventDef> = {
     valid: inTheCity,
     text: (s) => `At dawn ${g(s)} and the old consular Fulvius Flaccus have taken the Aventine, the plebs' own hill, with their followers and the weapons Flaccus brought home from his Gallic war. Gaius has come unarmed, in his toga, and his wife clung to him in the doorway. Opimius holds the Forum with senators, knights and a company of Cretan archers. He has promised the weight of Gracchus' head in gold to whoever brings it.\n\nFlaccus has sent his young son down the hill with a herald's staff to ask for terms.`,
     options: [
-      { label: 'Go up the Aventine, to Gracchus.', hint: () => `${Math.round(AVENTINE_DEATH * 100)}% you die; if you live, you must flee Rome for some years. Your name will be honoured by the plebs`,
+      { label: 'Go up the Aventine, to Gracchus.', hint: () => `${Math.round(AVENTINE_DEATH * 100)}% you die; if you live, you must flee Rome for four years (popularity +10, +12 standing with the Populares). Your name will be honoured by the plebs`,
         effect: (s) => {
           takeSide(s, ARC, 2, 'Stood with Gaius Gracchus on the Aventine');
           if (rand(s) < AVENTINE_DEATH) { killGaius(s); playerDies(s, 'killed on the Aventine by the Cretan archers, beside Gaius Gracchus'); return ''; }
@@ -122,7 +122,7 @@ const EV: Record<string, EventDef> = {
           withdraw(s, 4);
           return fx.join('The archers clear the hill. You get down the far side and over the Tiber, and do not stop until you are at Ostia', fx.popularity(s, 10), fx.standing(s, 'populares', 12), 'You are in exile for four years');
         } },
-      { label: 'Go down to Opimius with Flaccus\' son, and plead for terms.', hint: (s) => `Oratory check: ${Math.round(fx.checkChance(s, 'oratory', ENVOY_DIFF) * 100)}% he spares the boy and the men who lay down their arms (popularity +6, dignitas +4)`,
+      { label: 'Go down to Opimius with Flaccus\' son, and plead for terms.', hint: (s) => `Oratory check: ${Math.round(fx.checkChance(s, 'oratory', ENVOY_DIFF) * 100)}% he spares the boy and the men who lay down their arms (popularity +6, dignitas +4); otherwise he kills the boy and sends in the archers (stress +8)`,
         effect: (s) => {
           killGaius(s);
           if (fx.roll(s, fx.checkChance(s, 'oratory', ENVOY_DIFF))) return fx.join('Opimius will not treat, but he lets the boy go, and spares the men you bring down the hill unarmed', fx.popularity(s, 6), fx.dignitas(s, 4), takeSide(s, ARC, 0, 'Pleaded with Opimius for terms on the Aventine'));

@@ -26,6 +26,8 @@ export const INTERLUDES: Record<string, Interlude> = {
   i_205: { year: 205 },
   i_223: { year: 223 },
   i_268: { year: 268 },
+  i_335: { year: 335 },
+  i_355: { year: 355 },
 };
 
 export const INTERLUDE_FIGURES: Record<string, Figure[]> = {
@@ -132,5 +134,18 @@ export const INTERLUDE_FIGURES: Record<string, Figure[]> = {
       bio: 'A peasant\'s son from Moesia, called "Hand on Hilt" by his soldiers.', reign: 270, dies: 275, death: 'murdered near Byzantium by officers who had been shown a forged list of men he meant to execute' },
     { key: 'probus', praenomen: 'Marcus', nomen: 'Aurelius', cognomen: 'Probus', born: 232, faction: 'moderates', stats: [9, 17, 9, 14, 9], traits: ['honest', 'veteran'],
       bio: 'A gardener\'s son from Sirmium, the best officer in the army of the Danube.', reign: 276, dies: 282, death: 'killed by his soldiers, whom he had set to draining marshes' },
+  ],
+  i_335: [
+    { key: 'constantius_ii', praenomen: 'Flavius', nomen: 'Iulius', cognomen: 'Constantius', born: 317, faction: 'moderates', stats: [9, 13, 15, 13, 10], traits: ['pious', 'deceitful'],
+      bio: 'Constantine\'s second surviving son, Caesar since he was seven: careful, suspicious, chaste, devout, and inclined to the bishops who say the Son is not equal to the Father.', reign: 337, dies: 361,
+      death: 'of a fever at Mopsucrenae in Cilicia, marching west against his cousin Julian, baptised on his deathbed', house: { patrician: false, prestige: 45, wealth: 1_500_000 } },
+  ],
+  i_355: [
+    { key: 'julian', praenomen: 'Flavius', nomen: 'Iulius', cognomen: 'Iulianus', born: 331, faction: 'optimates', stats: [15, 13, 10, 13, 18], traits: ['scholarly', 'pious', 'brave'],
+      bio: 'Constantine\'s nephew, spared as a boy of six when the soldiers killed his father and uncles. A student at Athens who reads Homer and Plato and, it is whispered, sacrifices to the old gods in secret. His cousin has just made him Caesar and sent him to Gaul.', reign: 361, dies: 363,
+      death: 'of a spear wound in a skirmish on the retreat from Ctesiphon; the Christians say he died crying "You have won, Galilean"', house: { patrician: false, prestige: 45, wealth: 1_000_000 } },
+    { key: 'valentinian', praenomen: 'Flavius', nomen: 'Valentinianus', born: 321, faction: 'moderates', stats: [7, 15, 9, 13, 6], traits: ['wrathful', 'brave', 'veteran'],
+      bio: 'A Pannonian officer, a rope-maker\'s son, and a Christian who will not hide it; he has been cashiered once already for his temper.', reign: 364, dies: 375,
+      death: 'of a burst blood vessel at Brigetio, shouting at envoys of the Quadi', house: { patrician: false, prestige: 10, wealth: 200_000 } },
   ],
 };

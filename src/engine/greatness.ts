@@ -129,7 +129,7 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Obey. Hand over the army a year early.', hint: () => 'Command ends a year early. Optimates +8, dignitas +4 for your restraint',
         effect: (s) => { if (s.player.command) s.player.command.untilYear = Math.max(s.year, s.player.command.untilYear - 1); return fx.join('You will obey the Senate, as a Roman should. They are surprised.', fx.standing(s, 'optimates', 8), fx.dignitas(s, 4)); } },
-      { label: 'Buy a tribune’s veto.', hint: (s) => `Costs 25,000 denarii. Veto holds: ${pct(vetoOdds(s))}. If it fails, you lose a year of command and Optimates −6`, blocked: (s) => (s.player.money < 25_000 ? 'You need 25,000 denarii.' : null),
+      { label: 'Buy a tribune’s veto.', hint: (s) => `Costs 25,000 denarii. Veto holds: ${pct(vetoOdds(s))} (influence +3). If it fails, you lose a year of command and Optimates −6`, blocked: (s) => (s.player.money < 25_000 ? 'You need 25,000 denarii.' : null),
         effect: (s) => {
           const out = fx.money(s, -25_000);
           if (chance(s, vetoOdds(s))) return fx.join('Your tribune interposes his veto. The decree dies.', out, fx.influence(s, 3));

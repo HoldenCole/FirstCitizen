@@ -28,9 +28,9 @@ const EV: Record<string, EventDef> = {
     id: 'trib_levy', image: '📜', title: () => 'The Levy',
     text: () => 'On the Capitol the tribunes sit by tribes to choose the year\'s recruits. A rich man\'s steward takes you aside: his master\'s son is "sickly", and would be so grateful to be passed over. Behind him a line of farmers\' sons waits in the sun.',
     options: [
-      { label: 'Choose fairly, rich and poor alike.', hint: () => 'Dignitas +4; the rich man will not forget', effect: (s) => fx.join('The rich man\'s son serves like everyone else, and the farmers notice.', fx.dignitas(s, 4), fx.popularity(s, 2)) },
+      { label: 'Choose fairly, rich and poor alike.', hint: () => 'Dignitas +4, popularity +2; the rich man will not forget', effect: (s) => fx.join('The rich man\'s son serves like everyone else, and the farmers notice.', fx.dignitas(s, 4), fx.popularity(s, 2)) },
       { label: 'Take the gift, and pass the boy over.', hint: () => '+3,000 denarii; bribery exposure +5', effect: (s) => { s.player.bribeRisk += 5; return fx.join('A farmer\'s son goes in his place.', fx.money(s, 3_000), '(bribery exposure +5)'); } },
-      { label: 'Pick the strongest, and nothing else.', hint: (s) => `Martial check ${pct(fx.checkChance(s, 'martial', 6))}: a good legion is remembered`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'martial', 6)) ? fx.join('Your recruits are the best of the year; the consul asks who chose them.', fx.dignitas(s, 6), fx.improve(s, 'martial')) : 'You choose by the look of them, which is not the same thing.') },
+      { label: 'Pick the strongest, and nothing else.', hint: (s) => `Martial check ${pct(fx.checkChance(s, 'martial', 6))}: a good legion is remembered (dignitas +6, martial +1); otherwise nothing comes of it`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'martial', 6)) ? fx.join('Your recruits are the best of the year; the consul asks who chose them.', fx.dignitas(s, 6), fx.improve(s, 'martial')) : 'You choose by the look of them, which is not the same thing.') },
     ],
   },
   trib_watch: {
@@ -46,7 +46,7 @@ const EV: Record<string, EventDef> = {
     id: 'trib_road', image: '🛤', title: () => 'The Road',
     text: () => 'With no enemy to fight, the legion is put to building a road through the hills: ditches, gravel, paving stones, and milestones every thousand paces. The legate leaves the work to you.',
     options: [
-      { label: 'Drive them hard and finish it this season.', hint: (s) => `Stewardship check ${pct(fx.checkChance(s, 'stewardship', 7))}: a road with your name on the milestones`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'stewardship', 7)) ? fx.join('The road is done by the autumn. The milestones carry your name.', fx.dignitas(s, 5), fx.improve(s, 'stewardship')) : fx.join('Half the men are down with fever and the road is half done.', fx.stress(s, 4))) },
+      { label: 'Drive them hard and finish it this season.', hint: (s) => `Stewardship check ${pct(fx.checkChance(s, 'stewardship', 7))}: a road with your name on the milestones (dignitas +5, stewardship +1); otherwise fever and half a road (stress +4)`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'stewardship', 7)) ? fx.join('The road is done by the autumn. The milestones carry your name.', fx.dignitas(s, 5), fx.improve(s, 'stewardship')) : fx.join('Half the men are down with fever and the road is half done.', fx.stress(s, 4))) },
       { label: 'Work them steadily, and keep them fit.', hint: () => 'Safe: dignitas +2; Martial +1', effect: (s) => fx.join('A good road, built without killing anyone. The men like you for it.', fx.dignitas(s, 2), fx.improve(s, 'martial')) },
     ],
   },
@@ -54,7 +54,7 @@ const EV: Record<string, EventDef> = {
     id: 'trib_quarrel', image: '⚖', title: () => 'A Quarrel in the Camp',
     text: () => 'Two centurions of your legion have drawn swords over a dead man\'s pay and a woman in the camp town. Each has half the cohort behind him. The legate is away; it falls to you.',
     options: [
-      { label: 'Hear both, and judge.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 7))}: both accept your judgement`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 7)) ? fx.join('Both centurions accept your judgement, sullenly. The cohort is one again.', fx.dignitas(s, 4), fx.improve(s, 'oratory')) : fx.join('Neither accepts it. The feud goes on and the legate hears of it.', fx.dignitas(s, -2))) },
+      { label: 'Hear both, and judge.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 7))}: both accept your judgement (dignitas +4, oratory +1); otherwise the feud goes on and the legate hears of it (dignitas −2)`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 7)) ? fx.join('Both centurions accept your judgement, sullenly. The cohort is one again.', fx.dignitas(s, 4), fx.improve(s, 'oratory')) : fx.join('Neither accepts it. The feud goes on and the legate hears of it.', fx.dignitas(s, -2))) },
       { label: 'Break them both to the ranks.', hint: () => 'Order, and two enemies: dignitas +2, stress +3', effect: (s) => fx.join('Two vine-staves are broken over your knee. The camp is quiet, and watchful.', fx.dignitas(s, 2), fx.stress(s, 3)) },
       { label: 'Leave it to the legate.', hint: () => 'No risk, no credit', effect: () => 'The legate settles it when he returns, and asks why you did not.' },
     ],

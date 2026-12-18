@@ -15,7 +15,7 @@ const lawText = (s: GameState) => (s.year >= 9 ? 'the Papian law gives you half 
 
 export function bonaLibertorumMonthly(s: GameState): void {
   if (s.gameOver || s.pending.length || player(s).exiled) return;
-  const old = household(s).filter((x) => x.freed && s.stats.monthsPlayed - x.since >= 180 && x.id !== s.sflags.foster);
+  const old = household(s).filter((x) => x.freed && s.stats.monthsPlayed - x.since >= 180 && !x.id.startsWith('foster_'));
   if (!old.length || !chance(s, 0.01)) return;
   const x = pick(s, old);
   s.pending.push({ eventId: 'freedman_estate', ctx: { id: x.id, name: x.name, estate: estateOf(x), sons: randInt(s, 0, 3) } });

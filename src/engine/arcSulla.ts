@@ -60,7 +60,7 @@ const EV: Record<string, EventDef> = {
     text: (s) => `King Mithridates has killed eighty thousand Romans and Italians in a single day in Asia, and the Senate has given the war to the consul ${sulla(s)}. Now the tribune Publius Sulpicius, with a bodyguard of six hundred young knights he calls his anti-senate, proposes to take it from him and give it to ${marius(s)}: seventy years old, six times consul, and desperate for one more war.\n\nThe Forum is full of Sulpicius' men, and some of them have swords under their cloaks.`,
     options: [
       { label: 'Vote for the law.', hint: () => '+6 standing with the Populares, −6 with the Optimates', effect: (s) => fx.join(`The tribes give the command to ${marius(s)}. ${sulla(s)} is not in Rome to hear it; he is with his legions at Nola`, fx.standing(s, 'populares', 6), fx.standing(s, 'optimates', -6), takeSide(s, ARC, 2, 'Voted to give Sulla\'s command to Marius')) },
-      { label: 'Speak against it.', hint: () => '+6 standing with the Optimates, −6 with the Populares; Sulpicius\' men will know your face', effect: (s) => fx.join('You get three sentences out before the shouting drowns you', fx.standing(s, 'optimates', 6), fx.standing(s, 'populares', -6), fx.stress(s, 4), takeSide(s, ARC, -2, 'Spoke against the law of Sulpicius')) },
+      { label: 'Speak against it.', hint: () => '+6 standing with the Optimates, −6 with the Populares, stress +4; Sulpicius\' men will know your face', effect: (s) => fx.join('You get three sentences out before the shouting drowns you', fx.standing(s, 'optimates', 6), fx.standing(s, 'populares', -6), fx.stress(s, 4), takeSide(s, ARC, -2, 'Spoke against the law of Sulpicius')) },
       { label: 'Keep away from the Forum.', hint: () => 'No change', effect: () => 'You hear the result from your doorkeeper.' },
     ],
   },
@@ -69,7 +69,7 @@ const EV: Record<string, EventDef> = {
     valid: inTheCity,
     text: (s) => `${sulla(s)} has done what no Roman has ever done: he has marched a Roman army on Rome. All his officers but one resigned rather than follow him; his soldiers did not. They are coming in by the Esquiline Gate. The people on the roofs are throwing tiles at them, and ${sulla(s)} has called for fire arrows.\n\n${marius(s)} is offering freedom to any slave who will fight for him.`,
     options: [
-      { label: 'Fight at the Esquiline with Marius\' men.', hint: () => `${pct(WALL_DEATH)} you are killed; ${pct(WALL_WOUND)} you are wounded (health −20). +10 standing with the Populares, −12 with the Optimates`, effect: (s) => {
+      { label: 'Fight at the Esquiline with Marius\' men.', hint: () => `${pct(WALL_DEATH)} you are killed; ${pct(WALL_WOUND)} you are wounded (health −20). +10 standing with the Populares, −12 with the Optimates, stress +10`, effect: (s) => {
         takeSide(s, ARC, 2, 'Fought Sulla\'s legions at the Esquiline Gate');
         const r = rand(s);
         if (r < WALL_DEATH) { playerDies(s, 'killed fighting Sulla\'s legions at the Esquiline Gate'); return ''; }
@@ -84,7 +84,7 @@ const EV: Record<string, EventDef> = {
     valid: inTheCity,
     text: (s) => `${marius(s)} is back from Africa, and Cinna is master of Rome while ${sulla(s)} fights in Greece. Marius walks the streets with a guard of freed slaves, the Bardyaei. When a man greets him and Marius does not answer, they cut the man down where he stands. ${tally(s) > 0 ? 'He greets you, by name.' : 'He has not yet looked your way.'}\n\nA neighbour of yours, a friend of Sulla's, is hammering on your back door.`,
     options: [
-      { label: 'Hide your neighbour.', hint: () => `${pct(SHELTER_FOUND)} the Bardyaei find him (dignitas −6, −8 with the Populares); otherwise his house owes you a debt (dignitas +4)`, effect: (s) => (rand(s) < SHELTER_FOUND
+      { label: 'Hide your neighbour.', hint: () => `${pct(SHELTER_FOUND)} the Bardyaei find him (dignitas −6, −8 with the Populares, stress +10); otherwise his house owes you a debt (dignitas +4)`, effect: (s) => (rand(s) < SHELTER_FOUND
         ? fx.join('They search the house and drag him out of the bath-furnace. You are lucky they leave you alive', fx.dignitas(s, -6), fx.standing(s, 'populares', -8), fx.stress(s, 10), takeSide(s, ARC, -1, 'Hid a friend of Sulla\'s from Marius\' guard, and was found out'))
         : fx.join('He hides under your bath-furnace for five days and gets out of Rome in a cart of manure. He will not forget it', fx.dignitas(s, 4), takeSide(s, ARC, -1, 'Hid a friend of Sulla\'s from Marius\' guard'))) },
       { label: 'Walk in Marius\' train.', hint: () => '+8 standing with the Populares, −8 with the Optimates, popularity −4, stress +6', effect: (s) => fx.join('You walk behind the old man for a morning. You see what his guards do to a man who greets him and is not greeted back', fx.standing(s, 'populares', 8), fx.standing(s, 'optimates', -8), fx.popularity(s, -4), fx.stress(s, 6), takeSide(s, ARC, 1, 'Walked in Marius\' train in the days of terror')) },
@@ -97,7 +97,7 @@ const EV: Record<string, EventDef> = {
     text: (s) => `${marius(s)} is back from Africa, and Cinna is master of Rome while ${sulla(s)} fights in Greece. Marius walks the streets with a guard of freed slaves; a man he does not greet is cut down where he stands. The heads of consulars are nailed to the Rostra.\n\nEveryone knows which side you took last year.`,
     options: [
       { label: 'Get out of Rome and join Sulla in Greece.', hint: () => 'Four years away; +10 standing with the Optimates; martial practice in his camp', effect: (s) => { withdraw(s, 4); return fx.join(`You reach ${sulla(s)}'s camp before Athens in the spring`, fx.standing(s, 'optimates', 10), fx.improve(s, 'martial'), takeSide(s, ARC, -1, 'Fled to Sulla\'s camp in Greece')); } },
-      { label: 'Hide with a client.', hint: () => `${pct(HIDE_FOUND)} they find you and kill you`, effect: (s) => {
+      { label: 'Hide with a client.', hint: () => `${pct(HIDE_FOUND)} they find you and kill you; otherwise a month in a fuller's vats (stress +12)`, effect: (s) => {
         if (rand(s) < HIDE_FOUND) { playerDies(s, 'found in hiding by Marius\' guard and killed'); return ''; }
         return fx.join('A fuller hides you in his vats for a month, until Marius dies, raving, in his seventh consulship', fx.stress(s, 12), takeSide(s, ARC, 0, 'Hid from Marius\' guard until the old man died'));
       } },
@@ -111,7 +111,7 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Buy an estate of the proscribed.', hint: () => `−${ESTATE_COST.toLocaleString()} denarii now, +${ESTATE_RESALE.toLocaleString()} when you sell it on; popularity −6`, blocked: (s) => (s.player.money < ESTATE_COST ? `You need ${ESTATE_COST.toLocaleString()} denarii.` : null), effect: (s) => fx.join('A dead man\'s vineyards, at a fifth of their worth', fx.money(s, ESTATE_RESALE - ESTATE_COST), fx.popularity(s, -6), takeSide(s, ARC, -1, 'Bought the goods of the proscribed')) },
       { label: 'Put your enemy\'s name on the list.', labelFn: (s) => { const h = hatedHead(s); return h ? `Put ${shortName(h)}'s name on the list.` : 'Put your enemy\'s name on the list.'; },
-        hint: () => `He dies; +${BOUNTY.toLocaleString()} denarii; popularity −8; his house becomes your mortal enemy`,
+        hint: () => `He dies; +${BOUNTY.toLocaleString()} denarii; popularity −8, stress +8; his house becomes your mortal enemy (relation −100)`,
         blocked: (s) => (hatedHead(s) ? null : 'No house hates yours enough for this.'),
         effect: (s) => {
           const h = hatedHead(s)!;

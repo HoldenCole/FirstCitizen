@@ -172,7 +172,7 @@ const EV: Record<string, EventDef> = {
         return fx.join('The mother weeps in the Forum. The whole street of the Subura cheers you home', fx.popularity(s, 5), fx.clients(s, 3), fam ? `The senator was one of the ${gentes(fam.nomen)}: relation −15` : '');
       } },
       { label: 'Find for the senator.', hint: () => '+5 standing with the Optimates; popularity −3', effect: (s) => fx.join('The evidence is thin, and the law is the law. The senator sends you a fine cup', fx.standing(s, 'optimates', 5), fx.popularity(s, -3)) },
-      { label: 'Ask for proof from Campania.', hint: (s) => `Learning check, ${pct(fx.checkChance(s, 'learning', 9))}: dignitas +5 either way it falls; failure: stress +5`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'learning', 9))
+      { label: 'Ask for proof from Campania.', hint: (s) => `Learning check, ${pct(fx.checkChance(s, 'learning', 9))}: the records settle it and both sides accept your ruling (dignitas +5); otherwise the records are lost and you must decide on nothing (stress +5)`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'learning', 9))
         ? fx.join('A census record from Capua settles it beyond argument. Both sides accept your ruling', fx.dignitas(s, 5))
         : fx.join('The records burned in the war. You must decide on nothing', fx.stress(s, 5))) },
     ],

@@ -46,13 +46,13 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => `A tribune of the plebs, a young man in the pay of the bill's enemies, steps forward as your ${LAWS[String(c.law)]?.name ?? 'bill'} is read and speaks one word: "Veto." By law and custom, no vote may now be taken.${canDepose(s) ? '\n\nYou are a tribune yourself. The tribes could vote him out of office, here and now. It has never been done.' : ''}`,
     options: [
       { label: 'Let the bill lapse.', hint: () => 'Dignitas −2', effect: (s) => { lapse(s); return fx.join('You roll up the bill. Another year, perhaps', fx.dignitas(s, -2)); } },
-      { label: 'Lean on him.', hint: (s) => `Influence −${LEAN_INFLUENCE}; ${pct(leanChance(s))} he withdraws his veto`, blocked: (s) => (s.player.influence < LEAN_INFLUENCE ? `Needs ${LEAN_INFLUENCE} influence.` : null), effect: (s) => {
+      { label: 'Lean on him.', hint: (s) => `Influence −${LEAN_INFLUENCE}; ${pct(leanChance(s))} he withdraws his veto; otherwise the bill lapses`, blocked: (s) => (s.player.influence < LEAN_INFLUENCE ? `Needs ${LEAN_INFLUENCE} influence.` : null), effect: (s) => {
         s.player.influence -= LEAN_INFLUENCE;
         if (rand(s) < leanChance(s)) return fx.join('A word with his father, a word with his creditors. He discovers he was mistaken', `Influence −${LEAN_INFLUENCE}`);
         lapse(s);
         return fx.join('He has stronger friends than you. The bill lapses', `Influence −${LEAN_INFLUENCE}`);
       } },
-      { label: 'Buy him.', hint: () => `−${BUY_COST.toLocaleString()} denarii; 60% he withdraws; bribery exposure +10`, blocked: (s) => (s.player.money < BUY_COST ? `Needs ${BUY_COST.toLocaleString()} denarii.` : null), effect: (s) => {
+      { label: 'Buy him.', hint: () => `−${BUY_COST.toLocaleString()} denarii; 60% he withdraws, otherwise the bill lapses; bribery exposure +10`, blocked: (s) => (s.player.money < BUY_COST ? `Needs ${BUY_COST.toLocaleString()} denarii.` : null), effect: (s) => {
         s.player.bribeRisk += 10;
         const paid = fx.money(s, -BUY_COST);
         if (rand(s) < 0.6) return fx.join('He takes the money and remembers an urgent journey to his estates', paid, 'Bribery exposure +10');

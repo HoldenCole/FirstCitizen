@@ -192,7 +192,7 @@ const CASES: Case[] = [
     options: [
       { label: 'Lend him the cavalry. A debt is a debt.', hint: () => 'Knights (Moderates) +4; +15,000 denarii; the province hates it (regard −12, unrest +4)', effect: (s) => fx.join(fx.standing(s, 'moderates', 4), fx.money(s, 15_000), paren(repOf(s, -12), unrestOf(s, 4))) },
       { label: 'Cap the interest at 12%, as your edict says.', hint: () => 'The province is grateful (regard +8); the knights are not (Moderates −4); dignitas +3', effect: (s) => fx.join(fx.standing(s, 'moderates', -4), fx.dignitas(s, 3), paren(repOf(s, 8))) },
-      { label: 'Send it to a jury of local Romans.', hint: (s) => `Stewardship check ${pct(fx.checkChance(s, 'stewardship', 7))}`, effect: (s) => fx.roll(s, fx.checkChance(s, 'stewardship', 7)) ? fx.join('A fair verdict that both sides can live with.', fx.standing(s, 'moderates', 1), paren(repOf(s, 4))) : 'The jury is bought by the banker. Nobody thanks you.' },
+      { label: 'Send it to a jury of local Romans.', hint: (s) => `Stewardship check ${pct(fx.checkChance(s, 'stewardship', 7))}: a fair verdict (Moderates +1, province's regard +4); otherwise the banker buys the jury and nothing changes`, effect: (s) => fx.roll(s, fx.checkChance(s, 'stewardship', 7)) ? fx.join('A fair verdict that both sides can live with.', fx.standing(s, 'moderates', 1), paren(repOf(s, 4))) : 'The jury is bought by the banker. Nobody thanks you.' },
     ],
   },
   {
@@ -200,7 +200,7 @@ const CASES: Case[] = [
     text: (_s, c) => `${upper(String(c.city))} and its neighbour both claim a valley and the temple in it. Their embassies have been shouting in your antechamber for a week, and both have brought gifts.`,
     options: [
       { label: 'Find for the richer city.', hint: () => '+15,000 in gifts', effect: (s) => fx.join(fx.money(s, 15_000), paren(repOf(s, -4))) },
-      { label: 'Study the ancient treaties and judge truly.', hint: (s) => `Learning check ${pct(fx.checkChance(s, 'learning', 7))}`, effect: (s) => fx.roll(s, fx.checkChance(s, 'learning', 7)) ? fx.join('Your judgement is carved on a stone in the temple.', fx.dignitas(s, 4), paren(repOf(s, 7))) : fx.join('Your reading of the treaties satisfies no one.', paren(repOf(s, -2))) },
+      { label: 'Study the ancient treaties and judge truly.', hint: (s) => `Learning check ${pct(fx.checkChance(s, 'learning', 7))}: your judgement carved in the temple (dignitas +4, province's regard +7); otherwise it satisfies no one (province's regard −2)`, effect: (s) => fx.roll(s, fx.checkChance(s, 'learning', 7)) ? fx.join('Your judgement is carved on a stone in the temple.', fx.dignitas(s, 4), paren(repOf(s, 7))) : fx.join('Your reading of the treaties satisfies no one.', paren(repOf(s, -2))) },
       { label: 'Divide the valley between them.', hint: () => 'Province\'s regard +2', effect: (s) => fx.join('Both cities grumble, which suggests it was fair.', paren(repOf(s, 2))) },
     ],
   },
@@ -209,7 +209,7 @@ const CASES: Case[] = [
     text: (_s, c) => `A Roman trader has been beaten to death in a riot in the market of ${c.city}. The Roman community demands vengeance; the locals say he cheated half the town.`,
     options: [
       { label: 'Make an example of the town.', hint: (s) => `Romans cheer (${s.era === 'principate' ? 'Traditionalists' : 'Optimates'} +3, dignitas +3); the province seethes (regard −8, unrest +6)`, effect: (s) => fx.join(fx.standing(s, 'optimates', 3), fx.dignitas(s, 3), paren(repOf(s, -8), unrestOf(s, 6))) },
-      { label: 'Find the real killers.', hint: (s) => `Intrigue check ${pct(fx.checkChance(s, 'intrigue', 7))}`, effect: (s) => fx.roll(s, fx.checkChance(s, 'intrigue', 7)) ? fx.join('The guilty men are found and punished; the town is spared.', paren(repOf(s, 6), unrestOf(s, -3))) : fx.join('The trail goes cold, and both sides feel cheated.', paren(unrestOf(s, 3))) },
+      { label: 'Find the real killers.', hint: (s) => `Intrigue check ${pct(fx.checkChance(s, 'intrigue', 7))}: the guilty are punished and the town spared (province's regard +6, unrest −3); otherwise the trail goes cold (unrest +3)`, effect: (s) => fx.roll(s, fx.checkChance(s, 'intrigue', 7)) ? fx.join('The guilty men are found and punished; the town is spared.', paren(repOf(s, 6), unrestOf(s, -3))) : fx.join('The trail goes cold, and both sides feel cheated.', paren(unrestOf(s, 3))) },
       { label: 'Fine the town and close the matter.', hint: () => '+10,000 denarii; province\'s regard −3', effect: (s) => fx.join(fx.money(s, 10_000), paren(repOf(s, -3))) },
     ],
   },
@@ -517,7 +517,7 @@ const PROV_EVENTS: Record<string, EventDef> = {
     text: (_s, c) => `Bands of brigands are robbing travellers on the roads to ${c.city}. Merchants will not move without an escort.`,
     valid: (s) => !!cmdOf(s),
     options: [
-      { label: 'Hunt them down.', hint: (s) => `Martial check ${pct(fx.checkChance(s, 'martial', 6))}`, effect: (s) => fx.roll(s, fx.checkChance(s, 'martial', 6)) ? fx.join('The brigands are crucified along the road they robbed.', fx.dignitas(s, 4), paren(unrestOf(s, -8), repOf(s, 3))) : fx.join('They melt into the hills.', paren(unrestOf(s, 2))) },
+      { label: 'Hunt them down.', hint: (s) => `Martial check ${pct(fx.checkChance(s, 'martial', 6))}: the brigands are crucified (dignitas +4, unrest −8, province's regard +3); otherwise they melt into the hills (unrest +2)`, effect: (s) => fx.roll(s, fx.checkChance(s, 'martial', 6)) ? fx.join('The brigands are crucified along the road they robbed.', fx.dignitas(s, 4), paren(unrestOf(s, -8), repOf(s, 3))) : fx.join('They melt into the hills.', paren(unrestOf(s, 2))) },
       { label: 'Pay a local chief to police the roads.', hint: () => '−15,000', effect: (s) => fx.join(fx.money(s, -15_000), paren(unrestOf(s, -5))) },
       { label: 'Ignore it.', hint: () => 'Unrest +6; prosperity −3', effect: (s) => { const c = cmdOf(s); if (c) provState(s, c.province).prosperity -= 3; return paren(unrestOf(s, 6), 'prosperity −3'); } },
     ],
@@ -527,7 +527,7 @@ const PROV_EVENTS: Record<string, EventDef> = {
     text: (_s, c) => `The rains failed. In ${c.city} grain costs four times its price, and mothers are selling children.`,
     valid: (s) => !!cmdOf(s),
     options: [
-      { label: 'Buy grain from your own purse.', hint: () => '−30,000', blocked: (s) => (s.player.money < 30_000 ? 'Not enough money' : null), effect: (s) => fx.join(fx.money(s, -30_000), fx.dignitas(s, 4), paren(repOf(s, 10), unrestOf(s, -8))) },
+      { label: 'Buy grain from your own purse.', hint: () => '−30,000 denarii; dignitas +4, the province\'s regard +10, unrest −8', blocked: (s) => (s.player.money < 30_000 ? 'Not enough money' : null), effect: (s) => fx.join(fx.money(s, -30_000), fx.dignitas(s, 4), paren(repOf(s, 10), unrestOf(s, -8))) },
       { label: 'Requisition what is left for the legions.', hint: () => 'Your army eats; the province starves', effect: (s) => { const c = cmdOf(s)!; if (c.campaign) c.campaign.supply = clamp(c.campaign.supply + 20, 0, 100); return paren(repOf(s, -8), unrestOf(s, 6), 'supply +20'); } },
       { label: 'Write to Rome for relief.', hint: () => 'Influence −5; unrest +2; Rome sends nothing', effect: (s) => fx.join(fx.influence(s, -5), 'Rome sends nothing; the letter is read and filed', paren(unrestOf(s, 2))) },
     ],
@@ -541,7 +541,7 @@ const PROV_EVENTS: Record<string, EventDef> = {
     id: 'provincial_embassy', image: '🏺', title: (_s, c) => `An Embassy from ${provName(String(c.province))}`,
     text: (_s, c) => `Envoys from ${provName(String(c.province))}, your clients, wait in your atrium. A greedy governor is stripping them bare; they beg you to speak for them in the Senate.`,
     options: [
-      { label: 'Champion their cause in the Senate.', hint: () => '−10 influence; their gratitude grows', effect: (s, c) => { const ps = provState(s, String(c.province)); ps.rep = clamp(ps.rep + 10, -100, 100); return fx.join(fx.influence(s, -10), fx.dignitas(s, 5), fx.clients(s, 10)); } },
+      { label: 'Champion their cause in the Senate.', hint: () => '−10 influence; their gratitude grows (the province\'s regard +10); dignitas +5, clients +10', effect: (s, c) => { const ps = provState(s, String(c.province)); ps.rep = clamp(ps.rep + 10, -100, 100); return fx.join(fx.influence(s, -10), fx.dignitas(s, 5), fx.clients(s, 10)); } },
       { label: 'Accept their gifts and promise to help.', hint: () => '+30,000', effect: (s, c) => { const ps = provState(s, String(c.province)); ps.rep = clamp(ps.rep - 4, -100, 100); return fx.money(s, 30_000); } },
       { label: 'Send them away.', hint: () => 'Their regard −12; below 10 you are no longer their patron', effect: (s, c) => { const ps = provState(s, String(c.province)); ps.rep = clamp(ps.rep - 12, -100, 100); if (ps.rep < 10) { ps.patron = false; return 'They will find another patron.'; } return 'They leave disappointed.'; } },
     ],
@@ -560,13 +560,13 @@ const PROV_EVENTS: Record<string, EventDef> = {
       return `${g ? shortName(g) : 'The general'} gives battle against ${war.name}, ${kind.name}, and puts you in command of ${mine}. ${kind.deploy}\n\n${kind.crisis.split('.')[0]}, and it is happening in front of you.`;
     },
     options: [
-      { label: 'Counter-attack before it spreads.', hint: (s) => `Martial check ${pct(staffOdds(s, 9))}: the day turns on you (dignitas +15, the general's favour); otherwise you are carried from the field`, effect: (s) => {
+      { label: 'Counter-attack before it spreads.', hint: (s) => `Martial check ${pct(staffOdds(s, 9))}: the day turns on you (dignitas +15, martial +1, the veteran trait, the war +6, the general's opinion +10); otherwise you are carried from the field (health −12, dignitas +3)`, effect: (s) => {
         const g = s.people[s.player.staffPost!.governorId];
         const war = s.world.wars.find((w) => w.province === s.player.staffPost!.province);
         if (fx.roll(s, staffOdds(s, 9))) { if (g) addOpinion(g, 10, 'You turned the battle for him'); if (war) war.progress += 6; return fx.join('Your counter-attack catches them in the flank, and the line steadies, then goes forward.', fx.dignitas(s, 15), fx.improve(s, 'martial'), fx.addTrait(s, 'veteran'), '(the war +6)'); }
         return fx.join('The counter-attack is thrown back; you are carried from the field.', fx.health(s, -12), fx.dignitas(s, 3));
       } },
-      { label: 'Close up and hold, as ordered.', hint: (s) => `Steady: ${pct(staffOdds(s, 6))} your men hold and he notices (dignitas +6); otherwise a hard day, no more`, effect: (s) => {
+      { label: 'Close up and hold, as ordered.', hint: (s) => `Steady: ${pct(staffOdds(s, 6))} your men hold and he notices (dignitas +6, his opinion +4); otherwise a hard day, no more (dignitas +2, stress +4)`, effect: (s) => {
         const g = s.people[s.player.staffPost!.governorId];
         if (fx.roll(s, staffOdds(s, 6))) { if (g) addOpinion(g, 4, 'Your line held'); return fx.join('Your cohorts hold where others give way. The general marks it.', fx.dignitas(s, 6)); }
         return fx.join('A long, bloody day of holding; nobody will remember it but you.', fx.dignitas(s, 2), fx.stress(s, 4));
@@ -589,7 +589,7 @@ const PROV_EVENTS: Record<string, EventDef> = {
     text: (s, c) => { const w = s.world.wars.find((x) => x.id === String(c.war)); return `The war against ${w?.name ?? 'the enemy'} in ${w ? provName(w.province) : 'the provinces'} goes badly. A tribune proposes to the people that you be given a great command: six legions and imperium for three years, over the heads of the Senate's men. The Optimates are appalled.`; },
     valid: (s, c) => s.world.wars.some((x) => x.id === String(c.war)) && !s.player.command,
     options: [
-      { label: 'Let the bill go to the people.', hint: (s) => `Passes ${pct(extraordinaryChance(s))}; Optimates −12 either way`, effect: (s, c) => {
+      { label: 'Let the bill go to the people.', hint: (s) => `Passes ${pct(extraordinaryChance(s))}: six legions for three years, dignitas +25, Populares +8; if it fails, dignitas −10. Optimates −12 either way`, effect: (s, c) => {
         const w = s.world.wars.find((x) => x.id === String(c.war))!;
         fx.standing(s, 'optimates', -12);
         if (fx.roll(s, extraordinaryChance(s))) {
@@ -626,7 +626,7 @@ const PROV_EVENTS: Record<string, EventDef> = {
     text: () => 'The column is strung out in a wooded valley when the war-cries start on both slopes.',
     valid: (s) => !!s.player.command?.war,
     options: [
-      { label: 'Form square and fight it out.', hint: (s) => `Martial check ${pct(fx.checkChance(s, 'martial', 7))}`, effect: (s) => {
+      { label: 'Form square and fight it out.', hint: (s) => `Martial check ${pct(fx.checkChance(s, 'martial', 7))}: the ambushers are cut to pieces (dignitas +5, loyalty +4); otherwise you fight clear with thinned ranks (strength −8 in every legion)`, effect: (s) => {
         const cmd = s.player.command!;
         if (fx.roll(s, fx.checkChance(s, 'martial', 7))) { cmd.loyalty = clamp(cmd.loyalty + 4, 0, 100); return fx.join('The ambushers are cut to pieces.', fx.dignitas(s, 5), '(loyalty +4)'); }
         for (const l of ensureRoster(s, cmd)) l.strength = clamp(l.strength - 8, 0, 100);

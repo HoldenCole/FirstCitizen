@@ -73,7 +73,7 @@ const EV: Record<string, EventDef> = {
     id: 'pirates_freed', image: '⚓', title: () => 'Free at Miletus',
     text: () => 'The pirates put you ashore at Miletus, cheerfully, with good wishes for your studies. Their ships are still at anchor behind the island, dividing the money. There are merchant ships in the harbour, and men who would row them for pay. You are a private citizen with no command.',
     options: [
-      { label: 'Man ships at Miletus and go back for them.', hint: (s, c) => `−3,000 denarii; martial check ${pct(huntChance(s))}: you take them and recover the ransom (${c.payer === 'self' || !c.payer ? `+${sum(c).toLocaleString()} back to you` : c.payer === 'asia' ? 'back to the cities of Asia: clients +3' : 'back to the friend who paid it: your debt to him is cleared'}); otherwise they slip away`,
+      { label: 'Man ships at Miletus and go back for them.', hint: (s, c) => `−3,000 denarii; martial check ${pct(huntChance(s))}: you take them and recover the ransom (${c.payer === 'self' || !c.payer ? `+${sum(c).toLocaleString()} back to you` : c.payer === 'asia' ? 'back to the cities of Asia: clients +3' : 'back to the friend who paid it: your debt to him is cleared, his opinion +5'}); otherwise they slip away`,
         blocked: (s) => (s.player.money < 3_000 ? 'Not enough money' : null),
         effect: (s, c) => {
           const paid = fx.money(s, -3_000);

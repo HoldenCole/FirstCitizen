@@ -57,11 +57,11 @@ const EV: Record<string, EventDef> = {
       return `The censors sit on their ivory chairs on the Campus, and the senators come before them one by one. The stricter of the two, ${shortName(c)}, is reading the roll. You must declare your fortune, on oath, and answer for your life.\n\nWhat counts against you: ${notaReasons(s).map(([w, n]) => `${w} (${n >= 0 ? '+' : '−'}${Math.round(Math.abs(n) * 100)}%)`).join('; ')}. The chance of the censor's mark: ${pct(notaRisk(s))}.`;
     },
     options: [
-      { label: 'Declare your fortune honestly, and answer plainly.', hint: (s) => `${pct(notaRisk(s))} the censor sets his mark against you: struck from the Senate until you are elected again`,
+      { label: 'Declare your fortune honestly, and answer plainly.', hint: (s) => `${pct(notaRisk(s))} the censor sets his mark against you: unless his colleague voids it, struck from the Senate until you are elected again (dignitas −12); otherwise dignitas +1`,
         effect: (s) => judge(s, notaRisk(s), 'You swear to your fortune, to the last field.') },
-      { label: 'Understate your fortune: leave the villa off the list.', hint: (s) => `The risk is halved (${pct(notaRisk(s) / 2)}), but ${pct(hideFound(s))} the lie is found: then the mark is certain`,
+      { label: 'Understate your fortune: leave the villa off the list.', hint: (s) => `The risk is halved (${pct(notaRisk(s) / 2)}), but ${pct(hideFound(s))} the lie is found: then the mark is certain. Passed over: dignitas +1`,
         effect: (s) => (chance(s, hideFound(s)) ? judge(s, 1, 'A clerk produces the deed to your villa at Baiae.') : judge(s, notaRisk(s) / 2, 'Your declaration is modest, and believed.')) },
-      { label: 'Dine the censor first.', labelFn: () => `Dine the censor first (${DINNER.toLocaleString()} denarii), then declare.`, hint: (s) => `−${DINNER.toLocaleString()} denarii; his opinion +10; the risk falls by 10% or more (now ${pct(notaRisk(s))})`,
+      { label: 'Dine the censor first.', labelFn: () => `Dine the censor first (${DINNER.toLocaleString()} denarii), then declare.`, hint: (s) => `−${DINNER.toLocaleString()} denarii; his opinion +10; the risk falls by 10% or more (now ${pct(notaRisk(s))}); passed over: dignitas +1`,
         blocked: (s) => (s.player.money < DINNER ? `You need ${DINNER.toLocaleString()} denarii.` : null),
         effect: (s) => { const c = strict(s)!; addOpinion(c, 10, 'You dined him before the census'); s.flags.censorDined = s.year; const out = fx.money(s, -DINNER); return fx.join(out, judge(s, notaRisk(s), `${shortName(c)} is a guest at your table. The next morning he is a censor again.`)); } },
     ],

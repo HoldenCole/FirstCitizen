@@ -61,7 +61,7 @@ const EV: Record<string, EventDef> = {
     valid: here,
     text: () => `Galba is coming up the Flaminian Way at last, seventy-one years old and carried in a litter. At the Milvian Bridge the marines Nero had raised came out to ask for their standards; he had his cavalry ride them down. In Rome he has cancelled Nero's gifts and refused the Praetorians the donative they were promised: "I levy soldiers; I do not buy them."\n\nMarcus Salvius Otho, who came with him from Lusitania and expected to be named his heir, is deep in debt and dining the Praetorian centurions one by one.`,
     options: [
-      { label: 'Ride out to meet the emperor on the road.', hint: () => 'Influence +3; Galba remembers who came out to meet him', effect: (s) => { const gb = s.princepsId ? s.people[s.princepsId] : undefined; if (gb?.alive) addOpinion(gb, 15, 'You rode out to meet him on the road'); return fx.join('Galba looks at you from his litter for a long moment, and nods', fx.influence(s, 3)); } },
+      { label: 'Ride out to meet the emperor on the road.', hint: () => 'Influence +3; Galba remembers who came out to meet him (his opinion +15)', effect: (s) => { const gb = s.princepsId ? s.people[s.princepsId] : undefined; if (gb?.alive) addOpinion(gb, 15, 'You rode out to meet him on the road'); return fx.join('Galba looks at you from his litter for a long moment, and nods', fx.influence(s, 3)); } },
       { label: `Lend Otho money.`, blocked: (s) => (s.player.money < OTHO_LOAN ? `You need ${OTHO_LOAN.toLocaleString()} denarii.` : null),
         hint: () => `−${OTHO_LOAN.toLocaleString()} denarii now; he swears to repay ${OTHO_REPAY.toLocaleString()} if his fortunes rise`,
         effect: (s) => { s.flags.othoLoan = 1; like(s, 'otho', 15, 'You lent him money when he needed it'); return fx.join('Otho embraces you. He embraces everyone. He will remember you, he says', fx.money(s, -OTHO_LOAN)); } },
@@ -73,13 +73,13 @@ const EV: Record<string, EventDef> = {
     valid: here,
     text: () => `You are in the Forum when it happens. A rumour runs through the crowd that Otho has been killed in the Praetorian camp; Galba is carried out in his litter to see. It is a lie. Horsemen of the Guard come at a gallop through the Basilica Aemilia, the crowd scatters, and the litter goes over by the Lacus Curtius. "Strike, if it is for the good of Rome," the old man says, and offers his throat.\n\nPiso, the young heir Galba adopted five days ago, is wounded and has fled into the temple of Vesta. The soldiers are looking for him.`,
     options: [
-      { label: 'Get Piso out of the temple.', hint: () => `${pct(PISO_DEATH)} you are cut down with him; dignitas +6 if you live, though he will not. Otho will know who tried`,
+      { label: 'Get Piso out of the temple.', hint: () => `${pct(PISO_DEATH)} you are cut down with him; dignitas +6 if you live, though he will not. Otho will know who tried (his opinion −20)`,
         effect: (s) => {
           if (rand(s) < PISO_DEATH) { playerDies(s, 'cut down by the Praetorians at the temple of Vesta, trying to save Piso'); return ''; }
           like(s, 'otho', -20, 'You tried to save Galba\'s heir');
           return fx.join('A Vestal\'s slave hides him while you argue at the door. They find him all the same, an hour later, and kill him on the steps', fx.dignitas(s, 6), takeSide(s, ARC, 0, 'Tried to save Piso at the temple of Vesta'));
         } },
-      { label: 'Go to the Praetorian camp and hail Otho.', hint: () => 'Otho\'s favour, influence +5; men who wanted Galba dead will count you their own', effect: (s) => { s.flags.feOthonian = 1; like(s, 'otho', 20, 'You hailed him at the Praetorian camp'); return fx.join('The senators are hurrying out to the camp to be seen. You are among the first', fx.influence(s, 5), takeSide(s, ARC, 0, 'Hailed Otho at the Praetorian camp')); } },
+      { label: 'Go to the Praetorian camp and hail Otho.', hint: () => 'Otho\'s favour (his opinion +20), influence +5; men who wanted Galba dead will count you their own', effect: (s) => { s.flags.feOthonian = 1; like(s, 'otho', 20, 'You hailed him at the Praetorian camp'); return fx.join('The senators are hurrying out to the camp to be seen. You are among the first', fx.influence(s, 5), takeSide(s, ARC, 0, 'Hailed Otho at the Praetorian camp')); } },
       { label: 'Go home, and bar the door.', hint: () => 'Stress +3', effect: (s) => fx.join('By evening the heads of Galba and Piso are on poles in the camp', fx.stress(s, 3)) },
     ],
   },
@@ -88,7 +88,7 @@ const EV: Record<string, EventDef> = {
     valid: here,
     text: () => `The legions of the Rhine have hailed Aulus Vitellius and are over the Alps. Otho marches north to meet them with the Praetorians, the gladiators and the legions he can reach. He is taking much of the Senate with him, to keep it where he can see it; the rest he leaves behind under guard. His generals tell him to wait for the Danube legions. He will not wait.`,
     options: [
-      { label: 'Ride with Otho\'s army.', hint: () => `${pct(BEDRIACUM_DEATH)} you die at Bedriacum; martial +1 if you live. Vitellius will know you fought him`,
+      { label: 'Ride with Otho\'s army.', hint: () => `${pct(BEDRIACUM_DEATH)} you die at Bedriacum; martial +1 and stress +8 if you live. Vitellius will know you fought him (his opinion −20)`,
         effect: (s) => {
           if (rand(s) < BEDRIACUM_DEATH) { playerDies(s, 'killed at Bedriacum, fighting for Otho'); return ''; }
           like(s, 'vitellius', -20, 'You fought for Otho at Bedriacum');
@@ -107,13 +107,13 @@ const EV: Record<string, EventDef> = {
     valid: here,
     text: () => `Vitellius has been in Rome a month. He dines four times a day and invites himself to the houses of the great, who ruin themselves to feed him: one dinner was a dish of pike livers, pheasant brains, peacock brains and flamingo tongues. His German legionaries sleep in the porticoes and die of the Roman summer.\n\nOn the first of July the legions of Egypt hailed Titus Flavius Vespasianus emperor, and the East and the Danube have followed. Vespasian's elder brother, Flavius Sabinus, is still prefect of the city, and men are visiting his house after dark.`,
     options: [
-      { label: 'Send word to Sabinus that you are with his brother.', hint: () => `${pct(SABINUS_FOUND)} Vitellius' spies learn of it (stress +10, a fine of a fifth of your money); Vespasian will remember`,
+      { label: 'Send word to Sabinus that you are with his brother.', hint: () => `${pct(SABINUS_FOUND)} Vitellius' spies learn of it (stress +10, a fine of a fifth of your money); Vespasian will remember (his opinion +15)`,
         effect: (s) => {
           like(s, 'vespasian', 15, 'You sent word that you were with him, in Vitellius\' Rome');
           if (rand(s) < SABINUS_FOUND) return fx.join('Your letter is found on a slave at the Colline Gate. Vitellius is too fat and too frightened to kill you, but not to fine you', fx.stress(s, 10), fx.money(s, -Math.round(Math.max(0, s.player.money) * 0.2)), takeSide(s, ARC, 1, 'Sent word to Flavius Sabinus in Vitellius\' Rome'));
           return fx.join('Sabinus sends back a ring and no letter. That is answer enough', takeSide(s, ARC, 1, 'Sent word to Flavius Sabinus in Vitellius\' Rome'));
         } },
-      { label: 'Give Vitellius a dinner.', hint: () => '−5,000 denarii; influence +4; his favour, for what it is worth', effect: (s) => { like(s, 'vitellius', 20, 'You gave him a dinner he still talks about'); return fx.join('He eats for six hours and goes home in a litter, asleep', fx.money(s, -5000), fx.influence(s, 4), takeSide(s, ARC, -1, 'Feasted the emperor Vitellius')); } },
+      { label: 'Give Vitellius a dinner.', hint: () => '−5,000 denarii; influence +4; his favour, for what it is worth (his opinion +20)', effect: (s) => { like(s, 'vitellius', 20, 'You gave him a dinner he still talks about'); return fx.join('He eats for six hours and goes home in a litter, asleep', fx.money(s, -5000), fx.influence(s, 4), takeSide(s, ARC, -1, 'Feasted the emperor Vitellius')); } },
       { label: 'Keep your head down.', hint: () => 'No change', effect: () => 'You keep to your house and your accounts, and wait to see who wins.' },
     ],
   },
@@ -122,13 +122,13 @@ const EV: Record<string, EventDef> = {
     valid: here,
     text: () => `The Flavian armies are at Narnia. Vitellius has tried to abdicate in the Forum, holding out his dagger to the consul; the soldiers and the mob would not let him go. Flavius Sabinus, who had come to take the surrender, has fled with his friends up the Capitol, Vespasian's young son Domitian among them.\n\nThis morning the Vitellians stormed the hill. The temple of Jupiter Best and Greatest, the heart of Rome, is burning, and you can see it from every street in the city.`,
     options: [
-      { label: 'Go up the Capitol to Sabinus.', hint: () => `${pct(CAPITOL_DEATH)} you die in the fire; if you live, Vespasian's lasting favour and dignitas +6`,
+      { label: 'Go up the Capitol to Sabinus.', hint: () => `${pct(CAPITOL_DEATH)} you die in the fire; if you live, Vespasian's lasting favour (his opinion +25), dignitas +6 and health −10`,
         effect: (s) => {
           if (rand(s) < CAPITOL_DEATH) { playerDies(s, 'killed on the burning Capitol beside Flavius Sabinus'); return ''; }
           like(s, 'vespasian', 25, 'You went up the burning Capitol beside his brother');
           return fx.join('Sabinus is taken and butchered before Vitellius. You get down the hundred steps through the smoke, with your toga over your face', fx.dignitas(s, 6), fx.health(s, -10), takeSide(s, ARC, 2, 'Went up the burning Capitol with Flavius Sabinus'));
         } },
-      { label: 'Hide one of the Flavians in your house.', hint: () => `${pct(HIDE_FOUND)} the Vitellians search the house (health −20); Vespasian will not forget it`,
+      { label: 'Hide one of the Flavians in your house.', hint: () => `${pct(HIDE_FOUND)} the Vitellians search the house (health −20); Vespasian will not forget it (his opinion +25)`,
         effect: (s) => {
           like(s, 'vespasian', 25, 'You hid his kinsman from the Vitellians');
           const r = rand(s) < HIDE_FOUND ? fx.join('They break down your door and beat your porter half to death. They do not look in the wine cellar', fx.health(s, -20)) : 'A young Flavian, dressed as a priest of Isis, sleeps three nights in your storeroom';
@@ -151,7 +151,7 @@ const EV: Record<string, EventDef> = {
           return fx.join('Mucianus counts the money twice and forgets your name', fx.money(s, -Math.round(Math.max(0, s.player.money) * 0.1)));
         } },
       { label: 'Stand on your record in the Senate.', labelFn: (s) => (tally(s) > 0 ? 'Join Helvidius Priscus in attacking the informers of Nero\'s day.' : 'Answer for yourself in the Senate.'),
-        hint: (s) => (tally(s) > 0 ? 'Dignitas +4; the new emperor dislikes a Senate that remembers its liberty' : `Oratory check ${pct(fx.checkChance(s, 'oratory', RECKON_DIFF))}: you clear your name (dignitas +3), or lose a fifth of your money and dignitas −8`),
+        hint: (s) => (tally(s) > 0 ? 'Dignitas +4; the new emperor dislikes a Senate that remembers its liberty (Vespasian\'s opinion −5)' : `Oratory check ${pct(fx.checkChance(s, 'oratory', RECKON_DIFF))}: you clear your name (dignitas +3), or lose a fifth of your money and dignitas −8`),
         effect: (s) => {
           if (tally(s) > 0) { like(s, 'vespasian', -5, 'You stood with Helvidius against the informers'); return fx.join('Helvidius goes for Eprius Marcellus like a hound. You go with him. The Senate cheers, and the palace takes note', fx.dignitas(s, 4)); }
           if (fx.roll(s, fx.checkChance(s, 'oratory', RECKON_DIFF))) return fx.join('You remind the Senate how many of them dined with Vitellius too. The matter is dropped', fx.dignitas(s, 3));

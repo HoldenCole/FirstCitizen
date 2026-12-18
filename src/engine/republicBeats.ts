@@ -81,9 +81,9 @@ const EV: Record<string, EventDef> = {
     id: 'sulla_proscription', image: '📜', title: () => 'Your Name on the List',
     text: () => 'A friend comes at night, out of breath. Your name is on the new list posted in the Forum this morning: a Marian, he says, and a rich one. The reward for your head is two talents. Sulla\'s freedman Chrysogonus is buying the estates of the proscribed for nothing.',
     options: [
-      { label: 'Buy your name off the list through Chrysogonus.', hint: (s) => `Half your money (${Math.max(0, Math.round(s.player.money / 2)).toLocaleString()} denarii); you are safe`, blocked: (s) => (s.player.money < 20_000 ? 'You do not have enough to interest him.' : null), effect: (s) => fx.join('Chrysogonus takes the money and a farm besides. Your name is quietly struck off', fx.money(s, -Math.round(s.player.money / 2)), fx.stress(s, 10)) },
-      { label: 'Flee to Spain, to Sertorius.', hint: () => 'Exile for 4 years; your house survives', effect: (s) => exilePlayer(s, 4) },
-      { label: 'Hide in Rome and trust your friends.', hint: () => '65%: you are hidden until the lists close; otherwise exile', effect: (s) => (chance(s, 0.65) ? fx.join('A client hides you in a fuller\'s shop for three months. The lists close on the Kalends of June', fx.stress(s, 20)) : `You are betrayed and barely escape the city. ${exilePlayer(s, 4)}`) },
+      { label: 'Buy your name off the list through Chrysogonus.', hint: (s) => `Half your money (${Math.max(0, Math.round(s.player.money / 2)).toLocaleString()} denarii), stress +10; you are safe`, blocked: (s) => (s.player.money < 20_000 ? 'You do not have enough to interest him.' : null), effect: (s) => fx.join('Chrysogonus takes the money and a farm besides. Your name is quietly struck off', fx.money(s, -Math.round(s.player.money / 2)), fx.stress(s, 10)) },
+      { label: 'Flee to Spain, to Sertorius.', hint: () => 'Exile for 4 years (a fine of 35% of your money, dignitas −40%, any office lost); your house survives', effect: (s) => exilePlayer(s, 4) },
+      { label: 'Hide in Rome and trust your friends.', hint: () => '65%: you are hidden until the lists close (stress +20); otherwise exile for 4 years (a fine of 35% of your money, dignitas −40%, any office lost)', effect: (s) => (chance(s, 0.65) ? fx.join('A client hides you in a fuller\'s shop for three months. The lists close on the Kalends of June', fx.stress(s, 20)) : `You are betrayed and barely escape the city. ${exilePlayer(s, 4)}`) },
     ],
   },
   catiline_debate: {
@@ -98,7 +98,7 @@ const EV: Record<string, EventDef> = {
         s.flags.catilineVote = 1;
         return fx.join('The Senate votes death. The five are strangled in the Tullianum that night, and the consul announces to the crowd: "They have lived."', standing(s, 'optimates', 10), standing(s, 'populares', -8), fx.dignitas(s, 5), takeSide(s, 'catiline', -2, 'Spoke for the death of Catiline\'s men in the Senate'));
       } },
-      { label: 'Speak for imprisonment, as the law demands.', hint: () => '+10 standing with the Populares, −8 with the Optimates. The knights at the door draw their swords at you as you leave', effect: (s) => {
+      { label: 'Speak for imprisonment, as the law demands.', hint: () => '+10 standing with the Populares, −8 with the Optimates, stress +8. The knights at the door draw their swords at you as you leave', effect: (s) => {
         s.flags.catilineVote = 2;
         return fx.join('You speak for the law. The Senate votes death all the same. On the steps the knights crowd you with drawn swords until friends hustle you away', standing(s, 'populares', 10), standing(s, 'optimates', -8), fx.stress(s, 8), takeSide(s, 'catiline', 2, 'Spoke for the law and against death without trial'));
       } },
