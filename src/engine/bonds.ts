@@ -46,3 +46,8 @@ export function breach(s: GameState, pid: string, how: string): string {
   log(s, `You broke your ${kinds} with ${shortName(p)}: ${how}. Rome remembers who keeps faith.`, 'bad');
   return `You have broken your ${kinds} with ${shortName(p)}: his opinion ${BREACH.opinion}, his house ${BREACH.house}, dignitas ${BREACH.dignitas}${others.length ? `, and every man bound to you hears of it (opinion ${BREACH.others})` : ''}`;
 }
+
+/** A bond that ends without fault on your side (he broke it, or the pact dissolved): removed, no breach. */
+export function dissolve(s: GameState, pid: string): void {
+  s.player.bonds = bonds(s).filter((b) => b.pid !== pid || b.broken !== undefined);
+}

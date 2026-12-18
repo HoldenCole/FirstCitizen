@@ -2173,3 +2173,9 @@ The review's biggest structural point was that bonds are scored once and then fo
   - a log line.
 - **Display:** a man's page shows the bond, or "broken: …". The jury hints warn before a vote breaks faith.
 - `broken` holds months played, so 0 is a valid value; every check uses `=== undefined`, and the test caught this.
+
+## Round 95: more of the game writes to the bonds ledger
+- **The pact of three:** accepting makes amicitia with both partners (so they canvass, and they stand by you at trial). When a partner breaks the pact, the bond is dissolved without a breach: the fault is his.
+- **A redeemed legate:** giving a disgraced legate his chance is fides. Cashiering him later is not a breach, because you never vowed not to.
+- **New helper:** `dissolve(s, pid)` for bonds that end with no fault on your side.
+- **Left out on purpose:** reconciling two men at your table puts *them* in your debt, which is the opposite direction to gratia. If bonds owed *to* you prove worth having, they would need a fourth kind, such as beneficium.

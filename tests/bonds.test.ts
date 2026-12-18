@@ -42,3 +42,14 @@ it('sworn friends canvass at elections', () => {
   const part = candidateScore(s, s.people[s.playerId], 'quaestor').parts.find((p) => p[0].includes('sworn friends'));
   expect(part?.[1]).toBe(2);
 });
+
+it('a pact makes amicitia with both partners; the pact breaking dissolves it without a breach', async () => {
+  const { dissolve } = await import('../src/engine/bonds');
+  const { s, a } = setup();
+  addBond(s, 'amicitia', a.id, 'the pact of three');
+  const d = s.people[s.playerId].dignitas;
+  dissolve(s, a.id);
+  expect(bonded(s, a.id)).toBe(false);
+  expect(s.people[s.playerId].dignitas).toBe(d);
+  expect(s.player.bonds!.length).toBe(0);
+});
