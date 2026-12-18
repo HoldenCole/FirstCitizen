@@ -12,6 +12,7 @@ import './fortune';
 import './greatness';
 import './courtiers';
 import './rivalDeals';
+import './salutatio';
 import './civilwar';
 import './histwars';
 import './soldier';

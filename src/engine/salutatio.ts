@@ -1,0 +1,74 @@
+// The morning salutatio: at dawn your atrium fills with clients in their togas, as many as your rank can draw.
+// Each morning one of them asks for something: help with a lawsuit, a loan, a post for his son, a dowry. Grant it
+// and he is yours, by name, and comes back years later (engine/acquaintances.ts) with votes, men or warnings.
+// Refuse him, and he remembers that too. The faces repeat: a man you helped before may come again.
+import type { GameState } from './types';
+import { EVENTS, type EventDef } from './events';
+import { chance, pick } from './rng';
+import { age, player, rankOf } from './util';
+import { freshName, list, meet, TRADES } from './acquaintances';
+import { isWard } from './childState';
+import * as fx from './effects';
+
+type Ask = 'lawsuit' | 'loan' | 'post' | 'dowry' | 'creditor';
+const ASKS: Record<Ask, { ask: string; cost: (s: GameState) => { money?: number; influence?: number }; grant: string }> = {
+  lawsuit: { ask: 'help with a lawsuit: a richer neighbour has moved his boundary stones', cost: () => ({ influence: 2 }), grant: 'You send a freedman to speak to the neighbour, and mention your name. The stones move back' },
+  loan: { ask: 'a loan to see him through to the harvest', cost: (s) => ({ money: 400 * Math.max(1, rankOf(s, player(s))) }), grant: 'You lend it without interest. He kisses your hand' },
+  post: { ask: 'a place for his son as a clerk to one of the magistrates', cost: () => ({ influence: 3 }), grant: 'A word to a quaestor, and the boy has a desk and a salary' },
+  dowry: { ask: 'help with a dowry, so his daughter can marry a decent man', cost: (s) => ({ money: 300 * Math.max(1, rankOf(s, player(s))) }), grant: 'You give the dowry. The wedding procession passes your door, and they cheer your name' },
+  creditor: { ask: 'protection from a moneylender who threatens to take his shop', cost: () => ({ influence: 2 }), grant: 'You let the moneylender know whose client he is pressing. The threats stop' },
+};
+const costText = (c: { money?: number; influence?: number }) => [c.money ? `−${c.money.toLocaleString()} denarii` : '', c.influence ? `influence −${c.influence}` : ''].filter(Boolean).join(', ');
+const affordable = (s: GameState, c: { money?: number; influence?: number }) => (c.money ?? 0) <= s.player.money && (c.influence ?? 0) <= s.player.influence;
+
+/** How full your atrium is at dawn. */
+export function atriumCrowd(s: GameState): string {
+  const n = s.player.clients;
+  return n < 15 ? 'A handful of clients wait in your atrium at dawn' : n < 60 ? 'Your atrium is busy at dawn, a few dozen togas' : n < 200 ? 'Your atrium is crowded at dawn; the line runs out into the street' : 'At dawn the crowd before your house blocks the street; your nomenclator whispers names as fast as he can';
+}
+
+/** Monthly: about one month in four in Rome, a client asks for something at the morning salutatio. */
+export function salutatioMonthly(s: GameState): void {
+  const pc = player(s);
+  if (s.gameOver || !pc.alive || pc.exiled || !s.player.inRome || s.player.soldier || isWard(s) || age(s, pc) < 18) return;
+  if ((s.era === 'principate' && s.princepsId === s.playerId) || s.pending.length || !chance(s, 0.25)) return;
+  const ask = pick(s, Object.keys(ASKS) as Ask[]);
+  // a face you have helped before comes back about a third of the time
+  const known = list(s).filter((a) => a.kind === 'client' && a.owed > 0);
+  const again = known.length && chance(s, 0.35) ? pick(s, known) : undefined;
+  s.pending.push({ eventId: 'salutatio', ctx: { ask, acq: again?.id ?? '', name: again?.name ?? freshName(s), trade: pick(s, TRADES) } });
+}
+
+const EV: Record<string, EventDef> = {
+  salutatio: {
+    id: 'salutatio', image: '🌅', title: () => 'The Morning Salutatio',
+    text: (s, c) => {
+      const a = String(c.acq) ? list(s).find((x) => x.id === String(c.acq)) : undefined;
+      const who = a ? `${a.name}, ${a.how}, is here again` : `A ${c.trade} named ${c.name} pushes to the front`;
+      return `${atriumCrowd(s)} (${s.player.clients} clients). ${who}. He asks for ${ASKS[c.ask as Ask].ask}.`;
+    },
+    options: [
+      { label: 'Grant it. A patron looks after his own.', hint: (s, c) => `${costText(ASKS[c.ask as Ask].cost(s))}. He becomes yours by name, and will come back one day; clients +1`,
+        blocked: (s, c) => (affordable(s, ASKS[c.ask as Ask].cost(s)) ? null : `You cannot spare ${costText(ASKS[c.ask as Ask].cost(s))}.`),
+        effect: (s, c) => {
+          const cost = ASKS[c.ask as Ask].cost(s);
+          const parts = [ASKS[c.ask as Ask].grant];
+          if (cost.money) parts.push(fx.money(s, -cost.money));
+          if (cost.influence) parts.push(fx.influence(s, -cost.influence));
+          const a = String(c.acq) ? list(s).find((x) => x.id === String(c.acq)) : undefined;
+          if (a) { a.owed += 1; parts.push(`${a.name} owes you more than ever`); }
+          else meet(s, 'client', `the ${c.trade} you helped at the salutatio`, 2, String(c.name));
+          parts.push(fx.clients(s, 1));
+          return fx.join(...parts);
+        } },
+      { label: 'Give him the customary basket of food and coins.', hint: () => '−20 denarii; nothing more is promised', effect: (s) => fx.join('He takes the sportula and bows his way out', fx.money(s, -20)) },
+      { label: 'Refuse. You cannot carry every man in Rome.', hint: (_s, c) => (String(c.acq) ? 'He owes you less; popularity −1' : 'He will remember it; popularity −1'),
+        effect: (s, c) => {
+          const a = String(c.acq) ? list(s).find((x) => x.id === String(c.acq)) : undefined;
+          if (a) a.owed -= 1; else meet(s, 'client', `the ${c.trade} you turned away at the salutatio`, -1, String(c.name));
+          return fx.join('He goes away with his hat in his hands. Others in the atrium saw it', fx.popularity(s, -1));
+        } },
+    ],
+  },
+};
+Object.assign(EVENTS, EV);
