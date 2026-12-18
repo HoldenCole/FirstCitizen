@@ -3321,3 +3321,9 @@ At 10–15, if a woman of the house died this year or last, the family puts you 
 - **Learn a rhetor's speech:** −300. An easy oratory check: success gives oratory +1 and dignitas +3; failure gives stress +4.
 - **Your own words:** a harder check. Success gives oratory +1 and popularity +3; failure gives stress +2.
 - **Let your uncle speak.**
+
+## Round 213: New tablets (Money / Senate)
+In 63, 48 or 47 BC, or whenever the plebs' unrest is above 70 (Republic, from 88 BC), a bill is posted to cancel every debt. If it passes, all your loans and all your debts are wiped, and the plebs' unrest falls by 15.
+- **Speak for it:** 45% it passes; Populares +5, Optimates −5, popularity +4.
+- **Speak against it:** 20% it passes anyway; Optimates +5, popularity −3.
+- **Call in your loans first:** recover 60% now; each debtor's opinion −10.
