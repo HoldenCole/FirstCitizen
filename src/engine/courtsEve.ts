@@ -2,7 +2,7 @@
 // moves the odds: the other side gets at your witness, someone offers terms to make the case go away, or the jury
 // is drawn and you may strike the men who dine at your opponent's table. Every option shows how it moves your
 // chance, which is carried onto the trial day.
-import type { GameState } from './types';
+import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, pick, clamp } from './rng';
 import { shortName, player, stat, addOpinion } from './util';
@@ -25,13 +25,55 @@ export function courtsEveMonthly(s: GameState): void {
   const ahead = t.year * 12 + t.month - absMonth(s);
   if (ahead < 1 || ahead > 3 || !opp(s) || !chance(s, 0.45)) return;
   t.eve = 1;
+  // the past comes to court: a man you wronged offers to testify against you, or a man you helped offers to stand by you
+  const grudge = t.playerRole === 'defendant' ? marked(s, (v) => v <= -20) : undefined;
+  const friend = marked(s, (v) => v >= 20);
+  if (grudge && chance(s, 0.6)) { s.pending.push({ eventId: 'trial_grudge', ctx: { pid: grudge.p.id, why: grudge.why } }); return; }
+  if (friend && chance(s, 0.4)) { s.pending.push({ eventId: 'trial_friend', ctx: { pid: friend.p.id, why: friend.why } }); return; }
   const kinds = ['trial_witness', 'trial_jury'];
   if (t.charge !== 'civil') kinds.push('trial_terms');
   s.pending.push({ eventId: pick(s, kinds), ctx: { witness: freshName(s) } });
 }
 
+/** The man who remembers most strongly something you did to him (or for him), not the other party to the trial. */
+function marked(s: GameState, test: (v: number) => boolean): { p: Person; why: string } | undefined {
+  const t = s.player.trial!;
+  let best: { p: Person; why: string; v: number } | undefined;
+  for (const p of Object.values(s.people)) {
+    if (!p.alive || p.exiled || p.id === s.playerId || p.id === t.prosecutorId || p.id === t.defendantId || !p.opMods) continue;
+    for (const m of p.opMods) if (m.r.startsWith('You ') && test(m.v) && (!best || Math.abs(m.v) > Math.abs(best.v))) best = { p, why: m.r, v: m.v };
+  }
+  return best && { p: best.p, why: best.why };
+}
+const lower = (r: string) => r.charAt(0).toLowerCase() + r.slice(1);
+const amendCost = (s: GameState) => Math.round(Math.max(5_000, s.player.money * 0.05) / 500) * 500;
+const discreditOdds = (s: GameState) => fx.checkChance(s, 'intrigue', 8);
+
 const valid = (s: GameState) => !!s.player.trial && !!opp(s);
 const EV: Record<string, EventDef> = {
+  trial_grudge: {
+    id: 'trial_grudge', image: '🐍', title: (s, c) => `${shortName(s.people[String(c.pid)])} Remembers`,
+    valid: (s, c) => valid(s) && !!s.people[String(c.pid)]?.alive,
+    text: (s, c) => `Your freedman brings bad news. ${shortName(s.people[String(c.pid)])} has gone to your accuser and offered to testify against you. He has not forgotten: ${lower(String(c.why))}. Your chance now: ${pct(trialChance(s, 'self'))}.`,
+    options: [
+      { label: 'Go to him yourself and make amends.', hint: (s) => `−${amendCost(s).toLocaleString()} denarii and dignitas −3, for a proud man begs; his opinion +30, and he stays home`,
+        blocked: (s) => (s.player.money < amendCost(s) ? 'You cannot make amends you cannot pay for.' : null),
+        effect: (s, c) => { const p = s.people[String(c.pid)]; addOpinion(p, 30, 'You came to him and made amends'); return fx.join(`You sit in ${shortName(p)}'s atrium like a client until he sees you. In the end he takes your hand`, fx.money(s, -amendCost(s)), fx.dignitas(s, -3)); } },
+      { label: 'Discredit him before he speaks.', hint: (s) => `Intrigue check ${pct(discreditOdds(s))}: his testimony is worthless; if it fails, the jurors see a man with something to hide (−6%)`,
+        effect: (s, c) => (chance(s, discreditOdds(s)) ? `By the trial, every juror has heard about ${shortName(s.people[String(c.pid)])}'s debts and his grudge` : fx.join('Your agents are clumsy, and he tells the court about them too', edge(s, -0.06))) },
+      { label: 'Let him say what he likes.', hint: () => 'His testimony weighs against you: −5%', effect: (s, c) => fx.join(`${shortName(s.people[String(c.pid)])} will speak against you`, edge(s, -0.05)) },
+    ],
+  },
+  trial_friend: {
+    id: 'trial_friend', image: '🤝', title: (s, c) => `${shortName(s.people[String(c.pid)])} Stands by You`,
+    valid: (s, c) => valid(s) && !!s.people[String(c.pid)]?.alive,
+    text: (s, c) => `${shortName(s.people[String(c.pid)])} calls at your house. He has heard about the trial, and he has not forgotten either: ${lower(String(c.why))}. He offers to sit on your benches in mourning grey and speak to your character, whatever it costs him with your opponents. Your chance now: ${pct(trialChance(s, 'self'))}.`,
+    options: [
+      { label: 'Accept, gratefully.', hint: () => 'Certain: your chance +5%',
+        effect: (s, c) => fx.join(`${shortName(s.people[String(c.pid)])} will stand by you`, edge(s, 0.05)) },
+      { label: 'Spare him: this is your quarrel, not his.', hint: () => 'His opinion +5; nothing changes at trial', effect: (s, c) => { addOpinion(s.people[String(c.pid)], 5, 'You spared him your quarrel'); return 'He argues, and then embraces you'; } },
+    ],
+  },
   trial_witness: {
     id: 'trial_witness', image: '🤫', title: () => 'A Witness Wavers', valid,
     text: (s, c) => `${String(c.witness)}, who was to swear to the facts for you, has had visitors at night: men from ${shortName(opp(s))}'s house. Your freedman says he is frightened, or he has been paid, or both. The trial is weeks away. Your chance now: ${pct(trialChance(s, 'self'))}.`,

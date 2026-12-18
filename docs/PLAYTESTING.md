@@ -1970,3 +1970,12 @@ The Estates panel lists what you owe, to whom, and when it falls due.
 - 6 bot lives of 45 years each (270 years in all): about 10.2 events a year in all, under one a month.
 - Busiest of the new systems, per year: salutatio 0.61, letters 0.60, election eve and polling day 0.29 each, pact strain 0.14. Everything else is 0.1 or less, for example the jury drawn 0.09, the lustrum 0.08, client kings 0.07, a child's fever 0.03, invective 0.03.
 - No new system spams the player.
+
+## Round 83: the past comes to court
+- In the weeks before a trial, the engine looks for the person who most strongly remembers something you did (any opinion reason that begins "You…", worth 20 or more either way).
+- **If you are the accused** and someone holds a grudge (60%), he offers to testify against you, and the text names the wrong ("he has not forgotten: you took the credit for his victory"). You can:
+  - make amends in person: 5% of your money, dignitas −3, his opinion +30;
+  - discredit him: intrigue check, or −6%;
+  - let him speak: −5%.
+- **If someone owes you** (40%), he offers to stand by you: +5%, or you spare him (his opinion +5).
+- This ties the newer one-shot choices together (credit taken, oaths broken, a wife's family refused, a legate cashiered or covered for, a man thrown out for telling the truth): they now come back at trial.

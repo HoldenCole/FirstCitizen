@@ -41,3 +41,17 @@ it('letting a witness go costs edge at trial', () => {
   resolveEvent(s, 2);
   expect(s.player.trial!.edge).toBeCloseTo(-0.05);
 });
+
+it('a man you wronged comes forward to testify against you', async () => {
+  const { addOpinion } = await import('../src/engine/util');
+  const s = accused();
+  const t = s.player.trial!;
+  const p = Object.values(s.people).find((x) => x.alive && x.gender === 'm' && x.id !== t.prosecutorId && x.id !== s.playerId)!;
+  addOpinion(p, -40, 'You took the credit for his victory');
+  let ev;
+  for (let seed = 0; seed < 300 && ev?.eventId !== 'trial_grudge'; seed++) { delete t.eve; s.pending = []; courtsEveMonthly(s); ev = s.pending[0]; }
+  expect(ev?.eventId).toBe('trial_grudge');
+  expect(ev?.ctx.pid).toBe(p.id);
+  resolveEvent(s, 2);
+  expect(t.edge).toBeCloseTo(-0.05);
+});
