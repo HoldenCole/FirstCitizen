@@ -3,6 +3,8 @@ import { Meter } from './common';
 import { POSTS, POST_BY_ID, careerTrack, postOdds } from '../engine/imperial';
 import { PROVINCES } from '../data/world';
 import { absMonth } from '../engine/courts';
+import { fame, isGreat, pactPartners } from '../engine/greatness';
+import { shortName, yearLabel } from '../engine/util';
 import { presentRoles, courtierName, power, ROLE_NAME, RIVAL_OF } from '../engine/courtiers';
 
 /** The two ladders of imperial appointment, your current post and your record. */
@@ -49,6 +51,26 @@ export function CourtPanel({ s }: { s: GameState }) {
         ))}
       </tbody></table>
       <div class="small" data-tip="At your death the Senate votes: favour 55+ makes you a god, 20 or less condemns your memory.">Senate's favour {favour}: if you died today you would be {verdict}.</div>
+    </div>
+  );
+}
+
+/** Fame and its price (engine/greatness.ts), and the record of watched skies (engine/religionPolitics.ts). */
+export function FamePanel({ s }: { s: GameState }) {
+  const f = fame(s);
+  const partners = pactPartners(s);
+  const omens = s.flags.falseOmens ?? 0;
+  const boni = (s.flags.boniUntil ?? -9999) >= s.year;
+  if (f < 150 && !partners.length && !omens && !boni) return null;
+  return (
+    <div class="card fame-panel">
+      <h3>Your fame <span class="latin small">gloria</span></h3>
+      <Meter label="Fame" value={Math.min(f, 500)} max={500} shown={`${f}`} tip="Dignitas, plus 80 for each triumph. At 350, or after two triumphs, the Republic grows afraid of you: the boni combine, the Senate moves to recall you, and the great men may offer a pact." />
+      <div class="small">{isGreat(s) ? <b>Too great for the Republic to sit easy with.</b> : `${Math.max(0, 350 - f)} more and Rome will fear you.`}</div>
+      {boni ? <div class="small bad">The boni combine against you until {yearLabel(s.flags.boniUntil!)} (−5 at elections).</div> : null}
+      {partners.length ? <div style="margin-top:6px"><div class="small">Your pact with {partners.map(shortName).join(' and ')} (+8 at elections).</div>
+        <Meter label="Strain" value={Math.round(s.flags.pactStrain ?? 0)} invert tip="Rises half a point a month and with every refusal. At 100 the pact breaks." /></div> : null}
+      {omens ? <div class="small" data-tip="Each time you watch the skies against a law it is remembered. The more often, the likelier you are asked how the gods came to agree with you, and the likelier a sacrilege trial.">Skies watched: {omens}. Questions grow likelier with each.</div> : null}
     </div>
   );
 }

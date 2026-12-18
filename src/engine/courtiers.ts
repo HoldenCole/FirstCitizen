@@ -47,10 +47,15 @@ export function courtiersMonthly(s: GameState): void {
   if (s.pending.some((e) => e.eventId.startsWith('ct_'))) return;
   const roles = presentRoles(s);
   const strong = roles.find((r) => power(s, r) >= 80);
-  if (strong && chance(s, 0.06)) { s.pending.push({ eventId: `ct_move_${strong}`, ctx: { role: strong } }); return; }
+  if (strong && s.stats.monthsPlayed - (s.flags.ctMoveAt ?? -99) >= 24 && chance(s, 0.06)) {
+    s.flags.ctMoveAt = s.stats.monthsPlayed;
+    s.flags[`cp_${strong}`] = Math.min(power(s, strong), 60); // having made his move, he must build his power again
+    s.pending.push({ eventId: `ct_move_${strong}`, ctx: { role: strong } });
+    return;
+  }
   if (chance(s, 0.2)) {
     const r = pick(s, roles);
-    s.pending.push({ eventId: 'ct_petition', ctx: { role: r, kind: PETITIONS[r][s.month % PETITIONS[r].length].id } });
+    s.pending.push({ eventId: 'ct_petition', ctx: { role: r, kind: pick(s, PETITIONS[r]).id } });
   }
 }
 
@@ -68,7 +73,7 @@ export const PETITIONS: Record<CourtRole, Petition[]> = {
   prefect: [
     { id: 'donative', ask: 'a donative for the Guard: 500 denarii a man, to remind them whom they serve', grantHint: '−60,000 denarii; legions\' loyalty +6',
       grant: (s) => fx.join(fx.money(s, -60_000), ll(s, 6)) },
-    { id: 'police', ask: 'leave for the Guard to patrol the city and arrest whom it pleases', grantHint: 'Plots caught more often for 2 years; popularity −3',
+    { id: 'police', ask: 'leave for the Guard to patrol the city and arrest whom it pleases', grantHint: 'Plots caught more often for about 3 years; popularity −3',
       grant: (s) => { s.flags.plotSuppressed = s.year + 1; return fx.join('The cohorts march through the Forum by day.', fx.popularity(s, -3)); } },
   ],
   wife: [
@@ -84,7 +89,7 @@ export const PETITIONS: Record<CourtRole, Petition[]> = {
       grant: (s) => { const h = courtier(s, 'heir'); if (h && s.sflags.groomedHeir !== h.id) { s.sflags.groomedHeir = h.id; s.flags.heirAuct = 0; } s.flags.heirAuct = (s.flags.heirAuct ?? 0) + 6; return fx.join(fx.money(s, -40_000), fx.popularity(s, 3)); } },
   ],
   stoic: [
-    { id: 'trials', ask: 'that the Senate again try its own members, not your freedmen', grantHint: 'Senate\'s favour +8; plots caught less often',
+    { id: 'trials', ask: 'that the Senate again try its own members, not your freedmen', grantHint: 'Senate\'s favour +8; any police powers you gave the Guard end',
       grant: (s) => { s.flags.plotSuppressed = s.year - 5; return fx.join('The Curia rings with something like the old voice.', sf(s, 8)); } },
     { id: 'recall', ask: 'the recall of the exiles you banished', grantHint: 'Senate\'s favour +6; dignitas +3',
       grant: (s) => fx.join('Old men come home to Rome and weep at the gates.', sf(s, 6), fx.dignitas(s, 3)) },
@@ -122,13 +127,13 @@ const EV: Record<string, EventDef> = {
     valid: (s) => isPrinceps(s),
     text: (s) => `${freedmanName(s)}, once a slave in your household, now sells consulships, citizenship and pardons from a room on the Palatine. Senators wait on him at dawn. They hate you for it, and he has grown richer than any of them.`,
     options: [
-      { label: 'Let him. The money flows to you.', hint: () => '+80,000 denarii; Senate\'s favour −10; his power stays high', effect: (s) => fx.join('He bows lower than ever, and pays.', fx.money(s, 80_000), sf(s, -10)) },
-      { label: 'Bring him down and take his fortune.', hint: () => '+120,000 denarii; Senate\'s favour +8; a new freedman takes his place', effect: (s) => {
+      { label: 'Let him. The money flows to you.', hint: () => '+100,000 denarii; Senate\'s favour −10', effect: (s) => fx.join('He bows lower than ever, and pays.', fx.money(s, 100_000), sf(s, -10)) },
+      { label: 'Bring him down and take his fortune.', hint: () => '+40,000 denarii (most of his fortune is hidden); Senate\'s favour +8; a new freedman, who knows nothing yet, takes his place', effect: (s) => {
         const old = freedmanName(s);
         s.sflags.courtFreedman = pick(s, FREEDMEN.filter((n) => n !== old));
         s.flags.cp_freedman = 20;
         log(s, `${old} is strangled in his room on the Palatine. ${s.sflags.courtFreedman} keeps your accounts now.`, 'politics');
-        return fx.join(`${old} is strangled, and his chests opened.`, fx.money(s, 120_000), sf(s, 8));
+        return fx.join(`${old} is strangled, and his chests opened.`, fx.money(s, 40_000), sf(s, 8));
       } },
     ],
   },
@@ -168,7 +173,7 @@ const EV: Record<string, EventDef> = {
     valid: (s) => isPrinceps(s) && !!courtier(s, 'stoic'),
     text: (s) => `${courtierName(s, 'stoic')} rose in the Curia and spoke of Cato and Brutus, and of the days when the Senate ruled. The young senators cheered. He has not called you a tyrant. He did not need to.`,
     options: [
-      { label: 'Honour him: a second consulship.', hint: () => 'Senate\'s favour +10; his power stays high', effect: (s) => fx.join('He takes the fasces with dignity.', sf(s, 10)) },
+      { label: 'Honour him: a second consulship.', hint: () => 'Senate\'s favour +6; your freedman loses face (power −15)', effect: (s) => { addPower(s, 'freedman', -15); return fx.join('He takes the fasces with dignity.', sf(s, 6), `${freedmanName(s)}'s power −15`); } },
       { label: 'Send him the order to open his veins.', hint: () => 'He dies; Senate\'s favour −15; plots caught more often for a year', effect: (s) => {
         const p = courtier(s, 'stoic');
         if (p) killPerson(s, p, 'by his own hand, on the order of the Princeps');

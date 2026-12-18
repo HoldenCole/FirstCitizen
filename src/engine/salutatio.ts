@@ -12,11 +12,11 @@ import * as fx from './effects';
 
 type Ask = 'lawsuit' | 'loan' | 'post' | 'dowry' | 'creditor';
 const ASKS: Record<Ask, { ask: string; cost: (s: GameState) => { money?: number; influence?: number }; grant: string }> = {
-  lawsuit: { ask: 'help with a lawsuit: a richer neighbour has moved his boundary stones', cost: () => ({ influence: 2 }), grant: 'You send a freedman to speak to the neighbour, and mention your name. The stones move back' },
-  loan: { ask: 'a loan to see him through to the harvest', cost: (s) => ({ money: 400 * Math.max(1, rankOf(s, player(s))) }), grant: 'You lend it without interest. He kisses your hand' },
-  post: { ask: 'a place for his son as a clerk to one of the magistrates', cost: () => ({ influence: 3 }), grant: 'A word to a quaestor, and the boy has a desk and a salary' },
-  dowry: { ask: 'help with a dowry, so his daughter can marry a decent man', cost: (s) => ({ money: 300 * Math.max(1, rankOf(s, player(s))) }), grant: 'You give the dowry. The wedding procession passes your door, and they cheer your name' },
-  creditor: { ask: 'protection from a moneylender who threatens to take his shop', cost: () => ({ influence: 2 }), grant: 'You let the moneylender know whose client he is pressing. The threats stop' },
+  lawsuit: { ask: 'help with a lawsuit: a richer neighbour has moved his boundary stones', cost: (s) => ({ influence: 2 + rankOf(s, player(s)) }), grant: 'You send a freedman to speak to the neighbour, and mention your name. The stones move back' },
+  loan: { ask: 'a loan to see him through to the harvest', cost: (s) => ({ money: Math.round(Math.max(400 * Math.max(1, rankOf(s, player(s))), s.player.money * 0.02) / 100) * 100 }), grant: 'You lend it without interest. He kisses your hand' },
+  post: { ask: 'a place for his son as a clerk to one of the magistrates', cost: (s) => ({ influence: 3 + rankOf(s, player(s)) }), grant: 'A word to a quaestor, and the boy has a desk and a salary' },
+  dowry: { ask: 'help with a dowry, so his daughter can marry a decent man', cost: (s) => ({ money: Math.round(Math.max(300 * Math.max(1, rankOf(s, player(s))), s.player.money * 0.015) / 100) * 100 }), grant: 'You give the dowry. The wedding procession passes your door, and they cheer your name' },
+  creditor: { ask: 'protection from a moneylender who threatens to take his shop', cost: (s) => ({ influence: 2 + rankOf(s, player(s)) }), grant: 'You let the moneylender know whose client he is pressing. The threats stop' },
 };
 const costText = (c: { money?: number; influence?: number }) => [c.money ? `−${c.money.toLocaleString()} denarii` : '', c.influence ? `influence −${c.influence}` : ''].filter(Boolean).join(', ');
 const affordable = (s: GameState, c: { money?: number; influence?: number }) => (c.money ?? 0) <= s.player.money && (c.influence ?? 0) <= s.player.influence;
@@ -61,7 +61,7 @@ const EV: Record<string, EventDef> = {
           parts.push(fx.clients(s, 1));
           return fx.join(...parts);
         } },
-      { label: 'Give him the customary basket of food and coins.', hint: () => '−20 denarii; nothing more is promised', effect: (s) => fx.join('He takes the sportula and bows his way out', fx.money(s, -20)) },
+      { label: 'Give him the customary basket of food and coins.', hint: () => '−20 denarii; popularity +1: a patron who keeps the custom is talked of well', effect: (s) => fx.join('He takes the sportula and bows his way out', fx.money(s, -20), fx.popularity(s, 1)) },
       { label: 'Refuse. You cannot carry every man in Rome.', hint: (_s, c) => (String(c.acq) ? 'He owes you less; popularity −1' : 'He will remember it; popularity −1'),
         effect: (s, c) => {
           const a = String(c.acq) ? list(s).find((x) => x.id === String(c.acq)) : undefined;

@@ -104,7 +104,10 @@ export function marry(s: GameState, a: Person, b: Person, dowry: number): void {
     playerSide.familyId = other.familyId;
     s.flags.famEpoch = (s.flags.famEpoch ?? 0) + 1;
     s.flags[`alliance_${otherFam.id}`] = 1;
-    s.player.money -= Math.round(Math.max(1000, s.player.money * 0.05));
+    const paid = Math.round(Math.max(1000, s.player.money * 0.05));
+    s.player.money -= paid;
+    log(s, `Wedding: ${fullName(a)} and ${fullName(b)}. The houses are joined; her dowry costs ${paid.toLocaleString()} denarii.`, 'family');
+    return;
   }
   log(s, `Wedding: ${fullName(a)} and ${fullName(b)}. The houses are joined.`, 'family');
 }

@@ -38,10 +38,13 @@ const EV: Record<string, EventDef> = {
         effect: (s) => {
           if (rand(s) < omenDefence(s)) { s.flags.falseOmens = Math.max(0, (s.flags.falseOmens ?? 0) - 2); return fx.join('You speak of Romulus and the twelve vultures. The crowd decides the gods are on your side', fx.dignitas(s, 3)); }
           const r = rivals(s)[0];
-          const head = r ? headOf(s, s.families[r.famId]) : undefined;
-          scheduleTrial(s, { charge: 'sacrilege', prosecutorId: head?.id ?? s.playerId, defendantId: s.playerId, playerRole: 'defendant', strength: clamp(30 + (s.flags.falseOmens ?? 0) * 8, 30, 80) });
+          // the accuser: a rival head, or failing that the most dignified senator of another house
+          const head = (r ? headOf(s, s.families[r.famId]) : undefined)
+            ?? Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.familyId !== s.playerFamilyId).sort((a, b) => b.dignitas - a.dignitas)[0];
+          if (!head) { s.flags.falseOmens = 0; return fx.join('The crowd jeers, but no senator will put his name to a charge', fx.dignitas(s, -5)); }
+          scheduleTrial(s, { charge: 'sacrilege', prosecutorId: head.id, defendantId: s.playerId, playerRole: 'defendant', strength: clamp(30 + (s.flags.falseOmens ?? 0) * 8, 30, 80) });
           s.flags.falseOmens = 0;
-          return `The crowd jeers. ${head ? `${shortName(head)} lays a charge of sacrilege against you` : 'A charge of sacrilege is laid against you'}: the trial is next month (Actions → Law to prepare).`;
+          return `The crowd jeers. ${shortName(head)} lays a charge of sacrilege against you: the trial is next month (Actions → Law to prepare).`;
         } },
       { label: 'Have your college vouch for you.', hint: () => 'Influence −8; the questions stop, and your record is cleared by one', blocked: (s) => (s.player.influence < 8 ? 'You need 8 influence.' : null),
         effect: (s) => { s.flags.falseOmens = Math.max(0, (s.flags.falseOmens ?? 0) - 1); return fx.join('The augurs close ranks: the science of omens is theirs to judge, not a tribune\'s', fx.influence(s, -8)); } },

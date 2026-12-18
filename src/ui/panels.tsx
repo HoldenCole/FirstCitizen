@@ -4,7 +4,7 @@ import { DECORATIONS } from '../data/histwars';
 import { promotionBlock, SOLDIER_RANKS } from '../engine/soldier';
 import { ProvincePanel } from './province';
 import { MOVED_ACTIONS } from '../engine/decisions';
-import { ImperialService, CourtPanel } from './imperial';
+import { ImperialService, CourtPanel, FamePanel } from './imperial';
 import { ACHIEVEMENTS } from '../engine/achievements';
 import { useCallback, useState } from 'preact/hooks';
 import { Popover } from './floating';
@@ -379,6 +379,7 @@ export function Career({ s }: { s: GameState }) {
       <Section title="The Course of Honours" latin="Cursus Honorum" />
       <ImperialService s={s} />
       <CourtPanel s={s} />
+      <FamePanel s={s} />
       {s.player.board && BOARD_BY_ID[s.player.board.id] && (
         <div class="card">
           <h3>{BOARD_BY_ID[s.player.board.id].name} <span class="latin">{BOARD_BY_ID[s.player.board.id].latin}</span></h3>

@@ -6,14 +6,16 @@ import { EVENTS, type EventDef } from './events';
 import { chance, pick } from './rng';
 import { addOpinion, age, gentes, player, playerFamilyMembers, shortName } from './util';
 import { marriageCandidates, marry } from './family';
+import { dowryOf } from './rivalDeals';
 import * as fx from './effects';
 
-const daughters = (s: GameState) => playerFamilyMembers(s).filter((p) => p.alive && p.gender === 'f' && !p.spouseId && !p.betrothedTo && p.vestal === undefined && age(s, p) >= 15 && age(s, p) <= 24);
-const sons = (s: GameState) => playerFamilyMembers(s).filter((p) => p.alive && p.gender === 'm' && p.id !== s.playerId && !p.spouseId && age(s, p) >= 19 && age(s, p) <= 32);
+const daughters = (s: GameState) => playerFamilyMembers(s).filter((p) => p.alive && p.fatherId === s.playerId && p.gender === 'f' && !p.spouseId && !p.betrothedTo && p.vestal === undefined && age(s, p) >= 15 && age(s, p) <= 24);
+const sons = (s: GameState) => playerFamilyMembers(s).filter((p) => p.alive && p.fatherId === s.playerId && p.gender === 'm' && p.id !== s.playerId && !p.spouseId && age(s, p) >= 19 && age(s, p) <= 32);
 
 /** The two men for her: the greatest house that would have her, and the least (the one she chose). */
 export function suitors(s: GameState, d: Person): [Person, Person] | undefined {
-  const c = marriageCandidates(s, d.id).filter((m) => age(s, m.person) <= 55);
+  // only houses that would truly say yes come asking
+  const c = marriageCandidates(s, d.id).filter((m) => age(s, m.person) <= 55 && m.acceptChance >= 0.35);
   if (c.length < 2) return undefined;
   return [c[0].person, c[c.length - 1].person];
 }
@@ -37,10 +39,10 @@ const EV: Record<string, EventDef> = {
       return `The ${gentes(s.families[g.familyId].nomen)}, one of the greatest houses in Rome, ask for ${shortName(d)} for ${shortName(g)}, who is ${age(s, g)}. It would be a brilliant match.\n\nBut ${shortName(d)} comes to you in tears. She has met ${shortName(l)} of the ${gentes(s.families[l.familyId].nomen)}, ${age(s, l)}, at her cousin's wedding, and will marry no one else. The law says she must obey you. She knows it.`;
     },
     options: [
-      { label: 'She marries the great house. That is what daughters are for.', hint: () => 'A great alliance (their house +30); her opinion of you −40; the dowry is a twentieth of your money',
-        effect: (s, c) => { const d = s.people[String(c.d)]; const g = s.people[String(c.great)]; marry(s, d, g, 0); addOpinion(d, -40, 'You married her against her will'); return `${shortName(d)} goes to the wedding pale and dry-eyed. ${shortName(g)}'s house is yours to call on.`; } },
-      { label: 'Let her marry the man she loves.', hint: () => 'A lesser alliance (their house +30); her opinion +30; the great house is offended (−8); dignitas −2',
-        effect: (s, c) => { const d = s.people[String(c.d)]; const g = s.people[String(c.great)]; const l = s.people[String(c.love)]; marry(s, d, l, 0); addOpinion(d, 30, 'You let her marry for love'); s.families[g.familyId].relation -= 8; return fx.join(`${shortName(d)} marries ${shortName(l)}, radiant. Rome thinks you soft`, fx.dignitas(s, -2), `the ${gentes(s.families[g.familyId].nomen)} −8`); } },
+      { label: 'She marries the great house. That is what daughters are for.', hint: (s) => `A great alliance (their house +30); her opinion of you −40; dowry ${dowryOf(s).toLocaleString()} denarii`,
+        effect: (s, c) => { const d = s.people[String(c.d)]; const g = s.people[String(c.great)]; const dw = dowryOf(s); marry(s, d, g, 0); addOpinion(d, -40, 'You married her against her will'); return fx.join(`${shortName(d)} goes to the wedding pale and dry-eyed. ${shortName(g)}'s house is yours to call on`, `dowry −${dw.toLocaleString()} denarii`); } },
+      { label: 'Let her marry the man she loves.', hint: (s) => `A lesser alliance (their house +30); her opinion +30; dowry ${dowryOf(s).toLocaleString()} denarii; the great house is offended (−8); dignitas −2`,
+        effect: (s, c) => { const d = s.people[String(c.d)]; const g = s.people[String(c.great)]; const l = s.people[String(c.love)]; const dw = dowryOf(s); marry(s, d, l, 0); addOpinion(d, 30, 'You let her marry for love'); s.families[g.familyId].relation -= 8; return fx.join(`${shortName(d)} marries ${shortName(l)}, radiant. Rome thinks you soft`, `dowry −${dw.toLocaleString()} denarii`, fx.dignitas(s, -2), `the ${gentes(s.families[g.familyId].nomen)} −8`); } },
       { label: 'Tell the great house she is too young, and wait.', hint: () => 'No marriage yet; her opinion +5; the great house −3', effect: (s, c) => { const d = s.people[String(c.d)]; const g = s.people[String(c.great)]; addOpinion(d, 5); s.families[g.familyId].relation -= 3; return 'You buy a year. Perhaps her heart will change. Perhaps not.'; } },
     ],
   },
