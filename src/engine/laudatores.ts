@@ -8,6 +8,8 @@ import { trialChance } from './courts';
 import { PROVINCES } from '../data/world';
 import * as fx from './effects';
 import { shortName } from './util';
+import { arcAwaits } from './arcs';
+import { reigningPrinceps } from './court';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 export const HIRE = 2500;
@@ -15,7 +17,7 @@ const edge = (s: GameState, d: number) => { const t = s.player.trial!; t.edge = 
 const enough = (s: GameState) => s.player.clients >= 30;
 /** The chief of your praisers: he will want the same from you one day (engine/laudReturn.ts). */
 const owe = (s: GameState): string => {
-  const f = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.id !== s.player.trial?.prosecutorId && p.opinion >= 20).sort((a, b) => b.opinion - a.opinion)[0];
+  const f = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.id !== s.player.trial?.prosecutorId && p.opinion >= 20 && !arcAwaits(s, p.hist) && p.id !== reigningPrinceps(s)?.id).sort((a, b) => b.opinion - a.opinion)[0];
   if (!f) return '';
   s.sflags.laudBy = f.id; s.flags.laudAt = s.year;
   return `${shortName(f)} leads them`;

@@ -11,8 +11,9 @@ import { addOpinion, age, player, shortName } from './util';
 import { addBond } from './bonds';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
-export const COMES_OF_AGE = 16;
+export const COMES_OF_AGE = 14; // tutela ended at puberty; a curator served from 14 to 25 (lex Plaetoria)
 export const ward = (s: GameState): Person | undefined => { const p = s.people[s.sflags.tutelaOf ?? '']; return p?.alive ? p : undefined; };
+const wardEstate = (s: GameState, b: Person) => Math.max(10_000, Math.min(60_000, Math.round((s.families[b.familyId]?.wealth ?? 200_000) * 0.1 / 1000) * 1000));
 const estate = (s: GameState) => s.flags.tutelaEstate ?? 20_000;
 export const skimSum = (s: GameState) => Math.round(estate(s) * 0.06 / 100) * 100;
 export const auditOdds = (s: GameState) => clamp(((s.flags.tutelaSkim ?? 0) / estate(s)) * 3, 0, 0.9);
@@ -32,7 +33,7 @@ export function tutelaMonthly(s: GameState): void {
   // a friend died this year, leaving a boy
   const dead = Object.values(s.people).find((p) => !p.alive && p.gender === 'm' && p.familyId !== s.playerFamilyId && (p.deathYear ?? -1e9) === s.year && p.opinion >= 40);
   if (!dead) return;
-  const boy = Object.values(s.people).find((p) => p.alive && p.fatherId === dead.id && p.gender === 'm' && age(s, p) >= 3 && age(s, p) <= 12);
+  const boy = Object.values(s.people).find((p) => p.alive && p.fatherId === dead.id && p.gender === 'm' && age(s, p) >= 3 && age(s, p) <= 10);
   if (!boy || !chance(s, 0.5)) return;
   s.flags.tutelaOffered = s.year;
   s.pending.push({ eventId: 'tutela_named', ctx: { dead: dead.id, boy: boy.id } });
@@ -42,10 +43,10 @@ const EV: Record<string, EventDef> = {
   tutela_named: {
     id: 'tutela_named', image: '📜', title: () => 'Named in a dead friend\'s will',
     valid: (s, c) => !!s.people[String(c.boy)]?.alive,
-    text: (s, c) => { const d = s.people[String(c.dead)]; const b = s.people[String(c.boy)]; return `${shortName(d)}'s will has been opened before witnesses, and your name is in it: guardian of his son ${shortName(b)}, who is ${age(s, b)}, until the boy comes of age. The estate is worth perhaps ${Math.round((s.families[b.familyId]?.wealth ?? 200_000) * 0.1 / 1000).toLocaleString()} thousand denarii, all of it to pass through your hands. You may decline; most men would not dare.`; },
+    text: (s, c) => { const d = s.people[String(c.dead)]; const b = s.people[String(c.boy)]; return `${shortName(d)}'s will has been opened before witnesses, and your name is in it: guardian of his son ${shortName(b)}, who is ${age(s, b)}, until the boy comes of age. The estate is worth perhaps ${(wardEstate(s, b) / 1000).toLocaleString()} thousand denarii, all of it to pass through your hands. You may decline; most men would not dare.`; },
     options: [
       { label: 'Accept the guardianship.', hint: () => `Every second January you decide how to manage the boy's estate; at ${COMES_OF_AGE} he takes the account from you, and remembers what he finds. Dignitas +2`,
-        effect: (s, c) => { const b = s.people[String(c.boy)]; s.sflags.tutelaOf = b.id; s.flags.tutelaSince = s.year; s.flags.tutelaSkim = 0; s.flags.tutelaEstate = Math.max(10_000, Math.min(60_000, Math.round((s.families[b.familyId]?.wealth ?? 200_000) * 0.1 / 1000) * 1000)); addOpinion(b, 10, 'You took up his guardianship'); return fx.join(`You go to the dead man's house and take the boy's hand in front of his mother. The accounts come to your study in three chests.`, fx.dignitas(s, 2), `${shortName(b)}'s opinion +10`); } },
+        effect: (s, c) => { const b = s.people[String(c.boy)]; s.sflags.tutelaOf = b.id; s.flags.tutelaSince = s.year; s.flags.tutelaSkim = 0; s.flags.tutelaEstate = wardEstate(s, b); addOpinion(b, 10, 'You took up his guardianship'); return fx.join(`You go to the dead man's house and take the boy's hand in front of his mother. The accounts come to your study in three chests.`, fx.dignitas(s, 2), `${shortName(b)}'s opinion +10`); } },
       { label: 'Decline: the burden is too great.', hint: () => 'The praetor names another; the dead man\'s house thinks less of you (relation −8)',
         effect: (s, c) => { const f = s.families[s.people[String(c.boy)].familyId]; if (f) f.relation = clamp(f.relation - 8, -100, 100); return 'You plead your own affairs. The praetor names a cousin of the boy\'s mother.'; } },
     ],
@@ -69,7 +70,7 @@ const EV: Record<string, EventDef> = {
     valid: (s) => !!ward(s),
     text: (s) => { const w = ward(s)!; return `${shortName(w)} has taken the toga of manhood, and with it his estate. He comes to your house with his own advocate, very correct, to receive the account of your guardianship. ${(s.flags.tutelaSkim ?? 0) > 0 ? 'You know what is in the ledgers. The question is whether his advocate will.' : 'There is nothing in the ledgers you would not show his father.'}`; },
     options: [
-      { label: 'Hand over the ledgers.', hint: (s) => ((s.flags.tutelaSkim ?? 0) > 0 ? `${pct(auditOdds(s))} his advocate finds the gap: you repay double, dignitas −10, and he is your enemy for life; otherwise he thanks you as a son would` : 'He thanks you as a son would: his opinion +30, and he is bound to you (beneficium)'),
+      { label: 'Hand over the ledgers.', hint: (s) => ((s.flags.tutelaSkim ?? 0) > 0 ? `${pct(auditOdds(s))} his advocate finds the gap: you repay double, dignitas −10, and his opinion of you −60 for life; otherwise he thanks you as a son would` : 'He thanks you as a son would: his opinion +30, and he is bound to you (beneficium)'),
         effect: (s) => {
           const w = ward(s)!; const skim = s.flags.tutelaSkim ?? 0; const odds = auditOdds(s);
           delete s.sflags.tutelaOf; delete s.flags.tutelaSkim; delete s.flags.tutelaEstate;
