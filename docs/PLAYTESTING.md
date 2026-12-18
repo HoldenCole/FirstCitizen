@@ -2896,3 +2896,15 @@ His patron adds a man every second round. After four rounds you meet him on the 
 **A fix found while building this:** five older events (in imperial.ts and rivalCands.ts) drew a random line inside their text. That advanced the RNG every time the window redrew, so the line could change. They now choose a line from the month instead.
 
 Tests: tests/streetWar.test.ts.
+
+## Round 163: the young man who calls you father (Great man, Endgame)
+When a great man (dignitas 300+) dies and leaves a son of 18 to 22, the son may come to a senator of 45 or more with dignitas 200, call him father, and ask for his name. This is modelled on Octavian and Cicero in 44 BC. You choose one of three:
+- **Lend him your name and mean it:** influence −5, his opinion +25.
+- **Use him and drop him after:** influence +6, and an intrigue check on whether he hears your "praise him, honour him, lift him up" joke (his opinion −30 if he does).
+- **Refuse:** dignitas +2, his opinion −10.
+
+Five or more years later he is the first man in Rome:
+- **If you backed him or used him,** he asks you to dinner. The chance he protects you depends on what you chose and on his opinion of you. If he does: dignitas +8, influence +5, and it goes in your house history. If not, his friends charge you with treason. Or you can sail to your villa and wait out the lists: influence −6, dignitas −4.
+- **If you refused him,** he simply passes you over: influence −3.
+
+Tests: tests/youngHeir.test.ts.
