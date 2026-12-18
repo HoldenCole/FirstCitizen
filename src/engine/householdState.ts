@@ -15,6 +15,8 @@ export const ROLES: Record<ServantRole, RoleDef> = {
     effect: (k) => `Your health +${(k * 0.025).toFixed(2)} a month; deaths in your family ${Math.round(k * 2.5)}% less likely` },
   scriba: { name: 'Secretary', latin: 'a manu', price: 5000, desc: 'Takes your letters in shorthand and keeps your correspondence moving.',
     effect: (k) => (k >= 7 ? 'Influence +1 a month' : 'Influence +1 every other month') },
+  nomenclator: { name: 'Name-Caller', latin: 'nomenclator', price: 9000, desc: 'Walks at your elbow in the Forum and whispers the name, tribe and family of every voter you meet.',
+    effect: (k) => `Votes +${Math.ceil(k / 3)} when you stand for office, while he is loyal (under 30 loyalty he sells his memory to your rivals: −3)` },
   paedagogus: { name: 'Greek Tutor', latin: 'paedagogus', price: 7000, desc: 'Teaches your children Greek, Homer and their letters.',
     effect: (k) => `Children's schooling +${k >= 6 ? 2 : 1} a year in their chosen subject` },
 };
