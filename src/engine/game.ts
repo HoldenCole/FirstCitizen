@@ -184,6 +184,7 @@ import './provinciaVerdict';
 import './virgoSacra';
 import './persecutorum';
 import './balneae';
+import './scaena';
 import './imperator';
 import './embassy';
 import './friendRace';
