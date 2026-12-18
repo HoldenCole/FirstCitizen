@@ -1,0 +1,153 @@
+// Greatness has a price. Past a certain fame the men who climbed rung by rung combine against you (the boni
+// against Pompey and Caesar), the Senate moves to recall you from your army, and the other great men of the day
+// offer a pact: three men who between them decide the elections, until the pact strains and breaks.
+import type { GameState, Person } from './types';
+import { EVENTS, type EventDef } from './events';
+import { beginCivilWar, playerArmyStrength, loyalistStrength } from './era';
+import { chance } from './rng';
+import { addOpinion, age, log, player, shortName, stat } from './util';
+import * as fx from './effects';
+
+const pct = (p: number) => `${Math.round(p * 100)}%`;
+const GREAT_EVENTS = ['boni_combine', 'senate_recall', 'pact_offer', 'pact_strain', 'pact_broken'];
+
+/** Your fame: dignitas, and every triumph counts for 80 more. */
+export const fame = (s: GameState): number => player(s).dignitas + s.player.triumphs * 80;
+/** Too great for the Republic to sit easy with: 350 fame or two triumphs. */
+export const isGreat = (s: GameState): boolean => fame(s) >= 350 || s.player.triumphs >= 2;
+const republican = (s: GameState) => s.era === 'republic' || s.era === 'crisis';
+
+/** Your partners in the pact, while they live. */
+export function pactPartners(s: GameState): Person[] {
+  return (s.sflags.pact ?? '').split(',').map((id) => s.people[id]).filter((p): p is Person => !!p?.alive);
+}
+
+/** Two great men who are not of your house and not your enemies: the other heads of a pact. */
+function pactCandidates(s: GameState): Person[] {
+  return Object.values(s.people)
+    .filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.senator && p.familyId !== s.playerFamilyId && p.opinion > -20 && age(s, p) < 66 && p.dignitas >= 120)
+    .sort((a, b) => b.dignitas - a.dignitas).slice(0, 2);
+}
+
+/** Monthly: the backlash and the pact. */
+export function greatnessMonthly(s: GameState): void {
+  if (s.gameOver || !republican(s) || player(s).exiled) return;
+  if (s.pending.some((e) => GREAT_EVENTS.includes(e.eventId))) return;
+  const push = (id: string, ctx: Record<string, string | number> = {}): void => { s.pending.push({ eventId: id, ctx }); };
+  // a pact whose partner has died is over
+  if (s.sflags.pact && pactPartners(s).length < 2) {
+    const dead = (s.sflags.pact ?? '').split(',').find((id) => !s.people[id]?.alive);
+    const left = pactPartners(s)[0];
+    delete s.sflags.pact;
+    delete s.flags.pactStrain;
+    log(s, `With ${dead ? shortName(s.people[dead]) : 'your partner'} dead, the pact is over.`, 'politics');
+    if (left) push('pact_broken', { pid: left.id, why: 'death' });
+    return;
+  }
+  if (!isGreat(s)) return;
+  if (s.sflags.pact) {
+    if ((s.flags.pactStrain ?? 0) >= 100) return push('pact_broken', { pid: pactPartners(s).sort((a, b) => b.dignitas - a.dignitas)[0].id, why: 'strain' });
+    if (chance(s, 0.06)) return push('pact_strain', { pid: pactPartners(s)[s.month % 2].id, kind: ['province', 'law', 'kin'][s.month % 3] });
+    s.flags.pactStrain = (s.flags.pactStrain ?? 0) + 0.5; // every month of three great men in one city wears at the bond
+    return;
+  }
+  const lastPact = s.flags.pactOffered ?? -999;
+  const cands = pactCandidates(s);
+  if (cands.length === 2 && s.year - lastPact >= 8 && chance(s, 0.03)) { s.flags.pactOffered = s.year; return push('pact_offer', { a: cands[0].id, b: cands[1].id }); }
+  if (s.player.command && !s.player.command.imperial && s.player.command.untilYear > s.year && s.year - (s.flags.recallTried ?? -999) >= 4 && chance(s, 0.025)) {
+    s.flags.recallTried = s.year;
+    return push('senate_recall');
+  }
+  if (s.year - (s.flags.boniTried ?? -999) >= 5 && chance(s, 0.02)) { s.flags.boniTried = s.year; return push('boni_combine'); }
+}
+
+/** The odds a bought tribune's veto holds. */
+const vetoOdds = (s: GameState) => Math.min(0.9, 0.4 + stat(player(s), 'intrigue') * 0.025 + s.player.popularity / 400);
+/** The odds your army would win if you marched on Rome now. */
+export const marchOdds = (s: GameState) => Math.max(0.05, Math.min(0.9, 0.5 + (playerArmyStrength(s) - loyalistStrength(s)) / 80));
+
+const EV: Record<string, EventDef> = {
+  boni_combine: {
+    id: 'boni_combine', image: '🏛', title: () => 'The Boni Combine',
+    text: (s) => `Your name is in every mouth: ${fame(s)} fame, ${s.player.triumphs} triumph${s.player.triumphs === 1 ? '' : 's'}. The old men of the Senate, who agree on nothing, have found something to agree on: you. At a dinner on the Palatine they swear to block your laws, your candidates and your commands.`,
+    options: [
+      { label: 'Court them: dinners, gifts, a daughter’s dowry for one of their sons.', hint: () => 'Costs 40,000 denarii. Optimates +10; no combination against you', blocked: (s) => (s.player.money < 40_000 ? 'You need 40,000 denarii.' : null),
+        effect: (s) => fx.join('They take your money and smile. For now.', fx.money(s, -40_000), fx.standing(s, 'optimates', 10)) },
+      { label: 'Go to the people over their heads.', hint: () => 'Popularity +6; Optimates −12; for 3 years elections are harder (−5)',
+        effect: (s) => { s.flags.boniUntil = s.year + 3; return fx.join('You speak from the Rostra of old men who fear a better one. The crowd roars.', fx.popularity(s, 6), fx.standing(s, 'optimates', -12)); } },
+      { label: 'Ignore them. Lions do not count sheep.', hint: () => 'Dignitas +3; for 3 years elections are harder (−5)',
+        effect: (s) => { s.flags.boniUntil = s.year + 3; return fx.join('You do not answer. They take it as contempt, and they are right.', fx.dignitas(s, 3)); } },
+    ],
+  },
+  senate_recall: {
+    id: 'senate_recall', image: '📜', title: () => 'A Successor Is Named',
+    valid: (s) => !!s.player.command,
+    text: (s) => `The Senate, frightened of a man with ${s.player.command?.legions ?? 0} legions who loves him, votes to send a successor to your province before your term is out. Your legions' loyalty: ${s.player.command?.loyalty ?? 0}.`,
+    options: [
+      { label: 'Obey. Hand over the army a year early.', hint: () => 'Command ends a year early. Optimates +8, dignitas +4 for your restraint',
+        effect: (s) => { if (s.player.command) s.player.command.untilYear = Math.max(s.year, s.player.command.untilYear - 1); return fx.join('You will obey the Senate, as a Roman should. They are surprised.', fx.standing(s, 'optimates', 8), fx.dignitas(s, 4)); } },
+      { label: 'Buy a tribune’s veto.', hint: (s) => `Costs 25,000 denarii. Veto holds: ${pct(vetoOdds(s))}. If it fails, you lose a year of command and Optimates −6`, blocked: (s) => (s.player.money < 25_000 ? 'You need 25,000 denarii.' : null),
+        effect: (s) => {
+          const out = fx.money(s, -25_000);
+          if (chance(s, vetoOdds(s))) return fx.join('Your tribune interposes his veto. The decree dies.', out, fx.influence(s, 3));
+          if (s.player.command) s.player.command.untilYear = Math.max(s.year, s.player.command.untilYear - 1);
+          return fx.join('Your tribune is shouted down and the decree passes. You will lose a year.', out, fx.standing(s, 'optimates', -6));
+        } },
+      { label: 'Refuse. The legions are yours, not theirs.', hint: () => 'Legions\' loyalty +10; Optimates −20; the Senate will remember',
+        effect: (s) => { if (s.player.command) s.player.command.loyalty = Math.min(100, s.player.command.loyalty + 10); s.flags.defiedSenate = s.year; return fx.join('You read the decree to your soldiers. They laugh, and cheer your name.', fx.standing(s, 'optimates', -20)); } },
+    ],
+  },
+  pact_offer: {
+    id: 'pact_offer', image: '🤝', title: () => 'Three Men',
+    valid: (s, c) => !!s.people[String(c.a)]?.alive && !!s.people[String(c.b)]?.alive,
+    text: (s, c) => `${shortName(s.people[String(c.a)])} and ${shortName(s.people[String(c.b)])}, the two greatest men in Rome after you, meet you in a garden outside the walls. Their proposal is simple: no law, no election, no command shall pass that any of the three of you opposes. Between you, you would own the Republic. It must be secret, and it will not last forever.`,
+    options: [
+      { label: 'Join hands. Let the three of you rule.', hint: () => 'Elections +8 while it lasts; influence +10; Optimates −10. Three great men strain each other: the pact will demand things of you',
+        effect: (s, c) => {
+          s.sflags.pact = `${c.a},${c.b}`;
+          s.flags.pactStrain = 0;
+          for (const id of [String(c.a), String(c.b)]) addOpinion(s.people[id], 25);
+          s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(player(s))} made a pact with ${shortName(s.people[String(c.a)])} and ${shortName(s.people[String(c.b)])}.`);
+          return fx.join('You clasp hands. Cato will call it a conspiracy against the Republic, and he will be right.', fx.influence(s, 10), fx.standing(s, 'optimates', -10));
+        } },
+      { label: 'Decline. You need no partners.', hint: () => 'Both think less of you (−10); dignitas +3',
+        effect: (s, c) => { for (const id of [String(c.a), String(c.b)]) addOpinion(s.people[id], -10); return fx.join('You thank them, and walk back to the city alone.', fx.dignitas(s, 3)); } },
+    ],
+  },
+  pact_strain: {
+    id: 'pact_strain', image: '⚖', title: (s, c) => `${shortName(s.people[String(c.pid)])} Wants Something`,
+    valid: (s) => !!s.sflags.pact,
+    text: (s, c) => {
+      const p = shortName(s.people[String(c.pid)]);
+      const want = c.kind === 'province' ? 'a great province, the one you meant for a friend' : c.kind === 'law' ? 'your vote for a law that will anger your own supporters' : 'a marriage between his house and yours, on his terms';
+      return `${p} calls in the pact: he wants ${want}. The strain on the pact stands at ${Math.round(s.flags.pactStrain ?? 0)} of 100; at 100 it breaks.`;
+    },
+    options: [
+      { label: 'Give way.', hint: () => 'Dignitas −4; strain −20',
+        effect: (s, c) => { s.flags.pactStrain = Math.max(0, (s.flags.pactStrain ?? 0) - 20); addOpinion(s.people[String(c.pid)], 8); return fx.join('You give him what he wants. It costs you face.', fx.dignitas(s, -4)); } },
+      { label: 'Buy him off with something else.', hint: () => 'Costs 30,000 denarii; strain −10', blocked: (s) => (s.player.money < 30_000 ? 'You need 30,000 denarii.' : null),
+        effect: (s) => { s.flags.pactStrain = Math.max(0, (s.flags.pactStrain ?? 0) - 10); return fx.join('Silver smooths it over.', fx.money(s, -30_000)); } },
+      { label: 'Refuse him.', hint: () => 'Dignitas +2; strain +25; his opinion −15',
+        effect: (s, c) => { s.flags.pactStrain = (s.flags.pactStrain ?? 0) + 25; addOpinion(s.people[String(c.pid)], -15); return fx.join('You refuse. He says nothing, which is worse.', fx.dignitas(s, 2)); } },
+    ],
+  },
+  pact_broken: {
+    id: 'pact_broken', image: '💔', title: () => 'The Pact Breaks',
+    text: (s, c) => {
+      const p = shortName(s.people[String(c.pid)]);
+      const why = c.why === 'death' ? 'Death has broken the pact, and the survivor no longer needs you.' : 'The pact has broken under its own weight.';
+      const army = s.player.command ? ` You hold ${s.player.command.legions} legions in ${s.player.command.province}. If you march on Rome now, your chance of winning the war: ${pct(marchOdds(s))}.` : ' You hold no army.';
+      return `${why} ${p} has gone over to the boni, and the Senate is drafting a decree to strip you of everything.${army}`;
+    },
+    valid: (s, c) => !!s.people[String(c.pid)]?.alive,
+    options: [
+      { label: 'Make your peace with the Senate.', hint: () => 'Dignitas −10; Optimates +10; he becomes your rival (opinion −40)',
+        effect: (s, c) => { delete s.sflags.pact; delete s.flags.pactStrain; addOpinion(s.people[String(c.pid)], -40); return fx.join('You bow your head to the Senate. They will not forget it.', fx.dignitas(s, -10), fx.standing(s, 'optimates', 10)); } },
+      { label: 'Stand on your rights in the Forum.', hint: () => 'Popularity +5; Optimates −15; he becomes your enemy (opinion −60)',
+        effect: (s, c) => { delete s.sflags.pact; delete s.flags.pactStrain; s.flags.boniUntil = s.year + 3; addOpinion(s.people[String(c.pid)], -60); return fx.join('You will not be stripped like a slave. The city divides.', fx.popularity(s, 5), fx.standing(s, 'optimates', -15)); } },
+      { label: 'The die is cast. March on Rome.', hint: (s) => (s.player.command ? `Civil war. Chance to win: ${pct(marchOdds(s))}` : 'You need an army.'), blocked: (s) => (!s.player.command ? 'You hold no army.' : null),
+        effect: (s, c) => { delete s.sflags.pact; delete s.flags.pactStrain; addOpinion(s.people[String(c.pid)], -80); beginCivilWar(s, s.playerId, 'senate'); return 'You give the order. There is no going back.'; } },
+    ],
+  },
+};
+Object.assign(EVENTS, EV);

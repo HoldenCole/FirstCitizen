@@ -23,6 +23,29 @@ How the cycle works:
 | 11 | History and story arcs | 7.7 | 7.7 | |
 | 12 | Endgame (Princeps, late life) | 4.2 | 4.6 | R48: a Princeps is spared private troubles |
 | 13 | Presentation | 7.0 | 7.0 | |
-| 14 | The great man's rise (talent, fame, its price) | — | 4.5 | R48: the prodigy's path |
+| 14 | The great man's rise (talent, fame, its price) | — | 5.5 | R48: the prodigy's path; R49: the boni, recall, the pact, long civil wars |
 
 Segment 14 is new. It comes from the overpowered playthrough (Round 48): six lives with the best stats possible climbed on the normal timetable, every check sat at 95%, and the game never noticed a genius.
+
+## Consultant review 1 (after Round 49)
+
+An outside reviewer, briefed as an expert in grand strategy, RPGs and Rome, read the scorecard, the recent rounds and the engine. Its scores were harsher than ours on four segments:
+- Endgame 3.5
+- Family 4.0
+- Rivals 4.5
+- Presentation 6.0
+
+Its three marks of "the Roman RPG":
+1. The morning salutatio as the heartbeat of each month: named clients who remember.
+2. Death as a ceremony: the will, the funeral, the masks, the disputed inheritance.
+3. The dinner party as a scene: guests, couches, secrets.
+
+Its main risks:
+- Actions that are only "pay X, get +N".
+- Odds pinned at 95%.
+- Festival repetition.
+- Stacked election modifiers that the player can't see.
+- Events gated ad hoc by station.
+- A childless old man has no way out.
+
+The rounds from here follow its order: Endgame (the Princeps' court as people), Family (a real will and funeral), Rivals (temperament, deals, memory read back), Religion (watching the skies as a weapon).

@@ -17,7 +17,7 @@ export function raiseRoster(s: GameState, n: number, base = 50): Legion[] {
 
 /** Make sure an older command has a roster and campaign record (saves from before v0.5). */
 export function ensureRoster(s: GameState, cmd: Command): Legion[] {
-  if (!cmd.roster || cmd.roster.length === 0) cmd.roster = raiseRoster(s, Math.max(1, cmd.legions));
+  if (!cmd.roster || cmd.roster.length === 0) { cmd.roster = raiseRoster(s, Math.max(1, cmd.legions)); syncLegions(cmd); }
   return cmd.roster;
 }
 
@@ -94,9 +94,11 @@ export function rosterAfterBattle(s: GameState, cmd: Command, won: boolean, spre
       out.push(`Disgrace: the eagle of ${l.name} is lost to the enemy. (−20 Dignitas)`);
     }
   }
-  const broken = roster.filter((l) => l.strength < 15);
+  // the strongest legion always survives as the army's core, even when every legion is broken
+  const core = roster.reduce((a, l) => (l.strength > a.strength ? l : a), roster[0]);
+  const broken = roster.filter((l) => l.strength < 15 && l !== core);
   if (broken.length && roster.length > 1) {
-    cmd.roster = roster.filter((l) => l.strength >= 15);
+    cmd.roster = roster.filter((l) => !broken.includes(l));
     out.push(`${broken.map((l) => l.name).join(', ')} ${broken.length > 1 ? 'are' : 'is'} broken and disbanded.`);
   }
   if (cmd.campaign) {
