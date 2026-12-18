@@ -65,6 +65,7 @@ import './defendEnemy';
 import './divinatio';
 import './oldFriend';
 import './athens';
+import './hands';
 import './imagines';
 import './embassy';
 import './friendRace';
