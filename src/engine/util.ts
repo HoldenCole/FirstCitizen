@@ -79,10 +79,24 @@ export function highestOffice(p: Person): string | undefined {
   return best;
 }
 
+/** This man's own triumphs (s.player.triumphs counts the whole house's: a boy heir has ridden in none of them). */
+export function ownTriumphs(s: GameState, p: Person = player(s)): number {
+  const kept = s.flags[`triumphs_${p.id}`];
+  if (kept !== undefined) return kept;
+  // a save from before the count was kept per man: the house chronicle remembers who rode, and when
+  const who = `${p.praenomen ? p.praenomen.charAt(0) : ''}`;
+  return s.player.houseHistory.filter((h) => {
+    const m = /^(?:(\d+) BC|AD (\d+)): (.+) celebrated a triumph\./.exec(h);
+    if (!m) return false;
+    const y = m[1] ? -Number(m[1]) : Number(m[2]);
+    return y - p.birthYear >= 17 && m[3].includes(p.nomen) && (!who || m[3].startsWith(who));
+  }).length;
+}
+
 /** Social rank index (see RANKS) */
 /** Dignitas your offices and triumphs guarantee: above it, fame fades by a hundredth of the excess a month. */
 export function dignitasFloor(s: GameState): number {
-  return player(s).offices.reduce((a, o) => a + (OFFICES[o.office]?.dignitas ?? 0), 0) + s.player.triumphs * 40;
+  return player(s).offices.reduce((a, o) => a + (OFFICES[o.office]?.dignitas ?? 0), 0) + ownTriumphs(s) * 40;
 }
 /** Where popularity drifts back to, a twenty-fifth of the gap a month. */
 export function popularityRest(s: GameState): number {

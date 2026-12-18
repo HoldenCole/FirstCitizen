@@ -13,7 +13,7 @@ import { chance, clamp, pick, shuffle } from './rng';
 import { addOpinion, addRelation, addStanding, log, player, shortName, stat, gentes } from './util';
 import { absMonth } from './courts';
 import { governorOf, npcGovernors } from './provstate';
-import { dischargeHint, doFight, endService, makeComrade, stanceKind } from './soldier';
+import { comradeMid, dischargeHint, doFight, endService, makeComrade, stanceKind } from './soldier';
 import { joinStaff } from './provinces';
 import * as fx from './effects';
 
@@ -280,7 +280,7 @@ const offers: Record<string, EventDef> = {
         sol.comrades = [sol.comrades[0], makeComrade(s), makeComrade(s)];
         addOpinion(g, 10);
         log(s, `You follow ${shortName(g)} to ${provName(sol.province)}.`, 'war');
-        return `You march with ${shortName(g)}. ${sol.comrades[0]} comes with you; in the new camp you share a tent with ${sol.comrades[1]} and ${sol.comrades[2]}. Officers' regard at least 50, bond −15. He will remember who followed him.`;
+        return `You march with ${shortName(g)}. ${comradeMid(sol.comrades[0])} comes with you; in the new camp you share a tent with ${comradeMid(sol.comrades[1])} and ${sol.comrades[2]}. Officers' regard at least 50, bond −15. He will remember who followed him.`;
       } },
       { label: 'Stay with your legion and your tentmates.', hint: () => 'Bond +5', effect: (s) => { const sol = s.player.soldier!; sol.bond = clamp(sol.bond + 5, 0, 100); return 'Your tentmates are glad. Bond +5.'; } },
     ],

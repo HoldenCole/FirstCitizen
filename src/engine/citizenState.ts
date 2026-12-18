@@ -22,5 +22,5 @@ export function dischargeCitizenship(s: GameState, rank: number, campaigns: numb
   const aux = s.player.soldier?.unit === 'auxilia';
   if (rank >= 3 && (aux || campaigns >= 4)) return grantCitizenship(s, 'for long service as a centurion');
   if (aux && campaigns >= 6) return grantCitizenship(s, 'by the bronze diploma of an honourable discharge');
-  return aux ? 'You leave without the diploma: too few campaigns for the citizenship' : 'You go home an ally still: only centurions of four campaigns, and a few of the decorated, are given the citizenship';
+  return aux ? 'You leave without the diploma: too few campaigns for the citizenship' : 'You are an ally still: only centurions of four campaigns, and a few of the decorated, are given the citizenship';
 }

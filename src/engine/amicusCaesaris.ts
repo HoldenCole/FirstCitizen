@@ -28,7 +28,8 @@ function delatorOf(s: GameState): Person | undefined {
 }
 /** Each month: the chance an informer names you. Worse as Caesar cools, never zero. */
 /** Informers watch a friend who has cooled; a man who walked out of the Curia rather than vote a death (maiestas.ts) is watched half as much again. */
-export const delatorChance = (s: GameState): number => clamp(((40 - (caesar(s)?.opinion ?? 0)) / 1500) * (s.sflags.maiestasWalkoutBy === s.playerId ? 1.5 : 1), 0.005, 0.05);
+// informers watch the man who walked out of a treason vote (maiestas.ts) and the man who kept silent through Caesar's honours (adulatio.ts keptSilent)
+export const delatorChance = (s: GameState): number => clamp(((40 - (caesar(s)?.opinion ?? 0)) / 1500) * (s.sflags.maiestasWalkoutBy === s.playerId ? 1.5 : 1) * (s.sflags.adulatioSilentBy === s.playerId ? 1.25 : 1), 0.005, 0.05);
 export const pleaChance = (s: GameState): number => clamp(0.25 + (caesar(s)?.opinion ?? 0) / 200 + fx.checkChance(s, 'oratory', 10) * 0.3, 0.1, 0.75);
 export const appealChance = (s: GameState): number => clamp(0.2 + (caesar(s)?.opinion ?? 0) / 100, 0.1, 0.9);
 const tip = (s: GameState) => Math.round(bribe(s) / 5 / 100) * 100;

@@ -6,7 +6,7 @@
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { pick } from './rng';
-import { addOpinion, player, shortName, yearLabel } from './util';
+import { addOpinion, ownTriumphs, player, shortName, yearLabel } from './util';
 import { addBond, bonds } from './bonds';
 import * as fx from './effects';
 
@@ -35,6 +35,7 @@ const VERSES = [
 ];
 
 function triumphed(s: GameState): string {
+  s.flags[`triumphs_${s.playerId}`] = ownTriumphs(s) + 1; // his own, before the chronicle line below is written
   s.player.triumphs++;
   s.families[s.playerFamilyId].prestige += 8;
   s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(player(s))} celebrated a triumph.`);

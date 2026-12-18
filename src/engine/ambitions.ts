@@ -4,7 +4,7 @@ import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { isWard } from './childState';
-import { age, gentes, log, netWorth, player, stat, yearLabel } from './util';
+import { age, gentes, log, netWorth, ownTriumphs, player, stat, yearLabel } from './util';
 import * as fx from './effects';
 
 export interface AmbitionState {
@@ -67,7 +67,7 @@ export const AMBITIONS: AmbitionDef[] = [
     rewardText: 'Dignitas +20, influence +10',
     reward: (s) => fx.join(fx.dignitas(s, 20), fx.influence(s, 10)) },
   { id: 'triumph', name: 'A Triumph', desc: 'Ride through Rome in a general\'s triumph.', goal: 1, counted: true, unit: 'triumphs',
-    measure: (s) => s.player.triumphs,
+    measure: (s) => ownTriumphs(s),
     rewardText: 'Dignitas +10, popularity +5',
     reward: (s) => fx.join(fx.dignitas(s, 10), fx.popularity(s, 5)) },
   { id: 'scholar', name: 'A Learned Man', desc: 'Raise your Learning to 15.', goal: 15, unit: 'Learning',

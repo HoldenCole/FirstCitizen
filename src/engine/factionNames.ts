@@ -5,11 +5,14 @@ import type { Faction } from './types';
 export const FACTION_NAMES: Record<Faction, string> = { optimates: 'Optimates', moderates: 'Moderates', populares: 'Populares' };
 /** Under the emperors the old names fall out of use: the old senatorial houses against the emperor's men. */
 export const IMPERIAL_FACTION_NAMES: Record<Faction, string> = { optimates: 'Traditionalists', moderates: 'Moderates', populares: 'Courtiers' };
-export const factionName = (s: { era: string }, f: Faction): string => (s.era === 'principate' ? IMPERIAL_FACTION_NAMES : FACTION_NAMES)[f];
+type Era = { era: string; year?: number; sflags?: Record<string, string> };
+/** the imperial names hold under the emperors, and through a civil war fought for the throne (AD 69, 193, 312), not only for the Republic */
+export const imperialNames = (s: Era): boolean => s.era === 'principate' || (s.era === 'civil_war' && (s.sflags?.cwFromPrincipate === '1' || (s.year ?? -1) > 14));
+export const factionName = (s: Era, f: Faction): string => (imperialNames(s) ? IMPERIAL_FACTION_NAMES : FACTION_NAMES)[f];
 
 /** Under the emperors a hint written with the Republic's bloc names reads with the imperial ones ("Optimates +3" → "Traditionalists +3"). */
-export function eraFactionWords(s: { era: string }, text: string): string {
-  if (s.era !== 'principate' || !text) return text;
+export function eraFactionWords(s: Era, text: string): string {
+  if (!imperialNames(s) || !text) return text;
   return text
     .replace(/\b(O|o)ptimates\b/g, (_m, o: string) => (o === 'O' ? 'Traditionalists' : 'traditionalists'))
     .replace(/\b(P|p)opulares\b/g, (_m, p: string) => (p === 'P' ? 'Courtiers' : 'courtiers'));

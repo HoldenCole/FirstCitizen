@@ -518,7 +518,14 @@ export function inaugurate(s: GameState): void {
   const keepCensors = s.magistrates.censor && s.flags.censorUntil !== undefined && s.flags.censorUntil >= s.year ? s.magistrates.censor : undefined;
   s.magistrates = {};
   if (keepPM?.some((id) => s.people[id]?.alive)) s.magistrates.pontifex_maximus = keepPM.filter((id) => s.people[id]?.alive);
-  else {
+  else if (s.year >= -12 && s.princepsId && s.people[s.princepsId]?.alive) {
+    // from 12 BC the chief priesthood goes with the throne (Augustus, Res Gestae 10); Gratian refused the robe (c. AD 382) and no one wore it after
+    const pr = s.people[s.princepsId];
+    if (s.year < 382) {
+      s.magistrates.pontifex_maximus = [pr.id];
+      if (!pr.offices.some((o) => o.office === 'pontifex_maximus')) pr.offices.push({ office: 'pontifex_maximus', year: s.year });
+    }
+  } else {
     // the tribes choose a new chief priest from among the senior pontiffs: here, the first consular of the Senate
     const pm = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.id !== s.playerId && p.offices.some((o) => o.office === 'consul')).sort((a, b) => b.dignitas - a.dignitas)[0];
     if (pm) { s.magistrates.pontifex_maximus = [pm.id]; pm.offices.push({ office: 'pontifex_maximus', year: s.year }); log(s, `The tribes elect ${shortName(pm)} Pontifex Maximus, chief priest of Rome for life.`, 'info'); }

@@ -320,6 +320,9 @@ export function currentHeir(s: GameState): Person | undefined {
 }
 
 /** Player dies: pass to heir or end the game. */
+/** the scenes still waiting when the head of the house dies that his heir should see (the rest were his own business) */
+const SURVIVES_HIM = new Set(['death_in_family', 'succession']);
+
 export function playerDies(s: GameState, cause: string): void {
   const pc = player(s);
   const heir = currentHeir(s);
@@ -354,6 +357,9 @@ export function playerDies(s: GameState, cause: string): void {
     s.gameOver = { reason: `${fullName(pc)} died without an heir. The house falls silent; its masks gather dust in the atrium.`, score: legacyScore(s) };
     return;
   }
+  // the dead man's business dies with him: what was waiting for him (his triumph, his lawsuits, his creditors' letters) is
+  // not his heir's, and a boy of ten is not asked to petition for his father's triumph. News of the family stays.
+  s.pending = s.pending.filter((pe) => SURVIVES_HIM.has(pe.eventId));
   // Inheritance: Roman law allowed testamentary freedom; we keep the estate whole, minus funeral costs and legacies.
   const estateBefore = s.player.money;
   const funeral = Math.round(Math.max(0, s.player.money) * 0.1);
@@ -363,8 +369,8 @@ export function playerDies(s: GameState, cause: string): void {
   s.player.generation++;
   s.player.heirId = undefined;
   // threads that belonged to the dead man end with him (a son at Athens, a gang war, a young heir, pledges); his heir earns his own mask
-  for (const k of ['athensSon', 'athensSeen', 'gangLead', 'gangPatron', 'heirOf', 'heirStance', 'promises', 'promiseAsked', 'epitaph', 'portrait', 'tutelaOf', 'laudBy', 'boyRival', 'foster', 'fosterName', 'suretyFor', 'avusTaught', 'famaDone', 'burialChoice', 'burialEnemy', 'burialProv', 'burialPrinceps', 'urbsMem', 'suffPid', 'suffOffice', 'maiestasWalkoutBy', 'maiestasWalkoutOn', 'maiestasWalkoutOf', 'maiestasCited', 'reditusDock', 'reditusExiles', 'reditusSale', 'reditusEstate', 'reditusFoe', 'witnessBought', 'witnessBoughtBy', 'defixioVictim', 'defixioBy', 'youthLoveName', 'youthLoveWay', 'suretyOwed', 'suretyWay', 'youthBy']) delete s.sflags[k];
-  for (const k of ['athensLetters', 'athensNext', 'gangBeat', 'gangAt', 'gangFoe', 'gang', 'heirYear', 'maskTitulus', 'maskFuneral', 'promiseAsks', 'promisesBroken', 'spoliaSeen', 'lastCaseSeen', 'papiriusSeen', 'lemuriaSeen', 'epitaphSeen', 'devotioSeen', 'devotusVivit', 'childEulogy', 'tablesSeen', 'testamentSeen', 'eclipseSeen', 'caecusSeen', 'portraitSeen', 'maidenDone', 'tutorNamed', 'tutelaSkim', 'tutelaEstate', 'tutelaSince', 'libraryAsked', 'libraryGiven', 'dynastRefused', 'muneraFree', 'annSnap', 'suretyAt', 'burialDue', 'lastDays', 'filibusterAt', 'obstructAt', 'gout', 'goutUntil', 'fosterMet', 'fosterFreed', 'fosterLent', 'curiaMissed', 'curiaAt', 'curiaTally', 'youthLove', 'youthSurety', 'sejFriend', 'suffYear', 'suffOdds', 'suffHow', 'maiestasWalkoutYear', 'maiestasEcho', 'reditusSaleBy', 'reditusFoeAt', 'witnessBackAt', 'witnessPaid', 'defixioTrialAt', 'youthLoveAfterAt', 'suretyBackAt']) delete s.flags[k]; // the heir's first annal starts from his own year
+  for (const k of ['athensSon', 'athensSeen', 'gangLead', 'gangPatron', 'heirOf', 'heirStance', 'promises', 'promiseAsked', 'epitaph', 'portrait', 'tutelaOf', 'laudBy', 'boyRival', 'foster', 'fosterName', 'suretyFor', 'avusTaught', 'famaDone', 'burialChoice', 'burialEnemy', 'burialProv', 'burialPrinceps', 'urbsMem', 'suffPid', 'suffOffice', 'maiestasWalkoutBy', 'maiestasWalkoutOn', 'maiestasWalkoutOf', 'maiestasCited', 'reditusDock', 'reditusExiles', 'reditusSale', 'reditusEstate', 'reditusFoe', 'witnessBought', 'witnessBoughtBy', 'defixioVictim', 'defixioBy', 'youthLoveName', 'youthLoveWay', 'suretyOwed', 'suretyWay', 'youthBy', 'follisGrade', 'pvTerm', 'pvDue', 'pvDone', 'pvOwed']) delete s.sflags[k];
+  for (const k of ['athensLetters', 'athensNext', 'gangBeat', 'gangAt', 'gangFoe', 'gang', 'heirYear', 'maskTitulus', 'maskFuneral', 'promiseAsks', 'promisesBroken', 'spoliaSeen', 'lastCaseSeen', 'papiriusSeen', 'lemuriaSeen', 'epitaphSeen', 'devotioSeen', 'devotusVivit', 'childEulogy', 'tablesSeen', 'testamentSeen', 'eclipseSeen', 'caecusSeen', 'portraitSeen', 'maidenDone', 'tutorNamed', 'tutelaSkim', 'tutelaEstate', 'tutelaSince', 'libraryAsked', 'libraryGiven', 'dynastRefused', 'muneraFree', 'annSnap', 'suretyAt', 'burialDue', 'lastDays', 'filibusterAt', 'obstructAt', 'gout', 'goutUntil', 'fosterMet', 'fosterFreed', 'fosterLent', 'curiaMissed', 'curiaAt', 'curiaTally', 'youthLove', 'youthSurety', 'sejFriend', 'suffYear', 'suffOdds', 'suffHow', 'maiestasWalkoutYear', 'maiestasEcho', 'reditusSaleBy', 'reditusFoeAt', 'witnessBackAt', 'witnessPaid', 'defixioTrialAt', 'youthLoveAfterAt', 'suretyBackAt', 'follisCensusAt', 'pvSq', 'pvExt', 'pvDueAt', 'pvAt']) delete s.flags[k]; // the heir's first annal starts from his own year
   s.player.candidacy = undefined;
   s.player.command = undefined;
   s.player.trial = undefined;
@@ -402,7 +408,13 @@ export function playerDies(s: GameState, cause: string): void {
   heir.ambition = 1;
   heir.opinion = 100;
   for (const line of applyWill(s, pc.id, estateBefore)) log(s, line, 'family');
-  s.pending.unshift({ eventId: 'succession', ctx: { heirId: heir.id, funeral, deceased: fullName(pc), age: a, deadId: pc.id, cause } });
+  // his crowns were his own: they hang in the atrium now (the house's prestige has them), and the heir must win his own
+  const crowns = (s.player.decorations ?? []).join(',');
+  s.player.decorations = [];
+  // so was his career in Caesar's service: the posts he held and the first spear's rank do not pass to a son
+  s.player.postsHeld = [];
+  delete s.flags.primipilaris;
+  s.pending.unshift({ eventId: 'succession', ctx: { heirId: heir.id, funeral, deceased: fullName(pc), age: a, deadId: pc.id, cause, crowns } });
 }
 
 /** How a person is related to you, by blood or marriage, or undefined for a stranger. */

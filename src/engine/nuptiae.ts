@@ -40,6 +40,7 @@ import { isWard } from './childState';
 import { isChristian } from './religionState';
 import { OFFICES } from '../data/offices';
 import * as fx from './effects';
+import { veiled } from './virgoState';
 
 type Ctx = Parameters<EventDef['text']>[1];
 
@@ -129,7 +130,7 @@ export const farreumOpen = (s: GameState, g: Person) => !!s.families[s.playerFam
 
 /** Your unmarried daughters still under your roof, of an age to be asked for. */
 export function brides(s: GameState): Person[] {
-  return playerFamilyMembers(s).filter((p) => p.gender === 'f' && p.fatherId === s.playerId && !p.spouseId && !p.betrothedTo && p.vestal === undefined && !p.exiled && age(s, p) >= MIN_AGE && age(s, p) <= MAX_AGE);
+  return playerFamilyMembers(s).filter((p) => p.gender === 'f' && p.fatherId === s.playerId && !p.spouseId && !p.betrothedTo && p.vestal === undefined && !veiled(s, p) && !p.exiled && age(s, p) >= MIN_AGE && age(s, p) <= MAX_AGE);
 }
 /** How far above your house's weight a house will still come asking for your daughter. */
 export const REACH = 20;

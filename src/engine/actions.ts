@@ -67,11 +67,17 @@ export function growthChance(s: GameState, k: StatKey): number {
   return clamp(p, 0.05, 0.9);
 }
 
+/** A master has nothing left to learn by practice: skill 15 or more, and the odds of growth at their floor. */
+export const mastered = (s: GameState, k: StatKey, p = growthChance(s, k)): boolean => stat(player(s), k) >= 15 && p <= 0.05;
+/** For `blocked`: training that could teach a master nothing is closed, so it cannot waste his actions. */
+export const masteredBlock = (s: GameState, k: StatKey): string | null =>
+  (mastered(s, k) ? `You are a master (${STAT_NAMES[k]} ${stat(player(s), k)}): training has nothing left to teach you.` : null);
+
 export function study(s: GameState, k: StatKey, flavour: [string, string], fails?: string[]): string {
   const p = growthChance(s, k);
   s.player.lastStudy[k] = s.stats.monthsPlayed;
   // a master has nothing left to learn here: say so, instead of failing him month after month
-  if (stat(player(s), k) >= 15 && p <= 0.05) return `${pick(s, MASTERY[k])} (You are a master: Training has nothing left to teach you.)`;
+  if (mastered(s, k, p)) return `${pick(s, MASTERY[k])} (You are a master: Training has nothing left to teach you.)`;
   if (rand(s) < p) return `${flavour[0]} ${fx.improve(s, k)}.`;
   return `${pick(s, [flavour[1], ...(fails ?? STUDY_FAILS[k])])} (no improvement this time)`;
 }
@@ -146,7 +152,7 @@ export const ACTIONS: ActionDef[] = [
     id: 'study_rhetoric', name: 'Study Rhetoric', category: 'self', desc: 'Hire a Greek rhetor and declaim until your throat is raw.',
     cost: (s) => 60 + rankOf(s, player(s)) * 40, odds: (s) => growthChance(s, 'oratory'),
     // the Senate's expulsions never lasted: the rhetors drift back within a couple of years
-    blocked: (s) => (s.flags.lastExpulsion !== undefined && s.year - s.flags.lastExpulsion < 2 && s.player.inRome ? 'The Senate has expelled the Greek rhetoricians; they will drift back within a year or two.' : null),
+    blocked: (s) => (s.flags.lastExpulsion !== undefined && s.year - s.flags.lastExpulsion < 2 && s.player.inRome ? 'The Senate has expelled the Greek rhetoricians; they will drift back within a year or two.' : masteredBlock(s, 'oratory')),
     run: (s) => {
       fx.money(s, -(60 + rankOf(s, player(s)) * 40));
       fx.stress(s, 3);
@@ -155,7 +161,7 @@ export const ACTIONS: ActionDef[] = [
   },
   {
     id: 'train_arms', name: 'Train on the Campus Martius', category: 'self', desc: 'Sword, javelin, horse and swimming the Tiber in full kit.',
-    odds: (s) => growthChance(s, 'martial'),
+    odds: (s) => growthChance(s, 'martial'), blocked: (s) => masteredBlock(s, 'martial'),
     run: (s) => {
       fx.health(s, 1);
       fx.stress(s, 1);

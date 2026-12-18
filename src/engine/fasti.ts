@@ -14,6 +14,13 @@ export function consulship(s: GameState, plain = false): string {
   return `the consulship of ${ids.map((id) => shortName(s.people[id])).join(' and ')}`;
 }
 
+/** From 1 September 312 the late empire also counted its years in fifteen-year tax cycles, the indictions: 1 to 15, then again. 0 before. */
+export function indiction(s: Pick<GameState, 'year' | 'month'>): number {
+  if (s.year < 312 || (s.year === 312 && s.month < 8)) return 0;
+  const cycles = s.year - 312 + (s.month >= 8 ? 1 : 0);
+  return ((cycles - 1) % 15) + 1;
+}
+
 const SNAP = ['electionsWon', 'electionsLost', 'lawsPassed', 'battlesWon', 'trialsWon'] as const;
 
 /** At the turn of the year, before the new consuls take office: a line in the annalist's voice for the year just ended. */

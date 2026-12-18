@@ -3,7 +3,7 @@
 import type { Background, Era, GameState, Person } from './types';
 import { ACTIONS, type ActionArgSpec, type ActionDef } from './actions';
 import { clamp, rand } from './rng';
-import { addOpinion, addRelation, withCause, age, gentes, hasHeld, houseHasMasks, lastHeld, log, player, playerFamilyMembers, rankOf, shortName, stat, yearLabel } from './util';
+import { addOpinion, addRelation, withCause, age, gentes, hasHeld, houseHasMasks, lastHeld, log, ownTriumphs, player, playerFamilyMembers, rankOf, shortName, stat, yearLabel } from './util';
 import { absMonth, exilePlayer } from './courts';
 import { reigningPrinceps } from './court';
 import { divorce, heirCandidates, playerDies } from './family';
@@ -206,7 +206,7 @@ function agnomenOptions(s: GameState): { value: string; label: string; detail: s
   const geo = won ? AGNOMEN_BY_PROVINCE[won] : undefined;
   return [
     { value: geo ?? 'geo', label: geo ?? 'A name from a conquered land', detail: geo ? `For your victory in ${PROVINCES[won!]?.name ?? won}, as Scipio was named Africanus.` : 'Win a war in command, and celebrate a triumph.', disabled: !geo ? 'Win a war in command first.' : s.player.triumphs < 1 ? 'You need a triumph for it.' : undefined },
-    { value: 'Magnus', label: 'Magnus, the Great', detail: 'As Pompey was hailed by Sulla\'s troops.', disabled: s.player.triumphs < 2 || pc.dignitas < 400 ? 'Two triumphs and dignitas 400.' : undefined },
+    { value: 'Magnus', label: 'Magnus, the Great', detail: 'As Pompey was hailed by Sulla\'s troops.', disabled: ownTriumphs(s) < 2 || pc.dignitas < 400 ? 'Two triumphs and dignitas 400.' : undefined },
     { value: 'Pius', label: 'Pius, the Dutiful', detail: 'For duty to the gods and to your father.', disabled: rel(s).pietas < 70 ? 'Piety 70.' : undefined },
     { value: 'Felix', label: 'Felix, the Fortunate', detail: 'As Sulla named himself: the gods\' favourite.', disabled: s.stats.battlesWon < 6 ? 'Six battles won.' : undefined },
     { value: 'Sapiens', label: 'Sapiens, the Wise', detail: 'As Laelius was called, the friend of Scipio.', disabled: stat(pc, 'learning') < 8 ? 'Learning 8.' : undefined },
@@ -326,7 +326,7 @@ export const DECISIONS: DecisionDef[] = [
     cost: (s) => (isPrinceps(s) ? { treasury: 1_000_000 } : { money: 20_000 }),
     reqs: (s) => [
       req('Consul now, governing a province, or Princeps', player(s).currentOffice === 'consul' || !!s.player.command || isPrinceps(s)),
-      req('Veterans to settle: a triumph or a war won in command', s.player.triumphs >= 1 || !!s.sflags.lastWonWar || isPrinceps(s)),
+      req('Veterans to settle: a triumph or a war won in command', ownTriumphs(s) >= 1 || !!s.sflags.lastWonWar || isPrinceps(s)),
       req('Provincial land to settle', COLONY_SITES(s).length > 0),
     ],
     arg: { kind: 'route', label: 'Where?', options: (s) => COLONY_SITES(s) },
@@ -509,7 +509,7 @@ export const DECISIONS: DecisionDef[] = [
     cost: () => ({ money: 2000 }),
     reqs: (s) => [
       req(`Aged 35 (${age(s, player(s))})`, age(s, player(s)) >= 35),
-      req('Something to tell: a triumph or a consulship', s.player.triumphs >= 1 || hasHeld(player(s), 'consul')),
+      req('Something to tell: a triumph or a consulship', ownTriumphs(s) >= 1 || hasHeld(player(s), 'consul')),
       req(`Learning ${stat(player(s), 'learning')}/3`, stat(player(s), 'learning') >= 3),
     ],
     odds: (s) => clamp(0.3 + stat(player(s), 'learning') * 0.05 + stat(player(s), 'oratory') * 0.03, 0.1, 0.95),

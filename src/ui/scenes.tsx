@@ -5,6 +5,7 @@ import { useState } from 'preact/hooks';
 import type { GameState, Person } from '../engine/types';
 import { OFFICES } from '../data/offices';
 import { houseHasMasks, player, playerHouseAll, shortName, yearLabel } from '../engine/util';
+import { coinSpec, smokeOf, waxSvg } from './coinSvg';
 
 // ————————————————— Election night —————————————————
 
@@ -80,22 +81,11 @@ function highest(p: Person): { office: string; year: number } | undefined {
   return best;
 }
 
-/** A wax ancestor mask (imago), kept in a cupboard in the atrium and worn by actors at funerals. */
-function Mask({ office, living }: { office: string; living: boolean }) {
-  const wax = living ? '#efe2c4' : '#d9c39a';
+/** A wax ancestor mask (imago): his own face, kept in a little wooden shrine in the atrium and worn by actors at funerals. */
+function Mask({ s, p, office, living }: { s: GameState; p: Person; office: string; living: boolean }) {
   const band = office === 'consul' || office === 'dictator' || office === 'princeps' ? '#8c1c13' : office === 'censor' ? '#5b1f4a' : '#b8892d';
-  return (
-    <svg width="54" height="66" viewBox="0 0 54 66" aria-hidden="true">
-      <rect x="2" y="2" width="50" height="62" rx="4" fill="#4a3324" />
-      <rect x="5" y="5" width="44" height="56" rx="3" fill="#2b1d14" />
-      <ellipse cx="27" cy="31" rx="14" ry="18" fill={wax} stroke="#8a7350" stroke-width="0.8" />
-      <path d="M17 27 q4 -3 8 0 M29 27 q4 -3 8 0" stroke="#5b4636" stroke-width="1.3" fill="none" stroke-linecap="round" />
-      <path d="M27 29 v8 l-2 2" stroke="#8a7350" stroke-width="1" fill="none" />
-      <path d="M22 43 q5 2 10 0" stroke="#5b4636" stroke-width="1.2" fill="none" stroke-linecap="round" />
-      {living ? null : <path d="M14 18 q13 -8 26 0" stroke="#8a7350" stroke-width="0.8" fill="none" />}
-      <rect x="9" y="54" width="36" height="4" fill={band} />
-    </svg>
-  );
+  const dead = !living && p.deathYear != null ? s.year - p.deathYear : undefined;
+  return <span class="wax" dangerouslySetInnerHTML={{ __html: waxSvg(coinSpec(s, p), living, smokeOf(dead), band) }} />;
 }
 
 /** Every man of your house who held a curule office has his mask in the atrium, labelled with his honours. */
@@ -120,7 +110,7 @@ export function Atrium({ s }: { s: GameState }) {
               const n = p.offices.filter((o) => o.office === h.office).length;
               return (
                 <div class={`imago ${p.id === s.playerId ? 'you' : ''}`} key={p.id} data-tip={p.offices.filter((o) => CURULE.includes(o.office)).map((o) => `${OFFICES[o.office]?.name ?? o.office} ${yearLabel(o.year)}`).join(' · ')}>
-                  <Mask office={h.office} living={living} />
+                  <Mask s={s} p={p} office={h.office} living={living} />
                   <div class="imago-name">{p.id === s.playerId ? 'You' : shortName(p)}</div>
                   <div class="imago-title">{OFFICES[h.office]?.name}{n > 1 ? ` ${['', '', 'twice', 'three times', 'four times'][n] ?? `${n} times`}` : ''} {yearLabel(h.year)}{living ? ' · living' : ''}</div>
                 </div>
@@ -130,6 +120,28 @@ export function Atrium({ s }: { s: GameState }) {
           <p class="small muted">Wax masks of the men of your house who held curule office, with their honours painted beneath. At a funeral, actors wear them and walk before the bier, so that all your ancestors come to bury you.</p>
         </>
       )}
+    </div>
+  );
+}
+
+/** When the house ends, its masks walk before the bier, worn by actors, as Polybius saw at the funerals of great men (6.53). */
+export function Procession({ s }: { s: GameState }) {
+  const men = playerHouseAll(s)
+    .filter((p) => p.gender === 'm' && highest(p))
+    .sort((a, b) => a.birthYear - b.birthYear)
+    .slice(-9);
+  if (!men.length) return <div class="glyph">⚱</div>;
+  return (
+    <div class="procession" aria-label="The masks of the house walk before the bier">
+      {men.map((p) => {
+        const h = highest(p)!;
+        return (
+          <div class="imago" key={p.id} data-tip={`${shortName(p)}: ${OFFICES[h.office]?.name ?? h.office} ${yearLabel(h.year)}`}>
+            <Mask s={s} p={p} office={h.office} living={p.alive} />
+            <div class="imago-name">{shortName(p)}</div>
+          </div>
+        );
+      })}
     </div>
   );
 }

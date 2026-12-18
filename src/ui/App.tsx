@@ -1,4 +1,5 @@
-import { consulship } from '../engine/fasti';
+import { consulship, indiction } from '../engine/fasti';
+import { imperialNames } from '../engine/factionNames';
 import { upcoming, whenText } from '../engine/calendar';
 import { useEffect, useRef, useState } from 'preact/hooks';
 
@@ -31,7 +32,7 @@ import { Gods } from './gods';
 import { Family, Help, People, Republic } from './family';
 import { legacyScore } from '../engine/family';
 import { birthChristianChance } from '../engine/faithState';
-import { ElectionBoard, TriumphScene } from './scenes';
+import { ElectionBoard, Procession, TriumphScene } from './scenes';
 import { Decisions, newDecisions } from './decisions';
 import { TooltipLayer } from './floating';
 import { CheatMenu } from './cheats';
@@ -66,7 +67,7 @@ export function App() {
       {g ? <GameScreen s={g} /> : <TitleScreen />}
       <TooltipLayer />
       <div class={`toasts at-${st.prefs.notePlace}`}>{st.toasts.map((t) => (
-        <div class={`toast ${t.title ? 'note' : ''}`} key={t.id} onClick={() => st.dismiss(t.id)} title="Click to dismiss">
+        <div class={`toast ${t.tablet ? 'tablet' : t.title ? 'note' : ''}`} key={t.id} onClick={() => st.dismiss(t.id)} title="Click to dismiss">
           {t.title && <b class="toast-title">{t.title}</b>}
           <Marked text={t.text} />
         </div>
@@ -219,6 +220,11 @@ function NewGame({ onBack }: { onBack?: () => void }) {
 }
 
 // ————————————————— Game —————————————————
+/** The colours of the age: the Republic's red, the Caesars' purple, the late empire's blue and gold. */
+function eraDress(s: GameState): 'republic' | 'empire' | 'late' {
+  return !imperialNames(s) ? 'republic' : s.year >= 284 ? 'late' : 'empire';
+}
+
 function GameScreen({ s }: { s: GameState }) {
   const st = store;
   const p = s.player;
@@ -238,7 +244,7 @@ function GameScreen({ s }: { s: GameState }) {
     const rep = endMonth(s, st.vote === 'unset' ? pledgeOf(s)?.stance ?? 'abstain' : st.vote); // a promised vote is cast unless you choose otherwise
     st.vote = 'unset';
     play(s.gameOver ? 'death' : 'turn');
-    if (!s.gameOver) st.toast(`${monthsFor(s.year)[s.month]} ${yearLabel(s.year)}. Income +${fmtMoney(rep.income)}, upkeep −${fmtMoney(rep.upkeep)} (net ${fmtMoney(p.money - before)}).${focusName ? ' Your unused actions went to your focus: see the log.' : ''}`);
+    if (!s.gameOver) st.tablet(`${monthsFor(s.year)[s.month]} ${yearLabel(s.year)}. Income +${fmtMoney(rep.income)}, upkeep −${fmtMoney(rep.upkeep)} (net ${fmtMoney(p.money - before)}).${focusName ? ' Your unused actions went to your focus: see the log.' : ''}`);
     st.commit();
   };
   // Enter ends the month (twice with actions left, as the button does) when no window is open
@@ -259,10 +265,10 @@ function GameScreen({ s }: { s: GameState }) {
     decisions: newDecisions(s),
   };
   return (
-    <div class="app">
+    <div class="app" data-era={eraDress(s)}>
       <div class="topbar">
         <span class="brand" onClick={() => setMenu(true)} title="Menu">FIRST CITIZEN ☰</span>
-        <span class="date">{monthsFor(s.year)[s.month]} {yearLabel(s.year)} <span class="auc">AUC {auc(s.year)}</span>{consulship(s) ? <span class="auc" title="Romans named each year after its two consuls"> · {consulship(s)}</span> : null}{(() => { const n = upcoming(s)[0]; return n ? <span class="auc" title={upcoming(s).map((c) => `${c.text}: ${whenText(c.months)}`).join('\n')}> · next: {n.text}, {whenText(n.months)}</span> : null; })()}<NextFestival month={s.month} year={s.year} /></span>
+        <span class="date">{monthsFor(s.year)[s.month]} {yearLabel(s.year)} <span class="auc">{indiction(s) ? `indiction ${indiction(s)}` : `AUC ${auc(s.year)}`}</span>{consulship(s) ? <span class="auc" title="Romans named each year after its two consuls"> · {consulship(s)}</span> : null}{(() => { const n = upcoming(s)[0]; return n ? <span class="auc" title={upcoming(s).map((c) => `${c.text}: ${whenText(c.months)}`).join('\n')}> · next: {n.text}, {whenText(n.months)}</span> : null; })()}<NextFestival month={s.month} year={s.year} /></span>
         <div class="res">
           <Res lbl="Denarii" val={fmtMoney(p.money)} tip="Your cash. Income and upkeep are settled at the end of each month." bad={p.money < 0} />
           <Res lbl="Dignitas" val={String(pc.dignitas)} tip={`Prestige: your standing among the Roman elite. Your offices and triumphs guarantee ${dignitasFloor(s)}; anything above that fades by about 1% of the excess each month${pc.dignitas > dignitasFloor(s) ? ` (about −${Math.max(0, Math.round((pc.dignitas - dignitasFloor(s)) * 0.01))} a month now)` : ''}. Hold office to raise the floor.`} />
@@ -414,7 +420,7 @@ function EventModal({ s }: { s: GameState }) {
       </>}
       {(pe.eventId === 'election_won' || pe.eventId === 'election_lost') && s.player.lastElection?.office === pe.ctx.office && <ElectionBoard s={s} />}
       {pe.eventId === 'triumph' && <TriumphScene s={s} />}
-      <EventText text={ev.text(s, pe.ctx)} />
+      {ev.image === '✉' ? <div class="letter-sheet"><EventText text={ev.text(s, pe.ctx)} /></div> : <EventText text={ev.text(s, pe.ctx)} />}
       <div class="opts">
         {shown.map(({ o, i }, n) => {
           const why = o.blocked?.(s, pe.ctx);
@@ -435,7 +441,7 @@ function GameOver({ s }: { s: GameState }) {
   const [annals, setAnnals] = useState(false);
   return (
     <Modal>
-      <div class="glyph">⚱</div>
+      <Procession s={s} />
       <h2>The End of a House</h2>
       <div class="text">{s.gameOver!.reason}</div>
       {s.sflags.epitaph ? <div class="text" style={{ textAlign: 'center', fontStyle: 'italic' }}>On the stone by the road: “{s.sflags.epitaph}”</div> : null}

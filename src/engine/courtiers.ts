@@ -9,6 +9,7 @@ import { addOpinion, addRelation, age, log, player, shortName } from './util';
 import { currentHeir, killPerson } from './family';
 import * as fx from './effects';
 import { pietas } from './religion';
+import { christianStatus } from './faithState';
 
 export type CourtRole = 'freedman' | 'prefect' | 'wife' | 'heir' | 'stoic';
 export const ROLES: CourtRole[] = ['freedman', 'prefect', 'wife', 'heir', 'stoic'];
@@ -59,7 +60,7 @@ export function courtiersMonthly(s: GameState): void {
     return;
   }
   if (s.month % 3 === 0 && chance(s, 0.35)) {
-    const issues = ISSUES.filter((x) => roles.includes(x.a) && roles.includes(x.b) && !(s.sflags.lastIssues ?? '').split(',').includes(x.id));
+    const issues = ISSUES.filter((x) => roles.includes(x.a) && roles.includes(x.b) && (!x.can || x.can(s)) && !(s.sflags.lastIssues ?? '').split(',').includes(x.id));
     if (issues.length) {
       const x = pick(s, issues);
       s.sflags.lastIssues = [x.id, ...(s.sflags.lastIssues ?? '').split(',').filter(Boolean)].slice(0, 3).join(',');
@@ -125,7 +126,7 @@ export const PETITIONS: Record<CourtRole, Petition[]> = {
 };
 
 /** A matter of state argued before you by two courtiers who resent each other. */
-interface Issue { id: string; title: string; a: CourtRole; b: CourtRole; what: string; caseA: string; caseB: string; hintA: string; hintB: string; doA: (s: GameState) => string; doB: (s: GameState) => string }
+interface Issue { id: string; title: string; a: CourtRole; b: CourtRole; what: string; caseA: string; caseB: string; hintA: string; hintB: string; doA: (s: GameState) => string; doB: (s: GameState) => string; /** only in the years when the matter could arise */ can?: (s: GameState) => boolean }
 export const ISSUES: Issue[] = [
   { id: 'governor', title: 'The Governor of Asia', a: 'freedman', b: 'stoic', what: 'The governor of Asia is accused of extortion by the cities of his province.',
     caseA: 'quash the charge: the governor has paid well for his post, and others are waiting to buy', caseB: 'let the Senate try him, as the law requires',
@@ -134,7 +135,8 @@ export const ISSUES: Issue[] = [
   { id: 'grain', title: 'The Grain Fleet', a: 'prefect', b: 'freedman', what: 'The grain fleet from Alexandria is late, and there is bread rioting in the Subura.',
     caseA: 'send the Guard into the streets and hang the ringleaders', caseB: 'buy grain at any price from his friends the shippers, and feed the city',
     hintA: 'Popularity −4; plots caught more often for two years', hintB: '−40,000 denarii; popularity +4',
-    doA: (s) => { s.flags.plotSuppressed = s.year; return fx.join('The cohorts clear the streets', fx.popularity(s, -4)); }, doB: (s) => fx.join(fx.money(s, -40_000), fx.popularity(s, 4)) },
+    doA: (s) => { s.flags.plotSuppressed = s.year; return fx.join('The cohorts clear the streets', fx.popularity(s, -4)); }, doB: (s) => fx.join(fx.money(s, -40_000), fx.popularity(s, 4)),
+    can: (s) => s.year < 330 }, // from Constantinople's founding the Egyptian grain sails there; Rome eats Africa's
   { id: 'german', title: 'War Beyond the Rhine', a: 'heir', b: 'wife', what: 'The German tribes have crossed the Rhine and burned a fort.',
     caseA: 'give him the legions to punish them: a war to make his name', caseB: 'buy peace with subsidies and keep him at Rome, where he is safe and watched',
     hintA: '−50,000 denarii; your heir’s auctoritas +15 (at most 60); legions’ loyalty +3', hintB: '−20,000 denarii; legions’ loyalty −3',
@@ -148,7 +150,8 @@ export const ISSUES: Issue[] = [
   { id: 'christians', title: 'The New Superstition', a: 'stoic', b: 'prefect', what: 'The governor of Bithynia writes: men are accused of a foreign cult, and refuse to sacrifice to your image.',
     caseA: 'answer that they are not to be hunted, nor anonymous accusations heard', caseB: 'answer that those who refuse the sacrifice must die, as an example',
     hintA: 'Senate’s favour +3; piety −3', hintB: 'Piety +4; popularity −1; Senate’s favour −2',
-    doA: (s) => fx.join(sf(s, 3), pietas(s, -3)), doB: (s) => fx.join(pietas(s, 4), fx.popularity(s, -1), sf(s, -2)) },
+    doA: (s) => fx.join(sf(s, 3), pietas(s, -3)), doB: (s) => fx.join(pietas(s, 4), fx.popularity(s, -1), sf(s, -2)),
+    can: (s) => s.year >= 64 && christianStatus(s) <= 1 }, // after Nero's fire, and only while the cult is unlawful
   { id: 'aqueduct', title: 'A New Aqueduct', a: 'freedman', b: 'wife', what: 'The city needs water. Two contractors want the work.',
     caseA: 'give it to his contractor, who will build cheaply and pay well for the favour', caseB: 'give it to the contractor of her family, who will build to last, and expensively',
     hintA: '+20,000 denarii; popularity +2; 30% it cracks in the next years (popularity −6)', hintB: '−30,000 denarii; popularity +5',
@@ -156,7 +159,8 @@ export const ISSUES: Issue[] = [
   { id: 'donative', title: 'The Guard’s Donative', a: 'prefect', b: 'stoic', what: 'The Praetorians remind you that a donative is customary on your anniversary.',
     caseA: 'pay them generously, and sleep safely', caseB: 'refuse: soldiers who are paid for loyalty sell it to the next man',
     hintA: '−60,000 denarii; legions’ loyalty +6; plots caught more often for two years', hintB: 'Senate’s favour +5; legions’ loyalty −6',
-    doA: (s) => { s.flags.plotSuppressed = s.year; return fx.join(fx.money(s, -60_000), ll(s, 6)); }, doB: (s) => fx.join(sf(s, 5), ll(s, -6)) },
+    doA: (s) => { s.flags.plotSuppressed = s.year; return fx.join(fx.money(s, -60_000), ll(s, 6)); }, doB: (s) => fx.join(sf(s, 5), ll(s, -6)),
+    can: (s) => s.year < 312 }, // Constantine disbanded the Guard after the Milvian Bridge
 ];
 const issueOf = (c: Record<string, unknown>) => ISSUES.find((x) => x.id === c.issue);
 

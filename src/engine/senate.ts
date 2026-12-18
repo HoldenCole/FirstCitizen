@@ -126,10 +126,11 @@ function routineBusiness(s: GameState, presiding: Person): void {
     }
   }
   // A losing war: accept terms?
-  const losing = w.wars.find((x) => x.progress < -40 && s.year - x.startedYear >= 3);
+  const imperial = s.era === 'principate'; // war and peace, kings, colonies and expulsions are Caesar's business under the emperors
+  const losing = imperial ? undefined : w.wars.find((x) => x.progress < -40 && s.year - x.startedYear >= 3);
   if (losing) options.push([3, () => makeDecreeMotion(s, 'peace', presiding, { war: losing.id, effects: `Ends the war against ${losing.name}. Stability −3, military strength −4; the Optimates will call it a disgrace.` }, `Accept Terms from ${losing.name}`)]);
   // Client kings (those reigning in this year)
-  const kings = KINGDOMS.filter(([, , a, b]) => s.year >= a && s.year <= b);
+  const kings = imperial ? [] : KINGDOMS.filter(([, , a, b]) => s.year >= a && s.year <= b);
   if (kings.length) options.push([2, () => {
     const [kingdom, king] = pick(s, kings);
     return makeDecreeMotion(s, 'embassy', presiding, { kingdom, effects: `Italian allies' discontent −2, military strength +3, treasury +250,000 in royal gifts. Corruption +2: the envoys' gold finds its way into senatorial purses.` }, `Name ${king} of ${kingdom} Friend and Ally`);
@@ -144,8 +145,10 @@ function routineBusiness(s: GameState, presiding: Person): void {
     return withStance(s, m, { optimates: 0.3 + st.optimates * 0.4, moderates: 0.35 + st.moderates * 0.3, populares: 0.1 + st.populares * 0.4 });
   }]);
   // Censure of a former governor
-  const exGovernors = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.id !== s.playerId && p.gender === 'm' && p.offices.some((o) => (o.office === 'praetor' || o.office === 'consul') && s.year - o.year <= 6 && s.year - o.year >= 1));
-  if (exGovernors.length && w.corruption > 15) options.push([2.5, () => {
+  // (never Caesar or his house: the Senate does not censure the man whose name is on its coins)
+  const caesarHouse = s.princepsId ? s.people[s.princepsId]?.familyId : undefined;
+  const exGovernors = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.id !== s.playerId && p.gender === 'm' && p.id !== s.princepsId && (!caesarHouse || p.familyId !== caesarHouse) && !p.offices.some((o) => o.office === 'princeps') && p.offices.some((o) => (o.office === 'praetor' || o.office === 'consul') && s.year - o.year <= 6 && s.year - o.year >= 1));
+  if (exGovernors.length && w.corruption > 15 && s.year < 284) options.push([2.5, () => {
     const t = pick(s, exGovernors);
     const fam = s.families[t.familyId];
     const m = makeDecreeMotion(s, 'censure', presiding, { target: t.id, effects: `Corruption −4; ${shortName(t)} is disgraced (−80 dignitas) and may flee into exile. The ${fam.nomen} will remember how you voted.` }, `Censure ${shortName(t)} for Misgovernment`);
@@ -153,12 +156,12 @@ function routineBusiness(s: GameState, presiding: Person): void {
     return withStance(s, m, { optimates: -st.optimates * 0.6 + 0.1, moderates: -st.moderates * 0.6 + 0.15, populares: -st.populares * 0.6 + 0.1 });
   }]);
   // Colonies when the city is crowded and angry
-  if (w.plebUnrest > 35 && w.treasury > 1_000_000) options.push([2, () => {
+  if (!imperial && w.plebUnrest > 35 && w.treasury > 1_000_000) options.push([2, () => {
     const place = pick(s, COLONIES);
     return makeDecreeMotion(s, 'colony', presiding, { place, effects: 'Plebeian unrest −6; allies’ discontent −2; treasury −600,000.' }, `Found a Colony at ${place}`);
   }]);
   // Moral panics
-  if ((s.flags.lastExpulsion ?? -9999) < s.year - 25) options.push([0.6, () => makeDecreeMotion(s, 'expel_greeks', presiding, { effects: 'Stability +1. Cultured men resent it: Moderate standing suffers for those who vote for it.' })]);
+  if (!imperial && (s.flags.lastExpulsion ?? -9999) < s.year - 25) options.push([0.6, () => makeDecreeMotion(s, 'expel_greeks', presiding, { effects: 'Stability +1. Cultured men resent it: Moderate standing suffers for those who vote for it.' })]);
   // Thanksgiving games
   options.push([1.2, () => makeDecreeMotion(s, 'games', presiding, { god: pick(s, GODS), effects: 'Treasury −300,000; plebeian unrest −4.' }, `Votive Games for ${pick(s, GODS)}`)]);
 
@@ -398,22 +401,26 @@ function scheduleMotionInner(s: GameState): void {
       return;
     }
   }
-  const war = w.wars.find((x) => x.severity >= 2 && x.progress < 0);
+  // under the emperors Caesar raises and pays the legions, his prefect buys the grain, and no consul arms the Senate against the people;
+  // from Diocletian (AD 284) the Senate is the council of a city and passes no laws at all (they are the emperor's constitutions)
+  const imperial = s.era === 'principate';
+  const late = s.year >= 284;
+  const war = imperial ? undefined : w.wars.find((x) => x.severity >= 2 && x.progress < 0);
   if (war && w.treasury > 1_500_000 && chance(s, 0.6)) {
     s.senate.motion = makeDecreeMotion(s, 'raise_legions', presiding, { war: war.id }, `Raise Legions for the war against ${war.name}`);
     return;
   }
-  if (w.grain < 30 && chance(s, 0.7)) {
+  if (!imperial && w.grain < 30 && chance(s, 0.7)) {
     s.senate.motion = makeDecreeMotion(s, 'buy_grain', presiding);
     return;
   }
-  if (w.plebUnrest > 82 && w.stability < 35 && presiding.faction !== 'populares' && chance(s, 0.4)) {
+  if (!imperial && w.plebUnrest > 82 && w.stability < 35 && presiding.faction !== 'populares' && chance(s, 0.4)) {
     s.senate.motion = makeDecreeMotion(s, 'scu', presiding);
     return;
   }
   // A law from the presiding consul (or occasionally a praetor/tribune)
   // Most months bring routine business; great reforms are rare.
-  const pace = s.era === 'crisis' ? 0.4 : 0.28;
+  const pace = late ? 0 : s.era === 'crisis' ? 0.4 : 0.28;
   if (!chance(s, pace)) {
     if (chance(s, 0.45)) routineBusiness(s, presiding);
     return;
