@@ -2763,3 +2763,17 @@ When you are consul in the Republic and your fellow consul is the head of a riva
 **The year after.** He moves in the Senate that your marked law is void (a repeal motion with +10% on each side for the auspices), and you can fight it there.
 
 The new `proposeHooks` list in actions.ts lets a module answer a bill. Tests: tests/collega.test.ts. 291 tests pass.
+
+## Round 154: a house on the Palatine (Money)
+Once you are a senator of 30 or more with dignitas 120, a ruined man's great house on the Palatine may come up at auction (1% a month, at most once in ten years). The seller is an exile if there is one, else the heirs of a senator lately dead. The house is the domus property: 250,000 denarii, dignitas +15. You choose one of three:
+- **Buy it outright.**
+- **Buy it on money borrowed** from the richest senator who will lend. You owe him 1.36 times the price in three years; it is a real debt, called in by him in person.
+- **Stay in your father's house:** Optimates +2.
+
+**Exile.** While you are in exile, your enemies may burn the house and consecrate the ground to Liberty, as Clodius did to Cicero: the house is lost and dignitas −15.
+
+**Home again.** The question goes to the pontiffs (*De domo sua*). An oratory check decides it:
+- If the consecration is ruled void, the Senate pays 120,000 for the rebuilding, the house rises, and you gain dignitas +15 and +5 for the speech.
+- If not, the shrine stays and you lose dignitas −3.
+
+Tests: tests/domus.test.ts.
