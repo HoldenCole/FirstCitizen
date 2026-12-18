@@ -103,6 +103,7 @@ import './patronCity';
 import './sodalitas';
 import './twelveTables';
 import './testamentum';
+import './eclipse';
 import './imagines';
 import './embassy';
 import './friendRace';
