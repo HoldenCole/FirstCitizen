@@ -1,10 +1,11 @@
+import { addBond } from './bonds';
 // The gods of Rome. Religion here is politics and texture, as it was for a Roman senator: the peace
 // with the gods (pax deorum) is a public matter the Senate must keep; priesthoods are offices held for
 // life with real powers (an augur can stop an assembly); a general takes the auspices and vows temples;
 // the household keeps its festivals; private men seek salvation in the mysteries. Under the Principate
 // come the emperor's cult and, slowly, the Christians.
 import { priestBonus } from './education';
-import type { GameState } from './types';
+import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS, notInRome } from './actions';
 import { chance, clamp, pick, rand, randInt } from './rng';
@@ -303,11 +304,15 @@ ACTIONS.push(
     desc: 'Win co-optation into one of the great colleges of priests: a seat for life, dignitas, and a power to use in politics.',
     visible: (s) => player(s).senator && !collegeOf(s) && !isChristian(s),
     blocked: (s) => inRome(s) ?? (player(s).dignitas < 60 ? 'Requires 60 Dignitas.' : null),
-    arg: { kind: 'route', label: 'Which college?', options: (s) => (Object.keys(COLLEGES) as College[]).map((c) => ({ value: c, label: collegeTitle(s.year, c).name, detail: COLLEGES[c].power })) },
+    arg: { kind: 'route', label: 'Which college?', options: (s) => (Object.keys(COLLEGES) as College[]).map((c) => ({ value: c, label: collegeTitle(s.year, c).name, detail: `${COLLEGES[c].power}${priestSponsor(s) ? ` ${shortName(priestSponsor(s)!)} will nominate you (+8%), and you will owe him.` : ' No friend in the Senate thinks well enough of you to nominate you (opinion 30).'}` })) },
     odds: (s, arg) => priestOdds(s, (arg as College) ?? 'pontifex'),
     run: (s, arg) => {
       const c = ((arg as College) ?? 'pontifex');
-      if (rand(s) < priestOdds(s, c)) return fx.join(`The ${collegeTitle(s.year, c).name} co-opts you`, fx.addTrait(s, c), fx.dignitas(s, 15), pietas(s, 10));
+      const sp = priestSponsor(s);
+      if (rand(s) < priestOdds(s, c)) {
+        if (sp) addBond(s, 'gratia', sp.id, 'he nominated you to the college');
+        return fx.join(`The ${collegeTitle(s.year, c).name} co-opts you`, sp ? `${shortName(sp)} put your name forward, and you owe him for it (gratia)` : '', fx.addTrait(s, c), fx.dignitas(s, 15), pietas(s, 10));
+      }
       return fx.join('The college chooses another man', fx.stress(s, 3));
     },
   },
@@ -435,11 +440,16 @@ ACTIONS.push(
   },
 );
 
+/** A friend in the Senate who will nominate you to the college: the senator who thinks best of you, if he thinks well enough (opinion 30+). */
+export function priestSponsor(s: GameState): Person | undefined {
+  return Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.id !== s.playerId && p.familyId !== s.playerFamilyId && p.opinion >= 30)
+    .sort((a, b) => b.opinion - a.opinion)[0];
+}
 function priestOdds(s: GameState, c: College): number {
   const pc = player(s);
   const base = 0.1 + pc.dignitas / 600 + stat(pc, 'learning') * 0.02 + (pc.traits.includes('pious') ? 0.15 : 0) + s.families[s.playerFamilyId].prestige / 400 + rel(s).pietas / 400;
   const mod = c === 'pontifex' ? -0.05 : c === 'augur' ? -0.05 : c === 'epulo' ? 0.1 : 0;
-  return clamp(base + mod + priestBonus(s), 0.05, 0.85);
+  return clamp(base + mod + priestBonus(s) + (priestSponsor(s) ? 0.08 : 0), 0.05, 0.85);
 }
 
 function availableCults(s: GameState) {
