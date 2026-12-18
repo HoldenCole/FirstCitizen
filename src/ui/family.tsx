@@ -16,6 +16,7 @@ import type { GameState, Person, StatKey } from '../engine/types';
 import { store } from './store';
 import { Modal, Portrait, Section, Traits, oddsClass, pct, Meter } from './common';
 import { kinsfolk } from '../engine/kinState';
+import { veiled } from '../engine/virgoState';
 import { kinTie, adopt, adoptionCandidates, currentHeir, divorce, heirCandidates, marriageCandidates, proposeMarriage, relationLabel } from '../engine/family';
 import { STAT_KEYS, STAT_NAMES, age, fmtMoney, fullName, player, playerFamilyMembers, shortName, stat, yearLabel, signed, gentes, opinionTip } from '../engine/util';
 import { factionName } from '../engine/senate';
@@ -137,7 +138,7 @@ export function Family({ s }: { s: GameState }) {
 function canMarry(s: GameState, p: Person): boolean {
   const pc = player(s);
   if (p.id === pc.motherId || p.id === pc.fatherId) return false;
-  return p.alive && !p.spouseId && !isVestal(s, p) && age(s, p) >= (p.gender === 'f' ? 14 : 16) && age(s, p) < 50;
+  return p.alive && !p.spouseId && !isVestal(s, p) && !veiled(s, p) && age(s, p) >= (p.gender === 'f' ? 14 : 16) && age(s, p) < 50;
 }
 
 function PersonCard({ s, p, me, onMatch }: { s: GameState; p: Person; me?: boolean; onMatch?: () => void }) {

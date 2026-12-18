@@ -183,6 +183,7 @@ import './episcopus';
 import './provinciaVerdict';
 import './virgoSacra';
 import './persecutorum';
+import './balneae';
 import './imperator';
 import './embassy';
 import './friendRace';

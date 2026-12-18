@@ -15,6 +15,7 @@ import { makePerson } from './newgame';
 import { addOpinion, addRelation, age, fullName, log, player, playerFamilyMembers, rankOf, shortName, STAT_KEYS, yearLabel } from './util';
 import { inheritDynast } from './dynastState';
 import { inheritFollowing } from './followingState';
+import { veiled } from './virgoState';
 
 export interface Match {
   person: Person;
@@ -71,6 +72,7 @@ export function marriageCandidates(s: GameState, forId: string): Match[] {
 }
 
 export function proposeMarriage(s: GameState, forId: string, targetId: string): { ok: boolean; text: string } {
+  if (s.people[forId] && veiled(s, s.people[forId])) return { ok: false, text: `${shortName(s.people[forId])} has taken the veil, and will never marry.` };
   const m = marriageCandidates(s, forId).find((x) => x.person.id === targetId);
   if (!m) return { ok: false, text: 'That match is no longer possible.' };
   const who = s.people[forId];
