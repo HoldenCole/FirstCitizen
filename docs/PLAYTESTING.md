@@ -3147,3 +3147,13 @@ Every twelve years or so, a rival's dismissed secretary offers you copies of his
 - **Let him know you hold them:** his opinion +20 (careful of you), but his house −10.
 - **Return them unread:** his opinion +30, dignitas +4.
 - **Send the man away.**
+
+Crash found by the sim: if your candidacy lapsed while the morning escort scene was waiting, choosing an option crashed. The scene now checks that the candidacy is still alive, and the vote helpers in the escort, walls and hands scenes tolerate a lapsed candidacy.
+
+Sim after Rounds 186–188 (SIM EXIT 0):
+
+| Persona | Quaestor | Praetor | Consul |
+|---|---|---|---|
+| Careerist | 100% | 83% | 79% |
+| Demagogue | 100% | 88% | 88% |
+| Warlord | 92% | 54% | 54% |
