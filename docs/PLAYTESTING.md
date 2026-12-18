@@ -2397,3 +2397,9 @@ Consultant review 8's first feature: debts you make on purpose.
   - A loan without interest: 5% of his house's wealth, 2,000–25,000.
   - During a candidacy, his house's endorsement.
 - **The debt:** either one makes you owe him (gratia). When he calls in a loan, he asks for that exact sum back. Repay it in full, repay half (opinion −5), or refuse (a breach).
+
+## Round 120: placing your son (Family, bonds)
+Consultant review 8's second feature.
+- **Who takes him:** when your son puts on the toga, the tirocinium fori and contubernium options name a real man. The advocate is the best speaker among the former consuls and praetors outside your house; the general is the best soldier among them.
+- **The debt:** placing him makes you owe that man a gratia (his opinion +5). He may call it in, and the debt passes to your son if you die first.
+- **Fallback:** with no such man, the options work as before.

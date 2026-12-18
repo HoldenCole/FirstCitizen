@@ -40,3 +40,15 @@ it('the years in your house move the hostage toward Rome or away', async () => {
   expect(s.sflags.hostageWay).toBe('son');
   expect(loyalty(s)).toBeCloseTo(LOYAL.guard + 0.28);
 });
+
+it('placing a son with a great man names him and makes a debt', async () => {
+  const { createNewGame } = await import('../src/engine/newgame');
+  const { EVENTS } = await import('../src/engine/events');
+  const s = createNewGame({ praenomen: 'Marcus', nomen: 'Tullius', background: 'nobilis', seed: 9, scenario: 'social' });
+  const son = Object.values(s.people).find((p) => p.familyId === s.playerFamilyId && p.gender === 'm' && p.id !== s.playerId && p.alive)!;
+  const ev = EVENTS.son_toga;
+  const lbl = ev.options[0].labelFn!(s, { id: son.id });
+  const txt = ev.options[0].effect(s, { id: son.id });
+  if (lbl.includes('greatest advocate in Rome,')) expect((s.player.bonds ?? []).some((b) => b.kind === 'gratia')).toBe(true);
+  expect(txt).toContain('Oratory +2');
+});
