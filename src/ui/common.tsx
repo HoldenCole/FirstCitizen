@@ -5,6 +5,7 @@ import { TRAITS } from '../data/traits';
 import { age, fullName } from '../engine/util';
 import type { ActionArgSpec } from '../engine/actions';
 import { store } from './store';
+import { markup } from './marks';
 
 export function Bar({ value, max = 100, color = 'var(--gold)' }: { value: number; max?: number; color?: string }) {
   const pct = Math.max(0, Math.min(100, (value / max) * 100));
@@ -117,4 +118,9 @@ export function pct(p: number): string {
 
 export function oddsClass(p: number): string {
   return p >= 0.66 ? 'green' : p >= 0.4 ? 'gold' : 'red';
+}
+
+/** Result text with its gains in green and its losses in red. */
+export function Marked({ text }: { text: string }) {
+  return <>{markup(text).map((p, i) => (p.cls ? <b key={i} class={`mk-${p.cls}`}>{p.t}</b> : p.t))}</>;
 }

@@ -21,7 +21,7 @@ import { auc, fmtMoney, player, yearLabel, rankOf, fullName, influenceCap, digni
 import { MONTHS } from '../data/world';
 import { ARCS } from '../engine/arcs';
 import { RANKS } from '../data/offices';
-import { Modal, Portrait } from './common';
+import { Modal, Portrait, Marked } from './common';
 import { Actions, Career, Chronicle, Estates, Overview, SideLog } from './panels';
 import { Senate } from './senate';
 import { Gods } from './gods';
@@ -64,7 +64,7 @@ export function App() {
       <div class={`toasts at-${st.prefs.notePlace}`}>{st.toasts.map((t) => (
         <div class={`toast ${t.title ? 'note' : ''}`} key={t.id} onClick={() => st.dismiss(t.id)} title="Click to dismiss">
           {t.title && <b class="toast-title">{t.title}</b>}
-          {t.text}
+          <Marked text={t.text} />
         </div>
       ))}</div>
     </>
@@ -302,7 +302,7 @@ function GameScreen({ s }: { s: GameState }) {
       {!pending && st.lastResult && !s.gameOver && (
         <Modal onClose={() => { st.lastResult = undefined; st.emit(); }}>
           <h2>{st.lastResult.title}</h2>
-          <div class="result">{st.lastResult.text}</div>
+          <div class="result"><Marked text={st.lastResult.text} /></div>
           <div style={{ textAlign: 'center' }}><button class="btn primary" onClick={() => { st.lastResult = undefined; st.emit(); }}>Continue</button></div>
           <div class="result-foot"><button class="linkish small" onClick={() => { st.lastResult = undefined; setResultPrefs(true); st.emit(); }}>⚙ Show results as notes, or not at all</button></div>
         </Modal>
@@ -422,7 +422,7 @@ function EventModal({ s }: { s: GameState }) {
           );
         })}
       </div>
-      {result && <div class="result">{result.text}</div>}
+      {result && <div class="result"><Marked text={result.text} /></div>}
     </Modal>
   );
 }
