@@ -1,7 +1,7 @@
 import { it, expect } from 'vitest';
 import '../src/engine/game';
 import { createNewGame } from '../src/engine/newgame';
-import { addBond, bonded, keepPledge } from '../src/engine/bonds';
+import { addBond, bonded, breach, keepPledge } from '../src/engine/bonds';
 import { officiaMonthly, loanAsk } from '../src/engine/officia';
 import { EVENTS } from '../src/engine/events';
 import { ACTIONS } from '../src/engine/actions';
@@ -94,4 +94,18 @@ it('asking a favour: a loan granted is owed back in full when he calls it in', a
   for (let i = 0; i < 400 && !s.pending.length; i++) { delete s.flags.officiaAt; officiaMonthly(s); }
   expect(s.pending[0].eventId).toBe('officium_loan');
   expect(Number(s.pending[0].ctx.sum)).toBe(amt);
+});
+
+it('the accounts of a life: settling debts, asking pardon, a dialogue on friendship', () => {
+  const { s, a } = setup();
+  const b = Object.values(s.people).find((p) => p.alive && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.id !== a.id)!;
+  addBond(s, 'gratia', a.id, 'x'); addBond(s, 'fides', b.id, 'y'); breach(s, b.id, 'test');
+  const ev = EVENTS.last_accounts;
+  expect(ev.options[0].blocked?.(s, {})).toBeNull();
+  const m0 = s.player.money;
+  ev.options[0].effect(s, {});
+  expect(s.player.money).toBe(m0 - 2_000);
+  expect(bonded(s, a.id, 'gratia')).toBe(false);
+  ev.options[1].effect(s, {});
+  expect((s.player.bonds ?? []).some((x) => x.broken !== undefined)).toBe(false);
 });

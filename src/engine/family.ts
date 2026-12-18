@@ -381,7 +381,7 @@ export function playerDies(s: GameState, cause: string): void {
   // bonds pass down as Romans held they did (engine/bonds.ts): a father's friendships become the house's (amicitia
   // paterna), his debts of gratia fall on the son, his broken faith is remembered; only his personal word dies with him
   inheritBonds(s);
-  delete s.flags.oathSworn; delete s.sflags.aemulus; delete s.flags.aemulusSworn; delete s.flags.aemulusAt;
+  delete s.flags.oathSworn; delete s.flags.lastAccounts; delete s.sflags.aemulus; delete s.flags.aemulusSworn; delete s.flags.aemulusAt;
   delete s.sflags.captatioOf; delete s.sflags.captatioPid; delete s.flags.captatioDue; delete s.flags.captatioSum; delete s.sflags.captatioRival; delete s.flags.captatioOdds;
   delete s.sflags.ward;
   delete s.sflags.guardian;
