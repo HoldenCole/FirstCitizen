@@ -289,3 +289,10 @@ Next rounds proposed:
 4. Rival houses using the same systems (tribe, wards, guest-friends).
 5. Goodwill in several tribes, and ambitus prosecution after a loss.
 6. Senate speaking order, with bonds deciding votes.
+
+## Rounds 253–256 (systems that talk to each other)
+- **R253, Everyone at once (Month loop):** a crowded morning draws three callers from the systems you have built (tribe, freedman, guest-friend's son, ward's mother, clients). Whoever you receive first gains; the ones left waiting lose in their own ledger. Or give up the morning to see them all.
+- **R254, The great man's ledger (Great man, Elections):** in the late Republic, attach yourself to the dynast of the age (Marius, Sulla, Pompey, Caesar, Antony). He calls in favours (votes for his law, loans, prosecutions) and you spend what he owes (money, a word in the Senate). His friends canvass for you while the account is healthy and work against you at 3 in his debt.
+- **R255, Your following (Great man, Senate):** once consul, young senators ask to be your men: a vote each in elections, influence every month with 3 or more. They come to you for help and leave if refused, and the others notice.
+- **R256, A rival in your tribe (Rivals, Elections):** a rival house enrolled in your own tribe splits its vote with you.
+- Defeat at the polls: the first two options now show their effects.
