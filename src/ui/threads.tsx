@@ -1,3 +1,4 @@
+import { useState } from 'preact/hooks';
 import type { GameState } from '../engine/types';
 import { RIPE } from '../engine/officia';
 import { pledgeOf } from '../engine/bonds';
@@ -18,10 +19,12 @@ import { tribus, tribusPart } from '../engine/tribus';
 import { ledger, myDynast } from '../engine/dynastState';
 import { followers } from '../engine/followingState';
 
+const FOLD = 8;
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 
 /** The open threads of your life: whom you are bound to, what you owe, what is coming. Read-only: built from engine state. */
 export function Threads({ s }: { s: GameState }) {
+  const [open, setOpen] = useState(false);
   const now = s.stats.monthsPlayed;
   const items: { text: string; cls?: string; tip?: string; go?: Tab; pid?: string }[] = [];
   const t = s.player.trial;
@@ -57,11 +60,15 @@ export function Threads({ s }: { s: GameState }) {
   const bonds = (s.player.bonds ?? []).filter((b) => s.people[b.pid]);
   const live = bonds.filter((b) => b.broken === undefined && s.people[b.pid].alive);
   const broken = bonds.filter((b) => b.broken !== undefined);
+  // the urgent threads first, and fold the rest away once the list grows long
+  const sorted = [...items.filter((x) => x.cls === 'bad'), ...items.filter((x) => x.cls !== 'bad')];
+  const shown = open ? sorted : sorted.slice(0, FOLD);
   if (!items.length && !live.length && !broken.length) return null;
   return (
     <div class="card">
       <h3>Threads <span class="latin small">officia</span></h3>
-      {items.map((x, i) => <div key={i} class={`small ${x.cls ?? ''}${x.go || x.pid ? ' thread-link' : ''}`} data-tip={x.tip} onClick={x.pid ? () => store.showPerson(x.pid!) : x.go ? () => store.setTab(x.go!) : undefined}>{x.text}</div>)}
+      {shown.map((x, i) => <div key={i} class={`small ${x.cls ?? ''}${x.go || x.pid ? ' thread-link' : ''}`} data-tip={x.tip} onClick={x.pid ? () => store.showPerson(x.pid!) : x.go ? () => store.setTab(x.go!) : undefined}>{x.text}</div>)}
+      {sorted.length > FOLD && <div class="small thread-link muted" onClick={() => setOpen(!open)}>{open ? 'Show fewer' : `Show ${sorted.length - FOLD} more…`}</div>}
       {(['amicitia', 'fides', 'gratia', 'beneficium'] as const).map((k) => {
         const of = live.filter((b) => b.kind === k);
         if (!of.length) return null;
