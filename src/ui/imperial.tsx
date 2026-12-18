@@ -4,6 +4,7 @@ import { POSTS, POST_BY_ID, careerTrack, postOdds } from '../engine/imperial';
 import { PROVINCES } from '../data/world';
 import { absMonth } from '../engine/courts';
 import { fame, isGreat, pactPartners } from '../engine/greatness';
+import { aemulus } from '../engine/aemulus';
 import { shortName, yearLabel } from '../engine/util';
 import { presentRoles, courtierName, power, ROLE_NAME, RIVAL_OF } from '../engine/courtiers';
 
@@ -64,7 +65,8 @@ export function FamePanel({ s }: { s: GameState }) {
   const colonies = s.flags.colonies ?? 0;
   const angry = (s.flags.veteransAngry ?? 0) > 0;
   const kingC = s.sflags.kingClient;
-  if (f < 150 && !partners.length && !omens && !boni && !colonies && !angry && !kingC) return null;
+  const rival = aemulus(s);
+  if (f < 150 && !partners.length && !omens && !boni && !colonies && !angry && !kingC && !rival) return null;
   return (
     <div class="card fame-panel">
       <h3>Your fame <span class="latin small">gloria</span></h3>
@@ -73,6 +75,7 @@ export function FamePanel({ s }: { s: GameState }) {
       {boni ? <div class="small bad">The boni combine against you until {yearLabel(s.flags.boniUntil!)} (−5 at elections).</div> : null}
       {partners.length ? <div style="margin-top:6px"><div class="small">Your pact with {partners.map(shortName).join(' and ')} (+8 at elections).</div>
         <Meter label="Strain" value={Math.round(s.flags.pactStrain ?? 0)} invert tip="Rises half a point a month and with every refusal. At 100 the pact breaks." /></div> : null}
+      {rival ? <div class="small" data-tip="Rome speaks of the two of you in one breath. He gains 10 dignitas each January while he trails you by less than 60, and his deeds, jokes and offers come to you as events.">Your rival: {shortName(rival)} (dignitas {Math.round(rival.dignitas)}, opinion of you {Math.round(rival.opinion)}).</div> : null}
       {colonies ? <div class="small good" data-tip="Veterans you settled on land come back to the standards if you call: each legion settled adds to your army's strength in a civil war (up to five).">Colonies of your veterans: {colonies} legion{colonies === 1 ? '' : 's'} settled.</div> : null}
       {kingC ? <div class="small" data-tip="A client king sends 15,000 denarii every January and his cavalry would ride with you if you marched. Every few years he needs you in the Senate.">Your client: King {kingC}.</div> : null}
       {angry ? <div class="small bad">Your veterans are angry that they got no land, and would not follow you now.</div> : null}
