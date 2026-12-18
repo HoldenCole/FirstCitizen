@@ -5,6 +5,7 @@ import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, pick, randInt } from './rng';
 import { log } from './util';
+import { makeClientKing, TRIBUTE } from './kings';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -95,7 +96,7 @@ const EV: Record<string, EventDef> = {
     id: 'hostage_friend', image: '👑', title: (_s, c) => `${String(c.name)} Goes Home`,
     text: (s, c) => `${String(c.name)}, the boy from the war, is a man now. ${s.sflags.hostageWas === 'son' ? 'He quotes Menander and wears the toga better than your nephews, and when he comes to say goodbye he calls you father' : 'He grew up behind a guarded door, and speaks Latin with care; but he remembers who fed him and taught him, and comes to say goodbye'}. His father is dead, and his people want him.`,
     options: [
-      { label: 'Send him home to rule as Rome’s friend.', hint: () => 'Clients +8; dignitas +4', effect: (s, c) => { log(s, `${String(c.name)}, raised in your house, rules his people as a friend of Rome.`, 'good'); return fx.join('He rules his people as a friend of the Roman people, and of you', fx.clients(s, 8), fx.dignitas(s, 4)); } },
+      { label: 'Send him home to rule as Rome’s friend.', hint: (s) => `Clients +8; dignitas +4${!s.sflags.kingClient && (s.era === 'republic' || s.era === 'crisis') ? `; he becomes your client king: ${TRIBUTE.toLocaleString()} denarii in gifts each January, and he will need you to speak for him in the Senate` : ''}`, effect: (s, c) => { log(s, `${String(c.name)}, raised in your house, rules his people as a friend of Rome.`, 'good'); const k = makeClientKing(s, String(c.name), 'the tribes beyond the frontier'); return fx.join('He rules his people as a friend of the Roman people, and of you', fx.clients(s, 8), fx.dignitas(s, 4), k ? 'he is your client king now: gifts each January, and a claim on your voice in the Senate' : ''); } },
       { label: 'Keep him in Rome, in your following.', hint: () => 'Clients +3; influence +5', effect: (s) => { s.player.influence += 5; return fx.join('He stays, and his people send gifts to your house each year', fx.clients(s, 3), 'influence +5'); } },
     ],
   },

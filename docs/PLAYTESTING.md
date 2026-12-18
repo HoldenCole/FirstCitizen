@@ -2413,3 +2413,8 @@ Consultant review 8's third feature.
 Consultant review 8, on the first two hours.
 - **Explainers:** the first bond of each kind (sworn friend, you owe, your word, he owes you) writes one line to the log saying what it does and where the ledger is kept.
 - **Asking for time:** when a creditor asks for money and you cannot pay even half, you may tell him so and ask for time. There is no breach; the debt stands, he asks again in a year, and his opinion drops by 5. Refusing outright is no longer the only option open to a poor man.
+
+## Round 123: the ward becomes a king (War, Family)
+Consultant review 8's fourth feature, in part.
+- **The king:** in the Republic, a hostage you raised who goes home a friend of Rome becomes your client king, unless you already have one. He sends 15,000 in gifts each January, and the client-king scenes (kings.ts) apply: his brother, his debts and his borders are your problem in the Senate.
+- **Display:** the hint says this before you choose.
