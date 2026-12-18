@@ -141,7 +141,7 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     // a sworn friend in the same race (engine/friendRace.ts): a joint canvass, or he stood aside
     if (c && s.flags.friendVotesYear === c.year && s.flags.friendVotes) parts.push([s.sflags.friendVotesWhy ?? 'A friend in the race', s.flags.friendVotes]);
     // sworn friends canvass for you (engine/bonds.ts)
-    const amici = (s.player.bonds ?? []).filter((b) => b.kind === 'amicitia' && b.broken === undefined && s.people[b.pid]?.alive).length;
+    const amici = (s.player.bonds ?? []).filter((b) => b.kind === 'amicitia' && b.broken === undefined && s.people[b.pid]?.alive && s.people[b.pid].opinion >= 10 && b.pid !== s.sflags.ranAgainst).length;
     if (amici && c) parts.push(['Your sworn friends canvass for you', Math.min(4, amici * 2)]);
     // the slave who whispers every voter's name (engine/household.ts); a disloyal one is paid to forget them
     const nom = (s.player.household ?? []).filter((x) => x.role === 'nomenclator').sort((a, b) => b.skill - a.skill)[0];

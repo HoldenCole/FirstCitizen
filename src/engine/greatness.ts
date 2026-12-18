@@ -185,11 +185,11 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => !!s.people[String(c.pid)]?.alive,
     options: [
       { label: 'Make your peace with the Senate.', hint: () => 'Dignitas −10; Optimates +10; he becomes your rival (opinion −40)',
-        effect: (s, c) => { delete s.sflags.pact; delete s.flags.pactStrain; delete s.flags.pactUntil; delete s.sflags.pactWith; dissolve(s, String(c.pid)); addOpinion(s.people[String(c.pid)], -40); return fx.join('You bow your head to the Senate. They will not forget it.', fx.dignitas(s, -10), fx.standing(s, 'optimates', 10)); } },
+        effect: (s, c) => { delete s.sflags.pact; delete s.flags.pactStrain; delete s.flags.pactUntil; delete s.sflags.pactWith; dissolve(s, String(c.pid), 'amicitia'); addOpinion(s.people[String(c.pid)], -40); return fx.join('You bow your head to the Senate. They will not forget it.', fx.dignitas(s, -10), fx.standing(s, 'optimates', 10)); } },
       { label: 'Stand on your rights in the Forum.', hint: () => 'Popularity +5; Optimates −15; he becomes your enemy (opinion −60)',
-        effect: (s, c) => { delete s.sflags.pact; delete s.flags.pactStrain; delete s.flags.pactUntil; delete s.sflags.pactWith; dissolve(s, String(c.pid)); s.flags.boniUntil = s.year + 3; addOpinion(s.people[String(c.pid)], -60); return fx.join('You will not be stripped like a slave. The city divides.', fx.popularity(s, 5), fx.standing(s, 'optimates', -15)); } },
+        effect: (s, c) => { delete s.sflags.pact; delete s.flags.pactStrain; delete s.flags.pactUntil; delete s.sflags.pactWith; dissolve(s, String(c.pid), 'amicitia'); s.flags.boniUntil = s.year + 3; addOpinion(s.people[String(c.pid)], -60); return fx.join('You will not be stripped like a slave. The city divides.', fx.popularity(s, 5), fx.standing(s, 'optimates', -15)); } },
       { label: 'The die is cast. March on Rome.', hint: (s) => (s.player.command ? `Civil war. Chance to win: ${pct(marchOdds(s))}` : 'You need an army.'), blocked: (s) => (!s.player.command ? 'You hold no army.' : null),
-        effect: (s, c) => { delete s.sflags.pact; delete s.flags.pactStrain; delete s.flags.pactUntil; delete s.sflags.pactWith; dissolve(s, String(c.pid)); addOpinion(s.people[String(c.pid)], -80); beginCivilWar(s, s.playerId, 'senate'); return 'You give the order. There is no going back.'; } },
+        effect: (s, c) => { delete s.sflags.pact; delete s.flags.pactStrain; delete s.flags.pactUntil; delete s.sflags.pactWith; dissolve(s, String(c.pid), 'amicitia'); addOpinion(s.people[String(c.pid)], -80); beginCivilWar(s, s.playerId, 'senate'); return 'You give the order. There is no going back.'; } },
     ],
   },
 };

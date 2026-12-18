@@ -33,6 +33,7 @@ const valid = (s: GameState, c: Record<string, unknown>) => !!s.player.command &
 const loyalty = (s: GameState, d: number) => { const c = s.player.command!; c.loyalty = clamp(c.loyalty + d, 0, 100); return `legions' loyalty ${d >= 0 ? '+' : '−'}${Math.abs(d)}`; };
 export const rescueOdds = (s: GameState) => fx.checkChance(s, 'martial', 8);
 const kinOf = (s: GameState, p: Person) => p.familyId === s.playerFamilyId;
+const holdLine = (s: GameState) => (s.player.command ? `the legions trust a general who will not waste them (${loyalty(s, 2)})` : ''); // hard, but soldiers trust a man who will not throw good cohorts after bad
 const EV: Record<string, EventDef> = {
   legate_trapped: {
     id: 'legate_trapped', image: '⚔️', title: (s, c) => `${shortName(leg(s, c))} Is Cut Off`, valid,
@@ -47,13 +48,13 @@ const EV: Record<string, EventDef> = {
         } },
       { label: 'Send the reserve cohorts.', hint: () => 'Certain: he is saved, at a cost in men (legions\' loyalty −3); his opinion +10',
         effect: (s, c) => { addOpinion(leg(s, c), 10, 'You sent the reserve to save him'); return fx.join(`The reserve fights its way through and brings ${shortName(leg(s, c))} out`, loyalty(s, -3)); } },
-      { label: 'Hold the line. You will not risk the army for two cohorts.', hint: (s, c) => `50% he dies with his men; otherwise he fights his way out and hates you (opinion −40)${bonded(s, String(c.lid)) ? '. He is under your protection: this breaks faith' : ''}${kinOf(s, leg(s, c)) ? '. He is your kinsman' : ''}`,
+      { label: 'Hold the line. You will not risk the army for two cohorts.', hint: (s, c) => `The legions' loyalty +2. 50% he dies with his men; otherwise he fights his way out and hates you (opinion −40)${bonded(s, String(c.lid)) ? '. He is under your protection: this breaks faith' : ''}${kinOf(s, leg(s, c)) ? '. He is your kinsman' : ''}`,
         effect: (s, c) => {
           const l = leg(s, c);
           const br = breach(s, l.id, 'you left him to die');
-          if (chance(s, 0.5)) { killPerson(s, l, 'cut off with his cohorts', false); return fx.join(`By dark the shouting on the ridge has stopped. ${shortName(l)} died with his men`, br, kinOf(s, l) ? fx.stress(s, 10) : ''); }
+          if (chance(s, 0.5)) { killPerson(s, l, 'cut off with his cohorts', false); return fx.join(`By dark the shouting on the ridge has stopped. ${shortName(l)} died with his men`, br, holdLine(s), kinOf(s, l) ? fx.stress(s, 10) : ''); }
           addOpinion(l, -40, 'You left him to die on the ridge');
-          return fx.join(`At midnight ${shortName(l)} walks into camp with a third of his men, and will not look at you`, br);
+          return fx.join(`At midnight ${shortName(l)} walks into camp with a third of his men, and will not look at you`, br, holdLine(s));
         } },
     ],
   },

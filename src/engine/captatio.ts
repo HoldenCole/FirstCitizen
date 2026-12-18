@@ -5,7 +5,7 @@ import type { GameState, Person } from './types';
 import { ACTIONS } from './actions';
 import { EVENTS, type EventDef } from './events';
 import { chance, randInt } from './rng';
-import { addOpinion, age, gentes, log, player, shortName, stat } from './util';
+import { addOpinion, addRelation, age, gentes, log, player, shortName, stat } from './util';
 import { rivals, remember } from './rivalState';
 import { freshName } from './acquaintances';
 import * as fx from './effects';
@@ -24,7 +24,7 @@ function quarry(s: GameState): Person | undefined {
 export const odds = (s: GameState) => s.flags.captatioOdds ?? 0;
 const MAX_ODDS = 0.85;
 function endHunt(s: GameState): void {
-  delete s.sflags.captatioOf; delete s.sflags.captatioPid; delete s.flags.captatioDue; delete s.flags.captatioSum; delete s.sflags.captatioRival; delete s.flags.captatioOdds; delete s.flags.captatioVisit;
+  delete s.sflags.captatioOf; delete s.sflags.captatioPid; delete s.flags.captatioDue; delete s.flags.captatioSum; delete s.sflags.captatioRival; delete s.flags.captatioOdds; delete s.flags.captatioVisit; delete s.flags.captatioVisits;
 }
 
 export function captatioMonthly(s: GameState): void {
@@ -38,7 +38,7 @@ export function captatioMonthly(s: GameState): void {
     if (s.pending.length) return;
     const dead = old ? !old.alive : now >= (s.flags.captatioDue ?? 1e9);
     if (dead) {
-      s.pending.push({ eventId: 'captatio_will', ctx: { old: s.sflags.captatioOf, sum: s.flags.captatioSum ?? 40_000, rival: s.sflags.captatioRival ?? '', odds: odds(s) } });
+      s.pending.push({ eventId: 'captatio_will', ctx: { old: s.sflags.captatioOf, sum: s.flags.captatioSum ?? 40_000, rival: s.sflags.captatioRival ?? '', odds: odds(s), pid: s.sflags.captatioPid ?? '' } });
       endHunt(s);
     } else if (old && now >= (s.flags.captatioDue ?? 1e9)) {
       log(s, `${shortName(old)} has outlived your hunt for his legacy, and seems likely to outlive you. You stop calling.`, 'event');
@@ -62,7 +62,7 @@ const EV: Record<string, EventDef> = {
     id: 'captatio_offer', image: '📜', title: () => 'An Old Man Without Heirs',
     text: (s, c) => `${String(c.old)} is old and rich, with no son and no nephew, and a cough the doctors shake their heads at. His fortune is said to be ${Number(c.sum).toLocaleString()} denarii. Every morning his atrium is full of men who have suddenly discovered his genius for verse.${c.rival ? ` The ${gentes(s.families[String(c.rival)]?.nomen ?? '')} are among them.` : ''}`,
     options: [
-      { label: 'Join the hunt: gifts, visits, praise of his verses.', hint: (s, c) => `−${GIFT.toLocaleString()} denarii now; when the will is read${c.pid ? ' (when he dies)' : ' (6–24 months)'}, ${pct(willOdds(s, !!c.rival))} you are the heir to start with; visits each month raise it (+${Number(c.sum).toLocaleString()}), otherwise a token. Dignitas −1 for the chase`,
+      { label: 'Join the hunt: gifts, visits, praise of his verses.', hint: (s, c) => `−${GIFT.toLocaleString()} denarii now; when the will is read${c.pid ? ' (when he dies)' : ' (6–24 months)'}, ${pct(willOdds(s, !!c.rival))} you are the heir to start with; visits raise it; named heir, you take ${Number(c.sum).toLocaleString()} denarii, otherwise a token. Dignitas −1 for the chase`,
         blocked: (s) => (s.player.money < GIFT ? `You need ${GIFT.toLocaleString()} denarii for the gifts` : null),
         effect: (s, c) => {
           s.sflags.captatioOf = String(c.old); s.flags.captatioSum = Number(c.sum); s.flags.captatioOdds = willOdds(s, !!c.rival);
@@ -82,6 +82,8 @@ const EV: Record<string, EventDef> = {
           const rf = c.rival ? s.families[String(c.rival)] : undefined;
           if (chance(s, Number(c.odds ?? 0.3))) {
             if (rf) remember(s, rf.id, 'You took the legacy they hunted', 'insult');
+            const of = c.pid ? s.families[s.people[String(c.pid)]?.familyId ?? ''] : undefined;
+            if (of) of.wealth = Math.max(0, of.wealth - Number(c.sum));
             return fx.join('"Let my heir be..." and the name is yours. The other hunters leave without speaking', fx.money(s, Number(c.sum)), rf ? `the ${gentes(rf.nomen)} will not forget it` : '');
           }
           return fx.join(rf ? `The heir is a ${gentes(rf.nomen).replace(/s$/, '')}. You are left a silver spoon and a line of verse` : 'The heir is a freedman who nursed him. You are left a silver spoon and a line of verse', fx.money(s, 1_000), fx.dignitas(s, -2));
@@ -102,6 +104,9 @@ const EV: Record<string, EventDef> = {
 Object.assign(EVENTS, EV);
 
 const slanderOdds = (s: GameState) => fx.checkChance(s, 'intrigue', 8);
+/** A gift worth bringing is about a hundredth of what you hope to inherit; each call counts for a little less. */
+export const visitCost = (s: GameState) => Math.max(500, Math.round((s.flags.captatioSum ?? 40_000) / 100 / 100) * 100);
+export const visitGain = (s: GameState) => Math.max(0.01, 0.05 - 0.005 * (s.flags.captatioVisits ?? 0));
 ACTIONS.push({
   id: 'court_legacy', name: 'Court the Old Man', category: 'social',
   desc: 'Keep your place in the line at his door: a visit and a gift, or a story about the other hunters.',
@@ -110,8 +115,8 @@ ACTIONS.push({
   arg: {
     kind: 'route', label: 'How?',
     options: (s) => [
-      { value: 'visit', label: 'Call on him with a gift', detail: `−500 denarii; your chance of the legacy +5% (now ${pct(odds(s))}, at most ${pct(MAX_ODDS)})`, disabled: s.player.money < 500 ? 'You need 500 denarii.' : undefined },
-      { value: 'slander', label: 'Tell him what the other hunters say about him', detail: `Intrigue check ${pct(slanderOdds(s))}: +10%. If he sees through it: −5%`, disabled: s.sflags.captatioRival ? undefined : 'No rival house is hunting him.' },
+      { value: 'visit', label: 'Call on him with a gift', detail: `−${visitCost(s).toLocaleString()} denarii; your chance of the legacy +${pct(visitGain(s))} (now ${pct(odds(s))}, at most ${pct(MAX_ODDS)}; each visit counts for less)`, disabled: s.player.money < visitCost(s) ? `You need ${visitCost(s).toLocaleString()} denarii.` : undefined },
+      { value: 'slander', label: 'Tell him what the other hunters say about him', detail: `Intrigue check ${pct(slanderOdds(s))}: +10%, and the rival house learns who spoke (relation −10). If he sees through it: −5%`, disabled: s.sflags.captatioRival ? undefined : 'No rival house is hunting him.' },
     ],
   },
   odds: (s, arg) => (arg === 'slander' ? slanderOdds(s) : 1),
@@ -120,10 +125,12 @@ ACTIONS.push({
     const old = s.sflags.captatioPid ? s.people[s.sflags.captatioPid] : undefined;
     const set = (d: number) => { s.flags.captatioOdds = Math.max(0.05, Math.min(MAX_ODDS, odds(s) + d)); return `your chance of the legacy is now ${pct(odds(s))}`; };
     if (arg === 'slander') {
-      if (chance(s, slanderOdds(s))) return fx.join('He listens, and the next morning the other hunters find his door shut', set(0.1));
+      if (chance(s, slanderOdds(s))) { const rf = s.sflags.captatioRival; if (rf && s.families[rf]) addRelation(s, rf, -10); return fx.join('He listens, and the next morning the other hunters find his door shut', set(0.1), rf && s.families[rf] ? `the ${gentes(s.families[rf].nomen)} learn who spoke (relation −10)` : ''); }
       return fx.join('He has heard that story before, from them, about you', set(-0.05));
     }
     if (old) addOpinion(old, 3, 'You call on him faithfully');
-    return fx.join(`You sit with ${s.sflags.captatioOf} through a long recital`, fx.money(s, -500), set(0.05));
+    const cost = visitCost(s), gain = visitGain(s);
+    s.flags.captatioVisits = (s.flags.captatioVisits ?? 0) + 1;
+    return fx.join(`You sit with ${s.sflags.captatioOf} through a long recital`, fx.money(s, -cost), set(gain));
   },
 });
