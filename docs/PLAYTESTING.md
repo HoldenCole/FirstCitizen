@@ -2454,3 +2454,7 @@ Consultant review 8's fourth feature, in part.
   - ask him to speak for you in the Senate: dignitas +3, his opinion −2;
   - ask him to keep your clients warm: clients +3, influence +2;
   - thank him and ask nothing: his opinion +5.
+
+## Round 130: a loan is a loan (Presentation)
+- **What the screenshot showed:** the called-in loan scene reads well, but the full repayment said "repaid with interest" and paid the gift's bonus.
+- **The fix:** repaying a loan now says what it is: the loan and the debt are repaid, his opinion +5. The gift wording and bonus apply only to the needy-friend version of the scene.
