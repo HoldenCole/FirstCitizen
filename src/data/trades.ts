@@ -15,6 +15,8 @@ export interface CallingDef {
   minStat: number;
   /** monthly pay at each rank, before skill */
   pay: [number, number, number, number, number];
+  /** each reads in a sentence as "you are now a careful farmer" (commerce.ts, rankPhrase): a rank that carries its own
+   *  article keeps it ("A second Cato"), and names keep their capitals ("Builder of Rome") */
   ranks: [string, string, string, string, string];
   /** how much the pay swings month to month (0 = a salary) */
   variance: number;
@@ -55,7 +57,7 @@ export const CALLINGS: Record<string, CallingDef> = {
   scriba: {
     id: 'scriba', name: 'Clerk of the Treasury', latin: 'Scriba', stat: 'learning', minStat: 4, senatorial: false, personal: true, variance: 0,
     desc: 'Buy a place in the guild of clerks who keep the Treasury\'s books for the quaestors. A salary, a seat at the games, and you see every account in Rome.',
-    pay: [60, 110, 180, 260, 350], ranks: ['Junior clerk', 'Clerk', 'Senior clerk', 'Head of the decury', 'Scriba quaestorius'],
+    pay: [60, 110, 180, 260, 350], ranks: ['Junior clerk', 'Clerk', 'Senior clerk', 'Chief clerk of a decury', 'Scriba quaestorius'],
     perk: 'A steady salary. From the third rank, +1 influence a year: you know where the money goes.',
   },
   teacher: {
@@ -85,7 +87,7 @@ export const CALLINGS: Record<string, CallingDef> = {
   publicanus: {
     id: 'publicanus', name: 'Tax-farmer', latin: 'Publicanus', stat: 'stewardship', minStat: 8, senatorial: false, variance: 0.45, capital: 100_000, minRank: 1,
     desc: 'Take a share in a company that buys the right to collect a province\'s taxes, then collects rather more. Equestrian business, and very good business.',
-    pay: [0, 400, 900, 1800, 3200], ranks: ['Partner', 'Senior partner', 'Director', 'Master of the company', 'Prince of the publicani'],
+    pay: [0, 400, 900, 1800, 3200], ranks: ['Partner', 'Senior partner', 'Director', 'Company magister', 'Prince of the publicani'],
     perk: 'Large returns that grow with the company. The provinces hate you: corruption rises a little each year.',
   },
 };

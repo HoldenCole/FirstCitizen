@@ -5,7 +5,7 @@ import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, pick } from './rng';
 import { addOpinion, age, gentes, player, playerFamilyMembers, shortName } from './util';
-import { marriageCandidates, marry } from './family';
+import { lastHeirInPower, marriageCandidates, marry } from './family';
 import { dowryOf } from './rivalDeals';
 import * as fx from './effects';
 import { veiled } from './virgoState';
@@ -54,7 +54,7 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Forbid it. He will marry as his house requires.', hint: () => 'His opinion −30', effect: (s, c) => { const p = s.people[String(c.pid)]; addOpinion(p, -30, 'You forbade the woman he loved'); return `${shortName(p)} obeys, and does not speak to you for a month.`; } },
       { label: 'Let him keep her as his concubina, and marry properly later.', hint: () => 'His opinion +15; dignitas −2', effect: (s, c) => { const p = s.people[String(c.pid)]; addOpinion(p, 15, 'You let him keep her'); return fx.join('She moves into a house on the Aventine he rents for her. Rome shrugs; Rome has seen worse', fx.dignitas(s, -2)); } },
-      { label: 'Emancipate him: let him live as he likes, outside your power.', hint: () => 'He leaves your potestas, and your line of heirs; his opinion +25', effect: (s, c) => { const p = s.people[String(c.pid)]; addOpinion(p, 25, 'You set him free to love whom he would'); s.flags[`emancipated_${p.id}`] = s.year; return `${shortName(p)} is his own man now, and a happy one. He is no longer your heir.`; } },
+      { label: 'Emancipate him: let him live as he likes, outside your power.', hint: (s, c) => { const p = s.people[String(c.pid)]; return `He leaves your potestas, and your line of heirs${p && lastHeirInPower(s, p.id) ? ' (he is your only heir: after this only your will can name him)' : ''}; his opinion +25`; }, effect: (s, c) => { const p = s.people[String(c.pid)]; const only = lastHeirInPower(s, p.id); addOpinion(p, 25, 'You set him free to love whom he would'); s.flags[`emancipated_${p.id}`] = s.year; return `${shortName(p)} is his own man now, and a happy one. He is no longer your heir${only ? ' by law; no one else is left in your power, so only your will can name him' : ''}.`; } },
     ],
   },
 };

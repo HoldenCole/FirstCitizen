@@ -4,6 +4,7 @@ import { chance, clamp, gauss, rand } from './rng';
 import { addStanding, age, log, player, rankOf, shortName, stat, yearLabel } from './util';
 import { killPerson, highestTitle, playerDies } from './family';
 import { senateSize } from './senate';
+import { purpleMonthly, settlePurple, PURPLE_FROM } from './purple';
 
 export const ERA_NAMES: Record<GameState['era'], string> = {
   republic: 'The Republic',
@@ -20,6 +21,7 @@ export function strongmanCandidates(s: GameState): Person[] {
 
 export function checkEra(s: GameState): void {
   const w = s.world;
+  purpleMonthly(s); // a bid for the throne under the emperors runs in its own forms (engine/purple.ts)
   if (s.era === 'republic' && w.stability < 33) {
     s.era = 'crisis';
     log(s, 'THE REPUBLIC IS IN CRISIS. Order is breaking down; ambitious men begin to look to their legions.', 'bad');
@@ -36,19 +38,31 @@ export function checkEra(s: GameState): void {
   if (s.era === 'principate') principateMonthly(s);
 }
 
-/** rebelId marches on Rome against loyalistSide. If rebelId is the player, the player crossed the Rubicon. */
+/** rebelId marches on Rome against loyalistSide. If rebelId is the player, the player crossed the Rubicon (under the
+ *  Republic) or let his legions hail him emperor (under the emperors). */
 export function beginCivilWar(s: GameState, rebelId: string, _against: 'senate'): void {
+  // a war begun under the emperors is a war for the throne, whoever calls it: the usurper, the pretender, the heir's rival
+  if (s.era === 'principate') s.sflags.cwFromPrincipate = '1';
+  const imperial = s.sflags.cwFromPrincipate === '1';
+  const holder = s.princepsId && s.people[s.princepsId]?.alive ? s.people[s.princepsId] : undefined;
   s.era = 'civil_war';
   s.sflags.cwRebel = rebelId;
   s.flags.cwProgress = 0; // >0: rebel winning
   const rebel = s.people[rebelId];
+  // before Augustus' settlement (27 BC) a First Citizen won in civil war is no emperor, and wears no purple
+  const emperor = s.year >= -27;
+  const from = (who: string) => (emperor ? `to take the purple from ${who}` : `to take the state from ${who}`);
   if (rebelId === s.playerId) {
     s.sflags.cwSide = 'rebel';
-    log(s, `ALEA IACTA EST. You lead your legions across the sacred boundary. Civil war has begun.`, 'war');
+    log(s, imperial
+      ? `AVE IMPERATOR. Your legions hail you ${emperor ? 'emperor' : 'imperator'}, and you march on Rome ${from(holder && holder.id !== s.playerId ? shortName(holder) : 'the man who holds it')}. Civil war has begun.`
+      : 'ALEA IACTA EST. You lead your legions across the sacred boundary. Civil war has begun.', 'war');
     s.pending.push({ eventId: 'rubicon', ctx: {} });
   } else {
     s.sflags.cwSide = 'undecided';
-    log(s, `CIVIL WAR: ${shortName(rebel)} marches on Rome with his legions!`, 'war');
+    log(s, imperial
+      ? `CIVIL WAR: the legions hail ${shortName(rebel)} ${emperor ? 'emperor' : 'imperator'}, and he marches on Rome ${!holder ? (emperor ? 'to claim the empty throne' : 'to make himself First Citizen') : from(holder.id === s.playerId ? 'you' : shortName(holder))}!`
+      : `CIVIL WAR: ${shortName(rebel)} marches on Rome with his legions!`, 'war');
     s.pending.push({ eventId: 'civil_war', ctx: { rebel: rebelId } });
   }
 }
@@ -60,12 +74,19 @@ export function playerArmyStrength(s: GameState): number {
   return 20 + stat(player(s), 'martial') * 2 + (cmd ? cmd.legions * 5 + cmd.loyalty / 5 : 0) + s.player.popularity / 5 + Math.min(15, (s.flags.colonies ?? 0) * 3) - ((s.flags.veteransAngry ?? 0) > 0 ? 6 : 0) + (s.sflags.kingClient ? 4 : 0); // a client king's cavalry (engine/kings.ts)
 }
 
+/** Everything Rome raises against a man who marches on her: Pompey's levies in Italy, the legions of every other
+ *  province, the allies' and the client kings' contingents. The more dangerous the man, the more of it the Senate gives
+ *  its generals (it gave Pompey every coast of the sea against the pirates), so most of a rebel's strength above an
+ *  ordinary consular army's is matched. Counted only in a war you lead against Rome. */
+export const republicLevy = (rebel: number): number => 55 + 0.75 * Math.max(0, rebel - 110);
+
 /** Your chance to win a pitched battle against the Republic's armies with a given tactic (bonus, spread from TACTICS). */
 export function civilBattleOdds(s: GameState, bonus: number, spread: number): number {
   const cmd = s.player.command;
   // your legions and their loyalty count, and so does how many soldiers the Republic can still put in the field
-  const mine = playerArmyStrength(s) + bonus + stat(player(s), 'martial') * 0.5 + (cmd ? cmd.legions * 3 + (cmd.loyalty - 70) / 5 : 0);
-  const theirs = loyalistStrength(s) + 12;
+  const army = playerArmyStrength(s) + stat(player(s), 'martial') * 0.5 + (cmd ? cmd.legions * 3 + (cmd.loyalty - 70) / 5 : 0);
+  const mine = army + bonus;
+  const theirs = loyalistStrength(s) + 12 + republicLevy(army); // the levy answers your army, not the day's tactic
   // a soft curve: a stronger army keeps improving its odds, but nothing is ever certain
   return clamp(1 / (1 + Math.exp(-(mine - theirs) / (25 * spread))), 0.05, 0.95);
 }
@@ -99,9 +120,11 @@ export function loyalistStrength(s: GameState): number {
 }
 
 function civilWarMonthly(s: GameState): void {
+  if (s.sflags.purple) return; // your bid for the purple is fought army by army, not by this slow arithmetic (engine/purple.ts)
   const side = s.sflags.cwSide;
   const rebelLed = s.sflags.cwRebel === s.playerId;
-  let drift = (rebelStrength(s) - loyalistStrength(s)) / 5 + gauss(s) * 10;
+  // a war you lead against Rome is fought against everything she can raise (republicLevy)
+  let drift = (rebelStrength(s) - loyalistStrength(s) - (rebelLed ? republicLevy(rebelStrength(s)) : 0)) / 5 + gauss(s) * 10;
   if (side === 'rebel' && !rebelLed) drift += 3;
   if (side === 'loyalist') drift -= 3;
   if (!rebelLed) s.flags.cwProgress = (s.flags.cwProgress ?? 0) + drift;
@@ -121,6 +144,8 @@ function civilWarMonthly(s: GameState): void {
 }
 
 export function endCivilWar(s: GameState, rebelWon: boolean): void {
+  // a war for the throne that you lead under the emperors ends in the imperial forms, never in a dictatorship
+  if (s.sflags.cwRebel === s.playerId && s.sflags.cwFromPrincipate === '1' && s.year >= PURPLE_FROM) { settlePurple(s, rebelWon); return; }
   const rebelId = s.sflags.cwRebel;
   const rebel = s.people[rebelId];
   const side = s.sflags.cwSide;
@@ -161,6 +186,8 @@ export function endCivilWar(s: GameState, rebelWon: boolean): void {
     } else {
       log(s, fromPrincipate ? `${shortName(rebel)} is master of Rome. The Senate hastens to vote him every title his rival held.` : (s.year < -27 ? `${shortName(rebel)} is master of Rome. The Senate votes him the dictatorship for life and every honour it can invent. The Republic is ended, though no one says so.` : `${shortName(rebel)} is master of Rome. The Senate votes him the title Princeps — First Citizen. The Republic is ended, though no one says so.`), 'war');
       s.pending.push({ eventId: 'npc_princeps', ctx: { won: playerWon ? 1 : 0, side } });
+      // the emperor he beat holds the office no longer (his death, where history tells it, comes from the beats that know it)
+      for (const p of Object.values(s.people)) if (p.currentOffice === 'princeps' && p.id !== rebel.id && p.id !== s.playerId) p.currentOffice = undefined;
       rebel.currentOffice = 'princeps';
       rebel.offices.push({ office: 'princeps', year: s.year });
       rebel.dignitas += 300;
@@ -180,8 +207,10 @@ export function endCivilWar(s: GameState, rebelWon: boolean): void {
     log(s, `The pretender ${shortName(rebel)} is defeated. You are Princeps by right of inheritance — and of the sword.`, 'war');
     killPerson(s, rebel, ', executed after defeat in civil war');
   } else if (fromPrincipate) {
-    // a failed usurpation: the Principate goes on under the man who held it
+    // a failed usurpation: the Principate goes on under the man who held it. A war for an empty throne whose claimant
+    // died fighting leaves him as the last emperor, so that next month the succession runs (court.ts, principateMonthly).
     s.era = 'principate';
+    if (!s.princepsId && throne) s.princepsId = throne;
     s.world.stability = 50;
     s.flags.cwCooldown = 120;
     if (rebelId === s.playerId) s.pending.push({ eventId: 'rubicon_lost', ctx: {} });
@@ -208,6 +237,23 @@ function historicalHeir(s: GameState): Person | undefined {
       return r !== undefined && p.alive && !p.exiled && p.id !== s.playerId && !s.families[p.familyId]?.isPlayer && r <= s.year + 1 && r >= s.year - 3 && !p.offices.some((o) => o.office === 'princeps');
     })
     .sort((a, b) => figureOf(a)!.reign! - figureOf(b)!.reign! || a.birthYear - b.birthYear)[0];
+}
+
+/** Who takes a throne no heir of the dead emperor's house takes: the man history made emperor about now, else the first
+ *  general of the day, else (with senators) the first man of the Senate, so that Rome always has a master: everything
+ *  that reads s.princepsId needs one. Never you or your house, and never a man who has worn the purple and lost it. */
+export function throneClaimant(s: GameState, senators = true): Person | undefined {
+  const free = (p: Person) => p.id !== s.playerId && p.familyId !== s.playerFamilyId && !p.offices.some((o) => o.office === 'princeps');
+  return historicalHeir(s) ?? strongmanCandidates(s).find(free)
+    ?? (senators ? Object.values(s.people).filter((p) => free(p) && p.alive && !p.exiled && p.gender === 'm' && p.senator && age(s, p) >= 30 && age(s, p) < 75).sort((a, b) => b.dignitas - a.dignitas)[0] : undefined);
+}
+
+function crownSuccessor(s: GameState, next: Person, text: string): void {
+  s.princepsId = next.id;
+  next.currentOffice = 'princeps';
+  next.offices.push({ office: 'princeps', year: s.year });
+  log(s, text, 'politics');
+  s.pending.push({ eventId: 'imperial_succession', ctx: { pid: next.id } });
 }
 
 function principateMonthly(s: GameState): void {
@@ -238,17 +284,16 @@ function principateMonthly(s: GameState): void {
   } else if (s.princepsId) {
     const pr = s.people[s.princepsId];
     if (!pr?.alive) {
-      // succession: an heir of the princeps' house, or a new strongman
+      // succession: the man history put on the throne about now, an heir of the princeps' house, a new strongman, or
+      // at the last the first man of the Senate
       const heir = pr ? Object.values(s.people).find((p) => p.alive && p.familyId === pr.familyId && p.gender === 'm' && age(s, p) >= 18 && p.id !== s.sflags.retiredPrinceps && !p.offices.some((o) => o.office === 'princeps')) : undefined;
-      const next = historicalHeir(s) ?? heir ?? strongmanCandidates(s)[0];
-      if (next) {
-        s.princepsId = next.id;
-        next.currentOffice = 'princeps';
-        next.offices.push({ office: 'princeps', year: s.year });
-        log(s, `The First Citizen is dead. ${shortName(next)} succeeds him as Princeps.`, 'politics');
-        s.pending.push({ eventId: 'imperial_succession', ctx: { pid: next.id } });
-      }
+      const next = historicalHeir(s) ?? heir ?? throneClaimant(s);
+      if (next) crownSuccessor(s, next, `The First Citizen is dead. ${shortName(next)} succeeds him as Princeps.`);
     }
+  } else if (!s.pending.some((e) => e.eventId === 'purple_contested' || e.eventId === 'purple_passes')) {
+    // an empty throne (a disputed succession whose scene never came, a war for it with no claimant left alive)
+    const next = throneClaimant(s);
+    if (next) crownSuccessor(s, next, `The throne stands empty, and the Senate and the legions settle on ${shortName(next)}. He is Princeps.`);
   }
 }
 
@@ -256,6 +301,8 @@ export function canCrossRubicon(s: GameState): string | null {
   const cmd = s.player.command;
   if (!cmd) return 'You must command legions in a province.';
   if (s.era === 'principate' || s.era === 'civil_war') return 'Not now.';
+  // the Rubicon is the Republic's frontier: Italy ran to the Alps from 42 BC, and from 27 BC there is a First Citizen
+  if (s.year > -28) return 'The Rubicon is no frontier now: Italy runs to the Alps.';
   if (rankOf(s, player(s)) < 4) return 'Only a consular — a man who has held the consulship — has the auctoritas to lead Romans against Rome.';
   if (cmd.loyalty < 70) return `Your legions are not loyal enough (${cmd.loyalty}/70). Drill them and win battles.`;
   if (s.era !== 'crisis') return 'The Republic is not yet in crisis (stability below 33); your men will not march on Rome.';

@@ -17,7 +17,7 @@ export const FOCI: FocusDef[] = [
   { id: 'clients', name: 'Your clients', desc: 'Take on clients: they greet you each morning, and vote as you ask.', actions: ['patronage'] },
   { id: 'calling', name: 'Your calling', desc: 'Work at your trade or profession.', actions: ['practise_calling'] },
   { id: 'study', name: 'Study', desc: 'Your course if you have one; otherwise rhetoric, then philosophy.', actions: ['attend_course', 'study_rhetoric', 'study_philosophy'] },
-  { id: 'arms', name: 'Arms', desc: 'Train on the Campus Martius.', actions: ['train_arms'] },
+  { id: 'arms', name: 'Arms', desc: 'Train at arms: sword, javelin and horse, in Rome or in camp.', actions: ['train_arms'] },
   { id: 'forum', name: 'The Forum', desc: 'Speak from the Rostra. Wins popularity, if it goes well.', actions: ['speech_rostra'] },
   { id: 'estates', name: 'Your estates', desc: 'Manage your affairs, and rest when you need it.', actions: ['manage_estates', 'rest'] },
   { id: 'duty', name: 'Your duty', desc: 'The work of whatever post you hold: a board, the province, the treasury, the courts, the legions.', actions: ['govern', 'court_provincials', 'board_mint', 'board_watch', 'board_freedom', 'board_streets', 'audit_treasury', 'quaestor_grain', 'grain_supply', 'hold_court', 'serve_legions', 'manage_estates'] },

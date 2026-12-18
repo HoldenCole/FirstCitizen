@@ -194,6 +194,13 @@ export function improveProperty(s: GameState, id: string): string {
 }
 
 // ————— callings —————
+/** A calling's rank as it reads in a sentence: "a careful farmer", "an oracle of the law", "a second Cato", "a builder of
+ *  Rome". Only the first letter is lowered (names inside keep their capitals), and a rank with its own article keeps it. */
+export function rankPhrase(rank: string): string {
+  const r = rank.charAt(0).toLowerCase() + rank.slice(1);
+  return /^(a|an|the) /.test(r) ? r : aOrAn(r);
+}
+
 export const callingRank = (xp: number): number => CALLING_XP.filter((x) => xp >= x).length - 1;
 
 export function callingBlocked(s: GameState, id: string): string | null {
@@ -252,7 +259,7 @@ export function takeCalling(s: GameState, id: string): string {
   if (c.capital) text += ` Setting up: ${fx.money(s, -c.capital)}.`;
   s.player.calling = { id, xp: 0, since: s.year };
   log(s, `You take up a new calling: ${c.name.toLowerCase()} (${c.latin}).`, 'info');
-  return `You become ${aOrAn(c.ranks[0].toLowerCase())}: ${c.name}, ${c.latin}.${text} ${callingPay(s) > 0 ? `It pays about ${fmtMoney(callingPay(s))} a month to begin with, more as you rise.` : 'It pays nothing at first: the reward comes as you rise.'}`;
+  return `You become ${rankPhrase(c.ranks[0])}: ${c.name}, ${c.latin}.${text} ${callingPay(s) > 0 ? `It pays about ${fmtMoney(callingPay(s))} a month to begin with, more as you rise.` : 'It pays nothing at first: the reward comes as you rise.'}`;
 }
 
 /** A month at your calling: experience, pay, and what the trade brings besides. Returns the pay. */
@@ -267,8 +274,8 @@ export function callingMonthly(s: GameState, lines: string[]): number {
     cl.xp += 1 + stat(pc, c.stat) / 6;
     const now = callingRank(cl.xp);
     if (now > rank) {
-      log(s, `Your reputation as ${aOrAn(c.name.toLowerCase())} grows: you are now ${aOrAn(c.ranks[now].toLowerCase())} (rank ${now + 1} of 5).`, 'good');
-      lines.push(`Calling: you rise to ${c.ranks[now]}.`);
+      log(s, `Your reputation as ${aOrAn(c.name.toLowerCase())} grows: you are now ${rankPhrase(c.ranks[now])} (rank ${now + 1} of 5).`, 'good');
+      lines.push(`Calling: you are now ${rankPhrase(c.ranks[now])}.`);
     }
   }
   let pay = callingPay(s) * (1 + (rand(s) * 2 - 1) * c.variance);
@@ -319,8 +326,7 @@ export function practiseCalling(s: GameState): string {
     publicanus: ['You attend the company\'s meetings and make sure the collectors in the province are collecting.', 'The company\'s dividend comes in, and you have a word with the auditors.', 'You buy more shares in the company while the price is low.'],
   };
   const flavour = (id: string) => vary(s, lines[id] ?? [''], s.stats.monthsPlayed);
-  const rankName = c.ranks[after].charAt(0).toLowerCase() + c.ranks[after].slice(1);
-  const rose = after > before ? ` You are now ${/^(a|an|the) /.test(rankName) ? rankName : aOrAn(rankName)}.` : '';
+  const rose = after > before ? ` You are now ${rankPhrase(c.ranks[after])}.` : '';
   const xpText = `+${gain.toFixed(0)} experience (${Math.floor(cl.xp)}${after < 4 ? `/${CALLING_XP[after + 1]} for the next rank` : ''})`;
   if (c.id === 'agricola') {
     let bonus = 0;

@@ -139,6 +139,31 @@ const PROPOSALS = [
   'that the Senate swear each January to uphold all his acts',
   'that he be called Father of his Country',
 ];
+/** Proposals the House makes once to a Caesar: his birthday games, the oath to his acts, the title Father of his Country. */
+const ONCE_PROPOSALS = [1, 4, 5];
+/** The honours that outdo all the rest, in the order the House reaches for them: each is voted to a Caesar once.
+ *  (Nero had April, May and June renamed; Domitian September and October; Commodus all twelve: Suetonius, Nero 55,
+ *  Domitian 13; Dio 72.15.) */
+const OUTDO_MOTIONS = [
+  'move that the month of his birth bear his name',
+  'move a temple to his Genius, with priests from the first houses of Rome',
+  'move that his image ride among the images of the gods in the procession at the Circus games',
+];
+const OUTDO_DONE = [
+  'the month of his birth will bear his name',
+  'his Genius will have a temple, and priests from the first houses of Rome',
+  'his image will ride among the gods\' at the Circus games',
+];
+/** Per Caesar: which of the outdoing honours you have moved, which once-only proposals the House has made, which freedmen it has honoured. */
+const outdoKey = (pid: string) => `adulatioOutdo_${pid}`;
+const proposedKey = (pid: string) => `adulatioProposed_${pid}`;
+const honouredKey = (pid: string) => `adulatioHonoured_${pid}`;
+const listOf = (s: GameState, k: string) => (s.sflags[k] ?? '').split(',').filter(Boolean);
+const addTo = (s: GameState, k: string, v: string) => { const l = listOf(s, k); if (!l.includes(v)) s.sflags[k] = [...l, v].join(','); };
+/** How many outdoing honours you have already moved for this Caesar (his month first). */
+export const outdone = (s: GameState, pid: string): number => s.flags[outdoKey(pid)] ?? 0;
+/** A freedman already voted honours under this Caesar is not voted them again. */
+export const honoured = (s: GameState, pid: string, name: string): boolean => listOf(s, honouredKey(pid)).includes(name);
 const PLOTTERS = ['two knights and a tribune of the Guard', 'a senator\'s son and his astrologer', 'a freedman of the palace and three soldiers', 'an ex-praetor and his wife\'s brother'];
 
 function datedScene(s: GameState, pr: Person): { eventId: string; flag: string; ctx: Ctx } | undefined {
@@ -171,7 +196,7 @@ export function adulatioMonthly(s: GameState): void {
     return;
   }
   if (!chance(s, CHANCE)) return;
-  const men = freedmenOf(s, pr);
+  const men = freedmenOf(s, pr).filter(([n]) => !honoured(s, pr.id, n));
   const dead = imperialDead(s, pr);
   const kind = weightedPick(s, ['flood', 'thanks', 'freedman'], (k) => (k === 'flood' ? 2 : k === 'thanks' ? (dead ? 3 : 1) : men.length ? 1.5 : 0));
   if (kind === 'freedman') {
@@ -180,8 +205,13 @@ export function adulatioMonthly(s: GameState): void {
   } else if (kind === 'thanks') {
     queue(s, 'adulatio_thanks', dead ? { pid: pr.id, kind: 'death', dead: dead.id, rel: kinWord(pr, dead) } : { pid: pr.id, kind: 'plot', who: pick(s, PLOTTERS) });
   } else {
-    const a = randInt(s, 0, PROPOSALS.length - 1);
-    queue(s, 'adulatio_flood', { pid: pr.id, t: randInt(s, 0, TOPICS.length - 1), a, b: (a + randInt(s, 1, PROPOSALS.length - 1)) % PROPOSALS.length });
+    // a title or an oath voted once is not proposed again to the same Caesar
+    const used = listOf(s, proposedKey(pr.id));
+    const open = PROPOSALS.map((_, i) => i).filter((i) => !(ONCE_PROPOSALS.includes(i) && used.includes(String(i))));
+    const ai = randInt(s, 0, open.length - 1), a = open[ai];
+    const b = open[(ai + randInt(s, 1, open.length - 1)) % open.length];
+    for (const i of [a, b]) if (ONCE_PROPOSALS.includes(i)) addTo(s, proposedKey(pr.id), String(i));
+    queue(s, 'adulatio_flood', { pid: pr.id, t: randInt(s, 0, TOPICS.length - 1), a, b });
   }
 }
 
@@ -206,9 +236,9 @@ const N = (c: Ctx) => String(c.name);
 const isPallas = (c: Ctx) => Number(c.pallas) === 1;
 const againstCaesar = (s: GameState, c: Ctx) => AGAINST_CAESAR[temper(s, c)];
 /** The decree is news, whatever you said. */
-const decreeLog = (s: GameState, c: Ctx, struck: boolean) => log(s, isPallas(c)
+const decreeLog = (s: GameState, c: Ctx, struck: boolean) => (addTo(s, honouredKey(String(c.pid)), N(c)), log(s, isPallas(c)
   ? `The Senate votes Claudius' freedman Pallas the insignia of a praetor${struck ? '; the fifteen million sesterces are struck from the decree' : ' and fifteen million sesterces; he takes the honour and declines the money'}.`
-  : `The Senate votes Caesar's freedman ${N(c)} the insignia of a quaestor${struck ? ', without the money' : ' and a gift from the treasury'}.`, 'politics');
+  : `The Senate votes Caesar's freedman ${N(c)} the insignia of a quaestor${struck ? ', without the money' : ' and a gift from the treasury'}.`, 'politics'));
 
 // ————— 3. the flood —————
 export const modestCaesar = (s: GameState, c: Ctx) => (isTiberius(caesar(s, c)) ? MODEST.tiberius : MODEST.caesar);
@@ -220,7 +250,7 @@ export function floodSilence(s: GameState, c: Ctx): number {
 }
 function remembered(s: GameState, c: Ctx): string {
   const out: string[] = [];
-  if (movedHonours(s)) out.push(`Heads turn toward you: you moved the honours of ${s.sflags.adulatioMovedFor}, and the House expects you to lead.`);
+  if (movedHonours(s) && s.sflags.adulatioMovedUnder === String(c.pid)) out.push(`Heads turn toward you: you moved the honours of ${s.sflags.adulatioMovedFor}, and the House expects you to lead.`);
   if (keptSilent(s) && s.sflags.adulatioSilentUnder === String(c.pid)) out.push(`${nameOf(caesar(s, c))} has not forgotten that you ${s.sflags.adulatioSilentOn}.`);
   return out.join(' ');
 }
@@ -332,6 +362,10 @@ const EV: Record<string, EventDef> = {
     },
     options: [
       { label: 'Outdo them all: move that the month of his birth bear his name.',
+        // his month is named once: the next flood reaches for a temple, then for the gods' procession, then for nothing
+        labelFn: (s, c) => `Outdo them all: ${OUTDO_MOTIONS[isTiberius(caesar(s, c)) ? 0 : Math.min(outdone(s, String(c.pid)), OUTDO_MOTIONS.length - 1)]}.`,
+        hidden: (s, c) => outdone(s, String(c.pid)) >= OUTDO_MOTIONS.length,
+        blocked: (s, c) => (outdone(s, String(c.pid)) >= OUTDO_MOTIONS.length ? 'The House has already voted him every honour there is to outdo.' : null),
         hint: (s, c) => (isTiberius(caesar(s, c))
           ? `Tiberius will have none of it: Caesar's opinion ${signed(REBUKE.caesar)}, dignitas ${signed(REBUKE.dignitas)}; standing with the ${trad(s)} ${signed(OUTDO.trad)}`
           : `Caesar's opinion ${signed(OUTDO.caesar)}, dignitas ${signed(OUTDO.dignitas)}; standing with the ${trad(s)} ${signed(OUTDO.trad)}`),
@@ -341,8 +375,10 @@ const EV: Record<string, EventDef> = {
             return fx.join('Tiberius hears you out with his face like a shut door, then asks the House what it will do when there are thirteen Caesars. The motion dies. On his way out of the Curia he says in Greek, loud enough for the door-keepers to hear: "O men fit to be slaves!" Everyone knows whom he means.',
               caesarOp(s, c, REBUKE.caesar, 'You flattered him in the Senate'), fx.dignitas(s, REBUKE.dignitas), fx.standing(s, 'optimates', OUTDO.trad));
           }
-          return fx.join(`You move it with a straight face, and the House, not to be outdone, votes it with a roar. ${nameOf(pr)} writes to thank the Senate, and names you.`,
-            caesarOp(s, c, OUTDO.caesar, 'You moved that a month bear his name'), fx.dignitas(s, OUTDO.dignitas), fx.standing(s, 'optimates', OUTDO.trad));
+          const k = Math.min(outdone(s, String(c.pid)), OUTDO_MOTIONS.length - 1);
+          s.flags[outdoKey(String(c.pid))] = k + 1;
+          return fx.join(`You move it with a straight face, and the House, not to be outdone, votes it with a roar: ${OUTDO_DONE[k]}. ${nameOf(pr)} writes to thank the Senate, and names you.`,
+            caesarOp(s, c, OUTDO.caesar, k === 0 ? 'You moved that a month bear his name' : 'You moved great honours for him in the Senate'), fx.dignitas(s, OUTDO.dignitas), fx.standing(s, 'optimates', OUTDO.trad));
         } },
       { label: 'Propose something moderate: the thanks of the House and a gilded shield.',
         hint: (s, c) => `Caesar's opinion ${signed(modestCaesar(s, c))}${isTiberius(caesar(s, c)) ? ' (he likes restraint)' : ''}`,

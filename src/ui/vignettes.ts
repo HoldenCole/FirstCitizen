@@ -2,7 +2,8 @@
 // with a raised moulding round a sunken field, and in the field one motif in low relief, drawn as the coins are drawn
 // (coinSvg.ts): closed outlines in ink, faces lit from the top left, a soft shadow falling to the bottom right, and the
 // paint the Romans put on their marble (gold, oxblood, a little terracotta) used sparingly. The eagle becomes the
-// labarum once Constantine has seen his sign (312), and the laurel becomes the pearl diadem when he takes it (324).
+// labarum once Constantine has seen his sign (312), and the laurel becomes the pearl diadem when he takes it (324); a cross
+// before there are Christians (AD 30) is a crucifixion, and shows the chains.
 // Pure functions of the emoji and the year: no randomness, so a scene's picture never changes by itself.
 
 const INK = '#3f2a14';
@@ -1129,11 +1130,244 @@ function moon(): string {
     + glint('M 145 37 C 139 42 136.6 50 137 56', 1.1, 0.8);
 }
 
+/** 👦 the gold bulla a freeborn boy wears until he takes the toga of manhood, hung on its thong over the folded toga with its purple border */
+function bulla(): string {
+  const thong = 'M 158.4 21.4 C 149.6 24.4 148.4 30.6 155.4 35';
+  const beads = Array.from({ length: 24 }, (_, i) => {
+    const a = (i * Math.PI) / 12;
+    return circ(160 + 16.6 * Math.cos(a), 57 + 16.6 * Math.sin(a), 0.8);
+  }).join(' ');
+  return sprigs(100, 30, 60, { berries: false })
+    + relief([{ d: 'M 110 69.4 C 130 66.6 190 66.6 210 69.4 L 213 88 C 190 91.4 130 91.4 107 88 Z' }])
+    + relief([{ d: 'M 110 69.4 C 130 66.6 190 66.6 210 69.4 L 210.8 75 C 190 72.2 130 72.2 109.2 75 Z', f: F.blood, w: 1 }], { sh: 0.15 })
+    + cut('M 109 80.4 C 132 78.2 188 78.2 211.6 80.4 M 116 85.4 C 140 83.6 180 83.6 205 85.4 M 128 75 C 126.6 79 126.4 84 127 89.6 M 193 75 C 194.4 79 194.6 84 194 89.6', 0.8, 0.6)
+    + relief([{ d: both(thong), rod: 2.2, f: SOLID.wood, w: 0.7 }, { d: circ(160, 20.4, 2.8), f: F.gold, w: 0.9 }])
+    + relief([{ d: rrect(153.6, 32.6, 12.8, 7.4, 2.8), f: F.gold, w: 1.1 }, { d: circ(160, 57, 19.6), f: F.gold }])
+    + relief([{ d: circ(160, 57, 14.6), f: F.gold, w: 0.9 }], { sh: 0.15 })
+    + dot(beads, '#8a6417', 0.85)
+    + relief([{ d: circ(160, 57, 5.4), f: F.gold, w: 1.1 }], { sh: 0.3 })
+    + cut('M 157.6 36.2 L 162.4 36.2', 0.8, 0.7)
+    + glint('M 145.4 49.6 C 148.6 43.4 154 39.8 160 39.4', 1.2, 0.8);
+}
+
+/** 🧾 the tablets of the accounts lying open: two leaves of wax in their wooden frames, the columns written in, the stylus laid by */
+function tablets(): string {
+  const leafAt = (x: number): string => relief([{ d: rrect(x, 25, 50, 62, 2.6), f: F.wood }])
+    + relief([{ d: rrect(x + 5, 30, 40, 52, 1.2), f: F.dark, w: 0.9 }], { sh: 0.12 });
+  let text = '';
+  [[111, 151], [169, 209]].forEach(([a, b], c) => [37, 43.4, 49.8, 56.2, 62.6, 69, 75.4].forEach((y, r) => {
+    const end = r === 6 ? a + (b - a) * (c ? 0.42 : 0.68) : b - ((r * 5 + c * 4) % 8);
+    text += `<path d="M ${a} ${y} L ${n(end)} ${y}" stroke="${INK}" stroke-width="1.5" stroke-dasharray="6 2 3 2 9 2 4 2" stroke-dashoffset="${(r * 4 + c * 5) % 11}" opacity="0.5"/>`;
+  }));
+  const stylus = 'M 0 0 L 9 -1.5 L 56 -1.7 L 58 -3 L 67 -3.2 L 67 3.2 L 58 3 L 56 1.7 L 9 1.5 Z';
+  return rosettes(11.5, 48)
+    + zoom(1.05, leafAt(106) + leafAt(164) + text
+    // the hinge: two cords through both frames
+    + relief([{ d: 'M 151.4 37 C 155 35.4 165 35.4 168.6 37 M 151.4 75 C 155 73.4 165 73.4 168.6 75', rod: 1.8, f: SOLID.blood, w: 0.6 }], { sh: 0.3 })
+    + cut('M 108.6 27.6 L 108.6 84.4 M 211.4 27.6 L 211.4 84.4', 0.7, 0.45)
+    + relief([{ d: place(stylus, -16, 170, 92.4), f: F.gold, w: 1.1 }])
+    + cut(place('M 52 -1.7 L 52 1.7', -16, 170, 92.4), 0.8), 56);
+}
+
+/** 🏰 a town's walls under siege: the curtain with its battlements, towers at the ends, and the gate between its two towers */
+function walls(): string {
+  const merlons = (x0: number, x1: number, y: number, k: number): string => {
+    const w = (x1 - x0) / (2 * k - 1);
+    return Array.from({ length: k }, (_, i) => rect(x0 + i * 2 * w, y, w, 5.4)).join(' ');
+  };
+  /** courses of squared blocks, each row's joints half a block along from the last */
+  const courses = (x0: number, x1: number, y0: number, y1: number, h = 6.8, bw = 10): string => {
+    const out: string[] = [];
+    for (let y = y0 + h; y < y1 - 1; y += h) out.push(`M ${n(x0 + 0.8)} ${n(y)} L ${n(x1 - 0.8)} ${n(y)}`);
+    for (let y = y0, r = 0; y < y1 - 1; y += h, r++) {
+      for (let x = x0 + (r % 2 ? bw / 2 : bw); x < x1 - 2; x += bw) out.push(`M ${n(x)} ${n(y + 0.8)} L ${n(x)} ${n(Math.min(y + h, y1) - 0.8)}`);
+    }
+    return out.join(' ');
+  };
+  const towers: [number, number, number][] = [[95, 117, 38], [134, 153, 31], [167, 186, 31], [203, 225, 38]];
+  const gate = 'M 153 86 L 153 68 C 153 59.6 167 59.6 167 68 L 167 86 Z';
+  return rosettes(11.5, 46)
+    + relief([{ d: rect(89, 86, 142, 5.4) }])
+    + relief([{ d: `${rect(116, 51, 88, 35)} ${merlons(118, 133, 45.6, 3)} ${merlons(153.6, 166.4, 45.6, 2)} ${merlons(187, 202, 45.6, 3)}`, f: F.dark }], { sh: 0.25 })
+    + cut(`${courses(117, 134, 51, 86)} ${courses(186, 203, 51, 86)} M 153 51 L 167 51`, 0.65, 0.4)
+    + dot(gate, INK, 0.6)
+    + cut('M 155.6 86 L 155.6 66 M 160 86 L 160 62.6 M 164.4 86 L 164.4 66 M 153.4 70 L 166.6 70 M 153.4 77 L 166.6 77', 0.8, 0.5, '#d8c493')
+    + relief(towers.map(([a, b, top]) => ({ d: `${rect(a, top, b - a, 86 - top)} ${merlons(a - 1.4, b + 1.4, top - 5.4, 3)} ${rect(a - 1.8, top - 0.6, b - a + 3.6, 3)}` })))
+    + cut(towers.map(([a, b, top]) => courses(a, b, top + 2.4, 86, 6.8, 7.3)).join(' '), 0.6, 0.38)
+    + dot(towers.map(([a, b, top]) => rrect((a + b) / 2 - 1.5, top + 9, 3, 8, 1.4)).join(' '), INK, 0.7)
+    + cut('M 151.4 86 L 151.4 67.4 C 151.4 57.2 168.6 57.2 168.6 67.4 L 168.6 86', 1.1, 0.9)
+    + relief([{ d: poly(157.6, 58.6, 162.4, 58.6, 161.4, 63.4, 158.6, 63.4), f: F.gold, w: 0.8 }], { sh: 0.3 })
+    + glint('M 96.4 40 L 96.4 84 M 135.4 33 L 135.4 84 M 168.4 33 L 168.4 84 M 204.4 40 L 204.4 84', 0.9, 0.45);
+}
+
+/** ⚓ a ship of war under sail and oar on a running sea: the curling stern, the ram at the bow, the painted eye */
+function ship(): string {
+  const hull = 'M 108 60.4 L 211 60.4 C 213.4 66.4 219 72 231 75.6 L 216.4 79.6 C 208 83 196 84.4 182 84.4 L 134 84.4 C 120 84.4 111 78 106 68 Z';
+  const oars = Array.from({ length: 7 }, (_, i) => `M ${n(132 + i * 11.4)} 71 L ${n(121 + i * 11.4)} 91.4`).join(' ');
+  const waves = Array.from({ length: 6 }, (_, i) => {
+    const x = 96 + i * 22;
+    return `M ${x} 92 C ${x + 4} 86 ${x + 12} 85 ${x + 15} 89.6 C ${x + 16.4} 92 ${x + 13.6} 93.4 ${x + 12} 91.4`;
+  }).join(' ');
+  return rosettes(11.5, 44)
+    // rigging first, behind the sail and hull
+    + cut('M 160 21 L 111.4 47 M 160 21 L 218 62', 0.8, 0.55)
+    + relief([
+      { d: 'M 160 61 L 160 21.6', rod: 3, f: SOLID.wood, w: 0.8 },
+      { d: 'M 127 26.4 C 140 24.4 180 24.4 193 26.4', rod: 2.2, f: SOLID.wood, w: 0.7 },
+      { d: 'M 129 27.6 C 142 25.8 178 25.8 191 27.6 C 195.6 37 195.6 45 192 53.6 C 178 51.6 142 51.6 128 53.6 C 124.4 45 124.4 37 129 27.6 Z', f: F.pale },
+    ])
+    + cut('M 143 26.6 C 141.6 35 141.6 44 142.6 52.2 M 160 26 L 160 51.6 M 177 26.6 C 178.4 35 178.4 44 177.4 52.2 M 127.4 36 C 142 34.2 178 34.2 193 36 M 126.6 44.6 C 142 42.8 178 42.8 193.6 44.6', 0.7, 0.55)
+    + relief([
+      { d: 'M 107.4 62.6 C 100.4 56.6 99.6 46.6 104.4 41.2 C 108.4 37.4 113.4 40.4 111.2 44.8', rod: 3.4, f: SOLID.gold, w: 0.8 },
+      { d: oars, rod: 1.5, f: SOLID.wood, w: 0.55 },
+      { d: hull, f: F.wood },
+      { d: 'M 114.6 64 L 103.4 89.6', rod: 2.6, f: SOLID.wood, w: 0.7 },
+      { d: 'M 106.6 82 L 101.4 93.4 L 99.4 92.6 L 102.6 81 Z', f: F.wood, w: 0.8 },
+    ])
+    + cut('M 109.6 66 L 214 66 M 116 72 L 210.4 72 M 218 77.4 L 230 75.8', 0.8, 0.6)
+    + dot(Array.from({ length: 7 }, (_, i) => circ(132 + i * 11.4, 70.6, 1.2)).join(' '), INK, 0.8)
+    + relief([{ d: rect(108, 58.4, 103, 3.2), f: F.gold, w: 0.9 }], { sh: 0.25 })
+    + dot(circ(206, 66.2, 1.6)) + cut(ell(206, 66.2, 3.6, 2.4), 0.7, 0.8)
+    + relief([{ d: `M 92 95 L 92 90.6 ${Array.from({ length: 6 }, (_, i) => `C ${96 + i * 22} 86.4 ${110 + i * 22} 86 ${114 + i * 22} 90.6`).join(' ')} L 228 90.6 L 228 95 Z`, f: F.dark, w: 1 }], { sh: 0.2 })
+    + cut(waves, 0.9, 0.8)
+    + glint('M 131 29 C 128 37 128 45 130.4 51', 1.1, 0.7);
+}
+
+/** ☧ Christ's monogram, the Chi and the Rho, in a victor's wreath, as it stands on shields and sarcophagi after Constantine */
+function chirho(): string {
+  const w = wreath(160, 50.4, 23, 10.6, 11);
+  return sprigs(116, 34, 62, { berries: false, leaf: 11 })
+    + ties(160, 77.4, 42, 9)
+    + relief([{ d: circ(160, 50.4, 20.4), f: F.blood, w: 1.1 }], { sh: 0.25 })
+    + cut(circ(160, 50.4, 17.4), 0.7, 0.5)
+    + cut(w.stems, 1.2, 0.9)
+    + relief([{ d: w.leaves, f: F.gold, w: 1 }])
+    + cut(w.ribs, 0.6, 0.75)
+    + relief([
+      { d: 'M 160 34.6 L 160 66.4 M 148.4 40 L 171.6 60.8 M 171.6 40 L 148.4 60.8', rod: 3.2, f: SOLID.gold, w: 0.9 },
+      { d: 'M 160 34.8 C 169.6 34.8 169.6 46.6 160 46.6', rod: 3, f: SOLID.gold, w: 0.9 },
+    ], { sh: 0.3 })
+    + glint('M 159.2 36 L 159.2 44', 0.8, 0.8);
+}
+
+/** ⚡ Jupiter's thunderbolt: the twin spindle bound at the middle, the forked bolts at either end, and the wings spread over it */
+function fulmen(): string {
+  const wing = 'M 156 51.6 C 150 46 142 38.6 135 30.6 C 131.4 26.4 127 24 121.4 23.6 C 122.4 27.4 124.2 30.4 127 32.6 C 124.6 33.6 125.4 36.4 128.6 38.4 C 127.8 40.6 129.6 42.6 133 44 C 133.2 46.4 135.6 48 139.4 48.6 C 141.4 51 145.6 52.4 150.4 52.6 Z';
+  const feathers = 'M 127 32.6 L 135.6 34.2 M 128.6 38.4 L 137.6 39 M 133 44 L 141 43.4 M 139.4 48.6 L 145.6 46.6 M 151 46 C 145 42 139 36.4 133.4 29.6';
+  const bolts = 'M 128 58 L 116 51.4 L 119.6 49.4 L 101 41 M 126 59 L 111 59 L 113.4 56.4 L 94 58 M 128 60 L 116 66.6 L 119.6 68.6 L 101 77';
+  const heads = 'M 101 41 L 99.6 44.6 L 96.2 38.6 L 103 38.4 Z M 94 58 L 96.6 61 L 89.6 58 L 96.6 55 Z M 101 77 L 103 79.6 L 96.2 79.4 L 99.6 73.4 Z';
+  return stars([[42, 30, 4.6], [58, 78, 5.4], [30, 58, 3.4], [72, 42, 3.4], [278, 30, 4.6], [262, 78, 5.4], [290, 58, 3.4], [248, 42, 3.4]])
+    + relief([{ d: both(bolts), rod: 1.8, f: SOLID.gold, w: 0.65 }, { d: both(heads), f: F.gold, w: 0.8 }])
+    + relief([{ d: both(wing), f: F.gold }])
+    + cut(both(feathers), 0.85)
+    + relief([
+      { d: 'M 160 52 C 150 52 134 55.6 116 59 C 134 62.4 150 66 160 66 C 170 66 186 62.4 204 59 C 186 55.6 170 52 160 52 Z', f: F.gold },
+      { d: rrect(152.6, 49.4, 14.8, 19.2, 3.2), f: F.gold, w: 1.2 },
+    ])
+    + cut('M 120 59 L 150 59 M 170 59 L 200 59 M 152.8 54.6 L 167.2 54.6 M 152.8 63.4 L 167.2 63.4', 0.75, 0.6)
+    + relief([{ d: circ(160, 59, 3.4), f: F.gold, w: 0.9 }], { sh: 0.3 })
+    + glint('M 124 57.6 C 136 55.4 146 53.8 152 53.4', 0.9, 0.8);
+}
+
+/** 🧺 the client's basket (sportula), of wicker, heaped with round loaves, a fig and grapes */
+function basket(): string {
+  const loaf = (x: number, y: number, r: number): string => relief([{ d: circ(x, y, r), f: F.clay }])
+    + cut(Array.from({ length: 4 }, (_, i) => {
+      const a = (i * Math.PI) / 4;
+      return `M ${n(x + r * 0.78 * Math.cos(a))} ${n(y + r * 0.78 * Math.sin(a))} L ${n(x - r * 0.78 * Math.cos(a))} ${n(y - r * 0.78 * Math.sin(a))}`;
+    }).join(' '), 0.8, 0.7) + cut(circ(x, y, r * 0.3), 0.7, 0.6);
+  const grapes = [[187, 47.6], [192.4, 47.6], [184.4, 52], [189.8, 52], [195, 52], [187.2, 56.4], [192.4, 56.4]].map(([x, y]) => circ(x, y, 2.7)).join(' ');
+  const body = 'M 126 58 L 194 58 C 192.6 72 188 83.6 178 88 L 142 88 C 132 83.6 127.4 72 126 58 Z';
+  const weave: string[] = [];
+  [64, 70, 76, 82].forEach((y, r) => {
+    const half = 34 - (y - 58) * 0.36 - (y > 78 ? (y - 78) * 0.9 : 0);
+    for (let x = 160 - half + (r % 2 ? 3 : 7.5); x < 160 + half - 2; x += 9) weave.push(`M ${n(x)} ${y - 5.2} C ${n(x + 2.4)} ${y - 3.4} ${n(x + 2.4)} ${y - 1.6} ${n(x)} ${y + 0.2}`);
+  });
+  return rosettes(11.5, 48)
+    + zoom(1.16, relief([{ d: 'M 131 58 C 129 29 191 29 189 58', rod: 3.4, f: SOLID.wood, w: 0.8 }])
+    + cut('M 131 58 C 129 29 191 29 189 58', 0.6, 0.5)
+    + loaf(146, 51, 11) + loaf(170.6, 49.6, 10)
+    + relief([{ d: grapes, f: F.blood, w: 0.8 }, { d: 'M 136 50 C 131 50 130.4 56 134 58 L 140 58 C 142.4 55 141 50 136 50 Z', f: F.gold, w: 0.9 }], { sh: 0.3 })
+    + relief([{ d: body, f: F.wood }, { d: rrect(122, 54.4, 76, 6.2, 3), f: F.wood, w: 1.2 }])
+    + cut(`M 127.4 64 L 192.6 64 M 128.6 70 L 191.4 70 M 130.6 76 L 189.4 76 M 134.4 82 L 185.6 82 ${weave.join(' ')}`, 0.75, 0.6)
+    + cut(Array.from({ length: 12 }, (_, i) => `M ${n(126 + i * 6.2)} 55.6 L ${n(128.6 + i * 6.2)} 59.2`).join(' '), 0.7, 0.55)
+    + relief([{ d: rrect(146, 87.4, 28, 3.6, 1.4), f: F.wood, w: 1 }], { sh: 0.3 })
+    + glint('M 129 61 C 130 70 132.4 78 137 84', 1, 0.45), 60, -3);
+}
+
+/** 🏟 the amphitheatre: three storeys of arches and the attic over them, its curve turning away at either end */
+function arena(): string {
+  const N = 8;
+  const xs = Array.from({ length: N + 1 }, (_, k) => 160 + 61 * Math.sin(((-76 + (k * 152) / N) * Math.PI) / 180));
+  const tiers: [number, number][] = [[67.4, 85.6], [49.4, 64.6], [32.4, 46.6]];
+  const arches: string[] = [];
+  tiers.forEach(([top, bot]) => {
+    for (let k = 0; k < N; k++) {
+      const w = (xs[k + 1] - xs[k]) * 0.6;
+      const l = (xs[k] + xs[k + 1]) / 2 - w / 2;
+      const spring = top + w * 0.5 + 1.6;
+      arches.push(`M ${n(l)} ${n(bot)} L ${n(l)} ${n(spring)} C ${n(l)} ${n(spring - w * 0.66)} ${n(l + w)} ${n(spring - w * 0.66)} ${n(l + w)} ${n(spring)} L ${n(l + w)} ${n(bot)} Z`);
+    }
+  });
+  const windows = Array.from({ length: N }, (_, k) => (k % 2 ? '' : rect((xs[k] + xs[k + 1]) / 2 - (xs[k + 1] - xs[k]) * 0.15, 22.4, (xs[k + 1] - xs[k]) * 0.3, 4.2))).filter(Boolean).join(' ');
+  const pilasters = xs.slice(1, -1).map((x) => `M ${n(x)} 31 L ${n(x)} 85.6`).join(' ');
+  const body = `M ${n(xs[0])} 86 L ${n(xs[0])} 20.6 C 130 18.6 190 18.6 ${n(xs[N])} 20.6 L ${n(xs[N])} 86 Z`;
+  return rosettes(11.5, 46)
+    + relief([{ d: rrect(94, 86, 132, 5.2, 1.4) }, { d: body }])
+    + `<path d="${rect(xs[6], 19, xs[8] - xs[6], 67)}" fill="#3a2810" opacity="0.1"/>`
+    + dot(arches.join(' '), INK, 0.55)
+    + cut(`${pilasters} M ${n(xs[0])} 30.4 L ${n(xs[N])} 30.4 M ${n(xs[0])} 47.6 L ${n(xs[N])} 47.6 M ${n(xs[0])} 65.6 L ${n(xs[N])} 65.6 M ${n(xs[0])} 49 L ${n(xs[N])} 49 M ${n(xs[0])} 67 L ${n(xs[N])} 67`, 0.75, 0.6)
+    + dot(windows, INK, 0.5)
+    + relief([{ d: xs.map((x) => rect(x - 1, 15.8, 2, 4.8)).join(' '), f: F.wood, w: 0.6 }], { sh: 0.25 })
+    + glint(`M ${n(xs[0] + 1.2)} 22 L ${n(xs[0] + 1.2)} 84.6 M ${n(xs[0] + 2)} 31.6 L ${n(xs[3])} 31.6 M ${n(xs[0] + 2)} 50.2 L ${n(xs[3])} 50.2 M ${n(xs[0] + 2)} 68.2 L ${n(xs[3])} 68.2`, 0.9, 0.55);
+}
+
+/** 🐎 a horse's head and neck, as on the coins, in the racing bridle with its gilt bosses, between sprigs of the victor's laurel */
+function horse(): string {
+  const head = 'M 166 31 C 172 32 176.4 35 180 39 C 188 47 198 56.6 204 62.6 C 208.4 66.6 207.4 71.6 203 73 C 199 74.2 195 73.4 192 71.6 C 187 69.4 183 67 179 64.4 C 175 62.6 170.6 63.6 167.6 66.6 C 162.4 72.4 156.6 80.4 153 88.4 C 140 90.6 126 89.6 115.6 85.6 C 115.6 64 127.6 44.6 146 34.6 C 153.6 30.8 160 30 166 31 Z';
+  const ear = 'M 162.6 32.6 C 159.6 27 159.2 22.4 160.4 17.6 C 164.6 20.6 167.4 25.4 168.4 31 Z';
+  const mane: string[] = [];
+  for (let i = 0; i < 11; i++) {
+    const t = 0.04 + i * 0.09;
+    const q = onQuad([163, 31.4], [126, 38], [116.6, 84], t);
+    mane.push(place(leaf(12 - 3 * t, 3.4), q.deg + 148, q.x + 1.6, q.y + 2.4));
+  }
+  const forelock = [place(leaf(10, 2.6), 64, 166, 32.6), place(leaf(9, 2.4), 48, 168.6, 32.4)].join(' ');
+  return sprigs(104, 28, 62)
+    + relief([{ d: tp(ear, move(4.6, -0.4)), f: F.dark, w: 1.1 }])
+    + relief([{ d: mane.join(' '), f: F.dark, w: 0.9 }])
+    + relief([{ d: head }, { d: ear, w: 1.1 }])
+    + cut('M 163.4 30.4 C 162.2 26.6 162 23.4 162.4 21', 0.7, 0.7)
+    + relief([{ d: forelock, f: F.dark, w: 0.85 }], { sh: 0.25 })
+    + cut('M 168.4 51.6 C 172.6 45.8 182.4 47.8 183.4 56 C 183.8 59.6 182 62.4 179.4 63.6 M 195.6 70.6 C 198 70.4 200.4 69.6 202.4 68 M 137 82 C 142 70 150 58 158 50 M 147 86.4 C 150 78 155 70 160 64', 0.8, 0.6)
+    + dot(`${ell(180.8, 43.6, 2.6, 1.7)} M 200.4 63.6 C 202.4 62.8 204.6 64 204.4 66 C 202.6 65.6 201.2 65 200.4 63.6 Z`, INK, 0.9)
+    + relief([
+      { d: 'M 167.6 33.4 C 172 44 181.6 56 192.4 66.4 M 169 35.6 C 172.6 33.6 176.6 34.6 179.6 38 M 186.6 60.4 C 191.6 58.8 196.6 56.6 200.8 54.6 M 192.6 67.6 C 180 74 168 79.6 156 86.6', rod: 1.7, f: SOLID.blood, w: 0.6 },
+      { d: `${circ(174.6, 46.2, 2.8)} ${circ(192.8, 67.6, 2.6)} ${circ(186.8, 60.4, 1.8)}`, f: F.gold, w: 0.8 },
+    ], { sh: 0.3 })
+    + glint('M 150 36.6 C 157 32.6 163 32 168 33.2 M 181 40.6 C 188.4 47.6 196 55 202.4 61', 1, 0.7);
+}
+
+/** 🗿 a portrait bust in marble on its pedestal, the head from the coins, the toga draped over the shoulder */
+function bust(): string {
+  const k = (d: string): string => tp(d, chain(scale(0.78), move(121, 4.6)));
+  const drape = 'M 134 80.4 C 132.6 71 137.4 63.4 148 60 C 155 58 166 58.4 173 61 C 181.6 64.4 187.4 71.6 187.4 80.4 Z';
+  return sprigs(112, 32, 62)
+    + relief([{ d: k(HEAD), f: F.pale }, { d: k(HAIR), f: F.pale, w: 1 }])
+    + dot(k('M 58.6 38.8 C 60.1 37.8 62.1 37.8 63.3 38.8 C 62.1 39.6 60.1 39.6 58.6 38.8 Z'))
+    + cut(k('M 47 27.4 C 50 25.4 54 25 57 26.6 M 44.6 33 C 47.6 30.4 51.6 30 54.6 31.4 M 41.6 40.4 C 44 37.6 47.4 36.6 50.4 37.4 M 66.4 47.8 C 65 48.6 63.8 48.4 63 47.6'), 0.7, 0.7)
+    + relief([{ d: drape, f: F.pale }])
+    + cut('M 140 79.6 C 141 72 146 66 155 63 M 149 79.6 C 151 72 157 67 166 64.6 M 160 79.6 C 162.6 74 168 70 176 68.6 M 172 79.6 C 174 76.4 178 74.4 183 74', 0.8, 0.6)
+    + relief([{ d: rect(152, 80.2, 18, 4.4), w: 1.1 }, { d: rrect(140, 84.4, 42, 6.4, 1.4) }, { d: rect(144, 90.6, 34, 2.8), w: 1 }])
+    + glint('M 137.4 76 C 138 69.6 142.4 64.4 149 61.8', 1, 0.7);
+}
+
 // ——— the catalogue ———
 
 const MOTIFS: Record<string, () => string> = {
   scroll, temple, scales, altar, eagle, labarum, dagger, hands, swords, scutum, purse, amphora, lamp, cista,
   wreath: laurelWreath, diadem, rostra, masks, krater, wheat, urn, serpent, dice, chains, door, eye, letter, coins, dove, ring, victory, moon,
+  bulla, tablets, walls, ship, chirho, fulmen, basket, arena, horse, bust,
 };
 
 const GLYPHS = new Map<string, string>(Object.entries({
@@ -1141,6 +1375,35 @@ const GLYPHS = new Map<string, string>(Object.entries({
   '🛡': 'scutum', '💰': 'purse', '🏺': 'amphora', '🕯': 'lamp', '🗳': 'cista', '👑': 'wreath', '🗣': 'rostra', '🎭': 'masks',
   '🍷': 'krater', '🌾': 'wheat', '⚱': 'urn', '🐍': 'serpent', '🎲': 'dice', '⛓': 'chains', '🚪': 'door', '👁': 'eye',
   '✉': 'letter', '🪙': 'coins', '🕊': 'dove', '💍': 'ring', '🏆': 'victory', '🌙': 'moon',
+  // the new drawings
+  '👦': 'bulla', '👶': 'bulla', '🧒': 'bulla', '🍼': 'bulla', '🎓': 'bulla', '🪒': 'bulla', '🧥': 'bulla',
+  '🧾': 'tablets', '✍': 'tablets', '🧮': 'tablets', '📊': 'tablets', '📈': 'tablets', '📉': 'tablets', '📏': 'tablets', '✒': 'tablets',
+  '🏰': 'walls', '🏕': 'walls',
+  '⚓': 'ship', '⛵': 'ship', '🚢': 'ship', '🌊': 'ship', '⛈': 'ship', '🏴': 'ship',
+  '☧': 'chirho', '⛪': 'chirho', '✝': 'chirho', '💧': 'chirho',
+  '⚡': 'fulmen', '🌩': 'fulmen', '🌬': 'fulmen',
+  '🏟': 'arena', '🦁': 'arena',
+  '🗿': 'bust',
+  '🐎': 'horse', '🏇': 'horse', // the knight's horse, the October Horse, the racehorse of the Circus
+  '🧺': 'basket', '🍞': 'basket', '🎁': 'basket', // the dole, the market, gifts to the rich and childless
+  // other images that mean what an existing drawing shows
+  '📨': 'letter', '🖋': 'letter', '🔓': 'letter', // a letter come, a will written and sealed, a will opened
+  '📚': 'scroll', '📖': 'scroll', '📦': 'scroll', '🪶': 'scroll', // books were rolls; a poet's verses
+  '🌿': 'victory', '🏅': 'victory', '🗽': 'victory', // crowns of honour; the statue of Victory in the Curia
+  '🤒': 'serpent', '🌀': 'serpent', '🦶': 'serpent', // sickness: the staff of Asclepius
+  '☠': 'urn', '⚰': 'urn', '🪦': 'urn',
+  '🌑': 'moon', '✨': 'moon', // the moon eclipsed, black bile at night, the stars of a horoscope
+  '🌅': 'door', '🗝': 'door', '🏡': 'door', '🏠': 'door', // the morning call at the patron's door; keys and houses
+  '👛': 'purse',
+  '🐂': 'altar', '🔮': 'altar', '🏮': 'altar', '🪨': 'altar', // sacrifice, the haruspex, the crossroads shrines, the oath on Jupiter's stone
+  '🍇': 'krater', '🍽': 'krater',
+  '🎶': 'masks',
+  '💌': 'ring',
+  '🏹': 'swords',
+  '🌇': 'rostra', // speaking out the day
+  '🙏': 'hands', '🧑‍🤝‍🧑': 'hands',
+  '𓋹': 'temple', '🧱': 'temple', senate: 'temple',
+  '🏃': 'chains', // the runaway and the slave-catchers
 }));
 
 /** the emoji that have a carved panel, without their variation selectors */
@@ -1154,6 +1417,8 @@ function motifKey(glyph: string, year: number): string | null {
   if (!key) return null;
   if (key === 'eagle' && year >= 312) return 'labarum';
   if (key === 'wreath' && year >= 324) return 'diadem';
+  // before there were Christians a cross is only the gallows of slaves and pirates
+  if (key === 'chirho' && bare(glyph) === '✝' && year < 30) return 'chains';
   return key;
 }
 

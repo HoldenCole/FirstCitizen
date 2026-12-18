@@ -4,7 +4,7 @@ import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { clamp, pick, rand, randInt } from './rng';
-import { addOpinion, age, player, shortName } from './util';
+import { addOpinion, age, gentes, player, shortName } from './util';
 import { PROVINCES } from '../data/world';
 import { provState } from './provstate';
 import { joinStaff } from './provinces';
@@ -66,13 +66,13 @@ ACTIONS.push(
     arg: {
       kind: 'family', label: 'To which house will you write?',
       options: (s) => Object.values(s.families).filter((f) => !f.isPlayer).sort((a, b) => b.relation - a.relation).slice(0, 12)
-        .map((f) => ({ value: f.id, label: `${f.nomen} ${f.cognomen ?? ''}`, detail: `Relation ${f.relation}` })),
+        .map((f) => ({ value: f.id, label: `${f.nomen}${f.cognomen ? ` ${f.cognomen}` : ''}`, detail: `Relation ${f.relation}` })),
     },
     gain: () => 'Popularity +1, influence +1, relation with the house +3',
     run: (s, fid) => {
       const f = fid ? s.families[fid] : undefined;
       if (f) f.relation = clamp(f.relation + 3, -100, 100);
-      return fx.join(`You write to Rome${f ? `, the longest letter to the head of the ${f.nomen} house` : ''}. Your friends read your news aloud at dinner`, fx.popularity(s, 1), fx.influence(s, 1), f ? `relation with the ${f.nomen} +3` : '');
+      return fx.join(`You write to Rome${f ? `, the longest letter to the head of the ${gentes(f.nomen)}` : ''}. Your friends read your news aloud at dinner`, fx.popularity(s, 1), fx.influence(s, 1), f ? `relation with the ${gentes(f.nomen)} +3` : '');
     },
   },
 );

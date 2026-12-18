@@ -146,6 +146,10 @@ export const COGNOMINA_NEW = [
   'Barbatus', 'Crispus', 'Severus', 'Gallus', 'Macer', 'Strabo', 'Lentulus', 'Pulcher',
 ];
 
+/** One word of a nomen made feminine: Cornelius → Cornelia, Fabius → Fabia, Perperna stays Perperna. */
+const feminine = (w: string): string => (w.endsWith('ius') ? w.slice(0, -3) + 'ia' : w.endsWith('us') ? w.slice(0, -2) + 'a' : w.endsWith('a') ? w : w + 'a');
+/** A daughter takes her father's nomen in the feminine; every word of a double nomen changes, so the daughter of an
+ *  Aurelius Valerius is Aurelia Valeria. */
 export function femaleName(nomen: string): string {
-  return nomen.endsWith('ius') ? nomen.slice(0, -3) + 'ia' : nomen.endsWith('us') ? nomen.slice(0, -2) + 'a' : nomen + 'a';
+  return nomen.split(' ').map((w) => (w ? feminine(w) : w)).join(' ');
 }

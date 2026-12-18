@@ -30,5 +30,6 @@ export function legacyLines(s: GameState): string[] {
   if (s.sflags.dogName) out.push(`${s.sflags.dogName}, his dog, waiting at the door.`);
   if (s.flags.partes) out.push(`Shares worth ${s.flags.partes.toLocaleString()} denarii in a tax company, held in a knight's name.`);
   if (s.flags.colonies) out.push(`Veterans settled on the land in ${s.flags.colonies} ${s.flags.colonies === 1 ? 'colony' : 'colonies'}.`);
+  if (s.sflags.historiaLine && s.sflags.historiaOf === s.playerId) out.push(s.sflags.historiaLine); // engine/historicus.ts
   return out;
 }

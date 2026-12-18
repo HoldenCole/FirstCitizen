@@ -78,9 +78,118 @@ export function dissolve(s: GameState, pid: string, kind?: BondKind): void {
   s.player.bonds = bonds(s).filter((b) => b.pid !== pid || b.broken !== undefined || (kind !== undefined && b.kind !== kind));
 }
 
-/** At the heir's succession: friendships become the house's, debts pass to the son, broken faith is remembered, fides lapses. */
+/** At the heir's succession: friendships become the house's, debts pass to the son, broken faith is remembered, fides lapses.
+ *  The reason is told of your father now ("how your father saved him from ruin"), built once by inheritWhy. */
 export function inheritBonds(s: GameState): void {
-  s.player.bonds = bonds(s).filter((b) => b.kind !== 'fides' && s.people[b.pid]?.alive).map((b) => (b.broken !== undefined || b.why.startsWith('your father') ? b : { ...b, why: `your father's: ${b.why}` }));
+  s.player.bonds = bonds(s).filter((b) => b.kind !== 'fides' && s.people[b.pid]?.alive).map((b) => ({ ...b, why: inheritWhy(b.why, 'yours') }));
+}
+
+// ——— an inherited bond's reason, in plain words ———
+// A bond's reason (Bond.why) is told from the side of the two men who made it: "he took your son Lucius into his
+// following", "a pact made in the warm room of the baths". When it passes to an heir it is retold once, cleanly, for
+// the men who hold it now, so that every reader (officia.ts "because of …", the ledger, the trial scenes) reads plain
+// English: "how his father took your father's son Lucius into his father's following"; "a pact made in the warm room
+// of the baths, between his father and yours". Whose side passed it on:
+//   'yours': you inherited it from your father (inheritBonds);
+//   'his':   he inherited it from his father (officia.ts deadBonds, a son);
+//   'kin':   it passed to the head of his house, a kinsman of the man who made it (officia.ts deadBonds).
+export type BondHeir = 'yours' | 'his' | 'kin';
+
+/** Who stands where: 0 is the man himself, 1 his father, 2 his grandfather, 3 his great-grandfather; 'kin' a kinsman. */
+type Gen = number | 'kin';
+const YOURS = ['you', 'your father', 'your grandfather', 'your great-grandfather'];
+const HIS = ['him', 'his father', 'his grandfather', 'his great-grandfather'];
+const genOf = (term: string, list: string[]): Gen | undefined => (term === 'his kinsman' && list === HIS ? 'kin' : list.indexOf(term) >= 0 ? list.indexOf(term) : undefined);
+const termOf = (g: Gen, list: string[]): string => (g === 'kin' ? 'his kinsman' : list[Math.min(g, list.length - 1)]);
+/** ", between his father and yours": the two men who hold a bond whose reason names neither of them. */
+function between(mine: Gen, his: Gen): string {
+  if (typeof mine === 'number' && mine === his && mine > 0) return `, between ${HIS[Math.min(mine, 3)]} and yours`; // "his father and yours"
+  if (mine === 0) return `, between ${termOf(his, HIS)} and you`;
+  if (his === 0) return `, between ${termOf(mine, YOURS)} and him`;
+  return `, between ${termOf(his, HIS)} and ${termOf(mine, YOURS)}`;
+}
+/** Read back a "between" ending (either order, "yours" standing for the same generation as his side). */
+function parseBetween(why: string): { deed: string; mine: Gen; his: Gen } | undefined {
+  const m = /^(.*), between (.+?) and (.+)$/.exec(why);
+  if (!m) return undefined;
+  const [x, y] = [m[2], m[3]];
+  for (const [h, me] of [[x, y], [y, x]] as const) {
+    const hg = genOf(h, HIS);
+    if (hg === undefined) continue;
+    const mg = me === 'yours' ? (typeof hg === 'number' ? hg : undefined) : genOf(me, YOURS);
+    if (mg !== undefined) return { deed: m[1], mine: mg, his: hg };
+  }
+  return undefined;
+}
+const cap1 = (w: string, like: string) => (/^[A-Z]/.test(like) ? w.charAt(0).toUpperCase() + w.slice(1) : w);
+/** "your father's father" is your grandfather, and so on up. */
+const tidyGen = (t: string) => t
+  .replace(/\b(your|his) father's great-grandfather/gi, '$1 great-great-grandfather')
+  .replace(/\b(your|his) father's grandfather/gi, '$1 great-grandfather')
+  .replace(/\b(your|his) father's father/gi, '$1 grandfather')
+  .replace(/\bhis father's kinsman/gi, 'his kinsman');
+/** Retell a deed one generation on, for one side: the man who did it is now the holder's father (or his kinsman). */
+function retell(deed: string, side: BondHeir): string {
+  let out: string;
+  if (side === 'yours') {
+    out = deed.replace(/\b(you were|you are|you have|yourself|yours|your|you)\b/gi, (w) => {
+      const k = w.toLowerCase();
+      const to = k === 'you were' ? 'your father was' : k === 'you are' ? 'your father is' : k === 'you have' ? 'your father has' : k === 'yourself' ? 'in person' : k === 'you' ? 'your father' : "your father's";
+      return cap1(to, w);
+    });
+  } else if (side === 'his') {
+    out = deed.replace(/\b(himself|him|his|he)\b/gi, (w) => cap1(w.toLowerCase() === 'his' ? "his father's" : 'his father', w));
+  } else {
+    // the man who did it, however he is named now ("he", "his father"), is the holder's kinsman
+    out = deed.replace(/\bhis (?:great-)*(?:grand)?father('s)?/gi, (w, poss) => cap1(`his kinsman${poss ?? ''}`, w))
+      .replace(/\b(himself|him|his|he)\b(?! kinsman)/gi, (w) => cap1(w.toLowerCase() === 'his' ? "his kinsman's" : 'his kinsman', w));
+  }
+  return tidyGen(out);
+}
+/** Old saves wrote "your father's: …", "his father's: …", "his kinsman's: …" in front of the reason, nested. */
+const LEGACY: [RegExp, BondHeir][] = [[/^your father's: /, 'yours'], [/^his father's: /, 'his'], [/^his kinsman's: /, 'kin']];
+function unprefix(why: string): { base: string; sides: BondHeir[] } {
+  const sides: BondHeir[] = [];
+  let base = why;
+  for (let hit = true; hit;) {
+    hit = false;
+    for (const [re, side] of LEGACY) if (re.test(base)) { base = base.replace(re, ''); sides.unshift(side); hit = true; }
+  }
+  return { base, sides };
+}
+
+/**
+ * A bond's reason, retold for the heir who takes it over (see the note above). Built once, when the bond passes: a
+ * deed that names its men ("he lent you…") is retold of their fathers; one that names neither ("a pact made in the
+ * warm room of the baths") gains an ending that says who holds it now (", between his father and yours").
+ */
+export function inheritWhy(why: string, side: BondHeir): string {
+  const { base, sides } = unprefix(why);
+  let out = sides.reduce((w, sd) => step(w, sd), base);
+  out = step(out, side);
+  return out;
+}
+/** A reason in plain words: the old prefixes ("his father's: your father's: …") retold as inheritWhy would have. */
+export function cleanWhy(why: string): string {
+  const { base, sides } = unprefix(why);
+  return sides.reduce((w, sd) => step(w, sd), base);
+}
+function step(why: string, side: BondHeir): string {
+  const b = parseBetween(why);
+  const deed = b ? b.deed : why;
+  const told = retell(deed, side);
+  // a leading pronoun is lower-cased, so the readers' "how …" finds it ("You gave him…" → "your father gave him…")
+  const lower = told.replace(/^(Your|His|He|You)\b/, (w) => w.toLowerCase());
+  if (b) {
+    const mine: Gen = side === 'yours' ? (typeof b.mine === 'number' ? b.mine + 1 : b.mine) : b.mine;
+    const his: Gen = side === 'his' ? (typeof b.his === 'number' ? b.his + 1 : 'kin') : side === 'kin' ? 'kin' : b.his;
+    return `${lower}${between(mine, his)}`;
+  }
+  if (told !== deed) return lower; // the deed names the man whose side passed it on: retold, it says so itself
+  // a deed that names neither man: say who holds it now, read from what the deed already says of the other side
+  const mineNow: Gen = side === 'yours' ? 1 : /\byour great-grandfather/i.test(deed) ? 3 : /\byour grandfather/i.test(deed) ? 2 : /\byour father\b/i.test(deed) ? 1 : 0;
+  const hisNow: Gen = side === 'his' ? 1 : side === 'kin' ? 'kin' : /\bhis kinsman\b/i.test(deed) ? 'kin' : /\bhis great-grandfather/i.test(deed) ? 3 : /\bhis grandfather/i.test(deed) ? 2 : /\bhis father\b/i.test(deed) ? 1 : 0;
+  return `${lower}${between(mineNow, hisNow)}`;
 }
 
 /** Called when the Senate votes (senate.ts#resolveMotion): a promised vote is kept, or faith is broken. */

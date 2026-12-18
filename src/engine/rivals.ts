@@ -4,7 +4,7 @@ import { femaleName } from '../data/names';
 // a coalition in the Senate. They remember what you did to them, and what they remember shapes what
 // they plan. You can see the plan coming, and spend influence to spoil it.
 import type { Family, GameState, Rival, RivalPlan } from './types';
-import { PLANS, grievanceText, headOf, remember, rivals } from './rivalState';
+import { PLANS, caesarsHouse, grievanceText, headOf, planDone, remember, rivals } from './rivalState';
 export { PLANS, headOf, remember, rivals };
 import { isWard } from './childState';
 import { EVENTS, type EventDef } from './events';
@@ -43,13 +43,17 @@ export function rivalsMonthly(s: GameState): void {
   // a boy under a guardian is no one's rival: the houses wait until he takes the toga
   if (s.gameOver || isWard(s) || (s.era === 'principate' && s.princepsId === s.playerId) || s.player.soldier) return;
   const list = (s.rivals ??= []);
+  // Caesar's own house is no rival house scheming against a private man: if its man takes the purple, its plots end
+  const caesars = caesarsHouse(s);
+  const risen = list.find((r) => r.famId === caesars);
+  if (risen) log(s, `The ${gentes(s.families[risen.famId].nomen)} are Caesar's own house now. They no longer plot against you as one house among others; what Caesar thinks of you is another matter.`, 'politics');
   // houses that have made peace, or died out, drop away
-  s.rivals = list.filter((r) => { const f = s.families[r.famId]; return f && f.relation < -5 && headOf(s, f); });
+  s.rivals = list.filter((r) => { const f = s.families[r.famId]; return f && f.id !== caesars && f.relation < -5 && headOf(s, f); });
   // up to two houses that hate you, the nemesis first
   if (s.rivals.length < 2 && s.month % 3 === 0) {
     const nem = nemesis(s);
     const cands = Object.values(s.families)
-      .filter((f) => !f.isPlayer && f.relation < -15 && !s.rivals!.some((r) => r.famId === f.id) && headOf(s, f))
+      .filter((f) => !f.isPlayer && f.id !== caesars && f.relation < -15 && !s.rivals!.some((r) => r.famId === f.id) && headOf(s, f))
       .sort((a, b) => (b.id === nem?.id ? 1 : 0) - (a.id === nem?.id ? 1 : 0) || a.relation - b.relation);
     if (cands[0]) {
       const r = newRival(s, cands[0]);
@@ -63,11 +67,56 @@ export function rivalsMonthly(s: GameState): void {
     if (absMonth(s) < r.since) continue; // resting after the last blow
     const pace = 100 / PLANS[r.plan].months * (0.7 + stat(head, 'intrigue') / 25 + Math.min(0.4, -f.relation / 150));
     r.progress = clamp(r.progress + pace, 0, 100);
-    if (r.progress >= 100 && !s.pending.some((e) => e.eventId === 'rival_plan_done')) {
-      s.pending.push({ eventId: 'rival_plan_done', ctx: { fam: r.famId, plan: r.plan } });
-      r.progress = 0;
-    }
+    // a ripe plan simply happens (you saw it coming, and could have spoiled it): the log says what it cost you
+    if (r.progress >= 100) log(s, planLanded(s, r), 'bad');
   }
+}
+
+/** A rival's plan lands: apply it, start his next plan, and say what happened, with its numbers. */
+export function planLanded(s: GameState, r: Rival): string {
+  const f = s.families[r.famId];
+  const head = headOf(s, f)!;
+  const plan = r.plan;
+  const why = r.memory.slice(-1)[0];
+  const out = planOutcome(s, r.famId, plan);
+  // a prosecution or a marriage says for itself what came of it (a charge, a suit, or nothing; a house turned, or none)
+  const done = plan === 'consulship' || plan === 'coalition' ? ` ${planDone(s, plan)}.` : '';
+  return `${shortName(head)} of the ${gentes(f.nomen)} has finished what he started.${done} ${out}.${why ? ` They have not forgotten: ${grievanceText(s, why)}.` : ''}`;
+}
+
+/** What a finished plan does to you; starts the house's next plan. */
+function planOutcome(s: GameState, famId: string, plan: RivalPlan): string {
+  const f = s.families[famId];
+  const head = headOf(s, f)!;
+  let out = '';
+  if (plan === 'consulship') { s.flags[`rivalConsul_${head.id}`] = s.year; head.dignitas += 40; out = `${shortName(head)} gains +12 at the next consular election (dignitas +40)`; }
+  else if (plan === 'prosecution') {
+    const risk = Math.max(s.player.repetundaeRisk, s.player.bribeRisk);
+    if (!s.player.trial && player(s).senator && risk >= 15) {
+      const charge = s.player.repetundaeRisk > s.player.bribeRisk ? 'repetundae' : 'ambitus';
+      scheduleTrial(s, { charge, prosecutorId: head.id, defendantId: s.playerId, playerRole: 'defendant', strength: clamp(35 + risk / 2, 20, 90) });
+      out = `He lays a charge against you: ${charge === 'repetundae' ? 'extortion' : 'electoral bribery'}. The trial is next month (Actions → Law to prepare)`;
+    } else if (!s.player.trial && !player(s).exiled && !(s.flags[`suit_${famId}`] !== undefined && s.year - s.flags[`suit_${famId}`] < 5)) {
+      s.flags[`suit_${famId}`] = s.year;
+      // a clean man is sued instead: no exile, but damages, and the whole Forum watching
+      scheduleTrial(s, { charge: 'civil', prosecutorId: head.id, defendantId: s.playerId, playerRole: 'defendant', strength: 45 });
+      out = `Finding no crime, he sues you instead, ${(s.player.trial as { claim?: string } | undefined)?.claim ?? 'over money and land'}. The hearing is next month (Actions → Law to prepare): if you lose, you pay damages`;
+    } else { s.player.influence -= 6; out = 'He looks for a charge against you and finds none that will stick, this time. Influence −6'; }
+  } else if (plan === 'marriage') {
+    // a house your own wife was born into is bound to you by more than an alliance: they will not be turned; and a
+    // house does not "marry into" itself, or into another branch of its own name
+    const sp = player(s).spouseId ? s.people[player(s).spouseId!] : undefined;
+    const kinName = (x: Family) => x.nomen.split(' ').some((w) => f.nomen.split(' ').includes(w)); // the Valerii and the Aurelii Valerii
+    const other = (x: Family) => !x.isPlayer && x.id !== famId && !kinName(x) && x.id !== caesarsHouse(s);
+    const allies = Object.values(s.families).filter((x) => x.alliance && other(x) && !(sp?.alive && sp.nomen === femaleName(x.nomen)));
+    const wed = (x: { id: string }) => !!s.flags[`wed_${famId}_${x.id}`];
+    const great = Object.values(s.families).filter((x) => other(x) && !wed(x)).sort((a, b) => b.prestige - a.prestige).slice(0, 5);
+    const target = allies.length ? pick(s, allies) : great.length ? pick(s, great) : undefined;
+    if (target) s.flags[`wed_${famId}_${target.id}`] = 1;
+    if (target) { addRelation(s, target.id, -12); if (target.alliance) { target.alliance = false; delete s.flags[`alliance_${target.id}`]; } out = `The ${gentes(target.nomen)} marry into the ${gentes(f.nomen)}: relation with the ${gentes(target.nomen)} −12${allies.includes(target) ? '; your alliance with them is broken' : ''}`; } else out = `The ${gentes(f.nomen)} make a grand marriage, but no house that matters to you is turned`;
+  } else { s.flags[`rivalBloc_${famId}`] = absMonth(s) + 12; out = 'Your motions in the Senate lose support for a year (−8% in every bloc)'; }
+  nextPlan(s, famId);
+  return out;
 }
 
 const rivalOf = (s: GameState, famId: string) => (s.rivals ?? []).find((r) => r.famId === famId);
@@ -78,49 +127,18 @@ function nextPlan(s: GameState, famId: string): void {
 }
 
 const EV: Record<string, EventDef> = {
+  // no longer queued (a ripe plan lands in the log: planLanded); kept so a save with one waiting still resolves
   rival_plan_done: {
     id: 'rival_plan_done', image: '🦂', title: (s, c) => `The ${gentes(s.families[String(c.fam)]?.nomen ?? 'Rival')} Move`,
     valid: (s, c) => !isWard(s) && !!rivalOf(s, String(c.fam)) && !!s.families[String(c.fam)] && !!headOf(s, s.families[String(c.fam)]),
     text: (s, c) => {
       const f = s.families[String(c.fam)];
       const head = headOf(s, f)!;
-      const plan = PLANS[c.plan as RivalPlan];
       const why = rivalOf(s, f.id)!.memory.slice(-1)[0];
-      return `${shortName(head)} of the ${gentes(f.nomen)} has finished what he started. ${plan.done}.${why ? `\n\nThey have not forgotten: ${grievanceText(s, why)}.` : ''}`;
+      return `${shortName(head)} of the ${gentes(f.nomen)} has finished what he started. ${planDone(s, c.plan as RivalPlan)}.${why ? `\n\nThey have not forgotten: ${grievanceText(s, why)}.` : ''}`;
     },
     options: [
-      { label: 'So be it.', effect: (s, c) => {
-        const famId = String(c.fam);
-        const f = s.families[famId];
-        const head = headOf(s, f)!;
-        const plan = c.plan as RivalPlan;
-        let out = '';
-        if (plan === 'consulship') { s.flags[`rivalConsul_${head.id}`] = s.year; head.dignitas += 40; out = `${shortName(head)} gains +12 at the next consular election (dignitas +40)`; }
-        else if (plan === 'prosecution') {
-          const risk = Math.max(s.player.repetundaeRisk, s.player.bribeRisk);
-          if (!s.player.trial && player(s).senator && risk >= 15) {
-            const charge = s.player.repetundaeRisk > s.player.bribeRisk ? 'repetundae' : 'ambitus';
-            scheduleTrial(s, { charge, prosecutorId: head.id, defendantId: s.playerId, playerRole: 'defendant', strength: clamp(35 + risk / 2, 20, 90) });
-            out = `You are charged with ${charge === 'repetundae' ? 'extortion' : 'electoral bribery'}. The trial is next month (Actions → Law to prepare)`;
-          } else if (!s.player.trial && !player(s).exiled && !(s.flags[`suit_${famId}`] !== undefined && s.year - s.flags[`suit_${famId}`] < 5)) {
-            s.flags[`suit_${famId}`] = s.year;
-            // a clean man is sued instead: no exile, but damages, and the whole Forum watching
-            scheduleTrial(s, { charge: 'civil', prosecutorId: head.id, defendantId: s.playerId, playerRole: 'defendant', strength: 45 });
-            out = `Finding no crime, he sues you instead, ${(s.player.trial as { claim?: string } | undefined)?.claim ?? 'over money and land'}. The hearing is next month (Actions → Law to prepare): if you lose, you pay damages`;
-          } else out = 'He finds no charge that will stick, this time. Influence −6' + (s.player.influence -= 6, '');
-        } else if (plan === 'marriage') {
-          // a house your own wife was born into is bound to you by more than an alliance: they will not be turned
-          const sp = player(s).spouseId ? s.people[player(s).spouseId!] : undefined;
-          const allies = Object.values(s.families).filter((x) => x.alliance && !x.isPlayer && !(sp?.alive && sp.nomen === femaleName(x.nomen)));
-          const wed = (x: { id: string }) => !!s.flags[`wed_${famId}_${x.id}`];
-          const great = Object.values(s.families).filter((x) => !x.isPlayer && x.id !== famId && !wed(x)).sort((a, b) => b.prestige - a.prestige).slice(0, 5);
-          const target = allies.length ? pick(s, allies) : great.length ? pick(s, great) : undefined;
-          if (target) s.flags[`wed_${famId}_${target.id}`] = 1;
-          if (target) { addRelation(s, target.id, -12); if (target.alliance) { target.alliance = false; delete s.flags[`alliance_${target.id}`]; } out = `The ${gentes(target.nomen)} marry into the ${gentes(f.nomen)}: relation −12${allies.includes(target) ? '; your alliance with them is broken' : ''}`; } else out = `The ${gentes(f.nomen)} make a grand marriage, but no house that matters to you is turned`;
-        } else { s.flags[`rivalBloc_${famId}`] = absMonth(s) + 12; out = 'Your motions in the Senate lose support for a year (−8% in every bloc)'; }
-        nextPlan(s, famId);
-        return out;
-      } },
+      { label: 'So be it.', effect: (s, c) => planOutcome(s, String(c.fam), c.plan as RivalPlan) },
     ],
   },
 };

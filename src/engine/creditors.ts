@@ -11,9 +11,10 @@ import * as fx from './effects';
 
 const debts = (s: GameState) => (s.player.debts ??= []);
 export const owed = (s: GameState) => debts(s).reduce((a, d) => a + d.amount, 0);
-/** The rich men who would lend to you: senators of other houses, the richest first, who do not hate you. */
+/** The rich men who would lend to you: senators of other houses, the richest first, who do not hate you (Caesar is no
+ *  moneylender to a private man, and does not call in his loans with a freedman and the tablets). */
 export function lenders(s: GameState): Person[] {
-  return Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.opinion > -10 && age(s, p) >= 35 && !debts(s).some((d) => d.personId === p.id))
+  return Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.id !== s.princepsId && p.opinion > -10 && age(s, p) >= 35 && !debts(s).some((d) => d.personId === p.id))
     .sort((a, b) => (s.families[b.familyId]?.wealth ?? 0) - (s.families[a.familyId]?.wealth ?? 0)).slice(0, 4);
 }
 const SIZES = [50_000, 150_000, 400_000];
@@ -37,8 +38,9 @@ export function creditorsMonthly(s: GameState): void {
 
 const debtOf = (s: GameState, pid: string) => debts(s).find((d) => d.personId === pid);
 const clear = (s: GameState, pid: string) => { s.player.debts = debts(s).filter((d) => d.personId !== pid); };
-/** A friend great enough to stand surety for you. */
-const surety = (s: GameState, not: string) => Object.values(s.people).filter((p) => p.alive && p.senator && p.id !== not && p.familyId !== s.playerFamilyId && p.opinion >= 40).sort((a, b) => b.dignitas - a.dignitas)[0];
+/** A friend great enough to stand surety for you: a living senator of another house, in Rome (not in exile), who is not
+ *  Caesar and does not already hold a debt of yours. */
+export const surety = (s: GameState, not: string) => Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.id !== not && p.id !== s.princepsId && p.familyId !== s.playerFamilyId && p.opinion >= 40 && !debts(s).some((d) => d.personId === p.id)).sort((a, b) => b.dignitas - a.dignitas)[0];
 
 const EV: Record<string, EventDef> = {
   debt_due: {

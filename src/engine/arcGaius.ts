@@ -8,6 +8,7 @@ import { ARCS, inTheCity, living, nameOf, reachable, takeSide, whereAway, withdr
 import { age, applyWorldDeltas, log, player } from './util';
 import { LAWS } from '../data/laws';
 import { killPerson, playerDies } from './family';
+import { heirNote } from './heirNote';
 import { chance, rand } from './rng';
 import * as fx from './effects';
 
@@ -114,7 +115,7 @@ const EV: Record<string, EventDef> = {
     valid: inTheCity,
     text: (s) => `At dawn ${g(s)} and the old consular Fulvius Flaccus have taken the Aventine, the plebs' own hill, with their followers and the weapons Flaccus brought home from his Gallic war. Gaius has come unarmed, in his toga, and his wife clung to him in the doorway. Opimius holds the Forum with senators, knights and a company of Cretan archers. He has promised the weight of Gracchus' head in gold to whoever brings it.\n\nFlaccus has sent his young son down the hill with a herald's staff to ask for terms.`,
     options: [
-      { label: 'Go up the Aventine, to Gracchus.', hint: () => `${Math.round(AVENTINE_DEATH * 100)}% you die; if you live, you must flee Rome for four years (popularity +10, +12 standing with the Populares). Your name will be honoured by the plebs`,
+      { label: 'Go up the Aventine, to Gracchus.', hint: (s) => `${Math.round(AVENTINE_DEATH * 100)}% you die${heirNote(s)}; if you live, you must flee Rome for four years (popularity +10, +12 standing with the Populares). Your name will be honoured by the plebs`,
         effect: (s) => {
           takeSide(s, ARC, 2, 'Stood with Gaius Gracchus on the Aventine');
           if (rand(s) < AVENTINE_DEATH) { killGaius(s); playerDies(s, 'killed on the Aventine by the Cretan archers, beside Gaius Gracchus'); return ''; }

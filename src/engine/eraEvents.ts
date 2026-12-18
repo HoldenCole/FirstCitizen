@@ -8,6 +8,8 @@ import { playerDies } from './family';
 import { civilBattleOdds, civilWarOdds, cwTheatre } from './era';
 import { TACTICS, type Tactic } from './military';
 import { dynastCivilHint, dynastCivilWar } from './dynastState';
+import { imperialNames } from './factionNames';
+import { heirNote } from './heirNote';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 
@@ -25,9 +27,15 @@ const ERA_EVENTS: Record<string, EventDef> = {
   },
   civil_war: {
     id: 'civil_war', image: '⚔', title: (s) => `${shortName(s.people[s.sflags.cwRebel])} Marches on Rome`,
-    text: (s) => (s.sflags.cwFromPrincipate === '1' && s.princepsId
-      ? `${shortName(s.people[s.sflags.cwRebel])} has crossed the Alps with his legions to take the purple from ${shortName(s.people[s.princepsId])}. The Praetorians are sharpening their swords; the Senate says nothing and writes letters to both sides.\n\nEvery man in Rome must choose.`
-      : `${shortName(s.people[s.sflags.cwRebel])} has crossed into Italy at the head of his legions, declaring he comes to "free the Republic from a faction". The consuls are levying troops in panic; half the Senate is packing for Greece.\n\nEvery man in Rome must choose.`),
+    text: (s) => {
+      const rebel = shortName(s.people[s.sflags.cwRebel]);
+      if (!imperialNames(s)) return `${rebel} has crossed into Italy at the head of his legions, declaring he comes to "free the Republic from a faction". The consuls are levying troops in panic; half the Senate is packing for Greece.\n\nEvery man in Rome must choose.`;
+      // a war for the throne, empty or held, in the words of its years: no purple and no Praetorians before 27 BC, and no
+      // Praetorians after Constantine disbanded them (AD 312)
+      const holder = s.princepsId && s.people[s.princepsId]?.alive ? shortName(s.people[s.princepsId]) : '';
+      if (s.year < -27) return `${rebel} marches on Rome at the head of his legions ${holder ? `to take the state from ${holder}` : 'to make himself First Citizen'}. The veterans are arming; the Senate says nothing and writes letters to both sides.\n\nEvery man in Rome must choose.`;
+      return `${rebel} has crossed the Alps with his legions ${holder ? `to take the purple from ${holder}` : 'to claim the empty throne'}. ${s.year > 312 ? 'The palace guards' : 'The Praetorians'} are sharpening their swords; the Senate says nothing and writes letters to both sides.\n\nEvery man in Rome must choose.`;
+    },
     options: [
       { label: 'Stand with those who hold Rome.', hint: (s) => `Optimates +10; populares −5; ${shortName(s.people[s.sflags.cwRebel])} −40${dynastCivilHint(s, 'loyalist')}`,
         effect: (s) => { const dl = dynastCivilWar(s, 'loyalist'); s.sflags.cwSide = 'loyalist'; addOpinion(s.people[s.sflags.cwRebel], -40); return fx.join(fx.standing(s, 'optimates', 10), fx.standing(s, 'populares', -5), dl); } },
@@ -37,10 +45,11 @@ const ERA_EVENTS: Record<string, EventDef> = {
     ],
   },
   rubicon: {
-    id: 'rubicon', image: '🎲', title: () => 'Alea Iacta Est',
-    text: (s) => (s.year < 0
+    id: 'rubicon', image: '🎲', title: (s) => (imperialNames(s) ? 'Ave Imperator' : 'Alea Iacta Est'),
+    text: (s) => (!imperialNames(s)
       ? 'At dawn your legions wade across the little river that marks the edge of your province. Beyond it, under the law, you are a public enemy. The Senate will declare you hostis. Only victory can make this legal now.\n\nYou must defeat the armies of the Republic in the field. If you win, Rome is yours. If you lose — there is no coming back.'
-      : 'At dawn your legions break camp and take the road for Italy. They have raised you on a shield and hailed you emperor; by the time the news reaches Rome the Senate will have declared you a public enemy, as it must while another man holds the city.\n\nYou must beat his armies in the field. If you win, the purple is yours and the Senate will discover that it always loved you. If you lose — there is no coming back.'),
+      // a usurper's words by his years: no emperor and no purple before Augustus' settlement, no shield before Julian's
+      : `At dawn your legions break camp and take the road for Italy. They have ${s.year >= 360 ? 'raised you on a shield and hailed you emperor' : s.year >= -27 ? 'hailed you emperor and sworn the oath to you' : 'hailed you imperator and sworn to follow you'}; by the time the news reaches Rome the Senate will have declared you a public enemy, as it must while another man holds the city.\n\nYou must beat his armies in the field. If you win, ${s.year >= -27 ? 'the purple is yours' : 'Rome is yours'} and the Senate will discover that it always loved you. If you lose — there is no coming back.`),
     options: [{ label: 'Forward, to Rome.', effect: (s) => fx.join(fx.standing(s, 'optimates', -40), fx.popularity(s, 5)) }],
   },
   cw_battle: {
@@ -61,10 +70,10 @@ const ERA_EVENTS: Record<string, EventDef> = {
   },
   rubicon_lost: {
     id: 'rubicon_lost', image: '☠', title: () => 'Defeat',
-    text: () => 'Your army is broken. The last of your men surrender, and the consuls’ cavalry close in. A slave offers you a sword.',
+    text: (s) => `Your army is broken. The last of your men surrender, and ${!imperialNames(s) ? 'the consuls’' : s.year >= -27 ? 'the emperor’s' : 'the First Citizen’s'} cavalry close in. A slave offers you a sword.`,
     options: [
-      { label: 'Die like a Roman.', hint: () => 'You die by your own hand', effect: (s) => { playerDies(s, 'by his own hand after defeat in civil war'); return ''; } },
-      { label: 'Flee to the East and beg for mercy later.', hint: (s) => `Escape: ${pct(0.3 + stat(player(s), 'intrigue') * 0.03)}: exile for 10 years (a fine of 35% of your money, dignitas −40%); otherwise you are cut down as you flee`, effect: (s) => {
+      { label: 'Die like a Roman.', hint: (s) => `You die by your own hand${heirNote(s)}`, effect: (s) => { playerDies(s, 'by his own hand after defeat in civil war'); return ''; } },
+      { label: 'Flee to the East and beg for mercy later.', hint: (s) => `Escape: ${pct(0.3 + stat(player(s), 'intrigue') * 0.03)}: exile for 10 years (a fine of 35% of your money, dignitas −40%); otherwise you are cut down as you flee${heirNote(s)}`, effect: (s) => {
         if (rand(s) < 0.3 + stat(player(s), 'intrigue') * 0.03) {
           s.player.command = undefined;
           s.flags.wasHostis = 1;
@@ -153,7 +162,7 @@ const ERA_EVENTS: Record<string, EventDef> = {
     text: (_s, c) => `Your agents uncover a plot against your life. ${c.cause === 'legions' ? 'Officers of the legions, unpaid and resentful, are involved.' : c.cause === 'senate' ? 'Leading senators, nostalgic for liberty, are behind it.' : 'The people’s love has cooled, and the conspirators count on that.'}`,
     options: [
       { label: 'Strike first: arrests and executions.', hint: () => 'Safe: the Senate’s favour −12, popularity −4, stress +8', effect: (s) => { s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) - 12, 0, 100); return fx.join('The plotters die. The Senate’s favour −12', fx.popularity(s, -4), fx.stress(s, 8)); } },
-      { label: 'Pardon them publicly — clementia.', hint: (s) => `Survival: ${pct(0.55 + stat(player(s), 'intrigue') * 0.02)}: the Senate's favour +15, dignitas +15, popularity +5; otherwise the men you pardoned stab you`, effect: (s) => {
+      { label: 'Pardon them publicly — clementia.', hint: (s) => `Survival: ${pct(0.55 + stat(player(s), 'intrigue') * 0.02)}: the Senate's favour +15, dignitas +15, popularity +5; otherwise the men you pardoned stab you${heirNote(s)}`, effect: (s) => {
         if (rand(s) < 0.55 + stat(player(s), 'intrigue') * 0.02) { s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) + 15, 0, 100); return fx.join(fx.dignitas(s, 15), fx.popularity(s, 5)); }
         playerDies(s, 'stabbed by conspirators he had pardoned');
         return '';

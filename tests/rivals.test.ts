@@ -3,6 +3,7 @@ import '../src/engine/game';
 import { createNewGame, makePerson } from '../src/engine/newgame';
 import { botMonth } from '../src/sim/bots';
 import { headOf, remember, rivals, rivalsMonthly } from '../src/engine/rivals';
+import { grievanceText } from '../src/engine/rivalState';
 import { EVENTS } from '../src/engine/events';
 import { playerDies } from '../src/engine/family';
 import { isWard } from '../src/engine/childState';
@@ -34,19 +35,20 @@ it('a boy heir is no house\'s target; a grown heir hears of his father\'s deeds 
   sonInherits(boy.s, 9);
   expect(isWard(boy.s)).toBe(true);
   for (let m = 0; m < 6; m++) rivalsMonthly(boy.s);
+  // (a ripe plan now lands in the log, not in a one-button scene: engine/rivals.ts planLanded)
   expect(boy.s.pending.some((e) => e.eventId === 'rival_plan_done')).toBe(false);
+  expect(boy.s.log.some((l) => l.text.includes('has finished what he started'))).toBe(false);
   expect(EVENTS.rival_plan_done.valid!(boy.s, { fam: boy.famId, plan: 'prosecution' })).toBe(false);
   const man = hated(41);
   sonInherits(man.s, 30);
   rivalsMonthly(man.s);
-  const ev = man.s.pending.find((e) => e.eventId === 'rival_plan_done');
-  expect(ev).toBeTruthy();
-  const text = EVENTS.rival_plan_done.text(man.s, ev!.ctx);
-  expect(text).toContain('They have not forgotten: your father prosecuted Ser. Licinius.');
+  const line = man.s.log.find((l) => l.text.includes('has finished what he started'));
+  expect(line).toBeTruthy();
+  expect(line!.text).toContain('They have not forgotten: your father prosecuted Ser. Licinius.');
   // what the heir does himself, after his father's year, is his own
   man.s.year += 1;
   remember(man.s, man.famId, 'you prosecuted Ser. Licinius again', 'court');
-  expect(EVENTS.rival_plan_done.text(man.s, ev!.ctx)).toContain('They have not forgotten: you prosecuted Ser. Licinius again.');
+  expect(grievanceText(man.s, rivals(man.s)[0].memory.slice(-1)[0])).toBe('you prosecuted Ser. Licinius again');
 });
 
 describe('rival houses', () => {
@@ -56,8 +58,10 @@ describe('rival houses', () => {
     for (let seed = 1; seed <= 8; seed++) {
       const s = createNewGame({ praenomen: 'Marcus', nomen: 'Vibius', background: seed % 2 ? 'nobilis' : 'novus', seed: 40 + seed });
       const seen = new Set<string>();
+      const landed = new Set<string>(); // a ripe plan lands in the log (engine/rivals.ts planLanded)
       for (let m = 0; m < 12 * 30 && !s.gameOver; m++) {
-        if (s.pending.some((e) => e.eventId === 'rival_plan_done')) { const e = s.pending.find((x) => x.eventId === 'rival_plan_done')!; plans[String(e.ctx.plan)] = (plans[String(e.ctx.plan)] ?? 0) + 1; fired++; }
+        for (const r of rivals(s)) if (r.progress > 90) plans[r.plan] = (plans[r.plan] ?? 0) + 1;
+        for (const l of s.log) if (l.text.includes('has finished what he started') && !landed.has(`${l.year}:${l.month}:${l.text}`)) { landed.add(`${l.year}:${l.month}:${l.text}`); fired++; }
         botMonth(s, 'careerist');
         for (const r of rivals(s)) { if (!seen.has(r.famId)) { seen.add(r.famId); formed++; } if (r.memory.length) withMemory++; }
       }

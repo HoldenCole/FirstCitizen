@@ -7,7 +7,7 @@ import { ACTIONS } from './actions';
 import { EVENTS, type EventDef } from './events';
 import { chance, rand } from './rng';
 import { addOpinion, addRelation, age, log, player, shortName } from './util';
-import { addBond, bonds, bondsWith, breach, repay } from './bonds';
+import { addBond, bonds, bondsWith, breach, cleanWhy, inheritWhy, repay } from './bonds';
 import { rel } from './religionState';
 import * as fx from './effects';
 import { caduca, caducaHint } from './iusLiberorum';
@@ -42,7 +42,7 @@ export function deadBonds(s: GameState): void {
     const to = son ?? (b.sum && head?.alive && head.id !== s.playerId ? head : undefined);
     if ((b.kind === 'gratia' || b.kind === 'beneficium') && to && !bondsWith(s, to.id, b.kind).length) {
       const heir = to;
-      b.pid = heir.id; b.why = `${heir === son ? "his father's" : 'his kinsman\'s'}: ${b.why.replace(/^(his father's|his kinsman's): /, '')}`;
+      b.pid = heir.id; b.why = inheritWhy(b.why, heir === son ? 'his' : 'kin');
       log(s, `${shortName(p)} is dead, and ${b.kind === 'gratia' ? 'what you owed him passes to' : 'what he owed you passes to'} ${heir === son ? 'his son' : 'the head of his house,'} ${shortName(heir)}, as such things do.`, 'event');
       continue;
     }
@@ -106,7 +106,7 @@ const ingrate = (s: GameState, c: Record<string, unknown>, how: string) => breac
 const refuse = { label: 'Refuse him.', hint: () => 'Ingratitude: you break faith with him (his opinion −25, his house −15, dignitas −4, every man bound to you −5)' };
 
 /** A bond's reason as a noun phrase: "he stood by you at your trial" reads "how he stood by you at your trial". */
-const deed = (why: unknown): string => { const w = String(why); return /^(he|you|his|your|they)\b/.test(w) ? `how ${w}` : w; };
+const deed = (why: unknown): string => { const w = cleanWhy(String(why)); return /^(he|you|his|your|they)\b/.test(w) ? `how ${w}` : w; };
 
 /** Months between two letters from a friend in Rome while you are abroad. */
 export const ROME_FRIEND_GAP = 36;
@@ -243,9 +243,9 @@ ACTIONS.push({
       const p = s.people[b.pid];
       const c = s.player.candidacy;
       return [
-        c ? { value: `${p.id}|votes`, label: `${shortName(p)}: canvass for you`, detail: `Votes +${FAVOUR_VOTES} at your election (${b.why})` }
-          : { value: `${p.id}|patron`, label: `${shortName(p)}: lend you his following`, detail: `Influence +6 (${b.why})` },
-        { value: `${p.id}|purse`, label: `${shortName(p)}: a purse for your causes`, detail: `+${purse(s, p).toLocaleString()} denarii (${b.why})` },
+        c ? { value: `${p.id}|votes`, label: `${shortName(p)}: canvass for you`, detail: `Votes +${FAVOUR_VOTES} at your election (${cleanWhy(b.why)})` }
+          : { value: `${p.id}|patron`, label: `${shortName(p)}: lend you his following`, detail: `Influence +6 (${cleanWhy(b.why)})` },
+        { value: `${p.id}|purse`, label: `${shortName(p)}: a purse for your causes`, detail: `+${purse(s, p).toLocaleString()} denarii (${cleanWhy(b.why)})` },
       ];
     }),
   },

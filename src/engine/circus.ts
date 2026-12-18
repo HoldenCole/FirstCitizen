@@ -168,13 +168,15 @@ const CAESARS: { hist: string; colour: Colour | 'purple'; from: number; to: numb
 ];
 /** the Nero of the AD 68 start is seated without a history key (his death is told by imperialBeats.ts), so know him by name */
 const histOf = (p: Person) => p.hist ?? (p.praenomen === 'Nero' && p.nomen === 'Claudius' ? 'nero_f' : undefined);
+/** the emperor in the imperial box, if he is not you (a player who reigns is not asked about his own colour or bowed to) */
+const caesarOf = (s: GameState): Person | undefined => { const pr = reigningPrinceps(s); return pr && pr.id !== s.playerId ? pr : undefined; };
 function caesarNow(s: GameState) {
-  const pr = reigningPrinceps(s);
+  const pr = caesarOf(s);
   return pr ? CAESARS.find((c) => c.hist === histOf(pr) && s.year >= c.from && s.year <= c.to) : undefined;
 }
-const caesarName = (s: GameState) => { const pr = reigningPrinceps(s); return pr ? shortName(pr) : 'Caesar'; };
+const caesarName = (s: GameState) => { const pr = caesarOf(s); return pr ? shortName(pr) : 'Caesar'; };
 const caesarOp = (s: GameState, d: number, why: string) => {
-  const pr = reigningPrinceps(s);
+  const pr = caesarOf(s);
   if (!pr) return '';
   addOpinion(pr, d, why);
   return `${shortName(pr)}'s opinion of you ${sgn(d)}`;
@@ -245,8 +247,10 @@ export function circusMonthly(s: GameState): void {
     } });
   }
   if (s.year - (s.flags.circusChantYr ?? -999) >= CHANT_YEARS) {
-    if (s.player.popularity >= CHEER_AT) open.push({ w: 2, make: () => { s.flags.circusChantYr = s.year; return { eventId: 'circus_cheer', ctx: {} }; } });
-    else if (s.player.popularity <= HISS_AT) open.push({ w: 2, make: () => { s.flags.circusChantYr = s.year; return { eventId: 'circus_hiss', ctx: {} }; } });
+    // the crowd's chant and hiss are for a subject: the man in the imperial box hears acclamations of another kind
+    const subject = !(s.era === 'principate' && s.princepsId === s.playerId);
+    if (subject && s.player.popularity >= CHEER_AT) open.push({ w: 2, make: () => { s.flags.circusChantYr = s.year; return { eventId: 'circus_cheer', ctx: {} }; } });
+    else if (subject && s.player.popularity <= HISS_AT) open.push({ w: 2, make: () => { s.flags.circusChantYr = s.year; return { eventId: 'circus_hiss', ctx: {} }; } });
   }
   if (col && isChristian(s) && s.year >= 200 && !s.flags.circusBishop) open.push({ w: 3, make: () => { s.flags.circusBishop = s.year; return { eventId: 'circus_bishop', ctx: {} }; } });
   const sc = weightedPick(s, open, (x) => x.w);
@@ -313,7 +317,7 @@ const holdOutOp = (c: Ctx) => (CZ(c).hist === 'vitellius' ? HOLD_OUT_OP_BLUE : H
 const yours = (s: GameState) => { const c = colourOf(s); return isColour(c) ? NAME[c] : 'no colour at all'; };
 
 // ————— the crowd —————
-const underCaesar = (s: GameState) => !!reigningPrinceps(s);
+const underCaesar = (s: GameState) => !!caesarOf(s);
 const bowLabel = (s: GameState) => (underCaesar(s) ? 'Turn to the imperial box and bow, as if they cheered Caesar.' : 'Turn to the consuls\' seats and bow, as a modest man should.');
 const bowHint = (s: GameState) => (underCaesar(s) ? `${caesarName(s)}'s opinion of you ${sgn(BOW_OP)}; popularity ${sgn(BOW_POP)}` : `Dignitas ${sgn(BOW_DIG)}`);
 

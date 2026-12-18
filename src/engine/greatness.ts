@@ -5,8 +5,11 @@ import { addBond, dissolve } from './bonds';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { beginCivilWar, playerArmyStrength, loyalistStrength } from './era';
+import { bloodKin, marry } from './family';
+import { dowryOf } from './rivalDeals';
+import { veiled } from './virgoState';
 import { chance } from './rng';
-import { addOpinion, age, log, ownTriumphs, player, shortName, stat } from './util';
+import { addOpinion, age, fmtMoney, fullName, log, ownTriumphs, player, playerFamilyMembers, shortName, stat } from './util';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -22,6 +25,32 @@ const republican = (s: GameState) => s.era === 'republic' || s.era === 'crisis';
 export function pactPartners(s: GameState): Person[] {
   return (s.sflags.pact ?? '').split(',').map((id) => s.people[id]).filter((p): p is Person => !!p?.alive);
 }
+
+/** A partner who is still in the pact and alive (a scene that waits in the queue must not speak for a dead man). */
+const inPact = (s: GameState, pid: unknown): Person | undefined => pactPartners(s).find((p) => p.id === String(pid));
+
+/** Free to marry: alive, unwed, unpromised, not a Vestal or a veiled virgin, not in exile. */
+const free = (s: GameState, p: Person): boolean => p.alive && !p.exiled && !p.spouseId && !p.betrothedTo && p.vestal === undefined && !veiled(s, p);
+/** Of an age to marry: a son of 16 to 40, a daughter of 14 to 25. */
+const ofAge = (s: GameState, p: Person): boolean => (p.gender === 'm' ? age(s, p) >= 16 && age(s, p) <= 40 : age(s, p) >= 14 && age(s, p) <= 25);
+/**
+ * The match a partner could demand: an unmarried child of yours and an unmarried child of his, of an age to marry and
+ * of opposite sexes. [yours, his], or undefined when either house has no one to give (then he asks for something else).
+ */
+export function pactMatch(s: GameState, partner: Person): [Person, Person] | undefined {
+  const mine = playerFamilyMembers(s).filter((p) => p.fatherId === s.playerId && free(s, p) && ofAge(s, p)).sort((a, b) => a.birthYear - b.birthYear || (a.id < b.id ? -1 : 1));
+  const his = Object.values(s.people).filter((p) => p.fatherId === partner.id && p.familyId !== s.playerFamilyId && free(s, p) && ofAge(s, p)).sort((a, b) => a.birthYear - b.birthYear || (a.id < b.id ? -1 : 1));
+  for (const a of mine) { const b = his.find((x) => x.gender !== a.gender && !bloodKin(a, x)); if (b) return [a, b]; }
+  return undefined;
+}
+/** The match named in a waiting demand, if both are still free to marry. */
+const matchOf = (s: GameState, c: Record<string, unknown>): [Person, Person] | undefined => {
+  const a = s.people[String(c.mine)], b = s.people[String(c.his)];
+  return a && b && free(s, a) && free(s, b) ? [a, b] : undefined;
+};
+const childWord = (p: Person) => (p.gender === 'm' ? 'son' : 'daughter');
+/** What giving way to a marriage demand costs: your daughter's dowry if she goes to his house; his daughter comes on his terms, with none. */
+const matchDowry = (s: GameState, c: Record<string, unknown>): number => (matchOf(s, c)?.[0].gender === 'f' ? dowryOf(s) : 0);
 
 /** Two great men who are not of your house and not your enemies: the other heads of a pact. */
 function pactCandidates(s: GameState): Person[] {
@@ -55,7 +84,15 @@ export function greatnessMonthly(s: GameState): void {
   }
   if (s.sflags.pact) {
     if ((s.flags.pactStrain ?? 0) >= 100) return push('pact_broken', { pid: pactPartners(s).sort((a, b) => b.dignitas - a.dignitas)[0].id, why: 'strain' });
-    if (chance(s, 0.06)) return push('pact_strain', { pid: pactPartners(s)[s.month % 2].id, kind: ['province', 'law', 'kin'][s.month % 3] });
+    if (chance(s, 0.06)) {
+      const partner = pactPartners(s)[s.month % 2] ?? pactPartners(s)[0];
+      if (!partner) return;
+      // a marriage can be demanded only when each house has a child free and of an age to marry
+      const match = pactMatch(s, partner);
+      const kind = ['province', 'law', 'kin'][s.month % 3];
+      if (kind === 'kin' && match) return push('pact_strain', { pid: partner.id, kind, mine: match[0].id, his: match[1].id });
+      return push('pact_strain', { pid: partner.id, kind: kind === 'kin' ? (s.month % 2 ? 'law' : 'province') : kind });
+    }
     s.flags.pactStrain = (s.flags.pactStrain ?? 0) + 0.5; // every month of three great men in one city wears at the bond
     return;
   }
@@ -159,15 +196,23 @@ const EV: Record<string, EventDef> = {
   },
   pact_strain: {
     id: 'pact_strain', image: '⚖', title: (s, c) => `${shortName(s.people[String(c.pid)])} Wants Something`,
-    valid: (s) => !!s.sflags.pact,
+    // the partner must still be alive and in the pact, and a marriage he asks for must still be possible
+    valid: (s, c) => !!s.sflags.pact && !!inPact(s, c.pid) && (c.kind !== 'kin' || !!matchOf(s, c)),
     text: (s, c) => {
       const p = shortName(s.people[String(c.pid)]);
-      const want = c.kind === 'province' ? 'a great province, the one you meant for a friend' : c.kind === 'law' ? 'your vote for a law that will anger your own supporters' : 'a marriage between his house and yours, on his terms';
+      const m = matchOf(s, c);
+      const want = c.kind === 'province' ? 'a great province, the one you meant for a friend' : c.kind === 'law' ? 'your vote for a law that will anger your own supporters'
+        : m ? `a marriage between his house and yours, on his terms: your ${childWord(m[0])} ${fullName(m[0])} to his ${childWord(m[1])} ${fullName(m[1])}` : 'a marriage between his house and yours, on his terms';
       return `${p} calls in the pact: he wants ${want}. The strain on the pact stands at ${Math.round(s.flags.pactStrain ?? 0)} of 100; at 100 it breaks.`;
     },
     options: [
-      { label: 'Give way.', hint: () => 'Dignitas −4; strain −20',
-        effect: (s, c) => { s.flags.pactStrain = Math.max(0, (s.flags.pactStrain ?? 0) - 20); addOpinion(s.people[String(c.pid)], 8); return fx.join('You give him what he wants. It costs you face.', fx.dignitas(s, -4)); } },
+      { label: 'Give way.', hint: (s, c) => { const m = c.kind === 'kin' ? matchOf(s, c) : undefined; const d = matchDowry(s, c); return `Dignitas −4; strain −20${m ? `; ${fullName(m[0])} marries ${fullName(m[1])}${d ? ` (her dowry −${fmtMoney(d)} denarii)` : ' (no dowry: his terms)'}` : ''}`; },
+        effect: (s, c) => {
+          s.flags.pactStrain = Math.max(0, (s.flags.pactStrain ?? 0) - 20); addOpinion(s.people[String(c.pid)], 8);
+          const m = c.kind === 'kin' ? matchOf(s, c) : undefined;
+          if (m) { const d = matchDowry(s, c); marry(s, m[0], m[1], 0); return fx.join(`You give him what he wants: ${fullName(m[0])} marries ${fullName(m[1])}. It costs you face`, d ? `her dowry −${fmtMoney(d)} denarii` : '', fx.dignitas(s, -4)); }
+          return fx.join('You give him what he wants. It costs you face.', fx.dignitas(s, -4));
+        } },
       { label: 'Buy him off with something else.', hint: () => 'Costs 30,000 denarii; strain −10', blocked: (s) => (s.player.money < 30_000 ? 'You need 30,000 denarii.' : null),
         effect: (s) => { s.flags.pactStrain = Math.max(0, (s.flags.pactStrain ?? 0) - 10); return fx.join('Silver smooths it over.', fx.money(s, -30_000)); } },
       { label: 'Refuse him.', hint: () => 'Dignitas +2; strain +25; his opinion −15',

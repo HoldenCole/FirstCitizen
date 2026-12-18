@@ -7,6 +7,7 @@ import { EVENTS, type EventDef } from './events';
 import { ARCS, arcState, inTheCity, living, reachable, takeSide, whereAway, withdraw } from './arcs';
 import { shortName } from './util';
 import { killPerson, playerDies } from './family';
+import { heirNote } from './heirNote';
 import { rand } from './rng';
 import * as fx from './effects';
 
@@ -69,7 +70,7 @@ const EV: Record<string, EventDef> = {
     valid: inTheCity,
     text: (s) => `${sulla(s)} has done what no Roman has ever done: he has marched a Roman army on Rome. All his officers but one resigned rather than follow him; his soldiers did not. They are coming in by the Esquiline Gate. The people on the roofs are throwing tiles at them, and ${sulla(s)} has called for fire arrows.\n\n${marius(s)} is offering freedom to any slave who will fight for him.`,
     options: [
-      { label: 'Fight at the Esquiline with Marius\' men.', hint: () => `${pct(WALL_DEATH)} you are killed; ${pct(WALL_WOUND)} you are wounded (health −20). +10 standing with the Populares, −12 with the Optimates, stress +10`, effect: (s) => {
+      { label: 'Fight at the Esquiline with Marius\' men.', hint: (s) => `${pct(WALL_DEATH)} you are killed${heirNote(s)}; ${pct(WALL_WOUND)} you are wounded (health −20). +10 standing with the Populares, −12 with the Optimates, stress +10`, effect: (s) => {
         takeSide(s, ARC, 2, 'Fought Sulla\'s legions at the Esquiline Gate');
         const r = rand(s);
         if (r < WALL_DEATH) { playerDies(s, 'killed fighting Sulla\'s legions at the Esquiline Gate'); return ''; }
@@ -97,7 +98,7 @@ const EV: Record<string, EventDef> = {
     text: (s) => `${marius(s)} is back from Africa, and Cinna is master of Rome while ${sulla(s)} fights in Greece. Marius walks the streets with a guard of freed slaves; a man he does not greet is cut down where he stands. The heads of consulars are nailed to the Rostra.\n\nEveryone knows which side you took last year.`,
     options: [
       { label: 'Get out of Rome and join Sulla in Greece.', hint: () => 'Four years away; +10 standing with the Optimates; martial practice in his camp', effect: (s) => { withdraw(s, 4); return fx.join(`You reach ${sulla(s)}'s camp before Athens in the spring`, fx.standing(s, 'optimates', 10), fx.improve(s, 'martial'), takeSide(s, ARC, -1, 'Fled to Sulla\'s camp in Greece')); } },
-      { label: 'Hide with a client.', hint: () => `${pct(HIDE_FOUND)} they find you and kill you; otherwise a month in a fuller's vats (stress +12)`, effect: (s) => {
+      { label: 'Hide with a client.', hint: (s) => `${pct(HIDE_FOUND)} they find you and kill you${heirNote(s)}; otherwise a month in a fuller's vats (stress +12)`, effect: (s) => {
         if (rand(s) < HIDE_FOUND) { playerDies(s, 'found in hiding by Marius\' guard and killed'); return ''; }
         return fx.join('A fuller hides you in his vats for a month, until Marius dies, raving, in his seventh consulship', fx.stress(s, 12), takeSide(s, ARC, 0, 'Hid from Marius\' guard until the old man died'));
       } },
@@ -109,7 +110,8 @@ const EV: Record<string, EventDef> = {
     valid: inTheCity,
     text: (s) => `${sulla(s)} is master of Rome. Every morning a new list goes up in the Forum. Whoever kills a man on it is paid two talents, and his goods are sold at auction to whoever bids. The dictator's freedman Chrysogonus buys whole estates for the price of a mule.\n\nYour friends are bidding. Some of them are also suggesting names.`,
     options: [
-      { label: 'Buy an estate of the proscribed.', hint: () => `−${ESTATE_COST.toLocaleString()} denarii now, +${ESTATE_RESALE.toLocaleString()} when you sell it on; popularity −6`, blocked: (s) => (s.player.money < ESTATE_COST ? `You need ${ESTATE_COST.toLocaleString()} denarii.` : null), effect: (s) => fx.join('A dead man\'s vineyards, at a fifth of their worth', fx.money(s, ESTATE_RESALE - ESTATE_COST), fx.popularity(s, -6), takeSide(s, ARC, -1, 'Bought the goods of the proscribed')) },
+      // bought and sold on within the month, while the lists still run: the hint and the result show both sums
+      { label: 'Buy an estate of the proscribed.', hint: () => `−${ESTATE_COST.toLocaleString()} denarii to buy it, +${ESTATE_RESALE.toLocaleString()} when you sell it on within the month (+${(ESTATE_RESALE - ESTATE_COST).toLocaleString()} in all); popularity −6`, blocked: (s) => (s.player.money < ESTATE_COST ? `You need ${ESTATE_COST.toLocaleString()} denarii.` : null), effect: (s) => fx.join('A dead man\'s vineyards, at a fifth of their worth', fx.money(s, -ESTATE_COST), 'Sold on within the month to a man who asks no questions', fx.money(s, ESTATE_RESALE), fx.popularity(s, -6), takeSide(s, ARC, -1, 'Bought the goods of the proscribed')) },
       { label: 'Put your enemy\'s name on the list.', labelFn: (s) => { const h = hatedHead(s); return h ? `Put ${shortName(h)}'s name on the list.` : 'Put your enemy\'s name on the list.'; },
         hint: () => `He dies; +${BOUNTY.toLocaleString()} denarii; popularity −8, stress +8; his house becomes your mortal enemy (relation −100)`,
         blocked: (s) => (hatedHead(s) ? null : 'No house hates yours enough for this.'),

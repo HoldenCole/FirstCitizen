@@ -1,15 +1,15 @@
-import { eligibility } from './elections';
+import { eligibility, senateChooses } from './elections';
 import { scenarioOf } from '../data/scenarios';
 import type { Faction, GameState, Person, StatKey } from './types';
-import { eraFactionWords, factionName } from './factionNames';
+import { eraFactionWords, factionName, imperialNames } from './factionNames';
 import { OFFICES } from '../data/offices';
 import { chance, clamp, pick, rand, randInt, weightedPick } from './rng';
-import { addBond, bonded } from './bonds';
+import { addBond, bonded, bonds } from './bonds';
 import { remember } from './rivalState';
 import {
-  addOpinion, addRelation, withCause, age, fullName, lawEnacted, log, ownTriumphs, player, playerFamilyMembers, rankOf, sgn, shortName, stat, STAT_NAMES, yearLabel, gentes, houseHasMasks, vary } from './util';
+  addOpinion, addRelation, withCause, age, fullName, lawEnacted, log, ownTriumphs, player, playerFamilyMembers, rankOf, sgn, shortName, stat, STAT_NAMES, yearLabel, gentes, hasWife, houseHasMasks, vary } from './util';
 import * as fx from './effects';
-import { advocateCost, benchLine, bribeCost, CHARGES, findAdvocate, isInformer, resolveTrial, scheduleTrial, trialChance, absMonth } from './courts';
+import { advocateChance, advocateCost, benchLine, bribeCost, CHARGES, findAdvocate, isInformer, PATRONS_EDGE, resolveTrial, scheduleTrial, trialChance, trialPushWasted, absMonth } from './courts';
 import { isChristian } from './religionState';
 import { CHILD_EVENTS_OK, isWard } from './childState';
 import { DECORATIONS } from '../data/histwars';
@@ -53,6 +53,226 @@ export interface EventDef {
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const odds = (s: GameState, k: StatKey, d: number) => `${STAT_NAMES[k]} check: ${pct(fx.checkChance(s, k, d))}`;
+
+/**
+ * Openings for scenes that come round often, so the same words are not read twice running. Each opening may say when
+ * it fits (era, place, office, how it went last time). The opening is chosen when the scene is queued (rollOpening,
+ * which throws the dice) and kept in its ctx as `o`; text() only reads it, so the text is a pure function of state and ctx.
+ */
+export interface Opening { ok?: (s: GameState, c: Ctx) => boolean; text: (s: GameState, c: Ctx) => string }
+export const fitting = (list: Opening[], s: GameState, c: Ctx): number[] => list.map((o, i) => (!o.ok || o.ok(s, c) ? i : -1)).filter((i) => i >= 0);
+/** Choose an opening that fits, never the one shown last time when another fits (kept in flags.open_<key>). Call when queuing. */
+export function rollOpening(s: GameState, key: string, list: Opening[], c: Ctx): number {
+  const fits = fitting(list, s, c);
+  const last = s.flags[`open_${key}`];
+  const pool = fits.length > 1 ? fits.filter((i) => i !== last) : fits;
+  const v = pool.length ? pool[Math.floor(rand(s) * pool.length)] : 0;
+  s.flags[`open_${key}`] = v;
+  return v;
+}
+/** The opening to show: the one chosen at queuing if it still fits, else the first that fits (old saves, tests). Pure. */
+export function openingText(list: Opening[], s: GameState, c: Ctx): string {
+  const fits = fitting(list, s, c);
+  const o = Number(c?.o);
+  const i = Number.isInteger(o) && fits.includes(o) ? o : (fits[0] ?? 0);
+  return list[i].text(s, c);
+}
+function hashOf(x: string): number { let h = 2166136261; for (let i = 0; i < x.length; i++) h = Math.imul(h ^ x.charCodeAt(i), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822519); return (h ^ (h >>> 13)) >>> 0; }
+/**
+ * For a scene queued in another file (no ctx of ours): a pure pick seeded by what makes this occasion unique, never the
+ * one shown last time when another fits. The scene's effects record it with markOpening.
+ */
+export function steadyOpening(list: Opening[], s: GameState, c: Ctx, key: string, seed: string): number {
+  const fits = fitting(list, s, c);
+  const last = s.flags[`open_${key}`];
+  const pool = fits.length > 1 ? fits.filter((i) => i !== last) : fits;
+  return pool.length ? pool[hashOf(seed) % pool.length] : 0;
+}
+const inNewRome = (s: GameState) => s.sflags.novaRoma === 'went' && s.year >= 330;
+const atHome = (s: GameState) => !player(s).exiled && s.player.inRome;
+
+// election_lost is queued by elections.ts, so its opening is a steady pick (seeded by the election) that its effects record.
+const lostUnit = (c: Ctx) => (OFFICES[String(c.office)]?.assembly === 'centuriate' ? 'centuries' : 'tribes');
+const lostWinner = (s: GameState, c: Ctx) => s.people[String(c.winner)];
+const lostSeats = (s: GameState, c: Ctx) => (s.player.lastElection?.office === c.office ? s.player.lastElection.seats : 1);
+const repulsae = (s: GameState, c: Ctx) => s.flags[`repulsa_${c.office}`] ?? 1;
+const nth = (n: number) => ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh'][n - 1] ?? `${n}th`;
+const LOST_OPEN: Opening[] = [
+  { text: (_s, c) => `The tally is read and your name is not among the winners: you placed ${c.place} of ${c.of}. Your rivals smirk as they pass. There will be other years — but every defeat is remembered.` },
+  { ok: (s, c) => !senateChooses(s) && Number(c.place) === lostSeats(s, c) + 1, text: (_s, c) => `One more of the ${lostUnit(c)} and the seat was yours. You placed ${c.place} of ${c.of}, the first name below the line, and the men who swore you their votes are suddenly hard to find in the Forum.` },
+  { ok: (s, c) => Number(c.place) >= lostSeats(s, c) + 3, text: (_s, c) => `It is not close. You placed ${c.place} of ${c.of}, and the votes you counted as yours went to other men. A candidate learns more from a defeat like this than from a victory, if he can bear the lesson.` },
+  { ok: (s, c) => repulsae(s, c) === 2, text: (_s, c) => `A second defeat for the same office. Rome forgives a candidate one repulsa; the second, men begin to remember. You placed ${c.place} of ${c.of}, and your friends are careful not to meet your eye.` },
+  { ok: (s, c) => repulsae(s, c) >= 3, text: (s, c) => `Again. You placed ${c.place} of ${c.of}, your ${nth(repulsae(s, c))} defeat for this office in a few years, and the wits of the Forum have begun to call you the eternal candidate.` },
+  { ok: (s) => senateChooses(s), text: (_s, c) => `The senators give their voices one by one, and the list the presiding consul reads out does not hold your name: you placed ${c.place} of ${c.of}. The elections are the Senate's now, and the Senate has a long memory for who stands well with Caesar.` },
+  { ok: (s, c) => !!lostWinner(s, c), text: (s, c) => `${shortName(lostWinner(s, c))} takes the seat you wanted, and his clients make sure you see them cheering. You placed ${c.place} of ${c.of}. You will meet him in the Senate house for the rest of your life.` },
+  { ok: (s, c) => !senateChooses(s) && lostUnit(c) === 'centuries', text: (_s, c) => `The centuries of the first class voted early, and they did not vote for you. By the time the poorer centuries were called, the seats were filled: you placed ${c.place} of ${c.of}.` },
+  { ok: (s, c) => !senateChooses(s) && lostUnit(c) === 'tribes', text: (_s, c) => `Tribe after tribe is announced from the platform, and your name is read too rarely. You placed ${c.place} of ${c.of}: the rustic tribes, where you have few clients, decided it.` },
+];
+const lostSeed = (s: GameState, c: Ctx) => `${c.office}|${s.year}|${c.place}|${s.stats.electionsLost}`;
+const lostOpening = (s: GameState, c: Ctx) => steadyOpening(LOST_OPEN, s, c, 'lost', lostSeed(s, c));
+/** Record the defeat's opening as shown, so the next defeat opens differently. Every election_lost effect calls it first. */
+const markLost = (s: GameState, c: Ctx) => { s.flags.open_lost = lostOpening(s, c); };
+
+// The trial's three beats. trial_day is queued by turn.ts, so its opening is a steady pick seeded by the trial and
+// recorded in nextBeat; the speech and the verdict are queued here, and roll their openings then. A civil suit is heard
+// by one judge (iudex) with his advisers; a criminal charge by a jury.
+const civil = (s: GameState) => s.player.trial?.charge === 'civil';
+const defending = (s: GameState) => s.player.trial?.playerRole === 'defendant';
+const trialOpp = (s: GameState) => { const t = s.player.trial!; return s.people[t.playerRole === 'defendant' ? t.prosecutorId : t.defendantId]; };
+const claimOf = (s: GameState) => s.player.trial?.claim ?? CHARGES.civil.latin.replace('in a civil suit, ', '');
+const latinOf = (s: GameState) => CHARGES[s.player.trial?.charge ?? 'civil']?.latin ?? '';
+const DAMAGES = 'If you lose, you pay damages: a fifth of your money, and some of your name.';
+const EXILE = 'If condemned, you face a heavy fine and exile.';
+const accuserNote = (s: GameState) => { const opp = trialOpp(s); return `${opp && opp.dignitas >= 200 ? ' A man of his standing has the best advocates in Rome, and the jurors know whose dinners they eat.' : ' His advocates are among the best in Rome.'}${isInformer(s) ? ' Some of the jurors are smiling: they know you, the informer, and they wonder who paid you this time.' : ''}`; };
+const TRIAL_DAY_OPEN: Opening[] = [
+  // defending a civil suit, before one judge
+  { ok: (s) => defending(s) && civil(s), text: (s) => `The judge sits on his tribunal in the Forum, with his advisers beside him. ${shortName(trialOpp(s))} brings his suit against you ${claimOf(s)}. ${DAMAGES}` },
+  { ok: (s) => defending(s) && civil(s), text: (s) => `The praetor has given you a judge, and the judge has fixed the day. He sits on a folding chair with his advisers, ${shortName(trialOpp(s))} and his witnesses on one side of him and you on the other. The claim: ${claimOf(s)}. ${DAMAGES}` },
+  { ok: (s) => defending(s) && civil(s) && s.year >= -179, text: (s) => `Rain drives the hearing indoors, into the Basilica ${s.year >= -46 ? 'Julia' : 'Aemilia'}, where three other suits are heard at once and the advocates shout across each other. Your judge leans forward to hear ${shortName(trialOpp(s))}'s claim: ${claimOf(s)}. ${DAMAGES}` },
+  { ok: (s) => defending(s) && civil(s), text: (s) => `Your friends have come in clean togas to sit on your side, to show the judge whose word is worth more. ${shortName(trialOpp(s))} brings his suit against you ${claimOf(s)}. ${DAMAGES}` },
+  // defending a criminal charge, before a jury
+  { ok: (s) => defending(s) && !civil(s), text: (s) => `The jury of fifty is seated in the Forum. ${shortName(trialOpp(s))} rises to accuse you ${latinOf(s)}. ${EXILE}` },
+  { ok: (s) => defending(s) && !civil(s), text: (s) => `The jurors' names are drawn from the urn; each side strikes out the men it fears, and the fifty who are left take their seats. ${shortName(trialOpp(s))} rises to accuse you ${latinOf(s)}. ${EXILE}` },
+  { ok: (s) => defending(s) && !civil(s), text: (s) => `A crowd has come to the Forum to watch a great man brought low. ${shortName(trialOpp(s))} accuses you ${latinOf(s)}, and his slaves carry in boxes of accounts and letters to prove it. ${EXILE}` },
+  { ok: (s) => defending(s) && s.player.trial?.charge === 'repetundae', text: (s) => `The provincials have come all the way to Rome to accuse you: a deputation in foreign dress sits beside ${shortName(trialOpp(s))}, who accuses you ${latinOf(s)}. The jurors study their faces. ${EXILE}` },
+  { ok: (s) => defending(s) && s.player.trial?.charge === 'ambitus', text: (s) => `Half the jurors on the benches have bought votes in their time, and every one of them will vote as if he had never heard of such a thing. ${shortName(trialOpp(s))} accuses you ${latinOf(s)}. ${EXILE}` },
+  { ok: (s) => defending(s) && s.player.trial?.charge === 'maiestas', text: (s) => `A charge of treason empties the benches around you: no one wants to be seen at your side. ${shortName(trialOpp(s))} accuses you ${latinOf(s)}. ${EXILE}` },
+  // bringing the case
+  { ok: (s) => !defending(s) && !civil(s), text: (s) => `The jury is seated. You rise to accuse ${shortName(trialOpp(s))} ${latinOf(s)}.${accuserNote(s)}` },
+  { ok: (s) => !defending(s) && !civil(s), text: (s) => `${shortName(trialOpp(s))} has come in mourning, unshaven, his children around him, to win the jurors' pity before a word is said. You rise to accuse him ${latinOf(s)}.${accuserNote(s)}` },
+  { ok: (s) => !defending(s) && !civil(s), text: (s) => `To accuse a great man is the old road to fame, and the Forum has come to see whether you are equal to it. The jury is seated. You rise to accuse ${shortName(trialOpp(s))} ${latinOf(s)}.${accuserNote(s)}` },
+  { ok: (s) => !defending(s) && s.player.trial?.charge === 'repetundae', text: (s) => `The provincials who brought the complaint sit behind you, and their eyes follow every word. The jury is seated. You rise to accuse ${shortName(trialOpp(s))} ${latinOf(s)}.${accuserNote(s)}` },
+  { ok: (s) => !defending(s) && civil(s), text: (s) => `The judge takes his seat on the tribunal, his advisers beside him. You rise to press your suit against ${shortName(trialOpp(s))}.` },
+  { ok: (s) => !defending(s) && civil(s), text: (s) => `The judge has heard a hundred suits like yours, and looks it. You rise to press your claim against ${shortName(trialOpp(s))}, while his advisers take notes.` },
+];
+const trialDayOpening = (s: GameState) => steadyOpening(TRIAL_DAY_OPEN, s, {}, 'trialDay', s.player.trial?.id ?? '');
+const SPEECH_OPEN: Opening[] = [
+  { ok: (s) => s.year >= -52, text: () => 'The witnesses have been heard. Now the speeches: the water-clock is filled, and when it runs dry you must be silent.' },
+  { ok: (s) => s.year < -52, text: () => 'The witnesses have been heard. Now the speeches, and no law yet limits them: an advocate may talk until the light fails, and the benches shift and sigh.' },
+  { ok: (s) => defending(s), text: () => 'The witnesses have been heard. The accuser spoke first, and long; now it is the turn of the defence, and the crowd presses closer to hear.' },
+  { ok: (s) => !defending(s), text: () => 'The witnesses have been heard. You speak first, as the accuser must, and every word will be answered when you sit down.' },
+  { ok: (s) => civil(s), text: () => 'The witnesses have been heard. There is no jury to sway, only one man on a folding chair with his advisers whispering beside him: you must persuade the judge, not a crowd.' },
+  { ok: (s) => !civil(s) && s.year >= -52, text: () => 'Midday. The court breaks for an hour, and you walk in the colonnade going over your speech while friends bring word of how the jurors are talking. When you come back, the water-clock has been filled.' },
+  { text: () => 'The witnesses have been heard. A ring of onlookers stands three deep around the court: a famous speaker always draws a crowd, and so does a man in danger. Now the speeches.' },
+  { text: () => 'The witnesses have been heard. Your friends\' advice is all different: speak short, speak long, weep, never weep. Now the speeches.' },
+];
+const VERDICT_OPEN: Opening[] = [
+  { ok: (s) => !civil(s), text: () => 'The speeches are over. Each juror is given a wax tablet marked A for absolvo on one side and C for condemno on the other, and the urn goes round.' },
+  { ok: (s) => !civil(s), text: () => 'The speeches are over. The jurors file past the urn one by one, each with his tablet face down in his palm, and drop it in without a word.' },
+  { ok: (s) => !civil(s), text: () => 'The light is going, and the president of the court wants his dinner. The tablets are handed out, A for absolvo and C for condemno, and each juror rubs out the letter he will not use.' },
+  { ok: (s) => !civil(s) && s.year >= -59 && !imperialNames(s), text: () => 'The speeches are over. Since the law of Fufius the votes of each order are counted apart, so all Rome will know whether the senators, the knights or the treasury tribunes condemned you, or saved you. The urn goes round.' },
+  { ok: (s) => civil(s), text: () => 'The speeches are over. The judge withdraws with his advisers into the shade of the colonnade, and you watch them talk with their heads together.' },
+  { ok: (s) => civil(s), text: () => 'The speeches are over. The judge could swear the matter is not clear to him and send you all home to begin again; today, by his face, he means to decide.' },
+  { ok: (s) => civil(s), text: (s) => `The speeches are over. The judge's advisers, three old men learned in the law, murmur over the statutes while he looks at you and then at ${shortName(trialOpp(s))}.` },
+  { text: () => 'The speeches are over. Your friends have stopped talking to you, the way men stop talking at a sickbed.' },
+];
+
+/** ctx for a random scene: its opening rolled now (pickRandomEvent calls this when the scene is chosen). */
+const openCtx = (s: GameState, key: string, list: Opening[], c: Ctx = {}): Ctx => { c.o = rollOpening(s, key, list, c); return c; };
+const GRAIN_PROVS = ['sicilia', 'africa', 'aegyptus'];
+/** A war in a province that feeds Rome closes the sea lanes the grain comes by. */
+export const grainWar = (s: GameState) => s.world.wars.some((w) => GRAIN_PROVS.includes(w.province));
+const winter = (s: GameState) => s.month >= 10 || s.month <= 1;
+const GRAIN_OPEN: Opening[] = [
+  { ok: (s) => !inNewRome(s), text: () => 'Grain is scarce and prices have tripled. A crowd has smashed the stalls of the grain dealers near the Tiber and is marching on the Forum.' },
+  { ok: (s) => s.year < -123 && !imperialNames(s), text: () => 'The aediles have bought what grain they could, and it is not enough. Bread costs three times what it did at the new year, and a crowd that has not eaten properly in a week is marching on the Forum, shouting the aediles\' names.' },
+  { ok: (s) => s.year >= -123 && s.year < -58 && !imperialNames(s), text: () => 'The public granaries Gaius Gracchus built below the Aventine are nearly bare, and the cheap grain his law promised cannot be had at any price. A crowd has broken open a dealer\'s warehouse by the river and is marching on the Forum.' },
+  { ok: (s) => s.year >= -58 && s.year < -27 && !imperialNames(s), text: (s) => `The free grain that Clodius's law gives every citizen has run short${s.year >= -57 && s.year <= -52 ? ', for all that Pompey holds the care of the grain supply' : ''}, and every man on the lists thinks he was cheated of his share. A crowd has smashed the dealers' stalls by the Tiber and is marching on the Forum.` },
+  { ok: (s) => imperialNames(s) && s.year >= 8 && !inNewRome(s), text: () => 'The prefect of the grain supply swears the ships are coming. The crowd does not believe him: the dole has been cut, bread costs three times what it did, and a mob has smashed the bakers\' stalls by the Tiber and is marching on the Forum.' },
+  { ok: (s) => s.year >= -30 && s.year < 332 && !inNewRome(s), text: () => 'The grain fleet from Alexandria is late, and every day the crowd goes down to the river to look for sails that do not come. Today the waiting turned to anger: the dealers\' stalls are smashed, and the crowd is marching on the Forum.' },
+  { ok: (s) => s.year >= 332 && !inNewRome(s), text: () => 'Since the grain of Egypt was turned to the New Rome on the Bosporus, the old city lives on Africa\'s, and Africa\'s fleet is late. Bread has tripled, and a crowd is marching on the Forum.' },
+  { ok: (s) => inNewRome(s), text: () => 'The grain fleet from Alexandria is held at sea, and the free bread Constantine promised his city has failed three days running. A crowd from the harbour quarters is marching up the Mese towards the palace.' },
+  { ok: (s) => inNewRome(s), text: () => 'Bread is short in the New Rome. The crowds who were promised the grain of Egypt for ever have smashed the bakers\' stalls by the Golden Horn and are pouring into Constantine\'s forum.' },
+  { ok: (s) => grainWar(s) && !inNewRome(s), text: () => 'War has closed the sea lanes from the grain provinces, and the dealers who still have stocks have tripled their prices. A crowd has smashed their stalls by the Tiber and is marching on the Forum.' },
+  { ok: (s) => winter(s) && !inNewRome(s), text: () => 'The sea is closed for the winter, and the granaries must last until the spring sailings. They will not. A crowd that has watched prices triple has smashed the dealers\' stalls by the river and is marching on the Forum.' },
+  { ok: (s) => s.world.grain < 25, text: () => 'There is no grain in the markets this morning: not dear, not hidden, none. A crowd of women with empty baskets has become a crowd of men with clubs, and it is marching on the Forum.' },
+];
+const PLAGUE_OPEN: Opening[] = [
+  { ok: (s) => !inNewRome(s), text: () => 'A pestilence sweeps through the crowded city. Funeral pyres burn day and night on the Esquiline.' },
+  { ok: (s) => !inNewRome(s) && !pestilenceOf(s, 'italia'), text: () => 'The late-summer fever has come early and stayed late. In the low streets by the river whole tenements are down with it, and the undertakers at the grove of Libitina cannot hire men enough.' },
+  { ok: (s) => s.world.grain < 35, text: () => 'First the hunger, then the sickness: men weakened by a lean year are dying of a fever a fed man would shake off in a week. The undertakers\' carts go through the streets at night.' },
+  { ok: (s) => pestilenceOf(s, 'italia') === 'antonine', text: (s) => `The pestilence the legions brought back from the East has reached the city: fever, then the rash, then the flux. ${s.year === 189 ? 'Two thousand die in a single day, men say,' : 'The carts take the dead out by the cartload,'} and the physicians have no answer.` },
+  { ok: (s) => pestilenceOf(s, 'italia') === 'cyprian', text: () => 'A new pestilence has come out of the East: it begins in the eyes and the throat and ends in the bowels, and those who live are often lame or blind. The streets smell of smoke and death.' },
+  { ok: (s) => !imperialNames(s) && !inNewRome(s), text: () => 'A pestilence is in the city, and the Senate has ordered the Sibylline Books consulted. While the priests read, the pyres on the Esquiline burn day and night.' },
+  { ok: (s) => inNewRome(s), text: () => 'A pestilence has come in on the ships to the Golden Horn. In the crowded quarters by the harbour whole streets lie shuttered, and the dead are carried out past Constantine\'s wall by night.' },
+  { ok: (s) => inNewRome(s), text: () => 'Fever runs through the new city faster than its builders raised it. The masons have left their scaffolding, and the bells of the carts that take away the dead are heard in every street.' },
+  { text: () => 'Sickness has come to the city with the heat. Every morning there are fewer at your salutation, and the undertakers have raised their prices twice.' },
+];
+const MERCHANT_OPEN: Opening[] = [
+  { text: (s) => `A freedman merchant seeks a silent partner: ${cargo(s).what}. He needs 10,000 denarii.` },
+  { ok: (s) => s.year >= -166 && s.year <= -88, text: (s) => `A freedman back from Delos, where the free port has made men rich in a single season, wants a partner who asks no questions: ${cargo(s).what}. He needs 10,000 denarii.` },
+  { ok: (s) => s.year >= -194 && s.year <= 100, text: (s) => `A Syrian trader who keeps a warehouse at Puteoli comes to your door with a sample wrapped in cloth and a proposal: ${cargo(s).what}. He needs 10,000 denarii.` },
+  { ok: (s) => s.year >= 64 && !inNewRome(s), text: (s) => `An Alexandrian shipper with an office at Portus has a hull, a crew and a cargo, and lacks only a partner: ${cargo(s).what}. He needs 10,000 denarii.` },
+  { ok: (s) => s.flags.merchantLast === 1, text: (s) => `The freedman whose ship came home heavy with your silver is back, with the same smile and a new proposal: ${cargo(s).what}. He needs 10,000 denarii.` },
+  { ok: (s) => s.flags.merchantLast === 2, text: (s) => `A merchant comes to your door, and your steward reminds you, unasked, of the last ship you put money in, which lies at the bottom of the sea. This one swears his is sound: ${cargo(s).what}. He needs 10,000 denarii.` },
+  { ok: (s) => s.flags.merchantLast === 3, text: (s) => `Another merchant, another proposal. You turned the last one away; this one hopes you have changed your mind about the sea: ${cargo(s).what}. He needs 10,000 denarii.` },
+  { ok: (s) => player(s).senator, text: (s) => `The law forbids a senator to own a sea-going ship, so the thing is done as senators always do it, through a freedman: ${cargo(s).what}. He needs 10,000 denarii.` },
+  { text: (s) => `Your steward brings in a man with salt-stained boots and a bundle of tablets: a shipper in want of a silent partner, ${cargo(s).what}. He needs 10,000 denarii.` },
+  { ok: (s) => inNewRome(s), text: (s) => `A shipper from the Golden Horn, where the new city's harbours are crowded with hulls, wants a partner: ${cargo(s).what}. He needs 10,000 denarii.` },
+];
+const GAVE = '"We gave Rome everything. What does Rome give us?"';
+const VETERANS_OPEN: Opening[] = [
+  { ok: (s) => s.year < -100, text: () => `A delegation of grizzled veterans who fought in Spain stops you in the Forum. They came home to find their farms sold for debt. ${GAVE}` },
+  { ok: (s) => s.year >= -100 && s.year < 6, text: () => `A knot of old soldiers stops you in the Forum. Their general promised them land when they enlisted; the Senate will not vote it, and they have been sleeping in the porticoes for a month. ${GAVE}` },
+  { ok: (s) => s.year >= 6, text: () => `A delegation of veterans stops you in the Forum. Kept under the standards years past their twenty, they were discharged at last with a plot of marsh on the frontier and a bounty that has not been paid. ${GAVE}` },
+  { ok: (s) => s.year >= -80 && s.year <= -60, text: () => `Some of Sulla's old soldiers, settled on confiscated land in Etruria, have lost their farms to debt and come to Rome to look for the next man who will need an army. They stop you in the Forum. ${GAVE}` },
+  { ok: (s) => s.year >= -47 && s.year <= -36, text: () => `A knot of Caesar's veterans, scars and all, stops you in the Forum. They were promised land in Campania, and the surveyors have not come. ${GAVE}` },
+  { ok: (s) => s.flags.veteransLast === 1, text: () => `The veterans you pledged to support are back, more of them this time, and they want to know what came of your promise. ${GAVE}` },
+  { ok: (s) => s.flags.veteransLast === 2, text: () => `Word has got round that you once gave money to old soldiers. A new delegation, with new scars and old grievances, waits outside your door at dawn. ${GAVE}` },
+  { ok: (s) => s.flags.veteransLast === 3, text: () => 'The old soldiers you walked past last time are still in the Forum, and this time they block your way. "We gave Rome everything," their spokesman says, louder than before. "What does Rome give us?"' },
+  { ok: (s) => imperialNames(s) && s.year >= 6, text: () => `Petitioners from a veterans' colony on the frontier have come all the way to Rome: their discharge bounties are years late, and the treasury clerks send them from office to office. ${GAVE}` },
+  { text: () => `An old centurion with one arm stands at the foot of the Rostra every day, holding up his discharge for anyone who will read it. Today he catches your eye. ${GAVE}` },
+];
+const LICTORS = ['consul', 'praetor', 'dictator'];
+const ASSASSIN_OPEN: Opening[] = [
+  { text: () => 'One of your informants brings word: men are being paid to kill you on your way to the Senate.' },
+  { text: () => 'A slave from a hostile house slips into your atrium at dusk and will not speak until the door is shut: his master\'s freedmen are hiring men with knives, and your name was spoken.' },
+  { text: () => 'Someone has left an unsealed letter in your litter: no name, a crude hand, and a list of the streets you take to the Senate, with one of them marked.' },
+  { ok: (s) => hasWife(s), text: (s) => `Your wife wakes you before dawn: she dreamed of you lying on the Senate steps in a bloody toga${s.year > -44 ? ', as Calpurnia dreamed of Caesar' : ''}. Then your steward brings something worse than a dream: men have been asking which way you walk to the Senate.` },
+  { ok: (s) => s.year >= -57 && s.year <= -52 && !imperialNames(s), text: () => 'The gangs of Clodius and Milo fight in the streets every week, and one of them has taken money to settle somebody\'s quarrel with you. Your informants say it will be on the road to the Senate.' },
+  { ok: (s) => imperialNames(s), text: () => 'A freedman at court who owes you a favour sends a note by a slave: someone near the throne has paid men to see that you never reach the Senate again.' },
+  { ok: (s) => LICTORS.includes(player(s).currentOffice ?? ''), text: () => 'Your chief lictor, an old soldier who has walked before many magistrates, asks to speak to you alone: there are men in the crowd who should not be there, and they watch you, not the business of the day.' },
+  { ok: (s) => s.year >= -100, text: () => 'In the steam of the baths an old client sits down beside you and speaks without looking at you: men are being paid to kill you on your way to the Senate, and he knows the price.' },
+];
+const OMEN_OPEN: Opening[] = [
+  // at home in Rome
+  { ok: (s) => atHome(s), text: () => 'Lightning strikes the roof of your house during the night. By morning the whole street is whispering.' },
+  { ok: (s) => atHome(s), text: (s) => `A swarm of bees settles on ${houseHasMasks(s) ? 'the statue of your ancestor in the atrium' : 'the lintel of your door'}. The household slaves will not go near it.` },
+  { ok: (s) => atHome(s) && !inNewRome(s), text: () => 'A cow, they say, spoke in the cattle market this morning, and it spoke your name. The whole Forum has heard by noon.' },
+  { ok: (s) => atHome(s) && !inNewRome(s), text: () => 'An eagle drops a hare at your feet on the Capitol steps. Half the crowd saw it.' },
+  { ok: (s) => atHome(s) && s.year < 100 && !isChristian(s), text: () => 'The sacred chickens of your household shrine refuse their grain three days running. Your steward is frightened.' },
+  { ok: (s) => atHome(s), text: () => 'Two snakes are found coiled together in your bedchamber. Your steward wants to kill them; the women of the house will not let him.' },
+  { ok: (s) => atHome(s) && houseHasMasks(s), text: () => 'In the night one of the wax masks of your ancestors falls from its cupboard in the atrium and cracks across the face.' },
+  { ok: (s) => atHome(s) && inNewRome(s), text: () => 'An eagle settles on the porphyry column in Constantine\'s forum and screams three times as you pass beneath it. The whole street saw it.' },
+  // abroad, on campaign or in a province
+  { ok: (s) => !s.player.inRome && !player(s).exiled && !!s.player.command, text: () => 'A swarm of bees settles on the standards outside your tent. The soldiers will not go near them.' },
+  { ok: (s) => !s.player.inRome && !player(s).exiled, text: () => 'Lightning strikes the roof of the house where you are lodging, far from Rome. By morning the whole town is whispering.' },
+  { ok: (s) => !s.player.inRome && !player(s).exiled, text: () => 'An eagle drops a hare at your horse\'s feet on the road. Your escort saw it, and by nightfall the whole province will have heard.' },
+  // in exile
+  { ok: (s) => !!player(s).exiled, text: () => 'Lightning strikes the roof of the house you rent in exile. Your few slaves are sure the gods are speaking to you.' },
+  { ok: (s) => !!player(s).exiled, text: () => 'An eagle settles on the roof of your house in exile and sits there all day, looking towards Italy.' },
+  { ok: (s) => !!player(s).exiled, text: () => 'A swarm of bees settles on the lintel of your door in exile. The townsfolk come to stare.' },
+];
+
+/** Where a letter from home finds the head of the house (as household.ts says of a son's coming of age). */
+function farFromHome(s: GameState): string {
+  if (player(s).exiled) return 'in exile';
+  const prov = s.player.command?.province ?? s.player.staffPost?.province ?? s.player.post?.province;
+  return prov ? `in ${PROVINCES[prov]?.name ?? prov}` : 'far from Rome';
+}
+/** Who lifts a newborn from the floor before the household gods when the father is away. */
+function standInFor(s: GameState, kid?: Person): string {
+  const pc = player(s);
+  const here = (p?: Person): p is Person => !!p && p.alive && !p.exiled && p.gender === 'm' && p.id !== kid?.id && p.id !== s.playerId && age(s, p) >= 16;
+  const grandfather = pc.fatherId ? s.people[pc.fatherId] : undefined;
+  if (here(grandfather)) return `your father ${shortName(grandfather)}`;
+  const men = playerFamilyMembers(s).filter(here);
+  const brother = men.find((p) => !!pc.fatherId && p.fatherId === pc.fatherId);
+  if (brother) return `your brother ${shortName(brother)}`;
+  if (men[0]) return `your kinsman ${shortName(men[0])}`;
+  const friend = bonds(s).filter((b) => b.kind === 'amicitia' && b.broken === undefined).map((b) => s.people[b.pid]).find(here);
+  return friend ? `your sworn friend ${shortName(friend)}` : 'your steward, by your written order,';
+}
 
 /** The tenement that catches fire: one still standing. */
 function burning(s: GameState) {
@@ -174,18 +394,18 @@ export const EVENTS: Record<string, EventDef> = {
   },
   election_lost: {
     id: 'election_lost', image: '🗳', title: () => 'Defeated at the Polls',
-    text: (_s, c) => `The tally is read and your name is not among the winners: you placed ${c.place} of ${c.of}. Your rivals smirk as they pass. There will be other years — but every defeat is remembered.`,
+    text: (s, c) => LOST_OPEN[lostOpening(s, c)].text(s, c),
     options: [
-      { label: 'Accept it with dignity.', hint: () => 'Dignitas +1; stress +5', effect: (s) => fx.join(fx.dignitas(s, 1), fx.stress(s, 5)) },
-      { label: 'Blame bribery by your rivals, loudly.', hint: () => 'Popularity +2; optimates −3; stress +2', effect: (s) => fx.join(fx.popularity(s, 2), fx.standing(s, 'optimates', -3), fx.stress(s, 2)) },
+      { label: 'Accept it with dignity.', hint: () => 'Dignitas +1; stress +5', effect: (s, c) => { markLost(s, c); return fx.join(fx.dignitas(s, 1), fx.stress(s, 5)); } },
+      { label: 'Blame bribery by your rivals, loudly.', hint: () => 'Popularity +2; optimates −3; stress +2', effect: (s, c) => { markLost(s, c); return fx.join(fx.popularity(s, 2), fx.standing(s, 'optimates', -3), fx.stress(s, 2)); } },
       { label: 'Call at the winner\'s house, and congratulate him.', labelFn: (s, c) => (s.people[String(c.winner)] ? `Call on ${shortName(s.people[String(c.winner)])}, who took the last seat, and congratulate him.` : 'Call at the winner\'s house, and congratulate him.'),
         hint: () => 'His opinion +15; 35% he offers his friendship (amicitia), and a man who beat you once may canvass for you next time',
         blocked: (s, c) => (!s.people[String(c.winner)]?.alive ? 'There is no one to call on' : null), hidden: (s, c) => !s.people[String(c.winner)]?.alive,
-        effect: (s, c) => { const w = s.people[String(c.winner)]; addOpinion(w, 15, 'He came to congratulate me after I beat him'); if (chance(s, 0.35)) { addBond(s, 'amicitia', w.id, 'he came to your door the day after you beat him'); return `${shortName(w)} embraces you on his own threshold. "Next year," he says, "my clients will walk for you." (his opinion +15; sworn friends)`; } return `${shortName(w)} receives you graciously, and is a little ashamed of the money he spent (his opinion +15)`; } },
+        effect: (s, c) => { markLost(s, c); const w = s.people[String(c.winner)]; addOpinion(w, 15, 'He came to congratulate me after I beat him'); if (chance(s, 0.35)) { addBond(s, 'amicitia', w.id, 'he came to your door the day after you beat him'); return `${shortName(w)} embraces you on his own threshold. "Next year," he says, "my clients will walk for you." (his opinion +15; sworn friends)`; } return `${shortName(w)} receives you graciously, and is a little ashamed of the money he spent (his opinion +15)`; } },
       { label: 'Prosecute him for electoral bribery.', labelFn: (s, c) => (s.people[String(c.winner)] ? `Prosecute ${shortName(s.people[String(c.winner)])} for bribery.` : 'Prosecute the winner for bribery.'),
         hint: (s, c) => `A trial in a few months (de ambitu); a conviction may unseat him. His house becomes your enemy whatever the verdict (−15)${bonded(s, String(c.winner)) ? '. He is bound to you: prosecuting him breaks faith' : ''}`,
         blocked: (s, c) => (!s.people[String(c.winner)]?.alive ? 'There is no one to accuse' : s.player.trial ? 'You already have a case in the courts' : null), hidden: (s, c) => !s.people[String(c.winner)]?.alive,
-        effect: (s, c) => { const w = s.people[String(c.winner)]; scheduleTrial(s, { charge: 'ambitus', prosecutorId: s.playerId, defendantId: w.id, playerRole: 'prosecutor', strength: randInt(s, 35, 70) }); addRelation(s, w.familyId, -15); remember(s, w.familyId, 'you dragged their man into the bribery court after he beat you', 'court'); return `You lay the charge before the praetor. Everyone in the Forum knows why (his house −15)`; } },
+        effect: (s, c) => { markLost(s, c); const w = s.people[String(c.winner)]; scheduleTrial(s, { charge: 'ambitus', prosecutorId: s.playerId, defendantId: w.id, playerRole: 'prosecutor', strength: randInt(s, 35, 70) }); addRelation(s, w.familyId, -15); remember(s, w.familyId, 'you dragged their man into the bribery court after he beat you', 'court'); return `You lay the charge before the praetor. Everyone in the Forum knows why (his house −15)`; } },
     ],
   },
   succession: {
@@ -227,11 +447,15 @@ export const EVENTS: Record<string, EventDef> = {
     id: 'birth', image: '👶', title: (_s, c) => (Number(c.male) ? 'A Son Is Born' : 'A Daughter Is Born'),
     text: (s, c) => {
       const kid = s.people[String(c.childId)];
-      return `The midwife washes the child and lays ${Number(c.male) ? 'him' : 'her'} on the floor before the household gods, where by old custom a father takes up the children he means to raise: ${fullName(kid)}, to be purified and named on the ${Number(c.male) ? 'ninth' : 'eighth'} day.${Number(c.male) ? '\n\nA son: an heir to carry the name of the house.' : '\n\nA daughter: one day, a marriage alliance with a great house.'}`;
+      const him = Number(c.male) ? 'him' : 'her';
+      const open = atHome(s) || inNewRome(s)
+        ? `The midwife washes the child and lays ${him} on the floor before the household gods, where by old custom a father takes up the children he means to raise: ${fullName(kid)}, to be purified and named on the ${Number(c.male) ? 'ninth' : 'eighth'} day.`
+        : `A letter from home finds you ${farFromHome(s)}. The midwife laid the child on the floor before the household gods, where by old custom a father takes up the children he means to raise, and ${standInFor(s, kid)} lifted ${him} up in your place: ${fullName(kid)}, purified and named on the ${Number(c.male) ? 'ninth' : 'eighth'} day while you were away.`;
+      return `${open}${Number(c.male) ? '\n\nA son: an heir to carry the name of the house.' : '\n\nA daughter: one day, a marriage alliance with a great house.'}`;
     },
     options: [
-      { label: 'Hold a feast for the clients.', hint: () => '−1,000 denarii; clients +3, stress −5', effect: (s) => fx.join(fx.money(s, -1000), fx.clients(s, 3), fx.stress(s, -5)) },
-      { label: 'A quiet family celebration.', hint: () => 'Stress −3', effect: (s) => fx.stress(s, -3) },
+      { label: 'Hold a feast for the clients.', labelFn: (s) => (atHome(s) || inNewRome(s) ? 'Hold a feast for the clients.' : 'Write home: hold a feast for the clients in your name.'), hint: () => '−1,000 denarii; clients +3, stress −5', effect: (s) => fx.join(fx.money(s, -1000), fx.clients(s, 3), fx.stress(s, -5)) },
+      { label: 'A quiet family celebration.', labelFn: (s) => (atHome(s) || inNewRome(s) ? 'A quiet family celebration.' : 'Drink to the child with the men around you, and write home.'), hint: () => 'Stress −3', effect: (s) => fx.stress(s, -3) },
     ],
   },
   death_in_family: {
@@ -269,11 +493,15 @@ export const EVENTS: Record<string, EventDef> = {
   },
   triumph_ornaments: {
     id: 'triumph_ornaments', image: '🌿', title: () => 'The Triumphal Ornaments',
-    text: (s) => `Your war is won, but the triumph belongs to the Princeps now: the victory was won under his auspices. Instead the Senate, at his suggestion, votes you the triumphal ornaments: the embroidered toga and the laurel, and a bronze statue ${s.year >= -2 ? 'in the Forum of Augustus' : 'in the Forum'} among the great generals of the past.\n\nIt is the highest honour a man outside the imperial house can hope for.`,
+    // the triumphal ornaments in place of a triumph belong to the settled Principate (after 19 BC); before that, a
+    // thanksgiving and a statue granted at the first man's nod
+    text: (s) => (s.year < -19
+      ? 'Your war is won, but the triumph is not to be yours: the first man in Rome has let it be known that no one outside his house will ride in the chariot now. Instead the Senate, at his nod, decrees a public thanksgiving to the gods in your name and a bronze statue in the Forum among the great generals of the past.\n\nIt is the highest honour a man outside his house can hope for.'
+      : `Your war is won, but the triumph belongs to the Princeps now: the victory was won under his auspices. Instead the Senate, at his suggestion, votes you the triumphal ornaments: the embroidered toga and the laurel, and a bronze statue ${s.year >= -2 ? 'in the Forum of Augustus' : 'in the Forum'} among the great generals of the past.\n\nIt is the highest honour a man outside the imperial house can hope for.`),
     options: [{
-      label: 'Thank the Princeps for his generosity.', hint: (s) => `Dignitas +25, popularity +6; house prestige +4${s.princepsId ? '; the Princeps\' opinion +3' : ''}`, effect: (s) => {
+      label: 'Thank the Princeps for his generosity.', labelFn: (s) => (s.year < -27 ? 'Thank the first man in Rome for his generosity.' : 'Thank the Princeps for his generosity.'), hint: (s) => `Dignitas +25, popularity +6; house prestige +4${s.princepsId ? '; the Princeps\' opinion +3' : ''}`, effect: (s) => {
         s.families[s.playerFamilyId].prestige += 4;
-        s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(player(s))} received the triumphal ornaments.`);
+        s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(player(s))} ${s.year < -19 ? 'was voted a thanksgiving and a statue in the Forum for his war' : 'received the triumphal ornaments'}.`);
         const pr = s.princepsId ? s.people[s.princepsId] : undefined;
         if (pr) addOpinion(pr, 3);
         return fx.join(fx.dignitas(s, 25), fx.popularity(s, 6), pr ? 'The Princeps\' opinion +3' : '');
@@ -342,55 +570,47 @@ export const EVENTS: Record<string, EventDef> = {
   trial_day: {
     valid: (s) => !!s.player.trial,
     id: 'trial_day', image: '⚖', title: (s, c) => `Trial: ${CHARGES[s.player.trial?.charge ?? c?.charge ?? 'civil']?.name ?? 'A suit'}`, // ctx keeps the charge for the log after the verdict
-    text: (s) => {
-      const t = s.player.trial!;
-      const opp = s.people[t.playerRole === 'defendant' ? t.prosecutorId : t.defendantId];
-      const open = t.playerRole === 'defendant'
-        ? t.charge === 'civil' ? `The judge sits on his tribunal in the Forum, with his advisers beside him. ${shortName(opp)} brings his suit against you ${t.claim ?? CHARGES.civil.latin.replace('in a civil suit, ', '')}. If you lose, you pay damages: a fifth of your money, and some of your name.`
-        : `The jury of fifty is seated in the Forum. ${shortName(opp)} rises to accuse you ${CHARGES[t.charge].latin}. If condemned, you face a heavy fine and exile.`
-        : `The jury is seated. You rise to accuse ${shortName(opp)} ${CHARGES[t.charge].latin}.${opp && opp.dignitas >= 200 ? ' A man of his standing has the best advocates in Rome, and the jurors know whose dinners they eat.' : ' His advocates are among the best in Rome.'}${isInformer(s) ? ' Some of the jurors are smiling: they know you, the informer, and they wonder who paid you this time.' : ''}`;
-      return `${open}\n\nFirst, the witnesses. Your chance now: ${pct(trialChance(s, 'self'))}.`;
-    },
+    text: (s) => `${TRIAL_DAY_OPEN[trialDayOpening(s)].text(s, {})}\n\nFirst, the witnesses. Your chance now: ${pct(trialChance(s, 'self'))}.`,
     options: [
       { label: 'Call your own witnesses, and let them speak.', hint: (s) => `${pct(witnessOdds(s))}, better the more you prepared: your chance +7%, or −3% if they stumble`,
-        effect: (s) => fx.roll(s, witnessOdds(s)) ? nextBeat(s, 0.07, 'Your witnesses are steady, and the jurors lean forward to hear them.') : nextBeat(s, -0.03, 'Your best witness loses his nerve and contradicts himself.') },
+        effect: (s) => fx.roll(s, witnessOdds(s)) ? nextBeat(s, 0.07, `Your witnesses are steady, and ${civil(s) ? 'the judge leans' : 'the jurors lean'} forward to hear them.`) : nextBeat(s, -0.03, 'Your best witness loses his nerve and contradicts himself.') },
       { label: 'Break their witnesses under cross-examination.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 9))}: your chance +10%, or −7%`,
         effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 9)) ? nextBeat(s, 0.10, 'You catch their chief witness in a lie, and the benches laugh at him.') : nextBeat(s, -0.07, 'The witness is better than you, and makes you look a bully.') },
       { label: 'Read out the letters.', hint: () => 'Certain: your chance +12%. The evidence you were sold is spent',
         hidden: (s) => !lettersFor(s), blocked: (s) => (lettersFor(s) ? null : 'You have no letters against him.'),
         effect: (s) => { const t = s.player.trial!; if (s.sflags.dirtOn === s.people[t.defendantId]?.familyId) delete s.sflags.dirtOn; if (s.sflags.witnessAgainst === t.defendantId) delete s.sflags.witnessAgainst; return nextBeat(s, 0.12, 'You read the letters aloud, slowly. His advocates have no answer.'); } },
-      { label: 'Stand your family and your scars before the jury.', hint: () => 'Certain: your chance +5%. Romans pity a man with children or wounds',
+      { label: 'Stand your family and your scars before the jury.', labelFn: (s) => `Stand your family and your scars before the ${civil(s) ? 'judge' : 'jury'}.`, hint: () => 'Certain: your chance +5%. Romans pity a man with children or wounds',
         hidden: (s) => !pityFor(s), blocked: (s) => (pityFor(s) ? null : 'You have no children or wounds to show.'),
-        effect: (s) => nextBeat(s, 0.05, player(s).childrenIds.length ? 'Your children stand by you in mourning grey, and a juror wipes his eyes.' : 'You pull aside your tunic and show the scars you took for Rome.') },
+        effect: (s) => nextBeat(s, 0.05, player(s).childrenIds.length ? `Your children stand by you in mourning grey, and ${civil(s) ? 'one of the judge\'s advisers' : 'a juror'} wipes his eyes.` : 'You pull aside your tunic and show the scars you took for Rome.') },
     ],
   },
   trial_speech: {
     valid: (s) => !!s.player.trial,
     id: 'trial_speech', image: '🗣', title: () => 'The Speech',
-    text: (s) => `The witnesses have been heard. Now the speeches: the water-clock is filled, and when it runs dry you must be silent. Your chance now: ${pct(trialChance(s, 'self'))}.`,
+    text: (s, c) => `${openingText(SPEECH_OPEN, s, c)} Your chance now: ${pct(trialChance(s, 'self'))}.`,
     options: [
       { label: 'Speak to the law: statutes and precedents.', hint: (s) => `Learning check ${pct(fx.checkChance(s, 'learning', 8))}: your chance +6%, or −2%`,
-        effect: (s) => fx.roll(s, fx.checkChance(s, 'learning', 8)) ? toVerdict(s, 0.06, 'You cite the law and its precedents, one after another, and the president of the court nods.') : toVerdict(s, -0.02, 'The jurors are bored by your precedents, and some of them sleep.') },
+        effect: (s) => fx.roll(s, fx.checkChance(s, 'learning', 8)) ? toVerdict(s, 0.06, `You cite the law and its precedents, one after another, and ${civil(s) ? 'the judge' : 'the president of the court'} nods.`) : toVerdict(s, -0.02, civil(s) ? 'The judge is bored by your precedents, and his advisers yawn.' : 'The jurors are bored by your precedents, and some of them sleep.') },
       { label: 'Speak to their hearts.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 10))}: your chance +12%, or −8%`,
         effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 10)) ? toVerdict(s, 0.12, 'You make them weep, and then you make them angry. The crowd around the court roars.') : toVerdict(s, -0.08, 'You overreach. A heckler gets the laugh, and the water runs out mid-sentence.') },
       { label: 'Retain an advocate to speak for you.',
         labelFn: (s) => { const a = findAdvocate(s); return a ? `Retain ${shortName(a)} to speak for you.` : 'Retain an advocate to speak for you.'; },
-        hint: (s) => { const a = findAdvocate(s); if (!a) return 'No advocate is free'; const t = s.player.trial!; const keep = [t.advocate, t.advocateOratory] as const; t.advocate = shortName(a); t.advocateOratory = stat(a, 'oratory'); const ch = trialChance(s, 'self'); [t.advocate, t.advocateOratory] = keep; return `His oratory is ${stat(a, 'oratory')}: your chance goes to ${pct(ch)} · costs ${advocateCost(s).toLocaleString()} denarii (more against a greater man)`; },
-        blocked: (s) => (!findAdvocate(s) ? 'No advocate is free to take your case.' : s.player.money < advocateCost(s) ? 'Not enough money' : null),
+        hint: (s) => { const a = findAdvocate(s); if (!a) return 'No advocate is free'; return trialPushWasted(s, 'advocate') ?? `His oratory is ${stat(a, 'oratory')}: your chance goes to ${pct(advocateChance(s, a))} · costs ${advocateCost(s).toLocaleString()} denarii (more against a greater man)`; },
+        blocked: (s) => (!findAdvocate(s) ? 'No advocate is free to take your case.' : s.player.money < advocateCost(s) ? 'Not enough money' : trialPushWasted(s, 'advocate')),
         effect: (s) => { const a = findAdvocate(s)!; const cost = advocateCost(s); const t = s.player.trial!; t.advocate = shortName(a); t.advocateOratory = stat(a, 'oratory'); addOpinion(a, 3, 'You retained him'); return toVerdict(s, 0, fx.join(`${shortName(a)} speaks for you, and the Forum fills to hear him`, fx.money(s, -cost))); } },
     ],
   },
   trial_verdict: {
     valid: (s) => !!s.player.trial,
     id: 'trial_verdict', image: '🏺', title: () => 'The Verdict',
-    text: (s) => `The speeches are over. Each juror is given a wax tablet marked A for absolvo on one side and C for condemno on the other, and the urn goes round. Your chance: ${pct(trialChance(s, 'self'))}.${benchLine(s)}`,
+    text: (s, c) => `${openingText(VERDICT_OPEN, s, c)} Your chance: ${pct(trialChance(s, 'self'))}.${benchLine(s)}`,
     options: [
       { label: 'Await the verdict.', hint: (s) => `Chance: ${pct(trialChance(s, 'self'))}`, effect: (s) => resolveTrial(s, 'self').text },
-      { label: 'Have your friends call on the jurors\' patrons.', hint: (s) => `Influence −10: chance ${pct(trialChance(s, 'self', 0.07))}`,
-        blocked: (s) => (s.player.influence < 10 ? 'Not enough influence (10)' : null),
-        effect: (s) => { s.player.influence -= 10; return fx.join(resolveTrial(s, 'self', 0.07).text, '(Influence −10)'); } },
-      { label: 'Bribe the jury.', hint: (s) => `Chance: ${pct(trialChance(s, 'bribe'))} · costs ${bribeCost(s).toLocaleString()} denarii · bribery exposure +${20 + 10 * (s.flags.juryBribes ?? 0)}${s.flags.juryBribes ? ` (you have bought ${s.flags.juryBribes} ${s.flags.juryBribes === 1 ? 'jury' : 'juries'}: each costs more, and is talked of more)` : ''}`,
-        blocked: (s) => (s.player.money < bribeCost(s) ? 'Not enough money' : null), effect: (s) => resolveTrial(s, 'bribe').text },
+      { label: 'Have your friends call on the jurors\' patrons.', labelFn: (s) => (civil(s) ? 'Have your friends call on the judge\'s friends.' : 'Have your friends call on the jurors\' patrons.'), hint: (s) => trialPushWasted(s, 'patrons') ?? `Influence −10: chance ${pct(trialChance(s, 'self', PATRONS_EDGE))}`,
+        blocked: (s) => (s.player.influence < 10 ? 'Not enough influence (10)' : trialPushWasted(s, 'patrons')),
+        effect: (s) => { s.player.influence -= 10; return fx.join(resolveTrial(s, 'self', PATRONS_EDGE).text, '(Influence −10)'); } },
+      { label: 'Bribe the jury.', labelFn: (s) => (civil(s) ? 'Bribe the judge.' : 'Bribe the jury.'), hint: (s) => trialPushWasted(s, 'bribe') ?? `Chance: ${pct(trialChance(s, 'bribe'))} · costs ${bribeCost(s).toLocaleString()} denarii · bribery exposure +${20 + 10 * (s.flags.juryBribes ?? 0)}${s.flags.juryBribes ? ` (you have bought ${s.flags.juryBribes} ${s.flags.juryBribes === 1 ? 'jury' : 'juries'}: each costs more, and is talked of more)` : ''}`,
+        blocked: (s) => (s.player.money < bribeCost(s) ? 'Not enough money' : trialPushWasted(s, 'bribe')), effect: (s) => resolveTrial(s, 'bribe').text },
     ],
   },
   tribune_skirmish: {
@@ -438,13 +658,9 @@ export const EVENTS: Record<string, EventDef> = {
   omen: {
     id: 'omen', image: '⚡', title: () => 'An Omen',
     weight: () => 2, cooldown: 24,
-    text: (s) => [
-      'Lightning strikes the roof of your house during the night. By morning the whole street is whispering. What does it mean?',
-      `A swarm of bees settles on ${houseHasMasks(s) ? 'the statue of your ancestor in the atrium' : 'the lintel of your door'}. The household slaves will not go near it. What does it mean?`,
-      'A cow, they say, spoke in the cattle market this morning, and it spoke your name. The whole Forum has heard by noon. What does it mean?',
-      'An eagle drops a hare at your feet on the Capitol steps. Half the crowd saw it. What does it mean?',
-      'The sacred chickens of your household shrine refuse their grain three days running. Your steward is frightened. What does it mean?',
-    ][(s.flags.seq_omen ?? 0) % 5],
+    ctx: (s) => openCtx(s, 'omen', OMEN_OPEN),
+    // where you are decides what can be seen: no Capitol steps in exile, no ancestors' masks in a tent
+    text: (s, c) => `${openingText(OMEN_OPEN, s, c)} What does it mean?`,
     options: [
       { label: 'Consult the haruspices and sacrifice.', hint: (s) => `−400 denarii; stress ${player(s).traits.includes('pious') ? '−10' : '−4 (−10 for a pious man)'}; popularity +1`, blocked: (s) => (isChristian(s) ? 'A Christian does not sacrifice.' : null), effect: (s) => fx.join(fx.money(s, -400), player(s).traits.includes('pious') ? fx.stress(s, -10) : fx.stress(s, -4), fx.popularity(s, 1)) },
       { label: 'Declare it a sign of Jupiter’s favour!', hint: (s) => `${odds(s, 'oratory', 8)}: popularity +5, dignitas +2; otherwise people snigger (popularity −2)`, effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 8)) ? `The people agree: the gods mark you for greatness. ${fx.join(fx.popularity(s, 5), fx.dignitas(s, 2))}` : `People snigger. ${fx.popularity(s, -2)}` },
@@ -480,11 +696,12 @@ export const EVENTS: Record<string, EventDef> = {
   },
   merchant_venture: {
     id: 'merchant_venture', image: '⛵', title: () => 'A Merchant’s Proposal',
-    weight: (s) => (s.player.money > 12000 ? 2 : 0), cooldown: 24,
-    text: (s) => `A freedman merchant seeks a silent partner: ${cargo(s).what}. He needs 10,000 denarii.`,
+    weight: (s) => (s.player.money > 12000 ? 1.5 : 0), cooldown: 40,
+    ctx: (s) => openCtx(s, 'merchant', MERCHANT_OPEN),
+    text: (s, c) => openingText(MERCHANT_OPEN, s, c),
     options: [
-      { label: 'Invest.', hint: () => '−10,000 now; 60%: +22,000', effect: (s) => { fx.money(s, -10000); if (rand(s) < 0.6) { fx.money(s, 22000); return `The ship returns heavy with silver. +22,000 denarii (net +12,000).`; } return `The ship is lost ${cargo(s).wreck}. Your 10,000 denarii lie at the bottom of the sea.`; } },
-      { label: 'Decline.', hint: () => 'Nothing', effect: () => 'Better safe.' },
+      { label: 'Invest.', hint: () => '−10,000 now; 60%: +22,000', effect: (s) => { fx.money(s, -10000); if (rand(s) < 0.6) { s.flags.merchantLast = 1; fx.money(s, 22000); return `The ship returns heavy with silver. +22,000 denarii (net +12,000).`; } s.flags.merchantLast = 2; return `The ship is lost ${cargo(s).wreck}. Your 10,000 denarii lie at the bottom of the sea.`; } },
+      { label: 'Decline.', hint: () => 'Nothing', effect: (s) => { s.flags.merchantLast = 3; return 'Better safe.'; } },
     ],
   },
   fever: {
@@ -501,8 +718,10 @@ export const EVENTS: Record<string, EventDef> = {
   },
   grain_riot: {
     id: 'grain_riot', image: '🌾', title: () => 'Bread Riot',
-    weight: (s) => (s.player.inRome && s.world.grain < 40 ? 4 : 0), cooldown: 8,
-    text: () => 'Grain is scarce and prices have tripled. A crowd has smashed the stalls of the grain dealers near the Tiber and is marching on the Forum.',
+    // a real shortage: grain under 30, or under 40 while a war closes the sea lanes from Sicily, Africa or Egypt
+    weight: (s) => (s.player.inRome && (s.world.grain < 30 || (s.world.grain < 40 && grainWar(s))) ? 3 : 0), cooldown: 36,
+    ctx: (s) => openCtx(s, 'grainRiot', GRAIN_OPEN),
+    text: (s, c) => openingText(GRAIN_OPEN, s, c),
     options: [
       { label: 'Distribute grain from your own stores.', blocked: (s) => (s.player.money < 2000 + rankOf(s, player(s)) * 1500 ? `You need ${(2000 + rankOf(s, player(s)) * 1500).toLocaleString()} denarii.` : null), hint: (s) => `−${(2000 + rankOf(s, player(s)) * 1500).toLocaleString()} denarii; popularity +10, ${s.era === 'principate' ? 'Courtiers' : 'Populares'} +4`, effect: (s) => fx.join(fx.money(s, -(2000 + rankOf(s, player(s)) * 1500)), fx.popularity(s, 10), fx.standing(s, 'populares', 4)) },
       { label: 'Speak to calm the crowd.', hint: (s) => `${odds(s, 'oratory', 9)}: the crowd disperses (popularity +6, dignitas +3); otherwise a stone hits you (health −10, popularity −2)`, effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 9)) ? `The crowd disperses, and remembers who spoke to them. ${fx.join(fx.popularity(s, 6), fx.dignitas(s, 3))}` : `A stone hits you in the head. ${fx.join(fx.health(s, -10), fx.popularity(s, -2))}` },
@@ -599,14 +818,13 @@ export const EVENTS: Record<string, EventDef> = {
   },
   veterans: {
     id: 'veterans', image: '🛡', title: () => 'The Old Soldiers',
-    weight: (s) => (s.player.inRome ? 1.2 : 0), cooldown: 40,
-    text: (s) => (s.year < -100 ? 'A delegation of grizzled veterans who fought in Spain stops you in the Forum. They came home to find their farms sold for debt. "We gave Rome everything. What does Rome give us?"'
-      : s.year < 6 ? 'A knot of old soldiers stops you in the Forum. Their general promised them land when they enlisted; the Senate will not vote it, and they have been sleeping in the porticoes for a month. "We gave Rome everything. What does Rome give us?"'
-      : 'A delegation of veterans stops you in the Forum. Kept under the standards years past their twenty, they were discharged at last with a plot of marsh on the frontier and a bounty that has not been paid. "We gave Rome everything. What does Rome give us?"'),
+    weight: (s) => (s.player.inRome ? 1.2 : 0), cooldown: 60,
+    ctx: (s) => openCtx(s, 'veterans', VETERANS_OPEN),
+    text: (s, c) => openingText(VETERANS_OPEN, s, c),
     options: [
-      { label: 'Pledge to fight for land for veterans.', hint: () => 'Populares +4, popularity +4; Optimates −2', effect: (s) => fx.join(fx.standing(s, 'populares', 4), fx.popularity(s, 4), fx.standing(s, 'optimates', -2)) },
-      { label: 'Give them money from your purse.', hint: () => '−1,500 denarii; popularity +3, clients +6', effect: (s) => fx.join(fx.money(s, -1500), fx.popularity(s, 3), fx.clients(s, 6)) },
-      { label: '"Such is fortune." Walk on.', hint: () => 'Popularity −2', effect: (s) => fx.popularity(s, -2) },
+      { label: 'Pledge to fight for land for veterans.', hint: () => 'Populares +4, popularity +4; Optimates −2', effect: (s) => { s.flags.veteransLast = 1; return fx.join(fx.standing(s, 'populares', 4), fx.popularity(s, 4), fx.standing(s, 'optimates', -2)); } },
+      { label: 'Give them money from your purse.', hint: () => '−1,500 denarii; popularity +3, clients +6', effect: (s) => { s.flags.veteransLast = 2; return fx.join(fx.money(s, -1500), fx.popularity(s, 3), fx.clients(s, 6)); } },
+      { label: '"Such is fortune." Walk on.', hint: () => 'Popularity −2', effect: (s) => { s.flags.veteransLast = 3; return fx.popularity(s, -2); } },
     ],
   },
   friend_loan: {
@@ -667,9 +885,11 @@ export const EVENTS: Record<string, EventDef> = {
   // Rome's own pestilence (ROME_ONLY); a man serving abroad meets plague_abroad instead
   plague: {
     id: 'plague', image: '☠', title: () => 'Pestilence',
-    weight: (s) => (s.world.grain < 35 ? 1 : 0.3), cooldown: 60,
+    // a known pestilence year, or late summer's fevers, or a hungry city
+    weight: (s) => (pestilenceOf(s, 'italia') ? 1 : (s.month >= 7 && s.month <= 9 ? 0.35 : 0.08) + (s.world.grain < 35 ? 0.6 : 0)), cooldown: 84,
     valid: (s) => s.player.inRome && !player(s).exiled,
-    text: () => 'A pestilence sweeps through the crowded city. Funeral pyres burn day and night on the Esquiline.',
+    ctx: (s) => openCtx(s, 'plague', PLAGUE_OPEN),
+    text: (s, c) => openingText(PLAGUE_OPEN, s, c),
     options: [
       { label: 'Flee to the countryside with the household.', hint: () => 'One action fewer next month; popularity −3; stress −3', effect: (s) => { s.flags.lostActions = 1; return fx.join(fx.popularity(s, -3), fx.stress(s, -3)); } },
       { label: 'Stay and help organise relief.', hint: () => 'Popularity +7, dignitas +3; 35%: you catch it (health −30)', effect: (s) => fx.join(fx.popularity(s, 7), fx.dignitas(s, 3), chance(s, 0.35) ? fx.health(s, -30) : '') },
@@ -747,8 +967,9 @@ export const EVENTS: Record<string, EventDef> = {
   },
   assassination_plot: {
     id: 'assassination_plot', image: '🗡', title: () => 'A Plot Against You',
-    weight: (s) => (rankOf(s, player(s)) >= 4 && s.world.stability < 40 ? 2 : 0), cooldown: 24,
-    text: () => 'One of your informants brings word: men are being paid to kill you on your way to the Senate.',
+    weight: (s) => (rankOf(s, player(s)) >= 4 && s.world.stability < 40 ? 2 : 0), cooldown: 36,
+    ctx: (s) => openCtx(s, 'assassination', ASSASSIN_OPEN),
+    text: (s, c) => openingText(ASSASSIN_OPEN, s, c),
     options: [
       { label: 'Surround yourself with armed clients.', hint: () => '−4,000 denarii', effect: (s) => fx.join(fx.money(s, -4000), fx.standing(s, 'optimates', -2), 'The attack never comes.') },
       { label: 'Uncover the conspirators.', hint: (s) => `${odds(s, 'intrigue', 12)}: you expose the plot in the Senate (dignitas +12, popularity +6); otherwise the assassins strike (health −45, stress +20)`, effect: (s) => fx.roll(s, fx.checkChance(s, 'intrigue', 12)) ? `You expose the plot in the Senate. ${fx.join(fx.dignitas(s, 12), fx.popularity(s, 6))}` : `The assassins strike. ${fx.join(fx.health(s, -45), fx.stress(s, 20))}` },
@@ -776,7 +997,7 @@ export const EVENTS: Record<string, EventDef> = {
   exile_ends: {
     // a man who only withdrew to his estates (engine/arcs.ts withdraw) was never condemned: he simply comes home
     id: 'exile_ends', image: '🏛', title: (s) => (s.flags.withdrawn ? 'Back to Rome' : 'Recalled from Exile'),
-    text: (s) => (s.flags.withdrawn ? 'The storm has passed. Your bailiff packs the carts, and you ride back into the city as if you had never been away; your enemies say you hid, your friends that you were wise.' : 'A friendly tribune has carried a law recalling you from exile. The whole of Italy seems to turn out to greet you on the Appian Way.'),
+    text: (s) => (s.flags.withdrawn ? 'The storm has passed. Your bailiff packs the carts, and you ride back into the city as if you had never been away; your enemies say you hid, your friends that you were wise.' : imperialNames(s) ? 'Caesar has pardoned you. A letter under the imperial seal grants you his indulgence: you may come home. Friends meet you on the Appian Way, and some who were never your friends.' : 'A friendly tribune has carried a law recalling you from exile. The whole of Italy seems to turn out to greet you on the Appian Way.'),
     options: [{ label: 'Return to Rome.', effect: (s) => { const pc = player(s); pc.exiled = false; s.player.inRome = true; delete s.flags.exileUntil; const quiet = !!s.flags.withdrawn; delete s.flags.withdrawn; return quiet ? fx.stress(s, -8) : fx.join(fx.popularity(s, 8), fx.stress(s, -15)); } }],
   },
   exile_letters: {
@@ -787,12 +1008,14 @@ export const EVENTS: Record<string, EventDef> = {
       { label: 'Write back to every friend you have.', hint: () => 'Influence +3, stress −4', effect: (s) => fx.join(fx.influence(s, 3), fx.stress(s, -4)) },
       {
         label: 'Beg a friendly tribune to move your recall.',
+        // under the emperors there is no recall by the people's vote: only Caesar's pardon (indulgentia)
+        labelFn: (s) => (imperialNames(s) ? 'Petition Caesar for his pardon.' : 'Beg a friendly tribune to move your recall.'),
         hint: (s) => `Costs 15 influence · ${Math.round(recallChance(s) * 100)}% chance your exile is cut by a year; otherwise stress +5`,
         blocked: (s) => (s.player.influence < 15 ? 'You need 15 influence.' : s.flags.exileUntil === undefined ? 'Your exile has no term to shorten.' : null),
         effect: (s) => {
           s.player.influence -= 15;
-          if (rand(s) < recallChance(s)) { s.flags.exileUntil = (s.flags.exileUntil ?? s.year) - 1; return fx.join('The bill passes the Plebeian Council: a year off your exile', 'Influence −15'); }
-          return fx.join('Your enemies talk the bill out', 'Influence −15', fx.stress(s, 5));
+          if (rand(s) < recallChance(s)) { s.flags.exileUntil = (s.flags.exileUntil ?? s.year) - 1; return fx.join(imperialNames(s) ? 'Caesar\'s answer comes by the imperial post: a year off your exile, by his indulgence' : 'The bill passes the Plebeian Council: a year off your exile', 'Influence −15'); }
+          return fx.join(imperialNames(s) ? 'Your petition lies unanswered on Caesar\'s desk' : 'Your enemies talk the bill out', 'Influence −15', fx.stress(s, 5));
         },
       },
       { label: 'Read the philosophers, as exiles do.', hint: () => '+1 Learning (or the chance of it), stress −6', effect: (s) => fx.join(fx.improve(s, 'learning'), fx.stress(s, -6)) },
@@ -989,7 +1212,7 @@ export function pickRandomEvent(s: GameState): { eventId: string; ctx: Ctx } | u
     ctx.pid = pick(s, ps).id;
   }
   if (ev.id === 'client_in_trouble') ctx.v = nextVariant(s, ev.id);
-  if (ev.id === 'omen' || ev.id === 'dinner_invitation' || ev.id === 'poet') nextVariant(s, ev.id);
+  if (ev.id === 'dinner_invitation' || ev.id === 'poet') nextVariant(s, ev.id);
   s.flags[`ev_${ev.id}`] = now;
   s.flags[`evn_${ev.id}`] = (s.flags[`evn_${ev.id}`] ?? 0) + 1;
   return { eventId: ev.id, ctx };
@@ -1018,13 +1241,18 @@ function moveEdge(s: GameState, d: number): string {
   return d ? `(your chance ${d > 0 ? '+' : '−'}${Math.round(Math.abs(d) * 100)}%)` : '';
 }
 function nextBeat(s: GameState, d: number, line: string): string {
+  s.flags.open_trialDay = trialDayOpening(s); // the opening the witnesses' scene showed, so the next trial opens differently
   const out = fx.join(line, moveEdge(s, d));
-  s.pending.unshift({ eventId: 'trial_speech', ctx: { charge: s.player.trial!.charge } });
+  const c: Ctx = { charge: s.player.trial!.charge };
+  c.o = rollOpening(s, 'trialSpeech', SPEECH_OPEN, c);
+  s.pending.unshift({ eventId: 'trial_speech', ctx: c });
   return out;
 }
 function toVerdict(s: GameState, d: number, line: string): string {
   const out = fx.join(line, moveEdge(s, d));
-  s.pending.unshift({ eventId: 'trial_verdict', ctx: { charge: s.player.trial!.charge } });
+  const c: Ctx = { charge: s.player.trial!.charge };
+  c.o = rollOpening(s, 'trialVerdict', VERDICT_OPEN, c);
+  s.pending.unshift({ eventId: 'trial_verdict', ctx: c });
   return out;
 }
 

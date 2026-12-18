@@ -231,11 +231,13 @@ const ORDINAL = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'se
 /** the year's heading, kept as its first line */
 const HEADING = /^In (the consulship of .+|a year without consuls)(, in the \w+ indiction)?\.$/;
 
-/** the consuls who gave the year its name: from the magistrates (this year), the January line of the log, or who held the office */
+/** the consuls who gave the year its name: the pair who took office in January (the log's first line of the year), or, for a
+ * year begun before the game, this year's magistrates or the men who held the office. A consul who died or was replaced in
+ * the year does not lose it its name: 216 BC is the year of Paullus and Varro, though Paullus fell at Cannae. */
 function consulNames(s: GameState, year: number, held?: Map<number, string[]>): string[] | null {
-  if (year === s.year) return (s.magistrates.consul ?? []).filter((id) => s.people[id]).slice(0, 2).map((id) => shortName(s.people[id]));
   const jan = s.log.find((e) => e.year === year && e.text.startsWith('A new year begins: '));
   const what = jan?.text.match(/^A new year begins: [^,]+, (.+)\.$/)?.[1];
+  if (!what && year === s.year) return (s.magistrates.consul ?? []).filter((id) => s.people[id]).slice(0, 2).map((id) => shortName(s.people[id]));
   const book = held ?? consulsHeld(s);
   if (what === 'with no consuls') return [];
   const of = what?.match(/^the consulship of (.+)$/);

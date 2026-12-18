@@ -14,7 +14,8 @@ const mySign = (s: GameState) => (s.sflags.cwSide === 'rebel' ? 1 : s.sflags.cwS
 const push = (s: GameState, d: number) => { s.flags.cwProgress = (s.flags.cwProgress ?? 0) + d * mySign(s); return `(War ${d >= 0 ? 'in your favour' : 'against you'} ${Math.abs(d)})`; };
 
 export function civilWarMonthly(s: GameState): void {
-  if (s.era !== 'civil_war' || s.pending.some((e) => e.eventId.startsWith('cw_'))) return;
+  // a bid for the purple has its own scenes (engine/purple.ts): no war-progress events beside them
+  if (s.era !== 'civil_war' || s.sflags.purple || s.pending.some((e) => e.eventId.startsWith('cw_'))) return;
   const side = s.sflags.cwSide;
   if (side === 'neutral' || side === 'undecided') {
     if (chance(s, 0.08)) s.pending.push({ eventId: 'cw_pressure', ctx: {} });

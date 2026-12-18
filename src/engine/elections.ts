@@ -7,8 +7,8 @@ import { rivalPush, rivalWithdrawn } from './rivalCandState';
 import { kinElectionParts } from './kinState';
 import { decisionElectionParts, isPatrician } from './decisionState';
 import type { Faction, GameState, Person } from './types';
-import { factionName } from './factionNames';
-import { ELECTED_OFFICES, OFFICES } from '../data/offices';
+import { factionName, imperialNames } from './factionNames';
+import { ELECTED_OFFICES, OFFICES, officeship } from '../data/offices';
 import { fated, figureOf } from '../data/contemporaries';
 import { remember, rivalCanvass } from './rivalState';
 import { chance, gauss, pick, rand, randInt, shuffle } from './rng';
@@ -25,10 +25,17 @@ export interface Eligibility {
   reasons: string[];
 }
 
-/** Can this person stand for `office` in the elections held this year (taking office next year)? */
-/** After Augustus the legions' tribunes are appointed by the emperor's legates. */
-export const imperialTribunes = (s: GameState): boolean => s.era === 'principate' && s.year >= 14;
+/** After Augustus the legions' tribunes are appointed by the emperor's legates: under the emperors, and through a civil
+ *  war fought for the throne (imperialNames), not only while era is 'principate'. */
+export const imperialTribunes = (s: GameState): boolean => imperialNames(s) && s.year >= 14;
+/** From AD 14 the Senate, not the people, elects the magistrates (Tacitus, Annals 1.15): under the emperors, and
+ *  through a war for the throne as in peace (no tribes, no Campus, no prerogative century: electionEve.ts). */
+export const senateChooses = (s: GameState): boolean => imperialNames(s) && s.year >= 14;
 
+/** The man marching on Rome stands for nothing in it, not even an office history gave him. */
+const inArms = (s: GameState, p: Person): boolean => s.era === 'civil_war' && p.id === s.sflags.cwRebel;
+
+/** Can this person stand for `office` in the elections held this year (taking office next year)? */
 export function eligibility(s: GameState, p: Person, office: string, electionYear = s.year): Eligibility {
   const def = OFFICES[office];
   const reasons: string[] = [];
@@ -43,6 +50,7 @@ export function eligibility(s: GameState, p: Person, office: string, electionYea
   if (p.id === s.playerId && s.flags.rexSacrorum) reasons.push('The King of the Sacred Rites may hold no other office.');
   if (p.id === s.playerId && s.flags.stoodAsideYear === electionYear) reasons.push('You stood aside for a sworn friend this year.');
   if (p.id === s.playerId && s.flags.otium) reasons.push('You have withdrawn from public life (Decisions: return to it).');
+  if (inArms(s, p)) reasons.push('A man in arms against Rome stands for no office in it.');
   if (office === 'military_tribune' && imperialTribunes(s)) reasons.push('Under the emperors military tribunes are appointed, not elected: ask for a tribune\'s commission among the imperial posts.');
   // the people may exempt a prodigy from the age laws (engine/prodigy.ts): eight years early for praetor and consul
   const exempt = p.id === s.playerId && !!s.flags[`dispensation_${p.id}`] && (office === 'praetor' || office === 'consul');
@@ -69,7 +77,7 @@ export function eligibility(s: GameState, p: Person, office: string, electionYea
     // governing abroad — cannot canvass in person
   }
   if (p.id === s.playerId && (s.flags.triumphWaitUntil ?? -1) > s.stats.monthsPlayed) reasons.push('You are waiting outside the sacred boundary for your triumph: to canvass in the city you would have to give it up.');
-  if (office === 'censor' && !censorElectionYear(s, electionYear)) reasons.push(s.era === 'principate' ? 'Censors are no longer elected: the emperors now take the censorship themselves.' : 'Censors are elected only every five years.');
+  if (office === 'censor' && !censorElectionYear(s, electionYear)) reasons.push(imperialNames(s) ? 'Censors are no longer elected: the emperors now take the censorship themselves.' : 'Censors are elected only every five years.');
   if (office === 'pontifex_maximus') reasons.push('Elected only when the office falls vacant.');
   const curb = s.laws.find((l) => l.id === 'lex_tribunicia_limit');
   if (curb && (lastHeld(p, 'tribune_plebs') ?? -9999) >= curb.enactedYear && office !== 'tribune_plebs' && office !== 'military_tribune') reasons.push('Ex-tribunes are barred from higher office (Lex de Tribunicia Potestate).');
@@ -80,8 +88,9 @@ export function eligibility(s: GameState, p: Person, office: string, electionYea
 }
 
 export function censorElectionYear(s: GameState, year: number): boolean {
-  // under the emperors censors were no longer elected: Claudius, Vespasian and Domitian took the office themselves
-  if (s.era === 'principate') return false;
+  // under the emperors censors were no longer elected: Claudius, Vespasian and Domitian took the office themselves;
+  // a war for the throne (AD 69, 193, 312) brings back no censors either
+  if (imperialNames(s)) return false;
   return ((year - s.flags.lastCensorElection) % 5 + 5) % 5 === 0 || s.flags.lastCensorElection === undefined;
 }
 
@@ -217,7 +226,7 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     if (fated(p, office, s.year)) parts.push([`${figureOf(p)!.cognomen ?? p.nomen}'s fame: his name is on every lip`, 15]);
   }
   // Under the principate the Princeps' word outweighs the assembly's.
-  if (s.era === 'principate' && s.princepsId && s.princepsId !== p.id && office !== 'military_tribune') {
+  if (imperialNames(s) && s.princepsId && s.princepsId !== p.id && office !== 'military_tribune') {
     const pr = s.people[s.princepsId];
     if (s.sflags[`commend_${office}`] === p.id && s.flags.commendYear === s.year) parts.push(['Commended by the Princeps', 20]);
     else if (isPlayer && pr?.alive) {
@@ -254,7 +263,7 @@ function npcCandidates(s: GameState, office: string, year: number, opts: { fill?
   // Men whom history gave this office stand for it in that year, by dispensation if need be (Scipio was
   // consul at 31 without the praetorship; Marius held it five years running). They wait for it otherwise.
   const out: Person[] = eligibleFame(s).filter(
-    (p) => p.alive && !p.exiled && p.id !== s.playerId && !s.families[p.familyId].isPlayer && fated(p, office, year)
+    (p) => p.alive && !p.exiled && p.id !== s.playerId && !s.families[p.familyId].isPlayer && !inArms(s, p) && fated(p, office, year)
       && !rivalWithdrawn(s, p.id) && !(office === 'tribune_plebs' && s.families[p.familyId].patrician) && !(office === 'censor' && !censorElectionYear(s, year)),
   );
   const electedAlready = new Set(Object.values(s.electedNext ?? {}).flat());
@@ -325,7 +334,7 @@ export function projectRace(s: GameState, office: string): { name: string; score
   const seats = seatsFor(s, office);
   const wanted = Math.max(seats + (seats <= 2 ? 4 : 2), Math.round(seats * 1.5));
   // the same men npcCandidates would field: famous men only for their fated offices, no ex-magistrates as military tribunes
-  const fame = eligibleFame(s).filter((p) => p.alive && !p.exiled && p.id !== s.playerId && !rivalWithdrawn(s, p.id) && !s.families[p.familyId].isPlayer && fated(p, office, year));
+  const fame = eligibleFame(s).filter((p) => p.alive && !p.exiled && p.id !== s.playerId && !rivalWithdrawn(s, p.id) && !s.families[p.familyId].isPlayer && !inArms(s, p) && fated(p, office, year));
   const ids = [...fame, ...Object.values(s.people)
       .filter((p) => p.id !== s.playerId && !s.families[p.familyId].isPlayer && p.gender === 'm' && p.alive && !p.hist && !fame.includes(p) && !rivalWithdrawn(s, p.id)
         && !(office === 'military_tribune' && p.offices.some((o) => o.office !== 'military_tribune')) && eligibility(s, p, office, year).ok)
@@ -460,7 +469,7 @@ export function holdElections(s: GameState): void {
   if (cand && cand.year === s.year) {
     const e = eligibility(s, pc, cand.office, s.year);
     if (!e.ok) {
-      log(s, `Your name is struck from the list of candidates for ${OFFICES[cand.office].name}: ${e.reasons.join(' ')}`, 'bad');
+      log(s, `Your name is struck from the list of candidates for the ${officeship(cand.office)}: ${e.reasons.join(' ')}`, 'bad');
       s.player.candidacy = cand = undefined;
     }
   }
@@ -477,7 +486,7 @@ export function holdElections(s: GameState): void {
       if (won) {
         s.stats.electionsWon++;
         delete s.flags[`repulsa_${office}`];
-        log(s, `VICTORY! ${s.era === 'principate' && s.year >= 14 ? 'The Senate has chosen you' : `The ${OFFICES[office].assembly === 'centuriate' ? 'centuries' : 'tribes'} have spoken`}: you are elected ${OFFICES[office].name} (placed ${place} of ${res.ranking.length}).`, 'good');
+        log(s, `VICTORY! ${senateChooses(s) ? 'The Senate has chosen you' : `The ${OFFICES[office].assembly === 'centuriate' ? 'centuries' : 'tribes'} have spoken`}: you are elected ${OFFICES[office].name} (placed ${place} of ${res.ranking.length}).`, 'good');
         s.pending.push({ eventId: 'election_won', ctx: { office, place, of: res.ranking.length } });
         // endorsing families are pleased
         for (const f of cand!.endorsements) addRelation(s, f, 5);
@@ -498,7 +507,7 @@ export function holdElections(s: GameState): void {
         const recent = (s.flags[`repulsaYear_${office}`] ?? -9999) >= s.year - 8;
         s.flags[`repulsa_${office}`] = (recent ? s.flags[`repulsa_${office}`] ?? 0 : 0) + 1;
         s.flags[`repulsaYear_${office}`] = s.year;
-        log(s, `Defeat. You placed ${place} of ${res.ranking.length} in the race for ${OFFICES[office].name}.`, 'bad');
+        log(s, `Defeat. You placed ${place} of ${res.ranking.length} in the race for the ${officeship(office)}.`, 'bad');
         const w = res.ranking[res.winners.length - 1]; // the man who took the last seat, the one you nearly beat
         s.pending.push({ eventId: 'election_lost', ctx: { office, place, of: res.ranking.length, winner: w && s.people[w.id] && s.people[w.id].familyId !== s.playerFamilyId ? w.id : '' } });
       }
@@ -525,8 +534,9 @@ export function inaugurate(s: GameState): void {
       s.magistrates.pontifex_maximus = [pr.id];
       if (!pr.offices.some((o) => o.office === 'pontifex_maximus')) pr.offices.push({ office: 'pontifex_maximus', year: s.year });
     }
-  } else {
-    // the tribes choose a new chief priest from among the senior pontiffs: here, the first consular of the Senate
+  } else if (s.year < 382 && !(s.year >= -12 && imperialNames(s))) {
+    // the tribes choose a new chief priest from among the senior pontiffs: here, the first consular of the Senate.
+    // Under the emperors the robe waits for the next man on the throne (a war for it included); after Gratian, for no one.
     const pm = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.id !== s.playerId && p.offices.some((o) => o.office === 'consul')).sort((a, b) => b.dignitas - a.dignitas)[0];
     if (pm) { s.magistrates.pontifex_maximus = [pm.id]; pm.offices.push({ office: 'pontifex_maximus', year: s.year }); log(s, `The tribes elect ${shortName(pm)} Pontifex Maximus, chief priest of Rome for life.`, 'info'); }
   }

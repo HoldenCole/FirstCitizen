@@ -6,6 +6,7 @@ import { COURSES, TIER_NAMES } from '../data/schools';
 import type { GameState, Person, StatKey } from './types';
 import { OFFICES } from '../data/offices';
 import { LAWS, lawOfAge } from '../data/laws';
+import { imperialNames } from './factionNames';
 import { remember } from './rivalState';
 import { chance, clamp, rand, randInt, pick } from './rng';
 import {
@@ -100,6 +101,23 @@ const STUDY_FAILS: Record<StatKey, string[]> = {
   learning: ['The Greek is harder than you remembered.', 'You fall asleep over Plato, again.', 'Your tutor and you quarrel about Epicurus and get nowhere.'],
 };
 
+/** Where a month at arms is spent, and what can spoil it: the Campus Martius in Rome; the drill-field of the camp for a
+ *  man serving abroad (a command, a staff, the ranks, an imperial post); wherever he can for an exile. */
+export function armsGround(s: GameState): { flavour: [string, string]; fails?: string[] } {
+  if (s.player.inRome && !player(s).exiled) return { flavour: ['On the Campus Martius you ride, run and swim the Tiber in armour: you are harder and quicker than last month.', 'A sprained wrist slows your progress.'] };
+  if (!player(s).exiled && (s.player.command || s.player.staffPost || s.player.soldier || s.player.post)) return {
+    flavour: ['You drill with the legionaries on the parade ground outside the camp: you are harder and quicker than last month.', 'A sprained wrist slows your progress.'],
+    fails: ['A wrenched shoulder keeps you off the drill-field for half the month.', 'Rain turns the parade ground to mud; you mostly fall in it.', 'The centurion who spars with you is better than you and enjoys showing it.'],
+  };
+  return {
+    flavour: ['Far from home you train where you can, with sword and javelin in the mornings and a hard ride before dark: you are harder and quicker than last month.', 'A sprained wrist slows your progress.'],
+    fails: ['A wrenched shoulder keeps you from the sword for half the month.', 'It rains for a fortnight; you mostly lift stones in the portico.', 'The only man who will spar with you is better than you and enjoys showing it.'],
+  };
+}
+
+/** the age a bill is judged by: a civil war fought under the emperors is not the Republic come back (as senate.ts lawAvailable has it) */
+const lawEra = (s: GameState) => (imperialNames(s) ? 'principate' : s.era);
+
 export const notInRome = (s: GameState): string | null => {
   if (player(s).exiled) return 'You are in exile.';
   if (!s.player.inRome) return 'You are away from Rome.';
@@ -160,12 +178,15 @@ export const ACTIONS: ActionDef[] = [
     },
   },
   {
-    id: 'train_arms', name: 'Train on the Campus Martius', category: 'self', desc: 'Sword, javelin, horse and swimming the Tiber in full kit.',
+    // the Campus Martius at home; abroad, the drill-field of the camp, or wherever an exile can find a sparring partner.
+    // Like any study it may be taken more than once a month (a standing focus does), at falling odds (growthChance).
+    id: 'train_arms', name: 'Train at Arms', category: 'self', desc: 'Sword, javelin, horse, and a river swum in full kit.',
     odds: (s) => growthChance(s, 'martial'), blocked: (s) => masteredBlock(s, 'martial'),
     run: (s) => {
       fx.health(s, 1);
       fx.stress(s, 1);
-      return study(s, 'martial', ['You are harder and quicker than last month.', 'A sprained wrist slows your progress.']);
+      const g = armsGround(s);
+      return study(s, 'martial', g.flavour, g.fails);
     },
   },
   {
@@ -573,7 +594,7 @@ export const ACTIONS: ActionDef[] = [
     arg: {
       kind: 'law', label: 'Which law will you propose?',
       options: (s) => [
-        ...Object.values(LAWS).filter((l) => lawOfAge(l, s.year, s.era)).map((l) => {
+        ...Object.values(LAWS).filter((l) => lawOfAge(l, s.year, lawEra(s))).map((l) => {
           const a = lawAvailable(s, l.id);
           const veto = vetoChance(s, l.id);
           const vetoNote = veto > 0 ? ` Some bloc hates it: ${Math.round(veto * 100)}% a tribune vetoes it, and if it passes, expect a backlash.` : '';
@@ -609,14 +630,14 @@ export const ACTIONS: ActionDef[] = [
     blocked: (s) => notInRome(s) ?? (s.senate.motion ? 'Another motion is before the House this month.' : s.player.influence < 20 ? 'Requires 20 Influence.' : !carriers(s).length ? 'No sitting magistrate can put a bill to the House.' : null),
     arg: {
       kind: 'law', label: 'Which bill will you ask him to carry?',
-      options: (s) => Object.values(LAWS).filter((l) => lawOfAge(l, s.year, s.era)).map((l) => {
+      options: (s) => Object.values(LAWS).filter((l) => lawOfAge(l, s.year, lawEra(s))).map((l) => {
         const a = lawAvailable(s, l.id);
         const [who, p] = bestCarrier(s, l.id);
         return { value: l.id, label: `${l.name} — ${l.short}`, detail: who ? `${shortName(who)} would carry it: ${Math.round(p * 100)}% he agrees. ${l.effectsText}` : l.effectsText, disabled: a.ok ? undefined : a.why };
       }),
     },
     // with no bill chosen yet, the best chance among the bills you may bring
-    odds: (s, id) => (id ? bestCarrier(s, id)[1] : Math.max(0, ...Object.values(LAWS).filter((l) => lawOfAge(l, s.year, s.era) && lawAvailable(s, l.id).ok).map((l) => bestCarrier(s, l.id)[1]))),
+    odds: (s, id) => (id ? bestCarrier(s, id)[1] : Math.max(0, ...Object.values(LAWS).filter((l) => lawOfAge(l, s.year, lawEra(s)) && lawAvailable(s, l.id).ok).map((l) => bestCarrier(s, l.id)[1]))),
     run: (s, id) => {
       const [who, p] = bestCarrier(s, id!);
       s.player.influence -= 20;

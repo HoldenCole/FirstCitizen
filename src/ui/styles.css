@@ -52,6 +52,14 @@ h3 { font-size: 1.02rem; color: var(--ink); }
 .date { font-family: var(--head); font-size: 0.95rem; flex: 1 1 260px; min-width: 0; }
 .date .auc { opacity: 0.7; font-size: 0.8em; }
 .res { display: flex; gap: 12px; flex-wrap: wrap; flex: 1; min-width: 232px; }
+/* on a wide screen the bar keeps one row: the resources do not wrap, and the year's consuls sit on their own line under
+   the date, cut short with an ellipsis (the full names in the tooltip) rather than pushing the bar onto a second row */
+.date .cos { display: block; font-size: 0.78em; opacity: 0.7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 1480px) {
+  .topbar { flex-wrap: nowrap; }
+  .res { flex: 0 1 auto; flex-wrap: nowrap; min-width: 0; gap: 10px; }
+  .res-item { min-width: 58px; }
+}
 .res-item { display: flex; flex-direction: column; align-items: flex-start; min-width: 64px; cursor: help; }
 .res-item .lbl { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; opacity: 0.75; }
 .res-item .val { font-family: var(--head); font-size: 1rem; }
@@ -413,7 +421,8 @@ details summary { cursor: pointer; }
 .tut-focus { outline: 3px solid #d4a72c !important; outline-offset: 2px; border-radius: 4px; animation: tut-pulse 1.6s ease-in-out infinite; position: relative; z-index: 1; }
 @keyframes tut-pulse { 0%, 100% { outline-color: #d4a72c; } 50% { outline-color: rgba(212, 167, 44, 0.35); } }
 @media (max-width: 760px) { .tutorial { left: 8px; right: 8px; width: auto; bottom: 76px; } }
-.tutorial.waiting { z-index: 55; top: 16px; bottom: auto; width: min(320px, calc(100vw - 24px)); }
+/* while an event waits the bubble sits in the bottom corner, clear of the resources and End Month in the top bar */
+.tutorial.waiting { z-index: 55; top: auto; bottom: 16px; width: min(320px, calc(100vw - 24px)); }
 
 /* Cheats */
 .cheat-group h3 { margin: 12px 0 6px; }
@@ -427,7 +436,7 @@ details summary { cursor: pointer; }
   .lbl-long { display: none; }
   .lbl-short { display: inline; }
   .res-item .lbl { font-size: 0.62rem; letter-spacing: 0.02em; white-space: nowrap; }
-  .topbar .auc, .topbar .next-fest { display: none; }
+  .topbar .auc, .topbar .cos, .topbar .next-fest { display: none; }
   .modal .btn, .btn.small { min-height: 44px; }
   .toasts { bottom: 72px; }
 }
@@ -594,9 +603,8 @@ body:has(.fpop) .tutorial { display: none; }
 
 /* the people in an event, in a framed band (App.tsx CastStrip) */
 .cast-strip { display: flex; align-items: flex-end; justify-content: center; gap: 22px; padding: 12px 16px 8px; margin: -4px -4px 10px; border-top: 3px double var(--gold); border-bottom: 3px double var(--gold); background: linear-gradient(180deg, rgba(140, 36, 28, 0.16), rgba(201, 162, 39, 0.10)); position: relative; }
-.cast-strip .cast-glyph { position: absolute; left: 12px; top: 8px; font-size: 1.4rem; opacity: 0.75; }
 .cast-member { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.cast-member .portrait { width: 64px; height: 64px; font-size: 1.3rem; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); }
+.cast-member .portrait { width: 92px; height: 92px; font-size: 1.7rem; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); }
 .cast-name { font-family: var(--head); font-size: 0.8rem; letter-spacing: 0.04em; text-align: center; }
 .cast-name span { display: block; font-family: inherit; font-size: 0.7rem; opacity: 0.6; }
 
@@ -689,6 +697,15 @@ kbd.key { display: inline-block; min-width: 1.3em; padding: 0 .35em; margin-righ
 /* the date a scene opens with, set above its text so that the drop capital falls on a word ("63 BC", not a giant 6) */
 .ev-text .ev-dateline { display: inline-block; font-family: var(--head); font-size: 0.78rem; letter-spacing: 0.14em; color: #7a2a1a; border-bottom: 1px solid var(--gold-2); padding-bottom: 1px; margin: 0 0 8px; }
 
+/* the honours of the house (Legacy card), grouped by the part of the game: won ones first, the star as the bullet */
+.honours { columns: 2 280px; column-gap: 20px; margin-top: 6px; }
+.honours-group { break-inside: avoid; margin: 0 0 8px; }
+.honours-head { font-family: var(--head); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); border-bottom: 1px solid var(--line); padding-bottom: 1px; margin-bottom: 3px; }
+.honours-count { float: right; color: var(--ink-soft); letter-spacing: 0.04em; }
+.honours-group ul { margin: 0; padding: 0; list-style: none; }
+.honours-group li { margin: 2px 0; padding-left: 1.15em; text-indent: -1.15em; }
+.honours-group li.honour-won b { color: var(--red); }
+
 /* the speaker beside End Month: click to cycle sound and music, the arrow opens the volume (ui/soundToggle.tsx) */
 .sound-toggle { position: relative; display: flex; align-items: center; }
 .sound-toggle button { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0; background: none; border: 1px solid rgba(217, 180, 90, 0.55); color: var(--gold-2); cursor: pointer; }
@@ -703,3 +720,18 @@ kbd.key { display: inline-block; min-width: 1.3em; padding: 0 .35em; margin-righ
 .sound-toggle__panel[hidden] { display: none; }
 .sound-toggle__volume { display: block; width: 150px; accent-color: var(--gold); }
 .sound-toggle__volume:disabled { opacity: 0.45; }
+
+/* the lexicon: a Roman word glossed on hover, and the menu's word list */
+.lex { text-decoration: underline dotted var(--gold); text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: help; }
+.lex:hover { text-decoration-style: solid; }
+.lex.seen { text-decoration-color: rgba(184, 137, 45, 0.45); }
+.lex:focus-visible { outline: 2px solid var(--gold-2); outline-offset: 1px; border-radius: 2px; }
+.lexicon .lex-tools { display: flex; gap: 8px; margin: 8px 0 12px; }
+.lexicon .lex-tools input { flex: 1; }
+.lex-list { margin: 0; }
+.lex-entry { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.lex-entry dt { font-family: var(--head); font-weight: 600; }
+.lex-entry dd { margin: 2px 0 0; }
+.lex-entry cite { color: var(--ink-soft); font-size: 0.86em; }
+.lex-entry.learned dt { color: var(--ink-soft); }
+.lex-tick { color: var(--green); }

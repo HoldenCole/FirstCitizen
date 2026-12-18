@@ -79,7 +79,8 @@ it('bonds pass to the heir: friendships and debts stay, his word given lapses', 
   addBond(s, 'fides', b.id, 'your staff');
   inheritBonds(s);
   expect(bonded(s, a.id, 'amicitia')).toBe(true);
-  expect(s.player.bonds![0].why).toBe("your father's: the oath");
+  // the reason is retold once for the heir, in plain words (no "your father's: " prefix to stack up)
+  expect(s.player.bonds![0].why).toBe('the oath, between your father and him');
   expect(bonded(s, b.id)).toBe(false);
 });
 
