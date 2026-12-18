@@ -19,8 +19,9 @@ export const vols = (s: GameState) => s.flags.libraryVols ?? 0;
 const TIERS = [500, 1500, 3000];
 /** Add rolls; a stat point each time the collection crosses a tier. */
 function add(s: GameState, n: number): string {
-  const before = vols(s); s.flags.libraryVols = before + n;
-  const crossed = TIERS.filter((t) => before < t && vols(s) >= t).length;
+  const before = Math.max(vols(s), s.flags.libraryPeak ?? 0); s.flags.libraryVols = vols(s) + n;
+  const crossed = TIERS.filter((t) => before < t && vols(s) >= t).length; // tiers once paid stay paid after a sale
+  s.flags.libraryPeak = Math.max(before, vols(s));
   return fx.join(`your library now holds ${vols(s).toLocaleString()} rolls`, crossed ? fx.improve(s, 'learning', crossed) : '');
 }
 /** A dealer pays 8 denarii a roll for the best half. */

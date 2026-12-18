@@ -190,8 +190,8 @@ const CASES: Case[] = [
     id: 'banker', title: 'The Banker’s Loan', weight: () => 3,
     text: (_s, c) => `A Roman knight's agent presents a bond: the council of ${c.city} borrowed from his master at 48% a year and has stopped paying. He asks for a troop of cavalry to shut the councillors in their chamber until they pay.`,
     options: [
-      { label: 'Lend him the cavalry. A debt is a debt.', hint: () => 'Knights (Moderates) +4; the province hates it', effect: (s) => fx.join(fx.standing(s, 'moderates', 4), fx.money(s, 15_000), paren(repOf(s, -12), unrestOf(s, 4))) },
-      { label: 'Cap the interest at 12%, as your edict says.', hint: () => 'The province is grateful; the knights are not', effect: (s) => fx.join(fx.standing(s, 'moderates', -4), fx.dignitas(s, 3), paren(repOf(s, 8))) },
+      { label: 'Lend him the cavalry. A debt is a debt.', hint: () => 'Knights (Moderates) +4; +15,000 denarii; the province hates it (regard −12, unrest +4)', effect: (s) => fx.join(fx.standing(s, 'moderates', 4), fx.money(s, 15_000), paren(repOf(s, -12), unrestOf(s, 4))) },
+      { label: 'Cap the interest at 12%, as your edict says.', hint: () => 'The province is grateful (regard +8); the knights are not (Moderates −4); dignitas +3', effect: (s) => fx.join(fx.standing(s, 'moderates', -4), fx.dignitas(s, 3), paren(repOf(s, 8))) },
       { label: 'Send it to a jury of local Romans.', hint: (s) => `Stewardship check ${pct(fx.checkChance(s, 'stewardship', 7))}`, effect: (s) => fx.roll(s, fx.checkChance(s, 'stewardship', 7)) ? fx.join('A fair verdict that both sides can live with.', fx.standing(s, 'moderates', 1), paren(repOf(s, 4))) : 'The jury is bought by the banker. Nobody thanks you.' },
     ],
   },
@@ -208,7 +208,7 @@ const CASES: Case[] = [
     id: 'citizen_killed', title: 'A Roman Citizen Killed', weight: () => 2,
     text: (_s, c) => `A Roman trader has been beaten to death in a riot in the market of ${c.city}. The Roman community demands vengeance; the locals say he cheated half the town.`,
     options: [
-      { label: 'Make an example of the town.', hint: () => 'Romans cheer; the province seethes', effect: (s) => fx.join(fx.standing(s, 'optimates', 3), fx.dignitas(s, 3), paren(repOf(s, -8), unrestOf(s, 6))) },
+      { label: 'Make an example of the town.', hint: (s) => `Romans cheer (${s.era === 'principate' ? 'Traditionalists' : 'Optimates'} +3, dignitas +3); the province seethes (regard −8, unrest +6)`, effect: (s) => fx.join(fx.standing(s, 'optimates', 3), fx.dignitas(s, 3), paren(repOf(s, -8), unrestOf(s, 6))) },
       { label: 'Find the real killers.', hint: (s) => `Intrigue check ${pct(fx.checkChance(s, 'intrigue', 7))}`, effect: (s) => fx.roll(s, fx.checkChance(s, 'intrigue', 7)) ? fx.join('The guilty men are found and punished; the town is spared.', paren(repOf(s, 6), unrestOf(s, -3))) : fx.join('The trail goes cold, and both sides feel cheated.', paren(unrestOf(s, 3))) },
       { label: 'Fine the town and close the matter.', hint: () => '+10,000 denarii; province\'s regard −3', effect: (s) => fx.join(fx.money(s, 10_000), paren(repOf(s, -3))) },
     ],
@@ -217,8 +217,8 @@ const CASES: Case[] = [
     id: 'publicani', title: 'The Tax-Farmers and the Temple', weight: (s) => (provState(s, cmdOf(s)!.province).publicani > 45 ? 4 : 1),
     text: (_s, c) => `The company of publicani that farms the province's taxes has seized the sacred lands of a temple near ${c.city}, claiming they were never exempt. The priests have come to you in mourning.`,
     options: [
-      { label: 'Back the publicani.', hint: () => 'The equestrian companies remember their friends', effect: (s) => fx.join(fx.standing(s, 'moderates', 3), fx.money(s, 10_000), paren(repOf(s, -8), publOf(s, 8))) },
-      { label: 'Restore the temple’s lands.', hint: () => 'The province blesses you; the companies do not', effect: (s) => fx.join(fx.standing(s, 'moderates', -3), fx.dignitas(s, 4), paren(repOf(s, 10), publOf(s, -8))) },
+      { label: 'Back the publicani.', hint: () => 'The equestrian companies remember their friends: Moderates +3, +10,000 denarii; province\'s regard −8, publicani\'s grip +8', effect: (s) => fx.join(fx.standing(s, 'moderates', 3), fx.money(s, 10_000), paren(repOf(s, -8), publOf(s, 8))) },
+      { label: 'Restore the temple’s lands.', hint: () => 'The province blesses you (regard +10, dignitas +4); the companies do not (Moderates −3); publicani\'s grip −8', effect: (s) => fx.join(fx.standing(s, 'moderates', -3), fx.dignitas(s, 4), paren(repOf(s, 10), publOf(s, -8))) },
     ],
   },
   {
@@ -234,7 +234,7 @@ const CASES: Case[] = [
     text: () => 'Envoys of a neighbouring client kingdom arrive: the old king is dead, and his sons each ask Rome to recognise them. The younger has brought a great deal of gold.',
     options: [
       { label: 'Recognise the elder, as custom demands.', hint: () => 'Dignitas +4', effect: (s) => fx.join(fx.dignitas(s, 4), 'The border stays quiet.') },
-      { label: 'Recognise the one who pays.', hint: () => '+40,000; prosecution risk', effect: (s) => { s.player.repetundaeRisk += 8; return fx.join(fx.money(s, 40_000), 'There will be a war of brothers, and talk in Rome.'); } },
+      { label: 'Recognise the one who pays.', hint: () => '+40,000; extortion (repetundae) risk +8', effect: (s) => { s.player.repetundaeRisk += 8; return fx.join(fx.money(s, 40_000), 'There will be a war of brothers, and talk in Rome.'); } },
       { label: 'Refer the matter to the Senate.', hint: () => 'Influence +3', effect: (s) => fx.join(fx.influence(s, 3), 'Let the Fathers decide, and take the blame.') },
     ],
   },
@@ -508,7 +508,7 @@ const PROV_EVENTS: Record<string, EventDef> = {
     text: (_s, c) => `The richest man of ${c.city} invites you to dinner, and afterwards his steward brings in a silver service "as a token of friendship". He has a lawsuit pending before you.`,
     valid: (s) => !!cmdOf(s),
     options: [
-      { label: 'Accept the gift. And the friendship.', hint: () => '+25,000; prosecution risk', effect: (s) => { s.player.repetundaeRisk += 5; return fx.join(fx.money(s, 25_000), paren(repOf(s, 2))); } },
+      { label: 'Accept the gift. And the friendship.', hint: () => '+25,000; extortion (repetundae) risk +5; the province\'s regard +2', effect: (s) => { s.player.repetundaeRisk += 5; return fx.join(fx.money(s, 25_000), paren(repOf(s, 2))); } },
       { label: 'Accept dinner, return the silver.', hint: () => 'Dignitas +2; province\'s regard +4', effect: (s) => fx.join(fx.dignitas(s, 2), paren(repOf(s, 4))) },
     ],
   },
@@ -571,7 +571,7 @@ const PROV_EVENTS: Record<string, EventDef> = {
         if (fx.roll(s, staffOdds(s, 6))) { if (g) addOpinion(g, 4, 'Your line held'); return fx.join('Your cohorts hold where others give way. The general marks it.', fx.dignitas(s, 6)); }
         return fx.join('A long, bloody day of holding; nobody will remember it but you.', fx.dignitas(s, 2), fx.stress(s, 4));
       } },
-      { label: 'Send to the general for orders, and wait.', hint: () => 'Safe; he may think you timid', effect: (s) => { const g = s.people[s.player.staffPost!.governorId]; if (g) addOpinion(g, -3, 'You waited for orders'); return fx.join('By the time the orders come, the crisis has passed without you.', fx.dignitas(s, 1)); } },
+      { label: 'Send to the general for orders, and wait.', hint: () => 'Safe: dignitas +1; he may think you timid (his opinion −3)', effect: (s) => { const g = s.people[s.player.staffPost!.governorId]; if (g) addOpinion(g, -3, 'You waited for orders'); return fx.join('By the time the orders come, the crisis has passed without you.', fx.dignitas(s, 1)); } },
     ],
   },
   staff_extortion: {
@@ -579,7 +579,7 @@ const PROV_EVENTS: Record<string, EventDef> = {
     text: (s) => `${shortName(s.people[s.player.staffPost!.governorId])} is stripping the province: "gifts" from every city, grain sold back to the starving at ten times its price. He offers you a share, and your silence.`,
     valid: (s) => !!s.player.staffPost && !!s.people[s.player.staffPost.governorId],
     options: [
-      { label: 'Take your share.', hint: () => 'Money; his friendship; prosecution risk', effect: (s) => { const sp = s.player.staffPost!; addOpinion(s.people[sp.governorId], 15); s.player.repetundaeRisk += 12; return fx.money(s, Math.round(PROVINCES[sp.province].wealth * 4)); } },
+      { label: 'Take your share.', hint: (s) => { const sp = s.player.staffPost; return `+${(sp ? Math.round(PROVINCES[sp.province].wealth * 4) : 0).toLocaleString()} denarii; his opinion +15; extortion (repetundae) risk +12`; }, effect: (s) => { const sp = s.player.staffPost!; addOpinion(s.people[sp.governorId], 15); s.player.repetundaeRisk += 12; return fx.money(s, Math.round(PROVINCES[sp.province].wealth * 4)); } },
       { label: 'Refuse, quietly.', hint: () => 'His opinion −8; dignitas +3', effect: (s) => { addOpinion(s.people[s.player.staffPost!.governorId], -8); return fx.dignitas(s, 3); } },
       { label: 'Refuse — and keep copies of his accounts.', hint: () => 'Prosecute him later with +25 evidence', effect: (s) => { const id = s.player.staffPost!.governorId; s.sflags.witnessAgainst = id; addOpinion(s.people[id], -3); return 'When he comes home, you will be ready. (Prosecuting him: +25 evidence)'; } },
     ],

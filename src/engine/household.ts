@@ -139,7 +139,7 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => `${sv(s, c)!.name}, whom you freed, has done well: a share in a grain ship, a bakery on the Aventine, a warehouse at Ostia. By law and custom he owes you respect and service, and he has come to pay it.`,
     options: [
       { label: 'Accept his gift graciously.', hint: (s, c) => `+${(1500 + (sv(s, c)?.skill ?? 0) * 400).toLocaleString()} denarii; clients +3`, effect: (s, c) => fx.join(fx.money(s, 1500 + sv(s, c)!.skill * 400), fx.clients(s, 3)) },
-      { label: 'Ask him to invest it in your name instead.', hint: () => 'A risk: two in three it doubles', effect: (s, c) => (chance(s, 0.66) ? fx.money(s, (1500 + sv(s, c)!.skill * 400) * 2) : 'The ship goes down off Sardinia. Nothing comes of it.') },
+      { label: 'Ask him to invest it in your name instead.', hint: (s, c) => `A risk: 66% it doubles (+${((1500 + (sv(s, c)?.skill ?? 0) * 400) * 2).toLocaleString()} denarii); otherwise nothing`, effect: (s, c) => (chance(s, 0.66) ? fx.money(s, (1500 + sv(s, c)!.skill * 400) * 2) : 'The ship goes down off Sardinia. Nothing comes of it.') },
     ],
   },
   slave_runs: {

@@ -48,7 +48,7 @@ const EV: Record<string, EventDef> = {
         } },
       { label: 'Ask for his friendship, not his price.', hint: () => `Influence −2; votes +1: he likes a man who asks nicely`, blocked: (s) => (s.player.influence < 2 ? 'Not enough influence' : null),
         effect: (s) => { votes(s, 1); return fx.join('You promise him a word with the aediles about his licence, and he promises to mention your name at dinner.', fx.influence(s, -2), 'votes +1'); } },
-      { label: 'Show him the door.', hint: (s) => (illegal(s) ? 'Dignitas +2: an honest man, and it will be known' : 'Nothing changes'),
+      { label: 'Show him the door.', hint: (s) => (illegal(s) ? 'Dignitas +2: an honest man, and it will be known' : 'Nothing changes (only once the law forbids it, from 55 BC, would refusing earn dignitas +2)'),
         effect: (s) => (illegal(s) ? fx.join('You tell him you know the law, and so will the praetor. He goes white and leaves.', fx.dignitas(s, 2)) : 'He shrugs and goes to see your rival.') },
     ],
   },

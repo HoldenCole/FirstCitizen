@@ -65,7 +65,7 @@ const EV: Record<string, EventDef> = {
         effect: (s) => { s.flags.gangFoe = Math.max(0, his(s) - 1); return fx.join(fx.money(s, -BRIBE), 'Two of his lieutenants discover that they have other business.'); } },
       { label: 'Charge him in the court for violence.', hint: (s) => `Oratory check ${pct(chargeChance(s))} (his patron bribes the jury): he is condemned and the street war ends (dignitas +6); otherwise he is acquitted, his men grow bolder (his men +1) and dignitas −2`,
         effect: (s) => { if (fx.roll(s, chargeChance(s))) { const n = lead(s); end(s); return fx.join(`${n} is condemned de vi and leaves Rome by night. His clubs go quiet.`, fx.dignitas(s, 6)); } s.flags.gangFoe = his(s) + 1; return fx.join('The jury acquits him by three votes. Men say the votes cost a hundred thousand each.', fx.dignitas(s, -2)); } },
-      { label: 'Keep your head down.', hint: (s) => (his(s) > mine(s) ? 'Popularity −3, stress +4 (his men rule the street)' : 'Nothing: your men hold your street'),
+      { label: 'Keep your head down.', hint: (s) => (his(s) > mine(s) ? 'Popularity −3, stress +4 (his men rule the street)' : 'Nothing: your men hold your street (were his the stronger: popularity −3, stress +4)'),
         effect: (s) => (his(s) > mine(s) ? fx.join('You stay at home. Rome notices.', fx.popularity(s, -3), fx.stress(s, 4)) : 'Your gladiators keep the street outside your house. His men go elsewhere.') },
     ],
   },

@@ -37,9 +37,9 @@ const EV: Record<string, EventDef> = {
     id: 'trib_watch', image: '🌙', title: () => 'Asleep on Watch',
     text: () => 'Going the rounds at the third watch with the tessera, you find a sentry asleep at his post. By the law of the camp the penalty is the fustuarium: his own comrades club him to death. He is nineteen.',
     options: [
-      { label: 'Report him. The law is the law.', hint: () => 'Discipline: the general\'s regard, stress +6', effect: (s) => fx.join('He dies under the clubs of his own century, and nobody sleeps on watch again.', fx.dignitas(s, 3), fx.standing(s, 'optimates', 2), fx.stress(s, 6)) },
-      { label: 'Wake him, and say nothing.', hint: () => 'His comrades\' gratitude; a risk if it comes out', effect: (s) => (chance(s, 0.2) ? fx.join('It comes out. The legate calls you soft in front of the other tribunes.', fx.dignitas(s, -4)) : fx.join('He will follow you anywhere now, and so will his friends.', fx.popularity(s, 1), fx.stress(s, -2))) },
-      { label: 'Have him flogged instead, quietly.', hint: () => 'A middle way', effect: (s) => fx.join('Twenty lashes and a month of barley bread instead of wheat. He lives.', fx.dignitas(s, 1)) },
+      { label: 'Report him. The law is the law.', hint: (s) => `Discipline: dignitas +3, ${s.era === 'principate' ? 'Traditionalists' : 'Optimates'} +2; stress +6`, effect: (s) => fx.join('He dies under the clubs of his own century, and nobody sleeps on watch again.', fx.dignitas(s, 3), fx.standing(s, 'optimates', 2), fx.stress(s, 6)) },
+      { label: 'Wake him, and say nothing.', hint: () => '80%: his comrades\' gratitude (popularity +1, stress −2); 20% it comes out: dignitas −4', effect: (s) => (chance(s, 0.2) ? fx.join('It comes out. The legate calls you soft in front of the other tribunes.', fx.dignitas(s, -4)) : fx.join('He will follow you anywhere now, and so will his friends.', fx.popularity(s, 1), fx.stress(s, -2))) },
+      { label: 'Have him flogged instead, quietly.', hint: () => 'A middle way: dignitas +1', effect: (s) => fx.join('Twenty lashes and a month of barley bread instead of wheat. He lives.', fx.dignitas(s, 1)) },
     ],
   },
   trib_road: {
@@ -47,7 +47,7 @@ const EV: Record<string, EventDef> = {
     text: () => 'With no enemy to fight, the legion is put to building a road through the hills: ditches, gravel, paving stones, and milestones every thousand paces. The legate leaves the work to you.',
     options: [
       { label: 'Drive them hard and finish it this season.', hint: (s) => `Stewardship check ${pct(fx.checkChance(s, 'stewardship', 7))}: a road with your name on the milestones`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'stewardship', 7)) ? fx.join('The road is done by the autumn. The milestones carry your name.', fx.dignitas(s, 5), fx.improve(s, 'stewardship')) : fx.join('Half the men are down with fever and the road is half done.', fx.stress(s, 4))) },
-      { label: 'Work them steadily, and keep them fit.', hint: () => 'Safe; legion loyalty to you', effect: (s) => fx.join('A good road, built without killing anyone. The men like you for it.', fx.dignitas(s, 2), fx.improve(s, 'martial')) },
+      { label: 'Work them steadily, and keep them fit.', hint: () => 'Safe: dignitas +2; Martial +1', effect: (s) => fx.join('A good road, built without killing anyone. The men like you for it.', fx.dignitas(s, 2), fx.improve(s, 'martial')) },
     ],
   },
   trib_quarrel: {
@@ -55,7 +55,7 @@ const EV: Record<string, EventDef> = {
     text: () => 'Two centurions of your legion have drawn swords over a dead man\'s pay and a woman in the camp town. Each has half the cohort behind him. The legate is away; it falls to you.',
     options: [
       { label: 'Hear both, and judge.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 7))}: both accept your judgement`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 7)) ? fx.join('Both centurions accept your judgement, sullenly. The cohort is one again.', fx.dignitas(s, 4), fx.improve(s, 'oratory')) : fx.join('Neither accepts it. The feud goes on and the legate hears of it.', fx.dignitas(s, -2))) },
-      { label: 'Break them both to the ranks.', hint: () => 'Order, and two enemies', effect: (s) => fx.join('Two vine-staves are broken over your knee. The camp is quiet, and watchful.', fx.dignitas(s, 2), fx.stress(s, 3)) },
+      { label: 'Break them both to the ranks.', hint: () => 'Order, and two enemies: dignitas +2, stress +3', effect: (s) => fx.join('Two vine-staves are broken over your knee. The camp is quiet, and watchful.', fx.dignitas(s, 2), fx.stress(s, 3)) },
       { label: 'Leave it to the legate.', hint: () => 'No risk, no credit', effect: () => 'The legate settles it when he returns, and asks why you did not.' },
     ],
   },

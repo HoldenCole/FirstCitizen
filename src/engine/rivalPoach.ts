@@ -12,13 +12,15 @@ const MATCH = 4000;
 export const loyaltyOdds = (p: Person) => Math.max(0.2, Math.min(0.9, 0.5 + p.opinion / 200));
 
 export function rivalPoachMonthly(s: GameState): void {
-  if (s.gameOver || s.pending.length || player(s).exiled) return;
+  if (s.gameOver || s.pending.length || player(s).exiled || !s.player.inRome) return;
   if (s.flags.poachAt !== undefined && s.stats.monthsPlayed - s.flags.poachAt < 36) return;
   const fs = followers(s);
-  const heads = rivals(s).map((r) => ({ r, h: headOf(s, s.families[r.famId]) })).filter((x): x is { r: typeof x.r; h: Person } => !!x.h && x.h.senator);
-  if (!fs.length || !heads.length || !chance(s, 0.015)) return;
+  if (!fs.length || !chance(s, 0.015)) return;
+  const f = pick(s, fs);
+  const heads = rivals(s).map((r) => ({ r, h: headOf(s, s.families[r.famId]) })).filter((x): x is { r: typeof x.r; h: Person } => !!x.h && x.h.senator && x.h.id !== f.id && x.r.famId !== f.familyId);
+  if (!heads.length) return;
   s.flags.poachAt = s.stats.monthsPlayed;
-  const f = pick(s, fs); const { r, h } = pick(s, heads);
+  const { r, h } = pick(s, heads);
   s.pending.push({ eventId: 'follower_poached', ctx: { pid: f.id, rid: h.id, fam: r.famId } });
 }
 

@@ -82,7 +82,7 @@ const EV: Record<string, EventDef> = {
     title: (s, c) => `Envoys from ${s.world.wars.find((w) => w.id === String(c.war))?.name ?? 'the Enemy'}`,
     text: (s, c) => { const w = s.world.wars.find((x) => x.id === String(c.war)); return `Men with olive branches come to your camp: envoys of ${w?.name ?? 'the enemy'}. They have lost ${s.player.command?.campaign?.wins ?? 0} battles to you, and they ask on what terms Rome will have peace.\n\nA treaty ends the war now. Otherwise it goes on until you take one of their strongholds.`; },
     options: [
-      { label: 'Grant them terms: tribute, hostages and their arms.', hint: () => 'The war ends now, won; a treaty is less glorious than a surrender',
+      { label: 'Grant them terms: tribute, hostages and their arms.', hint: () => 'The war ends now, won: dignitas +6 (a treaty is less glorious than a surrender, +15)',
         effect: (s, c) => { const w = s.world.wars.find((x) => x.id === String(c.war)); if (!w) return 'They have gone.'; endWar(s, w, true); return fx.join(`The treaty is sworn over a slaughtered pig, in the old way. ${w.name} are at peace with Rome.`, fx.dignitas(s, 6)); } },
       { label: 'Demand their surrender into the faith of the Roman people.', hint: (s) => `Martial check ${pct(fx.checkChance(s, 'martial', 9))}: they give themselves up and the war is won, with more glory; otherwise they go home to fight on, stronger`,
         effect: (s, c) => {

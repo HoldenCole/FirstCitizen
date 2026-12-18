@@ -277,7 +277,7 @@ export const ACTIONS: ActionDef[] = [
         .sort((a, b) => b.dignitas - a.dignitas).slice(0, 25)
         .map((p) => ({ value: p.id, label: shortName(p), detail: `Oratory ${stat(p, 'oratory')} · ${p.faction} · opinion ${p.opinion} · ${tiroLearnChance(s, p) ? `${Math.round(tiroLearnChance(s, p) * 100)}% a month to learn oratory from him` : 'he speaks no better than you'}` })),
     },
-    gain: () => 'His opinion +4 to +8 and his house +3 (until he thinks the world of you, at 60); dignitas +1 and influence +1 for the first four months a year; a chance to learn oratory if he speaks better than you (shown by each name).',
+    gain: () => 'His opinion +4 to +8, his house +3 and your standing with his faction +2 (until he thinks the world of you, at 60); dignitas +1 and influence +1 for the first four months a year; a chance to learn oratory if he speaks better than you (shown by each name).',
     run: (s, pid) => {
       const m = s.people[pid!];
       // a great man's favour grows only so far, and the Forum notices a shadow only a few times a year
