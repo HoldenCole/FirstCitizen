@@ -226,3 +226,34 @@ Next rounds proposed:
 Fixes:
 - **Blind trait:** Blind is marked acquired, so it is never given at birth.
 - **Arc protection:** chance can no longer exile a famous man an arc still needs. A Senate censure had sent Catiline away in early 63 BC.
+
+## Rounds 235–242
+- **R235, The oath (War):** early in a war command the levies swear the sacramentum: to the Senate and People, to you by name (after Marius only), or by centuries.
+- **R236, Your first sentence in the Senate (Senate):** a junior senator's first speech. Disagree with the consulars, give one good line, or close with Cato's Carthage (157–150 BC).
+- **R237, A guardian for the boy (Endgame, Family):** name your young heir's guardian in your will: a friend, an honest man, or your kin. pickGuardian honours the choice.
+- **R238, The soothsayers' answer (Religion, Rivals):** an enemy claims the gods mean your house. Argue before the pontiffs, turn the answer on him, or expiate.
+- **R239, Under the spear (Money):** the auctions of the proscribed in 82–81 and 43–42 BC. Bid, buy the farm back for the widow, or walk away.
+- **R240 (Presentation):** the threads panel shows the alimenta lien, the guardian named in your will, and your client province.
+- **R241, The name of the dead Princeps (Great man):** damnatio memoriae in AD 68, 96, 192 and 212, only once the throne has passed from him.
+- **R242, The pestilence from the East (Month loop):** the Antonine plague. Bury the poor, bar the doors, or flee to the hills.
+
+## Consultant review 19 (Round 242)
+Childhood 7.5, Month loop 7.4, Elections 7.4, Senate 7.5, Courts 7.5, Family 7.5, Rivals 7.4, War 7.6, Money 7.5, Religion 7.6, History 8.1, Endgame 7.4, Presentation 7.5, Great man 7.4. The consultant noted that most of these rounds are one-off scenes, and pushed for systems that recur.
+
+Defects found and fixed:
+- **Programmata:** R234 repeated the existing walls scene and its votes stacked. The module is removed.
+- **Alimenta:** the lien now covers latifundia and follows the estates actually pledged. Selling them repays the capital. The text now says "a twelfth", which matches the 8% the code uses.
+- **Arc protection:** famous men an arc still needs are kept out of the praetor's extortion court and the jury-duty pool.
+- **Iudex:** the defendant must be an adult, and his name survives his death.
+- **Labels:** Nero's golden box appears only from AD 59. A youthful bust before 27 BC is "like a Hellenistic king". The Senate's size in the maiden speech follows its period.
+- **Hints:** the black banquet jest hint shows the gifts. Restoring a proscribed farm now has the cost its hint promised (the optimates −2).
+- **Blindness:** Blind bars seeking a war command, riding the front line, and sitting as iudex. Caecus no longer assumes you have sons.
+- **Clients adrift:** the scene has a 10-year cooldown.
+
+Next rounds proposed (systems that recur):
+1. You as guardian of a dead friend's son.
+2. Hospitium: guest-friendship.
+3. Freedmen's operae.
+4. Laudatores owed back.
+5. The ius liberorum.
+6. One-off scenes that come back years later.

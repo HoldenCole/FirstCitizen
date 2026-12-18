@@ -3362,3 +3362,6 @@ Quaestor/praetor/consul: careerist 100/83/75, demagogue 100/88/83, warlord 92/54
 
 ## Sim after Round 224 and the review 18 fixes (sim224, SIM EXIT 0)
 Quaestor/praetor/consul: careerist 96/79/83, demagogue 92/71/92, warlord 88/54/54.
+
+## Sim after Round 234 (sim234, SIM EXIT 0)
+Quaestor/praetor/consul: careerist 100/79/75, demagogue 100/83/83, warlord 96/46/42.
