@@ -59,16 +59,16 @@ export function kinAmbitionsMonthly(s: GameState): void {
     const seats = s.electedNext[run.office];
     if (!p?.alive || p.exiled || !seats?.length) return;
     let won = chance(s, run.odds);
+    let barred = false;
     if (won) {
       // he takes the last seat from a man of no house of yours (never from you); the college rules (collegeBarred) can still
       // pass him over: no two of one gens in a college of two, no second consulship inside ten years
       const fits = (k: number) => !collegeBarred(s, run.office, s.year, p.id, seats.filter((_, j) => j !== k));
       const i = [...seats].reverse().findIndex((id, k) => id !== s.playerId && !s.people[id]?.hist && fits(seats.length - 1 - k));
       const at = i >= 0 ? seats.length - 1 - i : seats.findIndex((id, k) => id !== s.playerId && fits(k));
-      if (at < 0) won = false;
-      else seats[at] = p.id;
+      if (at < 0) { won = false; barred = true; } else seats[at] = p.id;
     }
-    s.pending.push({ eventId: 'kin_stands_result', ctx: { pid: p.id, office: run.office, won: won ? 1 : 0, backed: run.backed } });
+    s.pending.push({ eventId: 'kin_stands_result', ctx: { pid: p.id, office: run.office, won: won ? 1 : 0, backed: run.backed, barred: barred ? 1 : 0 } });
     return;
   }
   // the spring: one of your house asks to stand, at most every other year
@@ -123,7 +123,9 @@ const EV: Record<string, EventDef> = {
     id: 'kin_stands_result', image: '🗳', title: (s, c) => (c.won ? `${shortName(who(s, c))} Is Elected` : `${shortName(who(s, c))} Is Beaten`),
     text: (s, c) => (c.won
       ? `The tribes have spoken, and among the names the herald reads is ${shortName(who(s, c))}'s. He will be ${officeName(c)} next year: another man of your house in the Fasti.`
-      : `The herald reads the names, and ${shortName(who(s, c))}'s is not among them. He took it well in the Forum, and badly at home.`),
+      : c.barred
+        ? `The centuries gave ${shortName(who(s, c))} the votes, but the presiding magistrate refused to return him: the law will not seat two men of one gens in a college of two, nor make a man consul twice inside ten years. He took it well in the Forum, and badly at home.`
+        : `The herald reads the names, and ${shortName(who(s, c))}'s is not among them. He took it well in the Forum, and badly at home.`),
     options: [{ label: 'So it goes.', hint: (_s, c) => (c.won ? `Dignitas +3; his opinion +10${c.backed === 'bought' ? '; 25% the bribery comes out (bribery exposure +10, dignitas −5)' : ''}` : c.backed !== 'name' ? 'His opinion −3' : 'His opinion −8: he thinks your purse would have made the difference'), effect: (s, c) => {
       const p = who(s, c);
       if (c.won) {
