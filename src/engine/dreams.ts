@@ -46,7 +46,7 @@ export function dreamsMonthly(s: GameState): void {
   // a dream comes in the month of the vote or the trial too, when the eve scenes fill the queue
   if (s.gameOver || player(s).exiled || s.pending.some((p) => p.eventId === 'dream')) return;
   const k = context(s);
-  if (!k || s.stats.monthsPlayed - (s.flags.dreamAt ?? -99) < 18 || !chance(s, 0.04)) return;
+  if (!k || s.stats.monthsPlayed - (s.flags.dreamAt ?? -99) < 18 || !chance(s, 0.03)) return;
   s.flags.dreamAt = s.stats.monthsPlayed;
   s.pending.push({ eventId: 'dream', ctx: { kind: k, line: pick(s, [0, 1, 2]) } });
 }

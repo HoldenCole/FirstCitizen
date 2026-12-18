@@ -39,3 +39,12 @@ it('a candidacy brings two petitioners at most, whatever you answer', () => {
   for (let k = 0; k < 2000; k++) { s.pending = []; s.stats.monthsPlayed += 1; promisesMonthly(s); const e = s.pending.find((p) => p.eventId === 'promise_ask'); if (e) { asks++; EVENTS.promise_ask.options[1].effect(s, e.ctx); } }
   expect(asks).toBe(2);
 });
+
+it('a man elected but not yet in office still owes his promises', () => {
+  const s = createNewGame({ praenomen: 'Marcus', nomen: 'Tullius', background: 'novus', seed: 4, scenario: 'social' });
+  s.sflags.promises = JSON.stringify([{ k: 'road', y: s.year, o: 'aedile' }]);
+  s.electedNext = { aedile: [s.playerId] };
+  let got = false;
+  for (let k = 0; k < 100 && !got; k++) { s.pending = []; promisesMonthly(s); got = s.pending.some((p) => p.eventId === "promise_due"); }
+  expect(s.pending.some((p) => p.eventId === 'promise_due')).toBe(true);
+});

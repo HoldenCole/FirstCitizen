@@ -29,7 +29,8 @@ export function hostileColleague(s: GameState): Person | undefined {
   if (s.era === 'principate' || pc.currentOffice !== 'consul') return undefined;
   const rivalFams = new Set(rivals(s).map((r) => r.famId));
   const others = (s.magistrates.consul ?? []).map((id) => s.people[id]).filter((p): p is Person => !!p?.alive && p.id !== s.playerId && p.familyId !== s.playerFamilyId);
-  return others.find((p) => rivalFams.has(p.familyId)) ?? others.find((p) => p.opinion < -10);
+  // a rival house's man, a man who dislikes you, or a man of the other party who is no friend of yours
+  return others.find((p) => rivalFams.has(p.familyId)) ?? others.find((p) => p.opinion < -10) ?? others.find((p) => p.faction !== pc.faction && p.opinion < 10);
 }
 const colleague = (s: GameState): Person | undefined => { const p = s.people[s.sflags.collegaId ?? '']; return p?.alive && player(s).currentOffice === 'consul' ? p : undefined; };
 
