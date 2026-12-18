@@ -2099,3 +2099,43 @@ Rome sent its elders to tell kings what the Senate wanted (src/engine/embassy.ts
   - Negotiate: health −5, certain dignitas +5 and influence +5.
   - Plead your years: dignitas −2.
 - This gives an old consular something only an old consular can do.
+
+## Consultant review 6 and fixes (after Round 92)
+**Review 6 scores:** Childhood 6.4, Month 6.2, Elections 6.4, Senate 6.6, Courts 6.4, Family 6.2, Rivals 6.5, War 6.2, Money 6.1, Religion 6.6, History 7.5, Endgame 6.3, Presentation 7.0, Great man 6.4.
+
+**Biggest structural weakness:** there is no shared story state. Bonds (amicitia, a legacy hunt, a vow, a hostage, a wife's plea) are scored once and then forgotten, and hook order in turn.ts acts as a hidden priority.
+
+**Ranked next steps:**
+1. A ledger of bonds and obligations.
+2. An event director in place of hook order.
+3. The hostage as a real person.
+4. Captatio as a contest over months.
+
+**Frequency probe at R92:** careerist bots, 270 game-years.
+- 13.2 events a year in all, up from 10.2.
+- Letters 0.70 and salutatio 0.66 a year lead.
+- The new events run 0.004–0.06 a year; the late hooks are crowded out, as the review said.
+
+**Defects fixed:**
+- **Divorcing her yourself:** the Family-page divorce now repays the dowry (6% of money, at least 5,000), so it is no longer a free way to dodge her divorce. When you win the dowry fight, the log now says you kept it.
+- **Wife abroad:** the drift is now 40% a month, and she divorces at −20 (was −30).
+- **The weeks before trial:**
+  - Discrediting now costs −8% on failure, and his opinion −15 on success.
+  - Sparing a friend now gives his opinion +15 and dignitas +2.
+  - Asking patrons costs influence −4. Accepting the panel gives +2% and dignitas +1.
+  - `marked()` skips women and your own house.
+  - The friend only comes when you are the defendant.
+- **Hostage:** the guarded boy has his own farewell text, and the "sent against him" promise was removed.
+- **Aemulus:**
+  - He gains each January (months are 0-based), and only while he trails you.
+  - His glory really adds +10 to his dignitas.
+  - A non-senator rival no longer triumphs.
+  - Refusing his friendship ends the offers. Swearing it stops his jokes and blocks the smear.
+- **Captatio:**
+  - The legacy is a fixed 15–50k, no longer 25% of your money.
+  - The odds start at 15%.
+  - Losing costs dignitas −2.
+- **Jury:** no magistrates or governors, and none of your wife's father, your pact partners or your sworn friend.
+- **Vows:** an unpaid vow is added to the new one, not overwritten. The hint now says the sign is certain.
+- **Crossing the floor:** this now records your stance on the motion.
+- **Not fixed yet:** the edge hints still state the raw shift, before the trial curve.

@@ -148,6 +148,7 @@ const EV: Record<string, EventDef> = {
 function walk(s: GameState, p: Person, side: 'for' | 'against'): string {
   const m = s.senate.motion!;
   addOpinion(p, 10, 'You crossed the floor to stand with him');
+  m.playerStance = side;
   addStanding(s, p.faction, 2);
   m.support[p.faction] = clamp(m.support[p.faction] + (side === 'for' ? 0.02 : -0.02), 0.01, 0.99);
   const st = motionStance(m);

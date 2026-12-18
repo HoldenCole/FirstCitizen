@@ -10,7 +10,7 @@ import * as fx from './effects';
 
 /** Record a vow the god has answered: you owe `sum` within a year. */
 export function oweVow(s: GameState, sum: number, god: string, forId: string): void {
-  s.flags.vowDebt = sum;
+  s.flags.vowDebt = (s.flags.vowDebt ?? 0) + sum; // an earlier unpaid vow is added, not forgotten
   s.flags.vowDueAt = s.stats.monthsPlayed + 12;
   delete s.flags.vowDelays;
   s.sflags.vowGod = god;
@@ -49,7 +49,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Ask the priests for another year.', hint: (s) => `The sum rises by a quarter, to ${Math.round(debt(s) * 1.25).toLocaleString()}; pietas −2. They will grant this once`,
         blocked: (s) => (s.flags.vowDelays ? 'The priests will not wait a second time' : null),
         effect: (s) => { s.flags.vowDebt = Math.round(debt(s) * 1.25); s.flags.vowDueAt = s.stats.monthsPlayed + 12; s.flags.vowDelays = 1; return fx.join('The priest writes the new sum on his tablet without looking up', pietas(s, -2)); } },
-      { label: 'The fever would have broken anyway. Do not pay.', hint: () => 'Keep the silver; pietas −8; the god may send a sign to your house',
+      { label: 'The fever would have broken anyway. Do not pay.', hint: () => 'Keep the silver; pietas −8; within 2–8 months the god sends a sign to your house',
         effect: (s) => { s.flags.prodigyOwed = debt(s); s.flags.prodigyAt = s.stats.monthsPlayed + randInt(s, 2, 8); clear(s); return fx.join('You tell the priest your accounts are closed for the year', pietas(s, -8)); } },
     ],
   },

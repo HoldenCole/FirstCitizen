@@ -5,7 +5,7 @@ import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, pick } from './rng';
 import { addOpinion, addRelation, gentes, log, player, shortName } from './util';
-import { exileNpc } from './courts';
+import { exileNpc, npcImmune } from './courts';
 import { headOf } from './rivalState';
 import * as fx from './effects';
 
@@ -20,7 +20,13 @@ function verdict(s: GameState, c: Record<string, unknown>, lean: number): string
   if (chance(s, convictOdds(lean))) { exileNpc(s, d); log(s, `${shortName(d)} is condemned and goes into exile.`, 'politics'); return `The urn is emptied: ${shortName(d)} is condemned, and leaves Rome`; }
   return `The urn is emptied: ${shortName(d)} is acquitted`;
 }
-const heads = (s: GameState): Person[] => Object.values(s.families).filter((f) => !f.isPlayer).map((f) => headOf(s, f)).filter((p): p is Person => !!p && p.alive && p.senator && !p.exiled);
+/** Heads of houses who can be tried: not in office or governing (npcImmune), not your wife's father, your pact partner or your sworn friend. */
+const heads = (s: GameState): Person[] => {
+  const close = new Set([...(s.sflags.pact ?? '').split(','), s.flags.aemulusSworn === 1 ? s.sflags.aemulus ?? '' : '']);
+  const wife = player(s).spouseId ? s.people[player(s).spouseId!] : undefined;
+  return Object.values(s.families).filter((f) => !f.isPlayer).map((f) => headOf(s, f))
+    .filter((p): p is Person => !!p && p.alive && p.senator && !p.exiled && !npcImmune(s, p) && !close.has(p.id) && !(wife && p.childrenIds?.includes(wife.id)));
+};
 
 export function jurorMonthly(s: GameState): void {
   const pc = player(s);
