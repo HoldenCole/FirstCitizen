@@ -137,6 +137,7 @@ import './library';
 import './morningCrowd';
 import './dynast';
 import './following';
+import './munera';
 import './embassy';
 import './friendRace';
 import './civilwar';
