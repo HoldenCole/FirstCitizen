@@ -30,10 +30,10 @@ export function Meter({ label, value, max = 100, color, tip, invert, shown }: { 
 }
 
 /** A person struck as a Roman coin (ui/coinSvg.ts): it ages with them and turns silver and gold as they rise. */
-export function Portrait({ p, s, big }: { p: Person; s: GameState; big?: boolean }) {
+export function Portrait({ p, s, big, tiny }: { p: Person; s: GameState; big?: boolean; tiny?: boolean }) {
   const svg = coinSvg(coinSpec(s, p), big ? 132 : 56);
   return (
-    <div class={`portrait coin clickable ${big ? 'big' : ''} ${p.gender === 'f' ? 'f' : ''} ${p.alive ? '' : 'dead'}`} title={`${fullName(p)}, ${age(s, p)}: click for details`} onClick={(e) => { e.stopPropagation(); store.showPerson(p.id); }} dangerouslySetInnerHTML={{ __html: svg }} />
+    <div class={`portrait coin clickable ${big ? 'big' : tiny ? 'tiny' : ''} ${p.gender === 'f' ? 'f' : ''} ${p.alive ? '' : 'dead'}`} title={`${fullName(p)}, ${age(s, p)}: click for details`} onClick={(e) => { e.stopPropagation(); store.showPerson(p.id); }} dangerouslySetInnerHTML={{ __html: svg }} />
   );
 }
 

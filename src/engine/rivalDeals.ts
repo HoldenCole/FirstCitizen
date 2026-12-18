@@ -5,7 +5,7 @@ import type { GameState, Person, Rival } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance } from './rng';
 import { addOpinion, addRelation, age, gentes, playerFamilyMembers, shortName } from './util';
-import { headOf, rivals, PLANS } from './rivalState';
+import { grievanceText, headOf, rivals, PLANS } from './rivalState';
 import { isWard } from './childState';
 import { marry } from './family';
 import * as fx from './effects';
@@ -37,11 +37,12 @@ export function peaceMatch(s: GameState, famId: string): [Person, Person] | unde
 
 const rivalOf = (s: GameState, famId: string) => rivals(s).find((r) => r.famId === famId);
 /** What he remembers, as he would say it. */
-export function grievance(r: Rival): string | undefined {
+export function grievance(s: GameState, r: Rival): string | undefined {
   const m = r.memory.slice(-1)[0];
   if (!m) return undefined;
   const i = m.indexOf(': ');
-  return i > 0 ? `He has not forgotten ${m.slice(0, i)}, when ${m.slice(i + 2).replace(/\.$/, '')}.` : `He has not forgotten that ${m}.`;
+  // told of your father when it happened in his time (rivalState.ts grievanceText)
+  return i > 0 ? `He has not forgotten ${m.slice(0, i)}, when ${grievanceText(s, m)}.` : `He has not forgotten that ${grievanceText(s, m)}.`;
 }
 
 /** Monthly: a rival halfway through his plan may send terms, once per plan. */
@@ -72,7 +73,7 @@ const EV: Record<string, EventDef> = {
         : t === 'ambitious' ? 'He will drop the matter if you swing your clients behind his house at the next elections.'
           : t === 'vindictive' ? 'He will drop it if you rise in the Senate and say, before everyone, that you wronged him.'
             : 'He will drop it if your houses are joined: a daughter of yours for a man of his.';
-      return `A freedman of ${shortName(head)} comes to your door at dusk. His master is ${PLANS[r.plan].verb}, and is ${Math.round(r.progress)}% of the way there. ${grievance(r) ?? ''}\n\n${offer}\n\nThis man is ${TEMPER_NAME[t].toLowerCase()}.`;
+      return `A freedman of ${shortName(head)} comes to your door at dusk. His master is ${PLANS[r.plan].verb}, and is ${Math.round(r.progress)}% of the way there. ${grievance(s, r) ?? ''}\n\n${offer}\n\nThis man is ${TEMPER_NAME[t].toLowerCase()}.`;
     },
     options: [
       { label: 'Accept his terms.', labelFn: (s, c) => {

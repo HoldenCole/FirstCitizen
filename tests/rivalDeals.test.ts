@@ -23,7 +23,7 @@ const until = (s: GameState) => { for (let i = 0; i < 400 && !s.pending.length; 
 it('a rival halfway through a plan sends terms that fit his temperament, and remembers', () => {
   const { s, fam } = feud('greedy');
   expect(temperOf(headOf(s, s.families[fam])!)).toBe('venal');
-  expect(grievance(s.rivals![0])).toMatch(/63 BC/);
+  expect(grievance(s, s.rivals![0])).toMatch(/63 BC/);
   const ev = until(s);
   expect(ev?.eventId).toBe('rival_terms');
   const money = s.player.money;

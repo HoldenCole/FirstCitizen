@@ -4,6 +4,7 @@ import type { Family, GameState, Person, RivalPlan, Rival } from './types';
 import { absMonth } from './courts';
 import { age, byFamily } from './util';
 import { chance, pick } from './rng';
+import { fathersTime } from './childState';
 
 export interface PlanDef { name: string; verb: string; months: number; done: string }
 
@@ -30,6 +31,16 @@ export function remember(s: GameState, famId: string, what: string, tag: 'electi
   const entry = `${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${what}`;
   if (r) { r.memory = [...r.memory, entry].slice(-5); r.tags = [...r.tags, tag].slice(-5); }
   else (s.sflags[`grudge_${famId}`] = `${s.sflags[`grudge_${famId}`] ? s.sflags[`grudge_${famId}`] + '|' : ''}${tag}:${entry}`.split('|').slice(-4).join('|'));
+}
+
+/** A remembered grievance as it reads now, without its year: "you prosecuted X" is told of your father ("your father
+ *  prosecuted X") when it happened in his time at the head of the house (childState.ts fathersTime). */
+export function grievanceText(s: GameState, m: string): string {
+  const i = m.indexOf(': ');
+  const what = (i > 0 ? m.slice(i + 2) : m).replace(/\.$/, '');
+  const y = /^(?:(\d+) BC|AD (\d+))$/.exec(i > 0 ? m.slice(0, i) : '');
+  if (!y || !/^you\b/i.test(what) || !fathersTime(s, y[1] ? -Number(y[1]) : Number(y[2]))) return what;
+  return `your father${what.replace(/^you\b/i, '').replace(/\byou were\b/g, 'he was').replace(/\bthe man you\b/g, 'the man he').replace(/\byour\b/g, 'his').replace(/\byou\b/g, 'him')}`;
 }
 
 /** Senate support lost to rival blocs organised against the player. */

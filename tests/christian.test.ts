@@ -5,7 +5,9 @@ import { createNewGame } from '../src/engine/newgame';
 import { resolveEvent } from '../src/engine/events';
 import { botMonth } from '../src/sim/bots';
 import { isChristian } from '../src/engine/religionState';
-import { churchRank } from '../src/engine/christianEmpire';
+import { christianMonthly, churchRank } from '../src/engine/christianEmpire';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 /** a Christian player: keeps the faith, serves the Church, takes orders */
 const CHOICE: Record<string, number> = { intro_faith: 1, decian_libellus: 2, great_sacrifice: 2, traditor: 1, ordination: 0, bishop_election: 0, nicaea: 0, edict_milan: 2, christian_denounced: 1 };
@@ -32,6 +34,21 @@ function christianMonth(s: ReturnType<typeof createNewGame>): void {
 }
 
 describe('the Christian centuries', () => {
+  it('the edict of Milan waits for the spring of 313, and a death in prison reads cleanly', () => {
+    const c = createNewGame({ praenomen: 'Gaius', nomen: 'Vibius', background: 'nobilis', seed: 3, scenario: 'constantine' });
+    c.pending = [];
+    c.flags.hb_abdication = 1; c.flags.hb_maxentius = 1; c.flags.hb_constantineMarch = 1;
+    c.era = 'principate'; c.princepsId = c.sflags.pretender; // Constantine has won Rome at the Milvian Bridge
+    c.year = 312; c.month = 11;
+    christianMonthly(c);
+    expect(c.flags.edictMilan).toBeUndefined();
+    c.year = 313; c.month = 1;
+    christianMonthly(c);
+    expect(c.flags.edictMilan).toBe(1);
+    // a player's death is told as "dies <cause>" and "is dead at 50, <cause>": no cause starts with a space
+    const dir = join(__dirname, '../src/engine');
+    for (const f of readdirSync(dir).filter((x) => x.endsWith('.ts'))) expect(readFileSync(join(dir, f), 'utf8'), f).not.toMatch(/playerDies\(s, ['`"] /);
+  });
   it('the late-Empire openings start in their history', () => {
     const d = createNewGame({ praenomen: 'Gaius', nomen: 'Vibius', background: 'nobilis', seed: 3, scenario: 'decius' });
     expect(d.flags.persecution).toBe(1);

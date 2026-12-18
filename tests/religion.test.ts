@@ -7,9 +7,23 @@ import { player } from '../src/engine/util';
 import { performAction } from '../src/engine/actions';
 import { makeLawMotion } from '../src/engine/senate';
 import { christianShare, collegeOf, rel } from '../src/engine/religionState';
-import { resolveEvent } from '../src/engine/events';
+import { EVENTS, resolveEvent } from '../src/engine/events';
+import { religionMonthly } from '../src/engine/religion';
+import { isWard } from '../src/engine/childState';
 
 describe('the gods of Rome', () => {
+  it('a boy heir makes no vows for the emperor; a grown man of means does', () => {
+    for (const [startAge, vows] of [[8, false], [30, true]] as const) {
+      const s = createNewGame({ praenomen: 'Marcus', nomen: 'Tullius', background: 'nobilis', seed: 5, scenario: 'trajan', startAge });
+      s.pending = []; s.player.money = 500_000; s.month = 11;
+      while ((s.year + 1) % 3 !== 0) s.year++;
+      expect(isWard(s)).toBe(!vows);
+      religionMonthly(s);
+      expect(s.pending.some((e) => e.eventId === 'imperial_vows')).toBe(vows);
+      expect(EVENTS.imperial_vows.valid!(s, {})).toBe(vows);
+    }
+  });
+
   it('runs through decades with prodigies, priesthoods and festivals', () => {
     let prodigies = 0, priests = 0, minPax = 100, maxPax = 0;
     const seen = new Set<string>();

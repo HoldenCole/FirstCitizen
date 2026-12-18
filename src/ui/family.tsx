@@ -237,7 +237,7 @@ export function People({ s }: { s: GameState }) {
           <tbody>
             {fams.map((f) => (
               <tr key={f.id} class={sel === f.id ? 'me' : ''}>
-                <td><b>{f.nomen}</b> {f.cognomen ?? ''} {f.patrician && <span class="tag purple">patrician</span>} {f.alliance && <span class="tag gold">allied</span>}</td>
+                <td><span class="house-cell">{(() => { const h = s.people[f.headId ?? '']; return h?.alive ? <Portrait p={h} s={s} tiny /> : null; })()}<span><b>{f.nomen}</b> {f.cognomen ?? ''} {f.patrician && <span class="tag purple">patrician</span>} {f.alliance && <span class="tag gold">allied</span>}</span></span></td>
                 <td class="small">{factionName(s, f.faction)}</td>
                 <td>{Math.round(f.prestige)}</td>
                 <td>{fmtMoney(f.wealth)}</td>

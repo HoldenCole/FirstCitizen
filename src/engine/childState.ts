@@ -5,7 +5,7 @@
 import { bonded, bonds } from './bonds';
 import type { GameState, Person } from './types';
 import { chance, randInt } from './rng';
-import { addOpinion, age, fmtMoney, log, player, shortName } from './util';
+import { addOpinion, age, fmtMoney, fullName, log, player, shortName } from './util';
 
 /** The age at which a boy takes the toga of manhood and the wardship ends. */
 export const TOGA_AGE = 16;
@@ -13,6 +13,13 @@ export const TOGA_AGE = 16;
 export const isWard = (s: GameState): boolean => s.sflags.ward === s.playerId;
 export const guardianOf = (s: GameState): Person | undefined => (s.sflags.guardian ? s.people[s.sflags.guardian] : undefined);
 export const friendsOf = (s: GameState): Person[] => (s.player.friends ?? []).map((id) => s.people[id]).filter((p): p is Person => !!p?.alive);
+/** Whether `year` fell in your late father's time at the head of the house, so that what "you" did then, he did: the
+ *  house chronicle records the death of each head (family.ts playerDies). A first head, or an heir whose father never
+ *  held the house, did it himself. */
+export function fathersTime(s: GameState, year: number): boolean {
+  const f = s.people[player(s).fatherId ?? ''];
+  return !!f && !f.alive && f.deathYear !== undefined && year <= f.deathYear && s.player.houseHistory.some((h) => h.includes(`: death of ${fullName(f)},`));
+}
 
 /** What a ward may do: lessons, play, the Forum from the steps, the household shrine, rest. */
 export const CHILD_ACTIONS = new Set(['rest', 'enrol_course', 'attend_course', 'child_nurse', 'child_atrium', 'child_salutatio', 'child_play', 'child_forum', 'child_campus', 'child_mischief', 'child_shrine', 'child_accounts', 'child_mother', 'child_library', 'child_foster']);

@@ -15,7 +15,7 @@ import { absMonth } from './courts';
 import { playerDies } from './family';
 import { PROVINCES } from '../data/world';
 import { CULTS, COLLEGES, christianShare, collegeOf, collegeTitle, isChristian, sibylKeepers, rel, type College } from './religionState';
-import { GROWTH, christianStatus } from './faithState';
+import { GROWTH, christianStatus, readmit, readmitHint } from './faithState';
 import * as fx from './effects';
 
 const pending = (s: GameState, id: string) => s.pending.some((e) => e.eventId === id);
@@ -111,7 +111,7 @@ export function religionMonthly(s: GameState): void {
       if (dead && !dead.alive && dead.id !== s.playerId && pc.senator && !pending(s, 'deification')) s.pending.push({ eventId: 'deification', ctx: { pid: dead.id } });
     }
     r.lastPrinceps = s.princepsId;
-    if (s.month === 11 && s.princepsId !== s.playerId && rankOf(s, pc) >= 1 && (s.year + 1) % 3 === 0 && !s.player.soldier && christianStatus(s) < 3) s.pending.push({ eventId: 'imperial_vows', ctx: {} }); // a Christian emperor's vows are prayers in church, not sacrifice // December's hook: shown on the 3rd of January
+    if (s.month === 11 && s.princepsId !== s.playerId && rankOf(s, pc) >= 1 && (s.year + 1) % 3 === 0 && !s.player.soldier && !isWard(s) && christianStatus(s) < 3) s.pending.push({ eventId: 'imperial_vows', ctx: {} }); // a Christian emperor's vows are prayers in church, not sacrifice; a boy makes none // December's hook: shown on the 3rd of January
   } else r.lastPrinceps = undefined;
 
   // Christians in the Empire
@@ -226,6 +226,7 @@ const EV: Record<string, EventDef> = {
   },
   imperial_vows: {
     id: 'imperial_vows', image: '🏺', title: () => 'Vows for the Emperor\'s Safety',
+    valid: (s) => !isWard(s),
     text: (s) => `The third of January: across the Empire, magistrates, priests and soldiers renew their vows to the gods for the safety of ${s.princepsId ? shortName(s.people[s.princepsId]) : 'the Princeps'}, and pour incense before his image. Who attends, and who is generous, is noted.${isChristian(s) ? '\n\nYou are a Christian. You cannot burn incense to his genius.' : ''}`,
     options: [
       { label: 'Sacrifice generously and be seen to do it.', hint: () => '−1,000 denarii; his opinion +5; pietas +3', blocked: (s) => (isChristian(s) ? 'Your faith forbids it.' : null), effect: (s) => { const pr = s.princepsId ? s.people[s.princepsId] : undefined; if (pr) addOpinion(pr, 5); return fx.join(fx.money(s, -1000), pietas(s, 3), 'The Princeps\' opinion +5'); } },
@@ -403,7 +404,7 @@ ACTIONS.push(
     id: 'join_cult', name: 'Seek Initiation', category: 'religion',
     desc: 'The public gods keep Rome safe; the mysteries promise something for you. Each cult brings comfort and friends, and risks of its own.',
     visible: (s) => !s.player.soldier && availableCults(s).length > 0,
-    arg: { kind: 'route', label: 'Which mysteries?', options: (s) => availableCults(s).map((c) => ({ value: c.id, label: c.name, detail: `${c.desc} Risk: ${c.risk}`, disabled: c.id === 'christ' && !s.flags.heardGospel && rel(s).christians < 2 ? 'You know no Christians who would trust you yet.' : undefined })) },
+    arg: { kind: 'route', label: 'Which mysteries?', options: (s) => availableCults(s).map((c) => ({ value: c.id, label: c.name, detail: c.id === 'christ' && s.flags.lapsed ? `${readmitHint(s)}.` : `${c.desc} Risk: ${c.risk}`, disabled: c.id === 'christ' && !s.flags.heardGospel && rel(s).christians < 2 ? 'You know no Christians who would trust you yet.' : undefined })) },
     run: (s, arg) => {
       const c = CULTS[arg ?? ''];
       if (!c) return 'Nothing happens.';
@@ -414,6 +415,8 @@ ACTIONS.push(
         // not yet baptised: first the catechumenate, then the font at Easter
         r.cults = r.cults.filter((x) => x !== 'christ');
         s.player.houseHistory.pop();
+        // baptised once and lapsed: not a catechumen again, but readmitted after penance
+        if (s.flags.lapsed) { readmit(s); return fx.join('Through Lent you stand at the church door in sackcloth among the penitents, and at Easter the bishop gives you back communion', fx.stress(s, 10), fx.dignitas(s, -5)); }
         s.flags.heardGospel = 1; s.flags.catechumen = 1; s.flags.instruction = 0;
         return fx.join('A priest signs your forehead with the cross and enrols you among the catechumens', 'Attend instruction (Actions → The Gods); you can be baptised at the Easter vigil after four lessons');
       }

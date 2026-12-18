@@ -18,7 +18,7 @@ import { PROVINCES } from '../data/world';
 import { isChristian, rel } from './religionState';
 import { pietas, pax } from './religion';
 import { churchRank } from './christianEmpire';
-import { PATRONS, STATUS_NAMES, christianStatus, patron, patronsFor, regionalShare, setStatus, shareText, type ChristianStatus } from './faithState';
+import { PATRONS, STATUS_NAMES, christianStatus, patron, patronsFor, readmit, readmitHint, regionalShare, setStatus, shareText, type ChristianStatus } from './faithState';
 import * as fx from './effects';
 
 const pending = (s: GameState, id: string) => s.pending.some((e) => e.eventId === id);
@@ -193,7 +193,13 @@ const FAITH_EVENTS: Record<string, EventDef> = {
     }[String(c.kind)] ?? 'You meet a Christian.'),
     options: [
       { label: 'Thank them, and think no more of it.', hint: () => 'Nothing', effect: () => 'Life goes on.' },
-      { label: 'Ask to learn what they believe.', hint: (s) => `You become a catechumen: instruction (Actions → The Gods), then baptism at Easter${christianStatus(s) <= 1 ? '. It is illegal and must be secret' : ''}`, effect: (s) => { s.flags.heardGospel = 1; s.flags.catechumen = 1; s.flags.instruction = 0; return fx.join('A priest signs your forehead with the cross and enrols you among the catechumens, the hearers who are taught before baptism', favour(s, 10)); } },
+      // a man baptised once who lapsed is not made a catechumen again: baptism is given once, and the lapsed come back by penance
+      { label: 'Ask to learn what they believe.', labelFn: (s) => (s.flags.lapsed ? 'Ask the bishop to take you back.' : 'Ask to learn what they believe.'),
+        hint: (s) => (s.flags.lapsed ? readmitHint(s) : `You become a catechumen: instruction (Actions → The Gods), then baptism at Easter; the Christians' regard +10${christianStatus(s) <= 1 ? '. It is illegal and must be secret' : ''}`),
+        effect: (s) => {
+          if (s.flags.lapsed) { readmit(s); return fx.join('Through Lent you stand at the church door in sackcloth among the penitents; on the Thursday before Easter the bishop lays his hands on you and gives you back communion', fx.stress(s, 10), fx.dignitas(s, -5)); }
+          s.flags.heardGospel = 1; s.flags.catechumen = 1; s.flags.instruction = 0; return fx.join('A priest signs your forehead with the cross and enrols you among the catechumens, the hearers who are taught before baptism', favour(s, 10));
+        } },
       { label: 'Report them to the magistrates.', hint: () => 'The Christians\' regard −20; pietas +2', blocked: (s) => (christianStatus(s) >= 2 ? 'There is no law against them now.' : null), effect: (s) => fx.join('The magistrate thanks you, without enthusiasm', favour(s, -20), pietas(s, 2)) },
     ],
   },

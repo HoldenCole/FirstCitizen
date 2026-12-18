@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import '../src/engine/game';
 import { endMonth, performAction } from '../src/engine/game';
 import { createNewGame } from '../src/engine/newgame';
-import { resolveEvent } from '../src/engine/events';
+import { EVENTS, cleanPending, resolveEvent } from '../src/engine/events';
+import { player } from '../src/engine/util';
 import { isChristian, rel, battleReligion } from '../src/engine/religionState';
 import { birthChristianChance, christianStatus, policyStability } from '../src/engine/faithState';
 import { faithMonthly } from '../src/engine/faith';
@@ -75,6 +76,40 @@ describe('faith and the state', () => {
     while (s.pending[0]?.eventId !== 'easter_baptism') s.pending.shift();
     resolveEvent(s, 0);
     expect(isChristian(s)).toBe(true);
+  });
+
+  it('a Christian who lapsed comes back by penance, not as a catechumen to be baptised again', () => {
+    const lapsed = () => { const s = game('constantine', { faith: 'christian' }); clear(s); s.pending = []; rel(s).cults = rel(s).cults.filter((c) => c !== 'christ'); s.flags.lapsed = 1; s.flags.churchMerit = 30; return s; };
+    // a Christian he meets
+    const s = lapsed();
+    s.pending = [{ eventId: 'meet_christian', ctx: { kind: 'neighbour' } }, { eventId: 'lapsed_return', ctx: {} }];
+    const o = EVENTS.meet_christian.options[1];
+    expect(o.labelFn!(s, {})).toMatch(/take you back/);
+    expect(o.hint!(s, {})).toMatch(/penance/);
+    expect(o.hint!(s, {})).not.toMatch(/catechumen/);
+    const dig = player(s).dignitas;
+    expect(resolveEvent(s, 1)).toMatch(/communion/);
+    expect(isChristian(s)).toBe(true);
+    expect(s.flags.lapsed).toBeUndefined();
+    expect(s.flags.catechumen).toBeUndefined();
+    expect(s.flags.churchMerit).toBe(0);
+    expect(player(s).dignitas).toBe(Math.max(0, dig - 5));
+    // the bishops' general call to the lapsed, waiting behind it, no longer applies to him (no second penance)
+    cleanPending(s);
+    expect(s.pending.some((e) => e.eventId === 'lapsed_return')).toBe(false);
+    // or he seeks out the Church himself, and as at baptism gives up the pagan god he took as patron
+    const t = lapsed();
+    rel(t).patron = 'mars';
+    expect(performAction(t, 'join_cult', 'christ')).toMatch(/communion/);
+    expect(isChristian(t)).toBe(true);
+    expect(t.flags.catechumen).toBeUndefined();
+    expect(rel(t).patron).toBeUndefined();
+    // and at Milan he is offered penance, not the catechumenate
+    expect(EVENTS.edict_milan.options[1].labelFn!(lapsed(), {})).toMatch(/after penance/);
+    // a pagan who never was baptised is still taught first
+    const p = game('constantine', { faith: 'pagan' });
+    clear(p);
+    expect(EVENTS.meet_christian.options[1].hint!(p, {})).toMatch(/catechumen/);
   });
 
   it('patrons have real effects', () => {

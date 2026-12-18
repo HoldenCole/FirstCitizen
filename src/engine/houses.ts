@@ -5,7 +5,7 @@ import { EVENTS, type EventDef } from './events';
 import { ACTIONS, notInRome } from './actions';
 import { chance, clamp, pick, rand } from './rng';
 import { addOpinion, addRelation, age, hasHeld, log, player, shortName, stat, STAT_NAMES, gentes } from './util';
-import { byFamily, FEUD_CAP, signed } from './util';
+import { byFamily, FEUD_CAP, fmtMoney, signed } from './util';
 import { OFFICES, officeship } from '../data/offices';
 import * as fx from './effects';
 import { isWard } from './childState';
@@ -202,7 +202,7 @@ const HOUSE_EVENTS: Record<string, EventDef> = {
     id: 'feud_clients', image: '🏛', valid: alive, title: (s, c) => `The ${famName(s, c)} Poach Your Clients`,
     text: (s, c) => `Some of your clients have been seen in the atrium of the ${famName(s, c)} at the morning salutatio. Better gifts, they say. Better prospects.`,
     options: [
-      { label: 'Match their gifts.', hint: (s) => `Costs ${Math.round(s.player.clients * 8)} denarii`, blocked: (s) => (s.player.money < s.player.clients * 8 ? 'Not enough money' : null), effect: (s) => fx.money(s, -Math.round(s.player.clients * 8)) },
+      { label: 'Match their gifts.', hint: (s) => `Costs ${fmtMoney(s.player.clients * 8)} denarii`, blocked: (s) => (s.player.money < s.player.clients * 8 ? 'Not enough money' : null), effect: (s) => fx.money(s, -Math.round(s.player.clients * 8)) },
       { label: 'Let the faithless go.', hint: (s) => `Clients −${Math.round(s.player.clients * 0.12)}`, effect: (s) => fx.clients(s, -Math.round(s.player.clients * 0.12)) },
     ],
   },

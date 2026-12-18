@@ -7,6 +7,7 @@ import { eligiblePosts } from '../src/engine/imperial';
 import { inaugurate } from '../src/engine/elections';
 import { factionName, eraFactionWords } from '../src/engine/factionNames';
 import { join } from '../src/engine/effects';
+import { acquaintanceLines } from '../src/engine/acquaintances';
 import { age, ownTriumphs, yearLabel } from '../src/engine/util';
 import type { GameState } from '../src/engine/types';
 
@@ -84,4 +85,14 @@ it('after a bracket a capital starts a new sentence', () => {
   expect(join('Drill (no improvement this time)', "Officers' regard +2")).toBe("Drill (no improvement this time). Officers' regard +2");
   expect(join('You win (your chance +5%)', 'the jury murmurs')).toBe('You win (your chance +5%), the jury murmurs');
   expect(join('You win', '(your chance +5%)')).toBe('You win (your chance +5%)');
+});
+
+it('the men a father met are spoken of as his father\'s, and Church marks die with him', () => {
+  const s = withHeir();
+  s.player.acquaintances = [{ id: 'a1', name: 'Lucius Sextius', kind: 'client', met: s.year - 3, how: 'whose case you won', owed: 5, due: 0, by: s.playerId }];
+  s.flags.churchRank = 4; s.flags.confessor = 1;
+  playerDies(s, 'of a fever');
+  expect(acquaintanceLines(s)[0]).toMatch(/^Lucius Sextius, whose case your (father|brother|uncle|grandfather|kinsman|son|nephew|cousin|house) won/);
+  expect(s.flags.churchRank).toBeUndefined();
+  expect(s.flags.confessor).toBeUndefined();
 });
