@@ -13,6 +13,7 @@ import { monthsFor } from '../data/world';
 import { debtorSenators, kinSenators, player, shortName, yearLabel, rankOf, stat, opinionTip } from '../engine/util';
 import { OFFICES } from '../data/offices';
 import { Magistrates, SenateSeats } from './curia';
+import { followers } from '../engine/followingState';
 
 function stanceWord(v: number): string {
   return v > 0.6 ? 'strongly for' : v > 0.2 ? 'for' : v > -0.2 ? 'divided' : v > -0.6 ? 'against' : 'strongly against';
@@ -261,6 +262,7 @@ function MotionSupport({ s }: { s: GameState }) {
           ))}
           {playerLeads(s) && <tr><td>Your bloc</td><td class="small">{factionName(s, playerLeads(s)!)} (you lead)</td><td class="small">{m.playerStance || m.proposerId === s.playerId ? `~${whipVotes(s)} follow your lead (counted above)` : `~${whipVotes(s)} will follow your vote`}</td></tr>}
           {kinSenators(s).length > 0 && <tr><td>Your kinsmen</td><td class="small">{kinSenators(s).length} senators by marriage</td><td class="small">{m.playerStance || m.proposerId === s.playerId ? 'vote with you (counted above)' : 'will vote as you vote'}</td></tr>}
+          {followers(s).some((p) => p.senator) && <tr><td>Your following</td><td class="small">{followers(s).filter((p) => p.senator).length} senators</td><td class="small">{m.playerStance || m.proposerId === s.playerId ? 'cross the floor with you (counted above)' : 'will vote as you vote'}</td></tr>}
           {debtorSenators(s) > 0 && <tr><td>Your debtors</td><td class="small">{debtorSenators(s)} senators</td><td class="small">{m.playerStance || m.proposerId === s.playerId ? `vote ${m.playerStance ?? 'for'} with you (counted above)` : 'will vote as you vote'}</td></tr>}
           {boundSenators(s).length > 0 && <tr><td>Bound to you</td><td class="small" title={boundSenators(s).map(shortName).join(', ')}>{boundSenators(s).length} sworn friends and men who owe you</td><td class="small">{m.playerStance || m.proposerId === s.playerId ? `vote ${m.playerStance ?? 'for'} with you (counted above)` : 'will vote as you vote'}</td></tr>}
           {m.lawId && <tr><td>The People</td><td class="small">{stanceWord(motionPlebs(m))}</td><td class="small">must also approve in the assembly</td></tr>}
