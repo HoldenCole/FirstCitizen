@@ -98,6 +98,7 @@ import './fideicommissum';
 import './devotio';
 import './monument';
 import './firstEulogy';
+import './tabulaeNovae';
 import './imagines';
 import './embassy';
 import './friendRace';
