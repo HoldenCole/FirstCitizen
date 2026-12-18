@@ -3267,3 +3267,9 @@ At the games the theatre applauds you and hisses a rival. In 67–60 BC the knig
 - **Quiet the house:** an oratory check. If it passes, dignitas +4 and his opinion +10; if not, popularity −2.
 - **Let them hiss:** popularity +3; his dignitas −5 and opinion −15.
 - **Watch the play.**
+
+## Round 205: The ovation (War)
+When the Senate rejects your triumph, it can vote the lesser honour instead: you ride in on horseback, crowned with myrtle.
+- **Accept it:** dignitas +20, popularity +6.
+- **Pay for laurel, as Crassus did:** −10,000. 50% you get it (dignitas +26); otherwise you ride in myrtle anyway (dignitas +14).
+- **Refuse it:** dignitas −2, the Optimates +2.

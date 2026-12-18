@@ -738,6 +738,8 @@ export function resolveMotion(s: GameState, playerVote: 'for' | 'against' | 'abs
     if (playerProposed) {
       pc.dignitas = Math.max(0, pc.dignitas - 3);
     }
+    // a refused triumph may still be an ovation, the lesser procession (engine/ovation.ts)
+    if (m.decreeId === 'triumph' && String(m.params?.general ?? '') === s.playerId) s.pending.push({ eventId: 'ovation', ctx: {} });
   }
   return passed;
 }

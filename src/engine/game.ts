@@ -91,6 +91,7 @@ import './deditio';
 import './caristia';
 import './legatio';
 import './theatreVerdict';
+import './ovation';
 import './imagines';
 import './embassy';
 import './friendRace';
