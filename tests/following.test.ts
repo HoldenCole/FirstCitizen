@@ -57,3 +57,11 @@ it('a follower rides out as your legate', async () => {
   giveCommand(s, 'consul', Object.keys(PROVINCES)[0]);
   expect(s.player.command!.staff).toContain(y.id);
 });
+
+it("a friend's son is first in line to join your following", async () => {
+  const { friendSon } = await import('../src/engine/following');
+  const s = createNewGame({ praenomen: 'Gaius', nomen: 'Plinius', background: 'nobilis', seed: 338, scenario: 'social' });
+  const [dad, son] = Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && p.familyId !== s.playerFamilyId);
+  son.fatherId = dad.id; s.player.friends = [dad.id];
+  expect(friendSon(s, son)?.id).toBe(dad.id);
+});
