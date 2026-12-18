@@ -60,6 +60,7 @@ import './poet';
 import './promises';
 import './usura';
 import './streetWar';
+import './youngHeir';
 import './embassy';
 import './friendRace';
 import './civilwar';
