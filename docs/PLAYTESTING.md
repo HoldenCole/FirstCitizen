@@ -1761,3 +1761,23 @@ Consultant review 2 read Rounds 49–58 and found fourteen concrete defects. All
 Following the consultant's presentation advice, an event card no longer opens with a lone emoji when it is about people. A framed band (double gold rules, a wash of Pompeian red into ochre) shows up to three portraits of the people in the scene, with names and ages. They are read from the event's context: named persons, the heads of named houses, and a courtier by role. The emoji shrinks to a corner mark. Events about nobody keep the old glyph.
 
 The dinner scene now shows the guest of honour and the enemy facing each other (docs/cast-strip.png). The same works for the suitors, the courtier, the rival's terms, the pupil and the arbiter's two houses.
+
+## Round 62: Pontifex Maximus and the calendar
+
+The consultant's religion round (engine/pontifex.ts). Until now the player could never become Pontifex Maximus: the vacancy filler skipped him.
+
+**The race.** When the chief priesthood falls vacant in the Republic, a senator with 80+ dignitas gets the race. Two named consulars have declared, and his chance comes from dignitas against theirs, popularity, pietas and being a pontiff. He can:
+- stake everything, as Caesar did in 63 (−60k, even into debt; chance +25%; losing costs dignitas −15)
+- stand on his name
+- stand aside
+
+The winner holds it for life, alongside any other office, and gains the pax bonus and the pontifical rulings.
+
+**The calendar.** Each February the Pontifex Maximus can:
+- keep the calendar honestly (pax +3)
+- lengthen the year for a magistrate of another house (his house +12)
+- cut a magistrate's year short (his house −12, Optimates +3)
+
+Each political use drifts the calendar a month (pax −2). At 3 months of drift comes the calendar reform: Sosigenes, the 445-day year, dignitas +40, prestige +10, pax +10.
+
+**Checks:** tests/pontifex.test.ts.
