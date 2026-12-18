@@ -14,6 +14,7 @@ import { interest } from '../engine/alimenta';
 import { PROVINCES } from '../data/world';
 import { store, type Tab } from './store';
 import { Who } from './character';
+import { tribus, tribusPart } from '../engine/tribus';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 
@@ -39,6 +40,7 @@ export function Threads({ s }: { s: GameState }) {
   if (cal.length) items.push({ text: `Ahead: ${cal.map((c) => `${c.text} (${whenText(c.months)})`).join(' · ')}.`, tip: 'The fixed dates of the next six months: market days, festivals, elections, trials and money falling due.' });
   if (s.sflags.hospes) items.push({ text: `Guest-friend of ${s.sflags.hospes} of ${s.sflags.hospesAt} (${s.flags.hospesBond ?? 1}/5): his house is yours, and yours his.`, tip: 'Hospitium passes to your heirs. His son may come to stay; in bad years he may ask for shelter, and if you are exiled his door is open.' });
   if (s.sflags.tutelaOf && s.people[s.sflags.tutelaOf]?.alive) items.push({ text: `Guardian of ${shortName(s.people[s.sflags.tutelaOf])}'s estate (${(s.flags.tutelaEstate ?? 0).toLocaleString()} denarii) until he comes of age at 16.`, cls: (s.flags.tutelaSkim ?? 0) > 0 ? 'bad' : undefined, pid: s.sflags.tutelaOf });
+  if (s.flags.tribeFavor !== undefined) { const tp = tribusPart(s); items.push({ text: `Your tribe, the ${tribus(s)}: goodwill ${s.flags.tribeFavor}/10${tp ? ` (${tp[1] > 0 ? "+" : ""}${tp[1]} votes)` : ""}.`, cls: s.flags.tribeFavor <= 1 ? "bad" : undefined, tip: "Help your tribesmen with dowries, loans and suits. While the tribes still elect (to AD 14), goodwill of 4 or more brings votes in every election; 1 or less costs them." }); }
   if (s.flags.alimentaCap) items.push({ text: `Your land is pledged to the alimenta: ${interest(s.flags.alimentaCap).toLocaleString()} denarii every January to feed your town's children, for you and your heirs.` });
   if (s.sflags.namedTutor && s.people[s.sflags.namedTutor]?.alive) items.push({ text: `Your will names ${shortName(s.people[s.sflags.namedTutor])} guardian of your heir, should you die before the boy comes of age.` });
   if (s.sflags.patronOf && PROVINCES[s.sflags.patronOf]) items.push({ text: `Patron of ${PROVINCES[s.sflags.patronOf].name}: its tablet hangs in your atrium, and its petitions come to you.`, cls: 'good' });
