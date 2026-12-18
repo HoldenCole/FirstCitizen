@@ -132,6 +132,7 @@ import { wallsMonthly } from './walls';
 import { rivalLettersMonthly } from './rivalLetters';
 import { feriaeMonthly } from './feriae';
 import { octoberHorseMonthly } from './octoberHorse';
+import { consulship } from './fasti';
 import { imaginesMonthly } from './imagines';
 import { fortuneYearly, loanInterest, loansMonthly, styleName } from './fortune';
 import { schoolingCost } from './education';
@@ -583,7 +584,7 @@ function newYear(s: GameState): void {
       if (chosen.id === s.playerId && !s.player.achievements.includes('princeps_senatus')) s.player.achievements.push('princeps_senatus');
     }
   }
-  log(s, `A new year begins: ${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}. Consuls: ${(s.magistrates.consul ?? []).map((id) => shortName(s.people[id])).join(' and ') || 'none'}.`, 'politics');
+  log(s, `A new year begins: ${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}${consulship(s) ? `, ${consulship(s)}` : ', with no consuls'}.`, s.magistrates.consul?.includes(s.playerId) ? 'good' : 'politics');
   void fullName;
   void pick;
 }
