@@ -1,0 +1,21 @@
+import { it, expect } from 'vitest';
+import '../src/engine/game';
+import { createNewGame } from '../src/engine/newgame';
+import { resolveEvent } from '../src/engine/events';
+import { hostageMonthly, RAISE_COST } from '../src/engine/hostage';
+
+it('a war brings a chief’s son; raised as a son, he comes back years later as friend or foe', () => {
+  const s = createNewGame({ praenomen: 'Gaius', nomen: 'Julius', background: 'patrician', seed: 18, scenario: 'social' });
+  s.pending = []; s.player.money = 50_000;
+  s.player.command = { province: 'macedonia', legions: 2, loyalty: 60, untilYear: s.year + 3, war: 'thracian', extorted: 0 };
+  for (let i = 0; i < 2000 && !s.pending.length; i++) hostageMonthly(s);
+  expect(s.pending[0]?.eventId).toBe('war_hostage');
+  resolveEvent(s, 0);
+  expect(s.player.money).toBe(50_000 - RAISE_COST);
+  expect(s.sflags.hostageWay).toBe('son');
+  s.player.command = undefined;
+  s.year += 13;
+  hostageMonthly(s);
+  expect(['hostage_friend', 'hostage_turns']).toContain(s.pending[0]?.eventId);
+  expect(s.sflags.hostage).toBeUndefined();
+});
