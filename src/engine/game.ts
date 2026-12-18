@@ -42,6 +42,7 @@ import './captatio';
 import './officia';
 import './amicusCaesaris';
 import './games';
+import './secretary';
 import './embassy';
 import './friendRace';
 import './civilwar';
