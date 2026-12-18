@@ -4,7 +4,7 @@
 // callers from the systems you have built, and the ones you leave waiting lose a little in their own ledger.
 import type { GameState, Servant } from './types';
 import { EVENTS, type EventDef } from './events';
-import { chance } from './rng';
+import { chance, pick } from './rng';
 import * as fx from './effects';
 import { addOpinion, age, player, shortName } from './util';
 import { TOGA_AGE } from './childState';
@@ -58,7 +58,9 @@ export function morningCrowdMonthly(s: GameState): void {
   const k = callers(s);
   if (k.length < 3 || !chance(s, 0.04)) return;
   s.flags.crowdAt = s.stats.monthsPlayed;
-  s.pending.push({ eventId: 'morning_crowd', ctx: { keys: k.slice(-3).join(',') } });
+  const pool = [...k]; const three: Key[] = [];
+  while (three.length < 3) { const x = pick(s, pool); three.push(x); pool.splice(pool.indexOf(x), 1); }
+  s.pending.push({ eventId: 'morning_crowd', ctx: { keys: three.join(',') } });
 }
 
 const keysOf = (c: Record<string, unknown>) => String(c.keys).split(',') as Key[];

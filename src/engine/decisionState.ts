@@ -51,12 +51,13 @@ export function applyWill(s: GameState, deceasedId: string, estateBefore: number
     const legacy = Math.round(Math.max(0, estateBefore) * 0.05);
     s.player.money -= legacy;
     s.flags.tribeFavor = Math.min(10, (s.flags.tribeFavor ?? 3) + 3);
-    lines.push(`By his will, ${legacy.toLocaleString()} denarii go to the men of his tribe. They will remember it at the next election (tribe's goodwill +3, now ${s.flags.tribeFavor}/10).`);
+    lines.push(`By his will, ${legacy.toLocaleString()} denarii go to the men of his tribe. ${s.year < 14 ? 'They will remember it at the next election' : 'They will remember the house'} (tribe's goodwill +3, now ${s.flags.tribeFavor}/10).`);
   }
   if (s.flags.will_hospes && s.sflags.hospes) {
-    s.player.money -= 2000;
+    const gift = Math.min(2000, Math.max(0, s.player.money));
+    s.player.money -= gift;
     s.flags.hospesBond = Math.min(5, (s.flags.hospesBond ?? 1) + 2);
-    lines.push(`His silver and 2,000 denarii go to ${s.sflags.hospes} of ${s.sflags.hospesAt}, who writes to the heir as to a son (guest-friendship +2, now ${s.flags.hospesBond}/5).`);
+    lines.push(`His silver plate and ${gift.toLocaleString()} denarii go to ${s.sflags.hospes} of ${s.sflags.hospesAt}, who writes to the heir as to a son (guest-friendship +2, now ${s.flags.hospesBond}/5).`);
   }
   if (s.flags.will_freedom) {
     const hh = s.player.household ?? [];

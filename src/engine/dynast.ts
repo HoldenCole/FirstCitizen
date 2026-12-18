@@ -18,7 +18,7 @@ const CALLS = [
 
 export function dynastMonthly(s: GameState): void {
   const pc = player(s);
-  if (s.gameOver || s.pending.length || pc.exiled || age(s, pc) < Math.max(TOGA_AGE, 22)) return;
+  if (s.gameOver || s.pending.length || pc.exiled || age(s, pc) < Math.max(TOGA_AGE, 22) || s.era === 'principate' || s.princepsId === s.playerId) return;
   const mine = s.people[s.sflags.dynastOf ?? ''];
   if (mine && !myDynast(s)) { log(s, `${shortName(mine)} is gone, and with him the account you kept.`, 'event'); delete s.sflags.dynastOf; delete s.flags.dynastLedger; return; }
   if (s.flags.dynastAt !== undefined && s.stats.monthsPlayed - s.flags.dynastAt < 14) return;
@@ -43,7 +43,7 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => !!s.people[String(c.pid)]?.alive && !myDynast(s),
     text: (s, c) => `${shortName(s.people[String(c.pid)])} is the greatest man in Rome, and his freedman has come to say that his master would be glad to count you among his friends. Everyone knows what it means: his men canvass for you and his favour opens doors, and when he calls, you come.`,
     options: [
-      { label: 'Accept. Become one of his men.', hint: (s, c) => `His friends canvass for you in every election (votes +2, +4 while he owes you; −2 if you fall 3 into his debt); he will call on you, and you on him. ${shortName(s.people[String(c.pid)])} +15`,
+      { label: 'Accept. Become one of his men.', hint: (s, c) => `His friends canvass for you in every election (votes +2, +4 once he owes you 2; −2 if you fall 3 into his debt); he will call on you, and you on him. ${shortName(s.people[String(c.pid)])} +15`,
         effect: (s, c) => { const p = s.people[String(c.pid)]; s.sflags.dynastOf = p.id; s.flags.dynastLedger = 0; addOpinion(p, 15, 'You became one of my men'); return fx.join(`You go to ${shortName(p)}'s morning reception, and are taken in ahead of the line`, `${shortName(p)} +15`); } },
       { label: 'Stay your own man.', hint: (s, c) => `Dignitas +1; ${shortName(s.people[String(c.pid)])} −5`, effect: (s, c) => { const p = s.people[String(c.pid)]; s.flags.dynastRefused = s.year; addOpinion(p, -5, 'You declined my friendship'); return fx.join('You send back a courteous letter that says nothing', fx.dignitas(s, 1), `${shortName(p)} −5`); } },
     ],
@@ -65,9 +65,9 @@ const EV: Record<string, EventDef> = {
     valid: (s) => !!myDynast(s) && ledger(s) >= 1,
     text: (s) => `${shortName(myDynast(s)!)} owes you ${ledger(s)}, and this morning he is in a generous temper. A word now would be heard.`,
     options: [
-      { label: 'Ask for money for your next campaign.', hint: () => '+8,000 denarii; his ledger −1', effect: (s) => fx.join('A banker brings it in the afternoon, with no paper', fx.money(s, 8000), moveLedger(s, -1)) },
-      { label: 'Ask him to speak for you in the Senate.', hint: () => 'Influence +6; dignitas +2; his ledger −1', effect: (s) => fx.join('He names you in the House as a man of the future', fx.influence(s, 6), fx.dignitas(s, 2), moveLedger(s, -1)) },
-      { label: 'Ask nothing. Let the debt grow.', hint: () => 'Nothing now; his men keep canvassing at full strength', effect: () => 'You say only that you are glad to see him well' },
+      { label: 'Ask for money for your next campaign.', hint: (s) => `+8,000 denarii; his ledger −1${ledger(s) === 2 ? '; his canvassers fall back from +4 to +2' : ''}`, effect: (s) => fx.join('A banker brings it in the afternoon, with no paper', fx.money(s, 8000), moveLedger(s, -1)) },
+      { label: 'Ask him to speak for you in the Senate.', hint: (s) => `Influence +6; dignitas +2; his ledger −1${ledger(s) === 2 ? '; his canvassers fall back from +4 to +2' : ''}`, effect: (s) => fx.join('He names you in the House as a man of the future', fx.influence(s, 6), fx.dignitas(s, 2), moveLedger(s, -1)) },
+      { label: 'Ask nothing. Let the debt grow.', hint: (s) => `Nothing now; his men keep canvassing (votes +${ledger(s) >= 2 ? 4 : 2})`, effect: () => 'You say only that you are glad to see him well' },
     ],
   },
 };

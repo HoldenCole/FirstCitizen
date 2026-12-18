@@ -153,8 +153,9 @@ ACTIONS.push(
     run: (s) => {
       const n = s.flags.libraryVols ?? 0;
       const shelf = n >= 1500 ? `Your father's ${n.toLocaleString()} rolls fill three rooms; you will never reach the end of them.` : n > 0 ? `The house has ${n.toLocaleString()} rolls now, and you have read the labels on all of them.` : '';
+      const p = libraryOdds(s); // roll at the odds shown, before this month's study is marked
       s.player.lastStudy.learning = s.stats.monthsPlayed;
-      const ok = rand(s) < libraryOdds(s);
+      const ok = rand(s) < p;
       return [shelf, ok ? `You read about Regulus going back to Carthage to die, and do not sleep that night. ${fx.improve(s, 'learning')}.` : 'The Greek defeats you this month. (no improvement this time)'].filter(Boolean).join(' ');
     },
   },

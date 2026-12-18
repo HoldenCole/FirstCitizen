@@ -12,8 +12,10 @@ it('the great man offers friendship, calls in favours, and canvasses by the ledg
   g.hist = 'caesar'; s.year = -55; s.people[s.playerId].birthYear = -90;
   for (let k = 0; k < 3000 && !s.pending.length; k++) dynastMonthly(s);
   expect(s.pending[0]?.eventId).toBe('dynast_offer');
+  const offered = String(s.pending[0].ctx.pid);
   EVENTS.dynast_offer.options[0].effect(s, s.pending[0].ctx); s.pending = [];
-  expect(myDynast(s)?.id).toBe(g.id);
+  expect(myDynast(s)?.id).toBe(offered);
+  expect(g.hist).toBe('caesar');
   expect(dynastPart(s)?.[1]).toBe(2);
   EVENTS.dynast_call.options[0].effect(s, { key: 'loan' });
   EVENTS.dynast_call.options[0].effect(s, { key: 'law' });
