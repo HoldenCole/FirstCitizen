@@ -3,6 +3,7 @@
 // himself be prosecuted as her pander (lenocinium), and informers took a share of the fines. Augustus applied it to
 // his own daughter Julia in 2 BC and sent her to Pandateria. This module brings the law to your daughter's door.
 import type { GameState, Person } from './types';
+import { enemyOf } from './rivalState';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick } from './rng';
 import { addOpinion, addRelation, age, player, shortName } from './util';
@@ -12,10 +13,7 @@ import * as fx from './effects';
 
 const caesar = (s: GameState) => (s.era === 'principate' && s.princepsId !== s.playerId ? reigningPrinceps(s) : undefined);
 const daughters = (s: GameState): Person[] => Object.values(s.people).filter((p) => p.fatherId === s.playerId && p.alive && !p.exiled && p.gender === 'f' && age(s, p) >= 16 && !!p.spouseId);
-const accuser = (s: GameState): Person | undefined => {
-  const pool = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.opinion < 0);
-  return pool.length ? pick(s, pool) : undefined;
-};
+const accuser = (s: GameState): Person | undefined => enemyOf(s);
 export const defendChance = (s: GameState) => clamp(fx.checkChance(s, 'oratory', 10), 0.1, 0.85);
 export const pleaChance = (s: GameState) => clamp(0.2 + (caesar(s)?.opinion ?? 0) / 100 + (s.flags.amicus ? 0.15 : 0), 0.05, 0.85);
 const wifeOf = (s: GameState): Person | undefined => { const w = s.people[player(s).spouseId ?? '']; return w?.alive && w.gender === 'f' ? w : undefined; };

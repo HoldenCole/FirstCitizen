@@ -3,6 +3,7 @@
 import type { Family, GameState, Person, RivalPlan, Rival } from './types';
 import { absMonth } from './courts';
 import { age, byFamily } from './util';
+import { chance, pick } from './rng';
 
 export interface PlanDef { name: string; verb: string; months: number; done: string }
 
@@ -42,3 +43,12 @@ export function rivalCanvass(s: GameState, p: Person, office: string): number {
   return office === 'consul' && y !== undefined && s.year - y <= 2 ? 12 : 0;
 }
 
+
+/** The man who moves against you in a scene: usually the head of a house that is your rival (so your real enemy keeps
+ *  turning up), else a senator outside your house who dislikes you. `extra` narrows who can play the part. */
+export function enemyOf(s: GameState, extra: (p: Person) => boolean = () => true): Person | undefined {
+  const ok = (p?: Person): p is Person => !!p && p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && extra(p);
+  for (const r of rivals(s)) { const f = s.families[r.famId]; const h = f ? headOf(s, f) : undefined; if (ok(h) && chance(s, 0.7)) return h; }
+  const pool = Object.values(s.people).filter((p) => ok(p) && p.opinion < 0);
+  return pool.length ? pick(s, pool) : undefined;
+}
