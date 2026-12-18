@@ -257,3 +257,11 @@ Next rounds proposed (systems that recur):
 4. Laudatores owed back.
 5. The ius liberorum.
 6. One-off scenes that come back years later.
+
+## Rounds 243–248 (systems that recur)
+- **R243, Hospitium (Family, Rivals):** a guest-friend in a province. The bond grows with each visit, shelters you in troubled years, takes you in during exile, and passes to your heir.
+- **R244, Tutela (Family, Money):** you become guardian of a dead friend's son. Every second January you choose to keep his estate honestly, skim from it, or invest it. When he comes of age he audits the accounts.
+- **R245, The ungrateful freedman (Family):** a disloyal freedman can be banished, or re-enslaved from AD 41.
+- **R246, Ius liberorum (Elections):** from 18 BC, three or more children add votes. From AD 9, being childless costs votes.
+- **R247, Laudatores owed back (Courts):** a man who once spoke for you asks you to speak at his own trial.
+- **R248, Scenes that come back (Rivals):** the men you shamed as iudex, haruspex target, water thief or flood scapegoat can return as grudges in court.
