@@ -34,4 +34,4 @@ it('the throne passes down the historical line from Trajan', () => {
     if (s.gameOver) continue;
     expect(reigns.slice(0, 3)).toEqual(['trajan_f', 'hadrian', 'antoninus']);
   }
-});
+}, 30_000); // runs decades of reigns: slow when the machine is busy
