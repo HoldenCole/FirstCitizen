@@ -38,9 +38,11 @@ const bestTactic = (s: GameState, g?: Ground): [Tactic, number] =>
 
 /** The legate who could take the flank march: your best soldier on the staff. */
 function flankLegate(s: GameState) {
-  return (s.player.command?.staff ?? []).map((id) => s.people[id]).filter((p) => p?.alive).sort((a, b) => stat(b!, 'martial') - stat(a!, 'martial'))[0];
+  const all = (s.player.command?.staff ?? []).map((id) => s.people[id]).filter((p) => p?.alive);
+  // a legate promised the chance to redeem himself (engine/legates.ts) takes the flank
+  return all.find((p) => p!.id === s.sflags.legateRedeem) ?? all.sort((a, b) => stat(b!, 'martial') - stat(a!, 'martial'))[0];
 }
-const flankOdds = (s: GameState) => { const l = flankLegate(s); return l ? clamp(0.3 + stat(l, 'martial') * 0.04, 0.2, 0.85) : 0; };
+const flankOdds = (s: GameState) => { const l = flankLegate(s); return l ? clamp(0.3 + stat(l, 'martial') * 0.04 + (l.id === s.sflags.legateRedeem ? 0.1 : 0), 0.2, 0.95) : 0; };
 const drillEdge = (s: GameState) => clamp((avgVeterans(s.player.command!) - 50) / 400, -0.06, 0.12);
 const LEAD_DEATH = 0.15; // if the day is lost with you in the front rank
 
@@ -180,7 +182,9 @@ const EV: Record<string, EventDef> = {
         hint: (s) => `${pct(flankOdds(s))} he gets round in time: then victory ${pct(crisisOdds(s, 0.12))}, otherwise ${pct(crisisOdds(s, -0.04))}`,
         effect: (s) => {
           const l = flankLegate(s)!;
-          return fx.roll(s, flankOdds(s))
+          const odds = flankOdds(s);
+          if (l.id === s.sflags.legateRedeem) delete s.sflags.legateRedeem;
+          return fx.roll(s, odds)
             ? decide(s, 0.12, `${shortName(l)} appears on their flank at the worst moment for them.`).text
             : decide(s, -0.04, `${shortName(l)} loses his way in the broken ground, and comes up too late.`).text;
         },

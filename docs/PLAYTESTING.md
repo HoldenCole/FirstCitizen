@@ -1912,3 +1912,14 @@ The Estates panel lists what you owe, to whom, and when it falls due.
   - **Understate your fortune:** the risk is halved, but 25% the lie is found (40% if the censor dislikes you), and then the mark is certain.
   - **Dine the censor first:** 15k, his opinion +10, the risk −10%.
 - **The nota:** appeal to the other censor (odds from his opinion; failing costs dignitas −3 more), or accept it and go to the people (popularity +3). Either way the result is struck from the Senate, dignitas −12, and a line in the house history. Winning any senatorial office restores the seat.
+
+## Round 76: your legate
+- In a war command outside winter (4% a month, at most once every 18 months), a legate on your staff attacks without orders. He succeeds 35% plus 4% per point of martial skill.
+- **On a victory:**
+  - credit him by name: his opinion +20, his house +15, dignitas +1;
+  - claim it: dignitas +5, his opinion −25, and he remembers;
+  - or reprimand him: legions' loyalty +3, his opinion −10.
+- **On a blunder:**
+  - cashier him: off the staff, his house −20, loyalty +4;
+  - cover for him: his opinion +25; 30% dignitas −4;
+  - or let him earn it back: he takes the flank in the next battle at +10%, loyalty −2.
