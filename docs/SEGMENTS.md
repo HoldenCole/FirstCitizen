@@ -11,7 +11,7 @@ How the cycle works:
 | # | Segment | Round 43 | Now | Last raised by |
 |---|---|---|---|---|
 | 1 | Childhood and youth | 6.0 | 6.4 | R77: the boyhood oath (friends come back as men: a ruined friend, a place on your staff, the one who tells a great man the truth) |
-| 2 | Month loop and actions | 5.5 | 6.0 | R67: calling in favours, and friends who ask back; R54: the morning salutatio, named clients who come again |
+| 2 | Month loop and actions | 5.5 | 6.4 | R78: letters from a friend abroad that remember your last answer; R67: calling in favours, and friends who ask back; R54: the morning salutatio, named clients who come again |
 | 3 | Elections and campaigning | 5.5 | 6.4 | R74: polling day (the prerogative century’s omen, greet the centuries, an augur’s thunder, withdraw with grace); R67: favours canvass; R68: buying the tribes for a kinsman, lending him your clients; R55: the night before the vote, with the odds of each last move |
 | 4 | Senate, laws and politics | 6.5 | 6.5 | |
 | 5 | Courts and trials | 3.8 | 6.1 | R71: a famous case against a great man’s money (name him, argue the facts, or decline); R65: the weeks before a trial (a witness bought, terms offered, the jury drawn); R45: trials in three scenes, informers, advocates |

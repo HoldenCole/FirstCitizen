@@ -29,6 +29,7 @@ import './childFever';
 import './census';
 import './legates';
 import './boyhood';
+import './letters';
 import './civilwar';
 import './histwars';
 import './soldier';
