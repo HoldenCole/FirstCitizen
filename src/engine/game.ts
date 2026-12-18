@@ -49,6 +49,7 @@ import './youthCase';
 import './triumph';
 import './pirates';
 import './horoscope';
+import './silanian';
 import './embassy';
 import './friendRace';
 import './civilwar';

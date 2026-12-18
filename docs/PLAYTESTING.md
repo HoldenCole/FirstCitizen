@@ -2645,3 +2645,11 @@ Under a Caesar, a kept chart is found each July with 24% odds. The informer is a
 
 Tests: tests/horoscope.test.ts.
 
+## Round 145: the Silanian decree (Senate, Family)
+Consultant review 10's fourth feature. Under the Principate (from AD 10), a senator in Rome may live through the case of Pedanius Secundus, once in his life: a consular is murdered by one of his slaves, and all 300 or 400 of his household are condemned. In the House you can:
+- speak for the law (dignitas +3, Optimates +5, popularity −6; stones at your litter);
+- speak for the innocent (oratory check: the women and children are sold instead of killed, popularity +8 and dignitas +3; otherwise outvoted, popularity +3; Optimates −4 either way);
+- say nothing (stress +6).
+
+If you have a secretary, he was in the gallery, and his loyalty moves (−10 for the law, +8 for mercy). Tests: tests/silanian.test.ts.
+
