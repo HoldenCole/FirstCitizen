@@ -14,6 +14,8 @@ const CHILD_FAILS: Record<StatKey, string[]> = {
   learning: ['You fall asleep over your Homer.', 'The letters will not stay still on the tablet.', 'You spend the lesson drawing gladiators in the margin.'],
 };
 const childStudy = (s: GameState, k: StatKey, flavour: [string, string]): string => study(s, k, flavour, CHILD_FAILS[k]);
+/** The house library helps a boy who reads in it: up to +15% for a great one (engine/library.ts). */
+export const libraryOdds = (s: GameState): number => Math.min(0.9, growthChance(s, 'learning') + Math.min(0.15, (s.flags.libraryVols ?? 0) / 10_000));
 import { EVENTS, type EventDef } from './events';
 import { DECISIONS, type DecisionDef, type Req } from './decisions';
 import { chance, clamp, pick, rand, randInt } from './rng';
@@ -147,8 +149,14 @@ ACTIONS.push(
   },
   {
     id: 'child_library', name: 'Read in Your Father\'s Library', category: 'boyhood', desc: 'Ennius, Cato\'s Origins, a Greek Homer with your father\'s notes in the margins.',
-    visible: wardOnly, blocked: (s) => (!studied(s, 'letters') ? 'You cannot read yet (finish Letters).' : null), odds: (s) => growthChance(s, 'learning'),
-    run: (s) => childStudy(s, 'learning', ['You read about Regulus going back to Carthage to die, and do not sleep that night.', 'The Greek defeats you this month.']),
+    visible: wardOnly, blocked: (s) => (!studied(s, 'letters') ? 'You cannot read yet (finish Letters).' : null), odds: (s) => libraryOdds(s),
+    run: (s) => {
+      const n = s.flags.libraryVols ?? 0;
+      const shelf = n >= 1500 ? `Your father's ${n.toLocaleString()} rolls fill three rooms; you will never reach the end of them.` : n > 0 ? `The house has ${n.toLocaleString()} rolls now, and you have read the labels on all of them.` : '';
+      s.player.lastStudy.learning = s.stats.monthsPlayed;
+      const ok = rand(s) < libraryOdds(s);
+      return [shelf, ok ? `You read about Regulus going back to Carthage to die, and do not sleep that night. ${fx.improve(s, 'learning')}.` : 'The Greek defeats you this month. (no improvement this time)'].filter(Boolean).join(' ');
+    },
   },
 );
 ACTIONS.push(
