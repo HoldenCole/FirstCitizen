@@ -39,6 +39,7 @@ import './vows';
 import './aemulus';
 import './hostage';
 import './captatio';
+import './embassy';
 import './civilwar';
 import './histwars';
 import './soldier';

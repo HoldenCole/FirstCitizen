@@ -2088,3 +2088,14 @@ A new skilled slave, the name-caller (9,000 denarii). He walks at your elbow and
 - **Disloyal:** under 30 loyalty he has been paid to forget names (−3).
 - The election breakdown names him, which ties the household's loyalty system to the campaign.
 - The part is written inline in elections.ts (no householdState import, by the import-cycle rule).
+
+## Round 92: the old consular's embassy (Endgame)
+Rome sent its elders to tell kings what the Senate wanted (src/engine/embassy.ts). Popillius Laenas drew a circle in the sand round Antiochus IV.
+- **When:** age 55 or over, a former consul, in Rome and not in command; 2% a month, at most once every 60 months.
+- **Choices:**
+  - Draw the circle: health −5. The odds that he yields are 30% + oratory + fame (at most +25%).
+    - If he yields: dignitas +15, Optimates +5.
+    - If he laughs: dignitas −8.
+  - Negotiate: health −5, certain dignitas +5 and influence +5.
+  - Plead your years: dignitas −2.
+- This gives an old consular something only an old consular can do.
