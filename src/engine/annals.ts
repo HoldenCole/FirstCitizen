@@ -2,12 +2,20 @@
 // each year the year's milestones and turning points are written into GameState.annals for good, as the chief priest
 // wrote up each year on a whitened board in front of the Regia, the Annales Maximi (Cicero, De Oratore 2.52; Servius
 // on Aeneid 1.373). The annals run on through the heirs: the chronicle of the house, not of one man.
+//
+// The log speaks to the player in the present ("You return to Rome"); the annals speak of him in the past ("Marcus
+// returned to Rome": engine/annalVoice.ts). Each year is headed, as the Romans named a year, by its consuls: that
+// heading is kept as the year's first line ("In the consulship of …"), so the saved shape of the annals is unchanged.
 import type { AnnalYear, GameState, LogEntry } from './types';
 import { age, shortName, yearLabel } from './util';
+import { choiceVoice, isVerb, pastVoice, Who } from './annalVoice';
+import { indiction } from './fasti';
+import { OFFICES } from '../data/offices';
+import { PRAENOMEN_ABBR } from '../data/names';
 
 export type { AnnalYear };
 
-/** the most lines one year keeps */
+/** the most lines one year keeps (beside its heading) */
 export const ANNAL_LINES = 6;
 /** the most years the annals keep (about three generations) */
 export const ANNAL_YEARS = 240;
@@ -19,11 +27,16 @@ const NOISE = [
   /^A new year begins/, /^The consuls (for the year|elected)/, /^You declare your candidacy/, /^Your chief rival/, /lapses after/,
   /^(PASSED|REJECTED)\b/, /\b(begins|finishes) [A-Z][\w' ]+ \(/, /^News from Rome: the consuls/, /^Market:/,
   // the glossary notes that explain a new word ("Sworn friend (amicitia): ...")
-  /^[A-Z][a-z]+(?: [a-z]+)? \([a-z ]+\): /,
+  /^[A-Z][a-z]+(?: [a-z]+){0,2} \([a-z ]+\): /,
   // the upkeep of a fortune: the estates' wear, the company's yearly return, a calling's ranks (told again in its own line)
-  /falling into disrepair|^Your company's year|^Calling: you rise|^A great decision is open/,
-  // the scenes of every year: market days, the morning callers, the festivals, the night before a vote
-  /^(Market day|Polling Day|The Morning Salutatio|The morning escort|The Night Before the Vote|The Lupercalia|The Compitalia|The Megalesia|The October Horse|The Saturnalia|The Parentalia|The Floralia|The Robigalia|The Caristia|An Omen|A man of the [A-Z]\w+):/,
+  /falling into disrepair|^Your company's year|^Calling: you rise|^A great decision is open|^Your holdings exceed|^The year's keep/,
+  /^Your reputation as .+ grows: you are now .+\(rank [1-4] of 5\)/,
+  // the end of a term (its start is the milestone), the bills that died, the new men of the Forum, the ground of a battle
+  /^Your (term|year) as .+ (ends|is over)/, /lapsed without a vote/, /^The men who hated the bill/, /^A new generation comes forward/, /: the Ground: /,
+  // the night before an election (its result is the line that counts)
+  /^Tomorrow the |chooses next year's .+ tomorrow|^On the eve of the /,
+  // the scenes of every year: market days, the morning callers, the festivals, the night before a vote, the yearly vows
+  /^(Market day|Polling Day|The Morning Salutatio|The morning escort|The Night Before the Vote|The Lupercalia|The Compitalia|The Megalesia|The October Horse|The Saturnalia|The Parentalia|The Floralia|The Robigalia|The Caristia|An Omen|A man of the [A-Z]\w+|Honour of the house|Vows for the Emperor's Safety|Vows for the Safety of [A-Z][\w ]+|The Accounts|Mare Clausum):/,
 ];
 /** the most of the year's scenes (your choices) a year keeps beside its milestones */
 const SCENE_LINES = 2;
@@ -42,19 +55,65 @@ function firstSentence(t: string): string {
   return t;
 }
 
-/** a log line as an annal: a scene keeps its title and the choice made, anything else its first sentence */
-export function annalLine(e: LogEntry): string {
-  let t = e.text.trim();
+const capFirst = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+const endStop = (t: string) => (/[.!?…”"']$/.test(t) || /[.!?]\)$/.test(t) ? t : `${t}.`);
+const unstop = (t: string) => t.replace(/[.!]$/, '');
+
+/**
+ * A scene's title and the choice made, from a log line "Title: Choice." The title may hold a colon of its own ("Army
+ * supply: news on the way: Write to the general."), so the split comes before the first part that reads as a deed or a
+ * quotation; with `loose`, at the first colon when none does.
+ */
+function splitScene(t: string, loose: boolean): [string, string] | null {
+  // a shouted rubric ("PRODIGIES: …", "WAR: …") heads news, not a choice
+  if (/^[A-Z]{3,}[A-Z ]*:/.test(t)) return null;
+  for (let i = t.indexOf(': '); i >= 0; i = t.indexOf(': ', i + 1)) {
+    const rest = t.slice(i + 2);
+    const lead = rest.match(/^([A-Z][a-z'-]+)\b/)?.[1]?.toLowerCase() ?? '';
+    // a deed, a quotation (in a scene), or words in the first person ("I will serve the Republic"), which no news line has
+    if ((loose && /^["“]/.test(rest)) || /^(I|I'll|I'm|We|We'll)\s/.test(rest) || (lead && (isVerb(lead) || /^(never|do|don't)$/.test(lead) || /^[a-z]+ly$/.test(lead)))) return [t.slice(0, i), rest];
+  }
+  const i = t.indexOf(': ');
+  return loose && i > 0 ? [t.slice(0, i), t.slice(i + 2)] : null;
+}
+
+/** a scene's title keeps its words, but not the player's "your" ("The Valerii Poach Your Clients" → "… His Clients") */
+const titleVoice = (title: string) => title.replace(/\bYour\b/g, 'His').replace(/\byour\b/g, 'his').replace(/(?<=\S )You\b/g, 'Him');
+
+/** the title and the choice told together: "Back to Rome: Marcus returned to Rome." ("Whose Army? Marcus …" after a question) */
+const scene = (title: string, did: string) => `${title}${/[?!]$/.test(title) ? ' ' : ': '}${did}`;
+
+/**
+ * A log line as an annal, told of the man named (the head of the house that year): a scene keeps its title and the
+ * choice made, in the past ("Back to Rome: Return to Rome." → "Back to Rome: Marcus returned to Rome."); anything else
+ * its first sentence, in the past ("You finish your studies." → "Marcus finished his studies.").
+ */
+export function annalLine(e: LogEntry, name = 'He'): string {
+  let t = e.text.trim().replace(/\bdied(?=(of|in|at|from|by)\b)/g, 'died ');
   t = e.kind === 'event' ? t.split(' — ')[0].trim() : firstSentence(t);
   if (t.length > 220) t = t.slice(0, 217).replace(/\s+\S*$/, '') + '…';
-  t = t.charAt(0).toUpperCase() + t.slice(1);
-  return /[.!?…”"')]$/.test(t) ? t : `${t}.`;
+  const who = new Who(name);
+  const parts = splitScene(t, e.kind === 'event');
+  if (parts) {
+    // the title is the scene's own words; the choice speaks of him
+    const [title, label] = parts;
+    t = scene(capFirst(titleVoice(title)), choiceVoice(label, name, who));
+  } else t = pastVoice(t, name, who);
+  return endStop(capFirst(t));
 }
+
+/** an office taken, as the house chronicle notes it ("M. Valerius Consul.") */
+const OFFICE_TAKEN = new RegExp(`^((?:[A-Z][a-z]{0,3}\\.|M'\\.) [A-Z][a-z]+(?: [A-Z][a-z]+)*) (${Object.values(OFFICES).map((o) => o.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})\\.$`);
 
 /** the year's milestones from the house chronicle ("63 BC: Marcus was elected consul." → "Marcus was elected consul.") */
 function milestones(s: GameState, year: number): string[] {
   const pre = `${yearLabel(year)}: `;
-  return s.player.houseHistory.filter((h) => h.startsWith(pre)).map((h) => { const t = h.slice(pre.length); return t.charAt(0).toUpperCase() + t.slice(1); });
+  return s.player.houseHistory.filter((h) => h.startsWith(pre)).map((h) => {
+    let t = h.slice(pre.length);
+    t = t.replace(OFFICE_TAKEN, '$1 took office as $2.');
+    t = t.replace(/^death of (.+?), (.+), aged (\d+)\.$/, '$1, $2, died aged $3.');
+    return capFirst(t);
+  });
 }
 
 /** is this line about the house (you, your people, your name) or only the world's news? */
@@ -65,10 +124,15 @@ function aboutHouse(s: GameState, e: LogEntry): boolean {
   return !!fam && new RegExp(`\\b${fam.nomen}\\b`).test(e.text);
 }
 
-/** what one year leaves in the annals (read-only) */
-const STOP = new Set(['your', 'yours', 'with', 'from', 'that', 'this', 'their', 'there', 'were', 'have', 'been', 'into', 'brother', 'sister', 'father', 'son']);
-const words = (t: string) => new Set(t.toLowerCase().replace(/[^a-z\s]/g, ' ').split(/\s+/).filter((w) => w.length >= 4 && !STOP.has(w)));
-/** two lines that tell the same thing ("Sex. Tullius was elected Praetor." and "Sex. Tullius, your brother, is elected Praetor.") */
+/** words that do not tell one piece of news from another */
+const STOP = new Set(['your', 'yours', 'with', 'from', 'that', 'this', 'their', 'there', 'were', 'have', 'been', 'into', 'brother', 'sister', 'father', 'son', 'made', 'named', 'elected', 'appointed', 'took', 'office', 'became', 'chose', 'said', 'when', 'what']);
+/** a line's telling words, with the head of the house's names made one ("Marcus", "M. Valerius" → "head") */
+function wordsOf(t: string, head: string[]): Set<string> {
+  let x = t;
+  for (const n of head) if (n) x = x.split(n).join(' headofhouse ');
+  return new Set(x.toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/[^a-z\s]/g, ' ').split(/\s+/).filter((w) => w.length >= 4 && !STOP.has(w)));
+}
+/** two lines that tell the same thing ("Sex. Tullius was elected Praetor." and "Sex. Tullius, Marcus' brother, was elected Praetor.") */
 function sameNews(a: Set<string>, b: Set<string>): boolean {
   if (!a.size || !b.size) return false;
   let both = 0;
@@ -76,15 +140,64 @@ function sameNews(a: Set<string>, b: Set<string>): boolean {
   return both / (a.size + b.size - both) >= 0.6;
 }
 
+/** the head of the house's death in the log: "Marcus Valerius dies suddenly, of a stroke, aged 85." */
+const HEAD_DIES = /^(.+?) dies (.+), aged (\d+)\.$/;
+/** a kinsman's death in the log: "Valeria Tertia has died of a fever.", "Valeria dies giving birth to a son, …" */
+const KIN_DIES = /^(.+?) (has died\b|dies giving birth)/;
+
+/** who the annals speak of at each of the year's log lines: the head of the house, and the dead head before his heir */
+function voices(s: GameState, year: number): { at: (i: number) => string; names: string[]; died?: { i: number; name: string; cause: string } } {
+  const pc = s.people[s.playerId];
+  const now = pc?.praenomen ?? 'He';
+  const names = pc ? [shortName(pc), `${pc.praenomen} ${pc.nomen}`, pc.praenomen] : [];
+  let died: { i: number; name: string; cause: string } | undefined;
+  s.log.forEach((e, i) => {
+    if (e.year !== year || e.kind !== 'bad') return;
+    const m = e.text.match(HEAD_DIES);
+    if (m) died = { i, name: m[1], cause: m[2] };
+  });
+  if (!died) return { at: () => now, names };
+  const dead = died.name.split(' ')[0];
+  const deadAbbr = PRAENOMEN_ABBR[dead] ?? dead;
+  const rest = died.name.split(' ').slice(1).join(' ');
+  names.push(died.name, `${deadAbbr} ${rest}`, dead);
+  const at = died.i;
+  return { at: (i) => (i < at ? dead : now), names, died };
+}
+
+type Item = { t: string; i: number; w: number; home: boolean; scene: boolean };
+
 export function digestYear(s: GameState, year: number): string[] {
+  const v = voices(s, year);
   const out = milestones(s, year).slice(0, ANNAL_LINES);
-  const told: Set<string>[] = out.map(words);
-  const seenBefore = (t: string) => { const w = words(t); if (told.some((x) => sameNews(x, w))) return true; told.push(w); return false; };
-  const scored = s.log
-    .map((e, i) => ({ e, i, w: WEIGHT[e.kind] ?? 0 }))
-    .filter(({ e, w }) => e.year === year && w > 0 && !NOISE.some((re) => re.test(e.text)))
-    .map(({ e, i, w }) => ({ t: annalLine(e), i, w: w + (aboutHouse(s, e) ? 2 : 0), home: aboutHouse(s, e), scene: e.kind === 'event' }))
-    .filter(({ t }) => !seenBefore(t));
+  // the head of the house's death: the chronicle's line, with the cause from the log, and the heir's first act joined on
+  const deathAt = v.died ? out.findIndex((l) => l.startsWith(`${v.died!.name}, `) && / died aged \d+\.$/.test(l)) : -1;
+  if (deathAt >= 0) out[deathAt] = out[deathAt].replace(/ died aged (\d+)\.$/, ` died ${v.died!.cause}, aged $1.`);
+  const told: Set<string>[] = out.map((t) => wordsOf(t, v.names));
+  const seenBefore = (t: string) => { const w = wordsOf(t, v.names); if (told.some((x) => sameNews(x, w))) return true; told.push(w); return false; };
+  const items: Item[] = [];
+  const unmourned: Item[] = []; // the kinsmen's deaths, in order, each waiting for its mourning scene
+  s.log.forEach((e, i) => {
+    const w = WEIGHT[e.kind] ?? 0;
+    if (e.year !== year || w <= 0 || NOISE.some((re) => re.test(e.text))) return;
+    const name = v.at(i);
+    // the head's death is told once: in the chronicle's line when it has one
+    if (v.died && i === v.died.i && deathAt >= 0) return;
+    const succ = e.kind === 'event' ? e.text.match(/^The Death of (.+?): (.+?)(?: — |$)/) : null;
+    if (succ && deathAt >= 0) { out[deathAt] = `${out[deathAt]} ${choiceVoice(succ[2], name)}`; return; }
+    // a kinsman's funeral joins his death: "Valeria Tertia died, and was buried quietly, with the family alone."
+    const mourn = e.kind === 'event' ? e.text.match(/^Mourning: (.+?)(?: — |$)/) : null;
+    const dead = mourn ? unmourned.shift() : undefined;
+    if (mourn && dead) {
+      dead.t = `${unstop(dead.t)}${funeral(mourn[1], name)}`;
+      dead.w += w;
+      return;
+    }
+    const it: Item = { t: annalLine(e, name), i, w: w + (aboutHouse(s, e) ? 2 : 0), home: aboutHouse(s, e), scene: e.kind === 'event' };
+    if (e.kind === 'family' && KIN_DIES.test(e.text)) unmourned.push(it);
+    items.push(it);
+  });
+  const scored = items.filter(({ t }) => !seenBefore(t));
   const room = ANNAL_LINES - out.length;
   if (room > 0) {
     // the weightiest lines (the house before the world, and no more than two of the world's), then told in the order they happened
@@ -104,14 +217,64 @@ export function digestYear(s: GameState, year: number): string[] {
   return out;
 }
 
+/** how a kinsman was buried, joined to his death ("…, and was buried quietly, with the family alone.") */
+function funeral(label: string, name: string): string {
+  const l = label.trim();
+  if (/^Quietly, with the family alone\.?$/.test(l)) return ', and was buried quietly, with the family alone.';
+  const proc = l.match(/^A funeral procession (.+?), and a eulogy from the Rostra\.?$/);
+  if (proc) return `; the funeral procession went ${proc[1]}, and ${name} spoke the eulogy from the Rostra.`;
+  return `; ${choiceVoice(l, name)}`;
+}
+
+/** the ordinals of the indictions, the late empire's fifteen-year tax cycles */
+const ORDINAL = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth', 'fifteenth'];
+/** the year's heading, kept as its first line */
+const HEADING = /^In (the consulship of .+|a year without consuls)(, in the \w+ indiction)?\.$/;
+
+/** the consuls who gave the year its name: from the magistrates (this year), the January line of the log, or who held the office */
+function consulNames(s: GameState, year: number, held?: Map<number, string[]>): string[] | null {
+  if (year === s.year) return (s.magistrates.consul ?? []).filter((id) => s.people[id]).slice(0, 2).map((id) => shortName(s.people[id]));
+  const jan = s.log.find((e) => e.year === year && e.text.startsWith('A new year begins: '));
+  const what = jan?.text.match(/^A new year begins: [^,]+, (.+)\.$/)?.[1];
+  const book = held ?? consulsHeld(s);
+  if (what === 'with no consuls') return [];
+  const of = what?.match(/^the consulship of (.+)$/);
+  if (of) return of[1].split(' and ');
+  const yours = what?.match(/^your consulship(?:, with (.+))?$/);
+  if (yours) {
+    const pc = s.people[s.playerId];
+    const me = (book.get(year) ?? []).find((n) => n !== yours[1]) ?? (pc ? shortName(pc) : 'the head of the house');
+    return yours[1] ? [me, yours[1]] : [me];
+  }
+  // from the men who held it: only if no more than two did (a career backdated at the start may claim a year already taken)
+  const names = book.get(year);
+  return names?.length && names.length <= 2 ? names : null;
+}
+/** every consulship the people still remembered held, by year */
+function consulsHeld(s: GameState): Map<number, string[]> {
+  const m = new Map<number, string[]>();
+  for (const p of Object.values(s.people)) for (const o of p.offices) if (o.office === 'consul') m.set(o.year, [...(m.get(o.year) ?? []), shortName(p)]);
+  return m;
+}
+
+/** "In the consulship of M. Tullius Cicero and C. Antonius Hybrida." (with the indiction in the late empire), or '' if unknown */
+export function consulsLine(s: GameState, year: number, held?: Map<number, string[]>): string {
+  const names = consulNames(s, year, held);
+  if (!names) return '';
+  const ind = indiction({ year, month: 0 });
+  const when = ind ? `, in the ${ORDINAL[ind]} indiction` : '';
+  return names.length ? `In the consulship of ${names.join(' and ')}${when}.` : `In a year without consuls${when}.`;
+}
+
 /** write the closing year into the annals (turn.ts calls this just before the calendar turns) */
 export function annalsYearly(s: GameState): void {
   const lines = digestYear(s, s.year);
   if (!lines.length) return;
   const pc = s.people[s.playerId];
+  const head = consulsLine(s, s.year);
   s.annals ??= [];
   s.annals = s.annals.filter((a) => a.year !== s.year);
-  s.annals.push({ year: s.year, who: pc ? shortName(pc) : '', age: pc ? age(s, pc) : 0, lines });
+  s.annals.push({ year: s.year, who: pc ? shortName(pc) : '', age: pc ? age(s, pc) : 0, lines: head ? [head, ...lines] : lines });
   if (s.annals.length > ANNAL_YEARS) s.annals.splice(0, s.annals.length - ANNAL_YEARS);
 }
 
@@ -119,15 +282,63 @@ export function annalsYearly(s: GameState): void {
 export function seedAnnals(s: GameState): AnnalYear[] {
   const years = [...new Set(s.log.map((e) => e.year))].filter((y) => y !== s.year).sort((a, b) => a - b);
   const pc = s.people[s.playerId];
+  const held = consulsHeld(s);
   return years
-    .map((y) => ({ year: y, who: pc ? shortName(pc) : '', age: pc ? age(s, pc) - (s.year - y) + (s.year > 0 && y < 0 ? 1 : 0) : 0, lines: digestYear(s, y) }))
+    .map((y) => {
+      const lines = digestYear(s, y);
+      const head = lines.length ? consulsLine(s, y, held) : '';
+      return { year: y, who: pc ? shortName(pc) : '', age: pc ? age(s, pc) - (s.year - y) + (s.year > 0 && y < 0 ? 1 : 0) : 0, lines: head ? [head, ...lines] : lines };
+    })
     .filter((a) => a.lines.length);
 }
 
+/** a year of the annals as the page shows it: its heading apart from its lines */
+export type AnnalView = AnnalYear & { consuls: string; open?: boolean };
+
+/** the full first name behind a short one ("M. Valerius" → "Marcus"), for annals written before they spoke of him by name */
+function praenomenOf(who: string): string {
+  const abbr = who.split(' ')[0];
+  return Object.entries(PRAENOMEN_ABBR).find(([, a]) => a === abbr)?.[0] ?? (abbr.endsWith('.') ? 'He' : abbr || 'He');
+}
+
+/**
+ * A year written before the annals had headings and spoke of him, told again in the annalist's voice, each death once:
+ * the chronicle's line takes the cause and the heir's first act, a kinsman's death takes his funeral. (A scene is split
+ * from its title only where the choice reads as a deed: "Back to Rome: Return to Rome.")
+ */
+function retell(a: AnnalYear): string[] {
+  const now = praenomenOf(a.who);
+  const at = a.lines.findIndex((l) => HEAD_DIES.test(l));
+  const died = at >= 0 ? a.lines[at].match(HEAD_DIES) : null;
+  const dead = died ? died[1].split(' ')[0] : now;
+  const out: string[] = [];
+  let death = -1; // where the head's death is told
+  const unmourned: number[] = []; // the kinsmen's deaths, waiting for their mourning
+  a.lines.forEach((l, i) => {
+    const name = died && i < at ? dead : now;
+    const chron = l.match(/^Death of (.+?), (.+), aged (\d+)\.$/);
+    if (chron) { death = out.push(`${chron[1]}, ${chron[2]}, died ${died?.[1] === chron[1] ? `${died[2]}, ` : ''}aged ${chron[3]}.`) - 1; return; }
+    if (died && i === at && death >= 0) return;
+    const succ = l.match(/^The Death of (.+?): (.+)$/);
+    if (succ && death >= 0) { out[death] = `${out[death]} ${choiceVoice(succ[2], name)}`; return; }
+    const mourn = l.match(/^Mourning: (.+)$/);
+    const k = mourn ? unmourned.shift() : undefined;
+    if (mourn && k !== undefined) { out[k] = `${unstop(out[k])}${funeral(mourn[1], name)}`; return; }
+    if (KIN_DIES.test(l)) unmourned.push(out.length);
+    out.push(annalLine({ year: a.year, month: 0, kind: 'info', text: l.replace(OFFICE_TAKEN, '$1 took office as $2.') }, name));
+  });
+  return out;
+}
+
 /** the annals as the page shows them: every closed year, then the year so far */
-export function annalsForView(s: GameState): (AnnalYear & { open?: boolean })[] {
+export function annalsForView(s: GameState): AnnalView[] {
   const pc = s.people[s.playerId];
+  let held: Map<number, string[]> | undefined;
+  const book = () => (held ??= consulsHeld(s));
+  const done: AnnalView[] = (s.annals ?? []).filter((a) => a.year !== s.year).map((a) => {
+    if (HEADING.test(a.lines[0] ?? '')) return { ...a, consuls: a.lines[0], lines: a.lines.slice(1) };
+    return { ...a, lines: retell(a), consuls: consulsLine(s, a.year, book()) };
+  });
   const now = digestYear(s, s.year);
-  const done = (s.annals ?? []).filter((a) => a.year !== s.year);
-  return now.length ? [...done, { year: s.year, who: pc ? shortName(pc) : '', age: pc ? age(s, pc) : 0, lines: now, open: true }] : done;
+  return now.length ? [...done, { year: s.year, who: pc ? shortName(pc) : '', age: pc ? age(s, pc) : 0, lines: now, consuls: consulsLine(s, s.year), open: true }] : done;
 }

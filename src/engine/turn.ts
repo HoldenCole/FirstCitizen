@@ -477,9 +477,12 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
 
   // —— Trial due? ——
   // a magistrate or a governor cannot be tried while he holds office: the charge waits for him (engine/courts.ts)
-  const away = !!(p.staffPost || p.soldier) && !player(s).exiled; // a man serving abroad answers when he is home again
-  if (p.trial && p.trial.playerRole === 'defendant' && (immuneFromTrial(s) || away) && absMonth(s) >= p.trial.year * 12 + p.trial.month - 1) {
-    if (!p.trial.waiting) log(s, immuneFromTrial(s) ? 'The charge against you must wait: no magistrate can be brought to trial while he holds office. It will be heard when you lay it down.' : 'The charge against you must wait until you are back in Rome to answer it.', 'info');
+  // a man abroad (serving on a staff or in the ranks, governing, commanding, on the road) answers, or pleads, when he
+  // is home again; an exile has no home to come back to
+  const away = (!!(p.staffPost || p.soldier || p.command) || !p.inRome) && !player(s).exiled;
+  const defending = p.trial?.playerRole === 'defendant';
+  if (p.trial && ((defending && immuneFromTrial(s)) || away) && absMonth(s) >= p.trial.year * 12 + p.trial.month - 1) {
+    if (!p.trial.waiting) log(s, defending && immuneFromTrial(s) ? 'The charge against you must wait: no magistrate can be brought to trial while he holds office. It will be heard when you lay it down.' : defending ? 'The charge against you must wait until you are back in Rome to answer it.' : 'The case you are bringing must wait until you are back in Rome to plead it.', 'info');
     p.trial.waiting = 1;
     const next = absMonth(s) + 2;
     p.trial.year = Math.floor(next / 12); p.trial.month = next - p.trial.year * 12;
@@ -673,7 +676,7 @@ function newYear(s: GameState): void {
   }
   if (nowOffice === 'consul') s.pending.push({ eventId: 'consul_year', ctx: {} });
   // a censorship spans two years and the chief pontificate a lifetime: record the year an office is taken, once
-  if (nowOffice && player(s).offices.some((o) => o.office === nowOffice && o.year === s.year)) s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(player(s))} ${OFFICES[nowOffice].name}.`);
+  if (nowOffice && player(s).offices.some((o) => o.office === nowOffice && o.year === s.year)) s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(player(s))} took office as ${OFFICES[nowOffice].name}.`);
 
   yearlyHealth(s);
   educationTick(s);

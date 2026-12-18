@@ -12,7 +12,7 @@ import { teacherBonus } from './commerce';
 import { applyWill, fertilityBoost, isEmancipated } from './decisionState';
 import { chance, clamp, pick, rand, randInt } from './rng';
 import { makePerson } from './newgame';
-import { addOpinion, addRelation, age, fullName, log, player, playerFamilyMembers, rankOf, shortName, STAT_KEYS, yearLabel } from './util';
+import { addOpinion, addRelation, age, fullName, gentes, log, player, playerFamilyMembers, rankOf, shortName, STAT_KEYS, yearLabel } from './util';
 import { inheritDynast } from './dynastState';
 import { inheritFollowing } from './followingState';
 import { veiled } from './virgoState';
@@ -273,17 +273,22 @@ export function killPerson(s: GameState, p: Person, cause = '', quiet = false): 
   // every seat he held, including a life priesthood hidden under a yearly magistracy (Nasica was consul and Pontifex Maximus)
   for (const [o, ids] of Object.entries(s.magistrates)) if (ids.includes(p.id)) s.magistrates[o] = ids.filter((x) => x !== p.id);
   const fam = s.families[p.familyId];
+  const leads = fam.headId === p.id && !fam.isPlayer;
+  const heir = leads
+    ? p.childrenIds.map((id) => s.people[id]).find((c) => c?.alive && c.gender === 'm' && c.familyId === fam.id)
+      ?? Object.values(s.people).find((x) => x.alive && x.familyId === fam.id && x.gender === 'm')
+    : undefined;
   if (fam.isPlayer && p.id !== s.playerId) {
     log(s, `${fullName(p)} has died${cause}.`, 'family');
     if (!quiet) s.pending.push({ eventId: 'death_in_family', ctx: { name: fullName(p), rel, age: age(s, p) } });
-  } else if (!fam.isPlayer && (p.dignitas > 150 || fam.headId === p.id)) {
-    log(s, `${shortName(p)} has died${cause}.`, 'info');
+  } else if (!fam.isPlayer && (p.dignitas > 150 || leads)) {
+    // a Roman house names its eldest son for his father: say so, or the son's next deed reads like a dead man's
+    const namesake = heir && shortName(heir) === shortName(p)
+      ? ` His ${heir.fatherId === p.id ? 'son' : 'kinsman'} of the same name, ${age(s, heir)} years old, now leads the ${gentes(fam.nomen)}.`
+      : '';
+    log(s, `${shortName(p)} has died${cause}.${namesake}`, 'info');
   }
-  if (fam.headId === p.id && !fam.isPlayer) {
-    const heir = p.childrenIds.map((id) => s.people[id]).find((c) => c?.alive && c.gender === 'm' && c.familyId === fam.id)
-      ?? Object.values(s.people).find((x) => x.alive && x.familyId === fam.id && x.gender === 'm');
-    fam.headId = heir?.id;
-  }
+  if (leads) fam.headId = heir?.id;
 }
 
 export function relationLabel(s: GameState, p: Person): string {

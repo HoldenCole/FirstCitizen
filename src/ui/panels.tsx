@@ -7,14 +7,16 @@ import { MOVED_ACTIONS } from '../engine/decisions';
 import { ImperialService, CourtPanel, FamePanel } from './imperial';
 import { Threads } from './threads';
 import { ACHIEVEMENTS } from '../engine/achievements';
-import { annalsForView } from '../engine/annals';
+import { annalsForView, type AnnalView } from '../engine/annals';
+import { foldSummary, sideItems } from './logFold';
+import { Fragment } from 'preact';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { Popover } from './floating';
 import type { GameState } from '../engine/types';
 import { store } from './store';
 import { Bar, Meter, Picker, Portrait, Section, Traits, oddsClass, pct } from './common';
 import { ACTIONS, actionBlocked, actionShown, performAction, declareCandidacy, withdrawCandidacy, buyProperty, canBuyProperty, sellProperty, repairProperty, repairCost, type ActionCategory, type ActionDef } from '../engine/actions';
-import { STAT_KEYS, STAT_NAMES, STAT_LATIN, age, fmtMoney, fullName, player, rankOf, stat, netWorth, hasHeld, propertyValue, seatsFor, yearLabel, signed, gentes } from '../engine/util';
+import { STAT_KEYS, STAT_NAMES, STAT_LATIN, age, auc, fmtMoney, fullName, player, rankOf, stat, netWorth, hasHeld, propertyValue, seatsFor, yearLabel, signed, gentes } from '../engine/util';
 import { ELECTED_OFFICES, OFFICES, RANKS, ELECTION_MONTH, DECLARE_BY_MONTH } from '../data/offices';
 import { monthsFor, PROPERTY_TYPES } from '../data/world';
 import { CALLINGS, CALLING_XP, VENTURES } from '../data/trades';
@@ -620,12 +622,25 @@ export function Estates({ s }: { s: GameState }) {
 }
 
 // ————————————————— Chronicle —————————————————
-/** the annals of the house, year by year from the first (engine/annals.ts) */
-/** The annals as plain text, oldest year first, to copy and share. */
+/** a new head of the house: the age starts again, or the name changes (an earned surname alone does not count) */
+function newHead(a: AnnalView, b: AnnalView): boolean {
+  if (!a.who || !b.who) return false;
+  const two = (w: string) => w.split(' ').slice(0, 2).join(' ');
+  return (b.age > 0 && a.age > 0 && b.age < a.age) || two(a.who) !== two(b.who);
+}
+const aucLabel = (y: number) => `AUC ${auc(y)}`;
+
+/** The annals as plain text, oldest year first, to copy and share: headed, as on the page, by each year's consuls. */
 export function annalsText(s: GameState): string {
   const fam = s.families[s.playerFamilyId];
   const head = `The Annals of the House of the ${fam ? gentes(fam.nomen) : 'house'}`;
-  const body = annalsForView(s).map((a) => `${yearLabel(a.year)}${a.who ? ` — ${a.who}${a.age > 0 ? `, ${a.age}` : ''}` : ''}${a.open ? ' (the year so far)' : ''}\n${a.lines.map((l) => `  · ${l}`).join('\n')}`).join('\n\n');
+  const years = annalsForView(s);
+  const body = years.map((a, i) => {
+    const gen = i > 0 && newHead(years[i - 1], a) ? `— The house passes from ${years[i - 1].who} to ${a.who} —\n\n` : '';
+    const title = `${yearLabel(a.year)} (${aucLabel(a.year)})${a.open ? ', the year so far' : ''}`;
+    const who = a.who ? `${a.who}${a.age > 0 ? `, aged ${a.age}` : ''}` : '';
+    return `${gen}${[title, a.consuls, who].filter(Boolean).join('\n')}\n${a.lines.map((l) => `  · ${l}`).join('\n')}`;
+  }).join('\n\n');
   return `${head}\n\n${body}\n`;
 }
 
@@ -640,6 +655,7 @@ function CopyAnnals({ s }: { s: GameState }) {
   return <div class="annals-share"><button class="btn small" onClick={copy}>Copy the annals as text</button>{done ? <span class="small muted"> {done}</span> : null}</div>;
 }
 
+/** the annals of the house, year by year (engine/annals.ts): each year under its consuls, a rule where a new head takes over */
 export function Annals({ s, newestFirst = false }: { s: GameState; newestFirst?: boolean }) {
   const years = annalsForView(s);
   if (!years.length) return <div class="card small muted">Nothing has been written in the annals yet. Each year's milestones and turning points are written up when the year ends.</div>;
@@ -647,12 +663,39 @@ export function Annals({ s, newestFirst = false }: { s: GameState; newestFirst?:
   return (
     <div class="card annals">
       <CopyAnnals s={s} />
-      {shown.map((a) => (
-        <div class="annal" key={a.year}>
-          <div class="annal-head"><b>{yearLabel(a.year)}</b>{a.who ? <span class="muted"> · {a.who}{a.age > 0 ? `, ${a.age}` : ''}</span> : null}{a.open ? <span class="muted"> (the year so far)</span> : null}</div>
-          <ul>{a.lines.map((l, i) => <li key={i}>{l}</li>)}</ul>
-        </div>
-      ))}
+      {shown.map((a, i) => {
+        // between two heads of the house, the rule names the one whose years come next in reading order
+        const prev = shown[i - 1];
+        const turn = prev && (newestFirst ? newHead(a, prev) : newHead(prev, a));
+        return (
+          <Fragment key={a.year}>
+            {turn ? <div class="annal-gen"><span>The house passes from {newestFirst ? a.who : prev.who} to {newestFirst ? prev.who : a.who}</span></div> : null}
+            <article class={`annal${a.open ? ' open' : ''}`}>
+              <div class="annal-date">
+                <div class="annal-year">{yearLabel(a.year)}</div>
+                <div class="annal-auc">{aucLabel(a.year)}</div>
+              </div>
+              <div class="annal-body">
+                {a.consuls ? <div class="annal-consuls">{a.consuls}</div> : null}
+                {a.who || a.open ? <div class="annal-who">{a.who}{a.age > 0 ? `, ${a.age}` : ''}{a.open ? <span class="annal-open">{a.who ? ' · ' : ''}the year so far</span> : null}</div> : null}
+                <ul>{a.lines.map((l, k) => <li key={k}>{l}</li>)}</ul>
+              </div>
+            </article>
+          </Fragment>
+        );
+      })}
+    </div>
+  );
+}
+
+/** the Annals tab: the house's chronicle that outlives the log */
+export function AnnalsView({ s }: { s: GameState }) {
+  const [oldest, setOldest] = useState(false);
+  return (
+    <div>
+      <Section title="Annals of the House" latin="Annales" right={<button class="btn small" onClick={() => setOldest(!oldest)}>{oldest ? 'Newest year first' : 'Oldest year first'}</button>} />
+      <p class="small muted annals-intro">As the chief priest wrote up each year on a whitened board before the Regia, so the house keeps its own annals: when a year ends, its milestones and turning points are written here for good, under the names of the year's consuls.</p>
+      <Annals s={s} newestFirst={!oldest} />
     </div>
   );
 }
@@ -665,36 +708,44 @@ export function Chronicle({ s }: { s: GameState }) {
   const entries = [...s.log].reverse().filter((l) => (filter === 'story' ? !routine(l) : filter === 'all' || l.kind === filter));
   return (
     <div>
-      <Section title="Chronicle" latin="Annales" right={
+      <Section title="Chronicle" latin="Acta" right={
         <select value={filter} onChange={(e) => setFilter((e.target as HTMLSelectElement).value)}>
-          {['story', 'annals', 'all', 'event', 'politics', 'family', 'war', 'good', 'bad', 'info'].map((k) => <option value={k} key={k}>{k === 'story' ? 'the story (no routine)' : k === 'annals' ? 'the annals (every year of the house)' : k === 'all' ? 'everything' : k}</option>)}
+          {['story', 'all', 'event', 'politics', 'family', 'war', 'good', 'bad', 'info'].map((k) => <option value={k} key={k}>{k === 'story' ? 'the story (no routine)' : k === 'all' ? 'everything' : k}</option>)}
         </select>
       } />
-      {filter === 'annals' ? <Annals s={s} newestFirst /> : <div class="card">
+      <p class="small muted">The house's day-book, month by month. The years it remembers are kept in the <a href="#" onClick={(e) => { e.preventDefault(); store.setTab('annals'); }}>Annals</a>.</p>
+      <div class="card">
         {entries.slice(0, 400).map((l, i) => (
           <div class={`log-entry ${l.kind}`} key={i}><span class="d">{monthsFor(l.year)[l.month].slice(0, 3)} {yearLabel(l.year)}</span>{l.text}</div>
         ))}
-      </div>}
+      </div>
     </div>
   );
 }
 
+type LogLine = GameState['log'][number];
+
 export function SideLog({ s }: { s: GameState }) {
-  // collapse runs of the same action ("Canvass for Votes: ...") into one line with a count
-  const raw = s.log.slice(-60).reverse();
-  const head = (t: string) => t.split(':')[0];
-  const entries: { l: (typeof raw)[number]; n: number }[] = [];
-  for (const l of raw) {
-    const last = entries[entries.length - 1];
-    if (last && last.l.kind === l.kind && head(last.l.text) === head(l.text) && l.text.includes(':') && last.l.year === l.year) last.n++;
-    else entries.push({ l, n: 1 });
-  }
+  const date = (l: LogLine) => <span class="d">{monthsFor(l.year)[l.month].slice(0, 3)} {yearLabel(l.year)}</span>;
   return (
     <div>
       <h3>Recent Events</h3>
-      {entries.slice(0, 30).map(({ l, n }, i) => (
-        <div class={`log-entry ${l.kind}`} key={i}><span class="d">{monthsFor(l.year)[l.month].slice(0, 3)} {yearLabel(l.year)}</span>{n > 1 ? <><b>×{n} </b>{head(l.text)} (latest: {l.text.slice(head(l.text).length + 1).trim()})</> : l.text}</div>
-      ))}
+      {sideItems(s.log).map(({ key, l, fold }) => {
+        if (!fold) return <div class={`log-entry ${l.kind}`} key={key}>{date(l)}{l.text}</div>;
+        const { kind, items } = fold;
+        const head = l.text.split(':')[0];
+        // the latest result, to its first sentence: the rest is a click away
+        const latest = l.text.slice(head.length + 1).trim().replace(/^(.{24,}?[.!?])\s.*$/, '$1');
+        const summary = kind.startsWith('head:')
+          ? <><b>×{items.length} </b>{head} <span class="muted">(latest: {latest})</span></>
+          : foldSummary(kind, items);
+        return (
+          <details class={`log-entry log-fold ${l.kind}`} key={key}>
+            <summary>{date(l)}{summary}</summary>
+            <ul>{items.map((x, i) => <li key={i}>{kind.startsWith('head:') ? x.text.slice(head.length + 1).trim() : x.text}</li>)}</ul>
+          </details>
+        );
+      })}
     </div>
   );
 }

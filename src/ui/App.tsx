@@ -27,7 +27,7 @@ import { ARCS } from '../engine/arcs';
 import { RANKS } from '../data/offices';
 import { Modal, Portrait, Marked, EventText } from './common';
 import { vignetteFor } from './vignettes';
-import { Actions, Annals, Career, Chronicle, Estates, Overview, SideLog } from './panels';
+import { Actions, Annals, AnnalsView, Career, Chronicle, Estates, Overview, SideLog } from './panels';
 import { Senate } from './senate';
 import { Gods } from './gods';
 import { Family, Help, People, Republic } from './family';
@@ -57,6 +57,7 @@ const NAV: { id: Tab; name: string; ico: string }[] = [
   { id: 'republic', name: 'Republic', ico: '🦅' },
   { id: 'gods', name: 'Gods', ico: '🔥' },
   { id: 'chronicle', name: 'Chronicle', ico: '📖' },
+  { id: 'annals', name: 'Annals', ico: '✒' },
   { id: 'help', name: 'Guide', ico: '❔' },
 ];
 
@@ -303,6 +304,7 @@ function GameScreen({ s }: { s: GameState }) {
           {st.tab === 'republic' && <Republic s={s} />}
           {st.tab === 'gods' && <Gods s={s} />}
           {st.tab === 'chronicle' && <Chronicle s={s} />}
+          {st.tab === 'annals' && <AnnalsView s={s} />}
           {st.tab === 'help' && <Help />}
         </main>
         <aside class="side"><SideLog s={s} /></aside>
@@ -466,7 +468,7 @@ function GameOver({ s }: { s: GameState }) {
         {legacyLines(s).length > 0 && <div class="small" style={{ marginTop: 6 }}><b>What he left</b><ul>{legacyLines(s).map((l, i) => <li key={i}>{l}</li>)}</ul></div>}
         <ul class="small">{s.player.houseHistory.slice(-12).map((h, i) => <li key={i}>{h}</li>)}</ul>
       </div>
-      {annals ? <div class="annals scroll"><Annals s={s} /></div> : null}
+      {annals ? <div class="annals-scroll"><Annals s={s} /></div> : null}
       <div style={{ textAlign: 'center', display: 'flex', gap: 8, justifyContent: 'center' }}>
         <button class="btn" onClick={() => setAnnals(!annals)}>{annals ? 'Close the annals' : 'Read the annals of the house'}</button>
         <button class="btn primary" onClick={() => { clearSave(); store.setGame(undefined); }}>Begin a new house</button>
