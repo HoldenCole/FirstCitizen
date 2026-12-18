@@ -17,7 +17,7 @@ const TOWNS = ['Arpinum', 'Tusculum', 'Capua', 'Puteoli', 'Ariminum', 'Brundisiu
 export const LODGE = 600;
 export const hasHospes = (s: GameState) => !!s.sflags.hospes;
 const host = (s: GameState) => `${s.sflags.hospes} of ${s.sflags.hospesAt}`;
-const bond = (s: GameState, d: number) => { s.flags.hospesBond = Math.max(0, Math.min(5, (s.flags.hospesBond ?? 1) + d)); return `guest-friendship ${d >= 0 ? '+' : '−'}${Math.abs(d)} (now ${s.flags.hospesBond}/5)`; };
+export const bond = (s: GameState, d: number) => { s.flags.hospesBond = Math.max(0, Math.min(5, (s.flags.hospesBond ?? 1) + d)); return `guest-friendship ${d >= 0 ? '+' : '−'}${Math.abs(d)} (now ${s.flags.hospesBond}/5)`; };
 const yl = (s: GameState) => (s.year < 0 ? `${-s.year} BC` : `AD ${s.year}`);
 function breakTie(s: GameState, why: string): string {
   s.player.houseHistory.push(`${yl(s)}: the guest-friendship with ${host(s)} was broken: ${why}.`);
