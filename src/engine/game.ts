@@ -79,6 +79,7 @@ import './seaLoan';
 import './spolia';
 import './walls';
 import './rivalLetters';
+import './feriae';
 import './imagines';
 import './embassy';
 import './friendRace';
