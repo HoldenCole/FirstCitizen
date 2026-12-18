@@ -1627,7 +1627,7 @@ The consultant scored Rivals 4.5: "a rival is a countdown, not a person." Each r
 
 The Rival Houses card shows it.
 
-**Terms.** Once per plan, when it is 45–85% ready, his freedman comes at dusk with terms that fit the man. He also speaks the latest grievance back to you: "He has not forgotten 63 BC, when you voted down his land law." The terms:
+**Terms.** For about two plans in five, when the plan is 45–85% ready, his freedman comes at dusk with terms that fit the man. He also speaks the latest grievance back to you: "He has not forgotten 63 BC, when you voted down his land law." The terms:
 - the venal man names a price
 - the ambitious man wants your clients behind his house at the next elections
 - the vindictive man wants an apology in the Senate (dignitas −10)
@@ -1652,7 +1652,7 @@ The consultant asked for obnuntiatio. It already existed as Watch the Skies, so 
 
 ## Round 54: the morning salutatio
 
-The consultant's first mark of "the Roman RPG": the salutatio as the heartbeat of the month. About one month in four in Rome, a grown man's atrium fills at dawn (engine/salutatio.ts). The crowd is described by your client count, from "a handful" to "the crowd blocks the street; your nomenclator whispers names as fast as he can".
+The consultant's first mark of "the Roman RPG": the salutatio as the heartbeat of the month. About one month in seven in Rome, a grown man's atrium fills at dawn (engine/salutatio.ts). The crowd is described by your client count, from "a handful" to "the crowd blocks the street; your nomenclator whispers names as fast as he can".
 
 One client pushes to the front with an ask:
 - help with a lawsuit
@@ -1705,3 +1705,16 @@ Every few years a grown child forces a choice (engine/familyVoices.ts):
 **Fix:** Round 52's peace-by-marriage promised a 25,000 dowry, but marriage takes a twentieth of your money. The text now says so.
 
 **Checks:** tests/familyVoices.test.ts (2), plus the rival deal tests: 4/4.
+
+## Round 59: a frequency pass
+
+A probe counted every event over four careerist lives of 60 years. The new systems were too chatty:
+- the salutatio, at 0.89 a year, plus 0.57 a year of returning clients it had created
+- rival terms, at 0.37 a year (nearly every plan)
+
+Changes:
+- The salutatio now comes about one month in seven.
+- Only half the men you help or refuse are kept by name.
+- About two plans in five bring terms; the rest run to the end in silence.
+
+Pact strain (0.31 a year for a bot that always joins) and the other systems were left alone.
