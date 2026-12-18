@@ -33,7 +33,8 @@ export function aemulusMonthly(s: GameState): void {
     const dead = s.people[s.sflags.aemulus];
     delete s.sflags.aemulus;
     s.flags.aemulusGone = s.year;
-    if (dead) log(s, `${shortName(dead)} is ${dead.alive ? 'gone from Rome' : 'dead'}. For years Rome spoke of the two of you in one breath; now it speaks of you alone, and the city feels smaller.`, 'politics');
+    if (dead && !dead.alive && !pc.exiled) { s.pending.push({ eventId: 'aemulus_dies', ctx: { pid: dead.id } }); return; }
+    if (dead) log(s, `${shortName(dead)} is gone from Rome. For years Rome spoke of the two of you in one breath; now it speaks of you alone, and the city feels smaller.`, 'politics');
     return;
   }
   if (!r) {
@@ -41,6 +42,7 @@ export function aemulusMonthly(s: GameState): void {
     const p = choose(s);
     if (!p) return;
     s.sflags.aemulus = p.id;
+    delete s.flags.aemulusSworn;
     s.flags.aemulusAt = s.stats.monthsPlayed;
     log(s, `Rome has begun to speak of you and ${shortName(p)} in one breath. Whatever one of you does, the other will be measured by it.`, 'politics');
     return;
@@ -59,6 +61,21 @@ export function aemulusMonthly(s: GameState): void {
 const him = (s: GameState, c: Record<string, unknown>) => s.people[String(c.pid)];
 const valid = (s: GameState, c: Record<string, unknown>) => aemulus(s)?.id === c.pid;
 const EV: Record<string, EventDef> = {
+  aemulus_dies: {
+    id: 'aemulus_dies', image: '⚱️', title: (s, c) => `${shortName(him(s, c))} Is Dead`,
+    text: (s, c) => `${shortName(him(s, c))} is dead. For years Rome spoke of the two of you in one breath; now it will speak of you alone. His family asks, through a freedman, whether you will come to the funeral.${s.flags.aemulusSworn === 1 ? ' He was your sworn friend.' : ''}`,
+    options: [
+      { label: 'Give the funeral oration yourself, from the Rostra.', hint: (s) => `Oratory check ${pct(witOdds(s))}: dignitas +6 and his house +20. If it rings false: dignitas −2, his house +10`,
+        effect: (s, c) => {
+          const p = him(s, c);
+          if (chance(s, witOdds(s))) { addRelation(s, p.familyId, 20); return fx.join(`You speak of him as the only man in Rome who made you better. Men weep who never liked either of you`, fx.dignitas(s, 6), 'his house +20'); }
+          addRelation(s, p.familyId, 10); return fx.join('The crowd hears a rival praising a rival, and wonders what you want', fx.dignitas(s, -2), 'his house +10');
+        } },
+      { label: 'Go, stand among the mourners, and say nothing.', hint: () => 'His house +10; dignitas +1', effect: (s, c) => { addRelation(s, him(s, c).familyId, 10); return fx.join('You stand in grey at the back. His sons see you there', 'his house +10', fx.dignitas(s, 1)); } },
+      { label: 'Stay away, and let your friends drink to it.', hint: (s) => `Popularity +2; his house −25; dignitas ${s.flags.aemulusSworn === 1 ? '−6, for he was your sworn friend and Rome notices' : '−3'}`,
+        effect: (s, c) => { addRelation(s, him(s, c).familyId, -25); return fx.join('Your friends drink to the vacancy. His sons hear about it by morning', fx.popularity(s, 2), fx.dignitas(s, s.flags.aemulusSworn === 1 ? -6 : -3), 'his house −25'); } },
+    ],
+  },
   aemulus_glory: {
     id: 'aemulus_glory', image: '🏆', title: (s, c) => `The Name of ${shortName(him(s, c))}`, valid,
     text: (s, c) => `${shortName(him(s, c))} ${String(c.deed)} (his dignitas +10). In the Forum men ask what you have done lately, and your clients do not know what to answer.`,
