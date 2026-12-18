@@ -19,7 +19,7 @@ export const estranged = (s: GameState): Person | undefined =>
 
 export function caristiaMonthly(s: GameState): void {
   const pc = player(s);
-  if (s.month !== 1 || s.year >= 390 || s.gameOver || pc.exiled || s.pending.length || isWard(s) || age(s, pc) < 18) return;
+  if (s.month !== 1 || s.year >= 390 || s.gameOver || pc.exiled || !s.player.inRome || s.pending.length || isWard(s) || age(s, pc) < 18) return;
   if (s.year - (s.flags.caristiaAt ?? -9999) < 3) return;
   const k = estranged(s);
   if (!k) return;

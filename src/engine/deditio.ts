@@ -13,12 +13,14 @@ import * as fx from './effects';
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 export const fineChance = (s: GameState) => fx.checkChance(s, 'oratory', 10);
 
+const seen = (s: GameState) => (s.sflags.deditioWar ?? '').split(',').filter(Boolean);
+
 /** A beaten war whose general is a rival of yours or a man who hates you. */
 export function disgraced(s: GameState): { war: string; foe: string; general: Person } | undefined {
   const fams = new Set(rivals(s).map((r) => r.famId));
   for (const w of s.world.wars) {
     const g = s.people[w.commanderId ?? ''];
-    if (!g?.alive || g.id === s.playerId || w.progress > -40 || s.sflags.deditioWar === w.id) continue;
+    if (!g?.alive || g.id === s.playerId || w.progress > -40 || seen(s).includes(w.id)) continue;
     if (fams.has(g.familyId) || g.opinion <= -20) return { war: w.id, foe: w.name, general: g };
   }
   return undefined;
@@ -29,7 +31,7 @@ export function deditioMonthly(s: GameState): void {
   if (s.era === 'principate' || !pc.senator || pc.exiled || !s.player.inRome || s.gameOver || s.pending.length || !chance(s, 0.2)) return;
   const d = disgraced(s);
   if (!d) return;
-  s.sflags.deditioWar = d.war;
+  s.sflags.deditioWar = [...seen(s), d.war].slice(-12).join(',');
   s.pending.push({ eventId: 'deditio', ctx: { gid: d.general.id, foe: d.foe } });
 }
 

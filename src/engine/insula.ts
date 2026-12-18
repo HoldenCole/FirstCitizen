@@ -13,7 +13,7 @@ const pct = (p: number) => `${Math.round(p * 100)}%`;
 export const REPAIR = 4000;
 export const PROP = 500;
 export const PROP_FALLS = 0.15;
-export const LEAVE_FALLS = 0.3;
+export const LEAVE_FALLS = 0.12;
 export const SALE = 0.6; // of the block's price
 const hasInsula = (s: GameState) => s.player.properties.some((p) => p.type === 'insula');
 export const salePrice = () => Math.round(PROPERTY_TYPES.insula.cost * SALE);
@@ -43,7 +43,7 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Rebuild the wall properly.', hint: () => `−${REPAIR.toLocaleString()} for certain; the block is safe`, blocked: (s) => (s.player.money < REPAIR ? 'Not enough money' : null),
         effect: (s) => fx.join('Scaffolding goes up, and for three months nobody pays rent. Then it is sound again.', fx.money(s, -REPAIR)) },
-      { label: 'Prop it up with timbers, and keep collecting rent.', hint: () => `−${PROP}; ${pct(PROP_FALLS)} it comes down anyway: the block is lost, popularity −4, dignitas −3`,
+      { label: 'Prop it up with timbers, and keep collecting rent.', blocked: (s) => (s.player.money < PROP ? 'Not enough money' : null), hint: () => `−${PROP}; ${pct(PROP_FALLS)} it comes down anyway: the block is lost, popularity −4, dignitas −3`,
         effect: (s) => (chance(s, PROP_FALLS) ? fx.join(fx.money(s, -PROP), collapse(s)) : fx.join('The beams creak, and hold. The tenants who stayed get a reduction in the rent, and complain anyway.', fx.money(s, -PROP))) },
       { label: 'Sell it to the speculator, as it stands.', labelFn: (s) => (crassus(s) ? 'Sell it to Crassus, as it stands.' : 'Sell it to the speculator, as it stands.'),
         hint: () => `+${salePrice().toLocaleString()} (${pct(SALE)} of what it cost); the block is his problem`,

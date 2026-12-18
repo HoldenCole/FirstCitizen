@@ -17,7 +17,7 @@ const caesarDecides = (s: GameState) => !!reigningPrinceps(s) && reigningPrincep
 
 const NO_KING = ['servile', 'spartacus', 'sertorius', 'social', 'hannibal', 'numantia', 'batavi'];
 /** Foes with no king to ride out: slaves, rebels, brigands, pirates, rioters, raiders, peasant bands. */
-const LEADERLESS = /rebel|brigand|pirate|rioter|raider|slave|armies|Bagaudae|Bucoli|sheikh/i;
+const LEADERLESS = /rebel|brigand|pirate|rioter|raider|slave|armies|tribes|Bagaudae|Bucoli|sheikh/i;
 /** "Jugurtha of Numidia" and "King Decebalus" are kings already; a people gets "a king of". */
 export const kingOf = (foe: string) => (/\bking\b/i.test(foe) || / of [A-Z]/.test(foe) ? foe : `a king of ${foe}`);
 

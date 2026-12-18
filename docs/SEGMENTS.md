@@ -161,3 +161,23 @@ Next rounds proposed:
 3. The free embassy (legatio libera).
 4. The Lex Voconia trust.
 5. The Lex Roscia theatre seats.
+
+## Consultant review 17 (Round 210)
+Childhood 7.2, Month loop 7.3, Elections 7.3, Senate 7.3, Courts 7.3, Family 7.3, Rivals 7.2, War 7.4, Money 7.3, Religion 7.4, History 7.9, Endgame 7.3, Presentation 7.5, Great man 7.3. The lowest is still Rivals (7.2), with Childhood and Elections at 7.2–7.3.
+
+Defects found and fixed:
+- The bought laurel at an ovation was never worth it: success is now dignitas +34, failure +16.
+- The surrender scene could repeat between two wars: it now remembers every war it has come up in.
+- The Caristia could find you abroad.
+- The hissed rival, or the man asking for a free embassy, could be away commanding a war.
+- Doing nothing about the cracking tenement was dominated: its collapse chance is now 12%, and propping it up needs 500 in hand.
+- A man who survived his devotio was missing the dignitas +15 in the hint, and could still hold a priesthood. Both are fixed.
+- A sitting magistrate could leave on a free embassy.
+- Spolia said "a king of Alpine tribes": peoples named only as tribes now send no champion.
+
+Next rounds proposed:
+1. The monument war (Bocchus's gilded statues of Jugurtha's surrender).
+2. A boy's first speech: the eulogy for his grandmother, as Octavian gave for Julia.
+3. Striking jurors (reiectio).
+4. Patron of a provincial city (tabula patronatus).
+5. The bill to cancel debts (tabulae novae).
