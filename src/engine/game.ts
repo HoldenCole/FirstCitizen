@@ -43,6 +43,7 @@ import './officia';
 import './amicusCaesaris';
 import './games';
 import './secretary';
+import './templeVow';
 import './embassy';
 import './friendRace';
 import './civilwar';
