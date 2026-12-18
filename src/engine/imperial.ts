@@ -207,7 +207,7 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => !busy(s) && !!reigning(s) && !POST_BY_ID[String(c.id)].needs(s),
     text: (s, c) => { const d = POST_BY_ID[String(c.id)]; return `A letter sealed with the Princeps' ring. ${shortName(reigning(s)!)} has decided to make you ${d.name} (${d.latin}).\n\n${d.desc}\n\nIt is for ${d.years} years, at a salary of ${d.salary.toLocaleString()} denarii a month. One does not refuse the Princeps lightly.`; },
     options: [
-      { label: 'Accept with gratitude.', effect: (s, c) => { addOpinion(reigning(s)!, 3); return takePost(s, String(c.id)); } },
+      { label: 'Accept with gratitude.', hint: (_s, c) => { const d = POST_BY_ID[String(c.id)]; return `${d.name} for ${d.years} years: dignitas +${d.dignitas}, salary ${d.salary.toLocaleString()} a month${d.abroad ? '; you leave Rome' : ''}; his opinion +3`; }, effect: (s, c) => { addOpinion(reigning(s)!, 3); return takePost(s, String(c.id)); } },
       { label: 'Decline, pleading your health.', hint: () => 'His opinion −6', effect: (s) => { addOpinion(reigning(s)!, -6); return 'He accepts your excuse, coolly.'; } },
     ],
   },
@@ -268,8 +268,8 @@ const EV: Record<string, EventDef> = {
     valid: (s) => !busy(s),
     text: (_s, c) => `In the Senate the urn is shaken and the names drawn for the senatorial provinces, as in the old Republic. ${PROVINCES[String(c.province)]?.name} falls to you, for one year, as proconsul with twelve lictors. ${Number(c.consular) ? 'It is one of the two great provinces kept for former consuls.' : 'A peaceful province: assizes, petitions, and the chance to get rich honestly or otherwise.'}`,
     options: [
-      { label: 'Go out as proconsul.', effect: (s, c) => giveCommand(s, Number(c.consular) ? 'consul' : 'praetor', String(c.province), { legions: 1, years: 1 }) },
-      { label: 'Excuse yourself and stay in Rome.', effect: () => 'Another man takes the province.' },
+      { label: 'Go out as proconsul.', hint: (_s, c) => `Govern ${PROVINCES[String(c.province)]?.name} as proconsul for a year, with 1 legion; you leave Rome`, effect: (s, c) => giveCommand(s, Number(c.consular) ? 'consul' : 'praetor', String(c.province), { legions: 1, years: 1 }) },
+      { label: 'Excuse yourself and stay in Rome.', hint: () => 'Nothing', effect: () => 'Another man takes the province.' },
     ],
   },
   suffect_offer: {
@@ -277,7 +277,7 @@ const EV: Record<string, EventDef> = {
     valid: (s) => !hasHeld(player(s), 'consul') && !!reigning(s),
     text: (s) => `${shortName(reigning(s)!)} has put your name on the list: you will be suffect consul for the autumn months, after the ordinary consuls step down. It is not the January consulship that names the year, but it is the consulship, and your house will have its consular mask.`,
     options: [
-      { label: 'Accept the fasces.', effect: (s) => { const pc = player(s); pc.offices.push({ office: 'consul', year: s.year }); addOpinion(reigning(s)!, 3); s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(pc)} was suffect consul.`); return fx.join('You are consul (suffect)', fx.dignitas(s, 60), fx.influence(s, 10)); } },
+      { label: 'Accept the fasces.', hint: () => 'You become consul (suffect): dignitas +60, influence +10; his opinion +3', effect: (s) => { const pc = player(s); pc.offices.push({ office: 'consul', year: s.year }); addOpinion(reigning(s)!, 3); s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(pc)} was suffect consul.`); return fx.join('You are consul (suffect)', fx.dignitas(s, 60), fx.influence(s, 10)); } },
       { label: 'Decline, with thanks: a man should earn the January fasces.', hint: () => 'His opinion −6; the people admire the modesty (popularity +2).', effect: (s) => { addOpinion(reigning(s)!, -6); return fx.join(`${shortName(reigning(s)!)}'s opinion −6`, fx.popularity(s, 2)); } },
     ],
   },

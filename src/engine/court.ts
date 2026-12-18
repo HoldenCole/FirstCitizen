@@ -359,7 +359,7 @@ const COURT_EVENTS: Record<string, EventDef> = {
     weight: (s) => (isPrinceps(s) ? 1 : 0), once: true,
     options: [
       { label: 'Accept. Gods are not assassinated so easily.', hint: () => 'Senate favour −8', effect: (s) => { s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) - 8, 0, 100); return fx.join(fx.dignitas(s, 40), 'Senate favour −8.'); } },
-      { label: 'Only together with the goddess Roma.', effect: (s) => fx.dignitas(s, 20) },
+      { label: 'Only together with the goddess Roma.', hint: () => 'Dignitas +20', effect: (s) => fx.dignitas(s, 20) },
       { label: 'Refuse with becoming modesty.', hint: () => 'Senate favour +8', effect: (s) => { s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) + 8, 0, 100); return 'Senate favour +8.'; } },
     ],
   },
@@ -444,7 +444,7 @@ const COURT_EVENTS: Record<string, EventDef> = {
         if (v) { killPerson(s, v, ', executed for conspiracy'); addRelation(s, v.familyId, -40); }
         return fx.join(fx.dignitas(s, 20), fx.standing(s, 'optimates', -10), v ? `${shortName(v)} dies; his house will never forgive you.` : '');
       } },
-      { label: 'Hear nothing. Say nothing.', effect: () => 'You go home and burn your letters.' },
+      { label: 'Hear nothing. Say nothing.', hint: () => 'Nothing', effect: () => 'You go home and burn your letters.' },
     ],
   },
 };

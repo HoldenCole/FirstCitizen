@@ -311,7 +311,7 @@ const CE_EVENTS: Record<string, EventDef> = {
     id: 'lapsed_return', image: '🕯', title: () => 'The Lapsed',
     text: () => 'The persecution is over. The Christians who sacrificed are knocking on the doors of the churches, asking to be taken back. The bishops argue about it furiously: some say never, some say after years of penance in sackcloth at the church door, and some confessors are handing out letters of pardon to anyone who asks.',
     options: [
-      { label: 'Stay away. You made your choice.', effect: () => 'You keep to the old rites.' },
+      { label: 'Stay away. You made your choice.', hint: () => 'Nothing', effect: () => 'You keep to the old rites.' },
       { label: 'Do penance and come back.', hint: () => 'You rejoin the Church after a public penance: stress +10, dignitas −5; you start again at the bottom', effect: (s) => { delete s.flags.lapsed; s.flags.churchMerit = 0; return fx.join(becomeChristian(s), 'You stand at the church door in sackcloth through a long winter, and then you are let in', fx.stress(s, 10), fx.dignitas(s, -5)); } },
     ],
   },
@@ -378,7 +378,7 @@ const CE_EVENTS: Record<string, EventDef> = {
           return fx.join(`There is an uneasy silence: half the benches owe their seats to an emperor's favour. ${shortName(v)} declines the office, and the senators look at you with new dislike`, fx.dignitas(s, 4), fx.standing(s, 'optimates', -3), fx.standing(s, 'populares', 2));
         },
       },
-      { label: 'Keep silent.', effect: (s, c) => `${shortName(s.people[String(c.pid)])} declines the office, and the old censorship goes back into the history books.` },
+      { label: 'Keep silent.', hint: () => 'Nothing', effect: (s, c) => `${shortName(s.people[String(c.pid)])} declines the office, and the old censorship goes back into the history books.` },
     ],
   },
   edict_milan: {
@@ -413,7 +413,7 @@ const CE_EVENTS: Record<string, EventDef> = {
     text: () => 'The emperor has called the bishops of the whole world to Nicaea, in Bithynia, to settle whether the Son of God was created or begotten. Some three hundred came. All but two signed a creed declaring the Son "of one substance with the Father", and Arius, the Alexandrian presbyter whose songs the dockworkers sing, has been exiled. The council also fixed the date of Easter. In the churches the creed is read out, and must be learned.',
     options: [
       { label: 'Learn it.', hint: () => 'Standing in the Church +3', effect: (s) => merit(s, 3) },
-      { label: 'Keep your doubts to yourself.', effect: () => 'Many do.' },
+      { label: 'Keep your doubts to yourself.', hint: () => 'Nothing', effect: () => 'Many do.' },
     ],
   },
 };

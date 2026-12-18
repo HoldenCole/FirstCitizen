@@ -149,8 +149,8 @@ const HOUSE_EVENTS: Record<string, EventDef> = {
     id: 'house_disappointed', image: '🎭', title: () => 'The Masks in the Atrium',
     text: (s, c) => `Your mother — or the oldest of your kin — stands before the wax masks of your ancestors and says nothing, which is worse than anything she could say. You are past ${c.by} and not yet ${OFFICES[String(c.office)].name}.\n\n${houseExpectation(s)?.why ?? ''}`,
     options: [
-      { label: 'Swear before the masks to do better.', effect: (s) => fx.join(fx.stress(s, 8), fx.influence(s, 3)) },
-      { label: '“The Republic is not what it was. Honours mean nothing now.”', hint: () => 'Learning check, else lose house prestige', effect: (s) => {
+      { label: 'Swear before the masks to do better.', hint: () => 'Stress +8; influence +3', effect: (s) => fx.join(fx.stress(s, 8), fx.influence(s, 3)) },
+      { label: '“The Republic is not what it was. Honours mean nothing now.”', hint: (s) => `Learning check ${Math.round(fx.checkChance(s, 'learning', 9) * 100)}%: stress −3; otherwise house prestige −2, stress +4`, effect: (s) => {
         if (fx.roll(s, fx.checkChance(s, 'learning', 9))) return `A philosopher's answer, and a fair one. ${fx.stress(s, -3)}`;
         s.families[s.playerFamilyId].prestige = Math.max(0, s.families[s.playerFamilyId].prestige - 2);
         return `Word gets around that the head of the house has given up. House prestige −2. ${fx.stress(s, 4)}`;
@@ -161,7 +161,7 @@ const HOUSE_EVENTS: Record<string, EventDef> = {
     id: 'feud_begins', image: '🗡', title: (s, c) => `Feud with the ${famName(s, c)}`,
     text: (s, c) => `${headName(s, c)} has sworn, before witnesses, to ruin you. Whatever began it, it is now a blood feud between your houses. The ${famName(s, c)} will use every weapon Rome allows — courts, elections, slander — and a few it does not.\n\nThey will scheme against you until the feud is reconciled or one house is broken.`,
     options: [
-      { label: 'Let them come.', effect: (s) => fx.join(fx.stress(s, 5), fx.dignitas(s, 2)) },
+      { label: 'Let them come.', hint: () => 'Stress +5; dignitas +2', effect: (s) => fx.join(fx.stress(s, 5), fx.dignitas(s, 2)) },
       { label: 'Send an olive branch at once.', hint: (s) => `Reconciliation: ${pct(reconcileChance(s))}`, effect: (s, c) => {
         if (rand(s) < reconcileChance(s)) {
           makePeace(s, String(c.fam));
@@ -181,8 +181,8 @@ const HOUSE_EVENTS: Record<string, EventDef> = {
         s.flags.rivalOpposed = s.year;
         return `Their money talks louder. Your election score suffers (−6). ${fx.stress(s, 6)}`;
       } },
-      { label: 'Match their silver (8,000 denarii).', blocked: (s) => (s.player.money < 8000 ? 'Not enough money' : null), effect: (s) => { s.player.candidacy!.spent += 8000; return `${fx.money(s, -8000)}. Silver meets silver; the effect is cancelled out — but you have spent more on largesse (prosecution risk).`; } },
-      { label: 'Ignore it.', effect: (s) => { s.flags.rivalOpposed = s.year; return 'Your election score suffers (−6).'; } },
+      { label: 'Match their silver (8,000 denarii).', hint: () => '−8,000 denarii; their silver is cancelled out, but it counts as 8,000 more spent on largesse (prosecution risk)', blocked: (s) => (s.player.money < 8000 ? 'Not enough money' : null), effect: (s) => { s.player.candidacy!.spent += 8000; return `${fx.money(s, -8000)}. Silver meets silver; the effect is cancelled out — but you have spent more on largesse (prosecution risk).`; } },
+      { label: 'Ignore it.', hint: () => 'Election score −6 this year', effect: (s) => { s.flags.rivalOpposed = s.year; return 'Your election score suffers (−6).'; } },
     ],
   },
   feud_bill: {
@@ -195,7 +195,7 @@ const HOUSE_EVENTS: Record<string, EventDef> = {
         m.support.moderates = clamp(m.support.moderates - 0.07, 0, 1); m.support.optimates = clamp(m.support.optimates - 0.04, 0, 1);
         return 'He has done his work well. Support for your bill falls.';
       } },
-      { label: 'Let it go.', effect: (s) => { const m = s.senate.motion!; m.support.moderates = clamp(m.support.moderates - 0.07, 0, 1); return 'Support for your bill falls among the Moderates.'; } },
+      { label: 'Let it go.', hint: () => 'Moderate support for your bill −7%', effect: (s) => { const m = s.senate.motion!; m.support.moderates = clamp(m.support.moderates - 0.07, 0, 1); return 'Support for your bill falls among the Moderates.'; } },
     ],
   },
   feud_clients: {
@@ -203,7 +203,7 @@ const HOUSE_EVENTS: Record<string, EventDef> = {
     text: (s, c) => `Some of your clients have been seen in the atrium of the ${famName(s, c)} at the morning salutatio. Better gifts, they say. Better prospects.`,
     options: [
       { label: 'Match their gifts.', hint: (s) => `Costs ${Math.round(s.player.clients * 8)} denarii`, blocked: (s) => (s.player.money < s.player.clients * 8 ? 'Not enough money' : null), effect: (s) => fx.money(s, -Math.round(s.player.clients * 8)) },
-      { label: 'Let the faithless go.', effect: (s) => fx.clients(s, -Math.round(s.player.clients * 0.12)) },
+      { label: 'Let the faithless go.', hint: (s) => `Clients −${Math.round(s.player.clients * 0.12)}`, effect: (s) => fx.clients(s, -Math.round(s.player.clients * 0.12)) },
     ],
   },
   feud_informer: {
@@ -215,7 +215,7 @@ const HOUSE_EVENTS: Record<string, EventDef> = {
         s.player.bribeRisk += 10; s.player.repetundaeRisk += 10;
         return 'He sees through it, and runs. Your enemies now know your secrets (prosecution risk up).';
       } },
-      { label: 'Sell him in Delos and say nothing.', effect: (s) => { s.player.bribeRisk += 5; return 'He is gone. But how much did he already tell them? (prosecution risk up)'; } },
+      { label: 'Sell him in Delos and say nothing.', hint: () => 'Bribery prosecution risk +5', effect: (s) => { s.player.bribeRisk += 5; return 'He is gone. But how much did he already tell them? (prosecution risk up)'; } },
     ],
   },
   feud_dinner: {
@@ -230,7 +230,7 @@ const HOUSE_EVENTS: Record<string, EventDef> = {
     id: 'feud_rumour', image: '🐍', valid: (s, c) => alive(s, c) && !!player(s).spouseId, title: (s, c) => `The ${famName(s, c)} Whisper About Your Wife`,
     text: (s, c) => `A story is going round the baths: your wife was seen leaving a young man's house at dawn. Everyone knows where it began: with the ${famName(s, c)}.`,
     options: [
-      { label: 'Stand by her, loudly and publicly.', effect: (s) => { const sp = s.people[player(s).spouseId!]; addOpinion(sp, 10); return fx.join(fx.dignitas(s, -2), fx.stress(s, 4)); } },
+      { label: 'Stand by her, loudly and publicly.', hint: () => 'Her opinion +10; dignitas −2; stress +4', effect: (s) => { const sp = s.people[player(s).spouseId!]; addOpinion(sp, 10); return fx.join(fx.dignitas(s, -2), fx.stress(s, 4)); } },
       { label: 'Have the rumour traced back and exposed.', hint: (s) => `${STAT_NAMES.intrigue} check: ${pct(fx.checkChance(s, 'intrigue', 9))}`, effect: (s, c) => {
         if (fx.roll(s, fx.checkChance(s, 'intrigue', 9))) { const h = s.people[String(c.head)]; if (h) h.dignitas = Math.max(0, h.dignitas - 30); return `The paid gossips confess, naming their patron. It is ${headName(s, c)} who looks small now.`; }
         return `The trail goes cold, and asking questions only spreads the story further. ${fx.join(fx.dignitas(s, -4), fx.stress(s, 6))}`;

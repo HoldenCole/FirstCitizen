@@ -138,7 +138,7 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => !!sv(s, c),
     text: (s, c) => `${sv(s, c)!.name}, whom you freed, has done well: a share in a grain ship, a bakery on the Aventine, a warehouse at Ostia. By law and custom he owes you respect and service, and he has come to pay it.`,
     options: [
-      { label: 'Accept his gift graciously.', effect: (s, c) => fx.join(fx.money(s, 1500 + sv(s, c)!.skill * 400), fx.clients(s, 3)) },
+      { label: 'Accept his gift graciously.', hint: (s, c) => `+${(1500 + (sv(s, c)?.skill ?? 0) * 400).toLocaleString()} denarii; clients +3`, effect: (s, c) => fx.join(fx.money(s, 1500 + sv(s, c)!.skill * 400), fx.clients(s, 3)) },
       { label: 'Ask him to invest it in your name instead.', hint: () => 'A risk: two in three it doubles', effect: (s, c) => (chance(s, 0.66) ? fx.money(s, (1500 + sv(s, c)!.skill * 400) * 2) : 'The ship goes down off Sardinia. Nothing comes of it.') },
     ],
   },
@@ -148,7 +148,7 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => `${sv(s, c)!.name} has run away in the night with a purse and your second-best cloak. The slave-catchers (fugitivarii) say they can find him, for a price.`,
     options: [
       { label: 'Pay the slave-catchers.', hint: () => '70% he is brought back; costs 800', effect: (s, c) => { const x = sv(s, c)!; const m = fx.money(s, -800); if (chance(s, 0.7)) { x.loyalty = 35; return fx.join(m, `${x.name} is brought back in chains`); } s.player.household = household(s).filter((y) => y !== x); return fx.join(m, 'He is never found'); } },
-      { label: 'Let him go.', effect: (s, c) => { const x = sv(s, c)!; s.player.household = household(s).filter((y) => y !== x); return `${x.name} is gone.`; } },
+      { label: 'Let him go.', hint: (s, c) => `${sv(s, c)?.name ?? 'He'} is gone from your household`, effect: (s, c) => { const x = sv(s, c)!; s.player.household = household(s).filter((y) => y !== x); return `${x.name} is gone.`; } },
     ],
   },
   matrons_intelligence: {

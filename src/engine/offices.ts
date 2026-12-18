@@ -298,7 +298,7 @@ const OFFICE_EVENTS: Record<string, EventDef> = {
     id: 'quaestor_lots', image: '🎲', title: () => 'The Lot of the Quaestors',
     text: (_s, c) => `The new quaestors draw lots for their duties. Yours: ${Q_POSTS[String(c.drawn)].name} — ${Q_POSTS[String(c.drawn)].desc}\n\nA colleague drew ${Q_POSTS[String(c.alt)].name}: ${Q_POSTS[String(c.alt)].desc}`,
     options: [
-      { label: 'Accept the lot.', effect: (s, c) => takePost(s, String(c.drawn)) },
+      { label: 'Accept the lot.', hint: (_s, c) => { const p = String(c.drawn); return `${Q_POSTS[p].name}: ${p === 'militaris' ? 'martial +1, dignitas +8' : p === 'ostiensis' ? 'a new duty, Hasten the Grain Ships' : p === 'provincialis' ? 'you join a governor\'s staff abroad (the city treasury if none needs you)' : 'influence +5'}`; }, effect: (s, c) => takePost(s, String(c.drawn)) },
       {
         label: 'Arrange a swap with your colleague.', hint: (s, c) => `For ${Q_POSTS[String(c.alt)].name}: intrigue check ${Math.round(swapChance(s) * 100)}%; you will owe him a favour`,
         effect: (s, c) => {
@@ -316,7 +316,7 @@ const OFFICE_EVENTS: Record<string, EventDef> = {
     id: 'province_lots', image: '🎲', title: () => 'The Allotment of Provinces',
     text: (s, c) => `Your year of office is over; the provinces are drawn by lot. The urn gives you ${provinceLabel(s, String(c.drawn))}.${c.alt ? `\n\nA colleague drew ${provinceLabel(s, String(c.alt))}.` : ''}\n\nSome men refuse a province altogether, preferring to stay at the centre of affairs in Rome.`,
     options: [
-      { label: 'Accept the lot.', effect: (s, c) => giveCommand(s, c.rank === 'consul' ? 'consul' : 'praetor', String(c.drawn)) },
+      { label: 'Accept the lot.', hint: (s, c) => `Govern ${provinceLabel(s, String(c.drawn))} as ${c.rank === 'consul' ? 'proconsul with 4 legions' : 'propraetor with 2 legions'}; you leave Rome`, effect: (s, c) => giveCommand(s, c.rank === 'consul' ? 'consul' : 'praetor', String(c.drawn)) },
       {
         label: 'Arrange a swap with your colleague.', hint: (s, c) => (c.alt ? `For ${provinceLabel(s, String(c.alt))}: intrigue check ${Math.round(swapChance(s) * 100)}%; you will owe him a favour` : 'No other province to trade for'),
         blocked: (_s, c) => (c.alt ? null : 'No other province is available.'),
@@ -341,7 +341,7 @@ const OFFICE_EVENTS: Record<string, EventDef> = {
       return `Envoys from the province weep in your court as they describe what ${shortName(d)} did to them: temples stripped, daughters taken, whole towns taxed into slavery. The evidence is strong.\n\nThat evening, a freedman of the ${gentes(s.families[d.familyId].nomen)} calls at your house with a chest of ${fmtMoney(Number(c.bribe))} denarii "for the expenses of your office". The jury will follow your lead.`;
     },
     options: [
-      { label: 'Convict him. Rome’s good name matters more.', effect: (s, c) => {
+      { label: 'Convict him. Rome’s good name matters more.', hint: () => 'He is exiled; his house −25, his opinion −50; dignitas +8, Populares +4, popularity +3; allied discontent −3, corruption −2', effect: (s, c) => {
         const d = s.people[String(c.def)];
         exileNpc(s, d);
         addRelation(s, d.familyId, -25);

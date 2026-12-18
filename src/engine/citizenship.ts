@@ -54,8 +54,8 @@ const EV: Record<string, EventDef> = {
       return `${pc.praenomen} ${pc.nomen}: you are a citizen of Rome, ${c.why}.\n\n${tail}\n\nYou may vote in the assemblies, stand for office when you are old enough and rich enough, and appeal to the people if a magistrate lays hands on you. Your sons will be born Roman.`;
     },
     options: [
-      { label: 'Take a Roman name for the register, and keep your own in your heart.', effect: (s) => fx.join(fx.dignitas(s, 5), fx.stress(s, -10)) },
-      { label: 'Celebrate with your comrades.', effect: (s) => { if (s.player.soldier) s.player.soldier.bond = clamp(s.player.soldier.bond + 10, 0, 100); return fx.join(fx.money(s, -30), fx.stress(s, -15), 'Bond with your tentmates +10'); } },
+      { label: 'Take a Roman name for the register, and keep your own in your heart.', hint: () => 'Dignitas +5; stress −10', effect: (s) => fx.join(fx.dignitas(s, 5), fx.stress(s, -10)) },
+      { label: 'Celebrate with your comrades.', hint: (s) => `−30 denarii; stress −15${s.player.soldier ? '; bond +10' : ''}`, effect: (s) => { if (s.player.soldier) s.player.soldier.bond = clamp(s.player.soldier.bond + 10, 0, 100); return fx.join(fx.money(s, -30), fx.stress(s, -15), s.player.soldier ? 'bond with your tentmates +10' : ''); } },
     ],
   },
   socius_rising: {

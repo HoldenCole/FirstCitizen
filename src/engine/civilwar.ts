@@ -44,7 +44,7 @@ const CW_EVENTS: Record<string, EventDef> = {
     options: [
       { label: 'Pay him.', hint: () => '−120,000 · war +12', blocked: (s) => (s.player.money < 120_000 ? 'Not enough money' : null), effect: (s) => fx.join(fx.money(s, -120_000), 'The legion marches into your camp with its eagle.', push(s, 12)) },
       { label: 'Promise him everything after the victory.', hint: (s) => `Intrigue check ${pct(fx.checkChance(s, 'intrigue', 8))} · war +8`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'intrigue', 8)) ? fx.join('He believes you.', push(s, 8)) : 'He wanted gold, not promises. The legion stays where it is.') },
-      { label: 'Refuse: a man who betrays once will betray twice.', effect: (s) => fx.dignitas(s, 3) },
+      { label: 'Refuse: a man who betrays once will betray twice.', hint: () => 'Dignitas +3', effect: (s) => fx.dignitas(s, 3) },
     ],
   },
   cw_legate_wavers: {
@@ -61,7 +61,7 @@ const CW_EVENTS: Record<string, EventDef> = {
         return fx.join(`${shortName(p)} rides off to the enemy with his cohorts.`, push(s, -10));
       } },
       { label: 'Have him arrested.', hint: () => 'Loyalty −5', effect: (s, c) => { const cmd = s.player.command; if (cmd) { cmd.staff = (cmd.staff ?? []).filter((x) => x !== String(c.pid)); cmd.loyalty = clamp(cmd.loyalty - 5, 0, 100); } addRelation(s, s.people[String(c.pid)].familyId, -20); return 'He goes to Rome in chains. His house will not forget.'; } },
-      { label: 'Let him go — and save your breath.', effect: (s) => push(s, -6) },
+      { label: 'Let him go — and save your breath.', hint: () => 'War −6', effect: (s) => push(s, -6) },
     ],
   },
   cw_town: {
@@ -71,7 +71,7 @@ const CW_EVENTS: Record<string, EventDef> = {
     options: [
       { label: 'Storm it as a warning to others.', hint: (s) => `Martial check ${pct(fx.checkChance(s, 'martial', 7))}`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'martial', 7)) ? fx.join('The town falls; others open their gates in a hurry.', fx.popularity(s, -3), push(s, 8)) : fx.join('The assault fails under the walls.', push(s, -5))) },
       { label: 'Offer the town your protection.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 7))}`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 7)) ? fx.join('The gates open, and the town feeds your men.', fx.dignitas(s, 5), push(s, 5)) : 'They thank you politely and keep the gates shut.') },
-      { label: 'March round it.', effect: () => 'You lose a few days.' },
+      { label: 'March round it.', hint: () => 'Nothing', effect: () => 'You lose a few days.' },
     ],
   },
   cw_pressure: {
@@ -88,7 +88,7 @@ const CW_EVENTS: Record<string, EventDef> = {
     id: 'proscriptions', image: '📜', title: () => 'The Lists',
     text: (s) => `Victory. Now the question every victor in a civil war must answer: what to do with the men who fought against you? Your friends are drawing up lists. ${vanquished(s).length} leading senators are within your reach.`,
     options: [
-      { label: 'Post the lists: proscribe your enemies.', hint: () => 'Their fortunes are yours; the Senate will hate and fear you', effect: (s) => {
+      { label: 'Post the lists: proscribe your enemies.', hint: (s) => `${vanquished(s).length} men die; a quarter of each house's wealth is yours; their houses −60; optimates −20; stress +8; stability −6; the Senate's favour −15`, effect: (s) => {
         const vs = vanquished(s);
         let take = 0;
         for (const p of vs) { const f = s.families[p.familyId]; const t = Math.round(f.wealth * 0.25); f.wealth -= t; take += t; addRelation(s, p.familyId, -60); killPerson(s, p, ', proscribed'); }
@@ -96,13 +96,13 @@ const CW_EVENTS: Record<string, EventDef> = {
         if (s.flags.senateFavour !== undefined) s.flags.senateFavour = clamp(s.flags.senateFavour - 15, 0, 100);
         return fx.join(`${vs.length} men die; their estates are sold at auction to your friends.`, fx.money(s, take), fx.standing(s, 'optimates', -20), fx.stress(s, 8), '(Stability −6)');
       } },
-      { label: 'Clemency: pardon them all.', hint: () => 'Dignitas and goodwill — but pardoned men may plot', effect: (s) => {
+      { label: 'Clemency: pardon them all.', hint: (s) => `Dignitas +30; optimates +8; ${vanquished(s).length} pardoned men +25 each; the Senate's favour +10; pardoned men may plot`, effect: (s) => {
         for (const p of vanquished(s)) addOpinion(p, 25);
         s.flags.clemency = 1;
         if (s.flags.senateFavour !== undefined) s.flags.senateFavour = clamp(s.flags.senateFavour + 10, 0, 100);
         return fx.join('You raise your enemies from their knees. Rome marvels.', fx.dignitas(s, 30), fx.standing(s, 'optimates', 8));
       } },
-      { label: 'Punish only the ringleaders.', effect: (s) => {
+      { label: 'Punish only the ringleaders.', hint: (s) => { const vs = vanquished(s).slice(0, 2); return `${vs.length ? `${vs.map((p) => shortName(p)).join(' and ')} executed (their houses −40); ` : ''}dignitas +8`; }, effect: (s) => {
         const vs = vanquished(s).slice(0, 2);
         for (const p of vs) { addRelation(s, p.familyId, -40); killPerson(s, p, ', executed after the civil war'); }
         return fx.join(`${vs.map((p) => shortName(p)).join(' and ') || 'No one'} pay${vs.length === 1 ? 's' : ''} with their lives; the rest are spared.`, fx.dignitas(s, 8));

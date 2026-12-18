@@ -204,14 +204,14 @@ export const EVENTS: Record<string, EventDef> = {
     },
     options: [
       { label: 'Hold a feast for the clients.', hint: () => '−1,000 denarii', effect: (s) => fx.join(fx.money(s, -1000), fx.clients(s, 3), fx.stress(s, -5)) },
-      { label: 'A quiet family celebration.', effect: (s) => fx.stress(s, -3) },
+      { label: 'A quiet family celebration.', hint: () => 'Stress −3', effect: (s) => fx.stress(s, -3) },
     ],
   },
   death_in_family: {
     id: 'death_in_family', image: '⚱', title: () => 'Mourning',
     text: (_s, c) => `Your ${c.rel}, ${c.name}, has died.${c.note ? ` ${c.note}` : ''} The house goes into mourning; the hearth is cold for nine days.\n\nHow will you bury ${String(c.rel).match(/^(wife|mother|daughter|sister|aunt|niece|grandmother|granddaughter|kinswoman|stepmother|daughter-in-law|sister-in-law)$/) ? 'her' : 'him'}?`,
     options: [
-      { label: 'Quietly, with the family alone.', effect: (s) => fx.join('The pyre is lit at dusk outside the city, and the ashes go into the family tomb', fx.stress(s, 12)) },
+      { label: 'Quietly, with the family alone.', hint: () => 'Stress +12', effect: (s) => fx.join('The pyre is lit at dusk outside the city, and the ashes go into the family tomb', fx.stress(s, 12)) },
       {
         label: 'A funeral procession and a eulogy from the Rostra.',
         labelFn: (s) => (houseHasMasks(s) ? 'A funeral procession with the ancestor masks, and a eulogy from the Rostra.' : 'A funeral procession through the Forum, and a eulogy from the Rostra.'),
@@ -237,14 +237,14 @@ export const EVENTS: Record<string, EventDef> = {
       { label: 'Cross the boundary and stand for the consulship.', hint: () => 'You give up the triumph to canvass (as Caesar did); dignitas +6, Populares +3',
         blocked: (s) => (eligibility(s, player(s), 'consul').ok ? null : 'You could not stand for the consulship this year anyway'),
         effect: (s) => fx.join('You lay down your command at the gate and walk into the Forum in a white toga. The boni are furious: they had hoped the triumph would keep you out of the race.', fx.dignitas(s, 6), fx.standing(s, 'populares', 3)) },
-      { label: 'Decline — the victory speaks for itself.', effect: (s) => fx.join(fx.dignitas(s, 10), fx.standing(s, 'optimates', 4)) },
+      { label: 'Decline — the victory speaks for itself.', hint: () => 'You give up the triumph; dignitas +10, Optimates +4', effect: (s) => fx.join(fx.dignitas(s, 10), fx.standing(s, 'optimates', 4)) },
     ],
   },
   triumph_ornaments: {
     id: 'triumph_ornaments', image: '🌿', title: () => 'The Triumphal Ornaments',
     text: () => 'Your war is won, but the triumph belongs to the Princeps now: the victory was won under his auspices. Instead the Senate, at his suggestion, votes you the triumphal ornaments: the embroidered toga and the laurel, and a bronze statue in the Forum of Augustus among the great generals of the past.\n\nIt is the highest honour a man outside the imperial house can hope for.',
     options: [{
-      label: 'Thank the Princeps for his generosity.', effect: (s) => {
+      label: 'Thank the Princeps for his generosity.', hint: (s) => `Dignitas +25, popularity +6; house prestige +4${s.princepsId ? '; the Princeps\' opinion +3' : ''}`, effect: (s) => {
         s.families[s.playerFamilyId].prestige += 4;
         s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(player(s))} received the triumphal ornaments.`);
         const pr = s.princepsId ? s.people[s.princepsId] : undefined;
@@ -252,7 +252,7 @@ export const EVENTS: Record<string, EventDef> = {
         return fx.join(fx.dignitas(s, 25), fx.popularity(s, 6), pr ? 'The Princeps\' opinion +3' : '');
       },
     }, {
-      label: 'Accept them coldly: a triumph was your due.', effect: (s) => {
+      label: 'Accept them coldly: a triumph was your due.', hint: (s) => `Dignitas +25, Optimates +3${s.princepsId ? '; the Princeps\' opinion −8' : ''}`, effect: (s) => {
         const pr = s.princepsId ? s.people[s.princepsId] : undefined;
         if (pr) addOpinion(pr, -8);
         return fx.join(fx.dignitas(s, 25), fx.standing(s, 'optimates', 3), pr ? 'The Princeps\' opinion −8' : '');
@@ -269,14 +269,14 @@ export const EVENTS: Record<string, EventDef> = {
     valid: (s, c) => s.senate.motion?.id === c.motion && !!s.people[String(c.person)]?.alive,
     text: (s, c) => `${shortName(s.people[String(c.person)])} takes your arm on the steps of the Curia. "You remember our arrangement. On '${s.senate.motion?.title}', I need you to vote ${c.want === 'for' ? 'AYE' : 'NAY'}."\n\nA Roman's word is his fortune. But so is his conscience.`,
     options: [
-      { label: 'Give your word: you will vote as he asks.', effect: (s, c) => {
+      { label: 'Give your word: you will vote as he asks.', hint: () => 'You must vote as he asks at the division: keep your word and the debt is cleared; break it and all Rome will know', effect: (s, c) => {
         s.sflags.boundMotion = String(c.motion);
         s.sflags.boundTo = String(c.person);
         s.sflags.boundVote = String(c.want);
         s.player.favours = s.player.favours.filter((f) => !(f.personId === c.person && f.dir === 'owed'));
         return 'He nods, satisfied. Vote as promised at the division and the debt is cleared. Break your word and all Rome will know it.';
       } },
-      { label: 'Refuse. Your vote is not for sale twice.', effect: (s, c) => {
+      { label: 'Refuse. Your vote is not for sale twice.', hint: () => 'The debt is cancelled; his opinion −30, his house −10; dignitas −8', effect: (s, c) => {
         const p = s.people[String(c.person)];
         s.player.favours = s.player.favours.filter((f) => !(f.personId === c.person && f.dir === 'owed'));
         addOpinion(p, -30);
@@ -289,7 +289,7 @@ export const EVENTS: Record<string, EventDef> = {
     id: 'scu_threat', image: '⚔', title: () => 'The Final Decree',
     text: () => 'The Senate has passed the senatus consultum ultimum. Armed senators and their slaves patrol the Forum. Men known as friends of the people are being rounded up — some are found in the Tiber. Your name is mentioned.',
     options: [
-      { label: 'Lie low until the storm passes.', effect: (s) => fx.join(fx.popularity(s, -6), fx.standing(s, 'populares', -5), fx.stress(s, 10)) },
+      { label: 'Lie low until the storm passes.', hint: () => 'Popularity −6, Populares −5; stress +10', effect: (s) => fx.join(fx.popularity(s, -6), fx.standing(s, 'populares', -5), fx.stress(s, 10)) },
       { label: 'Defy them publicly.', hint: (s) => odds(s, 'intrigue', 9), effect: (s) => {
         if (fx.roll(s, fx.checkChance(s, 'intrigue', 9))) return `You stand on the steps of the Temple of Castor and dare them. They don't. ${fx.join(fx.popularity(s, 12), fx.standing(s, 'populares', 10), fx.standing(s, 'optimates', -10))}`;
         return `A mob of senatorial clients catches you near the Capitol. You escape with your life — barely. ${fx.join(fx.health(s, -30), fx.popularity(s, 8), fx.standing(s, 'optimates', -10))}`;
@@ -378,7 +378,7 @@ export const EVENTS: Record<string, EventDef> = {
         }
         return `The charge falters; you take a spear in the thigh. ${fx.join(fx.health(s, -15), fx.addTrait(s, 'scarred'), fx.dignitas(s, 3))}`;
       } },
-      { label: 'Form a testudo and withdraw in order.', effect: (s) => `A sound, unheroic retreat. The legate notes your discipline. ${fx.dignitas(s, 2)}` },
+      { label: 'Form a testudo and withdraw in order.', hint: () => 'Dignitas +2', effect: (s) => `A sound, unheroic retreat. The legate notes your discipline. ${fx.dignitas(s, 2)}` },
     ],
   },
 
@@ -391,7 +391,7 @@ export const EVENTS: Record<string, EventDef> = {
       : 'Fire! One of your tenement blocks is ablaze. The fire spreads to the neighbouring buildings. A gang of "fire-fighters" arrives — and their leader offers to buy the burning properties for a pittance before they will lift a bucket.'),
     options: [
       { label: 'Pay your own slaves to fight the fire.', hint: () => '−3,000 denarii', effect: (s) => { const pr = burning(s); pr.condition = Math.max(10, pr.condition - 30); return `The building is saved, though badly damaged. ${fx.money(s, -3000)}, ${fx.popularity(s, 2)}`; } },
-      { label: 'Let it burn; rebuild later.', effect: (s) => { const pr = burning(s); pr.condition = 5; return `Your insula is a smoking shell. ${fx.popularity(s, -3)}`; } },
+      { label: 'Let it burn; rebuild later.', hint: () => 'The insula is left a shell (condition 5); popularity −3', effect: (s) => { const pr = burning(s); pr.condition = 5; return `Your insula is a smoking shell. ${fx.popularity(s, -3)}`; } },
       { label: 'Buy the neighbouring ruins cheap.', hint: () => '−8,000 denarii, gain an insula', blocked: (s) => (s.player.money < 8000 ? 'Not enough money' : null), effect: (s) => {
         s.player.properties.push({ id: `pr${s.nextId++}`, type: 'insula', name: '', condition: 25, boughtYear: s.year });
         return `A shrewd if unlovely deal. ${fx.money(s, -8000)}, ${fx.popularity(s, -4)}, +1 insula (damaged)`;
@@ -405,7 +405,7 @@ export const EVENTS: Record<string, EventDef> = {
     options: [
       { label: 'Defend him in court.', hint: (s) => odds(s, 'oratory', 7), effect: (s, c) => fx.roll(s, fx.checkChance(s, 'oratory', 7)) ? `${CLIENT_TROUBLE[Number(c.v ?? 0) % CLIENT_TROUBLE.length][0]} walks free. The story spreads through the neighbourhood. ${fx.join(fx.clients(s, 6), fx.influence(s, 2), fx.popularity(s, 2))}` : `${CLIENT_TROUBLE[Number(c.v ?? 0) % CLIENT_TROUBLE.length][0]} is flogged and fined. At least you tried. ${fx.clients(s, 1)}` },
       { label: 'Pay his fine quietly.', hint: () => '−800 denarii', effect: (s) => fx.join(fx.money(s, -800), fx.clients(s, 3)) },
-      { label: 'Abandon him.', effect: (s) => fx.join(fx.clients(s, -6), fx.dignitas(s, -1)) },
+      { label: 'Abandon him.', hint: () => 'Clients −6; dignitas −1', effect: (s) => fx.join(fx.clients(s, -6), fx.dignitas(s, -1)) },
     ],
   },
   omen: {
@@ -421,7 +421,7 @@ export const EVENTS: Record<string, EventDef> = {
     options: [
       { label: 'Consult the haruspices and sacrifice.', hint: () => '−400 denarii', blocked: (s) => (isChristian(s) ? 'A Christian does not sacrifice.' : null), effect: (s) => fx.join(fx.money(s, -400), player(s).traits.includes('pious') ? fx.stress(s, -10) : fx.stress(s, -4), fx.popularity(s, 1)) },
       { label: 'Declare it a sign of Jupiter’s favour!', hint: (s) => odds(s, 'oratory', 8), effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 8)) ? `The people agree: the gods mark you for greatness. ${fx.join(fx.popularity(s, 5), fx.dignitas(s, 2))}` : `People snigger. ${fx.popularity(s, -2)}` },
-      { label: 'It is weather. Ignore it.', effect: (s) => (player(s).traits.includes('pious') ? fx.stress(s, 10) : 'Nothing happens. The neighbours find something else to talk about.') },
+      { label: 'It is weather. Ignore it.', hint: (s) => (player(s).traits.includes('pious') ? 'You are pious: stress +10' : 'Nothing happens'), effect: (s) => (player(s).traits.includes('pious') ? fx.stress(s, 10) : 'Nothing happens. The neighbours find something else to talk about.') },
     ],
   },
   street_gang: {
@@ -447,8 +447,8 @@ export const EVENTS: Record<string, EventDef> = {
       : 'A Platonist from Alexandria is lecturing on the One and the soul\'s ascent to it. Half his hearers are Christians, and the other half think the Christians fools.'),
     options: [
       { label: 'Attend his lectures.', hint: () => '−600 denarii', effect: (s) => fx.join(fx.money(s, -600), fx.improve(s, 'learning'), chance(s, 0.4) ? fx.improve(s, 'oratory') : '', fx.standing(s, 'optimates', -1)) },
-      { label: 'Denounce Greek corruption of Roman youth.', effect: (s) => fx.join(fx.standing(s, 'optimates', 4), fx.popularity(s, 1)) },
-      { label: 'Ignore him.', effect: () => 'You have better things to do.' },
+      { label: 'Denounce Greek corruption of Roman youth.', hint: () => 'Optimates +4; popularity +1', effect: (s) => fx.join(fx.standing(s, 'optimates', 4), fx.popularity(s, 1)) },
+      { label: 'Ignore him.', hint: () => 'Nothing', effect: () => 'You have better things to do.' },
     ],
   },
   merchant_venture: {
@@ -457,7 +457,7 @@ export const EVENTS: Record<string, EventDef> = {
     text: (s) => `A freedman merchant seeks a silent partner: ${cargo(s).what}. He needs 10,000 denarii.`,
     options: [
       { label: 'Invest.', hint: () => '−10,000 now; 60%: +22,000', effect: (s) => { fx.money(s, -10000); if (rand(s) < 0.6) { fx.money(s, 22000); return `The ship returns heavy with silver. +22,000 denarii (net +12,000).`; } return `The ship is lost ${cargo(s).wreck}. Your 10,000 denarii lie at the bottom of the sea.`; } },
-      { label: 'Decline.', effect: () => 'Better safe.' },
+      { label: 'Decline.', hint: () => 'Nothing', effect: () => 'Better safe.' },
     ],
   },
   fever: {
@@ -479,7 +479,7 @@ export const EVENTS: Record<string, EventDef> = {
     options: [
       { label: 'Distribute grain from your own stores.', hint: (s) => `−${(2000 + rankOf(s, player(s)) * 1500).toLocaleString()} denarii`, effect: (s) => fx.join(fx.money(s, -(2000 + rankOf(s, player(s)) * 1500)), fx.popularity(s, 10), fx.standing(s, 'populares', 4)) },
       { label: 'Speak to calm the crowd.', hint: (s) => odds(s, 'oratory', 9), effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 9)) ? `The crowd disperses, and remembers who spoke to them. ${fx.join(fx.popularity(s, 6), fx.dignitas(s, 3))}` : `A stone hits you in the head. ${fx.join(fx.health(s, -10), fx.popularity(s, -2))}` },
-      { label: 'Stay indoors.', effect: (s) => fx.popularity(s, -2) },
+      { label: 'Stay indoors.', hint: () => 'Popularity −2', effect: (s) => fx.popularity(s, -2) },
     ],
   },
   allied_envoys: {
@@ -487,9 +487,9 @@ export const EVENTS: Record<string, EventDef> = {
     weight: (s) => (s.player.inRome && rankOf(s, player(s)) >= 1 && s.world.alliesDiscontent > 45 ? 2 : 0), cooldown: 24,
     text: () => 'Leading men of the Marsi and Samnites call on you. Their peoples have bled in every Roman war, yet they have no vote and no protection from Roman magistrates. Will you champion their cause?',
     options: [
-      { label: 'Promise to champion citizenship for the allies.', effect: (s) => { s.world.alliesDiscontent = clamp(s.world.alliesDiscontent - 3, 0, 100); return fx.join(fx.standing(s, 'populares', 3), fx.standing(s, 'optimates', -4), fx.popularity(s, -2), fx.influence(s, 4)); } },
-      { label: 'Receive them courteously, promise nothing.', effect: (s) => fx.influence(s, 1) },
-      { label: 'Send them away. Rome is for Romans.', effect: (s) => { s.world.alliesDiscontent = clamp(s.world.alliesDiscontent + 3, 0, 100); return fx.join(fx.popularity(s, 3), fx.standing(s, 'optimates', 2)); } },
+      { label: 'Promise to champion citizenship for the allies.', hint: () => 'Allied discontent −3; Populares +3, Optimates −4; popularity −2; influence +4', effect: (s) => { s.world.alliesDiscontent = clamp(s.world.alliesDiscontent - 3, 0, 100); return fx.join(fx.standing(s, 'populares', 3), fx.standing(s, 'optimates', -4), fx.popularity(s, -2), fx.influence(s, 4)); } },
+      { label: 'Receive them courteously, promise nothing.', hint: () => 'Influence +1', effect: (s) => fx.influence(s, 1) },
+      { label: 'Send them away. Rome is for Romans.', hint: () => 'Allied discontent +3; popularity +3, Optimates +2', effect: (s) => { s.world.alliesDiscontent = clamp(s.world.alliesDiscontent + 3, 0, 100); return fx.join(fx.popularity(s, 3), fx.standing(s, 'optimates', 2)); } },
     ],
   },
   publicani: {
@@ -498,7 +498,7 @@ export const EVENTS: Record<string, EventDef> = {
     text: () => 'A company of equestrian publicani offers you a "share" in their Asian tax contract — on the understanding that you will speak for their interests in the Senate.',
     options: [
       { label: 'Accept the share.', hint: () => '+15,000 denarii; corruption', effect: (s) => { s.world.corruption = clamp(s.world.corruption + 2, 0, 100); s.flags.publicaniFriend = 1; return fx.join(fx.money(s, 15000), fx.standing(s, 'moderates', 4), fx.standing(s, 'optimates', -2)); } },
-      { label: 'Refuse — a senator does not trade.', effect: (s) => fx.join(fx.dignitas(s, 3), fx.standing(s, 'optimates', 3), fx.standing(s, 'moderates', -3)) },
+      { label: 'Refuse — a senator does not trade.', hint: () => 'Dignitas +3; Optimates +3, Moderates −3', effect: (s) => fx.join(fx.dignitas(s, 3), fx.standing(s, 'optimates', 3), fx.standing(s, 'moderates', -3)) },
     ],
   },
   dinner_invitation: {
@@ -519,7 +519,7 @@ export const EVENTS: Record<string, EventDef> = {
     options: [
       { label: 'Attend and charm the company.', hint: (s) => odds(s, 'oratory', 6), effect: (s, c) => { const ok = fx.roll(s, fx.checkChance(s, 'oratory', 6)); addRelation(s, String(c.fam), ok ? 10 : 2); return ok ? `You are the wit of the evening. ${fx.join(fx.influence(s, 4), fx.stress(s, -3))} (+10 relation)` : 'A pleasant, unremarkable evening. (+2 relation)'; } },
       { label: 'Attend and listen for secrets.', hint: (s) => odds(s, 'intrigue', 7), effect: (s, c) => { addRelation(s, String(c.fam), 3); return fx.roll(s, fx.checkChance(s, 'intrigue', 7)) ? `You overhear who is backing whom in next year's elections. ${fx.influence(s, 7)}` : 'You learn nothing worth the indigestion.'; } },
-      { label: 'Decline politely.', effect: (s, c) => { addRelation(s, String(c.fam), -3); return 'They notice.'; } },
+      { label: 'Decline politely.', hint: () => 'Their house −3', effect: (s, c) => { addRelation(s, String(c.fam), -3); return 'They notice.'; } },
     ],
   },
   poet: {
@@ -529,7 +529,7 @@ export const EVENTS: Record<string, EventDef> = {
     text: (s) => `A young poet from ${['Cisalpine Gaul', 'Spain', 'Campania', 'Umbria', 'Africa'][(s.flags.seq_poet ?? 0) % 5]} — clever, rude and penniless — offers to write verses in your honour, in return for patronage.`,
     options: [
       { label: 'Become his patron.', hint: () => '−2,000 denarii', effect: (s) => { s.flags.poetUntil = absMonth(s) + 120; return fx.join(fx.money(s, -2000), fx.dignitas(s, 6), fx.popularity(s, 2)); } },
-      { label: 'Send him away.', effect: () => 'Later you hear he has written a scurrilous epigram about you.' },
+      { label: 'Send him away.', hint: () => 'Nothing', effect: () => 'Later you hear he has written a scurrilous epigram about you.' },
     ],
   },
   bribe_offer: {
@@ -537,8 +537,8 @@ export const EVENTS: Record<string, EventDef> = {
     weight: (s) => (player(s).senator && s.senate.motion ? 2 : 0), cooldown: 12,
     text: (s) => `A freedman of a wealthy senator leaves a heavy purse on your table: 8,000 denarii, if you speak and vote against "${s.senate.motion?.title ?? 'the motion'}".`,
     options: [
-      { label: 'Take the money and do as asked.', effect: (s) => { const m = s.senate.motion; if (m) for (const f of ['optimates', 'moderates', 'populares'] as const) m.support[f] = clamp(m.support[f] - 0.03, 0, 1); s.flags.mustVoteAgainst = 1; return fx.join(fx.money(s, 8000), fx.stress(s, 4)); } },
-      { label: 'Refuse indignantly.', effect: (s) => fx.join(fx.dignitas(s, 2), player(s).traits.includes('honest') ? fx.stress(s, -3) : '') },
+      { label: 'Take the money and do as asked.', hint: () => '+8,000 denarii; stress +4; the motion loses 3% support in every faction, and you must vote against it', effect: (s) => { const m = s.senate.motion; if (m) for (const f of ['optimates', 'moderates', 'populares'] as const) m.support[f] = clamp(m.support[f] - 0.03, 0, 1); s.flags.mustVoteAgainst = 1; return fx.join(fx.money(s, 8000), fx.stress(s, 4)); } },
+      { label: 'Refuse indignantly.', hint: (s) => `Dignitas +2${player(s).traits.includes('honest') ? '; stress −3 (honest)' : ''}`, effect: (s) => fx.join(fx.dignitas(s, 2), player(s).traits.includes('honest') ? fx.stress(s, -3) : '') },
       { label: 'Take the money and vote as you please.', hint: (s) => odds(s, 'intrigue', 10), effect: (s) => { fx.money(s, 8000); if (fx.roll(s, fx.checkChance(s, 'intrigue', 10))) return 'Nobody can prove a thing. +8,000 denarii'; return `Word gets out that you can't be trusted. ${fx.join(fx.influence(s, -8), fx.dignitas(s, -4))}`; } },
     ],
   },
@@ -548,8 +548,8 @@ export const EVENTS: Record<string, EventDef> = {
     weight: (s) => { const pc = player(s); const m = pc.motherId ? s.people[pc.motherId] : undefined; return m?.alive && !pc.spouseId && !pc.childrenIds.length && age(s, pc) >= 22 && age(s, pc) < 36 ? 3 : 0; }, cooldown: 18,
     text: () => '"You are past twenty and still unmarried. Your father had two sons by your age. Who will carry the masks of this house when you are gone? Find a wife — a good family, a good dowry. Go to the Family page."',
     options: [
-      { label: '"Yes, mother."', effect: (s) => fx.stress(s, 3) },
-      { label: '"I am married to the Republic."', effect: (s) => fx.stress(s, 6) },
+      { label: '"Yes, mother."', hint: () => 'Stress +3', effect: (s) => fx.stress(s, 3) },
+      { label: '"I am married to the Republic."', hint: () => 'Stress +6', effect: (s) => fx.stress(s, 6) },
     ],
   },
   drink: {
@@ -557,7 +557,7 @@ export const EVENTS: Record<string, EventDef> = {
     weight: (s) => (s.player.stress > 65 && !player(s).traits.includes('drunkard') ? 3 : 0), cooldown: 12,
     text: () => 'The pressure is unbearable. Every evening you find yourself reaching for the wine jug a little earlier.',
     options: [
-      { label: 'Drink. It helps.', effect: (s) => fx.join(fx.stress(s, -25), chance(s, 0.5) ? fx.addTrait(s, 'drunkard') : '') },
+      { label: 'Drink. It helps.', hint: () => 'Stress −25; 50%: you become a drunkard (trait)', effect: (s) => fx.join(fx.stress(s, -25), chance(s, 0.5) ? fx.addTrait(s, 'drunkard') : '') },
       { label: 'Master yourself.', hint: (s) => odds(s, 'learning', 7), effect: (s) => fx.roll(s, fx.checkChance(s, 'learning', 7)) ? `Discipline wins. ${fx.stress(s, -5)}` : `You fail, and drink anyway. ${fx.join(fx.stress(s, -15), chance(s, 0.3) ? fx.addTrait(s, 'drunkard') : '')}` },
     ],
   },
@@ -567,7 +567,7 @@ export const EVENTS: Record<string, EventDef> = {
     text: () => 'You wake each morning exhausted and stare at the ceiling. The physicians speak of an excess of black bile.',
     options: [
       { label: 'Withdraw from public life for a while.', hint: () => 'Lose next month’s actions', effect: (s) => { s.flags.lostActions = 3; return fx.join(fx.stress(s, -40)); } },
-      { label: 'Push on.', effect: (s) => fx.join(chance(s, 0.6) ? fx.addTrait(s, 'depressed') : '', fx.health(s, -8)) },
+      { label: 'Push on.', hint: () => 'Health −8; 60%: you fall into melancholy (depressed trait)', effect: (s) => fx.join(chance(s, 0.6) ? fx.addTrait(s, 'depressed') : '', fx.health(s, -8)) },
     ],
   },
   veterans: {
@@ -577,9 +577,9 @@ export const EVENTS: Record<string, EventDef> = {
       : s.year < 6 ? 'A knot of old soldiers stops you in the Forum. Their general promised them land when they enlisted; the Senate will not vote it, and they have been sleeping in the porticoes for a month. "We gave Rome everything. What does Rome give us?"'
       : 'A delegation of veterans stops you in the Forum. Kept under the standards years past their twenty, they were discharged at last with a plot of marsh on the frontier and a bounty that has not been paid. "We gave Rome everything. What does Rome give us?"'),
     options: [
-      { label: 'Pledge to fight for land for veterans.', effect: (s) => fx.join(fx.standing(s, 'populares', 4), fx.popularity(s, 4), fx.standing(s, 'optimates', -2)) },
+      { label: 'Pledge to fight for land for veterans.', hint: () => 'Populares +4, popularity +4; Optimates −2', effect: (s) => fx.join(fx.standing(s, 'populares', 4), fx.popularity(s, 4), fx.standing(s, 'optimates', -2)) },
       { label: 'Give them money from your purse.', hint: () => '−1,500 denarii', effect: (s) => fx.join(fx.money(s, -1500), fx.popularity(s, 3), fx.clients(s, 6)) },
-      { label: '"Such is fortune." Walk on.', effect: (s) => fx.popularity(s, -2) },
+      { label: '"Such is fortune." Walk on.', hint: () => 'Popularity −2', effect: (s) => fx.popularity(s, -2) },
     ],
   },
   friend_loan: {
@@ -588,7 +588,7 @@ export const EVENTS: Record<string, EventDef> = {
     text: (s, c) => `${shortName(s.people[String(c.pid)])}, a senator of your acquaintance, is drowning in debt after an expensive campaign. He asks for 20,000 denarii "for a few months".`,
     options: [
       { label: 'Lend the money.', hint: () => '−20,000; 85% he repays 23,000 within six to eighteen months (if he lives); his opinion +30', effect: (s, c) => { fx.money(s, -20000); const p = s.people[String(c.pid)]; addOpinion(p, 30); addRelation(s, p.familyId, 10); s.flags[`loan_${p.id}`] = absMonth(s) + randInt(s, 6, 18); return `${shortName(p)} is deeply grateful (+30 opinion).`; } },
-      { label: 'Refuse.', effect: (s, c) => { addOpinion(s.people[String(c.pid)], -10); return 'He leaves stiffly.'; } },
+      { label: 'Refuse.', hint: () => 'His opinion −10', effect: (s, c) => { addOpinion(s.people[String(c.pid)], -10); return 'He leaves stiffly.'; } },
     ],
   },
   rhodes: {
@@ -597,7 +597,7 @@ export const EVENTS: Record<string, EventDef> = {
     text: () => 'The greatest teachers of rhetoric live on Rhodes. A season there would transform your oratory — but it will cost money and time away from Rome.',
     options: [
       { label: 'Sail for Rhodes.', hint: () => '−5,000 denarii, no actions next month; +2 to +3 Oratory', blocked: (s) => (s.player.money < 5000 ? 'Not enough money' : null), effect: (s) => { s.flags.lostActions = 3; return fx.join(fx.money(s, -5000), 'You will be at sea all next month', fx.improve(s, 'oratory', randInt(s, 2, 3)), fx.improve(s, 'learning'), fx.stress(s, -15)); } },
-      { label: 'Rome is the only school I need.', effect: () => '' },
+      { label: 'Rome is the only school I need.', hint: () => 'Nothing', effect: () => '' },
     ],
   },
   chariot_races: {
@@ -606,7 +606,7 @@ export const EVENTS: Record<string, EventDef> = {
     text: (s) => `The whole city is at the Circus Maximus for the ${circusGames(s) ?? 'games'}. ${colours(s)[2]} Your companions urge you to wager.`,
     options: [
       { label: 'Bet 1,000.', hint: () => '48%: +1,000; otherwise −1,000', labelFn: (s) => `Bet 1,000 on the ${colours(s)[0]}.`, effect: (s) => { const one = colours(s)[0] === 'favourite'; return rand(s) < 0.48 ? `The ${colours(s)[0]} win${one ? 's' : ''}! ${fx.money(s, 1000)}` : `The ${colours(s)[0]} crash${one ? 'es' : ''} at the turning post. ${fx.money(s, -1000)}`; } },
-      { label: 'Cheer with the crowd and be seen.', effect: (s) => fx.join(fx.popularity(s, 2), fx.stress(s, -5)) },
+      { label: 'Cheer with the crowd and be seen.', hint: () => 'Popularity +2; stress −5', effect: (s) => fx.join(fx.popularity(s, 2), fx.stress(s, -5)) },
     ],
   },
   rival_smear: {
@@ -616,7 +616,7 @@ export const EVENTS: Record<string, EventDef> = {
     options: [
       { label: 'Answer with wit from the Rostra.', hint: (s) => odds(s, 'oratory', 9), effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', 9)) ? `Your retort is funnier, and it sticks. ${fx.join(fx.popularity(s, 4), fx.dignitas(s, 2))}` : `You only draw more attention to it. ${fx.popularity(s, -5)}`) },
       { label: 'Respond in kind with your own graffiti.', hint: (s) => odds(s, 'intrigue', 8), effect: (s, c) => { addRelation(s, String(c.fam), -10); return fx.roll(s, fx.checkChance(s, 'intrigue', 8)) ? `Tit for tat. The city laughs at them now. ${fx.popularity(s, 2)}` : `Your hired scribblers are caught. ${fx.join(fx.dignitas(s, -4), fx.popularity(s, -3))}`; } },
-      { label: 'Ignore it, as a Roman should.', effect: (s) => fx.join(fx.popularity(s, -3), fx.stress(s, 4)) },
+      { label: 'Ignore it, as a Roman should.', hint: () => 'Popularity −3; stress +4', effect: (s) => fx.join(fx.popularity(s, -3), fx.stress(s, 4)) },
     ],
   },
   treasure: {
@@ -624,8 +624,8 @@ export const EVENTS: Record<string, EventDef> = {
     weight: (s) => (hasProp(s, 'farm') ? 0.4 : 0), once: true,
     text: () => 'A tenant ploughing your farm strikes a buried jar full of old silver coins — perhaps hidden during Hannibal’s war.',
     options: [
-      { label: 'Keep it all.', effect: (s) => fx.money(s, 6000) },
-      { label: 'Dedicate a tenth to the gods.', effect: (s) => fx.join(fx.money(s, 5400), fx.popularity(s, 2), player(s).traits.includes('pious') ? fx.stress(s, -8) : '') },
+      { label: 'Keep it all.', hint: () => '+6,000 denarii', effect: (s) => fx.money(s, 6000) },
+      { label: 'Dedicate a tenth to the gods.', hint: (s) => `+5,400 denarii; popularity +2${player(s).traits.includes('pious') ? '; stress −8 (pious)' : ''}`, effect: (s) => fx.join(fx.money(s, 5400), fx.popularity(s, 2), player(s).traits.includes('pious') ? fx.stress(s, -8) : '') },
     ],
   },
   slave_unrest: {
@@ -633,7 +633,7 @@ export const EVENTS: Record<string, EventDef> = {
     weight: (s) => (hasProp(s, 'latifundium') && s.world.slaveUnrest > 40 ? 3 : 0), cooldown: 12,
     text: () => 'Your overseer writes from the south: the slaves on your estate are muttering, and two have run to the hills. There is talk of a prophet among them.',
     options: [
-      { label: 'Crack down hard.', effect: (s) => { s.world.slaveUnrest = clamp(s.world.slaveUnrest + 2, 0, 100); return chance(s, 0.25) ? (s.player.properties.find((p) => p.type === 'latifundium')!.condition -= 40, 'The crackdown sparks a revolt; buildings burn before it is crushed.') : 'Order is restored by the whip.'; } },
+      { label: 'Crack down hard.', hint: () => 'Slave unrest +2; 25%: a revolt (your latifundium condition −40)', effect: (s) => { s.world.slaveUnrest = clamp(s.world.slaveUnrest + 2, 0, 100); return chance(s, 0.25) ? (s.player.properties.find((p) => p.type === 'latifundium')!.condition -= 40, 'The crackdown sparks a revolt; buildings burn before it is crushed.') : 'Order is restored by the whip.'; } },
       { label: 'Improve their rations and promise manumission for the loyal.', hint: () => '−3,000 denarii', effect: (s) => fx.join(fx.money(s, -3000), fx.standing(s, 'populares', 1)) },
     ],
   },
@@ -642,7 +642,7 @@ export const EVENTS: Record<string, EventDef> = {
     weight: (s) => (s.world.grain < 35 ? 1 : 0.3), cooldown: 60,
     text: () => 'A pestilence sweeps through the crowded city. Funeral pyres burn day and night on the Esquiline.',
     options: [
-      { label: 'Flee to the countryside with the household.', effect: (s) => { s.flags.lostActions = 1; return fx.join(fx.popularity(s, -3), fx.stress(s, -3)); } },
+      { label: 'Flee to the countryside with the household.', hint: () => 'One action fewer next month; popularity −3; stress −3', effect: (s) => { s.flags.lostActions = 1; return fx.join(fx.popularity(s, -3), fx.stress(s, -3)); } },
       { label: 'Stay and help organise relief.', hint: () => 'Popularity +7, dignitas +3; 35%: you catch it (health −30)', effect: (s) => fx.join(fx.popularity(s, 7), fx.dignitas(s, 3), chance(s, 0.35) ? fx.health(s, -30) : '') },
     ],
   },
@@ -651,8 +651,8 @@ export const EVENTS: Record<string, EventDef> = {
     weight: (s) => (playerFamilyMembers(s).some((p) => p.gender === 'm' && player(s).childrenIds.includes(p.id) && age(s, p) >= 17 && age(s, p) <= 30) ? 1.5 : 0), cooldown: 24,
     text: (s, c) => `Your son ${shortName(s.people[String(c.pid)])} has run up gambling debts of 6,000 denarii with some very unpleasant people.`,
     options: [
-      { label: 'Pay, and give him a lecture.', effect: (s) => fx.money(s, -6000) },
-      { label: 'Refuse. Let him learn.', effect: (s, c) => { const p = s.people[String(c.pid)]; p.health = clamp(p.health - 20, 1, 100); addOpinion(p, -20); return `He is beaten by his creditors. He blames you.`; } },
+      { label: 'Pay, and give him a lecture.', hint: () => '−6,000 denarii', effect: (s) => fx.money(s, -6000) },
+      { label: 'Refuse. Let him learn.', hint: () => 'His creditors beat him (his health −20); his opinion −20', effect: (s, c) => { const p = s.people[String(c.pid)]; p.health = clamp(p.health - 20, 1, 100); addOpinion(p, -20); return `He is beaten by his creditors. He blames you.`; } },
     ],
   },
   assassination_plot: {
@@ -669,18 +669,18 @@ export const EVENTS: Record<string, EventDef> = {
     weight: (s) => (player(s).senator && s.year < 382 && !Object.values(s.people).some((p) => p.alive && p.familyId === s.playerFamilyId && p.vestal !== undefined) ? 0.6 : 0), cooldown: 60,
     text: () => 'Three Vestal Virgins are accused of unchastity. The city is in religious panic. The pontiffs want them buried alive; the accused have powerful relatives.',
     options: [
-      { label: 'Demand the full rigour of the law.', effect: (s) => fx.join(fx.standing(s, 'optimates', 4), player(s).traits.includes('pious') ? fx.dignitas(s, 4) : fx.dignitas(s, 1)) },
-      { label: 'Call it a political witch-hunt.', effect: (s) => fx.join(fx.standing(s, 'populares', 3), fx.standing(s, 'optimates', -3)) },
-      { label: 'Say nothing.', effect: () => 'Wise, perhaps.' },
+      { label: 'Demand the full rigour of the law.', hint: (s) => `Optimates +4; dignitas ${player(s).traits.includes('pious') ? '+4 (pious)' : '+1'}`, effect: (s) => fx.join(fx.standing(s, 'optimates', 4), player(s).traits.includes('pious') ? fx.dignitas(s, 4) : fx.dignitas(s, 1)) },
+      { label: 'Call it a political witch-hunt.', hint: () => 'Populares +3, Optimates −3', effect: (s) => fx.join(fx.standing(s, 'populares', 3), fx.standing(s, 'optimates', -3)) },
+      { label: 'Say nothing.', hint: () => 'Nothing', effect: () => 'Wise, perhaps.' },
     ],
   },
   heir_comes_of_age: {
     id: 'heir_comes_of_age', image: '🎓', title: (s, c) => `${shortName(s.people[String(c.pid)])} Comes of Age`,
     text: (s, c) => `Your son ${fullName(s.people[String(c.pid)])} puts on the toga virilis. He is a man of Rome now, with ${Object.entries(s.people[String(c.pid)].stats).sort((a, b) => b[1] - a[1])[0][0]} his strongest talent. What path will you set him on?`,
     options: [
-      { label: 'Send him to serve with the legions.', effect: (s, c) => { const p = s.people[String(c.pid)]; p.stats.martial += 2; if (!p.traits.includes('veteran') && chance(s, 0.5)) p.traits.push('veteran'); return 'He leaves for Spain with a cohort.'; } },
-      { label: 'Apprentice him to a great orator.', effect: (s, c) => { const p = s.people[String(c.pid)]; p.stats.oratory += 2; return 'He follows a famous advocate through the courts.'; } },
-      { label: 'Teach him to run the estates.', effect: (s, c) => { const p = s.people[String(c.pid)]; p.stats.stewardship += 2; return 'He learns to read a ledger.'; } },
+      { label: 'Send him to serve with the legions.', hint: (s, c) => `His martial +2${s.people[String(c.pid)]?.traits.includes('veteran') ? '' : '; 50%: he comes back a veteran (trait)'}`, effect: (s, c) => { const p = s.people[String(c.pid)]; p.stats.martial += 2; if (!p.traits.includes('veteran') && chance(s, 0.5)) p.traits.push('veteran'); return 'He leaves for Spain with a cohort.'; } },
+      { label: 'Apprentice him to a great orator.', hint: () => 'His oratory +2', effect: (s, c) => { const p = s.people[String(c.pid)]; p.stats.oratory += 2; return 'He follows a famous advocate through the courts.'; } },
+      { label: 'Teach him to run the estates.', hint: () => 'His stewardship +2', effect: (s, c) => { const p = s.people[String(c.pid)]; p.stats.stewardship += 2; return 'He learns to read a ledger.'; } },
     ],
   },
   exile_ends: {

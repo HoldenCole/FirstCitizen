@@ -13,7 +13,7 @@ import { chance, clamp, pick, shuffle } from './rng';
 import { addOpinion, addRelation, addStanding, log, player, shortName, stat, gentes } from './util';
 import { absMonth } from './courts';
 import { governorOf, npcGovernors } from './provstate';
-import { doFight, endService, makeComrade, stanceKind } from './soldier';
+import { dischargeHint, doFight, endService, makeComrade, stanceKind } from './soldier';
 import { joinStaff } from './provinces';
 import * as fx from './effects';
 
@@ -145,8 +145,8 @@ const moments: Record<string, EventDef> = {
         if (fx.roll(s, Math.max(fx.checkChance(s, 'martial', 8), fx.checkChance(s, 'oratory', 8)))) { sol.renown += 6; sol.regard = clamp(sol.regard + 6, 0, 100); return 'The century rallies on your voice and holds the crossing. Renown +6, officers\' regard +6.'; }
         sol.renown += 1; return `They hear you, but the line gives way all the same. Renown +1. ${fx.stress(s, 6)}.`;
       } },
-      { label: 'Get him to the surgeons.', effect: (s) => { const sol = s.player.soldier!; sol.regard = clamp(sol.regard + 3, 0, 100); return 'He lives, and he will not forget it. Officers\' regard +3.'; } },
-      { label: 'Keep your place and let the optio deal with it.', effect: () => 'Not your business. Nothing gained, nothing lost.' },
+      { label: 'Get him to the surgeons.', hint: () => 'Officers\' regard +3', effect: (s) => { const sol = s.player.soldier!; sol.regard = clamp(sol.regard + 3, 0, 100); return 'He lives, and he will not forget it. Officers\' regard +3.'; } },
+      { label: 'Keep your place and let the optio deal with it.', hint: () => 'Nothing', effect: () => 'Not your business. Nothing gained, nothing lost.' },
     ],
   },
   moment_scouts: {
@@ -154,7 +154,7 @@ const moments: Record<string, EventDef> = {
     valid: (s) => s.player.soldier?.role === 'scouts',
     text: () => 'From a ridge you spot the enemy army on the march, much closer than anyone thinks. You could ride back with the news now, or shadow them a day longer to learn their numbers and route.',
     options: [
-      { label: 'Ride back at once.', effect: (s, c) => { const sol = s.player.soldier!; sol.regard = clamp(sol.regard + 4, 0, 100); const w = s.world.wars.find((x) => x.id === c.war); if (w) w.progress = Math.min(w.hist ? 90 : 100, w.progress + 2); return 'The general has a day\'s warning. Officers\' regard +4, war +2.'; } },
+      { label: 'Ride back at once.', hint: () => 'Officers\' regard +4; war +2', effect: (s, c) => { const sol = s.player.soldier!; sol.regard = clamp(sol.regard + 4, 0, 100); const w = s.world.wars.find((x) => x.id === c.war); if (w) w.progress = Math.min(w.hist ? 90 : 100, w.progress + 2); return 'The general has a day\'s warning. Officers\' regard +4, war +2.'; } },
       { label: 'Shadow them a day longer.', hint: (s) => `Martial check: ${pct(fx.checkChance(s, 'martial', 9))}; full intelligence, or a chase`, effect: (s, c) => {
         const sol = s.player.soldier!;
         if (fx.roll(s, fx.checkChance(s, 'martial', 9))) { sol.renown += 7; sol.regard = clamp(sol.regard + 8, 0, 100); const w = s.world.wars.find((x) => x.id === c.war); if (w) w.progress = Math.min(w.hist ? 90 : 100, w.progress + 5); return 'You bring back their numbers, their route and their camp. Renown +7, officers\' regard +8, war +5.'; }
@@ -173,7 +173,7 @@ const moments: Record<string, EventDef> = {
         if (fx.roll(s, fx.checkChance(s, 'stewardship', 9))) { sol.renown += 5; sol.regard = clamp(sol.regard + 8, 0, 100); const w = s.world.wars.find((x) => x.id === c.war); if (w) w.progress = Math.min(w.hist ? 90 : 100, w.progress + 4); return 'The ramp reaches the wall on the tenth day. Renown +5, officers\' regard +8, war +4.'; }
         sol.regard = clamp(sol.regard - 6, 0, 100); return 'The ramp collapses in the rain, with men on it. Officers\' regard −6.';
       } },
-      { label: 'Tell the truth: twenty days.', effect: (s) => { const sol = s.player.soldier!; sol.regard = clamp(sol.regard + 2, 0, 100); return `The general is not pleased, but the ramp holds. Officers' regard +2. ${fx.improve(s, 'stewardship')}.`; } },
+      { label: 'Tell the truth: twenty days.', hint: () => 'Officers\' regard +2; stewardship +1', effect: (s) => { const sol = s.player.soldier!; sol.regard = clamp(sol.regard + 2, 0, 100); return `The general is not pleased, but the ramp holds. Officers' regard +2. ${fx.improve(s, 'stewardship')}.`; } },
     ],
   },
   moment_guard: {
@@ -186,7 +186,7 @@ const moments: Record<string, EventDef> = {
         if (fx.roll(s, fx.checkChance(s, 'oratory', 8))) { if (g) { addOpinion(g, 12); sol.patronId = g.id; } sol.regard = clamp(sol.regard + 6, 0, 100); return `He laughs and pours you wine. You have a friend in a high place. ${g ? `${shortName(g)}'s opinion +12, ` : ''}officers' regard +6.`; }
         if (g) addOpinion(g, -8); return 'He goes cold. You are back on night watch tomorrow.';
       } },
-      { label: 'Tell him what he wants to hear.', effect: (s) => { const g = governorOf(s, s.player.soldier!.province); if (g) addOpinion(g, 4); return `He nods, pleased. ${g ? `${shortName(g)}'s opinion +4.` : ''}`; } },
+      { label: 'Tell him what he wants to hear.', hint: (s) => (s.player.soldier && governorOf(s, s.player.soldier.province) ? 'The general\'s opinion +4' : 'Nothing'), effect: (s) => { const g = governorOf(s, s.player.soldier!.province); if (g) addOpinion(g, 4); return `He nods, pleased. ${g ? `${shortName(g)}'s opinion +4.` : ''}`; } },
     ],
   },
   moment_supply: {
@@ -199,7 +199,7 @@ const moments: Record<string, EventDef> = {
         if (chance(s, 0.3)) { sol.regard = clamp(sol.regard - 25, 0, 100); sol.renown = Math.max(0, sol.renown - 5); return `It comes out. You are flogged in front of the legion. +150 denarii, officers' regard −25, renown −5.`; }
         return '+150 denarii, and nobody knows.';
       } },
-      { label: 'Report him to the tribune.', effect: (s) => { const sol = s.player.soldier!; sol.regard = clamp(sol.regard + 8, 0, 100); sol.renown += 3; return 'The quartermaster is broken to the ranks; the men eat. Officers\' regard +8, renown +3.'; } },
+      { label: 'Report him to the tribune.', hint: () => 'Officers\' regard +8; renown +3', effect: (s) => { const sol = s.player.soldier!; sol.regard = clamp(sol.regard + 8, 0, 100); sol.renown += 3; return 'The quartermaster is broken to the ranks; the men eat. Officers\' regard +8, renown +3.'; } },
       { label: 'Requisition grain from the villages.', hint: (s) => `Stewardship check: ${pct(fx.checkChance(s, 'stewardship', 7))}`, effect: (s) => {
         const sol = s.player.soldier!;
         if (fx.roll(s, fx.checkChance(s, 'stewardship', 7))) { sol.bond = clamp(sol.bond + 6, 0, 100); sol.regard = clamp(sol.regard + 4, 0, 100); return 'Full rations again. Bond +6, officers\' regard +4.'; }
@@ -228,7 +228,7 @@ const seasonEnd: EventDef = {
       if (chance(s, 0.3)) { sol.regard = clamp(sol.regard - 15, 0, 100); sol.bond = clamp(sol.bond - 10, 0, 100); return `${m}. You are caught: officers' regard −15, bond −10.`; }
       return m;
     } },
-    { label: 'Give your share to the widows of the century.', effect: (s) => { const sol = s.player.soldier!; sol.bond = clamp(sol.bond + 12, 0, 100); sol.renown += 2; return `The century will not forget it. Bond +12, renown +2, ${fx.popularity(s, 1)}.`; } },
+    { label: 'Give your share to the widows of the century.', hint: () => 'Bond +12; renown +2; popularity +1', effect: (s) => { const sol = s.player.soldier!; sol.bond = clamp(sol.bond + 12, 0, 100); sol.renown += 2; return `The century will not forget it. Bond +12, renown +2, ${fx.popularity(s, 1)}.`; } },
   ],
 };
 
@@ -274,7 +274,7 @@ const offers: Record<string, EventDef> = {
       return `${shortName(g)} (${g.faction}, martial ${stat(g, 'martial')}) commands against ${war.name} in ${provName(String(c.province))} and is asking for veterans by name. Yours is on his list.\n\nFollow him and he becomes your general and patron: a new war, a new camp, a man who knows you. Your tentmates stay behind.`;
     },
     options: [
-      { labelFn: (s, c) => `Follow ${shortName(s.people[String(c.gen)])} to ${provName(String(c.province))}.`, label: 'Follow him.', effect: (s, c) => {
+      { labelFn: (s, c) => `Follow ${shortName(s.people[String(c.gen)])} to ${provName(String(c.province))}.`, label: 'Follow him.', hint: () => 'He becomes your general and patron (his opinion +10); officers\' regard at least 50; bond −15; new tentmates', effect: (s, c) => {
         const sol = s.player.soldier!; const g = s.people[String(c.gen)];
         sol.province = String(c.province); sol.patronId = g.id; sol.regard = Math.max(sol.regard, 50); sol.bond = clamp(sol.bond - 15, 0, 100);
         sol.comrades = [sol.comrades[0], makeComrade(s), makeComrade(s)];
@@ -282,7 +282,7 @@ const offers: Record<string, EventDef> = {
         log(s, `You follow ${shortName(g)} to ${provName(sol.province)}.`, 'war');
         return `You march with ${shortName(g)}. ${sol.comrades[0]} comes with you; in the new camp you share a tent with ${sol.comrades[1]} and ${sol.comrades[2]}. Officers' regard at least 50, bond −15. He will remember who followed him.`;
       } },
-      { label: 'Stay with your legion and your tentmates.', effect: (s) => { const sol = s.player.soldier!; sol.bond = clamp(sol.bond + 5, 0, 100); return 'Your tentmates are glad. Bond +5.'; } },
+      { label: 'Stay with your legion and your tentmates.', hint: () => 'Bond +5', effect: (s) => { const sol = s.player.soldier!; sol.bond = clamp(sol.bond + 5, 0, 100); return 'Your tentmates are glad. Bond +5.'; } },
     ],
   },
   offer_crack: {
@@ -291,7 +291,7 @@ const offers: Record<string, EventDef> = {
     text: () => 'The legion with the most battle honours in the army is short of men. Its centurions want proven soldiers. Its men fight more and are noticed more, but nobody there knows your name yet.',
     options: [
       { label: 'Transfer.', hint: () => '+1 renown in every fight from now on; officers\' regard falls to 35', effect: (s) => { const sol = s.player.soldier!; sol.crack = true; sol.regard = Math.min(sol.regard, 35); return 'You join the veterans. Renown +1 a fight; you must win your officers\' regard again.'; } },
-      { label: 'Stay where you are known.', effect: () => 'You stay.' },
+      { label: 'Stay where you are known.', hint: () => 'Nothing', effect: () => 'You stay.' },
     ],
   },
   offer_prefect: {
@@ -299,7 +299,7 @@ const offers: Record<string, EventDef> = {
     valid: (s, c) => !!s.player.soldier && !!s.people[String(c.gen)]?.alive,
     text: (s, c) => { const g = s.people[String(c.gen)]; return `${shortName(g)} offers you the post of praefectus fabrum, chief of engineers and works on his staff. It is an equestrian post: you would leave the ranks for good, ride with the officers, and enter the equestrian order. You would owe him everything.`; },
     options: [
-      { labelFn: (s, c) => `Accept, and join ${shortName(s.people[String(c.gen)])}'s staff.`, label: 'Accept.', effect: (s, c) => {
+      { labelFn: (s, c) => `Accept, and join ${shortName(s.people[String(c.gen)])}'s staff.`, label: 'Accept.', hint: (s, c) => { const g = s.people[String(c.gen)]; return `${dischargeHint(s, false)}; you become an eques; ${g ? shortName(g) : 'his'}'s opinion +35, his house +30`; }, effect: (s, c) => {
         const g = s.people[String(c.gen)];
         s.player.soldier!.patronId = g.id;
         s.player.soldier!.regard = Math.max(s.player.soldier!.regard, 60);
@@ -309,7 +309,7 @@ const offers: Record<string, EventDef> = {
         addRelation(s, g.familyId, 15);
         return `${out} As his prefect you are now an eques, and ${shortName(g)}'s house is yours to call on (relation +15).`;
       } },
-      { label: 'Decline: your place is with the men.', effect: (s) => { const sol = s.player.soldier!; sol.bond = clamp(sol.bond + 8, 0, 100); return 'The men hear of it. Bond +8.'; } },
+      { label: 'Decline: your place is with the men.', hint: () => 'Bond +8', effect: (s) => { const sol = s.player.soldier!; sol.bond = clamp(sol.bond + 8, 0, 100); return 'The men hear of it. Bond +8.'; } },
     ],
   },
   offer_client: {
@@ -317,13 +317,13 @@ const offers: Record<string, EventDef> = {
     valid: (s, c) => !!s.player.soldier && !!s.families[String(c.fam)],
     text: (s, c) => { const f = s.families[String(c.fam)]; const h = s.people[f.headId!]; return `A letter comes from Rome, from ${shortName(h)}, head of the ${gentes(f.nomen)} (${f.faction}). He has heard of your deeds. He would like you as his client: when you come home, his house will open doors in the Forum for you, and expect your loyalty in return.`; },
     options: [
-      { labelFn: (s, c) => `Accept the patronage of the ${gentes(s.families[String(c.fam)].nomen)}.`, label: 'Accept his patronage.', effect: (s, c) => {
+      { labelFn: (s, c) => `Accept the patronage of the ${gentes(s.families[String(c.fam)].nomen)}.`, label: 'Accept his patronage.', hint: (s, c) => { const f = s.families[String(c.fam)]; return `Their house +25, his opinion +20; ${f ? `${f.faction.charAt(0).toUpperCase()}${f.faction.slice(1)} +6; ` : ''}+200 denarii`; }, effect: (s, c) => {
         const f = s.families[String(c.fam)]; const h = s.people[f.headId!];
         s.sflags.soldierPatronFamily = f.id;
         addRelation(s, f.id, 25); addOpinion(h, 20);
         return `You are a client of the ${gentes(f.nomen)}. Relation +25, ${fx.standing(s, f.faction, 6)}, and a purse for the journey: ${fx.money(s, 200)}.`;
       } },
-      { label: 'Politely decline: you will owe no one.', effect: (s) => fx.dignitas(s, 1) },
+      { label: 'Politely decline: you will owe no one.', hint: () => 'Dignitas +1', effect: (s) => fx.dignitas(s, 1) },
     ],
   },
 };
