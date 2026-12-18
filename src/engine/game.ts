@@ -112,6 +112,7 @@ import './laudatores';
 import './caecus';
 import './flood';
 import './secularGames';
+import './sumptuary';
 import './imagines';
 import './embassy';
 import './friendRace';
