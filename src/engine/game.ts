@@ -94,6 +94,7 @@ import './theatreVerdict';
 import './ovation';
 import './nutrix';
 import './calumnia';
+import './fideicommissum';
 import './imagines';
 import './embassy';
 import './friendRace';

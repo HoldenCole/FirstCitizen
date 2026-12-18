@@ -3293,3 +3293,9 @@ Sims (SIM EXIT 0), quaestor / praetor / consul:
 | Careerist | 100/71/79 | 100/79/63 | 100/92/67 |
 | Demagogue | 100/75/83 | 100/88/79 | 100/79/83 |
 | Warlord | 96/42/54 | 100/46/42 | 96/54/46 |
+
+## Round 208: A friend's trust (Family / Money)
+Between 169 BC and the end of the Republic, about every fifteen years. Under the Voconian law a dead friend has named you his heir (20,000), trusting you to pass the estate on to his daughter.
+- **Hand it all over (Peducaeus):** dignitas +6.
+- **Keep half:** +10,000, with a 40% chance it becomes known (dignitas −4).
+- **Keep it all (Fadius Gallus):** +20,000, dignitas −10, popularity −3.
