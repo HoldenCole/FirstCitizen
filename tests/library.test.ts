@@ -20,3 +20,11 @@ it('the library grows from booksellers, raises learning at tiers, and can go to 
   expect(vols(s)).toBe(0);
   expect(s.flags.memoirHeirDig).toBe(4);
 });
+
+it("a boy reading in a great house library learns faster", async () => {
+  const { libraryOdds } = await import('../src/engine/childhood');
+  const s = createNewGame({ praenomen: 'Gaius', nomen: 'Plinius', background: 'nobilis', seed: 332, scenario: 'social' });
+  const base = libraryOdds(s);
+  s.flags.libraryVols = 3000;
+  expect(libraryOdds(s)).toBeGreaterThan(base);
+});
