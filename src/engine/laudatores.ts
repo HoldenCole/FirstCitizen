@@ -7,11 +7,19 @@ import { EVENTS, type EventDef } from './events';
 import { trialChance } from './courts';
 import { PROVINCES } from '../data/world';
 import * as fx from './effects';
+import { shortName } from './util';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 export const HIRE = 2500;
 const edge = (s: GameState, d: number) => { const t = s.player.trial!; t.edge = (t.edge ?? 0) + d; return `your chance at trial ${d >= 0 ? '+' : '−'}${Math.round(Math.abs(d) * 100)}%, now ${pct(trialChance(s, 'self'))}`; };
 const enough = (s: GameState) => s.player.clients >= 30;
+/** The chief of your praisers: he will want the same from you one day (engine/laudReturn.ts). */
+const owe = (s: GameState): string => {
+  const f = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.id !== s.player.trial?.prosecutorId && p.opinion >= 20).sort((a, b) => b.opinion - a.opinion)[0];
+  if (!f) return '';
+  s.sflags.laudBy = f.id; s.flags.laudAt = s.year;
+  return `${shortName(f)} leads them`;
+};
 const city = (s: GameState) => PROVINCES[s.sflags.patronOf ?? '']?.name;
 
 const EV: Record<string, EventDef> = {
@@ -20,9 +28,9 @@ const EV: Record<string, EventDef> = {
     valid: (s) => s.player.trial?.playerRole === 'defendant',
     text: (s) => `Your advocate counts on his fingers. "Ten," he says. "You need ten men of standing to stand up and say you are honest, or the jury will wonder why you could not find them. Fewer than ten is almost a confession." You have ${s.player.clients} clients on your books${city(s) ? `, and the tablet of ${city(s)} hangs in your atrium` : ''}. He waits to hear whom you can bring.`,
     options: [
-      { label: 'Call on the friends and clients of the house.', hint: () => 'With 30 clients or more you find ten of standing easily: your chance at trial +6%; fewer, and the thin bench is noticed: −4%',
+      { label: 'Call on the friends and clients of the house.', hint: () => 'With 30 clients or more you find ten of standing easily: your chance at trial +6%, and the man who leads them will one day ask the same of you; fewer, and the thin bench is noticed: −4%',
         effect: (s) => enough(s)
-          ? fx.join('On the day, eleven grave men in clean togas rise one after another to say they have known you all their lives. The jury nods along.', edge(s, 0.06))
+          ? fx.join(owe(s), 'On the day, eleven grave men in clean togas rise one after another to say they have known you all their lives. The jury nods along.', edge(s, 0.06))
           : fx.join('You find seven. Your advocate does what he can with seven. The prosecutor counts them aloud, slowly, for the jury.', edge(s, -0.04)) },
       { label: 'Send to your client city for a delegation in mourning.', hint: () => 'A whole town in black on your behalf: chance at trial +10%, dignitas +2',
         blocked: (s) => (!city(s) ? 'No city has taken you as its patron.' : null), hidden: (s) => !city(s),
