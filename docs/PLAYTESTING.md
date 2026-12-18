@@ -2210,3 +2210,11 @@ The review's biggest structural point was that bonds are scored once and then fo
     - otherwise he walks in at midnight and hates you (−40);
     - if he was under your fides (a redeemed legate, a boyhood friend on your staff), it is a breach.
 - The text and hints say when he is your kinsman or under your protection. This ties command, family and the bonds ledger together.
+
+## Round 99: the boyhood oath becomes a bond (Childhood, bonds)
+- **The oath:** at 16 (the toga of manhood), you and your boyhood friends swear the oath on the household altar. Each friend becomes amicitia ("the oath you swore as boys"), and a log line records it.
+- **Breaking it:**
+  - Refusing a ruined friend now breaks faith: his opinion −30 in all, his house −15, dignitas −4, and your other sworn friends −5. The hints say so.
+  - Throwing out the friend who told you the truth also breaks faith (−40 in all).
+  - Lending at interest dissolves the bond without a breach.
+- **What follows:** friends from childhood now canvass for you as sworn friends, stand by you at trial, and react when you betray one of them. Childhood choices carry through to the end of the life.
