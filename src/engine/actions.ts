@@ -136,6 +136,9 @@ const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['
 const auditOdds = (s: GameState) => 0.35 / (1 + (s.flags.auditYear === s.year ? s.flags.auditFinds ?? 0 : 0));
 const TREASURY_FAILS = ['The scribes of the treasury have lost the key to the chest of receipts, again.', 'Every account balances to the as, which in the aerarium is itself suspicious.', 'You spend a week on the contracts for the Via Aurelia and find nothing but bad Latin.', 'The old freedman who really runs the treasury is ill, and nobody else can find anything.'];
 
+/** Called after the player lays a bill before the House (a hostile colleague may answer it: engine/collega.ts). */
+export const proposeHooks: ((s: GameState) => void)[] = [];
+
 export const ACTIONS: ActionDef[] = [
   // ——— Self ———
   {
@@ -575,6 +578,7 @@ export const ACTIONS: ActionDef[] = [
       s.senate.motion = makeLawMotion(s, id, pc, repeal ? 'repeal' : 'law', tribune ? 'tribal' : 'senate');
       if (!tribune) openDebate(s, s.senate.motion);
       vetoCheck(s, id, repeal);
+      for (const h of proposeHooks) h(s);
       if (tribune) {
         fx.standing(s, 'optimates', -6);
         s.flags.tribalLaws = (s.flags.tribalLaws ?? 0) + 1;

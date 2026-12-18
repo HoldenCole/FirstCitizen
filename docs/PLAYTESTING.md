@@ -2744,3 +2744,22 @@ All the defects it found are fixed:
 - The lyre for the next event waits until the result's sound has finished.
 
 Tests: tests/review11.test.ts. 290 tests pass.
+
+## Round 153: the hostile colleague (Rivals, Senate)
+When you are consul in the Republic and your fellow consul is the head of a rival house, or a man whose opinion of you is below −10, the year becomes a duel. This is modelled on Bibulus against Caesar in 59 BC.
+
+**The start (January or February).** You choose one of three:
+- Share the credit for your laws: influence −10, his opinion +25, and no obstruction.
+- Let him do his worst.
+- Let the crowd teach him his place: the basket of dung. Popularity +4, Optimates −6, his dignitas −10. He shuts himself in, and his edicts mocking you cost popularity −1 in about one month in four.
+
+**Every law you propose** gets an answer: he announces that he is watching the skies. You choose one of three:
+- Hold the vote anyway: Optimates −4, and the law is marked.
+- Pay an augur: −5,000, pietas −3. At 60% the sky is ruled clear; otherwise as above, and dignitas −3.
+- Withdraw the bill: influence +5 back.
+
+**The last day (December).** He has a tribune bar your farewell speech, as was done to Cicero in 63 BC. You can swear that you alone saved the Republic (an oratory check: popularity +6 and dignitas +6, or dignitas −3), or swear the plain oath (stress +5).
+
+**The year after.** He moves in the Senate that your marked law is void (a repeal motion with +10% on each side for the auspices), and you can fight it there.
+
+The new `proposeHooks` list in actions.ts lets a module answer a bill. Tests: tests/collega.test.ts. 291 tests pass.
