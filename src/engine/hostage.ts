@@ -23,11 +23,18 @@ export function hostageMonthly(s: GameState): void {
     return;
   }
   if (!cmd) delete s.flags.hostageCmd;
-  if (s.sflags.hostage && s.year >= (s.flags.hostageDue ?? Infinity) && !player(s).exiled) {
-    const loyal = chance(s, LOYAL[s.sflags.hostageWay ?? 'guard'] ?? 0.45);
+  // the years in your house: two moments that move him toward Rome or away
+  const stage = s.flags.hostageStage ?? 0;
+  if (s.sflags.hostage && stage < 2 && s.year - (s.flags.hostageFrom ?? s.year) >= (stage === 0 ? 2 : 5) && s.year < (s.flags.hostageDue ?? 1e9) && chance(s, 0.08)) {
+    s.flags.hostageStage = stage + 1;
+    s.pending.push({ eventId: stage === 0 ? 'hostage_letter' : s.sflags.hostageWay === 'son' ? 'hostage_toga' : 'hostage_plea', ctx: { name: s.sflags.hostage } });
+    return;
+  }
+  if (s.sflags.hostage && s.year >= (s.flags.hostageDue ?? 1e9) && !player(s).exiled) {
+    const loyal = chance(s, loyalty(s));
     s.sflags.hostageWas = s.sflags.hostageWay ?? 'guard';
     s.pending.push({ eventId: loyal ? 'hostage_friend' : 'hostage_turns', ctx: { name: s.sflags.hostage } });
-    delete s.sflags.hostage; delete s.sflags.hostageWay; delete s.flags.hostageDue;
+    delete s.sflags.hostage; delete s.sflags.hostageWay; delete s.flags.hostageDue; delete s.flags.hostageLoyal; delete s.flags.hostageStage; delete s.flags.hostageFrom;
   }
 }
 
@@ -35,9 +42,43 @@ function keep(s: GameState, c: Record<string, unknown>, way: 'son' | 'guard'): v
   s.sflags.hostage = String(c.name);
   s.sflags.hostageWay = way;
   s.flags.hostageDue = s.year + randInt(s, 8, 12);
+  s.flags.hostageFrom = s.year;
+  s.flags.hostageLoyal = LOYAL[way];
 }
+/** His chance of going home Rome's friend: set by how he was raised, then moved by the years in your house. */
+export const loyalty = (s: GameState) => Math.min(0.95, Math.max(0.1, s.flags.hostageLoyal ?? LOYAL[s.sflags.hostageWay ?? 'guard'] ?? 0.45));
+const shift = (s: GameState, d: number) => { const a = loyalty(s); s.flags.hostageLoyal = Math.min(0.95, Math.max(0.1, a + d)); return `his chance of going home Rome's friend ${pct(a)} → ${pct(loyalty(s))}`; };
+const moved = (s: GameState, d: number) => `his chance of going home Rome's friend ${pct(loyalty(s))} → ${pct(Math.min(0.95, Math.max(0.1, loyalty(s) + d)))}`;
 
 const EV: Record<string, EventDef> = {
+  hostage_letter: {
+    id: 'hostage_letter', image: '✉️', title: () => 'A Letter from Home',
+    valid: (s) => !!s.sflags.hostage,
+    text: (_s, c) => `A trader from the north brings a letter in a rough hand, for ${String(c.name)}, from his father the chief. Your steward has already opened it. The father asks whether the Romans beat him, whether he still remembers his gods, and whether he still remembers his father.`,
+    options: [
+      { label: 'Give it to the boy, and let him answer as he likes.', hint: (s) => moved(s, 0.08), effect: (s, c) => fx.join(`${String(c.name)} reads it three times, and writes back for a week`, shift(s, 0.08)) },
+      { label: 'Give it to him, and write to the chief yourself beside his answer.', hint: (s) => `${moved(s, 0.05)}; dignitas +2, for a Roman who writes to kings`, effect: (s) => fx.join('You tell a chief in his own forests that his son is well, and learning, and safe. It is the kind of letter a patron of kings writes', shift(s, 0.05), fx.dignitas(s, 2)) },
+      { label: 'Burn it. He is Roman now, or should be.', hint: (s) => moved(s, -0.12), effect: (s, c) => fx.join(`The letter goes into the brazier. ${String(c.name)} never learns his father wrote, or perhaps he does`, shift(s, -0.12)) },
+    ],
+  },
+  hostage_toga: {
+    id: 'hostage_toga', image: '🧥', title: (_s, c) => `${String(c.name)} and the Toga`,
+    valid: (s) => !!s.sflags.hostage,
+    text: (_s, c) => `${String(c.name)} is sixteen. At the Liberalia your sons' age-mates put on the toga of manhood, and he asks if he may too: go up to the Capitol with them, his name written in the roll. Old men at your table say a chief's son in a toga is a joke, or a danger.`,
+    options: [
+      { label: 'Let him put on the toga, beside your own boys.', hint: (s) => `−1,000 denarii for the feast; ${moved(s, 0.12)}; dignitas −1, for the old men mutter`, effect: (s, c) => fx.join(`${String(c.name)} walks up the Capitol in white, and does not look at anyone, and is happier than you have seen him`, fx.money(s, -1_000), shift(s, 0.12), fx.dignitas(s, -1)) },
+      { label: 'Refuse him, kindly. Some things are for Romans.', hint: (s) => moved(s, -0.15), effect: (s, c) => fx.join(`${String(c.name)} says he understands. He is quieter after that`, shift(s, -0.15)) },
+    ],
+  },
+  hostage_plea: {
+    id: 'hostage_plea', image: '🚪', title: (_s, c) => `${String(c.name)} Asks for Your Door`,
+    valid: (s) => !!s.sflags.hostage,
+    text: (_s, c) => `${String(c.name)} has grown up behind a guarded door on the Aventine. Your freedman says he has taught himself to read Latin from the street-signs, and asks, through him, to study with the boys of your house.`,
+    options: [
+      { label: 'Bring him into your house, with tutors.', hint: (s) => `−2,000 denarii; ${moved(s, 0.2)}`, effect: (s, c) => { s.sflags.hostageWay = 'son'; return fx.join(`${String(c.name)} arrives with everything he owns in one bag`, fx.money(s, -2_000), shift(s, 0.2)); } },
+      { label: 'Keep the guard on the door.', hint: (s) => moved(s, -0.05), effect: (s, c) => fx.join(`${String(c.name)} is told no. The guard reports that he has stopped asking for books`, shift(s, -0.05)) },
+    ],
+  },
   war_hostage: {
     id: 'war_hostage', image: '🧒', title: () => 'A Chief’s Son',
     text: (_s, c) => `The beaten chiefs come to your tent to give hostages for their good faith. Among them is ${String(c.name)}, the paramount chief’s son, perhaps nine years old, who looks at your lictors without blinking. By custom he goes to Rome, and to your house.`,

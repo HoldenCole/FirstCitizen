@@ -19,3 +19,24 @@ it('a war brings a chief’s son; raised as a son, he comes back years later as 
   expect(['hostage_friend', 'hostage_turns']).toContain(s.pending[0]?.eventId);
   expect(s.sflags.hostage).toBeUndefined();
 });
+
+it('the years in your house move the hostage toward Rome or away', async () => {
+  const { createNewGame } = await import('../src/engine/newgame');
+  const { hostageMonthly, loyalty, LOYAL } = await import('../src/engine/hostage');
+  const { EVENTS } = await import('../src/engine/events');
+  const s = createNewGame({ praenomen: 'Marcus', nomen: 'Tullius', background: 'nobilis', seed: 9, scenario: 'social' });
+  s.pending = []; s.player.money = 50_000;
+  EVENTS.war_hostage.options[1].effect(s, { name: 'Cotys' }); // under guard
+  expect(loyalty(s)).toBeCloseTo(LOYAL.guard);
+  s.year += 3; s.flags.hostageDue = s.year + 20;
+  for (let i = 0; i < 300 && !s.pending.length; i++) hostageMonthly(s);
+  expect(s.pending[0]?.eventId).toBe('hostage_letter');
+  EVENTS.hostage_letter.options[0].effect(s, s.pending.shift()!.ctx);
+  expect(loyalty(s)).toBeCloseTo(LOYAL.guard + 0.08);
+  s.year += 3;
+  for (let i = 0; i < 300 && !s.pending.length; i++) hostageMonthly(s);
+  expect(s.pending[0]?.eventId).toBe('hostage_plea');
+  EVENTS.hostage_plea.options[0].effect(s, s.pending.shift()!.ctx);
+  expect(s.sflags.hostageWay).toBe('son');
+  expect(loyalty(s)).toBeCloseTo(LOYAL.guard + 0.28);
+});
