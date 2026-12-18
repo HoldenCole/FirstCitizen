@@ -104,6 +104,7 @@ import { piratesMonthly } from './pirates';
 import { horoscopeMonthly } from './horoscope';
 import { silanianMonthly } from './silanian';
 import { adulteryMonthly } from './adultery';
+import { dreamsMonthly } from './dreams';
 import { fortuneYearly, loanInterest, loansMonthly, styleName } from './fortune';
 import { schoolingCost } from './education';
 
@@ -315,7 +316,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   courtsEveMonthly(s);
   // The story hooks below each give way when an event is already waiting, so whichever runs first wins the month.
   // Rotate their order each month so no module's place in this list is a hidden priority (each still does its upkeep).
-  const story = [favoursMonthly, kingsMonthly, rivalFuneralMonthly, wifeMonthly, censusMonthly, legatesMonthly, boyhoodMonthly, lettersMonthly, invectiveMonthly, jurorMonthly, wifeArcMonthly, vowsMonthly, aemulusMonthly, hostageMonthly, captatioMonthly, embassyMonthly, friendRaceMonthly, officiaMonthly, amicusMonthly, secretaryMonthly, templeMonthly, invidiaMonthly, youthCaseMonthly, piratesMonthly, horoscopeMonthly, silanianMonthly, adulteryMonthly];
+  const story = [favoursMonthly, kingsMonthly, rivalFuneralMonthly, wifeMonthly, censusMonthly, legatesMonthly, boyhoodMonthly, lettersMonthly, invectiveMonthly, jurorMonthly, wifeArcMonthly, vowsMonthly, aemulusMonthly, hostageMonthly, captatioMonthly, embassyMonthly, friendRaceMonthly, officiaMonthly, amicusMonthly, secretaryMonthly, templeMonthly, invidiaMonthly, youthCaseMonthly, piratesMonthly, horoscopeMonthly, silanianMonthly, adulteryMonthly, dreamsMonthly];
   triumphMonthly(s); // a delayed triumph is due, whatever else the month holds
   const start = s.stats.monthsPlayed % story.length;
   for (let i = 0; i < story.length; i++) story[(start + i) % story.length](s);

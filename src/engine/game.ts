@@ -52,6 +52,7 @@ import './horoscope';
 import './silanian';
 import './adultery';
 import './altercatio';
+import './dreams';
 import './embassy';
 import './friendRace';
 import './civilwar';
