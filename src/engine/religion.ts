@@ -60,7 +60,7 @@ export function religionMonthly(s: GameState): void {
   const r = rel(s);
   const pc = player(s);
   // the peace with the gods drifts back toward an uneasy calm; a just Pontifex Maximus keeps it
-  r.pax = clamp(r.pax + (55 - r.pax) * 0.02 + (pc.currentOffice === 'pontifex_maximus' ? 0.4 : 0), 0, 100);
+  r.pax = clamp(r.pax + (55 - r.pax) * 0.02 + (pc.currentOffice === 'pontifex_maximus' || !!s.magistrates.pontifex_maximus?.includes(pc.id) ? 0.4 : 0), 0, 100);
   // piety fades unless renewed
   r.pietas = clamp(r.pietas - 0.35, 0, 100);
   // the Church grows about 3.4% a year, faster or slower with the law (history's curve when nothing changes)
@@ -335,7 +335,7 @@ ACTIONS.push(
   {
     id: 'pontifical_ruling', name: 'Rule on Sacred Law', category: 'religion',
     desc: 'The pontiffs decide on adoptions, wills, burials and whether a house\'s land is consecrated. A favourable ruling for a great family puts it in your debt.',
-    visible: (s) => collegeOf(s) === 'pontifex' || player(s).currentOffice === 'pontifex_maximus',
+    visible: (s) => collegeOf(s) === 'pontifex' || player(s).currentOffice === 'pontifex_maximus' || !!s.magistrates.pontifex_maximus?.includes(s.playerId),
     blocked: (s) => (absMonth(s) - (s.flags.rulingAt ?? -1e6) < 12 ? 'The college sits on such matters once a year.' : null),
     arg: { kind: 'family', label: 'Which house brings a case?', options: (s) => Object.values(s.families).filter((f) => !f.isPlayer && f.prestige >= 25).sort((a, b) => b.prestige - a.prestige).slice(0, 12).map((f) => ({ value: f.id, label: `${f.nomen}${f.cognomen ? ' ' + f.cognomen : ''}`, detail: `relation ${Math.round(f.relation)}` })) },
     run: (s, arg) => {

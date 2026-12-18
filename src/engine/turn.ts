@@ -72,6 +72,7 @@ import { salutatioMonthly } from './salutatio';
 import { electionEveMonthly } from './electionEve';
 import { elderMonthly } from './elder';
 import { familyVoicesMonthly } from './familyVoices';
+import { pontifexMonthly } from './pontifex';
 import { fortuneYearly, loanInterest, loansMonthly, styleName } from './fortune';
 import { schoolingCost } from './education';
 
@@ -278,6 +279,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   salutatioMonthly(s);
   elderMonthly(s);
   familyVoicesMonthly(s);
+  pontifexMonthly(s);
   christianMonthly(s);
   faithMonthly(s);
   decisionsMonthly(s);
