@@ -3108,3 +3108,10 @@ Every ten years or so, your freedman at Puteoli offers you a sea loan.
 - **A share in Cato's company of fifty ships:** stake 5,000; in six months 8,000 back, with a 10% chance of loss.
 - **One ship at the higher rate:** stake 5,000; 12,000 back, with a 35% chance of loss.
 Three months in, news of a storm arrives: hold on, or sell to a Greek banker for 2,500.
+
+## Round 185: The spolia opima (Great man)
+Once in a life, a general at war under 56 may face the enemy king riding out alone to challenge him.
+- **Meet him:** a martial check. If you kill him, loyalty +15 and you may claim the spolia opima. If not, health −30 and loyalty −10.
+- **Send a centurion:** loyalty +3.
+- **Ignore him:** loyalty −3.
+Under the Republic, claiming the honour gives dignitas +25, popularity +8 and a line in the house history. Under a Caesar, it is refused, as Octavian refused Crassus: insist (Caesar's opinion −30, dignitas +6), or yield (Caesar's opinion +10, dignitas +3).
