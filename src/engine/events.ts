@@ -224,6 +224,7 @@ export const EVENTS: Record<string, EventDef> = {
   },
   command_assigned: {
     id: 'command_assigned', image: '🦅', title: (_s, c) => `Governor of ${c.province}`,
+    valid: (s) => !!s.player.command, // the text reads the command; a command lost while the scene waits drops it
     text: (s, c) => `Your year in Rome is done. By lot and by the Senate's decree you go out as ${c.rank === 'consul' ? 'proconsul' : 'propraetor'} to govern ${c.province}.${c.war ? `\n\nThe province is at war with ${c.war}. Glory awaits — or disaster.` : '\n\nThe province is quiet. There is money to be made, honestly or otherwise.'}\n\nWhile abroad you cannot attend the Senate or canvass in Rome.${s.player.command ? ` Your command runs to the end of ${yearLabel(s.player.command.untilYear)}; until you come home you cannot campaign in Rome, so the first summer elections you can canvass for are those of ${yearLabel(s.player.command.untilYear + (s.player.command.untilYear === -1 ? 2 : 1))}.` : ''}`,
     options: [{ label: 'Set out with your lictors and staff.', effect: () => '' }],
   },
