@@ -29,7 +29,7 @@ export function courtsEveMonthly(s: GameState): void {
   const grudge = t.playerRole === 'defendant' ? marked(s, (v) => v <= -20) : undefined;
   const friend = marked(s, (v) => v >= 20);
   if (grudge && chance(s, 0.6)) { s.pending.push({ eventId: 'trial_grudge', ctx: { pid: grudge.p.id, why: grudge.why } }); return; }
-  if (friend && chance(s, 0.4)) { s.pending.push({ eventId: 'trial_friend', ctx: { pid: friend.p.id, why: friend.why } }); return; }
+  if (friend && t.playerRole === 'defendant' && chance(s, 0.4)) { s.pending.push({ eventId: 'trial_friend', ctx: { pid: friend.p.id, why: friend.why } }); return; }
   const kinds = ['trial_witness', 'trial_jury'];
   if (t.charge !== 'civil') kinds.push('trial_terms');
   s.pending.push({ eventId: pick(s, kinds), ctx: { witness: freshName(s) } });
@@ -40,7 +40,7 @@ function marked(s: GameState, test: (v: number) => boolean): { p: Person; why: s
   const t = s.player.trial!;
   let best: { p: Person; why: string; v: number } | undefined;
   for (const p of Object.values(s.people)) {
-    if (!p.alive || p.exiled || p.id === s.playerId || p.id === t.prosecutorId || p.id === t.defendantId || !p.opMods) continue;
+    if (!p.alive || p.exiled || p.gender !== 'm' || p.familyId === s.playerFamilyId || p.id === s.playerId || p.id === t.prosecutorId || p.id === t.defendantId || !p.opMods) continue;
     for (const m of p.opMods) if (m.r.startsWith('You ') && test(m.v) && (!best || Math.abs(m.v) > Math.abs(best.v))) best = { p, why: m.r, v: m.v };
   }
   return best && { p: best.p, why: best.why };
@@ -70,8 +70,8 @@ const EV: Record<string, EventDef> = {
           if (chance(s, SILENCE_RISK)) { voice(s, c, 'against'); return fx.join(`${shortName(s.people[String(c.pid)])} keeps the purse, and tells the court who sent it`, cost, 'bribery exposure +6', edge(s, -0.08)); }
           return fx.join(`The purse comes back empty and ${shortName(s.people[String(c.pid)])} discovers business in Campania`, cost, 'bribery exposure +6');
         } },
-      { label: 'Discredit him before he speaks.', hint: (s) => `Intrigue check ${pct(discreditOdds(s))}: his testimony is worthless; if it fails, the jurors see a man with something to hide (−6%)`,
-        effect: (s, c) => (chance(s, discreditOdds(s)) ? `By the trial, every juror has heard about ${shortName(s.people[String(c.pid)])}'s debts and his grudge` : (voice(s, c, 'against'), fx.join('Your agents are clumsy, and he tells the court about them too', edge(s, -0.06)))) },
+      { label: 'Discredit him before he speaks.', hint: (s) => `Intrigue check ${pct(discreditOdds(s))}: his testimony is worthless (his opinion −15). If it fails, the jurors see a man with something to hide (−8%)`,
+        effect: (s, c) => (chance(s, discreditOdds(s)) ? (addOpinion(s.people[String(c.pid)], -15, 'You slandered him before your trial'), fx.join(`By the trial, every juror has heard about ${shortName(s.people[String(c.pid)])}'s debts and his grudge`, 'his opinion −15')) : (voice(s, c, 'against'), fx.join('Your agents are clumsy, and he tells the court about them too', edge(s, -0.08)))) },
       { label: 'Let him say what he likes.', hint: () => 'His testimony weighs against you: −5%', effect: (s, c) => { voice(s, c, 'against'); return fx.join(`${shortName(s.people[String(c.pid)])} will speak against you`, edge(s, -0.05)); } },
     ],
   },
@@ -82,7 +82,7 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Accept, gratefully.', hint: () => 'Certain: your chance +5%',
         effect: (s, c) => { voice(s, c, 'for'); return fx.join(`${shortName(s.people[String(c.pid)])} will stand by you`, edge(s, 0.05)); } },
-      { label: 'Spare him: this is your quarrel, not his.', hint: () => 'His opinion +5; nothing changes at trial', effect: (s, c) => { addOpinion(s.people[String(c.pid)], 5, 'You spared him your quarrel'); return 'He argues, and then embraces you'; } },
+      { label: 'Spare him: this is your quarrel, not his.', hint: () => 'His opinion +15; dignitas +2, for a man who fights alone; nothing changes at trial', effect: (s, c) => { addOpinion(s.people[String(c.pid)], 15, 'You spared him your quarrel'); return fx.join('He argues, and then embraces you', 'his opinion +15', fx.dignitas(s, 2)); } },
     ],
   },
   trial_witness: {
@@ -130,9 +130,9 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Study the list and strike his friends.', hint: (s) => `Learning check ${pct(strikeOdds(s))}: your chance +5%, or −2% if you strike the wrong men and offend the order`,
         effect: (s) => (chance(s, strikeOdds(s)) ? fx.join('You strike five men who have dined at his table this year', edge(s, 0.05)) : fx.join('You strike the wrong men, and their friends on the benches resent it', edge(s, -0.02))) },
-      { label: 'Ask your patrons and kinsmen who is safe.', hint: (s) => `Certain: your chance +${2 + Math.min(4, Math.floor(stat(player(s), 'intrigue') / 4))}%, from intrigue`,
-        effect: (s) => fx.join('Your friends name the jurors to keep and the ones to strike', edge(s, (2 + Math.min(4, Math.floor(stat(player(s), 'intrigue') / 4))) / 100)) },
-      { label: 'Accept the panel as drawn.', hint: () => 'Certain: your chance +1%, for the jurors like a man who trusts them', effect: (s) => fx.join('You let the urn decide', edge(s, 0.01)) },
+      { label: 'Ask your patrons and kinsmen who is safe.', hint: (s) => `Influence −4; certain: your chance +${2 + Math.min(4, Math.floor(stat(player(s), 'intrigue') / 4))}%, from intrigue`,
+        effect: (s) => fx.join('Your friends name the jurors to keep and the ones to strike', (s.player.influence = Math.max(0, s.player.influence - 4), 'influence −4'), edge(s, (2 + Math.min(4, Math.floor(stat(player(s), 'intrigue') / 4))) / 100)) },
+      { label: 'Accept the panel as drawn.', hint: () => 'Certain: your chance +2% and dignitas +1, for the jurors like a man who trusts them', effect: (s) => fx.join('You let the urn decide', edge(s, 0.02), fx.dignitas(s, 1)) },
     ],
   },
 };

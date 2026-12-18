@@ -11,9 +11,9 @@ import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 export const GIFT = 3_000;
-const legacy = (s: GameState) => Math.round(Math.max(40_000, s.player.money * 0.25) / 1000) * 1000;
+const legacy = (s: GameState) => randInt(s, 15, 50) * 1000;
 /** Your chance of the main legacy: charm, and your standing. */
-export const willOdds = (s: GameState, rival: boolean) => Math.min(0.85, 0.35 + stat(player(s), 'oratory') * 0.025 + stat(player(s), 'intrigue') * 0.015 - (rival ? 0.15 : 0));
+export const willOdds = (s: GameState, rival: boolean) => Math.min(0.7, 0.15 + stat(player(s), 'oratory') * 0.025 + stat(player(s), 'intrigue') * 0.015 - (rival ? 0.15 : 0));
 
 export function captatioMonthly(s: GameState): void {
   const pc = player(s);
@@ -52,14 +52,14 @@ const EV: Record<string, EventDef> = {
     id: 'captatio_will', image: '⚱️', title: () => 'The Will Is Read',
     text: (_s, c) => `${String(c.old)} is dead, and his will is opened before the witnesses who sealed it. The atrium is full of men in mourning who did not know him two years ago.`,
     options: [
-      { label: 'Listen for your name.', hint: (s, c) => `${pct(willOdds(s, !!c.rival))} you are the heir (+${Number(c.sum).toLocaleString()} denarii); otherwise a token of 1,000`,
+      { label: 'Listen for your name.', hint: (s, c) => `${pct(willOdds(s, !!c.rival))} you are the heir (+${Number(c.sum).toLocaleString()} denarii); otherwise a token of 1,000 and the Forum laughs at a hunter who came away with a spoon (dignitas −2)`,
         effect: (s, c) => {
           const rf = c.rival ? s.families[String(c.rival)] : undefined;
           if (chance(s, willOdds(s, !!rf))) {
             if (rf) remember(s, rf.id, 'You took the legacy they hunted', 'insult');
             return fx.join('"Let my heir be..." and the name is yours. The other hunters leave without speaking', fx.money(s, Number(c.sum)), rf ? `the ${gentes(rf.nomen)} will not forget it` : '');
           }
-          return fx.join(rf ? `The heir is a ${gentes(rf.nomen).replace(/s$/, '')}. You are left a silver spoon and a line of verse` : 'The heir is a freedman who nursed him. You are left a silver spoon and a line of verse', fx.money(s, 1_000));
+          return fx.join(rf ? `The heir is a ${gentes(rf.nomen).replace(/s$/, '')}. You are left a silver spoon and a line of verse` : 'The heir is a freedman who nursed him. You are left a silver spoon and a line of verse', fx.money(s, 1_000), fx.dignitas(s, -2));
         } },
     ],
   },

@@ -25,6 +25,7 @@ export function hostageMonthly(s: GameState): void {
   if (!cmd) delete s.flags.hostageCmd;
   if (s.sflags.hostage && s.year >= (s.flags.hostageDue ?? Infinity) && !player(s).exiled) {
     const loyal = chance(s, LOYAL[s.sflags.hostageWay ?? 'guard'] ?? 0.45);
+    s.sflags.hostageWas = s.sflags.hostageWay ?? 'guard';
     s.pending.push({ eventId: loyal ? 'hostage_friend' : 'hostage_turns', ctx: { name: s.sflags.hostage } });
     delete s.sflags.hostage; delete s.sflags.hostageWay; delete s.flags.hostageDue;
   }
@@ -51,7 +52,7 @@ const EV: Record<string, EventDef> = {
   },
   hostage_friend: {
     id: 'hostage_friend', image: '👑', title: (_s, c) => `${String(c.name)} Goes Home`,
-    text: (_s, c) => `${String(c.name)}, the boy from the war, is a man now, who quotes Menander and wears the toga better than your nephews. His father is dead, and his people want him. He comes to say goodbye, and calls you father.`,
+    text: (s, c) => `${String(c.name)}, the boy from the war, is a man now. ${s.sflags.hostageWas === 'son' ? 'He quotes Menander and wears the toga better than your nephews, and when he comes to say goodbye he calls you father' : 'He grew up behind a guarded door, and speaks Latin with care; but he remembers who fed him and taught him, and comes to say goodbye'}. His father is dead, and his people want him.`,
     options: [
       { label: 'Send him home to rule as Rome’s friend.', hint: () => 'Clients +8; dignitas +4', effect: (s, c) => { log(s, `${String(c.name)}, raised in your house, rules his people as a friend of Rome.`, 'good'); return fx.join('He rules his people as a friend of the Roman people, and of you', fx.clients(s, 8), fx.dignitas(s, 4)); } },
       { label: 'Keep him in Rome, in your following.', hint: () => 'Clients +3; influence +5', effect: (s) => { s.player.influence += 5; return fx.join('He stays, and his people send gifts to your house each year', fx.clients(s, 3), 'influence +5'); } },
@@ -62,7 +63,7 @@ const EV: Record<string, EventDef> = {
     text: (_s, c) => `${String(c.name)}, the hostage you brought home, went back to his people last spring. This winter he led them over the frontier. He knows how a legion marches, because he learned it in Rome; two cohorts were caught in a forest and none came back. In the Forum they ask who raised him.`,
     options: [
       { label: 'Say nothing, and let it pass.', hint: () => 'Dignitas −8; popularity −4', effect: (s, c) => { log(s, `${String(c.name)}, raised in your house, has turned on Rome.`, 'bad'); return fx.join('Your name is spoken alongside his for a season', fx.dignitas(s, -8), fx.popularity(s, -4)); } },
-      { label: 'Denounce him in the Senate, and ask to be sent against him.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 9))}: dignitas −2 only. If it fails: dignitas −10`,
+      { label: 'Denounce him in the Senate as a traitor to the house that raised him.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 9))}: dignitas −2 only. If it fails: dignitas −10`,
         effect: (s) => (chance(s, fx.checkChance(s, 'oratory', 9)) ? fx.join('Your fury wins the House: the shame is his, not yours', fx.dignitas(s, -2)) : fx.join('The fathers hear a man excusing himself', fx.dignitas(s, -10))) },
     ],
   },

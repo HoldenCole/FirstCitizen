@@ -112,7 +112,7 @@ export function marry(s: GameState, a: Person, b: Person, dowry: number): void {
   log(s, `Wedding: ${fullName(a)} and ${fullName(b)}. The houses are joined.`, 'family');
 }
 
-export function divorce(s: GameState, personId: string): string {
+export function divorce(s: GameState, personId: string, dowry: 'returned' | 'kept' = 'returned'): string {
   const a = s.people[personId];
   const b = a.spouseId ? s.people[a.spouseId] : undefined;
   if (!b) return 'Not married.';
@@ -127,7 +127,7 @@ export function divorce(s: GameState, personId: string): string {
     addRelation(s, fam.id, -35);
     delete s.flags[`alliance_${fam.id}`];
   }
-  log(s, `${fullName(a)} divorces ${fullName(b)}. The dowry is returned.`, 'family');
+  log(s, `${fullName(a)} divorces ${fullName(b)}. ${dowry === 'kept' ? 'The dowry stays with your house.' : 'The dowry is returned.'}`, 'family');
   return `The marriage is dissolved. Her family is offended.`;
 }
 

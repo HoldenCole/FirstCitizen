@@ -592,7 +592,12 @@ export const DECISIONS: DecisionDef[] = [
     id: 'divorce', name: 'Divorce Your Wife', group: 'personal',
     desc: 'A Roman marriage ends when either side says so. The dowry goes back, and so does the alliance with her family.',
     gate: { family: ['married'] },
-    run: (s) => divorce(s, s.playerId),
+    run: (s) => {
+      // her dowry goes back with her (wife.ts dowrySum, inlined: decisions is a core module)
+      const back = Math.round(Math.max(5_000, s.player.money * 0.06) / 500) * 500;
+      s.player.money -= back;
+      return `${divorce(s, s.playerId)} Her dowry goes back with her (−${back.toLocaleString()} denarii).`;
+    },
   },
   {
     id: 'voluntary_exile', name: 'Leave Rome Before the Verdict', group: 'personal',

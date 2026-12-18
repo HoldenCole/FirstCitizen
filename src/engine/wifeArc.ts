@@ -21,7 +21,7 @@ export function wifeArcMonthly(s: GameState): void {
   const w = wifeOf(s);
   if (!w || s.gameOver || player(s).exiled) return;
   // years abroad wear at a marriage
-  if (!s.player.inRome && w.opinion > -40 && chance(s, 0.15)) addOpinion(w, -1, 'You are always away');
+  if (!s.player.inRome && w.opinion > -40 && chance(s, 0.4)) addOpinion(w, -1, 'You are always away');
   if (s.pending.length) return;
   const t = s.player.trial;
   if (t && t.playerRole === 'defendant' && !t.wife && w.opinion >= 50 && chance(s, 0.5)) {
@@ -29,7 +29,7 @@ export function wifeArcMonthly(s: GameState): void {
     s.pending.push({ eventId: 'wife_intercedes', ctx: { wid: w.id } });
     return;
   }
-  if (w.opinion <= -30 && s.player.inRome && s.stats.monthsPlayed - (s.flags.wifeLeaveAt ?? -99) >= 24 && chance(s, 0.05)) {
+  if (w.opinion <= -20 && s.player.inRome && s.stats.monthsPlayed - (s.flags.wifeLeaveAt ?? -99) >= 24 && chance(s, 0.05)) {
     s.flags.wifeLeaveAt = s.stats.monthsPlayed;
     s.pending.push({ eventId: 'wife_leaves', ctx: { wid: w.id, dowry: dowrySum(s) } });
   }
@@ -39,7 +39,7 @@ const her = (s: GameState, c: Record<string, unknown>) => s.people[String(c.wid)
 const valid = (s: GameState, c: Record<string, unknown>) => wifeOf(s)?.id === c.wid;
 function goes(s: GameState, c: Record<string, unknown>, keepDowry: boolean): string {
   const w = her(s, c);
-  divorce(s, s.playerId);
+  divorce(s, s.playerId, keepDowry ? 'kept' : 'returned');
   return keepDowry ? `${shortName(w)} goes back to her father's house` : fx.join(`${shortName(w)} goes back to her father's house, and her dowry goes with her`, fx.money(s, -Number(c.dowry)));
 }
 
