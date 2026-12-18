@@ -53,6 +53,7 @@ import './silanian';
 import './adultery';
 import './altercatio';
 import './dreams';
+import './collega';
 import './embassy';
 import './friendRace';
 import './civilwar';
