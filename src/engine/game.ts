@@ -86,6 +86,7 @@ import './epitaph';
 import './robigalia';
 import './praevaricatio';
 import './magnaMater';
+import './insula';
 import './imagines';
 import './embassy';
 import './friendRace';
