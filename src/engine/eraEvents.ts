@@ -7,6 +7,7 @@ import { exilePlayer } from './courts';
 import { playerDies } from './family';
 import { civilBattleOdds, civilWarOdds, cwTheatre } from './era';
 import { TACTICS, type Tactic } from './military';
+import { dynastCivilHint, dynastCivilWar } from './dynastState';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 
@@ -28,9 +29,11 @@ const ERA_EVENTS: Record<string, EventDef> = {
       ? `${shortName(s.people[s.sflags.cwRebel])} has crossed the Alps with his legions to take the purple from ${shortName(s.people[s.princepsId])}. The Praetorians are sharpening their swords; the Senate says nothing and writes letters to both sides.\n\nEvery man in Rome must choose.`
       : `${shortName(s.people[s.sflags.cwRebel])} has crossed into Italy at the head of his legions, declaring he comes to "free the Republic from a faction". The consuls are levying troops in panic; half the Senate is packing for Greece.\n\nEvery man in Rome must choose.`),
     options: [
-      { label: 'Stand with those who hold Rome.', effect: (s) => { s.sflags.cwSide = 'loyalist'; addOpinion(s.people[s.sflags.cwRebel], -40); return fx.join(fx.standing(s, 'optimates', 10), fx.standing(s, 'populares', -5)); } },
-      { label: `Join the march on Rome.`, effect: (s) => { s.sflags.cwSide = 'rebel'; addOpinion(s.people[s.sflags.cwRebel], 40); return fx.join(fx.standing(s, 'optimates', -12), fx.standing(s, 'populares', 6)); } },
-      { label: 'Retire to your villa and wait.', labelFn: (s) => (s.player.soldier ? 'Keep your head down, and go where your legion goes.' : !s.player.inRome ? 'Stay at your post, far from Italy, and wait.' : 'Retire to your villa and wait.'), effect: (s) => { s.sflags.cwSide = 'neutral'; return fx.join(fx.dignitas(s, -5), fx.stress(s, -5)); } },
+      { label: 'Stand with those who hold Rome.', hint: (s) => `Optimates +10; populares −5; ${shortName(s.people[s.sflags.cwRebel])} −40${dynastCivilHint(s, 'loyalist')}`,
+        effect: (s) => { const dl = dynastCivilWar(s, 'loyalist'); s.sflags.cwSide = 'loyalist'; addOpinion(s.people[s.sflags.cwRebel], -40); return fx.join(fx.standing(s, 'optimates', 10), fx.standing(s, 'populares', -5), dl); } },
+      { label: `Join the march on Rome.`, hint: (s) => `Optimates −12; populares +6; ${shortName(s.people[s.sflags.cwRebel])} +40${dynastCivilHint(s, 'rebel')}`,
+        effect: (s) => { const dl = dynastCivilWar(s, 'rebel'); s.sflags.cwSide = 'rebel'; addOpinion(s.people[s.sflags.cwRebel], 40); return fx.join(fx.standing(s, 'optimates', -12), fx.standing(s, 'populares', 6), dl); } },
+      { label: 'Retire to your villa and wait.', labelFn: (s) => (s.player.soldier ? 'Keep your head down, and go where your legion goes.' : !s.player.inRome ? 'Stay at your post, far from Italy, and wait.' : 'Retire to your villa and wait.'), hint: (s) => `Dignitas −5; stress −5${dynastCivilHint(s, 'neutral')}`, effect: (s) => { const dl = dynastCivilWar(s, 'neutral'); s.sflags.cwSide = 'neutral'; return fx.join(fx.dignitas(s, -5), fx.stress(s, -5), dl); } },
     ],
   },
   rubicon: {

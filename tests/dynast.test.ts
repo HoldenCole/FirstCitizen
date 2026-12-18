@@ -24,3 +24,14 @@ it('the great man offers friendship, calls in favours, and canvasses by the ledg
   EVENTS.dynast_call.options[2].effect(s, { key: 'law' });
   expect(myDynast(s)).toBeUndefined();
 });
+
+it('the civil war settles the account with your great man', async () => {
+  const { dynastCivilWar } = await import('../src/engine/dynastState');
+  const s = createNewGame({ praenomen: 'Gaius', nomen: 'Plinius', background: 'nobilis', seed: 333, scenario: 'social' });
+  const g = Object.values(s.people).find((p) => p.alive && p.familyId !== s.playerFamilyId)!;
+  g.exiled = false; s.sflags.dynastOf = g.id; s.flags.dynastLedger = 0; s.sflags.cwRebel = g.id;
+  dynastCivilWar(s, 'rebel');
+  expect(ledger(s)).toBe(2);
+  dynastCivilWar(s, 'loyalist');
+  expect(myDynast(s)).toBeUndefined();
+});
