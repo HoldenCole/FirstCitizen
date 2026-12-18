@@ -1863,3 +1863,11 @@ The Estates panel lists what you owe, to whom, and when it falls due.
   - **Stand in silence:** relation +8, opinion +5.
   - **Stay away:** the heir's opinion −10.
   - **Rejoice:** popularity +2, relation −20, opinion −30, and the house remembers it.
+
+## Round 71: a famous case, and the bar rises to 7
+- A random event (weight 0.6, cooldown 48 months; adults in Rome with 2 or more cases won). A young man of a friendly house is charged, and behind the nobody who accuses him stands the greatest head of house in Rome. Options:
+  - **Name the great man** (oratory check at difficulty 10): dignitas +8, popularity +4, the client house +15. If you lose: dignitas −3. Either way the great man's house −15.
+  - **Argue the facts** (the better of oratory and learning): dignitas +4, the house +10. If you lose: dignitas −1.
+  - **Decline:** the house −5.
+- A win counts toward the "Prince of the Bar" ambition and brings new client acquaintances.
+- Every segment now scores 6 or more, so the bar rises to 7. The next rounds go to the lowest: Childhood, War, Money, Religion, Month loop, Elections, Family, Great man (all about 6.0).
