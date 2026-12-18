@@ -111,6 +111,7 @@ import { morbusMonthly } from './morbus';
 import { poetMonthly } from './poet';
 import { promisesMonthly } from './promises';
 import { usuraMonthly } from './usura';
+import { streetWarMonthly } from './streetWar';
 import { fortuneYearly, loanInterest, loansMonthly, styleName } from './fortune';
 import { schoolingCost } from './education';
 
@@ -322,7 +323,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   courtsEveMonthly(s);
   // The story hooks below each give way when an event is already waiting, so whichever runs first wins the month.
   // Rotate their order each month so no module's place in this list is a hidden priority (each still does its upkeep).
-  const story = [favoursMonthly, kingsMonthly, rivalFuneralMonthly, wifeMonthly, censusMonthly, legatesMonthly, boyhoodMonthly, lettersMonthly, invectiveMonthly, jurorMonthly, wifeArcMonthly, vowsMonthly, aemulusMonthly, hostageMonthly, captatioMonthly, embassyMonthly, friendRaceMonthly, officiaMonthly, amicusMonthly, secretaryMonthly, templeMonthly, invidiaMonthly, youthCaseMonthly, piratesMonthly, horoscopeMonthly, silanianMonthly, adulteryMonthly, dreamsMonthly, domusMonthly, morbusMonthly, poetMonthly, usuraMonthly];
+  const story = [favoursMonthly, kingsMonthly, rivalFuneralMonthly, wifeMonthly, censusMonthly, legatesMonthly, boyhoodMonthly, lettersMonthly, invectiveMonthly, jurorMonthly, wifeArcMonthly, vowsMonthly, aemulusMonthly, hostageMonthly, captatioMonthly, embassyMonthly, friendRaceMonthly, officiaMonthly, amicusMonthly, secretaryMonthly, templeMonthly, invidiaMonthly, youthCaseMonthly, piratesMonthly, horoscopeMonthly, silanianMonthly, adulteryMonthly, dreamsMonthly, domusMonthly, morbusMonthly, poetMonthly, usuraMonthly, streetWarMonthly];
   promisesMonthly(s); // promises follow the candidacy and the vote, not the rotation
   collegaMonthly(s); // the colleague's year is a fixed course (start, sky, last day): not one of the rotating hooks
   triumphMonthly(s); // a delayed triumph is due, whatever else the month holds

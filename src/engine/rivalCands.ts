@@ -10,6 +10,8 @@ import { ELECTION_MONTH, officeship } from '../data/offices';
 import { clamp, pick, rand } from './rng';
 import { addOpinion, gentes, log, player, seatsFor, shortName } from './util';
 import * as fx from './effects';
+/** A line chosen for this month without drawing on the RNG: event text is rendered again and again. */
+const stableLine = <T,>(s: { stats: { monthsPlayed: number } }, xs: T[]): T => xs[s.stats.monthsPlayed % xs.length];
 
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -135,7 +137,7 @@ const EV: Record<string, EventDef> = {
   rc_slander: {
     id: 'rc_slander', image: '🗣', title: (s, c) => `What ${hisName(s, c)} Is Saying`,
     valid: live,
-    text: (s, c) => `${hisName(s, c)} has a story about you, and he tells it well: ${pick(s, smears(s))}. It is going round the barbers' shops.`,
+    text: (s, c) => `${hisName(s, c)} has a story about you, and he tells it well: ${stableLine(s, smears(s))}. It is going round the barbers' shops.`,
     options: [
       { label: 'Answer him from the Rostra.', hint: (s) => `Oratory check, ${pct(fx.checkChance(s, 'oratory', ANSWER_DIFF))}: popularity +3 and his campaign −3; failure: popularity −4`, effect: (s) => {
         if (fx.roll(s, fx.checkChance(s, 'oratory', ANSWER_DIFF))) { push(s, -3); return fx.join('You turn the story on him so neatly that the crowd repeats your joke instead of his', fx.popularity(s, 3)); }
