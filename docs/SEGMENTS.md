@@ -22,7 +22,7 @@ How the cycle works:
 | 10 | Religion and festivals | 5.0 | 5.5 | R53: false omens remembered and tried as sacrilege; blaming rivals for prodigies |
 | 11 | History and story arcs | 7.7 | 7.7 | |
 | 12 | Endgame (Princeps, late life) | 4.2 | 5.7 | R48: a Princeps is spared private troubles; R50: the court as people, deification or damnatio; R57: pupils and arbitration for the old consular |
-| 13 | Presentation | 7.0 | 7.0 | |
+| 13 | Presentation | 7.0 | 7.0 | R61: portraits of the people in each event |
 | 14 | The great man's rise (talent, fame, its price) | — | 5.5 | R48: the prodigy's path; R49: the boni, recall, the pact, long civil wars |
 
 Segment 14 is new. It comes from the overpowered playthrough (Round 48): six lives with the best stats possible climbed on the normal timetable, every check sat at 95%, and the game never noticed a genius.
