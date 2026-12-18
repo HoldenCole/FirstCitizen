@@ -3227,3 +3227,19 @@ Hannibal scenario, 204 BC. The Senate chooses the best man in Rome to receive th
 - **Chosen:** dignitas +15, pietas +5, and a line in the house history.
 - **Passed over:** dignitas −2.
 - **Modest refusal:** dignitas +2, Optimates +2.
+
+## Round 200: The cracking tenement (Money)
+A man who owns an insula sometimes hears that it is cracking from the ground floor to the top ("even the mice have gone").
+- **Rebuild:** −4,000.
+- **Prop it with timbers:** −500, with a 15% chance it collapses: the block is lost, popularity −4, dignitas −3.
+- **Sell as it stands:** to Crassus between 85 and 54 BC, otherwise to a speculator, for 60% of its price.
+- **Do nothing:** a 30% chance it collapses.
+
+## Review 16 fixes (after Round 200)
+See docs/SEGMENTS.md for the full list. The choices that changed:
+- **Robigalia:** the rite now saves 55%.
+- **Sea loan:** after the storm the banker offers 70% of a fleet share's return, or 40% of a single ship's.
+- **Praevaricatio:** telling the jury has a 30% chance of being taken as theatre.
+- **Latin Festival:** a Christian who sacrifices loses the Christians' regard (−15).
+- **Great Mother:** needs the war with Hannibal still on.
+- **Calendar:** shows market day on time, the Compitalia from age 20, no October Horse after AD 390, and no loans (they have their own lines).

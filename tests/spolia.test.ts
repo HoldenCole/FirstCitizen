@@ -2,7 +2,7 @@ import { it, expect } from 'vitest';
 import '../src/engine/game';
 import { createNewGame } from '../src/engine/newgame';
 import { EVENTS } from '../src/engine/events';
-import { spoliaMonthly } from '../src/engine/spolia';
+import { kingOf, spoliaMonthly } from '../src/engine/spolia';
 
 it('under the Republic, a general who kills the king may carry the spolia opima up the Capitol', () => {
   const s = createNewGame({ praenomen: 'Marcus', nomen: 'Claudius', background: 'nobilis', seed: 36, scenario: 'social' });
@@ -25,4 +25,10 @@ it('no king rides out of a slave army or a provincial revolt; a real king is nam
   for (let k = 0; k < 2000 && !s.flags.spoliaSeen; k++) { s.pending = []; spoliaMonthly(s); }
   expect(s.flags.spoliaSeen).toBe(1);
   expect(EVENTS.spolia_challenge.text(s, s.pending[0].ctx)).toContain('the Scordisci');
+});
+
+it('kings are named as kings; pirates and rioters send no champion', () => {
+  expect(kingOf('King Decebalus of Dacia')).toBe('King Decebalus of Dacia');
+  expect(kingOf('Jugurtha of Numidia')).toBe('Jugurtha of Numidia');
+  expect(kingOf('the Scordisci')).toBe('a king of the Scordisci');
 });

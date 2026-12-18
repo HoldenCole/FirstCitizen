@@ -18,7 +18,7 @@ export function magnaMaterMonthly(s: GameState): void {
   const pc = player(s);
   if (s.flags.magnaMaterSeen || s.era !== 'republic' || s.year !== -204 || s.month < 2 || s.gameOver || pc.exiled || s.pending.length) return;
   const a = age(s, pc);
-  if (a < 20 || a > 45 || !s.player.inRome) return;
+  if (a < 20 || a > 45 || !s.player.inRome || !s.world.wars.some((w) => w.hist === 'hannibal')) return; // the oracle was about driving Hannibal out
   s.flags.magnaMaterSeen = 1;
   s.pending.push({ eventId: 'magna_mater', ctx: {} });
 }
