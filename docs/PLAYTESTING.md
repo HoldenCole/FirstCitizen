@@ -1923,3 +1923,9 @@ The Estates panel lists what you owe, to whom, and when it falls due.
   - cashier him: off the staff, his house −20, loyalty +4;
   - cover for him: his opinion +25; 30% dignitas −4;
   - or let him earn it back: he takes the flank in the next battle at +10%, loyalty −2.
+
+## Round 77: the boyhood oath
+- Each boyhood friend comes back once, after you are 25 (3% a month, at most once every three years), with a shared memory of the oath and something to ask. What he asks depends on you:
+  - **Ruined** (the usual case): give him 8% of your money (at least 5k; his opinion +25, his house +10); lend it on a bond, repaid next January with a tenth more (opinion −5); or refuse (opinion −30, and he is no longer your friend).
+  - **To serve** (if you hold a command): take him on as a legate (opinion +20, his house +8), or decline (−8).
+  - **The truth** (if you are great): listen (the boni stop combining against you, Optimates +6, dignitas −2); thank him (−10); or throw him out (he leaves your friends, and 50% his house turns, −20).
