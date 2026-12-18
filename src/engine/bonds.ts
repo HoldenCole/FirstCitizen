@@ -4,6 +4,8 @@
 // This is a state module: it pushes no events, so any module (core ones included) can import it.
 import type { Bond, BondKind, GameState, Person } from './types';
 import { addOpinion, addRelation, log, player, shortName } from './util';
+import { chance } from './rng';
+import { rel } from './religionState';
 
 export const BOND_NAME: Record<BondKind, string> = { amicitia: 'Sworn friend (amicitia)', gratia: 'You owe him (gratia)', beneficium: 'He owes you (beneficium)', fides: 'Your word given (fides)' };
 /** What a breach costs. */
@@ -42,9 +44,19 @@ export function breach(s: GameState, pid: string, how: string): string {
   pc.dignitas = Math.max(0, pc.dignitas + BREACH.dignitas);
   const others = bonds(s).filter((b) => b.broken === undefined && b.pid !== pid).map((b) => s.people[b.pid]).filter((q): q is Person => !!q?.alive);
   for (const q of new Set(others)) addOpinion(q, BREACH.others, `You broke faith with ${shortName(p)}`);
+  // Fides had a temple on the Capitol: a bond sworn before the gods (an oath, a marriage) broken is perjury
+  const sworn = live.some((b) => /oath|marriage|swore|sworn/.test(b.why));
+  let god = '';
+  if (sworn) {
+    const r = rel(s);
+    const before = r.pietas;
+    r.pietas = Math.max(0, r.pietas - 6);
+    if (s.flags.prodigyAt === undefined && chance(s, 0.35)) { s.flags.prodigyOwed = Math.max(s.flags.prodigyOwed ?? 0, 3_000); s.flags.prodigyAt = s.stats.monthsPlayed + 4; }
+    god = `; it was sworn before the gods, and Fides is a goddess (pietas −${Math.round(before - r.pietas)}${s.flags.prodigyAt !== undefined ? '; the household waits for a sign' : ''})`;
+  }
   const kinds = live.map((b) => b.kind).join(' and ');
   log(s, `You broke your ${kinds} with ${shortName(p)}: ${how}. Rome remembers who keeps faith.`, 'bad');
-  return `You have broken your ${kinds} with ${shortName(p)}: his opinion ${BREACH.opinion}, his house ${BREACH.house}, dignitas ${BREACH.dignitas}${others.length ? `, and every man bound to you hears of it (opinion ${BREACH.others})` : ''}`;
+  return `You have broken your ${kinds} with ${shortName(p)}: his opinion ${BREACH.opinion}, his house ${BREACH.house}, dignitas ${BREACH.dignitas}${others.length ? `, and every man bound to you hears of it (opinion ${BREACH.others})` : ''}${god}`;
 }
 
 /** A bond that ends without fault on your side (he broke it, or the pact dissolved): removed, no breach. */
