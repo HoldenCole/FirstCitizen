@@ -3157,3 +3157,7 @@ Sim after Rounds 186–188 (SIM EXIT 0):
 | Careerist | 100% | 83% | 79% |
 | Demagogue | 100% | 88% | 88% |
 | Warlord | 92% | 54% | 54% |
+
+Round 189 (safety):
+- **New test:** any event whose options or text insist on a candidacy, command, trial or campaign must check for it in `valid`.
+- **Audit:** "Governor of…" read the command in its text without that check, and now has it.
