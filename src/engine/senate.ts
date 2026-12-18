@@ -4,7 +4,7 @@ import { exileNpc } from './courts';
 import { arcAwaits } from './arcs';
 import { speechBonus, studied } from './education';
 import { lawBacklash } from './backlashState';
-import type { Faction, GameState, Motion, Person } from './types';
+import type { Command, Faction, GameState, Motion, Person } from './types';
 import { DECREES, LAWS, lawOfAge } from '../data/laws';
 import { rivalBlocPenalty } from './rivalState';
 import { CLAUSES, clausesFor } from '../data/clauses';
@@ -17,13 +17,14 @@ import {
 } from './util';
 
 export const FACTIONS: Faction[] = ['optimates', 'moderates', 'populares'];
-import { FACTION_NAMES, IMPERIAL_FACTION_NAMES, factionName } from './factionNames';
+import { FACTION_NAMES, IMPERIAL_FACTION_NAMES, factionName, imperialNames } from './factionNames';
 export { FACTION_NAMES, IMPERIAL_FACTION_NAMES, factionName };
 
 export function lawAvailable(s: GameState, id: string): { ok: boolean; why?: string } {
   const l = LAWS[id];
   if (lawEnacted(s, id)) return { ok: false, why: 'Already in force.' };
-  if (!lawOfAge(l, s.year, s.era)) return { ok: false, why: 'Not a law of this age.' };
+  // a war for the throne is still the emperors' age: no Republican laws come back with it
+  if (!lawOfAge(l, s.year, imperialNames(s) ? 'principate' : s.era)) return { ok: false, why: 'Not a law of this age.' };
   if (l.requires && !l.requires.every((r) => lawEnacted(s, r))) return { ok: false, why: `Requires ${l.requires.map((r) => LAWS[r].name).join(', ')}.` };
   if (l.excludes && l.excludes.some((r) => lawEnacted(s, r))) return { ok: false, why: 'Conflicts with a law in force.' };
   if (l.when && !l.when(s.world)) return { ok: false, why: 'Circumstances do not yet call for it.' };
@@ -54,7 +55,8 @@ export function makeLawMotion(s: GameState, lawId: string, proposer: Person, kin
   };
   // NPC proposers draft their bills too
   if (kind === 'law' && proposer.id !== s.playerId && chance(s, 0.4)) {
-    const liked = clausesFor(lawId).filter((c) => (c.stance[proposer.faction] ?? 0) > 0 || (c.id === 'commission' && proposer.ambition > 0.7));
+    // a Roman law stood until it was repealed: a five-year term is the player's own device for a hard vote, not a senator's habit
+    const liked = clausesFor(lawId).filter((c) => c.id !== 'sunset' && ((c.stance[proposer.faction] ?? 0) > 0 || (c.id === 'commission' && proposer.ambition > 0.7)));
     if (liked.length) {
       const c = pick(s, liked);
       m.clauses = [c.id];
@@ -72,15 +74,67 @@ export function makeDecreeMotion(s: GameState, decreeId: string, proposer: Perso
   };
 }
 
-/** Client kings who might send envoys, with the years they reigned (BC negative). */
-const KINGDOMS: [string, string, number, number][] = [
-  ['Numidia', 'King Masinissa', -202, -148], ['Numidia', 'King Micipsa', -148, -118], ['Pontus', 'King Mithridates', -120, -64], ['Bithynia', 'King Nicomedes', -149, -74],
-  ['Egypt', 'King Ptolemy', -240, -51], ['Cappadocia', 'King Ariarathes', -163, -96], ['Cappadocia', 'King Ariobarzanes', -95, -42], ['Pergamum', 'King Attalus', -241, -133],
-  ['Mauretania', 'King Bocchus', -118, -80], ['Judaea', 'the High Priest Hyrcanus', -67, -40], ['Galatia', 'King Deiotarus', -63, -41],
-  ['Mauretania', 'King Juba', -25, 23], ['Judaea', 'King Herod', -37, -4], ['Commagene', 'King Antiochus', -38, 72], ['the Bosporus', 'King Rhescuporis', 68, 342],
-  ['Osrhoene', 'King Abgar', -94, 242], ['Iberia', 'King Pharasmanes', 1, 150], ['Armenia', 'King Tiridates', 63, 110], ['Armenia', 'King Tiridates', 287, 330],
-  ['Aksum', 'King Ezana', 320, 360], ['Persia', 'the King of Kings Narseh', 293, 302],
+/** Client kings who might send envoys, each with the years he reigned (BC negative). The Senate names a king Friend and
+ *  Ally once (flags `amicusRex_<key>`), and only the king who reigns that year: kings of one name are told apart as Rome
+ *  told them apart, by their epithets. A reign that cannot be dated, or a king at war with Rome, has no entry. */
+const KINGS: { key: string; kingdom: string; king: string; from: number; to: number }[] = [
+  { key: 'masinissa', kingdom: 'Numidia', king: 'King Masinissa', from: -202, to: -148 },
+  { key: 'micipsa', kingdom: 'Numidia', king: 'King Micipsa', from: -148, to: -118 },
+  { key: 'adherbal', kingdom: 'Numidia', king: 'King Adherbal', from: -118, to: -112 },
+  { key: 'gauda', kingdom: 'Numidia', king: 'King Gauda', from: -105, to: -89 },
+  { key: 'hiempsal2', kingdom: 'Numidia', king: 'King Hiempsal', from: -88, to: -61 },
+  { key: 'juba1', kingdom: 'Numidia', king: 'King Juba', from: -60, to: -50 },
+  { key: 'ptolemy4', kingdom: 'Egypt', king: 'King Ptolemy Philopator', from: -221, to: -205 },
+  { key: 'ptolemy5', kingdom: 'Egypt', king: 'King Ptolemy Epiphanes', from: -204, to: -181 },
+  { key: 'ptolemy6', kingdom: 'Egypt', king: 'King Ptolemy Philometor', from: -180, to: -146 },
+  { key: 'ptolemy8', kingdom: 'Egypt', king: 'King Ptolemy Euergetes', from: -145, to: -117 },
+  { key: 'ptolemy9', kingdom: 'Egypt', king: 'King Ptolemy Soter', from: -116, to: -108 },
+  { key: 'ptolemy10', kingdom: 'Egypt', king: 'King Ptolemy Alexander', from: -107, to: -89 },
+  { key: 'ptolemy9', kingdom: 'Egypt', king: 'King Ptolemy Soter', from: -88, to: -81 }, // restored: the same king, named once
+  { key: 'ptolemy12', kingdom: 'Egypt', king: 'King Ptolemy Auletes', from: -80, to: -52 },
+  { key: 'cleopatra7', kingdom: 'Egypt', king: 'Queen Cleopatra', from: -51, to: -31 },
+  { key: 'attalus1', kingdom: 'Pergamum', king: 'King Attalus', from: -241, to: -198 },
+  { key: 'eumenes2', kingdom: 'Pergamum', king: 'King Eumenes', from: -197, to: -160 },
+  { key: 'attalus2', kingdom: 'Pergamum', king: 'King Attalus Philadelphus', from: -159, to: -139 },
+  { key: 'attalus3', kingdom: 'Pergamum', king: 'King Attalus Philometor', from: -138, to: -134 },
+  { key: 'prusias1', kingdom: 'Bithynia', king: 'King Prusias', from: -228, to: -183 },
+  { key: 'prusias2', kingdom: 'Bithynia', king: 'King Prusias the Hunter', from: -182, to: -150 },
+  { key: 'nicomedes2', kingdom: 'Bithynia', king: 'King Nicomedes Epiphanes', from: -149, to: -128 },
+  { key: 'nicomedes3', kingdom: 'Bithynia', king: 'King Nicomedes Euergetes', from: -127, to: -95 },
+  { key: 'nicomedes4', kingdom: 'Bithynia', king: 'King Nicomedes Philopator', from: -94, to: -75 },
+  { key: 'mithridates5', kingdom: 'Pontus', king: 'King Mithridates Euergetes', from: -150, to: -121 },
+  { key: 'mithridates6', kingdom: 'Pontus', king: 'King Mithridates Eupator', from: -113, to: -91 }, // until his war with Rome
+  { key: 'pharnaces2', kingdom: 'the Bosporus', king: 'King Pharnaces', from: -63, to: -49 },
+  { key: 'ariarathes4', kingdom: 'Cappadocia', king: 'King Ariarathes', from: -220, to: -164 },
+  { key: 'ariarathes5', kingdom: 'Cappadocia', king: 'King Ariarathes Philopator', from: -163, to: -131 },
+  { key: 'ariarathes6', kingdom: 'Cappadocia', king: 'King Ariarathes Epiphanes', from: -130, to: -117 },
+  { key: 'ariobarzanes1', kingdom: 'Cappadocia', king: 'King Ariobarzanes', from: -95, to: -63 },
+  { key: 'ariobarzanes2', kingdom: 'Cappadocia', king: 'King Ariobarzanes Philopator', from: -62, to: -52 },
+  { key: 'ariobarzanes3', kingdom: 'Cappadocia', king: 'King Ariobarzanes Eusebes', from: -51, to: -42 },
+  { key: 'archelaus', kingdom: 'Cappadocia', king: 'King Archelaus', from: -36, to: 17 },
+  { key: 'bocchus1', kingdom: 'Mauretania', king: 'King Bocchus', from: -105, to: -81 },
+  { key: 'bogud', kingdom: 'Mauretania', king: 'King Bogud', from: -49, to: -38 },
+  { key: 'juba2', kingdom: 'Mauretania', king: 'King Juba', from: -25, to: 23 },
+  { key: 'ptolemy_maur', kingdom: 'Mauretania', king: 'King Ptolemy', from: 23, to: 40 },
+  { key: 'hyrcanus2', kingdom: 'Judaea', king: 'the High Priest Hyrcanus', from: -63, to: -41 },
+  { key: 'herod', kingdom: 'Judaea', king: 'King Herod', from: -40, to: -4 },
+  { key: 'deiotarus', kingdom: 'Galatia', king: 'King Deiotarus', from: -63, to: -41 },
+  { key: 'amyntas', kingdom: 'Galatia', king: 'King Amyntas', from: -36, to: -25 },
+  { key: 'antiochus1c', kingdom: 'Commagene', king: 'King Antiochus', from: -64, to: -38 },
+  { key: 'antiochus4c', kingdom: 'Commagene', king: 'King Antiochus', from: 38, to: 72 },
+  { key: 'tigranes2', kingdom: 'Armenia', king: 'King Tigranes', from: -66, to: -56 },
+  { key: 'tiridates1', kingdom: 'Armenia', king: 'King Tiridates', from: 63, to: 75 },
+  { key: 'tiridates3', kingdom: 'Armenia', king: 'King Tiridates', from: 287, to: 330 },
+  { key: 'rhescuporis1', kingdom: 'the Bosporus', king: 'King Rhescuporis', from: 68, to: 90 },
+  { key: 'sauromates1', kingdom: 'the Bosporus', king: 'King Sauromates', from: 93, to: 123 },
+  { key: 'abgar8', kingdom: 'Osrhoene', king: 'King Abgar', from: 177, to: 212 },
+  { key: 'pharasmanes1', kingdom: 'Iberia', king: 'King Pharasmanes', from: 1, to: 58 },
+  { key: 'pharasmanes2', kingdom: 'Iberia', king: 'King Pharasmanes', from: 116, to: 132 },
+  { key: 'ezana', kingdom: 'Aksum', king: 'King Ezana', from: 320, to: 360 },
 ];
+/** The client kings whose envoys might come before the House this year: reigning now and not yet named Friend and Ally.
+ *  (Under the emperors kings are Caesar's business: routineBusiness asks for none.) */
+export const clientKings = (s: GameState): typeof KINGS => KINGS.filter((k) => s.year >= k.from && s.year <= k.to && !s.flags[`amicusRex_${k.key}`]);
 const GODS = ['Hercules Victor', 'Mars Gradivus', 'Fortuna Equestris', 'Juno Regina', 'Castor and Pollux', 'Honos et Virtus', 'Concordia', 'Diana'];
 const COLONIES = ['Narbo Martius', 'Junonia at Carthage', 'Neptunia at Tarentum', 'Eporedia', 'Scolacium', 'Fabrateria', 'Aquae Sextiae', 'Dertona'];
 
@@ -99,10 +153,18 @@ function withStance(s: GameState, m: Motion, stance: Record<Faction, number>): M
   return m;
 }
 
+/** Your command, if it is the Senate's to prorogue or recall: a proconsul's. An emperor's own command, and an imperial
+ *  legate's (he holds his province at the emperor's pleasure), are not voted on by the fathers. */
+export function senateCommand(s: GameState): Command | undefined {
+  const cmd = s.player.command;
+  if (!cmd || cmd.imperial || s.princepsId === s.playerId || player(s).currentOffice === 'princeps') return undefined;
+  return cmd;
+}
+
 /** Ordinary senatorial business: embassies, temples, colonies, censures, commands. */
 function routineBusiness(s: GameState, presiding: Person): void {
   const w = s.world;
-  const cmd = s.player.command;
+  const cmd = senateCommand(s);
   const options: [number, () => Motion | undefined][] = [];
   // The player's own command comes before the House
   if (cmd && cmd.untilYear === s.year && s.month >= 6) {
@@ -129,11 +191,12 @@ function routineBusiness(s: GameState, presiding: Person): void {
   const imperial = s.era === 'principate'; // war and peace, kings, colonies and expulsions are Caesar's business under the emperors
   const losing = imperial ? undefined : w.wars.find((x) => x.progress < -40 && s.year - x.startedYear >= 3);
   if (losing) options.push([3, () => makeDecreeMotion(s, 'peace', presiding, { war: losing.id, effects: `Ends the war against ${losing.name}. Stability −3, military strength −4; the Optimates will call it a disgrace.` }, `Accept Terms from ${losing.name}`)]);
-  // Client kings (those reigning in this year)
-  const kings = imperial ? [] : KINGDOMS.filter(([, , a, b]) => s.year >= a && s.year <= b);
+  // Client kings (the one reigning in each kingdom this year), each named Friend and Ally once
+  const kings = imperial ? [] : clientKings(s);
   if (kings.length) options.push([2, () => {
-    const [kingdom, king] = pick(s, kings);
-    return makeDecreeMotion(s, 'embassy', presiding, { kingdom, effects: `Italian allies' discontent −2, military strength +3, treasury +250,000 in royal gifts. Corruption +2: the envoys' gold finds its way into senatorial purses.` }, `Name ${king} of ${kingdom} Friend and Ally`);
+    const k = pick(s, kings);
+    s.flags[`amicusRex_${k.key}`] = 1;
+    return makeDecreeMotion(s, 'embassy', presiding, { kingdom: k.kingdom, effects: `Italian allies' discontent −2, military strength +3, treasury +250,000 in royal gifts. Corruption +2: the envoys' gold finds its way into senatorial purses.` }, `Name ${k.king} of ${k.kingdom} Friend and Ally`);
   }]);
   // Temples vowed by triumphant generals (under the emperors, only the Princeps builds them)
   const generals = s.era === 'principate' ? [] : Object.values(s.people).filter((p) => p.alive && p.id !== s.playerId && p.gender === 'm' && p.senator && (p.offices.some((o) => o.office === 'consul' || o.office === 'praetor')) && s.year - (p.offices[p.offices.length - 1]?.year ?? -9999) <= 4);
@@ -161,7 +224,10 @@ function routineBusiness(s: GameState, presiding: Person): void {
     return makeDecreeMotion(s, 'colony', presiding, { place, effects: 'Plebeian unrest −6; allies’ discontent −2; treasury −600,000.' }, `Found a Colony at ${place}`);
   }]);
   // Moral panics
-  if (!imperial && (s.flags.lastExpulsion ?? -9999) < s.year - 25) options.push([0.6, () => makeDecreeMotion(s, 'expel_greeks', presiding, { effects: 'Stability +1. Cultured men resent it: Moderate standing suffers for those who vote for it.' })]);
+  // only near the real expulsions: the decree against the philosophers and rhetors of 161 BC, and the censors' edict
+  // of 92 BC (Crassus and Ahenobarbus) against the new Latin rhetors
+  const expulsion = s.year >= -165 && s.year <= -155 ? 'greek' : s.year >= -95 && s.year <= -90 ? 'latin' : undefined;
+  if (!imperial && expulsion && (s.flags.lastExpulsion ?? -9999) < s.year - 25) options.push([0.6, () => makeDecreeMotion(s, 'expel_greeks', presiding, { effects: 'Stability +1. Cultured men resent it: Moderate standing suffers for those who vote for it.', ...(expulsion === 'latin' ? { latin: 1 } : {}) }, expulsion === 'latin' ? 'Close the Schools of the Latin Rhetors' : undefined)]);
   // Thanksgiving games
   options.push([1.2, () => makeDecreeMotion(s, 'games', presiding, { god: pick(s, GODS), effects: 'Treasury −300,000; plebeian unrest −4.' }, `Votive Games for ${pick(s, GODS)}`)]);
 
@@ -449,7 +515,7 @@ function scheduleMotionInner(s: GameState): void {
       break;
     }
   }
-  s.senate.motion = makeLawMotion(s, law.id, prop, 'law', isTribune && prop.faction === 'populares' && s.era !== 'principate' ? 'tribal' : 'senate');
+  s.senate.motion = makeLawMotion(s, law.id, prop, 'law', isTribune && prop.faction === 'populares' && !imperialNames(s) ? 'tribal' : 'senate');
 }
 
 export type Argument = 'tradition' | 'people' | 'pragmatism' | 'invective';
@@ -706,14 +772,14 @@ export function resolveMotion(s: GameState, playerVote: 'for' | 'against' | 'abs
     const proposer = s.people[m.proposerId];
     const popBonus = proposer?.id === s.playerId ? (s.player.popularity - 40) / 200 : 0;
     const assemblyChance = clamp(0.55 + plebs * 0.4 + popBonus, 0.03, 0.97);
-    if (m.route === 'tribal' && s.era !== 'principate') { // the Plebeian Council no longer meets under the emperors
+    if (m.route === 'tribal' && !imperialNames(s)) { // the Plebeian Council no longer meets under the emperors (nor in a war for the throne)
       // tribune carries it straight to the plebeian council, bypassing the senate
       passed = chance(s, assemblyChance);
       // the tribes' count agrees with the outcome: 18 of 35 is a majority
       const t = clamp(Math.round(35 * assemblyChance), passed ? 18 : 1, passed ? 35 : 17);
       [yes, no] = [t, 35 - t];
       assemblyNote = ' in the Plebeian Council';
-    } else if (passed && s.era !== 'principate' && !chance(s, assemblyChance + 0.15)) { // the emperors' senatus consulta need no assembly
+    } else if (passed && !imperialNames(s) && !chance(s, assemblyChance + 0.15)) { // the emperors' senatus consulta need no assembly
       passed = false;
       assemblyNote = ' — approved by the Senate but rejected by the people in the assembly';
     }
@@ -886,7 +952,7 @@ function enactDecree(s: GameState, m: Motion): void {
     case 'expel_greeks':
       s.flags.lastExpulsion = s.year;
       w.stability = clamp(w.stability + 1, 0, 100);
-      log(s, 'The Greek rhetoricians are given thirty days to leave the city.', 'politics');
+      log(s, m.params?.latin ? 'The schools of the Latin rhetors are closed: the young will learn to speak in the old way, from their elders in the Forum.' : 'The Greek philosophers and rhetoricians are given thirty days to leave the city.', 'politics');
       break;
     case 'censure': {
       w.corruption = clamp(w.corruption - 4, 0, 100);
@@ -900,14 +966,16 @@ function enactDecree(s: GameState, m: Motion): void {
       }
       break;
     }
-    case 'prorogue':
-      if (s.player.command && m.params?.target === s.playerId) {
-        s.player.command.untilYear += 1;
+    case 'prorogue': {
+      const cmd = senateCommand(s);
+      if (cmd && m.params?.target === s.playerId) {
+        cmd.untilYear += 1;
         log(s, `Your imperium is prorogued: you hold your command for another year.`, 'good');
       }
       break;
+    }
     case 'recall':
-      if (s.player.command && m.params?.target === s.playerId) {
+      if (senateCommand(s) && m.params?.target === s.playerId) {
         delete s.flags.wonWarAsCommander;
         log(s, `The Senate recalls you. A lictor arrives with the decree; you hand over your legions.`, 'bad');
         endCommand(s);

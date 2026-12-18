@@ -39,7 +39,7 @@ import { PROVINCES } from '../data/world';
 import { isPrinceps, reigningPrinceps } from './court';
 import { isWard } from './childState';
 import { addBond, bonded } from './bonds';
-import { PLANS, headOf, remember, rivals } from './rivalState';
+import { headOf, planVerb, remember, rivals } from './rivalState';
 import { isChristian } from './religionState';
 import { christianStatus, patron } from './faithState';
 import { favour, merit } from './faith';
@@ -53,6 +53,9 @@ const dn = (n: number) => n.toLocaleString('en-US');
 export const OPEN_YEAR = -200;
 /** months between two scenes at the baths */
 export const COOLDOWN = 10;
+/** months before a scene that can come more than once in a life (the thief, the old soldier, the word in the warm room)
+ *  comes again: with four ways to open each, a man in the capital from sixteen to sixty-five sees none of them twice */
+export const REPEAT_GAP = 150;
 /** a month's chance of a scene once the cooldown is past… */
 export const SCENE_CHANCE = 0.1;
 /** …and if you spent an afternoon at the baths this month or last (go_baths in leisure.ts) */
@@ -127,6 +130,14 @@ export const LOOT: Record<string, { value: number; what: (s: GameState) => strin
 export const loot = (c: Ctx) => LOOT[String(c.what)] ?? LOOT.clothes;
 /** a martial check, and a man past forty-five runs slower on wet marble */
 export const chaseOdds = (s: GameState) => clamp(fx.checkChance(s, 'martial', 7) - Math.max(0, age(s, player(s)) - 45) * 0.01, 0.05, 0.95);
+/** how the theft happens (ctx.v, chosen when the scene is queued): always the niche in the changing room, the attendant
+ *  paid to mind it, and the thief running for the exercise yard */
+export const FUR_OPENINGS: ((s: GameState, c: Ctx) => string)[] = [
+  (s, c) => `You come out of the hot room at ${bathName(s)} pink and easy, and the niche in the changing room where you left your things is empty: ${loot(c).what(s)}, gone. The attendant you paid to mind it swears by every god that he never took his eyes off it. Then a shout from the door: a thin man in a wet tunic is running for the exercise yard with ${loot(c).runs}.`,
+  (s, c) => `You are still dripping from the cold plunge at ${bathName(s)} when the attendant you paid to mind your things comes running, white as chalk. While he went for oil, someone emptied your niche in the changing room: ${loot(c).what(s)}, gone. And there goes the man who did it, out across the exercise yard with ${loot(c).runs}, his bare feet slapping on the wet stone.`,
+  (s, c) => `In the changing room at ${bathName(s)} a stranger with a friendly face admired the mosaics with you while you undressed. When you come back from the hot room he has gone, and so has everything in your niche: ${loot(c).what(s)}. The attendant you paid to mind it was asleep on his stool. A shout from the colonnade: there is your friend of the mosaics, crossing the exercise yard with ${loot(c).runs}.`,
+  (s, c) => `A scuffle breaks out at the door of the changing room at ${bathName(s)}, and the attendant you paid to mind your things turns round to watch it. When he turns back your niche is empty: ${loot(c).what(s)}, gone. The scuffle was a trick, and the man who played it is already halfway across the exercise yard with ${loot(c).runs}.`,
+];
 
 // ——— the old soldier ———
 export const VET_GIFT = 800;
@@ -152,6 +163,14 @@ function served(s: GameState): boolean {
 const vetLine = (c: Ctx) => (Number(c.served) ? (c.where ? `You know the face: he carried a pack in your legion in ${c.where}, and he knows yours.` : 'You know the face: he served in your legion, and he knows yours.')
   : 'He has a soldier\'s scars, and twenty years under the standards in the set of his shoulders.');
 const vetGain = (c: Ctx) => (Number(c.served) ? 2 : 1);
+/** how you come on him (ctx.v, chosen when the scene is queued): an old soldier with no slave to scrape him (Hadrian's
+ *  veteran at the wall, Historia Augusta, Hadrian 17.6), seen four ways, so a life never meets the same one twice */
+export const VET_OPENINGS: ((s: GameState, c: Ctx) => string)[] = [
+  (s, c) => `In the hot room at ${bathName(s)} an old man is rubbing his back against the marble wall, up and down, like an ox at a gatepost. ${vetLine(c)} Someone asks him why he lets the wall do it. "Because I have no slave to scrape me," he says. "A soldier's bounty doesn't run to slaves."`,
+  (s, c) => `In the warm room at ${bathName(s)} an old man is trying to scrape his own back with a bronze strigil, reaching over one shoulder and then the other and missing the middle every time. ${vetLine(c)} A young man laughs and asks where his slave is. "Haven't got one," he says. "A soldier's bounty doesn't run to slaves, and the gods made my arms too short."`,
+  (s, c) => `In the changing room at ${bathName(s)} an old man sits on the bench oiled but unscraped, the oil going grey on his skin while the slaves of richer men work around him. ${vetLine(c)} When the attendant asks whose slave will scrape him, he spreads his hands. "Nobody's," he says. "A soldier's bounty doesn't run to slaves."`,
+  (s, c) => `There is a queue for the masseur at ${bathName(s)}, and an old man at the back of it counts the coins in his palm, finds them short and goes off to work his back against a column, grunting. ${vetLine(c)} "No slave to scrape me," he tells the man who stares. "A soldier's bounty doesn't run to slaves."`,
+];
 
 // ——— a word in the warm room ———
 /** the chance that what you tell his enemy comes back to him: your intrigue decides */
@@ -168,6 +187,14 @@ function foeOf(s: GameState, him: Person): Person | undefined {
 const H = (s: GameState, c: Ctx): Person | undefined => s.people[String(c.pid)];
 const F = (s: GameState, c: Ctx): Person | undefined => s.people[String(c.foe)];
 const house = (s: GameState, p: Person) => gentes(s.families[p.familyId]?.nomen ?? p.nomen);
+/** how he takes you aside (ctx.v, chosen when the scene is queued): always in the warm room, always low, and always
+ *  with his enemy somewhere in the steam */
+export const SERMO_OPENINGS: ((s: GameState, him: Person, foe: Person) => string)[] = [
+  (s, him, foe) => `The warm room is dim and full of steam. ${shortName(him)} of the ${house(s, him)} sits down on the bench beside you, waits until the man on your other side has gone through to the hot pool, and speaks low. ${proposal(s)} "Between the two of us," he says, "and nobody else." Across the room, a pale shape in the steam, ${shortName(foe)} of the ${house(s, foe)} is being oiled. Everyone knows there is no love lost between their houses.`,
+  (s, him, foe) => `${shortName(him)} of the ${house(s, him)} has been waiting for you on a bench in the warm room, a towel over his head against the drips from the vault. He moves up to make room, says something about the weather, and then, very low, comes to the point. ${proposal(s)} "This stays between us," he says. Through the steam you can make out ${shortName(foe)} of the ${house(s, foe)}, talking loudly by the door; there is bad blood between his house and the ${house(s, him)}.`,
+  (s, him, foe) => `You are lying face down on the slab in the warm room when ${shortName(him)} of the ${house(s, him)} sends the masseur off for more oil and takes his stool. ${proposal(s)} "Not a word of this outside these walls," he says. On the far bench, close enough to hear if the steam were thinner, sits ${shortName(foe)} of the ${house(s, foe)}, his house's oldest enemy.`,
+  (s, him, foe) => `The warm room is crowded today, and ${shortName(him)} of the ${house(s, him)} steers you into the corner by the brazier, where the roar from the hot pool covers voices. ${proposal(s)} "You and I," he says, "and no one else." Over his shoulder ${shortName(foe)} of the ${house(s, foe)} is watching the two of you through the steam. His house and the ${house(s, him)} have hated each other for a generation.`,
+];
 function proposal(s: GameState): string {
   if (s.year < 14) return 'He offers an alliance for the elections: when you stand, his clients and his tribe will walk for you, and when his son stands, yours will walk for him.';
   if (s.year < 100) return 'He offers an alliance in the Senate, which chooses the magistrates now: his friends\' votes for yours when the House elects, and on the motions after.';
@@ -253,9 +280,25 @@ const SCENES: Scene[] = [
   { id: 'balneae_mixta', once: true, ok: (s) => notCaesar(s) && s.year >= 200 && isChristian(s) && christianStatus(s) >= 2, ctx: () => ({}) },
 ];
 
+/** scenes that can come more than once in a life: the ways each can open, and each waits REPEAT_GAP months before it
+ *  can come again. One opening is chosen when the scene is queued: one this man has not met yet, and when he has met
+ *  them all, any but the last (kept with his id, so an heir starts fresh). */
+const OPENINGS: Record<string, number> = { balneae_fur: FUR_OPENINGS.length, balneae_sermo: SERMO_OPENINGS.length, balneae_veteranus: VET_OPENINGS.length };
+const resting = (s: GameState, id: string) => OPENINGS[id] !== undefined && s.stats.monthsPlayed - (s.flags[`balneaeAt_${id}`] ?? -1e9) < REPEAT_GAP;
+/** the openings of a scene this man has met, in order */
+export const openingsMet = (s: GameState, id: string): number[] => { const [pid, list] = (s.sflags[`balneaeV_${id}`] ?? '').split('|'); return pid === s.playerId && list ? list.split(',').map(Number) : []; };
+function chooseOpening(s: GameState, id: string, ways: number): number {
+  const met = openingsMet(s, id);
+  const all = [...Array(ways).keys()];
+  const fresh = all.filter((i) => !met.includes(i));
+  const v = pick(s, fresh.length ? fresh : all.filter((i) => i !== met[met.length - 1]));
+  s.sflags[`balneaeV_${id}`] = `${s.playerId}|${[...(fresh.length ? met : []), v].join(',')}`;
+  return v;
+}
+
 function nextScene(s: GameState): { scene: Scene; ev: PendingEvent } | undefined {
   const last = s.sflags.balneaeLast;
-  const open = (list: Scene[]) => list.filter((sc) => sc.id !== last && !(sc.once && marked(s, sc.id)) && sc.ok(s));
+  const open = (list: Scene[]) => list.filter((sc) => sc.id !== last && !(sc.once && marked(s, sc.id)) && !resting(s, sc.id) && sc.ok(s));
   const due = open(FOLLOW_UPS)[0];
   const choices = due ? [] : open(SCENES);
   const scene = due ?? (choices.length ? pick(s, choices) : undefined);
@@ -275,6 +318,11 @@ export function balneaeMonthly(s: GameState): void {
   const next = nextScene(s);
   if (!next) return;
   if (next.scene.once) mark(s, next.scene.id);
+  const ways = OPENINGS[next.scene.id];
+  if (ways !== undefined) {
+    next.ev.ctx.v = chooseOpening(s, next.scene.id, ways);
+    s.flags[`balneaeAt_${next.scene.id}`] = s.stats.monthsPlayed;
+  }
   s.flags.balneaeAt = s.stats.monthsPlayed;
   s.sflags.balneaeLast = next.scene.id;
   s.pending.push(next.ev);
@@ -306,7 +354,7 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => menoOf(s)?.state === 'guest' && !!T(s, c)?.alive && !T(s, c)!.exiled,
     text: (s, c) => {
       const t = T(s, c)!; const r = rivalOfMan(s, t); const n = N(s, c);
-      return `${n} has dined at your table two or three nights a week since the afternoon you gave in to him at the baths, and paid for every dinner in gossip, nearly all of it worthless. Tonight, between the eggs and the apples, he lowers his voice. In the hot room at ${bathName(s)}, the freedmen of ${shortName(t)} were talking while they scraped their master down. ${r ? `Their master is ${PLANS[r.plan].verb}, and they named the men who are helping him.` : `Their master has been telling every bath in ${cityOf(s)} that ${vary(s, SLANDERS)}, and he means to say it in the Curia.`} ${n} gives you the names, and reaches for another apple.`;
+      return `${n} has dined at your table two or three nights a week since the afternoon you gave in to him at the baths, and paid for every dinner in gossip, nearly all of it worthless. Tonight, between the eggs and the apples, he lowers his voice. In the hot room at ${bathName(s)}, the freedmen of ${shortName(t)} were talking while they scraped their master down. ${r ? `Their master is ${planVerb(s, r.plan)}, and they named the men who are helping him.` : `Their master has been telling every bath in ${cityOf(s)} that ${vary(s, SLANDERS)}, and he means to say it in the Curia.`} ${n} gives you the names, and reaches for another apple.`;
     },
     options: [
       { label: 'Use it.', labelFn: (s, c) => (rivalOfMan(s, T(s, c)) ? 'Use it: see the men he is counting on before he does.' : `Get to ${shortName(T(s, c)!)} first, with a gift and a kind word.`),
@@ -328,7 +376,7 @@ const EV: Record<string, EventDef> = {
   },
   balneae_fur: {
     id: 'balneae_fur', image: '🧺', title: () => 'Stop, thief!',
-    text: (s, c) => `You come out of the hot room at ${bathName(s)} pink and easy, and the niche in the changing room where you left your things is empty: ${loot(c).what(s)}, gone. The attendant you paid to mind it swears by every god that he never took his eyes off it. Then a shout from the door: a thin man in a wet tunic is running for the exercise yard with ${loot(c).runs}.`,
+    text: (s, c) => FUR_OPENINGS[(Number(c.v) || 0) % FUR_OPENINGS.length](s, c),
     options: [
       { label: 'After him, through the exercise yard!', hint: (s, c) => `Martial check ${pct(chaseOdds(s))}: you bring him down and get it back (popularity +2); otherwise you go flat on the oiled marble and he is gone (−${loot(c).value} denarii to replace it; stress +3, popularity −1)`,
         effect: (s, c) => (chance(s, chaseOdds(s))
@@ -345,7 +393,7 @@ const EV: Record<string, EventDef> = {
   },
   balneae_veteranus: {
     id: 'balneae_veteranus', image: '🛡', title: () => 'An old soldier at the wall',
-    text: (s, c) => `In the hot room at ${bathName(s)} an old man is rubbing his back against the marble wall, up and down, like an ox at a gatepost. ${vetLine(c)} Someone asks him why he lets the wall do it. "Because I have no slave to scrape me," he says. "A soldier's bounty doesn't run to slaves."`,
+    text: (s, c) => VET_OPENINGS[(Number(c.v) || 0) % VET_OPENINGS.length](s, c),
     options: [
       { label: 'Give him a slave of your own, and the money to keep him.', hint: (_s, c) => `−${dn(VET_GIFT)} denarii; clients +${vetGain(c)}; popularity +${vetGain(c)}${Number(c.served) ? ' (the men of your old legion hear of it)' : ''}`,
         blocked: (s) => (s.player.money < VET_GIFT ? `You need ${dn(VET_GIFT)} denarii` : null),
@@ -387,7 +435,7 @@ const EV: Record<string, EventDef> = {
   balneae_sermo: {
     id: 'balneae_sermo', image: '♨', title: () => 'A word in the warm room',
     valid: (s, c) => !!H(s, c)?.alive && !H(s, c)!.exiled && !!F(s, c)?.alive && !F(s, c)!.exiled,
-    text: (s, c) => { const him = H(s, c)!; const foe = F(s, c)!; return `The warm room is dim and full of steam. ${shortName(him)} of the ${house(s, him)} sits down on the bench beside you, waits until the man on your other side has gone through to the hot pool, and speaks low. ${proposal(s)} "Between the two of us," he says, "and nobody else." Across the room, a pale shape in the steam, ${shortName(foe)} of the ${house(s, foe)} is being oiled. Everyone knows there is no love lost between their houses.`; },
+    text: (s, c) => SERMO_OPENINGS[(Number(c.v) || 0) % SERMO_OPENINGS.length](s, H(s, c)!, F(s, c)!),
     options: [
       { label: 'Take his hand on it.', hint: (s, c) => `${shortName(H(s, c)!)} +10; his house +5; a favour owed both ways: you owe him one (gratia), and he owes you one (beneficium)`,
         effect: (s, c) => {

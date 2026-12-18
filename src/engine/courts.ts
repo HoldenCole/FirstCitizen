@@ -75,14 +75,24 @@ export function scheduleTrial(s: GameState, t: Omit<Trial, 'id' | 'month' | 'yea
   if (t.playerRole === 'prosecutor') breach(s, t.defendantId, 'you prosecuted him'); // engine/bonds.ts logs it
 }
 
-/** Probability the player's side wins the trial with the given approach (extra: a last push, such as the jurors' patrons). */
-export function trialChance(s: GameState, approach: 'self' | 'advocate' | 'bribe', extra = 0): number {
+/** Nothing in a Roman court was ever certain: the best and the worst a case can stand. */
+export const TRIAL_CAP = 0.97;
+export const TRIAL_FLOOR = 0.03;
+/** What the jurors' patrons are worth when your friends call on them (the verdict scene's paid push). */
+export const PATRONS_EDGE = 0.07;
+
+/**
+ * Probability the player's side wins the trial with the given approach (extra: a last push, such as the jurors' patrons).
+ * `retain`: the oratory of an advocate you are thinking of retaining, counted as if he spoke for you (nothing is changed).
+ */
+export function trialChance(s: GameState, approach: 'self' | 'advocate' | 'bribe', extra = 0, retain?: number): number {
   const t = s.player.trial!;
   const pc = player(s);
   const opp = s.people[t.playerRole === 'defendant' ? t.prosecutorId : t.defendantId];
   // an advocate retained for the speech speaks in your place, if he is the better speaker
   const own = stat(pc, 'oratory');
-  const mine = t.advocate ? Math.max(own, t.advocateOratory ?? own) + 2 : own + (approach === 'advocate' ? 6 : 0);
+  const adv = retain ?? (t.advocate ? t.advocateOratory ?? own : undefined);
+  const mine = adv !== undefined ? Math.max(own, adv) + 2 : own + (approach === 'advocate' ? 6 : 0);
   // a great man hires the great advocates: the higher his standing, the better the speakers against you
   const theirs = opp ? stat(opp, 'oratory') + (t.playerRole === 'prosecutor' ? 2 + Math.min(5, opp.dignitas / 100) : Math.min(3, opp.dignitas / 150)) : 6;
   let p = 0.5 + (mine - theirs) * 0.035 + t.prepared * 0.06 + extra;
@@ -103,8 +113,34 @@ export function trialChance(s: GameState, approach: 'self' | 'advocate' | 'bribe
   // a soft curve, so a strong case still gains from a better advocate or a purse, and nothing is ever certain
   // what the witnesses, the jury draw and the oaths have won or lost (trial.edge) is added after the curve, so the
   // "+5%" a hint promises is five points on your real chance
-  return clamp(1 / (1 + Math.exp(-(p - 0.5) * 4.4)) + (t.edge ?? 0) + benchEdge(s), 0.03, 0.97);
+  return clamp(1 / (1 + Math.exp(-(p - 0.5) * 4.4)) + (t.edge ?? 0) + benchEdge(s), TRIAL_FLOOR, TRIAL_CAP);
 }
+
+/** Your chance with this man retained to speak for you (the speech scene's paid option). */
+export const advocateChance = (s: GameState, a: Person): number => trialChance(s, 'self', 0, stat(a, 'oratory'));
+
+/**
+ * A paid push at a trial (an advocate retained, the jurors' patrons called on, the jury bought) that would buy nothing,
+ * because your chance already stands at the most a court allows: the reason to block it, or null. Shown in place of
+ * the hint, so no money or influence is spent for nothing.
+ */
+export function trialPushWasted(s: GameState, push: 'advocate' | 'patrons' | 'bribe'): string | null {
+  const t = s.player.trial;
+  if (!t) return null;
+  const now = trialChance(s, 'self');
+  const a = push === 'advocate' ? findAdvocate(s) : undefined;
+  if (push === 'advocate' && !a) return null; // the scene says no advocate is free
+  const after = push === 'advocate' ? advocateChance(s, a!) : push === 'patrons' ? trialChance(s, 'self', PATRONS_EDGE) : trialChance(s, 'bribe');
+  if (Math.round(after * 100) > Math.round(now * 100)) return null;
+  // as electionEve.ts says of a certain election: the number cannot move, so what you would spend buys nothing
+  const spent = push === 'advocate' ? `${a ? `${shortName(a)}'s` : 'an advocate\'s'} fee` : push === 'patrons' ? `a call on ${t.charge === 'civil' ? 'the judge\'s friends' : 'the jurors\' patrons'}` : `a bribe to the ${t.charge === 'civil' ? 'judge' : 'jury'}`;
+  return `Your chance cannot rise above ${Math.round(now * 100)}%, the most a court allows: ${spent} would buy nothing more.`;
+}
+
+/** A civil suit is heard by a single judge (iudex) with his advisers, not by a jury. */
+export const civilSuit = (s: GameState): boolean => s.player.trial?.charge === 'civil';
+/** Who decides the case before you, as the scenes name them: "the judge" in a civil suit, else "the jury". */
+export const deciders = (s: GameState): string => (civilSuit(s) ? 'the judge' : 'the jury');
 
 /**
  * A man elected and then condemned before January loses his seat, and the next man in the poll takes it
@@ -130,7 +166,7 @@ export function unseat(s: GameState, id: string): string {
   return '';
 }
 
-/** Each jury you have bought makes the next one dearer: the jurors talk, and want more for the risk. */
+/** Each jury (or civil judge) you have bought makes the next one dearer: the jurors talk, and want more for the risk. */
 export function bribeCost(s: GameState): number {
   return Math.round(Math.max(20_000, s.player.money * 0.15) * (1 + 0.5 * (s.flags.juryBribes ?? 0)));
 }
@@ -246,15 +282,16 @@ function resolveTrialInner(s: GameState, approach: 'self' | 'advocate' | 'bribe'
       }
       if (t.charge === 'repetundae') s.player.repetundaeRisk = 0;
       if (t.charge === 'ambitus') s.player.bribeRisk = 0;
-      log(s, t.charge === 'civil' ? 'You win the civil suit: the judges find for you.' : `Acquitted of ${CHARGES[t.charge].name.toLowerCase()}! The jury's verdict: absolvo.`, 'good');
-      return { won, text: `The jury votes to acquit. ${opp ? shortName(opp) + ' leaves the court humiliated.' : ''}` };
+      // a civil suit is heard by one judge (iudex) and his advisers: there is no jury to vote
+      log(s, t.charge === 'civil' ? 'You win the civil suit: the judge finds for you.' : `Acquitted of ${CHARGES[t.charge].name.toLowerCase()}! The jury's verdict: absolvo.`, 'good');
+      return { won, text: `${t.charge === 'civil' ? 'The judge confers with his advisers and finds for you.' : 'The jury votes to acquit.'} ${opp ? shortName(opp) + ' leaves the court humiliated.' : ''}` };
     }
     if (t.charge === 'civil') {
       const damages = Math.max(5_000, Math.round(Math.max(0, s.player.money) * 0.2));
       s.player.money -= damages;
       pc.dignitas = Math.max(0, pc.dignitas - 5);
       if (opp) addOpinion(opp, 5, 'He won his suit against you');
-      const txt = `The judges find against you. You pay ${damages.toLocaleString()} denarii in damages, and the Forum enjoys it (dignitas −5).`;
+      const txt = `The judge confers with his advisers and finds against you. You pay ${damages.toLocaleString()} denarii in damages, and the Forum enjoys it (dignitas −5).`;
       log(s, txt, 'bad');
       return { won, text: txt };
     }

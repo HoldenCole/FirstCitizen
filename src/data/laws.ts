@@ -6,6 +6,7 @@ const REPUBLICAN_ONLY = new Set(['lex_agraria', 'lex_gabinia', 'novae_tabulae', 
 export function lawOfAge(l: LawDef, year: number, era: Era): boolean {
   if (era === 'principate' && REPUBLICAN_ONLY.has(l.id)) return false;
   if (l.years && (year < l.years[0] || year > l.years[1])) return false;
+  if (l.from !== undefined && year < l.from) return false;
   if (l.eras && !l.eras.includes(era)) return false;
   return true;
 }
@@ -32,6 +33,9 @@ export interface LawDef {
   effectsText: string;
   /** an era-specific law: only proposed in these years (inclusive), or these eras */
   years?: [number, number];
+  /** a bill of the Republic's politics proposed only from this year, when history first heard it (no one restores the juries
+   * to senators before C. Gracchus took them away, nor demands clean slates before the debt crisis of the 80s BC) */
+  from?: number;
   eras?: Era[];
   /** the historical note shown with an era law */
   history?: string;
@@ -39,14 +43,14 @@ export interface LawDef {
 
 export const LAWS: Record<string, LawDef> = {
   lex_agraria: {
-    id: 'lex_agraria', name: 'Lex Agraria', short: 'Agrarian Law', category: 'land',
+    id: 'lex_agraria', name: 'Lex Agraria', short: 'Agrarian Law', category: 'land', from: -367 /* the Licinian law of 367 BC */,
     desc: 'Reclaim public land occupied by the rich and redistribute it in small allotments to landless citizens.',
     stance: { optimates: -0.85, populares: 0.9, moderates: -0.1 }, plebs: 0.95,
     onEnact: { plebUnrest: -15, stability: -6, militaryStrength: 6, popularPower: 8, treasury: -2_000_000 },
     effectsText: 'Plebeian unrest −15, more men qualify for the legions, but the great landowners are furious.',
   },
   lex_frumentaria: {
-    id: 'lex_frumentaria', name: 'Lex Frumentaria', short: 'Grain Law', category: 'grain',
+    id: 'lex_frumentaria', name: 'Lex Frumentaria', short: 'Grain Law', category: 'grain', from: -123 /* C. Gracchus' grain law, 123 BC */,
     desc: 'The state buys grain in bulk and sells it to citizens at a fixed low price each month.',
     stance: { optimates: -0.5, populares: 0.8, moderates: 0.05 }, plebs: 0.9,
     onEnact: { plebUnrest: -10, grain: 15, popularPower: 5 }, monthly: { treasury: -40_000, plebUnrest: -0.3 },
@@ -60,35 +64,35 @@ export const LAWS: Record<string, LawDef> = {
     effectsText: 'The urban plebs is fed for free — at 90,000 denarii a month.',
   },
   lex_civitate: {
-    id: 'lex_civitate', name: 'Lex de Civitate Sociis', short: 'Citizenship for the Allies', category: 'citizenship',
+    id: 'lex_civitate', name: 'Lex de Civitate Sociis', short: 'Citizenship for the Allies', category: 'citizenship', from: -125 /* Fulvius Flaccus' first bill, 125 BC */,
     desc: 'Grant full Roman citizenship to the Italian allies who fill half the ranks of every army.',
     stance: { optimates: -0.6, populares: 0.35, moderates: 0.25 }, plebs: -0.45,
     onEnact: { alliesDiscontent: -45, stability: 4, militaryStrength: 5 },
     effectsText: 'Allied discontent −45. The plebs of Rome dislike sharing their vote.',
   },
   lex_repetundae: {
-    id: 'lex_repetundae', name: 'Lex de Repetundis', short: 'Extortion Court', category: 'courts',
+    id: 'lex_repetundae', name: 'Lex de Repetundis', short: 'Extortion Court', category: 'courts', from: -149 /* the Calpurnian court, 149 BC */,
     desc: 'A permanent court to try governors who plunder their provinces, with jurors drawn from the equestrian order instead of senators judging their own.',
     stance: { optimates: -0.3, populares: 0.55, moderates: 0.45 }, plebs: 0.3,
     onEnact: { corruption: -12 }, monthly: { corruption: -0.1 },
     effectsText: 'Corruption −12. Greedy governors (including you) risk prosecution.',
   },
   lex_tabellaria: {
-    id: 'lex_tabellaria', name: 'Lex Tabellaria', short: 'Secret Ballot', category: 'elections',
+    id: 'lex_tabellaria', name: 'Lex Tabellaria', short: 'Secret Ballot', category: 'elections', from: -139 /* the Gabinian ballot law, 139 BC */,
     desc: 'Voting in the assemblies shall be by written tablet, free from the eyes of patrons.',
     stance: { optimates: -0.6, populares: 0.7, moderates: 0.1 }, plebs: 0.6,
     onEnact: { popularPower: 5, corruption: -4 },
     effectsText: 'Patrons can no longer watch their clients vote: clients matter less, popularity more.',
   },
   lex_sumptuaria: {
-    id: 'lex_sumptuaria', name: 'Lex Sumptuaria', short: 'Sumptuary Law', category: 'morals',
+    id: 'lex_sumptuaria', name: 'Lex Sumptuaria', short: 'Sumptuary Law', category: 'morals', from: -182 /* the Orchian law, 182 BC */,
     desc: 'Limit the expense of banquets, dress and display, in the spirit of our ancestors.',
     stance: { optimates: 0.5, populares: 0, moderates: 0.2 }, plebs: 0.2,
     onEnact: { corruption: -5, stability: 2 },
     effectsText: 'Corruption −5. Upkeep costs for the elite fall by 10%.',
   },
   lex_ambitus: {
-    id: 'lex_ambitus', name: 'Lex de Ambitu', short: 'Anti-Bribery Law', category: 'elections',
+    id: 'lex_ambitus', name: 'Lex de Ambitu', short: 'Anti-Bribery Law', category: 'elections', from: -181 /* the Cornelian-Baebian law, 181 BC */,
     desc: 'Harsh penalties for buying votes: exile and ten years’ exclusion from office.',
     stance: { optimates: 0.3, populares: 0.2, moderates: 0.55 }, plebs: -0.1,
     onEnact: { corruption: -8 },
@@ -102,7 +106,7 @@ export const LAWS: Record<string, LawDef> = {
     effectsText: 'Military strength +22. Soldiers now look to their general, not the Senate, for reward.',
   },
   lex_coloniae: {
-    id: 'lex_coloniae', name: 'Lex de Coloniis', short: 'Colonies Abroad', category: 'land',
+    id: 'lex_coloniae', name: 'Lex de Coloniis', short: 'Colonies Abroad', category: 'land', from: -123 /* Gracchus' colony at Carthage, 123 BC */,
     desc: 'Found citizen colonies overseas to settle the poor of Rome — at Carthage, Narbo, Corinth.',
     stance: { optimates: -0.35, populares: 0.65, moderates: 0.3 }, plebs: 0.6,
     onEnact: { plebUnrest: -9, treasury: -1_500_000, stability: 2 },
@@ -116,14 +120,14 @@ export const LAWS: Record<string, LawDef> = {
     effectsText: 'Quaestors 8 → 20, praetors 6 → 8. Easier careers for everyone.',
   },
   lex_judiciaria_senatus: {
-    id: 'lex_judiciaria_senatus', name: 'Lex Iudiciaria', short: 'Senatorial Juries', category: 'courts',
+    id: 'lex_judiciaria_senatus', name: 'Lex Iudiciaria', short: 'Senatorial Juries', category: 'courts', from: -122 /* after Gracchus gave the juries to the knights, 122 BC */,
     desc: 'Restore the juries of the standing courts to senators alone.',
     stance: { optimates: 0.85, populares: -0.65, moderates: -0.05 }, plebs: -0.3,
     onEnact: { corruption: 8, popularPower: -6 },
     effectsText: 'Senators judge senators: prosecutions of the powerful rarely succeed. Corruption +8.',
   },
   novae_tabulae: {
-    id: 'novae_tabulae', name: 'Novae Tabulae', short: 'Debt Cancellation', category: 'finance',
+    id: 'novae_tabulae', name: 'Novae Tabulae', short: 'Debt Cancellation', category: 'finance', from: -88 /* the debt crisis of 88 BC */,
     desc: 'Clean slates: cancel debts across Rome and Italy.',
     stance: { optimates: -1, populares: 0.6, moderates: -0.7 }, plebs: 1,
     onEnact: { plebUnrest: -22, stability: -12, popularPower: 8 },
@@ -131,7 +135,7 @@ export const LAWS: Record<string, LawDef> = {
     when: (w) => w.plebUnrest > 55,
   },
   lex_publicani: {
-    id: 'lex_publicani', name: 'Lex de Publicanis', short: 'Tax Farming', category: 'finance',
+    id: 'lex_publicani', name: 'Lex de Publicanis', short: 'Tax Farming', category: 'finance', from: -123 /* Gracchus' law on the taxes of Asia, 123 BC */,
     desc: 'Auction the right to collect the taxes of the provinces to companies of equestrian publicani.',
     stance: { optimates: -0.15, populares: 0.15, moderates: 0.6 }, plebs: 0,
     onEnact: { corruption: 6 }, monthly: { treasury: 70_000, alliesDiscontent: 0.05 },
@@ -145,7 +149,7 @@ export const LAWS: Record<string, LawDef> = {
     effectsText: 'Tribunes lose the power to legislate. The populares are crippled.',
   },
   lex_aqua: {
-    id: 'lex_aqua', name: 'Lex de Aqua Ducenda', short: 'New Aqueduct', category: 'public_works',
+    id: 'lex_aqua', name: 'Lex de Aqua Ducenda', short: 'New Aqueduct', category: 'public_works', from: -312 /* Appius Claudius' aqueduct, 312 BC */,
     desc: 'Fund a great new aqueduct to bring fresh water into the city.',
     stance: { optimates: 0.1, populares: 0.4, moderates: 0.6 }, plebs: 0.7,
     onEnact: { treasury: -3_000_000, plebUnrest: -6, stability: 4 },
@@ -153,7 +157,7 @@ export const LAWS: Record<string, LawDef> = {
     when: (w) => w.treasury > 3_500_000,
   },
   lex_viae: {
-    id: 'lex_viae', name: 'Lex Viaria', short: 'Road Building', category: 'public_works',
+    id: 'lex_viae', name: 'Lex Viaria', short: 'Road Building', category: 'public_works', from: -312 /* Appius Claudius' road, 312 BC */,
     desc: 'Pave new highways through Italy and the provinces.',
     stance: { optimates: 0.2, populares: 0.25, moderates: 0.65 }, plebs: 0.3,
     onEnact: { treasury: -2_000_000, militaryStrength: 4, alliesDiscontent: -5 }, monthly: { treasury: 10_000 },
@@ -168,14 +172,14 @@ export const LAWS: Record<string, LawDef> = {
     effectsText: 'Enables treason prosecutions. Stability +3.',
   },
   lex_vectigalia: {
-    id: 'lex_vectigalia', name: 'Lex de Portoriis', short: 'Harbour Tolls', category: 'finance',
+    id: 'lex_vectigalia', name: 'Lex de Portoriis', short: 'Harbour Tolls', category: 'finance', from: -199 /* the tolls at Capua and Puteoli, 199 BC */,
     desc: 'Levy tolls in the ports of Italy.',
     stance: { optimates: 0.3, populares: -0.3, moderates: 0.3 }, plebs: -0.4,
     onEnact: { grain: -4 }, monthly: { treasury: 45_000, plebUnrest: 0.05 },
     effectsText: 'Treasury +45,000/month, prices rise slightly.',
   },
   lex_manumissio: {
-    id: 'lex_manumissio', name: 'Lex de Libertinis', short: 'Freedmen’s Votes', category: 'citizenship',
+    id: 'lex_manumissio', name: 'Lex de Libertinis', short: 'Freedmen’s Votes', category: 'citizenship', from: -88 /* Sulpicius' bill, 88 BC */,
     desc: 'Distribute the freedmen among all thirty-five tribes, giving their votes real weight.',
     stance: { optimates: -0.7, populares: 0.55, moderates: -0.1 }, plebs: 0.2,
     onEnact: { popularPower: 6, slaveUnrest: -6 },

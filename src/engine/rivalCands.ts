@@ -1,14 +1,18 @@
 // Named rival candidates: the man nearest you in the race campaigns against you, by name. He wins a
-// great house's endorsement, buys votes, spreads stories; you answer each move, can prosecute him
-// for bribery, or treat with him to stand down. His campaign shows in the race as his own line.
+// great house's endorsement (under the emperors, a word from the Palatine), buys votes, spreads stories; you
+// answer each move, can prosecute him for bribery, or treat with him to stand down. His campaign shows in the
+// race as his own line.
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
-import { projectRace } from './elections';
+import { projectRace, senateChooses } from './elections';
 import { scheduleTrial, trialChance } from './courts';
+import { imperialNames } from './factionNames';
+import { caesar, caesarsHouse } from './rivalState';
+import { figureOf } from '../data/contemporaries';
 import { ELECTION_MONTH, officeship } from '../data/offices';
-import { clamp, pick, rand } from './rng';
-import { addOpinion, gentes, log, player, seatsFor, shortName } from './util';
+import { chance, clamp, pick, rand } from './rng';
+import { addOpinion, fullName, gentes, log, player, seatsFor, shortName } from './util';
 import * as fx from './effects';
 /** A line chosen for this month without drawing on the RNG: event text is rendered again and again. */
 const stableLine = <T,>(s: { stats: { monthsPlayed: number } }, xs: T[]): T => xs[s.stats.monthsPlayed % xs.length];
@@ -61,7 +65,8 @@ export function rivalCandidate(s: GameState): Person | undefined {
 function pickRival(s: GameState): Person | undefined {
   const c = s.player.candidacy!;
   const seats = seatsFor(s, c.office);
-  const rows = projectRace(s, c.office).filter((r) => !r.isPlayer && s.people[r.id]);
+  // Caesar himself, standing for a consulship, is no one's rival in the canvass: he does not campaign against a private man
+  const rows = projectRace(s, c.office).filter((r) => !r.isPlayer && s.people[r.id] && r.id !== s.princepsId);
   const near = rows.slice(Math.max(0, seats - 1), seats + 2);
   const p = near[0] ?? rows[0];
   return p ? s.people[p.id] : undefined;
@@ -82,7 +87,80 @@ export function rivalCandidatesMonthly(s: GameState): void {
   if (!p || s.pending.length || rand(s) > 0.55) return;
   c.rival.moves++;
   const kind = pick(s, c.rival.bribing ? ['endorse', 'slander'] : ['endorse', 'bribe', 'slander']);
-  s.pending.push({ eventId: `rc_${kind}`, ctx: { rival: p.id } });
+  s.pending.push({ eventId: `rc_${kind}`, ctx: kind === 'endorse' ? endorsement(s, p, c.office) : { rival: p.id } });
+}
+
+/** The great houses that might back a rival under the Republic: never yours, his own, or Caesar's. */
+const backers = (s: GameState, p: Person) => Object.values(s.families).filter((f) => !f.isPlayer && f.id !== p.familyId && f.id !== caesarsHouse(s)).sort((a, b) => b.prestige - a.prestige);
+/** Who has backed this man in a canvass against you before: house ids, or 'palatine' for a word from Caesar's house. */
+const backedBy = (s: GameState, id: string): string[] => (s.sflags[`rcBack_${id}`] ?? '').split(',').filter(Boolean);
+const PALATINE = 'palatine';
+/** Who casts the votes he is courting: the centuries elect consuls, praetors and censors; the tribes the lesser
+ *  magistrates; the plebs alone its own tribunes; and from AD 14 the Senate chooses (elections.ts senateChooses). */
+function voters(s: GameState, office: string): string {
+  if (senateChooses(s)) return 'the senators who choose the magistrates now';
+  if (office === 'consul' || office === 'praetor' || office === 'censor') return 'the centuries';
+  return office === 'tribune_plebs' ? 'the tribes of the plebs' : 'the tribes';
+}
+const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+/** The First Citizen as the scene names him, with his court. "Caesar" and the Palatine from Augustus' settlement
+ *  (27 BC), for a Caesar by name or an emperor of history, and for any Princeps from AD 69, when every emperor took
+ *  the name; before 27 BC, or for a First Citizen of another line, he is named for himself and his house: a warlord
+ *  who made himself First Citizen in 84 BC has no Palatine and is no emperor (era.ts). Read from the state, no dice. */
+interface Court { name: string; of: string; door: string; favour: string; at: string; letters: string; anteroom: string }
+function courtOf(s: GameState): Court {
+  const p = caesar(s);
+  const f = p ? figureOf(p) : undefined;
+  const caesarean = s.year >= -27 && (!p || s.year >= 69 || /\b(Caesar|Iulius|Julius)\b/.test(fullName(p)) || f?.reign !== undefined || !!f?.ruler);
+  if (caesarean) return { name: 'Caesar', of: "Caesar's", door: "the emperor's door", favour: 'the Palatine', at: 'on the Palatine', letters: "the emperor's letters", anteroom: 'an anteroom on the Palatine' };
+  const name = p ? shortName(p) : 'the First Citizen';
+  const house = p && s.families[p.familyId] ? `the house of the ${gentes(s.families[p.familyId].nomen)}` : "the First Citizen's house";
+  return { name, of: `${name}'s`, door: p ? "the First Citizen's door" : "his patron's door", favour: house, at: `in ${house}`, letters: "the First Citizen's letters", anteroom: `an anteroom in ${house}` };
+}
+type Opening = (n: string, h: string, v: string, again: boolean, w: Court) => string;
+/** How a great house lets the Forum know it backs him (h: "the Cornelii"); `again`: it backed him at a canvass before. */
+const HOUSE_OPENINGS: Opening[] = [
+  (n, h, v, again) => `${n} was seen walking down from the Palatine with the head of ${h}, arm in arm. By evening the whole Forum knows: ${again ? 'that house has come out for him again, as it did before, and' : 'that house and'} its clients will vote for him in ${v}.`,
+  (n, h, v, again) => `The head of ${h} spent the morning at the elbow of ${n} in the Forum, greeting voters by name and steering them to shake his hand.${again ? ' He did as much at an earlier canvass.' : ''} The clients of the house in ${v} will vote as their patron does.`,
+  (n, h, v, again) => `At the morning greeting in the atrium of ${h}, the clients were told whom to vote for, and the name was ${n}.${again ? ' The same name as before: that house does not change its friends.' : ''} Their votes in ${v} are his.`,
+  (n, h, v, again) => `${cap(h)} gave a dinner for the leading men of ${v}, and ${n} lay on the couch of honour beside the head of the house.${again ? ' He has lain there before.' : ''} No one needed the meaning explained.`,
+  (n, h, v, again) => `An old consular of ${h}, who has not spoken in public for years, had himself carried down to the Forum to stand beside ${n} and tell the crowd he had known the man's grandfather.${again ? ' The house backed him before, and means to see him through.' : ''} Its clients in ${v} took note.`,
+];
+/** Under a First Citizen the word that matters comes from him: Caesar's own, or a freedman of his, on the Palatine
+ *  (w: courtOf, which names a First Citizen of another age or line, and his house, instead). */
+const PALATINE_OPENINGS: Opening[] = [
+  (n, _h, v, again, w) => `A freedman of ${w.of}, a man who keeps ${w.door} and is richer than most consulars, came to the morning greeting at the house of ${n} and stayed to be seen.${again ? ' He came at an earlier canvass too.' : ''} By noon ${v} know that ${w.favour} looks kindly on him.`,
+  (n, _h, v, again, w) => `Asked in passing about ${n}, ${w.name} said that he had served well and that he had known his father. Nothing more, and it was enough.${again ? ` It is not the first time ${w.name} has said it.` : ''} ${cap(v)} had heard it by evening.`,
+  (n, _h, v, again, w) => `${n} dined ${w.at} last night among ${w.of} friends, on the couch beside the freedman who answers ${w.letters}.${again ? ' Not for the first time.' : ''} ${cap(v)} are already making room for him.`,
+  (n, _h, v, again, w) => `A letter in ${w.of} name, commending ${n} to ${v} for his industry and his loyalty, has been read out in the Forum.${again ? ` ${cap(w.name)} has commended him once before.` : ''} No one who hopes for a province one day will vote against ${w.of} man.`,
+];
+/** The endorsement scene's details, settled when it is queued (the text rolls no dice): the house (or the Palatine),
+ *  which opening (never the one this player saw last), the office, and whether that house has backed him before. */
+export function endorsement(s: GameState, p: Person, office: string): Record<string, string | number> {
+  const imp = imperialNames(s) ? 1 : 0;
+  const before = backedBy(s, p.id);
+  let fam = PALATINE;
+  if (!imp) {
+    const top = backers(s, p).slice(0, 4);
+    const old = top.filter((f) => before.includes(f.id));
+    fam = (old.length && chance(s, 0.5) ? pick(s, old) : top.length ? pick(s, top) : undefined)?.id ?? '';
+  }
+  const again = fam && before.includes(fam) ? 1 : 0;
+  if (fam && !again) s.sflags[`rcBack_${p.id}`] = [...before, fam].join(',');
+  const n = (imp ? PALATINE_OPENINGS : HOUSE_OPENINGS).length;
+  const v = pick(s, [...Array(n).keys()].filter((i) => imp * 10 + i !== s.flags.rcEndorseLast));
+  s.flags.rcEndorseLast = imp * 10 + v;
+  return { rival: p.id, fam, v, imp, office, again };
+}
+type Ctx = Record<string, string | number>;
+/** Read back what endorsement() settled (a scene queued without it, as by an old save, reads the greatest house). */
+const isImp = (s: GameState, c: Ctx) => (c.imp !== undefined ? Number(c.imp) === 1 : imperialNames(s));
+const houseOf = (s: GameState, c: Ctx) => (c.fam !== undefined ? s.families[String(c.fam)] : (him(s, c) ? backers(s, him(s, c))[0] : undefined));
+const houseName = (s: GameState, c: Ctx) => { const f = houseOf(s, c); return f ? `the ${gentes(f.nomen)}` : 'a great house'; };
+function endorseText(s: GameState, c: Ctx): string {
+  const list = isImp(s, c) ? PALATINE_OPENINGS : HOUSE_OPENINGS;
+  const office = String(c.office ?? s.player.candidacy?.office ?? 'quaestor');
+  return list[(Number(c.v) || 0) % list.length](hisName(s, c), houseName(s, c), voters(s, office), Number(c.again) === 1, courtOf(s));
 }
 
 const him = (s: GameState, c: Record<string, string | number>) => s.people[String(c.rival)];
@@ -92,16 +170,22 @@ const push = (s: GameState, d: number) => { const r = s.player.candidacy?.rival;
 
 const EV: Record<string, EventDef> = {
   rc_endorse: {
-    id: 'rc_endorse', image: '🤝', title: (s, c) => `${hisName(s, c)} Wins a Great Name`,
+    id: 'rc_endorse', image: '🤝', title: (s, c) => (!isImp(s, c) ? `${hisName(s, c)} Wins a Great Name` : courtOf(s).name === 'Caesar' ? `${hisName(s, c)} Has a Friend on the Palatine` : `${hisName(s, c)} Has the First Citizen's Ear`),
     valid: live,
-    text: (s, c) => {
-      const fam = Object.values(s.families).filter((f) => !f.isPlayer && f.id !== him(s, c)?.familyId).sort((a, b) => b.prestige - a.prestige)[0];
-      return `${hisName(s, c)} was seen walking down from the Palatine with the head of ${fam ? `the ${gentes(fam.nomen)}` : 'a great house'}, arm in arm. By evening the whole Forum knows: that house and its clients will vote for him. His campaign gains +4.`;
-    },
+    text: (s, c) => `${endorseText(s, c)} His campaign gains +4.`,
     options: [
-      { label: 'Call on the house yourself.', hint: () => `Influence −${COURT_COST}; 50% they split their votes (his gain halved)`, blocked: (s) => (s.player.influence < COURT_COST ? `Needs ${COURT_COST} influence.` : null),
-        effect: (s) => { s.player.influence -= COURT_COST; const ok = rand(s) < 0.5; push(s, ok ? 2 : 4); return fx.join(ok ? 'They agree to let their clients vote as they please. His gain is halved' : 'You are received politely and told nothing. His gain stands', `Influence −${COURT_COST}`); } },
-      { label: 'Let him have them.', hint: () => 'His campaign +4', effect: (s) => { push(s, 4); return 'There are other houses.'; } },
+      { label: 'Call on the house yourself.', labelFn: (s, c) => (!isImp(s, c) ? 'Call on the house yourself.' : courtOf(s).name === 'Caesar' ? 'Pay your own call on the Palatine.' : `Pay your own call on ${courtOf(s).name}.`),
+        hint: () => `Influence −${COURT_COST}; 50% they split their votes (his gain halved)`, blocked: (s) => (s.player.influence < COURT_COST ? `Needs ${COURT_COST} influence.` : null),
+        effect: (s, c) => {
+          const spent = fx.influence(s, -COURT_COST); const ok = rand(s) < 0.5; push(s, ok ? 2 : 4);
+          const w = courtOf(s);
+          const said = isImp(s, c)
+            ? (ok ? `The freedman lets it be known that ${w.name} does not choose the magistrates for the voters. His gain is halved` : `You wait half a day in ${w.anteroom} and are sent away with compliments. His gain stands`)
+            : (ok ? `${cap(houseName(s, c))} agree to let their clients vote as they please. His gain is halved` : 'You are received politely and told nothing. His gain stands');
+          return fx.join(said, spent);
+        } },
+      { label: 'Let him have them.', labelFn: (s, c) => (!isImp(s, c) ? 'Let him have them.' : courtOf(s).name === 'Caesar' ? 'Let it go: one does not quarrel with the Palatine.' : `Let it go: one does not quarrel with ${courtOf(s).name}.`), hint: () => 'His campaign +4',
+        effect: (s, c) => { push(s, 4); return isImp(s, c) ? `${cap(courtOf(s).name)} has many friends. You will need to be one of them.` : 'There are other houses.'; } },
     ],
   },
   rc_bribe: {
@@ -109,7 +193,7 @@ const EV: Record<string, EventDef> = {
     valid: live,
     text: (s, c) => `Your freedmen report that the agents of ${hisName(s, c)} are going tribe by tribe with purses: a dinner here, a "gift" there, money left with the divisores who deliver the votes. It is illegal. It also works: his campaign gains +6 if nothing is done.`,
     options: [
-      { label: 'Prosecute him for bribery.', hint: (s, c) => `The praetors try no candidate in the middle of his campaign: the trial comes the month after the vote, and his money keeps working until then (his campaign +6). ${him(s, c) ? `About ${pct(prosecuteOdds(s, him(s, c)))} to convict if you plead it yourself unprepared (more with preparation or an advocate). ` : ''}If he wins a seat and is convicted, he loses it to the next man in the poll, perhaps you; lose, and his house hates you`, effect: (s, c) => {
+      { label: 'Prosecute him for bribery.', blocked: (s) => (s.player.trial ? 'You already have a case in the courts: it must be heard before you can lay another.' : null), hint: (s, c) => `The praetors try no candidate in the middle of his campaign: the trial comes the month after the vote, and his money keeps working until then (his campaign +6). ${him(s, c) ? `About ${pct(prosecuteOdds(s, him(s, c)))} to convict if you plead it yourself unprepared (more with preparation or an advocate). ` : ''}If he wins a seat and is convicted, he loses it to the next man in the poll, perhaps you; lose, and his house hates you`, effect: (s, c) => {
         push(s, 6);
         const r = s.player.candidacy?.rival;
         if (r) r.bribing = true;
@@ -171,18 +255,18 @@ ACTIONS.push({
   run: (s) => {
     const p = rivalCandidate(s)!;
     s.flags.treatYear = s.year;
-    s.player.influence -= TREAT_INFLUENCE;
+    const spent = fx.influence(s, -TREAT_INFLUENCE);
     const cost = treatPrice(s);
     const paid = fx.money(s, -cost);
     if (rand(s) < treatChance(s)) {
       s.player.candidacy!.rival!.withdrawn = true;
       addOpinion(p, 10, 'You paid his debts');
       log(s, `${shortName(p)} withdraws from the race.`, 'politics');
-      return fx.join(`${shortName(p)} takes your money and announces, with regret, that his health will not allow him to stand this year`, paid, `Influence −${TREAT_INFLUENCE}`);
+      return fx.join(`${shortName(p)} takes your money and announces, with regret, that his health will not allow him to stand this year`, paid, spent);
     }
     addOpinion(p, -5, 'You tried to buy him off');
     push(s, 2);
-    return fx.join(`${shortName(p)} keeps your gift and tells everyone you tried to buy him. His campaign +2`, paid, `Influence −${TREAT_INFLUENCE}`);
+    return fx.join(`${shortName(p)} keeps your gift and tells everyone you tried to buy him. His campaign +2`, paid, spent);
   },
 });
 

@@ -2,11 +2,12 @@
 // (salutatio, suspicion, plots, posts at court) — and the succession that decides whether a dynasty lasts.
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
-import { ACTIONS, notInRome } from './actions';
+import { ACTIONS, notInRome, type ActionDef } from './actions';
 import { chance, clamp, pick, rand } from './rng';
 import { addOpinion, addRelation, age, hasHeld, log, player, rankOf, shortName, stat, yearLabel, alliedFamilies, gentes, vary } from './util';
 import { currentHeir, killPerson, playerDies } from './family';
-import { beginCivilWar, strongmanCandidates } from './era';
+import { heirNote } from './heirNote';
+import { beginCivilWar, strongmanCandidates, throneClaimant } from './era';
 import { exilePlayer } from './courts';
 import * as fx from './effects';
 
@@ -67,7 +68,8 @@ export function courtMonthly(s: GameState): void {
       claimPurple(s);
       s.pending.unshift({ eventId: 'purple_passes', ctx: { p: Math.round(p * 100) } });
     } else {
-      const rival = strongmanCandidates(s).find((x) => x.familyId !== s.playerFamilyId);
+      // the rival is the man history made emperor about now if he lives, else the first general of the day (era.ts)
+      const rival = throneClaimant(s, false);
       if (rival) s.pending.unshift({ eventId: 'purple_contested', ctx: { rival: rival.id, p: Math.round(p * 100) } });
       else { claimPurple(s); s.pending.unshift({ eventId: 'purple_passes', ctx: { p: Math.round(p * 100) } }); }
     }
@@ -122,29 +124,43 @@ function npcTakesPurple(s: GameState, rival: Person): void {
   log(s, `${shortName(rival)} is acclaimed Princeps. Your house's hour has passed.`, 'politics');
 }
 
+/** Augustus named the first praetorian prefects in 2 BC. A ruler before them (one who won the Republic's civil war)
+ *  has a guard too, Sulla's veterans or Caesar's Spanish horsemen, under a captain: the same office in older words. */
+const PREFECTS_FROM = -2;
+const prefectWord = (s: GameState) => (s.year < PREFECTS_FROM ? 'captain' : 'prefect');
+const GUARD_CHIEF: NonNullable<ActionDef['arg']> = {
+  kind: 'person', label: 'Who will command the guard?',
+  options: (s) => Object.values(s.people)
+    .filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.id !== s.playerId && p.familyId !== s.playerFamilyId && age(s, p) >= 28 && age(s, p) <= 65 && p.id !== s.sflags.prefect)
+    .sort((a, b) => b.opinion + stat(b, 'martial') * 4 - (a.opinion + stat(a, 'martial') * 4)).slice(0, 12)
+    .map((p) => ({ value: p.id, label: shortName(p), detail: `loyalty ${p.opinion} · martial ${stat(p, 'martial')}${p.opinion < 0 ? ' · resentful' : ''}` })),
+};
+function appointGuardChief(s: GameState, pid?: string): string {
+  const p = s.people[pid!];
+  const old = prefect(s);
+  if (old) addOpinion(old, -20);
+  s.sflags.prefect = p.id;
+  delete s.flags.prefectTrusted;
+  addOpinion(p, 15);
+  s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) + 3, 0, 100);
+  return `${shortName(p)} takes command of ${s.year < PREFECTS_FROM ? 'your guard' : 'the Praetorian Guard'}.${old ? ` ${shortName(old)} is dismissed, and does not forget it.` : ''} (His loyalty ${p.opinion}; legion loyalty +3)`;
+}
+
 // ————————————————— Actions —————————————————
 ACTIONS.push(
   {
     id: 'appoint_prefect', name: 'Appoint a Praetorian Prefect', category: 'office',
     desc: 'Choose the man who commands your guard. A loyal prefect catches plots and steadies the legions; a resentful one is the most dangerous man in Rome.',
-    visible: isPrinceps,
-    arg: {
-      kind: 'person', label: 'Who will command the guard?',
-      options: (s) => Object.values(s.people)
-        .filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.id !== s.playerId && p.familyId !== s.playerFamilyId && age(s, p) >= 28 && age(s, p) <= 65 && p.id !== s.sflags.prefect)
-        .sort((a, b) => b.opinion + stat(b, 'martial') * 4 - (a.opinion + stat(a, 'martial') * 4)).slice(0, 12)
-        .map((p) => ({ value: p.id, label: shortName(p), detail: `loyalty ${p.opinion} · martial ${stat(p, 'martial')}${p.opinion < 0 ? ' · resentful' : ''}` })),
-    },
-    run: (s, pid) => {
-      const p = s.people[pid!];
-      const old = prefect(s);
-      if (old) addOpinion(old, -20);
-      s.sflags.prefect = p.id;
-      delete s.flags.prefectTrusted;
-      addOpinion(p, 15);
-      s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) + 3, 0, 100);
-      return `${shortName(p)} takes command of the Praetorian Guard.${old ? ` ${shortName(old)} is dismissed, and does not forget it.` : ''} (His loyalty ${p.opinion}; legion loyalty +3)`;
-    },
+    visible: (s) => isPrinceps(s) && s.year >= PREFECTS_FROM,
+    arg: GUARD_CHIEF,
+    run: appointGuardChief,
+  },
+  {
+    id: 'appoint_guard_captain', name: 'Choose the Captain of Your Guard', category: 'office',
+    desc: 'Choose the man who commands your bodyguard: veterans sworn to your person, as Sulla\'s and Caesar\'s were. A loyal captain catches plots and steadies the legions; a resentful one is the most dangerous man in Rome.',
+    visible: (s) => isPrinceps(s) && s.year < PREFECTS_FROM,
+    arg: GUARD_CHIEF,
+    run: appointGuardChief,
   },
   {
     id: 'groom_heir', name: 'Raise Your Heir to Power', category: 'office',
@@ -235,7 +251,7 @@ ACTIONS.push(
         return `${shortName(pr)} ${vary(s, pr.opinion > 40 ? ['greets you by name and asks after your family.', 'takes your arm and walks a few steps with you, in front of everyone.', 'calls you over and asks your view of the news from the frontier.'] : ['greets you by name.', 'nods to you, and the crowd notices.', 'stops a moment at your place in the line.'], s.stats.monthsPlayed)} (His opinion +6 → ${op()})`;
       }
       addOpinion(pr, -1);
-      return `${pr.opinion > 40 ? vary(s, [`${shortName(pr)} is closeted with the prefects all morning; you are sent away with the crowd.`, `A freedman tells the waiting senators that ${shortName(pr)} is unwell today.`], s.stats.monthsPlayed) : vary(s, [`${shortName(pr)} looks through you.`, `The crowd is thick, and ${shortName(pr)} never comes near your place in the line.`, `${shortName(pr)} speaks to the men on either side of you, and not to you.`], s.stats.monthsPlayed)} (His opinion −1 → ${op()})`;
+      return `${pr.opinion > 40 ? vary(s, [`${shortName(pr)} is closeted with ${s.year < PREFECTS_FROM ? 'his freedmen' : 'the prefects'} all morning; you are sent away with the crowd.`, `A freedman tells the waiting senators that ${shortName(pr)} is unwell today.`], s.stats.monthsPlayed) : vary(s, [`${shortName(pr)} looks through you.`, `The crowd is thick, and ${shortName(pr)} never comes near your place in the line.`, `${shortName(pr)} speaks to the men on either side of you, and not to you.`], s.stats.monthsPlayed)} (His opinion −1 → ${op()})`;
     },
   },
 );
@@ -282,8 +298,8 @@ const COURT_EVENTS: Record<string, EventDef> = {
     ],
   },
   prefect_ambition: {
-    id: 'prefect_ambition', image: '🛡', title: () => 'An Ambitious Prefect',
-    text: (s, c) => `${shortName(s.people[String(c.pid)])}, your Praetorian Prefect, has filled the guard with his own men. Senators court him as if he were the heir.`,
+    id: 'prefect_ambition', image: '🛡', title: (s) => (s.year < PREFECTS_FROM ? 'An Ambitious Captain' : 'An Ambitious Prefect'),
+    text: (s, c) => `${shortName(s.people[String(c.pid)])}, ${s.year < PREFECTS_FROM ? 'the captain of your guard' : 'your Praetorian Prefect'}, has filled the guard with his own men. Senators court him as if he were the heir.`,
     valid: (s, c) => s.sflags.prefect === String(c.pid) && isPrinceps(s),
     options: [
       { label: 'Dismiss him.', hint: () => 'Legion loyalty −6; he becomes an enemy (his opinion −30)', effect: (s, c) => { const p = s.people[String(c.pid)]; delete s.sflags.prefect; addOpinion(p, -30); s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) - 6, 0, 100); return `${shortName(p)} hands back his sword. (Legion loyalty −6)`; } },
@@ -293,14 +309,14 @@ const COURT_EVENTS: Record<string, EventDef> = {
   },
   guard_coup: {
     id: 'guard_coup', image: '🗡', title: () => 'The Guard Turns',
-    text: (s, c) => `At night the corridors of the palace fill with armed men. They are your own guard, and ${shortName(s.people[String(c.pid)])} leads them.`,
+    text: (s, c) => `At night the corridors of ${s.year < -27 ? 'your house' : 'the palace'} fill with armed men. They are your own guard, and ${shortName(s.people[String(c.pid)])} leads them.`,
     valid: (s) => isPrinceps(s),
     options: [
-      { label: 'Face them and command them to their knees.', hint: (s) => `Survival ${pct(fx.checkChance(s, 'oratory', 10))}: the soldiers kill their prefect instead (dignitas +30); otherwise they murder you`, effect: (s, c) => {
-        if (fx.roll(s, fx.checkChance(s, 'oratory', 10))) { const p = s.people[String(c.pid)]; delete s.sflags.prefect; killPerson(s, p, ', cut down by his own men'); return fx.join(fx.dignitas(s, 30), 'The soldiers waver, then kill their prefect.'); }
+      { label: 'Face them and command them to their knees.', hint: (s) => `Survival ${pct(fx.checkChance(s, 'oratory', 10))}: the soldiers kill their ${prefectWord(s)} instead (dignitas +30); otherwise they murder you${heirNote(s)}`, effect: (s, c) => {
+        if (fx.roll(s, fx.checkChance(s, 'oratory', 10))) { const p = s.people[String(c.pid)]; delete s.sflags.prefect; killPerson(s, p, ', cut down by his own men'); return fx.join(fx.dignitas(s, 30), `The soldiers waver, then kill their ${prefectWord(s)}.`); }
         playerDies(s, 'murdered by his own guard'); return '';
       } },
-      { label: 'Flee through the gardens.', hint: (s) => `Survival ${pct(fx.checkChance(s, 'intrigue', 8))}: you escape to the legions (dignitas −30, legion loyalty −10, his opinion −50); otherwise the guard catches you`, effect: (s, c) => {
+      { label: 'Flee through the gardens.', hint: (s) => `Survival ${pct(fx.checkChance(s, 'intrigue', 8))}: you escape to the legions (dignitas −30, legion loyalty −10, his opinion −50); otherwise the guard catches you and kills you${heirNote(s)}`, effect: (s, c) => {
         if (fx.roll(s, fx.checkChance(s, 'intrigue', 8))) { delete s.sflags.prefect; addOpinion(s.people[String(c.pid)], -50); s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) - 10, 0, 100); return fx.join(fx.dignitas(s, -30), 'You escape to the legions; the plotters scatter. (Legion loyalty −10)'); }
         playerDies(s, 'caught in flight by the guard'); return '';
       } },
@@ -337,7 +353,7 @@ const COURT_EVENTS: Record<string, EventDef> = {
   },
   imp_informer: {
     id: 'imp_informer', image: '🐍', title: () => 'An Informer',
-    text: (s, c) => `A professional accuser comes to the palace: ${shortName(s.people[String(c.pid)])}, he swears, has spoken treason at dinner — and consulted astrologers about your death.`,
+    text: (s, c) => `A professional accuser comes to ${s.year < -27 ? 'your house' : 'the palace'}: ${shortName(s.people[String(c.pid)])}, he swears, has spoken treason at dinner — and consulted astrologers about your death.`,
     weight: (s) => (isPrinceps(s) ? 2 : 0), cooldown: 18,
     valid: (s, c) => !!s.people[String(c.pid)]?.alive,
     options: [
@@ -414,7 +430,7 @@ const COURT_EVENTS: Record<string, EventDef> = {
     valid: (s) => !!reigningPrinceps(s),
     options: [
       {
-        label: 'Join them, and lead.', hint: (s) => `Success ${pct(plotChance(s))}: he dies (dignitas +20), then ${pct(acclaimChance(s))} that you are acclaimed Princeps (dignitas +100 instead); if the plot fails, 50% you are executed, otherwise exile for 10 years (a fine of 35% of your money, dignitas −40%) and his opinion −40`,
+        label: 'Join them, and lead.', hint: (s) => `Success ${pct(plotChance(s))}: he dies (dignitas +20), then ${pct(acclaimChance(s))} that you are acclaimed Princeps (dignitas +100 instead); if the plot fails, 50% you are executed${heirNote(s)}, otherwise exile for 10 years (a fine of 35% of your money, dignitas −40%) and his opinion −40`,
         effect: (s) => {
           const pr = reigningPrinceps(s)!;
           if (rand(s) < plotChance(s)) {
@@ -427,7 +443,7 @@ const COURT_EVENTS: Record<string, EventDef> = {
               s.flags.legionLoyalty = 50; s.flags.senateFavour = 55;
               return fx.join('The tyrant is dead. The Senate, then the legions, hail you as Princeps.', fx.dignitas(s, 100));
             }
-            const next = strongmanCandidates(s).find((p) => p.familyId !== s.playerFamilyId);
+            const next = throneClaimant(s);
             if (next) { npcTakesPurple(s, next); next.opinion = Math.min(next.opinion, -10); }
             return fx.join('The tyrant is dead — but the legions choose another master.', fx.dignitas(s, 20));
           }

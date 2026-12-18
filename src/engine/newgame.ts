@@ -11,7 +11,8 @@ import { enlist } from './soldierState';
 import { initReligion } from './religionState';
 import { HIST_WARS } from '../data/histwars';
 import { OFFICES } from '../data/offices';
-import { famousNames, figuresFor, LATER_LISTS } from '../data/contemporaries';
+import { CONTEMPORARIES, famousNames, figuresFor, LATER_LISTS } from '../data/contemporaries';
+import { INTERLUDE_FIGURES } from '../data/interludes';
 import { startingDiplomas } from './education';
 import { remember } from './rivalState';
 import { beginWardship } from './childState';
@@ -32,6 +33,29 @@ export interface NewGameOptions {
   faith?: 'pagan' | 'christian' | 'fate';
   /** begin as a boy (3 to 13) under a guardian, rather than at sixteen (engine/childhood.ts); Roman houses only */
   startAge?: number;
+}
+
+/** Full names the player cannot take in this game: those of the famous men whose lives touch his (born before he is
+ *  old, not dead before he is born), and of the scenario's emperor and pretender. */
+function reservedNames(scenario?: string): Set<string> {
+  const sc = scenarioOf(scenario);
+  const key = (p: string, n: string, c?: string) => `${p}|${n}|${c ?? ''}`;
+  const out = new Set<string>();
+  for (const f of [...Object.values(CONTEMPORARIES), ...Object.values(INTERLUDE_FIGURES)].flat()) {
+    if (f.born <= sc.year + 70 && (f.dies ?? f.born + 80) >= sc.year - 16) out.add(key(f.praenomen, f.nomen, f.cognomen));
+  }
+  for (const r of [sc.princeps ?? (sc.npcPrinceps ? TRAJAN : undefined), sc.pretender]) if (r) out.add(key(r.praenomen, r.nomen, r.cognomen));
+  return out;
+}
+
+/** The praenomen the player will bear. Two living men of exactly the same name read as one man in the lists: if
+ *  history gave the player's full name to a famous Roman of his lifetime (or to the scenario's emperor), the famous
+ *  man keeps it and the player takes the first praenomen that is free. Ordinary Romans who share his name are renamed
+ *  instead (createNewGame), so this is the only change to his name, and the new-game form can show it beforehand. */
+export function playerPraenomen(o: { praenomen: string; nomen: string; cognomen?: string; scenario?: string }): string {
+  const taken = reservedNames(o.scenario);
+  const free = (p: string) => !taken.has(`${p}|${o.nomen}|${o.cognomen ?? ''}`);
+  return free(o.praenomen) ? o.praenomen : PRAENOMINA_M.find(free) ?? o.praenomen;
 }
 
 /** Backgrounds that can begin in boyhood: the houses of Rome, not the heir (whose father lives) or the soldiers. */
@@ -279,9 +303,23 @@ export function createNewGame(opts: NewGameOptions): GameState {
   // a boy has his gifts but not yet his learning: the rest he earns in the schoolroom and the street
   if (startAge < 16) for (const k of Object.keys(stats) as (keyof Stats)[]) stats[k] = Math.max(1, Math.round(stats[k] * (0.3 + startAge * 0.035)));
   const traits = opts.traits && opts.traits.length ? [...opts.traits] : randomTraits(s, 2);
+  // the player keeps the name he chose (unless a famous man of his day bears it: playerPraenomen); a Roman of
+  // another house who happens to bear the very same name takes another praenomen instead
+  const praenomen = playerPraenomen(opts);
+  const nameKey = (x: Person) => `${x.praenomen}|${x.nomen}|${x.cognomen ?? ''}`;
+  const mine = `${praenomen}|${opts.nomen}|${opts.cognomen ?? ''}`;
+  const men = Object.values(s.people).filter((x) => x.alive && x.gender === 'm');
+  const names = new Set(men.map(nameKey));
+  for (const x of men.filter((m) => nameKey(m) === mine)) {
+    for (let i = 0; i < 6; i++) {
+      x.praenomen = pick(s, PRAENOMINA_M.filter((n) => n !== praenomen));
+      if (!names.has(nameKey(x))) break;
+    }
+    names.add(nameKey(x));
+  }
   const pc = makePerson(s, {
     familyId: fam.id, gender: 'm', birthYear: s.year - startAge, birthMonth: 0, nomen: opts.nomen, cognomen: opts.cognomen,
-    praenomen: opts.praenomen, stats, traits, faction: bg.faction, health: 90, ambition: 1, opinion: 100,
+    praenomen, stats, traits, faction: bg.faction, health: 90, ambition: 1, opinion: 100,
   });
   s.playerId = pc.id;
   fam.headId = pc.id;
@@ -310,7 +348,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
     const sib = makePerson(s, {
       familyId: fam.id, gender: male ? 'm' : 'f', birthYear: s.year - (startAge < 16 ? randInt(s, 1, startAge + 3) : randInt(s, 8, 14)), nomen: male ? opts.nomen : femaleName(opts.nomen),
       cognomen: male ? opts.cognomen : sisters === 1 ? 'Minor' : 'Minima', motherId: mother.id, opinion: 60,
-      praenomen: male ? pick(s, PRAENOMINA_M.filter((n) => n !== opts.praenomen && !mother.childrenIds.some((id) => s.people[id]?.praenomen === n))) : undefined,
+      praenomen: male ? pick(s, PRAENOMINA_M.filter((n) => n !== pc.praenomen && !mother.childrenIds.some((id) => s.people[id]?.praenomen === n))) : undefined,
     });
     mother.childrenIds.push(sib.id);
   }
@@ -367,7 +405,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
   if (christian && s.era === 'principate' && s.year >= 50) {
     s.religion.cults.push('christ');
     s.flags.heardGospel = 1;
-    s.player.houseHistory.push(`${s.year < 0 ? `${-s.year} BC` : `AD ${s.year}`}: ${opts.praenomen} ${opts.nomen} came of age a Christian, baptised as a child${opts.faith === 'fate' ? ' in a Christian household' : ''}.`);
+    s.player.houseHistory.push(`${s.year < 0 ? `${-s.year} BC` : `AD ${s.year}`}: ${pc.praenomen} ${pc.nomen} came of age a Christian, baptised as a child${opts.faith === 'fate' ? ' in a Christian household' : ''}.`);
   }
   if (opts.background === 'miles' || opts.background === 'socius' || opts.background === 'provincial') {
     const where = opts.background === 'provincial' ? sc.auxLevy ?? sc.levy : sc.levy;
@@ -377,22 +415,22 @@ export function createNewGame(opts: NewGameOptions): GameState {
       s.sflags.origin = opts.background;
       sol.unit = opts.background === 'socius' ? 'ala' : 'auxilia';
     }
-    log(s, `${opts.praenomen} ${opts.nomen} swears the soldier's oath and marches for ${PROVINCES[where].name}.`, 'event');
+    log(s, `${pc.praenomen} ${pc.nomen} swears the soldier's oath and marches for ${PROVINCES[where].name}.`, 'event');
     s.pending.push({ eventId: 'intro_miles', ctx: {} });
     return s;
   }
   if (father) {
-    log(s, `${opts.praenomen} ${opts.nomen} assumes the toga virilis in the house of his father, ${father.praenomen} ${father.nomen}.`, 'event');
+    log(s, `${pc.praenomen} ${pc.nomen} assumes the toga virilis in the house of his father, ${father.praenomen} ${father.nomen}.`, 'event');
     s.pending.push({ eventId: 'intro_heir', ctx: {} });
     return s;
   }
   if (startAge < 16) {
     const g = beginWardship(s);
-    log(s, `${opts.praenomen} ${opts.nomen}, aged ${startAge}, is head of his house; ${g ? `${g.praenomen} ${g.nomen} is his guardian` : 'the praetor will name a guardian'}.`, 'event');
+    log(s, `${pc.praenomen} ${pc.nomen}, aged ${startAge}, is head of his house; ${g ? `${g.praenomen} ${g.nomen} is his guardian` : 'the praetor will name a guardian'}.`, 'event');
     s.pending.push({ eventId: 'intro_child', ctx: {} });
     return s;
   }
-  log(s, `${opts.praenomen} ${opts.nomen} assumes the toga virilis. At sixteen, you are a man of Rome — and the head of your house.`, 'event');
+  log(s, `${pc.praenomen} ${pc.nomen} assumes the toga virilis. At sixteen, you are a man of Rome — and the head of your house.`, 'event');
   log(s, `The consuls for the year are ${s.magistrates.consul?.map((id) => s.people[id].praenomen + ' ' + s.people[id].nomen + (s.people[id].cognomen ? ' ' + s.people[id].cognomen : '')).join(' and ')}.`, 'politics');
   s.pending.push({ eventId: 'intro', ctx: {} });
   return s;

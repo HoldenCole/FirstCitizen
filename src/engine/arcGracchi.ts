@@ -7,6 +7,7 @@ import { ARCS, arcState, inTheCity, living, nameOf, takeSide, whereAway, withdra
 import { age, applyWorldDeltas, log, player } from './util';
 import { LAWS } from '../data/laws';
 import { killPerson, playerDies } from './family';
+import { heirNote } from './heirNote';
 import { exilePlayer } from './courts';
 import { rand } from './rng';
 import * as fx from './effects';
@@ -122,7 +123,7 @@ const EV: Record<string, EventDef> = {
         : `${opening}\n\nFrom the crowd you see the senators coming out of the temple of Fides, ${nas} in front with his toga drawn over his head, their slaves behind with clubs and the legs of benches. Gracchus' men begin to give way. In a moment you will have to be somewhere.`;
     },
     options: [
-      { label: 'Stand by Gracchus.', hint: () => `${Math.round(CAPITOL_DEATH * 100)}% you are killed; ${Math.round(CAPITOL_WOUND * 100)}% badly hurt (health −25). +12 standing with the Populares, −15 with the Optimates`, effect: (s) => {
+      { label: 'Stand by Gracchus.', hint: (s) => `${Math.round(CAPITOL_DEATH * 100)}% you are killed${heirNote(s)}; ${Math.round(CAPITOL_WOUND * 100)}% badly hurt (health −25). +12 standing with the Populares, −15 with the Optimates`, effect: (s) => {
         const tname = name(s, 'tiberius', 'Gracchus');
         killTiberius(s);
         takeSide(s, ARC, 3, 'Stood by Tiberius Gracchus on the Capitol');

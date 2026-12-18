@@ -5,7 +5,7 @@ import type { GameState, Person, Rival } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance } from './rng';
 import { addOpinion, addRelation, age, gentes, playerFamilyMembers, shortName } from './util';
-import { grievanceText, headOf, rivals, PLANS } from './rivalState';
+import { grievanceText, headOf, planVerb, rivals } from './rivalState';
 import { isWard } from './childState';
 import { marry } from './family';
 import * as fx from './effects';
@@ -73,7 +73,7 @@ const EV: Record<string, EventDef> = {
         : t === 'ambitious' ? 'He will drop the matter if you swing your clients behind his house at the next elections.'
           : t === 'vindictive' ? 'He will drop it if you rise in the Senate and say, before everyone, that you wronged him.'
             : 'He will drop it if your houses are joined: a daughter of yours for a man of his.';
-      return `A freedman of ${shortName(head)} comes to your door at dusk. His master is ${PLANS[r.plan].verb}, and is ${Math.round(r.progress)}% of the way there. ${grievance(s, r) ?? ''}\n\n${offer}\n\nThis man is ${TEMPER_NAME[t].toLowerCase()}.`;
+      return `A freedman of ${shortName(head)} comes to your door at dusk. His master is ${planVerb(s, r.plan)}, and is ${Math.round(r.progress)}% of the way there. ${grievance(s, r) ?? ''}\n\n${offer}\n\nThis man is ${TEMPER_NAME[t].toLowerCase()}.`;
     },
     options: [
       { label: 'Accept his terms.', labelFn: (s, c) => {

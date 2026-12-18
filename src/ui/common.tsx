@@ -7,6 +7,7 @@ import type { ActionArgSpec } from '../engine/actions';
 import { store } from './store';
 import { markup } from './marks';
 import { coinSpec, coinSvg } from './coinSvg';
+import { Lexed } from './lexicon';
 
 export function Bar({ value, max = 100, color = 'var(--gold)' }: { value: number; max?: number; color?: string }) {
   const pct = Math.max(0, Math.min(100, (value / max) * 100));
@@ -131,14 +132,16 @@ const DATELINE = /^(\d+ BC|AD \d+)\.\s+/;
 /** a drop capital only where a paragraph opens with a word: never a number, a quotation or an abbreviation ("AD 303", "M. Tullius") */
 const LEDE = /^\p{L}(\p{Ll}|\s)/u;
 
-export function EventText({ text }: { text: string }) {
+/** An event's text in paragraphs; with the year, its Roman words are glossed (ui/lexicon.tsx), each once per scene. */
+export function EventText({ text, year }: { text: string; year?: number }) {
   const paras = text.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
+  const seen = new Set<string>();
   const date = paras[0]?.match(DATELINE);
   if (date) paras[0] = paras[0].slice(date[0].length);
   return (
     <div class="text ev-text">
       {date ? <div class="ev-dateline">{date[1]}</div> : null}
-      {paras.map((p, i) => <p key={i} class={`${i === 0 && LEDE.test(p) ? 'lede' : ''} ${/^["“]/.test(p) && /["”]$/.test(p) ? 'speech' : ''}`}>{p}</p>)}
+      {paras.map((p, i) => <p key={i} class={`${i === 0 && LEDE.test(p) ? 'lede' : ''} ${/^["“]/.test(p) && /["”]$/.test(p) ? 'speech' : ''}`}>{year === undefined ? p : <Lexed text={p} year={year} seen={seen} />}</p>)}
     </div>
   );
 }

@@ -122,7 +122,7 @@ describe('decisions', () => {
     const s = game('trajan'); clear(s);
     const pc = player(s);
     s.princepsId = pc.id; pc.offices.push({ office: 'princeps', year: s.year }); pc.currentOffice = 'princeps';
-    for (const id of ['pater_patriae', 'new_capital', 'divide_empire', 'divine_life', 'dictator_perpetuo']) {
+    for (const id of ['pater_patriae', 'new_capital', 'divide_empire', 'divine_life']) { // (the dictatorship for life closes in 44 BC: tests/qa25history.test.ts)
       expect(decisionVisible(s, D(id))).toBe(true);
       expect(decisionReqs(s, D(id)).some((r) => !r.ok)).toBe(true);
     }

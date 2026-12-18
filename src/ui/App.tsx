@@ -15,7 +15,7 @@ import { courtier, type CourtRole } from '../engine/courtiers';
 import { focusAction } from '../engine/focus';
 import { createNewGame, endMonth, exportSave, importSave, loadFromStorage, clearSave } from '../engine/game';
 import { EVENTS, cleanPending, resolveEvent, optionLabel } from '../engine/events';
-import { BACKGROUNDS, CHILD_START_OK } from '../engine/newgame';
+import { BACKGROUNDS, CHILD_START_OK, playerPraenomen } from '../engine/newgame';
 import { SCENARIOS, scenarioOf, DEFAULT_SCENARIO } from '../data/scenarios';
 import { PRAENOMINA_M, PLAYER_NOMINA, COGNOMINA_NEW } from '../data/names';
 import { monthsFor } from '../data/world';
@@ -26,6 +26,7 @@ import { MONTHS } from '../data/world';
 import { ARCS } from '../engine/arcs';
 import { RANKS } from '../data/offices';
 import { Modal, Portrait, Marked, EventText } from './common';
+import { Lexed, LexiconPanel } from './lexicon';
 import { vignetteFor } from './vignettes';
 import { Actions, Annals, AnnalsView, Career, Chronicle, Estates, Overview, SideLog } from './panels';
 import { Senate } from './senate';
@@ -166,6 +167,13 @@ function NewGame({ onBack }: { onBack?: () => void }) {
           <input value={cognomen} onInput={(e) => setCognomen((e.target as HTMLInputElement).value)} placeholder="Cognomen (optional)" style={{ width: 160 }} list="cogs" />
           <datalist id="cogs">{COGNOMINA_NEW.map((c) => <option value={c} key={c} />)}</datalist>
         </div>
+        {(() => {
+          // a famous Roman of these years keeps his name: say so before the game begins (engine/newgame.ts, playerPraenomen)
+          const nm = nomen.trim().replace(/^./, (c) => c.toUpperCase());
+          const cog = cognomen.trim() || undefined;
+          const real = nm ? playerPraenomen({ praenomen, nomen: nm, cognomen: cog, scenario: scen }) : praenomen;
+          return real !== praenomen && <div class="small muted">{[praenomen, nm, cog].filter(Boolean).join(' ')} is the name of a famous Roman of these years: you will be {[real, nm, cog].filter(Boolean).join(' ')}.</div>;
+        })()}
         <h2 style={{ marginTop: 16 }}>Your birth</h2>
         <div class="grid2">
           {sc.backgrounds.map((k) => {
@@ -273,7 +281,7 @@ function GameScreen({ s }: { s: GameState }) {
     <div class="app" data-era={eraDress(s)}>
       <div class="topbar">
         <span class="brand" onClick={() => setMenu(true)} title="Menu">FIRST CITIZEN ☰</span>
-        <span class="date">{monthsFor(s.year)[s.month]} {yearLabel(s.year)} <span class="auc">{indiction(s) ? `indiction ${indiction(s)}` : `AUC ${auc(s.year)}`}</span>{consulship(s) ? <span class="auc" title="Romans named each year after its two consuls"> · {consulship(s)}</span> : null}{(() => { const n = upcoming(s)[0]; return n ? <span class="auc" title={upcoming(s).map((c) => `${c.text}: ${whenText(c.months)}`).join('\n')}> · next: {n.text}, {whenText(n.months)}</span> : null; })()}<NextFestival month={s.month} year={s.year} /></span>
+        <span class="date">{monthsFor(s.year)[s.month]} {yearLabel(s.year)} <span class="auc">{indiction(s) ? `indiction ${indiction(s)}` : `AUC ${auc(s.year)}`}</span>{consulship(s) ? <span class="cos" title={`Romans named each year after its two consuls: ${consulship(s)}`}>{consulship(s)}</span> : null}{(() => { const n = upcoming(s)[0]; return n ? <span class="auc" title={upcoming(s).map((c) => `${c.text}: ${whenText(c.months)}`).join('\n')}> · next: {n.text}, {whenText(n.months)}</span> : null; })()}<NextFestival month={s.month} year={s.year} /></span>
         <div class="res">
           <Res lbl="Denarii" val={fmtMoney(p.money)} tip="Your cash. Income and upkeep are settled at the end of each month." bad={p.money < 0} />
           <Res lbl="Dignitas" val={String(pc.dignitas)} tip={`Prestige: your standing among the Roman elite. Your offices and triumphs guarantee ${dignitasFloor(s)}; anything above that fades by about 1% of the excess each month${pc.dignitas > dignitasFloor(s) ? ` (about −${Math.max(0, Math.round((pc.dignitas - dignitasFloor(s)) * 0.01))} a month now)` : ''}. Hold office to raise the floor.`} />
@@ -319,7 +327,7 @@ function GameScreen({ s }: { s: GameState }) {
       {!pending && st.lastResult && !s.gameOver && (
         <Modal onClose={() => { st.lastResult = undefined; st.emit(); }}>
           <h2>{st.lastResult.title}</h2>
-          <div class="result"><Marked text={st.lastResult.text} /></div>
+          <div class="result"><Lexed text={st.lastResult.text} year={s.year} marked /></div>
           <div style={{ textAlign: 'center' }}><button class="btn primary" onClick={() => { st.lastResult = undefined; st.emit(); }}>Continue</button></div>
           <div class="result-foot"><button class="linkish small" onClick={() => { st.lastResult = undefined; setResultPrefs(true); st.emit(); }}>⚙ Show results as notes, or not at all</button></div>
         </Modal>
@@ -383,7 +391,8 @@ function TitleVignette({ id, year }: { id: string; year: number }) {
   return art ? <div class="title-vignette" aria-hidden="true" dangerouslySetInnerHTML={{ __html: art }} /> : null;
 }
 
-/** A framed band of portraits for the people in the scene; the old glyph if there is nobody to show. */
+/** A framed band of portraits for the people in the scene (their coins say who they are: no emoji beside them); with nobody
+ * to show, the carved relief of the scene's emblem, or the plain glyph where none is drawn. */
 function CastStrip({ s, glyph, ctx }: { s: GameState; glyph: string; ctx: Record<string, string | number> }) {
   const cast = castOf(s, ctx);
   if (!cast.length) {
@@ -393,7 +402,6 @@ function CastStrip({ s, glyph, ctx }: { s: GameState; glyph: string; ctx: Record
   }
   return (
     <div class="cast-strip">
-      <span class="cast-glyph">{glyph}</span>
       {cast.map((p) => <div class="cast-member" key={p.id}><Portrait p={p} s={s} /><div class="cast-name">{shortName(p)}<span>{age(s, p)}</span></div></div>)}
     </div>
   );
@@ -438,7 +446,7 @@ function EventModal({ s }: { s: GameState }) {
       </>}
       {(pe.eventId === 'election_won' || pe.eventId === 'election_lost') && s.player.lastElection?.office === pe.ctx.office && <ElectionBoard s={s} />}
       {pe.eventId === 'triumph' && <TriumphScene s={s} />}
-      {ev.image === '✉' ? <div class="letter-sheet"><EventText text={ev.text(s, pe.ctx)} /></div> : <EventText text={ev.text(s, pe.ctx)} />}
+      {ev.image === '✉' ? <div class="letter-sheet"><EventText text={ev.text(s, pe.ctx)} year={s.year} /></div> : <EventText text={ev.text(s, pe.ctx)} year={s.year} />}
       <div class="opts">
         {shown.map(({ o, i }, n) => {
           const why = o.blocked?.(s, pe.ctx);
@@ -450,7 +458,7 @@ function EventModal({ s }: { s: GameState }) {
           );
         })}
       </div>
-      {result && <div class="result"><Marked text={result.text} /></div>}
+      {result && <div class="result"><Lexed text={result.text} year={s.year} marked /></div>}
     </Modal>
   );
 }
@@ -484,6 +492,8 @@ function GameMenu({ s, onClose }: { s: GameState; onClose: () => void }) {
   const [code, setCode] = useState('');
   const [cheats, setCheats] = useState(false);
   const [settings, setSettings] = useState(false);
+  const [lexicon, setLexicon] = useState(false);
+  if (lexicon) return <Modal onClose={() => setLexicon(false)}><LexiconPanel year={s.year} /></Modal>;
   if (cheats) return <CheatMenu s={s} onClose={() => { setCheats(false); onClose(); }} />;
   if (settings) return <SettingsWindow onClose={() => setSettings(false)} />;
   return (
@@ -493,8 +503,9 @@ function GameMenu({ s, onClose }: { s: GameState; onClose: () => void }) {
         <button class="btn" onClick={() => setCode(exportSave(s))}>Export save code</button>
         {code && <textarea readOnly value={code} style={{ width: '100%', height: 90, fontSize: 11 }} onFocus={(e) => (e.target as HTMLTextAreaElement).select()} />}
         <ImportButton />
-        <button class="btn" onClick={() => setSettings(true)}>Notifications</button>
+        <button class="btn" onClick={() => setSettings(true)}>Settings: notes and sound</button>
         <button class="btn" onClick={() => { store.setTab('help'); onClose(); }}>How to play</button>
+        <button class="btn" onClick={() => setLexicon(true)}>Lexicon of Roman words</button>
         <button class="btn" onClick={() => { startTutorial(); onClose(); }}>Tutorial</button>
         <button class="btn" onClick={() => setCheats(true)}>Cheats{cheatsUsed(s) ? ` (used ${cheatsUsed(s)})` : ''}</button>
         <button class="btn" onClick={() => { if (confirm('Abandon this game and start a new one? Your autosave will be lost.')) { clearSave(); store.setGame(undefined); } }}>New game</button>

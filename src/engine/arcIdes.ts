@@ -3,9 +3,11 @@
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ARCS, arcState, inTheCity, living, reachable, takeSide, whereAway, withdraw } from './arcs';
-import { applyWorldDeltas, player } from './util';
+import { applyWorldDeltas, hasWife, player } from './util';
 import { killPerson, playerDies } from './family';
 import { rand } from './rng';
+import { absMonth } from './courts';
+import { heirNote } from './heirNote';
 import * as fx from './effects';
 
 const ARC = 'ides';
@@ -15,9 +17,23 @@ const tag = (stage: number) => ({ id: ARC, stage, of: OF });
 const caesar = (_s: GameState) => 'Caesar';
 const brutus = (_s: GameState) => 'Brutus';
 const antony = (_s: GameState) => 'Antony';
+/** "the consul Antony", as he was in 44 BC, if this game's elections made him consul (his fate: data/contemporaries.ts) */
+const antonyNow = (s: GameState): string => {
+  const a = living(s, 'antony');
+  return a && (s.magistrates.consul ?? []).includes(a.id) ? `the consul ${antony(s)}` : antony(s);
+};
 const tally = (s: GameState) => arcState(s, ARC)?.tally ?? 0;
 const pct = (p: number) => `${Math.round(p * 100)}%`;
-const dictator = (s: GameState) => !!living(s, 'caesar')?.offices.some((o) => o.office === 'dictator');
+/** Caesar's dictatorship as it stands now: 'life' if the civil war made him master of Rome (the Senate votes him the
+ *  dictatorship for life: era.ts, endCivilWar), 'term' within a six months' dictatorship (dictator.ts). A dictatorship
+ *  laid down years before is no tyranny to kill him for, and without one there is no Ides of March. */
+export function caesarDictatorship(s: GameState): 'life' | 'term' | undefined {
+  const c = living(s, 'caesar');
+  if (!c) return undefined;
+  if (s.princepsId === c.id) return 'life';
+  if (s.sflags.dictator === c.id && (s.era === 'republic' || s.era === 'crisis') && absMonth(s) < (s.flags.dictatorUntil ?? 0)) return 'term';
+  return undefined;
+}
 
 const MOB_HURT = 0.2;
 const PROSCRIBED_FOUND = 0.3;
@@ -29,14 +45,24 @@ function killCaesar(s: GameState): void {
   applyWorldDeltas(s, { stability: -12, plebUnrest: 12 });
 }
 const daggers = (s: GameState): string => { killCaesar(s); return ''; };
+/** The yearly Lupercalia (religion.ts, februaryRites) is decided as January closes, in the same hook just before this
+ *  arc's first stage. When the arc's own Lupercalia is shown, the yearly scene stands aside for it, and so does the
+ *  line riteLog keeps for February (religionState.ts), which would tell the same festival twice. */
+function yieldYearlyLupercalia(s: GameState): void {
+  if (!s.pending.some((e) => e.eventId === 'id_lupercalia')) return;
+  for (let i = s.pending.length - 1; i >= 0; i--) if (s.pending[i].eventId === 'fest_lupercalia') s.pending.splice(i, 1);
+  delete s.sflags.riteLater_lupercalia;
+  delete s.flags.riteLaterAt_lupercalia;
+}
 
 ARCS[ARC] = {
   id: ARC, title: 'The Ides of March',
-  start: (s) => !!living(s, 'caesar') && s.era !== 'principate' && s.princepsId !== s.playerId,
+  start: (s) => !!caesarDictatorship(s) && s.princepsId !== s.playerId,
   scripted: ['caesar'],
   stages: [
     { year: -44, month: 1, eventId: 'id_lupercalia', present: inTheCity,
-      absent: (s) => `News from Rome: at the Lupercalia the consul ${antony(s)} offered ${caesar(s)} a diadem from the Rostra, three times. Three times he pushed it away, and the crowd cheered each time he refused it, louder than when it was offered.` },
+      absent: (s) => `News from Rome: at the Lupercalia ${antonyNow(s)} offered ${caesar(s)} a diadem from the Rostra, three times. Three times he pushed it away, and the crowd cheered each time he refused it, louder than when it was offered.`,
+      after: yieldYearlyLupercalia },
     { year: -44, month: 2, eventId: 'id_ides', present: inTheCity,
       absent: (s) => `News from Rome: on the Ides of March ${caesar(s)} was stabbed to death in the Senate, in the hall of Pompey's theatre, by more than sixty senators led by ${brutus(s)} and Gaius Cassius. He fell at the foot of Pompey's statue.`,
       absentStance: (s) => `${whereAway(s)} on the Ides of March`,
@@ -53,7 +79,7 @@ const EV: Record<string, EventDef> = {
   id_lupercalia: {
     id: 'id_lupercalia', image: '👑', arc: tag(1), title: () => 'The Lupercalia',
     valid: inTheCity,
-    text: (s) => `The Lupercalia. Young nobles run naked round the Palatine, striking the women they pass with strips of goatskin. ${caesar(s)}${dictator(s) ? ', dictator for life,' : ''} watches from a golden chair on the Rostra, in purple. Then the consul ${antony(s)}, naked and oiled from the run, climbs up and holds out a diadem wound with laurel.\n\nThe crowd goes quiet. ${caesar(s)} pushes it away. ${antony(s)} offers it again.`,
+    text: (s) => `The Lupercalia. Young nobles run naked round the Palatine, striking the women they pass with strips of goatskin. ${caesar(s)}${caesarDictatorship(s) === 'life' ? ', dictator for life,' : caesarDictatorship(s) === 'term' ? ', dictator,' : ''} watches from a golden chair on the Rostra, in purple. Then ${antonyNow(s)}, naked and oiled from the run, climbs up and holds out a diadem wound with laurel.\n\nThe crowd goes quiet. ${caesar(s)} pushes it away. ${antony(s)} offers it again.`,
     options: [
       { label: 'Shout for him to take it.', hint: () => '+8 standing with the Populares, −10 with the Optimates; Caesar\'s friends will remember', effect: (s) => fx.join(`A few voices around you take up the shout, but not enough. ${caesar(s)} refuses a third time and has the crown sent to the temple of Jupiter: "Jupiter alone is king of the Romans"`, fx.standing(s, 'populares', 8), fx.standing(s, 'optimates', -10), takeSide(s, ARC, 2, 'Shouted for Caesar to take the crown at the Lupercalia')) },
       { label: 'Cheer when he refuses.', hint: () => 'No change in standing', effect: (s) => fx.join('The whole Forum cheers his refusal, louder each time. Everyone understands what that means, including him', takeSide(s, ARC, 0)) },
@@ -97,9 +123,9 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Sail to Brutus in Macedonia.', hint: () => 'Three years away; your house survives', effect: (s) => { withdraw(s, 3); return fx.join(`You reach ${brutus(s)}'s army in the spring, as it marches for Philippi`, takeSide(s, ARC, -1, 'Fled the triumvirs\' lists to Brutus\' army')); } },
       { label: 'Buy your name off the list.', hint: (s) => `Half your money (${Math.max(0, Math.round(s.player.money / 2)).toLocaleString()} denarii)`, blocked: (s) => (s.player.money < 20_000 ? 'You need at least 20,000 denarii to make it worth their while.' : null), effect: (s) => fx.join('Fulvia, Antony\'s wife, has a price for everything', fx.money(s, -Math.round(s.player.money / 2)), takeSide(s, ARC, 0, 'Bought his name off the triumvirs\' lists')) },
-      { label: 'Hide in Rome.', hint: () => `${pct(PROSCRIBED_FOUND)} you are found and killed; otherwise you hide in a tomb until the lists close (stress +15)`, effect: (s) => {
+      { label: 'Hide in Rome.', hint: (s) => `${pct(PROSCRIBED_FOUND)} you are found and killed${heirNote(s)}; otherwise you hide in a tomb until the lists close (stress +15)`, effect: (s) => {
         if (rand(s) < PROSCRIBED_FOUND) { playerDies(s, 'betrayed by a slave to the triumvirs\' soldiers, and beheaded'); return ''; }
-        return fx.join('Your wife hides you in the roof of a tomb on the Appian Way until the lists are closed', fx.stress(s, 15), takeSide(s, ARC, 0, 'Hid from the triumvirs\' lists'));
+        return fx.join(`${hasWife(s) ? 'Your wife' : 'An old freedman of your house'} hides you in the roof of a tomb on the Appian Way until the lists are closed`, fx.stress(s, 15), takeSide(s, ARC, 0, 'Hid from the triumvirs\' lists'));
       } },
     ],
   },

@@ -12,7 +12,8 @@ import { absMonth } from './courts';
 import { nemesis } from './houses';
 import { pax, pietas } from './religion';
 import { killPerson } from './family';
-import { addBond } from './bonds';
+import { addBond, bonds } from './bonds';
+import { PROVINCES } from '../data/world';
 import { startAthens } from './athens';
 import * as fx from './effects';
 
@@ -67,9 +68,33 @@ export function householdMonthly(s: GameState): void {
     // at the Liberalia (17 March) after his sixteenth birthday; this runs before the calendar turns to March
     if (age(s, son) >= 16 && age(s, son) <= 17 && s.month === 1 && !s.flags[`toga_${son.id}`] && !s.flags[`coa_${son.id}`]) {
       s.flags[`toga_${son.id}`] = 1;
-      s.pending.push({ eventId: 'son_toga', ctx: { id: son.id } });
+      // a father abroad hears of it by letter: someone else led the boy down to the Forum, and the letter says who
+      s.pending.push({ eventId: 'son_toga', ctx: s.player.inRome ? { id: son.id } : { id: son.id, away: farFrom(s), by: standIn(s, son) } });
     }
   }
+}
+
+/** Where a letter from Rome finds you. */
+function farFrom(s: GameState): string {
+  if (player(s).exiled) return 'in exile';
+  const prov = s.player.command?.province ?? s.player.staffPost?.province ?? s.player.post?.province;
+  return prov ? `in ${PROVINCES[prov]?.name ?? prov}` : 'far from Rome';
+}
+/** Who leads a boy down to the Forum when his father is away: his grandfather, an uncle, a grown brother or kinsman,
+ *  a sworn friend of yours, or else your steward with your clients. */
+function standIn(s: GameState, son: Person): string {
+  const pc = player(s);
+  const here = (p?: Person): p is Person => !!p && p.alive && !p.exiled && p.gender === 'm' && p.id !== son.id && p.id !== s.playerId && age(s, p) >= 20;
+  const grandfather = pc.fatherId ? s.people[pc.fatherId] : undefined;
+  if (here(grandfather)) return `his grandfather ${shortName(grandfather)}`;
+  const men = playerFamilyMembers(s).filter(here);
+  const uncle = men.find((p) => !!pc.fatherId && p.fatherId === pc.fatherId);
+  if (uncle) return `his uncle ${shortName(uncle)}`;
+  const brother = men.find((p) => p.fatherId === s.playerId);
+  if (brother) return `his brother ${shortName(brother)}`;
+  if (men[0]) return `your kinsman ${shortName(men[0])}`;
+  const friend = bonds(s).filter((b) => b.kind === 'amicitia' && b.broken === undefined).map((b) => s.people[b.pid]).find(here);
+  return friend ? `your sworn friend ${shortName(friend)}` : 'your steward';
 }
 
 const sv = (s: GameState, c: Record<string, unknown>) => household(s).find((x) => x.id === c.id);
@@ -157,7 +182,7 @@ const EV: Record<string, EventDef> = {
   matrons_intelligence: {
     id: 'matrons_intelligence', image: '🏺', title: () => 'What the Matrons Know',
     valid: (s, c) => !!kin(s, c)?.alive,
-    text: (s, c) => { const f = nemesis(s); return `${kin(s, c).nomen} comes back from a dinner of senators' wives with news. ${f ? `The wife of a Senator of the ${gentes(f.nomen)} let slip that her husband's house is short of money, and meaning to borrow from the moneylenders on the Janus arch.` : 'Two of the great houses are quietly arranging a marriage, and a third is furious about it.'}`; },
+    text: (s, c) => { const f = nemesis(s); return `${kin(s, c).nomen} comes back from a dinner of senators' wives with news. ${f ? `The wife of a senator of the ${gentes(f.nomen)} let slip that her husband's house is short of money and means to borrow from the moneylenders by the arch of Janus.` : 'Two of the great houses are quietly arranging a marriage, and a third is furious about it.'}`; },
     options: [
       { label: 'Use it.', hint: (s) => (nemesis(s) ? 'Your rivals\' relation −5 (they feel it), your influence +6' : 'Influence +6'),
         effect: (s) => { const f = nemesis(s); if (f) addRelation(s, f.id, -5); return fx.join(fx.influence(s, 6), f ? `You let the moneylenders know. The ${gentes(f.nomen)}: relation −5` : ''); } },
@@ -186,7 +211,9 @@ const EV: Record<string, EventDef> = {
   son_toga: {
     id: 'son_toga', image: '👦', title: (s, c) => `${kin(s, c)?.praenomen ?? 'Your son'} Comes of Age`,
     valid: (s, c) => !!kin(s, c)?.alive,
-    text: (s, c) => `At the Liberalia in March, ${fullName(kin(s, c))} puts on the plain white toga of a man, and you lead him to the Forum with your clients and enrol him in his tribe. Now his real education begins. A Roman learns by following a great man for a year.`,
+    text: (s, c) => (c.away
+      ? `A letter from Rome finds you ${String(c.away)}. At the Liberalia this March ${fullName(kin(s, c))} is to put on the plain white toga of a man, and since you cannot be there, ${String(c.by)} will lead him down to the Forum in your place, with your clients, and enrol him in his tribe. Then his real education begins. A Roman learns by following a great man for a year, and the choice of the man is still yours: you send it home by the next courier.`
+      : `At the Liberalia in March, ${fullName(kin(s, c))} puts on the plain white toga of a man, and you lead him to the Forum with your clients and enrol him in his tribe. Now his real education begins. A Roman learns by following a great man for a year.`),
     options: [
       { label: 'Apprentice him to the greatest advocate in Rome (tirocinium fori).', labelFn: (s) => { const m = mentor(s, 'oratory'); return m ? `Apprentice him to ${shortName(m)}, the greatest advocate in Rome (tirocinium fori).` : 'Apprentice him to the greatest advocate in Rome (tirocinium fori).'; },
         hint: (s) => `Oratory +2, learning +1${mentor(s, 'oratory') ? `; ${shortName(mentor(s, 'oratory')!)} takes him into his following (his opinion +5), and you owe him (gratia)` : ''}`,

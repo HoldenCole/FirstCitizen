@@ -190,3 +190,21 @@ it('an heir chooses his own colour', () => {
   s.sflags.circusOf = 'someone-else';
   expect(colourOf(s)).toBeUndefined();
 });
+
+it('a player who reigns is not asked about his colour by Caesar, bowed to as Caesar, or chanted at as a subject', () => {
+  const seen = new Set<string>();
+  for (const seed of [348, 349, 350, 351]) {
+    const s = createNewGame({ praenomen: 'Gaius', nomen: 'Plinius', background: 'nobilis', seed, scenario: 'trajan' });
+    s.princepsId = s.playerId;
+    s.player.popularity = 95;
+    s.sflags.circusColour = 'green'; s.sflags.circusOf = s.playerId;
+    for (let i = 0; i < 600; i++) {
+      s.pending = [];
+      circusMonthly(s);
+      for (const pe of s.pending) seen.add(pe.eventId);
+      s.month = (s.month + 1) % 12; if (s.month === 0) s.year++;
+    }
+  }
+  expect(seen.size).toBeGreaterThan(0); // the Circus still comes to him (a driver of his colour)
+  for (const id of ['circus_cheer', 'circus_hiss', 'circus_caesar_dine', 'circus_caesar_ask']) expect(seen.has(id), id).toBe(false);
+});

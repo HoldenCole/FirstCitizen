@@ -16,6 +16,7 @@ import { killPerson, playerDies } from './family';
 import { isChristian, rel } from './religionState';
 import { christianStatus, setStatus } from './faithState';
 import { pietas } from './religion';
+import { heirNote } from './heirNote';
 import * as fx from './effects';
 
 export const CHURCH_RANKS = ['', 'Lector', 'Deacon', 'Priest', 'Bishop', 'Bishop of Rome'] as const;
@@ -73,6 +74,44 @@ function confess(s: GameState, deathChance: number): string {
   return fx.join('Months in chains, and then the guards simply open the door', fx.health(s, -15), fx.stress(s, 15), fx.dignitas(s, -20), merit(s, 40), 'The brethren call you a confessor and kiss your hands');
 }
 
+// ————————————————— Where the edicts of the Great Persecution ran —————————————————
+// Diocletian's edicts were the law of the whole empire, but each emperor enforced them in his own lands. Constantius
+// in Gaul and Britain pulled down a few churches and went no further (Lactantius, De mort. pers. 15.7), and the
+// Donatists asked for Gallic judges because Gaul had no traditors (Optatus 1.22). In the rest of the West the
+// persecution died with Diocletian's abdication on 1 May 305, after less than two years (Eusebius, Martyrs of
+// Palestine 13.12). In the East Galerius enforced it until his edict of toleration in April 311, and Maximinus Daia
+// renewed it in Syria, Egypt and Asia Minor that autumn, until Licinius beat him at the end of April 313.
+
+export type EdictLand = 'constantius' | 'west' | 'east' | 'maximinus';
+const CONSTANTIUS_LANDS = new Set(['gallia_transalpina', 'britannia']);
+const WEST_LANDS = new Set(['italia', 'gallia_cisalpina', 'sicilia', 'sardinia', 'africa', 'hispania_citerior', 'hispania_ulterior']);
+const MAXIMINUS_LANDS = new Set(['syria', 'aegyptus', 'cilicia', 'asia']);
+/** absolute months: the West's persecution ends with the abdication (1 May 305), Galerius' with his edict (30 April
+ *  311); Maximinus renews it in November 311 and loses at Tzirallum on 30 April 313 */
+const ABDICATION = 305 * 12 + 4, GALERIUS_EDICT = 311 * 12 + 4, MAXIMINUS_RENEWS = 311 * 12 + 10, MAXIMINUS_FALLS = 313 * 12 + 4;
+
+/** Whose edicts reach the player, by where he is: in Rome (or at home in Italy), else his province. */
+export function edictLand(s: GameState): EdictLand {
+  const p = s.player;
+  const prov = p.inRome ? undefined : p.command?.province ?? p.staffPost?.province ?? p.soldier?.province ?? p.post?.province;
+  if (!prov || WEST_LANDS.has(prov)) return 'west';
+  if (CONSTANTIUS_LANDS.has(prov)) return 'constantius';
+  return MAXIMINUS_LANDS.has(prov) ? 'maximinus' : 'east';
+}
+
+/** Is this edict of the Great Persecution enforced where the player is, this month? The first (AD 303: the scriptures
+ *  and the churches) or the fourth (AD 304: every man to sacrifice, or die). */
+export function edictHere(s: GameState, edict: 'first' | 'fourth'): boolean {
+  if (s.year < (edict === 'first' ? 303 : 304)) return false;
+  if (s.princepsId === s.playerId) return false; // the emperor's own commissioners do not summon the emperor
+
+  const land = edictLand(s);
+  if (land === 'constantius') return false;
+  const now = s.year * 12 + s.month;
+  if (s.flags.persecution && (now < ABDICATION || (land !== 'west' && now < GALERIUS_EDICT))) return true;
+  return edict === 'fourth' && land === 'maximinus' && !!s.flags.hb_galerius && now >= MAXIMINUS_RENEWS && now < MAXIMINUS_FALLS;
+}
+
 // ————————————————— Monthly —————————————————
 
 export function christianMonthly(s: GameState): void {
@@ -120,13 +159,13 @@ export function christianMonthly(s: GameState): void {
     s.flags.libellus = 1;
     s.pending.push({ eventId: 'decian_libellus', ctx: {} });
   }
-  // the fourth edict: everyone sacrifices
-  if (s.flags.persecution && s.year >= 304 && s.year <= 305 && !s.flags.libellus && chance(s, 0.15) && !pc.exiled) {
+  // the fourth edict: everyone sacrifices (where it is still enforced: edictHere)
+  if (edictHere(s, 'fourth') && !s.flags.libellus && chance(s, 0.15) && !pc.exiled) {
     s.flags.libellus = 1;
     s.pending.push({ eventId: 'great_sacrifice', ctx: {} });
   }
   // the first edict of 303: the scriptures and the church's plate
-  if (s.flags.persecution && s.year >= 303 && s.year <= 305 && churchRank(s) >= 1 && !s.flags.traditorAsked && chance(s, 0.12)) {
+  if (edictHere(s, 'first') && churchRank(s) >= 1 && !s.flags.traditorAsked && chance(s, 0.12)) {
     s.flags.traditorAsked = 1;
     s.pending.push({ eventId: 'traditor', ctx: {} });
   }
@@ -236,10 +275,10 @@ function historyBeats(s: GameState): void {
 // ————————————————— Events —————————————————
 
 /** the choice every man must make before the commission */
-function sacrificeEvent(id: string, title: string, intro: string, prison: number, bribe: number): EventDef {
+function sacrificeEvent(id: string, title: string, intro: string | ((s: GameState) => string), prison: number, bribe: number): EventDef {
   return {
     id, image: '🔥', title: () => title,
-    text: (s) => `${intro}${isChristian(s) ? '\n\nYou are a Christian. To sacrifice is to deny Christ. The bishops are clear: those who do have lapsed, and may be refused communion for years, perhaps forever.' : ''}`,
+    text: (s) => `${typeof intro === 'string' ? intro : intro(s)}${isChristian(s) ? '\n\nYou are a Christian. To sacrifice is to deny Christ. The bishops are clear: those who do have lapsed, and may be refused communion for years, perhaps forever.' : ''}`,
     options: [
       {
         label: 'Sacrifice and take the certificate.',
@@ -276,7 +315,7 @@ function sacrificeEvent(id: string, title: string, intro: string, prison: number
       },
       {
         label: 'Refuse. "I am a Christian."',
-        hint: () => `Prison; ${pct(prison)}: you die there. Otherwise you come out a confessor (standing +40; health −15, stress +15, dignitas −20) and lose any office`,
+        hint: (s) => `Prison; ${pct(prison)}: you die there${heirNote(s)}. Otherwise you come out a confessor (standing +40; health −15, stress +15, dignitas −20) and lose any office`,
         blocked: (s) => (isChristian(s) ? null : 'You are not a Christian.'),
         effect: (s) => confess(s, prison),
       },
@@ -296,15 +335,24 @@ const CE_EVENTS: Record<string, EventDef> = {
   },
   decian_libellus: sacrificeEvent('decian_libellus', 'The Certificate of Sacrifice',
     'The commissioners have set up an altar in the forum. One by one, the citizens come forward, pour a little wine and burn a pinch of incense before the image of the gods, and taste the sacrificial meat. A clerk writes out a certificate: "I have always sacrificed to the gods, and now in your presence I have poured a libation and tasted the offerings." Two witnesses sign it. Your turn has come.', 0.12, 3000),
-  great_sacrifice: sacrificeEvent('great_sacrifice', 'The Fourth Edict',
-    'The last and harshest of the edicts: every man, woman and child in the Empire is to sacrifice, by name, or die. Altars have been set up at the city gates and in the markets; in some towns the food on sale has been sprinkled with sacrificial wine so that no Christian can eat without sinning. The officials come house by house.', 0.25, 6000),
+  great_sacrifice: {
+    ...sacrificeEvent('great_sacrifice', 'The Fourth Edict', (s) => {
+      const now = s.year * 12 + s.month;
+      const tail = 'Altars have been set up at the city gates and in the markets; in some towns the food on sale has been sprinkled with sacrificial wine so that no Christian can eat without sinning. The officials come house by house.';
+      if (now >= MAXIMINUS_RENEWS) return `Galerius is dead, and his edict of toleration has died with him: Maximinus Daia, who rules the East, has answered the cities' petitions against the Christians and ordered the sacrifices again, every man by name. ${tail}`;
+      return `${now >= ABDICATION ? 'In the West the persecution ended when Diocletian laid down the purple; here in the East, Galerius and his Caesar Maximinus enforce it still. ' : ''}The last and harshest of the edicts: every man, woman and child in the Empire is to sacrifice, by name, or die. ${tail}`;
+    }, 0.25, 6000),
+    // the commission comes only where the edict is still enforced: gone if it lapsed there (or he moved) while it waited
+    valid: (s) => edictHere(s, 'fourth'),
+  },
   traditor: {
     id: 'traditor', image: '📜', title: () => 'Hand Over the Scriptures',
+    valid: (s) => edictHere(s, 'first'),
     text: () => 'The first edict: the churches are to be pulled down and the holy books handed over to be burned. As a cleric, you know where your church\'s books are kept. The magistrate\'s men are at the door, with a list.',
     options: [
       { label: 'Give them the books.', hint: () => 'You are safe; the stricter brethren will call you a traditor, a betrayer (standing −30); stress +15', effect: (s) => { s.flags.traditor = 1; return fx.join('The books go into the fire in the forum', merit(s, -30), fx.stress(s, 15)); } },
       { label: 'Hand over books of medicine and heresy instead.', hint: (s) => `Intrigue check ${pct(fx.checkChance(s, 'intrigue', 8))}: the clerks cannot read Greek (standing in the Church +10); if caught, you are denounced as a Christian`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'intrigue', 8)) ? fx.join('The magistrate burns a pile of Galen and is satisfied. The Gospels are under your floor', merit(s, 10)) : (s.pending.unshift({ eventId: 'christian_denounced', ctx: {} }), 'A clerk who reads Greek opens a book and laughs.')) },
-      { label: 'Refuse: "I have them, and I will not give them up."', hint: () => 'Prison; 20%: you die there. Otherwise a confessor (standing +40; health −15, stress +15, dignitas −20) and you lose any office', effect: (s) => confess(s, 0.2) },
+      { label: 'Refuse: "I have them, and I will not give them up."', hint: (s) => `Prison; 20%: you die there${heirNote(s)}. Otherwise a confessor (standing +40; health −15, stress +15, dignitas −20) and you lose any office`, effect: (s) => confess(s, 0.2) },
     ],
   },
   lapsed_return: {

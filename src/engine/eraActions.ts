@@ -10,7 +10,8 @@ ACTIONS.push(
   {
     id: 'cross_rubicon', name: 'Cross the Rubicon', category: 'command',
     desc: 'March your legions on Rome. Win, and the Republic is yours. Lose, and you die a traitor.',
-    visible: (s) => !!s.player.command && (s.era === 'crisis' || s.world.stability < 45),
+    // the Republic's march on Rome: not once the Principate has begun (a bid for the purple is engine/purple.ts)
+    visible: (s) => !!s.player.command && s.year <= -28 && (s.era === 'crisis' || (s.era === 'republic' && s.world.stability < 45)),
     blocked: (s) => canCrossRubicon(s),
     run: (s) => {
       beginCivilWar(s, s.playerId, 'senate');
@@ -20,7 +21,8 @@ ACTIONS.push(
   {
     id: 'fund_cause', name: 'Fund the War Effort', category: 'politics',
     desc: 'Pour money into the armies of your side in the civil war.',
-    visible: (s) => s.era === 'civil_war' && (s.sflags.cwSide === 'rebel' || s.sflags.cwSide === 'loyalist'),
+    // not in a bid for the purple, which is won army by army (engine/purple.ts), not by this war's progress
+    visible: (s) => s.era === 'civil_war' && !s.sflags.purple && (s.sflags.cwSide === 'rebel' || s.sflags.cwSide === 'loyalist'),
     cost: () => 25_000,
     run: (s) => {
       fx.money(s, -25_000);
@@ -32,7 +34,7 @@ ACTIONS.push(
   {
     id: 'rally_cause', name: 'Rally Support for Your Side', category: 'politics',
     desc: 'Speak, recruit and persuade waverers to join your side in the civil war.',
-    visible: (s) => s.era === 'civil_war' && (s.sflags.cwSide === 'rebel' || s.sflags.cwSide === 'loyalist'),
+    visible: (s) => s.era === 'civil_war' && !s.sflags.purple && (s.sflags.cwSide === 'rebel' || s.sflags.cwSide === 'loyalist'),
     odds: (s) => fx.checkChance(s, 'oratory', 9),
     run: (s) => {
       if (fx.roll(s, fx.checkChance(s, 'oratory', 9))) {

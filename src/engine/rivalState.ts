@@ -5,6 +5,7 @@ import { absMonth } from './courts';
 import { age, byFamily } from './util';
 import { chance, pick } from './rng';
 import { fathersTime } from './childState';
+import { imperialNames } from './factionNames';
 
 export interface PlanDef { name: string; verb: string; months: number; done: string }
 
@@ -15,7 +16,30 @@ export const PLANS: Record<RivalPlan, PlanDef> = {
   coalition: { name: 'A coalition in the Senate', verb: 'gathering senators to vote down whatever you propose', months: 24, done: 'His bloc will vote against your motions for a year' },
 };
 
-export const rivals = (s: GameState): Rival[] => (s.rivals ?? []).filter((r) => s.families[r.famId] && headOf(s, s.families[r.famId]));
+/** From AD 14 the Senate chose the magistrates, and a consul was the man Caesar named (commendatio): no one canvassed
+ *  the centuries for it any more (elections.ts senateChooses; tested here directly, to keep this module a leaf). */
+const byNomination = (s: GameState) => imperialNames(s) && s.year >= 14;
+/** What a rival is doing toward his plan, in the words of the age: "canvassing the centuries for the consulship" in
+ *  the Republic, "seeking Caesar's nomination for the consulship" under the emperors. */
+export function planVerb(s: GameState, plan: RivalPlan): string {
+  return plan === 'consulship' && byNomination(s) ? "courting Caesar's freedmen and friends for a nomination to the consulship" : PLANS[plan].verb;
+}
+/** What a finished plan has done, in the words of the age (see planVerb). */
+export function planDone(s: GameState, plan: RivalPlan): string {
+  return plan === 'consulship' && byNomination(s) ? "Caesar has named him among his candidates for the consulship, and the Senate does not vote against Caesar's man" : PLANS[plan].done;
+}
+
+/** The reigning princeps when he is not you, read straight from the state (court.ts has the same test, but it imports
+ *  the events, and this module must stay free of them). */
+export function caesar(s: GameState): Person | undefined {
+  if (s.era !== 'principate' || !s.princepsId || s.princepsId === s.playerId) return undefined;
+  const p = s.people[s.princepsId];
+  return p?.alive ? p : undefined;
+}
+/** Caesar's own house is never one rival house among others, scheming against a private man. */
+export const caesarsHouse = (s: GameState): string | undefined => caesar(s)?.familyId;
+
+export const rivals = (s: GameState): Rival[] => (s.rivals ?? []).filter((r) => s.families[r.famId] && r.famId !== caesarsHouse(s) && headOf(s, s.families[r.famId]));
 
 export function headOf(s: GameState, f: Family): Person | undefined {
   return (byFamily(s)[f.id] ?? [])
@@ -58,7 +82,8 @@ export function rivalCanvass(s: GameState, p: Person, office: string): number {
 /** The man who moves against you in a scene: usually the head of a house that is your rival (so your real enemy keeps
  *  turning up), else a senator outside your house who dislikes you. `extra` narrows who can play the part. */
 export function enemyOf(s: GameState, extra: (p: Person) => boolean = () => true): Person | undefined {
-  const ok = (p?: Person): p is Person => !!p && p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && extra(p);
+  // Caesar himself never plays the part: an emperor does not move against a private man in the Forum
+  const ok = (p?: Person): p is Person => !!p && p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.id !== s.princepsId && extra(p);
   const heads = rivals(s).map((r) => s.families[r.famId]).map((f) => (f ? headOf(s, f) : undefined)).filter(ok);
   if (heads.length && chance(s, 0.7)) return pick(s, heads); // one roll in all, however many rival houses
   const pool = Object.values(s.people).filter((p) => ok(p) && p.opinion < 0);

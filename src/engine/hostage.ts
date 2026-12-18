@@ -48,8 +48,10 @@ function keep(s: GameState, c: Record<string, unknown>, way: 'son' | 'guard'): v
 }
 /** His chance of going home Rome's friend: set by how he was raised, then moved by the years in your house. */
 export const loyalty = (s: GameState) => Math.min(0.95, Math.max(0.1, s.flags.hostageLoyal ?? LOYAL[s.sflags.hostageWay ?? 'guard'] ?? 0.45));
-const shift = (s: GameState, d: number) => { const a = loyalty(s); s.flags.hostageLoyal = Math.min(0.95, Math.max(0.1, a + d)); return `his chance of going home Rome's friend ${pct(a)} → ${pct(loyalty(s))}`; };
-const moved = (s: GameState, d: number) => `his chance of going home Rome's friend ${pct(loyalty(s))} → ${pct(Math.min(0.95, Math.max(0.1, loyalty(s) + d)))}`;
+/** "45% → 55%"; at the bounds it says the chance stays where it is rather than printing "95% → 95%" */
+const change = (from: number, to: number) => (pct(from) === pct(to) ? `stays ${pct(from)}` : `${pct(from)} → ${pct(to)}`);
+const shift = (s: GameState, d: number) => { const a = loyalty(s); s.flags.hostageLoyal = Math.min(0.95, Math.max(0.1, a + d)); return `his chance of going home Rome's friend ${change(a, loyalty(s))}`; };
+const moved = (s: GameState, d: number) => `his chance of going home Rome's friend ${change(loyalty(s), Math.min(0.95, Math.max(0.1, loyalty(s) + d)))}`;
 
 const EV: Record<string, EventDef> = {
   hostage_letter: {

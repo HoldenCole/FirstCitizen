@@ -6,7 +6,7 @@ import { ProvincePanel } from './province';
 import { MOVED_ACTIONS } from '../engine/decisions';
 import { ImperialService, CourtPanel, FamePanel } from './imperial';
 import { Threads } from './threads';
-import { ACHIEVEMENTS } from '../engine/achievements';
+import { ACHIEVEMENTS, ACHIEVEMENT_BY_ID, ACHIEVEMENT_SEGMENTS, type AchievementDef } from '../engine/achievements';
 import { annalsForView, type AnnalView } from '../engine/annals';
 import { foldSummary, sideItems } from './logFold';
 import { Fragment } from 'preact';
@@ -15,12 +15,13 @@ import { Popover } from './floating';
 import type { GameState } from '../engine/types';
 import { store } from './store';
 import { Bar, Meter, Picker, Portrait, Section, Traits, oddsClass, pct } from './common';
+import { Lexed } from './lexicon';
 import { ACTIONS, actionBlocked, actionShown, performAction, declareCandidacy, withdrawCandidacy, buyProperty, canBuyProperty, sellProperty, repairProperty, repairCost, type ActionCategory, type ActionDef } from '../engine/actions';
 import { STAT_KEYS, STAT_NAMES, STAT_LATIN, age, auc, fmtMoney, fullName, player, rankOf, stat, netWorth, hasHeld, propertyValue, seatsFor, yearLabel, signed, gentes } from '../engine/util';
 import { ELECTED_OFFICES, OFFICES, RANKS, ELECTION_MONTH, DECLARE_BY_MONTH } from '../data/offices';
 import { monthsFor, PROPERTY_TYPES } from '../data/world';
 import { CALLINGS, CALLING_XP, VENTURES } from '../data/trades';
-import { callingPay, callingRank, commodityOf, cropOf, improveBlocked, improveCost, improveProperty, labourOf, marketCauses, marketLine, MAX_LEVEL, MAX_VENTURES, practising, propertyUpkeep, ventureLeft, ventureReturn, SAILING_CLOSED } from '../engine/commerce';
+import { callingPay, callingRank, rankPhrase, commodityOf, cropOf, improveBlocked, improveCost, improveProperty, labourOf, marketCauses, marketLine, MAX_LEVEL, MAX_VENTURES, practising, propertyUpkeep, ventureLeft, ventureReturn, SAILING_CLOSED } from '../engine/commerce';
 import { houseExpectation, nemesis, nemesisHead } from '../engine/houses';
 import { candidateScore, eligibility, projectedWinChance, projectRace, winChance } from '../engine/elections';
 import { expectedIncome, forecast, propertyCapacity, stabilityTarget } from '../engine/turn';
@@ -94,13 +95,12 @@ export function Overview({ s }: { s: GameState }) {
       <div class="grid2">
         {goalsCard('desktop-only')}
         <div class="card">
-          <h3>The Republic</h3>
-          <div class="small muted">{ERA_NAMES[s.era]}</div>
-          <Meter label="Stability" value={s.world.stability} tip={`Trending toward ${Math.round(stabilityTarget(s))}. Below 33 the Republic enters crisis; civil war becomes possible.`} />
+          <h3>{ERA_NAMES[s.era]}</h3>
+          <Meter label="Stability" value={s.world.stability} tip={`Trending toward ${Math.round(stabilityTarget(s))}. ${s.era === 'principate' ? 'A restless empire loosens Caesar\'s hold on the throne, and the legions look for an emperor of their own.' : 'Below 33 the Republic enters crisis; civil war becomes possible.'}`} />
           <Meter label="Plebeian unrest" value={s.world.plebUnrest} invert />
           <Meter label="Grain supply" value={s.world.grain} />
           <div class="small">Treasury: <b>{fmtMoney(s.world.treasury)}</b> denarii · Wars: <b>{s.world.wars.length}</b> · Laws in force: <b>{s.laws.length}</b></div>
-          <button class="btn small" style={{ marginTop: 6 }} onClick={() => store.setTab('republic')}>State of the Republic →</button>
+          <button class="btn small" style={{ marginTop: 6 }} onClick={() => store.setTab('republic')}>{s.era === 'principate' ? 'State of the Empire' : 'State of the Republic'} →</button>
         </div>
       </div>
       <div class="grid2">
@@ -128,14 +128,32 @@ export function Overview({ s }: { s: GameState }) {
   );
 }
 
+/** The honours of the house, grouped by the part of the game they belong to: won ones first in each group, hidden ones
+ *  shown as "???" until won. The summary line names the three most recently won. */
 function Honours({ s }: { s: GameState }) {
-  const got = ACHIEVEMENTS.filter((a) => s.player.achievements.includes(a.id));
+  const won = new Set(s.player.achievements);
+  const got = [...won].map((id) => ACHIEVEMENT_BY_ID[id]).filter((a): a is AchievementDef => !!a);
   return (
     <details class="small" style={{ marginTop: 6 }}>
       <summary>Honours of the house: <b>{got.length}</b> of {ACHIEVEMENTS.length}{got.length ? ` — ${got.slice(-3).map((a) => a.name).join(', ')}` : ''}</summary>
-      <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>
-        {ACHIEVEMENTS.map((a) => <li key={a.id} class={s.player.achievements.includes(a.id) ? '' : 'muted'}>{s.player.achievements.includes(a.id) ? '★' : '☆'} <b>{a.name}</b> — {a.desc}</li>)}
-      </ul>
+      <div class="honours">
+        {ACHIEVEMENT_SEGMENTS.map((g) => {
+          const all = ACHIEVEMENTS.filter((a) => a.segment === g.id);
+          if (!all.length) return null;
+          const mine = all.filter((a) => won.has(a.id));
+          return (
+            <div key={g.id} class="honours-group">
+              <div class="honours-head">{g.name} <span class="honours-count">{mine.length}/{all.length}</span></div>
+              <ul>
+                {mine.map((a) => <li key={a.id} class="honour-won">★ <b>{a.name}</b> — {a.desc}</li>)}
+                {all.filter((a) => !won.has(a.id)).map((a) => (a.hidden
+                  ? <li key={a.id} class="muted">☆ <b>???</b> — A hidden honour, revealed when won.</li>
+                  : <li key={a.id} class="muted">☆ <b>{a.name}</b> — {a.desc}</li>))}
+              </ul>
+            </div>
+          );
+        })}
+      </div>
     </details>
   );
 }
@@ -576,7 +594,7 @@ export function Estates({ s }: { s: GameState }) {
             <div>
               <p><b>{cdef.name}</b> <span class="muted">({cdef.latin})</span> — {cdef.ranks[crank]}, rank {crank + 1} of 5</p>
               <Bar value={crank >= 4 ? 100 : ((cl.xp - CALLING_XP[crank]) / (CALLING_XP[crank + 1] - CALLING_XP[crank])) * 100} />
-              <p class="small muted">{crank < 4 ? `${Math.floor(cl.xp)}/${CALLING_XP[crank + 1]} experience to ${cdef.ranks[crank + 1]}.` : 'The top of your trade.'} {cdef.perk}</p>
+              <p class="small muted">{crank < 4 ? `${Math.floor(cl.xp)}/${CALLING_XP[crank + 1]} experience to become ${rankPhrase(cdef.ranks[crank + 1])}.` : 'The top of your trade.'} {cdef.perk}</p>
               <p class="small">{mode === 'self' ? `You practise it yourself: ~${fmtMoney(callingPay(s))}/month.` : mode === 'agent' ? `A freedman runs it for you at 40%: ~${fmtMoney(callingPay(s))}/month, and you gain no experience.` : 'Nobody can do this work for you: while you are away it pays nothing.'}</p>
             </div>
           )}
@@ -706,6 +724,8 @@ export function Chronicle({ s }: { s: GameState }) {
   const actionNames = new Set(ACTIONS.map((x) => x.name));
   const routine = (l: (typeof s.log)[number]) => l.kind === 'info' && actionNames.has(l.text.split(':')[0]);
   const entries = [...s.log].reverse().filter((l) => (filter === 'story' ? !routine(l) : filter === 'all' || l.kind === filter));
+  // a word is underlined only the first time it appears on the page
+  const seen = new Set<string>();
   return (
     <div>
       <Section title="Chronicle" latin="Acta" right={
@@ -716,7 +736,7 @@ export function Chronicle({ s }: { s: GameState }) {
       <p class="small muted">The house's day-book, month by month. The years it remembers are kept in the <a href="#" onClick={(e) => { e.preventDefault(); store.setTab('annals'); }}>Annals</a>.</p>
       <div class="card">
         {entries.slice(0, 400).map((l, i) => (
-          <div class={`log-entry ${l.kind}`} key={i}><span class="d">{monthsFor(l.year)[l.month].slice(0, 3)} {yearLabel(l.year)}</span>{l.text}</div>
+          <div class={`log-entry ${l.kind}`} key={i}><span class="d">{monthsFor(l.year)[l.month].slice(0, 3)} {yearLabel(l.year)}</span><Lexed text={l.text} year={l.year} seen={seen} /></div>
         ))}
       </div>
     </div>
@@ -727,11 +747,12 @@ type LogLine = GameState['log'][number];
 
 export function SideLog({ s }: { s: GameState }) {
   const date = (l: LogLine) => <span class="d">{monthsFor(l.year)[l.month].slice(0, 3)} {yearLabel(l.year)}</span>;
+  const seen = new Set<string>();
   return (
     <div>
       <h3>Recent Events</h3>
       {sideItems(s.log).map(({ key, l, fold }) => {
-        if (!fold) return <div class={`log-entry ${l.kind}`} key={key}>{date(l)}{l.text}</div>;
+        if (!fold) return <div class={`log-entry ${l.kind}`} key={key}>{date(l)}<Lexed text={l.text} year={l.year} seen={seen} /></div>;
         const { kind, items } = fold;
         const head = l.text.split(':')[0];
         // the latest result, to its first sentence: the rest is a click away
@@ -742,7 +763,7 @@ export function SideLog({ s }: { s: GameState }) {
         return (
           <details class={`log-entry log-fold ${l.kind}`} key={key}>
             <summary>{date(l)}{summary}</summary>
-            <ul>{items.map((x, i) => <li key={i}>{kind.startsWith('head:') ? x.text.slice(head.length + 1).trim() : x.text}</li>)}</ul>
+            <ul>{items.map((x, i) => <li key={i}><Lexed text={kind.startsWith('head:') ? x.text.slice(head.length + 1).trim() : x.text} year={x.year} seen={seen} /></li>)}</ul>
           </details>
         );
       })}

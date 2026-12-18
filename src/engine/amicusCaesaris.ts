@@ -26,10 +26,37 @@ const drop = (s: GameState) => { delete s.flags.amicus; delete s.sflags.amicusOf
 function delatorOf(s: GameState): Person | undefined {
   return enemyOf(s, (p) => p.id !== s.princepsId);
 }
+/** You kept silent through the honours of this Caesar (adulatio.ts): silence under one emperor is nothing to the next. */
+export const silentThroughHonours = (s: GameState): boolean => s.sflags.adulatioSilentBy === s.playerId && !!caesar(s) && s.sflags.adulatioSilentUnder === caesar(s)!.id;
 /** Each month: the chance an informer names you. Worse as Caesar cools, never zero. */
 /** Informers watch a friend who has cooled; a man who walked out of the Curia rather than vote a death (maiestas.ts) is watched half as much again. */
-// informers watch the man who walked out of a treason vote (maiestas.ts) and the man who kept silent through Caesar's honours (adulatio.ts keptSilent)
-export const delatorChance = (s: GameState): number => clamp(((40 - (caesar(s)?.opinion ?? 0)) / 1500) * (s.sflags.maiestasWalkoutBy === s.playerId ? 1.5 : 1) * (s.sflags.adulatioSilentBy === s.playerId ? 1.25 : 1), 0.005, 0.05);
+// informers watch the man who walked out of a treason vote (maiestas.ts) and the man who kept silent through this Caesar's honours (silentThroughHonours)
+/** How busy the informers are under this Caesar (1 = an ordinary reign): Tiberius once Sejanus rose (Tacitus, Annals 4.30),
+ * Gaius, Nero from the treason trials of AD 62 (Annals 14.48), Domitian after Saturninus' revolt in 89, Commodus, Caracalla,
+ * and Constantius II's agents (Ammianus 14.5); quiet under Titus, who had informers flogged in the arena (Suetonius,
+ * Titus 8), Nerva, Trajan, who put them on ships and let the sea have them (Pliny, Panegyricus 34-35), and Antoninus,
+ * under whom no senator was put to death. */
+export function informerAge(s: GameState): number {
+  const c = caesar(s);
+  const key = c?.hist ?? (c?.praenomen === 'Nero' && c?.nomen === 'Claudius' ? 'nero_f' : '');
+  switch (key) {
+    case 'tiberius_c': return s.year >= 23 ? 1.6 : 1;
+    case 'caligula': case 'commodus': case 'caracalla': return 1.5;
+    case 'nero_f': return s.year >= 62 ? 1.5 : 0.7;
+    case 'domitian': return s.year >= 89 ? 1.8 : 1.1;
+    case 'constantius_ii': return 1.5;
+    case 'claudius_e': case 'severus': case 'maximinus': case 'valentinian': return 1.3;
+    case 'vespasian': return 0.7;
+    case 'titus': case 'trajan_f': return 0.3;
+    case 'nerva': case 'antoninus': case 'pertinax': return 0.4;
+    case 'marcus': case 'severus_a': return 0.5;
+    case 'julian': return 0.6;
+    default: return 1;
+  }
+}
+/** You walked out of the Curia rather than vote a death under this Caesar (maiestas.ts): the next one did not see it. */
+export const walkedOutOnCaesar = (s: GameState): boolean => s.sflags.maiestasWalkoutBy === s.playerId && !!caesar(s) && s.sflags.maiestasWalkoutOn === caesar(s)!.id;
+export const delatorChance = (s: GameState): number => { const age = informerAge(s); return clamp(((40 - (caesar(s)?.opinion ?? 0)) / 1500) * age * (walkedOutOnCaesar(s) ? 1.5 : 1) * (silentThroughHonours(s) ? 1.25 : 1), 0.005 * Math.min(1, age), 0.05 * Math.max(1, age)); };
 export const pleaChance = (s: GameState): number => clamp(0.25 + (caesar(s)?.opinion ?? 0) / 200 + fx.checkChance(s, 'oratory', 10) * 0.3, 0.1, 0.75);
 export const appealChance = (s: GameState): number => clamp(0.2 + (caesar(s)?.opinion ?? 0) / 100, 0.1, 0.9);
 const tip = (s: GameState) => Math.round(bribe(s) / 5 / 100) * 100;

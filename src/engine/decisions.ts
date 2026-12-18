@@ -3,10 +3,11 @@
 import type { Background, Era, GameState, Person } from './types';
 import { ACTIONS, type ActionArgSpec, type ActionDef } from './actions';
 import { clamp, rand } from './rng';
-import { addOpinion, addRelation, withCause, age, gentes, hasHeld, houseHasMasks, lastHeld, log, ownTriumphs, player, playerFamilyMembers, rankOf, shortName, stat, yearLabel } from './util';
+import { addOpinion, addRelation, withCause, age, gentes, hasHeld, houseHasMasks, lastHeld, lawEnacted, log, ownTriumphs, player, playerFamilyMembers, rankOf, shortName, stat, yearLabel } from './util';
+import { imperialNames } from './factionNames';
 import { absMonth, exilePlayer } from './courts';
 import { reigningPrinceps } from './court';
-import { divorce, heirCandidates, playerDies } from './family';
+import { currentHeir, divorce, heirCandidates, lastHeirInPower, playerDies } from './family';
 import { rivals } from './rivalState';
 import { collegeOf, isChristian, rel } from './religionState';
 import { churchRank } from './christianEmpire';
@@ -235,7 +236,7 @@ const WILL_OPTIONS = (s: GameState) => {
   if (s.player.household?.some((x) => !x.freed)) opts.push({ value: 'freedom', label: 'Free your household at your death', detail: 'Your slaves go free and become clients of the house (+3 clients each).', disabled: s.flags.will_freedom ? 'Already in your will.' : undefined });
   if (!s.flags.peregrinus && s.year < 14) opts.push({ value: 'tribe', label: `A legacy to your tribe, the ${tribus(s)}`, detail: "Tribe's goodwill +1 now (" + tribeFavor(s) + '/10); at your death 5% of your estate goes to your tribesmen, and your heir gets goodwill +3 more.', disabled: s.flags.will_tribe ? 'Already in your will.' : undefined });
   if (s.sflags.hospes) opts.push({ value: 'hospes', label: `A gift to your guest-friend ${s.sflags.hospes} of ${s.sflags.hospesAt}`, detail: '2,000 denarii and your silver at your death; the token is renewed with your heir (guest-friendship +2).', disabled: s.flags.will_hospes ? 'Already in your will.' : undefined });
-  if (s.era === 'principate' && s.princepsId && s.princepsId !== s.playerId) opts.push({ value: 'princeps', label: 'Name the Princeps co-heir', detail: '10% of your estate to the palace; the Princeps will think well of your heir. Prudent under a jealous emperor.', disabled: s.flags.will_princeps ? 'Already in your will.' : undefined });
+  if (imperialNames(s) && s.princepsId && s.princepsId !== s.playerId && s.people[s.princepsId]?.alive) opts.push({ value: 'princeps', label: 'Name the Princeps co-heir', detail: '10% of your estate to the palace; the Princeps will think well of your heir. Prudent under a jealous emperor.', disabled: s.flags.will_princeps ? 'Already in your will.' : undefined });
   return opts;
 };
 
@@ -247,13 +248,17 @@ const COLONY_SITES = (s: GameState) => {
   return list.map((p) => ({ value: p, label: `${PROVINCES[p]?.name ?? p}${p === cmd ? ' (your province)' : ''}`, detail: p === cmd ? 'Your veterans are already here; the province will look to your house as patron.' : 'Land for your veterans and the city poor; the province will look to your house as patron.' }));
 };
 
-const CAPITALS: Record<string, { name: string; text: string }> = {
-  byzantium: { name: 'Byzantium on the Bosporus', text: 'Between Europe and Asia, with a harbour that never freezes: a second Rome.' },
-  nicomedia: { name: 'Nicomedia', text: 'Diocletian\'s city, a day from the Danube and the Persian road.' },
-  mediolanum: { name: 'Mediolanum', text: 'Behind the Alps, a few days from the Rhine and the Danube.' },
-  treveri: { name: 'Augusta Treverorum', text: 'On the Moselle, the Rhine army at the door.' },
-  antiochia: { name: 'Antioch', text: 'The great city of the East, to watch the Persians.' },
+// (named as a man of the year would name them: no 'Diocletian's city' before Diocletian, no Augusta before Augustus;
+// and offered only once the city is Rome's to build in: `from` is the year it came to Rome)
+const CAPITALS: Record<string, { name: (y: number) => string; text: (y: number) => string; from: number }> = {
+  byzantium: { from: -146, name: () => 'Byzantium on the Bosporus', text: () => 'Between Europe and Asia, with a harbour that never freezes: a second Rome.' },
+  nicomedia: { from: -74, name: () => 'Nicomedia', text: (y) => `${y >= 286 ? 'Diocletian\'s city' : 'The old city of the kings of Bithynia'}, on the roads to the Danube and the East.` },
+  mediolanum: { from: -200, name: () => 'Mediolanum', text: () => 'Behind the Alps, a few days from the Rhine and the Danube.' },
+  treveri: { from: -51, name: (y) => (y >= -16 ? 'Augusta Treverorum' : 'Treveri on the Moselle'), text: (y) => (y >= -12 ? 'On the Moselle, the Rhine army at the door.' : 'On the Moselle, among the Belgae, a few days from the Rhine.') },
+  antiochia: { from: -64, name: () => 'Antioch', text: (y) => `The great city of the East, to watch the ${y >= 224 ? 'Persians' : 'Parthians'}.` },
 };
+/** the cities Rome holds this year that could be a new Rome */
+export const capitalsIn = (year: number): string[] => Object.keys(CAPITALS).filter((k) => year >= CAPITALS[k].from);
 
 function fromAction(id: string, group: DecisionGroup, over: Partial<DecisionDef> = {}): DecisionDef {
   const a = () => ACTIONS.find((x) => x.id === id) as ActionDef;
@@ -275,7 +280,9 @@ export const DECISIONS: DecisionDef[] = [
   {
     id: 'cross_rubicon', name: 'Cross the Rubicon', group: 'major',
     desc: 'Lead your legions across the sacred boundary of Italy and march on Rome. Civil war: win it and you are master of the state; lose it and you die a public enemy.',
-    gate: { eras: ['republic', 'crisis'], notPaths: ['soldier'] },
+    // the Rubicon is a frontier of the Republic's Italy (from 42 BC Italy ran to the Alps): not offered once the
+    // Principate has begun, even in a Republic that lasted (era.ts, canCrossRubicon)
+    gate: { eras: ['republic', 'crisis'], notPaths: ['soldier'], to: -28 },
     reqs: (s) => {
       const cmd = s.player.command;
       return [
@@ -345,7 +352,7 @@ export const DECISIONS: DecisionDef[] = [
   fromAction('state_cult', 'major'),
   {
     id: 'pater_patriae', name: 'Accept the Title Father of the Fatherland', group: 'major', once: 'life',
-    desc: 'The Senate, the knights and the people offer you the title Pater Patriae. Augustus waited twenty-five years for it. Accept it too soon and it is flattery; accept it when it is earned and it is the crown of a reign.',
+    desc: 'The Senate, the knights and the people offer you the title Pater Patriae, the name Camillus earned when he saved the city from the Gauls. Accept it too soon and it is flattery; accept it when it is earned and it is the crown of a reign.',
     gate: { paths: ['princeps'] },
     reqs: (s) => [
       req(`Princeps for 3 years (${reignYears(s)})`, reignYears(s) >= 3),
@@ -360,9 +367,12 @@ export const DECISIONS: DecisionDef[] = [
   },
   {
     id: 'dictator_perpetuo', name: 'Dictator for Life', group: 'major', once: 'life',
-    desc: 'Why pretend? Take the dictatorship without limit of time, as Caesar did. The legions will cheer; the Senate will smile, and sharpen its knives.',
-    gate: { paths: ['princeps'] },
+    desc: 'Why pretend? Take the dictatorship without limit of time: no six months, no colleague, no appeal. The legions will cheer; the Senate will smile, and sharpen its knives.',
+    // the dictatorship is a magistracy of the Republic, and it ends with Caesar: after the Ides Antony's law abolished
+    // it for ever (Cicero, Philippics 1.3), and no emperor took the name again (Augustus refused it, Res Gestae 5)
+    gate: { paths: ['princeps'], to: -45 },
     reqs: (s) => [
+      req('The forms of the Republic still stand: no law has yet voted one man the powers of a Princeps', !lawEnacted(s, 'lex_de_imperio')),
       req(`Legions loyal to you (${Math.round(s.flags.legionLoyalty ?? 60)}/70)`, (s.flags.legionLoyalty ?? 60) >= 70),
       req(`Dignitas ${player(s).dignitas}/600`, player(s).dignitas >= 600),
       req(`Stability ${Math.round(s.world.stability)}/40`, s.world.stability >= 40),
@@ -414,7 +424,7 @@ export const DECISIONS: DecisionDef[] = [
   },
   {
     id: 'new_capital', name: 'Found a New Capital', group: 'major', once: 'life',
-    desc: 'Rome is far from every frontier and full of senators who remember the Republic. Build a new Rome where the Empire needs its emperor.',
+    desc: 'Rome is far from every frontier and full of senators who remember the Republic. Build a new Rome where the frontiers need their master.',
     gate: { paths: ['princeps'] },
     cost: () => ({ treasury: 3_000_000 }),
     reqs: (s) => [
@@ -422,13 +432,14 @@ export const DECISIONS: DecisionDef[] = [
       req(`Stability ${Math.round(s.world.stability)}/45`, s.world.stability >= 45),
       req(`Dignitas ${player(s).dignitas}/600`, player(s).dignitas >= 600),
     ],
-    arg: { kind: 'route', label: 'Where shall the new Rome stand?', options: () => Object.entries(CAPITALS).map(([k, v]) => ({ value: k, label: v.name, detail: v.text })) },
+    arg: { kind: 'route', label: 'Where shall the new Rome stand?', options: (s) => capitalsIn(s.year).map((k) => ({ value: k, label: CAPITALS[k].name(s.year), detail: CAPITALS[k].text(s.year) })) },
     run: (s, arg) => {
-      const c = CAPITALS[arg ?? 'byzantium'];
-      s.sflags.newCapital = arg ?? 'byzantium';
-      history(s, `${shortName(player(s))} founded a new capital at ${c.name}.`);
-      log(s, `A NEW ROME: the court moves to ${c.name}.`, 'politics');
-      return fx.join('Treasury −3,000,000', `Walls, a palace, a hippodrome and a senate house rise at ${c.name}`, fx.dignitas(s, 120), prestige(s, 15), world(s, 'militaryStrength', 6, 'Military strength'), sen(s, -20), world(s, 'stability', -3, 'Stability'));
+      const key = arg && CAPITALS[arg] ? arg : capitalsIn(s.year)[0] ?? 'mediolanum';
+      const at = CAPITALS[key].name(s.year);
+      s.sflags.newCapital = key;
+      history(s, `${shortName(player(s))} founded a new capital at ${at}.`);
+      log(s, `A NEW ROME: the court moves to ${at}.`, 'politics');
+      return fx.join('Treasury −3,000,000', `Walls, a palace, a hippodrome and a senate house rise at ${at}`, fx.dignitas(s, 120), prestige(s, 15), world(s, 'militaryStrength', 6, 'Military strength'), sen(s, -20), world(s, 'stability', -3, 'Stability'));
     },
   },
   {
@@ -583,16 +594,17 @@ export const DECISIONS: DecisionDef[] = [
     arg: {
       kind: 'person', label: 'Which son?', options: (s) => playerFamilyMembers(s)
         .filter((p) => player(s).childrenIds.includes(p.id) && p.gender === 'm' && age(s, p) >= 16 && !isEmancipated(s, p.id))
-        .map((p) => ({ value: p.id, label: shortName(p), detail: `Aged ${age(s, p)}. His share (peculium): ${fmt(Math.round(Math.max(0, s.player.money) * 0.1))} denarii.${heirCandidates(s)[0]?.id === p.id ? ' He is your heir now.' : ''}` })),
+        .map((p) => ({ value: p.id, label: shortName(p), detail: `Aged ${age(s, p)}. His share (peculium): ${fmt(Math.round(Math.max(0, s.player.money) * 0.1))} denarii.${lastHeirInPower(s, p.id) ? ' He is your only heir: once free of your power he inherits only by your will, if no one else is left.' : heirCandidates(s)[0]?.id === p.id ? ' He is your heir now.' : ''}` })),
     },
     run: (s, arg) => {
       const son = s.people[arg!];
       const share = Math.round(Math.max(0, s.player.money) * 0.1);
+      const only = lastHeirInPower(s, son.id);
       s.flags[`emancipated_${son.id}`] = 1;
       if (s.player.heirId === son.id) s.player.heirId = undefined;
       addOpinion(son, 25);
       son.ambition = Math.max(son.ambition, 0.7);
-      return fx.join(`Three times you sell ${shortName(son)} and three times he is freed, as the old law demands. He is his own man, and no longer your heir`, fx.money(s, -share), 'His opinion +25');
+      return fx.join(`Three times you sell ${shortName(son)} and three times he is freed, as the old law demands. He is his own man, and no longer your heir${only ? ' by law: no one else is left in your power, so only your will can name him' : ''}`, fx.money(s, -share), 'His opinion +25');
     },
   },
   {
@@ -619,10 +631,10 @@ export const DECISIONS: DecisionDef[] = [
   },
   {
     id: 'roman_death', name: 'A Roman Death', group: 'personal',
-    desc: 'Under the emperors, a man condemned loses his estate and his name; a man who dies by his own hand before the verdict keeps both for his children. Open your veins in a warm bath, among your friends, like Seneca.',
+    desc: 'Under one man\'s rule a man condemned loses his estate and his name; a man who dies by his own hand before the verdict keeps both for his children. Dictate your last letters, and open your veins in a warm bath among your friends.',
     gate: { eras: ['principate'] },
     shown: (s) => (s.player.trial?.playerRole === 'defendant' || !!player(s).exiled || (reigningPrinceps(s)?.opinion ?? 0) <= -60),
-    reqs: (s) => [req(`An heir to carry on (${heirCandidates(s)[0] ? shortName(heirCandidates(s)[0]) : 'none: your house would end'})`, !!heirCandidates(s)[0])],
+    reqs: (s) => { const h = currentHeir(s); return [req(`An heir to carry on (${h ? shortName(h) : 'none: your house would end'})`, !!h)]; },
     run: (s) => {
       const name = shortName(player(s));
       s.player.trial = undefined;

@@ -7,6 +7,7 @@ import { EVENTS, type EventDef } from './events';
 import { ARCS, arcState, inTheCity, living, reachable, takeSide } from './arcs';
 import { addOpinion, log } from './util';
 import { playerDies } from './family';
+import { heirNote } from './heirNote';
 import { rand } from './rng';
 import * as fx from './effects';
 
@@ -73,7 +74,7 @@ const EV: Record<string, EventDef> = {
     valid: here,
     text: () => `You are in the Forum when it happens. A rumour runs through the crowd that Otho has been killed in the Praetorian camp; Galba is carried out in his litter to see. It is a lie. Horsemen of the Guard come at a gallop through the Basilica Aemilia, the crowd scatters, and the litter goes over by the Lacus Curtius. "Strike, if it is for the good of Rome," the old man says, and offers his throat.\n\nPiso, the young heir Galba adopted five days ago, is wounded and has fled into the temple of Vesta. The soldiers are looking for him.`,
     options: [
-      { label: 'Get Piso out of the temple.', hint: () => `${pct(PISO_DEATH)} you are cut down with him; dignitas +6 if you live, though he will not. Otho will know who tried (his opinion −20)`,
+      { label: 'Get Piso out of the temple.', hint: (s) => `${pct(PISO_DEATH)} you are cut down with him${heirNote(s)}; dignitas +6 if you live, though he will not. Otho will know who tried (his opinion −20)`,
         effect: (s) => {
           if (rand(s) < PISO_DEATH) { playerDies(s, 'cut down by the Praetorians at the temple of Vesta, trying to save Piso'); return ''; }
           like(s, 'otho', -20, 'You tried to save Galba\'s heir');
@@ -88,7 +89,7 @@ const EV: Record<string, EventDef> = {
     valid: here,
     text: () => `The legions of the Rhine have hailed Aulus Vitellius and are over the Alps. Otho marches north to meet them with the Praetorians, the gladiators and the legions he can reach. He is taking much of the Senate with him, to keep it where he can see it; the rest he leaves behind under guard. His generals tell him to wait for the Danube legions. He will not wait.`,
     options: [
-      { label: 'Ride with Otho\'s army.', hint: () => `${pct(BEDRIACUM_DEATH)} you die at Bedriacum; martial +1 and stress +8 if you live. Vitellius will know you fought him (his opinion −20)`,
+      { label: 'Ride with Otho\'s army.', hint: (s) => `${pct(BEDRIACUM_DEATH)} you die at Bedriacum${heirNote(s)}; martial +1 and stress +8 if you live. Vitellius will know you fought him (his opinion −20)`,
         effect: (s) => {
           if (rand(s) < BEDRIACUM_DEATH) { playerDies(s, 'killed at Bedriacum, fighting for Otho'); return ''; }
           like(s, 'vitellius', -20, 'You fought for Otho at Bedriacum');
@@ -122,7 +123,7 @@ const EV: Record<string, EventDef> = {
     valid: here,
     text: () => `The Flavian armies are at Narnia. Vitellius has tried to abdicate in the Forum, holding out his dagger to the consul; the soldiers and the mob would not let him go. Flavius Sabinus, who had come to take the surrender, has fled with his friends up the Capitol, Vespasian's young son Domitian among them.\n\nThis morning the Vitellians stormed the hill. The temple of Jupiter Best and Greatest, the heart of Rome, is burning, and you can see it from every street in the city.`,
     options: [
-      { label: 'Go up the Capitol to Sabinus.', hint: () => `${pct(CAPITOL_DEATH)} you die in the fire; if you live, Vespasian's lasting favour (his opinion +25), dignitas +6 and health −10`,
+      { label: 'Go up the Capitol to Sabinus.', hint: (s) => `${pct(CAPITOL_DEATH)} you die in the fire${heirNote(s)}; if you live, Vespasian's lasting favour (his opinion +25), dignitas +6 and health −10`,
         effect: (s) => {
           if (rand(s) < CAPITOL_DEATH) { playerDies(s, 'killed on the burning Capitol beside Flavius Sabinus'); return ''; }
           like(s, 'vespasian', 25, 'You went up the burning Capitol beside his brother');

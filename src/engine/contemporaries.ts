@@ -1,6 +1,6 @@
 // Named contemporaries at runtime: deaths that history recorded come with high odds, not certainty.
 // (Lookups and the election and mortality hooks live in data/contemporaries.ts, to avoid import cycles.)
-import { arcScripted } from './arcs';
+import { ARCS, arcScripted } from './arcs';
 import { figureOf } from '../data/contemporaries';
 import { FLAVIAN_SCRIPTED, flavianScriptActive } from './imperialBeats';
 import type { GameState, Person } from './types';
@@ -39,7 +39,13 @@ export function contemporariesMonthly(s: GameState): void {
     if (f.diesIn && !battle && warOn && f.dies !== undefined && s.year <= addYears(f.dies, 2)) continue;
     const spared = battle === 'won';
     const dies = spared && f.dies !== undefined ? addYears(f.dies, 8) : f.dies;
-    const told = f.death && !spared && (f.reign === undefined || p.offices.some((o) => o.office === 'princeps')) ? f.death : undefined;
+    // a death an arc tells is told only by the arc. It waits for an arc that is still to begin and will (the Ides begin as
+    // January 44 closes, in the hook after this one); if the arc never began (no dictatorship in 44 BC, so no Ides), he
+    // dies an ordinary death
+    const unbegun = Object.values(ARCS).filter((a) => a.scripted?.includes(p.hist!) && !s.arcs?.[a.id]);
+    if (unbegun.some((a) => s.year * 12 + s.month < a.stages[0].year * 12 + a.stages[0].month && a.start(s))) continue;
+    const arcUntold = unbegun.length > 0;
+    const told = f.death && !spared && !arcUntold && (f.reign === undefined || p.offices.some((o) => o.office === 'princeps')) ? f.death : undefined;
     const odds = battle === 'lost' ? 1 : f.ruler || told ? (s.month === 11 ? 1 : s.month >= 4 ? 0.2 : 0.04) : 0.11;
     // a man who outlives his year by a few months is not spared: history catches up with him the next year
     const overdue = dies !== undefined && dies < s.year;

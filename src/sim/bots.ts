@@ -11,6 +11,7 @@ import { VENTURES } from '../data/trades';
 import { courseBlocked } from '../engine/education';
 import { callingBlocked, ventureAvailable, ventureBlocked, ventureOdds, ventureReturn } from '../engine/commerce';
 import { bestGroundIndex, bestTacticIndex } from '../engine/battle';
+import { bestPurpleTactic, throneOdds, PURPLE_FROM } from '../engine/purple';
 import { EVENTS, cleanPending, resolveEvent } from '../engine/events';
 import { eligibility, projectedWinChance } from '../engine/elections';
 import { DECLARE_BY_MONTH, ELECTED_OFFICES, OFFICES } from '../data/offices';
@@ -64,7 +65,8 @@ function handleEvents(s: GameState, persona: Persona): void {
     if (pe.eventId === 'battle_deploy') choice = persona === 'random' ? choice : bestTacticIndex(s);
     if (pe.eventId === 'battle_crisis') choice = persona === 'warlord' ? 1 : persona === 'random' ? choice : 0;
     if (pe.eventId === 'civil_war') choice = persona === 'warlord' || persona === 'demagogue' ? 1 : 0;
-    if (pe.eventId === 'rubicon_lost') choice = 1;
+    if (pe.eventId === 'rubicon_lost' || pe.eventId === 'purple_lost') choice = 1;
+    if (pe.eventId === 'purple_battle' && persona !== 'random') choice = bestPurpleTactic(s);
     if (pe.eventId === 'triumph_request') choice = 0;
     if (pe.eventId === 'province_lots') {
       const war = (id: unknown) => s.world.wars.some((w) => w.province === String(id));
@@ -74,7 +76,9 @@ function handleEvents(s: GameState, persona: Persona): void {
     }
     if (pe.eventId === 'governor_arrival') choice = persona === 'merchant' ? 0 : persona === 'random' ? choice : persona === 'demagogue' ? 1 : 2;
     if (pe.eventId === 'extraordinary_offer' || pe.eventId === 'imperial_legate_offer') choice = persona === 'random' ? choice : 0;
-    if (pe.eventId === 'troops_acclaim') choice = persona === 'warlord' ? 0 : 1;
+    // a warlord takes the purple when the odds the scene shows are worth his life (paying if he can); others refuse.
+    // Before 27 BC it is the Republic's march on Rome, and he accepts as he always did.
+    if (pe.eventId === 'troops_acclaim') choice = persona !== 'warlord' ? 2 : s.year < PURPLE_FROM ? 1 : throneOdds(s) >= 0.25 ? 0 : 2;
     if (pe.eventId === 'purple_contested') choice = s.player.money > 300_000 ? 0 : persona === 'warlord' ? 1 : 2;
     if (pe.eventId === 'court_plot') choice = persona === 'warlord' ? 0 : 2;
     if (pe.eventId === 'soldier_fight') {
@@ -241,6 +245,7 @@ function planFor(s: GameState, persona: Persona): string[] {
       if (persona === 'warlord' && p.money > 200_000) base.push('levy_auxiliaries');
     }
     if (persona === 'warlord') base.push('cross_rubicon', 'drill');
+    if (persona === 'warlord' && s.era === 'principate' && s.princepsId !== s.playerId && throneOdds(s) >= 0.4) base.push('purple_bid');
     if ((p.command.docket ?? 0) >= 3) base.push('hold_assizes');
     if (p.money > 400_000 && persona !== 'merchant') base.push('provincial_works');
     base.push('seek_prorogation');
@@ -255,7 +260,7 @@ function planFor(s: GameState, persona: Persona): string[] {
   }
   if (p.staffPost) base.push('staff_duty');
   if (!p.command && !p.staffPost && !pc.currentOffice && !p.candidacy && s.month <= 2 && age(s, pc) < 30 && (persona === 'warlord' || persona === 'careerist')) base.push('seek_staff_post');
-  if (s.princepsId === s.playerId) base.push('donative', 'flatter_senate', 'imperial_grain', 'appoint_prefect', 'groom_heir', 'commend_candidate', 'imperial_forum', 'imperial_tour');
+  if (s.princepsId === s.playerId) base.push('donative', 'flatter_senate', 'imperial_grain', 'appoint_prefect', 'appoint_guard_captain', 'groom_heir', 'commend_candidate', 'imperial_forum', 'imperial_tour');
   if (s.era === 'principate' && s.princepsId !== s.playerId) base.push('court_salutatio');
   if (p.trial) base.push('prepare_case');
   if (p.candidacy) {
