@@ -2012,3 +2012,15 @@ Your wife's opinion of you is now a story (src/engine/wifeArc.ts).
   - Plead with her: a gift of 5% of your money, with oratory odds that she stays (her opinion +30); if not, she goes with the dowry anyway.
   - Fight her father over the dowry: on a stewardship check you keep it and her house drops −15; if it fails you pay it and lose dignitas −4.
 - The divorce choice you make yourself (Family page) still returns no money. Only her divorce costs the dowry.
+
+## Round 86: the vow comes due (Religion)
+Vows are now debts (src/engine/vows.ts). The child's-fever vow no longer charges you on the spot. If the child lives, you owe 10,000 within a year (to Aesculapius, or to the church for Christians).
+- **Voti reus** (when the year is up):
+  - Pay: pietas +5.
+  - Ask for another year: the sum rises by a quarter, pietas −2, and the priests grant this only once.
+  - Refuse: pietas −8, and a sign comes to the house 2–8 months later.
+- **Damnatus voti** (the sign: a snake on the hearth, a split lar, blood by the shrine, an owl):
+  - Expiate: pay 1.5× what you owed, pietas +3.
+  - Defy it: stress +10, popularity −3, and the child who was spared loses health −30.
+- `oweVow(s, sum, god, forId)` is the hook for future vows (battle vows already run through the temple vow in religionState).
+- Timing uses months played, not dates. Asked vows are marked 1e9 rather than Infinity, because JSON saves have no Infinity; the test round-trips the save to check.
