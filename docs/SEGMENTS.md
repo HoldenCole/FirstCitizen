@@ -300,3 +300,24 @@ Next rounds proposed:
 - **R258, Your following in the House (Senate, Great man):** followers who are senators cross the floor with you, and the Senate screen shows them.
 - **R259, Munera (History, Money):** from AD 100 a man of property who is not a senator is named to his town council's duties: collect the tax and cover the shortfall, feed a marching cohort, mend the baths. Costs rise in the third century. You can petition for an imperial immunity, or, as a Christian between AD 313 and 320, escape into the clergy.
 - **R260, What he left (Endgame, Presentation):** the last screen lists the library, the following, the great man, the guest-friend, the tribe's goodwill, the freedmen and any ward.
+- **R261, The library teaches the boy (Childhood):** reading in a great house library is up to 15% likelier to raise learning.
+- **R262, The civil war settles the account (Great man, War):** taking a side in a civil war pays your great man's ledger (+2) or breaks it. The side choices now show their effects.
+- **R263, A folding threads panel (Presentation):** urgent threads come first, and a long list folds after eight.
+
+## Consultant review 21 (Round 263)
+Childhood 7.4, Month loop 7.6, Elections 7.6, Senate 7.6, Courts 7.6, Family 7.7, Rivals 7.5, War 7.6, Money 7.6, Religion 7.6, History 8.0, Endgame 7.5, Presentation 7.5, Great man 7.6. No exploits found; munera praised.
+
+Defects found and fixed:
+- **Library odds:** the boy's reading roll took a same-month penalty that cancelled the library bonus.
+- **Dynast:** the hints now say +4 only once he owes you 2, and show when spending a favour drops it. Breaking with him in a civil war costs his opinion (−30) and bars a new offer for 6 years. The "no neutrals" scene also settles the ledger, and shows its effects.
+- **History:** Octavian joins the dynasts (43–28 BC). Pompey and Caesar, or Antony and Octavian, can each court you. No dynast under the Principate or once you are Princeps.
+- **Morning crowd:** its three callers are now drawn at random from all your systems.
+- **Senate:** a follower from a house allied by marriage is no longer counted twice.
+- **Will:** the guest-friend's gift cannot overdraw the estate. The tribe clause no longer promises an election after AD 14. Followers must be 30 or older before AD 14.
+
+Next rounds proposed: rivals use your systems; two dynasts at once; the boy's household; the heir inherits the accounts; one ledgers panel; ambitus after a loss (already exists).
+
+## Rounds 264–266
+- **R264, The heir inherits the accounts (Endgame, Great man):** the great man keeps the son of his old friend at half the account. Each follower may stay with a grown heir (35%, more if he liked the father). None stays with a boy.
+- **R265, A rival's great man (Rivals, Elections):** a rival house can go over to another dynast, and his men canvass against you (votes −2) until you share him or he falls.
+- **R266, Followers as legates (War, Great man):** your followers ride out on your staff when you take a command.
