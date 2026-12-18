@@ -51,3 +51,8 @@ export function breach(s: GameState, pid: string, how: string): string {
 export function dissolve(s: GameState, pid: string): void {
   s.player.bonds = bonds(s).filter((b) => b.pid !== pid || b.broken !== undefined);
 }
+
+/** At the heir's succession: friendships become the house's, debts pass to the son, broken faith is remembered, fides lapses. */
+export function inheritBonds(s: GameState): void {
+  s.player.bonds = bonds(s).filter((b) => b.kind !== 'fides' && s.people[b.pid]?.alive).map((b) => (b.broken !== undefined || b.why.startsWith('your father') ? b : { ...b, why: `your father's: ${b.why}` }));
+}

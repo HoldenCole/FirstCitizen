@@ -2231,3 +2231,13 @@ A new Overview card, **Threads** (*officia*), in src/ui/threads.tsx. It is read-
   - your aemulus, and whether he is sworn to you.
 - **Bonds:** every man bound to you, by kind, and every man you broke faith with. Tooltips explain what bonds do.
 - **Screenshot:** docs/threads.png, which also served as the visual check (no page errors).
+
+## Round 101: bonds outlive you (Endgame, Family, bonds)
+At the heir's succession, `inheritBonds` reshapes the ledger:
+- **Amicitia** becomes the house's friendship (*amicitia paterna*): "your father's: the oath you swore as boys". The son's sworn friends now include his father's.
+- **Gratia:** debts fall on the son.
+- **Broken faith:** the record stays, so a father's betrayals follow the house.
+- **Fides** (his personal word) lapses.
+- **Bonds with dead men** are dropped.
+
+The father's rival, his legacy hunt and the oath flag also reset, so the heir swears his own boyhood oath and gets a rival of his own. An unpaid vow still binds the heir, as Roman vows did.
