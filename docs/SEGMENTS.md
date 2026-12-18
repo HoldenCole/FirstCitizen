@@ -296,3 +296,4 @@ Next rounds proposed:
 - **R255, Your following (Great man, Senate):** once consul, young senators ask to be your men: a vote each in elections, influence every month with 3 or more. They come to you for help and leave if refused, and the others notice.
 - **R256, A rival in your tribe (Rivals, Elections):** a rival house enrolled in your own tribe splits its vote with you.
 - Defeat at the polls: the first two options now show their effects.
+- **R257, Will clauses for the new systems (Endgame, Family):** your will can now leave 5% of the estate to your tribe (the heir starts with its goodwill +3) and a gift to your guest-friend (the token is renewed with your heir, +2).

@@ -47,6 +47,17 @@ export function applyWill(s: GameState, deceasedId: string, estateBefore: number
     s.player.popularity = Math.min(100, s.player.popularity + 15);
     lines.push(`By his will, ${legacy.toLocaleString()} denarii go to the Roman people, a gift for every citizen. The crowd loves his heir (popularity +15).`);
   }
+  if (s.flags.will_tribe) {
+    const legacy = Math.round(Math.max(0, estateBefore) * 0.05);
+    s.player.money -= legacy;
+    s.flags.tribeFavor = Math.min(10, (s.flags.tribeFavor ?? 3) + 3);
+    lines.push(`By his will, ${legacy.toLocaleString()} denarii go to the men of his tribe. They will remember it at the next election (tribe's goodwill +3, now ${s.flags.tribeFavor}/10).`);
+  }
+  if (s.flags.will_hospes && s.sflags.hospes) {
+    s.player.money -= 2000;
+    s.flags.hospesBond = Math.min(5, (s.flags.hospesBond ?? 1) + 2);
+    lines.push(`His silver and 2,000 denarii go to ${s.sflags.hospes} of ${s.sflags.hospesAt}, who writes to the heir as to a son (guest-friendship +2, now ${s.flags.hospesBond}/5).`);
+  }
   if (s.flags.will_freedom) {
     const hh = s.player.household ?? [];
     const slaves = hh.filter((x) => !x.freed);
@@ -82,7 +93,7 @@ export function applyWill(s: GameState, deceasedId: string, estateBefore: number
     s.families[s.playerFamilyId].prestige += 6;
     lines.push('He is laid in his tomb on the Appian Way, where every traveller to Rome reads his name (house prestige +6).');
   }
-  for (const k of ['will_people', 'will_freedom', 'will_princeps', 'transitio', 'vowUntil', 'vowPrestige', 'otium', 'rexSacrorum', 'fertilityUntil', 'pactUntil', 'divineLife', 'dictatorLife', 'signaSavings', 'sportulaAcc', `tomb_${deceasedId}`]) delete s.flags[k];
+  for (const k of ['will_people', 'will_freedom', 'will_princeps', 'will_tribe', 'will_hospes', 'transitio', 'vowUntil', 'vowPrestige', 'otium', 'rexSacrorum', 'fertilityUntil', 'pactUntil', 'divineLife', 'dictatorLife', 'signaSavings', 'sportulaAcc', `tomb_${deceasedId}`]) delete s.flags[k];
   delete s.sflags.vowFam; delete s.sflags.vowHead; delete s.sflags.pactWith; delete s.sflags.philosophy; delete s.sflags.sportula;
   if (heir) heir.opinion = 100;
   return lines;
