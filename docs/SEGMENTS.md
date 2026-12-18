@@ -181,3 +181,32 @@ Next rounds proposed:
 3. Striking jurors (reiectio).
 4. Patron of a provincial city (tabula patronatus).
 5. The bill to cancel debts (tabulae novae).
+
+## Rounds 218–224
+- **R218, The moon goes out (War, Religion):** a lunar eclipse before battle. Explain the shadow of the earth (learning check), sacrifice, or wait like Nicias.
+- **R219, The earth moves (Money):** an earthquake cracks every property. Give to the ruined streets, expiate the prodigy, guard your own, or dig out your household.
+- **R220, Dinner on the Palatine (Great man):** Domitian's black banquet, AD 85–96, for a senator.
+- **R221, The first beard (Family):** a son's first shaving at 21–24, from the household gods to Nero's golden box.
+- **R222, The standard thrown (War):** hurl a standard into the enemy so the line must follow it. The odds improve with the army's loyalty.
+- **R223, Men to speak for you (Courts):** a defendant's ten laudatores, a client city in mourning, or hired praisers.
+- **R224, The light goes (Endgame):** blindness after 66 adds a new Blind trait. Be carried into the Curia like Appius Claudius, buy a reader, or retire.
+
+## Consultant review 18 (Round 220)
+Childhood 7.4, Month loop 7.3, Elections 7.4, Senate 7.4, Courts 7.3, Family 7.4, Rivals 7.3, War 7.5, Money 7.4, Religion 7.5, History 8.0, Endgame 7.3, Presentation 7.5, Great man 7.3. The lowest are now tied at 7.3: Rivals, Courts, Month loop, Endgame and Great man.
+
+Defects found and fixed:
+- **Patron systems:** the patron-city tablet and the older provincial patron tie are now one. Each marks the other, and the tie counts as provincial clients in elections.
+- **Devotio:** a surviving devotus now loses any priesthood he already holds.
+- **Tabulae novae:** the debt-cancellation event now enacts the law, with unrest −22 and stability −12, and cannot repeat once the law exists. The law passed in the Senate now wipes the player's loans and debts. In 63 BC the scene is Catiline's campaign promise, not a posted bill.
+- **Earthquake:** it needs you in Rome and not in exile. The paid options are blocked when you lack the money, and an option that costs nothing was added. The eclipse sacrifice is blocked below 400.
+- **First eulogy:** the woman praised must have died this year aged 25 or more.
+- **Sodalitas:** paying the club after 55 BC costs bribery exposure +10 every time, +20 if it comes out.
+- **Monument:** the scene now needs at least one battle won.
+- **Patron city:** the envoys no longer wear Greek cloaks everywhere.
+
+Next rounds proposed:
+1. The Tiber floods.
+2. Water theft from the aqueducts.
+3. The Secular Games.
+4. Sumptuary inspectors at your dinner.
+5. The alimenta.
