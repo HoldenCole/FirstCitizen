@@ -1,3 +1,4 @@
+import { offerPatronage } from './patronCity';
 import { battleBonus } from './education';
 import { battleReligion, religionBattleLost, religionWarEnded } from './religionState';
 import * as fx from './effects';
@@ -184,6 +185,7 @@ export function endCommand(s: GameState): void {
     // after 19 BC only the Princeps' house triumphed; other generals received the triumphal ornaments
     s.pending.push({ eventId: s.era !== 'principate' ? 'triumph_request' : s.princepsId === s.playerId ? 'triumph' : 'triumph_ornaments', ctx: {} });
   }
+  offerPatronage(s, cmd.province, cmd.extorted); // a province well ruled may take you as its patron (engine/patronCity.ts)
   if (cmd.extorted > 0 && lawEnacted(s, 'lex_repetundae') && chance(s, Math.min(0.8, cmd.extorted / 400_000 + s.player.repetundaeRisk / 200))) {
     s.pending.push({ eventId: 'prosecuted', ctx: { charge: 'repetundae' } });
   }

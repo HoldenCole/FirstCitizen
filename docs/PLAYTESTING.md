@@ -3327,3 +3327,12 @@ In 63, 48 or 47 BC, or whenever the plebs' unrest is above 70 (Republic, from 88
 - **Speak for it:** 45% it passes; Populares +5, Optimates −5, popularity +4.
 - **Speak against it:** 20% it passes anyway; Optimates +5, popularity −3.
 - **Call in your loans first:** recover 60% now; each debtor's opinion −10.
+
+## Round 214: Patron of a province (Great man)
+A governor who comes home having extorted 20,000 or less has a 40% chance its envoys offer a bronze tablet of patronage.
+- **Accept:** clients +10, dignitas +4, a line in the house history. The tie passes to your heirs.
+- **Decline:** dignitas +2.
+After that, every five years or more, an embassy brings a petition:
+- **Raise it in the Senate:** influence −3, clients +5, dignitas +2.
+- **Dine them and send them home with a gift:** −2,000.
+- **Refuse:** the tie is broken; clients −10.
