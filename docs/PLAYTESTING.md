@@ -3010,3 +3010,16 @@ Sim after Rounds 166–171 (SIM EXIT 0):
 | Careerist | 100% | 83% | 79% |
 | Demagogue | 100% | 79% | 83% |
 | Warlord | 96% | 42% | 42% |
+
+## Round 173: Papirius Praetextatus (Childhood)
+A ward of 9 to 14 whose guardian is a senator is taken into the Senate and sworn to secrecy, and at dinner his mother wants to know.
+- **Keep the secret:** guardian's opinion +10, dignitas +2.
+- **Invent the debate on two wives:** an intrigue check. If it works, the matrons storm the Curia and the Senate laughs (dignitas +5, intrigue +1).
+- **Tell her:** guardian's opinion −15.
+
+## Round 174: The credit crisis of AD 33 (Money)
+Under the emperors, in AD 33–34, a rich senator learns that the old law on lending has been revived.
+- **Buy land:** −15% of your cash.
+- **Call in your loans:** you get back 80% of what is owed; each debtor's opinion −10.
+- **Borrow from Caesar's bank:** interest-free for three years, pledged on your land; Caesar's opinion +5.
+- **Wait:** a 40% chance an informer names you, and you pay a 20% fine.
