@@ -51,6 +51,7 @@ import './pirates';
 import './horoscope';
 import './silanian';
 import './adultery';
+import './altercatio';
 import './embassy';
 import './friendRace';
 import './civilwar';

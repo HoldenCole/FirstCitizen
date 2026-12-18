@@ -7,6 +7,7 @@ import { DECREES, LAWS, lawOfAge } from '../data/laws';
 import { rivalBlocPenalty } from './rivalState';
 import { CLAUSES, clausesFor } from '../data/clauses';
 import { endCommand } from './military';
+import { opponentFor, styleFor } from './altercatio';
 import { chance, clamp, gauss, pick, rand } from './rng';
 import {
   addOpinion, addRelation, addStanding, applyWorldDeltas, currentOfficeHolders, debtorSenators, kinSenators, lawEnacted, log, newId, player,
@@ -507,6 +508,11 @@ export function speak(s: GameState, stance: 'for' | 'against', arg: Argument): S
   m.playerSpoke = true;
   m.playerStance = stance;
   m.argument = arg;
+  // an opponent may rise to answer you at once (engine/altercatio.ts stages the exchange)
+  if (chance(s, 0.4) && !s.pending.some((e) => e.eventId === 'altercatio')) {
+    const o = opponentFor(s, stance, motionStance(m), m.proposerId);
+    if (o) s.pending.push({ eventId: 'altercatio', ctx: { oid: o.id, style: styleFor(s), stance, line: Math.floor(rand(s) * 3) } });
+  }
   // Standing: speaking aligns you with whoever wanted that outcome
   const st = motionStance(m);
   for (const f of FACTIONS) addStanding(s, f, Math.round(dir * st[f] * (quality === 'triumph' ? 6 : 4)));

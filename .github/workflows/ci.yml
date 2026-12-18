@@ -4,6 +4,11 @@ on:
   push:
   pull_request:
 
+# a newer push to the same branch cancels the run it replaces (cancelled runs send no failure email)
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check:
     runs-on: ubuntu-latest

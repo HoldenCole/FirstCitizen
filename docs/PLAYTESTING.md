@@ -2671,3 +2671,13 @@ Consultant review 10's third feature. Under the Principate (from 18 BC), a senat
 
 Tests: tests/adultery.test.ts.
 
+## Round 148: altercatio (Senate)
+After you speak in the Senate, an opponent rises to answer you 40% of the time: the proposer if you spoke against his motion, otherwise the senior man of the side you opposed. He attacks with wit (a jibe at your family), a point of fact (the grain price, past failures), or fear (the Gracchi, the mob). You can answer:
+- with gravity (oratory);
+- with the facts (learning);
+- with ridicule (intrigue).
+
+Wit is beaten by gravity, fact by facts, fear by ridicule, and the matching answer gets +25% (the odds are on each button). If your answer lands, the House moves 5% your way on every side, you gain dignitas +2 and he loses 5 opinion. If it fails, the House moves 4% against you and you lose dignitas −2. You can also let it pass.
+
+**CI:** the failure emails came from CI. On every push, the Gaius Gracchus arc test took about 5.5 s on GitHub's runners, against vitest's default 5 s timeout, and about half the runs failed. The test timeout is now 60 s, and a newer push cancels the CI run it replaces. tests/decius.test.ts now finds a seed where Decius lives into 251, instead of depending on the random stream.
+
