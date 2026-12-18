@@ -111,6 +111,7 @@ import './standard';
 import './laudatores';
 import './caecus';
 import './flood';
+import './secularGames';
 import './imagines';
 import './embassy';
 import './friendRace';
