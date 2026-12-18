@@ -1871,3 +1871,9 @@ The Estates panel lists what you owe, to whom, and when it falls due.
   - **Decline:** the house −5.
 - A win counts toward the "Prince of the Bar" ambition and brings new client acquaintances.
 - Every segment now scores 6 or more, so the bar rises to 7. The next rounds go to the lowest: Childhood, War, Money, Religion, Month loop, Elections, Family, Great man (all about 6.0).
+
+## Round 72: your wife, as a person (consultant review 4, round 1)
+- About every 30+ months (3.5% a month) a living wife in Rome brings one of three scenes:
+  - **A rumour** (dignitas 60 or more; the Bona Dea scandal): stand by her (her opinion +20, her house +10, but 35% dignitas −5); divorce her, since your wife must be above suspicion (dignitas +3, her house −35); or prosecute the young man (oratory check: +4, or −6).
+  - **Her counsel:** what she heard from the other wives. Acting on it succeeds 35% plus 5% per point of her intrigue (a rival's plan −30, or influence +4); if she is wrong, influence −3. Dismissing her costs opinion −8.
+  - **Her family against yours:** her brother claims part of the dowry. Pay (her opinion +15, her house +10); mediate (stewardship check, half the sum); or refuse (her opinion −20, her house −15).
