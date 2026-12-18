@@ -185,6 +185,12 @@ import './virgoSacra';
 import './persecutorum';
 import './balneae';
 import './scaena';
+import './familia';
+import './iudiciumDomesticum';
+import './expositio';
+import './adoptioRogata';
+import './sterilitas';
+import './luctus';
 import './imperator';
 import './embassy';
 import './friendRace';
@@ -213,13 +219,19 @@ import { initReligion } from './religionState';
 import { endMonth } from './turn';
 import { performAction, declareCandidacy } from './actions';
 import { resolveEvent } from './events';
+import { compressToBase64, decodeExport, decodeSave, encodeSave } from './saveCodec';
 
 export * from './types';
 export { createNewGame, endMonth, performAction, declareCandidacy, resolveEvent, SAVE_VERSION };
 export type { NewGameOptions };
 
-const SAVE_KEY = 'first-citizen-save-v1';
-const SLOT_PREFIX = 'first-citizen-slot-';
+/** Saves are stored compressed (saveCodec.ts, 8–10x smaller) under the v2 keys; a v1 key holds an older build's plain
+ *  JSON, read once as a fallback and removed after the first compressed save, so the space comes back. An older build
+ *  finds no v1 save and starts afresh rather than overwriting the compressed one. */
+const SAVE_KEY = 'first-citizen-save-v2';
+const SLOT_PREFIX = 'first-citizen-slot2-';
+const OLD_SAVE_KEY = 'first-citizen-save-v1';
+const OLD_SLOT_PREFIX = 'first-citizen-slot-';
 
 export function migrate(raw: unknown): GameState {
   const s = raw as GameState;
@@ -259,7 +271,8 @@ export function migrate(raw: unknown): GameState {
 /** Returns false if the browser refused the save (storage full or blocked). */
 export function saveToStorage(s: GameState, slot?: string): boolean {
   try {
-    localStorage.setItem(slot ? SLOT_PREFIX + slot : SAVE_KEY, JSON.stringify(s));
+    localStorage.setItem(slot ? SLOT_PREFIX + slot : SAVE_KEY, encodeSave(JSON.stringify(s)));
+    localStorage.removeItem(slot ? OLD_SLOT_PREFIX + slot : OLD_SAVE_KEY);
     return true;
   } catch {
     return false;
@@ -268,9 +281,9 @@ export function saveToStorage(s: GameState, slot?: string): boolean {
 
 export function loadFromStorage(slot?: string): GameState | undefined {
   try {
-    const raw = localStorage.getItem(slot ? SLOT_PREFIX + slot : SAVE_KEY);
+    const raw = localStorage.getItem(slot ? SLOT_PREFIX + slot : SAVE_KEY) ?? localStorage.getItem(slot ? OLD_SLOT_PREFIX + slot : OLD_SAVE_KEY);
     if (!raw) return undefined;
-    return migrate(JSON.parse(raw));
+    return migrate(JSON.parse(decodeSave(raw)));
   } catch {
     return undefined;
   }
@@ -279,17 +292,17 @@ export function loadFromStorage(slot?: string): GameState | undefined {
 export function clearSave(): void {
   try {
     localStorage.removeItem(SAVE_KEY);
+    localStorage.removeItem(OLD_SAVE_KEY);
   } catch {
     /* ignore */
   }
 }
 
 export function exportSave(s: GameState): string {
-  const json = JSON.stringify(s);
-  return btoa(unescape(encodeURIComponent(json)));
+  return compressToBase64(JSON.stringify(s));
 }
 
+/** Reads a new code or an old one (btoa of the plain JSON). */
 export function importSave(code: string): GameState {
-  const json = decodeURIComponent(escape(atob(code.trim())));
-  return migrate(JSON.parse(json));
+  return migrate(JSON.parse(decodeExport(code)));
 }

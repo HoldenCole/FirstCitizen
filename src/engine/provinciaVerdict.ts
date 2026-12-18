@@ -19,14 +19,15 @@
 // months after it ends, lets the province speak once: thanks, a grandee who sells thanks, or a motion to accuse him.
 // The accusation hands off to the extortion trial (events.ts `prosecuted`), or, before there is an extortion court,
 // to judges named by the Senate. If the courts have taken him up by another road first, the province says nothing more.
-import type { GameState } from './types';
+// The judges' sum is taken from what he has: his strongbox, then his estates, sold one by one; never more than that.
+import type { GameState, Property } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick } from './rng';
 import * as fx from './effects';
-import { fmtMoney, lawEnacted, player, sgn, shortName, yearLabel, yearsBetween } from './util';
+import { fmtMoney, lawEnacted, player, propertyValue, sgn, shortName, yearLabel, yearsBetween } from './util';
 import { provState } from './provstate';
 import { CITIES } from './provinces';
-import { PROVINCES } from '../data/world';
+import { PROPERTY_TYPES, PROVINCES } from '../data/world';
 
 type Ctx = Record<string, string | number>;
 
@@ -72,6 +73,50 @@ export const brokerPrice = (prov: string) => Math.max(2000, round500(wealth(prov
 export const giftCost = (prov: string) => Math.max(2000, round500(wealth(prov) * 0.4));
 /** What the Senate's judges make him repay: what he took, and never less than this. */
 export const restitution = (taken: number) => Math.max(RESTITUTION_MIN, Math.round(taken));
+const worthOf = (p: Property) => propertyValue(p.type, p.condition);
+/** How the judges' sum is found. First from his strongbox (less `spent`, what this choice costs him before the vote);
+ *  then, if that is short, his estates are sold at what they are worth: the cheapest that covers what is still owed,
+ *  else the dearest, and again, so that as few go as will do. What a sale brings over the sum comes back to him; what
+ *  all he has cannot cover is written off. Each estate sold takes its dignitas with it, as a sale does. */
+export function repaymentOf(s: GameState, owed: number, spent = 0): { cash: number; sold: Property[]; worth: number; unpaid: number; dignitas: number } {
+  const cash = Math.min(owed, Math.max(0, s.player.money - spent));
+  const left = [...s.player.properties].sort((a, b) => worthOf(a) - worthOf(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const sold: Property[] = [];
+  let short = owed - cash, worth = 0;
+  while (short > 0 && left.length) {
+    const i = left.findIndex((p) => worthOf(p) >= short);
+    const [pr] = left.splice(i >= 0 ? i : left.length - 1, 1);
+    sold.push(pr); worth += worthOf(pr); short -= worthOf(pr);
+  }
+  return { cash, sold, worth, unpaid: Math.max(0, short), dignitas: sold.reduce((a, p) => a + (PROPERTY_TYPES[p.type]?.dignitas ?? 0), 0) };
+}
+const PLURAL: Record<string, string> = { insula: 'insulae', latifundium: 'latifundia', bakery: 'bakeries', horrea: 'warehouses', brickworks: 'brickworks' };
+const andList = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : xs[0] ?? '');
+/** "your farmstead and 2 vineyards" */
+function estates(sold: Property[]): string {
+  const n: Record<string, number> = {};
+  for (const p of sold) n[p.type] = (n[p.type] ?? 0) + 1;
+  return andList(Object.entries(n).map(([t, k]) => { const nm = (PROPERTY_TYPES[t]?.name ?? 'estate').toLowerCase(); return k > 1 ? `${k} ${PLURAL[t] ?? `${nm}s`}` : `your ${nm}`; }));
+}
+/** What the judges' order takes from you, as the hint tells it: the same reckoning the sentence uses. */
+function repayHint(s: GameState, owed: number, spent = 0): string {
+  const r = repaymentOf(s, owed, spent);
+  const dig = `dignitas ${sgn(-(HEARING_DIGNITAS + r.dignitas))}`;
+  if (!r.sold.length && !r.unpaid) return `${fmtMoney(owed)} denarii (${dig})`;
+  if (!r.sold.length) return r.cash ? `${fmtMoney(owed)} denarii: they take all you have, ${fmtMoney(r.cash)} denarii, and write off the other ${fmtMoney(r.unpaid)} (${dig})` : `${fmtMoney(owed)} denarii, but you have nothing for them to take, and it is written off (${dig})`;
+  const from = r.cash ? `${fmtMoney(r.cash)} from your strongbox and ` : '';
+  if (r.unpaid) return `${fmtMoney(owed)} denarii: they take all you have, ${from}${estates(r.sold)} (worth ${fmtMoney(r.worth)}), and write off the other ${fmtMoney(r.unpaid)} (${dig})`;
+  return `${fmtMoney(owed)} denarii: ${from}the sale of ${estates(r.sold)} (worth ${fmtMoney(r.worth)}${r.worth > owed - r.cash ? '; what is over comes back to you' : ''}) (${dig})`;
+}
+/** The judges' order carried out: strongbox, then estates, then the rest written off. */
+function repay(s: GameState, owed: number): string {
+  const r = repaymentOf(s, owed);
+  s.player.properties = s.player.properties.filter((p) => !r.sold.includes(p));
+  const d = r.worth - (owed - r.unpaid);
+  const sale = r.sold.length ? `${upper(estates(r.sold))} ${r.sold.length > 1 ? 'are' : 'is'} sold at auction for ${fmtMoney(r.worth)} denarii to make up the sum${r.unpaid ? '' : r.worth > owed - r.cash ? ', and what is over comes back to you' : ''}` : '';
+  const off = !r.unpaid ? '' : r.cash || r.sold.length ? `That is all you have: the other ${fmtMoney(r.unpaid)} denarii are written off` : `You have nothing for them to take, and the ${fmtMoney(r.unpaid)} denarii are written off`;
+  return fx.join(sale, off, d ? fx.money(s, d) : '', fx.dignitas(s, -(HEARING_DIGNITAS + r.dignitas)));
+}
 
 /** The festival is named for him as the Greeks named theirs: Mucius gave the Mucia, Marcellus the Marcellia, Verres the Verria, Sulla the Sylleia. */
 export function festName(name: string): string {
@@ -111,10 +156,16 @@ function regard(s: GameState, prov: string, d: number): string {
   ps.rep = clamp(ps.rep + d, -100, 100);
   return `regard for you in ${provName(prov)} ${sgn(d)}`;
 }
+/** Extortion risk moved, saying by how much it really moved (nothing, if it was 0 already and falls). */
 function risk(s: GameState, d: number): string {
-  s.player.repetundaeRisk = Math.max(0, s.player.repetundaeRisk + d);
-  return `extortion risk ${sgn(d)}`;
+  const before = s.player.repetundaeRisk;
+  s.player.repetundaeRisk = Math.max(0, before + d);
+  const got = s.player.repetundaeRisk - before, n = Math.round(Math.abs(got));
+  return n ? `extortion risk ${sgn(got < 0 ? -n : n)}` : '';
 }
+/** What a fallen motion takes off your extortion risk: DROP_RISK, or what there is of it. */
+export const dropOf = (s: GameState) => Math.round(Math.min(DROP_RISK, Math.max(0, s.player.repetundaeRisk)));
+const dropText = (s: GameState) => (dropOf(s) ? `extortion risk −${dropOf(s)}` : 'your extortion risk is 0 already');
 
 // ————— following the governorship —————
 /** A governorship is known by the man, the province and the year he went out (provState.governed). */
@@ -189,9 +240,10 @@ export function provinciaVerdictMonthly(s: GameState): void {
 // ————— the motion to accuse —————
 /** The motion carries and a trial is laid: unless he already faces one (a charge already brought takes the province's evidence). */
 const charged = (s: GameState) => courtOpen(s) && !s.player.trial && !s.pending.some((e) => e.eventId === 'prosecuted');
-const carriesHint = (s: GameState, c: Ctx) => (courtOpen(s)
+/** `spent`: what the choice costs before the vote (the gift), which the judges then cannot take. */
+const carriesHint = (s: GameState, c: Ctx, spent = 0) => (courtOpen(s)
   ? `the motion carries: extortion risk +${MOTION_RISK}${charged(s) ? ', and you are charged with extortion (the trial follows)' : ', but you already face a charge, so theirs waits in Rome until you have answered it'}`
-  : `the motion carries and the Senate names judges: ${pct(hearingOdds(s))} they order you to repay ${fmtMoney(restitution(takenOf(c)))} denarii (dignitas −${HEARING_DIGNITAS}); otherwise they clear you`);
+  : `the motion carries and the Senate names judges: ${pct(hearingOdds(s))} they order you to repay ${repayHint(s, restitution(takenOf(c)), spent)}; otherwise they clear you`);
 
 function carries(s: GameState, c: Ctx, how: string): string {
   if (courtOpen(s)) {
@@ -201,8 +253,7 @@ function carries(s: GameState, c: Ctx, how: string): string {
     s.pending.push({ eventId: 'prosecuted', ctx: { charge: 'repetundae' } });
     return fx.join(how, imperial(s) ? 'The council votes to send envoys to accuse you before the Senate.' : 'The envoys find a young advocate in Rome who wants a name.', r, 'You are to be charged with extortion.');
   }
-  const fine = restitution(takenOf(c));
-  if (fx.roll(s, hearingOdds(s))) return fx.join(how, 'The Senate names judges to hear the envoys. They find against you, and order you to repay what was taken.', fx.money(s, -fine), fx.dignitas(s, -HEARING_DIGNITAS));
+  if (fx.roll(s, hearingOdds(s))) return fx.join(how, 'The Senate names judges to hear the envoys. They find against you, and order you to repay what was taken.', repay(s, restitution(takenOf(c))));
   return fx.join(how, 'The Senate names judges to hear the envoys. Your answer satisfies them, and they clear you.');
 }
 function falls(s: GameState, how: string): string {
@@ -289,19 +340,19 @@ const EV: Record<string, EventDef> = {
       : `Envoys from the cities of ${provName(P(c))} are in Rome, looking for a patron to bring their complaint against you ${courtOpen(s) ? 'before the extortion court' : 'before the Senate'}. They are not of one mind. The envoy of ${C(c)} says his city sent him to complain of the tax-farmers, not of you, and while he says so the others hesitate. If he holds to it, the complaint dies in the inns by the Forum. ${regardLine(s, c)}`),
     options: [
       { label: 'Send him a gift.', labelFn: (_s, c) => `Send him a gift (${fmtMoney(costOf(c, giftCost))} denarii).`,
-        hint: (s, c) => `−${fmtMoney(costOf(c, giftCost))} denarii; ${pct(GIFT_ODDS)} he holds and the motion falls (extortion risk −${DROP_RISK}); otherwise he shows your gift to the others, and ${carriesHint(s, c)}`,
+        hint: (s, c) => `−${fmtMoney(costOf(c, giftCost))} denarii; ${pct(GIFT_ODDS)} he holds and the motion falls (${dropText(s)}); otherwise he shows your gift to the others, and ${carriesHint(s, c, costOf(c, giftCost))}`,
         blocked: (s, c) => (s.player.money < costOf(c, giftCost) ? `You need ${fmtMoney(costOf(c, giftCost))} denarii` : null),
         effect: (s, c) => {
           const m = fx.money(s, -costOf(c, giftCost));
           return fx.roll(s, GIFT_ODDS) ? falls(s, fx.join(`Your gift goes by a freedman, with a warm letter. ${C(c)}'s man holds to what he said.`, m)) : carries(s, c, fx.join('He reads your letter aloud to the others, and holds up the silver.', m));
         } },
       { label: 'Work on the other delegates through your friends.',
-        hint: (s, c) => `Intrigue check ${pct(intrigueOdds(s))}: the motion falls (extortion risk −${DROP_RISK}); otherwise ${carriesHint(s, c)}`,
+        hint: (s, c) => `Intrigue check ${pct(intrigueOdds(s))}: the motion falls (${dropText(s)}); otherwise ${carriesHint(s, c)}`,
         effect: (s, c) => (fx.roll(s, intrigueOdds(s))
           ? falls(s, 'Your friends write to their friends in the province: a debt remembered here, a lawsuit there.')
           : carries(s, c, 'Your friends write, but the men you squeezed write faster.')) },
       { label: 'Promise him a post on your staff, with its pay, when next you govern.',
-        hint: (s, c) => `${pct(promiseOdds(s))} he takes your word (it rises with your dignitas): the motion falls (extortion risk −${DROP_RISK}), and he will come for the post when you next govern (${fmtMoney(SALARY)} denarii of pay); otherwise ${carriesHint(s, c)}`,
+        hint: (s, c) => `${pct(promiseOdds(s))} he takes your word (it rises with your dignitas): the motion falls (${dropText(s)}), and he will come for the post when you next govern (${fmtMoney(SALARY)} denarii of pay); otherwise ${carriesHint(s, c)}`,
         effect: (s, c) => {
           if (!fx.roll(s, promiseOdds(s))) return carries(s, c, 'He has heard Roman promises before.');
           s.sflags.pvOwed = `${s.playerId}|${P(c)}|${C(c)}|${s.year}`;

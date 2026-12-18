@@ -4,7 +4,7 @@ import { createNewGame } from '../src/engine/newgame';
 import { EVENTS, resolveEvent } from '../src/engine/events';
 import { player, shortName } from '../src/engine/util';
 import {
-  imperatorMonthly, reignKey, casesHeard, jokePool, brigadeClubOdds,
+  imperatorMonthly, reignKey, seenKey, seenInReign, casesHeard, jokePool, brigadeClubOdds,
   GAP, REIGN_MAX, VILLAGE, BRIGADE, BATH, BATH_COST, FOUNDLING, ROAD, JOKE,
 } from '../src/engine/imperator';
 import type { GameState, PendingEvent } from '../src/engine/types';
@@ -19,11 +19,13 @@ function caesar(year = 120, seed = 7): GameState {
   delete s.sflags.ward;
   return s;
 }
-/** Months pass until a case of the kind wanted comes (the reign's cap lifted for the search); other cases go unanswered. */
+/** Months pass until a case of the kind wanted comes (the reign's cap and its memory of cases lifted for the search);
+ *  other cases go unanswered. */
 function until(s: GameState, id: string, n = 4000): PendingEvent | undefined {
   for (let i = 0; i < n; i++) {
     s.stats.monthsPlayed++;
     s.flags[reignKey(s)] = 0;
+    delete s.sflags[seenKey(s)];
     imperatorMonthly(s);
     const e = s.pending.find((x) => x.eventId === id);
     if (e) { s.pending = [e]; return e; }
@@ -62,6 +64,45 @@ it('ten cases a reign at most, eight months apart at least, never the same kind 
   const heir = Object.values(s.people).find((p) => p.alive && p.id !== s.playerId)!;
   s.playerId = heir.id; s.princepsId = heir.id;
   expect(casesHeard(s)).toBe(0);
+});
+
+it('no case comes twice in one reign: one woman on the road, each letter, village and joke once; an heir hears them afresh', () => {
+  const s = caesar(120);
+  const seen: PendingEvent[] = [];
+  for (let i = 0; i < 6000; i++) {
+    s.stats.monthsPlayed++;
+    s.flags[reignKey(s)] = 0; // the count lifted, the memory kept
+    imperatorMonthly(s);
+    if (s.pending.length) { seen.push(s.pending[0]); s.pending = []; }
+  }
+  const ids = seen.map((e) => e.eventId);
+  expect(ids.filter((x) => x === 'imper_road').length).toBe(1);
+  for (const id of LETTER_IDS) expect(ids.filter((x) => x === id).length, id).toBe(1);
+  const villages = seen.filter((e) => e.eventId === 'imper_village').map((e) => Number(e.ctx.place));
+  expect(new Set(villages).size).toBe(villages.length);
+  const jokes = seen.filter((e) => e.eventId === 'imper_joke').map((e) => Number(e.ctx.v));
+  expect(jokes.length).toBeGreaterThan(0);
+  expect(new Set(jokes).size).toBe(jokes.length);
+  expect(seenInReign(s, 'road')).toBe(true);
+  // a new emperor: the woman on the road may stop him too
+  const heir = Object.values(s.people).find((p) => p.alive && p.id !== s.playerId && p.familyId === s.playerFamilyId) ?? Object.values(s.people).find((p) => p.alive && p.id !== s.playerId)!;
+  s.playerId = heir.id; s.princepsId = heir.id;
+  expect(seenInReign(s, 'road')).toBe(false);
+  let road = false;
+  for (let i = 0; i < 4000 && !road; i++) { s.stats.monthsPlayed++; imperatorMonthly(s); road = s.pending.some((e) => e.eventId === 'imper_road'); s.pending = []; }
+  expect(road).toBe(true);
+  // in 238 Skaptopara petitions once; the next village is another
+  const t = caesar(238);
+  const places: number[] = [];
+  for (let i = 0; i < 6000; i++) {
+    t.stats.monthsPlayed++; t.flags[reignKey(t)] = 0;
+    imperatorMonthly(t);
+    for (const e of t.pending) if (e.eventId === 'imper_village') places.push(Number(e.ctx.place));
+    t.pending = [];
+  }
+  expect(places.filter((x) => x === -1).length).toBe(1);
+  expect(places[0]).toBe(-1);
+  expect(places.some((x) => x >= 0 && EVENTS.imper_village.text(t, { place: x, plaint: 0 }).includes('Thrace'))).toBe(false);
 });
 
 it('Skaptopara, AD 238: the usual rescript changes nothing; an edict wins the crowd and costs the camps', () => {

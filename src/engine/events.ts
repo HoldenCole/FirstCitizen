@@ -208,7 +208,7 @@ export const EVENTS: Record<string, EventDef> = {
     id: 'birth', image: '👶', title: (_s, c) => (Number(c.male) ? 'A Son Is Born' : 'A Daughter Is Born'),
     text: (s, c) => {
       const kid = s.people[String(c.childId)];
-      return `On the ninth day the child is purified and named: ${fullName(kid)}. You lift ${Number(c.male) ? 'him' : 'her'} from the floor before the household gods, acknowledging ${Number(c.male) ? 'him' : 'her'} as your own.${Number(c.male) ? '\n\nA son: an heir to carry the name of the house.' : '\n\nA daughter: one day, a marriage alliance with a great house.'}`;
+      return `The midwife washes the child and lays ${Number(c.male) ? 'him' : 'her'} on the floor before the household gods, where by old custom a father takes up the children he means to raise: ${fullName(kid)}, to be purified and named on the ${Number(c.male) ? 'ninth' : 'eighth'} day.${Number(c.male) ? '\n\nA son: an heir to carry the name of the house.' : '\n\nA daughter: one day, a marriage alliance with a great house.'}`;
     },
     options: [
       { label: 'Hold a feast for the clients.', hint: () => '−1,000 denarii; clients +3, stress −5', effect: (s) => fx.join(fx.money(s, -1000), fx.clients(s, 3), fx.stress(s, -5)) },
@@ -250,7 +250,7 @@ export const EVENTS: Record<string, EventDef> = {
   },
   triumph_ornaments: {
     id: 'triumph_ornaments', image: '🌿', title: () => 'The Triumphal Ornaments',
-    text: () => 'Your war is won, but the triumph belongs to the Princeps now: the victory was won under his auspices. Instead the Senate, at his suggestion, votes you the triumphal ornaments: the embroidered toga and the laurel, and a bronze statue in the Forum of Augustus among the great generals of the past.\n\nIt is the highest honour a man outside the imperial house can hope for.',
+    text: (s) => `Your war is won, but the triumph belongs to the Princeps now: the victory was won under his auspices. Instead the Senate, at his suggestion, votes you the triumphal ornaments: the embroidered toga and the laurel, and a bronze statue ${s.year >= -2 ? 'in the Forum of Augustus' : 'in the Forum'} among the great generals of the past.\n\nIt is the highest honour a man outside the imperial house can hope for.`,
     options: [{
       label: 'Thank the Princeps for his generosity.', hint: (s) => `Dignitas +25, popularity +6; house prestige +4${s.princepsId ? '; the Princeps\' opinion +3' : ''}`, effect: (s) => {
         s.families[s.playerFamilyId].prestige += 4;

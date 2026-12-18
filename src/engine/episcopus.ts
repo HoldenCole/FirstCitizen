@@ -59,6 +59,16 @@ export const courtOdds = (s: GameState): number => clamp(0.4 + rankOf(s, player(
 export const courtFees = (claim: number) => Math.max(300, Math.round((claim * 0.25) / 50) * 50);
 /** what he takes to drop his complaint before the hearing: half */
 export const settleCost = (claim: number) => Math.round(claim / 2 / 50) * 50;
+const cash = (s: GameState) => Math.max(0, s.player.money);
+/** What a lost suit takes: his claim, or all the money you have left if that is less (the officials who carry out the
+ *  sentence seize coin, not land). `spent` is what the suit has cost you already: the court's fees. */
+export const lossOf = (s: GameState, claim: number, spent = 0) => Math.max(0, Math.min(claim, cash(s) - spent));
+/** "1,600 denarii", or "all the money you have left (200 of the 1,600 denarii he claims)". */
+const lossText = (s: GameState, claim: number, spent = 0) => {
+  const x = lossOf(s, claim, spent);
+  return x >= claim ? `${fmt(claim)} denarii` : `all the money you have left (${fmt(x)} of the ${fmt(claim)} denarii he claims)`;
+};
+const pay = (s: GameState, n: number) => (n > 0 ? fx.money(s, -n) : '');
 /** the Christians' regard lost by going to the governor: defiance of the emperor's law before 398, your right after it */
 export const secularRegard = (s: GameState) => (after398(s) ? 4 : 8);
 /** the Christians' regard lost by dragging a man from the altar: more once the Church is the Church of the Empire */
@@ -89,13 +99,16 @@ export function episcopusMonthly(s: GameState): void {
   if (s.flags.episcopusAt !== undefined && s.stats.monthsPlayed - s.flags.episcopusAt < EPISC_COOLDOWN) return;
   if (!chance(s, EPISC_CHANCE)) return;
   s.flags.episcopusAt = s.stats.monthsPlayed;
-  const scene = pick(s, (['hearing', 'asylum', 'manumit'] as const).filter((k) => k !== s.sflags.episcopusLast));
+  // who could sue you: a neighbour only if you hold land in the country, a tenant if you let land or a tenement, a freedman if your house has them
+  const rural = s.player.properties.some((p) => PROPERTY_TYPES[p.type]?.rural);
+  const land = s.player.properties.find((p) => (PROPERTY_TYPES[p.type]?.rural && p.labour !== 'slaves') || p.type === 'insula');
+  const freedmen = household(s).some((x) => x.freed) || ['heir', 'patrician', 'nobilis'].includes(s.sflags.background);
+  const suitors = [...(rural ? ['neighbour'] : []), ...(land ? ['tenant'] : []), ...(freedmen ? ['freedman'] : [])];
+  const scene = pick(s, (['hearing', 'asylum', 'manumit'] as const).filter((k) => k !== s.sflags.episcopusLast && (k !== 'hearing' || suitors.length > 0)));
   s.sflags.episcopusLast = scene;
   const sum = r100((clamp(netWorth(s) * 0.02, 800, 4000) * randInt(s, 7, 13)) / 10);
   if (scene === 'hearing') {
-    const land = s.player.properties.find((p) => (PROPERTY_TYPES[p.type]?.rural && p.labour !== 'slaves') || p.type === 'insula');
-    const freedmen = household(s).some((x) => x.freed) || ['heir', 'patrician', 'nobilis'].includes(s.sflags.background);
-    const who = pick(s, ['neighbour', ...(land ? ['tenant'] : []), ...(freedmen ? ['freedman'] : [])]);
+    const who = pick(s, suitors);
     const name = who === 'freedman' ? `${pc.nomen} ${pick(s, SLAVE_NAMES)}` : pick(s, FREE_NAMES);
     s.pending.push({ eventId: 'episc_hearing', ctx: { who, name, claim: sum, rural: land && land.type !== 'insula' ? 1 : 0 } });
   } else if (scene === 'asylum') {
@@ -138,22 +151,24 @@ const EV: Record<string, EventDef> = {
       {
         label: 'Answer before the bishop, and abide by his judgment.',
         labelFn: (s) => (isChristian(s) ? 'Answer before your bishop, and abide by his judgment.' : 'Go to the bishop\'s hall with perfect courtesy, and abide by his judgment.'),
-        hint: (s, c) => `${pct(hearingOdds(s))} the bishop finds for you (a Christian, a name for piety and gifts to the Church all help); otherwise you pay ${N(c)} ${fmt(CL(c))} denarii, with no appeal. Either way the Christians' regard +3${isChristian(s) ? '' : `; standing with the ${factionName(s, 'optimates')} −2 (a Roman of your house, at a priest's bar)`}`,
+        hint: (s, c) => `${pct(hearingOdds(s))} the bishop finds for you (a Christian, a name for piety and gifts to the Church all help); otherwise you pay ${N(c)} ${lossText(s, CL(c))}, with no appeal. Either way the Christians' regard +3${isChristian(s) ? '' : `; standing with the ${factionName(s, 'optimates')} −2 (a Roman of your house, at a priest's bar)`}`,
         effect: (s, c) => {
           const won = chance(s, hearingOdds(s));
-          return fx.join(won ? `The bishop hears you both before noon and finds for you; ${N(c)} goes home with his blessing and nothing else` : `The bishop hears you both before noon and finds for ${N(c)}; there is no appeal`,
-            won ? '' : fx.money(s, -CL(c)), favour(s, 3), isChristian(s) ? '' : fx.standing(s, 'optimates', -2));
+          const lost = lossOf(s, CL(c));
+          return fx.join(won ? `The bishop hears you both before noon and finds for you; ${N(c)} goes home with his blessing and nothing else` : `The bishop hears you both before noon and finds for ${N(c)}; there is no appeal${lost < CL(c) ? ', and the officials take what money you have' : ''}`,
+            won ? '' : pay(s, lost), favour(s, 3), isChristian(s) ? '' : fx.standing(s, 'optimates', -2));
         },
       },
       {
         label: 'Take it to the governor\'s court instead.',
         labelFn: (s) => (after398(s) ? `Refuse your consent, and go to law before the ${judge(s)}.` : isChristian(s) ? `Take it to the ${judge(s)}'s court instead.` : `Take it to the ${judge(s)}'s court, where Romans have always gone to law.`),
-        hint: (s, c) => `Advocate and court fees −${fmt(courtFees(CL(c)))} denarii; ${pct(courtOdds(s))} the ${judge(s)} finds for you (rank and influence help); otherwise you pay ${fmt(CL(c))} denarii more. Either way the Christians' regard −${secularRegard(s)} (${after398(s) ? 'it is your right, but they notice' : 'you defy the emperor\'s law and the bishop'})${churchLine(s, -3)}; stress +3`,
+        hint: (s, c) => `Advocate and court fees −${fmt(courtFees(CL(c)))} denarii; ${pct(courtOdds(s))} the ${judge(s)} finds for you (rank and influence help); otherwise you pay ${lossOf(s, CL(c), courtFees(CL(c))) >= CL(c) ? `${fmt(CL(c))} denarii more` : `all the money you have left after the fees (${fmt(lossOf(s, CL(c), courtFees(CL(c))))} of the ${fmt(CL(c))} denarii he claims)`}. Either way the Christians' regard −${secularRegard(s)} (${after398(s) ? 'it is your right, but they notice' : 'you defy the emperor\'s law and the bishop'})${churchLine(s, -3)}; stress +3`,
         blocked: (s, c) => (s.player.money < courtFees(CL(c)) ? `You need ${fmt(courtFees(CL(c)))} denarii for the advocate and the fees` : null),
         effect: (s, c) => {
           const won = chance(s, courtOdds(s));
-          return fx.join(fx.money(s, -courtFees(CL(c))), won ? `Months of adjournments, and then the ${judge(s)}'s court finds for you` : `Months of adjournments, and then the ${judge(s)}'s court finds for ${N(c)} after all`,
-            won ? '' : fx.money(s, -CL(c)), favour(s, -secularRegard(s)), merit(s, -3), fx.stress(s, 3));
+          const fees = courtFees(CL(c)), lost = lossOf(s, CL(c), fees);
+          return fx.join(fx.money(s, -fees), won ? `Months of adjournments, and then the ${judge(s)}'s court finds for you` : `Months of adjournments, and then the ${judge(s)}'s court finds for ${N(c)} after all`,
+            won ? '' : pay(s, lost), favour(s, -secularRegard(s)), merit(s, -3), fx.stress(s, 3));
         },
       },
       {
@@ -224,7 +239,7 @@ const EV: Record<string, EventDef> = {
   episc_penance: {
     id: 'episc_penance', image: '⛪', title: () => 'Barred from the altar',
     valid: (s) => isChristian(s) && !player(s).exiled,
-    text: (s) => `On Sunday a deacon stops you at the chancel rail: the bishop has barred you from communion for violating the church's sanctuary, until you have done public penance.${s.year >= 391 ? ' He has done it to an emperor: after the massacre at Thessalonica, Ambrose of Milan kept Theodosius from the sacrament until he laid aside his purple and wept for his sin before the whole church.' : ''} The congregation watches to see what you will do.`,
+    text: (s) => `On Sunday a deacon stops you at the chancel rail: the bishop has barred you from communion for violating the church's sanctuary, until you have done public penance.${s.year >= 391 ? ' A bishop has done it to an emperor: after the massacre at Thessalonica, Ambrose of Milan kept Theodosius from the sacrament until he laid aside his purple and wept for his sin before the whole church.' : ''} The congregation watches to see what you will do.`,
     options: [
       {
         label: 'Do public penance, and be received back.',

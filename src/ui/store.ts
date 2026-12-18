@@ -5,7 +5,7 @@ import { log } from '../engine/util';
 
 type Listener = () => void;
 
-export type Tab = 'overview' | 'actions' | 'decisions' | 'career' | 'senate' | 'family' | 'estates' | 'people' | 'republic' | 'gods' | 'chronicle' | 'help';
+export type Tab = 'overview' | 'actions' | 'decisions' | 'career' | 'senate' | 'family' | 'estates' | 'people' | 'republic' | 'gods' | 'chronicle' | 'annals' | 'help';
 
 /** An open province map, or the map of your estates. */
 export type MapView = { kind: 'province'; id: string } | { kind: 'estates' };
@@ -75,16 +75,27 @@ class Store {
   emit() {
     for (const l of this.listeners) l();
   }
-  /** Call after mutating the game: autosaves and re-renders. */
+  /** Call after mutating the game: re-renders now and autosaves a moment later (a late-game save takes tens of
+   *  milliseconds to compress, so a burst of clicks is saved once). Closing or hiding the page saves at once. */
   commit() {
-    if (this.game) {
-      const ok = saveToStorage(this.game);
-      if (!ok && !this.saveWarned) {
-        this.saveWarned = true;
-        this.toast('Autosave failed: the browser will not store this game. Export your save from the menu to keep it.', true);
-      } else if (ok) this.saveWarned = false;
-    }
+    if (this.game) this.scheduleSave();
     this.emit();
+  }
+  private saveTimer: ReturnType<typeof setTimeout> | undefined;
+  private scheduleSave() {
+    if (this.saveTimer !== undefined) return;
+    if (typeof setTimeout === 'undefined') { this.saveNow(); return; }
+    this.saveTimer = setTimeout(() => { this.saveTimer = undefined; this.saveNow(); }, 300);
+  }
+  /** Writes the autosave now (a pending one is folded in). */
+  saveNow() {
+    if (this.saveTimer !== undefined) { clearTimeout(this.saveTimer); this.saveTimer = undefined; }
+    if (!this.game) return;
+    const ok = saveToStorage(this.game);
+    if (!ok && !this.saveWarned) {
+      this.saveWarned = true;
+      this.toast('Autosave failed: the browser will not store this game. Export your save from the menu to keep it.', true);
+    } else if (ok) this.saveWarned = false;
   }
   setGame(g: GameState | undefined) {
     this.game = g;
@@ -161,6 +172,11 @@ class Store {
 }
 
 export const store = new Store();
+// A deferred autosave must not be lost when the tab is closed, hidden or reloaded.
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => store.saveNow());
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') store.saveNow(); });
+}
 
 export function useStore(): Store {
   const [, set] = useState(0);

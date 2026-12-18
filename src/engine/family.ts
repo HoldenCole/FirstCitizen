@@ -41,6 +41,13 @@ export function playerHouseStanding(s: GameState): number {
 }
 
 /** Eligible brides/grooms for a member of the player's house. */
+/** Roman law forbade marriage with a parent, a child, a brother or a sister (half-blood too): a son adopted into
+ *  another house, or a foundling taken back, is still kin by blood (expositio.ts, adoptioRogata.ts). */
+export function bloodKin(a: Person, b: Person): boolean {
+  return (!!a.fatherId && a.fatherId === b.fatherId) || (!!a.motherId && a.motherId === b.motherId)
+    || a.fatherId === b.id || a.motherId === b.id || b.fatherId === a.id || b.motherId === a.id;
+}
+
 export function marriageCandidates(s: GameState, forId: string): Match[] {
   const who = s.people[forId];
   const wantGender = who.gender === 'm' ? 'f' : 'm';
@@ -48,7 +55,7 @@ export function marriageCandidates(s: GameState, forId: string): Match[] {
   const standing = playerHouseStanding(s);
   const out: Match[] = [];
   for (const p of Object.values(s.people)) {
-    if (!p.alive || p.gender !== wantGender || p.spouseId || p.betrothedTo || p.exiled || p.vestal !== undefined) continue;
+    if (!p.alive || p.gender !== wantGender || p.spouseId || p.betrothedTo || p.exiled || p.vestal !== undefined || bloodKin(p, who)) continue;
     const fam = s.families[p.familyId];
     if (fam.isPlayer) continue;
     const a = age(s, p);
@@ -371,8 +378,8 @@ export function playerDies(s: GameState, cause: string): void {
   s.player.generation++;
   s.player.heirId = undefined;
   // threads that belonged to the dead man end with him (a son at Athens, a gang war, a young heir, pledges); his heir earns his own mask
-  for (const k of ['athensSon', 'athensSeen', 'gangLead', 'gangPatron', 'heirOf', 'heirStance', 'promises', 'promiseAsked', 'epitaph', 'portrait', 'tutelaOf', 'laudBy', 'boyRival', 'foster', 'fosterName', 'suretyFor', 'avusTaught', 'famaDone', 'burialChoice', 'burialEnemy', 'burialProv', 'burialPrinceps', 'urbsMem', 'suffPid', 'suffOffice', 'maiestasWalkoutBy', 'maiestasWalkoutOn', 'maiestasWalkoutOf', 'maiestasCited', 'reditusDock', 'reditusExiles', 'reditusSale', 'reditusEstate', 'reditusFoe', 'witnessBought', 'witnessBoughtBy', 'defixioVictim', 'defixioBy', 'youthLoveName', 'youthLoveWay', 'suretyOwed', 'suretyWay', 'youthBy', 'follisGrade', 'pvTerm', 'pvDue', 'pvDone', 'pvOwed', 'scaenaStar', 'scaenaOf']) delete s.sflags[k];
-  for (const k of ['athensLetters', 'athensNext', 'gangBeat', 'gangAt', 'gangFoe', 'gang', 'heirYear', 'maskTitulus', 'maskFuneral', 'promiseAsks', 'promisesBroken', 'spoliaSeen', 'lastCaseSeen', 'papiriusSeen', 'lemuriaSeen', 'epitaphSeen', 'devotioSeen', 'devotusVivit', 'childEulogy', 'tablesSeen', 'testamentSeen', 'eclipseSeen', 'caecusSeen', 'portraitSeen', 'maidenDone', 'tutorNamed', 'tutelaSkim', 'tutelaEstate', 'tutelaSince', 'libraryAsked', 'libraryGiven', 'dynastRefused', 'muneraFree', 'annSnap', 'suretyAt', 'burialDue', 'lastDays', 'filibusterAt', 'obstructAt', 'gout', 'goutUntil', 'fosterMet', 'fosterFreed', 'fosterLent', 'curiaMissed', 'curiaAt', 'curiaTally', 'youthLove', 'youthSurety', 'sejFriend', 'suffYear', 'suffOdds', 'suffHow', 'maiestasWalkoutYear', 'maiestasEcho', 'reditusSaleBy', 'reditusFoeAt', 'witnessBackAt', 'witnessPaid', 'defixioTrialAt', 'youthLoveAfterAt', 'suretyBackAt', 'follisCensusAt', 'pvSq', 'pvExt', 'pvDueAt', 'pvAt', 'churchRank', 'confessor', 'traditor', 'persecutor', 'churchMerit', 'libellaticus', 'lapsed', 'lapsedAsked', 'traditorAsked', 'catechumen', 'instruction', 'instructAt', 'churchAt', 'heardGospel', 'metChristian', 'persecActs', 'persecSon', 'persecBook', 'persecCourt', 'persecAt', 'persecForgiven', 'scaenaSince']) delete s.flags[k]; // the heir's first annal starts from his own year
+  for (const k of ['athensSon', 'athensSeen', 'gangLead', 'gangPatron', 'heirOf', 'heirStance', 'promises', 'promiseAsked', 'epitaph', 'portrait', 'tutelaOf', 'laudBy', 'boyRival', 'foster', 'fosterName', 'suretyFor', 'avusTaught', 'famaDone', 'burialChoice', 'burialEnemy', 'burialProv', 'burialPrinceps', 'urbsMem', 'suffPid', 'suffOffice', 'maiestasWalkoutBy', 'maiestasWalkoutOn', 'maiestasWalkoutOf', 'maiestasCited', 'reditusDock', 'reditusExiles', 'reditusSale', 'reditusEstate', 'reditusFoe', 'witnessBought', 'witnessBoughtBy', 'defixioVictim', 'defixioBy', 'youthLoveName', 'youthLoveWay', 'suretyOwed', 'suretyWay', 'youthBy', 'follisGrade', 'pvTerm', 'pvDue', 'pvDone', 'pvOwed', 'scaenaStar', 'scaenaOf', 'caristiaKid']) delete s.sflags[k];
+  for (const k of ['athensLetters', 'athensNext', 'gangBeat', 'gangAt', 'gangFoe', 'gang', 'heirYear', 'maskTitulus', 'maskFuneral', 'promiseAsks', 'promisesBroken', 'spoliaSeen', 'lastCaseSeen', 'papiriusSeen', 'lemuriaSeen', 'epitaphSeen', 'devotioSeen', 'devotusVivit', 'childEulogy', 'tablesSeen', 'testamentSeen', 'eclipseSeen', 'caecusSeen', 'portraitSeen', 'maidenDone', 'tutorNamed', 'tutelaSkim', 'tutelaEstate', 'tutelaSince', 'libraryAsked', 'libraryGiven', 'dynastRefused', 'muneraFree', 'annSnap', 'suretyAt', 'burialDue', 'lastDays', 'filibusterAt', 'obstructAt', 'gout', 'goutUntil', 'fosterMet', 'fosterFreed', 'fosterLent', 'curiaMissed', 'curiaAt', 'curiaTally', 'youthLove', 'youthSurety', 'sejFriend', 'suffYear', 'suffOdds', 'suffHow', 'maiestasWalkoutYear', 'maiestasEcho', 'reditusSaleBy', 'reditusFoeAt', 'witnessBackAt', 'witnessPaid', 'defixioTrialAt', 'youthLoveAfterAt', 'suretyBackAt', 'follisCensusAt', 'pvSq', 'pvExt', 'pvDueAt', 'pvAt', 'churchRank', 'confessor', 'traditor', 'persecutor', 'churchMerit', 'libellaticus', 'lapsed', 'lapsedAsked', 'traditorAsked', 'catechumen', 'instruction', 'instructAt', 'churchAt', 'heardGospel', 'metChristian', 'persecActs', 'persecSon', 'persecBook', 'persecCourt', 'persecAt', 'persecForgiven', 'scaenaSince', 'caristiaEnd', 'caristiaOp']) delete s.flags[k]; // the heir's first annal starts from his own year
   s.player.candidacy = undefined;
   s.player.command = undefined;
   s.player.trial = undefined;

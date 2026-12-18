@@ -6,6 +6,7 @@ import { EVENTS, type EventDef } from './events';
 import { ARCS, inTheCity, living, takeSide, withdraw } from './arcs';
 import { age, player } from './util';
 import { playerDies } from './family';
+import { heirNote } from './heirNote';
 import { rand } from './rng';
 import * as fx from './effects';
 
@@ -104,12 +105,12 @@ const EV: Record<string, EventDef> = {
     valid: (s) => player(s).alive,
     text: () => 'A hot plain by the river Aufidus, the dust blowing into Roman faces. Hannibal\'s centre bowed back before the legions, and the legions pressed into it, deeper and deeper. Then the Africans on both his wings turned inward, and the Numidian horse came in behind.\n\nThere is no front any more. Men are packed too tight to lift their swords. The consul Paullus sits his horse in the middle of it, bleeding from a sling-stone.',
     options: [
-      { label: 'Cut your way out with the young tribunes.', hint: () => `${pct(ESCAPE_DEATH)} you die; otherwise health −15 and dignitas +6`, effect: (s) => {
+      { label: 'Cut your way out with the young tribunes.', hint: (s) => `${pct(ESCAPE_DEATH)} you die${heirNote(s)}; otherwise health −15 and dignitas +6`, effect: (s) => {
         delete s.flags.cannaeArmy;
         if (rand(s) < ESCAPE_DEATH) { playerDies(s, 'killed at Cannae, in the ring of Hannibal\'s army'); return ''; }
         return fx.join('A few hundred of you break through and ride all night to Canusium. There, a young Scipio draws his sword on the nobles talking of fleeing Italy, and makes them swear to stay', fx.health(s, -15), fx.dignitas(s, 6), takeSide(s, ARC, 0, 'Cut his way out of the ring at Cannae'));
       } },
-      { label: 'Stand with the consul.', hint: () => `${pct(STAND_DEATH)} you die beside him; if you live, health −25 and a decoration`, effect: (s) => {
+      { label: 'Stand with the consul.', hint: (s) => `${pct(STAND_DEATH)} you die beside him${heirNote(s)}; if you live, health −25 and a decoration`, effect: (s) => {
         delete s.flags.cannaeArmy;
         if (rand(s) < STAND_DEATH) { playerDies(s, 'killed at Cannae, beside the consul Paullus'); return ''; }
         return fx.join('Paullus will not take your horse. "Tell the Senate to fortify the city," he says, and turns back to the enemy. You are carried off the field among the dead and wake at Canusium', fx.health(s, -25), fx.decorate(s, 'phalerae', 'at Cannae'), takeSide(s, ARC, 0, 'Stood beside the consul Paullus at Cannae'));

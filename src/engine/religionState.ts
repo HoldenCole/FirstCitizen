@@ -1,7 +1,10 @@
 // Religion state and pure helpers (no event imports, so military, elections and turn can use them).
 import { PATRONS, christianStatus, patronBattle } from './faithState';
-import type { GameState, Religion } from './types';
+import type { GameState, Person, Religion, War } from './types';
 import { absMonth } from './courts';
+import { chance, pick } from './rng';
+import { age, log } from './util';
+import { PROVINCES } from '../data/world';
 
 export const COLLEGES = {
   pontifex: { name: 'College of Pontiffs', member: 'Pontifex', power: 'Rule on sacred law: wills, adoptions, consecrations. Once a year, oblige a great house.' },
@@ -40,6 +43,130 @@ export function festivalOf(year: number, month: number): string | undefined {
   return FESTIVALS[month];
 }
 
+// ——— The yearly rites ———
+// The festivals come round every year, and a scene that comes every year reads the same every year. After a man has
+// seen a rite once as a scene, it comes back as one only every few years, or sooner when something is at stake for him
+// (an office that runs it, a death before the days of the dead, a new emperor's first vows); the other years it is one
+// line in the month's log. Each scene opens one of several ways that turn on the age, his station, his household and
+// the year's news. The way is chosen when the scene is queued (text never rolls dice), and never the way it opened
+// the last time.
+
+type Ctx = Record<string, string | number>;
+/** One way a rite's scene can open. `ok`: when it fits (absent: always); `stake`: it tells why the scene came, and is
+ *  chosen first when it fits; `ctx`: what it names (a person, a place), kept when the scene is queued so the text
+ *  reads the same however long the scene waits. */
+export interface Opening { ok?: (s: GameState) => boolean; stake?: boolean; ctx?: (s: GameState) => Ctx; text: (s: GameState, c: Ctx) => string }
+
+/** the year as a running count: 1 BC is followed by AD 1, with no year 0 between */
+const runYear = (y: number) => (y < 0 ? y + 1 : y);
+/** Once the gap has passed, the odds that the rite is a scene again that year; RITE_SURE years later it is certain. */
+export const RITE_LATE = 0.5;
+export const RITE_SURE = 1;
+/** Years since this man last saw the rite as a scene: Infinity if he never has (a new head of the house never has). */
+export function riteYears(s: GameState, key: string): number {
+  if (s.sflags[`riteWho_${key}`] !== s.playerId) return Infinity;
+  return runYear(s.year) - (s.flags[`rite_${key}`] ?? -1e6);
+}
+/** Is this year's rite a scene? The first a man sees, or something at stake for him, or `gap` years since the last
+ *  (even odds that year, certain the next). Otherwise it is a line in the log. Rolls dice: call it from a hook. */
+export function riteDue(s: GameState, key: string, gap: number, stake = false): boolean {
+  const y = riteYears(s, key);
+  return y === Infinity || stake || y >= gap + RITE_SURE || (y >= gap && chance(s, RITE_LATE));
+}
+/** Queue a rite's scene, opening one of the ways that fit now: never the way it opened the last time, and not the
+ *  time before either while another way fits (a way that tells what is at stake goes first). Returns the opening's
+ *  index, which the scene keeps in its ctx as `v`. */
+export function queueRite(s: GameState, key: string, eventId: string, openings: readonly Opening[], ctx: Ctx = {}): number {
+  const last = s.flags[`riteV_${key}`], before = s.flags[`riteW_${key}`];
+  const fits = openings.map((o, i) => ({ o, i })).filter(({ o, i }) => i !== last && (!o.ok || o.ok(s)));
+  const fresh = fits.filter((f) => f.i !== before);
+  const ways = fresh.length ? fresh : fits;
+  const pool = ways.some((f) => f.o.stake) ? ways.filter((f) => f.o.stake) : fits.some((f) => f.o.stake) ? fits.filter((f) => f.o.stake) : ways;
+  const v = pool.length ? pick(s, pool).i : Math.max(0, openings.findIndex((o, i) => i !== last && !o.ok));
+  if (last !== undefined) s.flags[`riteW_${key}`] = last;
+  s.flags[`riteV_${key}`] = v;
+  s.flags[`rite_${key}`] = runYear(s.year);
+  s.sflags[`riteWho_${key}`] = s.playerId;
+  s.pending.push({ eventId, ctx: { ...ctx, ...(openings[v]?.ctx?.(s) ?? {}), v } });
+  return v;
+}
+/** One of a rite's log lines, not the one used the last time (null: a line that does not fit this year). */
+export function riteLine(s: GameState, key: string, lines: readonly (string | null)[]): string {
+  const last = s.flags[`riteL_${key}`];
+  const open = lines.flatMap((t, i) => (t === null ? [] : [i]));
+  const pool = open.length > 1 ? open.filter((i) => i !== last) : open;
+  const i = pool.length ? pick(s, pool) : 0;
+  s.flags[`riteL_${key}`] = i;
+  return lines[i] ?? '';
+}
+/** The opening chosen when the scene was queued (the first, for a scene queued without one). */
+export const riteOpening = (s: GameState, openings: readonly Opening[], c: Ctx): string => (openings[Number(c.v)] ?? openings[0]).text(s, c);
+/** A rite told in one line of the log, dated to the month it falls in. The festivals in religion.ts are decided as the
+ *  month before them closes (`ahead` 1): their line waits for its own month, so the log stays in order, and
+ *  flushRites writes it then. */
+export function riteLog(s: GameState, key: string, text: string, ahead = 0): void {
+  if (ahead > 0) {
+    s.sflags[`riteLater_${key}`] = text;
+    s.flags[`riteLaterAt_${key}`] = absMonth(s) + ahead;
+    return;
+  }
+  log(s, text, 'info');
+}
+/** Write the rite lines whose month has come (each month, from religionMonthly). */
+export function flushRites(s: GameState): void {
+  for (const k of Object.keys(s.sflags)) {
+    if (!k.startsWith('riteLater_')) continue;
+    const key = k.slice('riteLater_'.length);
+    if ((s.flags[`riteLaterAt_${key}`] ?? 0) > absMonth(s)) continue;
+    const text = s.sflags[k];
+    delete s.sflags[k];
+    delete s.flags[`riteLaterAt_${key}`];
+    log(s, text, 'info');
+  }
+}
+
+/** The Church favoured or established (the edict of Milan on): bishops preach against the old feasts. Not before
+ *  AD 100 even in a history where an early ruler favours the Christians: there are too few of them to have bishops. */
+export const churchAge = (s: GameState): boolean => s.year >= 100 && christianStatus(s) >= 3;
+/** The player is standing for office this year. */
+export const standing = (s: GameState): boolean => s.player.candidacy?.year === s.year;
+/** The gravest war Rome is fighting (severity 2 or more), and where. */
+export function gravestWar(s: GameState): { war: War; where: string } | undefined {
+  const w = s.world.wars.filter((x) => x.severity >= 2).sort((a, b) => b.severity - a.severity)[0];
+  return w ? { war: w, where: PROVINCES[w.province]?.name ?? 'the provinces' } : undefined;
+}
+/** The player's youngest living child aged lo to hi. */
+export function childAged(s: GameState, lo: number, hi: number): Person | undefined {
+  const pc = s.people[s.playerId];
+  return pc.childrenIds.map((id) => s.people[id]).filter((c): c is Person => !!c?.alive && age(s, c) >= lo && age(s, c) <= hi)
+    .sort((a, b) => age(s, a) - age(s, b))[0];
+}
+/** How a child is called at home: a son by his first name, a daughter by her family's. */
+export const homeName = (p: Person): string => (p.gender === 'f' ? p.nomen : p.praenomen);
+/** How the dead (or living) stood to the player: "your father", "your wife"... */
+export function kinWord(s: GameState, p: Person): string {
+  const pc = s.people[s.playerId];
+  const f = p.gender === 'f';
+  if (p.spouseId === pc.id || pc.spouseId === p.id) return f ? 'your wife' : 'your husband';
+  if (pc.childrenIds.includes(p.id)) return f ? 'your daughter' : 'your son';
+  if (p.id === pc.fatherId) return 'your father';
+  if (p.id === pc.motherId) return 'your mother';
+  if ((p.fatherId && p.fatherId === pc.fatherId) || (p.motherId && p.motherId === pc.motherId)) return f ? 'your sister' : 'your brother';
+  if ([pc.fatherId, pc.motherId].some((id) => id && (s.people[id]?.fatherId === p.id || s.people[id]?.motherId === p.id))) return f ? 'your grandmother' : 'your grandfather';
+  if (pc.childrenIds.some((id) => s.people[id]?.childrenIds.includes(p.id))) return f ? 'your granddaughter' : 'your grandson';
+  return f ? 'a kinswoman of your house' : 'a kinsman of your house';
+}
+const nearness = (w: string) => (/wife|husband|son|daughter|father|mother/.test(w) && !/grand/.test(w) ? 0 : /brother|sister|grand/.test(w) ? 1 : 2);
+/** Someone of the house (or your wife) who died this year or last, the nearest kin first. An infant under a year is not
+ *  mourned, as Romans did not mourn one. `except`: a death already mourned at a Parentalia. */
+export function newlyDead(s: GameState, except?: string): Person | undefined {
+  const pc = s.people[s.playerId];
+  const kin = (p: Person) => p.familyId === s.playerFamilyId || p.spouseId === pc.id || p.id === pc.fatherId || p.id === pc.motherId || pc.childrenIds.includes(p.id);
+  return Object.values(s.people)
+    .filter((p) => !p.alive && p.id !== pc.id && p.id !== except && p.deathYear !== undefined && p.deathYear >= s.year - 1 && p.deathYear - p.birthYear >= 1 && kin(p))
+    .sort((a, b) => nearness(kinWord(s, a)) - nearness(kinWord(s, b)) || (b.deathYear ?? 0) - (a.deathYear ?? 0))[0];
+}
+
 /** share of the Empire that is Christian (%) for a given year */
 export function christianShare(year: number): number {
   if (year < 33) return 0;
@@ -66,7 +193,11 @@ export function battleReligion(s: GameState): { total: number; parts: [string, n
   const r = rel(s);
   const parts: [string, number][] = [];
   const now = absMonth(s);
-  if (r.auspices && now - r.auspices.at <= 2) parts.push([r.auspices.good ? 'Favourable auspices' : 'You fought against the auspices', r.auspices.good ? 0.06 : -0.05]);
+  if (r.auspices && now - r.auspices.at <= 2) {
+    // a Christian general has the sign of Christ painted on the shields instead of asking the old gods
+    const label = isChristian(s) ? (r.auspices.good ? 'The sign of Christ on the shields' : 'The sign forced on unwilling men') : r.auspices.good ? 'Favourable auspices' : 'You fought against the auspices';
+    parts.push([label, r.auspices.good ? 0.06 : -0.05]);
+  }
   if (r.vow && !r.vow.won) parts.push([`Your vow of a temple to ${r.vow.god}`, 0.04]);
   const pb = patronBattle(s);
   if (pb && r.patron) parts.push([`Your patron, ${PATRONS[r.patron].name}`, pb]);
@@ -109,8 +240,11 @@ export function religionWarEnded(s: GameState, won: boolean): string {
 /** Called after a lost battle. */
 export function religionBattleLost(s: GameState): string {
   if (s.flags.drownedChickens !== undefined && absMonth(s) - s.flags.drownedChickens <= 6) {
+    const liver = !!s.flags.drownedLiver;
     delete s.flags.drownedChickens;
-    return (s.people[s.playerId].dignitas -= 25, 'All Rome says it: he drowned the sacred chickens. Dignitas −25');
+    delete s.flags.drownedLiver;
+    s.people[s.playerId].dignitas -= 25;
+    return liver ? 'The haruspex talks, and all Rome says it: he lied to the army about the liver. Dignitas −25' : 'All Rome says it: he drowned the sacred chickens. Dignitas −25';
   }
   return '';
 }
