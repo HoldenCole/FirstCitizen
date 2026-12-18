@@ -9,7 +9,7 @@ import { addOpinion, age, log, player, shortName, stat } from './util';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
-const GREAT_EVENTS = ['boni_combine', 'senate_recall', 'pact_offer', 'pact_strain', 'pact_broken'];
+const GREAT_EVENTS = ['veterans_land', 'boni_combine', 'senate_recall', 'pact_offer', 'pact_strain', 'pact_broken'];
 
 /** Your fame: dignitas, and every triumph counts for 80 more. */
 export const fame = (s: GameState): number => player(s).dignitas + s.player.triumphs * 80;
@@ -34,6 +34,14 @@ export function greatnessMonthly(s: GameState): void {
   if (s.gameOver || !republican(s) || player(s).exiled) return;
   if (s.pending.some((e) => GREAT_EVENTS.includes(e.eventId))) return;
   const push = (id: string, ctx: Record<string, string | number> = {}): void => { s.pending.push({ eventId: id, ctx }); };
+  // a general's veterans: when a command ends, the men who followed him expect land
+  const cmd = s.player.command;
+  if (cmd && !cmd.imperial) s.flags.vetLegions = Math.max(s.flags.vetLegions ?? 0, cmd.legions);
+  else if (!cmd && (s.flags.vetLegions ?? 0) > 0) {
+    const n = s.flags.vetLegions!; delete s.flags.vetLegions;
+    if (isGreat(s)) return push('veterans_land', { n });
+  }
+  if ((s.flags.veteransAngry ?? 0) > 0) s.flags.veteransAngry = Math.max(0, s.flags.veteransAngry! - 1);
   // a pact whose partner has died is over
   if (s.sflags.pact && pactPartners(s).length < 2) {
     const dead = (s.sflags.pact ?? '').split(',').find((id) => !s.people[id]?.alive);
@@ -66,7 +74,40 @@ const vetoOdds = (s: GameState) => Math.min(0.9, 0.4 + stat(player(s), 'intrigue
 /** The odds your army would win if you marched on Rome now. */
 export const marchOdds = (s: GameState) => Math.max(0.05, Math.min(0.9, 0.5 + (playerArmyStrength(s) - loyalistStrength(s)) / 80));
 
+/** The odds the Senate passes your land bill: the Optimates must not hate you, and the boni must not be combined. */
+export const landBillOdds = (s: GameState) => Math.max(0.05, Math.min(0.85, 0.35 + s.player.standing.optimates / 150 - ((s.flags.boniUntil ?? -999) >= s.year ? 0.2 : 0)));
+const landCost = (k: number) => Math.max(20_000, k * 12_000);
+const n = (c: Record<string, unknown>) => Number(c.n ?? 1);
 const EV: Record<string, EventDef> = {
+  veterans_land: {
+    id: 'veterans_land', image: '🌾', title: () => 'Your Veterans Want Land',
+    text: (_s, c) => `The legions are disbanded, and the men of your ${n(c)} legion${n(c) === 1 ? '' : 's'} have come to Rome: grey men in old cloaks who followed you for years and were promised farms. They camp on the Campus and wait to see what their general will do for them. The Senate has never liked giving land to a great man's soldiers: soldiers with farms vote, and remember who gave them.`,
+    options: [
+      { label: 'Put a land bill before the Senate.', hint: (s) => `${pct(landBillOdds(s))} it passes, better with the Optimates: popularity +4 and colonies of your veterans; if it fails, dignitas −5 and the veterans grow angry`,
+        effect: (s, c) => {
+          if (chance(s, landBillOdds(s))) { s.flags.colonies = (s.flags.colonies ?? 0) + n(c); return fx.join('The Senate grumbles, and passes it. Your veterans march out to their farms singing your name', fx.popularity(s, 4)); }
+          s.flags.veteransAngry = 24;
+          return fx.join('Cato talks until sunset and the bill dies. The veterans on the Campus curse the Senate, and wonder about you', fx.dignitas(s, -5));
+        } },
+      { label: 'Have a tribune carry it to the people, over the Senate’s head.', hint: (s) => `Costs 30,000 denarii. ${pct(vetoOdds(s))} it passes: colonies, popularity +5; either way Optimates −12 and the boni combine against you for 3 years`,
+        blocked: (s) => (s.player.money < 30_000 ? 'You need 30,000 denarii.' : null),
+        effect: (s, c) => {
+          s.flags.boniUntil = s.year + 3;
+          const out = fx.join(fx.money(s, -30_000), fx.standing(s, 'optimates', -12));
+          if (chance(s, vetoOdds(s))) { s.flags.colonies = (s.flags.colonies ?? 0) + n(c); return fx.join('Your tribune carries the law in the Assembly, with your veterans voting in their old cohorts', out, fx.popularity(s, 5)); }
+          s.flags.veteransAngry = 24;
+          return fx.join('Another tribune vetoes it, and the vote ends in stones', out);
+        } },
+      { label: 'Buy them farms from your own purse.', labelFn: (_s, c) => `Buy them farms from your own purse (${landCost(n(c)).toLocaleString()} denarii).`, hint: (_s, c) => `Certain: colonies of your veterans. −${landCost(n(c)).toLocaleString()} denarii; popularity +2`,
+        blocked: (s, c) => (s.player.money < landCost(n(c)) ? 'You cannot afford so much land.' : null),
+        effect: (s, c) => { s.flags.colonies = (s.flags.colonies ?? 0) + n(c); return fx.join('You buy up estates in Campania and give them away. No law, no Senate: only you', fx.money(s, -landCost(n(c))), fx.popularity(s, 2)); } },
+      { label: 'Ask your partners in the pact to carry it.', hint: () => 'Certain: colonies and popularity +3. Pact strain +20',
+        hidden: (s) => pactPartners(s).length < 2,
+        effect: (s, c) => { s.flags.colonies = (s.flags.colonies ?? 0) + n(c); s.flags.pactStrain = (s.flags.pactStrain ?? 0) + 20; return fx.join(`${shortName(pactPartners(s)[0])} passes your bill in his consulship, with soldiers in the Forum. He will want the favour back`, fx.popularity(s, 3)); } },
+      { label: 'Tell them to wait.', hint: () => 'Popularity −4; the veterans stay angry for two years (they will not stand by you if you march)',
+        effect: (s) => { s.flags.veteransAngry = 24; return fx.join('The veterans go home to nothing. They tell their villages what their general did for them', fx.popularity(s, -4)); } },
+    ],
+  },
   boni_combine: {
     id: 'boni_combine', image: '🏛', title: () => 'The Boni Combine',
     text: (s) => `Your name is in every mouth: ${fame(s)} fame, ${s.player.triumphs} triumph${s.player.triumphs === 1 ? '' : 's'}. The old men of the Senate, who agree on nothing, have found something to agree on: you. At a dinner on the Palatine they swear to block your laws, your candidates and your commands.`,

@@ -56,7 +56,8 @@ export function beginCivilWar(s: GameState, rebelId: string, _against: 'senate')
 /** The strength of your army if you march on Rome. */
 export function playerArmyStrength(s: GameState): number {
   const cmd = s.player.command;
-  return 20 + stat(player(s), 'martial') * 2 + (cmd ? cmd.legions * 5 + cmd.loyalty / 5 : 0) + s.player.popularity / 5;
+  // veterans settled in colonies come back to the standards; veterans left landless curse your name
+  return 20 + stat(player(s), 'martial') * 2 + (cmd ? cmd.legions * 5 + cmd.loyalty / 5 : 0) + s.player.popularity / 5 + Math.min(15, (s.flags.colonies ?? 0) * 3) - ((s.flags.veteransAngry ?? 0) > 0 ? 6 : 0);
 }
 
 /** Your chance to win a pitched battle against the Republic's armies with a given tactic (bonus, spread from TACTICS). */

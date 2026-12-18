@@ -62,3 +62,21 @@ it('a civil war is now a campaign of many battles, not three', () => {
   expect(civilWarOdds(0.6)).toBeGreaterThan(0.6);
   expect(civilWarOdds(0.4)).toBeLessThan(0.4);
 });
+
+it('a great man whose command ends must find land for his veterans', async () => {
+  const { greatnessMonthly } = await import('../src/engine/greatness');
+  const { playerArmyStrength } = await import('../src/engine/era');
+  const { createNewGame } = await import('../src/engine/newgame');
+  const { resolveEvent } = await import('../src/engine/events');
+  const s = createNewGame({ praenomen: 'Gnaeus', nomen: 'Pompeius', background: 'nobilis', seed: 8, scenario: 'social' });
+  s.pending = []; s.player.triumphs = 2; s.player.money = 500_000;
+  s.flags.vetLegions = 4; delete s.player.command;
+  greatnessMonthly(s);
+  expect(s.pending.map((e) => e.eventId)).toContain('veterans_land');
+  const before = playerArmyStrength(s);
+  s.pending = [s.pending.find((e) => e.eventId === 'veterans_land')!];
+  resolveEvent(s, 2); // buy the farms
+  expect(s.flags.colonies).toBe(4);
+  expect(s.player.money).toBe(500_000 - 48_000);
+  expect(playerArmyStrength(s)).toBeCloseTo(before + 12 + 0.4); // colonies +12, popularity +2
+});
