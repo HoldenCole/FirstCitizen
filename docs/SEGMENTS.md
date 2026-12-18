@@ -265,3 +265,27 @@ Next rounds proposed (systems that recur):
 - **R246, Ius liberorum (Elections):** from 18 BC, three or more children add votes. From AD 9, being childless costs votes.
 - **R247, Laudatores owed back (Courts):** a man who once spoke for you asks you to speak at his own trial.
 - **R248, Scenes that come back (Rivals):** the men you shamed as iudex, haruspex target, water thief or flood scapegoat can return as grudges in court.
+
+## Rounds 249–252
+- **R249, Operae (Family, Money):** every few years at the new year your freedmen's sworn days: put them to your affairs, lend them to a sworn friend (he owes you), or remit them.
+- **R250, The lex Papia's caduca (Money, Family):** from AD 9 a childless man of 25–59 keeps half a legacy, an unmarried one nothing. Applies to legacy-hunting and friends' wills, and the hints say so.
+- **R251, Your tribe (Elections):** your tribe (the old gentes keep their eponymous tribes) asks for dowries, loans, help in court, dinners. Goodwill 0–10 brings or costs votes in every election until AD 14. A tribal dinner is bribery under the lex Tullia.
+- **R252, The library (Endgame, Childhood):** booksellers call every few years. Learning rises at 500, 1,500 and 3,000 rolls. The library passes to the heir, or in old age goes to the people.
+
+## Consultant review 20 (Round 252)
+Childhood 7.4, Month loop 7.5, Elections 7.6, Senate 7.5, Courts 7.6, Family 7.7, Rivals 7.5, War 7.6, Money 7.6, Religion 7.6, History 8.0, Endgame 7.4, Presentation 7.5, Great man 7.4. The new systems recur but rarely talk to each other.
+
+Defects found and fixed:
+- **Operae:** lending the days made you the debtor; now he owes you (beneficium). It fires at the new year as the text says.
+- **Age gates:** tribesmen, freedmen's days and the ungrateful freedman no longer reach a child head of house; non-citizens have no tribe.
+- **Hints:** the tribe's help lists the client it brings; the "smaller sum" is gone when the ask is your presence; hospitium hints list clients and the bond change; tutela's estate text matches the clamped figure; the audit no longer promises an enemy.
+- **Laudatores:** a convicted praiser really goes into exile; arc figures and the reigning princeps are never picked.
+- **History:** an interdicted exile cannot shelter in Italy, so an Italian host sends money; tutela ends at 14; the old gentes sit in their own tribes (Tullii in the Cornelia); before Augustus a patron turns an ungrateful freedman out himself rather than going to the consul.
+
+Next rounds proposed:
+1. A salutatio screen that pools asks from tribe, freedmen, guest-friend, ward and clients.
+2. A testament edited over life, seeding the heir's bonds and grudges.
+3. A favour ledger with the age's great man (Pompey, Caesar, Augustus).
+4. Rival houses using the same systems (tribe, wards, guest-friends).
+5. Goodwill in several tribes, and ambitus prosecution after a loss.
+6. Senate speaking order, with bonds deciding votes.
