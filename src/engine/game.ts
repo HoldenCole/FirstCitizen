@@ -38,6 +38,7 @@ import './wifeArc';
 import './vows';
 import './aemulus';
 import './hostage';
+import './captatio';
 import './civilwar';
 import './histwars';
 import './soldier';
