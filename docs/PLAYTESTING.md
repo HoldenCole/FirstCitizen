@@ -2002,3 +2002,13 @@ The Senate had speeches, lobbying, bargains, the veto and the filibuster, but ev
   - Or linger by the pillars: stress −2.
 - **How often:** 12% chance with each new motion, at most once every 8 months, and only on motions you did not propose.
 - **Wiring:** the hook runs right after the month's motion is scheduled, so it sees the new debate.
+
+## Round 85: she intercedes (Family)
+Your wife's opinion of you is now a story (src/engine/wifeArc.ts).
+- **Years abroad:** while you are away from Rome, her opinion has a 15% chance each month of falling by 1 ("You are always away"), down to −40.
+- **She pleads for you** (opinion 50 or more, you are the defendant, once per trial): let her go (+6% to your acquittal, her opinion +5) or forbid it (dignitas +2, her opinion −8).
+- **Tuas res tibi habeto** (opinion −30 or less, 5% a month, at most once every 24 months), when she divorces you:
+  - Pay back the dowry (6% of your money, at least 5,000).
+  - Plead with her: a gift of 5% of your money, with oratory odds that she stays (her opinion +30); if not, she goes with the dowry anyway.
+  - Fight her father over the dowry: on a stewardship check you keep it and her house drops −15; if it fails you pay it and lose dignitas −4.
+- The divorce choice you make yourself (Family page) still returns no money. Only her divorce costs the dowry.

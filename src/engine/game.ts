@@ -34,6 +34,7 @@ import './memoirs';
 import './invective';
 import './juror';
 import './senateVoice';
+import './wifeArc';
 import './civilwar';
 import './histwars';
 import './soldier';
