@@ -19,7 +19,7 @@ How the cycle works:
 | 7 | Rivals, houses and people | 5.3 | 6.1 | R70: an enemy’s funeral and the heir who inherits the feud; R52: temperaments, terms offered mid-plan, grievances spoken back, peace by marriage; R56: the dinner party as a scene |
 | 8 | War, command and provinces | 4.8 | 6.0 | R46: battles in three scenes, seeking a war, campaigns of seasons |
 | 9 | Money | 4.2 | 6.0 | R47: household style, loans, ventures, estates, market; R63: creditors as people, liens, surety at the gate |
-| 10 | Religion and festivals | 5.0 | 6.0 | R53: false omens remembered and tried as sacrilege; blaming rivals for prodigies; R62: the race for Pontifex Maximus, the calendar as a weapon, the reform |
+| 10 | Religion and festivals | 5.0 | 6.4 | R73: a child’s fever (physician, Tiber Island, a vow, a curse tablet blamed on a rival); R53: false omens remembered and tried as sacrilege; blaming rivals for prodigies; R62: the race for Pontifex Maximus, the calendar as a weapon, the reform |
 | 11 | History and story arcs | 7.7 | 7.7 | |
 | 12 | Endgame (Princeps, late life) | 4.2 | 6.1 | R64: the consilium, two courtiers argue a named matter of state and the loser remembers; R48: a Princeps is spared private troubles; R50: the court as people, deification or damnatio; R57: pupils and arbitration for the old consular |
 | 13 | Presentation | 7.0 | 7.0 | R61: portraits of the people in each event |

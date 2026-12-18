@@ -1877,3 +1877,13 @@ The Estates panel lists what you owe, to whom, and when it falls due.
   - **A rumour** (dignitas 60 or more; the Bona Dea scandal): stand by her (her opinion +20, her house +10, but 35% dignitas −5); divorce her, since your wife must be above suspicion (dignitas +3, her house −35); or prosecute the young man (oratory check: +4, or −6).
   - **Her counsel:** what she heard from the other wives. Acting on it succeeds 35% plus 5% per point of her intrigue (a rival's plan −30, or influence +4); if she is wrong, influence −3. Dismissing her costs opinion −8.
   - **Her family against yours:** her brother claims part of the dowry. Pay (her opinion +15, her house +10); mediate (stewardship check, half the sum); or refuse (her opinion −20, her house −15).
+
+## Round 73: the vow on Tiber Island
+- A random event (weight 0.5, cooldown 60 months) when the player has a child under 12. The fever is on its third day. The remedies:
+  - a Greek physician: 3k, 75%;
+  - a night in Aesculapius's temple on Tiber Island (for Christians, a vigil at the martyrs' shrine): 50% plus pietas/400, at most 75%; pietas +3;
+  - a vow: 65%; if the child lives, pay 10k and pietas +5;
+  - search for a curse tablet and blame a rival house: 60%; their relation −15; 40% Rome believes you (their head's dignitas −10), otherwise your dignitas −4.
+- A death costs stress +12.
+- The id collided with the player's own childhood `child_fever`, which would silently have been replaced, so it is now `kin_fever`. A new test (tests/eventIds.test.ts) fails if any event key is defined in two modules. A scan found no other collisions.
+- Fix (found by the Round 66 full suite): bots could choose the veterans' hidden "ask the pact" option without a pact, and crashed. It is now blocked without a pact.
