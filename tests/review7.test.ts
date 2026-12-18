@@ -41,3 +41,17 @@ it('legacy visits cost a hundredth of the prize and count for less each time', (
   s.flags.captatioVisits = 50;
   expect(visitGain(s)).toBe(0.01);
 });
+
+it('after a defeat you may congratulate the winner or prosecute him', async () => {
+  const { EVENTS } = await import('../src/engine/events');
+  const { s, a } = setup();
+  s.pending = [];
+  const ev = EVENTS.election_lost;
+  const c = { office: 'quaestor', place: 5, of: 8, winner: a.id };
+  const op = a.opinion;
+  ev.options[2].effect(s, c);
+  expect(a.opinion).toBeGreaterThan(op);
+  delete s.player.trial;
+  ev.options[3].effect(s, c);
+  expect(s.player.trial?.defendantId).toBe(a.id);
+});
