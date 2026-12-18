@@ -2777,3 +2777,19 @@ Once you are a senator of 30 or more with dignitas 120, a ruined man's great hou
 - If not, the shrine stays and you lose dignitas −3.
 
 Tests: tests/domus.test.ts.
+
+## Round 155: the falling sickness (Month loop, Great man)
+A senator between 30 and 60 may develop the falling sickness (morbus comitialis): 0.15% a month, once in a life. The first fit is in the Forum, and you choose how to carry it:
+- **A Greek physician:** 2,000 denarii every January; fits come about half as often (0.8% a month against 1.5%).
+- **Hide it:** slaves close round you when it comes. Each public fall has a 40% chance of exposing the secret: dignitas −6 more, and you send for a physician.
+- **The sacred disease:** pietas +3, popularity +2, Optimates −3.
+
+After that a fit may come any month, at least six months apart. You choose:
+- **Fight it off:** a martial check. If you fall, health −5 and dignitas −4.
+- **Leave at once:** stress +4, health −3.
+
+During a candidacy the fit comes on the Campus, before the voters:
+- **Fight it off:** if you fall, −8 in the election.
+- **Leave the Campus:** −4 in the election.
+
+Both show in the canvass breakdown. Tests: tests/morbus.test.ts.

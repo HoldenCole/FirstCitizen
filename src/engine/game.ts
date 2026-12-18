@@ -55,6 +55,7 @@ import './altercatio';
 import './dreams';
 import './collega';
 import './domus';
+import './morbus';
 import './embassy';
 import './friendRace';
 import './civilwar';
