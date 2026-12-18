@@ -128,4 +128,7 @@ it('a backed kinsman who wins is still bound by the college rules: never two of 
   kinAmbitionsMonthly(t);
   expect(t.electedNext.consul).toEqual([a, b]);
   expect(t.pending[0].ctx.won).toBe(0);
+  expect(t.pending[0].ctx.barred).toBe(1);
+  expect(EVENTS.kin_stands_result.text(t, t.pending[0].ctx)).toMatch(/refused to return him/);
+  expect(s.pending[0].ctx.barred).toBe(0);
 });
