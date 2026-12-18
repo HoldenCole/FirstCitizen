@@ -10,7 +10,7 @@ import { reigningPrinceps } from './court';
 export const SPONSOR = 10_000;
 
 export function amphitheatrumMonthly(s: GameState): void {
-  if (s.gameOver || s.pending.length || player(s).exiled || !s.player.inRome) return;
+  if (s.gameOver || s.pending.length || player(s).exiled || !s.player.inRome || s.princepsId === s.playerId) return;
   if (s.year !== 80 || s.month < 5 || s.flags.amphi80) return;
   s.flags.amphi80 = 1;
   s.pending.push({ eventId: 'amphitheatrum', ctx: {} });

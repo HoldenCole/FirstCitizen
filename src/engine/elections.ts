@@ -360,8 +360,19 @@ export function projectedWinChance(s: GameState, office: string): number {
 
 export function winChance(s: GameState, office: string, extra = 0): number {
   const rows = projectRace(s, office);
-  const seats = seatsFor(s, office);
   const me = rows.find((r) => r.isPlayer)!;
+  return placeChance(me.score + extra, rows.filter((r) => !r.isPlayer).map((r) => r.score), seatsFor(s, office));
+}
+
+/** The same chance for a man of another house standing this year, with `extra` added to his score (engine/suffragium.ts:
+ *  a senator who canvasses for him). The field is the projected one, without you. */
+export function npcWinChance(s: GameState, p: Person, office: string, extra = 0): number {
+  const others = projectRace(s, office).filter((r) => !r.isPlayer && r.id !== p.id).map((r) => r.score);
+  return placeChance(candidateScore(s, p, office).total + extra, others, seatsFor(s, office));
+}
+
+/** Deterministic Monte Carlo (a local PRNG, no game RNG): how often a score of `mine` places within `seats` of the field. */
+function placeChance(mine: number, others: number[], seats: number): number {
   let x = 12345;
   const lrand = () => {
     x = (x * 1103515245 + 12345) & 0x7fffffff;
@@ -371,9 +382,9 @@ export function winChance(s: GameState, office: string, extra = 0): number {
   let wins = 0;
   const N = 400;
   for (let i = 0; i < N; i++) {
-    const my = me.score + extra + g() * NOISE;
+    const my = mine + g() * NOISE;
     let better = 0;
-    for (const r of rows) if (!r.isPlayer && r.score + g() * NOISE > my) better++;
+    for (const r of others) if (r + g() * NOISE > my) better++;
     if (better < seats) wins++;
   }
   return wins / N;

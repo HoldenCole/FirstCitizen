@@ -28,6 +28,8 @@ export function contemporariesMonthly(s: GameState): void {
     const f = figureOf(p)!;
     if (flavianScriptActive(s) && FLAVIAN_SCRIPTED.has(p.hist!)) continue; // their ends are told in imperialBeats
     if (arcScripted(s, p.hist)) continue; // so are the deaths an arc tells (engine/arcs.ts)
+    if (p.hist === 'sejanus' && (s.year < 31 || (s.year === 31 && s.month < 9))) continue; // his fall is told in engine/seianus.ts, in October 31
+    if (p.hist === 'julian' && s.year === 363 && s.month < 5) continue; // the spear in Persia comes on 26 June (engine/constantinopolis.ts)
     // a ruler's death is a hinge of history: it comes in its year, by December at the latest
     // so is a death history tells in detail (murdered on the Capitol, killed at Carrhae): those come in their year too
     // an emperor's told death belongs to his reign: a man the throne passed by dies an ordinary death

@@ -630,7 +630,7 @@ const PROV_EVENTS: Record<string, EventDef> = {
         const cmd = s.player.command!;
         if (fx.roll(s, fx.checkChance(s, 'martial', 7))) { cmd.loyalty = clamp(cmd.loyalty + 4, 0, 100); return fx.join('The ambushers are cut to pieces.', fx.dignitas(s, 5), '(loyalty +4)'); }
         for (const l of ensureRoster(s, cmd)) l.strength = clamp(l.strength - 8, 0, 100);
-        return 'You fight clear, but the baggage is lost and the ranks are thinned. (Strength −8 in every legion)';
+        return 'You fight clear, but the ranks are thinned. (Strength −8 in every legion)';
       } },
       { label: 'Abandon the baggage and run for open ground.', hint: () => 'Supply −25', effect: (s) => { const c = s.player.command!.campaign; if (c) c.supply = clamp(c.supply - 25, 0, 100); return '(Supply −25)'; } },
     ],

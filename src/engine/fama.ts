@@ -6,18 +6,20 @@ import { EVENTS, type EventDef } from './events';
 import { chance } from './rng';
 import * as fx from './effects';
 import { age, player } from './util';
-import { rel } from './religionState';
+import { isChristian, rel } from './religionState';
 import { TRAITS } from '../data/traits';
 
-interface Name { trait: string; when: (s: GameState) => boolean; talk: string }
+interface Name { trait: string; when: (s: GameState) => boolean; talk: string; christian?: string }
+/** this man's own victories and verdicts, not his father's: the game's counters run on across heirs, so count from his first month */
+const own = (s: GameState, k: 'battlesWon' | 'trialsWon') => s.stats[k] - (s.flags[`fama_${k}_${s.playerId}`] ?? s.stats[k]);
 /** The names the Forum can give, in order of precedence; each is offered once per life. */
 export const NAMES: Name[] = [
-  { trait: 'brave', when: (s) => s.stats.battlesWon >= 3, talk: 'The veterans in the wine shops say you fight in the front rank like a centurion' },
-  { trait: 'famed_orator', when: (s) => s.stats.trialsWon >= 4 && player(s).stats.oratory >= 12, talk: 'When you are to speak in a trial, the clerks close their shops and the basilica is full by dawn' },
+  { trait: 'brave', when: (s) => own(s, 'battlesWon') >= 3, talk: 'The veterans in the wine shops say you fight in the front rank like a centurion' },
+  { trait: 'famed_orator', when: (s) => own(s, 'trialsWon') >= 4 && player(s).stats.oratory >= 12, talk: 'When you are to speak in a trial, the clerks close their shops and the basilica is full by dawn' },
   { trait: 'greedy', when: (s) => s.player.repetundaeRisk >= 25, talk: 'They say in the Forum that you came back from your province with the provincials\' teeth in your purse' },
   { trait: 'deceitful', when: (s) => s.player.bribeRisk >= 30, talk: 'The bankers on the Sacred Way say your votes were bought by the tribe, and that your word is worth what you paid for it' },
-  { trait: 'pious', when: (s) => rel(s).pietas >= 85, talk: 'Old women touch your toga for luck; the priests say no man in Rome keeps the gods\' days more faithfully' },
-  { trait: 'cynical', when: (s) => rel(s).pietas <= 10, talk: 'They say you laugh at the auspices and sleep through the sacrifices' },
+  { trait: 'pious', when: (s) => rel(s).pietas >= 85, talk: 'Old women touch your toga for luck; the priests say no man in Rome keeps the gods\' days more faithfully', christian: 'The poor wait for you at the church door; the deacons say no man in Rome keeps the fasts and vigils more faithfully' },
+  { trait: 'cynical', when: (s) => rel(s).pietas <= 10, talk: 'They say you laugh at the auspices and sleep through the sacrifices', christian: 'They say you were baptised for the emperor\'s favour and sleep through the sermons' },
   { trait: 'honest', when: (s) => age(s, player(s)) >= 40 && s.player.bribeRisk === 0 && s.player.repetundaeRisk === 0, talk: 'Men say that your account books could be read aloud in the Forum, and nobody would blush' },
 ];
 /** Bad names can be fought; good ones can be declined with modesty. */
@@ -28,6 +30,7 @@ export const fightCost = (s: GameState) => Math.max(2000, Math.round(Math.max(0,
 
 export function famaMonthly(s: GameState): void {
   const pc = player(s);
+  for (const k of ['battlesWon', 'trialsWon'] as const) s.flags[`fama_${k}_${s.playerId}`] ??= s.stats[k];
   if (s.gameOver || s.pending.length || pc.exiled || age(s, pc) < 25) return;
   if (s.flags.famaAt !== undefined && s.stats.monthsPlayed - s.flags.famaAt < 48) return;
   const n = nextName(s);
@@ -45,7 +48,7 @@ const wear = (t: string) => `You gain the trait ${TRAITS[t].name}${bonus(t) ? ` 
 const EV: Record<string, EventDef> = {
   fama_name: {
     id: 'fama_name', image: '🗣', title: (_s, c) => `Rome calls you ${TRAITS[T(c)].name.toLowerCase()}`,
-    text: (_s, c) => `${N(c).talk}. You hear it from your barber, from your wife, from a boy singing it in the street. A name like this, once it sticks, follows a Roman to his tomb.`,
+    text: (s, c) => `${isChristian(s) && N(c).christian ? N(c).christian : N(c).talk}. You hear it from your barber, from your wife, from a boy singing it in the street. A name like this, once it sticks, follows a Roman to his tomb.`,
     options: [
       { label: 'Let the name stand.', hint: (_s, c) => wear(T(c)), effect: (s, c) => fx.join('You let them talk', fx.addTrait(s, T(c))) },
       { label: 'Fight it: answer with open-handed generosity.', hint: (s) => `−${fightCost(s).toLocaleString('en-US')} denarii (8% of your money, at least 2,000); popularity +3; the name does not stick`,

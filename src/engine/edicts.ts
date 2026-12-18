@@ -10,15 +10,16 @@ import * as fx from './effects';
 import { addOpinion, player, shortName } from './util';
 import { grantCitizenship, isCitizen } from './citizenState';
 import { reigningPrinceps } from './court';
+import { PROPERTY_TYPES } from '../data/world';
 
 export const BLACK_ODDS = 0.2;
 /** What the fixed prices cost a landowner over the years the edict was enforced: 8% of your money, at least 1,000. */
 export const edictLoss = (s: GameState) => Math.max(1000, Math.round(Math.max(0, s.player.money) * 0.08 / 100) * 100);
 
 export function edictsMonthly(s: GameState): void {
-  if (s.gameOver || s.pending.length || player(s).exiled) return;
+  if (s.gameOver || s.pending.length || player(s).exiled || s.princepsId === s.playerId) return;
   if (s.year === 212 && !s.flags.edict212) { s.flags.edict212 = 1; s.pending.push({ eventId: 'edict_caracalla', ctx: {} }); return; }
-  if (s.year === 301 && s.month >= 11 && !s.flags.edict301) { s.flags.edict301 = 1; s.pending.push({ eventId: 'edict_prices', ctx: {} }); }
+  if (s.year === 301 && s.month >= 11 && !s.flags.edict301 && s.player.properties.some((p) => PROPERTY_TYPES[p.type]?.rural)) { s.flags.edict301 = 1; s.pending.push({ eventId: 'edict_prices', ctx: {} }); }
 }
 
 const emp = (s: GameState) => reigningPrinceps(s);

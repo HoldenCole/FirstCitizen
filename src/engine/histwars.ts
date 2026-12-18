@@ -144,7 +144,13 @@ for (const def of HIST_WARS) {
       text: () => `${ch.orders}${ch.final ? '\n\nThis is the decisive moment of the war.' : ''}`,
       options: ch.choices.map((o) => ({
         label: o.label,
-        hint: (s: GameState) => `${STAT_NAMES[o.stat]} check: ${pct(fx.checkChance(s, o.stat, o.diff))}${o.money ? `; +${o.money.toLocaleString()} denarii` : ''}`,
+        hint: (s: GameState) => {
+          const sw = (n: number) => `war ${n >= 0 ? '+' : '−'}${Math.abs(n)}`;
+          const crown = ch.swing[1] <= -20 ? ', the grass crown' : '';
+          const win = ch.final ? `the war is won, dignitas +10${crown}` : `dignitas +4, ${sw(ch.swing[0])}${crown}`;
+          const money = o.money ? `${o.money > 0 ? '+' : '−'}${Math.abs(o.money).toLocaleString('en-US')} denarii either way; ` : '';
+          return `${money}${STAT_NAMES[o.stat]} check ${pct(fx.checkChance(s, o.stat, o.diff))}: ${win}, loyalty +4; otherwise dignitas −4, ${sw(ch.swing[1])}, loyalty −4${o.money && o.stat === 'intrigue' ? ', bribery risk +20' : ''}`;
+        },
         effect: (s: GameState, c) => {
           const war = s.world.wars.find((x) => x.id === c.war)!;
           const good = fx.roll(s, fx.checkChance(s, o.stat, o.diff));

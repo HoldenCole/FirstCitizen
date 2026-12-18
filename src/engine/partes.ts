@@ -16,6 +16,10 @@ export const LOTS = [5000, 20000];
 export const partes = (s: GameState) => s.flags.partes ?? 0;
 /** The years the great companies flourished. */
 export const companiesOpen = (s: GameState) => s.year >= -200 && s.year < -30;
+/** Asia's taxes went to the Roman companies by Gaius Gracchus' law of 123 BC; before it they lived on army contracts (Livy 23.48-49, 25.3) */
+const asia = (s: GameState) => s.year >= -123;
+/** who glares at a senator pleading for the knights: Cato the Elder in his years, his great-grandson in his */
+const catoOf = (s: GameState) => (s.year >= -199 && s.year <= -149 ? 'old Cato looks at you' : s.year >= -64 && s.year <= -46 ? 'Cato looks at you' : 'the old senators look at you');
 /** The yearly dividend, as a share of what you put in: −5% to +18%, and a hard year when Asia burns. */
 export const DIVIDEND = { min: -5, max: 18 };
 export const ASKS_RISK = 0.25;
@@ -40,7 +44,7 @@ const EV: Record<string, EventDef> = {
   partes_offer: {
     id: 'partes_offer', image: '📈', title: () => 'Shares in a tax company',
     valid: (s) => companiesOpen(s) && !partes(s),
-    text: () => `An equestrian friend has a place in the company that farms the taxes of Asia, and the censors are letting the contracts again. Shares are changing hands on the steps of the temple of Castor. A senator may not bid for a public contract, but nobody asks whose money is behind a knight's name.`,
+    text: (s) => `An equestrian friend has a place in ${asia(s) ? 'the company that farms the taxes of Asia' : 'a company that holds the army\'s supply contracts, grain and cloaks for the legions in Spain'}, and the censors are letting the contracts again. Shares are changing hands on the steps of the temple of Castor. A senator may not bid for a public contract, but nobody asks whose money is behind a knight's name.`,
     options: [
       { label: `Buy ${LOTS[0].toLocaleString('en-US')} denarii of shares.`, hint: () => `−${LOTS[0].toLocaleString('en-US')} denarii; each January the company pays ${DIVIDEND.min}% to +${DIVIDEND.max}% of your stake; you can sell at any time for what you paid`,
         blocked: (s) => (s.player.money < LOTS[0] ? `You need ${LOTS[0].toLocaleString('en-US')} denarii` : null), effect: (s) => buy(s, LOTS[0]) },
@@ -52,9 +56,9 @@ const EV: Record<string, EventDef> = {
   partes_ask: {
     id: 'partes_ask', image: '🤝', title: () => 'The company calls in a favour',
     valid: (s) => partes(s) > 0,
-    text: () => `Your front man comes with the company's chairman. The contract for Asia was bid too high, and the harvest was poor; they want the Senate to let them off a third of what they owe. They know whose money is in their chest, and they let you know that they know.`,
+    text: (s) => `Your front man comes with the company's chairman. ${asia(s) ? 'The contract for Asia was bid too high, and the harvest was poor; they want the Senate to let them off a third of what they owe.' : 'Two of their supply ships went down off Spain, or so they swear, and the state promised to bear the loss of cargoes sunk by storm; they want the Senate to pay, and the Senate is asking questions.'} They know whose money is in their chest, and they let you know that they know.`,
     options: [
-      { label: 'Speak for the rebate in the Senate.', hint: () => 'Influence −2; the optimates −3 (a senator speaking for the knights\' purses); your stake +20%', effect: (s) => { s.flags.partes = Math.round(partes(s) * 1.2); return fx.join('You speak for the publicani, and Cato looks at you as if you had robbed a temple', fx.influence(s, -2), fx.standing(s, 'optimates', -3), 'your stake +20%'); } },
+      { label: 'Speak for the rebate in the Senate.', hint: () => 'Influence −2; the optimates −3 (a senator speaking for the knights\' purses); your stake +20%', effect: (s) => { s.flags.partes = Math.round(partes(s) * 1.2); return fx.join(`You speak for the publicani, and ${catoOf(s)} as if you had robbed a temple`, fx.influence(s, -2), fx.standing(s, 'optimates', -3), 'your stake +20%'); } },
       { label: 'Refuse them.', hint: () => `Dignitas +1; ${Math.round(ASKS_RISK * 100)}% they let it be known whose money is behind them (popularity −3, dignitas −2)`,
         effect: (s) => (chance(s, ASKS_RISK) ? fx.join('The chairman makes sure the Forum hears whose shares they are', fx.dignitas(s, 1), fx.popularity(s, -3), fx.dignitas(s, -2)) : fx.join('They go away to find a cheaper senator', fx.dignitas(s, 1))) },
     ],

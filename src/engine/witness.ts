@@ -10,9 +10,12 @@
 // (Dio 55.5; Tiberius used it against Libo, Tacitus, Annals 2.30). This is the other side of courtsEve.ts's 'A Witness
 // Wavers': here the witness is theirs, and you are the one who can get at him. What you win or lose goes onto the
 // trial's edge, which courts.ts trialChance adds to your chance on the day.
+// A bought man stays bought only while he is paid, and the men who handle such money keep it if they can: Staienus took
+// Oppianicus' money to buy a jury and kept it for himself (Cicero, pro Cluentio 66-75). So the witness who took your
+// purse comes back a year to four years later ('witness_returns'), to be paid again, refused, or put on a ship.
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
-import { chance, clamp, pick, rand } from './rng';
+import { chance, clamp, pick, rand, randInt } from './rng';
 import * as fx from './effects';
 import { player, shortName } from './util';
 import { absMonth, trialChance } from './courts';
@@ -48,6 +51,20 @@ export const slaveOdds = (s: GameState) => (s.year >= SALE_TO_STATE_YEAR ? { fre
 export const SLAVES_FREED = 0.04;
 export const SLAVES_BREAK = 0.1;
 export const SLAVES_HOLD = -0.06;
+/** The bought witness comes back between one and four years after he took ship (months). */
+export const RETURN_MIN = 12;
+export const RETURN_MAX = 48;
+/** What he asks the second time: half as much again as the first purse (rounded to 500). */
+export const returnPrice = (paid: number) => Math.round((paid * 1.5) / 500) * 500;
+/** Chance a man paid twice comes back once more. */
+export const RETURN_AGAIN = 0.3;
+/** Refuse him: the chance his story is believed. A great name makes a man who admits he took a bribe a poor accuser. */
+export const exposeOdds = (s: GameState) => clamp(0.6 - player(s).dignitas / 200, 0.2, 0.6);
+export const EXPOSE_DIG = 6;
+export const EXPOSE_RISK = 10;
+/** Put him on a ship: a passage to Alexandria, a letter to a friend there, and your agents to see him aboard. */
+export const LEAVE_COST = 1500;
+export const leaveOdds = (s: GameState) => fx.checkChance(s, 'intrigue', 8);
 
 const GREEKS = ['Asclepiades', 'Dionysius', 'Lysanias', 'Apollonius', 'Diodorus', 'Hermippus', 'Nicanor', 'Theodotus'];
 
@@ -55,11 +72,34 @@ const opp = (s: GameState) => { const t = s.player.trial!; return s.people[t.pla
 const edge = (s: GameState, d: number) => { const t = s.player.trial!; t.edge = (t.edge ?? 0) + d; return `your chance at trial ${signed(d)}, now ${pct(trialChance(s, 'self'))}`; };
 const W = (c: Record<string, unknown>) => String(c.witness);
 const isPros = (s: GameState) => s.player.trial?.playerRole === 'prosecutor';
+const paidOf = (c: Record<string, unknown>) => Number(c.paid) || 5_000;
+/** His story believed: the Forum hears who paid him. */
+const exposed = (s: GameState, how: string) => { s.player.bribeRisk += EXPOSE_RISK; return fx.join(how, fx.dignitas(s, -EXPOSE_DIG), `bribery exposure +${EXPOSE_RISK}`); };
 const slavesBlocked = (s: GameState) => (!isPros(s) ? 'Only the prosecutor can demand the slaves of the accused.' : s.player.trial?.charge === 'civil' ? 'A civil suit is not a matter for the torturer.' : null);
 
+/** Remember the man you bought, and when he will come back. */
+function armReturn(s: GameState, name: string, paid: number): void {
+  s.sflags.witnessBought = name; s.sflags.witnessBoughtBy = s.playerId;
+  s.flags.witnessPaid = paid; s.flags.witnessBackAt = s.stats.monthsPlayed + randInt(s, RETURN_MIN, RETURN_MAX);
+}
+function clearReturn(s: GameState): void {
+  delete s.sflags.witnessBought; delete s.sflags.witnessBoughtBy; delete s.flags.witnessPaid; delete s.flags.witnessBackAt;
+}
+/** The bought man at your door, once his time comes (never to an heir: the debt was his father's secret). */
+function returnsMonthly(s: GameState): boolean {
+  if (s.flags.witnessBackAt === undefined) return false;
+  if (s.sflags.witnessBoughtBy !== s.playerId) { clearReturn(s); return false; }
+  if (s.stats.monthsPlayed < s.flags.witnessBackAt) return false;
+  s.pending.push({ eventId: 'witness_returns', ctx: { witness: s.sflags.witnessBought ?? 'The witness', paid: s.flags.witnessPaid ?? 5_000 } });
+  clearReturn(s);
+  return true;
+}
+
 export function witnessMonthly(s: GameState): void {
+  if (s.gameOver || s.pending.length || player(s).exiled || !s.player.inRome) return;
+  if (returnsMonthly(s)) return;
   const t = s.player.trial;
-  if (s.gameOver || s.pending.length || player(s).exiled || !s.player.inRome || !t) return;
+  if (!t) return;
   if (s.flags.witnessAt !== undefined && s.stats.monthsPlayed - s.flags.witnessAt < WITNESS_COOLDOWN) return;
   const ahead = t.year * 12 + t.month - absMonth(s);
   const o = opp(s);
@@ -115,14 +155,15 @@ const EV: Record<string, EventDef> = {
         } },
       { label: 'Send him a purse to forget what he saw.',
         labelFn: (s) => `Send him a purse to forget what he saw (${buyCost(s).toLocaleString()} denarii).`,
-        hint: (s) => `−${buyCost(s).toLocaleString()} denarii; bribery exposure +${BUY_EXPOSURE}; ${pct(1 - BUY_BACKFIRE)} he finds business abroad (your chance ${signed(BUY_WIN)}); ${pct(BUY_BACKFIRE)} he keeps it and shows it to the jury (${signed(BUY_LOSE)}, dignitas −3)`,
+        hint: (s) => `−${buyCost(s).toLocaleString()} denarii; bribery exposure +${BUY_EXPOSURE}; ${pct(1 - BUY_BACKFIRE)} he finds business abroad (your chance ${signed(BUY_WIN)}), and in 1–4 years comes back for more; ${pct(BUY_BACKFIRE)} he keeps it and shows it to the jury (${signed(BUY_LOSE)}, dignitas −3)`,
         blocked: (s) => (s.player.money < buyCost(s) ? 'You cannot raise his price.' : null),
         effect: (s, c) => {
-          const cost = fx.money(s, -buyCost(s));
+          const price = buyCost(s);
+          const cost = fx.money(s, -price);
           s.player.bribeRisk += BUY_EXPOSURE;
-          return chance(s, BUY_BACKFIRE)
-            ? fx.join(`${W(c)} keeps the purse, and on the day he holds it up to the jury and says who sent it`, cost, `bribery exposure +${BUY_EXPOSURE}`, edge(s, BUY_LOSE), fx.dignitas(s, -3))
-            : fx.join(`${W(c)} remembers an urgent matter at Brundisium, and takes ship the week before the trial`, cost, `bribery exposure +${BUY_EXPOSURE}`, edge(s, BUY_WIN));
+          if (chance(s, BUY_BACKFIRE)) return fx.join(`${W(c)} keeps the purse, and on the day he holds it up to the jury and says who sent it`, cost, `bribery exposure +${BUY_EXPOSURE}`, edge(s, BUY_LOSE), fx.dignitas(s, -3));
+          armReturn(s, W(c), price);
+          return fx.join(`${W(c)} remembers an urgent matter at Brundisium, and takes ship the week before the trial`, cost, `bribery exposure +${BUY_EXPOSURE}`, edge(s, BUY_WIN));
         } },
       { label: 'Send men to his door at night.',
         hint: (s) => `${pct(scareOdds(s))}, better with more clients: he forgets what he saw (your chance ${signed(SCARE_WIN)}); otherwise he shows the court his bruises (${signed(SCARE_LOSE)}, popularity −3)`,
@@ -142,6 +183,37 @@ const EV: Record<string, EventDef> = {
         } },
       { label: 'Let him speak, and answer him in court.', hint: () => 'Nothing changes: you meet his testimony on the day',
         effect: (_s, c) => `You will meet ${W(c)} in court, with the facts and the water-clock` },
+    ],
+  },
+  witness_returns: {
+    id: 'witness_returns', image: '🪙', title: (_s, c) => `${W(c)} Comes Back`,
+    text: (s, c) => `${W(c)}, the witness who took your purse and found urgent business at Brundisium the week before your trial, is back in Rome. Whatever his business was, it has not prospered. He waits in your atrium among the morning clients, and when your freedman asks his errand he says he would like to speak to you about an old trial, and about what it has cost him since. He thinks ${returnPrice(paidOf(c)).toLocaleString()} denarii would cover it.\n\nA man who admits he took a bribe is a poor accuser; but your enemies would listen to him. Your bribery exposure now: ${s.player.bribeRisk}.`,
+    options: [
+      { label: 'Pay him again.',
+        labelFn: (_s, c) => `Pay him again (${returnPrice(paidOf(c)).toLocaleString()} denarii).`,
+        hint: (_s, c) => `−${returnPrice(paidOf(c)).toLocaleString()} denarii; ${pct(RETURN_AGAIN)} he comes back once more in 1–4 years, asking half as much again; otherwise he is gone for good`,
+        blocked: (s, c) => (s.player.money < returnPrice(paidOf(c)) ? `You need ${returnPrice(paidOf(c)).toLocaleString()} denarii.` : null),
+        effect: (s, c) => {
+          const price = returnPrice(paidOf(c));
+          const cost = fx.money(s, -price);
+          if (chance(s, RETURN_AGAIN)) { armReturn(s, W(c), price); return fx.join(`${W(c)} counts it twice and thanks you warmly. He has the look of a man who will spend it fast`, cost); }
+          return fx.join(`${W(c)} takes the purse back to Brundisium, and this time he stays there`, cost);
+        } },
+      { label: 'Refuse him. Let him say what he likes.',
+        hint: (s) => `${pct(exposeOdds(s))}, less the greater your dignitas: your enemies take up his story and it is believed (dignitas −${EXPOSE_DIG}, bribery exposure +${EXPOSE_RISK}); otherwise no one listens to a man who says he sold his oath`,
+        effect: (s, c) => (chance(s, exposeOdds(s))
+          ? exposed(s, `${W(c)} takes his story to your enemies, and they see that the Forum hears it: who paid him, how much, and the week he sailed`)
+          : `${W(c)} tells his story in the wine-shops behind the Forum, and the Forum decides that a man who sold his oath once would sell a lie as readily`) },
+      { label: 'Have him leave Rome, quietly.',
+        labelFn: () => `Have him leave Rome, quietly (${LEAVE_COST.toLocaleString()} denarii).`,
+        hint: (s) => `−${LEAVE_COST.toLocaleString()} denarii for a passage to Alexandria and a letter to a friend there; intrigue check ${pct(leaveOdds(s))}: he sails and is not seen in Rome again; otherwise he takes the passage money and talks anyway (dignitas −${EXPOSE_DIG}, bribery exposure +${EXPOSE_RISK})`,
+        blocked: (s) => (s.player.money < LEAVE_COST ? `You need ${LEAVE_COST.toLocaleString()} denarii.` : null),
+        effect: (s, c) => {
+          const cost = fx.money(s, -LEAVE_COST);
+          return chance(s, leaveOdds(s))
+            ? fx.join(`Your freedman finds him a clerk's place with a grain shipper at Alexandria, and walks him up the gangplank at Ostia. ${W(c)} does not come back`, cost)
+            : fx.join(cost, exposed(s, `${W(c)} slips your freedman at Ostia with the passage money in his belt, and goes straight to your enemies`));
+        } },
     ],
   },
 };

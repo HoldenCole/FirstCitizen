@@ -9,6 +9,8 @@ import { chance } from './rng';
 import * as fx from './effects';
 import { addOpinion, player } from './util';
 import { exilePlayer } from './courts';
+import { killPerson } from './family';
+import { reigningPrinceps } from './court';
 
 export const terentiusOdds = (s: GameState) => Math.min(0.85, fx.checkChance(s, 'oratory', 10));
 export const denounceCost = 10;
@@ -17,13 +19,15 @@ const fell = (s: GameState) => s.year > 31 || (s.year === 31 && s.month >= 9);
 
 export function seianusMonthly(s: GameState): void {
   const pc = player(s);
-  if (s.gameOver || s.pending.length || pc.exiled || !pc.senator) return;
+  // the letter from Capri is read in the Senate on 18 October 31; by evening he is dead, whatever else the month holds
+  if (fell(s)) { const p = sej(s); if (p) killPerson(s, p, ', strangled in the Tullianum, his body thrown down the Gemonian Stairs'); }
+  if (s.gameOver || s.pending.length || pc.exiled || !pc.senator || s.princepsId === s.playerId) return;
   if (fell(s) && s.year <= 33 && !s.flags.sejFall) {
     s.flags.sejFall = 1;
     s.pending.push({ eventId: s.flags.sejFriend ? 'seianus_fall' : 'seianus_stairs', ctx: {} });
     return;
   }
-  if (s.year >= 23 && !fell(s) && !s.flags.sejOffer && s.player.inRome && sej(s) && chance(s, 0.03)) {
+  if (s.year >= 23 && !fell(s) && !s.flags.sejOffer && s.player.inRome && sej(s) && reigningPrinceps(s)?.hist === 'tiberius_c' && chance(s, 0.03)) {
     s.flags.sejOffer = 1;
     s.pending.push({ eventId: 'seianus_offer', ctx: {} });
   }
@@ -35,7 +39,7 @@ const EV: Record<string, EventDef> = {
     valid: (s) => !!sej(s) && !fell(s),
     text: () => `The emperor has gone to Capri and does not come back. Letters from the island go through one man: Aelius Sejanus, prefect of the Guard, who sees senators at dawn in a hall that is fuller than the Senate. His freedman lets you know that the prefect has noticed you. A word from him and the next consulship is as good as yours. A man who refuses the prefect's friendship is remembered, too.`,
     options: [
-      { label: 'Join the queue at his door.', hint: () => 'Influence +5; dignitas +2; you are known as one of his friends, whatever that may come to mean',
+      { label: 'Join the queue at his door.', hint: () => 'Influence +5; dignitas +2; Sejanus +20; you are known as one of his friends, whatever that may come to mean',
         effect: (s) => { s.flags.sejFriend = 1; const p = sej(s); if (p) addOpinion(p, 20, 'He sought my friendship'); return fx.join('The prefect takes your hand in both of his and calls you by your first name', fx.influence(s, 5), fx.dignitas(s, 2)); } },
       { label: 'Stay away from him, politely.', hint: () => 'Influence −2 (doors close); Sejanus −15', effect: (s) => { const p = sej(s); if (p) addOpinion(p, -15, 'He kept away from me'); return fx.join('You find you are not asked to the right dinners', fx.influence(s, -2), 'Sejanus −15'); } },
     ],

@@ -10,12 +10,15 @@ it('Sejanus courts a senator; his fall in October 31 comes for his friends', () 
   const pc = s.people[s.playerId]; pc.senator = true;
   const proto = Object.values(s.people).find((p) => p.gender === 'm' && p.id !== s.playerId)!;
   s.people.sejx = { ...structuredClone(proto), id: 'sejx', hist: 'sejanus', alive: true, exiled: false };
+  s.people.tibx = { ...structuredClone(proto), id: 'tibx', hist: 'tiberius_c', alive: true, exiled: false };
+  s.era = 'principate'; s.princepsId = 'tibx';
   for (let k = 0; k < 3000 && !s.pending.length; k++) seianusMonthly(s);
   expect(s.pending.shift()?.eventId).toBe('seianus_offer');
   EVENTS.seianus_offer.options[0].effect(s, {});
   s.year = 31; s.month = 10;
   seianusMonthly(s);
   expect(s.pending.shift()?.eventId).toBe('seianus_fall');
+  expect(s.people.sejx.alive).toBe(false); // strangled the day the letter is read
   const d = pc.dignitas;
   EVENTS.seianus_fall.options[1].effect(s, {});
   expect(pc.dignitas).toBe(Math.max(0, d - denounceCost));
