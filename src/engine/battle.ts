@@ -53,7 +53,7 @@ function civica(s: GameState): string {
   if (!l) return 'A centurion you never learn the name of drags you clear';
   addBond(s, 'gratia', l.id, 'he stood over you with his shield when you fell, and wore the oak crown for it');
   addOpinion(l, 15, 'He saved your life in battle');
-  return `${shortName(l)} stands over you with his shield until the line closes. By custom you crown him with oak, and owe him as you would a father (you owe him: gratia)`;
+  return `${shortName(l)} stands over you with his shield until the line closes. By custom you crown him with oak, and you owe him for your life (gratia)`;
 }
 const LEAD_DEATH = 0.15; // if the day is lost with you in the front rank
 

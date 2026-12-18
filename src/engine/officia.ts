@@ -17,7 +17,7 @@ const him = (s: GameState, c: Record<string, unknown>) => s.people[String(c.pid)
 /** What he asks: the sum he lent you, if this debt was a loan, else a share of your fortune. */
 const due = (s: GameState, c: Record<string, unknown>) => Number(c.sum) || loanAsk(s);
 const pietasUp = (s: GameState, d: number) => { const r = rel(s); const b = r.pietas; r.pietas = Math.max(0, Math.min(100, r.pietas + d)); const g = Math.round(r.pietas - b); return g ? `pietas ${g > 0 ? '+' : ''}${g}` : ''; };
-const settleCost = (s: GameState) => 2_000 * bonds(s).filter((b) => b.kind === 'gratia' && b.broken === undefined).length;
+const settleCost = (s: GameState) => bonds(s).filter((b) => b.kind === 'gratia' && b.broken === undefined).reduce((n, b) => n + (b.sum ?? 2_000), 0);
 export const loanAsk = (s: GameState) => Math.round(Math.min(20_000, Math.max(2_000, s.player.money * 0.05)) / 500) * 500;
 const sonOf = (s: GameState, p: Person) => Object.values(s.people).find((q) => q.fatherId === p.id && q.alive && q.gender === 'm' && age(s, q) >= 15 && age(s, q) <= 25);
 /** Which way a man wants the pending motion to go: with his proposer, else with his bloc. */
@@ -36,9 +36,13 @@ export function deadBonds(s: GameState): void {
   for (const b of bonds(s).filter((x) => x.broken === undefined && s.people[x.pid] && !s.people[x.pid].alive)) {
     const p = s.people[b.pid];
     const son = heirOf(s, p);
-    if ((b.kind === 'gratia' || b.kind === 'beneficium') && son && !bondsWith(s, son.id, b.kind).length) {
-      b.pid = son.id; b.why = `his father's: ${b.why.replace(/^his father's: /, '')}`;
-      log(s, `${shortName(p)} is dead, and ${b.kind === 'gratia' ? 'what you owed him passes to' : 'what he owed you passes to'} his son ${shortName(son)}, as such things do.`, 'event');
+    // a loan is owed to the house even with no grown son: it passes to the head of his family
+    const head = s.families[p.familyId]?.headId ? s.people[s.families[p.familyId].headId!] : undefined;
+    const to = son ?? (b.sum && head?.alive && head.id !== s.playerId ? head : undefined);
+    if ((b.kind === 'gratia' || b.kind === 'beneficium') && to && !bondsWith(s, to.id, b.kind).length) {
+      const heir = to;
+      b.pid = heir.id; b.why = `${heir === son ? "his father's" : 'his kinsman\'s'}: ${b.why.replace(/^(his father's|his kinsman's): /, '')}`;
+      log(s, `${shortName(p)} is dead, and ${b.kind === 'gratia' ? 'what you owed him passes to' : 'what he owed you passes to'} ${heir === son ? 'his son' : 'the head of his house,'} ${shortName(heir)}, as such things do.`, 'event');
       continue;
     }
     if (b.kind === 'amicitia' && s.pending.some((e) => e.eventId === 'amici_will')) continue; // one will at a time; the next is read next month
@@ -57,7 +61,7 @@ export function officiaMonthly(s: GameState): void {
   const now = s.stats.monthsPlayed;
   // the Parentalia in February: the rites at the tombs of the friends whose wills named you
   const mourned = (s.sflags.mourned ?? '').split(',').filter((id) => s.people[id]);
-  if (s.month === 1 && mourned.length && s.flags.parentaliaYear !== s.year && s.player.inRome && chance(s, 0.5)) { s.flags.parentaliaYear = s.year; s.pending.push({ eventId: 'parentalia_friends', ctx: { ids: mourned.join(',') } }); return; }
+  if (s.month === 0 && mourned.length && s.flags.parentaliaYear !== s.year && s.player.inRome && chance(s, 0.5)) { s.flags.parentaliaYear = s.year; s.pending.push({ eventId: 'parentalia_friends', ctx: { ids: mourned.join(',') } }); return; }
   // abroad: a sworn friend in Rome keeps your name alive in the Senate while you are away
   if (!s.player.inRome && !player(s).exiled && now - (s.flags.romeFriendAt ?? -99) >= 18 && chance(s, 0.05)) {
     const f = bonds(s).filter((b) => b.kind === 'amicitia' && b.broken === undefined).map((b) => s.people[b.pid]).find((q) => q?.alive && q.senator && !q.exiled && q.opinion >= 10);
@@ -75,15 +79,14 @@ export function officiaMonthly(s: GameState): void {
   const due = bonds(s).filter((b) => b.kind === 'gratia' && b.broken === undefined && now - b.since >= RIPE && s.people[b.pid]?.alive && !s.people[b.pid].exiled).sort((a, b) => a.since - b.since)[0];
   if (!due) return;
   const p = s.people[due.pid];
-  const due0 = due;
   const m = s.senate.motion;
   const pc = player(s);
   let kind = 'officium_loan';
-  if (due.why.startsWith('he lent you')) kind = 'officium_loan';
+  if (due.sum) kind = 'officium_loan';
   else if (m && pc.senator && s.player.inRome && m.proposerId !== s.playerId && !s.sflags.officiaPledge && chance(s, 0.6)) kind = 'officium_vote';
   else if (sonOf(s, p) && chance(s, 0.6)) kind = 'officium_son';
   s.flags.officiaAt = now;
-  s.pending.push({ eventId: kind, ctx: { pid: p.id, why: due.why, stance: m ? wantsVote(s, p) : 'for', motion: m?.id ?? '', title: m?.title ?? '', son: sonOf(s, p)?.id ?? '', sum: kind === 'officium_loan' ? Number(/^he lent you ([\d,]+)/.exec(due0.why)?.[1].replace(/,/g, '') ?? 0) : 0 } });
+  s.pending.push({ eventId: kind, ctx: { pid: p.id, why: due.why, stance: m ? wantsVote(s, p) : 'for', motion: m?.id ?? '', title: m?.title ?? '', son: sonOf(s, p)?.id ?? '', sum: kind === 'officium_loan' ? due.sum ?? 0 : 0 } });
 }
 
 const ingrate = (s: GameState, c: Record<string, unknown>, how: string) => breach(s, String(c.pid), how) || `${shortName(him(s, c))} says nothing, and does not ask again`;
@@ -124,7 +127,7 @@ const EV: Record<string, EventDef> = {
     id: 'last_accounts', image: '🕯️', title: () => 'The Accounts of a Life',
     text: (s) => { const owe = bonds(s).filter((b) => b.kind === 'gratia' && b.broken === undefined).length, broken = bonds(s).filter((b) => b.broken !== undefined && s.people[b.pid]?.alive).length; return `You are old. One winter evening you have the steward bring the household books, and then, because they are not in the books, you make a list of the other debts: ${owe ? `${owe} m${owe === 1 ? 'an' : 'en'} you still owe` : 'no man you still owe'}, ${broken ? `${broken} living m${broken === 1 ? 'an' : 'en'} whose faith you broke` : 'no living man whose faith you broke'}. Cicero wrote that friendship is the only thing in human life on whose usefulness everyone agrees.`; },
     options: [
-      { label: 'Repay every debt you owe, in coin, before you die.', hint: (s) => `−${settleCost(s).toLocaleString()} denarii (2,000 a debt); every debt of gratia is repaid (each man +5), and none passes to your son`,
+      { label: 'Repay every debt you owe, in coin, before you die.', hint: (s) => `−${settleCost(s).toLocaleString()} denarii (each loan at its full sum, other debts 2,000); every debt of gratia is repaid (each man +5), and none passes to your son`,
         blocked: (s) => (!bonds(s).some((b) => b.kind === 'gratia' && b.broken === undefined) ? 'You owe no one' : s.player.money < settleCost(s) ? 'You cannot afford it' : null),
         effect: (s) => { const cost = settleCost(s); const owed = bonds(s).filter((b) => b.kind === 'gratia' && b.broken === undefined).map((b) => b.pid); for (const pid of owed) repay(s, pid); return fx.join(`Letters go out with your seal, each with a gift. ${owed.length} m${owed.length === 1 ? 'an is' : 'en are'} repaid`, fx.money(s, -cost)); } },
       { label: 'Go to the men whose faith you broke, and ask their pardon.', hint: () => 'Dignitas −2, for pride swallowed; each living man you wronged: the breach is forgiven (his opinion +20, the bond is ended)',
@@ -219,12 +222,15 @@ ACTIONS.push({
       return fx.join(`${shortName(p)} walks the tribes for you, and tells every man he meets what you did for him`, `votes +${FAVOUR_VOTES} at the election`);
     }
     if (what === 'patron') return fx.join(`${shortName(p)}'s clients wait at your door for a month`, fx.influence(s, 6));
-    return fx.join(`${shortName(p)} sends a purse, and a note that says only "We are quits"`, fx.money(s, purse(s, p)));
+    const amt = purse(s, p); const fam = s.families[p.familyId]; if (fam) fam.wealth = Math.max(0, fam.wealth - amt);
+    return fx.join(`${shortName(p)} sends a purse, and a note that says only "We are quits"`, fx.money(s, amt));
   },
 });
 
 /** Asking a favour: obligation as a currency you choose to spend. The man who grants it is owed (gratia), and will
  *  call it in when it suits him (officiaMonthly). */
+export const MAX_LOANS = 2;
+export const openLoans = (s: GameState) => bonds(s).filter((b) => b.kind === 'gratia' && b.broken === undefined && b.sum).length;
 export const askOdds = (s: GameState, p: Person) => Math.min(0.9, Math.max(0.1, 0.35 + p.opinion / 100 + (player(s).dignitas - p.dignitas) / 1000));
 export const askLoan = (s: GameState, p: Person) => Math.round(Math.min(25_000, Math.max(2_000, (s.families[p.familyId]?.wealth ?? 0) * 0.05)) / 500) * 500;
 export function askable(s: GameState): Person[] {
@@ -241,8 +247,9 @@ ACTIONS.push({
     kind: 'route', label: 'Of whom, and what?',
     options: (s) => askable(s).flatMap((p) => {
       const c = s.player.candidacy;
-      const o = [{ value: `${p.id}|loan`, label: `${shortName(p)}: a loan without interest`, detail: `${Math.round(askOdds(s, p) * 100)}%: +${askLoan(s, p).toLocaleString()} denarii, repaid when he asks; you owe him (gratia). If he refuses, his opinion −3` }];
-      if (c && !c.endorsements.includes(p.familyId)) o.push({ value: `${p.id}|endorse`, label: `${shortName(p)}: his endorsement`, detail: `${Math.round(askOdds(s, p) * 100)}%: his house endorses your candidacy; you owe him (gratia). If he refuses, his opinion −3` });
+      const loans = openLoans(s);
+      const o = [{ value: `${p.id}|loan`, label: `${shortName(p)}: a loan without interest`, detail: `${Math.round(askOdds(s, p) * 100)}%: +${askLoan(s, p).toLocaleString()} denarii, repaid in full when he asks; you owe him (gratia). If he refuses, his opinion −3`, disabled: loans >= MAX_LOANS ? `You already owe ${loans} men money; no one lends to a man who borrows everywhere` : undefined }];
+      if (c && !c.endorsements.includes(p.familyId)) o.push({ value: `${p.id}|endorse`, label: `${shortName(p)}: his endorsement`, detail: `${Math.round(askOdds(s, p) * 100)}%: his house endorses your candidacy; you owe him (gratia). If he refuses, his opinion −3`, disabled: undefined });
       return o;
     }),
   },
@@ -258,8 +265,11 @@ ACTIONS.push({
       addBond(s, 'gratia', p.id, 'he endorsed your candidacy when you asked');
       return fx.join(`${shortName(p)} lets it be known in the Forum that his house is for you`, 'endorsement +1', 'you owe him (gratia)');
     }
+    if (openLoans(s) >= MAX_LOANS) return 'No one lends to a man who already owes money all over the Forum.';
     const amt = askLoan(s, p);
     addBond(s, 'gratia', p.id, `he lent you ${amt.toLocaleString()} denarii without interest`);
+    const nb = bondsWith(s, p.id, 'gratia')[0]; if (nb) nb.sum = amt;
+    const fam = s.families[p.familyId]; if (fam) fam.wealth = Math.max(0, fam.wealth - amt);
     return fx.join(`${shortName(p)} sends the money by his freedman the same afternoon, without a contract`, fx.money(s, amt), 'you owe him (gratia)');
   },
 });

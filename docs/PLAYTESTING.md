@@ -2465,3 +2465,28 @@ The sim at Round 121 ran clean: careerist 100/83/67, demagogue 100/92/92.
   - billet them on the allied towns: loyalty +5, but extortion on your record +4,000, which a repetundae prosecutor can use;
   - build a hard camp and drill: every legion's experience +5, loyalty −3;
   - leave a legate in command and hold court in the south for senators from Rome (as at Luca): influence +6, dignitas +2, loyalty −2.
+
+## Consultant review 9 and fixes (Round 132)
+Scores: Childhood 6.7, Month 6.6, Elections 6.8, Senate 6.8, Courts 6.9, Family 6.8, Rivals 7.0, War 6.6, Money 6.3, Religion 6.7, History 7.5, Endgame 6.8, Presentation 7.0, Great man 6.7.
+
+The key point: the ledger now produces most of the named scenes from 38 to 62 and reads like a spreadsheet of obligations. The next features should be outside it: mutiny, the emperor's friendship, a freedman secretary, and the games you give. The post-consular decade needs a late-life goal.
+
+Fixes:
+- **Loans:**
+  - The free-money loop is closed: at most two open loans at a time.
+  - The sum rides on the bond (Bond.sum), so a called-in loan asks for exactly that sum even after the debt passes to a son.
+  - A loan whose lender dies with no grown son passes to the head of his house.
+  - The accounts of a life charge each loan at its full sum.
+  - Loans and called-in purses come out of the giver's family wealth.
+- **Senate:**
+  - Bound senators exclude kinsmen by marriage, who were counted twice.
+  - A proposer never follows you against his own motion.
+- **Votes:** the vote now starts unset, so a pledged vote is cast unless you choose otherwise, and an explicit abstention is a real choice.
+- **Client king:** his tribute arrives every January, even in a crowded month.
+- **Parentalia:** the friends' tombs and the festival scene no longer both fire; the friends' rites come as February begins.
+- **Text:**
+  - The amicitia explainer and Threads now say that votes against a friend cost his regard; only prosecuting or savaging him breaks faith.
+  - The stale action name in Threads is fixed.
+  - The defeat scene's prosecution hint warns when the winner is bound to you.
+  - The civic crown's text no longer promises a lifelong debt.
+- **Guardian:** a replacement guardian who is a sworn friend also keeps the honesty floor of 75.

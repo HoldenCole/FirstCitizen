@@ -38,10 +38,10 @@ export function Threads({ s }: { s: GameState }) {
         if (!of.length) return null;
         const head = { amicitia: 'Sworn friends', fides: 'Under your protection', gratia: 'You owe', beneficium: 'They owe you' }[k];
         const tip = {
-          amicitia: 'Sworn friends canvass for you (opinion 10+), sit on your benches at trial, and remember you in their wills. Voting against, prosecuting or savaging one breaks faith, and every man bound to you hears of it.',
+          amicitia: 'Sworn friends canvass for you (opinion 10+), sit on your benches at trial, and remember you in their wills. Votes against him cost his regard; prosecuting or savaging him breaks faith, and every man bound to you hears of it.',
           fides: 'Your word given. Abandoning a man under your protection breaks faith.',
           gratia: `A service you must repay. A debt more than ${RIPE} months old may be called in: a vote, a son to bring forward, a loan. Refusing is ingratitude, a breach. When he dies, the debt passes to his eldest son.`,
-          beneficium: 'A service you did. Call it in from Politics → Call in a favour: votes at your election, his following, or a purse. He sits on your benches at trial.',
+          beneficium: 'A service you did. Call it in from Politics → Call in a beneficium: votes at your election, his following, or a purse. He sits on your benches at trial.',
         }[k];
         return (
           <div key={k} class="small" style={{ marginTop: 4 }} data-tip={tip}>

@@ -26,10 +26,11 @@ export function makeClientKing(s: GameState, name: string, realm: string): boole
 const speakOdds = (s: GameState) => fx.checkChance(s, 'oratory', 9);
 
 export function kingsMonthly(s: GameState): void {
-  if (s.gameOver || !republican(s) || player(s).exiled || s.pending.length) return;
+  if (s.gameOver || !republican(s) || player(s).exiled) return;
   const k = king(s);
+  if (k && s.month === 0 && s.flags.kingPaidYear !== s.year) { s.flags.kingPaidYear = s.year; log(s, fx.join(`Gifts arrive from King ${k.name} of ${k.realm}`, fx.money(s, TRIBUTE)), 'good'); } // the tribute comes whatever else the month holds
+  if (s.pending.length) return;
   if (k) {
-    if (s.month === 0) log(s, fx.join(`Gifts arrive from King ${k.name} of ${k.realm}`, fx.money(s, TRIBUTE)), 'good');
     if (s.stats.monthsPlayed - (s.flags.kingNeedAt ?? s.stats.monthsPlayed) >= 30 && chance(s, 0.05)) {
       s.flags.kingNeedAt = s.stats.monthsPlayed;
       s.pending.push({ eventId: 'king_needs', ctx: { kind: pick(s, ['brother', 'debt', 'border']) } });

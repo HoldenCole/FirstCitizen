@@ -601,7 +601,7 @@ export function projectedVotes(s: GameState, m: Motion, vote?: 'for' | 'against'
     yes += dir === 'for' ? kin * (1 - share) : -kin * share;
   }
   // senators bound to you by friendship or a favour owed (engine/bonds.ts)
-  const bound = boundSenators(s).length;
+  const bound = boundSenators(s, m.proposerId).length; // a proposer does not follow you against his own motion
   if (dir && bound) {
     const share = yes / total;
     yes += dir === 'for' ? bound * (1 - share) : -bound * share;

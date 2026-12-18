@@ -57,7 +57,7 @@ class Store {
   personId?: string;
   /** The zoomed-in map that is open. */
   mapView?: MapView;
-  vote: 'for' | 'against' | 'abstain' = 'abstain';
+  vote: 'for' | 'against' | 'abstain' | 'unset' = 'unset'; // unset: no choice made (a promised vote is then cast)
   private listeners = new Set<Listener>();
   private toastId = 0;
   private saveWarned = false;
@@ -84,7 +84,7 @@ class Store {
     this.game = g;
     this.tab = 'overview';
     this.mapView = undefined;
-    this.vote = 'abstain';
+    this.vote = 'unset';
     this.commit();
   }
   showPerson(id: string) {

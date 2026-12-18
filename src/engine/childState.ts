@@ -69,6 +69,7 @@ export function wardMonthly(s: GameState, lines: string[]): void {
     if (g) {
       s.sflags.guardian = g.id;
       s.flags.guardianHonesty = randInt(s, 35, 85);
+      if (bonded(s, g.id, 'amicitia')) s.flags.guardianHonesty = Math.max(s.flags.guardianHonesty, 75); // a sworn friend keeps faith with the dead
       const t = `${old ? `Your guardian ${shortName(old)} is dead. ` : ''}The praetor names ${shortName(g)} your new guardian.`;
       log(s, t, 'family');
       lines.push(t);

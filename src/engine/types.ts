@@ -398,6 +398,8 @@ export interface Bond {
   why: string;
   /** months played when you broke it */
   broken?: number;
+  /** for a loan: the sum owed back */
+  sum?: number;
 }
 
 export interface Trial {

@@ -227,8 +227,8 @@ function GameScreen({ s }: { s: GameState }) {
     setArmed(false);
     const before = p.money;
     const focusName = p.focus && p.actionsLeft > 0 ? focusAction(s, p.focus) : undefined;
-    const rep = endMonth(s, st.vote === 'abstain' ? pledgeOf(s)?.stance ?? 'abstain' : st.vote); // a promised vote is cast unless you choose otherwise
-    st.vote = 'abstain';
+    const rep = endMonth(s, st.vote === 'unset' ? pledgeOf(s)?.stance ?? 'abstain' : st.vote); // a promised vote is cast unless you choose otherwise
+    st.vote = 'unset';
     if (!s.gameOver) st.toast(`${monthsFor(s.year)[s.month]} ${yearLabel(s.year)}. Income +${fmtMoney(rep.income)}, upkeep −${fmtMoney(rep.upkeep)} (net ${fmtMoney(p.money - before)}).${focusName ? ' Your unused actions went to your focus: see the log.' : ''}`);
     st.commit();
   };

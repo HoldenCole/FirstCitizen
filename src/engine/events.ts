@@ -2,7 +2,7 @@ import { scenarioOf } from '../data/scenarios';
 import type { GameState, Person, StatKey } from './types';
 import { OFFICES } from '../data/offices';
 import { chance, clamp, pick, rand, randInt, weightedPick } from './rng';
-import { addBond } from './bonds';
+import { addBond, bonded } from './bonds';
 import { remember } from './rivalState';
 import {
   addOpinion, addRelation, withCause, age, fullName, lawEnacted, log, player, playerFamilyMembers, rankOf, shortName, stat, STAT_NAMES, yearLabel, gentes, houseHasMasks, vary } from './util';
@@ -155,7 +155,7 @@ export const EVENTS: Record<string, EventDef> = {
         blocked: (s, c) => (!s.people[String(c.winner)]?.alive ? 'There is no one to call on' : null), hidden: (s, c) => !s.people[String(c.winner)]?.alive,
         effect: (s, c) => { const w = s.people[String(c.winner)]; addOpinion(w, 15, 'He came to congratulate me after I beat him'); if (chance(s, 0.35)) { addBond(s, 'amicitia', w.id, 'he came to your door the day after you beat him'); return `${shortName(w)} embraces you on his own threshold. "Next year," he says, "my clients will walk for you." (his opinion +15; sworn friends)`; } return `${shortName(w)} receives you graciously, and is a little ashamed of the money he spent (his opinion +15)`; } },
       { label: 'Prosecute him for electoral bribery.', labelFn: (s, c) => (s.people[String(c.winner)] ? `Prosecute ${shortName(s.people[String(c.winner)])} for bribery.` : 'Prosecute the winner for bribery.'),
-        hint: () => 'A trial in a few months (de ambitu). His house becomes your enemy whatever the verdict (−15)',
+        hint: (s, c) => `A trial in a few months (de ambitu); a conviction may unseat him. His house becomes your enemy whatever the verdict (−15)${bonded(s, String(c.winner)) ? '. He is bound to you: prosecuting him breaks faith' : ''}`,
         blocked: (s, c) => (!s.people[String(c.winner)]?.alive ? 'There is no one to accuse' : s.player.trial ? 'You already have a case in the courts' : null), hidden: (s, c) => !s.people[String(c.winner)]?.alive,
         effect: (s, c) => { const w = s.people[String(c.winner)]; scheduleTrial(s, { charge: 'ambitus', prosecutorId: s.playerId, defendantId: w.id, playerRole: 'prosecutor', strength: randInt(s, 35, 70) }); addRelation(s, w.familyId, -15); remember(s, w.familyId, 'you dragged their man into the bribery court after he beat you', 'court'); return `You lay the charge before the praetor. Everyone in the Forum knows why (his house −15)`; } },
     ],
