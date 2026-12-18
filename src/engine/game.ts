@@ -99,6 +99,7 @@ import './devotio';
 import './monument';
 import './firstEulogy';
 import './tabulaeNovae';
+import './patronCity';
 import './imagines';
 import './embassy';
 import './friendRace';
