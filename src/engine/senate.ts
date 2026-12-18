@@ -1,4 +1,4 @@
-import { bonded, breach, keepPledge } from './bonds';
+import { bonded, boundSenators, breach, keepPledge } from './bonds';
 import { exileNpc } from './courts';
 import { speechBonus, studied } from './education';
 import { lawBacklash } from './backlashState';
@@ -599,6 +599,12 @@ export function projectedVotes(s: GameState, m: Motion, vote?: 'for' | 'against'
   if (dir && kin) {
     const share = yes / total;
     yes += dir === 'for' ? kin * (1 - share) : -kin * share;
+  }
+  // senators bound to you by friendship or a favour owed (engine/bonds.ts)
+  const bound = boundSenators(s).length;
+  if (dir && bound) {
+    const share = yes / total;
+    yes += dir === 'for' ? bound * (1 - share) : -bound * share;
   }
   // a bloc leader's lead is followed by his faction
   const led = playerLeads(s);

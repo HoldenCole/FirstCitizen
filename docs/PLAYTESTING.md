@@ -2430,3 +2430,8 @@ Consultant review 8's fourth feature, in part.
 - **Taking him on:** influence −3; the young man owes you a beneficium (opinion +20); his father is +15 and his house +10.
 - **Limits:** at most three men you have brought forward at a time. Declining kindly costs his father −5.
 - **The arc:** as a boy you followed a great man; now the boys follow you.
+
+## Round 126: bound men in the division (Senate, bonds)
+- **Who follows you:** sworn friends and men who owe you a beneficium, if they are senators, outside your house, and still well disposed (opinion 0 or more), vote as you vote. They count the same way kinsmen and debtors already did.
+- **Display:** the Senate's vote breakdown has a "Bound to you" row; hover it for their names.
+- **Effect:** the ledger now carries weight in the Curia as well as in the courts and at elections.

@@ -90,6 +90,12 @@ export function keepPledge(s: GameState, motionId: string, vote: 'for' | 'agains
   return breach(s, pid, vote === 'abstain' ? 'you stayed away from the vote you promised him' : 'you voted against him after giving your word');
 }
 
+/** Senators bound to you (sworn friends and men who owe you, still well disposed) who follow your vote. */
+export function boundSenators(s: GameState): Person[] {
+  const ids = new Set(bonds(s).filter((b) => b.broken === undefined && (b.kind === 'amicitia' || b.kind === 'beneficium')).map((b) => b.pid));
+  return [...ids].map((id) => s.people[id]).filter((p): p is Person => !!p?.alive && !!p.senator && !p.exiled && p.opinion >= 0 && p.familyId !== s.playerFamilyId);
+}
+
 /** A vote you promised a creditor on the motion now before the House (engine/officia.ts), if any. */
 export function pledgeOf(s: GameState): { pid: string; stance: 'for' | 'against' } | undefined {
   const pl = s.sflags.officiaPledge;
