@@ -7,8 +7,9 @@ import { battleOdds, endWar, fightBattle, TACTICS, warKind, type Tactic } from '
 import { avgVeterans, ensureRoster } from './campaign';
 import { GROUND_IDS, GROUNDS, KINDS, enemyGround, type Ground } from '../data/warfare';
 import { PROVINCES } from '../data/world';
-import { chance, clamp, shuffle } from './rng';
-import { shortName, stat } from './util';
+import { chance, clamp, rand, shuffle } from './rng';
+import { addOpinion, shortName, stat } from './util';
+import { addBond } from './bonds';
 import { playerDies } from './family';
 import * as fx from './effects';
 
@@ -44,6 +45,16 @@ function flankLegate(s: GameState) {
 }
 const flankOdds = (s: GameState) => { const l = flankLegate(s); return l ? clamp(0.3 + stat(l, 'martial') * 0.04 + (l.id === s.sflags.legateRedeem ? 0.1 : 0), 0.2, 0.95) : 0; };
 const drillEdge = (s: GameState) => clamp((avgVeterans(s.player.command!) - 50) / 400, -0.06, 0.12);
+/** The man who stood over you when you fell: by custom the saved man crowned his saviour with oak (the corona civica)
+ *  and honoured him for life as a father (Polybius 6.39). A debt of gratia that is never quite repaid. */
+function civica(s: GameState): string {
+  const pool = (s.player.command?.staff ?? []).map((id) => s.people[id]).filter((p) => p?.alive && p.id !== s.playerId);
+  const l = pool.length ? pool[Math.floor(rand(s) * pool.length)] : undefined;
+  if (!l) return 'A centurion you never learn the name of drags you clear';
+  addBond(s, 'gratia', l.id, 'he stood over you with his shield when you fell, and wore the oak crown for it');
+  addOpinion(l, 15, 'He saved your life in battle');
+  return `${shortName(l)} stands over you with his shield until the line closes. By custom you crown him with oak, and owe him as you would a father (you owe him: gratia)`;
+}
 const LEAD_DEATH = 0.15; // if the day is lost with you in the front rank
 
 function crisisOdds(s: GameState, extra: number): number {
@@ -165,12 +176,12 @@ const EV: Record<string, EventDef> = {
       },
       {
         label: 'Take the standard and lead them in yourself.',
-        hint: (s) => { const p = crisisOdds(s, 0.14); return `Victory ${pct(p)}; ${pct((1 - p) * LEAD_DEATH)} you are killed`; },
+        hint: (s) => { const p = crisisOdds(s, 0.14); return `Victory ${pct(p)}; ${pct((1 - p) * LEAD_DEATH)} you are killed; about ${pct(0.15 + (1 - p) * 0.2)} you are wounded (health −15), and the officer who saves you is owed as a father (gratia)`; },
         effect: (s) => {
           const p = crisisOdds(s, 0.14);
           const { won, text: out } = decide(s, 0.14, 'You seize a standard and go forward on foot. The men cannot let their general die alone.');
           if (!won && chance(s, LEAD_DEATH)) { playerDies(s, 'leading his legions into the enemy line'); return `${out} You do not come back from the front rank.`; }
-          if (chance(s, 0.15 + (1 - p) * 0.2)) return fx.join(out, 'You are wounded in the press.', fx.health(s, -15), fx.addTrait(s, 'scarred'));
+          if (chance(s, 0.15 + (1 - p) * 0.2)) return fx.join(out, 'You are wounded in the press.', fx.health(s, -15), fx.addTrait(s, 'scarred'), civica(s));
           return fx.join(out, fx.dignitas(s, 6));
         },
       },
