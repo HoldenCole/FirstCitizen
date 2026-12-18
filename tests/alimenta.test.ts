@@ -16,3 +16,15 @@ it("Trajan's alimenta lends against the land, and the lien is paid every January
   s.pending = []; s.month = 0; alimentaMonthly(s); alimentaMonthly(s);
   expect(s.player.money).toBe(1000 + c - interest(c));
 });
+
+it('selling the pledged estates repays the capital and ends the lien', () => {
+  const s = createNewGame({ praenomen: 'Marcus', nomen: 'Ulpius', background: 'nobilis', seed: 171, scenario: 'social' });
+  s.pending = []; s.era = 'principate'; s.year = 110; s.player.money = 10_000;
+  s.player.properties = [{ id: 'f1', type: 'farm', name: 'Farm', condition: 90, boughtYear: s.year }];
+  EVENTS.alimenta.options[0].effect(s, {});
+  const c = s.flags.alimentaCap; const m = s.player.money;
+  s.player.properties = [{ id: 'f2', type: 'farm', name: 'Other farm', condition: 90, boughtYear: s.year }];
+  s.month = 0; s.year = 111; alimentaMonthly(s);
+  expect(s.player.money).toBe(m - c);
+  expect(s.flags.alimentaCap).toBeUndefined();
+});

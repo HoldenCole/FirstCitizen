@@ -22,7 +22,7 @@ const EV: Record<string, EventDef> = {
     id: 'caecus', image: '🌫', title: () => 'The light goes',
     text: () => 'It has been coming for a year, a mist at the edges that the oculist\'s salves did nothing for. Now you wake and cannot tell whether the shutters are open. Your steward reads you the day\'s letters; your wife takes your arm at the stairs. The doctor says, kindly, that it will not come back. You are not dead, and you are not done.',
     options: [
-      { label: 'Have your sons carry you into the Curia, as Appius Claudius did.', hint: () => 'Gain Blind; dignitas +6 and influence +5 for a man who will not be put away; stress +8',
+      { label: 'Have yourself carried into the Curia, as Appius Claudius did.', hint: () => 'Gain Blind (you can no longer lead armies); dignitas +6 and influence +5 for a man who will not be put away; stress +8',
         effect: (s) => fx.join('The first time they carry you through the bronze doors the Senate goes quiet. You speak from memory, as you always did. They find they listen harder to a blind man.', fx.addTrait(s, 'blind'), fx.dignitas(s, 6), fx.influence(s, 5), fx.stress(s, 8)) },
       { label: `Buy a Greek reader and go on with your books (${READER}).`, hint: () => `Gain Blind; −${READER}; stress −6, learning improves`,
         blocked: (s) => (s.player.money < READER ? `You need ${READER} denarii.` : null),

@@ -157,7 +157,8 @@ export function exileNpc(s: GameState, p: Person, years = 10): void {
 /** A man of a house at feud with yours goes into exile: his clients come to your door (orphanClients.ts). */
 function clientsAdrift(s: GameState, p: Person): void {
   if (!s.player.inRome || player(s).exiled || s.gameOver || !(s.rivals ?? []).some((r) => r.famId === p.familyId)) return;
-  if (s.pending.some((e) => e.eventId === 'clients_adrift')) return;
+  if (s.pending.some((e) => e.eventId === 'clients_adrift') || (s.flags.adriftYear !== undefined && s.year - s.flags.adriftYear < 10)) return;
+  s.flags.adriftYear = s.year;
   s.pending.push({ eventId: 'clients_adrift', ctx: { pid: p.id, fam: p.familyId } });
 }
 

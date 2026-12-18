@@ -1,6 +1,7 @@
 // On the jury. A senator was drawn by lot to sit in judgement on other senators, and the great trials were decided
 // by men like him, at a price (the jury that acquitted Clodius was bought, said Cicero, "with money and with the
 // favours of noble ladies"). Your vote, and what you do with the purse that comes to your door the night before.
+import { arcAwaits } from './arcs';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, pick } from './rng';
@@ -28,7 +29,7 @@ const heads = (s: GameState): Person[] => {
   const close = new Set([...(s.sflags.pact ?? '').split(','), s.flags.aemulusSworn === 1 ? s.sflags.aemulus ?? '' : '']);
   const wife = player(s).spouseId ? s.people[player(s).spouseId!] : undefined;
   return Object.values(s.families).filter((f) => !f.isPlayer).map((f) => headOf(s, f))
-    .filter((p): p is Person => !!p && p.alive && p.senator && !p.exiled && !npcImmune(s, p) && !close.has(p.id) && !(wife && p.childrenIds?.includes(wife.id)));
+    .filter((p): p is Person => !!p && p.alive && p.senator && !p.exiled && !arcAwaits(s, p.hist) && !npcImmune(s, p) && !close.has(p.id) && !(wife && p.childrenIds?.includes(wife.id)));
 };
 
 export function jurorMonthly(s: GameState): void {

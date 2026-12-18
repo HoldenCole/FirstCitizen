@@ -36,7 +36,7 @@ export function peopleCommandChance(s: GameState): number {
 
 const seekVisible = (s: GameState) => (s.era === 'republic' || s.era === 'crisis') && !s.player.command && !s.player.staffPost && !s.player.soldier && !player(s).exiled && !!commandRank(s);
 const seekBlocked = (s: GameState, influence: number): string | null =>
-  notInRome(s) ?? (s.player.candidacy ? 'Not while you are standing for office.'
+  notInRome(s) ?? (s.people[s.playerId].traits.includes('blind') ? 'A blind man cannot lead an army.' : s.player.candidacy ? 'Not while you are standing for office.'
     : s.flags.warAskedYear === s.year ? 'You have already asked for a war this year.'
     : !openWars(s).length ? 'Rome is at peace: there is no war to ask for.'
     : s.player.influence < influence ? `You need ${influence} influence.` : null);
