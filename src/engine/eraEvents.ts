@@ -5,7 +5,7 @@ import { player, shortName, stat, addOpinion, gentes } from './util';
 import * as fx from './effects';
 import { exilePlayer } from './courts';
 import { playerDies } from './family';
-import { civilBattleOdds, civilWarOdds } from './era';
+import { civilBattleOdds, civilWarOdds, cwTheatre } from './era';
 import { TACTICS, type Tactic } from './military';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -41,13 +41,13 @@ const ERA_EVENTS: Record<string, EventDef> = {
   cw_battle: {
     valid: (s) => s.era === 'civil_war',
     id: 'cw_battle', image: '⚔', title: () => 'Battle of the Civil War',
-    text: (s) => `The loyalist army blocks your road. Your legions (loyalty ${s.player.command?.loyalty ?? '—'}) face Romans in Roman armour. War progress: ${Math.round(s.flags.cwProgress ?? 0)} (100 = victory).`,
+    text: (s) => `The campaign is in ${cwTheatre(s.flags.cwProgress ?? 0)}. The loyalist army blocks your road. Your legions (loyalty ${s.player.command?.loyalty ?? '—'}) face Romans in Roman armour. War progress: ${Math.round(s.flags.cwProgress ?? 0)} (100 = victory).`,
     options: (['aggressive', 'steady', 'cautious'] as Tactic[]).map((t) => ({
       label: `${TACTICS[t].name} — ${TACTICS[t].desc}`,
       hint: (s: GameState) => `Victory chance this battle: ${pct(cwBattleOdds(s, t))} (the whole war at these odds ≈ ${pct(civilWarOdds(cwBattleOdds(s, t), TACTICS[t].spread))})`,
       effect: (s: GameState) => {
         const won = rand(s) < cwBattleOdds(s, t);
-        const swing = Math.round((won ? 32 : -28) * TACTICS[t].spread);
+        const swing = Math.round((won ? 20 : -18) * TACTICS[t].spread);
         s.flags.cwProgress = (s.flags.cwProgress ?? 0) + swing;
         if (s.player.command) s.player.command.loyalty = clamp(s.player.command.loyalty + (won ? 2 : -8), 0, 100);
         return won ? `The enemy breaks. Their survivors come over to you in droves. (War +${swing})` : `A bloody check. Your men fall back. (War ${swing})`;

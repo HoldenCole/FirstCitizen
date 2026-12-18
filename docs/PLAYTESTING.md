@@ -1542,3 +1542,19 @@ Changes (engine/prodigy.ts):
 **Checks:** tests/prodigy.test.ts (6 tests). The full suite and sim ran in a separate checkout; see Round 49.
 
 docs/SEGMENTS.md is the living scorecard from now on.
+
+## Round 49: greatness has a price
+
+- **Checks for Round 48.** The full suite (162/163) and the sim ran in a separate checkout. Careerist results: no crashes, numbers in line with Round 47. The one failure was real and older than Round 48. When every legion of an army broke in a single battle, the roster emptied, the legion count fell to 0, and a later "ensure roster" raised a fresh legion without updating the count. Now the strongest legion always survives as the core, and ensureRoster syncs the count.
+- **Fame** is dignitas plus 80 for each triumph. A man is *great* at 350 fame or two triumphs (engine/greatness.ts). The Republic then pushes back:
+  - **The boni combine:** court them for 40k, go to the people, or ignore them. The last two cost −5 at elections for 3 years.
+  - **The Senate names a successor:** obey and lose a year of command, buy a tribune's veto (odds shown), or refuse in front of your legions.
+  - **The pact of three men:** the two greatest friendly senators offer it. It gives +8 at every election, and its strain rises half a point a month. Partners demand provinces, votes and marriages: give way, buy them off, or refuse (+25 strain). At 100, or when a partner dies, the pact breaks. Make peace, stand in the Forum, or, with an army, march on Rome (the chance of winning is shown).
+- **Civil wars take campaigns.**
+  - A battle moves the war +20/−18 (it was +32/−28).
+  - Battles happen only from March to October. Winter quarters log the state of the war.
+  - The war moves by theatre: Italy, Spain, Greece, Africa.
+  - The whole-war odds model was updated to match.
+- **Guide:** a new Greatness section.
+
+**Checks:** tests/greatness.test.ts (4 tests) plus the province and prodigy tests: 13/13. Typecheck clean.

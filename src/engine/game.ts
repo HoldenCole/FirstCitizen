@@ -9,6 +9,7 @@ import './provinces';
 import './battle';
 import './warCommand';
 import './fortune';
+import './greatness';
 import './civilwar';
 import './histwars';
 import './soldier';

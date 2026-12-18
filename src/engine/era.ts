@@ -71,15 +71,20 @@ export function civilBattleOdds(s: GameState, bonus: number, spread: number): nu
 
 /**
  * The chance of winning the whole war if every battle is fought at per-battle odds `p` (a win moves the war
- * +32, a defeat −28, scaled by the tactic's spread; ±100 ends it). Solved on a grid by value iteration.
+ * +20, a defeat −18, scaled by the tactic's spread; ±100 ends it). Solved on a grid by value iteration.
  */
 export function civilWarOdds(p: number, spread = 1): number {
-  const up = Math.round(32 * spread), down = Math.round(28 * spread);
+  const up = Math.round(20 * spread), down = Math.round(18 * spread);
   const lo = -100 - down, hi = 100 + up;
   const v = new Map<number, number>();
   const at = (x: number) => (x >= 100 ? 1 : x <= -100 ? 0 : v.get(x) ?? 0.5);
   for (let it = 0; it < 300; it++) for (let x = lo; x <= hi; x++) if (x > -100 && x < 100) v.set(x, p * at(x + up) + (1 - p) * at(x - down));
   return at(0);
+}
+
+/** Where the civil war is being fought: it moves outward from Italy as the rebel wins. */
+export function cwTheatre(prog: number): string {
+  return prog < 0 ? 'Italy, under the walls of your own towns' : prog < 35 ? 'Italy and the roads to Rome' : prog < 65 ? 'Spain, against the enemy’s veteran legions' : prog < 85 ? 'Greece, where the enemy has gathered the East' : 'Africa, the last refuge of the enemy';
 }
 
 export function rebelStrength(s: GameState): number {
@@ -102,7 +107,10 @@ function civilWarMonthly(s: GameState): void {
   else s.flags.cwProgress = (s.flags.cwProgress ?? 0) + drift * 0.4; // the player fights the decisive battles personally
   s.world.stability = clamp(s.world.stability - 0.5, 0, 100);
   s.world.treasury -= 150_000;
-  if (rebelLed && !s.pending.some((e) => e.eventId === 'cw_battle') && chance(s, 0.6)) s.pending.push({ eventId: 'cw_battle', ctx: {} });
+  // armies fight in the campaigning season (March to October) and go into winter quarters
+  const season = s.month >= 2 && s.month <= 9;
+  if (rebelLed && season && !s.pending.some((e) => e.eventId === 'cw_battle') && chance(s, 0.45)) s.pending.push({ eventId: 'cw_battle', ctx: {} });
+  if (rebelLed && s.month === 10) log(s, `Winter quarters. The war stands at ${Math.round(s.flags.cwProgress ?? 0)} of 100 (${cwTheatre(s.flags.cwProgress ?? 0)}).`, 'war');
   s.flags.cwMonths = (s.flags.cwMonths ?? 0) + 1;
   const prog = s.flags.cwProgress;
   if (prog >= 100) endCivilWar(s, true);
