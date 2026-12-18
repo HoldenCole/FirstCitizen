@@ -353,7 +353,7 @@ export interface Religion {
   /** the Christians' standing in law (0 persecuted … 4 the state Church); absent in old saves */
   status?: number;
   /** the high god of the state */
-  stateCult?: 'gods' | 'sol' | 'christ';
+  stateCult?: 'gods' | 'isis' | 'sol' | 'christ';
   /** your patron god or saint */
   patron?: string;
   patronAt?: number;

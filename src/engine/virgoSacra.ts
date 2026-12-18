@@ -146,6 +146,8 @@ export function popeOf(y: number): string {
 export function churchmanOf(y: number): string {
   return y < 366 ? 'Athanasius of Alexandria' : y < 377 ? 'Damasus, bishop of Rome' : y < 382 ? 'Ambrose, bishop of Milan' : y < 420 ? 'the priest Jerome' : 'Augustine, bishop of Hippo';
 }
+/** The churchman as the subject of a verb: "Ambrose, bishop of Milan, writes", the title closed off by a comma. */
+export const churchmanSubject = (y: number) => { const by = churchmanOf(y); return by.includes(', ') ? `${by},` : by; };
 /** Whose example she follows. */
 function precedent(y: number): string {
   if (y < 353) return 'like Agnes, the girl martyr of the Via Nomentana, who would wait for no bridegroom but Christ';
@@ -177,10 +179,11 @@ function portionWords(s: GameState, d: Person): string {
   if (d.fatherId === s.playerId) return 'the dowry you would have given with her and the share of your estate she would one day inherit';
   return relationLabel(s, d) === 'sister' ? 'her share of your father\'s estate' : 'her share of the family\'s estate';
 }
+/** What the old senators say of the courts, in sentences of its own. */
 function courtWords(s: GameState, d: Person): string {
-  const a = age(s, d);
-  const minor = a < MINOR_AGE ? `she is ${a}, and the praetor can undo a gift that strips a minor of her fortune` : `but she is ${a}, past the age at which the praetor saves the young from their own gifts`;
-  const court = christianStatus(s) >= 3 ? '; and the emperor\'s court leans to the Church' : '';
+  const a = age(s, d), young = a < MINOR_AGE;
+  const minor = young ? `She is ${a}, and the praetor can undo a gift that strips a minor of her fortune` : `But she is ${a}, past the age at which the praetor saves the young from their own gifts`;
+  const court = christianStatus(s) >= 3 ? `; ${young ? 'but' : 'and'} the emperor\'s court leans to the Church` : '';
   const law = s.year >= 370 ? ' Valentinian\'s law forbids the clergy to take gifts from the women they visit (Jerome says they earned it), but a gift to the poor and the churches is another matter.' : '';
   return `${minor}${court}.${law}`;
 }
@@ -242,7 +245,7 @@ const EV: Record<string, EventDef> = {
     },
     options: [
       { label: 'Give her your blessing.',
-        hint: (s) => `She takes the veil and will never marry: no alliance through her. Her opinion ${sgn(BLESS.her)}, pietas ${sgn(BLESS.pietas)}, the Christians' regard ${sgn(BLESS.favour)}, standing with the ${Trad(s)} ${sgn(BLESS.trad)} (the old houses think it madness). ${pct(letterOdds(s))} ${churchmanOf(s.year)} writes to her, and the letter makes your house famous: dignitas ${sgn(LETTER.dignitas)}, family prestige ${sgn(LETTER.prestige)}. A year to four years on, she will ask for her portion`,
+        hint: (s) => `She takes the veil and will never marry: no alliance through her. Her opinion ${sgn(BLESS.her)}, pietas ${sgn(BLESS.pietas)}, the Christians' regard ${sgn(BLESS.favour)}, standing with the ${Trad(s)} ${sgn(BLESS.trad)} (the old houses think it madness). ${pct(letterOdds(s))} ${churchmanSubject(s.year)} writes to her, and the letter makes your house famous: dignitas ${sgn(LETTER.dignitas)}, family prestige ${sgn(LETTER.prestige)}. A year to four years on, she will ask for her portion`,
         effect: (s, c) => {
           const d = D(s, c)!;
           s.flags[vowKey(d.id)] = VEILED;
@@ -258,7 +261,8 @@ const EV: Record<string, EventDef> = {
           if (chance(s, letterOdds(s))) {
             const by = churchmanOf(s.year);
             s.families[s.playerFamilyId].prestige += LETTER.prestige;
-            s.player.houseHistory.push(`${yearLabel(s.year)}: ${by.charAt(0).toUpperCase() + by.slice(1)} wrote to ${fullName(d)} on her virginity, and the letter was copied across the Latin world.`);
+            const who = churchmanSubject(s.year);
+            s.player.houseHistory.push(`${yearLabel(s.year)}: ${who.charAt(0).toUpperCase() + who.slice(1)} wrote to ${fullName(d)} on her virginity, and the letter was copied across the Latin world.`);
             parts.push(`Before the year is out a letter comes for her from ${by}: pages on virginity addressed to her by name, copied in every Christian house from Rome to Antioch`, fx.dignitas(s, LETTER.dignitas), `Family prestige ${sgn(LETTER.prestige)}`);
           }
           return fx.join(...parts);
@@ -302,7 +306,7 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => {
       const d = D(s, c);
       if (!d) return '';
-      return `${shortName(d)}, your ${relationLabel(s, d)}, has worn the veil long enough for the city to stop talking about it. She has sold her silks and her pearls already, and the beggars at the church doors know her face. Now she comes to you with a priest and a notary. Her portion, ${portionWords(s, d)}, ${fmtMoney(portionOf(s))} denarii, she wants given to the poor and the churches now, while she lives, ${giftPrecedent(s.year)}.\n\nYour kinsmen are appalled, and say so at dinner. The old senators talk of the courts: ${courtWords(s, d)}`;
+      return `${shortName(d)}, your ${relationLabel(s, d)}, has worn the veil long enough for the city to stop talking about it. She has sold her silks and her pearls already, and the beggars at the church doors know her face. Now she comes to you with a priest and a notary. Her portion, ${portionWords(s, d)}, ${fmtMoney(portionOf(s))} denarii, she wants given to the poor and the churches now, while she lives, ${giftPrecedent(s.year)}.\n\nYour kinsmen are appalled, and say so at dinner. The old senators talk of the courts. ${courtWords(s, d)}`;
     },
     options: [
       { label: 'Let her give it.',

@@ -43,6 +43,10 @@ export function repay(s: GameState, pid: string): string {
 }
 
 /** You have broken faith with a man you were bound to. Returns the effect text, or '' if there was no bond. */
+/** A bond sworn before the gods (an oath, a marriage) broken is perjury: the pietas lost, and the percent chance that
+ *  Fides sends a sign (a prodigy to expiate). */
+export const FIDES_PIETAS = 6;
+export const FIDES_SIGN = 35;
 export function breach(s: GameState, pid: string, how: string): string {
   const live = bondsWith(s, pid);
   const p = s.people[pid];
@@ -60,8 +64,8 @@ export function breach(s: GameState, pid: string, how: string): string {
   if (sworn) {
     const r = rel(s);
     const before = r.pietas;
-    r.pietas = Math.max(0, r.pietas - 6);
-    if (s.flags.prodigyAt === undefined && chance(s, 0.35)) { s.flags.prodigyOwed = Math.max(s.flags.prodigyOwed ?? 0, 3_000); s.flags.prodigyAt = s.stats.monthsPlayed + 4; }
+    r.pietas = Math.max(0, r.pietas - FIDES_PIETAS);
+    if (s.flags.prodigyAt === undefined && chance(s, FIDES_SIGN / 100)) { s.flags.prodigyOwed = Math.max(s.flags.prodigyOwed ?? 0, 3_000); s.flags.prodigyAt = s.stats.monthsPlayed + 4; }
     god = `; it was sworn before the gods, and Fides is a goddess (pietas −${Math.round(before - r.pietas)}${s.flags.prodigyAt !== undefined ? '; the household waits for a sign' : ''})`;
   }
   const kinds = live.map((b) => b.kind).join(' and ');

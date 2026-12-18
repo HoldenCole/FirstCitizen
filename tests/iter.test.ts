@@ -275,15 +275,26 @@ it('by road: the inn at the stage and the robbed traveller; no warrants for the 
     if (s.player.money === m) expect(s.player.stress).toBe(20 + NIGHT_STRESS);
     else { expect(s.player.money).toBe(m - lost); expect(player(s).health).toBe(90 - ROBBED_HURT); }
   }
-  // a guest-friend near the road: the door is open to you
+  // a guest-friend near the road: the door is open to you, if he lives by this road and near tonight's stage
   const host = opt('iter_caupona', 'Turn off');
   expect(host.hidden!(s, inn.ctx)).toBe(true);
   expect(host.blocked!(s, inn.ctx)).toBeTruthy();
   s.sflags.hospes = 'Gnaeus Lollius'; s.sflags.hospesAt = 'Capua'; s.flags.hospesBond = 1; s.player.stress = 20;
-  expect(host.hidden!(s, inn.ctx)).toBe(false);
-  host.effect(s, inn.ctx);
+  const at = (town: string) => ({ ...inn.ctx, town });
+  expect(host.hidden!(s, at('Ariminum'))).toBe(true); // Capua is on the Appian Way, not the Flaminian
+  s.sflags.hospesAt = 'Ariminum';
+  expect(host.hidden!(s, at('Narnia'))).toBe(true); // three days short of him
+  expect(host.hidden!(s, at('Ariminum'))).toBe(false);
+  expect(host.blocked!(s, at('Ariminum'))).toBeNull();
+  expect(host.labelFn!(s, at('Ariminum'))).toContain('Gnaeus Lollius in Ariminum');
+  host.effect(s, at('Ariminum'));
   expect(s.flags.hospesBond).toBe(2);
   expect(s.player.stress).toBe(20 - HOST_CALM);
+  // he plans his stages to sleep under his friend's roof: Ariminum comes up far oftener than one night in four
+  let there = 0, inns = 0;
+  for (let k = 0; k < 400 && inns < 60; k++) { const e = cross(s, 'gallia_cisalpina', 5); if (e?.eventId === 'iter_caupona') { inns++; if (e.ctx.town === 'Ariminum') there++; } }
+  expect(there / inns).toBeGreaterThan(0.4);
+  delete s.sflags.hospes; delete s.sflags.hospesAt;
   // the man in the ditch: help him, and he may be somebody
   const man = setOut(s, 'gallia_cisalpina', 5, 'iter_viator');
   const help = opt('iter_viator', 'Help him');

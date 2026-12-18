@@ -7,7 +7,7 @@ import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp } from './rng';
 import { age, player } from './util';
-import { playerDies } from './family';
+import { currentHeir, playerDies } from './family';
 import { pietas } from './religion';
 import * as fx from './effects';
 
@@ -39,7 +39,7 @@ const EV: Record<string, EventDef> = {
           if (s.player.command) s.player.command.loyalty = clamp(s.player.command.loyalty - 10, 0, 100);
           return fx.join('A legionary of the first line volunteers, a farmer\'s son from the Sabine hills. The pontiff speaks the words for him, and he goes into the enemy shouting them.', `war progress +${SOLDIER_TURN}`, 'loyalty −10');
         } },
-      { label: 'Veil your head, stand on a spear, and devote yourself.', hint: () => `You ride into the enemy to die (${pct(1 - SURVIVE)}): the war turns (+${SELF_TURN}), your house is glorified for ever (prestige +20) and your heir takes your place. If you live, the war still turns and dignitas +15, but you are a man the gods refused: pietas −15, and you lose any priesthood and may never hold one`,
+      { label: 'Veil your head, stand on a spear, and devote yourself.', hint: (s) => `You ride into the enemy to die (${pct(1 - SURVIVE)}): the war turns (+${SELF_TURN}), your house is glorified for ever (prestige +20) ${currentHeir(s) ? 'and your heir takes your place' : 'but you have no heir: your house ends with you'}. If you live, the war still turns and dignitas +15, but you are a man the gods refused: pietas −15, and you lose any priesthood and may never hold one`,
         effect: (s) => {
           const w = war(s)!; w.progress = clamp(w.progress + SELF_TURN, -100, 100);
           const f = s.families[s.playerFamilyId];

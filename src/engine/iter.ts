@@ -27,7 +27,9 @@
 // staff post that lapses at the turn of the year is a homeward crossing, seen in December so that the scene meets the
 // man as he comes home in January. Now and then a crossing brings one scene: by sea, the closed sea in winter or a
 // storm (the storm's odds are the season's); by road, the inn at the stage, a robbed traveller, or (from AD 14) an
-// expired warrant for the state post. A vow made at sea falls due when you land.
+// expired warrant for the state post. A vow made at sea falls due when you land. A captain who sails in the closed
+// season names his price; a guest-friend whose town lies by the road takes you in for the night; nothing takes more
+// money than you carry. After Theodosius shut the temples (AD 391-392) a pagan pays his vow in a back room.
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick, randInt } from './rng';
@@ -36,7 +38,7 @@ import { addOpinion, addYears, player, sgn, shortName, yearLabel } from './util'
 import { isChristian, rel } from './religionState';
 import { pietas } from './religion';
 import { reigningPrinceps } from './court';
-import { bond, hostInItaly } from './hospitium';
+import { bond } from './hospitium';
 import { POST_BY_ID } from './imperial';
 import { OFFICES } from '../data/offices';
 import { PROVINCES } from '../data/world';
@@ -104,16 +106,26 @@ function tablet(s: GameState): { god: string; year: number } | undefined {
 const tabletHelps = (s: GameState) => { const t = tablet(s); return !!t && christ(t.god) === christ(godOf(s)); };
 /** The storm drops when you pray: your name for piety, and a tablet of yours already on the god's wall. */
 export const prayOdds = (s: GameState): number => Math.min(0.85, 0.45 + rel(s).pietas / 250 + (tabletHelps(s) ? TABLET_HELP : 0));
-/** What goes over the side (or down with the ship): your chests, plate and wine, by what you are worth. */
-export const cargoLoss = (s: GameState): number => Math.round(clamp(s.player.money * 0.06, 300, 6000) / 100) * 100;
-/** What a man vows in a storm, by what he is worth. */
-export const vowSum = (s: GameState): number => Math.round(clamp(s.player.money * 0.04, 400, 4000) / 100) * 100;
+const cash = (s: GameState) => Math.max(0, s.player.money);
+/** What goes over the side (or down with the ship): your chests, plate and wine, by what you are worth, and never more
+ *  than you have. Of a man with `money` (the storm a man sails into after paying his fare reckons from what is left). */
+export const cargoLossOf = (money: number): number => Math.min(Math.max(0, money), Math.round(clamp(money * 0.06, 300, 6000) / 100) * 100);
+export const cargoLoss = (s: GameState): number => cargoLossOf(s.player.money);
+/** What a man vows in a storm, by what he is worth (a promise, paid when he lands, or broken). */
+export const vowSumOf = (money: number): number => Math.round(clamp(money * 0.04, 400, 4000) / 100) * 100;
+export const vowSum = (s: GameState): number => vowSumOf(s.player.money);
+/** A passage in your own party, slaves and baggage: by the season and the length of the voyage. In the closed season a
+ *  captain who will sail at all names his price. */
+const FARE: Record<Season, [number, number]> = { open: [150, 400], doubtful: [300, 800], closed: [600, 1500] };
+export const fareOf = (season: Season, long: boolean): number => FARE[season][long ? 1 : 0];
 
 // ————— the road —————
 /** Brigands on the road: worst before Augustus posted his guards, and in the anarchy of the third century. */
 export const banditOdds = (s: GameState): number => (s.year < -27 || (s.year >= 235 && s.year < 285) ? 0.3 : 0.18);
-export const stolenSum = (s: GameState): number => Math.round(clamp(s.player.money * 0.02, 50, 1500) / 10) * 10;
-export const robbedSum = (s: GameState): number => Math.round(clamp(s.player.money * 0.04, 100, 3000) / 10) * 10;
+/** What a thief takes from your baggage at the inn, once the landlord is paid; what brigands take on the road. Never
+ *  more than you carry. */
+export const stolenSum = (s: GameState): number => Math.min(Math.max(0, cash(s) - INN), Math.round(clamp(s.player.money * 0.02, 50, 1500) / 10) * 10);
+export const robbedSum = (s: GameState): number => Math.min(cash(s), Math.round(clamp(s.player.money * 0.04, 100, 3000) / 10) * 10);
 export const huntOdds = (s: GameState): number => fx.checkChance(s, 'martial', HUNT_DIFF);
 /** The state post and its dated warrants: from Augustus, but only once the Principate had settled (AD 14). */
 export const permitAge = (s: GameState): boolean => s.year >= 14 && (s.era === 'principate' || s.era === 'civil_war') && s.princepsId !== s.playerId;
@@ -133,19 +145,30 @@ const PORTS: Record<string, [string, string]> = {
 };
 // Carthage, refounded as a colony, was the proconsul's seat from Augustus on
 const portOf = (s: GameState, prov: string, dir: Dir): string => (prov === 'africa' && dir === 'home' && s.year >= -29 ? 'Carthage' : PORTS[prov]?.[dir === 'out' ? 0 : 1] ?? (dir === 'out' ? 'Brundisium' : 'the harbour'));
-const ROADS = {
-  appia: { name: 'the Appian Way', towns: ['Aricia', 'Forum Appii', 'Tarracina', 'Capua', 'Beneventum', 'Canusium'] },
-  flaminia: { name: 'the Flaminian Way', towns: ['Ocriculum', 'Narnia', 'Fanum Fortunae', 'Ariminum'] },
-  aurelia: { name: 'the Aurelian Way', towns: ['Alsium', 'Cosa', 'Pisae', 'Luna'] },
-  rhegium: { name: 'the road to Rhegium', towns: ['Capua', 'Nuceria', 'Consentia', 'Vibo'] },
+type Road = 'appia' | 'flaminia' | 'aurelia' | 'rhegium';
+/** Each road's stages, and the towns of hospitium.ts's Italian guest-friends that lie by it, each with the stage where a
+ *  traveller turns off for his house: Tusculum above Aricia, Puteoli a short ride from Capua by the Campanian road.
+ *  Arpinum is on the Latin Way, and Brundisium at the far end of the Appian, days beyond its last stage here: no night
+ *  at an inn on these roads finds them near. */
+const ROADS: Record<Road, { name: string; towns: string[]; hosts: Record<string, string> }> = {
+  appia: { name: 'the Appian Way', towns: ['Aricia', 'Forum Appii', 'Tarracina', 'Capua', 'Beneventum', 'Canusium'], hosts: { Tusculum: 'Aricia', Capua: 'Capua', Puteoli: 'Capua' } },
+  flaminia: { name: 'the Flaminian Way', towns: ['Ocriculum', 'Narnia', 'Fanum Fortunae', 'Ariminum'], hosts: { Ariminum: 'Ariminum' } },
+  aurelia: { name: 'the Aurelian Way', towns: ['Alsium', 'Cosa', 'Pisae', 'Luna'], hosts: {} },
+  rhegium: { name: 'the road to Rhegium', towns: ['Capua', 'Nuceria', 'Consentia', 'Vibo'], hosts: { Capua: 'Capua', Puteoli: 'Capua' } },
 };
-type Road = keyof typeof ROADS;
+/** A man whose guest-friend lives by his road plans his stages to sleep under his roof: one night at an inn in two. */
+export const HOST_NIGHT = 0.5;
+/** The stage on this road where you would turn off for your guest-friend, if he lives by it. */
+const hostStage = (s: GameState, road: Road): string | undefined => (s.sflags.hospes ? ROADS[road].hosts[s.sflags.hospesAt ?? ''] : undefined);
 const ROAD_OF: Record<string, Road> = {
   macedonia: 'appia', asia: 'appia', syria: 'appia', cilicia: 'appia', sicilia: 'rhegium',
   gallia_cisalpina: 'flaminia', pannonia: 'flaminia', dacia: 'flaminia', britannia: 'flaminia', italia: 'flaminia',
   gallia_transalpina: 'aurelia', hispania_citerior: 'aurelia', hispania_ulterior: 'aurelia',
 };
-const roadOf = (c: Ctx) => ROADS[(String(c.road) in ROADS ? String(c.road) : 'appia') as Road];
+const roadKey = (c: Ctx): Road => (String(c.road) in ROADS ? String(c.road) : 'appia') as Road;
+const roadOf = (c: Ctx) => ROADS[roadKey(c)];
+/** Your guest-friend's house is a short ride from tonight's stage. */
+const hostNear = (s: GameState, c: Ctx) => !!c.town && hostStage(s, roadKey(c)) === c.town;
 const byRoad = (s: GameState, prov: string): boolean => { const r = ROUTE[prov] ?? 'road'; return r === 'road' || (r === 'both' && chance(s, 0.5)); };
 
 // ————— the watch —————
@@ -207,7 +230,9 @@ function journey(s: GameState, dir: Dir, prov: string, what: string): void {
   if (!chance(s, SCENE_CHANCE)) return;
   const road: Road = ROAD_OF[prov] ?? 'flaminia';
   const id = pick(s, ['iter_caupona', 'iter_viator', ...(permitAge(s) ? ['iter_diploma'] : [])]);
-  go(s, id, { ...ctx, road, town: pick(s, ROADS[road].towns), days: randInt(s, 3, 25) });
+  const near = id === 'iter_caupona' ? hostStage(s, road) : undefined;
+  const town = near && chance(s, HOST_NIGHT) ? near : pick(s, ROADS[road].towns);
+  go(s, id, { ...ctx, road, town, days: randInt(s, 3, 25) });
 }
 function go(s: GameState, eventId: string, ctx: Ctx): void {
   s.flags.iterAt = s.stats.monthsPlayed;
@@ -218,18 +243,31 @@ function go(s: GameState, eventId: string, ctx: Ctx): void {
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const den = (n: number) => n.toLocaleString('en-US');
 const pctSigned = (d: number) => `${d >= 0 ? '+' : '−'}${Math.round(Math.abs(d) * 100)}%`;
+/** Money lost, as a result line; nothing said when there was nothing to lose. */
+const lose = (s: GameState, n: number) => (n > 0 ? fx.money(s, -n) : '');
+/** What the captain asks to sail in the closed season, for this voyage. */
+const winterFare = (c: Ctx) => fareOf('closed', !!Number(c.long));
 const provName = (c: Ctx) => PROVINCES[String(c.prov)]?.name ?? 'the province';
 const seasonOf = (c: Ctx): Season => (c.season === 'open' || c.season === 'closed' ? c.season : 'doubtful');
 const governor = (s: GameState): Person | undefined => { const sp = s.player.staffPost; const g = sp ? s.people[sp.governorId] : undefined; return g?.alive ? g : undefined; };
 const mine = (s: GameState, c: Ctx) => c.who === s.playerId && !player(s).exiled;
 /** Still on the road: going out, he is still abroad in that post; coming home, he is home (or about to be, in December). */
 const still = (s: GameState, c: Ctx) => mine(s, c) && (c.dir === 'out' ? !s.player.inRome && outward(s) === c.prov : s.player.inRome || homeward(s) === c.prov);
-const shrine = (god: string) => (christ(god) ? 'the shrine of the martyrs' : 'Neptune\'s temple');
+/** Theodosius' laws shut the temples (AD 391-392): a pagan keeps his vows in a back room after that. */
+export const TEMPLES_SHUT = 392;
+const shut = (s: GameState) => s.year >= TEMPLES_SHUT;
+/** A night in the carriage, by the season: frost in winter, damp in spring and autumn, gnats in summer. */
+const NIGHT_OUT: Record<Season, { hint: string; text: string }> = {
+  closed: { hint: 'a cold and cramped night', text: 'the frost finds you through two cloaks' },
+  doubtful: { hint: 'a raw and cramped night', text: 'the damp finds you through your cloak' },
+  open: { hint: 'a hot and cramped night', text: 'the gnats find every inch of you the blanket does not cover' },
+};
+const shrine = (s: GameState, god: string) => (christ(god) ? 'the shrine of the martyrs' : shut(s) ? 'the back room by the harbour where the old men keep Neptune\'s altar' : 'Neptune\'s temple');
 const offering = (god: string) => (christ(god) ? 'a lamp before the shrine of the martyrs' : 'a votive tablet on Neptune\'s wall');
 
 function hangTablet(s: GameState, god: string, why: string): void {
   s.sflags.iterTablet = `${god}|${s.year}`;
-  s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(player(s))} ${christ(god) ? 'lit a lamp at the shrine of the martyrs' : 'hung a votive tablet in the temple of Neptune'} ${why}.`);
+  s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(player(s))} ${christ(god) ? 'lit a lamp at the shrine of the martyrs' : shut(s) ? 'hung a votive tablet at a hidden altar of Neptune' : 'hung a votive tablet in the temple of Neptune'} ${why}.`);
 }
 function makeVow(s: GameState, sum: number, god: string): void {
   s.flags.iterVow = (s.flags.iterVow ?? 0) + sum; // an earlier unpaid vow is added, not forgotten
@@ -302,14 +340,19 @@ const EV: Record<string, EventDef> = {
       { label: 'Wait for spring.', labelFn: (_s, c) => `Wait at ${c.port} for spring.`,
         hint: (s, c) => `Weeks at the harbour (stress +${WAIT_STRESS}); ${needHint(s, c, -1)}`,
         effect: (s, c) => fx.join(c.dir === 'home' ? 'You take rooms above the harbour and watch the sea for two months. You come home with the swallows' : 'You winter in an inn by the harbour, writing letters and watching the weather', fx.stress(s, WAIT_STRESS), needApply(s, c, -1)) },
-      { label: 'Sail now.',
-        hint: (s, c) => `Storm risk ${pct(stormOdds('closed', !!c.long))}: if it comes you face it at sea (throw ${den(cargoLoss(s))} denarii of baggage over the side; vow ${den(vowSum(s))} denarii to ${godOf(s)}, ${pct(prayOdds(s))} the wind drops; or trust the captain, ${pct(captainOdds('closed'))}); otherwise you reach ${c.dir === 'home' ? 'Rome' : provName(c)} early: ${needHint(s, c, 1)}`,
+      { label: 'Sail now.', labelFn: (_s, c) => `Sail now, for ${den(winterFare(c))} denarii.`,
+        hint: (s, c) => {
+          const after = s.player.money - winterFare(c);
+          return `The captain's price, −${den(winterFare(c))} denarii. Storm risk ${pct(stormOdds('closed', !!c.long))}: if it comes you face it at sea (${cargoLossOf(after) ? `throw ${den(cargoLossOf(after))} denarii of baggage over the side` : 'throw your baggage over the side (0 denarii: you carry no money)'}; vow ${den(vowSumOf(after))} denarii to ${godOf(s)}, ${pct(prayOdds(s))} the wind drops; or trust the captain, ${pct(captainOdds('closed'))}); otherwise you reach ${c.dir === 'home' ? 'Rome' : provName(c)} early: ${needHint(s, c, 1)}`;
+        },
+        blocked: (s, c) => (s.player.money < winterFare(c) ? `You need ${den(winterFare(c))} denarii for the passage.` : null),
         effect: (s, c) => {
+          const paid = fx.money(s, -winterFare(c));
           if (chance(s, stormOdds('closed', !!c.long))) {
             s.pending.unshift({ eventId: 'iter_tempestas', ctx: { ...c, season: 'closed', late: 1 } });
-            return 'The grain ship clears the mole with the wind behind her. On the second day it backs into the south-west, and begins to rise';
+            return fx.join('You pay the captain\'s price. The grain ship clears the mole with the wind behind her; on the second day it backs into the south-west, and begins to rise', paid);
           }
-          return fx.join(c.dir === 'home' ? 'The wind holds for four days. You are in Rome while the men who waited are still counting gulls in their harbour inns' : `The wind holds, and you land in ${provName(c)} a month before anyone expected you`, needApply(s, c, 1));
+          return fx.join(c.dir === 'home' ? 'The wind holds for four days. You are in Rome while the men who waited are still counting gulls in their harbour inns' : `The wind holds, and you land in ${provName(c)} a month before anyone expected you`, paid, needApply(s, c, 1));
         } },
     ],
   },
@@ -322,15 +365,15 @@ const EV: Record<string, EventDef> = {
       const late = c.late ? ` You sailed against the season, and the season has come for you.${christ(god) ? ' Paul sailed this late once, and his ship broke up on Malta; every soul came ashore.' : ''}` : '';
       const prayers = christ(god) ? 'a deacon among the passengers is leading the rest in prayer to Christ' : 'the passengers are calling on Neptune and on Castor and Pollux';
       const t = tablet(s);
-      const old = t && tabletHelps(s) ? ` Your thank-offering from the storm of ${yearLabel(t.year)} is still in ${shrine(t.god)}.` : '';
+      const old = t && tabletHelps(s) ? ` Your thank-offering from the storm of ${yearLabel(t.year)} is still in ${shrine(s, t.god)}.` : '';
       return `${where} the sky in the south-west goes the colour of lead. By noon the wind is screaming in the rigging, the mainsail has split, and the ship is taking water faster than the crew can bail.${late} The captain bawls to lighten her; ${prayers}.${old}`;
     },
     options: [
       { label: 'Throw your baggage over the side.',
-        hint: (s) => `−${den(cargoLoss(s))} denarii: your chests, your plate and your wine go to the fish; the ship rides higher and comes through`,
-        effect: (s) => fx.join('Your chests go over one by one, the silver first. She rides higher, and lives', fx.money(s, -cargoLoss(s))) },
+        hint: (s) => (cargoLoss(s) ? `−${den(cargoLoss(s))} denarii: your chests, your plate and your wine go to the fish; the ship rides higher and comes through` : 'Your chests go to the fish, with no money in them (0 denarii); the ship rides higher and comes through'),
+        effect: (s) => fx.join('Your chests go over one by one, the silver first. She rides higher, and lives', lose(s, cargoLoss(s))) },
       { label: 'Pray, and vow an offering.', labelFn: (s) => `Pray to ${godOf(s)}, and vow an offering.`,
-        hint: (s) => `You vow ${den(vowSum(s))} denarii, to pay when you land (or pietas −${VOW_BROKEN}); ${pct(prayOdds(s))} the wind drops${tabletHelps(s) ? ` (your thank-offering already in ${shrine(godOf(s))}: +${pct(TABLET_HELP)})` : ''}; otherwise a battering (health −${STORM_HURT})`,
+        hint: (s) => `You vow ${den(vowSum(s))} denarii, to pay when you land (or pietas −${VOW_BROKEN}); ${pct(prayOdds(s))} the wind drops${tabletHelps(s) ? ` (your thank-offering already in ${shrine(s, godOf(s))}: +${pct(TABLET_HELP)})` : ''}; otherwise a battering (health −${STORM_HURT})`,
         effect: (s) => {
           const god = godOf(s), p = prayOdds(s), sum = vowSum(s);
           makeVow(s, sum, god);
@@ -339,12 +382,13 @@ const EV: Record<string, EventDef> = {
           return fx.join(vowed, 'The storm blows two days more, and you are thrown against the timbers until you cannot stand', fx.health(s, -STORM_HURT));
         } },
       { label: 'Trust the captain.',
-        hint: (s, c) => `${pct(captainOdds(seasonOf(c)))} he runs before the wind and brings her into a cove; otherwise she breaks up on the rocks: health −${WRECK_HURT}, −${den(cargoLoss(s))} denarii (all you had aboard), and you come ashore alive to leave ${offering(godOf(s))} (+${pct(TABLET_HELP)} to your prayers at sea hereafter)`,
+        hint: (s, c) => `${pct(captainOdds(seasonOf(c)))} he runs before the wind and brings her into a cove; otherwise she breaks up on the rocks: health −${WRECK_HURT}, ${cargoLoss(s) ? `−${den(cargoLoss(s))} denarii (all you had aboard)` : 'your baggage lost, with no money in it (0 denarii)'}, and you come ashore alive to leave ${offering(godOf(s))} (+${pct(TABLET_HELP)} to your prayers at sea hereafter)`,
         effect: (s, c) => {
           if (chance(s, captainOdds(seasonOf(c)))) return 'He runs before the wind under a rag of sail for a night and a day, and brings her into a cove on a coast nobody knows. Nobody is lost';
           const lost = cargoLoss(s), god = godOf(s);
           hangTablet(s, god, 'after a shipwreck');
-          return fx.join('She strikes a reef in the dark and breaks her back. You come ashore at dawn on a plank, with half the crew and none of your baggage', fx.health(s, -WRECK_HURT), fx.money(s, -lost), christ(god) ? 'You light a lamp at the shrine of the martyrs, as the saved do' : 'You hang your sea-soaked clothes in Neptune\'s temple with a painted tablet, as the saved do');
+          return fx.join('She strikes a reef in the dark and breaks her back. You come ashore at dawn on a plank, with half the crew and none of your baggage', fx.health(s, -WRECK_HURT), lose(s, lost),
+            christ(god) ? 'You light a lamp at the shrine of the martyrs, as the saved do' : shut(s) ? 'Neptune\'s temples are shut by the emperor\'s law, so you hang your sea-soaked clothes and a painted tablet in the back room by the harbour where the old men still keep his altar' : 'You hang your sea-soaked clothes in Neptune\'s temple with a painted tablet, as the saved do');
         } },
     ],
   },
@@ -353,10 +397,10 @@ const EV: Record<string, EventDef> = {
     valid: (s) => owed(s) > 0,
     text: (s) => {
       const god = vowGod(s), by = s.sflags.iterVowBy, maker = by && by !== s.playerId ? s.people[by] : undefined;
-      if (maker) return `${shortName(maker)} vowed ${den(owed(s))} denarii to ${god} in a storm at sea, and died before he paid it. A vow binds the heir as a debt does, and ${christ(god) ? 'the deacons of the church' : 'the priests of Neptune'} have found you.`;
+      if (maker) return `${shortName(maker)} vowed ${den(owed(s))} denarii to ${god} in a storm at sea, and died before he paid it. A vow binds the heir as a debt does, and ${christ(god) ? 'the deacons of the church' : shut(s) ? 'the old men who still keep Neptune\'s altar, now that his temples are shut,' : 'the priests of Neptune'} have found you.`;
       if (christ(god)) return `You came safe to land, as Paul did on Malta. In the storm you promised ${den(owed(s))} denarii in alms to the poor of the church, in the name of ${god}. Sailors talk, and the deacons already know.`;
-      const shut = s.year >= 392 ? ' His temples are shut by the emperor\'s law; the old men who still keep his altar meet you in a back room by the harbour.' : '';
-      return `You came safe to land, and Neptune has kept his side of the bargain. In the storm you vowed him ${den(owed(s))} denarii. By the door of his temple the painters of votive tablets are waiting for men like you: for a few denarii they will paint your ship, the wave and the god, to hang on the wall among a hundred others.${shut}`;
+      if (shut(s)) return `You came safe to land, and Neptune has kept his side of the bargain. In the storm you vowed him ${den(owed(s))} denarii. His temples are shut by the emperor's law; the old men who still keep his altar meet you in a back room by the harbour, where a painter of votive tablets will paint your ship, the wave and the god for a few denarii, to hang on a wall no magistrate will see.`;
+      return `You came safe to land, and Neptune has kept his side of the bargain. In the storm you vowed him ${den(owed(s))} denarii. By the door of his temple the painters of votive tablets are waiting for men like you: for a few denarii they will paint your ship, the wave and the god, to hang on the wall among a hundred others.`;
     },
     options: [
       { label: 'Pay the vow in full.',
@@ -366,7 +410,7 @@ const EV: Record<string, EventDef> = {
           const sum = owed(s), god = vowGod(s);
           hangTablet(s, god, 'in payment of a vow made at sea');
           clearVow(s);
-          return fx.join(christ(god) ? 'The deacons count the silver out to the widows at the church door' : 'The silver is weighed out on the temple steps, and your tablet goes up on the wall with your name under the wave', fx.money(s, -sum), pietas(s, VOW_PAID));
+          return fx.join(christ(god) ? 'The deacons count the silver out to the widows at the church door' : shut(s) ? 'The silver is weighed out in the back room by the harbour, and your tablet goes up on its wall with your name under the wave' : 'The silver is weighed out on the temple steps, and your tablet goes up on the wall with your name under the wave', fx.money(s, -sum), pietas(s, VOW_PAID));
         } },
       { label: 'Leave a painted tablet, and no more.', labelFn: (s) => (christ(vowGod(s)) ? 'Light a lamp at the shrine, and no more.' : 'Leave a painted tablet, and no more.'),
         hint: (s) => `−${PAINTED} denarii; pietas −${PAINTED_PIETAS}: the vow was for more; ${offering(vowGod(s))} all the same (+${pct(TABLET_HELP)} to your prayers at sea hereafter)`,
@@ -379,7 +423,7 @@ const EV: Record<string, EventDef> = {
         } },
       { label: 'Forget the vow: the storm would have blown itself out.',
         hint: () => `Keep the silver; pietas −${VOW_BROKEN}`,
-        effect: (s) => { const god = vowGod(s); clearVow(s); return fx.join(christ(god) ? 'You tell the deacons you will see to it, and do not' : 'You walk past the temple, and the painters stop calling to you', pietas(s, -VOW_BROKEN)); } },
+        effect: (s) => { const god = vowGod(s); clearVow(s); return fx.join(christ(god) ? 'You tell the deacons you will see to it, and do not' : shut(s) ? 'You keep away from the back room by the harbour, and the old men stop sending to you' : 'You walk past the temple, and the painters stop calling to you', pietas(s, -VOW_BROKEN)); } },
     ],
   },
   iter_caupona: {
@@ -388,25 +432,30 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => `Night catches you at ${c.town} on ${roadOf(c).name}. The stage-house is a caupona of the kind every traveller knows: one smoky room, a landlord who waters his wine and charges you for the water, mules stamping in the yard, and beds that move by themselves.${s.year > -37 ? ' Horace lay awake in one like it at Forum Appii, for the gnats, the frogs and the bargemen singing.' : ''} Your slaves look at the beds, and then at you. The next station is fifteen miles on, in the dark.`,
     options: [
       { label: 'Take the landlord\'s best bed.',
-        hint: (s) => `−${INN} denarii; the fleas: stress +${FLEAS}; ${pct(THEFT)} a thief goes through your baggage in the night (−${den(stolenSum(s))} denarii)`,
+        hint: (s) => `−${INN} denarii; the fleas: stress +${FLEAS}; ${pct(THEFT)} a thief goes through your baggage in the night (${stolenSum(s) ? `−${den(stolenSum(s))} denarii` : 'and finds no money in it: 0 denarii'})`,
+        blocked: (s) => (s.player.money < INN ? `You need ${INN} denarii.` : null),
         effect: (s) => {
           const lost = stolenSum(s);
           const paid = fx.money(s, -INN), bitten = fx.stress(s, FLEAS);
-          if (chance(s, THEFT)) return fx.join('You scratch all night. In the morning a purse is gone from your baggage, and the landlord swears by every god he saw nothing (the praetor\'s edict makes him answer for it, if you could wait a year in his town for the case)', paid, bitten, fx.money(s, -lost));
+          if (chance(s, THEFT)) {
+            if (!lost) return fx.join('You scratch all night. In the morning your baggage has been gone through, and there was no money in it to take', paid, bitten);
+            return fx.join('You scratch all night. In the morning a purse is gone from your baggage, and the landlord swears by every god he saw nothing (the praetor\'s edict makes him answer for it, if you could wait a year in his town for the case)', paid, bitten, fx.money(s, -lost));
+          }
           return fx.join('You scratch all night, and leave at dawn with everything you came with', paid, bitten);
         } },
       { label: 'Sleep in your carriage in the yard, with a slave on watch.',
-        hint: () => `Stress +${CARRIAGE.stress}, health −${CARRIAGE.health}: a cold and cramped night; nothing is stolen`,
-        effect: (s) => fx.join('The mules shift and blow all night, and the frost finds you through two cloaks', fx.stress(s, CARRIAGE.stress), fx.health(s, -CARRIAGE.health)) },
+        hint: (_s, c) => `Stress +${CARRIAGE.stress}, health −${CARRIAGE.health}: ${NIGHT_OUT[seasonOf(c)].hint}; nothing is stolen`,
+        effect: (s, c) => fx.join(`The mules shift and blow all night, and ${NIGHT_OUT[seasonOf(c)].text}`, fx.stress(s, CARRIAGE.stress), fx.health(s, -CARRIAGE.health)) },
       { label: 'Ride on to the next station in the dark.',
-        hint: (s) => `${pct(banditOdds(s))} brigands on the road (−${den(robbedSum(s))} denarii, health −${ROBBED_HURT}: men vanish on these roads); otherwise stress +${NIGHT_STRESS}`,
+        hint: (s) => `${pct(banditOdds(s))} brigands on the road (${robbedSum(s) ? `−${den(robbedSum(s))} denarii` : 'they find no money on you, 0 denarii'}, health −${ROBBED_HURT}: men vanish on these roads); otherwise stress +${NIGHT_STRESS}`,
         effect: (s) => {
           const lost = robbedSum(s);
-          if (chance(s, banditOdds(s))) return fx.join('Torches across the road at the bottom of a wooded hill. Your escort fights, and runs; you are left in the road with a cut head and an empty strongbox', fx.money(s, -lost), fx.health(s, -ROBBED_HURT));
+          if (chance(s, banditOdds(s))) return fx.join(`Torches across the road at the bottom of a wooded hill. Your escort fights, and runs; you are left in the road with a cut head and ${lost ? 'an empty strongbox' : 'nothing for them to take'}`, lose(s, lost), fx.health(s, -ROBBED_HURT));
           return fx.join('Fifteen miles of black road and every shadow a man. You reach the next station at first light', fx.stress(s, NIGHT_STRESS));
         } },
-      { label: 'Turn off the road to your guest-friend.', labelFn: (s) => `Turn off the road to your guest-friend ${s.sflags.hospes ?? ''} at ${s.sflags.hospesAt ?? 'his town'}.`,
-        hidden: (s) => !hostInItaly(s), blocked: (s) => (hostInItaly(s) ? null : 'You have no guest-friend near this road.'),
+      { label: 'Turn off the road to your guest-friend.',
+        labelFn: (s, c) => (s.sflags.hospesAt === c.town ? `Go to the house of your guest-friend ${s.sflags.hospes ?? ''} in ${c.town}.` : `Turn off the road to your guest-friend ${s.sflags.hospes ?? ''} at ${s.sflags.hospesAt ?? 'his town'}.`),
+        hidden: (s, c) => !hostNear(s, c), blocked: (s, c) => (hostNear(s, c) ? null : 'You have no guest-friend near this stage of the road.'),
         hint: () => `Guest-friendship +1 (at most 5); stress −${HOST_CALM}`,
         effect: (s) => fx.join(`${s.sflags.hospes ?? 'Your guest-friend'} meets you at his door with torches, matches your half of the token to his, and gives you his own room`, bond(s, 1), fx.stress(s, -HOST_CALM)) },
     ],
@@ -418,6 +467,7 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Help him: a cloak, a mule, and money for the road.',
         hint: (s) => `−${HELP} denarii; ${pct(SOMEONE)} he is a man of standing in his town (clients +${SOMEONE_GAIN.clients}, dignitas +${SOMEONE_GAIN.dignitas}), otherwise a poor man's blessing (clients +1)${isChristian(s) ? `; pietas +${SAMARITAN}: you did as the Samaritan did` : ''}`,
+        blocked: (s) => (s.player.money < HELP ? `You need ${HELP} denarii.` : null),
         effect: (s, c) => {
           const paid = fx.money(s, -HELP), kind = isChristian(s) ? pietas(s, SAMARITAN) : '';
           if (chance(s, SOMEONE)) return fx.join(`He turns out to be a decurion of ${c.town}, on his way home from a lawsuit. His town council votes you its thanks, and he calls at your door every morning you are in Rome`, paid, fx.clients(s, SOMEONE_GAIN.clients), fx.dignitas(s, SOMEONE_GAIN.dignitas), kind);

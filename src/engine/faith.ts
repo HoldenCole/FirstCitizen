@@ -9,10 +9,11 @@ import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { chance, clamp, pick, rand } from './rng';
-import { addOpinion, age, log, player, rankOf, shortName, stat } from './util';
+import { addOpinion, age, log, player, rankOf, sgn, shortName, stat } from './util';
 import { absMonth } from './courts';
 import { reigningPrinceps } from './court';
 import { playerDies } from './family';
+import { heirNote } from './heirNote';
 import { provState } from './provstate';
 import { PROVINCES } from '../data/world';
 import { isChristian, rel } from './religionState';
@@ -33,13 +34,22 @@ export function favour(s: GameState, d: number): string {
   const before = r.favour ?? 0;
   r.favour = clamp(before + d, -100, 100);
   const got = Math.round(r.favour - before);
-  return got ? `The Christians' regard for you ${got > 0 ? '+' : ''}${got}` : '';
+  return got ? `The Christians' regard for you ${sgn(got)}` : '';
 }
+/** What merit(s, d) would add: nothing for a man outside the Church, a quarter more for one under Peter's patronage. */
+export const meritGain = (s: GameState, d: number) => (!isChristian(s) ? 0 : patron(s) === 'peter' && d > 0 ? Math.round(d * 1.25) : d);
+/** A hint's words for merit(s, d), exactly as the effect will report it ('' when it would add nothing). */
+const meritNote = (s: GameState, d: number) => { const m = meritGain(s, d); return m ? `standing in the Church ${sgn(m)}` : ''; };
+const withMerit = (s: GameState, d: number) => { const n = meritNote(s, d); return n ? `; ${n}` : ''; };
+/** Isis as the high god of Rome (state_cult): the city's freedmen, women and sailors love her, the old houses do not. */
+export const ISIS_POP = 6;
+export const ISIS_OPT = 4;
+export const ISIS_PIETAS = 2;
 export const merit = (s: GameState, d: number) => {
   if (!isChristian(s)) return '';
-  const m = patron(s) === 'peter' && d > 0 ? Math.round(d * 1.25) : d;
+  const m = meritGain(s, d);
   s.flags.churchMerit = clamp((s.flags.churchMerit ?? 0) + m, 0, 200);
-  return m ? `Standing in the Church ${m > 0 ? '+' : ''}${m}` : '';
+  return m ? `Standing in the Church ${sgn(m)}` : '';
 };
 function baptise(s: GameState): void {
   const r = rel(s);
@@ -133,7 +143,7 @@ const FAITH_EVENTS: Record<string, EventDef> = {
       { label: 'Enforce it by the letter: arrest the clergy, ask no questions.', hint: () => 'The Princeps\' opinion +2; some martyrs; the Christians resent you (−10)', effect: (s) => { s.player.command!.enforce = 2; const pr = reigningPrinceps(s); if (pr) addOpinion(pr, 2); return fx.join('The edict goes up in every forum', favour(s, -10), pr ? 'The Princeps\' opinion +2' : ''); } },
       { label: 'Enforce it with zeal. The arena will have its victims.', hint: () => 'The Princeps\' opinion +6; pietas +4; unrest grows in the province; the Christians will remember your name (−30)', blocked: (s) => (isChristian(s) ? 'You could not.' : null), effect: (s) => { s.player.command!.enforce = 3; s.flags.persecutor = 1; const pr = reigningPrinceps(s); if (pr) addOpinion(pr, 6); return fx.join('Informers are paid by the head', pietas(s, 4), favour(s, -30), pr ? 'The Princeps\' opinion +6' : ''); } },
       { label: 'Post the edict, and look the other way.', hint: () => 'The Christians are grateful (+10); 2% a month: an informer writes to the emperor', effect: (s) => { s.player.command!.enforce = 1; return fx.join('The edict is posted where no one reads it', favour(s, 10)); } },
-      { label: 'Warn the bishop, and shield them.', hint: () => 'The Christians\' regard +25; standing in the Church +10; 4% a month: you are denounced to the emperor', effect: (s) => { s.player.command!.enforce = 0; return fx.join('A slave carries a message to the bishop the night before the edict is posted', favour(s, 25), merit(s, 10)); } },
+      { label: 'Warn the bishop, and shield them.', hint: (s) => `The Christians' regard +25${withMerit(s, 10)}; 4% a month: you are denounced to the emperor`, effect: (s) => { s.player.command!.enforce = 0; return fx.join('A slave carries a message to the bishop the night before the edict is posted', favour(s, 25), merit(s, 10)); } },
     ],
   },
   martyrs_arena: {
@@ -164,7 +174,7 @@ const FAITH_EVENTS: Record<string, EventDef> = {
       { label: 'Sacrifice with the rest.', hint: (s) => (isChristian(s) ? 'You have lapsed and leave the Church; stress +20' : 'Nothing happens to you (a Christian would lapse: stress +20)'), effect: (s) => { if (isChristian(s)) { lapse(s); return fx.join('You burn the incense with your eyes shut', fx.stress(s, 20)); } return 'You pour the wine and step back into line.'; } },
       { label: 'Report sick that day.', hint: (s) => `Intrigue check ${pct(fx.checkChance(s, 'intrigue', 8))}: the surgeon writes you down with a fever (the Christians' regard +3); if caught, the officers' regard −15`, effect: (s) => { if (fx.roll(s, fx.checkChance(s, 'intrigue', 8))) return fx.join('The surgeon, a quiet man, writes you down with a fever', favour(s, 3)); s.player.soldier!.regard = clamp(s.player.soldier!.regard - 15, 0, 100); return 'The centurion has you dragged from your bunk. The officers\' regard −15.'; } },
       { label: 'Report the Christians in your century.', hint: () => 'The officers\' regard +6; your tentmates\' bond −10; the Christians\' regard −10', blocked: (s) => (isChristian(s) ? 'You could not.' : null), effect: (s) => { const sol = s.player.soldier!; sol.regard = clamp(sol.regard + 6, 0, 100); sol.bond = clamp(sol.bond - 10, 0, 100); return fx.join('Two men are flogged and thrown out of the camp', favour(s, -10), 'The officers\' regard +6', 'Bond −10'); } },
-      { label: 'Throw down your belt: "I serve Christ the King."', hint: () => 'Christians only. 35%: you are executed, a martyr; otherwise flogged and disgraced (regard −30, bond +8), and the Church honours you (+30)', blocked: (s) => (isChristian(s) ? null : 'You are not a Christian.'), effect: (s) => {
+      { label: 'Throw down your belt: "I serve Christ the King."', hint: (s) => `Christians only. 35%: you are executed, a martyr${heirNote(s)}; otherwise flogged and disgraced (regard −30, bond +8), and the Church honours you (${meritNote(s, 30)})`, blocked: (s) => (isChristian(s) ? null : 'You are not a Christian.'), effect: (s) => {
         if (rand(s) < 0.35) { s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))} was executed before the standards for refusing to sacrifice, a soldier-martyr.`); playerDies(s, 'beheaded before the standards, a soldier-martyr of Christ'); return 'The legate has no choice, he says.'; }
         const sol = s.player.soldier!; sol.regard = clamp(sol.regard - 30, 0, 100); sol.bond = clamp(sol.bond + 8, 0, 100);
         return fx.join('They flog you before the legion and leave you in the stockade, and then, unaccountably, let you go', merit(s, 30), 'Regard −30', 'Bond +8');
@@ -218,8 +228,8 @@ const FAITH_EVENTS: Record<string, EventDef> = {
     valid: (s) => isChristian(s),
     text: (s) => `The great feast. After the fast of Lent and the vigil, the Mass of the Resurrection: candles, the Alleluia sung again, the newly baptised in white.${christianStatus(s) <= 1 ? ' The congregation meets in a house behind the baths, with a boy at the door.' : ' The new basilica is packed to the doors.'}`,
     options: [
-      { label: 'Keep the vigil and receive the Eucharist.', hint: () => 'Stress −12; standing in the Church +3', effect: (s) => fx.join(fx.stress(s, -12), merit(s, 3)) },
-      { label: 'Feed the poor of the congregation at your house.', hint: () => '−2,000 denarii; popularity +3; standing in the Church +5', blocked: (s) => (s.player.money < 2000 ? 'You need 2,000 denarii.' : null), effect: (s) => fx.join(fx.money(s, -2000), fx.popularity(s, 3), merit(s, 5), favour(s, 5)) },
+      { label: 'Keep the vigil and receive the Eucharist.', hint: (s) => `Stress −12${withMerit(s, 3)}`, effect: (s) => fx.join(fx.stress(s, -12), merit(s, 3)) },
+      { label: 'Feed the poor of the congregation at your house.', hint: (s) => `−2,000 denarii; popularity +3${withMerit(s, 5)}`, blocked: (s) => (s.player.money < 2000 ? 'You need 2,000 denarii.' : null), effect: (s) => fx.join(fx.money(s, -2000), fx.popularity(s, 3), merit(s, 5), favour(s, 5)) },
       { label: 'Host the bishop and the clergy at dinner.', hint: () => '−1,000 denarii; influence +3', blocked: (s) => (s.player.money < 1000 ? 'You need 1,000 denarii.' : null), effect: (s) => fx.join(fx.money(s, -1000), fx.influence(s, 3), merit(s, 2)) },
     ],
   },
@@ -228,7 +238,7 @@ const FAITH_EVENTS: Record<string, EventDef> = {
     valid: (s) => isChristian(s),
     text: (_s, c) => `In the catacombs outside the walls, where the Christians bury their dead in galleries cut into the rock, pilgrims crowd around the tomb of the martyr ${c.saint}. They scratch prayers on the walls and lower cloths to touch the bones. The bishop says the saint deserves better: a church over the tomb, where the Mass can be said above the martyr's body.`,
     options: [
-      { label: 'Build a basilica over the tomb.', hint: () => '−100,000 denarii; standing in the Church +20; the Christians\' regard +15; your name over the door', blocked: (s) => (s.player.money < 100_000 ? 'You need 100,000 denarii.' : null), effect: (s, c) => { (s.player.works ??= []).push({ kind: 'basilica', name: `Basilica of Saint ${c.saint}`, year: s.year }); s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))} built a basilica over the tomb of Saint ${c.saint}.`); return fx.join(fx.money(s, -100_000), merit(s, 20), favour(s, 15), fx.dignitas(s, 10)); } },
+      { label: 'Build a basilica over the tomb.', hint: (s) => `−100,000 denarii${withMerit(s, 20)}; the Christians' regard +15; your name over the door`, blocked: (s) => (s.player.money < 100_000 ? 'You need 100,000 denarii.' : null), effect: (s, c) => { (s.player.works ??= []).push({ kind: 'basilica', name: `Basilica of Saint ${c.saint}`, year: s.year }); s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))} built a basilica over the tomb of Saint ${c.saint}.`); return fx.join(fx.money(s, -100_000), merit(s, 20), favour(s, 15), fx.dignitas(s, 10)); } },
       { label: 'Ask for a relic for your house chapel.', hint: () => '−3,000 denarii; stress −10; standing +4', blocked: (s) => (s.player.money < 3000 ? 'You need 3,000 denarii.' : null), effect: (s, c) => fx.join(fx.money(s, -3000), `A fragment of cloth that touched the bones of Saint ${c.saint} goes into a silver box in your house`, fx.stress(s, -10), merit(s, 4)) },
       { label: 'Leave it to the bishop.', hint: () => 'Nothing', effect: () => 'Others will build it.' },
     ],
@@ -242,7 +252,7 @@ const FAITH_EVENTS: Record<string, EventDef> = {
         if (rand(s) < papalOdds(s)) { s.flags.churchRank = 5; s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))} was chosen bishop of Rome, successor of Saint Peter.`); log(s, `${shortName(player(s))} is consecrated bishop of Rome.`, 'event'); return fx.join('Holy Father, they call you: papa. You take your seat in the cathedra of Peter', fx.influence(s, 25), fx.dignitas(s, 40), fx.clients(s, 50)); }
         return 'The people choose another. You kneel to kiss his ring.';
       } },
-      { label: 'Decline: your own church needs you.', hint: (s) => `Standing in the Church +${patron(s) === 'peter' ? 6 : 5}`, effect: (s) => merit(s, 5) },
+      { label: 'Decline: your own church needs you.', hint: (s) => `Standing in the Church ${sgn(meritGain(s, 5))}`, effect: (s) => merit(s, 5) },
     ],
   },
 };
@@ -299,7 +309,8 @@ const PILGRIM_RISK = 0.08;
 ACTIONS.push(
   {
     id: 'choose_patron', name: 'Choose a Patron', category: 'religion',
-    desc: 'A god (or, for a Christian, a saint) to whom your house looks first: a shrine in the atrium, a feast day kept, prayers before every venture.',
+    // one text for every age it is shown in (from 218 BC): the patrons themselves, gods or saints, come from patronsFor
+    desc: 'A heavenly patron to whom your house looks first: a shrine in the atrium, a feast day kept, prayers before every venture.',
     visible: (s) => !s.gameOver,
     blocked: (s) => (absMonth(s) - (rel(s).patronAt ?? -1e6) < 60 ? 'You chose a patron less than five years ago.' : null),
     arg: { kind: 'route', label: 'Which patron?', options: (s) => patronsFor(s).map((p) => ({ value: p.id, label: `${p.name}${patron(s) === p.id ? ' (yours)' : ''}`, detail: `${p.desc} Effect: ${p.effect}.`, disabled: patron(s) === p.id ? 'Already yours' : undefined })) },
@@ -333,8 +344,8 @@ ACTIONS.push(
     blocked: notChristianYet,
     arg: {
       kind: 'route', label: 'How?', options: (s) => [
-        { value: 'alms', label: 'Give to their poor and their prisoners (3,000 denarii)', detail: `The Christians' regard +6; standing in the Church +3; in a persecution, ${Math.round(ALMS_RISK * 100)}% someone talks.`, disabled: s.player.money < 3000 ? 'You need 3,000 denarii.' : undefined },
-        { value: 'shelter', label: 'Hide a hunted priest in your house', detail: 'Only in a persecution. The Christians\' regard +18; standing in the Church +8; 15%: you are discovered.', disabled: christianStatus(s) !== 0 ? 'No one is being hunted.' : undefined },
+        { value: 'alms', label: 'Give to their poor and their prisoners (3,000 denarii)', detail: `The Christians' regard +6${withMerit(s, 3)}; in a persecution, ${Math.round(ALMS_RISK * 100)}% someone talks.`, disabled: s.player.money < 3000 ? 'You need 3,000 denarii.' : undefined },
+        { value: 'shelter', label: 'Hide a hunted priest in your house', detail: `Only in a persecution. The Christians' regard +18${withMerit(s, 8)}; 15%: you are discovered.`, disabled: christianStatus(s) !== 0 ? 'No one is being hunted.' : undefined },
         { value: 'quash', label: 'Quash the charges against them in Rome (10 influence)', detail: 'Senators only, when they are illegal. The Christians\' regard +12; 20%: the Princeps hears of it (opinion −6).', disabled: !player(s).senator ? 'Senators only.' : christianStatus(s) >= 2 ? 'There are no charges to quash.' : s.player.influence < 10 ? 'You need 10 influence.' : undefined },
       ],
     },
@@ -377,7 +388,8 @@ ACTIONS.push(
   },
   {
     id: 'religious_edict', name: 'Edict on the Christians', category: 'religion',
-    desc: 'You are Princeps: the law of the gods is yours to make. Hunt the Christians, ignore them, tolerate them, favour them, or make theirs the religion of Rome. History need not wait for Constantine; but a Rome that is not ready will make you pay.',
+    // a precedent every age from AD 40 knows: the Great Mother brought to Rome by decree (204 BC), the Bacchanalia put down (186 BC)
+    desc: 'You are Princeps: the law of the gods is yours to make. Hunt the Christians, ignore them, tolerate them, favour them, or make theirs the religion of Rome. The Senate brought the Great Mother to Rome by decree and put down the Bacchanalia by another: Rome has always made its gods a matter of law. But a Rome that is not ready will make you pay.',
     visible: (s) => s.princepsId === s.playerId && s.year >= 40,
     blocked: (s) => (absMonth(s) - (s.flags.edictAt ?? -1e6) < 12 ? 'You issued an edict on religion within the year.' : null),
     arg: {
@@ -404,7 +416,9 @@ ACTIONS.push(
   },
   {
     id: 'state_cult', name: 'The High God of Rome', category: 'religion',
-    desc: 'Jupiter of the Capitol, the Unconquered Sun of the armies, or the God of the Christians: whom does the Princeps honour first, on the coins and in the processions?',
+    // shown from AD 40, when Gaius built Isis her temple on the Campus Martius; the Unconquered Sun is an army cult only
+    // from Elagabalus (218), so the text does not name him
+    desc: 'Jupiter of the Capitol, a newer god that the age has brought to Rome, or the God of the Christians: whom does the Princeps honour first, on the coins and in the processions?',
     visible: (s) => s.princepsId === s.playerId && s.year >= 40,
     blocked: (s) => (absMonth(s) - (s.flags.cultAt ?? -1e6) < 24 ? 'You changed the high god of Rome within two years.' : null),
     arg: {
@@ -412,6 +426,7 @@ ACTIONS.push(
         const cur = rel(s).stateCult ?? 'gods';
         return [
           { value: 'gods', label: 'Jupiter and the gods of the Capitol', detail: 'The gods who made Rome great. Pietas and the Senate approve.', disabled: cur === 'gods' ? 'Already.' : undefined },
+          { value: 'isis', label: 'Isis, Queen of Heaven', detail: `The Egyptian mother of sailors, women and freedmen, whose temple stands on the Campus Martius. Popularity +${ISIS_POP}; standing with the optimates −${ISIS_OPT}; pietas −${ISIS_PIETAS}.`, disabled: cur === 'isis' ? 'Already.' : undefined },
           { value: 'sol', label: 'Sol Invictus, the Unconquered Sun', detail: 'One high god whom every soldier and every province can honour. The legions\' loyalty +6.', disabled: cur === 'sol' ? 'Already.' : s.year < 218 ? 'His cult has not yet come to Rome.' : undefined },
           { value: 'christ', label: 'Christ', detail: 'The God of the Christians as the God of Rome. Requires that the Christians be favoured; the old aristocracy will never forgive you.', disabled: cur === 'christ' ? 'Already.' : christianStatus(s) < 3 ? 'Favour the Church first.' : undefined },
         ];
@@ -420,9 +435,10 @@ ACTIONS.push(
     run: (s, arg) => {
       const r = rel(s);
       s.flags.cultAt = absMonth(s);
-      const to = (arg ?? 'gods') as 'gods' | 'sol' | 'christ';
+      const to = (arg ?? 'gods') as 'gods' | 'isis' | 'sol' | 'christ';
       r.stateCult = to;
       if (to === 'gods') return fx.join('The great sacrifice on the Capitol is renewed', pietas(s, 6), pax(s, 6), fx.standing(s, 'optimates', 3));
+      if (to === 'isis') return fx.join('The sistrum rattles before the emperor, and the Ship of Isis is launched from the Campus Martius in March', fx.popularity(s, ISIS_POP), fx.standing(s, 'optimates', -ISIS_OPT), pietas(s, -ISIS_PIETAS));
       if (to === 'sol') { s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) + 6, 0, 100); return fx.join('The coins show the radiate Sun, "companion of the emperor"', 'The legions\' loyalty +6', pax(s, -2)); }
       if (christianStatus(s) < 4) { const from = christianStatus(s); setStatus(s, 4); return fx.join('The labarum, Christ\'s monogram on a purple banner, goes before the emperor', policyShock(s, from, 4)); }
       return 'Christ is the God of Rome.';

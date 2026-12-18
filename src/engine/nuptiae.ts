@@ -34,7 +34,7 @@ import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick } from './rng';
 import { addOpinion, addRelation, age, fmtMoney, fullName, gentes, lawEnacted, log, player, playerFamilyMembers, shortName } from './util';
-import { marry, playerHouseStanding } from './family';
+import { bloodKin, marry, playerHouseStanding } from './family';
 import { dowryOf } from './rivalDeals';
 import { isWard } from './childState';
 import { isChristian } from './religionState';
@@ -142,7 +142,7 @@ export function suitorsFor(s: GameState, d: Person): Person[] {
   const mine = playerHouseStanding(s);
   const da = age(s, d);
   return Object.values(s.people).filter((p) => {
-    if (!p.alive || p.gender !== 'm' || p.spouseId || p.betrothedTo || p.exiled || p.hist) return false;
+    if (!p.alive || p.gender !== 'm' || p.spouseId || p.betrothedTo || p.exiled || p.hist || bloodKin(p, d)) return false;
     const f = s.families[p.familyId];
     if (!f || f.isPlayer || s.sflags.nemesis === f.id || f.relation < -20) return false;
     const a = age(s, p);

@@ -13,11 +13,13 @@ import { PROVINCES, isRomanIn } from '../data/world';
 import { comradeMid, makeComrade } from './soldierState';
 import { dischargeCitizenship, isCitizen } from './citizenState';
 import { isChristian } from './religionState';
+import { christianStatus } from './faithState';
 import { chance, clamp, pick, rand, randInt } from './rng';
 import { addOpinion, addRelation, fmtMoney, log, newId, player, shortName, stat } from './util';
 import { absMonth } from './courts';
 import { governorOf } from './provstate';
 import { playerDies } from './family';
+import { heirNote } from './heirNote';
 import * as fx from './effects';
 
 /** Camp ways for a month of drill or letters to come to nothing. */
@@ -332,7 +334,7 @@ const fight: EventDef = {
         const sol = s.player.soldier;
         const bonus = sol ? (sol.crack ? 1 : 0) + (sol.role === 'scouts' ? 1 : 0) : 0;
         const crown = isWall(c) ? `${sol?.role === 'engineers' ? '35%' : '25%'} the mural crown, for first over the wall` : `10% a decoration for valour`;
-        return `Distinction ${pct(p)}: renown +${3 + bonus} to +${6 + bonus}, officers' regard +${sol?.role === 'guard' ? 6 : 4}${c.war ? ', the war +2' : ''}; 30% martial +1; ${crown}; ${pct(woundChance('forward', true))} a wound (health −4 to −10). Otherwise renown +1 and a wound (health −10 to −22)${d ? `; you are badly hurt: risk of death ${pct(d)}` : ''}`;
+        return `Distinction ${pct(p)}: renown +${3 + bonus} to +${6 + bonus}, officers' regard +${sol?.role === 'guard' ? 6 : 4}${c.war ? ', the war +2' : ''}; 30% martial +1; ${crown}; ${pct(woundChance('forward', true))} a wound (health −4 to −10). Otherwise renown +1 and a wound (health −10 to −22)${d ? `; you are badly hurt: risk of death ${pct(d)}${heirNote(s)}` : ''}`;
       },
       effect: (s, c) => doFight(s, c, 'forward'),
     },
@@ -349,7 +351,7 @@ const fight: EventDef = {
         const d = deathRisk(s, p);
         const sol = s.player.soldier;
         const bonus = sol ? (sol.crack ? 1 : 0) + (sol.role === 'scouts' ? 1 : 0) : 0;
-        return `Success ${pct(p)}: great renown (renown +${5 + bonus} to +${8 + bonus}, officers' regard +6${c.war ? ', the war +3' : ''}; 15% the phalerae); otherwise renown +2, officers' regard −2 and a wound (health −8 to −18)${d ? `; you are badly hurt: risk of death ${pct(d)}` : ''}`;
+        return `Success ${pct(p)}: great renown (renown +${5 + bonus} to +${8 + bonus}, officers' regard +6${c.war ? ', the war +3' : ''}; 15% the phalerae); otherwise renown +2, officers' regard −2 and a wound (health −8 to −18)${d ? `; you are badly hurt: risk of death ${pct(d)}${heirNote(s)}` : ''}`;
       },
       effect: (s, c) => doFight(s, c, 'lead'),
     },
@@ -478,11 +480,15 @@ const camp: Record<string, EventDef> = {
     ],
   },
   camp_soothsayer: {
-    id: 'camp_soothsayer', image: '🐔', title: () => 'The Sacred Chickens', cooldown: 30,
+    id: 'camp_soothsayer', image: '🐔', title: (s) => ({ chickens: 'The Sacred Chickens', liver: 'The Liver', owl: 'An Owl Over the Camp' })[campOmen(s)], cooldown: 30,
     weight: (s) => (s.player.soldier && atWar(s, s.player.soldier) ? 1 : 0),
-    text: () => 'Before the battle, the sacred chickens will not eat. The men are muttering about bad omens.',
+    text: (s) => ({
+      chickens: 'Before the battle, the sacred chickens will not eat. The men are muttering about bad omens.',
+      liver: 'Before the battle the haruspex opens the victim, and his face goes grey: the liver has no head. By noon the whole camp knows, and the men are muttering about bad omens.',
+      owl: 'The legion marches under the sign of Christ now, and there are no more chickens or livers. But on the night before the battle an owl calls three times over the camp, and the old soldiers mutter that it means death.',
+    })[campOmen(s)],
     options: [
-      { label: 'Joke that if they will not eat, let them drink, and throw them in the river.', hint: (s) => `Oratory: ${pct(fx.checkChance(s, 'oratory', 6))}: the men laugh (bond +6); otherwise the priests report you (officers' regard −5)`, effect: (s) => {
+      { label: 'Joke that if they will not eat, let them drink, and throw them in the river.', labelFn: (s) => ({ chickens: 'Joke that if they will not eat, let them drink, and throw them in the river.', liver: 'Joke that the beast must have been a deserter, to have lost its head before the battle.', owl: 'Joke that the owl is a deserter from the enemy, telling us their plans.' })[campOmen(s)], hint: (s) => `Oratory: ${pct(fx.checkChance(s, 'oratory', 6))}: the men laugh (bond +6); otherwise the priests report you (officers' regard −5)`, effect: (s) => {
         const sol = s.player.soldier!;
         if (fx.roll(s, fx.checkChance(s, 'oratory', 6))) { sol.bond = clamp(sol.bond + 6, 0, 100); return 'The men laugh, and the fear goes out of them. Bond +6.'; }
         sol.regard = clamp(sol.regard - 5, 0, 100);
@@ -492,6 +498,13 @@ const camp: Record<string, EventDef> = {
     ],
   },
 };
+
+/** What the men read before a battle: the sacred chickens until the haruspex's liver took over in the third century,
+ *  and under the Christian emperors (from the Milvian Bridge) no rite at all, only an owl in the night. */
+function campOmen(s: GameState): 'chickens' | 'liver' | 'owl' {
+  if (s.year >= 313 && christianStatus(s) >= 2) return 'owl';
+  return s.year < 200 ? 'chickens' : 'liver';
+}
 
 const intro: EventDef = {
   id: 'intro_miles', image: '🛡', title: () => 'The Levy',

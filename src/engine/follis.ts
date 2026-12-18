@@ -96,13 +96,17 @@ export function courtFriend(s: GameState): Person | undefined {
 }
 /** the chance his word at court gets you a lawful reduction: the more he likes you, the harder he asks */
 export const appealOdds = (s: GameState) => { const f = courtFriend(s); return f ? clamp(0.25 + f.opinion / 200, 0.25, 0.75) : 0.25; };
+/** Every senatorial house goes on the roll, the poorest at the lowest grade (two folles was the least, CTh 6.2.13):
+ *  a house not yet entered is entered; one entered is looked at again every twelve years if its land has changed grade. */
 function censusDue(s: GameState): boolean {
   const g = s.sflags.follisGrade as Grade | undefined;
   const t = gradeOf(s), low = lowestGrade(s), since = s.stats.monthsPlayed - (s.flags.follisCensusAt ?? -9999);
-  if (!g) return t !== low && since >= 24;
+  if (!g) return since >= 24;
   return since >= 144 && (t !== low || g !== t);
 }
-/** every January the house on the roll pays its grade */
+/** What the January follis takes: the grade's sum, or what is in the strongbox if that is less. */
+export const follisPaid = (s: GameState, g: Grade) => Math.min(gradeTax(g), cash(s));
+/** every January the house on the roll pays its grade; what it cannot pay goes on the arrears the treasury remits */
 function payFollis(s: GameState): void {
   const g = s.sflags.follisGrade as Grade | undefined;
   if (!g || s.month !== 0 || s.flags.follisPaid === s.year) return;
@@ -110,9 +114,10 @@ function payFollis(s: GameState): void {
   // off the roll: the years this module covers are over, or you are the emperor, or no longer of senatorial rank
   if (s.year > 410 || isPrinceps(s) || !senatorial(s)) { delete s.sflags.follisGrade; return; }
   if (player(s).exiled) return;
-  const due = gradeTax(g);
-  s.player.money -= due;
-  log(s, `The follis, the senators' tax on their land: ${gradeName(g)} for the year, −${dn(due)} denarii.`, 'info');
+  const due = gradeTax(g), paid = follisPaid(s, g);
+  s.player.money -= paid;
+  if (paid >= due) { log(s, `The follis, the senators' tax on their land: ${gradeName(g)} for the year, −${dn(due)} denarii.`, 'info'); return; }
+  log(s, `The follis, the senators' tax on their land: ${gradeName(g)} for the year, ${dn(due)} denarii. ${paid ? `Your strongbox holds only ${dn(paid)}, and the officials take it (−${dn(paid)} denarii)` : 'Your strongbox is empty, and the officials go away with nothing (0 denarii)'}; the other ${dn(due - paid)} go down as arrears, which the treasury writes off every few years.`, 'bad');
 }
 
 // ——— the Senate's gold ———
@@ -221,7 +226,11 @@ const EV: Record<string, EventDef> = {
     valid: (s) => !isPrinceps(s) && senatorial(s),
     text: (s) => {
       const g = gradeOf(s), f = courtFriend(s);
-      return `The census office of the Senate is going through the roll of senatorial estates, and its clerks have been over yours with their registers. They have entered you at ${gradeName(g)}: the follis, ${dn(gradeTax(g))} denarii a year, due every January for as long as your house holds its land and its rank.${s.year >= 393 ? ' Since the law of 393 the poorest senators may pay seven solidi a year instead.' : ' The lowest grade is two folles.'} The clerk who brings the paper, a freedman in a new cloak, lets it be known that the roll is not sealed until the Kalends, and that gentlemen of your quality are often entered lower.${f ? ` And your friend ${shortName(f)} has the ear of men at court.` : ''}`;
+      // in the lowest grade already, there is nothing lower to buy or ask for
+      const clerk = g === lowestGrade(s)
+        ? ' Your land puts you in the lowest grade already, and the clerk who brings the paper, a freedman in a new cloak, has nothing to sell you.'
+        : ` The clerk who brings the paper, a freedman in a new cloak, lets it be known that the roll is not sealed until the Kalends, and that gentlemen of your quality are often entered lower.${f ? ` And your friend ${shortName(f)} has the ear of men at court.` : ''}`;
+      return `The census office of the Senate is going through the roll of senatorial estates, and its clerks have been over yours with their registers. They have entered you at ${gradeName(g)}: the follis, ${dn(gradeTax(g))} denarii a year, due every January for as long as your house holds its land and its rank.${s.year >= 393 ? ' Since the law of 393 the poorest senators may pay seven solidi a year instead.' : ' The lowest grade is two folles.'}${clerk}`;
     },
     options: [
       { label: 'Pay what the roll says.', hint: (s) => `Entered at ${gradeName(gradeOf(s))}: −${dn(gradeTax(gradeOf(s)))} denarii every January`,

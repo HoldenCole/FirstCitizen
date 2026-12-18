@@ -22,7 +22,9 @@
 // Theodosianus 3.16.1, AD 331).
 //
 // What it keeps: sflags.soror_<her id> holds a letter for each scene she has had (S her match, I the go-between, F the
-// scandal, V her widowhood), each once in her life, and flags.sororAt the month of the last scene. A widow taken under
+// scandal, V her widowhood), each once in her life, and flags.sororAt the month of the last scene. "Not yet" to her
+// suitors takes the S away again and sets flags.sororWait_<her id>, the month the houses may send again; while it is
+// set she may be asked for until LATE_MAX, and it goes when she marries, dies or leaves the house. A widow taken under
 // your roof is listed in sflags.sororKept, with her yearly keep in flags.sorKeep_<id> and the month she came in
 // flags.sorKeepAt_<id>; the keep stops by itself when she dies, marries again or leaves the house. Every key is hers,
 // not the head's, so none needs clearing at a succession: a widowed aunt stays on, kept by the heir. Weddings are
@@ -57,6 +59,9 @@ export const WIDOW_CHANCE = 0.2;
 /** Her age for the match. */
 export const MATCH_MIN = 14;
 export const MATCH_MAX = 20;
+/** "Not yet": the houses may send again after WAIT_YEARS, and a girl kept at home may be asked for until LATE_MAX. */
+export const WAIT_YEARS = 2;
+export const LATE_MAX = 24;
 /** Below this, her husband's opinion of you, or his house's relation, puts her between two houses. */
 export const STRAIN = -10;
 /** A husband's death is fresh news for this many years. */
@@ -77,6 +82,8 @@ export const KEEP_HER = 600;
 export const KEEP_CHILD = 300;
 /** Her children's opinion of you, each year she lives under your roof. */
 export const KEEP_KIDS_YEARLY = 5;
+/** A widow's opinion lost in a year the house cannot pay her whole keep. */
+export const KEEP_SHORT = 10;
 
 // what each choice does, named once so that the hints and the effects cannot drift apart
 // engine/family.ts#marry itself: his house, the groom, and each of his kin
@@ -232,6 +239,22 @@ function open(s: GameState, w: Person, k: string, eventId: string, ctx: Ctx): vo
   s.pending.push({ eventId, ctx });
 }
 
+// —— "not yet": her match comes round again ——
+const WAIT = 'sororWait_';
+const waitKey = (id: string) => `${WAIT}${id}`;
+/** The oldest she may be and still be sent suitors: MATCH_MAX, or LATE_MAX once you have kept her at home a while. */
+export const matchMaxAge = (s: GameState, w: Person) => (s.flags[waitKey(w.id)] !== undefined ? LATE_MAX : MATCH_MAX);
+/** Kept at home now, she would be past LATE_MAX before the houses could send again: "not yet" would be no for good. */
+export const lastChance = (s: GameState, w: Person) => age(s, w) + WAIT_YEARS > LATE_MAX;
+/** A wait is hers only while she is at home and free to be asked for. Bookkeeping, no dice. */
+function tidyWaits(s: GameState): void {
+  for (const k of Object.keys(s.flags)) {
+    if (!k.startsWith(WAIT)) continue;
+    const w = s.people[k.slice(WAIT.length)];
+    if (!w?.alive || w.spouseId || w.betrothedTo || w.exiled || w.familyId !== s.playerFamilyId) delete s.flags[k];
+  }
+}
+
 // —— a widow under your roof ——
 const kept = (s: GameState) => (s.sflags.sororKept ?? '').split('|').filter(Boolean);
 /** The year's keep falls due on the month she came; it ends when she dies, marries again or leaves your house. */
@@ -246,8 +269,15 @@ function keepTick(s: GameState): void {
     left.push(id);
     const since = now(s) - (s.flags[`sorKeepAt_${id}`] ?? now(s));
     if (since <= 0 || since % 12) continue;
-    s.player.money -= amount;
+    // the keep is paid from what the house has: a year it cannot find the whole sum, she and her children go short
+    const paid = Math.min(amount, Math.max(0, Math.floor(s.player.money)));
+    s.player.money -= paid;
     const kids = childrenOf(s, w);
+    if (paid < amount) {
+      addOpinion(w, -KEEP_SHORT, 'Kept short');
+      log(s, `You cannot find the whole year's keep of your ${relationLabel(s, w)} ${shortName(w)}: ${fmtMoney(paid)} of ${fmtMoney(amount)} denarii, and her household goes short. Her opinion of you −${KEEP_SHORT}.`, 'family');
+      continue;
+    }
     for (const k of kids) addOpinion(k, KEEP_KIDS_YEARLY, 'Raised in your house');
     log(s, `The year's keep of your ${relationLabel(s, w)} ${shortName(w)}${kids.length ? ' and her children' : ''}: ${fmtMoney(amount)} denarii.${kids.length ? ` Her children's opinion of you +${KEEP_KIDS_YEARLY}.` : ''}`, 'family');
   }
@@ -263,6 +293,7 @@ function keepTick(s: GameState): void {
 export function sororMonthly(s: GameState): void {
   if (s.gameOver) return;
   keepTick(s);
+  tidyWaits(s);
   const pc = player(s);
   if (s.pending.length || pc.exiled || isWard(s) || s.flags.peregrinus || age(s, pc) < MIN_AGE) return;
   const since = now(s) - (s.flags.sororAt ?? -1e9);
@@ -278,7 +309,7 @@ export function sororMonthly(s: GameState): void {
   if (since < COOLDOWN) return;
   // her match: she is of age and at home, the house is yours, and you are in Rome in a month a Roman may marry in
   if (headsHouse(s) && s.player.inRome && !NO_WEDDING_MONTHS.includes(s.month) && s.player.money >= MIN_MONEY) {
-    const girls = sis.filter((w) => !done(s, w, 'S') && w.familyId === s.playerFamilyId && !w.spouseId && !w.betrothedTo && age(s, w) >= MATCH_MIN && age(s, w) <= MATCH_MAX);
+    const girls = sis.filter((w) => !done(s, w, 'S') && now(s) >= (s.flags[waitKey(w.id)] ?? -1e9) && w.familyId === s.playerFamilyId && !w.spouseId && !w.betrothedTo && age(s, w) >= MATCH_MIN && age(s, w) <= matchMaxAge(s, w));
     if (girls.length && chance(s, MATCH_CHANCE)) {
       const w = pick(s, girls);
       const m = matchSuitors(s, w);
@@ -328,6 +359,8 @@ function askingHouses(s: GameState, c: Ctx): Person[] {
   const seen = new Set<string>();
   return (['rich', 'rival', 'cons'] as const).map((k) => P(s, c[k])).filter((p): p is Person => !!p && !seen.has(p.familyId) && !!seen.add(p.familyId));
 }
+/** The houses that asked, slighted when she is kept at home: "; the Cornelii, the Aemilii −3 each". */
+const slighted = (s: GameState, c: Ctx) => { const hs = askingHouses(s, c); return hs.length ? `; ${hs.map((g) => houseOf(s, g)).join(', ')} ${sgn(WAIT_HOUSE)}${hs.length > 1 ? ' each' : ''}` : ''; };
 function suitorLines(s: GameState, c: Ctx, w: Person): string {
   const out: string[] = [];
   const rival = P(s, c.rival); const cons = P(s, c.cons); const rich = P(s, c.rich);
@@ -401,13 +434,31 @@ const EV: Record<string, EventDef> = {
           return fx.join(`${shortName(w)} goes to her wedding radiant, and half of Rome thinks you soft.`, wed, fx.dignitas(s, LOVE_DIG), `${shortName(w)}'s opinion ${sgn(LOVE_HER)}`);
         } },
       { label: 'Not yet: she stays at home a while.',
-        hint: (s, c) => { const hs = askingHouses(s, c); return `No match. Her opinion ${sgn(WAIT_HER)}${hs.length ? `; ${hs.map((g) => houseOf(s, g)).join(', ')} ${sgn(WAIT_HOUSE)}${hs.length > 1 ? ' each' : ''}` : ''}`; },
+        labelFn: (s, c) => { const w = W(s, c); return w && lastChance(s, w) ? 'Refuse them all: she stays at home, and will not marry.' : 'Not yet: she stays at home a while.'; },
+        hint: (s, c) => {
+          const w = W(s, c);
+          const when = w && lastChance(s, w)
+            ? `No match, now or later: in ${WAIT_YEARS} years she will be past ${LATE_MAX}, and no house will send for her again`
+            : `No match now; the houses may send again in ${WAIT_YEARS} years (she can be asked for until she is ${LATE_MAX})`;
+          return `${when}. Her opinion ${sgn(WAIT_HER)}${slighted(s, c)}`;
+        },
         effect: (s, c) => {
           const w = W(s, c)!;
           const hs = askingHouses(s, c);
-          addOpinion(w, WAIT_HER, 'You kept her at home a while longer');
+          const final = lastChance(s, w);
+          addOpinion(w, WAIT_HER, final ? 'You kept her at home, unmarried' : 'You kept her at home a while longer');
           for (const g of hs) addRelation(s, g.familyId, WAIT_HOUSE);
-          return fx.join('You tell the go-betweens she is young yet, which everyone knows means no.', `${shortName(w)}'s opinion ${sgn(WAIT_HER)}`, hs.length ? `${hs.map((g) => houseOf(s, g)).join(', ')} ${sgn(WAIT_HOUSE)}${hs.length > 1 ? ' each' : ''}` : '');
+          const said = final ? 'You tell the go-betweens that your sister will not marry, and no house sends to ask for her again.'
+            : `You tell the go-betweens ${age(s, w) <= 17 ? 'she is young yet' : 'that her brother is in no hurry'}, and that they may come back in ${WORDS[WAIT_YEARS] ?? WAIT_YEARS} years.`;
+          const mark = `soror_${w.id}`;
+          if (final) delete s.flags[waitKey(w.id)];
+          else {
+            // her match is not over: the houses may send again once the wait is out
+            const left = (s.sflags[mark] ?? '').replace('S', '');
+            if (left) s.sflags[mark] = left; else delete s.sflags[mark];
+            s.flags[waitKey(w.id)] = now(s) + WAIT_YEARS * 12;
+          }
+          return fx.join(said, `${shortName(w)}'s opinion ${sgn(WAIT_HER)}`, slighted(s, c).replace(/^; /, ''));
         } },
     ],
   },
@@ -421,7 +472,7 @@ const EV: Record<string, EventDef> = {
       const why = isRivalHouse(s, h.familyId) ? `there is war: ${houseOf(s, h)} are working against you, and he is one of them`
         : f && f.relation < STRAIN ? `there is bad blood: your houses are at odds (relation ${f.relation})`
           : `there is a quarrel: he speaks of you with contempt at his own table (his opinion ${h.opinion})`;
-      const come = s.player.inRome ? 'comes to your house in a plain cloak, without his freedmen, and does not sit down' : 'writes to you in her own hand';
+      const come = s.player.inRome ? 'comes to your house in a plain cloak, without her freedmen, and does not sit down' : 'writes to you in her own hand';
       const before = s.year > -37 ? 'Octavia went between her brother and Antony at Tarentum, and sent them away friends.' : 'The Sabine women once ran between their fathers and their husbands with their hair unbound, and stopped a battle in the Forum.';
       return `${shortName(w)} ${come}. Between you and her husband, ${shortName(h)}, ${why}. She is his wife and your sister, and she cannot sit at either table without hearing the other abused.\n\n"Let me carry your words to him, and his to you," she says. ${before}`;
     },
@@ -434,11 +485,11 @@ const EV: Record<string, EventDef> = {
             addOpinion(h, MED_HIM, 'His wife made peace between you');
             addRelation(s, h.familyId, MED_HOUSE);
             addOpinion(w, MED_HER, 'You trusted her to make the peace');
-            return fx.join(`She carries your words to him and his back to you, three times in a month, and at the end of it ${shortName(h)} dines at your house and praises your wine.`, `${shortName(h)}'s opinion ${sgn(MED_HIM)}`, `${houseOf(s, h)} ${sgn(MED_HOUSE)}`, `${shortName(w)}'s ${sgn(MED_HER)}`);
+            return fx.join(`She carries your words to him and his back to you, three times in a month, and at the end of it ${shortName(h)} dines at your house and praises your wine.`, `${shortName(h)}'s opinion ${sgn(MED_HIM)}`, `${houseOf(s, h)} ${sgn(MED_HOUSE)}`, `${shortName(w)}'s opinion ${sgn(MED_HER)}`);
           }
           addOpinion(h, MED_FAIL_HIM, 'You sent his wife to manage him');
           addOpinion(w, MED_FAIL_HER, 'You trusted her to make the peace');
-          return fx.join(`${shortName(h)} hears her out, and tells her a wife should not carry her brother's errands.`, `${shortName(h)}'s opinion ${sgn(MED_FAIL_HIM)}`, `${shortName(w)}'s ${sgn(MED_FAIL_HER)}`);
+          return fx.join(`${shortName(h)} hears her out, and tells her a wife should not carry her brother's errands.`, `${shortName(h)}'s opinion ${sgn(MED_FAIL_HIM)}`, `${shortName(w)}'s opinion ${sgn(MED_FAIL_HER)}`);
         } },
       { label: 'Refuse: this is between men.',
         hint: () => `Her opinion ${sgn(REFUSE_HER)}`,
@@ -452,7 +503,7 @@ const EV: Record<string, EventDef> = {
           const w = W(s, c)!; const h = P(s, c.hid)!;
           const f = s.families[h.familyId];
           const ends = f?.alliance && !stillTied(s, h.familyId, w) ? ' and no longer allied' : '';
-          return `A divorce: she comes back to your house, and her children stay with their father, as the law has it. ${shortName(h)}'s opinion ${sgn(LEAVE_HIM)}; ${houseOf(s, h)} ${sgn(LEAVE_HOUSE)}${ends}, and they will remember it; her opinion ${sgn(LEAVE_HER)}${bondHint(s, w, h)}`;
+          return `A divorce: she comes back to your house${childrenOf(s, w).length ? ', and her children stay with their father, as the law has it' : ''}. ${shortName(h)}'s opinion ${sgn(LEAVE_HIM)}; ${houseOf(s, h)} ${sgn(LEAVE_HOUSE)}${ends}, and they will remember it; her opinion ${sgn(LEAVE_HER)}${bondHint(s, w, h)}`;
         },
         blocked: (s) => (s.year >= NO_DIVORCE_FROM ? 'Constantine\'s law lets a wife leave her husband only if he is a murderer, a poisoner or a violator of tombs.' : !headsHouse(s) ? 'Your father lives: only he can call her home.' : null),
         effect: (s, c) => {
@@ -461,6 +512,7 @@ const EV: Record<string, EventDef> = {
           const f = s.families[famId];
           const pids = weddingBonds(s, w, h);
           const ends = !!f?.alliance && !stillTied(s, famId, w);
+          const kids = childrenOf(s, w).length > 0;
           comeHome(s, w);
           addOpinion(h, LEAVE_HIM, 'You took his wife from him');
           addRelation(s, famId, LEAVE_HOUSE);
@@ -469,7 +521,7 @@ const EV: Record<string, EventDef> = {
           addOpinion(w, LEAVE_HER, 'You made her leave her husband');
           const broke = pids.map((pid) => breach(s, pid, 'you took your sister from his kinsman')).filter(Boolean);
           const mucia = s.year > -62 ? ' When Pompey sent Mucia home, her brothers became his enemies; this time it is the husband\'s house that will hate yours.' : '';
-          return fx.join(`She sends ${shortName(h)} a freedman with the old words of divorce, "keep your things to yourself", and comes home with her clothes and her maids. Her children stay in their father's house.${mucia}`,
+          return fx.join(`She sends ${shortName(h)} a freedman with the old words of divorce, "keep your things to yourself", and comes home with her clothes and her maids.${kids ? ' Her children stay in their father\'s house.' : ''}${mucia}`,
             `${shortName(h)}'s opinion ${sgn(LEAVE_HIM)}`, `${houseOf(s, h)} ${sgn(LEAVE_HOUSE)}${ends ? ', and your alliance is over' : ''}`, `${shortName(w)}'s opinion ${sgn(LEAVE_HER)}`, ...broke);
         } },
     ],
@@ -493,7 +545,7 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Defend her name in court yourself.',
         labelFn: (_s, c) => (c.kind === 'prosecutor' ? 'Rise in court and answer him yourself.' : 'Take the poet to court yourself.'),
-        hint: (s, c) => { const a = P(s, c.aid); return `Oratory check ${pct(defendOdds(s))}: her name is cleared (dignitas ${sgn(DEF_DIG)}, her opinion ${sgn(DEF_HER)}${a ? `; ${shortName(a)} ${sgn(DEF_FOE)}, and his house will remember it` : ''}); otherwise the mud sticks to you both (dignitas ${sgn(DEF_FAIL_DIG)}, her opinion ${sgn(DEF_FAIL_HER)} for trying)`; },
+        hint: (s, c) => { const a = P(s, c.aid); return `Oratory check ${pct(defendOdds(s))}: her name is cleared (dignitas ${sgn(DEF_DIG)}, her opinion ${sgn(DEF_HER)}${a ? `; ${shortName(a)}'s opinion ${sgn(DEF_FOE)}, and his house will remember it` : ''}); otherwise the mud sticks to you both (dignitas ${sgn(DEF_FAIL_DIG)}, her opinion ${sgn(DEF_FAIL_HER)} for trying)`; },
         effect: (s, c) => {
           const w = W(s, c)!; const a = P(s, c.aid);
           if (fx.roll(s, defendOdds(s))) {
@@ -501,10 +553,10 @@ const EV: Record<string, EventDef> = {
             if (a) { addOpinion(a, DEF_FOE, 'You beat him in court over your sister'); remember(s, a.familyId, `you beat him in court over your sister ${shortName(w)}`, 'court'); }
             const won = c.kind === 'prosecutor' ? 'You answer him point by point, and end by asking the jurors which of them would let a man say such things of his own sister. The court laughs at him, not at her.'
               : s.year >= 8 ? 'The poet is condemned and sent to an island, and the aediles burn his verses in the Forum.' : 'The jurors find for you; the poet pays and leaves Rome for a while.';
-            return fx.join(won, fx.dignitas(s, DEF_DIG), `${shortName(w)}'s opinion ${sgn(DEF_HER)}`, a ? `${shortName(a)}'s ${sgn(DEF_FOE)}` : '');
+            return fx.join(won, fx.dignitas(s, DEF_DIG), `${shortName(w)}'s opinion ${sgn(DEF_HER)}`, a ? `${shortName(a)}'s opinion ${sgn(DEF_FOE)}` : '');
           }
           addOpinion(w, DEF_FAIL_HER, 'You stood by her in court');
-          return fx.join(`The jurors have heard ${c.kind === 'prosecutor' ? 'the speech' : 'the verses'} and enjoyed them too much. The mud sticks, to her and to you.`, fx.dignitas(s, DEF_FAIL_DIG), `${shortName(w)}'s opinion ${sgn(DEF_FAIL_HER)}`);
+          return fx.join(`The jurors have heard ${c.kind === 'prosecutor' ? 'the speech and enjoyed it' : 'the verses and enjoyed them'} too much. The mud sticks, to her and to you.`, fx.dignitas(s, DEF_FAIL_DIG), `${shortName(w)}'s opinion ${sgn(DEF_FAIL_HER)}`);
         } },
       { label: 'Pay to have it hushed up.',
         labelFn: (s) => `Pay to have it hushed up (${fmtMoney(hushCost(s))} denarii).`,
@@ -538,7 +590,7 @@ const EV: Record<string, EventDef> = {
     },
     options: [
       { label: 'Bring her home, with her children.',
-        hint: (s, c) => { const w = W(s, c)!; return `${keepHint(s, w)}; her children are raised in your house, though in law they stay of their father's: her opinion ${sgn(TAKE_HER)}, each child's ${sgn(TAKE_KIDS)} now and ${sgn(KEEP_KIDS_YEARLY)} every year she stays`; },
+        hint: (s, c) => { const w = W(s, c)!; return `${keepHint(s, w)}; her children are raised in your house, though in law they stay of their father's: her opinion ${sgn(TAKE_HER)}, each child's opinion ${sgn(TAKE_KIDS)} now and ${sgn(KEEP_KIDS_YEARLY)} every year she stays`; },
         blocked: (s, c) => keepBlocked(s, c),
         effect: (s, c) => takeIn(s, c, false) },
       { label: 'Bring her home, and adopt her son as your heir.',
@@ -546,7 +598,7 @@ const EV: Record<string, EventDef> = {
         hint: (s, c) => {
           const w = W(s, c)!; const k = adoptableSon(s, w);
           const heir = k ? `${shortName(k)}, ${age(s, k)}, becomes your son and heir by adoption and takes your name: his opinion of you ${ADOPTED_OPINION}, ${houseOf(s, k)} +${ADOPTED_HOUSE}` : `her son becomes your son and heir by adoption: his opinion of you ${ADOPTED_OPINION}, his father's house +${ADOPTED_HOUSE}`;
-          return `${keepHint(s, w)}; her opinion ${sgn(TAKE_HER)}, each child's ${sgn(TAKE_KIDS)} now and ${sgn(KEEP_KIDS_YEARLY)} every year she stays; and ${heir}`;
+          return `${keepHint(s, w)}; her opinion ${sgn(TAKE_HER)}, each child's opinion ${sgn(TAKE_KIDS)} now and ${sgn(KEEP_KIDS_YEARLY)} every year she stays; and ${heir}`;
         },
         hidden: (s, c) => { const w = W(s, c); return !w || !adoptableSon(s, w); },
         blocked: (s, c) => { const w = W(s, c); return !w || !adoptableSon(s, w) ? `You can adopt her son only if you have no son of your own and he is past ${ADOPT_AGE}, and heads no house.` : keepBlocked(s, c); },
@@ -590,7 +642,7 @@ function bondHint(s: GameState, w: Person, h: Person): string {
 }
 
 // —— the widow comes home ——
-const keepHint = (s: GameState, w: Person) => `−${fmtMoney(keepCost(s, w))} denarii now, and the same every year she lives under your roof (${KEEP_HER} for her, ${KEEP_CHILD} for each child under 16)`;
+const keepHint = (s: GameState, w: Person) => `−${fmtMoney(keepCost(s, w))} denarii now, and the same every year she lives under your roof (${KEEP_HER} for her, ${KEEP_CHILD} for each child under 16; a year you cannot pay it all, her opinion −${KEEP_SHORT})`;
 const keepBlocked = (s: GameState, c: Ctx): string | null => { const w = W(s, c); return w && s.player.money < keepCost(s, w) ? `You need ${fmtMoney(keepCost(s, w))} denarii for her first year's keep.` : null; };
 function takeIn(s: GameState, c: Ctx, adoptHeir: boolean): string {
   const w = W(s, c)!;
@@ -603,7 +655,7 @@ function takeIn(s: GameState, c: Ctx, adoptHeir: boolean): string {
   s.flags[`sorKeep_${w.id}`] = keep;
   s.flags[`sorKeepAt_${w.id}`] = now(s);
   s.sflags.sororKept = [...kept(s).filter((id) => id !== w.id), w.id].join('|');
-  const parts = [`${shortName(w)} comes home with her maids${kids.length ? ', her children and their nurse, and the house is loud again' : ''}.`, `${fx.money(s, -keep)} (the first year's keep)`, `${shortName(w)}'s opinion ${sgn(TAKE_HER)}`, kids.length ? `her children's ${sgn(TAKE_KIDS)}` : ''];
+  const parts = [`${shortName(w)} comes home with her maids${kids.length ? ', her children and their nurse, and the house is loud again' : ''}.`, `${fx.money(s, -keep)} (the first year's keep)`, `${shortName(w)}'s opinion ${sgn(TAKE_HER)}`, kids.length ? `her children's opinion ${sgn(TAKE_KIDS)}` : ''];
   if (son) {
     const from = houseOf(s, son);
     parts.push(`By the old rite of adoption ${shortName(son)} passes into your house.`, adopt(s, son.id), `His opinion of you ${ADOPTED_OPINION}`, `${from} +${ADOPTED_HOUSE}`);

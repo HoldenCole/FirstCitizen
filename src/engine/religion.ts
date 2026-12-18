@@ -10,11 +10,16 @@ import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS, notInRome } from './actions';
 import { chance, clamp, pick, rand, randInt } from './rng';
-import { addOpinion, addRelation, age, houseHasMasks, log, player, rankOf, shortName, stat, gentes, vary } from './util';
+import { addOpinion, addRelation, age, houseHasMasks, log, player, rankOf, sgn, shortName, stat, gentes } from './util';
 import { absMonth } from './courts';
 import { playerDies } from './family';
+import { heirNote } from './heirNote';
 import { PROVINCES } from '../data/world';
-import { CULTS, COLLEGES, christianShare, collegeOf, collegeTitle, isChristian, sibylKeepers, rel, type College } from './religionState';
+import { OFFICES } from '../data/offices';
+import {
+  CULTS, COLLEGES, christianShare, collegeOf, collegeTitle, isChristian, sibylKeepers, rel, type College,
+  childAged, churchAge, flushRites, gravestWar, homeName, kinWord, newlyDead, queueRite, riteDue, riteLine, riteLog, riteOpening, riteYears, standing, type Opening,
+} from './religionState';
 import { GROWTH, christianStatus, readmit, readmitHint } from './faithState';
 import * as fx from './effects';
 
@@ -27,14 +32,14 @@ export function pietas(s: GameState, d: number): string {
   const before = r.pietas;
   r.pietas = clamp(r.pietas + d, 0, 100);
   const got = Math.round(r.pietas - before);
-  return got ? `Pietas ${got > 0 ? '+' : ''}${got}` : '';
+  return got ? `Pietas ${sgn(got)}` : '';
 }
 export function pax(s: GameState, d: number): string {
   const r = rel(s);
   const before = r.pax;
   r.pax = clamp(r.pax + d, 0, 100);
   const got = Math.round(r.pax - before);
-  return got ? `Peace with the gods ${got > 0 ? '+' : ''}${got}` : '';
+  return got ? `Peace with the gods ${sgn(got)}` : '';
 }
 
 const PRODIGIES = [
@@ -87,15 +92,15 @@ export function religionMonthly(s: GameState): void {
   // the gods' anger shows
   if (r.pax < 25 && chance(s, 0.04) && !pending(s, 'pestilence')) s.pending.push({ eventId: 'pestilence', ctx: {} });
 
-  // festivals of the year
-  const a = age(s, pc);
-  // quiet months passed at your focus (engine/passtime.ts) skip them
+  // festivals of the year: a scene every few years or when something is at stake, a line in the log the other years
+  // (the yearly rites, below); quiet months passed at your focus (engine/passtime.ts) only ever get the line
+  flushRites(s);
   const quiet = s.player.quietUntil !== undefined && absMonth(s) < s.player.quietUntil;
-  if (!s.player.soldier && !s.gameOver && s.player.inRome && !quiet && !isWard(s)) {
+  if (!s.player.soldier && !s.gameOver && s.player.inRome && !isWard(s)) {
     // this runs before the calendar turns, and the festival is shown in the month that begins (Lupercalia in February...)
-    if (s.month === 0 && !isChristian(s) && !s.pending.some((e) => e.eventId === 'parentalia_friends') && chance(s, 0.4)) s.pending.push({ eventId: a >= 16 && a <= 30 ? 'fest_lupercalia' : 'fest_parentalia', ctx: {} }); // the Luperci are young men, not boys
-    if (s.month === 10 && chance(s, 0.4)) s.pending.push({ eventId: 'fest_saturnalia', ctx: {} });
-    if (s.month === 2 && s.year >= -204 && chance(s, 0.3)) s.pending.push({ eventId: 'fest_megalesia', ctx: {} });
+    if (s.month === 0 && !pending(s, 'parentalia_friends')) februaryRites(s, quiet);
+    if (s.month === 10) saturnalia(s, quiet);
+    if (s.month === 2 && s.year >= -204) megalesia(s, quiet);
   }
   // a vowed temple falls due
   if (r.vow?.won && r.vow.dueBy !== undefined && absMonth(s) >= r.vow.dueBy && !pending(s, 'vow_due')) s.pending.push({ eventId: 'vow_due', ctx: { late: 1 } });
@@ -111,7 +116,7 @@ export function religionMonthly(s: GameState): void {
       if (dead && !dead.alive && dead.id !== s.playerId && pc.senator && !pending(s, 'deification')) s.pending.push({ eventId: 'deification', ctx: { pid: dead.id } });
     }
     r.lastPrinceps = s.princepsId;
-    if (s.month === 11 && s.princepsId !== s.playerId && rankOf(s, pc) >= 1 && (s.year + 1) % 3 === 0 && !s.player.soldier && !isWard(s) && christianStatus(s) < 3) s.pending.push({ eventId: 'imperial_vows', ctx: {} }); // a Christian emperor's vows are prayers in church, not sacrifice; a boy makes none // December's hook: shown on the 3rd of January
+    if (s.month === 11 && s.princepsId !== s.playerId && rankOf(s, pc) >= 1 && !s.player.soldier && !isWard(s) && christianStatus(s) < 3 && !s.gameOver) imperialVows(s); // a Christian emperor's vows are prayers in church, not sacrifice; a boy makes none // December's hook: shown on the 3rd of January
   } else r.lastPrinceps = undefined;
 
   // Christians in the Empire
@@ -124,6 +129,333 @@ export function religionMonthly(s: GameState): void {
     if (!isChristian(s) && !s.flags.christianHouse && chance(s, 0.002 + r.christians / 3000)) { s.flags.christianHouse = 1; s.pending.push({ eventId: 'christian_household', ctx: {} }); }
     if (hunted && isChristian(s) && chance(s, 0.006 * (s.flags.persecution ? 4 : 1) * (rankOf(s, pc) >= 3 ? 2 : 1)) && !pending(s, 'christian_denounced')) s.pending.push({ eventId: 'christian_denounced', ctx: {} });
   }
+}
+
+// ————————————————— The yearly rites —————————————————
+// A festival is a scene the first time a man keeps it, and again every few years or when something is at stake for
+// him; the other years it is a line in the month's log (engine/religionState.ts). Each scene opens one of several
+// ways, turned by the age, his station, his household and the year's news, and never the way it opened last time.
+
+type Ctx = Record<string, string | number>;
+/** Years after a scene of each rite before it comes as a scene again (even odds that year, certain the next), unless
+ *  something is at stake. */
+export const RITE_GAP = { saturnalia: 4, parentalia: 4, lupercalia: 4, megalesia: 4, vows: 4 } as const;
+/** A Christian under the old laws must answer the emperor's vows every third year, as before. */
+export const VOWS_GAP_HUNTED = 3;
+/** A victory or a treason trial makes the vows a scene only if the last was at least this many years ago. */
+export const VOWS_NEWS_GAP = 2;
+
+const wifeOf = (s: GameState): Person | undefined => { const w = s.people[player(s).spouseId ?? '']; return w?.alive && w.gender === 'f' ? w : undefined; };
+const he = (p: Person) => (p.gender === 'f' ? 'she' : 'he');
+const his = (p: Person) => (p.gender === 'f' ? 'her' : 'his');
+/** a person the scene named when it was queued */
+const named = (s: GameState, c: Ctx, k: string): Person | undefined => (c[k] ? s.people[String(c[k])] : undefined);
+const grandchildren = (s: GameState) => player(s).childrenIds.some((id) => s.people[id]?.childrenIds.some((g) => s.people[g]?.alive));
+
+const SATURNALIA: Opening[] = [
+  { text: () => 'December, and the best of days. The schools and the courts close, the togas come off, and senators and slaves alike go about in the felt cap of a freed man. Dice are legal for a week. In your house the lot for king of misrule falls on the kitchen boy, who orders you to sing.' },
+  { text: () => 'The seventeenth of December. At the temple of Saturn below the Capitol the priests untie the woollen bands that bind the old god\'s feet all year round, and the Senate and people sit down together to a public banquet in the Forum. By dusk the whole city is shouting "Io Saturnalia!", and the stalls of the Sigillaria are selling wax candles and little clay dolls for presents.' },
+  // the household
+  { ok: (s) => !!wifeOf(s) || !!childAged(s, 4, 12), ctx: (s) => ({ wife: wifeOf(s)?.id ?? '', kid: childAged(s, 4, 12)?.id ?? '' }),
+    text: (s, c) => {
+      const w = named(s, c, 'wife'), k = named(s, c, 'kid');
+      const kid = k ? `little ${homeName(k)}, who drew ${k.gender === 'f' ? 'queen' : 'king'} of misrule by lot, orders everyone to wear their tunics inside out and you to fetch the wine` : 'the cook stands at your elbow criticising your serving';
+      return `The Saturnalia, and the house turned upside down. ${w ? `${shortName(w)} has the slaves lie on the dining couches while the family carries in the dishes` : 'The slaves lie on the dining couches while you carry in the dishes'}, as the custom is, and ${kid}. Nobody in Rome does any work for a week.`;
+    } },
+  // a senator's week off
+  { ok: (s) => player(s).senator && s.princepsId !== s.playerId,
+    text: (s) => {
+      const o = player(s).currentOffice;
+      const off = o && o !== 'princeps' ? OFFICES[o]?.name : undefined;
+      return `No Senate, no courts, no business in the Forum: for one week the Saturnalia stops even ${s.era === 'principate' ? 'the business of the state' : 'the Republic'}. ${off ? `The petitioners who have waited at your door every morning since you took office as ${off} send candles instead, and expect candles back.` : 'The clients who wait at your door every morning send candles instead of coming, and expect candles back.'} Your colleagues in the Senate go about in felt caps and dinner tunics, playing dice for nuts in one another's houses.`;
+    } },
+  // a year of war
+  { ok: (s) => !!gravestWar(s), ctx: (s) => ({ where: gravestWar(s)?.where ?? '' }),
+    text: (_s, c) => `The Saturnalia comes in a year of war. There are empty places at the tables of the Subura, and between the dice games men read out the latest lists from ${c.where || 'the frontier'}. The feast goes on all the same, louder than usual, as if noise could keep the news away, and the slaves who sit at your table tonight drink to the legions.` },
+  // a hungry winter
+  { ok: (s) => s.world.grain < 30,
+    text: () => 'A thin Saturnalia. Grain is dear this winter, the tenements of the Subura have little to feast with, and the public banquet at the temple of Saturn is mobbed. The custom says that slaves eat first and masters serve them; your steward asks, carefully, whether the household is to have its usual extra wine and pork this year, with bread the price it is.' },
+  // the emperor's lottery
+  { ok: (s) => s.era === 'principate' && s.year >= -27 && !churchAge(s) && !!s.princepsId && s.princepsId !== s.playerId,
+    text: () => 'The Saturnalia. At the palace the emperor draws lots for presents as Augustus used to: tickets from an urn for prizes of wildly unequal value, a gold cup or a sponge, a book of verses or a pair of slippers. In the city the booksellers sell little books of two-line verses to send with presents, and every senator is counting what he sent against what came back.' },
+  // the bishops preach against it
+  { ok: churchAge,
+    text: () => 'The Saturnalia, though the bishop preached against it on Sunday: no Christian, he said, should wear Saturn\'s cap or throw dice in a demon\'s honour. Half his congregation is in the streets with candles all the same, the shops sell the little clay dolls as they always have, and the Kalends of January, with its presents and its drunken New Year, is only a week away.' },
+  // the emperor keeps it
+  { ok: (s) => s.princepsId === s.playerId && s.year >= -27,
+    text: () => 'The Saturnalia, and an emperor is expected to play. Augustus drew lots for presents with his friends at dinner; the palace freedmen want to know what you will give the Senate, the Guard and your own household, and whether you will sit down to dice with the slaves as a king of misrule should. Half Rome will know what the presents were by morning.' },
+  // a young man
+  { ok: (s) => age(s, player(s)) <= 19,
+    text: (s) => `A young man's Saturnalia. Not long ago you were playing for nuts at the children's end of the table; now you have money to lose at dice like everyone else, a felt cap pushed back on your head, and an invitation to a dinner on the Aventine that ${s.people[player(s).fatherId ?? '']?.alive ? 'your father' : 'the household'} need not hear about.` },
+  // an old man
+  { ok: (s) => age(s, player(s)) >= 60,
+    text: (s) => `You have kept more Saturnalias than you can easily count, and this year you leave the dice to the young. You sit by the brazier with a cup of hot wine and watch ${grandchildren(s) ? 'your grandchildren' : 'the young people of the house'} make kings of the kitchen slaves, and remember when the Saturnalia was louder, which it was not.` },
+  // a house in mourning
+  { ok: (s) => newlyDead(s)?.deathYear === s.year, stake: true, ctx: (s) => ({ dead: newlyDead(s)?.id ?? '' }),
+    text: (s, c) => { const d = named(s, c, 'dead'); return `A quiet Saturnalia in a house that has buried ${d ? `${kinWord(s, d)}, ${shortName(d)},` : 'one of its own'} this year. The custom is kept: the slaves sit at the table, the candles are lit, the dice come out. But nobody shouts very loudly, and the lamps in the atrium are put out early.`; } },
+];
+
+const PARENTALIA: Opening[] = [
+  { text: () => 'Nine days in February belong to the dead. The temples are shut, no marriages are made, the magistrates lay aside their purple, and every family goes out to its tombs along the roads with wine, milk, bread soaked in wine, a pinch of salt and violets.' },
+  { text: () => 'On the Appian Way the road is crowded with families and their baskets. The tombs of the great houses stand along it for miles, each with an inscription asking the passer-by to stop and read, and for the nine days of the Parentalia the passers-by do. The beggars do well. Your slaves have gone ahead to sweep the steps of the family tomb and set out the lamps.' },
+  // a new tomb: the reason the days of the dead are a scene this year (the dead is named in ctx when it is queued)
+  { ok: (s) => !!newlyDead(s, s.sflags.riteMourned), stake: true,
+    text: (s, c) => {
+      const d = named(s, c, 'dead');
+      if (!d) return PARENTALIA[0].text(s, c);
+      const w = wifeOf(s);
+      return `There is a new tomb on the road this year. ${shortName(d)}, ${kinWord(s, d)}, died ${d.deathYear === s.year ? 'this winter' : 'last year'}, and this is the first Parentalia at which ${he(d)} is among those who are fed and not those who bring the food. ${w && w.id !== d.id ? `${shortName(w)} carries the milk and the violets` : 'The household carries the milk and the violets'}; you carry the wine, and the words.`;
+    } },
+  { ok: (s) => !!newlyDead(s, s.sflags.riteMourned), stake: true,
+    text: (s, c) => {
+      const d = named(s, c, 'dead');
+      if (!d) return PARENTALIA[1].text(s, c);
+      const grown = (d.deathYear ?? s.year) - d.birthYear >= 14;
+      return `The first Parentalia without ${shortName(d)}. Not long ago ${he(d)} ${grown ? 'stood beside you at the family tomb with the wine' : 'carried the violets out to the tombs for you'}; this February the slaves set out a new lamp, a new jar of wine and a cake on a new altar, and the stonecutter's letters on ${his(d)} tomb are still sharp.`;
+    } },
+  // your mother keeps the list
+  { ok: (s) => !!s.people[player(s).motherId ?? '']?.alive,
+    text: () => 'Your mother has the list. She keeps it in her head: which tombs, in what order, how much milk and wine for each, and which of them were neglected last year, and by whom. Nine days in February belong to the dead, and in your house they belong to her as well.' },
+  // a child comes out to the tombs
+  { ok: (s) => !!childAged(s, 5, 12), ctx: (s) => ({ kid: childAged(s, 5, 12)?.id ?? '' }),
+    text: (s, c) => {
+      const k = named(s, c, 'kid');
+      if (!k) return PARENTALIA[0].text(s, c);
+      return `This year ${homeName(k)} is old enough to come out to the tombs with you. ${k.gender === 'f' ? 'She' : 'He'} carries the violets, reads out the name on every stone along the road with great care and some mistakes, and wants to know whether the dead really drink the wine. Nine days in February belong to the dead: the temples are shut, and no one marries.`;
+    } },
+  // the masks in the atrium
+  { ok: houseHasMasks,
+    text: (s) => `For the days of the dead the cupboards in the atrium are opened, and the wax masks of the ${gentes(s.families[s.playerFamilyId].nomen)} are garlanded, each with its painted label of offices and triumphs. The slaves dust them with feathers. Out on the road the family's tomb waits for its wine and violets; the masks themselves go out only for a funeral.` },
+  // the bishops say it is pagan
+  { ok: churchAge,
+    text: () => 'Fewer families go out to the tombs at the Parentalia than when you were young. The Christians take their bread and wine to the martyrs\' shrines on the martyrs\' days instead, and lately their bishops have begun to say that even that is a pagan custom and should stop. Your own people keep the old nine days: wine, milk, violets, and cakes set out on the tombs along the road.' },
+  // an old man
+  { ok: (s) => age(s, player(s)) >= 60,
+    text: () => 'You are old enough now to have more friends among the dead than among the living, and the round of the tombs takes you three days. At each one you pour the wine and say the names. The young men of the house carry the baskets, and read the inscriptions as if they had never seen them before.' },
+  // empty tombs for the war dead
+  { ok: (s) => !!gravestWar(s), ctx: (s) => ({ where: gravestWar(s)?.where ?? '' }),
+    text: (_s, c) => `This year there are new cenotaphs along the road: empty tombs for men who died in ${c.where || 'the wars'} and were burned where they fell, their names cut over nothing. Families stand at them with the same wine and violets as at the old tombs. Nine days in February belong to the dead, and this year the dead are many.` },
+];
+
+const LUPERCALIA: Opening[] = [
+  { text: () => 'The fifteenth of February. At the cave below the Palatine where the she-wolf nursed the twins, goats and a dog are sacrificed, and young men of good family, naked but for goatskins, run round the hill striking everyone they meet with strips of hide. Women hold out their hands: a blow brings children. You have been asked to run.' },
+  { text: () => 'At the Lupercal two young men of good family are led to the altar, and the priest touches their foreheads with the bloody knife; others wipe the blood away with wool dipped in milk, and the two must laugh, as the rite demands. Then the goats are skinned, the hides cut into thongs, and the runners strip. One of the two at the altar is a friend of yours, and he wants you among the runners.' },
+  { text: () => 'Rain on the Lupercalia. The runners come round the Palatine muddy to the knees, slipping on the stones of the Sacred Way, and the crowd roars every time one goes down; the women hold out their hands for the goatskin thongs all the same, since a blow brings children. The Luperci are a man short this year, and they have asked you.' },
+  // a wife, and no children yet
+  { ok: (s) => !!wifeOf(s) && !player(s).childrenIds.some((id) => s.people[id]?.alive), stake: true, ctx: (s) => ({ wife: wifeOf(s)?.id ?? '' }),
+    text: (s, c) => { const w = named(s, c, 'wife'); return `${w ? shortName(w) : 'Your wife'} has asked you to run this year. There are no children yet, and on the fifteenth she means to stand on the Sacred Way with the other young wives and hold out her hands to the runners' goatskin thongs, as Roman wives have done since Romulus. She would rather the thong were yours. The goats are already dead at the Lupercal.`; } },
+  // a candidate
+  { ok: standing, stake: true,
+    text: () => 'You are standing for office this year, and there is no better place in Rome to be seen than the Lupercalia: half the city lines the route round the Palatine, and the runners, naked but for goatskins and laughing, are young men of the best families. Your friends say you should run. Your rivals\' friends say a candidate should keep his clothes on.' },
+  // as Augustus restored it
+  { ok: (s) => s.era === 'principate' && s.year >= -27 && !churchAge(s),
+    text: () => 'The Lupercalia, as Augustus restored it: no beardless boys among the runners, only young men of good family, so that running round the Palatine in a goatskin is something of an honour now. The crowd is the same as ever, though, and so are the women holding out their hands for the thongs, and so is the February cold. You have been asked to run.' },
+  // the bishops cannot stop it
+  { ok: churchAge,
+    text: () => 'The Lupercalia still runs, whatever the bishops say. The runners are fewer than they were and wear rather more than goatskins, and a deacon stands at the corner of the Sacred Way telling the women that children come from God and not from a strip of hide. The women hold out their hands anyway. You have been asked to run.' },
+];
+
+/** Who gives the Great Mother's games: the aediles, until Augustus handed the games to the praetors in 22 BC (Dio 54.2). */
+export const gamesGiver = (s: GameState): boolean => player(s).currentOffice === (s.year < -22 ? 'aedile' : 'praetor');
+const MEGALESIA: Opening[] = [
+  { text: () => 'April, and the Great Mother\'s week. Her eunuch priests dance through the streets to drums and cymbals, the noble houses give dinners for one another, and there are plays on a wooden stage in front of her temple on the Palatine.' },
+  { text: () => 'The Galli come down from the Palatine behind the Great Mother\'s image with drums, cymbals and Phrygian pipes, their hair long and loose and their faces painted, collecting coins from the crowd as they go; some of them slash their arms until the blood runs. No Roman citizen may join them: a Roman may honour the goddess, but not be her priest. After the procession there are plays, and dinners.' },
+  { text: (s) => `April, and the Megalesian games: a week of plays on a wooden stage before the Great Mother's temple. This year the ${s.year < -22 ? 'aediles' : 'praetors'} have put on a new comedy, clever slaves and stupid masters and a lost daughter found in the last act, and the whole city is quoting it.` },
+  // the games are yours
+  { ok: gamesGiver, stake: true,
+    text: (s) => `This year the Megalesian games are yours. As ${s.year < -22 ? 'aedile' : 'praetor'} you sit in the front row before the Great Mother's temple in your purple-bordered toga, and the whole Palatine looks at the stage you paid for and the comedy you chose: if the actors are hissed, it is you they are hissing. And there are the dinners. Every house that matters will expect to be asked.` },
+  // the first families dine one another
+  { ok: (s) => s.families[s.playerFamilyId].patrician || rankOf(s, player(s)) >= 3,
+    text: () => 'The Megalesia is the festival of the first families. For a week the leading men of Rome give dinners to one another in turn, as they have since the goddess came, and the order of the invitations is watched as closely as an election. Your own went out a month ago. The plays go on below the Palatine for anyone who wants them.' },
+  // Hannibal's goddess, newly come
+  { ok: (s) => s.year >= -202 && s.year <= -191,
+    text: (s) => `Only ${s.year + 204} years since the Great Mother's black stone came up the Tiber from Ostia, when the Sibylline Books said she would drive Hannibal out of Italy; and she did. Her festival is new, and Rome is still not sure what to make of her Phrygian priests with their drums and their long hair. The noble houses give dinners; the aediles give plays.` },
+  // the bull over the pit
+  { ok: churchAge,
+    text: () => 'The Great Mother\'s week, and her priests still dance through the streets with their drums, though Christians cross the road to avoid them. On the Vatican hill the last great pagan houses still have a bull killed for her over a pit, the taurobolium, and the man in the pit below comes up drenched in its blood, born again, they say, for twenty years. The bishop calls it the devil\'s baptism.' },
+];
+
+/** February: the days of the dead, and on the fifteenth the Lupercalia. A young man (16 to 30) is asked to run; anyone
+ *  else keeps the Parentalia; a death in the house since the last days of the dead makes the Parentalia a scene. */
+function februaryRites(s: GameState, quiet: boolean): void {
+  if (isChristian(s)) {
+    riteLog(s, 'february', riteLine(s, 'february', [
+      'The Parentalia: the old families carry violets and wine out to their tombs for nine days; you keep the memory of your dead with the brethren instead.',
+      s.year >= 160 ? 'February, the days of the dead: you take bread and wine to a martyr\'s shrine outside the walls, and pray there for your own dead.' : null,
+    ]), 1);
+    return;
+  }
+  const a = age(s, player(s));
+  const dead = newlyDead(s, s.sflags.riteMourned);
+  const key = dead || a < 16 || a > 30 ? 'parentalia' : 'lupercalia'; // the Luperci are young men, not boys
+  if (!quiet && riteDue(s, key, RITE_GAP[key], !!dead)) {
+    queueRite(s, key, `fest_${key}`, key === 'parentalia' ? PARENTALIA : LUPERCALIA, dead ? { dead: dead.id } : {});
+    if (dead) s.sflags.riteMourned = dead.id;
+    return;
+  }
+  riteLog(s, key, key === 'parentalia'
+    ? riteLine(s, 'parentalia', [
+      'The Parentalia: nine days for the dead. Your household carries wine, milk and violets out to the family tomb.',
+      'The Parentalia: the temples are shut, no one marries, and the roads out of the city are crowded with families carrying baskets to the tombs.',
+      houseHasMasks(s) ? `The Parentalia: the masks of the ${gentes(s.families[s.playerFamilyId].nomen)} are garlanded in the atrium, and the slaves set out cakes on the family tomb.` : null,
+      churchAge(s) ? 'The Parentalia: fewer families on the roads to the tombs than there used to be, but yours still goes.' : null,
+    ])
+    : riteLine(s, 'lupercalia', [
+      'The Lupercalia: the Luperci run round the Palatine in their goatskins, and the women hold out their hands for the thongs.',
+      'The Lupercalia: you watch the runners from the steps of the Sacred Way, and dodge a thong.',
+      'The Lupercalia: goats and a dog killed at the Lupercal, the runners away round the Palatine, and the crowd roaring at every corner.',
+      churchAge(s) ? 'The Lupercalia: the deacons preach against it, and the runners run anyway.' : null,
+    ]), 1);
+}
+
+function saturnalia(s: GameState, quiet: boolean): void {
+  if (!quiet && riteDue(s, 'saturnalia', RITE_GAP.saturnalia)) { queueRite(s, 'saturnalia', 'fest_saturnalia', SATURNALIA); return; }
+  riteLog(s, 'saturnalia', riteLine(s, 'saturnalia', [
+    'The Saturnalia: a week of dice, felt caps and candles. You wait on your slaves at dinner, as the custom is, and the steward beats you at dice, for nuts.',
+    'The Saturnalia: the city shouts "Io Saturnalia!" for a week, your friends\' candles come in, and yours go out.',
+    'The Saturnalia: the courts and the Senate are shut, the slaves sit at your table, and the kitchen boy is king for a week.',
+    churchAge(s) ? 'The Saturnalia: the bishop preaches against it, and the city keeps it anyway, candles, dice and all.' : null,
+  ]), 1);
+}
+
+function megalesia(s: GameState, quiet: boolean): void {
+  if (!quiet && riteDue(s, 'megalesia', RITE_GAP.megalesia, gamesGiver(s))) { queueRite(s, 'megalesia', 'fest_megalesia', MEGALESIA); return; }
+  riteLog(s, 'megalesia', riteLine(s, 'megalesia', [
+    'The Megalesia: the Great Mother\'s priests dance through the streets to drums and cymbals, and there are plays before her temple on the Palatine.',
+    'The Megalesia: a week of plays below the Palatine, and the first families dining one another in turn.',
+    'The Megalesia: the Galli go by under your windows with their drums and their begging bowls, and the city goes to the plays.',
+  ]), 1);
+}
+
+// the vows of the third of January for the ruler's safety: before Augustus took the name (27 BC), for a First Citizen
+const imperial = (s: GameState) => s.year >= -27;
+const ruler = (s: GameState): Person | undefined => (s.princepsId ? s.people[s.princepsId] : undefined);
+const rulerName = (s: GameState, c: Ctx) => { const p = named(s, c, 'emp') ?? ruler(s); return p ? shortName(p) : imperial(s) ? 'the emperor' : 'the First Citizen'; };
+/** months between a dated log line and now (1 BC is followed by AD 1) */
+const monthsAgo = (s: GameState, y: number, m: number) => ((s.year < 0 ? s.year + 1 : s.year) - (y < 0 ? y + 1 : y)) * 12 + s.month - m;
+/** where a war was won this past year, from the log ("The war against ... in Gaul ends in Roman victory") */
+export function wonLately(s: GameState): string | undefined {
+  for (let i = s.log.length - 1; i >= 0; i--) {
+    const e = s.log[i];
+    if (monthsAgo(s, e.year, e.month) > 12) break;
+    const m = /war against .+? in (.+?) (?:ends in Roman victory|is won under your command)/.exec(e.text);
+    if (m) return m[1];
+  }
+  return undefined;
+}
+/** a treason trial in the Senate this past year (engine/maiestas.ts) */
+const treasonLately = (s: GameState) => s.flags.maiestasAt !== undefined && s.stats.monthsPlayed - s.flags.maiestasAt <= 12;
+const consulElect = (s: GameState) => !!s.electedNext?.consul?.includes(s.playerId);
+const hated = (s: GameState) => { const r = ruler(s); return !!r && (r.traits.includes('wrathful') || r.opinion <= -40); };
+const loved = (s: GameState) => { const r = ruler(s); return !!r && !r.traits.includes('wrathful') && r.opinion > -40 && r.traits.some((t) => t === 'honest' || t === 'pious' || t === 'stoic'); };
+
+const VOWS: Opening[] = [
+  { text: (s, c) => `The third of January: across ${imperial(s) ? 'the Empire' : 'Rome and her provinces'}, magistrates, priests and soldiers renew their vows to the gods for the safety of ${rulerName(s, c)}, and pour incense before his image. Who attends, and who is generous, is noted.` },
+  { text: (s, c) => `The third of January, the day of the vows. On the Capitol the consuls pay last year's vows for the safety of ${rulerName(s, c)}, since he is still alive, and take new ones for the year to come: an ox with gilded horns for Jupiter, a cow for Juno, a cow for Minerva, if he lives. The senators stand in their ranks behind them, and a freedman with a tablet notes who has come, and who has sent excuses.` },
+  // a new reign
+  { ok: (s) => !!s.sflags.riteEmp && s.sflags.riteEmp !== s.princepsId, stake: true, ctx: (s) => ({ prev: s.sflags.riteEmp ?? '' }),
+    text: (s, c) => { const p = named(s, c, 'prev'); return `The first vows of a new reign. The last time you stood on the Capitol for the vows, the same priests prayed in the same words for the safety of ${p ? shortName(p) : 'another man'}; this morning they pray for ${rulerName(s, c)}, and nobody stumbles over the name. Who comes, and who is generous, is noted, and this year the list goes to a new master.`; } },
+  // a victory
+  { ok: (s) => !!wonLately(s), stake: true, ctx: (s) => ({ where: wonLately(s) ?? '' }),
+    text: (s, c) => `The vows are paid gladly this year. The war in ${c.where || 'the provinces'} is won, the laurelled dispatches have been read in the Senate, and ${rulerName(s, c)} is being hailed for it on every street corner. On the Capitol the consuls pay last year's vows and take new ones, and for once nobody needs reminding to look pleased.` },
+  // a treason trial
+  { ok: treasonLately, stake: true,
+    text: (s, c) => `The vows are taken in a frightened year. Since the treason trial in the Senate every man watches who prays loudest for the safety of ${rulerName(s, c)}, and who has a cold that morning. There are informers on the temple steps, and the freedman with the tablet takes his time over each name.` },
+  // you pronounce them
+  { ok: consulElect, stake: true,
+    text: (s, c) => `This year the vows are yours to pronounce. On the first of January you take office as consul, and on the third you lead the Senate up to the Capitol and read out the vows for the safety of ${rulerName(s, c)}, word for word from the pontiffs' text, with a priest at your elbow to prompt you. A stumble is an omen. ${imperial(s) ? 'The palace' : 'His household'} will hear how you said them.` },
+  // through gritted teeth
+  { ok: hated,
+    text: (s, c) => `On the third of January the Senate climbs to the Capitol to pray for the safety of ${rulerName(s, c)}, and men who would light a lamp to Jupiter if he died tonight say the words in clear, steady voices. Nobody looks at anybody. The incense goes up before his image, and the freedman with the tablet notes who is there, and how he looked.` },
+  // and meant
+  { ok: loved,
+    text: (s, c) => `The vows for the safety of ${rulerName(s, c)}, and this year the crowd on the Capitol means them. The old men remember worse ${imperial(s) ? 'emperors' : 'masters'}, and the young men have heard about them; when the consul prays that the gods keep him safe another year, a murmur runs through the ranks of the Senate that sounds very like a prayer of their own.` },
+  // the Christians stand at the back
+  { ok: (s) => christianStatus(s) === 2 && s.year >= 250,
+    text: (s, c) => `The third of January, and the vows for the safety of ${rulerName(s, c)} are taken on the Capitol as they always were. But since the edict of toleration the Christians in the Senate stand openly at the back and burn no incense, and nobody dares denounce them for it now. Who sacrifices, and who does not, is noted all the same.` },
+];
+
+/** The vows for the ruler's safety, every January: a scene the first time, for a new reign's first vows, when you are
+ *  the consul who pronounces them, after a victory or a treason trial (two years at least since the last), every third
+ *  year for a Christian under the old laws, and otherwise every few years; a line in the log between. */
+function imperialVows(s: GameState): void {
+  const pr = ruler(s);
+  if (!pr) return;
+  const yrs = riteYears(s, 'vows');
+  const hunted = isChristian(s) && christianStatus(s) < 2;
+  const stake = (!!s.sflags.riteEmp && s.sflags.riteEmp !== pr.id) || consulElect(s) || (hunted && yrs >= VOWS_GAP_HUNTED)
+    || (yrs >= VOWS_NEWS_GAP && (!!wonLately(s) || treasonLately(s)));
+  if (riteDue(s, 'vows', RITE_GAP.vows, stake)) {
+    queueRite(s, 'vows', 'imperial_vows', VOWS, { emp: pr.id });
+    s.sflags.riteEmp = pr.id;
+    return;
+  }
+  const n = shortName(pr);
+  riteLog(s, 'vows', riteLine(s, 'vows', isChristian(s)
+    ? [
+      `The vows for the safety of ${n} are renewed on the Capitol on the third of January. You keep to your house, and this year nobody comes to ask why.`,
+      `The third of January: the Senate takes the vows for the safety of ${n}. You are unwell that morning, as you are most years, and no one remarks on it.`,
+    ]
+    : [
+      `The vows for the safety of ${n} are renewed on the Capitol on the third of January, and your incense goes up with everyone else's.`,
+      player(s).senator ? `The third of January: the consuls take the year's vows for the safety of ${n}, and you stand in your place in the ranks of the Senate.` : null,
+      `The vows for the safety of ${n}: the priests pay last year's and take this year's, and the freedman with the tablet writes your name down with the rest.`,
+    ]), 1);
+}
+
+// ——— the omens before battle ———
+/** How a general asks the gods before battle in this age: the sacred chickens; in the second century their keepers
+ *  (pullarii) are a fading joke; from the third a haruspex reads a victim's liver; a Christian general has the sign of
+ *  Christ painted on the shields instead (Lactantius, On the Deaths of the Persecutors 44). */
+export type Omen = 'chickens' | 'fading' | 'liver' | 'sign';
+export const omenOf = (s: GameState): Omen => (isChristian(s) ? 'sign' : s.year >= 200 ? 'liver' : s.year >= 100 ? 'fading' : 'chickens');
+const OMENS: readonly Omen[] = ['chickens', 'fading', 'liver', 'sign'];
+const omenIn = (s: GameState, c: Ctx): Omen => (OMENS.includes(c.kind as Omen) ? (c.kind as Omen) : omenOf(s));
+/** The battle at the Milvian Bridge was fought on 28 October 312. */
+const afterMilvian = (s: GameState): boolean => s.year > 312 || (s.year === 312 && s.month >= 10);
+/** The odds the whole army will carry the sign: the more Christians in the Empire, the more of them in the ranks. */
+export const signOdds = (s: GameState): number => clamp(0.5 + rel(s).christians / 100, 0.5, 0.9);
+const auspiceOdds = (s: GameState): number => clamp(0.6 + rel(s).pietas / 300, 0.5, 0.9);
+const OMEN_GOOD: Record<Omen, string[]> = {
+  chickens: [
+    'The chickens fall on the grain, scattering it from their beaks: the best of omens. Battle odds +6% for two months.',
+    'The keeper cries out the old words: the grain bounces from their beaks to the ground, a perfect omen, and the cheer starts in the front rank and runs back through the legion. Battle odds +6% for two months.',
+  ],
+  fading: [
+    'The old keeper\'s chickens eat as if they had been starved for a week, which they have. The young officers laugh; the men fight the better for it all the same. Battle odds +6% for two months.',
+    'The chickens eat. Half the officers think it a farce, and every man in the ranks marches the lighter for it. Battle odds +6% for two months.',
+  ],
+  liver: [
+    'The haruspex holds up the liver: whole, smooth, the head large and well formed. "The gods consent." Battle odds +6% for two months.',
+    'Three victims, three perfect livers: the haruspex has never seen the like, he says, and says it loudly. Battle odds +6% for two months.',
+  ],
+  sign: [
+    'By morning the sign of Christ is on every shield in the army, and the men march out singing a hymn half of them do not know the words to. Battle odds +6% for two months.',
+    'The Christians in the ranks paint the sign on their comrades\' shields as well as their own, and nobody objects. Battle odds +6% for two months.',
+  ],
+};
+const OMEN_BAD: Record<Omen, string> = {
+  chickens: 'The keeper opens the cage. Nothing comes out.',
+  fading: 'The keeper scatters the grain. The birds turn their backs on it.',
+  liver: 'The haruspex lifts the liver from the victim, and his face changes.',
+  sign: 'Not every man in the army will carry the sign.',
+};
+const CHICKENS: Opening[] = [
+  { ok: (s) => omenOf(s) === 'chickens', text: () => 'At dawn before the battle the keeper of the sacred chickens opens their cage and scatters the grain. They will not eat. They will not even come out. The men are watching. Every soldier knows what it means.' },
+  { ok: (s) => omenOf(s) === 'chickens', text: () => 'The pullarius, the keeper of the sacred chickens, comes to your tent white-faced: the birds would not touch their grain. He swears he kept them hungry since yesterday, as a keeper should, which is the usual way of making sure. The tribunes have heard already, and by now so has the camp.' },
+  { ok: (s) => omenOf(s) === 'chickens' && s.year > -249, text: () => 'The chickens will not eat, and every officer in your tent is thinking of the same story: Claudius Pulcher off Drepana, who threw the sacred chickens into the sea, saying "Let them drink, then, since they will not eat," and lost the fleet, and was tried for it. The men have not forgotten it either.' },
+  { ok: (s) => omenOf(s) === 'chickens', text: () => 'The cage is opened in front of the legion, drawn up in the grey before dawn. One chicken comes out, looks at the grain, and walks back in. Somewhere in the ranks a man laughs, and stops.' },
+  { ok: (s) => omenOf(s) === 'fading', text: () => 'The legion still carries a keeper of the sacred chickens on its rolls, an old man with a cage of thin birds whom the young officers treat as a joke and the old soldiers do not. This morning the joke will not eat. Nobody in the front ranks is laughing.' },
+  { ok: (s) => omenOf(s) === 'fading', text: () => 'Hardly anyone takes the sacred chickens seriously any more, except the men who have to fight. This morning the keeper, the last of his trade in the province, scatters the grain, the birds turn their backs on it, and the word goes down the lines faster than any order.' },
+  { ok: (s) => omenOf(s) === 'liver', text: () => 'The keepers of the sacred chickens are long gone: a haruspex reads the omens for the army now, in the liver of a sheep killed at dawn. He holds it up to the light, turns it, and shakes his head. The head of the liver is missing, the worst of signs, and the men nearest the altar have seen his face.' },
+  { ok: (s) => omenOf(s) === 'liver', text: () => 'The haruspex will not meet your eye. The liver of the first victim is diseased; so is the second. "The gods are not ready," he says, loud enough for the tribunes to hear, and the tribunes make sure the centurions hear it too.' },
+  { ok: (s) => omenOf(s) === 'sign', text: () => 'You have ordered the sign of Christ painted on the shields, as the emperor did before the battle at the Milvian Bridge: the X and the P, one stroke through the other. The Christians in the ranks cheer. The men of the old legions, who keep Sol and Mars, put down their brushes and look at their centurions.' },
+  { ok: (s) => omenOf(s) === 'sign', text: () => 'The painters have finished half the cohorts when the trouble starts: a standard-bearer who has sacrificed to Mars all his life will not carry a shield with the Christians\' sign into battle, and his whole century stands with him.' },
+];
+/** The omen before battle came out badly: the scene opens the way this age reads the gods. */
+function badOmen(s: GameState, kind: Omen): string {
+  queueRite(s, 'chickens', 'chickens', CHICKENS, { kind });
+  return OMEN_BAD[kind];
 }
 
 // ————————————————— Events —————————————————
@@ -153,7 +485,7 @@ const EV: Record<string, EventDef> = {
   },
   fest_lupercalia: {
     id: 'fest_lupercalia', image: '🐺', title: () => 'The Lupercalia',
-    text: (s) => `The fifteenth of February. At the cave below the Palatine where the she-wolf nursed the twins, goats and a dog are sacrificed, and young men of good family, naked but for goatskins, run round the hill striking everyone they meet with strips of hide. Women hold out their hands: a blow brings children.${vary(s, ['', ' This year the crowd is thick, and the runners are in a mood to use their whips.', ' Rain this year: the runners are muddy to the knees, and nobody minds.', ' A consul\'s son is among the runners, which brings out half the Senate to watch.'])} You have been asked to run.`,
+    text: (s, c) => riteOpening(s, LUPERCALIA, c),
     options: [
       { label: 'Run with the Luperci.', hint: () => 'Popularity +4; pietas +3; stress −5', effect: (s) => fx.join(fx.popularity(s, 4), pietas(s, 3), fx.stress(s, -5)) },
       { label: 'Watch from the steps with your friends.', hint: () => 'Influence +2; stress −3', effect: (s) => fx.join(fx.influence(s, 2), fx.stress(s, -3)) },
@@ -161,7 +493,7 @@ const EV: Record<string, EventDef> = {
   },
   fest_parentalia: {
     id: 'fest_parentalia', image: '🕯', title: () => 'The Parentalia',
-    text: (s) => `Nine days in February belong to the dead. The temples are shut, no marriages are made, and every family goes out to its tombs along the roads with wine, milk, bread and violets.${houseHasMasks(s) ? ` The masks of the ${gentes(s.families[s.playerFamilyId].nomen)} look down from the atrium.` : ''}${vary(s, ['', player(s).motherId && s.people[player(s).motherId!]?.alive ? ' Your mother reminds you which tombs were neglected last year.' : ' You find your mother\'s tomb swept, and fresh violets on it: an old nurse of the house has been before you.', ' On the Appian Way the road is crowded with families and their baskets, and the beggars do well.', ' An old freedman of the house has walked in from the country to pour milk on your grandfather\'s tomb.'])}`,
+    text: (s, c) => riteOpening(s, PARENTALIA, c),
     options: [
       { label: 'Honour the ancestors with a family feast at the tombs.', hint: () => '−300 denarii; pietas +5; prestige of the house +1', blocked: (s) => (s.player.money < 300 ? 'You need 300 denarii.' : null), effect: (s) => { s.families[s.playerFamilyId].prestige += 1; return fx.join(fx.money(s, -300), pietas(s, 5), 'Prestige of the house +1'); } },
       { label: 'Leave a cake and violets, and get back to work.', hint: () => 'Pietas +1', effect: (s) => pietas(s, 1) || 'The dead are content, more or less.' },
@@ -169,7 +501,7 @@ const EV: Record<string, EventDef> = {
   },
   fest_saturnalia: {
     id: 'fest_saturnalia', image: '🎲', title: () => 'Io Saturnalia!',
-    text: (s) => `December, and the best of days. The schools and courts close, the togas come off, everyone wears the felt cap of a freed slave, dice are legal, and masters serve their slaves at table. ${vary(s, ['A king of misrule is chosen by lot in every house.', 'In your house the lot for king of misrule falls on the kitchen boy, who orders you to sing.', 'The streets are loud with "Io Saturnalia!" all night, and the shops sell wax candles and little clay dolls for gifts.', 'Friends send you gifts: candles, a book of verses, a pair of figs wrapped in gold leaf. You owe as many in return.'])}`,
+    text: (s, c) => riteOpening(s, SATURNALIA, c),
     options: [
       { label: 'Throw open your house: feast your clients and your household.', hint: () => '−1,500 denarii; clients +6; stress −12; your household\'s loyalty +5', blocked: (s) => (s.player.money < 1500 ? 'You need 1,500 denarii.' : null), effect: (s) => { for (const x of s.player.household ?? []) x.loyalty = Math.min(100, x.loyalty + 5); return fx.join(fx.money(s, -1500), fx.clients(s, 6), fx.stress(s, -12), (s.player.household ?? []).length ? 'your household\'s loyalty +5' : ''); } },
       { label: 'Gamble through the holiday.', hint: () => '50%: +1,000; 50%: −1,000; stress −8 either way', blocked: (s) => (s.player.money < 1000 ? 'You need 1,000 denarii to stake.' : null), effect: (s) => fx.join(fx.money(s, rand(s) < 0.5 ? 1000 : -1000), fx.stress(s, -8)) },
@@ -178,21 +510,34 @@ const EV: Record<string, EventDef> = {
   },
   fest_megalesia: {
     id: 'fest_megalesia', image: '🥁', title: () => 'The Megalesia',
-    text: (s) => `April, and the Great Mother's week. Her eunuch priests dance through the streets to drums and cymbals, the noble houses give dinners for one another, and there are plays in front of her temple on the Palatine.${vary(s, ['', ' This year the aediles have put on a new comedy, and the whole city is quoting it.', ' The Phrygian priests cut their arms in the procession, and the blood spatters the front rows.'])}`,
+    text: (s, c) => riteOpening(s, MEGALESIA, c),
     options: [
       { label: 'Give the customary dinner for your friends.', hint: () => '−800 denarii; influence +4; pietas +1', blocked: (s) => (s.player.money < 800 ? 'You need 800 denarii.' : null), effect: (s) => fx.join(fx.money(s, -800), fx.influence(s, 4), pietas(s, 1)) },
       { label: 'Go to the plays.', hint: () => 'Popularity +1; stress −5', effect: (s) => fx.join(fx.popularity(s, 1), fx.stress(s, -5)) },
     ],
   },
   chickens: {
-    id: 'chickens', image: '🐔', title: () => 'The Sacred Chickens Will Not Eat',
-    text: () => 'At dawn before the battle the keeper of the sacred chickens opens their cage and scatters the grain. They will not eat. They will not even come out. The men are watching. Every soldier knows what it means.',
+    id: 'chickens', image: '🐔',
+    title: (s, c) => ({ chickens: 'The Sacred Chickens Will Not Eat', fading: 'The Sacred Chickens Will Not Eat', liver: 'The Liver Is Wrong', sign: 'The Men Will Not Paint the Sign' })[omenIn(s, c)],
+    // a scene queued without an opening (an old save) opens the way its age reads the gods
+    text: (s, c) => (c.v === undefined ? (CHICKENS.find((o) => o.ok?.(s)) ?? CHICKENS[0]).text(s, c) : riteOpening(s, CHICKENS, c)),
     options: [
-      { label: 'Wait for better omens.', hint: () => 'No battle bonus; your men approve your piety (loyalty +3)', effect: (s) => { if (s.player.command) s.player.command.loyalty = clamp(s.player.command.loyalty + 3, 0, 100); return fx.join(pietas(s, 3), 'Loyalty +3'); } },
-      { label: 'Fight anyway.', hint: () => 'Battle odds −5% for two months; pietas −4', effect: (s) => { rel(s).auspices = { at: absMonth(s), good: false }; return fx.join(pietas(s, -4), 'You will fight against the auspices'); } },
+      { label: 'Wait for better omens.', labelFn: (s, c) => (omenIn(s, c) === 'liver' ? 'Sacrifice again tomorrow, until the gods consent.' : omenIn(s, c) === 'sign' ? 'Let every man carry what god he will.' : 'Wait for better omens.'),
+        hint: (s, c) => (omenIn(s, c) === 'sign' ? 'No battle bonus; the men approve your forbearance (loyalty +3)' : 'No battle bonus; your men approve your piety (loyalty +3); pietas +3'),
+        effect: (s, c) => { if (s.player.command) s.player.command.loyalty = clamp(s.player.command.loyalty + 3, 0, 100); return fx.join(omenIn(s, c) === 'sign' ? '' : pietas(s, 3), 'Loyalty +3'); } },
+      { label: 'Fight anyway.', labelFn: (s, c) => (omenIn(s, c) === 'sign' ? 'Have it painted on every shield, by order.' : 'Fight anyway.'),
+        hint: (s, c) => (omenIn(s, c) === 'sign' ? 'Battle odds −5% for two months: the men of the old gods fight sullenly' : 'Battle odds −5% for two months; pietas −4'),
+        effect: (s, c) => { rel(s).auspices = { at: absMonth(s), good: false }; return omenIn(s, c) === 'sign' ? 'The sign goes on every shield, and half the army curses it under its breath' : fx.join(pietas(s, -4), 'You will fight against the auspices'); } },
       {
-        label: '"If they will not eat, let them drink." Throw them in the sea.', hint: () => 'No penalty in battle; peace with the gods −8, pietas −12. If you then lose a battle, Rome will blame you (dignitas −25)',
-        effect: (s) => { rel(s).auspices = undefined; s.flags.drownedChickens = absMonth(s); return fx.join(pax(s, -8), pietas(s, -12), 'The men laugh, nervously'); },
+        label: '"If they will not eat, let them drink." Throw them in the sea.', labelFn: (s, c) => (omenIn(s, c) === 'liver' ? 'Tell the men the liver was perfect.' : '"If they will not eat, let them drink." Throw them in the sea.'),
+        hint: (s, c) => `No penalty in battle; peace with the gods −8, pietas −12. If you then lose a battle, ${omenIn(s, c) === 'liver' ? 'the haruspex will talk and ' : ''}Rome will blame you (dignitas −25)`,
+        hidden: (s, c) => omenIn(s, c) === 'sign', blocked: (s, c) => (omenIn(s, c) === 'sign' ? 'There are no chickens to drown.' : null),
+        effect: (s, c) => {
+          const liver = omenIn(s, c) === 'liver';
+          rel(s).auspices = undefined; s.flags.drownedChickens = absMonth(s);
+          if (liver) s.flags.drownedLiver = 1; else delete s.flags.drownedLiver;
+          return fx.join(pax(s, -8), pietas(s, -12), liver ? 'The men cheer the good news. The haruspex says nothing, for now' : 'The men laugh, nervously');
+        },
       },
     ],
   },
@@ -225,9 +570,9 @@ const EV: Record<string, EventDef> = {
     ],
   },
   imperial_vows: {
-    id: 'imperial_vows', image: '🏺', title: () => 'Vows for the Emperor\'s Safety',
+    id: 'imperial_vows', image: '🏺', title: (s) => (s.year < -27 ? 'Vows for the Safety of the First Citizen' : 'Vows for the Emperor\'s Safety'),
     valid: (s) => !isWard(s),
-    text: (s) => `The third of January: across the Empire, magistrates, priests and soldiers renew their vows to the gods for the safety of ${s.princepsId ? shortName(s.people[s.princepsId]) : 'the Princeps'}, and pour incense before his image. Who attends, and who is generous, is noted.${isChristian(s) ? '\n\nYou are a Christian. You cannot burn incense to his genius.' : ''}`,
+    text: (s, c) => `${riteOpening(s, VOWS, c)}${isChristian(s) ? '\n\nYou are a Christian. You cannot burn incense to his genius.' : ''}`,
     options: [
       { label: 'Sacrifice generously and be seen to do it.', hint: () => '−1,000 denarii; his opinion +5; pietas +3', blocked: (s) => (isChristian(s) ? 'Your faith forbids it.' : null), effect: (s) => { const pr = s.princepsId ? s.people[s.princepsId] : undefined; if (pr) addOpinion(pr, 5); return fx.join(fx.money(s, -1000), pietas(s, 3), 'The Princeps\' opinion +5'); } },
       { label: 'Attend, as everyone does.', hint: () => 'Nothing', blocked: (s) => (isChristian(s) ? 'Your faith forbids it.' : null), effect: () => 'You pour the incense with the rest.' },
@@ -269,7 +614,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Burn the incense. God will understand, or will not.', hint: () => 'You go free and leave the Church; stress +20', effect: (s) => { const r = rel(s); r.cults = r.cults.filter((x) => x !== 'christ'); return fx.join(fx.stress(s, 20), 'You are free. The brethren will not look at you.'); } },
       { label: 'Buy off the informer and the magistrate\'s clerks.', hint: (s) => `−${Math.max(5000, Math.round(s.player.money * 0.25)).toLocaleString()} denarii; 70%: the charge is dropped, otherwise you must choose again`, effect: (s) => { const cost = Math.max(5000, Math.round(s.player.money * 0.25)); const parts = [fx.money(s, -cost)]; if (rand(s) < 0.7) return fx.join(...parts, 'The charge is dropped.'); s.pending.unshift({ eventId: 'christian_denounced', ctx: {} }); return fx.join(...parts, 'The magistrate is not for sale.'); } },
       { label: 'Flee to a distant province.', hint: () => 'Five years in exile; you lose your office; dignitas −40', effect: (s) => { const pc = player(s); pc.exiled = true; s.player.inRome = false; s.flags.exileUntil = s.year + 5; delete pc.currentOffice; return fx.join(fx.dignitas(s, -40), 'You slip away by night with your family.'); } },
-      { label: '"Christianus sum." Confess, and die.', hint: () => 'You will be executed. Your heir inherits; the Church will remember you as a martyr', effect: (s) => { s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))} died a martyr for the Christian faith.`); playerDies(s, 'a martyr for the faith of Christ'); return 'You are led away.'; } },
+      { label: '"Christianus sum." Confess, and die.', hint: (s) => `You will be executed${heirNote(s) || '; your heir inherits'}; the Church will remember you as a martyr`, effect: (s) => { s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))} died a martyr for the Christian faith.`); playerDies(s, 'a martyr for the faith of Christ'); return 'You are led away.'; } },
     ],
   },
 };
@@ -378,14 +723,28 @@ ACTIONS.push(
   },
   {
     id: 'take_auspices', name: 'Take the Auspices', category: 'command',
-    desc: 'Before battle, a general watches the sacred chickens feed. If they eat greedily, the gods approve: the men fight with a will. If they refuse, every soldier knows.',
+    desc: 'Before battle a general asks the gods for a sign: in the old way the sacred chickens must eat greedily, in later ages the victim\'s liver must be sound. A good omen and the men fight with a will. A bad one, and every soldier knows.',
     visible: (s) => !!s.player.command?.war && !isChristian(s),
     blocked: (s) => (rel(s).auspices && absMonth(s) - rel(s).auspices!.at <= 2 ? 'You have taken the auspices for this campaign.' : null),
-    odds: (s) => clamp(0.6 + rel(s).pietas / 300, 0.5, 0.9),
+    odds: (s) => auspiceOdds(s),
+    gain: (s) => `Good omen: battle odds +6% for two months. Bad omen (${Math.round((1 - auspiceOdds(s)) * 100)}%): you must choose what to do about it.`,
     run: (s) => {
-      if (rand(s) < clamp(0.6 + rel(s).pietas / 300, 0.5, 0.9)) { rel(s).auspices = { at: absMonth(s), good: true }; return 'The chickens fall on the grain, scattering it from their beaks: the best of omens. Battle odds +6% for two months.'; }
-      s.pending.push({ eventId: 'chickens', ctx: {} });
-      return 'The keeper opens the cage. Nothing comes out.';
+      const kind = omenOf(s);
+      if (rand(s) < auspiceOdds(s)) { rel(s).auspices = { at: absMonth(s), good: true }; return pick(s, OMEN_GOOD[kind]); }
+      return badOmen(s, kind);
+    },
+  },
+  {
+    // Lactantius, On the Deaths of the Persecutors 44: Constantine was told in a dream to mark the heavenly sign of God on his soldiers' shields
+    id: 'paint_sign', name: 'Paint the Sign on the Shields', category: 'command',
+    desc: 'A Christian general does not ask the chickens. Before the battle at the Milvian Bridge the emperor had the sign of Christ painted on his soldiers\' shields, and won. The Christians in the ranks will fight the harder for it; the men who keep the old gods may not carry it.',
+    visible: (s) => !!s.player.command?.war && isChristian(s) && afterMilvian(s),
+    blocked: (s) => (rel(s).auspices && absMonth(s) - rel(s).auspices!.at <= 2 ? 'The sign is already on the shields for this campaign.' : null),
+    odds: (s) => signOdds(s),
+    gain: (s) => `The whole army carries it: battle odds +6% for two months. Some refuse (${Math.round((1 - signOdds(s)) * 100)}%): you must choose what to do about it. The more Christians in the Empire, the better the odds.`,
+    run: (s) => {
+      if (rand(s) < signOdds(s)) { rel(s).auspices = { at: absMonth(s), good: true }; return pick(s, OMEN_GOOD.sign); }
+      return badOmen(s, 'sign');
     },
   },
   {

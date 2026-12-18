@@ -7,7 +7,7 @@ import { dowryOf } from '../src/engine/rivalDeals';
 import { killPerson, marry } from '../src/engine/family';
 import { femaleName } from '../src/data/names';
 import { age, fmtMoney } from '../src/engine/util';
-import { FAMA_UNTIL, KEEP_CHILD, KEEP_HER, KEEP_KIDS_YEARLY, adoptableSon, defendOdds, headsHouse, hushCost, keepCost, lateHusband, mediateOdds, sisters, sororMonthly } from '../src/engine/soror';
+import { FAMA_UNTIL, KEEP_CHILD, KEEP_HER, KEEP_KIDS_YEARLY, KEEP_SHORT, LATE_MAX, WAIT_YEARS, adoptableSon, defendOdds, headsHouse, hushCost, keepCost, lateHusband, mediateOdds, sisters, sororMonthly } from '../src/engine/soror';
 import type { Family, GameState, Person } from '../src/engine/types';
 
 /** A grown head of a citizen house in 91 BC, his father dead, with one sister of the given age (any others are put away). */
@@ -116,14 +116,26 @@ it('the head of the house is sent suitors for his sister: a rich house, a rival 
   expect(v.people[w.id].opinion).toBe(85);
   expect(v.people[v.playerId].dignitas).toBe(49);
 
-  // not yet: every house that asked is slighted, and her match does not come round again
+  // not yet: every house that asked is slighted, and the go-betweens come back when the two years are out
   const x = clone(s);
   const rels = [rich, rival, cons].map((p) => x.families[p.familyId].relation);
-  resolveEvent(x, 4);
+  expect(optionLabel(x, EVENTS.soror_sponsalia.options[4], ev.ctx)).toBe('Not yet: she stays at home a while.');
+  expect(EVENTS.soror_sponsalia.options[4].hint!(x, ev.ctx)).toContain(`the houses may send again in ${WAIT_YEARS} years`);
+  expect(resolveEvent(x, 4)).toContain('come back in two years');
   expect(x.people[w.id].spouseId).toBeUndefined();
   expect(x.people[w.id].opinion).toBe(65);
   expect([rich, rival, cons].map((p) => x.families[p.familyId].relation)).toEqual(rels.map((r) => r - 3));
-  expect(run(x, 2000)).not.toContain('soror_sponsalia');
+  expect(run(x, 2000)).not.toContain('soror_sponsalia'); // the months stand still: the two years are not out
+  x.stats.monthsPlayed += WAIT_YEARS * 12;
+  expect(drive(x, 'soror_sponsalia')?.ctx.sid).toBe(w.id);
+  // kept at home until it is too late, "not yet" is a refusal for good, and says so
+  const y = clone(s);
+  y.people[w.id].birthYear = y.year - (LATE_MAX - 1);
+  expect(optionLabel(y, EVENTS.soror_sponsalia.options[4], ev.ctx)).toBe('Refuse them all: she stays at home, and will not marry.');
+  expect(EVENTS.soror_sponsalia.options[4].hint!(y, ev.ctx)).toContain('No match, now or later');
+  expect(resolveEvent(y, 4)).toContain('no house sends to ask for her again');
+  y.stats.monthsPlayed += 120;
+  expect(run(y, 2000)).not.toContain('soror_sponsalia');
 
   // the rich house: she goes into its family, the dowry is paid from the estate, and she is still your sister
   const money = s.player.money; const dowry = dowryOf(s); const rel = s.families[rich.familyId].relation;
@@ -290,6 +302,12 @@ it('when she is widowed you can bring her home with her children, at a yearly co
   t.stats.monthsPlayed += 6; t.pending = []; sororMonthly(t);
   expect(t.player.money).toBe(100_000 - 2 * keep);
   expect(t.people[girl.id].opinion).toBe(girl.opinion + 15 + KEEP_KIDS_YEARLY);
+  // a year the house cannot find the whole keep: it pays what it has, never into debt, and she goes short
+  const sh = clone(t); sh.player.money = 100;
+  sh.stats.monthsPlayed += 12; sh.pending = []; sororMonthly(sh);
+  expect(sh.player.money).toBe(0);
+  expect(sh.people[w.id].opinion).toBe(t.people[w.id].opinion - KEEP_SHORT);
+  expect(sh.people[girl.id].opinion).toBe(t.people[girl.id].opinion);
   const g2 = Object.values(t.people).find((p) => p.alive && p.gender === 'm' && !p.spouseId && !p.hist && age(t, p) >= 30 && age(t, p) <= 50 && !t.families[p.familyId].isPlayer)!;
   marry(t, tw, g2, 0);
   t.stats.monthsPlayed += 12; t.pending = []; sororMonthly(t);

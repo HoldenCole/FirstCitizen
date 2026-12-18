@@ -21,7 +21,8 @@
 // verse on Hadrian's travels (Historia Augusta, Hadrian 16).
 //
 // While you are Caesar, in place of a market day (nundinae.ts): a village's petition, a governor's letter, a woman on
-// the road, a senator's joke. The Christians of Pliny's letter (10.96-97) and Rome's aqueduct are already argued before
+// the road, a senator's joke. Each comes once a reign at most: the woman on the road once, each governor's question
+// once, each village once, each joke once (an heir who takes the throne is brought them afresh). The Christians of Pliny's letter (10.96-97) and Rome's aqueduct are already argued before
 // you in council (courtiers.ts), and informers who bring plots are in court.ts (imp_informer) and courtiers.ts; the joke
 // here is words alone, and comes oftener once you pay informers.
 import type { GameState, Person } from './types';
@@ -46,6 +47,12 @@ export const REIGN_MAX = 10;
 /** The cases heard by the man now reigning: kept per emperor, so an heir who succeeds starts a count of his own. */
 export const reignKey = (s: GameState) => `imperN_${s.playerId}`;
 export const casesHeard = (s: GameState) => s.flags[reignKey(s)] ?? 0;
+/** What the man now reigning has already been brought ('|' list of tags: road, brigade, village3, joke1...), kept per
+ *  emperor like the count, so that no petition, letter or joke comes to him twice. */
+export const seenKey = (s: GameState) => `imperSeen_${s.playerId}`;
+const seenList = (s: GameState) => (s.sflags[seenKey(s)] ?? '').split('|').filter(Boolean);
+export const seenInReign = (s: GameState, tag: string) => seenList(s).includes(tag);
+const remember = (s: GameState, tag: string) => { s.sflags[seenKey(s)] = [...seenList(s), tag].join('|'); };
 
 /** What each answer does. */
 export const VILLAGE = { edictLegions: -2, edictPopularity: 3, edictAllies: -3, shelveStress: -2, shelveAllies: 2 } as const;
@@ -76,6 +83,10 @@ const PLACES: readonly { text: string; from: number; to?: number }[] = [
   { text: 'a village of Thrace, by hot springs that every traveller stops for', from: 46 }, // a province from AD 46
   { text: 'a village of Dacia, below the gold mines', from: 107, to: 271 },
 ];
+/** Skaptopara is the village of Thrace: in AD 238 that village's case is the real petition, and it comes once. */
+const THRACE = PLACES.findIndex((p) => p.text.startsWith('a village of Thrace'));
+/** Villages of the provinces this year that have not yet petitioned this emperor. */
+const freePlaces = (s: GameState) => PLACES.map((p, i) => ({ p, i })).filter(({ p, i }) => s.year >= p.from && (p.to === undefined || s.year <= p.to) && !seenInReign(s, `village${i}`)).map(({ i }) => i);
 const PLAINTS = [
   'Soldiers and officials passing along the road leave it to quarter themselves on the villagers, and take food and fodder without paying',
   'Soldiers and officials on the road take the villagers\' oxen and carts for the post, and the plough-teams come back lame, or not at all',
@@ -101,6 +112,12 @@ const JOKES = [
   'recited a couplet about you that ends "may I die if even your mother can love you"',
   'recited a little verse: he would not be Caesar for the world, to tramp about among the Britons and suffer the Scythian frosts',
 ];
+/** Florus' verse on Hadrian's travels needs a Caesar who might tramp among the Britons: not before Claudius took Britain (AD 43). */
+const JOKE_FROM = [-999, -999, -999, 43];
+const freeJokes = (s: GameState) => JOKES.map((_j, i) => i).filter((i) => s.year >= (JOKE_FROM[i] ?? -999) && !seenInReign(s, `joke${i}`));
+/** A man who rules Rome before 27 BC (a civil war won in the Republic) is no emperor yet: the dictator, the master of Rome. */
+const republic = (s: GameState) => s.year < -27;
+const ruler = (s: GameState) => (republic(s) ? 'the master of Rome' : 'the emperor');
 
 /** Senators an informer might charge for a joke: no magistrate in office or governor, no man of your house or your wife's, no one history has its own plans for. */
 export function jokePool(s: GameState): Person[] {
@@ -114,29 +131,40 @@ export function jokePool(s: GameState): Person[] {
 type Group = 'village' | 'letter' | 'road' | 'joke';
 interface Case { group: Group; can: (s: GameState) => boolean; weight: (s: GameState) => number; make: (s: GameState) => { eventId: string; ctx: Ctx } | undefined }
 const CASES: Case[] = [
-  { group: 'village', can: (s) => s.year >= 14, weight: () => 1,
+  { group: 'village', can: (s) => s.year >= 14 && freePlaces(s).length > 0, weight: () => 1,
     make: (s) => {
-      if (s.year === 238) return { eventId: 'imper_village', ctx: { place: -1, plaint: 0 } }; // Skaptopara
-      const here = pick(s, PLACES.filter((p) => s.year >= p.from && (p.to === undefined || s.year <= p.to)).map((p) => p.text));
-      return { eventId: 'imper_village', ctx: { place: PLACES.findIndex((p) => p.text === here), plaint: PLAINTS.indexOf(pick(s, PLAINTS)) } };
+      const free = freePlaces(s);
+      if (s.year === 238 && free.includes(THRACE)) { remember(s, `village${THRACE}`); return { eventId: 'imper_village', ctx: { place: -1, plaint: 0 } }; } // Skaptopara
+      const here = pick(s, free);
+      remember(s, `village${here}`);
+      return { eventId: 'imper_village', ctx: { place: here, plaint: PLAINTS.indexOf(pick(s, PLAINTS)) } };
     } },
-  { group: 'letter', can: () => true, weight: () => 1,
+  { group: 'letter', can: (s) => LETTERS.some((k) => !seenInReign(s, k)), weight: () => 1,
     make: (s) => {
-      const kind = pick(s, LETTERS.filter((k) => k !== s.sflags.imperLetter)); // a different question from the last letter
-      s.sflags.imperLetter = kind;
+      const kind = pick(s, LETTERS.filter((k) => !seenInReign(s, k))); // each question once a reign
+      remember(s, kind);
       // Pliny governed Bithynia from about 110 until his death there; under Trajan the province and its cities are named
       const pliny = s.year >= 110 && s.year <= 113 && Object.values(s.people).some((p) => p.alive && p.hist === 'pliny');
       const ctx: Ctx = { named: pliny ? 2 : s.year >= 98 && s.year <= 117 ? 1 : 0 };
       if (kind === 'foundling') ctx.name = randInt(s, 0, NAMES.length - 1);
       return { eventId: `imper_${kind}`, ctx };
     } },
-  { group: 'road', can: () => true, weight: () => 1, make: (s) => ({ eventId: 'imper_road', ctx: { v: WOES.indexOf(pick(s, WOES)) } }) },
-  // the Senate as a treason court belongs to the first two centuries of the emperors
-  { group: 'joke', can: (s) => s.year <= 235 && jokePool(s).length > 0, weight: (s) => (s.flags.delatores ? 2 : 1),
-    make: (s) => { const pool = jokePool(s); return pool.length ? { eventId: 'imper_joke', ctx: { pid: pick(s, pool).id, v: JOKES.indexOf(pick(s, JOKES)) } } : undefined; } },
+  // Hadrian's woman on the road is a story told once of a reign, not a monthly custom
+  { group: 'road', can: (s) => !seenInReign(s, 'road'), weight: () => 1,
+    make: (s) => { remember(s, 'road'); return { eventId: 'imper_road', ctx: { v: WOES.indexOf(pick(s, WOES)) } }; } },
+  // the Senate as a treason court belongs to the first two centuries of the emperors; each joke is told of a reign once
+  { group: 'joke', can: (s) => s.year <= 235 && freeJokes(s).length > 0 && jokePool(s).length > 0, weight: (s) => (s.flags.delatores ? 2 : 1),
+    make: (s) => {
+      const pool = jokePool(s);
+      if (!pool.length) return undefined;
+      const pid = pick(s, pool).id, v = pick(s, freeJokes(s));
+      remember(s, `joke${v}`);
+      return { eventId: 'imper_joke', ctx: { pid, v } };
+    } },
 ];
 
-/** Monthly, while you reign: now and then a case only an emperor is brought, never the same kind twice running. */
+/** Monthly, while you reign: now and then a case only an emperor is brought, never the same kind twice running, and no
+ *  petition, letter or joke that this emperor has been brought already. */
 export function imperatorMonthly(s: GameState): void {
   // the man on the throne only: a private citizen has his market day instead (nundinae.ts)
   if (s.gameOver || s.pending.length || player(s).exiled || !isPrinceps(s) || isWard(s)) return;
@@ -211,7 +239,7 @@ const EV: Record<string, EventDef> = {
   imper_foundling: {
     id: 'imper_foundling', image: '👶', title: () => 'Born free?',
     valid: (s) => isPrinceps(s),
-    text: (_s, c) => `${writer(c)} with a question, he says, that touches the whole province: the children the Greeks call threptoi, born free, left out to die on the rubbish heaps, and picked up and raised as slaves. One of them, a young woman named ${at(NAMES, c.name)}, has proved she was born free; the man who raised her will let her go only if she repays the cost of her keep for twenty years. ${named(c) ? 'He has found letters of earlier emperors to Achaea and to Sparta, and nothing for Bithynia.' : 'He has found rulings of earlier emperors for other provinces, and nothing for his own.'}`,
+    text: (s, c) => `${writer(c)} with a question, he says, that touches the whole province: the children the Greeks call threptoi, born free, left out to die on the rubbish heaps, and picked up and raised as slaves. One of them, a young woman named ${at(NAMES, c.name)}, has proved she was born free; the man who raised her will let her go only if she repays the cost of her keep for twenty years. ${named(c) ? 'He has found letters of earlier emperors to Achaea and to Sparta, and nothing for Bithynia.' : `He has found rulings of ${republic(s) ? 'the Senate and of earlier governors' : 'earlier emperors'} for other provinces, and nothing for his own.`}`,
     options: [
       { label: 'She is free, and owes nothing for her bread.',
         hint: (s) => `Dignitas ${signed(FOUNDLING.freeDignitas)}; standing with the ${factionName(s, 'optimates')} ${signed(FOUNDLING.freeStanding)} (masters lose slaves without payment)`,
@@ -226,7 +254,7 @@ const EV: Record<string, EventDef> = {
   imper_road: {
     id: 'imper_road', image: '🐎', title: () => 'A woman on the road',
     valid: (s) => isPrinceps(s),
-    text: (_s, c) => `You are riding out with your escort when a woman pushes through to your horse and holds up a petition: ${at(WOES, c.v)}. You tell her you have no time today. She shouts after you, loud enough for the whole column to hear: "Then stop being emperor!" The column has halted. Everyone is looking at you.`,
+    text: (s, c) => `You are riding out with your escort when a woman pushes through to your horse and holds up a petition: ${at(WOES, c.v)}. You tell her you have no time today. She shouts after you, loud enough for the whole column to hear: "${republic(s) ? 'Then stop ruling us!' : 'Then stop being emperor!'}" The column has halted. Everyone is looking at you.`,
     options: [
       { label: 'Turn back, and hear her.', hint: () => `Stress ${signed(ROAD.stopStress)}; popularity ${signed(ROAD.stopPopularity)}; dignitas ${signed(ROAD.stopDignitas)}`,
         effect: (s, c) => fx.join(`You turn your horse, get down on the verge and hear her out while the column stands in the sun. ${at(MENDS, c.v)} By evening the story is everywhere.`,
@@ -251,7 +279,7 @@ const EV: Record<string, EventDef> = {
           const p = J(s, c)!; const house = houseOf(s, p);
           addRelation(s, p.familyId, JOKE.tryHouse);
           killPerson(s, p, ', strangled in the prison on the sentence of the Senate');
-          log(s, `${shortName(p)} is condemned by the Senate for a joke about the emperor, and strangled in the prison the same day.`, 'politics');
+          log(s, `${shortName(p)} is condemned by the Senate for a joke about ${ruler(s)}, and strangled in the prison the same day.`, 'politics');
           return fx.join('You tell the Fathers only that they must do as they think right. They condemn him that afternoon, and he is strangled in the prison before dark. At the next dinner in Rome nobody tells a joke.', senate(s, JOKE.trySenate), `the ${house} ${signed(JOKE.tryHouse)}`);
         } },
       { label: 'Exile him to an island.', hint: () => `Senate's favour ${signed(JOKE.exileSenate)}; he goes into exile for ${JOKE.exileYears} years; his house ${signed(JOKE.exileHouse)}`,
@@ -259,7 +287,7 @@ const EV: Record<string, EventDef> = {
           const p = J(s, c)!; const house = houseOf(s, p);
           addRelation(s, p.familyId, JOKE.exileHouse);
           exileNpc(s, p, JOKE.exileYears);
-          log(s, `${shortName(p)} is exiled to an island for a joke about the emperor.`, 'politics');
+          log(s, `${shortName(p)} is exiled to an island for a joke about ${ruler(s)}.`, 'politics');
           return fx.join('You let it be known that death would be too much, and nothing too little. He sails for a rock in the Aegean with one slave and his books.', senate(s, JOKE.exileSenate), `the ${house} ${signed(JOKE.exileHouse)}`);
         } },
     ],
