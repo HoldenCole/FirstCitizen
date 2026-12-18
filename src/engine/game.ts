@@ -107,6 +107,7 @@ import './eclipse';
 import './earthquake';
 import './blackBanquet';
 import './firstBeard';
+import './standard';
 import './imagines';
 import './embassy';
 import './friendRace';
