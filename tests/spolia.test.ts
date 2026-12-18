@@ -2,6 +2,7 @@ import { it, expect } from 'vitest';
 import '../src/engine/game';
 import { createNewGame } from '../src/engine/newgame';
 import { EVENTS } from '../src/engine/events';
+import { spoliaMonthly } from '../src/engine/spolia';
 
 it('under the Republic, a general who kills the king may carry the spolia opima up the Capitol', () => {
   const s = createNewGame({ praenomen: 'Marcus', nomen: 'Claudius', background: 'nobilis', seed: 36, scenario: 'social' });
@@ -11,4 +12,17 @@ it('under the Republic, a general who kills the king may carry the spolia opima 
   opt.effect(s, {});
   expect(s.people[s.playerId].dignitas).toBeGreaterThan(d0);
   expect(s.player.houseHistory.some((h) => h.includes('spolia opima'))).toBe(true);
+});
+
+it('no king rides out of a slave army or a provincial revolt; a real king is named', () => {
+  const s = createNewGame({ praenomen: 'Marcus', nomen: 'Claudius', background: 'nobilis', seed: 37, scenario: 'social' });
+  s.people[s.playerId].birthYear = s.year - 40;
+  s.world.wars = [{ id: 'wx', name: 'Rebel slaves', province: 'sicilia', enemyStrength: 50, startedYear: s.year, progress: 0, severity: 2 }];
+  s.player.command = { province: 'sicilia', legions: 2, loyalty: 50, untilYear: s.year + 1, extorted: 0, war: 'wx' } as unknown as typeof s.player.command;
+  for (let k = 0; k < 2000; k++) { s.pending = []; spoliaMonthly(s); }
+  expect(s.flags.spoliaSeen).toBeUndefined();
+  s.world.wars[0].name = 'the Scordisci';
+  for (let k = 0; k < 2000 && !s.flags.spoliaSeen; k++) { s.pending = []; spoliaMonthly(s); }
+  expect(s.flags.spoliaSeen).toBe(1);
+  expect(EVENTS.spolia_challenge.text(s, s.pending[0].ctx)).toContain('the Scordisci');
 });

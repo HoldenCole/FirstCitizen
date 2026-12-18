@@ -15,12 +15,15 @@ const yl = (s: GameState) => (s.year < 0 ? `${-s.year} BC` : `AD ${s.year}`);
 /** From Octavian's refusal on, the honour is the Princeps' to give or keep. */
 const caesarDecides = (s: GameState) => !!reigningPrinceps(s) && reigningPrinceps(s)!.id !== s.playerId;
 
+const NO_KING = ['servile', 'spartacus', 'sertorius', 'social', 'hannibal'];
+
 export function spoliaMonthly(s: GameState): void {
   const pc = player(s);
   const cmd = s.player.command;
   if (s.flags.spoliaSeen || !cmd?.war || s.gameOver || s.pending.length || age(s, pc) > 55 || !chance(s, 0.01)) return;
   const war = s.world.wars.find((w) => w.id === cmd.war);
-  if (!war) return;
+  // only a foe with a king or war-chief who could ride out: not slaves, rebels, Roman renegades or Hannibal
+  if (!war || (war.hist && NO_KING.includes(war.hist)) || war.name.startsWith('Rebel')) return;
   s.flags.spoliaSeen = 1;
   s.pending.push({ eventId: 'spolia_challenge', ctx: { foe: war.name } });
 }
@@ -28,7 +31,7 @@ export function spoliaMonthly(s: GameState): void {
 const EV: Record<string, EventDef> = {
   spolia_challenge: {
     id: 'spolia_challenge', image: '⚔', title: () => 'The king rides out',
-    text: () => `Before the lines close, the enemy king rides out alone between the armies, in gilded armour, and calls for the Roman general by name. It is the old way of war, older than legions: his warriors fall silent to watch, and so do your men.\n\nIf you kill him with your own hand you may strip his armour and dedicate it to Jupiter Feretrius: the spolia opima, won by three men in seven hundred years.`,
+    text: (_s, c) => `Before the lines close, the king of ${c.foe ?? 'the enemy'} rides out alone between the armies, in gilded armour, and calls for the Roman general by name. It is the old way of war, older than legions: his warriors fall silent to watch, and so do your men.\n\nIf you kill him with your own hand you may strip his armour and dedicate it to Jupiter Feretrius: the spolia opima, won by three men in seven hundred years.`,
     valid: (s) => !!s.player.command,
     options: [
       { label: 'Ride out and meet him.', hint: (s) => `Martial check ${pct(duelChance(s))}: you kill him (the army's loyalty +15, and you may claim the spolia opima); otherwise you are badly wounded (health −30, loyalty −10)`,
