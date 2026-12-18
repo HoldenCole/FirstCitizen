@@ -3243,3 +3243,27 @@ See docs/SEGMENTS.md for the full list. The choices that changed:
 - **Latin Festival:** a Christian who sacrifices loses the Christians' regard (−15).
 - **Great Mother:** needs the war with Hannibal still on.
 - **Calendar:** shows market day on time, the Compitalia from age 20, no October Horse after AD 390, and no loans (they have their own lines).
+
+## Round 201: The surrender of a general (Rivals)
+Anchored on Mancinus at Numantia, 137 BC. When a general who is your rival, or who hates you, has lost badly (war progress −40 or worse) and signed a shameful treaty, the Senate looks for a man to move that he be handed over to the enemy. Once per war; Republic senators in Rome.
+- **Move the surrender:** his dignitas −40, his house's prestige −15, his opinion −50; the Populares −3; your dignitas +4. It goes into your house history.
+- **Propose a fine:** an oratory check. If it passes, his opinion +15 and your dignitas +3; if not, he is handed over anyway.
+- **Defend him:** his opinion +30, your dignitas −3, the Populares +2.
+
+## Round 202: The Caristia (Family)
+In February, at most every three years, if a kinsman of your house is estranged (opinion below −5).
+- **Go to them first with a gift:** −500, their opinion +15.
+- **Settle it at the table:** an oratory check. Peace gives +20 and stress −3; a row at dinner gives −10 and stress +4.
+- **Leave the couch empty:** their opinion −10.
+
+## Round 203: The free embassy (Senate)
+Every ten years or so, a Republic senator asks your vote for a legatio libera, a debt-collecting trip to a province at the state's cost.
+- **Vote for it:** his opinion +15; the province's unrest +5.
+- **Speak against free embassies:** his opinion −20, dignitas +3.
+- **Ask for one yourself:** +6,000, dignitas −2, bribery exposure +5, unrest +8.
+
+## Round 204: The theatre decides (Rivals)
+At the games the theatre applauds you and hisses a rival. In 67–60 BC the knights' fourteen rows from the Lex Roscia appear in the text. This needs dignitas of at least 100, and comes at most every six years.
+- **Quiet the house:** an oratory check. If it passes, dignitas +4 and his opinion +10; if not, popularity −2.
+- **Let them hiss:** popularity +3; his dignitas −5 and opinion −15.
+- **Watch the play.**
