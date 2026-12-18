@@ -19,6 +19,7 @@ import { estimateConviction, evidenceAgainst, informerCount, prosecutionTargets,
 import { battleOdds, drillLegions, extort, governJustly } from './military';
 import { beginBattle } from './battle';
 import { tribuneDuty } from './tribunate';
+import { HITCH_CHANCE, maybeHitch } from './games';
 import { auditBailiff } from './householdState';
 import { lawAvailable, makeLawMotion, openDebate } from './senate';
 import { CALLINGS, VENTURES } from '../data/trades';
@@ -274,8 +275,9 @@ export const ACTIONS: ActionDef[] = [
       kind: 'person', label: 'Whose shadow will you be?',
       options: (s) => Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && p.senator && !p.exiled && !s.families[p.familyId].isPlayer && p.offices.some((o) => o.office === 'consul' || o.office === 'praetor'))
         .sort((a, b) => b.dignitas - a.dignitas).slice(0, 25)
-        .map((p) => ({ value: p.id, label: shortName(p), detail: `Oratory ${stat(p, 'oratory')} · ${p.faction} · opinion ${p.opinion}` })),
+        .map((p) => ({ value: p.id, label: shortName(p), detail: `Oratory ${stat(p, 'oratory')} · ${p.faction} · opinion ${p.opinion} · ${tiroLearnChance(s, p) ? `${Math.round(tiroLearnChance(s, p) * 100)}% a month to learn oratory from him` : 'he speaks no better than you'}` })),
     },
+    gain: () => 'His opinion +4 to +8 and his house +3 (until he thinks the world of you, at 60); dignitas +1 and influence +1 for the first four months a year; a chance to learn oratory if he speaks better than you (shown by each name).',
     run: (s, pid) => {
       const m = s.people[pid!];
       // a great man's favour grows only so far, and the Forum notices a shadow only a few times a year
@@ -283,7 +285,8 @@ export const ACTIONS: ActionDef[] = [
       const key = `tiro${s.year}`;
       const seen = (s.flags[key] = (s.flags[key] ?? 0) + 1) <= 4;
       if (warm) { addOpinion(m, randInt(s, 4, 8)); addRelation(s, m.familyId, 3); s.player.standing[m.faction] = clamp(s.player.standing[m.faction] + 2, -100, 100); }
-      const learn = stat(m, 'oratory') > stat(player(s), 'oratory') && rand(s) < 0.5 + (stat(m, 'oratory') - stat(player(s), 'oratory')) * 0.05;
+      const lc = tiroLearnChance(s, m);
+      const learn = lc > 0 && rand(s) < lc;
       const gains = seen ? ` ${fx.dignitas(s, 1)}, ${fx.influence(s, 1)}.` : ' The Forum has seen you at his heels all year: no more dignitas or influence from it this year.';
       return `You spend the month at ${shortName(m)}'s side.${warm ? '' : ' He already counts you as his own: his favour can grow no further this way.'}${learn ? ' Watching him speak teaches you more than any rhetor. ' + fx.improve(s, 'oratory') + '.' : ''}${gains}`;
     },
@@ -304,12 +307,13 @@ export const ACTIONS: ActionDef[] = [
     desc: 'Roman matrons ran politics from their dining rooms. Your wife gathers the wives and mothers of senators — and hears everything.',
     visible: (s) => { const sp = player(s).spouseId ? s.people[player(s).spouseId!] : undefined; return !!sp && sp.alive; },
     blocked: (s) => notInRome(s) ?? (s.flags.salonMonth === s.stats.monthsPlayed ? 'She hosts once a month.' : null),
+    gain: (s) => { const sp = s.people[player(s).spouseId ?? '']; return sp ? `Influence +${salonInfluence(sp)}, her opinion +2; ${Math.round(salonSecretChance(sp) * 100)}% she overhears a secret (evidence against your nemesis, or a faction's standing +3).` : ''; },
     run: (s) => {
       const sp = s.people[player(s).spouseId!];
       s.flags.salonMonth = s.stats.monthsPlayed;
-      const inf = 2 + Math.round(stat(sp, 'intrigue') / 3 + stat(sp, 'oratory') / 4);
+      const inf = salonInfluence(sp);
       const lines = [`${shortName(sp)} hosts the wives of the great. ${fx.influence(s, inf)}`];
-      if (rand(s) < 0.12 + stat(sp, 'intrigue') * 0.03) {
+      if (rand(s) < salonSecretChance(sp)) {
         if (s.sflags.nemesis && s.sflags.dirtOn !== s.sflags.nemesis) {
           s.sflags.dirtOn = s.sflags.nemesis;
           lines.push(`Over the honey cakes she learns where the ${gentes(s.families[s.sflags.nemesis].nomen)} hide their money. You now have evidence against them.`);
@@ -349,6 +353,7 @@ export const ACTIONS: ActionDef[] = [
   },
   {
     id: 'befriend', name: 'Pay a Call', category: 'social', desc: 'Visit an important man at home. Improves his opinion of you and his family’s.',
+    gain: (s) => { const b = Math.round(stat(player(s), 'oratory') / 4) + callBonus(s); return `His opinion +${4 + b} to +${12 + b}; his house half as much.`; },
     blocked: notInRome,
     arg: {
       kind: 'person', label: 'Whom will you visit?',
@@ -469,6 +474,8 @@ export const ACTIONS: ActionDef[] = [
       options: (s) => Object.values(s.families).filter((f) => !f.isPlayer && !s.player.candidacy?.endorsements.includes(f.id)).sort((a, b) => b.relation - a.relation)
         .map((f) => ({ value: f.id, label: `${f.nomen} ${f.cognomen ?? ''}`, detail: `Relation ${f.relation} · chance ${Math.round(endorseChance(s, f.id) * 100)}%`, disabled: f.relation < 0 ? 'They dislike you' : undefined })),
     },
+    // with no house chosen yet, the best chance among the houses you may ask
+    odds: (s, fid) => (fid && s.families[fid] ? endorseChance(s, fid) : Math.max(0, ...Object.values(s.families).filter((f) => !f.isPlayer && f.relation >= 0 && !s.player.candidacy?.endorsements.includes(f.id)).map((f) => endorseChance(s, f.id)))),
     run: (s, fid) => {
       const f = s.families[fid!];
       if (rand(s) < endorseChance(s, f.id)) {
@@ -484,13 +491,14 @@ export const ACTIONS: ActionDef[] = [
     blocked: notInRome,
     arg: {
       kind: 'amount', label: 'How lavish?',
-      options: (s) => [0, 1, 2].map((l) => ({ value: String(l), label: `${['Modest', 'Splendid', 'Legendary'][l]} — ${gamesCost(l).toLocaleString()} denarii`, disabled: s.player.money < gamesCost(l) ? 'Not enough money' : undefined })),
+      options: (s) => [0, 1, 2].map((l) => ({ value: String(l), label: `${['Modest', 'Splendid', 'Legendary'][l]} — ${gamesCost(l).toLocaleString()} denarii`, detail: `Popularity +${[7, 15, 26][l]}, dignitas +${[3, 8, 18][l]} (half as much again as aedile)`, disabled: s.player.money < gamesCost(l) ? 'Not enough money' : undefined })),
     },
+    gain: () => `${Math.round(HITCH_CHANCE.munus * 100)}% the day goes wrong (the beasts do not come, or the crowd demands a gladiator's freedom), and you must decide what to do.`,
     run: (s, lvl) => {
       const l = Number(lvl);
       fx.money(s, -gamesCost(l));
       // the day may go wrong (engine/games.ts stages it): panthers that never came, or a crowd that wants mercy
-      if (!s.pending.some((e) => e.eventId === 'games_hitch') && chance(s, 0.4)) s.pending.push({ eventId: 'games_hitch', ctx: { hitch: pick(s, ['panthers', 'crowd']), kind: 'munus', cost: gamesCost(l) } });
+      maybeHitch(s, 'munus', gamesCost(l));
       const aedile = player(s).currentOffice === 'aedile';
       const pop = [7, 15, 26][l] * (aedile ? 1.5 : 1);
       const dig = [3, 8, 18][l] * (aedile ? 1.5 : 1);
@@ -601,6 +609,8 @@ export const ACTIONS: ActionDef[] = [
         return { value: l.id, label: `${l.name} — ${l.short}`, detail: who ? `${shortName(who)} would carry it: ${Math.round(p * 100)}% he agrees. ${l.effectsText}` : l.effectsText, disabled: a.ok ? undefined : a.why };
       }),
     },
+    // with no bill chosen yet, the best chance among the bills you may bring
+    odds: (s, id) => (id ? bestCarrier(s, id)[1] : Math.max(0, ...Object.values(LAWS).filter((l) => lawOfAge(l, s.year, s.era) && lawAvailable(s, l.id).ok).map((l) => bestCarrier(s, l.id)[1]))),
     run: (s, id) => {
       const [who, p] = bestCarrier(s, id!);
       s.player.influence -= 20;
@@ -698,6 +708,15 @@ export const ACTIONS: ActionDef[] = [
     },
   },
 ];
+
+/** The chance a month at a great man's side teaches you oratory: only from a better speaker than you. */
+function tiroLearnChance(s: GameState, m: Person): number {
+  const d = stat(m, 'oratory') - stat(player(s), 'oratory');
+  return d > 0 ? 0.5 + d * 0.05 : 0;
+}
+
+const salonInfluence = (sp: Person) => 2 + Math.round(stat(sp, 'intrigue') / 3 + stat(sp, 'oratory') / 4);
+const salonSecretChance = (sp: Person) => 0.12 + stat(sp, 'intrigue') * 0.03;
 
 export function endorseChance(s: GameState, fid: string): number {
   const f = s.families[fid];

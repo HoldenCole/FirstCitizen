@@ -284,6 +284,11 @@ function petitionOdds(s: GameState, toward: 'tolerate' | 'persecute'): number {
 
 const notChristianYet = (s: GameState) => (!imperial(s) || rel(s).christians < 0.2 ? 'There are hardly any Christians yet.' : null);
 
+/** While the Christians are hunted: the chance someone sees you at instruction, at alms-giving, or at Peter's tomb. */
+const INSTRUCTION_RISK = 0.05;
+const ALMS_RISK = 0.05;
+const PILGRIM_RISK = 0.08;
+
 ACTIONS.push(
   {
     id: 'choose_patron', name: 'Choose a Patron', category: 'religion',
@@ -302,14 +307,14 @@ ACTIONS.push(
   },
   {
     id: 'attend_instruction', name: 'Attend Instruction', category: 'religion',
-    desc: 'As a catechumen you leave the Mass after the readings and the sermon, and are taught apart: the Creed, the Our Father, the commandments, with exorcisms and anointings. At Easter, the font.',
+    desc: `As a catechumen you leave the Mass after the readings and the sermon, and are taught apart: the Creed, the Our Father, the commandments, with exorcisms and anointings. At Easter, the font. Stress −3; four lessons before baptism. In a persecution, ${Math.round(INSTRUCTION_RISK * 100)}% someone sees you go in and you may be denounced.`,
     visible: (s) => !!s.flags.catechumen && !isChristian(s) && !s.player.soldier,
     blocked: (s) => (absMonth(s) - (s.flags.instructAt ?? -1e6) < 1 ? 'Once a month.' : null),
     run: (s) => {
       s.flags.instructAt = absMonth(s);
       s.flags.instruction = (s.flags.instruction ?? 0) + 1;
       const n = s.flags.instruction;
-      const risk = christianStatus(s) === 0 && rand(s) < 0.05;
+      const risk = christianStatus(s) === 0 && rand(s) < INSTRUCTION_RISK;
       if (risk) s.pending.push({ eventId: 'christian_denounced', ctx: {} });
       return fx.join(`Lesson ${n}: ${['the one God, maker of heaven and earth', 'Christ, born of the Virgin Mary, crucified under Pontius Pilate', 'the resurrection of the body', 'the Our Father, word by word', 'the commandments, and what you must give up', 'the sacraments of the Church'][(n - 1) % 6]}`, fx.stress(s, -3), n >= 4 ? 'You are ready for baptism at Easter (April)' : `${4 - n} more before you can be baptised`, risk ? 'Someone saw you go in' : '');
     },
@@ -321,14 +326,14 @@ ACTIONS.push(
     blocked: notChristianYet,
     arg: {
       kind: 'route', label: 'How?', options: (s) => [
-        { value: 'alms', label: 'Give to their poor and their prisoners (3,000 denarii)', detail: 'The Christians\' regard +6; a small risk of talk if they are being hunted.', disabled: s.player.money < 3000 ? 'You need 3,000 denarii.' : undefined },
+        { value: 'alms', label: 'Give to their poor and their prisoners (3,000 denarii)', detail: `The Christians' regard +6; standing in the Church +3; in a persecution, ${Math.round(ALMS_RISK * 100)}% someone talks.`, disabled: s.player.money < 3000 ? 'You need 3,000 denarii.' : undefined },
         { value: 'shelter', label: 'Hide a hunted priest in your house', detail: 'Only in a persecution. The Christians\' regard +18; standing in the Church +8; 15%: you are discovered.', disabled: christianStatus(s) !== 0 ? 'No one is being hunted.' : undefined },
         { value: 'quash', label: 'Quash the charges against them in Rome (10 influence)', detail: 'Senators only, when they are illegal. The Christians\' regard +12; 20%: the Princeps hears of it (opinion −6).', disabled: !player(s).senator ? 'Senators only.' : christianStatus(s) >= 2 ? 'There are no charges to quash.' : s.player.influence < 10 ? 'You need 10 influence.' : undefined },
       ],
     },
     run: (s, arg) => {
       const hunted = christianStatus(s) === 0;
-      if (arg === 'alms') { const parts = [fx.money(s, -3000), favour(s, 6), merit(s, 3)]; if (hunted && rand(s) < 0.05) { s.pending.push({ eventId: isChristian(s) ? 'christian_denounced' : 'court_suspicion', ctx: {} }); parts.push('Someone talks'); } return fx.join('The deacons distribute it at night', ...parts); }
+      if (arg === 'alms') { const parts = [fx.money(s, -3000), favour(s, 6), merit(s, 3)]; if (hunted && rand(s) < ALMS_RISK) { s.pending.push({ eventId: isChristian(s) ? 'christian_denounced' : 'court_suspicion', ctx: {} }); parts.push('Someone talks'); } return fx.join('The deacons distribute it at night', ...parts); }
       if (arg === 'shelter') { const parts = [favour(s, 18), merit(s, 8)]; if (rand(s) < 0.15) { s.pending.push({ eventId: isChristian(s) ? 'christian_denounced' : 'court_suspicion', ctx: {} }); parts.push('A slave sells the secret to an informer'); } return fx.join('A priest sleeps in your granary for a month, and says Mass for your household at dawn', ...parts); }
       if (arg === 'quash') { s.player.influence -= 10; const parts = ['Influence −10', favour(s, 12)]; if (rand(s) < 0.2) { const pr = reigningPrinceps(s); if (pr) addOpinion(pr, -6); parts.push('The Princeps hears of it. His opinion −6'); } return fx.join('Three accusations die in the prefect\'s office', ...parts); }
       return 'Nothing happens.';
@@ -418,14 +423,14 @@ ACTIONS.push(
   },
   {
     id: 'pilgrimage', name: 'Pray at the Tomb of Peter', category: 'religion',
-    desc: 'Walk out across the Tiber to the Vatican hill, where the apostle Peter is buried among the tombs beside Nero\'s circus, and pray at the shrine.',
+    desc: `Walk out across the Tiber to the Vatican hill, where the apostle Peter is buried among the tombs beside Nero's circus, and pray at the shrine. Stress −12, standing in the Church +4; in a persecution, ${Math.round(PILGRIM_RISK * 100)}% you are followed and may be denounced.`,
     visible: (s) => isChristian(s) && s.player.inRome && !s.player.soldier,
     blocked: (s) => (absMonth(s) - (s.flags.pilgrimAt ?? -1e6) < 12 ? 'Once a year.' : null),
     run: (s) => {
       s.flags.pilgrimAt = absMonth(s);
       const open = christianStatus(s) >= 3;
       const parts = [fx.stress(s, -12), merit(s, 4)];
-      if (christianStatus(s) === 0 && rand(s) < 0.08) { s.pending.push({ eventId: 'christian_denounced', ctx: {} }); parts.push('You were followed'); }
+      if (christianStatus(s) === 0 && rand(s) < PILGRIM_RISK) { s.pending.push({ eventId: 'christian_denounced', ctx: {} }); parts.push('You were followed'); }
       return fx.join(open ? 'You kneel in the vast new basilica of Saint Peter, among pilgrims from Gaul and Syria' : 'You find the little shrine among the tombs, its wall covered with scratched prayers: "Peter, pray for us"', ...parts);
     },
   },

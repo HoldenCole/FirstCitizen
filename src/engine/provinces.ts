@@ -246,6 +246,13 @@ function staffOdds(s: GameState, difficulty: number): number {
   return clamp(fx.checkChance(s, 'martial', difficulty) + (g ? (stat(g, 'martial') - 8) * 0.01 : 0), 0.05, 0.95);
 }
 
+/** A month's service on a governor's staff teaches you something this often. */
+const STAFF_LEARN = 0.4;
+/** The chance of an ambush on each month's march into enemy country. */
+const AMBUSH_CHANCE = 0.15;
+/** A month's siege progress before the luck of the works (0 to 10 more). */
+const siegeBase = (s: GameState) => 14 + stat(player(s), 'martial') * 1.5 + stat(player(s), 'stewardship');
+
 // ————————————————— Actions —————————————————
 ACTIONS.push(
   {
@@ -260,6 +267,8 @@ ACTIONS.push(
         return { value: g.id, label: `${shortName(g)} — ${provName(prov)}`, detail: `${war ? `at war with ${war.name}` : 'at peace'} · his opinion ${g.opinion} · ${pct(staffChance(s, g))} he says yes` };
       }),
     },
+    // with no governor chosen yet, the best chance among this year's governors
+    odds: (s, gid) => (gid && s.people[gid] ? staffChance(s, s.people[gid]) : Math.max(0, ...Object.values(npcGovernors(s)).map((g) => staffChance(s, g)))),
     run: (s, gid) => {
       const prov = Object.entries(npcGovernors(s)).find(([, g]) => g.id === gid)?.[0];
       const g = s.people[gid!];
@@ -273,18 +282,19 @@ ACTIONS.push(
     id: 'staff_duty', name: 'Serve the Governor', category: 'command',
     desc: 'Command a detachment, hear petitions in his name, keep the accounts. Learn, and earn his friendship.',
     visible: (s) => !!s.player.staffPost,
+    gain: (s) => `Dignitas +1, his opinion +2; ${pct(STAFF_LEARN)} to learn a point of ${s.player.staffPost?.role === 'quaestor' ? 'stewardship' : s.world.wars.some((w) => w.province === s.player.staffPost?.province) ? 'martial skill' : 'martial skill or stewardship'}.`,
     run: (s) => {
       const sp = s.player.staffPost!;
       const g = s.people[sp.governorId];
       const k = sp.role === 'quaestor' ? 'stewardship' : s.world.wars.some((w) => w.province === sp.province) ? 'martial' : pick(s, ['martial', 'stewardship'] as const);
-      const learned = rand(s) < 0.4 ? fx.improve(s, k) : '';
+      const learned = rand(s) < STAFF_LEARN ? fx.improve(s, k) : '';
       if (g?.alive) addOpinion(g, 2);
       return fx.join(`You serve ${g ? shortName(g) : 'the governor'} well.`, learned, fx.dignitas(s, 1), g ? `(his opinion ${g.opinion})` : '');
     },
   },
   {
     id: 'hold_assizes', name: 'Hold the Assizes', category: 'command',
-    desc: 'Go on circuit (the conventus) to the cities of your province: settle the small cases, and judge one that matters.',
+    desc: 'Go on circuit (the conventus) to the cities of your province: settle the small cases (up to three; unrest −1), and judge one that matters.',
     visible: (s) => !!s.player.command && !s.player.command.campaign?.siege,
     blocked: (s) => ((s.player.command?.docket ?? 0) <= 0 ? 'No cases are waiting.' : null),
     run: (s) => {
@@ -360,6 +370,7 @@ ACTIONS.push(
     desc: 'March on the enemy’s heartland: force him to fight on your ground, reach his strongholds. Hungry work.',
     visible: (s) => !!s.player.command?.war,
     blocked: (s) => (s.player.command?.campaign?.siege ? 'You are conducting a siege.' : (s.player.command?.campaign?.supply ?? 0) < 10 ? 'Your army is starving. Forage first.' : null),
+    gain: (s) => { const m = 12 + stat(player(s), 'martial'); return `Advance +${m} to +${m + 8}; supply −10${isWinter(s) ? ' and −8 more in winter, loyalty −4' : ' (−18 and loyalty −4 in winter)'}; ${pct(AMBUSH_CHANCE)} you are ambushed on the march.`; },
     run: (s) => {
       const cmd = s.player.command!;
       ensureRoster(s, cmd);
@@ -368,7 +379,7 @@ ACTIONS.push(
       c.advance = clamp(c.advance + d, 0, 100);
       c.supply = clamp(c.supply - 10 - (isWinter(s) ? 8 : 0), 0, 100);
       if (isWinter(s)) cmd.loyalty = clamp(cmd.loyalty - 4, 0, 100);
-      if (chance(s, 0.15)) s.pending.push({ eventId: 'ambush', ctx: {} });
+      if (chance(s, AMBUSH_CHANCE)) s.pending.push({ eventId: 'ambush', ctx: {} });
       return `The legions march. (Advance +${d} → ${Math.round(c.advance)}, supply → ${Math.round(c.supply)}${isWinter(s) ? '; winter marching costs loyalty −4' : ''})`;
     },
   },
@@ -400,6 +411,7 @@ ACTIONS.push(
     desc: 'Invest an enemy town with ditch and rampart, bring up the rams. Months of work. Battles alone cannot finish a war: it ends when a stronghold falls, or when they ask for terms.',
     visible: (s) => !!s.player.command?.war && (s.player.command.campaign?.advance ?? 0) >= 50,
     blocked: (s) => ((s.player.command?.campaign?.supply ?? 0) < 15 ? 'Your army is too hungry to sit before walls.' : null),
+    gain: (s) => { if (!s.player.command?.campaign?.siege) return 'The first month invests the town; the works begin the month after.'; const m = Math.round(siegeBase(s)); return `Siege works +${m} to +${m + 10} a month towards 100 (now ${Math.round(s.player.command.campaign.siege.progress)}); supply −8.`; },
     run: (s) => {
       const cmd = s.player.command!;
       const c = cmd.campaign!;
@@ -408,7 +420,7 @@ ACTIONS.push(
         c.siege = { town: siegeTown(s, war.name), progress: 0 };
         return `You close round ${c.siege.town} with a ditch and a wall of your own. (Siege begun: keep at it month by month)`;
       }
-      const d = 14 + stat(player(s), 'martial') * 1.5 + stat(player(s), 'stewardship') + randInt(s, 0, 10);
+      const d = siegeBase(s) + randInt(s, 0, 10);
       c.siege.progress = clamp(c.siege.progress + d, 0, 100);
       c.supply = clamp(c.supply - 8, 0, 100);
       if (c.siege.progress >= 100) {

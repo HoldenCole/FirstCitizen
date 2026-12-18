@@ -386,7 +386,7 @@ ACTIONS.push(
   },
   {
     id: 'vow_temple', name: 'Vow a Temple', category: 'command',
-    desc: 'Promise a god a temple in Rome if he gives you victory in this war. The men fight better under a general with a god in his debt (+4% battle odds). Then you must pay.',
+    desc: 'Promise a god a temple in Rome if he gives you victory in this war. The men fight better under a general with a god in his debt (+4% battle odds), and pietas +4. Then you must pay: the god is chosen by lot, the temple 40,000 to 100,000 denarii.',
     visible: (s) => !!s.player.command?.war && !isChristian(s),
     blocked: (s) => (rel(s).vow ? `You have already vowed a temple to ${rel(s).vow!.god}.` : null),
     run: (s) => {

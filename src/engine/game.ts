@@ -138,6 +138,8 @@ import './morningCrowd';
 import './dynast';
 import './following';
 import './munera';
+import './rivalPoach';
+import './collactaneus';
 import './embassy';
 import './friendRace';
 import './civilwar';

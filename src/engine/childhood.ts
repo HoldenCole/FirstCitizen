@@ -170,7 +170,7 @@ ACTIONS.push(
     },
   },
   {
-    id: 'child_atrium', name: 'Games in the Atrium', category: 'boyhood', desc: 'Hoops, nuts, hobby-horses, the slaves\' children and your brothers and sisters, and the pool under the open roof that you are not allowed to fall into.',
+    id: 'child_atrium', name: 'Games in the Atrium', category: 'boyhood', desc: 'Hoops, nuts, hobby-horses, the slaves\' children and your brothers and sisters, and the pool under the open roof that you are not allowed to fall into. 15%: you fall in (health −2, stress −6); 35%: you lead a war on the kitchen (a point of martial skill, stress −6); 50%: knucklebones (stress −8, health +1).',
     visible: wardOnly,
     run: (s) => {
       const r = rand(s);

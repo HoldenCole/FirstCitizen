@@ -12,7 +12,10 @@ import { giveCommand, provinceLabel, swapChance } from './military';
 import { joinStaff } from './provinces';
 import { npcGovernors } from './provstate';
 import * as fx from './effects';
-import { maybeHitch } from './games';
+import { HITCH_CHANCE, maybeHitch } from './games';
+
+/** An equitable edict needs a learned praetor to be thought just rather than indecisive. */
+const edictEquityOdds = (s: GameState) => fx.checkChance(s, 'learning', 10);
 
 /** A fellow holder of the office the player held last year (or holds now). */
 function colleagueOf(s: GameState, office: string): Person | undefined {
@@ -58,6 +61,7 @@ ACTIONS.push(
     id: 'aedile_games', name: 'Stage the Ludi Romani', category: 'office',
     desc: 'The aedile’s great test: the people will judge your games, and vote accordingly for years. The state gives a pittance; the rest comes from your purse.',
     visible: (s) => holds(s, 'aedile'), blocked: (s) => inRome(s) ?? onceAYear(s, 'ludi'),
+    gain: () => `${Math.round(HITCH_CHANCE.ludi * 100)}% something goes wrong (a flaw in the rite, or the beasts do not come), and you must decide what to do.`,
     arg: {
       kind: 'amount', label: 'How lavish will your games be?',
       options: (s) => [
@@ -80,7 +84,7 @@ ACTIONS.push(
   },
   {
     id: 'aedile_works', name: 'Care of the City', category: 'office',
-    desc: 'Repair the streets, clear the sewers, fine the usurers and the grazers of public land.',
+    desc: 'Repair the streets, clear the sewers, fine the usurers and the grazers of public land. Unrest −1.5, dignitas +2, popularity +2, stress +3; the fines bring the treasury 20,000 to 80,000 denarii.',
     visible: (s) => holds(s, 'aedile'), blocked: inRome,
     run: (s) => {
       s.world.plebUnrest = clamp(s.world.plebUnrest - 1.5, 0, 100);
@@ -127,10 +131,10 @@ ACTIONS.push(
     visible: (s) => holds(s, 'praetor'), blocked: (s) => inRome(s) ?? onceAYear(s, 'edict'),
     arg: {
       kind: 'route', label: 'Your edict on debts',
-      options: () => [
+      options: (s) => [
         { value: 'creditors', label: 'Strict: contracts are sacred, debtors pay in full', detail: 'Optimates and Moderates +; Populares −; grateful lenders send gifts' },
         { value: 'debtors', label: 'Merciful: interest capped, no seizure of the debtor’s person', detail: 'Populares and the plebs +; Optimates −; unrest falls' },
-        { value: 'equity', label: 'Equitable: judge each case on its merits', detail: 'Learning check: a reputation for justice, or for dithering' },
+        { value: 'equity', label: 'Equitable: judge each case on its merits', detail: `Learning check, ${Math.round(edictEquityOdds(s) * 100)}%: dignitas +8 and influence +4 for a reputation for justice; otherwise dignitas −2 for dithering` },
       ],
     },
     run: (s, choice) => {
@@ -140,7 +144,7 @@ ACTIONS.push(
         s.world.plebUnrest = clamp(s.world.plebUnrest - 4, 0, 100);
         return fx.join(fx.standing(s, 'populares', 8), fx.standing(s, 'optimates', -6), fx.popularity(s, 6));
       }
-      if (fx.roll(s, fx.checkChance(s, 'learning', 10))) return `Jurists will cite your edict for a century. ${fx.join(fx.dignitas(s, 8), fx.influence(s, 4))}`;
+      if (fx.roll(s, edictEquityOdds(s))) return `Jurists will cite your edict for a century. ${fx.join(fx.dignitas(s, 8), fx.influence(s, 4))}`;
       return `Everyone finds something to dislike. ${fx.dignitas(s, -2)}`;
     },
   },

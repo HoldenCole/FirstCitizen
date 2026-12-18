@@ -24,9 +24,11 @@ export function beastFriend(s: GameState): Person | undefined {
   return Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.opinion >= 15)
     .sort((a, b) => b.opinion - a.opinion)[0];
 }
+/** How often games go wrong: the state's Ludi more often (a rite can be flawed), a private munus less. */
+export const HITCH_CHANCE = { ludi: 0.6, munus: 0.4 } as const;
 /** Roll whether the games you just paid for go wrong, and how. Ludi (state festivals) can suffer a ritual flaw. */
 export function maybeHitch(s: GameState, kind: 'ludi' | 'munus', paid: number): void {
-  if (s.pending.some((e) => e.eventId === 'games_hitch') || !chance(s, kind === 'ludi' ? 0.6 : 0.4)) return;
+  if (s.pending.some((e) => e.eventId === 'games_hitch') || !chance(s, HITCH_CHANCE[kind])) return;
   const hitch: Hitch = pick(s, kind === 'ludi' ? ['flaw', 'panthers'] : ['panthers', 'crowd']);
   s.pending.push({ eventId: 'games_hitch', ctx: { hitch, kind, cost: paid } });
 }

@@ -66,7 +66,7 @@ function interactions(s: GameState, p: Person): { name: string; why: string | nu
     const o = optionFor(a.arg);
     if (!o) continue;
     const why = actionBlocked(s, a) ?? o.disabled ?? null;
-    out.push({ name: a.arg.kind === 'family' ? `${a.name} (his house)` : a.name, why, odds: a.odds?.(s), run: () => { store.closePerson(); runAction(s, a, o.value); } });
+    out.push({ name: a.arg.kind === 'family' ? `${a.name} (his house)` : a.name, why, odds: a.odds?.(s, o.value), run: () => { store.closePerson(); runAction(s, a, o.value); } });
   }
   for (const d of DECISIONS as DecisionDef[]) {
     if (!d.arg || !decisionVisible(s, d)) continue;
