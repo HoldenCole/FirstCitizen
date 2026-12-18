@@ -2408,3 +2408,8 @@ Consultant review 8's second feature.
 Consultant review 8's third feature.
 - **Perjury:** breaking a bond sworn before the gods (the boyhood oath, a marriage, a sworn friendship) is perjury as well as a breach. It costs pietas −6.
 - **A sign:** there is a 35% chance of a sign on the house (the vows.ts prodigy, expiated for about 3,000). The breach text says so.
+
+## Round 122: no breach without a choice (Presentation, bonds)
+Consultant review 8, on the first two hours.
+- **Explainers:** the first bond of each kind (sworn friend, you owe, your word, he owes you) writes one line to the log saying what it does and where the ledger is kept.
+- **Asking for time:** when a creditor asks for money and you cannot pay even half, you may tell him so and ask for time. There is no breach; the debt stands, he asks again in a year, and his opinion drops by 5. Refusing outright is no longer the only option open to a poor man.

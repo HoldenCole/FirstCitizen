@@ -20,7 +20,17 @@ export const bonded = (s: GameState, pid: string, kind?: BondKind): boolean => b
 export function addBond(s: GameState, kind: BondKind, pid: string, why: string): void {
   if (!s.people[pid] || pid === s.playerId || bonded(s, pid, kind)) return;
   (s.player.bonds ??= []).push({ kind, pid, since: s.stats.monthsPlayed, why });
+  // the first bond of each kind explains itself, once a life
+  const seen = `bondSeen_${kind}`;
+  if (!s.flags[seen]) { s.flags[seen] = 1; log(s, `${BOND_NAME[kind]}: ${EXPLAIN[kind]} (Threads, on the Overview, keeps the ledger.)`, 'event'); }
 }
+/** What each kind of bond means, said once, the first time you make one. */
+export const EXPLAIN: Record<BondKind, string> = {
+  amicitia: 'a sworn friend canvasses for you, sits on your benches at trial and remembers you in his will. Vote against him, prosecute him or savage him in the Senate and you break faith, which every man bound to you hears about.',
+  gratia: 'you owe him a service. After a year he may call it in: a vote, his son brought forward, money. Refusing is ingratitude, a breach. If he dies, his son inherits the claim.',
+  fides: 'you have given your word. Abandon him and you break faith.',
+  beneficium: 'he owes you. Call it in from Politics: votes at your election, his following, or a purse. He sits on your benches at trial.',
+};
 
 /** A debt of gratia repaid: the bond is discharged with honour. */
 export function repay(s: GameState, pid: string): string {
