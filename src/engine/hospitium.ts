@@ -9,6 +9,7 @@ import { chance, pick } from './rng';
 import * as fx from './effects';
 import { age, player } from './util';
 import { freshName } from './acquaintances';
+import { rel } from './religionState';
 
 const ITALY = new Set(['Arpinum', 'Tusculum', 'Capua', 'Puteoli', 'Ariminum', 'Brundisium']);
 /** An exile under interdict was barred from Italy: an Italian host can only send money. */
@@ -22,7 +23,8 @@ const yl = (s: GameState) => (s.year < 0 ? `${-s.year} BC` : `AD ${s.year}`);
 function breakTie(s: GameState, why: string): string {
   s.player.houseHistory.push(`${yl(s)}: the guest-friendship with ${host(s)} was broken: ${why}.`);
   delete s.sflags.hospes; delete s.sflags.hospesAt; delete s.flags.hospesBond;
-  return 'The guest-friendship is broken; the half-token goes into the fire';
+  const r = rel(s); const before = r.pietas; r.pietas = Math.max(0, r.pietas - 5);
+  return `The guest-friendship is broken; the half-token goes into the fire, and Jupiter Hospitalis, who guards guests, is offended (pietas −${Math.round(before - r.pietas)})`;
 }
 const troubled = (s: GameState) => [-88, -87, -82, -81, -49, -48, -43, -42, 69, 193].includes(s.year) || s.world.stability < 20;
 
@@ -70,7 +72,7 @@ const EV: Record<string, EventDef> = {
         blocked: (s) => (s.player.money < LODGE ? `You need ${LODGE} denarii.` : null),
         effect: (s) => fx.join('He stays a season, eats like a legion, falls in love twice, and goes home with letters of yours that open doors across his province.', fx.money(s, -LODGE), bond(s, 1), fx.clients(s, 1)) },
       { label: 'Find him decent lodgings elsewhere, and dine with him once.', hint: () => 'Guest-friendship −1', effect: (s) => fx.join('He is polite about it. His father, when he hears, is less so.', bond(s, -1)) },
-      { label: 'Send him away: you never wanted the tie.', hint: () => 'The hospitium is broken', effect: (s) => breakTie(s, 'his son was turned away at the door') },
+      { label: 'Send him away: you never wanted the tie.', hint: () => 'The hospitium is broken; pietas −5 (Jupiter Hospitalis)', effect: (s) => breakTie(s, 'his son was turned away at the door') },
     ],
   },
   hospitium_shelter: {
@@ -85,7 +87,7 @@ const EV: Record<string, EventDef> = {
         } },
       { label: 'Give him money and a horse, and send him on.', hint: () => '−1,000; guest-friendship holds', blocked: (s) => (s.player.money < 1000 ? 'You need 1,000 denarii.' : null),
         effect: (s) => fx.join('A purse, a good horse and the name of a ship\'s master at Ostia who asks no questions. He goes before dawn.', fx.money(s, -1000)) },
-      { label: 'Shut the door on him.', hint: () => 'Safe; the hospitium is broken, and stress +6', effect: (s) => fx.join(breakTie(s, 'he was turned away in his hour of need'), fx.stress(s, 6)) },
+      { label: 'Shut the door on him.', hint: () => 'Safe; the hospitium is broken (pietas −5, Jupiter Hospitalis), and stress +6', effect: (s) => fx.join(breakTie(s, 'he was turned away in his hour of need'), fx.stress(s, 6)) },
     ],
   },
   hospitium_refuge: {
