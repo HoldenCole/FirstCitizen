@@ -1,0 +1,85 @@
+// The games you give, as a scene and not a receipt. Roman games were religion first: a slip in the rite (the flute
+// stopped, a horse stumbled in the procession) meant they had to be held again from the start (instauratio). They
+// were logistics: Caelius begged Cicero, governing Cilicia, for panthers. And they were a contract with the crowd,
+// which could demand a gladiator's freedom, or weep for Pompey's elephants and curse the man who gave the show.
+// The aedile's Ludi and a private munus push one of these hitches (not every time); this module stages it.
+import type { GameState, Person } from './types';
+import { EVENTS, type EventDef } from './events';
+import { chance, pick } from './rng';
+import { addOpinion, shortName } from './util';
+import { addBond } from './bonds';
+import { rel } from './religionState';
+import * as fx from './effects';
+
+export type Hitch = 'flaw' | 'panthers' | 'crowd';
+const pietas = (s: GameState, d: number): string => { const r = rel(s); const b = r.pietas; r.pietas = Math.max(0, Math.min(100, r.pietas + d)); const g = Math.round(r.pietas - b); return g ? `Pietas ${g > 0 ? '+' : ''}${g}.` : ''; };
+const cost = (c: Record<string, unknown>) => Number(c.cost) || 30_000;
+export const repeatCost = (c: Record<string, unknown>) => Math.round(cost(c) / 2);
+export const dealerCost = (c: Record<string, unknown>) => Math.round(cost(c) * 0.3);
+export const PRODIGY_RISK = 0.3;
+
+/** A man who would send you beasts from abroad: a senator outside your house who likes you. */
+export function beastFriend(s: GameState): Person | undefined {
+  return Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.opinion >= 15)
+    .sort((a, b) => b.opinion - a.opinion)[0];
+}
+/** Roll whether the games you just paid for go wrong, and how. Ludi (state festivals) can suffer a ritual flaw. */
+export function maybeHitch(s: GameState, kind: 'ludi' | 'munus', paid: number): void {
+  if (s.pending.some((e) => e.eventId === 'games_hitch') || !chance(s, kind === 'ludi' ? 0.6 : 0.4)) return;
+  const hitch: Hitch = pick(s, kind === 'ludi' ? ['flaw', 'panthers', 'crowd'] : ['panthers', 'crowd']);
+  s.pending.push({ eventId: 'games_hitch', ctx: { hitch, kind, cost: paid } });
+}
+
+const TITLE: Record<Hitch, string> = { flaw: 'A Flaw in the Rite', panthers: 'The Panthers Have Not Come', crowd: 'The Crowd Demands Mercy' };
+const TEXT: Record<Hitch, string> = {
+  flaw: 'On the first morning, as the procession enters the Circus, the flute-player stops for breath in the middle of the prayer. The pontiffs confer. A rite broken is a rite not done: the gods have had nothing. By law and custom the games must be held again, from the beginning (instauratio). The crowd does not object to more games. Your steward does.',
+  panthers: 'The beast hunts were to be the glory of the programme: panthers from Africa. The ship has not come. A dealer at Ostia has animals, at a price that would shame a pirate, and there are senators abroad who could send you beasts if you asked them.',
+  crowd: 'The last pair of the day: a Thracian the crowd adores, beaten to his knees, his finger raised for mercy. Forty thousand people are on their feet shouting for him to be given the wooden sword (the rudis) and his freedom. His owner, the lanista, is watching you. A freed gladiator is a gladiator you pay for.',
+};
+
+const EV: Record<string, EventDef> = {
+  games_hitch: {
+    id: 'games_hitch', image: '🏟', title: (_s, c) => TITLE[c.hitch as Hitch] ?? TITLE.crowd,
+    text: (_s, c) => TEXT[c.hitch as Hitch] ?? TEXT.crowd,
+    options: [
+      // —— the flaw in the rite ——
+      { label: 'Hold the games again, in full.', hidden: (_s, c) => c.hitch !== 'flaw', blocked: (s, c) => (c.hitch !== 'flaw' ? 'Not this time' : s.player.money < repeatCost(c) ? 'Not enough money' : null),
+        hint: (_s, c) => `−${repeatCost(c).toLocaleString()} denarii; pietas +4, popularity +3`,
+        effect: (s, c) => fx.join(fx.money(s, -repeatCost(c)), 'Seven more days. The pontiffs are satisfied and the crowd is delighted.', pietas(s, 4), fx.popularity(s, 3)) },
+      { label: 'Repeat only the procession and the first day.', hidden: (_s, c) => c.hitch !== 'flaw', blocked: (s, c) => (c.hitch !== 'flaw' ? 'Not this time' : s.player.money < cost(c) / 10 ? 'Not enough money' : null),
+        hint: (_s, c) => `−${Math.round(cost(c) / 10).toLocaleString()} denarii; pietas −1 (the pontiffs call it thrift)`,
+        effect: (s, c) => fx.join(fx.money(s, -Math.round(cost(c) / 10)), 'A careful lawyer\'s instauratio. The pontiffs accept it with their mouths.', pietas(s, -1)) },
+      { label: 'Go on as if nothing happened.', hidden: (_s, c) => c.hitch !== 'flaw', blocked: (_s, c) => (c.hitch !== 'flaw' ? 'Not this time' : null),
+        hint: () => `Pietas −5; ${Math.round(PRODIGY_RISK * 100)}% the gods send a sign against your house`,
+        effect: (s) => {
+          let sign = '';
+          if (s.flags.prodigyAt === undefined && chance(s, PRODIGY_RISK)) { s.flags.prodigyOwed = Math.max(s.flags.prodigyOwed ?? 0, 3_000); s.flags.prodigyAt = s.stats.monthsPlayed + 3; sign = 'Old women in the Forum say the gods were cheated. Your household waits for a sign.'; }
+          return fx.join('The games go on. The pontiffs say nothing in public.', pietas(s, -5), sign);
+        } },
+      // —— the panthers ——
+      { label: 'Pay the dealer at Ostia.', hidden: (_s, c) => c.hitch !== 'panthers', blocked: (s, c) => (c.hitch !== 'panthers' ? 'Not this time' : s.player.money < dealerCost(c) ? 'Not enough money' : null),
+        hint: (_s, c) => `−${dealerCost(c).toLocaleString()} denarii; the hunts go ahead (popularity +2)`,
+        effect: (s, c) => fx.join(fx.money(s, -dealerCost(c)), 'The panthers are thin and bad-tempered, which suits a beast hunt.', fx.popularity(s, 2)) },
+      { label: 'Write to a friend governing abroad.', hidden: (s, c) => c.hitch !== 'panthers' || !beastFriend(s), blocked: (s, c) => (c.hitch !== 'panthers' ? 'Not this time' : !beastFriend(s) ? 'No senator abroad likes you enough' : null),
+        hint: (s) => { const f = beastFriend(s); return f ? `${shortName(f)} sends them; you owe him (gratia); popularity +2` : ''; },
+        effect: (s) => {
+          const f = beastFriend(s)!;
+          addBond(s, 'gratia', f.id, 'panthers for your games');
+          addOpinion(f, 3, 'you asked him a favour');
+          return fx.join(`Twenty panthers arrive from ${shortName(f)}'s province with a letter that says he hopes you will remember it. You owe him (gratia).`, fx.popularity(s, 2));
+        } },
+      { label: 'Make do with bears from the Apennines.', hidden: (_s, c) => c.hitch !== 'panthers', blocked: (_s, c) => (c.hitch !== 'panthers' ? 'Not this time' : null),
+        hint: () => 'Popularity −4, dignitas −2',
+        effect: (s) => fx.join('The crowd has seen bears. It whistles.', fx.popularity(s, -4), fx.dignitas(s, -2)) },
+      // —— the crowd ——
+      { label: 'Give him the wooden sword.', hidden: (_s, c) => c.hitch !== 'crowd', blocked: (s, c) => (c.hitch !== 'crowd' ? 'Not this time' : s.player.money < 5_000 ? 'Not enough money' : null),
+        hint: () => '−5,000 denarii to the lanista; popularity +5',
+        effect: (s) => fx.join(fx.money(s, -5_000), 'The roar can be heard on the Aventine. Tomorrow the Thracian will drink in every tavern in Rome on your name.', fx.popularity(s, 5)) },
+      { label: 'Let the fight go on.', hidden: (_s, c) => c.hitch !== 'crowd', blocked: (_s, c) => (c.hitch !== 'crowd' ? 'Not this time' : null),
+        hint: () => 'Dignitas +2 (the editor is not ruled by the mob); popularity −4',
+        effect: (s) => fx.join('You turn your thumb. The crowd hisses you all the way home.', fx.dignitas(s, 2), fx.popularity(s, -4)) },
+    ],
+  },
+};
+Object.assign(EVENTS, EV);
+
