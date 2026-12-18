@@ -2544,3 +2544,6 @@ Consultant review 9's late-life goal. A man past 40 who has been praetor or cons
 - **Fix:** the new action first shared the id `vow_temple` with the general's battle vow. It was renamed, and tests/actionIds.test.ts now guards against duplicate action ids.
 - **Tests:** tests/temple.test.ts.
 
+## Round 138: fewer, weightier wills (Month loop)
+Consultant review 9 asked for fewer, weightier ledger scenes. Friends' wills were the most frequent ledger scene (26 in 360 bot-years). Now only a close friend's will is a scene (his opinion 30+, or a legacy of 10,000+), and at most one every two years. A lesser friend's will is a line in the news: a silver cup, his Ennius, and a quarter of the legacy, taken from his house's wealth.
+

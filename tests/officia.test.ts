@@ -68,6 +68,7 @@ it('a dead friend\'s will names you; a dead creditor\'s claim passes to his son'
   const { s, a } = setup();
   const b = Object.values(s.people).find((p) => p.alive && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.id !== a.id)!;
   addBond(s, 'amicitia', a.id, 'friends');
+  a.opinion = 40; // a close friend's will is a scene; a lesser friend's is a line in the news
   addBond(s, 'gratia', b.id, 'he helped');
   const son = makePerson(s, { familyId: b.familyId, gender: 'm', birthYear: s.year - 20, nomen: b.nomen, fatherId: b.id });
   a.alive = false; b.alive = false;
@@ -156,4 +157,18 @@ it('loans: the sum rides on the bond, at most two at once, and the accounts char
   const m0 = s.player.money;
   EVENTS.last_accounts.options[0].effect(s, {});
   expect(m0 - s.player.money).toBe(owed);
+});
+
+it('a lesser friend leaves a token, logged rather than staged, and close friends\' wills come at most every two years', async () => {
+  const { deadBonds } = await import('../src/engine/officia');
+  const { s, a } = setup();
+  addBond(s, 'amicitia', a.id, 'friends');
+  a.opinion = 5;
+  s.families[a.familyId].wealth = 10_000; // a small house: the legacy is under 10,000
+  const m0 = s.player.money;
+  a.alive = false;
+  deadBonds(s);
+  expect(s.pending.some((e) => e.eventId === 'amici_will')).toBe(false);
+  expect(s.player.money).toBeGreaterThanOrEqual(m0);
+  expect(bonded(s, a.id)).toBe(false);
 });

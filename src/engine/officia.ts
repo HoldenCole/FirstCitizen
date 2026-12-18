@@ -48,7 +48,18 @@ export function deadBonds(s: GameState): void {
     if (b.kind === 'amicitia' && s.pending.some((e) => e.eventId === 'amici_will')) continue; // one will at a time; the next is read next month
     s.player.bonds = bonds(s).filter((x) => x !== b);
     if (b.kind === 'amicitia') s.sflags.mourned = [...(s.sflags.mourned ?? '').split(',').filter(Boolean).filter((x) => x !== p.id), p.id].slice(-5).join(',');
-    if (b.kind === 'amicitia') s.pending.push({ eventId: 'amici_will', ctx: { pid: p.id, sum: willLegacy(s, p), son: son?.id ?? '' } });
+    if (b.kind === 'amicitia') {
+      // the will of a close friend is a scene (at most every two years); a lesser friend's is a line in the day's news
+      const sum = willLegacy(s, p);
+      if ((p.opinion >= 30 || sum >= 10_000) && s.stats.monthsPlayed - (s.flags.willSceneAt ?? -99) >= 24) {
+        s.flags.willSceneAt = s.stats.monthsPlayed;
+        s.pending.push({ eventId: 'amici_will', ctx: { pid: p.id, sum, son: son?.id ?? '' } });
+      } else {
+        const small = Math.round(sum / 4 / 100) * 100;
+        const fam = s.families[p.familyId]; if (fam) fam.wealth = Math.max(0, fam.wealth - small);
+        log(s, fx.join(`${shortName(p)}'s will is read: to his friend, a silver cup and his copy of Ennius.`, fx.money(s, small)), 'event');
+      }
+    }
   }
 }
 
