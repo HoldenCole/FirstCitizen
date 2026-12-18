@@ -111,3 +111,11 @@ Childhood 6.9, Month loop 6.7, Elections 6.9, Senate 7.2, Courts 7.0, Family 7.2
 3. The nundinae: a market day every eighth day, a fixed beat in the month.
 4. The stone theatre: Pompey's theatre, disguised as a temple stair.
 5. The escort: the crowd that walks you to the Forum works as a public poll.
+
+## Consultant review 14 (Round 180)
+Childhood 7.0, Month loop 6.8, Elections 7.0, Senate 7.2, Courts 7.1, Family 7.2, Rivals 7.0, War 7.2, Money 7.0, Religion 7.1, History 7.6, Endgame 7.1, Presentation 7.0, Great man 7.0. The lowest are Month loop, then Childhood, Elections, Money, Presentation, Rivals and Great man (all 7.0). Next rounds:
+1. The Compitalia: the crossroads festival and its neighbourhood clubs (banned in 64 BC, restored by Clodius in 58).
+2. The Troy Game: a boy rides at a great man's games; a fall earns a gold torque.
+3. Polling day as a scene: guards at the ballot baskets, stuffed tablets, the wait at the Villa Publica.
+4. The sea loan: Cato's fifty-partner shipping syndicate, with news of storms in later months.
+5. The spolia opima: a king killed in single combat, and the honour refused (Crassus, 29 BC).

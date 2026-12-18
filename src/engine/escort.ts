@@ -35,8 +35,9 @@ const EV: Record<string, EventDef> = {
     id: 'canvass_escort', image: '👥', title: () => 'The morning escort',
     text: (s) => `Every morning of the canvass you walk down to the Forum, and every morning Rome counts the men walking with you. Yesterday your rival came down the Sacred Way with a crowd that filled the street from wall to wall, and the shopkeepers stood in their doorways to watch. You have ${s.player.clients} clients on your books. The handbooks say a candidate's escort is a poll the whole city reads.`,
     options: [
-      { label: 'Call out every client you have.', hint: (s) => `Money −${s.player.clients * 10} (bread and a coin for each); votes ${sign(ownVotes(s))}${s.player.clients < 25 ? ' (a thin crowd is read as a losing campaign)' : ''}`,
-        effect: (s) => { const v = ownVotes(s); votes(s, v); return fx.join(s.player.clients < 25 ? 'Your clients do their best, which is a short procession. People notice.' : 'Your atrium fills before dawn, and you go down to the Forum in a crowd.', fx.money(s, -s.player.clients * 10), `${sign(v)} in the election`); } },
+      { label: 'Call out every client you have.', hint: (s) => `Money −${s.player.clients * 10} (bread and a coin for each); votes ${sign(ownVotes(s))}`,
+        blocked: (s) => (s.player.clients < 25 ? 'Too few clients to make a crowd: a thin escort is read as a losing campaign' : s.player.money < s.player.clients * 10 ? 'Not enough money to feed them' : null),
+        effect: (s) => { const v = ownVotes(s); votes(s, v); return fx.join('Your atrium fills before dawn, and you go down to the Forum in a crowd.', fx.money(s, -s.player.clients * 10), `${sign(v)} in the election`); } },
       { label: 'Ask your friends to lend you their clients.', hint: () => `Influence −3; votes +${BORROWED}`, blocked: (s) => (s.player.influence < 3 ? 'You have no favours left to ask' : null),
         effect: (s) => { votes(s, BORROWED); s.player.influence -= 3; return `Three senators send their freedmen and their clients to walk with you. Influence −3, +${BORROWED} in the election.`; } },
       { label: 'Hire a crowd.', hint: () => `Money −${HIRE.toLocaleString()}; ${pct(1 - HIRE_CAUGHT)} it passes for support (votes +3); ${pct(HIRE_CAUGHT)} someone recognises the men from the gladiator games (votes −3)`,
@@ -45,6 +46,8 @@ const EV: Record<string, EventDef> = {
           if (chance(s, HIRE_CAUGHT)) { votes(s, -3); return fx.join('By the second morning the Forum knows that your crowd was hired by the day, and the wits ask what they charge for applause (−3 in the election).', fx.money(s, -HIRE)); }
           votes(s, 3); return fx.join('A fine, loud crowd, and nobody asks where it came from (+3 in the election).', fx.money(s, -HIRE));
         } },
+      { label: 'Walk down with your household and a few friends.', hint: () => 'Votes −1 (Rome counts a small escort as a losing campaign)',
+        effect: (s) => { votes(s, -1); return 'You walk down with your freedmen and two old friends. The shopkeepers watch you pass, and count (−1 in the election).'; } },
     ],
   },
 };

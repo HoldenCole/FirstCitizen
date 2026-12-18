@@ -8,6 +8,7 @@ it('a ward of eleven whose guardian is a senator can be taken into the Senate an
   const pc = s.people[s.playerId]; pc.birthYear = s.year - 11;
   const g = Object.values(s.people).find((p) => p.alive && p.senator && p.gender === 'm' && p.id !== s.playerId)!;
   s.sflags.ward = s.playerId; s.sflags.guardian = g.id;
+  const mom = Object.values(s.people).find((p) => p.alive && p.gender === 'f')!; pc.motherId = mom.id;
   const ev = EVENTS.child_papirius;
   expect((ev.weight as (s: unknown) => number)(s)).toBeGreaterThan(0);
   const before = g.opinion;

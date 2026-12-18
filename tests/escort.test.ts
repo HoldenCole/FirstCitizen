@@ -13,6 +13,7 @@ it('the morning escort: your clients walk with you, and it shows in the election
   let e;
   for (let k = 0; k < 200 && !e; k++) { s.pending = []; delete s.flags.escortSeen; escortMonthly(s); e = s.pending.find((p) => p.eventId === 'canvass_escort'); }
   expect(e).toBeTruthy();
+  s.player.money = 5000;
   EVENTS.canvass_escort.options[0].effect(s, {});
   expect(ownVotes(s)).toBe(3);
   expect(candidateScore(s, s.people[s.playerId], 'quaestor').parts.some(([l, n]) => l === 'Your escort to the Forum' && n === 3)).toBe(true);

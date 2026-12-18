@@ -135,7 +135,9 @@ const EV: Record<string, EventDef> = {
   // could put them to the question: as freedmen, they were beyond it (Cicero, pro Milone 57).
   trial_slaves: {
     id: 'trial_slaves', image: '⛓', title: () => 'The Prosecution Demands Your Slaves', valid,
-    text: (s) => `${shortName(opp(s))} has asked the praetor for the slaves of your household who were with you at the time, to be questioned under torture, as the law allows. What a slave says on the rack is evidence, the jurists say, because he cannot be lying for his master. What he says to make it stop is another matter. Your chance now: ${pct(trialChance(s, 'self'))}.`,
+    text: (s) => `${s.era === 'principate'
+      ? `${shortName(opp(s))} has asked for the slaves of your household who were with you at the time. The old law forbids torturing a slave against his own master, so the prosecution has found the new way round it: the slaves are to be sold to the public treasury, and as public property put to the question.`
+      : `${shortName(opp(s))} has called on you to offer the slaves of your household who were with you at the time for questioning under torture. The law will not let a slave be tortured against his master unless the master offers him; so the prosecutor does not ask the praetor, he asks you, in front of the jury, and lets them think about what a refusal would mean.`} What a slave says on the rack is evidence, the jurists say, because he cannot be lying for his master. What he says to make it stop is another matter. Your chance now: ${pct(trialChance(s, 'self'))}.`,
     options: [
       { label: 'Free them first, so that no one can put them to the question.', hint: () => `−${MANUMIT.toLocaleString()} (the manumission tax, and their peculium); your chance +4%; dignitas −2 (everyone asks why you were afraid of what they would say)`,
         blocked: (s) => (s.player.money < MANUMIT ? 'Not enough money' : null),

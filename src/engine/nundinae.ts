@@ -22,16 +22,16 @@ export function nundinaeMonthly(s: GameState): void {
 }
 
 const TEXT: Record<string, string[]> = {
-  petition: ['A farmer from your tribe has walked in from the hills for market day, with his neighbour, and a quarrel over a boundary stone that has gone on since their grandfathers. They want you to settle it.', 'Two of your country clients are waiting with a dispute over a mule that was sold lame, or went lame after it was sold; they are agreed only that you must judge it.'],
-  rumour: ['Among the stalls of the Forum Boarium a wine-seller, who hears everything, lets it be known that he has heard something about you, and about who is saying it.', 'A barber by the Porta Fontinalis tells your freedman, as barbers do, what the senators he shaves have been saying this week. Some of it concerns you.'],
-  dealer: ['A Greek dealer has set up his table under the colonnade for market day: little bronzes from Corinth, a silver cup, a bust of a philosopher he swears is Zeno. He has noticed you noticing.', 'A dealer from Capua is selling Campanian bronzes off a cart by the Temple of Saturn, and asks if your atrium has room for a little Hercules.'],
-  farms: ['Your bailiff has come in from the country for market day with news of the farms: the vines, the olives, a quarrel among the slaves, and a field he thinks should go to pasture.', 'Your country steward rides in with the market crowd. The rain came late; the harvest will be middling; he wants to know whether you will come out and see for yourself.'],
+  petition: ['A farmer from your tribe has walked in from the hills for market day, with his neighbour, and a quarrel over a boundary stone that has gone on since their grandfathers. They want you to settle it.', 'Two of your country clients are waiting with a dispute over a mule that was sold lame, or went lame after it was sold; they are agreed only that you must judge it.', 'A widow from your tribe has come in with the market carts: her husband\'s brother has taken the oxen, and says the will gave them to him. She has the will. She cannot read it.', 'A knot of veterans who farm near your estates want you to speak to the magistrate about a road that the floods took, and that nobody will mend.'],
+  rumour: ['Among the stalls of the Forum Boarium a wine-seller, who hears everything, lets it be known that he has heard something about you, and about who is saying it.', 'A barber by the Porta Fontinalis tells your freedman, as barbers do, what the senators he shaves have been saying this week. Some of it concerns you.', 'Under the notices of the new laws, posted for three market days as the law requires, a knot of men is reading aloud and arguing. One of them falls silent when he sees you, which is interesting.', 'A fortune-teller at the Circus end of the market, who sells the same prophecy to everyone, takes your freedman aside and sells him something better: who in the Senate has been asking about your debts.'],
+  dealer: ['A Greek dealer has set up his table under the colonnade for market day: little bronzes from Corinth, a silver cup, a bust of a philosopher he swears is Zeno. He has noticed you noticing.', 'A dealer from Capua is selling Campanian bronzes off a cart by the Temple of Saturn, and asks if your atrium has room for a little Hercules.', 'An Alexandrian bookseller has unpacked his crates under the Basilica: a fine copy of Ennius, a Greek history of Rome, and a book of recipes for which he will not name a price aloud.', 'A Syrian merchant has a bolt of Tyrian purple, a little faded, which he swears was cut for a king of Pontus.'],
+  farms: ['Your bailiff has come in from the country for market day with news of the farms: the vines, the olives, a quarrel among the slaves, and a field he thinks should go to pasture.', 'Your country steward rides in with the market crowd. The rain came late; the harvest will be middling; he wants to know whether you will come out and see for yourself.', 'Your bailiff sends word with a neighbour coming in for market day: a slave has run off, the well is low, and the vintage looks the best in ten years.', 'News from the farms comes in with the market crowd: a neighbour has moved a boundary stone, wolves have taken two lambs, and the olives are heavy on the trees.'],
 };
 
 const EV: Record<string, EventDef> = {
   nundinae: {
     id: 'nundinae', image: '🧺', title: () => 'Market day',
-    text: (_s, c) => { const t = TEXT[String(c.kind)] ?? TEXT.petition; return t[Number(c.v ?? 0) % t.length]; },
+    text: (_s, c) => { const t = TEXT[String(c.kind)] ?? TEXT.petition; return t[Math.floor(Number(c.v ?? 0) / KINDS.length) % t.length]; },
     options: [
       // petition
       { label: 'Hear them out, and judge it.', hint: () => 'Clients +1; stress +2', hidden: (_s, c) => c.kind !== 'petition', blocked: (_s, c) => (c.kind !== 'petition' ? 'Not today' : null),
@@ -44,8 +44,8 @@ const EV: Record<string, EventDef> = {
       { label: 'Walk on: you do not buy gossip.', hint: () => 'Nothing gained or lost', hidden: (_s, c) => c.kind !== 'rumour', blocked: (_s, c) => (c.kind !== 'rumour' ? 'Not today' : null),
         effect: () => 'You walk on. Whatever it was, you will hear it soon enough for free.' },
       // dealer
-      { label: 'Buy the bronze for your atrium.', hint: () => 'Money −400; dignitas +1', hidden: (_s, c) => c.kind !== 'dealer', blocked: (s, c) => (c.kind !== 'dealer' ? 'Not today' : s.player.money < 400 ? 'Not enough money' : null),
-        effect: (s) => fx.join('It looks very well by the household shrine. Your friends are too polite to ask what you paid.', fx.money(s, -400), fx.dignitas(s, 1)) },
+      { label: 'Buy it for your house.', hint: (s) => `Money −400${(s.flags.nundBought ?? 0) < 3 ? '; dignitas +1' : ' (your atrium is full of such things: no more dignitas from them)'}`, hidden: (_s, c) => c.kind !== 'dealer', blocked: (s, c) => (c.kind !== 'dealer' ? 'Not today' : s.player.money < 400 ? 'Not enough money' : null),
+        effect: (s) => { const n = s.flags.nundBought ?? 0; s.flags.nundBought = n + 1; return fx.join('It looks very well in the atrium. Your friends are too polite to ask what you paid.', fx.money(s, -400), n < 3 ? fx.dignitas(s, 1) : ''); } },
       { label: 'Pass it by.', hint: () => 'Nothing gained or lost', hidden: (_s, c) => c.kind !== 'dealer', blocked: (_s, c) => (c.kind !== 'dealer' ? 'Not today' : null),
         effect: () => 'He calls after you with a lower price, then a lower one. You keep walking.' },
       // farms
