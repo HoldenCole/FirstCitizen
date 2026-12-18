@@ -18,7 +18,7 @@ export function lastCaseMonthly(s: GameState): void {
   if (s.flags.lastCaseSeen || s.gameOver || pc.exiled || s.pending.length || !s.player.inRome || age(s, pc) < 70 || !pc.offices.some((o) => o.office === 'consul' || o.office === 'praetor') || !chance(s, 0.02)) return;
   const prince = reigningPrinceps(s)?.id;
   // a man who has commanded armies (a former praetor or consul), and not Caesar himself
-  const accused = enemyOf(s, (p) => p.id !== prince && p.offices.some((o) => o.office === 'praetor' || o.office === 'consul'));
+  const accused = enemyOf(s, (p) => !p.hist && p.id !== prince && p.offices.some((o) => o.office === 'praetor' || o.office === 'consul'));
   if (!accused) return;
   s.flags.lastCaseSeen = 1;
   s.pending.push({ eventId: 'last_case', ctx: { aid: accused.id } });
