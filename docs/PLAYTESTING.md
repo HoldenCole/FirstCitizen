@@ -3375,3 +3375,6 @@ Quaestor/praetor/consul: careerist 100/67/79, demagogue 100/58/92, warlord 100/6
 Quaestor/praetor/consul: careerist 100/67/88, demagogue 100/75/88, warlord 96/54/50.
 ## Sim after Round 266 (sim266, SIM EXIT 0)
 Quaestor/praetor/consul: careerist 100/75/96, demagogue 100/67/83, warlord 88/54/46. Consul rates are drifting above the target band as vote lines accumulate (tribe, dynast, following, ius liberorum); tuning is on hold.
+## Sim after Round 374 (sim337, SIM EXIT 0)
+Quaestor/praetor/consul: careerist 100/75/92, demagogue 100/25/92, merchant 83/42/54, warlord 92/50/63, random 92/71/42. No crashes in 120 games plus 36 background runs.
+**Flag for when tuning resumes:** the warlord bot became Princeps in 42% of its games (10 of 24), up from 8–12.5% before R364. Two changes together: the Republic's levy against a marching general is lighter (era.ts `republicLevy`, 30 + 0.85 per point of strength over 110, was 55 + 0.75), and the warlord bot now crosses the Rubicon only at 25% odds or better and drills every month (sim/bots.ts). The careerist, demagogue and merchant bots never became Princeps; the random bot did 4% of the time. The target is "rare and earned": raise the levy partway back (around 42 + 0.8) or lower the odds a march gives, then re-run.

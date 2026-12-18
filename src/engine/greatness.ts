@@ -76,7 +76,8 @@ export function greatnessMonthly(s: GameState): void {
   if (cmd && !cmd.imperial) s.flags.vetLegions = Math.max(s.flags.vetLegions ?? 0, cmd.legions);
   else if (!cmd && (s.flags.vetLegions ?? 0) > 0) {
     const n = s.flags.vetLegions!; delete s.flags.vetLegions;
-    if (isGreat(s)) return push('veterans_land', { n });
+    // before Marius enrolled the landless (107 BC) and Saturninus' law gave his veterans land (103 BC), a soldier went home to his own farm
+    if (isGreat(s) && s.year >= -103) return push('veterans_land', { n });
   }
   if ((s.flags.veteransAngry ?? 0) > 0) s.flags.veteransAngry = Math.max(0, s.flags.veteransAngry! - 1);
   // a pact whose partner has died is over
@@ -124,10 +125,17 @@ export const marchOdds = (s: GameState) => civilWarOdds(civilBattleOdds(s, TACTI
 export const landBillOdds = (s: GameState) => Math.max(0.05, Math.min(0.85, 0.35 + s.player.standing.optimates / 150 - ((s.flags.boniUntil ?? -999) >= s.year ? 0.2 : 0)));
 const landCost = (k: number) => Math.max(20_000, k * 12_000);
 const n = (c: Record<string, unknown>) => Number(c.n ?? 1);
+/** Three ways the veterans come home, chosen by the year (no dice in text): the men Marius enrolled from the head count
+ *  had no farm to go back to, and were promised one. */
+const VET_OPEN: ((legions: string) => string)[] = [
+  (k) => `The legions are disbanded, and the men of your ${k} have come to Rome: grey men in old cloaks who followed you for years and were promised farms.`,
+  (k) => `Your ${k} are paid off at Brundisium, and half the men walk to Rome behind their standards: they have no farm to go home to, and they were promised one.`,
+  (k) => `The men of your ${k} come home with their pay spent and their wounds badly healed. They were enrolled with nothing, and they were promised land.`,
+];
 const EV: Record<string, EventDef> = {
   veterans_land: {
     id: 'veterans_land', image: '🌾', title: () => 'Your Veterans Want Land',
-    text: (_s, c) => `The legions are disbanded, and the men of your ${n(c)} legion${n(c) === 1 ? '' : 's'} have come to Rome: grey men in old cloaks who followed you for years and were promised farms. They camp on the Campus and wait to see what their general will do for them. The Senate has never liked giving land to a great man's soldiers: soldiers with farms vote, and remember who gave them.`,
+    text: (s, c) => `${VET_OPEN[Math.abs(s.year) % VET_OPEN.length](`${n(c)} legion${n(c) === 1 ? '' : 's'}`)} They camp on the Campus and wait to see what their general will do for them. The Senate has never liked giving land to a great man's soldiers: soldiers with farms vote, and remember who gave them.`,
     options: [
       { label: 'Put a land bill before the Senate.', hint: (s) => `${pct(landBillOdds(s))} it passes, better with the Optimates: popularity +4 and colonies of your veterans; if it fails, dignitas −5 and the veterans grow angry`,
         effect: (s, c) => {

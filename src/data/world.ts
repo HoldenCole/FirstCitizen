@@ -108,3 +108,18 @@ export const monthsFor = (year: number): string[] => (year >= -8 ? MONTHS_AUG : 
 export const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 export const START_YEAR = -140;
+
+/** A province's name as the news of its year would give it: Cisalpine Gaul was joined to Italy in 42 BC, and Augustus'
+ *  settlement of 27 BC named Baetica and Tarraconensis; after Caesar's conquest the war news speaks of all Gaul
+ *  (consultant review 28). The ids stay as they are. */
+const LATER_NAMES: Record<string, [number, string][]> = {
+  gallia_cisalpina: [[-42, 'northern Italy']],
+  hispania_ulterior: [[-27, 'Baetica']],
+  hispania_citerior: [[-27, 'Hispania Tarraconensis']],
+  gallia_transalpina: [[-50, 'Gaul']],
+};
+export function provinceNameIn(id: string, year: number): string {
+  const later = (LATER_NAMES[id] ?? []).filter(([from]) => year >= from).pop();
+  return later ? later[1] : PROVINCES[id]?.name ?? id;
+}
+

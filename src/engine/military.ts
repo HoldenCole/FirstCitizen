@@ -3,7 +3,7 @@ import { battleBonus } from './education';
 import { battleReligion, religionBattleLost, religionWarEnded } from './religionState';
 import * as fx from './effects';
 import type { GameState, War } from './types';
-import { PROVINCES, enemiesFor } from '../data/world';
+import { PROVINCES, enemiesFor, provinceNameIn } from '../data/world';
 import { chance, clamp, gauss, pick, rand, randInt } from './rng';
 import { addOpinion, addYears, age, lawEnacted, log, newId, player, sgn, shortName, stat } from './util';
 import { armyModifier, ensureRoster, LOST_LOSS, raiseRoster, rosterAfterBattle, WON_LOSS } from './campaign';
@@ -43,7 +43,7 @@ export function yearlyWars(s: GameState): void {
         startedYear: s.year, progress: 0, severity,
       };
       w.wars.push(war);
-      log(s, `WAR: ${war.name} rise in ${prov.name}${severity === 3 ? ` — a grave threat to ${s.era === 'principate' ? 'the Empire' : 'the Republic'}!` : '.'}`, 'war');
+      log(s, `WAR: ${war.name} rise in ${provinceNameIn(prov.id, s.year)}${severity === 3 ? ` — a grave threat to ${s.era === 'principate' ? 'the Empire' : 'the Republic'}!` : '.'}`, 'war');
       w.stability = clamp(w.stability - severity * 2, 0, 100);
     }
   }
@@ -411,6 +411,17 @@ export function extortAmount(s: GameState): number {
   return Math.round(PROVINCES[cmd.province].wealth * (1.8 + stat(player(s), 'stewardship') / 6) * (0.4 + provState(s, cmd.province).prosperity / 80));
 }
 
+/** How a month of just government opens: the governor's round of hearings, so the log does not repeat one sentence a
+ *  hundred times a command (consultant review 28; Cicero's assizes in Cilicia, Att. 5.21). */
+const JUST_OPENINGS = [
+  'You hear petitions, settle disputes, and rein in the tax-farmers.',
+  'You ride the assize circuit, sitting in judgment in one town after another.',
+  'You sit on the tribunal from dawn: boundary quarrels, debts, a disputed will.',
+  'You go over the tax-farmers\' books yourself and strike out every charge they cannot show.',
+  'You hear the cities\' embassies in turn and answer each of them in writing.',
+  'A month of hearings: the small claims of farmers, and one large case against a Roman moneylender.',
+  'You cap the interest a city may be charged, and the moneylenders\' agents leave your tribunal muttering.',
+];
 /** Lines for the months of just government after the statue: the province's thanks, without another statue. */
 const JUST_LINES = [
   'Your fair dealing is talked of in the market-places.',
@@ -437,7 +448,7 @@ export function governJustly(s: GameState): string {
     ps.publicani = clamp(ps.publicani - 1, 0, 100);
   }
   const honour = statue ? 'The provincials raise a statue in your honour.' : pick(s, JUST_LINES);
-  return `You hear petitions, settle disputes, and rein in the tax-farmers. ${honour} (+${dig} Dignitas; the province's regard +3, unrest −2)`;
+  return `${pick(s, JUST_OPENINGS)} ${honour} (+${dig} Dignitas; the province's regard +3, unrest −2)`;
 }
 
 export function extort(s: GameState): string {

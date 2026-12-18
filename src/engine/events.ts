@@ -391,9 +391,10 @@ export const EVENTS: Record<string, EventDef> = {
     id: 'election_won', image: '🗳', title: (_s, c) => `Elected ${OFFICES[String(c.office)].name}!`,
     text: (s, c) => {
       const o = OFFICES[String(c.office)];
-      return `The returning officer reads out the tally of the ${o.assembly === 'centuriate' ? 'centuries' : 'tribes'}, and your name is among the victors — ${Number(c.place) === 1 ? 'at the head of the poll' : `placed ${c.place} of ${c.of}`}. Your clients carry you on their shoulders across the Forum.\n\nYou will take office in January. ${o.duties}${o.senator && !player(s).senator ? '\n\nThe quaestorship will also enrol you in the Senate of Rome — for life.' : ''}`;
+      // from AD 14 the Senate votes in the Curia (senateChooses): no tally of centuries or tribes
+      return `${senateChooses(s) ? 'The presiding consul reads out the Senate\'s vote' : `The returning officer reads out the tally of the ${o.assembly === 'centuriate' ? 'centuries' : 'tribes'}`}, and your name is among the victors — ${Number(c.place) === 1 ? 'at the head of the poll' : `placed ${c.place} of ${c.of}`}. ${senateChooses(s) ? 'Your clients, waiting outside the Curia, carry you home on their shoulders.' : 'Your clients carry you on their shoulders across the Forum.'}\n\nYou will take office in January. ${o.duties}${o.senator && !player(s).senator ? '\n\nThe quaestorship will also enrol you in the Senate of Rome — for life.' : ''}`;
     },
-    options: [{ label: 'Give thanks to Jupiter Optimus Maximus.', effect: (s) => fx.join(fx.dignitas(s, 2), fx.stress(s, -10)) }],
+    options: [{ label: 'Give thanks to Jupiter Optimus Maximus.', labelFn: (s) => (isChristian(s) ? 'Give thanks to God, quietly, among the brethren.' : 'Give thanks to Jupiter Optimus Maximus.'), effect: (s) => fx.join(fx.dignitas(s, 2), fx.stress(s, -10)) }],
   },
   election_lost: {
     id: 'election_lost', image: '🗳', title: () => 'Defeated at the Polls',
