@@ -1616,3 +1616,23 @@ The consultant scored Family 4.0: the will was three flat transfers and death wa
 **Two pacts made one.** The old "Form a Pact of Three" decision now feeds Round 49's strain and breakdown. The election bonus counts once, and a break ends both.
 
 **Checks:** tests/will.test.ts (4), plus the greatness, decisions and family tests: 25/25.
+
+## Round 52: rivals as people
+
+The consultant scored Rivals 4.5: "a rival is a countdown, not a person." Each rival head now has a **temperament** read from his character (engine/rivalDeals.ts):
+- venal (greedy)
+- vindictive (wrathful or deceitful)
+- ambitious
+- proud
+
+The Rival Houses card shows it.
+
+**Terms.** Once per plan, when it is 45–85% ready, his freedman comes at dusk with terms that fit the man. He also speaks the latest grievance back to you: "He has not forgotten 63 BC, when you voted down his land law." The terms:
+- the venal man names a price
+- the ambitious man wants your clients behind his house at the next elections
+- the vindictive man wants an apology in the Senate (dignitas −10)
+- the proud man wants your houses joined: your unmarried daughter for a man of his, a 25k dowry, and the feud is over
+
+You can accept (the plan is abandoned, relation +15), refuse (his plan +10%, and he remembers it), or play for time (influence −4, his plan −15%).
+
+**Checks:** tests/rivalDeals.test.ts (2), plus the rival tests: 7/7.
