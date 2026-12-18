@@ -2356,3 +2356,7 @@ Consultant review 7: "the hostage as a ward."
   - You owe (marked "may call it in" once a debt is a year old);
   - They owe you.
 - **Tooltips:** each group's tooltip says what it does: canvassing, the benches at trial, wills, calling in, and inheritance by sons. The screenshot is at docs/threads.png.
+
+## Round 115: the oak crown (War, bonds)
+- **When you are saved:** if you are wounded leading the line yourself, an officer from your staff stands over you with his shield. By custom (Polybius 6.39) you crown him with oak and honour him as a father: you owe him a gratia, which he may call in later (officia.ts). With no staff, a nameless centurion drags you clear. The hint gives the wound chance.
+- **When you save:** if you rescue a trapped legate yourself, you are awarded the corona civica, and he owes you his life (beneficium).

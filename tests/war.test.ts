@@ -1,7 +1,7 @@
 import { it, expect } from 'vitest';
 import '../src/engine/game';
 import { createNewGame } from '../src/engine/newgame';
-import { resolveEvent } from '../src/engine/events';
+import { EVENTS, resolveEvent } from '../src/engine/events';
 import { ACTIONS, actionBlocked, actionShown, performAction } from '../src/engine/actions';
 import { battleOdds, giveCommand, monthlyWars } from '../src/engine/military';
 import { beginBattle, offerGrounds } from '../src/engine/battle';
@@ -104,4 +104,23 @@ it('a military tribune in peacetime is given duties to decide, not the same card
   }
   expect([...seen].filter((id) => id.startsWith('trib_')).length).toBeGreaterThanOrEqual(3);
   expect(seen.has('tribune_skirmish')).toBe(false); // no ambush with no war
+});
+
+it('wounded in the front rank, you owe the officer who stood over you (corona civica)', () => {
+  let saved = false;
+  for (let seed = 1; seed < 60 && !saved; seed++) {
+    const s = atWar('Numidian raiders', 'africa', seed);
+    const cmd = s.player.command!;
+    const officer = Object.values(s.people).find((p) => p.alive && p.gender === 'm' && p.familyId !== s.playerFamilyId)!;
+    cmd.staff = [officer.id];
+    cmd.campaign!.advance = 40;
+    beginBattle(s); resolveEvent(s, 0); resolveEvent(s, 1);
+    const lead = EVENTS.battle_crisis.options.findIndex((o) => o.label.startsWith('Take the standard'));
+    const txt = resolveEvent(s, lead);
+    if (/wounded/.test(txt) && s.people[s.playerId].alive) {
+      saved = true;
+      expect((s.player.bonds ?? []).some((b) => b.kind === 'gratia' && b.why.includes('oak crown'))).toBe(true);
+    }
+  }
+  expect(saved).toBe(true);
 });
