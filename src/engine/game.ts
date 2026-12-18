@@ -132,6 +132,7 @@ import './tutela';
 import './ingratus';
 import './laudReturn';
 import './operae';
+import './tribules';
 import './embassy';
 import './friendRace';
 import './civilwar';
