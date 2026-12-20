@@ -167,7 +167,9 @@ export const HIST_WARS: HistWarDef[] = [
   },
   {
     id: 'jugurtha', name: 'Jugurtha of Numidia', title: 'The War with Jugurtha', province: 'africa', from: -113, to: -110, chance: 0.5, strength: 55, severity: 2,
-    intro: 'Jugurtha has murdered his cousins for the throne of Numidia, and his men have massacred the Italian traders of Cirta. Yet half the Senate hesitates. Jugurtha\'s agents walk the Forum with heavy purses. "A city for sale," he is said to have called Rome, "and doomed to perish once it finds a buyer."',
+    // Sallust, Jugurtha 27 (war declared after Cirta, 111 BC) and 35–36 (Massiva murdered, the king ordered out of Italy,
+    // Albinus sent, 110 BC): true whichever of the two years the war breaks out in; his farewell is engine/jugurtha.ts'.
+    intro: 'Jugurtha has murdered his cousins for the throne of Numidia and put the Italian traders of Cirta to the sword, and his gold can buy him no more time in Rome. The Senate has declared war on him, and a consul\'s army is to cross to Africa.',
     chapters: [
       {
         id: 'gold', title: 'A Bought Peace', at: 0, year: -111, odds: 0.45, swing: [10, -12],
@@ -628,6 +630,55 @@ HIST_WARS.push(
     ],
   },
   {
+    // Josephus, Jewish War 2.284–555 (Florus and the Temple treasury, the sacrifice for Caesar stopped, Cestius Gallus routed
+    // at Beth Horon, AD 66), 3.1–8 (Vespasian given the war, 67), 3.141–408 (Jotapata), 4.1–83 (Gamala), 5–6 (Jerusalem,
+    // April to September 70), 7.252–406 (Masada, 73); Tacitus, Histories 5.1–13. The province is Syria, whose legate
+    // answers for Judaea. The Roman war begins with Vespasian's first campaign (67); the revolt of 66 is its intro.
+    id: 'jewish', name: 'the Jewish rebels', when: (s) => s.era === 'principate', title: 'The Jewish War', province: 'syria', from: 67, to: 68, chance: 1, strength: 66, severity: 3,
+    intro: 'Judaea has risen. The procurator Gessius Florus took seventeen talents from the Temple treasury, the priests stopped the daily sacrifice offered for Caesar, and when the legate of Syria, Cestius Gallus, marched on Jerusalem he was routed in the pass of Beth Horon and lost his siege train. Three legions are marching on Galilee.',
+    chapters: [
+      {
+        id: 'towns', title: 'The Rebel Towns', at: 0, year: 67, odds: 0.6, swing: [12, -10], wall: true,
+        news: ['{gov} takes the rebel towns of Galilee one by one; only Jerusalem and the desert fortresses are left.', 'The rebel towns of Galilee hold out behind their walls, and {gov} loses a summer before them.'],
+        npcGeneral: 'Vespasian',
+        npcNews: ['Vespasian takes the rebel towns one by one: Jotapata after a siege of forty-seven days, where the rebel general Josephus is taken alive and tells him he will be emperor, then Gamala on its ridge, then Jericho. Only Jerusalem and the desert fortresses are left.', 'The rebel towns hold out. At Gamala the legions break in through a breach and are driven out again over their own dead, and Vespasian loses a summer before the walls.'],
+        scene: 'A town on a hill, its walls black with the boiling oil poured on the ramp, and slingers on the towers who never miss.',
+        world: [{}, { stability: -2 }],
+        orders: 'The rebels of Galilee have shut themselves up in their walled hill towns. Your engineers say each will take a summer.',
+        choices: [
+          { label: 'Build ramps and storm them one by one.', stat: 'martial', diff: 10, good: 'The towns fall one after another.', bad: 'The defenders burn the ramps as fast as you build them.' },
+          { label: 'Offer terms to any town that opens its gates.', stat: 'oratory', diff: 9, good: 'Sepphoris and Tiberias open their gates; the rest are taken by storm.', bad: 'Your heralds are shot down from the walls.' },
+        ],
+      },
+      {
+        id: 'jerusalem', title: 'The Siege of Jerusalem', at: 2, year: 70, odds: 0.55, swing: [20, -15], wall: true,
+        news: ['Jerusalem falls to {gov} after a siege of five months. The Temple burns, and its treasures are carried off for the triumph.', 'Jerusalem falls to {gov} at last, after five months of famine and slaughter, and the Temple burns; but the legions are bled white, and the last rebels hold out in the fortresses of the desert.'],
+        npcGeneral: 'Titus',
+        npcNews: ['Jerusalem falls to Titus after a siege of five months. The Temple burns. Its treasures will be carried in his triumph, and the spoils will build an amphitheatre in Rome.', 'Jerusalem falls to Titus at last, after five months of famine and slaughter, and the Temple burns; but the legions are bled white, and the last rebels hold out in the fortresses of the desert.'],
+        scene: 'Three walls, one behind another, and beyond the last the Temple on its mount, white and gold. The deserters who reach the lines are skin and bone.',
+        world: [{ stability: 3 }, { militaryStrength: -4 }],
+        orders: 'The city is starving, but its defenders will not treat. Your engineers want to wall it in and wait; your officers want the assault.',
+        choices: [
+          { label: 'Wall the city in and let hunger fight for you.', stat: 'stewardship', diff: 9, good: 'Your wall rings the city in three days; it starves, and falls.', bad: 'The city falls in the end, but the summer is lost and the army sickens in the lines.' },
+          { label: 'Storm the walls.', stat: 'martial', diff: 11, good: 'The rams break the walls one after another, and the city is yours.', bad: 'The city is yours at last, after assault upon assault, and the Temple burns before you can save it.' },
+        ],
+      },
+      {
+        id: 'masada', title: 'Masada', at: 5, year: 73, odds: 0.7, swing: [100, -10], final: true,
+        news: ['{gov} builds a ramp against the rock of Masada and breaks the wall. Inside, the defenders have killed their wives, their children and themselves. The Jewish War is over.', 'The defenders of Masada burn the ramp of {gov}, and the rock holds out another season.'],
+        npcGeneral: 'Flavius Silva',
+        npcNews: ['Flavius Silva builds a ramp against the rock of Masada and breaks the wall. Inside, nine hundred and sixty men, women and children have died by their own hands rather than be taken. The Jewish War is over.', 'The defenders of Masada burn the ramp of Flavius Silva, and the rock holds out another season.'],
+        scene: 'A rock in the desert above the Dead Sea, a camp on every side, and a ramp of earth and timber creeping up the western face.',
+        world: [{ stability: 2 }, {}],
+        orders: 'The last rebels hold Masada, a rock with a palace on top and food for years. Your engineers propose a ramp up the western spur.',
+        choices: [
+          { label: 'Build the ramp and bring up the ram.', stat: 'stewardship', diff: 9, good: 'The ramp reaches the wall, and the ram breaks it.', bad: 'The ramp slides in the winter rain.' },
+          { label: 'Fire the inner wall of timber and earth.', stat: 'martial', diff: 10, good: 'The wind turns, and the wall burns to the ground.', bad: 'The wind turns back on your own engines.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'batavi', name: 'Julius Civilis and the Batavians', when: (s) => s.era === 'principate', title: 'The Batavian Revolt', province: 'gallia_transalpina', from: 69, to: 69, chance: 1, strength: 64, severity: 3,
     intro: 'While Romans fight Romans for the purple, Julius Civilis, a one-eyed Batavian prince who has served Rome for twenty-five years, has called his people to arms on the Rhine. He says he is fighting for Vespasian. Nobody believes him. The legions at Vetera are besieged, and the Gauls talk of an empire of their own.',
     chapters: [
@@ -841,4 +892,5 @@ export const HIST_GENERALS: Record<string, string[]> = {
   'carrhae.desert': ['crassus'], 'carrhae.carrhae': ['crassus'],
   'dacia.bridge': ['trajan_f'], 'dacia.tapae': ['trajan_f'], 'dacia.sarmizegetusa': ['trajan_f'],
   'goths.beroe': ['decius'], 'goths.abritus': ['decius'],
+  'jewish.towns': ['vespasian'], 'jewish.jerusalem': ['titus'],
 };

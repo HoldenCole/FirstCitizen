@@ -5,13 +5,13 @@ import type { GameState, LogEntry } from '../engine/types';
 import { WorldMap, rulerLine, type MapFrame } from './map';
 import { POWER_DEFS, bordersIn, footingIn, rulerIn, sketchIn, type PowerDef, type Stance } from '../data/powers';
 import { POWERS } from '../data/mapRegions';
-import { PROVINCES, isRomanIn, monthsFor } from '../data/world';
+import { PROVINCES, isRomanIn, monthsFor, provinceNameIn } from '../data/world';
 import { HIST_WAR_POWER, atWarWithRome, attitudeWord, foreignView, mightWord, powersNow, regardWord, rulerNow } from '../engine/foreignState';
 import { ACTIONS, actionBlocked, actionShown, type ActionDef } from '../engine/actions';
 import { yearLabel } from '../engine/util';
 import { runAction } from './panels';
 import { foreignWarLine, warsOf } from '../engine/foreignWars';
-import { foreignTieHint, letterGift } from '../engine/abroad';
+import { LETTER_GAP, letterGift } from '../engine/abroad';
 import { inheritedTie } from '../engine/tieAbroad';
 import { Bar } from './common';
 import { Lexed } from './lexicon';
@@ -42,6 +42,23 @@ function newsOf(s: GameState, def: PowerDef, n = 5): LogEntry[] {
   };
   const out: LogEntry[] = [];
   for (let i = s.log.length - 1; i >= 0 && out.length < n; i--) if (about(s.log[i])) out.push(s.log[i]);
+  return out;
+}
+
+/** The last twelve months' news from beyond the frontier, newest first, each with the people it speaks of: the strip
+ *  under the map, where a click opens that people's card. */
+function yearNews(s: GameState, list: PowerDef[], n = 6): { def: PowerDef; l: LogEntry }[] {
+  const since = s.year * 12 + s.month - 11;
+  const keysOf = list.map((d) => ({ d, keys: [strip(d.name), strip(d.people)].filter((k) => k.length > 2) }));
+  const out: { def: PowerDef; l: LogEntry }[] = [];
+  for (let i = s.log.length - 1; i >= 0 && out.length < n; i--) {
+    const l = s.log[i];
+    if (l.year * 12 + l.month < since) break;
+    if (l.kind !== 'world') continue;
+    // the people named first in the line is the one it is about
+    const hit = keysOf.map(({ d, keys }) => ({ d, at: Math.min(...keys.map((k) => { const j = l.text.indexOf(k); return j < 0 ? Infinity : j; })) })).filter((x) => x.at < Infinity).sort((a, b) => a.at - b.at)[0];
+    if (hit) out.push({ def: hit.d, l });
+  }
   return out;
 }
 
@@ -86,7 +103,13 @@ function PowerCard({ s, def }: { s: GameState; def: PowerDef }) {
   const wars = warsOf(s, def.id); // with its neighbours (engine/foreignWars.ts)
   const borders = romanBorders(s, def);
   const news = newsOf(s, def);
-  const acts = ACTIONS.filter((a) => a.id.startsWith('abroad_') && actionShown(s, a));
+  // a Roman abroad's own doings, and the consul's (or Caesar's) motions of war and friendship (engine/bellum.ts)
+  const acts = ACTIONS.filter((a) => (a.id.startsWith('abroad_') || a.id === 'bellum_indicere' || a.id === 'amicitia_renew') && actionShown(s, a));
+  const tie = inheritedTie(s)?.power === def.id;
+  // your dealings with the court beyond its regard: a letter lately sent, an embassy there now
+  const wrote = s.flags[`abroadLetter_${def.id}`];
+  const ago = wrote !== undefined ? s.stats.monthsPlayed - wrote : undefined;
+  const dealings = [ago !== undefined && ago < LETTER_GAP ? `You wrote to them ${ago === 0 ? 'this month' : `${ago} month${ago === 1 ? '' : 's'} ago`}` : '', s.sflags.abroadMission === def.id ? 'you are on an embassy there now' : ''].filter(Boolean);
   const seen = new Set<string>();
   return (
     <div class="card world-power">
@@ -106,13 +129,12 @@ function PowerCard({ s, def }: { s: GameState; def: PowerDef }) {
         <div class="world-stat"><span>Rome's footing</span><b class={war ? 'bad' : ''}>{war ? FOOTING.war : FOOTING[footingIn(def, s.year)]}</b></div>
         <div class="world-stat" data-tip="How they feel about Rome, from −100 (war to the knife) to +100 (friends and allies)."><span>Their mind to Rome</span><AttitudeBar a={f.attitude} /><b>{attitudeWord(f.attitude)} ({f.attitude > 0 ? '+' : f.attitude < 0 ? '−' : ''}{Math.abs(Math.round(f.attitude))})</b></div>
         <div class="world-stat" data-tip="Their strength in the field and at home, 0–100."><span>Strength</span><Bar value={f.might} /><b>{mightWord(f.might)} ({Math.round(f.might)})</b></div>
-        <div class="world-stat"><span>Their court and you</span><b>{regardWord(f.you)}{f.you !== undefined ? ` (${f.you > 0 ? '+' : f.you < 0 ? '−' : ''}${Math.abs(Math.round(f.you))})` : ''}</b></div>
+        <div class="world-stat" data-tip="What their court thinks of you, from −100 to +100: letters, gifts, embassies and old debts move it."><span>Their court and you</span><b>{regardWord(f.you)}{f.you !== undefined ? ` (${f.you > 0 ? '+' : f.you < 0 ? '−' : ''}${Math.abs(Math.round(f.you))})` : ''}{f.friend ? <> Your guest-friend there: {f.friend}.</> : null}{tie ? <span class="muted"> An old tie of your house, which came to you with its name.</span> : null}</b></div>
         <div class="world-stat"><span>War</span><b class={war || footingIn(def, s.year) === 'war' ? 'bad' : ''}>{war ? `At war with Rome: ${warName ?? 'the legions are in the field'}` : footingIn(def, s.year) === 'war' ? 'At war with Rome, beyond any province' : 'At peace with Rome'}</b></div>
-        <div class="world-stat"><span>Borders</span><b>{borders.length ? borders.map((b) => PROVINCES[b].name).join(', ') : 'no Roman province'}</b></div>
+        <div class="world-stat"><span>Borders</span><b>{borders.length ? borders.map((b) => provinceNameIn(b, s.year)).join(', ') : 'no Roman province'}</b></div>
       </div>
       {wars.map((w) => <p class="small world-war" key={w.id}>⚔ {foreignWarLine(s, w, def.id)}</p>)}
-      {f.friend && <p class="small"><b>Your guest-friend there:</b> {f.friend}</p>}
-      {f.you !== undefined || f.friend ? <p class="small muted">{foreignTieHint(s, def.id)}</p> : null}
+      {dealings.length > 0 && <p class="small muted">{dealings.join('; ')}.</p>}
       <p class="world-sketch">{sketchIn(def, s.year)}</p>
       <dl class="world-facts small">
         <dt>Gods</dt><dd>{def.gods}</dd>
@@ -152,21 +174,45 @@ export function World({ s }: { s: GameState }) {
   const sel = picked && list.some((d) => d.id === picked) ? picked : defaultPower(s, list);
   const def = sel ? POWER_DEFS[sel] : undefined;
   const ties = list.filter((d) => { const f = foreignView(s, d.id); return !!f && ((f.you ?? -999) >= 20 || !!f.friend); });
+  const year = yearNews(s, list);
   return (
     <div class="world-tab">
       <div class="card">
         <div class="world-head">
-          <h3>{frame === 'known' ? 'The known world' : 'The Mediterranean'}</h3>
+          <h3>{frame === 'known' ? 'The known world' : frame === 'east' ? 'The East' : 'The Mediterranean'}</h3>
           <span class="world-frames">
             <button class={`btn small ${frame === 'known' ? 'primary' : ''}`} onClick={() => setFrame('known')}>The known world</button>
+            <button class={`btn small ${frame === 'east' ? 'primary' : ''}`} data-tip="Anatolia, the Levant and Mesopotamia, drawn larger: the kingdoms between Rome and Parthia" onClick={() => setFrame('east')}>The East</button>
             <button class={`btn small ${frame === 'mediterranean' ? 'primary' : ''}`} onClick={() => setFrame('mediterranean')}>The Mediterranean</button>
           </span>
         </div>
         <WorldMap s={s} frame={frame} selected={sel} onSelect={setPicked} />
+        {year.length > 0 && (
+          <div class="world-year" aria-label="The last twelve months beyond the frontier">
+            {year.map(({ def: d, l }, i) => (
+              <button key={i} class="world-year-item" data-tip={l.text} onClick={() => setPicked(d.id)}>
+                <i class="world-chip" style={{ background: colourOf(d.id) }} />
+                <span class="small t"><b>{monthsFor(l.year)[l.month]?.slice(0, 3)} {yearLabel(l.year)}</b> · {l.text}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       <div class="world-grid">
         <div>{def ? <PowerCard s={s} def={def} /> : <div class="card"><p class="muted">No power beyond the frontier stands this year.</p></div>}</div>
         <div>
+          <div class="card">
+            <h3>Your ties abroad</h3>
+            {ties.length ? ties.map((d) => {
+              const f = foreignView(s, d.id)!;
+              return (
+                <div key={d.id} class="world-tie">
+                  <a class="clickable" onClick={() => setPicked(d.id)}><i class="world-chip" style={{ background: colourOf(d.id) }} /> <b>{d.name}</b></a>
+                  <span class="small"> · {regardWord(f.you)}{f.friend ? ` Your guest-friend: ${f.friend}.` : ''}{inheritedTie(s)?.power === d.id ? <span class="muted"> An old tie of your house, which came to you with its name.</span> : null}</span>
+                </div>
+              );
+            }) : <p class="small muted">No court abroad counts you a friend yet, and you have no guest-friend beyond the frontier.</p>}
+          </div>
           <div class="card">
             <h3>The peoples beyond the frontier</h3>
             <p class="small muted">Rome's neighbours first. Click a people to read of them.</p>
@@ -182,18 +228,6 @@ export function World({ s }: { s: GameState }) {
                 );
               })}
             </div>
-          </div>
-          <div class="card">
-            <h3>Your ties abroad</h3>
-            {ties.length ? ties.map((d) => {
-              const f = foreignView(s, d.id)!;
-              return (
-                <div key={d.id} class="world-tie">
-                  <a class="clickable" onClick={() => setPicked(d.id)}><i class="world-chip" style={{ background: colourOf(d.id) }} /> <b>{d.name}</b></a>
-                  <span class="small"> · {regardWord(f.you)}{f.friend ? ` Your guest-friend: ${f.friend}.` : ''}{inheritedTie(s)?.power === d.id ? <span class="muted"> An old tie of your house, which came to you with its name.</span> : null}</span>
-                </div>
-              );
-            }) : <p class="small muted">No court abroad counts you a friend yet, and you have no guest-friend beyond the frontier.</p>}
           </div>
         </div>
       </div>

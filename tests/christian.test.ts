@@ -62,11 +62,14 @@ describe('the Christian centuries', () => {
   });
 
   it('persecution comes and goes, and Constantine can win under the sign', () => {
-    let decianEnded = 0, constantineWon = 0, milan = 0, milvian = 0, libelli = 0, toleration = 0;
+    let decianEnded = 0, decianGone = 0, decianEndedWithHim = 0, constantineWon = 0, milan = 0, milvian = 0, libelli = 0, toleration = 0;
     for (let seed = 1; seed <= 6; seed++) {
       const d = createNewGame({ praenomen: 'Gaius', nomen: 'Vibius', background: 'nobilis', seed, scenario: 'decius' });
       for (let m = 0; m < 36 && !d.gameOver; m++) { if (d.pending.some((e) => e.eventId === 'decian_libellus')) libelli++; botMonth(d, 'careerist'); }
       if (!d.flags.persecution) decianEnded++;
+      // the edict dies with Decius (Abritus, June 251), and he falls there unless Rome wins that day
+      const deciusReigns = !!d.princepsId && d.people[d.princepsId]?.hist === 'decius';
+      if (!deciusReigns) { decianGone++; if (!d.flags.persecution) decianEndedWithHim++; }
       const g = createNewGame({ praenomen: 'Gaius', nomen: 'Vibius', background: 'nobilis', seed, scenario: 'diocletian' });
       for (let m = 0; m < 12 * 10 && !g.gameOver; m++) botMonth(g, 'careerist');
       if (g.flags.toleration && !g.flags.persecution) toleration++;
@@ -76,9 +79,10 @@ describe('the Christian centuries', () => {
       if (c.princepsId && c.people[c.princepsId].hist === 'constantine') constantineWon++;
       if (c.flags.edictMilan) milan++;
     }
-    console.log({ libelli, decianEnded, toleration, milvian, constantineWon, milan });
+    console.log({ libelli, decianEnded, decianGone, toleration, milvian, constantineWon, milan });
     expect(libelli).toBeGreaterThan(0);
-    expect(decianEnded).toBeGreaterThan(3);
+    expect(decianGone).toBeGreaterThan(1);
+    expect(decianEndedWithHim).toBe(decianGone);
     expect(toleration).toBeGreaterThan(3);
     expect(milvian).toBeGreaterThan(3);
     expect(constantineWon).toBeGreaterThan(1);

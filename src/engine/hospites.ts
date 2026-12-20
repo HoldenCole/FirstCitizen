@@ -13,8 +13,11 @@ type Host = string | [name: string, from: number, to: number];
 const HOSPITES: Record<string, Host[]> = {
   carthage: ['Hanno', 'Bomilcar', 'Himilco', 'Gisgo', 'Bostar'],
   // Masgaba, Masinissa's son, came to Rome as his father's envoy in 168 BC (Livy 45.13); Nabdalsa was a Numidian
-  // noble of great wealth and much loved by his people (Sallust, Jugurtha 70)
-  numidia: [['Masgaba', -172, -150], ['Nabdalsa', -112, -106], 'Gulussa', 'Mastanabal', 'Massiva'],
+  // noble of great wealth and much loved by his people (Sallust, Jugurtha 70). The plain names are Numidians who never
+  // reigned: Naravas, the young noble who rode over to Hamilcar with two thousand horse (Polybius 1.78), and Bomilcar,
+  // Jugurtha's confidant (Sallust, Jugurtha 35). Not Gulussa or Mastanabal, who shared the kingdom with Micipsa from
+  // 148 BC (Sallust, Jugurtha 5.6), nor Massiva, murdered in Rome in 110 BC (35)
+  numidia: [['Masgaba', -172, -150], ['Nabdalsa', -112, -106], 'Naravas', 'Bomilcar'],
   // Eporedorix and Cotus, Aedui (Caesar, Gallic War 7.32–33, 7.38–40); Moritasgus, who had been king of the Senones (5.54)
   gauls: ['Eporedorix', 'Cotus', 'Moritasgus'],
   // Segestes, the Cheruscan noble who warned Varus and was rescued by Germanicus (Tacitus, Annals 1.55–58)
@@ -24,38 +27,58 @@ const HOSPITES: Record<string, Host[]> = {
   // Dabar, of Masinissa's blood, dear to King Bocchus and a friend to the Romans (Sallust, Jugurtha 108)
   mauri: [['Dabar', -107, -104], 'Massugrada', 'Volux', 'Mastanesosus'],
   macedon: ['Philotas', 'Pantauchus', 'Nicanor', 'Hippias'],
-  illyrians: ['Epicadus', 'Bato', 'Plator'],
+  // not Bato, who led the Pannonian rising and ruled the Breuci (Dio 55.29); Dazas is the commonest name on Illyrian stones
+  illyrians: ['Epicadus', 'Dazas', 'Plator'],
   thracians: ['Seuthes', 'Teres', 'Bithys'],
-  dacians: ['Vezinas', 'Diegis', 'Comosicus'],
+  // not Comosicus, king and high priest after Deceneus (Jordanes, Getica 73); Bicilis was Decebalus' confidant (Dio 68.14.4)
+  dacians: ['Vezinas', 'Diegis', 'Bicilis'],
   // Mandubracius of the Trinovantes, who came to Caesar in Gaul for protection (Caesar, Gallic War 5.20)
   britons: [['Mandubracius', -54, -50], 'Adminius', 'Dubnovellaunus'],
-  caledonians: ['Argentocoxus', 'Vepogenus', 'Calgacus'],
+  // Lossio Veda, "grandson of Vepogenus, a Caledonian", who set up a dedication at Colchester (RIB 191); not Calgacus,
+  // who led them at Mons Graupius (Tacitus, Agricola 29)
+  caledonians: ['Argentocoxus', 'Vepogenus', 'Lossio'],
   celts: ['Cincibilus', 'Voccio', 'Critasirus'],
-  sarmatians: ['Zanticus', 'Banadaspus', 'Inismeus'],
+  // not Zanticus or Banadaspus, kings of the Iazyges (Dio 72.16): Sarmatian names from the stones of Tanais
+  sarmatians: ['Ardarus', 'Phurtas', 'Sandarzius'],
   goths: ['Argaithus', 'Guntheric', 'Respa'],
   pergamon: ['Athenaeus', 'Menogenes', 'Craterus'],
   seleucids: ['Menippus', 'Hegesianax', 'Apollophanes'],
   // Ammonius, the envoy of Ptolemy XII in Rome (Cicero, Letters to Friends 1.1)
   ptolemies: [['Ammonius', -57, -55], 'Dioscurides', 'Sosibius'],
-  // Archelaus, Mithridates' general, who made the peace with Sulla and became his friend (Plutarch, Sulla 22–23)
-  pontus: [['Archelaus', -86, -84], 'Dorylaus', 'Menophanes', 'Neoptolemus'],
+  // Dorylaus and Neoptolemus, Mithridates' generals (Strabo 10.4.10; Appian, Mithridatic Wars 17), Diophantus, his
+  // general in the Crimea (the Chersonesus decree, IOSPE I² 352); not Archelaus, whose name his grandson bore as king of
+  // Cappadocia
+  pontus: ['Dorylaus', 'Menophanes', 'Neoptolemus', 'Diophantus'],
   bithynia: ['Ziaelas', 'Boteiras', 'Dydalsus'],
   // Eposognatus, the one Galatian chief who kept faith with Eumenes and Rome in 189 BC (Livy 38.18)
   galatians: [['Eposognatus', -190, -186], 'Ortiagon', 'Brogitarus'],
   cappadocia: ['Ariaramnes', 'Mithrobuzanes', 'Gordius'],
   commagene: ['Mithradates', 'Samos', 'Epiphanes'],
   armenia: ['Megabates', 'Bagadates', 'Mithrobarzanes'],
-  caucasus: ['Cosis', 'Pharasmanes', 'Artaces'],
-  bosporus: ['Satyrus', 'Leucon', 'Aspurgus'],
+  // Cosis, brother of the Albanian king Oroeses (Plutarch, Pompey 35), and Olthaces, a Colchian chief Pompey led in his
+  // triumph (Appian, Mithridatic Wars 117); not Pharasmanes or Artoces, kings of Iberia
+  caucasus: ['Cosis', 'Olthaces'],
+  // Satyrus, Leucon and Aspurgus were kings of the Bosporus: its nobles here bear the names on the grave-stones of
+  // Panticapaeum (Corpus Inscriptionum Regni Bosporani) instead
+  bosporus: ['Stratonicus', 'Heracleides', 'Sosipater'],
   // Eupolemus, the envoy Judas Maccabaeus sent to Rome in 161 BC (1 Maccabees 8.17)
   judaea: [['Eupolemus', -162, -158], 'Numenius', 'Antipater'],
-  nabataeans: ['Syllaeus', 'Malichus', 'Obodas'],
+  // Syllaeus, King Obodas' minister (Strabo 16.4.23), and Taimu and Wa'ilu, the commonest names in Nabataean inscriptions;
+  // not Malichus or Obodas, who were kings
+  nabataeans: ['Syllaeus', 'Taimus', 'Wailus'],
   arabia_felix: ['Charibael', 'Ilasaros', 'Shamir'],
   kush: ['Akinidad', 'Arkamani', 'Teriteqas'],
-  cretans: ['Lasthenes', 'Panares', 'Polyclitus'],
+  // Cydas of Gortyn, who led the Cretans with Flamininus (Livy 33.3); not Lasthenes or Panares, who led Crete against
+  // Metellus (Dio 36.19)
+  cretans: ['Cydas', 'Antiphatas', 'Polyclitus'],
   palmyra: ['Zabdas', 'Worod', 'Malku'],
-  persia: ['Papak', 'Narseh', 'Abursam'],
-  india: ['Abisares', 'Sophytes', 'Phegeus'],
+  // Abursam, Ardashir's general (Tabari), and Nohodares and Tamsapor, Shapur II's marshals (Ammianus 14.3.1, 16.9.3); not
+  // Papak or Narseh, who were kings
+  persia: ['Abursam', 'Nohodares', 'Tamsapor'],
+  // Abisares, Sophytes and Phegeus were Indian kings of Alexander's day (Arrian, Anabasis 5.8; Diodorus 17.93): a
+  // merchant of the pepper coast bears a merchant's name instead, Sophon the Indian, who cut his name on the desert road
+  // to Coptos (the Paneion of El-Kanais), and Kanan and Catan, Tamil names on jars at Myos Hormos and Berenike
+  india: ['Sophon', 'Kanan', 'Catan'],
   parthia: ['Monaeses', 'Silaces', 'Sinnaces', 'Abdagaeses'],
 };
 /** Where a noble lives when it is not his court's capital, which may be another people's town: the Gauls' seat in this
@@ -64,7 +87,7 @@ const HOSPITES: Record<string, Host[]> = {
  *  History 6.29); Ancyra was the Tectosages' town and Pessinus the Tolistobogii's (Strabo 12.5.2–3). */
 const HOST_TOWNS: Record<string, Record<string, string>> = {
   gauls: { Eporedorix: 'Bibracte', Cotus: 'Bibracte', Moritasgus: 'Agedincum' },
-  caucasus: { Cosis: 'Cabalaca' },
+  caucasus: { Cosis: 'Cabalaca', Olthaces: 'Phasis' },
   // Eposognatus and Ortiagon, chiefs of the Tolistobogii (Livy 38.18–19); Brogitarus, whom Clodius' law made priest of
   // the Great Mother at Pessinus (Cicero, On the Responses of the Haruspices 28)
   galatians: { Eposognatus: 'Pessinus', Ortiagon: 'Pessinus', Brogitarus: 'Pessinus' },

@@ -2,6 +2,7 @@
 // (Lookups and the election and mortality hooks live in data/contemporaries.ts, to avoid import cycles.)
 import { ARCS, arcScripted } from './arcs';
 import { figureOf } from '../data/contemporaries';
+import { FOREIGN_NEWS } from '../data/foreignNews';
 import { FLAVIAN_SCRIPTED, flavianScriptActive } from './imperialBeats';
 import type { GameState, Person } from './types';
 import { chance } from './rng';
@@ -9,6 +10,9 @@ import { addYears, log, shortName } from './util';
 import { killPerson } from './family';
 
 export { figureOf };
+
+/** Valerian's capture by Shapur (data/foreignNews.ts): his death as a captive waits until the month after it. */
+const VALERIAN_TAKEN = (() => { const n = FOREIGN_NEWS.find((x) => x.id === 'valerian_taken'); return { year: n?.year ?? 260, month: n?.month ?? 5 }; })();
 
 /** The famous men of the current game, living and dead. */
 const histIndex = new WeakMap<object, { gen: number; ids: string[] }>();
@@ -30,6 +34,8 @@ export function contemporariesMonthly(s: GameState): void {
     if (arcScripted(s, p.hist)) continue; // so are the deaths an arc tells (engine/arcs.ts)
     if (p.hist === 'sejanus' && (s.year < 31 || (s.year === 31 && s.month < 9))) continue; // his fall is told in engine/seianus.ts, in October 31
     if (p.hist === 'julian' && s.year === 363 && s.month < 5) continue; // the spear in Persia comes on 26 June (engine/constantinopolis.ts)
+    // Valerian is taken at Edessa in June 260 (data/foreignNews.ts valerian_taken): an emperor dies a captive after it, not before
+    if (p.hist === 'valerian' && s.year === VALERIAN_TAKEN.year && s.month <= VALERIAN_TAKEN.month && s.princepsId === p.id) continue;
     // a ruler's death is a hinge of history: it comes in its year, by December at the latest
     // so is a death history tells in detail (murdered on the Capitol, killed at Carrhae): those come in their year too
     // an emperor's told death belongs to his reign: a man the throne passed by dies an ordinary death
@@ -46,8 +52,11 @@ export function contemporariesMonthly(s: GameState): void {
     const unbegun = Object.values(ARCS).filter((a) => a.scripted?.includes(p.hist!) && !s.arcs?.[a.id]);
     if (unbegun.some((a) => s.year * 12 + s.month < a.stages[0].year * 12 + a.stages[0].month && a.start(s))) continue;
     const arcUntold = unbegun.length > 0;
-    const told = f.death && !spared && !arcUntold && (f.reign === undefined || p.offices.some((o) => o.office === 'princeps')) ? f.death : undefined;
-    const odds = battle === 'lost' && !spared ? 1 : f.ruler || told ? (s.month === 11 ? 1 : s.month >= 4 ? 0.2 : 0.04) : 0.11;
+    // ...unless the news has already told his fate (Valerian taken at Edessa: engine/foreign.ts keeps a heard line as fn_<id>)
+    const heard = !!f.toldAfter && s.flags[`fn_${f.toldAfter}`] !== undefined;
+    const told = f.death && !spared && !arcUntold && (f.reign === undefined || heard || p.offices.some((o) => o.office === 'princeps')) ? f.death : undefined;
+    // a captive the news has told of leaves the throne at once: no emperor holds his receptions from a Persian prison
+    const odds = (battle === 'lost' && !spared) || (heard && told) ? 1 : f.ruler || told ? (s.month === 11 ? 1 : s.month >= 4 ? 0.2 : 0.04) : 0.11;
     // a man who outlives his year by a few months is not spared: history catches up with him the next year
     const overdue = dies !== undefined && dies < s.year;
     if ((dies === s.year && chance(s, odds)) || (overdue && chance(s, 0.3))) {

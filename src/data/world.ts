@@ -124,4 +124,18 @@ export function provinceNameIn(id: string, year: number): string {
   const later = (LATER_NAMES[id] ?? []).filter(([from]) => year >= from).pop();
   return later ? later[1] : PROVINCES[id]?.name ?? id;
 }
+/** The name the map writes on a province in a year, where it differs from the war news: Augustus' settlement of 27 BC
+ *  gave Spain Tarraconensis and Baetica and the old province beyond the Alps the name Narbonensis (Pliny, Natural
+ *  History 3.6–7, 3.31; Strabo 3.4.20, 4.1.1), and Cisalpine Gaul, part of Italy from 42 BC (Dio 48.12.5), keeps no
+ *  name of its own (''). */
+const MAP_NAMES: Record<string, [number, string][]> = {
+  gallia_cisalpina: [[-42, '']],
+  hispania_ulterior: [[-27, 'Baetica']],
+  hispania_citerior: [[-27, 'Tarraconensis']],
+  gallia_transalpina: [[-27, 'Narbonensis']],
+};
+export function provinceMapName(id: string, year: number): string {
+  const later = (MAP_NAMES[id] ?? []).filter(([from]) => year >= from).pop();
+  return later ? later[1] : PROVINCES[id]?.name ?? id;
+}
 

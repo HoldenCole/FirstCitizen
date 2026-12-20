@@ -8,6 +8,13 @@
 // was a king (Josephus, Antiquities 18.143–147, 19.274). A senator of standing in Rome in those years may find the
 // boy lodged in his own house, by the Senate's decree or by Caesar's word; when the prince reigns at home he remembers
 // it (his court's regard and attitude, engine/foreignState.ts). Wire regiiMonthly into turn.ts.
+// Round 407 added three princes so that more start dates reach one: Antiochus, Antiochus the Great's younger son, a
+// hostage of the peace of Apamea until his nephew Demetrius replaced him (Appian, Syrian Wars 39, 45; Polybius 21.42),
+// king of Syria 175–164 BC, for the 218 BC start; Antigonus, son of Aristobulus II, kept in Rome after Pompey's triumph
+// until he escaped with his father in 56 BC (Josephus, Antiquities 14.79, 14.92–97; Jewish War 1.171–174), king in
+// Jerusalem 40–37 BC, for the 91 BC start; and Tiridates, son of King Khosrov of Armenia, raised in the Roman empire
+// after his father's murder and restored by Diocletian in AD 287 (Agathangelos 34–46; Movses Khorenatsi 2.76–82), for
+// the AD 250 start. Juba already serves the 63 BC start.
 import type { GameState } from './types';
 import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from './events';
 import { chance, clamp } from './rng';
@@ -36,6 +43,8 @@ export interface RegiusDef {
   by: 'senate' | 'caesar';
   /** his countrymen's plot to take him home (Demetrius) */
   plot?: boolean;
+  /** how the plot comes to your study, for a prince other than Demetrius (whose is Polybius') */
+  escape?: string;
   /** who he is, as the scene that brings him says it */
   came: string;
   /** how he goes, for the log */
@@ -43,6 +52,12 @@ export interface RegiusDef {
 }
 
 export const REGII: RegiusDef[] = [
+  // one of the twenty hostages of the peace of Apamea, 188 BC (Polybius 21.42; Appian, Syrian Wars 39); replaced by his
+  // nephew Demetrius (Appian, Syrian Wars 45), he was at Athens when his brother Seleucus IV was murdered and took the
+  // throne; Antiochus IV reigned 175–164 BC (data/powers.ts)
+  { id: 'antiochus', name: 'Antiochus', power: 'seleucids', ruler: 'Antiochus IV', from: -188, to: -178, born: -215, by: 'senate',
+    came: 'the younger son of King Antiochus the Great of Syria, given to Rome as a pledge of the peace his father made after Magnesia',
+    leaves: 'his nephew Demetrius has come from Syria to take his place as Rome\'s pledge, and he sails east by way of Athens' },
   // sent by Seleucus IV in place of his brother Antiochus (Appian, Syrian Wars 45), a hostage of the peace of Apamea
   // (Polybius 21.42); refused leave to go home after
   // Antiochus IV died, he fled in 162 BC on a Carthaginian ship bound for Tyre, the plan Polybius' (Polybius 31.2,
@@ -50,6 +65,12 @@ export const REGII: RegiusDef[] = [
   { id: 'demetrius', name: 'Demetrius', power: 'seleucids', ruler: 'Demetrius I', from: -178, to: -162, born: -186, by: 'senate', plot: true,
     came: 'the son of King Seleucus IV of Syria, sent to Rome in place of his uncle Antiochus as a pledge of the peace his grandfather made with Rome',
     leaves: 'he is gone down the Tiber by night on a Carthaginian ship bound for Tyre, and the Senate learns it four days later' },
+  // led with his father Aristobulus II in Pompey's triumph of 61 BC and kept in Rome; father and son escaped in 56 BC
+  // (Josephus, Antiquities 14.79, 14.92–97; Jewish War 1.171–174); Antigonus reigned in Jerusalem 40–37 BC (data/powers.ts)
+  { id: 'antigonus', name: 'Antigonus', power: 'judaea', ruler: 'Antigonus', from: -61, to: -56, born: -80, by: 'senate', plot: true,
+    came: 'the son of Aristobulus, once king and high priest in Jerusalem, who walked with his father in Pompey\'s triumph',
+    escape: 'Aristobulus, his father, kept in Rome since Pompey\'s triumph, means to slip away to Judaea with his son, and tonight a freedman of the father\'s comes to your study: horses are wanted at the Capena gate, and a word to a ship\'s master at Brundisium.',
+    leaves: 'he is gone with his father on the road to Brundisium, bound for Judaea, and the Senate learns it too late' },
   // led as a child in Caesar's triumph of 46 BC (Plutarch, Caesar 55); given Mauretania in 25 BC (Dio 53.26); Juba II
   // reigned 25 BC–AD 23 (data/powers.ts)
   { id: 'juba', name: 'Juba', power: 'mauri', ruler: 'Juba II', from: -46, to: -26, born: -50, by: 'caesar',
@@ -65,6 +86,11 @@ export const REGII: RegiusDef[] = [
   { id: 'agrippa', name: 'Agrippa', power: 'judaea', ruler: 'Agrippa I', from: -5, to: 22, born: -11, by: 'caesar',
     came: 'the grandson of King Herod, whose father Herod put to death; his mother has brought him to Rome, and Caesar\'s house has taken him up',
     leaves: 'his friend Drusus is dead, his debts are past paying, and he sails home poor to Idumaea' },
+  // carried as a baby into the Roman empire when his father Khosrov was murdered, raised there, and restored to Armenia
+  // by Diocletian (Agathangelos 34–46; Movses Khorenatsi 2.76–82); Tiridates III reigned AD 287–330 (data/powers.ts)
+  { id: 'tiridates', name: 'Tiridates', power: 'armenia', ruler: 'Tiridates III', from: 271, to: 286, born: 250, by: 'caesar',
+    came: 'the son of King Khosrov of Armenia, who was murdered at the Persian king\'s bidding; his father\'s friends carried him into the empire as a baby, and he has grown up speaking Greek and Latin',
+    leaves: 'Caesar gives him an army, and he rides east to take back his father\'s throne from the Persians' },
 ];
 const defOf = (id: unknown) => REGII.find((r) => r.id === id);
 
@@ -101,9 +127,11 @@ function lodgeable(s: GameState): RegiusDef | undefined {
   return REGII.find((d) => !done.includes(d.id) && s.year >= d.from && s.year <= d.to - 2 && stands(s, d.power) && (d.by === 'senate' || s.year < -27 || caesarRules(s)));
 }
 
+/** A boy, or a grown prince (Antiochus came to Rome at about 27). */
+const boy = (s: GameState, d: RegiusDef) => s.year - d.born < 18;
 const OPEN: Opening[] = [
-  { text: (s, c) => { const d = defOf(c.id)!; return `${lodger(s, d) === 'Caesar' ? 'A freedman of Caesar\'s house' : 'A lictor of the consul'} brings a boy to your door with a letter and a chest of clothes: ${d.name}, ${d.came}. ${lodger(s, d) === 'Caesar' ? 'Caesar asks' : 'The Senate has decreed'} that he live in your house.` } },
-  { text: (s, c) => { const d = defOf(c.id)!; return `${lodger(s, d) === 'Caesar' ? 'Caesar has chosen' : 'The Senate has voted, without a division, to choose'} your house for a royal guest: ${d.name}, ${d.came}. He arrives at dusk with two slaves and a tutor who speaks no Latin.` } },
+  { text: (s, c) => { const d = defOf(c.id)!; return `${lodger(s, d) === 'Caesar' ? 'A freedman of Caesar\'s house' : 'A lictor of the consul'} brings ${boy(s, d) ? 'a boy' : 'a young man'} to your door with a letter and a chest of clothes: ${d.name}, ${d.came}. ${lodger(s, d) === 'Caesar' ? 'Caesar asks' : 'The Senate has decreed'} that he live in your house.` } },
+  { text: (s, c) => { const d = defOf(c.id)!; return `${lodger(s, d) === 'Caesar' ? 'Caesar has chosen' : 'The Senate has voted, without a division, to choose'} your house for a royal guest: ${d.name}, ${d.came}. He arrives at dusk with two slaves and ${boy(s, d) ? 'a tutor' : 'a secretary'} who speaks no Latin.` } },
   { text: (s, c) => { const d = defOf(c.id)!; return `It is an honour, the letter says, and it is not a request. ${d.name}, ${d.came}, is to be lodged with a senator whose house is fit for a king's son, and ${lodger(s, d) === 'Caesar' ? 'Caesar' : 'the fathers'} have named yours.` } },
 ];
 
@@ -214,7 +242,7 @@ const EV: Record<string, EventDef> = {
   regius_plot: {
     id: 'regius_plot', image: '⛵', title: (_s, c) => `${defOf(c.id)?.name ?? 'The Prince'} Wants to Go Home`,
     valid: (s, c) => here(s, c),
-    text: (_s, c) => { const d = defOf(c.id)!; return `${d.name}'s uncle is dead, and a boy sits on his father's throne. The Senate has refused to let him go home: a child king in Syria suits Rome better than a grown one. Tonight Polybius, the Achaean held in Rome since the war with Perseus, comes to your study with ${d.name}'s foster-brother: a Carthaginian ship lies at Ostia bound for Tyre, and they need horses and a word to its master. Or you could tell the Senate.`; },
+    text: (_s, c) => { const d = defOf(c.id)!; if (d.escape) return `${d.escape} Or you could tell the Senate.`; return `${d.name}'s uncle is dead, and a boy sits on his father's throne. The Senate has refused to let him go home: a child king in Syria suits Rome better than a grown one. Tonight Polybius, the Achaean held in Rome since the war with Perseus, comes to your study with ${d.name}'s foster-brother: a Carthaginian ship lies at Ostia bound for Tyre, and they need horses and a word to its master. Or you could tell the Senate.`; },
     options: [
       { label: 'Help him: the horses, and a word to the ship\'s master.', hint: (_s, c) => { const d = defOf(c.id); return `Standing with the Optimates −8, for the Senate learns whose horses they were; ${mem(3)}${d ? `; ${worth(d)}` : ''}`; },
         effect: (s, c) => { const d = defOf(c.id)!; const t = fx.join('The horses are at the gate at midnight', fx.standing(s, 'optimates', -8), memory(s, 3)); leave(s, d); return t; } },

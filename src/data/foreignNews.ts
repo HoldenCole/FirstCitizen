@@ -1,8 +1,10 @@
 // The news from beyond the frontier that a Roman would hear in the Forum, dated: kings beaten, captured or killed by
 // their neighbours, embassies from the ends of the earth, a disaster in the German forests. Only what the game does not
-// already tell (the great wars of data/histwars.ts, Valerian's capture in his death line, the return of the standards
-// in engine/standard.ts, the Asian Vespers, Zenobia's triumph). engine/foreign.ts logs each line once, in its year,
-// while its power still stands. Years are BC negative.
+// already tell (the great wars of data/histwars.ts, the return of the standards in engine/standard.ts, the Asian
+// Vespers, Zenobia's triumph). engine/foreign.ts logs each line once, in its year, while its power still stands.
+// Years are BC negative. Valerian's capture is told here in its month, while he reigns, and his death as a captive
+// later that year in his own death line (data/contemporaries.ts).
+import type { GameState } from '../engine/types';
 
 export interface ForeignNews {
   id: string;
@@ -22,6 +24,15 @@ export interface ForeignNews {
   needs?: string;
   /** the line has Caesar act: not heard when the player himself holds the throne */
   notPrinceps?: boolean;
+  /** a man of the game (his `hist` key) who must hold the throne for the line to be true (Valerian taken at Edessa) */
+  reigns?: string;
+}
+
+/** The line's emperor, if it names one, holds the throne now (a man the throne passed by is never taken at Edessa). */
+export function reignsNow(s: GameState, n: ForeignNews): boolean {
+  if (!n.reigns) return true;
+  const pr = s.princepsId ? s.people[s.princepsId] : undefined;
+  return !!pr && pr.alive && pr.hist === n.reigns && pr.id !== s.playerId;
 }
 
 export const FOREIGN_NEWS: ForeignNews[] = [
@@ -124,6 +135,16 @@ export const FOREIGN_NEWS: ForeignNews[] = [
   // Historia Augusta, Maximus and Balbinus 16.3; Dexippus, fragment 20 (Jacoby)
   { id: 'histria', year: 238, power: 'goths', kind: 'war', might: 5,
     text: 'The Goths have crossed the Danube in force and sacked the city of Histria on the Black Sea.' },
+  // Res Gestae Divi Saporis (the second campaign: the Roman army destroyed at Barbalissos, then Antioch and the cities of
+  // Syria); Ammianus 23.5.3 (the actor's wife on the stage of Antioch's theatre). Dated 253 with most modern accounts;
+  // others put it in 256.
+  { id: 'antioch_sacked', year: 253, month: 4, power: 'persia', kind: 'war', attitude: -10, might: 5,
+    text: 'News from the East: King Shapur of the Persians has taken Antioch. The people were watching a mime in the theatre when the actor\'s wife on the stage cried out, "Is it a dream, or are the Persians here?", and the arrows began to fall on them. The Persians have burned the city and driven its people away into Persia.' },
+  // Res Gestae Divi Saporis ("Valerian Caesar we took with our own hands"); Lactantius, On the Deaths of the Persecutors
+  // 5; Zosimus 1.36 (plague in the army, taken at a parley near Edessa). Heard only while he reigns (`reigns`); he dies a
+  // captive later in the year, as his death line tells (data/contemporaries.ts, engine/contemporaries.ts).
+  { id: 'valerian_taken', year: 260, month: 5, power: 'persia', kind: 'war', attitude: -15, might: 10, needs: 'valerian', reigns: 'valerian', notPrinceps: true,
+    text: 'Disaster in the East: the emperor Valerian has been taken prisoner by King Shapur of the Persians. With plague in his army, he went to treat for peace near Edessa and was seized at the parley with his officers. No emperor of the Romans has ever been a captive before.' },
   // Historia Augusta, Gallieni 10, 12; Zosimus 1.39
   { id: 'odaenathus', year: 262, power: 'palmyra', kind: 'war', attitude: 10, might: 15,
     text: 'Odaenathus of Palmyra has driven the Persians back across the Euphrates and chased them to the walls of Ctesiphon, in Rome\'s name. The East is held now by a prince of the desert.' },

@@ -1,7 +1,7 @@
 // Kings for clients. A great Roman had kings in his clientela: the rulers of Cappadocia, Galatia, Numidia and
 // Judaea sent gifts to Pompey and Caesar and expected their patron to speak for them in the Senate when their
 // thrones were questioned. A king pays every year and brings troops if you march; but he needs you at the worst
-// moments, and to abandon him costs your name in every court of the East.
+// moments, and to abandon him costs your name in every court of his part of the world (Africa, the East, Gaul, ...).
 // Each king belongs to one of the powers beyond the frontier (data/powers.ts): the dated list of rulers there decides
 // who sits on the throne in a year, his court's regard for you (engine/foreignState.ts) rises when he becomes your
 // client and falls if you abandon him, and a client king with no guest-friend of yours at his court is your
@@ -128,6 +128,19 @@ function regard(s: GameState, pid: string | undefined, d: number): string {
 }
 const regardHint = (s: GameState, pid: string | undefined, d: number) => (pid && stands(s, pid) ? `; the regard of ${POWER_DEFS[pid].people} for you ${sg(d)}` : '');
 
+/** The part of the world that hears how you kept faith with a king: his own (Bocchus of Mauretania is a king of Africa,
+ *  not of the East). By his court's power; a king with none by his realm (Hiero's Syracuse is Sicily). */
+const LANDS: Record<string, string> = {
+  carthage: 'Africa', mauri: 'Africa', numidia: 'Africa', gauls: 'Gaul', celts: 'Gaul', iberians: 'Spain', britons: 'Britain', caledonians: 'Britain',
+  germans: 'Germany', dacians: 'the Danube', sarmatians: 'the Danube', goths: 'the Danube', thracians: 'Thrace', illyrians: 'Illyricum', macedon: 'Greece', cretans: 'Greece',
+};
+const REALM_LANDS: Record<string, string> = { Syracuse: 'Sicily', Mauretania: 'Africa', Numidia: 'Africa' };
+export function landOf(s: GameState): string {
+  const pid = s.sflags.kingPid;
+  if (pid) return LANDS[pid] ?? 'the East';
+  return REALM_LANDS[king(s)?.realm ?? ''] ?? 'the East';
+}
+
 /** The three troubles a client king brings you, chosen when the scene is queued and never the same twice running. */
 const NEED_KINDS = ['brother', 'debt', 'border'] as const;
 const NEEDS: Record<string, string> = {
@@ -202,15 +215,16 @@ const EV: Record<string, EventDef> = {
       { label: 'Buy the senators who matter.', hint: (s) => `Costs 25,000 denarii. Certain: he keeps his throne${regardHint(s, s.sflags.kingPid, KING_REGARD.kept)}. Bribery exposure +5`,
         blocked: (s) => (s.player.money < 25_000 ? 'You need 25,000 denarii.' : null),
         effect: (s) => { s.player.bribeRisk += 5; return fx.join('Twenty senators find the king’s cause just', fx.money(s, -25_000), regard(s, s.sflags.kingPid, KING_REGARD.kept), 'bribery exposure +5'); } },
-      { label: 'Abandon him. Kings come and go.', hint: (s) => `He is no longer your client: no more gifts, no cavalry. Dignitas −5: the East hears what your friendship is worth${s.sflags.kingPid && stands(s, s.sflags.kingPid) ? `; the regard of ${POWER_DEFS[s.sflags.kingPid].people} for you ${sg(KING_REGARD.abandon)}, their attitude to Rome ${sg(KING_REGARD.abandonAttitude)}` : ''}`,
+      { label: 'Abandon him. Kings come and go.', hint: (s) => `He is no longer your client: no more gifts, no cavalry. Dignitas −5: ${landOf(s)} hears what your friendship is worth${s.sflags.kingPid && stands(s, s.sflags.kingPid) ? `; the regard of ${POWER_DEFS[s.sflags.kingPid].people} for you ${sg(KING_REGARD.abandon)}, their attitude to Rome ${sg(KING_REGARD.abandonAttitude)}` : ''}`,
         effect: (s) => {
           const k = king(s)!, pid = s.sflags.kingPid;
           s.sflags.kingsLost = [...(s.sflags.kingsLost ?? '').split(',').filter(Boolean), s.sflags.kingKey ?? k.name].join(',');
           const r = regard(s, pid, KING_REGARD.abandon);
           let att = '';
           if (r && pid) { const f = foreignOf(s, pid); const a0 = f.attitude; f.attitude = clamp(a0 + KING_REGARD.abandonAttitude, -100, 100); att = `their attitude to Rome ${sg(f.attitude - a0)} (now ${num(f.attitude)})`; }
+          const land = landOf(s);
           endClient(s);
-          return fx.join(`King ${k.name} loses his case and his throne. Every king from the Euphrates to the Ocean takes note`, fx.dignitas(s, -5), r, att);
+          return fx.join(`King ${k.name} loses his case and his throne, and ${land} hears what your friendship is worth. Every king from the Euphrates to the Ocean takes note`, fx.dignitas(s, -5), r, att);
         } },
     ],
   },

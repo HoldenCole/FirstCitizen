@@ -4,26 +4,72 @@
 // without a blow (Cicero, Letters to Friends 15.2.4–8). Romans also lent such kings money at ruinous interest and sent
 // soldiers to collect it: the same king owed Pompey thirty-three talents a month (Letters to Atticus 6.1.3).
 // Once a command, a governor who sits in a province beside a client or allied kingdom may get the king's plea.
-import type { ForeignPower, GameState } from './types';
+// To march to him is no free gift. The law of treason and the law of extortion forbade a governor to leave his
+// province, lead out his army or enter a kingdom without the order of the people or the Senate (Cicero, Against Piso
+// 50); Gabinius, who marched into Egypt to restore Ptolemy, was tried for it when he came home (Dio 39.55–63), and Piso
+// for going back into Syria with soldiers (Tacitus, Annals 3.12–18). A march that comes in time may still bring a
+// charge of treason when the command ends (the odds are in the hint; engine/courts.ts tries it), and one that comes
+// too late costs men and name.
+import type { ForeignPower, GameState, Person } from './types';
 import { EVENTS, rollOpening, type EventDef, type Opening } from './events';
 import { POWER_DEFS, bordersIn, footingIn, rulerIn } from '../data/powers';
 import { foreignOf, powersNow, rulerNow, atWarWithRome } from './foreignState';
 import { chance, clamp, pick } from './rng';
-import { sgn } from './util';
+import { addOpinion, log, player, sgn, shortName, stat } from './util';
 import { provinceNameIn } from '../data/world';
+import { reigningPrinceps } from './court';
+import { factionName } from './factionNames';
+import { scheduleTrial } from './courts';
 import * as fx from './effects';
 
 type Ctx = Record<string, string | number>;
 const pct = (p: number): string => `${Math.round(p * 100)}%`;
 /** the monthly chance of the plea while you govern beside such a king (about one command in three) */
 export const PLEA_CHANCE = 1 / 30;
-export const PROTECT = { winYou: 25, winAtt: 10, winDig: 4, lateYou: 5, lateDig: -2, letterYou: 10, letterAtt: 5, feeYou: -10, feeAtt: 3, feeRisk: 8, awayYou: -10 };
-/** The odds that a cohort reaches his capital before the plotters strike: martial against 10. */
-export const marchOdds = (s: GameState): number => fx.checkChance(s, 'martial', 10);
-/** What a frightened king pays for protection: more from a richer court. */
+/** What each answer does. The march: in time (win*), and then `charge` the odds that your enemies charge you with
+ *  treason for it when the command ends (tried at `chargeStrength`); or caught by plotters who were ready (fail*: a
+ *  cohort cut up, the legions' loyalty and your name with it). Staying out keeps the law: the strict men of the
+ *  Senate approve (`awayOpt`), or under the emperors Caesar, who keeps kings' quarrels for himself (`awayCaesar`). */
+export const PROTECT = { winYou: 25, winAtt: 10, winDig: 4, failYou: 5, failDig: -4, failLoyalty: -8, charge: 0.3, chargeStrength: 55, marchDc: 16, marchCap: 0.75, letterYou: 10, letterAtt: 5, feeYou: -10, feeAtt: 3, feeRisk: 8, awayYou: -10, awayOpt: 3, awayCaesar: 3 };
+/** The odds that a cohort reaches his capital before the plotters strike: martial against 16, never better than three
+ *  in four (a good general, martial 18 to 22, has 59% to 75%). */
+export const marchOdds = (s: GameState): number => Math.min(PROTECT.marchCap, fx.checkChance(s, 'martial', PROTECT.marchDc));
+/** What a frightened king pays for protection: more from a richer court (Ariobarzanes paid Pompey thirty-three
+ *  talents a month: Cicero, Letters to Atticus 6.1.3). */
 export function protectionFee(s: GameState, id: string): number {
   const m = s.foreign?.[id]?.might ?? 40;
-  return Math.round((3000 + m * 150) / 500) * 500;
+  return Math.round((6000 + m * 300) / 500) * 500;
+}
+const whoseWord = (s: GameState): string => (s.era === 'principate' ? 'Caesar\'s' : 'the Senate\'s');
+
+/** The accuser of a march out of the province: a senator of another house, one of the best speakers. */
+function accuser(s: GameState): Person | undefined {
+  const men = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.senator && p.id !== s.playerId && !s.families[p.familyId]?.isPlayer)
+    .sort((a, b) => stat(b, 'oratory') - stat(a, 'oratory'));
+  return men.length ? pick(s, men.slice(0, 3)) : undefined;
+}
+/** A march your enemies mean to charge (sflags.protCharge: the king's power): laid when you are home with no command
+ *  (no governor could be tried while he held his province) and no other case waits; dropped if you are exiled, dead,
+ *  or Caesar yourself. */
+function layCharge(s: GameState): void {
+  const id = s.sflags.protCharge;
+  const pc = player(s);
+  if (!pc.alive || pc.exiled || s.princepsId === s.playerId) { delete s.sflags.protCharge; return; }
+  if (s.player.command || !s.player.inRome || s.player.trial) return;
+  const pros = accuser(s);
+  if (!pros) return;
+  delete s.sflags.protCharge;
+  scheduleTrial(s, { charge: 'maiestas', prosecutorId: pros.id, defendantId: s.playerId, playerRole: 'defendant', strength: PROTECT.chargeStrength });
+  const def = POWER_DEFS[id];
+  log(s, `${shortName(pros)} lays a charge of treason against you before the praetor: you marched out of your province into ${def ? def.name : 'a king\'s country'} without ${whoseWord(s)} word, as the law forbids a governor to do. The trial is set for next month.`, 'bad');
+}
+/** The legions' loyalty moves (a command must stand); "" without one. */
+function loyalty(s: GameState, d: number): string {
+  const cmd = s.player.command;
+  if (!cmd) return '';
+  const before = cmd.loyalty;
+  cmd.loyalty = clamp(before + d, 0, 100);
+  return `the legions' loyalty ${sgn(cmd.loyalty - before)}`;
 }
 
 /** The kings beside your province who would send to you: a client or ally that stands, at peace with Rome, with a king. */
@@ -36,8 +82,10 @@ function kingsBeside(s: GameState): string[] {
 }
 
 export function protectorMonthly(s: GameState): void {
+  if (s.gameOver) return;
+  if (s.sflags.protCharge) layCharge(s);
   const cmd = s.player.command;
-  if (!cmd || s.player.inRome || s.pending.length || s.gameOver) return;
+  if (!cmd || s.player.inRome || s.pending.length) return;
   const key = `${cmd.province}|${cmd.untilYear}`;
   if (s.sflags.protCmd === key || !chance(s, PLEA_CHANCE)) return;
   const kings = kingsBeside(s);
@@ -77,19 +125,24 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => !!s.player.command && !s.player.inRome && !!rulerNow(s, String(c.power)) && !atWarWithRome(s, String(c.power)),
     text: (s, c) => {
       const open = OPENINGS[Number(c.open)] ?? OPENINGS[0];
-      return `${open.text(s, c)}\n\nThe law forbids a governor to march out of his province without the Senate's word, but no one has ever been tried for saving a friend of the Roman people. Kings remember who came, who wrote, and who sent a bill.`;
+      return `${open.text(s, c)}\n\nThe law forbids a governor to march out of his province or enter a kingdom without ${whoseWord(s)} word, and a governor's enemies can make a charge of treason of it, however well the march ends. Kings remember who came, who wrote, and who sent a bill; Rome remembers who kept the law.`;
     },
     options: [
       { label: 'March a cohort to his capital.',
-        hint: (s) => `Martial check (${pct(marchOdds(s))}): you arrive before the plotters strike (their regard for you +${PROTECT.winYou}, their attitude to Rome +${PROTECT.winAtt}, dignitas +${PROTECT.winDig}); or you come late (regard +${PROTECT.lateYou}, dignitas −${-PROTECT.lateDig})`,
+        hint: (s) => `Martial check (${pct(marchOdds(s))}): you arrive before the plotters strike (their regard for you +${PROTECT.winYou}, their attitude to Rome +${PROTECT.winAtt}, dignitas +${PROTECT.winDig}), but then a ${pct(PROTECT.charge)} chance your enemies charge you with treason for the march when your command ends; or they are ready for you (a cohort cut up in the streets: dignitas −${-PROTECT.failDig}, the legions' loyalty −${-PROTECT.failLoyalty}, their regard for you +${PROTECT.failYou})`,
         effect: (s, c) => {
           const f = foreignOf(s, String(c.power));
           if (fx.roll(s, marchOdds(s))) {
+            const charged = fx.roll(s, PROTECT.charge);
+            if (charged) s.sflags.protCharge = String(c.power);
+            const rome = charged
+              ? `Word of the march reaches Rome before your dispatch does, and your enemies mean to charge you with treason for it when your command ends (a governor may not leave his province without ${whoseWord(s)} word)`
+              : 'In Rome no one cares to make a case of it, this time';
             const y = nudge(f, 'you', PROTECT.winYou), a = nudge(f, 'attitude', PROTECT.winAtt);
-            return fx.join('Your cohort marches day and night and comes down on the palace before the plotters have finished arguing. Some flee across the border, some are found in a well. The king embraces you on the steps in front of his people', fx.dignitas(s, PROTECT.winDig), said('their regard for you', y), said('their attitude to Rome', a));
+            return fx.join('Your cohort marches day and night and comes down on the palace before the plotters have finished arguing. Some flee across the border, some are found in a well. The king embraces you on the steps in front of his people', fx.dignitas(s, PROTECT.winDig), said('their regard for you', y), said('their attitude to Rome', a), rome);
           }
-          const y = nudge(f, 'you', PROTECT.lateYou);
-          return fx.join('You come two days late. The king lives, with a wound in his arm and a dead brother, and thanks you as a man thanks the rain after the fire', fx.dignitas(s, PROTECT.lateDig), said('their regard for you', y));
+          const y = nudge(f, 'you', PROTECT.failYou);
+          return fx.join('The plotters were ready for you. Your cohort is caught in the narrow streets below the palace and fights its way out with its dead on its shields; the king lives, behind his own doors, and thanks you as a man thanks the rain after the fire', fx.dignitas(s, PROTECT.failDig), loyalty(s, PROTECT.failLoyalty), said('their regard for you', y));
         } },
       { label: 'Send a stern letter to his nobles in Rome\'s name.',
         hint: () => `Their regard for you +${PROTECT.letterYou}, their attitude to Rome +${PROTECT.letterAtt}`,
@@ -108,10 +161,14 @@ const EV: Record<string, EventDef> = {
           return fx.join('The king pays, as kings next to Roman governors have learned to pay, and your soldiers on his border keep his nobles quiet. He will not forget the price', fx.money(s, fee), `bribery exposure +${PROTECT.feeRisk}`, said('their regard for you', y), said('their attitude to Rome', a));
         } },
       { label: 'Stay out of a king\'s quarrels.',
-        hint: () => `Their regard for you ${sgn(PROTECT.awayYou)}`,
+        hint: (s) => fx.join(`Their regard for you ${sgn(PROTECT.awayYou)}`, s.era === 'principate' ? (reigningPrinceps(s) ? `Caesar's opinion +${PROTECT.awayCaesar} (the quarrels of kings are his)` : '') : `+${PROTECT.awayOpt} standing with the ${factionName(s, 'optimates')} (a governor who keeps the law)`),
         effect: (s, c) => {
           const y = nudge(foreignOf(s, String(c.power)), 'you', PROTECT.awayYou);
-          return fx.join('You send the messenger back with your regrets: a governor keeps to his province. The king survives on his own, and remembers that too', said('their regard for you', y));
+          const pr = s.era === 'principate' ? reigningPrinceps(s) : undefined;
+          if (pr) addOpinion(pr, PROTECT.awayCaesar);
+          const rome = pr ? `Caesar's opinion +${PROTECT.awayCaesar}` : s.era === 'principate' ? '' : fx.standing(s, 'optimates', PROTECT.awayOpt);
+          const home = pr ? '; so does Caesar, who likes his governors to keep to their provinces' : s.era === 'principate' ? '' : '; the strict men of the Senate remember it the other way';
+          return fx.join(`You send the messenger back with your regrets: a governor keeps to his province. The king survives on his own, and remembers that too${home}`, said('their regard for you', y), rome);
         } },
     ],
   },

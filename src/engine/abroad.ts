@@ -81,10 +81,24 @@ export function rulerStyle(s: GameState, id: string): string {
   const t = titleOf(s, id);
   return /^[A-Z]/.test(t) ? `${name} of ${d.name}` : `${cap1(t)} ${name} of ${d.name}`;
 }
+/** The ruler named in the middle of a sentence. A king or queen keeps the title before the name ("King Micipsa of
+ *  Numidia"), and a title that is a name of its own stays out ("Orodes II of Parthia"); any other title follows the
+ *  article in lower case, as English writes it mid-sentence: "the high priest John Hyrcanus of Judaea", "the chief
+ *  Vercingetorix of the Gauls" (a people of tribes has no land to be "of"). */
+export function rulerMid(s: GameState, id: string): string {
+  const d = POWER_DEFS[id];
+  if (!d) return id;
+  const name = rulerNow(s, id);
+  if (!name) return `the chiefs of ${d.people}`;
+  const t = titleOf(s, id);
+  if (/^[A-Z]/.test(t)) return `${name} of ${d.name}`;
+  if (/^(king|queen)$/i.test(t)) return `${cap1(t.toLowerCase())} ${name} of ${d.name}`;
+  return `the ${t.toLowerCase()} ${name} of ${d.kind === 'tribes' ? d.people : d.name}`;
+}
 /** "the king", "the queen", "the King of Kings"; "the chiefs" for a people with no single ruler. */
 const theTitle = (s: GameState, id: string) => (rulerNow(s, id) ? `the ${titleOf(s, id)}` : 'the chiefs');
 /** The court a noble belongs to: "the court of King Jugurtha of Numidia", or the people itself. */
-const courtOf = (s: GameState, id: string) => (rulerNow(s, id) ? `the court of ${rulerStyle(s, id)}` : POWER_DEFS[id]?.people ?? id);
+const courtOf = (s: GameState, id: string) => (rulerNow(s, id) ? (POWER_DEFS[id]?.kind === 'tribes' ? `the hall of ${rulerMid(s, id)}` : `the court of ${rulerMid(s, id)}`) : POWER_DEFS[id]?.people ?? id);
 /** The powers with a ruler now, who can read a letter and receive an embassy. */
 const courts = (s: GameState): PowerDef[] => powersNow(s).filter((d) => !!rulerNow(s, d.id));
 const standsNow = (s: GameState, id: string) => powersNow(s).some((d) => d.id === id);
@@ -102,10 +116,22 @@ function favour(s: GameState, imp: boolean, d: number): string {
 }
 
 // —— The letter to a king ——
-/** The gift that goes with a letter: 2,000 denarii to a broken people, 15,000 to a power at its height. */
-export const letterGift = (s: GameState, id: string): number => Math.round((2000 + 130 * (foreignView(s, id)?.might ?? 40)) / 500) * 500;
+/** The gift that goes with a letter: 2,000 denarii to a broken people, 15,000 to a power at its height; from a man not in
+ *  the Senate to a court that knows his house, a token (tokenGift). */
+export const letterGift = (s: GameState, id: string): number => (tokenLetter(s, id) ? tokenGift(s) : Math.round((2000 + 130 * (foreignView(s, id)?.might ?? 40)) / 500) * 500);
+/** A token from a young man to a court that already knows his house (a cloak, a jar of oil, a letter in his own hand):
+ *  a tenth of his purse, rounded to 50, at least 100 denarii and at most 500. */
+export const TOKEN_MIN = 100;
+export const TOKEN_MAX = 500;
+export const tokenGift = (s: GameState): number => clamp(Math.round(s.player.money / 10 / 50) * 50, TOKEN_MIN, TOKEN_MAX);
+/** A man who is not a senator, writing where his house is known, sends a token and not a king's gift. */
+export const tokenLetter = (s: GameState, id: string): boolean => !player(s).senator && knowsYou(s, id);
 /** How much a letter raises a court's regard for you: 8, and half your oratory. */
 export const letterRegard = (s: GameState): number => 8 + Math.floor(stat(player(s), 'oratory') / 2);
+/** A token raises it half as much, rounded up. */
+export const tokenRegard = (s: GameState): number => Math.ceil(letterRegard(s) / 2);
+/** The regard this letter would win at this court. */
+export const letterGain = (s: GameState, id: string): number => (tokenLetter(s, id) ? tokenRegard(s) : letterRegard(s));
 /** The chance the ruler answers a letter in kind (a gift of his own, or a guest-friend at his court): better when his
  *  court already thinks well of you and of Rome, and when your name is great. Without a court: a court that does not
  *  know you. */
@@ -113,15 +139,34 @@ export function letterAnswerOdds(s: GameState, id?: string): number {
   const f = id ? foreignView(s, id) : undefined;
   return clamp(0.2 + (f?.you ?? 0) / 300 + (f?.attitude ?? 0) / 500 + Math.min(0.1, player(s).dignitas / 2000), 0.05, 0.6);
 }
+/** The coin sent back for a gift: three-quarters of it (to the hundred; for a token, down to the five). */
+const returnFor = (g: number, token: boolean) => (token ? Math.floor((g * 0.75) / 5) * 5 : Math.round((g * 0.75) / 100) * 100);
 /** The coin a king sends back when he answers with money: three-quarters of your gift. */
-export const letterReturn = (s: GameState, id: string): number => Math.round((letterGift(s, id) * 0.75) / 100) * 100;
+export const letterReturn = (s: GameState, id: string): number => returnFor(letterGift(s, id), tokenLetter(s, id));
+/** Dignitas from the goods sent in answer: 2 for a king's gift, 1 for a token's. */
+const goodsDignitas = (token: boolean) => (token ? 1 : 2);
 /** A court that knows your house: its regard for you is 10 or more, or your guest-friend is there (an inherited tie,
  *  engine/tieAbroad.ts, or one you made). A young man with no seat in the Senate and no great fortune can write there. */
 const knowsYou = (s: GameState, id: string): boolean => { const f = foreignView(s, id); return !!f && (!!f.friend || (f.you ?? 0) >= 10); };
 /** A senator or a rich man may write to any king; anyone else only to a court that knows his house. */
 const greatName = (s: GameState): boolean => !!player(s).senator || netWorth(s) >= 50_000;
+/** Where a letter can go: a ruler's court, or a people with no ruler this year that knows your house, whose chiefs read
+ *  it, or your guest-friend among them. */
+const letterTargets = (s: GameState): PowerDef[] => powersNow(s).filter((d) => !!rulerNow(s, d.id) || knowsYou(s, d.id));
+/** Who reads the letter and answers it: the ruler; for a people with no ruler, your guest-friend there, else the chiefs. */
+function reader(s: GameState, id: string): { who: string; plural: boolean; pos: string; name: string } {
+  const d = POWER_DEFS[id];
+  const r = rulerNow(s, id);
+  if (r) return { who: theTitle(s, id), plural: false, pos: his(s, id), name: r };
+  const f = foreignView(s, id)?.friend;
+  if (f) return { who: f, plural: false, pos: 'his', name: f };
+  return { who: 'the chiefs', plural: true, pos: 'their', name: `The chiefs of ${d.people}` };
+}
+/** The letter's address, for its line in the list: the ruler, your guest-friend among his people, or their chiefs. */
+const addressLabel = (s: GameState, d: PowerDef): string => (rulerNow(s, d.id) ? rulerStyle(s, d.id)
+  : foreignView(s, d.id)?.friend ? `Your guest-friend ${foreignView(s, d.id)!.friend} among ${d.people}, who follow no one man this year` : `The chiefs of ${d.people}, who follow no one man this year`);
 function letterBar(s: GameState, d: PowerDef): string | undefined {
-  if (atWarWithRome(s, d.id)) return `Rome is at war with ${d.people}: a letter to their court now would be read as treason.`;
+  if (atWarWithRome(s, d.id)) return `Rome is at war with ${d.people}: a letter to them now would be read as treason.`;
   if (!greatName(s) && !knowsYou(s, d.id)) return `No one at ${courtOf(s, d.id)} knows your house: until you sit in the Senate or are worth 50,000 denarii, you can write only where your family is known.`;
   const at = s.flags[`abroadLetter_${d.id}`];
   if (at !== undefined && now(s) - at < LETTER_GAP) {
@@ -129,53 +174,73 @@ function letterBar(s: GameState, d: PowerDef): string | undefined {
     return `You wrote to ${d.name} ${ago === 0 ? 'this month' : `${ago} month${ago === 1 ? '' : 's'} ago`}: another letter so soon would read as begging (wait ${wait} more month${wait === 1 ? '' : 's'}).`;
   }
   const g = letterGift(s, d.id);
-  if (s.player.money < g) return `The gift costs ${den(g)}.`;
+  if (s.player.money < g) return tokenLetter(s, d.id) ? `Even a token costs ${den(g)}, and you have ${den(Math.max(0, Math.floor(s.player.money)))}.` : `The gift costs ${den(g)}.`;
   return undefined;
 }
 function letterDetail(s: GameState, d: PowerDef): string {
   const f = foreignView(s, d.id)!;
   const y = f.you ?? 0;
-  const to = Math.min(100, y + letterRegard(s));
-  const tie = !f.friend && to >= HOSPES_REGARD ? `, or the offer of a guest-friend at ${his(s, d.id)} court` : '';
-  return `Gift ${den(letterGift(s, d.id))}. Their regard for you ${f.you === undefined ? 'none yet' : num(y)} → ${num(to)}. ${pct(letterAnswerOdds(s, d.id))} ${theTitle(s, d.id)} answers in kind: coin (+${den(letterReturn(s, d.id))}) or goods of ${his(s, d.id)} country (+2 dignitas), even chances${tie}. ${regardWord(f.you)}`;
+  const token = tokenLetter(s, d.id);
+  const to = Math.min(100, y + letterGain(s, d.id));
+  const r = reader(s, d.id);
+  const tie = !f.friend && to >= HOSPES_REGARD ? `, or the offer of a guest-friend among ${r.pos === 'their' ? 'them' : `${r.pos} people`}` : '';
+  const gift = token
+    ? `A token, as a young man of a house they know may send: ${den(letterGift(s, d.id))} (a tenth of your purse, ${TOKEN_MIN}–${TOKEN_MAX}), for half a full letter's regard`
+    : `Gift ${den(letterGift(s, d.id))}`;
+  return `${gift}. Their regard for you ${f.you === undefined ? 'none yet' : num(y)} → ${num(to)}. ${pct(letterAnswerOdds(s, d.id))} ${r.who} answer${r.plural ? '' : 's'} in kind: coin (+${den(letterReturn(s, d.id))}) or goods of ${r.pos} country (+${goodsDignitas(token)} dignitas), even chances${tie}. ${regardWord(f.you)}`;
 }
-function letterAnswer(s: GameState, d: PowerDef): string {
+function letterAnswer(s: GameState, d: PowerDef, g: number, token: boolean): string {
   const f = foreignOf(s, d.id);
-  const who = rulerNow(s, d.id) ?? d.people;
+  const r = reader(s, d.id);
+  const verb = r.plural ? 'answer' : 'answers';
+  const ruled = !!rulerNow(s, d.id);
   if (!f.friend && (f.you ?? 0) >= HOSPES_REGARD && s.flags.abroadHospesYear !== s.year) {
     queueHospes(s, d.id);
-    return `${who} answers within the season, and the letter names a man of ${his(s, d.id)} court who would be your guest-friend`;
+    return `${r.name} ${verb} within the season, and the letter names a man of ${ruled ? `${r.pos} court` : 'their people'} who would be your guest-friend`;
   }
-  if (chance(s, 0.5)) return fx.join(`${who} answers with a gift of coin, and a letter in Greek full of compliments`, fx.money(s, letterReturn(s, d.id)));
-  const goods = d.goods.length ? pick(s, d.goods) : `the best ${his(s, d.id)} country makes`;
-  return fx.join(`${who} answers with a gift: ${goods}, carried to your house through the streets where all Rome can see it`, fx.dignitas(s, 2));
+  if (chance(s, 0.5)) {
+    const words = ruled && d.kind !== 'tribes' ? 'a letter in Greek full of compliments' : token ? 'a few kind words for a young man of your house' : 'a letter full of thanks';
+    return fx.join(`${r.name} ${verb} with ${token ? 'a little coin of ' + (r.plural ? 'their' : r.pos) + ' own' : 'a gift of coin'}, and ${words}`, fx.money(s, returnFor(g, token)));
+  }
+  const goods = d.goods.length ? pick(s, d.goods) : `the best ${r.pos} country makes`;
+  return token
+    ? fx.join(`${r.name} ${verb} with a small gift: ${goods}, enough for your friends to see that you are known abroad`, fx.dignitas(s, goodsDignitas(token)))
+    : fx.join(`${r.name} ${verb} with a gift: ${goods}, carried to your house through the streets where all Rome can see it`, fx.dignitas(s, goodsDignitas(token)));
 }
+/** What a young man sends with a token letter. */
+const TOKENS = ['a cloak of good Apulian wool', 'a jar of the best oil of Venafrum', 'a silver cup that was your grandfather\'s', 'a pair of good hunting dogs'];
 
 ACTIONS.push({
   id: 'abroad_letter', name: 'Write to a King', category: 'social',
-  desc: 'Write to a ruler beyond the frontier, and send a gift worthy of his court. Kings remember the Romans who remember them, and a name known at a foreign court is worth something in the Senate and more in an embassy.',
-  visible: (s) => { const pc = player(s); return pc.alive && age(s, pc) >= 16 && (greatName(s) || courts(s).some((d) => knowsYou(s, d.id))); },
-  blocked: (s) => (courts(s).length ? null : 'No king reigns beyond the frontier this year to read a letter from you.'),
+  desc: 'Write to a ruler beyond the frontier, and send a gift worthy of his court; where a people has no king, write to its chiefs or to your guest-friend among them. Kings remember the Romans who remember them, and a name known at a foreign court is worth something in the Senate and more in an embassy.',
+  visible: (s) => { const pc = player(s); return pc.alive && age(s, pc) >= 16 && (greatName(s) || letterTargets(s).some((d) => knowsYou(s, d.id))); },
+  blocked: (s) => (letterTargets(s).length ? null : 'No king reigns beyond the frontier this year to read a letter from you.'),
   odds: (s, arg) => letterAnswerOdds(s, arg),
-  gain: (s) => `Their regard for you +${letterRegard(s)} (8, and half your oratory; at most 100). The gift is 2,000–15,000 denarii by the court's might. If the ruler answers: coin worth three-quarters of your gift, or goods (+2 dignitas), or a guest-friend at his court once their regard reaches ${HOSPES_REGARD}.`,
+  gain: (s) => `Their regard for you +${letterRegard(s)} (8, and half your oratory; at most 100). The gift is 2,000–15,000 denarii by the court's might; a man not in the Senate writing where his house is known sends a token instead, ${TOKEN_MIN}–${TOKEN_MAX} denarii (a tenth of his purse), for +${tokenRegard(s)}. If the ruler (or, where no one rules, the chiefs or your guest-friend) answers: coin worth three-quarters of your gift, or goods (+2 dignitas; +1 for a token), or a guest-friend at his court once their regard reaches ${HOSPES_REGARD}.`,
   arg: {
     kind: 'route', label: 'To which court?',
-    options: (s) => courts(s).map((d) => ({ value: d.id, label: `${rulerStyle(s, d.id)} (gift ${den(letterGift(s, d.id))})`, detail: letterDetail(s, d), disabled: letterBar(s, d) })),
+    options: (s) => letterTargets(s).map((d) => ({ value: d.id, label: `${addressLabel(s, d)} (${tokenLetter(s, d.id) ? 'a token' : 'gift'} ${den(letterGift(s, d.id))})`, detail: letterDetail(s, d), disabled: letterBar(s, d) })),
   },
   run: (s, arg) => {
     const d = arg ? POWER_DEFS[arg] : undefined;
-    if (!d || !courts(s).some((x) => x.id === d.id)) return 'That court is not open to you now.';
+    if (!d || !letterTargets(s).some((x) => x.id === d.id)) return 'That court is not open to you now.';
     const bar = letterBar(s, d);
     if (bar) return bar;
+    const token = tokenLetter(s, d.id);
     const g = letterGift(s, d.id);
+    const gain = letterGain(s, d.id);
     const p = letterAnswerOdds(s, d.id); // the odds the player was shown, before the letter changes them
     const f = foreignOf(s, d.id);
     const before = f.you ?? 0;
-    f.you = Math.min(100, before + letterRegard(s));
+    f.you = Math.min(100, before + gain);
     f.lastAt = absAt(s);
     s.flags[`abroadLetter_${d.id}`] = now(s);
-    const head = fx.join(`You write to ${rulerStyle(s, d.id)} at ${d.capital.name}, and send a gift worthy of the court`, fx.money(s, -g), `their regard for you ${sg(f.you - before)} (now ${num(f.you)})`);
-    return chance(s, p) ? fx.join(head, letterAnswer(s, d)) : fx.join(head, `No answer comes this season: ${theTitle(s, d.id)} keeps ${his(s, d.id)} own counsel (${pct(p)} chance of a reply)`);
+    const r = reader(s, d.id);
+    const to = rulerNow(s, d.id) ? `${rulerMid(s, d.id)} at ${d.capital.name}`
+      : f.friend ? `your guest-friend ${f.friend} at ${hostTown(d.id, f.friend)}, for the chiefs of ${d.people} to hear` : `the chiefs of ${d.people}, by a trader going to ${d.capital.name}`;
+    const sent = token ? `in your own hand, and send what a young man of your house can: ${pick(s, TOKENS)}` : 'and send a gift worthy of the court';
+    const head = fx.join(`You write to ${to}, ${sent}`, fx.money(s, -g), `their regard for you ${sg(f.you - before)} (now ${num(f.you)})`);
+    return chance(s, p) ? fx.join(head, letterAnswer(s, d, g, token)) : fx.join(head, `No answer comes this season: ${r.who} ${r.plural ? 'keep' : 'keeps'} ${r.pos} own counsel (${pct(p)} chance of a reply)`);
   },
 });
 
@@ -230,20 +295,20 @@ export const abroadOdds = { letter: letterAnswerOdds, plain: plainOdds, flatter:
 const hostileCourt = (s: GameState, id: string) => (foreignView(s, id)?.attitude ?? 0) <= -30;
 
 const OFFER_OPEN: Opening[] = [
-  { ok: (_s, c) => !c.imp, text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `The Senate has heard enough about ${d.people}, and likes none of it. It votes to send three envoys to ${rulerStyle(s, d.id)} at ${d.capital.name}, to tell ${him(s, d.id)} in person what the Roman people expect of ${him(s, d.id)}; and when the consul reads out the names, yours is the second.`; } },
-  { ok: (_s, c) => !c.imp, text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `A lictor finds you at the baths: the consul asks for you at the Senate house. The conduct of ${rulerStyle(s, d.id)} is before the House, and the fathers want it told to ${his(s, d.id)} face. Three envoys are to go, and the consul proposes you; nobody objects, which is how such honours are given.`; } },
-  { ok: (_s, c) => !c.imp, text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `"Who here knows ${d.people}?" asks the presiding consul, and an old senator who owes you a favour says your name. Before the light goes, the House has voted three envoys to ${rulerStyle(s, d.id)}, with you among them.`; } },
-  { ok: (_s, c) => !!c.imp, text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `Caesar is sending a mission to ${rulerStyle(s, d.id)} at ${d.capital.name}, and the word comes from the Palace: he wants you among the companions who go with his envoy.`; } },
+  { ok: (_s, c) => !c.imp, text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `The Senate has heard enough about ${d.people}, and likes none of it. It votes to send three envoys to ${rulerMid(s, d.id)} at ${d.capital.name}, to tell ${him(s, d.id)} in person what the Roman people expect of ${him(s, d.id)}; and when the consul reads out the names, yours is the second.`; } },
+  { ok: (_s, c) => !c.imp, text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `A lictor finds you at the baths: the consul asks for you at the Senate house. The conduct of ${rulerMid(s, d.id)} is before the House, and the fathers want it told to ${his(s, d.id)} face. Three envoys are to go, and the consul proposes you; nobody objects, which is how such honours are given.`; } },
+  { ok: (_s, c) => !c.imp, text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `"Who here knows ${d.people}?" asks the presiding consul, and an old senator who owes you a favour says your name. Before the light goes, the House has voted three envoys to ${rulerMid(s, d.id)}, with you among them.`; } },
+  { ok: (_s, c) => !!c.imp, text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `Caesar is sending a mission to ${rulerMid(s, d.id)} at ${d.capital.name}, and the word comes from the Palace: he wants you among the companions who go with his envoy.`; } },
   { ok: (_s, c) => !!c.imp, text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `A freedman of Caesar's household brings a note in Caesar's own hand. ${cap1(courtOf(s, d.id))} needs watching, and Caesar's envoy needs men of rank about him. You are to be one of his companions.`; } },
-  { ok: (_s, c) => !!c.imp, text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `At the morning greeting Caesar draws you aside. Envoys are going to ${rulerStyle(s, d.id)}, and he wants a man at their side whose report he can trust. "Go with them, and tell me what you see."`; } },
+  { ok: (_s, c) => !!c.imp, text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `At the morning greeting Caesar draws you aside. Envoys are going to ${rulerMid(s, d.id)}, and he wants a man at their side whose report he can trust. "Go with them, and tell me what you see."`; } },
 ];
 
 const AUDIENCE_OPEN: Opening[] = [
-  { ok: (_s, c) => !c.w, text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `${d.capital.name}. You are received in a long hall full of courtiers, and ${rulerStyle(s, d.id)} hears you from a raised throne, with ${his(s, d.id)} ministers about ${him(s, d.id)} and ${his(s, d.id)} guards along the walls.`; } },
+  { ok: (_s, c) => !c.w, text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `${d.capital.name}. You are received in a long hall full of courtiers, and ${rulerMid(s, d.id)} hears you from a raised throne, with ${his(s, d.id)} ministers about ${him(s, d.id)} and ${his(s, d.id)} guards along the walls.`; } },
   { ok: (_s, c) => !c.w, text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `${rulerStyle(s, d.id)} receives you not in ${his(s, d.id)} palace but on the road to a hunt, on horseback, as though Rome's envoys were one more amusement of the season. ${cap1(his(s, d.id))} nobles rein in around you to listen.`; } },
-  { ok: (s, c) => !c.w && (foreignView(s, String(c.pid))?.attitude ?? 0) <= -10, text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `You are kept three days among the petitioners at ${d.capital.name} before you are called in, and when you are, ${rulerStyle(s, d.id)} keeps you standing.`; } },
+  { ok: (s, c) => !c.w && (foreignView(s, String(c.pid))?.attitude ?? 0) <= -10, text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `You are kept three days among the petitioners at ${d.capital.name} before you are called in, and when you are, ${rulerMid(s, d.id)} keeps you standing.`; } },
   { ok: (s, c) => !c.w && (foreignView(s, String(c.pid))?.attitude ?? 0) > -10, text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `${rulerStyle(s, d.id)} comes down from ${his(s, d.id)} throne to greet you and has you seated beside ${him(s, d.id)}; every courtier in the hall at ${d.capital.name} watches how ${he(s, d.id)} treats Rome.`; } },
-  { ok: (_s, c) => !!c.w, text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `Two months on, after the presents of every other embassy have been received and admired, ${rulerStyle(s, d.id)} sends for you at last.`; } },
+  { ok: (_s, c) => !!c.w, text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `Two months on, after the presents of every other embassy have been received and admired, ${rulerMid(s, d.id)} sends for you at last.`; } },
 ];
 
 function queueAudience(s: GameState, id: string): void {
@@ -317,7 +382,7 @@ function comeHome(s: GameState): void {
   if (s.flags.abroadDone) {
     const att = s.flags.abroadAtt ?? 0, you = s.flags.abroadYou ?? 0, dig = s.flags.abroadDig ?? 0;
     log(s, `You are home from ${d.name} after ${months} months. The embassy all told: the attitude of ${d.people} to Rome ${sg(att)} (now ${num(f.attitude)}, ${attitudeWord(f.attitude)}), their regard for you ${sg(you)} (now ${num(f.you ?? 0)}), your dignitas ${sg(dig)}.`, att >= 0 ? 'good' : 'bad');
-    s.player.houseHistory.push(`${yl(s)}: ${pc.praenomen} ${pc.nomen} went as envoy to ${rulerStyle(s, id)}.`);
+    s.player.houseHistory.push(`${yl(s)}: ${pc.praenomen} ${pc.nomen} went as envoy to ${rulerMid(s, id)}.`);
   } else log(s, `You are home from ${d.name} after ${months} months, with nothing done: the embassy came to nothing before you were ever heard.`, 'info');
   clearMission(s);
 }
@@ -339,6 +404,18 @@ function missionMonth(s: GameState): void {
 }
 
 // —— News from a guest-friend, and a refuge ——
+/** A guest-friend's warning that his people have turned against Rome, by what they are: a king's court, a people of
+ *  tribes with no court (its chiefs meet in council), a city or league. */
+const COURT_TURNS = ['the court has turned against Rome', 'the king\'s council talks of nothing but Rome\'s arrogance now, and the men who spoke for Rome keep silent', 'the friends of Rome have lost the ear of the throne'];
+const TRIBE_TURNS = ['the chiefs have turned against Rome', 'the young men are talking war at every feast, and the old chiefs no longer hush them', 'the council of the chiefs has sworn on its standards to stand together against Rome'];
+const CITY_TURNS = ['the assembly has turned against Rome', 'the men who speak for Rome are shouted down in the council', 'the magistrates have closed the harbour to Roman ships'];
+/** The place a guest-friend offers an exile: a king's table, the fires of a people of tribes, a seat among the nobles of
+ *  a kingdom whose throne stands empty, a seat in a city's council. */
+function placeAt(s: GameState, d: PowerDef): string {
+  if (d.kind === 'tribes') return 'a place at the fires of his people';
+  if (d.kind === 'city' || d.kind === 'league') return 'a seat in the councils of his city';
+  return rulerNow(s, d.id) ? `a place at the table of ${rulerMid(s, d.id)}` : `a place among the nobles of ${d.name} while the throne stands empty`;
+}
 function newsFromFriends(s: GameState): void {
   for (const d of powersNow(s)) {
     const f = s.foreign?.[d.id];
@@ -350,14 +427,21 @@ function newsFromFriends(s: GameState): void {
     if (old === undefined) s.sflags[k] = r;
     else if (old !== r) {
       s.sflags[k] = r;
+      const tribal = d.kind === 'tribes';
+      const gone = old ? (tribal ? `${old} leads them no longer` : `${old} reigns no longer`) : '';
       log(s, r
-        ? `A letter from ${f.friend} at ${town}, weeks before the news reaches the Senate: ${old ? `${old} reigns no longer` : 'there is a ruler again'}, and ${rulerStyle(s, d.id)} holds the throne.`
-        : `A letter from ${f.friend} at ${town}, weeks before the news reaches the Senate: ${old} reigns no longer, and no one man rules ${d.people} now.`, 'politics');
+        ? `A letter from ${f.friend} at ${town}, weeks before the news reaches the Senate: ${tribal
+          ? `${gone || 'the chiefs have chosen one man to lead them'}, and ${r} leads ${d.people} now`
+          : `${gone || 'the throne is filled again'}, and ${rulerMid(s, d.id)} holds it`}.`
+        : `A letter from ${f.friend} at ${town}, weeks before the news reaches the Senate: ${gone}, and no one man ${tribal ? 'leads' : 'rules'} ${d.people} now.`, 'politics');
     }
     const hk = `abroadWarned_${d.id}`;
     if (f.attitude <= -30 && !s.flags[hk]) {
       s.flags[hk] = 1;
-      log(s, `${f.friend} writes from ${town} in haste: the court has turned against Rome (attitude ${num(f.attitude)}, ${attitudeWord(f.attitude)}). You know it before the Senate does.`, 'politics');
+      const n = s.flags.abroadWarnN ?? 0; // the warnings come round in turn, so a life never reads the same one twice running
+      s.flags.abroadWarnN = n + 1;
+      const said = (d.kind === 'tribes' ? TRIBE_TURNS : d.kind === 'city' || d.kind === 'league' ? CITY_TURNS : COURT_TURNS)[n % 3];
+      log(s, `${f.friend} writes from ${town} in haste: ${said} (attitude ${num(f.attitude)}, ${attitudeWord(f.attitude)}). You know it before the Senate does.`, 'politics');
     } else if (f.attitude > -20 && s.flags[hk]) delete s.flags[hk];
   }
 }
@@ -500,7 +584,7 @@ const EV: Record<string, EventDef> = {
   abroad_refuge: {
     id: 'abroad_refuge', image: '🏺', title: () => 'A Door beyond the Frontier',
     valid: (s, c) => !!player(s).exiled && standsNow(s, String(c.pid)) && !!foreignView(s, String(c.pid))?.friend && !atWarWithRome(s, String(c.pid)),
-    text: (s, c) => { const d = pOf(c), f = foreignView(s, d.id)!; return `Your guest-friend ${f.friend} has heard of your sentence almost before you have. His letter offers you a house at ${hostTown(d.id, f.friend)}, a place at ${rulerNow(s, d.id) ? `the table of ${rulerStyle(s, d.id)}` : 'the fires of his people'}, and the protection of a power Rome cannot reach. Roman exiles have gone to kings before, and Rome did not forget it.`; },
+    text: (s, c) => { const d = pOf(c), f = foreignView(s, d.id)!; return `Your guest-friend ${f.friend} has heard of your sentence almost before you have. His letter offers you a house at ${hostTown(d.id, f.friend)}, ${placeAt(s, d)}, and the protection of a power Rome cannot reach. Roman exiles have gone to kings before, and Rome did not forget it.`; },
     options: [
       { label: 'Go to your guest-friend\'s country.',
         hint: (s) => `Stress −12; his purse +1,500 denarii; their regard for you +5; ${favourWord(s, !!emperor(s), -3)} (men say you have gone over to a foreign court)`,

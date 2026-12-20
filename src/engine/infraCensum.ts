@@ -109,7 +109,7 @@ const ACC_OPEN = [
 const accText = (s: GameState, c: Ctx) => {
   const g = censusGap(s), lead = (ACC_OPEN[O(c)] ?? ACC_OPEN[0])(s);
   const land = ' Selling land will not help: the census counts an estate as surely as coin, and a sale only turns one into the other.';
-  const after = caesar(s) ? ' Caesar has been known to make up the census of an old house, and has been known to refuse.' : s.era === 'principate' ? '' : ' The censors look at every senator\'s fortune when they read the roll of the Senate.';
+  const after = caesar(s) ? ' Caesar has been known to make up the census of an old house, and has been known to refuse.' : s.era === 'principate' || s.year > -22 ? '' : ' The censors look at every senator\'s fortune when they read the roll of the Senate.';
   return g > 0 ? `${lead} A senator's house must keep ${censusName(s)}. You are ${dn(g)} denarii short.${land}${after}` : `${lead} You are above ${censusName(s)} again, by ${dn(-(censusFor(s) - fortuneOf(s)))} denarii, and the steward goes away content.`;
 };
 
@@ -259,7 +259,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Go to Caesar, as old houses do.', hint: (s) => `You petition ${s.year >= -27 || !caesar(s) ? 'the emperor' : shortName(caesar(s)!)} (the next scene): ${pct(petitionOdds(s, false))} by letter${sonsOf(s).length && s.player.inRome ? `, ${pct(petitionOdds(s, true))} with your sons at the Senate door` : ''}, for up to ${dn(Math.max(grantSum(s), isTiberius(caesar(s)) && sonsOf(s).length && s.player.inRome ? hortalusSum(s) : 0))} denarii`,
         hidden: (s) => !caesar(s), blocked: (s) => (caesar(s) ? null : 'There is no Caesar to ask.'),
         effect: (s) => { s.pending.push({ eventId: 'infra_caesar', ctx: { o: opening(s, 'infraCaesarO', CAESAR_OPEN.length) } }); return 'You call for wax tablets and your best secretary.'; } },
-      { label: 'Let it ride.', hint: (s) => `No cost now (0 denarii); the gap of ${dn(censusGap(s))} stays${s.era === 'principate' ? '' : `, and if nothing changes ${pct(strikeRisk(s))} the censors strike you when they next read the roll`}`,
+      { label: 'Let it ride.', hint: (s) => `No cost now (0 denarii); the gap of ${dn(censusGap(s))} stays${s.era === 'principate' || s.year > -22 ? '' : `, and if nothing changes ${pct(strikeRisk(s))} the censors strike you when they next read the roll`}`,
         effect: () => 'You tell the steward to say nothing of it to anyone. He was not going to.' },
     ],
   },

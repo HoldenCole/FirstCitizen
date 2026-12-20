@@ -75,7 +75,9 @@ export function flavianBeats(s: GameState): void {
   }
   if (step === 4 && at(s, 70, 8)) {
     s.flags.feStep = 5;
-    log(s, 'Jerusalem falls to Titus after a siege of five months. The Temple burns. Its treasures will be carried in his triumph, and the spoils will build an amphitheatre in Rome.', 'war');
+    // the Jewish War (data/histwars.ts) tells Jerusalem's fall in its own chapter once it has begun (or been lost)
+    const jewishWar = s.sflags.hw_jewish !== undefined && s.sflags.hw_jewish !== 'missed';
+    if (!jewishWar) log(s, 'Jerusalem falls to Titus after a siege of five months. The Temple burns. Its treasures will be carried in his triumph, and the spoils will build an amphitheatre in Rome.', 'war');
     return;
   }
   // June 79: Vespasian dies at Aquae Cutiliae. Titus succeeds.

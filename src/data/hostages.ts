@@ -18,8 +18,9 @@ export const NAME_POOLS: Record<string, readonly string[]> = {
   caledonian: ['Calgacus', 'Argentocoxus'],
   // the Germans: Segimundus son of Segestes (Tacitus, Annals 1.57), Flavus the brother of Arminius, who served Rome
   // (Annals 2.9), Inguiomerus (1.60), Catumerus of the Chatti (11.16), Chariovalda of the Batavi (2.11), Maroboduus,
-  // who spent his youth in Rome (Strabo 7.1.3), Segimer (Velleius 2.118)
-  germanic: ['Segimundus', 'Flavus', 'Inguiomerus', 'Catumerus', 'Chariovalda', 'Maroboduus', 'Segimer'],
+  // who spent his youth in Rome (Strabo 7.1.3), Segimer (Velleius 2.118); Sesithacus son of Segimer, Ucromirus of the
+  // Chatti and Deudorix of the Sugambri, led in Germanicus' triumph (Strabo 7.1.4)
+  germanic: ['Segimundus', 'Flavus', 'Inguiomerus', 'Catumerus', 'Chariovalda', 'Maroboduus', 'Segimer', 'Sesithacus', 'Ucromirus', 'Deudorix'],
   // the Cimbri and Teutones: Boiorix (Livy, Periochae 67; Plutarch, Marius 25), Lugius and Claodicus (Orosius 5.16)
   cimbric: ['Boiorix', 'Lugius', 'Claodicus'],
   // the Alamanni: Agenarichus, son of Mederichus, renamed Serapio because his father had been a hostage in Gaul;
@@ -71,6 +72,30 @@ export const NAME_POOLS: Record<string, readonly string[]> = {
   // Palmyra: Vaballathus, Zenobia's son (Historia Augusta, Aurelian 38), Hairan, Odaenathus' son (a Palmyrene
   // inscription; Herodes in Historia Augusta, Thirty Tyrants 16), Zabdas, Zenobia's general (Zosimus 1.51)
   palmyrene: ['Vaballathus', 'Hairan', 'Zabdas'],
+};
+
+/** The years a pool's names belong to: the men it lists lived then, and the peoples they led stood then. A war outside
+ *  them takes its names from another people of the same power whose years fit, so the Germans of 113–101 BC are the
+ *  Cimbri and Teutones and not the Cherusci, whom no writer names before Caesar (Gallic War 6.10). A pool not listed
+ *  serves every age. */
+export const POOL_YEARS: Partial<Record<string, [from: number, until: number]>> = {
+  cimbric: [-120, -100],
+  germanic: [-58, 200],
+  alamannic: [213, 500],
+  frankish: [256, 500],
+  gothic: [238, 500],
+  palmyrene: [200, 273],
+  persian: [224, 700],
+};
+
+/** Each man's own tribe, where his people was a land of many tribes: a boy drawn for the Gauls or the Germans takes
+ *  his tribe with his name (Chariovalda was a Batavian, Catumerus a Chattan; Maroboduus' Marcomanni were Suebi,
+ *  Tacitus, Germania 42). */
+export const NAME_TRIBE: Record<string, string> = {
+  Cingetorix: 'Treveran', Indutiomarus: 'Treveran', Litaviccus: 'Aeduan', Eporedorix: 'Aeduan', Viridomarus: 'Aeduan',
+  Dumnorix: 'Aeduan', Casticus: 'Sequanian', Commius: 'Atrebatan', Lucterius: 'Cadurcan',
+  Segimundus: 'Cheruscan', Flavus: 'Cheruscan', Inguiomerus: 'Cheruscan', Segimer: 'Cheruscan', Sesithacus: 'Cheruscan',
+  Catumerus: 'Chattan', Ucromirus: 'Chattan', Chariovalda: 'Batavian', Maroboduus: 'Suebian', Deudorix: 'Sugambrian',
 };
 
 /** A people Rome fought and took hostages from: the word for one of them, the power it belongs to (data/powers.ts) if

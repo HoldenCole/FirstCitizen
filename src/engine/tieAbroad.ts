@@ -59,10 +59,10 @@ export const TIES: Tie[] = [
   { id: 'corbulo', power: 'armenia', from: 63, to: 113, bgs: [...OLD, 'miles'], regard: 15, friend: true,
     how: (s, b, f, t) => `${cap(forebear(s.year, 63))} served under Corbulo in Armenia${b === 'miles' ? ' with the Third Gallica' : ''}, and was at Rhandeia in AD 63 when Tiridates laid his diadem at the foot of Nero's statue to receive it again from Rome; ${f}, a noble of the court at ${t}, has been your house's guest-friend since` },
   // Trajan's march into Armenia in AD 114 (Dio 68.19–20)
-  { id: 'armenia_old', power: 'armenia', from: 117, to: 286, bgs: [...OLD, 'miles'], regard: 15, friend: true,
+  { id: 'armenia_old', power: 'armenia', from: 117, to: 286, bgs: [...OLD, 'miles', 'provincial'], regard: 15, friend: true,
     how: (s, _b, f, t) => `Since ${forebear(s.year, 114)} rode with Trajan into Armenia in AD 114, the Arsacid kings of Armenia have counted your house among their friends, and ${f} of ${t} keeps the other half of your guest-token` },
   // the peace of Nisibis, AD 298, gives Armenia back to Tiridates III (Peter the Patrician, fr. 14)
-  { id: 'tiridates_iii', power: 'armenia', from: 298, to: 330, bgs: [...OLD, 'miles'], regard: 15, friend: true,
+  { id: 'tiridates_iii', power: 'armenia', from: 298, to: 330, bgs: [...OLD, 'miles', 'provincial'], regard: 15, friend: true,
     how: (s, _b, f, t) => `${cap(forebear(s.year, 298))} marched with Galerius when the peace of AD 298 gave Armenia back to King Tiridates, and ${f} of ${t}, who rode in the king's guard, has been your house's guest-friend since` },
   // the soldier's father and the Numidian horse that served with every Roman army in Africa and Spain
   { id: 'numidian_horse', power: 'numidia', from: -150, to: -47, bgs: ['miles'], regard: 15, friend: true,
@@ -86,6 +86,17 @@ export const TIES: Tie[] = [
     id: `delos_${power}`, power, from: -166, to: -89, bgs: ['socius'], regard: 10, friend: true,
     how: (_s, _b, f, t) => `Your uncle's freedmen keep a counting-house on Delos among the Italians who have traded there since it was made a free port, and ${f}, an agent of the court at ${t}, is your family's old friend`,
   })),
+  // the first Illyrian war: the consul Gnaeus Fulvius sailed against Queen Teuta, and the Parthini and Atintani gave
+  // themselves into the friendship of the Roman people (Polybius 2.11)
+  { id: 'illyrian_parthini', power: 'illyrians', from: -228, to: -200, bgs: ['miles'], regard: 15, friend: true,
+    how: (s, _b, f) => `${cap(forebear(s.year, -229))} served under the consul Gnaeus Fulvius when the fleet sailed against Queen Teuta in 229 BC, and lay sick through the winter among the Parthini after they gave themselves into the friendship of the Roman people; ${f}, in whose house he lay, still sends a jar of honey every spring` },
+  // Brundisium, a Latin colony from 244 BC (Livy, Periochae 19), and the friendship Ptolemy II sought in 273
+  { id: 'brundisium_alexandria', power: 'ptolemies', from: -218, to: -167, bgs: ['socius'], regard: 10, friend: true,
+    how: (_s, _b, f, t) => `Your family's ships have sailed from Brundisium to Alexandria since King Ptolemy first sought the friendship of the Roman people, with Apulian wool and wine out and linen and papyrus home, and ${f}, an agent of the king's household at ${t}, is your family's old friend` },
+  // the Batavians, who were once a people of the Chatti and crossed the Rhine to the island, and gave Rome men and
+  // arms in place of tribute (Tacitus, Histories 4.12; Germania 29)
+  { id: 'batavian_kin', power: 'germans', from: 14, to: 69, bgs: ['provincial'], regard: 12, friend: true,
+    how: (_s, _b, f) => `Your father served his twenty-five years in a Batavian cohort on the Rhine and married a Batavian wife, whose people crossed the river from the Chatti long ago and still have kin on the far bank; her cousin ${f} is a man of weight among the free Germans there, and sends word by the traders who cross the river` },
   // the frontier families with kin across the Danube
   { id: 'across_danube', power: 'dacians', from: 89, to: 105, bgs: ['provincial'], regard: 15, friend: true,
     how: (_s, _b, f, t) => `Your mother's people live across the Danube among the Dacians, and her brother's son ${f} sits in the king's council at ${t}` },

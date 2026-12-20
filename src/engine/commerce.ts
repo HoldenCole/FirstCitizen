@@ -10,6 +10,7 @@ import * as fx from './effects';
 import { isWard } from './childState';
 import { POWER_DEFS, powerExists } from '../data/powers';
 import { atWarWithRome, attitudeWord, foreignView } from './foreignState';
+import { PIRATE_ODDS, PIRATE_WATERS, roadOfVenture } from '../data/tradeRoads';
 
 const absMonth = (s: GameState): number => s.year * 12 + s.month;
 
@@ -379,7 +380,18 @@ export function ventureOdds(s: GameState, kind: string): number {
   if (s.era === 'civil_war') p -= 0.12;
   if (kind === 'asia_taxes') p -= s.world.wars.some((w) => /asia|pontus|mithrid/i.test(`${w.name} ${w.province}`)) ? 0.4 : 0;
   if (v.route) p += routeOdds(s, v.route);
+  if (piratesOn(s, kind)) p -= PIRATE_ODDS;
   return clamp(p, 0.1, 0.95);
+}
+
+/** The pirates or sea-raiders out on a sea road while their war burns (data/tradeRoads.ts PIRATE_WATERS): their war's name. */
+export function piratesOnRoad(s: GameState, roadId: string): string | undefined {
+  return s.world.wars.find((w) => PIRATE_WATERS[w.name]?.includes(roadId))?.name;
+}
+/** …on the road a sea venture sails (−8% to its odds while they are out). */
+export function piratesOn(s: GameState, kind: string): string | undefined {
+  const r = roadOfVenture(kind);
+  return r?.sea ? piratesOnRoad(s, r.id) : undefined;
 }
 
 /** A venture through a foreign people's lands, while they stand: their temper towards Rome (up to ±8 points), a war
@@ -395,16 +407,22 @@ export function routeOdds(s: GameState, id: string): number {
   return Math.round(d * 100) / 100;
 }
 
-/** The route's part in a venture's odds, in words, for the venture list ("the Germans are at war with Rome: −25%"); '' when it does not matter. */
+/** The road's part in a venture's odds, in words, for the venture list ("the Germans are at war with Rome: −20%";
+ *  "the Cilician pirates are out: −8%"); '' when it does not matter. */
 export function routeNote(s: GameState, kind: string): string {
   const v = VENTURES[kind];
-  if (!v?.route) return '';
-  const d = routeOdds(s, v.route);
-  if (d === 0) return '';
-  const def = POWER_DEFS[v.route];
-  const f = foreignView(s, v.route)!;
-  const why = atWarWithRome(s, v.route) ? 'at war with Rome' : f.friend ? `home to your guest-friend ${f.friend}` : attitudeWord(f.attitude);
-  return `${def.people} are ${why}: ${d > 0 ? '+' : '−'}${Math.round(Math.abs(d) * 100)}%`;
+  if (!v) return '';
+  const out: string[] = [];
+  const d = v.route ? routeOdds(s, v.route) : 0;
+  if (v.route && d !== 0) {
+    const def = POWER_DEFS[v.route];
+    const f = foreignView(s, v.route)!;
+    const why = atWarWithRome(s, v.route) ? 'at war with Rome' : f.friend ? `home to your guest-friend ${f.friend}` : attitudeWord(f.attitude);
+    out.push(`${def.people} are ${why}: ${d > 0 ? '+' : '−'}${Math.round(Math.abs(d) * 100)}%`);
+  }
+  const pir = piratesOn(s, kind);
+  if (pir) out.push(`the ${pir} are out: −${Math.round(PIRATE_ODDS * 100)}%`);
+  return out.join('; ');
 }
 
 /** What the stake comes home as, at today's prices. */

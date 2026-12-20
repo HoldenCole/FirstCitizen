@@ -3,7 +3,9 @@
 // Rome is no party to them, but a friend of the Roman people who is losing begs the Senate's help: a senator in
 // Rome hears the envoys (scene fw_plea) and can move that Rome order the invader out; otherwise the Senate, or
 // Caesar from AD 14, answers without him. Might won and lost here is pulled back towards history's curve by the
-// year's drift (engine/foreign.ts), so a war changes a power for some years, not for ever.
+// year's drift (engine/foreign.ts), so a war changes a power for some years, not for ever. After a peace the two powers
+// rest: neither that quarrel nor any other between them flares again for REST_YEARS years, unless a dated steer of
+// history (data/rivalries.ts) falls in the year. Every line of these wars is world news (log kind 'world'), not Rome's.
 import type { ForeignWar, GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { POWER_DEFS, footingIn, powerExists, rulerIn } from '../data/powers';
@@ -17,6 +19,8 @@ import * as fx from './effects';
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const sg = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+/** a possessive: "Persia's", "the Nabataeans'" (a name ending in s takes the apostrophe alone) */
+export const poss = (n: string): string => (n.endsWith('s') ? `${n}'` : `${n}'s`);
 
 /** wars between powers at one time, at most */
 export const MAX_WARS = 3;
@@ -27,6 +31,8 @@ export const LOSS = 7;
 export const COST = 2;
 /** a peace with a winner: the winner's might rises by this, the loser's falls by it */
 export const SPOILS = 4;
+/** after a peace (or a withdrawal Rome orders) the same two powers rest this many years before any quarrel between them flares again */
+export const REST_YEARS = 5;
 /** the envoys come in some month of the year after the plea is made (certain by November) */
 export const PLEA_CHANCE = 0.3;
 /** without you, the Senate (or Caesar) sends envoys this often */
@@ -108,12 +114,12 @@ function boundToRome(s: GameState, id: string): boolean {
 function regard(s: GameState, id: string, d: number): string {
   const f = foreignOf(s, id);
   f.you = clamp((f.you ?? 0) + d, -100, 100);
-  return `${name(id)}'s court's regard for you ${sg(d)}`;
+  return `${poss(name(id))} court's regard for you ${sg(d)}`;
 }
 function attitude(s: GameState, id: string, d: number): string {
   const f = foreignOf(s, id);
   f.attitude = clamp(f.attitude + d, -100, 100);
-  return `${name(id)}'s attitude to Rome ${sg(d)}`;
+  return `${poss(name(id))} attitude to Rome ${sg(d)}`;
 }
 function hurt(s: GameState, id: string, d: number): void {
   const f = foreignOf(s, id);
@@ -122,6 +128,24 @@ function hurt(s: GameState, id: string, d: number): void {
 
 function endWar(s: GameState, w: ForeignWar): void {
   s.foreignWars = (s.foreignWars ?? []).filter((x) => x !== w);
+}
+
+/** the flag that keeps the year a quarrel's war ended in a peace */
+export const restKey = (id: string): string => `fwRest_${id}`;
+/** A war ends in a peace (or a withdrawal Rome orders): its two powers rest from each other (see `resting`). */
+function endInPeace(s: GameState, w: ForeignWar): void {
+  endWar(s, w);
+  s.flags[restKey(w.id)] = s.year;
+}
+const peaceWithin = (s: GameState, id: string): boolean => {
+  const y = s.flags[restKey(id)];
+  return y !== undefined && y <= s.year && yearsBetween(y, s.year) < REST_YEARS;
+};
+/** A quarrel's two powers (in either order) made peace over it, or over another quarrel between them, less than
+ *  REST_YEARS ago: it does not flare, unless history steers a year of its battles to this one (data/rivalries.ts). */
+export function resting(s: GameState, r: RivalryDef): boolean {
+  if (r.steer?.some((x) => x.from <= s.year && s.year <= x.to)) return false;
+  return RIVALRIES.some((q) => ((q.a === r.a && q.b === r.b) || (q.a === r.b && q.b === r.a)) && peaceWithin(s, q.id));
 }
 
 /** The side history gives a year's battles in this quarrel (data/rivalries.ts): a dated `steer`, or in the quarrel's
@@ -134,19 +158,19 @@ export function historysSide(r: RivalryDef | undefined, year: number): string | 
 
 /** A peace: to history's victor when the quarrel has one and its span is over, else to the side that leads. */
 function makePeace(s: GameState, w: ForeignWar, victor?: string): void {
-  endWar(s, w);
+  endInPeace(s, w);
   const r = RIV[w.id];
   const win = victor === w.by || victor === w.on ? victor : w.score > 0 ? w.by : w.score < 0 ? w.on : undefined;
   if (!win) {
-    log(s, `${cap(people(w.by))} and ${people(w.on)} make peace where they began, both the poorer for the war.`, 'war');
+    log(s, `${cap(people(w.by))} and ${people(w.on)} make peace where they began, both the poorer for the war.`, 'world');
     return;
   }
   const lose = other(w, win);
   hurt(s, win, -SPOILS);
   hurt(s, lose, SPOILS);
   log(s, win === w.by
-    ? `${cap(people(lose))} buy peace from ${who(s, win)}: the war over ${r.over} ends in ${name(win)}'s favour.`
-    : `${cap(people(win))} drive the invaders out, and ${people(lose)} sue for peace: the war over ${r.over} ends in ${name(win)}'s favour.`, 'war');
+    ? `${cap(people(lose))} buy peace from ${who(s, win)}: the war over ${r.over} ends in ${poss(name(win))} favour.`
+    : `${cap(people(win))} drive the invaders out, and ${people(lose)} sue for peace: the war over ${r.over} ends in ${poss(name(win))} favour.`, 'world');
 }
 
 /** a year's fighting in one war, and perhaps its peace: a year history gives to one side goes to it (the same lines
@@ -168,7 +192,7 @@ function fightYear(s: GameState, w: ForeignWar): void {
     `From the war between ${name(w.by)} and ${name(w.on)}: a hard year, and it ends with ${people(win)} ahead.`,
     `Another year of war between ${people(w.by)} and ${people(w.on)}, and this one goes to ${people(win)}.`,
   ][Math.abs(s.year) % 3];
-  log(s, line, 'war');
+  log(s, line, 'world');
   // a friend of the Roman people who is losing to a power Rome is not bound to begs the Senate's help, once a war
   const loser = loserOf(w);
   if (!w.plea && loser && friendOfRome(s, loser) && !boundToRome(s, other(w, loser))) w.plea = 'due';
@@ -183,6 +207,8 @@ function flare(s: GameState): void {
     if (s.year < r.from || s.year >= r.to || !stands(s, r.a) || !stands(s, r.b)) continue;
     // a power already at war with a neighbour does not open a second war
     if (wars.some((w) => [w.by, w.on].some((x) => x === r.a || x === r.b))) continue;
+    // two powers that have just made peace rest from each other, unless history dates a year of this quarrel's battles now
+    if (resting(s, r)) continue;
     if (!chance(s, r.chance * ruleScale(s, 'frontiers'))) continue;
     // the side history names marches first; otherwise the stronger usually does
     const ma = might(s, r.a), mb = might(s, r.b);
@@ -194,7 +220,7 @@ function flare(s: GameState): void {
       `${cap(people(by))} have crossed into ${name(on)}: the old quarrel over ${r.over} is open again.`,
       `Traders bring word that ${who(s, by)} is at war with ${who(s, on)}, over ${r.over}.`,
     ][(Math.abs(s.year) + wars.length) % 3];
-    log(s, rulerNow(s, by) || !line.includes(' is at war') ? line : `Traders bring word that ${people(by)} are at war with ${who(s, on)}, over ${r.over}.`, 'war');
+    log(s, rulerNow(s, by) || !line.includes(' is at war') ? line : `Traders bring word that ${people(by)} are at war with ${who(s, on)}, over ${r.over}.`, 'world');
   }
 }
 
@@ -219,7 +245,7 @@ function npcAnswer(s: GameState, w: ForeignWar, ally: string, foe: string): void
     return;
   }
   if (chance(s, orderOdds(s, foe))) {
-    endWar(s, w);
+    endInPeace(s, w);
     foreignOf(s, ally).attitude = clamp(foreignOf(s, ally).attitude + ORDER.allyAtt, -100, 100);
     log(s, `${asks} ${senate ? `Three envoys go to order ${who(s, foe)} out of ${name(ally)}` : `Caesar writes to ${who(s, foe)}`}, and ${he(s, foe)} ${verb(s, foe, 'obeys', 'obey')}: the war is over.`, 'politics');
   } else {
@@ -279,12 +305,12 @@ const plea: EventDef = {
     {
       label: 'Move that envoys go and order the invader out.',
       labelFn: (s, c) => `Move that envoys go and order ${who(s, F(c))} out of ${name(A(c))}.`,
-      hint: (s, c) => `${pct(orderOdds(s, F(c)))} that ${he(s, F(c))} ${verb(s, F(c), 'obeys', 'obey')} (Rome's arms against ${verb(s, F(c), 'his', 'theirs')}, and how ${he(s, F(c))} ${verb(s, F(c), 'stands', 'stand')} to Rome): the war ends; ${name(A(c))}'s attitude to Rome ${sg(ORDER.allyAtt)} and its court's regard for you ${sg(ORDER.allyRegard)}; ${name(F(c))}'s attitude ${sg(ORDER.foeAtt)} and its regard for you ${sg(ORDER.foeRegard)}; Dignitas ${sg(ORDER.dignitas)}. Otherwise ${he(s, F(c))} ${verb(s, F(c), 'sends', 'send')} the envoys home with an insult: ${name(F(c))}'s attitude ${sg(ORDER.failFoeAtt)} and its regard for you ${sg(ORDER.foeRegard)}; ${name(A(c))}'s regard for you ${sg(ORDER.failAllyRegard)}; Dignitas ${sg(ORDER.failDignitas)}.`,
+      hint: (s, c) => `${pct(orderOdds(s, F(c)))} that ${he(s, F(c))} ${verb(s, F(c), 'obeys', 'obey')} (Rome's arms against ${verb(s, F(c), 'his', 'theirs')}, and how ${he(s, F(c))} ${verb(s, F(c), 'stands', 'stand')} to Rome): the war ends; ${poss(name(A(c)))} attitude to Rome ${sg(ORDER.allyAtt)} and its court's regard for you ${sg(ORDER.allyRegard)}; ${poss(name(F(c)))} attitude ${sg(ORDER.foeAtt)} and its regard for you ${sg(ORDER.foeRegard)}; Dignitas ${sg(ORDER.dignitas)}. Otherwise ${he(s, F(c))} ${verb(s, F(c), 'sends', 'send')} the envoys home with an insult: ${poss(name(F(c)))} attitude ${sg(ORDER.failFoeAtt)} and its regard for you ${sg(ORDER.foeRegard)}; ${poss(name(A(c)))} regard for you ${sg(ORDER.failAllyRegard)}; Dignitas ${sg(ORDER.failDignitas)}.`,
       effect: (s, c) => {
         const w = W(s, c);
         if (!w) return 'The war is already over.';
         if (fx.roll(s, orderOdds(s, F(c)))) {
-          endWar(s, w);
+          endInPeace(s, w);
           return fx.join(`The House votes your motion. Three envoys go out with the Senate's decree, and ${who(s, F(c))} ${verb(s, F(c), 'reads it and goes', 'read it and go')} home: the war is over, and ${name(A(c))} owes it to you.`,
             attitude(s, A(c), ORDER.allyAtt), regard(s, A(c), ORDER.allyRegard), attitude(s, F(c), ORDER.foeAtt), regard(s, F(c), ORDER.foeRegard), fx.dignitas(s, ORDER.dignitas));
         }
@@ -294,7 +320,7 @@ const plea: EventDef = {
     },
     {
       label: 'Speak against meddling in the quarrels of kings.',
-      hint: (_s, c) => `The Senate does nothing and the war goes on: ${name(A(c))}'s attitude to Rome ${sg(REFUSE.allyAtt)} and its court's regard for you ${sg(REFUSE.allyRegard)}; ${name(F(c))}'s regard for you ${sg(REFUSE.foeRegard)}.`,
+      hint: (_s, c) => `The Senate does nothing and the war goes on: ${poss(name(A(c)))} attitude to Rome ${sg(REFUSE.allyAtt)} and its court's regard for you ${sg(REFUSE.allyRegard)}; ${poss(name(F(c)))} regard for you ${sg(REFUSE.foeRegard)}.`,
       effect: (s, c) => fx.join(`Rome has wars enough of its own, you tell the House, without taking up every king's quarrel. The envoys leave the Curia in silence.`,
         attitude(s, A(c), REFUSE.allyAtt), regard(s, A(c), REFUSE.allyRegard), regard(s, F(c), REFUSE.foeRegard)),
     },

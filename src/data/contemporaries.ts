@@ -24,6 +24,9 @@ export interface Figure {
   fate?: Career;
   dies?: number;
   death?: string;
+  /** a dated line of world news (its id in data/foreignNews.ts) after which his `death` is told, the month after it at
+   *  the latest, even if he never reigned: once Valerian's capture has been told, he dies a captive, whoever reigns */
+  toldAfter?: string;
   /** dies in a battle of a great war ('hannibal_cannae'): spared if that battle is won, and not killed before it is fought */
   diesIn?: string;
   /** he led that battle himself: if you fought it in his place, he was not there, and lives on as if it were won */
@@ -183,7 +186,7 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
     { key: 'gallus', reign: 251, praenomen: 'Gaius', nomen: 'Vibius', cognomen: 'Trebonianus Gallus', born: 206, faction: 'moderates', stats: [9, 11, 11, 8, 7], traits: ['ambitious', 'deceitful'],
       bio: 'Governor of Moesia on the Danube front. Some will say he betrayed his emperor at Abritus.', held: [['consul', 245]], dies: 253, death: 'murdered by his own soldiers at Interamna', house: { patrician: false, prestige: 20, wealth: 300_000 } },
     { key: 'valerian', reign: 253, praenomen: 'Publius', nomen: 'Licinius', cognomen: 'Valerianus', born: 199, faction: 'optimates', stats: [11, 10, 8, 11, 10], traits: ['pious', 'stoic'],
-      bio: 'An old consular of the best family, whom Decius wants to make censor. He will be emperor, and will die a prisoner of the Persians, used as a footstool.', held: [['consul', 238]], dies: 260, death: 'a prisoner of the Persian king Shapur, after being taken under a flag of truce at Edessa' },
+      bio: 'An old consular of the best family, whom Decius wants to make censor. He will be emperor, and will die a prisoner of the Persians, used as a footstool.', held: [['consul', 238]], dies: 260, death: 'a captive of the Persians, in King Shapur\'s hands since he was seized at a parley near Edessa; they say the king used his back as a step to mount his horse', toldAfter: 'valerian_taken' },
     { key: 'gallienus', reign: 260, praenomen: 'Publius', nomen: 'Licinius', cognomen: 'Egnatius Gallienus', born: 218, faction: 'moderates', stats: [12, 13, 10, 10, 14], traits: ['scholarly', 'brave'],
       bio: 'Valerian\'s son, a friend of philosophers, who will end the persecution and fight on every frontier at once.', dies: 268 },
     { key: 'cyprian', cleric: true, praenomen: 'Thascius', nomen: 'Caecilius', cognomen: 'Cyprianus', born: 210, faction: 'moderates', stats: [16, 2, 10, 13, 16], traits: ['honest', 'charismatic'],

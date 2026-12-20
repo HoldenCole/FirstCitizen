@@ -256,6 +256,7 @@ import { followers } from './followingState';
 import { fortuneYearly, loanInterest, loansMonthly, styleName } from './fortune';
 import { schoolingCost } from './education';
 import { abroadMonthly } from './abroad';
+import { tieLetterMonthly } from './tieLetter';
 import { foreignWarsMonthly } from './foreignWars';
 import { foreignMonthly } from './foreign';
 
@@ -492,6 +493,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
 
   // —— World drift ——
   worldMonthly(s);
+  tieLetterMonthly(s); // the house's friend abroad writes in the first months of a life (a dated scene)
   abroadMonthly(s); // your own ties abroad first: a guest-friend's letter comes before the Senate hears the news
   foreignMonthly(s); // the powers beyond the frontier: successions, drift, raids, envoys, the world's news
   foreignWarsMonthly(s); // and their wars with each other, after January's drift

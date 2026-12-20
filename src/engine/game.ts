@@ -232,7 +232,9 @@ import './religionPolitics'; // after religion.ts: it wraps watch_skies and adds
 import './decisionsMore';
 import './foreign'; // the powers beyond the frontier: successions, raids, envoys, world news
 import './abroad'; // a Roman abroad: letters to kings, guest-friends, embassies (pushes the abroad_ actions)
+import './tieLetter'; // the inherited friend's first letter in the first months of a life (tie_letter)
 import './foreignWars'; // wars between the powers beyond the frontier, and an ally's plea
+import './bellum'; // the consul's motion for war on a people beyond the frontier, and a friendship renewed
 import type { GameState } from './types';
 import { LAWS } from '../data/laws';
 import { createNewGame, SAVE_VERSION, type NewGameOptions } from './newgame';

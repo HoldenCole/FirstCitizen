@@ -802,20 +802,56 @@ kbd.key { display: inline-block; min-width: 1.3em; padding: 0 .35em; margin-righ
 /* the known world dressed as an old map: ranges, capitals, the cartouche (R389) */
 .worldmap .map-range { font-family: var(--body); font-style: italic; font-size: 14px; letter-spacing: 2.5px; fill: #5b4636; opacity: .85; }
 .worldmap .map-cap { cursor: pointer; }
-.worldmap .map-cap-name { font-family: var(--body); font-size: 15px; font-weight: 600; fill: #2b1d14; }
+.worldmap .map-cap-name { font-family: var(--body); font-size: 18px; font-weight: 600; fill: #2b1d14; }
 .worldmap .map-compass-n { font-family: var(--head); font-size: 12px; font-weight: 700; fill: #2b1d14; }
 .worldmap .map-cap:hover circle:first-of-type, .worldmap .map-cap.sel circle:first-of-type { stroke: #8c1c13; stroke-width: 2.4; }
 .worldmap .map-cap:hover .map-cap-name, .worldmap .map-cap.sel .map-cap-name { fill: #8c1c13; text-decoration: underline; }
+.worldmap .map-friend { cursor: pointer; }
+.worldmap .map-friend-name { font-family: var(--body); font-style: italic; font-size: 15px; font-weight: 600; fill: #6e4f12; pointer-events: none; }
+.worldmap .map-friend:hover path { fill: #e0b83a; }
+.worldmap > svg:not(.known) .map-friend-name { font-size: 11px; }
 .worldmap .map-cartouche-title { font-family: var(--head); font-size: 21px; font-weight: 700; letter-spacing: 3px; fill: #5b1f14; }
 .worldmap .map-cartouche-year { font-family: var(--head); font-size: 15px; letter-spacing: 2px; fill: #2b1d14; }
 .worldmap > svg.known .region.hot { filter: brightness(1.1) saturate(1.2); }
 .worldmap .map-pointer:hover .map-pointer-text { text-decoration: underline; }
 /* R400: the wars on the map, from one side's name to the other's */
-.worldmap .map-warline { stroke: #6b2a1c; stroke-width: 1.6; stroke-dasharray: 7 4; opacity: .7; }
-.worldmap .map-warline.rome { stroke: #8c1c13; stroke-width: 2; opacity: .8; }
-.worldmap .map-warmark circle { stroke: #6b2a1c; stroke-width: 1.2; }
-.worldmap .map-warmark path { stroke: #6b2a1c; }
+.worldmap .map-warline { stroke: #a3271b; stroke-width: 1.9; stroke-dasharray: 8 4; opacity: .85; }
+.worldmap .map-warline.rome { stroke: #8c1c13; stroke-width: 2.3; stroke-dasharray: none; opacity: .85; }
+.worldmap .map-warline.new { stroke-width: 3; opacity: 1; }
+.worldmap .map-warmark circle { stroke: #a3271b; stroke-width: 1.4; }
+.worldmap .map-warmark path { stroke: #a3271b; }
 .worldmap .map-warmark.rome circle, .worldmap .map-warmark.rome path { stroke: #8c1c13; }
 .worldmap .map-warmark { cursor: pointer; }
 .worldmap .map-warmark:hover circle { fill: #fff6e0; stroke-width: 2; }
-.worldmap svg.known .map-warline { stroke-width: 2.2; }
+.worldmap svg.known .map-warline { stroke-width: 2.6; }
+.worldmap svg.known .map-warline.new { stroke-width: 3.8; }
+/* the trade roads (map Trade view) */
+.worldmap .map-road-name { font-family: var(--body); font-style: italic; font-size: 10.5px; letter-spacing: .6px; fill: #2f4f2a; }
+.worldmap .map-road-name.uneasy { fill: #6e4f12; }
+.worldmap .map-road-name.war { fill: #7a1a12; }
+.worldmap .map-road-name.winter { fill: #5d5447; }
+.worldmap > svg.known .map-road-name { font-size: 14px; }
+.worldmap .map-road { cursor: pointer; }
+/* the year's news beyond the frontier, under the World map: each opens its people's card */
+.world-year { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.world-year-item { display: flex; gap: 6px; align-items: baseline; max-width: 100%; text-align: left; background: #f7efdc; border: 1px solid var(--line, #c9b48f); border-radius: 4px; padding: 3px 8px; cursor: pointer; font: inherit; color: inherit; }
+.world-year-item:hover { background: #f4e3b8; border-color: var(--gold); }
+.world-year-item .world-chip { flex: none; align-self: center; }
+.world-year-item .t { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* R408: the East zoomed in from the known world: its names at half the known world's size in map units, so on the
+ * screen they read a little larger than there, with room between them */
+.worldmap > svg.east .map-power { font-size: 9px; }
+.worldmap > svg.east .map-power.sel { font-size: 10px; }
+.worldmap > svg.east .map-label { font-size: 8px; letter-spacing: .5px; }
+.worldmap > svg.east .map-sub { font-size: 7px; }
+.worldmap > svg.east .map-works { font-size: 6px; }
+.worldmap > svg.east .map-rome { font-size: 8px; }
+.worldmap > svg.east .map-cap-name { font-size: 9px; }
+.worldmap > svg.east .map-friend-name { font-size: 8px; }
+.worldmap > svg.east .map-range { font-size: 7px; letter-spacing: 1.2px; }
+.worldmap > svg.east .map-road-name { font-size: 7px; letter-spacing: .3px; }
+.worldmap > svg.east .map-warline { stroke-width: 1.3; stroke-dasharray: 4 2; }
+.worldmap > svg.east .map-warline.rome { stroke-dasharray: none; }
+.worldmap > svg.east .map-warline.new { stroke-width: 1.9; }
+.worldmap > svg.east .map-cap:hover circle:first-of-type, .worldmap > svg.east .map-cap.sel circle:first-of-type { stroke-width: 1.2; }
+.worldmap > svg.east .map-region-name { font-family: var(--head); font-size: 7px; letter-spacing: .8px; fill: #6b4a3a; opacity: .85; }

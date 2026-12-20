@@ -6,9 +6,9 @@
 // and the courts remember the Roman who led legions against them, or governed in peace beside them.
 // Wars between two foreign powers, and an ally begging Rome's help against a neighbour, are engine/foreignWars.ts.
 import type { Faction, ForeignPower, GameState, LogEntry, Person, War } from './types';
-import { EVENTS, rollOpening, type EventDef, type Opening } from './events';
+import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from './events';
 import { POWER_DEFS, bordersIn, footingIn, powerExists, rulerIn, strengthIn, type PowerDef } from '../data/powers';
-import { FOREIGN_NEWS, type ForeignNews } from '../data/foreignNews';
+import { FOREIGN_NEWS, reignsNow, type ForeignNews } from '../data/foreignNews';
 import { STANCE_TARGET, attitudeWord, foreignOf, foreignView, powersNow, regardWord, rulerNow } from './foreignState';
 import { ruleScale } from './rules';
 import { PROVINCES, enemiesFor, provinceNameIn, type ProvinceDef } from '../data/world';
@@ -177,7 +177,7 @@ function successions(s: GameState): void {
 // ————— raids that become wars —————
 
 /** The Roman provinces the power could raid now: its own neighbours, at peace, where its warriors are a danger this year. */
-function raidTargets(s: GameState, def: PowerDef): ProvinceDef[] {
+export function raidTargets(s: GameState, def: PowerDef): ProvinceDef[] {
   const name = def.warName;
   if (!name) return [];
   return romanNeighbours(s, def).filter((p) => !s.world.wars.some((w) => w.province === p.id) && enemiesFor(p, s.year).includes(name));
@@ -289,7 +289,7 @@ function watchWars(s: GameState): void {
         // beaten by your own legions, they send to your tent for terms (a scene, when your month has room for one)
         const terms = mine && won && s.pending.length <= 1;
         makePeace(s, def, prov, won, mine, terms);
-        if (terms) s.pending.push({ eventId: 'foreign_terms', ctx: { power: def.id, prov, sev: Number(sev) || 1 } });
+        if (terms) queueTerms(s, def, prov, Number(sev) || 1);
       }
       else if (!mine) log(s, won ? `The war against ${def.warName} in ${provinceNameIn(prov, s.year)} ends in Roman victory.` : `DISASTER: Roman arms are defeated by ${def.warName} in ${provinceNameIn(prov, s.year)}.`, won ? 'war' : 'bad');
       continue;
@@ -329,6 +329,7 @@ function worldNews(s: GameState): void {
     const def = POWER_DEFS[n.power];
     if (!def || !stands(s, def)) continue;
     if (n.needs && !Object.values(s.people).some((p) => p.alive && p.hist === n.needs)) continue;
+    if (!reignsNow(s, n)) continue; // news of a reigning man's fate (Valerian at Edessa) only while he reigns
     if (n.notPrinceps && s.princepsId === s.playerId) continue;
     s.flags[newsKey(n)] = s.year;
     const f = foreignOf(s, def.id);
@@ -394,14 +395,53 @@ function queueEnvoys(s: GameState, def: PowerDef, how: Hearing): void {
   s.pending.push({ eventId: 'foreign_envoys', ctx: { ...c, open: rollOpening(s, `fenv_${kind}`, OPENINGS[kind], c) } });
 }
 
-/** Envoys heard while you were elsewhere: one line, said a few ways. */
-function heardWithout(s: GameState, def: PowerDef, ref: boolean): void {
+/** Envoys heard while you were elsewhere. Before AD 14 the Senate's audience is one line, said a few ways. Under the
+ *  emperors embassies came to Caesar the year round, even from peoples Rome knew only by hearsay (Suetonius, Augustus
+ *  21.3), and he heard them among the day's business: the year's embassies heard without you are kept (sflags.fenvHeard,
+ *  and fenvRef for those he sent on to the Senate) and told together in one line in December (envoyYear), not one line
+ *  each. Nothing else changes with them. */
+export function heardWithout(s: GameState, def: PowerDef, ref: boolean): void {
   const who = sender(s, def);
-  const lines = s.year < 14
-    ? [`Envoys of ${who} are heard by the Senate.`, `The Senate gives audience to envoys of ${who}, and sends them home with its answer.`, `Envoys of ${who} wait their turn at the public guest-house, and are heard by the Senate at last.`]
-    : ref ? [`Caesar sends envoys of ${who} on to the Senate, and the House hears them as in the old days.`]
-    : [`Envoys of ${who} are received by Caesar.`, `Caesar gives audience to envoys of ${who}, and they go home with his answer.`, `Envoys of ${who} wait on Caesar's pleasure for a month, and are heard at last.`];
-  log(s, pick(s, lines), 'world');
+  if (s.year < 14) {
+    log(s, pick(s, [`Envoys of ${who} are heard by the Senate.`, `The Senate gives audience to envoys of ${who}, and sends them home with its answer.`, `Envoys of ${who} wait their turn at the public guest-house, and are heard by the Senate at last.`]), 'world');
+    return;
+  }
+  const key = ref ? 'fenvRef' : 'fenvHeard';
+  const list = (s.sflags[key] ?? '').split('|').filter(Boolean);
+  if (!list.includes(who)) list.push(who);
+  s.sflags[key] = list.join('|');
+  s.flags.fenvHeardYear ??= s.year;
+}
+
+/** 'the Iberians, the Bosporans and Vologases of Parthia' */
+const listed = (xs: string[]): string => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+/** The ways the year's embassies are told; `late`: told after the year has turned (no "this year"). */
+const YEAR_LINES: ((who: string, many: boolean, late: boolean) => string)[] = [
+  (who, _m, late) => `${late ? 'Caesar' : 'This year Caesar'} heard envoys of ${who}.`,
+  (who, many, late) => `${many ? 'Embassies' : 'An embassy'} came to Caesar${late ? '' : ' this year'} from ${who}, and went home with ${many ? 'his answers' : 'his answer'}.`,
+  (who, many, late) => `In the palace${late ? '' : ' this year'} Caesar gave audience to envoys of ${who}${many ? ', one embassy after another, between the petitions and the letters' : ', between the petitions and the letters'}.`,
+  (who, many) => `The envoys of ${who} came and went at the palace, and Caesar answered ${many ? 'each of them' : 'them'} as the business of the day.`,
+];
+
+/** December (or the first month of a year that finds last year's untold): the year's embassies heard without you, in
+ *  one line. Returns the line, or ''. */
+export function envoyYear(s: GameState): string {
+  const heard = (s.sflags.fenvHeard ?? '').split('|').filter(Boolean);
+  const sent = (s.sflags.fenvRef ?? '').split('|').filter(Boolean);
+  const at = s.flags.fenvHeardYear;
+  if (!heard.length && !sent.length) { delete s.flags.fenvHeardYear; return ''; }
+  const late = at !== undefined && at !== s.year;
+  if (!late && s.month !== 11) return '';
+  delete s.sflags.fenvHeard; delete s.sflags.fenvRef; delete s.flags.fenvHeardYear;
+  const last = s.flags.fenvLine;
+  const pool = YEAR_LINES.map((_f, i) => i).filter((i) => i !== last);
+  const i = pick(s, pool);
+  s.flags.fenvLine = i;
+  const one = heard.length ? YEAR_LINES[i](listed(heard), heard.length > 1, late) : '';
+  const two = sent.length ? `${heard.length ? 'Envoys' : late ? 'Caesar sent envoys' : 'This year Caesar sent envoys'} of ${listed(sent)}${heard.length ? ' he sent on to the Senate, which heard them' : ' on to the Senate, and the House heard them'} as in the old days.` : '';
+  const line = [one, two].filter(Boolean).join(' ');
+  log(s, line, 'world');
+  return line;
 }
 
 /** Envoys come to Rome every two years or so (at most one embassy in six months). A senator who would hear them, in the
@@ -611,32 +651,126 @@ Object.assign(EVENTS, EV);
 // them peace. The general shaped the peace, though the Senate (or Caesar) had to confirm it: Scipio dictated Carthage's
 // terms after Zama (Livy 30.37), Caesar took hostages from the Helvetii and sent them home (Gallic War 1.27–28), Pompey
 // gave Tigranes back his crown (Plutarch, Pompey 33), and Corbulo sent Tiridates on to Nero (Tacitus, Annals 15.29).
+// The terms fit the foe. A people of chiefs and cantons has no crown to give back: Rome took hostages from it, built a
+// fort on its river and a market under the fort's walls (Gallic War 1.27–28; Tacitus, Agricola 21). A king who keeps
+// his crown keeps it as a gift of the Roman people (Plutarch, Pompey 33). A city keeps its walls, its laws and its own
+// magistrates, or loses its fleet and pays by the year (Livy 30.37: Carthage, ten ships left and fifty years of silver).
 export const TERMS = { easyAtt: 15, easyYou: 20, easyOpt: 2, hardAtt: 15, hardYou: 15, hardMight: 5, hardDig: 4, hardPop: 3, hardGold: 250_000, sendOpt: 3, sendCaesar: 4, sendYou: 5 };
 const hardGold = (c: Ctx): number => TERMS.hardGold * Math.max(1, Math.min(3, Number(c.sev) || 1));
 const fmt = (n: number): string => n.toLocaleString('en-US');
+
+/** Who makes the peace: a people of chiefs and cantons, a king who wears his crown this year, a kingdom whose throne
+ *  stands empty, or a city or league that lives by its walls and its laws. Fixed when the scene is queued (ctx.foe). */
+export type Foe = 'tribes' | 'king' | 'throne' | 'city';
+export function foeOf(s: GameState, def: PowerDef): Foe {
+  if (def.kind === 'tribes') return 'tribes';
+  if (def.kind === 'city' || def.kind === 'league') return 'city';
+  return rulerNow(s, def.id) ? 'king' : 'throne';
+}
+const FOES: Foe[] = ['tribes', 'king', 'throne', 'city'];
+const foeCtx = (s: GameState, c: Ctx): Foe => { const f = FOES.find((x) => x === c.foe); if (f) return f; const d = defOf(c); return d ? foeOf(s, d) : 'tribes'; };
+/** The man who leads them, as he stood when they came (ctx.ruler), or who stands now. */
+const rulerOfTerms = (s: GameState, c: Ctx): string | undefined => (c.ruler ? String(c.ruler) : (defOf(c) ? rulerNow(s, String(c.power)) : undefined));
+const peopleOf = (c: Ctx): string => defOf(c)?.people ?? 'the beaten';
+const whereOf = (s: GameState, c: Ctx): string => provinceNameIn(String(c.prov), s.year);
+/** ', with word from Jugurtha, their king': the ruler who sent them, if one stands. */
+const fromWord = (s: GameState, c: Ctx): string => { const d = defOf(c), r = rulerOfTerms(s, c); return d && r ? `, with word from ${r}, their ${titleOf(s, d)}` : ''; };
+
+/** Beaten in the field, the beaten send to your tent (a scene, rolled once among the openings that fit). */
+export function queueTerms(s: GameState, def: PowerDef, prov: string, sev: number): void {
+  const c: Ctx = { power: def.id, prov, sev, foe: foeOf(s, def) };
+  const r = rulerNow(s, def.id);
+  if (r) c.ruler = r;
+  c.o = rollOpening(s, 'fterms', TERMS_OPEN, c);
+  s.pending.push({ eventId: 'foreign_terms', ctx: c });
+}
+
+/** How the envoys come: four ways, the last only from a king (olive branches wound with wool: Livy 30.36.4). */
+const TERMS_OPEN: Opening[] = [
+  { text: (s, c) => `The war in ${whereOf(s, c)} is over. ${cap(peopleOf(c))} send their chief men to your tent${fromWord(s, c)}. They come bareheaded, with gifts they hope you will not call tribute, and ask on what terms the Roman people will give them peace.` },
+  { text: (s, c) => `Your pickets bring in a little column under olive branches wound with wool: envoys of ${peopleOf(c)}${fromWord(s, c)}, come to ask the price of peace. They lay their gifts at the foot of your tribunal and wait for you to speak first.` },
+  { text: (s, c) => `Three days after the last fight in ${whereOf(s, c)}, envoys of ${peopleOf(c)} are at your camp gate before the dew is off the grass${fromWord(s, c)}. The soldiers who beat them make a lane to your tent and say nothing, and the envoys keep their eyes on the ground.` },
+  { ok: (s, c) => foeCtx(s, c) === 'king' && !!defOf(c), text: (s, c) => `A herald rides into your camp under truce with a letter sealed with the royal ring of ${defOf(c)!.name}, and two boys of the royal house behind him as a pledge. ${rulerOfTerms(s, c) ?? 'Their ruler'} asks for peace, and asks it of you, not of Rome.` },
+];
+
+/** 'his' or 'her': a queen reigning in her own right makes her own peace. */
+const hisOf = (s: GameState, c: Ctx): { his: string; he: string } => { const d = defOf(c); return d && /queen/i.test(titleOf(s, d)) ? { his: 'her', he: 'she' } : { his: 'his', he: 'he' }; };
+
+/** The foe's own case, after the opening. */
+function termsBody(s: GameState, c: Ctx): string {
+  const d = defOf(c);
+  const r = rulerOfTerms(s, c);
+  const title = d ? titleOf(s, d) : 'king';
+  switch (foeCtx(s, c)) {
+    case 'tribes':
+      return `${!r ? `No one man rules ${peopleOf(c)}: the envoys are the old men of a dozen cantons, each anxious that you know his own warriors fought least, and what one swears the next may not keep.`
+        : /king|queen/i.test(title) ? `${r} led them in the war, but among ${peopleOf(c)} a ${title} leads chiefs who may go home when they please: the old men of ${d?.capital.name ?? 'their country'} who came with the royal word speak for their own cantons first.`
+        : `${r} led them in the war, but he wears no crown: the old men of ${d?.capital.name ?? 'their country'} who came with his word say the cantons chose him for the fighting and may choose another.`} Rome's way with such a people is hostages, a fort on their river and a market under its walls, where they will learn to want what Rome sells.`;
+    case 'king': {
+      const { his, he } = hisOf(s, c);
+      return `The ${title} has lost ${his} army but not ${his} crown, and above everything ${his} envoys ask that ${he} keep it. A crown given back is a gift of the Roman people, and a ${title} who owes ${his} diadem to a Roman general owes the general too.`;
+    }
+    case 'throne':
+      return `The throne of ${d?.name ?? 'their kingdom'} stands empty this year, and the men who speak for it are regents and ministers who fear their own nobles more than they fear you. Whatever you leave them, they will hold in Rome's name until a ${title} is found.`;
+    default:
+      return d?.kind === 'league'
+        ? `The cities of ${d.name} have never agreed on anything but this embassy. They ask to keep their walls, their laws and their own magistrates, and offer silver for it, each city its share, all of it late.`
+        : `${cap(d?.name ?? 'The city')} lives by its walls, its harbour and its own laws, and its council has sent its leading men to keep all three. They have silver, and they know what a city's walls are worth to the men inside them.`;
+  }
+}
+
+const EASY_LABEL: Record<Foe, string> = {
+  tribes: 'Easy terms: hostages, a fort and a market, and their own chiefs.',
+  king: 'Easy terms: the crown given back, as a gift of the Roman people.',
+  throne: 'Easy terms: their kingdom left whole, and owed to you.',
+  city: 'Easy terms: their walls, their laws and their magistrates left to them.',
+};
+const HARD_LABEL: Record<Foe, string> = {
+  tribes: 'Hard terms: their arms, their best land, and the sons of their chiefs.',
+  king: 'Hard terms: hostages, tribute, and the best of the kingdom.',
+  throne: 'Hard terms: hostages, tribute, and their best land.',
+  city: 'Hard terms: their warships, their landward walls, and silver by the year.',
+};
+function easyWords(s: GameState, c: Ctx): string {
+  const r = rulerOfTerms(s, c);
+  switch (foeCtx(s, c)) {
+    case 'tribes': return 'You take fifty hostages, the sons of their first men, to be raised in Rome\'s ways; you mark out a fort above their river crossing and a market under its walls where they may sell their cattle and buy wine. The rest is theirs: their cantons, their chiefs and their gods. They swear the peace on their own altars, and look at you as men look at a patron';
+    case 'king': { const { his, he } = hisOf(s, c); return `You send ${r ?? 'their king'} ${his} diadem back by your own legate: ${his} crown, ${his} kingdom and ${his} gods are ${his === 'her' ? 'hers' : 'his'} again, as a gift of the Roman people. ${cap(he)} swears the peace on ${his} own altars, and ${his} whole court learns whose gift the crown is`; }
+    case 'throne': return 'You leave them their land, their gods and their empty throne, and tell the regents that the Roman people will remember who kept the peace. They swear it on their own altars, and look at you as men look at a patron';
+    default: return 'You leave them their walls, their laws and their own magistrates, and ask only that their harbour be open to Roman ships and their friends be Rome\'s friends. Their council votes you a statue in the marketplace, and their envoys go home with their heads up';
+  }
+}
+function hardWords(s: GameState, c: Ctx): string {
+  const r = rulerOfTerms(s, c);
+  switch (foeCtx(s, c)) {
+    case 'tribes': return `You have their arms piled before your tribunal and take the sons of their chiefs as hostages; their best land goes to the colony ${s.era === 'principate' ? 'Caesar' : 'the Senate'} will send, and their tribute is fixed in cattle and silver by the year. They agree to all of it, because they must`;
+    case 'king': { const { his } = hisOf(s, c); return `You name the hostages yourself, ${r ? `${r}'s` : 'the king\'s'} own sons among them, fix the tribute in silver by the year, and draw the new frontier through ${his} kingdom with your own stylus. ${cap(his)} envoys agree to all of it, because they must`; }
+    case 'throne': return 'You name the hostages yourself, the sons of their first men, and the tribute in silver by the year, and draw the new frontier on a map with your own stylus. The regents agree to all of it, because they must';
+    default: return 'You have their warships burned in the harbour, all but ten, and the walls on the landward side pulled down, and fix the indemnity in silver by the year for a generation. Their council agrees to all of it, because it must';
+  }
+}
+
 const TERMS_EV: Record<string, EventDef> = {
   foreign_terms: {
     id: 'foreign_terms', image: '⛺',
     title: (_s, c) => `Terms for ${defOf(c)?.name ?? 'the Beaten'}`,
     valid: (s, c) => { const d = defOf(c); return !!d && stands(s, d) && !fighting(s, d) && !!s.player.command; },
     text: (s, c) => {
-      const d = defOf(c);
-      const where = provinceNameIn(String(c.prov), s.year);
-      const r = d ? rulerNow(s, d.id) : undefined;
-      const from = d && r ? `, with word from ${r}, their ${titleOf(s, d)}` : '';
       const who = s.era === 'principate' ? 'Caesar' : 'the Senate';
-      return `The war in ${where} is over. ${cap(d?.people ?? 'the beaten')} send their chief men to your tent${from}. They come bareheaded, with gifts they hope you will not call tribute, and ask on what terms the Roman people will give them peace.\n\nA peace made in the field is the general's to shape, though ${who} must confirm it. Easy terms make a grateful neighbour and a friend at his court; hard terms fill the treasury and the Forum's mouth, and leave a grudge across the frontier.`;
+      const foe = foeCtx(s, c);
+      const friend = foe === 'tribes' ? 'a friend in their councils' : foe === 'city' ? 'a friend in their council house' : 'a friend at their court';
+      return `${openingText(TERMS_OPEN, s, c)} ${termsBody(s, c)}\n\nA peace made in the field is the general's to shape, though ${who} must confirm it. Easy terms make a grateful neighbour and ${friend}; hard terms fill the treasury and the Forum's mouth, and leave a grudge across the frontier.`;
     },
     options: [
-      { label: 'Easy terms: their ruler keeps his crown, and owes it to you.',
+      { label: 'Easy terms: they keep what is theirs, and owe it to you.', labelFn: (s, c) => EASY_LABEL[foeCtx(s, c)],
         hint: (s) => fx.join(`Their attitude to Rome +${TERMS.easyAtt}, their regard for you +${TERMS.easyYou}`, s.era === 'principate' ? '' : `−${TERMS.easyOpt} standing with the ${factionName(s, 'optimates')} (a victory sold cheap)`),
         effect: (s, c) => {
           const f = foreignOf(s, String(c.power));
           const a = bump(f, 'attitude', TERMS.easyAtt);
           const y = bumpYou(f, TERMS.easyYou);
-          return fx.join('You raise the oldest of them from his knees and give them back their own: their land, their gods and their king. They swear the peace on their own altars, and look at you as men look at a patron', s.era === 'principate' ? '' : fx.standing(s, 'optimates', -TERMS.easyOpt), said('their attitude to Rome', a, TERMS.easyAtt), said('their regard for you', y, TERMS.easyYou));
+          return fx.join(easyWords(s, c), s.era === 'principate' ? '' : fx.standing(s, 'optimates', -TERMS.easyOpt), said('their attitude to Rome', a, TERMS.easyAtt), said('their regard for you', y, TERMS.easyYou));
         } },
-      { label: 'Hard terms: hostages, tribute, and their best land.',
+      { label: 'Hard terms: hostages, tribute, and their best land.', labelFn: (s, c) => HARD_LABEL[foeCtx(s, c)],
         hint: (_s, c) => fx.join(`The treasury +${fmt(hardGold(c))} denarii, dignitas +${TERMS.hardDig}, popularity +${TERMS.hardPop}`, `their attitude to Rome −${TERMS.hardAtt}, their regard for you −${TERMS.hardYou}, their might −${TERMS.hardMight}`),
         effect: (s, c) => {
           const f = foreignOf(s, String(c.power));
@@ -645,7 +779,7 @@ const TERMS_EV: Record<string, EventDef> = {
           const a = bump(f, 'attitude', -TERMS.hardAtt);
           const y = bumpYou(f, -TERMS.hardYou);
           const m = bump(f, 'might', -TERMS.hardMight);
-          return fx.join('You name the hostages yourself, the sons of their first men, and the tribute in silver by the year, and draw the new frontier on a map with your own stylus. They agree to all of it, because they must', `the treasury +${fmt(gold)} denarii`, fx.dignitas(s, TERMS.hardDig), fx.popularity(s, TERMS.hardPop), said('their attitude to Rome', a, -TERMS.hardAtt), said('their regard for you', y, -TERMS.hardYou), said('their might', m, -TERMS.hardMight));
+          return fx.join(hardWords(s, c), `the treasury +${fmt(gold)} denarii`, fx.dignitas(s, TERMS.hardDig), fx.popularity(s, TERMS.hardPop), said('their attitude to Rome', a, -TERMS.hardAtt), said('their regard for you', y, -TERMS.hardYou), said('their might', m, -TERMS.hardMight));
         } },
       { label: 'Send them on: the peace is Rome\'s to make, not yours.',
         hint: (s) => fx.join(s.era === 'principate' ? (reigningPrinceps(s) ? `Caesar's opinion +${TERMS.sendCaesar} (the peace is his)` : '') : `+${TERMS.sendOpt} standing with the ${factionName(s, 'optimates')} (the Senate's right respected)`, `their regard for you −${TERMS.sendYou}`),
@@ -739,4 +873,5 @@ export function foreignMonthly(s: GameState): void {
   worldNews(s);
   successions(s);
   envoys(s);
+  envoyYear(s); // under the emperors, the year's embassies heard without you, told once in December
 }

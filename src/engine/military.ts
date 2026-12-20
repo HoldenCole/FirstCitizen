@@ -163,7 +163,11 @@ export function assignCommand(s: GameState, rank: 'praetor' | 'consul'): void {
     : publicProvince(p.id, s.year) && consularLot(p.id) === (rank === 'consul')));
   if (!provs.length) return;
   const warProvs = provs.filter((p) => s.world.wars.some((w) => w.province === p.id));
-  const drawn = rank === 'consul' && warProvs.length && chance(s, 0.8) ? pick(s, warProvs) : warProvs.length && chance(s, 0.4) ? pick(s, warProvs) : pick(s, provs);
+  // a consul who carried a war in his year (engine/bellum.ts: "province|year") draws its province while it is fought
+  const [movedProv, movedYear] = (s.sflags.bellumProv ?? '').split('|');
+  delete s.sflags.bellumProv;
+  const moved = rank === 'consul' && movedProv && addYears(Number(movedYear), 1) === s.year ? warProvs.find((p) => p.id === movedProv) : undefined;
+  const drawn = moved ?? (rank === 'consul' && warProvs.length && chance(s, 0.8) ? pick(s, warProvs) : warProvs.length && chance(s, 0.4) ? pick(s, warProvs) : pick(s, provs));
   const drawnWar = warProvs.includes(drawn);
   // the colleague's province is of the other kind if possible
   const others = provs.filter((p) => p.id !== drawn.id && warProvs.includes(p) !== drawnWar);

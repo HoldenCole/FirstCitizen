@@ -11,7 +11,7 @@ import { log } from './util';
 import { makeClientKing, TRIBUTE } from './kings';
 import { HIST_WAR_POWER, foreignOf, foreignView, powersNow } from './foreignState';
 import { POWER_DEFS, bordersIn, footingIn } from '../data/powers';
-import { ENEMY_PEOPLE, NAME_POOLS, POWER_PEOPLE, type HostagePeople } from '../data/hostages';
+import { ENEMY_PEOPLE, NAME_POOLS, NAME_TRIBE, POOL_YEARS, POWER_PEOPLE, type HostagePeople } from '../data/hostages';
 import * as fx from './effects';
 
 type Ctx = Record<string, string | number>;
@@ -56,6 +56,22 @@ export function warPeoples(s: GameState): HostagePeople[] {
   return foes.map((d) => POWER_PEOPLE[d.id]);
 }
 
+/** The boy for a war this year: his name, his people's power, the word for his people and what his father is called.
+ *  A pool outside its years (data/hostages.ts POOL_YEARS) gives way to another people of the same power whose years
+ *  fit, or to none; in a land of many tribes the boy keeps his own name's tribe (NAME_TRIBE). */
+export function drawHostage(s: GameState, hp: HostagePeople): Ctx | undefined {
+  const fit = (p: HostagePeople) => { const y = POOL_YEARS[p.pool]; return !y || (s.year >= y[0] && s.year <= y[1]); };
+  const use = fit(hp) ? hp : hp.power ? [...Object.values(ENEMY_PEOPLE), ...Object.values(POWER_PEOPLE)].find((p) => p.power === hp.power && fit(p)) : undefined;
+  if (!use) return undefined;
+  const base = { pid: use.power ?? '', lord: use.lord ?? '' };
+  if (use.tribes) {
+    const own = NAME_POOLS[use.pool].filter((n) => use.tribes!.includes(NAME_TRIBE[n] ?? ''));
+    if (own.length) { const name = pick(s, own); return { ...base, name, adj: NAME_TRIBE[name] }; }
+    return { ...base, name: pick(s, NAME_POOLS[use.pool]), adj: pick(s, use.tribes) };
+  }
+  return { ...base, name: pick(s, NAME_POOLS[use.pool]), adj: use.adj };
+}
+
 const an = (w: string) => (/^[AEIOU]/.test(w) ? 'an' : 'a');
 /** "a Nervian chief", or "" for a boy of no people we can name (an old save, a war against rebels). */
 const fatherOf = (c: Ctx) => (c.adj ? `${an(String(c.adj))} ${String(c.adj)} ${String(c.lord || 'chief')}` : '');
@@ -80,9 +96,7 @@ export function hostageMonthly(s: GameState): void {
     s.flags.hostageCmd = 1;
     const peoples = warPeoples(s);
     const hp = peoples.length ? pick(s, peoples) : undefined;
-    const ctx: Ctx = hp
-      ? { name: pick(s, NAME_POOLS[hp.pool]), pid: hp.power ?? '', adj: hp.tribes ? pick(s, hp.tribes) : hp.adj, lord: hp.lord ?? '' }
-      : { name: pick(s, NAMES) };
+    const ctx: Ctx = (hp && drawHostage(s, hp)) || { name: pick(s, NAMES) };
     ctx.o = rollOpening(s, 'war_hostage', OFFER_OPEN, ctx);
     s.pending.push({ eventId: 'war_hostage', ctx });
     return;
