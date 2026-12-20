@@ -41,6 +41,9 @@ function envoy(sc: string, year?: number, seed = 5): GameState {
   s.player.money = 200_000; s.player.actionsLeft = 3; s.player.inRome = true; s.pending = [];
   s.player.command = undefined; s.player.candidacy = undefined; s.player.soldier = undefined; s.player.post = undefined; s.player.staffPost = undefined;
   s.world.wars = [];
+  // these tests start from a house with no friends abroad: the tie it inherited (engine/tieAbroad.ts, R401) is put aside
+  for (const f of Object.values(s.foreign ?? {})) { delete f.friend; delete f.you; }
+  delete s.sflags.tieAbroad;
   return s;
 }
 const letter = ACTIONS.find((x) => x.id === 'abroad_letter')!;

@@ -18,6 +18,7 @@ import { remember } from './rivalState';
 import { beginWardship } from './childState';
 import { DEFAULT_RULES } from './rules';
 import { seedForeign } from './foreignState';
+import { inheritTie } from './tieAbroad';
 
 export const SAVE_VERSION = 13;
 
@@ -414,6 +415,8 @@ export function createNewGame(opts: NewGameOptions): GameState {
     s.flags.heardGospel = 1;
     s.player.houseHistory.push(`${s.year < 0 ? `${-s.year} BC` : `AD ${s.year}`}: ${pc.praenomen} ${pc.nomen} came of age a Christian, baptised as a child${opts.faith === 'fate' ? ' in a Christian household' : ''}.`);
   }
+  // the house's one friendship beyond the frontier, inherited with its name (engine/tieAbroad.ts; rolls no dice)
+  inheritTie(s, opts.background);
   if (opts.background === 'miles' || opts.background === 'socius' || opts.background === 'provincial') {
     const where = opts.background === 'provincial' ? sc.auxLevy ?? sc.levy : sc.levy;
     const sol = enlist(s, where);

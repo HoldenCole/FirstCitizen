@@ -19,6 +19,8 @@ export interface RulerDef {
   note?: string;
   /** a queen reigning in her own right */
   queen?: boolean;
+  /** his own title, where it was not the realm's ('ethnarch', 'high priest') */
+  title?: string;
 }
 
 export interface PowerDef {
@@ -43,8 +45,11 @@ export interface PowerDef {
   footing: [year: number, stance: Stance][];
   /** its strength through the years, 0–100, read between the dated points */
   strength: [year: number, might: number][];
-  /** the Roman provinces it borders (ids in data/world.ts), for raids, envoys and trade */
+  /** the Roman provinces it borders (ids in data/world.ts), for raids, envoys and trade; read them through bordersIn */
   borders: string[];
+  /** the first year it borders a province, where Rome held the province before it held the land along this power
+   *  (province id -> year): Transalpine Gaul was Roman from 121 BC, but it reached the Channel only in 56 BC */
+  borderFrom?: Record<string, number>;
   /** the name its armies take in Rome's wars (an enemy listed in data/world.ts) */
   warName?: string;
   /** its gods, in a phrase */
@@ -134,6 +139,12 @@ export function rulerIn(def: PowerDef, year: number): RulerDef | undefined {
   let found: RulerDef | undefined;
   for (const r of def.rulers) if (r.from <= year && year <= r.to) found = r;
   return found;
+}
+
+/** The provinces the power borders in a year: its borders, less those whose first year (borderFrom) has not come. Whether
+ *  the province itself is Roman that year is still the caller's to ask (data/world.ts isRomanIn). */
+export function bordersIn(def: PowerDef, year: number): string[] {
+  return def.borders.filter((id) => (def.borderFrom?.[id] ?? -Infinity) <= year);
 }
 
 /** Rome's footing with a power in a year (the first entry holds before its own year too). */

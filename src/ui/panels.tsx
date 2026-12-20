@@ -777,7 +777,7 @@ export function Chronicle({ s }: { s: GameState }) {
     <div>
       <Section title="Chronicle" latin="Acta" right={
         <select value={filter} onChange={(e) => setFilter((e.target as HTMLSelectElement).value)}>
-          {['story', 'all', 'event', 'politics', 'family', 'war', 'good', 'bad', 'info'].map((k) => <option value={k} key={k}>{k === 'story' ? 'the story (no routine)' : k === 'all' ? 'everything' : k}</option>)}
+          {['story', 'all', 'event', 'politics', 'world', 'family', 'war', 'good', 'bad', 'info'].map((k) => <option value={k} key={k}>{k === 'story' ? 'the story (no routine)' : k === 'all' ? 'everything' : k === 'world' ? 'beyond the frontier' : k}</option>)}
         </select>
       } />
       <p class="small muted">The house's day-book, month by month. The years it remembers are kept in the <a href="#" onClick={(e) => { e.preventDefault(); store.setTab('annals'); }}>Annals</a>.</p>

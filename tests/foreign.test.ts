@@ -15,7 +15,8 @@ const game = (seed = 3, scenario = 'social'): GameState => {
   return s;
 };
 /** Run the January turn of a given year. */
-const january = (s: GameState, year: number) => { s.year = year; s.month = 0; delete s.flags.foreignYear; foreignYearly(s); s.flags.foreignYear = year; };
+// the year's turn in January, then the year's last month, by which the dated news and the successions have been told
+const january = (s: GameState, year: number) => { s.year = year; s.month = 0; delete s.flags.foreignYear; foreignYearly(s); s.flags.foreignYear = year; s.month = 11; foreignMonthly(s); s.month = 0; };
 const logged = (s: GameState, part: string) => s.log.filter((l) => l.text.includes(part)).length;
 
 it('a new game seeds a record for every power that stands, with its ruler already seen', () => {
@@ -81,12 +82,12 @@ it('a war under a power\'s name that Rome wins ends with the power suing for pea
   s.year = -110; s.month = 3; s.flags.foreignYear = -110;
   s.world.wars = [{ id: 'wx', name: 'Numidian raiders', province: 'africa', enemyStrength: 50, startedYear: -110, progress: 40, severity: 2 }];
   foreignMonthly(s);
-  expect(s.sflags.fw_numidia).toBe('wx|africa');
+  expect(s.sflags.fw_numidia).toBe('wx|africa|2');
   const before = s.foreign!.numidia.might;
   s.world.wars = [];
   foreignMonthly(s);
   expect(s.sflags.fw_numidia).toBeUndefined();
-  expect(s.log.some((l) => l.text.startsWith('PEACE: the Numidians send envoys to sue for peace'))).toBe(true);
+  expect(s.log.filter((l) => l.text.startsWith('PEACE: ') && l.text.includes('Numidian raiders') && l.text.includes('the Numidians')).length).toBe(1);
   expect(s.foreign!.numidia.might).toBe(Math.max(0, before - 10));
 });
 

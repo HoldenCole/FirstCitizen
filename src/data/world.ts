@@ -26,7 +26,9 @@ const ENEMY_YEARS: Record<string, [number, number]> = {
   'the Ligurians': [-240, -14], 'Alpine tribes': [-150, -14], 'the Alamanni': [213, 400], 'the Iuthungi': [259, 400],
   'the Scordisci': [-140, -15], 'the Dardani': [-150, -28], 'the Costoboci': [150, 200], 'the Goths': [238, 400], 'the Carpi': [238, 320],
   'Numidian raiders': [-150, -46], 'the Moorish tribes': [-40, 400], 'the Quinquegentanei': [253, 300],
-  'Pontic armies': [-89, -47], 'Aristonicus’ rebels': [-133, -129], 'Cilician pirates': [-140, -67], 'Gothic sea-raiders': [255, 275], 'Isaurian brigands': [-80, 400],
+  // Mithridates' wars end with his death in 63 BC (Appian, Mithridatic Wars 111); his son Pharnaces' war with Rome is its
+  // own, 48–47 BC, ended at Zela (Alexandrian War 34–41, 65–77; Suetonius, Julius 35)
+  'Pontic armies': [-89, -63], 'King Pharnaces’ armies': [-48, -47], 'Aristonicus’ rebels': [-133, -129], 'Cilician pirates': [-140, -67], 'Gothic sea-raiders': [255, 275], 'Isaurian brigands': [-80, 400],
   'the Arverni': [-125, -52], 'the Allobroges': [-125, -61], 'the Cimbri': [-113, -101], 'the Germans across the Rhine': [-58, 212], 'the Franks': [250, 400], 'the Bagaudae': [283, 400],
   'Parthian raiders': [-55, 224], 'Ituraean brigands': [-100, -20], 'Jewish rebels': [66, 136], 'the Persians': [226, 400], 'the Palmyrenes': [270, 273], 'Saracen raiders': [280, 400],
   'the Blemmyes': [180, 400], 'the Bucoli': [170, 175],
@@ -49,7 +51,7 @@ export const PROVINCES: Record<string, ProvinceDef> = {
   gallia_cisalpina: { id: 'gallia_cisalpina', name: 'Gallia Cisalpina', wealth: 7000, warRisk: 0.08, enemies: ['the Ligurians', 'Alpine tribes', 'the Alamanni', 'the Iuthungi'], from: -200, consular: true, lon: 10.2, lat: 45.2 },
   macedonia: { id: 'macedonia', name: 'Macedonia', wealth: 11000, warRisk: 0.18, enemies: ['the Scordisci', 'the Thracians', 'the Dardani', 'the Costoboci', 'the Goths', 'the Carpi'], from: -146, consular: true, lon: 22.5, lat: 40.9 },
   africa: { id: 'africa', name: 'Africa', wealth: 10000, warRisk: 0.08, enemies: ['Numidian raiders', 'the Gaetuli', 'the Moorish tribes', 'the Quinquegentanei'], from: -146, consular: false, lon: 9.7, lat: 35.8 },
-  asia: { id: 'asia', name: 'Asia', wealth: 18000, warRisk: 0.1, enemies: ['Pontic armies', 'Aristonicus’ rebels', 'Cilician pirates', 'Gothic sea-raiders', 'Isaurian brigands'], from: -129, consular: true, lon: 28.4, lat: 38.6 },
+  asia: { id: 'asia', name: 'Asia', wealth: 18000, warRisk: 0.1, enemies: ['Pontic armies', 'King Pharnaces’ armies', 'Aristonicus’ rebels', 'Cilician pirates', 'Gothic sea-raiders', 'Isaurian brigands'], from: -129, consular: true, lon: 28.4, lat: 38.6 },
   gallia_transalpina: { id: 'gallia_transalpina', name: 'Gallia Transalpina', wealth: 8000, warRisk: 0.2, enemies: ['the Arverni', 'the Allobroges', 'the Cimbri', 'the Germans across the Rhine', 'the Franks', 'the Alamanni', 'the Bagaudae'], from: -121, consular: true, lon: 4.6, lat: 43.9 },
   italia: { id: 'italia', name: 'Italia', wealth: 6000, warRisk: 0, enemies: [], from: -500, consular: true, theatre: true, lon: 15.2, lat: 41.2 },
   syria: { id: 'syria', name: 'Syria', wealth: 16000, warRisk: 0.12, enemies: ['Parthian raiders', 'Arab sheikhs', 'Ituraean brigands', 'Jewish rebels', 'the Persians', 'the Palmyrenes', 'Saracen raiders'], from: -64, consular: true, lon: 37.2, lat: 35.2 },

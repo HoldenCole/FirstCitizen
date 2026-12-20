@@ -1,0 +1,124 @@
+// An inherited tie abroad (R401). A Roman house of any standing had its friendships beyond the frontier, and a son
+// came into them with the house: an old guest-friendship (hospitium, sealed with a bronze token broken in two, each
+// family keeping half) or a king's regard won by a forebear's service, trade or embassy. At the start of a game the
+// player's house holds one, drawn from its background and the year: the old houses' friendships with kings, the
+// traders' partners at Alexandria, Petra or Panticapaeum, a soldier father's comrade among the Numidian horse.
+// The choice is read from the state of the dice without rolling them, so a seed gives the same world it always gave.
+import type { Background, GameState } from './types';
+import { POWER_DEFS, footingIn, powerExists } from '../data/powers';
+import { foreignOf } from './foreignState';
+import { hostNames, hostTown } from './hospites';
+import { log } from './util';
+
+const OLD: Background[] = ['patrician', 'nobilis', 'heir'];
+const TRADE: Background[] = ['novus', 'plebs'];
+
+/** Who in the house did it, by how long ago it was: "your father", "your grandfather", … */
+export function forebear(start: number, then: number): string {
+  const y = start - then;
+  return y <= 40 ? 'your father' : y <= 70 ? 'your grandfather' : y <= 100 ? 'your great-grandfather' : 'a forebear of your house';
+}
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+export interface Tie {
+  id: string;
+  power: string;
+  /** the years a game may open in with this tie */
+  from: number;
+  to: number;
+  bgs: Background[];
+  /** the court's regard for the house at the start (data/powers.ts regard, −100…100) */
+  regard: number;
+  /** a noble of that court is the house's guest-friend */
+  friend: boolean;
+  /** how the house came by it, as a sentence without its full stop */
+  how: (s: GameState, bg: Background, friend: string, town: string) => string;
+}
+
+export const TIES: Tie[] = [
+  // Rome and Ptolemy II exchanged embassies in 273 BC (Livy, Periochae 14; Dionysius of Halicarnassus 20.14)
+  { id: 'alexandria_envoys', power: 'ptolemies', from: -218, to: -31, bgs: OLD, regard: 20, friend: true,
+    how: (s, _b, f, t) => `${cap(forebear(s.year, -273))} was among the envoys Rome sent to Alexandria in 273 BC, when King Ptolemy first asked for the friendship of the Roman people, and the court has written to your house in Greek in every generation since; ${f} of ${t} keeps the other half of your house's guest-token` },
+  // the ten legates who settled Asia after Magnesia and gave Eumenes II the lands of Antiochus (Livy 37.55–56, 38.38–39)
+  { id: 'asia_ten', power: 'pergamon', from: -188, to: -134, bgs: OLD, regard: 20, friend: true,
+    how: (s, _b, f, t) => `${cap(forebear(s.year, -188))} sat among the ten legates who settled Asia after Magnesia in 188 BC and gave King Eumenes the lands Antiochus lost; the Attalids have counted your house among their friends ever since, and ${f} of ${t} is your guest-friend` },
+  // Masinissa's horse on Scipio's wings at Zama (Livy 30.33–35; Polybius 15.9–14)
+  { id: 'zama', power: 'numidia', from: -201, to: -47, bgs: OLD, regard: 20, friend: true,
+    how: (s, _b, f) => `${cap(forebear(s.year, -202))} fought beside Masinissa's horsemen at Zama in 202 BC, and the kings of Numidia still send your house a lion's skin at the Saturnalia; ${f}, a noble of their court, is your guest-friend` },
+  // the envoys of Judas Maccabaeus and the treaty cut in bronze (1 Maccabees 8.17–32)
+  { id: 'maccabees', power: 'judaea', from: -161, to: -64, bgs: OLD, regard: 15, friend: true,
+    how: (s, _b, f, t) => `${cap(forebear(s.year, -161))} sat in the Senate in 161 BC when Eupolemus and Jason came from Judas Maccabaeus to ask for the friendship of the Roman people, and spoke for the treaty that was cut in bronze; the high priests have remembered your house since, and ${f} of ${t} is your guest-friend` },
+  // Sulla on the Euphrates receives Orobazus, the first Parthian envoy to Rome (Plutarch, Sulla 5)
+  { id: 'euphrates', power: 'parthia', from: -96, to: -70, bgs: OLD, regard: 10, friend: false,
+    how: (s) => `${cap(forebear(s.year, -96))} stood behind Sulla on the bank of the Euphrates in 96 BC when Orobazus, the first envoy of the Parthian king to treat with Rome, was received there, and the court of the King of Kings has not forgotten the names of the Romans who were present` },
+  // Deiotarus' Galatians, drilled and armed in the Roman manner, fought for Rome against Mithridates (Cicero, For King
+  // Deiotarus 24–27; Caesar, Alexandrian War 34)
+  { id: 'deiotarus', power: 'galatians', from: -70, to: -26, bgs: [...OLD, 'miles'], regard: 15, friend: true,
+    how: (s, b, f, t) => `${cap(forebear(s.year, -73))} served ${b === 'miles' ? 'in the ranks' : 'as a tribune'} under Lucullus in the war against Mithridates beside King Deiotarus' Galatians, who drilled in the Roman manner, and ${f} of ${t} has been your house's guest-friend since` },
+  // Rhandeia, AD 63: Tiridates lays his diadem before Nero's statue in Corbulo's camp (Tacitus, Annals 15.28–29)
+  { id: 'corbulo', power: 'armenia', from: 63, to: 113, bgs: [...OLD, 'miles'], regard: 15, friend: true,
+    how: (s, b, f, t) => `${cap(forebear(s.year, 63))} served under Corbulo in Armenia${b === 'miles' ? ' with the Third Gallica' : ''}, and was at Rhandeia in AD 63 when Tiridates laid his diadem at the foot of Nero's statue to receive it again from Rome; ${f}, a noble of the court at ${t}, has been your house's guest-friend since` },
+  // Trajan's march into Armenia in AD 114 (Dio 68.19–20)
+  { id: 'armenia_old', power: 'armenia', from: 117, to: 286, bgs: [...OLD, 'miles'], regard: 15, friend: true,
+    how: (s, _b, f, t) => `Since ${forebear(s.year, 114)} rode with Trajan into Armenia in AD 114, the Arsacid kings of Armenia have counted your house among their friends, and ${f} of ${t} keeps the other half of your guest-token` },
+  // the peace of Nisibis, AD 298, gives Armenia back to Tiridates III (Peter the Patrician, fr. 14)
+  { id: 'tiridates_iii', power: 'armenia', from: 298, to: 330, bgs: [...OLD, 'miles'], regard: 15, friend: true,
+    how: (s, _b, f, t) => `${cap(forebear(s.year, 298))} marched with Galerius when the peace of AD 298 gave Armenia back to King Tiridates, and ${f} of ${t}, who rode in the king's guard, has been your house's guest-friend since` },
+  // the soldier's father and the Numidian horse that served with every Roman army in Africa and Spain
+  { id: 'numidian_horse', power: 'numidia', from: -150, to: -47, bgs: ['miles'], regard: 15, friend: true,
+    how: (_s, _b, f) => `Your father served in Africa beside the Numidian horse, and shared his bread with ${f} when their column was cut off in the hills; the Numidian swore to repay it, and his letters still find your mother's door` },
+  // wine up the Rhône and the Saône, "a slave for a jar" (Diodorus 5.26)
+  { id: 'rhone_wine', power: 'gauls', from: -150, to: -51, bgs: TRADE, regard: 15, friend: true,
+    how: (_s, b, f, t) => `${b === 'plebs' ? 'Your father carried' : 'Your father sold'} Campanian wine up the Rhône and the Saône, where the Gauls pay a slave for a jar, and ${f}, at ${t}, still owes your house the price of forty jars and a friendship he means to repay` },
+  { id: 'alexandria_oil', power: 'ptolemies', from: -218, to: -31, bgs: TRADE, regard: 10, friend: true,
+    how: (_s, b, f) => `${b === 'plebs' ? 'Your father loaded' : "Your father's ships carried"} Campanian oil and wine for Alexandria, and ${f}, who bought it for the king's table, counts your house a friend` },
+  { id: 'antioch_glass', power: 'seleucids', from: -160, to: -65, bgs: TRADE, regard: 8, friend: true,
+    how: (_s, b, f, t) => `A Syrian glass-seller lodged ${b === 'plebs' ? "above your father's shop in the Subura" : "in your father's house"} for twelve years before he went home rich; ${f} still writes from ${t}, and your house is welcome at his door` },
+  { id: 'incense', power: 'nabataeans', from: -100, to: 105, bgs: TRADE, regard: 10, friend: true,
+    how: (_s, _b, f, t) => `Your father bought frankincense and myrrh at Puteoli from the Nabataean caravan-men for twenty years, and ${f}, a merchant of ${t}, calls your house friend` },
+  // the monsoon run from Myos Hormos to India (Strabo 2.5.12: 120 ships a year under Augustus)
+  { id: 'pepper', power: 'india', from: -20, to: 400, bgs: TRADE, regard: 10, friend: true,
+    how: (_s, _b, f, t) => `Your uncle sailed with the monsoon from Myos Hormos to the pepper coast and came home rich enough to buy a farm, and ${f}, a merchant of ${t}, still writes to your house` },
+  { id: 'bosporus_grain', power: 'bosporus', from: -63, to: 400, bgs: TRADE, regard: 10, friend: true,
+    how: (_s, _b, f, t) => `Your father shipped Bosporan wheat and salt fish from ${t}, and ${f}, the king's factor at the harbour there, counts your house a friend` },
+  // the Italians of Delos, a free port from 166 BC (Polybius 30.31; Strabo 10.5.4)
+  ...(['seleucids', 'pontus', 'bithynia', 'ptolemies'] as const).map((power): Tie => ({
+    id: `delos_${power}`, power, from: -166, to: -89, bgs: ['socius'], regard: 10, friend: true,
+    how: (_s, _b, f, t) => `Your uncle's freedmen keep a counting-house on Delos among the Italians who have traded there since it was made a free port, and ${f}, an agent of the court at ${t}, is your family's old friend`,
+  })),
+  // the frontier families with kin across the Danube
+  { id: 'across_danube', power: 'dacians', from: 89, to: 105, bgs: ['provincial'], regard: 15, friend: true,
+    how: (_s, _b, f, t) => `Your mother's people live across the Danube among the Dacians, and her brother's son ${f} sits in the king's council at ${t}` },
+];
+
+/** The ties the house could have inherited, as the game opens: its background's, in the year, at a court that stands
+ *  and is not at war with Rome. */
+export function tiesFor(s: GameState, bg: Background): Tie[] {
+  return TIES.filter((t) => {
+    const d = POWER_DEFS[t.power];
+    return t.bgs.includes(bg) && s.year >= t.from && s.year <= t.to && !!d && powerExists(d, s.year) && !s.foreign?.[t.power]?.gone && footingIn(d, s.year) !== 'war';
+  });
+}
+
+/** Give the house its inherited tie: the court's regard, the guest-friend, a line in the chronicle. Rolls no dice. */
+export function inheritTie(s: GameState, bg: Background): Tie | undefined {
+  const list = tiesFor(s, bg);
+  if (!list.length) return undefined;
+  const h = s.rng >>> 0;
+  const t = list[h % list.length];
+  const f = foreignOf(s, t.power);
+  const names = hostNames(s, t.power);
+  const friend = t.friend && names.length ? names[(h >>> 8) % names.length] : '';
+  const town = hostTown(t.power, friend);
+  f.you = Math.max(f.you ?? 0, t.regard);
+  if (friend) f.friend = friend;
+  s.sflags.tieAbroad = t.id;
+  log(s, `${t.how(s, bg, friend, town)} (their regard for you +${f.you}${friend ? `; your guest-friend: ${friend}` : ''}).`, 'world');
+  return t;
+}
+
+/** The inherited tie, if the house still holds the court it was with: for the World tab. */
+export function inheritedTie(s: GameState): Tie | undefined {
+  const id = s.sflags.tieAbroad;
+  return id ? TIES.find((t) => t.id === id) : undefined;
+}

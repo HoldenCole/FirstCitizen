@@ -13,6 +13,7 @@ const capWord = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 export function foldKey(l: LogLine): string | null {
   if ((l.kind === 'info' || l.kind === 'politics') && DEATH_NOTICE.test(l.text)) return 'death';
   if (l.kind === 'politics' && /^(PASSED|REJECTED)\b/.test(l.text)) return 'vote';
+  if (l.kind === 'world') return 'world';
   const head = l.text.split(':')[0];
   if (l.kind === 'info' && head !== l.text && head.length <= 60 && !/[.!?]/.test(head)) return `head:${head}`;
   return null;
@@ -79,5 +80,6 @@ export function foldSummary(kind: string, items: LogLine[]): string {
     const passed = items.filter((l) => l.text.startsWith('PASSED')).length;
     return `${capWord(countWord(n))} votes in the Senate${when}: ${countWord(passed)} passed, ${countWord(n - passed)} rejected.`;
   }
+  if (kind === 'world') return `${capWord(countWord(n))} reports from beyond the frontier${when}.`;
   return '';
 }

@@ -52,11 +52,36 @@ export const HIST_WAR_POWER: Record<string, string> = {
   carrhae: 'parthia', parthia2: 'parthia', dacia: 'dacians', goths: 'goths', batavi: 'germans',
 };
 
+/** The standing power a Roman war is fought against: the power whose name the war carries, or the foe of one of the
+ *  great wars; none for rebel slaves, pirates or a province's own rebels. */
+export function warPower(s: GameState, war: { name: string; hist?: string }): string | undefined {
+  const id = war.hist && HIST_WAR_POWER[war.hist] ? HIST_WAR_POWER[war.hist] : Object.values(POWER_DEFS).find((d) => d.warName === war.name && powerExists(d, s.year) && !s.foreign?.[d.id]?.gone)?.id;
+  const def = id ? POWER_DEFS[id] : undefined;
+  return def && powerExists(def, s.year) && !s.foreign?.[def.id]?.gone ? def.id : undefined;
+}
+
 /** Is Rome fighting this power now: a war under its name, or one of the great wars fought against it? */
 export function atWarWithRome(s: GameState, id: string): boolean {
   const def = POWER_DEFS[id];
   if (!def || !powerExists(def, s.year) || s.foreign?.[id]?.gone) return false;
   return s.world.wars.some((w) => (!!def.warName && w.name === def.warName) || (!!w.hist && HIST_WAR_POWER[w.hist] === id));
+}
+
+/** The power whose war this is, when engine/foreign.ts follows it under the power's name (sflags fw_<power> = "war
+ *  id|province"): such a war's end is told once, by foreign.ts, with the power's peace. */
+export function warOwner(s: GameState, warId: string): string | undefined {
+  for (const [k, v] of Object.entries(s.sflags)) if (k.startsWith('fw_') && v.split('|')[0] === warId) return k.slice(3);
+  return undefined;
+}
+
+/** How a power's temper towards Rome weighs on a rising under its name (military.ts yearlyWars): friends of Rome raid
+ *  seldom (×0.3 at attitude 35 or more, ×0.7 at 10 or more), sworn enemies more often (×1.25 at −35 or worse); 1 for a
+ *  name no standing power owns (rebel slaves, pirates, a province's own rebels). */
+export function warTemper(s: GameState, warName: string): number {
+  const def = Object.values(POWER_DEFS).find((d) => d.warName === warName && powerExists(d, s.year) && !s.foreign?.[d.id]?.gone);
+  const a = def ? s.foreign?.[def.id]?.attitude : undefined;
+  if (a === undefined) return 1;
+  return a >= 35 ? 0.3 : a >= 10 ? 0.7 : a <= -35 ? 1.25 : 1;
 }
 
 /** The power's attitude to Rome, in words. */

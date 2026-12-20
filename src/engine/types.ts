@@ -387,7 +387,8 @@ export interface LogEntry {
   year: number;
   month: number;
   text: string;
-  kind: 'info' | 'good' | 'bad' | 'event' | 'politics' | 'family' | 'war';
+  /** 'world': news from beyond the frontier that touches Rome only from afar (folded together in the logs) */
+  kind: 'info' | 'good' | 'bad' | 'event' | 'politics' | 'family' | 'war' | 'world';
 }
 
 export interface PendingEvent {

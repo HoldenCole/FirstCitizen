@@ -93,9 +93,9 @@ it('the Rivals dial scales how fast a rival house ripens its plan', () => {
 });
 
 it('the words on the new-game screen state the numbers the dials move', () => {
-  expect(RULE_TEXT.pace.desc('low')).toContain('about 30% of months');
-  expect(RULE_TEXT.pace.desc('normal')).toContain('about 45% of months');
-  expect(RULE_TEXT.pace.desc('high')).toContain('about 60% of months');
+  expect(RULE_TEXT.pace.desc('low')).toContain('a chance scene comes 30% of the time');
+  expect(RULE_TEXT.pace.desc('normal')).toContain('a chance scene comes 45% of the time');
+  expect(RULE_TEXT.pace.desc('high')).toContain('a chance scene comes 60% of the time');
   expect(RULE_TEXT.mortality.desc('low')).toContain('40% less often');
   expect(RULE_TEXT.mortality.desc('high')).toContain('50% more often');
   expect(RULE_TEXT.frontiers.desc('low')).toContain('40% less often');

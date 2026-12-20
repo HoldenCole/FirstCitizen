@@ -1,0 +1,226 @@
+// Kings' sons in Rome. Rome kept the sons of kings as pledges and raised them in its great houses, and some went home
+// to reign with Roman friends and Roman habits: Demetrius, a hostage for his father Seleucus IV, slipped away down the
+// Tiber with Polybius' help and took the Seleucid throne (Polybius 31.2, 31.11–15; Appian, Syrian Wars 45–47); Juba II,
+// carried as a child in Caesar's triumph, grew up in Rome a scholar and was given Mauretania (Plutarch, Caesar 55; Dio
+// 53.26); Phraates IV sent all his sons to Augustus, "not because he was beaten in war, but seeking our friendship"
+// (Res Gestae 32; Strabo 16.1.28), and the Parthians later asked for Vonones as their king (Tacitus, Annals 2.1–2);
+// Agrippa, Herod's grandson, was raised in Rome with Drusus, Tiberius' son, and ran up debts past paying before he
+// was a king (Josephus, Antiquities 18.143–147, 19.274). A senator of standing in Rome in those years may find the
+// boy lodged in his own house, by the Senate's decree or by Caesar's word; when the prince reigns at home he remembers
+// it (his court's regard and attitude, engine/foreignState.ts). Wire regiiMonthly into turn.ts.
+import type { GameState } from './types';
+import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from './events';
+import { chance, clamp } from './rng';
+import { log, player, playerFamilyMembers, rankOf } from './util';
+import { foreignOf, powersNow, rulerNow } from './foreignState';
+import { POWER_DEFS } from '../data/powers';
+import * as fx from './effects';
+
+type Ctx = Record<string, string | number>;
+const sg = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
+const num = (n: number) => (n < 0 ? `−${-n}` : `${n}`);
+const den = (n: number) => `${n.toLocaleString('en-US')} denarii`;
+
+export interface RegiusDef {
+  id: string;
+  name: string;
+  /** the power he will rule (data/powers.ts), and his name among its rulers there */
+  power: string;
+  ruler: string;
+  /** the years he lives in a Roman house: the first, and the year he leaves */
+  from: number;
+  to: number;
+  /** born about this year (only to find a son of your house near his age) */
+  born: number;
+  /** whose word lodges him with you */
+  by: 'senate' | 'caesar';
+  /** his countrymen's plot to take him home (Demetrius) */
+  plot?: boolean;
+  /** who he is, as the scene that brings him says it */
+  came: string;
+  /** how he goes, for the log */
+  leaves: string;
+}
+
+export const REGII: RegiusDef[] = [
+  // sent by Seleucus IV in place of his brother Antiochus (Appian, Syrian Wars 45), a hostage of the peace of Apamea
+  // (Polybius 21.42); refused leave to go home after
+  // Antiochus IV died, he fled in 162 BC on a Carthaginian ship bound for Tyre, the plan Polybius' (Polybius 31.2,
+  // 31.11–15); Demetrius I reigned 162–150 BC (data/powers.ts)
+  { id: 'demetrius', name: 'Demetrius', power: 'seleucids', ruler: 'Demetrius I', from: -178, to: -162, born: -186, by: 'senate', plot: true,
+    came: 'the son of King Seleucus IV of Syria, sent to Rome in place of his uncle Antiochus as a pledge of the peace his grandfather made with Rome',
+    leaves: 'he is gone down the Tiber by night on a Carthaginian ship bound for Tyre, and the Senate learns it four days later' },
+  // led as a child in Caesar's triumph of 46 BC (Plutarch, Caesar 55); given Mauretania in 25 BC (Dio 53.26); Juba II
+  // reigned 25 BC–AD 23 (data/powers.ts)
+  { id: 'juba', name: 'Juba', power: 'mauri', ruler: 'Juba II', from: -46, to: -26, born: -50, by: 'caesar',
+    came: 'the son of King Juba of Numidia, who killed himself after Thapsus; the boy walked in Caesar\'s triumph',
+    leaves: 'Caesar gives him a kingdom in Mauretania, and he sails with more books than soldiers' },
+  // one of the four sons Phraates IV sent to Augustus about 10 BC (Strabo 16.1.28; Res Gestae 32); asked for as king by
+  // the Parthian nobles and sent by Augustus (Tacitus, Annals 2.1–2); Vonones I reigned AD 8–12 (data/powers.ts)
+  { id: 'vonones', name: 'Vonones', power: 'parthia', ruler: 'Vonones I', from: -10, to: 7, born: -22, by: 'caesar',
+    came: 'the eldest son of Phraates IV, King of Kings of Parthia, who sent all his sons to Augustus, not because he was beaten in war but to seek Rome\'s friendship',
+    leaves: 'the Parthian nobles have sent to Caesar for him, and he goes east to be their king' },
+  // brought to Rome by his mother Berenice before Herod's death, raised with Drusus; after Drusus died (AD 23) he left
+  // Rome deep in debt (Josephus, Antiquities 18.143–147); king of Judaea AD 41–44 (Antiquities 19.274; data/powers.ts)
+  { id: 'agrippa', name: 'Agrippa', power: 'judaea', ruler: 'Agrippa I', from: -5, to: 22, born: -11, by: 'caesar',
+    came: 'the grandson of King Herod, whose father Herod put to death; his mother has brought him to Rome, and Caesar\'s house has taken him up',
+    leaves: 'his friend Drusus is dead, his debts are past paying, and he sails home poor to Idumaea' },
+];
+const defOf = (id: unknown) => REGII.find((r) => r.id === id);
+
+/** What the prince's years in your house leave behind, when he reigns at home: his memory of your house at 0 or more
+ *  makes his court's regard for you rise and his people warmer to Rome, and him your guest-friend if you have none
+ *  there; below 0 he remembers who would have kept him. */
+export const REMEMBER = { regard: 30, attitude: 5, badRegard: -20, badAttitude: -5 } as const;
+/** The cost of taking him in as a son, and of paying his debts. */
+export const KEEP_COST = 3_000;
+export const DEBTS = 8_000;
+/** A month's chance, in the window, that the prince is lodged with you; and of each scene of his years with you. */
+export const LODGE_CHANCE = 0.03;
+const SCENE_CHANCE = 0.1;
+
+const stands = (s: GameState, id: string) => powersNow(s).some((d) => d.id === id);
+const caesarRules = (s: GameState) => s.year >= -27 && !!s.princepsId && s.princepsId !== s.playerId && !!s.people[s.princepsId]?.alive;
+/** "the Senate" or "Caesar": who lodged him with you (Caesar before 27 BC is the dictator, then Octavian). */
+const lodger = (_s: GameState, d: RegiusDef) => (d.by === 'caesar' ? 'Caesar' : 'the Senate');
+/** A son of your house within five years of the prince's age, alive. */
+const sonNear = (s: GameState, d: RegiusDef) => playerFamilyMembers(s).find((p) => p.gender === 'm' && p.id !== s.playerId && Math.abs(p.birthYear - d.born) <= 5);
+const bond = (s: GameState) => s.flags.regiusBond ?? 0;
+const memory = (s: GameState, d: number) => { s.flags.regiusBond = bond(s) + d; return `his memory of your house ${sg(d)} (now ${num(bond(s))})`; };
+const court = (d: RegiusDef) => POWER_DEFS[d.power]?.people ?? d.power;
+/** The hint's last words: what his memory of your house is worth when he reigns. */
+const worth = (d: RegiusDef) => `when he reigns, a memory of 0 or more: ${court(d)}' regard for you ${sg(REMEMBER.regard)}, their attitude to Rome ${sg(REMEMBER.attitude)}, and he your guest-friend; below 0: regard ${sg(REMEMBER.badRegard)}, attitude ${sg(REMEMBER.badAttitude)}`;
+const mem = (d: number) => `his memory of your house ${sg(d)}`;
+
+/** May a prince be lodged with you this year: a senator of praetorian rank or higher, at home in Rome, in his window. */
+function lodgeable(s: GameState): RegiusDef | undefined {
+  const pc = player(s);
+  if (!pc.senator || pc.exiled || rankOf(s, pc) < 3 || !s.player.inRome || s.player.command) return undefined;
+  const done = (s.sflags.regiiDone ?? '').split(',');
+  // Caesar lodges his princes himself: before 27 BC the dictator and then Octavian, after it a living princeps not you
+  return REGII.find((d) => !done.includes(d.id) && s.year >= d.from && s.year <= d.to - 2 && stands(s, d.power) && (d.by === 'senate' || s.year < -27 || caesarRules(s)));
+}
+
+const OPEN: Opening[] = [
+  { text: (s, c) => { const d = defOf(c.id)!; return `${lodger(s, d) === 'Caesar' ? 'A freedman of Caesar\'s house' : 'A lictor of the consul'} brings a boy to your door with a letter and a chest of clothes: ${d.name}, ${d.came}. ${lodger(s, d) === 'Caesar' ? 'Caesar asks' : 'The Senate has decreed'} that he live in your house.` } },
+  { text: (s, c) => { const d = defOf(c.id)!; return `${lodger(s, d) === 'Caesar' ? 'Caesar has chosen' : 'The Senate has voted, without a division, to choose'} your house for a royal guest: ${d.name}, ${d.came}. He arrives at dusk with two slaves and a tutor who speaks no Latin.` } },
+  { text: (s, c) => { const d = defOf(c.id)!; return `It is an honour, the letter says, and it is not a request. ${d.name}, ${d.came}, is to be lodged with a senator whose house is fit for a king's son, and ${lodger(s, d) === 'Caesar' ? 'Caesar' : 'the fathers'} have named yours.` } },
+];
+
+export function regiiMonthly(s: GameState): void {
+  if (s.gameOver) return;
+  // a prince who has gone home and now reigns remembers your house, in any age and wherever you are
+  const gone = defOf(s.sflags.regiusGone);
+  if (gone && stands(s, gone.power) && rulerNow(s, gone.power) === gone.ruler) {
+    delete s.sflags.regiusGone;
+    const b = bond(s);
+    delete s.flags.regiusBond;
+    const f = foreignOf(s, gone.power);
+    const y0 = f.you ?? 0, a0 = f.attitude;
+    if (b >= 0) {
+      f.you = clamp(y0 + REMEMBER.regard, -100, 100);
+      f.attitude = clamp(a0 + REMEMBER.attitude, -100, 100);
+      let tie = '';
+      if (!f.friend) { f.friend = `King ${gone.ruler}`; tie = f.friend; }
+      log(s, `${gone.ruler}, who grew up in your house, reigns over ${court(gone)} now, and remembers it: their regard for you ${sg(f.you - y0)} (now ${num(f.you)}), their attitude to Rome ${sg(f.attitude - a0)} (now ${num(f.attitude)})${tie ? `; ${tie} is your guest-friend` : ''}.`, 'good');
+    } else {
+      f.you = clamp(y0 + REMEMBER.badRegard, -100, 100);
+      f.attitude = clamp(a0 + REMEMBER.badAttitude, -100, 100);
+      log(s, `${gone.ruler}, who grew up in your house, reigns over ${court(gone)} now, and remembers who would have kept him: their regard for you ${sg(f.you - y0)} (now ${num(f.you)}), their attitude to Rome ${sg(f.attitude - a0)} (now ${num(f.attitude)}).`, 'bad');
+    }
+    return;
+  }
+  if (gone && (!stands(s, gone.power) || s.year > gone.to + 30)) { delete s.sflags.regiusGone; delete s.flags.regiusBond; } // the throne never came to him in your lifetime
+  if (s.pending.length) return;
+  const d = defOf(s.sflags.regius);
+  if (d) {
+    // his years in your house: the plot or the day he leaves, and two scenes before it
+    if (s.year >= d.to) {
+      if (d.plot) { s.pending.push({ eventId: 'regius_plot', ctx: { id: d.id } }); s.flags.regiusStage = 9; return; }
+      leave(s, d);
+      return;
+    }
+    const stage = s.flags.regiusStage ?? 0;
+    if (stage < 2 && s.year - (s.flags.regiusFrom ?? s.year) >= stage + 1 && chance(s, SCENE_CHANCE)) {
+      s.flags.regiusStage = stage + 1;
+      const son = sonNear(s, d);
+      const ev = stage === 0 && son ? 'regius_son' : s.flags.regiusDebts ? '' : 'regius_debts';
+      if (ev) s.pending.push({ eventId: ev, ctx: { id: d.id, ...(ev === 'regius_son' && son ? { son: son.id } : {}) } });
+    }
+    return;
+  }
+  if (s.sflags.regiusGone) return; // one prince's memory at a time
+  const next = lodgeable(s);
+  if (next && chance(s, LODGE_CHANCE)) {
+    s.sflags.regiiDone = [...(s.sflags.regiiDone ?? '').split(',').filter(Boolean), next.id].join(',');
+    const ctx: Ctx = { id: next.id };
+    ctx.o = rollOpening(s, 'regius_arrives', OPEN, ctx);
+    s.pending.push({ eventId: 'regius_arrives', ctx });
+  }
+}
+
+/** He leaves your house for home; his memory waits for the day he reigns. */
+function leave(s: GameState, d: RegiusDef): void {
+  log(s, `${d.name} leaves your house: ${d.leaves}.`, 'politics');
+  s.sflags.regiusGone = d.id;
+  delete s.sflags.regius; delete s.flags.regiusFrom; delete s.flags.regiusStage; delete s.flags.regiusDebts;
+}
+const here = (s: GameState, c: Ctx) => s.sflags.regius === c.id && !!defOf(c.id);
+
+const EV: Record<string, EventDef> = {
+  regius_arrives: {
+    id: 'regius_arrives', image: '👑', title: () => 'A King’s Son in Your House',
+    valid: (_s, c) => !!defOf(c.id),
+    text: (s, c) => `${openingText(OPEN, s, c)} He will live under your roof until his own people want him, and kings remember the houses they grew up in.`,
+    options: [
+      { label: 'Take him in as a son of the house: your table, your tutors, your sons.', hint: (_s, c) => { const d = defOf(c.id); return `−${den(KEEP_COST)}; dignitas +3, for the honour; ${mem(1)}${d ? `; ${worth(d)}` : ''}`; },
+        blocked: (s) => (s.player.money < KEEP_COST ? `You need ${den(KEEP_COST)}.` : null),
+        effect: (s, c) => { s.sflags.regius = String(c.id); s.flags.regiusFrom = s.year; s.flags.regiusBond = 0; return fx.join(`${defOf(c.id)!.name} eats at your table that night, and asks the name of every god in your shrine`, fx.money(s, -KEEP_COST), fx.dignitas(s, 3), memory(s, 1)); } },
+      { label: 'House him as you are asked, correctly and no more.', hint: (_s, c) => { const d = defOf(c.id); return `Dignitas +3, for the honour; his memory of your house +0${d ? `; ${worth(d)}` : ''}`; },
+        effect: (s, c) => { s.sflags.regius = String(c.id); s.flags.regiusFrom = s.year; s.flags.regiusBond = 0; return fx.join(`${defOf(c.id)!.name} is given rooms off the second courtyard, and a slave to see he wants for nothing`, fx.dignitas(s, 3)); } },
+    ],
+  },
+  regius_son: {
+    id: 'regius_son', image: '🏹', title: (_s, c) => `${defOf(c.id)?.name ?? 'The Prince'} and Your Son`,
+    valid: (s, c) => here(s, c) && !!s.people[String(c.son)]?.alive,
+    text: (s, c) => { const d = defOf(c.id)!; const son = s.people[String(c.son)]; return `${d.name} and your son ${son?.praenomen ?? ''} have become inseparable: they ride out to hunt at dawn, quarrel over Homer, and come home late with torn tunics. Your steward says a king's son is no fit friend for a Roman boy; your son says ${d.name} is the only one who understands him.`; },
+    options: [
+      { label: 'Let them be friends. Kings need Roman friends.', hint: (_s, c) => { const d = defOf(c.id); return `Stress −3, for a house at ease; ${mem(1)}${d ? `; ${worth(d)}` : ''}`; },
+        effect: (s, c) => fx.join(`${defOf(c.id)!.name} and your son swear friendship over a hare they killed together`, fx.stress(s, -3), memory(s, 1)) },
+      { label: 'Keep your son to his own studies.', hint: (_s, c) => { const d = defOf(c.id); return `Dignitas +1, for a strict father; ${mem(-1)}${d ? `; ${worth(d)}` : ''}`; },
+        effect: (s, c) => fx.join(`Your son obeys. ${defOf(c.id)!.name} eats alone after that`, fx.dignitas(s, 1), memory(s, -1)) },
+    ],
+  },
+  regius_debts: {
+    id: 'regius_debts', image: '💰', title: (_s, c) => `${defOf(c.id)?.name ?? 'The Prince'}’s Debts`,
+    valid: (s, c) => here(s, c),
+    text: (_s, c) => { const d = defOf(c.id)!; return `A banker from the arches of Janus in the Forum waits in your atrium with tablets: ${d.name} has borrowed ${den(DEBTS)} on the strength of a crown he does not yet wear, for horses, a racing team and the friends who come with them. The banker would rather be paid by you than complain to ${d.by === 'caesar' ? 'Caesar' : 'the Senate'}.`; },
+    options: [
+      { label: 'Pay his debts, quietly.', hint: (_s, c) => { const d = defOf(c.id); return `−${den(DEBTS)}; ${mem(2)}${d ? `; ${worth(d)}` : ''}`; },
+        blocked: (s) => (s.player.money < DEBTS ? `You need ${den(DEBTS)}.` : null),
+        effect: (s, c) => { s.flags.regiusDebts = 1; return fx.join(`The banker goes away paid. ${defOf(c.id)!.name} says nothing, and does not forget`, fx.money(s, -DEBTS), memory(s, 2)); } },
+      { label: 'Let the banker wait, and tell the boy to live on his allowance.', hint: (_s, c) => { const d = defOf(c.id); return `${mem(-1)}${d ? `; ${worth(d)}` : ''}`; },
+        effect: (s, c) => { s.flags.regiusDebts = 1; return fx.join(`${defOf(c.id)!.name} sells a horse and sulks for a month`, memory(s, -1)); } },
+      { label: 'Report it, as a guardian should.', hint: (s, c) => { const d = defOf(c.id); return `${d?.by === 'caesar' && caesarRules(s) ? 'Caesar\'s opinion of you +3' : 'Standing with the Optimates +2'}; ${mem(-2)}${d ? `; ${worth(d)}` : ''}`; },
+        effect: (s, c) => {
+          s.flags.regiusDebts = 1;
+          const d = defOf(c.id)!;
+          const e = d.by === 'caesar' && caesarRules(s) ? s.people[s.princepsId!] : undefined;
+          if (e) { e.opinion = clamp(e.opinion + 3, -100, 100); return fx.join(`Caesar's people settle the banker, and ${d.name} is spoken to`, 'Caesar\'s opinion of you +3', memory(s, -2)); }
+          return fx.join(`The consul settles the banker, and ${d.name} is spoken to before the fathers`, fx.standing(s, 'optimates', 2), memory(s, -2));
+        } },
+    ],
+  },
+  regius_plot: {
+    id: 'regius_plot', image: '⛵', title: (_s, c) => `${defOf(c.id)?.name ?? 'The Prince'} Wants to Go Home`,
+    valid: (s, c) => here(s, c),
+    text: (_s, c) => { const d = defOf(c.id)!; return `${d.name}'s uncle is dead, and a boy sits on his father's throne. The Senate has refused to let him go home: a child king in Syria suits Rome better than a grown one. Tonight Polybius, the Achaean held in Rome since the war with Perseus, comes to your study with ${d.name}'s foster-brother: a Carthaginian ship lies at Ostia bound for Tyre, and they need horses and a word to its master. Or you could tell the Senate.`; },
+    options: [
+      { label: 'Help him: the horses, and a word to the ship\'s master.', hint: (_s, c) => { const d = defOf(c.id); return `Standing with the Optimates −8, for the Senate learns whose horses they were; ${mem(3)}${d ? `; ${worth(d)}` : ''}`; },
+        effect: (s, c) => { const d = defOf(c.id)!; const t = fx.join('The horses are at the gate at midnight', fx.standing(s, 'optimates', -8), memory(s, 3)); leave(s, d); return t; } },
+      { label: 'Tell the Senate of the plot.', hint: (_s, c) => { const d = defOf(c.id); return `Standing with the Optimates +5; ${mem(-3)}; he goes all the same, with other men's help${d ? `; ${worth(d)}` : ''}`; },
+        effect: (s, c) => { const d = defOf(c.id)!; const t = fx.join('You go to the consul before dawn. The guard on the house is doubled, and five nights later he is gone anyway, by another door', fx.standing(s, 'optimates', 5), memory(s, -3)); leave(s, d); return t; } },
+    ],
+  },
+};
+Object.assign(EVENTS, EV);

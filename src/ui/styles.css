@@ -141,6 +141,7 @@ tr.win td { background: #e6efd8; }
 .log-entry.good { color: #2f5a1e; }
 .log-entry.bad { color: #8c1c13; }
 .log-entry.politics { color: #2a3d5b; }
+.log-entry.world { color: #3d5a55; font-style: italic; }
 .log-entry.family { color: #5b1f4a; }
 .log-entry.war { color: #6b3a10; }
 .log-entry.event { color: #3d2b1c; }
@@ -798,3 +799,23 @@ kbd.key { display: inline-block; min-width: 1.3em; padding: 0 .35em; margin-righ
 .worldmap > svg.known .map-power.sel { font-size: 20px; }
 .worldmap > svg.known .map-label { font-size: 16px; }
 .worldmap .map-pointer-text { font-family: var(--head); font-size: 14px; font-weight: 700; fill: #2b1d14; }
+/* the known world dressed as an old map: ranges, capitals, the cartouche (R389) */
+.worldmap .map-range { font-family: var(--body); font-style: italic; font-size: 14px; letter-spacing: 2.5px; fill: #5b4636; opacity: .85; }
+.worldmap .map-cap { cursor: pointer; }
+.worldmap .map-cap-name { font-family: var(--body); font-size: 15px; font-weight: 600; fill: #2b1d14; }
+.worldmap .map-compass-n { font-family: var(--head); font-size: 12px; font-weight: 700; fill: #2b1d14; }
+.worldmap .map-cap:hover circle:first-of-type, .worldmap .map-cap.sel circle:first-of-type { stroke: #8c1c13; stroke-width: 2.4; }
+.worldmap .map-cap:hover .map-cap-name, .worldmap .map-cap.sel .map-cap-name { fill: #8c1c13; text-decoration: underline; }
+.worldmap .map-cartouche-title { font-family: var(--head); font-size: 21px; font-weight: 700; letter-spacing: 3px; fill: #5b1f14; }
+.worldmap .map-cartouche-year { font-family: var(--head); font-size: 15px; letter-spacing: 2px; fill: #2b1d14; }
+.worldmap > svg.known .region.hot { filter: brightness(1.1) saturate(1.2); }
+.worldmap .map-pointer:hover .map-pointer-text { text-decoration: underline; }
+/* R400: the wars on the map, from one side's name to the other's */
+.worldmap .map-warline { stroke: #6b2a1c; stroke-width: 1.6; stroke-dasharray: 7 4; opacity: .7; }
+.worldmap .map-warline.rome { stroke: #8c1c13; stroke-width: 2; opacity: .8; }
+.worldmap .map-warmark circle { stroke: #6b2a1c; stroke-width: 1.2; }
+.worldmap .map-warmark path { stroke: #6b2a1c; }
+.worldmap .map-warmark.rome circle, .worldmap .map-warmark.rome path { stroke: #8c1c13; }
+.worldmap .map-warmark { cursor: pointer; }
+.worldmap .map-warmark:hover circle { fill: #fff6e0; stroke-width: 2; }
+.worldmap svg.known .map-warline { stroke-width: 2.2; }

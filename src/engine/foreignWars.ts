@@ -55,7 +55,7 @@ const whoHas = (s: GameState, id: string) => (rulerNow(s, id) ? `${who(s, id)} h
 const he = (s: GameState, id: string) => (rulerNow(s, id) ? 'he' : 'they');
 const verb = (s: GameState, id: string, one: string, many: string) => (rulerNow(s, id) ? one : many);
 /** "their king" / "their queen" */
-const theirRuler = (s: GameState, id: string) => `their ${rulerIn(def(id), s.year)?.queen ? 'queen' : def(id).title}`;
+const theirRuler = (s: GameState, id: string) => { const r = rulerIn(def(id), s.year); return `their ${r?.queen ? 'queen' : r?.title ?? def(id).title}`; };
 
 /** The wars a power is fighting with its neighbours now. */
 export function warsOf(s: GameState, id: string): ForeignWar[] {
@@ -73,6 +73,13 @@ export function foreignWarLine(_s: GameState, w: ForeignWar, id: string): string
   const first = w.by === id ? 'they marched first' : `${people(w.by)} marched first`;
   const lead = w.score === 0 ? 'neither side has the better of it yet' : `${people(w.score > 0 ? w.by : w.on)} have the better of it`;
   return `At war with ${name(other(w, id))} since ${yearLabel(w.started)}, over ${r?.over ?? 'old quarrels'}: ${first}, and ${lead}.`;
+}
+
+/** For the map: such a war in one line ("Pontus marched on Bithynia in 90 BC, over …; the men of Pontus have the better of it."). */
+export function foreignWarSummary(w: ForeignWar): string {
+  const r = RIV[w.id];
+  const lead = w.score === 0 ? 'neither side has the better of it yet' : `${people(w.score > 0 ? w.by : w.on)} have the better of it`;
+  return `${cap(name(w.by))} marched on ${name(w.on)} in ${yearLabel(w.started)}, over ${r?.over ?? 'old quarrels'}; ${lead}.`;
 }
 
 /** The chance the side that marched first wins a year's fighting, from the two powers' might. */
@@ -117,14 +124,23 @@ function endWar(s: GameState, w: ForeignWar): void {
   s.foreignWars = (s.foreignWars ?? []).filter((x) => x !== w);
 }
 
-function makePeace(s: GameState, w: ForeignWar): void {
+/** The side history gives a year's battles in this quarrel (data/rivalries.ts): a dated `steer`, or in the quarrel's
+ *  last year its sourced `victor`. Undefined: the year is fought on might alone. */
+export function historysSide(r: RivalryDef | undefined, year: number): string | undefined {
+  if (!r) return undefined;
+  const st = r.steer?.find((x) => x.from <= year && year <= x.to)?.side;
+  return st ?? (year >= r.to ? r.victor : undefined);
+}
+
+/** A peace: to history's victor when the quarrel has one and its span is over, else to the side that leads. */
+function makePeace(s: GameState, w: ForeignWar, victor?: string): void {
   endWar(s, w);
   const r = RIV[w.id];
-  if (w.score === 0) {
+  const win = victor === w.by || victor === w.on ? victor : w.score > 0 ? w.by : w.score < 0 ? w.on : undefined;
+  if (!win) {
     log(s, `${cap(people(w.by))} and ${people(w.on)} make peace where they began, both the poorer for the war.`, 'war');
     return;
   }
-  const win = w.score > 0 ? w.by : w.on;
   const lose = other(w, win);
   hurt(s, win, -SPOILS);
   hurt(s, lose, SPOILS);
@@ -133,15 +149,18 @@ function makePeace(s: GameState, w: ForeignWar): void {
     : `${cap(people(win))} drive the invaders out, and ${people(lose)} sue for peace: the war over ${r.over} ends in ${name(win)}'s favour.`, 'war');
 }
 
-/** a year's fighting in one war, and perhaps its peace */
+/** a year's fighting in one war, and perhaps its peace: a year history gives to one side goes to it (the same lines
+ *  tell it), and in the quarrel's last year the war ends, in its sourced victor's favour if it has one */
 function fightYear(s: GameState, w: ForeignWar): void {
   const r = RIV[w.id];
-  const won = chance(s, yearOdds(s, w));
+  const fixed = historysSide(r, s.year);
+  const won = fixed === w.by || fixed === w.on ? fixed === w.by : chance(s, yearOdds(s, w));
   const win = won ? w.by : w.on;
   const lose = other(w, win);
   w.score += won ? 1 : -1;
   hurt(s, lose, LOSS);
   hurt(s, win, COST);
+  if (s.year >= r.to) { makePeace(s, w, r.victor); return; }
   const years = yearsBetween(w.started, s.year);
   if (years >= MAX_YEARS || might(s, lose) < 15 || chance(s, 0.3 + 0.15 * Math.abs(w.score))) { makePeace(s, w); return; }
   const line = [
@@ -160,13 +179,14 @@ function flare(s: GameState): void {
   const wars = (s.foreignWars ??= []);
   for (const r of RIVALRIES) {
     if (wars.length >= MAX_WARS) return;
-    if (s.year < r.from || s.year > r.to || !stands(s, r.a) || !stands(s, r.b)) continue;
+    // a war that flared in the quarrel's last year would first be fought after its span is over
+    if (s.year < r.from || s.year >= r.to || !stands(s, r.a) || !stands(s, r.b)) continue;
     // a power already at war with a neighbour does not open a second war
     if (wars.some((w) => [w.by, w.on].some((x) => x === r.a || x === r.b))) continue;
     if (!chance(s, r.chance * ruleScale(s, 'frontiers'))) continue;
-    // the stronger usually marches first
+    // the side history names marches first; otherwise the stronger usually does
     const ma = might(s, r.a), mb = might(s, r.b);
-    const by = chance(s, ma >= mb ? 0.7 : 0.3) ? r.a : r.b;
+    const by = r.attacker === r.a || r.attacker === r.b ? r.attacker : chance(s, ma >= mb ? 0.7 : 0.3) ? r.a : r.b;
     const on = by === r.a ? r.b : r.a;
     wars.push({ id: r.id, by, on, started: s.year, score: 0 });
     const line = [
@@ -178,10 +198,13 @@ function flare(s: GameState): void {
   }
 }
 
-/** January: each war is fought for a year (a war whose side has fallen simply ends), then quiet quarrels may flare. */
+/** January: each war is fought for a year (a war whose side has fallen simply ends, and one whose quarrel's span is
+ *  already over makes its peace unfought), then quiet quarrels may flare. */
 function yearOfWars(s: GameState): void {
   for (const w of [...(s.foreignWars ?? [])]) {
-    if (!RIV[w.id] || !stands(s, w.by) || !stands(s, w.on)) { endWar(s, w); continue; }
+    const r = RIV[w.id];
+    if (!r || !stands(s, w.by) || !stands(s, w.on)) { endWar(s, w); continue; }
+    if (s.year > r.to) { makePeace(s, w, r.victor); continue; }
     fightYear(s, w);
   }
   flare(s);

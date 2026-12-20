@@ -1,18 +1,76 @@
 // The hostage. Beaten peoples gave Rome their chiefs' sons, who were raised in Roman houses and sent home as friends
 // of Rome: Juba II grew up in Octavia's household and went home a scholar-king. Arminius served in the legions,
 // learned Roman war, and destroyed three of them in the Teutoburg forest. How you raise the boy decides which.
+// The boy belongs to the people your province's war is fought against (data/hostages.ts names them and their sons),
+// and that people's court remembers what became of him: a friend of Rome going home is your guest-friend there, a
+// hostage who turns sets his court against you and against Rome (engine/foreignState.ts).
 import type { GameState } from './types';
-import { EVENTS, type EventDef } from './events';
+import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from './events';
 import { chance, pick, randInt } from './rng';
 import { log } from './util';
 import { makeClientKing, TRIBUTE } from './kings';
+import { HIST_WAR_POWER, foreignOf, foreignView, powersNow } from './foreignState';
+import { POWER_DEFS, bordersIn, footingIn } from '../data/powers';
+import { ENEMY_PEOPLE, NAME_POOLS, POWER_PEOPLE, type HostagePeople } from '../data/hostages';
 import * as fx from './effects';
 
+type Ctx = Record<string, string | number>;
 const pct = (p: number) => `${Math.round(p * 100)}%`;
+const sg = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
+const num = (n: number) => (n < 0 ? `−${-n}` : `${n}`);
+/** The old pool, for a war against men with no people to name (rebels, pirates, brigands), as before. */
 const NAMES = ['Segimer', 'Adherbal', 'Tincomarus', 'Cotys', 'Masintha', 'Brigomaglos', 'Indutiomarus', 'Ariobarzanes'];
 /** How likely the grown hostage is to stay Rome's friend, by how he was raised. */
 export const LOYAL: Record<string, number> = { son: 0.8, guard: 0.45 };
 export const RAISE_COST = 5_000;
+/** His court's regard for you when he goes home Rome's friend (and becomes your guest-friend there, if you have none). */
+export const HOME_REGARD = 20;
+/** When he turns on Rome: his court's regard for you, and its attitude to Rome. */
+export const TURN = { regard: -20, attitude: -5 } as const;
+
+const stands = (s: GameState, id: string) => !!id && powersNow(s).some((d) => d.id === id);
+const fits = (s: GameState, hp: HostagePeople): HostagePeople => (hp.power && !stands(s, hp.power) ? { ...hp, power: undefined } : hp);
+
+/** The people your province's war is fought against: its enemy's own name (data/hostages.ts), else the power a great
+ *  war is fought against (HIST_WAR_POWER) or whose armies bear the war's name, else a power on your province's border
+ *  that is no friend of Rome. Undefined: men with no people to name (rebels, pirates). Several on the border: all of
+ *  them, for the caller to choose among. */
+export function warPeoples(s: GameState): HostagePeople[] {
+  const cmd = s.player.command;
+  if (!cmd) return [];
+  const war = s.world.wars.find((w) => w.id === cmd.war);
+  if (war) {
+    const e = ENEMY_PEOPLE[war.name];
+    if (e) {
+      // a name two powers have borne in turn (the Pontic armies of Mithridates, then of Pharnaces' Bosporan kingdom)
+      const alt = e.power && !stands(s, e.power) ? powersNow(s).find((d) => d.warName === war.name && POWER_PEOPLE[d.id]) : undefined;
+      return [alt ? { ...e, power: alt.id } : fits(s, e)];
+    }
+    const hp = war.hist ? HIST_WAR_POWER[war.hist] : undefined;
+    if (hp && POWER_PEOPLE[hp]) return [fits(s, POWER_PEOPLE[hp])];
+    const byName = powersNow(s).find((d) => d.warName === war.name && POWER_PEOPLE[d.id]);
+    if (byName) return [POWER_PEOPLE[byName.id]];
+  }
+  const foes = powersNow(s).filter((d) => bordersIn(d, s.year).includes(cmd.province) && POWER_PEOPLE[d.id] && (d.kind === 'tribes' || d.kind === 'kingdom')
+    && (['wary', 'hostile', 'war'].includes(footingIn(d, s.year)) || (foreignView(s, d.id)?.attitude ?? 0) < 0));
+  return foes.map((d) => POWER_PEOPLE[d.id]);
+}
+
+const an = (w: string) => (/^[AEIOU]/.test(w) ? 'an' : 'a');
+/** "a Nervian chief", or "" for a boy of no people we can name (an old save, a war against rebels). */
+const fatherOf = (c: Ctx) => (c.adj ? `${an(String(c.adj))} ${String(c.adj)} ${String(c.lord || 'chief')}` : '');
+const people = (c: Ctx) => (c.pid ? POWER_DEFS[String(c.pid)]?.people ?? '' : '');
+/** His people's court, if it still stands: the power whose regard for you his life moves. */
+const court = (s: GameState, c: Ctx) => (c.pid && stands(s, String(c.pid)) ? String(c.pid) : '');
+
+/** The boy's people kept in the hostage's ctx (from the scene that offered him, or the flags while he is in your house). */
+const boyCtx = (s: GameState): Ctx => ({ name: s.sflags.hostage ?? '', pid: s.sflags.hostagePid ?? '', adj: s.sflags.hostageGens ?? '', lord: s.sflags.hostageLord ?? '' });
+
+const OFFER_OPEN: Opening[] = [
+  { text: (_s, c) => `The beaten chiefs come to your tent to give hostages for their good faith. Among them is ${String(c.name)}, ${c.adj ? `son of the greatest of the ${String(c.adj)} ${String(c.lord || 'chief')}s` : 'the paramount chief’s son'}, perhaps nine years old, who looks at your lictors without blinking.` },
+  { text: (_s, c) => `The peace is sworn over a slaughtered pig, and the hostages are brought out to be counted. The last is the smallest: ${String(c.name)}, ${c.adj ? `the son of ${fatherOf(c)} who held out longest` : 'the son of the chief who held out longest'}, nine or ten years old, holding his father’s hand until he is told to let it go.` },
+  { text: (_s, c) => `Your quaestor reads out the list of hostages the beaten ${c.adj ? `${String(c.adj)} ${String(c.lord || 'chief')}s` : 'chiefs'} have sent. One name he reads twice, because the interpreter insists: ${String(c.name)}, the son of the man who led them, a boy of about nine who has never seen a city.` },
+];
 
 export function hostageMonthly(s: GameState): void {
   if (s.gameOver || s.pending.length) return;
@@ -20,7 +78,13 @@ export function hostageMonthly(s: GameState): void {
   // a war in your province: the beaten tribe offers a chief's son, once per command
   if (cmd?.war && !s.sflags.hostage && !s.flags.hostageCmd && chance(s, 0.02)) {
     s.flags.hostageCmd = 1;
-    s.pending.push({ eventId: 'war_hostage', ctx: { name: pick(s, NAMES) } });
+    const peoples = warPeoples(s);
+    const hp = peoples.length ? pick(s, peoples) : undefined;
+    const ctx: Ctx = hp
+      ? { name: pick(s, NAME_POOLS[hp.pool]), pid: hp.power ?? '', adj: hp.tribes ? pick(s, hp.tribes) : hp.adj, lord: hp.lord ?? '' }
+      : { name: pick(s, NAMES) };
+    ctx.o = rollOpening(s, 'war_hostage', OFFER_OPEN, ctx);
+    s.pending.push({ eventId: 'war_hostage', ctx });
     return;
   }
   if (!cmd) delete s.flags.hostageCmd;
@@ -28,23 +92,28 @@ export function hostageMonthly(s: GameState): void {
   const stage = s.flags.hostageStage ?? 0;
   if (s.sflags.hostage && stage < 2 && s.year - (s.flags.hostageFrom ?? s.year) >= (stage === 0 ? 2 : 5) && s.year < (s.flags.hostageDue ?? 1e9) && chance(s, 0.08)) {
     s.flags.hostageStage = stage + 1;
-    s.pending.push({ eventId: stage === 0 ? 'hostage_letter' : s.sflags.hostageWay === 'son' ? 'hostage_toga' : 'hostage_plea', ctx: { name: s.sflags.hostage } });
+    s.pending.push({ eventId: stage === 0 ? 'hostage_letter' : s.sflags.hostageWay === 'son' ? 'hostage_toga' : 'hostage_plea', ctx: boyCtx(s) });
     return;
   }
   if (s.sflags.hostage && s.year >= (s.flags.hostageDue ?? 1e9)) {
     const loyal = chance(s, loyalty(s));
+    const ctx = boyCtx(s);
     s.sflags.hostageWas = s.sflags.hostageWay ?? 'guard';
-    s.pending.push({ eventId: loyal ? 'hostage_friend' : 'hostage_turns', ctx: { name: s.sflags.hostage } });
+    s.pending.push({ eventId: loyal ? 'hostage_friend' : 'hostage_turns', ctx });
     delete s.sflags.hostage; delete s.sflags.hostageWay; delete s.flags.hostageDue; delete s.flags.hostageLoyal; delete s.flags.hostageStage; delete s.flags.hostageFrom;
+    delete s.sflags.hostagePid; delete s.sflags.hostageGens; delete s.sflags.hostageLord;
   }
 }
 
-function keep(s: GameState, c: Record<string, unknown>, way: 'son' | 'guard'): void {
+function keep(s: GameState, c: Ctx, way: 'son' | 'guard'): void {
   s.sflags.hostage = String(c.name);
   s.sflags.hostageWay = way;
   s.flags.hostageDue = s.year + randInt(s, 8, 12);
   s.flags.hostageFrom = s.year;
   s.flags.hostageLoyal = LOYAL[way];
+  if (c.pid) s.sflags.hostagePid = String(c.pid); else delete s.sflags.hostagePid;
+  if (c.adj) s.sflags.hostageGens = String(c.adj); else delete s.sflags.hostageGens;
+  if (c.lord) s.sflags.hostageLord = String(c.lord); else delete s.sflags.hostageLord;
 }
 /** His chance of going home Rome's friend: set by how he was raised, then moved by the years in your house. */
 export const loyalty = (s: GameState) => Math.min(0.95, Math.max(0.1, s.flags.hostageLoyal ?? LOYAL[s.sflags.hostageWay ?? 'guard'] ?? 0.45));
@@ -53,21 +122,47 @@ const change = (from: number, to: number) => (pct(from) === pct(to) ? `stays ${p
 const shift = (s: GameState, d: number) => { const a = loyalty(s); s.flags.hostageLoyal = Math.min(0.95, Math.max(0.1, a + d)); return `his chance of going home Rome's friend ${change(a, loyalty(s))}`; };
 const moved = (s: GameState, d: number) => `his chance of going home Rome's friend ${change(loyalty(s), Math.min(0.95, Math.max(0.1, loyalty(s) + d)))}`;
 
+/** He goes home Rome's friend: his court's regard for you rises, and he is your guest-friend there if you have none. */
+function homeCourt(s: GameState, c: Ctx): string {
+  const id = court(s, c);
+  if (!id) return '';
+  const f = foreignOf(s, id);
+  const y0 = f.you ?? 0;
+  f.you = Math.min(100, y0 + HOME_REGARD);
+  let tie = '';
+  if (!f.friend) { f.friend = String(c.name); tie = `${String(c.name)} is your guest-friend among ${people(c)}`; }
+  return fx.join(tie, `their regard for you ${sg(f.you - y0)} (now ${num(f.you)})`);
+}
+/** He turns: his court remembers whose house raised him, and what Rome taught him. */
+function turnedCourt(s: GameState, c: Ctx): string {
+  const id = court(s, c);
+  if (!id) return '';
+  const f = foreignOf(s, id);
+  const y0 = f.you ?? 0, a0 = f.attitude;
+  f.you = Math.max(-100, y0 + TURN.regard);
+  f.attitude = Math.max(-100, a0 + TURN.attitude);
+  return fx.join(`the regard of ${people(c)} for you ${sg(f.you - y0)} (now ${num(f.you)})`, `their attitude to Rome ${sg(f.attitude - a0)} (now ${num(f.attitude)})`);
+}
+const homeHint = (s: GameState, c: Ctx) => (court(s, c) ? `; ${people(c)}: their regard for you +${HOME_REGARD}${foreignView(s, court(s, c))?.friend ? '' : `, and ${String(c.name)} your guest-friend at their court`}` : '');
+const turnHint = (s: GameState, c: Ctx) => (court(s, c) ? `; ${people(c)}: their regard for you ${sg(TURN.regard)}, their attitude to Rome ${sg(TURN.attitude)}` : '');
+/** The lands a king of your own making rules: his people's, or (a boy of no people we can name) the old words. */
+const realmOf = (c: Ctx) => (c.adj ? `the ${String(c.adj)} lands` : 'the tribes beyond the frontier');
+
 const EV: Record<string, EventDef> = {
   hostage_letter: {
     id: 'hostage_letter', image: '✉️', title: () => 'A Letter from Home',
     valid: (s) => !!s.sflags.hostage,
-    text: (_s, c) => `A trader from the north brings a letter in a rough hand, for ${String(c.name)}, from his father the chief. Your steward has already opened it. The father asks whether the Romans beat him, whether he still remembers his gods, and whether he still remembers his father.`,
+    text: (_s, c) => `A trader brings a letter in a rough hand, for ${String(c.name)}, from his father${c.adj ? `, ${fatherOf(c)}` : ' the chief'}. Your steward has already opened it. The father asks whether the Romans beat him, whether he still remembers his gods, and whether he still remembers his father.`,
     options: [
       { label: 'Give it to the boy, and let him answer as he likes.', hint: (s) => moved(s, 0.08), effect: (s, c) => fx.join(`${String(c.name)} reads it three times, and writes back for a week`, shift(s, 0.08)) },
-      { label: 'Give it to him, and write to the chief yourself beside his answer.', hint: (s) => `${moved(s, 0.05)}; dignitas +2, for a Roman who writes to kings`, effect: (s) => fx.join('You tell a chief in his own forests that his son is well, and learning, and safe. It is the kind of letter a patron of kings writes', shift(s, 0.05), fx.dignitas(s, 2)) },
+      { label: 'Give it to him, and write to the chief yourself beside his answer.', hint: (s) => `${moved(s, 0.05)}; dignitas +2, for a Roman who writes to kings`, effect: (s) => fx.join('You tell a chief in his own country that his son is well, and learning, and safe. It is the kind of letter a patron of kings writes', shift(s, 0.05), fx.dignitas(s, 2)) },
       { label: 'Burn it. He is Roman now, or should be.', hint: (s) => moved(s, -0.12), effect: (s, c) => fx.join(`The letter goes into the brazier. ${String(c.name)} never learns his father wrote, or perhaps he does`, shift(s, -0.12)) },
     ],
   },
   hostage_toga: {
     id: 'hostage_toga', image: '🧥', title: (_s, c) => `${String(c.name)} and the Toga`,
     valid: (s) => !!s.sflags.hostage,
-    text: (_s, c) => `${String(c.name)} is nearly a man. At the Liberalia the boys of his age put on the toga of manhood, and he asks if he may too: go up to the Capitol with them, his name written in the roll. Old men at your table say a chief's son in a toga is a joke, or a danger.`,
+    text: (_s, c) => `${String(c.name)} is nearly a man. At the Liberalia the boys of his age put on the toga of manhood, and he asks if he may too: go up to the Capitol with them, his name written in the roll. Old men at your table say ${c.adj ? `the son of ${fatherOf(c)}` : 'a chief’s son'} in a toga is a joke, or a danger.`,
     options: [
       { label: 'Let him put on the toga with the Roman boys.', hint: (s) => `−1,000 denarii for the feast; ${moved(s, 0.12)}; dignitas −1, for the old men mutter`, effect: (s, c) => fx.join(`${String(c.name)} walks up the Capitol in white, and does not look at anyone, and is happier than you have seen him`, fx.money(s, -1_000), shift(s, 0.12), fx.dignitas(s, -1)) },
       { label: 'Refuse him, kindly. Some things are for Romans.', hint: (s) => moved(s, -0.15), effect: (s, c) => fx.join(`${String(c.name)} says he understands. He is quieter after that`, shift(s, -0.15)) },
@@ -83,8 +178,8 @@ const EV: Record<string, EventDef> = {
     ],
   },
   war_hostage: {
-    id: 'war_hostage', image: '🧒', title: () => 'A Chief’s Son',
-    text: (_s, c) => `The beaten chiefs come to your tent to give hostages for their good faith. Among them is ${String(c.name)}, the paramount chief’s son, perhaps nine years old, who looks at your lictors without blinking. By custom he goes to Rome, and to your house.`,
+    id: 'war_hostage', image: '🧒', title: (_s, c) => { const lord = String(c.lord || 'chief'); return c.adj ? `${an(String(c.adj)) === 'an' ? 'An' : 'A'} ${String(c.adj)} ${lord.charAt(0).toUpperCase() + lord.slice(1)}’s Son` : 'A Chief’s Son'; },
+    text: (s, c) => `${openingText(OFFER_OPEN, s, c)} By custom he goes to Rome, and to your house.${court(s, c) ? ` ${people(c).charAt(0).toUpperCase() + people(c).slice(1)} will hear how Rome raised him.` : ''}`,
     options: [
       { label: 'Raise him as a son of your house: tutors, the toga, the Greek poets.', hint: () => `−${RAISE_COST.toLocaleString()} denarii; in 8–12 years he goes home, ${pct(LOYAL.son)} a friend of Rome`,
         blocked: (s) => (s.player.money < RAISE_COST ? `You need ${RAISE_COST.toLocaleString()} denarii` : null),
@@ -96,19 +191,25 @@ const EV: Record<string, EventDef> = {
   },
   hostage_friend: {
     id: 'hostage_friend', image: '👑', title: (_s, c) => `${String(c.name)} Goes Home`,
-    text: (s, c) => `${String(c.name)}, the boy from the war, is a man now. ${s.sflags.hostageWas === 'son' ? 'He quotes Menander and wears the toga better than your nephews, and when he comes to say goodbye he calls you father' : 'He grew up behind a guarded door, and speaks Latin with care; but he remembers who fed him and taught him, and comes to say goodbye'}. His father is dead, and his people want him.`,
+    text: (s, c) => `${String(c.name)}, the boy from the war, is a man now. ${s.sflags.hostageWas === 'son' ? 'He quotes Menander and wears the toga better than your nephews, and when he comes to say goodbye he calls you father' : 'He grew up behind a guarded door, and speaks Latin with care; but he remembers who fed him and taught him, and comes to say goodbye'}. His father is dead, and his people want him.${court(s, c) ? ` Among ${people(c)} a man who calls a Roman father will be listened to.` : ''}`,
     options: [
-      { label: 'Send him home to rule as Rome’s friend.', hint: (s) => `Clients +8; dignitas +4${!s.sflags.kingClient && (s.era === 'republic' || s.era === 'crisis') ? `; he becomes your client king: ${TRIBUTE.toLocaleString()} denarii in gifts each January, and he will need you to speak for him in the Senate` : ''}`, effect: (s, c) => { log(s, `${String(c.name)}, raised in your house, rules his people as a friend of Rome.`, 'good'); const k = makeClientKing(s, String(c.name), 'the tribes beyond the frontier'); return fx.join('He rules his people as a friend of the Roman people, and of you', fx.clients(s, 8), fx.dignitas(s, 4), k ? 'he is your client king now: gifts each January, and a claim on your voice in the Senate' : ''); } },
+      { label: 'Send him home to rule as Rome’s friend.', hint: (s, c) => `Clients +8; dignitas +4${!s.sflags.kingClient && (s.era === 'republic' || s.era === 'crisis') ? `; he becomes your client king: ${TRIBUTE.toLocaleString()} denarii in gifts each January, and he will need you to speak for him in the Senate` : ''}${homeHint(s, c)}`,
+        effect: (s, c) => {
+          log(s, `${String(c.name)}, raised in your house, rules his people as a friend of Rome.`, 'good');
+          const tie = homeCourt(s, c);
+          const k = makeClientKing(s, String(c.name), realmOf(c), court(s, c) || undefined);
+          return fx.join('He rules his people as a friend of the Roman people, and of you', fx.clients(s, 8), fx.dignitas(s, 4), k ? 'he is your client king now: gifts each January, and a claim on your voice in the Senate' : '', tie);
+        } },
       { label: 'Keep him in Rome, in your following.', hint: () => 'Clients +3; influence +5', effect: (s) => { s.player.influence += 5; return fx.join('He stays, and his people send gifts to your house each year', fx.clients(s, 3), 'influence +5'); } },
     ],
   },
   hostage_turns: {
     id: 'hostage_turns', image: '🔥', title: (_s, c) => `${String(c.name)}’s Revenge`,
-    text: (_s, c) => `${String(c.name)}, the hostage you brought home, went back to his people last spring. This winter he led them over the frontier. He knows how a legion marches, because he learned it in Rome; two cohorts were caught in a forest and none came back. In the Forum they ask who raised him.`,
+    text: (_s, c) => `${String(c.name)}, the hostage you brought home, went back to his people last spring. This winter he led them over the frontier. He knows how a legion marches, because he learned it in Rome; two cohorts were caught on the march and none came back. In the Forum they ask who raised him.`,
     options: [
-      { label: 'Say nothing, and let it pass.', hint: () => 'Dignitas −8; popularity −4', effect: (s, c) => { log(s, `${String(c.name)}, raised in your house, has turned on Rome.`, 'bad'); return fx.join('Your name is spoken alongside his for a season', fx.dignitas(s, -8), fx.popularity(s, -4)); } },
-      { label: 'Denounce him in the Senate as a traitor to the house that raised him.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 9))}: the shame is his, not yours (dignitas −2 only). If it fails: dignitas −10`,
-        effect: (s) => (chance(s, fx.checkChance(s, 'oratory', 9)) ? fx.join('Your fury wins the House: the shame is his, not yours', fx.dignitas(s, -2)) : fx.join('The fathers hear a man excusing himself', fx.dignitas(s, -10))) },
+      { label: 'Say nothing, and let it pass.', hint: (s, c) => `Dignitas −8; popularity −4${turnHint(s, c)}`, effect: (s, c) => { log(s, `${String(c.name)}, raised in your house, has turned on Rome.`, 'bad'); return fx.join('Your name is spoken alongside his for a season', fx.dignitas(s, -8), fx.popularity(s, -4), turnedCourt(s, c)); } },
+      { label: 'Denounce him in the Senate as a traitor to the house that raised him.', hint: (s, c) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 9))}: the shame is his, not yours (dignitas −2 only). If it fails: dignitas −10${turnHint(s, c)}`,
+        effect: (s, c) => { const t = turnedCourt(s, c); return chance(s, fx.checkChance(s, 'oratory', 9)) ? fx.join('Your fury wins the House: the shame is his, not yours', fx.dignitas(s, -2), t) : fx.join('The fathers hear a man excusing himself', fx.dignitas(s, -10), t); } },
     ],
   },
 };

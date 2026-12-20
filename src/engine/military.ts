@@ -4,7 +4,7 @@ import { battleReligion, religionBattleLost, religionWarEnded } from './religion
 import * as fx from './effects';
 import type { GameState, War } from './types';
 import { PROVINCES, enemiesFor, provinceNameIn } from '../data/world';
-import { chance, clamp, gauss, pick, rand, randInt } from './rng';
+import { chance, clamp, gauss, pick, rand, randInt, weightedPick } from './rng';
 import { addOpinion, addYears, age, lawEnacted, log, newId, player, sgn, shortName, stat } from './util';
 import { armyModifier, ensureRoster, LOST_LOSS, raiseRoster, rosterAfterBattle, WON_LOSS } from './campaign';
 import { provinceActive, provState, recordHomecoming } from './provstate';
@@ -14,6 +14,7 @@ import { enemyKind, GROUNDS, KINDS, type EnemyKind, type Ground } from '../data/
 import { followers } from './followingState';
 import { foeName } from './foeName';
 import { ruleScale } from './rules';
+import { warOwner, warTemper } from './foreignState';
 
 export function activeProvinces(s: GameState) {
   return Object.values(PROVINCES).filter((p) => provinceActive(s, p));
@@ -36,11 +37,13 @@ export function yearlyWars(s: GameState): void {
     if (w.wars.some((x) => x.province === prov.id)) continue;
     const foes = enemiesFor(prov, s.year);
     if (!foes.length) continue; // a province at peace in this age
-    const risk = prov.warRisk * (1.5 - w.militaryStrength / 100) * ruleScale(s, 'frontiers'); // the Frontiers dial (engine/rules.ts)
+    // the peoples beyond this frontier, by their temper towards Rome (foreignState.ts warTemper): friends seldom rise
+    const temper = foes.reduce((t, f) => t + warTemper(s, f), 0) / foes.length;
+    const risk = prov.warRisk * (1.5 - w.militaryStrength / 100) * ruleScale(s, 'frontiers') * temper; // the Frontiers dial (engine/rules.ts)
     if (rand(s) < risk) {
       const severity = chance(s, 0.15) ? 3 : chance(s, 0.4) ? 2 : 1;
       const war: War = {
-        id: newId(s, 'w'), name: pick(s, foes), province: prov.id, enemyStrength: 30 + severity * 15 + randInt(s, -10, 10),
+        id: newId(s, 'w'), name: weightedPick(s, foes, (f) => warTemper(s, f)) ?? pick(s, foes), province: prov.id, enemyStrength: 30 + severity * 15 + randInt(s, -10, 10),
         startedYear: s.year, progress: 0, severity,
       };
       w.wars.push(war);
@@ -98,7 +101,8 @@ export function endWar(s: GameState, war: War, won: boolean): void {
       const vow = religionWarEnded(s, true);
       if (vow) log(s, vow, 'event');
     } else {
-      log(s, `The war against ${war.name} in ${prov.name} ends in Roman victory.`, 'war');
+      // a war under a power's name is told once, with that power's peace (foreign.ts watchWars)
+      if (!warOwner(s, war.id)) log(s, `The war against ${war.name} in ${prov.name} ends in Roman victory.`, 'war');
       // an NPC general petitions for a triumph
       const generals = Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && p.senator && p.offices.some((o) => (o.office === 'consul' || o.office === 'praetor') && Math.abs(o.year - s.year) <= 2));
       // under the emperors only the Princeps' house triumphs (after 19 BC)
@@ -112,8 +116,9 @@ export function endWar(s: GameState, war: War, won: boolean): void {
     w.stability = clamp(w.stability - war.severity * 6, 0, 100);
     w.militaryStrength = clamp(w.militaryStrength - war.severity * 6, 0, 100);
     w.plebUnrest = clamp(w.plebUnrest + war.severity * 4, 0, 100);
-    log(s, `DISASTER: Roman arms are defeated by ${war.name} in ${prov.name}.`, 'bad');
-    if (cmd && cmd.province === war.province) {
+    const yours = !!cmd && cmd.province === war.province;
+    if (yours || !warOwner(s, war.id)) log(s, `DISASTER: Roman arms are defeated by ${war.name} in ${prov.name}.`, 'bad');
+    if (yours) {
       cmd.war = undefined;
       player(s).dignitas = Math.max(0, player(s).dignitas - 30);
       religionWarEnded(s, false);

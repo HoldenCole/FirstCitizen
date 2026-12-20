@@ -10,11 +10,24 @@ import * as fx from './effects';
 import { age, player } from './util';
 import { freshName } from './acquaintances';
 import { rel } from './religionState';
+import { exileStart } from './abroadState';
 
 const ITALY = new Set(['Arpinum', 'Tusculum', 'Capua', 'Puteoli', 'Ariminum', 'Brundisium']);
 /** An exile under interdict was barred from Italy: an Italian host can only send money. */
 export const hostInItaly = (s: GameState) => ITALY.has(s.sflags.hospesAt ?? '');
-const TOWNS = ['Arpinum', 'Tusculum', 'Capua', 'Puteoli', 'Ariminum', 'Brundisium', 'Massilia', 'Gades', 'Syracuse', 'Athens', 'Rhodes', 'Ephesus', 'Antioch', 'Carthage', 'Lugdunum'];
+export const TOWNS = ['Arpinum', 'Tusculum', 'Capua', 'Puteoli', 'Ariminum', 'Brundisium', 'Massilia', 'Gades', 'Syracuse', 'Athens', 'Rhodes', 'Ephesus', 'Antioch', 'Carthage', 'Lugdunum'];
+/** The years a town stood to lodge a guest-friend (unlisted: every year of the game). Puteoli was the Greek Dicaearchia
+ *  until Rome's colony of 194 BC (Livy 34.45); Carthage lay in ruins from 146 BC (Appian, Punic Wars 132–135) until
+ *  Caesar's colony of 44 BC (Dio 43.50.3–5), settled under Augustus; Lugdunum was founded in 43 BC (Dio 46.50.4–5). */
+const TOWN_YEARS: Record<string, [number, number][]> = {
+  Puteoli: [[-194, 9999]],
+  Carthage: [[-9999, -147], [-44, 9999]],
+  Lugdunum: [[-43, 9999]],
+};
+/** Does the town stand in this year, to lodge a guest-friend or take in an exile? */
+export const townStands = (town: string, year: number): boolean => { const r = TOWN_YEARS[town]; return !r || r.some(([a, b]) => a <= year && year <= b); };
+/** Your guest-friend's town stands this year (a house in a razed city sends no son, asks no shelter, offers no roof). */
+const hostStands = (s: GameState) => hasHospes(s) && townStands(s.sflags.hospesAt ?? '', s.year);
 export const LODGE = 600;
 export const hasHospes = (s: GameState) => !!s.sflags.hospes;
 const host = (s: GameState) => `${s.sflags.hospes} of ${s.sflags.hospesAt}`;
@@ -30,16 +43,20 @@ const troubled = (s: GameState) => [-88, -87, -82, -81, -49, -48, -43, -42, 69, 
 
 export function hospitiumMonthly(s: GameState): void {
   const pc = player(s);
-  if (s.gameOver || s.pending.length || age(s, pc) < 20) return;
+  if (s.gameOver) return;
+  // the exile in hand, keyed to its start (read before any return, so the end of one exile is seen before the next)
+  const exile = exileStart(s, 'hospesExile');
+  if (s.pending.length || age(s, pc) < 20) return;
   if (!hasHospes(s)) {
     if (pc.exiled || (s.flags.hospesOffered && s.year - s.flags.hospesOffered < 25) || !chance(s, 0.004)) return;
     s.flags.hospesOffered = s.year;
-    s.pending.push({ eventId: 'hospitium_offer', ctx: { name: freshName(s), town: pick(s, TOWNS) } });
+    s.pending.push({ eventId: 'hospitium_offer', ctx: { name: freshName(s), town: pick(s, TOWNS.filter((t) => townStands(t, s.year))) } });
     return;
   }
+  if (!hostStands(s)) return;
   if (pc.exiled) {
-    const key = pc.exiledUntil ?? s.year;
-    if (s.flags.hospesRefuge !== key) { s.flags.hospesRefuge = key; s.pending.push({ eventId: 'hospitium_refuge', ctx: {} }); }
+    // once in each exile: a recall that shortens it does not bring a second offer
+    if (exile !== undefined && s.flags.hospesRefuge !== exile) { s.flags.hospesRefuge = exile; s.pending.push({ eventId: 'hospitium_refuge', ctx: {} }); }
     return;
   }
   if (troubled(s) && s.player.inRome && (s.flags.hospesShelter === undefined || s.year - s.flags.hospesShelter >= 10) && chance(s, 0.05)) {
@@ -65,7 +82,7 @@ const EV: Record<string, EventDef> = {
   },
   hospitium_visit: {
     id: 'hospitium_visit', image: '🧳', title: () => 'Your guest-friend\'s son',
-    valid: hasHospes,
+    valid: hostStands,
     text: (s) => `A young man arrives at your door with a letter and the other half of a bronze token: the son of your guest-friend ${host(s)}, come to Rome to study rhetoric and see the city. He needs a room, an introduction or two, and someone to keep him out of the Subura.`,
     options: [
       { label: `Lodge him as a son of the house (${LODGE}).`, hint: (s) => `−${LODGE}; ${s.flags.hospesBond !== undefined && s.flags.hospesBond >= 5 ? 'the tie is as strong as it can be' : 'guest-friendship +1'}; clients +1`,
@@ -77,7 +94,7 @@ const EV: Record<string, EventDef> = {
   },
   hospitium_shelter: {
     id: 'hospitium_shelter', image: '🕯', title: () => 'A knock after dark',
-    valid: hasHospes,
+    valid: hostStands,
     text: (s) => `It is ${host(s)} himself, in a slave's cloak, with dust to the knees. His name is on a list, or soon will be; men with swords have been to his house. He holds out his half of the token, and his hand is shaking. "You said: my house to yours."`,
     options: [
       { label: 'Hide him in the house until it is safe.', hint: () => '30% you are found out: dignitas −6, stress +12, guest-friendship +1; otherwise guest-friendship +2 and dignitas +2 among those who hear of it later',
@@ -92,7 +109,7 @@ const EV: Record<string, EventDef> = {
   },
   hospitium_refuge: {
     id: 'hospitium_refuge', image: '🏡', title: () => 'A house that remembers',
-    valid: hasHospes,
+    valid: hostStands,
     text: (s) => hostInItaly(s)
       ? `In exile, barred by the interdict from fire and water anywhere in Italy, you cannot go to ${s.sflags.hospesAt}. But a letter finds you on the road, with your guest-friend's seal and his half of the token pressed into the wax. ${(s.flags.hospesBond ?? 1) >= 3 ? 'A heavy purse comes with it.' : 'A small purse comes with it.'}`
       : `In exile, with Rome closed to you, you take the road to ${s.sflags.hospesAt}. At the door of your guest-friend's house you hold up your half of the token. ${(s.flags.hospesBond ?? 1) >= 3 ? 'He is in the doorway before the slave has finished announcing you, and weeping.' : 'There is a long wait in the vestibule before he comes out.'}`,

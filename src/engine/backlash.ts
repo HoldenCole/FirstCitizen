@@ -62,6 +62,8 @@ const VETO_OPEN: Opening[] = [
   { ok: (s) => s.year > -133, text: (_s, c) => `Your ${lawName(c)} has been read, and the herald is about to call the first tribe, when a tribune of the plebs rises and says "Veto," as Octavius once said it to Tiberius Gracchus. By law and custom, no vote may now be taken.` },
   { ok: (s) => player(s).currentOffice === 'tribune', text: (_s, c) => `One of your own colleagues in the tribunate, a man who dined at your table last month, rises as your ${lawName(c)} is read and speaks one word: "Veto." By law and custom, no vote may now be taken.` },
   { text: (_s, c) => `A young tribune, deep in debt to men who hate your ${lawName(c)}, does what he was paid to do: he stands, raises his hand, and says "Veto." By law and custom, no vote may now be taken.` },
+  { text: (_s, c) => `The herald has hardly finished reading your ${lawName(c)} when a tribune of the plebs, sitting on his bench below the speakers' platform, lifts one hand: "Veto." By law and custom, no vote may now be taken.` },
+  { text: (_s, c) => `Your friends have filled the Forum since dawn, and the first tribe is about to vote on your ${lawName(c)}, when a tribune you have never spoken to stands up and forbids it: "Veto." By law and custom, no vote may now be taken.` },
 ];
 const vetoOpening = (s: GameState, c: Ctx) => steadyOpening(VETO_OPEN, s, c, 'veto', `${c.law}|${absMonth(s)}`);
 const markVeto = (s: GameState, c: Ctx) => { s.flags.open_veto = vetoOpening(s, c); };

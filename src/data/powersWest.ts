@@ -112,6 +112,9 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     strength: [[-218, 30], [-113, 45], [-101, 30], [-58, 45], [-50, 35], [9, 50], [21, 40], [100, 40], [166, 60], [180, 45],
       [235, 55], [260, 70], [285, 55], [357, 60], [380, 65]],
     borders: ['gallia_transalpina', 'gallia_cisalpina', 'pannonia'], warName: 'the Germans across the Rhine',
+    // free Gaul lay between the Province and the Rhine until Caesar drove Ariovistus back over it, 58 BC (Gallic War 1.53),
+    // and the Alpine peoples between Italy and the Germans until Drusus and Tiberius took Raetia, 15 BC (Dio 54.22)
+    borderFrom: { gallia_transalpina: -58, gallia_cisalpina: -15 },
     // Tacitus, Germania 9, 40
     gods: 'gods the Romans call Mercury, Hercules and Mars, and Nerthus, Mother Earth; they worship in sacred groves and will not wall their gods in or give them human faces',
     // amber (Tacitus, Germania 45; Pliny, Natural History 37.42–45); captives' hair for wigs (Ovid, Amores 1.14.45); goose down
@@ -183,6 +186,8 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     footing: [[-218, 'neutral'], [-106, 'war'], [-105, 'friend'], [-49, 'client']],
     strength: [[-218, 20], [-105, 35], [-49, 35], [-38, 40], [-25, 40], [23, 35], [40, 30]],
     borders: ['hispania_ulterior', 'africa'], warName: 'the Moorish tribes',
+    // Numidia lay between them and Roman Africa until Caesar made it a province after Thapsus, 46 BC (Bellum Africum 97)
+    borderFrom: { africa: -46 },
     // Tertullian, Apology 24: Mauretania worships its kings
     gods: 'the Punic gods of the coast, Baal and Tanit, beside the gods of the Atlas, and their own dead kings, whom the Moors worship openly',
     // citrus-wood tables (Pliny, Natural History 13.91–95); Gaetulian purple (Pliny, Natural History 6.201)
@@ -347,6 +352,8 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     footing: [[-218, 'neutral'], [-55, 'war'], [-53, 'wary'], [16, 'friend'], [40, 'hostile'], [43, 'war'], [52, 'hostile'], [60, 'war']],
     strength: [[-218, 30], [-54, 40], [10, 40], [40, 45], [43, 40], [51, 25], [60, 45], [61, 10]],
     borders: ['britannia', 'gallia_transalpina'], warName: 'the Iceni',
+    // the Province faced Britain across the Channel only once Caesar had the Belgae and the Veneti, 57–56 BC (Gallic War 2–3)
+    borderFrom: { gallia_transalpina: -56 },
     // druidism thought to come from Britain (Caesar, Gallic War 6.13); Boudica's prayer to Andraste (Dio 62.6)
     gods: 'gods like those of the Gauls, served by druids, whose teaching Caesar heard began in Britain; and Andraste, the goddess of victory',
     // Strabo 4.5.2

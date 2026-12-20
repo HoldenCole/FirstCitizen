@@ -65,6 +65,10 @@ export function complaintChance(s: GameState, c: Record<string, unknown>, hard: 
 }
 
 /** How long the Senate's grant may run, by the law of the day. */
+/** Cicero's verdict on free embassies (On the Laws 3.18, written about 52 BC): heard from his mouth only in his years. */
+const shame = (s: GameState): string => (s.year > -43 ? 'Cicero wrote that nothing was more shameful than a legate sent on anything but the Republic\'s business.'
+  : s.year >= -52 ? 'Cicero says nothing is more shameful than a legate sent on anything but the Republic\'s business.'
+  : 'The old men on the benches say nothing is more shameful than a legate sent on anything but the Republic\'s business.');
 const term = (s: GameState) => (s.year >= -59 ? 'Caesar\'s law lets it run for five years' : s.year >= -63 ? 'since Cicero\'s consulship it may run for a year and no more' : 'no law says how long it may run');
 
 function legatioOpen(s: GameState): boolean {
@@ -169,7 +173,7 @@ const EV: Record<string, EventDef> = {
       const why = l
         ? `${l.city} owes you ${n(owed(s, l))} denarii on the loan, and its council sends letters instead of money.`
         : 'The company that works the Spanish silver mines has sent your share short three quarters running; its agents at New Carthage write of floods and runaway slaves.';
-      return `${why} A friend on the benches offers to move that the Senate grant you a free embassy: the rank of a legate of the Roman people, lictors and an escort, with lodging and mules requisitioned along the road at the provincials' expense, and no duty at all but your own business. ${term(s)}.\n\nHalf the House has had one. Cicero says nothing is more shameful than a legate sent on anything but the Republic's business.`;
+      return `${why} A friend on the benches offers to move that the Senate grant you a free embassy: the rank of a legate of the Roman people, lictors and an escort, with lodging and mules requisitioned along the road at the provincials' expense, and no duty at all but your own business. ${term(s).replace(/^./, (x) => x.toUpperCase())}.\n\nHalf the House has had one. ${shame(s)}`;
     },
     options: [
       { label: 'Go out with the lictors and the list.',

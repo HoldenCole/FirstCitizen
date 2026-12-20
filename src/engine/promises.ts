@@ -9,7 +9,11 @@ import { log, player } from './util';
 import * as fx from './effects';
 
 type Kind = 'fullers' | 'road' | 'publicani' | 'freedmen';
-interface Pledge { k: Kind; y: number; o: string }
+/** k: what was promised; y: the year canvassed (or, put off, the month it falls due); o: the office, or 'later'; d: how
+ *  often it has been put off */
+interface Pledge { k: Kind; y: number; o: string; d?: number }
+/** how often a man can ask his creditors of the canvass to wait a year before they will not be put off */
+export const MAX_DELAYS = 3;
 export const PROMISE_VOTES = 3;
 export const VAGUE_VOTES = 1;
 export const BROKEN_VOTES = 2;
@@ -45,7 +49,7 @@ export function promisesMonthly(s: GameState): void {
     const won = l.filter((p) => p.o === 'later' || !!s.electedNext?.[p.o]?.includes(s.playerId) || player(s).offices.some((o) => o.office === p.o && o.year >= p.y));
     if (won.length < l.length) { log(s, `Your promises die with your candidacy: ${l.length - won.length} ${l.length - won.length > 1 ? 'men go' : 'man goes'} home without what you swore.`, 'info'); save(s, won); }
     const due = won.find((p) => p.o !== 'later' || s.stats.monthsPlayed >= p.y);
-    if (due && !s.pending.length && chance(s, 0.25)) { save(s, won.filter((p) => p !== due)); s.pending.push({ eventId: 'promise_due', ctx: { k: due.k } }); }
+    if (due && !s.pending.length && chance(s, 0.25)) { save(s, won.filter((p) => p !== due)); s.pending.push({ eventId: 'promise_due', ctx: { k: due.k, d: due.d ?? 0 } }); }
     return;
   }
   if (!c) return;
@@ -75,10 +79,19 @@ const EV: Record<string, EventDef> = {
   },
   promise_due: {
     id: 'promise_due', image: '🤝', title: () => 'They Have Come to Collect',
-    text: (_s, c) => { const a = ASKS[c.k as Kind]; return `${a.who} are back in your atrium, smiling now. You are elected; they voted for you, every man of them, and they have come for what you swore on the Campus: ${a.want}.`; },
+    // the first visit, then each time they come back after being put off (ctx.d: how often), in other words
+    text: (_s, c) => {
+      const a = ASKS[c.k as Kind];
+      const d = Number(c.d) || 0;
+      if (d === 0) return `${a.who} are back in your atrium, smiling now. You are elected; they voted for you, every man of them, and they have come for what you swore on the Campus: ${a.want}.`;
+      if (d === 1) return `A year has gone by, as you asked. ${a.who} are in your atrium again, and not smiling now: they have come for ${a.want}, as you swore on the Campus and swore again last year.`;
+      return `Your porter does not need to announce them any more. ${a.who}, put off ${d} times, have come again for ${a.want}, and this time they have brought witnesses to your oath.`;
+    },
     options: [
       { label: 'Keep your word.', hint: (_s, c) => ASKS[c.k as Kind].cost, blocked: (s, c) => ASKS[c.k as Kind].blocked?.(s) ?? null, effect: (s, c) => ASKS[c.k as Kind].deliver(s) },
-      { label: 'Ask them to wait until next year.', hint: () => 'Stress +4; they will come back', effect: (s, c) => { save(s, [...list(s), { k: c.k as Kind, y: s.stats.monthsPlayed + 12, o: 'later' }]); return fx.join('You swear it again, with a date this time. They go away, less happy.', fx.stress(s, 4)); } },
+      { label: 'Ask them to wait until next year.', hint: () => 'Stress +4; they will come back',
+        blocked: (_s, c) => ((Number(c.d) || 0) >= MAX_DELAYS ? `They will not be put off again: you have asked them to wait ${MAX_DELAYS} times.` : null),
+        effect: (s, c) => { save(s, [...list(s), { k: c.k as Kind, y: s.stats.monthsPlayed + 12, o: 'later', d: (Number(c.d) || 0) + 1 }]); return fx.join('You swear it again, with a date this time. They go away, less happy.', fx.stress(s, 4)); } },
       { label: 'Break it: things look different from the curule chair.', hint: () => `Popularity −4; −${BROKEN_VOTES} in every election from now on (men remember)`,
         effect: (s) => { s.flags.promisesBroken = (s.flags.promisesBroken ?? 0) + 1; return fx.join('You explain, at length, why it cannot be done this year. They leave without a word, and say a great many words outside.', fx.popularity(s, -4)); } },
     ],

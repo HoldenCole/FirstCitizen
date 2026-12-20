@@ -24,7 +24,8 @@ export const RULE_TEXT: Record<RuleKey, RuleText> = {
   pace: {
     name: 'Pace of life',
     label: { low: 'Quiet', normal: 'Ordinary', high: 'Busy' },
-    desc: (lv) => `A chance scene breaks into about ${pct(BASE_SCENE_CHANCE * RULE_SCALE.pace[lv])} of months${lv === 'normal' ? '' : ` (${pct(BASE_SCENE_CHANCE)} in the ordinary world)`}.`,
+    // the roll is made only in a month that brings no other scene (engine/turn.ts), so the line says so
+    desc: (lv) => `In a month that brings no other scene, a chance scene comes ${pct(BASE_SCENE_CHANCE * RULE_SCALE.pace[lv])} of the time${lv === 'normal' ? '' : ` (${pct(BASE_SCENE_CHANCE)} in the ordinary world)`}.`,
   },
   mortality: {
     name: 'Mortality',

@@ -3,15 +3,16 @@
 import { useState } from 'preact/hooks';
 import type { GameState, LogEntry } from '../engine/types';
 import { WorldMap, rulerLine, type MapFrame } from './map';
-import { POWER_DEFS, footingIn, rulerIn, sketchIn, type PowerDef, type Stance } from '../data/powers';
+import { POWER_DEFS, bordersIn, footingIn, rulerIn, sketchIn, type PowerDef, type Stance } from '../data/powers';
 import { POWERS } from '../data/mapRegions';
 import { PROVINCES, isRomanIn, monthsFor } from '../data/world';
-import { atWarWithRome, attitudeWord, foreignView, mightWord, powersNow, regardWord, rulerNow } from '../engine/foreignState';
+import { HIST_WAR_POWER, atWarWithRome, attitudeWord, foreignView, mightWord, powersNow, regardWord, rulerNow } from '../engine/foreignState';
 import { ACTIONS, actionBlocked, actionShown, type ActionDef } from '../engine/actions';
 import { yearLabel } from '../engine/util';
 import { runAction } from './panels';
 import { foreignWarLine, warsOf } from '../engine/foreignWars';
 import { foreignTieHint, letterGift } from '../engine/abroad';
+import { inheritedTie } from '../engine/tieAbroad';
 import { Bar } from './common';
 import { Lexed } from './lexicon';
 
@@ -24,15 +25,23 @@ const KIND: Record<PowerDef['kind'], string> = { kingdom: 'a kingdom', empire: '
 
 const colourOf = (id: string): string => POWERS[id]?.[1] ?? '#8a7a6a';
 const strip = (t: string): string => t.replace(/^the /, '');
+const queenly = (title: string): string => title.replace(/King/g, 'Queen').replace(/king/g, 'queen');
 /** The Roman provinces this power borders, as they stand this year. */
-const romanBorders = (s: GameState, def: PowerDef): string[] => def.borders.filter((b) => PROVINCES[b] && isRomanIn(PROVINCES[b], s.year));
+const romanBorders = (s: GameState, def: PowerDef): string[] => bordersIn(def, s.year).filter((b) => PROVINCES[b] && isRomanIn(PROVINCES[b], s.year));
 const isNeighbour = (s: GameState, def: PowerDef): boolean => romanBorders(s, def).length > 0;
 
 /** The last few lines of the annals that speak of this power or its people, newest first. */
 function newsOf(s: GameState, def: PowerDef, n = 5): LogEntry[] {
   const keys = [strip(def.name), strip(def.people)].filter((k) => k.length > 2);
+  // another power's longer name that holds this one's ('Iberia and Albania' holds 'Iberia') is not news of this one
+  const longer = Object.values(POWER_DEFS).filter((o) => o.id !== def.id).flatMap((o) => [strip(o.name), strip(o.people)]).filter((x) => keys.some((k) => x !== k && x.includes(k)));
+  const about = (l: LogEntry): boolean => {
+    if (l.year < def.from - 1 || (def.to !== undefined && l.year > def.to + 1)) return false; // not in its own years
+    const text = longer.reduce((t, x) => t.split(x).join(''), l.text);
+    return keys.some((k) => text.includes(k));
+  };
   const out: LogEntry[] = [];
-  for (let i = s.log.length - 1; i >= 0 && out.length < n; i--) if (keys.some((k) => s.log[i].text.includes(k))) out.push(s.log[i]);
+  for (let i = s.log.length - 1; i >= 0 && out.length < n; i--) if (about(s.log[i])) out.push(s.log[i]);
   return out;
 }
 
@@ -72,6 +81,8 @@ function PowerCard({ s, def }: { s: GameState; def: PowerDef }) {
   const reign = rulerIn(def, s.year);
   const own = reign && reign.name === ruler ? reign : undefined;
   const war = atWarWithRome(s, def.id);
+  // the war's own name: under the power's name, or a great war of history fought against it ("Hannibal of Carthage")
+  const warName = s.world.wars.find((w) => (!!def.warName && w.name === def.warName) || (!!w.hist && HIST_WAR_POWER[w.hist] === def.id))?.name;
   const wars = warsOf(s, def.id); // with its neighbours (engine/foreignWars.ts)
   const borders = romanBorders(s, def);
   const news = newsOf(s, def);
@@ -84,19 +95,19 @@ function PowerCard({ s, def }: { s: GameState; def: PowerDef }) {
       <div class="world-ruler">
         {ruler ? (
           <>
-            <b>{ruler}</b>, {own?.queen ? 'queen' : def.title}
-            {own && <span class="muted"> · reigns {yearLabel(own.from)}–{yearLabel(own.to)}</span>}
+            <b>{ruler}</b>, {own?.queen ? queenly(own.title ?? def.title) : own?.title ?? def.title}
+            {/* what is known in Rome this year: since when he reigns, not when or how his reign will end */}
+            {own && <span class="muted"> · reigning since {yearLabel(own.from)}</span>}
             {!own && <span class="muted"> · not in the lists of kings you were taught</span>}
-            {own?.note && <div class="small muted">{own.note}</div>}
           </>
-        ) : <span class="muted">No one man rules them this year: their chiefs speak for them.</span>}
+        ) : <span class="muted">{def.kind === 'tribes' || def.kind === 'league' ? 'No one man rules them this year: their chiefs speak for them.' : `The name of their ${def.title} this year has not reached Rome.`}</span>}
       </div>
       <div class="world-stats">
-        <div class="world-stat"><span>Rome's footing</span><b>{FOOTING[footingIn(def, s.year)]}</b></div>
+        <div class="world-stat"><span>Rome's footing</span><b class={war ? 'bad' : ''}>{war ? FOOTING.war : FOOTING[footingIn(def, s.year)]}</b></div>
         <div class="world-stat" data-tip="How they feel about Rome, from −100 (war to the knife) to +100 (friends and allies)."><span>Their mind to Rome</span><AttitudeBar a={f.attitude} /><b>{attitudeWord(f.attitude)} ({f.attitude > 0 ? '+' : f.attitude < 0 ? '−' : ''}{Math.abs(Math.round(f.attitude))})</b></div>
         <div class="world-stat" data-tip="Their strength in the field and at home, 0–100."><span>Strength</span><Bar value={f.might} /><b>{mightWord(f.might)} ({Math.round(f.might)})</b></div>
         <div class="world-stat"><span>Their court and you</span><b>{regardWord(f.you)}{f.you !== undefined ? ` (${f.you > 0 ? '+' : f.you < 0 ? '−' : ''}${Math.abs(Math.round(f.you))})` : ''}</b></div>
-        <div class="world-stat"><span>War</span><b class={war ? 'bad' : ''}>{war ? `At war with Rome: ${def.warName}` : 'At peace with Rome'}</b></div>
+        <div class="world-stat"><span>War</span><b class={war || footingIn(def, s.year) === 'war' ? 'bad' : ''}>{war ? `At war with Rome: ${warName ?? 'the legions are in the field'}` : footingIn(def, s.year) === 'war' ? 'At war with Rome, beyond any province' : 'At peace with Rome'}</b></div>
         <div class="world-stat"><span>Borders</span><b>{borders.length ? borders.map((b) => PROVINCES[b].name).join(', ') : 'no Roman province'}</b></div>
       </div>
       {wars.map((w) => <p class="small world-war" key={w.id}>⚔ {foreignWarLine(s, w, def.id)}</p>)}
@@ -137,7 +148,8 @@ export function World({ s }: { s: GameState }) {
   const [frame, setFrame] = useState<MapFrame>('known');
   const [picked, setPicked] = useState<string | undefined>();
   const list = peoples(s);
-  const sel = picked && POWER_DEFS[picked] ? picked : defaultPower(s, list);
+  // only a power that stands this year opens a card (a click on an old name, or a pick kept from another year, does not)
+  const sel = picked && list.some((d) => d.id === picked) ? picked : defaultPower(s, list);
   const def = sel ? POWER_DEFS[sel] : undefined;
   const ties = list.filter((d) => { const f = foreignView(s, d.id); return !!f && ((f.you ?? -999) >= 20 || !!f.friend); });
   return (
@@ -164,7 +176,7 @@ export function World({ s }: { s: GameState }) {
                 return (
                   <button key={d.id} class={`world-row${d.id === sel ? ' on' : ''}`} onClick={() => setPicked(d.id)}>
                     <i class="world-chip" style={{ background: colourOf(d.id) }} />
-                    <span class="world-row-name"><b>{d.name}</b>{isNeighbour(s, d) ? '' : <span class="muted small"> · far off</span>}<br /><span class="small muted">{rulerLine(s, d.id) ?? 'their chiefs'}</span></span>
+                    <span class="world-row-name"><b>{d.name}</b>{isNeighbour(s, d) ? '' : <span class="muted small"> · far off</span>}<br /><span class="small muted">{rulerLine(s, d.id) ?? (d.kind === 'tribes' || d.kind === 'league' ? 'their chiefs' : `a ${d.title} unknown to Rome`)}</span></span>
                     <span class="small world-row-mind">{attitudeWord(f.attitude)}<br /><span class="muted">{mightWord(f.might)}</span></span>
                   </button>
                 );
@@ -178,7 +190,7 @@ export function World({ s }: { s: GameState }) {
               return (
                 <div key={d.id} class="world-tie">
                   <a class="clickable" onClick={() => setPicked(d.id)}><i class="world-chip" style={{ background: colourOf(d.id) }} /> <b>{d.name}</b></a>
-                  <span class="small"> · {regardWord(f.you)}{f.friend ? ` Your guest-friend: ${f.friend}.` : ''}</span>
+                  <span class="small"> · {regardWord(f.you)}{f.friend ? ` Your guest-friend: ${f.friend}.` : ''}{inheritedTie(s)?.power === d.id ? <span class="muted"> An old tie of your house, which came to you with its name.</span> : null}</span>
                 </div>
               );
             }) : <p class="small muted">No court abroad counts you a friend yet, and you have no guest-friend beyond the frontier.</p>}

@@ -1,3 +1,4 @@
+import { POWER_DEFS, powerExists } from '../src/data/powers';
 import { describe, expect, it } from 'vitest';
 import { PROVINCES, isRomanIn } from '../src/data/world';
 import { CAPITALS, POWERS, REGIONS, ownerOf, overrideIn } from '../src/data/mapRegions';
@@ -10,14 +11,17 @@ describe('world map regions', () => {
     }
   });
   it('a province is Roman on the map exactly when the game says so, and otherwise has a named holder', () => {
-    for (let y = -260; y <= 420; y += 1) {
+    // from the earliest start (Hannibal, 218 BC): before it a power may not stand yet, and its land is no one's
+    for (let y = -218; y <= 420; y += 1) {
       for (const r of REGIONS) {
         const o = ownerOf(r, y);
         const p = PROVINCES[r.id];
         // a dated override (Zenobia's Palmyra in Syria and Egypt) is the one exception
         if (p && !overrideIn(r.id, y)) {
           expect(o === 'rome', `${r.id} ${y}`).toBe(isRomanIn(p, y));
-          expect(o, `${r.id} ${y}`).toBeTruthy();
+          // no holder only while the listed one does not stand (the four Macedonian republics, 167–148 BC)
+          const raw = r.held.find(([, until]) => until === undefined || y < until)?.[0];
+          if (!o) expect(!!raw && !!POWER_DEFS[raw] && !powerExists(POWER_DEFS[raw], y), `${r.id} ${y}`).toBe(true);
         }
         if (o && o !== 'rome') expect(POWERS[o], `${r.id} ${y}: ${o}`).toBeTruthy();
       }

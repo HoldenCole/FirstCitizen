@@ -5,16 +5,19 @@
 // (data/foreignNews.ts). Envoys come to Rome, where a senator may speak for them, against them, or take their gifts;
 // and the courts remember the Roman who led legions against them, or governed in peace beside them.
 // Wars between two foreign powers, and an ally begging Rome's help against a neighbour, are engine/foreignWars.ts.
-import type { Faction, ForeignPower, GameState, LogEntry, War } from './types';
+import type { Faction, ForeignPower, GameState, LogEntry, Person, War } from './types';
 import { EVENTS, rollOpening, type EventDef, type Opening } from './events';
-import { POWER_DEFS, footingIn, powerExists, rulerIn, strengthIn, type PowerDef } from '../data/powers';
+import { POWER_DEFS, bordersIn, footingIn, powerExists, rulerIn, strengthIn, type PowerDef } from '../data/powers';
 import { FOREIGN_NEWS, type ForeignNews } from '../data/foreignNews';
 import { STANCE_TARGET, attitudeWord, foreignOf, foreignView, powersNow, regardWord, rulerNow } from './foreignState';
 import { ruleScale } from './rules';
 import { PROVINCES, enemiesFor, provinceNameIn, type ProvinceDef } from '../data/world';
 import { provinceActive } from './provstate';
 import { chance, clamp, gauss, pick, randInt } from './rng';
-import { log, newId, player, sgn } from './util';
+import { addOpinion, hasHeld, log, newId, player, sgn } from './util';
+import { reigningPrinceps } from './court';
+import { caesarInRome, REGARD } from './convivaCaesar';
+import { isAmicus } from './amicusCaesaris';
 import { factionName } from './factionNames';
 import * as fx from './effects';
 
@@ -39,7 +42,9 @@ const queenly = (title: string): string => title.replace(/King/g, 'Queen').repla
 /** The ruler's title this year ('King of Kings'; a queen reigning in her own right is a queen). */
 function titleOf(s: GameState, def: PowerDef): string {
   const r = rulerIn(def, s.year);
-  return r?.queen && r.name === rulerNow(s, def.id) ? queenly(def.title) : def.title;
+  const mine = !!r && r.name === rulerNow(s, def.id);
+  const title = (mine && r.title) || def.title;
+  return mine && r.queen ? queenly(title) : title;
 }
 
 /** 'Juba of Numidia', or 'the Germans' for a people with no single ruler this year. */
@@ -55,7 +60,7 @@ function fighting(s: GameState, def: PowerDef): boolean {
 }
 
 /** The Roman provinces the power borders that stand this year. */
-const romanNeighbours = (s: GameState, def: PowerDef): ProvinceDef[] => def.borders.map((id) => PROVINCES[id]).filter((p): p is ProvinceDef => !!p && provinceActive(s, p));
+const romanNeighbours = (s: GameState, def: PowerDef): ProvinceDef[] => bordersIn(def, s.year).map((id) => PROVINCES[id]).filter((p): p is ProvinceDef => !!p && provinceActive(s, p));
 
 /** Change a power's attitude or might, within its bounds; returns the change that really happened. */
 function bump(f: ForeignPower, k: 'attitude' | 'might', d: number): number {
@@ -79,22 +84,35 @@ function said(what: string, real: number, asked: number): string {
 
 function successionLine(s: GameState, def: PowerDef, name: string): string {
   const title = titleOf(s, def);
-  if (def.kind === 'tribes') return `Among ${def.people}, ${name} now leads as ${title}.`;
-  return `In ${def.name}, ${name} now ${def.kind === 'city' || def.kind === 'league' ? 'rules' : 'reigns'} as ${title}.`;
+  // a king who comes back (Ptolemy XII, restored by Gabinius in 55 BC after Berenice's three years; Demetrius II home from
+  // his Parthian captivity) is restored, not new; a namesake a lifetime later (Cotys, Arsaces) is a new man
+  const back = def.rulers.some((r) => r.name === name && r.to < s.year && s.year - r.to <= 20);
+  if (def.kind === 'tribes') return back ? `Among ${def.people}, ${name} leads again as ${title}.` : `Among ${def.people}, ${name} now leads as ${title}.`;
+  // a kingdom named for its people ('the Nabataeans') is "among" them, not "in" them
+  const where = def.name === def.people ? `Among ${def.people}` : `In ${def.name}`;
+  const verb = def.kind === 'city' || def.kind === 'league' ? 'rules' : 'reigns';
+  return back ? `${where}, ${name} is restored, and ${verb} again as ${title}.` : `${where}, ${name} now ${verb} as ${title}.`;
 }
 
-function goneLine(def: PowerDef): string {
+export function goneLine(def: PowerDef): string {
   const last = def.rulers[def.rulers.length - 1];
   const lastOne = last && def.to !== undefined && last.to >= def.to - 1 ? last : undefined;
   if (def.kind === 'kingdom' || def.kind === 'empire') {
     const what = def.kind === 'empire' ? 'an empire' : 'a kingdom';
+    const title = lastOne ? (lastOne.queen ? queenly(lastOne.title ?? def.title) : lastOne.title ?? def.title) : def.title;
+    // a kingdom named for its people ('the Nabataeans') has no king of its own any longer; a named one is a kingdom no longer
+    if (def.name === def.people) {
+      return lastOne
+        ? `${cap(def.people)} have no ${def.title} of their own any longer: ${lastOne.name} was the last to reign over them as ${title}, and their lands obey other masters now.`
+        : `${cap(def.people)} have no ${def.title} of their own any longer: the house of their kings has fallen, and their lands obey other masters.`;
+    }
     return lastOne
-      ? `${def.name} is ${what} no longer: ${lastOne.name} was the last to reign there as ${lastOne.queen ? queenly(def.title) : def.title}, and its lands obey other masters now.`
-      : `${def.name} is ${what} no longer: the house of its kings has fallen, and its lands obey other masters.`;
+      ? `${cap(def.name)} is ${what} no longer: ${lastOne.name} was the last to reign there as ${title}, and its lands obey other masters now.`
+      : `${cap(def.name)} is ${what} no longer: the house of its kings has fallen, and its lands obey other masters.`;
   }
   if (def.kind === 'tribes') return `${cap(def.people)} are a free people no longer: their chiefs are dead or bound, and their lands obey other masters.`;
-  if (def.kind === 'city') return `${def.name} stands no longer as a power of its own: its walls are down, or its gates are open to a master.`;
-  return `${def.name} holds together no longer: its cities go their own ways, or Rome's.`;
+  if (def.kind === 'city') return `${cap(def.name)} stands no longer as a power of its own: its walls are down, or its gates are open to a master.`;
+  return `${cap(def.name)} holds together no longer: its cities go their own ways, or Rome's.`;
 }
 
 function riseLine(s: GameState, def: PowerDef): string {
@@ -114,7 +132,7 @@ export function foreignYearly(s: GameState): void {
       if (rec && !rec.gone && def.to !== undefined && s.year > def.to) {
         rec.gone = true;
         // a dated line that told the end already (Nicomedes' will, the fall of Palmyra) is enough
-        if (!FOREIGN_NEWS.some((n) => n.power === def.id && n.ends && s.flags[newsKey(n)] !== undefined)) log(s, goneLine(def), 'politics');
+        if (!FOREIGN_NEWS.some((n) => n.power === def.id && n.ends && s.flags[newsKey(n)] !== undefined)) log(s, goneLine(def), 'world');
       }
       continue;
     }
@@ -123,25 +141,37 @@ export function foreignYearly(s: GameState): void {
     const now = rulerNow(s, def.id);
     if (!rec) {
       f.rulerSeen = now;
-      if (s.year - def.from <= 1 && !FOREIGN_NEWS.some((n) => n.power === def.id && n.year === s.year)) log(s, riseLine(s, def), 'politics');
-    } else if (now && now !== f.rulerSeen) {
-      let line = successionLine(s, def, now);
-      const before = f.you ?? 0;
-      if (before > 20) {
-        f.you = Math.round(before / 2);
-        line += ` ${now} owes you nothing for the friendship of the last reign: their regard for you falls from ${before} to ${f.you}.`;
-      }
-      f.rulerSeen = now;
-      log(s, line, 'politics');
+      if (s.year - def.from <= 1 && !FOREIGN_NEWS.some((n) => n.power === def.id && n.year === s.year)) log(s, riseLine(s, def), 'world');
     }
     const footing = STANCE_TARGET[footingIn(def, s.year)];
     const target = fighting(s, def) ? Math.min(footing, STANCE_TARGET.hostile) : footing;
     f.attitude = clamp(Math.round(f.attitude + (target - f.attitude) / 4 + gauss(s) * 4), -100, 100);
     f.might = clamp(Math.round(f.might + (strengthIn(def, s.year) - f.might) / 3 + gauss(s) * 2), 0, 100);
     // a Roman who governs next door and keeps the peace is known, and liked a little, at their court
-    if (cmd && def.borders.includes(cmd.province) && !s.world.wars.some((w) => w.province === cmd.province && w.name === def.warName)) bumpYou(f, 3);
+    if (cmd && bordersIn(def, s.year).includes(cmd.province) && !s.world.wars.some((w) => w.province === cmd.province && w.name === def.warName)) bumpYou(f, 3);
   }
   frontierRaids(s);
+}
+
+/** A new ruler is told in the month his house's dated news has all been heard: the old king's death first, then the
+ *  heir (the deaths in data/foreignNews.ts fall in their own months, the successions in data/powers*.ts by the year). */
+function successions(s: GameState): void {
+  for (const def of Object.values(POWER_DEFS)) {
+    const f = s.foreign?.[def.id];
+    if (!f || f.gone || !powerExists(def, s.year)) continue;
+    const now = rulerNow(s, def.id);
+    if (!now || now === f.rulerSeen) continue;
+    // wait for news still to come this year (a line whose month is past and still untold cannot be told: its man is dead)
+    if (FOREIGN_NEWS.some((n) => n.power === def.id && n.year === s.year && newsMonth(n) > s.month && s.flags[newsKey(n)] === undefined)) continue;
+    let line = successionLine(s, def, now);
+    const before = f.you ?? 0;
+    if (before > 20) {
+      f.you = Math.round(before / 2);
+      line += ` ${now} owes you nothing for the friendship of the last reign: their regard for you falls from ${before} to ${f.you}.`;
+    }
+    f.rulerSeen = now;
+    log(s, line, 'world');
+  }
 }
 
 // ————— raids that become wars —————
@@ -195,7 +225,7 @@ function frontierRaids(s: GameState): void {
 /** A war under the power's name, followed until it ends: sflags fw_<id> = "war id|province", flags fw_<id> = its last
  *  progress (to tell a Roman victory from a defeat once the war is gone). */
 function track(s: GameState, def: PowerDef, war: War): void {
-  s.sflags[`fw_${def.id}`] = `${war.id}|${war.province}`;
+  s.sflags[`fw_${def.id}`] = `${war.id}|${war.province}|${war.severity}`;
   s.flags[`fw_${def.id}`] = Math.round(war.progress);
 }
 
@@ -209,14 +239,29 @@ function yourNameAbroad(s: GameState, def: PowerDef, war: War): void {
   log(s, `${cap(def.people)} learn the name of the Roman who leads the legions against them (${said('their regard for you', d, -15)}).`, 'war');
 }
 
-function makePeace(s: GameState, def: PowerDef, prov: string, won: boolean): void {
+function makePeace(s: GameState, def: PowerDef, prov: string, won: boolean, mine: boolean, terms = false): void {
   const f = foreignOf(s, def.id);
   const where = provinceNameIn(prov, s.year);
   const a = bump(f, 'attitude', 15);
   const m = bump(f, 'might', won ? -10 : 5);
-  log(s, won
-    ? `PEACE: ${def.people} send envoys to sue for peace, and the frontier of ${where} is quiet again (${said('their attitude to Rome', a, 15)}, ${said('their might', m, -10)}).`
-    : `PEACE: ${def.people} make peace as victors, and their envoys do not bow; the frontier of ${where} is quiet for now (${said('their attitude to Rome', a, 15)}, ${said('their might', m, 5)}).`, 'war');
+  // the war you commanded has told its own end (your victory, their envoys): only what it did to them is new
+  if (mine) {
+    log(s, won
+      ? terms ? `Beaten in ${where}, ${def.people} send their chief men to your tent to ask for terms (${said('their attitude to Rome', a, 15)}, ${said('their might', m, -10)}).`
+        : `Beaten in ${where}, ${def.people} keep the peace you gave them (${said('their attitude to Rome', a, 15)}, ${said('their might', m, -10)}).`
+      : `${cap(def.people)} go home from ${where} as victors, and every court beyond the frontier hears of it (${said('their attitude to Rome', a, 15)}, ${said('their might', m, 5)}).`, 'war');
+    return;
+  }
+  // the war's one telling: its old name (military.ts leaves the end to this line) and the people who make the peace
+  const wn = def.warName ?? def.people;
+  const nums = `(${said('their attitude to Rome', a, 15)}, ${said('their might', m, won ? -10 : 5)})`;
+  const lines = won
+    ? [`PEACE: the war against ${wn} in ${where} ends in Roman victory, and ${def.people} send envoys to sue for peace ${nums}.`,
+      `PEACE: beaten in ${where}, ${def.people} send envoys with gifts and hostages, and the war against ${wn} is over ${nums}.`,
+      `PEACE: after a hard season in ${where}, ${def.people} ask for terms; the war against ${wn} ends in Roman victory ${nums}.`]
+    : [`DISASTER: Roman arms are defeated by ${wn} in ${where}, and ${def.people} make peace as victors; their envoys do not bow ${nums}.`,
+      `DISASTER: the war against ${wn} in ${where} is lost. ${cap(def.people)} dictate the peace, and every court beyond the frontier hears of it ${nums}.`];
+  log(s, pick(s, lines), won ? 'war' : 'bad');
 }
 
 function watchWars(s: GameState): void {
@@ -226,7 +271,7 @@ function watchWars(s: GameState): void {
     const key = `fw_${def.id}`;
     const mark = s.sflags[key];
     if (mark) {
-      const [wid, prov] = mark.split('|');
+      const [wid, prov, sev] = mark.split('|');
       const war = s.world.wars.find((w) => w.id === wid);
       if (war && !war.hist) {
         s.flags[key] = Math.round(war.progress);
@@ -236,8 +281,17 @@ function watchWars(s: GameState): void {
       const won = (s.flags[key] ?? 0) >= 0;
       delete s.sflags[key];
       delete s.flags[key];
-      // a great war of history has taken it over (it tells its own end), or the power itself is gone
-      if (!war && stands(s, def)) makePeace(s, def, prov, won);
+      // a great war of history has taken it over (it tells its own end)
+      if (war) continue;
+      // yours if you led against them and still command there: military.ts told your victory or defeat itself
+      const mine = s.sflags[`fwy_${def.id}`] === wid && s.player.command?.province === prov;
+      if (stands(s, def)) {
+        // beaten by your own legions, they send to your tent for terms (a scene, when your month has room for one)
+        const terms = mine && won && s.pending.length <= 1;
+        makePeace(s, def, prov, won, mine, terms);
+        if (terms) s.pending.push({ eventId: 'foreign_terms', ctx: { power: def.id, prov, sev: Number(sev) || 1 } });
+      }
+      else if (!mine) log(s, won ? `The war against ${def.warName} in ${provinceNameIn(prov, s.year)} ends in Roman victory.` : `DISASTER: Roman arms are defeated by ${def.warName} in ${provinceNameIn(prov, s.year)}.`, won ? 'war' : 'bad');
       continue;
     }
     if (!stands(s, def)) continue;
@@ -280,7 +334,7 @@ function worldNews(s: GameState): void {
     const f = foreignOf(s, def.id);
     if (n.attitude) bump(f, 'attitude', n.attitude);
     if (n.might) bump(f, 'might', n.might);
-    log(s, n.text, n.kind);
+    log(s, n.text, n.kind === 'politics' ? 'world' : n.kind);
   }
 }
 
@@ -310,24 +364,83 @@ function envoyPowers(s: GameState): PowerDef[] {
   return powersNow(s).filter((d) => !fighting(s, d) && (romanNeighbours(s, d).length > 0 || ['ally', 'client'].includes(footingIn(d, s.year))));
 }
 
+/** Caesars who sent embassies on to the Senate: Tiberius let the House hear the Greek cities plead their rights of
+ *  sanctuary (Tacitus, Annals 3.60–63), and Claudius stood before it with the Parthian envoys who asked for Meherdates
+ *  (Annals 12.10–11). Under them half of all embassies come to the House. */
+const REFERS = ['tiberius_c', 'claudius_e'];
+type Hearing = 'senate' | 'referred' | 'council';
+
+/** Where you would hear envoys now, if anywhere: in the Senate (before AD 14, or when Tiberius or Claudius sends them on
+ *  to it: ref), or in Caesar's council; undefined when you would not be there. */
+function hearing(s: GameState, ref: boolean): Hearing | undefined {
+  const pc = player(s);
+  const sits = pc.alive && pc.senator && s.player.inRome && !pc.exiled && !s.player.command && s.princepsId !== s.playerId;
+  if (s.year < 14) return sits ? 'senate' : undefined;
+  if (councilCaesar(s)) return 'council';
+  return sits && ref ? 'referred' : undefined;
+}
+
+function queueEnvoys(s: GameState, def: PowerDef, how: Hearing): void {
+  s.flags.fenvYear = s.year;
+  const kind = envoyKind(s, def.id);
+  const pr = how === 'council' ? councilCaesar(s) : undefined;
+  if (pr) {
+    const c: Ctx = { power: def.id, kind, pr: pr.id, lean: leanOf(pr) };
+    c.open = rollOpening(s, 'fcon', COUNCIL_OPEN, c);
+    s.pending.push({ eventId: 'foreign_consilium', ctx: c });
+    return;
+  }
+  const c: Ctx = how === 'referred' ? { power: def.id, kind, ref: 1 } : { power: def.id, kind };
+  s.pending.push({ eventId: 'foreign_envoys', ctx: { ...c, open: rollOpening(s, `fenv_${kind}`, OPENINGS[kind], c) } });
+}
+
+/** Envoys heard while you were elsewhere: one line, said a few ways. */
+function heardWithout(s: GameState, def: PowerDef, ref: boolean): void {
+  const who = sender(s, def);
+  const lines = s.year < 14
+    ? [`Envoys of ${who} are heard by the Senate.`, `The Senate gives audience to envoys of ${who}, and sends them home with its answer.`, `Envoys of ${who} wait their turn at the public guest-house, and are heard by the Senate at last.`]
+    : ref ? [`Caesar sends envoys of ${who} on to the Senate, and the House hears them as in the old days.`]
+    : [`Envoys of ${who} are received by Caesar.`, `Caesar gives audience to envoys of ${who}, and they go home with his answer.`, `Envoys of ${who} wait on Caesar's pleasure for a month, and are heard at last.`];
+  log(s, pick(s, lines), 'world');
+}
+
+/** Envoys come to Rome every two years or so (at most one embassy in six months). A senator who would hear them, in the
+ *  Senate or in Caesar's council, has them as a scene once a year; when other business fills his month they wait at the
+ *  public guest-house, up to three months, to be heard. */
 function envoys(s: GameState): void {
+  const wait = s.sflags.fenvWait;
+  if (wait) {
+    const [id, r] = wait.split('|');
+    const def = POWER_DEFS[id];
+    const how = def && stands(s, def) && !fighting(s, def) ? hearing(s, r === '1') : undefined;
+    if (def && how && s.flags.fenvYear !== s.year && s.pending.length <= 1) {
+      delete s.sflags.fenvWait;
+      delete s.flags.fenvWaitAt;
+      queueEnvoys(s, def, how);
+    } else if (!how || absMonth(s) - (s.flags.fenvWaitAt ?? 0) >= 3) {
+      delete s.sflags.fenvWait;
+      delete s.flags.fenvWaitAt;
+      if (def && stands(s, def)) heardWithout(s, def, r === '1');
+    }
+    return;
+  }
   if (absMonth(s) - (s.flags.fenvAt ?? -1e6) < 6 || !chance(s, ENVOY_CHANCE)) return;
   const list = envoyPowers(s);
   if (!list.length) return;
   const def = pick(s, list);
   s.flags.fenvAt = absMonth(s);
   foreignOf(s, def.id).lastAt = absMonth(s);
-  const pc = player(s);
-  // before AD 14 the Senate hears embassies, and a senator in Rome is there to speak; from AD 14 Caesar receives them
-  const hears = s.year < 14 && pc.senator && s.player.inRome && !pc.exiled && !s.player.command && s.princepsId !== s.playerId;
-  if (hears && s.flags.fenvYear !== s.year && !s.pending.length) {
-    s.flags.fenvYear = s.year;
-    const kind = envoyKind(s, def.id);
-    const c = { power: def.id, kind };
-    s.pending.push({ eventId: 'foreign_envoys', ctx: { ...c, open: rollOpening(s, `fenv_${kind}`, OPENINGS[kind], c) } });
+  const ref = s.year >= 14 && REFERS.includes(reigningPrinceps(s)?.hist ?? '') && chance(s, 0.5);
+  const how = hearing(s, ref);
+  if (how && s.flags.fenvYear !== s.year) {
+    if (s.pending.length <= 1) queueEnvoys(s, def, how);
+    else {
+      s.sflags.fenvWait = `${def.id}|${ref ? 1 : 0}`;
+      s.flags.fenvWaitAt = absMonth(s);
+    }
     return;
   }
-  log(s, `Envoys of ${sender(s, def)} are ${s.year >= 14 ? 'received by Caesar' : 'heard by the Senate'}.`, 'politics');
+  heardWithout(s, def, ref);
 }
 
 type Ctx = Record<string, string | number>;
@@ -347,9 +460,14 @@ const OPENINGS: Record<EnvoyKind, Opening[]> = {
   // that the publicani had carried off most of his subjects as slaves: Diodorus 36.3.1); and Brutus' loan to Salamis at
   // forty-eight in the hundred, collected by a prefect with a troop of horse (Cicero, Letters to Atticus 5.21, 6.1)
   complaint: [
-    { text: (s, c) => `${cap(envoysOf(s, c))} come before the Senate in mourning clothes. A Roman governor across their border, they say, quarters his soldiers in their towns, takes their grain at his own price, and has had one of their magistrates flogged for refusing him. They name him in the Senate house, and his friends shift on their benches.` },
+    { ok: (s, c) => besideRome(s, c), text: (s, c) => `${cap(envoysOf(s, c))} come before the Senate in mourning clothes. A Roman governor across their border, they say, quarters his soldiers in their towns, takes their grain at his own price, and has had one of their magistrates flogged for refusing him. They name him in the Senate house, and his friends shift on their benches.` },
     { text: (s, c) => `${cap(envoysOf(s, c))} have come about the tax-farmers. The agents of a Roman company have crossed into their country to collect what they say is owed, driven off the cattle and sold free men for debt, and ${master(s, c)} would have the Senate call them back.` },
     { text: (s, c) => `${cap(envoysOf(s, c))} bring a long complaint, read out by an interpreter. Roman moneylenders lent ${master(s, c)} silver at forty-eight in the hundred, and now an officer with a troop of horse sits in their council house until it is paid.` },
+  // complaints that fit one court: Rabirius Postumus, the Roman banker made the king's treasurer in Alexandria in 55 BC
+  // to squeeze out the loans Ptolemy XII had raised in Rome to buy his throne back (Cicero, For Rabirius Postumus 22,
+  // 28); Crassus, proconsul of Syria, carrying off the Temple's gold in 54 BC (Josephus, Antiquities 14.105–109)
+    { ok: (s, c) => c.power === 'ptolemies' && s.year >= -55 && s.year <= -51, text: (s, c) => `${cap(envoysOf(s, c))} come about a Roman banker. He lent ${master(s, c)}'s house the gold that bought its throne back from the Senate's friends, and now sits in Alexandria in a Greek cloak as the king's own treasurer, squeezing the debt out of the granaries; the city has begun to riot.` },
+    { ok: (s, c) => c.power === 'judaea' && s.year >= -54 && s.year <= -50, text: (s, c) => `${cap(envoysOf(s, c))} are priests, and they weep before the Senate. A Roman proconsul of Syria came up to Jerusalem with his soldiers and carried off the gold of the Temple, two thousand talents and the beam of gold that hung before the holy place, though he swore an oath to take nothing more.` },
   ],
   demand: [
     { text: (s, c) => `${cap(envoysOf(s, c))} do not bow. They tell the Senate that Roman traders and Roman soldiers have crossed the frontier their fathers set, and that ${master(s, c)} will not ask twice.` },
@@ -358,6 +476,8 @@ const OPENINGS: Record<EnvoyKind, Opening[]> = {
   ],
 };
 
+/** Whether the envoys' country borders a Roman province now (a governor across the border can wrong them). */
+const besideRome = (s: GameState, c: Ctx): boolean => { const d = defOf(c); return !!d && romanNeighbours(s, d).length > 0; };
 const kindOf = (c: Ctx): EnvoyKind => (c.kind === 'friendship' || c.kind === 'demand' ? c.kind : 'complaint');
 /** Whose standing a speech for the envoys moves: the old houses like Rome's friends kept and its tax-farmers curbed;
  *  the people's men like a governor or a usurer called to account; no one likes a senator who yields to threats. */
@@ -400,7 +520,8 @@ const EV: Record<string, EventDef> = {
       const f = d ? foreignView(s, d.id) : undefined;
       const ask = kindOf(c) === 'friendship' ? 'If the friendship is renewed, Rome keeps a friend on its frontier.' : kindOf(c) === 'complaint' ? 'If the House takes up their complaint, a Roman will be called to account.' : 'To grant any of it would be to bow; to refuse it may mean war.';
       const court = d && f ? `\n\n${cap(d.people)} are ${attitudeWord(f.attitude)}. ${regardWord(f.you)}` : '';
-      return `${open.text(s, c)}\n\n${ask} The House will hear them and vote, and a senator who speaks is remembered at their court.${court}`;
+      const ref = c.ref ? 'Caesar has sent these envoys on to the Senate, to be heard as in the old days, and sits among the senators while they speak. ' : '';
+      return `${ref}${open.text(s, c)}\n\n${ask} The House will hear them and vote, and a senator who speaks is remembered at their court.${court}`;
     },
     options: [
       { label: 'Speak for their request.',
@@ -436,8 +557,162 @@ const EV: Record<string, EventDef> = {
       { label: 'Stay silent.', hint: () => 'Nothing changes: the House votes without your voice', effect: () => 'You keep your seat and your counsel. The House decides without you' },
     ],
   },
+  foreign_consilium: {
+    id: 'foreign_consilium', image: '🏛',
+    title: (_s, c) => `Caesar's Council: Envoys from ${defOf(c)?.name ?? 'abroad'}`,
+    valid: (s, c) => {
+      const d = defOf(c);
+      const pr = councilCaesar(s);
+      return !!d && stands(s, d) && (c.kind === 'demand' || !fighting(s, d)) && !!pr && pr.id === String(c.pr);
+    },
+    text: (s, c) => {
+      const d = defOf(c);
+      const open = COUNCIL_OPEN[Number(c.open)] ?? COUNCIL_OPEN[0];
+      const f = d ? foreignView(s, d.id) : undefined;
+      const ask = kindOf(c) === 'friendship' ? 'They come to renew their friendship with the Roman people, and ask Caesar to confirm their king in it.'
+        : kindOf(c) === 'complaint' ? (besideRome(s, c) ? 'They come with a complaint against a Roman across their border, and ask Caesar to call him to account.' : 'They come with a complaint against the Roman traders and lenders in their country, and ask Caesar to call them to account.')
+        : 'They come with demands, and their spokesman does not lower his eyes.';
+      const court = d && f ? `\n\n${cap(d.people)} are ${attitudeWord(f.attitude)}. ${regardWord(f.you)}` : '';
+      return `${open.text(s, c)}\n\n${ask} ${LEAN_TEXT[leanOfCtx(c)]}${court}`;
+    },
+    options: [
+      { label: 'Counsel peace: grant what they ask.',
+        hint: (s, c) => fx.join(`Their attitude to Rome +${COUNCIL.att}, their regard for you +${COUNCIL.forYou}`, `Caesar's opinion ${sgn(leanOfCtx(c) === 'peace' ? COUNCIL.agree : -COUNCIL.agree)} (${LEAN_SHORT[leanOfCtx(c)]})`, raidNote(s, String(c.power), COUNCIL.att)),
+        effect: (s, c) => {
+          const f = foreignOf(s, String(c.power));
+          const a = bump(f, 'attitude', COUNCIL.att);
+          const y = bumpYou(f, COUNCIL.forYou);
+          return fx.join(leanOfCtx(c) === 'peace' ? 'Caesar nods as you speak, and gives the answer you gave' : 'Caesar hears you out with a face like a shut door, and grants it all the same', caesarOp(s, c, leanOfCtx(c) === 'peace' ? COUNCIL.agree : -COUNCIL.agree), said('their attitude to Rome', a, COUNCIL.att), said('their regard for you', y, COUNCIL.forYou));
+        } },
+      { label: 'Counsel firmness: send them home with nothing.',
+        hint: (s, c) => fx.join(`Their attitude to Rome −${COUNCIL.att}, their regard for you −${COUNCIL.forYou}`, `Caesar's opinion ${sgn(leanOfCtx(c) === 'war' ? COUNCIL.agree : -COUNCIL.agree)} (${LEAN_SHORT[leanOfCtx(c)]})`, raidNote(s, String(c.power), -COUNCIL.att)),
+        effect: (s, c) => {
+          const f = foreignOf(s, String(c.power));
+          const a = bump(f, 'attitude', -COUNCIL.att);
+          const y = bumpYou(f, -COUNCIL.forYou);
+          return fx.join(leanOfCtx(c) === 'war' ? 'Caesar strikes the arm of his chair: that is the answer of Rome. The envoys go home with it' : 'Caesar lets you finish, then softens your answer into something the envoys can carry home', caesarOp(s, c, leanOfCtx(c) === 'war' ? COUNCIL.agree : -COUNCIL.agree), said('their attitude to Rome', a, -COUNCIL.att), said('their regard for you', y, -COUNCIL.forYou));
+        } },
+      { label: 'Say what Caesar wants to hear, and no more.',
+        hint: (_s, c) => fx.join(`Caesar's opinion +${COUNCIL.echo}, −${COUNCIL.echoDig} Dignitas`, `their attitude to Rome ${sgn(leanOfCtx(c) === 'peace' ? COUNCIL.att / 2 : -COUNCIL.att / 2)} (Caesar's answer)`),
+        effect: (s, c) => {
+          const f = foreignOf(s, String(c.power));
+          const want = leanOfCtx(c) === 'peace' ? COUNCIL.att / 2 : -COUNCIL.att / 2;
+          const a = bump(f, 'attitude', want);
+          return fx.join('You find out which way Caesar leans before he has finished leaning, and lean with him. The older men by the wall look at their shoes', caesarOp(s, c, COUNCIL.echo), fx.dignitas(s, -COUNCIL.echoDig), said('their attitude to Rome', a, want));
+        } },
+      { label: 'Hold your tongue: let the others speak.', hint: () => 'Nothing changes: Caesar answers them without your voice', effect: () => 'You stand by the wall with your hands in your toga. Caesar answers them without you' },
+    ],
+  },
 };
 Object.assign(EVENTS, EV);
+
+// ————— terms in the field —————
+// A war won by your own legions ends at your tent: the beaten send their chief men to ask on what terms Rome will give
+// them peace. The general shaped the peace, though the Senate (or Caesar) had to confirm it: Scipio dictated Carthage's
+// terms after Zama (Livy 30.37), Caesar took hostages from the Helvetii and sent them home (Gallic War 1.27–28), Pompey
+// gave Tigranes back his crown (Plutarch, Pompey 33), and Corbulo sent Tiridates on to Nero (Tacitus, Annals 15.29).
+export const TERMS = { easyAtt: 15, easyYou: 20, easyOpt: 2, hardAtt: 15, hardYou: 15, hardMight: 5, hardDig: 4, hardPop: 3, hardGold: 250_000, sendOpt: 3, sendCaesar: 4, sendYou: 5 };
+const hardGold = (c: Ctx): number => TERMS.hardGold * Math.max(1, Math.min(3, Number(c.sev) || 1));
+const fmt = (n: number): string => n.toLocaleString('en-US');
+const TERMS_EV: Record<string, EventDef> = {
+  foreign_terms: {
+    id: 'foreign_terms', image: '⛺',
+    title: (_s, c) => `Terms for ${defOf(c)?.name ?? 'the Beaten'}`,
+    valid: (s, c) => { const d = defOf(c); return !!d && stands(s, d) && !fighting(s, d) && !!s.player.command; },
+    text: (s, c) => {
+      const d = defOf(c);
+      const where = provinceNameIn(String(c.prov), s.year);
+      const r = d ? rulerNow(s, d.id) : undefined;
+      const from = d && r ? `, with word from ${r}, their ${titleOf(s, d)}` : '';
+      const who = s.era === 'principate' ? 'Caesar' : 'the Senate';
+      return `The war in ${where} is over. ${cap(d?.people ?? 'the beaten')} send their chief men to your tent${from}. They come bareheaded, with gifts they hope you will not call tribute, and ask on what terms the Roman people will give them peace.\n\nA peace made in the field is the general's to shape, though ${who} must confirm it. Easy terms make a grateful neighbour and a friend at his court; hard terms fill the treasury and the Forum's mouth, and leave a grudge across the frontier.`;
+    },
+    options: [
+      { label: 'Easy terms: their ruler keeps his crown, and owes it to you.',
+        hint: (s) => fx.join(`Their attitude to Rome +${TERMS.easyAtt}, their regard for you +${TERMS.easyYou}`, s.era === 'principate' ? '' : `−${TERMS.easyOpt} standing with the ${factionName(s, 'optimates')} (a victory sold cheap)`),
+        effect: (s, c) => {
+          const f = foreignOf(s, String(c.power));
+          const a = bump(f, 'attitude', TERMS.easyAtt);
+          const y = bumpYou(f, TERMS.easyYou);
+          return fx.join('You raise the oldest of them from his knees and give them back their own: their land, their gods and their king. They swear the peace on their own altars, and look at you as men look at a patron', s.era === 'principate' ? '' : fx.standing(s, 'optimates', -TERMS.easyOpt), said('their attitude to Rome', a, TERMS.easyAtt), said('their regard for you', y, TERMS.easyYou));
+        } },
+      { label: 'Hard terms: hostages, tribute, and their best land.',
+        hint: (_s, c) => fx.join(`The treasury +${fmt(hardGold(c))} denarii, dignitas +${TERMS.hardDig}, popularity +${TERMS.hardPop}`, `their attitude to Rome −${TERMS.hardAtt}, their regard for you −${TERMS.hardYou}, their might −${TERMS.hardMight}`),
+        effect: (s, c) => {
+          const f = foreignOf(s, String(c.power));
+          const gold = hardGold(c);
+          s.world.treasury += gold;
+          const a = bump(f, 'attitude', -TERMS.hardAtt);
+          const y = bumpYou(f, -TERMS.hardYou);
+          const m = bump(f, 'might', -TERMS.hardMight);
+          return fx.join('You name the hostages yourself, the sons of their first men, and the tribute in silver by the year, and draw the new frontier on a map with your own stylus. They agree to all of it, because they must', `the treasury +${fmt(gold)} denarii`, fx.dignitas(s, TERMS.hardDig), fx.popularity(s, TERMS.hardPop), said('their attitude to Rome', a, -TERMS.hardAtt), said('their regard for you', y, -TERMS.hardYou), said('their might', m, -TERMS.hardMight));
+        } },
+      { label: 'Send them on: the peace is Rome\'s to make, not yours.',
+        hint: (s) => fx.join(s.era === 'principate' ? (reigningPrinceps(s) ? `Caesar's opinion +${TERMS.sendCaesar} (the peace is his)` : '') : `+${TERMS.sendOpt} standing with the ${factionName(s, 'optimates')} (the Senate's right respected)`, `their regard for you −${TERMS.sendYou}`),
+        effect: (s, c) => {
+          const f = foreignOf(s, String(c.power));
+          const y = bumpYou(f, -TERMS.sendYou);
+          const pr = s.era === 'principate' ? reigningPrinceps(s) : undefined;
+          if (pr) addOpinion(pr, TERMS.sendCaesar);
+          const rome = pr ? `Caesar's opinion +${TERMS.sendCaesar}` : s.era === 'principate' ? '' : fx.standing(s, 'optimates', TERMS.sendOpt);
+          return fx.join(pr ? 'You give them an escort and a letter to Caesar: the peace of the world is his to grant. They had hoped to deal with the man who beat them' : 'You give them an escort to Rome and a letter to the Senate: the fathers make the peace of the Roman people, not its generals. They had hoped to deal with the man who beat them', rome, said('their regard for you', y, -TERMS.sendYou));
+        } },
+    ],
+  },
+};
+Object.assign(EVENTS, TERMS_EV);
+
+// ————— Caesar's council (from AD 14) —————
+// Under the emperors embassies came to Caesar, who heard them, as he heard everything, with the friends he called to
+// his council: Tiberius asked twenty of the leading men to advise him on public business (Suetonius, Tiberius 55),
+// and Pliny sat three days on Trajan's council at Centumcellae (Pliny, Letters 6.31). A senator in Rome is called when
+// Caesar is in Rome and counts him a friend (amicusCaesaris.ts), or regards him well (opinion REGARD or more) and he has
+// held the praetorship. Each Caesar leans one way when envoys come; the scene says which, so the counsel is a choice.
+
+/** The reigning Caesar, in Rome, if he would call you to his council now. */
+function councilCaesar(s: GameState): Person | undefined {
+  const pc = player(s);
+  const pr = reigningPrinceps(s);
+  if (!pr || !pc.alive || !pc.senator || pc.exiled || !s.player.inRome || s.player.command || s.player.post || s.player.staffPost) return undefined;
+  // the council of friends on the city's petitions (consilium.ts) has called him this year already: once is enough
+  if (!caesarInRome(s, pr) || s.flags.consiliumYear === s.year) return undefined;
+  return isAmicus(s) || (pr.opinion >= REGARD && (hasHeld(pc, 'praetor') || hasHeld(pc, 'consul'))) ? pr : undefined;
+}
+
+export type Lean = 'war' | 'peace';
+/** Caesars who wanted a war: Claudius wanted a true triumph and chose Britain (Suetonius, Claudius 17); Trajan's
+ *  Parthian war was for glory (Dio 68.17.1); and the men of the camp: Domitian, Severus, Caracalla, Maximinus, Decius,
+ *  Valerian, Claudius Gothicus, Aurelian, Probus, Galerius, Constantine, and Marcus, by the Danube's necessity. */
+const WAR_MINDED = ['claudius_e', 'trajan_f', 'domitian', 'severus', 'caracalla', 'maximinus', 'decius', 'valerian', 'claudius_g', 'aurelian', 'probus', 'galerius', 'constantine', 'marcus'];
+/** Caesars who wanted none: Tiberius, who had done more by policy than by force (Tacitus, Annals 2.26); Hadrian, who
+ *  gave up Trajan's conquests beyond the Euphrates (Historia Augusta, Hadrian 5.3); Vespasian and Titus after the civil
+ *  war, Nero after Armenia, Antoninus, Commodus, who made peace on the Danube, Severus Alexander and Philip, who bought
+ *  peace from Persia. Others are read by their natures. */
+const PEACE_MINDED = ['tiberius_c', 'hadrian', 'vespasian', 'titus', 'nero_f', 'antoninus', 'commodus', 'severus_a', 'philippus'];
+export function leanOf(pr: Person): Lean {
+  const h = pr.hist ?? '';
+  if (WAR_MINDED.includes(h)) return 'war';
+  if (PEACE_MINDED.includes(h)) return 'peace';
+  return pr.traits.some((t) => t === 'Brave' || t === 'Wrathful' || t === 'Ambitious') ? 'war' : 'peace';
+}
+const leanOfCtx = (c: Ctx): Lean => (c.lean === 'war' ? 'war' : 'peace');
+const LEAN_TEXT: Record<Lean, string> = {
+  war: 'Caesar wants a war, or wants to be seen not to fear one: he listens with his chin on his fist, and the friends who know him best are already frowning at the envoys.',
+  peace: 'Caesar wants no new war on that frontier, and everyone along the wall knows it.',
+};
+const LEAN_SHORT: Record<Lean, string> = { war: 'he leans to war', peace: 'he leans to peace' };
+export const COUNCIL = { att: 10, forYou: 15, agree: 5, echo: 2, echoDig: 1 } as const;
+const caesarOp = (s: GameState, c: Ctx, d: number): string => {
+  const pr = s.people[String(c.pr)];
+  if (!pr?.alive) return '';
+  addOpinion(pr, d);
+  return `Caesar's opinion ${sgn(d)} (now ${pr.opinion})`;
+};
+const COUNCIL_OPEN: Opening[] = [
+  { text: (s, c) => `Caesar receives ${envoysOf(s, c)} in the palace, and you are among the friends he has called to stand along the wall while they speak.` },
+  { text: (s, c) => `A summons from the palace at first light: Caesar is to hear ${envoysOf(s, c)} and wants his council about him. You find the others already in the hall, men who have held the fasces and men who keep Caesar's accounts.` },
+  { text: (s, c) => `${cap(envoysOf(s, c))} are led down the long hall to where Caesar sits among his friends. When their interpreter has finished, Caesar turns to his council and asks what Rome should answer, and his eye falls on you first.` },
+];
 
 // ————— read helpers for the World tab —————
 
@@ -462,5 +737,6 @@ export function foreignMonthly(s: GameState): void {
   }
   watchWars(s);
   worldNews(s);
+  successions(s);
   envoys(s);
 }
