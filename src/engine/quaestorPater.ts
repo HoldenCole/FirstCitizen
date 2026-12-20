@@ -107,7 +107,8 @@ function expose(s: GameState, when: string): void {
 export function quaestorPaterMonthly(s: GameState): void {
   if (s.gameOver || player(s).exiled) return;
   desertEcho(s); // a log line, not a scene: it waits on nothing
-  if (s.pending.length) return;
+  // a quaestor's term is short: his scenes wait for no empty month, only for one of their own or a crowded one
+  if (s.pending.length > 1 || s.pending.some((p) => p.eventId.startsWith('qp_'))) return;
   const sp = s.player.staffPost;
   const g = gov(s);
   // the term is over (or he is gone): the falsified books are tested once, and again if he is ever condemned

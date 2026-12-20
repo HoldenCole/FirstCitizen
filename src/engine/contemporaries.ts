@@ -37,7 +37,8 @@ export function contemporariesMonthly(s: GameState): void {
     const battle = f.diesIn ? s.sflags[`hwc_${f.diesIn}`] : undefined;
     const warOn = f.diesIn ? s.world.wars.some((w) => w.hist === f.diesIn!.split('_')[0]) : false;
     if (f.diesIn && !battle && warOn && f.dies !== undefined && s.year <= addYears(f.dies, 2)) continue;
-    const spared = battle === 'won';
+    // a man who led the battle himself was not there if you fought it in his place: he lives on as if it were won
+    const spared = battle === 'won' || (!!battle && !!f.diesLed && !!s.sflags[`hwy_${f.diesIn}`]);
     const dies = spared && f.dies !== undefined ? addYears(f.dies, 8) : f.dies;
     // a death an arc tells is told only by the arc. It waits for an arc that is still to begin and will (the Ides begin as
     // January 44 closes, in the hook after this one); if the arc never began (no dictatorship in 44 BC, so no Ides), he
@@ -46,7 +47,7 @@ export function contemporariesMonthly(s: GameState): void {
     if (unbegun.some((a) => s.year * 12 + s.month < a.stages[0].year * 12 + a.stages[0].month && a.start(s))) continue;
     const arcUntold = unbegun.length > 0;
     const told = f.death && !spared && !arcUntold && (f.reign === undefined || p.offices.some((o) => o.office === 'princeps')) ? f.death : undefined;
-    const odds = battle === 'lost' ? 1 : f.ruler || told ? (s.month === 11 ? 1 : s.month >= 4 ? 0.2 : 0.04) : 0.11;
+    const odds = battle === 'lost' && !spared ? 1 : f.ruler || told ? (s.month === 11 ? 1 : s.month >= 4 ? 0.2 : 0.04) : 0.11;
     // a man who outlives his year by a few months is not spared: history catches up with him the next year
     const overdue = dies !== undefined && dies < s.year;
     if ((dies === s.year && chance(s, odds)) || (overdue && chance(s, 0.3))) {

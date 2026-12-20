@@ -1,0 +1,164 @@
+// The powers beyond Rome's frontier: kingdoms, empires and peoples, with the rulers history gives them, what they
+// worship, what Rome buys from them and how they fight. Their changing state (how they feel about Rome and about you,
+// how strong they are this year) lives in GameState.foreign (engine/foreignState.ts); everything here is fixed.
+// Keys match POWERS in data/mapRegions.ts, so the map paints each one in its colour on the land it holds.
+// Years are BC negative. A reign runs from its first year to its last; in a year two reigns share, the later one counts.
+// Most powers are written in data/powersWest.ts and data/powersEast.ts; the two here show the pattern.
+import { WEST_POWERS } from './powersWest';
+import { EAST_POWERS } from './powersEast';
+
+/** Rome's footing with a power in an age: how its people and its ruler stood towards the Roman people. */
+export type Stance = 'ally' | 'client' | 'friend' | 'neutral' | 'wary' | 'hostile' | 'war';
+
+export interface RulerDef {
+  name: string;
+  /** first and last year of the reign */
+  from: number;
+  to: number;
+  /** a few words on the ruler for the card, sourced */
+  note?: string;
+  /** a queen reigning in her own right */
+  queen?: boolean;
+}
+
+export interface PowerDef {
+  /** a key of POWERS in data/mapRegions.ts */
+  id: string;
+  /** 'Parthia' */
+  name: string;
+  /** 'the Parthians' */
+  people: string;
+  kind: 'kingdom' | 'empire' | 'tribes' | 'city' | 'league';
+  /** what its ruler is called: 'king', 'King of Kings', 'chief' */
+  title: string;
+  /** the years it stands as a power of its own (to: annexed, conquered or broken) */
+  from: number;
+  to?: number;
+  /** spells inside from–to when Rome ruled the land itself and it had no king of its own (first and last such years) */
+  gaps?: [number, number][];
+  capital: { name: string; lon: number; lat: number };
+  /** in order of reign; a people with no single ruler in a year has none (its chiefs act for it) */
+  rulers: RulerDef[];
+  /** Rome's footing with it through the years: each entry holds from its year until the next */
+  footing: [year: number, stance: Stance][];
+  /** its strength through the years, 0–100, read between the dated points */
+  strength: [year: number, might: number][];
+  /** the Roman provinces it borders (ids in data/world.ts), for raids, envoys and trade */
+  borders: string[];
+  /** the name its armies take in Rome's wars (an enemy listed in data/world.ts) */
+  warName?: string;
+  /** its gods, in a phrase */
+  gods: string;
+  /** what Rome buys from it */
+  goods: string[];
+  /** how its armies fight, in a phrase */
+  army: string;
+  /** two or three sentences for its card */
+  sketch: string;
+  /** dated lines added to the sketch once their year has come (a battle, a saying), so a card never tells the future */
+  lore?: { from: number; text: string }[];
+}
+
+export const POWER_DEFS: Record<string, PowerDef> = {
+  ...WEST_POWERS,
+  ...EAST_POWERS,
+  numidia: {
+    id: 'numidia', name: 'Numidia', people: 'the Numidians', kind: 'kingdom', title: 'king', from: -206, to: -46,
+    capital: { name: 'Cirta', lon: 6.61, lat: 36.37 },
+    rulers: [
+      { name: 'Masinissa', from: -206, to: -148, note: 'Scipio\'s friend at Zama, who rode bareback into his nineties (Polybius 36.16)' },
+      { name: 'Micipsa', from: -148, to: -118, note: 'Masinissa\'s son, who adopted his nephew Jugurtha and regretted it (Sallust, Jugurtha 9–10)' },
+      { name: 'Jugurtha', from: -118, to: -105, note: 'who bought senators, murdered his cousins and called Rome a city for sale (Sallust, Jugurtha 35)' },
+      { name: 'Gauda', from: -105, to: -88, note: 'Jugurtha\'s half-brother, set on the throne by Marius' },
+      { name: 'Hiempsal', from: -88, to: -60, note: 'Hiempsal II, a scholar-king who wrote books in Punic (Sallust, Jugurtha 17)' },
+      { name: 'Juba', from: -60, to: -46, note: 'Juba I, who destroyed Curio\'s army in 49 BC and died after Thapsus (Caesar, Civil War 2.40–42)' },
+    ],
+    footing: [[-206, 'ally'], [-112, 'war'], [-105, 'client'], [-49, 'hostile']],
+    strength: [[-206, 45], [-150, 60], [-112, 55], [-105, 35], [-60, 45], [-46, 40]],
+    borders: ['africa'], warName: 'Numidian raiders',
+    gods: 'Baal Hammon and Tanit, the gods of Carthage, and the cult of their dead kings',
+    goods: ['yellow marble from the quarries of Simitthus', 'horses', 'lions and leopards for the games', 'grain', 'ivory'],
+    army: 'light horsemen who ride without bridles, throw their javelins and are gone; and war elephants',
+    sketch: 'Masinissa\'s kingdom, Rome\'s oldest friend in Africa: horsemen, grain, and a royal house that fights over every inheritance. Jugurtha, leaving Rome, called it a city for sale and soon to perish, if it found a buyer (Sallust, Jugurtha 35).',
+  },
+  parthia: {
+    id: 'parthia', name: 'Parthia', people: 'the Parthians', kind: 'empire', title: 'King of Kings', from: -247, to: 224,
+    capital: { name: 'Ctesiphon', lon: 44.58, lat: 33.09 },
+    rulers: [
+      { name: 'Arsaces', from: -247, to: -217, note: 'the founder, whose name every later king took as a title' },
+      { name: 'Arsaces II', from: -217, to: -191 },
+      { name: 'Phriapatius', from: -191, to: -176 },
+      { name: 'Phraates I', from: -176, to: -171 },
+      { name: 'Mithridates I', from: -171, to: -132, note: 'who took Media and Babylonia from the Seleucids' },
+      { name: 'Phraates II', from: -132, to: -127, note: 'who destroyed Antiochus VII\'s army in 129 BC' },
+      { name: 'Artabanus I', from: -127, to: -124 },
+      { name: 'Mithridates II', from: -124, to: -88, note: 'whose envoy Orobazus met Sulla on the Euphrates in 96 BC (Plutarch, Sulla 5)' },
+      { name: 'Gotarzes I', from: -88, to: -77 },
+      { name: 'Sinatruces', from: -77, to: -70 },
+      { name: 'Phraates III', from: -70, to: -57, note: 'who made terms with Pompey and was murdered by his sons' },
+      { name: 'Orodes II', from: -57, to: -37, note: 'whose general Surena destroyed Crassus at Carrhae (Plutarch, Crassus 21–33)' },
+      { name: 'Phraates IV', from: -37, to: -2, note: 'who beat Antony in Media and gave back Crassus\' eagles to Augustus in 20 BC' },
+      { name: 'Phraataces', from: -2, to: 4, note: 'Phraates V, son of the Italian slave-girl Musa whom Augustus had sent his father' },
+      { name: 'Orodes III', from: 4, to: 6 },
+      { name: 'Vonones I', from: 8, to: 12, note: 'raised a hostage in Rome, and despised for it by his nobles (Tacitus, Annals 2.1–2)' },
+      { name: 'Artabanus II', from: 12, to: 38, note: 'who wrote to Tiberius telling him to kill himself (Suetonius, Tiberius 66)' },
+      { name: 'Gotarzes II', from: 40, to: 51 },
+      { name: 'Vologaeses I', from: 51, to: 78, note: 'who put his brother Tiridates on the throne of Armenia and made Nero crown him' },
+      { name: 'Pacorus II', from: 78, to: 109 },
+      { name: 'Osroes', from: 109, to: 129, note: 'whose capital Trajan took in AD 116' },
+      { name: 'Vologaeses III', from: 129, to: 147 },
+      { name: 'Vologaeses IV', from: 147, to: 191, note: 'whose war with Lucius Verus brought the plague back to Rome' },
+      { name: 'Vologaeses V', from: 191, to: 208 },
+      { name: 'Vologaeses VI', from: 208, to: 213 },
+      { name: 'Artabanus IV', from: 213, to: 224, note: 'the last Arsacid, who beat Macrinus at Nisibis and fell to Ardashir' },
+    ],
+    footing: [[-247, 'neutral'], [-96, 'friend'], [-66, 'wary'], [-54, 'war'], [-52, 'hostile'], [-36, 'war'], [-33, 'hostile'], [-20, 'friend'], [35, 'wary'], [37, 'friend'],
+      [58, 'war'], [63, 'friend'], [114, 'war'], [117, 'wary'], [161, 'war'], [166, 'wary'], [195, 'war'], [199, 'hostile'], [216, 'war'], [218, 'hostile']],
+    strength: [[-247, 20], [-141, 55], [-100, 60], [-53, 75], [-20, 60], [60, 60], [116, 35], [130, 50], [165, 40], [198, 35], [224, 30]],
+    borders: ['syria', 'cilicia'], warName: 'Parthian raiders',
+    gods: 'Ahura Mazda and the sacred fires of the magi, beside the gods of every people the Arsacids rule',
+    goods: ['silk passed west from the Seres', 'pepper and spices from India', 'pearls from the Gulf', 'embroidered Babylonian coverlets'],
+    army: 'mailed lancers on armoured horses and clouds of horse archers, with camel trains to keep their quivers full',
+    sketch: 'The Arsacid kings rose among the horsemen east of the Caspian, and fight as horsemen still: mailed lancers on armoured horses, and mounted archers who shoot as they ride away.',
+    lore: [
+      { from: -141, text: 'Since Mithridates took Babylonia from the Seleucids, they rule from the Euphrates to the Indus.' },
+      { from: -53, text: 'They destroyed Crassus at Carrhae and carried off his eagles (Plutarch, Crassus 31).' },
+      { from: -20, text: 'Augustus won the eagles back by treaty, and Rome hailed it as a victory (Res Gestae 29).' },
+      { from: 14, text: 'An emperor is not safe until he has had his war with Parthia, or a peace that looks like a victory.' },
+    ],
+  },
+};
+
+/** The ruler of a power in a year: the last whose reign covers it (none for a people without a king that year). */
+export function rulerIn(def: PowerDef, year: number): RulerDef | undefined {
+  let found: RulerDef | undefined;
+  for (const r of def.rulers) if (r.from <= year && year <= r.to) found = r;
+  return found;
+}
+
+/** Rome's footing with a power in a year (the first entry holds before its own year too). */
+export function footingIn(def: PowerDef, year: number): Stance {
+  let st: Stance = def.footing[0]?.[1] ?? 'neutral';
+  for (const [y, f] of def.footing) if (y <= year) st = f;
+  return st;
+}
+
+/** A power's strength in a year, read between its dated points. */
+export function strengthIn(def: PowerDef, year: number): number {
+  const pts = def.strength;
+  if (!pts.length) return 40;
+  if (year <= pts[0][0]) return pts[0][1];
+  for (let i = 1; i < pts.length; i++) {
+    const [y0, m0] = pts[i - 1], [y1, m1] = pts[i];
+    if (year <= y1) return Math.round(m0 + ((m1 - m0) * (year - y0)) / (y1 - y0));
+  }
+  return pts[pts.length - 1][1];
+}
+
+/** The power's sketch as a man of this year knows it: the timeless lines, then each dated line whose year has come. */
+export const sketchIn = (def: PowerDef, year: number): string =>
+  [def.sketch, ...(def.lore ?? []).filter((l) => l.from <= year).map((l) => l.text)].join(' ');
+
+/** Does the power stand on its own in this year? */
+export const powerExists = (def: PowerDef, year: number): boolean =>
+  def.from <= year && (def.to === undefined || year <= def.to) && !def.gaps?.some(([a, b]) => a <= year && year <= b);

@@ -747,3 +747,54 @@ kbd.key { display: inline-block; min-width: 1.3em; padding: 0 .35em; margin-righ
 .cursus .step.now { background: rgba(217, 180, 90, 0.4); box-shadow: inset 0 0 0 1px var(--gold-2); }
 .cursus .step.open span { color: var(--green); font-weight: 600; }
 .cursus .rival { flex-basis: 100%; margin-top: 5px; font-size: 0.8rem; color: var(--ink-soft); }
+
+/* —— R380: the world's rules, four dials on the new-game screen (NewGame in App.tsx; words in ui/rulesText.ts) —— */
+.rule-dials { display: flex; flex-direction: column; gap: 10px; }
+.rule-dial { display: grid; grid-template-columns: 8.5em 1fr; gap: 3px 12px; align-items: baseline; }
+.rule-dial .rule-name { font-weight: 600; }
+.rule-dial .rule-desc { margin-top: 3px; }
+@media (max-width: 560px) { .rule-dial { grid-template-columns: 1fr; } }
+
+/* ——— The World tab (ui/world.tsx) and the map of the known world (ui/map.tsx, frame 'known') ——— */
+.world-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.world-frames { display: flex; gap: 6px; }
+.worldmap > svg.known { max-height: 82vh; }
+.worldmap .map-power.sel { font-weight: 700; font-size: 12.5px; }
+.worldmap .map-pointer { cursor: pointer; }
+.worldmap .map-pointer:hover path { filter: brightness(1.08); }
+.world-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.world-chip { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(0,0,0,.3); vertical-align: -1px; flex-shrink: 0; }
+.world-power h3 { display: flex; align-items: center; gap: 8px; font-size: 1.15rem; }
+.world-power h4 { margin: 12px 0 4px; font-family: var(--head); font-size: 0.9rem; color: var(--ink-soft); }
+.world-sub { margin: 2px 0 8px; }
+.world-ruler { background: #fff8e4; border-left: 4px solid var(--gold); padding: 6px 10px; margin-bottom: 10px; }
+.world-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; margin-bottom: 8px; }
+.world-stat { display: flex; flex-direction: column; gap: 3px; font-size: 0.92rem; }
+.world-stat > span { font-size: 0.8rem; color: var(--ink-soft); }
+.world-stat > b { font-weight: 600; }
+.world-sketch { font-style: italic; margin: 8px 0; }
+.world-facts { display: grid; grid-template-columns: max-content 1fr; gap: 3px 10px; margin: 6px 0; }
+.world-facts dt { color: var(--ink-soft); font-family: var(--head); font-size: 0.78rem; padding-top: 2px; }
+.world-facts dd { margin: 0; }
+.world-act { display: flex; align-items: baseline; gap: 8px; margin: 4px 0; }
+.world-act .btn { flex-shrink: 0; }
+.world-list { display: flex; flex-direction: column; gap: 3px; max-height: 560px; overflow-y: auto; }
+.world-row { display: grid; grid-template-columns: 14px 1fr auto; gap: 8px; align-items: center; text-align: left; background: none; border: 1px solid transparent; border-radius: 4px; padding: 4px 6px; cursor: pointer; color: var(--ink); font: inherit; }
+.world-row:hover { background: #f4ead2; border-color: var(--line); }
+.world-row.on { background: #f6e6bc; border-color: var(--gold); }
+.world-row-mind { text-align: right; }
+.world-tie { margin: 4px 0; }
+.world-tie a { cursor: pointer; }
+/* the known world is drawn at a smaller scale than the Mediterranean: larger letters keep its names legible */
+.worldmap > svg.known .map-power { font-size: 16px; }
+.worldmap > svg.known .map-power.sel { font-size: 18px; }
+.worldmap > svg.known .map-label { font-size: 15px; letter-spacing: 1px; }
+.worldmap > svg.known .map-sub { font-size: 14px; }
+.worldmap > svg.known .map-rome { font-size: 16px; }
+.worldmap > svg.known .map-works { font-size: 12px; }
+.world-att > span { position: absolute; top: 0; border-radius: 0; }
+.world-att::after { content: ''; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: var(--ink-soft); opacity: .6; }
+.worldmap > svg.known .map-power { font-size: 18px; }
+.worldmap > svg.known .map-power.sel { font-size: 20px; }
+.worldmap > svg.known .map-label { font-size: 16px; }
+.worldmap .map-pointer-text { font-family: var(--head); font-size: 14px; font-weight: 700; fill: #2b1d14; }

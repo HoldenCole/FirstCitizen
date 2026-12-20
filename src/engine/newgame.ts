@@ -1,5 +1,5 @@
 import { birthChristianChance, setStatus } from './faithState';
-import type { Background, Faction, Family, GameState, Person, Stats } from './types';
+import type { Background, Faction, Family, GameRules, GameState, Person, Stats } from './types';
 import { GENTES, gentesFor, PRAENOMINA_M, femaleName, FEMALE_ORDINALS } from '../data/names';
 import { BIRTH_TRAITS, TRAITS } from '../data/traits';
 import { PROVINCES } from '../data/world';
@@ -16,8 +16,10 @@ import { INTERLUDE_FIGURES } from '../data/interludes';
 import { startingDiplomas } from './education';
 import { remember } from './rivalState';
 import { beginWardship } from './childState';
+import { DEFAULT_RULES } from './rules';
+import { seedForeign } from './foreignState';
 
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
 
 export interface NewGameOptions {
   praenomen: string;
@@ -33,6 +35,8 @@ export interface NewGameOptions {
   faith?: 'pagan' | 'christian' | 'fate';
   /** begin as a boy (3 to 13) under a guardian, rather than at sixteen (engine/childhood.ts); Roman houses only */
   startAge?: number;
+  /** the dials on the new-game screen (engine/rules.ts); any left out are ordinary */
+  rules?: Partial<GameRules>;
 }
 
 /** Full names the player cannot take in this game: those of the famous men whose lives touch his (born before he is
@@ -252,6 +256,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
     month: 0,
     era: sc.era,
     difficulty: opts.difficulty ?? 'normal',
+    rules: { ...DEFAULT_RULES, ...opts.rules },
     playerId: '',
     playerFamilyId: '',
     people: {},
@@ -369,6 +374,8 @@ export function createNewGame(opts: NewGameOptions): GameState {
   if (opts.difficulty === 'hard') p.money = Math.round(p.money * 0.6);
 
   s.religion = initReligion(s);
+  // the powers beyond the frontier, as history has them in the opening year (engine/foreignState.ts)
+  s.foreign = seedForeign(s);
   // Under the Principate, a Princeps already rules.
   if (sc.npcPrinceps) crownPrinceps(s, seatPrinceps(s, sc.princeps ?? TRAJAN));
   if (sc.pretender) s.sflags.pretender = seatPrinceps(s, sc.pretender);

@@ -562,6 +562,54 @@ export interface ArcState {
   waiting?: string;
 }
 
+/** A dial set at the start of the game (engine/rules.ts): below, at, or above the ordinary. */
+export type RuleLevel = 'low' | 'normal' | 'high';
+export interface GameRules {
+  /** how often a scene interrupts the month */
+  pace: RuleLevel;
+  /** sickness and death */
+  mortality: RuleLevel;
+  /** how restless the peoples beyond the frontier are */
+  frontiers: RuleLevel;
+  /** how hard rival houses press their plans */
+  rivals: RuleLevel;
+}
+
+/** A power beyond the frontier as it stands now (engine/foreignState.ts); what never changes is in data/powers.ts. */
+export interface ForeignPower {
+  /** towards Rome: −100 (war to the knife) … +100 (a friend and ally of the Roman people) */
+  attitude: number;
+  /** its strength in the field and at home, 0–100 */
+  might: number;
+  /** towards you, −100…100; absent while they do not know your name */
+  you?: number;
+  /** the ruler the game last announced (a succession is logged when this changes) */
+  rulerSeen?: string;
+  /** a ruler the dated list does not give (a king of your making, a usurper), who reigns until the year `rulerUntil` */
+  ruler?: string;
+  rulerUntil?: number;
+  /** absolute month of its last scene with you (envoys, raids, letters), to space them */
+  lastAt?: number;
+  /** a noble of their court bound to your house by guest-friendship */
+  friend?: string;
+  /** absorbed into Rome or destroyed: it keeps its record but no longer acts */
+  gone?: boolean;
+}
+
+/** A war between two powers beyond the frontier, not Rome's (engine/foreignWars.ts; the quarrels in data/rivalries.ts). */
+export interface ForeignWar {
+  /** the quarrel's id in data/rivalries.ts */
+  id: string;
+  /** the power that marched first, and the one it marched on */
+  by: string;
+  on: string;
+  started: number;
+  /** the years' fighting: +1 for each year the aggressor wins, −1 for each it loses */
+  score: number;
+  /** the side that is losing has begged Rome's help ('due'), and been heard ('heard') */
+  plea?: 'due' | 'heard';
+}
+
 export interface GameState {
   version: number;
   seed: number;
@@ -574,6 +622,12 @@ export interface GameState {
   month: number; // 0..11
   era: Era;
   difficulty: 'easy' | 'normal' | 'hard';
+  /** the rules of the world chosen at the start (engine/rules.ts): how busy, deadly, restless and vengeful it is */
+  rules?: GameRules;
+  /** the powers beyond the frontier, as they stand towards Rome and towards you (engine/foreignState.ts) */
+  foreign?: Record<string, ForeignPower>;
+  /** wars between the powers beyond the frontier (engine/foreignWars.ts) */
+  foreignWars?: ForeignWar[];
   playerId: string;
   playerFamilyId: string;
   people: Record<string, Person>;

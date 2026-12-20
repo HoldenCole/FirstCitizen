@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 
 /** Keys typed into a text field or with a modifier are not shortcuts. */
 const typing = (e: KeyboardEvent) => e.ctrlKey || e.metaKey || e.altKey || (e.target instanceof HTMLElement && (e.target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)));
+import { World } from './world';
 import { store, useStore, type Tab } from './store';
 import type { Background, GameState } from '../engine/game';
 import type { Person } from '../engine/types';
@@ -46,6 +47,9 @@ import { MapWindow } from './provinceMap';
 import { kindFor, kindForEvent, moodFor, play, setMood } from './sound';
 import { SoundToggle } from './soundToggle';
 import { legacyLines } from '../engine/legacyLines';
+import { DEFAULT_RULES, RULE_KEYS, RULE_LEVELS } from '../engine/rules';
+import type { GameRules } from '../engine/types';
+import { RULE_TEXT, rulesLine, rulesTip } from './rulesText';
 
 const NAV: { id: Tab; name: string; ico: string }[] = [
   { id: 'overview', name: 'Overview', ico: '🏛' },
@@ -57,6 +61,7 @@ const NAV: { id: Tab; name: string; ico: string }[] = [
   { id: 'estates', name: 'Estates', ico: '🏺' },
   { id: 'people', name: 'Houses', ico: '🏠' },
   { id: 'republic', name: 'Republic', ico: '🦅' },
+  { id: 'world', name: 'World', ico: '🗺' },
   { id: 'gods', name: 'Gods', ico: '🔥' },
   { id: 'chronicle', name: 'Chronicle', ico: '📖' },
   { id: 'annals', name: 'Annals', ico: '✒' },
@@ -129,6 +134,7 @@ function NewGame({ onBack }: { onBack?: () => void }) {
   const sc = scenarioOf(scen);
   const pickScen = (id: string) => { setScen(id); if (!scenarioOf(id).backgrounds.includes(bg)) setBg('nobilis'); };
   const [diff, setDiff] = useState<GameState['difficulty']>('normal');
+  const [rules, setRules] = useState<GameRules>({ ...DEFAULT_RULES });
   const [traits, setTraits] = useState<string[]>([]);
   const [faith, setFaith] = useState<'pagan' | 'christian' | 'fate'>('fate');
   const [startAge, setStartAge] = useState(16);
@@ -217,12 +223,30 @@ function NewGame({ onBack }: { onBack?: () => void }) {
             <button class={`btn ${diff === d ? 'primary' : ''}`} key={d} onClick={() => setDiff(d)}>{d === 'easy' ? 'Easy — Fortuna smiles' : d === 'normal' ? 'Normal' : 'Hard — Rome is cruel'}</button>
           ))}
         </div>
+        {/* the rules of the world (engine/rules.ts): each dial moves one thing by the factor its line states */}
+        <h2 style={{ marginTop: 16 }}>The world's rules</h2>
+        <div class="small muted" style={{ marginBottom: 8 }}>The middle choice of each is the ordinary world. They hold for you and your heirs; the menu shows them during the game.</div>
+        <div class="rule-dials">
+          {RULE_KEYS.map((k) => (
+            <div class="rule-dial" key={k}>
+              <div class="rule-name">{RULE_TEXT[k].name}</div>
+              <div>
+                <div class="seg" role="group" aria-label={RULE_TEXT[k].name}>
+                  {RULE_LEVELS.map((lv) => (
+                    <button class={`btn small ${rules[k] === lv ? 'primary' : ''}`} key={lv} aria-pressed={rules[k] === lv} data-tip={RULE_TEXT[k].desc(lv)} onClick={() => setRules((r) => ({ ...r, [k]: lv }))}>{RULE_TEXT[k].label[lv]}</button>
+                  ))}
+                </div>
+                <div class="small muted rule-desc">{RULE_TEXT[k].desc(rules[k])}</div>
+              </div>
+            </div>
+          ))}
+        </div>
         <div class="row begin-bar" style={{ marginTop: 20, justifyContent: 'center' }}>
           {onBack && <button class="btn" onClick={onBack}>Back</button>}
           <button class="btn primary" style={{ fontSize: 18, padding: '10px 28px' }} disabled={!nomen.trim()} onClick={() => {
             const nm = nomen.trim().replace(/^./, (c) => c.toUpperCase());
             const firstGame = !tutorialSeen();
-            store.setGame(createNewGame({ praenomen, nomen: nm, cognomen: cognomen.trim() || undefined, background: bg, difficulty: diff, traits, scenario: scen, faith: empire ? faith : undefined, startAge: CHILD_START_OK(bg) ? startAge : 16 }));
+            store.setGame(createNewGame({ praenomen, nomen: nm, cognomen: cognomen.trim() || undefined, background: bg, difficulty: diff, rules, traits, scenario: scen, faith: empire ? faith : undefined, startAge: CHILD_START_OK(bg) ? startAge : 16 }));
             if (firstGame) startTutorial();
           }}>Begin</button>
         </div>
@@ -313,6 +337,7 @@ function GameScreen({ s }: { s: GameState }) {
           {st.tab === 'estates' && <Estates s={s} />}
           {st.tab === 'people' && <People s={s} />}
           {st.tab === 'republic' && <Republic s={s} />}
+          {st.tab === 'world' && <World s={s} />}
           {st.tab === 'gods' && <Gods s={s} />}
           {st.tab === 'chronicle' && <Chronicle s={s} />}
           {st.tab === 'annals' && <AnnalsView s={s} />}
@@ -511,6 +536,7 @@ function GameMenu({ s, onClose }: { s: GameState; onClose: () => void }) {
         <button class="btn" onClick={() => { if (confirm('Abandon this game and start a new one? Your autosave will be lost.')) { clearSave(); store.setGame(undefined); } }}>New game</button>
         <button class="btn primary" onClick={onClose}>Return to Rome</button>
       </div>
+      <p class="small muted" style={{ marginTop: 12 }} data-tip={rulesTip(s)}>The rules of this world: {rulesLine(s)}.</p>
       <p class="small muted" style={{ marginTop: 12 }}>Seed {s.seed} · Save version {s.version}{cheatsUsed(s) ? ' · Cheats used' : ''}</p>
     </Modal>
   );

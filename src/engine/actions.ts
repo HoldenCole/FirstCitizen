@@ -24,7 +24,7 @@ import { HITCH_CHANCE, maybeHitch } from './games';
 import { auditBailiff } from './householdState';
 import { lawAvailable, makeLawMotion, openDebate } from './senate';
 import { CALLINGS, VENTURES } from '../data/trades';
-import { callingBlocked, contractorDiscount, financeVenture, practiseBlocked, practiseCalling, takeCalling, ventureAvailable, ventureBlocked, ventureOdds, ventureReturn } from './commerce';
+import { callingBlocked, contractorDiscount, financeVenture, practiseBlocked, practiseCalling, takeCalling, ventureAvailable, ventureBlocked, routeNote, ventureOdds, ventureReturn } from './commerce';
 
 export type ActionCategory = 'self' | 'trade' | 'social' | 'politics' | 'law' | 'command' | 'office' | 'camp' | 'religion' | 'boyhood';
 
@@ -272,7 +272,7 @@ export const ACTIONS: ActionDef[] = [
       options: (s) => Object.values(VENTURES).filter((v) => ventureAvailable(s, v.id)).map((v) => ({
         value: v.id,
         label: `${v.name} — stake ${fmtMoney(v.stake)}, ${v.months} months, ${Math.round(ventureOdds(s, v.id) * 100)}% to return ~${fmtMoney(ventureReturn(s, v.id, v.stake))}`,
-        detail: v.desc,
+        detail: routeNote(s, v.id) ? `${v.desc} (${routeNote(s, v.id)})` : v.desc,
         disabled: ventureBlocked(s, v.id) ?? undefined,
       })),
     },

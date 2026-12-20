@@ -8,6 +8,8 @@ import { chance, clamp, gauss, pick, rand } from './rng';
 import { aOrAn, fmtMoney, log, player, rankOf, stat, vary } from './util';
 import * as fx from './effects';
 import { isWard } from './childState';
+import { POWER_DEFS, powerExists } from '../data/powers';
+import { atWarWithRome, attitudeWord, foreignView } from './foreignState';
 
 const absMonth = (s: GameState): number => s.year * 12 + s.month;
 
@@ -376,7 +378,33 @@ export function ventureOdds(s: GameState, kind: string): number {
   if (s.player.properties.some((x) => x.type === 'horrea')) p += 0.03;
   if (s.era === 'civil_war') p -= 0.12;
   if (kind === 'asia_taxes') p -= s.world.wars.some((w) => /asia|pontus|mithrid/i.test(`${w.name} ${w.province}`)) ? 0.4 : 0;
+  if (v.route) p += routeOdds(s, v.route);
   return clamp(p, 0.1, 0.95);
+}
+
+/** A venture through a foreign people's lands, while they stand: their temper towards Rome (up to ±8 points), a war
+ *  with Rome (−20), a guest-friend at their court (+4) and what their court thinks of you (up to ±3). */
+export function routeOdds(s: GameState, id: string): number {
+  const def = POWER_DEFS[id];
+  const f = foreignView(s, id);
+  if (!def || !f || f.gone || !powerExists(def, s.year)) return 0;
+  let d = clamp(f.attitude / 600, -0.08, 0.08);
+  if (atWarWithRome(s, id)) d -= 0.2;
+  if (f.friend) d += 0.04;
+  d += clamp((f.you ?? 0) / 2000, -0.03, 0.03);
+  return Math.round(d * 100) / 100;
+}
+
+/** The route's part in a venture's odds, in words, for the venture list ("the Germans are at war with Rome: −25%"); '' when it does not matter. */
+export function routeNote(s: GameState, kind: string): string {
+  const v = VENTURES[kind];
+  if (!v?.route) return '';
+  const d = routeOdds(s, v.route);
+  if (d === 0) return '';
+  const def = POWER_DEFS[v.route];
+  const f = foreignView(s, v.route)!;
+  const why = atWarWithRome(s, v.route) ? 'at war with Rome' : f.friend ? `home to your guest-friend ${f.friend}` : attitudeWord(f.attitude);
+  return `${def.people} are ${why}: ${d > 0 ? '+' : '−'}${Math.round(Math.abs(d) * 100)}%`;
 }
 
 /** What the stake comes home as, at today's prices. */

@@ -36,6 +36,21 @@ export function arcState(s: GameState, id: string): ArcState | undefined {
   return s.arcs?.[id];
 }
 
+/** Will one of the age's crises reach a stage within this many months (an arc under way, or one whose first stage is
+ *  due and may begin)? An errand that takes a man out of Rome waits until it has passed. */
+export function arcSoon(s: GameState, months: number): boolean {
+  const nowOrd = s.year * 12 + s.month;
+  for (const def of Object.values(ARCS)) {
+    const st = s.arcs?.[def.id];
+    if (st?.done) continue;
+    const stage = st ? def.stages[st.stage] : def.stages[0];
+    if (!stage || (!st && !def.start(s))) continue;
+    const gap = stage.year * 12 + stage.month - nowOrd;
+    if (gap >= 0 && gap <= months) return true;
+  }
+  return false;
+}
+
 /** The month after this one: an event pushed now is seen then. */
 function nextMonth(s: GameState): [number, number] {
   return s.month === 11 ? [addYears(s.year, 1), 0] : [s.year, s.month + 1];

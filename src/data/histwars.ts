@@ -21,6 +21,10 @@ export interface HistChapter {
   title: string;
   /** years after the war begins before this chapter can come */
   at: number;
+  /** the battle's year in history: it never comes earlier, and a commander who drives the war on can bring it at most
+   *  a year early (the Sambre is 57 BC, not 58; Vercingetorix rises in 52). The war itself does not break out before
+   *  its first chapter's year. */
+  year?: number;
   /** a commander who pushes the war this far brings the chapter on early */
   gate?: number;
   /** base chance that Roman arms do well when an NPC general leads */
@@ -66,13 +70,19 @@ export interface HistWarDef {
   chapters: HistChapter[];
 }
 
+// The chapters' `year`s, from: Appian Iber. 80-98 (Numantia); Diodorus 34/35.2.20-23 and Livy Per. 59 (Eunus);
+// Sallust BJ 29, 38, 48-53, 75-76, 113 (Jugurtha); Plutarch Marius 15-27 and Livy Per. 63-68 (the Cimbri);
+// Appian Mith. 22-58 and Plutarch Sulla 12-24 (Mithridates); Caesar BG 1-7 (Gaul); Polybius 3, 11, 15 and Livy 21-30
+// (Hannibal); Appian BC 1.38-49 (the allies); Plutarch Crassus 8-11 and Appian BC 1.116-120 (Spartacus); Plutarch
+// Sertorius 18-26; Tacitus Hist. 4.21-5.26 (Civilis); Plutarch Crassus 17-31 and Dio 40.12-27 (Carrhae); Dio 68.8-14
+// (Dacia) and 68.17-30 (Trajan in the East); Jordanes Getica 101-103 and Zosimus 1.23 (the Goths).
 export const HIST_WARS: HistWarDef[] = [
   {
     id: 'numantia', name: 'the Numantines', title: 'The Numantine War', province: 'hispania_citerior', from: -140, to: -140, chance: 1, strength: 62, severity: 2,
     intro: 'Numantia, a hill town of the Celtiberians above the river Durius, has broken two Roman armies and the careers of the men who led them. Young nobles find excuses not to serve in Spain. The levy is hated. Someone will have to take the town.',
     chapters: [
       {
-        id: 'treaty', title: 'Trapped in the Fog', at: 3, odds: 0.35, swing: [8, -20],
+        id: 'treaty', title: 'Trapped in the Fog', at: 3, year: -137, odds: 0.35, swing: [8, -20],
         news: ['{gov} slips the army out of a Numantine trap before the snows.', 'Trapped and starving, the army of {gov} buys its life with a treaty of equals. The Senate repudiates it in shame.'],
         npcNews: ['The consul C. Hostilius Mancinus slips his army out of a Numantine trap before the snows.', 'Trapped and starving, the army of the consul C. Hostilius Mancinus buys its life with a treaty of equals, sworn on the word of his quaestor, the young Tiberius Gracchus. The Senate repudiates it in shame and hands Mancinus over to the Numantines, naked and in chains. They refuse him.'],
         scene: 'Fog fills the valley. The enemy is on every ridge, and the rumour in the tents is that the general is talking terms.',
@@ -84,7 +94,7 @@ export const HIST_WARS: HistWarDef[] = [
         ],
       },
       {
-        id: 'discipline', title: 'A General Who Means It', at: 5, odds: 0.7, swing: [15, -5],
+        id: 'discipline', title: 'A General Who Means It', at: 5, year: -134, odds: 0.7, swing: [15, -5],
         news: ['{gov} throws the traders and soothsayers out of the camp and drills the army until it is an army again.', '{gov} cannot rebuild the broken army in Spain. Desertions mount.'],
         scene: 'The new general has thrown the traders out of camp. You dig, march and dig again until your hands bleed.',
         orders: 'The army you inherit is a rabble: two thousand camp followers, soft beds and soldiers who run at the sight of a Numantine.',
@@ -94,7 +104,7 @@ export const HIST_WARS: HistWarDef[] = [
         ],
       },
       {
-        id: 'wall', title: 'The Wall Around Numantia', at: 6, gate: 50, odds: 0.65, swing: [20, -10], wall: true,
+        id: 'wall', title: 'The Wall Around Numantia', at: 6, year: -134, gate: 50, odds: 0.65, swing: [20, -10], wall: true,
         news: ['{gov} rings Numantia with a wall and seven forts. The town begins to starve.', 'A sortie from Numantia burns a stretch of the siege works of {gov}.'],
         scene: 'You dig ditches and raise towers around the town. At night the Numantines try the line.',
         orders: 'Storming Numantia would cost a legion. You could starve it instead, if you can hold a wall around the whole town.',
@@ -104,7 +114,7 @@ export const HIST_WARS: HistWarDef[] = [
         ],
       },
       {
-        id: 'fall', title: 'The Fall of Numantia', at: 7, gate: 75, odds: 0.75, swing: [100, -15], final: true,
+        id: 'fall', title: 'The Fall of Numantia', at: 7, year: -133, gate: 75, odds: 0.75, swing: [100, -15], final: true,
         news: ['Numantia falls. Many of its people burn the town and themselves rather than surrender; {gov} sells the rest and razes it.', 'Numantia holds out another winter. In Rome they ask whether any general can take it.'],
         scene: 'The gates open. What comes out is barely human: the starving survivors of Numantia.',
         world: [{ stability: 3 }, { stability: -2 }],
@@ -132,7 +142,7 @@ export const HIST_WARS: HistWarDef[] = [
         ],
       },
       {
-        id: 'tauromenium', title: 'The Siege of Tauromenium', at: 1, gate: 45, odds: 0.6, swing: [20, -10], wall: true,
+        id: 'tauromenium', title: 'The Siege of Tauromenium', at: 1, year: -132, gate: 45, odds: 0.6, swing: [20, -10], wall: true,
         news: ['{gov} starves Tauromenium into surrender.', 'The rebels in Tauromenium hold out against {gov}.'],
         npcNews: ['A consular army starves Tauromenium into surrender.', 'The rebels in Tauromenium hold out against a consular army.'],
         scene: 'Ladders against the walls of a hill town. Above you, slaves with nothing to lose.',
@@ -143,7 +153,7 @@ export const HIST_WARS: HistWarDef[] = [
         ],
       },
       {
-        id: 'enna', title: 'The Fall of Enna', at: 2, gate: 70, odds: 0.7, swing: [100, -12], final: true, wall: true,
+        id: 'enna', title: 'The Fall of Enna', at: 2, year: -132, gate: 70, odds: 0.7, swing: [100, -12], final: true, wall: true,
         news: ['Enna falls by treachery. The slave king is found hiding in a cave; the roads of Sicily are lined with crosses.', 'Enna stands. The slave king still holds his court in the mountains.'],
         scene: 'The last stronghold of the slave king, on its rock above the plain.',
         world: [{ slaveUnrest: -20, grain: 6 }, { slaveUnrest: 4 }],
@@ -160,7 +170,7 @@ export const HIST_WARS: HistWarDef[] = [
     intro: 'Jugurtha has murdered his cousins for the throne of Numidia, and his men have massacred the Italian traders of Cirta. Yet half the Senate hesitates. Jugurtha\'s agents walk the Forum with heavy purses. "A city for sale," he is said to have called Rome, "and doomed to perish once it finds a buyer."',
     chapters: [
       {
-        id: 'gold', title: 'A Bought Peace', at: 0, odds: 0.45, swing: [10, -12],
+        id: 'gold', title: 'A Bought Peace', at: 0, year: -111, odds: 0.45, swing: [10, -12],
         news: ['{gov} refuses the king\'s gold and presses the war.', '{gov} accepts a peace that smells of Numidian silver. The tribunes demand an inquiry.'],
         npcGeneral: 'L. Calpurnius Bestia',
         scene: 'Numidian horsemen circle the column all day, just out of javelin range.',
@@ -172,7 +182,7 @@ export const HIST_WARS: HistWarDef[] = [
         ],
       },
       {
-        id: 'yoke', title: 'Under the Yoke', at: 1, odds: 0.4, swing: [8, -20],
+        id: 'yoke', title: 'Under the Yoke', at: 1, year: -110, odds: 0.4, swing: [8, -20],
         news: ['{gov} beats off a night attack at Suthul.', 'At Suthul the army of {gov} is surprised by night and sent under the yoke. Rome boils.'],
         npcGeneral: 'Aulus Postumius Albinus',
         scene: 'A night attack on the camp: torches, screaming, half the sentries bribed.',
@@ -184,7 +194,7 @@ export const HIST_WARS: HistWarDef[] = [
         ],
       },
       {
-        id: 'muthul', title: 'The Battle of the Muthul', at: 2, gate: 40, odds: 0.6, swing: [20, -10],
+        id: 'muthul', title: 'The Battle of the Muthul', at: 2, year: -109, gate: 40, odds: 0.6, swing: [20, -10],
         news: ['By the river Muthul, {gov} beats Jugurtha in a long day of dust and thirst.', 'By the river Muthul, the Numidians cut the army of {gov} off from water.'],
         scene: 'Dust and thirst. The Numidian horse attacks, falls back and attacks again until sunset.',
         orders: 'Jugurtha holds the hills between you and the river. Your men have had no water since dawn.',
@@ -194,7 +204,7 @@ export const HIST_WARS: HistWarDef[] = [
         ],
       },
       {
-        id: 'thala', title: 'The Desert Fortresses', at: 3, gate: 60, odds: 0.6, swing: [15, -8], wall: true,
+        id: 'thala', title: 'The Desert Fortresses', at: 3, year: -108, gate: 60, odds: 0.6, swing: [15, -8], wall: true,
         news: ['{gov} crosses the desert and takes Thala, where the king kept his treasure.', 'The desert defeats {gov}; the march on Thala is abandoned.'],
         scene: 'Days across the desert with water in skins, then the walls of a town where the king keeps his treasure.',
         orders: 'Thala, where the king keeps his treasure, lies across fifty miles of waterless desert.',
@@ -204,7 +214,7 @@ export const HIST_WARS: HistWarDef[] = [
         ],
       },
       {
-        id: 'bocchus', title: 'The Betrayal of Bocchus', at: 5, gate: 80, odds: 0.65, swing: [100, -12], final: true,
+        id: 'bocchus', title: 'The Betrayal of Bocchus', at: 5, year: -105, gate: 80, odds: 0.65, swing: [100, -12], final: true,
         news: ['King Bocchus of Mauretania betrays his son-in-law. Jugurtha is handed over in chains, to walk in a triumph and die in the prison under the Capitol.', 'Jugurtha slips away into the desert again.'],
         scene: 'Endless marches after a king who is never where the scouts say.',
         world: [{ stability: 3 }, { stability: -2 }],
@@ -221,7 +231,7 @@ export const HIST_WARS: HistWarDef[] = [
     intro: 'A whole people is on the move: the Cimbri and the Teutones, with their wagons, their women and their cattle, out of the cold north. They are huge, fair-haired, fearless. They have asked for land. Rome has answered with legions.',
     chapters: [
       {
-        id: 'noreia', title: 'Ambush at Noreia', at: 0, odds: 0.35, swing: [8, -15],
+        id: 'noreia', title: 'Ambush at Noreia', at: 0, year: -113, odds: 0.35, swing: [8, -15],
         news: ['{gov} turns the barbarians back from the Alps.', 'At Noreia, the army of {gov} attacks the barbarians by treachery and is cut to pieces.'],
         npcGeneral: 'Cn. Papirius Carbo',
         scene: 'Giants in the forest, howling, with swords as long as a man.',
@@ -233,7 +243,7 @@ export const HIST_WARS: HistWarDef[] = [
         ],
       },
       {
-        id: 'arausio', title: 'Arausio', at: 3, odds: 0.3, swing: [15, -35],
+        id: 'arausio', title: 'Arausio', at: 3, year: -105, odds: 0.3, swing: [15, -35],
         npcGeneral: 'the consul Mallius Maximus',
         news: ['At Arausio on the Rhodanus, {gov} keeps the two Roman armies together, and the barbarians turn away.', 'At Arausio on the Rhodanus, two Roman armies whose generals would not speak to each other are destroyed one after the other. Eighty thousand dead. Not since Cannae has Rome known such a day.'],
         scene: 'Two Roman camps on the river, a mile apart, and between them nothing but pride.',
@@ -245,7 +255,7 @@ export const HIST_WARS: HistWarDef[] = [
         ],
       },
       {
-        id: 'respite', title: 'The Barbarians Turn to Spain', at: 4, odds: 0.8, swing: [10, 0],
+        id: 'respite', title: 'The Barbarians Turn to Spain', at: 4, year: -104, odds: 0.8, swing: [10, 0],
         news: ['The barbarians wander off into Spain. {gov} uses the respite to rebuild the legions.', 'The barbarians wander off into Spain, but the legions are slow to recover.'],
         scene: 'Endless drill and long marches with your kit on your back: the general wants mules, not soldiers.',
         world: [{ militaryStrength: 6 }, {}],
@@ -256,7 +266,7 @@ export const HIST_WARS: HistWarDef[] = [
         ],
       },
       {
-        id: 'aquae', title: 'Aquae Sextiae', at: 6, gate: 60, odds: 0.65, swing: [30, -15],
+        id: 'aquae', title: 'Aquae Sextiae', at: 6, year: -102, gate: 60, odds: 0.65, swing: [30, -15],
         news: ['At Aquae Sextiae, {gov} destroys the Teutones. The valley is fertilised with bones for a generation.', 'The Teutones march past the camp of {gov} toward Italy, mocking: "Any messages for your wives?"'],
         scene: 'The Teutones file past the camp for six days, shouting insults. Then the general opens the gates.',
         world: [{ stability: 3 }, { stability: -3 }],
@@ -267,7 +277,7 @@ export const HIST_WARS: HistWarDef[] = [
         ],
       },
       {
-        id: 'vercellae', title: 'The Raudine Plain', at: 7, gate: 80, odds: 0.7, swing: [100, -15], final: true,
+        id: 'vercellae', title: 'The Raudine Plain', at: 7, year: -101, gate: 80, odds: 0.7, swing: [100, -15], final: true,
         news: ['On the Raudine Plain near Vercellae, the Cimbri are annihilated. Their women kill their children and themselves rather than be taken. Italy is saved.', 'The Cimbri pour into the plain of the Padus. Italy trembles.'],
         scene: 'A burning July plain, dust in the eyes of the barbarians, and the sun behind you.',
         world: [{ stability: 5, militaryStrength: 5 }, { stability: -4, plebUnrest: 4 }],
@@ -284,7 +294,7 @@ export const HIST_WARS: HistWarDef[] = [
     intro: 'Mithridates Eupator, king of Pontus, who is said to take a little poison every day so that no poison can kill him, has overrun Bithynia and Cappadocia. The Greek cities of Asia, bled white by the tax-farmers, are opening their gates to him as a liberator.',
     chapters: [
       {
-        id: 'vespers', title: 'The Asian Vespers', at: 0, odds: 0.2, swing: [0, -20],
+        id: 'vespers', title: 'The Asian Vespers', at: 0, year: -88, odds: 0.2, swing: [0, -20],
         news: ['Warned in time, {gov} gets the Italians of Asia into the fortified towns. Thousands are saved.', 'On one day, on the king\'s secret orders, every Roman and Italian in Asia is massacred: men, women, children, slaves. Eighty thousand dead. The publicani are ruined.'],
         scene: 'Refugees on the road, telling of a single day on which every Italian in Asia was killed.',
         world: [{}, { stability: -6, treasury: -1_500_000, corruption: -4 }],
@@ -295,7 +305,7 @@ export const HIST_WARS: HistWarDef[] = [
         ],
       },
       {
-        id: 'athens', title: 'The Siege of Athens', at: 2, gate: 40, odds: 0.6, swing: [20, -10], wall: true,
+        id: 'athens', title: 'The Siege of Athens', at: 2, year: -87, gate: 40, odds: 0.6, swing: [20, -10], wall: true,
         news: ['{gov} storms Athens at midnight. The groves of the Academy are cut down for siege engines.', 'Athens holds out against {gov}, fed by the king\'s fleet.'],
         scene: 'The walls of Athens, the Acropolis above, the king\'s garrison on the battlements.',
         orders: 'Athens has gone over to the king. Its walls are old, but the king\'s fleet feeds it from the sea.',
@@ -305,7 +315,7 @@ export const HIST_WARS: HistWarDef[] = [
         ],
       },
       {
-        id: 'chaeronea', title: 'Chaeronea', at: 3, gate: 55, odds: 0.6, swing: [25, -12],
+        id: 'chaeronea', title: 'Chaeronea', at: 3, year: -86, gate: 55, odds: 0.6, swing: [25, -12],
         news: ['At Chaeronea, {gov} breaks the king\'s great army; the scythed chariots are laughed off the field.', 'At Chaeronea, the king\'s scythed chariots carve through the ranks of {gov}.'],
         scene: 'Scythed chariots coming straight at the line. The centurions shout: open ranks!',
         world: [{ stability: 3 }, { stability: -3 }],
@@ -316,7 +326,7 @@ export const HIST_WARS: HistWarDef[] = [
         ],
       },
       {
-        id: 'dardanus', title: 'The Peace of Dardanus', at: 4, gate: 75, odds: 0.7, swing: [100, -12], final: true,
+        id: 'dardanus', title: 'The Peace of Dardanus', at: 4, year: -85, gate: 75, odds: 0.7, swing: [100, -12], final: true,
         news: ['At Dardanus, Mithridates gives up all his conquests and pays for the war. He keeps his throne, and everyone knows he will be back.', 'The king rebuilds his armies faster than Rome can destroy them.'],
         scene: 'A peace parley on the shore, and an army that wants to go home rich.',
         world: [{ stability: 3, treasury: 1_000_000 }, { stability: -2 }],
@@ -333,7 +343,7 @@ export const HIST_WARS: HistWarDef[] = [
     intro: 'The Helvetii have burned their own towns and are marching west, a whole people looking for new land, and Gaul is in turmoil. To an ambitious governor with legions, all Gaul lies open: rich, divided and unconquered.',
     chapters: [
       {
-        id: 'helvetii', title: 'The Helvetii', at: 0, odds: 0.6, swing: [15, -10],
+        id: 'helvetii', title: 'The Helvetii', at: 0, year: -58, odds: 0.6, swing: [15, -10],
         news: ['{gov} wrecks the migrating Helvetii at Bibracte and sends the survivors home.', 'The Helvetii break through the Roman lines and pour into Gaul.'],
         scene: 'A whole people on the march: wagons, cattle and warriors as far as you can see.',
         orders: 'The Helvetii ask permission to cross Roman land. You have one legion and a river.',
@@ -343,7 +353,7 @@ export const HIST_WARS: HistWarDef[] = [
         ],
       },
       {
-        id: 'sambre', title: 'The Sambre', at: 2, odds: 0.55, swing: [20, -15],
+        id: 'sambre', title: 'The Sambre', at: 2, year: -57, odds: 0.55, swing: [20, -15],
         news: ['On the Sambre, the Nervii surprise the army of {gov} while it is building camp. It is saved by the general himself, with a shield taken from a soldier.', 'On the Sambre, the Nervii catch the army of {gov} unprepared, and two legions are cut off and destroyed.'],
         scene: 'Building the camp when the Nervii burst out of the woods. No time to form up; fight where you stand.',
         world: [{}, { militaryStrength: -6 }],
@@ -354,7 +364,7 @@ export const HIST_WARS: HistWarDef[] = [
         ],
       },
       {
-        id: 'britannia', title: 'Beyond the Ocean', at: 3, odds: 0.5, swing: [10, -5],
+        id: 'britannia', title: 'Beyond the Ocean', at: 3, year: -55, odds: 0.5, swing: [10, -5],
         news: ['{gov} crosses the Ocean to Britannia. Rome declares twenty days of thanksgiving.', 'The fleet of {gov} is wrecked by a storm in the Ocean.'],
         scene: 'Grey sea, cliffs, and painted warriors on the beach. The eagle-bearer jumps first.',
         world: [{ stability: 2 }, {}],
@@ -365,7 +375,7 @@ export const HIST_WARS: HistWarDef[] = [
         ],
       },
       {
-        id: 'revolt', title: 'The Great Revolt', at: 5, odds: 0.45, swing: [10, -20],
+        id: 'revolt', title: 'The Great Revolt', at: 5, year: -52, odds: 0.45, swing: [10, -20],
         news: ['All Gaul rises under a young Arvernian king, but {gov} keeps the legions together through the winter.', 'All Gaul rises under a young Arvernian king. At Gergovia, the army of {gov} is thrown back from the walls.'],
         scene: 'Every tribe at once. Roman traders murdered at Cenabum; the legions scattered in winter quarters.',
         world: [{}, { stability: -3 }],
@@ -376,7 +386,7 @@ export const HIST_WARS: HistWarDef[] = [
         ],
       },
       {
-        id: 'alesia', title: 'Alesia', at: 6, gate: 70, odds: 0.6, swing: [100, -15], wall: true, final: true,
+        id: 'alesia', title: 'Alesia', at: 6, year: -52, gate: 70, odds: 0.6, swing: [100, -15], wall: true, final: true,
         news: ['At Alesia, {gov} besieges the Gallic king inside a double ring of walls and breaks the relieving army outside. The king rides out and lays his arms at the general\'s feet. Gaul is Roman.', 'The relieving army breaks the lines at Alesia; Gaul is still free.'],
         scene: 'Two walls, one facing in and one facing out. A quarter of a million Gauls coming to break them.',
         world: [{ stability: 4, treasury: 2_000_000 }, { stability: -3 }],
@@ -397,7 +407,7 @@ HIST_WARS.push(
     intro: 'Hannibal, son of Hamilcar, has crossed the Alps with an army of Africans, Spaniards and Gauls, and elephants. He is in Italy. The consuls march north to meet him. Nobody in Rome yet understands what kind of general he is.',
     chapters: [
       {
-        id: 'trebia', title: 'The Trebia', at: 0, odds: 0.25, swing: [10, -20],
+        id: 'trebia', title: 'The Trebia', at: 0, year: -218, odds: 0.25, swing: [10, -20],
         news: ['On the Trebia, {gov} refuses to be drawn across the freezing river, and Hannibal\'s trap closes on nothing.', 'On the Trebia, the army of {gov} wades a freezing river at dawn, unfed, into Hannibal\'s trap. Two thirds of it never come back.'],
         scene: 'Winter dawn. You are ordered across a freezing river without breakfast, toward an enemy who has eaten and oiled himself by his fires.',
         world: [{}, { stability: -4, militaryStrength: -6 }],
@@ -408,7 +418,7 @@ HIST_WARS.push(
         ],
       },
       {
-        id: 'trasimene', title: 'Lake Trasimene', at: 1, odds: 0.25, swing: [10, -25],
+        id: 'trasimene', title: 'Lake Trasimene', at: 1, year: -217, odds: 0.25, swing: [10, -25],
         news: ['{gov} scouts the lakeshore road and will not march into the mist.', 'In the mist on the shore of Lake Trasimene, Hannibal ambushes the army of {gov} on the march. The consul and fifteen thousand men die between the hills and the water.'],
         scene: 'A narrow road between hills and a lake, thick morning mist, and then the sound of an army coming down the slopes at once.',
         world: [{}, { stability: -6, militaryStrength: -8, plebUnrest: 5 }],
@@ -419,7 +429,7 @@ HIST_WARS.push(
         ],
       },
       {
-        id: 'cannae', title: 'Cannae', at: 2, odds: 0.25, swing: [20, -40],
+        id: 'cannae', title: 'Cannae', at: 2, year: -216, odds: 0.25, swing: [20, -40],
         news: ['At Cannae, {gov} refuses to fight on Hannibal\'s chosen ground, and the greatest army Rome ever raised survives.', 'At Cannae, eighty thousand Romans are surrounded and destroyed in an afternoon. A consul, eighty senators and a fifth of the men of military age are dead. Rome will never forget this day.'],
         scene: 'The biggest army Rome has ever sent out, deep in a hot plain. The enemy centre bends back before you; you push on, and the wings close.',
         world: [{ stability: 3 }, { stability: -12, militaryStrength: -15, plebUnrest: 8, treasury: -1_000_000 }],
@@ -441,7 +451,7 @@ HIST_WARS.push(
         ],
       },
       {
-        id: 'metaurus', title: 'The Metaurus', at: 11, gate: 55, odds: 0.6, swing: [25, -10],
+        id: 'metaurus', title: 'The Metaurus', at: 11, year: -207, gate: 55, odds: 0.6, swing: [25, -10],
         npcGeneral: 'the consuls Claudius Nero and Livius Salinator',
         news: ['On the Metaurus, Hannibal\'s brother, marching to join him, is caught by {gov} and his army destroyed. Hannibal learns of it when his brother\'s head is thrown into his camp.', 'Hannibal\'s brother joins him in Italy with a fresh army.'],
         scene: 'A forced march of two hundred miles in six days, to fall on an army that does not know you are there.',
@@ -453,7 +463,7 @@ HIST_WARS.push(
         ],
       },
       {
-        id: 'zama', title: 'Zama', at: 16, gate: 75, odds: 0.65, swing: [100, -15], final: true,
+        id: 'zama', title: 'Zama', at: 16, year: -202, gate: 75, odds: 0.65, swing: [100, -15], final: true,
         news: ['Rome carries the war to Africa. At Zama, Hannibal\'s elephants run down lanes left open in the Roman line, and his veterans die where they stand. Carthage sues for peace.', 'The invasion of Africa stalls; Hannibal is still undefeated.'],
         scene: 'Africa. Elephants coming at the line; the order to open lanes and let them through.',
         world: [{ stability: 8, treasury: 3_000_000, militaryStrength: 8 }, { stability: -3 }],
@@ -471,7 +481,7 @@ HIST_WARS.push(
     intro: 'The tribune who promised the Italian allies Roman citizenship has been murdered in his own house. The allies who have fought Rome\'s wars for two hundred years without a vote have had enough. The Marsi, the Samnites and a dozen peoples have set up their own state, Italia, with its own senate and consuls. Rome\'s own allies, trained in Rome\'s own way of war, are marching on her.',
     chapters: [
       {
-        id: 'asculum', title: 'The Massacre at Asculum', at: 0, odds: 0.3, swing: [6, -15],
+        id: 'asculum', title: 'The Massacre at Asculum', at: 0, year: -91, odds: 0.3, swing: [6, -15],
         news: ['{gov} gets the Romans of Asculum out before the town rises.', 'At Asculum a praetor and every Roman in the town are massacred. The war has begun.'],
         scene: 'An enemy who wears the same armour, uses the same drill and shouts in Latin.',
         world: [{}, { stability: -5, alliesDiscontent: 8 }],
@@ -482,7 +492,7 @@ HIST_WARS.push(
         ],
       },
       {
-        id: 'consul_dead', title: 'A Consul Falls', at: 1, odds: 0.45, swing: [12, -15],
+        id: 'consul_dead', title: 'A Consul Falls', at: 1, year: -90, odds: 0.45, swing: [12, -15],
         npcGeneral: 'The consul Rutilius Lupus',
         news: ['{gov} beats the Marsi in a hard fight on the river Tolenus.', 'On the river Tolenus a Roman consul is killed and his army routed. His body is carried back to Rome; the Senate orders that the dead be buried where they fell, so the people will not see how many.'],
         scene: 'A hard, bitter battle against men who were your comrades in the last war.',
@@ -494,7 +504,7 @@ HIST_WARS.push(
         ],
       },
       {
-        id: 'citizenship', title: 'The Gift of Citizenship', at: 1, gate: 40, odds: 0.75, swing: [30, -5],
+        id: 'citizenship', title: 'The Gift of Citizenship', at: 1, year: -90, gate: 40, odds: 0.75, swing: [30, -5],
         news: ['Rome gives way: citizenship is offered to every ally who has stayed loyal or lays down his arms. The revolt begins to fall apart.', 'The Senate refuses to bend, and the war spreads.'],
         scene: 'Heralds riding along the line shouting that any Italian who lays down his arms will be a Roman citizen.',
         world: [{ alliesDiscontent: -40, stability: 4 }, { alliesDiscontent: 10 }],
@@ -522,7 +532,7 @@ HIST_WARS.push(
     intro: 'Seventy gladiators have broken out of a training school at Capua with kitchen knives and spits. Their leader is a Thracian named Spartacus. They are camped on the slopes of Vesuvius, and every runaway slave in Campania is joining them.',
     chapters: [
       {
-        id: 'vesuvius', title: 'Down the Vines of Vesuvius', at: 0, odds: 0.35, swing: [8, -15],
+        id: 'vesuvius', title: 'Down the Vines of Vesuvius', at: 0, year: -73, odds: 0.35, swing: [8, -15],
         npcGeneral: 'The praetor Claudius Glaber',
         news: ['{gov} pens the gladiators on Vesuvius and starves them.', 'The gladiators climb down the cliffs of Vesuvius on ropes of wild vines and fall on the praetor\'s camp from behind. Half of Campania\'s slaves join them.'],
         scene: 'A camp at the foot of a mountain, the only path blocked. Then, at night, screaming from behind the camp.',
@@ -534,7 +544,7 @@ HIST_WARS.push(
         ],
       },
       {
-        id: 'consuls_beaten', title: 'Consuls Beaten by Slaves', at: 1, odds: 0.35, swing: [10, -20],
+        id: 'consuls_beaten', title: 'Consuls Beaten by Slaves', at: 1, year: -72, odds: 0.35, swing: [10, -20],
         npcGeneral: 'The consul Gellius',
         news: ['{gov} beats a slave column in Picenum.', 'Both consuls are beaten by the slave army in Picenum. Spartacus makes Roman prisoners fight to the death as gladiators.'],
         scene: 'An army of slaves, better armed every month with Roman equipment, coming on in good order.',
@@ -546,7 +556,7 @@ HIST_WARS.push(
         ],
       },
       {
-        id: 'decimation', title: 'The Decimation', at: 2, odds: 0.65, swing: [15, -5],
+        id: 'decimation', title: 'The Decimation', at: 2, year: -72, odds: 0.65, swing: [15, -5],
         news: ['{gov} decimates the legions that ran from Spartacus, and the army fears its general more than the enemy.', 'The legions, terrified of the slave army, desert in hundreds.'],
         scene: 'The legion paraded unarmed. Every tenth man is pulled out to be clubbed to death by his comrades.',
         orders: 'Two of your legions ran from the slaves. The old punishment is decimation.',
@@ -556,7 +566,7 @@ HIST_WARS.push(
         ],
       },
       {
-        id: 'silarus', title: 'The Silarus', at: 2, gate: 70, odds: 0.7, swing: [100, -12], final: true,
+        id: 'silarus', title: 'The Silarus', at: 2, year: -71, gate: 70, odds: 0.7, swing: [100, -12], final: true,
         news: ['On the river Silarus, the slave army is destroyed. Spartacus dies cutting his way toward the Roman general. Six thousand prisoners are crucified along the Appian Way from Capua to Rome.', 'Spartacus breaks out of the trap in the toe of Italy.'],
         scene: 'The last battle of the slaves. Their leader kills his own horse before the fight, so he cannot run.',
         world: [{ slaveUnrest: -30, stability: 4 }, { slaveUnrest: 4 }],
@@ -585,7 +595,7 @@ HIST_WARS.push(
         ],
       },
       {
-        id: 'lauro', title: 'Lauro', at: 2, odds: 0.35, swing: [10, -20],
+        id: 'lauro', title: 'Lauro', at: 2, year: -76, odds: 0.35, swing: [10, -20],
         news: ['{gov} relieves Lauro before Sertorius can take it.', 'Sertorius takes Lauro under the eyes of a Roman relief army, which can only watch the town burn. "Sulla\'s pupil," he says of its general, "needs a beating to teach him."'],
         scene: 'A town on a hill burning, and the legions drawn up on the plain, unable to move.',
         world: [{}, { stability: -4 }],
@@ -596,7 +606,7 @@ HIST_WARS.push(
         ],
       },
       {
-        id: 'sucro', title: 'The Sucro', at: 4, gate: 40, odds: 0.55, swing: [20, -10],
+        id: 'sucro', title: 'The Sucro', at: 4, year: -75, gate: 40, odds: 0.55, swing: [20, -10],
         news: ['On the Sucro the rebels are fought to a standstill, and the Spanish tribes begin to tire of the war.', 'A drawn battle on the Sucro. Both armies limp away.'],
         scene: 'A battle at dusk on a river bank, both wings broken and both centres holding.',
         orders: 'Sertorius has accepted battle at last, on the river Sucro. Your colleague\'s army is a day away.',
@@ -606,7 +616,7 @@ HIST_WARS.push(
         ],
       },
       {
-        id: 'perperna', title: 'A Dinner at Osca', at: 6, gate: 70, odds: 0.75, swing: [100, -10], final: true,
+        id: 'perperna', title: 'A Dinner at Osca', at: 6, year: -73, gate: 70, odds: 0.75, swing: [100, -10], final: true,
         news: ['At a banquet in Osca, Sertorius is stabbed by his own lieutenant Perperna. Perperna is beaten in his first battle and executed; Spain submits.', 'The rebels hold out another year in the mountain towns.'],
         scene: 'Letters, secret meetings, and a rebel officer who has had enough of his general.',
         orders: 'Perperna, Sertorius\' second-in-command, sends word that he would welcome a pardon. He also offers you the letters of half the Senate who wrote to Sertorius.',
@@ -622,7 +632,7 @@ HIST_WARS.push(
     intro: 'While Romans fight Romans for the purple, Julius Civilis, a one-eyed Batavian prince who has served Rome for twenty-five years, has called his people to arms on the Rhine. He says he is fighting for Vespasian. Nobody believes him. The legions at Vetera are besieged, and the Gauls talk of an empire of their own.',
     chapters: [
       {
-        id: 'vetera', title: 'The Siege of Vetera', at: 0, odds: 0.35, swing: [8, -20],
+        id: 'vetera', title: 'The Siege of Vetera', at: 0, year: 69, odds: 0.35, swing: [8, -20],
         npcNews: ['Under Munius Lupus, the starving garrison of Vetera lasts the winter on its horses, its mules and then the grass between the stones, and surrenders in March. The long defence has bought Rome time to gather a relief army.', 'Vetera falls. Its starving garrison surrenders and is massacred on the march. Two legions swear allegiance to an "Empire of the Gauls".'],
         news: ['{gov} holds Vetera through the winter.', 'Vetera falls. Its starving garrison surrenders and is massacred on the march. Two legions swear allegiance to an "Empire of the Gauls".'],
         scene: 'A legionary fortress under siege, eating its horses, watching siege towers built by men Rome trained.',
@@ -634,7 +644,7 @@ HIST_WARS.push(
         ],
       },
       {
-        id: 'cerialis', title: 'Cerialis on the Rhine', at: 1, gate: 50, odds: 0.65, swing: [100, -12], final: true,
+        id: 'cerialis', title: 'Cerialis on the Rhine', at: 1, year: 70, gate: 50, odds: 0.65, swing: [100, -12], final: true,
         news: ['At Vetera, on ground flooded by the Batavians themselves, the legions of Petillius Cerialis win a two-day battle. Civilis asks for terms; the Batavians return to their old alliance.', 'Civilis slips away into the marshes of the Rhine delta.'],
         scene: 'A battle in water up to the knees, the Batavians tall and at home in it, the legions slowly giving ground — and then not.',
         world: [{ stability: 3 }, {}],
@@ -651,7 +661,7 @@ HIST_WARS.push(
     intro: 'The governor of Syria wants a war to match his rivals\' glory, and the Parthian empire beyond the Euphrates, with its gold and its horse archers, is the obvious target. There is no reason for this war except ambition.',
     chapters: [
       {
-        id: 'desert', title: 'Into the Desert', at: 0, odds: 0.4, swing: [10, -10],
+        id: 'desert', title: 'Into the Desert', at: 0, year: -54, odds: 0.4, swing: [10, -10],
         news: ['{gov} follows the river and keeps his army supplied.', 'An Arab guide leads the army of {gov} away from the river into the open desert.'],
         npcGeneral: 'Crassus',
         scene: 'Sand, heat and no water, and on the horizon, always, the horsemen.',
@@ -662,8 +672,9 @@ HIST_WARS.push(
         ],
       },
       {
-        id: 'carrhae', title: 'Carrhae', at: 1, odds: 0.25, swing: [100, -40], final: true,
-        news: ['Near Carrhae, {gov} forms a hollow square and marches the army back to the river under the arrows. The Parthians, out of arrows, turn for home.', 'Near Carrhae, the Parthian horse archers, resupplied with arrows by a camel train, shoot the Roman army to pieces. The general is killed at a parley. Seven eagles are carried off to Parthia.'],
+        id: 'carrhae', title: 'Carrhae', at: 1, year: -53, odds: 0.25, swing: [100, -40], final: true,
+        news: ['Near Carrhae, {gov} forms a hollow square and marches the army back to the river under the arrows. The Parthians, out of arrows, turn for home.', 'Near Carrhae, the Parthian horse archers, resupplied with arrows by a camel train, shoot the Roman army to pieces. {gov} brings a remnant back across the Euphrates; seven eagles are carried off to Parthia.'],
+        npcNews: ['Near Carrhae, {gov} forms a hollow square and marches the army back to the river under the arrows. The Parthians, out of arrows, turn for home.', 'Near Carrhae, the Parthian horse archers, resupplied with arrows by a camel train, shoot the Roman army to pieces. The general is killed at a parley. Seven eagles are carried off to Parthia.'],
         scene: 'Arrows from every side, all day, from horsemen you can never catch. Then a camel train arrives with more arrows.',
         world: [{ stability: 3 }, { stability: -8, militaryStrength: -12 }],
         orders: 'The Parthian horse archers ride around your army, shooting. Your cavalry charges and is destroyed. Your men are dying where they stand.',
@@ -679,7 +690,7 @@ HIST_WARS.push(
     intro: 'King Decebalus of Dacia has humiliated Rome once already: a Roman army destroyed, a Roman emperor paying him subsidies. His kingdom beyond the Danube is full of gold mines and mountain fortresses. The Princeps has decided that Dacia will be Roman.',
     chapters: [
       {
-        id: 'bridge', title: 'The Bridge over the Danube', at: 0, odds: 0.7, swing: [12, -6],
+        id: 'bridge', title: 'The Bridge over the Danube', at: 0, year: 101, odds: 0.7, swing: [12, -6],
         news: ['Roman engineers lash boats into bridges across the Danube, and the legions march into Dacia.', 'The Danube floods and sweeps away the bridge works.'],
         scene: 'Twenty stone piers rising out of the Danube, and you hauling timber in the cold water.',
         orders: 'The Princeps wants a permanent stone bridge across the Danube. His architect says it can be done.',
@@ -689,7 +700,7 @@ HIST_WARS.push(
         ],
       },
       {
-        id: 'tapae', title: 'Tapae', at: 0, gate: 30, odds: 0.55, swing: [20, -12],
+        id: 'tapae', title: 'Tapae', at: 0, year: 101, gate: 30, odds: 0.55, swing: [20, -12],
         news: ['At Tapae, in a storm, the legions break the Dacian army. The Princeps tears up his own clothes for bandages.', 'At Tapae the Dacians hold the pass, and the legions fall back.'],
         scene: 'A mountain pass in a thunderstorm; Dacians with curved two-handed blades that can take off a shield arm.',
         world: [{ stability: 2 }, { stability: -2 }],
@@ -700,7 +711,7 @@ HIST_WARS.push(
         ],
       },
       {
-        id: 'winter_raid', title: 'The Winter Raid', at: 1, odds: 0.5, swing: [10, -12],
+        id: 'winter_raid', title: 'The Winter Raid', at: 1, year: 102, odds: 0.5, swing: [10, -12],
         news: ['A Dacian winter raid across the frozen Danube is caught and destroyed.', 'The Dacians cross the frozen Danube and ravage Moesia.'],
         scene: 'The Danube frozen solid, and Dacian and Sarmatian horsemen coming across the ice.',
         orders: 'The Danube has frozen. Decebalus\'s allies are massing on the far bank.',
@@ -710,7 +721,7 @@ HIST_WARS.push(
         ],
       },
       {
-        id: 'sarmizegetusa', title: 'Sarmizegetusa', at: 3, gate: 70, odds: 0.65, swing: [100, -12], final: true, wall: true,
+        id: 'sarmizegetusa', title: 'Sarmizegetusa', at: 3, year: 106, gate: 70, odds: 0.65, swing: [100, -12], final: true, wall: true,
         news: ['Sarmizegetusa, the mountain capital, falls. Decebalus cuts his own throat rather than be taken; his head is carried to Rome. Dacia becomes a province, and its gold pays for a new forum.', 'Decebalus breaks the peace and the war begins again.'],
         scene: 'Stone walls high in the mountains, the king\'s sacred capital, and the last Dacians on the walls.',
         world: [{ stability: 5, treasury: 4_000_000 }, { stability: -3 }],
@@ -727,7 +738,7 @@ HIST_WARS.push(
     intro: 'The Parthians have put their own man on the throne of Armenia. The Princeps, an old soldier, is going east himself, to finish what Alexander started.',
     chapters: [
       {
-        id: 'armenia', title: 'Armenia', at: 0, odds: 0.7, swing: [15, -8],
+        id: 'armenia', title: 'Armenia', at: 0, year: 114, odds: 0.7, swing: [15, -8],
         news: ['Armenia submits without a battle and becomes a province.', 'The Armenian mountains swallow the legions\' supply columns.'],
         scene: 'Mountain roads in Armenia, snow in summer, and local kings coming in to bow.',
         orders: 'The Armenian king comes to your camp, offering to rule as Rome\'s client.',
@@ -737,7 +748,7 @@ HIST_WARS.push(
         ],
       },
       {
-        id: 'ctesiphon', title: 'Ctesiphon', at: 1, gate: 50, odds: 0.6, swing: [25, -10],
+        id: 'ctesiphon', title: 'Ctesiphon', at: 1, year: 116, gate: 50, odds: 0.6, swing: [25, -10],
         news: ['The legions take Ctesiphon, the Parthian capital, and march down to the shore of the Persian Gulf.', 'The march down the Tigris stalls in the marshes.'],
         scene: 'Down the Tigris by boat, to a capital of brick palaces where no Roman army has ever been.',
         world: [{ stability: 4, treasury: 2_000_000 }, {}],
@@ -748,7 +759,7 @@ HIST_WARS.push(
         ],
       },
       {
-        id: 'revolt', title: 'The East in Flames', at: 2, odds: 0.45, swing: [100, -25], final: true,
+        id: 'revolt', title: 'The East in Flames', at: 2, year: 116, odds: 0.45, swing: [100, -25], final: true,
         news: ['The revolts in the conquered cities are crushed and the eastern frontier holds.', 'Behind the legions, the conquered cities rise and the Jews of the diaspora revolt from Cyrene to Cyprus. The new provinces are lost.'],
         scene: 'Cities that surrendered a year ago burning behind the army, and the heat killing more men than the enemy.',
         world: [{ stability: 3 }, { stability: -6, treasury: -1_000_000 }],
@@ -765,7 +776,7 @@ HIST_WARS.push(
     intro: 'The Goths, a people from beyond the Danube who were hardly a name a generation ago, have crossed the frozen river in their thousands under King Cniva. Moesia is burning, and the Danube legions, who have made and unmade emperors for twenty years, have forgotten how to fight anyone but each other.',
     chapters: [
       {
-        id: 'beroe', title: 'Surprise at Beroe', at: 0, odds: 0.4, swing: [10, -18],
+        id: 'beroe', title: 'Surprise at Beroe', at: 0, year: 250, odds: 0.4, swing: [10, -18],
         news: ['{gov} beats off a Gothic night attack at Beroe and keeps the army together.', 'Cniva falls on the Roman camp at Beroe at night. The army scatters into the mountains, and Philippopolis, left without help, is sacked.'],
         npcGeneral: 'Decius',
         scene: 'A camp in the Thracian hills, the horses unsaddled, and then, out of the dark, shouting in a language no one knows.',
@@ -777,8 +788,8 @@ HIST_WARS.push(
         ],
       },
       {
-        id: 'abritus', title: 'The Marsh at Abritus', at: 1, gate: 40, odds: 0.35, swing: [100, -30], final: true,
-        news: ['The Goths are caught at Abritus with their plunder and destroyed. Cniva swims the Danube with a handful of riders.', 'At Abritus the legions follow the Goths into a marsh and are cut to pieces. The Princeps and his son are killed, and their bodies are never found. The Goths go home with their plunder and a treaty that pays them every year.'],
+        id: 'abritus', title: 'The Marsh at Abritus', at: 1, year: 251, gate: 40, odds: 0.35, swing: [100, -30], final: true,
+        news: ['The Goths are caught at Abritus with their plunder and destroyed. Cniva swims the Danube with a handful of riders.', 'At Abritus the legions follow the Goths into a marsh and are cut to pieces, and the bodies of the dead are never found. The Goths go home with their plunder and a treaty that pays them every year.'],
         scene: 'Reeds as high as a man, mud to the knee, and the enemy\'s arrows coming from three sides at once.',
         world: [{ stability: 6 }, { stability: -8, militaryStrength: -8, treasury: -1_000_000 }],
         orders: 'The Goths are heading home with their plunder and their captives, and you have caught them in the marshy country near Abritus. They have drawn up behind a swamp.',

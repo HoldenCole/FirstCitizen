@@ -26,6 +26,8 @@ export interface Figure {
   death?: string;
   /** dies in a battle of a great war ('hannibal_cannae'): spared if that battle is won, and not killed before it is fought */
   diesIn?: string;
+  /** he led that battle himself: if you fought it in his place, he was not there, and lives on as if it were won */
+  diesLed?: boolean;
   /** for a house the game does not already have */
   house?: { patrician: boolean; prestige: number; wealth: number };
   /** seated by the scenario as Princeps or pretender, not here: only his death comes from this list */
@@ -117,7 +119,7 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
     { key: 'pompey_m', praenomen: 'Gnaeus', nomen: 'Pompeius', cognomen: 'Magnus', born: -106, faction: 'moderates', stats: [10, 17, 11, 13, 9], traits: ['ambitious', 'brave', 'veteran'],
       bio: 'In the East with the greatest army Rome has ever sent, settling kings and founding cities. When he comes home, what will he want?', held: [['consul', -70]], fate: [['consul', -55], ['consul', -52]], dies: -48, death: 'stabbed on a beach in Egypt, stepping from a boat, by order of a boy king' },
     { key: 'crassus', praenomen: 'Marcus', nomen: 'Licinius', cognomen: 'Crassus', born: -115, faction: 'moderates', stats: [12, 12, 14, 16, 9], traits: ['greedy', 'ambitious'],
-      bio: 'The richest man in Rome, who crushed Spartacus and was robbed of the credit. Half the Senate owes him money.', held: [['praetor', -73], ['consul', -70], ['censor', -65]], fate: [['consul', -55]], dies: -53, death: 'killed at a parley after the disaster of Carrhae; the Parthians poured molten gold down his throat, they say' },
+      bio: 'The richest man in Rome, who crushed Spartacus and was robbed of the credit. Half the Senate owes him money.', held: [['praetor', -73], ['consul', -70], ['censor', -65]], fate: [['consul', -55]], dies: -53, diesIn: 'carrhae_carrhae', diesLed: true, death: 'killed at a parley after the disaster of Carrhae; the Parthians poured molten gold down his throat, they say' },
     { key: 'cato', praenomen: 'Marcus', nomen: 'Porcius', cognomen: 'Cato', born: -95, faction: 'optimates', stats: [15, 9, 6, 11, 14], traits: ['stoic', 'honest'],
       bio: 'The great Cato\'s great-grandson, who goes barefoot and drinks at dawn. As quaestor he made the treasury clerks honest.', held: [['military_tribune', -67], ['quaestor', -64]], fate: [['tribune_plebs', -62], ['praetor', -54]], dies: -46, death: 'by his own hand at Utica, rather than accept Caesar\'s pardon' },
     { key: 'catiline', praenomen: 'Lucius', nomen: 'Sergius', cognomen: 'Catilina', born: -108, faction: 'populares', stats: [13, 14, 14, 6, 9], traits: ['ambitious', 'deceitful', 'brave'],
@@ -173,9 +175,9 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
   ],
   decius: [
     { key: 'decius', ruler: true, praenomen: 'Gaius', nomen: 'Messius', cognomen: 'Decius', born: 201, faction: 'optimates', stats: [9, 12, 7, 10, 9], traits: ['pious', 'stoic'],
-      bio: 'The Princeps, a senator from Pannonia who wants the old gods back.', dies: 251, death: 'killed with his son in a Gothic ambush in the marshes at Abritus, the first emperor to die fighting a foreign enemy' },
+      bio: 'The Princeps, a senator from Pannonia who wants the old gods back.', dies: 251, diesIn: 'goths_abritus', death: 'killed with his son in a Gothic ambush in the marshes at Abritus, the first emperor to die fighting a foreign enemy' },
     { key: 'etruscus', praenomen: 'Quintus', nomen: 'Herennius', cognomen: 'Etruscus', born: 227, faction: 'optimates', stats: [8, 10, 6, 7, 7], traits: ['brave'],
-      bio: 'Decius\' elder son, made Caesar and sent ahead to the Danube.', dies: 251, death: 'killed by a Gothic arrow at Abritus, before his father\'s eyes', house: { patrician: false, prestige: 40, wealth: 500_000 } },
+      bio: 'Decius\' elder son, made Caesar and sent ahead to the Danube.', dies: 251, diesIn: 'goths_abritus', death: 'killed by a Gothic arrow at Abritus, before his father\'s eyes', house: { patrician: false, prestige: 40, wealth: 500_000 } },
     { key: 'vettius_gratus', praenomen: 'Gaius', nomen: 'Vettius', cognomen: 'Gratus', born: 205, faction: 'optimates', stats: [9, 6, 8, 10, 9], traits: ['pious'],
       bio: 'Consul this year with the emperor himself. Decius has ordered every man in the empire to sacrifice before witnesses and take a certificate; the consul must be seen to sacrifice first.', held: [['praetor', 243], ['consul', 250]], house: { patrician: false, prestige: 30, wealth: 400_000 } },
     { key: 'gallus', reign: 251, praenomen: 'Gaius', nomen: 'Vibius', cognomen: 'Trebonianus Gallus', born: 206, faction: 'moderates', stats: [9, 11, 11, 8, 7], traits: ['ambitious', 'deceitful'],
@@ -255,8 +257,9 @@ export function fameMortality(s: GameState, p: Person): number {
   // a man history kills in a battle does not die in bed before it, and if Rome wins it his clock moves on eight years
   if (f.diesIn && f.dies !== undefined) {
     const battle = s.sflags[`hwc_${f.diesIn}`];
+    const away = f.diesLed && s.sflags[`hwy_${f.diesIn}`]; // you led it in his place
     if (!battle && s.year <= addYears(f.dies, 2)) return 0;
-    if (battle === 'won' && s.year <= addYears(f.dies, 8)) return 0.35;
+    if ((battle === 'won' || away) && s.year <= addYears(f.dies, 8)) return 0.35;
   }
   // past his year he is mortal; a reigning Princeps keeps his last year too, for the history beats that end it (Galba on 15 January 69)
   // (a scripted man is not taken by the death clock in his year either: his end is told on its date, by the beats or contemporariesMonthly)

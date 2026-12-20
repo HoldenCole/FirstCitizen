@@ -1,0 +1,53 @@
+// The words for the rules of the world (engine/rules.ts): the four dials on the new-game screen and the line in the
+// menu. Every number is worked out from RULE_SCALE, so a change to a factor changes the words with it.
+import { RULE_KEYS, RULE_SCALE, rulesOf, type RuleKey } from '../engine/rules';
+import type { GameState, RuleLevel } from '../engine/types';
+
+/** The chance of a chance scene in a month at the ordinary pace: engine/turn.ts multiplies this same 0.45 by the dial
+ *  (tests/rules.test.ts holds the two together). */
+export const BASE_SCENE_CHANCE = 0.45;
+
+const pct = (x: number): string => `${Math.round(x * 100)}%`;
+/** "40% less often" for a factor of 0.6, "50% more often" for 1.5, and `same` at 1. */
+const shift = (f: number, less: string, more: string, same: string): string => (f < 1 ? `${pct(1 - f)} ${less}` : f > 1 ? `${pct(f - 1)} ${more}` : same);
+
+export interface RuleText {
+  /** the dial's name on the new-game screen and in the menu */
+  name: string;
+  /** what each setting is called, from the gentlest to the hardest */
+  label: Record<RuleLevel, string>;
+  /** one line for a setting, with the number it changes */
+  desc: (lv: RuleLevel) => string;
+}
+
+export const RULE_TEXT: Record<RuleKey, RuleText> = {
+  pace: {
+    name: 'Pace of life',
+    label: { low: 'Quiet', normal: 'Ordinary', high: 'Busy' },
+    desc: (lv) => `A chance scene breaks into about ${pct(BASE_SCENE_CHANCE * RULE_SCALE.pace[lv])} of months${lv === 'normal' ? '' : ` (${pct(BASE_SCENE_CHANCE)} in the ordinary world)`}.`,
+  },
+  mortality: {
+    name: 'Mortality',
+    label: { low: 'Gentle', normal: 'Roman', high: 'Harsh' },
+    desc: (lv) => `Sickness and age kill ${shift(RULE_SCALE.mortality[lv], 'less often than', 'more often than', 'as often as')} they did in Rome, you and your house included.`,
+  },
+  frontiers: {
+    name: 'Frontiers',
+    label: { low: 'Quiet', normal: 'Ordinary', high: 'Restless' },
+    desc: (lv) => `The peoples beyond the frontier make war ${shift(RULE_SCALE.frontiers[lv], 'less often', 'more often', 'as often as they ever did')}.`,
+  },
+  rivals: {
+    name: 'Rivals',
+    label: { low: 'Forgiving', normal: 'Ordinary', high: 'Relentless' },
+    desc: (lv) => `Rival houses press their plans ${shift(RULE_SCALE.rivals[lv], 'more slowly', 'faster', 'as fast as their hatred and cunning allow')}.`,
+  },
+};
+
+/** A setting's name inside a sentence: "busy", but "Roman". */
+const word = (label: string): string => (label === 'Roman' ? label : label.toLowerCase());
+
+/** "Pace of life busy · Mortality Roman · Frontiers quiet · Rivals ordinary": this game's rules, for the menu. */
+export const rulesLine = (s: GameState): string => RULE_KEYS.map((k) => `${RULE_TEXT[k].name} ${word(RULE_TEXT[k].label[rulesOf(s)[k]])}`).join(' · ');
+
+/** Each of this game's rules with the number it changes, one to a line (the menu line's tooltip). */
+export const rulesTip = (s: GameState): string => RULE_KEYS.map((k) => `${RULE_TEXT[k].name}: ${RULE_TEXT[k].desc(rulesOf(s)[k])}`).join('\n');

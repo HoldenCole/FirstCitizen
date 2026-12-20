@@ -8,7 +8,7 @@ import { ImperialService, CourtPanel, FamePanel } from './imperial';
 import { Threads } from './threads';
 import { ACHIEVEMENTS, ACHIEVEMENT_BY_ID, ACHIEVEMENT_SEGMENTS, type AchievementDef } from '../engine/achievements';
 import { annalsForView, type AnnalView } from '../engine/annals';
-import { foldSummary, sideItems } from './logFold';
+import { chronicleItems, foldSummary, oneMonth, sideItems, type SideItem } from './logFold';
 import { Fragment } from 'preact';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import { Popover } from './floating';
@@ -782,9 +782,8 @@ export function Chronicle({ s }: { s: GameState }) {
       } />
       <p class="small muted">The house's day-book, month by month. The years it remembers are kept in the <a href="#" onClick={(e) => { e.preventDefault(); store.setTab('annals'); }}>Annals</a>.</p>
       <div class="card">
-        {entries.slice(0, 400).map((l, i) => (
-          <div class={`log-entry ${l.kind}`} key={i}><span class="d">{monthsFor(l.year)[l.month].slice(0, 3)} {yearLabel(l.year)}</span><Lexed text={l.text} year={l.year} seen={seen} /></div>
-        ))}
+        {/* a run of the same notice (an action's monthly results, a plague year's deaths) folds into one line */}
+        {chronicleItems(entries.slice(0, 1200)).slice(0, 400).map((it) => <LogItem it={it} seen={seen} key={it.key} />)}
       </div>
     </div>
   );
@@ -792,28 +791,34 @@ export function Chronicle({ s }: { s: GameState }) {
 
 type LogLine = GameState['log'][number];
 
+const logDate = (l: LogLine) => <span class="d">{monthsFor(l.year)[l.month].slice(0, 3)} {yearLabel(l.year)}</span>;
+
+/** one line of a log: plain, or a fold of like notices opened on a click (the side log folds a month's; the Chronicle a run's) */
+function LogItem({ it: { l, fold }, seen }: { it: SideItem; seen: Set<string> }) {
+  if (!fold) return <div class={`log-entry ${l.kind}`}>{logDate(l)}<Lexed text={l.text} year={l.year} seen={seen} /></div>;
+  const { kind, items } = fold;
+  const head = l.text.split(':')[0];
+  // the latest result, to its first sentence: the rest is a click away
+  const latest = l.text.slice(head.length + 1).trim().replace(/^(.{24,}?[.!?])\s.*$/, '$1');
+  const first = items[items.length - 1];
+  const since = oneMonth(items) ? '' : `, since ${monthsFor(first.year)[first.month].slice(0, 3)} ${yearLabel(first.year)}`;
+  const summary = kind.startsWith('head:')
+    ? <><b>×{items.length} </b>{head}{since} <span class="muted">(latest: {latest})</span></>
+    : foldSummary(kind, items);
+  return (
+    <details class={`log-entry log-fold ${l.kind}`}>
+      <summary>{logDate(l)}{summary}</summary>
+      <ul>{items.map((x, i) => <li key={i}>{oneMonth(items) ? null : <span class="d">{monthsFor(x.year)[x.month].slice(0, 3)} {yearLabel(x.year)} </span>}<Lexed text={kind.startsWith('head:') ? x.text.slice(head.length + 1).trim() : x.text} year={x.year} seen={seen} /></li>)}</ul>
+    </details>
+  );
+}
+
 export function SideLog({ s }: { s: GameState }) {
-  const date = (l: LogLine) => <span class="d">{monthsFor(l.year)[l.month].slice(0, 3)} {yearLabel(l.year)}</span>;
   const seen = new Set<string>();
   return (
     <div>
       <h3>Recent Events</h3>
-      {sideItems(s.log).map(({ key, l, fold }) => {
-        if (!fold) return <div class={`log-entry ${l.kind}`} key={key}>{date(l)}<Lexed text={l.text} year={l.year} seen={seen} /></div>;
-        const { kind, items } = fold;
-        const head = l.text.split(':')[0];
-        // the latest result, to its first sentence: the rest is a click away
-        const latest = l.text.slice(head.length + 1).trim().replace(/^(.{24,}?[.!?])\s.*$/, '$1');
-        const summary = kind.startsWith('head:')
-          ? <><b>×{items.length} </b>{head} <span class="muted">(latest: {latest})</span></>
-          : foldSummary(kind, items);
-        return (
-          <details class={`log-entry log-fold ${l.kind}`} key={key}>
-            <summary>{date(l)}{summary}</summary>
-            <ul>{items.map((x, i) => <li key={i}><Lexed text={kind.startsWith('head:') ? x.text.slice(head.length + 1).trim() : x.text} year={x.year} seen={seen} /></li>)}</ul>
-          </details>
-        );
-      })}
+      {sideItems(s.log).map((it) => <LogItem it={it} seen={seen} key={it.key} />)}
     </div>
   );
 }

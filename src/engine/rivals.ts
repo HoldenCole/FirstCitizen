@@ -14,6 +14,7 @@ import { addRelation, age, hasHeld, log, player, shortName, stat, gentes } from 
 import { absMonth, scheduleTrial } from './courts';
 import { nemesis } from './houses';
 import * as fx from './effects';
+import { ruleScale } from './rules';
 
 function choosePlan(s: GameState, r: Rival): RivalPlan {
   const head = headOf(s, s.families[r.famId]);
@@ -65,7 +66,7 @@ export function rivalsMonthly(s: GameState): void {
     const f = s.families[r.famId];
     const head = headOf(s, f)!;
     if (absMonth(s) < r.since) continue; // resting after the last blow
-    const pace = 100 / PLANS[r.plan].months * (0.7 + stat(head, 'intrigue') / 25 + Math.min(0.4, -f.relation / 150));
+    const pace = 100 / PLANS[r.plan].months * (0.7 + stat(head, 'intrigue') / 25 + Math.min(0.4, -f.relation / 150)) * ruleScale(s, 'rivals'); // the Rivals dial (engine/rules.ts)
     r.progress = clamp(r.progress + pace, 0, 100);
     // a ripe plan simply happens (you saw it coming, and could have spoiled it): the log says what it cost you
     if (r.progress >= 100) log(s, planLanded(s, r), 'bad');

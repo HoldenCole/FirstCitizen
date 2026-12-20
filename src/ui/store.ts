@@ -5,7 +5,7 @@ import { log } from '../engine/util';
 
 type Listener = () => void;
 
-export type Tab = 'overview' | 'actions' | 'decisions' | 'career' | 'senate' | 'family' | 'estates' | 'people' | 'republic' | 'gods' | 'chronicle' | 'annals' | 'help';
+export type Tab = 'overview' | 'actions' | 'decisions' | 'career' | 'senate' | 'family' | 'estates' | 'people' | 'republic' | 'world' | 'gods' | 'chronicle' | 'annals' | 'help';
 
 /** An open province map, or the map of your estates. */
 export type MapView = { kind: 'province'; id: string } | { kind: 'estates' };

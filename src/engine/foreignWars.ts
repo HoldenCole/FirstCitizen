@@ -1,0 +1,291 @@
+// Wars between the powers beyond the frontier, which are not Rome's (the old quarrels are in data/rivalries.ts).
+// Each January every such war is fought for a year and may end in a peace, and each quiet quarrel may flare.
+// Rome is no party to them, but a friend of the Roman people who is losing begs the Senate's help: a senator in
+// Rome hears the envoys (scene fw_plea) and can move that Rome order the invader out; otherwise the Senate, or
+// Caesar from AD 14, answers without him. Might won and lost here is pulled back towards history's curve by the
+// year's drift (engine/foreign.ts), so a war changes a power for some years, not for ever.
+import type { ForeignWar, GameState } from './types';
+import { EVENTS, type EventDef } from './events';
+import { POWER_DEFS, footingIn, powerExists, rulerIn } from '../data/powers';
+import { RIVALRIES, type RivalryDef } from '../data/rivalries';
+import { foreignOf, foreignView, rulerNow } from './foreignState';
+import { ruleScale } from './rules';
+import { chance, clamp } from './rng';
+import { log, player, yearLabel, yearsBetween } from './util';
+import * as fx from './effects';
+
+const pct = (p: number) => `${Math.round(p * 100)}%`;
+const sg = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+/** wars between powers at one time, at most */
+export const MAX_WARS = 3;
+/** the most years such a war lasts */
+export const MAX_YEARS = 4;
+/** might lost by the side that loses a year's fighting, and by the side that wins it */
+export const LOSS = 7;
+export const COST = 2;
+/** a peace with a winner: the winner's might rises by this, the loser's falls by it */
+export const SPOILS = 4;
+/** the envoys come in some month of the year after the plea is made (certain by November) */
+export const PLEA_CHANCE = 0.3;
+/** without you, the Senate (or Caesar) sends envoys this often */
+export const NPC_SENDS = 0.5;
+/** your motion to order the invader out: obeyed, or refused with an insult */
+export const ORDER = { allyAtt: 15, allyRegard: 15, foeAtt: -10, foeRegard: -10, dignitas: 3, failAllyRegard: 5, failFoeAtt: -15, failDignitas: -2 };
+/** you speak against meddling in the quarrels of kings */
+export const REFUSE = { allyAtt: -10, allyRegard: -15, foeRegard: 10 };
+
+const RIV: Record<string, RivalryDef> = Object.fromEntries(RIVALRIES.map((r) => [r.id, r]));
+const def = (id: string) => POWER_DEFS[id];
+const stands = (s: GameState, id: string) => !!def(id) && powerExists(def(id), s.year) && !s.foreign?.[id]?.gone;
+const might = (s: GameState, id: string) => foreignView(s, id)?.might ?? 0;
+const other = (w: ForeignWar, id: string) => (w.by === id ? w.on : w.by);
+const name = (id: string) => def(id)?.name ?? id;
+const people = (id: string) => def(id)?.people ?? id;
+
+/** "Mithridates VI of Pontus", or the people when no one rules them alone ("the Germans") */
+export function who(s: GameState, id: string): string {
+  const r = rulerNow(s, id);
+  return r ? `${r} of ${name(id)}` : people(id);
+}
+/** "Mithridates VI of Pontus has" / "the Germans have" */
+const whoHas = (s: GameState, id: string) => (rulerNow(s, id) ? `${who(s, id)} has` : `${people(id)} have`);
+/** a ruler, or a people who act together: "he obeys" / "they obey" */
+const he = (s: GameState, id: string) => (rulerNow(s, id) ? 'he' : 'they');
+const verb = (s: GameState, id: string, one: string, many: string) => (rulerNow(s, id) ? one : many);
+/** "their king" / "their queen" */
+const theirRuler = (s: GameState, id: string) => `their ${rulerIn(def(id), s.year)?.queen ? 'queen' : def(id).title}`;
+
+/** The wars a power is fighting with its neighbours now. */
+export function warsOf(s: GameState, id: string): ForeignWar[] {
+  return (s.foreignWars ?? []).filter((w) => w.by === id || w.on === id);
+}
+
+/** The side that is losing (none while the score is even). */
+export function loserOf(w: ForeignWar): string | undefined {
+  return w.score < 0 ? w.by : w.score > 0 ? w.on : undefined;
+}
+
+/** For the World tab: a war seen from one side ("At war with Bithynia since 90 BC, over …; Pontus marched first; the Pontic armies have the better of it"). */
+export function foreignWarLine(_s: GameState, w: ForeignWar, id: string): string {
+  const r = RIV[w.id];
+  const first = w.by === id ? 'they marched first' : `${people(w.by)} marched first`;
+  const lead = w.score === 0 ? 'neither side has the better of it yet' : `${people(w.score > 0 ? w.by : w.on)} have the better of it`;
+  return `At war with ${name(other(w, id))} since ${yearLabel(w.started)}, over ${r?.over ?? 'old quarrels'}: ${first}, and ${lead}.`;
+}
+
+/** The chance the side that marched first wins a year's fighting, from the two powers' might. */
+export function yearOdds(s: GameState, w: ForeignWar): number {
+  return clamp(0.5 + (might(s, w.by) - might(s, w.on)) / 120, 0.15, 0.85);
+}
+
+/** The chance an invader obeys Rome's order to withdraw: Rome's arms against his own, and how he stands to Rome. */
+export function orderOdds(s: GameState, foe: string): number {
+  const f = foreignView(s, foe);
+  if (!f) return 0;
+  return clamp(0.5 + (s.world.militaryStrength - 55) / 100 + (50 - f.might) / 100 + f.attitude / 200, 0.1, 0.85);
+}
+
+/** a friend of Rome who may beg its help: Rome's ally, client or friend, and well disposed */
+function friendOfRome(s: GameState, id: string): boolean {
+  const st = footingIn(def(id), s.year);
+  return (st === 'ally' || st === 'client' || st === 'friend') && (foreignView(s, id)?.attitude ?? 0) >= 20;
+}
+/** a power Rome will not be asked to order about: its own ally or client */
+function boundToRome(s: GameState, id: string): boolean {
+  const st = footingIn(def(id), s.year);
+  return st === 'ally' || st === 'client';
+}
+
+function regard(s: GameState, id: string, d: number): string {
+  const f = foreignOf(s, id);
+  f.you = clamp((f.you ?? 0) + d, -100, 100);
+  return `${name(id)}'s court's regard for you ${sg(d)}`;
+}
+function attitude(s: GameState, id: string, d: number): string {
+  const f = foreignOf(s, id);
+  f.attitude = clamp(f.attitude + d, -100, 100);
+  return `${name(id)}'s attitude to Rome ${sg(d)}`;
+}
+function hurt(s: GameState, id: string, d: number): void {
+  const f = foreignOf(s, id);
+  f.might = clamp(f.might - d, 0, 100);
+}
+
+function endWar(s: GameState, w: ForeignWar): void {
+  s.foreignWars = (s.foreignWars ?? []).filter((x) => x !== w);
+}
+
+function makePeace(s: GameState, w: ForeignWar): void {
+  endWar(s, w);
+  const r = RIV[w.id];
+  if (w.score === 0) {
+    log(s, `${cap(people(w.by))} and ${people(w.on)} make peace where they began, both the poorer for the war.`, 'war');
+    return;
+  }
+  const win = w.score > 0 ? w.by : w.on;
+  const lose = other(w, win);
+  hurt(s, win, -SPOILS);
+  hurt(s, lose, SPOILS);
+  log(s, win === w.by
+    ? `${cap(people(lose))} buy peace from ${who(s, win)}: the war over ${r.over} ends in ${name(win)}'s favour.`
+    : `${cap(people(win))} drive the invaders out, and ${people(lose)} sue for peace: the war over ${r.over} ends in ${name(win)}'s favour.`, 'war');
+}
+
+/** a year's fighting in one war, and perhaps its peace */
+function fightYear(s: GameState, w: ForeignWar): void {
+  const r = RIV[w.id];
+  const won = chance(s, yearOdds(s, w));
+  const win = won ? w.by : w.on;
+  const lose = other(w, win);
+  w.score += won ? 1 : -1;
+  hurt(s, lose, LOSS);
+  hurt(s, win, COST);
+  const years = yearsBetween(w.started, s.year);
+  if (years >= MAX_YEARS || might(s, lose) < 15 || chance(s, 0.3 + 0.15 * Math.abs(w.score))) { makePeace(s, w); return; }
+  const line = [
+    `The war over ${r.over} goes on: this year ${people(win)} have the better of it.`,
+    `From the war between ${name(w.by)} and ${name(w.on)}: a hard year, and it ends with ${people(win)} ahead.`,
+    `Another year of war between ${people(w.by)} and ${people(w.on)}, and this one goes to ${people(win)}.`,
+  ][Math.abs(s.year) % 3];
+  log(s, line, 'war');
+  // a friend of the Roman people who is losing to a power Rome is not bound to begs the Senate's help, once a war
+  const loser = loserOf(w);
+  if (!w.plea && loser && friendOfRome(s, loser) && !boundToRome(s, other(w, loser))) w.plea = 'due';
+}
+
+/** quarrels that flare into war this year */
+function flare(s: GameState): void {
+  const wars = (s.foreignWars ??= []);
+  for (const r of RIVALRIES) {
+    if (wars.length >= MAX_WARS) return;
+    if (s.year < r.from || s.year > r.to || !stands(s, r.a) || !stands(s, r.b)) continue;
+    // a power already at war with a neighbour does not open a second war
+    if (wars.some((w) => [w.by, w.on].some((x) => x === r.a || x === r.b))) continue;
+    if (!chance(s, r.chance * ruleScale(s, 'frontiers'))) continue;
+    // the stronger usually marches first
+    const ma = might(s, r.a), mb = might(s, r.b);
+    const by = chance(s, ma >= mb ? 0.7 : 0.3) ? r.a : r.b;
+    const on = by === r.a ? r.b : r.a;
+    wars.push({ id: r.id, by, on, started: s.year, score: 0 });
+    const line = [
+      `War beyond the frontier: ${whoHas(s, by)} marched on ${name(on)}, over ${r.over}.`,
+      `${cap(people(by))} have crossed into ${name(on)}: the old quarrel over ${r.over} is open again.`,
+      `Traders bring word that ${who(s, by)} is at war with ${who(s, on)}, over ${r.over}.`,
+    ][(Math.abs(s.year) + wars.length) % 3];
+    log(s, rulerNow(s, by) || !line.includes(' is at war') ? line : `Traders bring word that ${people(by)} are at war with ${who(s, on)}, over ${r.over}.`, 'war');
+  }
+}
+
+/** January: each war is fought for a year (a war whose side has fallen simply ends), then quiet quarrels may flare. */
+function yearOfWars(s: GameState): void {
+  for (const w of [...(s.foreignWars ?? [])]) {
+    if (!RIV[w.id] || !stands(s, w.by) || !stands(s, w.on)) { endWar(s, w); continue; }
+    fightYear(s, w);
+  }
+  flare(s);
+}
+
+/** The Senate (or Caesar) answers a plea without you. */
+function npcAnswer(s: GameState, w: ForeignWar, ally: string, foe: string): void {
+  const senate = s.year < 14;
+  const asks = senate ? `Envoys of ${who(s, ally)} beg the Senate's help against ${who(s, foe)}.` : `Envoys of ${who(s, ally)} come to Caesar for help against ${who(s, foe)}.`;
+  if (!chance(s, NPC_SENDS)) {
+    log(s, `${asks} ${senate ? 'The Senate thanks them and does nothing.' : 'Caesar hears them and does nothing.'}`, 'politics');
+    return;
+  }
+  if (chance(s, orderOdds(s, foe))) {
+    endWar(s, w);
+    foreignOf(s, ally).attitude = clamp(foreignOf(s, ally).attitude + ORDER.allyAtt, -100, 100);
+    log(s, `${asks} ${senate ? `Three envoys go to order ${who(s, foe)} out of ${name(ally)}` : `Caesar writes to ${who(s, foe)}`}, and ${he(s, foe)} ${verb(s, foe, 'obeys', 'obey')}: the war is over.`, 'politics');
+  } else {
+    foreignOf(s, foe).attitude = clamp(foreignOf(s, foe).attitude + ORDER.failFoeAtt, -100, 100);
+    log(s, `${asks} ${senate ? `Three envoys go to order ${who(s, foe)} out of ${name(ally)}, and ${he(s, foe)} ${verb(s, foe, 'sends', 'send')} them home with an insult` : `Caesar writes to ${who(s, foe)}, and has no answer`}. ${cap(people(ally))} fight on alone.`, 'politics');
+  }
+}
+
+/** a plea that is due: the envoys come to Rome some month of the year */
+function hearPlea(s: GameState, w: ForeignWar): void {
+  const ally = loserOf(w);
+  if (!ally) { w.plea = undefined; return; } // the war has turned: they no longer need Rome
+  const foe = other(w, ally);
+  if (s.month < 10 && !chance(s, PLEA_CHANCE)) return;
+  w.plea = 'heard';
+  const pc = player(s);
+  if (s.year < 14 && pc.senator && s.player.inRome && !pc.exiled && !s.pending.some((p) => p.eventId === 'fw_plea')) {
+    const o = ((s.flags.fwPleaOpen ?? -1) + 1) % OPENINGS.length;
+    s.flags.fwPleaOpen = o;
+    s.pending.push({ eventId: 'fw_plea', ctx: { war: w.id, ally, foe, o } });
+    return;
+  }
+  npcAnswer(s, w, ally, foe);
+}
+
+export function foreignWarsMonthly(s: GameState): void {
+  if (s.gameOver) return;
+  if (s.month === 0 && s.flags.fwYear !== s.year) { s.flags.fwYear = s.year; yearOfWars(s); }
+  for (const w of [...(s.foreignWars ?? [])]) if (w.plea === 'due') hearPlea(s, w);
+}
+
+// —— the plea, heard in the Curia ——
+type C = Record<string, string | number>;
+const W = (s: GameState, c: C) => (s.foreignWars ?? []).find((w) => w.id === String(c.war));
+const A = (c: C) => String(c.ally);
+const F = (c: C) => String(c.foe);
+const over = (c: C) => RIV[String(c.war)]?.over ?? 'old quarrels';
+
+const OPENINGS = [
+  (s: GameState, c: C) => `Envoys of ${who(s, A(c))} stand in the Curia in mourning clothes. ${cap(whoHas(s, F(c)))} marched on their country over ${over(c)}, and the year's battles have gone against them. ${cap(theirRuler(s, A(c)))}, they remind the Fathers, is a friend of the Roman people: will Rome order the invader out?`,
+  (s: GameState, c: C) => `The consul brings envoys of ${name(A(c))} before the House. They lay ${theirRuler(s, A(c))}'s letter on the floor of the Curia and read it out: ${people(F(c))} have taken the towns, the treasury is empty, and there is no friend left in the world but the Roman people.`,
+  (s: GameState, c: C) => `Old men with olive branches, the envoys of ${who(s, A(c))}, wait at the door of the Curia. ${cap(people(F(c)))} are in their country, fighting over ${over(c)}, and ${theirRuler(s, A(c))} asks the Senate to send envoys and order the invader home.`,
+];
+
+const plea: EventDef = {
+  id: 'fw_plea', image: '🏛',
+  title: (_s, c) => `Envoys from ${name(A(c))}`,
+  valid: (s, c) => !!W(s, c) && stands(s, A(c)) && stands(s, F(c)),
+  text: (s, c) => {
+    const ties: string[] = [];
+    const friend = s.foreign?.[A(c)]?.friend;
+    if (friend) ties.push(`A letter from ${friend}, your guest-friend at their court, reached you a week ago: he begs you to speak for them.`);
+    if ((s.foreign?.[F(c)]?.you ?? 0) >= 40) ties.push(`${cap(who(s, F(c)))} ${verb(s, F(c), 'counts you a friend: a man of his', 'count you a friend: a man of theirs')} called at your house last night, and left a gift.`);
+    return [OPENINGS[Math.abs(Number(c.o) || 0) % OPENINGS.length](s, c), ...ties].join('\n\n');
+  },
+  options: [
+    {
+      label: 'Move that envoys go and order the invader out.',
+      labelFn: (s, c) => `Move that envoys go and order ${who(s, F(c))} out of ${name(A(c))}.`,
+      hint: (s, c) => `${pct(orderOdds(s, F(c)))} that ${he(s, F(c))} ${verb(s, F(c), 'obeys', 'obey')} (Rome's arms against ${verb(s, F(c), 'his', 'theirs')}, and how ${he(s, F(c))} ${verb(s, F(c), 'stands', 'stand')} to Rome): the war ends; ${name(A(c))}'s attitude to Rome ${sg(ORDER.allyAtt)} and its court's regard for you ${sg(ORDER.allyRegard)}; ${name(F(c))}'s attitude ${sg(ORDER.foeAtt)} and its regard for you ${sg(ORDER.foeRegard)}; Dignitas ${sg(ORDER.dignitas)}. Otherwise ${he(s, F(c))} ${verb(s, F(c), 'sends', 'send')} the envoys home with an insult: ${name(F(c))}'s attitude ${sg(ORDER.failFoeAtt)} and its regard for you ${sg(ORDER.foeRegard)}; ${name(A(c))}'s regard for you ${sg(ORDER.failAllyRegard)}; Dignitas ${sg(ORDER.failDignitas)}.`,
+      effect: (s, c) => {
+        const w = W(s, c);
+        if (!w) return 'The war is already over.';
+        if (fx.roll(s, orderOdds(s, F(c)))) {
+          endWar(s, w);
+          return fx.join(`The House votes your motion. Three envoys go out with the Senate's decree, and ${who(s, F(c))} ${verb(s, F(c), 'reads it and goes', 'read it and go')} home: the war is over, and ${name(A(c))} owes it to you.`,
+            attitude(s, A(c), ORDER.allyAtt), regard(s, A(c), ORDER.allyRegard), attitude(s, F(c), ORDER.foeAtt), regard(s, F(c), ORDER.foeRegard), fx.dignitas(s, ORDER.dignitas));
+        }
+        return fx.join(`The House votes your motion, and the envoys go. ${cap(who(s, F(c)))} ${verb(s, F(c), 'keeps them waiting a month, then sends', 'keep them waiting a month, then send')} them home with an insult for the Senate and a word for the man who moved the decree. The war goes on.`,
+          attitude(s, F(c), ORDER.failFoeAtt), regard(s, F(c), ORDER.foeRegard), regard(s, A(c), ORDER.failAllyRegard), fx.dignitas(s, ORDER.failDignitas));
+      },
+    },
+    {
+      label: 'Speak against meddling in the quarrels of kings.',
+      hint: (_s, c) => `The Senate does nothing and the war goes on: ${name(A(c))}'s attitude to Rome ${sg(REFUSE.allyAtt)} and its court's regard for you ${sg(REFUSE.allyRegard)}; ${name(F(c))}'s regard for you ${sg(REFUSE.foeRegard)}.`,
+      effect: (s, c) => fx.join(`Rome has wars enough of its own, you tell the House, without taking up every king's quarrel. The envoys leave the Curia in silence.`,
+        attitude(s, A(c), REFUSE.allyAtt), regard(s, A(c), REFUSE.allyRegard), regard(s, F(c), REFUSE.foeRegard)),
+    },
+    {
+      label: 'Keep silent.',
+      hint: (s, c) => `The Senate decides without you: ${pct(NPC_SENDS)} that it sends envoys, who are obeyed ${pct(orderOdds(s, F(c)))} of the time. Nothing changes for you.`,
+      effect: (s, c) => {
+        const w = W(s, c);
+        if (!w) return 'The war is already over.';
+        npcAnswer(s, w, A(c), F(c));
+        return 'You say nothing. The House decides without you: the outcome is in the log.';
+      },
+    },
+  ],
+};
+
+Object.assign(EVENTS, { fw_plea: plea });

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { foldSummary, sideItems } from '../src/ui/logFold';
+import { chronicleItems, foldSummary, sideItems } from '../src/ui/logFold';
 import type { LogEntry } from '../src/engine/types';
 
 const e = (month: number, kind: LogEntry['kind'], text: string, year = -38): LogEntry => ({ year, month, kind, text });
@@ -45,5 +45,25 @@ describe('the side log folds a month of small notices', () => {
   it('leaves a lone notice as a plain line', () => {
     const items = sideItems([e(0, 'info', 'M. Pompeius Probus has died.'), e(0, 'info', 'Market: Oil is dear.')]);
     expect(items.every((i) => !i.fold)).toBe(true);
+  });
+});
+
+describe('the Chronicle folds a run of one notice across months', () => {
+  it('folds three years of a governor\'s monthly assizes into one line, and keeps what breaks the run apart', () => {
+    const log: LogEntry[] = [];
+    for (let m = 0; m < 36; m++) log.push(e(m % 12, 'info', `Govern Justly: The assizes at Corduba, month ${m + 1}.`, -61 + Math.floor(m / 12)));
+    log.splice(20, 0, e(8, 'war', 'WAR: the Lusitanians raid the valley of the Baetis.', -60));
+    const items = chronicleItems([...log].reverse());
+    // the run, broken once by the war: two folds and the war line between them
+    expect(items.length).toBe(3);
+    expect(items[0].fold!.items.length).toBe(16);
+    expect(items[1].fold).toBeUndefined();
+    expect(items[2].fold!.items.length).toBe(20);
+    expect(items[2].fold!.items.at(-1)!.year).toBe(-61);
+    // across months, the summary does not say "this month"
+    const deaths = [e(3, 'info', 'A. Didius has died.'), e(4, 'info', 'Cn. Domitius has died.')];
+    expect(foldSummary('death', chronicleItems(deaths)[0].fold!.items)).toBe('Two deaths: A. Didius, Cn. Domitius.');
+    // a lone notice stays a plain line
+    expect(chronicleItems([e(1, 'info', 'Govern Justly: one month.')])[0].fold).toBeUndefined();
   });
 });

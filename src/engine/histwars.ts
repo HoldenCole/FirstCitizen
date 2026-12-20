@@ -7,7 +7,7 @@ import { EVENTS, type EventDef } from './events';
 import { HIST_BY_ID, HIST_GENERALS, HIST_WARS, type HistChapter, type HistWarDef } from '../data/histwars';
 import { PROVINCES, isRomanIn, provinceNameIn } from '../data/world';
 import { chance, clamp } from './rng';
-import { applyWorldDeltas, log, newId, player, shortName, stat, STAT_NAMES, yearsBetween } from './util';
+import { addYears, applyWorldDeltas, log, newId, player, shortName, stat, STAT_NAMES, yearsBetween } from './util';
 import { absMonth } from './courts';
 import { governorOf } from './provstate';
 import { endWar } from './military';
@@ -33,6 +33,8 @@ function startHistWars(s: GameState): void {
     if (s.year > def.to) { s.sflags[key] = 'missed'; continue; }
     if (s.year < def.from || (PROVINCES[def.province] && !isRomanIn(PROVINCES[def.province], s.year))) continue;
     if (def.when && !def.when(s)) { if (s.year >= def.to) s.sflags[key] = 'missed'; continue; }
+    const first = def.chapters[0]?.year;
+    if (first !== undefined && s.year < first) continue; // a war does not break out before its first battle's year
     if (s.year < def.to && !chance(s, def.chance)) continue;
     let war = s.world.wars.find((w) => w.province === def.province);
     if (war && war.hist) continue; // another great war already burns there; try again next year
@@ -65,6 +67,7 @@ export function applyChapter(s: GameState, war: War, ch: HistChapter, good: bool
   const news = (good ? src[0] : src[1]).replace(/\{gov\}/g, general);
   war.chapterAt = absMonth(s);
   if (war.hist) s.sflags[`hwc_${war.hist}_${ch.id}`] = good ? 'won' : 'lost';
+  if (war.hist && !npc) s.sflags[`hwy_${war.hist}_${ch.id}`] = '1'; // you fought it: a man history has leading it was not there
   const deltas = ch.world?.[good ? 0 : 1];
   if (deltas) applyWorldDeltas(s, deltas);
   log(s, `${ch.title}: ${news}`, good ? 'war' : 'bad');
@@ -80,6 +83,8 @@ export function applyChapter(s: GameState, war: War, ch: HistChapter, good: bool
 }
 
 function chapterDue(s: GameState, war: War, ch: HistChapter, mine: boolean): boolean {
+  // a battle keeps to its year in history: never earlier, and a commander who drives the war on brings it a year early at most
+  if (ch.year !== undefined && s.year < (mine ? addYears(ch.year, -1) : ch.year)) return false;
   const since = absMonth(s) - (war.chapterAt ?? -1e6);
   const yrs = yearsBetween(war.startedYear, s.year);
   // a commander who drives the war forward brings its turning points on quickly

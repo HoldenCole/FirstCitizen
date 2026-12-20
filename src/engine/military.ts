@@ -13,6 +13,7 @@ import { absMonth } from './courts';
 import { enemyKind, GROUNDS, KINDS, type EnemyKind, type Ground } from '../data/warfare';
 import { followers } from './followingState';
 import { foeName } from './foeName';
+import { ruleScale } from './rules';
 
 export function activeProvinces(s: GameState) {
   return Object.values(PROVINCES).filter((p) => provinceActive(s, p));
@@ -35,7 +36,7 @@ export function yearlyWars(s: GameState): void {
     if (w.wars.some((x) => x.province === prov.id)) continue;
     const foes = enemiesFor(prov, s.year);
     if (!foes.length) continue; // a province at peace in this age
-    const risk = prov.warRisk * (1.5 - w.militaryStrength / 100);
+    const risk = prov.warRisk * (1.5 - w.militaryStrength / 100) * ruleScale(s, 'frontiers'); // the Frontiers dial (engine/rules.ts)
     if (rand(s) < risk) {
       const severity = chance(s, 0.15) ? 3 : chance(s, 0.4) ? 2 : 1;
       const war: War = {

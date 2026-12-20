@@ -2,6 +2,8 @@
 import './eraEvents';
 import { startingDiplomas } from './education';
 import { seedAnnals } from './annals';
+import { DEFAULT_RULES } from './rules';
+import { seedForeign } from './foreignState';
 import './eraActions';
 import './houses';
 import './offices';
@@ -224,6 +226,9 @@ import './childhood';
 import './kin';
 import './religionPolitics'; // after religion.ts: it wraps watch_skies and adds to the prodigy event
 import './decisionsMore';
+import './foreign'; // the powers beyond the frontier: successions, raids, envoys, world news
+import './abroad'; // a Roman abroad: letters to kings, guest-friends, embassies (pushes the abroad_ actions)
+import './foreignWars'; // wars between the powers beyond the frontier, and an ally's plea
 import type { GameState } from './types';
 import { LAWS } from '../data/laws';
 import { createNewGame, SAVE_VERSION, type NewGameOptions } from './newgame';
@@ -270,10 +275,15 @@ export function migrate(raw: unknown): GameState {
   if (s.version < 10) s.laws = s.laws.filter((l) => LAWS[l.id]);
   // v12: optional GameState.annals (engine/annals.ts); an old save starts its annals from what its log still holds.
   if (s.version < 12) s.annals ??= seedAnnals(s);
+  // v13: the rules of the world (engine/rules.ts) and the powers beyond the frontier (engine/foreignState.ts)
+  if (s.version < 13) {
+    s.rules ??= { ...DEFAULT_RULES };
+    s.foreign ??= seedForeign(s);
+  }
   // v4: historical wars and the soldier's path add only optional fields (War.hist, player.soldier, player.decorations)
   // repair: an heir who inherited his dead father's absence from Rome (fixed in round 21) comes home
   const pc = s.people[s.playerId];
-  if (!s.player.inRome && pc && !pc.exiled && !s.player.command && !s.player.soldier && !s.player.post && !s.player.staffPost) s.player.inRome = true;
+  if (!s.player.inRome && pc && !pc.exiled && !s.player.command && !s.player.soldier && !s.player.post && !s.player.staffPost && !s.sflags.abroadMission) s.player.inRome = true;
   // the education ladder (engine/education.ts): an old save's man has the schooling his learning shows
   s.player.diplomas ??= startingDiplomas(s);
   s.version = SAVE_VERSION;

@@ -1,0 +1,149 @@
+// The news from beyond the frontier that a Roman would hear in the Forum, dated: kings beaten, captured or killed by
+// their neighbours, embassies from the ends of the earth, a disaster in the German forests. Only what the game does not
+// already tell (the great wars of data/histwars.ts, Valerian's capture in his death line, the return of the standards
+// in engine/standard.ts, the Asian Vespers, Zenobia's triumph). engine/foreign.ts logs each line once, in its year,
+// while its power still stands. Years are BC negative.
+
+export interface ForeignNews {
+  id: string;
+  year: number;
+  /** month it is heard (0 January … 11 December); without one, a month fixed by the id */
+  month?: number;
+  /** a key of POWER_DEFS: the line is heard only while that power stands */
+  power: string;
+  text: string;
+  kind: 'war' | 'politics';
+  /** what it does to the power: its attitude to Rome and its might */
+  attitude?: number;
+  might?: number;
+  /** the line tells the power's end: the plain "is a kingdom no longer" line is not logged after it */
+  ends?: boolean;
+  /** a man of the game (his `hist` key) who must be alive for the line to be true */
+  needs?: string;
+  /** the line has Caesar act: not heard when the player himself holds the throne */
+  notPrinceps?: boolean;
+}
+
+export const FOREIGN_NEWS: ForeignNews[] = [
+  // Livy 23.33–34, 23.38; Polybius 7.9 (the oath of the treaty)
+  { id: 'philip_hannibal', year: -215, power: 'macedon', kind: 'war', attitude: -20,
+    text: 'A ship carrying envoys of King Philip of Macedon has been taken off the coast of Calabria, and on board was the treaty he has sworn with Hannibal. Macedon is Rome\'s enemy now.' },
+  // Polybius 16.18–19; Josephus, Jewish Antiquities 12.132–133
+  { id: 'panium', year: -200, power: 'seleucids', kind: 'war', might: 5,
+    text: 'King Antiochus of Syria has beaten the Egyptian army at Panium, by the springs of the Jordan, and taken Coele-Syria and Judaea from the Ptolemies.' },
+  // Livy 33.45–49; Nepos, Hannibal 7
+  { id: 'hannibal_flees', year: -195, power: 'carthage', kind: 'politics', attitude: -5,
+    text: 'Hannibal has slipped out of Carthage by night, as Roman envoys arrived to accuse him, and taken ship for the court of King Antiochus.' },
+  // Diodorus 28.3, 29.15; Justin 32.2; Strabo 16.1.18
+  { id: 'antiochus_bel', year: -187, power: 'seleucids', kind: 'politics', might: -5,
+    text: 'King Antiochus the Great is dead. Short of silver to pay what he owes Rome, he went by night to plunder a temple of Bel in Elymais, and the hill people killed him and his men.' },
+  // Livy 42.15–16
+  { id: 'delphi_rocks', year: -172, power: 'macedon', kind: 'politics', attitude: -10,
+    text: 'King Eumenes of Pergamum, on his way home from accusing Perseus before the Senate, has been struck down by boulders rolled onto the road near Delphi. He lives, and he swears Perseus\' men pushed the stones.' },
+  // 1 Maccabees 1.54, 3.10–26; 2 Maccabees 8
+  { id: 'judas_rises', year: -166, power: 'seleucids', kind: 'war', might: -5,
+    text: 'The Jews of Judaea have risen against King Antiochus, who set up an altar of Zeus in their temple. They are led by a priest\'s son, Judas, called Maccabaeus, and he has beaten the king\'s generals twice.' },
+  // Appian, Punica 70–74; Polybius 36.16 (Masinissa's vigour at ninety)
+  { id: 'masinissa_carthage', year: -150, power: 'numidia', kind: 'war', might: 5,
+    text: 'King Masinissa, eighty-eight years old and still riding without a saddle at the head of his horsemen, has beaten a Carthaginian army. Carthage has made war on Rome\'s friend without Rome\'s leave, and the Senate talks of nothing else.' },
+  // 1 Maccabees 11.13–18; Polybius 39.7
+  { id: 'philometor', year: -145, power: 'ptolemies', kind: 'war', might: -5,
+    text: 'King Ptolemy Philometor of Egypt has won a battle in Syria and died of his wounds. They say he lived long enough to see the head of his enemy Alexander, the Syrian king, brought to him.' },
+  // Justin 41.6.6–8; the Babylonian astronomical diaries for 141 BC
+  { id: 'babylon_falls', year: -141, power: 'parthia', kind: 'war', might: 5,
+    text: 'News from the East: Mithridates, king of the Parthians, has taken Babylon and Seleucia on the Tigris from the Seleucid kings. The land between the rivers belongs to a kingdom of horsemen now.' },
+  // Justin 36.1.5–6, 38.9.2–3; 1 Maccabees 14.1–3; Appian, Syrian Wars 67
+  { id: 'demetrius_taken', year: -138, power: 'parthia', kind: 'war', might: 5,
+    text: 'King Demetrius of Syria, who marched east to win back Babylon, has been taken prisoner by the Parthians. Their king keeps him in Hyrcania, and has given him a daughter to marry.' },
+  // Justin 38.10; Diodorus 34/35.15–17
+  { id: 'sidetes_falls', year: -129, power: 'parthia', kind: 'war', might: 5,
+    text: 'King Antiochus of Syria, who led a great army east to free his captive brother, has been killed fighting the Parthians in Media, and his army is destroyed. No Seleucid king will cross the Euphrates again.' },
+  // Justin 42.2.2
+  { id: 'artabanus_arrow', year: -124, power: 'parthia', kind: 'war', might: -5,
+    text: 'King Artabanus of the Parthians is dead of an arrow in the arm, fighting the nomads of the steppe who have overrun his eastern lands.' },
+  // Plutarch, Sulla 5.4–5
+  { id: 'orobazus', year: -96, power: 'parthia', kind: 'politics', attitude: 10, needs: 'sulla',
+    text: 'On the bank of the Euphrates, Lucius Sulla has received Orobazus, the first envoy the Parthians ever sent to Rome. Three chairs were set out, for the king of Cappadocia, the Parthian and himself, and Sulla took the middle one. They say the Parthian king has put Orobazus to death for allowing it.' },
+  // Appian, Syrian Wars 48; Justin 40.1
+  { id: 'tigranes_syria', year: -83, power: 'armenia', kind: 'war', might: 10,
+    text: 'Tigranes of Armenia, who calls himself King of Kings, has taken Syria: the Syrians, sick of the quarrels of the last Seleucids, offered him the crown.' },
+  // Livy, Periochae 93; Appian, Mithridatic Wars 71; Eutropius 6.6
+  { id: 'nicomedes_will', year: -74, power: 'bithynia', kind: 'politics', ends: true,
+    text: 'King Nicomedes of Bithynia is dead, and he has left his kingdom to the Roman people in his will.' },
+  // Caesar, Gallic War 1.35, 1.43
+  { id: 'ariovistus', year: -59, power: 'germans', kind: 'politics', attitude: 10,
+    text: 'The Senate has named Ariovistus, king of the Suebi across the Rhine, a king and friend of the Roman people, and sent him gifts.' },
+  // Strabo 7.3.5, 7.3.11
+  { id: 'burebista', year: -44, power: 'dacians', kind: 'politics', might: -20,
+    text: 'Burebista, the Dacian king who made his people feared from the Danube to the Black Sea, has been overthrown by his own nobles, and his kingdom has broken into pieces.' },
+  // Dio 53.26.3; Strabo 12.6.3
+  { id: 'amyntas', year: -25, power: 'galatians', kind: 'politics', ends: true, notPrinceps: true,
+    text: 'King Amyntas of Galatia has been killed fighting the hill tribes of the Taurus, and his kingdom has not gone to his sons: Galatia is a Roman province now.' },
+  // Strabo 17.1.54
+  { id: 'kandake_syene', year: -25, power: 'kush', kind: 'war', attitude: -20,
+    text: 'The Kushites of Meroë, led by their one-eyed queen, the Kandake, have fallen on Syene and Elephantine at the edge of Egypt, enslaved the people and thrown down the statues of Caesar.' },
+  // Strabo 17.1.54
+  { id: 'kandake_samos', year: -21, power: 'kush', kind: 'politics', attitude: 20, notPrinceps: true,
+    text: 'Envoys of the Kandake of Kush, sent to Caesar at Samos, have been granted all they asked, and the tribute laid on their country is remitted.' },
+  // Dio 54.9.8–10; Strabo 15.1.73
+  { id: 'india_samos', year: -20, power: 'india', kind: 'politics', attitude: 10, notPrinceps: true,
+    text: 'An embassy from a king of India has reached Caesar at Samos, bringing tigers, the first the Romans have seen, and a boy born without arms who draws a bow with his feet. One of the envoys, a holy man, has burned himself alive at Athens.' },
+  // Strabo 16.1.28; Res Gestae 32; Tacitus, Annals 2.1
+  { id: 'phraates_sons', year: -10, power: 'parthia', kind: 'politics', attitude: 5,
+    text: 'King Phraates of the Parthians has sent four of his sons, with their wives and children, to live in Rome. Hostages, the Romans say; the king says he wants them safe from his nobles\' plots.' },
+  // Velleius 2.117–119; Dio 56.18–24; Suetonius, Augustus 23 (September, AD 9)
+  { id: 'teutoburg', year: 9, month: 8, power: 'germans', kind: 'war', attitude: -25, might: 10, notPrinceps: true,
+    text: 'Disaster beyond the Rhine: Quinctilius Varus and three legions have been destroyed by the Germans in the Teutoburg forest, led by Arminius of the Cherusci, who served Rome and held its citizenship. They say Caesar beats his head against the doors, crying: "Quinctilius Varus, give me back my legions!"' },
+  // Tacitus, Annals 2.88
+  { id: 'arminius_dies', year: 19, power: 'germans', kind: 'politics', attitude: 5, might: -5,
+    text: 'Arminius, who destroyed Varus\' legions, has been killed by his own kinsmen, who feared he meant to make himself king.' },
+  // Tacitus, Annals 6.32–35
+  { id: 'pharasmanes', year: 35, power: 'caucasus', kind: 'war', might: 5,
+    text: 'King Pharasmanes of Iberia, beyond the Caucasus, has set his brother Mithridates on the throne of Armenia and beaten the Parthian prince sent to take it back.' },
+  // Tacitus, Annals 12.36 ("nono post anno")
+  { id: 'caratacus', year: 51, power: 'britons', kind: 'war', might: -10,
+    text: 'Caratacus, the British king who has fought Rome for nine years, fled to Queen Cartimandua of the Brigantes, and she has handed him over in chains.' },
+  // Suetonius, Nero 13; Dio 63.1–6
+  { id: 'tiridates_rome', year: 66, power: 'armenia', kind: 'politics', attitude: 10, notPrinceps: true,
+    text: 'Tiridates, brother of the Parthian king, has come to Rome with three thousand horsemen, knelt before Caesar in the Forum and received the diadem of Armenia from his hands.' },
+  // Josephus, Jewish War 7.219–243
+  { id: 'commagene_ends', year: 72, power: 'commagene', kind: 'politics', ends: true,
+    text: 'King Antiochus of Commagene, accused by the governor of Syria of plotting with the Parthians, has fled before the legions, and Commagene is a province now.' },
+  // Suetonius, Domitian 6.1; Eutropius 7.23.4
+  { id: 'sabinus_killed', year: 86, power: 'dacians', kind: 'war', attitude: -15, might: 5,
+    text: 'The Dacians have crossed the Danube and killed Oppius Sabinus, the governor of Moesia, and scattered his army.' },
+  // Dio 78.13.4; Agathias 1.6.3, quoting Asinius Quadratus on the name
+  { id: 'alamanni', year: 213, power: 'germans', kind: 'war', might: 5,
+    text: 'A new name is heard on the upper Rhine: the Alamanni, "all men", a league of German peoples, and the legions are marching against them.' },
+  // Dio 80.3.1–3; Herodian 6.2.1
+  { id: 'ardashir', year: 224, power: 'parthia', kind: 'war', ends: true,
+    text: 'News from beyond the Euphrates: Ardashir, a Persian prince, has beaten and killed Artabanus, the last Arsacid King of Kings. The Parthian kings who held the East for nearly five hundred years are gone; the Persians rule in their place.' },
+  // Herodian 6.4.4–6
+  { id: 'ardashir_demand', year: 231, power: 'persia', kind: 'war', attitude: -15,
+    text: 'Four hundred tall Persians in gold and fine clothes have come as envoys from King Ardashir: Rome is to leave Syria and all of Asia, which were the lands of the Persians of Cyrus and Darius.' },
+  // Historia Augusta, Maximus and Balbinus 16.3; Dexippus, fragment 20 (Jacoby)
+  { id: 'histria', year: 238, power: 'goths', kind: 'war', might: 5,
+    text: 'The Goths have crossed the Danube in force and sacked the city of Histria on the Black Sea.' },
+  // Historia Augusta, Gallieni 10, 12; Zosimus 1.39
+  { id: 'odaenathus', year: 262, power: 'palmyra', kind: 'war', attitude: 10, might: 15,
+    text: 'Odaenathus of Palmyra has driven the Persians back across the Euphrates and chased them to the walls of Ctesiphon, in Rome\'s name. The East is held now by a prince of the desert.' },
+  // Historia Augusta, Gallieni 13.8; Dexippus, fragment 28 (Jacoby)
+  { id: 'athens_heruli', year: 267, power: 'goths', kind: 'war', might: 5,
+    text: 'Gothic sea-raiders, with the Heruli, have sailed through the Bosporus and sacked Athens. The historian Dexippus gathered two thousand Athenians in the hills and fell on them as they left.' },
+  // Zosimus 1.44; Historia Augusta, Claudius 11.1–2
+  { id: 'zenobia_egypt', year: 270, power: 'palmyra', kind: 'war', attitude: -25, might: 10,
+    text: 'Zenobia of Palmyra, who rules the East in her young son\'s name, has sent her army into Egypt and taken Alexandria.' },
+  // Zosimus 1.55–56; Historia Augusta, Aurelian 26–28
+  { id: 'palmyra_falls', year: 272, power: 'palmyra', kind: 'war', ends: true, notPrinceps: true,
+    text: 'The legions have taken Palmyra. Queen Zenobia fled toward the Euphrates on a camel and was caught at the river; she is kept for the emperor\'s triumph.' },
+  // Eutropius 9.25; Festus 25; Petrus Patricius, fragment 13 (Narseh's envoy)
+  { id: 'narseh', year: 298, power: 'persia', kind: 'war', attitude: 5, might: -15, needs: 'galerius', notPrinceps: true,
+    text: 'Galerius Caesar has beaten King Narseh in Armenia and taken his camp, his treasure, and his wives and children. The king\'s envoys are already asking for terms.' },
+  // Agathangelos, History of the Armenians; Sozomen, Ecclesiastical History 2.8. Tradition dates the baptism to AD 301;
+  // most now put it about 314, which is used here.
+  { id: 'armenia_baptism', year: 314, power: 'armenia', kind: 'politics', attitude: 10,
+    text: 'News from Armenia: King Tiridates and his nobles have been baptised by Gregory, called the Illuminator, and the old temples of the kingdom are being pulled down. A king beyond the frontier has taken the faith of the Christians.' },
+  // Julian, Orations 1.27–28 and 2.62–67; Zonaras 13.7
+  { id: 'nisibis_flood', year: 350, power: 'persia', kind: 'war', might: -5,
+    text: 'King Shapur has besieged Nisibis for the third time, damming the river to break its walls with the flood. The city has held, and the Persians have gone home.' },
+];

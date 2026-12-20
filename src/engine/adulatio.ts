@@ -166,15 +166,17 @@ export const outdone = (s: GameState, pid: string): number => s.flags[outdoKey(p
 export const honoured = (s: GameState, pid: string, name: string): boolean => listOf(s, honouredKey(pid)).includes(name);
 const PLOTTERS = ['two knights and a tribune of the Guard', 'a senator\'s son and his astrologer', 'a freedman of the palace and three soldiers', 'an ex-praetor and his wife\'s brother'];
 
-function datedScene(s: GameState, pr: Person): { eventId: string; flag: string; ctx: Ctx } | undefined {
+/** `last`: the window's last month, when the scene comes for certain (Pallas's ends in December 53: Claudius dies in October 54). */
+function datedScene(s: GameState, pr: Person): { eventId: string; flag: string; ctx: Ctx; last?: boolean } | undefined {
   const pid = pr.id;
+  const dec = (y: number) => s.year === y && s.month === 11;
   if (pr.hist === 'claudius_e') {
-    if (s.year >= 47 && s.year <= 48 && !s.flags.adulatioGauls) return { eventId: 'adulatio_gauls', flag: 'adulatioGauls', ctx: { pid } };
-    if (s.year >= 51 && s.year <= 54 && !s.flags.adulatioPallas) return { eventId: 'adulatio_freedman', flag: 'adulatioPallas', ctx: { pid, name: 'Pallas', post: 'keeps Caesar\'s accounts', pallas: 1 } };
+    if (s.year >= 47 && s.year <= 48 && !s.flags.adulatioGauls) return { eventId: 'adulatio_gauls', flag: 'adulatioGauls', ctx: { pid }, last: dec(48) };
+    if (s.year >= 51 && s.year <= 54 && !s.flags.adulatioPallas) return { eventId: 'adulatio_freedman', flag: 'adulatioPallas', ctx: { pid, name: 'Pallas', post: 'keeps Caesar\'s accounts', pallas: 1 }, last: dec(53) };
   }
   if (pr.hist === 'nero_f' && s.month >= 3) { // Agrippina died at the Quinquatrus in March 59; Piso's plot broke in April 65
-    if (s.year === 59 && !s.flags.adulatioAgrippina) return { eventId: 'adulatio_thanks', flag: 'adulatioAgrippina', ctx: { pid, kind: 'agrippina' } };
-    if (s.year === 65 && !s.flags.adulatioPiso) return { eventId: 'adulatio_thanks', flag: 'adulatioPiso', ctx: { pid, kind: 'piso' } };
+    if (s.year === 59 && !s.flags.adulatioAgrippina) return { eventId: 'adulatio_thanks', flag: 'adulatioAgrippina', ctx: { pid, kind: 'agrippina' }, last: dec(59) };
+    if (s.year === 65 && !s.flags.adulatioPiso) return { eventId: 'adulatio_thanks', flag: 'adulatioPiso', ctx: { pid, kind: 'piso' }, last: dec(65) };
   }
   return undefined;
 }
@@ -183,18 +185,22 @@ const queue = (s: GameState, eventId: string, ctx: Ctx) => { s.flags.adulatioAt 
 
 export function adulatioMonthly(s: GameState): void {
   const pc = player(s);
-  if (s.gameOver || s.pending.length || pc.exiled) return;
+  if (s.gameOver || pc.exiled) return;
   const pr = reigningPrinceps(s);
   // a senator in Rome under another man's rule, from Tiberius to the soldier-emperors; the consul presides and puts the question
   if (!pr || !pc.senator || !s.player.inRome || s.year < 14 || s.year > 235 || pc.currentOffice === 'consul') return;
-  if (s.flags.adulatioAt !== undefined && s.stats.monthsPlayed - s.flags.adulatioAt < GAP) return;
+  // a scene history dates keeps its date: it does not wait for a quiet month or for the gap since the last vote, only for
+  // another of these scenes still waiting, and in the last month of its window it comes for certain
   const dated = datedScene(s, pr);
   if (dated) {
-    if (!chance(s, DATED_CHANCE)) return;
+    if (s.pending.some((p) => p.eventId.startsWith('adulatio_'))) return;
+    if (!dated.last && !chance(s, DATED_CHANCE)) return;
     s.flags[dated.flag] = 1;
     queue(s, dated.eventId, dated.ctx);
     return;
   }
+  if (s.pending.length) return;
+  if (s.flags.adulatioAt !== undefined && s.stats.monthsPlayed - s.flags.adulatioAt < GAP) return;
   if (!chance(s, CHANCE)) return;
   const men = freedmenOf(s, pr).filter(([n]) => !honoured(s, pr.id, n));
   const dead = imperialDead(s, pr);

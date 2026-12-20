@@ -110,16 +110,19 @@ export interface VentureDef {
   until?: number;
   /** only while Rome has a war on */
   war?: boolean;
+  /** the people whose lands it crosses (data/powers.ts): while they stand, their temper towards Rome, a war with Rome
+   *  and your friends at their court move its odds (engine/commerce.ts, routeOdds) */
+  route?: string;
 }
 
 export const VENTURES: Record<string, VentureDef> = {
   grain_sicily: { id: 'grain_sicily', name: 'Sicilian grain', desc: 'A cargo of wheat from Syracuse for the Roman market. Short, safe, and only as good as the price of bread.', stake: 25_000, months: 3, odds: 0.88, mult: 1.25, commodity: 'grain', sea: true },
-  wine_gaul: { id: 'wine_gaul', name: 'Wine for Gaul', desc: 'Campanian wine up the Rhône to Gallic chiefs who will pay almost anything for it.', stake: 20_000, months: 4, odds: 0.8, mult: 1.55, commodity: 'wine', sea: true },
+  wine_gaul: { id: 'wine_gaul', name: 'Wine for Gaul', desc: 'Campanian wine up the Rhône to Gallic chiefs who will pay almost anything for it.', stake: 20_000, months: 4, odds: 0.8, mult: 1.55, commodity: 'wine', sea: true, route: 'gauls' },
   oil_spain: { id: 'oil_spain', name: 'Spanish oil', desc: 'Amphorae of Baetican olive oil for the city\'s lamps and kitchens.', stake: 30_000, months: 5, odds: 0.82, mult: 1.4, commodity: 'oil', sea: true },
-  tin_britain: { id: 'tin_britain', name: 'British tin', desc: 'Round Spain and up the Atlantic coast to the tin islands. Long, cold and dangerous; bronze-makers pay double.', stake: 40_000, months: 8, odds: 0.62, mult: 2.1, sea: true },
+  tin_britain: { id: 'tin_britain', name: 'British tin', desc: 'Round Spain and up the Atlantic coast to the tin islands. Long, cold and dangerous; bronze-makers pay double.', stake: 40_000, months: 8, odds: 0.62, mult: 2.1, sea: true, route: 'britons' },
   grain_egypt: { id: 'grain_egypt', name: 'Egyptian grain', desc: 'The great grain ships from Alexandria, the size of temples. Rome eats Egypt\'s harvest.', stake: 60_000, months: 6, odds: 0.8, mult: 1.45, commodity: 'grain', sea: true, from: -30 },
-  east_luxuries: { id: 'east_luxuries', name: 'Pepper and silk', desc: 'Up the Nile, across the desert to the Red Sea, and on the monsoon to India. A year away, and a fortune if it comes home.', stake: 150_000, months: 14, odds: 0.6, mult: 2.6, sea: true, from: -25 },
-  amber: { id: 'amber', name: 'Baltic amber', desc: 'Overland from Carnuntum to the northern sea, where the Germans gather amber on the beaches.', stake: 30_000, months: 10, odds: 0.6, mult: 2.2, from: 50 },
+  east_luxuries: { id: 'east_luxuries', name: 'Pepper and silk', desc: 'Up the Nile, across the desert to the Red Sea, and on the monsoon to India. A year away, and a fortune if it comes home.', stake: 150_000, months: 14, odds: 0.6, mult: 2.6, sea: true, from: -25, route: 'india' },
+  amber: { id: 'amber', name: 'Baltic amber', desc: 'Overland from Carnuntum to the northern sea, where the Germans gather amber on the beaches.', stake: 30_000, months: 10, odds: 0.6, mult: 2.2, from: 50, route: 'germans' },
   army_supply: { id: 'army_supply', name: 'Army supply', desc: 'Grain, boots and mules for a legion in the field. The quartermasters pay late, but they pay well.', stake: 50_000, months: 6, odds: 0.86, mult: 1.45, war: true },
   asia_taxes: { id: 'asia_taxes', name: 'A share of Asia\'s taxes', desc: 'Buy into the company that farms the taxes of Asia, richest of the provinces. Returns in a year, if the province is quiet.', stake: 100_000, months: 12, odds: 0.84, mult: 1.4, from: -123, until: -47 },
 };

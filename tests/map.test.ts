@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PROVINCES, isRomanIn } from '../src/data/world';
-import { CAPITALS, POWERS, REGIONS, ownerOf } from '../src/data/mapRegions';
+import { CAPITALS, POWERS, REGIONS, ownerOf, overrideIn } from '../src/data/mapRegions';
 
 describe('world map regions', () => {
   it('every province of the game has an outline and a capital', () => {
@@ -14,7 +14,8 @@ describe('world map regions', () => {
       for (const r of REGIONS) {
         const o = ownerOf(r, y);
         const p = PROVINCES[r.id];
-        if (p) {
+        // a dated override (Zenobia's Palmyra in Syria and Egypt) is the one exception
+        if (p && !overrideIn(r.id, y)) {
           expect(o === 'rome', `${r.id} ${y}`).toBe(isRomanIn(p, y));
           expect(o, `${r.id} ${y}`).toBeTruthy();
         }

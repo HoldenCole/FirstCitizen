@@ -10,6 +10,7 @@ import { OFFICES, ELECTION_MONTH } from '../data/offices';
 import { PROPERTY_TYPES } from '../data/world';
 import { TRAITS } from '../data/traits';
 import { chance, clamp, gauss, rand, randInt, pick } from './rng';
+import { ruleScale } from './rules';
 import {
   addYears, age, applyWorldDeltas, fmtMoney, fullName, log, netWorth, player, rankOf, influenceCap, dignitasFloor, popularityRest, stat, shortName, lawEnacted,
 } from './util';
@@ -250,6 +251,9 @@ import { constantinopolisMonthly } from './constantinopolis';
 import { followers } from './followingState';
 import { fortuneYearly, loanInterest, loansMonthly, styleName } from './fortune';
 import { schoolingCost } from './education';
+import { abroadMonthly } from './abroad';
+import { foreignWarsMonthly } from './foreignWars';
+import { foreignMonthly } from './foreign';
 
 export interface MonthReport {
   income: number;
@@ -483,6 +487,9 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
 
   // —— World drift ——
   worldMonthly(s);
+  abroadMonthly(s); // your own ties abroad first: a guest-friend's letter comes before the Senate hears the news
+  foreignMonthly(s); // the powers beyond the frontier: successions, drift, raids, envoys, the world's news
+  foreignWarsMonthly(s); // and their wars with each other, after January's drift
 
   // —— Elections ——
   if (s.month === ELECTION_MONTH) holdElections(s);
@@ -548,7 +555,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   if (!s.flags.equestrian && netWorth(s) >= 100_000) s.pending.push({ eventId: 'equestrian_status', ctx: {} });
 
   // —— Random event ——
-  const evChance = 0.45;
+  const evChance = 0.45 * ruleScale(s, 'pace'); // the Pace of life dial (engine/rules.ts; its words in ui/rulesText.ts)
   const quiet = s.player.quietUntil !== undefined && absMonth(s) < s.player.quietUntil;
   if (s.pending.length === 0 && !quiet && rand(s) < evChance) {
     const ev = pickRandomEvent(s);

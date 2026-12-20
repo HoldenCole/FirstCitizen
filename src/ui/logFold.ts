@@ -45,17 +45,39 @@ export function sideItems(log: LogLine[], limit = 30): SideItem[] {
   return out.slice(0, limit);
 }
 
-/** the one line a fold shows before it is opened */
+/** The Chronicle page (panels.tsx): a run of notices of one kind that follow each other is one line whatever the months
+ *  (a governor's assizes month after month, the deaths of a plague year, a session of votes), opened on a click.
+ *  `entries` come newest first; so do the items. A run of one stays a plain line. */
+export function chronicleItems(entries: LogLine[]): SideItem[] {
+  const out: SideItem[] = [];
+  let run: SideItem | undefined;
+  entries.forEach((l, i) => {
+    const f = foldKey(l);
+    if (f && run && run.fold!.kind === f) { run.fold!.items.push(l); return; }
+    // keyed from the oldest end, so a line keeps its key as new months arrive on top
+    const item: SideItem = { key: `c${entries.length - i}`, l };
+    run = f ? (item.fold = { kind: f, items: [l] }, item) : undefined;
+    out.push(item);
+  });
+  for (const it of out) if (it.fold && it.fold.items.length === 1) delete it.fold;
+  return out;
+}
+
+/** true when a fold's notices all fall in one month */
+export const oneMonth = (items: LogLine[]) => items.every((x) => x.year === items[0].year && x.month === items[0].month);
+
+/** the one line a fold shows before it is opened ("this month" only when it is one month's) */
 export function foldSummary(kind: string, items: LogLine[]): string {
   const n = items.length;
+  const when = oneMonth(items) ? ' this month' : '';
   if (kind === 'death') {
     const names = items.map((l) => l.text.match(DEATH_NOTICE)?.[1] ?? l.text);
     const more = n - 2;
-    return `${capWord(countWord(n))} deaths this month: ${names.slice(0, 2).join(', ')}${more > 0 ? ` and ${countWord(more)} more` : ''}.`;
+    return `${capWord(countWord(n))} deaths${when}: ${names.slice(0, 2).join(', ')}${more > 0 ? ` and ${countWord(more)} more` : ''}.`;
   }
   if (kind === 'vote') {
     const passed = items.filter((l) => l.text.startsWith('PASSED')).length;
-    return `${capWord(countWord(n))} votes in the Senate this month: ${countWord(passed)} passed, ${countWord(n - passed)} rejected.`;
+    return `${capWord(countWord(n))} votes in the Senate${when}: ${countWord(passed)} passed, ${countWord(n - passed)} rejected.`;
   }
   return '';
 }
