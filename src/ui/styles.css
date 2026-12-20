@@ -855,3 +855,7 @@ kbd.key { display: inline-block; min-width: 1.3em; padding: 0 .35em; margin-righ
 .worldmap > svg.east .map-warline.new { stroke-width: 1.9; }
 .worldmap > svg.east .map-cap:hover circle:first-of-type, .worldmap > svg.east .map-cap.sel circle:first-of-type { stroke-width: 1.2; }
 .worldmap > svg.east .map-region-name { font-family: var(--head); font-size: 7px; letter-spacing: .8px; fill: #6b4a3a; opacity: .85; }
+.worldmap .map-battle { pointer-events: all; cursor: default; }
+.worldmap .map-peace { font-family: var(--body); font-style: italic; font-size: 13px; font-weight: 600; fill: #3f6a35; pointer-events: all; }
+.worldmap > svg:not(.known) .map-peace { font-size: 10px; }
+.worldmap > svg.east .map-peace { font-size: 7px; }

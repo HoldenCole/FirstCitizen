@@ -20,7 +20,7 @@ import * as fx from './effects';
 import { atWarWithRome, attitudeWord, foreignOf, foreignView, mightWord, powersNow, regardWord, rulerNow } from './foreignState';
 import { POWER_DEFS, footingIn, rulerIn, type PowerDef } from '../data/powers';
 import { arcSoon } from './arcs';
-import { MISSION_FLAGS, abroadSuccession, clearMission, exileStart } from './abroadState';
+import { MISSION_FLAGS, abroadSuccession, clearMission, exileStart, refugeOpen, refugeTaken, takeRefuge } from './abroadState';
 import { hostNames, hostTown } from './hospites';
 
 // the succession lives in a module with no events, for engine/family.ts; the tests read it from here
@@ -455,12 +455,13 @@ export function abroadMonthly(s: GameState): void {
   const pc = player(s);
   if (!pc?.alive) return;
   const exile = exileStart(s, 'abroadExile'); // the exile in hand, by its start: a recall that shortens it is the same one
+  exileStart(s, 'refugeExile'); // the one refuge's exile, kept in step every month so it is cleared between exiles
   newsFromFriends(s);
   if (s.sflags.abroadMission) { missionMonth(s); return; }
   if (pc.exiled) {
     const key = exile ?? s.year;
     const list = refuges(s);
-    if (list.length && s.flags.abroadRefuge !== key && s.pending.length <= 1) {
+    if (list.length && s.flags.abroadRefuge !== key && s.pending.length <= 1 && refugeOpen(s)) {
       s.flags.abroadRefuge = key; // once in each exile
       s.pending.push({ eventId: 'abroad_refuge', ctx: { pid: pick(s, list).id } });
     }
@@ -583,12 +584,12 @@ const EV: Record<string, EventDef> = {
   },
   abroad_refuge: {
     id: 'abroad_refuge', image: '🏺', title: () => 'A Door beyond the Frontier',
-    valid: (s, c) => !!player(s).exiled && standsNow(s, String(c.pid)) && !!foreignView(s, String(c.pid))?.friend && !atWarWithRome(s, String(c.pid)),
+    valid: (s, c) => !!player(s).exiled && !refugeTaken(s) && standsNow(s, String(c.pid)) && !!foreignView(s, String(c.pid))?.friend && !atWarWithRome(s, String(c.pid)),
     text: (s, c) => { const d = pOf(c), f = foreignView(s, d.id)!; return `Your guest-friend ${f.friend} has heard of your sentence almost before you have. His letter offers you a house at ${hostTown(d.id, f.friend)}, ${placeAt(s, d)}, and the protection of a power Rome cannot reach. Roman exiles have gone to kings before, and Rome did not forget it.`; },
     options: [
       { label: 'Go to your guest-friend\'s country.',
         hint: (s) => `Stress −12; his purse +1,500 denarii; their regard for you +5; ${favourWord(s, !!emperor(s), -3)} (men say you have gone over to a foreign court)`,
-        effect: (s, c) => { const id = String(c.pid); const f = foreignOf(s, id); const y0 = f.you ?? 0; f.you = Math.min(100, y0 + 5); return fx.join(`${f.friend} meets you at the frontier with horses and a purse. Exile among friends is still exile, but it is warmer`, fx.stress(s, -12), fx.money(s, 1500), `their regard for you ${sg(f.you - y0)} (now ${num(f.you)})`, favour(s, !!emperor(s), -3)); } },
+        effect: (s, c) => { takeRefuge(s); const id = String(c.pid); const f = foreignOf(s, id); const y0 = f.you ?? 0; f.you = Math.min(100, y0 + 5); return fx.join(`${f.friend} meets you at the frontier with horses and a purse. Exile among friends is still exile, but it is warmer`, fx.stress(s, -12), fx.money(s, 1500), `their regard for you ${sg(f.you - y0)} (now ${num(f.you)})`, favour(s, !!emperor(s), -3)); } },
       { label: 'Stay where the sentence sends you, and thank him.',
         hint: () => 'Stress −3: it is something, to be wanted somewhere',
         effect: (s, c) => fx.join(`You write back to ${foreignView(s, String(c.pid))?.friend ?? 'him'} with thanks, and stay where Rome can see you`, fx.stress(s, -3)) },

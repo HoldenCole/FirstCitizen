@@ -72,7 +72,7 @@ export interface HistWarDef {
 
 // The chapters' `year`s, from: Appian Iber. 80-98 (Numantia); Diodorus 34/35.2.20-23 and Livy Per. 59 (Eunus);
 // Sallust BJ 29, 38, 48-53, 75-76, 113 (Jugurtha); Plutarch Marius 15-27 and Livy Per. 63-68 (the Cimbri);
-// Appian Mith. 22-58 and Plutarch Sulla 12-24 (Mithridates); Caesar BG 1-7 (Gaul); Polybius 3, 11, 15 and Livy 21-30
+// Appian Mith. 22-58 and Plutarch Sulla 12-24 (Mithridates); Plutarch Lucullus 8-35 and Pompey 32-33 (Lucullus and Pompey); Caesar BG 1-7 (Gaul); Polybius 3, 11, 15 and Livy 21-30
 // (Hannibal); Appian BC 1.38-49 (the allies); Plutarch Crassus 8-11 and Appian BC 1.116-120 (Spartacus); Plutarch
 // Sertorius 18-26; Tacitus Hist. 4.21-5.26 (Civilis); Plutarch Crassus 17-31 and Dio 40.12-27 (Carrhae); Dio 68.8-14
 // (Dacia) and 68.17-30 (Trajan in the East); Jordanes Getica 101-103 and Zosimus 1.23 (the Goths).
@@ -336,6 +336,81 @@ export const HIST_WARS: HistWarDef[] = [
         choices: [
           { label: 'Take the peace and the money.', stat: 'oratory', diff: 9, money: 40_000, good: 'The war is over, for now.', bad: 'The talks drag on, and the king slips back into Asia.' },
           { label: 'Destroy him once and for all.', stat: 'martial', diff: 14, good: 'Mithridates flees to the Crimea with a handful of horsemen.', bad: 'He retreats into Pontus and the war goes on.' },
+        ],
+      },
+    ],
+  },
+  {
+    // Lucullus' war and Pompey's (74–63 BC): Plutarch, Lucullus 7–35 and Pompey 30–33; Appian, Mithridatic Wars 69–101;
+    // Dio 36.14–17, 36.42–52. The war follows the Bithynian will (data/foreignNews.ts 'nicomedes_will'; for a senator,
+    // engine/testamenta.ts), and Mithridates' death at Panticapaeum in 63 is the world's dated line.
+    id: 'lucullus', name: 'Mithridates and Tigranes', title: 'The War with Mithridates and Tigranes', province: 'asia', from: -74, to: -73, chance: 0.5, strength: 80, severity: 3,
+    intro: 'King Nicomedes of Bithynia is dead and has left his kingdom to the Roman people, and Mithridates of Pontus will not let Rome have the straits. For ten years he has rebuilt his army in the Roman manner, with deserters to drill it and officers sent by Sertorius from Spain, and now he has marched into Bithynia with more than a hundred thousand men. His son-in-law Tigranes of Armenia, who calls himself King of Kings, watches from his mountains.',
+    chapters: [
+      {
+        id: 'chalcedon', title: 'Chalcedon', at: 0, year: -74, odds: 0.25, swing: [0, -15], npcGeneral: 'Cotta',
+        news: ['{gov} keeps the fleet behind the harbour chain at Chalcedon, and the king\'s ships find nothing to burn.', 'At Chalcedon {gov} fights before help can come and is beaten: the king breaks the harbour chain and burns the Roman fleet, and the consul is shut up in the town.'],
+        scene: 'The walls of Chalcedon at dusk, and the king\'s ships rowing at the harbour chain.',
+        world: [{}, { stability: -2, treasury: -500_000 }],
+        orders: 'Your colleague is shut up in Chalcedon with the fleet, and the road into Pontus lies open behind the king. Your officers want Pontus: its towns are empty of soldiers and full of the king\'s gold.',
+        choices: [
+          { label: 'March to save your colleague.', stat: 'martial', diff: 10, good: 'You come up in time. One Roman saved from the enemy, you tell your officers, is worth more than all the enemy has. The king draws off.', bad: 'You come too late: the fleet is burning in the harbour.' },
+          { label: 'March into Pontus while the king is away.', stat: 'learning', diff: 12, good: 'Pontus is taken by surprise, and the king turns back to save his kingdom.', bad: 'The king\'s garrisons hold the passes, and Chalcedon falls behind you.' },
+        ],
+      },
+      {
+        id: 'cyzicus', title: 'Cyzicus', at: 0, year: -73, gate: 30, odds: 0.6, swing: [30, -12], npcGeneral: 'Lucullus',
+        news: ['Before Cyzicus {gov} sits on the hills behind the king\'s great army and lets the winter fight for him: hunger and plague break the besiegers, and the king escapes by sea.', 'The king\'s engines batter Cyzicus, and {gov} cannot get grain through to the town.'],
+        scene: 'Snow on the hills above Cyzicus, and the smoke of a starving camp below.',
+        world: [{ stability: 2 }, { stability: -2 }],
+        orders: 'The king has a hundred thousand mouths before Cyzicus, and winter is coming. You hold the hills behind him and the roads his grain must come by.',
+        choices: [
+          { label: 'Hold the roads and starve him.', stat: 'stewardship', diff: 10, good: 'Hunger and plague do your work: his army melts away.', bad: 'His foragers break out through the passes.' },
+          { label: 'Attack the siege lines.', stat: 'martial', diff: 13, good: 'The siege lines break, and the town is saved.', bad: 'The attack dies in the ditches before the lines.' },
+        ],
+      },
+      {
+        id: 'cabira', title: 'Cabira', at: 1, year: -72, gate: 45, odds: 0.55, swing: [25, -12], npcGeneral: 'Lucullus',
+        news: ['At Cabira the king\'s camp panics at dawn and his army runs. Mithridates gets away only because the men chasing him stop to fight over a mule laden with gold, and he flees to his son-in-law Tigranes in Armenia.', 'At Cabira the king\'s horsemen cut up the foragers of {gov}, and the army goes hungry in the hills.'],
+        scene: 'The king\'s camp in flight at dawn: tents, wagons, and a mule spilling gold on the road.',
+        world: [{ stability: 2 }, { stability: -2 }],
+        orders: 'The king\'s cavalry is the best in Asia and your foragers die in the valleys, but his camp is restless and his generals quarrel.',
+        choices: [
+          { label: 'Strike the camp while it is in uproar.', stat: 'martial', diff: 11, good: 'His army breaks and runs.', bad: 'The camp stands to arms in time.' },
+          { label: 'Let the men loot the king\'s baggage.', stat: 'martial', diff: 9, money: 30_000, good: 'The men come back rich and the king\'s army is scattered, but the king himself is gone.', bad: 'While your men fight over the gold, the king rallies his horse.' },
+        ],
+      },
+      {
+        id: 'tigranocerta', title: 'Tigranocerta', at: 3, year: -69, gate: 60, odds: 0.55, swing: [30, -15], npcGeneral: 'Lucullus',
+        news: ['Before Tigranocerta {gov}, with a tenth of the King of Kings\' numbers, takes a hill and falls on his armoured horsemen from the flank. "Too many for an embassy, too few for an army," Tigranes had laughed that morning; by evening he is in flight.', 'Before Tigranocerta the armoured horse of Tigranes rides down the cohorts of {gov}.'],
+        scene: 'Armoured horsemen covered to the hooves, and a plain dark with men.',
+        world: [{ stability: 3 }, { stability: -3 }],
+        orders: 'Tigranes will not give up his father-in-law, and he has come with the whole East: armoured horsemen, archers, the hill peoples. You have a tenth of his numbers, and his half-built capital is behind you.',
+        choices: [
+          { label: 'Take the hill and fall on the armoured horse.', stat: 'martial', diff: 12, good: 'Their armour is too heavy to turn; the horsemen break and ride down their own foot.', bad: 'The armoured horse turns in time.' },
+          { label: 'Hold your siege lines and let him attack.', stat: 'learning', diff: 11, good: 'He breaks his host on your ditches, and the city opens its gates.', bad: 'His archers shoot your lines to pieces.' },
+        ],
+      },
+      {
+        id: 'mutiny', title: 'The Mutiny at Nisibis', at: 4, year: -67, odds: 0.35, swing: [10, -20], npcGeneral: 'Lucullus',
+        news: ['The legions grumble in their winter quarters at Nisibis, but {gov} pays them from the king\'s treasure and they march again.', 'The legions of {gov} refuse to march: a young officer, Publius Clodius, has told them they bleed for their general\'s riches. Mithridates is back in Pontus, and at Zela his men kill seven thousand Romans.'],
+        scene: 'Winter quarters at Nisibis, and men muttering round the fires.',
+        world: [{}, { stability: -3 }],
+        orders: 'The army has wintered two years at the end of the world, and an officer is telling the men that their general\'s mules carry the gold they bled for.',
+        choices: [
+          { label: 'Share the king\'s treasure with the men.', stat: 'stewardship', diff: 10, money: -20_000, good: 'Paid, they march.', bad: 'They take the money and still will not march.' },
+          { label: 'Arrest the agitator.', stat: 'intrigue', diff: 11, good: 'Without him the mutiny dies.', bad: 'The men hide him, and hate you for trying.' },
+        ],
+      },
+      {
+        id: 'lycus', title: 'The Lycus', at: 5, year: -66, gate: 75, odds: 0.7, swing: [100, -12], final: true, npcGeneral: 'Pompey',
+        news: ['By the Lycus {gov} falls on the king\'s camp by night with the moon behind him, and the king\'s archers shoot at shadows. Mithridates flees north to the Bosporus, and Tigranes comes on foot to the Roman camp to lay his diadem at the general\'s feet. It is given back to him.', 'The king slips away into the mountains of Lesser Armenia, and the war drags on.'],
+        scene: 'A night march along the Lycus, the moon low behind the column.',
+        world: [{ stability: 3, treasury: 2_000_000 }, { stability: -2 }],
+        orders: 'The king is retreating east by night along the Lycus, and Tigranes\' son has come over to you. The old King of Kings wants terms.',
+        choices: [
+          { label: 'Attack by night, with the moon behind you.', stat: 'martial', diff: 12, good: 'His camp is taken in the dark, and the king escapes with a few horsemen.', bad: 'The night attack loses its way in the hills.' },
+          { label: 'Treat with Tigranes and cut the king off from Armenia.', stat: 'oratory', diff: 10, good: 'Tigranes lays his diadem at your feet and you give it back: the king has nowhere left to run.', bad: 'Tigranes haggles, and the king slips away.' },
         ],
       },
     ],
@@ -884,6 +959,7 @@ export const HIST_GENERALS: Record<string, string[]> = {
   'jugurtha.muthul': ['numidicus'], 'jugurtha.thala': ['numidicus', 'marius'], 'jugurtha.bocchus': ['marius'],
   'cimbri.respite': ['marius'], 'cimbri.aquae': ['marius'], 'cimbri.vercellae': ['marius', 'catulus'],
   'mithridates.athens': ['sulla'], 'mithridates.chaeronea': ['sulla'], 'mithridates.dardanus': ['sulla'],
+  'lucullus.lycus': ['pompey', 'pompey_m'],
   'gaul.helvetii': ['caesar'], 'gaul.sambre': ['caesar'], 'gaul.britannia': ['caesar'], 'gaul.revolt': ['caesar'], 'gaul.alesia': ['caesar'],
   'hannibal.trebia': ['longus'], 'hannibal.trasimene': ['flaminius'], 'hannibal.cannae': ['paullus', 'varro'], 'hannibal.delay': ['fabius'], 'hannibal.zama': ['africanus'],
   'social.samnium': ['sulla'],

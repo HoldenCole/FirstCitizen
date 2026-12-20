@@ -10,7 +10,7 @@ import * as fx from './effects';
 import { age, player } from './util';
 import { freshName } from './acquaintances';
 import { rel } from './religionState';
-import { exileStart } from './abroadState';
+import { exileStart, refugeOpen, refugeTaken, takeRefuge } from './abroadState';
 
 const ITALY = new Set(['Arpinum', 'Tusculum', 'Capua', 'Puteoli', 'Ariminum', 'Brundisium']);
 /** An exile under interdict was barred from Italy: an Italian host can only send money. */
@@ -56,7 +56,7 @@ export function hospitiumMonthly(s: GameState): void {
   if (!hostStands(s)) return;
   if (pc.exiled) {
     // once in each exile: a recall that shortens it does not bring a second offer
-    if (exile !== undefined && s.flags.hospesRefuge !== exile) { s.flags.hospesRefuge = exile; s.pending.push({ eventId: 'hospitium_refuge', ctx: {} }); }
+    if (exile !== undefined && s.flags.hospesRefuge !== exile && (hostInItaly(s) || refugeOpen(s))) { s.flags.hospesRefuge = exile; s.pending.push({ eventId: 'hospitium_refuge', ctx: {} }); }
     return;
   }
   if (troubled(s) && s.player.inRome && (s.flags.hospesShelter === undefined || s.year - s.flags.hospesShelter >= 10) && chance(s, 0.05)) {
@@ -109,7 +109,8 @@ const EV: Record<string, EventDef> = {
   },
   hospitium_refuge: {
     id: 'hospitium_refuge', image: '🏡', title: () => 'A house that remembers',
-    valid: hostStands,
+    // an Italian host can only send a purse under the interdict; a roof outside Italy is the exile's one refuge
+    valid: (s) => hostStands(s) && (hostInItaly(s) || !refugeTaken(s)),
     text: (s) => hostInItaly(s)
       ? `In exile, barred by the interdict from fire and water anywhere in Italy, you cannot go to ${s.sflags.hospesAt}. But a letter finds you on the road, with your guest-friend's seal and his half of the token pressed into the wax. ${(s.flags.hospesBond ?? 1) >= 3 ? 'A heavy purse comes with it.' : 'A small purse comes with it.'}`
       : `In exile, with Rome closed to you, you take the road to ${s.sflags.hospesAt}. At the door of your guest-friend's house you hold up your half of the token. ${(s.flags.hospesBond ?? 1) >= 3 ? 'He is in the doorway before the slave has finished announcing you, and weeping.' : 'There is a long wait in the vestibule before he comes out.'}`,
@@ -119,6 +120,7 @@ const EV: Record<string, EventDef> = {
         effect: (s) => {
           const warm = (s.flags.hospesBond ?? 1) >= 3;
           if (hostInItaly(s)) return warm ? fx.join(`${host(s)} writes that his house is yours the day the interdict is lifted.`, fx.money(s, 3000), fx.stress(s, -6)) : fx.join('He has done his duty, and says so.', fx.money(s, 800), fx.stress(s, -2));
+          takeRefuge(s);
           return warm
             ? fx.join(`${host(s)} gives you the best rooms, a purse, and his name in every house of the town. Exile is easier than you feared.`, fx.stress(s, -15), fx.money(s, 2000))
             : fx.join('He does his duty: a room, a place at table, and the clear sense that you should not stay too long.', fx.stress(s, -6));

@@ -32,6 +32,8 @@ const pct = (p: number) => `${Math.round(p * 100)}%`;
 export const CIRCUIT_COST = 3000;
 /** A month, once a calendar year, while the circuit is due. */
 export const TOUR_CHANCE = 0.12;
+/** the assize circuit's openings, taken in turn year by year */
+const TOUR_OPENINGS = 4;
 export const CASE_CHANCE = 0.03;
 /** Months between two hard cases. */
 export const CASE_COOLDOWN = 12;
@@ -100,7 +102,10 @@ export function conventusMonthly(s: GameState): void {
   // the circuit is due once a year; a general at war rides it only in the winter, as Cicero did after the Amanus
   if (s.flags.conventusTourYear !== s.year && (cmd.months ?? 0) >= 2 && (!cmd.war || isWinter(s)) && chance(s, TOUR_CHANCE)) {
     s.flags.conventusTourYear = s.year;
-    s.pending.push({ eventId: 'conventus_tour', ctx: base });
+    // the openings take turns, so a long governorship does not hear the same words every year
+    const v = ((s.flags.conventusTourV ?? -1) + 1) % TOUR_OPENINGS;
+    s.flags.conventusTourV = v;
+    s.pending.push({ eventId: 'conventus_tour', ctx: { ...base, v } });
     return;
   }
   if ((cmd.months ?? 0) >= 1 && since(s, 'conventusCaseAt') >= CASE_COOLDOWN && chance(s, CASE_CHANCE)) {
@@ -151,7 +156,14 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => {
       const prov = String(c.province);
       const n = docket(s);
-      return `The year's assizes are due. In ${listOf(assizeTowns(prov))} the litigants of ${provName(prov)} have waited since the last circuit: heirs and creditors, cities quarrelling over water and boundaries, a widow with a will, men who have walked three days to stand before the governor's tribunal.${n ? ` Your clerks count ${cases(n)} on the roll that need you.` : ''}\n\nYou can ride the whole circuit with your lictors and your council, town by town; you can sit in ${seatOf(s, prov)} and let them come to you; or you can ${s.year > -70 ? 'do as Verres did in Sicily, and ' : ''}let it be known that a verdict can be bought.`;
+      const towns = listOf(assizeTowns(prov));
+      const open = [
+        `The year's assizes are due. In ${towns} the litigants of ${provName(prov)} have waited since the last circuit: heirs and creditors, cities quarrelling over water and boundaries, a widow with a will, men who have walked three days to stand before the governor's tribunal.`,
+        `The towns of the circuit in ${provName(prov)} have sent to ask when the governor's tribunal will come to them: ${towns}. A city wants its boundary stones read again, a moneylender holds a whole village's bond, and two brothers have quarrelled over one olive grove since their father died.`,
+        `Your clerk brings the year's circuit roll: ${towns}, and the day each town expects your tribunal. The petitions are piling up in your anteroom already: a will contested by three nephews, a temple that says a city has taken its land, a ship seized for a debt that was paid.`,
+        `Deputations from ${towns} have come to settle the dates of the year's assizes in ${provName(prov)}. In every town men wait for the governor's justice, and some for his favour: a murdered steward's kin, fullers against the city that took their water, an heir who swears the will was forged.`,
+      ][Number(c.v ?? 0) % TOUR_OPENINGS];
+      return `${open}${n ? ` Your clerks count ${cases(n)} on the roll that need you.` : ''}\n\nYou can ride the whole circuit with your lictors and your council, town by town; you can sit in ${seatOf(s, prov)} and let them come to you; or you can ${s.year > -70 ? 'do as Verres did in Sicily, and ' : ''}let it be known that a verdict can be bought.`;
     },
     options: [
       { label: 'Ride the whole circuit, at your own expense.',

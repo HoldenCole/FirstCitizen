@@ -143,6 +143,10 @@ export function regiiMonthly(s: GameState): void {
     delete s.sflags.regiusGone;
     const b = bond(s);
     delete s.flags.regiusBond;
+    // his first letter as king comes to you as a scene, warm or cold (engine/memoria.ts); the court's memory below is
+    // its premise, told once here, and the letter adds only its own choices
+    s.sflags.memRex = `${gone.id}|${b >= 0 ? 'good' : 'bad'}`;
+    s.flags.memRexAt = s.stats.monthsPlayed;
     const f = foreignOf(s, gone.power);
     const y0 = f.you ?? 0, a0 = f.attitude;
     if (b >= 0) {

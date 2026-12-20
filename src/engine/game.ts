@@ -27,7 +27,10 @@ import './favours';
 import './kings';
 import './regii';
 import './protector';
+import './vicinus'; // a governor's neighbour across the river: a market, a raid, a favour, a parting (R410)
 import './romeVisitors';
+import './testamenta'; // the Republican House takes kings' wills and gives Pompey the sea and the East (Cyrene, Bithynia, Cyprus)
+import './curiaGentium'; // the imperial House hears the nations (Commagene, Arabia, the Euphrates, Dacia, the Goths)
 import './jugurtha';
 import './rivalFuneral';
 import './famousCase';
@@ -233,6 +236,7 @@ import './decisionsMore';
 import './foreign'; // the powers beyond the frontier: successions, raids, envoys, world news
 import './abroad'; // a Roman abroad: letters to kings, guest-friends, embassies (pushes the abroad_ actions)
 import './tieLetter'; // the inherited friend's first letter in the first months of a life (tie_letter)
+import './memoria'; // the world remembers your house: the king you raised, the hostage sent home, letters of mourning to the heir (R411)
 import './foreignWars'; // wars between the powers beyond the frontier, and an ally's plea
 import './bellum'; // the consul's motion for war on a people beyond the frontier, and a friendship renewed
 import type { GameState } from './types';

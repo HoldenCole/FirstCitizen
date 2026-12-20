@@ -2,6 +2,8 @@
 // keeps, what dies with the man when his heir takes the house, and the exile he is in. Registers no events, so that
 // engine/family.ts (which must not import a module that registers events) can call it; the scenes are engine/abroad.ts.
 import type { GameState } from './types';
+import { POWER_DEFS, powerExists } from '../data/powers';
+import { inheritedTie } from './tieAbroad';
 
 /** The flags an embassy in hand keeps (cleared when it ends, or when the player dies). */
 export const MISSION_FLAGS = ['abroadFrom', 'abroadImp', 'abroadAudienceAt', 'abroadReturnAt', 'abroadQueued', 'abroadDone', 'abroadWaited', 'abroadAtt', 'abroadYou', 'abroadDig'];
@@ -29,10 +31,27 @@ export function exileStart(s: GameState, key: string): number | undefined {
   return s.flags[at];
 }
 
+/** One refuge in each exile: a guest-friend's house (hospitium.ts) or a friendly court abroad (abroad.ts), whichever
+ *  is taken first. Open while no refuge waits in the queue and none was taken since this exile began (flags.refugeTaken:
+ *  the exile's start, from exileStart under 'refugeExile'). Called from the monthly queues only: it keeps the exile's
+ *  start in flags. */
+export function refugeOpen(s: GameState): boolean {
+  const ex = exileStart(s, 'refugeExile');
+  return ex !== undefined && s.flags.refugeTaken !== ex && !s.pending.some((p) => p.eventId === 'abroad_refuge' || p.eventId === 'hospitium_refuge');
+}
+/** Was a refuge taken in this exile? A pure read, for `valid`. */
+export const refugeTaken = (s: GameState): boolean => s.flags.refugeTaken !== undefined && s.flags.refugeTaken === s.flags.refugeExileAt;
+/** The exile takes a refuge: no second one is offered in it. */
+export function takeRefuge(s: GameState): void {
+  const ex = exileStart(s, 'refugeExile');
+  if (ex !== undefined) s.flags.refugeTaken = ex;
+}
+
 /** When the player dies and his heir takes the house: the letters he sent to kings, the wars that cost him his name at
  *  a court (engine/foreign.ts), the embassy in hand and the refuge die with him. The courts remember the son at half his
- *  father's regard; a guest-friend abroad passes to the heir, as hospitium passed from father to son. Called by
- *  engine/family.ts on succession; it touches nothing else. */
+ *  father's regard; a guest-friend abroad passes to the heir, as hospitium passed from father to son, and writes to him
+ *  (the flags engine/memoria.ts reads to queue the letters). Called by engine/family.ts on succession; it touches
+ *  nothing else. */
 export function abroadSuccession(s: GameState): void {
   for (const k of Object.keys(s.flags)) if (k.startsWith('abroadLetter_')) delete s.flags[k];
   for (const k of Object.keys(s.sflags)) if (k.startsWith('fwy_')) delete s.sflags[k];
@@ -40,5 +59,22 @@ export function abroadSuccession(s: GameState): void {
   delete s.flags.abroadRefuge;
   delete s.flags.abroadExileAt;
   delete s.flags.abroadExileTo;
+  // the guest-friends abroad still standing write to the heir in his first months (engine/memoria.ts queues the
+  // letters from sflags.memHeir = "pid:regard lost,…"): the house's inherited tie first, at most two; the dead man is
+  // the head of the house memoria last saw (sflags.memHead), else the heir's father
+  const tie = inheritedTie(s)?.power;
+  const friends = Object.entries(s.foreign ?? {})
+    .filter(([id, f]) => !!f.friend && !f.gone && !!POWER_DEFS[id] && powerExists(POWER_DEFS[id], s.year))
+    .map(([id]) => id)
+    .sort((a, b) => Number(b === tie) - Number(a === tie))
+    .slice(0, 2);
+  const before = Object.fromEntries(friends.map((id) => [id, s.foreign![id].you ?? 0]));
   for (const f of Object.values(s.foreign ?? {})) if (f.you !== undefined) f.you = Math.round(f.you / 2);
+  delete s.sflags.memHeir; delete s.flags.memHeirAt; delete s.flags.memHeirNext; delete s.sflags.memHeirOf;
+  if (friends.length) {
+    s.sflags.memHeir = friends.map((id) => `${id}:${Math.max(0, before[id] - (s.foreign![id].you ?? 0))}`).join(',');
+    s.flags.memHeirAt = s.stats.monthsPlayed;
+    const dead = s.sflags.memHead && s.sflags.memHead !== s.playerId ? s.sflags.memHead : s.people[s.playerId]?.fatherId;
+    if (dead) s.sflags.memHeirOf = dead;
+  }
 }

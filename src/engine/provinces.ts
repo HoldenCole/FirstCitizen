@@ -14,6 +14,10 @@ import { isPrinceps, reigningPrinceps } from './court';
 import { isWard } from './childState';
 import { governorOf, npcGovernors, provState, prosperityWord } from './provstate';
 import { ensureRoster, inWinterQuarters, isWinter, raiseRoster, syncLegions, campaignMonthly, winterSeason } from './campaign';
+import { POWER_DEFS, bordersIn, footingIn, rulerIn } from '../data/powers';
+import { atWarWithRome, foreignOf, powersNow, rulerNow } from './foreignState';
+import { hostNames } from './hospites';
+import { rulerMid } from './abroad';
 const upper = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 import * as fx from './effects';
 
@@ -257,8 +261,8 @@ export function workName(s: GameState, id: string, nomen: string): string {
 // ————————————————— Assize cases —————————————————
 /** One telling of an assize case: its title and facts, the answers as this case puts them (`labels`, in the order of
  *  the case's answers), and how each lands (`lines`, in the order each case lists below). */
-interface CaseVariant { title: string; text: (city: string) => string; labels: string[]; lines: string[]; gifts?: number }
-interface CaseAnswer { hint: (s: GameState, v: CaseVariant) => string; effect: (s: GameState, v: CaseVariant) => string }
+interface CaseVariant { title: string; text: (city: string, s: GameState, c: Ctx) => string; labels: string[]; lines: string[]; gifts?: number }
+interface CaseAnswer { hint: (s: GameState, v: CaseVariant, c: Ctx) => string; effect: (s: GameState, v: CaseVariant, c: Ctx) => string }
 interface Case { id: string; weight: (s: GameState) => number; variants: CaseVariant[]; answers: CaseAnswer[] }
 /** Months before the same kind of matter comes before you again (and how many of its tellings are kept from coming back). */
 export const CASE_COOLDOWN = 24;
@@ -268,6 +272,48 @@ const publOf = (s: GameState, d: number) => { const c = cmdOf(s); if (!c) return
 const paren = (...xs: string[]) => `(${xs.filter(Boolean).join(', ')})`;
 /** under the emperors a client king's quarrel goes to Caesar, not to the Fathers */
 const toCaesar = (s: GameState, x: string) => (s.era === 'principate' ? x.replace('the Senate', 'Caesar').replace('the Fathers', 'Caesar') : x);
+
+// —— the king next door, by name ——
+/** What the 'king' case does to the real neighbour's court, when there is one (ctx.kp): the rightful claimant upheld,
+ *  the payer recognised, the matter sent to Rome. */
+export const KING_COURT = { rightYou: 5, rightAtt: 5, payYou: -5, payAtt: -5, referYou: -3 } as const;
+/** The client or allied kingdom beside the province whose quarrel the 'king' case is, chosen when it is queued: a kingdom
+ *  (or empire) at peace with Rome with a king this year (a queen's court is left to the old telling), and two men of its
+ *  court for the rival claimants (never the king: engine/hospites.ts). Empty when the province has no such neighbour. */
+export function kingNeighbour(s: GameState, prov: string): Ctx {
+  const ids = powersNow(s).filter((d) => {
+    const king = rulerNow(s, d.id), r = rulerIn(d, s.year);
+    return (d.kind === 'kingdom' || d.kind === 'empire') && bordersIn(d, s.year).includes(prov) && ['client', 'ally'].includes(footingIn(d, s.year)) && !atWarWithRome(s, d.id) && !!king && !(r?.queen && r.name === king);
+  }).map((d) => d.id);
+  if (!ids.length) return {};
+  const kp = pick(s, ids);
+  const names = hostNames(s, kp);
+  if (!names.length) return {};
+  const k1 = pick(s, names);
+  const rest = names.filter((n) => n !== k1);
+  return rest.length ? { kp, k1, k2: pick(s, rest) } : { kp, k1 };
+}
+/** The neighbour's court is still there to hear the answer: standing, and at peace with Rome. */
+const kingCourtLive = (s: GameState, c: Ctx): boolean => !!c.kp && !!POWER_DEFS[String(c.kp)] && powersNow(s).some((d) => d.id === String(c.kp)) && !atWarWithRome(s, String(c.kp));
+/** The three tellings of the 'king' case with the real neighbour (in the order of the case's variants). */
+function kingTelling(s: GameState, c: Ctx, i: number, cityName: string): string {
+  const k = rulerMid(s, String(c.kp));
+  const a = String(c.k1);
+  const b = c.k2 ? String(c.k2) : '';
+  if (i === 1) return `A letter comes from the court of ${k}: half the king's council write that he has lost his wits and must be set aside for his cousin ${a}, who would govern in his name. ${a}'s escort waits in your courtyard with chests of silver, to carry your answer home${b ? `; the king's chamberlain, ${b}, begs you to keep to the treaty` : ''}.`;
+  if (i === 2) return `${a}, a chief who holds his lands under ${k}, has driven out his brother${b ? ` ${b}` : ''} and asks to be enrolled as a friend and ally of the Roman people. ${b || 'The brother'} has fled to ${cityName}, and begs you to put him back, with a great deal of gold.`;
+  return `Envoys come from the court of ${k}. The succession is already in dispute: two princes of the royal house, ${a} and ${b || 'his younger brother'}, each ask Rome to recognise him as the heir. ${b ? `${b}, the younger,` : 'The younger'} has brought a great deal of gold.`;
+}
+const kingHint = (c: Ctx, you: number, att = 0): string => (c?.kp ? fx.join(`their regard for you ${sgn(you)}`, att ? `their attitude to Rome ${sgn(att)}` : '') : '');
+/** Move the neighbour's regard for you and attitude to Rome (the change that really happened); '' without one. */
+function kingCourt(s: GameState, c: Ctx, you: number, att = 0): string {
+  if (!kingCourtLive(s, c)) return '';
+  const f = foreignOf(s, String(c.kp));
+  const y0 = f.you ?? 0, a0 = f.attitude;
+  f.you = clamp(y0 + you, -100, 100);
+  if (att) f.attitude = clamp(a0 + att, -100, 100);
+  return fx.join(`their regard for you ${sgn(f.you - y0)}`, att ? `their attitude to Rome ${sgn(f.attitude - a0)}` : '');
+}
 
 export const CASES: Case[] = [
   {
@@ -386,20 +432,20 @@ export const CASES: Case[] = [
     // lines: custom kept, the payer recognised, the matter referred
     id: 'king', weight: () => 1,
     variants: [
-      { title: 'Two Princes, One Throne', text: () => 'Envoys of a neighbouring client kingdom arrive: the old king is dead, and his sons each ask Rome to recognise them. The younger has brought a great deal of gold.',
+      { title: 'Two Princes, One Throne', text: (c, s, x) => (kingCourtLive(s, x) ? kingTelling(s, x, 0, c) : 'Envoys of a neighbouring client kingdom arrive: the old king is dead, and his sons each ask Rome to recognise them. The younger has brought a great deal of gold.'),
         labels: ['Recognise the elder, as custom demands.', 'Recognise the one who pays.', 'Refer the matter to the Senate.'],
         lines: ['The border stays quiet.', 'There will be a war of brothers, and talk in Rome.', 'Let the Fathers decide, and take the blame.'] },
-      { title: 'The Mad King', text: () => 'The queen-mother of a neighbouring client kingdom writes that her son the king has gone mad and must be set aside for his cousin. The cousin\'s escort waits in your courtyard with chests of silver, to carry your answer home.',
+      { title: 'The Mad King', text: (c, s, x) => (kingCourtLive(s, x) ? kingTelling(s, x, 1, c) : 'The queen-mother of a neighbouring client kingdom writes that her son the king has gone mad and must be set aside for his cousin. The cousin\'s escort waits in your courtyard with chests of silver, to carry your answer home.'),
         labels: ['Stand by the king, as the treaty requires.', 'Recognise the cousin who pays.', 'Refer the matter to the Senate.'],
         lines: ['The king keeps his throne, mad or not, and the border stays quiet.', 'The king is shut up in a tower, and there is talk in Rome about who paid whom.', 'Let the Fathers decide, and take the blame.'] },
-      { title: 'The Exiled Chief', text: (c) => `A chieftain beyond the frontier has driven out his brother and asks to be enrolled as a friend and ally of the Roman people. The brother has fled to ${c}, and begs you to put him back, with a great deal of gold.`,
+      { title: 'The Exiled Chief', text: (c, s, x) => (kingCourtLive(s, x) ? kingTelling(s, x, 2, c) : `A chieftain beyond the frontier has driven out his brother and asks to be enrolled as a friend and ally of the Roman people. The brother has fled to ${c}, and begs you to put him back, with a great deal of gold.`),
         labels: ['Recognise the chief who holds the land.', 'Restore the brother who pays.', 'Refer the matter to the Senate.'],
         lines: ['The new chief sends hostages and grain, and the border stays quiet.', 'The brother goes home behind Roman spears: there will be a war of brothers, and talk in Rome.', 'Let the Fathers decide, and take the blame.'] },
     ],
     answers: [
-      { hint: () => 'Dignitas +4', effect: (s, v) => fx.join(fx.dignitas(s, 4), v.lines[0]) },
-      { hint: () => '+40,000 denarii; extortion (repetundae) risk +8', effect: (s, v) => { s.player.repetundaeRisk += 8; return fx.join(fx.money(s, 40_000), v.lines[1]); } },
-      { hint: () => 'Influence +3', effect: (s, v) => fx.join(fx.influence(s, 3), toCaesar(s, v.lines[2])) },
+      { hint: (s, _v, x) => fx.join('Dignitas +4', kingCourtLive(s, x) ? kingHint(x, KING_COURT.rightYou, KING_COURT.rightAtt) : ''), effect: (s, v, x) => fx.join(fx.dignitas(s, 4), v.lines[0], kingCourt(s, x, KING_COURT.rightYou, KING_COURT.rightAtt)) },
+      { hint: (s, _v, x) => `+40,000 denarii; extortion (repetundae) risk +8${kingCourtLive(s, x) ? `; ${kingHint(x, KING_COURT.payYou, KING_COURT.payAtt)}` : ''}`, effect: (s, v, x) => { s.player.repetundaeRisk += 8; return fx.join(fx.money(s, 40_000), v.lines[1], kingCourt(s, x, KING_COURT.payYou, KING_COURT.payAtt)); } },
+      { hint: (s, _v, x) => fx.join('Influence +3', kingCourtLive(s, x) ? kingHint(x, KING_COURT.referYou) : ''), effect: (s, v, x) => fx.join(fx.influence(s, 3), toCaesar(s, v.lines[2]), kingCourt(s, x, KING_COURT.referYou)) },
     ],
   },
 ];
@@ -478,7 +524,8 @@ ACTIONS.push(
       if (!c) return `${done} Nothing on this circuit needs more than a morning.`;
       s.flags[`case_${c.id}`] = absMonth(s);
       const v = freshVariant(s, `case_${c.id}_v`, c.variants.length, c.variants.length > 4 ? 3 : 2);
-      s.pending.push({ eventId: `case_${c.id}`, ctx: { city: city(s, cmd.province), v } });
+      // the client king's quarrel names the real kingdom beside the province, when there is one
+      s.pending.push({ eventId: `case_${c.id}`, ctx: { city: city(s, cmd.province), v, ...(c.id === 'king' ? kingNeighbour(s, cmd.province) : {}) } });
       return `${done} One matter needs your judgement.`;
     },
   },
@@ -1002,11 +1049,11 @@ for (const c of CASES) {
   const tell = (ctx: Ctx) => at(c.variants, ctx.v);
   PROV_EVENTS[`case_${c.id}`] = {
     id: `case_${c.id}`, image: '⚖', title: (_s, ctx) => tell(ctx).title,
-    text: (_s, ctx) => tell(ctx).text(String(ctx.city ?? 'the chief city')),
+    text: (s, ctx) => tell(ctx).text(String(ctx.city ?? 'the chief city'), s, ctx ?? {}),
     valid: (s) => !!cmdOf(s),
     options: c.answers.map((a, i): EventOption => ({
       label: c.variants[0].labels[i], labelFn: (s, ctx) => toCaesar(s, tell(ctx).labels[i]),
-      hint: (s, ctx) => a.hint(s, tell(ctx)), effect: (s, ctx) => a.effect(s, tell(ctx)),
+      hint: (s, ctx) => a.hint(s, tell(ctx), ctx ?? {}), effect: (s, ctx) => a.effect(s, tell(ctx), ctx ?? {}),
     })),
   };
 }

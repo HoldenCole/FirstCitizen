@@ -36,6 +36,8 @@ export const silentThroughHonours = (s: GameState): boolean => s.sflags.adulatio
  * and Constantius II's agents (Ammianus 14.5); quiet under Titus, who had informers flogged in the arena (Suetonius,
  * Titus 8), Nerva, Trajan, who put them on ships and let the sea have them (Pliny, Panegyricus 34-35), and Antoninus,
  * under whom no senator was put to death. */
+/** the morning salutation's openings, taken in turn */
+const SALUT_OPENINGS = 4;
 export function informerAge(s: GameState): number {
   const c = caesar(s);
   const key = c?.hist ?? (c?.praenomen === 'Nero' && c?.nomen === 'Claudius' ? 'nero_f' : '');
@@ -89,7 +91,7 @@ export function amicusMonthly(s: GameState): void {
     if (d) { mark(s, 'acDelatorAt'); s.pending.push({ eventId: 'ac_delator', ctx: { pid: pr.id, did: d.id } }); return; }
   }
   if (!s.player.inRome || s.pending.length) return;
-  if (since(s, 'acSalutAt') >= 12 && chance(s, 0.06)) { mark(s, 'acSalutAt'); s.pending.push({ eventId: 'ac_salutatio', ctx: { pid: pr.id } }); return; }
+  if (since(s, 'acSalutAt') >= 12 && chance(s, 0.06)) { mark(s, 'acSalutAt'); const v = ((s.flags.acSalutV ?? -1) + 1) % SALUT_OPENINGS; s.flags.acSalutV = v; s.pending.push({ eventId: 'ac_salutatio', ctx: { pid: pr.id, v } }); return; }
   if (since(s, 'acTestAt') >= 18 && chance(s, 0.04)) { mark(s, 'acTestAt'); s.pending.push({ eventId: 'ac_test', ctx: { pid: pr.id, kind: pick(s, ['poem', 'condemned', 'omen']) } }); }
 }
 
@@ -104,7 +106,13 @@ const TEST: Record<string, string> = {
 const EV: Record<string, EventDef> = {
   ac_salutatio: {
     id: 'ac_salutatio', image: '🌅', title: () => 'The Morning Salutation',
-    text: (s, c) => `Before dawn the friends of ${prName(s, c)} climb the Palatine in their best togas. The first rank is let in to greet him by name; the second waits in the hall; the third is told to come back tomorrow. A freedman with a list decides who stands where.`,
+    // the mornings take turns, so a long life at court does not hear the same words every year
+    text: (s, c) => [
+      `Before dawn the friends of ${prName(s, c)} climb the Palatine in their best togas. The first rank is let in to greet him by name; the second waits in the hall; the third is told to come back tomorrow. A freedman with a list decides who stands where.`,
+      `The doors of the Palace open at first light, and the hall fills with senators who have been awake since long before dawn. ${prName(s, c)} greets the consuls with a kiss and the rest with a nod; the freedman of the admissions reads out the names, and the order of the names is the news of the day.`,
+      `Another morning at the Palace. The guard at the door knows your face now, or pretends not to; in the hall a man who was consul last year waits behind a prefect of equestrian birth, and nobody says a word about it. ${prName(s, c)} is said to be in a good temper today.`,
+      `The salutation again, in the grey light: litters jammed in the lane below the Palace, clients keeping their masters' places in the line, and at the inner door the freedman with the list, grown rich on knowing who matters. ${prName(s, c)} will see only the first rank today.`,
+    ][Number(c.v ?? 0) % SALUT_OPENINGS],
     valid: stillCaesar,
     options: [
       { label: 'Climb the hill and wait your turn.', hint: () => "Caesar's opinion +4; stress +2", effect: (s) => fx.join(op(s, 4), fx.stress(s, 2)) },

@@ -161,6 +161,13 @@ const homeHint = (s: GameState, c: Ctx) => (court(s, c) ? `; ${people(c)}: their
 const turnHint = (s: GameState, c: Ctx) => (court(s, c) ? `; ${people(c)}: their regard for you ${sg(TURN.regard)}, their attitude to Rome ${sg(TURN.attitude)}` : '');
 /** The lands a king of your own making rules: his people's, or (a boy of no people we can name) the old words. */
 const realmOf = (c: Ctx) => (c.adj ? `the ${String(c.adj)} lands` : 'the tribes beyond the frontier');
+/** His later word to the man who raised him, a year or more after he goes home or turns (engine/memoria.ts): kept as
+ *  "friend|name|pid|adj|lord" (or "turned|…"), with the month and the generation it is for. */
+function rememberHim(s: GameState, c: Ctx, way: 'friend' | 'turned'): void {
+  s.sflags.memHostage = [way, String(c.name ?? ''), String(c.pid ?? ''), String(c.adj ?? ''), String(c.lord ?? '')].join('|');
+  s.flags.memHostageAt = s.stats.monthsPlayed;
+  s.flags.memHostageGen = s.player.generation;
+}
 
 const EV: Record<string, EventDef> = {
   hostage_letter: {
@@ -210,6 +217,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Send him home to rule as Rome’s friend.', hint: (s, c) => `Clients +8; dignitas +4${!s.sflags.kingClient && (s.era === 'republic' || s.era === 'crisis') ? `; he becomes your client king: ${TRIBUTE.toLocaleString()} denarii in gifts each January, and he will need you to speak for him in the Senate` : ''}${homeHint(s, c)}`,
         effect: (s, c) => {
           log(s, `${String(c.name)}, raised in your house, rules his people as a friend of Rome.`, 'good');
+          rememberHim(s, c, 'friend');
           const tie = homeCourt(s, c);
           const k = makeClientKing(s, String(c.name), realmOf(c), court(s, c) || undefined);
           return fx.join('He rules his people as a friend of the Roman people, and of you', fx.clients(s, 8), fx.dignitas(s, 4), k ? 'he is your client king now: gifts each January, and a claim on your voice in the Senate' : '', tie);
@@ -221,9 +229,9 @@ const EV: Record<string, EventDef> = {
     id: 'hostage_turns', image: '🔥', title: (_s, c) => `${String(c.name)}’s Revenge`,
     text: (_s, c) => `${String(c.name)}, the hostage you brought home, went back to his people last spring. This winter he led them over the frontier. He knows how a legion marches, because he learned it in Rome; two cohorts were caught on the march and none came back. In the Forum they ask who raised him.`,
     options: [
-      { label: 'Say nothing, and let it pass.', hint: (s, c) => `Dignitas −8; popularity −4${turnHint(s, c)}`, effect: (s, c) => { log(s, `${String(c.name)}, raised in your house, has turned on Rome.`, 'bad'); return fx.join('Your name is spoken alongside his for a season', fx.dignitas(s, -8), fx.popularity(s, -4), turnedCourt(s, c)); } },
+      { label: 'Say nothing, and let it pass.', hint: (s, c) => `Dignitas −8; popularity −4${turnHint(s, c)}`, effect: (s, c) => { log(s, `${String(c.name)}, raised in your house, has turned on Rome.`, 'bad'); rememberHim(s, c, 'turned'); return fx.join('Your name is spoken alongside his for a season', fx.dignitas(s, -8), fx.popularity(s, -4), turnedCourt(s, c)); } },
       { label: 'Denounce him in the Senate as a traitor to the house that raised him.', hint: (s, c) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 9))}: the shame is his, not yours (dignitas −2 only). If it fails: dignitas −10${turnHint(s, c)}`,
-        effect: (s, c) => { const t = turnedCourt(s, c); return chance(s, fx.checkChance(s, 'oratory', 9)) ? fx.join('Your fury wins the House: the shame is his, not yours', fx.dignitas(s, -2), t) : fx.join('The fathers hear a man excusing himself', fx.dignitas(s, -10), t); } },
+        effect: (s, c) => { const t = turnedCourt(s, c); rememberHim(s, c, 'turned'); return chance(s, fx.checkChance(s, 'oratory', 9)) ? fx.join('Your fury wins the House: the shame is his, not yours', fx.dignitas(s, -2), t) : fx.join('The fathers hear a man excusing himself', fx.dignitas(s, -10), t); } },
     ],
   },
 };

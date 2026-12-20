@@ -14,7 +14,7 @@ import { ruleScale } from './rules';
 import { PROVINCES, enemiesFor, provinceNameIn, type ProvinceDef } from '../data/world';
 import { provinceActive } from './provstate';
 import { chance, clamp, gauss, pick, randInt } from './rng';
-import { addOpinion, hasHeld, log, newId, player, sgn } from './util';
+import { addOpinion, hasHeld, log, newId, player, sgn, shortName } from './util';
 import { reigningPrinceps } from './court';
 import { caesarInRome, REGARD } from './convivaCaesar';
 import { isAmicus } from './amicusCaesaris';
@@ -676,6 +676,22 @@ const whereOf = (s: GameState, c: Ctx): string => provinceNameIn(String(c.prov),
 /** ', with word from Jugurtha, their king': the ruler who sent them, if one stands. */
 const fromWord = (s: GameState, c: Ctx): string => { const d = defOf(c), r = rulerOfTerms(s, c); return d && r ? `, with word from ${r}, their ${titleOf(s, d)}` : ''; };
 
+/** The peace your house made with a people, kept for the World tab and the map (sflags.peace_<power>: "year|easy or
+ *  hard|the general's person id"): a house's peace outlives the man who made it. The id, not his name, is kept, so a
+ *  cognomen won later does not turn your own peace into a stranger's; an older save's name is read as it was. */
+export function markPeace(s: GameState, c: Ctx, kind: 'easy' | 'hard'): void {
+  s.sflags[`peace_${String(c.power)}`] = `${s.year}|${kind}|${s.playerId}`;
+}
+export function peaceOf(s: GameState, id: string): { year: number; kind: 'easy' | 'hard'; by: string; mine: boolean } | undefined {
+  const v = s.sflags[`peace_${id}`];
+  if (!v) return undefined;
+  const [y, k, who = ''] = v.split('|');
+  const p = s.people[who];
+  const by = p ? shortName(p) : who;
+  const mine = p ? who === s.playerId : who === shortName(player(s));
+  return { year: Number(y), kind: k === 'hard' ? 'hard' : 'easy', by, mine };
+}
+
 /** Beaten in the field, the beaten send to your tent (a scene, rolled once among the openings that fit). */
 export function queueTerms(s: GameState, def: PowerDef, prov: string, sev: number): void {
   const c: Ctx = { power: def.id, prov, sev, foe: foeOf(s, def) };
@@ -768,6 +784,7 @@ const TERMS_EV: Record<string, EventDef> = {
           const f = foreignOf(s, String(c.power));
           const a = bump(f, 'attitude', TERMS.easyAtt);
           const y = bumpYou(f, TERMS.easyYou);
+          markPeace(s, c, 'easy');
           return fx.join(easyWords(s, c), s.era === 'principate' ? '' : fx.standing(s, 'optimates', -TERMS.easyOpt), said('their attitude to Rome', a, TERMS.easyAtt), said('their regard for you', y, TERMS.easyYou));
         } },
       { label: 'Hard terms: hostages, tribute, and their best land.', labelFn: (s, c) => HARD_LABEL[foeCtx(s, c)],
@@ -779,6 +796,7 @@ const TERMS_EV: Record<string, EventDef> = {
           const a = bump(f, 'attitude', -TERMS.hardAtt);
           const y = bumpYou(f, -TERMS.hardYou);
           const m = bump(f, 'might', -TERMS.hardMight);
+          markPeace(s, c, 'hard');
           return fx.join(hardWords(s, c), `the treasury +${fmt(gold)} denarii`, fx.dignitas(s, TERMS.hardDig), fx.popularity(s, TERMS.hardPop), said('their attitude to Rome', a, -TERMS.hardAtt), said('their regard for you', y, -TERMS.hardYou), said('their might', m, -TERMS.hardMight));
         } },
       { label: 'Send them on: the peace is Rome\'s to make, not yours.',

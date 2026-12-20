@@ -11,8 +11,10 @@ import { ACTIONS, actionBlocked, actionShown, type ActionDef } from '../engine/a
 import { yearLabel } from '../engine/util';
 import { runAction } from './panels';
 import { foreignWarLine, warsOf } from '../engine/foreignWars';
+import { bondCard, bondsOf } from '../engine/foreignBonds';
 import { LETTER_GAP, letterGift } from '../engine/abroad';
 import { inheritedTie } from '../engine/tieAbroad';
+import { peaceOf } from '../engine/foreign';
 import { Bar } from './common';
 import { Lexed } from './lexicon';
 
@@ -109,7 +111,9 @@ function PowerCard({ s, def }: { s: GameState; def: PowerDef }) {
   // your dealings with the court beyond its regard: a letter lately sent, an embassy there now
   const wrote = s.flags[`abroadLetter_${def.id}`];
   const ago = wrote !== undefined ? s.stats.monthsPlayed - wrote : undefined;
-  const dealings = [ago !== undefined && ago < LETTER_GAP ? `You wrote to them ${ago === 0 ? 'this month' : `${ago} month${ago === 1 ? '' : 's'} ago`}` : '', s.sflags.abroadMission === def.id ? 'you are on an embassy there now' : ''].filter(Boolean);
+  const peace = peaceOf(s, def.id);
+  const peaceLine = peace ? `Your house gave them peace in ${yearLabel(peace.year)}: ${peace.kind === 'easy' ? 'easy terms, and they kept what was theirs' : 'hard terms, hostages and tribute'} (${peace.mine ? 'your own peace' : `granted by ${peace.by}`})` : '';
+  const dealings = [peaceLine, ago !== undefined && ago < LETTER_GAP ? `You wrote to them ${ago === 0 ? 'this month' : `${ago} month${ago === 1 ? '' : 's'} ago`}` : '', s.sflags.abroadMission === def.id ? 'you are on an embassy there now' : ''].filter(Boolean);
   const seen = new Set<string>();
   return (
     <div class="card world-power">
@@ -134,6 +138,8 @@ function PowerCard({ s, def }: { s: GameState; def: PowerDef }) {
         <div class="world-stat"><span>Borders</span><b>{borders.length ? borders.map((b) => provinceNameIn(b, s.year)).join(', ') : 'no Roman province'}</b></div>
       </div>
       {wars.map((w) => <p class="small world-war" key={w.id}>⚔ {foreignWarLine(s, w, def.id)}</p>)}
+      {/* its kin and sworn allies this year (engine/foreignBonds.ts) */}
+      {bondsOf(s, def.id).map((b) => <p class="small world-bond" key={b.id}><span style={{ color: '#b8892d' }}>◆</span> {bondCard(b, def.id)}</p>)}
       {dealings.length > 0 && <p class="small muted">{dealings.join('; ')}.</p>}
       <p class="world-sketch">{sketchIn(def, s.year)}</p>
       <dl class="world-facts small">

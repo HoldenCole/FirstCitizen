@@ -81,9 +81,21 @@ export const FOREIGN_NEWS: ForeignNews[] = [
   // Livy, Periochae 93; Appian, Mithridatic Wars 71; Eutropius 6.6
   { id: 'nicomedes_will', year: -74, power: 'bithynia', kind: 'politics', ends: true,
     text: 'King Nicomedes of Bithynia is dead, and he has left his kingdom to the Roman people in his will.' },
+  // Appian, Syrian Wars 49–50, 70; Justin 40.2.2–5
+  { id: 'seleucids_end', year: -64, month: 7, power: 'seleucids', kind: 'politics', ends: true,
+    text: 'Pompey has refused King Antiochus his throne at Antioch, and Syria is a Roman province now. The house of Seleucus, which once ruled from the Aegean to India, is at an end.' },
+  // Appian, Mithridatic Wars 107–111; Dio 37.12–14; Plutarch, Pompey 41
+  { id: 'mithridates_dies', year: -63, month: 4, power: 'pontus', kind: 'politics', ends: true,
+    text: 'Mithridates Eupator is dead at Panticapaeum on the Bosporus. His son Pharnaces turned the army against him; the poison he had taken all his life would not kill him, and he had a Gallic officer, Bituitus, do it with a sword. Pontus is Pompey\'s to settle.' },
+  // Josephus, Antiquities 14.61–72; Tacitus, Histories 5.9; Cicero, For Flaccus 67
+  { id: 'pompey_temple', year: -63, month: 9, power: 'judaea', kind: 'war',
+    text: 'Pompey has taken the Temple at Jerusalem after a siege of three months, and he walked into the Holy of Holies, where only the high priest may go. He found no image of any god there, and he left the Temple\'s gold untouched.' },
   // Caesar, Gallic War 1.35, 1.43
   { id: 'ariovistus', year: -59, power: 'germans', kind: 'politics', attitude: 10,
     text: 'The Senate has named Ariovistus, king of the Suebi across the Rhine, a king and friend of the Roman people, and sent him gifts.' },
+  // Plutarch, Cato the Younger 36–39; Velleius 2.45.5 (the law that sent him: engine/testamenta.ts)
+  { id: 'cato_cyprus', year: -56, month: 6, power: 'ptolemies', kind: 'politics', needs: 'cato',
+    text: 'Cato is back from Cyprus with the dead king\'s treasure. He sold the royal goods himself, trusting no one, and the silver came up the Tiber in his ships; the magistrates and half the Senate went down to the river to meet him, and he did not stop until his ship reached the docks.' },
   // Strabo 7.3.5, 7.3.11
   { id: 'burebista', year: -44, power: 'dacians', kind: 'politics', might: -20,
     text: 'Burebista, the Dacian king who made his people feared from the Danube to the Black Sea, has been overthrown by his own nobles, and his kingdom has broken into pieces.' },

@@ -5,12 +5,15 @@
 // Caesar from AD 14, answers without him. Might won and lost here is pulled back towards history's curve by the
 // year's drift (engine/foreign.ts), so a war changes a power for some years, not for ever. After a peace the two powers
 // rest: neither that quarrel nor any other between them flares again for REST_YEARS years, unless a dated steer of
-// history (data/rivalries.ts) falls in the year. Every line of these wars is world news (log kind 'world'), not Rome's.
+// history (data/rivalries.ts) falls in the year. Kin and sworn allies (data/alliances.ts, engine/foreignBonds.ts) do not
+// fall out while their bond holds, and one may come into the other's war when it is losing. Every line of these wars is
+// world news (log kind 'world'), not Rome's.
 import type { ForeignWar, GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { POWER_DEFS, footingIn, powerExists, rulerIn } from '../data/powers';
 import { RIVALRIES, type RivalryDef } from '../data/rivalries';
 import { foreignOf, foreignView, rulerNow } from './foreignState';
+import { allyMight, allyNote, bonded, clearAllies, fighting, foreignBondsMonthly, joinWar } from './foreignBonds';
 import { ruleScale } from './rules';
 import { chance, clamp } from './rng';
 import { log, player, yearLabel, yearsBetween } from './util';
@@ -74,23 +77,25 @@ export function loserOf(w: ForeignWar): string | undefined {
 }
 
 /** For the World tab: a war seen from one side ("At war with Bithynia since 90 BC, over …; Pontus marched first; the Pontic armies have the better of it"). */
-export function foreignWarLine(_s: GameState, w: ForeignWar, id: string): string {
+export function foreignWarLine(s: GameState, w: ForeignWar, id: string): string {
   const r = RIV[w.id];
   const first = w.by === id ? 'they marched first' : `${people(w.by)} marched first`;
   const lead = w.score === 0 ? 'neither side has the better of it yet' : `${people(w.score > 0 ? w.by : w.on)} have the better of it`;
-  return `At war with ${name(other(w, id))} since ${yearLabel(w.started)}, over ${r?.over ?? 'old quarrels'}: ${first}, and ${lead}.`;
+  return `At war with ${name(other(w, id))} since ${yearLabel(w.started)}, over ${r?.over ?? 'old quarrels'}: ${first}, and ${lead}${allyNote(s, w)}.`;
 }
 
-/** For the map: such a war in one line ("Pontus marched on Bithynia in 90 BC, over …; the men of Pontus have the better of it."). */
-export function foreignWarSummary(w: ForeignWar): string {
+/** For the map: such a war in one line ("Pontus marched on Bithynia in 90 BC, over …; the men of Pontus have the better of it."),
+ *  with a partner who fights beside a side when the state is given (", with the Armenians beside them"; engine/foreignBonds.ts). */
+export function foreignWarSummary(w: ForeignWar, s?: GameState): string {
   const r = RIV[w.id];
   const lead = w.score === 0 ? 'neither side has the better of it yet' : `${people(w.score > 0 ? w.by : w.on)} have the better of it`;
-  return `${cap(name(w.by))} marched on ${name(w.on)} in ${yearLabel(w.started)}, over ${r?.over ?? 'old quarrels'}; ${lead}.`;
+  return `${cap(name(w.by))} marched on ${name(w.on)} in ${yearLabel(w.started)}, over ${r?.over ?? 'old quarrels'}; ${lead}${s ? allyNote(s, w) : ''}.`;
 }
 
-/** The chance the side that marched first wins a year's fighting, from the two powers' might. */
+/** The chance the side that marched first wins a year's fighting, from the two powers' might, each with the share of
+ *  might a partner fighting beside it adds (engine/foreignBonds.ts). */
 export function yearOdds(s: GameState, w: ForeignWar): number {
-  return clamp(0.5 + (might(s, w.by) - might(s, w.on)) / 120, 0.15, 0.85);
+  return clamp(0.5 + (might(s, w.by) + allyMight(s, w, w.by) - might(s, w.on) - allyMight(s, w, w.on)) / 120, 0.15, 0.85);
 }
 
 /** The chance an invader obeys Rome's order to withdraw: Rome's arms against his own, and how he stands to Rome. */
@@ -128,6 +133,7 @@ function hurt(s: GameState, id: string, d: number): void {
 
 function endWar(s: GameState, w: ForeignWar): void {
   s.foreignWars = (s.foreignWars ?? []).filter((x) => x !== w);
+  clearAllies(s, w);
 }
 
 /** the flag that keeps the year a quarrel's war ended in a peace */
@@ -205,8 +211,10 @@ function flare(s: GameState): void {
     if (wars.length >= MAX_WARS) return;
     // a war that flared in the quarrel's last year would first be fought after its span is over
     if (s.year < r.from || s.year >= r.to || !stands(s, r.a) || !stands(s, r.b)) continue;
-    // a power already at war with a neighbour does not open a second war
-    if (wars.some((w) => [w.by, w.on].some((x) => x === r.a || x === r.b))) continue;
+    // a power already at war with a neighbour (or fighting beside one) does not open a second war
+    if (fighting(s, r.a) || fighting(s, r.b)) continue;
+    // kin and sworn allies do not fall out while their bond holds (engine/foreignBonds.ts)
+    if (bonded(s, r.a, r.b)) continue;
     // two powers that have just made peace rest from each other, unless history dates a year of this quarrel's battles now
     if (resting(s, r)) continue;
     if (!chance(s, r.chance * ruleScale(s, 'frontiers'))) continue;
@@ -231,6 +239,7 @@ function yearOfWars(s: GameState): void {
     const r = RIV[w.id];
     if (!r || !stands(s, w.by) || !stands(s, w.on)) { endWar(s, w); continue; }
     if (s.year > r.to) { makePeace(s, w, r.victor); continue; }
+    joinWar(s, w); // a partner of the losing side may come in beside it (engine/foreignBonds.ts)
     fightYear(s, w);
   }
   flare(s);
@@ -273,6 +282,7 @@ function hearPlea(s: GameState, w: ForeignWar): void {
 
 export function foreignWarsMonthly(s: GameState): void {
   if (s.gameOver) return;
+  foreignBondsMonthly(s); // kin and allies beyond the frontier, before January's wars (engine/foreignBonds.ts)
   if (s.month === 0 && s.flags.fwYear !== s.year) { s.flags.fwYear = s.year; yearOfWars(s); }
   for (const w of [...(s.foreignWars ?? [])]) if (w.plea === 'due') hearPlea(s, w);
 }

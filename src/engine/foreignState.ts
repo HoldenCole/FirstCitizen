@@ -48,7 +48,7 @@ export function rulerNow(s: GameState, id: string): string | undefined {
 /** The great wars of data/histwars.ts, by the power each is fought against (they carry their own names: "Hannibal of
  *  Carthage", "King Decebalus of Dacia"); the Cimbri and the Batavians' German allies count as the Germans. */
 export const HIST_WAR_POWER: Record<string, string> = {
-  hannibal: 'carthage', numantia: 'iberians', jugurtha: 'numidia', cimbri: 'germans', mithridates: 'pontus', gaul: 'gauls',
+  hannibal: 'carthage', numantia: 'iberians', jugurtha: 'numidia', cimbri: 'germans', mithridates: 'pontus', lucullus: 'pontus', gaul: 'gauls',
   carrhae: 'parthia', parthia2: 'parthia', dacia: 'dacians', goths: 'goths', batavi: 'germans',
 };
 
