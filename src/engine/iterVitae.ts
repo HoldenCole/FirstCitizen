@@ -15,11 +15,13 @@ import { PROVINCES, ROME_LONLAT, provinceNameIn } from '../data/world';
 import { capitalIn } from '../data/mapRegions';
 import { POWER_DEFS, powerExists, seatIn, type PowerDef } from '../data/powers';
 import { COURSES } from '../data/schools';
+import { EMPORIA } from '../data/emporia';
 import { hostTown } from './hospites';
 import { exteriOf, friendRecord } from './exteri';
 import { houseRefuges } from './abroadState';
 import { EXILE_SEATS, SEAT_BY_ID } from './exsiliumState';
 import { addYears, shortName, yearLabel, yearsBetween } from './util';
+import { studyingAt } from './place';
 
 /** The journeys kept: a long life's worth, and the oldest of a dead head's go first. */
 export const JOURNEYS_KEPT = 60;
@@ -52,7 +54,7 @@ export function headSinceOf(s: GameState): number {
 
 /** Towns a journey can name that are no court's seat: the guest-friends' own towns (engine/hospites.ts: Bibracte on
  *  Mont Beuvray, Agedincum, Cabalaca, Phasis, Pessinus), the places of exile (engine/exsiliumState.ts) and the schools
- *  abroad (data/schools.ts: Athens, Rhodes). [lon, lat] */
+ *  abroad (data/schools.ts: Athens, Rhodes); placeAt also knows the trading cities of data/emporia.ts. [lon, lat] */
 const TOWNS: Record<string, [number, number]> = {
   Bibracte: [4.04, 46.92], Agedincum: [3.28, 48.2], Cabalaca: [47.85, 40.98], Phasis: [41.67, 42.15], Pessinus: [31.58, 39.33],
   Massilia: [5.37, 43.3], Rhodes: [28.22, 36.44], Smyrna: [27.14, 38.42], Athens: [23.73, 37.98], Mytilene: [26.55, 39.1],
@@ -60,13 +62,26 @@ const TOWNS: Record<string, [number, number]> = {
   Pandateria: [13.43, 40.79], Pontia: [12.96, 40.89], Planasia: [10.1, 42.59],
   // the places of a season abroad (engine/abroad.ts PLACES)
   Alexandria: [29.92, 31.2], Delphi: [22.5, 38.48], Ilium: [26.24, 39.96],
+  // royal weddings held away from the king's seat (engine/nuptiaeRegum.ts): Raphia (Livy 35.13.4), Ptolemais (1 Maccabees 10.57)
+  Raphia: [34.25, 31.29], Ptolemais: [35.08, 32.92],
+  // Hannibal's camp in Apulia, where the men taken at Cannae were held (Livy 22.58), and Aegium, the Achaean League's
+  // meeting place, for the Roman captives sold into Achaea (Livy 34.50.3–7) (engine/captivitas.ts, R480)
+  Cannae: [16.13, 41.3], Aegium: [22.08, 38.25],
+  // where pirates and raiders held the men they took at sea (engine/praedones.ts, R488): Caesar's Pharmacussa off
+  // Miletus, the Cilicians' Coracesium, Cydonia on Crete, and Chalcedon on the straits, taken by the Goths in AD 258
+  Pharmacussa: [27.09, 37.28], Coracesium: [31.99, 36.54], Cydonia: [24.02, 35.51], Chalcedon: [29.03, 40.99],
 };
-export const townAt = (name: string): [number, number] | undefined => TOWNS[name];
+/** A trading city where a house keeps a freedman as its man (data/emporia.ts, R477): an exile can go to him there. */
+const emporium = (name: string): [number, number] | undefined => {
+  const e = EMPORIA.find((x) => x.name === name);
+  return e ? [e.lon, e.lat] : undefined;
+};
+export const townAt = (name: string): [number, number] | undefined => TOWNS[name] ?? emporium(name);
 
 /** A place as the map marks it in a year: a province at its seat, a court at its seat, or a named town. */
 export interface PlaceAt { key: string; name: string; lon: number; lat: number; prov?: string; power?: string }
 /** Where a journey's place lies in a year: a province id (at its seat), a power id (at its seat that year), a town of
- *  TOWNS, or a court's seat by its name; undefined for a place the map cannot mark. */
+ *  TOWNS, a court's seat by its name, or a trading city of data/emporia.ts; undefined for a place the map cannot mark. */
 export function placeAt(place: string, year: number): PlaceAt | undefined {
   const p = PROVINCES[place];
   if (p) {
@@ -82,6 +97,9 @@ export function placeAt(place: string, year: number): PlaceAt | undefined {
     const hit = seats.find((x) => x.name === place);
     if (hit) return { key: `town:${hit.name}`, name: hit.name, lon: hit.lon, lat: hit.lat, power: def.id };
   }
+  // last, so that a city that is also a court's seat (Antioch, Petra, Cirta) keeps its court
+  const e = emporium(place);
+  if (e) return { key: `town:${place}`, name: place, lon: e[0], lat: e[1] };
   return undefined;
 }
 
@@ -186,7 +204,8 @@ export function lifeOf(s: GameState): Life {
       if (latest && s.sflags.capt && s.sflags.captId === s.playerId) { sp.now = true; sp.to = s.year; } else sp.to = backBy(j.y, (t) => t.includes(' captivity in '));
     } else if (j.what === 'study') {
       const c = Object.values(COURSES).find((x) => x.name === j.note);
-      if (c && s.player.schooling?.course === c.id) { sp.now = true; sp.to = s.year; } else if (c) sp.to = s.log.find((l) => l.year >= j.y && l.text === `You finish your studies: ${c.name} (${c.latin}).`)?.year;
+      // studying there now only while the course's city holds him (engine/place.ts, R483)
+      if (c && s.player.schooling?.course === c.id && studyingAt(s)) { sp.now = true; sp.to = s.year; } else if (c) sp.to = s.log.find((l) => l.year >= j.y && l.text === `You finish your studies: ${c.name} (${c.latin}).`)?.year;
     }
     if (sp.to !== undefined && sp.to < sp.from) delete sp.to;
     put(at, sp);
@@ -220,7 +239,7 @@ export function lifeOf(s: GameState): Life {
   const mission = s.sflags.abroadMission;
   if (mission && POWER_DEFS[mission] && !has(placeAt(mission, s.year)?.key, 'envoy')) put(placeAt(mission, s.year), { kind: 'envoy', from: s.year, now: true, to: s.year, text: `is on an embassy to ${POWER_DEFS[mission].people}` });
   const sch = s.player.schooling ? COURSES[s.player.schooling.course] : undefined;
-  if (sch?.abroad && !has(placeAt(sch.abroad, s.year)?.key, 'studied')) put(placeAt(sch.abroad, s.year), { kind: 'studied', from: s.year, now: true, to: s.year, text: `studies ${/^The Masters/.test(sch.name) ? 'with' : 'at'} ${lower1(sch.name)}` });
+  if (sch?.abroad && studyingAt(s) && !has(placeAt(sch.abroad, s.year)?.key, 'studied')) put(placeAt(sch.abroad, s.year), { kind: 'studied', from: s.year, now: true, to: s.year, text: `studies ${/^The Masters/.test(sch.name) ? 'with' : 'at'} ${lower1(sch.name)}` });
   // the courts that took him in exile (engine/abroadState.ts houseRefuges: the house's record, from his own years)
   for (const r of houseRefuges(s)) {
     const d = POWER_DEFS[r.id];

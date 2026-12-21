@@ -108,11 +108,13 @@ const EV: Record<string, EventDef> = {
       { label: 'Cut your way out with the young tribunes.', hint: (s) => `${pct(ESCAPE_DEATH)} you die${heirNote(s)}; otherwise health −15 and dignitas +6`, effect: (s) => {
         delete s.flags.cannaeArmy;
         if (rand(s) < ESCAPE_DEATH) { playerDies(s, 'killed at Cannae, in the ring of Hannibal\'s army'); return ''; }
+        s.flags.cannHome = 1; // the decree of 215 BC will find him at home (engine/cannenses.ts, R489)
         return fx.join('A few hundred of you break through and ride all night to Canusium. There, a young Scipio draws his sword on the nobles talking of fleeing Italy, and makes them swear to stay', fx.health(s, -15), fx.dignitas(s, 6), takeSide(s, ARC, 0, 'Cut his way out of the ring at Cannae'));
       } },
       { label: 'Stand with the consul.', hint: (s) => `${pct(STAND_DEATH)} you die beside him${heirNote(s)}; if you live, health −25 and a decoration`, effect: (s) => {
         delete s.flags.cannaeArmy;
         if (rand(s) < STAND_DEATH) { playerDies(s, 'killed at Cannae, beside the consul Paullus'); return ''; }
+        s.flags.cannHome = 1; // the decree of 215 BC will find him at home (engine/cannenses.ts, R489)
         return fx.join('Paullus will not take your horse. "Tell the Senate to fortify the city," he says, and turns back to the enemy. You are carried off the field among the dead and wake at Canusium', fx.health(s, -25), fx.decorate(s, 'phalerae', 'at Cannae'), takeSide(s, ARC, 0, 'Stood beside the consul Paullus at Cannae'));
       } },
       { label: 'Throw down your arms.', hint: () => 'You live, as Hannibal\'s prisoner; dignitas −10', effect: (s) => {
@@ -168,9 +170,9 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Buy your own freedom.', hint: () => `−${OWN_RANSOM.toLocaleString()} denarii; home now, dignitas −6`,
         blocked: (s) => (s.player.money < OWN_RANSOM ? `You need ${OWN_RANSOM.toLocaleString()} denarii.` : null),
-        effect: (s) => { comeHome(s); return fx.join('Your steward\'s silver reaches the camp. You are home by winter, and no one at dinner asks how', fx.money(s, -OWN_RANSOM), fx.dignitas(s, -6)); } },
+        effect: (s) => { comeHome(s); s.flags.cannHome = 2; return fx.join('Your steward\'s silver reaches the camp. You are home by winter, and no one at dinner asks how', fx.money(s, -OWN_RANSOM), fx.dignitas(s, -6)); } },
       { label: 'Try to escape.', hint: (s) => `Martial check, ${pct(fx.checkChance(s, 'martial', BREAKOUT_DIFF))}: home and dignitas +5, or health −15`, effect: (s) => {
-        if (fx.roll(s, fx.checkChance(s, 'martial', BREAKOUT_DIFF))) { comeHome(s); return fx.join('You go over the stockade on a moonless night and walk to Rome on goat paths', fx.dignitas(s, 5)); }
+        if (fx.roll(s, fx.checkChance(s, 'martial', BREAKOUT_DIFF))) { comeHome(s); s.flags.cannHome = 2; return fx.join('You go over the stockade on a moonless night and walk to Rome on goat paths', fx.dignitas(s, 5)); }
         delete s.flags.cannaeCaptive;
         return fx.join('The Numidians ride you down before dawn', fx.health(s, -15));
       } },

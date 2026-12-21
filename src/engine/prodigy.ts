@@ -19,6 +19,9 @@ const isPrincepsNow = (s: GameState) => s.era === 'principate' && s.princepsId =
 export const atLiberty = (s: GameState) => s.player.inRome && !s.player.command && !s.player.soldier && !player(s).exiled && !s.player.staffPost;
 const free = (s: GameState) => atLiberty(s) && !s.pending.some((e) => PRODIGY_EVENTS.includes(e.eventId));
 const PRODIGY_EVENTS = ['prodigy_noticed', 'young_crown', 'private_legion', 'young_imperium', 'agnomen', 'dispensation'];
+/** The nobilitas (ancestor masks: data in Family.prestige) of a house that raises legions or wins a command before its
+ *  year: a plebeian noble house starts at 40, an old patrician house at 55. */
+export const NOBLE_HOUSE = 40;
 
 /** The greatest man of the day who is not of your house: a living consular, the most honoured. */
 export function greatMan(s: GameState): Person | undefined {
@@ -67,8 +70,13 @@ export function prodigyMonthly(s: GameState): void {
   if (s.era === 'principate') return; // under the emperors there are no private armies and no laws for one man
   const war = failingWar(s);
   const neverPraetor = !hasHeld(pc, 'praetor') && !hasHeld(pc, 'consul');
-  if (war && a >= 21 && a <= 34 && neverPraetor && stat(pc, 'martial') >= 14 && (s.player.clients >= 60 || s.player.money >= 150_000) && once('private_legion') && chance(s, 0.08)) return push('private_legion', { war: war.id });
-  if (war && a >= 24 && a <= 37 && neverPraetor && stat(pc, 'martial') >= 15 && pc.dignitas >= 50 && once('young_imperium') && chance(s, 0.06)) return push('young_imperium', { war: war.id });
+  // Only a great house raises legions or is handed a command before its year. Pompey had his father's veterans in
+  // Picenum (Plutarch, Pompey 6), Crassus his own fortune and name (Plutarch, Crassus 6), and Scipio in 210 BC had
+  // already been curule aedile (Livy 25.2, 26.18). A ranker who has just left the legion as first spear, or a new man
+  // with money and nothing else, is not offered either. A senator of any house may be offered the people's command.
+  const noble = (s.families[s.playerFamilyId]?.prestige ?? 0) >= NOBLE_HOUSE;
+  if (war && noble && a >= 21 && a <= 34 && neverPraetor && stat(pc, 'martial') >= 14 && (s.player.clients >= 60 || s.player.money >= 150_000) && once('private_legion') && chance(s, 0.08)) return push('private_legion', { war: war.id });
+  if (war && (noble || hasHeld(pc, 'quaestor')) && a >= 24 && a <= 37 && neverPraetor && stat(pc, 'martial') >= 15 && pc.dignitas >= 50 && once('young_imperium') && chance(s, 0.06)) return push('young_imperium', { war: war.id });
   if (a >= 30 && a < 41 && ownTriumphs(s) > 0 && s.player.popularity >= 45 && !hasHeld(pc, 'consul') && once('dispensation') && chance(s, 0.1)) return push('dispensation');
 }
 

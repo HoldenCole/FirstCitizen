@@ -29,6 +29,7 @@ import { exterKey, exteriOf, isHouseFriend, isWoman, moveRegard, noteExterus, pl
 import { hostTown } from './hospites';
 import { refugeCourt } from './abroadState';
 import { failingHeir } from './regisMors';
+import { tongueLevel, tongueName, tongueOf } from './linguae';
 
 type Ctx = Record<string, string | number>;
 
@@ -167,15 +168,21 @@ export const courtShare = (d: number): number => Math.trunc(d / 4);
 export const ageOf = (s: GameState, x: Exterus): number => yearsBetween(x.born ?? x.since - (['guest', 'boy', 'hostage', 'prince'].includes(x.role) ? 16 : 30), s.year);
 /** His reign is over: a king the dated list names, who no longer reigns. */
 const reignOver = (s: GameState, x: Exterus): boolean => wasKing(x) && listed(s, x) && !reignsNow(s, x);
-/** Why no letter of your house can reach him now, or undefined: dead or gone, under your roof, his people no longer a
- *  people of their own, his reign over, or past the age a man is still written to. Pure. */
+/** "The Persians are not yet a people of their own" while the people's years have not begun (data/powers.ts `from`),
+ *  "... no longer ..." once they have fallen, or in a gap in their years (R479). */
+const notOwn = (s: GameState, power: string, people: string): string => {
+  const d = POWER_DEFS[power];
+  return `${people} are ${d && s.year < d.from ? 'not yet' : 'no longer'} a people of their own`;
+};
+/** Why no letter of your house can reach him now, or undefined: dead or gone, under your roof, his people not yet or no
+ *  longer a people of their own, his reign over, or past the age a man is still written to. Pure. */
 export function beyondReach(s: GameState, x: Exterus): string | undefined {
   const p = pro(x);
   if (x.at === 'dead') return `${p.He} is dead.`;
   if (x.at === 'gone') return `${p.He} is gone, and no letter can find ${p.him}.`;
   if (x.at === 'house') return `${p.He} is under your roof: you need no letter to speak to ${p.him}.`;
   const d = POWER_DEFS[x.power];
-  if (!d || !stands(s, x.power)) return `${cap(d?.people ?? `${p.his} people`)} are no longer a people of their own, and no letter can find ${p.him}.`;
+  if (!d || !stands(s, x.power)) return `${cap(notOwn(s, x.power, d?.people ?? `${p.his} people`))}, and no letter can find ${p.him}.`;
   if (reignOver(s, x)) { const r = rulerNow(s, x.power); return `${p.His} reign is over${r ? ` (${r} rules ${atPlace(seatIn(d, s.year).name)} now)` : ''}, and no letter of yours can find ${p.him}.`; }
   if (ageOf(s, x) > OLD_AGE) return `${p.He} would be past ${OLD_AGE} if ${p.he} lived, and no word of ${p.him} has come in years.`;
   return undefined;
@@ -524,7 +531,7 @@ export function amiciExteriMonthly(s: GameState): void {
     if (x.at === 'dead' || x.at === 'gone' || !stands(s, x.power)) {
       delete x.wait;
       const p = pro(x);
-      const fell = `${peopleOf(x)} are no longer a people of their own`;
+      const fell = notOwn(s, x.power, peopleOf(x));
       if (w.k !== 'commend') say(s, `No answer will come from ${x.name} of ${townOf(s, x)}: ${x.at === 'dead' ? `${p.he} died before ${letterOf(s, w)} reached ${p.him}` : x.at === 'gone' ? `${p.he} is gone, and no one knows where` : fell}`, 'info');
       else if (!w.son || s.people[w.son]?.alive) say(s, `${whoComes(s, w)} home from ${townOf(s, x)} with nothing to show for the journey: ${x.at === 'dead' ? `${x.name} died before he came` : x.at === 'gone' ? `${x.name} is gone, and no one knows where` : fell}`, 'info');
       continue;
@@ -603,7 +610,7 @@ function answerLine(s: GameState, x: Exterus, w: ExterusLetter): void {
     }
   } else if (w.k === 'news') {
     const news = newsOf(s, x);
-    say(s, fx.join(w.pr ? `${N} answers your questions from ${T} as briefly as ${p.he} can: ${news}.` : `${N} answers your questions from ${T} carefully, as one writes who knows the letter may be read: ${news}.`, moveBoth(s, x, w.pr ? AMICUS.newsCold : AMICUS.newsGuarded)), 'info');
+    say(s, fx.join(w.pr ? `${N} answers your questions from ${T} as briefly as ${p.he} can: ${news}.` : `${N} answers your questions from ${T} carefully, as one writes who knows the letter may be read: ${news}.${ownTongue(s, x)}`, moveBoth(s, x, w.pr ? AMICUS.newsCold : AMICUS.newsGuarded)), 'info');
     answered(s, x, 'guardedly');
   } else if (w.k === 'commend') {
     const son = w.son ? s.people[w.son] : undefined;
@@ -722,6 +729,16 @@ export function newsOf(s: GameState, x: Exterus): string {
   const mood = /Rom/.test(w) ? `${d.people} count themselves ${w} (attitude ${num(a)})` : `${d.kind === 'tribes' ? 'the chiefs are' : 'the court is'} ${w} towards Rome (attitude ${num(a)})`;
   return `${rulerLine(s, x)}; ${mood}, and ${mightLine(d, f.might)}${warLine(s, x)}`;
 }
+/** He writes in his own tongue, which you read (engine/linguae.ts, R472): one more true line, past any secretary and any
+ *  reader on the road, with the numbers his court keeps to itself. '' when you do not read it. Pure. */
+export function ownTongue(s: GameState, x: Exterus): string {
+  const t = tongueOf(x.power);
+  const f = foreignView(s, x.power);
+  if (!t || !f || tongueLevel(s, t) < 1) return '';
+  const p = pro(x);
+  const who = POWER_DEFS[x.power]?.kind === 'tribes' ? 'the chiefs\' regard' : 'the court\'s regard';
+  return ` ${p.He} writes it in ${tongueName(t, s.year)}, which you read, and so adds what ${p.he} would trust to no secretary: ${who} for you stands at ${num(Math.round(f.you ?? 0))}, and their strength at ${Math.round(f.might)} in a hundred.`;
+}
 /** What one among Rome's enemies writes of the war, read from the world: who leads them, their strength, and whether
  *  they would take terms. Pure. */
 export function warNewsOf(s: GameState, x: Exterus): string {
@@ -791,7 +808,7 @@ const EV: Record<string, EventDef> = {
   ext_news_answer: {
     id: 'ext_news_answer', image: '📜', title: (s, c) => `News from ${nameOf(s, c)}`,
     valid: (s, c) => live(s, c),
-    text: (s, c) => { const x = recOf(s, c.key); return `${openingText(NEWS_OPEN, s, c)} ${x ? `${cap(newsOf(s, x))}.` : ''} ${regardLine(s, c)}`; },
+    text: (s, c) => { const x = recOf(s, c.key); return `${openingText(NEWS_OPEN, s, c)} ${x ? `${cap(newsOf(s, x))}.${ownTongue(s, x)}` : ''} ${regardLine(s, c)}`; },
     options: [
       { label: 'Carry the news to the men who decide such things.',
         hint: (s, c) => `Dignitas ${sgn(AMICUS.newsCarryDig)}, Influence ${sgn(AMICUS.newsCarryInf)}: you are known to have word from beyond the frontier. ${cap(regHint(s, c, AMICUS.newsCarry))}${courtHint(s, c, AMICUS.newsCarry)}, when word gets back that the letters are read aloud`,

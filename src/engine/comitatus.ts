@@ -19,6 +19,10 @@
 // - AD 66–67: no one leaves Nero's theatre, and Vespasian dozes (Suetonius, Nero 23.2, Vespasian 4.4, 14); Corbulo at
 //   Cenchreae (Dio 63.17.5–6); the freedom of Greece and the canal (Suetonius, Nero 19.2, 24.1–2; Josephus, Jewish War
 //   3.540; Pausanias 7.17.3).
+// - AD 102: Fuscus' standard found in the mountain forts, and the king's sister taken (Dio 68.9.3–4); Decebalus on his
+//   knees before the tribunal (Dio 68.9.4–7).
+// - AD 105: the deserters sent to kill Trajan in Moesia (Dio 68.11.3; Eutropius 8.5 for his open door); the price of
+//   Longinus (Dio 68.12).
 // - AD 113–116: Osroes' envoys at Athens (Dio 68.17.2–3); the kings at Satala (Dio 68.18–19; Eutropius 8.3); Abgar and
 //   Arbandes at Edessa (Dio 68.21); the earthquake at Antioch (Dio 68.24–25); Alexander's room at Babylon and the
 //   revolt (Dio 68.30).
@@ -85,6 +89,18 @@ export const COMES = {
   // the Isthmus, AD 67
   isBasketCaesar: 5, isBasketHealth: -2, isStatueCost: 1500, isStatueDig: 4, isStatueOdds: 0.2, isStatueCaesar: -5,
   isTributeDc: 14, isTributeCaesar: 2, isTributeDig: 3, isTributeFailCaesar: -6,
+  // Fuscus' standard, AD 102
+  fsParadeCaesar: 4, fsParadeDig: 2, fsAskDc: 13, fsAskCaesar: 5, fsAskDig: 2, fsAskFailStress: 3,
+  fsSisterRegard: 6, fsSisterCaesar: -2,
+  // the king on his knees, AD 102
+  knHardCaesar: -3, knHardDig: 2, knTermsCaesar: 4, knTermsRegard: 4,
+  knWatchDc: 13, knWatchCaesar: 3, knWatchDig: 3, knWatchFailStress: 2,
+  // the deserters, AD 105
+  dsHuntDc: 13, dsHuntCaesar: 6, dsHuntDig: 3, dsHuntFailStress: 4, dsDoorCaesar: -3, dsDoorDig: 2,
+  dsWatchOdds: 0.2, dsWatchHealth: -12, dsWatchCaesar: 5,
+  // the price of Longinus, AD 105
+  lgAnswerCaesar: 4, lgAnswerDig: 2, lgPayCaesar: -5, lgPayRegard: 6,
+  lgWordDc: 14, lgWordCaesar: 3, lgWordDig: 3, lgWordFailStress: 4,
   // Osroes' envoys at Athens, AD 113
   atDineRegard: 8, atDineOdds: 0.3, atDineCaesar: -6, atGiftsCaesar: -4, atGiftsRegard: 6,
   atDeedsCaesar: 5, atDeedsRegard: -5, atDeedsDig: 2,
@@ -196,7 +212,7 @@ const caesarHint = (s: GameState, d: number): string => `${poss(cname(s))} opini
 const COURT: Record<string, string> = {
   parthia: 'the Parthian court', judaea: 'Herod\'s court', india: 'the Indian court', caucasus: 'the kings of the Caucasus',
   armenia: 'the Armenian court', germans: 'the German chiefs', caledonians: 'the Caledonian chiefs', sarmatians: 'the Iazyges',
-  palmyra: 'the Palmyrene court',
+  palmyra: 'the Palmyrene court', dacians: 'the Dacian court',
 };
 const stands = (s: GameState, id: string): boolean => { const d = POWER_DEFS[id]; return !!d && powerExists(d, s.year) && !s.foreign?.[id]?.gone; };
 /** The court's regard for you moves, while its people stand: the words, with the value before and after. */
@@ -305,6 +321,8 @@ function perilHint(it: Iter, who: 'you' | 'son'): string {
 const CALL: Record<string, (s: GameState) => string> = {
   it_augustus: (s) => { const k = rulerNow(s, 'parthia'); return `${cname(s)} left Rome last year for Sicily and has spent the summer in Greece, where he gave Cythera to the Spartans and took Aegina and Eretria from the Athenians, who had courted Antony. He means to winter on Samos and go on through Asia to Syria in the spring, and it is said in Rome that ${k ? `King ${k}` : 'the Parthian king'}, who has kept Crassus' eagles for thirty-two years, is afraid of his coming. A letter in his own hand asks you to join his companions.`; },
   it_nero: (s) => { const t = rulerNow(s, 'armenia'); return `${t ? `${t}, King of Armenia,` : 'The King of Armenia'} has gone home crowned, and Nero is leaving for Greece, the one country, he says, whose people know how to listen and are worthy of his art. The Greek cities have sent him the crowns of their contests for the lyre, and he means to win every one of them in person, in a single year; Helius the freedman will govern Rome while he is away. Half the court is going with him, and a letter asks you to be one of them.`; },
+  it_dacicus: (s) => { const k = rulerNow(s, 'dacians'); return `${cname(s)} is going to the Danube himself. Since the peace Domitian made with him, ${k ? `King ${k}` : 'the Dacian king'} has been paid a sum every year out of Rome's treasury and has kept the engineers Domitian lent him, and his pride grows with every payment; ${cname(s)} means to pay him no longer. On the Capitol the Arval Brothers have made their vows for Caesar's safe return. He wants friends about him who can sit a horse in the mountains.`; },
+  it_dacicus2: (s) => { const k = rulerNow(s, 'dacians'); return `The Senate has declared ${k ? `King ${k}` : 'the Dacian king'} an enemy of the Roman people again, and ${cname(s)} is leaving for the Danube a second time.${atWar(s, 'dacians') ? ' The war has begun without him, and the garrisons left in Dacia after the last peace are holding out in their forts.' : ''} At Drobeta the stone bridge his architect Apollodorus is throwing across the river is nearly done. ${cname(s)} asks for friends to sit in his council in the camps.`; },
   it_traianus: (s) => { const k = rulerNow(s, 'parthia'), a = rulerNow(s, 'armenia'); return `${cname(s)} is leaving Rome for the East. ${k ? `${k}, King of Kings,` : 'The Parthian king'} has put ${a ? `his nephew ${a}` : 'a prince of his own house'} on the throne of Armenia without Rome's leave, and ${cname(s)}, who is sixty and has been a soldier all his life, means to settle it himself.${atWarWithRome(s, 'parthia') ? ' The war has already begun on the frontier.' : ''} He goes by sea to Athens and on to Syria, and he has asked for companions who can ride.`; },
   it_traianus2: (s) => `${cname(s)} has come back to Antioch for the winter. ${s.sflags.hwc_parthia2_armenia === 'won' ? 'Armenia is a province now, and northern Mesopotamia is his. ' : atWarWithRome(s, 'parthia') ? 'The war with Parthia goes on. ' : ''}In the spring he means to go down the Tigris to Ctesiphon, the Parthian capital, where no Roman army has ever stood, and he has written to Rome for friends to fill the places of those the road and the fevers have taken.`,
   it_hadrianus: (s) => `${cname(s)} laid the first stone of the Temple of Venus and Rome on the city's birthday, and now he is leaving for the frontiers. He means to see every army of the empire with his own eyes, beginning with Gaul and the Rhine, and he travels light: he walks with the soldiers, eats what they eat and goes bareheaded in the rain. ${atWar(s, 'germans') ? 'The Germans beyond the Rhine are at war with Rome.' : 'The Germans beyond the Rhine are quiet.'} He asks for companions who can keep up.`,
@@ -317,7 +335,8 @@ const CALL: Record<string, (s: GameState) => string> = {
 };
 /** The line everyone hears in the month Caesar leaves Rome (a leg that begins abroad has none). */
 const OUT: Record<string, string> = {
-  it_augustus: 'for Sicily, and the East after it', it_nero: 'for Greece', it_traianus: 'for the East', it_hadrianus: 'for Gaul and the frontiers',
+  it_augustus: 'for Sicily, and the East after it', it_nero: 'for Greece', it_dacicus: 'for the Danube, against King Decebalus',
+  it_dacicus2: 'for the Danube again, against King Decebalus', it_traianus: 'for the East', it_hadrianus: 'for Gaul and the frontiers',
   it_hadrianus2: 'for Athens and the East', it_marcus: 'for the Danube', it_marcus2: 'for the Danube again, with Commodus',
   it_severus: 'for the East', it_severus2: 'for Britain, with both his sons', it_aurelianus: 'for the East, against the queen of Palmyra',
 };
@@ -385,6 +404,11 @@ const HOLDS: Record<string, (s: GameState) => boolean> = {
   comes_theatrum: () => true,
   comes_corbulo: () => true,
   comes_isthmus: () => true,
+  // the first war is still being fought (or its peace made this month); the king kneels once the winter raid is fought
+  comes_signum: (s) => stands(s, 'dacians') && beatDue(s, { war: 'dacia', chapter: 'winter_raid' }) !== 'never',
+  comes_supplex: (s) => stands(s, 'dacians') && beatDue(s, { war: 'dacia', chapter: 'winter_raid' }) === 'due',
+  comes_insidiae: (s) => stands(s, 'dacians') && atWar(s, 'dacians'),
+  comes_longinus: (s) => stands(s, 'dacians') && atWar(s, 'dacians'),
   comes_athenae: (s) => stands(s, 'parthia') && !!rulerNow(s, 'parthia'),
   comes_satala: () => true,
   comes_edessa: (s) => stands(s, 'parthia') && beatDue(s, { war: 'parthia2', chapter: 'armenia' }) !== 'never',
@@ -424,6 +448,9 @@ function heard(s: GameState, newsId: string): void {
   const f = foreignOf(s, n.power);
   if (n.attitude) f.attitude = clamp(Math.round(f.attitude + n.attitude), -100, 100);
 }
+
+/** How Longinus' captivity ended, whatever the companion did (Dio 68.12.4–5). */
+const longinusEnd = (s: GameState): string => `Some weeks later his freedman walks into the Roman camp with a letter from him, full of entreaties to Caesar. Longinus had got poison through the man, sent him away with the letter so that he at least would be safe, and drunk it in the night. The king offers the body and ten Roman captives for the freedman, and ${cname(s)} keeps him: the man's safety, he says, matters more to Rome's honour than a burial`;
 
 // ————— the scenes —————
 
@@ -610,6 +637,100 @@ const EV: Record<string, EventDef> = {
         effect: (s) => {
           if (fx.roll(s, fx.checkChance(s, 'oratory', N.isTributeDc))) return fx.join(`You choose your moment after dinner and put it as a joke: the Greeks' gratitude is the only tax they pay now. ${cname(s)} laughs and says the Greeks have earned it by having ears. But he looks at you afterwards as a man who dares, and so do his friends`, caesarOp(s, N.isTributeCaesar), fx.dignitas(s, N.isTributeDig));
           return fx.join(`You choose your moment badly. ${poss(cname(s))} face goes red, and he asks whether you are counting coins while he gives a nation its freedom. The friends around him look away from you`, caesarOp(s, N.isTributeFailCaesar));
+        } },
+    ],
+  },
+
+  // AD 102. Dio 68.9.3–4 (Trajan took walled forts on the mountains and found in them the arms, the engines, the captives
+  // and the standard lost under Fuscus; Maximus took the king's sister and a strong place); Dio 67.6.5 (Fuscus killed with
+  // his army), 67.7.4 (Domitian gave Decebalus craftsmen of every art of peace and war)
+  comes_signum: {
+    id: 'comes_signum', image: '🦅', title: () => 'Fuscus\' Standard', valid: still('comes_signum'),
+    text: (s) => { const k = rulerNow(s, 'dacians') ?? 'the king'; return `${cname(s)} is taking the strongholds of ${k} one by one: walled forts on the mountain tops, reached by tracks a mule can hardly climb. In one of them the soldiers have found the arms and the siege engines the Dacians took from Roman armies, Roman prisoners in chains, and a standard that was lost when Cornelius Fuscus, prefect of Domitian's guard, was cut down with his army beyond the Danube. Among the prisoners are some of the engineers Domitian sent the king under his peace, who built those engines for him. And a rider has come from Laberius Maximus, governor of Lower Moesia: he has stormed a strong place in the hills and taken the king's own sister in it.`; },
+    options: [
+      { label: 'Ask to carry the standard down to the camp.', hint: (s) => joinHint(caesarHint(s, N.fsParadeCaesar), `Dignitas ${sg(N.fsParadeDig)}`),
+        effect: (s) => fx.join(`You carry it down the mountain at the head of the column, its cloth black with old smoke, and the legions cheer it into the camp. ${cname(s)} has it set up before his tent and makes the sacrifice himself`, caesarOp(s, N.fsParadeCaesar), fx.dignitas(s, N.fsParadeDig)) },
+      { label: 'Talk engines with the engineers, and learn what they built for the king.', hint: (s) => joinHint(`${check(s, 'learning', N.fsAskDc)}: ${caesarHint(s, N.fsAskCaesar)} and Dignitas ${sg(N.fsAskDig)}, or Stress ${sg(N.fsAskFailStress)}`),
+        effect: (s) => {
+          if (fx.roll(s, fx.checkChance(s, 'learning', N.fsAskDc))) return fx.join(`You sit with them in the prisoners' pen and talk of torsion springs and counterweights until they forget to be afraid of you. They tell you which forts have springs of their own, which walls they built and where they skimped, and you carry it all to ${cname(s)}`, caesarOp(s, N.fsAskCaesar), fx.dignitas(s, N.fsAskDig));
+          return fx.join('They are frightened men who built engines for a barbarian king, and they know what Rome does to deserters. They tell you nothing you can use', fx.stress(s, N.fsAskFailStress));
+        } },
+      { label: 'See that the king\'s sister is treated with honour.', hint: (s) => joinHint(regardHint(s, 'dacians', N.fsSisterRegard), caesarHint(s, N.fsSisterCaesar)),
+        effect: (s) => {
+          meetRuler(s, 'dacians', 'king of the Dacians; his sister was taken by Laberius Maximus in AD 102, and you saw that she was treated with honour');
+          return fx.join(`You ride to Maximus' camp and see her lodged in a tent of her own, with her women about her and a guard to keep the soldiers away. ${cname(s)} thinks you soft and says so; her brother hears of it`, regard(s, 'dacians', N.fsSisterRegard), caesarOp(s, N.fsSisterCaesar));
+        } },
+    ],
+  },
+
+  // AD 102. Dio 68.9.4–7 (Decebalus' envoys, the capped nobles, agreed to all; he came before Trajan, threw away his arms
+  // and fell on the ground in obeisance; envoys were sent to the Senate to have the peace ratified; a garrison was left at
+  // Sarmizegetusa and in the rest of the country), 68.10.3 (he broke the terms soon after)
+  comes_supplex: {
+    id: 'comes_supplex', image: '👑', title: () => 'The King on His Knees', valid: still('comes_supplex'),
+    text: (s) => { const k = rulerNow(s, 'dacians') ?? 'the king'; return `${cap(k)} has come in person. Before the army drawn up in its ranks he walks to the tribunal where ${cname(s)} sits, flings away his sword and his spear and goes down on his face in the dust. His envoys, the nobles who wear the felt cap, have already sworn to everything Caesar asked; now they will be sent to Rome, so that the Senate may make the peace. Roman soldiers are to stay at Sarmizegetusa, the king's own capital, and in forts across his country. In the council tent afterwards the officers are divided: some say that a king who kneels so easily will get up as easily.`; },
+    options: [
+      { label: 'Say in council that the war should go on to Sarmizegetusa.', hint: (s) => joinHint(caesarHint(s, N.knHardCaesar), `Dignitas ${sg(N.knHardDig)}`),
+        effect: (s) => {
+          meetRuler(s, 'dacians', 'knelt before Trajan in AD 102; you said in council that the war should go on');
+          return fx.join(`You say it plainly: a king who kneels with his capital still standing behind him is resting, not beaten. ${cname(s)} has made up his mind for peace and does not thank you for it, but the old officers remember who said it`, caesarOp(s, N.knHardCaesar), fx.dignitas(s, N.knHardDig));
+        } },
+      { label: 'Speak for the peace: the legions have earned their winter.', hint: (s) => joinHint(caesarHint(s, N.knTermsCaesar), regardHint(s, 'dacians', N.knTermsRegard)),
+        effect: (s) => {
+          meetRuler(s, 'dacians', 'knelt before Trajan in AD 102; you spoke for his peace in council');
+          return fx.join(`You say that the king has given up everything Rome went to war for, and that the men have earned their winter quarters. ${cname(s)} nods, since it is what he means to do. The king's envoys learn who spoke for them`, caesarOp(s, N.knTermsCaesar), regard(s, 'dacians', N.knTermsRegard));
+        } },
+      { label: 'Watch the king\'s face while he kneels.', hint: (s) => joinHint(`${check(s, 'intrigue', N.knWatchDc)}: ${caesarHint(s, N.knWatchCaesar)} and Dignitas ${sg(N.knWatchDig)}, or Stress ${sg(N.knWatchFailStress)}`),
+        effect: (s) => {
+          meetRuler(s, 'dacians', 'knelt before Trajan in AD 102; you watched his face');
+          if (fx.roll(s, fx.checkChance(s, 'intrigue', N.knWatchDc))) return fx.join(`He keeps his eyes down, but you see where they go when he gets up: to the Roman engines, to the bridges of boats, to the forts on the ridges. That evening you tell ${cname(s)} that the man was counting, not grieving. He says he thought so too, and that the garrisons will stay`, caesarOp(s, N.knWatchCaesar), fx.dignitas(s, N.knWatchDig));
+          return fx.join('You watch him the whole morning and see only a tired man in the dust. You cannot tell what he is thinking, and it troubles your sleep', fx.stress(s, N.knWatchFailStress));
+        } },
+    ],
+  },
+
+  // AD 105. Dio 68.11.3 (Decebalus sent deserters into Moesia to kill Trajan, who was easy to approach and saw anyone who
+  // asked; one was arrested on suspicion and under torture told the plot); Eutropius 8.5 (Trajan answered friends who
+  // blamed his openness that he would be the emperor to private men that he had wished for when he was one)
+  comes_insidiae: {
+    id: 'comes_insidiae', image: '🗡', title: () => 'The Deserters', valid: still('comes_insidiae'),
+    text: (s) => `${cname(s)} lives in his camp on the Danube as he lived in Rome, with his door open: soldiers, traders and men with petitions come and go all day. One of the Dacian deserters who came over this summer has been taken by the guards on suspicion, and under torture he has told them everything. The king sent him and others into Moesia to kill Caesar, and the others are still somewhere in the camp.`,
+    options: [
+      { label: 'Help the guards find the others.', hint: (s) => joinHint(`${check(s, 'intrigue', N.dsHuntDc)}: ${caesarHint(s, N.dsHuntCaesar)} and Dignitas ${sg(N.dsHuntDig)}, or Stress ${sg(N.dsHuntFailStress)}`),
+        effect: (s) => {
+          if (fx.roll(s, fx.checkChance(s, 'intrigue', N.dsHuntDc))) return fx.join(`You go through the camp with the guards and the prisoner's own words: who came over with him, where they ate, who asked about Caesar's hours. By the third night two more are in chains, and one of them has a knife sewn into the lining of his cloak. ${cname(s)} hears whose questions found them`, caesarOp(s, N.dsHuntCaesar), fx.dignitas(s, N.dsHuntDig));
+          return fx.join('You question cooks, grooms and traders for a week and catch nobody. The others, if there were others, have slipped back over the river, and you sleep badly the whole time', fx.stress(s, N.dsHuntFailStress));
+        } },
+      { label: 'Beg Caesar to shut his door until the war is over.', hint: (s) => joinHint(caesarHint(s, N.dsDoorCaesar), `Dignitas ${sg(N.dsDoorDig)}`),
+        effect: (s) => fx.join(`You say it in front of his friends: Rome cannot afford a Caesar who lets any Dacian with a petition into his tent. ${cname(s)} answers that he means to be the Caesar to private men that he wished for when he was one of them, and keeps his door open. The others saw you dare to say it`, caesarOp(s, N.dsDoorCaesar), fx.dignitas(s, N.dsDoorDig)) },
+      { label: 'Sleep across the door of his tent.', hint: (s) => joinHint(caesarHint(s, N.dsWatchCaesar), `a ${pct(N.dsWatchOdds)} chance a knife finds you in the dark (Health ${sg(N.dsWatchHealth)})`),
+        effect: (s) => {
+          const hit = fx.roll(s, N.dsWatchOdds);
+          return fx.join(`You lay your blankets across the entrance of his tent for a month, with a sword by your hand. ${cname(s)} steps over you every morning and pretends not to be touched`, hit ? 'On the ninth night a man steps over you in the dark. You catch his ankle, and his knife catches your arm before the guards drag him off' : '', hit ? fx.health(s, N.dsWatchHealth) : '', caesarOp(s, N.dsWatchCaesar));
+        } },
+    ],
+  },
+
+  // AD 105. Dio 68.12.1–5 (Decebalus lured Longinus, commander of the troops in Dacia, to a parley, seized him and questioned
+  // him publicly; asked for his country to the Danube and his war costs back as the price; Trajan answered ambiguously;
+  // Longinus got poison through his freedman, sent him to Trajan with a letter of entreaty, and drank it at night;
+  // Decebalus offered the body and ten captives for the freedman; Trajan kept him, his safety weighing more with the
+  // empire's dignity than Longinus' burial)
+  comes_longinus: {
+    id: 'comes_longinus', image: '✉', title: () => 'The Price of Longinus', valid: still('comes_longinus'),
+    text: (s) => { const k = rulerNow(s, 'dacians') ?? 'the king'; return `${cap(k)} has played an old trick. He asked Pompeius Longinus, who commands the troops in Dacia and has given the king more trouble than any other Roman, to come and talk terms, and when Longinus came he had him seized and questioned before his nobles about Caesar's plans. Longinus told him nothing. Now the king's envoy is in the camp with his price for Longinus' life: all the country back to the Danube, and every denarius the king has spent on the war paid back to him. ${cname(s)} turns it over in council and asks his friends what he should answer.`; },
+    options: [
+      { label: 'Help Caesar word an answer that promises nothing.', hint: (s) => joinHint(caesarHint(s, N.lgAnswerCaesar), `Dignitas ${sg(N.lgAnswerDig)}`),
+        effect: (s) => fx.join(`You and ${cname(s)} write it together, word by word: an answer from which the king can learn neither that Rome prizes Longinus too highly to let him die, nor so little that he is worth keeping alive. The envoy reads it twice and rides away puzzled`, longinusEnd(s), caesarOp(s, N.lgAnswerCaesar), fx.dignitas(s, N.lgAnswerDig)) },
+      { label: 'Urge Caesar to pay: a consular is worth a strip of riverbank.', hint: (s) => joinHint(caesarHint(s, N.lgPayCaesar), regardHint(s, 'dacians', N.lgPayRegard)),
+        effect: (s) => {
+          meetRuler(s, 'dacians', 'seized Pompeius Longinus at a parley in AD 105; you urged Trajan to pay his price');
+          return fx.join(`You say it: Longinus has served Rome all his life, and Rome can buy him back. ${cname(s)} hears you out coldly. He will not buy his officers from a king who breaks his word, and the envoy hears who spoke for paying`, longinusEnd(s), caesarOp(s, N.lgPayCaesar), regard(s, 'dacians', N.lgPayRegard));
+        } },
+      { label: 'Get word to Longinus in the king\'s camp.', hint: (s) => joinHint(`${check(s, 'intrigue', N.lgWordDc)}: ${caesarHint(s, N.lgWordCaesar)} and Dignitas ${sg(N.lgWordDig)}, or Stress ${sg(N.lgWordFailStress)}`),
+        effect: (s) => {
+          if (fx.roll(s, fx.checkChance(s, 'intrigue', N.lgWordDc))) return fx.join('A Dacian trader who sells to both camps carries your few lines across in the sole of his boot: Caesar has not forgotten him. Longinus reads them, and burns them', longinusEnd(s), caesarOp(s, N.lgWordCaesar), fx.dignitas(s, N.lgWordDig));
+          return fx.join('Your messenger never comes back, and you never learn whether your letter reached him', longinusEnd(s), fx.stress(s, N.lgWordFailStress));
         } },
     ],
   },

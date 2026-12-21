@@ -1,7 +1,13 @@
 // The great wars of the age, in chapters (data/histwars.ts). They break out somewhere inside their
 // window of years and unfold chapter by chapter. A commander decides each chapter himself, with the
-// odds shown; otherwise Fortuna and the NPC general's talent decide. A soldier in the ranks lives
-// it from the line. The war cannot be won before its last chapter; it can be lost at any time.
+// odds shown. A soldier in the ranks lives it from the line. The war cannot be won before its last chapter.
+//
+// History holds unless he moves it (Round 481). A day the player has no hand in goes as history went (data/histwars.ts
+// `history`): Cannae is lost and Zama won. A day he has a hand in (his place in that army, a king's counsel he gave) is
+// rolled at odds anchored on history and moved by his part, told to him before it (handIn, npcChapterOdds). A war
+// history won is not lost in the field nor ended on terms (engine/paxSenatus.ts endCome): it ends at its last battle won
+// or by its date. A war the player does not command keeps each chapter's year (heldBy). What he changes the world keeps:
+// sflags hwc_<war>_<chapter> says how the day went, hwy_ that he fought it himself (data/histwars.ts asHistory).
 //
 // A war ends by its date (Round 437): one that runs late is ended in October of its last year (data/peaces.ts
 // WAR_ENDS) with its own last chapter, fought as history fought it, so that no life sees Spartacus in arms after the
@@ -13,13 +19,18 @@
 // fights each chapter still before it in time, one a month, so that nothing it waits on is skipped (Tigranes is in his
 // son-in-law's war after Cabira before Lucullus meets him at Tigranocerta). A war held back from its chapters (no
 // chapter at all in a month after the last) still waits, and ends by its date as above.
+//
+// A war that history broke off with a peace is fought in two (Round 479; data/histwars.ts `truce`): Trajan's first
+// Dacian war ends, won, at the peace of autumn 102 (truceMonthly), and the second breaks out in January 105 on the chapter
+// after it (resumeWars). Between the two the war is off the map, and a dated item that waits on one of the second war's
+// beats waits with it (beatDue).
 import type { GameState, War } from './types';
 import { EVENTS, type EventDef } from './events';
-import { HIST_BY_ID, HIST_GENERALS, HIST_WARS, type HistChapter, type HistWarDef, type WarBeat } from '../data/histwars';
+import { HIST_BY_ID, HIST_GENERALS, HIST_WARS, type HistChapter, type HistTruce, type HistWarDef, type WarBeat } from '../data/histwars';
 import { END_MONTH, WAR_ENDS, type WarEnd } from '../data/peaces';
 import { PROVINCES, isRomanIn, provinceNameIn } from '../data/world';
 import { chance, clamp } from './rng';
-import { addYears, applyWorldDeltas, log, newId, player, sgn, shortName, stat, STAT_NAMES, yearsBetween } from './util';
+import { addYears, applyWorldDeltas, log, newId, player, sgn, shortName, STAT_NAMES, yearsBetween } from './util';
 import { absMonth } from './courts';
 import { governorOf } from './provstate';
 import { endWar } from './military';
@@ -59,16 +70,24 @@ export function warOpen(s: GameState, powerId: string): boolean {
 }
 
 /** Where a dated item that tells a war's beat stands in this game: 'wait' while the war burns and the beat has not come
- *  (its chapter not yet fought; the last chapter not yet won, for a lost assault is fought again); 'never' once the war
- *  has ended without it (lost, or given up for terms), so the item's premise is gone; else 'due': the beat has come, or
- *  the war never broke out (it missed its window, or the game began after it) and the item keeps its own date. */
+ *  (its chapter not yet fought; the last chapter not yet won, for a lost assault is fought again), or while the war is
+ *  broken off by its peace and has yet to break out again (truceHolds); 'never' once the war has ended without it (lost,
+ *  or given up for terms), so the item's premise is gone; else 'due': the beat has come, or the war never broke out (it
+ *  missed its window, or the game began after it) and the item keeps its own date. */
 export function beatDue(s: GameState, beat: WarBeat | undefined): 'due' | 'wait' | 'never' {
   if (!beat) return 'due';
   const ch = HIST_BY_ID[beat.war]?.chapters.find((c) => c.id === beat.chapter);
   const began = s.sflags[`hw_${beat.war}`];
   if (!ch || began === undefined || began === 'missed') return 'due';
   if (ch.final ? s.sflags[`hwc_${beat.war}_${ch.id}`] === 'won' : chapterFought(s, beat.war, ch.id)) return 'due';
-  return s.world.wars.some((w) => w.hist === beat.war) ? 'wait' : 'never';
+  if (s.world.wars.some((w) => w.hist === beat.war)) return 'wait';
+  return truceHolds(s, beat.war) ? 'wait' : 'never';
+}
+
+/** The war has stopped for its peace (data/histwars.ts `truce`) and not yet broken out again: sflags hwt_<war> holds the
+ *  year of the peace, hwr_<war> the year the war broke out again ('missed' if its years ran out first). */
+export function truceHolds(s: GameState, warId: string): boolean {
+  return !!HIST_BY_ID[warId]?.truce && s.sflags[`hwt_${warId}`] !== undefined && s.sflags[`hwr_${warId}`] === undefined;
 }
 
 /** A historical war breaks out somewhere in its window; a generic war in the same province becomes it. */
@@ -102,14 +121,47 @@ function startHistWars(s: GameState): void {
   }
 }
 
+/** A great war broken off by its peace breaks out again in January of its year (data/histwars.ts `truce`), on the chapter
+ *  after the peace, its chapters still counted from the year the first war broke out (chapterDue). A generic war in the
+ *  same province becomes it, as in startHistWars, and a governor there with no war of his own is given it to fight. */
+function resumeWars(s: GameState): void {
+  if (s.era === 'civil_war') return;
+  for (const def of HIST_WARS) {
+    const t = def.truce;
+    if (!t || s.year < t.again || !truceHolds(s, def.id)) continue;
+    const lastYear = def.chapters[def.chapters.length - 1]?.year;
+    if (lastYear !== undefined && s.year > lastYear) { s.sflags[`hwr_${def.id}`] = 'missed'; continue; } // its years are gone
+    if ((PROVINCES[def.province] && !isRomanIn(PROVINCES[def.province], s.year)) || (def.when && !def.when(s))) continue;
+    let war = s.world.wars.find((w) => w.province === def.province);
+    if (war && war.hist) continue; // another great war burns there; try again next January
+    if (war) {
+      war.name = def.name;
+      war.enemyStrength = Math.max(war.enemyStrength, def.strength);
+      war.severity = Math.max(war.severity, def.severity);
+    } else {
+      war = { id: newId(s, 'w'), name: def.name, province: def.province, enemyStrength: def.strength, startedYear: s.year, progress: 0, severity: def.severity };
+      s.world.wars.push(war);
+    }
+    war.hist = def.id;
+    war.chapter = def.chapters.findIndex((c) => c.id === t.after) + 1;
+    war.startedYear = Number(s.sflags[`hw_${def.id}`]) || s.year;
+    s.sflags[`hwr_${def.id}`] = String(s.year);
+    const cmd = s.player.command;
+    if (cmd && cmd.province === def.province && !cmd.war) cmd.war = war.id;
+    log(s, `WAR: ${t.title} begins in ${provinceNameIn(def.province, s.year)}.`, 'war');
+    s.pending.push({ eventId: 'hw_begins', ctx: { hw: def.id, again: 1 } });
+  }
+}
+
 /** Where the player stands in the army of a war he does not command: its ranks, or its general's staff (a staff post,
- *  a post of Caesar's or a military tribune's year in its province). Read by the rout of a lost chapter
+ *  a military tribune's year among them, or a post of Caesar's in its province). Only the service he holds now: a
+ *  tribune's year long past puts no proconsul in a later rout (R480). Read by the rout of a lost chapter
  *  (engine/captivitas.ts). */
 export function routSeat(s: GameState, war: War): 'ranks' | 'staff' | undefined {
   const pc = player(s);
   if (!pc?.alive || pc.exiled || s.player.command?.war === war.id) return undefined;
   if (s.player.soldier?.province === war.province) return 'ranks';
-  if (s.player.staffPost?.province === war.province || s.player.post?.province === war.province || s.sflags.tribuneProv === war.province) return 'staff';
+  if (s.player.staffPost?.province === war.province || s.player.post?.province === war.province) return 'staff';
   return undefined;
 }
 
@@ -118,9 +170,85 @@ export function routSeat(s: GameState, war: War): 'ranks' | 'staff' | undefined 
 export const counselKey = (hw: string, ch: string): string => `rcs_${hw}_${ch}`;
 export const counselShift = (s: GameState, hw: string | undefined, ch: string): number => (hw ? s.flags[counselKey(hw, ch)] ?? 0 : 0);
 
-export function npcChapterOdds(s: GameState, war: War, ch: HistChapter): number {
-  const gov = governorOf(s, war.province);
-  return clamp(ch.odds + (s.world.militaryStrength - 55) / 150 + (gov ? (stat(gov, 'martial') - 8) * 0.02 : 0) + counselShift(s, war.hist, ch.id), 0.1, 0.9);
+// ————— his hand in a day he does not command (Round 481) —————
+// A battle of a dated great war that the player has no hand in goes as history went (data/histwars.ts `history`):
+// Cannae is lost and Zama won in every game where he is not there. Where he is there (in that army's ranks, at the head
+// of a century in them, or on its general's staff) or has given a king's counsel for the day (engine/regesComites.ts),
+// the day is rolled at odds anchored on history and moved by his part, and he is told them before the battle (handLine;
+// a soldier's own scene says them too: engine/soldier.ts). His own command is his own scene, at his own odds.
+
+/** The odds of a day he has a hand in. History's way at 85%: a battle history won was rarely a sure thing (Zama hung
+ *  until Masinissa's horse came back on Hannibal's rear: Polybius 15.14; Alesia on its last day: Caesar, Gallic War
+ *  7.85–88), so six days in seven go as history went and one in seven turns, whether the man who is there wanted it to
+ *  or not; a disaster history dealt (Cannae) is Rome's at 15%. His part then moves Rome's odds: a man in the line a
+ *  little, a centurion more, a man of the general's staff more again; a king's counsel by its own shift (at most 30
+ *  points either way); Rome's military strength by a point for every 3 above or below 55, at most 5 either way, so that
+ *  no weakness of the Republic turns a day history won into a coin flip. */
+export const HAND = {
+  history: 0.85,
+  ranks: 0.03,
+  centurion: 0.05,
+  staff: 0.08,
+  /** military strength moves the odds by (strength − 55) ÷ this, at most `militaryCap` either way */
+  military: 300,
+  militaryCap: 0.05,
+  floor: 0.05,
+  ceiling: 0.95,
+} as const;
+
+export type HandSeat = 'ranks' | 'centurion' | 'staff';
+/** His hand in a day: his place in that army, if he has one there, and a king's counsel he gave for it (0 if none). */
+export interface Hand { seat?: HandSeat; counsel: number }
+
+/** The player's hand in a chapter an NPC general leads: his place in that army (routSeat: its ranks, a centurion's post
+ *  in them, or its general's staff; at Cannae a place among the young officers who rode out with the eight legions,
+ *  engine/arcCannae.ts; at Zama the line of the legions of Cannae that crossed to Africa, engine/cannenses.ts), and a
+ *  king's counsel he gave for the day (counselShift). Undefined: he has no hand in it, and it goes as history went.
+ *  Read-only. */
+export function handIn(s: GameState, war: War, ch: HistChapter): Hand | undefined {
+  const counsel = counselShift(s, war.hist, ch.id);
+  const pc = player(s);
+  const line: HandSeat = (s.player.soldier?.rank ?? 0) >= 3 ? 'centurion' : 'ranks';
+  const r = routSeat(s, war);
+  let seat: HandSeat | undefined = r === 'staff' ? 'staff' : r === 'ranks' ? line : undefined;
+  if (!seat && war.hist === 'hannibal' && pc?.alive && !pc.exiled && s.player.command?.war !== war.id) {
+    if (ch.id === 'cannae' && s.flags.cannaeArmy === 1) seat = 'staff';
+    else if (ch.id === 'zama' && s.flags.cannAfrica && s.player.soldier?.province === 'africa') seat = line;
+  }
+  return seat || counsel ? { seat, counsel } : undefined;
+}
+
+const SEAT_PART: Record<HandSeat, string> = { ranks: 'your place in the line', centurion: 'your century in the line', staff: 'your place on the general\'s staff' };
+
+/** What moves Rome's odds in a day he has a hand in, each with its share, for the odds and for the line that tells them. */
+export function oddsParts(s: GameState, hand: Hand | undefined): [string, number][] {
+  const out: [string, number][] = [];
+  if (hand?.seat) out.push([SEAT_PART[hand.seat], HAND[hand.seat]]);
+  if (hand?.counsel) out.push(['a king\'s counsel', hand.counsel]);
+  const mil = clamp((s.world.militaryStrength - 55) / HAND.military, -HAND.militaryCap, HAND.militaryCap);
+  if (Math.round(mil * 100) !== 0) out.push(['Rome\'s military strength', mil]);
+  return out;
+}
+/** The parts in words: "your place in the line +3%, Rome's military strength −5%". */
+export const oddsWhy = (parts: [string, number][]): string =>
+  parts.map(([what, d]) => `${what} ${d >= 0 ? '+' : '−'}${Math.abs(Math.round(d * 100))}%`).join(', ');
+
+/** Rome's odds in a chapter an NPC general leads and the player has a hand in (Round 481): history's way at HAND.history
+ *  (a day history won at 85% for Rome, a day it lost at 15%), moved by his part (oddsParts). With no hand there is no
+ *  roll: the day goes as history went (fight). */
+export function npcChapterOdds(s: GameState, war: War, ch: HistChapter, hand: Hand | undefined = handIn(s, war, ch)): number {
+  const base = ch.history === 'won' ? HAND.history : 1 - HAND.history;
+  return clamp(base + oddsParts(s, hand).reduce((a, [, d]) => a + d, 0), HAND.floor, HAND.ceiling);
+}
+
+/** The line before the battle, for a man who has a hand in it: where he stands, and Rome's odds with what moves them. */
+function handLine(ch: HistChapter, general: string, hand: Hand, p: number, why: string): string {
+  // the general may be two consuls (the Metaurus): no possessive, no verb that must agree with him
+  const where = hand.seat === 'staff' ? `you are on the staff of ${general}`
+    : hand.seat === 'centurion' ? `you lead a century in the army of ${general}`
+      : hand.seat === 'ranks' ? `you stand in the line under ${general}`
+        : 'the army fights it on the counsel you weighed';
+  return `Before ${ch.title}: ${where}. Rome's odds: ${pct(p)}${why ? ` (${why})` : ''}.`;
 }
 
 /** History lost this war's last battle (data/peaces.ts WAR_ENDS): Carrhae, Abritus. */
@@ -146,8 +274,14 @@ export function applyChapter(s: GameState, war: War, ch: HistChapter, good: bool
   const src = npc && ch.npcNews ? ch.npcNews : ch.news;
   const news = (good ? src[0] : src[1]).replace(/\{gov\}/g, general);
   war.chapterAt = absMonth(s);
-  if (war.hist) s.sflags[`hwc_${war.hist}_${ch.id}`] = good ? 'won' : 'lost';
-  if (war.hist && !npc) s.sflags[`hwy_${war.hist}_${ch.id}`] = '1'; // you fought it: a man history has leading it was not there
+  if (war.hist) {
+    s.sflags[`hwc_${war.hist}_${ch.id}`] = good ? 'won' : 'lost';
+    // you fought it: a man history has leading it was not there. Fought again by an NPC general (a last assault you lost,
+    // won after you), the day is his (Round 481: the man who beat Hannibal at Zama is the man who won it last)
+    if (!npc) s.sflags[`hwy_${war.hist}_${ch.id}`] = '1';
+    else delete s.sflags[`hwy_${war.hist}_${ch.id}`];
+    s.flags[`hwm_${war.hist}`] = absMonth(s); // the month the war last told a day: one a month (histWarsMonthly)
+  }
   const deltas = ch.world?.[good ? 0 : 1];
   if (deltas) applyWorldDeltas(s, deltas);
   log(s, `${ch.title}: ${news}`, good ? 'war' : 'bad');
@@ -178,24 +312,60 @@ function endByDate(s: GameState, war: War, def: HistWarDef, end: WarEnd, mine: b
   }
 }
 
+/** The war's peace has come (data/histwars.ts `truce`): its month or any after it, before the January the war breaks out
+ *  again, and not yet made in this game. */
+function truceDue(s: GameState, def: HistWarDef): HistTruce | undefined {
+  const t = def.truce;
+  if (!t || s.sflags[`hwt_${def.id}`] !== undefined || s.year >= t.again) return undefined;
+  return s.year > t.year || (s.year === t.year && s.month >= t.month) ? t : undefined;
+}
+
+/** The first war ends with its peace, won (Round 479): a chapter up to the peace still waiting is fought now, as history
+ *  fought it, by the man history gave it or by you if it is your war; then the war is over (military.ts endWar) and the
+ *  peace is told. The second war comes in January of `again` (resumeWars). */
+function truceMonthly(s: GameState, war: War, def: HistWarDef, t: HistTruce, mine: boolean): void {
+  const k = def.chapters.findIndex((c) => c.id === t.after);
+  let last: HistChapter | undefined;
+  while (s.world.wars.includes(war) && (war.chapter ?? 0) <= k) {
+    last = def.chapters[war.chapter ?? 0];
+    applyChapter(s, war, last, last.history !== 'lost', mine ? shortName(player(s)) : npcGeneral(s, war, def, last), !mine);
+  }
+  s.sflags[`hwt_${def.id}`] = String(s.year);
+  if (s.world.wars.includes(war)) endWar(s, war, true);
+  log(s, `PEACE: ${t.made}`, 'war');
+  const sol = s.player.soldier;
+  if (last && !mine && sol && sol.province === war.province) s.pending.push({ eventId: 'soldier_fight', ctx: { war: war.id, hw: def.id, ch: last.id, good: 1 } });
+}
+
 /** The month a chapter's day in history comes (year × 12 + month, as courts.ts absMonth), if the sources give one. */
 export function datedAt(ch: HistChapter): number | undefined {
   return ch.year !== undefined && ch.month !== undefined ? ch.year * 12 + ch.month : undefined;
 }
 
+/** The month by which a war the player does not command fights a chapter the sources date to its year only (Round
+ *  481): October of that year (data/peaces.ts END_MONTH), so that no dice put an NPC general's day in a later year.
+ *  Numantia falls in 133 BC, after some fifteen months of siege (Appian, Iberica 90–98), not a winter late; the
+ *  Metaurus is fought in 207 BC and Zama in 202. */
+export function heldBy(ch: HistChapter): number | undefined {
+  return ch.year !== undefined && ch.month === undefined ? ch.year * 12 + END_MONTH : undefined;
+}
+
 /** The war must fight its chapter now to keep the day of its next dated battle (data/histwars.ts `month`): the battle
  *  itself in its month, and each chapter still before it one month earlier for each chapter between (never before
  *  that chapter's own year). A dated battle already fought, and to be fought again (a last assault that failed), keeps
- *  the ordinary pace. */
-export function dueByDate(s: GameState, war: War, def: HistWarDef): boolean {
+ *  the ordinary pace. A war the player does not command (`npc`) also keeps each chapter's year (heldBy): a chapter is
+ *  fought by October of its year at the latest, and those still before it a month earlier each. */
+export function dueByDate(s: GameState, war: War, def: HistWarDef, npc = false): boolean {
   const i = war.chapter ?? 0;
   const ch = def.chapters[i];
   if (!ch || (ch.year !== undefined && s.year < ch.year)) return false;
   for (let j = i; j < def.chapters.length; j++) {
-    const at = datedAt(def.chapters[j]);
+    const day = datedAt(def.chapters[j]);
+    const at = day ?? (npc ? heldBy(def.chapters[j]) : undefined);
     if (at === undefined) continue;
     if (chapterFought(s, def.id, def.chapters[j].id)) return false;
-    return absMonth(s) >= at - (j - i);
+    if (absMonth(s) >= at - (j - i)) return true;
+    if (day !== undefined) return false; // a battle's own day: the chapters after it wait for it
   }
   return false;
 }
@@ -224,19 +394,26 @@ export function histWarsMonthly(s: GameState): void {
   if (s.flags.hwYear !== s.year) {
     s.flags.hwYear = s.year;
     startHistWars(s);
+    resumeWars(s);
   }
   for (const war of [...s.world.wars]) {
     const ch = currentChapter(war);
     if (!ch || !s.world.wars.includes(war)) continue;
     // the chapter waits on its own scene, and on a king's counsel before it (regesComites.ts)
     if (s.pending.some((p) => p.ctx.war === war.id && (p.eventId.startsWith('hwc_') || p.eventId.startsWith('regcons_')))) continue;
+    // ...and tells one day a month at most: after a day its commander fought this month, its peace or its end by date
+    // waits for the next (Round 481: a lost Zama refought, then ended by date, was told twice in one month)
+    if (s.flags[`hwm_${war.hist}`] === absMonth(s)) continue;
     const cmd = s.player.command;
     const mine = !!cmd && cmd.province === war.province && cmd.war === war.id;
     const def = histWarOf(war)!;
+    const truce = truceDue(s, def);
+    if (truce) { truceMonthly(s, war, def, truce, mine); continue; }
     const end = overdue(s, war);
     if (end) { endByDate(s, war, def, end, mine); continue; }
-    // a battle's day in history (and the chapters it waits on) comes without the dice, a month after the last at least
-    if (dueByDate(s, war, def)) {
+    // a battle's day in history (and the chapters it waits on) comes without the dice, a month after the last at least;
+    // in a war you do not command, so does each chapter's year (Round 481)
+    if (dueByDate(s, war, def, !mine)) {
       if (absMonth(s) - (war.chapterAt ?? -1e6) >= 1) fight(s, war, def, ch, mine);
       continue;
     }
@@ -245,8 +422,9 @@ export function histWarsMonthly(s: GameState): void {
   }
 }
 
-/** The chapter is fought now: put to the commander as his decision, or decided by Fortuna and the NPC general, with
- *  the soldier in the ranks there living it from the line. */
+/** The chapter is fought now: put to the commander as his decision, or led by the NPC general, with the soldier in the
+ *  ranks there living it from the line. A day the player has no hand in goes as history went; one he has a hand in is
+ *  rolled at odds anchored on history, which he is told before it (Round 481). */
 function fight(s: GameState, war: War, def: HistWarDef, ch: HistChapter, mine: boolean): void {
   if (mine) {
     war.chapterAt = absMonth(s);
@@ -254,25 +432,33 @@ function fight(s: GameState, war: War, def: HistWarDef, ch: HistChapter, mine: b
     return;
   }
   const seat = routSeat(s, war); // read before the chapter moves the war on (a last battle lost ends it)
-  const good = chance(s, npcChapterOdds(s, war, ch));
-  applyChapter(s, war, ch, good, npcGeneral(s, war, def, ch), true);
+  const general = npcGeneral(s, war, def, ch);
+  const hand = handIn(s, war, ch);
+  const p = hand ? npcChapterOdds(s, war, ch, hand) : undefined;
+  const why = hand ? oddsWhy(oddsParts(s, hand)) : '';
+  if (hand && p !== undefined) log(s, handLine(ch, general, hand, p, why), 'war');
+  const good = p === undefined ? ch.history === 'won' : chance(s, p);
+  applyChapter(s, war, ch, good, general, true);
   // a man of the army that lost the day may be caught in its rout: engine/captivitas.ts reads this the same month
   if (!good && seat) s.sflags.hwLost = [war.id, def.id, ch.id, seat].join('|');
   const sol = s.player.soldier;
   if (sol && sol.province === war.province) {
-    s.pending.push({ eventId: 'soldier_fight', ctx: { war: war.id, hw: def.id, ch: ch.id, good: good ? 1 : 0 } });
+    const ctx: Record<string, string | number> = { war: war.id, hw: def.id, ch: ch.id, good: good ? 1 : 0 };
+    if (p !== undefined) { ctx.odds = Math.round(p * 100); ctx.why = why; } // the soldier's scene says them (engine/soldier.ts)
+    s.pending.push({ eventId: 'soldier_fight', ctx });
   }
 }
 
 const begins: EventDef = {
   id: 'hw_begins', image: '⚔',
-  title: (_s, c) => HIST_BY_ID[String(c.hw)]?.title ?? 'War',
+  title: (_s, c) => { const def = HIST_BY_ID[String(c.hw)]; return (c.again ? def?.truce?.title : undefined) ?? def?.title ?? 'War'; },
   text: (s, c) => {
     const def = HIST_BY_ID[String(c.hw)];
+    const intro = (c.again ? def.truce?.broken : undefined) ?? def.intro; // a war broken off by its peace, breaking out again
     const where = PROVINCES[def.province].name;
     const sol = s.player.soldier;
     const you = sol ? (sol.province === def.province ? '\n\nYour legion is already there.' : '\n\nYour legion may yet be sent.') : s.player.command?.province === def.province ? '\n\nThe war is in your province. It is yours to fight.' : '';
-    return `${def.intro}\n\nThe war will be fought in ${where}. Whoever commands there will decide how it goes; whoever does not will read the news.${you}`;
+    return `${intro}\n\nThe war will be fought in ${where}. Whoever commands there will decide how it goes; whoever does not will read the news.${you}`;
   },
   options: [{ label: 'Rome will answer.', effect: () => 'The war is on the map. Watch it on the Wars view.' }],
 };

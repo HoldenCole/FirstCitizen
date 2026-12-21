@@ -101,12 +101,16 @@ export interface Hearing {
   away?: number;
   /** the scenes' titles; '{Caesar}' is the reigning Caesar's name */
   titles: { door: string; seat?: string; rule: string };
+  /** the scenes. In them and in the labels and results, '{Scipio}' and '{Scipio's}' are the man who set Carthage's terms
+   *  after Zama: Scipio, as history has it, or you if you won Zama in his place (engine/arbitri.ts fill, Round 481) */
   door: string;
   seat?: string;
   rule: string;
   /** a man of history among the envoys (data/contemporaries.ts): while he lives, the seat and the ruling add a
-   *  sentence about him, and the line for everyone else names him */
-  npc?: { hist: string; seat?: string; rule?: string; told?: string };
+   *  sentence about him, and the line for everyone else names him. `won`: the lines name him for a day of a great war
+   *  (data/histwars.ts) and hold only while this game kept it as history did: Scipio, called Africanus for Zama, is not
+   *  named so where you won Zama in his place (Round 481; data/histwars.ts asHistory) */
+  npc?: { hist: string; seat?: string; rule?: string; told?: string; won?: { war: string; chapter: string } };
   labels: Record<Ruling, string>;
   /** what you do, in the result */
   results: Record<Ruling, string>;
@@ -142,23 +146,23 @@ export const ARBITRIA: Hearing[] = [
     b: CARTHAGE('Hanno', 'a cloak of Tyrian purple and a silver dish of Carthaginian work', 4000),
     titles: { door: 'Two Embassies from Africa', seat: 'Judges for Africa', rule: 'Judging the Emporia' },
     door: `Carthage has sent envoys to complain of King Masinissa. His horsemen have ridden into the Emporia, the rich coast of the Lesser Syrtis, laid waste the open country and made its towns pay him tribute; Leptis alone pays Carthage a talent a day. The king's envoys answer that the land was never Carthage's to begin with. Both embassies are going round the houses of the senators before the House hears them, and this morning both came to yours.\n\nNaravas, of the king's household, left two Numidian horses with silver trappings in your stable yard. Hanno, for Carthage, left a cloak of Tyrian purple and a silver dish of Carthaginian work on the table in your atrium. Neither asked for anything in so many words.`,
-    seat: `The House has heard both embassies. The Carthaginians spoke of the boundaries Scipio set after the war, and of the time Masinissa, chasing the rebel Aphthir across this very country, sent to ask their leave to cross it. The Numidians said the Carthaginians came to Africa as strangers and were given as much land as an ox-hide would cover, that everything beyond their citadel they hold by force, and that land belongs to whoever is strong enough to hold it. The Senate has resolved to send three men to Africa to look at the land and judge on the spot.`,
-    rule: `You land at Carthage and ride south along the shore of the Lesser Syrtis: wheat to the horizon, olive groves, and towns that have paid Carthage for a hundred years and now pay a Numidian prince as well. Masinissa receives you in his camp, a hard horseman in his forties who rides without a bridle like all his people. He will not hear of the land being Carthage's. The Carthaginians bring their copy of Scipio's treaty, and an old man who swears he carried Masinissa's request to cross this country after Aphthir. You have heard both sides. Your colleagues want your opinion.`,
+    seat: `The House has heard both embassies. The Carthaginians spoke of the boundaries {Scipio} set after the war, and of the time Masinissa, chasing the rebel Aphthir across this very country, sent to ask their leave to cross it. The Numidians said the Carthaginians came to Africa as strangers and were given as much land as an ox-hide would cover, that everything beyond their citadel they hold by force, and that land belongs to whoever is strong enough to hold it. The Senate has resolved to send three men to Africa to look at the land and judge on the spot.`,
+    rule: `You land at Carthage and ride south along the shore of the Lesser Syrtis: wheat to the horizon, olive groves, and towns that have paid Carthage for a hundred years and now pay a Numidian prince as well. Masinissa receives you in his camp, a hard horseman in his forties who rides without a bridle like all his people. He will not hear of the land being Carthage's. The Carthaginians bring their copy of {Scipio's} treaty, and an old man who swears he carried Masinissa's request to cross this country after Aphthir. You have heard both sides. Your colleagues want your opinion.`,
     npc: {
-      hist: 'africanus',
+      hist: 'africanus', won: { war: 'hannibal', chapter: 'zama' },
       seat: ' Scipio Africanus, who beat Hannibal at Zama and set those boundaries himself, is to be one of them.',
       rule: ' Scipio, who could settle it with a nod, says nothing that leans either way.',
       told: 'Publius Scipio Africanus, Gaius Cornelius Cethegus and Marcus Minucius Rufus have come back from Africa, where King Masinissa\'s horsemen have overrun the Emporia, the rich coast of the Lesser Syrtis that Carthage calls its own. They heard both sides on the ground and left everything as they found it, inclining to neither. Africanus, men say, could have settled it with a nod.',
     },
     labels: {
       a: 'Rule for Masinissa: the land is his by right of arms.',
-      b: 'Rule for Carthage: Scipio\'s boundaries stand.',
+      b: 'Rule for Carthage: {Scipio\'s} boundaries stand.',
       split: 'Divide it: the walled towns to Carthage, the open country to the king.',
       none: 'Rule nothing, and leave everything as you found it.',
     },
     results: {
       a: 'You tell the king that the Senate\'s envoys find the open country his. Masinissa thanks you as one horseman to another, and the Carthaginians walk out of the tent.',
-      b: 'You tell Masinissa that Scipio\'s boundaries stand and the Emporia are Carthage\'s. The king hears it without a word and rides back to his camp.',
+      b: 'You tell Masinissa that {Scipio\'s} boundaries stand and the Emporia are Carthage\'s. The king hears it without a word and rides back to his camp.',
       split: 'You and your colleagues draw the line on the ground: the walled towns and their tribute for Carthage, the open country for the king. Each side says the other has the better half.',
       none: 'You hear both sides out, walk the land, and leave everything as it is, inclining to neither.',
     },
@@ -373,7 +377,7 @@ export const ARBITRIA: Hearing[] = [
     titles: { door: 'The Great Plains', seat: 'Envoys to Carthage', rule: 'On the Great Plains' },
     door: `King Masinissa is past eighty, and he still wants land. Now it is the Great Plains, and the country of fifty towns that the Carthaginians call Tusca. The envoys of both sides are in Rome, and the Senate is going to send men to the ground again.\n\nGulussa, the king's son, has sent you an elephant's tusk carved with a lion hunt. Mago, of the Carthaginian embassy, brought cushions and coverlets of Punic work, dyed purple, the kind the Carthaginians are famous for.`,
     seat: `The Senate is sending envoys to Africa to judge between King Masinissa and Carthage over the Great Plains and the towns of Tusca, and to take a look at Carthage while they are there.`,
-    rule: `On the Great Plains you ask both sides to put every difference between them in your hands. Masinissa agrees at once. The Carthaginians will not: they will talk about the treaty and how the king has broken it, but they will not have Scipio's treaty corrected, or anything else judged. Afterwards you ride on to Carthage. The country is rich and farmed to the last furrow, the city is full of people, young men and money, there are arms in the workshops, and ship timber is stacked in the yards. Your colleagues ask what you would report.`,
+    rule: `On the Great Plains you ask both sides to put every difference between them in your hands. Masinissa agrees at once. The Carthaginians will not: they will talk about the treaty and how the king has broken it, but they will not have {Scipio's} treaty corrected, or anything else judged. Afterwards you ride on to Carthage. The country is rich and farmed to the last furrow, the city is full of people, young men and money, there are arms in the workshops, and ship timber is stacked in the yards. Your colleagues ask what you would report.`,
     npc: {
       hist: 'cato_e',
       seat: ' Old Marcus Porcius Cato, who fought Hannibal as a young man, is to be one of them.',
@@ -382,7 +386,7 @@ export const ARBITRIA: Hearing[] = [
     },
     labels: {
       a: 'Report that the Great Plains and Tusca are Masinissa\'s.',
-      b: 'Report that Scipio\'s treaty stands and the land is Carthage\'s.',
+      b: 'Report that {Scipio\'s} treaty stands and the land is Carthage\'s.',
       split: 'Report a division: the Plains to the king, the towns of Tusca to Carthage.',
       none: 'Refuse to judge part of the quarrel: report nothing, and go home.',
     },

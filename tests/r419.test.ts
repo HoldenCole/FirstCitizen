@@ -11,7 +11,7 @@ import { foreignOf, foreignView } from '../src/engine/foreignState';
 import type { GameState, War } from '../src/engine/types';
 
 type Ctx = Record<string, string | number>;
-const YEAR = 40; // the Germans have no king over them (Arminius dead in AD 21); Parthia has its King of Kings
+const YEAR = 55; // the Germans have no king over them (Vannius driven out in AD 50, Civilis not yet risen); Parthia has its King of Kings
 const GERMANS = 'the Germans across the Rhine';
 
 function base(seed: number): GameState {

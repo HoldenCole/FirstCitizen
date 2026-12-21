@@ -10,6 +10,7 @@ import { chance, clamp } from './rng';
 import { addOpinion, shortName, lawEnacted } from './util';
 import { addBond, bonds, bondsWith, dissolve } from './bonds';
 import { COURSES } from '../data/schools';
+import { studyingAt } from './place';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -25,6 +26,7 @@ export const piratesAbroad = (s: GameState) => s.year < -67 && !lawEnacted(s, 'l
 export function piratesMonthly(s: GameState): void {
   const sc = s.player.schooling;
   if (s.gameOver || s.flags.piratesSeen || !sc || sc.months > 1 || !COURSES[sc.course]?.abroad || !piratesAbroad(s) || s.pending.length) return;
+  if (!studyingAt(s)) return; // a man who did not go to his school's city made no crossing (engine/place.ts, R483)
   if (!chance(s, 0.25)) { s.flags.piratesSeen = 1; return; } // a quiet crossing this time, and every time after
   s.flags.piratesSeen = 1;
   s.pending.push({ eventId: 'pirates_taken', ctx: { sum: ask(s) } });

@@ -150,13 +150,21 @@ export const PROVINCE_DETAIL: Record<string, ProvinceDetail> = {
   sicilia: {
     border: [[12.2, 38.4], [15.6, 38.4], [15.6, 36.4], [12.2, 36.4]],
     places: [
-      cap('Syracusae', 15.29, 37.08, 'the great harbour', 'The greatest city of Sicily; Archimedes\' engines defended it against Marcellus.'),
+      // the praetor sits at Lilybaeum while Syracuse is a kingdom of its own, and in Hiero's palace at Syracuse from
+      // Marcellus' capture of the city (Livy 21.49–51, 25.31; Cicero, Verrines 2.4.118), as capitalIn has it (data/
+      // mapRegions.ts LATER_SEATS)
+      cap('Lilybaeum', 12.44, 37.8, 'the praetor\'s seat', 'The western port, a day\'s sail from Africa: the old Punic base, where the praetor and the fleet wait for Carthage.', undefined, -211),
+      town('Lilybaeum', 12.44, 37.8, 'toward Africa', 'The western port, a day\'s sail from Africa; one of the province\'s two quaestors sits here.', -211),
+      city('Syracusae', 15.29, 37.08, 'its own masters', 'The greatest city of Sicily, and no part of the province: Syracuse keeps its own rulers and its own treaty with Rome.', undefined, -211),
+      cap('Syracusae', 15.29, 37.08, 'the great harbour', 'The greatest city of Sicily; Archimedes\' engines defended it against Marcellus.', -211),
       city('Panormus', 13.36, 38.12),
-      town('Lilybaeum', 12.44, 37.8, 'toward Africa', 'The western port, a day\'s sail from Africa.'),
       town('Messana', 15.55, 38.19, 'the strait'),
       city('Agrigentum', 13.58, 37.31, 'temples'),
       town('Catana', 15.09, 37.5, 'under Aetna'),
-      town('Henna', 14.28, 37.57, 'slave revolts', 'In the hills at the heart of the grain lands; the slave war began here.'),
+      // Ceres' own town, by the lake and meadows where Proserpina was carried off (Cicero, Against Verres 2.4.106–107),
+      // until Eunus' slaves rose there in 135 BC (Diodorus 34/35.2.10–16)
+      town('Henna', 14.28, 37.57, 'the shrine of Ceres', 'In the hills at the heart of the grain lands: Ceres\' own town, near the lake and the meadows where men say her daughter was carried off below the earth.', undefined, -135),
+      town('Henna', 14.28, 37.57, 'slave revolts', 'In the hills at the heart of the grain lands; the slave war began here in 135 BC.', -135),
     ],
     peoples: [{ name: 'MARE AFRICUM', at: [13.1, 36.7] }, { name: 'ITALIA', at: [16.1, 38.6] }],
     threat: { from: [14.0, 37.8], to: [14.25, 37.6] },

@@ -12,6 +12,7 @@ import { POWER_DEFS, powerExists } from '../data/powers';
 import { atWarWithRome, attitudeWord, foreignView } from './foreignState';
 import { PIRATE_ODDS, PIRATE_WATERS, roadOfVenture } from '../data/tradeRoads';
 import { tollsOn } from './portoria';
+import { ventureEdge, ventureEdgeNote } from './institorState';
 
 const absMonth = (s: GameState): number => s.year * 12 + s.month;
 
@@ -382,6 +383,7 @@ export function ventureOdds(s: GameState, kind: string): number {
   if (kind === 'asia_taxes') p -= s.world.wars.some((w) => /asia|pontus|mithrid/i.test(`${w.name} ${w.province}`)) ? 0.4 : 0;
   if (v.route) p += routeOdds(s, v.route);
   if (piratesOn(s, kind)) p -= PIRATE_ODDS;
+  p += ventureEdge(s, kind); // your freedman at the port it sails through (engine/institor.ts, R477)
   return clamp(p, 0.1, 0.95);
 }
 
@@ -423,6 +425,8 @@ export function routeNote(s: GameState, kind: string): string {
   }
   const pir = piratesOn(s, kind);
   if (pir) out.push(`the ${pir} are out: −${Math.round(PIRATE_ODDS * 100)}%`);
+  const man = ventureEdgeNote(s, kind);
+  if (man) out.push(man);
   return out.join('; ');
 }
 

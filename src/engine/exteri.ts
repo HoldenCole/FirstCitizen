@@ -137,7 +137,12 @@ const ROLE: Record<Exterus['role'], string> = {
   guest: 'lodged in your house', envoy: 'an envoy at your door', king: 'a king your house knows', met: 'met abroad',
 };
 
-/** One line for the World tab or a hover: who he is to your house and since when, and the last thing that passed. */
+/** The note an inherited tie's friend is first written down with (engine/tieAbroad.ts). */
+export const OLD_TIE_NOTE = 'the old tie of your houses';
+
+/** One line for the World tab or a hover: who he is to your house and since when, and the last thing that passed. A
+ *  friend who came with the house's name is an old friend from before your time, not one "known since" the year the
+ *  game began, and his tie carries no date. */
 export function describeExterus(s: GameState, x: Exterus): string {
   const people = POWER_DEFS[x.power]?.people ?? 'a people beyond the frontier';
   const friend = isHouseFriend(s, x.power, x.name);
@@ -146,8 +151,10 @@ export function describeExterus(s: GameState, x: Exterus): string {
   const role = isWoman(x) ? role0.replace(/\bking\b/, 'queen') : role0;
   const what = friend ? `your house's guest-friend among ${people}` : `${role}, of ${people}`;
   const where = x.at === 'house' ? '; under your roof now' : x.at === 'dead' ? '; dead' : '';
-  const last = x.notes.length ? `; ${x.notes[x.notes.length - 1].t} (${yearLabel(x.notes[x.notes.length - 1].y)})` : '';
-  return `${x.name}, ${what}, known to your house since ${yearLabel(x.since)}${x.token ? ', with half of a broken guest-token' : ''}${where}${last}`;
+  const inherited = x.notes[0]?.t === OLD_TIE_NOTE && x.notes[0].y === x.since;
+  const lastNote = x.notes[x.notes.length - 1];
+  const last = lastNote ? `; ${lastNote.t}${inherited && lastNote === x.notes[0] ? '' : ` (${yearLabel(lastNote.y)})`}` : '';
+  return `${x.name}, ${what}, ${inherited ? 'an old friend of your house from before your time' : `known to your house since ${yearLabel(x.since)}`}${x.token ? ', with half of a broken guest-token' : ''}${where}${last}`;
 }
 
 /** An old save's guest-friends become records (save version 15): each court's friend, met in an unknown year. */

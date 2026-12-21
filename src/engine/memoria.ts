@@ -100,7 +100,7 @@ function youngKin(s: GameState): Person | undefined {
 }
 const kinOf = (s: GameState, c: Ctx) => { const p = c.kin ? s.people[String(c.kin)] : undefined; return p?.alive ? p : undefined; };
 const KING = (_s: GameState, c: Ctx) => String(c.id);
-const REX_COURTS = ['antiochus', 'demetrius', 'juba', 'vonones', 'antigonus', 'agrippa', 'tiridates'];
+const REX_COURTS = ['antiochus', 'demetrius', 'juba', 'vonones', 'antigonus', 'agrippa', 'tiridates', 'tigranes'];
 
 const REX_OPEN: Opening[] = [
   { ok: (s, c) => KING(s, c) === 'antiochus', text: (s, c) => `An embassy from Antioch comes up the Sacred Way with a crown of gold for your house, and a letter in the hand of ${rulerMid(s, pidOf(c))}: "I learned under your roof how Romans ask the people for their votes. At Antioch I put on a white toga and go round the market taking men by the hand, as I saw your candidates do, and my courtiers think me mad. Tell me what my old host would have of me."` },
@@ -116,6 +116,10 @@ const REX_OPEN: Opening[] = [
   { ok: (s, c) => KING(s, c) === 'agrippa', text: (s, c) => `${cap(rulerMid(s, pidOf(c)))} sends an envoy with a chest of Tyrian purple and a letter: "When I sailed from Italy I had nothing but debts and the memory of your table. God has given me my grandfather's kingdom. A king who forgets the house that fed him deserves to lose it; ask what you will."` },
   { ok: (s, c) => KING(s, c) === 'tiridates', text: (s, c) => `A letter comes over the mountains from ${rulerMid(s, pidOf(c))}, in a soldier's Latin: "The Persians are gone from my father's country, and I sit where he sat. I learned to read in your house, and to fight, and I have not forgotten which I learned first. Tell me what my old host would have of me."` },
   { ok: (s, c) => KING(s, c) === 'tiridates', text: (s, c) => `An Armenian noble rides into Rome with a gift of horses for your house and a letter from ${rulerMid(s, pidOf(c))}: "They say in Armenia that I wrestled bulls in Rome. I wrestled your sons, and lost. Ask what you will of the king you raised."` },
+  // Tiberius set the diadem on Tigranes' head from the tribunal (Suetonius, Tiberius 9.1); his brother Artaxias had held
+  // the throne the ten years he waited in Rome (Cassius Dio 51.16.2, 54.9.4–5) (R484)
+  { ok: (s, c) => KING(s, c) === 'tigranes', text: (s, c) => `A letter comes from Artaxata, from ${rulerMid(s, pidOf(c))}: "Tiberius set the diadem on my head from a tribunal before his legions, and the Armenians cheered him louder than they cheered me. I learned in your house that a crown from Rome is a heavy thing to wear. Ask what you will of a king who remembers who fed him while he waited."` },
+  { ok: (s, c) => KING(s, c) === 'tigranes', text: (s, c) => `A caravan from Armenia brings a gift of horses to your door, and a letter in careful Latin from ${rulerMid(s, pidOf(c))}: "Ten years I waited in Rome while my brother sat on my father's throne. Your house made the waiting bearable. I sit there now; ask what you will."` },
   { ok: (s, c) => !REX_COURTS.includes(KING(s, c)), text: (s, c) => `A letter comes from ${rulerMid(s, pidOf(c))}, who grew up in your house: "I am a king now, and I remember your table. Ask what you will."` },
 ];
 const COLD_OPEN: Opening[] = [
@@ -143,13 +147,15 @@ function kingLetter(s: GameState, m: number): boolean {
 }
 
 // —— 2. The hostage comes home ——
-/** hostage.ts sets sflags.memHostage = "friend|name|pid|adj|lord" (or "turned|…"), flags.memHostageAt and memHostageGen. */
+/** hostage.ts sets sflags.memHostage = "friend|name|pid|adj|lord" (or "turned|…"), flags.memHostageAt and memHostageGen,
+ *  and sflags.memHostageWhy for a boy who came by a peace or a frontier post rather than a war. */
 const hostageOf = (_s: GameState, c: Ctx) => String(c.name || '') || 'The boy you raised';
 const hostageCourt = (s: GameState, c: Ctx) => (pidOf(c) && standsNow(s, pidOf(c)) ? pidOf(c) : '');
 const whose = (c: Ctx) => (c.adj ? `${String(c.adj)} ` : '');
 const GIFT_OPEN: Opening[] = [
   { text: (s, c) => `A string of horses comes up the road to your door, led by men in ${whose(c)}cloaks: a gift from ${hostageOf(s, c)}, who rules his people now. With them comes a letter in the careful Latin you had him taught, and it begins, "To the Roman who raised me."` },
-  { text: (s, c) => `${hostageOf(s, c)}'s envoy, a grey chief who fought against Rome in the war that brought the boy to you, stands in your atrium with a chest of silver and a message learned by heart: "He who rules his people now sends the house that fed him what a son sends."` },
+  // a boy given for a frontier peace (hostage.ts, ctx.why 'post') came from no war
+  { ok: (_s, c) => c.why !== 'post', text: (s, c) => `${hostageOf(s, c)}'s envoy, a grey chief who fought against Rome in the war that brought the boy to you, stands in your atrium with a chest of silver and a message learned by heart: "He who rules his people now sends the house that fed him what a son sends."` },
   { text: (s, c) => `A trader from the frontier brings you a letter and a gift of silver from ${hostageOf(s, c)}. He rules his people now, he writes, and he has not forgotten whose bread he ate as a boy.` },
 ];
 const sonName = (s: GameState, c: Ctx) => s.people[String(c.son ?? '')]?.praenomen ?? '';
@@ -163,14 +169,15 @@ function hostageWord(s: GameState, m: number): boolean {
   const v = s.sflags.memHostage;
   if (!v) return false;
   const [way, name, pid, adj, lord] = v.split('|');
-  const clear = () => { delete s.sflags.memHostage; delete s.flags.memHostageAt; delete s.flags.memHostageGen; };
+  const why = s.sflags.memHostageWhy ?? '';
+  const clear = () => { delete s.sflags.memHostage; delete s.sflags.memHostageWhy; delete s.flags.memHostageAt; delete s.flags.memHostageGen; };
   // his word is for the man who raised him: an heir does not get it, and a court that has fallen sends none
   if ((s.flags.memHostageGen ?? s.player.generation) !== s.player.generation || (pid && !standsNow(s, pid))) { clear(); return false; }
   const k = m - (s.flags.memHostageAt ?? m);
   if (k < HOSTAGE_FROM || (k < HOSTAGE_BY && (s.pending.length || !chance(s, HOSTAGE_CHANCE)))) return false;
   clear();
   const son = playerFamilyMembers(s).filter((p) => p.gender === 'm' && s.people[s.playerId]?.childrenIds.includes(p.id) && age(s, p) >= 14).sort((a, b) => a.birthYear - b.birthYear)[0];
-  const c: Ctx = { name, pid, adj, lord, gen: s.player.generation, ...(son ? { son: son.id } : {}) };
+  const c: Ctx = { name, pid, adj, lord, gen: s.player.generation, ...(son ? { son: son.id } : {}), ...(why ? { why } : {}) };
   const ev = way === 'turned' ? 'memoria_hostage_word' : 'memoria_hostage_gift';
   c.o = rollOpening(s, ev, way === 'turned' ? WORD_OPEN : GIFT_OPEN, c);
   s.pending.push({ eventId: ev, ctx: c });

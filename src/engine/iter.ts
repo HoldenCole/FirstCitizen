@@ -42,6 +42,7 @@ import { bond } from './hospitium';
 import { POST_BY_ID } from './imperial';
 import { OFFICES } from '../data/offices';
 import { PROVINCES } from '../data/world';
+import { crossingTo, seaRaidScene } from './praedones';
 
 type Ctx = Record<string, string | number>;
 export type Season = 'open' | 'doubtful' | 'closed';
@@ -224,6 +225,9 @@ function journey(s: GameState, dir: Dir, prov: string, what: string): void {
   const long = LONG.has(prov);
   const ctx: Ctx = { who: s.playerId, dir, prov, what, season, long: long ? 1 : 0, port: portOf(s, prov, dir) };
   if (!byRoad(s, prov)) {
+    // in the pirates' years, or the Goths', the crossing may fall to them instead (engine/praedones.ts, R488)
+    const raid = seaRaidScene(s, prov, crossingTo(s, prov, dir));
+    if (raid) { go(s, raid.eventId, { ...ctx, ...raid.ctx }); return; }
     if (season === 'closed' ? chance(s, SCENE_CHANCE) : chance(s, stormOdds(season, long))) go(s, season === 'closed' ? 'iter_mare_clausum' : 'iter_tempestas', ctx);
     return;
   }

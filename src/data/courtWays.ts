@@ -82,6 +82,29 @@ export const COURT_WAYS: Record<string, CourtWay[]> = {
   carthage: [{ t: 'The city is governed by its council of elders and two magistrates chosen each year, the sufetes, who are as consuls to them, and its citizens dine at the common tables of their clubs.' }],
   // Strabo 10.4.16, 10.4.20
   cretans: [{ t: 'The men eat together at the common messes the cities pay for, and the boys sit on the ground beside them and serve their elders.' }],
+  // R471, the Greek cities and leagues of data/powersGraecia.ts. Massilia's six hundred, its fifteen and its three, and
+  // its laws set up in public (Strabo 4.1.5); the weapons left at the gate and the hemlock kept for those who can show the
+  // council cause to die (Valerius Maximus 2.6.7)
+  massilia: [
+    { t: 'The city is governed by a council of six hundred who sit for life, with fifteen of them to manage its business and three to preside, and its laws are set up in the marketplace for anyone to read.' },
+    { t: 'A stranger leaves his weapons with the guards at the gate until he goes, and the council keeps a cup of hemlock for any citizen who can show the six hundred good reason to be allowed to die.' },
+  ],
+  // Hiero's plain ways and his grandson's purple, diadem, guards and four white horses (Livy 24.5.3–5); the palace on
+  // Ortygia, the island within the walls (Cicero, Verrines 2.4.117–118; Strabo 6.2.4)
+  syracuse: [
+    { ok: (_s, r) => r === 'Hiero II', t: 'The old king dresses like any citizen and goes about without a guard, as he has for fifty years.' },
+    { ok: (_s, r) => r === 'Hieronymus', t: 'The boy king wears the purple and the diadem, goes nowhere without his armed guards, and sometimes drives out of the palace behind four white horses, as the tyrant Dionysius once did.' },
+    { t: 'Whoever rules Syracuse lives on Ortygia, the island at the heart of the city, behind a wall of its own.' },
+  ],
+  // the autumn meeting at Thermum (Polybius 5.8; Strabo 10.3.2); "spoil from spoil" (Polybius 18.4.8–5.2)
+  aetolians: [
+    { t: 'The League meets every autumn at Thermum, with a fair and a feast around Apollo\'s temple, to choose its general and vote for war or peace.' },
+    { t: 'An Aetolian may take spoil from spoil, they say: wherever two others are at war, his ships and his horsemen may plunder both.' },
+  ],
+  // Polybius 2.37.10–11
+  achaeans: [{ t: 'The League has one law, one coinage, one set of weights and measures, and the same magistrates, council and judges in every city, so that the whole Peloponnese lacks only a wall round it to be one city.' }],
+  // Strabo 14.2.5
+  rhodes: [{ t: 'The rich here feed the poor by an old custom, though the city is no democracy, and the dockyards are so closely guarded that a stranger found inside them without leave is put to death.' }],
   // Zosimus 1.56; Historia Augusta, Thirty Tyrants 30
   palmyra: [{ ok: (_s, r) => r === 'Zenobia', t: 'The queen keeps the Greek philosopher Longinus at her side as a counsellor, and hunts and drinks with her generals like a man.' }],
   // the Iberians of the Caucasus (Strabo 11.3.6)

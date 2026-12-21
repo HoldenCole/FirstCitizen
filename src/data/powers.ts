@@ -3,9 +3,11 @@
 // how strong they are this year) lives in GameState.foreign (engine/foreignState.ts); everything here is fixed.
 // Keys match POWERS in data/mapRegions.ts, so the map paints each one in its colour on the land it holds.
 // Years are BC negative. A reign runs from its first year to its last; in a year two reigns share, the later one counts.
-// Most powers are written in data/powersWest.ts and data/powersEast.ts; the two here show the pattern.
+// Most powers are written in data/powersWest.ts and data/powersEast.ts, the free Greek cities and leagues in
+// data/powersGraecia.ts (R471); the two here show the pattern.
 import { WEST_POWERS } from './powersWest';
 import { EAST_POWERS } from './powersEast';
+import { GREEK_POWERS } from './powersGraecia';
 
 /** Rome's footing with a power in an age: how its people and its ruler stood towards the Roman people. */
 export type Stance = 'ally' | 'client' | 'friend' | 'neutral' | 'wary' | 'hostile' | 'war';
@@ -76,6 +78,7 @@ export interface PowerDef {
 export const POWER_DEFS: Record<string, PowerDef> = {
   ...WEST_POWERS,
   ...EAST_POWERS,
+  ...GREEK_POWERS,
   numidia: {
     id: 'numidia', name: 'Numidia', people: 'the Numidians', kind: 'kingdom', title: 'king', from: -206, to: -46,
     capital: { name: 'Cirta', lon: 6.61, lat: 36.37 },
@@ -205,6 +208,11 @@ export function strengthIn(def: PowerDef, year: number): number {
 /** The power's sketch as a man of this year knows it: the timeless lines, then each dated line whose year has come. */
 export const sketchIn = (def: PowerDef, year: number): string =>
   [def.sketch, ...(def.lore ?? []).filter((l) => l.from <= year).map((l) => l.text)].join(' ');
+
+/** A city or league governed by its council and magistrates rather than a king (Carthage, Massilia, the Achaean League):
+ *  its "ruler" is the general or magistrate of the year, so a new one is a new officer, not a new reign (R471). A city
+ *  with a king of its own (Hiero's Syracuse, Zenobia's Palmyra) keeps a king's ways. */
+export const civicPower = (def: PowerDef): boolean => (def.kind === 'city' || def.kind === 'league') && !/^(king|queen)$/i.test(def.title);
 
 /** Does the power stand on its own in this year? */
 export const powerExists = (def: PowerDef, year: number): boolean =>

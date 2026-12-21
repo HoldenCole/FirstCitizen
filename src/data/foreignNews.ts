@@ -177,9 +177,33 @@ export const FOREIGN_NEWS: ForeignNews[] = [
   // Josephus, Jewish War 7.219–243
   { id: 'commagene_ends', year: 72, power: 'commagene', kind: 'politics', ends: true,
     text: 'King Antiochus of Commagene, accused by the governor of Syria of plotting with the Parthians, has fled before the legions, and Commagene is a province now.' },
+  // Domitian's war on the Chatti, AD 83 (R473): the census of Gaul he gave out as the reason for his journey, and the
+  // roads cut 120 miles through their forests (Frontinus, Stratagems 1.1.8, 1.3.10; Suetonius, Domitian 6.1). The
+  // Senate's triumph for it in October is engine/curiaGentium.ts cg_chatti.
+  { id: 'chatti_census', year: 83, month: 4, power: 'germans', kind: 'war', party: 'rome', might: -5, notPrinceps: true, reigns: 'domitian',
+    text: 'Caesar left for Gaul this spring, men were told, to take a census of the province. He has crossed the Rhine instead and fallen on the Chatti before they could arm, and his soldiers are cutting roads a hundred and twenty miles into their forests, to leave them nowhere to hide.' },
   // Suetonius, Domitian 6.1; Eutropius 7.23.4
   { id: 'sabinus_killed', year: 86, power: 'dacians', kind: 'war', party: 'rome', attitude: -15, might: 5,
     text: 'The Dacians have crossed the Danube and killed Oppius Sabinus, the governor of Moesia, and scattered his army.' },
+  // Domitian's Dacian war, after Sabinus (R473): Cornelius Fuscus killed beyond the Danube (Suetonius, Domitian 6.1;
+  // Eutropius 7.23.4; Juvenal 4.111–112), his standard recovered by Trajan in AD 102 (Dio 68.9.3); Tettius Julianus at
+  // Tapae in AD 88 (Dio 67.10.1–3). The peace of AD 89 and its yearly price are engine/romeVisitors.ts vis_diegis and
+  // data/peaces.ts domitian_decebalus (Dio 67.7.2–4).
+  { id: 'fuscus_killed', year: 87, month: 5, power: 'dacians', kind: 'war', party: 'rome', attitude: -10, might: 5,
+    text: 'Cornelius Fuscus, the prefect of Caesar\'s guard, took an army over the Danube to punish the Dacians for Sabinus, and has been killed with most of it. A Roman standard is in Dacian hands.' },
+  { id: 'tapae_julianus', year: 88, month: 8, power: 'dacians', kind: 'war', party: 'rome', might: -8,
+    text: 'Tettius Julianus has beaten the Dacians at Tapae. He had every soldier write his own name and his centurion\'s on his shield, so that the brave and the cowards alike could be seen. Vezinas, the king\'s second man, got away by lying among the dead until dark, and Decebalus, afraid for his capital, has cut down the trees round it and hung armour on the trunks, so that the legions should take them for soldiers.' },
+  // Domitian's Sarmatian war, AD 92 (R479): the Lugii, at war with the Suebi, asked Domitian for help and were sent a
+  // hundred horsemen; the angry Suebi took the Iazyges with them over the Danube (Dio 67.5.2), and a legion was cut to
+  // pieces with its legate (Suetonius, Domitian 6.1; Eutropius 7.23.4). Domitian went to the Danube in May and came home
+  // in January 93 with a laurel for Jupiter and no triumph (Martial 7.5-8; Statius, Silvae 3.3.170-171).
+  { id: 'iazyges_legion', year: 92, month: 4, power: 'sarmatians', kind: 'war', party: 'rome', attitude: -10, might: 5, notPrinceps: true, reigns: 'domitian',
+    text: 'The Iazyges, the Sarmatians of the plain beyond Pannonia, have crossed the Danube with the Suebi and cut a legion to pieces, its legate with it. It began when the Lugii begged Caesar for help against the Suebi and were sent a hundred horsemen. Caesar has left Rome to take the war in hand himself.' },
+  // Vologaeses' complaint against Pharasmanes, AD 136 (R479): the Alans he set on Albania and Media the year before
+  // (data/rivalries.ts alani_media). Hadrian brought the envoys of Vologaeses and of the Iazyges, who came to confirm
+  // their peace, before the Senate, which left the answers to him; he wrote them and read them out (Dio 69.15.2).
+  { id: 'vologaeses_pharasmanes', year: 136, month: 3, power: 'parthia', kind: 'politics', also: ['caucasus', 'sarmatians'], notPrinceps: true, reigns: 'hadrian', war: 'alani_media',
+    text: 'Envoys of King Vologaeses of Parthia have come to Caesar to complain of King Pharasmanes of Iberia, who let the Alans loose on Media last year, and envoys of the Iazyges have come to confirm their peace. Caesar brought both embassies before the Senate, which left the answers to him; he wrote them himself and read them out to the fathers.' },
   // Dio 78.13.4; Agathias 1.6.3, quoting Asinius Quadratus on the name
   { id: 'alamanni', year: 213, power: 'germans', kind: 'war', party: 'rome', might: 5,
     text: 'A new name is heard on the upper Rhine: the Alamanni, "all men", a league of German peoples, and the legions are marching against them.' },
@@ -224,4 +248,60 @@ export const FOREIGN_NEWS: ForeignNews[] = [
   // Julian, Orations 1.27–28 and 2.62–67; Zonaras 13.7
   { id: 'nisibis_flood', year: 350, power: 'persia', kind: 'war', party: 'rome', might: -5,
     text: 'King Shapur has besieged Nisibis for the third time, damming the river to break its walls with the flood. The city has held, and the Persians have gone home.' },
+  // ————— the free Greek cities and leagues (data/powersGraecia.ts, R471); their envoys in Rome, the Aetolians' "faith",
+  // the Achaean hostages and Rhodes in mourning are scenes of engine/graecia.ts and engine/patresGentes.ts —————
+  // Livy 24.4–5; Polybius 7.2, 7.8
+  { id: 'hiero_dies', year: -215, month: 2, power: 'syracuse', kind: 'politics', attitude: -10,
+    text: 'King Hiero of Syracuse is dead, past ninety, after more than fifty years on his throne and nearly fifty of friendship with Rome. His grandson Hieronymus, a boy of fifteen, is king, and the uncles who govern for him are said to lean towards Carthage.' },
+  // Polybius 7.2–5 (the boy's question about Cannae, 7.3.3–5); Livy 24.6–7
+  { id: 'hieronymus_turns', year: -214, month: 1, power: 'syracuse', kind: 'politics', attitude: -25,
+    text: 'The boy-king of Syracuse has sworn a treaty with Carthage. When the praetor\'s envoys came to renew his grandfather\'s friendship, Hieronymus asked them, laughing, how the battle at Cannae had gone, since Hannibal\'s men told such strange tales of it.' },
+  // Livy 24.7, 24.21–26; Polybius 7.7
+  { id: 'hieronymus_killed', year: -214, month: 7, power: 'syracuse', kind: 'politics',
+    text: 'Hieronymus of Syracuse has been stabbed to death by his own guards in a narrow street of Leontini, after thirteen months as king. Syracuse has risen against his house and butchered his kin, and Hannibal\'s two officers, the brothers Hippocrates and Epicydes, are bidding for the city.' },
+  // Livy 24.29–34 (Livy sets the first assault in this year; Polybius 8.3–7 in the next); Plutarch, Marcellus 14–17
+  { id: 'syracuse_shut', year: -214, month: 11, power: 'syracuse', kind: 'war', party: 'rome', attitude: -30,
+    text: 'Hippocrates and Epicydes have been made generals at Syracuse, after telling the people that Marcellus put every man in Leontini to the sword, and the city has shut its gates on Rome. Marcellus has attacked it by land and sea, and the engines on its walls have beaten him off.' },
+  // Livy 25.23–31; Polybius 8.37; Plutarch, Marcellus 18–19
+  { id: 'syracuse_falls', year: -212, month: 9, power: 'syracuse', kind: 'war', party: 'rome', ends: true,
+    text: 'Syracuse has fallen. Marcellus\' men climbed the walls on a night when the city was feasting Artemis, and the last quarter was betrayed to him in the autumn; the soldiers have sacked it, and Archimedes was killed at his figures in the sand by a soldier who did not know who he was.' },
+  // Livy 26.24; Polybius 9.39.1–3, 11.5.4–5
+  { id: 'aetolian_treaty', year: -211, month: 4, power: 'aetolians', kind: 'politics', attitude: 20,
+    text: 'The Aetolians have sworn a treaty with Rome against King Philip: the land and towns taken in the war are to be theirs, the captives and the movable spoil Rome\'s, and neither is to make peace with Philip without the other.' },
+  // Livy 29.12.1; Appian, Macedonian Wars 3
+  { id: 'aetolian_peace_philip', year: -206, month: 8, power: 'aetolians', kind: 'politics', attitude: -15,
+    text: 'The Aetolians have made a peace of their own with King Philip, against their treaty with Rome: Rome left them to fight him alone, they say, while he burned their towns.' },
+  // Polybius 18.46; Livy 33.32–33; Plutarch, Flamininus 10 (the crows)
+  { id: 'isthmia_freedom', year: -196, month: 6, power: 'achaeans', kind: 'politics', attitude: 10,
+    text: 'At the Isthmian games a herald has proclaimed in the Senate\'s name that the Corinthians, the Phocians, the Locrians, the Euboeans, the Thessalians and every other people King Philip held are free, without garrisons or tribute, under their own laws. The shout that went up from the stadium, men say, brought down crows flying over it.' },
+  // Livy 35.43, 35.33.8–11 (Damocritus' answer)
+  { id: 'aetolians_antiochus', year: -192, month: 9, power: 'seleucids', also: ['aetolians'], kind: 'politics', attitude: -10,
+    text: 'King Antiochus has crossed to Greece and landed at Demetrias with ten thousand men, called in by the Aetolians to free the Greeks from Rome. When Rome\'s envoys asked their general Damocritus for the League\'s decree, he told them he would hand it to them in Italy, from his camp on the bank of the Tiber.' },
+  // Polybius 21.32; Livy 38.3–11 (Ambracia); Ennius with Fulvius (Cicero, Tusculans 1.3)
+  { id: 'aetolian_peace', year: -189, month: 8, power: 'aetolians', kind: 'politics', attitude: 10,
+    text: 'The Aetolians have peace, on Rome\'s terms: they are to uphold the majesty of the Roman people, to have Rome\'s friends and enemies for their own and to pay five hundred talents, and to give up Ambracia, which the consul Fulvius took after a long siege and stripped of its statues, with the poet Ennius at his side.' },
+  // Livy 45.28.6–7, 45.31.1–2; Polybius 30.11
+  { id: 'aetolian_purge', year: -167, month: 6, power: 'aetolians', kind: 'politics', ends: true,
+    text: 'In Aetolia, Lyciscus and the friends of Rome have had five hundred and fifty of the leading men who favoured Perseus cut down in their council, with Roman soldiers standing by, and the commissioners have let the killing stand. The League is Lyciscus\' now, and Rome\'s.' },
+  // Pausanias 7.10.7–11; Polybius 30.13; Livy 45.31.9–11
+  { id: 'achaean_thousand', year: -167, month: 8, power: 'achaeans', kind: 'politics', attitude: -15,
+    text: 'Callicrates has given the Roman commissioners the names of the Achaeans he calls friends of Perseus, and a thousand of the League\'s leading men are being shipped to Italy, to be held there until they can be tried.' },
+  // Polybius 30.31.10–12, 30.31.19–20; Livy, Periochae 46
+  { id: 'rhodes_treaty', year: -164, month: 4, power: 'rhodes', kind: 'politics', attitude: 15,
+    text: 'After three years of embassies, the Senate has granted the Rhodians the treaty they begged for, though it keeps Caria and Lycia free of them. Their envoy told the fathers that since Delos was made a free port their harbour dues have fallen from a million drachmas a year to a hundred and fifty thousand.' },
+  // Pausanias 7.15–16; Polybius 38.15–18, 39.2 (the soldiers dicing on the paintings); Livy, Periochae 52
+  { id: 'corinth_falls', year: -146, month: 8, power: 'achaeans', kind: 'war', party: 'rome', ends: true, needs: 'mummius',
+    text: 'The consul Mummius has destroyed the Achaean army at Leucopetra on the Isthmus, and Corinth has fallen. Diaeus fled home and poisoned himself; the men of Corinth have been killed, its women and children sold, and the city burned and pulled down. Soldiers diced on its famous paintings.' },
+  // Caesar, Civil War 2.1–16, 2.22; Dio 41.25
+  { id: 'massilia_falls', year: -49, month: 9, power: 'massilia', kind: 'war', party: 'rome', ends: true, needs: 'caesar',
+    text: 'Massilia has surrendered to Caesar after a siege of six months, its fleet twice beaten by Decimus Brutus and its walls undermined by Trebonius\' siege works. Caesar has spared the city for its name and its age, but it has given up its arms, its ships and its treasury, and keeps two legions inside its walls.' },
+  // Dio 60.24.4
+  { id: 'rhodes_claudius', year: 44, month: 5, power: 'rhodes', kind: 'politics', attitude: -20, reigns: 'claudius_e', notPrinceps: true,
+    text: 'Caesar has taken away the freedom of the Rhodians because they crucified some Roman citizens: Rhodes is to be governed as part of the province now.' },
+  // Tacitus, Annals 12.58; Suetonius, Nero 7.2
+  { id: 'rhodes_freed', year: 53, month: 3, power: 'rhodes', kind: 'politics', attitude: 20, needs: 'nero_f', notPrinceps: true,
+    text: 'Young Nero, Caesar\'s adopted son, has pleaded the cause of the Rhodians before the Senate in Greek, and their freedom has been given back to them.' },
+  // Suetonius, Vespasian 8.4; Pausanias 7.17.4 (the Greeks had forgotten how to be free)
+  { id: 'rhodes_vespasian', year: 73, month: 6, power: 'rhodes', kind: 'politics', ends: true, reigns: 'vespasian', notPrinceps: true,
+    text: 'Caesar has taken away the freedom of Rhodes, with that of Byzantium, Samos and Lycia, saying the Greeks have forgotten how to be free: they are to be governed and taxed as provinces.' },
 ];

@@ -26,7 +26,7 @@ import { chance, clamp, pick } from './rng';
 import * as fx from './effects';
 import { fmtMoney, lawEnacted, player, propertyValue, sgn, shortName, yearLabel, yearsBetween } from './util';
 import { provState } from './provstate';
-import { CITIES } from './provinces';
+import { citiesIn } from './provinces';
 import { PROPERTY_TYPES, PROVINCES } from '../data/world';
 
 type Ctx = Record<string, string | number>;
@@ -140,7 +140,7 @@ const MORE_CITIES: Record<string, string[]> = {
   syria: ['Antioch', 'Apamea', 'Laodicea'], pannonia: ['Carnuntum', 'Savaria', 'Siscia'],
   britannia: ['Camulodunum', 'Londinium', 'Verulamium'], dacia: ['Sarmizegetusa', 'Apulum', 'Napoca'],
 };
-const citiesOf = (prov: string) => CITIES[prov] ?? MORE_CITIES[prov] ?? ['the chief city'];
+const citiesOf = (prov: string, year: number) => citiesIn(prov, year) ?? MORE_CITIES[prov] ?? ['the chief city'];
 /** A governed province: not a theatre of war, and not Egypt, which had no council and no senator for its governor. */
 const judged = (prov: string) => !!PROVINCES[prov] && !PROVINCES[prov].theatre && prov !== 'aegyptus';
 
@@ -229,7 +229,7 @@ export function provinciaVerdictMonthly(s: GameState): void {
   if (!chance(s, VERDICT_CHANCE)) return;
   const [, prov, , sq, ext] = due.split('|');
   const v = verdictOf(verdictScore(s, prov, Number(sq) || 0));
-  const city = pick(s, citiesOf(prov));
+  const city = pick(s, citiesOf(prov, s.year));
   settle(s);
   s.flags.pvAt = s.stats.monthsPlayed;
   if (v === 'thanks') s.pending.push({ eventId: 'pverdict_thanks', ctx: { prov, city } });

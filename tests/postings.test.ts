@@ -28,7 +28,8 @@ it('the posting actions open only on a staff post, and all of them run', () => {
     const out = performAction(s, id, arg);
     expect(typeof out).toBe('string');
   }
-  for (const id of ['post_embassy', 'post_governor_ill', 'post_hostage', 'post_ambush']) {
+  // the chief's son given for the peace is engine/hostage.ts' war_hostage now (R484; tests/r484.test.ts)
+  for (const id of ['post_embassy', 'post_governor_ill', 'post_ambush']) {
     expect(EVENTS[id].weight!(s)).toBeGreaterThanOrEqual(0);
     s.pending = [{ eventId: id, ctx: {} }];
     resolveEvent(s, 0);

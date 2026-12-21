@@ -327,7 +327,9 @@ const fight: EventDef = {
   text: (s, c) => {
     const sol = s.player.soldier!;
     const h = player(s).health;
-    return `${fightScene(c)}\n\nYou are ${SOLDIER_RANKS[sol.rank].title}. Beside you is ${comrade(s)}.${h < 35 ? ' Your old wounds have not healed.' : ''}`;
+    // a great day you stand in is fought at odds anchored on history and moved by your place (engine/histwars.ts, R481)
+    const odds = c.odds !== undefined ? `\n\nRome's odds today: ${c.odds}%${c.why ? ` (${c.why})` : ''}.` : '';
+    return `${fightScene(c)}\n\nYou are ${SOLDIER_RANKS[sol.rank].title}. Beside you is ${comrade(s)}.${h < 35 ? ' Your old wounds have not healed.' : ''}${odds}`;
   },
   options: [
     { label: 'Hold your place in the line.', hint: (s, c) => `Safe: renown +1 to +2, officers' regard +${s.player.soldier?.role === 'guard' ? 3 : 1}${c.war ? ', the war +1' : ''}; ${pct(woundChance('hold', true))} a light wound (health −3 to −8)`, effect: (s, c) => doFight(s, c, 'hold') },

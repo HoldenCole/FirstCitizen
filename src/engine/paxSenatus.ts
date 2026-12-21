@@ -8,7 +8,8 @@
 // murdered him (Plutarch, Sertorius 6, 26; Appian, Civil Wars 1.108–114), nor with the slaves of Eunus or Spartacus,
 // whose wars ended in crosses (Diodorus 34/35.2.23; Appian, Civil Wars 1.120). And a great war of data/histwars.ts is
 // not ended by terms before its own end has come: its last battle fought in this game, or the year history fought it
-// gone by. After Cannae Hannibal sent Carthalo to talk of peace, and a lictor told him to be out of Roman territory by
+// gone by; a war history won, never (Round 481: it ends at its last battle won, or by its date as history ended it).
+// After Cannae Hannibal sent Carthalo to talk of peace, and a lictor told him to be out of Roman territory by
 // nightfall (Livy 22.58.7–9); Carthage had its peace only after Zama (Polybius 15.18; Livy 30.37–43).
 //
 // The terms (Round 458): the Republic paid no enemy. What a beaten Senate gave was its friendship and the ground the
@@ -83,9 +84,13 @@ function lastBattle(warId: string): { id: string; year?: number } | undefined {
 }
 
 /** The war's own end has come in this game: its last battle has been fought (a won one ends the war, so here a lost
- *  one), or the year history fought it has gone by. A war of the frontier has no date to wait for. */
+ *  one), or the year history fought it has gone by. A war of the frontier has no date to wait for. A war history won
+ *  (data/peaces.ts WAR_ENDS) has no end but its own (Round 481): while it burns Rome is not beaten in the field and the
+ *  House takes no terms, not even after a last battle lost, for it ends at that battle won, or by its date as history
+ *  ended it (engine/histwars.ts endByDate). Only a war history lost (Carrhae, Abritus) ends as before. */
 export function endCome(s: GameState, war: War): boolean {
   if (!war.hist) return true;
+  if (WAR_ENDS[war.hist]?.won) return false;
   const fin = lastBattle(war.hist);
   if (!fin) return true;
   if (s.sflags[`hwc_${war.hist}_${fin.id}`] !== undefined) return true;
@@ -98,8 +103,8 @@ export const ENDURE_FLOOR = -95;
 /** Rome endures (R459): a great war of data/histwars.ts is not lost in the field before its own end has come (endCome).
  *  After Cannae the Senate would not let Hannibal's envoy Carthalo into the city, cut the mourning to thirty days and
  *  refused to ransom the captives (Livy 22.57–61; Polybius 6.58). The war goes on, at its worst, until its last battle is
- *  fought or its year has gone by; then it can be lost. engine/military.ts and engine/histwars.ts call this before they
- *  ask whether a war is lost. */
+ *  fought or its year has gone by; then it can be lost, if history lost it (a war history won is held to the end of its
+ *  date: R481). engine/military.ts and engine/histwars.ts call this before they ask whether a war is lost. */
 export function endure(s: GameState, war: War): void {
   if (war.hist && !endCome(s, war) && war.progress < ENDURE_FLOOR) war.progress = ENDURE_FLOOR;
 }

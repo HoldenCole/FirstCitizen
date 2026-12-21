@@ -12,9 +12,11 @@
 //    only while the friend lives, and once a succession. The successions in DEATHBEDS are the rulers who died of age or
 //    sickness, or whose end their court saw coming; a king killed in battle or murdered without warning sends no letter.
 //  - Send a gift to the heir (when he reigns his court's regard holds, and he knows your house), stand with the regent
-//    or rival (at the odds shown: if he comes through it the court's regard rises; if he falls it halves, and the friend
-//    may fall with him), carry the news to the Senate or to Caesar first (dignitas, or Caesar's opinion, at the cost of
-//    the friend's own regard: he wrote in confidence), or keep the letter to yourself.
+//    or rival (R484: history goes as it went whatever your house does, and the line tells it either way; what the odds
+//    shown decide is your house's own fate: whether the new court forgives the gold and thinks the better of your house,
+//    its regard rising, or holds it against you, its regard halving, and whether your friend keeps his place), carry
+//    the news to the Senate or to Caesar first (dignitas, or Caesar's opinion, at the cost of the friend's own regard:
+//    he wrote in confidence), or keep the letter to yourself.
 //  - What a new reign does to the court's regard for your house (engine/foreign.ts successions asks accessionRegard):
 //    it halves, as it always has; with a living guest-friend at that court to speak for your house it loses a quarter;
 //    it holds for an heir won over in the scene, and for a king your house helped in his exile, and the line says why
@@ -23,8 +25,8 @@
 // house sent a gift), sflags.rmSide_<power> (the succession whose side it took: "king>heir") and sflags.rmOwed_<power>
 // ("king|what he owes your house"). All of it belongs to the house, not the man, and outlives him.
 import type { Exterus, GameState } from './types';
-import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from './events';
-import { POWER_DEFS, footingIn, rulerIn, type PowerDef } from '../data/powers';
+import { EVENTS, openingIndex, openingText, rollOpening, type EventDef, type Opening } from './events';
+import { POWER_DEFS, civicPower, footingIn, rulerIn, type PowerDef } from '../data/powers';
 import { metRome } from '../data/firstContact';
 import { atWarWithRome, foreignOf, foreignView, powersNow, rulerNow } from './foreignState';
 import { reigningPrinceps } from './court';
@@ -56,21 +58,29 @@ export const giftFor = (s: GameState): number => clamp(Math.round(s.player.money
 
 // —— the successions a court saw coming ——
 /** A man of the dying ruler's court the friend asks your house to stand with: the regent who will rule for a boy, a
- *  minister, a queen, or a rival. Whether he comes through it is thrown when the new reign is told. */
+ *  minister, a queen, or a rival. What became of him is history's, told at the new reign whichever way the dice fall
+ *  (R484: a rival who lost never wins here); the dice thrown then decide only your house's part in it. */
 interface Side {
   name: string;
   /** who he is, after his name in the friend's question */
   who: string;
-  /** when the friend who writes is this man (his short name first): what he writes of himself instead */
-  alt?: [string, string];
+  /** when the friend who writes is one of these men (his short name first): what he writes of himself instead */
+  alt?: readonly (readonly [string, string])[];
   /** a woman (Musa, the Parthian queen) */
   she?: boolean;
-  /** the odds he comes through it, and the odds the friend falls with him if he does not */
+  /** the odds the new court forgives your house its gold and thinks the better of it, and the odds the friend loses his
+   *  place at court when it does not */
   p: number;
   fall: number;
-  /** what is told at the new reign when he comes through it, and when he does not */
-  win: string;
-  lose: string;
+  /** what history did at the new reign, told whichever way it goes for your house */
+  then: string;
+  /** why the new court thinks the better of your house (inside history), and why it holds the gold against it */
+  spared: string;
+  marked: string;
+  /** how the friend loses his place when the court holds it against your house ({friend}: his short name) */
+  down: string;
+  /** what became of the man himself, if the friend who writes is he: dead, gone from the court, or still in his place */
+  end: 'dies' | 'falls' | 'keeps';
 }
 export interface Deathbed {
   power: string;
@@ -105,24 +115,40 @@ export const DEATHBEDS: readonly Deathbed[] = [
   // nephew of his guardian Antigonus Doson, and died at Amphipolis before he could; Perseus took it (Livy 40.54–56).
   { power: 'macedon', king: 'Philip V', heir: 'Perseus', ill: 'has been sick in body and in mind since he put his son Demetrius to death, and his physicians do not expect him to see the spring',
     court: 'is split: the king has been showing Antigonus to the cities as though he meant him for his heir, and Perseus means to be at his father\'s bedside before anyone else',
-    side: { name: 'Antigonus', who: 'son of Echecrates, nephew of the Antigonus who was the king\'s guardian', alt: ['Antigonus', 'the king has been showing him to the cities as his heir'],
-      p: 0.2, fall: 0.5, win: 'Antigonus\' friends in the cities hold firm, and Perseus, crowned at Amphipolis, dares not touch him',
-      lose: 'Perseus reaches Amphipolis first and is crowned, and Antigonus\' friends are scattered' } },
+    // The physician Calligenes hid the king's death until Perseus came (Livy 40.56.8–11). Perseus at his accession called
+    // home the exiles, freed the prisoners, forgave what was owed to the crown and courted the Greeks (Polybius 25.3), and
+    // sent to Rome to renew his father's friendship (Livy 40.58.8): the reason the new court may forgive your house.
+    side: { name: 'Antigonus', who: 'son of Echecrates, nephew of the Antigonus who was the king\'s guardian', alt: [['Antigonus', 'the king has been showing him to the cities as his heir']],
+      p: 0.2, fall: 0.5, end: 'falls',
+      then: 'Philip dies at Amphipolis before he can make Antigonus his heir; his physician hides the death until Perseus comes, and Perseus is crowned',
+      spared: 'Perseus, new on his throne, calls home the exiles and forgives what is owed to the crown to win friends in Greece and in Rome, and writes to your house as though it had always stood with him',
+      marked: 'Perseus remembers whose gold went to Antigonus\' friends',
+      down: '{friend} is driven from the court with the rest of Antigonus\' friends' } },
   // Antiochus IV died at Tabae in Persis, sick after his attempt on a temple in Elymais failed (Polybius 31.9); dying, he
   // named his Friend Philip guardian of his son, while Lysias held Antioch and the boy (1 Maccabees 6.14–17, 6.55–63;
   // Appian, Syrian Wars 46); his nephew Demetrius asked the Senate for his father's throne (Polybius 31.2).
   { power: 'seleucids', king: 'Antiochus IV', heir: 'Antiochus V', boy: true, ill: 'is sick in Persis, where his army failed to plunder a temple in Elymais, and his physicians do not expect him to see Antioch again',
     court: 'looks to his son Antiochus, a boy of nine, and to Lysias, who holds Antioch and the boy; but men say the king means to name his Friend Philip guardian instead. And in Rome his nephew Demetrius, a hostage since boyhood, will ask the Senate for his father\'s throne',
-    side: { name: 'Lysias', who: 'who holds Antioch and the boy, and means to keep both', p: 0.6, fall: 0.4,
-      win: 'Lysias holds Antioch for the boy king, and Philip, coming back from Persis with the dead king\'s ring, is beaten',
-      lose: 'Philip comes back from Persis with the dead king\'s ring and his army, and Lysias\' friends are put out of the palace' } },
+    // Philip came back with the ring and took Antioch while Lysias was fighting in Judaea; Lysias made peace with the Jews,
+    // hurried back and took the city from him by force (1 Maccabees 6.55–63; Josephus, Jewish Antiquities 12.379–386).
+    side: { name: 'Lysias', who: 'who holds Antioch and the boy, and means to keep both', p: 0.6, fall: 0.4, end: 'keeps',
+      then: 'Philip comes back from Persis with the dead king\'s ring and takes Antioch while Lysias is fighting in Judaea; Lysias makes his peace with the Jews, hurries back, takes the city from him by force and keeps the boy king',
+      spared: 'Lysias remembers who stood with him while Philip held his city',
+      marked: 'But your gold reached Antioch while Philip held it, and Lysias, taking the city back, finds Roman silver in Philip\'s strongroom and believes your house paid both sides',
+      down: 'Lysias sends {friend} from the court for it' } },
   // Ptolemy IV's ministers hid his death and ruled for the boy until the Alexandrians, led by Tlepolemus, the general at
   // Pelusium, tore Agathocles and his kin apart in the stadium (Polybius 15.25–33; his court, 14.11–12).
   { power: 'ptolemies', king: 'Ptolemy IV', heir: 'Ptolemy V', boy: true, ill: 'is failing, worn out by his feasts, and his ministers let no one into his rooms',
     court: 'looks to his son Ptolemy, a boy of five, and to the men who will rule for him',
-    side: { name: 'Agathocles', who: 'the king\'s favourite, who means to rule for the boy with Sosibius', alt: ['Sosibius', 'he and Agathocles mean to rule for the boy themselves'],
-      p: 0.35, fall: 0.5, win: 'Agathocles holds Alexandria for the boy king, and the soldiers take his pay',
-      lose: 'the Alexandrians rise behind Tlepolemus, the general at Pelusium, and tear Agathocles and his kin apart in the stadium' } },
+    // Agathocles sent an envoy to Rome to court the Romans (Polybius 15.25.14), and the men who ruled for the boy after him
+    // looked to Rome too: the reason the court that comes after him may forgive your house.
+    side: { name: 'Agathocles', who: 'the king\'s favourite, who means to rule for the boy with Sosibius',
+      alt: [['Sosibius', 'he and Agathocles mean to rule for the boy themselves'], ['Agathocles', 'he and Sosibius mean to rule for the boy themselves']],
+      p: 0.35, fall: 0.5, end: 'dies',
+      then: 'Agathocles and Sosibius hide the king\'s death and rule for the boy, until the Alexandrians rise behind Tlepolemus, the general at Pelusium, and tear Agathocles and his kin apart in the stadium',
+      spared: 'The men who rule for the boy after him want Rome\'s friendship more than revenge, and ask no questions about your gold',
+      marked: 'Tlepolemus\' men find your gold in Agathocles\' accounts',
+      down: '{friend} is driven out of Alexandria with what is left of Agathocles\' people' } },
   // Ptolemy VIII's will left the kingdom to Cleopatra III and whichever son she chose; she wanted the younger, and the
   // Alexandrians made her take the elder (Justin 39.3.1–2; Pausanias 1.9.1); his bulk, Diodorus 33.28b.
   { power: 'ptolemies', king: 'Ptolemy VIII', heir: 'Ptolemy IX', ill: 'is old and failing, and fatter than ever',
@@ -136,9 +162,11 @@ export const DEATHBEDS: readonly Deathbed[] = [
   // the eunuch Pothinus kept the boy (Caesar, Civil War 3.103, 3.108).
   { power: 'ptolemies', king: 'Ptolemy XII', heir: 'Cleopatra VII', ill: 'is failing, and has had his will written: his daughter Cleopatra and his elder son, a boy of ten, are to reign together, and he asks the Roman people to see it done',
     court: 'is already dividing between the girl and the boy\'s eunuch Pothinus',
-    side: { name: 'Pothinus', who: 'the eunuch who keeps the boy Ptolemy and means to rule through him', p: 0.45, fall: 0.5,
-      win: 'Pothinus holds the palace for the boy Ptolemy, and Cleopatra must share her throne with her brother',
-      lose: 'Cleopatra keeps her brother and his eunuch from the council, and the men who backed Pothinus are put out of the palace' } },
+    side: { name: 'Pothinus', who: 'the eunuch who keeps the boy Ptolemy and means to rule through him', p: 0.45, fall: 0.5, end: 'keeps',
+      then: 'Cleopatra and her brother reign together, as their father\'s will said, and Pothinus keeps the boy and rules his council',
+      spared: 'Pothinus remembers who stood with him',
+      marked: 'Cleopatra, who means to rule alone while she can, learns whose gold went to her brother\'s eunuch',
+      down: 'her people drive {friend} from the palace' } },
   // the kings of Pontus and Bithynia as data/powersEast.ts gives them; how Pharnaces, Mithridates IV, Prusias I (the
   // Lame) and Nicomedes II died is not told
   { power: 'pontus', king: 'Pharnaces I', heir: 'Mithridates IV', ill: 'is old and failing', court: 'looks to his brother Mithridates' },
@@ -167,14 +195,19 @@ export const DEATHBEDS: readonly Deathbed[] = [
     court: 'knows he means to leave the kingdom to the queen, and has told her to make her peace with the Pharisees' },
   { power: 'judaea', king: 'Salome Alexandra', heir: 'Aristobulus II', ill: 'is seventy-three, and failing',
     court: 'looks to her elder son Hyrcanus, whom she made high priest; but her younger son Aristobulus has been riding from fortress to fortress gathering men',
-    side: { name: 'Hyrcanus', who: 'her elder son and the high priest, whom she means for her heir', p: 0.35, fall: 0.4,
-      win: 'Hyrcanus yields the crown to his brother at Jericho, but keeps his life, his house and the friends who stood with him',
-      lose: 'Hyrcanus\' men go over to his brother at Jericho, and the friends who stood with him run for their lives' } },
+    side: { name: 'Hyrcanus', who: 'her elder son and the high priest, whom she means for her heir', p: 0.35, fall: 0.4, end: 'keeps',
+      then: 'Hyrcanus\' men go over to his brother at Jericho, and Hyrcanus gives Aristobulus the crown and keeps his life and his house',
+      spared: 'Aristobulus means to have friends in Rome, and does not ask which brother your house wrote to first',
+      marked: 'Aristobulus remembers whose gold went to his brother\'s friends',
+      down: '{friend} has to run for his life with the friends who stood with Hyrcanus' } },
   { power: 'judaea', king: 'Herod', heir: 'Archelaus', ill: 'is dying by inches at Jericho: his body rots, he cannot sleep, and the hot springs of Callirrhoe have done him no good',
     court: 'knows his last will: Archelaus to be king, Antipas and Philip tetrarchs, and all of it to wait on Caesar\'s word. But Antipas says an earlier will made him king',
-    side: { name: 'Antipas', who: 'who will argue before Caesar that the earlier will made him king', p: 0.3, fall: 0.4,
-      win: 'Caesar hears Antipas out, and gives Archelaus only half his father\'s kingdom and the lesser name of ethnarch, and Antipas Galilee and Peraea',
-      lose: 'Archelaus\' advocates carry the day before Caesar, and Antipas goes home to Galilee a tetrarch and no more' } },
+    // Augustus promised Archelaus the name of king if he deserved it (Josephus, Jewish Antiquities 17.317).
+    side: { name: 'Antipas', who: 'who will argue before Caesar that the earlier will made him king', p: 0.3, fall: 0.4, end: 'keeps',
+      then: 'Caesar hears both sons out and divides the kingdom: Archelaus gets half of it and the lesser name of ethnarch, and Antipas Galilee and Peraea as tetrarch',
+      spared: 'Archelaus, who must earn the name of king from Caesar, wants Roman friends more than revenge',
+      marked: 'Archelaus remembers whose gold paid his brother\'s advocates',
+      down: 'Archelaus sends {friend} from the court' } },
   { power: 'nabataeans', king: 'Malichus I', heir: 'Obodas III', ill: 'is old and failing', court: 'looks to his son Obodas' },
   // Syllaeus in Rome; Aeneas, who took the name Aretas, took the throne without asking Augustus (Josephus, Jewish
   // Antiquities 16.282–299)
@@ -190,9 +223,12 @@ export const DEATHBEDS: readonly Deathbed[] = [
     court: 'looks to his eldest son Micipsa, and to Gulussa and Mastanabal after him' },
   { power: 'numidia', king: 'Micipsa', heir: 'Jugurtha', ill: 'is old and sick, and has made his will: the kingdom to his sons Adherbal and Hiempsal and to his nephew Jugurtha, whom he adopted, all three together',
     court: 'looks to Jugurtha, whom Scipio praised before the army at Numantia',
-    side: { name: 'Adherbal', who: 'the king\'s elder son, who means to keep his share of his father\'s kingdom', p: 0.35, fall: 0.5,
-      win: 'Adherbal holds his share of his father\'s kingdom, and Jugurtha must treat with him',
-      lose: 'Jugurtha\'s men murder Hiempsal in his bed at Thirmida, and Adherbal is beaten in the field and flees to Rome' } },
+    // Jugurtha sent envoys with gold to Rome to buy the nobles before Adherbal could move the Senate (Sallust, Jugurtha 13.5–8).
+    side: { name: 'Adherbal', who: 'the king\'s elder son, who means to keep his share of his father\'s kingdom', p: 0.35, fall: 0.5, end: 'falls',
+      then: 'Jugurtha\'s men murder Hiempsal in his bed at Thirmida, and Adherbal is beaten in the field and flees to Rome',
+      spared: 'Jugurtha, who means to buy the Senate before Adherbal can move it, sends gold to the great houses of Rome, and to yours with the rest',
+      marked: 'Jugurtha remembers whose gold went to his cousin\'s friends',
+      down: '{friend} has to flee the kingdom with Adherbal\'s friends' } },
   { power: 'numidia', king: 'Gauda', heir: 'Hiempsal', ill: 'was never strong in body or in mind, and is failing now', court: 'looks to his son Hiempsal, a bookish man who writes in Punic' },
   { power: 'numidia', king: 'Hiempsal', heir: 'Juba', ill: 'is old and failing', court: 'looks to his son Juba' },
   // Juba's death (Strabo 17.3.7); his coins with his son Ptolemy from about AD 21
@@ -204,9 +240,11 @@ export const DEATHBEDS: readonly Deathbed[] = [
   // (Josephus, Jewish Antiquities 18.39–43); the four elder sons sent to Rome (Strabo 16.1.28; Res Gestae 32).
   { power: 'parthia', king: 'Phraates IV', heir: 'Phraataces', ill: 'is old and failing, and there are those at court who say Musa\'s cups do him no good',
     court: 'looks to her son Phraataces, since the king sent his four elder sons to Rome long ago',
-    side: { name: 'Musa', she: true, who: 'the Italian slave-girl Caesar sent the king, queen now, who means to rule beside her son', p: 0.6, fall: 0.4,
-      win: 'Musa rules beside her son, and her face goes on the coins with his',
-      lose: 'the great houses will not have a slave-girl at the council, and the men who stood with Musa are sent from court' } },
+    side: { name: 'Musa', she: true, who: 'the Italian slave-girl Caesar sent the king, queen now, who means to rule beside her son', p: 0.6, fall: 0.4, end: 'keeps',
+      then: 'Musa rules beside her son, and her face goes on the coins with his',
+      spared: 'Musa remembers who stood with her',
+      marked: 'The great houses, who will not forgive a slave-girl her crown, learn that Roman gold paid her friends, and the court turns cold to your house',
+      down: 'the great houses send {friend} from the court' } },
   // Orodes was killed for his cruelty, and the Parthians asked Rome for Vonones (Tacitus, Annals 2.1–3; Josephus, Jewish
   // Antiquities 18.44–46; Res Gestae 33). The throne stands empty a year between them in the data.
   { power: 'parthia', king: 'Orodes III', heir: 'Vonones I', ill: 'is hated for his cruelty, the great houses have stopped coming to his hunts, and no one at court thinks he will see another spring',
@@ -224,9 +262,12 @@ export const DEATHBEDS: readonly Deathbed[] = [
   { power: 'persia', king: 'Hormizd II', heir: 'Shapur II', boy: true, ill: 'is failing',
     court: 'will not have his grown sons: the great lords mean to crown the child the queen carries, and the king\'s son Hormizd will not take it quietly',
     gift: ['Send a gift for the queen and the child she carries.', '{friend} sees your gift into the queen\'s own rooms, and her steward writes to thank your house: a Roman name to remember when the child reigns'],
-    side: { name: 'Hormizd', who: 'the king\'s son, who means to fight for his father\'s throne', p: 0.25, fall: 0.5,
-      win: 'the lords crown the queen\'s child, but Hormizd slips through their net with his life and his friends',
-      lose: 'the lords crown the queen\'s child and throw Hormizd into a fortress in chains' } },
+    // the peace Narseh made with Rome in 299 (Petrus Patricius, fragment 14) held until Shapur II was grown
+    side: { name: 'Hormizd', who: 'the king\'s son, who means to fight for his father\'s throne', p: 0.25, fall: 0.5, end: 'falls',
+      then: 'The lords crown the child the queen carries, and throw Hormizd into a fortress in chains',
+      spared: 'The men who rule for the child, at peace with Rome since Narseh\'s treaty, want no quarrel with a Roman house, and ask no questions about your gold',
+      marked: 'The lords who rule for the child remember whose gold went to Hormizd\'s friends',
+      down: 'the lords send {friend} from the court with Hormizd\'s friends' } },
   { power: 'persia', king: 'Shapur II', heir: 'Ardashir II', ill: 'has reigned seventy years, since before he was born, and is failing at last', court: 'looks to Ardashir, of the king\'s house' },
   // Asander starved himself at ninety-three when his soldiers went over to Scribonius (Lucian, Octogenarians 17; Dio
   // 54.24.4)
@@ -366,12 +407,25 @@ function styled(power: string, name: string): string {
 }
 /** The heir as the options name him: the boy, or the plain name. */
 const heirName = (c: Ctx): string => (bedOf(c)?.boy ? `the boy ${heirOf(c)}` : heirOf(c));
-/** Is the friend who writes the man the side names? */
-const friendIsSide = (c: Ctx, side: Side): boolean => shortName(friendOf(c)) === (side.alt?.[0] ?? side.name);
-/** The words the friend asks your house to stand with the side. */
+/** What the friend is to the side: the man himself ('self'), one of the men who mean to rule with him ('with', an alt
+ *  of the side), or neither (''). */
+const friendPart = (friend: string, side: Side): 'self' | 'with' | '' => {
+  const n = shortName(friend);
+  return n === side.name ? 'self' : side.alt?.some(([a]) => a === n) ? 'with' : '';
+};
+/** The words the friend asks your house to stand with the side: of himself, when he is the man or one of his. */
 function sideAsk(s: GameState, c: Ctx, side: Side): string {
-  if (side.alt && friendIsSide(c, side)) return `${friendShort(c)} asks whether your house will stand with ${friendPro(s, c).him}: ${side.alt[1]}.`;
+  const own = side.alt?.find(([a]) => a === friendShort(c));
+  if (own) return `${friendShort(c)} asks whether your house will stand with ${friendPro(s, c).him}: ${own[1]}.`;
   return `${friendShort(c)} asks whether your house will stand with ${side.name}, ${side.who}.`;
+}
+/** What the stand puts at stake for the friend, as the hint's last words say it: the man himself goes the way history
+ *  took him whatever your house does; a man who means to rule with him loses his place when the court holds the gold
+ *  against your house; any other friend at the side's odds. */
+function friendStake(s: GameState, c: Ctx, side: Side): string {
+  const part = friendPart(friendOf(c), side), his = friendPro(s, c).his;
+  if (part === 'self') return side.end === 'keeps' ? `; ${friendShort(c)} keeps ${his} place at court either way` : `. Either way ${friendShort(c)} has staked ${his} ${side.end === 'dies' ? 'life' : 'place at court'} on it, and your house would lose its friend at that court`;
+  return `, and ${part === 'with' ? `${friendShort(c)} loses` : `${pct(side.fall)} that ${friendShort(c)} loses`} ${his} place at court: your house would have no friend there`;
 }
 /** What the court's regard would be after the new reign with no more done: a quarter off with the friend at court. */
 const quarterOf = (y: number): number => (y > 20 ? Math.round(y * REGIS.friendKeeps) : y);
@@ -429,12 +483,13 @@ const EV: Record<string, EventDef> = {
         labelFn: (_s, c) => { const side = bedOf(c)?.side; return side ? `Stand with ${side.name}: send gold for ${side.she ? 'her' : 'his'} friends at court.` : 'Stand with the man your friend names.'; },
         hidden: (_s, c) => !bedOf(c)?.side,
         blocked: (s, c) => (!bedOf(c)?.side ? 'No one at that court asks it.' : s.player.money < giftOf(c) ? `You need ${den(giftOf(c))} for his friends at court.` : null),
+        // R484: the gold cannot change who rules (the line at the new reign tells it as history has it); it changes how
+        // the new court remembers your house, and whether your friend keeps his place there
         hint: (s, c) => {
           const side = bedOf(c)?.side;
           if (!side) return `Costs ${den(giftOf(c))}`;
-          const y = youNow(s, c), self = friendIsSide(c, side);
-          const him = side.she ? 'her' : 'him';
-          return `Costs ${den(giftOf(c))}. ${pct(side.p)}: ${side.name} comes through it, and when ${heirOf(c)} reigns their regard for you rises ${sg(REGIS.backWin)} (${num(y)} → ${num(clamp(y + REGIS.backWin, -100, 100))}). Otherwise their regard ${y > 20 ? `halves (to ${num(halfOf(y))})` : `stays at ${num(y)}`}, and ${self ? `${friendShort(c)} falls` : `${pct(side.fall)} that ${friendShort(c)} falls`} with ${him}: your house would have no friend at that court`;
+          const y = youNow(s, c);
+          return `Costs ${den(giftOf(c))}. Your gold will not decide who rules; it decides how the new court remembers your house. ${pct(side.p)}: it forgives your house, and when ${heirOf(c)} reigns their regard for you rises ${sg(REGIS.backWin)} (${num(y)} → ${num(clamp(y + REGIS.backWin, -100, 100))}). Otherwise it holds the gold against you: their regard ${y > 20 ? `halves (to ${num(halfOf(y))})` : `stays at ${num(y)}`}${friendStake(s, c, side)}`;
         },
         effect: (s, c) => {
           const side = bedOf(c)?.side;
@@ -467,7 +522,8 @@ const EV: Record<string, EventDef> = {
         } },
       { label: 'Keep the letter to yourself, and wait.',
         hint: (s, c) => `Free. When ${kingOf(c)} dies, ${friendShort(c)} speaks for your house at the new court: their regard for you ${fallWords(youNow(s, c))}`,
-        effect: (_s, c) => `You burn the letter, as ${friendShort(c)} would wish, and say nothing to anyone. When ${kingOf(c)} dies, ${friendShort(c)} will speak for your house at the new court` },
+        // only the letter in the friend's own hand asks to be burned (OPEN[1]); the others are locked away (R480)
+        effect: (s, c) => `${openingIndex(OPEN, s, c) === 1 ? `You burn the letter, as ${friendShort(c)} would wish,` : 'You lock the letter away'} and say nothing to anyone. When ${kingOf(c)} dies, ${friendShort(c)} will speak for your house at the new court` },
     ],
   },
 };
@@ -493,22 +549,32 @@ export function accessionRegard(s: GameState, def: PowerDef, now: string, old: s
   // a side the house stood with in the dying king's scene
   const bed = sideKey ? findBed(pid, sideKey) : undefined;
   if (bed?.side && plainName(bed.heir) === plainName(now)) {
+    // R484: what became of the side is history's and is told either way; the dice decide whether the new court forgives
+    // your house its gold (its regard rises) or holds it against you (its regard halves, and your friend may lose his
+    // place). The friend who is the side's man himself goes the way history took him, whatever your house did.
     const side = bed.side;
-    const herSide = !!side.she;
-    if (chance(s, side.p)) {
-      const you = clamp(before + REGIS.backWin, -100, 100);
-      const t = `${cap(side.win)}. ${side.name} remembers who stood with ${herSide ? 'her' : 'him'}: their regard for you rises from ${num(before)} to ${num(you)}.`;
-      return { you, line: t, told: t };
-    }
     const friend = f.friend && !/^(King|Queen) /.test(f.friend) ? f.friend : undefined;
-    const self = !!friend && shortName(friend) === (side.alt?.[0] ?? side.name);
-    const fell = !!friend && (self || chance(s, side.fall));
-    if (fell && friend) {
+    const part = friend ? friendPart(friend, side) : '';
+    const good = chance(s, side.p);
+    const lost = !!friend && (part === 'self' ? side.end !== 'keeps' : !good && (part === 'with' || chance(s, side.fall)));
+    let fate = '';
+    if (lost && friend) {
       delete f.friend;
-      knowExterus(s, pid, friend, 'friend', { at: 'gone', note: `fell with ${side.name} when ${was} died` });
+      const n = shortName(friend);
+      if (part === 'self') {
+        knowExterus(s, pid, friend, 'friend', { at: side.end === 'dies' ? 'dead' : 'gone', note: side.end === 'dies' ? `was killed in the troubles after ${was} died` : `lost his place at court when ${now} came to the throne` });
+        fate = side.end === 'dies' ? `${n} was your house's friend at that court, and it has none now` : `${n} is driven from the court: your house has no friend there now`;
+      } else {
+        knowExterus(s, pid, friend, 'friend', { at: 'gone', note: `lost his place at court when ${was} died, for the gold your house sent ${side.name}'s friends` });
+        fate = `${side.down.replace(/\{friend\}/g, n)}: your house has no friend at that court now`;
+      }
     }
-    const you = halfOf(before);
-    const t = `${cap(side.lose)}${fell && friend ? `, and ${shortName(friend)} falls with ${herSide ? 'her' : 'him'}: your house has no friend at that court now` : ''}. ${you !== before ? `Their regard for you falls from ${num(before)} to ${num(you)}.` : `Their regard for you stays at ${num(before)}.`}`;
+    // the side's own record, where your house knows him, follows history too
+    const man = side.name !== plainName(friend ?? '') ? exterus(s, pid, side.name) : undefined;
+    if (man && side.end !== 'keeps') knowExterus(s, pid, side.name, man.role, { at: side.end === 'dies' ? 'dead' : 'gone', note: side.end === 'dies' ? `was killed in the troubles after ${was} died` : `lost his place at court when ${now} came to the throne` });
+    const you = good ? clamp(before + REGIS.backWin, -100, 100) : halfOf(before);
+    const moved = good ? `their regard for you rises from ${num(before)} to ${num(you)}` : you !== before ? `their regard for you falls from ${num(before)} to ${num(you)}` : `their regard for you stays at ${num(before)}`;
+    const t = `${cap(side.then)}. ${cap(good ? side.spared : side.marked)}: ${moved}${fate ? `. ${cap(fate)}` : ''}.`;
     return { you, line: t, told: t };
   }
   // a king your house helped in his exile (oweHouse)
@@ -527,6 +593,9 @@ export function accessionRegard(s: GameState, def: PowerDef, now: string, old: s
       told: `${who}: ${child ? 'the' : his} court's regard for you holds at ${num(before)}.` };
   }
   // a king the house knows himself (the prince it raised, its guest-friend) owes it his own friendship: nothing moves
+  // a Greek city's or league's general of the year leads the same council and assembly the last one did: the regard of a
+  // people that changes its magistrate every year does not go with him (R471)
+  if (civicPower(def)) return undefined;
   if (known || before <= 20) return undefined;
   const friend = livingFriend(s, pid, old, now);
   if (friend) {

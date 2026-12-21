@@ -152,7 +152,9 @@ describe('R417: a late Dacian war (trajan start)', () => {
     expect(s.flags.visWait_vis_indians).toBeUndefined();
   });
 
-  it('with the dice: chapters held back to July 103 and the capital to 107, nothing is told before its battle', () => {
+  // R479: the first war ends with the peace of September 102 and the second with the capital by October 106, so chapters
+  // held back past those dates are fought on them, as history fought them (engine/histwars.ts truceMonthly, endByDate)
+  it('with the dice: chapters held back past the peace of 102 and the capital past 106, nothing is told before its battle', () => {
     for (let seed = 1; seed <= 6; seed++) {
       const s = senator('trajan', seed);
       for (let y = 101; y <= 111; y++) for (let m = 0; m < 12; m++) {
@@ -167,13 +169,15 @@ describe('R417: a late Dacian war (trajan start)', () => {
         if (s.world.wars.some((w) => w.hist === 'dacia')) expect(s.foreign?.dacians?.gone, `seed ${seed} ${y}/${m}`).toBeFalsy();
       }
       const raid = first(s, (t) => t.startsWith('The Winter Raid: '));
-      expect(s.log[first(s, (t) => t.startsWith('Tapae: '))].year * 12 + s.log[first(s, (t) => t.startsWith('Tapae: '))].month).toBeGreaterThanOrEqual(mo(103, 6));
+      const tapae = s.log[first(s, (t) => t.startsWith('Tapae: '))];
+      expect(tapae.year * 12 + tapae.month, `seed ${seed}`).toBe(mo(102, 8)); // fought at the peace
+      expect(raid, `seed ${seed}`).toBeGreaterThan(first(s, (t) => t.startsWith('Tapae: ')));
       expect(first(s, (t) => t === PEACE), `seed ${seed}`).toBeGreaterThan(raid);
       expect(told(s, PEACE).length).toBe(1);
       const fall = first(s, (t) => t.startsWith(FALL));
       expect(told(s, DACIA_GONE).length, `seed ${seed}`).toBe(s.world.wars.some((w) => w.hist === 'dacia') ? 0 : 1);
       if (fall >= 0) {
-        expect(s.log[fall].year, `seed ${seed}`).toBeGreaterThanOrEqual(107);
+        expect(s.log[fall].year * 12 + s.log[fall].month, `seed ${seed}`).toBe(mo(106, 9)); // by the war's last October
         expect(first(s, (t) => t === DACIA_GONE), `seed ${seed}`).toBeGreaterThan(fall);
         expect(first(s, (t) => t === INDIANS), `seed ${seed}`).toBeGreaterThan(fall);
       } else {

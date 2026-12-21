@@ -51,6 +51,9 @@ export const WEST_POWERS: Record<string, PowerDef> = {
       // the Aeduan druid in Rome before the Senate, c. 61 BC (Caesar, Gallic War 1.31; Cicero, On Divination 1.90); last at
       // Caesar's side in 57 BC (Gallic War 2.14–15). The Aedui alone were 'brothers' of the Roman people (Gallic War 1.33)
       { name: 'Diviciacus', from: -61, to: -57, note: 'the Aeduan druid who went to the Senate for help against Ariovistus, and spoke for all the Gauls before Caesar in 58 BC (Caesar, Gallic War 1.31; Cicero, On Divination 1.90)' },
+      // destroyed Sabinus' and Cotta's fifteen cohorts at Atuatuca, 54 BC, and escaped Caesar's hunt (Caesar, Gallic War
+      // 5.26–37, 6.43)
+      { name: 'Ambiorix', from: -54, to: -53, note: 'king of the Eburones, who talked the legates Sabinus and Cotta out of their winter camp and cut their fifteen cohorts to pieces, and slipped through Caesar\'s hands ever after (Caesar, Gallic War 5.26–37, 6.43)' },
       // hailed king by his followers in 52 BC (Gallic War 7.4); surrendered at Alesia (7.89)
       { name: 'Vercingetorix', from: -52, to: -52, note: 'the young Arvernian whom his followers hailed as king; he united Gaul, beat Caesar at Gergovia and surrendered at Alesia (Caesar, Gallic War 7.4, 7.89)' },
     ],
@@ -88,11 +91,21 @@ export const WEST_POWERS: Record<string, PowerDef> = {
       { name: 'Maroboduus', from: -9, to: 19, note: 'king of the Marcomanni, who led them into Boiohaemum and drilled 70,000 foot almost in the Roman manner; driven out in AD 19, he lived out eighteen years at Ravenna (Velleius 2.109; Tacitus, Annals 2.62–63)' },
       // Varus' three legions, AD 9 (Velleius 2.117–119); killed by his kin AD 21 after twelve years of power (Tacitus, Annals 2.88)
       { name: 'Arminius', from: 9, to: 21, note: 'the Cheruscan who had served Rome with his tribesmen and destroyed Varus and three legions in AD 9; killed by his own kin in AD 21, "beyond doubt the liberator of Germany" (Velleius 2.118; Tacitus, Annals 2.88)' },
+      // set over the Suebi beyond the Danube by Drusus in AD 19 (Tacitus, Annals 2.63); driven out after thirty years by
+      // his sister's sons Vangio and Sido, AD 50 (Annals 12.29–30)
+      { name: 'Vannius', from: 22, to: 50, note: 'king of the Suebi beyond the Danube, set over them by Drusus, who grew rich on plunder and tolls and was driven out after thirty years by his own sister\'s sons (Tacitus, Annals 2.63, 12.29–30)' },
+      // the Batavian rising, AD 69–70; he likened his scarred face to Sertorius' and Hannibal's (Tacitus, Histories 4.13)
+      { name: 'Julius Civilis', from: 69, to: 70, note: 'a Batavian prince and long a Roman officer, one-eyed like Hannibal and Sertorius, who raised the Batavians and the tribes of the Rhine against Rome in the year of the four emperors (Tacitus, Histories 4.13)' },
       // sued for peace with ten other chiefs when the Langobardi and Obii crossed the Danube, c. AD 167 (Petrus Patricius,
       // fragment 6); his reign's end is unknown, so it is kept to the first years of the war
       { name: 'Ballomar', from: 166, to: 170, note: 'king of the Marcomanni, who came with ten other chiefs to sue for peace when the Langobardi had crossed the Danube, about AD 167 (Petrus Patricius, fragment 6)' },
       // beat Decentius Caesar in open battle, c. AD 352; taken at Argentoratum, AD 357; died a prisoner in Rome (Ammianus 16.12)
       { name: 'Chnodomar', from: 352, to: 357, note: 'king of the Alamanni, who had beaten Decentius Caesar in open battle; taken at Argentoratum by Julian in AD 357, he died a prisoner in Rome (Ammianus 16.12)' },
+      // seized at a dinner by Julian's order and sent to Spain, AD 361 (Ammianus 21.3–4)
+      { name: 'Vadomarius', from: 358, to: 361, note: 'a king of the Alamanni who kept his peace with Rome while it suited him, until Julian had him seized at a dinner he came to as a friend and sent away to Spain in AD 361 (Ammianus 21.3–4)' },
+      // the night march that failed to take him, and the peace sworn on the Rhine with Valentinian, AD 374 (Ammianus
+      // 29.4, 30.3)
+      { name: 'Macrianus', from: 368, to: 374, note: 'king of the Alamanni, whom Valentinian failed to seize in a night march and at last met on the Rhine, the emperor in his boats and the king on the bank among his men, to swear a peace in AD 374 (Ammianus 29.4, 30.3)' },
     ],
     // the Cimbri beat Carbo at Noreia, 113 BC (Livy, Periochae 63); destroyed at Vercellae, 101 BC (Plutarch, Marius 25–27);
     // Ariovistus crosses the Rhine (Gallic War 1.31), named friend 59 BC (1.35), beaten 58 BC; Caesar crosses the Rhine in
@@ -145,9 +158,15 @@ export const WEST_POWERS: Record<string, PowerDef> = {
       // 'Andobales', taken in 218 BC (Polybius 3.76); came over to Scipio in 209 BC (Polybius 10.35–40); rose and died
       // fighting in 205 BC (Livy 29.2)
       { name: 'Indibilis', from: -218, to: -205, note: 'chief of the Ilergetes, who served Carthage, then Scipio, then rose against Rome and died fighting in 205 BC (Polybius 3.76, 10.35–40; Livy 29.2)' },
+      // "by far the most powerful of all the Spaniards", he gave himself up to Gracchus, 179 BC (Livy 40.49)
+      { name: 'Thurrus', from: -180, to: -179, note: 'by far the most powerful chief in Spain, who gave himself up to Tiberius Gracchus, the father of the tribunes, and fought faithfully for Rome after (Livy 40.49)' },
+      // chosen general by the Celtiberians, he ambushed Nobilior's army and fell, 153 BC (Appian, Spanish Wars 45)
+      { name: 'Carus', from: -153, to: -153, note: 'a man of Segeda chosen general by the Celtiberians, who ambushed the consul Nobilior\'s army and killed six thousand Romans before he fell himself (Appian, Spanish Wars 45)' },
       // the Lusitanian war 147–139 BC; murdered in his sleep by three friends bought by Caepio (Appian, Iberica 61–75;
       // Livy, Periochae 54)
       { name: 'Viriathus', from: -147, to: -139, note: 'a shepherd who led the Lusitanians for eight years and beat praetor after praetor, until three of his friends, bought by Rome, cut his throat in his sleep (Appian, Iberica 61–74; Livy, Periochae 54)' },
+      // slipped through Scipio's siege lines to beg help for Numantia, 133 BC (Appian, Spanish Wars 94)
+      { name: 'Rhetogenes', from: -133, to: -133, note: 'a Numantine of rank who climbed out over Scipio\'s siege walls by night with five friends to beg the Arevaci for help, in vain (Appian, Spanish Wars 94)' },
     ],
     // with Carthage until Scipio takes New Carthage, 209 BC (Polybius 10.35); Indibilis' risings 206–205 BC (Livy 28.24,
     // 28.31–34, 29.1–3); the great revolt of 197 BC and Cato's war (Livy 33.21, 34.8–21); Gracchus' treaties 179 BC (Livy
@@ -182,6 +201,11 @@ export const WEST_POWERS: Record<string, PowerDef> = {
       // sought Rome's friendship at the start of the Jugurthine war (Sallust, Jugurtha 80); handed Jugurtha to Sulla in 105 BC
       // (Jugurtha 113); last seen setting up his gilded group on the Capitol, c. 91 BC (Plutarch, Sulla 6)
       { name: 'Bocchus', from: -111, to: -91, note: 'Jugurtha\'s father-in-law, who joined him against Rome and then handed him over to Sulla in 105 BC (Sallust, Jugurtha 80, 113; Plutarch, Sulla 3)' },
+      // son of Iphtha, king at Tingis, whose rebels Sertorius joined, beating Sulla's general Paccianus, 81 BC (Plutarch,
+      // Sertorius 9)
+      { name: 'Ascalis', from: -81, to: -81, note: 'son of Iphtha, a Moorish king at Tingis whose rebel subjects Sertorius joined in his flight from Sulla\'s Rome; Sertorius beat and killed the general Sulla sent to help the king, and shut Ascalis up in his own city (Plutarch, Sertorius 9)' },
+      // the king Vatinius visited, 62 BC (Cicero, Against Vatinius 12)
+      { name: 'Mastanesosus', from: -62, to: -62, note: 'the Moorish king to whose court the young Vatinius travelled in 62 BC, on his way through Spain and Numidia (Cicero, Against Vatinius 12)' },
       // named king with Bogud by Caesar's Senate, 49 BC (Dio 41.42); took Cirta for Caesar, 46 BC (Bellum Africum 25); took
       // Bogud's land in 38 BC (Dio 48.45); died 33 BC, and his kingdom fell to Rome (Dio 49.43)
       { name: 'Bocchus II', from: -49, to: -33, note: 'king in the east, who took Cirta for Caesar in 46 BC and Bogud\'s kingdom in 38 BC; at his death his land passed to Rome (Bellum Africum 25; Dio 48.45, 49.43)' },
@@ -295,6 +319,12 @@ export const WEST_POWERS: Record<string, PowerDef> = {
       { name: 'Cotys', from: -171, to: -167, note: 'king of the Odrysae and Perseus\' ally, whose captive son the Senate sent home without ransom (Livy 42.51, 45.42; Polybius 30.17)' },
       // sent his son Sadalas with 500 horse to Pompey, 48 BC (Caesar, Civil War 3.4)
       { name: 'Cotys', from: -48, to: -48, note: 'king in Thrace, who sent his son Sadalas with five hundred horsemen to Pompey (Caesar, Civil War 3.4)' },
+      // led two hundred horse from Macedonia for Pompey (Caesar, Civil War 3.4); at Philippi he fought for Brutus and
+      // Cassius while his brother Rhascus fought for Antony, each, men thought, to save the other (Appian, Civil Wars
+      // 4.87, 4.136)
+      { name: 'Rhascuporis', from: -47, to: -42, note: 'a Sapaean prince who led Thracian horse for Pompey and then for Brutus and Cassius at Philippi, while his brother Rhascus rode for Antony, so that whichever side won, one brother could save the other (Caesar, Civil War 3.4; Appian, Civil Wars 4.87, 4.136)' },
+      // uncle and guardian of the sons of Cotys, whom Lollius helped against the Bessi, 16 BC (Dio 54.20)
+      { name: 'Rhoemetalces', title: 'regent', from: -16, to: -13, note: 'uncle and guardian of the dead king Cotys\' young sons, whom Marcus Lollius came to help against the Bessi in 16 BC (Dio 54.20)' },
       // restored by Piso after the Bessi rose, 11 BC (Dio 54.34); fought for Rome in AD 7 (Velleius 2.112); died AD 12
       // (Tacitus, Annals 2.64)
       { name: 'Rhoemetalces', from: -12, to: 12, note: 'king of the Sapaei and Odrysae, whom Piso restored after the Bessi rose, and who fought for Rome in the great Illyrian revolt (Dio 54.34; Velleius 2.112)' },
@@ -335,6 +365,13 @@ export const WEST_POWERS: Record<string, PowerDef> = {
       // in Sulla's time (Jordanes, Getica 67); united the Getae with the priest Decaeneus, raided to Macedonia and Illyria,
       // overthrown before Caesar's war could come (Strabo 7.3.5, 7.3.11)
       { name: 'Burebista', from: -82, to: -44, note: 'who united the Getae and Dacians with the help of the priest Decaeneus, raided as far as Macedonia and Illyria, and fell to a rising of his nobles in 44 BC, before Caesar\'s war on him could come (Strabo 7.3.11)' },
+      // promised Antony a great army before Actium (Plutarch, Antony 63)
+      { name: 'Dicomes', from: -31, to: -31, note: 'king of the Getae, who promised Antony a great army if he would fight Octavian on land rather than at sea (Plutarch, Antony 63)' },
+      // Antony wrote that Octavian had once promised him Julia (Suetonius, Augustus 63); his men came over the frozen
+      // Danube until Lentulus drove them back (Florus 2.28); "the army of Dacian Cotiso has fallen" (Horace, Odes 3.8.18)
+      { name: 'Cotiso', from: -30, to: -29, note: 'king of the Dacians, whose raiders came down whenever the Danube froze; Antony claimed that Octavian had once promised him his daughter Julia (Suetonius, Augustus 63; Florus 2.28)' },
+      // gave up the kingship of his own will to Decebalus (Dio 67.6)
+      { name: 'Duras', from: 85, to: 86, note: 'the king who gave up his throne of his own free will to Decebalus, the better man in war (Dio 67.6)' },
       // Duras gave up the kingship to him (Dio 67.6); Domitian's peace and yearly subsidy (Dio 67.7, 68.6); Trajan's wars, his death
       // in AD 106 (Dio 68.6–14)
       { name: 'Decebalus', from: 87, to: 106, note: 'shrewd in war, who made Domitian pay him yearly; when Trajan took his capital in AD 106 he killed himself (Dio 67.6–7, 68.6, 68.14)' },
@@ -378,6 +415,9 @@ export const WEST_POWERS: Record<string, PowerDef> = {
       { name: 'Cassivellaunus', from: -54, to: -54, note: 'chosen by the tribes to lead the war against Caesar in 54 BC; beaten at his stronghold, he gave hostages and promised tribute (Caesar, Gallic War 5.11–22)' },
       // 'king of the Britons', whose son Adminius fled to Caligula in AD 40 (Suetonius, Caligula 44); dead by AD 43 (Dio 60.20)
       { name: 'Cunobelinus', from: 9, to: 40, note: 'the king at Camulodunum whom Suetonius calls king of the Britons; his banished son Adminius fled to Caligula in AD 40 (Suetonius, Caligula 44)' },
+      // Cunobelinus' son, beaten with his brother Caratacus by Plautius; he died soon after the crossing of the Thames
+      // (Dio 60.20–21)
+      { name: 'Togodumnus', from: 41, to: 42, note: 'son of Cunobelinus, who with his brother Caratacus met the army of Claudius and fell soon after it forced the Thames (Dio 60.20–21)' },
       // fought from AD 43 (Dio 60.20–21); handed over by Cartimandua in the ninth year of the war, AD 51 (Tacitus, Annals 12.33–37)
       { name: 'Caratacus', from: 43, to: 51, note: 'Cunobelinus\' son, who fought on in the western hills for eight years until Cartimandua of the Brigantes handed him over in chains; his speech to Claudius won his life (Tacitus, Annals 12.33–37)' },
       // the revolt of AD 60–61 (Tacitus, Annals 14.31–37; Agricola 16; Dio 62.1–12)
@@ -460,8 +500,13 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     // the Iazyges hold the plains between the Danube and the Pathissus (Pliny, Natural History 4.80)
     capital: { name: 'the Iazygian plain', lon: 20.0, lat: 46.6 },
     rulers: [
+      // the Iazyges chained their king Banadaspus for treating with Marcus (Dio 72.16)
+      { name: 'Banadaspus', from: 173, to: 174, note: 'a king of the Iazyges whom his own people put in chains for seeking terms from Marcus (Dio 72.16)' },
       // the Iazyges beaten; Zanticus comes as a suppliant, AD 175 (Dio 72.16)
       { name: 'Zanticus', from: 175, to: 175, note: 'king of the Iazyges, who came to Marcus as a suppliant in AD 175, gave back 100,000 captives and sent 8,000 horsemen, 5,500 of them to Britain (Dio 72.16)' },
+      // crossed the Danube in boats, tried to burn a town's walls, and was killed beyond the river by Constantine
+      // (Zosimus 2.21)
+      { name: 'Rausimod', from: 322, to: 322, note: 'king of the Sarmatians, who crossed the Danube in boats and tried to burn the wooden upper walls of a Roman town, and whom Constantine hunted down and killed beyond the river (Zosimus 2.21)' },
       // made king of the free Sarmatians by Constantius II, AD 358 (Ammianus 17.12)
       { name: 'Zizais', from: 358, to: 358, note: 'a young prince whom Constantius made king of the free Sarmatians in AD 358, after their slaves had driven them out (Ammianus 17.12)' },
     ],
@@ -492,12 +537,20 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     // the plains north of the lower Danube, where the Tervingi lived (Ammianus 31.3)
     capital: { name: 'the lands beyond the Danube', lon: 27.5, lat: 46.8 },
     rulers: [
+      // when Philip stopped their yearly payment, he crossed the Danube and laid Moesia waste (Jordanes, Getica 89–90)
+      { name: 'Ostrogotha', from: 248, to: 249, note: 'the king who, Jordanes says, crossed the Danube and laid Moesia waste when the emperor Philip stopped the Goths\' yearly payment (Jordanes, Getica 89–90)' },
       // took Philippopolis; Decius killed at Abritus, AD 251 (Jordanes, Getica 101–103; Aurelius Victor 29)
       { name: 'Cniva', from: 250, to: 251, note: 'who took Philippopolis and trapped Decius and his son in the marshes at Abritus in AD 251, where both fell (Jordanes, Getica 101–103; Aurelius Victor 29)' },
       // killed by Aurelian beyond the Danube with 5,000 men, AD 271 (Historia Augusta, Aurelian 22)
       { name: 'Cannabaudes', from: 271, to: 271, note: 'the Gothic chief whom Aurelian killed beyond the Danube with five thousand of his men in AD 271 (Historia Augusta, Aurelian 22)' },
       // his son a hostage under the treaty of AD 332 (Origo Constantini 31)
       { name: 'Ariaric', from: 332, to: 332, note: 'the king who made peace with Constantine in AD 332 and gave his own son as a hostage (Origo Constantini 31)' },
+      // after Ariaric and his son Aoric, he broke the Vandals of Visimar on the Marisia (Jordanes, Getica 113–115); his
+      // years are guessed from Jordanes' order of kings
+      { name: 'Geberic', from: 335, to: 350, note: 'who, Jordanes says, came after Ariaric and his son Aoric and broke the Vandals of King Visimar on the river Marisia, so that the survivors begged Constantine for land in Pannonia (Jordanes, Getica 113–115)' },
+      // king of the Greuthungi, "a most warlike king"; his first years are not known, and when the Huns came he took his
+      // own life (Ammianus 31.3.1–2)
+      { name: 'Ermanaric', from: 351, to: 375, note: 'king of the Greuthungi, a most warlike king whose many deeds made all his neighbours fear him, and whose wide and fertile lands the Huns overran (Ammianus 31.3.1–2)' },
       // judge of the Tervingi; Valens' war AD 367–369 and the treaty on a boat mid-Danube (Ammianus 27.5); broken by the
       // Huns, AD 376 (Ammianus 31.3)
       { name: 'Athanaric', from: 367, to: 376, note: 'judge of the Tervingi, who fought Valens for three years and would make peace only on a boat in mid-Danube, having sworn never to set foot on Roman soil (Ammianus 27.5)' },

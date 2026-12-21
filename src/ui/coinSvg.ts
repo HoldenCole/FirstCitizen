@@ -9,6 +9,11 @@ import type { GameState, Person } from '../engine/types';
 import { age, ownTriumphs, shortName } from '../engine/util';
 
 export type Metal = 'gold' | 'silver' | 'bronze';
+/** What a foreign ruler wears on the coin (src/ui/foreignCoin.ts, R486): the plain diadem of the Greek kings, the Parthian
+ *  diadem with the hair bunched behind and the long beard, the tall Armenian tiara, the Persian crown with its silk-wrapped
+ *  ball of hair, the Dacian felt cap, the pointed cap of the steppe, the Celt's long hair, moustache and torc, the Suebian
+ *  knot, the Goth's long hair, the Iberian's curls and torc, the broad Macedonian hat, the turban. */
+export type Garb = 'diadem' | 'parthian' | 'tiara' | 'korymbos' | 'pileus' | 'pointed' | 'celt' | 'suebian' | 'goth' | 'iberian' | 'kausia' | 'turban';
 export type Hair = 'curls' | 'fringe' | 'steps' | 'crop' | 'cap' | 'receding' | 'bald' | 'child' | 'nodus' | 'bun' | 'orbis' | 'faustina' | 'plait';
 export interface CoinSpec {
   metal: Metal;
@@ -34,9 +39,11 @@ export interface CoinSpec {
   amulet: 'none' | 'bulla' | 'lunula';
   armour: boolean;
   legend: string;
+  /** a foreign ruler's headgear and the fashion of his people; absent for every Roman */
+  garb?: Garb;
 }
 
-const hash = (id: string): number => { let h = 2166136261; for (let i = 0; i < id.length; i++) { h ^= id.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+export const hash = (id: string): number => { let h = 2166136261; for (let i = 0; i < id.length; i++) { h ^= id.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 
 /** the legend in the letters of the coins: "M. Tullius Cicero" → "M·TVLLIVS·CICERO" */
 export function coinLegend(p: Person, caesar: boolean): string {
@@ -281,6 +288,101 @@ function wrinkles(sp: CoinSpec): string {
   return out.join(' ');
 }
 
+// —— The foreign rulers' fashions (R486), drawn in the same 100×100 frame as the Roman head ——
+type Pal = { lo: string; mid: string; hi: string; ink: string };
+/** a band of cloth or metal: a dark edge and a bright face */
+const ribbon = (d: string, c: Pal, w: number, k = 1): string =>
+  `<path d="${d}" fill="none" stroke="${c.ink}" stroke-width="${w * 2.6 * k}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${c.hi}" stroke-width="${w * 1.3 * k}" stroke-linecap="round"/>`;
+const shape = (d: string, fill: string, c: Pal, w: number): string => `<path d="${d}" fill="${fill}" stroke="${c.ink}" stroke-width="${w}" stroke-linejoin="round"/>`;
+const lines = (d: string, c: Pal, w: number, k = 0.7): string => `<path d="${d}" fill="none" stroke="${c.ink}" stroke-width="${w * k}" stroke-linecap="round"/>`;
+/** the diadem across the hair, knotted at the back, its two ties falling down the nape */
+const diadem = (c: Pal, w: number): string => ribbon('M 64 27.4 C 56 24.6, 45.6 26.8, 38.4 35.4', c, w)
+  + ribbon('M 38.4 35.6 C 36 39.4, 33.8 43.6, 33.6 49', c, w, 0.75) + ribbon('M 39 36 C 38.4 40.6, 39 45, 41.6 48.6', c, w, 0.75);
+/** hair worn long, falling down the back of the neck */
+const LONG_HAIR = 'M 36.8 54 C 35.6 60.6, 36.6 67.4, 39.4 74.4 C 42.4 74.2, 45.6 72.8, 47.8 70.6 C 45.4 65, 44.4 58.6, 44.4 52 C 41.8 52.4, 39.2 53, 36.8 54 Z';
+/** the long beard of the Parthian and Persian kings */
+const LONG_BEARD = 'M 50.6 37.6 C 49.4 45.4, 50.6 54.4, 54.4 62 C 56.8 67, 60.2 71.6, 64.2 73.2 C 66.6 71.4, 67.6 67.4, 67.2 63 C 67.2 61, 67.6 59.4, 67 57.8 C 65 57.2, 63.4 55.6, 62.6 53.4 C 61.4 50.4, 60.4 47, 58.8 44.4 C 56.8 41.4, 53.8 39.2, 50.6 37.6 Z';
+const longHaired = (g: Garb | undefined): boolean => g === 'celt' || g === 'goth' || g === 'pileus' || g === 'pointed';
+/** headgear that rises above the head: the coin strikes such a head a little smaller and lower */
+export const tallGarb = (g: Garb | undefined): boolean => g === 'tiara' || g === 'korymbos' || g === 'pileus' || g === 'pointed';
+
+/** what goes on with the hair, before its lines are cut: long hair, the bunch at the back, the Suebian knot */
+function garbHair(sp: CoinSpec, c: Pal, w: number): string {
+  const g = sp.garb;
+  if (!g) return '';
+  if (longHaired(g)) return shape(LONG_HAIR, c.mid, c, w) + lines('M 39.4 56 C 38.8 61.6, 39.8 67, 41.8 72 M 42.4 55 C 42 60.4, 43 65.4, 45.2 69.8', c, w);
+  if (g === 'parthian' || g === 'korymbos') {
+    const [cx, cy, rx, ry] = g === 'korymbos' ? [37.4, 50.4, 7, 9] : [38.8, 52, 6, 7.6];
+    return `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${c.mid}" stroke="${c.ink}" stroke-width="${w}"/>`
+      + lines(`M ${cx - 3.4} ${cy - 4} q 2 -2 4 0 M ${cx - 4} ${cy} q 2.2 -2 4.4 0 M ${cx - 3.4} ${cy + 4} q 2 -2 4 0`, c, w);
+  }
+  return '';
+}
+/** the hair combed back to the knot, in place of the Roman curls */
+const SWEPT = 'M 63 26.6 C 55.6 22.4, 46.4 23.4, 40.4 28.6 M 59.8 29.6 C 53 26.4, 45 27.6, 39.4 33.4 M 55.8 33 C 50 31, 43.4 33.4, 39.4 39.6';
+
+/** the beard of his people, in place of the Roman one */
+function garbBeard(sp: CoinSpec, c: Pal, w: number): string {
+  if (sp.garb !== 'parthian' && sp.garb !== 'korymbos') return '';
+  return shape(LONG_BEARD, c.mid, c, w)
+    + lines('M 54.6 47 q 1.6 2.4 0.6 4.8 M 57 53.6 q 1.8 2.4 0.6 5 M 60 60.4 q 1.8 2.6 0.8 5.4 M 63.6 63.4 q 1 3 0 6', c, w)
+    // the Persian kings gathered the tip of the beard through a ring
+    + (sp.garb === 'korymbos' ? `<circle cx="64.4" cy="70.6" r="1.6" fill="none" stroke="${c.ink}" stroke-width="${w * 1.1}"/>` : '');
+}
+
+/** what goes on last: the headgear, the torc, the moustache, the earring */
+function garbTop(sp: CoinSpec, c: Pal, w: number): string {
+  const g = sp.garb;
+  if (!g) return '';
+  const torc = `<path d="M 39.6 67.8 C 46 71.6, 53.6 72.8, 60 71" fill="none" stroke="${c.ink}" stroke-width="${w * 3.4}" stroke-linecap="round"/>`
+    + `<path d="M 39.6 67.8 C 46 71.6, 53.6 72.8, 60 71" fill="none" stroke="${c.hi}" stroke-width="${w * 2}" stroke-linecap="round"/>`
+    + `<circle cx="60.6" cy="70.8" r="1.9" fill="${c.hi}" stroke="${c.ink}" stroke-width="${w * 0.7}"/>`;
+  switch (g) {
+    case 'diadem':
+      return diadem(c, w);
+    case 'parthian':
+      return diadem(c, w);
+    case 'tiara': // tall, five-pointed, a star between the points, the flap down the back of the neck, the diadem round its foot
+      return shape('M 66.2 31.4 C 67.4 24, 66 16.6, 62.4 11.4 L 60.4 13.4 L 58.6 9.8 L 56.6 12.6 L 54.6 9 L 52.6 12.2 L 50.6 8.8 L 48.8 12.2 L 46.6 9.4 L 45.4 13.2 C 40.6 16.8, 37 24, 35.8 32 C 35 40, 34.6 50, 35.6 60 L 43.4 62 C 43.6 54, 44.4 47, 46.6 42 C 52 37.4, 59 33.4, 66.2 31.4 Z', c.mid, c, w)
+        + `<path d="M 54.4 17.4 L 55.3 20.5 L 58.4 21.4 L 55.3 22.3 L 54.4 25.4 L 53.5 22.3 L 50.4 21.4 L 53.5 20.5 Z" fill="${c.hi}" stroke="${c.ink}" stroke-width="${w * 0.5}"/>`
+        + ribbon('M 65.8 28.8 C 58.4 30.4, 51.6 33.6, 45.8 38.6', c, w)
+        + ribbon('M 36.4 37.8 C 33.6 41.8, 31.8 46.2, 31.8 51.4', c, w, 0.75);
+    case 'korymbos': { // the crown with its merlons, the great ball of hair wrapped in silk above it, the ribbons streaming behind
+      const merlons = ([[61, 24.4, 14], [55.2, 23.2, 2], [49.4, 23.6, -10], [43.8, 26.2, -26]] as const)
+        .map(([x, y, r]) => `<rect x="${x - 1.7}" y="${y - 3.6}" width="3.4" height="4" transform="rotate(${r} ${x} ${y})" fill="${c.hi}" stroke="${c.ink}" stroke-width="${w * 0.6}"/>`).join('');
+      return ribbon('M 38.8 33.2 C 35.4 32.4, 32.6 33.6, 30.6 31.6', c, w, 0.75) + ribbon('M 38.4 34.8 C 35 36.2, 32.4 38.6, 30 37.8', c, w, 0.75)
+        + merlons + ribbon('M 64.2 27.8 C 56 23.8, 45.8 25.8, 38.6 34', c, w, 1.2)
+        + shape('M 50.6 22.4 L 51.4 19.6 L 53.2 19.6 L 53.8 22.4 Z', c.mid, c, w * 0.7)
+        + `<circle cx="52.2" cy="14" r="6.4" fill="${c.mid}" stroke="${c.ink}" stroke-width="${w}"/>`
+        + lines('M 46.6 12.4 C 50 14, 54.4 14, 57.8 12.4 M 46.4 15.8 C 50 17.4, 54.4 17.4, 58 15.8', c, w, 0.6);
+    }
+    case 'pileus': // the felt cap, its tip bent forward
+      return shape('M 66 31.2 C 67.2 25.6, 67.4 20.4, 66.4 16.2 C 68.6 15.6, 70.6 13.8, 71.4 11.4 C 66.6 9.8, 61 9.6, 56.6 11.4 C 47.6 14.4, 39.8 21.6, 36.6 32 C 35.6 36, 35.6 40.4, 36.2 44 C 42.4 40.4, 47.4 37.4, 53.6 34.6 C 57.6 33, 61.8 31.8, 66 31.2 Z', c.mid, c, w)
+        + lines('M 66.4 16.2 C 63 15, 59.6 15, 56.8 16.4 M 52 15.6 C 46.4 19.6, 42 26, 40.4 33.4', c, w, 0.6);
+    case 'pointed': // the tall pointed cap of the riders of the steppe
+      return shape('M 66 31 C 64.6 24, 61 16.6, 55.4 9.6 C 49.4 15, 41.6 22, 37 31.4 C 35.8 35.4, 35.6 39.4, 36.2 43 C 42.4 39.8, 48.4 36.6, 54 34.4 C 58 33, 62 31.6, 66 31 Z', c.mid, c, w)
+        + lines('M 56 12.4 C 53.6 19.6, 50.6 27.4, 46.8 35.4', c, w, 0.6) + ribbon('M 65.4 30 C 57.6 31, 48 34.8, 37.2 41', c, w, 0.7);
+    case 'celt':
+      return torc + (sp.female ? '' : shape('M 67.8 50.6 C 66 51.6, 64.2 52.8, 62.6 57.2 C 64.4 55.6, 66.2 54, 68.4 52.8 Z', c.mid, c, w * 0.8));
+    case 'iberian':
+      return torc;
+    case 'suebian': // the knot over the temple, the hair's end hanging from it
+      return `<ellipse cx="40.6" cy="27.4" rx="4.4" ry="3.4" transform="rotate(-38 40.6 27.4)" fill="${c.mid}" stroke="${c.ink}" stroke-width="${w}"/>`
+        + lines('M 38.4 25.6 q 2.2 1 3.6 3.6 M 40.4 24.4 q 1.8 1.6 2.4 4', c, w, 0.6)
+        + `<path d="M 37.8 29.6 C 35.6 31.4, 34.2 34, 34 37.4" fill="none" stroke="${c.ink}" stroke-width="${w * 2.2}" stroke-linecap="round"/>`;
+    case 'kausia': // the broad flat felt hat, the diadem tied round it
+      return shape('M 63.6 26.8 C 61.4 19.4, 54.6 15.6, 47.6 16.2 C 41.4 16.8, 37.4 21.4, 37.6 28.8 C 46 26.2, 55 25.6, 63.6 26.8 Z', c.mid, c, w)
+        + shape('M 68.8 29.6 C 66.4 26.6, 58.4 24.6, 50.2 24.8 C 42.2 25, 36.4 28, 34.4 32 C 33.6 33.8, 35.2 35, 37.4 34.4 C 46.2 31.4, 58 30.4, 68.6 31.2 C 69.8 31, 69.8 30, 68.8 29.6 Z', c.mid, c, w)
+        + ribbon('M 63.2 25.8 C 55 24.4, 46 25.2, 38.2 28', c, w, 0.8) + ribbon('M 37.8 28.6 C 35 31.6, 32.6 36, 32.4 41', c, w, 0.7);
+    case 'turban': // the cloth wound round the head, a jewel at the front
+      return shape('M 66 30.6 C 67.6 26, 66.6 20.6, 62.4 17.2 C 56.6 12.8, 46.6 13, 40.6 17.6 C 36.4 21, 35 26.6, 35.6 32.6 C 36 35.6, 36.8 38, 38 40 C 44.6 36.4, 52 33.4, 58.6 32 C 61 31.4, 63.6 31, 66 30.6 Z', c.mid, c, w)
+        + lines('M 64.4 27.8 C 56 21, 45 21.6, 37.4 30 M 65.4 23.6 C 58 17.6, 46 18, 39 24.6 M 64.8 31 C 57 26.4, 46.4 28, 37.6 36', c, w, 0.6)
+        + `<circle cx="64.6" cy="25.4" r="1.8" fill="${c.hi}" stroke="${c.ink}" stroke-width="${w * 0.6}"/>`;
+    default:
+      return '';
+  }
+}
+
 const cache = new Map<string, string>();
 /** The coin as SVG markup (the Portrait component sets it as innerHTML); the same face at the same size is drawn once. */
 export function coinSvg(sp: CoinSpec, size = 54): string {
@@ -305,9 +407,10 @@ function faceMarkup(sp: CoinSpec, c: { lo: string; mid: string; hi: string; ink:
     + `<g transform="translate(-0.6 -0.6)" opacity="0.55"><path d="${headPath(sp)}" fill="${c.hi}"/></g>`
     + `<path d="${headPath(sp)}" fill="${face}" stroke="${c.ink}" stroke-width="${w}" stroke-linejoin="round"/>`
     + (sp.veiled ? '' : `<path d="${hairPath(sp)}" fill="${hairFill}" stroke="${c.ink}" stroke-width="${w}" stroke-linejoin="round"/>`)
-    + (sp.veiled ? '' : `<path d="${hairLines(sp, h)}" fill="none" stroke="${c.ink}" stroke-width="${w * 0.75}" stroke-linecap="round"/>`)
-    + (sp.female && !sp.child && !sp.veiled ? ladyCoiffure(sp, hairFill, c.ink, w) : '')
-    + (sp.beard && sp.stubble
+    + garbHair(sp, c, w)
+    + (sp.veiled ? '' : `<path d="${sp.garb === 'suebian' ? SWEPT : hairLines(sp, h)}" fill="none" stroke="${c.ink}" stroke-width="${w * 0.75}" stroke-linecap="round"/>`)
+    + (sp.female && !sp.child && !sp.veiled && !longHaired(sp.garb) && sp.garb !== 'celt' ? ladyCoiffure(sp, hairFill, c.ink, w) : '')
+    + (sp.garb === 'parthian' || sp.garb === 'korymbos' ? garbBeard(sp, c, w) : sp.beard && sp.stubble
       // cropped close: a shadow of beard along the jaw, stippled
       ? `<path d="${beardPath()}" fill="${c.lo}" opacity="0.32"/><path d="M 53.4 45 l 0.5 0.5 M 55 49.6 l 0.5 0.5 M 57 53.6 l 0.5 0.5 M 59.6 57.2 l 0.5 0.5 M 62.6 60.2 l 0.5 0.5 M 65.4 61.6 l 0.5 0.5 M 56.4 46.4 l 0.5 0.5 M 58.4 50.6 l 0.5 0.5 M 60.6 54.6 l 0.5 0.5 M 63.6 57.6 l 0.5 0.5 M 64.6 52.8 l 0.5 0.5" fill="none" stroke="${c.ink}" stroke-width="${w * 0.8}" stroke-linecap="round" opacity="0.8"/>`
       : sp.beard ? `<path d="${beardPath()}" fill="${hairFill}" stroke="${c.ink}" stroke-width="${w}"/><path d="M 53 44 q 1.6 2 0.4 4 M 55.4 50 q 1.6 2 0.4 4 M 58.6 55.4 q 1.6 2 0.4 4 M 63.6 52.6 C 65.4 51.6, 67 51.4, 68 52.2" fill="none" stroke="${c.ink}" stroke-width="${w * 0.7}"/>` : '')
@@ -319,6 +422,7 @@ function faceMarkup(sp: CoinSpec, c: { lo: string; mid: string; hi: string; ink:
     + `<path d="${wrinkles(sp)}" fill="none" stroke="${c.ink}" stroke-width="${w * 0.6}" stroke-linecap="round" opacity="0.85"/>`
     + (sp.veiled ? veil(c.ink, c.mid, w) : '')
     + (sp.crown !== 'none' && !sp.veiled ? laurel(c.ink, c.hi, w, sp.crown === 'diadem') : '')
+    + garbTop(sp, c, w)
     ;
 }
 
@@ -355,7 +459,7 @@ function drawCoin(sp: CoinSpec, size: number): string {
     + `<circle cx="50" cy="50" r="43.6" fill="${field}" stroke="${c.lo}" stroke-width="${w * 0.6}" opacity="0.95"/>`
     + beads
     // with a legend round the rim the head is struck a little smaller, so the letters never cut across the hair
-    + `<g clip-path="url(#${id}-clip-${h})"><g transform="${showLegend ? 'translate(-3.2 -1.6) scale(1.06)' : 'translate(-6.24 -5.6) scale(1.12)'}"${relief ? ` filter="url(#${id}-relief)"` : ''}>`
+    + `<g clip-path="url(#${id}-clip-${h})"><g transform="${tallGarb(sp.garb) ? (showLegend ? 'translate(2.6 8) scale(0.94)' : 'translate(-2 2.6) scale(1.04)') : showLegend ? 'translate(-3.2 -1.6) scale(1.06)' : 'translate(-6.24 -5.6) scale(1.12)'}"${relief ? ` filter="url(#${id}-relief)"` : ''}>`
     + faceMarkup(sp, c, w, face, h, false)
     + `</g>`
     + bust

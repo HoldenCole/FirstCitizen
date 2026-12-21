@@ -36,6 +36,7 @@ import { chance, clamp, pick } from './rng';
 import * as fx from './effects';
 import { addOpinion, addRelation, age, gentes, player, rankOf, shortName, vary } from './util';
 import { PROVINCES } from '../data/world';
+import { asHistory } from '../data/histwars';
 import { isPrinceps, reigningPrinceps } from './court';
 import { isWard } from './childState';
 import { addBond, bonded } from './bonds';
@@ -226,7 +227,8 @@ export const hasPrivateBath = (s: GameState) => !!s.sflags.balneum && s.player.p
 const placeOf = (s: GameState, c: Ctx) => PLACE[site(s, c)?.type ?? ''] ?? 'your house';
 function offer(s: GameState, c: Ctx): string {
   const place = placeOf(s, c);
-  if (!grand(s, c)) return `a bath of your own at ${place}: nothing grand, a little dark room with slits for windows, ${s.year >= -183 ? 'like the one Scipio Africanus washed in at Liternum after he had beaten Hannibal' : 'like the one your grandfather washed in'}`;
+  // Scipio is Africanus where this game's Zama went as history's, not by your hand in his place (Round 481)
+  if (!grand(s, c)) return `a bath of your own at ${place}: nothing grand, a little dark room with slits for windows, ${s.year >= -183 && asHistory(s, 'hannibal', 'zama') ? 'like the one Scipio Africanus washed in at Liternum after he had beaten Hannibal' : 'like the one your grandfather washed in'}`;
   return s.year >= -90 ? `a bath of your own at ${place}, with Alexandrian marble on the walls and the water running from silver taps` : `a bath of your own at ${place}, with a hot room and a cold plunge, such as the rich are beginning to build`;
 }
 const philosopher = (s: GameState) => (s.year >= 66 ? 'Seneca, who once lodged over a bath himself, wrote that the noise is all outside you, and a mind at peace can sleep through it.'

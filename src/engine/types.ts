@@ -551,6 +551,28 @@ export interface PlayerState {
   schooling?: { course: string; months: number };
   /** where the head of the house went, oldest first (engine/iterVitae.ts): the map of a life */
   journeys?: Journey[];
+  /** the tongues the head of the house speaks, by id (engine/linguae.ts): an heir starts again with his own */
+  tongues?: Record<string, Tongue>;
+}
+
+/** A tongue the head of the house speaks, or is picking up (engine/linguae.ts). */
+export interface Tongue {
+  /** 0 picking it up, 1 a working tongue, 2 fluent, 3 his own */
+  level: number;
+  /** how he came by it, as the character sheet says it after the tongue's name ("from the grammaticus") */
+  how: string;
+  /** the year he reached this level */
+  since?: number;
+  /** months lived among its speakers (a command, a staff post, the ranks, exile, a court, captivity, a season, an embassy) */
+  m?: number;
+  /** months at home with one of its speakers under his roof */
+  h?: number;
+  /** where he was last among its speakers ("in Africa", "among the Parthians") */
+  w?: string;
+  /** 1: his months among its speakers were spent in more than one place */
+  x?: number;
+  /** 1: this level came from his years among them, so a higher level's line replaces this one's */
+  a?: number;
 }
 
 /** One going-out of a life (engine/iterVitae.ts): a command or a staff post begun, an exile, a course abroad, an embassy.

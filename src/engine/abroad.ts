@@ -18,7 +18,7 @@ import { addOpinion, addYears, age, log, netWorth, player, shortName, stat, year
 import { factionName } from './factionNames';
 import * as fx from './effects';
 import { atWarWithRome, attitudeWord, foreignOf, foreignView, mightWord, powersNow, regardWord, rulerNow } from './foreignState';
-import { POWER_DEFS, atSeat, bordersIn, footingIn, rulerIn, seatIn, toSeat, type PowerDef } from '../data/powers';
+import { POWER_DEFS, atSeat, bordersIn, civicPower, footingIn, rulerIn, seatIn, toSeat, type PowerDef } from '../data/powers';
 import { PROVINCES, isRomanIn, provinceNameIn } from '../data/world';
 import { courtWays, godsIn, goodsIn } from '../data/courtWays';
 import { governorOf } from './provstate';
@@ -28,10 +28,13 @@ import { hostNames, hostTown } from './hospites';
 import { exterus, knowExterus } from './exteri';
 import { confined, exileAt, freeToGo, serving, settleExile } from './exsiliumState';
 import { noteJourney } from './iterVitae';
+import { edgeNote, tongueEdge } from './linguae';
 import { kmFromRome, seatOfCommand } from './amiciExteri';
 import { SCENE_CHANCE, TEMPLES_SHUT, seaSeason, stormOdds } from './iter';
+import { seaRaidLine, seaRaidScene } from './praedones';
 import { pietas } from './religion';
 import { isChristian } from './religionState';
+import { asHistory } from '../data/histwars';
 
 // the succession lives in a module with no events, for engine/family.ts; the tests read it from here
 export { abroadSuccession };
@@ -83,11 +86,13 @@ function titleOf(s: GameState, id: string): string {
 }
 /** How a line names the ruler of a power now: "King Jugurtha of Numidia"; a title that is a name of its own ("King of
  *  Kings") is left to theTitle, so the name reads in any sentence: "Orodes II of Parthia". */
+/** Who speaks for a people with no ruler this year: its chiefs, or a Greek city's or league's council (R471). */
+const chiefsOf = (d: PowerDef): string => (civicPower(d) ? `the council of ${d.people}` : `the chiefs of ${d.people}`);
 export function rulerStyle(s: GameState, id: string): string {
   const d = POWER_DEFS[id];
   if (!d) return id;
   const name = rulerNow(s, id);
-  if (!name) return `the chiefs of ${d.people}`;
+  if (!name) return chiefsOf(d);
   const t = titleOf(s, id);
   return /^[A-Z]/.test(t) ? `${name} of ${d.name}` : `${cap1(t)} ${name} of ${d.name}`;
 }
@@ -99,14 +104,16 @@ export function rulerMid(s: GameState, id: string): string {
   const d = POWER_DEFS[id];
   if (!d) return id;
   const name = rulerNow(s, id);
-  if (!name) return `the chiefs of ${d.people}`;
+  if (!name) return chiefsOf(d);
   const t = titleOf(s, id);
   if (/^[A-Z]/.test(t)) return `${name} of ${d.name}`;
   if (/^(king|queen)$/i.test(t)) return `${cap1(t.toLowerCase())} ${name} of ${d.name}`;
   return `the ${t.toLowerCase()} ${name} of ${d.kind === 'tribes' ? d.people : d.name}`;
 }
-/** "the king", "the queen", "the King of Kings"; "the chiefs" for a people with no single ruler. */
-const theTitle = (s: GameState, id: string) => (rulerNow(s, id) ? `the ${titleOf(s, id)}` : 'the chiefs');
+/** "the king", "the queen", "the King of Kings"; "the chiefs" for a people with no single ruler, "the council" for a
+ *  Greek city or league that has no magistrate named this year (R471). */
+const noOne = (id: string) => (POWER_DEFS[id] && civicPower(POWER_DEFS[id]) ? 'the council' : 'the chiefs');
+const theTitle = (s: GameState, id: string) => (rulerNow(s, id) ? `the ${titleOf(s, id)}` : noOne(id));
 /** The court a noble belongs to: "the court of King Jugurtha of Numidia", or the people itself. */
 const courtOf = (s: GameState, id: string) => (rulerNow(s, id) ? (POWER_DEFS[id]?.kind === 'tribes' ? `the hall of ${rulerMid(s, id)}` : `the court of ${rulerMid(s, id)}`) : POWER_DEFS[id]?.people ?? id);
 /** The powers with a ruler now, who can read a letter and receive an embassy. */
@@ -170,22 +177,28 @@ function reader(s: GameState, id: string): { who: string; plural: boolean; pos: 
   if (r) return { who: theTitle(s, id), plural: false, pos: his(s, id), name: r };
   const f = foreignView(s, id)?.friend;
   if (f) return { who: f, plural: false, pos: 'his', name: f };
-  return { who: 'the chiefs', plural: true, pos: 'their', name: `The chiefs of ${d.people}` };
+  return { who: noOne(id), plural: true, pos: 'their', name: cap1(chiefsOf(d)) };
 }
 /** The letter's address, for its line in the list: the ruler, your guest-friend among his people, or their chiefs. */
 const addressLabel = (s: GameState, d: PowerDef): string => (rulerNow(s, d.id) ? rulerStyle(s, d.id)
-  : foreignView(s, d.id)?.friend ? `Your guest-friend ${foreignView(s, d.id)!.friend} among ${d.people}, who follow no one man this year` : `The chiefs of ${d.people}, who follow no one man this year`);
+  : foreignView(s, d.id)?.friend ? `Your guest-friend ${foreignView(s, d.id)!.friend} among ${d.people}${civicPower(d) ? '' : ', who follow no one man this year'}` : `${cap1(chiefsOf(d))}${civicPower(d) ? '' : ', who follow no one man this year'}`);
 // —— a letter from a province or from exile (R465) ——
 // A governor wrote to the kings on his frontier (Cicero from Cilicia to Deiotarus and Ariobarzanes: Letters to Friends
 // 15.2, 15.4), and an exile to the princes near the court or the city that sheltered him (Ovid from Tomis to King Cotys
 // of Thrace: Letters from Pontus 2.9); a man relegated to an island wrote to none.
 /** The province whose frontier an exile at one of the free cities looks across (exsiliumState.ts seats). */
 const SEAT_PROVINCE: Record<string, string> = { massilia: 'gallia_transalpina', rhodes: 'asia', smyrna: 'asia', mytilene: 'asia', athens: 'macedonia', thessalonica: 'macedonia' };
-/** The court an exile lives among: the court that took him in, or the people of the guest-friend whose town he moved to. */
+/** The free cities that are courts of their own while they stand (data/powersGraecia.ts, R471): an exile at Massilia
+ *  or Rhodes lives among the Massiliots or the Rhodians, as Milo lived at Massilia (Dio 40.54.3). */
+const SEAT_POWER: Record<string, string> = { massilia: 'massilia', rhodes: 'rhodes' };
+/** The court an exile lives among: the court that took him in, the free city of his exile while it stands, or the
+ *  people of the guest-friend whose town he moved to. */
 function hostPower(s: GameState): string | undefined {
   const c = s.sflags.refugeCourt;
   if (c) return c;
   const at = s.sflags.exsAt ?? '';
+  const free = SEAT_POWER[at];
+  if (free) return standsNow(s, free) ? free : undefined;
   if (!at.startsWith('town:')) return undefined;
   const town = at.slice(5);
   return Object.keys(s.foreign ?? {}).find((id) => { const f = s.foreign?.[id]; return !!f?.friend && !!POWER_DEFS[id] && hostTown(id, f.friend, s.year) === town; });
@@ -194,8 +207,8 @@ function hostPower(s: GameState): string | undefined {
  *  undefined when he lives nowhere the game knows (a withdrawal: he went where he pleased). */
 function exileMarches(s: GameState): string[] | undefined {
   const host = hostPower(s);
-  if (host) { const d = POWER_DEFS[host]; return d ? bordersIn(d, s.year) : []; }
   const p = SEAT_PROVINCE[s.sflags.exsAt ?? ''];
+  if (host) { const d = POWER_DEFS[host]; const b = d ? bordersIn(d, s.year) : []; return p && !b.includes(p) ? [...b, p] : b; }
   return p ? [p] : undefined;
 }
 /** Why a governor or an exile cannot write to this court; undefined when he can (or is neither). */
@@ -204,7 +217,7 @@ function reachBar(s: GameState, d: PowerDef): string | undefined {
   if (player(s).exiled) {
     if (confined(s)) return 'You are relegated to an island: no letter of yours goes to a king.';
     const host = hostPower(s);
-    if (host === d.id) return `You live among ${d.people}: you speak to ${theTitle(s, d.id)} at ${his(s, d.id)} own table, not by letter.`;
+    if (host === d.id) return civicPower(d) ? `You live among ${d.people}: you speak to their magistrates in their own council house, not by letter.` : `You live among ${d.people}: you speak to ${theTitle(s, d.id)} at ${his(s, d.id)} own table, not by letter.`;
     const m = exileMarches(s);
     if (m && !bordersIn(d, s.year).some((p) => m.includes(p))) return `In exile you can write only to your hosts' neighbours, and ${d.people} are not among them.`;
     if (!m && !knowsYou(s, d.id)) return `In exile, with no host to send your letters on, you can write only where your house is known.`;
@@ -275,7 +288,7 @@ function letterAnswer(s: GameState, d: PowerDef, g: number, token: boolean): str
 const TOKENS = ['a cloak of good Apulian wool', 'a jar of the best oil of Venafrum', 'a silver cup that was your grandfather\'s', 'a pair of good hunting dogs'];
 
 ACTIONS.push({
-  id: 'abroad_letter', name: 'Write to a King', category: 'social',
+  id: 'abroad_letter', name: 'Write to a Ruler Abroad', category: 'social',
   desc: 'Write to a ruler beyond the frontier, and send a gift worthy of his court; where a people has no king, write to its chiefs or to your guest-friend among them. Kings remember the Romans who remember them, and a name known at a foreign court is worth something in the Senate and more in an embassy.',
   visible: (s) => { const pc = player(s); return pc.alive && age(s, pc) >= 16 && (greatName(s) || letterTargets(s).some((d) => knowsYou(s, d.id))); },
   // a governor writes to the kings on his frontier, an exile to his hosts' neighbours (R465: the generic bars of
@@ -303,7 +316,7 @@ ACTIONS.push({
     s.flags[`abroadLetter_${d.id}`] = now(s);
     const r = reader(s, d.id);
     const to = rulerNow(s, d.id) ? `${rulerMid(s, d.id)} ${atSeat(seatIn(d, s.year).name)}`
-      : f.friend ? `your guest-friend ${f.friend} ${atSeat(hostTown(d.id, f.friend, s.year))}, for the chiefs of ${d.people} to hear` : `the chiefs of ${d.people}, by a trader going to ${seatIn(d, s.year).name}`;
+      : f.friend ? `your guest-friend ${f.friend} ${atSeat(hostTown(d.id, f.friend, s.year))}, for ${chiefsOf(d)} to hear` : `${chiefsOf(d)}, by a trader going to ${seatIn(d, s.year).name}`;
     const sent = token ? `in your own hand, and send what a young man of your house can: ${pick(s, TOKENS)}` : 'and send a gift worthy of the court';
     const head = fx.join(`You write to ${to}, ${sent}`, fx.money(s, -g), `their regard for you ${sg(f.you - before)} (now ${num(f.you)})`);
     return chance(s, p) ? fx.join(head, letterAnswer(s, d, g, token)) : fx.join(head, `No answer comes this season: ${r.who} ${r.plural ? 'keep' : 'keeps'} ${r.pos} own counsel (${pct(p)} chance of a reply)`);
@@ -339,15 +352,17 @@ export function envoyReady(s: GameState): boolean {
     && !s.player.candidacy && !pc.currentOffice && s.princepsId !== s.playerId;
 }
 const friendEdge = (s: GameState, id: string) => (foreignView(s, id)?.friend ? 0.1 : 0);
-/** Speak plainly, as instructed: oratory, against a court's pride and its strength. Your guest-friend there +10%. */
+/** Speak plainly, as instructed: oratory, against a court's pride and its strength. Your guest-friend there +10%; their
+ *  tongue spoken, with no interpreter between you and the king, +5% working or +10% fluent (engine/linguae.ts, R472). */
 export function plainOdds(s: GameState, id: string): number {
   const f = foreignView(s, id);
-  return clamp(0.35 + stat(player(s), 'oratory') * 0.03 + (f?.attitude ?? 0) / 400 - ((f?.might ?? 40) - 40) / 400 + friendEdge(s, id), 0.05, 0.9);
+  return clamp(0.35 + stat(player(s), 'oratory') * 0.03 + (f?.attitude ?? 0) / 400 - ((f?.might ?? 40) - 40) / 400 + friendEdge(s, id) + tongueEdge(s, id), 0.05, 0.9);
 }
-/** Flatter the ruler and his ministers: intrigue, and what the court already thinks of you. Guest-friend +10%. */
+/** Flatter the ruler and his ministers: intrigue, and what the court already thinks of you. Guest-friend +10%; their
+ *  tongue spoken +5% working or +10% fluent (engine/linguae.ts). */
 export function flatterOdds(s: GameState, id: string): number {
   const f = foreignView(s, id);
-  return clamp(0.3 + stat(player(s), 'intrigue') * 0.035 + (f?.you ?? 0) / 400 + friendEdge(s, id), 0.05, 0.9);
+  return clamp(0.3 + stat(player(s), 'intrigue') * 0.035 + (f?.you ?? 0) / 400 + friendEdge(s, id) + tongueEdge(s, id), 0.05, 0.9);
 }
 /** Threaten him with Rome's legions: martial and dignitas, much worse at a strong court. Guest-friend +10%. A strong
  *  court also lowers the ceiling (R458): no general's name makes threats a sure thing before a king at the height of his
@@ -553,6 +568,7 @@ function newsFromFriends(s: GameState): void {
     const k = `abroadNews_${d.id}`;
     const old = s.sflags[k];
     if (old === undefined) s.sflags[k] = r;
+    else if (old !== r && civicPower(d)) s.sflags[k] = r; // a city's or league's magistrate of the year is no news to write home about (R471)
     else if (old !== r) {
       s.sflags[k] = r;
       const tribal = d.kind === 'tribes';
@@ -962,9 +978,10 @@ function shortenExile(s: GameState): number {
  *  Civil Wars 1.33, and "for Rome's sake": Seneca, Letters 24.4; Cicero, home in the sixteenth month: Plutarch, Cicero
  *  33); and the exile who begged to come home and was never let (Ovid at Tomis, dead by AD 18). A man who only withdrew
  *  hears, from his death in 183 BC, of Scipio Africanus, who left Rome for Liternum under no sentence and lived out his
- *  life there without missing the city (Livy 38.52–53). Pure. */
-export function precedents(y: number, withdrawn = false): string {
-  const stay = withdrawn && y >= -183 ? 'Scipio Africanus left Rome for his farm at Liternum under no sentence at all, and never came back'
+ *  life there without missing the city (Livy 38.52–53); plain Publius Scipio where this game's Zama was not his to win
+ *  (`africanus` false: you won it in his place, Round 481). Pure. */
+export function precedents(y: number, withdrawn = false, africanus = true): string {
+  const stay = withdrawn && y >= -183 ? `${africanus ? 'Scipio Africanus' : 'Publius Scipio'} left Rome for his farm at Liternum under no sentence at all, and never came back`
     : y >= -81 ? 'Rutilius Rufus would not come home even when Sulla recalled him, and grew old at Smyrna'
     : y >= -183 ? 'Hannibal lived at King Prusias\' court until Rome sent for him, and took poison rather than be handed over'
       : 'Themistocles, driven out of Athens, lived out his life at the Persian court on the revenues of three cities the king gave him';
@@ -985,7 +1002,7 @@ function recallText(s: GameState, c: Ctx): string {
       : `an estate near ${seatIn(d, s.year).name}, a place at ${his(s, id)} side, and ${his(s, id)} protection for the rest of your life`;
   const years = Math.floor((now(s) - (s.flags.refugeFrom ?? now(s))) / 12);
   const lived = years >= 1 ? ` You have lived among them for ${years <= 12 ? YEARS_WORD[years] : years} year${years === 1 ? '' : 's'}.` : '';
-  return `${why}.${lived} ${cap1(rulerMid(s, id))} ${vb(s, id, 'sends', 'send')} for you the same day. ${cap1(hostHe(s, id))} would keep you: ${offer}. ${precedents(s.year, !!s.flags.withdrawn)}`;
+  return `${why}.${lived} ${cap1(rulerMid(s, id))} ${vb(s, id, 'sends', 'send')} for you the same day. ${cap1(hostHe(s, id))} would keep you: ${offer}. ${precedents(s.year, !!s.flags.withdrawn, asHistory(s, 'hannibal', 'zama'))}`;
 }
 /** Go home: the ruler's parting gift and good will go with him; the exile itself ends in January (exile_ends). */
 function goHome(s: GameState, id: string): string {
@@ -1299,7 +1316,7 @@ ACTIONS.push({
   gain: () => `${(Object.values(PLACES)).map((p) => `${p.name}: ${p.months} months, ${den(p.cost)}`).join('; ')}; a guest-friend's court: 5–10 months and 1,500–7,000 denarii by its distance. While you are away you are out of Rome: no Forum, no canvass, no clients at your door, and no new season for ${SEASON.gap} months after you are home. The way out and home may bring a storm at sea (${pct(stormOdds('open', false))}–${pct(stormOdds('doubtful', true))} a crossing, by the season and the length of the voyage; no ship sails from November to March) or a night of trouble on the road (${pct(SCENE_CHANCE)}). The odds shown are for a quiet way out. The people you meet abroad join your house's list.`,
   arg: {
     kind: 'route', label: 'Where?',
-    options: (s) => seasonDests(s).map((t) => ({ value: t.value, label: `${t.label} (${t.months} months, ${den(t.cost)})`, detail: `${t.line} ${wayLine(s, t.w)}`, disabled: t.bar })),
+    options: (s) => seasonDests(s).map((t) => ({ value: t.value, label: `${t.label} (${t.months} months, ${den(t.cost)})`, detail: `${t.line} ${wayLine(s, t.w)}${t.w.way === 'road' ? '' : seaRaidLine(s, seaOf(t.value))}`, disabled: t.bar })),
   },
   run: (s, arg) => setOut(s, arg),
 });
@@ -1318,6 +1335,16 @@ function seasonWay(s: GameState): Way | undefined {
   return at.startsWith('court:') ? courtWay(s, at.slice(6)) : undefined;
 }
 const crossing = (s: GameState, eventId: string, ctx: Ctx) => { s.flags.iterAt = now(s); s.pending.push({ eventId, ctx }); };
+/** The sea a season sails, for its raiders (engine/praedones.ts, R488): its place, or its guest-friend's people. */
+const seaOf = (value: string): string => value.replace(/^court:/, '');
+/** Where a season's crossing sails to: home to Italy, or out to its place or the guest-friend's town. */
+function seasonTo(s: GameState, dir: 'out' | 'home'): string {
+  if (dir === 'home') return 'Italy';
+  const place = placeOf(s);
+  if (place) return SEASON_TOWN[place];
+  const pid = seaOf(s.sflags.seasonAt ?? '');
+  return POWER_DEFS[pid] ? hostTown(pid, s.foreign?.[pid]?.friend ?? '', s.year) : 'the East';
+}
 /** The way out or home: at sea a storm by the season (a winter voyage home sails late, and against the season); on the
  *  road, one night in two, an inn or a man in the ditch. The ctx names no province (iter.ts still). */
 function seasonCrossing(s: GameState, dir: 'out' | 'home'): void {
@@ -1328,6 +1355,9 @@ function seasonCrossing(s: GameState, dir: 'out' | 'home'): void {
   const port = w.ports[dir === 'out' ? 0 : 1];
   if (port) ctx.port = port;
   if (w.way === 'sea' || (w.way === 'both' && chance(s, 0.5))) {
+    // in the pirates' years, or the Goths', the crossing may fall to them instead (R488)
+    const raid = seaRaidScene(s, seaOf(s.sflags.seasonAt ?? ''), seasonTo(s, dir));
+    if (raid) { crossing(s, raid.eventId, { ...ctx, ...raid.ctx }); return; }
     if (chance(s, stormOdds(season, w.long))) crossing(s, 'iter_tempestas', season === 'closed' ? { ...ctx, late: 1 } : ctx);
     return;
   }
@@ -1338,9 +1368,11 @@ function seasonCrossing(s: GameState, dir: 'out' | 'home'): void {
  *  the kings (Diodorus 31.19.8; Plutarch, On the Obsolescence of Oracles 8); anywhere, failing them, the East. */
 const TALK_PEOPLES: Record<PlaceId, string[]> = {
   alexandria: ['india', 'kush', 'arabia_felix', 'nabataeans'],
-  athens: ['cappadocia', 'pontus', 'bithynia', 'pergamon', 'bosporus', 'thracians', 'commagene', 'judaea', 'armenia', 'macedon', 'seleucids', 'ptolemies'],
-  rhodes: ['pergamon', 'bithynia', 'pontus', 'cappadocia', 'ptolemies', 'seleucids', 'galatians', 'commagene', 'cretans', 'armenia'],
-  delphi: ['macedon', 'pergamon', 'bithynia', 'pontus', 'seleucids', 'ptolemies', 'thracians', 'cappadocia', 'bosporus', 'commagene'],
+  athens: ['cappadocia', 'pontus', 'bithynia', 'pergamon', 'bosporus', 'thracians', 'commagene', 'judaea', 'armenia', 'macedon', 'seleucids', 'ptolemies', 'achaeans', 'aetolians', 'rhodes'],
+  rhodes: ['pergamon', 'bithynia', 'pontus', 'cappadocia', 'ptolemies', 'seleucids', 'galatians', 'commagene', 'cretans', 'armenia', 'achaeans'],
+  // the Aetolians held Delphi and the Amphictyons' council in the third century (Polybius 4.25.8), until Rome's war
+  // with them in 191 BC; the Syracusans kept a treasury on the Sacred Way (Pausanias 10.11.5)
+  delphi: ['macedon', 'pergamon', 'bithynia', 'pontus', 'seleucids', 'ptolemies', 'thracians', 'cappadocia', 'bosporus', 'commagene', 'aetolians', 'achaeans', 'syracuse', 'rhodes'],
   troy: ['bithynia', 'pergamon', 'pontus', 'thracians', 'bosporus', 'galatians', 'cappadocia', 'armenia'],
 };
 const TALK_FALLBACK = ['armenia', 'persia', 'parthia'];
@@ -1646,7 +1678,7 @@ const EV: Record<string, EventDef> = {
     },
     options: [
       { label: 'Accept, and go.',
-        hint: (s, c) => { const id = String(c.pid); return `Away from Rome ${MISSION_MONTHS} months (what can only be done in Rome waits); health −3 for the journey. After a month, an audience: plain words ${pct(plainOdds(s, id))}, flattery ${pct(flatterOdds(s, id))}, threats ${pct(threatOdds(s, id))}, or a gift of ${den(audienceGift(s, id))} (certain)`; },
+        hint: (s, c) => { const id = String(c.pid); return `Away from Rome ${MISSION_MONTHS} months (what can only be done in Rome waits); health −3 for the journey. After a month, an audience: plain words ${pct(plainOdds(s, id))}, flattery ${pct(flatterOdds(s, id))}, threats ${pct(threatOdds(s, id))}, or a gift of ${den(audienceGift(s, id))} (certain)${edgeNote(s, id) && `${edgeNote(s, id)} on plain words and flattery`}`; },
         effect: (s, c) => startMission(s, c) },
       { label: 'Decline: your affairs keep you in Rome.',
         hint: (s, c) => `${cap1(favourWord(s, !!c.imp, -3))}; another man goes in your place`,
@@ -1664,14 +1696,14 @@ const EV: Record<string, EventDef> = {
     },
     options: [
       { label: 'Speak plainly, as the Senate instructed.', labelFn: (s) => `Speak plainly, as ${masters(s)} instructed.`,
-        hint: (s, c) => `${pct(plainOdds(s, String(c.pid)))} (oratory): attitude to Rome +10, their regard for you +5, dignitas +4, ${favourWord(s, imperial(s), 3)}; if ${he(s, String(c.pid))} refuses: attitude −5, regard −5, dignitas −2${failTail(s, c)}`,
+        hint: (s, c) => `${pct(plainOdds(s, String(c.pid)))} (oratory${edgeNote(s, String(c.pid))}): attitude to Rome +10, their regard for you +5, dignitas +4, ${favourWord(s, imperial(s), 3)}; if ${he(s, String(c.pid))} refuses: attitude −5, regard −5, dignitas −2${failTail(s, c)}`,
         effect: (s, c) => {
           const id = String(c.pid), hostile = hostileCourt(s, id);
           if (chance(s, plainOdds(s, id))) { s.flags.abroadDone = 1; return fx.join(`You say what ${masters(s)} sent you to say, without ornament, and ${theTitle(s, id)} hears it out and agrees to it`, moveCourt(s, id, 10, 5, 4), favour(s, imperial(s), 3)); }
           return fx.join(`${cap1(theTitle(s, id))} hears you out and refuses every point`, moveCourt(s, id, -5, -5, -2), refusedAt(s, c, hostile));
         } },
       { label: 'Flatter the king and his ministers.', labelFn: (s, c) => `Flatter ${theTitle(s, String(c.pid))} and the ministers.`,
-        hint: (s, c) => `${pct(flatterOdds(s, String(c.pid)))} (intrigue): attitude to Rome +8, their regard for you +12, dignitas +2; if they see through it: attitude −5, regard −3, dignitas −4 (Rome hears that you fawned)${failTail(s, c)}`,
+        hint: (s, c) => `${pct(flatterOdds(s, String(c.pid)))} (intrigue${edgeNote(s, String(c.pid))}): attitude to Rome +8, their regard for you +12, dignitas +2; if they see through it: attitude −5, regard −3, dignitas −4 (Rome hears that you fawned)${failTail(s, c)}`,
         effect: (s, c) => {
           const id = String(c.pid), hostile = hostileCourt(s, id);
           if (chance(s, flatterOdds(s, id))) { s.flags.abroadDone = 1; return fx.join('You praise the wisdom of the throne and the wit of the ministers, a little more for the ones who matter, and get what you came for', moveCourt(s, id, 8, 12, 2)); }

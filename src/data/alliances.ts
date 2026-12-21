@@ -49,6 +49,9 @@ export interface BondDef {
    *  fought in this game, or, where its war does not burn, once the battle's date in data/histwars.ts has passed
    *  (engine/foreignBonds.ts); `from` is the battle's year */
   after?: WarBeat;
+  /** Round 474: the Roman provinces a royal bride's road crossed on her way to her husband, where history gives the
+   *  road; a governor or legate there meets her train (engine/nuptiaeRegum.ts) */
+  road?: string[];
 }
 
 export const BONDS: BondDef[] = [
@@ -198,6 +201,43 @@ export const BONDS: BondDef[] = [
     how: 'King Cotys of the Odrysae has brought his Thracian horse and foot to Perseus of Macedon.',
     card: 'Cotys of the Odrysae brought his horsemen and his foot to fight for Perseus',
     source: 'Livy 42.29, 42.51; Polybius 27.12' },
+  // Round 474: royal weddings
+  // Antiochus gave his daughter Antiochis to Ariarathes IV of Cappadocia and offered a third daughter to Eumenes of
+  // Pergamon, who would not take her (Appian, Syrian Wars 5), as he made ready for his war with Rome; two thousand
+  // Cappadocians sent by Ariarathes stood in his line at Magnesia, in the winter of 190 BC (Livy 37.40.10), so the bond
+  // binds from that year. Ariarathes bought his peace with half the fine Rome laid on him, at the asking of Eumenes, now
+  // betrothed to his daughter (Livy 38.37.5–6): after the peace of 188 BC he was Rome's friend and Eumenes' kin, and the
+  // bond ends. Rome had not yet met the Cappadocians in 193 BC (data/firstContact.ts), so it hears of them as a people.
+  { id: 'antiochis', a: 'seleucids', b: 'cappadocia', from: -193, to: -188, kind: 'kin', binds: 'fight', bindsFrom: -190,
+    how: 'King Antiochus has given his daughter Antiochis in marriage to King Ariarathes of Cappadocia, and offered another daughter to King Eumenes of Pergamon, who would not take her.',
+    rumour: 'Word comes from Asia that King Antiochus has given another of his daughters to the king of the Cappadocians, beyond the Taurus, and offered a third to King Eumenes of Pergamon, who would not take her.',
+    card: 'Antiochus the Great\'s daughter Antiochis married Ariarathes IV of Cappadocia',
+    source: 'Appian, Syrian Wars 5; Livy 37.40.10, 38.37.5–6' },
+  // Perseus married Laodice, daughter of Seleucus IV, and the Rhodians brought the bride to him with their fleet
+  // (Polybius 25.4.8–10), in 178/177 BC; in 172 BC Eumenes told the Senate that Perseus had married Seleucus' daughter
+  // "not seeking her but sought" (Livy 42.12.3). A tie of two courts, not of Rome's wars: Antiochus IV sent Perseus no
+  // help, and was at war with Egypt while Rome fought Macedon (Livy 44.19, 44.24)
+  { id: 'laodice_perseus', a: 'macedon', b: 'seleucids', from: -178, to: -168, kind: 'kin', binds: 'pact',
+    how: 'King Perseus of Macedon has married Laodice, daughter of King Seleucus of Syria, and a Rhodian fleet has brought the bride across the sea to him.',
+    card: 'Perseus married Laodice, daughter of Seleucus IV, brought to him by a Rhodian fleet',
+    source: 'Polybius 25.4.8–10; Livy 42.12.3' },
+  // Eumenes before the Senate, 172 BC: Perseus gave his sister to Prusias II, who begged him for her (Livy 42.12.3–4).
+  // The marriage itself is undated, so the bond begins with Eumenes' telling of it. Prusias sat out the war: Rome would
+  // not ask him to fight his wife's brother, and a victorious Perseus would forgive him for his sister's sake (Livy
+  // 42.29.3); Pydna, 168 BC
+  { id: 'prusias_perseus', a: 'macedon', b: 'bithynia', from: -172, to: -168, kind: 'kin', binds: 'pact',
+    how: 'King Eumenes has told the Senate that King Perseus of Macedon has given his sister in marriage to King Prusias of Bithynia, who begged him for her.',
+    card: 'Perseus gave his sister in marriage to Prusias II of Bithynia, who begged him for her',
+    source: 'Livy 42.12.3–4, 42.29.3' },
+  // Herod married his son Alexander to Glaphyra, daughter of Archelaus of Cappadocia, when he brought his sons home from
+  // Rome, about 17 BC (Josephus, Antiquities 16.11; Jewish War 1.446); Archelaus came to Jerusalem to reconcile father
+  // and son, and Herod saw him home as far as Antioch (Antiquities 16.261–270; Jewish War 1.499–512): the road between
+  // the two courts ran through the province of Syria. Alexander was put to death in 7 BC, and Glaphyra sent home with
+  // her dowry (Jewish War 1.551–553). Two of Rome's client kings: it bound nothing against Rome
+  { id: 'glaphyra', a: 'cappadocia', b: 'judaea', from: -17, to: -7, kind: 'kin', binds: 'pact', road: ['syria'],
+    how: 'King Herod of Judaea has married his son Alexander to Glaphyra, daughter of King Archelaus of Cappadocia.',
+    card: 'Herod\'s son Alexander married Glaphyra, daughter of Archelaus of Cappadocia',
+    source: 'Josephus, Antiquities 16.11, 16.261–270; Jewish War 1.446, 1.499–512, 1.551–553' },
 ];
 
 /** The bond moves this partner when Rome makes war on the other: kin or sworn allies who fight beside each other

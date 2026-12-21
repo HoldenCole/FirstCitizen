@@ -9,6 +9,8 @@ import { isWard } from './childState';
 import { TRAITS } from '../data/traits';
 import * as fx from './effects';
 import { noteJourney } from './iterVitae';
+import { schoolTongue } from './linguae';
+import { courseAbroad, exileMayStudy, placeOf, studyingAt } from './place';
 
 export const diplomas = (s: GameState): string[] => s.player.diplomas ?? [];
 export const studied = (s: GameState, id: string): boolean => diplomas(s).includes(id);
@@ -29,6 +31,8 @@ export function courseBlocked(s: GameState, id: string): string | null {
   if (studied(s, id)) return 'Already finished.';
   if (s.player.schooling?.course === id) return 'You are studying it now.';
   if (pc.exiled && !c.abroad) return 'You are in exile.';
+  // a course at home is taught in Rome: a man at his studies abroad comes home first (R483)
+  if (!c.abroad && placeOf(s).kind === 'school') return `You are at your studies ${placeOf(s).where}: come home first.`;
   if (s.player.soldier) return 'You are serving in the ranks.';
   if (isWard(s) && age(s, pc) < wardMinAge(s, c.tier)) return `From the age of ${MIN_AGE[c.tier]}${EARLY[c.tier] ? ` (at ${MIN_AGE[c.tier] - 2} for a quick child: ${STAT_NAMES[EARLY[c.tier][0]].toLowerCase()} ${EARLY[c.tier][1]}+)` : ''}.`;
   const missing = c.needs.filter((n) => !studied(s, n));
@@ -36,18 +40,52 @@ export function courseBlocked(s: GameState, id: string): string | null {
   if (c.abroad && c.from !== undefined && s.year < c.from) return `Not yet: young Romans first go to ${c.abroad} to study about ${c.from < 0 ? `${-c.from} BC` : `AD ${c.from}`}.`;
   if (c.school && diplomas(s).some((d) => COURSES[d]?.school)) return 'You already belong to a school of philosophy.';
   if (c.abroad && (pc.currentOffice || s.player.command || s.player.candidacy || s.player.staffPost)) return `Not while you hold office, a command or a candidacy: ${c.abroad} is far from the Forum.`;
+  if (c.abroad) return abroadBlocked(s, c);
   return null;
 }
+
+// A course abroad takes him to its city for its months, out of Roman life (R483): Cicero's two years in Athens, Asia
+// and Rhodes took him out of the Forum altogether (Brutus 314–316), as Athens did his son, whose father had to keep him
+// there by letter (Letters to Friends 16.21). While he studies there he is not in Rome: no Forum, no candidacy, and no
+// post, place on a governor's staff or command, which are not offered to a man at his books abroad (engine/imperial.ts,
+// engine/provinces.ts, engine/postings.ts, engine/bellumDacicum.ts); he may come home early (engine/peregrinatio.ts
+// leave_school), giving up the course. Whatever takes him from the city all the same (a sentence, a capture) ends it.
+/** Why he cannot set out for a course abroad from where he is, or null: he goes from his own house (Rome, his home
+ *  town), from another course abroad, or as an exile free to live in its city. */
+function abroadBlocked(s: GameState, c: CourseDef): string | null {
+  const p = placeOf(s);
+  if (player(s).exiled) return exileMayStudy(s, c) ? null : `Your exile keeps you ${p.where}, far from ${c.abroad}.`;
+  if (s.player.post) return `Not while you hold a post of Caesar's: ${c.abroad} is far from your duties.`;
+  if (p.home || p.kind === 'school') return null;
+  return `You are ${p.where} now: ${c.abroad} must wait until you are home.`;
+}
+/** What a course abroad asks of him, for the course's detail before he enrols. */
+export const abroadNote = (c: CourseDef): string => `You live in ${c.abroad} for its ${c.months} months: out of Rome, with no Forum, no candidacy and no post until you come home.`;
+const absMonthOf = (s: GameState): number => s.year * 12 + s.month;
 
 export function enrol(s: GameState, id: string): string {
   const why = courseBlocked(s, id);
   if (why) return why;
   const c = COURSES[id];
   const old = s.player.schooling;
+  const from = placeOf(s);
   s.player.schooling = { course: id, months: 0 };
   if (c.abroad) noteJourney(s, c.abroad, 'study', c.name); // the map of a life (engine/iterVitae.ts, R463)
   const dropped = old ? ` You give up ${COURSES[old.course].name} after ${old.months} of ${COURSES[old.course].months} months.` : '';
-  return `You enrol: ${c.name} (${c.latin}).${dropped} ${c.months} months of study at ${fmtMoney(c.fee)} denarii a month${c.abroad ? `, in ${c.abroad}` : ''}. Attend each month to make progress.`;
+  let away = '';
+  if (c.abroad) {
+    // he lives in its city for its months (R483)
+    s.sflags.studyAt = id;
+    s.flags.studyFrom = absMonthOf(s);
+    if (!player(s).exiled) s.player.inRome = false;
+    away = player(s).exiled ? ` You go to your teachers in ${c.abroad}.`
+      : from.kind === 'school' && from.at === c.abroad ? ` You stay on in ${c.abroad}, out of Rome until the course is done.`
+        : ` You sail for ${c.abroad}: for the months of the course you are out of Rome, with no Forum, no candidacy and no post until you come home.`;
+  } else {
+    delete s.sflags.studyAt;
+    delete s.flags.studyFrom;
+  }
+  return `You enrol: ${c.name} (${c.latin}).${dropped} ${c.months} months of study at ${fmtMoney(c.fee)} denarii a month${c.abroad ? `, in ${c.abroad}` : ''}. Attend each month to make progress.${away}`;
 }
 
 export function attendBlocked(s: GameState): string | null {
@@ -60,6 +98,8 @@ export function attendBlocked(s: GameState): string | null {
   if (s.player.soldier) return 'You are serving in the ranks.';
   if (!c.abroad && (!s.player.inRome || player(s).exiled)) return 'Your teachers are in Rome.';
   if (c.abroad && (player(s).currentOffice || s.player.command || s.player.candidacy || s.player.staffPost)) return `Not while you hold office, a command or a candidacy: ${c.abroad} is far from the Forum.`;
+  // the lessons are given in the course's city, to a man who is there (R483)
+  if (c.abroad && !studyingAt(s)) return `Your teachers are in ${c.abroad}, and you are ${placeOf(s).where}.`;
   return null;
 }
 
@@ -89,6 +129,13 @@ export function attend(s: GameState): string {
 function finish(s: GameState, c: CourseDef): string {
   const pc = player(s);
   delete s.player.schooling;
+  // home from a course abroad, unless his exile keeps him away (R483)
+  let home = '';
+  if (c.abroad) {
+    delete s.sflags.studyAt;
+    delete s.flags.studyFrom;
+    if (!pc.exiled && placeOf(s).home) { s.player.inRome = true; home = ` You sail home from ${c.abroad}.`; }
+  }
   (s.player.diplomas ??= []).push(c.id);
   const parts: string[] = [];
   for (const [k, n] of Object.entries(c.gains)) {
@@ -99,7 +146,10 @@ function finish(s: GameState, c: CourseDef): string {
   }
   if (c.trait && TRAITS[c.trait] && !pc.traits.includes(c.trait)) parts.push(fx.addTrait(s, c.trait));
   log(s, `You finish your studies: ${c.name} (${c.latin}).`, 'good');
-  return `You have finished ${c.name}. ${parts.join(', ')}${parts.length ? '. ' : ''}For good: ${c.perk}`;
+  // Greek from the grammaticus and the rhetors, fluent from a course abroad (engine/linguae.ts, R472)
+  const greek = schoolTongue(s, c);
+  if (greek) parts.push(greek);
+  return `You have finished ${c.name}. ${parts.join(', ')}${parts.length ? '. ' : ''}For good: ${c.perk}${home}`;
 }
 
 // ————— what the courses do —————
@@ -205,8 +255,42 @@ function childFinish(p: Person, c: CourseDef): string {
   return parts.join(', ');
 }
 
-/** A month of schooling for every child of the house. Returns the fees paid. */
+/** The head of the house's course abroad, each month (R483): while it lasts he is in its city, out of Rome. A course
+ *  whose city no longer holds him (a sentence passed in his absence, a capture, a journey that took him elsewhere) ends,
+ *  and the month's report says so; an old save's course abroad, from before a course took a man out of Rome, takes him
+ *  to its city if he is free to go; the marks of a course that is over go. */
+export function studyMonthly(s: GameState, lines: string[]): void {
+  const c = courseAbroad(s);
+  if (!c) {
+    delete s.sflags.studyAt;
+    delete s.flags.studyFrom;
+    return;
+  }
+  const pc = player(s);
+  if (!pc?.alive) return;
+  if (studyingAt(s)) {
+    if (!s.sflags.studyAt) {
+      s.sflags.studyAt = c.id;
+      s.flags.studyFrom ??= absMonthOf(s);
+      if (!pc.exiled && s.player.inRome) lines.push(`You go back to ${c.abroad} for the rest of ${c.name}: ${c.months - (s.player.schooling?.months ?? 0)} of ${c.months} months to go.`);
+    }
+    if (!pc.exiled) s.player.inRome = false; // a reload's repair (engine/game.ts migrate) may have brought him home
+    return;
+  }
+  if (!s.sflags.studyAt) return; // an old save's course while something else holds him: it waits, as it always did
+  const sc = s.player.schooling!;
+  const where = placeOf(s).where;
+  delete s.player.schooling;
+  delete s.sflags.studyAt;
+  delete s.flags.studyFrom;
+  if (!pc.exiled && placeOf(s).home) s.player.inRome = true; // an office or a candidacy that kept him in Rome
+  lines.push(`Your course at ${c.abroad} ends after ${sc.months} of ${c.months} months: you are ${where} now.`);
+}
+
+/** A month of schooling for every child of the house, after the head's own course abroad (studyMonthly). Returns the
+ *  fees paid. */
 export function schoolingMonthly(s: GameState, lines: string[]): number {
+  studyMonthly(s, lines);
   let fees = 0;
   const kids = Object.values(s.people).filter((p) => p.alive && p.id !== s.playerId && s.families[p.familyId]?.isPlayer && ageOf(s, p) >= 6 && ageOf(s, p) <= SCHOOL_UNTIL);
   for (const p of kids) {
@@ -246,7 +330,15 @@ export function schoolingCost(s: GameState): number {
 export function inheritSchooling(s: GameState, heir: Person): void {
   s.player.diplomas = heir.diplomas ? [...heir.diplomas] : startingDiplomas(s);
   delete s.player.schooling;
+  delete s.sflags.studyAt;
+  delete s.flags.studyFrom;
   if (heir.studying) s.player.schooling = { course: heir.studying.course, months: Math.floor(heir.studying.months) };
+  // a son at his studies abroad is there when the house falls to him, and stays for the rest of the course (R483)
+  if (heir.studying && COURSES[heir.studying.course]?.abroad && !heir.exiled) {
+    s.sflags.studyAt = heir.studying.course;
+    s.flags.studyFrom = absMonthOf(s);
+    s.player.inRome = false;
+  }
   delete heir.diplomas;
   delete heir.studying;
   delete heir.schoolPlan;

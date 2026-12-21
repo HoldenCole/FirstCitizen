@@ -17,8 +17,10 @@
 // is told; a war of a power Rome knows against one it has not met is told as a rumour of a people (data/firstContact.ts
 // knownToRome, rumour), and no plea comes of it. A war whose answer a dated line gives (history's own war, a dated line
 // of the world's news, the first meeting that sends Rome's envoys between the kings) hears no plea beside it (answered).
+// Round 473: under the emperors the plea comes to Caesar, and a man Caesar would call to his council hears it there
+// (scene fw_plea_caesar, at most once a year); Caesar answers as he leans (engine/foreign.ts leanOf).
 import type { ForeignWar, GameState } from './types';
-import { EVENTS, type EventDef } from './events';
+import { EVENTS, openingText, rollOpening, type EventDef } from './events';
 import { POWER_DEFS, bordersIn, footingIn, powerExists, rulerIn } from '../data/powers';
 import { RIVALRIES, type RivalryDef, type WarWindow } from '../data/rivalries';
 import { PROVINCES } from '../data/world';
@@ -29,6 +31,8 @@ import { provinceActive } from './provstate';
 import { atWarWithRome, foreignOf, foreignView, rulerNow } from './foreignState';
 import { allyMight, allyNote, bonded, clearAllies, fighting, foreignBondsMonthly, joinWar, recallAllies } from './foreignBonds';
 import { fidesRegumMonthly } from './fidesRegum';
+import { COUNCIL, COUNCIL_OPEN, LEAN_SHORT, caesarOp, councilCaesar, leanOf, onRoad, type Lean } from './foreign';
+import { caesarAbroad as roadWhere } from './comitatus';
 import { ruleScale } from './rules';
 import { chance, clamp } from './rng';
 import { log, player, yearLabel, yearsBetween } from './util';
@@ -509,7 +513,27 @@ function hearPlea(s: GameState, w: ForeignWar): void {
     s.pending.push({ eventId: 'fw_plea', ctx: { war: w.id, ally, foe, o } });
     return;
   }
+  if (s.year >= 14 && pleaInCouncil(s, w, ally, foe)) return;
   npcAnswer(s, w, ally, foe);
+}
+
+/** Under the emperors the plea comes to Caesar, who heard the business of the empire with the friends he called to his
+ *  council: Tiberius asked twenty of the leading men to advise him on public business (Suetonius, Tiberius 55), and
+ *  Pliny sat three days on Trajan's council at Centumcellae (Pliny, Letters 6.31). A man Caesar would call to it now
+ *  (engine/foreign.ts councilCaesar: a senator in Rome in Caesar's favour while Caesar is there, or a companion riding
+ *  with him on a dated journey, R470) hears the plea in the council (scene fw_plea_caesar), at most once a year
+ *  (flags.fwCaesarYear) and never beside another embassy in the council. Caesar answers as he leans (leanOf): one who
+ *  leans to war writes to the invader, one who leans to peace writes to no one, whatever his friends say. R473. */
+function pleaInCouncil(s: GameState, w: ForeignWar, ally: string, foe: string): boolean {
+  if (s.flags.fwCaesarYear === s.year || s.pending.some((p) => p.eventId === 'fw_plea_caesar' || p.eventId === 'foreign_consilium')) return false;
+  const pr = councilCaesar(s);
+  if (!pr) return false;
+  s.flags.fwCaesarYear = s.year;
+  const c: C = { war: w.id, ally, foe, power: ally, pr: pr.id, lean: leanOf(pr) };
+  if (onRoad(s)) c.where = roadWhere(s) ?? '';
+  c.o = rollOpening(s, 'fconp', COUNCIL_OPEN, c);
+  s.pending.push({ eventId: 'fw_plea_caesar', ctx: c });
+  return true;
 }
 
 export function foreignWarsMonthly(s: GameState): void {
@@ -534,17 +558,21 @@ const OPENINGS = [
   (s: GameState, c: C) => `Old men with olive branches, the envoys of ${who(s, A(c))}, wait at the door of the Curia. ${cap(people(F(c)))} are in their country, fighting over ${over(c)}, and ${theirRuler(s, A(c))} asks the Senate to send envoys and order the invader home.`,
 ];
 
+/** What binds you to either side: a letter from your guest-friend at the suppliants' court, a gift from the invader's
+ *  (on Caesar's road it finds your lodging, not your house). Pure. */
+function ties(s: GameState, c: C, road = false): string[] {
+  const out: string[] = [];
+  const friend = s.foreign?.[A(c)]?.friend;
+  if (friend) out.push(`A letter from ${friend}, your guest-friend at their court, reached you a week ago: he begs you to speak for them.`);
+  if ((s.foreign?.[F(c)]?.you ?? 0) >= 40) out.push(`${cap(who(s, F(c)))} ${verb(s, F(c), 'counts you a friend: a man of his', 'count you a friend: a man of theirs')} ${road ? 'found your lodging' : 'called at your house'} last night, and left a gift.`);
+  return out;
+}
+
 const plea: EventDef = {
   id: 'fw_plea', image: '🏛',
   title: (_s, c) => `Envoys from ${name(A(c))}`,
   valid: (s, c) => { const w = W(s, c); return !!w && stands(s, A(c)) && stands(s, F(c)) && !answered(s, w); },
-  text: (s, c) => {
-    const ties: string[] = [];
-    const friend = s.foreign?.[A(c)]?.friend;
-    if (friend) ties.push(`A letter from ${friend}, your guest-friend at their court, reached you a week ago: he begs you to speak for them.`);
-    if ((s.foreign?.[F(c)]?.you ?? 0) >= 40) ties.push(`${cap(who(s, F(c)))} ${verb(s, F(c), 'counts you a friend: a man of his', 'count you a friend: a man of theirs')} called at your house last night, and left a gift.`);
-    return [OPENINGS[Math.abs(Number(c.o) || 0) % OPENINGS.length](s, c), ...ties].join('\n\n');
-  },
+  text: (s, c) => [OPENINGS[Math.abs(Number(c.o) || 0) % OPENINGS.length](s, c), ...ties(s, c)].join('\n\n'),
   options: [
     {
       label: 'Move that envoys go and order the invader out.',
@@ -581,4 +609,79 @@ const plea: EventDef = {
   ],
 };
 
-Object.assign(EVENTS, { fw_plea: plea });
+// —— the plea, heard in Caesar's council (from AD 14; R473) ——
+// The council's openings and leans are engine/foreign.ts's (COUNCIL_OPEN, leanOf, COUNCIL): the plea is one more piece
+// of business before the same friends. Rome's answer is Caesar's, as he leans; what you say moves only what Caesar and
+// the two courts think of you.
+const leanC = (c: C): Lean => (c.lean === 'war' ? 'war' : 'peace');
+/** Caesar's opinion of your counsel: up when it goes his way, down when it goes against him (COUNCIL.agree). */
+const agreeD = (c: C, way: Lean): number => (leanC(c) === way ? COUNCIL.agree : -COUNCIL.agree);
+const PLEA_ASK = (s: GameState, c: C): string => `They have come as suppliants, in mourning. ${cap(whoHas(s, F(c)))} marched on their country over ${over(c)}, and the year's battles have gone against them. ${cap(theirRuler(s, A(c)))} is a friend of the Roman people, they say, and asks Caesar for one letter: that the invader go home.`;
+const PLEA_LEAN: Record<Lean, string> = {
+  war: 'Caesar likes to be feared beyond the frontier, and a king who disobeyed his letter would hand him a war he half wants: the friends who know him best expect it to be written tonight.',
+  peace: "Caesar will not stake a legion on another king's quarrel, and the friends who know him best expect the envoys to go home with presents and kind words.",
+};
+/** Rome's answer, which every option shows: a Caesar who leans to war writes to the invader, who obeys at orderOdds
+ *  (the war ends) or does not; one who leans to peace writes to no one, and the war goes on. Pure. */
+function answerHint(s: GameState, c: C): string {
+  if (leanC(c) === 'peace') return `Caesar leans to peace and will write to no one, whatever is said: the war goes on, and ${poss(name(A(c)))} attitude to Rome ${sg(REFUSE.allyAtt)}.`;
+  return `Caesar leans to war and will write to ${who(s, F(c))}, whatever is said: ${pct(orderOdds(s, F(c)))} that ${he(s, F(c))} ${verb(s, F(c), 'obeys', 'obey')} and the war ends (${poss(name(A(c)))} attitude to Rome ${sg(ORDER.allyAtt)}, ${poss(name(F(c)))} ${sg(ORDER.foeAtt)}); otherwise ${poss(name(F(c)))} attitude ${sg(ORDER.failFoeAtt)}, and the war goes on.`;
+}
+function caesarAnswers(s: GameState, c: C): { text: string; obeyed: boolean } {
+  const w = W(s, c);
+  if (!w) return { text: 'The war is over before Caesar can answer it', obeyed: false };
+  if (leanC(c) === 'peace') return { text: fx.join('Caesar sends the envoys home with presents and kind words, and writes to no one. The war goes on', attitude(s, A(c), REFUSE.allyAtt)), obeyed: false };
+  if (fx.roll(s, orderOdds(s, F(c)))) {
+    endInPeace(s, w);
+    return { text: fx.join(`Caesar writes to ${who(s, F(c))} that night, and ${he(s, F(c))} ${verb(s, F(c), 'reads the letter and goes', 'read the letter and go')} home: the war is over`, attitude(s, A(c), ORDER.allyAtt), attitude(s, F(c), ORDER.foeAtt)), obeyed: true };
+  }
+  return { text: fx.join(`Caesar writes to ${who(s, F(c))}, and has no answer. ${cap(people(A(c)))} fight on alone`, attitude(s, F(c), ORDER.failFoeAtt)), obeyed: false };
+}
+
+const pleaCaesar: EventDef = {
+  id: 'fw_plea_caesar', image: '🏛',
+  title: (_s, c) => `Caesar's Council: A Plea from ${name(A(c))}`,
+  valid: (s, c) => {
+    const w = W(s, c);
+    const pr = councilCaesar(s);
+    // heard on the road or in the palace, as it was queued: the opening says which
+    return !!w && stands(s, A(c)) && stands(s, F(c)) && !answered(s, w) && !!pr && pr.id === String(c.pr) && !!c.where === onRoad(s);
+  },
+  text: (s, c) => [`${openingText(COUNCIL_OPEN, s, c)}\n\n${PLEA_ASK(s, c)} ${PLEA_LEAN[leanC(c)]}`, ...ties(s, c, !!c.where)].join('\n\n'),
+  options: [
+    {
+      label: 'Urge Caesar to order the invader out.',
+      labelFn: (s, c) => `Urge Caesar to order ${who(s, F(c))} out of ${name(A(c))}.`,
+      hint: (s, c) => `Caesar's opinion ${sg(agreeD(c, 'war'))} (${LEAN_SHORT[leanC(c)]}); ${poss(name(A(c)))} court's regard for you ${sg(ORDER.allyRegard)}, ${poss(name(F(c)))} ${sg(ORDER.foeRegard)}; Dignitas ${sg(ORDER.dignitas)} if ${he(s, F(c))} ${verb(s, F(c), 'obeys', 'obey')} Caesar's letter. ${answerHint(s, c)}`,
+      effect: (s, c) => {
+        const lead = leanC(c) === 'war' ? 'Caesar nods as you speak: it is the letter he meant to write' : 'Caesar hears you out with a face like a shut door';
+        const a = caesarAnswers(s, c);
+        return fx.join(lead, a.text, caesarOp(s, c, agreeD(c, 'war')), regard(s, A(c), ORDER.allyRegard), regard(s, F(c), ORDER.foeRegard), a.obeyed ? fx.dignitas(s, ORDER.dignitas) : '');
+      },
+    },
+    {
+      label: 'Counsel Caesar to keep out of the quarrels of kings.',
+      hint: (s, c) => `Caesar's opinion ${sg(agreeD(c, 'peace'))} (${LEAN_SHORT[leanC(c)]}); ${poss(name(A(c)))} court's regard for you ${sg(REFUSE.allyRegard)}, ${poss(name(F(c)))} ${sg(REFUSE.foeRegard)}. ${answerHint(s, c)}`,
+      effect: (s, c) => {
+        const lead = `Rome has wars enough of its own, you say, without taking up every king's quarrel. ${leanC(c) === 'peace' ? 'Caesar nods: it is what he meant to say' : 'Caesar lets you finish, and does not look at you again'}`;
+        const a = caesarAnswers(s, c);
+        return fx.join(lead, a.text, caesarOp(s, c, agreeD(c, 'peace')), regard(s, A(c), REFUSE.allyRegard), regard(s, F(c), REFUSE.foeRegard));
+      },
+    },
+    {
+      label: 'Say what Caesar wants to hear, and no more.',
+      hint: (s, c) => `Caesar's opinion ${sg(COUNCIL.echo)}, Dignitas ${sg(-COUNCIL.echoDig)}. ${answerHint(s, c)}`,
+      effect: (s, c) => {
+        const a = caesarAnswers(s, c);
+        return fx.join("You wait to see which way Caesar's chin is pointing, and say the same thing more warmly. One of the old consulars coughs", a.text, caesarOp(s, c, COUNCIL.echo), fx.dignitas(s, -COUNCIL.echoDig));
+      },
+    },
+    {
+      label: 'Hold your tongue: let the others speak.',
+      hint: (s, c) => `Nothing changes for you. ${answerHint(s, c)}`,
+      effect: (s, c) => fx.join('You keep your counsel. Caesar answers the envoys without your voice', caesarAnswers(s, c).text),
+    },
+  ],
+};
+
+Object.assign(EVENTS, { fw_plea: plea, fw_plea_caesar: pleaCaesar });

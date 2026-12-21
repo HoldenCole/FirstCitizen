@@ -277,8 +277,8 @@ describe('R469: the legions of Cannae', () => {
     soldier(s, 'italia');
     takeCaptive(s, 'hannibal', 'ranks', 'cannae');
     expect(eligibility(s, s.people[s.playerId], office).reasons.some((r) => /prisoner of Hannibal/.test(r))).toBe(true);
-    // his captivity is on the map of his life, at the captor's seat
-    expect(s.player.journeys?.some((j) => j.what === 'captive' && j.place === 'carthage')).toBe(true);
+    // his captivity is on the map of his life, where Hannibal's camp held him: in Italy, not at Carthage (R480)
+    expect(s.player.journeys?.some((j) => j.what === 'captive' && j.place === 'Cannae')).toBe(true);
   });
 
   it('every option states its numbers, and no text says undefined', () => {

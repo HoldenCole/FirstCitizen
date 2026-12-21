@@ -301,10 +301,11 @@ describe('R437: a great war ends by its date', () => {
   it('a war ended by its date leaves the chapters it skipped unfought: what waited on them never comes, what waited on its end does', () => {
     const s = game('trajan');
     const war = burning(s, 'dacia', 'winter_raid', 101);
-    s.year = 108; s.month = END_MONTH - 1;
+    // the Dacian war's end is 106, the year of Sarmizegetusa (R479: its two wars break out on their own dates)
+    s.year = 106; s.month = END_MONTH - 1;
     war.chapterAt = absMonth(s);
     histWarsMonthly(s);
-    expect(s.world.wars.includes(war), 'September 108: still burning').toBe(true);
+    expect(s.world.wars.includes(war), 'September 106: still burning').toBe(true);
     s.month = END_MONTH;
     histWarsMonthly(s);
     expect(s.world.wars.includes(war)).toBe(false);

@@ -22,11 +22,17 @@ const run = (s: GameState, until: (s: GameState) => boolean, n = 3000) => { for 
 
 describe('R390: kings’ sons raised in Roman houses', () => {
   it('every prince reigns in the powers list after the year he leaves Rome, under the name he is given here', () => {
-    for (const d of REGII) {
+    for (const d of REGII.filter((x) => !x.never)) {
       const p = POWER_DEFS[d.power];
       const r = p.rulers.find((x) => x.name === d.ruler);
       expect(r, d.id).toBeTruthy();
       expect(r!.from, d.id).toBeGreaterThanOrEqual(d.to);
+      expect(d.from).toBeLessThan(d.to);
+    }
+    // R484: a prince who never reigned (Demetrius of Macedon) is in no ruler list, and his end comes after he went home
+    for (const d of REGII.filter((x) => x.never)) {
+      expect(POWER_DEFS[d.power].rulers.some((x) => x.name === d.ruler), d.id).toBe(false);
+      expect(d.end!.year, d.id).toBeGreaterThan(d.to);
       expect(d.from).toBeLessThan(d.to);
     }
   });

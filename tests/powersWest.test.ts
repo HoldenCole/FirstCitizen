@@ -111,7 +111,9 @@ describe('the powers of the West and the North', () => {
     expect(rulerIn(P.germans, -60)?.name).toBe('Ariovistus');
     expect(rulerIn(P.germans, 0)?.name).toBe('Maroboduus');
     expect(rulerIn(P.germans, 9)?.name).toBe('Arminius');
-    expect(rulerIn(P.germans, 50)).toBeUndefined();
+    // Vannius holds the Suebi to AD 50 and Civilis rises in AD 69 (R485): between them no chief is named
+    expect(rulerIn(P.germans, 50)?.name).toBe('Vannius');
+    expect(rulerIn(P.germans, 60)).toBeUndefined();
     expect(rulerIn(P.germans, 357)?.name).toBe('Chnodomar');
     expect(footingIn(P.germans, 9)).toBe('war');
     expect(rulerIn(P.iberians, -140)?.name).toBe('Viriathus');

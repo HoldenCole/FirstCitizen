@@ -6,6 +6,8 @@ import { DEFAULT_RULES } from './rules';
 import { seedForeign } from './foreignState';
 import { seedExteri } from './exteri';
 import { seedJourneys } from './iterVitae';
+import { seedTongues } from './linguae';
+import { placeOf } from './place';
 import './eraActions';
 import './houses';
 import './offices';
@@ -36,6 +38,7 @@ import './testamenta'; // the Republican House takes kings' wills and gives Pomp
 import './regisAurum'; // a king's envoys make a rival's head their advocate in the House (Republic)
 import './puerRegius'; // a king's son among the boys of Rome, who may reign and remember
 import './patresGentes'; // the Republican House and the peoples beyond Italy, 200–149 BC: Philip, Rhodes, the philosophers, Carthage, Galba
+import './graecia'; // the Greek world at Rome's door: Massilia's warnings, Hiero's gifts, the Aetolians' faith, the Achaean thousand, the siege of Massilia (R471)
 import './legatiPacis'; // the embassies that sue for peace: Carthage in the temple of Bellona, the peace of 201 BC, the decree for Philip (R448)
 import './curiaGentium'; // the imperial House hears the nations (Commagene, Arabia, the Euphrates, Dacia, the Goths)
 import './colloquia'; // Caesar meets a king: the Euphrates island, the bridge of boats, Hadrian, Zanticus, Nisibis (R433)
@@ -260,12 +263,19 @@ import './exsilium'; // an exile's letters to Rome and to the man who condemned 
 import './tieLetter'; // the inherited friend's first letter in the first months of a life (tie_letter)
 import './memoria'; // the world remembers your house: the king you raised, the hostage sent home, letters of mourning to the heir (R411)
 import './foreignWars'; // wars between the powers beyond the frontier, and an ally's plea
+import './nuptiaeRegum'; // royal weddings: a wedding at a court you know, the Senate's suspicion, a bride's road (R474)
 import './bellum'; // the consul's motion for war on a people beyond the frontier, and a friendship renewed
 import './belliReditus'; // Rome's wars reach the house's friends and hostages beyond the frontier (R419)
+import './migrantes'; // the wandering peoples: their envoys at a governor's camp and before the House, allies fleeing ahead of them (R475)
 import './regesComites'; // allied kings' counsel before the chapters of Rome's great wars (R466)
 import './captivitas'; // taken by the enemy in a lost battle: the rout, the captivity, the ransom and the road home (R467)
+import './praedones'; // taken at sea: the pirates' years and the Gothic sea raids, the ransom, the promise kept (R488)
 import './cannenses'; // the legions of Cannae: Sicily under the decree, Syracuse, Africa and Zama, and the oath at Canusium (R469)
 import './comitatus'; // Caesar's companions on his journeys abroad (R460)
+import './interpres'; // a letter in the enemy's tongue taken on the road, read by the governor or his interpreters (R472)
+import './bellumDacicum'; // Trajan's Dacian wars for a young man: the tribune's offer, Tapae, the bridge, the king's death, his gold (R473)
+import './amiciAfricae'; // Rome's first friends in Africa: Syphax's centurions in 213 BC, grain from Egypt in 210 BC (R473)
+import './institor'; // your man abroad: a freedman trading for the house at Delos or Alexandria, his letters and his dangers (R477)
 import type { GameState } from './types';
 import { LAWS } from '../data/laws';
 import { createNewGame, SAVE_VERSION, type NewGameOptions } from './newgame';
@@ -328,9 +338,15 @@ export function migrate(raw: unknown): GameState {
   // v4: historical wars and the soldier's path add only optional fields (War.hist, player.soldier, player.decorations)
   // repair: an heir who inherited his dead father's absence from Rome (fixed in round 21) comes home
   const pc = s.people[s.playerId];
-  if (!s.player.inRome && pc && !pc.exiled && !s.player.command && !s.player.soldier && !s.player.post && !s.player.staffPost && !s.sflags.abroadMission && !s.sflags.capt && !s.sflags.cmIter && !s.sflags.seasonAt) s.player.inRome = true;
+  // a course abroad keeps him in its city (engine/education.ts, R483): an old save's course, from before it took a man
+  // out of Rome, takes him there while nothing else holds him; the course goes on where it stood
+  if (s.player.schooling && !s.sflags.studyAt && placeOf(s).kind === 'school') { s.sflags.studyAt = s.player.schooling.course; s.player.inRome = false; }
+  if (!s.player.inRome && pc && !pc.exiled && !s.player.command && !s.player.soldier && !s.player.post && !s.player.staffPost && !s.sflags.abroadMission && !s.sflags.capt && !s.sflags.cmIter && !s.sflags.seasonAt && !s.sflags['nup:at'] && !s.sflags.studyAt) s.player.inRome = true;
   // the education ladder (engine/education.ts): an old save's man has the schooling his learning shows
   s.player.diplomas ??= startingDiplomas(s);
+  // v17: the tongues he speaks (engine/linguae.ts, R472); an old save's man has Latin, the Greek his schooling shows and
+  // the tongue of each people he lived among for years by the map of his life (provinces governed, posts, exile, a court)
+  if (s.version < 17) s.player.tongues ??= seedTongues(s);
   s.version = SAVE_VERSION;
   return s;
 }

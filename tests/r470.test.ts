@@ -30,8 +30,9 @@ describe('R470: where Caesar is, read from one record', () => {
     // Trajan in Rome until October 113, at Athens after (data/itinera.ts it_traianus)
     expect(caesarAwayAt(113, 3, 'trajan_f')).toBeUndefined();
     expect(caesarAwayAt(113, 10, 'trajan_f')).toBe('at Athens');
-    // the Dacian wars come from the year list
-    expect(caesarAwayAt(105, 6, 'trajan_f')).toBe('in his camp in Dacia');
+    // the Dacian wars are dated journeys too (R479: data/itinera.ts it_dacicus2, from 4 June 105)
+    expect(caesarAwayAt(105, 6, 'trajan_f')).toBe('on the road to the Danube');
+    expect(caesarAwayAt(105, 3, 'trajan_f')).toBeUndefined();
     expect(caesarAwayAt(108, 6, 'trajan_f')).toBeUndefined();
     // Domitian's wars (Suetonius, Domitian 6): the Chatti, the Dacians twice, the Sarmatians
     for (const y of [83, 85, 86, 89, 92]) expect(caesarAwayAt(y, 5, 'domitian'), String(y)).toMatch(/camp/);

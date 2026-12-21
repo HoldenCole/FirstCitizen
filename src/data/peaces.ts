@@ -35,6 +35,12 @@ const dardanusSworn = (s: GameState): boolean => {
   const began = s.sflags.hw_mithridates;
   return !began || began === 'missed' || s.sflags.hwc_mithridates_dardanus === 'won';
 };
+/** Decebalus took Trajan's terms in this game: the first Dacian war ended at its peace (data/histwars.ts dacia `truce`,
+ *  engine/histwars.ts truceMonthly), or it never broke out in this game and history's peace stands. */
+const decebalusKnelt = (s: GameState): boolean => {
+  const began = s.sflags.hw_dacia;
+  return s.era === 'principate' && (!began || began === 'missed' || s.sflags.hwt_dacia !== undefined);
+};
 
 export const PEACES: PeaceDef[] = [
   // Sulla sends Aulus Gabinius to tell Murena not to fight Mithridates, who has kept the treaty of Dardanus, and makes
@@ -121,6 +127,14 @@ export const PEACES: PeaceDef[] = [
   { id: 'domitian_decebalus', power: 'dacians', from: 89, to: 100, made: principate,
     text: 'Since Domitian made peace with Decebalus, who is paid a yearly sum, the Dacians have kept it.',
     source: 'Dio 67.7.1–4, 68.6.1' },
+  // Trajan's first war ends in 102: Decebalus, his sister taken and his capital in danger, comes before Trajan, throws
+  // away his arms and takes the terms, and a garrison is left at Sarmizegetusa (Dio 68.9.4–7). The peace holds from the
+  // month it is made in this game (decebalusKnelt: the first war is over in September 102) to the end of 104. He breaks
+  // it, the Senate declares him an enemy again (Dio 68.10.3–4), and the second war comes in 105 (data/histwars.ts dacia
+  // `truce`).
+  { id: 'trajan_decebalus', power: 'dacians', from: 102, to: 104, made: decebalusKnelt,
+    text: 'Since Decebalus knelt before Trajan in his camp and took his terms, the Dacians have kept the peace.',
+    source: 'Dio 68.9.4–7, 68.10.3–4' },
   // On his father's death Commodus makes peace with the Marcomanni and the Quadi: captives and deserters given back, grain
   // and soldiers sent each year, and their assemblies held only under a centurion's eye (Dio 73.2.1–4); bought with
   // money, says Herodian (1.6.8–9). No new war with either is recorded for the rest of his reign, to the end of 192.
@@ -165,7 +179,8 @@ export const END_MONTH = 9;
 /** A great war of data/histwars.ts that runs late is ended in October of `by` with its own last chapter, fought as
  *  history fought it (engine/histwars.ts). `by` is two years after the last battle's year, so a war that broke out late
  *  in its window still has time to reach it; the slave war is ended a year after the Silarus, for Crassus and Pompey are
- *  consuls in 70 BC with the war behind them (Plutarch, Crassus 12.1; Appian, Civil Wars 1.121). */
+ *  consuls in 70 BC with the war behind them (Plutarch, Crassus 12.1; Appian, Civil Wars 1.121); and the Dacian war,
+ *  whose two wars break out on their own dates, in the year of Sarmizegetusa (Round 479). */
 export const WAR_ENDS: Record<string, WarEnd> = {
   numantia: { by: -131, won: true, source: 'Appian, Iberica 97–98' },
   servile: { by: -130, won: true, source: 'Diodorus 34/35.2.20–23' },
@@ -181,7 +196,9 @@ export const WAR_ENDS: Record<string, WarEnd> = {
   jewish: { by: 75, won: true, source: 'Josephus, Jewish War 7.252–406' },
   batavi: { by: 72, won: true, source: 'Tacitus, Histories 5.14–26' },
   carrhae: { by: -51, won: false, source: 'Plutarch, Crassus 23–31; Dio 40.21–27' },
-  dacia: { by: 108, won: true, source: 'Dio 68.14' },
+  // the Dacian war breaks out only in 101 and its second war only in 105 (data/histwars.ts dacia `truce`): no game
+  // runs it late, and no life sees Decebalus in arms after the year his capital fell
+  dacia: { by: 106, won: true, source: 'Dio 68.14' },
   parthia2: { by: 118, won: true, source: 'Dio 68.30–33; Historia Augusta, Hadrian 5.3, 6.3' },
   goths: { by: 253, won: false, source: 'Zosimus 1.23–24; Aurelius Victor 29' },
 };

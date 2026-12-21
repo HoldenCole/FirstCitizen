@@ -48,7 +48,7 @@ export function freshVariant(s: GameState, key: string, n: number, keep = 2, ok:
 export const corrupt = (p: Person): boolean => !p.traits.includes('honest') && (p.traits.includes('greedy') || p.traits.includes('deceitful'));
 
 export const CITIES: Record<string, string[]> = {
-  sicilia: ['Syracuse', 'Agrigentum', 'Panormus', 'Messana'],
+  sicilia: ['Syracuse', 'Lilybaeum', 'Agrigentum', 'Panormus', 'Messana'],
   sardinia: ['Caralis', 'Nora', 'Olbia'],
   hispania_citerior: ['Carthago Nova', 'Tarraco', 'Saguntum'],
   hispania_ulterior: ['Corduba', 'Gades', 'Italica', 'Hispalis'],
@@ -59,6 +59,14 @@ export const CITIES: Record<string, string[]> = {
   gallia_transalpina: ['Narbo', 'Massilia', 'Nemausus', 'Tolosa'],
   cilicia: ['Tarsus', 'Soli', 'Mopsuestia'],
 };
+/** Cities a scene may name in the province this year (R485): Syracuse kept its own kings and its own treaty until
+ *  Marcellus took it in 211 BC (Livy 25.31), Massilia was a free ally outside the governor's writ until Caesar took it in
+ *  49 BC (Caesar, Civil War 2.22), and Narbo was founded in 118 BC (Velleius 1.15.5). */
+const CITY_FROM: Record<string, number> = { Syracuse: -211, Massilia: -49, Narbo: -118 };
+export const citiesIn = (prov: string, year: number): string[] | undefined => {
+  const l = CITIES[prov]?.filter((c) => year >= (CITY_FROM[c] ?? -Infinity));
+  return l && l.length ? l : undefined;
+};
 /** Cities of the later provinces, for this module's scenes only (conventus.ts and provinciaVerdict.ts keep their own). */
 const MORE_CITIES: Record<string, string[]> = {
   syria: ['Antioch', 'Apamea', 'Laodicea', 'Damascus'],
@@ -67,7 +75,7 @@ const MORE_CITIES: Record<string, string[]> = {
   britannia: ['Camulodunum', 'Londinium', 'Verulamium'],
   dacia: ['Sarmizegetusa', 'Apulum', 'Napoca'],
 };
-const city = (s: GameState, prov: string) => pick(s, CITIES[prov] ?? MORE_CITIES[prov] ?? ['the chief city']);
+const city = (s: GameState, prov: string) => pick(s, citiesIn(prov, s.year) ?? MORE_CITIES[prov] ?? ['the chief city']);
 
 // ————————————————— Monthly and yearly —————————————————
 export function provincesMonthly(s: GameState): void {
@@ -146,7 +154,8 @@ function careerOffers(s: GameState): void {
   const pc = player(s);
   const cmd = cmdOf(s);
   if (pc.exiled || s.pending.length > 2) return;
-  const busy = !!cmd || !!s.player.staffPost || !!pc.currentOffice || !!s.player.candidacy;
+  // a man at his studies abroad is offered no command until the course is done (engine/education.ts, R483)
+  const busy = !!cmd || !!s.player.staffPost || !!pc.currentOffice || !!s.player.candidacy || !!s.sflags.studyAt;
   // A tribune's bill: the people give a great command to a great man
   if (!busy && (s.era === 'republic' || s.era === 'crisis') && rankOf(s, pc) >= 4 && (s.flags.extraOfferYear ?? -999) < s.year - 5) {
     const war = s.world.wars.find((w) => w.severity >= 2 && (w.progress < -20 || s.year - w.startedYear >= 2));
@@ -797,7 +806,7 @@ export const EMBASSY_ASKS: EmbassyAsk[] = [
   },
   {
     id: 'temple', title: 'A Temple', can: (s) => s.year < 312,
-    text: (s, c) => `${envoysFrom(c)} have brought a model of a temple in painted wood. ${theirCity(c)} has vowed it to ${templeGod(s)}, and the walls are up; the money for the roof is not. They ask their patron for a gift, and for his name on the front of it.`,
+    text: (s, c) => `${envoysFrom(c)} have brought a model of a temple in painted wood. ${upper(theirCity(c))} has vowed it to ${templeGod(s)}, and the walls are up; the money for the roof is not. They ask their patron for a gift, and for his name on the front of it.`,
     answers: [
       { label: 'Pay for the roof, and put your name on it.', hint: () => '−15,000 denarii; dignitas +4; their regard +12', blocked: (s) => short(s, 15_000),
         effect: (s, c) => fx.join('Your name goes up across the front in letters a foot high', fx.money(s, -15_000), fx.dignitas(s, 4), paren(theirRegard(s, c, 12))) },
@@ -874,7 +883,7 @@ const PROV_EVENTS: Record<string, EventDef> = {
       const ps = provState(s, String(c.province));
       const cmd = cmdOf(s);
       const staff = (cmd?.staff ?? []).map((id) => s.people[id]).filter(Boolean).map((p) => shortName(p!));
-      return `You land with your lictors and are met by the leading men of ${(CITIES[String(c.province)] ?? ['the province'])[0]}. The province is ${prosperityWord(ps.prosperity)} (prosperity ${Math.round(ps.prosperity)}), its unrest ${Math.round(ps.unrest)}, and the tax-farmers' grip ${Math.round(ps.publicani)}.${staff.length ? `\n\nYour legates: ${staff.join(', ')}.` : ''}\n\nEvery governor publishes an edict: the rules by which he will govern. Yours will set the tone of your year.`;
+      return `You land with your lictors and are met by the leading men of ${(citiesIn(String(c.province), s.year) ?? ['the province'])[0]}. The province is ${prosperityWord(ps.prosperity)} (prosperity ${Math.round(ps.prosperity)}), its unrest ${Math.round(ps.unrest)}, and the tax-farmers' grip ${Math.round(ps.publicani)}.${staff.length ? `\n\nYour legates: ${staff.join(', ')}.` : ''}\n\nEvery governor publishes an edict: the rules by which he will govern. Yours will set the tone of your year.`;
     },
     options: [
       { label: 'An edict friendly to the publicani.', hint: () => 'Gifts each month; the knights love you; the province suffers', effect: (s) => { s.player.command!.edict = 'publicani'; return 'The tax-farmers will find you accommodating.'; } },

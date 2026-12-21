@@ -249,7 +249,7 @@ export const RIVALRIES: RivalryDef[] = [
       { from: -91, to: -88, source: 'Appian Mith. 10-13, 18-19' },
     ] }),
   quarrel({ id: 'armenia_parthia', a: 'armenia', b: 'parthia', chance: 0.08, over: 'the throne of Armenia and the seventy valleys',
-    source: 'Strabo 11.14.15 (Tigranes and the seventy valleys); Dio 36.51, 37.5-7 (Phraates III, 66-64 BC); Tacitus Ann. 12.50-51, 15.1-17 (Vologases, AD 52 and 61-63)',
+    source: 'Strabo 11.14.15 (Tigranes and the seventy valleys); Dio 36.51, 37.5-7 (Phraates III, 66-64 BC); Tacitus Ann. 12.50-51, 15.1-17 (Vologases, AD 52 and 61-63); Dio 68.17.1-3 (Osroes, AD 112-113)',
     windows: [
       // Tigranes takes back the seventy valleys and ravages the Parthian country round Ninus and Arbela (Strabo 11.14.15)
       { from: -87, to: -85, by: 'armenia', source: 'Strabo 11.14.15' },
@@ -262,6 +262,14 @@ export const RIVALRIES: RivalryDef[] = [
       // king of Armenia by the settlement of Rhandeia, AD 63 (Tacitus, Annals 15.1-6, 15.13-17, 15.24-31). Armenia is
       // Rome's client under the governor of Syria, so the Parthians march first (engine/foreignWars.ts).
       { from: 61, to: 63, by: 'parthia', victor: 'parthia', source: 'Tacitus, Annals 15.1-6, 15.13-17, 15.24-31' },
+      // R479: Osroes deposes his nephew Exedares (Axidares), "satisfactory neither to the Romans nor to the Parthians",
+      // and gives Armenia to Parthamasiris, another son of Pacorus II, without Trajan's leave: the cause of Trajan's war
+      // (Dio 68.17.1-3, 68.19-20). Dio gives no year for the deposition; the game's kings change in AD 113 (data/
+      // powersEast.ts), and Osroes' envoys meet Trajan at Athens in the autumn of that year (data/itinera.ts it_traianus).
+      { from: 112, to: 113, dated: true, by: 'parthia', victor: 'parthia',
+        begin: 'War beyond the frontier: King Osroes of Parthia has sent an army into Armenia against his own nephew, King Exedares, who he says has been fit to rule neither for the Romans nor for the Parthians.',
+        end: 'King Osroes has driven Exedares out of Armenia and given its diadem to another of his nephews, Parthamasiris, without asking Caesar\'s leave',
+        source: 'Dio 68.17.1-3, 68.19-20' },
     ] }),
   quarrel({ id: 'germans_gauls', a: 'germans', b: 'gauls', chance: 0.12, over: 'the lands of the Sequani and the Aedui',
     source: 'Caesar BG 1.31, 1.36, 1.44 (Ariovistus called in by the Sequani; Magetobriga); Cicero, Ad Atticum 1.19.2',
@@ -335,6 +343,59 @@ export const RIVALRIES: RivalryDef[] = [
         end: 'Radamistus holds Armenia. He swore his uncle Mithridates no harm by sword or poison, lured him out of Gorneae, and had him smothered under a heap of clothes',
         source: 'Tacitus, Annals 12.44-47' },
     ] }),
+  // R479: the Alans, counted among the Sarmatians (data/powersWest.ts; their road on the map is data/migrationes.ts
+  // alans), are let through the gates of the Caucasus by the king of the Hyrcanians, plunder Media, whose king Pacorus
+  // flees into the hills and ransoms his wife and concubines for a hundred talents, and fall on Armenia, where King
+  // Tiridates is nearly dragged from his horse by a noose and cuts it with his sword; they go home with their captives
+  // and plunder (Josephus, Jewish War 7.244-251). Josephus tells it after the fall of Masada and gives no year: AD 72,
+  // with Tiridates' last year in data/powersEast.ts. Vologaeses' plea to Vespasian against the Alans, AD 75 (engine/
+  // curiaGentium.ts cg_alans), speaks of a later raid.
+  quarrel({ id: 'alani_armenia', a: 'sarmatians', b: 'armenia', chance: 0.1, over: 'the plunder of Media and Armenia',
+    source: 'Josephus, Jewish War 7.244-251',
+    attacker: 'sarmatians',
+    windows: [
+      { from: 72, to: 73, dated: true, by: 'sarmatians', victor: 'sarmatians',
+        begin: 'War beyond the frontier: the Alans, horsemen from the steppe north of the Caucasus, have come south through the mountain gates, which the king of the Hyrcanians opened for them. They have stripped Media bare, and its king, Pacorus, has fled into the hills and paid a hundred talents to have his wife and concubines back. Now they are riding into Armenia.',
+        end: 'The Alans have gone home through the Caucasus with their captives and their plunder. King Tiridates of Armenia met them in the field and was nearly taken alive: a noose thrown from far off caught him, and he got free only by cutting it with his sword',
+        source: 'Josephus, Jewish War 7.244-251' },
+    ] }),
+  // R479: between Trajan's two wars Decebalus took a piece of the Iazyges' country, which Trajan would not give back to
+  // them when they asked (Dio 68.10.3); Dio gives no year, only that it was before the second war, so the war is dated to
+  // the years of the peace, AD 103-104 (data/peaces.ts trajan_decebalus). The Iazyges are the Sarmatians of the plain
+  // west of Dacia; the Roxolani, who rode with Decebalus (data/alliances.ts roxolani_decebalus), are their kin east of it.
+  quarrel({ id: 'dacia_iazyges', a: 'dacians', b: 'sarmatians', chance: 0.1, over: 'the plain at the foot of the Dacian mountains',
+    source: 'Dio 68.10.3',
+    attacker: 'dacians',
+    windows: [
+      { from: 103, to: 104, dated: true, by: 'dacians', victor: 'dacians',
+        begin: 'War beyond the frontier: King Decebalus of Dacia, who swore to count Rome\'s friends as his own, has fallen on the Iazyges, the Sarmatians of the plain west of his mountains, and is taking their grazing land for himself.',
+        end: 'The Iazyges have given up the fight, and Decebalus keeps the land he took from them; they say they will ask Rome to give it back',
+        source: 'Dio 68.10.3' },
+    ] }),
+  // R479: the Alans again, AD 135, set on, it was said, by Pharasmanes of Iberia: they ravage Albania and Media and then
+  // threaten Armenia and Cappadocia, and stop, bought off by Vologaeses' gifts and afraid of Flavius Arrianus, governor
+  // of Cappadocia, who marched out against them (Dio 69.15.1; Arrian, Order of Battle against the Alans). Some take Dio's
+  // Vologaesus for the king of Armenia; the game has the Parthian king, whose envoys complain of Pharasmanes to Hadrian
+  // the next year (data/foreignNews.ts vologaeses_pharasmanes). Dated: the Sarmatians are Rome's clients on the Danube
+  // in these years, and a client opens no war of his own (engine/foreignWars.ts flare).
+  quarrel({ id: 'alani_media', a: 'sarmatians', b: 'parthia', chance: 0.1, over: 'the plunder of Albania and Media',
+    source: 'Dio 69.15.1; Arrian, Order of Battle against the Alans',
+    attacker: 'sarmatians',
+    windows: [
+      { from: 135, to: 136, dated: true, by: 'sarmatians',
+        begin: 'War beyond the frontier: the Alans are loose south of the Caucasus again. King Pharasmanes of Iberia, men say, opened the passes for them; they have plundered Albania and the Parthians\' Media, and their bands are riding on towards Armenia and Cappadocia.',
+        end: 'The Alans have gone home through the Caucasus, bought off with King Vologaeses\' gifts and in no hurry to meet Flavius Arrianus, the governor of Cappadocia, who marched out against them with his legions',
+        source: 'Dio 69.15.1; Arrian, Order of Battle against the Alans' },
+    ] }),
+  // R479: King Tiberius Julius Sauromates II of the Bosporus "subdued the Siraces and the Scythians" (the inscription of
+  // AD 193 from Tanais, CIRB 1237; Corpus Inscriptionum Regni Bosporani). The years of the war are not known: it may
+  // flare in any of the years before the stone, and the Bosporus is a client with no Roman province beside it, so a
+  // king who is losing may send to Caesar (engine/foreignWars.ts).
+  quarrel({ id: 'bosporus_siraces', a: 'bosporus', b: 'sarmatians', chance: 0.1, over: 'the steppe east of the Maeotis',
+    source: 'CIRB 1237 (Sauromates II, AD 193)',
+    windows: [
+      { from: 190, to: 193, chance: 0.4, by: 'bosporus', victor: 'bosporus', source: 'CIRB 1237' },
+    ] }),
   quarrel({ id: 'persia_armenia', a: 'persia', b: 'armenia', chance: 0.09, over: 'the throne of Armenia',
     source: 'Dio 80.3.3 (Ardashir repulsed); Res Gestae Divi Saporis and Zonaras 12.21 (Armenia taken, AD 252); Julian, Orations 1.20-21; Faustus of Byzantium 3.20-21 (Shapur II)',
     attacker: 'persia',
@@ -365,5 +426,21 @@ export const RIVALRIES: RivalryDef[] = [
         begin: 'War beyond the frontier: Odaenathus of Palmyra has fallen on King Shapur\'s army as it went home over the Euphrates, laden with the plunder and the captives of Syria, and taken much of its baggage.',
         end: 'Odaenathus has come back from the walls of Ctesiphon a second time, and the Persians keep to their own side of the Euphrates',
         source: 'Festus 23; Historia Augusta, Gallieni 10, 12; Zosimus 1.39' },
+    ] }),
+  // R471: the Aetolians (data/powersGraecia.ts) and Philip V. The Social War: the Hellenic League declares war on the
+  // Aetolians at Corinth in 220 BC for their raids on the Peloponnese (Polybius 4.3–26); Philip takes Oeniadae and the
+  // towns of Acarnania in 219 (Polybius 4.61–66); the Aetolians burn Dium and sack Dodona (Polybius 4.62, 4.67), and
+  // Philip falls on Thermum in 218 and throws down its statues (Polybius 5.7–9); at Naupactus in the late summer of 217,
+  // after the news of Trasimene, each side keeps what it holds, and Agelaus warns the Greeks of "the cloud in the west"
+  // (Polybius 5.101–105). Their later war (211–206 BC) is Rome's own war with Philip, told in data/foreignNews.ts.
+  quarrel({ id: 'aetolia_macedon', a: 'aetolians', b: 'macedon', chance: 0.1, over: 'the raids on the Peloponnese and the towns of Acarnania',
+    source: 'Polybius 4.3–37, 4.61–67, 5.2–30, 5.91–105',
+    attacker: 'macedon',
+    windows: [
+      { from: -218, to: -217, dated: true, by: 'macedon', victor: 'macedon', endMonth: 8,
+        begin: 'War beyond the frontier: King Philip of Macedon and his Greek allies, the Achaeans first among them, are at war with the Aetolians, who have plundered the Peloponnese for years. The young king spent last summer taking their towns in Acarnania.',
+        lines: [{ year: -217, text: 'From Greece: King Philip of Macedon fell on the Aetolians\' sanctuary at Thermum last summer, burned its porticoes and threw down its statues, in payment for their sack of Dium and Dodona.' }],
+        end: 'At Naupactus the Aetolians have made peace with King Philip and his allies, each side keeping what it holds. Their spokesman Agelaus told the Greeks to look to the cloud rising in the west, where Rome and Carthage are fighting for the world',
+        source: 'Polybius 4.61–67, 5.7–9, 5.101–105' },
     ] }),
 ];

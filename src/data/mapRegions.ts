@@ -43,6 +43,12 @@ export const POWERS: Record<string, [string, string]> = {
   arabia_felix: ['Arabia Felix', '#b8862f'],
   palmyra: ['Palmyra', '#a04a5a'],
   india: ['India', '#c08a2a'],
+  // the free Greek cities and leagues (data/powersGraecia.ts, R471)
+  massilia: ['Massilia', '#7f9cb8'],
+  syracuse: ['Syracuse', '#8c5a86'],
+  aetolians: ['the Aetolian League', '#9a6f3c'],
+  achaeans: ['the Achaean League', '#7aa05a'],
+  rhodes: ['Rhodes', '#c0705a'],
 };
 
 type LonLat = [number, number];
@@ -180,6 +186,24 @@ export const REGIONS: MapRegion[] = [
   // Nisibis its capital, in AD 197–198 (Dio 75.3.2); Jovian gave Nisibis and Singara back to Persia in 363 (Ammianus 25.7.9)
   { id: 'mesopotamia_r', name: 'Roman Mesopotamia', held: [['rome', 363], ['persia']], from: 197, poly: [[38.05, 37.1], [38.53, 37.52], [39.4, 37.75], [40.2, 38.0], [41.0, 37.7], [41.8, 37.55], [42.35, 37.4], [42.5, 36.9], [42.35, 36.5], [41.9, 36.22], [41.0, 36.1], [40.75, 35.6], [40.45, 35.1], [40.14, 35.33], [39.6, 35.75], [39.0, 35.95], [38.15, 36.05], [38.0, 36.6]] },
   { id: 'palmyrene', name: 'the Palmyrene desert', held: [['palmyra', 274]], from: 260, label: [38.6, 34.4], poly: [[37.2, 35.6], [38.9, 36.0], [40.4, 35.0], [40.9, 34.3], [39.5, 33.2], [37.6, 33.6]] },
+  // ——— the free Greek cities and leagues (data/powersGraecia.ts, R471), painted over the lands around them while they
+  // stand; too small to carry their names, they are named by their towns' marks ———
+  // Massilia and the coast it held between its colonies (Strabo 4.1.5, 4.1.9)
+  { id: 'massilia', name: 'Massilia', held: [['massilia']], poly: [[4.6, 43.55], [5.2, 43.62], [5.8, 43.5], [6.5, 43.45], [7.0, 43.7], [7.35, 43.78], [7.45, 43.55], [7.0, 43.0], [5.0, 42.9], [4.5, 43.2]] },
+  // Hiero's kingdom: the south-east of Sicily from Tauromenium to Pachynus, with Leontini, Megara, Acrae and Helorus,
+  // left to him by the treaty of 263 BC (Diodorus 23.4.1)
+  { id: 'syracusae', name: 'Syracusae', held: [['syracuse']], poly: [[14.75, 36.7], [14.7, 37.2], [14.85, 37.5], [15.0, 37.75], [15.2, 37.95], [15.8, 37.95], [15.8, 36.5], [15.05, 36.55]] },
+  // Aetolia between the Achelous and Locris, with Naupactus on the gulf (Strabo 10.2.3–4)
+  { id: 'aetolia', name: 'Aetolia', held: [['aetolians']], poly: [[21.05, 38.35], [21.1, 38.85], [21.45, 39.15], [22.0, 39.05], [22.55, 38.85], [22.6, 38.45], [22.0, 38.3], [21.5, 38.25]] },
+  // the whole Peloponnese once Sparta, Messene and Elis were brought in, 192–191 BC (Livy 35.37, 36.31–35)
+  { id: 'peloponnesus', name: 'Peloponnesus', held: [['achaeans']], from: -191, poly: [[21.1, 37.9], [21.4, 38.15], [22.2, 38.32], [22.9, 38.05], [23.4, 37.6], [23.2, 36.4], [22.4, 36.35], [21.6, 36.7]] },
+  // the League's cities of the north and middle of the Peloponnese: Achaea, Sicyon, Argos and Arcadian Megalopolis
+  // (Polybius 2.43–44, 2.52–54)
+  { id: 'achaea', name: 'Achaea', held: [['achaeans']], poly: [[21.4, 38.15], [22.2, 38.32], [22.9, 38.05], [23.15, 37.65], [22.85, 37.3], [22.2, 37.25], [21.7, 37.55]] },
+  // Lycia and Caria south of the Maeander, Rhodes' from the peace of Apamea until the Senate freed them in 167 BC
+  // (Polybius 21.24.7–8, 30.5.12; Livy 37.56.5–6, 45.25.6)
+  { id: 'peraea', name: 'Caria and Lycia', held: [['rhodes', -166]], from: -188, poly: [[27.25, 37.4], [28.3, 37.65], [29.6, 37.35], [30.6, 36.9], [30.55, 36.2], [29.3, 36.15], [28.4, 36.55], [27.25, 36.6]] },
+  { id: 'rhodus', name: 'Rhodus', held: [['rhodes']], poly: [[27.65, 35.85], [28.3, 35.85], [28.3, 36.5], [27.65, 36.5]] },
 ];
 
 /** Where a power's name is written, while it holds that land; the known world's map uses POWER_HOME_WIDE first. */
@@ -203,7 +227,7 @@ export const POINTERS: { power: string; at: LonLat; text: string }[] = [
 export const CAPITALS: Record<string, [string, number, number]> = {
   italia: ['Roma', 12.5, 41.9], macedonia: ['Thessalonica', 22.94, 40.64], gallia_transalpina: ['Narbo', 3.0, 43.18],
   gallia_cisalpina: ['Mediolanum', 9.19, 45.46], hispania_citerior: ['Carthago Nova', -0.98, 37.6], hispania_ulterior: ['Corduba', -4.78, 37.88],
-  sicilia: ['Syracusae', 15.29, 37.08], sardinia: ['Caralis', 9.11, 39.22], africa: ['Utica', 10.06, 37.06], asia: ['Ephesus', 27.34, 37.94],
+  sicilia: ['Lilybaeum', 12.44, 37.8], sardinia: ['Caralis', 9.11, 39.22], africa: ['Utica', 10.06, 37.06], asia: ['Ephesus', 27.34, 37.94],
   cilicia: ['Tarsus', 34.9, 36.92], syria: ['Antiochia', 36.16, 36.2], aegyptus: ['Alexandria', 29.92, 31.2], pannonia: ['Carnuntum', 16.92, 47.9],
   dacia: ['Sarmizegetusa', 23.31, 45.62], britannia: ['Londinium', -0.1, 49.9],
   // the legate of Moesia sat with his legions on the river, and no seat is recorded for AD 6: Novae, the legions'
@@ -221,6 +245,11 @@ export const CAPITALS: Record<string, [string, number, number]> = {
 export const LATER_SEATS: Record<string, [from: number, name: string, lon: number, lat: number][]> = {
   hispania_citerior: [[-27, 'Tarraco', 1.25, 41.12]],
   africa: [[-29, 'Carthago', 10.32, 36.85]],
+  // while Syracuse was Hiero's kingdom the praetor of Sicily sat at Lilybaeum, the old Punic base at the western cape
+  // (the praetor Marcus Aemilius there in 218 BC: Livy 21.49–51); from Marcellus' capture of Syracuse (Livy 25.31) the
+  // governors lived in Hiero's palace on Ortygia (Cicero, Verrines 2.4.118, 2.5.30), and a quaestor stayed at
+  // Lilybaeum, as Cicero did in 75 BC (Plutarch, Cicero 6.1; Cicero, For Plancius 65)
+  sicilia: [[-211, 'Syracusae', 15.29, 37.08]],
 };
 /** The seat a province is governed from in a year: [town, lon, lat]. */
 export function capitalIn(id: string, year: number): [string, number, number] | undefined {

@@ -15,6 +15,7 @@ import { FACTION_COLOR } from './curia';
 import { Bar, Modal, Portrait, Traits, oddsClass, pct } from './common';
 import { AMBITION_BY_ID, ambitionProgress } from '../engine/ambitions';
 import { acquaintanceLines } from '../engine/acquaintances';
+import { learningLines, tongueLines, tongueRule } from '../engine/linguae';
 import { store } from './store';
 import { runAction } from './panels';
 
@@ -132,6 +133,14 @@ export function CharacterWindow({ s, id }: { s: GameState; id: string }) {
           </div>
         )}
         {me && <AmbitionCard s={s} />}
+        {me && (
+          <div class="card">
+            <h3>Tongues <span class="latin">linguae</span></h3>
+            <ul class="stances">{tongueLines(s).map((x, i) => <li key={i}>{x}.</li>)}</ul>
+            {learningLines(s).length > 0 && <div class="small muted" style={{ marginTop: 4 }}>{learningLines(s).map((x, i) => <div key={i}>{x}.</div>)}</div>}
+            <div class="small muted" style={{ marginTop: 4 }}>{tongueRule()}</div>
+          </div>
+        )}
         {me && (
           <div class="card">
             <h3>Men you have known <span class="latin">notī</span></h3>

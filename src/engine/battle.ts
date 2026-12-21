@@ -178,6 +178,9 @@ const NUMIDIANS = /numidian|moor|gaetul|jugurtha|quinquegentan/i;
 const ARMOURED = /parthian|sarmatian|roxolan|iazyg|alan/i;
 const SLAVES = /slave|spartacus|eunus/i;
 const PIRATES = /pirate|sea-raider/i;
+/** brigands of the hills and the marshes: the Isaurians, the Ituraeans, Sicily's, the Bucoli of the Nile marshes and
+ *  the Bagaudae of Gaul (not the Brigantes of Britain) */
+const BRIGANDS = /brigand|bandit|bucoli|bagaud/i;
 /** armies that fight as Romans do: the Italian allies of the Social War, Civilis' Batavian cohorts */
 const ROMANISED = /italian allies|civilis/i;
 /** the mailed horse and archers of the East, which data/warfare.ts counts as a war-host */
@@ -370,6 +373,36 @@ function decide(s: GameState, extra: number, line: string, conduct: Conduct = {}
   return { won: r.won, text: fx.join(line, ending, r.text) };
 }
 
+/** The peace a war under a power's name ends in at your own tent, filled in by engine/foreign.ts, which this module
+ *  cannot import without a cycle through engine/actions.ts (R482). `power`: the power whose beaten would come to your
+ *  tent for terms the moment this war ends, if any; `hint`: what those terms would give; `open`: after endWar, tell the
+ *  war's peace and queue its one terms scene, true if it comes. Unfilled, a war ends in the treaty alone. */
+export const campTerms: {
+  power?: (s: GameState, war: War) => string | undefined;
+  hint?: (s: GameState, war: War) => string;
+  open?: (s: GameState, war: War, how: 'treaty' | 'deditio') => boolean;
+} = {};
+
+// Pirates and brigands are not a people to swear a treaty with or to pay tribute: they give up their ships or their
+// strongholds and the captives they hold for ransom, and the men are settled on land far from the sea or the hills, as
+// Pompey settled the pirates who gave themselves up to him in the half-empty towns of Cilicia, at Soli, which he
+// renamed Pompeiopolis, and at Dyme in Achaea (Plutarch, Pompey 28), and as the consuls of 180 BC brought the Apuan
+// Ligurians down from their hills to the plain of Samnium (Livy 40.38). Rebel slaves give up their arms and their
+// leaders, and the rest go back to their masters (R482).
+interface Pact { foe: RegExp; label: string; done: (foe: string) => string }
+const PACTS: Pact[] = [
+  { foe: PIRATES, label: 'Grant them terms: their ships and captives given up, and the men settled inland.',
+    done: (f) => `${cap(f)} give up their ships, their yards and the captives they held for ransom, and you settle the men on land far from the sea, in half-empty towns that want farmers, where an oar is no use to them. The coast is quiet for the first time in years` },
+  { foe: BRIGANDS, label: 'Grant them terms: their captives and strongholds given up, and the men settled in the plain.',
+    done: (f) => `${cap(f)} bring down the captives they held for ransom and open their strongholds to your men, and you settle them on land in the plain, far from the paths and the hiding places they know, with seed for a year and a veteran to watch them. The roads are safe again` },
+  { foe: SLAVES, label: 'Grant them terms: their arms and their leaders given up, and the rest sent back to their masters.',
+    done: (f) => `${cap(f)} pile their arms before your tribunal and hand over the men who led them; the rest go back in chains to the estates they fled, and their masters bless your name. The rising is over` },
+];
+const pactOf = (name: string): Pact | undefined => PACTS.find((p) => p.foe.test(name));
+const envoysWar = (s: GameState, c: Ctx): War | undefined => s.world.wars.find((x) => x.id === String(c.war));
+/** The envoys' war is a power's, and its beaten would wait in your tent for your terms. */
+const campPower = (s: GameState, c: Ctx): boolean => { const w = envoysWar(s, c); return !!w && !!campTerms.power?.(s, w); };
+
 const EV: Record<string, EventDef> = {
   // your war cannot end on battles alone: a stronghold, or terms (engine/military.ts monthlyWars)
   enemy_envoys: {
@@ -378,13 +411,25 @@ const EV: Record<string, EventDef> = {
     title: (s, c) => `Envoys from ${foeName(s.world.wars.find((w) => w.id === String(c.war))?.name ?? 'the enemy')}`,
     text: (s, c) => { const w = s.world.wars.find((x) => x.id === String(c.war)); return `Men with olive branches come to your camp: envoys of ${foeName(w?.name ?? 'the enemy')}. They have lost ${s.player.command?.campaign?.wins ?? 0} battles to you, and they ask on what terms Rome will have peace.\n\nA treaty ends the war now. Otherwise it goes on until you take one of their strongholds.`; },
     options: [
-      { label: 'Grant them terms: tribute, hostages and their arms.', hint: () => 'The war ends now, won: dignitas +6 (a treaty is less glorious than a surrender, +15)',
-        effect: (s, c) => { const w = s.world.wars.find((x) => x.id === String(c.war)); if (!w) return 'They have gone.'; endWar(s, w, true); return fx.join(`The treaty is sworn over a slaughtered pig, in the old way. ${cap(foeOf(w.name))} are at peace with Rome.`, fx.dignitas(s, 6)); } },
-      { label: 'Demand their surrender into the faith of the Roman people.', hint: (s) => `Martial check ${pct(fx.checkChance(s, 'martial', 9))}: they give themselves up and the war is won (dignitas +15); otherwise they go home to fight on, stronger (enemy strength +6)`,
+      // one war, one peace (R482): a power's beaten wait in your tent for the terms scene (engine/foreign.ts termsAtCamp),
+      // which pays the peace's rewards; pirates, brigands and rebel slaves make their own kind of peace (PACTS)
+      { label: 'Grant them terms: tribute, hostages and their arms.',
+        labelFn: (s, c) => (campPower(s, c) ? 'Grant them peace, and dictate its terms in your own tent.' : pactOf(envoysWar(s, c)?.name ?? '')?.label ?? 'Grant them terms: tribute, hostages and their arms.'),
+        hint: (s, c) => { const w = envoysWar(s, c); return w && campPower(s, c) && campTerms.hint ? `The war ends now, won, and they wait in your tent for your terms: ${campTerms.hint(s, w)}` : 'The war ends now, won: dignitas +6 (a treaty is less glorious than a surrender, +15)'; },
+        effect: (s, c) => {
+          const w = envoysWar(s, c);
+          if (!w) return 'They have gone.';
+          endWar(s, w, true);
+          if (campTerms.open?.(s, w, 'treaty')) return 'You grant them peace, and the war is won. Their envoys stay in your tent to hear its terms.';
+          const pact = pactOf(w.name);
+          return fx.join(pact ? pact.done(foeOf(w.name)) : `The treaty is sworn over a slaughtered pig, in the old way. ${cap(foeOf(w.name))} are at peace with Rome.`, fx.dignitas(s, 6));
+        } },
+      { label: 'Demand their surrender into the faith of the Roman people.', hint: (s, c) => `Martial check ${pct(fx.checkChance(s, 'martial', 9))}: they give themselves up and the war is won (dignitas +15)${campPower(s, c) ? ', and their terms are yours to set at once' : ''}; otherwise they go home to fight on, stronger (enemy strength +6)`,
         effect: (s, c) => {
           const w = s.world.wars.find((x) => x.id === String(c.war));
           if (!w) return 'They have gone.';
-          if (fx.roll(s, fx.checkChance(s, 'martial', 9))) { endWar(s, w, true); return fx.join('Their chiefs come to your tribunal and lay their swords at your feet: deditio, unconditional surrender.', fx.dignitas(s, 15)); }
+          // a power's beaten wait in your tent for their terms, the next scene (engine/foreign.ts termsAtCamp)
+          if (fx.roll(s, fx.checkChance(s, 'martial', 9))) { endWar(s, w, true); campTerms.open?.(s, w, 'deditio'); return fx.join('Their chiefs come to your tribunal and lay their swords at your feet: deditio, unconditional surrender.', fx.dignitas(s, 15)); }
           w.enemyStrength = Math.min(100, w.enemyStrength + 6);
           return 'They will not give themselves up to be sold. The envoys go home, and the war goes on. (Enemy strength +6)';
         } },

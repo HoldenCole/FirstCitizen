@@ -23,7 +23,7 @@ const war = (s: GameState, id: string, name: string, province: string) => {
 describe('R390: client kings belong to the powers', () => {
   it('every king of a realm with a power names a power that exists, and his years fall inside its own', () => {
     for (const k of KINGS) {
-      if (k.realm === 'Syracuse') { expect(k.power).toBeUndefined(); continue; }
+      // Syracuse is a power of its own since R471 (data/powersGraecia.ts), with Hiero II among its rulers
       const d = POWER_DEFS[k.power!];
       expect(d, k.name).toBeTruthy();
       expect(d.rulers.some((r) => r.name === k.name || r.name.startsWith(`${k.name} `)), k.name).toBe(true);

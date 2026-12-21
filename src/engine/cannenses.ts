@@ -26,6 +26,14 @@
 //   veterans of Italy (Polybius 15.9–14; Livy 30.32–35).
 // - Hannibal sailed from Croton in 203 BC (Livy 30.20). The Senate gave Scipio's veterans land in Samnium and Apulia,
 //   two iugera for every year a man had served in Spain or Africa (Livy 31.4.1–3, 31.49.5).
+// Every man of Cannae (R489; consultant review 36, K12). The decree took the whole remnant of the army, its horsemen with
+// its foot: the censors of 214 BC took the public horse from the horsemen of Cannae then serving in Sicily, and the
+// Senate sent the young men they struck off for four years without service to serve on foot in Sicily among the men of
+// Cannae, under the same terms (Livy 24.18.7–9). So the decree also finds, once he is home and it has passed (March
+// 215 BC), while the war lasts and before Scipio takes the legions to Africa: the young noble who rode out with the
+// eight legions and lived (engine/arcCannae.ts han_field), and the man home from Hannibal's camp by ransom or escape
+// (arcCannae.ts han_captive; engine/captivitas.ts comeHome); both set flags.cannHome (1 a horseman, 2 a captive). A
+// soldier whose legion lies in Sicily in those years may go over to the legions of Cannae to fill their ranks.
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { clamp } from './rng';
@@ -33,6 +41,7 @@ import * as fx from './effects';
 import { addOpinion, fullName, log, player, yearLabel } from './util';
 import { living } from './arcs';
 import { dischargeHint, endService } from './soldier';
+import { enlist } from './soldierState';
 import { noteJourney } from './iterVitae';
 
 /** The numbers of the round, in one place. */
@@ -53,6 +62,8 @@ export const CANN = {
   backDiff: 10, backRenown: 4, backHealth: -10, backStress: 4,
   homeDig: 6, homePop: 3, againRegard: 5,
   oathScipio: 15, oathDig: 4, oathStress: 3, talkDiff: 11, talkDig: 3, talkInfluence: 4, talkScipio: -8, talkDigFail: -3, tentStress: -2,
+  // R489: the decree at home, and the legion in Sicily that fills their ranks
+  reditDig: -2, reditStress: 6, stayDiff: 10, stayDig: -2, markDig: -10, markPop: -4, suppRegard: 4, suppRenown: 2, suppBond: 2,
 };
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -134,7 +145,9 @@ function nextScene(s: GameState): string | undefined {
 
 export function cannensesMonthly(s: GameState): void {
   if (!player(s)?.alive) return;
+  if (reditusDue(s)) return; // a man of Cannae at home, and the decree (R489)
   if (!s.player.soldier) { if (s.flags.cannRanks || s.flags.cannensis) clearCann(s); return; } // his service ended some other way
+  if (supplementumDue(s)) return; // a soldier in Sicily, and the legions of Cannae short of men (R489)
   if (!s.flags.cannRanks && !s.flags.cannensis) return;
   if (s.pending.some((e) => e.eventId.startsWith('cann_'))) return;
   if (s.flags.cannRanks && !s.flags.cannensis && !warOn(s)) { clearCann(s); return; } // the war ended before the Senate judged them
@@ -446,6 +459,98 @@ ev.cann_release = {
   options: [
     { label: 'Take your discharge and go home.', hint: homeHint, effect: (s) => { mark(s, 'release'); return goHome(s); } },
     { label: 'Sign on again.', hint: () => `You stay in the legions (officers' regard ${sgn(CANN.againRegard)})`, effect: (s) => { mark(s, 'release'); return signOn(s); } },
+  ],
+};
+
+// —— every man of Cannae: the decree at home, and the ranks filled in Sicily (R489) ——
+/** The years the decree can still find a man: from the consuls of 215 BC who brought it, while the war lasts, until
+ *  Scipio took the legions to Africa (Livy 29.24). */
+const decreeYears = (s: GameState): boolean => warOn(s) && at(s, -215, 3) && s.year <= -205;
+const reditusQueued = (s: GameState): boolean => s.pending.some((e) => e.eventId === 'cann_reditus');
+/** A man of Cannae at home (flags.cannHome) meets the decree once it has passed and he is free to hear it: in Rome, not
+ *  a soldier, out of office, not an exile or a captive. Too late (the war over, or 204 BC), the flag simply goes. */
+function reditusDue(s: GameState): boolean {
+  const how = s.flags.cannHome;
+  if (!how) return false;
+  if (s.player.soldier || !warOn(s) || s.year > -205) { delete s.flags.cannHome; return false; }
+  if (reditusQueued(s)) return true;
+  const pc = player(s);
+  if (!at(s, -215, 3) || !s.player.inRome || pc.exiled || s.sflags.capt || (pc.currentOffice && pc.currentOffice !== 'military_tribune')) return false;
+  s.pending.push({ eventId: 'cann_reditus', ctx: { how: how === 1 ? 'eques' : 'captivus' } });
+  return true;
+}
+/** A soldier whose legion lies in Sicily in the decree's years is asked once whether he will go over to the legions of
+ *  Cannae (flags.cannSuppAsked, kept when his service ends: he is asked once in his life). */
+function supplementumDue(s: GameState): boolean {
+  const sol = s.player.soldier;
+  if (!sol || sol.province !== 'sicilia' || s.flags.cannRanks || s.flags.cannensis || s.flags.cannSuppAsked || !decreeYears(s)) return false;
+  if (s.pending.some((e) => e.eventId.startsWith('cann_'))) return true;
+  s.flags.cannSuppAsked = 1;
+  s.pending.push({ eventId: 'cann_supplementum', ctx: {} });
+  return true;
+}
+/** Into the legions of Cannae from home: a soldier of the legions in Sicily, under their decree. */
+function enrolHome(s: GameState, eques: boolean): void {
+  delete s.flags.cannHome;
+  enlist(s, 'sicilia');
+  s.flags.cannensis = 1;
+  mark(s, 'decree');
+  history(s, eques ? 'rode out with the eight legions to Cannae, lived, and was sent to Sicily with the legions of Cannae, to serve until Hannibal was out of Italy.' : 'came home from Hannibal\'s camp and was sent to Sicily with the legions of Cannae, to serve until Hannibal was out of Italy.');
+  log(s, 'You are sent to Sicily with the legions of Cannae.', 'bad');
+}
+const stayOdds = (s: GameState): number => fx.checkChance(s, 'intrigue', CANN.stayDiff);
+
+ev.cann_reditus = {
+  id: 'cann_reditus', image: '⛓', title: () => 'The Decree Finds You',
+  valid: (s) => !!s.flags.cannHome && !s.player.soldier && player(s).alive && !player(s).exiled && decreeYears(s),
+  text: (_s, c) => (c.how === 'eques'
+    ? 'The Senate has decided what is to be done with the men who lived through Cannae. They are to be made into two legions and shipped to Sicily, and they will serve there until Hannibal is out of Italy: no leave, no discharge, and no winter quarters in any town. The decree does not spare the horsemen. The young men who rode out with the consuls, and rode away from the ring, are to go with the foot, and the fathers have not asked whose sons they are.\n\nA slave of the consul\'s brings the summons to your door.'
+    : 'You came home from Hannibal\'s camp, and the city has not forgiven you for it. The Senate would not buy back the men who laid down their arms at Cannae, and it has sent every man of that army it can find to Sicily: two legions that will serve there until Hannibal is out of Italy, with no leave and no discharge. Your name is on the list.\n\nA slave of the consul\'s brings the summons to your door.'),
+  options: [
+    {
+      label: 'Go to Sicily with the men of Cannae.',
+      hint: () => `You serve in the ranks of the legions of Cannae in Sicily, with no discharge until Hannibal is out of Italy (dignitas ${sgn(CANN.reditDig)}, stress ${sgn(CANN.reditStress)})`,
+      effect: (s, c) => {
+        const eques = c.how === 'eques';
+        enrolHome(s, eques);
+        return fx.join(eques ? 'You cross the strait with the rest, a knight among men who once marched behind your horse. In Sicily the legions of Cannae camp where the Senate tells them, and dig' : 'You cross the strait with men you last saw in Hannibal\'s stockade. Nobody asks how you got out. In Sicily the legions of Cannae camp where the Senate tells them, and dig', fx.dignitas(s, CANN.reditDig), fx.stress(s, CANN.reditStress));
+      },
+    },
+    {
+      label: 'Stay in Rome, and trust your family\'s friends among the fathers.',
+      hint: (s, c) => `Intrigue check ${pct(stayOdds(s))}: the fathers look the other way (dignitas ${sgn(CANN.stayDig)}); otherwise the censors strike you from your tribe${c.how === 'eques' ? ' and take your public horse' : ''} (dignitas ${sgn(CANN.markDig)}, popularity ${sgn(CANN.markPop)})`,
+      effect: (s, c) => {
+        delete s.flags.cannHome;
+        if (fx.roll(s, stayOdds(s))) return fx.join('An old friend of your father\'s has a word with the consul, and your name comes off the list as quietly as it went on. People notice who is still in Rome', fx.dignitas(s, CANN.stayDig));
+        history(s, 'was struck from his tribe by the censors for staying at home when the decree sent the men of Cannae to Sicily.');
+        log(s, `${fullName(player(s))} is struck from his tribe by the censors.`, 'bad');
+        return fx.join(`Your father's friends cannot help you. The censors strike you from your tribe${c.how === 'eques' ? ' and take your public horse' : ''}, and read out your name with the men who stayed at home while Rome fought for its life`, fx.dignitas(s, CANN.markDig), fx.popularity(s, CANN.markPop));
+      },
+    },
+  ],
+};
+
+ev.cann_supplementum = {
+  id: 'cann_supplementum', image: '🏕️', title: () => 'The Legions of Cannae Are Short of Men',
+  valid: (s) => !!s.player.soldier && s.player.soldier.province === 'sicilia' && !s.flags.cannensis && player(s).alive && decreeYears(s),
+  text: () => 'The two legions of Cannae camp apart from the rest of the army in Sicily, and they are short of men. The Senate has sent them the young men the censors struck off for shirking their service, to serve on foot under the same decree, and the praetor is filling the rest of their ranks from the other legions on the island.\n\nYour centurion will not order any man to go. The men who go over will serve until Hannibal is out of Italy, and not a day less.',
+  options: [
+    {
+      label: 'Go over to the legions of Cannae.',
+      hint: () => `You serve under their decree, with no discharge until Hannibal is out of Italy (officers' regard ${sgn(CANN.suppRegard)}, renown ${sgn(CANN.suppRenown)})`,
+      effect: (s) => {
+        s.flags.cannensis = 1;
+        mark(s, 'decree');
+        history(s, 'went over to the legions of Cannae in Sicily, to serve under their decree.');
+        log(s, 'You go over to the legions of Cannae.', 'info');
+        return fx.join('You carry your kit across the camp to the men nobody else will share a fire with. They look you over and make room', regard(s, CANN.suppRegard), renown(s, CANN.suppRenown));
+      },
+    },
+    {
+      label: 'Stay with your own legion.',
+      hint: () => `Nothing changes (bond ${sgn(CANN.suppBond)} with your tentmates)`,
+      effect: (s) => fx.join('You stay where you are. Your tentmates are glad of it, and say so', bond(s, CANN.suppBond)),
+    },
   ],
 };
 

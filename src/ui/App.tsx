@@ -1,4 +1,5 @@
 import { consulship, indiction } from '../engine/fasti';
+import { placeLine } from '../engine/place';
 import { imperialNames } from '../engine/factionNames';
 import { upcoming, whenText } from '../engine/calendar';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -305,7 +306,7 @@ function GameScreen({ s }: { s: GameState }) {
     <div class="app" data-era={eraDress(s)}>
       <div class="topbar">
         <span class="brand" onClick={() => setMenu(true)} title="Menu">FIRST CITIZEN ☰</span>
-        <span class="date">{monthsFor(s.year)[s.month]} {yearLabel(s.year)} <span class="auc">{indiction(s) ? `indiction ${indiction(s)}` : `AUC ${auc(s.year)}`}</span>{consulship(s) ? <span class="cos" title={`Romans named each year after its two consuls: ${consulship(s)}`}>{consulship(s)}</span> : null}{(() => { const n = upcoming(s)[0]; return n ? <span class="auc" title={upcoming(s).map((c) => `${c.text}: ${whenText(c.months)}`).join('\n')}> · next: {n.text}, {whenText(n.months)}</span> : null; })()}<NextFestival month={s.month} year={s.year} /></span>
+        <span class="date">{monthsFor(s.year)[s.month]} {yearLabel(s.year)} <span class="auc">{indiction(s) ? `indiction ${indiction(s)}` : `AUC ${auc(s.year)}`}</span>{(() => { const l = placeLine(s); return l ? <span class="place" title={`Where you are: ${l}`}>{l}</span> : null; })()}{consulship(s) ? <span class="cos" title={`Romans named each year after its two consuls: ${consulship(s)}`}>{consulship(s)}</span> : null}{(() => { const n = upcoming(s)[0]; return n ? <span class="auc" title={upcoming(s).map((c) => `${c.text}: ${whenText(c.months)}`).join('\n')}> · next: {n.text}, {whenText(n.months)}</span> : null; })()}<NextFestival month={s.month} year={s.year} /></span>
         <div class="res">
           <Res lbl="Denarii" val={fmtMoney(p.money)} tip="Your cash. Income and upkeep are settled at the end of each month." bad={p.money < 0} />
           <Res lbl="Dignitas" val={String(pc.dignitas)} tip={`Prestige: your standing among the Roman elite. Your offices and triumphs guarantee ${dignitasFloor(s)}; anything above that fades by about 1% of the excess each month${pc.dignitas > dignitasFloor(s) ? ` (about −${Math.max(0, Math.round((pc.dignitas - dignitasFloor(s)) * 0.01))} a month now)` : ''}. Hold office to raise the floor.`} />

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { store } from './store';
 import type { GameState, LogEntry } from '../engine/types';
 import { WorldMap, houseYear, rulerLine, type MapFrame } from './map';
-import { bordersIn, POWER_DEFS, rulerIn, seatIn, sketchIn, type PowerDef, type Stance } from '../data/powers';
+import { bordersIn, civicPower, POWER_DEFS, rulerIn, seatIn, sketchIn, type PowerDef, type Stance } from '../data/powers';
 import { POWERS } from '../data/mapRegions';
 import { PROVINCES, isRomanIn, monthsFor, provinceNameIn } from '../data/world';
 import { atWarWithRome, attitudeWord, foreignView, mightWord, powersNow, regardWord, rulerNow, warAgainst } from '../engine/foreignState';
@@ -12,12 +12,15 @@ import { ACTIONS, actionBlocked, actionShown, type ActionDef } from '../engine/a
 import { yearLabel } from '../engine/util';
 import { runAction } from './panels';
 import { foreignWarLine, warsOf } from '../engine/foreignWars';
-import { bondCard, bondsOf } from '../engine/foreignBonds';
+import { bondCard, bondsOf, partnerOf } from '../engine/foreignBonds';
+import { houseInBond } from '../engine/nuptiaeRegum';
 import { LETTER_GAP, letterGift } from '../engine/abroad';
 import { inheritedTie } from '../engine/tieAbroad';
 import { peaceOf } from '../engine/foreign';
 import { footingNow, paxLine } from '../engine/paxSenatus';
 import { Bar } from './common';
+import { coinSvg } from './coinSvg';
+import { rulerCoin } from './foreignCoin';
 import { Lexed } from './lexicon';
 import { describeExterus, exteriOf } from '../engine/exteri';
 import { amicusChoices, standingLine } from '../engine/amiciExteri';
@@ -82,8 +85,18 @@ export function cardData(s: GameState, id: string): CardData {
     sub: `${capFirst(def.people)}: ${KIND[def.kind]}, ${def.kind === 'tribes' ? 'whose chief place is' : 'ruled from'} ${seat}.`,
     ruler: rulerNow(s, id), attitude: f?.attitude, might: f?.might,
     wars: warsOf(s, id).map((w) => foreignWarLine(s, w, id)),
-    bonds: bondsOf(s, id).map((b) => bondCard(b, id, s.year)),
+    bonds: bondsShown(s, id).map((b) => b.text),
   };
+}
+
+/** A power's bonds as its card shows them this year: only those with a court Rome knows (R461's rule: the card does not
+ *  name a court Rome has not met; Round 474), each with the house's part in it, a wedding gift or a speech in the
+ *  Senate (engine/nuptiaeRegum.ts). Pure. */
+export function bondsShown(s: GameState, id: string): { id: string; text: string }[] {
+  return bondsOf(s, id).filter((b) => knownToRome(s, partnerOf(b, id))).map((b) => {
+    const card = bondCard(b, id, s.year), h = houseInBond(s, b.id);
+    return { id: b.id, text: h ? `${card} ${h}` : card };
+  });
 }
 
 /** The last few lines of the annals that speak of this power or its people, newest first. */
@@ -160,6 +173,11 @@ export function defaultPower(s: GameState, list: PowerDef[]): string | undefined
 }
 
 /** −100…100 as a bar that grows from the middle: right and green for friendship, left and red for enmity. */
+/** How a ruler's years are counted on his card, by his title: a king reigns, a general commands, a chief leads, and a
+ *  magistrate, ethnarch or high priest holds office ("Viriathus, chief · reigning since 147 BC" read wrongly). */
+export const sinceWord = (title: string): string =>
+  (/king|queen/i.test(title) ? 'reigning since' : /general/i.test(title) ? 'in command since' : /chief/i.test(title) ? 'leading them since' : 'in office since');
+
 function AttitudeBar({ a }: { a: number }) {
   const c = a >= 10 ? 'var(--green)' : a <= -10 ? 'var(--red-2)' : 'var(--gold)';
   const w = Math.max(1.5, Math.min(50, Math.abs(a) / 2));
@@ -190,12 +208,43 @@ function HearsayCard({ s, def }: { s: GameState; def: PowerDef }) {
   );
 }
 
+/** "171–167 BC", "AD 19–38", "4 BC–AD 6", or the one year. */
+export function reignSpan(from: number, to: number): string {
+  if (from === to) return yearLabel(from);
+  if (to < 0) return `${-from}–${-to} BC`;
+  if (from > 0) return `AD ${from}–${to}`;
+  return `${yearLabel(from)}–${yearLabel(to)}`;
+}
+
+/** The rulers whose reigns are over, newest first, each with what the writers remember of him (the notes in
+ *  data/powers*.ts, R485). Only reigns already ended, so the card still tells no future. */
+export function pastRulers(s: GameState, def: PowerDef): { name: string; title?: string; span: string; note?: string }[] {
+  return def.rulers.filter((r) => r.to < s.year).reverse()
+    .map((r) => ({ name: r.name, title: r.title ?? (r.queen ? queenly(def.title) : undefined), span: reignSpan(r.from, r.to), note: r.note }));
+}
+
+/** The rulers before this one, folded: a long-lived kingdom has a long list. */
+function PastRulers({ s, def }: { s: GameState; def: PowerDef }) {
+  const past = pastRulers(s, def);
+  if (!past.length) return null;
+  return (
+    <details class="world-past small">
+      <summary>Their {civicPower(def) ? 'leaders' : 'rulers'} before ({past.length})</summary>
+      {past.map((r, i) => (
+        <p key={i}><b>{r.name}</b>{r.title ? `, ${r.title}` : ''} <span class="muted">({r.span})</span>{r.note ? `: ${r.note}` : ''}</p>
+      ))}
+    </details>
+  );
+}
+
 function PowerCard({ s, def }: { s: GameState; def: PowerDef }) {
   if (!knownToRome(s, def.id)) return <HearsayCard s={s} def={def} />;
   const f = foreignView(s, def.id)!;
   const ruler = rulerNow(s, def.id);
   const reign = rulerIn(def, s.year);
   const own = reign && reign.name === ruler ? reign : undefined;
+  // his head as it was struck on coins, his own or Rome's (src/ui/foreignCoin.ts, R486)
+  const coin = rulerCoin(def, ruler, s.year);
   const war = atWarWithRome(s, def.id);
   // the war's own name: under the power's name, a great war of history fought against it ("Hannibal of Carthage"), or
   // the war it fights in beside Rome's enemy (a dated ally, or a king who went over: engine/foreignState.ts)
@@ -221,15 +270,18 @@ function PowerCard({ s, def }: { s: GameState; def: PowerDef }) {
     <div class="card world-power">
       <h3><i class="world-chip" style={{ background: colourOf(def.id) }} /> {def.name}</h3>
       <p class="small muted world-sub">{def.people[0].toUpperCase() + def.people.slice(1)}: {KIND[def.kind]}, {def.kind === 'tribes' ? 'whose chief place is' : 'ruled from'} {seatIn(def, s.year).name}.</p>
-      <div class="world-ruler">
+      <div class={`world-ruler${coin ? ' with-coin' : ''}`}>
+        {coin && <div class="portrait coin world-coin" title={coin.title} dangerouslySetInnerHTML={{ __html: coinSvg(coin.spec, 56) }} />}
+        <div>
         {ruler ? (
           <>
             <b>{ruler}</b>, {own?.queen ? queenly(own.title ?? def.title) : own?.title ?? def.title}
             {/* what is known in Rome this year: since when he reigns, not when or how his reign will end */}
-            {own && <span class="muted"> · reigning since {yearLabel(own.from)}</span>}
+            {own && <span class="muted"> · {sinceWord(own.title ?? def.title)} {yearLabel(own.from)}</span>}
             {!own && <span class="muted"> · not in the lists of kings you were taught</span>}
           </>
-        ) : <span class="muted">{def.kind === 'tribes' || def.kind === 'league' ? 'No one man rules them this year: their chiefs speak for them.' : `The name of their ${def.title} this year has not reached Rome.`}</span>}
+        ) : <span class="muted">{civicPower(def) ? 'No one man rules them this year: their council speaks for them.' : def.kind === 'tribes' || def.kind === 'league' ? 'No one man rules them this year: their chiefs speak for them.' : `The name of their ${def.title} this year has not reached Rome.`}</span>}
+        </div>
       </div>
       <div class="world-stats">
         <div class="world-stat"><span>Rome's footing</span><b class={war ? 'bad' : ''}>{war ? FOOTING.war : FOOTING[footing]}</b></div>
@@ -241,7 +293,7 @@ function PowerCard({ s, def }: { s: GameState; def: PowerDef }) {
       </div>
       {wars.map((w) => <p class="small world-war" key={w.id}>⚔ {foreignWarLine(s, w, def.id)}</p>)}
       {/* its kin and sworn allies this year (engine/foreignBonds.ts) */}
-      {bondsOf(s, def.id).map((b) => <p class="small world-bond" key={b.id}><span style={{ color: '#b8892d' }}>◆</span> {bondCard(b, def.id, s.year)}</p>)}
+      {bondsShown(s, def.id).map((b) => <p class="small world-bond" key={b.id}><span style={{ color: '#b8892d' }}>◆</span> {b.text}</p>)}
       {dealings.length > 0 && <p class="small muted">{dealings.join('; ')}.</p>}
       {exteriOf(s, def.id).length > 0 && <p class="small world-known-line">Known to your house here: {exteriOf(s, def.id).map((x) => x.name).join(', ')}.</p>}
       <p class="world-sketch">{sketchIn(def, s.year)}</p>
@@ -250,6 +302,7 @@ function PowerCard({ s, def }: { s: GameState; def: PowerDef }) {
         <dt>Goods</dt><dd>{tradersGoods(def).join('; ')}</dd>
         <dt>Armies</dt><dd>{def.army}</dd>
       </dl>
+      <PastRulers s={s} def={def} />
       {acts.length > 0 && (
         <div class="world-acts">
           <h4>What you can do</h4>
@@ -416,7 +469,7 @@ export function World({ s }: { s: GameState }) {
                 return (
                   <button key={d.id} class={`world-row${d.id === sel ? ' on' : ''}`} onClick={() => setPicked(d.id)}>
                     <i class="world-chip" style={{ background: colourOf(d.id) }} />
-                    <span class="world-row-name"><b>{d.name}</b>{isNeighbour(s, d) ? '' : <span class="muted small"> · far off</span>}<br /><span class="small muted">{rulerLine(s, d.id) ?? (d.kind === 'tribes' || d.kind === 'league' ? 'their chiefs' : `a ${d.title} unknown to Rome`)}</span></span>
+                    <span class="world-row-name"><b>{d.name}</b>{isNeighbour(s, d) ? '' : <span class="muted small"> · far off</span>}<br /><span class="small muted">{rulerLine(s, d.id) ?? (civicPower(d) ? 'their council' : d.kind === 'tribes' || d.kind === 'league' ? 'their chiefs' : `a ${d.title} unknown to Rome`)}</span></span>
                     <span class="small world-row-mind">{attitudeWord(f.attitude)}<br /><span class="muted">{mightWord(f.might)}</span></span>
                   </button>
                 );

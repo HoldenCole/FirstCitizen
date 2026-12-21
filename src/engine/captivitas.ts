@@ -55,6 +55,9 @@ export interface Captor {
   power?: string;
   /** where he is held */
   camp: string;
+  /** where the map of a life pins him, when the camp is not at the captor's seat (a town of engine/iterVitae.ts TOWNS,
+   *  a province or a power): Hannibal kept his prisoners in his camp in Italy, not at Carthage (R480) */
+  held?: string;
   /** whether the house can buy him back */
   ransom: 'house' | 'none' | 'forbidden';
   /** why it cannot */
@@ -64,7 +67,7 @@ export interface Captor {
   /** the difficulty of an escape (effects.ts checkChance) */
   escape: number;
   /** sold on after so many months to a master the house can buy him from (the captives of Cannae, sold into Greece) */
-  sold?: { after: number; to: string; price: number; line: string };
+  sold?: { after: number; to: string; price: number; line: string; at?: string };
   /** set free on a date in history, if still held (sold on, where he was) */
   freed?: { year: number; line: string };
   /** set free when the war is over, by its peace or its end (default true) */
@@ -79,9 +82,9 @@ export interface Captor {
 
 export const CAPTORS: Record<string, Captor> = {
   hannibal: {
-    who: 'Hannibal', power: 'carthage', camp: 'the Carthaginian camp', ransom: 'forbidden', price: 300, escape: 10,
+    who: 'Hannibal', power: 'carthage', camp: 'the Carthaginian camp', held: 'Cannae', ransom: 'forbidden', price: 300, escape: 10,
     why: 'The Senate has refused to buy back the men taken by Hannibal: a Roman soldier conquers or dies.',
-    sold: { after: 24, to: 'a farm in Achaea', price: 500, line: 'Hannibal sells the prisoners Rome would not buy back. You are shipped across the sea and sold to a landowner of Achaea, and you work his olives with a chain on your ankle. Your house may buy you from him, if it can find you.' },
+    sold: { after: 24, to: 'a farm in Achaea', at: 'Aegium', price: 500, line: 'Hannibal sells the prisoners Rome would not buy back. You are shipped across the sea and sold to a landowner of Achaea, and you work his olives with a chain on your ankle. Your house may buy you from him, if it can find you.' },
     freed: { year: -194, line: 'The Achaeans buy back every Roman slave in their cities at five hundred denarii a head and give them all to Flamininus as a gift. You march in his triumph through Rome with your head shaved like a freedman\'s, behind the wagons of Greek silver.' },
   },
   cimbri: {
@@ -184,7 +187,7 @@ const sgn = (n: number) => `${n >= 0 ? '+' : '−'}${Math.abs(n)}`;
 
 // —— the state (s.sflags.capt*, s.flags.capt*: a captive's life is his own, and his heir's house is free) ——
 const SFLAGS = ['capt', 'captAt', 'captSeat', 'captId', 'captWho'];
-const FLAGS = ['captFrom', 'captNext', 'captPrice', 'captTries', 'captSold', 'captServed', 'captPeril', 'captFriend', 'captSoldNews'];
+const FLAGS = ['captFrom', 'captNext', 'captPrice', 'captTries', 'captSold', 'captServed', 'captPeril', 'captFriend', 'captSoldNews', 'captCannae'];
 /** The man is a captive now: his captor's war (its data/histwars.ts id, or '-' for any other). */
 export const captive = (s: GameState): boolean => !!s.sflags.capt && s.sflags.captId === s.playerId;
 function clearCapt(s: GameState): void {
@@ -240,9 +243,10 @@ export function takeCaptive(s: GameState, hw: string, seat: CaptSeat, ch?: strin
   s.sflags.captId = s.playerId;
   s.sflags.captWho = c.who;
   s.flags.captFrom = absMonth(s);
-  noteJourney(s, c.power ?? HIST_BY_ID[hw]?.province ?? '', 'captive', c.camp);
+  noteJourney(s, c.held ?? c.power ?? HIST_BY_ID[hw]?.province ?? '', 'captive', c.camp);
   s.flags.captNext = absMonth(s) + CAPT.season;
   s.flags.captPrice = price;
+  if (hw === 'hannibal' && ch === 'cannae') s.flags.captCannae = 1; // a man of Cannae: the decree waits for him at home (engine/cannenses.ts, R489)
   const battle = ch ? HIST_BY_ID[hw]?.chapters.find((x) => x.id === ch)?.title : undefined;
   log(s, `${fullName(pc)} is taken prisoner by ${c.who}${battle ? ` (${battle})` : ''}.`, 'bad');
   s.player.houseHistory.push(`${yearLabel(s.year)}: ${fullName(pc)} was taken prisoner by ${c.who}${battle ? ` after ${battle}` : ''}.`);
@@ -289,6 +293,7 @@ export function captivitasMonthly(s: GameState): void {
     s.flags.captSold = absMonth(s);
     s.flags.captSoldNews = 1;
     s.sflags.captAt = c.sold.to;
+    if (c.sold.at) noteJourney(s, c.sold.at, 'captive', c.sold.to); // the map follows him across the sea
     s.flags.captPrice = priceFor(s, c.sold.price, s.sflags.captSeat === 'staff' ? 'staff' : 'ranks');
     log(s, `${shortName(player(s))} is sold as a slave to ${c.sold.to}.`, 'bad');
   }
@@ -311,8 +316,10 @@ export function comeHome(s: GameState, how: CaptEnd): string {
   const served = !!s.flags.captServed;
   const held = heldFor(s);
   const where = s.sflags.captAt ?? c.camp;
+  const cannae = !!s.flags.captCannae;
   clearCapt(s);
   s.player.inRome = true;
+  if (cannae) s.flags.cannHome = 2; // home from Hannibal's camp in the war's years, the decree finds him (engine/cannenses.ts, R489)
   const parts: string[] = [`By the law of return your rights as a citizen come back to you, as if you had never been taken`];
   if (how === 'escape') parts.push(fx.dignitas(s, CAPT.escapeDig), fx.popularity(s, CAPT.escapePop));
   if (how === 'ransom') parts.push(fx.dignitas(s, CAPT.ransomDig));

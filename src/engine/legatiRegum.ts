@@ -192,7 +192,8 @@ const EV: Record<string, EventDef> = {
           const ok = fx.roll(s, fx.checkChance(s, 'oratory', L.liSpareDc));
           return fx.join(`Hannibal is old, you tell Flamininus, and a king's guest; it is beneath the Roman people to hunt an exile to his death. He hears you out, and goes to the king all the same. ${LIBYSSA}`,
             flamininus(s, L.liSpareFlam),
-            ok ? 'At Rome many of the elders say what you said, that the deed was beneath the Roman people' : 'At Rome they say you were soft on the man who destroyed the legions at Cannae',
+            // Cannae as history had it, unless this game's went the other way (Round 481: engine/histwars.ts)
+            ok ? 'At Rome many of the elders say what you said, that the deed was beneath the Roman people' : `At Rome they say you were soft on ${s.sflags.hwc_hannibal_cannae === 'won' ? 'the man who burned Italy for fifteen years' : 'the man who destroyed the legions at Cannae'}`,
             fx.dignitas(s, ok ? L.liSpareDig : L.liSpareFailDig));
         } },
       { label: 'Leave Hannibal to Flamininus, and work out with Prusias\' ministers the terms Eumenes will take.',

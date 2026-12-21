@@ -180,9 +180,11 @@ describe('R462: the dying king\'s letter', () => {
     expect(opt(1).hidden!(s, c!)).toBe(false);
     expect(opt(1).labelFn!(s, c!)).toBe('Stand with Agathocles: send gold for his friends at court.');
     const h = opt(1).hint!(s, c!);
-    expect(h).toContain('35%: Agathocles comes through it');
+    // R484: the gold cannot change who rules; the odds are the new court's forgiveness of your house
+    expect(h).toContain('Your gold will not decide who rules');
+    expect(h).toContain('35%: it forgives your house');
     expect(h).toContain(`rises +${REGIS.backWin} (60 → 70)`);
-    expect(h).toContain('Otherwise their regard halves (to 30), and Sosibius falls with him');
+    expect(h).toContain('Otherwise it holds the gold against you: their regard halves (to 30), and Sosibius loses his place at court');
     // a gift to the boy: the men who rule for him remember it
     s.player.money = 50_000;
     expect(opt(0).effect(s, c!)).toContain('the people who keep the boy Ptolemy V');
@@ -198,8 +200,8 @@ describe('R462: the dying king\'s letter', () => {
     expect(m.c).toBeTruthy();
     expect(EVENTS.regis_mors.text(m.s, m.c!)).toContain('Leonnatus asks whether your house will stand with Antigonus, son of Echecrates');
     const mh = opt(1).hint!(m.s, m.c!);
-    expect(mh).toContain('20%: Antigonus comes through it');
-    expect(mh).toContain('50% that Leonnatus falls with him');
+    expect(mh).toContain('20%: it forgives your house');
+    expect(mh).toContain('50% that Leonnatus loses his place at court');
   });
 
   it('the friend\'s news of a failing court names the heir it looks to', () => {
@@ -285,7 +287,7 @@ describe('R462: what a new reign does to the court\'s regard', () => {
     expect(out).toContain('Menodorus\' own regard for your house −15 (now 35)');
   });
 
-  it('standing with a rival: if he comes through it the regard rises; if not it halves, and the friend may fall with him', () => {
+  it('standing with a rival: history goes as it went; if the new court forgives your house the regard rises, if not it halves, and the friend may lose his place', () => {
     const { s, c } = letterGame('hannibal', 'macedon', 'Philip V', 'Leonnatus', 60);
     s.player.money = 50_000;
     opt(1).effect(s, c!);
@@ -304,16 +306,17 @@ describe('R462: what a new reign does to the court\'s regard', () => {
       const line = t.log.slice(n).find((l) => l.text.includes('Perseus'))!.text;
       expect(t.sflags.rmSide_macedon).toBeUndefined();
       if (f.you === 70) {
-        expect(line).toContain('Antigonus remembers who stood with him: their regard for you rises from 60 to 70.');
+        expect(line).toContain('Perseus is crowned');
+        expect(line).toContain('writes to your house as though it had always stood with him: their regard for you rises from 60 to 70.');
         expect(f.friend).toBe('Leonnatus');
         outcomes.add('won');
       } else {
         expect(f.you).toBe(30);
-        expect(line).toContain('Perseus reaches Amphipolis first');
-        expect(line).toContain('Their regard for you falls from 60 to 30.');
+        expect(line).toContain('Perseus is crowned');
+        expect(line).toContain('Perseus remembers whose gold went to Antigonus\' friends: their regard for you falls from 60 to 30');
         if (f.friend) outcomes.add('lost');
         else {
-          expect(line).toContain('Leonnatus falls with him: your house has no friend at that court now');
+          expect(line).toContain('Leonnatus is driven from the court with the rest of Antigonus\' friends: your house has no friend at that court now');
           expect(exterus(t, 'macedon', 'Leonnatus')?.at).toBe('gone');
           outcomes.add('fell');
         }

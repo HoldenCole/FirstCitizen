@@ -42,6 +42,7 @@ import { chance, clamp, pick, rand, weightedPick } from './rng';
 import { addOpinion, age, log, player, playerFamilyMembers, sgn, yearLabel } from './util';
 import * as fx from './effects';
 import { exterKey, exteriOf, exterus, friendRecord, isHouseFriend, knowExterus, noteExterus } from './exteri';
+import { TONGUE_MARKET, levelWith, tongueName, tongueOf } from './linguae';
 
 type Ctx = Record<string, string | number>;
 
@@ -98,6 +99,9 @@ const absMonth = (s: GameState): number => s.year * 12 + s.month; // ForeignPowe
 const cap1 = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 const den = (n: number): string => `${n.toLocaleString('en-US')} denarii`;
 const pid = (c: Ctx): string => String(c.power);
+/** The open market's risk: less when the governor speaks their tongue and hears for himself who is who (engine/linguae.ts). */
+const openRisk = (s: GameState, c: Ctx): number => Math.max(0, MARKET.openRisk - (levelWith(s, pid(c)) >= 1 ? TONGUE_MARKET : 0));
+const riskNote = (s: GameState, c: Ctx): string => (levelWith(s, pid(c)) >= 1 ? `; you speak ${tongueName(tongueOf(pid(c))!, s.year)} and know a trader from a scout: ${sgn(-Math.round(TONGUE_MARKET * 100))}%` : '');
 const people = (c: Ctx): string => POWER_DEFS[pid(c)]?.people ?? 'the people across the border';
 const town = (s: GameState, c: Ctx): string => (c.town ? String(c.town) : hostTown(pid(c), String(c.name), s.year));
 const provN = (s: GameState, c: Ctx): string => provinceNameIn(String(c.prov), s.year);
@@ -702,9 +706,9 @@ const EV: Record<string, EventDef> = {
           return fx.join('The market opens on the day you fix, with your soldiers at the gate and the customs men at their tables. They grumble at the toll and pay it', `the treasury +${den(MARKET.toll)}`, province(s, c, 'prosperity', MARKET.guardProsp), court(s, c, MARKET.guardYou, MARKET.guardAtt));
         } },
       { label: 'Open the border to their traders freely.',
-        hint: () => fx.join(`The province's prosperity ${sgn(MARKET.openProsp)}`, courtHint(MARKET.openYou, MARKET.openAtt), `but a ${pct(MARKET.openRisk)} chance raiders come in with the traders (the province's regard ${sgn(MARKET.openRiskRep)}, its unrest ${sgn(MARKET.openRiskUnrest)})`),
+        hint: (s, c) => fx.join(`The province's prosperity ${sgn(MARKET.openProsp)}`, courtHint(MARKET.openYou, MARKET.openAtt), `but a ${pct(openRisk(s, c))} chance raiders come in with the traders (the province's regard ${sgn(MARKET.openRiskRep)}, its unrest ${sgn(MARKET.openRiskUnrest)})${riskNote(s, c)}`),
         effect: (s, c) => {
-          const bad = fx.roll(s, MARKET.openRisk);
+          const bad = fx.roll(s, openRisk(s, c));
           log(s, `${cap1(people(c))} trade freely in ${provN(s, c)}, by the governor's leave.`, 'world');
           note(s, c, `was granted an open border for his people's traders in ${provN(s, c)}`);
           const head = fx.join('Their traders come and go as they please, and the towns of the province fill with cattle, hides and strangers', province(s, c, 'prosperity', MARKET.openProsp), court(s, c, MARKET.openYou, MARKET.openAtt));

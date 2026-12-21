@@ -92,14 +92,17 @@ describe('R448: when the House may accept terms', () => {
     expect(termsWar(s)).toBeUndefined();
     expect(termsWar(s, true)).toBeUndefined(); // the consul's agenda (engine/offices.ts) asks the same
     expect(motions(s)).toEqual([]);
-    // nor before Zama's year is out; from 201 BC a war that runs late may end on terms, and so may one whose Zama was lost
+    // nor in Zama's year, nor after a Zama lost, nor in a war that runs late: a war history won takes no terms while it
+    // burns, and ends at Zama won or by its date (R481; tests/r481.test.ts)
     s.year = -202;
     expect(termsWar(s)).toBeUndefined();
     s.sflags.hwc_hannibal_zama = 'lost';
-    expect(termsWar(s)).toBe(war);
+    expect(termsWar(s)).toBeUndefined();
+    expect(termsWar(s, true)).toBeUndefined();
     delete s.sflags.hwc_hannibal_zama;
     s.year = -201;
-    expect(termsWar(s)).toBe(war);
+    expect(termsWar(s)).toBeUndefined();
+    expect(termsWar(s, true)).toBeUndefined();
   });
 
   it('offers terms in a losing war against a foreign people of the frontier', () => {
@@ -192,24 +195,26 @@ describe('R448: the peace the House accepts', () => {
     expect(cardWar(s, 'iberians')).toBe('At war with Rome, beyond any province');
   });
 
-  it('a peace with Hannibal that runs late is written for Carthage, and the card stops saying war', () => {
+  it('no peace with Hannibal after a Zama lost: the war goes on to its date, and the card says war (R481)', () => {
     const s = senator('hannibal', -201, 2);
     const war = hannibal(s, -70);
-    s.sflags.hwc_hannibal_zama = 'lost'; // Zama lost in this game: Carthage dictates
+    s.sflags.hwc_hannibal_zama = 'lost'; // Zama lost in this game: the war history won goes on, at its worst
     s.year = -202; s.month = 11;
     expect(cardWar(s, 'carthage')).toBe('At war with Rome');
+    expect(termsWar(s, true)).toBeUndefined();
+    // a motion put before these rules (an old save) swears nothing: the war has not reached its end
     passPeace(s, war);
-    expect(s.world.wars.some((w) => w.hist === 'hannibal')).toBe(false);
-    expect(paxOf(s, 'carthage')).toMatchObject({ kind: 'accepted', war: 'Hannibal of Carthage' });
-    expect(footingIn(POWER_DEFS.carthage, -202)).toBe('war');
-    expect(footingNow(s, POWER_DEFS.carthage)).toBe('wary');
-    expect(cardWar(s, 'carthage')).toMatch(/^At peace with Rome since 202 BC, when the Senate accepted their terms: they are named friends of the Roman people, and march out of Italia with their arms and their plunder/);
+    expect(s.world.wars).toContain(war);
+    expect(paxOf(s, 'carthage')).toBeUndefined();
+    expect(lines(s)).toMatch(/the war has not reached its end, and no envoy waits for an answer: the war goes on/);
+    expect(cardWar(s, 'carthage')).toBe('At war with Rome');
     // the House's day of 201 BC, which needs Zama won, never comes
     s.year = -201; s.month = 3; s.log = [];
     legatiMonthly(s);
     expect(s.pending.map((p) => p.eventId)).not.toContain('pax_fetiales');
     expect(lines(s)).not.toMatch(/Every tribe|10,000 talents/);
-    // and a later war that history dates breaks the old peace on the card
+    // and the war history dates in 149 BC is on the card in its year
+    s.world.wars = [];
     s.year = -149;
     expect(cardWar(s, 'carthage')).toBe('At war with Rome, beyond any province');
   });

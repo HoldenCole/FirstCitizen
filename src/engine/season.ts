@@ -354,6 +354,8 @@ export function tribuneYearEnd(s: GameState): string | null {
   delete s.sflags.tribuneWith;
   const g = s.people[gid];
   const prov = s.sflags.tribuneProv;
+  // his year is over: no later war in that province is his (a rout reads only the service he holds now, R480)
+  delete s.sflags.tribuneProv;
   const war = s.world.wars.find((w) => w.province === prov);
   if (!g) return null;
   const won = !war || war.progress >= 30;

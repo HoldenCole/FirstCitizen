@@ -109,7 +109,7 @@ export function ProvincePanel({ s }: { s: GameState }) {
       </div>
       {(war || (cmd.roster && cmd.roster.length > 0)) && (
         <div style={{ marginTop: 8 }}>
-          <h4 style={{ margin: '4px 0' }}>The army {war ? <span class="small bad">· at war with {war.name} (war {Math.min(100, Math.round(war.progress))}/100){war.hist ? ` · ${warStory(war)}` : ''}</span> : <span class="small muted">· at peace</span>}</h4>
+          <h4 style={{ margin: '4px 0' }}>The army {war ? <span class="small bad">· at war with {war.name} (war {String(Math.min(100, Math.round(war.progress))).replace('-', '\u2212')}/100){war.hist ? ` · ${warStory(war)}` : ''}</span> : <span class="small muted">· at peace</span>}</h4>
           {c && war && (
             <div class="grid2">
               <div>

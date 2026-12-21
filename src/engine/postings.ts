@@ -44,7 +44,7 @@ ACTIONS.push(
       const g = gov(s);
       if (ok && g?.alive && g.id !== s.playerId) addOpinion(g, 3, 'your service on the frontier');
       const line = ok
-        ? pick(s, [`You come back with forty head of cattle and a chieftain's son as a hostage. ${govName(s)} mentions you in his dispatch to the Senate.`, 'You catch the raiders at a ford at first light. Not one of them gets across.', 'You chart a pass no Roman map shows, and the governor has it copied for the Senate.'])
+        ? pick(s, [`You come back with forty head of cattle taken back from the raiders. ${govName(s)} mentions you in his dispatch to the Senate.`, 'You catch the raiders at a ford at first light. Not one of them gets across.', 'You chart a pass no Roman map shows, and the governor has it copied for the Senate.'])
         : pick(s, ['A week in the saddle, and the hill-men melt away in front of you like mist.', 'The guide leads you in circles for four days. You suspect he was paid to.', 'Rain, mud and a lame horse. You see no enemy at all.']);
       return fx.join(line, ok ? fx.dignitas(s, 3) : '', hurt, ok && rand(s) < 0.3 ? fx.improve(s, 'martial') : '');
     },
@@ -111,16 +111,8 @@ const EV: Record<string, EventDef> = {
       { label: 'Hold the towns and wait.', hint: () => 'Dignitas +2; the governor\'s opinion +4', effect: (s) => { const g = gov(s); if (g) addOpinion(g, 4, 'you kept his province safe'); return fx.join('Nothing is lost while he sweats in his bed. He thanks you, a little surprised', fx.dignitas(s, 2)); } },
     ],
   },
-  post_hostage: {
-    id: 'post_hostage', image: '👑', title: () => 'A Prince in Your Keeping',
-    weight: (s) => (onPost(s) ? 1 : 0), cooldown: 36,
-    valid: onPost,
-    text: (s) => `A chieftain of the tribes beyond ${here(s)} has given his son as a hostage for the peace, and ${govName(s)} puts the boy in your charge. He is twelve, speaks no Latin, and has tried to run away twice.`,
-    options: [
-      { label: 'Raise him as a Roman.', hint: () => 'Stress +3; one day the tribes may remember a Roman friend (clients +6)', effect: (s) => fx.join('You teach him Latin and to ride the Roman way. When he goes home he takes your name with him', fx.stress(s, 3), fx.clients(s, 6)) },
-      { label: 'Keep him under guard.', hint: () => 'No change', effect: () => 'He sulks under guard until he is sent home. No one blames you.' },
-    ],
-  },
+  // A chief's son given for the peace on the frontier is engine/hostage.ts' now (R484): he comes only on a land frontier
+  // with a free people at peace beyond it, has a name of his people and his age, and lives the ward's life after.
   post_ambush: {
     id: 'post_ambush', image: '🗡', title: () => 'Ambush on the Road',
     weight: (s) => (onPost(s) ? (atWar(s) ? 2 : 0.8) : 0), cooldown: 18,
@@ -193,6 +185,7 @@ export function vespasianMayAsk(s: GameState): boolean {
   const pc = player(s);
   if (!pc.alive || pc.exiled || s.princepsId === s.playerId || age(s, pc) < 16 || age(s, pc) > 26) return false;
   if (s.player.staffPost || s.player.command || s.player.soldier || s.player.post || pc.currentOffice || s.player.candidacy) return false;
+  if (s.sflags.studyAt) return false; // at his studies abroad until the course is done (engine/education.ts, R483)
   if (s.families[s.playerFamilyId].prestige < 25 && !s.flags.equestrian) return false;
   return !!vespasianOf(s) && s.world.wars.some((w) => w.hist === 'jewish' && w.province === 'syria');
 }

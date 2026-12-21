@@ -18,6 +18,7 @@ import { inheritFollowing } from './followingState';
 import { veiled } from './virgoState';
 import { ruleScale } from './rules';
 import { abroadSuccession } from './abroadState';
+import { newTongues } from './linguae';
 
 export interface Match {
   person: Person;
@@ -431,6 +432,8 @@ export function playerDies(s: GameState, cause: string): void {
     delete s.player.calling;
   }
   inheritSchooling(s, heir);
+  // the father's tongues die with him: the heir has Latin and the Greek his own schooling gave him (engine/linguae.ts, R472)
+  s.player.tongues = newTongues(s);
   // the father's friends are not the son's; a boy under sixteen gets a guardian
   delete s.player.friends;
   // bonds pass down as Romans held they did (engine/bonds.ts): a father's friendships become the house's (amicitia

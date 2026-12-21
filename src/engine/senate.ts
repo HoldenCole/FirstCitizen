@@ -222,7 +222,7 @@ function routineBusiness(s: GameState, presiding: Person): void {
     }
   }
   // A losing war: accept terms? Only from a foreign people, and never in a great war before its own end has come
-  // (engine/paxSenatus.ts: no terms for Hannibal before Zama's year, none for Sertorius or the slaves)
+  // (engine/paxSenatus.ts: none for Hannibal while his war burns, none for Sertorius or the slaves)
   const imperial = s.era === 'principate'; // war and peace, kings, colonies and expulsions are Caesar's business under the emperors
   const losing = imperial ? undefined : termsWar(s);
   if (losing) options.push([3, () => makeDecreeMotion(s, 'peace', presiding, termsParams(s, losing), `Accept Terms from ${losing.name}`)]);

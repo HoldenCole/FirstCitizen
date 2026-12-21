@@ -19,7 +19,7 @@ import * as fx from './effects';
 import { addOpinion, fmtMoney, player, sgn, stat } from './util';
 import { PROVINCES } from '../data/world';
 import { provState } from './provstate';
-import { CITIES } from './provinces';
+import { citiesIn } from './provinces';
 import { isWinter } from './campaign';
 import { reigningPrinceps } from './court';
 import { christianStatus } from './faithState';
@@ -68,14 +68,17 @@ const MORE_TOWNS: Record<string, string[]> = {
   britannia: ['Camulodunum', 'Londinium', 'Verulamium'],
   dacia: ['Sarmizegetusa', 'Apulum', 'Napoca'],
 };
-export const assizeTowns = (prov: string): string[] => CITIES[prov] ?? MORE_TOWNS[prov] ?? ['the chief city'];
+/** The towns of the circuit this year (a free city is no part of it: engine/provinces.ts citiesIn). */
+export const assizeTowns = (prov: string, year: number): string[] => citiesIn(prov, year) ?? MORE_TOWNS[prov] ?? ['the chief city'];
 /** The governor's seat, where a lazy man holds all his court. */
 export function seatOf(s: GameState, prov: string): string {
   if (prov === 'asia') return 'Ephesus';
   if (prov === 'africa') return s.year < -27 ? 'Utica' : 'Carthage';
   if (prov === 'hispania_citerior') return s.year < -27 ? 'Carthago Nova' : 'Tarraco';
   if (prov === 'britannia') return s.year < 61 ? 'Camulodunum' : 'Londinium';
-  return assizeTowns(prov)[0];
+  // the praetor sat at Lilybaeum while Syracuse was Hiero's (data/mapRegions.ts LATER_SEATS)
+  if (prov === 'sicilia') return s.year < -211 ? 'Lilybaeum' : 'Syracuse';
+  return assizeTowns(prov, s.year)[0];
 }
 const provName = (id: string) => PROVINCES[id]?.name ?? id;
 const listOf = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
@@ -96,7 +99,7 @@ export function conventusMonthly(s: GameState): void {
   if (appealPossible(s) && since(s, 'conventusAppealAt') >= APPEAL_COOLDOWN && chance(s, APPEAL_CHANCE)) {
     s.flags.conventusAppealAt = s.stats.monthsPlayed;
     const christian = s.year >= 64 && christianStatus(s) <= 1 && !isChristian(s) && chance(s, 0.4);
-    s.pending.push({ eventId: 'conventus_appeal', ctx: { ...base, town: pick(s, assizeTowns(cmd.province)), kind: christian ? 'christian' : 'riot' } });
+    s.pending.push({ eventId: 'conventus_appeal', ctx: { ...base, town: pick(s, assizeTowns(cmd.province, s.year)), kind: christian ? 'christian' : 'riot' } });
     return;
   }
   // the circuit is due once a year; a general at war rides it only in the winter, as Cicero did after the Amanus
@@ -110,7 +113,7 @@ export function conventusMonthly(s: GameState): void {
   }
   if ((cmd.months ?? 0) >= 1 && since(s, 'conventusCaseAt') >= CASE_COOLDOWN && chance(s, CASE_CHANCE)) {
     s.flags.conventusCaseAt = s.stats.monthsPlayed;
-    s.pending.push({ eventId: 'conventus_case', ctx: { ...base, town: pick(s, assizeTowns(cmd.province)), kind: chance(s, 0.5) ? 'tithe' : 'land' } });
+    s.pending.push({ eventId: 'conventus_case', ctx: { ...base, town: pick(s, assizeTowns(cmd.province, s.year)), kind: chance(s, 0.5) ? 'tithe' : 'land' } });
   }
 }
 
@@ -156,7 +159,7 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => {
       const prov = String(c.province);
       const n = docket(s);
-      const towns = listOf(assizeTowns(prov));
+      const towns = listOf(assizeTowns(prov, s.year));
       const open = [
         `The year's assizes are due. In ${towns} the litigants of ${provName(prov)} have waited since the last circuit: heirs and creditors, cities quarrelling over water and boundaries, a widow with a will, men who have walked three days to stand before the governor's tribunal.`,
         `The towns of the circuit in ${provName(prov)} have sent to ask when the governor's tribunal will come to them: ${towns}. A city wants its boundary stones read again, a moneylender holds a whole village's bond, and two brothers have quarrelled over one olive grove since their father died.`,

@@ -14,6 +14,7 @@ import { edgeSummary } from '../engine/extremaOrbis';
 import { foreignWarSummary } from '../engine/foreignWars';
 import { BONDS, type BondDef } from '../data/alliances';
 import { bondInForce } from '../engine/foreignBonds';
+import { houseInBond } from '../engine/nuptiaeRegum';
 import { HOUSE_D, SHIP_D, SWORDS_D, pointAlong, smoothPath, warArc } from './mapGeom';
 import { ROAD_STATE_WORD, tradeRoads, type RoadState } from '../engine/tradeRoads';
 import { carrier, routeNote, ventureAvailable, ventureLeft, ventureOdds } from '../engine/commerce';
@@ -34,10 +35,13 @@ import { HIST_WARS } from '../data/histwars';
 import { friendRecord } from '../engine/exteri';
 import { LIFE_ORDER, lifeBounds, lifeLines, lifeOf, lifeSummary, lifeYear, placeYears, spanYears, whereIn, type Life, type LifeKind, type LifePlace } from '../engine/iterVitae';
 import { addYears, yearsBetween } from '../engine/util';
+import { TEMPERS, TEMPER_ALPHA, TEMPER_COLOUR, TEMPER_WORD, clientOfRome, temperLine, temperOf, temperSummary, warsSummary } from './mapTemper';
+import { WanderInfo, WanderLegend, WanderRoads, wanderLayout } from './mapWander'; // the wandering peoples' roads (R475)
+import { placeLine, placeOf } from '../engine/place'; // where he is now, for the pin and its hover (R483)
 
-export type MapView = 'wars' | 'prosperity' | 'unrest' | 'regard' | 'life' | 'trade';
+export type MapView = 'wars' | 'temper' | 'prosperity' | 'unrest' | 'regard' | 'life' | 'trade';
 type View = MapView;
-const VIEWS: { id: View; name: string }[] = [{ id: 'wars', name: 'Wars' }, { id: 'prosperity', name: 'Prosperity' }, { id: 'unrest', name: 'Unrest' }, { id: 'regard', name: 'Your house' }, { id: 'life', name: 'Your life' }, { id: 'trade', name: 'Trade' }];
+const VIEWS: { id: View; name: string }[] = [{ id: 'wars', name: 'Wars' }, { id: 'temper', name: 'Friends and foes' }, { id: 'prosperity', name: 'Prosperity' }, { id: 'unrest', name: 'Unrest' }, { id: 'regard', name: 'Your house' }, { id: 'life', name: 'Your life' }, { id: 'trade', name: 'Trade' }];
 /** a trade road's colour by its state (engine/tradeRoads.ts) */
 const ROAD_COLOUR: Record<RoadState, string> = { open: '#3f7a3a', uneasy: '#a8791f', war: '#8c1c13', winter: '#857b6c' };
 /** A bond's colour on the Wars view: gold for kin (a royal marriage, a shared dynasty), violet for sworn allies, apart
@@ -49,6 +53,8 @@ const knotD = (x: number, y: number, r: number): string => `M${x.toFixed(1)} ${(
  *  and the Sarmatians", "In touch: the Dacians and the Parthians" for a contact that binds nothing (by people, so
  *  "Iberia and Albania" never doubles the "and"). */
 export const bondName = (b: BondDef): string => `${b.binds === 'none' ? 'In touch' : b.kind === 'kin' ? 'Kin' : 'Sworn allies'}: ${POWER_DEFS[b.a]?.people ?? b.a} and ${POWER_DEFS[b.b]?.people ?? b.b}`;
+/** A whole number for the reader, with a true minus sign: "−2", not "-2". */
+const minus = (n: number): string => (n < 0 ? `\u2212${-n}` : `${n}`);
 /** 0 = bad (red) … 1 = good (green), as an rgba fill */
 function ramp(v: number, a: number): string {
   const t = Math.max(0, Math.min(1, v));
@@ -187,12 +193,17 @@ const strip = (t: string): string => t.replace(/^the /, '');
 const TOWN_AT: Record<string, [number, number]> = { Bibracte: [4.04, 46.92], Agedincum: [3.28, 48.2], Cabalaca: [47.85, 40.98], Phasis: [41.67, 42.15], Pessinus: [31.58, 39.33] };
 const HALO = { 'paint-order': 'stroke', stroke: 'rgba(244,236,218,.85)', 'stroke-width': 3.5, 'stroke-linejoin': 'round' } as const;
 
-/** Where the player is: a command, a staff post or the ranks put him in a province's seat; otherwise Rome. */
-function whereYouAre(s: GameState): { prov?: string; at: [number, number] } {
-  const prov = s.player.command?.province ?? s.player.staffPost?.province ?? s.player.soldier?.province;
-  const cap = prov ? capitalIn(prov, s.year) : undefined;
-  return cap ? { prov, at: [cap[1], cap[2]] } : { at: ROME_LONLAT };
+/** Where the player is now, as engine/place.ts placeOf has it (R483): a command, a staff post, a post of Caesar's or the
+ *  ranks at the province's seat of the year, a king's court or a guest-friend's town, his school abroad, his exile, his
+ *  captivity, his own town for a man of a home-town background; else Rome. `unmarked` when the save keeps no place the
+ *  map can mark (an exile withdrawn where he pleased): the pin is then left off the map. */
+function whereYouAre(s: GameState): { prov?: string; at: [number, number]; unmarked?: boolean } {
+  const p = placeOf(s);
+  return p.pin ? { prov: p.prov ?? p.pin.prov, at: [p.pin.lon, p.pin.lat] } : { at: ROME_LONLAT, unmarked: true };
 }
+/** The pin's hover and the line beneath the map: the line under the date (engine/place.ts placeLine), or "You are in
+ *  Rome" (R483). */
+export const pinLine = (s: GameState): string => placeLine(s) || 'You are in Rome';
 
 /** The peaces your house made, oldest first, with whether that people has since left the map (sflags.peace_<power>,
  *  read through engine/foreign.ts peaceOf). */
@@ -392,10 +403,14 @@ export function mapLayout(s0: GameState, frame: MapFrame, view: View, selected?:
   const [rx, ry] = project(...ROME_LONLAT);
   const warIn = (id: string) => s.world.wars.find((w) => w.province === id);
   const staffProv = s.player.staffPost?.province ?? s.player.soldier?.province;
-  // where he was in the year the slider shows: the place of his life that held him then, else his birthplace (Rome)
-  const lifeAt = lifeRec ? whereIn(s0, lifeRec, year) : undefined;
+  // where he was in a past year the slider shows: the place of his life that held him then, else his birthplace (Rome);
+  // this year, in every view, where he is now (engine/place.ts placeOf, R483), and the mark ringed as "now" is that
+  // place's, so the pin, the ring and the line under the date agree (none is ringed while he is at home)
+  const pastYear = year < s0.year;
+  const nowPlace = pastYear ? undefined : placeOf(s0);
+  const lifeAt = !lifeRec ? undefined : pastYear ? whereIn(s0, lifeRec, year) : nowPlace && !nowPlace.home && nowPlace.pin ? lifeRec.places.find((p) => p.key === nowPlace.pin!.key) : undefined;
   const lifeHome = lifeRec?.places.find((p) => p.spans.some((x) => x.kind === 'born'));
-  const here: { prov?: string; at: [number, number] } = !lifeRec ? whereYouAre(s) : lifeAt ? { prov: lifeAt.prov, at: [lifeAt.lon, lifeAt.lat] } : { prov: lifeHome?.prov, at: lifeHome && lifeHome.key !== 'rome' ? [lifeHome.lon, lifeHome.lat] : ROME_LONLAT };
+  const here: { prov?: string; at: [number, number]; unmarked?: boolean } = !pastYear ? whereYouAre(s0) : lifeAt ? { prov: lifeAt.prov, at: [lifeAt.lon, lifeAt.lat] } : { prov: lifeHome?.prov, at: lifeHome && lifeHome.key !== 'rome' ? [lifeHome.lon, lifeHome.lat] : ROME_LONLAT };
   const [px, py] = project(...here.at);
   const owners = REGIONS.map((r) => ownerOf(r, year));
   const powersShown = [...new Set(owners.filter((o): o is string => !!o && o !== 'rome'))];
@@ -571,7 +586,7 @@ export function mapLayout(s0: GameState, frame: MapFrame, view: View, selected?:
     }),
     // Rome's wars: an arc from each people fighting Rome (the war's foe and its dated allies, engine/foreignState.ts
     // warEnemies) to the province where it is fought
-    ...(view === 'wars' || life ? s.world.wars.flatMap((w) => warEnemies(s, w).map((p) => {
+    ...(view === 'wars' || view === 'temper' || life ? s.world.wars.flatMap((w) => warEnemies(s, w).map((p) => {
       const a = labelOf.get(p);
       const b = provLabels.find((l) => l?.r.id === w.province);
       if (!a || !b || a.hearsay || !inBox(a.x, a.y) || !inBox(b.x, b.y)) return null;
@@ -579,9 +594,9 @@ export function mapLayout(s0: GameState, frame: MapFrame, view: View, selected?:
     })) : []),
   ].filter((a): a is { key: string; rome: boolean; fresh: boolean; pick: string; d: string; mx: number; my: number } => !!a);
   for (const a of warArcs) taken.push([a.mx - 9, a.my - 9, a.mx + 9, a.my + 9]);
-  // kin and sworn allies (Wars view; engine/foreignBonds.ts): a line in the bond's colour between the two capitals, when
-  // both are in the frame, named on hover or focus
-  const bondLines = view === 'wars' || life ? BONDS.filter((b) => bondInForce(s, b) && knownToRome(s, b.a) && knownToRome(s, b.b)).flatMap((b) => {
+  // kin and sworn allies (Wars and Friends-and-foes views; engine/foreignBonds.ts): a line in the bond's colour between
+  // the two capitals, when both are in the frame, named on hover or focus
+  const bondLines = view === 'wars' || view === 'temper' || life ? BONDS.filter((b) => bondInForce(s, b) && knownToRome(s, b.a) && knownToRome(s, b.b)).flatMap((b) => {
     const sa = seatIn(POWER_DEFS[b.a], year), sb = seatIn(POWER_DEFS[b.b], year);
     const [x1, y1] = project(sa.lon, sa.lat), [x2, y2] = project(sb.lon, sb.lat);
     return inBox(x1, y1) && inBox(x2, y2) ? [{ key: b.id, kind: b.kind, name: bondName(b), d: `M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`, mx: (x1 + x2) / 2, my: (y1 + y2) / 2 }] : [];
@@ -824,7 +839,10 @@ export function mapLayout(s0: GameState, frame: MapFrame, view: View, selected?:
     const at = wordsAt(x, y, k, years);
     return { key, id: g.id, seat: g.seat.name, years, idx: g.at, x, y, k, at, mark, stands: powerExists(POWER_DEFS[g.id], year) && !s.foreign?.[g.id]?.gone };
   }).filter((r): r is NonNullable<typeof r> => !!r);
-  return { known, east, regard, life, z, box, cmd, here, px, py, rx, ry, owners, legendPowers, pointers, LS, powerLabels, peaceLabels, provLabels, romanLands, warArcs, bondLines, roadW, roads, rangeNames, capitals, capNames, friends, acquaintances, refuges, lifeRec, lifeMarks, lifeAt, year, state: s };
+  // R475: the wandering peoples' roads as far as Rome has heard that year (Wars and Your life; ui/mapWander.tsx), placed
+  // last, so their years take only the room every other name and mark has left
+  const wanders = view === 'wars' || life ? wanderLayout(s, { known, z, box, taken }) : [];
+  return { known, east, regard, life, z, box, cmd, here, px, py, rx, ry, owners, legendPowers, pointers, LS, powerLabels, peaceLabels, provLabels, romanLands, warArcs, bondLines, roadW, roads, rangeNames, capitals, capNames, friends, acquaintances, refuges, lifeRec, lifeMarks, lifeAt, year, state: s, wanders };
 }
 
 /** Those your house knows abroad whom the map marks (R450): everyone in the World tab's list (engine/exteri.ts
@@ -902,13 +920,16 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
     onKeyDown: (e: KeyboardEvent) => { if (open && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(); } },
   } : {});
 
+  const temper = view === 'temper';
+  /** A people's colour in this view: its mind to Rome in Friends and foes (R478, ui/mapTemper.ts), else its own. */
+  const tone = (o: string): string => { const t = temper ? temperOf(s, o) : undefined; return t ? TEMPER_COLOUR[t] : POWERS[o][1]; };
   function fillFor(r: MapRegion, owner: string, n: number): string {
     // a people Rome knows only by hearsay has no borders on the map: its land is left as blank parchment (R463)
-    if (owner !== 'rome') return knownToRome(s, owner) ? rgba(POWERS[owner][1], owner === selected ? 0.5 : 0.3) : 'rgba(0,0,0,0)';
+    if (owner !== 'rome') return knownToRome(s, owner) ? rgba(tone(owner), temper ? (owner === selected ? TEMPER_ALPHA.selected : TEMPER_ALPHA.land) : owner === selected ? 0.5 : 0.3) : 'rgba(0,0,0,0)';
     if (!PROVINCES[r.id]) return 'rgba(140,28,19,.12)';
     const war = warIn(r.id);
     if (view === 'wars') return cmd?.province === r.id ? 'rgba(217,169,58,.62)' : war ? 'rgba(179,38,30,.32)' : `rgba(140,28,19,${0.17 + (n % 3) * 0.05})`;
-    if (view === 'trade') return `rgba(140,28,19,${0.1 + (n % 3) * 0.03})`; // quiet, so the roads stand out
+    if (view === 'trade' || temper) return `rgba(140,28,19,${0.1 + (n % 3) * 0.03})`; // quiet, so the roads (or the peoples' minds) stand out
     if (view === 'life') return war ? 'rgba(179,38,30,.24)' : `rgba(140,28,19,${0.1 + (n % 3) * 0.03})`; // quiet, so his marks stand out
     const ps = provState(s, r.id);
     if (view === 'prosperity') return ramp(ps.prosperity / 80, 0.5);
@@ -964,18 +985,21 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
             const rome = owner === 'rome';
             const game = !!PROVINCES[r.id];
             const d = PATHS.get(r.id)!;
-            const war = rome && game && (view === 'wars' || life) && warIn(r.id);
+            const war = rome && game && (view === 'wars' || temper || life) && warIn(r.id);
             const fill = fillFor(r, owner, rome && game ? romanN++ : 0);
             // a people known only by hearsay: no border is drawn, save a faint dotted one under the pointer (R463)
             const met = rome || knownToRome(s, owner);
+            // Friends and foes: a people fighting Rome is hatched for war, and a client of Rome ringed in gold (R478)
+            const foe = temper && !rome && met && temperOf(s, owner) === 'war';
             return (
               <g key={r.id}>
                 {/* a land painted over another's outline shows its own colour, not a blend of the two */}
                 <path d={d} fill="#f4ecda" pointer-events="none" />
-                <path d={d} fill={fill} stroke={!met ? (hover === r.id || owner === selected ? 'rgba(107,90,72,.6)' : 'none') : hover === r.id ? '#5b1f14' : rome ? 'rgba(91,31,20,.55)' : owner === selected ? '#7a5a1a' : rgba(POWERS[owner][1], 0.8)} stroke-width={(hover === r.id ? (known ? 2.8 : 2.2) : owner === selected ? 2 : 1) * z * (met ? 1 : 0.6)} stroke-dasharray={(rome && !game) || !met ? '2 3' : undefined}
+                <path d={d} fill={fill} stroke={!met ? (hover === r.id || owner === selected ? 'rgba(107,90,72,.6)' : 'none') : hover === r.id ? '#5b1f14' : rome ? 'rgba(91,31,20,.55)' : owner === selected ? '#7a5a1a' : rgba(tone(owner), 0.8)} stroke-width={(hover === r.id ? (known ? 2.8 : 2.2) : owner === selected ? 2 : 1) * z * (met ? 1 : 0.6)} stroke-dasharray={(rome && !game) || !met ? '2 3' : undefined}
                   data-id={r.id} data-owner={owner} class={`region${hover === r.id ? ' hot' : ''}`} onMouseEnter={() => setHover(r.id)}
                   onClick={() => (game && (rome || !onSelect) ? store.showMap({ kind: 'province', id: r.id }) : !rome && onSelect ? onSelect(owner) : setHover(r.id))} />
-                {war && <path d={d} fill="url(#wm-hatch)" pointer-events="none" />}
+                {(war || foe) && <path d={d} fill="url(#wm-hatch)" pointer-events="none" />}
+                {temper && !rome && met && clientOfRome(s, owner) && <path d={d} fill="none" stroke="#b8892d" stroke-width={2.4 * z} stroke-dasharray={`${5 * z} ${3 * z}`} stroke-linejoin="round" pointer-events="none" />}
                 {regard && rome && game && (s.provinces?.[r.id]?.governed.length ?? 0) > 0 && <path d={d} fill="none" stroke="#b8892d" stroke-width={2.6 * z} stroke-linejoin="round" pointer-events="none" />}
               </g>
             );
@@ -1045,6 +1069,8 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
               <path d={SWORDS_D} fill="none" stroke-width="1.7" stroke-linecap="round" />
             </g>
           ))}
+          {/* R475: the wandering peoples' roads, over the wars and beneath the capitals and every name (ui/mapWander.tsx) */}
+          <WanderRoads marks={L.wanders} known={known} z={z} hover={hover} setHover={setHover} />
           {/* the capitals of the powers that stand this year: beneath the names, so a mark never hides a name */}
           {capitals.map((c, i) => {
             const at = capNames[i];
@@ -1159,16 +1185,17 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
               <g key={p.power} transform={`translate(${x.toFixed(1)},${y.toFixed(1)})`} class={`map-pointer${p.power === selected ? ' sel' : ''}`} pointer-events="all" data-owner={p.power}
                 onClick={() => onSelect?.(p.power)} onMouseEnter={() => setHover('@' + p.power)}>
                 <title>{met ? p.text : `${p.text}: known in Rome only by hearsay`}</title>
-                <path d="M-58 -12 H14 V-21 L36 0 L14 21 V12 H-58 Z" fill={met ? rgba(POWERS[p.power][1], p.power === selected ? 0.75 : 0.5) : 'rgba(244,236,218,.85)'} stroke={met ? POWERS[p.power][1] : '#8a7f70'} stroke-width="1.4" stroke-dasharray={met ? undefined : '3 2.5'} />
+                <path d="M-58 -12 H14 V-21 L36 0 L14 21 V12 H-58 Z" fill={met ? rgba(tone(p.power), p.power === selected ? 0.75 : 0.5) : 'rgba(244,236,218,.85)'} stroke={met ? tone(p.power) : '#8a7f70'} stroke-width="1.4" stroke-dasharray={met ? undefined : '3 2.5'} />
                 <text x="-20" y="5" text-anchor="middle" class="map-pointer-text">{p.text}</text>
               </g>
             );
           })}
           <circle cx={rx} cy={ry} r={3.5 * z} fill="#2b1d14" />
           <text x={rx + 6 * z} y={ry + 13 * z} class="map-rome" {...halo}>Roma</text>
-          {(() => (
-            <g transform={`translate(${px.toFixed(1)},${py.toFixed(1)}) scale(${z})`} class="map-pin">
-              <title>{past ? `Where you were in ${yearLabel(year)}` : 'You are here'}</title>
+          {/* where he is now (or was, in a past year of the Your-life view); its hover reads the line under the date (R483) */}
+          {!here.unmarked && (() => (
+            <g transform={`translate(${px.toFixed(1)},${py.toFixed(1)}) scale(${z})`} class="map-pin" data-pin={past ? 'then' : 'now'} pointer-events="all" onMouseEnter={() => setHover('/')}>
+              <title>{past ? `Where you were in ${yearLabel(year)}` : pinLine(s0)}</title>
               <path d="M0 0 L-6 -13 A7 7 0 1 1 6 -13 Z" fill="#b8892d" stroke="#2b1d14" stroke-width="1.2" />
               <circle cy="-15" r="2.6" fill="#2b1d14" />
             </g>
@@ -1196,27 +1223,30 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
         )}
       </svg>
       <div class="map-info small">
-        {hover?.startsWith('=') && lifeRec ? <LifeInfo s={s0} life={lifeRec} k={hover.slice(1)} year={year} /> : hover?.startsWith('$') ? <RoadInfo s={s} id={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith('!') ? <WarInfo s={s} k={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith('#') ? <CapitalInfo s={s} id={hover.slice(1)} /> : hover?.startsWith('@') ? <PointerInfo s={s} id={hover.slice(1)} /> : hover?.startsWith('&') ? <FriendInfo s={s} id={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith('*') ? <KnownInfo s={s} k={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith('+') ? <RefugeInfo s={s} k={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith('^') ? <BattleInfo s={s} k={hover.slice(1)} /> : hover?.startsWith('%') ? <PeopleDeeds s={s} id={hover.slice(1)} /> : hover?.startsWith('~') ? <BondInfo id={hover.slice(1)} /> : hr ? <RegionInfo s={s} r={hr} known={known} regard={regard} past={past} /> : (
+        {hover === '/' ? <span>{past ? `Where you were in ${yearLabel(year)}: ${lifeRec && L.lifeAt ? L.lifeAt.name : lifeRec?.places.find((p) => p.spans.some((x) => x.kind === 'born'))?.name ?? 'Rome'}.` : `${pinLine(s0)}.`}</span> : hover?.startsWith('=') && lifeRec ? <LifeInfo s={s0} life={lifeRec} k={hover.slice(1)} year={year} /> : hover?.startsWith('$') ? <RoadInfo s={s} id={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith('!') ? <WarInfo s={s} k={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith('#') ? <CapitalInfo s={s} id={hover.slice(1)} /> : hover?.startsWith('@') ? <PointerInfo s={s} id={hover.slice(1)} /> : hover?.startsWith('&') ? <FriendInfo s={s} id={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith('*') ? <KnownInfo s={s} k={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith('+') ? <RefugeInfo s={s} k={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith('^') ? <BattleInfo s={s} k={hover.slice(1)} /> : hover?.startsWith('%') ? <PeopleDeeds s={s} id={hover.slice(1)} /> : hover?.startsWith('~') ? <BondInfo s={s} id={hover.slice(1)} /> : hover?.startsWith('>') ? <WanderInfo s={s} id={hover.slice(1)} /> : hr ? <RegionInfo s={s} r={hr} known={known} regard={regard} past={past} temper={temper} /> : (
           life && lifeRec ? (lifePick && lifeRec.places.some((p) => p.key === lifePick) ? <LifeInfo s={s0} life={lifeRec} k={lifePick} year={year} toYear={toYear} /> : <span class="muted">{lifeSummary(s0, lifeRec)} Move the years to see the world as it stood in any year of your life; click a mark for that year's lines about the place.</span>)
-          : view === 'trade' ? <span class="muted">{roadsLine(roads.map((r) => r.v.state))}</span> : regard ? <span class="muted">{houseLine(s)}</span> : <span class="muted">
-            {s.world.wars.length ? `${s.world.wars.length} war${s.world.wars.length > 1 ? 's' : ''} raging. ` : 'The provinces are at peace. '}
-            {(s.foreignWars?.length ?? 0) > 0 ? `${s.foreignWars!.length} war${s.foreignWars!.length > 1 ? 's' : ''} between the peoples beyond the frontier. ` : ''}
-            {cmd ? `You command in ${provinceNameIn(cmd.province, year)}. ` : here.prov ? `You are in ${provinceNameIn(here.prov, year)}. ` : 'You are in Rome. '}Hover over a land for details; click a province to open its map{onSelect ? ', or a foreign land to read of its people' : ''}.
+          : view === 'trade' ? <span class="muted">{roadsLine(roads.map((r) => r.v.state))}</span>
+          : temper ? <span class="muted">{temperSummary(s, legendPowers)} Hover over a land for its mind to Rome{onSelect ? '; click it to read of its people' : ''}.</span> : regard ? <span class="muted">{houseLine(s)}</span> : <span class="muted">
+            {warsSummary(s)}{' '}
+            {`${pinLine(s0)}. `}Hover over a land for details; click a province to open its map{onSelect ? ', or a foreign land to read of its people' : ''}.
           </span>
         )}
       </div>
       {!compact && (
         <div class="map-legend small muted">
           <span><i class="sw" style={{ background: 'rgba(140,28,19,.25)' }} /> Roman province</span>
-          <span><i class="sw dashed" style={{ background: 'rgba(140,28,19,.12)' }} /> Roman, no governorship</span>
+          <span><i class="sw dashed" style={{ background: 'rgba(140,28,19,.12)' }} /> Roman, not a province you can be sent to</span>
           <span><i class="sw" style={{ background: 'rgba(217,169,58,.62)' }} /> your command</span>
           <span><i class="sw hatch" /> at war</span>
+          {temper && TEMPERS.map((t) => <span key={t}><i class={`sw${t === 'war' ? ' hatch' : ''}`} style={t === 'war' ? { backgroundColor: rgba(TEMPER_COLOUR.war, TEMPER_ALPHA.land) } : { background: rgba(TEMPER_COLOUR[t], TEMPER_ALPHA.land) }} /> {TEMPER_WORD[t]}</span>)}
+          {temper && <span><i class="sw" style={{ background: 'none', border: '2px dashed #b8892d' }} /> a client of Rome, whatever its mind</span>}
           {view === 'trade' && (['open', 'uneasy', 'war', 'winter'] as const).map((k) => <span key={k}><svg class="pin-ico" viewBox="0 -4 26 8" width="24" height="8"><path d="M2 0H24" stroke={ROAD_COLOUR[k]} stroke-width="3.4" stroke-linecap="round" /></svg> {ROAD_STATE_WORD[k].toLowerCase()}</span>)}
           {view === 'trade' && <span><svg class="pin-ico" viewBox="0 -4 26 8" width="24" height="8"><path d="M2 0H24" stroke="#5b4636" stroke-width="3" stroke-dasharray="6 3.5" /></svg> by sea (closed November to March)</span>}
           {roads.some((r) => r.ships.length) && <span><svg class="pin-ico" viewBox="-8 -12 16 15" width="14" height="13"><path d={SHIP_D.hull} fill="#2b1d14" /><path d={SHIP_D.sail} fill="#f7f0de" stroke="#2b1d14" stroke-width="1" /></svg> your cargo, where it is now</span>}
           {warArcs.length > 0 && <span><svg class="pin-ico" viewBox="-9 -9 18 18" width="13" height="13"><circle r="8.5" fill="#f7f0de" stroke="#8c1c13" stroke-width="1.2" /><path d={SWORDS_D} fill="none" stroke="#8c1c13" stroke-width="1.7" stroke-linecap="round" /></svg> a war, from one side's name to the other's</span>}
           {bondLines.some((b) => b.kind === 'kin') && <span><svg class="pin-ico" viewBox="0 -4 26 8" width="24" height="8"><path d="M3 0H23" stroke={BOND_COLOUR.kin} stroke-width="3" stroke-linecap="round" /><path d={knotD(13, 0, 3.6)} fill={BOND_COLOUR.kin} stroke="#f7f0de" stroke-width="1" /></svg> kin (royal houses bound by marriage or blood)</span>}
           {bondLines.some((b) => b.kind === 'ally') && <span><svg class="pin-ico" viewBox="0 -4 26 8" width="24" height="8"><path d="M3 0H23" stroke={BOND_COLOUR.ally} stroke-width="3" stroke-dasharray="7 3.5" stroke-linecap="round" /><path d={knotD(13, 0, 3.6)} fill={BOND_COLOUR.ally} stroke="#f7f0de" stroke-width="1" /></svg> sworn allies</span>}
+          {L.wanders.length > 0 && <WanderLegend />}
           {regard && <span><i class="sw" style={{ background: 'none', border: '2px solid #b8892d' }} /> governed by your house</span>}
           {regard && <span><svg class="pin-ico" viewBox="-9 -9 18 18" width="12" height="12"><circle r="8.5" fill="#e8c860" stroke="#7a5a1a" stroke-width="1.4" /><path d={SWORDS_D} fill="none" stroke="#2b1d14" stroke-width="1.7" stroke-linecap="round" /></svg> a battle you won · <svg class="pin-ico" viewBox="-9 -9 18 18" width="12" height="12"><circle r="8.5" fill="#d9cdb8" stroke="#8c1c13" stroke-width="1.4" /><path d={SWORDS_D} fill="none" stroke="#8c1c13" stroke-width="1.7" stroke-linecap="round" /></svg> lost</span>}
           {regard && <span>hover or tab to a land for what your house did there</span>}
@@ -1227,7 +1257,7 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
           {acquaintances.length > 0 && <span><svg class="pin-ico" viewBox="-5 -9 10 10" width="9" height="10"><path d={BUST_D} fill="#9c7a3c" stroke="#2b1d14" stroke-width="1" /></svg> others your house knows there (hover for their regard and last answer)</span>}
           {refuges.length > 0 && <span><svg class="pin-ico" viewBox="-5 -9 10 10" width="9" height="10"><path d={GATE_D} fill="#a0522d" stroke="#2b1d14" stroke-width="1" /></svg> where your house found refuge in exile, with the years</span>}
           <span>★ your house is patron · ▪ works you built · <svg class="pin-ico" viewBox="-8 -24 16 25" width="10" height="15"><path d="M0 0 L-6 -13 A7 7 0 1 1 6 -13 Z" fill="#b8892d" stroke="#2b1d14" stroke-width="1.2" /></svg> {past ? `where you were in ${yearLabel(year)}` : 'you are here'}</span>
-          {!known && legendPowers.filter((o) => knownToRome(s, o)).map((o) => <span key={o}><i class="sw" style={{ background: rgba(POWERS[o][1], 0.4) }} /> {POWERS[o][0]}</span>)}
+          {!known && !temper && legendPowers.filter((o) => knownToRome(s, o)).map((o) => <span key={o}><i class="sw" style={{ background: rgba(POWERS[o][1], 0.4) }} /> {POWERS[o][0]}</span>)}
           {known && <span><i class="sw" style={{ background: 'none', borderColor: '#7f9cab', borderWidth: '0 0 2px 0', borderRadius: 0 }} /> great rivers</span>}
           {known && <span><svg class="pin-ico" viewBox="-6 -6 12 12" width="11" height="11"><circle r="5" fill="#f7f0de" stroke="#2b1d14" stroke-width="1.4" /><circle r="2.3" fill="#8a6a2f" /></svg> a capital (click it to read of its people)</span>}
           {known && <span><svg class="pin-ico" viewBox="0 -7 26 10" width="22" height="9"><path d="M1 2L5 -4L9 2M9 2L13 -4L17 2M17 2L21 -4L25 2" fill="none" stroke="#4a3626" stroke-width="1.3" stroke-linejoin="round" opacity=".7" /></svg> mountains</span>}
@@ -1245,6 +1275,13 @@ function RulerBit({ s, owner }: { s: GameState; owner?: string }) {
   return line ? <> · ruled by {line}</> : null;
 }
 
+/** Friends and foes (R478): a foreign holder's mind to Rome, for the hover line: " · friendly to Rome (+22), a client of
+ *  Rome". Nothing for Rome itself or a people known only by hearsay. */
+function TemperBit({ s, owner }: { s: GameState; owner: string }) {
+  const line = owner !== 'rome' ? temperLine(s, owner) : undefined;
+  return line ? <> · <b>{line}</b></> : null;
+}
+
 /** The house's deeds with a people or in a province, as one line for a hover. */
 function DeedsLine({ s, id, people }: { s: GameState; id: string; people?: string }) {
   const deeds = houseDeeds(s, id);
@@ -1258,11 +1295,13 @@ function PeopleDeeds({ s, id }: { s: GameState; id: string }) {
   return <><b>{def.name}</b><RulerBit s={s} owner={id} /><DeedsLine s={s} id={id} people={def.people} /></>;
 }
 
-/** A bond's line, hovered or focused: its name, what made it and where history tells it, and its first year. */
-function BondInfo({ id }: { id: string }) {
+/** A bond's line, hovered or focused: its name, what made it and where history tells it, and its first year; then the
+ *  house's part in it, a wedding gift or a speech in the Senate (engine/nuptiaeRegum.ts, Round 474). */
+function BondInfo({ s, id }: { s: GameState; id: string }) {
   const b = BONDS.find((x) => x.id === id);
   if (!b) return null;
-  return <><b>{bondName(b)}</b> · {b.card.charAt(0).toUpperCase() + b.card.slice(1)} ({b.source.split(';')[0].trim()}), since {yearLabel(b.from)}</>;
+  const ours = houseInBond(s, b.id);
+  return <><b>{bondName(b)}</b> · {b.card.charAt(0).toUpperCase() + b.card.slice(1)} ({b.source.split(';')[0].trim()}), since {yearLabel(b.from)}{ours ? <> · {ours}</> : null}</>;
 }
 
 function CapitalInfo({ s, id }: { s: GameState; id: string }) {
@@ -1286,7 +1325,7 @@ function WarInfo({ s, k, click }: { s: GameState; k: string; click: boolean }) {
   const p = side || main;
   if (!w || !p) return null;
   const people = (q: string) => POWER_DEFS[q]?.people ?? POWERS[q]?.[0];
-  const tail = <> in {provinceNameIn(w.province, s.year)} (severity {w.severity}, progress {Math.min(100, Math.round(w.progress))}/100){click ? <span class="muted"> · click the swords to read of them</span> : null}</>;
+  const tail = <> in {provinceNameIn(w.province, s.year)} (severity {w.severity}, progress {minus(Math.min(100, Math.round(w.progress)))}/100){click ? <span class="muted"> · click the swords to read of them</span> : null}</>;
   if (main && p !== main) return <><b>{w.name}</b> · {people(p)} fight beside {people(main)} in Rome's war{tail}</>;
   return <><b>{w.name}</b> · Rome's war with {people(p)}{tail}</>;
 }
@@ -1348,17 +1387,17 @@ function BattleInfo({ s, k }: { s: GameState; k: string }) {
   return <><b>{b.won ? 'Victory' : 'Defeat'}</b> · {b.won ? 'over' : 'by'} {b.enemy} in {provinceNameIn(id, b.year)}, {yearLabel(b.year)}: {b.won ? 'a battle you won in command' : 'a battle you lost in command'}</>;
 }
 
-function RegionInfo({ s, r, known, regard, past }: { s: GameState; r: MapRegion; known?: boolean; regard?: boolean; past?: boolean }) {
+function RegionInfo({ s, r, known, regard, past, temper }: { s: GameState; r: MapRegion; known?: boolean; regard?: boolean; past?: boolean; temper?: boolean }) {
   const owner = ownerOf(r, s.year);
   const h = PROVINCES[r.id];
   const tail = known && owner && owner !== 'rome' && POWER_DEFS[owner] ? <span class="muted"> · click to read of its people</span> : null;
   // in the Your-house view a foreign land's hover tells what your house did with its people
   const deeds = regard && owner && owner !== 'rome' && POWER_DEFS[owner] ? <DeedsLine s={s} id={owner} people={POWER_DEFS[owner].people} /> : null;
   if (!h) {
-    return <><b>{r.name}</b> · {owner === 'rome' ? 'Roman land, but no governorship in your time' : owner ? <>held by {powerText(s, owner)}<RulerBit s={s} owner={owner} /></> : 'no one\'s'}{tail}{deeds}</>;
+    return <><b>{r.name}</b> · {owner === 'rome' ? 'Roman land, but not a province you can be sent to' : owner ? <>held by {powerText(s, owner)}<RulerBit s={s} owner={owner} />{temper && <TemperBit s={s} owner={owner} />}</> : 'no one\'s'}{tail}{deeds}</>;
   }
   if (!isRomanIn(h, s.year) || (owner && owner !== 'rome')) {
-    return <><b>{h.name}</b> · held by {owner ? powerText(s, owner) : 'others'}<RulerBit s={s} owner={owner} /> · {isRomanIn(h, s.year) ? 'Roman by right, but lost for now' : h.from > s.year ? `Roman from ${yearLabel(h.from)}` : `lost by Rome in ${yearLabel(h.to!)}`}{tail}{deeds}</>;
+    return <><b>{h.name}</b> · held by {owner ? powerText(s, owner) : 'others'}<RulerBit s={s} owner={owner} />{temper && owner && <TemperBit s={s} owner={owner} />} · {isRomanIn(h, s.year) ? 'Roman by right, but lost for now' : h.from > s.year ? 'not a Roman province' : `lost by Rome in ${yearLabel(h.to!)}`}{tail}{deeds}</>;
   }
   const cmd = s.player.command;
   const war = s.world.wars.find((w) => w.province === h.id);
@@ -1369,7 +1408,7 @@ function RegionInfo({ s, r, known, regard, past }: { s: GameState; r: MapRegion;
   return (
     <>
       <b>{provinceNameIn(h.id, s.year)}</b> · {h.theatre ? 'the heart of Rome' : `Roman since ${yearLabel(h.from)}`} · governed from {capitalIn(h.id, s.year)?.[0] ?? '—'} · {s.era === 'principate' ? (provinceKind(s, h.id) === 'senatorial' ? 'senatorial province (proconsul by lot)' : 'imperial province (the Princeps\' legate)') : h.consular ? 'consular command' : 'praetorian command'}
-      {war ? <> · <span class="bad">at war with {war.name}</span> (severity {war.severity}, progress {Math.min(100, Math.round(war.progress))}/100){war.hist ? <div>{warStory(war)}</div> : null}</> : <span class="muted"> · at peace</span>}
+      {war ? <> · <span class="bad">at war with {war.name}</span> (severity {war.severity}, progress {minus(Math.min(100, Math.round(war.progress)))}/100){war.hist ? <div>{warStory(war)}</div> : null}</> : <span class="muted"> · at peace</span>}
       {cmd?.province === h.id && <> · <b>your command</b> ({cmd.legions} legions, loyalty {Math.round(cmd.loyalty)})</>}
       {!h.theatre && <div>{prosperityWord(ps.prosperity)} (prosperity {Math.round(ps.prosperity)}) · unrest {Math.round(ps.unrest)} · tax-farmers {Math.round(ps.publicani)} · regard for your house {Math.round(ps.rep)}{ps.patron ? ' · ★ you are its patron' : ''}</div>}
       {regard ? <DeedsLine s={s} id={h.id} /> : <>

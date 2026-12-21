@@ -1,6 +1,6 @@
 // R401: an inherited tie abroad. Each house opens the game with one friendship beyond the frontier, drawn from its
 // background and the year (engine/tieAbroad.ts): a court's regard, and mostly a guest-friend there. It rolls no dice,
-// and it opens Write to a King to a young man whose house is known at that court.
+// and it opens Write to a Ruler Abroad to a young man whose house is known at that court.
 import { describe, expect, it } from 'vitest';
 import '../src/engine/game';
 import { createNewGame } from '../src/engine/newgame';

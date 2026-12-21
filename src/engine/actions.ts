@@ -1,7 +1,7 @@
 import { bonded } from './bonds';
 import { CHILD_ACTIONS, CHILD_MAX_AGE, CHILD_MIN_AGE, isWard, TOGA_AGE } from './childState';
 import { vetoCheck, vetoChance } from './backlashState';
-import { attend, attendBlocked, callBonus, courseBlocked, enrol, restFactor } from './education';
+import { abroadNote, attend, attendBlocked, callBonus, courseBlocked, enrol, restFactor } from './education';
 import { COURSES, TIER_NAMES } from '../data/schools';
 import type { GameState, Person, StatKey } from './types';
 import { OFFICES } from '../data/offices';
@@ -228,7 +228,7 @@ export const ACTIONS: ActionDef[] = [
       options: (s) => Object.values(COURSES).filter((c) => !(s.player.diplomas ?? []).includes(c.id)).map((c) => ({
         value: c.id,
         label: `${c.name} (${c.latin}) — ${TIER_NAMES[c.tier]}, ${c.months} months at ${fmtMoney(c.fee)}/mo${c.abroad ? `, in ${c.abroad}` : ''}`,
-        detail: `${s.player.schooling && s.player.schooling.course !== c.id ? `⚠ You would give up ${COURSES[s.player.schooling.course].name} (${s.player.schooling.months} of ${COURSES[s.player.schooling.course].months} months done). ` : ''}${c.desc} Gains: ${Object.entries(c.gains).map(([k, n]) => `${STAT_NAMES[k as StatKey]} +${n}`).join(', ')}${c.trait ? `, ${c.trait}` : ''}. ${c.perk}`,
+        detail: `${s.player.schooling && s.player.schooling.course !== c.id ? `⚠ You would give up ${COURSES[s.player.schooling.course].name} (${s.player.schooling.months} of ${COURSES[s.player.schooling.course].months} months done). ` : ''}${c.desc} Gains: ${Object.entries(c.gains).map(([k, n]) => `${STAT_NAMES[k as StatKey]} +${n}`).join(', ')}${c.trait ? `, ${c.trait}` : ''}. ${c.perk}${c.abroad ? ` ${abroadNote(c)}` : ''}`,
         disabled: courseBlocked(s, c.id) ?? undefined,
       })),
     },
@@ -773,6 +773,9 @@ export function actionBlocked(s: GameState, a: ActionDef): string | null {
   // a king (abroad.ts abroad_letter) goes too, to the kings on a governor's frontier and an exile's hosts' neighbours (R465).
   const abroadLetter = a.id.startsWith('ext_') || a.id === 'abroad_letter';
   if (player(s).exiled && !abroadLetter && !['self'].includes(a.category)) return 'You are in exile.';
+  // A prisoner's months are his captor's: the choices of a captivity (escape, word home, the captor's service) come in
+  // its own scenes (engine/captivitas.ts), and nothing on this list is his to do (R480).
+  if (s.sflags.capt && s.sflags.captId === s.playerId) return `You are a prisoner of ${s.sflags.captWho ?? 'the enemy'}, held in ${s.sflags.captAt ?? 'his camp'}.`;
   if (isWard(s) && !CHILD_ACTIONS.has(a.id)) return `Not until you take the toga of manhood (at ${TOGA_AGE}).`;
   if (isWard(s)) {
     const a0 = age(s, player(s));

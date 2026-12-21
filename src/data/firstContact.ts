@@ -250,6 +250,30 @@ export const FIRST_CONTACT: Record<string, FirstContact> = {
     source: 'Orosius 6.21.19; Res Gestae 31.1 ("never seen before with any Roman general"); Suetonius, Augustus 21.3',
   },
 
+  // ————— the Greeks (data/powersGraecia.ts, R471) —————
+  massilia: {
+    year: -390, how: 'Friends since the days of the kings, the Massiliots sent gold towards the ransom when the Gauls took Rome.',
+    source: 'Justin 43.3.4, 43.5.3, 43.5.8–10 (the friendship from Tarquinius Priscus, the treaty on equal terms, the gold for the ransom)',
+    friend: { year: -390, source: 'Justin 43.5.3, 43.5.10' },
+  },
+  syracuse: {
+    year: -263, how: 'King Hiero made peace and friendship with the consuls in the second year of the first war with Carthage, and has kept it since.',
+    source: 'Polybius 1.16.5–10; Diodorus 23.4.1; Zonaras 8.16 (made perpetual in 248 BC)',
+    friend: { year: -263, source: 'Polybius 1.16.9–10' },
+  },
+  aetolians: {
+    year: -228, how: 'Envoys of the consul Postumius told the League why Rome had crossed the sea against the Illyrian queen.',
+    source: 'Polybius 2.12.4 (Postumius\' envoys to the Aetolians and the Achaeans after the Illyrian war)',
+  },
+  achaeans: {
+    year: -228, how: 'Envoys of the consul Postumius told the League why Rome had crossed the sea against the Illyrian queen.',
+    source: 'Polybius 2.12.4–6 (the Achaeans welcomed the envoys; Corinth then admitted Romans to the Isthmian games)',
+  },
+  rhodes: {
+    year: -306, how: 'Friends of Rome for generations, the Rhodians have never sworn a treaty with it, so as to keep their hands free.',
+    source: 'Polybius 30.5.6–8 (some hundred and forty years of friendship without a treaty by 167 BC)',
+    friend: { year: -306, source: 'Polybius 30.5.6' },
+  },
   // ————— the two in data/powers.ts —————
   numidia: {
     rumour: 'the Numidians',

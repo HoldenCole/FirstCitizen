@@ -13,6 +13,11 @@
 // - Nero in Greece, AD 66–67: Corcyra, the festivals all in one year, Corbulo at Cenchreae, the freedom of Greece and the
 //   canal at the Isthmus; Helius calls him home (Suetonius, Nero 19, 22–24; Dio 63.8–19). Tiridates' crowning in Rome
 //   (66) came before (engine/romeVisitors.ts vis_tiridates).
+// - Trajan's two Dacian wars, AD 101–102 and 105–106 (Round 479): he leaves Rome after the Arval Brothers' vows of 25
+//   March 101 (CIL VI 2074) and is home for his triumph in December 102; he leaves again on 4 June 105 (Fasti
+//   Ostienses) and is back in 107. Fuscus' standard found in the mountain forts and Decebalus on his knees (Dio
+//   68.9.3–7); the deserters sent to kill Trajan in Moesia, and the price Decebalus set on Longinus (Dio 68.11.3–68.12).
+//   The war itself is data/histwars.ts dacia, broken by the peace of 102.
 // - Trajan's Parthian war, AD 113–117: Athens, Antioch, Satala and the kings, Elegeia (romeVisitors vis_parthamasiris),
 //   Edessa, the earthquake at Antioch, Ctesiphon, the Ocean (extremaOrbis edge_oceanus; regesRedeuntes
 //   rr_parthamaspates), Babylon, Hatra; he dies at Selinus in August 117 (Dio 68.17–33).
@@ -110,6 +115,31 @@ export const ITINERA: Iter[] = [
       { id: 'comes_isthmus', year: 67, month: 10, at: 'at Corinth', province: 'macedonia' },
     ],
     perils: { storm: 0.1 }, title: 'Nero\'s tour of Greece',
+  },
+  // Dio 68.8–10; CIL VI 2074 (the Arval Brothers' vows for his safe return, 25 March 101); home for his triumph and the
+  // name Dacicus in December 102. The army crossed from Moesia (data/histwars.ts dacia).
+  {
+    id: 'it_dacicus', caesar: ['trajan_f'], from: [101, 2], to: [102, 11], join: [101, 2], home: [102, 11],
+    provinces: ['moesia'], powers: ['dacians'],
+    route: [[101, 2, 'on the road to the Danube', 'moesia'], [101, 4, 'in his camp on the Danube', 'moesia'], [101, 6, 'beyond the Danube, in Dacia', 'moesia'],
+      [101, 10, 'in his winter quarters on the Danube', 'moesia'], [102, 3, 'in the mountains of Dacia', 'moesia'], [102, 9, 'on his way home to Italy', 'italia']],
+    stops: [
+      { id: 'comes_signum', year: 102, month: 5, at: 'in the mountains of Dacia', province: 'moesia', power: 'dacians' },
+      { id: 'comes_supplex', year: 102, month: 8, at: 'in the mountains of Dacia', province: 'moesia', power: 'dacians' },
+    ],
+    perils: { fever: 0.1, ambush: 0.1 }, title: 'Trajan\'s first war in Dacia',
+  },
+  // Dio 68.10.3–68.14; the Fasti Ostienses (he left Rome on 4 June 105). Apollodorus' bridge at Drobeta (Dio 68.13).
+  {
+    id: 'it_dacicus2', caesar: ['trajan_f'], from: [105, 5], to: [107, 5], join: [105, 5], home: [106, 11],
+    provinces: ['moesia'], powers: ['dacians'],
+    route: [[105, 5, 'on the road to the Danube', 'moesia'], [105, 7, 'on the Danube at Drobeta', 'moesia'], [106, 2, 'beyond the Danube, in Dacia', 'moesia'],
+      [106, 5, 'in the mountains of Dacia', 'moesia'], [106, 9, 'in Dacia', 'moesia'], [107, 3, 'on his way home to Italy', 'italia']],
+    stops: [
+      { id: 'comes_insidiae', year: 105, month: 9, at: 'on the Danube at Drobeta', province: 'moesia', power: 'dacians' },
+      { id: 'comes_longinus', year: 105, month: 11, at: 'on the Danube at Drobeta', province: 'moesia', power: 'dacians' },
+    ],
+    perils: { fever: 0.1, ambush: 0.12 }, title: 'Trajan\'s second war in Dacia',
   },
   // Dio 68.17–21
   {
@@ -266,7 +296,8 @@ export function caesarAway(year: number, month: number, hist: string | undefined
  *  Tiberius in Campania and on Capri (Tacitus, Annals 4.57, 4.67); Gaius at Lugdunum (Suetonius, Gaius 17, 43–47); Nero
  *  in Greece (Suetonius, Nero 19, 22–24); Vespasian at Alexandria (Tacitus, Histories 4.81); Domitian against the Chatti,
  *  twice against the Dacians and against the Sarmatians (Suetonius, Domitian 6; Dio 67.3–7; Martial 7.5–8); Trajan
- *  wintering at the front in both Dacian wars (Dio 68.8–14), then met by Osroes' envoys at Athens, at Satala and Elegeia,
+ *  wintering at the front in both Dacian wars (Dio 68.8–14; the months are his journeys above, it_dacicus and
+ *  it_dacicus2, R479), then met by Osroes' envoys at Athens, at Satala and Elegeia,
  *  Antioch and beyond the Tigris (Dio 68.17–30); Hadrian's journeys (Historia Augusta, Hadrian 10–14; Dio 69.9–11); Marcus
  *  on the Danube and in the East (Dio 72.3–31); Severus in the East, in Egypt and at Eboracum (Dio 76.9–13, 77.11–15);
  *  Caracalla's last years, to his death on the road to Carrhae in April 217 (Dio 78.13–79.5); Alexander and Maximinus

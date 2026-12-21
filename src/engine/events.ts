@@ -70,12 +70,16 @@ export function rollOpening(s: GameState, key: string, list: Opening[], c: Ctx):
   s.flags[`open_${key}`] = v;
   return v;
 }
-/** The opening to show: the one chosen at queuing if it still fits, else the first that fits (old saves, tests). Pure. */
-export function openingText(list: Opening[], s: GameState, c: Ctx): string {
+/** Which opening openingText shows: the one chosen at queuing if it still fits, else the first that fits (old saves,
+ *  tests). Pure, so an option can answer the opening the player read. */
+export function openingIndex(list: Opening[], s: GameState, c: Ctx): number {
   const fits = fitting(list, s, c);
   const o = Number(c?.o);
-  const i = Number.isInteger(o) && fits.includes(o) ? o : (fits[0] ?? 0);
-  return list[i].text(s, c);
+  return Number.isInteger(o) && fits.includes(o) ? o : (fits[0] ?? 0);
+}
+/** The opening to show (openingIndex). Pure. */
+export function openingText(list: Opening[], s: GameState, c: Ctx): string {
+  return list[openingIndex(list, s, c)].text(s, c);
 }
 function hashOf(x: string): number { let h = 2166136261; for (let i = 0; i < x.length; i++) h = Math.imul(h ^ x.charCodeAt(i), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822519); return (h ^ (h >>> 13)) >>> 0; }
 /**

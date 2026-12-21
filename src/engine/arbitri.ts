@@ -20,6 +20,7 @@ import { EVENTS, type EventDef } from './events';
 import { POWER_DEFS, powerExists } from '../data/powers';
 import { metRome } from '../data/firstContact';
 import { ARBITRIA, RULINGS, hearingOf, type ArbSide, type Hearing, type Ruling } from '../data/arbitria';
+import { asHistory } from '../data/histwars';
 import { atWarWithRome, foreignOf, rulerNow } from './foreignState';
 import { knowExterus, moveRegard, regardOf } from './exteri';
 import { reigningPrinceps } from './court';
@@ -114,9 +115,28 @@ const pts = (x: number) => `${sg(Math.round(x * 100))}%`;
 
 /** Caesar by his name: Augustus in 8 BC. */
 const caesarCalled = (s: GameState): string => caesarName(s, reigningPrinceps(s));
-/** A text of data/arbitria.ts as this game has it: '{Caesar}' is the reigning Caesar. */
-const fill = (s: GameState, t: string): string => (t.includes('{Caesar') ? t.replace(/\{Caesar's\}/g, poss(caesarCalled(s))).replace(/\{Caesar\}/g, caesarCalled(s)) : t);
-const npcLives = (s: GameState, h: Hearing): boolean => !!h.npc && !!living(s, h.npc.hist);
+/** The man who set Carthage's terms after Zama, as the hearings that plead them name him (Round 481): Scipio, as history
+ *  has it, unless this game's Zama was won by you, or by the head of your house before you, in his place
+ *  (data/histwars.ts asHistory; engine/legatiPacis.ts keeps who won it, sflags pxZamaBy). */
+function zamaMan(s: GameState): [string, string] {
+  if (asHistory(s, 'hannibal', 'zama')) return ['Scipio', 'Scipio\'s'];
+  const id = s.sflags.pxZamaBy || (s.sflags.hwy_hannibal_zama === '1' ? s.playerId : '');
+  if (id === s.playerId) return ['you', 'your'];
+  const p = id ? s.people[id] : undefined;
+  return p ? [shortName(p), poss(shortName(p))] : ['the proconsul', 'the proconsul\'s'];
+}
+/** A text of data/arbitria.ts as this game has it: '{Caesar}' is the reigning Caesar, '{Scipio}' the man who set
+ *  Carthage's terms after Zama (zamaMan). */
+const fill = (s: GameState, t: string): string => {
+  const out = t.includes('{Caesar') ? t.replace(/\{Caesar's\}/g, poss(caesarCalled(s))).replace(/\{Caesar\}/g, caesarCalled(s)) : t;
+  if (!out.includes('{Scipio')) return out;
+  const [who, whose] = zamaMan(s);
+  return out.replace(/\{Scipio's\}/g, whose).replace(/\{Scipio\}/g, who);
+};
+/** The man of history among the envoys is there, and is the man his lines say he is: alive, and the victor of the day
+ *  they name him for, where this game kept it as history did (Round 481: no "Scipio Africanus" where you won Zama). */
+const npcLives = (s: GameState, h: Hearing): boolean =>
+  !!h.npc && !!living(s, h.npc.hist) && (!h.npc.won || asHistory(s, h.npc.won.war, h.npc.won.chapter));
 const otherOf = (x: 'a' | 'b'): 'a' | 'b' => (x === 'a' ? 'b' : 'a');
 const peopleOf = (side: ArbSide): string => POWER_DEFS[side.power].people;
 /** "the Numidians' regard for you", or a man's own: "the younger Ptolemy's regard for you" */

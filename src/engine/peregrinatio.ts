@@ -19,6 +19,9 @@ import { POWER_DEFS } from '../data/powers';
 import { atWarWithRome, foreignOf, foreignView, powersNow, rulerNow } from './foreignState';
 import { exterus, knowExterus } from './exteri';
 import { youngNames } from './tieLetter';
+import { ACTIONS } from './actions';
+import { courseAbroad, placeOf, studyingAt } from './place';
+import { markTakenAtSea, takenAtSea } from './praedones';
 
 type Ctx = Record<string, string | number>;
 const sg = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
@@ -55,11 +58,15 @@ export function peregrinatioMonthly(s: GameState): void {
   const sc = s.player.schooling;
   const c = sc ? COURSES[sc.course] : undefined;
   if (!sc || !c?.abroad || !player(s)?.alive) return;
+  // he must be there (R483): a course abroad is a crossing and a bench only for a man who went to its city
+  if (!studyingAt(s)) return;
   const by = String(s.playerId);
   // the crossing: once a life, in the pirates' years, after the first month of a course abroad
   if (sc.months >= 1 && !done(s, `x${by}`)) {
     mark(s, `x${by}`);
-    if (s.year >= PEREG_PIRATES.from && s.year <= PEREG_PIRATES.to && chance(s, PEREG_PIRATES.p)) {
+    // a man is taken at sea once in his life, on a student's crossing or any other (engine/praedones.ts, R488)
+    if (!takenAtSea(s) && s.year >= PEREG_PIRATES.from && s.year <= PEREG_PIRATES.to && chance(s, PEREG_PIRATES.p)) {
+      markTakenAtSea(s);
       s.pending.push({ eventId: 'pereg_pirates', ctx: { place: c.abroad, ransom: ransomOf(s) } });
       return;
     }
@@ -116,6 +123,7 @@ export const citiesOdds = (s: GameState): number => clamp(0.35 + (player(s)?.dig
 const EV: Record<string, EventDef> = {
   pereg_pirates: {
     id: 'pereg_pirates', image: '🌊', title: () => 'Pirates',
+    valid: (s) => !!studyingAt(s),
     text: (_s, c) => `On the crossing to ${String(c.place)}, two light galleys, low and fast, run your ship down ${toWhere(c)}. They are Cilicians, and they know their business: the passengers worth a ransom are taken ashore on a rocky island, the rest sent on with the ship. They set your price at ${den(ransom(c))}, to be paid within forty days, and leave you a freedman and two slaves to fetch it.`,
     options: [
       { label: 'Send to Rome for the ransom, and wait.',
@@ -141,7 +149,7 @@ const EV: Record<string, EventDef> = {
   },
   pereg_bench: {
     id: 'pereg_bench', image: '📜', title: (_s, c) => `${String(c.name)}, at ${String(c.place)}`,
-    valid: (s, c) => powersNow(s).some((d) => d.id === pidOf(c)) && !atWarWithRome(s, pidOf(c)),
+    valid: (s, c) => powersNow(s).some((d) => d.id === pidOf(c)) && !atWarWithRome(s, pidOf(c)) && !!studyingAt(s),
     text: (s, c) => `On the benches of ${benchOf(c)} this season sits ${String(c.name)}, ${whoHe(s, c)}, sent by his father to learn Greek eloquence and Greek ideas before he takes his place at home. He is homesick, quick, and generous with his purse, and he has noticed the Roman. Their regard for your house stands at ${num(youNow(s, c))}.`,
     options: [
       { label: 'Make a friend of him: share your lodging and your books.',
@@ -166,3 +174,33 @@ const EV: Record<string, EventDef> = {
   },
 };
 Object.assign(EVENTS, EV);
+
+// —— coming home before the course is done (R483) ——
+// A course abroad keeps him in its city for its months (engine/education.ts); he may give it up and sail home. Cicero's
+// son, at Athens with Cratippus, wrote to Tiro of the errors of his first year there and the work he meant to do
+// (Letters to Friends 16.21): a young man abroad could waste his father's money as well as spend it well.
+/** He gives up the course abroad and sails home: the months paid for are spent, and the course begun again starts
+ *  from its first month. */
+function leaveSchool(s: GameState): string {
+  const c = courseAbroad(s);
+  if (!c || placeOf(s).kind !== 'school') return 'You are not at your studies abroad.';
+  const n = s.player.schooling?.months ?? 0;
+  delete s.player.schooling;
+  delete s.sflags.studyAt;
+  delete s.flags.studyFrom;
+  s.player.inRome = true;
+  const home = placeOf(s);
+  const spent = n ? `The ${den(n * c.fee)} of fees you paid there are spent; begun` : 'Begun';
+  return `You give up ${c.name} after ${n} of ${c.months} months and sail home from ${c.abroad} to ${home.kind === 'home' ? home.at : 'Rome'}. ${spent} again, the course starts from its first month.`;
+}
+ACTIONS.push({
+  id: 'leave_school', name: 'Come Home from Your Studies', category: 'self',
+  desc: 'Give up your course abroad and sail home. The months you have paid for are spent, and the course, begun again, starts from its first month.',
+  visible: (s) => placeOf(s).kind === 'school',
+  gain: (s) => {
+    const c = courseAbroad(s);
+    const n = s.player.schooling?.months ?? 0;
+    return c ? `You give up ${c.name} after ${n} of ${c.months} months: ${den(n * c.fee)} of fees spent, and the course begun again starts from month 1. At home again: the Forum, elections and posts are open to you.` : '';
+  },
+  run: (s) => leaveSchool(s),
+});

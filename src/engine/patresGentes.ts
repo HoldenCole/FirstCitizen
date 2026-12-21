@@ -62,7 +62,7 @@ export const SENTENTIAE: Sententia[] = [
   { id: 'pg_philip', year: -200, month: 2, until: 5, power: 'macedon',
     away: 'The centuries have voted down the war with King Philip of Macedon, worn out by Hannibal\'s war. The Senate has sent the consul Sulpicius back to tell them that the choice is not between war and peace but between fighting Philip in Macedonia and fighting him in Italy, and at the second asking they vote for war.' },
   // Gellius 6.3; Livy 45.20–25; Polybius 30.31
-  { id: 'pg_rhodes', year: -167, month: 4, until: 9, needs: [CATO],
+  { id: 'pg_rhodes', year: -167, month: 4, until: 9, power: 'rhodes', needs: [CATO],
     away: 'The House has spared Rhodes, which offered to make peace between Rome and Perseus while the war was in doubt, after old Cato spoke for the Rhodians. It has taken Caria and Lycia from them all the same, and given Delos to Athens as a free port, which will empty the Rhodian harbour.' },
   // Plutarch, Cato Maior 22; Pausanias 7.11.4–8
   { id: 'pg_athens', year: -155, month: 3, until: 11, needs: [CATO],
@@ -82,6 +82,8 @@ export const PATRES = {
   rhCatoDig: 2, rhCato: 6,
   rhWarInf: 2, rhWarCato: -6,
   rhDelosClients: 4,
+  // R471: what Rhodes (data/powersGraecia.ts) makes of the speech, and how far its people's mood towards Rome moves
+  rhCatoRegard: 10, rhCatoAtt: 5, rhWarRegard: -15, rhWarAtt: -5, rhDelosRegard: -10,
   atHearLearn: 1, atHearStress: -3, atHearCato: -5,
   atSendCato: 5, atSendOpt: 1,
   atFineDig: 1, atFineInf: 1,
@@ -178,6 +180,15 @@ function regard(s: GameState, id: string, label: string, d: number): string {
   return `${label} regard for you ${sg(f.you - before)}`;
 }
 const regardHint = (s: GameState, id: string, label: string, d: number): string => (stands(s, id) ? `${label} regard for you ${sg(d)}` : '');
+/** A people's attitude to Rome moves (while it stands): R471, for Rhodes. */
+function attitude(s: GameState, id: string, label: string, d: number): string {
+  if (!stands(s, id)) return '';
+  const f = foreignOf(s, id);
+  const before = f.attitude;
+  f.attitude = clamp(before + d, -100, 100);
+  return `${label} attitude to Rome ${sg(f.attitude - before)}`;
+}
+const attHint = (s: GameState, id: string, label: string, d: number): string => (stands(s, id) ? `${label} attitude to Rome ${sg(d)}` : '');
 const joinHint = (...parts: string[]) => parts.filter(Boolean).join('; ') || 'Nothing changes';
 
 const EV: Record<string, EventDef> = {
@@ -197,12 +208,14 @@ const EV: Record<string, EventDef> = {
     id: 'pg_rhodes', image: '⚓', title: () => 'The Rhodians in Mourning', valid: stillHolds('pg_rhodes'),
     text: () => 'Perseus is beaten at Pydna, and the envoys of the East crowd the vestibule of the House to congratulate Rome. Among them, in mourning clothes, are the Rhodians. In the worst year of the war they sent to offer to make peace between Rome and Perseus, and now a praetor, Juventius Thalna, has gone to the people without the Senate\'s leave to ask for war on Rhodes.\n\nThe Rhodians throw themselves down on the floor of the House. Old Cato is on his feet: is a man to be punished for what he wished, he asks, when no law fines a man for wanting more land than the law allows, so long as he does not take it?',
     options: [
-      { label: 'Speak after Cato for the Rhodians.', hint: (s) => joinHint(`Dignitas +${P.rhCatoDig}`, opHint(s, CATO, 'Cato', P.rhCato)),
-        effect: (s) => fx.join('No law punishes a wish, you say after him, and Rome did not grow great by making enemies of its friends. The tribunes stop the praetor\'s bill, and Rhodes is spared its war, though not Caria and Lycia', fx.dignitas(s, P.rhCatoDig), opinion(s, CATO, P.rhCato)) },
-      { label: 'Speak for war: Rhodes hoped Perseus would win.', hint: (s) => joinHint(`Influence +${P.rhWarInf}`, opHint(s, CATO, 'Cato', P.rhWarCato)),
-        effect: (s) => fx.join('The richest harbour in the Aegean belonged to men who waited to see who would win, you say, and the knights at the doors of the House nod. The tribunes stop the bill, and there is no war; but the men who wanted one remember who spoke for it', fx.influence(s, P.rhWarInf), opinion(s, CATO, P.rhWarCato)) },
-      { label: 'Move that Delos be made a free port instead.', hint: () => `Clients +${P.rhDelosClients}`,
-        effect: (s) => fx.join('Punish Rhodes with its own harbour, you say: give Delos to Athens as a free port, and let the trade go there. The House likes it: it costs nothing and hurts more than a war. In two years the Rhodians will say their harbour dues have fallen from a million drachmas a year to a hundred and fifty thousand, and the Italian traders crowding into Delos count you their patron', fx.clients(s, P.rhDelosClients)) },
+      { label: 'Speak after Cato for the Rhodians.', hint: (s) => joinHint(`Dignitas +${P.rhCatoDig}`, opHint(s, CATO, 'Cato', P.rhCato), regardHint(s, 'rhodes', 'Rhodes\'', P.rhCatoRegard), attHint(s, 'rhodes', 'Rhodes\'', P.rhCatoAtt)),
+        effect: (s) => fx.join('No law punishes a wish, you say after him, and Rome did not grow great by making enemies of its friends. The tribunes stop the praetor\'s bill, and Rhodes is spared its war, though not Caria and Lycia', fx.dignitas(s, P.rhCatoDig), opinion(s, CATO, P.rhCato), regard(s, 'rhodes', 'Rhodes\'', P.rhCatoRegard), attitude(s, 'rhodes', 'Rhodes\'', P.rhCatoAtt)) },
+      { label: 'Speak for war: Rhodes hoped Perseus would win.', hint: (s) => joinHint(`Influence +${P.rhWarInf}`, opHint(s, CATO, 'Cato', P.rhWarCato), regardHint(s, 'rhodes', 'Rhodes\'', P.rhWarRegard), attHint(s, 'rhodes', 'Rhodes\'', P.rhWarAtt)),
+        effect: (s) => fx.join('The richest harbour in the Aegean belonged to men who waited to see who would win, you say, and the knights at the doors of the House nod. The tribunes stop the bill, and there is no war; but the men who wanted one remember who spoke for it', fx.influence(s, P.rhWarInf), opinion(s, CATO, P.rhWarCato), regard(s, 'rhodes', 'Rhodes\'', P.rhWarRegard), attitude(s, 'rhodes', 'Rhodes\'', P.rhWarAtt)) },
+      { label: 'Move that Delos be made a free port instead.', hint: (s) => joinHint(`Clients +${P.rhDelosClients}`, regardHint(s, 'rhodes', 'Rhodes\'', P.rhDelosRegard)),
+        effect: (s) => fx.join('Punish Rhodes with its own harbour, you say: give Delos to Athens as a free port, and let the trade go there. The House likes it: it costs nothing and hurts more than a war. In two years the Rhodians will say their harbour dues have fallen from a million drachmas a year to a hundred and fifty thousand, and the Italian traders crowding into Delos count you their patron', fx.clients(s, P.rhDelosClients), regard(s, 'rhodes', 'Rhodes\'', P.rhDelosRegard)) },
+      { label: 'Sit through it in silence.', hint: () => 'Nothing changes',
+        effect: () => 'The tribunes stop the praetor\'s bill, and Rhodes is spared its war, though not Caria and Lycia.' },
     ],
   },
   pg_athens: {
@@ -256,8 +269,8 @@ registerDays({
   pg_rhodes: day('pg_rhodes', {
     motion: () => 'The Rhodians are in Rome in mourning: in the worst year of the war they offered to make peace between Rome and Perseus, and now the praetor Juventius Thalna asks the people for war on Rhodes. Old Cato will speak for them. The House will be asked this month whether to back the praetor.',
     outcome: 'The tribunes stop the praetor\'s bill, and Rhodes is spared its war, though not Caria and Lycia.',
-    pro: [{ k: 'inf', n: P.rhWarInf }, { k: 'man', keys: CATO, name: 'Cato', n: P.rhWarCato }],
-    con: [{ k: 'dig', n: P.rhCatoDig }, { k: 'man', keys: CATO, name: 'Cato', n: P.rhCato }],
+    pro: [{ k: 'inf', n: P.rhWarInf }, { k: 'man', keys: CATO, name: 'Cato', n: P.rhWarCato }, { k: 'regard', power: 'rhodes', label: 'Rhodes\'', n: P.rhWarRegard }, { k: 'att', power: 'rhodes', label: 'Rhodes\'', n: P.rhWarAtt }],
+    con: [{ k: 'dig', n: P.rhCatoDig }, { k: 'man', keys: CATO, name: 'Cato', n: P.rhCato }, { k: 'regard', power: 'rhodes', label: 'Rhodes\'', n: P.rhCatoRegard }, { k: 'att', power: 'rhodes', label: 'Rhodes\'', n: P.rhCatoAtt }],
   }),
   pg_athens: day('pg_athens', {
     motion: () => 'Athens has sent three philosophers to ask the House to let the city off a fine of five hundred talents for plundering Oropus, and Carneades has the young men of Rome mad for him. The House will hear the envoys this month; Cato wants their business settled and the philosophers sent home.',

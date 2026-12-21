@@ -104,8 +104,10 @@ import { visitorsMonthly } from './romeVisitors';
 import { curiaMonthly } from './curiaGentium';
 import { testamentaMonthly } from './testamenta';
 import { patresMonthly } from './patresGentes';
+import { graeciaMonthly } from './graecia';
 import { legatiMonthly } from './legatiPacis';
 import { firstContactMonthly } from './firstContact';
+import { migrantesMonthly } from './migrantes';
 import { belliReditusMonthly } from './belliReditus';
 import { jugurthaMonthly } from './jugurtha';
 import { rivalFuneralMonthly } from './rivalFuneral';
@@ -279,6 +281,7 @@ import { xeniaMonthly } from './xenia';
 import { deusMonthly } from './deusHospitis';
 import { memoriaMonthly } from './memoria';
 import { foreignWarsMonthly } from './foreignWars';
+import { nuptiaeRegumMonthly } from './nuptiaeRegum';
 import { foreignMonthly } from './foreign';
 import { colloquiaMonthly } from './colloquia';
 import { druidaeMonthly } from './druidae';
@@ -288,7 +291,11 @@ import { legatiRegumMonthly } from './legatiRegum';
 import { arbitriMonthly } from './arbitri';
 import { regesMonthly } from './regesRedeuntes';
 import { amiciExteriMonthly } from './amiciExteri';
+import { linguaeMonthly } from './linguae';
 import { comitatusMonthly } from './comitatus';
+import { bellumDacicumMonthly } from './bellumDacicum';
+import { amiciAfricaeMonthly } from './amiciAfricae';
+import { institorMonthly } from './institor';
 
 export interface MonthReport {
   income: number;
@@ -466,6 +473,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   // —— Wars ——
   monthlyWars(s);
   patresMonthly(s); // the Republican House decides about Philip, Rhodes, Athens, Carthage and Galba, 200–149 BC (R425)
+  graeciaMonthly(s); // the Greek cities and leagues before the House, 218–125 BC, the Achaean in your house, Massilia's siege (R471)
   testamentaMonthly(s); // the Republican House reads a king's will before the war it starts (Bithynia, December 75 BC)
   regesComitesMonthly(s); // an allied king's counsel before a great war's chapter: the chapter waits on it (R466)
   histWarsMonthly(s);
@@ -541,12 +549,15 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   abroadMonthly(s); // your own ties abroad first: a guest-friend's letter comes before the Senate hears the news
   exsiliumMonthly(s); // an exile's place kept true, and the scene of the island or the town he was sent to (R449)
   amiciExteriMonthly(s); // the people your house knows abroad answer its letters (R438)
+  linguaeMonthly(s); // a month among another people, or with one of them under your roof, counts towards their tongue (R472)
   comitatusMonthly(s); // Caesar's companions on his journeys abroad (R460)
   foreignMonthly(s); // the powers beyond the frontier: successions, drift, raids, envoys, the world's news
   firstContactMonthly(s); // the first meetings with peoples beyond the frontier, told in their year (R418)
+  migrantesMonthly(s); // the wandering peoples: envoys asking land of a governor or the House, allies fleeing ahead of them (R475)
   belliReditusMonthly(s); // the war you voted reaches your guest-friend, your hostages and the boy you raised (R419)
   foreignWarsMonthly(s); // and their wars with each other, after January's drift
   visitorsMonthly(s); // and the kings and envoys who come to Rome in their years (Prusias, Caratacus, Tiridates)
+  nuptiaeRegumMonthly(s); // and the courts' royal weddings, once foreignWarsMonthly has brought the year's bonds into force (R474)
   curiaMonthly(s); // and the House hears the nations under the emperors (Commagene, Arabia, the Euphrates, Dacia, the Goths)
   colloquiaMonthly(s); // and Caesar, or his legate, meets a king on the frontier with his companions (R433)
   druidaeMonthly(s); // and the druids: the Aeduan in the Senate, the egg at Caesar's tribunal, Mona (R435)
@@ -555,6 +566,9 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   legatiRegumMonthly(s); // and Rome's legates between kings at war: Libyssa 183 BC, Pharnaces 182 BC, Petra AD 37 (R452)
   arbitriMonthly(s); // and Rome as judge between kings at peace with it: their envoys at the door, the hearing, the ruling (R464)
   regesMonthly(s); // and the princes Rome kept go out to their thrones or come back kings (R439)
+  bellumDacicumMonthly(s); // and Trajan's Dacian wars for a young man who serves in them, AD 101–106 (R473)
+  amiciAfricaeMonthly(s); // and Rome's first friends in Africa: Syphax's centurions, 213 BC; grain from Egypt, 210 BC (R473)
+  institorMonthly(s); // and your freedman abroad: his accounts, his letters, the dated days of his city (R477)
 
   // —— Elections ——
   if (s.month === ELECTION_MONTH) holdElections(s);

@@ -93,9 +93,13 @@ export const SENATORIAL = new Set(['asia', 'africa', 'macedonia', 'hispania_ulte
 export const provinceKind = (s: GameState, id: string) => (s.era !== 'principate' ? 'republican' : SENATORIAL.has(id) ? 'senatorial' : 'imperial');
 
 const reigning = (s: GameState) => (s.era === 'principate' && s.princepsId && s.princepsId !== s.playerId ? s.people[s.princepsId] : undefined);
-const busy = (s: GameState) => !!(s.player.post || s.player.command || s.player.staffPost || s.player.soldier || player(s).exiled);
+// a man at his studies abroad is offered no post until the course is done (engine/education.ts, R483)
+const busy = (s: GameState) => !!(s.player.post || s.player.command || s.player.staffPost || s.player.soldier || player(s).exiled || s.sflags.studyAt);
 const frontier = (s: GameState) => {
   const wars = s.world.wars.filter((w) => PROVINCES[w.province] && !PROVINCES[w.province].theatre);
+  // a dated great war (data/histwars.ts) is where Caesar sends his new officers: Moesia in the Dacian wars (R479)
+  const great = wars.filter((w) => !!w.hist);
+  if (great.length) return pick(s, great).province;
   if (wars.length) return pick(s, wars).province;
   return pick(s, ['pannonia', 'moesia', 'britannia', 'syria', 'hispania_citerior', 'dacia'].filter((p) => PROVINCES[p] && isRomanIn(PROVINCES[p], s.year)));
 };

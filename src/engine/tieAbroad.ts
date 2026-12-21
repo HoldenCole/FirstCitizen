@@ -4,11 +4,16 @@
 // player's house holds one, drawn from its background and the year: the old houses' friendships with kings, the
 // traders' partners at Alexandria, Petra or Panticapaeum, a soldier father's comrade among the Numidian horse.
 // The choice is read from the state of the dice without rolling them, so a seed gives the same world it always gave.
+// R468: a house holds no tie with a people Rome has not met (data/firstContact.ts knownToRome); a merchant's partner, a
+// soldier's comrade and a kinsman bear their people's plain names, never a man history names in his years; and the
+// trading houses of the empire's starts have more partners than the Bosporan grain factor: the amber road, the myrrh
+// of Muza and, after the peace of AD 298, the silk of Nisibis.
 import type { Background, GameState } from './types';
 import { POWER_DEFS, footingIn, powerExists } from '../data/powers';
+import { knownToRome } from '../data/firstContact';
 import { foreignOf } from './foreignState';
-import { hostNames, hostTown } from './hospites';
-import { knowExterus } from './exteri';
+import { hostNames, hostTown, plainHosts } from './hospites';
+import { OLD_TIE_NOTE, knowExterus } from './exteri';
 import { log } from './util';
 
 const OLD: Background[] = ['patrician', 'nobilis', 'heir'];
@@ -32,19 +37,26 @@ export interface Tie {
   regard: number;
   /** a noble of that court is the house's guest-friend */
   friend: boolean;
+  /** the friend is a private man (a merchant, a soldier's comrade, a kinsman), not a noble of the court: he bears one of
+   *  his people's plain names (engine/hospites.ts plainHosts), never a man history names in his years */
+  plain?: boolean;
   /** how the house came by it, as a sentence without its full stop */
   how: (s: GameState, bg: Background, friend: string, town: string) => string;
 }
 
 export const TIES: Tie[] = [
+  // the ten legates who settled Asia after Magnesia and gave Eumenes II the lands of Antiochus (Livy 37.55–56, 38.38–39).
+  // Listed first since R468: a start takes the tie at rng % n, and this order keeps the ties the tests' seeds read at the
+  // 140 and 91 BC starts now that the Seleucid letter opens there too
+  { id: 'asia_ten', power: 'pergamon', from: -188, to: -134, bgs: OLD, regard: 20, friend: true,
+    how: (s, _b, f, t) => `${cap(forebear(s.year, -188))} sat among the ten legates who settled Asia after Magnesia in 188 BC and gave King Eumenes the lands Antiochus lost; the Attalids have counted your house among their friends ever since, and ${f} of ${t} is your guest-friend` },
   // Rome and Ptolemy II exchanged embassies in 273 BC (Livy, Periochae 14; Dionysius of Halicarnassus 20.14)
   { id: 'alexandria_envoys', power: 'ptolemies', from: -218, to: -31, bgs: OLD, regard: 20, friend: true,
     how: (s, _b, f, t) => `${cap(forebear(s.year, -273))} was among the envoys Rome sent to Alexandria in 273 BC, when King Ptolemy first asked for the friendship of the Roman people, and the court has written to your house in Greek in every generation since; ${f} of ${t} keeps the other half of your house's guest-token` },
-  // the ten legates who settled Asia after Magnesia and gave Eumenes II the lands of Antiochus (Livy 37.55–56, 38.38–39)
-  { id: 'asia_ten', power: 'pergamon', from: -188, to: -134, bgs: OLD, regard: 20, friend: true,
-    how: (s, _b, f, t) => `${cap(forebear(s.year, -188))} sat among the ten legates who settled Asia after Magnesia in 188 BC and gave King Eumenes the lands Antiochus lost; the Attalids have counted your house among their friends ever since, and ${f} of ${t} is your guest-friend` },
-  // Masinissa's horse on Scipio's wings at Zama (Livy 30.33–35; Polybius 15.9–14)
-  { id: 'zama', power: 'numidia', from: -201, to: -47, bgs: OLD, regard: 20, friend: true,
+  // Masinissa's horse on Scipio's wings at Zama (Livy 30.33–35; Polybius 15.9–14). The friend bears a plain name: the
+  // court's dated men include Masintha, the "young noble" Caesar defended in 62 BC (Suetonius, Julius 71), and an
+  // inherited guest-friend is a man of forty or fifty
+  { id: 'zama', power: 'numidia', from: -201, to: -47, bgs: OLD, regard: 20, friend: true, plain: true,
     how: (s, _b, f) => `${cap(forebear(s.year, -202))} fought beside Masinissa's horsemen at Zama in 202 BC, and the kings of Numidia still send your house a lion's skin at the Saturnalia; ${f}, a noble of their court, is your guest-friend` },
   // the envoys of Judas Maccabaeus and the treaty cut in bronze (1 Maccabees 8.17–32)
   { id: 'maccabees', power: 'judaea', from: -161, to: -64, bgs: OLD, regard: 15, friend: true,
@@ -65,11 +77,19 @@ export const TIES: Tie[] = [
   // the peace of Nisibis, AD 298, gives Armenia back to Tiridates III (Peter the Patrician, fr. 14)
   { id: 'tiridates_iii', power: 'armenia', from: 298, to: 330, bgs: [...OLD, 'miles', 'provincial'], regard: 15, friend: true,
     how: (s, _b, f, t) => `${cap(forebear(s.year, 298))} marched with Galerius when the peace of AD 298 gave Armenia back to King Tiridates, and ${f} of ${t}, who rode in the king's guard, has been your house's guest-friend since` },
+  // The peace of Apamea, 188 BC: "friendship between Antiochus and the Romans for all time" (Polybius 21.42.1), the
+  // king's oath taken by legates sent to him (Livy 38.39.1), and Rhoeteum and Gergithus given to Ilium, not for any
+  // service but in memory of the kinship (Livy 38.39.10). R454's tie was the Senate's letter to King Seleucus about Ilium
+  // (Suetonius, Claudius 25.3), a letter that is doubted; Rome first dealt with the Seleucids in 200 BC
+  // (data/firstContact.ts), so since R468 the tie opens at Apamea, not in 218 BC (the Bargusii take its place), and keeps
+  // its id for saves
+  { id: 'ilium_letter', power: 'seleucids', from: -188, to: -84, bgs: OLD, regard: 10, friend: true,
+    how: (s, _b, f, t) => `${cap(forebear(s.year, -188))} went with the legates who took King Antiochus' oath to the peace of Apamea in 188 BC, which wrote friendship between the king and the Roman people for all time, and heard them give the men of Ilium, Rome's kin, two towns of the Troad in memory of their common blood; the court at ${t} keeps the names of the Romans who took the oath, and ${f} is your house's guest-friend there` },
+  // R468: after Saguntum fell, the envoys who declared war at Carthage crossed into Spain to seek friends: the Bargusii,
+  // weary of Punic rule, received them kindly, and the Volciani sent them away (Livy 21.19.6–11; Polybius 3.20)
+  { id: 'bargusii', power: 'iberians', from: -218, to: -206, bgs: OLD, regard: 12, friend: true,
+    how: (s, _b, f) => `${cap(forebear(s.year, -218))} went with the envoys Rome sent to Carthage when Saguntum fell, and crossed with them into Spain to seek friends there: the Volciani sent them away, but the Bargusii, weary of Carthage's rule, received them kindly, and ${f}, who lodged him among the Bargusii, has been your house's guest-friend since` },
   // R454: more than one tie where a start offered only one.
-  // The Senate's letter in Greek to King Seleucus, promising friendship if he kept the men of Ilium, Rome's kin, free of
-  // every burden (Suetonius, Claudius 25.3)
-  { id: 'ilium_letter', power: 'seleucids', from: -218, to: -193, bgs: OLD, regard: 10, friend: true,
-    how: (s, _b, f, t) => `${cap(forebear(s.year, -240))} carried the Senate's letter in Greek to King Seleucus, offering him the friendship of the Roman people if he kept the men of Ilium, Rome's kin, free of every burden; the court at ${t} keeps the names of the Romans who brought it, and ${f} is your house's guest-friend there` },
   // Phraates IV sent his four sons, with their wives and sons, to Augustus as pledges in 10 BC (Strabo 16.1.28; Res
   // Gestae 32; Tacitus, Annals 2.1–2)
   { id: 'phraates_sons', power: 'parthia', from: -9, to: 113, bgs: OLD, regard: 10, friend: true,
@@ -99,28 +119,43 @@ export const TIES: Tie[] = [
     how: (s, b, f) => `${cap(forebear(s.year, 298))} ${b === 'miles' ? 'stood guard' : 'had charge'} over King Narseh's wives and children after Galerius took the Persian camp, and kept them with honour until the peace of AD 298 sent them home; ${f}, who came for them with the king's embassy, has been your house's guest-friend since` },
   // the Celtiberians vie with each other to lodge a stranger (Diodorus 5.34.1), and swore hospitality on bronze tokens
   // cut as clasped hands or beasts, each house keeping half (the hospitality tokens of Celtiberia)
-  { id: 'celtiberian_token', power: 'iberians', from: -132, to: -81, bgs: ['miles'], regard: 12, friend: true,
+  { id: 'celtiberian_token', power: 'iberians', from: -132, to: -81, bgs: ['miles'], regard: 12, friend: true, plain: true,
     how: (s, _b, f) => `${cap(forebear(s.year, -133))} served at Numantia under Scipio and stayed in Spain after it fell, and he and ${f}, a Celtiberian, broke a bronze token cut in the shape of two clasped hands, as the Celtiberians do when they swear to lodge each other; ${f} still keeps his half` },
   // the soldier's father and the Numidian horse that served with every Roman army in Africa and Spain
-  { id: 'numidian_horse', power: 'numidia', from: -150, to: -47, bgs: ['miles'], regard: 15, friend: true,
+  { id: 'numidian_horse', power: 'numidia', from: -150, to: -47, bgs: ['miles'], regard: 15, friend: true, plain: true,
     how: (_s, _b, f) => `Your father served in Africa beside the Numidian horse, and shared his bread with ${f} when their column was cut off in the hills; the Numidian swore to repay it, and his letters still find your mother's door` },
   // wine up the Rhône and the Saône, "a slave for a jar" (Diodorus 5.26)
-  { id: 'rhone_wine', power: 'gauls', from: -150, to: -51, bgs: TRADE, regard: 15, friend: true,
+  { id: 'rhone_wine', power: 'gauls', from: -150, to: -51, bgs: TRADE, regard: 15, friend: true, plain: true,
     how: (_s, b, f, t) => `${b === 'plebs' ? 'Your father carried' : 'Your father sold'} Campanian wine up the Rhône and the Saône, where the Gauls pay a slave for a jar, and ${f}, at ${t}, still owes your house the price of forty jars and a friendship he means to repay` },
-  { id: 'alexandria_oil', power: 'ptolemies', from: -218, to: -31, bgs: TRADE, regard: 10, friend: true,
+  { id: 'alexandria_oil', power: 'ptolemies', from: -218, to: -31, bgs: TRADE, regard: 10, friend: true, plain: true,
     how: (_s, b, f) => `${b === 'plebs' ? 'Your father loaded' : "Your father's ships carried"} Campanian oil and wine for Alexandria, and ${f}, who bought it for the king's table, counts your house a friend` },
-  { id: 'antioch_glass', power: 'seleucids', from: -160, to: -65, bgs: TRADE, regard: 8, friend: true,
+  { id: 'antioch_glass', power: 'seleucids', from: -160, to: -65, bgs: TRADE, regard: 8, friend: true, plain: true,
     how: (_s, b, f, t) => `A Syrian glass-seller lodged ${b === 'plebs' ? "above your father's shop in the Subura" : "in your father's house"} for twelve years before he went home rich; ${f} still writes from ${t}, and your house is welcome at his door` },
-  { id: 'incense', power: 'nabataeans', from: -100, to: 105, bgs: TRADE, regard: 10, friend: true,
+  // from 65 BC, when Rome first dealt with the Nabataeans (data/firstContact.ts; R468)
+  { id: 'incense', power: 'nabataeans', from: -65, to: 105, bgs: TRADE, regard: 10, friend: true, plain: true,
     how: (_s, _b, f, t) => `Your father bought frankincense and myrrh at Puteoli from the Nabataean caravan-men for twenty years, and ${f}, a merchant of ${t}, calls your house friend` },
   // the monsoon run from Myos Hormos to India (Strabo 2.5.12: 120 ships a year under Augustus)
-  { id: 'pepper', power: 'india', from: -20, to: 400, bgs: TRADE, regard: 10, friend: true,
+  { id: 'pepper', power: 'india', from: -20, to: 400, bgs: TRADE, regard: 10, friend: true, plain: true,
     how: (_s, _b, f, t) => `Your uncle sailed with the monsoon from Myos Hormos to the pepper coast and came home rich enough to buy a farm, and ${f}, a merchant of ${t}, still writes to your house` },
-  { id: 'bosporus_grain', power: 'bosporus', from: -63, to: 400, bgs: TRADE, regard: 10, friend: true,
+  { id: 'bosporus_grain', power: 'bosporus', from: -63, to: 400, bgs: TRADE, regard: 10, friend: true, plain: true,
     how: (_s, _b, f, t) => `Your father shipped Bosporan wheat and salt fish from ${t}, and ${f}, the king's factor at the harbour there, counts your house a friend` },
+  // R468: the trades of the empire's starts beside the grain of the Bosporus.
+  // The amber road: a Roman knight sent by the man who gave Nero's games went from Carnuntum to the amber coast, some
+  // 600 miles, and brought back amber enough to stud the nets of the arena (Pliny, Natural History 37.45); the Aestii
+  // gather it in the shallows and marvel at the price they are paid (Tacitus, Germania 45.4–5)
+  { id: 'amber', power: 'germans', from: 14, to: 350, bgs: TRADE, regard: 10, friend: true, plain: true,
+    how: (_s, b, f) => `${b === 'plebs' ? 'Your father drove the wagons' : "Your father's agents went"} north from Carnuntum on the amber road to the shore of the northern sea, where amber is gathered from the shallows, and ${f}, the German whose people saw the wagons safely through their country, still sends word by the traders who come down to the Danube` },
+  // Muza, the Arab port of the Red Sea, "crowded with Arab shipowners and seamen", selling myrrh and frankincense to the
+  // ships from Egypt (Periplus of the Erythraean Sea 21–24); the ships sailed from Myos Hormos and Berenice (Strabo
+  // 2.5.12, 17.1.45)
+  { id: 'myrrh', power: 'arabia_felix', from: -20, to: 400, bgs: TRADE, regard: 10, friend: true, plain: true,
+    how: (_s, b, f, t) => `${b === 'plebs' ? 'Your father sailed' : "Your father's ships sailed"} from Berenice down the Red Sea to Muza, the Arab port crowded with shipowners and seamen, for myrrh and frankincense, and ${f}, a merchant of ${t}, still sends your house the first myrrh of the year` },
+  // the peace of AD 298 made Nisibis the one place where the two empires traded (Peter the Patrician, fragment 14)
+  { id: 'nisibis_silk', power: 'persia', from: 299, to: 336, bgs: TRADE, regard: 8, friend: true, plain: true,
+    how: (_s, b, f, t) => `${b === 'plebs' ? 'Your father kept a stall' : 'Your father kept a counting-house'} at Nisibis, where since the peace of AD 298 all trade between the empires must pass, and bought silk there from ${f}, a merchant of ${t}, who counts your house a friend` },
   // the Italians of Delos, a free port from 166 BC (Polybius 30.31; Strabo 10.5.4)
   ...(['seleucids', 'pontus', 'bithynia', 'ptolemies'] as const).map((power): Tie => ({
-    id: `delos_${power}`, power, from: -166, to: -89, bgs: ['socius'], regard: 10, friend: true,
+    id: `delos_${power}`, power, from: -166, to: -89, bgs: ['socius'], regard: 10, friend: true, plain: true,
     how: (_s, _b, f, t) => `Your uncle's freedmen keep a counting-house on Delos among the Italians who have traded there since it was made a free port, and ${f}, an agent of the court at ${t}, is your family's old friend`,
   })),
   // the first Illyrian war: the consul Gnaeus Fulvius sailed against Queen Teuta, and the Parthini and Atintani gave
@@ -128,23 +163,23 @@ export const TIES: Tie[] = [
   { id: 'illyrian_parthini', power: 'illyrians', from: -228, to: -200, bgs: [...OLD, 'miles'], regard: 15, friend: true,
     how: (s, b, f) => `${cap(forebear(s.year, -229))} served ${b === 'miles' ? 'in the ranks' : 'as a military tribune'} under the consul Gnaeus Fulvius when the fleet sailed against Queen Teuta in 229 BC, and lay sick through the winter among the Parthini after they gave themselves into the friendship of the Roman people; ${f}, in whose house he lay, still sends a jar of honey every spring` },
   // Brundisium, a Latin colony from 244 BC (Livy, Periochae 19), and the friendship Ptolemy II sought in 273
-  { id: 'brundisium_alexandria', power: 'ptolemies', from: -218, to: -167, bgs: ['socius'], regard: 10, friend: true,
+  { id: 'brundisium_alexandria', power: 'ptolemies', from: -218, to: -167, bgs: ['socius'], regard: 10, friend: true, plain: true,
     how: (_s, _b, f, t) => `Your family's ships have sailed from Brundisium to Alexandria since King Ptolemy first sought the friendship of the Roman people, with Apulian wool and wine out and linen and papyrus home, and ${f}, an agent of the king's household at ${t}, is your family's old friend` },
   // the Batavians, who were once a people of the Chatti and crossed the Rhine to the island, and gave Rome men and
   // arms in place of tribute (Tacitus, Histories 4.12; Germania 29)
-  { id: 'batavian_kin', power: 'germans', from: 14, to: 69, bgs: ['provincial'], regard: 12, friend: true,
+  { id: 'batavian_kin', power: 'germans', from: 14, to: 69, bgs: ['provincial'], regard: 12, friend: true, plain: true,
     how: (_s, _b, f) => `Your father served his twenty-five years in a Batavian cohort on the Rhine and married a Batavian wife, whose people crossed the river from the Chatti long ago and still have kin on the far bank; her cousin ${f} is a man of weight among the free Germans there, and sends word by the traders who cross the river` },
   // the frontier families with kin across the Danube
-  { id: 'across_danube', power: 'dacians', from: 89, to: 105, bgs: ['provincial'], regard: 15, friend: true,
+  { id: 'across_danube', power: 'dacians', from: 89, to: 105, bgs: ['provincial'], regard: 15, friend: true, plain: true,
     how: (_s, _b, f, t) => `Your mother's people live across the Danube among the Dacians, and her brother's son ${f} sits in the king's council at ${t}` },
 ];
 
-/** The ties the house could have inherited, as the game opens: its background's, in the year, at a court that stands
- *  and is not at war with Rome. */
+/** The ties the house could have inherited, as the game opens: its background's, in the year, at a court that stands,
+ *  that Rome has met (R468: not a people Rome knows only by rumour) and that is not at war with Rome. */
 export function tiesFor(s: GameState, bg: Background): Tie[] {
   return TIES.filter((t) => {
     const d = POWER_DEFS[t.power];
-    return t.bgs.includes(bg) && s.year >= t.from && s.year <= t.to && !!d && powerExists(d, s.year) && !s.foreign?.[t.power]?.gone && footingIn(d, s.year) !== 'war';
+    return t.bgs.includes(bg) && s.year >= t.from && s.year <= t.to && !!d && powerExists(d, s.year) && !s.foreign?.[t.power]?.gone && knownToRome(s, t.power) && footingIn(d, s.year) !== 'war';
   });
 }
 
@@ -155,12 +190,13 @@ export function inheritTie(s: GameState, bg: Background): Tie | undefined {
   const h = s.rng >>> 0;
   const t = list[h % list.length];
   const f = foreignOf(s, t.power);
-  const names = hostNames(s, t.power);
+  // a private man bears his people's plain names; a noble of the court may be the man history names in his years
+  const names = t.plain ? plainHosts(s, t.power) : hostNames(s, t.power);
   const friend = t.friend && names.length ? names[(h >>> 8) % names.length] : '';
   const town = hostTown(t.power, friend, s.year);
   f.you = Math.max(f.you ?? 0, t.regard);
   // the friend is of the father's generation: 42–51 years old as the game opens (engine/senectus.ts ages him)
-  if (friend) { f.friend = friend; knowExterus(s, t.power, friend, 'friend', { note: 'the old tie of your houses', born: s.year - 42 - ((h >>> 16) % 10) }); }
+  if (friend) { f.friend = friend; knowExterus(s, t.power, friend, 'friend', { note: OLD_TIE_NOTE, born: s.year - 42 - ((h >>> 16) % 10) }); }
   s.sflags.tieAbroad = t.id;
   log(s, `${t.how(s, bg, friend, town)} (their regard for you +${f.you}${friend ? `; your guest-friend: ${friend}` : ''}).`, 'world');
   return t;

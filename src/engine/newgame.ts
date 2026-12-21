@@ -19,8 +19,9 @@ import { beginWardship } from './childState';
 import { DEFAULT_RULES } from './rules';
 import { seedForeign } from './foreignState';
 import { inheritTie } from './tieAbroad';
+import { newTongues } from './linguae';
 
-export const SAVE_VERSION = 16;
+export const SAVE_VERSION = 17;
 
 export interface NewGameOptions {
   praenomen: string;
@@ -417,6 +418,8 @@ export function createNewGame(opts: NewGameOptions): GameState {
   }
   // the house's one friendship beyond the frontier, inherited with its name (engine/tieAbroad.ts; rolls no dice)
   inheritTie(s, opts.background);
+  // the tongues he speaks (engine/linguae.ts, R472): Latin, the Greek his schooling gave him, a provincial's own tongue
+  s.player.tongues = newTongues(s, opts.background === 'provincial' ? sc.auxLevy ?? sc.levy : undefined);
   if (opts.background === 'miles' || opts.background === 'socius' || opts.background === 'provincial') {
     const where = opts.background === 'provincial' ? sc.auxLevy ?? sc.levy : sc.levy;
     const sol = enlist(s, where);

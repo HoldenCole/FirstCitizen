@@ -45,7 +45,8 @@ describe('R453: small slips', () => {
     const s = game('hannibal');
     s.sflags.kingClient = 'Ptolemy'; s.sflags.kingKey = 'Ptolemy'; s.sflags.kingPid = 'ptolemies';
     s.year = -188;
-    expect(needKinds(s)).toEqual(['debt', 'border']);
+    // R482: a debt to Roman bankers only from 70 BC; a border case from 193 BC
+    expect(needKinds(s)).toEqual(['border']);
     s.year = -160;
     expect(needKinds(s)).toContain('brother');
     expect(EVENTS.king_needs.text(s, { kind: 'brother' })).toContain('the younger Ptolemy');

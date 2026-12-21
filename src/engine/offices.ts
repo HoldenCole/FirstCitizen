@@ -44,8 +44,8 @@ const CONSUL_DECREES: { id: string; title: (s: GameState) => string; ok: (s: Gam
   { id: 'buy_grain', ok: (s) => s.world.grain < 60 && s.world.treasury > 900_000, title: () => 'Emergency Grain Purchase', params: () => ({ effects: 'Treasury −900,000; grain +30; plebeian unrest −6.' }) },
   { id: 'colony', ok: (s) => s.world.treasury > 600_000, title: () => 'Found a Colony', params: () => ({ effects: 'Plebeian unrest −6; allies’ discontent −2; treasury −600,000.' }) },
   { id: 'games', ok: (s) => s.world.treasury > 300_000, title: () => 'Votive Games for Jupiter Optimus Maximus', params: () => ({ effects: 'Treasury −300,000; plebeian unrest −4.' }) },
-  // terms only from a foreign people whose war has reached its own end (engine/paxSenatus.ts: not Hannibal before Zama's
-  // year, not Sertorius or the slaves), the worst such war first
+  // terms only from a foreign people whose war has reached its own end (engine/paxSenatus.ts: never Hannibal, whose war
+  // history won; not Sertorius or the slaves), the worst such war first
   {
     id: 'peace', ok: (s) => !!termsWar(s, true),
     title: (s) => `Accept Terms from ${termsWar(s, true)?.name ?? 'the enemy'}`,

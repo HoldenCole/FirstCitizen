@@ -4,13 +4,19 @@
 // The boy belongs to the people your province's war is fought against (data/hostages.ts names them and their sons),
 // and that people's court remembers what became of him: a friend of Rome going home is your guest-friend there, a
 // hostage who turns sets his court against you and against Rome (engine/foreignState.ts).
+// A governor's officer on a frontier post may be given one too (R484): a chief of a free people at peace beyond the
+// province seals the peace with his son, and the governor puts the boy in the officer's charge. Only a land frontier of
+// a province Rome holds that year, with a people of chiefs beyond it that still stands (postPeoples): none beyond Asia,
+// which never had a frontier, or Italy, and none beyond Spain after the Cantabrian wars ended the fighting there in
+// 19 BC (Cassius Dio 54.11; Florus 2.33). He is offered by the same scene as a war's boy and lives the same life after.
 import type { GameState } from './types';
 import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from './events';
 import { chance, pick, randInt } from './rng';
-import { log } from './util';
+import { log, shortName } from './util';
 import { makeClientKing, TRIBUTE } from './kings';
-import { HIST_WAR_POWER, foreignOf, foreignView, powersNow } from './foreignState';
+import { HIST_WAR_POWER, atWarWithRome, foreignOf, foreignView, powersNow } from './foreignState';
 import { POWER_DEFS, bordersIn, footingIn } from '../data/powers';
+import { PROVINCES, isRomanIn, provinceNameIn } from '../data/world';
 import { ENEMY_PEOPLE, NAME_POOLS, NAME_TRIBE, POOL_YEARS, POWER_PEOPLE, type HostagePeople } from '../data/hostages';
 import * as fx from './effects';
 import { knowExterus } from './exteri';
@@ -56,12 +62,57 @@ export function warPeoples(s: GameState): HostagePeople[] {
   return foes.map((d) => POWER_PEOPLE[d.id]);
 }
 
+/** The people whose names fit this year: the one asked for, or another people of the same power whose pool's years fit
+ *  (data/hostages.ts POOL_YEARS), or none. Pure. */
+function peopleFor(s: GameState, hp: HostagePeople): HostagePeople | undefined {
+  const fit = (p: HostagePeople) => { const y = POOL_YEARS[p.pool]; return !y || (s.year >= y[0] && s.year <= y[1]); };
+  return fit(hp) ? hp : hp.power ? [...Object.values(ENEMY_PEOPLE), ...Object.values(POWER_PEOPLE)].find((p) => p.power === hp.power && fit(p)) : undefined;
+}
+
+/** A month's chance, for a governor's officer on a frontier post, that a chief beyond it gives him a son (once a post). */
+export const POST_CHANCE = 0.02;
+/** Peoples that lie across the sea from a province, not over a land frontier (engine/vicinus.ts tells the same crossings):
+ *  no chief sends his son across the straits or the Ocean to a governor's officer. */
+const BY_SEA: Record<string, string[]> = { mauri: ['hispania_ulterior'], britons: ['gallia_transalpina'], goths: ['asia'] };
+/** The peoples beyond a frontier province who might give a governor's officer a chief's son for the peace: a land
+ *  frontier of a province Rome holds this year, no war in it, and beyond it a people of chiefs (data/hostages.ts
+ *  POWER_PEOPLE with no lord: kings' sons are engine/regii.ts') that stands this year, is at peace with Rome and has a
+ *  boy's name for the year. Never Asia, which never had a frontier, or Italy; and never Spain after 19 BC, when the
+ *  Cantabrian wars were over (Cassius Dio 54.11; Florus 2.33) and no free people lay beyond Tarraconensis any more
+ *  (data/powers.ts ends the Iberians that year). Pure. */
+export function postPeoples(s: GameState, prov: string): string[] {
+  const p = PROVINCES[prov];
+  if (!p || prov === 'asia' || prov === 'italia' || !isRomanIn(p, s.year) || s.world.wars.some((w) => w.province === prov)) return [];
+  return powersNow(s).filter((d) => bordersIn(d, s.year).includes(prov) && !BY_SEA[d.id]?.includes(prov) && !!POWER_PEOPLE[d.id] && !POWER_PEOPLE[d.id].lord
+    && !atWarWithRome(s, d.id) && footingIn(d, s.year) !== 'war' && !!peopleFor(s, POWER_PEOPLE[d.id])).map((d) => d.id);
+}
+
+/** The tribes of a land of many tribes (data/hostages.ts POWER_PEOPLE `tribes`) that lie beyond a frontier, for a boy
+ *  given there: the Province's own neighbours among the Gauls (Caesar, Gallic War 1.2–11 the Helvetii, Sequani and
+ *  Aedui; 7.7 the Arverni); none of the named tribes beyond the Pyrenees, the Alps or the Danube, where the Germans were
+ *  Suebi (Tacitus, Germania 42) and a boy is called by his people's plain name. A frontier not listed takes them all. */
+const POST_TRIBES: Record<string, Record<string, string[]>> = {
+  gallia_transalpina: { gauls: ['Aeduan', 'Sequanian', 'Arvernian', 'Helvetian'] },
+  gallia_cisalpina: { gauls: [], germans: [] },
+  hispania_citerior: { gauls: [] },
+  pannonia: { germans: [] },
+};
+/** The boy a chief beyond a frontier gives for the peace: as a war's boy is drawn, but of a tribe that lies beyond that
+ *  frontier, or of his people with no tribe named (a name of the pool, the people's own word). */
+function postBoy(s: GameState, prov: string, id: string): Ctx | undefined {
+  const hp = POWER_PEOPLE[id];
+  const near = POST_TRIBES[prov]?.[id];
+  if (!hp?.tribes || !near || peopleFor(s, hp) !== hp) return hp ? drawHostage(s, hp) : undefined;
+  const own = NAME_POOLS[hp.pool].filter((n) => near.includes(NAME_TRIBE[n] ?? ''));
+  const name = pick(s, own.length ? own : NAME_POOLS[hp.pool]);
+  return { pid: hp.power ?? '', lord: hp.lord ?? '', name, adj: own.length ? NAME_TRIBE[name] : hp.adj };
+}
+
 /** The boy for a war this year: his name, his people's power, the word for his people and what his father is called.
  *  A pool outside its years (data/hostages.ts POOL_YEARS) gives way to another people of the same power whose years
  *  fit, or to none; in a land of many tribes the boy keeps his own name's tribe (NAME_TRIBE). */
 export function drawHostage(s: GameState, hp: HostagePeople): Ctx | undefined {
-  const fit = (p: HostagePeople) => { const y = POOL_YEARS[p.pool]; return !y || (s.year >= y[0] && s.year <= y[1]); };
-  const use = fit(hp) ? hp : hp.power ? [...Object.values(ENEMY_PEOPLE), ...Object.values(POWER_PEOPLE)].find((p) => p.power === hp.power && fit(p)) : undefined;
+  const use = peopleFor(s, hp);
   if (!use) return undefined;
   const base = { pid: use.power ?? '', lord: use.lord ?? '' };
   if (use.tribes) {
@@ -80,18 +131,29 @@ const people = (c: Ctx) => (c.pid ? POWER_DEFS[String(c.pid)]?.people ?? '' : ''
 const court = (s: GameState, c: Ctx) => (c.pid && stands(s, String(c.pid)) ? String(c.pid) : '');
 
 /** The boy's people kept in the hostage's ctx (from the scene that offered him, or the flags while he is in your house). */
-const boyCtx = (s: GameState): Ctx => ({ name: s.sflags.hostage ?? '', pid: s.sflags.hostagePid ?? '', adj: s.sflags.hostageGens ?? '', lord: s.sflags.hostageLord ?? '' });
+const boyCtx = (s: GameState): Ctx => ({ name: s.sflags.hostage ?? '', pid: s.sflags.hostagePid ?? '', adj: s.sflags.hostageGens ?? '', lord: s.sflags.hostageLord ?? '', why: s.sflags.hostageWhy ?? '' });
 
-/** A boy offered in your camp, or (ctx.why 'peace', offerHostage) one of the hostages of a peace you made, come to Rome. */
-const inCamp = (c: Ctx) => c.why !== 'peace';
+/** A boy offered in your camp, or (ctx.why 'peace', offerHostage) one of the hostages of a peace you made, come to Rome,
+ *  or (ctx.why 'post') a chief's son given for the peace on the frontier of the province where you serve. */
+const inCamp = (c: Ctx) => c.why !== 'peace' && c.why !== 'post';
+const onPost = (c: Ctx) => c.why === 'post';
+const provOf = (s: GameState, c: Ctx) => provinceNameIn(String(c.prov ?? ''), s.year);
+const govOf = (c: Ctx) => String(c.gov || 'the governor');
+const capF = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+const chiefsOf = (c: Ctx) => (c.adj ? `the ${String(c.adj)} chiefs` : 'the chiefs');
 const OFFER_OPEN: Opening[] = [
   { ok: (_s, c) => inCamp(c), text: (_s, c) => `The beaten chiefs come to your tent to give hostages for their good faith. Among them is ${String(c.name)}, ${c.adj ? `son of the greatest of the ${String(c.adj)} ${String(c.lord || 'chief')}s` : 'the paramount chief’s son'}, perhaps nine years old, who looks at your lictors without blinking.` },
   { ok: (_s, c) => inCamp(c), text: (_s, c) => `The peace is sworn over a slaughtered pig, and the hostages are brought out to be counted. The last is the smallest: ${String(c.name)}, ${c.adj ? `the son of ${fatherOf(c)} who held out longest` : 'the son of the chief who held out longest'}, nine or ten years old, holding his father’s hand until he is told to let it go.` },
   { ok: (_s, c) => inCamp(c), text: (_s, c) => `Your quaestor reads out the list of hostages the beaten ${c.adj ? `${String(c.adj)} ${String(c.lord || 'chief')}s` : 'chiefs'} have sent. One name he reads twice, because the interpreter insists: ${String(c.name)}, the son of the man who led them, a boy of about nine who has never seen a city.` },
   // the hostages of a peace were lodged about Italy and in Roman houses: Polybius, one of the thousand Achaeans, was kept
   // at Rome by the wish of Aemilius Paullus' sons (Polybius 31.23–24); Carthage's were held in the towns of Latium (Livy 32.26)
-  { ok: (_s, c) => !inCamp(c), text: (_s, c) => `The hostages of the peace you made with ${people(c) || 'the beaten'} reach Rome under a centurion’s escort, to be lodged with men who will answer for them. One is brought to your house, because your terms named them: ${String(c.name)}, ${c.adj ? `the son of ${fatherOf(c)}` : 'a chief’s son'}, nine or ten years old, who has never seen a city.` },
-  { ok: (_s, c) => !inCamp(c), text: (_s, c) => `A centurion is at your door with a boy in a cloak too big for him: ${String(c.name)}, ${c.adj ? `son of ${fatherOf(c)}` : 'a chief’s son'}, one of the hostages your own terms took from ${people(c) || 'the beaten'}. The others are lodged with other houses; this one, the centurion says, should live with the man who asked for him.` },
+  { ok: (_s, c) => !inCamp(c) && !onPost(c), text: (_s, c) => `The hostages of the peace you made with ${people(c) || 'the beaten'} reach Rome under a centurion’s escort, to be lodged with men who will answer for them. One is brought to your house, because your terms named them: ${String(c.name)}, ${c.adj ? `the son of ${fatherOf(c)}` : 'a chief’s son'}, nine or ten years old, who has never seen a city.` },
+  { ok: (_s, c) => !inCamp(c) && !onPost(c), text: (_s, c) => `A centurion is at your door with a boy in a cloak too big for him: ${String(c.name)}, ${c.adj ? `son of ${fatherOf(c)}` : 'a chief’s son'}, one of the hostages your own terms took from ${people(c) || 'the beaten'}. The others are lodged with other houses; this one, the centurion says, should live with the man who asked for him.` },
+  // a frontier post (R484): chiefs beyond the province renewed their peace with the governor and left sons as pledges,
+  // as the Treveran Indutiomarus gave his son among two hundred hostages (Caesar, Gallic War 5.4)
+  { ok: (_s, c) => onPost(c), text: (s, c) => `${capF(govOf(c))} has sworn the peace again with ${chiefsOf(c)} beyond ${provOf(s, c)}, and the oaths are sealed with sons. He keeps the older boys at his headquarters and sends the youngest to your quarters: ${String(c.name)}, ${c.adj ? `the son of ${fatherOf(c)}` : 'a chief’s son'}, nine or ten years old, who stares at the standards as though they might move.` },
+  { ok: (_s, c) => onPost(c), text: (s, c) => `${capF(chiefsOf(c))} come down from beyond ${provOf(s, c)} to renew the peace at the governor’s tribunal, and each leaves a son behind as his pledge. ${capF(govOf(c))} has more boys than rooms, and one is brought to yours: ${String(c.name)}, ${c.adj ? `son of ${fatherOf(c)}` : 'a chief’s son'}, about ten years old, with a bronze ring on his arm and not a word of Latin.` },
+  { ok: (_s, c) => onPost(c), text: (s, c) => `Two of ${govOf(c)}’s guards bring a boy to your quarters: ${String(c.name)}, ${c.adj ? `son of ${fatherOf(c)}` : 'a chief’s son'}, one of the sons ${people(c) || 'the chiefs'} gave for the peace on the frontier of ${provOf(s, c)}. He is about ten, and has already bitten one of the guards.` },
 ];
 
 export function hostageMonthly(s: GameState): void {
@@ -114,6 +176,22 @@ export function hostageMonthly(s: GameState): void {
     return;
   }
   if (!cmd) delete s.flags.hostageCmd;
+  // a frontier post: a chief beyond the province gives a son for the peace, once a post (R484; it replaces the old
+  // posting scene that named "the tribes beyond" any province in any age, and gave the boy no name and no life after)
+  const post = s.player.staffPost;
+  if (post && !s.sflags.hostage && !s.flags.hostagePost && chance(s, POST_CHANCE)) {
+    s.flags.hostagePost = 1;
+    const ids = postPeoples(s, post.province);
+    const id = ids.length ? pick(s, ids) : undefined;
+    const ctx = id ? postBoy(s, post.province, id) : undefined;
+    if (!ctx) return;
+    const g = s.people[post.governorId];
+    Object.assign(ctx, { why: 'post', prov: post.province, gov: g && g.id !== s.playerId ? shortName(g) : 'the governor' });
+    ctx.o = rollOpening(s, 'war_hostage', OFFER_OPEN, ctx);
+    s.pending.push({ eventId: 'war_hostage', ctx });
+    return;
+  }
+  if (!post) delete s.flags.hostagePost;
   // the years in your house: two moments that move him toward Rome or away
   const stage = s.flags.hostageStage ?? 0;
   if (s.sflags.hostage && stage < 2 && s.year - (s.flags.hostageFrom ?? s.year) >= (stage === 0 ? 2 : 5) && s.year < (s.flags.hostageDue ?? 1e9) && chance(s, 0.08)) {
@@ -127,7 +205,7 @@ export function hostageMonthly(s: GameState): void {
     s.sflags.hostageWas = s.sflags.hostageWay ?? 'guard';
     s.pending.push({ eventId: loyal ? 'hostage_friend' : 'hostage_turns', ctx });
     delete s.sflags.hostage; delete s.sflags.hostageWay; delete s.flags.hostageDue; delete s.flags.hostageLoyal; delete s.flags.hostageStage; delete s.flags.hostageFrom;
-    delete s.sflags.hostagePid; delete s.sflags.hostageGens; delete s.sflags.hostageLord;
+    delete s.sflags.hostagePid; delete s.sflags.hostageGens; delete s.sflags.hostageLord; delete s.sflags.hostageWhy;
   }
 }
 
@@ -148,7 +226,7 @@ export function offerHostage(s: GameState, powerId: string, why: 'peace'): boole
 
 function keep(s: GameState, c: Ctx, way: 'son' | 'guard'): void {
   // the boy is a record of the people your house knows abroad (engine/exteri.ts) while he lives in your house
-  if (c.pid && stands(s, String(c.pid))) knowExterus(s, String(c.pid), String(c.name), 'hostage', { born: s.year - 9, at: 'house', note: way === 'son' ? 'came to your house as a hostage, to be raised as a son of it' : 'came to Rome as a hostage, and was kept under guard' });
+  if (c.pid && stands(s, String(c.pid))) knowExterus(s, String(c.pid), String(c.name), 'hostage', { born: s.year - 9, at: 'house', note: onPost(c) ? (way === 'son' ? `was given for the peace on the frontier of ${provOf(s, c)}, and taken into your house to be raised as a son of it` : `was given for the peace on the frontier of ${provOf(s, c)}, and kept under guard`) : way === 'son' ? 'came to your house as a hostage, to be raised as a son of it' : 'came to Rome as a hostage, and was kept under guard' });
   s.sflags.hostage = String(c.name);
   s.sflags.hostageWay = way;
   s.flags.hostageDue = s.year + randInt(s, 8, 12);
@@ -157,6 +235,7 @@ function keep(s: GameState, c: Ctx, way: 'son' | 'guard'): void {
   if (c.pid) s.sflags.hostagePid = String(c.pid); else delete s.sflags.hostagePid;
   if (c.adj) s.sflags.hostageGens = String(c.adj); else delete s.sflags.hostageGens;
   if (c.lord) s.sflags.hostageLord = String(c.lord); else delete s.sflags.hostageLord;
+  if (c.why) s.sflags.hostageWhy = String(c.why); else delete s.sflags.hostageWhy;
 }
 /** His chance of going home Rome's friend: set by how he was raised, then moved by the years in your house. */
 export const loyalty = (s: GameState) => Math.min(0.95, Math.max(0.1, s.flags.hostageLoyal ?? LOYAL[s.sflags.hostageWay ?? 'guard'] ?? 0.45));
@@ -199,6 +278,8 @@ const kingdomFor = (s: GameState, c: Ctx): boolean => !!court(s, c) || !!c.adj;
 function rememberHim(s: GameState, c: Ctx, way: 'friend' | 'turned'): void {
   if (way === 'turned' && court(s, c)) knowExterus(s, court(s, c), String(c.name), 'hostage', { at: 'home', note: 'went home from your house and turned on Rome' });
   s.sflags.memHostage = [way, String(c.name ?? ''), String(c.pid ?? ''), String(c.adj ?? ''), String(c.lord ?? '')].join('|');
+  // how he came to your house, for his word's openings (a boy of a frontier peace came from no war)
+  if (c.why) s.sflags.memHostageWhy = String(c.why); else delete s.sflags.memHostageWhy;
   s.flags.memHostageAt = s.stats.monthsPlayed;
   s.flags.memHostageGen = s.player.generation;
   // kept while the man who raised him lives (memoria.ts spends memHostage on its one message): his people's next war
@@ -238,19 +319,21 @@ const EV: Record<string, EventDef> = {
   },
   war_hostage: {
     id: 'war_hostage', image: '🧒', title: (_s, c) => { const lord = String(c.lord || 'chief'); return c.adj ? `${an(String(c.adj)) === 'an' ? 'An' : 'A'} ${String(c.adj)} ${lord.charAt(0).toUpperCase() + lord.slice(1)}’s Son` : 'A Chief’s Son'; },
-    text: (s, c) => `${openingText(OFFER_OPEN, s, c)}${inCamp(c) ? ' By custom he goes to Rome, and to your house.' : ''}${court(s, c) ? ` ${people(c).charAt(0).toUpperCase() + people(c).slice(1)} will hear how Rome raised him.` : ''}`,
+    // a frontier post's boy is offered only while the post lasts and no other hostage lives in your house
+    valid: (s, c) => !onPost(c) || (s.player.staffPost?.province === String(c.prov) && !s.sflags.hostage),
+    text: (s, c) => `${openingText(OFFER_OPEN, s, c)}${inCamp(c) ? ' By custom he goes to Rome, and to your house.' : onPost(c) ? ' When your post ends he goes to Rome with you, to your house.' : ''}${court(s, c) ? ` ${people(c).charAt(0).toUpperCase() + people(c).slice(1)} will hear how Rome raised him.` : ''}`,
     options: [
       { label: 'Raise him as a son of your house: tutors, the toga, the Greek poets.', hint: () => `−${RAISE_COST.toLocaleString()} denarii; in 8–12 years he goes home, ${pct(LOYAL.son)} a friend of Rome`,
         blocked: (s) => (s.player.money < RAISE_COST ? `You need ${RAISE_COST.toLocaleString()} denarii` : null),
-        effect: (s, c) => { keep(s, c, 'son'); return fx.join(inCamp(c) ? `${String(c.name)} rides south with your baggage, asking the names of everything` : `${String(c.name)} is given a room beside your sons’ and asks the names of everything`, fx.money(s, -RAISE_COST)); } },
+        effect: (s, c) => { keep(s, c, 'son'); return fx.join(inCamp(c) ? `${String(c.name)} rides south with your baggage, asking the names of everything` : onPost(c) ? `${String(c.name)} is given a cot in your quarters, and a tutor, and asks the Latin names of everything` : `${String(c.name)} is given a room beside your sons’ and asks the names of everything`, fx.money(s, -RAISE_COST)); } },
       { label: 'Keep him under guard, as a hostage should be kept.', hint: () => `Free; in 8–12 years he goes home, ${pct(LOYAL.guard)} a friend of Rome`,
-        effect: (s, c) => { keep(s, c, 'guard'); return `${String(c.name)} is lodged with a freedman on the Aventine, with a guard at the door`; } },
-      { label: 'Refuse him. Rome trusts its legions, not boys.', hint: () => 'Dignitas +1; no hostage', effect: (s, c) => fx.join(inCamp(c) ? 'The chiefs take the boy home, puzzled' : 'Another house takes the boy in, and men wonder why yours would not', fx.dignitas(s, 1)) },
+        effect: (s, c) => { keep(s, c, 'guard'); return onPost(c) ? `${String(c.name)} is kept under guard at the headquarters, and will be lodged with a freedman on the Aventine when you go home` : `${String(c.name)} is lodged with a freedman on the Aventine, with a guard at the door`; } },
+      { label: 'Refuse him. Rome trusts its legions, not boys.', hint: () => 'Dignitas +1; no hostage', effect: (s, c) => fx.join(inCamp(c) ? 'The chiefs take the boy home, puzzled' : onPost(c) ? 'The governor takes the boy into his own household instead, and his staff wonder why you would not' : 'Another house takes the boy in, and men wonder why yours would not', fx.dignitas(s, 1)) },
     ],
   },
   hostage_friend: {
     id: 'hostage_friend', image: '👑', title: (_s, c) => `${String(c.name)} Goes Home`,
-    text: (s, c) => `${String(c.name)}, the boy from the war, is a man now. ${s.sflags.hostageWas === 'son' ? 'He quotes Menander and wears the toga better than your nephews, and when he comes to say goodbye he calls you father' : 'He grew up behind a guarded door, and speaks Latin with care; but he remembers who fed him and taught him, and comes to say goodbye'}. His father is dead, and his people want him.${court(s, c) ? ` Among ${people(c)} a man who calls a Roman father will be listened to.` : ''}`,
+    text: (s, c) => `${String(c.name)}, ${onPost(c) ? `the boy ${people(c) || 'the chiefs'} gave for the peace` : 'the boy from the war'}, is a man now. ${s.sflags.hostageWas === 'son' ? 'He quotes Menander and wears the toga better than your nephews, and when he comes to say goodbye he calls you father' : 'He grew up behind a guarded door, and speaks Latin with care; but he remembers who fed him and taught him, and comes to say goodbye'}. His father is dead, and his people want him.${court(s, c) ? ` Among ${people(c)} a man who calls a Roman father will be listened to.` : ''}`,
     options: [
       { label: 'Send him home to rule as Rome’s friend.', hint: (s, c) => `Clients +8; dignitas +4${!s.sflags.kingClient && (s.era === 'republic' || s.era === 'crisis') && kingdomFor(s, c) ? `; he becomes your client king: ${TRIBUTE.toLocaleString()} denarii in gifts each January, and he will need you to speak for him in the Senate` : ''}${homeHint(s, c)}`,
         effect: (s, c) => {
