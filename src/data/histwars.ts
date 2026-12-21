@@ -60,6 +60,24 @@ export interface WarBeat {
   chapter: string;
 }
 
+/** A power that fights beside a great war's enemy for part of the war, dated by history (Round 427):
+ *  engine/foreignState.ts atWarWithRome and warPower see it while it holds. */
+export interface WarAlly {
+  /** a key of POWER_DEFS */
+  power: string;
+  /** the first year it fights (BC negative) */
+  from: number;
+  /** ... and only once this chapter of the war has been fought (Tigranes takes in Mithridates after Cabira) */
+  after?: string;
+  /** the last year it fights; without one, to the war's end */
+  to?: number;
+  /** the world news when it comes in (engine/fidesRegum.ts tells it once); none when a bond's line or a dated item of
+   *  data/foreignNews.ts already tells it in its year (the Gauls of the Po, Philip's oath) */
+  how?: string;
+  /** where history tells it */
+  source: string;
+}
+
 export interface HistWarDef {
   id: string;
   /** the enemy, as wars are named in the game ("war with …") */
@@ -77,6 +95,8 @@ export interface HistWarDef {
   when?: (s: GameState) => boolean;
   intro: string;
   chapters: HistChapter[];
+  /** the other powers Rome fights in this war, from their dated entry into it (Round 427) */
+  allies?: WarAlly[];
 }
 
 // The chapters' `year`s, from: Appian Iber. 80-98 (Numantia); Diodorus 34/35.2.20-23 and Livy Per. 59 (Eunus);
@@ -176,6 +196,9 @@ export const HIST_WARS: HistWarDef[] = [
   },
   {
     id: 'jugurtha', name: 'Jugurtha of Numidia', title: 'The War with Jugurtha', province: 'africa', from: -113, to: -110, chance: 0.5, strength: 55, severity: 2,
+    // after Thala Jugurtha goes to his father-in-law Bocchus, who takes up his war (Sallust, Jugurtha 75–81); the Moors
+    // fight Marius beside him at Cirta (97–101) until Bocchus hands him to Sulla (102–113), the war's last chapter
+    allies: [{ power: 'mauri', from: -108, after: 'thala', how: 'King Bocchus of Mauretania has taken up the war of his son-in-law Jugurtha: the Moors ride with the Numidians against Rome.', source: 'Sallust, Jugurtha 80–81, 97–101, 113' }],
     // Sallust, Jugurtha 27 (war declared after Cirta, 111 BC) and 35–36 (Massiva murdered, the king ordered out of Italy,
     // Albinus sent, 110 BC): true whichever of the two years the war breaks out in; his farewell is engine/jugurtha.ts'.
     intro: 'Jugurtha has murdered his cousins for the throne of Numidia and put the Italian traders of Cirta to the sword, and his gold can buy him no more time in Rome. The Senate has declared war on him, and a consul\'s army is to cross to Africa.',
@@ -354,6 +377,10 @@ export const HIST_WARS: HistWarDef[] = [
     // Dio 36.14–17, 36.42–52. The war follows the Bithynian will (data/foreignNews.ts 'nicomedes_will'; for a senator,
     // engine/testamenta.ts), and Mithridates' death at Panticapaeum in 63 is the world's dated line.
     id: 'lucullus', name: 'Mithridates and Tigranes', title: 'The War with Mithridates and Tigranes', province: 'asia', from: -74, to: -73, chance: 0.5, strength: 80, severity: 3,
+    // after Cabira Mithridates flees to his son-in-law Tigranes; Appius Claudius demands him at Antioch and is refused
+    // (71/70 BC), and Lucullus crosses into Armenia (69 BC) for Tigranocerta, until Tigranes yields to Pompey in 66 BC
+    // (Plutarch, Lucullus 19, 21–29; Pompey 33)
+    allies: [{ power: 'armenia', from: -70, after: 'cabira', how: 'Tigranes of Armenia will not give up his father-in-law Mithridates to the Roman envoy who came to demand him: Armenia is at war with Rome.', source: 'Plutarch, Lucullus 19, 21–29; Pompey 33' }],
     intro: 'King Nicomedes of Bithynia is dead and has left his kingdom to the Roman people, and Mithridates of Pontus will not let Rome have the straits. For ten years he has rebuilt his army in the Roman manner, with deserters to drill it and officers sent by Sertorius from Spain, and now he has marched into Bithynia with more than a hundred thousand men. His son-in-law Tigranes of Armenia, who calls himself King of Kings, watches from his mountains.',
     chapters: [
       {
@@ -426,6 +453,9 @@ export const HIST_WARS: HistWarDef[] = [
   },
   {
     id: 'gaul', name: 'the Gallic tribes', title: 'The Conquest of Gaul', province: 'gallia_transalpina', from: -60, to: -56, chance: 0.4, strength: 72, severity: 3,
+    // the Britons had sent help to Rome's enemies in almost every Gallic war, so Caesar crossed to them in 55 BC; they
+    // fought him again in 54 BC until Cassivellaunus gave hostages and a tribute (Caesar, Gallic War 4.20–36, 5.8–23)
+    allies: [{ power: 'britons', from: -55, to: -54, after: 'sambre', how: 'The Britons have sent help to the Gauls once too often: Rome is at war with the Britons.', source: 'Caesar, Gallic War 4.20–36, 5.8–23' }],
     intro: 'The Helvetii have burned their own towns and are marching west, a whole people looking for new land, and Gaul is in turmoil. To an ambitious governor with legions, all Gaul lies open: rich, divided and unconquered.',
     chapters: [
       {
@@ -490,6 +520,13 @@ export const HIST_WARS: HistWarDef[] = [
 HIST_WARS.push(
   {
     id: 'hannibal', name: 'Hannibal of Carthage', title: 'The War with Hannibal', province: 'italia', from: -218, to: -218, chance: 1, strength: 85, severity: 3,
+    // the Boii and Insubres rise as Hannibal comes and fight Rome until Mago is recalled, 203 BC (Polybius 3.40, 3.67;
+    // Livy 21.25, 23.24, 30.18–19); Philip V swears alliance with Hannibal in 215 BC and fights Rome until the peace of
+    // Phoenice, 205 BC (Polybius 7.9; Livy 23.33–39, 29.12)
+    allies: [
+      { power: 'gauls', from: -218, to: -203, source: 'Polybius 3.40, 3.67; Livy 21.25, 23.24, 30.18–19' },
+      { power: 'macedon', from: -215, to: -205, source: 'Polybius 7.9; Livy 23.33–39, 29.12' },
+    ],
     intro: 'Hannibal, son of Hamilcar, has crossed the Alps with an army of Africans, Spaniards and Gauls, and elephants. He is in Italy. The consuls march north to meet him. Nobody in Rome yet understands what kind of general he is.',
     chapters: [
       {
@@ -821,7 +858,8 @@ HIST_WARS.push(
     ],
   },
   {
-    id: 'dacia', name: 'King Decebalus of Dacia', when: (s) => s.era === 'principate', title: 'The Dacian War', province: 'pannonia', from: 101, to: 101, chance: 1, strength: 72, severity: 3,
+    // fought from Moesia, where Trajan's army crossed the Danube and Apollodorus built the bridge at Drobeta (Dio 68.13)
+    id: 'dacia', name: 'King Decebalus of Dacia', when: (s) => s.era === 'principate', title: 'The Dacian War', province: 'moesia', from: 101, to: 101, chance: 1, strength: 72, severity: 3,
     intro: 'King Decebalus of Dacia has humiliated Rome once already: a Roman army destroyed, a Roman emperor paying him subsidies. His kingdom beyond the Danube is full of gold mines and mountain fortresses. The Princeps has decided that Dacia will be Roman.',
     // Dio's order is the clock, one chapter to a campaigning season as a war without you runs (engine/histwars.ts
     // chapterDue): Tapae in 101 (Dio 68.8); the winter raid over the frozen river into Moesia, the last fighting before
@@ -912,7 +950,8 @@ HIST_WARS.push(
     ],
   },
   {
-    id: 'goths', name: 'King Cniva of the Goths', when: (s) => s.era === 'principate', title: 'The Gothic War', province: 'dacia', from: 250, to: 250, chance: 1, strength: 70, severity: 3,
+    // fought in Moesia, at Novae, Nicopolis and Abritus (Jordanes, Getica 101–103; Zosimus 1.23)
+    id: 'goths', name: 'King Cniva of the Goths', when: (s) => s.era === 'principate', title: 'The Gothic War', province: 'moesia', from: 250, to: 250, chance: 1, strength: 70, severity: 3,
     intro: 'The Goths, a people from beyond the Danube who were hardly a name a generation ago, have crossed the frozen river in their thousands under King Cniva. Moesia is burning, and the Danube legions, who have made and unmade emperors for twenty years, have forgotten how to fight anyone but each other.',
     chapters: [
       {

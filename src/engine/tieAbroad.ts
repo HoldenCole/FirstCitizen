@@ -8,6 +8,7 @@ import type { Background, GameState } from './types';
 import { POWER_DEFS, footingIn, powerExists } from '../data/powers';
 import { foreignOf } from './foreignState';
 import { hostNames, hostTown } from './hospites';
+import { knowExterus } from './exteri';
 import { log } from './util';
 
 const OLD: Background[] = ['patrician', 'nobilis', 'heir'];
@@ -122,7 +123,7 @@ export function inheritTie(s: GameState, bg: Background): Tie | undefined {
   const friend = t.friend && names.length ? names[(h >>> 8) % names.length] : '';
   const town = hostTown(t.power, friend);
   f.you = Math.max(f.you ?? 0, t.regard);
-  if (friend) f.friend = friend;
+  if (friend) { f.friend = friend; knowExterus(s, t.power, friend, 'friend', { note: 'the old tie of your houses' }); }
   s.sflags.tieAbroad = t.id;
   log(s, `${t.how(s, bg, friend, town)} (their regard for you +${f.you}${friend ? `; your guest-friend: ${friend}` : ''}).`, 'world');
   return t;

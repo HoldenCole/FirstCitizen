@@ -29,7 +29,7 @@ const reroll = (s: GameState, k: number) => { s.rng = (k * 2654435761) >>> 0 || 
 describe('R414: the bonds are history', () => {
   it('name two real powers that both stand in every year of the bond, with a kind, the news, a card line and a source', () => {
     expect(BONDS.length).toBeGreaterThanOrEqual(10);
-    expect(BONDS.length).toBeLessThanOrEqual(16);
+    expect(BONDS.length).toBeLessThanOrEqual(24); // R429 added four imperial bonds (Armenia's Arsacids, the Roxolani, Callidromus, the Caucasus against Sasan)
     expect(new Set(BONDS.map((b) => b.id)).size).toBe(BONDS.length);
     for (const b of BONDS) {
       expect(POWER_DEFS[b.a], `${b.id}: ${b.a}`).toBeTruthy();

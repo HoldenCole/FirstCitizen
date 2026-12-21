@@ -11,10 +11,26 @@
 // Once a command, a governor whose province borders a standing power at peace with Rome comes to know one noble of that
 // people, the go-between, and has up to three scenes with him: a market, a raid by the young men, and late in the
 // command a request of his own; when the command ends, once he has come at least once, a parting, which may make him a
-// guest-friend. The state is sflags.vicProv / vicPower / vicName / vicWho and flags.vicStart / vicAt / vicBeats /
-// vicHostage / vicEndAt (cleared in the heir's reset).
-import type { GameState } from './types';
-import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from './events';
+// guest-friend. The state is sflags.vicProv / vicPower / vicName / vicWho / vicTie / vicOf / vicTown and flags.vicStart /
+// vicAt / vicBeats / vicHostage / vicEndAt (the first ones cleared in the heir's reset; the others are set afresh when
+// a command begins).
+// Round 431 ("the people who come back"): the go-between is read from the house's record of the people it knows
+// abroad (engine/exteri.ts). Where your house has a guest-friend at the neighbour's court, or knows a man there, he is
+// the one who comes (or, when he reigns, is dead, or was known more than VIC_SON_AFTER years ago, his son or kinsman),
+// greeted as a friend with openings that name the tie and the last thing that passed, and his people's regard counted
+// from the friendship. The parting waits for a quiet month as long as it takes, up to VIC_PART_WAIT months (then a
+// letter instead), and the record keeps him whatever happens. The boy taken in at the go-between's request is a record
+// (role 'boy', at 'house'; sflags.vicBoy, flags.vicBoyStage / vicBoyKept, kept from heir to heir): his Latin, a quarrel
+// with a son of the house or a fever, and his going home at about 18. The raid hostage is a record too (sflags.vicHost),
+// and goes home when the command's business ends. Years later, between TOKEN_FROM and TOKEN_TO years after the token
+// was broken (or 3 to 30 years after the boy went home), the man with the other half of the token, or the boy grown,
+// comes to Rome or to your province once (sflags.vicRediit lists the records that came) and asks what a guest-friend
+// may ask: a hearing in the Senate, a place for a brother among the horse that serve Rome, a loan. Hanno matched his
+// half of the tessera to find his guest-friend's house (Plautus, Poenulus 1047–1052); the Ubii and their kin across
+// the Rhine (Tacitus, Histories 4.64); kings' and chiefs' sons raised in Roman houses (Livy 42.19.3–6; Suetonius,
+// Augustus 48: Augustus raised many kings' children with his own).
+import type { Exterus, GameState } from './types';
+import { EVENTS, fitting, openingText, type EventDef, type Opening } from './events';
 import { POWER_DEFS, bordersIn, footingIn } from '../data/powers';
 import { atWarWithRome, foreignOf, powersNow, rulerNow } from './foreignState';
 import { hostNames, hostTown } from './hospites';
@@ -22,9 +38,10 @@ import { rulerMid } from './abroad';
 import { provState } from './provstate';
 import { provinceNameIn } from '../data/world';
 import { reigningPrinceps } from './court';
-import { chance, clamp, pick, weightedPick } from './rng';
-import { addOpinion, log, sgn } from './util';
+import { chance, clamp, pick, rand, weightedPick } from './rng';
+import { addOpinion, age, log, player, playerFamilyMembers, sgn, yearLabel } from './util';
 import * as fx from './effects';
+import { exterKey, exteriOf, exterus, friendRecord, isHouseFriend, knowExterus, noteExterus } from './exteri';
 
 type Ctx = Record<string, string | number>;
 
@@ -38,8 +55,27 @@ export const ASK_CHANCE = 1 / 4;
 export const VIC_FIRST = 2;
 export const VIC_GAP = 6;
 export const VIC_COURT_GAP = 3;
-/** Months the parting waits for a quiet month before it is let go. */
-export const VIC_PART_WAIT = 3;
+/** Months the parting waits for a quiet month (as long as it takes, up to this); then he writes instead. A parting
+ *  that comes VIC_LATE months or more after the command ended is told as a late leave-taking. */
+export const VIC_PART_WAIT = 36;
+export const VIC_LATE = 4;
+/** His people's regard for you when a man your house knows comes as the go-between: counted from the friendship, at
+ *  least this much for the house's guest-friend (or his kin), and for any other man your house knows. */
+export const VIC_TIE_REGARD = { friend: 20, known: 10 } as const;
+/** A man your house first knew more than this many years ago sends his son in his place. */
+export const VIC_SON_AFTER = 30;
+/** The boy taken in: the monthly chance of each of his two scenes once due (a year, then three years, in the house);
+ *  he goes home at VIC_BOY_HOME (two years later if kept); and what each answer does. */
+export const BOY_SCENE_CHANCE = 0.08;
+export const VIC_BOY_HOME = 18;
+export const BOY = { tutor: 500, tutorYou: 4, sonYou: 4, sonOpinion: -5, boyYou: -4, boyDig: 1, doctor: 800, doctorYou: 3, careOdds: 0.8, deathYou: -15, giftCost: 1000, giftYou: 10, askAtt: 6, askYou: -2, keepYou: -4 } as const;
+/** The token comes back: the window (years after the token was broken, or after the boy went home), the monthly chance
+ *  in it, and what each answer does. */
+export const TOKEN_FROM = 5;
+export const TOKEN_TO = 30;
+export const BOY_BACK_FROM = 3;
+export const TOKEN_CHANCE = 1 / 36;
+export const TOKEN = { hearingInf: -3, hearingAtt: 5, brotherInf: -2, loan: 2000, grantYou: 8, loanYou: 10, welcome: 300, welcomeYou: 2, refuseYou: -10 } as const;
 /** Their regard for you at the parting that makes him your guest-friend there, when you have none among them. */
 export const VIC_FRIEND = 30;
 /** What each answer does (regard for you and attitude to Rome of his people; the province's prosperity and regard). */
@@ -63,14 +99,14 @@ const cap1 = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 const den = (n: number): string => `${n.toLocaleString('en-US')} denarii`;
 const pid = (c: Ctx): string => String(c.power);
 const people = (c: Ctx): string => POWER_DEFS[pid(c)]?.people ?? 'the people across the border';
-const town = (c: Ctx): string => hostTown(pid(c), String(c.name));
+const town = (c: Ctx): string => (c.town ? String(c.town) : hostTown(pid(c), String(c.name)));
 const provN = (s: GameState, c: Ctx): string => provinceNameIn(String(c.prov), s.year);
 /** The river that is the frontier, where it is one in that year; else none. */
 function river(s: GameState, c: Ctx): string | undefined {
   const id = pid(c), prov = String(c.prov);
   if (id === 'germans' && s.year >= -51) return 'the Rhine';
   if (id === 'parthia' && prov === 'syria' && s.year >= -64) return 'the Euphrates';
-  if (['dacians', 'sarmatians', 'goths'].includes(id) && ['pannonia', 'dacia'].includes(prov) && s.year >= 9) return 'the Danube';
+  if (['dacians', 'sarmatians', 'goths'].includes(id) && ['pannonia', 'dacia', 'moesia'].includes(prov) && s.year >= 9) return 'the Danube';
   return undefined;
 }
 /** "King Juba of Numidia stands" or "the chiefs of the Gauls stand": the ruler as the subject of a verb. */
@@ -89,19 +125,104 @@ const warHere = (s: GameState, prov: string): boolean => !!s.player.command?.war
 /** The scene's premise still holds: the command in that province, no war in it, his people at peace with Rome. */
 const live = (s: GameState, c: Ctx): boolean => s.player.command?.province === String(c.prov) && !warHere(s, String(c.prov)) && standing(s, pid(c));
 
-/** Weighs the neighbours: a people whose young men raid (one with a war name) three times, a court that knows your name twice. */
-export const neighbourWeight = (s: GameState, id: string): number => (POWER_DEFS[id]?.warName ? 3 : 1) * (s.foreign?.[id]?.you !== undefined ? 2 : 1);
+/** Weighs the neighbours: a people whose young men raid (one with a war name) three times, a court that knows your name
+ *  twice, and a court where your house knows a man (a guest-friend, a go-between of old, a boy it raised) three times. */
+export const neighbourWeight = (s: GameState, id: string): number => (POWER_DEFS[id]?.warName ? 3 : 1) * (s.foreign?.[id]?.you !== undefined ? 2 : 1) * (knownGo(s, id) ? 3 : 1);
 
-const VIC_SFLAGS = ['vicProv', 'vicPower', 'vicName', 'vicWho'];
+/** He reigns, or is a king: he does not come to a governor's tribunal himself. */
+const reignsNow = (s: GameState, x: Exterus): boolean => x.role === 'king' || rulerNow(s, x.power) === x.name || (x.role === 'prince' && x.at !== 'house');
+/** A name of his court that your house does not know yet and that is not the ruler's (or undefined). */
+function freshName(s: GameState, id: string, not: string[] = []): string | undefined {
+  const free = hostNames(s, id).filter((n) => !exterus(s, id, n) && !not.includes(n) && n !== rulerNow(s, id));
+  return free.length ? pick(s, free) : undefined;
+}
+/** The man your house knows at this court who would come to the governor's tribunal: the court's guest-friend first,
+ *  then the oldest acquaintance at home among his people (not a boy under your roof, not one under 18). `tie` says
+ *  whether he comes himself, or his son (known more than VIC_SON_AFTER years ago), or a kinsman (he reigns or is dead).
+ *  Pure: the kinsman's name is drawn when the command begins. */
+export function knownGo(s: GameState, id: string): { who: Exterus; tie: 'self' | 'son' | 'kin' } | undefined {
+  const f = friendRecord(s, id);
+  // not a man under your roof, a boy not yet grown, or one who turned on Rome or was turned from your door
+  const others = exteriOf(s, id).filter((x) => x.at !== 'house' && (x.role !== 'boy' || x.born === undefined || s.year - x.born >= VIC_BOY_HOME) && (!f || x.name !== f.name)
+    && !x.notes.some((n) => /turned on Rome|was turned away/.test(n.t)));
+  const who = f ?? others[0];
+  if (!who) return undefined;
+  const tie = who.at === 'dead' || reignsNow(s, who) ? 'kin' : s.year - who.since > VIC_SON_AFTER ? 'son' : 'self';
+  return { who, tie };
+}
+
+const VIC_SFLAGS = ['vicProv', 'vicPower', 'vicName', 'vicWho', 'vicTie', 'vicOf', 'vicTown'];
 const VIC_FLAGS = ['vicStart', 'vicAt', 'vicBeats', 'vicHostage', 'vicEndAt'];
 function forget(s: GameState): void {
+  // the raid hostage goes home when the command's business with his people is over, however it ends
+  homeHostage(s, 'went home to his people when your command ended');
   for (const k of VIC_SFLAGS) delete s.sflags[k];
   for (const k of VIC_FLAGS) delete s.flags[k];
 }
+/** The raid hostage's record goes home (sflags.vicHost), with a line. */
+function homeHostage(s: GameState, note: string): void {
+  const k = s.sflags.vicHost;
+  if (!k) return;
+  delete s.sflags.vicHost;
+  const x = s.exteri?.[k];
+  if (x && x.at === 'house') knowExterus(s, x.power, x.name, x.role, { at: 'home', note });
+}
 
-/** Each month: notice the command, name the neighbour and his go-between once, queue his scenes, and part at the end. */
+/** Choose a go-between's opening: never one of the last two of the same beat shown in a life (as abroad.ts
+ *  rollAudience), else never the last, else any that fits. */
+export function rollVic(s: GameState, key: string, list: Opening[], c: Ctx): number {
+  const fits = fitting(list, s, c);
+  const last = s.flags[`open_${key}`], before = s.flags[`open_${key}2`];
+  const fresh = fits.filter((i) => i !== last && i !== before);
+  const pool = fresh.length ? fresh : fits.length > 1 ? fits.filter((i) => i !== last) : fits;
+  const v = pool.length ? pool[Math.floor(rand(s) * pool.length)] : 0;
+  if (last !== undefined) s.flags[`open_${key}2`] = last;
+  s.flags[`open_${key}`] = v;
+  return v;
+}
+
+/** Name the go-between when the command begins: the man your house knows there (or his son or kinsman), else a noble
+ *  of the court your house does not know yet. A friend's coming raises his people's regard to what the friendship is
+ *  worth (VIC_TIE_REGARD), told in a line. */
+function nameGo(s: GameState, id: string, prov: string): void {
+  for (const k of ['vicTie', 'vicOf', 'vicTown']) delete s.sflags[k];
+  const k = knownGo(s, id);
+  let name: string | undefined;
+  if (k) {
+    name = k.tie === 'self' ? k.who.name : freshName(s, id, [k.who.name]);
+    if (!name && k.tie === 'son' && !reignsNow(s, k.who) && k.who.at !== 'dead') { name = k.who.name; k.tie = 'self'; }
+    if (name) {
+      s.sflags.vicTie = k.tie;
+      s.sflags.vicOf = exterKey(id, k.who.name);
+      if (k.tie !== 'self' && !reignsNow(s, k.who)) s.sflags.vicTown = hostTown(id, k.who.name);
+    }
+  }
+  if (!name) {
+    const names = hostNames(s, id);
+    const fresh = names.filter((n) => !exterus(s, id, n) && !isHouseFriend(s, id, n));
+    name = fresh.length ? pick(s, fresh) : names.length ? pick(s, names) : 'Cotuatus';
+  }
+  s.sflags.vicName = name;
+  if (!k || !s.sflags.vicTie) return;
+  const f = foreignOf(s, id);
+  const floor = isHouseFriend(s, id, k.who.name) ? VIC_TIE_REGARD.friend : VIC_TIE_REGARD.known;
+  const y0 = f.you ?? 0;
+  if (y0 >= floor) return;
+  f.you = floor;
+  const c = goCtx(s, prov);
+  log(s, `${String(name)} of ${town(c)}, ${tieWho(s, c)}, sends word that he will speak for ${people(c)} to the governor of ${provN(s, c)}: their regard for you ${sgn(floor - y0)} (now ${floor}), for the friendship's sake.`, 'world');
+}
+
+/** Each month: notice the command, name the neighbour and his go-between once, queue his scenes, and part at the end;
+ *  then the boy your house took in (his scenes and his going home) and the token's return, each into a quiet month. */
 export function vicinusMonthly(s: GameState): void {
   if (s.gameOver) return;
+  goMonthly(s);
+  if (!boyMonthly(s)) tokenMonthly(s);
+}
+function goMonthly(s: GameState): void {
+  // an heir's reset clears the command's state but not the raid hostage's: with no command's business left, he goes home
+  if (s.sflags.vicHost && !s.sflags.vicProv) homeHostage(s, 'went home to his people when your command ended');
   const cmd = s.player.command;
   const prov = s.sflags.vicProv;
   if (prov && (!cmd || cmd.province !== prov)) {
@@ -112,10 +233,9 @@ export function vicinusMonthly(s: GameState): void {
     const ids = neighbours(s, cmd.province);
     if (!ids.length) return;
     const id = weightedPick(s, ids, (x) => neighbourWeight(s, x)) ?? ids[0];
-    const names = hostNames(s, id);
     s.sflags.vicProv = cmd.province;
     s.sflags.vicPower = id;
-    s.sflags.vicName = names.length ? pick(s, names) : 'Cotuatus';
+    nameGo(s, id, cmd.province);
     s.sflags.vicWho = s.playerId;
     s.flags.vicStart = now(s);
     s.flags.vicBeats = 0;
@@ -124,7 +244,7 @@ export function vicinusMonthly(s: GameState): void {
   const id = String(s.sflags.vicPower);
   if (s.pending.length || !standing(s, id)) return;
   // a ruler of the game's making may come to bear his name: the go-between is never the man who reigns
-  if (rulerNow(s, id) === s.sflags.vicName) { const alt = hostNames(s, id).filter((n) => n !== rulerNow(s, id)); if (!alt.length) return; s.sflags.vicName = alt[0]; }
+  if (rulerNow(s, id) === s.sflags.vicName) { const alt = hostNames(s, id).filter((n) => n !== rulerNow(s, id)); if (!alt.length) return; s.sflags.vicName = alt[0]; for (const k of ['vicTie', 'vicOf', 'vicTown']) delete s.sflags[k]; }
   const t = now(s);
   if (t - (s.flags.vicStart ?? t) < VIC_FIRST) return;
   if (s.flags.vicAt !== undefined && t - s.flags.vicAt < VIC_GAP) return;
@@ -136,13 +256,26 @@ export function vicinusMonthly(s: GameState): void {
   else if (!(done & BIT.market) && chance(s, MARKET_CHANCE)) beat = 'market';
   else if (!(done & BIT.raid) && chance(s, RAID_CHANCE)) beat = 'raid';
   if (!beat) return;
-  const c: Ctx = { power: id, name: String(s.sflags.vicName), prov: cmd.province };
-  if (beat === 'ask') c.ask = pick(s, ASKS.filter((a) => a !== 'son' || !s.flags.vicHostage));
-  c.o = rollOpening(s, `vic_${beat}`, OPENS[beat], c);
+  const c = goCtx(s, cmd.province);
+  if (beat === 'ask') {
+    c.ask = pick(s, ASKS.filter((a) => a !== 'son' || (!s.flags.vicHostage && !s.sflags.vicBoy)));
+    if (c.ask === 'son') { const b = freshName(s, id, [String(c.name)]); if (b) c.boy = b; else c.ask = 'word'; }
+  }
+  c.o = rollVic(s, `vic_${beat}`, OPENS[beat], c);
   s.flags.vicBeats = done | BIT[beat];
   s.flags.vicAt = t;
   foreignOf(s, id).lastAt = absMonth(s);
+  // he is a record from his first coming (engine/exteri.ts): a man your house knew already keeps his own; a son or a
+  // kinsman of his is recorded with `of`
+  if (!done) knowExterus(s, id, String(c.name), c.tie === 'self' && isHouseFriend(s, id, String(c.name)) ? 'friend' : 'go', { ...(c.tie && c.tie !== 'self' && s.sflags.vicOf ? { of: s.sflags.vicOf } : {}), note: `came to your tribunal when you governed ${provN(s, c)}` });
   s.pending.push({ eventId: `vicinus_${beat}`, ctx: c });
+}
+/** The scene's ctx: his people, his name, the province, and the tie (vicTie, vicOf, vicTown) when your house knows him. */
+function goCtx(s: GameState, prov: string): Ctx {
+  const c: Ctx = { power: String(s.sflags.vicPower), name: String(s.sflags.vicName), prov };
+  if (s.sflags.vicTie) { c.tie = s.sflags.vicTie; c.of = String(s.sflags.vicOf ?? ''); }
+  if (s.sflags.vicTown) c.town = s.sflags.vicTown;
+  return c;
 }
 
 /** The command is over: queue the parting if he ever came and his people stand at peace (true when the state is
@@ -150,19 +283,144 @@ export function vicinusMonthly(s: GameState): void {
 function parting(s: GameState): boolean {
   const id = String(s.sflags.vicPower ?? '');
   const met = (s.flags.vicBeats ?? 0) > 0;
+  const name = String(s.sflags.vicName ?? '');
+  const rec = met && POWER_DEFS[id] ? exterus(s, id, name) : undefined;
   // an heir does not take his father's leave of a man he never met
-  if (!met || !POWER_DEFS[id] || !standing(s, id) || s.sflags.vicWho !== s.playerId) { forget(s); return true; }
-  s.flags.vicEndAt ??= now(s);
-  if (s.pending.length) {
-    if (now(s) - s.flags.vicEndAt >= VIC_PART_WAIT) { forget(s); return true; }
-    return false;
+  if (!met || !POWER_DEFS[id] || s.sflags.vicWho !== s.playerId || rec?.at === 'dead') { forget(s); return true; }
+  // his people at war with Rome, or fallen: no parting, but the record keeps him and what came between you
+  if (!standing(s, id)) {
+    if (rec) noteExterus(s, rec, powersNow(s).some((d) => d.id === id) ? 'there was no parting: his people went to war with Rome' : 'there was no parting: his people were no more');
+    forget(s);
+    return true;
   }
-  const c: Ctx = { power: id, name: String(s.sflags.vicName), prov: String(s.sflags.vicProv), hostage: s.flags.vicHostage ? 1 : 0 };
-  c.o = rollOpening(s, 'vic_part', PART_OPEN, c);
+  s.flags.vicEndAt ??= now(s);
+  const waited = now(s) - s.flags.vicEndAt;
+  if (s.pending.length) {
+    if (waited < VIC_PART_WAIT) return false;
+    // a few years and still no quiet month: he writes instead
+    const c = goCtx(s, String(s.sflags.vicProv));
+    log(s, `${name} of ${town(c)} writes from among ${people(c)}: there was never an hour to take leave of you after your command in ${provN(s, c)}, and he sends his greeting and asks to be remembered.`, 'world');
+    if (rec) noteExterus(s, rec, `wrote his farewell, when there was no hour to part after your command in ${provN(s, c)}`);
+    forget(s);
+    return true;
+  }
+  const c = goCtx(s, String(s.sflags.vicProv));
+  c.hostage = s.flags.vicHostage ? 1 : 0;
+  if (waited >= VIC_LATE) { c.late = 1; c.ago = waited; }
+  c.o = rollVic(s, 'vic_part', PART_OPEN, c);
+  // the hostage rides home with him (the parting says so): his record goes home now
+  homeHostage(s, 'went home to his people at the parting');
   s.pending.push({ eventId: 'vicinus_farewell', ctx: c });
   forget(s);
   return true;
 }
+
+// —— the boy your house took in, and the token that comes back ——
+const alive = (s: GameState): boolean => !!s.people[s.playerId]?.alive;
+/** A son of your house within four years of the boy's age, alive (for the quarrel). */
+const sonNear = (s: GameState, x: Exterus) => playerFamilyMembers(s).find((p) => p.gender === 'm' && p.alive && p.id !== s.playerId && Math.abs(p.birthYear - (x.born ?? s.year - 12)) <= 4 && age(s, p) >= 10);
+const boyRec = (s: GameState, c: Ctx): Exterus | undefined => { const x = s.exteri?.[String(c.key ?? '')]; return x && x.at === 'house' && s.sflags.vicBoy === c.key ? x : undefined; };
+/** The boy's age when he goes home: 18, or 20 if you kept him. */
+const homeAge = (s: GameState): number => VIC_BOY_HOME + (s.flags.vicBoyKept ? 2 : 0);
+function clearBoy(s: GameState): void { delete s.sflags.vicBoy; delete s.flags.vicBoyStage; delete s.flags.vicBoyKept; }
+
+/** The boy's years in your house: his Latin after a year, a quarrel with a son of the house (or a fever) after three,
+ *  and his going home at 18 (20 if kept), once his people are at peace with Rome. True when a scene was queued. */
+function boyMonthly(s: GameState): boolean {
+  const key = s.sflags.vicBoy;
+  if (!key) return false;
+  const x = s.exteri?.[key];
+  if (!x || x.at !== 'house') { clearBoy(s); return false; }
+  if (!powersNow(s).some((d) => d.id === x.power)) { knowExterus(s, x.power, x.name, x.role, { at: 'gone', note: 'stayed in Rome, for his people were no more' }); clearBoy(s); return false; }
+  if (s.pending.length || !alive(s)) return false;
+  const c: Ctx = { key, power: x.power, name: x.name };
+  if (s.year - (x.born ?? s.year - 12) >= homeAge(s)) {
+    if (atWarWithRome(s, x.power)) return false; // he waits for the peace
+    c.o = rollVic(s, 'vic_boy_home', BOY_HOME_OPEN, c);
+    s.pending.push({ eventId: 'vicinus_boy_home', ctx: c });
+    return true;
+  }
+  const stage = s.flags.vicBoyStage ?? 0;
+  if (stage >= 2 || s.year - x.since < (stage ? 3 : 1) || !chance(s, BOY_SCENE_CHANCE)) return false;
+  s.flags.vicBoyStage = stage + 1;
+  const son = stage ? sonNear(s, x) : undefined;
+  if (son) c.son = son.id;
+  s.pending.push({ eventId: stage === 0 ? 'vicinus_boy_latin' : son ? 'vicinus_boy_quarrel' : 'vicinus_boy_fever', ctx: c });
+  return true;
+}
+/** He goes home: his record moves, with a line, and the boy's state is cleared. */
+function sendHome(s: GameState, c: Ctx, text: string): void {
+  const x = boyRec(s, c);
+  if (x) knowExterus(s, x.power, x.name, x.role, { at: 'home', note: text });
+  clearBoy(s);
+  log(s, `${String(c.name)}, raised in your house, goes home to ${people(c)}.`, 'world');
+}
+/** His father's name, from the record's `of`. */
+const fatherOf = (s: GameState, c: Ctx): string => { const x = s.exteri?.[String(c.key ?? '')]; return x?.of?.split('|')[1] ?? 'his father'; };
+const yearsIn = (s: GameState, c: Ctx): string => { const x = s.exteri?.[String(c.key ?? '')]; const n = x ? s.year - x.since : 0; return n <= 1 ? 'a year' : `${n} years`; };
+const BOY_HOME_OPEN: Opening[] = [
+  { text: (s, c) => `${String(c.name)} is a man, and ${fatherOf(s, c)} has sent kinsmen and a string of horses to bring him home to ${people(c)}.` },
+  { text: (s, c) => `A letter comes for ${String(c.name)} from ${fatherOf(s, c)}, and he brings it to you unopened: his father wants him home, now that he is a man.` },
+];
+
+/** A record that may come back with the other half of the token: a man your house broke a token with, between
+ *  TOKEN_FROM and TOKEN_TO years after it was first known; or the boy your house raised, BOY_BACK_FROM to TOKEN_TO years
+ *  after he went home. At home among his people, who stand at peace with Rome; never a king. Pure. */
+export function tokenBackDue(s: GameState, x: Exterus): boolean {
+  if (x.at || !standing(s, x.power) || reignsNow(s, x)) return false;
+  if (x.role === 'boy' && x.born !== undefined) { const home = x.born + VIC_BOY_HOME; return s.year - home >= BOY_BACK_FROM && s.year - home <= TOKEN_TO; }
+  return !!x.token && s.year - x.since >= TOKEN_FROM && s.year - x.since <= TOKEN_TO;
+}
+/** Once a month at TOKEN_CHANCE: the oldest record due comes, to Rome if you are there, or to your province if it
+ *  borders his people. Once per record, whoever heads the house (sflags.vicRediit). True when a scene was queued. */
+function tokenMonthly(s: GameState): boolean {
+  if (s.pending.length || !alive(s) || player(s).exiled) return false;
+  const cmd = s.player.command;
+  const done = (s.sflags.vicRediit ?? '').split(',').filter(Boolean);
+  const near = (id: string) => (s.player.inRome ? true : !!cmd && !!POWER_DEFS[id] && bordersIn(POWER_DEFS[id], s.year).includes(cmd.province));
+  // not the man who is your go-between now (he is at your tribunal already)
+  const due = Object.entries(s.exteri ?? {}).filter(([k, x]) => !done.includes(k) && tokenBackDue(s, x) && near(x.power) && !(x.power === s.sflags.vicPower && x.name === s.sflags.vicName));
+  if (!due.length || !chance(s, TOKEN_CHANCE)) return false;
+  const [key, x] = due.sort((a, b) => a[1].since - b[1].since)[0];
+  s.sflags.vicRediit = [...done, key].join(',');
+  const c: Ctx = { key, power: x.power, name: x.name, ask: pick(s, ['hearing', 'brother', 'loan']), place: s.player.inRome || !cmd ? 'rome' : 'prov' };
+  if (c.place === 'prov' && cmd) c.prov = cmd.province;
+  c.o = rollVic(s, 'vic_token', TOKEN_OPEN, c);
+  s.pending.push({ eventId: 'vicinus_token', ctx: c });
+  return true;
+}
+const backRec = (s: GameState, c: Ctx): Exterus | undefined => s.exteri?.[String(c.key ?? '')];
+const isBoy = (s: GameState, c: Ctx): boolean => backRec(s, c)?.role === 'boy';
+/** "you" or "your father" or "your house": who broke the token with him (the head of the house who knew him). */
+function brokeWith(s: GameState, c: Ctx): string {
+  const x = backRec(s, c);
+  if (!x || x.by === s.playerId) return 'you';
+  return s.people[s.playerId]?.fatherId === x.by ? 'your father' : 'a head of your house before you';
+}
+/** The boy grown carries his father's half of the token, if his father broke one with your house. */
+const fatherHalf = (s: GameState, c: Ctx): boolean => { const x = backRec(s, c); return !!(x?.of && s.exteri?.[x.of]?.token); };
+const TOKEN_OPEN: Opening[] = [
+  { ok: (s, c) => !isBoy(s, c) && c.place === 'rome', text: (s, c) => `A stranger in a travel-stained cloak is at your door with half of a bronze token, two hands clasped and broken at the wrists, and asks your steward to match it. The half your house keeps fits: ${String(c.name)} of ${town(c)}, of ${people(c)}, who broke it with ${brokeWith(s, c)} in ${yearLabel(backRec(s, c)?.since ?? s.year)}, has come to Rome.` },
+  { ok: (s, c) => !isBoy(s, c) && c.place === 'rome', text: (s, c) => `Your steward comes in holding half of a bronze token and the half your house keeps, and they fit. The man who brought it waits in the atrium: ${String(c.name)} of ${town(c)}, of ${people(c)}, greyer than when he broke it with ${brokeWith(s, c)}, who has come a long way to Rome.` },
+  { ok: (s, c) => !isBoy(s, c) && c.place === 'prov', text: (s, c) => `A rider comes to your camp in ${provN(s, c)} under a green branch and asks for the governor by his family's name. In his hand is half of a bronze token, and the other half is in your baggage: ${String(c.name)} of ${town(c)}, who broke it with ${brokeWith(s, c)}, has heard who governs beside his people.` },
+  { ok: (s, c) => isBoy(s, c) && c.place === 'rome', text: (s, c) => `${String(c.name)} of ${town(c)}, the boy your house raised, is at your door: a bearded man now, with a sword-belt and the Latin your house taught him${fatherHalf(s, c) ? `, and in his hand his father's half of the token` : ''}.` },
+  { ok: (s, c) => isBoy(s, c) && c.place === 'prov', text: (s, c) => `${String(c.name)}, the boy your house raised, rides into your camp in ${provN(s, c)} at the head of a dozen of his people's horsemen and greets you in good Latin${fatherHalf(s, c) ? `, his father's half of the token on a cord at his neck` : ''}.` },
+];
+const tokenAsk = (c: Ctx): 'hearing' | 'brother' | 'loan' => (c.ask === 'brother' || c.ask === 'loan' ? c.ask : 'hearing');
+const tokenAskText = (s: GameState, c: Ctx): string => {
+  const a = tokenAsk(c);
+  if (a === 'brother') return `He has come for his younger brother, who wants to serve with the horsemen of his people who ride beside Rome's armies, and asks you, by the token, to write the letter that gets the young man a place. A word like that is a favour asked of the men who give such places.`;
+  if (a === 'loan') return `He has come because a creditor holds his family's pastures, and among his people a man without land is no one. He asks you, by the token, for a loan of ${den(TOKEN.loan)}, and gives his word for it, which is all he has.`;
+  return `He has come for his people: their envoys wait to be heard by ${whoseHouse(s)}, and he asks you, by the token, to see that they are. It will cost you credit with men who think every one of ${people(c)} a raider.`;
+};
+const tokenGrantHint = (c: Ctx): string => {
+  const a = tokenAsk(c);
+  if (a === 'brother') return fx.join(`Influence ${sgn(TOKEN.brotherInf)}`, courtHint(TOKEN.grantYou));
+  if (a === 'loan') return fx.join(`−${den(TOKEN.loan)}`, courtHint(TOKEN.loanYou));
+  return fx.join(`Influence ${sgn(TOKEN.hearingInf)}`, courtHint(TOKEN.grantYou, TOKEN.hearingAtt));
+};
+/** The token scene still stands: you live, and his people stand at peace with Rome. */
+const backLive = (s: GameState, c: Ctx): boolean => alive(s) && !!backRec(s, c) && standing(s, pid(c));
 
 // —— effects ——
 /** Move his people's regard for you and attitude to Rome; the text gives the change that really happened. */
@@ -188,26 +446,76 @@ function loyalty(s: GameState, d: number): string {
   return `the legions' loyalty ${sgn(cmd.loyalty - before)}`;
 }
 
+/** Add a line to his record (made if an old save's scene has none): what passed between him and your house. */
+function note(s: GameState, c: Ctx, text: string): void {
+  knowExterus(s, pid(c), String(c.name), 'go', { note: text });
+}
+
+// —— the tie: what he is to your house, and the last thing that passed ——
+/** The man the go-between is, or comes for: his name, from the record's key in ctx.of. */
+const ofName = (c: Ctx): string => String(c.of ?? '').split('|')[1] ?? '';
+const ofRec = (s: GameState, c: Ctx): Exterus | undefined => (c.of ? s.exteri?.[String(c.of)] : undefined);
+const ROLE_ONCE: Partial<Record<Exterus['role'], string>> = {
+  go: 'who has dealt with your house before', boy: 'the boy your house raised', hostage: 'once a hostage in your house',
+  guest: 'once lodged in your house', envoy: 'who once came to your door in Rome', friend: 'once your house\'s guest-friend',
+};
+/** "your guest-friend" (you swore it) or "your house's guest-friend" (an heir's). */
+const friendWord = (s: GameState, x: Exterus | undefined): string => (x && x.by === s.playerId ? 'your guest-friend' : 'your house\'s guest-friend');
+/** What he is to your house, as an appositive after his name ("your house's guest-friend", "the son of Sosibius, your
+ *  father's guest-friend", "a kinsman of King Juba II, who grew up in your house"). Pure. */
+function tieWho(s: GameState, c: Ctx): string {
+  const n = ofName(c), x = ofRec(s, c), friend = isHouseFriend(s, pid(c), n);
+  if (c.tie === 'self') return friend ? friendWord(s, x) : (x && ROLE_ONCE[x.role]) || 'a man your house knows';
+  if (c.tie === 'son') return `the son of ${n}, ${friend ? friendWord(s, x) : 'whom your house knew'}`;
+  const king = rulerNow(s, pid(c)) === n ? rulerMid(s, pid(c)) : n;
+  if (x?.at === 'dead') return `a kinsman of the late ${n}, ${friend ? friendWord(s, x) : 'whom your house knew'}`;
+  return `a kinsman of ${king}, ${x?.role === 'prince' ? 'who grew up in your house' : friend ? friendWord(s, x) : 'whom your house knows'}`;
+}
+/** The last thing that passed between your house and the man (not this command's own business), as your steward
+ *  finds it in the house's tablets. Pure. */
+function pastLine(s: GameState, c: Ctx): string {
+  const x = ofRec(s, c);
+  const n = ofName(c);
+  const whose = c.tie === 'self' ? 'his' : `${n}'s`;
+  if (!x) return `Your steward finds ${whose} name in your house's tablets of guest-friends.`;
+  const old = x.notes.filter((m) => !m.t.includes(`when you governed ${provN(s, c)}`));
+  const m = old[old.length - 1];
+  return m ? `Your steward finds ${whose} name in your house's tablets, ${yearLabel(m.y)}: ${m.t}.` : `Your steward finds ${whose} name in your house's tablets, since ${yearLabel(x.since)}.`;
+}
+const tied = (_s: GameState, c: Ctx): boolean => !!c.tie;
+const stranger = (_s: GameState, c: Ctx): boolean => !c.tie;
+
 // —— openings ——
 const MARKET_OPEN: Opening[] = [
-  { text: (s, c) => `${String(c.name)} of ${town(c)}, a noble of ${people(c)}, comes to your tribunal with a dozen kinsmen in their best cloaks. They ask for what their fathers had: a market ${bank(s, c)}, where they can sell what they have and buy wine and iron. ${cap1(rulerDoes(s, c, 'stands', 'stand'))} behind the request, he says.` },
-  { text: (s, c) => `A rider comes ${across(s, c)} under a green branch: ${String(c.name)} of ${town(c)}, who speaks for ${rulerMid(s, pid(c))}. ${cap1(people(c))} want a market on your side, with days and a place, as between neighbours who mean to stay neighbours.` },
-  { text: (s, c) => `Your quaestor reports that traders of ${people(c)} have been selling ${bank(s, c)} in ${provN(s, c)} without leave, and the customs men want them flogged. The next morning ${String(c.name)} of ${town(c)} is at your door: let there be a market, he says, and let it be lawful.` },
+  { ok: stranger, text: (s, c) => `${String(c.name)} of ${town(c)}, a noble of ${people(c)}, comes to your tribunal with a dozen kinsmen in their best cloaks. They ask for what their fathers had: a market ${bank(s, c)}, where they can sell what they have and buy wine and iron. ${cap1(rulerDoes(s, c, 'stands', 'stand'))} behind the request, he says.` },
+  { ok: stranger, text: (s, c) => `A rider comes ${across(s, c)} under a green branch: ${String(c.name)} of ${town(c)}, who speaks for ${rulerMid(s, pid(c))}. ${cap1(people(c))} want a market on your side, with days and a place, as between neighbours who mean to stay neighbours.` },
+  { ok: stranger, text: (s, c) => `Your quaestor reports that traders of ${people(c)} have been selling ${bank(s, c)} in ${provN(s, c)} without leave, and the customs men want them flogged. The next morning ${String(c.name)} of ${town(c)} is at your door: let there be a market, he says, and let it be lawful.` },
+  { ok: tied, text: (s, c) => `${String(c.name)} of ${town(c)}, ${tieWho(s, c)}, comes to your tribunal as a friend comes, with no green branch and no interpreter. ${pastLine(s, c)} He has come about a market ${bank(s, c)}: ${people(c)} want days and a place to trade, and he would rather ask it of you than of any governor Rome could send.` },
+  { ok: tied, text: (s, c) => `A letter in a hand your house knows comes ${across(s, c)} before the man himself: ${String(c.name)} of ${town(c)}, ${tieWho(s, c)}, greets the governor of ${provN(s, c)} as a friend. ${pastLine(s, c)} ${cap1(people(c))} want a market on your side, he writes, and he has told them you are a man who keeps faith.` },
 ];
 const RAID_OPEN: Opening[] = [
-  { text: (s, c) => `Smoke on the skyline: young men of ${people(c)} have come ${across(s, c)}, burned two farms in ${provN(s, c)} and driven off the cattle. Before your horsemen can saddle, ${String(c.name)} of ${town(c)} rides in under a green branch. The elders did not send them, he swears; among his people a raid beyond their own borders is no disgrace, only a young man's schooling, and he has come to settle it.` },
-  { text: (s, c) => `${String(c.name)} of ${town(c)} is waiting in your courtyard at dawn, mud to the knees. Thirty of his people's young men crossed in the night against the elders' word and are out among the farms of ${provN(s, c)}; he has come to make amends before you make war, and ${rulerDoes(s, c, 'wants', 'want')} no war with Rome.` },
-  { text: (s, c) => `The village headmen of ${provN(s, c)} come to you in a body: raiders from ${across(s, c)} have taken their cattle and burned a granary. That afternoon ${String(c.name)} of ${town(c)} follows them into your tribunal with an offer. The young men are hot-headed, he says, and the elders ashamed.` },
+  { ok: stranger, text: (s, c) => `Smoke on the skyline: young men of ${people(c)} have come ${across(s, c)}, burned two farms in ${provN(s, c)} and driven off the cattle. Before your horsemen can saddle, ${String(c.name)} of ${town(c)} rides in under a green branch. The elders did not send them, he swears; among his people a raid beyond their own borders is no disgrace, only a young man's schooling, and he has come to settle it.` },
+  { ok: stranger, text: (s, c) => `${String(c.name)} of ${town(c)} is waiting in your courtyard at dawn, mud to the knees. Thirty of his people's young men crossed in the night against the elders' word and are out among the farms of ${provN(s, c)}; he has come to make amends before you make war, and ${rulerDoes(s, c, 'wants', 'want')} no war with Rome.` },
+  { ok: stranger, text: (s, c) => `The village headmen of ${provN(s, c)} come to you in a body: raiders from ${across(s, c)} have taken their cattle and burned a granary. That afternoon ${String(c.name)} of ${town(c)} follows them into your tribunal with an offer. The young men are hot-headed, he says, and the elders ashamed.` },
+  { ok: tied, text: (s, c) => `Young men of ${people(c)} have come ${across(s, c)} and burned farms in ${provN(s, c)}, and before the smoke clears ${String(c.name)} of ${town(c)}, ${tieWho(s, c)}, rides in to settle it himself, for your house's sake. ${pastLine(s, c)}` },
+  { ok: tied, text: (s, c) => `${String(c.name)} of ${town(c)}, ${tieWho(s, c)}, waits in your courtyard at dawn, ashamed to come on such business: his people's young men crossed in the night against the elders' word and are out among the farms of ${provN(s, c)}. ${pastLine(s, c)} He asks you, as a friend of your house, to let him make it good.` },
 ];
 const ASK_OPEN: Opening[] = [
-  { text: (_s, c) => `Your command is nearly over, and ${String(c.name)} of ${town(c)} knows it. He comes one last time, on business of his own.` },
-  { text: (_s, c) => `${String(c.name)} of ${town(c)} asks to see you alone, without the interpreters, which means it matters to him.` },
-  { text: (_s, c) => `A letter in careful, bad Greek, and then the man himself: ${String(c.name)} of ${town(c)} has a favour to ask before Rome sends a governor who does not know him.` },
+  { ok: stranger, text: (_s, c) => `Your command is nearly over, and ${String(c.name)} of ${town(c)} knows it. He comes one last time, on business of his own.` },
+  { ok: stranger, text: (_s, c) => `${String(c.name)} of ${town(c)} asks to see you alone, without the interpreters, which means it matters to him.` },
+  { ok: stranger, text: (_s, c) => `A letter in careful, bad Greek, and then the man himself: ${String(c.name)} of ${town(c)} has a favour to ask before Rome sends a governor who does not know him.` },
+  { ok: tied, text: (s, c) => `Your command is nearly over, and ${String(c.name)} of ${town(c)}, ${tieWho(s, c)}, comes one last time as a friend, on business of his own. ${pastLine(s, c)}` },
+  { ok: tied, text: (s, c) => `${String(c.name)} of ${town(c)}, ${tieWho(s, c)}, sends the interpreters away, as he always does with you, and asks a favour as between your houses. ${pastLine(s, c)}` },
 ];
+/** "eight months" or "two years": how long ago the command ended, for a late parting. */
+const agoText = (c: Ctx): string => { const m = Number(c.ago) || 0; if (m < 12) return `${m} months`; const y = Math.round(m / 12); return y === 1 ? 'a year' : `${['', '', 'two', 'three', 'four'][y] ?? y} years`; };
+const notLate = (_s: GameState, c: Ctx): boolean => !Number(c.late);
 const PART_OPEN: Opening[] = [
-  { text: (s, c) => `Your command in ${provN(s, c)} is over, and the baggage is packed.` },
-  { text: (s, c) => `Your successor has his lictors and his edict, and you are no longer the governor of ${provN(s, c)}.` },
-  { text: (s, c) => `The last of your accounts for ${provN(s, c)} are sealed and the road home is open.` },
+  { ok: notLate, text: (s, c) => `Your command in ${provN(s, c)} is over, and the baggage is packed.` },
+  { ok: notLate, text: (s, c) => `Your successor has his lictors and his edict, and you are no longer the governor of ${provN(s, c)}.` },
+  { ok: notLate, text: (s, c) => `The last of your accounts for ${provN(s, c)} are sealed and the road home is open.` },
+  { ok: (_s, c) => !!Number(c.late), text: (s, c) => `Your command in ${provN(s, c)} ended ${agoText(c)} ago, and there was never an hour for leave-taking; ${String(c.name)} of ${town(c)} has waited for one, and it has come.` },
+  { ok: (_s, c) => !!Number(c.late), text: (s, c) => `${String(c.name)} of ${town(c)} has come a long road with traders of his people, ${agoText(c)} after your command in ${provN(s, c)} ended, to take his leave of you as it should have been taken.` },
 ];
 const OPENS: Record<Beat, Opening[]> = { market: MARKET_OPEN, raid: RAID_OPEN, ask: ASK_OPEN };
 
@@ -215,7 +523,7 @@ const askOf = (c: Ctx): (typeof ASKS)[number] => (ASKS as readonly string[]).inc
 const whoseHouse = (s: GameState): string => (s.era === 'principate' ? 'Caesar' : 'the Senate');
 const askText = (s: GameState, c: Ctx): string => {
   const a = askOf(c);
-  if (a === 'son') return `He asks you to take his son, a boy of twelve, into your house, to learn Latin and Roman ways and come home a man Rome knows. The boy's keep and tutors will cost you ${den(ASK.sonCost)}.`;
+  if (a === 'son') return `He asks you to take his son${c.boy ? `, ${String(c.boy)},` : ''} a boy of twelve, into your house, to learn Latin and Roman ways and come home a man Rome knows. The boy's keep and tutors will cost you ${den(ASK.sonCost)}, and he will live under your roof until he is a man.`;
   if (a === 'quarrel') return `His lord's house is at feud with a neighbouring house that steals horses and men across the valleys. He asks you to send a centurion and a cohort to sit on the border for a season and show whose friend his lord is. The soldiers will grumble at the duty.`;
   return `He asks you to speak for ${people(c)} in Rome: that ${whoseHouse(s)} hear their envoys and count them friends of the Roman people. It will cost you credit with men who think every one of ${people(c)} a raider.`;
 };
@@ -229,15 +537,30 @@ const grantHint = (c: Ctx): string => {
 const regard = (s: GameState, c: Ctx): number => s.foreign?.[pid(c)]?.you ?? 0;
 /** He may become your guest-friend at the parting: regard high enough, and no guest-friend among them yet. */
 export const tokenDue = (s: GameState, c: Ctx): boolean => regard(s, c) >= VIC_FRIEND && !s.foreign?.[pid(c)]?.friend;
+/** The boy of his your house took in, if he is under your roof now (sflags.vicBoy). */
+function sonOfHis(s: GameState, c: Ctx): Exterus | undefined {
+  const x = s.sflags.vicBoy ? s.exteri?.[s.sflags.vicBoy] : undefined;
+  return x && x.at === 'house' && x.power === pid(c) && x.of === exterKey(pid(c), String(c.name)) ? x : undefined;
+}
+/** How he sees you off: to the last milestone, or (a late parting) out to the gate. */
+const seeOff = (c: Ctx): string => (Number(c.late) ? 'walks out with you to the gate' : 'rides with you to the last milestone');
 const partBody = (s: GameState, c: Ctx): string => {
   const y = regard(s, c);
   const boy = Number(c.hostage) ? (y < 0 ? ' The boy you took as a hostage goes home with the messenger.' : ' The boy you took as a hostage rides home beside him.') : '';
+  const kid = sonOfHis(s, c);
+  const son = kid ? ` His son ${kid.name} stays in your house to finish his Latin, and he asks you to be a father to the boy until he is a man.` : '';
   const f = s.foreign?.[pid(c)];
-  if (y >= 0 && f?.friend === String(c.name)) return `${String(c.name)} of ${town(c)}, your guest-friend, rides with you to the last milestone and embraces you at the parting: the next governor, he says, will have to earn what you were given.${boy}`;
-  if (y >= VIC_FRIEND && f?.friend) return `${String(c.name)} of ${town(c)} rides with you to the last milestone, and asks to be remembered to your guest-friend among ${people(c)}, ${f.friend}.${boy}`;
-  if (y >= VIC_FRIEND) return `${String(c.name)} of ${town(c)} rides with you to the last milestone. At the parting he takes from his belt a little bronze token, two hands clasped, the sign of guest-friendship that his people and yours both know, and holds it out to be broken between you.${boy}`;
-  if (y >= 0) return `${String(c.name)} of ${town(c)} comes to see you off, correct and cool. You were a fair neighbour, he says; the next governor may be worse.${boy}`;
-  return `${String(c.name)} of ${town(c)} does not come himself. A boy brings his message: the young men of ${people(c)} remember the governor of ${provN(s, c)}, and the border is not wide.${boy}`;
+  // old friends part as old friends: the house's guest-friend, a man it knew, or his son or kinsman
+  if (c.tie && y >= 0) {
+    if (isHouseFriend(s, pid(c), String(c.name))) return `${String(c.name)} of ${town(c)}, ${tieWho(s, c)}, ${seeOff(c)} and embraces you at the parting, as old friends part: the half of the token your houses keep says the rest, and the next governor, he says, will have to earn what you were given.${boy}${son}`;
+    if (tokenDue(s, c)) return `${String(c.name)} of ${town(c)}, ${tieWho(s, c)}, ${seeOff(c)}, and at the parting asks why your houses have never broken a token between them. He takes from his belt a little bronze token, two hands clasped, and holds it out to be broken between you.${boy}${son}`;
+    return `${String(c.name)} of ${town(c)}, ${tieWho(s, c)}, ${seeOff(c)} and embraces you at the parting, as old friends part, and asks to be remembered to your house${f?.friend ? ` and to ${f.friend}` : ''}.${boy}${son}`;
+  }
+  if (y >= 0 && f?.friend === String(c.name)) return `${String(c.name)} of ${town(c)}, your guest-friend, ${seeOff(c)} and embraces you at the parting: the next governor, he says, will have to earn what you were given.${boy}${son}`;
+  if (y >= VIC_FRIEND && f?.friend) return `${String(c.name)} of ${town(c)} ${seeOff(c)}, and asks to be remembered to your guest-friend among ${people(c)}, ${f.friend}.${boy}${son}`;
+  if (y >= VIC_FRIEND) return `${String(c.name)} of ${town(c)} ${seeOff(c)}. At the parting he takes from his belt a little bronze token, two hands clasped, the sign of guest-friendship that his people and yours both know, and holds it out to be broken between you.${boy}${son}`;
+  if (y >= 0) return `${String(c.name)} of ${town(c)} comes to see you off, correct and cool. You were a fair neighbour, he says; the next governor may be worse.${boy}${son}`;
+  return `${String(c.name)} of ${town(c)} does not come himself. A boy brings his message: the young men of ${people(c)} remember the governor of ${provN(s, c)}, and the border is not wide.${boy}${son}`;
 };
 
 const EV: Record<string, EventDef> = {
@@ -252,6 +575,7 @@ const EV: Record<string, EventDef> = {
         effect: (s, c) => {
           s.world.treasury += MARKET.toll;
           log(s, `${cap1(people(c))} come to trade ${bank(s, c)} in ${provN(s, c)} on fixed days, unarmed and under guard, and pay the toll.`, 'world');
+          note(s, c, `was granted a market under guard, with a toll, in ${provN(s, c)}`);
           return fx.join('The market opens on the day you fix, with your soldiers at the gate and the customs men at their tables. They grumble at the toll and pay it', `the treasury +${den(MARKET.toll)}`, province(s, c, 'prosperity', MARKET.guardProsp), court(s, c, MARKET.guardYou, MARKET.guardAtt));
         } },
       { label: 'Open the border to their traders freely.',
@@ -259,6 +583,7 @@ const EV: Record<string, EventDef> = {
         effect: (s, c) => {
           const bad = fx.roll(s, MARKET.openRisk);
           log(s, `${cap1(people(c))} trade freely in ${provN(s, c)}, by the governor's leave.`, 'world');
+          note(s, c, `was granted an open border for his people's traders in ${provN(s, c)}`);
           const head = fx.join('Their traders come and go as they please, and the towns of the province fill with cattle, hides and strangers', province(s, c, 'prosperity', MARKET.openProsp), court(s, c, MARKET.openYou, MARKET.openAtt));
           return bad
             ? fx.join(head, 'Some of the strangers were not traders: a farm is robbed by men who knew the road', province(s, c, 'rep', MARKET.openRiskRep), province(s, c, 'unrest', MARKET.openRiskUnrest))
@@ -268,6 +593,7 @@ const EV: Record<string, EventDef> = {
         hint: () => fx.join(courtHint(MARKET.shutYou, MARKET.shutAtt), `the province's regard ${sgn(MARKET.shutRep)} (its towns want no strangers)`),
         effect: (s, c) => {
           log(s, `The governor of ${provN(s, c)} refuses ${people(c)} a market.`, 'world');
+          note(s, c, `was refused a market in ${provN(s, c)}`);
           return fx.join('You tell him the border stays shut. The townsmen of the province are glad of it; his kinsmen ride home in silence', court(s, c, MARKET.shutYou, MARKET.shutAtt), province(s, c, 'rep', MARKET.shutRep));
         } },
     ],
@@ -282,6 +608,7 @@ const EV: Record<string, EventDef> = {
         hint: () => fx.join(`The province's regard ${sgn(RAID.payRep)}`, `its prosperity ${sgn(RAID.payProsp)}`, courtHint(RAID.payYou, RAID.payAtt)),
         effect: (s, c) => {
           log(s, `${cap1(people(c))} pay for a raid on ${provN(s, c)} in cattle, as the governor asked.`, 'world');
+          note(s, c, `paid in cattle for his young men's raid on ${provN(s, c)}`);
           return fx.join('The cattle are driven in and shared among the burned farms, and the young men are beaten by their own fathers', province(s, c, 'rep', RAID.payRep), province(s, c, 'prosperity', RAID.payProsp), court(s, c, RAID.payYou, RAID.payAtt));
         } },
       { label: 'Demand a boy of a noble house as a hostage.',
@@ -289,7 +616,11 @@ const EV: Record<string, EventDef> = {
         effect: (s, c) => {
           s.flags.vicHostage = 1;
           log(s, `${cap1(people(c))} give a boy of a noble house to the governor of ${provN(s, c)} as a hostage.`, 'world');
-          return fx.join('A boy of twelve comes in with his tutor and a pony, and lives in your household; the raids stop. His people resent it, and fear Rome a little more', fx.dignitas(s, RAID.hostDig), court(s, c, RAID.hostYou, RAID.hostAtt));
+          note(s, c, `gave a boy of a noble house as a hostage for the raids on ${provN(s, c)}`);
+          // the hostage is a record of his own while he lives in your household (sflags.vicHost), and goes home after
+          const hn = freshName(s, pid(c), [String(c.name)]);
+          if (hn) { knowExterus(s, pid(c), hn, 'hostage', { born: s.year - 12, at: 'house', note: `was given to you as a hostage for his people's raids on ${provN(s, c)}` }); s.sflags.vicHost = exterKey(pid(c), hn); }
+          return fx.join(`A boy of twelve${hn ? `, ${hn},` : ''} comes in with his tutor and a pony, and lives in your household; the raids stop. His people resent it, and fear Rome a little more`, fx.dignitas(s, RAID.hostDig), court(s, c, RAID.hostYou, RAID.hostAtt));
         } },
       { label: 'Cross the border after the raiders.',
         hint: (s) => fx.join(`Martial check (${pct(strikeOdds(s))}): you catch them (dignitas +${RAID.winDig}, the legions' loyalty ${sgn(RAID.winLoyalty)}, ${courtHint(RAID.winYou, RAID.winAtt)}${recallOdds(s) ? `; then a ${pct(recallOdds(s))} chance Caesar calls you back across the border${s.year >= 47 ? ', as Claudius called Corbulo' : ''}: Caesar's opinion ${sgn(RAID.recallOp)}` : ''})`, `or they lead you into the woods (dignitas ${sgn(RAID.failDig)}, the legions' loyalty ${sgn(RAID.failLoyalty)}, the province's prosperity ${sgn(RAID.failProsp)}, ${courtHint(RAID.failYou)})`),
@@ -299,15 +630,17 @@ const EV: Record<string, EventDef> = {
             const back = !!pr && fx.roll(s, RAID.recall);
             if (back && pr) addOpinion(pr, RAID.recallOp, 'a raid across the border');
             log(s, `The governor of ${provN(s, c)} crosses the border and catches the young men of ${people(c)} who raided his province.`, 'world');
+            note(s, c, `saw your horsemen cross the border and catch his people's raiders`);
             const head = fx.join('Your horsemen cross at first light and catch the raiders at their fires with the cattle still lowing. The survivors are sold, and the elders send to ask for peace', fx.dignitas(s, RAID.winDig), loyalty(s, RAID.winLoyalty), court(s, c, RAID.winYou, RAID.winAtt));
             return back ? fx.join(head, `A letter from Caesar overtakes you: come back across the border and leave his frontier as you found it. You obey${s.year >= 47 ? ', and say what Corbulo said' : ', and say nothing'}`, `Caesar's opinion ${sgn(RAID.recallOp)}`) : head;
           }
           log(s, `Young men of ${people(c)} lead the governor of ${provN(s, c)}'s men into an ambush beyond the border.`, 'world');
+          note(s, c, `saw his people's young men ambush your horsemen beyond the border`);
           return fx.join('The raiders know the woods and you do not. Your column is ambushed at a ford and comes home with its wounded and without the cattle', fx.dignitas(s, RAID.failDig), loyalty(s, RAID.failLoyalty), province(s, c, 'prosperity', RAID.failProsp), court(s, c, RAID.failYou));
         } },
       { label: 'Let it pass.',
         hint: () => fx.join(`The province's regard ${sgn(RAID.passRep)} (the farms burned unanswered)`, courtHint(RAID.passYou)),
-        effect: (s, c) => fx.join('You send him away with a warning and nothing else. The elders think you a reasonable man; the burned farms think otherwise', province(s, c, 'rep', RAID.passRep), court(s, c, RAID.passYou)) },
+        effect: (s, c) => { note(s, c, `saw his people's raid on ${provN(s, c)} let pass with a warning`); return fx.join('You send him away with a warning and nothing else. The elders think you a reasonable man; the burned farms think otherwise', province(s, c, 'rep', RAID.passRep), court(s, c, RAID.passYou)); } },
     ],
   },
   vicinus_ask: {
@@ -322,13 +655,20 @@ const EV: Record<string, EventDef> = {
         effect: (s, c) => {
           const a = askOf(c);
           const cost = a === 'son' ? fx.money(s, -ASK.sonCost) : a === 'quarrel' ? loyalty(s, ASK.quarrelLoyalty) : fx.influence(s, ASK.wordInf);
-          const what = a === 'son' ? 'The boy comes to your house with a bundle and a hunting knife, and is set to his Latin' : a === 'quarrel' ? 'A centurion and his cohort camp on the border for a season, and the horse-thieves find other valleys' : `You write to Rome for ${people(c)}, and men who owe you favours are asked to remember them`;
+          const what = a === 'son' ? `The boy${c.boy ? `, ${String(c.boy)},` : ''} comes to your house with a bundle and a hunting knife, and is set to his Latin` : a === 'quarrel' ? 'A centurion and his cohort camp on the border for a season, and the horse-thieves find other valleys' : `You write to Rome for ${people(c)}, and men who owe you favours are asked to remember them`;
           log(s, `The governor of ${provN(s, c)} does a favour for ${String(c.name)} of ${people(c)}.`, 'world');
+          if (a === 'son' && c.boy) {
+            // the boy is a record of his own, under your roof until he is a man (sflags.vicBoy, kept from heir to heir)
+            note(s, c, `gave his son ${String(c.boy)} to your house to raise`);
+            knowExterus(s, pid(c), String(c.boy), 'boy', { born: s.year - 12, of: exterKey(pid(c), String(c.name)), at: 'house', note: `came to your house at twelve, the son of ${String(c.name)}, to learn Latin` });
+            s.sflags.vicBoy = exterKey(pid(c), String(c.boy));
+            delete s.flags.vicBoyStage; delete s.flags.vicBoyKept;
+          } else note(s, c, a === 'quarrel' ? 'asked for a cohort on his lord\'s border, and had it' : 'asked you to speak for his people in Rome, and you did');
           return fx.join(what, cost, court(s, c, ASK.grantYou, ASK.grantAtt));
         } },
       { label: 'Put him off: that is for the next governor.',
         hint: () => courtHint(ASK.offYou),
-        effect: (s, c) => fx.join('He hears you out, bows, and does not ask again', court(s, c, ASK.offYou)) },
+        effect: (s, c) => { note(s, c, 'asked a favour of you, and was put off'); return fx.join('He hears you out, bows, and does not ask again', court(s, c, ASK.offYou)); } },
     ],
   },
   vicinus_farewell: {
@@ -344,16 +684,129 @@ const EV: Record<string, EventDef> = {
         effect: (s, c) => {
           const f = foreignOf(s, pid(c));
           if (!f.friend) f.friend = String(c.name);
+          knowExterus(s, pid(c), String(c.name), 'go', { token: true, note: `broke a guest-token with you when your command in ${provN(s, c)} ended` });
           log(s, `${String(c.name)} of ${town(c)}, a noble of ${people(c)}, is your guest-friend: you broke a bronze token of clasped hands between you when your command in ${provN(s, c)} ended.`, 'world');
           return fx.join(`You break the token and each keep a hand. ${String(c.name)} is your guest-friend among ${people(c)}, and his sons will be your sons' guest-friends`, court(s, c, PART.tokenYou));
         } },
       { label: 'Leave him a parting gift.',
         blocked: (s) => (s.player.money < PART.gift ? 'You cannot spare it.' : null),
         hint: () => fx.join(`−${den(PART.gift)}`, courtHint(PART.giftYou)),
-        effect: (s, c) => { return fx.join('You send him a silver cup and a good sword, and he sends back his thanks', fx.money(s, -PART.gift), court(s, c, PART.giftYou)); } },
+        effect: (s, c) => { note(s, c, 'parted from you with your gift of a silver cup and a sword'); return fx.join('You send him a silver cup and a good sword, and he sends back his thanks', fx.money(s, -PART.gift), court(s, c, PART.giftYou)); } },
       { label: 'Ride on.',
         hint: () => 'Nothing changes',
-        effect: (s, c) => { log(s, `The governor of ${provN(s, c)} leaves his province; ${people(c)} watch him go.`, 'world'); return 'You ride on, and the frontier is someone else\'s now.'; } },
+        effect: (s, c) => { log(s, `The governor of ${provN(s, c)} leaves his province; ${people(c)} watch him go.`, 'world'); note(s, c, `saw you ride on when your command in ${provN(s, c)} ended`); return 'You ride on, and the frontier is someone else\'s now.'; } },
+    ],
+  },
+  vicinus_boy_latin: {
+    id: 'vicinus_boy_latin', image: '📜',
+    title: (_s, c) => `${String(c.name)}'s Latin`,
+    valid: (s, c) => !!boyRec(s, c) && alive(s),
+    text: (s, c) => `${String(c.name)}, the son of ${fatherOf(s, c)} of ${people(c)}, has been ${yearsIn(s, c)} in your house. His Latin is the Latin of your grooms and muleteers, salted with oaths that send the women from the room; his tutor wants a rod for him, and he wants a horse.`,
+    options: [
+      { label: 'Hire him a proper tutor, a Greek of learning.',
+        blocked: (s) => (s.player.money < BOY.tutor ? 'You cannot spare it.' : null),
+        hint: () => fx.join(`−${den(BOY.tutor)}`, `${courtHint(BOY.tutorYou)} (his father hears that his son writes like a Roman)`),
+        effect: (s, c) => { const x = boyRec(s, c); if (x) noteExterus(s, x, 'was given a Greek tutor in your house, and learned to write a good Latin'); return fx.join(`The Greek is hired, the oaths grow rarer, and ${String(c.name)} writes his father a letter in Latin that his father has read to him by a trader`, fx.money(s, -BOY.tutor), court(s, c, BOY.tutorYou)); } },
+      { label: 'Let him learn it in the stable and the street.',
+        hint: () => 'Nothing changes',
+        effect: (s, c) => { const x = boyRec(s, c); if (x) noteExterus(s, x, 'learned his Latin in your stables'); return `${String(c.name)} learns his Latin where he likes, and swears in it beautifully`; } },
+    ],
+  },
+  vicinus_boy_quarrel: {
+    id: 'vicinus_boy_quarrel', image: '👦',
+    title: () => 'A Fight in the Courtyard',
+    valid: (s, c) => !!boyRec(s, c) && alive(s) && !!s.people[String(c.son)]?.alive,
+    text: (s, c) => `${String(c.name)} and your son ${s.people[String(c.son)]?.praenomen ?? ''} have fought in the courtyard, over a horse or the honour of their peoples; your son has a split lip, ${String(c.name)} a black eye, and each says the other began it. The household waits to see whose side you take.`,
+    options: [
+      { label: 'Punish your son: a guest is sacred.',
+        hint: (s, c) => { const p = s.people[String(c.son)]; return fx.join(p && p.opinion > -100 ? `${p.praenomen}'s opinion of you ${sgn(Math.max(-100, p.opinion + BOY.sonOpinion) - p.opinion)}` : '', courtHint(BOY.sonYou)); },
+        effect: (s, c) => {
+          const p = s.people[String(c.son)];
+          let op = '';
+          if (p) { const o0 = p.opinion; addOpinion(p, BOY.sonOpinion, 'punished for a guest'); if (p.opinion !== o0) op = `${p.praenomen}'s opinion of you ${sgn(p.opinion - o0)} (now ${p.opinion})`; }
+          const x = boyRec(s, c); if (x) noteExterus(s, x, 'fought with a son of your house, and was taken as the wronged guest');
+          return fx.join(`Your son is beaten and sent to apologise, and ${String(c.name)} tells his father that the Romans keep the law of guests`, op, court(s, c, BOY.sonYou));
+        } },
+      { label: 'Punish the boy: he lives under your roof and your rules.',
+        hint: () => fx.join(`Dignitas +${BOY.boyDig}`, courtHint(BOY.boyYou)),
+        effect: (s, c) => { const x = boyRec(s, c); if (x) noteExterus(s, x, 'fought with a son of your house, and was punished for it'); return fx.join(`${String(c.name)} takes his punishment without a word and writes home about it`, fx.dignitas(s, BOY.boyDig), court(s, c, BOY.boyYou)); } },
+    ],
+  },
+  vicinus_boy_fever: {
+    id: 'vicinus_boy_fever', image: '🤒',
+    title: (_s, c) => `${String(c.name)} Has the Fever`,
+    valid: (s, c) => !!boyRec(s, c) && alive(s),
+    text: (s, c) => `The fever of the Roman summer has found ${String(c.name)}, who grew up where the air is clean, and men of his country die of it. He asks for ${fatherOf(s, c)} in his sleep.`,
+    options: [
+      { label: 'Send for the best physician in Rome, whatever he costs.',
+        blocked: (s) => (s.player.money < BOY.doctor ? 'You cannot afford him.' : null),
+        hint: () => fx.join(`−${den(BOY.doctor)}`, 'he recovers', courtHint(BOY.doctorYou)),
+        effect: (s, c) => { const x = boyRec(s, c); if (x) noteExterus(s, x, 'had the Roman fever, and your physician saved him'); return fx.join(`The Greek bleeds him, starves him and sits by him for nine nights, and ${String(c.name)} lives`, fx.money(s, -BOY.doctor), court(s, c, BOY.doctorYou)); } },
+      { label: 'Trust to your household\'s care and the gods.',
+        hint: () => `${pct(BOY.careOdds)}: he recovers (nothing changes); ${pct(1 - BOY.careOdds)}: he dies (${courtHint(BOY.deathYou)})`,
+        effect: (s, c) => {
+          if (fx.roll(s, BOY.careOdds)) { const x = boyRec(s, c); if (x) noteExterus(s, x, 'had the Roman fever, and lived'); return `Your household nurses him, and the fever breaks on the seventh night`; }
+          const x = boyRec(s, c);
+          if (x) knowExterus(s, x.power, x.name, x.role, { at: 'dead', note: 'died of the Roman fever in your house' });
+          clearBoy(s);
+          log(s, `${String(c.name)}, the son of ${fatherOf(s, c)} of ${people(c)}, dies of fever in your house.`, 'bad');
+          return fx.join(`The fever does not break. ${String(c.name)} is burned on a pyre by the Tiber, and his ashes go home in an urn`, court(s, c, BOY.deathYou));
+        } },
+    ],
+  },
+  vicinus_boy_home: {
+    id: 'vicinus_boy_home', image: '🐎',
+    title: (_s, c) => `${String(c.name)} Goes Home`,
+    valid: (s, c) => !!boyRec(s, c) && alive(s) && standing(s, pid(c)),
+    text: (s, c) => `${openingText(BOY_HOME_OPEN, s, c)} ${cap1(yearsIn(s, c))} in your house have made him half a Roman, and his people will want to see which half came home.`,
+    options: [
+      { label: 'Send him home with gifts: a horse, a sword and books.',
+        blocked: (s) => (s.player.money < BOY.giftCost ? 'You cannot spare it.' : null),
+        hint: () => fx.join(`−${den(BOY.giftCost)}`, courtHint(BOY.giftYou)),
+        effect: (s, c) => { const r = court(s, c, BOY.giftYou); sendHome(s, c, 'went home a man, with your gifts'); return fx.join(`${String(c.name)} rides away on your horse with your sword at his side, and turns twice in the saddle to wave`, fx.money(s, -BOY.giftCost), r); } },
+      { label: 'Ask his father to keep his young men on their own side of the border.',
+        hint: () => courtHint(BOY.askYou, BOY.askAtt),
+        effect: (s, c) => { const r = court(s, c, BOY.askYou, BOY.askAtt); sendHome(s, c, 'went home a man, carrying your word to his father'); return fx.join(`${String(c.name)} carries your words home, and his father swears to them; a friend who asks is a little less a friend`, r); } },
+      { label: 'Keep him two more years: he is not finished.',
+        hidden: (s) => !!s.flags.vicBoyKept,
+        blocked: (s) => (s.flags.vicBoyKept ? 'He has been kept two years already.' : null),
+        hint: () => `${courtHint(BOY.keepYou)}; he goes home at ${VIC_BOY_HOME + 2}`,
+        effect: (s, c) => { s.flags.vicBoyKept = 1; const x = boyRec(s, c); if (x) noteExterus(s, x, 'was kept two more years in your house'); return fx.join(`${fatherOf(s, c)}'s kinsmen ride home without him`, court(s, c, BOY.keepYou)); } },
+    ],
+  },
+  vicinus_token: {
+    id: 'vicinus_token', image: '🤝',
+    title: () => 'The Other Half of the Token',
+    valid: (s, c) => backLive(s, c),
+    text: (s, c) => `${openingText(TOKEN_OPEN, s, c)}\n\n${tokenAskText(s, c)}`,
+    options: [
+      { label: 'Honour the token: grant what he asks.',
+        blocked: (s, c) => (tokenAsk(c) === 'loan' && s.player.money < TOKEN.loan ? 'You cannot spare the sum.' : null),
+        hint: (_s, c) => tokenGrantHint(c),
+        effect: (s, c) => {
+          const a = tokenAsk(c);
+          const x = backRec(s, c);
+          if (x) noteExterus(s, x, a === 'hearing' ? 'came back with the other half of the token, and you had his people heard' : a === 'brother' ? 'came back with the other half of the token, and you found his brother a place' : 'came back with the other half of the token, and you lent him what he asked');
+          log(s, `${String(c.name)} of ${people(c)} comes to your house with the other half of the token, and is given what he asks.`, 'good');
+          if (a === 'loan') return fx.join('You count out the silver yourself, and he goes home to buy back his pastures', fx.money(s, -TOKEN.loan), court(s, c, TOKEN.loanYou));
+          if (a === 'brother') return fx.join('You write the letter, and his brother rides with Rome\'s horse before the year is out', fx.influence(s, TOKEN.brotherInf), court(s, c, TOKEN.grantYou));
+          return fx.join(`You speak for his people, and their envoys are heard by ${whoseHouse(s)}`, fx.influence(s, TOKEN.hearingInf), court(s, c, TOKEN.grantYou, TOKEN.hearingAtt));
+        } },
+      { label: 'Welcome him as a guest-friend, and grant nothing.',
+        blocked: (s) => (s.player.money < TOKEN.welcome ? 'You cannot spare it.' : null),
+        hint: () => fx.join(`−${den(TOKEN.welcome)}`, courtHint(TOKEN.welcomeYou)),
+        effect: (s, c) => { const x = backRec(s, c); if (x) noteExterus(s, x, 'came back with the other half of the token, and was feasted and sent home with nothing'); return fx.join('He dines in your house and sleeps in your best room, and goes home with a gift and without what he came for', fx.money(s, -TOKEN.welcome), court(s, c, TOKEN.welcomeYou)); } },
+      { label: 'Turn him away.',
+        hint: (s, c) => fx.join(courtHint(TOKEN.refuseYou), isBoy(s, c) ? 'he is no friend of your house after this' : 'the token is void', isHouseFriend(s, pid(c), String(c.name)) ? 'and he is no longer your guest-friend' : ''),
+        effect: (s, c) => {
+          const x = backRec(s, c);
+          if (x) { delete x.token; noteExterus(s, x, 'came back with the other half of the token, and was turned away'); }
+          const f = foreignOf(s, pid(c));
+          const lost = isHouseFriend(s, pid(c), String(c.name));
+          if (lost) delete f.friend;
+          log(s, `${String(c.name)} of ${people(c)} is turned away from your door with the other half of the token.`, 'world');
+          return fx.join('Your steward hands back his half of the token at the door', court(s, c, TOKEN.refuseYou), lost ? `${String(c.name)} is no longer your guest-friend` : '');
+        } },
     ],
   },
 };

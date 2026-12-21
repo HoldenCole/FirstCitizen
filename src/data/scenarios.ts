@@ -103,7 +103,7 @@ export const SCENARIOS: Scenario[] = [
     world: { treasury: 2_000_000, stability: 34, plebUnrest: 45, alliesDiscontent: 5, corruption: 58, grain: 50, militaryStrength: 55, slaveUnrest: 30, popularPower: 50 },
     laws: ['lex_frumentaria', 'lex_repetundae', 'lex_tabellaria', 'lex_militaris', 'lex_civitate', 'lex_cornelia_magistratibus', 'lex_maiestas', 'lex_viae', 'lex_aqua'],
     seats: { optimates: 300, moderates: 230, populares: 70 },
-    garrison: 'dacia', levy: 'pannonia', auxLevy: 'pannonia', backgrounds: ['heir', 'patrician', 'nobilis', 'novus', 'plebs', 'miles'],
+    garrison: 'moesia', levy: 'pannonia', auxLevy: 'pannonia', backgrounds: ['heir', 'patrician', 'nobilis', 'novus', 'plebs', 'miles'],
     princeps: { praenomen: 'Gaius', nomen: 'Messius', cognomen: 'Decius', age: 49, stats: { oratory: 9, martial: 12, intrigue: 7, stewardship: 10, learning: 9 }, traits: ['pious', 'stoic', 'veteran'], health: 80, dignitas: 600, hist: 'decius' },
   },
   {

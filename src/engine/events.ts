@@ -1078,7 +1078,7 @@ export function plagueStation(s: GameState): { prov: string; role: PlagueRole } 
 const plagueRole = (s: GameState, c: Ctx): PlagueRole => (c.role as PlagueRole | undefined) ?? plagueStation(s)?.role ?? 'officer';
 /** Verus' army at Antioch and on the Euphrates, where it began in AD 165; the Danube armies of the Gothic war of 269-270 */
 const EAST_165 = new Set(['syria', 'cilicia']);
-const GOTHIC_WAR = new Set(['pannonia', 'macedonia', 'dacia']);
+const GOTHIC_WAR = new Set(['pannonia', 'moesia', 'macedonia', 'dacia']);
 /** The great pestilences, by year and province (an ordinary one otherwise). */
 export function pestilenceOf(s: GameState, prov: string): 'antonine' | 'cyprian' | 'syracuse' | undefined {
   const y = s.year;

@@ -12,9 +12,10 @@ import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from '.
 import { chance, clamp, pick } from './rng';
 import { age, log, player, shortName } from './util';
 import * as fx from './effects';
+import { metRome } from '../data/firstContact';
 import { headOf, remember, rivals } from './rivalState';
 import { scheduleTrial } from './courts';
-import { atWarWithRome, foreignOf, foreignView, powersNow, rulerNow } from './foreignState';
+import { foreignOf, foreignView, powersNow, rulerNow, withholds } from './foreignState';
 import { POWER_DEFS } from '../data/powers';
 
 type Ctx = Record<string, string | number>;
@@ -35,6 +36,13 @@ export const GOLD = {
   takeRegard: 15, takeRisk: 0.25, takeStrength: 45,
   passPlan: 10,
 } as const;
+/** The charge a senator who takes a king's money risks: extortion once the Calpurnian court sits (149 BC: data/laws.ts
+ *  lex_repetundae); before it, a tribune's charge of embezzlement before the people, as the Petillii charged the Scipios
+ *  over King Antiochus' money (Livy 38.50–56). */
+export const goldCharge = (s: GameState): 'repetundae' | 'peculatus' => (s.year >= -149 ? 'repetundae' : 'peculatus');
+const chargeText = (s: GameState, who: string): string => goldCharge(s) === 'repetundae'
+  ? `${who} prosecutes you for taking a king's money (repetundae)`
+  : `${who} has a tribune of his friends charge you before the people with embezzling a king's money (peculatus), as the Petillii charged the Scipios over King Antiochus' gold`;
 /** What the king's gifts to you are worth: 3,000 to 6,000 denarii by the court's might. */
 export const goldGift = (s: GameState, id: string): number => 1000 * Math.round(2 + (foreignView(s, id)?.might ?? 50) / 25);
 
@@ -69,11 +77,12 @@ function inHouse(s: GameState): boolean {
   const pc = player(s);
   return !!pc?.alive && !!pc.senator && !pc.exiled && s.player.inRome && !s.player.command && age(s, pc) >= 25;
 }
-/** The courts that send envoys with gold: kingdoms and empires with a ruler, at peace with Rome, and not Numidia in the
- *  years engine/jugurtha.ts tells. */
-function courts(s: GameState): string[] {
+/** The courts that send envoys with gold: kingdoms with a ruler that Rome has met (data/firstContact.ts), at peace with
+ *  Rome, and not Numidia in the years engine/jugurtha.ts tells. The King of Kings asks no senator for the Senate's leave:
+ *  Parthia first dealt with a Roman on the Euphrates about 96 BC (Plutarch, Sulla 5.4), and never as a suppliant. */
+export function courts(s: GameState): string[] {
   return powersNow(s)
-    .filter((d) => (d.kind === 'kingdom' || d.kind === 'empire') && !!rulerNow(s, d.id) && !atWarWithRome(s, d.id))
+    .filter((d) => d.kind === 'kingdom' && !!rulerNow(s, d.id) && metRome(s, d.id) && !withholds(s, d.id))
     .filter((d) => !(d.id === 'numidia' && s.year >= -120 && s.year <= -104))
     .map((d) => d.id);
 }
@@ -101,14 +110,17 @@ export function regisAurumMonthly(s: GameState): void {
   s.pending.push({ eventId: 'regis_aurum', ctx: c });
 }
 
-/** Move the rival's plan and say so. */
+/** Move the rival's plan and say so (nothing when it cannot move: a plan at 0 falls no further). */
 function movePlan(s: GameState, c: Ctx, d: number): string {
   const r = rivalOf(s, c);
   if (!r) return '';
   const p0 = Math.round(r.progress);
   r.progress = clamp(r.progress + d, 0, 100);
-  return `his plan ${sg(Math.round(r.progress) - p0)} (now ${Math.round(r.progress)}/100)`;
+  const moved = Math.round(r.progress) - p0;
+  return moved ? `his plan ${sg(moved)} (now ${Math.round(r.progress)}/100)` : '';
 }
+/** For a hint: the plan's fall when the gold is exposed, or nothing when it stands at 0 already. */
+const planHint = (s: GameState, c: Ctx, d: number): string => (planAfter(s, c, d) !== planNow(s, c) ? `his plan ${sg(d)} (${planNow(s, c)} → ${planAfter(s, c, d)}), ` : '');
 /** Move the court's regard for you and say so. */
 function moveRegard(s: GameState, c: Ctx, d: number): string {
   const f = foreignOf(s, pidOf(c));
@@ -121,10 +133,10 @@ const EV: Record<string, EventDef> = {
   regis_aurum: {
     id: 'regis_aurum', image: '👑', title: () => 'A King\'s Gold in a Rival\'s Purse',
     valid: (s, c) => inHouse(s) && !!headIn(s, c) && courts(s).includes(pidOf(c)),
-    text: (s, c) => `${openingText(OPEN, s, c)} His house is ${rivalOf(s, c) ? `${planNow(s, c)}/100 along its plan against you` : 'set against you'}; the king's regard for you stands at ${num(youNow(s, c))}.`,
+    text: (s, c) => `${openingText(OPEN, s, c)} ${!rivalOf(s, c) ? 'His house is set against you' : planNow(s, c) > 0 ? `His house is ${planNow(s, c)}/100 along its plan against you` : 'His house has no plan against you yet, and the king\'s friends could give it one'}; the court's regard for you stands at ${num(youNow(s, c))}.`,
     options: [
       { label: 'Expose the king\'s gold in the House.',
-        hint: (s, c) => `${pct(odds(s))} chance (oratory): if the House believes you, his plan ${sg(GOLD.exposePlan)} (${planNow(s, c)} → ${planAfter(s, c, GOLD.exposePlan)}), dignitas ${sg(GOLD.exposeDig)}, and the king's regard for you ${sg(GOLD.exposeRegard)} (${num(youNow(s, c))} → ${num(youAfter(s, c, GOLD.exposeRegard))}); if not, dignitas ${sg(GOLD.failDig)}, his plan ${sg(GOLD.failPlan)} and the king's regard ${sg(GOLD.failRegard)}`,
+        hint: (s, c) => `${pct(odds(s))} chance (oratory): if the House believes you, ${planHint(s, c, GOLD.exposePlan)}dignitas ${sg(GOLD.exposeDig)}, and the court's regard for you ${sg(GOLD.exposeRegard)} (${num(youNow(s, c))} → ${num(youAfter(s, c, GOLD.exposeRegard))}); if not, dignitas ${sg(GOLD.failDig)}, his plan ${sg(GOLD.failPlan)} (${planNow(s, c)} → ${planAfter(s, c, GOLD.failPlan)}) and the court's regard ${sg(GOLD.failRegard)}`,
         effect: (s, c) => {
           const name = rivalName(s, c);
           const r = rivalOf(s, c);
@@ -136,15 +148,17 @@ const EV: Record<string, EventDef> = {
           return fx.join(`You make the charge, but you have no witness who will stand up, and ${name} asks the House whether a man should be slandered for defending a friend of Rome. The benches laugh, and not at him`, fx.dignitas(s, GOLD.failDig), movePlan(s, c, GOLD.failPlan), moveRegard(s, c, GOLD.failRegard));
         } },
       { label: 'Take the king\'s gifts too, and speak for his suit.',
-        hint: (s, c) => `+${den(goldGift(s, pidOf(c)))} from the envoys; the king's regard for you ${sg(GOLD.takeRegard)} (${num(youNow(s, c))} → ${num(youAfter(s, c, GOLD.takeRegard))}); a ${pct(GOLD.takeRisk)} chance that ${rivalName(s, c)} prosecutes you for taking a king's money (repetundae), with the case next month`,
+        hint: (s, c) => `+${den(goldGift(s, pidOf(c)))} from the envoys; the court's regard for you ${sg(GOLD.takeRegard)} (${num(youNow(s, c))} → ${num(youAfter(s, c, GOLD.takeRegard))}); a ${pct(GOLD.takeRisk)} chance that ${chargeText(s, rivalName(s, c))}, with the case next month`,
         blocked: (s) => (s.player.trial ? 'A case against you waits in the courts already: you cannot afford a second.' : null),
         effect: (s, c) => {
           const g = goldGift(s, pidOf(c));
           const head = headIn(s, c);
           const out = fx.join(`The envoys come to your house after dark, and leave lighter. In the House you speak for the king's suit with a warmth that surprises your friends`, fx.money(s, g), moveRegard(s, c, GOLD.takeRegard));
           if (head && !s.player.trial && chance(s, GOLD.takeRisk)) {
-            scheduleTrial(s, { charge: 'repetundae', prosecutorId: head.id, defendantId: s.playerId, playerRole: 'defendant', strength: GOLD.takeStrength });
-            return fx.join(out, `${shortName(head)} has heard where the envoys went after his door, and lays a charge of taking a king's money against you. The trial is set for next month`);
+            scheduleTrial(s, { charge: goldCharge(s), prosecutorId: head.id, defendantId: s.playerId, playerRole: 'defendant', strength: GOLD.takeStrength });
+            return fx.join(out, goldCharge(s) === 'repetundae'
+              ? `${shortName(head)} has heard where the envoys went after his door, and lays a charge of taking a king's money against you. The trial is set for next month`
+              : `${shortName(head)} has heard where the envoys went after his door, and a tribune of his friends summons you before the people to account for a king's money. The trial is set for next month`);
           }
           return fx.join(out, 'No one says anything aloud');
         } },

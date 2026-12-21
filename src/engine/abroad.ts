@@ -22,6 +22,7 @@ import { POWER_DEFS, footingIn, rulerIn, type PowerDef } from '../data/powers';
 import { arcSoon } from './arcs';
 import { MISSION_FLAGS, abroadSuccession, clearMission, exileStart, refugeOpen, refugeTaken, takeRefuge } from './abroadState';
 import { hostNames, hostTown } from './hospites';
+import { knowExterus } from './exteri';
 
 // the succession lives in a module with no events, for engine/family.ts; the tests read it from here
 export { abroadSuccession };
@@ -502,6 +503,18 @@ function newsFromFriends(s: GameState): void {
   }
 }
 
+/** Where the house took refuge in exile, kept for the Your-house view (ui/map.tsx houseDeeds) as "power:year" entries in
+ *  sflags.refugeAt, which outlive the man (the house's deed), and as a note in the friend's record (engine/exteri.ts). */
+function refugeDeed(s: GameState, id: string, friend?: string): void {
+  const list = (s.sflags.refugeAt ?? '').split(',').filter(Boolean);
+  list.push(`${id}:${s.year}`);
+  s.sflags.refugeAt = list.slice(-6).join(',');
+  if (friend) knowExterus(s, id, friend, 'friend', { note: 'took you into his house when Rome exiled you' });
+}
+/** The years your house took refuge at a court in exile. */
+export const refugeYears = (s: GameState, id: string): number[] =>
+  (s.sflags.refugeAt ?? '').split(',').filter(Boolean).map((e) => e.split(':')).filter(([p]) => p === id).map(([, y]) => Number(y));
+
 /** The courts where your guest-friend could take you in: standing, not at war with Rome. */
 const refuges = (s: GameState): PowerDef[] => powersNow(s).filter((d) => !!s.foreign?.[d.id]?.friend && !atWarWithRome(s, d.id));
 
@@ -570,6 +583,7 @@ const EV: Record<string, EventDef> = {
           const f = foreignOf(s, id);
           const y0 = f.you ?? 0;
           f.friend = String(c.name);
+          knowExterus(s, id, f.friend, 'friend', { token: true, note: `swore guest-friendship with you at his court` });
           f.you = Math.min(100, y0 + 10);
           s.sflags[`abroadNews_${id}`] = rulerNow(s, id) ?? '';
           s.player.houseHistory.push(`${yl(s)}: guest-friendship was sworn with ${String(c.name)}, a noble of ${d.people}.`);
@@ -645,7 +659,7 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Go to your guest-friend\'s country.',
         hint: (s) => `Stress −12; his purse +1,500 denarii; their regard for you +5; ${favourWord(s, !!emperor(s), -3)} (men say you have gone over to a foreign court)`,
-        effect: (s, c) => { takeRefuge(s); const id = String(c.pid); const f = foreignOf(s, id); const y0 = f.you ?? 0; f.you = Math.min(100, y0 + 5); return fx.join(`${f.friend} meets you at the frontier with horses and a purse. Exile among friends is still exile, but it is warmer`, fx.stress(s, -12), fx.money(s, 1500), `their regard for you ${sg(f.you - y0)} (now ${num(f.you)})`, favour(s, !!emperor(s), -3)); } },
+        effect: (s, c) => { takeRefuge(s); const id = String(c.pid); const f = foreignOf(s, id); const y0 = f.you ?? 0; f.you = Math.min(100, y0 + 5); refugeDeed(s, id, f.friend); return fx.join(`${f.friend} meets you at the frontier with horses and a purse. Exile among friends is still exile, but it is warmer`, fx.stress(s, -12), fx.money(s, 1500), `their regard for you ${sg(f.you - y0)} (now ${num(f.you)})`, favour(s, !!emperor(s), -3)); } },
       { label: 'Stay where the sentence sends you, and thank him.',
         hint: () => 'Stress −3: it is something, to be wanted somewhere',
         effect: (s, c) => fx.join(`You write back to ${foreignView(s, String(c.pid))?.friend ?? 'him'} with thanks, and stay where Rome can see you`, fx.stress(s, -3)) },

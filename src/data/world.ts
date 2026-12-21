@@ -25,6 +25,11 @@ const ENEMY_YEARS: Record<string, [number, number]> = {
   'the Lusitanians': [-200, -60], 'Moorish raiders': [170, 400], 'Frankish sea-raiders': [260, 400],
   'the Ligurians': [-240, -14], 'Alpine tribes': [-150, -14], 'the Alamanni': [213, 400], 'the Iuthungi': [259, 400],
   'the Scordisci': [-140, -15], 'the Dardani': [-150, -28], 'the Costoboci': [150, 200], 'the Goths': [238, 400], 'the Carpi': [238, 320],
+  // the Thracian kings' risings, the last in AD 26 (Tacitus, Annals 4.46–51), until Thrace became a province in AD 46; the
+  // Dacians from Burebista's raids (Strabo 7.3.11) to Trajan's conquest (Dio 68.14); the Bastarnae from their defeat of
+  // Antonius Hybrida at Histria, 62 BC (Dio 38.10.3; 51.23–24), until Probus settled 100,000 of them in Thrace, AD 280
+  // (Historia Augusta, Probus 18.1)
+  'the Thracians': [-200, 46], 'the Dacians': [-60, 106], 'the Bastarnae': [-62, 280],
   'Numidian raiders': [-150, -46], 'the Moorish tribes': [-40, 400], 'the Quinquegentanei': [253, 300],
   // Mithridates' wars end with his death in 63 BC (Appian, Mithridatic Wars 111); his son Pharnaces' war with Rome is its
   // own, 48–47 BC, ended at Zela (Alexandrian War 34–41, 65–77; Suetonius, Julius 35)
@@ -49,7 +54,11 @@ export const PROVINCES: Record<string, ProvinceDef> = {
   hispania_citerior: { id: 'hispania_citerior', name: 'Hispania Citerior', wealth: 8000, warRisk: 0.22, enemies: ['the Celtiberians', 'the Vaccaei', 'the Cantabri', 'the Astures', 'Moorish raiders', 'Frankish sea-raiders'], from: -197, consular: true, lon: -0.5, lat: 40.8 },
   hispania_ulterior: { id: 'hispania_ulterior', name: 'Hispania Ulterior', wealth: 9000, warRisk: 0.2, enemies: ['the Lusitanians', 'Moorish raiders'], from: -197, consular: false, lon: -5.6, lat: 37.6 },
   gallia_cisalpina: { id: 'gallia_cisalpina', name: 'Gallia Cisalpina', wealth: 7000, warRisk: 0.08, enemies: ['the Ligurians', 'Alpine tribes', 'the Alamanni', 'the Iuthungi'], from: -200, consular: true, lon: 10.2, lat: 45.2 },
-  macedonia: { id: 'macedonia', name: 'Macedonia', wealth: 11000, warRisk: 0.18, enemies: ['the Scordisci', 'the Thracians', 'the Dardani', 'the Costoboci', 'the Goths', 'the Carpi'], from: -146, consular: true, lon: 22.5, lat: 40.9 },
+  // From AD 6 Moesia stands between Macedonia and the Danube, and the Danube's peoples are Moesia's enemies (below).
+  // Macedonia keeps the raids that reached it past Moesia: the Costoboci, who came as far as Elatea in AD 170
+  // (Pausanias 10.34.5), and the Goths and Heruli who came by sea to Thessalonica and Athens in 267–268 (Zosimus 1.43;
+  // Historia Augusta, Gallienus 13.8), the 'Gothic sea-raiders' of Asia's list.
+  macedonia: { id: 'macedonia', name: 'Macedonia', wealth: 11000, warRisk: 0.18, enemies: ['the Scordisci', 'the Thracians', 'the Dardani', 'the Costoboci', 'Gothic sea-raiders'], from: -146, consular: true, lon: 22.5, lat: 40.9 },
   africa: { id: 'africa', name: 'Africa', wealth: 10000, warRisk: 0.08, enemies: ['Numidian raiders', 'the Gaetuli', 'the Moorish tribes', 'the Quinquegentanei'], from: -146, consular: false, lon: 9.7, lat: 35.8 },
   asia: { id: 'asia', name: 'Asia', wealth: 18000, warRisk: 0.1, enemies: ['Pontic armies', 'King Pharnaces’ armies', 'Aristonicus’ rebels', 'Cilician pirates', 'Gothic sea-raiders', 'Isaurian brigands'], from: -129, consular: true, lon: 28.4, lat: 38.6 },
   gallia_transalpina: { id: 'gallia_transalpina', name: 'Gallia Transalpina', wealth: 8000, warRisk: 0.2, enemies: ['the Arverni', 'the Allobroges', 'the Cimbri', 'the Germans across the Rhine', 'the Franks', 'the Alamanni', 'the Bagaudae'], from: -121, consular: true, lon: 4.6, lat: 43.9 },
@@ -60,6 +69,16 @@ export const PROVINCES: Record<string, ProvinceDef> = {
   britannia: { id: 'britannia', name: 'Britannia', wealth: 7000, warRisk: 0.18, enemies: ['the Brigantes', 'the Caledonians', 'the Silures', 'the Iceni', 'the Picts', 'Saxon pirates'], from: 43, consular: true, lon: -2.2, lat: 49.4 },
   dacia: { id: 'dacia', name: 'Dacia', wealth: 9000, warRisk: 0.14, enemies: ['the free Dacians', 'the Roxolani', 'the Costoboci'], from: 106, to: 271, consular: true, lon: 24.2, lat: 45.9 },
   cilicia: { id: 'cilicia', name: 'Cilicia', wealth: 9000, warRisk: 0.25, enemies: ['Cilician pirates', 'Isaurian brigands', 'the Persians'], from: -102, consular: false, lon: 34.6, lat: 37.0 },
+  // Moesia, the lower Danube from the Drina to the Black Sea, a command of its own from AD 6, when A. Caecina Severus
+  // governed it (Dio 55.29.3); the emperor's province, under a consular legate with two legions (Tacitus, Annals 4.5).
+  // From AD 15 to 44 its legate, Poppaeus Sabinus and then Memmius Regulus, held Macedonia and Achaea besides (Tacitus,
+  // Annals 1.80, 5.10, 6.39; Dio 60.24.1): the Danube command never lapsed, so the game keeps it whole, and those years
+  // show in Macedonia's lot instead (engine/military.ts publicProvince). Domitian split it into Upper and Lower Moesia
+  // in AD 86; the game keeps one command for the whole river, as it keeps one Pannonia. Its enemies are the peoples
+  // across the river in each age: the Thracian kings behind it until AD 46, the Dacians and Bastarnae, the Roxolani and
+  // Iazyges (Tacitus, Histories 1.79; Historia Augusta, Hadrian 6.6–8), the Costoboci, the Carpi and the Goths
+  // (Zosimus 1.20–24; Jordanes, Getica 101–103).
+  moesia: { id: 'moesia', name: 'Moesia', wealth: 6000, warRisk: 0.15, enemies: ['the Thracians', 'the Dacians', 'the Bastarnae', 'the Roxolani', 'the Iazyges', 'the Sarmatians', 'the Costoboci', 'the Carpi', 'the Goths'], from: 6, consular: true, lon: 24.5, lat: 43.6 },
 };
 
 export interface PropertyType {

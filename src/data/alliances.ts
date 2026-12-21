@@ -107,6 +107,36 @@ export const BONDS: BondDef[] = [
     how: 'Tiridates, brother of the Parthian King of Kings, has laid his diadem before Nero\'s statue at Rhandeia, and holds Armenia again on his promise to go to Rome and take it back from Nero\'s hand.',
     card: 'Vologaeses\' brother Tiridates laid his diadem before Nero\'s statue and kept Armenia',
     source: 'Tacitus, Annals 15.28–31; Dio 63.1–7' },
+  // The Arsacid kings of Armenia after Rhandeia: Tiridates' house keeps the throne, Parthia's kin under a crown taken
+  // from Rome's hand (Tacitus, Annals 15.28–31; Dio 63.1–6), down to Axidares and Parthamasiris, both sons of Pacorus
+  // II, the second set up by Osroes without Rome's leave, which brought Trajan to Armenia and made it a province in
+  // AD 114 (Dio 68.17.2–3, 68.19–20)
+  { id: 'arsacid_armenia', a: 'parthia', b: 'armenia', from: 73, to: 113, kind: 'kin',
+    how: 'The throne of Armenia stays with the Arsacids: its kings are kin of the Parthian King of Kings, and take their crown from Rome\'s hand, as Tiridates did.',
+    card: 'Armenia\'s kings were Arsacids, kin of the King of Kings, crowned by Rome\'s leave as Tiridates had been',
+    source: 'Tacitus, Annals 15.28–31; Dio 63.1–6, 68.17.2–3' },
+  // the Sarmatian horsemen, scale-armoured man and horse, who crossed the frozen Danube with the Dacians into Moesia in
+  // the first war (Trajan's Column, scene 31), until Decebalus' fall in AD 106; afterwards the Roxolani took a subsidy
+  // from Rome instead, and Hadrian made peace with their king when it was cut (Historia Augusta, Hadrian 6.6–8)
+  { id: 'roxolani_decebalus', a: 'dacians', b: 'sarmatians', from: 101, to: 106, kind: 'ally',
+    how: 'Sarmatian horsemen of the Roxolani, men and horses in armour of scales, have come to King Decebalus to ride with the Dacians against Rome.',
+    card: 'the Roxolani\'s armoured horsemen rode with Decebalus\' Dacians into Moesia',
+    source: 'the Column of Trajan, scene 31; Historia Augusta, Hadrian 6.6–8' },
+  // Callidromus, a slave of Laberius Maximus taken in Moesia by Susagus, was sent by Decebalus as a gift to Pacorus II
+  // and served him for years before he escaped (Pliny, Letters 10.74): the Dacian king sought friends at Rome's back
+  // between the two wars, until his fall in AD 106
+  { id: 'callidromus', a: 'dacians', b: 'parthia', from: 102, to: 106, kind: 'ally',
+    how: 'King Decebalus of Dacia has sent King Pacorus of Parthia a gift: a Roman prisoner taken in Moesia. The Dacian is looking for friends at Rome\'s back.',
+    card: 'Decebalus sent Pacorus of Parthia a Roman prisoner, Callidromus, as a gift',
+    source: 'Pliny, Letters 10.74' },
+  // the Arsacid house of Armenia would not bow to the Sasanian who had overthrown its kin: Ardashir's attack on Armenia
+  // was beaten off (Dio 80.3.3), and the Armenian king called up the Iberians and the Albanians and opened the passes of
+  // the Caucasus against him (Agathangelos, History of the Armenians 18–23), until Shapur took Armenia, about AD 252
+  // (Zonaras 12.21)
+  { id: 'armenia_iberia', a: 'armenia', b: 'caucasus', from: 228, to: 251, kind: 'ally',
+    how: 'The king of Armenia, an Arsacid who will not bow to the house of Sasan, has called the Iberians and the Albanians to his side and opened the passes of the Caucasus against the Persians.',
+    card: 'the Arsacid king of Armenia called the Iberians and the Albanians to his side against the house of Sasan',
+    source: 'Agathangelos, History of the Armenians 18–23; Dio 80.3.3; Zonaras 12.21' },
   // the league of the peoples from Illyricum to Gaul, Sarmatians among them (Historia Augusta, Marcus 22.1); the Iazyges
   // beaten on the frozen Danube (Dio 72.7) and Zanticus' peace, AD 175 (Dio 72.16)
   { id: 'iazyges_marcomanni', a: 'germans', b: 'sarmatians', from: 169, to: 175, kind: 'ally',

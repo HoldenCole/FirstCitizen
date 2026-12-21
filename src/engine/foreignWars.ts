@@ -12,8 +12,9 @@ import type { ForeignWar, GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { POWER_DEFS, footingIn, powerExists, rulerIn } from '../data/powers';
 import { RIVALRIES, type RivalryDef } from '../data/rivalries';
-import { foreignOf, foreignView, rulerNow } from './foreignState';
-import { allyMight, allyNote, bonded, clearAllies, fighting, foreignBondsMonthly, joinWar } from './foreignBonds';
+import { atWarWithRome, foreignOf, foreignView, rulerNow } from './foreignState';
+import { allyMight, allyNote, bonded, clearAllies, fighting, foreignBondsMonthly, joinWar, recallAllies } from './foreignBonds';
+import { fidesRegumMonthly } from './fidesRegum';
 import { ruleScale } from './rules';
 import { chance, clamp } from './rng';
 import { log, player, yearLabel, yearsBetween } from './util';
@@ -211,8 +212,8 @@ function flare(s: GameState): void {
     if (wars.length >= MAX_WARS) return;
     // a war that flared in the quarrel's last year would first be fought after its span is over
     if (s.year < r.from || s.year >= r.to || !stands(s, r.a) || !stands(s, r.b)) continue;
-    // a power already at war with a neighbour (or fighting beside one) does not open a second war
-    if (fighting(s, r.a) || fighting(s, r.b)) continue;
+    // a power already at war with a neighbour (or fighting beside one) does not open a second war, nor one at war with Rome
+    if (fighting(s, r.a) || fighting(s, r.b) || atWarWithRome(s, r.a) || atWarWithRome(s, r.b)) continue;
     // kin and sworn allies do not fall out while their bond holds (engine/foreignBonds.ts)
     if (bonded(s, r.a, r.b)) continue;
     // two powers that have just made peace rest from each other, unless history dates a year of this quarrel's battles now
@@ -232,13 +233,28 @@ function flare(s: GameState): void {
   }
 }
 
-/** January: each war is fought for a year (a war whose side has fallen simply ends, and one whose quarrel's span is
- *  already over makes its peace unfought), then quiet quarrels may flare. */
+/** Rome's war comes first (Round 427): a power at war with Rome gives up its war with a neighbour the next January, as
+ *  Mithridates fought his neighbours while at peace with Rome but not in the middle of Lucullus' war (Appian, Mithridatic
+ *  Wars 10–17, 68–69). The war ends where it stands, with no spoils, and the two powers rest from each other as after
+ *  any peace (REST_YEARS). Returns true when the war has ended. */
+export function romeFirst(s: GameState, w: ForeignWar): boolean {
+  const side = atWarWithRome(s, w.by) ? w.by : atWarWithRome(s, w.on) ? w.on : undefined;
+  if (!side) return false;
+  endInPeace(s, w);
+  log(s, `${cap(who(s, side))}, at war with Rome, ${verb(s, side, 'makes', 'make')} peace with ${people(other(w, side))} to face the legions: the war over ${RIV[w.id]?.over ?? 'old quarrels'} ends where it stands.`, 'world');
+  return true;
+}
+
+/** January: each war is fought for a year (a war whose side has fallen simply ends, one whose quarrel's span is
+ *  already over makes its peace unfought, and one whose side is at war with Rome is given up: romeFirst), then quiet
+ *  quarrels may flare. */
 function yearOfWars(s: GameState): void {
   for (const w of [...(s.foreignWars ?? [])]) {
     const r = RIV[w.id];
     if (!r || !stands(s, w.by) || !stands(s, w.on)) { endWar(s, w); continue; }
     if (s.year > r.to) { makePeace(s, w, r.victor); continue; }
+    if (romeFirst(s, w)) continue;
+    recallAllies(s, w); // a partner beside a side goes home if Rome is at war with it (engine/foreignBonds.ts)
     joinWar(s, w); // a partner of the losing side may come in beside it (engine/foreignBonds.ts)
     fightYear(s, w);
   }
@@ -282,6 +298,7 @@ function hearPlea(s: GameState, w: ForeignWar): void {
 
 export function foreignWarsMonthly(s: GameState): void {
   if (s.gameOver) return;
+  fidesRegumMonthly(s); // kings caught between Rome and its enemy choose, before their bonds and wars (engine/fidesRegum.ts)
   foreignBondsMonthly(s); // kin and allies beyond the frontier, before January's wars (engine/foreignBonds.ts)
   if (s.month === 0 && s.flags.fwYear !== s.year) { s.flags.fwYear = s.year; yearOfWars(s); }
   for (const w of [...(s.foreignWars ?? [])]) if (w.plea === 'due') hearPlea(s, w);

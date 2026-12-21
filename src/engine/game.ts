@@ -4,6 +4,7 @@ import { startingDiplomas } from './education';
 import { seedAnnals } from './annals';
 import { DEFAULT_RULES } from './rules';
 import { seedForeign } from './foreignState';
+import { seedExteri } from './exteri';
 import './eraActions';
 import './houses';
 import './offices';
@@ -35,6 +36,7 @@ import './regisAurum'; // a king's envoys make a rival's head their advocate in 
 import './puerRegius'; // a king's son among the boys of Rome, who may reign and remember
 import './patresGentes'; // the Republican House and the peoples beyond Italy, 200–149 BC: Philip, Rhodes, the philosophers, Carthage, Galba
 import './curiaGentium'; // the imperial House hears the nations (Commagene, Arabia, the Euphrates, Dacia, the Goths)
+import './colloquia'; // Caesar meets a king: the Euphrates island, the bridge of boats, Hadrian, Zanticus, Nisibis (R433)
 import './jugurtha';
 import './rivalFuneral';
 import './famousCase';
@@ -298,6 +300,8 @@ export function migrate(raw: unknown): GameState {
   // v14: the Dacian war runs in Dio's order (R417: Tapae, the winter raid, the bridge, Sarmizegetusa) where a v13 save
   // had the bridge first; a war in progress keeps its place: the next chapter it was to fight, by the old order, in the new
   if (s.version < 14) for (const w of s.world.wars) if (w.hist === 'dacia' && w.chapter !== undefined) w.chapter = [0, 0, 1, 3][w.chapter] ?? w.chapter;
+  // v15: the people your house knows abroad, one record each (engine/exteri.ts); an old save's guest-friends become records
+  if (s.version < 15) s.exteri ??= seedExteri(s);
   // v4: historical wars and the soldier's path add only optional fields (War.hist, player.soldier, player.decorations)
   // repair: an heir who inherited his dead father's absence from Rome (fixed in round 21) comes home
   const pc = s.people[s.playerId];

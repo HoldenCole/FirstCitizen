@@ -24,7 +24,9 @@
 // and is told to anyone else in a line. Three echoes keep what was said: in 147 BC Viriathus, who got away from Galba,
 // kills the praetor Vetilius (Appian, Iberica 61–63); in 146 BC Carthage burns for seventeen days (Appian, Punica
 // 127–135; Orosius 4.23); and in 133 BC, when Nasica's own son leads the fathers who club Tiberius Gracchus to death,
-// a house that stood with Nasica hears his fear come true (Sallust, Jugurtha 41, Catiline 10).
+// a house that stood with Nasica hears his fear come true (Sallust, Jugurtha 41, Catiline 10). R428: a senator away
+// on a post hears each debate by a friend's letter (engine/litteraeCuriae.ts), and what he wrote is kept for the
+// echoes as if he had said it; each debate, dated by its year, waits for a senator out of his seat until `until`.
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { POWER_DEFS, powerExists } from '../data/powers';
@@ -33,6 +35,7 @@ import { living } from './arcs';
 import { addOpinion, log, player, shortName } from './util';
 import { clamp } from './rng';
 import * as fx from './effects';
+import { held, houseDay, litteraeMonthly, registerDays, type LetterDay } from './litteraeCuriae';
 
 const sg = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
 
@@ -41,6 +44,9 @@ export interface Sententia {
   year: number;
   /** the month the House hears it (0 January … 11 December) */
   month: number;
+  /** the last month of the same year the day may wait for a senator out of his seat (R428): every one of these is
+   *  dated by its year, not its day */
+  until?: number;
   /** a people (a key of POWER_DEFS) that must stand */
   power?: string;
   /** famous men (`hist` keys) the scene needs alive, one of each group */
@@ -53,19 +59,19 @@ const CATO = ['cato_e'];
 const GALBA = ['galba_s'];
 export const SENTENTIAE: Sententia[] = [
   // Livy 31.6–8
-  { id: 'pg_philip', year: -200, month: 2, power: 'macedon',
+  { id: 'pg_philip', year: -200, month: 2, until: 5, power: 'macedon',
     away: 'The centuries have voted down the war with King Philip of Macedon, worn out by Hannibal\'s war. The Senate has sent the consul Sulpicius back to tell them that the choice is not between war and peace but between fighting Philip in Macedonia and fighting him in Italy, and at the second asking they vote for war.' },
   // Gellius 6.3; Livy 45.20–25; Polybius 30.31
-  { id: 'pg_rhodes', year: -167, month: 4, needs: [CATO],
+  { id: 'pg_rhodes', year: -167, month: 4, until: 9, needs: [CATO],
     away: 'The House has spared Rhodes, which offered to make peace between Rome and Perseus while the war was in doubt, after old Cato spoke for the Rhodians. It has taken Caria and Lycia from them all the same, and given Delos to Athens as a free port, which will empty the Rhodian harbour.' },
   // Plutarch, Cato Maior 22; Pausanias 7.11.4–8
-  { id: 'pg_athens', year: -155, month: 3, needs: [CATO],
+  { id: 'pg_athens', year: -155, month: 3, until: 11, needs: [CATO],
     away: 'Athens has sent three philosophers to plead against a fine for plundering Oropus, and one of them, Carneades, has spoken in public for justice one day and against it the next. The young men of Rome are mad for him. Cato has asked the House to settle the business and send them home.' },
   // Plutarch, Cato Maior 26–27; Pliny, Natural History 15.74–76
-  { id: 'pg_carthage', year: -151, month: 1, power: 'carthage', needs: [CATO],
+  { id: 'pg_carthage', year: -151, month: 1, until: 11, power: 'carthage', needs: [CATO],
     away: 'Cato is back from an embassy to Carthage, and has let fresh figs from Africa fall from his toga on the floor of the House: the land that grew them, he says, is three days\' sail from Rome. Every speech he makes, whatever its subject, ends now: "And I think Carthage must be destroyed."' },
   // Livy, Periochae 49; Cicero, Brutus 89–90; Appian, Iberica 59–60
-  { id: 'pg_galba', year: -149, month: 4, power: 'iberians', needs: [CATO, GALBA],
+  { id: 'pg_galba', year: -149, month: 4, until: 10, power: 'iberians', needs: [CATO, GALBA],
     away: 'Old Cato, eighty-five years old, has spoken against Servius Galba, who cut down the Lusitanians after they had surrendered to him. Galba made no answer but to carry his little sons before the people in tears, and the people let him off.' },
 ];
 
@@ -131,12 +137,17 @@ const tiberiusDead = (s: GameState): boolean => Object.values(s.people).some((p)
  *  told in a line to anyone else; and an echo due this month reminds the house what it said. */
 export function patresMonthly(s: GameState): void {
   if (s.gameOver) return;
+  litteraeMonthly(s); // the answers to the House's letters (engine/litteraeCuriae.ts), once a month
   for (const c of SENTENTIAE) {
-    if (c.year !== s.year || s.month < c.month || s.flags[c.id] !== undefined) continue;
+    const due = held(s, c.id) || (c.year === s.year && s.month >= c.month);
+    if (!due || s.flags[c.id] !== undefined) continue;
+    if (!holds(s, c)) { s.flags[c.id] = s.year; delete s.flags[`lcWait_${c.id}`]; continue; }
+    // in his seat a scene, away on a post a friend's letter (engine/litteraeCuriae.ts), out of Rome held to `until`
+    const way = houseDay(s, c.id, inHouse(s), c.year * 12 + (c.until ?? c.month));
+    if (way === 'wait') continue;
     s.flags[c.id] = s.year;
-    if (!holds(s, c)) continue;
-    if (inHouse(s) && s.pending.length <= 2) s.pending.push({ eventId: c.id, ctx: {} });
-    else log(s, c.away, 'world');
+    if (way === 'scene') s.pending.push({ eventId: c.id, ctx: {} });
+    else if (way === 'line') log(s, c.away, 'world');
   }
   for (const e of ECHOES) {
     if (e.year !== s.year || s.month < e.month || s.flags[e.id] !== undefined) continue;
@@ -231,5 +242,43 @@ const EV: Record<string, EventDef> = {
     ],
   },
 };
+
+// ————— by letter, for a senator away (R428) —————
+
+const day = (id: string, d: Omit<LetterDay, 'holds'>): LetterDay => ({ ...d, holds: (s) => holds(s, sentOf(id)) });
+registerDays({
+  pg_philip: day('pg_philip', {
+    motion: () => 'The centuries have voted down the consul Sulpicius\' war with King Philip of Macedon, worn out by Hannibal\'s war, and the Senate meets this month to decide what to tell them when the consul asks again.',
+    outcome: 'The House stands behind the consul, and at the second asking the centuries vote for war with Philip.',
+    pro: [{ k: 'dig', n: P.phWarDig }, { k: 'standing', f: 'optimates', n: P.phWarOpt }, { k: 'regard', power: 'macedon', label: 'Macedon\'s', n: P.phWarRegard }],
+    con: [{ k: 'pop', n: P.phRestPop }, { k: 'standing', f: 'optimates', n: P.phRestOpt }, { k: 'regard', power: 'macedon', label: 'Macedon\'s', n: P.phRestRegard }],
+  }),
+  pg_rhodes: day('pg_rhodes', {
+    motion: () => 'The Rhodians are in Rome in mourning: in the worst year of the war they offered to make peace between Rome and Perseus, and now the praetor Juventius Thalna asks the people for war on Rhodes. Old Cato will speak for them. The House will be asked this month whether to back the praetor.',
+    outcome: 'The tribunes stop the praetor\'s bill, and Rhodes is spared its war, though not Caria and Lycia.',
+    pro: [{ k: 'inf', n: P.rhWarInf }, { k: 'man', keys: CATO, name: 'Cato', n: P.rhWarCato }],
+    con: [{ k: 'dig', n: P.rhCatoDig }, { k: 'man', keys: CATO, name: 'Cato', n: P.rhCato }],
+  }),
+  pg_athens: day('pg_athens', {
+    motion: () => 'Athens has sent three philosophers to ask the House to let the city off a fine of five hundred talents for plundering Oropus, and Carneades has the young men of Rome mad for him. The House will hear the envoys this month; Cato wants their business settled and the philosophers sent home.',
+    outcome: 'The House cuts the Athenians\' fine to a hundred talents, and the philosophers sail for home.',
+    pro: [{ k: 'dig', n: P.atFineDig }, { k: 'inf', n: P.atFineInf }],
+    con: [{ k: 'man', keys: CATO, name: 'Cato', n: P.atSendCato }, { k: 'standing', f: 'optimates', n: P.atSendOpt }],
+  }),
+  pg_carthage: day('pg_carthage', {
+    motion: () => 'Cato is back from Africa, has let fresh figs roll across the floor of the House, and ends every speech: "And I think Carthage must be destroyed." Scipio Nasica answers him every time that Carthage must stand, so that Rome has something left to fear. The fathers will divide on it this month.',
+    outcome: 'The House votes no war this year, and Cato will ask again tomorrow.',
+    said: ['pgCarthage', 'd', 's'],
+    pro: [{ k: 'man', keys: CATO, name: 'Cato', n: P.caDelCato }, { k: 'pop', n: P.caDelPop }, { k: 'regard', power: 'carthage', label: 'Carthage\'s', n: P.caDelRegard }],
+    con: [{ k: 'dig', n: P.caStandDig }, { k: 'man', keys: CATO, name: 'Cato', n: P.caStandCato }, { k: 'regard', power: 'carthage', label: 'Carthage\'s', n: P.caStandRegard }],
+  }),
+  pg_galba: day('pg_galba', {
+    motion: () => 'The tribune Libo has a bill to try Servius Galba, who cut down the Lusitanians after they surrendered to him on his promise of land, and old Cato will speak for it. It goes to the people this month.',
+    outcome: 'Galba carries his little sons before the people in tears, and the bill fails.',
+    said: ['pgGalba', 'c', 'a'],
+    pro: [{ k: 'dig', n: P.gaCondDig }, { k: 'man', keys: CATO, name: 'Cato', n: P.gaCondCato }, { k: 'man', keys: GALBA, name: 'Galba', n: P.gaCondGalba }, { k: 'regard', power: 'iberians', label: 'Iberia\'s', n: P.gaCondRegard }],
+    con: [{ k: 'man', keys: GALBA, name: 'Galba', n: P.gaAcqGalba }, { k: 'pop', n: P.gaAcqPop }],
+  }),
+});
 
 Object.assign(EVENTS, EV);

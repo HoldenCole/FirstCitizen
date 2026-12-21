@@ -1,8 +1,9 @@
 // The powers beyond the frontier as they stand now: read helpers shared by the engine (engine/foreign.ts) and the
 // World tab (ui/world.tsx). Nothing here draws a random number or changes the state, except seedForeign (a new game,
 // an old save) and foreignOf (which makes a power's record the first time the engine touches it).
-import type { ForeignPower, GameState } from './types';
+import type { ForeignPower, GameState, War } from './types';
 import { POWER_DEFS, footingIn, powerExists, rulerIn, strengthIn, type PowerDef, type Stance } from '../data/powers';
+import { HIST_BY_ID, type WarAlly } from '../data/histwars';
 
 /** The attitude each footing pulls a power towards, year by year (engine/foreign.ts drifts it there). */
 export const STANCE_TARGET: Record<Stance, number> = { ally: 60, client: 50, friend: 30, neutral: 0, wary: -20, hostile: -50, war: -80 };
@@ -52,19 +53,89 @@ export const HIST_WAR_POWER: Record<string, string> = {
   carrhae: 'parthia', parthia2: 'parthia', dacia: 'dacians', goths: 'goths', batavi: 'germans',
 };
 
-/** The standing power a Roman war is fought against: the power whose name the war carries, or the foe of one of the
- *  great wars; none for rebel slaves, pirates or a province's own rebels. */
-export function warPower(s: GameState, war: { name: string; hist?: string }): string | undefined {
-  const id = war.hist && HIST_WAR_POWER[war.hist] ? HIST_WAR_POWER[war.hist] : Object.values(POWER_DEFS).find((d) => d.warName === war.name && powerExists(d, s.year) && !s.foreign?.[d.id]?.gone)?.id;
-  const def = id ? POWER_DEFS[id] : undefined;
-  return def && powerExists(def, s.year) && !s.foreign?.[def.id]?.gone ? def.id : undefined;
+const standsNow = (s: GameState, id: string): boolean => { const d = POWER_DEFS[id]; return !!d && powerExists(d, s.year) && !s.foreign?.[id]?.gone; };
+
+/** sflags keys a king's choice in Rome's war leaves (engine/fidesRegum.ts): the war's id, while that war burns. A king
+ *  who went over to Rome's enemy is at war with Rome until the war ends; one who sits still sends no gifts until then. */
+export const overKey = (id: string): string => `frOver_${id}`;
+export const stillKey = (id: string): string => `frStill_${id}`;
+/** sflags key of a court's answer in one war of Rome's (engine/fidesRegum.ts): 'asked' while its patron decides, then
+ *  'keep', 'still' or 'over'; once per war per court. */
+export const choiceKey = (warId: string, id: string): string => `fides_${warId}_${id}`;
+const burning = (s: GameState, warId: string | undefined): boolean => !!warId && s.world.wars.some((w) => w.id === warId);
+
+/** A great war's dated ally holds now (data/histwars.ts `allies`): inside its years, and once the chapter it waits for
+ *  has been fought in this game (engine/histwars.ts keeps hwc_<war>_<chapter>; the war's chapter index has passed it). */
+export function allyHolds(s: GameState, war: War, a: WarAlly): boolean {
+  if (s.year < a.from || (a.to !== undefined && s.year > a.to)) return false;
+  if (a.after && war.hist) {
+    const idx = HIST_BY_ID[war.hist]?.chapters.findIndex((c) => c.id === a.after) ?? -1;
+    if (s.sflags[`hwc_${war.hist}_${a.after}`] === undefined && !(idx >= 0 && (war.chapter ?? 0) > idx)) return false;
+  }
+  return standsNow(s, a.power);
 }
 
-/** Is Rome fighting this power now: a war under its name, or one of the great wars fought against it? */
+/** The power fights Rome beside this war's enemy now: a dated ally of the great war, or a king who went over in it. */
+export function allyOfWar(s: GameState, war: War, id: string): boolean {
+  const a = war.hist ? HIST_BY_ID[war.hist]?.allies?.find((x) => x.power === id) : undefined;
+  if (a && allyHolds(s, war, a)) return true;
+  return s.sflags[overKey(id)] === war.id && standsNow(s, id);
+}
+
+/** The war's own foe: the power whose name the war carries, or the foe of one of the great wars. */
+function mainFoe(s: GameState, war: { name: string; hist?: string }): string | undefined {
+  const id = war.hist && HIST_WAR_POWER[war.hist] ? HIST_WAR_POWER[war.hist] : Object.values(POWER_DEFS).find((d) => d.warName === war.name && powerExists(d, s.year) && !s.foreign?.[d.id]?.gone)?.id;
+  return id && standsNow(s, id) ? id : undefined;
+}
+
+/** The powers fighting beside a war's enemy now: the great war's dated allies that hold (Armenia in Lucullus' war once
+ *  Tigranes has refused to give up Mithridates, the Moors in Jugurtha's), then the kings who went over in it. */
+export function warAllies(s: GameState, war: War): string[] {
+  const out: string[] = [];
+  for (const a of (war.hist ? HIST_BY_ID[war.hist]?.allies : undefined) ?? []) if (allyHolds(s, war, a) && !out.includes(a.power)) out.push(a.power);
+  for (const [k, v] of Object.entries(s.sflags)) if (k.startsWith('frOver_') && v === war.id && standsNow(s, k.slice(7)) && !out.includes(k.slice(7))) out.push(k.slice(7));
+  return out;
+}
+
+/** Every power Rome fights in this war: its own foe first, then those beside it (none for slaves, pirates or rebels). */
+export function warEnemies(s: GameState, war: War): string[] {
+  const main = mainFoe(s, war);
+  return [...(main ? [main] : []), ...warAllies(s, war).filter((p) => p !== main)];
+}
+
+/** The standing power a Roman war is fought against: the power whose name the war carries, or the foe of one of the
+ *  great wars; when that foe no longer stands, a power still fighting beside it (warAllies); none for rebel slaves,
+ *  pirates or a province's own rebels. warEnemies lists them all. */
+export function warPower(s: GameState, war: { name: string; hist?: string; id?: string }): string | undefined {
+  const main = mainFoe(s, war);
+  if (main || !war.id) return main;
+  return warAllies(s, war as War)[0];
+}
+
+/** Is Rome fighting this power now: a war under its name, one of the great wars fought against it, a great war it has
+ *  joined on its dated entry (data/histwars.ts `allies`), or a war in which its king went over to Rome's enemy? */
 export function atWarWithRome(s: GameState, id: string): boolean {
   const def = POWER_DEFS[id];
   if (!def || !powerExists(def, s.year) || s.foreign?.[id]?.gone) return false;
-  return s.world.wars.some((w) => (!!def.warName && w.name === def.warName) || (!!w.hist && HIST_WAR_POWER[w.hist] === id));
+  return s.world.wars.some((w) => (!!def.warName && w.name === def.warName) || (!!w.hist && HIST_WAR_POWER[w.hist] === id) || allyOfWar(s, w, id));
+}
+
+/** The war Rome fights against the power now, if any (for the World tab's "at war with Rome" line). */
+export function warAgainst(s: GameState, id: string): War | undefined {
+  const def = POWER_DEFS[id];
+  if (!def || !powerExists(def, s.year) || s.foreign?.[id]?.gone) return undefined;
+  return s.world.wars.find((w) => (!!def.warName && w.name === def.warName) || (!!w.hist && HIST_WAR_POWER[w.hist] === id) || allyOfWar(s, w, id));
+}
+
+/** The king sits still in a war of Rome's that still burns (engine/fidesRegum.ts): no gifts from him until it ends. */
+export function sitsStill(s: GameState, id: string): boolean {
+  return burning(s, s.sflags[stillKey(id)]);
+}
+
+/** A court that sends no gifts or tribute to a Roman this year: its people are at war with Rome, or its king sits
+ *  still in Rome's war. */
+export function withholds(s: GameState, id: string): boolean {
+  return atWarWithRome(s, id) || sitsStill(s, id);
 }
 
 /** The power whose war this is, when engine/foreign.ts follows it under the power's name (sflags fw_<power> = "war

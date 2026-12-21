@@ -294,7 +294,9 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     // (Dio 54.34; Velleius 2.98)
     footing: [[-218, 'neutral'], [-171, 'war'], [-167, 'wary'], [-110, 'hostile'], [-75, 'war'], [-71, 'wary'], [-48, 'client'], [-11, 'war'], [-8, 'client']],
     strength: [[-218, 35], [-171, 35], [-167, 25], [-88, 35], [-71, 25], [-48, 30], [-11, 30], [12, 30], [46, 20]],
-    borders: ['macedonia'], warName: 'the Thracians',
+    // between Macedonia and the Haemus, and from AD 6 the Moesian command beyond the mountains, whose legate put down the
+    // Thracian rising of AD 26 (Tacitus, Annals 4.46–51); a province itself from AD 46, when the kingdom ends
+    borders: ['macedonia', 'moesia'], warName: 'the Thracians',
     // Herodotus 5.7, 7.111
     gods: 'Ares, Artemis and Dionysus, whose oracle the Bessi keep on a mountain top; their kings swear by Hermes, from whom they claim descent',
     // Ismarian wine of Maronea (Pliny, Natural History 14.53–54)
@@ -325,10 +327,14 @@ export const WEST_POWERS: Record<string, PowerDef> = {
       [69, 'war'], [70, 'hostile'], [85, 'war'], [89, 'client'], [101, 'war'], [102, 'client'], [105, 'war']],
     // once able to field 200,000 men, in Strabo's day 40,000 (Strabo 7.3.13): at their height under Burebista and Decebalus
     strength: [[-218, 20], [-82, 30], [-50, 70], [-44, 30], [-10, 30], [85, 55], [100, 70], [102, 45], [105, 50], [106, 5]],
-    borders: ['macedonia', 'pannonia'], warName: 'the free Dacians',
+    // their wars with Rome are fought in Moesia (Tacitus, Histories 3.46; Suetonius, Domitian 6), under the name of
+    // Moesia's enemies; after AD 106 the Dacians beyond the new province are 'the free Dacians' of data/world.ts
+    borders: ['macedonia', 'pannonia', 'moesia'], warName: 'the Dacians',
     // Burebista crossed the Danube and laid Thrace waste as far as Macedonia and Illyria (Strabo 7.3.11): before him the
-    // Dacians were no neighbours of the Roman province
+    // Dacians were no neighbours of the Roman province; from AD 6 Moesia, a command of its own (Dio 55.29.3), lies
+    // between them and Macedonia, and they cross into Moesia (Dio 55.30.4)
     borderFrom: { macedonia: -60 },
+    borderTo: { macedonia: 5 },
     // Herodotus 4.94; Strabo 7.3.11 (the vines cut down)
     gods: 'Zalmoxis, the god who promises them they will not die but go to him, and to whom they send a messenger every fifth year on the points of spears; his priests once made them cut down their vines',
     goods: ['gold and silver from the mountains', 'salt', 'slaves', 'cattle and hides'],
@@ -443,9 +449,9 @@ export const WEST_POWERS: Record<string, PowerDef> = {
       [169, 'war'], [175, 'client'], [178, 'war'], [180, 'wary'], [236, 'war'], [237, 'hostile'], [283, 'war'], [284, 'hostile'],
       [322, 'war'], [323, 'hostile'], [358, 'war'], [359, 'client'], [374, 'war'], [375, 'hostile'], [378, 'war'], [382, 'hostile']],
     strength: [[-100, 30], [69, 40], [100, 45], [170, 55], [175, 35], [250, 45], [358, 35], [378, 55]],
-    borders: ['macedonia', 'pannonia', 'dacia'], warName: 'the Sarmatians',
-    // the Sarmatians first cross into Moesia with the Dacians in AD 6, while Tiberius is held in Pannonia (Dio 55.30.4)
-    borderFrom: { macedonia: 6 },
+    // the Sarmatians first cross into Moesia with the Dacians in AD 6, while Tiberius is held in Pannonia (Dio 55.30.4),
+    // the year Moesia became a command of its own (data/world.ts): they face Moesia, Pannonia and Dacia, never Macedonia
+    borders: ['moesia', 'pannonia', 'dacia'], warName: 'the Sarmatians',
     // Ammianus 31.2.23–24
     gods: 'a naked sword fixed in the earth, which the Alans worship as their god of war, and bundles of willow rods by which they read the future',
     goods: ['horses', 'hides and furs', 'slaves', 'cattle'],
@@ -487,7 +493,9 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     // Claudius beats them at Naissus, AD 268/269 (Historia Augusta, Claudius 6–12; Zosimus 1.43–45); the Huns break the
     // Greuthungi and Tervingi, AD 375–376 (Ammianus 31.3)
     strength: [[238, 40], [251, 60], [269, 50], [271, 45], [332, 50], [367, 60], [375, 45], [378, 75], [382, 60], [395, 65]],
-    borders: ['macedonia', 'dacia', 'asia'], warName: 'the Goths',
+    // over the lower Danube into Moesia (Zosimus 1.23–24; Jordanes, Getica 101–103) and by sea to Asia; their raid by sea
+    // on Macedonia and Athens in 267–268 is Macedonia's 'Gothic sea-raiders' (data/world.ts), not a border
+    borders: ['moesia', 'dacia', 'asia'], warName: 'the Goths',
     // Jordanes, Getica 41
     gods: 'their ancestral gods, chief among them a war god honoured with the blood of captives',
     goods: ['slaves', 'horses', 'furs', 'cattle and hides'],

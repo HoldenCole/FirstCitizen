@@ -129,7 +129,7 @@ const KINGS: { key: string; kingdom: string; king: string; from: number; to: num
   { key: 'sauromates1', kingdom: 'the Bosporus', king: 'King Sauromates', from: 93, to: 123 },
   { key: 'abgar8', kingdom: 'Osrhoene', king: 'King Abgar', from: 177, to: 212 },
   { key: 'pharasmanes1', kingdom: 'Iberia', king: 'King Pharasmanes', from: 1, to: 58 },
-  { key: 'pharasmanes2', kingdom: 'Iberia', king: 'King Pharasmanes', from: 116, to: 132 },
+  { key: 'pharasmanes2', kingdom: 'Iberia', king: 'King Pharasmanes', from: 116, to: 140 },
   { key: 'ezana', kingdom: 'Aksum', king: 'King Ezana', from: 320, to: 360 },
 ];
 /** The client kings whose envoys might come before the House this year: reigning now and not yet named Friend and Ally.

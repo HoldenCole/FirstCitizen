@@ -597,6 +597,32 @@ export interface ForeignPower {
   gone?: boolean;
 }
 
+/** A person beyond the frontier whom your house knows (engine/exteri.ts): one record that every system reads, so he is
+ *  known when he comes back, and his story outlives the scene that made him. */
+export interface Exterus {
+  /** his name as the game writes it, without his town or title ("Sosibius"; a king by the name he reigns under) */
+  name: string;
+  /** the power he belongs to (data/powers.ts id) */
+  power: string;
+  /** how your house first came to know him: the inherited friend, a go-between at a governor's tribunal, a prince
+   *  raised in your house, a hostage, a boy taken in, a guest lodged in Rome, an envoy at your door, a king */
+  role: 'friend' | 'go' | 'prince' | 'hostage' | 'boy' | 'guest' | 'envoy' | 'king';
+  /** the year your house first knew him */
+  since: number;
+  /** his birth year, where it matters (a boy or a prince grows up) */
+  born?: number;
+  /** the record he belongs to, by key (a son, a nephew) */
+  of?: string;
+  /** where he is: at home among his people (absent), under your roof, or gone for good */
+  at?: 'house' | 'gone' | 'dead';
+  /** your house and his broke a guest-token between them, and each keeps a half */
+  token?: boolean;
+  /** the head of your house who knew him (s.playerId then): an heir knows his father's people by name */
+  by: string;
+  /** what passed between him and your house, oldest first (at most EXTERI_NOTES) */
+  notes: { y: number; t: string }[];
+}
+
 /** A war between two powers beyond the frontier, not Rome's (engine/foreignWars.ts; the quarrels in data/rivalries.ts). */
 export interface ForeignWar {
   /** the quarrel's id in data/rivalries.ts */
@@ -629,6 +655,8 @@ export interface GameState {
   foreign?: Record<string, ForeignPower>;
   /** wars between the powers beyond the frontier (engine/foreignWars.ts) */
   foreignWars?: ForeignWar[];
+  /** the people beyond the frontier your house knows, keyed "power|name" (engine/exteri.ts); kept from heir to heir */
+  exteri?: Record<string, Exterus>;
   playerId: string;
   playerFamilyId: string;
   people: Record<string, Person>;

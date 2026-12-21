@@ -269,6 +269,7 @@ import { tieLetterMonthly } from './tieLetter';
 import { memoriaMonthly } from './memoria';
 import { foreignWarsMonthly } from './foreignWars';
 import { foreignMonthly } from './foreign';
+import { colloquiaMonthly } from './colloquia';
 
 export interface MonthReport {
   income: number;
@@ -446,7 +447,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   // —— Wars ——
   monthlyWars(s);
   patresMonthly(s); // the Republican House decides about Philip, Rhodes, Athens, Carthage and Galba, 200–149 BC (R425)
-  testamentaMonthly(s); // the Republican House reads a king's will before the war it starts (Bithynia, 74 BC)
+  testamentaMonthly(s); // the Republican House reads a king's will before the war it starts (Bithynia, December 75 BC)
   histWarsMonthly(s);
   soldierMonthly(s);
   seasonMonthly(s);
@@ -516,6 +517,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   foreignWarsMonthly(s); // and their wars with each other, after January's drift
   visitorsMonthly(s); // and the kings and envoys who come to Rome in their years (Prusias, Caratacus, Tiridates)
   curiaMonthly(s); // and the House hears the nations under the emperors (Commagene, Arabia, the Euphrates, Dacia, the Goths)
+  colloquiaMonthly(s); // and Caesar, or his legate, meets a king on the frontier with his companions (R433)
 
   // —— Elections ——
   if (s.month === ELECTION_MONTH) holdElections(s);

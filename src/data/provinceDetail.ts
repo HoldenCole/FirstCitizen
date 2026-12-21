@@ -32,7 +32,9 @@ export interface ProvinceDetail {
 const town = (name: string, lon: number, lat: number, note?: string, desc?: string, from?: number, to?: number): Place => ({ name, at: [lon, lat], kind: 'town', note, desc, from, to });
 const city = (name: string, lon: number, lat: number, note?: string, desc?: string, from?: number, to?: number): Place => ({ name, at: [lon, lat], kind: 'city', note, desc, from, to });
 const left = (p: Place): Place => ({ ...p, left: true });
-const cap = (name: string, lon: number, lat: number, note?: string, desc?: string): Place => ({ name, at: [lon, lat], kind: 'cap', note, desc });
+/** The seat of government; a seat that moved (data/mapRegions.ts LATER_SEATS, capitalIn) is dated, the old seat to the
+ *  year before the new one (`to` is the first year it no longer is), so the map marks the seat of each year. */
+const cap = (name: string, lon: number, lat: number, note?: string, desc?: string, from?: number, to?: number): Place => ({ name, at: [lon, lat], kind: 'cap', note, desc, from, to });
 
 export const PROVINCE_DETAIL: Record<string, ProvinceDetail> = {
   italia: {
@@ -114,8 +116,12 @@ export const PROVINCE_DETAIL: Record<string, ProvinceDetail> = {
   hispania_citerior: {
     border: [[-9.5, 43.8], [-1.8, 43.4], [0.0, 42.7], [1.7, 42.5], [3.3, 42.4], [3.5, 41.5], [0.5, 40.0], [0.2, 38.7], [-0.9, 37.5], [-2.2, 37.1], [-3.0, 37.9], [-4.0, 38.6], [-5.5, 39.6], [-6.6, 40.6], [-7.0, 41.9], [-8.9, 42.1], [-9.5, 42.9]],
     places: [
-      cap('Carthago Nova', -0.98, 37.6, 'the silver port', 'Hannibal\'s capital once; the silver mines around it pay for half of Spain.'),
-      city('Tarraco', 1.25, 41.12, 'the Scipios\' base'),
+      // the seat moves to Tarraco with Augustus' settlement of 27 BC (Pliny, Natural History 3.21; Strabo 3.4.7), as
+      // capitalIn has it (data/mapRegions.ts LATER_SEATS)
+      cap('Carthago Nova', -0.98, 37.6, 'the silver port', 'Hannibal\'s capital once; the silver mines around it pay for half of Spain.', undefined, -27),
+      city('Carthago Nova', -0.98, 37.6, 'the silver port', 'Hannibal\'s capital once; the silver mines around it pay for half of Spain.', -27),
+      city('Tarraco', 1.25, 41.12, 'the Scipios\' base', undefined, undefined, -27),
+      cap('Tarraco', 1.25, 41.12, 'the governor\'s seat', 'The Scipios\' base, and since Augustus\' settlement the seat of the province.', -27),
       town('Saguntum', -0.27, 39.68, undefined, 'Hannibal\'s siege of it began the Second Punic War.'),
       town('Numantia', -2.44, 41.81, 'Celtiberian stronghold', 'The Celtiberian stronghold that held out for twenty years.', undefined, -133),
       { name: 'Numantia', at: [-2.44, 41.81], kind: 'ruin', note: 'razed in 133 BC', desc: 'Starved out and burned by Scipio Aemilianus.', from: -133 },
@@ -172,9 +178,13 @@ export const PROVINCE_DETAIL: Record<string, ProvinceDetail> = {
   africa: {
     border: [[8.3, 37.1], [8.5, 36.0], [8.3, 35.2], [9.0, 34.6], [10.3, 34.0], [11.3, 33.6], [12.0, 35.6], [11.3, 37.3], [9.7, 37.6]],
     places: [
-      cap('Utica', 10.06, 37.06, undefined, 'The governor\'s seat while Carthage lay in ruins.'),
+      // the proconsul sits at Utica while Carthage lies in ruins (Strabo 17.3.13), and at Carthage once Augustus has
+      // peopled Caesar's colony, 29 BC (Dio 52.43.1; Strabo 17.3.15), as capitalIn has it (data/mapRegions.ts LATER_SEATS)
+      cap('Utica', 10.06, 37.06, undefined, 'The governor\'s seat while Carthage lay in ruins.', undefined, -29),
+      city('Utica', 10.06, 37.06, 'the old seat', 'The governor\'s seat while Carthage lay in ruins.', -29),
       { name: 'Carthago', at: [10.32, 36.85], kind: 'ruin', note: 'razed in 146 BC', desc: 'Destroyed and cursed in 146 BC; Caesar and Augustus will rebuild it.', from: -146, to: -44 },
-      city('Carthago', 10.32, 36.85, 'rebuilt by Caesar', 'Rebuilt as a Roman colony, now the capital of Africa.', -44),
+      city('Carthago', 10.32, 36.85, 'rebuilt by Caesar', 'Rebuilt as a Roman colony on Caesar\'s order.', -44, -29),
+      cap('Carthago', 10.32, 36.85, 'rebuilt by Caesar', 'Rebuilt as a Roman colony, now the capital of Africa.', -29),
       city('Hadrumetum', 10.64, 35.83),
       town('Thapsus', 11.04, 35.62, undefined, 'Caesar crushed the last Pompeians here in 46 BC.'),
       town('Zama', 9.2, 36.3, '202 BC', 'Where Scipio beat Hannibal and ended the war.'),
@@ -275,6 +285,25 @@ export const PROVINCE_DETAIL: Record<string, ProvinceDetail> = {
     peoples: [{ name: 'DACI LIBERI', at: [24.5, 48.1] }, { name: 'ROXOLANI', at: [27.4, 46.3] }, { name: 'IAZYGES', at: [20.2, 46.4] }],
     threat: { from: [24.4, 48.1], to: [23.6, 47.3] },
     camp: [23.25, 47.05],
+  },
+  // the lower Danube from Singidunum to the delta, with the Haemus behind it (data/world.ts moesia)
+  moesia: {
+    border: [[19.4, 44.85], [20.5, 44.8], [21.6, 44.65], [22.6, 44.62], [22.9, 44.0], [24.0, 43.75], [25.4, 43.65], [26.6, 44.05], [27.3, 44.12], [28.0, 44.35], [28.1, 45.2], [29.5, 45.15], [28.6, 43.4], [27.9, 42.75], [26.0, 42.8], [24.0, 42.9], [22.5, 42.5], [21.0, 42.6], [19.6, 43.5]],
+    places: [
+      cap('Novae', 25.38, 43.61, 'the legions\' fortress', 'The legions\' fortress on the lower Danube, facing the Dacians and the horsemen of the steppe.'),
+      city('Viminacium', 21.21, 44.74, 'the Seventh legion', 'The fortress where the road down the Danube meets the road to Naissus.'),
+      town('Singidunum', 20.46, 44.82, 'where the Savus meets the Danube'),
+      town('Oescus', 24.48, 43.7, 'a legion\'s camp'),
+      town('Ratiaria', 22.9, 43.82),
+      town('Durostorum', 27.27, 44.12, 'on the Danube'),
+      town('Tomis', 28.65, 44.17, 'Ovid\'s exile', 'A Greek town on the Black Sea, where Augustus sent the poet Ovid.'),
+      town('Naissus', 21.9, 43.32, 'the road south'),
+      town('Nicopolis ad Istrum', 25.6, 43.2, 'Trajan\'s victory', undefined, 102),
+      town('Marcianopolis', 27.6, 43.2, undefined, undefined, 106),
+    ],
+    peoples: [{ name: 'DACI', at: [24.0, 45.3], to: 106 }, { name: 'IAZYGES', at: [20.5, 45.5], from: 50 }, { name: 'ROXOLANI', at: [27.6, 45.7], from: 60, to: 300 }, { name: 'BASTARNAE', at: [28.6, 46.1], to: 280 }, { name: 'CARPI', at: [25.8, 46.0], from: 238, to: 320 }, { name: 'GOTHI', at: [27.0, 45.3], from: 238 }, { name: 'PONTUS EUXINUS', at: [29.6, 43.4] }],
+    threat: { from: [25.6, 45.0], to: [25.4, 43.9] },
+    camp: [25.3, 43.72],
   },
   britannia: {
     border: [[-5.9, 50.0], [1.5, 51.2], [1.8, 52.8], [0.3, 53.7], [-1.6, 55.0], [-3.0, 55.0], [-3.4, 54.0], [-4.9, 53.3], [-5.5, 51.8]],

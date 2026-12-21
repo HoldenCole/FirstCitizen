@@ -16,6 +16,11 @@
 //   as a guest-friend wrote to the son of a house when the father died (Cicero, For King Deiotarus 39–41): he may renew
 //   the bond with a gift his purse allows, which wins back the regard the succession halved, write back warmly, or let
 //   it lapse, and the friend is lost. A ward's guardian answers for him, and spends nothing of a ward's estate abroad.
+// Round 431: a king your house raised (engine/regii.ts raisedKings, from the record of the people your house knows
+// abroad) writes to the heir too when the head of the house changes, once per king, through the heir's letter scene
+// (sflags.memHeir entries "pid:lost:rex"; sflags.memRexHeir lists the kings who have written); the warm answer speaks
+// of the right dead man (father, grandfather or kinsman); and no hint or result shows a change that does not happen
+// ("+10 (100 → 100)" is gone: the clause is left out when the number is already at its bound).
 // Wire memoriaMonthly into turn.ts beside tieLetterMonthly; game.ts imports this module for its scenes.
 import type { GameState, Person } from './types';
 import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from './events';
@@ -25,7 +30,8 @@ import * as fx from './effects';
 import { atWarWithRome, foreignOf, foreignView, powersNow, rulerNow } from './foreignState';
 import { POWER_DEFS } from '../data/powers';
 import { rulerMid } from './abroad';
-import { REGII, type RegiusDef } from './regii';
+import { REGII, raisedKings, type RegiusDef } from './regii';
+import { exterus, noteExterus } from './exteri';
 import { inheritedTie } from './tieAbroad';
 import { tieGift, tieKind } from './tieLetter';
 import { hostTown } from './hospites';
@@ -65,20 +71,24 @@ const ward = (s: GameState) => !!s.sflags.ward && s.sflags.ward === s.playerId;
 const WARD_GIFT = 'Your guardian will not spend a ward\'s estate on gifts abroad.';
 
 /** Move a court's regard for you and say so, with its numbers. */
+/** Move a court's regard for you and say so, with its numbers; nothing at all when it is already at its bound. */
 function moveRegard(s: GameState, id: string, d: number): string {
   const f = foreignOf(s, id);
   const y0 = f.you ?? 0;
   f.you = clamp(y0 + d, -100, 100);
-  return `their regard for you ${sg(f.you - y0)} (now ${num(f.you)})`;
+  return f.you === y0 ? '' : `their regard for you ${sg(f.you - y0)} (now ${num(f.you)})`;
 }
 function moveAttitude(s: GameState, id: string, d: number): string {
   const f = foreignOf(s, id);
   const a0 = f.attitude;
   f.attitude = clamp(a0 + d, -100, 100);
-  return `their attitude to Rome ${sg(f.attitude - a0)} (now ${num(f.attitude)})`;
+  return f.attitude === a0 ? '' : `their attitude to Rome ${sg(f.attitude - a0)} (now ${num(f.attitude)})`;
 }
-const regardHint = (s: GameState, id: string, d: number) => `their regard for you ${sg(d)} (${num(youNow(s, id))} → ${num(clamp(youNow(s, id) + d, -100, 100))})`;
-const attitudeHint = (s: GameState, id: string, d: number) => `their attitude to Rome ${sg(d)} (${num(attNow(s, id))} → ${num(clamp(attNow(s, id) + d, -100, 100))})`;
+/** The hint's clause for a move, or '' when the number is already at its bound and nothing would change. */
+const regardHint = (s: GameState, id: string, d: number) => { const a = youNow(s, id), b = clamp(a + d, -100, 100); return a === b ? '' : `their regard for you ${sg(b - a)} (${num(a)} → ${num(b)})`; };
+const attitudeHint = (s: GameState, id: string, d: number) => { const a = attNow(s, id), b = clamp(a + d, -100, 100); return a === b ? '' : `their attitude to Rome ${sg(b - a)} (${num(a)} → ${num(b)})`; };
+/** "A; b" with the empty parts left out, and a capital at the start. */
+const semi = (...parts: string[]) => cap(parts.filter(Boolean).join('; '));
 
 // —— 1. The king who grew up in your house ——
 const defOf = (id: unknown): RegiusDef | undefined => REGII.find((r) => r.id === id);
@@ -184,6 +194,14 @@ function deadName(s: GameState, c: Ctx): string {
 /** The dead man in mid-sentence, with the comma that closes "your father, Gaius Vibius," before the sentence goes on. */
 const deadMid = (s: GameState, c: Ctx) => { const n = deadName(s, c); return /, /.test(n) ? `${n},` : n; };
 const deadPlain = (s: GameState, c: Ctx) => { const p = deadOf(s, c); return p ? `${p.praenomen} ${p.nomen}${p.cognomen ? ` ${p.cognomen}` : ''}` : 'the head of your house'; };
+/** The dead man's last days, as the heir's answer speaks of them: his father's, his grandfather's, or a kinsman's by
+ *  name (deadName). Pure. */
+export function deadDays(s: GameState, c: Ctx): string {
+  const n = deadName(s, c);
+  if (n.startsWith('your father')) return 'your father\'s last days';
+  if (n.startsWith('your grandfather')) return 'your grandfather\'s last days';
+  return `the last days of ${n}, your kinsman`;
+}
 const heirWord = (s: GameState, c: Ctx) => { const p = deadOf(s, c); const heir = s.people[s.playerId]; return p && heir?.fatherId === p.id ? 'son' : 'heir'; };
 const writerOf = (c: Ctx) => String(c.name || '') || 'A secretary of the court';
 const townOf = (c: Ctx) => hostTown(pidOf(c), String(c.name || '') || undefined);
@@ -197,10 +215,38 @@ const HEIR_OPEN: Opening[] = [
   { ok: (_s, c) => c.kind === 'trade', text: (s, c) => `${writerOf(c)}, at ${townOf(c)}, has heard that ${deadMid(s, c)} is dead, and sends a jar of the best he has for the funeral feast and a letter: "Your house has never cheated mine by a single jar. I would go on as we were, if you will."` },
   { ok: (_s, c) => c.kind === 'soldier', text: (s, c) => `A letter in rough Latin comes by a veteran's hand from ${writerOf(c)}, among ${people(pidOf(c))}: "I have heard that ${deadPlain(s, c)} is dead. Your house and mine have kept faith since our fathers shared their bread on campaign. If you are the man he was, write to me."` },
   { ok: (_s, c) => c.kind === 'kin', text: (s, c) => `Your kin across the frontier have heard of the death of ${deadName(s, c)}, and ${writerOf(c)} writes for them, by a scribe who knows Latin: "We mourn him with you. You are of our blood as well as Rome's. Do not forget the hearth among ${people(pidOf(c))} where you are kin."` },
-  { ok: (_s, c) => c.kind === 'king', text: (s, c) => `A letter comes from ${rulerMid(s, pidOf(c))} in his own hand: "I grew up under the roof of ${deadPlain(s, c)}, and I mourn him as a son mourns. His house is my house still, if you will have it so."` },
+  { ok: (s, c) => c.kind === 'king' && (!c.rex || raisedByDead(s, c)), text: (s, c) => `A letter comes from ${rulerMid(s, pidOf(c))} in his own hand: "I grew up under the roof of ${deadPlain(s, c)}, and I mourn him as a son mourns. His house is my house still, if you will have it so."` },
+  // the king your house raised writes to the heir (regii.ts raisedKings): under the dead man's roof, or an earlier head's
+  { ok: (s, c) => !!c.rex && raisedByDead(s, c), text: (s, c) => `An envoy of ${rulerMid(s, pidOf(c))} rides into Rome with his king's seal and a letter in Latin, the Latin he learned in your house: "They tell me ${deadPlain(s, c)} is dead, who kept me when I was a boy far from home. I have ordered mourning at my court as for a father. Tell me that his ${heirWord(s, c)} will be to me what he was."` },
+  { ok: (s, c) => !!c.rex && !raisedByDead(s, c), text: (s, c) => `A letter comes from ${rulerMid(s, pidOf(c))} in his own hand: "I grew up in your house, in the days of ${raiserName(s, c)}, and I hear that ${deadPlain(s, c)} is dead. I mourn with your house as a son of it. Its door was open to me once; mine is open to you."` },
+  { ok: (s, c) => !!c.rex && !raisedByDead(s, c), text: (s, c) => `An envoy from ${rulerMid(s, pidOf(c))} brings your house a gift for the tomb of ${deadPlain(s, c)} and a letter: "Your house raised me, and a king who forgets the roof he grew up under deserves to lose his own. I would be the friend of its new head, as I was of the old."` },
   { ok: (_s, c) => c.kind === 'guest', text: (s, c) => `A letter comes from ${townOf(c)}, from ${writerOf(c)}, your house's guest-friend at the court of ${rulerMid(s, pidOf(c))}: "${cap(deadPlain(s, c))} and I swore friendship over bread and salt, and I hear that he is dead. I mourn him. Write to me, and let the friendship pass to you, as such things pass among us."` },
   { ok: (_s, c) => c.kind === 'guest', text: (s, c) => `${writerOf(c)}, of ${townOf(c)}, sends a letter of mourning for ${deadName(s, c)}, and a small gift for the tomb. "He was my guest, and I was his," he writes. "They tell me the friendship is yours now, if you want it."` },
 ];
+
+/** The king your house raised, as the heir's letter names him: his record, and whether the dead man raised him. */
+const rexRec = (s: GameState, c: Ctx) => exterus(s, pidOf(c), kingName(c));
+const raisedByDead = (s: GameState, c: Ctx) => !!c.rex && rexRec(s, c)?.by === String(c.dead ?? '');
+/** The head of your house the king grew up under, by name (or "your forebears"). */
+const raiserName = (s: GameState, c: Ctx) => { const p = s.people[rexRec(s, c)?.by ?? '']; return p ? `${p.praenomen} ${p.nomen}${p.cognomen ? ` ${p.cognomen}` : ''}` : 'your forebears'; };
+
+/** When the head of the house changes, each king your house raised who reigns now writes to the heir, once per king:
+ *  his court's entry in the heir's letters is marked "rex" (or added, "pid:0:rex"). */
+function rexToHeir(s: GameState): void {
+  const kings = raisedKings(s);
+  if (!kings.length) return;
+  const list = (s.sflags.memHeir ?? '').split(',').filter(Boolean);
+  for (const k of kings) {
+    const friend = foreignView(s, k.power)?.friend ?? '';
+    const i = list.findIndex((e) => e.split(':')[0] === k.power && kingName({ name: friend }) === k.name);
+    if (i >= 0) list[i] = `${list[i].split(':').slice(0, 2).join(':')}:rex`;
+    else list.push(`${k.power}:0:rex`);
+  }
+  s.sflags.memRexHeir = [...(s.sflags.memRexHeir ?? '').split(',').filter(Boolean), ...kings.map((k) => k.key)].join(',');
+  s.sflags.memHeir = list.join(',');
+  if (s.flags.memHeirAt === undefined) s.flags.memHeirAt = s.stats.monthsPlayed;
+  if (!s.sflags.memHeirOf && s.sflags.memHead) s.sflags.memHeirOf = s.sflags.memHead;
+}
 
 /** The friends abroad abroadSuccession named for the heir (sflags.memHeir = "pid:lost,…", the inherited tie first). */
 function heirLetters(s: GameState, m: number): boolean {
@@ -211,14 +257,16 @@ function heirLetters(s: GameState, m: number): boolean {
   if (k > HEIR_LAST) { clear(); return false; }
   const next = s.flags.memHeirNext ?? HEIR_FROM;
   if (k < next || (s.pending.length && k < next + HEIR_WAIT)) return false;
-  const [pid, lost] = list[0].split(':');
+  const [pid, lost, rex] = list[0].split(':');
   const dead = s.sflags.memHeirOf ?? '';
   const rest = list.slice(1);
   if (rest.length) { s.sflags.memHeir = rest.join(','); s.flags.memHeirNext = k + HEIR_GAP; } else clear();
-  const name = foreignView(s, pid)?.friend ?? '';
+  // the king your house raised writes in his own name, whoever is the house's guest-friend at his court
+  const king = rex ? rulerNow(s, pid) : undefined;
+  const name = king ? `King ${king}` : foreignView(s, pid)?.friend ?? '';
   const t = inheritedTie(s);
-  const kind = t && t.power === pid ? tieKind(t) : /^King /.test(name) ? 'king' : 'guest';
-  const c: Ctx = { pid, name, dead, lost: Number(lost) || 0, kind };
+  const kind = king ? 'king' : t && t.power === pid ? tieKind(t) : /^King /.test(name) ? 'king' : 'guest';
+  const c: Ctx = { pid, name, dead, lost: Number(lost) || 0, kind, ...(king ? { rex: 1 } : {}) };
   if (!heirValid(s, c)) return false;
   c.o = rollOpening(s, 'memoria_heir', HEIR_OPEN, c);
   s.pending.push({ eventId: 'memoria_heir', ctx: c });
@@ -226,9 +274,14 @@ function heirLetters(s: GameState, m: number): boolean {
 }
 function heirValid(s: GameState, c: Ctx): boolean {
   const pid = pidOf(c);
-  if (!alive(s) || !c.name || !standsNow(s, pid) || atWarWithRome(s, pid) || foreignView(s, pid)?.friend !== c.name) return false;
+  if (!alive(s) || !c.name || !standsNow(s, pid) || atWarWithRome(s, pid)) return false;
+  // the king your house raised writes while he reigns, guest-friend or not
+  if (c.rex) return rulerNow(s, pid) === kingName(c) && rexRec(s, c)?.role === 'prince';
+  if (foreignView(s, pid)?.friend !== c.name) return false;
   return c.kind !== 'king' || rulerNow(s, pid) === kingName(c);
 }
+/** The raised king who is not the house's guest-friend at his court: his letter has no friendship to lapse. */
+const rexOnly = (s: GameState, c: Ctx) => !!c.rex && foreignView(s, pidOf(c))?.friend !== c.name;
 /** The gift wins back what the succession halved, and never less than HEIR_GIFT_MIN. */
 export const heirGiftRegard = (c: Ctx) => Math.max(Number(c.lost) || 0, HEIR_GIFT_MIN);
 
@@ -236,6 +289,8 @@ export const heirGiftRegard = (c: Ctx) => Math.max(Number(c.lost) || 0, HEIR_GIF
  *  head of the house it saw last (sflags.memHead), so that abroadSuccession can name the dead man. */
 export function memoriaMonthly(s: GameState): void {
   if (s.gameOver) return;
+  // the head of the house has changed since last month: the kings your house raised write to the heir too
+  if (alive(s) && s.sflags.memHead && s.sflags.memHead !== s.playerId) rexToHeir(s);
   if (alive(s)) {
     const m = s.stats.monthsPlayed;
     if (!heirLetters(s, m)) if (!kingLetter(s, m)) hostageWord(s, m);
@@ -250,24 +305,26 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => `${openingText(REX_OPEN, s, c)} ${cap(people(pidOf(c)))}' regard for you stands at ${num(youNow(s, pidOf(c)))}, their attitude to Rome at ${num(attNow(s, pidOf(c)))}.${ward(s) ? ' Your guardian reads it to you: a ward may thank a king, but not ask him for anything.' : ''}`,
     options: [
       { label: 'Ask him for a gift worthy of a king.',
-        hint: (s, c) => `+${den(REX.gift)}; ${regardHint(s, pidOf(c), REX.giftRegard)}, for a friend who asks is a little less a friend`,
+        hint: (s, c) => semi(`+${den(REX.gift)}`, regardHint(s, pidOf(c), REX.giftRegard) && `${regardHint(s, pidOf(c), REX.giftRegard)}, for a friend who asks is a little less a friend`),
         blocked: (s) => (ward(s) ? 'A ward cannot ask favours of a king.' : null),
         effect: (s, c) => { log(s, `${cap(rulerMid(s, pidOf(c)))}, who grew up in your house, sends your house a king's gift.`, 'good'); return fx.join('The gift comes by the next ship, with a letter that does not mention it', fx.money(s, REX.gift), moveRegard(s, pidOf(c), REX.giftRegard)); } },
       { label: 'Ask for his horsemen to ride with your army.',
-        hint: (s, c) => (s.player.command ? `Your army's loyalty ${sg(REX.horse)} (${s.player.command.loyalty} → ${clamp(s.player.command.loyalty + REX.horse, 0, 100)}), for his horse rides with your legions` : `You hold no command: he promises his horse for the day Rome sends you to war, and ${regardHint(s, pidOf(c), REX.promise)}`),
+        hint: (s, c) => (s.player.command
+          ? (s.player.command.loyalty < 100 ? `Your army's loyalty ${sg(Math.min(100, s.player.command.loyalty + REX.horse) - s.player.command.loyalty)} (${s.player.command.loyalty} → ${Math.min(100, s.player.command.loyalty + REX.horse)}), for his horse rides with your legions` : 'His horse rides with your legions')
+          : `You hold no command: he promises his horse for the day Rome sends you to war${regardHint(s, pidOf(c), REX.promise) ? `, and ${regardHint(s, pidOf(c), REX.promise)}` : ''}`),
         blocked: (s) => (ward(s) ? 'A ward cannot ask favours of a king.' : null),
         effect: (s, c) => {
           log(s, `${cap(rulerMid(s, pidOf(c)))}, who grew up in your house, ${s.player.command ? 'sends his horsemen to your army' : 'promises you his horsemen'}.`, 'good');
           const cmd = s.player.command;
-          if (cmd) { const l0 = cmd.loyalty; cmd.loyalty = clamp(l0 + REX.horse, 0, 100); return fx.join('His horsemen ride into your camp within the season, and your legionaries eat their dates and learn their songs', `your army's loyalty ${sg(cmd.loyalty - l0)} (now ${cmd.loyalty})`); }
+          if (cmd) { const l0 = cmd.loyalty; cmd.loyalty = clamp(l0 + REX.horse, 0, 100); return fx.join('His horsemen ride into your camp within the season, and your legionaries eat their dates and learn their songs', cmd.loyalty !== l0 ? `your army's loyalty ${sg(cmd.loyalty - l0)} (now ${cmd.loyalty})` : ''); }
           return fx.join('He swears by his gods that his horse will ride with you whenever Rome sends you to war', moveRegard(s, pidOf(c), REX.promise));
         } },
       { label: 'Ask him to speak for Rome among his people.',
-        hint: (s, c) => `${cap(attitudeHint(s, pidOf(c), REX.word))}; dignitas +${REX.wordDignitas}, for the Senate hears whose friend he is`,
+        hint: (s, c) => semi(attitudeHint(s, pidOf(c), REX.word), `dignitas +${REX.wordDignitas}, for the Senate hears whose friend he is`),
         blocked: (s) => (ward(s) ? 'A ward cannot ask favours of a king.' : null),
         effect: (s, c) => { log(s, `${cap(rulerMid(s, pidOf(c)))}, who grew up in your house, speaks for Rome at his court.`, 'world'); return fx.join('He speaks for the Roman people before his nobles, and says where he learned to', moveAttitude(s, pidOf(c), REX.word), fx.dignitas(s, REX.wordDignitas)); } },
       { label: 'Ask a place at his court for a young man of your house.',
-        hint: (s, c) => { const k = kinOf(s, c); return k ? `${k.praenomen}: his dignitas +${REX.kinDignitas}, his opinion of you ${sg(REX.kinOpinion)} (${num(k.opinion)} → ${num(clamp(k.opinion + REX.kinOpinion, -100, 100))}), for a year at a king's court` : `A son or nephew of 14 to 30: his dignitas +${REX.kinDignitas}, his opinion of you ${sg(REX.kinOpinion)}`; },
+        hint: (s, c) => { const k = kinOf(s, c); if (!k) return `A son or nephew of 14 to 30: his dignitas +${REX.kinDignitas}, his opinion of you ${sg(REX.kinOpinion)}`; const o1 = clamp(k.opinion + REX.kinOpinion, -100, 100); return `${k.praenomen}: his dignitas +${REX.kinDignitas}${o1 !== k.opinion ? `, his opinion of you ${sg(o1 - k.opinion)} (${num(k.opinion)} → ${num(o1)})` : ''}, for a year at a king's court`; },
         blocked: (s, c) => (ward(s) ? 'A ward cannot ask favours of a king.' : kinOf(s, c) ? null : 'No son or nephew of your house is of an age to go (14 to 30).'),
         effect: (s, c) => {
           const k = kinOf(s, c)!;
@@ -276,10 +333,10 @@ const EV: Record<string, EventDef> = {
           const o0 = k.opinion;
           addOpinion(k, REX.kinOpinion, 'A place at a king\'s court');
           log(s, `${k.praenomen} of your house goes to the court of ${rulerMid(s, pidOf(c))}, who grew up in your house.`, 'good');
-          return fx.join(`${k.praenomen} sails east with letters of introduction and a new cloak, and comes back a year later speaking of kings as other young men speak of horses`, `his dignitas ${sg(k.dignitas - d0)}`, `his opinion of you ${sg(k.opinion - o0)} (now ${num(k.opinion)})`);
+          return fx.join(`${k.praenomen} sails east with letters of introduction and a new cloak, and comes back a year later speaking of kings as other young men speak of horses`, `his dignitas ${sg(k.dignitas - d0)}`, k.opinion !== o0 ? `his opinion of you ${sg(k.opinion - o0)} (now ${num(k.opinion)})` : '');
         } },
       { label: 'Ask nothing, and keep the friendship clean.',
-        hint: (s, c) => `${cap(regardHint(s, pidOf(c), REX.clean))}: a king remembers the friend who asked for nothing`,
+        hint: (s, c) => (regardHint(s, pidOf(c), REX.clean) ? `${cap(regardHint(s, pidOf(c), REX.clean))}: a king remembers the friend who asked for nothing` : 'A king remembers the friend who asked for nothing'),
         effect: (s, c) => { log(s, `${cap(rulerMid(s, pidOf(c)))}, who grew up in your house, keeps it as a friend who asks for nothing.`, 'good'); return fx.join('You write that you want nothing but his letters, and he writes back by return', moveRegard(s, pidOf(c), REX.clean)); } },
     ],
   },
@@ -289,11 +346,11 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => `${openingText(COLD_OPEN, s, c)} ${cap(people(pidOf(c)))}' regard for you stands at ${num(youNow(s, pidOf(c)))}.`,
     options: [
       { label: 'Send a gift to mend it.',
-        hint: (s, c) => `−${den(COLD.mend)}; ${regardHint(s, pidOf(c), COLD.mendRegard)}`,
+        hint: (s, c) => semi(`−${den(COLD.mend)}`, regardHint(s, pidOf(c), COLD.mendRegard)),
         blocked: (s) => (ward(s) ? WARD_GIFT : s.player.money < COLD.mend ? `You need ${den(COLD.mend)}.` : null),
         effect: (s, c) => { log(s, `Your house sends a gift to ${rulerMid(s, pidOf(c))}, who remembers it coldly.`, 'world'); return fx.join('The gift is received, and a letter of thanks comes, a little warmer than the first', fx.money(s, -COLD.mend), moveRegard(s, pidOf(c), COLD.mendRegard)); } },
       { label: 'Answer as a Roman: Rome does not court kings.',
-        hint: (s, c) => `Dignitas +${COLD.proudDignitas}; ${regardHint(s, pidOf(c), COLD.proudRegard)}`,
+        hint: (s, c) => semi(`Dignitas +${COLD.proudDignitas}`, regardHint(s, pidOf(c), COLD.proudRegard)),
         effect: (s, c) => { log(s, `${cap(rulerMid(s, pidOf(c)))} and your house part coldly.`, 'bad'); return fx.join('You tell the Senate what a king owes the house that kept him, and the fathers approve', fx.dignitas(s, COLD.proudDignitas), moveRegard(s, pidOf(c), COLD.proudRegard)); } },
       { label: 'Let it pass.',
         hint: (s, c) => `Nothing changes: their regard for you stays ${num(youNow(s, pidOf(c)))}`,
@@ -306,17 +363,17 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => `${openingText(GIFT_OPEN, s, c)} He asks one thing in return: that you speak for his people when their envoys next come before the Senate about the lands along the frontier.`,
     options: [
       { label: 'Take the gift, and speak for his people in the Senate.',
-        hint: (s, c) => `+${den(HOSTAGE_WORD.gift)}; influence ${sg(HOSTAGE_WORD.speakInfluence)} (${Math.round(s.player.influence)} → ${Math.max(0, Math.round(s.player.influence + HOSTAGE_WORD.speakInfluence))})${hostageCourt(s, c) ? `; ${people(pidOf(c))}: ${attitudeHint(s, pidOf(c), HOSTAGE_WORD.speakAttitude)}, ${regardHint(s, pidOf(c), HOSTAGE_WORD.speakRegard)}` : ''}`,
+        hint: (s, c) => `+${den(HOSTAGE_WORD.gift)}; influence ${sg(HOSTAGE_WORD.speakInfluence)} (${Math.round(s.player.influence)} → ${Math.max(0, Math.round(s.player.influence + HOSTAGE_WORD.speakInfluence))})${hostageCourt(s, c) && fx.join(attitudeHint(s, pidOf(c), HOSTAGE_WORD.speakAttitude), regardHint(s, pidOf(c), HOSTAGE_WORD.speakRegard)) ? `; ${people(pidOf(c))}: ${fx.join(attitudeHint(s, pidOf(c), HOSTAGE_WORD.speakAttitude), regardHint(s, pidOf(c), HOSTAGE_WORD.speakRegard))}` : ''}`,
         effect: (s, c) => {
           const id = hostageCourt(s, c);
           log(s, `You speak in the Senate for the people of ${hostageOf(s, c)}, the boy your house raised.`, 'world');
           return fx.join('You speak for his people when their envoys come, and the fathers listen to the man who raised their king', fx.money(s, HOSTAGE_WORD.gift), fx.influence(s, HOSTAGE_WORD.speakInfluence), id ? moveAttitude(s, id, HOSTAGE_WORD.speakAttitude) : '', id ? moveRegard(s, id, HOSTAGE_WORD.speakRegard) : '');
         } },
       { label: 'Take the gift with thanks, and promise nothing.',
-        hint: (s, c) => `+${den(HOSTAGE_WORD.gift)}${hostageCourt(s, c) ? `; ${people(pidOf(c))}: ${regardHint(s, pidOf(c), HOSTAGE_WORD.keepRegard)}` : ''}`,
+        hint: (s, c) => `+${den(HOSTAGE_WORD.gift)}${hostageCourt(s, c) && regardHint(s, pidOf(c), HOSTAGE_WORD.keepRegard) ? `; ${people(pidOf(c))}: ${regardHint(s, pidOf(c), HOSTAGE_WORD.keepRegard)}` : ''}`,
         effect: (s, c) => { const id = hostageCourt(s, c); return fx.join('You thank him warmly and promise nothing. His envoy bows and goes', fx.money(s, HOSTAGE_WORD.gift), id ? moveRegard(s, id, HOSTAGE_WORD.keepRegard) : ''); } },
       { label: 'Send the gift back: a father takes nothing from his son.',
-        hint: (s, c) => `Dignitas +${HOSTAGE_WORD.returnDignitas}${hostageCourt(s, c) ? `; ${people(pidOf(c))}: ${regardHint(s, pidOf(c), HOSTAGE_WORD.returnRegard)}` : ''}`,
+        hint: (s, c) => `Dignitas +${HOSTAGE_WORD.returnDignitas}${hostageCourt(s, c) && regardHint(s, pidOf(c), HOSTAGE_WORD.returnRegard) ? `; ${people(pidOf(c))}: ${regardHint(s, pidOf(c), HOSTAGE_WORD.returnRegard)}` : ''}`,
         effect: (s, c) => { const id = hostageCourt(s, c); log(s, `${hostageOf(s, c)}, raised in your house, is sent his gift back with your blessing.`, 'good'); return fx.join('You send the gift back with your blessing. Men in the Forum say you raised a king and asked nothing for it', fx.dignitas(s, HOSTAGE_WORD.returnDignitas), id ? moveRegard(s, id, HOSTAGE_WORD.returnRegard) : ''); } },
     ],
   },
@@ -326,10 +383,10 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => `${openingText(WORD_OPEN, s, c)} The boy who turned on Rome has not forgotten whose house raised him.`,
     options: [
       { label: 'Lay his message before the Senate.',
-        hint: (s, c) => `Dignitas +${HOSTAGE_WORD.senateDignitas}${hostageCourt(s, c) ? `; ${people(pidOf(c))}: ${regardHint(s, pidOf(c), HOSTAGE_WORD.senateRegard)}` : ''}`,
+        hint: (s, c) => `Dignitas +${HOSTAGE_WORD.senateDignitas}${hostageCourt(s, c) && regardHint(s, pidOf(c), HOSTAGE_WORD.senateRegard) ? `; ${people(pidOf(c))}: ${regardHint(s, pidOf(c), HOSTAGE_WORD.senateRegard)}` : ''}`,
         effect: (s, c) => { const id = hostageCourt(s, c); log(s, `You lay before the Senate the message of ${hostageOf(s, c)}, who turned on Rome.`, 'world'); return fx.join('The fathers hear it read, and see that you hide nothing', fx.dignitas(s, HOSTAGE_WORD.senateDignitas), id ? moveRegard(s, id, HOSTAGE_WORD.senateRegard) : ''); } },
       { label: 'Answer him yourself, as the man who raised him.',
-        hint: (s, c) => `Dignitas ${sg(HOSTAGE_WORD.answerDignitas)}, for men say you write to Rome's enemies${hostageCourt(s, c) ? `; ${people(pidOf(c))}: ${regardHint(s, pidOf(c), HOSTAGE_WORD.answerRegard)}` : ''}`,
+        hint: (s, c) => `Dignitas ${sg(HOSTAGE_WORD.answerDignitas)}, for men say you write to Rome's enemies${hostageCourt(s, c) && regardHint(s, pidOf(c), HOSTAGE_WORD.answerRegard) ? `; ${people(pidOf(c))}: ${regardHint(s, pidOf(c), HOSTAGE_WORD.answerRegard)}` : ''}`,
         effect: (s, c) => { const id = hostageCourt(s, c); log(s, `You write to ${hostageOf(s, c)}, who turned on Rome, as the man who raised him.`, 'bad'); return fx.join('You write to him as a father writes to a son gone wrong, and he answers', fx.dignitas(s, HOSTAGE_WORD.answerDignitas), id ? moveRegard(s, id, HOSTAGE_WORD.answerRegard) : ''); } },
       { label: 'Burn it unanswered.',
         hint: (s, c) => (hostageCourt(s, c) ? `Nothing changes: ${people(pidOf(c))}' regard for you stays ${num(youNow(s, pidOf(c)))}` : 'Nothing changes'),
@@ -342,16 +399,22 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => `${openingText(HEIR_OPEN, s, c)} Their regard for your house stands at ${num(youNow(s, pidOf(c)))}${Number(c.lost) > 0 ? `, ${num(Number(c.lost))} less than it was before the house passed to you` : ''}.${ward(s) ? ' Your guardian reads it to you, and will write whatever you choose; a ward\'s estate sends no gifts abroad.' : ''}`,
     options: [
       { label: 'Renew the bond with a gift the house can afford.',
-        hint: (s, c) => `Costs ${den(tieGift(s))} (a tenth of your purse, 100–500). ${cap(regardHint(s, pidOf(c), heirGiftRegard(c)))}${Number(c.lost) > HEIR_GIFT_MIN ? ': what the house lost there at the succession' : ''}`,
+        hint: (s, c) => `Costs ${den(tieGift(s))} (a tenth of your purse, 100–500).${regardHint(s, pidOf(c), heirGiftRegard(c)) ? ` ${cap(regardHint(s, pidOf(c), heirGiftRegard(c)))}${Number(c.lost) > HEIR_GIFT_MIN ? ': what the house lost there at the succession' : ''}` : ''}`,
         blocked: (s) => (ward(s) ? WARD_GIFT : s.player.money < tieGift(s) ? `You need ${den(tieGift(s))}.` : null),
-        effect: (s, c) => { log(s, `The bond with ${friendAt(s, c)} is renewed for a new generation.`, 'good'); return fx.join('You send your answer with a gift, and the half of the token goes on being kept in two houses', fx.money(s, -tieGift(s)), moveRegard(s, pidOf(c), heirGiftRegard(c))); } },
+        effect: (s, c) => { log(s, `The bond with ${friendAt(s, c)} is renewed for a new generation.`, 'good'); return fx.join(c.rex ? 'You send your answer with a gift, and the king writes back that your house is his house' : 'You send your answer with a gift, and the half of the token goes on being kept in two houses', fx.money(s, -tieGift(s)), moveRegard(s, pidOf(c), heirGiftRegard(c))); } },
       { label: 'Write back warmly.',
-        hint: (s, c) => `Free. ${cap(regardHint(s, pidOf(c), HEIR_WARM))}`,
-        effect: (s, c) => fx.join(ward(s) ? 'Your guardian writes back in your name, warmly, and you add a line in your own hand' : 'You write back at length, of your father\'s last days and your own hopes, and seal it with the family ring', moveRegard(s, pidOf(c), HEIR_WARM)) },
+        hint: (s, c) => `Free.${regardHint(s, pidOf(c), HEIR_WARM) ? ` ${cap(regardHint(s, pidOf(c), HEIR_WARM))}` : ''}`,
+        effect: (s, c) => fx.join(ward(s) ? 'Your guardian writes back in your name, warmly, and you add a line in your own hand' : `You write back at length, of ${deadDays(s, c)} and your own hopes, and seal it with the family ring`, moveRegard(s, pidOf(c), HEIR_WARM)) },
       { label: 'Let the friendship lapse.',
-        hint: (s, c) => `${writerOf(c)} is no longer your guest-friend; their regard for you stays ${num(youNow(s, pidOf(c)))}`,
+        hint: (s, c) => (rexOnly(s, c) ? `The king will not write again; their regard for you stays ${num(youNow(s, pidOf(c)))}` : `${writerOf(c)} is no longer your guest-friend; their regard for you stays ${num(youNow(s, pidOf(c)))}`),
         effect: (s, c) => {
           const f = foreignOf(s, pidOf(c));
+          if (rexOnly(s, c)) {
+            const x = rexRec(s, c);
+            if (x) noteExterus(s, x, 'wrote to your house\'s new head, and had no answer');
+            log(s, `${cap(rulerMid(s, pidOf(c)))}, who grew up in your house, writes on the death of ${deadPlain(s, c)} and has no answer.`, 'world');
+            return 'The letter goes unanswered. The king will not write again';
+          }
           if (f.friend === c.name) delete f.friend;
           log(s, `The friendship of ${friendAt(s, c)} lapses with the death of ${deadPlain(s, c)}.`, 'world');
           return `The letter goes unanswered. ${writerOf(c)} is no longer your guest-friend`;

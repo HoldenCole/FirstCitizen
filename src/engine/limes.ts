@@ -131,12 +131,12 @@ export function warFoe(s: GameState, prov: string): { war: string; power: string
 }
 
 /** The river that is the frontier there in that year, where one is (else none): the Rhine from Caesar's conquest, the
- *  Danube from the Pannonian province (AD 9) and Moesia (about AD 15), the Euphrates from Pompey's Syria. */
+ *  Danube from the Pannonian province (AD 9) and Moesia (AD 6: Dio 55.29.3), the Euphrates from Pompey's Syria. */
 function riverOf(s: GameState, c: Ctx): string | undefined {
   const id = pid(c), prov = String(c.prov);
   if (id === 'germans' && prov === 'gallia_transalpina' && s.year >= -51) return 'the Rhine';
   if (['germans', 'dacians', 'sarmatians'].includes(id) && prov === 'pannonia' && s.year >= 9) return 'the Danube';
-  if (['dacians', 'sarmatians', 'goths'].includes(id) && prov === 'macedonia' && s.year >= 15) return 'the Danube';
+  if (['dacians', 'sarmatians', 'goths'].includes(id) && prov === 'moesia' && s.year >= 6) return 'the Danube';
   if (id === 'parthia' && prov === 'syria' && s.year >= -64) return 'the Euphrates';
   return undefined;
 }
@@ -168,7 +168,7 @@ export function marketOf(s: GameState, prov: string): { power: string; v: Market
   if (prov === 'gallia_cisalpina' && ids.includes('germans') && y >= 20 && y <= 165) return { power: 'germans', v: 'raetia' };
   if (prov === 'gallia_transalpina' && ids.includes('germans') && y >= 17) return { power: 'germans', v: 'rhine' };
   if (prov === 'pannonia' && y >= 175) { const id = ids.find((x) => x === 'germans' || x === 'sarmatians'); if (id) return { power: id, v: 'danube' }; }
-  if (prov === 'macedonia' && ids.includes('goths') && y >= 370) return { power: 'goths', v: 'goths' };
+  if (prov === 'moesia' && ids.includes('goths') && y >= 370) return { power: 'goths', v: 'goths' };
   if ((prov === 'gallia_transalpina' || prov === 'gallia_cisalpina') && ids.includes('gauls') && y <= -52) return { power: 'gauls', v: 'gaul' };
   return undefined;
 }

@@ -136,7 +136,9 @@ it('the friend answers a letter 5–8 months later, once, returning a gift in ki
     const ev = s.pending.find((e) => e.eventId === 'tie_reply')!;
     expect(Number(ev.ctx.gift)).toBe(gives ? gift : 0);
     const text = EVENTS.tie_reply.text(s, ev.ctx);
-    expect(text).toContain('take him in for a season');
+    // R432: the answer varies (tests/r432.test.ts); when it commends a young man, it still asks the house to take him in
+    if (ev.ctx.set === 'guest') expect(text).toContain('take him in for a season');
+    else expect(String(ev.ctx.ask)).toMatch(/^trade_/); // a plebeian house's friend is a trading partner
     if (gives) expect(text).toContain(`worth about ${gift} denarii`);
     s.pending = [];
     for (let i = 0; i < 24; i++) { s.stats.monthsPlayed++; tieLetterMonthly(s); }

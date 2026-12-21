@@ -4,7 +4,7 @@
 // a beneficium you did is a claim you may call in: votes, patronage, or a purse.
 import type { GameState, Person } from './types';
 import { ACTIONS } from './actions';
-import { EVENTS, type EventDef } from './events';
+import { EVENTS, rollOpening, type EventDef, type Opening } from './events';
 import { chance, rand } from './rng';
 import { addOpinion, addRelation, age, log, player, shortName } from './util';
 import { addBond, bonds, bondsWith, breach, cleanWhy, inheritWhy, repay } from './bonds';
@@ -65,6 +65,18 @@ export function deadBonds(s: GameState): void {
   }
 }
 
+/** The Parentalia's openings, so the February rites read differently from year to year (Ovid, Fasti 2.533–582: the
+ *  tile and garlands, grain and salt, bread soaked in wine and violets; the temples shut and no weddings; the old woman's
+ *  rite to Tacita; John the Lydian, On the Months 4.29: the magistrates without their insignia). */
+export const PARENTALIA_OPENINGS: Opening[] = [
+  { text: () => 'It is the days of the Parentalia, when the temples close and Romans carry violets, salt and bread soaked in wine out to the tombs along the roads.' },
+  { text: () => 'February, and the doors of the temples are shut: for nine days the dead are owed their due, no one marries, and the magistrates go about without their insignia.' },
+  { text: () => 'The Feralia is close. Along the roads out of the city the tombs are swept and garlanded, little lamps burn in their niches, and families sit at the graves to eat with their dead.' },
+  { text: (s) => `A raw February morning, and the steward has the baskets ready: a tile wreathed with garlands, a scattering of grain, a pinch of salt, bread soaked in wine and loose violets. ${s.year >= 10 ? 'The dead, Ovid says, ask no more than that.' : 'The dead, the old women say, ask no more than that.'}` },
+  { text: () => 'The city goes quiet for its dead. Weddings wait until the month is out, and every road beyond the gates is full of families carrying baskets out to the tombs.' },
+  { text: () => 'In the next street an old woman is doing the rite to Tacita, the silent goddess, with black beans and thread and a fish\'s head sewn shut, and the tombs along the roads are crowded with the living.' },
+];
+
 /** The oldest ripe debt is called in, now and then. */
 export function officiaMonthly(s: GameState): void {
   if (!s.gameOver && !s.pending.length) deadBonds(s);
@@ -74,7 +86,13 @@ export function officiaMonthly(s: GameState): void {
   const now = s.stats.monthsPlayed;
   // the Parentalia in February: the rites at the tombs of the friends whose wills named you
   const mourned = (s.sflags.mourned ?? '').split(',').filter((id) => s.people[id]);
-  if (s.month === 0 && mourned.length && s.flags.parentaliaYear !== s.year && s.player.inRome && chance(s, 0.5)) { s.flags.parentaliaYear = s.year; s.pending.push({ eventId: 'parentalia_friends', ctx: { ids: mourned.join(',') } }); return; }
+  if (s.month === 0 && mourned.length && s.flags.parentaliaYear !== s.year && s.player.inRome && chance(s, 0.5)) {
+    s.flags.parentaliaYear = s.year;
+    const ctx: Record<string, string | number> = { ids: mourned.join(',') };
+    ctx.o = rollOpening(s, 'parentalia', PARENTALIA_OPENINGS, ctx);
+    s.pending.push({ eventId: 'parentalia_friends', ctx });
+    return;
+  }
   // abroad: a sworn friend in Rome keeps your name alive in the Senate while you are away
   if (!s.player.inRome && !player(s).exiled && now - (s.flags.romeFriendAt ?? -99) >= ROME_FRIEND_GAP && chance(s, 0.05)) {
     const f = bonds(s).filter((b) => b.kind === 'amicitia' && b.broken === undefined).map((b) => s.people[b.pid]).find((q) => q?.alive && q.senator && !q.exiled && q.opinion >= 10);
@@ -144,7 +162,7 @@ const EV: Record<string, EventDef> = {
   },
   parentalia_friends: {
     id: 'parentalia_friends', image: '🌸', title: () => 'The Parentalia',
-    text: (s, c) => `It is the days of the Parentalia, when the temples close and Romans carry violets, salt and bread soaked in wine out to the tombs along the roads. Your own dead have their rites. So do your friends: ${String(c.ids).split(',').map((id) => shortName(s.people[id])).join(', ')}, whose wills named you. Their sons will notice who comes.`,
+    text: (s, c) => `${(PARENTALIA_OPENINGS[Number(c.o ?? 0)] ?? PARENTALIA_OPENINGS[0]).text(s, c)} Your own dead have their rites. So do your friends: ${String(c.ids).split(',').map((id) => shortName(s.people[id])).join(', ')}, whose wills named you. Their sons will notice who comes.`,
     options: [
       { label: 'Go out to their tombs yourself, with offerings.', hint: (_s, c) => `−${(300 * String(c.ids).split(',').length).toLocaleString()} denarii; pietas +2; each friend's house +5`,
         effect: (s, c) => { const ids = String(c.ids).split(','); for (const id of ids) { const f = s.families[s.people[id]?.familyId ?? '']; if (f) addRelation(s, f.id, 5); } return fx.join('You stand at each tomb on the Appian Way while the slaves set out the violets. The sons see you', fx.money(s, -300 * ids.length), pietasUp(s, 2), `${ids.length === 1 ? 'his house' : 'their houses'} +5`); } },

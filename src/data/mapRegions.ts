@@ -114,6 +114,8 @@ export const REGIONS: MapRegion[] = [
   { id: 'gothia', name: 'the lands of the Goths', held: [['goths']], from: 238, label: [31.6, 47.9], poly: [[26.6, 47.6], [28.2, 45.4], [29.7, 45.25], [30.7, 46.5], [31.9, 46.6], [33.5, 46.2], [35.2, 46.8], [36.5, 47.1], [38.2, 47.2], [37.5, 48.8], [33.5, 49.5], [30.0, 49.3], [27.0, 48.4]] },
   { id: 'raetia', name: 'Raetia et Noricum', held: [['celts', -15], ['rome']], label: [11, 47.2], poly: [[7, 46.2], [10, 46.6], [12.5, 46.6], [13.8, 45.7], [14.6, 46.0], [15.5, 46.25], [15.9, 46.9], [16.0, 47.6], [16.05, 48.33], [15.33, 48.23], [14.29, 48.31], [13.45, 48.57], [12.57, 48.88], [12.1, 49.02], [11.42, 48.76], [10.78, 48.72], [9.99, 48.4], [9.25, 48.08], [9.17, 47.66], [9.6, 47.48], [9.5, 47.05], [9.0, 46.7], [8.55, 46.55], [8.0, 46.4]] },
   { id: 'illyricum', name: 'Illyricum', held: [['illyrians', -167], ['rome']], label: [17.4, 43.9], poly: [[13.8, 45.7], [15.5, 44.8], [17, 45], [19.35, 44.9], [19.6, 43.5], [20.2, 42], [19.4, 41.6], [18, 42.5], [15, 44.2], [13.6, 45.1]] },
+  // Moesia: a game province from AD 6 (data/world.ts), Roman on the map from then on through PROVINCES; it stays here,
+  // painted before Illyricum and Thrace, so their outlines along the Drina and the Haemus are drawn as before
   { id: 'moesia', name: 'Moesia', held: [['thracians', 6], ['rome']], label: [24.5, 43.6], poly: [[19.35, 44.9], [20.46, 44.82], [20.93, 44.66], [21.63, 44.66], [22.4, 44.72], [22.66, 44.63], [22.87, 43.99], [23.24, 43.83], [23.96, 43.73], [24.47, 43.72], [24.9, 43.7], [25.35, 43.62], [25.95, 43.85], [26.62, 44.05], [27.26, 44.12], [28.03, 44.34], [27.95, 44.68], [27.97, 45.27], [28.05, 45.43], [28.46, 45.27], [28.8, 45.18], [29.65, 45.16], [29.9, 45.2], [29.0, 42.7], [27.9, 42.7], [26.7, 42.75], [25.8, 42.75], [24.9, 42.72], [24.0, 42.85], [23.4, 42.95], [23, 42.3], [21, 42.6], [19.6, 43.5]] },
   { id: 'thracia', name: 'Thracia', held: [['thracians', 46], ['rome']], poly: [[23, 42.3], [26.2, 41.8], [27, 40.5], [29, 41.2], [29.4, 41.5], [28.7, 42.7], [27.9, 42.7], [26.7, 42.75], [25.8, 42.75], [24.9, 42.72], [24.0, 42.85], [23.4, 42.95]] },
   { id: 'bithynia', name: 'Bithynia', held: [['bithynia', -74], ['rome']], label: [31.3, 40.8], poly: [[29.05, 41.25], [33.5, 41.9], [33.5, 39.9], [31, 40], [30.0, 39.85], [29.0, 39.95], [28.55, 40.2], [28.6, 40.4]] },
@@ -204,6 +206,10 @@ export const CAPITALS: Record<string, [string, number, number]> = {
   sicilia: ['Syracusae', 15.29, 37.08], sardinia: ['Caralis', 9.11, 39.22], africa: ['Utica', 10.06, 37.06], asia: ['Ephesus', 27.34, 37.94],
   cilicia: ['Tarsus', 34.9, 36.92], syria: ['Antiochia', 36.16, 36.2], aegyptus: ['Alexandria', 29.92, 31.2], pannonia: ['Carnuntum', 16.92, 47.9],
   dacia: ['Sarmizegetusa', 23.31, 45.62], britannia: ['Londinium', -0.1, 49.9],
+  // the legate of Moesia sat with his legions on the river, and no seat is recorded for AD 6: Novae, the legions'
+  // fortress in the middle of the Moesian bank, the Eighth Augusta's under Claudius and the First Italica's from AD 70
+  // (Ptolemy, Geography 3.10)
+  moesia: ['Novae', 25.38, 43.61],
 };
 /** Seats that moved, [from year, town, lon, lat]: Augustus' settlement of 27 BC made Tarraco, "the work of the Scipios
  *  as Carthago was of the Carthaginians", the seat of Tarraconensis (Pliny, Natural History 3.21; Strabo 3.4.7); the

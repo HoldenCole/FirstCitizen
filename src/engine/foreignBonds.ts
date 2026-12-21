@@ -15,7 +15,7 @@ import type { ForeignWar, GameState } from './types';
 import { BONDS, type BondDef } from '../data/alliances';
 import { POWER_DEFS, powerExists } from '../data/powers';
 import { RIVALRIES } from '../data/rivalries';
-import { atWarWithRome, foreignOf, foreignView, rulerNow } from './foreignState';
+import { atWarWithRome, choiceKey, foreignOf, foreignView, rulerNow, warAgainst } from './foreignState';
 import { chance, clamp } from './rng';
 import { log } from './util';
 
@@ -110,19 +110,34 @@ export function allyNote(s: GameState, w: ForeignWar): string {
 }
 
 /** January, before a war's year of fighting: a partner of the losing side may come in beside it (JOIN_CHANCE), unless it
- *  is fighting a war of its own, or is bound to the enemy as well. One partner at most beside each side. */
+ *  is fighting a war of its own, is bound to the enemy as well, or is at war with Rome (Rome's war comes first, Round
+ *  427: no side at war with Rome is joined either, for that war is given up this January). One partner at most beside
+ *  each side. */
 export function joinWar(s: GameState, w: ForeignWar): void {
   const side = w.score < 0 ? w.by : w.score > 0 ? w.on : undefined;
   const r = RIV[w.id];
   if (!side || !r || s.year >= r.to || allyIn(s, w, side)) return; // a war in its quarrel's last year ends this January
   const foe = side === w.by ? w.on : w.by;
+  if (atWarWithRome(s, side) || atWarWithRome(s, foe)) return;
   for (const b of bondsOf(s, side)) {
     const p = partnerOf(b, side);
-    if (p === foe || bonded(s, p, foe) || fighting(s, p)) continue;
+    if (p === foe || bonded(s, p, foe) || fighting(s, p) || atWarWithRome(s, p)) continue;
     if (!chance(s, JOIN_CHANCE)) continue;
     s.sflags[allyKey(w, side)] = `${p}|${w.started}`;
     log(s, `${cap(people(p))} come into the war over ${r.over} beside ${people(side)}: ${tie(b)}.`, 'world');
     return;
+  }
+}
+
+/** January (foreignWars.ts, before the year's fighting): a partner fighting beside a side goes home if Rome is at war
+ *  with it now, with a line; Rome's war comes first (Round 427). */
+export function recallAllies(s: GameState, w: ForeignWar): void {
+  const r = RIV[w.id];
+  for (const side of [w.by, w.on]) {
+    const p = allyIn(s, w, side);
+    if (!p || !atWarWithRome(s, p)) continue;
+    delete s.sflags[allyKey(w, side)];
+    log(s, `${cap(people(p))} go home from the war over ${r?.over ?? 'old quarrels'}: Rome's war is upon them, and ${people(side)} fight on alone.`, 'world');
   }
 }
 
@@ -144,6 +159,11 @@ function romeAtWar(s: GameState, b: BondDef, on: boolean, p: string, q: string, 
   const key = coolKey(b, q);
   if (!atWarWithRome(s, p)) { if (s.flags[key] !== undefined) delete s.flags[key]; return; }
   if (!on || atWarWithRome(s, q)) return;
+  // a partner that has chosen to keep faith with Rome or to sit still in this war (engine/fidesRegum.ts) neither turns
+  // away Rome's traders nor sends men: its choice was told with its line; one that went over is at war with Rome itself
+  const w = warAgainst(s, p);
+  const chose = w ? s.sflags[choiceKey(w.id, q)] : undefined;
+  if (chose === 'keep' || chose === 'still') return;
   if (s.flags[key] === undefined) {
     s.flags[key] = s.year;
     log(s, `${cap(people(q))} turn away Roman traders and envoys: Rome is at war with ${who(s, p)}, and ${tie(b)}. ${cap(cool(s, q, COOL))}.`, 'world');

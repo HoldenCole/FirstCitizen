@@ -13,6 +13,7 @@ import { HIST_WAR_POWER, foreignOf, foreignView, powersNow } from './foreignStat
 import { POWER_DEFS, bordersIn, footingIn } from '../data/powers';
 import { ENEMY_PEOPLE, NAME_POOLS, NAME_TRIBE, POOL_YEARS, POWER_PEOPLE, type HostagePeople } from '../data/hostages';
 import * as fx from './effects';
+import { knowExterus } from './exteri';
 
 type Ctx = Record<string, string | number>;
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -141,6 +142,8 @@ export function offerHostage(s: GameState, powerId: string, why: 'peace'): boole
 }
 
 function keep(s: GameState, c: Ctx, way: 'son' | 'guard'): void {
+  // the boy is a record of the people your house knows abroad (engine/exteri.ts) while he lives in your house
+  if (c.pid && stands(s, String(c.pid))) knowExterus(s, String(c.pid), String(c.name), 'hostage', { born: s.year - 9, at: 'house', note: way === 'son' ? 'came to your house as a hostage, to be raised as a son of it' : 'came to Rome as a hostage, and was kept under guard' });
   s.sflags.hostage = String(c.name);
   s.sflags.hostageWay = way;
   s.flags.hostageDue = s.year + randInt(s, 8, 12);
@@ -166,6 +169,7 @@ function homeCourt(s: GameState, c: Ctx): string {
   f.you = Math.min(100, y0 + HOME_REGARD);
   let tie = '';
   if (!f.friend) { f.friend = String(c.name); tie = `${String(c.name)} is your guest-friend among ${people(c)}`; }
+  knowExterus(s, id, String(c.name), 'hostage', { at: 'home', note: 'went home from your house Rome\'s friend' });
   return fx.join(tie, `their regard for you ${sg(f.you - y0)} (now ${num(f.you)})`);
 }
 /** He turns: his court remembers whose house raised him, and what Rome taught him. */
@@ -185,6 +189,7 @@ const realmOf = (c: Ctx) => (c.adj ? `the ${String(c.adj)} lands` : 'the tribes 
 /** His later word to the man who raised him, a year or more after he goes home or turns (engine/memoria.ts): kept as
  *  "friend|name|pid|adj|lord" (or "turned|…"), with the month and the generation it is for. */
 function rememberHim(s: GameState, c: Ctx, way: 'friend' | 'turned'): void {
+  if (way === 'turned' && court(s, c)) knowExterus(s, court(s, c), String(c.name), 'hostage', { at: 'home', note: 'went home from your house and turned on Rome' });
   s.sflags.memHostage = [way, String(c.name ?? ''), String(c.pid ?? ''), String(c.adj ?? ''), String(c.lord ?? '')].join('|');
   s.flags.memHostageAt = s.stats.monthsPlayed;
   s.flags.memHostageGen = s.player.generation;
@@ -247,7 +252,7 @@ const EV: Record<string, EventDef> = {
           const k = makeClientKing(s, String(c.name), realmOf(c), court(s, c) || undefined);
           return fx.join('He rules his people as a friend of the Roman people, and of you', fx.clients(s, 8), fx.dignitas(s, 4), k ? 'he is your client king now: gifts each January, and a claim on your voice in the Senate' : '', tie);
         } },
-      { label: 'Keep him in Rome, in your following.', hint: () => 'Clients +3; influence +5', effect: (s) => { s.player.influence += 5; return fx.join('He stays, and his people send gifts to your house each year', fx.clients(s, 3), 'influence +5'); } },
+      { label: 'Keep him in Rome, in your following.', hint: () => 'Clients +3; influence +5', effect: (s, c) => { if (court(s, c)) knowExterus(s, court(s, c), String(c.name), 'hostage', { at: 'house', note: 'stayed in Rome, in your following, when he was a man' }); s.player.influence += 5; return fx.join('He stays, and his people send gifts to your house each year', fx.clients(s, 3), 'influence +5'); } },
     ],
   },
   hostage_turns: {

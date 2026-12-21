@@ -786,6 +786,12 @@ kbd.key { display: inline-block; min-width: 1.3em; padding: 0 .35em; margin-righ
 .world-row-mind { text-align: right; }
 .world-tie { margin: 4px 0; }
 .world-tie a { cursor: pointer; }
+/* the people your house knows abroad (R431) */
+.world-known-court { margin: 6px 0 8px; }
+.world-known-court a { cursor: pointer; }
+.world-known-list { margin: 3px 0 0 18px; padding: 0; }
+.world-known-list li { margin: 2px 0; line-height: 1.35; }
+.world-known-line { margin: 4px 0; }
 /* the known world is drawn at a smaller scale than the Mediterranean: larger letters keep its names legible */
 .worldmap > svg.known .map-power { font-size: 16px; }
 .worldmap > svg.known .map-power.sel { font-size: 18px; }
@@ -815,6 +821,9 @@ kbd.key { display: inline-block; min-width: 1.3em; padding: 0 .35em; margin-righ
 .worldmap > svg.known .region.hot { filter: brightness(1.1) saturate(1.2); }
 .worldmap .map-pointer:hover .map-pointer-text { text-decoration: underline; }
 /* R400: the wars on the map, from one side's name to the other's */
+/* kin and sworn allies (Wars view): the wide invisible stroke takes the hover and the keyboard */
+.worldmap .map-bond-hit, .worldmap .map-bond-knot { cursor: help; outline: none; }
+.worldmap .map-bond-hit:focus-visible { stroke: rgba(91,58,140,.18); }
 .worldmap .map-warline { stroke: #a3271b; stroke-width: 1.9; stroke-dasharray: 8 4; opacity: .85; }
 .worldmap .map-warline.rome { stroke: #8c1c13; stroke-width: 2.3; stroke-dasharray: none; opacity: .85; }
 .worldmap .map-warline.new { stroke-width: 3; opacity: 1; }

@@ -22,6 +22,7 @@ import { log, player, playerFamilyMembers, rankOf } from './util';
 import { foreignOf, powersNow, rulerNow } from './foreignState';
 import { POWER_DEFS } from '../data/powers';
 import * as fx from './effects';
+import { knowExterus } from './exteri';
 
 type Ctx = Record<string, string | number>;
 const sg = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
@@ -94,6 +95,16 @@ export const REGII: RegiusDef[] = [
 ];
 const defOf = (id: unknown) => REGII.find((r) => r.id === id);
 
+/** The kings your house raised who reign now (engine/exteri.ts records with role 'prince', at home, ruling their
+ *  court that stands): each writes to the heir once when the head of the house changes (engine/memoria.ts, the heir's
+ *  letter scene; sflags.memRexHeir lists the kings who have). Pure. */
+export function raisedKings(s: GameState): { power: string; name: string; key: string }[] {
+  const done = (s.sflags.memRexHeir ?? '').split(',');
+  return Object.entries(s.exteri ?? {})
+    .filter(([k, x]) => x.role === 'prince' && !x.at && !done.includes(k) && stands(s, x.power) && rulerNow(s, x.power) === x.name)
+    .map(([key, x]) => ({ power: x.power, name: x.name, key }));
+}
+
 /** What the prince's years in your house leave behind, when he reigns at home: his memory of your house at 0 or more
  *  makes his court's regard for you rise and his people warmer to Rome, and him your guest-friend if you have none
  *  there; below 0 he remembers who would have kept him. */
@@ -117,6 +128,12 @@ const court = (d: RegiusDef) => POWER_DEFS[d.power]?.people ?? d.power;
 /** The hint's last words: what his memory of your house is worth when he reigns. */
 const worth = (d: RegiusDef) => `when he reigns, a memory of 0 or more: ${court(d)}' regard for you ${sg(REMEMBER.regard)}, their attitude to Rome ${sg(REMEMBER.attitude)}, and he your guest-friend; below 0: regard ${sg(REMEMBER.badRegard)}, attitude ${sg(REMEMBER.badAttitude)}`;
 const mem = (d: number) => `his memory of your house ${sg(d)}`;
+/** ": their regard for you +30 (now 45), their attitude to Rome +5 (now 20)", leaving out a number that did not move
+ *  (already at its bound), and nothing at all when neither did. */
+const moved = (dy: number, y: number, da: number, a: number) => {
+  const parts = [dy ? `their regard for you ${sg(dy)} (now ${num(y)})` : '', da ? `their attitude to Rome ${sg(da)} (now ${num(a)})` : ''].filter(Boolean);
+  return parts.length ? `: ${parts.join(', ')}` : '';
+};
 
 /** May a prince be lodged with you this year: a senator of praetorian rank or higher, at home in Rome, in his window. */
 function lodgeable(s: GameState): RegiusDef | undefined {
@@ -149,16 +166,17 @@ export function regiiMonthly(s: GameState): void {
     s.flags.memRexAt = s.stats.monthsPlayed;
     const f = foreignOf(s, gone.power);
     const y0 = f.you ?? 0, a0 = f.attitude;
+    knowExterus(s, gone.power, gone.ruler, 'prince', { at: 'home', note: b >= 0 ? 'took his throne, and remembers your house warmly' : 'took his throne, and remembers who would have kept him' });
     if (b >= 0) {
       f.you = clamp(y0 + REMEMBER.regard, -100, 100);
       f.attitude = clamp(a0 + REMEMBER.attitude, -100, 100);
       let tie = '';
       if (!f.friend) { f.friend = `King ${gone.ruler}`; tie = f.friend; }
-      log(s, `${gone.ruler}, who grew up in your house, reigns over ${court(gone)} now, and remembers it: their regard for you ${sg(f.you - y0)} (now ${num(f.you)}), their attitude to Rome ${sg(f.attitude - a0)} (now ${num(f.attitude)})${tie ? `; ${tie} is your guest-friend` : ''}.`, 'good');
+      log(s, `${gone.ruler}, who grew up in your house, reigns over ${court(gone)} now, and remembers it${moved(f.you - y0, f.you, f.attitude - a0, f.attitude)}${tie ? `; ${tie} is your guest-friend` : ''}.`, 'good');
     } else {
       f.you = clamp(y0 + REMEMBER.badRegard, -100, 100);
       f.attitude = clamp(a0 + REMEMBER.badAttitude, -100, 100);
-      log(s, `${gone.ruler}, who grew up in your house, reigns over ${court(gone)} now, and remembers who would have kept him: their regard for you ${sg(f.you - y0)} (now ${num(f.you)}), their attitude to Rome ${sg(f.attitude - a0)} (now ${num(f.attitude)}).`, 'bad');
+      log(s, `${gone.ruler}, who grew up in your house, reigns over ${court(gone)} now, and remembers who would have kept him${moved(f.you - y0, f.you, f.attitude - a0, f.attitude)}.`, 'bad');
     }
     return;
   }
@@ -194,10 +212,16 @@ export function regiiMonthly(s: GameState): void {
 /** He leaves your house for home; his memory waits for the day he reigns. */
 function leave(s: GameState, d: RegiusDef): void {
   log(s, `${d.name} leaves your house: ${d.leaves}.`, 'politics');
+  knowExterus(s, d.power, d.ruler, 'prince', { born: d.born, at: 'home', note: 'left your house for home' });
   s.sflags.regiusGone = d.id;
   delete s.sflags.regius; delete s.flags.regiusFrom; delete s.flags.regiusStage; delete s.flags.regiusDebts;
 }
 const here = (s: GameState, c: Ctx) => s.sflags.regius === c.id && !!defOf(c.id);
+/** He comes to live in your house: his record (engine/exteri.ts), under the name he will reign by. */
+function lodged(s: GameState, id: string): void {
+  const d = defOf(id);
+  if (d) knowExterus(s, d.power, d.ruler, 'prince', { born: d.born, at: 'house', note: 'came to live in your house' });
+}
 
 const EV: Record<string, EventDef> = {
   regius_arrives: {
@@ -207,9 +231,9 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Take him in as a son of the house: your table, your tutors, your sons.', hint: (_s, c) => { const d = defOf(c.id); return `−${den(KEEP_COST)}; dignitas +3, for the honour; ${mem(1)}${d ? `; ${worth(d)}` : ''}`; },
         blocked: (s) => (s.player.money < KEEP_COST ? `You need ${den(KEEP_COST)}.` : null),
-        effect: (s, c) => { s.sflags.regius = String(c.id); s.flags.regiusFrom = s.year; s.flags.regiusBond = 0; return fx.join(`${defOf(c.id)!.name} eats at your table that night, and asks the name of every god in your shrine`, fx.money(s, -KEEP_COST), fx.dignitas(s, 3), memory(s, 1)); } },
+        effect: (s, c) => { s.sflags.regius = String(c.id); s.flags.regiusFrom = s.year; s.flags.regiusBond = 0; lodged(s, String(c.id)); return fx.join(`${defOf(c.id)!.name} eats at your table that night, and asks the name of every god in your shrine`, fx.money(s, -KEEP_COST), fx.dignitas(s, 3), memory(s, 1)); } },
       { label: 'House him as you are asked, correctly and no more.', hint: (_s, c) => { const d = defOf(c.id); return `Dignitas +3, for the honour; his memory of your house +0${d ? `; ${worth(d)}` : ''}`; },
-        effect: (s, c) => { s.sflags.regius = String(c.id); s.flags.regiusFrom = s.year; s.flags.regiusBond = 0; return fx.join(`${defOf(c.id)!.name} is given rooms off the second courtyard, and a slave to see he wants for nothing`, fx.dignitas(s, 3)); } },
+        effect: (s, c) => { s.sflags.regius = String(c.id); s.flags.regiusFrom = s.year; s.flags.regiusBond = 0; lodged(s, String(c.id)); return fx.join(`${defOf(c.id)!.name} is given rooms off the second courtyard, and a slave to see he wants for nothing`, fx.dignitas(s, 3)); } },
     ],
   },
   regius_son: {

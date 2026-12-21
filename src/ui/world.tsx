@@ -6,7 +6,7 @@ import { WorldMap, houseYear, rulerLine, type MapFrame } from './map';
 import { POWER_DEFS, bordersIn, footingIn, rulerIn, sketchIn, type PowerDef, type Stance } from '../data/powers';
 import { POWERS } from '../data/mapRegions';
 import { PROVINCES, isRomanIn, monthsFor, provinceNameIn } from '../data/world';
-import { HIST_WAR_POWER, atWarWithRome, attitudeWord, foreignView, mightWord, powersNow, regardWord, rulerNow } from '../engine/foreignState';
+import { atWarWithRome, attitudeWord, foreignView, mightWord, powersNow, regardWord, rulerNow, warAgainst } from '../engine/foreignState';
 import { ACTIONS, actionBlocked, actionShown, type ActionDef } from '../engine/actions';
 import { yearLabel } from '../engine/util';
 import { runAction } from './panels';
@@ -17,6 +17,8 @@ import { inheritedTie } from '../engine/tieAbroad';
 import { peaceOf } from '../engine/foreign';
 import { Bar } from './common';
 import { Lexed } from './lexicon';
+import { describeExterus, exteriOf } from '../engine/exteri';
+import type { Exterus } from '../engine/types';
 
 /** Rome's footing with a power, in words. */
 const FOOTING: Record<Stance, string> = {
@@ -100,8 +102,9 @@ function PowerCard({ s, def }: { s: GameState; def: PowerDef }) {
   const reign = rulerIn(def, s.year);
   const own = reign && reign.name === ruler ? reign : undefined;
   const war = atWarWithRome(s, def.id);
-  // the war's own name: under the power's name, or a great war of history fought against it ("Hannibal of Carthage")
-  const warName = s.world.wars.find((w) => (!!def.warName && w.name === def.warName) || (!!w.hist && HIST_WAR_POWER[w.hist] === def.id))?.name;
+  // the war's own name: under the power's name, a great war of history fought against it ("Hannibal of Carthage"), or
+  // the war it fights in beside Rome's enemy (a dated ally, or a king who went over: engine/foreignState.ts)
+  const warName = warAgainst(s, def.id)?.name;
   const wars = warsOf(s, def.id); // with its neighbours (engine/foreignWars.ts)
   const borders = romanBorders(s, def);
   const news = newsOf(s, def);
@@ -141,6 +144,7 @@ function PowerCard({ s, def }: { s: GameState; def: PowerDef }) {
       {/* its kin and sworn allies this year (engine/foreignBonds.ts) */}
       {bondsOf(s, def.id).map((b) => <p class="small world-bond" key={b.id}><span style={{ color: '#b8892d' }}>◆</span> {bondCard(b, def.id)}</p>)}
       {dealings.length > 0 && <p class="small muted">{dealings.join('; ')}.</p>}
+      {exteriOf(s, def.id).length > 0 && <p class="small world-known-line">Known to your house here: {exteriOf(s, def.id).map((x) => x.name).join(', ')}.</p>}
       <p class="world-sketch">{sketchIn(def, s.year)}</p>
       <dl class="world-facts small">
         <dt>Gods</dt><dd>{def.gods}</dd>
@@ -168,6 +172,37 @@ function PowerCard({ s, def }: { s: GameState; def: PowerDef }) {
       {news.length ? news.map((l, i) => (
         <div key={i} class={`log-entry ${l.kind}`}><span class="d">{monthsFor(l.year)[l.month]?.slice(0, 3)} {yearLabel(l.year)}</span><Lexed text={l.text} year={l.year} seen={seen} /></div>
       )) : <p class="small muted">No word of them has reached you lately.</p>}
+    </div>
+  );
+}
+
+/** The people your house knows beyond the frontier (engine/exteri.ts), grouped by court, newest acquaintance last:
+ *  one line each from describeExterus, with every note of what passed in the hover. Shown only when there is one. */
+export function KnownAbroad({ s, onPick }: { s: GameState; onPick?: (id: string) => void }) {
+  const all = exteriOf(s);
+  if (!all.length) return null;
+  const courts: { id: string; people: Exterus[] }[] = [];
+  for (const x of all) {
+    const g = courts.find((c) => c.id === x.power);
+    if (g) g.people.push(x); else courts.push({ id: x.power, people: [x] });
+  }
+  return (
+    <div class="card world-known">
+      <h3>People your house knows abroad</h3>
+      <p class="small muted">Guest-friends, go-betweens, boys raised under your roof: your house remembers them, and they remember your house.</p>
+      {courts.map((g) => {
+        const d = POWER_DEFS[g.id];
+        return (
+          <div key={g.id} class="world-known-court">
+            <a class="clickable" onClick={() => onPick?.(g.id)}><i class="world-chip" style={{ background: colourOf(g.id) }} /> <b>{d?.name ?? g.id}</b></a>
+            <ul class="world-known-list">
+              {g.people.map((x) => (
+                <li key={x.name} class="small" data-tip={x.notes.map((n) => `${yearLabel(n.y)}: ${n.t}`).join(' · ') || undefined}>{describeExterus(s, x)}.</li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -227,6 +262,7 @@ export function World({ s }: { s: GameState }) {
               );
             }) : <p class="small muted">No court abroad counts you a friend yet, and you have no guest-friend beyond the frontier.</p>}
           </div>
+          <KnownAbroad s={s} onPick={setPicked} />
           <div class="card">
             <h3>The peoples beyond the frontier</h3>
             <p class="small muted">Rome's neighbours first. Click a people to read of them.</p>

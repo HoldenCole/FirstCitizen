@@ -25,6 +25,7 @@ import { VISITS } from './romeVisitors';
 import { REGII } from './regii';
 import { HOST_LISTS, hostNames } from './hospites';
 import { metRome } from '../data/firstContact';
+import { exterus, isHouseFriend, knowExterus } from './exteri';
 
 /** Rome fights at most this many wars at once before a hostile power will cross the frontier as well. */
 export const MAX_WARS = 5;
@@ -163,7 +164,18 @@ export function foreignYearly(s: GameState): void {
 
 /** A new ruler is told in the month his house's dated news has all been heard: the old king's death first, then the
  *  heir (the deaths in data/foreignNews.ts fall in their own months, the successions in data/powers*.ts by the year). */
-function successions(s: GameState): void {
+/** This month's line that has already told a new king's accession (kings.ts: "... reigns no longer. Eumenes II holds
+ *  his throne"), if any: the entries of this month are the last in the log. */
+function toldThisMonth(s: GameState, now: string): LogEntry | undefined {
+  for (let i = s.log.length - 1; i >= 0; i--) {
+    const e = s.log[i];
+    if (e.year !== s.year || e.month !== s.month) return undefined;
+    if (e.text.includes(now) && /holds his throne|reigns no longer/.test(e.text)) return e;
+  }
+  return undefined;
+}
+
+export function successions(s: GameState): void {
   for (const def of Object.values(POWER_DEFS)) {
     const f = s.foreign?.[def.id];
     if (!f || f.gone || !powerExists(def, s.year)) continue;
@@ -173,12 +185,18 @@ function successions(s: GameState): void {
     if (FOREIGN_NEWS.some((n) => n.power === def.id && n.year === s.year && newsMonth(n) > s.month && s.flags[newsKey(n)] === undefined)) continue;
     let line = successionLine(s, def, now);
     const before = f.you ?? 0;
-    if (before > 20) {
+    // a new king your house knows himself (the prince it raised, its guest-friend: engine/exteri.ts) owes it his own
+    // friendship, not the last reign's: his court's regard is not halved (regii.ts has told what he remembers)
+    const known = !!exterus(s, def.id, now) || isHouseFriend(s, def.id, now);
+    // the end of your client king's reign has been told this month (kings.ts endedReign): the halving joins that line
+    const told = toldThisMonth(s, now);
+    if (before > 20 && !known) {
       f.you = Math.round(before / 2);
-      line += ` ${now} owes you nothing for the friendship of the last reign: their regard for you falls from ${before} to ${f.you}.`;
+      if (told) told.text += ` His court's regard for you falls from ${before} to ${f.you}.`;
+      else line += ` ${now} owes you nothing for the friendship of the last reign: their regard for you falls from ${before} to ${f.you}.`;
     }
     f.rulerSeen = now;
-    log(s, line, 'world');
+    if (!told) log(s, line, 'world');
   }
 }
 
@@ -844,6 +862,7 @@ function befriendEnvoy(s: GameState, c: Ctx): string {
   const f = foreignOf(s, id);
   if (!def || f.friend || (f.you ?? 0) < DOOR.friendAt) return '';
   f.friend = envoyOf(c);
+  knowExterus(s, id, f.friend, 'envoy', { token: true, note: 'broke a guest-token with you at your door in Rome' });
   s.sflags[`abroadNews_${id}`] = rulerNow(s, id) ?? '';
   s.player.houseHistory.push(`${yearLabel(s.year)}: guest-friendship was sworn with ${f.friend}, a noble of ${def.people}.`);
   return `Before he goes he breaks a little bronze token in two and gives you half: ${f.friend} of ${def.people} is your guest-friend, and his house is yours`;

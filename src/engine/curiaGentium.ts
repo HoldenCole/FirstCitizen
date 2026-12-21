@@ -15,7 +15,9 @@
 // founded in his new city: Anonymus Valesianus 6.30) while its Caesar reigns and its people stand; anyone else hears it
 // in a line of the world's news. Commagene's end is the House's scene for a senator in Rome and the world's dated line
 // (data/foreignNews.ts 'commagene_ends') for anyone else, never both; Arabia's scene or line tells the Nabataeans' end,
-// so the plain "no king of their own any longer" line is not told after it.
+// so the plain "no king of their own any longer" line is not told after it. R428: a senator away on a post hears each
+// day by a friend's letter (engine/litteraeCuriae.ts); the days dated only by their year wait for a senator out of
+// his seat until `until`; and Hadrian gives up no provinces Trajan never won in this game.
 import type { ForeignPower, GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { POWER_DEFS, powerExists } from '../data/powers';
@@ -24,12 +26,17 @@ import { reigningPrinceps } from './court';
 import { addOpinion, log, player, sgn } from './util';
 import { chance, clamp } from './rng';
 import * as fx from './effects';
+import { held, houseDay, litteraeMonthly, registerDays, type LetterDay } from './litteraeCuriae';
 
 export interface Hearing {
   id: string;
   year: number;
   /** the month the House hears it (0 January … 11 December) */
   month: number;
+  /** the last month of the same year the day may wait for a senator out of his seat, where the sources date it only by
+   *  its year (R428); none where they give the month (Commagene with the world's June line, Hadrian in Rome in July
+   *  118, the Gothic victory of 20 April 332) */
+  until?: number;
   /** the people it is about (a key of POWER_DEFS): no hearing once it has fallen */
   power: string;
   /** the Caesar (his `hist` key) whose decision it was: no hearing when another holds the throne */
@@ -45,33 +52,36 @@ export interface Hearing {
   /** a great war (data/histwars.ts id) the decision followed: while it still burns the hearing waits, into later years
    *  if need be (R417's one clock; flags.cgWait_<id> marks it held) */
   waitWar?: string;
+  /** chapters of that war (data/histwars.ts) that won what the decision gives up: when the war was fought in this game
+   *  and none of them was won, or it never broke out, the hearing is silent (R428: no ending without its start) */
+  won?: string[];
 }
 export const HEARINGS: Hearing[] = [
   // Josephus, Jewish War 7.219–243 (the world's line, data/foreignNews.ts 'commagene_ends', is heard in June)
   { id: 'cg_commagene', year: 72, month: 2, power: 'commagene', caesar: 'vespasian', news: 'commagene_ends', away: '' },
   // Suetonius, Domitian 2.2; Dio 66.15.3
-  { id: 'cg_alans', year: 75, month: 4, power: 'parthia', caesar: 'vespasian', needs: 'domitian',
+  { id: 'cg_alans', year: 75, month: 4, until: 11, power: 'parthia', caesar: 'vespasian', needs: 'domitian',
     away: 'Vologaeses, King of Kings, asked Vespasian for Roman troops against the Alans and for one of his sons to lead them, and Caesar has refused him. Domitian wanted the command, men say, and is begging other kings of the East to ask for him.' },
   // Tacitus, Agricola 39.1; Dio 67.4.1
-  { id: 'cg_chatti', year: 83, month: 10, power: 'germans', caesar: 'domitian',
+  { id: 'cg_chatti', year: 83, month: 10, until: 11, power: 'germans', caesar: 'domitian',
     away: 'The Senate has voted Caesar a triumph over the Chatti and the name Germanicus. Men say the captives in his procession were bought in the slave market and dressed as Germans.' },
   // Dio 68.14.5
-  { id: 'cg_arabia', year: 106, month: 5, power: 'nabataeans', caesar: 'trajan_f', ends: true,
+  { id: 'cg_arabia', year: 106, month: 5, until: 11, power: 'nabataeans', caesar: 'trajan_f', ends: true,
     away: 'King Rabbel of the Nabataeans is dead, the last of his line, and Cornelius Palma, the governor of Syria, has made his kingdom the province of Arabia.' },
   // Historia Augusta, Hadrian 5.3, 6.3, 7.1–4, 9.1; Eutropius 8.6.2; Dio 69.2.5
-  { id: 'cg_euphrates', year: 118, month: 6, power: 'parthia', caesar: 'hadrian', waitWar: 'parthia2',
+  { id: 'cg_euphrates', year: 118, month: 6, power: 'parthia', caesar: 'hadrian', waitWar: 'parthia2', won: ['armenia', 'ctesiphon'],
     away: 'Hadrian has given up Trajan\'s provinces beyond the Euphrates: they could not be held, he says, as Cato once declared the Macedonians free because Rome could not guard them.' },
   // Historia Augusta, Aurelian 39.7; Eutropius 9.15.1. Dated 271 with many modern accounts; others put it in 274–275.
-  { id: 'cg_dacia', year: 271, month: 8, power: 'goths', caesar: 'aurelian',
+  { id: 'cg_dacia', year: 271, month: 8, until: 11, power: 'goths', caesar: 'aurelian',
     away: 'Aurelian has given up the Dacia that Trajan won beyond the Danube, and brought its people back over the river to settle in the middle of Moesia, which he calls his Dacia.' },
   // Historia Augusta, Probus 14.7, 15
-  { id: 'cg_probus', year: 278, month: 3, power: 'germans', caesar: 'probus',
+  { id: 'cg_probus', year: 278, month: 3, until: 11, power: 'germans', caesar: 'probus',
     away: 'Caesar has written to the Senate that nine German kings lay at his feet and the barbarians now plough for Rome, and the fathers have decreed thanksgivings.' },
   // Anonymus Valesianus 6.31; Eusebius, Life of Constantine 4.5; the Consularia Constantinopolitana give 20 April
   { id: 'cg_goths', year: 332, month: 4, power: 'goths', caesar: 'constantine',
     away: 'The Goths have been beaten in the lands of the Sarmatians, and nearly a hundred thousand of them have died of hunger and cold. King Ariaric has given hostages, his own son among them, and the Goths are bound by treaty.' },
   // Anonymus Valesianus 6.32; Eusebius, Life of Constantine 4.6
-  { id: 'cg_sarmatians', year: 334, month: 5, power: 'sarmatians', caesar: 'constantine',
+  { id: 'cg_sarmatians', year: 334, month: 5, until: 11, power: 'sarmatians', caesar: 'constantine',
     away: 'The slaves of the Sarmatians have risen and driven out their masters, and Caesar has taken in the exiles, more than three hundred thousand of them, to be settled in Thrace, Scythia, Macedonia and Italy.' },
 ];
 
@@ -100,31 +110,45 @@ const fallen = (s: GameState, key?: string): boolean => {
   const men = Object.values(s.people).filter((p) => p.hist === key);
   return men.length > 0 && !men.some((p) => p.alive);
 };
-export const holds = (s: GameState, h: Hearing): boolean => {
+/** `ended`: the people's end is the day's own news (a letter that told it already still stands while it waits). */
+export const holds = (s: GameState, h: Hearing, ended = false): boolean => {
   const def = POWER_DEFS[h.power];
-  if (!def || !powerExists(def, s.year) || s.foreign?.[h.power]?.gone || fallen(s, h.needs)) return false;
+  if (!def || !powerExists(def, s.year) || (!ended && s.foreign?.[h.power]?.gone) || fallen(s, h.needs)) return false;
+  // an ending told only after its start (R428, G5): Hadrian gives up no provinces Trajan never won in this game
+  if (h.waitWar && h.won) {
+    const fought = s.sflags[`hw_${h.waitWar}`];
+    if (fought === 'missed') return false;
+    if (fought && !s.world.wars.some((w) => w.hist === h.waitWar) && !h.won.some((ch) => s.sflags[`hwc_${h.waitWar}_${ch}`] === 'won')) return false;
+  }
   return reigningPrinceps(s)?.hist === h.caesar;
 };
 const hearingOf = (id: string): Hearing => HEARINGS.find((h) => h.id === id)!;
 const stillHolds = (id: string) => (s: GameState): boolean => holds(s, hearingOf(id)) && inHouse(s);
 
-/** Each month: a hearing due this month comes to a senator in the House as a scene (unless the month is crowded), or
- *  is told in a line to anyone else. A scene that takes the place of the world's dated line marks that line heard. */
+/** Each month: a hearing due this month comes to a senator in the House as a scene (a crowded month waits, on a
+ *  loosely dated day), to a senator away on a post as a friend's letter (engine/litteraeCuriae.ts), or is told in a
+ *  line to anyone else; a day dated only by its year waits for a senator out of Rome until its `until` month. A scene
+ *  or letter that takes the place of the world's dated line marks that line heard. */
 export function curiaMonthly(s: GameState): void {
   if (s.gameOver) return;
+  litteraeMonthly(s);
   for (const h of HEARINGS) {
-    const due = s.flags[`cgWait_${h.id}`] !== undefined || (h.year === s.year && s.month >= h.month);
+    const due = s.flags[`cgWait_${h.id}`] !== undefined || held(s, h.id) || (h.year === s.year && s.month >= h.month);
     if (!due || s.flags[h.id] !== undefined) continue;
     // Trajan's war in the East still burns in this game: Hadrian gives nothing up until it is over
     if (h.waitWar && s.world.wars.some((w) => w.hist === h.waitWar)) { s.flags[`cgWait_${h.id}`] ??= s.year; continue; }
-    s.flags[h.id] = s.year;
     // the world's line was heard already (a month that passed while the game was elsewhere): it is told
-    if (h.news && s.flags[`fn_${h.news}`] !== undefined) continue;
-    if (!holds(s, h)) continue;
-    if (inHouse(s) && s.pending.length <= 2) {
+    if (h.news && s.flags[`fn_${h.news}`] !== undefined) { s.flags[h.id] = s.year; continue; }
+    if (!holds(s, h)) { s.flags[h.id] = s.year; delete s.flags[`lcWait_${h.id}`]; continue; }
+    // a hearing the war held is heard when the war ends, not held again for the man
+    const last = s.flags[`cgWait_${h.id}`] !== undefined ? s.year * 12 + s.month : h.year * 12 + (h.until ?? h.month);
+    const way = houseDay(s, h.id, inHouse(s), last);
+    if (way === 'wait') continue;
+    s.flags[h.id] = s.year;
+    if (way === 'scene') {
       s.pending.push({ eventId: h.id, ctx: {} });
       if (h.news) s.flags[`fn_${h.news}`] = s.year;
-    } else if (h.away) {
+    } else if (way === 'line' && h.away) {
       log(s, h.away, 'world');
       if (h.ends) foreignOf(s, h.power).gone = true;
     }
@@ -292,4 +316,66 @@ const EV: Record<string, EventDef> = {
     ],
   },
 };
+// ————— by letter, for a senator away (R428) —————
+
+const day = (id: string, d: Omit<LetterDay, 'holds'>): LetterDay => ({ ...d, holds: (s) => holds(s, hearingOf(id), d.ends === hearingOf(id).power) });
+const rk = (n: number, risk: number, more: number) => ({ k: 'caesar' as const, n, risk, more });
+registerDays({
+  cg_commagene: day('cg_commagene', {
+    motion: () => 'Caesar\'s letter is to be read in the House this month: the governor of Syria says King Antiochus of Commagene is in league with the Parthians, the legions are across the border, and Commagene is to be a province. The fathers will be asked to vote thanks to Caesar and his legate.',
+    outcome: 'The House votes the thanks, and Commagene is a province; the old king will live in Lacedaemon on his revenues.',
+    news: 'commagene_ends', ends: 'commagene',
+    pro: [{ k: 'caesar', n: C.comThanks }, { k: 'regard', power: 'commagene', label: 'Commagene\'s', n: C.comThanksRegard }],
+    con: [{ k: 'dig', n: C.comDoubtDig }, { k: 'caesar', n: C.comDoubtCaesar }, { k: 'regard', power: 'commagene', label: 'Commagene\'s', n: C.comDoubtRegard }],
+  }),
+  cg_alans: day('cg_alans', {
+    motion: () => 'Envoys of the King of Kings have asked Caesar for Roman troops against the Alans, with one of his sons to lead them. Caesar means to refuse, young Domitian wants the command, and the House will give its opinion before the envoys go.',
+    outcome: 'Caesar refuses the King of Kings, and the envoys go home.',
+    pro: [{ k: 'caesar', n: C.alaRefuse }, { k: 'regard', power: 'parthia', label: 'Parthia\'s', n: C.alaRefuseRegard }],
+    con: [{ k: 'man', keys: ['domitian'], name: 'Domitian', n: C.alaDom }, { k: 'caesar', n: C.alaDomCaesar }, { k: 'regard', power: 'parthia', label: 'Parthia\'s', n: C.alaDomRegard }],
+  }),
+  cg_chatti: day('cg_chatti', {
+    motion: () => 'Caesar is back from the Rhine and writes of a great victory over the Chatti. The fathers are to vote him a triumph and the name Germanicus this month, and men whisper that the captives were bought in the slave market.',
+    outcome: 'The Senate votes Caesar his triumph and the name Germanicus.',
+    pro: [{ k: 'caesar', n: C.chaVote }, { k: 'dig', n: C.chaVoteDig }],
+    con: [{ k: 'dig', n: C.chaAskDig }, rk(C.chaAsk, C.chaAskRisk, C.chaAskMore)],
+  }),
+  cg_arabia: day('cg_arabia', {
+    motion: () => 'King Rabbel of the Nabataeans is dead, the last of his line, and the governor of Syria has made his kingdom the province of Arabia. The House will vote thanks to Caesar and a statue for Palma; the Nabataean traders of Puteoli wait at its doors.',
+    outcome: 'The House votes the thanks and the statue, and Arabia is a province.',
+    ends: 'nabataeans',
+    pro: [{ k: 'caesar', n: C.araThanks }, { k: 'regard', power: 'nabataeans', label: 'The Nabataeans\'', n: C.araThanksRegard }],
+    con: [{ k: 'regard', power: 'nabataeans', label: 'The Nabataeans\'', n: C.araTraders }, { k: 'caesar', n: C.araTradersCaesar }],
+  }),
+  cg_euphrates: day('cg_euphrates', {
+    motion: () => 'Caesar has come to Rome at last, and his first business in the House is the East: Trajan\'s provinces beyond the Euphrates are to be given up. The fathers will hear him this month, and four consulars who said too much are dead this spring.',
+    outcome: 'The House approves, and the provinces beyond the Euphrates are given up.',
+    pro: [{ k: 'caesar', n: C.eupPraise }, { k: 'regard', power: 'parthia', label: 'Parthia\'s', n: C.eupPraiseRegard }],
+    con: [{ k: 'dig', n: C.eupBloodDig }, rk(C.eupBlood, C.eupRisk, C.eupMore)],
+  }),
+  cg_dacia: day('cg_dacia', {
+    motion: () => 'Caesar writes from the Danube that Trajan\'s Dacia cannot be held: the legions and the townsfolk are to be brought back over the river and settled in Moesia. The letter will be read in the Curia this month.',
+    outcome: 'The House votes as Caesar wishes, and Trajan\'s Dacia is given up.',
+    pro: [{ k: 'caesar', n: C.dacPraise }, { k: 'att', power: 'goths', label: 'The Goths\'', n: C.dacPraiseAtt }],
+    con: [{ k: 'dig', n: C.dacAgainstDig }, rk(C.dacAgainst, C.dacRisk, C.dacMore)],
+  }),
+  cg_probus: day('cg_probus', {
+    motion: () => 'Caesar writes from Gaul that nine German kings have lain at his feet, and asks the fathers to decree thanksgivings. The letter will be read in the Curia this month.',
+    outcome: 'The House decrees thanksgivings, and the crowns are carried up to the Capitol.',
+    pro: [{ k: 'caesar', n: C.proThanks }, { k: 'pop', n: C.proThanksPop }],
+    con: [{ k: 'regard', power: 'germans', label: 'The Germans\'', n: C.proKings }, { k: 'caesar', n: C.proKingsCaesar }],
+  }),
+  cg_goths: day('cg_goths', {
+    motion: () => 'Caesar\'s army has beaten the Goths, nearly a hundred thousand of them have died of hunger and cold, and King Ariaric has given hostages. The House will vote thanksgivings this month and hear the terms of the treaty.',
+    outcome: 'The House gives thanks, and the Goths are bound by treaty to the line of the Danube.',
+    pro: [{ k: 'caesar', n: C.gotThanks }, { k: 'regard', power: 'goths', label: 'The Goths\'', n: C.gotThanksRegard }],
+    con: [{ k: 'dig', n: C.gotDeadDig }, { k: 'regard', power: 'goths', label: 'The Goths\'', n: C.gotDead }, { k: 'caesar', n: C.gotDeadCaesar }],
+  }),
+  cg_sarmatians: day('cg_sarmatians', {
+    motion: () => 'Caesar has taken in the Sarmatian masters driven out by their slaves, more than three hundred thousand of them, to be settled in Thrace, Scythia, Macedonia and Italy. The House will hear his letter this month.',
+    outcome: 'The House votes as Caesar wishes, and the Sarmatians go to their new fields.',
+    pro: [{ k: 'caesar', n: C.sarMercy }],
+    con: [{ k: 'dig', n: C.sarAgainstDig }, { k: 'pop', n: C.sarAgainstPop }, rk(C.sarAgainst, C.sarRisk, C.sarMore)],
+  }),
+});
 Object.assign(EVENTS, EV);

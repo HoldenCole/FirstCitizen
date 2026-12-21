@@ -96,7 +96,7 @@ const busy = (s: GameState) => !!(s.player.post || s.player.command || s.player.
 const frontier = (s: GameState) => {
   const wars = s.world.wars.filter((w) => PROVINCES[w.province] && !PROVINCES[w.province].theatre);
   if (wars.length) return pick(s, wars).province;
-  return pick(s, ['pannonia', 'britannia', 'syria', 'hispania_citerior', 'dacia'].filter((p) => PROVINCES[p] && isRomanIn(PROVINCES[p], s.year)));
+  return pick(s, ['pannonia', 'moesia', 'britannia', 'syria', 'hispania_citerior', 'dacia'].filter((p) => PROVINCES[p] && isRomanIn(PROVINCES[p], s.year)));
 };
 
 export const careerTrack = (s: GameState): Track => (knight(s) ? 'equestrian' : 'senatorial');

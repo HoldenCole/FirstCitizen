@@ -337,12 +337,14 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     // Only the kings the sources name and date. Pompey fought Oroeses of Albania (attack at the Saturnalia of 66 BC:
     // Dio 36.54; beaten in 65 BC: Dio 37.3–4) and Artoces of Iberia (Dio 37.1–2; Plutarch, Pompey 34–35); Canidius beat
     // Pharnabazus of Iberia in 36 BC (Dio 49.24.1); Pharasmanes I of Iberia is in Tacitus from AD 35 to 60 (Annals
-    // 6.32–35, 12.44–48, 13.37, 14.26).
+    // 6.32–35, 12.44–48, 13.37, 14.26); Pharasmanes II under Hadrian and Antoninus (Historia Augusta, Hadrian 13.9,
+    // 17.11–12, Antoninus 9.6; Dio 69.15.1).
     rulers: [
       { name: 'Oroeses', from: -66, to: -65, note: 'king of the Albanians, who fell on Pompey\'s winter camps at the Saturnalia and was beaten twice (Dio 36.54, 37.3–4; Plutarch, Pompey 34–35)' },
       { name: 'Artoces', from: -65, to: -65, note: 'king of the Iberians, who fled before Pompey across the river Cyrus and gave his children as hostages (Dio 37.1–2; Plutarch, Pompey 34)' },
       { name: 'Pharnabazus', from: -36, to: -36, note: 'king of the Iberians, beaten by Antony\'s general Canidius and made to march with him against the Albanians (Dio 49.24.1)' },
       { name: 'Pharasmanes I', from: 35, to: 60, note: 'king of the Iberians, who won Armenia for his brother at Tiberius\' bidding and beat the Parthians (Tacitus, Annals 6.32–35), and later put his own son Radamistus to death to prove his loyalty to Rome (Tacitus, Annals 13.37)' },
+      { name: 'Pharasmanes II', from: 116, to: 140, note: 'king of the Iberians, who would not come when Hadrian called the kings of the East to him and sent cloaks of gold instead (Historia Augusta, Hadrian 13.9, 17.11–12), was said to have let the Alans through the Caucasus in AD 135 (Dio 69.15.1), and came to Rome under Antoninus with more deference than he had shown Hadrian (Historia Augusta, Antoninus 9.6)' },
     ],
     // Pompey's war 66–65 BC and the hostages (Dio 36.54, 37.1–5); Canidius 36 BC (Dio 49.24.1); Pharasmanes for Tiberius
     // AD 35 (Tacitus, Annals 6.32–35); Vespasian walled Harmozica for King Mithridates, "friend of Caesar and of the

@@ -82,7 +82,8 @@ export const FOREIGN_NEWS: ForeignNews[] = [
   { id: 'tigranes_syria', year: -83, power: 'armenia', kind: 'war', might: 10,
     text: 'Tigranes of Armenia, who calls himself King of Kings, has taken Syria: the Syrians, sick of the quarrels of the last Seleucids, offered him the crown.' },
   // Livy, Periochae 93; Appian, Mithridatic Wars 71; Eutropius 6.6
-  { id: 'nicomedes_will', year: -74, power: 'bithynia', kind: 'politics', ends: true,
+  // read out in Rome in the last month of 75 BC, before Mithridates' war broke out in the spring of 74 (engine/testamenta.ts tst_bithynia)
+  { id: 'nicomedes_will', year: -75, month: 11, power: 'bithynia', kind: 'politics', ends: true,
     text: 'King Nicomedes of Bithynia is dead, and he has left his kingdom to the Roman people in his will.' },
   // Appian, Syrian Wars 49–50, 70; Justin 40.2.2–5
   { id: 'seleucids_end', year: -64, month: 7, power: 'seleucids', kind: 'politics', ends: true, after: { war: 'lucullus', chapter: 'lycus' },

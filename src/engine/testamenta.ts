@@ -15,8 +15,11 @@
 // not in a civil war; anyone else hears it in a line of the world's news. The Bithynian will is the House's scene for a
 // senator and the world's dated line (data/foreignNews.ts 'nicomedes_will') for anyone else, never both. The war the
 // will started is data/histwars.ts 'lucullus', which the Manilian law hands to Pompey (its last chapter is his); Cato's
-// return from Cyprus is data/foreignNews.ts 'cato_cyprus'. turn.ts runs testamentaMonthly before histWarsMonthly, so a
-// will is read before the war it starts.
+// return from Cyprus is data/foreignNews.ts 'cato_cyprus'. The will is read in December 75 BC, the month before the
+// war can break out (histwars starts its wars in January), so the will comes before the war it starts (R428).
+// R428: a senator away on a post hears each day by a friend's letter (engine/litteraeCuriae.ts) instead of the line;
+// the loosely dated days (Cyrene, the Gabinian and Manilian laws, Cyprus) wait for a senator out of his seat until
+// their `until` month; and an ending is told only after its start (no Cato's return after a silenced Cyprus law).
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { POWER_DEFS, powerExists } from '../data/powers';
@@ -25,6 +28,7 @@ import { living } from './arcs';
 import { addOpinion, log, player, shortName } from './util';
 import { clamp } from './rng';
 import * as fx from './effects';
+import { held, houseDay, litteraeMonthly, registerDays, type LetterDay } from './litteraeCuriae';
 
 const sg = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
 
@@ -33,6 +37,9 @@ export interface Causa {
   year: number;
   /** the month the House hears it (0 January … 11 December) */
   month: number;
+  /** the last month of the same year the day may wait for a senator out of his seat, where the sources date it only
+   *  loosely (R428); none when they date it exactly */
+  until?: number;
   /** a people (a key of POWER_DEFS) that must stand: no scene and no line once it has fallen */
   power?: string;
   /** famous men (`hist` keys) the scene needs: for each group, one of its keys alive (Pompey is 'pompey' or 'pompey_m') */
@@ -47,21 +54,30 @@ export interface Causa {
 
 const POMPEY = ['pompey', 'pompey_m'];
 export const CAUSAE: Causa[] = [
-  // Livy, Periochae 70; Tacitus, Annals 14.18
-  { id: 'tst_cyrene', year: -96, month: 3, power: 'ptolemies',
+  // Livy, Periochae 70; Tacitus, Annals 14.18. Livy gives the year only: the day waits for a senator through December.
+  { id: 'tst_cyrene', year: -96, month: 3, until: 11, power: 'ptolemies',
     away: 'King Ptolemy Apion of Cyrene is dead and has left his kingdom to the Roman people. The Senate has declared its cities free and kept only the king\'s own lands for the Roman people.' },
-  // Livy, Periochae 93; Appian, Mithridatic Wars 71; Sallust, Histories 4.69.9
-  { id: 'tst_bithynia', year: -74, month: 0, power: 'bithynia', news: 'nicomedes_will', away: '' },
-  // Plutarch, Pompey 25–26; Dio 36.23–37; Cicero, On the Command of Gnaeus Pompeius 59
-  { id: 'tst_gabinia', year: -67, month: 0, needs: [POMPEY],
+  // Livy, Periochae 93; Appian, Mithridatic Wars 71; Sallust, Histories 4.69.9. Nicomedes died late in 75 BC, and the
+  // will is read in the House in December, before Mithridates moves on Bithynia in the spring of 74 or 73 (R428: the
+  // war's line, data/histwars.ts 'lucullus', breaks out in a January, so the will must come in the year before it).
+  { id: 'tst_bithynia', year: -75, month: 11, power: 'bithynia', news: 'nicomedes_will', away: '' },
+  // Plutarch, Pompey 25–26; Dio 36.23–37; Cicero, On the Command of Gnaeus Pompeius 59. Gabinius took office in
+  // December 68 and the law passed early in 67, the sea cleared by midsummer: the day waits through April.
+  { id: 'tst_gabinia', year: -67, month: 0, until: 3, needs: [POMPEY],
     away: 'The people have passed the tribune Gabinius\' law over the Senate\'s head: Pompey is to have the whole sea against the pirates for three years, with fifty miles inland from every shore, five hundred ships and twenty-four legates. The price of grain fell the same day.' },
-  // Cicero, On the Command of Gnaeus Pompeius; Plutarch, Pompey 30; Dio 36.42–44
-  { id: 'tst_manilia', year: -66, month: 0, power: 'pontus', needs: [POMPEY], war: 'lucullus',
+  // Cicero, On the Command of Gnaeus Pompeius; Plutarch, Pompey 30; Dio 36.42–44. Early in 66, while Pompey wintered in
+  // Cilicia: the day waits through April.
+  { id: 'tst_manilia', year: -66, month: 0, until: 3, power: 'pontus', needs: [POMPEY], war: 'lucullus',
     away: 'The people have passed the tribune Manilius\' law: the war with Mithridates and Tigranes goes to Pompey, with all the East to command, and Lucullus is to come home.' },
-  // Plutarch, Cato the Younger 34–38; Cicero, For Sestius 57–63; Velleius 2.45.4
-  { id: 'tst_cyprus', year: -58, month: 2, power: 'ptolemies', needs: [['clodius'], ['cato']],
+  // Plutarch, Cato the Younger 34–38; Cicero, For Sestius 57–63; Velleius 2.45.4. Early in 58, about the time of
+  // Cicero's exile in March; Cato sailed later that year: the day waits through June.
+  { id: 'tst_cyprus', year: -58, month: 2, until: 5, power: 'ptolemies', needs: [['clodius'], ['cato']],
     away: 'The tribune Clodius has carried a law that takes Cyprus from its king, a friend and ally of the Roman people, and sends Cato to take it. All Rome knows why: Cato is honest, and Clodius wants him a long way off.' },
 ];
+/** An ending told only after its start (R428, G5): Cato's return from Cyprus (data/foreignNews.ts 'cato_cyprus') is
+ *  silent when Clodius' law was silenced; the Manilian law tells the pirates' war as its own start when the Gabinian
+ *  law was silenced. */
+const ENDINGS: Record<string, string> = { tst_cyprus: 'cato_cyprus' };
 
 /** The effects of each choice (the hints read these). */
 export const WILLS = {
@@ -98,19 +114,32 @@ export const holds = (s: GameState, c: Causa): boolean => {
 const causaOf = (id: string): Causa => CAUSAE.find((c) => c.id === id)!;
 const stillHolds = (id: string) => (s: GameState): boolean => holds(s, causaOf(id)) && inHouse(s);
 
-/** Each month: a cause due this month comes to a senator in the House as a scene (unless the month is crowded), or is
- *  told in a line to anyone else. A scene that takes the place of the world's dated line marks that line heard. */
+/** Each month: a cause due this month comes to a senator in the House as a scene (a crowded month waits, on a loosely
+ *  dated day), to a senator away on a post as a friend's letter (engine/litteraeCuriae.ts), or is told in a line to
+ *  anyone else. A day the sources date loosely waits for a senator out of Rome until its `until` month. A scene or
+ *  letter that takes the place of the world's dated line marks that line heard; a cause silenced marks its ending
+ *  silent too. */
 export function testamentaMonthly(s: GameState): void {
   if (s.gameOver) return;
+  litteraeMonthly(s); // the answers to the House's letters (engine/litteraeCuriae.ts), once a month
   for (const c of CAUSAE) {
-    if (c.year !== s.year || s.month < c.month || s.flags[c.id] !== undefined) continue;
+    const due = held(s, c.id) || (c.year === s.year && s.month >= c.month);
+    if (!due || s.flags[c.id] !== undefined) continue;
+    if (c.news && s.flags[`fn_${c.news}`] !== undefined) { s.flags[c.id] = s.year; continue; } // the world's line was heard already
+    if (!holds(s, c)) {
+      s.flags[c.id] = s.year;
+      s.flags[`tstHush_${c.id}`] = s.year;
+      delete s.flags[`lcWait_${c.id}`];
+      if (ENDINGS[c.id]) s.flags[`fn_${ENDINGS[c.id]}`] ??= s.year;
+      continue;
+    }
+    const way = houseDay(s, c.id, inHouse(s), c.year * 12 + (c.until ?? c.month));
+    if (way === 'wait') continue;
     s.flags[c.id] = s.year;
-    if (c.news && s.flags[`fn_${c.news}`] !== undefined) continue; // the world's line was heard already
-    if (!holds(s, c)) continue;
-    if (inHouse(s) && s.pending.length <= 2) {
+    if (way === 'scene') {
       s.pending.push({ eventId: c.id, ctx: {} });
       if (c.news) s.flags[`fn_${c.news}`] = s.year;
-    } else if (c.away) log(s, c.away, 'world');
+    } else if (way === 'line' && c.away) log(s, c.away, 'world');
   }
 }
 
@@ -175,7 +204,7 @@ const EV: Record<string, EventDef> = {
   },
   tst_manilia: {
     id: 'tst_manilia', image: '🦅', title: () => 'The East for Pompey', valid: stillHolds('tst_manilia'),
-    text: (s) => `The pirates are gone from the sea, as Pompey promised, and he is still in Cilicia with his ships and his legates. Now the tribune Manilius proposes that he take the war with Mithridates and Tigranes too, and all the East with it. Lucullus, who has beaten both kings with a few legions, is to come home.\n\nThe tax-farmers want Lucullus gone: he made the cities of Asia solvent at their expense. ${manOf(s, ['cicero', 'cicero_y']) ? 'The praetor Cicero will speak for the law in the Assembly, in his finest Latin. ' : ''}Catulus and Hortensius will speak against it.`,
+    text: (s) => `${s.flags.tstHush_tst_gabinia !== undefined ? 'Pompey has cleared the sea of pirates in a single summer, under a law the people carried last year over the fathers\' heads' : 'The pirates are gone from the sea, as Pompey promised'}, and he is still in Cilicia with his ships and his legates. Now the tribune Manilius proposes that he take the war with Mithridates and Tigranes too, and all the East with it. Lucullus, who has beaten both kings with a few legions, is to come home.\n\nThe tax-farmers want Lucullus gone: he made the cities of Asia solvent at their expense. ${manOf(s, ['cicero', 'cicero_y']) ? 'The praetor Cicero will speak for the law in the Assembly, in his finest Latin. ' : ''}Catulus and Hortensius will speak against it.`,
     options: [
       { label: 'Speak for giving Pompey the war.', hint: (s) => joinHint(pompeyHint(s, W.manFor), `standing with the Optimates ${sg(W.manForOpt)}`),
         effect: (s) => fx.join('One general, one war, you say, and the man who cleared the sea in three months can finish the kings in one. The law passes. Lucullus will come home to his gardens and his fishponds', opinion(s, POMPEY, W.manFor), fx.standing(s, 'optimates', W.manForOpt)) },
@@ -198,5 +227,42 @@ const EV: Record<string, EventDef> = {
     ],
   },
 };
+
+// ————— by letter, for a senator away (R428) —————
+
+const day = (id: string, d: Omit<LetterDay, 'holds'>): LetterDay => ({ ...d, holds: (s) => holds(s, causaOf(id)) });
+registerDays({
+  tst_cyrene: day('tst_cyrene', {
+    motion: () => 'King Ptolemy Apion of Cyrene is dead and has left his kingdom to the Roman people. The fathers will vote this month on what to do with it: the consulars want the cities declared free and only the king\'s lands kept, and the tax-farmers want a praetor sent to govern it all.',
+    outcome: 'The cities of Cyrene are declared free, and only the king\'s lands pass to the Roman people.',
+    pro: [{ k: 'dig', n: W.cyrFreeDig }, { k: 'att', power: 'ptolemies', label: 'Egypt\'s', n: W.cyrFreeAtt }],
+    con: [{ k: 'inf', n: W.cyrProvInf }, { k: 'standing', f: 'optimates', n: W.cyrProvOpt }],
+  }),
+  tst_bithynia: day('tst_bithynia', {
+    motion: () => 'King Nicomedes of Bithynia is dead, and his will leaves his kingdom to the Roman people. The House will vote before the month is out on taking it as he willed; some at the Bithynian court say the son of his queen Nysa is the heir, and men say Mithridates is listening.',
+    outcome: 'The House accepts the inheritance, and Bithynia is a province.',
+    news: 'nicomedes_will',
+    pro: [{ k: 'standing', f: 'optimates', n: W.bitTakeOpt }, { k: 'att', power: 'pontus', label: 'Pontus\'s', n: W.bitTakeAtt }],
+    con: [{ k: 'dig', n: W.bitBoyDig }, { k: 'regard', power: 'pontus', label: 'Pontus\'s', n: W.bitBoyRegard }],
+  }),
+  tst_gabinia: day('tst_gabinia', {
+    motion: () => 'The pirates have burned the fleet at Ostia and bread is dear. The tribune Gabinius proposes to give one man, and everyone knows who, the whole sea for three years; the House is against it almost to a man, and the people will vote on it within the month whatever the fathers say.',
+    outcome: 'The law passes in the Assembly over the Senate\'s head, and Pompey has the sea.',
+    pro: [{ k: 'man', keys: POMPEY, name: 'Pompey', n: W.gabFor }, { k: 'standing', f: 'optimates', n: W.gabForOpt }, { k: 'standing', f: 'populares', n: W.gabForPop }, { k: 'grain', n: W.gabForGrain }],
+    con: [{ k: 'standing', f: 'optimates', n: W.gabAgainstOpt }, { k: 'man', keys: POMPEY, name: 'Pompey', n: W.gabAgainst }],
+  }),
+  tst_manilia: day('tst_manilia', {
+    motion: () => 'The tribune Manilius proposes that Pompey take the war with Mithridates and Tigranes as well, and all the East, and that Lucullus come home. Catulus and Hortensius will speak against it; the people will vote within the month.',
+    outcome: 'The Manilian law passes, and the war in the East is Pompey\'s.',
+    pro: [{ k: 'man', keys: POMPEY, name: 'Pompey', n: W.manFor }, { k: 'standing', f: 'optimates', n: W.manForOpt }],
+    con: [{ k: 'dig', n: W.manLucDig }, { k: 'man', keys: POMPEY, name: 'Pompey', n: W.manLucPompey }, { k: 'standing', f: 'optimates', n: W.manLucOpt }],
+  }),
+  tst_cyprus: day('tst_cyprus', {
+    motion: () => 'The tribune Clodius has a law before the people to take Cyprus from its king, a friend and ally of the Roman people, and to send Cato to take it. Everyone knows why: Cato is honest, and Clodius wants him far away. It will be voted this month.',
+    outcome: 'The law passes, and Cato sails for Cyprus.',
+    pro: [{ k: 'man', keys: ['clodius'], name: 'Clodius', n: W.cypCatoClodius }, { k: 'man', keys: ['cato'], name: 'Cato', n: W.cypCato }],
+    con: [{ k: 'dig', n: W.cypAgainstDig }, { k: 'standing', f: 'optimates', n: W.cypAgainstOpt }, { k: 'man', keys: ['clodius'], name: 'Clodius', n: W.cypAgainstClodius }],
+  }),
+});
 
 Object.assign(EVENTS, EV);

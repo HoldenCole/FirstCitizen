@@ -50,8 +50,12 @@ const HOSPITES: Record<string, Host[]> = {
   // Cappadocia
   pontus: ['Dorylaus', 'Menophanes', 'Neoptolemus', 'Diophantus'],
   bithynia: ['Ziaelas', 'Boteiras', 'Dydalsus'],
-  // Eposognatus, the one Galatian chief who kept faith with Eumenes and Rome in 189 BC (Livy 38.18)
-  galatians: [['Eposognatus', -190, -186], 'Ortiagon', 'Brogitarus'],
+  // Eposognatus, the one Galatian chief who kept faith with Eumenes and Rome in 189 BC (Livy 38.18); Ortiagon, the
+  // Tolistobogian chief of the 180s whose wife Chiomara Polybius met at Sardis (Polybius 21.38, 22.21); Brogitarus of the
+  // Trocmi, Deiotarus' son-in-law, whom Clodius' law of 58 BC made priest at Pessinus (Cicero, On the Responses of the
+  // Haruspices 28–29); Blesamius, Deiotarus' envoy at Rome in 45 BC (Cicero, For King Deiotarus 38); Ateporix and Sinorix
+  // are Galatian names of the stones and of Plutarch's Camma (Plutarch, Virtues of Women 20)
+  galatians: [['Eposognatus', -190, -186], ['Ortiagon', -190, -170], ['Brogitarus', -70, -47], ['Blesamius', -60, -40], 'Ateporix', 'Sinorix'],
   cappadocia: ['Ariaramnes', 'Mithrobuzanes', 'Gordius'],
   commagene: ['Mithradates', 'Samos', 'Epiphanes'],
   armenia: ['Megabates', 'Bagadates', 'Mithrobarzanes'],
@@ -90,7 +94,7 @@ const HOST_TOWNS: Record<string, Record<string, string>> = {
   caucasus: { Cosis: 'Cabalaca', Olthaces: 'Phasis' },
   // Eposognatus and Ortiagon, chiefs of the Tolistobogii (Livy 38.18–19); Brogitarus, whom Clodius' law made priest of
   // the Great Mother at Pessinus (Cicero, On the Responses of the Haruspices 28)
-  galatians: { Eposognatus: 'Pessinus', Ortiagon: 'Pessinus', Brogitarus: 'Pessinus' },
+  galatians: { Eposognatus: 'Pessinus', Ortiagon: 'Pessinus', Brogitarus: 'Pessinus', Blesamius: 'Ancyra' },
 };
 /** The town a noble of this court writes from: his own people's, else the court's capital. */
 export const hostTown = (id: string, name?: string): string => (name && HOST_TOWNS[id]?.[name]) || POWER_DEFS[id]?.capital.name || 'his country';

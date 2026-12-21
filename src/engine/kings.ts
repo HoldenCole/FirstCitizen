@@ -12,7 +12,7 @@ import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from '.
 import { isGreat } from './greatness';
 import { chance, clamp, pick } from './rng';
 import { log, player } from './util';
-import { atWarWithRome, foreignOf, foreignView, powersNow, rulerNow } from './foreignState';
+import { atWarWithRome, foreignOf, foreignView, powersNow, rulerNow, sitsStill, withholds } from './foreignState';
 import { POWER_DEFS, footingIn } from '../data/powers';
 import * as fx from './effects';
 
@@ -49,13 +49,13 @@ const stands = (s: GameState, id: string) => !!id && powersNow(s).some((d) => d.
 const entry = (s: GameState) => KINGS.find((k) => k.name === (s.sflags.kingKey ?? s.sflags.kingClient));
 /** The king on the power's throne this year is the entry's man (Ptolemy XII is a Ptolemy; Eumenes II is no Attalus). */
 const isHis = (name: string, ruler: string | undefined) => !!ruler && (ruler === name || ruler.startsWith(`${name} `));
-/** A KINGS entry that may seek a patron this year: his reign, his kingdom standing and not at war with Rome, and the
- *  powers' list of rulers agreeing that he is the king. */
+/** A KINGS entry that may seek a patron this year: his reign, his kingdom standing, not at war with Rome and not
+ *  sitting still in Rome's war (engine/fidesRegum.ts), and the powers' list of rulers agreeing that he is the king. */
 export function kingCanAsk(s: GameState, k: (typeof KINGS)[number]): boolean {
   if (s.year < k.from || s.year > k.to) return false;
   if (!k.power) return true;
   const d = POWER_DEFS[k.power];
-  if (!d || !stands(s, k.power) || atWarWithRome(s, k.power) || footingIn(d, s.year) === 'war' || footingIn(d, s.year) === 'hostile') return false;
+  if (!d || !stands(s, k.power) || withholds(s, k.power) || footingIn(d, s.year) === 'war' || footingIn(d, s.year) === 'hostile') return false;
   return isHis(k.name, rulerNow(s, k.power));
 }
 
@@ -100,6 +100,11 @@ export function endedReign(s: GameState): string {
   return `King ${name} of ${k.realm} reigns no longer. ${heir ? `${heir} holds his throne, and owes` : 'Whoever holds his throne owes'} you nothing: no more gifts each January, and no cavalry.`;
 }
 export const TRIBUTE = 15_000;
+/** The court of your client king: the power his people are (an old save: the KINGS entry's). */
+export const kingCourt = (s: GameState): string | undefined => s.sflags.kingPid || entry(s)?.power;
+/** His people are at war with Rome now (a war under their name, a great war they have joined, or his going over to
+ *  Rome's enemy: engine/foreignState.ts atWarWithRome); the Senate neither confirms nor honours him while it lasts. */
+export const kingAtWar = (s: GameState): boolean => { const p = kingCourt(s); return !!p && atWarWithRome(s, p); };
 const republican = (s: GameState) => s.era === 'republic' || s.era === 'crisis';
 const king = (s: GameState): { name: string; realm: string } | undefined => {
   const n = s.sflags.kingClient;
@@ -157,10 +162,18 @@ export function kingsMonthly(s: GameState): void {
   if (ended) log(s, ended, 'politics');
   if (!republican(s) || player(s).exiled) return;
   const k = king(s);
-  if (k && s.month === 0 && s.flags.kingPaidYear !== s.year) { s.flags.kingPaidYear = s.year; log(s, fx.join(`Gifts arrive from King ${k.name} of ${k.realm}`, fx.money(s, TRIBUTE)), 'good'); } // the tribute comes whatever else the month holds
+  // the tribute comes whatever else the month holds, unless his people fight Rome or he sits still in Rome's war
+  // (engine/foreignState.ts withholds; engine/fidesRegum.ts): then nothing comes, and a line says why
+  if (k && s.month === 0 && s.flags.kingPaidYear !== s.year) {
+    s.flags.kingPaidYear = s.year;
+    const pid = kingCourt(s);
+    if (pid && withholds(s, pid)) log(s, `No gifts come from King ${k.name} of ${k.realm} this January: ${sitsStill(s, pid) && !atWarWithRome(s, pid) ? 'he sits still in Rome\'s war, and sends nothing to a Roman until it ends' : 'his people are at war with Rome'}.`, 'politics');
+    else log(s, fx.join(`Gifts arrive from King ${k.name} of ${k.realm}`, fx.money(s, TRIBUTE)), 'good');
+  }
   if (s.pending.length) return;
   if (k) {
-    if (s.stats.monthsPlayed - (s.flags.kingNeedAt ?? s.stats.monthsPlayed) >= 30 && chance(s, 0.05)) {
+    // a king whose people fight Rome brings no case to the Senate for his patron to speak to
+    if (!kingAtWar(s) && s.stats.monthsPlayed - (s.flags.kingNeedAt ?? s.stats.monthsPlayed) >= 30 && chance(s, 0.05)) {
       s.flags.kingNeedAt = s.stats.monthsPlayed;
       const ctx: Ctx = {};
       ctx.kind = NEED_KINDS[rollOpening(s, 'king_needs', NEED_OPEN, ctx)];
@@ -188,7 +201,7 @@ const EV: Record<string, EventDef> = {
   king_offer: {
     id: 'king_offer', image: '👑', title: (_s, c) => `Envoys from ${kOf(c).realm}`,
     // the king who sent them must still reign when you answer: a death or a fall while the envoys wait ends the offer
-    valid: (s, c) => { const k = KINGS.find((x) => x.name === c.king); if (!k) return false; const p = pidOf(c); return p ? stands(s, p) && rulerNow(s, p) === styleOf(c) : s.year <= k.to; },
+    valid: (s, c) => { const k = KINGS.find((x) => x.name === c.king); if (!k) return false; const p = pidOf(c); return p ? stands(s, p) && rulerNow(s, p) === styleOf(c) && !atWarWithRome(s, p) : s.year <= k.to; },
     text: (s, c) => `Envoys in purple and gold wait in your atrium with gifts: a cup of rock crystal, horses from his own herds, a chest of coin. King ${styleOf(c)} of ${kOf(c).realm} has heard of your victories. He asks to be counted among your clients. He will remember you every year, and if you ever need men he has cavalry. In return, when the Senate debates his throne, he will expect his patron to speak.${wouldHost(s, c) ? ' His envoys say he would count you his guest-friend, as kings have counted Roman patrons before.' : ''}`,
     options: [
       { label: 'Accept him as your client.', hint: (s, c) => `+${TRIBUTE.toLocaleString()} denarii every January; his cavalry adds to your army’s strength if you march; every few years he will need you in the Senate; dignitas +4; Optimates −3${regardHint(s, pidOf(c), KING_REGARD.accept)}${wouldHost(s, c) ? '; he becomes your guest-friend at his court while he reigns' : ''}`,
@@ -207,7 +220,8 @@ const EV: Record<string, EventDef> = {
   },
   king_needs: {
     id: 'king_needs', image: '👑', title: (s) => `King ${king(s)?.name ?? ''} Needs You`,
-    valid: (s) => !!king(s),
+    // the Senate does not confirm a king while his people fight Rome: the case waits for no war
+    valid: (s) => !!king(s) && !kingAtWar(s),
     text: (s, c) => { const k = king(s)!; return `An urgent letter from ${k.realm}: ${NEEDS[String(c.kind)] ?? openingText(NEED_OPEN, s, c)}. King ${k.name} reminds you, delicately, of ${Math.max(1, s.year - (s.flags.kingSince ?? s.year))} year${s.year - (s.flags.kingSince ?? s.year) > 1 ? 's' : ''} of horses and gold.`; },
     options: [
       { label: 'Speak for him in the Senate.', hint: (s) => `Oratory check ${pct(speakOdds(s))}: he keeps his throne and dignitas +3${regardHint(s, s.sflags.kingPid, KING_REGARD.kept)}; if you fail, dignitas −3 and Optimates −5${regardHint(s, s.sflags.kingPid, KING_REGARD.failed)}, and he wonders what he paid for`,
