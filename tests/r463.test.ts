@@ -107,7 +107,8 @@ describe('R463: the journeys of a life (engine/iterVitae.ts)', () => {
     const sum = lifeSummary(s, life);
     expect(sum).toContain(`born in Rome, ${yearLabel(me(s).birthYear)}`);
     expect(sum).toContain(`governed Sicilia (${-y0}–${-(y0 + 1)} BC)`);
-    expect(sum).toMatch(new RegExp(`your house knows \\d+ people abroad, at .*${f.town}`));
+    expect(sum).toMatch(new RegExp(`your house knows \\d+ people abroad, (?:at|in) .*${f.town}`));
+    expect(sum).not.toMatch(/ at the /);
   });
 
   it('the slider runs over his lifetime, from the year he was born to this one, with no year 0', () => {

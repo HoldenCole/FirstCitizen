@@ -17,13 +17,21 @@
 //  - R501 (consultant review 37, L3): a man whose record says he is dead or gone for good never dies again, and a man
 //    living under your roof dies there, in Rome, not in the country he left: a king driven out lived on as Rome's guest,
 //    as Maroboduus did at Ravenna for eighteen years and grew old there (Tacitus, Annals 2.63).
+//  - R518: a king your house knew dies when history says, not never. Herod died in 4 BC and Orodes II in 37 BC, but
+//    their records lived on, so the map and the last screen showed them at their courts a generation later. A king of
+//    his people's dated list (data/powers*.ts) dies in the last year of his reign when the next reign follows at once or
+//    his realm ends with him; in the year his list gives (RulerDef.died) when he outlived it, taken or killed later; and
+//    in his old age, but never before his reign is over, when his list says he lived on (RulerDef.livedOn), when it
+//    falls silent after him, or when his was a magistrate's year in a Greek city or league. A man of a king's name whom
+//    no listed reign fits dies in his old age like anyone else. The record keeps the year he died; word comes home only
+//    if he died last year or this one, and a king who was the house's guest-friend takes the friendship with him.
 import type { Exterus, GameState } from './types';
 import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from './events';
 import { clamp, randInt } from './rng';
 import { age, log, player, yearLabel } from './util';
 import * as fx from './effects';
 import { atWarWithRome, foreignOf, foreignView, powersNow, rulerNow } from './foreignState';
-import { POWER_DEFS } from '../data/powers';
+import { POWER_DEFS, atSeat, civicPower, type RulerDef } from '../data/powers';
 import { bareName, exterKey, exterus, isHouseFriend, isWoman, knowExterus, plainName } from './exteri';
 import { hostTown } from './hospites';
 import { youngNames } from './tieLetter';
@@ -82,6 +90,37 @@ function reigns(s: GameState, x: Exterus): boolean {
   if (now && nameKey(now) === k) return true;
   return !!POWER_DEFS[x.power]?.rulers.some((r) => nameKey(r.name) === k);
 }
+/** His reign in his people's dated list (R518): the first reign of his own name that reaches the year your house came
+ *  to know him or lies after it (else of his name with the number dropped: "Juba" is Juba I), run on through the same
+ *  man's later reigns that follow within twenty years (Tiridates I of Armenia, 53–58 and 63–72). Undefined when no
+ *  listed reign fits him. */
+export function reignOf(x: Exterus): { first: RulerDef; last: RulerDef } | undefined {
+  const list = POWER_DEFS[x.power]?.rulers ?? [];
+  const fits = (r: RulerDef) => r.to >= x.since;
+  const exact = list.filter((r) => fits(r) && plainName(r.name) === plainName(x.name));
+  const loose = list.filter((r) => fits(r) && nameKey(r.name) === nameKey(x.name));
+  const first = (exact.length ? exact : loose).sort((a, b) => a.from - b.from)[0];
+  if (!first) return undefined;
+  let last = first;
+  for (const r of list.filter((o) => o.name === first.name && o.from > first.from).sort((a, b) => a.from - b.from)) {
+    if (r.from - last.to > 20) break;
+    last = r;
+  }
+  return { first, last };
+}
+/** The year a king of a dated list dies (R518): his list's year where it gives one; the last year of his reign when the
+ *  next reign follows at once or his realm ends with him; else (he lived on, the list falls silent after him, or his
+ *  was a magistrate's year) in his old age, never before his reign is over. Never before your house knew him. */
+export function kingDies(x: Exterus): number {
+  const d = POWER_DEFS[x.power];
+  const reign = d ? reignOf(x) : undefined;
+  if (!d || !reign) return diesOf(x);
+  const r = reign.last;
+  const next = d.rulers.filter((o) => o !== r && o.from >= r.to).sort((a, b) => a.from - b.from)[0];
+  const ended = !r.livedOn && !civicPower(d) && ((!!next && next.from - r.to <= 1) || (d.to !== undefined && r.to >= d.to));
+  const y = r.died ?? (ended ? r.to : Math.max(diesOf(x), r.to + 1));
+  return Math.max(y, x.since);
+}
 const stands = (s: GameState, id: string) => powersNow(s).some((d) => d.id === id);
 const nowAbs = (s: GameState) => s.year * 12 + s.month;
 
@@ -92,6 +131,8 @@ export function senectusMonthly(s: GameState): void {
   const pc = player(s);
   if (!pc?.alive) return;
   const now = nowAbs(s);
+  // once a year, first, so that a guest-friend's letter this month never puts off the year's quiet deaths (R518)
+  if (s.month === 0) quietDeaths(s);
   for (const [pid, f] of Object.entries(s.foreign ?? {})) {
     if (!f.friend || f.gone) continue;
     const x = exterus(s, pid, f.friend);
@@ -115,7 +156,6 @@ export function senectusMonthly(s: GameState): void {
       if (oldLetter(s, pid, x, age(s, pc) >= 16)) return;
     }
   }
-  if (s.month === 0) quietDeaths(s);
 }
 
 /** The old man's letter, once (Exterus.senex.wrote): none to a boy, none across a war, none from a fallen court. */
@@ -144,7 +184,7 @@ function obit(s: GameState, pid: string, x: Exterus): void {
     delete foreignOf(s, pid).friend;
     log(s, atWarWithRome(s, pid)
       ? `Word comes late, by a prisoner sent back across the lines: ${x.name} of ${town}, your house's guest-friend, is dead, ${years} years old. With Rome at war with ${d?.people ?? 'his people'}, no letter can pass between ${p.his} heir and your house, and the friendship ends with ${p.him}.`
-      : `Word comes by a trader that ${x.name}, your house's guest-friend at ${town}, has died, ${years} years old. ${d?.kind === 'tribes' ? `${cap(d.people)} are free no longer` : `The court ${p.he} served is gone`}, and the friendship ends with ${p.him}.`, 'world');
+      : `Word comes by a trader that ${x.name}, your house's guest-friend ${atSeat(town)}, has died, ${years} years old. ${d?.kind === 'tribes' ? `${cap(d.people)} are free no longer` : `The court ${p.he} served is gone`}, and the friendship ends with ${p.him}.`, 'world');
     return;
   }
   const h = heirOf(s, pid, x);
@@ -171,9 +211,12 @@ function heirOf(s: GameState, pid: string, x: Exterus): { name: string; known: b
 function quietDeaths(s: GameState): void {
   for (const x of Object.values(s.exteri ?? {})) {
     if (x.at === 'dead' || x.at === 'gone' || (x.at === 'house' && !refugee(x))) continue;
-    // a guest-friend at a court that still stands has his own letters (senectusMonthly); one at a fallen court does not
+    // a guest-friend at a court that still stands has his own letters (senectusMonthly); one at a fallen court does not.
+    // R518: a king dies when his dated reign says, guest-friend or not
+    const king = reigns(s, x);
     const friend = isHouseFriend(s, x.power, x.name) && !s.foreign?.[x.power]?.gone;
-    if (friend || reigns(s, x) || s.year < diesOf(x)) continue;
+    if ((friend && !king) || s.year < (king ? kingDies(x) : diesOf(x))) continue;
+    if (king && x.at !== 'house') { kingDeath(s, x); continue; }
     const years = s.year - bornOf(x);
     if (x.at === 'house') {
       knowExterus(s, x.power, x.name, x.role, { at: 'dead', note: `died in ${pro(x).his} old age in your house in Rome, ${years} years old` });
@@ -183,6 +226,30 @@ function quietDeaths(s: GameState): void {
     knowExterus(s, x.power, x.name, x.role, { at: 'dead', note: `died in ${pro(x).his} old age, ${years} years old` });
     log(s, `Word comes from ${hostTown(x.power, x.name, s.year)} that ${bareName(x.name)}, ${whoTo(x)}, has died in ${pro(x).his} old age, ${years} years old.`, 'world');
   }
+}
+
+/** A king your house knew is dead (R518): his record marked, with the year he died; the court's guest-friendship ends
+ *  with him if it was his; and word comes home if he died last year or this one (an old save puts right a king long
+ *  dead without a word). */
+function kingDeath(s: GameState, x: Exterus): void {
+  const y = kingDies(x);
+  const note = `died in ${yearLabel(y)}`;
+  const friend = isHouseFriend(s, x.power, x.name);
+  const rec = knowExterus(s, x.power, x.name, x.role, { at: 'dead', note });
+  const last = rec.notes[rec.notes.length - 1];
+  if (last?.t === note) last.y = y;
+  if (friend) delete foreignOf(s, x.power).friend;
+  if (s.year - y > 1) return;
+  const d = POWER_DEFS[x.power];
+  const r = reignOf(x)?.last;
+  const p = pro(x);
+  const title = r?.title ?? d?.title ?? 'king';
+  // "King Juba II of Mauretania", "Orodes II, King of Kings,", "Hormizd-Ardashir, the great king of Armenia,"
+  const realm = d?.kind === 'tribes' ? d.people : d?.name ?? 'his people';
+  const who = /^(king|queen)$/i.test(title) ? `${isWoman(x) ? 'Queen' : 'King'} ${bareName(x.name)} of ${realm}`
+    : /^[A-Z]/.test(title) ? `${bareName(x.name)}, ${title},` : `${bareName(x.name)}, the ${title} of ${realm},`;
+  const known = `Your house knew ${p.him} from ${yearLabel(x.since)}`;
+  log(s, `Word comes from ${hostTown(x.power, x.name, s.year)} that ${who} ${y < s.year ? 'died last year' : 'is dead'}. ${friend ? `${known}, and the guest-friendship was with ${p.him}: your house has no friend at that court now.` : `${known}.`}`, 'world');
 }
 
 /** He fled Rome's war on his people to your house (engine/belliReditus.ts, engine/profugi.ts REFUGE_NOTE): his record
@@ -238,7 +305,7 @@ const heirDesc = (c: Ctx) => (Number(c.known) ? `${heirOfC(c)}, who lodged under
 const pledged = (c: Ctx) => !!Number(c.pledged);
 
 const SENEX_OPEN: Opening[] = [
-  { ok: (_s, c) => !Number(c.old), text: (s, c) => { const p = proC(c); return `A letter from ${nameOf(c)} at ${townOf(s, c)}, in a hand shakier than you remember. ${p.He} is ${Number(c.age)} now, ${p.he} writes, and the winters are long; ${p.his} physicians shake their heads and say nothing. "I have outlived most of the men I swore friendship with. I would not go without a word to the house I kept faith with longest."`; } },
+  { ok: (_s, c) => !Number(c.old), text: (s, c) => { const p = proC(c); return `A letter from ${nameOf(c)} ${atSeat(townOf(s, c))}, in a hand shakier than you remember. ${p.He} is ${Number(c.age)} now, ${p.he} writes, and the winters are long; ${p.his} physicians shake their heads and say nothing. "I have outlived most of the men I swore friendship with. I would not go without a word to the house I kept faith with longest."`; } },
   { text: (s, c) => { const p = proC(c); return `${nameOf(c)} writes from ${townOf(s, c)}, and for once there is no news of ${tribal(c) ? p.his + ' people' : 'the court'} in the letter, only of ${p.him}self: ${p.he} is ${Number(c.age)} years old, and has begun to give away ${p.his} horses. "My heir will keep what I kept," ${p.he} writes, "if your house will let him. I should like to know it before I go."`; } },
   { ok: (_s, c) => !!Number(c.old), text: (s, c) => { const p = proC(c); return `A letter comes from ${nameOf(c)} of ${townOf(s, c)}, who was a friend of your house before your time. ${p.He} is ${Number(c.age)}, ${p.he} writes, and has buried most of ${p.his} own generation; ${p.he} asks whether the tombs of your house are kept, and whether the son keeps the token as the father did.`; } },
 ];
@@ -246,7 +313,7 @@ const SENEX_OPEN: Opening[] = [
 const OBIT_OPEN: Opening[] = [
   { ok: (_s, c) => !Number(c.exile), text: (s, c) => { const p = proC(c); return `The letter is sealed in black wax: ${nameOf(c)} of ${townOf(s, c)} is dead, ${Number(c.age)} years old. It is from ${heirDesc(c)}, and it is short. The old ${p.man} spoke of your house at the end, and asked that ${p.his} half of the guest-token go to ${heirOfC(c)}. "I hold it now," ${heirOfC(c)} writes. "Is it still good at your door?"`; } },
   { ok: (_s, c) => !Number(c.exile), text: (s, c) => `A rider from ${townOf(s, c)} brings news that will not wait for the ships: ${nameOf(c)} died ${season(s)}, ${Number(c.age)} years old, ${funeral(c)}. ${cap(heirDesc(c))}, has the half of the guest-token ${nameOf(c)} kept, and asks whether it is still good at your door.` },
-  { ok: (_s, c) => !!Number(c.exile), text: (s, c) => { const p = proC(c); return `${nameOf(c)} died in the night, ${Number(c.age)} years old, in the house at ${townOf(s, c)} where ${p.he} took you in when Rome cast you out. You walked behind ${p.his} bier with ${heirOfC(c)}, and afterwards ${heirOfC(c)} took you aside: the half of the token was ${nameOf(c)}'s, and now it is ${p.his} heir's. Will your house hold to it?`; } },
+  { ok: (_s, c) => !!Number(c.exile), text: (s, c) => { const p = proC(c); return `${nameOf(c)} died in the night, ${Number(c.age)} years old, in the house ${atSeat(townOf(s, c))} where ${p.he} took you in when Rome cast you out. You walked behind ${p.his} bier with ${heirOfC(c)}, and afterwards ${heirOfC(c)} took you aside: the half of the token was ${nameOf(c)}'s, and now it is ${p.his} heir's. Will your house hold to it?`; } },
 ];
 
 /** Make the heir your house's guest-friend at his court, with the half of the token. */
@@ -310,7 +377,7 @@ const EV: Record<string, EventDef> = {
         effect: (s, c) => {
           const d = SENECTUS.tombRegard + (pledged(c) ? SENECTUS.pledgedBonus : 0);
           takeUp(s, c, `took up ${nameOf(c)}'s half of the guest-token, and your house sent a gift for the tomb`);
-          return fx.join(`Your gift goes into the tomb with ${nameOf(c)}, and ${heirOfC(c)} writes back as to an elder of ${proC(c).his} own house: the token holds`, fx.money(s, -(Number(c.gift) || SENECTUS.giftMin)), moveRegard(s, c, d), `${heirOfC(c)} is your house's guest-friend at ${townOf(s, c)}`);
+          return fx.join(`Your gift goes into the tomb with ${nameOf(c)}, and ${heirOfC(c)} writes back as to an elder of ${proC(c).his} own house: the token holds`, fx.money(s, -(Number(c.gift) || SENECTUS.giftMin)), moveRegard(s, c, d), `${heirOfC(c)} is your house's guest-friend ${atSeat(townOf(s, c))}`);
         } },
       { label: 'Write to the heir that the token holds.',
         labelFn: (_s, c) => `Write to ${heirOfC(c)} that the token holds.`,
@@ -318,7 +385,7 @@ const EV: Record<string, EventDef> = {
         effect: (s, c) => {
           const d = SENECTUS.writeRegard + (pledged(c) ? SENECTUS.pledgedBonus : 0);
           takeUp(s, c, `took up ${nameOf(c)}'s half of the guest-token`);
-          return fx.join(`You write that the house which kept faith with ${nameOf(c)} will keep it with ${heirOfC(c)}`, moveRegard(s, c, d), `${heirOfC(c)} is your house's guest-friend at ${townOf(s, c)}`);
+          return fx.join(`You write that the house which kept faith with ${nameOf(c)} will keep it with ${heirOfC(c)}`, moveRegard(s, c, d), `${heirOfC(c)} is your house's guest-friend ${atSeat(townOf(s, c))}`);
         } },
       { label: 'Let the friendship end with him.',
         labelFn: (_s, c) => `Let the friendship end with ${proC(c).him}.`,

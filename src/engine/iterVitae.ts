@@ -10,14 +10,14 @@
 // Natural History 3.17).
 // Pure: no dice, no log and no events, so engine/exsiliumState.ts, engine/education.ts, engine/military.ts and the
 // rest can call noteJourney; the reader uses only what the save keeps.
-import type { GameState, Journey } from './types';
+import type { Exterus, GameState, Journey } from './types';
 import { PROVINCES, ROME_LONLAT, provinceNameIn } from '../data/world';
 import { capitalIn } from '../data/mapRegions';
-import { POWER_DEFS, powerExists, seatIn, type PowerDef } from '../data/powers';
+import { POWER_DEFS, atSeat, powerExists, seatIn, type PowerDef } from '../data/powers';
 import { COURSES } from '../data/schools';
 import { EMPORIA } from '../data/emporia';
 import { hostTown } from './hospites';
-import { exteriOf, friendRecord } from './exteri';
+import { GONE_WORDS, bareName, deathWords, fateYears, friendRecord } from './exteri';
 import { houseRefuges } from './abroadState';
 import { EXILE_SEATS, SEAT_BY_ID } from './exsiliumState';
 import { addYears, shortName, yearLabel, yearsBetween } from './util';
@@ -115,8 +115,17 @@ export type LifeKind = 'born' | 'governed' | 'served' | 'fought' | 'envoy' | 'co
 /** One thing he did at a place: from its year, to its last where the record keeps it (`now` while it goes on). */
 export interface LifeSpan { kind: LifeKind; from: number; to?: number; now?: boolean; text: string }
 export interface LifePlace extends PlaceAt { first: number; spans: LifeSpan[] }
-/** Someone his house knows abroad, at the town where he lives (engine/hospites.ts hostTown), and since when. */
-export interface LifeFriend { name: string; power: string; town: string; lon: number; lat: number; since: number; guest: boolean }
+/** Someone his house knows abroad, at the town where he lives (engine/hospites.ts hostTown), and since when. R510: and
+ *  what became of him, each from its year, as his records tell it (engine/exteri.ts fateYears), so the map draws him as
+ *  he was in the year its slider shows (friendAt): `dead`, with the year he died where the house knows it (`year`) and
+ *  the first year he is read as dead (`from`); `gone` for good, from that year, his whereabouts unknown; under your
+ *  `roof` in Rome from that year (`camp`: in the tent-party with the head of the house, not in Rome). `rec` is his
+ *  record, for the lines the map writes. */
+export interface LifeFriend {
+  name: string; power: string; town: string; lon: number; lat: number; since: number; guest: boolean;
+  dead?: { year?: number; from: number }; gone?: { from: number }; roof?: { from: number; camp?: true };
+  rec: Exterus;
+}
 export interface Life { who: string; from: number; to: number; places: LifePlace[]; friends: LifeFriend[] }
 
 const KIND_OF: Record<Journey['what'], LifeKind> = { command: 'governed', staff: 'served', post: 'served', ranks: 'served', exile: 'exile', study: 'studied', embassy: 'envoy', captive: 'captive', comes: 'comes', season: 'visited' };
@@ -148,11 +157,19 @@ function lineYear(t: string): number | undefined {
   const m = /^(?:(\d+) BC|AD (\d+)):/.exec(t);
   return m ? (m[1] ? -Number(m[1]) : Number(m[2])) : undefined;
 }
-/** A power named in a line: the longest of the powers' names and peoples it holds ("Iberia and Albania" before "Iberia"). */
-function powerIn(t: string): PowerDef | undefined {
-  let best: { d: PowerDef; n: number } | undefined;
+/** A power named in a line of its year: the longest of the names and peoples it holds, among the powers that stand that
+ *  year. Two powers may share a name: Spain's Iberians and Iberia under the Caucasus (data/powersEast.ts caucasus, since
+ *  Round 508) both stand from 218 to 19 BC, so where the names tie, the power whose ruler's title the line uses wins
+ *  ("King Artoces of Iberia", "the chief Indibilis of the Iberians"). */
+function powerIn(t: string, year?: number): PowerDef | undefined {
+  let best: { d: PowerDef; n: number; titled: boolean } | undefined;
   for (const d of Object.values(POWER_DEFS)) {
-    for (const k of [d.name.replace(/^the /, ''), d.people.replace(/^the /, '')]) if (k.length > 3 && t.includes(k) && (!best || k.length > best.n)) best = { d, n: k.length };
+    if (year !== undefined && !powerExists(d, year)) continue;
+    const titled = new RegExp(`\\b${d.title}`, 'i').test(t);
+    for (const k of [d.name.replace(/^the /, ''), d.people.replace(/^the /, '')]) {
+      if (k.length <= 3 || !t.includes(k)) continue;
+      if (!best || k.length > best.n || (k.length === best.n && titled && !best.titled)) best = { d, n: k.length, titled };
+    }
   }
   return best?.d;
 }
@@ -256,22 +273,66 @@ export function lifeOf(s: GameState): Life {
     put(placeAt(r.id, r.from), { kind: 'refuge', from: r.from, ...(r.to !== undefined ? { to: r.to } : open ? { now: true, to: s.year } : {}), text: `found refuge at the court${r.king ? ` of ${r.king}` : ` of ${d.people}`}` });
   }
 
-  // everyone his house knows abroad, at the town where each lives this year
-  const friends: LifeFriend[] = [];
+  // everyone his house knows abroad, at the town where each lives this year; R510: the dead, the gone and the men under
+  // your roof too, each with what became of him and when, for the map to draw him as he was in its year (friendAt), but
+  // not a man dead or gone before this head of the house was born, whom he never knew
+  for (const p of places.values()) p.spans.sort((a, b) => a.from - b.from || LIFE_ORDER.indexOf(a.kind) - LIFE_ORDER.indexOf(b.kind));
+  const friends = friendsOf(s).filter((f) => !(f.dead && f.dead.from < from) && !(f.gone && f.gone.from < from));
+  return { who: pc ? shortName(pc) : '', from, to: s.year, places: [...places.values()].sort((a, b) => a.first - b.first), friends };
+}
+
+// —— R510: the people his house knows abroad, as they were in each year of the life ——
+/** Everyone the house knows abroad, one entry a man however many records the scenes kept of him (engine/exteri.ts
+ *  recordsNamed), oldest acquaintance first: at the town where he lives this year (engine/hospites.ts hostTown), with
+ *  what became of him and when (engine/exteri.ts fateYears). A court's guest-friend no scene has recorded is read from
+ *  ForeignPower.friend. Pure. */
+export function friendsOf(s: GameState): LifeFriend[] {
+  const out: LifeFriend[] = [];
   const seen = new Set<string>();
-  const stands = (id: string) => { const d = POWER_DEFS[id]; return !!d && powerExists(d, s.year) && !s.foreign?.[id]?.gone; };
-  const known = [...exteriOf(s), ...Object.keys(s.foreign ?? {}).map((id) => friendRecord(s, id)).filter((x): x is NonNullable<typeof x> => !!x)];
-  for (const x of known) {
-    const key = `${x.power}|${x.name}`;
-    if (seen.has(key) || x.at === 'house' || !stands(x.power)) continue;
+  const recs = [...Object.values(s.exteri ?? {}), ...Object.keys(s.foreign ?? {}).map((id) => friendRecord(s, id)).filter((x): x is Exterus => !!x)];
+  for (const x of recs.sort((a, b) => a.since - b.since)) {
+    const d = POWER_DEFS[x.power];
+    const key = `${x.power}|${bareName(x.name)}`;
+    if (!d || seen.has(key)) continue;
     seen.add(key);
     const town = hostTown(x.power, x.name, s.year);
-    const seat = seatIn(POWER_DEFS[x.power], s.year);
+    const seat = seatIn(d, s.year);
     const ll: [number, number] = TOWNS[town] ?? [seat.lon, seat.lat];
-    friends.push({ name: x.name, power: x.power, town, lon: ll[0], lat: ll[1], since: x.since, guest: s.foreign?.[x.power]?.friend === x.name });
+    const friend = s.foreign?.[x.power]?.friend;
+    const f = fateYears(s, x);
+    out.push({
+      name: x.name, power: x.power, town, lon: ll[0], lat: ll[1], since: f.since, guest: !!friend && bareName(friend) === bareName(x.name), rec: x,
+      ...(f.dead ? { dead: { ...(f.dead.year !== undefined ? { year: f.dead.year } : {}), from: f.dead.from } } : {}),
+      ...(f.gone ? { gone: f.gone } : {}), ...(f.roof ? { roof: f.roof } : {}),
+    });
   }
-  for (const p of places.values()) p.spans.sort((a, b) => a.from - b.from || LIFE_ORDER.indexOf(a.kind) - LIFE_ORDER.indexOf(b.kind));
-  return { who: pc ? shortName(pc) : '', from, to: s.year, places: [...places.values()].sort((a, b) => a.first - b.first), friends };
+  return out;
+}
+/** Where the map draws one the house knows abroad. */
+export type FriendAt = 'abroad' | 'dead' | 'roof' | 'roofDead';
+/** Where the map draws him in a year of the life (R510): at his town, living ('abroad') or greyed in death ('dead'); in
+ *  Rome under your roof ('roof'), or greyed there once he has died under it ('roofDead'). Undefined (not drawn) before
+ *  the house knew him, from the year he was gone for good (no one knows where), and while he is in the tent-party in the
+ *  camp. A year before his death shows him living, a year before he came to your roof at his own town. Pure. */
+export function friendAt(f: LifeFriend, year: number): FriendAt | undefined {
+  if (year < f.since || (f.gone && year >= f.gone.from)) return undefined;
+  const dead = !!f.dead && year >= f.dead.from;
+  if (f.roof && year >= f.roof.from) return f.roof.camp ? undefined : dead ? 'roofDead' : 'roof';
+  return dead ? 'dead' : 'abroad';
+}
+/** One under your roof in Rome, for the mark's hover (R510): "Tiridates, of the Parthians: under your roof in Rome since
+ *  35 BC"; once he has died there, "Tiridates, of the Parthians: lived under your roof in Rome from 35 BC; died in 6 BC". */
+export function roofLine(f: LifeFriend, year: number): string {
+  const head = `${f.name}, of ${POWER_DEFS[f.power]?.people ?? 'a people beyond the frontier'}`;
+  const from = yearLabel(f.roof?.from ?? f.since);
+  return f.dead && year >= f.dead.from ? `${head}: lived under your roof in Rome from ${from}; ${deathWords(f.dead.year)}` : `${head}: under your roof in Rome since ${from}`;
+}
+/** The men of a people your house knew who are gone for good by that year, no one knows where (R510), for its land's
+ *  hover: "Bicilis, whom your house knew, is gone, and no one knows where". Empty when there is none. */
+export function goneLine(friends: LifeFriend[], power: string, year: number): string {
+  const names = friends.filter((f) => f.power === power && f.gone && year >= f.gone.from && year >= f.since).map((f) => f.name);
+  if (!names.length) return '';
+  return `${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0]}, whom your house knew, ${names.length > 1 ? 'are' : 'is'} ${GONE_WORDS}`;
 }
 
 /** The slider's bounds: his own lifetime, from the year he was born to this one, in whole years (no year 0). */
@@ -296,6 +357,18 @@ export function spanYears(sp: LifeSpan): string {
 }
 /** The years a place's mark writes: each going-out once, oldest first ("61 BC, 55–54 BC"); past three, the first, the
  *  count and the last ("78 BC … 4 times … 49 BC"). The battles fought there count with the command they belong to. */
+/** Spans at one place merged where their years touch (no year 0 between 1 BC and AD 1), so the summary says "211–208 BC"
+ *  and not "211–210 BC, 209 BC, 208 BC". A span still running stands alone. */
+export function mergeSpans(spans: LifeSpan[]): LifeSpan[] {
+  const out: LifeSpan[] = [];
+  for (const sp of [...spans].sort((a, b) => a.from - b.from)) {
+    const last = out[out.length - 1];
+    const lastTo = last ? last.to ?? last.from : 0;
+    if (last && !last.now && !sp.now && sp.from <= addYears(lastTo, 1)) out[out.length - 1] = { ...last, to: Math.max(lastTo, sp.to ?? sp.from) };
+    else out.push(sp);
+  }
+  return out;
+}
 export function placeYears(p: LifePlace): string {
   const spans = p.spans.filter((x) => x.kind !== 'fought' || !p.spans.some((y) => y.kind === 'governed' && y.from <= x.from && x.from <= (y.to ?? y.from)));
   const texts = [...new Set(spans.map(spanYears))];
@@ -317,12 +390,15 @@ export function whereIn(s: GameState, life: Life, year: number): LifePlace | und
   return best?.p;
 }
 
-/** The names a line about the place may use in a year: the place's own, its province's names, its court's people. */
+/** The names a line about the place may use in a year: the place's own, its province's names, its court's people (but
+ *  not a name another power standing that year shares: Spain's Iberians and Iberia under the Caucasus, Round 508). */
 function namesOf(p: LifePlace, year: number): string[] {
   const out = [p.name];
   if (p.prov) out.push(PROVINCES[p.prov].name, provinceNameIn(p.prov, year), capitalIn(p.prov, year)?.[0] ?? '');
   const d = p.power ? POWER_DEFS[p.power] : undefined;
-  if (d) out.push(d.name.replace(/^the /, ''), d.people.replace(/^the /, ''));
+  const bare = (x: PowerDef) => [x.name.replace(/^the /, ''), x.people.replace(/^the /, '')];
+  const shared = new Set(Object.values(POWER_DEFS).filter((x) => x !== d && powerExists(x, year)).flatMap(bare));
+  if (d) out.push(...bare(d).filter((k) => !shared.has(k)));
   if (p.key === 'rome') out.push('Rome');
   return [...new Set(out.filter((k) => k.length > 3))];
 }
@@ -352,14 +428,20 @@ export function lifeSummary(s: GameState, life: Life = lifeOf(s)): string {
       : [[KIND_WORD[k], () => true]];
     for (const [word, keep] of groups) {
       const mine = (x: LifeSpan) => x.kind === k && keep(x);
-      const at = life.places.filter((p) => p.spans.some(mine)).map((p) => `${nm(p)} (${[...new Set(p.spans.filter(mine).map(spanYears))].join(', ')})`);
+      const at = life.places.filter((p) => p.spans.some(mine)).map((p) => `${nm(p)} (${[...new Set(mergeSpans(p.spans.filter(mine)).map(spanYears))].join(', ')})`);
       if (at.length) parts.push(`${word} ${at.length > 1 ? `${at.slice(0, -1).join(', ')} and ${at[at.length - 1]}` : at[0]}`);
     }
   }
-  const towns = [...new Set(life.friends.map((f) => f.town))];
-  const friends = life.friends.length ? `; your house knows ${life.friends.length === 1 ? 'one man' : `${life.friends.length} people`} abroad, at ${towns.length > 1 ? `${towns.slice(0, -1).join(', ')} and ${towns[towns.length - 1]}` : towns[0]}` : '';
+  // the living abroad, among peoples that stand this year (R510: not the dead, the gone or the men under your roof)
+  const stands = (id: string) => { const d = POWER_DEFS[id]; return !!d && powerExists(d, s.year) && !s.foreign?.[id]?.gone; };
+  const abroad = life.friends.filter((f) => friendAt(f, s.year) === 'abroad' && stands(f.power));
+  // "at Ctesiphon", "in the northern mountains": each town as atSeat words it
+  const towns = [...new Set(abroad.map((f) => f.town))].map(atSeat);
+  const friends = abroad.length ? `; your house knows ${abroad.length === 1 ? 'one man' : `${abroad.length} people`} abroad, ${towns.length > 1 ? `${towns.slice(0, -1).join(', ')} and ${towns[towns.length - 1]}` : towns[0]}` : '';
+  const roof = life.friends.filter((f) => friendAt(f, s.year) === 'roof');
+  const under = roof.length === 1 ? `; ${roof[0].name} of ${POWER_DEFS[roof[0].power]?.people ?? 'a people abroad'} lives under your roof in Rome` : roof.length ? `; ${roof.length} men of peoples abroad live under your roof in Rome` : '';
   const head = `${life.who ? `${life.who}: ` : ''}born in ${born?.name ?? 'Rome'}, ${yearLabel(life.from)}`;
-  return `${head}${parts.length ? `; ${parts.join('; ')}` : '; he has not yet gone abroad'}${friends}.`;
+  return `${head}${parts.length ? `; ${parts.join('; ')}` : '; he has not yet gone abroad'}${friends}${under}.`;
 }
 
 /** An absolute month (year × 12 + month) as a year and month; the year that is not (0) is 1 BC. */
@@ -402,7 +484,7 @@ export function seedJourneys(s: GameState): Journey[] {
   for (const t of p.houseHistory ?? []) {
     const y = lineYear(t);
     const m = /went as envoy to (.+)\.$/.exec(t);
-    const d = m ? powerIn(m[1]) : undefined;
+    const d = m ? powerIn(m[1], y) : undefined;
     if (y !== undefined && y >= since && d) add(y, 0, d.id, 'embassy', m![1]);
   }
   const mission = s.sflags.abroadMission;

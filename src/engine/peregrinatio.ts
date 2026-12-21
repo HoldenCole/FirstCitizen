@@ -42,7 +42,8 @@ const BENCH_COURTS = ['pergamon', 'cappadocia', 'pontus', 'bithynia', 'ptolemies
   'nabataeans', 'numidia', 'mauri', 'bosporus', 'thracians', 'galatians', 'macedon', 'palmyra',
   // the Caucasus' princes too (R458): the Iberian king Pharasmanes came to Rome himself under Antoninus Pius (Historia
   // Augusta, Antoninus Pius 9.6), and in the fourth century an Iberian prince, Bacurius, rose high in Rome's service
-  // (Rufinus, Church History 10.11)
+  // (Rufinus, Church History 10.11). Not the Albanians (their own power since Round 508): no source puts an Albanian
+  // prince in Rome or in the Greek schools
   'caucasus'];
 
 /** The ransom a young Roman is worth to a pirate: a fifth of his purse, rounded to 100, at least 1,000 denarii and at

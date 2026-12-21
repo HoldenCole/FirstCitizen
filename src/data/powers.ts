@@ -23,6 +23,11 @@ export interface RulerDef {
   note?: string;
   /** a queen reigning in her own right */
   queen?: boolean;
+  /** R518: the year he died, where his reign did not end with his life (taken, driven out, or a magistrate's year) */
+  died?: number;
+  /** R518: his reign ended and he lived on, the year of his death unknown (a king led in a triumph and kept in an
+   *  Italian town, one driven out who found refuge): he dies in his old age, after it */
+  livedOn?: true;
   /** his own title, where it was not the realm's ('ethnarch', 'high priest') */
   title?: string;
   /** the note told otherwise where the day of a dated great war it names went otherwise in this game (Round 495) */
@@ -95,7 +100,7 @@ export const POWER_DEFS: Record<string, PowerDef> = {
       // starved it out in 112 BC (Sallust, Jugurtha 9–16, 21–26): the king at Cirta until then is Adherbal (consultant
       // review 37)
       { name: 'Adherbal', from: -118, to: -112, note: 'Micipsa\'s son, who held Cirta and the east of the kingdom after his brother Hiempsal was murdered, until his cousin Jugurtha starved Cirta out and put him to death (Sallust, Jugurtha 12–16, 21–26)' },
-      { name: 'Jugurtha', from: -112, to: -105, note: 'who murdered his cousins Hiempsal and Adherbal, bought senators and called Rome a city for sale (Sallust, Jugurtha 12, 26, 35)' },
+      { name: 'Jugurtha', from: -112, to: -105, died: -104, note: 'who murdered his cousins Hiempsal and Adherbal, bought senators and called Rome a city for sale (Sallust, Jugurtha 12, 26, 35)' },
       { name: 'Gauda', from: -105, to: -88, note: 'Jugurtha\'s half-brother, set on the throne by Marius' },
       { name: 'Hiempsal', from: -88, to: -60, note: 'Hiempsal II, a scholar-king who wrote books in Punic (Sallust, Jugurtha 17)' },
       { name: 'Juba', from: -60, to: -46, note: 'Juba I, who destroyed Curio\'s army in 49 BC and died after Thapsus (Caesar, Civil War 2.40–42)' },
@@ -136,9 +141,9 @@ export const POWER_DEFS: Record<string, PowerDef> = {
         retold: { war: 'carrhae', chapter: 'carrhae', yours: 'whose general Surena destroyed a Roman army under {your} command at Carrhae', other: 'whose general Surena was beaten by the Romans at Carrhae' } },
       { name: 'Phraates IV', from: -37, to: -2, note: 'who beat Antony in Media and gave back Crassus\' eagles to Augustus in 20 BC' },
       { name: 'Phraataces', from: -2, to: 4, note: 'Phraates V, son of the Italian slave-girl Musa whom Augustus had sent his father' },
-      { name: 'Orodes III', from: 4, to: 6 },
-      { name: 'Vonones I', from: 8, to: 12, note: 'raised a hostage in Rome, and despised for it by his nobles (Tacitus, Annals 2.1–2)' },
-      { name: 'Artabanus II', from: 12, to: 38, note: 'who wrote to Tiberius telling him to kill himself (Suetonius, Tiberius 66)' },
+      { name: 'Orodes III', from: 4, to: 6, died: 6 },
+      { name: 'Vonones I', from: 8, to: 12, died: 19, note: 'raised a hostage in Rome, and despised for it by his nobles (Tacitus, Annals 2.1–2)' },
+      { name: 'Artabanus II', from: 12, to: 38, died: 38, note: 'who wrote to Tiberius telling him to kill himself (Suetonius, Tiberius 66)' },
       { name: 'Gotarzes II', from: 40, to: 51 },
       { name: 'Vologaeses I', from: 51, to: 78, note: 'who put his brother Tiridates on the throne of Armenia and made Nero crown him' },
       { name: 'Pacorus II', from: 78, to: 109 },
@@ -233,3 +238,10 @@ export const civicPower = (def: PowerDef): boolean => (def.kind === 'city' || de
 /** Does the power stand on its own in this year? */
 export const powerExists = (def: PowerDef, year: number): boolean =>
   def.from <= year && (def.to === undefined || year <= def.to) && !def.gaps?.some(([a, b]) => a <= year && year <= b);
+/** A power's name as a list, a card or a hover heads it in a year: its own, unless another power standing then has the
+ *  same name, when each goes by its people. Spain's free peoples and the kingdom under the Caucasus are both Iberia
+ *  until 19 BC; the World tab lists them as "The Iberians" and "The Iberians of the Caucasus" (R515). */
+export function nameIn(def: PowerDef, year: number): string {
+  const clash = Object.values(POWER_DEFS).some((o) => o.id !== def.id && o.name === def.name && powerExists(o, year));
+  return clash ? def.people.charAt(0).toUpperCase() + def.people.slice(1) : def.name;
+}

@@ -67,6 +67,7 @@ import { knowExterus } from './exteri';
 import { addOpinion, age, log, player, rankOf, shortName } from './util';
 import { commandTitle } from './military';
 import { clamp } from './rng';
+import { liveMen } from './institorState';
 import * as fx from './effects';
 
 const sg = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
@@ -639,8 +640,9 @@ const ECHOES: Echo[] = [
   // Historia Augusta, Aurelian 18.3–21.9; Zosimus 1.49 (the walls of Rome)
   { id: 'colqEchoJuthungi', year: 271, month: 1, key: 'colqJuthungi', when: (s) => reigningPrinceps(s)?.hist === 'aurelian',
     line: (_c, who) => `The Juthungi have come over the Alps into Italy and beaten Aurelian near Placentia before he turned and broke them, and Rome is to have walls again. ${who} told Caesar on the Danube that their gold was cheaper.` },
-  // Zosimus 1.60–61
-  { id: 'colqEchoPalmyra', year: 273, month: 3, key: 'colqPalmyra', when: (s) => reigningPrinceps(s)?.hist === 'aurelian',
+  // Zosimus 1.60–61. A man of the house trading at Palmyra lives through the sack itself that month (data/emporia.ts
+  // CLADES 'palmyra', engine/institor.ts inst_clades), and that scene tells it: the echo stays silent then.
+  { id: 'colqEchoPalmyra', year: 273, month: 3, key: 'colqPalmyra', when: (s) => reigningPrinceps(s)?.hist === 'aurelian' && !liveMen(s).some((m) => m.city.id === 'palmyra'),
     line: (_c, who) => `The Palmyrenes have risen again and killed the six hundred archers Aurelian left them, and he has come back and taken the city a second time. ${who} asked Zenobia at Emesa what her city would do when the legions went, and she told the truth.` },
   // Sozomen, Church History 2.9–10
   { id: 'colqEchoShapur', year: 344, month: 3, key: 'colqShapur', when: (s) => { const d = POWER_DEFS.persia; return !!d && powerExists(d, s.year) && !s.foreign?.persia?.gone && rulerNow(s, 'persia') === 'Shapur II'; },

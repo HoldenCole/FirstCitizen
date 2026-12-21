@@ -30,7 +30,7 @@ import * as fx from './effects';
 import { clamp } from './rng';
 import { log, player, sgn, yearLabel } from './util';
 import { atWarWithRome, foreignOf, foreignView, powersNow, rulerNow } from './foreignState';
-import { POWER_DEFS, footingIn, rulerIn, seatIn } from '../data/powers';
+import { POWER_DEFS, atSeat, footingIn, rulerIn, seatIn } from '../data/powers';
 import { BONDS, type BondDef } from '../data/alliances';
 import { knownToRome } from '../data/firstContact';
 import { provinceNameIn } from '../data/world';
@@ -241,7 +241,7 @@ export function weddingBar(s: GameState, c: Ctx): string | null {
 }
 
 const OPEN_WED: Opening[] = [
-  { ok: (_s, c) => !!writerOf(c), text: (s, c) => `A letter from ${writerOf(c)} at ${townOf(s, c)}, carried by a trader's ship and sealed with ${hisOf(s, c)} ring` },
+  { ok: (_s, c) => !!writerOf(c), text: (s, c) => `A letter from ${writerOf(c)} ${atSeat(townOf(s, c))}, carried by a trader's ship and sealed with ${hisOf(s, c)} ring` },
   { ok: (_s, c) => !!writerOf(c), text: (s, c) => `${writerOf(c)} writes from ${townOf(s, c)} in ${hisOf(s, c)} own hand, with news Rome will hear later from envoys` },
   { ok: (_s, c) => !!writerOf(c), text: (s, c) => `A slave of ${poss(writerOf(c))} household comes to your door with a letter from ${townOf(s, c)}, and waits for your answer` },
   { ok: (_s, c) => !writerOf(c), text: (s, c) => `A letter comes under the royal seal from the court at ${seatName(s, tieOf(c))}, brought by one of the king's own couriers` },
@@ -508,7 +508,7 @@ function echoMonth(s: GameState): void {
     const x = w ? exterus(s, pid, w) : undefined;
     const he = x && isWoman(x) ? 'she' : 'he';
     if (answer === 'went') {
-      const from = w ? `A letter from ${w} at ${town}: they still talk at court of the Roman who crossed the sea for the wedding of ${W.pair}, and ${he} says your house has friends there it has never met`
+      const from = w ? `A letter from ${w} ${atSeat(town)}: they still talk at court of the Roman who crossed the sea for the wedding of ${W.pair}, and ${he} says your house has friends there it has never met`
         : `A letter from the court at ${seat}: the king remembers the Roman who crossed the sea for the wedding of ${W.pair}, and sends his greetings to your house`;
       log(s, fx.join(from, regardAt(s, pid, NUP.echoWent)), 'good');
     } else if (answer === 'gift') {

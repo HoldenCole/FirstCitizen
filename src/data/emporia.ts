@@ -285,7 +285,7 @@ export const EMPORIA: Emporium[] = [
   { id: 'trapezus', name: 'Trapezus', region: 'the Euxine coast', lies: [[64, 'asia']], lon: 39.72, lat: 41.0, open: [[64, 400]],
     goods: ['Pontic timber', 'nuts and salt fish', 'supplies for the frontier', 'Armenian horses'], stake: 20_000, yield: 0.14,
     touch: ['armenia', 'goths', 'caucasus'], pirates: ['Gothic sea-raiders'],
-    near: ['armenia', 'caucasus', 'goths', 'bosporus', 'parthia', 'persia'], tongue: 'greek',
+    near: ['armenia', 'caucasus', 'albania', 'goths', 'bosporus', 'parthia', 'persia'], tongue: 'greek',
     line: 'The port of the Euxine fleet, where the road to Armenia begins: timber, salt fish and the frontier\'s supplies.',
     colour: [
       { text: 'The harbour is the fleet\'s, and the road to Armenia starts here: every soldier on the frontier passes through.' },

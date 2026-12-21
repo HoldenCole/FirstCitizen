@@ -359,6 +359,7 @@ const SURVIVES_HIM = new Set(['death_in_family', 'succession']);
 export function playerDies(s: GameState, cause: string): void {
   const pc = player(s);
   const heir = currentHeir(s);
+  const deadRank = rankOf(s, pc); // before anything changes: the world mourns a great man (engine/luctusGentium.ts, R516)
   pc.alive = false;
   pc.deathYear = s.year;
   const a = age(s, pc);
@@ -424,7 +425,7 @@ export function playerDies(s: GameState, cause: string): void {
   for (const k of ['exsScene', 'exsRome', 'exsFoe', 'exsExileAt', 'exsExileTo']) delete s.flags[k];
   // the letters he sent to kings and the wars that cost him his name at a court die with him; the courts think half as
   // well of his heir, and a guest-friend stays with the house (engine/abroadState.ts)
-  abroadSuccession(s);
+  abroadSuccession(s, { id: pc.id, rank: deadRank });
   // a trade dies with the man (a business is sold into the estate); the heir has his own schooling
   if (s.player.calling) {
     const cap = CALLINGS[s.player.calling.id]?.capital ?? 0;

@@ -104,7 +104,11 @@ export function closeRefuge(s: GameState, how?: RefugeEnd): void {
  *  father's regard; a guest-friend abroad passes to the heir, as hospitium passed from father to son, and writes to him
  *  (the flags engine/memoria.ts reads to queue the letters). Called by engine/family.ts on succession; it touches
  *  nothing else. */
-export function abroadSuccession(s: GameState): void {
+/** How strongly a court must have felt about the dead head of the house, one way or the other, for its answer to his
+ *  funeral to be written down (engine/luctusGentium.ts, R516). */
+export const LUCTUS_FELT = 40;
+
+export function abroadSuccession(s: GameState, dead?: { id: string; rank: number }): void {
   // a man who died at a court abroad: the house's record keeps the year, and whether he had refused Rome's recall
   if (s.sflags.refugeCourt) closeRefuge(s, s.flags.refugeStay ? 'stay' : 'died');
   for (const k of Object.keys(s.flags)) if (k.startsWith('abroadLetter_')) delete s.flags[k];
@@ -123,6 +127,13 @@ export function abroadSuccession(s: GameState): void {
     .sort((a, b) => Number(b === tie) - Number(a === tie))
     .slice(0, 2);
   const before = Object.fromEntries(friends.map((id) => [id, s.foreign![id].you ?? 0]));
+  // R516: the courts that loved or hated the dead man, before the halving below, for the world's answer to his funeral
+  // (engine/luctusGentium.ts reads and clears sflags.luctusGentium = "deadId|month|rank|pid:regard,…")
+  const felt = Object.entries(s.foreign ?? {})
+    .filter(([id, f]) => !f.gone && Math.abs(f.you ?? 0) >= LUCTUS_FELT && !!POWER_DEFS[id] && powerExists(POWER_DEFS[id], s.year))
+    .map(([id, f]) => `${id}:${f.you}`);
+  if (dead && felt.length) s.sflags.luctusGentium = `${dead.id}|${s.stats.monthsPlayed}|${dead.rank}|${felt.join(',')}`;
+  else delete s.sflags.luctusGentium;
   for (const f of Object.values(s.foreign ?? {})) if (f.you !== undefined) f.you = Math.round(f.you / 2);
   delete s.sflags.memHeir; delete s.flags.memHeirAt; delete s.flags.memHeirNext; delete s.sflags.memHeirOf;
   if (friends.length) {

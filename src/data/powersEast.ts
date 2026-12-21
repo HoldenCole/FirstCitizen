@@ -1,5 +1,5 @@
 // The powers of the East and the South (data/powers.ts has the shape and the rules): the Hellenistic kingdoms, Pontus
-// and Bithynia, Galatia, Cappadocia and Commagene, Armenia and the Caucasus, the Bosporus, Judaea, the Nabataeans,
+// and Bithynia, Galatia, Cappadocia and Commagene, Armenia, Iberia and Albania, the Bosporus, Judaea, the Nabataeans,
 // Arabia Felix, Kush, Crete, Palmyra, Sasanian Persia and the kings of India.
 // Powers that stood before the game's first year (218 BC) start at -218, so a reign begun earlier may start before it.
 // Borders count only while the province is Roman (data/world.ts); a warName is an enemy already in data/world.ts.
@@ -60,7 +60,7 @@ export const EAST_POWERS: Record<string, PowerDef> = {
       // burned Jannaeus' wall from Antipatris to the sea and fell against the Nabataeans (Josephus, Jewish Antiquities
       // 13.387–391)
       { name: 'Antiochus XII', from: -87, to: -84, note: 'the last of the brothers to hold Damascus, who burned Alexander Jannaeus\' wall from Antipatris to the sea on his march into Arabia and fell there in battle with the Nabataeans (Josephus, Jewish Antiquities 13.387–391)' },
-      { name: 'Tigranes II', from: -83, to: -69, note: 'the king of Armenia, whom the Syrians, worn out by their kings\' wars, called in to rule them (Justin 40.1; Appian, Syrian Wars 48)' },
+      { name: 'Tigranes II', from: -83, to: -69, died: -55, note: 'the king of Armenia, whom the Syrians, worn out by their kings\' wars, called in to rule them (Justin 40.1; Appian, Syrian Wars 48)' },
       { name: 'Antiochus XIII', from: -69, to: -64, note: 'set on his throne by Lucullus and put off it by Pompey (Appian, Syrian Wars 49, 70)' },
     ],
     // Rome's envoys warned Antiochus off Europe at Lysimacheia in 196 BC (Polybius 18.49–52); he crossed to Greece in
@@ -99,7 +99,7 @@ export const EAST_POWERS: Record<string, PowerDef> = {
       { name: 'Berenice IV', from: -58, to: -55, queen: true, note: 'who took the throne when the Alexandrians drove out her father, and was put to death by him when Gabinius brought him back (Strabo 17.1.11; Dio 39.58)' },
       { name: 'Ptolemy XII', from: -55, to: -51, note: 'restored by Gabinius\' legions for a promised ten thousand talents (Plutarch, Antony 3; Dio 39.55–58)' },
       { name: 'Cleopatra VII', from: -51, to: -30, queen: true, note: 'who won back her throne from her brother with Caesar\'s help, joined her fortune to Antony\'s and lost it at Actium, and died by her own hand rather than walk in a Roman triumph (Plutarch, Antony 84–86; Horace, Odes 1.37)' },
-      { name: 'Ptolemy XIII', from: -49, to: -48, note: 'the boy king whose ministers drove out his sister Cleopatra and had Pompey murdered on the shore at Pelusium (Caesar, Civil War 3.103–104); he drowned in the Nile fleeing Caesar (Alexandrian War 31)' },
+      { name: 'Ptolemy XIII', from: -49, to: -48, died: -47, note: 'the boy king whose ministers drove out his sister Cleopatra and had Pompey murdered on the shore at Pelusium (Caesar, Civil War 3.103–104); he drowned in the Nile fleeing Caesar (Alexandrian War 31)' },
     ],
     // Friends since Ptolemy II's embassy of 273 BC (Livy, Periochae 14); Popillius saved the kingdom in 168 BC (Polybius
     // 29.27) and Rome was its guardian after; the Alexandrians drove out Auletes in 58 BC and Berenice's envoys were
@@ -196,7 +196,7 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     // a title the Senate confirmed (Cicero, On the Responses of the Soothsayers 29), and died about 40 BC; Antony made
     // Amyntas king in 36 BC (Dio 49.32.3).
     rulers: [
-      { name: 'Deiotarus', from: -63, to: -40, note: 'who fought for Rome against Mithridates, was made king by Pompey, and was accused before Caesar in 45 BC of plotting to murder him while he was his guest (Cicero, For King Deiotarus 17–21)' },
+      { name: 'Deiotarus', from: -63, to: -40, died: -40, note: 'who fought for Rome against Mithridates, was made king by Pompey, and was accused before Caesar in 45 BC of plotting to murder him while he was his guest (Cicero, For King Deiotarus 17–21)' },
       { name: 'Amyntas', from: -36, to: -25, note: 'once Deiotarus\' secretary, made king by Antony (Dio 49.32.3), who changed sides before Actium (Plutarch, Antony 63) and was killed fighting the hill tribes of the Taurus (Strabo 12.6.3)' },
     ],
     // They fought for Antiochus at Magnesia (Livy 37.40); Manlius Vulso's war, 189 BC (Livy 38.12–27); Mithridates
@@ -261,8 +261,8 @@ export const EAST_POWERS: Record<string, PowerDef> = {
       { name: 'Antiochus I', from: -70, to: -38, note: 'Theos, who set his tomb among colossal gods on a mountain peak and wrote down the rites for them himself (OGIS 383); he bought off Antony\'s siege of Samosata (Plutarch, Antony 34)' },
       { name: 'Mithridates II', from: -38, to: -20, note: 'who led his men for Antony at Actium (Plutarch, Antony 61)' },
       { name: 'Mithridates III', from: -20, to: -12 },
-      { name: 'Antiochus III', from: -12, to: 17, note: 'whose death brought the kingdom under a Roman governor (Tacitus, Annals 2.42)' },
-      { name: 'Antiochus IV', from: 38, to: 72, note: 'given back his father\'s kingdom by Gaius, taken from it, and restored by Claudius (Dio 59.8.2, 60.8.1); the richest of the client kings (Tacitus, Histories 2.81); deposed by Vespasian on a charge of plotting with Parthia (Josephus, Jewish War 7.219–243)' },
+      { name: 'Antiochus III', from: -12, to: 17, died: 17, note: 'whose death brought the kingdom under a Roman governor (Tacitus, Annals 2.42)' },
+      { name: 'Antiochus IV', from: 38, to: 72, livedOn: true, note: 'given back his father\'s kingdom by Gaius, taken from it, and restored by Claudius (Dio 59.8.2, 60.8.1); the richest of the client kings (Tacitus, Histories 2.81); deposed by Vespasian on a charge of plotting with Parthia (Josephus, Jewish War 7.219–243)' },
     ],
     // Pompey made peace with Antiochus I in 64 BC (Appian, Mithridatic Wars 106, 114); Antony besieged Samosata in 38 BC
     // (Plutarch, Antony 34; Dio 49.20–22); AD 17–38 a Roman governor ruled it, which most of its people wanted (Tacitus,
@@ -298,34 +298,34 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     // until Tigranes II (Strabo 11.14.15). Roman- and Parthian-made kings: Res Gestae 27; Tacitus, Annals 2–15; Dio 68,
     // 78; the fourth-century kings from Ammianus.
     rulers: [
-      { name: 'Artaxias I', from: -189, to: -160, note: 'who built Artaxata on a plan the exiled Hannibal drew for him (Plutarch, Lucullus 31; Strabo 11.14.6)' },
+      { name: 'Artaxias I', from: -189, to: -160, died: -160, note: 'who built Artaxata on a plan the exiled Hannibal drew for him (Plutarch, Lucullus 31; Strabo 11.14.6)' },
       // Mithridates II of Parthia made war on him (Justin 42.2.6); the young Tigranes, a hostage among the Parthians, was
       // let go home for seventy valleys of Armenia (Strabo 11.14.15)
       { name: 'Artavasdes I', from: -120, to: -96, note: 'the king on whom Mithridates of Parthia made war; the young Tigranes went to the Parthians as a hostage, and came home to the throne at the price of seventy valleys of Armenia (Justin 42.2.6; Strabo 11.14.15)' },
       { name: 'Tigranes II', from: -95, to: -55, note: 'the Great, King of Kings, who ruled from the Caspian to Syria and had four kings run beside his horse as servants (Plutarch, Lucullus 21), and lost all but Armenia to Lucullus and Pompey' },
-      { name: 'Artavasdes II', from: -55, to: -34, note: 'a king who wrote Greek tragedies; he was watching the Bacchae with the Parthian king when Crassus\' head was thrown onto the stage (Plutarch, Crassus 33). Antony carried him off to Alexandria in chains (Dio 49.39–40)' },
+      { name: 'Artavasdes II', from: -55, to: -34, died: -31, note: 'a king who wrote Greek tragedies; he was watching the Bacchae with the Parthian king when Crassus\' head was thrown onto the stage (Plutarch, Crassus 33). Antony carried him off to Alexandria in chains (Dio 49.39–40)' },
       { name: 'Artaxias II', from: -33, to: -20, note: 'killed by his own kinsmen as Tiberius came to set his brother on the throne (Res Gestae 27; Tacitus, Annals 2.3)' },
       { name: 'Tigranes III', from: -20, to: -8, note: 'crowned by Tiberius in Augustus\' name (Res Gestae 27; Suetonius, Tiberius 9)' },
       // reigned with his sister Erato as wife and queen against Augustus' wishes; died in a war with barbarians (Tacitus,
       // Annals 2.3–4; Dio 55.10a)
       { name: 'Tigranes IV', from: -7, to: 1, note: 'who reigned with his sister Erato as his wife and queen, against Augustus\' wishes, and died fighting a barbarian war (Tacitus, Annals 2.3–4; Dio 55.10a)' },
       // Augustus' king, "driven out, not without disaster to us" (Tacitus, Annals 2.4)
-      { name: 'Artavasdes III', from: -5, to: -2, note: 'the king Augustus set over Armenia, soon driven out again, and not without disaster to Rome (Tacitus, Annals 2.4)' },
+      { name: 'Artavasdes III', from: -5, to: -2, livedOn: true, note: 'the king Augustus set over Armenia, soon driven out again, and not without disaster to Rome (Tacitus, Annals 2.4)' },
       { name: 'Ariobarzanes', from: 2, to: 4, note: 'a Mede, made king by Gaius Caesar (Res Gestae 27; Tacitus, Annals 2.4)' },
-      { name: 'Artavasdes', from: 4, to: 6, note: 'Ariobarzanes\' son, soon killed (Res Gestae 27; Tacitus, Annals 2.4)' },
-      { name: 'Vonones', from: 12, to: 16, note: 'a Parthian king driven from his own throne, taken in by the Armenians and then removed by Rome (Tacitus, Annals 2.4, 2.68)' },
+      { name: 'Artavasdes', from: 4, to: 6, died: 6, note: 'Ariobarzanes\' son, soon killed (Res Gestae 27; Tacitus, Annals 2.4)' },
+      { name: 'Vonones', from: 12, to: 16, died: 19, note: 'a Parthian king driven from his own throne, taken in by the Armenians and then removed by Rome (Tacitus, Annals 2.4, 2.68)' },
       { name: 'Artaxias III', from: 18, to: 34, note: 'Zeno, son of the king of Pontus, crowned by Germanicus at Artaxata (Tacitus, Annals 2.56)' },
       { name: 'Arsaces', from: 34, to: 35, note: 'a Parthian prince put on the throne by his father Artabanus and poisoned within the year (Tacitus, Annals 6.31–33)' },
       { name: 'Mithridates', from: 35, to: 37, note: 'brother of the king of Iberia, made king by Tiberius (Tacitus, Annals 6.32–33), then imprisoned by Gaius (Dio 60.8.1)' },
       { name: 'Mithridates', from: 42, to: 51, note: 'restored by Claudius (Dio 60.8.1; Tacitus, Annals 11.8–9) and murdered by his nephew Radamistus (Tacitus, Annals 12.44–47)' },
-      { name: 'Radamistus', from: 51, to: 53, note: 'who killed his uncle for the throne, and fled with his wife Zenobia, who begged him to kill her rather than let her be taken (Tacitus, Annals 12.51)' },
+      { name: 'Radamistus', from: 51, to: 53, died: 58, note: 'who killed his uncle for the throne, and fled with his wife Zenobia, who begged him to kill her rather than let her be taken (Tacitus, Annals 12.51)' },
       { name: 'Tiridates I', from: 53, to: 58, note: 'the brother of the Parthian king, driven out by Corbulo (Tacitus, Annals 13.37–41)' },
-      { name: 'Tigranes VI', from: 60, to: 61, note: 'a prince raised in Rome, set up by Corbulo (Tacitus, Annals 14.26)' },
+      { name: 'Tigranes VI', from: 60, to: 61, livedOn: true, note: 'a prince raised in Rome, set up by Corbulo (Tacitus, Annals 14.26)' },
       { name: 'Tiridates I', from: 63, to: 72, note: 'who laid his diadem before Nero\'s statue and came to Rome in AD 66 to take it back from Nero\'s hand (Tacitus, Annals 15.29; Suetonius, Nero 13); the Alans nearly dragged him off his horse with a lasso (Josephus, Jewish War 7.249–250)' },
       // set up by the Parthian king Pacorus II and deposed by his successor Osroes without Rome's leave: the wrong Trajan
       // came east to right (Dio 68.17.2)
-      { name: 'Exedares', from: 110, to: 112, note: 'a Parthian prince on the Armenian throne, whom King Osroes deposed without asking Rome; Trajan made that his cause for war (Dio 68.17.2)' },
-      { name: 'Parthamasiris', from: 113, to: 114, note: 'a Parthian prince who laid his diadem at Trajan\'s feet and was killed after leaving his camp; Trajan made Armenia a province (Dio 68.19–20)' },
+      { name: 'Exedares', from: 110, to: 112, livedOn: true, note: 'a Parthian prince on the Armenian throne, whom King Osroes deposed without asking Rome; Trajan made that his cause for war (Dio 68.17.2)' },
+      { name: 'Parthamasiris', from: 113, to: 114, died: 114, note: 'a Parthian prince who laid his diadem at Trajan\'s feet and was killed after leaving his camp; Trajan made Armenia a province (Dio 68.19–20)' },
       // Hadrian gave up Trajan's province and let the Armenians have a king again (Historia Augusta, Hadrian 21.11): the
       // Vologaeses son of Sanatruces to whom Trajan's legate in Armenia, Catilius Severus, had yielded part of the country
       // for peace in 117 (Dio 68.30.3). His end is not dated; the usual reckoning gives him until about 140.
@@ -337,15 +337,15 @@ export const EAST_POWERS: Record<string, PowerDef> = {
       // Vologaeses IV destroys Severianus' legion at Elegeia, 161 (Dio 71.2.1); Statius Priscus takes Artaxata, 163
       // (Historia Augusta, Marcus 9.1). Pacorus ended in Rome, where he buried his brother as "Aurelius Pacorus, king of
       // Great Armenia" (Inscriptiones Graecae XIV 1472).
-      { name: 'Pacorus', from: 161, to: 163, note: 'set on the throne by the Parthian king after his army destroyed a Roman legion at Elegeia (Dio 71.2.1); deposed when Statius Priscus took Artaxata, he ended his days in Rome, where he buried his brother as "Aurelius Pacorus, king of Great Armenia"' },
+      { name: 'Pacorus', from: 161, to: 163, livedOn: true, note: 'set on the throne by the Parthian king after his army destroyed a Roman legion at Elegeia (Dio 71.2.1); deposed when Statius Priscus took Artaxata, he ended his days in Rome, where he buried his brother as "Aurelius Pacorus, king of Great Armenia"' },
       // Martius Verus brings Sohaemus back and makes Priscus' new city, Caenepolis, the first in Armenia (Dio 71.3.1);
       // Lucius Verus' coins of 164, REX ARMENIIS DATVS. How long he reigned after is not known: the last sure years are
       // the 170s.
       { name: 'Sohaemus', from: 164, to: 175, note: 'brought back to his throne by Martius Verus, who made the new city Priscus had founded, Caenepolis, the first in Armenia (Dio 71.3.1)' },
       // Caracalla's trick (Dio 78.12.1); Dio leaves the king unnamed, and the Armenians remembered him as Khosrov. The
       // start of his reign is the usual reckoning.
-      { name: 'Khosrov', from: 191, to: 216, note: 'who was quarrelling with his own sons when Caracalla invited him with friendly letters to make peace among them, and threw him into prison; the Armenians took up arms rather than submit (Dio 78.12.1)' },
-      { name: 'Tiridates II', from: 217, to: 252, note: 'son of the king Caracalla threw into prison, crowned with Macrinus\' blessing (Dio 78.12, 78.27); he fled to Rome when Shapur took Armenia (Zonaras 12.21)' },
+      { name: 'Khosrov', from: 191, to: 216, livedOn: true, note: 'who was quarrelling with his own sons when Caracalla invited him with friendly letters to make peace among them, and threw him into prison; the Armenians took up arms rather than submit (Dio 78.12.1)' },
+      { name: 'Tiridates II', from: 217, to: 252, livedOn: true, note: 'son of the king Caracalla threw into prison, crowned with Macrinus\' blessing (Dio 78.12, 78.27); he fled to Rome when Shapur took Armenia (Zonaras 12.21)' },
       // Shapur's son, "great king of Armenia" in his father's inscription at Naqsh-i Rustam
       { name: 'Hormizd-Ardashir', title: 'great king', from: 253, to: 271, note: 'a son of Shapur, set over Armenia when the Persians took it from its kings, and named its great king in his father\'s record of his reign (Shapur\'s inscription at Naqsh-i Rustam)' },
       // king of Armenia until he left it for the Persian throne (the Paikuli inscription)
@@ -354,9 +354,9 @@ export const EAST_POWERS: Record<string, PowerDef> = {
       // Tiridates' son and grandson (Faustus of Byzantium 3.3–21); the dates are the usual reckoning, about 330–338 and
       // 339–350
       { name: 'Khosrov III', from: 330, to: 338, note: 'Tiridates\' son, called the Short, whose general Vache Mamikonian threw back the horde King Sanesan led through the Caucasus against him (Faustus of Byzantium 3.7)' },
-      { name: 'Tiran', from: 339, to: 349, note: 'Khosrov\'s son, betrayed to the Persians by his own chamberlain and blinded; his son Arsaces was crowned in his place (Faustus of Byzantium 3.20–21)' },
+      { name: 'Tiran', from: 339, to: 349, livedOn: true, note: 'Khosrov\'s son, betrayed to the Persians by his own chamberlain and blinded; his son Arsaces was crowned in his place (Faustus of Byzantium 3.20–21)' },
       { name: 'Arsaces', from: 350, to: 368, note: 'Rome\'s ally, whom Shapur lured to his court, blinded and bound in silver chains (Ammianus 27.12.3)' },
-      { name: 'Pap', from: 370, to: 374, note: 'set on his father\'s throne by Roman soldiers, and murdered at a Roman general\'s banquet when he grew too independent (Ammianus 27.12.9–13; 30.1.18–21)' },
+      { name: 'Pap', from: 370, to: 374, died: 374, note: 'set on his father\'s throne by Roman soldiers, and murdered at a Roman general\'s banquet when he grew too independent (Ammianus 27.12.9–13; 30.1.18–21)' },
     ],
     // Strabo 11.14.15 (friends of Rome); Appius Claudius' demand for Mithridates in 71 BC (Plutarch, Lucullus 21);
     // Lucullus at Tigranocerta, 69 BC (Plutarch, Lucullus 24–29); Tigranes yields to Pompey, 66 BC (Plutarch, Pompey
@@ -391,18 +391,22 @@ export const EAST_POWERS: Record<string, PowerDef> = {
   },
 
   caucasus: {
-    id: 'caucasus', name: 'Iberia and Albania', people: 'the peoples of the Caucasus', kind: 'kingdom', title: 'king', from: -218,
-    // Two kingdoms under the Caucasus (Strabo 11.3–4), in touch with Rome from Pompey's war of 66–65 BC.
+    id: 'caucasus', name: 'Iberia', people: 'the Iberians of the Caucasus', kind: 'kingdom', title: 'king', from: -218,
+    // The Iberians of the upper Cyrus under the Caucasus (Strabo 11.3), in touch with Rome from Pompey's war of 65 BC.
+    // Their people is "the Iberians of the Caucasus", never bare "the Iberians": Spain's peoples are "the Iberians" in
+    // the same years (iberians, data/powersWest.ts, 218–19 BC), and a line must say whose envoys came (R515).
+    // The id is the old one, kept so that old saves load: until Round 508 this power was Iberia and Albania together,
+    // and Albania, east of it down to the Caspian Sea, is now a power of its own (albania, below).
     capital: { name: 'Harmozica', lon: 44.72, lat: 41.84 },
-    // Only the kings the sources name and date. Pompey fought Oroeses of Albania (attack at the Saturnalia of 66 BC:
-    // Dio 36.54; beaten in 65 BC: Dio 37.3–4) and Artoces of Iberia (Dio 37.1–2; Plutarch, Pompey 34–35); Canidius beat
-    // Pharnabazus of Iberia in 36 BC (Dio 49.24.1); Pharasmanes I of Iberia is in Tacitus from AD 35 to 60 (Annals
-    // 6.32–35, 12.44–48, 13.37, 14.26); Pharasmanes II under Hadrian and Antoninus (Historia Augusta, Hadrian 13.9,
-    // 17.11–12, Antoninus 9.6; Dio 69.15.1). Mithridates from Vespasian's inscription at Harmozica (ILS 8795); Mirian at the
-    // traditional dates of the Georgian chronicles, whose conversion Rufinus tells without naming him (Church History
-    // 10.11); Sauromaces and Aspacures in Ammianus (27.12.4, 27.12.16–17).
+    // Only the kings the sources name and date. Pompey fought Artoces of Iberia in 65 BC (Dio 37.1–2; Plutarch, Pompey
+    // 34); Canidius beat Pharnabazus of Iberia in 36 BC (Dio 49.24.1); Pharasmanes I of Iberia is in Tacitus from AD 35
+    // to 60 (Annals 6.32–35, 12.44–48, 13.37, 14.26); Pharasmanes II under Hadrian and Antoninus (Historia Augusta,
+    // Hadrian 13.9, 17.11–12, Antoninus 9.6; Dio 69.15.1). Mithridates from Vespasian's inscription at Harmozica (ILS
+    // 8795); Mirian at the traditional dates of the Georgian chronicles, whose conversion Rufinus tells without naming
+    // him (Church History 10.11); Sauromaces and Aspacures in Ammianus (27.12.4, 27.12.16–17). Oroeses, whom Pompey
+    // fought in 66 and 65 BC, was the Albanians' king, and Zober, whom Canidius beat with Pharnabazus at his side, the
+    // next Albanian king named (albania, below).
     rulers: [
-      { name: 'Oroeses', from: -66, to: -65, note: 'king of the Albanians, who fell on Pompey\'s winter camps at the Saturnalia and was beaten twice (Dio 36.54, 37.3–4; Plutarch, Pompey 34–35)' },
       { name: 'Artoces', from: -65, to: -65, note: 'king of the Iberians, who fled before Pompey across the river Cyrus and gave his children as hostages (Dio 37.1–2; Plutarch, Pompey 34)' },
       { name: 'Pharnabazus', from: -36, to: -36, note: 'king of the Iberians, beaten by Antony\'s general Canidius and made to march with him against the Albanians (Dio 49.24.1)' },
       { name: 'Pharasmanes I', from: 35, to: 60, note: 'king of the Iberians, who won Armenia for his brother at Tiberius\' bidding and beat the Parthians (Tacitus, Annals 6.32–35), and later put his own son Radamistus to death to prove his loyalty to Rome (Tacitus, Annals 13.37)' },
@@ -411,21 +415,96 @@ export const EAST_POWERS: Record<string, PowerDef> = {
       { name: 'Mirian', from: 284, to: 360, note: 'king of the Iberians, named Mirian in his people\'s own chronicles, whom a captive Christian woman brought to the faith with his queen; he sent to Constantine for priests (Rufinus, Church History 10.11; Socrates, Church History 1.20)' },
       { name: 'Sauromaces', from: 361, to: 378, note: 'Rome\'s king of the Iberians, whom Shapur drove out; Valens\' general Terentius brought him back with twelve legions, and the kingdom was split along the river Cyrus with Shapur\'s man Aspacures (Ammianus 27.12.4, 27.12.16–17)' },
     ],
-    // Pompey's war 66–65 BC and the hostages (Dio 36.54, 37.1–5); Canidius 36 BC (Dio 49.24.1); Pharasmanes for Tiberius
-    // AD 35 (Tacitus, Annals 6.32–35); Vespasian walled Harmozica for King Mithridates, "friend of Caesar and of the
-    // Romans", in AD 75 (ILS 8795); the peace of Nisibis gave Rome the crowning of Iberia's king (Peter the Patrician,
-    // fragment 14); after Jovian's peace Shapur drove out Rome's king Sauromaces (Ammianus 27.12.4).
-    footing: [[-218, 'neutral'], [-66, 'war'], [-64, 'client'], [-36, 'war'], [-35, 'client'], [35, 'ally'], [75, 'friend'], [298, 'client'], [363, 'wary']],
+    // Pompey's war with Artoces in the spring of 65 BC and the hostages (Dio 37.1–2; Plutarch, Pompey 34); Canidius 36 BC
+    // (Dio 49.24.1); Pharasmanes for Tiberius AD 35 (Tacitus, Annals 6.32–35); Vespasian walled Harmozica for King
+    // Mithridates, "friend of Caesar and of the Romans", in AD 75 (ILS 8795); the peace of Nisibis gave Rome the crowning
+    // of Iberia's king (Peter the Patrician, fragment 14); after Jovian's peace Shapur drove out Rome's king Sauromaces
+    // (Ammianus 27.12.4).
+    footing: [[-218, 'neutral'], [-65, 'war'], [-64, 'client'], [-36, 'war'], [-35, 'client'], [35, 'ally'], [75, 'friend'], [298, 'client'], [363, 'wary']],
     strength: [[-218, 20], [-66, 30], [-64, 20], [35, 35], [135, 35], [298, 25], [363, 20]],
     // No province of the game reaches the Caucasus.
     borders: [],
-    gods: 'the Sun, Zeus and above all the Moon, whose high priest among the Albanians ranks next to the king (Strabo 11.4.7)',
-    goods: ['gold washed down the mountain streams and caught in fleeces (Strabo 11.2.19)', 'horses', 'wine from vines that bear for years without pruning (Strabo 11.4.3)'],
-    army: 'Albanian foot and horse with javelins and bows, in breastplates and helmets of hide (Strabo 11.4.5), and Iberian farmers and herdsmen called out to hold the mountain passes',
-    sketch: 'Two kingdoms beyond Armenia under the snows of the Caucasus: Iberia, a land of farmers, towns and tiled roofs, and Albania, of herdsmen who speak twenty-six tongues and have no use for coin (Strabo 11.3.1, 11.4.4–6).',
+    // Armazi, the chief god of the Iberians in their own chronicles (the Conversion of Kartli), whose name the royal
+    // fortress bears (Armaztsikhe, the Greeks' Harmozica: Strabo 11.3.5); the four orders of the Iberians, the second
+    // the priests, who also settle the quarrels with their neighbours (Strabo 11.3.6).
+    gods: 'gods of their own, above all Armazi, whose name the royal fortress of Harmozica bears; an order of priests keeps the worship and settles the quarrels with their neighbours',
+    goods: ['gold washed down the mountain streams and caught in fleeces (Strabo 11.2.19)', 'horses'],
+    // Strabo 11.3.3: the plain is farmed by a peaceable people; the mountains are held by warriors who live like the
+    // Scythians and Sarmatians, their neighbours and kin, and at need they muster many tens of thousands from their own
+    // people and from those neighbours.
+    army: 'peaceable farmers of the plain, and warriors of the mountains who live like the Scythians and Sarmatians, their neighbours and kin; at need they muster many tens of thousands, from their own people and from those neighbours',
+    // Strabo 11.3.1 (towns, tiled roofs, market places and public buildings of skilled work), 11.3.5 (the passes from
+    // the nomads of the north, which a few men can hold) and 11.3.6 (the four orders: the royal kin, the priests, the
+    // soldiers and farmers, and the common people, who are the king's slaves).
+    sketch: 'A kingdom of farmers and towns on the upper Cyrus, beyond Armenia under the snows of the Caucasus. Its towns have tiled roofs, market places and buildings of skilled work, and it holds the passes the horsemen of the north must take. Its people are ranked in four orders: the royal kin, the priests, the soldiers and farmers, and the king\'s bondsmen.',
     lore: [
-      { from: -65, text: 'Pompey fought both their kings in 65 BC, and Rome courts them still to keep the mountain passes shut against the horsemen of the north.' },
+      // Plutarch, Pompey 34; Dio 37.1–2 (Artoces' children as hostages); Strabo 11.3.5 (the passes)
+      { from: -65, text: 'Pompey beat them in 65 BC and took their king\'s children as hostages, and Rome courts their kings still, to keep the mountain passes shut against the horsemen of the north.' },
       { from: 330, text: 'The Iberian king and queen have taken up the faith of Christ, taught by a captive woman, and sent to Constantine for priests (Rufinus, Church History 10.11).' },
+    ],
+  },
+
+  albania: {
+    id: 'albania', name: 'Albania', people: 'the Albanians', kind: 'kingdom', title: 'king', from: -218,
+    // Herdsmen of the lower Cyrus between Iberia and the Caspian Sea, with the Caucasus above them (Strabo 11.4.1–2): a
+    // kingdom of its own beside Iberia (Round 508; until then the two shared the power caucasus, above). It outlasts the
+    // game's years, under the Persian kings from the third century.
+    // Cabalaca, the capital (Pliny, Natural History 6.29), at Qabala in the hills north of the Cyrus.
+    capital: { name: 'Cabalaca', lon: 47.85, lat: 40.98 },
+    // Only the kings the sources name and date: Oroeses in Pompey's war, who attacked in the Saturnalia of 66 BC (Dio
+    // 36.54.1–2; Plutarch, Pompey 34.1–3) and was beaten by the Abas in 65 BC, where his brother Cosis fell to Pompey's
+    // own spear (Plutarch, Pompey 35.1–3; Dio 37.3–5); Zober, beaten by Canidius in 36 BC with the Iberian king
+    // Pharnabazus marching beside him, and won over (Dio 49.24.1). Augustus' Res Gestae (31) and Ammianus (18.6.22,
+    // 19.2.3) speak of a king of the Albanians without his name.
+    rulers: [
+      { name: 'Oroeses', from: -66, to: -65, note: 'king of the Albanians, who fell on the Roman winter camps in the Saturnalia and was beaten off, and was beaten again by the river Abas, where his brother Cosis died on Pompey\'s own spear' },
+      { name: 'Zober', from: -36, to: -36, note: 'king of the Albanians, beaten by Antony\'s general Canidius, who brought the Iberian king Pharnabazus with him, and won over to Rome' },
+    ],
+    // At war with Pompey from the Saturnalia of 66 BC to the battle by the Abas in 65, then at peace (Dio 36.54, 37.3–5;
+    // Plutarch, Pompey 34–36); beaten by Canidius and won over, 36 BC (Dio 49.24.1); their king sought Augustus'
+    // friendship by envoys (Res Gestae 31; data/foreignNews.ts albania_augustus); with Pharasmanes of Iberia against the
+    // Parthians, AD 35, paid by Vitellius (Tacitus, Annals 6.33; Josephus, Antiquities 18.97); Trajan gave them a king,
+    // AD 114 (Eutropius 8.3.1); Hadrian kept their kings friendly with gifts, though they would not come to him
+    // (Historia Augusta, Hadrian 21.13); under the Persians, whose King of Kings Shapur counts Albania among his lands in
+    // his inscription at Naqsh-i Rustam (Res Gestae Divi Saporis): the game dates it with Armenia's fall to him, about
+    // 252 (Zonaras 12.21; armenia, above); their king and his men with Shapur II at Amida, AD 359 (Ammianus 18.6.22,
+    // 19.2.3), until Jovian's peace of 363 (Ammianus 25.7).
+    footing: [[-218, 'neutral'], [-66, 'war'], [-64, 'friend'], [-36, 'war'], [-35, 'friend'], [35, 'ally'], [37, 'friend'], [114, 'client'], [117, 'friend'], [252, 'wary'], [359, 'war'], [364, 'wary']],
+    // A larger levy than the Iberians': sixty thousand foot and twenty-two thousand horse, the force they risked against
+    // Pompey (Strabo 11.4.5); broken by the Abas (Plutarch, Pompey 35) and by Canidius (Dio 49.24.1); the Alans laid
+    // Albania waste in AD 135 (Dio 69.15.1); a vassal of the Persians, whose king rode with Shapur II to Amida (Ammianus
+    // 18.6.22, 19.2.3).
+    strength: [[-218, 20], [-66, 35], [-64, 20], [-36, 20], [-35, 15], [35, 25], [134, 25], [135, 15], [160, 20], [252, 25], [359, 30]],
+    // No province of the game reaches the Caspian.
+    borders: [],
+    // Strabo 11.4.7: they worship the Sun, Zeus and the Moon, the Moon above all, whose temple is near Iberia; her priest
+    // is the most honoured man after the king and rules the sacred land, wide and full of people, and the temple slaves,
+    // many of whom fall into a god-sent frenzy and prophesy.
+    gods: 'the Sun, Zeus and above all the Moon, whose temple stands near Iberia; her priest ranks next to the king and rules the temple\'s wide lands and its slaves, some of whom prophesy in a holy frenzy',
+    // Strabo 11.4.3 (vines that are never dug and are pruned only every fifth year; rich plains and pastures); Pliny,
+    // Natural History 8.149–150 (the great hound a king of the Albanians gave Alexander)
+    goods: ['wine from vines they prune only once in five years', 'hounds of a great breed', 'horses and cattle from the plains'],
+    // Strabo 11.4.5: javelins and bows, breastplates, long shields and helmets of the hides of wild beasts like the
+    // Iberians', and a larger army than theirs, sixty thousand foot and twenty-two thousand horse.
+    army: 'a larger levy than the Iberians can raise, up to sixty thousand foot and twenty-two thousand horse, with javelins and bows, breastplates, long shields and helmets of beast hide',
+    // Strabo 11.4.1 (shepherds, between Iberia and the Caspian, the Caucasus above them), 11.4.3 (plains better watered
+    // than Babylonia or Egypt), 11.4.4 (no coined money, no number above a hundred, trade by barter), 11.4.6 (twenty-six
+    // tongues; one king over all, where once each tongue had its own).
+    sketch: 'Herdsmen of the plains on the lower Cyrus, between Iberia and the Caspian Sea, with the Caucasus to the north. They speak twenty-six tongues and once had a king for each, but one king rules them all now. They use no coin, trade by barter and count no higher than a hundred, and their plains are better watered than Babylonia or Egypt.',
+    lore: [
+      // Plutarch, Pompey 35.1–36.1 (the Abas; Cosis; turned back three days short of the Caspian by the snakes); Dio 37.3–5
+      { from: -65, text: 'Pompey beat them by the river Abas in 65 BC and killed the king\'s brother Cosis with his own spear. Then he marched for the Caspian Sea, and turned back three days short of it for fear of the snakes.' },
+      // the rock inscription at Boyukdash in Gobustan, south of Baku (AE 1951, 263): Lucius Julius Maximus, centurion of
+      // the Twelfth Legion Fulminata, under Domitian, whose title Germanicus dates it to AD 84–96. The year is not
+      // known, so the line comes in 90.
+      { from: 90, text: 'A centurion of the Twelfth Legion, the Thunderbolt, has cut his name and Caesar\'s into a rock near the Caspian shore.' },
+      // Dio 69.15.1
+      { from: 135, text: 'In AD 135 the Alans came south through the Caucasus and laid Albania waste, and Media after it.' },
+      // Res Gestae Divi Saporis (Shapur's inscription at Naqsh-i Rustam, which lists Albania among his lands); dated with
+      // Armenia's fall, as the footing. No king is named, so the line stays true under Shapur's heirs.
+      { from: 252, text: 'They answer to the Persian King of Kings now, and Albania is counted among his lands.' },
+      // Ammianus 18.6.22, 19.2.3
+      { from: 359, text: 'Their king rode with Shapur to the siege of Amida in AD 359, and the Albanians took their place in the ring around its walls.' },
     ],
   },
 
@@ -443,7 +522,7 @@ export const EAST_POWERS: Record<string, PowerDef> = {
       { name: 'Polemon', from: -14, to: -8, note: 'king of Pontus, given the Bosporus by Agrippa and killed fighting the tribes of the Maeotic lake (Strabo 11.2.11; Dio 54.24.6)' },
       { name: 'Dynamis', from: -8, to: 7, queen: true, note: 'ruling alone, honoured on her inscriptions as a friend of the Romans' },
       { name: 'Aspurgus', from: 14, to: 37, note: 'a friend of the Romans on his inscriptions, whose heirs ruled as Rome\'s client kings under the names Tiberius Julius' },
-      { name: 'Mithridates', from: 41, to: 45, note: 'made king by Claudius (Dio 60.8.2), who rose against Rome, was beaten by Roman cohorts and surrendered on condition that he not be led in a triumph (Tacitus, Annals 12.15–21)' },
+      { name: 'Mithridates', from: 41, to: 45, died: 68, note: 'made king by Claudius (Dio 60.8.2), who rose against Rome, was beaten by Roman cohorts and surrendered on condition that he not be led in a triumph (Tacitus, Annals 12.15–21)' },
       { name: 'Cotys I', from: 45, to: 68, note: 'his brother, set up by Rome in his place (Tacitus, Annals 12.15, 12.18)' },
       { name: 'Rhescuporis I', from: 68, to: 90 },
       { name: 'Sauromates I', from: 93, to: 123, note: 'whose letters to Trajan passed through the hands of Pliny, governor of Bithynia (Pliny, Letters 10.63–67)' },
@@ -491,14 +570,14 @@ export const EAST_POWERS: Record<string, PowerDef> = {
       { name: 'Aristobulus I', from: -104, to: -103, note: 'the first of them to put on a king\'s diadem (Josephus, Antiquities 13.301)' },
       { name: 'Alexander Jannaeus', from: -103, to: -76, note: 'a warrior high priest at war with his neighbours and his own people, who crucified eight hundred of his enemies (Josephus, Antiquities 13.380)' },
       { name: 'Salome Alexandra', from: -76, to: -67, queen: true, note: 'his widow, who ruled nine years in her own right and kept the peace (Josephus, Antiquities 13.405–432)' },
-      { name: 'Aristobulus II', from: -67, to: -63, note: 'who fought his brother for the throne until Pompey stormed the Temple and took him to Rome for his triumph (Josephus, Antiquities 14.54–79)' },
+      { name: 'Aristobulus II', from: -67, to: -63, died: -49, note: 'who fought his brother for the throne until Pompey stormed the Temple and took him to Rome for his triumph (Josephus, Antiquities 14.54–79)' },
       // high priest by Pompey's settlement in 63 BC, without the diadem (Josephus, Antiquities 14.73); ethnarch as well only by
       // Caesar's decree of 47 BC (Antiquities 14.191–195)
       { name: 'Hyrcanus II', from: -63, to: -48, title: 'high priest', note: 'high priest by Pompey\'s grace, without a king\'s diadem, with Antipater the Idumaean as his minister (Josephus, Antiquities 14.73)' },
-      { name: 'Hyrcanus II', from: -47, to: -40, title: 'high priest and ethnarch', note: 'made ethnarch as well as high priest by Caesar\'s decree of 47 BC, for the men he and Antipater sent to Caesar at Alexandria (Josephus, Antiquities 14.127–139, 14.191–195)' },
+      { name: 'Hyrcanus II', from: -47, to: -40, died: -30, title: 'high priest and ethnarch', note: 'made ethnarch as well as high priest by Caesar\'s decree of 47 BC, for the men he and Antipater sent to Caesar at Alexandria (Josephus, Antiquities 14.127–139, 14.191–195)' },
       { name: 'Antigonus', from: -40, to: -37, note: 'the last Hasmonean king, put on the throne by the Parthians and beheaded at Antioch on Antony\'s orders (Josephus, Antiquities 15.8–10; Dio 49.22.6)' },
       { name: 'Herod', from: -37, to: -4, note: 'the Idumaean, made king by the Senate on Antony\'s motion in 40 BC (Josephus, Antiquities 14.381–389), who rebuilt the Temple in marble and gold (Josephus, Antiquities 15.380–425)' },
-      { name: 'Archelaus', from: -4, to: 6, title: 'ethnarch', note: 'Herod\'s son, ethnarch of Judaea, deposed by Augustus and banished to Vienna on the Rhone; Judaea became a province (Josephus, Antiquities 17.342–344)' },
+      { name: 'Archelaus', from: -4, to: 6, died: 18, title: 'ethnarch', note: 'Herod\'s son, ethnarch of Judaea, deposed by Augustus and banished to Vienna on the Rhone; Judaea became a province (Josephus, Antiquities 17.342–344)' },
       { name: 'Agrippa I', from: 41, to: 44, note: 'Herod\'s grandson, friend of Gaius and Claudius, who gave him his grandfather\'s kingdom (Josephus, Antiquities 19.274–275); he died suddenly at Caesarea (Josephus, Antiquities 19.343–350)' },
     ],
     // Allies since 161 BC (1 Maccabees 8); Pompey takes the Temple, 63 BC (Josephus, Antiquities 14.54–73; Tacitus,
@@ -614,7 +693,7 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     capital: { name: 'Cnossus', lon: 25.16, lat: 35.3 },
     // The cities had no king; Lasthenes led them in the last war (Dio 36.19; Velleius 2.34; Diodorus 40.1).
     rulers: [
-      { name: 'Lasthenes', from: -69, to: -67, note: 'the Cnossian who led the Cretans against Metellus, and whom Pompey tried to spare from walking in Metellus\' triumph (Dio 36.17a–19; Velleius 2.34)' },
+      { name: 'Lasthenes', from: -69, to: -67, livedOn: true, note: 'the Cnossian who led the Cretans against Metellus, and whom Pompey tried to spare from walking in Metellus\' triumph (Dio 36.17a–19; Velleius 2.34)' },
     ],
     // Q. Fabius Labeo made them free their Roman and Italian captives in 189 BC (Livy 37.60); they sided with Mithridates
     // and the pirates, and M. Antonius was beaten off Crete about 72 BC; the Senate demanded hostages, ships and their
@@ -636,8 +715,8 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     capital: { name: 'Palmyra', lon: 38.27, lat: 34.55 },
     rulers: [
       { name: 'Odaenathus', from: 260, to: 267, note: 'the lord of Palmyra who chased Shapur back over the Euphrates after Valerian\'s capture, called himself King of Kings and was made commander of all the East; murdered with his eldest son (Historia Augusta, Gallienus 10, 13; Thirty Pretenders 15; Zosimus 1.39)' },
-      { name: 'Zenobia', from: 267, to: 272, queen: true, note: 'his widow, ruling for her son Vaballathus, who took Egypt and Asia as far as Ancyra and called herself Augusta, until Aurelian took her and led her in his triumph in golden chains (Zosimus 1.44–59; Historia Augusta, Thirty Pretenders 30)' },
-      { name: 'Antiochus', from: 273, to: 273, note: 'a kinsman of Zenobia whom the Palmyrenes made king when they rose again; Aurelian sacked the city and let him go as not worth punishing (Zosimus 1.60–61)' },
+      { name: 'Zenobia', from: 267, to: 272, livedOn: true, queen: true, note: 'his widow, ruling for her son Vaballathus, who took Egypt and Asia as far as Ancyra and called herself Augusta, until Aurelian took her and led her in his triumph in golden chains (Zosimus 1.44–59; Historia Augusta, Thirty Pretenders 30)' },
+      { name: 'Antiochus', from: 273, to: 273, livedOn: true, note: 'a kinsman of Zenobia whom the Palmyrenes made king when they rose again; Aurelian sacked the city and let him go as not worth punishing (Zosimus 1.60–61)' },
     ],
     // Odaenathus fights Persia for Rome from 260 (Historia Augusta, Gallienus 10; Zosimus 1.39); Zenobia seizes Egypt in
     // 270 (Zosimus 1.44); Aurelian's war 272 (Zosimus 1.50–56) and the second rising 273 (Zosimus 1.60–61).

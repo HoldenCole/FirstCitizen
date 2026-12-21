@@ -93,7 +93,7 @@ export interface RaiderMark {
  *  through the straits to the Euxine. */
 export const EAST_WATERS: readonly string[] = ['asia', 'cilicia', 'syria', 'aegyptus', 'macedonia', 'athens', 'rhodes', 'delphi', 'troy', 'alexandria', 'cyclades',
   'pontus', 'bithynia', 'pergamon', 'cappadocia', 'ptolemies', 'seleucids', 'cretans', 'galatians', 'armenia', 'commagene', 'judaea', 'nabataeans',
-  'bosporus', 'achaeans', 'aetolians', 'macedon', 'thracians', 'parthia', 'persia', 'palmyra', 'kush', 'india', 'arabia_felix', 'caucasus'];
+  'bosporus', 'achaeans', 'aetolians', 'macedon', 'thracians', 'parthia', 'persia', 'palmyra', 'kush', 'india', 'arabia_felix', 'caucasus', 'albania'];
 /** The western seas: Sicily, Sardinia and Corsica, the islands off Italy, Africa, Spain and Massilia (a governor of
  *  Transalpine Gaul rode the coast road: engine/iter.ts ROUTE). */
 export const WEST_WATERS: readonly string[] = ['sicilia', 'sardinia', 'africa', 'hispania_citerior', 'hispania_ulterior', 'massilia', 'numidia', 'mauri', 'carthage',
@@ -109,9 +109,10 @@ const BALEARIC_WATERS = ['hispania_citerior', 'hispania_ulterior', 'iberians', '
  *  ships for Alexandria sailed from Puteoli by the strait of Messana: engine/iter.ts PORTS). */
 const TYRRHENIAN_WATERS = ['sicilia', 'sardinia', 'africa', 'numidia', 'mauri', 'syracuse', 'pontiae', 'hispania_citerior', 'hispania_ulterior', 'iberians',
   'massilia', 'aegyptus', 'ptolemies', 'alexandria'];
-/** The Euxine: the Bosporan kingdom, the coast of Pontus and the Caucasus (a governor of Moesia rode to the Danube:
- *  engine/iter.ts ROUTE). */
-const EUXINE_WATERS = ['bosporus', 'pontus', 'caucasus'];
+/** The Euxine: the Bosporan kingdom, the coast of Pontus and the Caucasus, and Albania beyond it, reached by the same
+ *  sea to Phasis and the road from there through Iberia (Strabo 11.2.17, 11.3.4; a governor of Moesia rode to the
+ *  Danube: engine/iter.ts ROUTE). */
+const EUXINE_WATERS = ['bosporus', 'pontus', 'caucasus', 'albania'];
 /** The Aegean of the Heruli, with the Troad and the islands. */
 const AEGEAN_WATERS = ['athens', 'macedonia', 'delphi', 'achaeans', 'cyclades', 'troy', 'macedon'];
 /** The Franks' voyage of c. 280: out of the Euxine, through the Aegean, to Sicily, Africa and the Pillars. */

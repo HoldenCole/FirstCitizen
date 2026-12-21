@@ -8,7 +8,7 @@ import { POWER_DEFS } from '../src/data/powers';
 /** The power ids every data agent and the map share (the brief's list). */
 const IDS = [
   'carthage', 'gauls', 'germans', 'iberians', 'mauri', 'macedon', 'illyrians', 'thracians', 'dacians', 'britons', 'caledonians', 'celts', 'sarmatians', 'goths', 'numidia',
-  'pergamon', 'seleucids', 'ptolemies', 'pontus', 'bithynia', 'galatians', 'cappadocia', 'commagene', 'armenia', 'caucasus', 'bosporus', 'judaea', 'nabataeans',
+  'pergamon', 'seleucids', 'ptolemies', 'pontus', 'bithynia', 'galatians', 'cappadocia', 'commagene', 'armenia', 'caucasus', 'albania', 'bosporus', 'judaea', 'nabataeans',
   'arabia_felix', 'kush', 'cretans', 'palmyra', 'persia', 'india', 'parthia',
 ];
 const region = (id: string) => REGIONS.find((r) => r.id === id)!;

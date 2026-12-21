@@ -284,6 +284,7 @@ import { civitasMonthly } from './civitasAmici';
 import { auxiliaRegumMonthly } from './auxiliaRegum';
 import { deusMonthly } from './deusHospitis';
 import { memoriaMonthly } from './memoria';
+import { luctusGentiumMonthly } from './luctusGentium';
 import { foreignWarsMonthly } from './foreignWars';
 import { nuptiaeRegumMonthly } from './nuptiaeRegum';
 import { foreignMonthly } from './foreign';
@@ -552,6 +553,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   deusMonthly(s); // a friend abroad sends his people's god, at a sickbed or years into the friendship (R456)
   puerRegiusMonthly(s); // the king's son a boy of the house knew comes into his kingdom, and remembers (R424)
   memoriaMonthly(s); // the debts abroad come back: the king you raised writes, the hostage sends word, friends write to the heir (every month: it keeps the head of the house)
+  luctusGentiumMonthly(s); // two to six months after a head of the house dies, the courts that loved him answer his funeral (R516)
   abroadMonthly(s); // your own ties abroad first: a guest-friend's letter comes before the Senate hears the news
   aulaMonthly(s); // the people of the court he is staying at, and their ends in their years (R492)
   exsiliumMonthly(s); // an exile's place kept true, and the scene of the island or the town he was sent to (R449)

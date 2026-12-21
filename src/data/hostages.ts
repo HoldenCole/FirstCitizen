@@ -34,8 +34,10 @@ export const NAME_POOLS: Record<string, readonly string[]> = {
   gothic: ['Aoric', 'Alavivus', 'Munderic', 'Colias', 'Sueridus', 'Fritigern'],
   // Spain: Allucius the Celtiberian (Livy 26.50), Indibilis and Mandonius of the Ilergetes (Livy 22.21, 28.24),
   // Retogenes (Appian, Iberica 94), Olyndicus (Florus 1.33.14), Thurrus (Livy 40.49), Audax and Ditalcus, Viriathus'
-  // friends (Appian, Iberica 74), Corocotta the Cantabrian (Dio 56.43)
-  iberian: ['Allucius', 'Indibilis', 'Mandonius', 'Retogenes', 'Olyndicus', 'Thurrus', 'Audax', 'Ditalcus', 'Corocotta'],
+  // friends (Appian, Iberica 74), Corocotta the Cantabrian (Dio 56.43); and five of the Spanish horsemen whom Pompeius
+  // Strabo made citizens before Asculum in 89 BC, plain men of no fame, for the years between (the bronze of the Turma
+  // Salluitana, CIL I² 709; engine/hospites.ts has them too)
+  iberian: ['Allucius', 'Indibilis', 'Mandonius', 'Retogenes', 'Olyndicus', 'Thurrus', 'Audax', 'Ditalcus', 'Corocotta', 'Sosimilus', 'Urgidar', 'Illurtibas', 'Estopeles', 'Turtumelis'],
   // Numidia: Gulussa and Mastanabal, Masinissa's sons, and Adherbal, Hiempsal and Massiva of his house (Sallust,
   // Jugurtha 5, 35); Oxyntas son of Jugurtha (Appian, Civil Wars 1.42); Tacfarinas (Tacitus, Annals 2.52)
   numidian: ['Gulussa', 'Mastanabal', 'Adherbal', 'Hiempsal', 'Massiva', 'Oxyntas', 'Tacfarinas'],
@@ -94,6 +96,16 @@ export const POOL_YEARS: Partial<Record<string, [from: number, until: number]>> 
   moorish: [-220, 0],
   mauretanian: [1, 500],
 };
+
+/** The years of a man the writers date, where a pool spans centuries: a boy is given his name only within NAME_SPAN
+ *  years of them (engine/hostage.ts), so a Spanish chief's son of 63 BC is not called Indibilis, who died fighting in
+ *  205 BC. A name not listed serves every age of its pool. */
+export const NAME_YEARS: Record<string, [from: number, to: number]> = {
+  Allucius: [-209, -209], Indibilis: [-218, -205], Mandonius: [-218, -205], Thurrus: [-179, -179], Olyndicus: [-170, -170],
+  Audax: [-139, -139], Ditalcus: [-139, -139], Retogenes: [-133, -133], Corocotta: [-26, -19],
+};
+/** A generation either side of a dated man's years. */
+export const NAME_SPAN = 30;
 
 /** Each man's own tribe, where his people was a land of many tribes: a boy drawn for the Gauls or the Germans takes
  *  his tribe with his name (Chariovalda was a Batavian, Catumerus a Chattan; Maroboduus' Marcomanni were Suebi,

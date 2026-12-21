@@ -6,7 +6,7 @@ import type { GameState, LogEntry } from '../engine/types';
 import { KNOWN_VIEW, LAKES_PATH, LAND_PATH, MAP_H, MAP_W, RIVERS, project } from '../data/mapPath';
 import { PROVINCES, ROME_LONLAT, isRomanIn, provinceMapName, provinceNameIn } from '../data/world';
 import { POINTERS, POWERS, POWER_HOME, POWER_HOME_WIDE, REGIONS, ROADS, SEAS, capitalIn, ownerOf, type MapRegion } from '../data/mapRegions';
-import { POWER_DEFS, atSeat, powerExists, rulerIn, seatIn, type PowerDef } from '../data/powers';
+import { POWER_DEFS, atSeat, nameIn, powerExists, rulerIn, seatIn, type PowerDef } from '../data/powers';
 import { RANGES } from '../data/mapRelief';
 import { atWarWithRome, foreignView, rulerNow, warEnemies, warPower } from '../engine/foreignState';
 import { refugeSummary, refugeYears } from '../engine/abroad';
@@ -26,7 +26,7 @@ import { hostTown } from '../engine/hospites';
 import { inheritedTie } from '../engine/tieAbroad';
 import { peaceOf } from '../engine/foreign';
 import type { Exterus } from '../engine/types';
-import { exteriOf, isHouseFriend, isWoman } from '../engine/exteri';
+import { bareName, deathWords, exteriOf, isHouseFriend, isWoman } from '../engine/exteri';
 import { roleShort, standingLine } from '../engine/amiciExteri';
 import { houseRefuges, type Refuge } from '../engine/abroadState';
 import { knownToRome } from '../data/firstContact';
@@ -34,8 +34,9 @@ import { RIVALRIES } from '../data/rivalries';
 import { HIST_WARS } from '../data/histwars';
 import { truceYears } from '../engine/histwars';
 import { underEmperors } from '../engine/military'; // the wars on the map under the emperors are history's (R500)
-import { friendRecord } from '../engine/exteri';
-import { LIFE_ORDER, lifeBounds, lifeLines, lifeOf, lifeSummary, lifeYear, placeYears, spanYears, whereIn, type Life, type LifeKind, type LifePlace } from '../engine/iterVitae';
+import { newsKeys } from './newsKeys'; // which power a line or a battle speaks of (R515)
+import { LIFE_ORDER, friendAt, friendsOf, goneLine, lifeBounds, lifeLines, lifeOf, lifeSummary, lifeYear, placeYears, roofLine, spanYears, whereIn, type Life, type LifeFriend, type LifeKind, type LifePlace } from '../engine/iterVitae';
+import { foreignWarRecorded, romeWarRecorded, warRecordWords } from '../engine/warRecord'; // history's wars or this game's (R510)
 import { addYears, yearsBetween } from '../engine/util';
 import { TEMPERS, TEMPER_ALPHA, TEMPER_COLOUR, TEMPER_WORD, clientOfRome, temperLine, temperOf, temperSummary, warsSummary } from './mapTemper';
 import { WanderInfo, WanderLegend, WanderRoads, wanderLayout } from './mapWander'; // the wandering peoples' roads (R475)
@@ -58,7 +59,7 @@ const BOND_COLOUR: Record<BondDef['kind'], string> = { kin: '#a8740f', ally: '#5
 const knotD = (x: number, y: number, r: number): string => `M${x.toFixed(1)} ${(y - r).toFixed(1)}L${(x + r).toFixed(1)} ${y.toFixed(1)}L${x.toFixed(1)} ${(y + r).toFixed(1)}L${(x - r).toFixed(1)} ${y.toFixed(1)}Z`;
 /** A bond's name, for its hover line and its tooltip: "Kin: the Parthians and the Armenians", "Sworn allies: the Dacians
  *  and the Sarmatians", "In touch: the Dacians and the Parthians" for a contact that binds nothing (by people, so
- *  "Iberia and Albania" never doubles the "and"). */
+ *  "the Iberians of the Caucasus and the Albanians" reads plainly). */
 export const bondName = (b: BondDef): string => `${b.binds === 'none' ? 'In touch' : b.kind === 'kin' ? 'Kin' : 'Sworn allies'}: ${POWER_DEFS[b.a]?.people ?? b.a} and ${POWER_DEFS[b.b]?.people ?? b.b}`;
 /** A whole number for the reader, with a true minus sign: "−2", not "-2". */
 const minus = (n: number): string => (n < 0 ? `\u2212${-n}` : `${n}`);
@@ -194,7 +195,6 @@ export function governedText(ys: number[]): string {
   return u.length > 3 ? `governed ${u.length} times, last ${yearLabel(u[u.length - 1])}` : `governed ${yearsText(u)}`;
 }
 const and = (xs: string[]): string => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : xs[0] ?? '');
-const strip = (t: string): string => t.replace(/^the /, '');
 /** Where a guest-friend's own town lies when it is not his court's capital (the towns engine/hospites.ts names):
  *  Bibracte on Mont Beuvray, Agedincum (Sens), Cabalaca (Qabala), Phasis (Poti), Pessinus (Ballıhisar). */
 const TOWN_AT: Record<string, [number, number]> = { Bibracte: [4.04, 46.92], Agedincum: [3.28, 48.2], Cabalaca: [47.85, 40.98], Phasis: [41.67, 42.15], Pessinus: [31.58, 39.33] };
@@ -256,9 +256,14 @@ export function houseDeeds(s: GameState, id: string): string[] {
     if (s.sflags.abroadMission === id) out.push('has an embassy at their court now');
     const refuge = refugeYears(s, id);
     if (refuge.length) out.push(`took refuge at their court in exile in ${refuge.map((y) => yearLabel(y)).join(' and ')}`);
-    // the battles you fought against them in the provinces, as the battle marks name the enemy
-    const keys = [strip(def.people), strip(def.name)].filter((k) => k.length > 3);
-    const fought = Object.entries(s.provinces ?? {}).flatMap(([pid, q]) => (q.battles ?? []).filter((b) => keys.some((k) => b.enemy.includes(k))).map((b) => `${b.won ? 'won' : 'lost'} in ${provinceNameIn(pid, b.year)}, ${yearLabel(b.year)}`));
+    // the battles you fought against them in the provinces, as the battle marks name the enemy (a name another power
+    // of that year shares is neither's, and another power's longer name is struck out first: world.tsx newsKeys)
+    const against = (enemy: string, year: number): boolean => {
+      const { keys, longer } = newsKeys(def, year);
+      const text = longer.reduce((t, x) => t.split(x).join(''), enemy);
+      return keys.filter((k) => k.length > 3).some((k) => text.includes(k));
+    };
+    const fought = Object.entries(s.provinces ?? {}).flatMap(([pid, q]) => (q.battles ?? []).filter((b) => against(b.enemy, b.year)).map((b) => `${b.won ? 'won' : 'lost'} in ${provinceNameIn(pid, b.year)}, ${yearLabel(b.year)}`));
     if (fought.length) out.push(`fought them (${fought.join('; ')})`);
   }
   return out;
@@ -600,7 +605,7 @@ export function mapLayout(s0: GameState, frame: MapFrame, view: View, selected?:
       const a = labelOf.get(w.by), b = labelOf.get(w.on);
       // a war among peoples Rome knows only by hearsay is not drawn (R463): Rome does not know of it
       if (!a || !b || a.hearsay || b.hearsay || !inBox(a.x, a.y) || !inBox(b.x, b.y)) return null;
-      return { key: `f:${w.id}`, rome: false, fresh: w.started >= year, pick: selected === w.by ? w.on : w.by, ...warArc(a.x, a.y - lift, b.x, b.y - lift, known ? 30 * z : 22, known ? 46 * z : 30) };
+      return { key: `f:${w.id}`, rome: false, fresh: w.started >= year, pick: selected === w.by ? w.on : w.by, recorded: foreignWarRecorded(w), ...warArc(a.x, a.y - lift, b.x, b.y - lift, known ? 30 * z : 22, known ? 46 * z : 30) };
     }),
     // Rome's wars: an arc from each people fighting Rome (the war's foe and its dated allies, engine/foreignState.ts
     // warEnemies) to the province where it is fought
@@ -608,9 +613,10 @@ export function mapLayout(s0: GameState, frame: MapFrame, view: View, selected?:
       const a = labelOf.get(p);
       const b = provLabels.find((l) => l?.r.id === w.province);
       if (!a || !b || a.hearsay || !inBox(a.x, a.y) || !inBox(b.x, b.y)) return null;
-      return { key: `r:${w.id}|${p}`, rome: true, fresh: false, pick: p, ...warArc(a.x, a.y - lift, b.x, b.y - LS.label * 0.35, known ? 30 * z : 22, known ? 46 * z : 30) };
+      return { key: `r:${w.id}|${p}`, rome: true, fresh: false, pick: p, recorded: romeWarRecorded(s, w), ...warArc(a.x, a.y - lift, b.x, b.y - LS.label * 0.35, known ? 30 * z : 22, known ? 46 * z : 30) };
     })) : []),
-  ].filter((a): a is { key: string; rome: boolean; fresh: boolean; pick: string; d: string; mx: number; my: number } => !!a);
+    // R510: `recorded`, a war history records (engine/warRecord.ts), else one the dice raised in this game; its hover says which
+  ].filter((a): a is { key: string; rome: boolean; fresh: boolean; pick: string; recorded: boolean; d: string; mx: number; my: number } => !!a);
   for (const a of warArcs) taken.push([a.mx - 9, a.my - 9, a.mx + 9, a.my + 9]);
   // kin and sworn allies (Wars and Friends-and-foes views; engine/foreignBonds.ts): a line in the bond's colour between
   // the two capitals, when both are in the frame, named on hover or focus
@@ -763,10 +769,36 @@ export function mapLayout(s0: GameState, frame: MapFrame, view: View, selected?:
     const text = lifeMarkText(p, named);
     return { key: p.key, p, kind: lifeKindOf(p), x, y: foot - 4 * k, r: 3.3 * k, k, text, words: lifeWords(x, foot - 4 * k, k, text), fs: lifeFs, seen: p.first <= year, now: lifeAt?.key === p.key };
   }).filter((m): m is NonNullable<typeof m> => !!m) : [];
-  // in the Your-life view a guest-friend and the others your house knows are marked from the year your house knew them
-  const knewBy = (since: number | undefined) => !life || (since ?? -Infinity) <= year;
-  const friends = Object.values(POWER_DEFS).filter((d) => powerExists(d, year) && s.foreign?.[d.id]?.friend && knewBy(friendRecord(s0, d.id)?.since)).map((d) => {
+  // R510: what became of each man your house knows abroad, and when (engine/iterVitae.ts friendsOf): the map draws him as
+  // he was in the year shown (friendAt), from the year your house knew him, living at his town, greyed once dead, in the
+  // mark beside Rome while he lives under your roof, and not at all once he is gone for good, no one knows where
+  const fates: LifeFriend[] = lifeRec?.friends ?? friendsOf(s0);
+  const fateOfMan = (power: string, name: string): LifeFriend | undefined => fates.find((f) => f.power === power && bareName(f.name) === bareName(name));
+  const inFrameAt = (cx: number, cy: number) => cx >= frameBox[0] && cx <= frameBox[2] && cy >= frameBox[1] && cy <= frameBox[3];
+  // the men of peoples abroad under your roof in Rome (a refugee, a prince or a boy raised in your house, a hostage), in
+  // the Your-house and Your-life views: one mark beside the city's own, a bust in a gold ring, placed before every other
+  // mark of the house so it keeps its place by Rome; how many on it when there are several, each named in the hover. In
+  // Your life a man who died under your roof stays in it, greyed (the whole mark greyed when all of them are dead).
+  const roofMen = regard || life ? fates.filter((f) => { const a = friendAt(f, year); return a === 'roof' || (life && a === 'roofDead'); }) : [];
+  let roof: { x: number; y: number; k: number; men: { name: string; line: string; dead: boolean }[]; dead: boolean; mark: Box } | undefined;
+  if (roofMen.length && inFrameAt(rx, ry)) {
+    const k = (known ? 1.5 : 1.2) * z;
+    // clear of the pin as well, which stands on Rome while you are at home and is drawn over every mark
+    const pin: Box[] = here.unmarked ? [] : [[px - 7 * z, py - 22 * z, px + 7 * z, py]];
+    const [x, y] = placeHouse(rx, ry, k, 3.5 * z, 'start', false, [...taken, ...pin], frameBox);
+    const mark: Box = [x - 4.5 * k, y - 8 * k, x + 4.5 * k, y];
+    taken.push(mark);
+    const men = roofMen.map((f) => ({ name: f.name, line: roofLine(f, year), dead: friendAt(f, year) === 'roofDead' }));
+    roof = { x, y, k, men, dead: men.every((m) => m.dead), mark };
+  }
+  const friends = Object.values(POWER_DEFS).filter((d) => powerExists(d, year) && s.foreign?.[d.id]?.friend).map((d) => {
     const who = s.foreign![d.id].friend!;
+    // at his town while he lives there, greyed once he is dead (R510); not before your house knew him, once he is gone,
+    // nor while he lives under your roof
+    const lf = fateOfMan(d.id, who);
+    const now = lf ? friendAt(lf, year) : life ? undefined : 'abroad';
+    if (now !== 'abroad' && now !== 'dead') return null;
+    const dead = now === 'dead' ? deathWords(lf?.dead?.year) : undefined;
     const town = hostTown(d.id, who, year);
     const own = TOWN_AT[town];
     const seatAt = seatIn(d, year);
@@ -786,7 +818,7 @@ export function mapLayout(s0: GameState, frame: MapFrame, view: View, selected?:
       return b[0] > box.x + 10 * z && b[2] < box.x + box.w - 10 * z && b[1] > box.y + 10 * z && b[3] < box.y + box.h - 10 * z && !taken.some((q) => overlaps(q, b));
     });
     if (at) taken.push(textBox(at[0], at[1], who, 15 * z, at[2], 0.6));
-    return { id: d.id, who, town, x, y, k, at, house };
+    return { id: d.id, who, town, x, y, k, at, house, dead };
   }).filter((f): f is NonNullable<typeof f> => !!f);
   // R450 (consultant defect I10): the others your house knows abroad (engine/exteri.ts, the World tab's list), a bronze
   // bust at the town where they live this year (engine/hospites.ts), or beside their court's mark; one mark for all who
@@ -808,14 +840,29 @@ export function mapLayout(s0: GameState, frame: MapFrame, view: View, selected?:
     if (at) taken.push(textBox(at[0], at[1], text, 13 * z, at[2], 0.6));
     return at;
   };
-  const groups = new Map<string, { id: string; town: string; who: Exterus[] }>();
-  for (const x of knownAbroad(s)) {
-    if (!knewBy(x.since)) continue;
+  // R510: still one mark for everyone of a town, and in the Your-life view the dead there too, after the living (`died`:
+  // the words of each man's death, "died in 6 BC", none for the living), so a town keeps one mark however many of its
+  // men have died: greyed when all of them are dead, a grey bust behind the bronze one when only some are
+  const groups = new Map<string, { id: string; town: string; who: Exterus[]; died: (string | undefined)[] }>();
+  const putMan = (x: Exterus, died?: string) => {
     const town = hostTown(x.power, x.name, year);
     const key = `${x.power}|${town}`;
-    const g = groups.get(key);
-    if (g) g.who.push(x); else groups.set(key, { id: x.power, town, who: [x] });
-  }
+    const g = groups.get(key) ?? { id: x.power, town, who: [], died: [] };
+    const i = died === undefined ? g.died.filter((d) => d === undefined).length : g.who.length;
+    g.who.splice(i, 0, x);
+    g.died.splice(i, 0, died);
+    groups.set(key, g);
+  };
+  // in the Your-life view everyone as he was in the year the slider shows (engine/iterVitae.ts friendAt), once each
+  // however many records the scenes kept of him; in the others the living abroad this year (knownAbroad)
+  if (lifeRec) {
+    for (const f of lifeRec.friends) {
+      const d = POWER_DEFS[f.power];
+      const now = friendAt(f, year);
+      if (!d || f.guest || (now !== 'abroad' && now !== 'dead') || !powerExists(d, year) || s.foreign?.[f.power]?.gone) continue;
+      putMan(f.rec, now === 'dead' ? deathWords(f.dead?.year) : undefined);
+    }
+  } else for (const x of knownAbroad(s)) putMan(x);
   const acquaintances = [...groups.entries()].map(([key, g]) => {
     const d = POWER_DEFS[g.id];
     const own = TOWN_AT[g.town];
@@ -830,7 +877,11 @@ export function mapLayout(s0: GameState, frame: MapFrame, view: View, selected?:
     const names = g.who.map((w) => w.name);
     const label = names.length > 2 ? `${names[0]} and ${names.length - 1} more` : names.join(' and ');
     const at = regard ? wordsAt(x, y, k, label) : undefined;
-    return { key, id: g.id, town: g.town, who: g.who, names, label, x, y, k, at, mark };
+    // R510: how many of them live; `dead` when none does (the mark greyed), `ghost` when some have died (a grey bust
+    // behind the bronze one); `died` only where someone has
+    const living = g.died.filter((d) => d === undefined).length;
+    const died = living < g.who.length ? g.died : undefined;
+    return { key, id: g.id, town: g.town, who: g.who, names, label, x, y, k, at, mark, died, living, dead: living === 0, ghost: living > 0 && !!died };
   }).filter((a): a is NonNullable<typeof a> => !!a);
   // R450: the courts where your house took refuge in exile (engine/abroadState.ts houseRefuges), at the court's seat in
   // the year it came, beside the court's mark when that is where it stands, with the years written beside it where
@@ -894,14 +945,15 @@ export function mapLayout(s0: GameState, frame: MapFrame, view: View, selected?:
   const journeys = life && lifeRec ? journeyLayout(s0, lifeRec, { z, known, frame: frameBox, taken, year, markAt }) : { roads: [], towers: [] };
   let letter: ReturnType<typeof letterLayout>;
   if (life && letterKey) {
-    const f = letterKey[0] === '&' ? friends.find((x) => x.id === letterKey.slice(1)) : undefined;
-    const g = letterKey[0] === '*' ? acquaintances.find((x) => x.key === letterKey.slice(1)) : undefined;
+    // R510: no letter to the dead (their marks greyed); the men under your roof have no mark abroad to write to
+    const f = letterKey[0] === '&' ? friends.find((x) => x.id === letterKey.slice(1) && !x.dead) : undefined;
+    const g = letterKey[0] === '*' ? acquaintances.find((x) => x.key === letterKey.slice(1) && !x.dead) : undefined;
     const to = f ? friendWhere(f.id, f.who, year) : g ? friendWhere(g.id, g.who[0].name, year) : undefined;
     const mark: [number, number] | undefined = f ? [f.x, f.y - 4 * f.k] : g ? [g.x, g.y - 4 * g.k] : undefined;
     const from: End = !pastYear ? letterFrom(s0) : lifeAt ? placeEnd(lifeAt, year) : lifeHome ? placeEnd(lifeHome, year) : { at: ROME_LONLAT, name: 'Rome' };
     if (to && mark) letter = letterLayout(from, to, s0.month, year, { z, known, frame: frameBox, taken, a: [px, py], b: mark });
   }
-  return { known, east, regard, life, z, box, cmd, here, px, py, rx, ry, owners, legendPowers, pointers, LS, powerLabels, peaceLabels, provLabels, romanLands, warArcs, bondLines, roadW, roads, rangeNames, capitals, capNames, friends, acquaintances, refuges, agents, raid, gods, lifeRec, lifeMarks, lifeAt, year, state: s, wanders, journeys, letter };
+  return { known, east, regard, life, z, box, cmd, here, px, py, rx, ry, owners, legendPowers, pointers, LS, powerLabels, peaceLabels, provLabels, romanLands, warArcs, bondLines, roadW, roads, rangeNames, capitals, capNames, friends, acquaintances, refuges, agents, raid, gods, lifeRec, lifeMarks, lifeAt, year, state: s, wanders, journeys, letter, roof, fates };
 }
 
 /** Those your house knows abroad whom the map marks (R450): everyone in the World tab's list (engine/exteri.ts
@@ -933,6 +985,18 @@ export function refugeLine(s: GameState, key: string): string {
   const t = houseRefuges(s).flatMap((r, i) => (r.id === id && seatIn(d, r.from).name === seat && all[i] ? [all[i]] : [])).join('; ');
   return t ? `${t.charAt(0).toUpperCase()}${t.slice(1)}` : '';
 }
+/** R510: one of them who is dead by the year shown, for his greyed mark's hover and title: who he was to your house,
+ *  where he lived, and when he died ("Gauda, a go-between, at Cirta among the Numidians; died in 6 BC"). Pure. */
+export const deadLine = (s: GameState, x: Exterus, died: string): string => `${x.name}, ${deadRest(s, x, died)}`;
+/** The same without his name, for the hover line that writes the name in bold. A dead king does not reign. */
+function deadRest(s: GameState, x: Exterus, died: string): string {
+  const d = POWER_DEFS[x.power];
+  const r = roleShort(s, x);
+  const role = r === 'reigning' ? `a ${isWoman(x) ? 'queen' : 'king'} your house knew` : r;
+  return `${role}, ${atSeat(hostTown(x.power, x.name, s.year))}${d ? ` among ${d.people}` : ''}; ${died}`;
+}
+/** The grey of a mark for one who is dead by the year shown (R510): his house or bust, desaturated (the CSS fades it). */
+const DEAD_FILL = '#a8a196', DEAD_STROKE = '#6b6358';
 /** The bust that marks one your house knows abroad, its foot at 0 (as HOUSE_D's): a head over the shoulders. */
 const BUST_D = 'M0 -8.2a2.25 2.25 0 1 1 -0.01 0Z M-3.7 0C-3.7 -2.6 -2.1 -3.5 0 -3.5C2.1 -3.5 3.7 -2.6 3.7 0Z';
 /** The gate that marks a refuge abroad, its foot at 0: an arch with its opening. */
@@ -1129,7 +1193,7 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
           {/* the wars, beneath every name */}
           {warArcs.map((a) => <path key={a.key} d={a.d} class={`map-warline${a.rome ? ' rome' : ''}${a.fresh ? ' new' : ''}`} fill="none" />)}
           {warArcs.map((a) => (
-            <g key={a.key} transform={`translate(${a.mx.toFixed(1)},${a.my.toFixed(1)}) scale(${known ? 1.35 * z : 1})`} class={`map-warmark${a.rome ? ' rome' : ''}`} pointer-events="all" data-war={a.key}
+            <g key={a.key} transform={`translate(${a.mx.toFixed(1)},${a.my.toFixed(1)}) scale(${known ? 1.35 * z : 1})`} class={`map-warmark${a.rome ? ' rome' : ''}${hover === '!' + a.key ? ' hot' : ''}`} pointer-events="all" data-war={a.key}
               onMouseEnter={() => setHover('!' + a.key)} onClick={() => onSelect?.(a.pick)}>
               <circle r="8.5" fill="#f7f0de" />
               <path d={SWORDS_D} fill="none" stroke-width="1.7" stroke-linecap="round" />
@@ -1139,6 +1203,10 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
           <WanderRoads marks={L.wanders} known={known} z={z} hover={hover} setHover={setHover} />
           {/* R507: the roads of his journeys, red, with their stations, beneath the capitals and every name (ui/mapCursus.tsx) */}
           {life && <JourneyRoads roads={L.journeys.roads} towers={L.journeys.towers} z={z} hover={hover} setHover={setHover} />}
+          {/* R510: the swords keep their own hover (whether history records the war) where a road's wider hit-line,
+              drawn over the wars, crosses them */}
+          {warArcs.map((a) => <circle key={'h' + a.key} cx={a.mx.toFixed(1)} cy={a.my.toFixed(1)} r={(8.5 * (known ? 1.35 * z : 1)).toFixed(1)} fill="transparent" pointer-events="all" class="map-warhit" data-war-hit={a.key}
+            onMouseEnter={() => setHover('!' + a.key)} onClick={() => onSelect?.(a.pick)} />)}
           {/* R507: a letter's way to the one hovered or clicked, over his roads and beneath the capitals, the house's marks
               and every name (its days are written over them) */}
           {L.letter && <LetterRoute way={L.letter} z={z} />}
@@ -1159,27 +1227,51 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
           {/* R494: the roads home from the trading cities where a man of the house is, beneath the house's marks */}
           <AgentRoads places={agents} z={z} />
           {/* your guest-friends: a gold house at his town, or beside his court's mark, clear of its name */}
-          {friends.map((f) => (
-            <g key={'f' + f.id} class="map-friend map-focus" pointer-events="all" data-friend={f.id} onClick={() => { if (life) setLetterPick(letterPick === '&' + f.id ? undefined : '&' + f.id); onSelect?.(f.id); }} onMouseEnter={() => setHover('&' + f.id)} {...focusable('&' + f.id, `${f.who}, your guest-friend, at ${f.town}`, onSelect ? () => onSelect(f.id) : undefined)}>
-              <title>{f.who}, your guest-friend, at {f.town}</title>
-              <path d={HOUSE_D} transform={`translate(${f.x.toFixed(1)} ${f.y.toFixed(1)}) scale(${f.k.toFixed(2)})`} fill="#c9a227" stroke="#2b1d14" stroke-width={(1.4 * z / f.k).toFixed(2)} />
-              {f.at && <text x={f.at[0]} y={f.at[1]} text-anchor={f.at[2]} class="map-friend-name" {...halo}>{f.who}</text>}
-            </g>
-          ))}
+          {/* R510: greyed once he is dead by the year shown, still hovered, and no letter's way drawn to him */}
+          {friends.map((f) => {
+            const title = `${f.who}, your guest-friend, ${atSeat(f.town)}${f.dead ? `; ${f.dead}` : ''}`;
+            return (
+              <g key={'f' + f.id} class={`map-friend map-focus${f.dead ? ' dead' : ''}`} pointer-events="all" data-friend={f.id} data-dead={f.dead ? 'yes' : undefined} onClick={() => { if (life && !f.dead) setLetterPick(letterPick === '&' + f.id ? undefined : '&' + f.id); onSelect?.(f.id); }} onMouseEnter={() => setHover('&' + f.id)} {...focusable('&' + f.id, title, onSelect ? () => onSelect(f.id) : undefined)}>
+                <title>{title}</title>
+                <path d={HOUSE_D} transform={`translate(${f.x.toFixed(1)} ${f.y.toFixed(1)}) scale(${f.k.toFixed(2)})`} fill={f.dead ? DEAD_FILL : '#c9a227'} stroke={f.dead ? DEAD_STROKE : '#2b1d14'} stroke-width={(1.4 * z / f.k).toFixed(2)} />
+                {f.at && <text x={f.at[0]} y={f.at[1]} text-anchor={f.at[2]} class="map-friend-name" {...halo}>{f.who}</text>}
+              </g>
+            );
+          })}
           {/* R450: the others your house knows abroad, a bronze bust at their town (with how many live there), and the
               courts that took your house in exile, a gate with the years; each opens its people's card */}
           {acquaintances.map((a) => {
-            const title = a.who.map((x) => knownLine(s, x)).join('\n');
+            const title = a.who.map((x, i) => { const died = a.died?.[i]; return died ? deadLine(s, x, died) : knownLine(s, x); }).join('\n');
+            // R510: how many the badge counts: the living, or where all are dead, the dead
+            const n = a.dead ? a.who.length : a.living;
+            const bust = a.ghost ? { x: a.x + 0.9 * a.k, k: 0.85 * a.k } : { x: a.x, k: a.k };
             return (
-              <g key={'k' + a.key} class="map-known map-focus" pointer-events="all" data-known={a.key} style={onSelect || life ? { cursor: 'pointer' } : undefined} onClick={() => { if (life) setLetterPick(letterPick === '*' + a.key ? undefined : '*' + a.key); onSelect?.(a.id); }} onMouseEnter={() => setHover('*' + a.key)} {...focusable('*' + a.key, title, onSelect ? () => onSelect(a.id) : undefined)}>
+              <g key={'k' + a.key} class={`map-known map-focus${a.dead ? ' dead' : ''}`} pointer-events="all" data-known={a.key} data-dead={a.dead ? 'yes' : a.ghost ? 'some' : undefined} style={onSelect || (life && !a.dead) ? { cursor: 'pointer' } : undefined} onClick={() => { if (life && !a.dead) setLetterPick(letterPick === '*' + a.key ? undefined : '*' + a.key); onSelect?.(a.id); }} onMouseEnter={() => setHover('*' + a.key)} {...focusable('*' + a.key, title, onSelect ? () => onSelect(a.id) : undefined)}>
                 <title>{title}</title>
-                <path d={BUST_D} transform={`translate(${a.x.toFixed(1)} ${a.y.toFixed(1)}) scale(${a.k.toFixed(2)})`} fill="#9c7a3c" stroke="#2b1d14" stroke-width={(1.2 * z / a.k).toFixed(2)} />
-                {a.names.length > 1 && <circle cx={a.x + 2.9 * a.k} cy={a.y - 6.3 * a.k} r={1.6 * a.k} fill="#f7f0de" stroke="#2b1d14" stroke-width={0.35 * a.k} />}
-                {a.names.length > 1 && <text x={a.x + 2.9 * a.k} y={a.y - 5.3 * a.k} text-anchor="middle" style={{ fontSize: `${2.7 * a.k}px`, fontWeight: 700, fill: '#2b1d14', pointerEvents: 'none' }}>{a.names.length}</text>}
+                {/* R510: one of them dead by the year shown, behind the living: a grey bust */}
+                {a.ghost && <path d={BUST_D} transform={`translate(${(a.x - 1.5 * a.k).toFixed(1)} ${(a.y - 1.2 * a.k).toFixed(1)}) scale(${(0.8 * a.k).toFixed(2)})`} fill={DEAD_FILL} stroke={DEAD_STROKE} stroke-width={(1.1 * z / (0.8 * a.k)).toFixed(2)} opacity=".6" />}
+                <path d={BUST_D} transform={`translate(${bust.x.toFixed(1)} ${a.y.toFixed(1)}) scale(${bust.k.toFixed(2)})`} fill={a.dead ? DEAD_FILL : '#9c7a3c'} stroke={a.dead ? DEAD_STROKE : '#2b1d14'} stroke-width={(1.2 * z / bust.k).toFixed(2)} />
+                {n > 1 && <circle cx={a.x + 2.9 * a.k} cy={a.y - 6.3 * a.k} r={1.6 * a.k} fill="#f7f0de" stroke="#2b1d14" stroke-width={0.35 * a.k} />}
+                {n > 1 && <text x={a.x + 2.9 * a.k} y={a.y - 5.3 * a.k} text-anchor="middle" style={{ fontSize: `${2.7 * a.k}px`, fontWeight: 700, fill: '#2b1d14', pointerEvents: 'none' }}>{n}</text>}
                 {a.at && <text x={a.at[0]} y={a.at[1]} text-anchor={a.at[2]} style={{ fontFamily: 'var(--body)', fontStyle: 'italic', fontSize: `${(known ? 13 : 10) * z}px`, fill: '#5b4636', pointerEvents: 'none' }} {...halo}>{a.label}</text>}
               </g>
             );
           })}
+          {/* R510: the men of peoples abroad under your roof in Rome, a bust in a gold ring beside the city, with how many
+              when there are several (greyed when all of them are dead); no letter's way, for they live in your house */}
+          {L.roof && (() => {
+            const r = L.roof;
+            const title = r.men.map((m) => m.line).join('\n');
+            return (
+              <g class={`map-roof map-focus${r.dead ? ' dead' : ''}`} pointer-events="all" data-roof={r.men.length} onMouseEnter={() => setHover('<roof')} {...focusable('<roof', title)}>
+                <title>{title}</title>
+                <circle cx={r.x} cy={r.y - 4.1 * r.k} r={4.4 * r.k} fill="#f7f0de" stroke={r.dead ? DEAD_FILL : '#c9a227'} stroke-width={1.4 * z} />
+                <path d={BUST_D} transform={`translate(${r.x.toFixed(1)} ${(r.y - r.k).toFixed(1)}) scale(${(0.72 * r.k).toFixed(2)})`} fill={r.dead ? DEAD_FILL : '#9c7a3c'} stroke={r.dead ? DEAD_STROKE : '#2b1d14'} stroke-width={(1.1 * z / (0.72 * r.k)).toFixed(2)} />
+                {r.men.length > 1 && <circle cx={r.x + 3.4 * r.k} cy={r.y - 7.2 * r.k} r={1.6 * r.k} fill="#f7f0de" stroke="#2b1d14" stroke-width={0.35 * r.k} />}
+                {r.men.length > 1 && <text x={r.x + 3.4 * r.k} y={r.y - 6.2 * r.k} text-anchor="middle" style={{ fontSize: `${2.7 * r.k}px`, fontWeight: 700, fill: '#2b1d14', pointerEvents: 'none' }}>{r.men.length}</text>}
+              </g>
+            );
+          })()}
           {refuges.map((r) => {
             const title = refugeLine(s, r.key);
             const open = r.stands && onSelect ? () => onSelect(r.id) : undefined;
@@ -1301,7 +1393,7 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
         )}
       </svg>
       <div class="map-info small">
-        {hover === '/' ? <span>{past ? `Where you were in ${yearLabel(year)}: ${lifeRec && L.lifeAt ? L.lifeAt.name : lifeRec?.places.find((p) => p.spans.some((x) => x.kind === 'born'))?.name ?? 'Rome'}.` : `${pinLine(s0)}.`}</span> : hover?.startsWith('=') && lifeRec ? <LifeInfo s={s0} life={lifeRec} k={hover.slice(1)} year={year} /> : hover?.startsWith('$') ? <RoadInfo s={s} id={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith('!') ? <WarInfo s={s} k={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith('#') ? <CapitalInfo s={s} id={hover.slice(1)} /> : hover?.startsWith('@') ? <PointerInfo s={s} id={hover.slice(1)} /> : hover?.startsWith('&') ? <FriendInfo s={s} id={hover.slice(1)} click={!!onSelect} letter={L.letter ? letterWords(L.letter.letter) : undefined} /> : hover?.startsWith('*') ? <KnownInfo s={s} k={hover.slice(1)} click={!!onSelect} letter={L.letter ? letterWords(L.letter.letter) : undefined} /> : hover?.startsWith(';') ? <span>{(() => { const r = L.journeys.roads.find((x) => x.key === hover.slice(1)); return r ? journeyLine(r.road, year) : ''; })()}</span> : hover?.startsWith('+') ? <RefugeInfo s={s} k={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith(':') ? <AgentInfo s={s} k={hover.slice(1)} life={life} year={year} click={!!onSelect} /> : hover?.startsWith('}') ? <span>{seaLine(L.state, hover.slice(1))}</span> : hover?.startsWith('{') ? <span>{raidMarkLine(L.state, hover.slice(1))}</span> : hover?.startsWith('|') ? <span>{sacrumLine(L.state, hover.slice(1))}</span> : hover?.startsWith('`') ? <span>{godRoadLine(L.state, hover.slice(1))}</span> : hover?.startsWith('^') ? <BattleInfo s={s} k={hover.slice(1)} /> : hover?.startsWith('%') ? <PeopleDeeds s={s} id={hover.slice(1)} /> : hover?.startsWith('~') ? <BondInfo s={s} id={hover.slice(1)} /> : hover?.startsWith('>') ? <WanderInfo s={s} id={hover.slice(1)} /> : hr ? <RegionInfo s={s} r={hr} known={known} regard={regard} past={past} temper={temper} /> : (
+        {hover === '/' ? <span>{past ? `Where you were in ${yearLabel(year)}: ${lifeRec && L.lifeAt ? L.lifeAt.name : lifeRec?.places.find((p) => p.spans.some((x) => x.kind === 'born'))?.name ?? 'Rome'}.` : `${pinLine(s0)}.`}</span> : hover?.startsWith('=') && lifeRec ? <LifeInfo s={s0} life={lifeRec} k={hover.slice(1)} year={year} /> : hover?.startsWith('$') ? <RoadInfo s={s} id={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith('!') ? <WarInfo s={s} k={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith('#') ? <CapitalInfo s={s} id={hover.slice(1)} /> : hover?.startsWith('@') ? <PointerInfo s={s} id={hover.slice(1)} /> : hover?.startsWith('&') ? <FriendInfo s={s} id={hover.slice(1)} click={!!onSelect} letter={L.letter ? letterWords(L.letter.letter) : undefined} dead={friends.find((f) => f.id === hover.slice(1))?.dead} /> : hover?.startsWith('*') ? <KnownInfo s={s} a={acquaintances.find((a) => a.key === hover.slice(1))} click={!!onSelect} letter={L.letter ? letterWords(L.letter.letter) : undefined} /> : hover?.startsWith('<') ? <RoofInfo men={L.roof?.men ?? []} /> : hover?.startsWith(';') ? <span>{(() => { const r = L.journeys.roads.find((x) => x.key === hover.slice(1)); return r ? journeyLine(r.road, year) : ''; })()}</span> : hover?.startsWith('+') ? <RefugeInfo s={s} k={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith(':') ? <AgentInfo s={s} k={hover.slice(1)} life={life} year={year} click={!!onSelect} /> : hover?.startsWith('}') ? <span>{seaLine(L.state, hover.slice(1))}</span> : hover?.startsWith('{') ? <span>{raidMarkLine(L.state, hover.slice(1))}</span> : hover?.startsWith('|') ? <span>{sacrumLine(L.state, hover.slice(1))}</span> : hover?.startsWith('`') ? <span>{godRoadLine(L.state, hover.slice(1))}</span> : hover?.startsWith('^') ? <BattleInfo s={s} k={hover.slice(1)} /> : hover?.startsWith('%') ? <PeopleDeeds s={s} id={hover.slice(1)} /> : hover?.startsWith('~') ? <BondInfo s={s} id={hover.slice(1)} /> : hover?.startsWith('>') ? <WanderInfo s={s} id={hover.slice(1)} /> : hr ? <RegionInfo s={s} r={hr} known={known} regard={regard} past={past} temper={temper} gone={life ? goneLine(L.fates, ownerOf(hr, year) ?? '', year) : ''} /> : (
           life && lifeRec ? (lifePick && lifeRec.places.some((p) => p.key === lifePick) ? <LifeInfo s={s0} life={lifeRec} k={lifePick} year={year} toYear={toYear} /> : <span class="muted">{lifeSummary(s0, lifeRec)} Move the years to see the world as it stood in any year of your life; click a mark for that year's lines about the place.</span>)
           : view === 'gods' ? <span class="muted">{godsSummary(s)}</span>
           : view === 'trade' ? <span class="muted">{roadsLine(roads.map((r) => r.v.state))}</span>
@@ -1322,7 +1414,7 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
           {view === 'trade' && (['open', 'uneasy', 'war', 'winter'] as const).map((k) => <span key={k}><svg class="pin-ico" viewBox="0 -4 26 8" width="24" height="8"><path d="M2 0H24" stroke={ROAD_COLOUR[k]} stroke-width="3.4" stroke-linecap="round" /></svg> {ROAD_STATE_WORD[k].toLowerCase()}</span>)}
           {view === 'trade' && <span><svg class="pin-ico" viewBox="0 -4 26 8" width="24" height="8"><path d="M2 0H24" stroke="#5b4636" stroke-width="3" stroke-dasharray="6 3.5" /></svg> by sea (closed November to March)</span>}
           {roads.some((r) => r.ships.length) && <span><svg class="pin-ico" viewBox="-8 -12 16 15" width="14" height="13"><path d={SHIP_D.hull} fill="#2b1d14" /><path d={SHIP_D.sail} fill="#f7f0de" stroke="#2b1d14" stroke-width="1" /></svg> your cargo, where it is now</span>}
-          {warArcs.length > 0 && <span><svg class="pin-ico" viewBox="-9 -9 18 18" width="13" height="13"><circle r="8.5" fill="#f7f0de" stroke="#8c1c13" stroke-width="1.2" /><path d={SWORDS_D} fill="none" stroke="#8c1c13" stroke-width="1.7" stroke-linecap="round" /></svg> a war, from one side's name to the other's</span>}
+          {warArcs.length > 0 && <span><svg class="pin-ico" viewBox="-9 -9 18 18" width="13" height="13"><circle r="8.5" fill="#f7f0de" stroke="#8c1c13" stroke-width="1.2" /><path d={SWORDS_D} fill="none" stroke="#8c1c13" stroke-width="1.7" stroke-linecap="round" /></svg> a war, from one side's name to the other's; its hover says if history records it</span>}
           {bondLines.some((b) => b.kind === 'kin') && <span><svg class="pin-ico" viewBox="0 -4 26 8" width="24" height="8"><path d="M3 0H23" stroke={BOND_COLOUR.kin} stroke-width="3" stroke-linecap="round" /><path d={knotD(13, 0, 3.6)} fill={BOND_COLOUR.kin} stroke="#f7f0de" stroke-width="1" /></svg> kin (royal houses bound by marriage or blood)</span>}
           {bondLines.some((b) => b.kind === 'ally') && <span><svg class="pin-ico" viewBox="0 -4 26 8" width="24" height="8"><path d="M3 0H23" stroke={BOND_COLOUR.ally} stroke-width="3" stroke-dasharray="7 3.5" stroke-linecap="round" /><path d={knotD(13, 0, 3.6)} fill={BOND_COLOUR.ally} stroke="#f7f0de" stroke-width="1" /></svg> sworn allies</span>}
           {L.wanders.length > 0 && <WanderLegend />}
@@ -1330,11 +1422,13 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
           {regard && <span><svg class="pin-ico" viewBox="-9 -9 18 18" width="12" height="12"><circle r="8.5" fill="#e8c860" stroke="#7a5a1a" stroke-width="1.4" /><path d={SWORDS_D} fill="none" stroke="#2b1d14" stroke-width="1.7" stroke-linecap="round" /></svg> a battle you won · <svg class="pin-ico" viewBox="-9 -9 18 18" width="12" height="12"><circle r="8.5" fill="#d9cdb8" stroke="#8c1c13" stroke-width="1.4" /><path d={SWORDS_D} fill="none" stroke="#8c1c13" stroke-width="1.7" stroke-linecap="round" /></svg> lost</span>}
           {regard && <span>hover or tab to a land for what your house did there</span>}
           {life && lifeMarks.length > 0 && <span>{LIFE_ORDER.filter((k) => k !== 'fought' && lifeMarks.some((m) => m.kind === k)).map((k, i) => <span key={k}>{i ? ' · ' : ''}<svg class="pin-ico" viewBox="-6 -6 12 12" width="11" height="11"><circle r="4.6" fill={LIFE_COLOUR[k]} stroke="#f7f0de" stroke-width="1.1" /><circle r="1.6" fill="#f7f0de" /></svg> {lifeWord(k, lifeRec)}</span>)}</span>}
-          {life && <CursusLegend roads={L.journeys.roads.length > 0} letter={friends.length + acquaintances.length > 0} />}
+          {life && <CursusLegend roads={L.journeys.roads.length > 0} letter={friends.some((f) => !f.dead) || acquaintances.some((a) => !a.dead)} />}
           {life && lifeMarks.length > 0 && <span><svg class="pin-ico" viewBox="-7 -7 14 14" width="12" height="12"><circle r="6" fill="none" stroke="#c9a227" stroke-width="1.5" /><circle r="3.6" fill="#8c1c13" /></svg> where you were in {yearLabel(year)} · faded: not yet seen that year · gold rim: more than one thing done there</span>}
           {powerLabels.some((l) => l?.hearsay) && <span><i class="sw" style={{ background: 'none', border: '1px dashed #8a7f70' }} /> <i>a people known in Rome only by hearsay</i>: no borders drawn until Rome first deals with them</span>}
-          {friends.length > 0 && <span><svg class="pin-ico" viewBox="-6 -9 12 10" width="11" height="10"><path d={HOUSE_D} fill="#c9a227" stroke="#2b1d14" stroke-width="1.1" /></svg> your guest-friend's house</span>}
-          {acquaintances.length > 0 && <span><svg class="pin-ico" viewBox="-5 -9 10 10" width="9" height="10"><path d={BUST_D} fill="#9c7a3c" stroke="#2b1d14" stroke-width="1" /></svg> others your house knows there (hover for their regard and last answer)</span>}
+          {friends.some((f) => !f.dead) && <span><svg class="pin-ico" viewBox="-6 -9 12 10" width="11" height="10"><path d={HOUSE_D} fill="#c9a227" stroke="#2b1d14" stroke-width="1.1" /></svg> your guest-friend's house</span>}
+          {acquaintances.some((a) => !a.dead) && <span><svg class="pin-ico" viewBox="-5 -9 10 10" width="9" height="10"><path d={BUST_D} fill="#9c7a3c" stroke="#2b1d14" stroke-width="1" /></svg> others your house knows there (hover for their regard and last answer)</span>}
+          {L.roof && <span><svg class="pin-ico" viewBox="-5.5 -10 11 11" width="11" height="11"><circle cy="-4.1" r="4.6" fill="#f7f0de" stroke={L.roof.dead ? DEAD_FILL : '#c9a227'} stroke-width="1.2" /><path d={BUST_D} transform="translate(0 -1) scale(0.72)" fill={L.roof.dead ? DEAD_FILL : '#9c7a3c'} stroke={L.roof.dead ? DEAD_STROKE : '#2b1d14'} stroke-width="1.2" /></svg> {L.roof.men.length > 1 ? 'men of peoples abroad under your roof in Rome' : 'a man of a people abroad under your roof in Rome'}</span>}
+          {(friends.some((f) => f.dead) || acquaintances.some((a) => a.died) || L.roof?.men.some((m) => m.dead)) && <span><svg class="pin-ico" viewBox="-5 -9 10 10" width="9" height="10" opacity=".55"><path d={BUST_D} fill={DEAD_FILL} stroke={DEAD_STROKE} stroke-width="1" /></svg> greyed: dead by {yearLabel(year)} (the hover says when he died)</span>}
           {refuges.length > 0 && <span><svg class="pin-ico" viewBox="-5 -9 10 10" width="9" height="10"><path d={GATE_D} fill="#a0522d" stroke="#2b1d14" stroke-width="1" /></svg> where your house found refuge in exile, with the years</span>}
           {agents.length > 0 && <AgentLegend life={life} />}
           {raid.seas.length + raid.marks.length > 0 && <RaidLegend marks={raid.marks} />}
@@ -1375,7 +1469,7 @@ function DeedsLine({ s, id, people }: { s: GameState; id: string; people?: strin
 function PeopleDeeds({ s, id }: { s: GameState; id: string }) {
   const def = POWER_DEFS[id];
   if (!def) return null;
-  return <><b>{def.name}</b><RulerBit s={s} owner={id} /><DeedsLine s={s} id={id} people={def.people} /></>;
+  return <><b>{nameIn(def, s.year)}</b><RulerBit s={s} owner={id} /><DeedsLine s={s} id={id} people={def.people} /></>;
 }
 
 /** A bond's line, hovered or focused: its name, what made it and where history tells it, and its first year; then the
@@ -1391,7 +1485,7 @@ function CapitalInfo({ s, id }: { s: GameState; id: string }) {
   const def = POWER_DEFS[id];
   if (!def) return null;
   if (!knownToRome(s, id)) return <><b>{seatIn(def, s.year).name}</b> · the chief town of {def.people}, as traders tell it<RulerBit s={s} owner={id} /> · click to read what traders say</>;
-  return <><b>{seatIn(def, s.year).name}</b> · the seat of {def.name}<RulerBit s={s} owner={id} /> · click to read of its people</>;
+  return <><b>{seatIn(def, s.year).name}</b> · the seat of {nameIn(def, s.year) === def.name ? def.name : def.people}<RulerBit s={s} owner={id} /> · click to read of its people</>;
 }
 
 /** A war's crossed swords, hovered: a war between two peoples beyond the frontier, or Rome's against one of them. */
@@ -1400,7 +1494,8 @@ function WarInfo({ s, k, click }: { s: GameState; k: string; click: boolean }) {
   if (k.startsWith('f:')) {
     const w = s.foreignWars?.find((x) => x.id === id);
     if (!w) return null;
-    return <><b>A war beyond the frontier</b> · {foreignWarSummary(w, s)} Rome is no party to it.{click ? <span class="muted"> Click the swords to read of one side.</span> : null}</>;
+    // R510: a war history records, or one of this game's (engine/warRecord.ts), in the same words for Rome's wars
+    return <><b>A war beyond the frontier</b>: {warRecordWords(foreignWarRecorded(w))} · {foreignWarSummary(w, s)} Rome is no party to it.{click ? <span class="muted"> Click the swords to read of one side.</span> : null}</>;
   }
   const [wid, side] = id.split('|');
   const w = s.world.wars.find((x) => x.id === wid);
@@ -1409,8 +1504,9 @@ function WarInfo({ s, k, click }: { s: GameState; k: string; click: boolean }) {
   if (!w || !p) return null;
   const people = (q: string) => POWER_DEFS[q]?.people ?? POWERS[q]?.[0];
   const tail = <> in {provinceNameIn(w.province, s.year)} (severity {w.severity}, progress {minus(Math.min(100, Math.round(w.progress)))}/100){click ? <span class="muted"> · click the swords to read of them</span> : null}</>;
-  if (main && p !== main) return <><b>{w.name}</b> · {people(p)} fight beside {people(main)} in Rome's war{tail}</>;
-  return <><b>{w.name}</b> · Rome's war with {people(p)}{tail}</>;
+  const rec = warRecordWords(romeWarRecorded(s, w));
+  if (main && p !== main) return <><b>{w.name}</b>: {rec} · {people(p)} fight beside {people(main)} in Rome's war{tail}</>;
+  return <><b>{w.name}</b>: {rec} · Rome's war with {people(p)}{tail}</>;
 }
 
 function PointerInfo({ s, id }: { s: GameState; id: string }) {
@@ -1418,21 +1514,29 @@ function PointerInfo({ s, id }: { s: GameState; id: string }) {
   return <><b>{def?.name ?? POWERS[id]?.[0]}</b> · beyond the edge of this map, past {s.year >= 224 ? 'Persia' : 'Parthia'} and across the Erythraean Sea<RulerBit s={s} owner={id} />{def ? ' · click to read of its people' : ''}</>;
 }
 
-function FriendInfo({ s, id, click, letter }: { s: GameState; id: string; click: boolean; letter?: string }) {
+function FriendInfo({ s, id, click, letter, dead }: { s: GameState; id: string; click: boolean; letter?: string; dead?: string }) {
   const who = s.foreign?.[id]?.friend;
   const d = POWER_DEFS[id];
   if (!who || !d) return null;
   const old = inheritedTie(s)?.power === id;
+  // R510: dead by the year shown, his mark greyed: when he died, and no letter
+  if (dead) return <><b>{who}</b> · your guest-friend, {atSeat(hostTown(id, who, s.year))} among {d.people}{old ? ', an old tie of your house' : ''}; {dead}{click ? <span class="muted"> · click to read of his people</span> : null}</>;
   return <><b>{who}</b> · your guest-friend, {atSeat(hostTown(id, who, s.year))} among {d.people}{old ? ', an old tie of your house' : ''}: his door is open to you, and he writes when there is news{letter ? `; ${letter}` : ''}{click ? <span class="muted"> · click to read of his people</span> : null}</>;
 }
 
-/** R450: the others your house knows in one town, hovered (key "power|town"): who each is to your house, his regard and
- *  his last answer. */
-function KnownInfo({ s, k, click, letter }: { s: GameState; k: string; click: boolean; letter?: string }) {
-  const [id, town] = k.split('|');
-  const who = knownAbroad(s).filter((x) => x.power === id && hostTown(x.power, x.name, s.year) === town);
-  if (!who.length) return null;
-  return <>{who.map((x, i) => <span key={x.name}>{i ? ' · ' : ''}<b>{x.name}</b>, {knownRest(s, x)}</span>)}{letter ? <span> · {who.length > 1 ? letter.replace('reaches him', 'reaches them') : isWoman(who[0]) ? letter.replace('reaches him', 'reaches her') : letter}</span> : null}{click ? <span class="muted"> · click to read of {who.length > 1 ? 'their' : pronounOf(who[0])} people</span> : null}</>;
+/** R450: the others your house knows in one town, hovered (its mark, keyed "power|town"): who each is to your house, his
+ *  regard and his last answer; R510: for one dead by the year shown, when he died, and the letter only to the living. */
+function KnownInfo({ s, a, click, letter }: { s: GameState; a?: { who: Exterus[]; died?: (string | undefined)[] }; click: boolean; letter?: string }) {
+  const who = a?.who ?? [];
+  if (!a || !who.length) return null;
+  const living = who.filter((_, i) => !a.died?.[i]);
+  return <>{who.map((x, i) => { const died = a.died?.[i]; return <span key={x.name}>{i ? ' · ' : ''}<b>{x.name}</b>, {died ? deadRest(s, x, died) : knownRest(s, x)}</span>; })}{letter && living.length ? <span> · {living.length > 1 ? letter.replace('reaches him', 'reaches them') : isWoman(living[0]) ? letter.replace('reaches him', 'reaches her') : letter}</span> : null}{click ? <span class="muted"> · click to read of {who.length > 1 ? 'their' : pronounOf(who[0])} people</span> : null}</>;
+}
+/** R510: the men under your roof in Rome, hovered: each by name, of his people, and since when (engine/iterVitae.ts
+ *  roofLine); one who died there, when. */
+function RoofInfo({ men }: { men: { name: string; line: string }[] }) {
+  if (!men.length) return null;
+  return <>{men.map((m, i) => <span key={m.name}>{i ? ' · ' : ''}<b>{m.name}</b>{m.line.slice(m.name.length)}</span>)}</>;
 }
 /** "his", or "her" for a woman (engine/exteri.ts isWoman). */
 const pronounOf = (x: Exterus): string => (isWoman(x) ? 'her' : 'his');
@@ -1470,10 +1574,13 @@ function BattleInfo({ s, k }: { s: GameState; k: string }) {
   return <><b>{b.won ? 'Victory' : 'Defeat'}</b> · {b.won ? 'over' : 'by'} {b.enemy} in {provinceNameIn(id, b.year)}, {yearLabel(b.year)}: {b.won ? 'a battle you won in command' : 'a battle you lost in command'}</>;
 }
 
-function RegionInfo({ s, r, known, regard, past, temper }: { s: GameState; r: MapRegion; known?: boolean; regard?: boolean; past?: boolean; temper?: boolean }) {
+function RegionInfo({ s, r, known, regard, past, temper, gone }: { s: GameState; r: MapRegion; known?: boolean; regard?: boolean; past?: boolean; temper?: boolean; gone?: string }) {
   const owner = ownerOf(r, s.year);
   const h = PROVINCES[r.id];
-  const tail = known && owner && owner !== 'rome' && POWER_DEFS[owner] ? <span class="muted"> · click to read of its people</span> : null;
+  // R510 (Your life): the men of its people your house knew who are gone for good by the year shown, no one knows where,
+  // whom the map no longer marks at their towns
+  const lost = gone ? <> · {gone}</> : null;
+  const tail = known && owner && owner !== 'rome' && POWER_DEFS[owner] ? <>{lost}<span class="muted"> · click to read of its people</span></> : lost;
   // in the Your-house view a foreign land's hover tells what your house did with its people
   const deeds = regard && owner && owner !== 'rome' && POWER_DEFS[owner] ? <DeedsLine s={s} id={owner} people={POWER_DEFS[owner].people} /> : null;
   if (!h) {

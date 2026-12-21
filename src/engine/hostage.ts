@@ -17,9 +17,9 @@ import { makeClientKing, TRIBUTE } from './kings';
 import { HIST_WAR_POWER, atWarWithRome, foreignOf, foreignView, powersNow } from './foreignState';
 import { POWER_DEFS, bordersIn, footingIn } from '../data/powers';
 import { PROVINCES, isRomanIn, provinceNameIn } from '../data/world';
-import { ENEMY_PEOPLE, NAME_POOLS, NAME_TRIBE, POOL_YEARS, POWER_PEOPLE, type HostagePeople } from '../data/hostages';
+import { ENEMY_PEOPLE, NAME_POOLS, NAME_SPAN, NAME_TRIBE, NAME_YEARS, POOL_YEARS, POWER_PEOPLE, type HostagePeople } from '../data/hostages';
 import * as fx from './effects';
-import { knowExterus } from './exteri';
+import { knowExterus, recordsNamed } from './exteri';
 import { foeOf } from './paxSenatus';
 
 type Ctx = Record<string, string | number>;
@@ -97,14 +97,30 @@ const POST_TRIBES: Record<string, Record<string, string[]>> = {
   hispania_citerior: { gauls: [] },
   pannonia: { germans: [] },
 };
+/** A pool's names that fit this year: a man the writers date only within a generation of his own years
+ *  (data/hostages.ts NAME_YEARS), the rest in every age; the whole pool if none fits. Given the boy's people, a name
+ *  your house already knows among them (a guest-friend, a go-between, another hostage) is left out while another
+ *  will do, so the boy never becomes that man's record. */
+export function poolNow(s: GameState, pool: keyof typeof NAME_POOLS, pid?: string): readonly string[] {
+  const all = NAME_POOLS[pool];
+  const fit = all.filter((n) => { const y = NAME_YEARS[n]; return !y || (s.year >= y[0] - NAME_SPAN && s.year <= y[1] + NAME_SPAN); });
+  const now = fit.length ? fit : all;
+  if (!pid) return now;
+  const fresh = (xs: readonly string[]) => xs.filter((n) => !recordsNamed(s, pid, n).length);
+  const a = fresh(now);
+  if (a.length) return a;
+  const b = fresh(all);
+  return b.length ? b : now;
+}
 /** The boy a chief beyond a frontier gives for the peace: as a war's boy is drawn, but of a tribe that lies beyond that
  *  frontier, or of his people with no tribe named (a name of the pool, the people's own word). */
 function postBoy(s: GameState, prov: string, id: string): Ctx | undefined {
   const hp = POWER_PEOPLE[id];
   const near = POST_TRIBES[prov]?.[id];
   if (!hp?.tribes || !near || peopleFor(s, hp) !== hp) return hp ? drawHostage(s, hp) : undefined;
-  const own = NAME_POOLS[hp.pool].filter((n) => near.includes(NAME_TRIBE[n] ?? ''));
-  const name = pick(s, own.length ? own : NAME_POOLS[hp.pool]);
+  const pool = poolNow(s, hp.pool, hp.power);
+  const own = pool.filter((n) => near.includes(NAME_TRIBE[n] ?? ''));
+  const name = pick(s, own.length ? own : pool);
   return { pid: hp.power ?? '', lord: hp.lord ?? '', name, adj: own.length ? NAME_TRIBE[name] : hp.adj };
 }
 
@@ -116,11 +132,12 @@ export function drawHostage(s: GameState, hp: HostagePeople): Ctx | undefined {
   if (!use) return undefined;
   const base = { pid: use.power ?? '', lord: use.lord ?? '' };
   if (use.tribes) {
-    const own = NAME_POOLS[use.pool].filter((n) => use.tribes!.includes(NAME_TRIBE[n] ?? ''));
+    const pool = poolNow(s, use.pool, use.power);
+    const own = pool.filter((n) => use.tribes!.includes(NAME_TRIBE[n] ?? ''));
     if (own.length) { const name = pick(s, own); return { ...base, name, adj: NAME_TRIBE[name] }; }
-    return { ...base, name: pick(s, NAME_POOLS[use.pool]), adj: pick(s, use.tribes) };
+    return { ...base, name: pick(s, pool), adj: pick(s, use.tribes) };
   }
-  return { ...base, name: pick(s, NAME_POOLS[use.pool]), adj: use.adj };
+  return { ...base, name: pick(s, poolNow(s, use.pool, use.power)), adj: use.adj };
 }
 
 const an = (w: string) => (/^[AEIOU]/.test(w) ? 'an' : 'a');

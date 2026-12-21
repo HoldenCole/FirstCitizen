@@ -37,7 +37,8 @@ export const POWERS: Record<string, [string, string]> = {
   cappadocia: ['Cappadocia', '#8a5a6a'],
   commagene: ['Commagene', '#a0688c'],
   judaea: ['Judaea', '#5f74a0'],
-  caucasus: ['Iberia and Albania', '#4f8a7a'],
+  caucasus: ['Iberia', '#4f8a7a'],
+  albania: ['Albania', '#7a5a80'],
   bosporus: ['the Bosporus', '#4a76a0'],
   kush: ['Kush', '#a0603a'],
   arabia_felix: ['Arabia Felix', '#b8862f'],
@@ -138,8 +139,14 @@ export const REGIONS: MapRegion[] = [
   // Parthyene, where Arsaces rose against the Seleucids, the Arsacid era running from 247 BC (Strabo 11.9.2; Justin 41.4)
   { id: 'parthyene', name: 'Parthyene', held: [['parthia', -141], ['']], from: -247, poly: [[54.5, 38.5], [56.5, 38.3], [58.3, 37.9], [59.8, 37.3], [60.5, 35.6], [57, 35.4], [54.2, 36.6]] },
   { id: 'armenia', name: 'Armenia', held: [['armenia']], label: [41.8, 38.6], wide: [43.4, 39.4], poly: [[38.75, 37.95], [38.7, 38.35], [38.8, 38.8], [39.0, 39.6], [39.5, 39.75], [40.5, 39.9], [41.5, 40], [42.2, 41.0], [45.2, 41.2], [46.6, 40.2], [48, 39.5], [45.4, 38.7], [44.5, 37.8], [44.2, 37.25], [43.4, 37.3], [42.6, 37.35], [41.8, 37.55], [41.0, 37.7], [40.2, 38.0], [39.4, 37.75], [38.53, 37.52]] },
-  // Iberia and Albania between the Caucasus and Armenia, whom Pompey fought in 65 BC (Plutarch, Pompey 34–35; Dio 37.1–5)
-  { id: 'caucasus', name: 'Iberia and Albania', held: [['caucasus']], label: [45.6, 42.1], poly: [[39.7, 43.3], [40.6, 43.7], [41.1, 43.55], [42.44, 43.3], [43.13, 43.05], [44.52, 42.7], [45.3, 42.57], [45.75, 42.4], [46.5, 41.9], [47.2, 42.0], [48.0, 42.6], [48.6, 42.4], [49.6, 40.9], [50.2, 40.6], [49.6, 40.3], [48, 39.5], [46.6, 40.2], [45.2, 41.2], [42.2, 41.0], [41.4, 41.5], [41.2, 41.7], [41.0, 42.5]] },
+  // Iberia and Albania between the Caucasus and Armenia, whom Pompey fought in 65 BC (Plutarch, Pompey 34–35; Dio 37.1–5),
+  // two kingdoms since Round 508 (data/powersEast.ts). Iberia holds the upper Cyrus and Colchis below the crest, from
+  // the Black Sea to the Alazani; Albania the lower Cyrus from there down to the Caspian Sea, with Derbent's shore and
+  // the Apsheron, its coast traced along the map's own shoreline (data/mapPath.ts), so it covers no open sea (Strabo
+  // 11.3.1–2, 11.4.1–2; Pliny, Natural History 6.29). They share the line from the crest above the Alazani to the
+  // Armenian border.
+  { id: 'caucasus', name: 'Iberia', held: [['caucasus']], label: [43.9, 42.1], poly: [[39.7, 43.3], [40.6, 43.7], [41.1, 43.55], [42.44, 43.3], [43.13, 43.05], [44.52, 42.7], [45.3, 42.57], [45.75, 42.4], [46.5, 41.9], [46.45, 41.5], [46.3, 41.2], [45.75, 41.3], [45.2, 41.2], [42.2, 41.0], [41.4, 41.5], [41.2, 41.7], [41.0, 42.5]] },
+  { id: 'albania', name: 'Albania', held: [['albania']], label: [47.5, 40.75], poly: [[46.5, 41.9], [47.2, 42.0], [47.9, 42.525], [48.0, 42.42], [48.1, 42.35], [48.3, 42.1], [48.39, 41.94], [48.55, 41.88], [48.65, 41.8], [48.9, 41.52], [49.04, 41.41], [49.13, 41.28], [49.19, 41.06], [49.38, 40.87], [49.54, 40.79], [49.51, 40.7], [49.54, 40.66], [49.81, 40.57], [50.05, 40.58], [50.11, 40.53], [50.24, 40.5], [50.35, 40.39], [50.39, 40.23], [50.23, 40.34], [50.13, 40.36], [49.98, 40.32], [49.9, 40.37], [49.82, 40.29], [49.58, 40.22], [48, 39.5], [46.6, 40.2], [45.2, 41.2], [45.75, 41.3], [46.3, 41.2], [46.45, 41.5]] },
   { id: 'mesopotamia', name: 'Mesopotamia', held: [['seleucids', -141], ['parthia', 224], ['persia']], label: [41.5, 34.5], wide: [43.2, 33.6], poly: [[38.53, 37.52], [39.4, 37.75], [40.2, 38.0], [41.0, 37.7], [41.8, 37.55], [42.6, 37.35], [43.4, 37.3], [44.2, 37.25], [44.6, 36.6], [45.2, 35.9], [45.4, 35.2], [45.5, 34.4], [45.7, 33.75], [46.2, 33.1], [46.9, 32.4], [47.5, 31.6], [47.7, 31.0], [48.0, 30.5], [48.5, 29.95], [47.8, 30.5], [47.43, 31.0], [47.0, 31.0], [46.26, 31.05], [45.3, 31.3], [44.9, 31.6], [44.4, 32.0], [44.42, 32.54], [44.1, 33.0], [43.78, 33.35], [43.3, 33.42], [42.83, 33.64], [42.4, 34.1], [41.98, 34.37], [41.5, 34.42], [40.92, 34.45], [40.73, 34.75], [40.45, 35.05], [40.14, 35.33], [39.6, 35.75], [39.0, 35.95], [38.6, 35.95], [38.05, 36.0], [38.1, 36.3], [38.0, 36.8], [37.95, 37.05], [38.2, 37.25]] },
   { id: 'arabia', name: 'Arabia', held: [['nabataeans', 106], ['rome']], label: [38.5, 29.3], poly: [[34.3, 31.25], [35.4, 31.0], [35.5, 31.5], [35.6, 32.3], [36.0, 32.6], [36.6, 32.75], [37.2, 32.9], [38.5, 32.9], [39.6, 32.0], [40.2, 30.6], [40.0, 29.6], [39.2, 28.3], [38.6, 27.3], [37.8, 26.4], [36.6, 25.6], [36.0, 25.6], [34.5, 26.5], [34.5, 29]] },
   { id: 'cyrenaica', name: 'Cyrenaica', held: [['ptolemies', -74], ['rome']], poly: [[18.6, 30.2], [18.75, 30.6], [19.6, 31.3], [19.8, 32.4], [21.5, 33.1], [23.0, 33.0], [24.5, 32.3], [25.3, 31.7], [25.0, 30.6], [24.7, 29.6], [23.2, 29.0], [21.6, 28.8], [20.3, 29.2], [19.2, 29.8]] },
@@ -212,7 +219,7 @@ export const POWER_HOME: Record<string, string> = {
   parthia: 'mesopotamia', persia: 'mesopotamia', dacians: 'dacia', thracians: 'moesia', illyrians: 'illyricum', britons: 'britannia', galatians: 'galatia',
   armenia: 'armenia', nabataeans: 'arabia', cretans: 'crete', goths: 'gothia', celts: 'raetia', sarmatians: 'sarmatia', germans: 'germania',
   iberians: 'hispania_citerior', numidia: 'numidia', mauri: 'mauretania',
-  caledonians: 'caledonia', cappadocia: 'cappadocia', commagene: 'commagene', judaea: 'judaea', caucasus: 'caucasus', bosporus: 'bosporus',
+  caledonians: 'caledonia', cappadocia: 'cappadocia', commagene: 'commagene', judaea: 'judaea', caucasus: 'caucasus', albania: 'albania', bosporus: 'bosporus',
   kush: 'kush', arabia_felix: 'arabia_felix', palmyra: 'palmyrene',
 };
 export const POWER_HOME_WIDE: Record<string, string> = { parthia: 'iran', persia: 'iran' };

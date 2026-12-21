@@ -73,7 +73,7 @@ export function emperor(s: GameState): Person | undefined {
 
 // —— Naming the ruler ——
 /** A queen reigning in her own right, as the dated list gives her. */
-const isQueen = (s: GameState, id: string) => { const d = POWER_DEFS[id]; const h = d ? rulerIn(d, s.year) : undefined; return !!h?.queen && h.name === rulerNow(s, id); };
+export const isQueen = (s: GameState, id: string): boolean => { const d = POWER_DEFS[id]; const h = d ? rulerIn(d, s.year) : undefined; return !!h?.queen && h.name === rulerNow(s, id); };
 const his = (s: GameState, id: string) => (isQueen(s, id) ? 'her' : 'his');
 const he = (s: GameState, id: string) => (isQueen(s, id) ? 'she' : 'he');
 const him = (s: GameState, id: string) => (isQueen(s, id) ? 'her' : 'him');
@@ -577,10 +577,10 @@ function newsFromFriends(s: GameState): void {
       const tribal = d.kind === 'tribes';
       const gone = old ? (tribal ? `${old} leads them no longer` : `${old} reigns no longer`) : '';
       log(s, r
-        ? `A letter from ${f.friend} at ${town}, weeks before the news reaches the Senate: ${tribal
+        ? `A letter from ${f.friend} ${atSeat(town)}, weeks before the news reaches the Senate: ${tribal
           ? `${gone || 'the chiefs have chosen one man to lead them'}, and ${r} leads ${d.people} now`
           : `${gone || 'the throne is filled again'}, and ${rulerMid(s, d.id)} holds it`}.`
-        : `A letter from ${f.friend} at ${town}, weeks before the news reaches the Senate: ${gone}, and no one man ${tribal ? 'leads' : 'rules'} ${d.people} now.`, 'politics');
+        : `A letter from ${f.friend} ${atSeat(town)}, weeks before the news reaches the Senate: ${gone}, and no one man ${tribal ? 'leads' : 'rules'} ${d.people} now.`, 'politics');
     }
     const hk = `abroadWarned_${d.id}`;
     if (f.attitude <= -30 && !s.flags[hk]) {

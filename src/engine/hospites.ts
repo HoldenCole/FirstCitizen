@@ -186,11 +186,16 @@ const HOSPITES: Record<string, Host[]> = {
   // Bagadates, Iranian names of the Armenian nobility, and Hamazasp and Garegin, names of the Armenian houses in the
   // histories of Faustus and Moses
   armenia: [['Mithrobarzanes', -70, -69], ['Mancaeus', -70, -69], ['Cylaces', 367, 370], ['Artabannes', 367, 370], 'Megabates', 'Bagadates', 'Hamazasp', 'Garegin'],
-  // Cosis, brother of the Albanian king Oroeses, killed fighting Pompey (Plutarch, Pompey 35), and Olthaces, a Colchian
-  // chief Pompey led in his triumph (Appian, Mithridatic Wars 117), in their own years; for any year, Zewakh and
-  // Iodmangan, pitiaxae of the Iberian kings named on the Greek and Aramaic gravestone of Serapitis at Armazi, and
-  // Asparukh, a pitiaxes whose name is on a silver dish of the Armazi tombs. Not Pharasmanes or Artoces, kings of Iberia
-  caucasus: [['Cosis', -66, -65], ['Olthaces', -66, -61], 'Zewakh', 'Iodmangan', 'Asparukh'],
+  // Olthaces, a Colchian chief Pompey led in his triumph (Appian, Mithridatic Wars 117), in his own years; for any year,
+  // Zewakh and Iodmangan, pitiaxae of the Iberian kings named on the Greek and Aramaic gravestone of Serapitis at
+  // Armazi, and Asparukh, a pitiaxes whose name is on a silver dish of the Armazi tombs. Not Pharasmanes or Artoces,
+  // kings of Iberia. (Cosis the Albanian is Albania's since Round 508.)
+  caucasus: [['Olthaces', -66, -61], 'Zewakh', 'Iodmangan', 'Asparukh'],
+  // Cosis, brother of the Albanian king Oroeses, who led their army by the Abas and fell to Pompey's spear (Plutarch,
+  // Pompey 35), in his own years. The sources name no other Albanian below the kings, so in every other year the court
+  // bears the Greek names of the East that a court with no list of its own borrows (REGION_NAMES below). Not Oroeses
+  // or Zober, kings of the Albanians
+  albania: [['Cosis', -66, -65], 'Apollonius', 'Dionysius', 'Menippus'],
   // Satyrus, Leucon and Aspurgus were kings of the Bosporus: its nobles here bear the names on the grave-stones of
   // Panticapaeum (Corpus Inscriptionum Regni Bosporani) instead
   bosporus: ['Stratonicus', 'Heracleides', 'Sosipater', 'Theagenes', 'Menestratus', 'Tryphon'],
@@ -286,11 +291,12 @@ const HOSPITES: Record<string, Host[]> = {
 };
 /** Where a noble lives when it is not his court's capital, which may be another people's town: the Gauls' seat in this
  *  game is the Arvernian Gergovia, but the Aedui lived at Bibracte (Caesar, Gallic War 1.23) and the Senones at
- *  Agedincum (6.44); the Iberians of the Caucasus ruled from Harmozica, but the Albanians from Cabalaca (Pliny, Natural
- *  History 6.29); Ancyra was the Tectosages' town and Pessinus the Tolistobogii's (Strabo 12.5.2–3). */
+ *  Agedincum (6.44); the Iberians' kings ruled from Harmozica, but the Colchian chief Olthaces writes from Phasis, the
+ *  Colchians' town (Strabo 11.2.17), and Cabalaca is the Albanians' own seat since Round 508 (data/powersEast.ts);
+ *  Ancyra was the Tectosages' town and Pessinus the Tolistobogii's (Strabo 12.5.2–3). */
 const HOST_TOWNS: Record<string, Record<string, string>> = {
   gauls: { Eporedorix: 'Bibracte', Cotus: 'Bibracte', Viridomarus: 'Bibracte', Moritasgus: 'Agedincum' },
-  caucasus: { Cosis: 'Cabalaca', Olthaces: 'Phasis' },
+  caucasus: { Olthaces: 'Phasis' },
   // Eposognatus and Ortiagon, chiefs of the Tolistobogii (Livy 38.18–19); Brogitarus, whom Clodius' law made priest of
   // the Great Mother at Pessinus (Cicero, On the Responses of the Haruspices 28)
   galatians: { Eposognatus: 'Pessinus', Ortiagon: 'Pessinus', Brogitarus: 'Pessinus', Blesamius: 'Ancyra' },

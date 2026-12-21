@@ -183,7 +183,8 @@ Object.assign(HOLDS, {
   comes_lucullus: (s: GameState) => { const l = findHist(s, 'lucullus'); return (!l || l.alive) && beatDue(s, LYCUS) !== 'never'; },
   // once the Lycus is won (by October of 66 BC at the latest)
   comes_tiara: (s: GameState) => stands(s, 'armenia') && beatDue(s, LYCUS) === 'due',
-  comes_caucasus: (s: GameState) => stands(s, 'caucasus') && beatDue(s, LYCUS) === 'due',
+  // the Iberians beaten, then the Albanians by the Abas: both kingdoms must stand (Round 508 parted them)
+  comes_caucasus: (s: GameState) => stands(s, 'caucasus') && stands(s, 'albania') && beatDue(s, LYCUS) === 'due',
   comes_petra: (s: GameState) => stands(s, 'nabataeans') && beatDue(s, LYCUS) === 'due',
   comes_amisus: (s: GameState) => beatDue(s, LYCUS) === 'due',
   comes_mytilene: () => true,
@@ -510,10 +511,11 @@ const EV: Record<string, EventDef> = {
           if (passes(s, 'martial', D.cuRideDc)) return fx.join(`You ride three days into country full of deadly snakes and bring back word that the sea is three days further. ${L(s)} hears you, and turns the army back`, fx.dignitas(s, D.cuRideDig));
           return fx.join(`On the second day a snake strikes your horse and then you. The scouts bring you back across a saddle, and ${L(s)} turns the army back three days short of the sea`, fx.health(s, D.cuRideFailHealth));
         } },
-      { label: 'Sit with the Albanian envoys when they come to ask for peace.', hint: (s) => joinHint(regardHint(s, 'caucasus', D.cuTreatRegard), leadHint(s, D.cuTreatLead)),
+      // the Albanians' own court since Round 508 (data/powersEast.ts albania): their king in 65 BC is Oroeses
+      { label: 'Sit with the Albanian envoys when they come to ask for peace.', hint: (s) => joinHint(regardHint(s, 'albania', D.cuTreatRegard), leadHint(s, D.cuTreatLead)),
         effect: (s) => {
-          meetRuler(s, 'caucasus', 'made peace with Pompey in the Caucasus in 65 BC; you sat with his envoys');
-          return fx.join(`The envoys bring gifts and hostages, and you help them say what their king will give and what he will not. ${L(s)} grants them peace`, regard(s, 'caucasus', D.cuTreatRegard), leadOp(s, D.cuTreatLead));
+          meetRuler(s, 'albania', 'made peace with Pompey after the battle by the Abas in 65 BC; you sat with his envoys');
+          return fx.join(`The envoys bring gifts and hostages, and you help them say what their king will give and what he will not. ${L(s)} grants them peace`, regard(s, 'albania', D.cuTreatRegard), leadOp(s, D.cuTreatLead));
         } },
     ],
   },

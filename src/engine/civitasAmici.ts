@@ -20,7 +20,7 @@ import type { Exterus, GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { POWER_DEFS, footingIn } from '../data/powers';
 import { atWarWithRome, foreignOf, powersNow } from './foreignState';
-import { exterKey, isWoman, moveRegard, noteExterus, regardOf } from './exteri';
+import { civisKey, civisName, exterKey, isWoman, moveRegard, noteExterus, regardOf } from './exteri';
 import { hostTown } from './hospites';
 import { reigningPrinceps } from './court';
 import { absMonth } from './courts';
@@ -45,13 +45,13 @@ const pct = (p: number) => `${Math.round(p * 100)}%`;
 const sg = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
 const ASKERS = new Set<Exterus['role']>(['friend', 'go', 'guest', 'envoy', 'met', 'boy']);
 const FRIENDLY = new Set(['ally', 'client', 'friend']);
-const key = (x: Exterus) => `civ|${exterKey(x.power, x.name)}`;
+const key = civisKey;
 
 /** What became of his asking: undefined if he never asked; 'asked' if he was refused or nothing came of it; the Roman
  *  name he took if he is a citizen; 'lost' if the courts took it from him. */
 export const civisOf = (s: GameState, x: Exterus): string | undefined => s.sflags[key(x)];
 /** He is a Roman citizen by your house's doing. */
-export const isCivis = (s: GameState, x: Exterus): boolean => { const v = civisOf(s, x); return !!v && v !== 'asked' && v !== 'lost'; };
+export const isCivis = (s: GameState, x: Exterus): boolean => !!civisName(s, x);
 
 const stands = (s: GameState, id: string) => powersNow(s).some((d) => d.id === id) && !s.foreign?.[id]?.gone;
 /** The men abroad who may ask: alive, at home, grown, of a people at peace and friendly with Rome, warm to your house,

@@ -178,7 +178,9 @@ export const BONDS: BondDef[] = [
   // the Arsacid house of Armenia would not bow to the Sasanian who had overthrown its kin: Ardashir's attack on Armenia
   // was beaten off (Dio 80.3.3), and the Armenian king called up the Iberians and the Albanians and opened the passes of
   // the Caucasus against him (Agathangelos, History of the Armenians 18–23), until Shapur took Armenia, about AD 252
-  // (Zonaras 12.21): a league against the Persians, never against Rome
+  // (Zonaras 12.21): a league against the Persians, never against Rome. The bond is Iberia's; the Albanians, a power of
+  // their own since Round 508 (data/powersEast.ts albania), are named in its line but keep no bond of their own, so the
+  // league is told once
   { id: 'armenia_iberia', a: 'armenia', b: 'caucasus', from: 228, to: 251, kind: 'ally', binds: 'pact',
     how: 'The king of Armenia, an Arsacid who will not bow to the house of Sasan, has called the Iberians and the Albanians to his side and opened the passes of the Caucasus against the Persians.',
     card: 'the Arsacid king of Armenia called the Iberians and the Albanians to his side against the house of Sasan',

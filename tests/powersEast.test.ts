@@ -5,7 +5,7 @@ import { POWER_DEFS, footingIn, powerExists, rulerIn, strengthIn, type Stance } 
 import { PROVINCES } from '../src/data/world';
 import { SCENARIOS } from '../src/data/scenarios';
 
-const EAST_IDS = ['pergamon', 'seleucids', 'ptolemies', 'pontus', 'bithynia', 'galatians', 'cappadocia', 'commagene', 'armenia', 'caucasus',
+const EAST_IDS = ['pergamon', 'seleucids', 'ptolemies', 'pontus', 'bithynia', 'galatians', 'cappadocia', 'commagene', 'armenia', 'caucasus', 'albania',
   'bosporus', 'judaea', 'nabataeans', 'arabia_felix', 'kush', 'cretans', 'palmyra', 'persia', 'india'];
 const FIRST_YEAR = Math.min(...SCENARIOS.map((x) => x.year));
 const STANCES: Stance[] = ['ally', 'client', 'friend', 'neutral', 'wary', 'hostile', 'war'];

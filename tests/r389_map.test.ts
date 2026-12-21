@@ -92,7 +92,7 @@ describe('R389: capitals in their lands', () => {
     const seat: [string, string][] = [
       ['carthage', 'africa'], ['numidia', 'numidia'], ['ptolemies', 'aegyptus'], ['seleucids', 'syria'], ['parthia', 'mesopotamia'], ['persia', 'mesopotamia'],
       ['armenia', 'armenia'], ['kush', 'kush'], ['nabataeans', 'arabia'], ['judaea', 'judaea'], ['palmyra', 'palmyrene'], ['dacians', 'dacia'],
-      ['caucasus', 'caucasus'], ['bosporus', 'bosporus'], ['arabia_felix', 'arabia_felix'], ['macedon', 'macedonia'], ['gauls', 'gaul_n'], ['pontus', 'pontus'],
+      ['caucasus', 'caucasus'], ['albania', 'albania'], ['bosporus', 'bosporus'], ['arabia_felix', 'arabia_felix'], ['macedon', 'macedonia'], ['gauls', 'gaul_n'], ['pontus', 'pontus'],
       ['cappadocia', 'cappadocia'], ['galatians', 'galatia'], ['bithynia', 'bithynia'], ['cretans', 'crete'], ['britons', 'britannia'], ['iberians', 'hispania_citerior'],
     ];
     for (const [pw, rid] of seat) {

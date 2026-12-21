@@ -29,6 +29,7 @@ import * as fx from './effects';
 import { atWarWithRome, foreignOf, foreignView, powersNow } from './foreignState';
 import { exterKey, exterus, isWoman } from './exteri';
 import { hostTown } from './hospites';
+import { atSeat } from '../data/powers';
 import { giftFriends } from './xenia';
 import { isChristian, rel } from './religionState';
 
@@ -81,6 +82,7 @@ const AESCULAPIUS = 'the temple of Aesculapius on the Tiber Island'; // the god 
 const HERCULES = 'the Great Altar of Hercules in the Cattle Market'; // Livy 1.7.10–15; Tacitus, Annals 12.24
 const JUPITER = 'the temple of Jupiter Best and Greatest on the Capitol';
 const LUNA = 'the temple of the Moon on the Aventine'; // its doors blown off in the storm of 182 BC (Livy 40.2.2)
+const MATUTA = 'the temple of Mater Matuta in the Cattle Market, the goddess the Greeks call Leucothea'; // Livy 5.19.6, 25.7.6; Ovid, Fasti 6.545
 const MERCURY = 'the temple of Mercury by the Circus Maximus'; // dedicated in 495 BC (Livy 2.21.7, 2.27.5)
 const RIDER = 'a little stone relief of the Rider, the hero on horseback whom the Thracians pray to, his spear raised against a boar';
 const MISTLETOE: Deus = {
@@ -187,6 +189,18 @@ export const GODS: Record<string, Deus[]> = {
     roman: () => 'the temple of Diana on the Aventine, the goddess the Greeks call the Persian Artemis',
   }],
   caucasus: [{
+    // Iberia (Round 508 gave the Albanians' Moon to Albania, below). Strabo 11.2.17: in the Moschian hills, which the
+    // Iberians share with the Colchians and the Armenians, stands the temple of Leucothea that Phrixus founded, with his
+    // oracle, where a ram is never sacrificed; Tacitus, Annals 6.34: the Iberians and Albanians say they came from
+    // Thessaly in Jason's day, honour the oracle of Phrixus and sacrifice no ram, for a ram carried Phrixus. The Romans
+    // call Leucothea Matuta (Ovid, Fasti 6.545), whose temple stands in the Cattle Market (Livy 5.19.6, 25.7.6).
+    to: 333,
+    god: 'Leucothea', short: 'the bronze Leucothea',
+    thing: 'a little bronze Leucothea from the temple Phrixus founded in the Moschian hills, where no ram is ever sacrificed',
+    note: () => 'The Iberians say their fathers came from Thessaly with Jason. They honour the oracle of Phrixus, and they never sacrifice a ram, for a ram carried him.',
+    roman: () => MATUTA,
+  }],
+  albania: [{
     // Strabo 11.4.7: the Albanians honour the Moon most, and her priest ranks next to the king
     to: 333,
     god: 'the Moon', short: 'the silver crescent',
@@ -454,9 +468,9 @@ const OWN: Record<string, Own[]> = {
     thing: 'a two-year-old colt from the Armenian pastures, which once sent the Persian king twenty thousand foals a year',
     use: { label: 'Break the Armenian colt and ride him.', text: 'He takes a summer to break, and after that he is the best horse in your stable' },
   }],
-  caucasus: [{
+  albania: [{
     // Pliny, Natural History 8.149–150: the huge hound a king of the Albanians gave Alexander, which would hunt nothing
-    // smaller than a lion or an elephant
+    // smaller than a lion or an elephant (Albania's own gift since Round 508)
     short: 'the Albanian hound', kind: 'hunt',
     thing: 'a hound of the great Albanian breed, as big as a calf; a king of the Albanians gave one like it to Alexander, the letter says, and it would hunt nothing smaller than a lion',
     use: { label: 'Take the Albanian hound hunting in the hills.', text: 'There are no lions in the Alban hills, but the hound brings down a boar on the first day out' },
@@ -706,11 +720,11 @@ const homeOf = (c: Ctx) => deusOf(c).home?.(sickC(c));
 
 const OPEN: Opening[] = [
   { ok: (_s, c) => sickC(c) && !temple(c), text: (s, c) => `Word of your illness has gone abroad with the traders, and from ${town(s, c)} comes ${nameOf(c)}'s answer: ${deusOf(c).thing}.` },
-  { ok: (_s, c) => sickC(c) && !temple(c), text: (s, c) => `${nameOf(c)} has heard at ${town(s, c)} that you are ill. With a letter in ${pro(c).his} own hand, to say that ${pro(c).his} household prays for you, ${pro(c).he} sends ${deusOf(c).thing}.` },
+  { ok: (_s, c) => sickC(c) && !temple(c), text: (s, c) => `${nameOf(c)} has heard ${atSeat(town(s, c))} that you are ill. With a letter in ${pro(c).his} own hand, to say that ${pro(c).his} household prays for you, ${pro(c).he} sends ${deusOf(c).thing}.` },
   { ok: (_s, c) => !sickC(c) && !temple(c), text: (s, c) => `At the great feast of ${pro(c).his} people's gods, ${nameOf(c)} has remembered your house, and ${pro(c).his} messenger brings from ${town(s, c)} ${deusOf(c).thing}.` },
-  { ok: (_s, c) => !sickC(c) && !temple(c), text: (s, c) => `A crate comes up from the harbour with a letter from ${nameOf(c)} at ${town(s, c)}. Inside, packed in straw, is ${deusOf(c).thing}.` },
+  { ok: (_s, c) => !sickC(c) && !temple(c), text: (s, c) => `A crate comes up from the harbour with a letter from ${nameOf(c)} ${atSeat(town(s, c))}. Inside, packed in straw, is ${deusOf(c).thing}.` },
   { ok: (_s, c) => !sickC(c) && !temple(c), text: (s, c) => `${nameOf(c)} writes from ${town(s, c)} that ${pro(c).he} has made an offering for your house to ${pro(c).his} people's god, and this year ${pro(c).he} sends you the god as well: ${deusOf(c).thing}.` },
-  { ok: (_s, c) => sickC(c) && temple(c), text: (s, c) => `${nameOf(c)} has heard at ${town(s, c)} that you are ill, and writes that prayers have been said for you in Jerusalem.` },
+  { ok: (_s, c) => sickC(c) && temple(c), text: (s, c) => `${nameOf(c)} has heard ${atSeat(town(s, c))} that you are ill, and writes that prayers have been said for you in Jerusalem.` },
   { ok: (_s, c) => !sickC(c) && temple(c), text: (s, c) => `${nameOf(c)} writes from ${town(s, c)} at the feast of Tabernacles, when the pilgrims crowd the courts of the Temple.` },
 ];
 

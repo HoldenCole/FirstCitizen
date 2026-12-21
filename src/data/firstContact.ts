@@ -185,7 +185,19 @@ export const FIRST_CONTACT: Record<string, FirstContact> = {
   },
   caucasus: {
     rumour: 'the peoples of the Caucasus',
+    // Iberia, in the spring after Pompey's winter on the Cyrus, once he had won by the Lycus (data/histwars.ts lucullus,
+    // lycus) and followed Mithridates north: King Artoces sent envoys with words of friendship while he made ready to
+    // attack, and Pompey struck first, seized the pass and drove him across the Cyrus (Dio 37.1.1–4; Plutarch, Pompey
+    // 34.4–5). The Saturnalia attack of 66 BC was the Albanians' (albania, below); no source has Rome deal with the
+    // Iberians before this spring.
+    year: -65, month: 3, after: { war: 'lucullus', chapter: 'lycus' },
+    how: 'Artoces, king of the Iberians of the Caucasus, sent envoys to Pompey with words of friendship while he made ready to fall on him. Pompey struck first, seized the pass and drove the king across the river Cyrus.',
+    source: 'Dio 37.1.1–4; Plutarch, Pompey 34.4–5',
+  },
+  albania: {
+    rumour: 'the herdsmen by the Caspian Sea',
     // after Pompey's night victory by the Lycus (data/histwars.ts lucullus, lycus), as he followed Mithridates north
+    // and wintered on the Cyrus; the Albanians had first let him pass (Plutarch, Pompey 34.1)
     year: -66, month: 11, after: { war: 'lucullus', chapter: 'lycus' },
     how: 'In the Saturnalia, Oroeses, king of the Albanians beyond the Caucasus, fell on the Roman army in its winter camps with forty thousand men, and was beaten off.',
     source: 'Dio 36.54.1–2; Plutarch, Pompey 34.1',

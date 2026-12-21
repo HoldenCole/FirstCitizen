@@ -48,6 +48,7 @@ import { MapWindow } from './provinceMap';
 import { kindFor, kindForEvent, moodFor, play, setMood } from './sound';
 import { SoundToggle } from './soundToggle';
 import { legacyLines } from '../engine/legacyLines';
+import { abroadLegacy } from '../engine/famaExterna';
 import { DEFAULT_RULES, RULE_KEYS, RULE_LEVELS } from '../engine/rules';
 import type { GameRules } from '../engine/types';
 import { RULE_TEXT, rulesLine, rulesTip } from './rulesText';
@@ -503,6 +504,7 @@ function GameOver({ s }: { s: GameState }) {
         {cheatsUsed(s) > 0 && <div class="small muted">🎲 Cheats were used in this game ({cheatsUsed(s)}).</div>}
         <div class="small">Generations: {s.player.generation} · Triumphs: {s.player.triumphs} · Laws carried: {s.stats.lawsPassed} · Years played: {Math.round(s.stats.monthsPlayed / 12)}</div>
         {legacyLines(s).length > 0 && <div class="small" style={{ marginTop: 6 }}><b>What he left</b><ul>{legacyLines(s).map((l, i) => <li key={i}>{l}</li>)}</ul></div>}
+        {abroadLegacy(s).length > 0 && <div class="small" style={{ marginTop: 6 }}><b>His name abroad</b><ul>{abroadLegacy(s).map((l, i) => <li key={i}>{l}</li>)}</ul></div>}
         <ul class="small">{s.player.houseHistory.slice(-12).map((h, i) => <li key={i}>{h}</li>)}</ul>
       </div>
       {annals ? <div class="annals-scroll"><Annals s={s} /></div> : null}

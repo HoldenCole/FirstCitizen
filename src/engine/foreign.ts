@@ -1624,7 +1624,7 @@ const FRONTIERS: Record<string, string | ((y: number, where: string) => string)>
   britons: (y) => (y < 43 ? 'across the Ocean' : 'in Britain'),
   caledonians: (y) => (y < 122 ? 'in the north of Britain' : 'beyond the Wall'),
   parthia: (y) => (y < 198 ? 'on the Euphrates' : 'in Mesopotamia'), persia: 'in Mesopotamia', commagene: 'on the Euphrates',
-  armenia: 'in Armenia', cappadocia: 'in Cappadocia', caucasus: 'in the Caucasus', bosporus: 'on the Black Sea', judaea: 'in Judaea',
+  armenia: 'in Armenia', cappadocia: 'in Cappadocia', caucasus: 'in the Caucasus', albania: 'by the Caspian Sea', bosporus: 'on the Black Sea', judaea: 'in Judaea',
   nabataeans: 'on the desert frontier', palmyra: 'on the desert frontier', arabia_felix: 'in Arabia', kush: 'on the Nile frontier', mauri: 'in Africa',
 };
 const frontierOf = (s: GameState, c: Ctx): string | undefined => { const f = FRONTIERS[String(c.power)]; return typeof f === 'function' ? f(s.year, String(c.where ?? '')) : f; };

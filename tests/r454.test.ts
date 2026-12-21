@@ -205,11 +205,12 @@ describe('R454: the friend grows old', () => {
     expect(s.log.some((l) => l.kind === 'world' && l.text.includes('Corbis') && l.text.includes('the friendship ends'))).toBe(true);
   });
 
-  it('the others the house knows die quietly in their old age; kings and men under its roof do not', () => {
+  it('the others the house knows die quietly in their old age; a king whose reign runs on and men under its roof do not', () => {
     const s = game('gracchi', 'nobilis', 3);
     const met = knowExterus(s, 'bithynia', 'Boteiras', 'met', { born: s.year - 74, note: 'met at a summit' });
     const host = knowExterus(s, 'pontus', 'Dorylaus', 'guest', { born: s.year - 80, at: 'house' });
-    const king = knowExterus(s, 'pergamon', 'Attalus II', 'king', { born: s.year - 90 });
+    // R518: a king dies when his dated reign says; Micipsa reigns over the Numidians until 118 BC, however old
+    const king = knowExterus(s, 'numidia', 'Micipsa', 'king', { born: s.year - 90 });
     s.month = 11;
     runTo(s, (s.year + 2) * 12 + 1);
     expect(met.at).toBe('dead');

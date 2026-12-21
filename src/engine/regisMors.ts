@@ -30,7 +30,7 @@
 // him speak for your house; history decides his own fate (data/aulici.ts), never the dice of the side's stake.
 import type { Exterus, GameState } from './types';
 import { EVENTS, openingIndex, openingText, rollOpening, type EventDef, type Opening } from './events';
-import { POWER_DEFS, civicPower, footingIn, rulerIn, type PowerDef } from '../data/powers';
+import { POWER_DEFS, atSeat, civicPower, footingIn, rulerIn, type PowerDef } from '../data/powers';
 import { metRome } from '../data/firstContact';
 import { atWarWithRome, foreignOf, foreignView, powersNow, rulerNow } from './foreignState';
 import { reigningPrinceps } from './court';
@@ -454,7 +454,7 @@ const halfOf = (y: number): number => (y > 20 ? Math.round(y * REGIS.fallsTo) : 
 const fallWords = (y: number): string => (y > 20 ? `falls by a quarter (${num(y)} → ${num(quarterOf(y))}), not by half (→ ${num(halfOf(y))})` : `(${num(y)}) is too slight to fall`);
 
 const OPEN: Opening[] = [
-  { text: (s, c) => `A letter from ${friendShort(c)} at ${townOf(s, c)}, sealed twice and carried by ${friendPro(s, c).his} own man, not by the traders` },
+  { text: (s, c) => `A letter from ${friendShort(c)} ${atSeat(townOf(s, c))}, sealed twice and carried by ${friendPro(s, c).his} own man, not by the traders` },
   { text: (s, c) => `${friendShort(c)} writes from ${townOf(s, c)} in ${friendPro(s, c).his} own hand, and asks you to burn the letter once it is read` },
   { ok: (_s, c) => !!Number(c.old), text: (s, c) => `A letter comes from ${friendShort(c)} of ${townOf(s, c)}, who was a friend of your house before your time, and it is not meant for the Senate's ears` },
 ];

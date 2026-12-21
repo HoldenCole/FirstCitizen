@@ -153,10 +153,10 @@ export const ITINERA: Iter[] = [
     ],
     perils: { fever: 0.1, ambush: 0.12 }, title: 'Trajan\'s second war in Dacia',
   },
-  // Dio 68.17–21
+  // Dio 68.17–21; Eutropius 8.3.1 (Trajan gave the Albanians a king, so their court is on the road with the Iberians')
   {
     id: 'it_traianus', caesar: ['trajan_f'], from: [113, 9], to: [115, 9], join: [113, 9], home: [115, 5],
-    provinces: ['macedonia', 'syria'], powers: ['parthia', 'armenia', 'caucasus', 'bosporus'],
+    provinces: ['macedonia', 'syria'], powers: ['parthia', 'armenia', 'caucasus', 'albania', 'bosporus'],
     route: [[113, 9, 'on the road to the East', 'macedonia'], [113, 10, 'at Athens', 'macedonia'], [114, 0, 'at Antioch', 'syria'], [114, 3, 'at Satala', 'syria'],
       [114, 4, 'at Elegeia in Armenia', 'syria'], [114, 6, 'in Armenia', 'syria'], [114, 11, 'at Antioch', 'syria'], [115, 3, 'at Edessa', 'syria'],
       [115, 4, 'in Mesopotamia', 'syria']],
@@ -348,17 +348,18 @@ export const ITINERA: Iter[] = [
   },
   // Plutarch, Pompey 31–36 and Lucullus 36 (Danala in Galatia, Strabo 12.5.2); Dio 36.52–54 and 37.1–5; Velleius 2.37
   // (Tigranes lays his tiara at Pompey's feet, autumn 66 BC); Plutarch, Pompey 35–36 (the Albanians at the Abas, the
-  // Amazons' shields, the snakes three days short of the Caspian, 65 BC)
+  // Amazons' shields, the snakes three days short of the Caspian, 65 BC). The courts on the road: Armenia, Iberia and
+  // Albania (two powers since Round 508)
   {
     id: 'it_pompeius', caesar: [], lead: { hist: ['pompey', 'pompey_m'], name: 'Pompey' }, young: true,
     from: [-66, 3], to: [-65, 10], join: [-66, 3], home: [-65, 9],
-    provinces: ['asia', 'syria'], powers: ['armenia', 'caucasus'],
+    provinces: ['asia', 'syria'], powers: ['armenia', 'caucasus', 'albania'],
     route: [[-66, 3, 'in Galatia', 'asia'], [-66, 5, 'on the Lycus in Lesser Armenia', 'asia'], [-66, 8, 'before Artaxata in Armenia', 'syria'],
       [-66, 11, 'in winter quarters on the Cyrus', 'syria'], [-65, 4, 'in the Caucasus', 'syria'], [-65, 8, 'at Amisus in Pontus', 'asia']],
     stops: [
       { id: 'comes_lucullus', year: -66, month: 3, at: 'in Galatia', province: 'asia' },
       { id: 'comes_tiara', year: -66, month: 9, at: 'before Artaxata in Armenia', province: 'syria', power: 'armenia', map: 'Artaxata' },
-      { id: 'comes_caucasus', year: -65, month: 6, at: 'in the Caucasus', province: 'syria', power: 'caucasus' },
+      { id: 'comes_caucasus', year: -65, month: 6, at: 'in the Caucasus', province: 'syria', power: 'caucasus', news: 'albania_abas' },
     ],
     perils: { fever: 0.1, ambush: 0.12 }, title: 'Pompey\'s war in Armenia and the Caucasus',
   },

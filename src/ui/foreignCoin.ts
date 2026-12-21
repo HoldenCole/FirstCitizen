@@ -17,7 +17,7 @@ import { civicPower, rulerIn, type PowerDef } from '../data/powers';
 const GARB: Record<string, Garb> = {
   macedon: 'diadem', seleucids: 'diadem', ptolemies: 'diadem', pergamon: 'diadem', bithynia: 'diadem', cappadocia: 'diadem',
   pontus: 'diadem', bosporus: 'diadem', numidia: 'diadem', mauri: 'diadem', nabataeans: 'diadem', thracians: 'diadem',
-  caucasus: 'diadem', palmyra: 'diadem', kush: 'diadem', arabia_felix: 'diadem', syracuse: 'diadem',
+  caucasus: 'diadem', albania: 'diadem', palmyra: 'diadem', kush: 'diadem', arabia_felix: 'diadem', syracuse: 'diadem',
   parthia: 'parthian', persia: 'korymbos', armenia: 'tiara', commagene: 'tiara',
   dacians: 'pileus', sarmatians: 'pointed', gauls: 'celt', britons: 'celt', celts: 'celt', caledonians: 'celt', galatians: 'celt',
   germans: 'suebian', goths: 'goth', iberians: 'iberian', illyrians: 'kausia', india: 'turban',
@@ -33,8 +33,8 @@ function garbOf(id: string, name: string, year: number): Garb | undefined {
   return GARB[id];
 }
 /** the peoples whose kings went bearded: Philip V and Perseus, Massinissa and Juba, the Parthian and Persian kings, the
- *  Dacians and the northern peoples, the kings of the Caucasus, Odaenathus */
-const BEARDED = new Set(['macedon', 'numidia', 'parthia', 'persia', 'dacians', 'sarmatians', 'germans', 'goths', 'caucasus', 'palmyra', 'iberians']);
+ *  Dacians and the northern peoples, the kings of the Caucasus (Iberia and Albania), Odaenathus */
+const BEARDED = new Set(['macedon', 'numidia', 'parthia', 'persia', 'dacians', 'sarmatians', 'germans', 'goths', 'caucasus', 'albania', 'palmyra', 'iberians']);
 const GOLD = new Set(['ptolemies', 'gauls', 'britons', 'dacians', 'kush', 'india']);
 const BRONZE = new Set(['germans', 'goths', 'sarmatians', 'caledonians', 'celts', 'illyrians']);
 /** the peoples who struck their own ruler's head (or a head of their own) on their coins */

@@ -239,6 +239,7 @@ const caesarHint = (s: GameState, d: number): string => `${poss(cname(s))} opini
 /** The court that minds what a companion does, by the power. */
 const COURT: Record<string, string> = {
   parthia: 'the Parthian court', judaea: 'Herod\'s court', india: 'the Indian court', caucasus: 'the kings of the Caucasus',
+  albania: 'the Albanian court',
   armenia: 'the Armenian court', germans: 'the German chiefs', caledonians: 'the Caledonian chiefs', sarmatians: 'the Iazyges',
   palmyra: 'the Palmyrene court', dacians: 'the Dacian court',
   // Round 490's legs
@@ -919,14 +920,19 @@ const EV: Record<string, EventDef> = {
 
   // AD 114. Dio 68.18.2–68.19.2 (Parthamasiris' letters, signed king and then not; Anchialus, king of the Heniochi and
   // Machelones, given gifts at Satala); Eutropius 8.3 (the kings of the Iberians, Sauromatae, Bosporans, Arabs, Osroeni
-  // and Colchians taken into submission). Anchialus is written into the record under the peoples of the Caucasus.
+  // and Colchians taken into submission; 8.3.1, a king given to the Albanians). Anchialus is written into the record
+  // under Iberia's court (caucasus), which keeps the peoples of the Caucasus coast; the Albanians are their own court.
   comes_satala: {
     id: 'comes_satala', image: '👑', title: () => 'The Kings at Satala', valid: still('comes_satala'),
     text: (s) => {
       const bos = rulerNow(s, 'bosporus'), ib = rulerNow(s, 'caucasus'), arm = rulerNow(s, 'armenia');
-      const friends = ['ally', 'client', 'friend'].includes(footing(s, 'caucasus'));
-      const north = friends
-        ? `${ib ? `${ib}, king of the Iberians, and the princes of the Colchians and the Albanians send men` : 'The princes of the Iberians, the Colchians and the Albanians send men'} to say they are Rome's friends.`
+      // Iberia and Albania each by its own footing (two powers since Round 508)
+      const friendly = (id: string): boolean => stands(s, id) && ['ally', 'client', 'friend'].includes(footing(s, id));
+      const ibF = friendly('caucasus'), alF = friendly('albania');
+      const iberians = ib ? `${ib}, king of the Iberians, and the princes of the Colchians` : 'The princes of the Iberians and the Colchians';
+      const north = ibF && alF ? `${ib ? `${ib}, king of the Iberians, and the princes of the Colchians and the Albanians` : 'The princes of the Iberians, the Colchians and the Albanians'} send men to say they are Rome's friends.`
+        : ibF ? `${iberians} send men to say they are Rome's friends. The Albanians send no one.`
+        : alF ? 'The princes of the Colchians and the Albanians send men to say they are Rome\'s friends. The Iberians send no one.'
         : 'The Iberians and the Albanians send no one.';
       return `At Satala, where the Armenian highlands begin, ${cname(s)} has gathered his army, and the kings of the north come in to him. Anchialus, king of the Heniochi and the Machelones, who live along the Black Sea coast under the Caucasus, comes in person with gifts and is given gifts in return. ${bos && stands(s, 'bosporus') ? `Envoys of ${bos}, king of the Bosporus, have crossed the sea from Panticapaeum. ` : ''}${north} ${arm ? `The Parthian prince ${arm} has written asking to be received as king of Armenia, signing himself king; ${cname(s)} has not answered him.` : 'Armenia has no king to write to him.'}`;
     },

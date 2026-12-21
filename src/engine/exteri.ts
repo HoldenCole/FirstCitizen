@@ -16,13 +16,20 @@
 import type { Exterus, GameState } from './types';
 import { POWER_DEFS } from '../data/powers';
 import { clamp } from './rng';
-import { yearLabel } from './util';
+import { addYears, yearLabel } from './util';
 
 /** The notes kept on each person, newest last. */
 export const EXTERI_NOTES = 8;
 
 /** The record's key: the power and his name ("ptolemies|Sosibius"). */
 export const exterKey = (power: string, name: string): string => `${power}|${plainName(name)}`;
+/** Where engine/civitasAmici.ts keeps what came of his asking for the citizenship (R512). */
+export const civisKey = (x: Exterus): string => `civ|${exterKey(x.power, x.name)}`;
+/** The Roman name he took, if your house won him the citizenship and the courts did not take it from him. */
+export function civisName(s: GameState, x: Exterus): string | undefined {
+  const v = s.sflags[civisKey(x)];
+  return v && v !== 'asked' && v !== 'lost' ? v : undefined;
+}
 /** A guest-friend's name as the courts write it, without the title ("King Antiochus IV" is "Antiochus IV"). */
 export const plainName = (name: string): string => name.replace(/^(King|Queen) /, '');
 
@@ -61,6 +68,86 @@ export function fateExterus(s: GameState, power: string, name: string, role: Ext
     if (at === 'home') delete y.at; else y.at = at;
   }
   return x;
+}
+
+// —— R510: when his fate came, as his records tell it (the World map's Your-life view draws him as he was each year) ——
+/** The line a man's record is given when he dies, as the scenes write it: "died, 70 years old" and "died in his old
+ *  age" (engine/senectus.ts), "died as the news from court told it" (aula.ts), "died of the Roman fever in your house"
+ *  (vicinus.ts), "was killed in the troubles" (regisMors.ts), "was put to death …" (belliReditus.ts, profugi.ts,
+ *  regii.ts), "was stabbed in Rome" (romeVisitors.ts), "… and died in their hands" (bellumDacicum.ts). A line that tells
+ *  another man's death ("came to your house to raise when his father died") is not his. */
+export const DEATH_LINE = /^died\b|\bput to death\b|^was killed\b|^was stabbed\b|\band died in\b/;
+/** The line of a man gone for good: driven from his people (belliReditus.ts), out of his court (regisMors.ts, aula.ts),
+ *  or left in Rome when his people were no more (profugi.ts, vicinus.ts). */
+export const GONE_LINE = /^was driven from his people\b|^lost (?:his|her) place at court\b|^left the court\b|^stayed in Rome, for his people were no more\b/;
+/** The line of his coming to live under your roof: a refugee and his son (belliReditus.ts, profugi.ts), a prince or a
+ *  boy raised in your house (regii.ts, vicinus.ts, mercator.ts), a hostage (hostage.ts, graecia.ts, regesRedeuntes.ts),
+ *  a young guest lodged for a season (tieLetter.ts), who shares the tent-party when the head of the house is in camp. */
+export const ROOF_LINE = /^came to (?:Rome|your house|live in your house|your counting-house)\b|^fled Rome's war on his people\b|^lodged in your house\b|^was given (?:for the peace|to you as a hostage)\b|^shared your tent-party\b/;
+/** A death line that has him die under your roof ("died in his old age in your house in Rome", "taken from your house"),
+ *  or handed from it to Caesar's questioners (bellumDacicum.ts: Bicilis, who lived under your roof). */
+const DIED_HOME = /\byour house\b|\bCaesar's questioners\b/;
+/** What became of a man and when, as far as his records tell it (R510):
+ *  - `since`: the year your house first knew him, by the oldest of his records;
+ *  - `dead`: the year he died where the house knows it (`year`: his old age's year, Exterus.senex.dies, once it is
+ *    past; else the year of the line that tells his death; the earlier where both are kept, for a man killed before his
+ *    old age came), and the first year he is to be read as dead (`from`: that year; else the year after the last line
+ *    kept of him living, and never later than this year); `home` when he died under your roof;
+ *  - `gone` for good, from the year of the line that tells it (else as for the dead);
+ *  - `roof`: under your roof from the year of the line that tells his coming (else from the year the house knew him),
+ *    for a man there now or one who died there; `camp` while that line has him in the tent-party in the camp.
+ *  The gravest fate any of his records keeps (fateOf) is his. Pure. */
+export interface FateYears {
+  since: number;
+  dead?: { year?: number; from: number; home?: true };
+  gone?: { from: number };
+  roof?: { from: number; camp?: true };
+}
+export function fateYears(s: GameState, x: Exterus): FateYears {
+  const named = recordsNamed(s, x.power, x.name);
+  const xs = named.includes(x) ? named : [x, ...named];
+  const notes = xs.flatMap((r) => r.notes);
+  const since = Math.min(...xs.map((r) => r.since));
+  const out: FateYears = { since };
+  const fate = (['dead', 'house', 'gone'] as const).find((f) => xs.some((r) => r.at === f));
+  const first = (re: RegExp) => notes.filter((n) => re.test(n.t)).sort((a, b) => a.y - b.y)[0];
+  // for a fate no line dates: the year after the last line that shows him living, never later than this year
+  const after = () => Math.min(s.year, addYears(Math.max(since, ...notes.filter((n) => !DEATH_LINE.test(n.t) && !GONE_LINE.test(n.t)).map((n) => n.y)), 1));
+  // his coming under your roof: the latest line that tells it, up to the year given
+  const roofBy = (upTo: number): FateYears['roof'] => {
+    const n = notes.filter((m) => ROOF_LINE.test(m.t) && m.y <= upTo).sort((a, b) => b.y - a.y)[0];
+    return { from: n?.y ?? since, ...(n && /^shared your tent-party/.test(n.t) ? { camp: true as const } : {}) };
+  };
+  if (fate === 'dead') {
+    const told = first(DEATH_LINE);
+    const ys = [...xs.map((r) => r.senex?.dies).filter((d): d is number => d !== undefined && d <= s.year), ...(told ? [told.y] : [])];
+    const year = ys.length ? Math.min(...ys) : undefined;
+    const home = !!told && DIED_HOME.test(told.t);
+    out.dead = { ...(year !== undefined ? { year } : {}), from: year ?? after(), ...(home ? { home: true as const } : {}) };
+    if (home) out.roof = roofBy(out.dead.from);
+  } else if (fate === 'gone') out.gone = { from: first(GONE_LINE)?.y ?? after() };
+  else if (fate === 'house') out.roof = roofBy(s.year);
+  return out;
+}
+/** When he died, in the words the World tab and the map both use (R510): "died in 6 BC", or "dead, the year not known". */
+export const deathWords = (year: number | undefined): string => (year !== undefined ? `died in ${yearLabel(year)}` : 'dead, the year not known');
+/** Gone for good, in the same words everywhere (R510): "gone, and no one knows where". */
+export const GONE_WORDS = 'gone, and no one knows where';
+/** What became of him, in the words written after his name (R510): "died in 6 BC" (or "dead, the year not known"), "gone,
+ *  and no one knows where", or '' while he lives, at home or under your roof. By the gravest fate any of his records
+ *  keeps (fateOf). Pure. */
+export function fateWords(s: GameState, power: string, name: string): string {
+  const fate = fateOf(s, power, name);
+  if (fate === 'gone') return GONE_WORDS;
+  if (fate !== 'dead') return '';
+  const x = recordsNamed(s, power, name)[0];
+  return deathWords(x ? fateYears(s, x).dead?.year : undefined);
+}
+/** Does he live abroad, where a letter can reach him (R510)? Not once he is dead or gone for good, nor while he lives
+ *  under your roof in Rome; a man the house has no record of is taken to live at home. Pure. */
+export function livesAbroad(s: GameState, power: string, name: string): boolean {
+  const fate = fateOf(s, power, name);
+  return fate !== 'dead' && fate !== 'gone' && fate !== 'house';
 }
 
 /** Know a person: his record, made the first time (in the year, under the head of the house, by the role given) and
@@ -185,11 +272,17 @@ export function describeExterus(s: GameState, x: Exterus): string {
   const role0 = x.role === 'hostage' && x.at !== 'house' ? 'once a hostage in your house' : ROLE[x.role];
   const role = isWoman(x) ? role0.replace(/\bking\b/, 'queen') : role0;
   const what = friend ? `your house's guest-friend among ${people}` : `${role}, of ${people}`;
-  const where = x.at === 'house' ? '; under your roof now' : x.at === 'dead' ? '; dead' : '';
+  // R510: the dead with the year he died, as the map's hover gives it, and the gone in the same words, by the gravest fate
+  // any of his records keeps (fateWords), as the map reads him
+  const fate = fateWords(s, x.power, x.name) || (x.at === 'dead' ? deathWords(fateYears(s, x).dead?.year) : x.at === 'gone' ? GONE_WORDS : '');
+  const where = fate ? `; ${fate}` : x.at === 'house' ? '; under your roof now' : '';
   const inherited = x.notes[0]?.t === OLD_TIE_NOTE && x.notes[0].y === x.since;
   const lastNote = x.notes[x.notes.length - 1];
   const last = lastNote ? `; ${lastNote.t}${inherited && lastNote === x.notes[0] ? '' : ` (${yearLabel(lastNote.y)})`}` : '';
-  return `${x.name}, ${what}, ${inherited ? 'an old friend of your house from before your time' : `known to your house since ${yearLabel(x.since)}`}${x.token ? ', with half of a broken guest-token' : ''}${where}${last}`;
+  // R517: a friend your house made a Roman keeps his Roman name in his record, after the note that told it is gone
+  const civ = civisName(s, x);
+  const civis = civ && !lastNote?.t.includes('Roman citizen') ? `, a Roman citizen as ${civ}` : '';
+  return `${x.name}, ${what}${civis}, ${inherited ? 'an old friend of your house from before your time' : `known to your house since ${yearLabel(x.since)}`}${x.token ? ', with half of a broken guest-token' : ''}${where}${last}`;
 }
 
 /** An old save's guest-friends become records (save version 15): each court's friend, met in an unknown year. */

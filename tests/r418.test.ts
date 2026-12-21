@@ -239,26 +239,27 @@ describe('R418: friends Rome had not yet met', () => {
   });
 
   it('a meeting that follows a great war\'s chapter waits for it, and is not told if the war went another way', () => {
+    // the Albanians' Saturnalia attack of 66 BC (Round 508: the Iberians, met in the spring of 65 BC, follow the same chapter)
     const s = consul('catiline');
-    const after = FIRST_CONTACT.caucasus.after!;
+    const after = FIRST_CONTACT.albania.after!;
     expect(chapterState(s, after)).toBe('due'); // the war never began in this game
     s.sflags[`hw_${after.war}`] = '-74';
     s.world.wars = [{ id: 'wl', name: 'Mithridates and Tigranes', hist: after.war, province: 'asia', enemyStrength: 60, startedYear: -74, progress: 0, severity: 3 }];
     expect(chapterState(s, after)).toBe('wait');
     s.log = [];
     year(s, -66);
-    expect(lines(s, 'caucasus')).toBe(0);
-    expect(s.flags.fc_caucasus).toBeUndefined();
+    expect(lines(s, 'albania')).toBe(0);
+    expect(s.flags.fc_albania).toBeUndefined();
     s.sflags[`hwc_${after.war}_${after.chapter}`] = 'won';
     year(s, -66);
-    expect(lines(s, 'caucasus')).toBe(1);
+    expect(lines(s, 'albania')).toBe(1);
     const t = consul('catiline');
     t.sflags[`hw_${after.war}`] = '-74';
     t.sflags[`hwc_${after.war}_${after.chapter}`] = 'lost';
     t.log = [];
     year(t, -66);
-    expect(lines(t, 'caucasus')).toBe(0);
-    expect(t.flags.fc_caucasus).toBe(-66);
+    expect(lines(t, 'albania')).toBe(0);
+    expect(t.flags.fc_albania).toBe(-66);
   });
 
   it('every power has its first year, checked against its own footing, with its sources', () => {

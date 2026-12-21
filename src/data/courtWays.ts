@@ -109,6 +109,8 @@ export const COURT_WAYS: Record<string, CourtWay[]> = {
   palmyra: [{ ok: (_s, r) => r === 'Zenobia', t: 'The queen keeps the Greek philosopher Longinus at her side as a counsellor, and hunts and drinks with her generals like a man.' }],
   // the Iberians of the Caucasus (Strabo 11.3.6)
   caucasus: [{ t: 'The people are divided into four orders: the royal kin, from whom the king and his chief judge are chosen; the priests; the soldiers and farmers; and the common folk, who are the king\'s slaves.' }],
+  // the Albanians, east of them down to the Caspian (Strabo 11.4.8)
+  albania: [{ t: 'Old age is honoured here above everything, and not only in a man\'s own parents. The dead are never spoken of, and a man\'s silver goes into the grave with him, so that no son is the richer for his father.' }],
   // Strabo 16.4.19
   arabia_felix: [{ t: 'The king may not leave his palace: an old oracle bids the people stone him if he does.' }],
   // Strabo 17.1.54

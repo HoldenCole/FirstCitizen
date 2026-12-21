@@ -315,7 +315,8 @@ describe('D19: the abroad succession runs from a module with no scenes, and fami
     expect(src('abroadState.ts')).not.toMatch(/EVENTS|from '\.\/events'/);
     expect(src('family.ts')).toMatch(/import \{ abroadSuccession \} from '\.\/abroadState'/);
     expect(src('family.ts')).not.toMatch(/from '\.\/abroad'/);
-    expect(src('family.ts')).toContain('abroadSuccession(s);');
+    // R516: the call also names the dead head and his rank, for the courts' mourning (engine/luctusGentium.ts)
+    expect(src('family.ts')).toContain('abroadSuccession(s, { id: pc.id, rank: deadRank });');
   });
 
   it('when the player dies, the heir keeps the guest-friend at half the regard; letters, embassy and lost names die', () => {

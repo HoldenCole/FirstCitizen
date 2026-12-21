@@ -143,6 +143,8 @@ const KINGS: { key: string; kingdom: string; king: string; from: number; to: num
 const KINGDOM_POWER: Record<string, string> = {
   Numidia: 'numidia', Egypt: 'ptolemies', Pergamum: 'pergamon', Bithynia: 'bithynia', Pontus: 'pontus', 'the Bosporus': 'bosporus',
   Cappadocia: 'cappadocia', Mauretania: 'mauri', Judaea: 'judaea', Galatia: 'galatians', Commagene: 'commagene', Armenia: 'armenia', Iberia: 'caucasus',
+  // Round 508: Albania is a kingdom of its own beside Iberia (no king of it comes before the House in KINGS)
+  Albania: 'albania',
 };
 /** What the House's friendship does at the king's court (R458): his people's attitude to Rome, and his court's regard for
  *  a senator who voted for him or against him. */

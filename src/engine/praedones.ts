@@ -80,7 +80,7 @@ const TOWN_REGION: Record<string, string> = {
   Delos: 'cyclades', Pandateria: 'pontiae', Pontia: 'pontiae', Planasia: 'pontiae', Raphia: 'ptolemies', Ptolemais: 'seleucids',
   Antioch: 'syria', Tyre: 'syria', Palmyra: 'palmyra', Petra: 'nabataeans', Berenice: 'aegyptus', Cirta: 'numidia',
   Gades: 'hispania_ulterior', Londinium: 'britannia', Panticapaeum: 'bosporus', Trapezus: 'pontus', Coracesium: 'cilicia',
-  Cydonia: 'cretans', Phasis: 'caucasus', Cabalaca: 'caucasus', Pessinus: 'galatians',
+  Cydonia: 'cretans', Phasis: 'caucasus', Cabalaca: 'albania', Pessinus: 'galatians',
 };
 /** Reached by road: the Gauls, the Danube and Italy itself (engine/iter.ts ROUTE). */
 const BY_LAND = new Set(['gallia_cisalpina', 'gallia_transalpina', 'italia', 'pannonia', 'dacia', 'moesia', 'gauls', 'germans', 'celts', 'dacians', 'sarmatians', 'goths']);

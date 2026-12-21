@@ -54,7 +54,7 @@ export const GREEK_POWERS: Record<string, PowerDef> = {
       // Hippocrates and Epicydes, Syracusans of Carthage sent by Hannibal, were made the city's generals late in 214 BC
       // (Livy 24.6.2, 24.32.9); Epicydes held the city through the siege while his brother fought in the field (Livy 24.35,
       // 25.26)
-      { name: 'Epicydes', from: -213, to: -212, title: 'general', note: 'Hannibal\'s officer, made the city\'s general with his brother Hippocrates (Livy 24.6.2, 24.32.9)' },
+      { name: 'Epicydes', from: -213, to: -212, livedOn: true, title: 'general', note: 'Hannibal\'s officer, made the city\'s general with his brother Hippocrates (Livy 24.6.2, 24.32.9)' },
     ],
     // Hieronymus treats with Carthage and mocks Rome's envoys (Polybius 7.2–5; Livy 24.6–7); the brothers close the
     // city (Livy 24.29–32); Marcellus' siege by land and sea from 213 BC (Polybius 8.3–7; Livy 24.33–34)
@@ -143,7 +143,7 @@ export const GREEK_POWERS: Record<string, PowerDef> = {
       { name: 'Aristaenus', from: -185, to: -185, note: 'who met the Roman envoy Metellus at Argos (Polybius 22.10)' },
       { name: 'Lycortas', from: -184, to: -184, note: 'Philopoemen\'s friend, who answered the Roman Appius Claudius before the League (Livy 39.35–37)' },
       // taken by the Messenians and given poison (Polybius 23.12; Livy 39.49–50; Plutarch, Philopoemen 18–20)
-      { name: 'Philopoemen', from: -183, to: -183, note: 'general in his old age against the rebel Messenians (Livy 39.49)' },
+      { name: 'Philopoemen', from: -183, to: -183, died: -183, note: 'general in his old age against the rebel Messenians (Livy 39.49)' },
       { name: 'Lycortas', from: -182, to: -182, note: 'who avenged his friend on Messene (Polybius 23.16)' },
       // home from his embassy to Rome, where he had told the Senate to back its friends in Greece (Polybius 24.8–10)
       { name: 'Callicrates', from: -180, to: -179, note: 'who told the Senate that its friends in Greece would rule if it backed them (Polybius 24.9–10)' },
@@ -154,10 +154,10 @@ export const GREEK_POWERS: Record<string, PowerDef> = {
       { name: 'Menalcidas', from: -151, to: -151, note: 'a Spartan, general of the League, who took a bribe from Oropus (Pausanias 7.11.7)' },
       { name: 'Diaeus', from: -150, to: -150, note: 'who took the League\'s quarrel with Sparta to Rome (Pausanias 7.12.2–9)' },
       { name: 'Damocritus', from: -149, to: -149, note: 'who led the League against Sparta (Pausanias 7.13.1–3)' },
-      { name: 'Diaeus', from: -148, to: -148, note: 'general again against Sparta (Pausanias 7.13.5)' },
+      { name: 'Diaeus', from: -148, to: -148, died: -146, note: 'general again against Sparta (Pausanias 7.13.5)' },
       // general for 147/146 BC; when he was lost after Scarpheia, Diaeus took the command as the last year's general
       // (Polybius 38.15.1; Pausanias 7.15.4–7)
-      { name: 'Critolaus', from: -147, to: -146, note: 'who told the crowds at Corinth that Rome would be a master to those who acted like slaves (Polybius 38.10–13; Pausanias 7.14.4)' },
+      { name: 'Critolaus', from: -147, to: -146, died: -146, note: 'who told the crowds at Corinth that Rome would be a master to those who acted like slaves (Polybius 38.10–13; Pausanias 7.14.4)' },
     ],
     // envoys from Postumius after the Illyrian war, 228 BC (Polybius 2.12.4); with Rome from the vote at Sicyon, 198 BC;
     // the thousand taken to Italy, 167 BC (Pausanias 7.10.7–11); the quarrel with Sparta at Rome from 150 BC (Pausanias

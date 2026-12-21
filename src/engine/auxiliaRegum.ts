@@ -87,6 +87,8 @@ export const CONTINGENT: Record<string, Contingent> = {
   seleucids: { unit: 'Syrian foot' },
   thracians: { unit: 'Thracian horse' },
   caucasus: { unit: 'Iberian horse' },
+  // the Albanians put 60,000 foot and 22,000 horse in the field against Pompey, with javelins and bows (Strabo 11.4.5)
+  albania: { unit: 'Albanian horse' },
   bosporus: { unit: 'Bosporan horse' },
   sarmatians: { unit: 'Sarmatian lancers' },
   goths: { unit: 'Gothic warriors' },

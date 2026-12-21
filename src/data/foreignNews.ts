@@ -110,6 +110,15 @@ export const FOREIGN_NEWS: ForeignNews[] = [
   // read out in Rome in the last month of 75 BC, before Mithridates' war broke out in the spring of 74 (engine/testamenta.ts tst_bithynia)
   { id: 'nicomedes_will', year: -75, month: 11, power: 'bithynia', kind: 'politics', ends: true,
     text: 'King Nicomedes of Bithynia is dead, and he has left his kingdom to the Roman people in his will.' },
+  // The battle by the Abas, 65 BC: the Albanians rose again while Pompey was in Iberia, and he crossed the Cyrus and
+  // beat them by the river Abas; Cosis, the king's brother, rode at Pompey and struck his breastplate with a javelin,
+  // and Pompey ran him through with his spear (Plutarch, Pompey 35.1–3; Dio 37.3–5). Heard in Rome after the summer's
+  // battle, and only after Pompey's victory by the Lycus, as the lines of 64 and 63 BC below. The text does not say
+  // "again": where the Lycus is won late, the Saturnalia attack of 66 BC (data/firstContact.ts albania) is never told.
+  // For the man on Pompey's road this line is the July scene engine/comitatusDuces.ts comes_caucasus (data/itinera.ts
+  // it_pompeius, news), and is not told twice.
+  { id: 'albania_abas', year: -65, month: 8, power: 'albania', kind: 'war', party: 'rome', after: { war: 'lucullus', chapter: 'lycus' },
+    text: 'News from beyond the Caucasus: the Albanians took the field against Pompey, and he has beaten them by the river Abas. Cosis, their king\'s brother, rode at Pompey himself and struck his breastplate with a javelin, and Pompey ran him through with his spear.' },
   // Appian, Syrian Wars 49–50, 70; Justin 40.2.2–5
   { id: 'seleucids_end', year: -64, month: 7, power: 'seleucids', kind: 'politics', ends: true, after: { war: 'lucullus', chapter: 'lycus' },
     text: 'Pompey has refused King Antiochus his throne at Antioch, and Syria is a Roman province now. The house of Seleucus, which once ruled from the Aegean to India, is at an end.' },
@@ -140,6 +149,11 @@ export const FOREIGN_NEWS: ForeignNews[] = [
   // engine/romeVisitors.ts vis_herod.
   { id: 'antigonus_jerusalem', year: -40, month: 6, power: 'judaea', kind: 'war', party: 'rome', attitude: -10,
     text: 'The Parthians have taken Jerusalem and made Antigonus, the son of Aristobulus, king and high priest of the Jews. They carried off old Hyrcanus a prisoner, and Antigonus cut off his ears, for a man with a blemish may not be high priest. Herod\'s brother Phasael is dead; Herod himself got away by night and has left his family in the fortress of Masada.' },
+  // Canidius Crassus, whom Antony had left in Armenia, beat King Pharnabazus of the Iberians, then marched with him into
+  // Albania and beat the Albanians and their king Zober and won them over, before Antony's Parthian march of 36 BC (Dio
+  // 49.24.1; Plutarch, Antony 34). Antony must be alive for his general to be his.
+  { id: 'zober', year: -36, month: 3, power: 'albania', kind: 'war', party: 'rome', also: ['caucasus'], needs: 'antony',
+    text: 'Antony\'s general Canidius has beaten King Pharnabazus of the Iberians of the Caucasus and made him march at his side into Albania, where he has beaten the Albanians and their king, Zober, and won them over to Rome.' },
   // Dio 53.26.3; Strabo 12.6.3
   { id: 'amyntas', year: -25, power: 'galatians', kind: 'politics', ends: true, notPrinceps: true,
     text: 'King Amyntas of Galatia has been killed fighting the hill tribes of the Taurus, and his kingdom has not gone to his sons: Galatia is a Roman province now.' },
@@ -152,6 +166,12 @@ export const FOREIGN_NEWS: ForeignNews[] = [
   // Dio 54.9.8–10; Strabo 15.1.73
   { id: 'india_samos', year: -20, power: 'india', kind: 'politics', attitude: 10, notPrinceps: true,
     text: 'An embassy from a king of India has reached Caesar at Samos, bringing tigers, the first the Romans have seen, and a boy born without arms who draws a bow with his feet. One of the envoys, a holy man, has burned himself alive at Athens.' },
+  // Res Gestae 31: the kings of the Albanians, the Iberians and the Medes sought Augustus' friendship by envoys. He gives
+  // no year. The game sets the embassy in 20 BC, while Augustus was in the East to settle Armenia and to take back the
+  // standards from Parthia, and received the Indian king's envoys at Samos (Dio 54.7–9; india_samos above): the kings
+  // beyond Armenia had most cause to seek him then, with a Roman army on their border.
+  { id: 'albania_augustus', year: -20, month: 9, power: 'albania', kind: 'politics', attitude: 10, also: ['caucasus'], notPrinceps: true,
+    text: 'Envoys of the king of the Albanians, from beyond the Caucasus by the Caspian Sea, have come to Caesar to ask for the friendship of the Roman people, and envoys of the king of the Iberians of the Caucasus with them.' },
   // Strabo 16.1.28; Res Gestae 32; Tacitus, Annals 2.1
   { id: 'phraates_sons', year: -10, power: 'parthia', kind: 'politics', attitude: 5,
     text: 'King Phraates of the Parthians has sent four of his sons, with their wives and children, to live in Rome. Hostages, the Romans say; the king says he wants them safe from his nobles\' plots.' },

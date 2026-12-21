@@ -819,6 +819,10 @@ kbd.key { display: inline-block; min-width: 1.3em; padding: 0 .35em; margin-righ
 .worldmap .map-friend-name { font-family: var(--body); font-style: italic; font-size: 15px; font-weight: 600; fill: #6e4f12; pointer-events: none; }
 .worldmap .map-friend:hover path { fill: #e0b83a; }
 .worldmap > svg:not(.known) .map-friend-name { font-size: 11px; }
+/* R510: one your house knew who is dead by the year shown: his mark greyed and faded, still hovered, never written to */
+.worldmap .map-friend.dead, .worldmap .map-known.dead, .worldmap .map-roof.dead { opacity: .55; }
+.worldmap .map-friend.dead path, .worldmap .map-friend.dead:hover path { fill: #a8a196; }
+.worldmap .map-friend.dead .map-friend-name { fill: #857b6c; }
 .worldmap .map-cartouche-title { font-family: var(--head); font-size: 21px; font-weight: 700; letter-spacing: 3px; fill: #5b1f14; }
 .worldmap .map-cartouche-year { font-family: var(--head); font-size: 15px; letter-spacing: 2px; fill: #2b1d14; }
 .worldmap > svg.known .region.hot { filter: brightness(1.1) saturate(1.2); }
@@ -834,7 +838,8 @@ kbd.key { display: inline-block; min-width: 1.3em; padding: 0 .35em; margin-righ
 .worldmap .map-warmark path { stroke: #a3271b; }
 .worldmap .map-warmark.rome circle, .worldmap .map-warmark.rome path { stroke: #8c1c13; }
 .worldmap .map-warmark { cursor: pointer; }
-.worldmap .map-warmark:hover circle { fill: #fff6e0; stroke-width: 2; }
+.worldmap .map-warmark:hover circle, .worldmap .map-warmark.hot circle { fill: #fff6e0; stroke-width: 2; }
+.worldmap .map-warhit { cursor: pointer; }
 .worldmap svg.known .map-warline { stroke-width: 2.6; }
 .worldmap svg.known .map-warline.new { stroke-width: 3.8; }
 /* R475: the wandering peoples' roads (Wars and Your life views): the years beside the legs, with the names' pale halo */
