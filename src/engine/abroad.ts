@@ -25,8 +25,13 @@ import { governorOf } from './provstate';
 import { arcSoon } from './arcs';
 import { MISSION_FLAGS, abroadSuccession, clearMission, closeRefuge, exileStart, houseRefuges, refugeOpen, refugeTaken, takeRefuge, writeRefuges, type Refuge } from './abroadState';
 import { hostNames, hostTown } from './hospites';
-import { knowExterus } from './exteri';
+import { exterus, knowExterus } from './exteri';
 import { confined, exileAt, freeToGo, serving, settleExile } from './exsiliumState';
+import { noteJourney } from './iterVitae';
+import { kmFromRome, seatOfCommand } from './amiciExteri';
+import { SCENE_CHANCE, TEMPLES_SHUT, seaSeason, stormOdds } from './iter';
+import { pietas } from './religion';
+import { isChristian } from './religionState';
 
 // the succession lives in a module with no events, for engine/family.ts; the tests read it from here
 export { abroadSuccession };
@@ -170,8 +175,62 @@ function reader(s: GameState, id: string): { who: string; plural: boolean; pos: 
 /** The letter's address, for its line in the list: the ruler, your guest-friend among his people, or their chiefs. */
 const addressLabel = (s: GameState, d: PowerDef): string => (rulerNow(s, d.id) ? rulerStyle(s, d.id)
   : foreignView(s, d.id)?.friend ? `Your guest-friend ${foreignView(s, d.id)!.friend} among ${d.people}, who follow no one man this year` : `The chiefs of ${d.people}, who follow no one man this year`);
+// —— a letter from a province or from exile (R465) ——
+// A governor wrote to the kings on his frontier (Cicero from Cilicia to Deiotarus and Ariobarzanes: Letters to Friends
+// 15.2, 15.4), and an exile to the princes near the court or the city that sheltered him (Ovid from Tomis to King Cotys
+// of Thrace: Letters from Pontus 2.9); a man relegated to an island wrote to none.
+/** The province whose frontier an exile at one of the free cities looks across (exsiliumState.ts seats). */
+const SEAT_PROVINCE: Record<string, string> = { massilia: 'gallia_transalpina', rhodes: 'asia', smyrna: 'asia', mytilene: 'asia', athens: 'macedonia', thessalonica: 'macedonia' };
+/** The court an exile lives among: the court that took him in, or the people of the guest-friend whose town he moved to. */
+function hostPower(s: GameState): string | undefined {
+  const c = s.sflags.refugeCourt;
+  if (c) return c;
+  const at = s.sflags.exsAt ?? '';
+  if (!at.startsWith('town:')) return undefined;
+  const town = at.slice(5);
+  return Object.keys(s.foreign ?? {}).find((id) => { const f = s.foreign?.[id]; return !!f?.friend && !!POWER_DEFS[id] && hostTown(id, f.friend, s.year) === town; });
+}
+/** The frontier an exile's letters cross: the provinces his host court borders, or the province of his free city;
+ *  undefined when he lives nowhere the game knows (a withdrawal: he went where he pleased). */
+function exileMarches(s: GameState): string[] | undefined {
+  const host = hostPower(s);
+  if (host) { const d = POWER_DEFS[host]; return d ? bordersIn(d, s.year) : []; }
+  const p = SEAT_PROVINCE[s.sflags.exsAt ?? ''];
+  return p ? [p] : undefined;
+}
+/** Why a governor or an exile cannot write to this court; undefined when he can (or is neither). */
+function reachBar(s: GameState, d: PowerDef): string | undefined {
+  const cmd = s.player.command;
+  if (player(s).exiled) {
+    if (confined(s)) return 'You are relegated to an island: no letter of yours goes to a king.';
+    const host = hostPower(s);
+    if (host === d.id) return `You live among ${d.people}: you speak to ${theTitle(s, d.id)} at ${his(s, d.id)} own table, not by letter.`;
+    const m = exileMarches(s);
+    if (m && !bordersIn(d, s.year).some((p) => m.includes(p))) return `In exile you can write only to your hosts' neighbours, and ${d.people} are not among them.`;
+    if (!m && !knowsYou(s, d.id)) return `In exile, with no host to send your letters on, you can write only where your house is known.`;
+  } else if (cmd && !bordersIn(d, s.year).includes(cmd.province)) {
+    return `Governing ${provinceNameIn(cmd.province, s.year)}, you write only to the kings on its frontier, and ${d.people} are not on it.`;
+  }
+  return undefined;
+}
+/** The action's own bar for a governor or an exile with no court in reach, saying what his letters may reach. */
+function reachBlocked(s: GameState): string | null {
+  const pc = player(s), cmd = s.player.command;
+  if (!pc.exiled && !cmd) return null;
+  if (letterTargets(s).some((d) => !reachBar(s, d))) return null;
+  if (pc.exiled) return confined(s) ? 'You are relegated to an island: no letter of yours goes to a king.' : 'In exile you can write only to the courts near the people who shelter you, and no court there can read a letter from you now.';
+  return `Governing ${provinceNameIn(cmd!.province, s.year)}, you write only to the kings on its frontier, and none reigns there now.`;
+}
+/** Where the answer's goods are carried: to your house in Rome, to your exile, or to your seat in the province. */
+function goodsTo(s: GameState): string {
+  if (player(s).exiled) return `carried to you ${exileAt(s) || 'in exile'}, where your hosts can see that kings still remember you`;
+  if (s.player.command) return `carried to your residence ${atSeat(seatOfCommand(s))}, where the whole province can see it`;
+  return 'carried to your house through the streets where all Rome can see it';
+}
 function letterBar(s: GameState, d: PowerDef): string | undefined {
   if (atWarWithRome(s, d.id)) return `Rome is at war with ${d.people}: a letter to them now would be read as treason.`;
+  const reach = reachBar(s, d);
+  if (reach) return reach;
   if (!greatName(s) && !knowsYou(s, d.id)) return `No one at ${courtOf(s, d.id)} knows your house: until you sit in the Senate or are worth 50,000 denarii, you can write only where your family is known.`;
   const at = s.flags[`abroadLetter_${d.id}`];
   if (at !== undefined && now(s) - at < LETTER_GAP) {
@@ -210,7 +269,7 @@ function letterAnswer(s: GameState, d: PowerDef, g: number, token: boolean): str
   const goods = d.goods.length ? pick(s, d.goods) : `the best ${r.pos} country makes`;
   return token
     ? fx.join(`${r.name} ${verb} with a small gift: ${goods}, enough for your friends to see that you are known abroad`, fx.dignitas(s, goodsDignitas(token)))
-    : fx.join(`${r.name} ${verb} with a gift: ${goods}, carried to your house through the streets where all Rome can see it`, fx.dignitas(s, goodsDignitas(token)));
+    : fx.join(`${r.name} ${verb} with a gift: ${goods}, ${goodsTo(s)}`, fx.dignitas(s, goodsDignitas(token)));
 }
 /** What a young man sends with a token letter. */
 const TOKENS = ['a cloak of good Apulian wool', 'a jar of the best oil of Venafrum', 'a silver cup that was your grandfather\'s', 'a pair of good hunting dogs'];
@@ -219,7 +278,9 @@ ACTIONS.push({
   id: 'abroad_letter', name: 'Write to a King', category: 'social',
   desc: 'Write to a ruler beyond the frontier, and send a gift worthy of his court; where a people has no king, write to its chiefs or to your guest-friend among them. Kings remember the Romans who remember them, and a name known at a foreign court is worth something in the Senate and more in an embassy.',
   visible: (s) => { const pc = player(s); return pc.alive && age(s, pc) >= 16 && (greatName(s) || letterTargets(s).some((d) => knowsYou(s, d.id))); },
-  blocked: (s) => (letterTargets(s).length ? null : 'No king reigns beyond the frontier this year to read a letter from you.'),
+  // a governor writes to the kings on his frontier, an exile to his hosts' neighbours (R465: the generic bars of
+  // actions.ts let this letter through, and these say what it may reach)
+  blocked: (s) => (letterTargets(s).length ? reachBlocked(s) : 'No king reigns beyond the frontier this year to read a letter from you.'),
   odds: (s, arg) => letterAnswerOdds(s, arg),
   gain: (s) => `Their regard for you +${letterRegard(s)} (8, and half your oratory; at most 100). The gift is 2,000–15,000 denarii by the court's might; a man not in the Senate writing where his house is known sends a token instead, ${TOKEN_MIN}–${TOKEN_MAX} denarii (a tenth of his purse), for +${tokenRegard(s)}. If the ruler (or, where no one rules, the chiefs or your guest-friend) answers: coin worth three-quarters of your gift, or goods (+2 dignitas; +1 for a token), or a guest-friend at his court once their regard reaches ${HOSPES_REGARD}.`,
   arg: {
@@ -429,6 +490,7 @@ function startMission(s: GameState, c: Ctx): string {
   const d = POWER_DEFS[id];
   for (const k of MISSION_FLAGS) delete s.flags[k];
   s.sflags.abroadMission = id;
+  noteJourney(s, id, 'embassy', rulerMid(s, id)); // the map of a life (engine/iterVitae.ts, R463)
   s.flags.abroadFrom = now(s);
   s.flags.abroadImp = c.imp ? 1 : 0;
   s.flags.abroadAudienceAt = now(s) + 1;
@@ -826,7 +888,7 @@ const chiefAt = (s: GameState, c: Ctx) => !!rulerNow(s, String(c.pid)) && courtS
 /** The ruler's table: how a court, a chief's hall or a city's council receives the exile. */
 const TABLE_OPEN: Opening[] = [
   { ok: royalAt, text: (s, c) => { const id = String(c.pid); return `${rulerStyle(s, id)} receives you ${atPlace(POWER_DEFS[id], s.year)} as ${his(s, id)} guest, and on your first evening you are given a place at ${his(s, id)} table, below ${his(s, id)} kinsmen and above ${his(s, id)} generals.`; } },
-  { ok: (s, c) => royalAt(s, c) && !!friendOf(s, String(c.pid)), text: (s, c) => { const id = String(c.pid); return `Your guest-friend ${friendOf(s, id)} presents you at court ${atPlace(POWER_DEFS[id], s.year)}. ${cap1(theTitle(s, id))} looks the Roman exile over for a long moment, asks after the Senate as a man asks after an old enemy's health, and has a place made for you at ${his(s, id)} table.`; } },
+  { ok: (s, c) => royalAt(s, c) && !!friendOf(s, String(c.pid)), text: (s, c) => { const id = String(c.pid); return `Your guest-friend ${friendOf(s, id)} presents you at court ${atPlace(POWER_DEFS[id], s.year)}. ${cap1(theTitle(s, id))} looks the Roman ${player(s).exiled ? 'exile' : 'guest'} over for a long moment, asks after the Senate as a man asks after an old enemy's health, and has a place made for you at ${his(s, id)} table.`; } },
   { ok: chiefAt, text: (s, c) => { const id = String(c.pid); return `${rulerStyle(s, id)} takes you into ${his(s, id)} hall ${atPlace(POWER_DEFS[id], s.year)}, among ${his(s, id)} sworn men, and gives you a seat by the fire in the place of a guest.`; } },
   { ok: (s, c) => chiefAt(s, c) && !!friendOf(s, String(c.pid)), text: (s, c) => { const id = String(c.pid); return `Your guest-friend ${friendOf(s, id)} brings you to the hall of ${rulerMid(s, id)} ${atPlace(POWER_DEFS[id], s.year)}. The warriors look the Roman over and say nothing, until ${theTitle(s, id)} sends you ${his(s, id)} own cup, and the hall is loud again.`; } },
   { ok: (s, c) => !!rulerNow(s, String(c.pid)) && courtSort(s, c) === 'council', text: (s, c) => { const id = String(c.pid); return `The councillors ${atPlace(POWER_DEFS[id], s.year)} receive you in their council house, and ${rulerMid(s, id)} gives you a seat among the guests of the city.`; } },
@@ -960,6 +1022,7 @@ export function abroadMonthly(s: GameState): void {
   exileStart(s, 'refugeExile'); // the one refuge's exile, kept in step every month so it is cleared between exiles
   refugeWatch(s); // the court he lives at in exile: closed when he is home, a new sentence begins, or the court falls
   newsFromFriends(s);
+  if (seasonMonth(s)) return; // a season abroad of his own choosing (R465): no offers while he is away
   if (s.sflags.abroadMission) { missionMonth(s); return; }
   if (pc.exiled) {
     const key = exile ?? s.year;
@@ -1014,6 +1077,538 @@ function refugeLetter(s: GameState, c: Ctx): string {
   if (s.flags.withdrawn) return `Your guest-friend ${f.friend} has heard that you have left Rome until the storm there passes. His letter offers you ${house}, and the protection of a power Rome cannot reach for as long as you choose to stay away. Romans have gone to kings before, and Rome did not forget it.`;
   const at = exileAt(s);
   return `Your guest-friend ${f.friend} has heard of your sentence. His letter finds you${at ? ` ${at}` : ''}, and offers you ${house}, and the protection of a power Rome cannot reach. Roman exiles have gone to kings before, and Rome did not forget it.`;
+}
+
+// —— A season abroad of his own choosing (R465) ——
+// A Roman with no office, command or candidacy might spend a season abroad: to see the world, to stay with a guest-friend
+// at a foreign court, to hear the philosophers. Scipio Aemilianus toured the East in 140/139 BC and walked the fat
+// Ptolemy VIII through Alexandria on foot ("the Alexandrians owe us this: they have seen their king walk": Diodorus
+// 33.28b; Justin 38.8.8–11; Plutarch, Sayings of Romans, Scipio the Younger 13); Germanicus went up the Nile to Thebes,
+// where an old priest read him the inscriptions, and on to Elephantine, and was rebuked for entering Egypt without
+// Tiberius' leave (Tacitus, Annals 2.59–61); Cicero spent two years in Athens, Asia and Rhodes and declaimed for Molon
+// (Brutus 314–316; Plutarch, Cicero 4); Lucullus, at Alexandria on Sulla's business in 86 BC, would not go up to see
+// Memphis: that was for a man at leisure (Plutarch, Lucullus 2); Cicero, initiated at Eleusis, wrote that Athens gave
+// the world nothing better than its Mysteries (On the Laws 2.36); Lucius Scipio climbed to the citadel of Ilium to
+// sacrifice to Athena in 190 BC (Livy 37.37), and Caesar walked the ruins of Troy in 48 BC, where a guide told him not
+// to tread on Hector's ghost (Lucan 9.961–999). From 30 BC no senator entered Egypt without Caesar's leave (Tacitus,
+// Annals 2.59; Dio 51.17.1). What each place shows in its year is in placeSights, with its sources.
+// The way out and home stages engine/iter.ts's crossing scenes (a storm at sea, a night at an inn, a man in the
+// ditch); they hold while he is abroad on no post, for their ctx names no province and he holds none (iter.ts still).
+// The visit's own scenes are the court table at a guest-friend's court or at Alexandria under its kings
+// (COURT_EVENT.table), and the visit's sights and talk through the night (VISIT_EVENT), here for a place as well.
+// State: sflags.seasonAt ('court:<power>' or a place), sflags.seasonWho (the man who went: a new head of the house
+// clears it), flags.seasonFrom / seasonMonths / seasonDone (the scene bits, SB), and flags.seasonBack with
+// sflags.seasonBackBy for the gap between seasons; sflags.seasonSeen counts a man's visits to each place.
+/** What a season abroad costs and gives beyond the visit's scenes: his age, the months at home between seasons, the
+ *  Caesar's opinion that gives a senator leave to enter Egypt, and each place's own outing. */
+export const SEASON = {
+  minAge: 18, gap: 36, egyptLeave: 30,
+  nileFee: 800, nileStress: -8, nileHealth: -3,
+  eleusisFee: 300, eleusisPietas: 3, eleusisStress: -8,
+  delphiFee: 500, delphiPietas: 2, delphiStress: -4,
+  iliumFee: 300, iliumPietas: 2, iliumPop: 2,
+  rhodesFee: 400, rhodesDiff: 10, rhodesDig: 2, rhodesStress: 3,
+} as const;
+export type PlaceId = 'alexandria' | 'athens' | 'rhodes' | 'delphi' | 'troy';
+type Road = 'appia' | 'flaminia' | 'aurelia';
+/** How he travels: by sea from a port, by road over the mountains, or both (down the Appian Way to Brundisium and
+ *  across); a long voyage is the riskier crossing; [where he sails from going out, where he waits to sail home]. */
+interface Way { way: 'sea' | 'road' | 'both'; long: boolean; ports: [string, string]; road: Road }
+interface Place extends Way { name: string; at: string; title: string; months: number; cost: number; shut?: (y: number) => string | undefined }
+/** The places a Roman went to see. Athens was Mithridates' in 88–87 BC until Sulla took it in March 86 (Plutarch, Sulla
+ *  12–14); Mithridates besieged Rhodes in 88 BC (Appian, Mithridatic Wars 24–27), and Cassius took and stripped it in
+ *  42 BC (Appian, Civil Wars 4.65–74); the coast of Asia was the king's in 88–86, and Fimbria sacked Ilium in 85 BC
+ *  (Appian, Mithridatic Wars 53); Theodosius' laws shut the temples in AD 391–392 (Theodosian Code 16.10.10–12). */
+export const PLACES: Record<PlaceId, Place> = {
+  alexandria: { name: 'Alexandria', at: 'at Alexandria', title: 'The City of Alexander', months: 6, cost: 3_000, way: 'sea', long: true, ports: ['Puteoli', 'Alexandria'], road: 'appia' },
+  athens: { name: 'Athens and Eleusis', at: 'at Athens', title: 'The School of Greece', months: 5, cost: 2_000, way: 'both', long: false, ports: ['Brundisium', 'Piraeus'], road: 'appia',
+    shut: (y) => (y === -88 || y === -87 ? 'Athens holds for King Mithridates, and Sulla\'s army is coming to besiege it.' : y === -86 ? 'Sulla has sacked Athens, and the war with King Mithridates goes on in Greece.' : undefined) },
+  rhodes: { name: 'Rhodes', at: 'on Rhodes', title: 'The Island of the Sun', months: 5, cost: 2_500, way: 'both', long: true, ports: ['Brundisium', 'Rhodes'], road: 'appia',
+    shut: (y) => (y === -88 ? 'King Mithridates\' fleet is besieging Rhodes.' : y === -42 ? 'Cassius has taken Rhodes by storm, and is stripping it of everything it has.' : undefined) },
+  delphi: { name: 'Delphi', at: 'at Delphi', title: 'The Navel of the World', months: 4, cost: 2_000, way: 'both', long: false, ports: ['Brundisium', 'Patrae'], road: 'appia',
+    shut: (y) => (y >= TEMPLES_SHUT ? 'The god\'s temple at Delphi is shut by the emperor\'s law.' : undefined) },
+  troy: { name: 'Ilium, which was Troy', at: 'at Ilium', title: 'Where Troy Stood', months: 5, cost: 2_500, way: 'both', long: true, ports: ['Brundisium', 'Alexandria Troas'], road: 'appia',
+    shut: (y) => (y >= -88 && y <= -86 ? 'The coast of Asia is in King Mithridates\' hands.' : y === -85 ? 'Fimbria\'s legions have sacked Ilium, and the town is a ruin.' : undefined) },
+};
+/** The town the map of a life marks for each place. */
+const SEASON_TOWN: Record<PlaceId, string> = { alexandria: 'Alexandria', athens: 'Athens', rhodes: 'Rhodes', delphi: 'Delphi', troy: 'Ilium' };
+/** Each road's stages, as engine/iter.ts ROADS has them: where a night on the road may catch him. */
+const ROAD_TOWNS: Record<Road, string[]> = {
+  appia: ['Aricia', 'Forum Appii', 'Tarracina', 'Capua', 'Beneventum', 'Canusium'],
+  flaminia: ['Ocriculum', 'Narnia', 'Fanum Fortunae', 'Ariminum'],
+  aurelia: ['Alsium', 'Cosa', 'Pisae', 'Luna'],
+};
+const ROAD_NAME: Record<Road, string> = { appia: 'the Appian Way', flaminia: 'the Flaminian Way', aurelia: 'the Aurelian Way' };
+/** A court beyond Africa is reached by sea from Ostia; beyond the western provinces by road (the Aurelian Way for Gaul,
+ *  Spain and Britain); anywhere else down the Appian Way and across, to the port of the province it borders. */
+const WEST = new Set(['gallia_cisalpina', 'gallia_transalpina', 'pannonia', 'italia', 'hispania_citerior', 'hispania_ulterior', 'britannia', 'dacia']);
+const AURELIA = new Set(['gallia_transalpina', 'hispania_citerior', 'hispania_ulterior', 'britannia']);
+const HOME_PORT: Record<string, string> = { asia: 'Ephesus', syria: 'Seleucia', cilicia: 'Tarsus', aegyptus: 'Alexandria', macedonia: 'Dyrrachium', moesia: 'Dyrrachium' };
+const LONG_SEA = new Set(['asia', 'syria', 'cilicia', 'aegyptus']);
+function courtWay(s: GameState, pid: string): Way {
+  const d = POWER_DEFS[pid];
+  const b = d ? bordersIn(d, s.year) : [];
+  const east = b.find((p) => !!HOME_PORT[p]);
+  // Carthage, refounded as a colony, was the port of Africa from Augustus on (as engine/iter.ts portOf has it)
+  if (!east && b.includes('africa')) return { way: 'sea', long: false, ports: ['Ostia', s.year >= -29 ? 'Carthage' : 'Utica'], road: 'appia' };
+  if (!east && b.some((p) => WEST.has(p))) return { way: 'road', long: false, ports: ['', ''], road: b.some((p) => AURELIA.has(p)) ? 'aurelia' : 'flaminia' };
+  const cap = d?.capital;
+  const home = east ? HOME_PORT[east] : cap && cap.lat < 30 ? 'Alexandria' : cap && cap.lon > 34 ? 'Seleucia' : 'Dyrrachium';
+  return { way: 'both', long: b.some((p) => LONG_SEA.has(p)) || kmFromRome(pid) > 1800, ports: ['Brundisium', home], road: 'appia' };
+}
+/** A guest-friend's court: four months and one for each thousand kilometres to his king's seat (at least five, at most
+ *  ten); 1,000 denarii and one for each kilometre, to the 500 (passage, the stay and the gifts a guest brings). */
+export const courtMonths = (pid: string): number => clamp(4 + Math.ceil(kmFromRome(pid) / 1000), 5, 10);
+export const courtCost = (pid: string): number => Math.round((1000 + kmFromRome(pid)) / 500) * 500;
+
+/** A season abroad in hand: his, and not his father's (a new head of the house is home). */
+export const seasonOn = (s: GameState): boolean => !!s.sflags.seasonAt && s.sflags.seasonWho === s.playerId;
+const placeOf = (s: GameState): PlaceId | undefined => { const at = s.sflags.seasonAt; return at && at in PLACES ? (at as PlaceId) : undefined; };
+/** Alexandria under its kings: before Octavian took it in 30 BC, a guest there is the king's guest. */
+const kingsAlexandria = (s: GameState) => s.year < -30 && standsNow(s, 'ptolemies') && !!rulerNow(s, 'ptolemies');
+/** The court he is a guest at this season: his guest-friend's, or the Ptolemies' at Alexandria. */
+function seasonPid(s: GameState): string | undefined {
+  const at = s.sflags.seasonAt ?? '';
+  if (at.startsWith('court:')) return at.slice(6);
+  return at === 'alexandria' && kingsAlexandria(s) ? 'ptolemies' : undefined;
+}
+/** The court's scenes hold for a guest there while it stands and is not at war with Rome. */
+const guestAt = (s: GameState, c: Ctx) => seasonOn(s) && !player(s).exiled && seasonPid(s) === String(c.pid) && standsNow(s, String(c.pid)) && !atWarWithRome(s, String(c.pid));
+/** A place's scenes hold while he is there. */
+const placeOn = (s: GameState, c: Ctx) => seasonOn(s) && !player(s).exiled && s.sflags.seasonAt === String(c.place);
+/** How many seasons this man has spent at a place, this one included (sflags.seasonSeen: "<man>|athens,rhodes"). */
+function seenAt(s: GameState, place: string): number {
+  const [who, list] = (s.sflags.seasonSeen ?? '').split('|');
+  return who === s.playerId ? (list ?? '').split(',').filter((x) => x === place).length : 0;
+}
+function markSeen(s: GameState, place: string): void {
+  const [who, list] = (s.sflags.seasonSeen ?? '').split('|');
+  const old = who === s.playerId ? (list ?? '').split(',').filter(Boolean) : [];
+  s.sflags.seasonSeen = `${s.playerId}|${[...old, place].slice(-12).join(',')}`;
+}
+
+/** A destination as the picker shows it. */
+interface Dest { value: string; goal: string; label: string; months: number; cost: number; w: Way; line: string; bar?: string }
+/** What a place is this year, in a line for the picker. */
+function placeLine(s: GameState, id: PlaceId): string {
+  const y = s.year;
+  if (id === 'alexandria') return y < -30
+    ? `The city of ${rulerNow(s, 'ptolemies') ? rulerMid(s, 'ptolemies') : 'the Ptolemies'}: the lighthouse on the Pharos, the Museum and its scholars, Alexander in his tomb, and the Nile beyond.`
+    : `Egypt is Caesar's, and a Roman prefect governs it from the palace of its kings: the lighthouse on the Pharos, the Museum${y < 200 ? ', Alexander in his tomb' : ''} and the Nile beyond.`;
+  if (id === 'athens') return `${y < -88 ? 'A free city and Rome\'s friend, living on its schools and its past' : y < 267 ? 'Still the school of the Greek world, though Sulla sacked it' : 'The Heruli burned its lower town, but the schools go on'}: the Acropolis, the Painted Porch, the Academy and the Lyceum${y < TEMPLES_SHUT ? ', and the Mysteries at Eleusis' : ''}.`;
+  if (id === 'rhodes') return 'An island republic of seamen and rhetors: its harbours, the fallen Colossus of the Sun, and the schools where Romans learn to declaim.';
+  if (id === 'delphi') return `Apollo's oracle under Parnassus${y < -86 ? ', where kings and cities still send to ask the god' : ', quieter than it was: the god still answers, though fewer come to ask'}.`;
+  return 'The hill where Troy stood, and the small town of Ilium on it, which greets Romans as kin for Aeneas\' sake.';
+}
+/** Why he cannot go there now, or undefined. */
+function destBar(s: GameState, t: Dest, place?: PlaceId): string | undefined {
+  const pc = player(s);
+  const shut = place ? PLACES[place].shut?.(s.year) : undefined;
+  if (shut) return shut;
+  if (place === 'alexandria') {
+    if (s.year < -30 && atWarWithRome(s, 'ptolemies')) return 'Rome is at war with the Egyptians: no Roman goes to Alexandria now.';
+    const pr = emperor(s);
+    const leave = !!pr && ((!!s.flags.amicus && s.sflags.amicusOf === pr.id) || pr.opinion >= SEASON.egyptLeave);
+    if (s.year >= -30 && pc.senator && !leave) return `Since Egypt became Caesar's, no senator may set foot in it without his leave (his opinion of you ${SEASON.egyptLeave} or better, or his friendship), and you do not have it.`;
+  }
+  if (t.w.way !== 'road' && seaSeason(s.month) === 'closed') return 'The sea is shut from November to the end of March: no ship sails until April.';
+  if (s.player.money < t.cost) return `You need ${den(t.cost)} for the journey, and you have ${den(Math.max(0, Math.floor(s.player.money)))}.`;
+  return undefined;
+}
+/** Where he can go this season: each guest-friend's court not at war with Rome (the Ptolemies' is Alexandria), then the
+ *  places, each with why it is shut, if it is. */
+function seasonDests(s: GameState): Dest[] {
+  const out: Dest[] = [];
+  for (const d of powersNow(s)) {
+    const f = s.foreign?.[d.id];
+    if (!f?.friend || d.id === 'ptolemies' || atWarWithRome(s, d.id)) continue;
+    const town = hostTown(d.id, f.friend, s.year);
+    const r = rulerNow(s, d.id);
+    const t: Dest = { value: `court:${d.id}`, goal: `to stay with your guest-friend ${f.friend} ${atSeat(town)}`, label: `Your guest-friend ${f.friend} ${atSeat(town)}`,
+      months: courtMonths(d.id), cost: courtCost(d.id), w: courtWay(s, d.id),
+      line: `${f.friend} keeps a house ${atSeat(town)} among ${d.people}${r ? `, and can bring you to ${courtOf(s, d.id)}` : ''}.` };
+    t.bar = destBar(s, t);
+    out.push(t);
+  }
+  for (const id of Object.keys(PLACES) as PlaceId[]) {
+    const p = PLACES[id];
+    const t: Dest = { value: id, goal: `for ${p.name}`, label: p.name, months: p.months, cost: p.cost, w: p, line: placeLine(s, id) };
+    t.bar = destBar(s, t, id);
+    out.push(t);
+  }
+  return out;
+}
+/** The chance the way out passes quietly: at sea no storm, on the road no trouble; both, one leg or the other. */
+function quietOdds(s: GameState, w: Way): number {
+  const storm = stormOdds(seaSeason(s.month), w.long);
+  return w.way === 'sea' ? 1 - storm : w.way === 'road' ? 1 - SCENE_CHANCE : 1 - (SCENE_CHANCE + storm) / 2;
+}
+function wayLine(s: GameState, w: Way): string {
+  const storm = pct(stormOdds(seaSeason(s.month), w.long));
+  if (w.way === 'sea') return `By sea from ${w.ports[0]}: a storm on the crossing ${storm} this month.`;
+  if (w.way === 'road') return `By ${ROAD_NAME[w.road]} and over the mountains: trouble on the road ${pct(SCENE_CHANCE)}.`;
+  return `Down ${ROAD_NAME[w.road]} to ${w.ports[0]}, then across the sea: trouble on the road ${pct(SCENE_CHANCE)}, or a storm at sea ${storm} this month.`;
+}
+/** Why he cannot go abroad for a season now, or null. */
+function seasonBar(s: GameState): string | null {
+  const pc = player(s);
+  if (seasonOn(s)) return 'You are abroad already.';
+  if (pc.currentOffice) return 'You hold an office: it keeps you in Rome until your year is out.';
+  if (Object.values(s.electedNext ?? {}).some((ids) => ids.includes(s.playerId))) return 'You are elected to office for next year: a magistrate-designate stays in Rome.';
+  if (s.player.candidacy) return 'You are standing for office: a candidate is seen in the Forum, not abroad.';
+  if (serving(s)) return 'You are in Rome\'s service, and it keeps you where it sent you.';
+  if (s.player.trial) return 'You have a case before the courts: it will not wait for you.';
+  if (!s.player.inRome) return 'You are away from Rome already.';
+  const back = s.flags.seasonBack;
+  if (back !== undefined && s.sflags.seasonBackBy === s.playerId && now(s) - back < SEASON.gap) {
+    const ago = now(s) - back, wait = SEASON.gap - ago;
+    return `You came home from abroad ${ago === 0 ? 'this month' : `${ago} month${ago === 1 ? '' : 's'} ago`}: your affairs in Rome need you for a while (wait ${wait} more month${wait === 1 ? '' : 's'}).`;
+  }
+  const list = seasonDests(s);
+  return list.some((t) => !t.bar) ? null : list[0]?.bar ?? 'There is nowhere you can go this season.';
+}
+/** He sets out: the season in hand, away from Rome, the cost paid. */
+function setOut(s: GameState, arg?: string): string {
+  const bar = seasonBar(s);
+  if (bar) return bar;
+  const t = seasonDests(s).find((x) => x.value === arg);
+  if (!t) return 'That journey is not open to you now.';
+  if (t.bar) return t.bar;
+  s.sflags.seasonAt = t.value;
+  s.sflags.seasonWho = s.playerId;
+  s.flags.seasonFrom = now(s);
+  s.flags.seasonMonths = t.months;
+  s.flags.seasonDone = 0;
+  s.player.inRome = false;
+  const place = placeOf(s);
+  if (place) markSeen(s, place);
+  // the map of a life (engine/iterVitae.ts): the place, or the court at its king's seat
+  const court = seasonPid(s);
+  if (place) noteJourney(s, SEASON_TOWN[place], 'season', PLACES[place].name);
+  else if (court) noteJourney(s, court, 'season', rulerNow(s, court) ? `the court of ${rulerMid(s, court)}` : `the court of ${POWER_DEFS[court]?.people ?? 'a king'}`);
+  const how = t.w.way === 'sea' ? ` by sea from ${t.w.ports[0]}` : t.w.way === 'road' ? ` by ${ROAD_NAME[t.w.road]}` : `, down ${ROAD_NAME[t.w.road]} to ${t.w.ports[0]} and across the sea`;
+  return fx.join(`You set out ${t.goal}${how}, with your slaves, your baggage and letters to men who will receive you. You will be away ${t.months} months: no Forum, no morning crowd at your door and no say in Rome's affairs until you are home`, fx.money(s, -t.cost));
+}
+
+ACTIONS.push({
+  id: 'abroad_season', name: 'A Season Abroad', category: 'social',
+  desc: 'Leave Rome for a season to see the world: a guest-friend\'s court beyond the frontier, Alexandria, Athens and Eleusis, Rhodes, Delphi, or Ilium, which was Troy. It costs money and months away from Rome, the sea and the road have their dangers, and the people you meet abroad will remember your house.',
+  visible: (s) => { const pc = player(s); return pc.alive && !pc.exiled && age(s, pc) >= SEASON.minAge && s.princepsId !== s.playerId; },
+  blocked: (s) => seasonBar(s),
+  odds: (s, arg) => { const t = seasonDests(s).find((x) => (arg ? x.value === arg : !x.bar)); return t ? quietOdds(s, t.w) : 1 - SCENE_CHANCE; },
+  gain: () => `${(Object.values(PLACES)).map((p) => `${p.name}: ${p.months} months, ${den(p.cost)}`).join('; ')}; a guest-friend's court: 5–10 months and 1,500–7,000 denarii by its distance. While you are away you are out of Rome: no Forum, no canvass, no clients at your door, and no new season for ${SEASON.gap} months after you are home. The way out and home may bring a storm at sea (${pct(stormOdds('open', false))}–${pct(stormOdds('doubtful', true))} a crossing, by the season and the length of the voyage; no ship sails from November to March) or a night of trouble on the road (${pct(SCENE_CHANCE)}). The odds shown are for a quiet way out. The people you meet abroad join your house's list.`,
+  arg: {
+    kind: 'route', label: 'Where?',
+    options: (s) => seasonDests(s).map((t) => ({ value: t.value, label: `${t.label} (${t.months} months, ${den(t.cost)})`, detail: `${t.line} ${wayLine(s, t.w)}`, disabled: t.bar })),
+  },
+  run: (s, arg) => setOut(s, arg),
+});
+
+/** The scenes of a season, as bits in flags.seasonDone, and the month after setting out when each is due. */
+const SB = { out: 1, table: 2, sights: 4, talk: 8, home: 16, met: 32 } as const;
+type SeasonScene = 'out' | 'table' | 'sights' | 'talk' | 'home';
+function seasonPlan(s: GameState): [SeasonScene, number][] {
+  const last = (s.flags.seasonMonths ?? 4) - 1;
+  return seasonPid(s) ? [['out', 0], ['table', 1], ['sights', 2], ['talk', 3], ['home', last]] : [['out', 0], ['sights', 1], ['talk', 2], ['home', last]];
+}
+function seasonWay(s: GameState): Way | undefined {
+  const place = placeOf(s);
+  if (place) return PLACES[place];
+  const at = s.sflags.seasonAt ?? '';
+  return at.startsWith('court:') ? courtWay(s, at.slice(6)) : undefined;
+}
+const crossing = (s: GameState, eventId: string, ctx: Ctx) => { s.flags.iterAt = now(s); s.pending.push({ eventId, ctx }); };
+/** The way out or home: at sea a storm by the season (a winter voyage home sails late, and against the season); on the
+ *  road, one night in two, an inn or a man in the ditch. The ctx names no province (iter.ts still). */
+function seasonCrossing(s: GameState, dir: 'out' | 'home'): void {
+  const w = seasonWay(s);
+  if (!w) return;
+  const season = seaSeason(s.month);
+  const ctx: Ctx = { who: s.playerId, dir, what: 'season', season, long: w.long ? 1 : 0 };
+  const port = w.ports[dir === 'out' ? 0 : 1];
+  if (port) ctx.port = port;
+  if (w.way === 'sea' || (w.way === 'both' && chance(s, 0.5))) {
+    if (chance(s, stormOdds(season, w.long))) crossing(s, 'iter_tempestas', season === 'closed' ? { ...ctx, late: 1 } : ctx);
+    return;
+  }
+  if (chance(s, SCENE_CHANCE)) crossing(s, pick(s, ['iter_caupona', 'iter_viator']), { ...ctx, road: w.road, town: pick(s, ROAD_TOWNS[w.road]) });
+}
+/** The men a talk through the night may bring him, by the place: at Alexandria under the prefects the traders of the
+ *  Red Sea and the south (Strabo 2.5.12, 17.1.13); at the schools and shrines of Greece the young nobles and envoys of
+ *  the kings (Diodorus 31.19.8; Plutarch, On the Obsolescence of Oracles 8); anywhere, failing them, the East. */
+const TALK_PEOPLES: Record<PlaceId, string[]> = {
+  alexandria: ['india', 'kush', 'arabia_felix', 'nabataeans'],
+  athens: ['cappadocia', 'pontus', 'bithynia', 'pergamon', 'bosporus', 'thracians', 'commagene', 'judaea', 'armenia', 'macedon', 'seleucids', 'ptolemies'],
+  rhodes: ['pergamon', 'bithynia', 'pontus', 'cappadocia', 'ptolemies', 'seleucids', 'galatians', 'commagene', 'cretans', 'armenia'],
+  delphi: ['macedon', 'pergamon', 'bithynia', 'pontus', 'seleucids', 'ptolemies', 'thracians', 'cappadocia', 'bosporus', 'commagene'],
+  troy: ['bithynia', 'pergamon', 'pontus', 'thracians', 'bosporus', 'galatians', 'cappadocia', 'armenia'],
+};
+const TALK_FALLBACK = ['armenia', 'persia', 'parthia'];
+/** The man he talks with at a place, chosen when the scene is queued: a people standing and at peace with Rome, and a
+ *  man of theirs your house has not met, if there is one. */
+function partnerCtx(s: GameState, place: PlaceId): Ctx | undefined {
+  const ok = (id: string) => !!POWER_DEFS[id] && standsNow(s, id) && !atWarWithRome(s, id);
+  let pool = TALK_PEOPLES[place].filter(ok);
+  if (!pool.length) pool = TALK_FALLBACK.filter(ok);
+  if (!pool.length) return undefined;
+  const pid = pick(s, pool);
+  const names = hostNames(s, pid);
+  const fresh = names.filter((n) => !exterus(s, pid, n));
+  const list = fresh.length ? fresh : names;
+  return list.length ? { place, pid, name: pick(s, list) } : undefined;
+}
+/** Queue one scene of the season (a crossing may bring none). */
+function seasonScene(s: GameState, k: SeasonScene, t: number): void {
+  if (k === 'out' || k === 'home') {
+    if (k === 'home' || t <= 1) seasonCrossing(s, k); // a way out not met by the second month is long behind him
+    return;
+  }
+  const pid = seasonPid(s), place = placeOf(s);
+  if (k === 'table') {
+    if (!pid) return;
+    const c: Ctx = { pid, k: rulerNow(s, pid) ?? '' };
+    c.o = rollOpening(s, COURT_EVENT.table, TABLE_OPEN, c);
+    s.pending.push({ eventId: COURT_EVENT.table, ctx: c });
+    return;
+  }
+  if (k === 'sights') {
+    if (place) s.pending.push({ eventId: VISIT_EVENT.sights, ctx: { place, n: seenAt(s, place) } });
+    else if (pid) s.pending.push({ eventId: VISIT_EVENT.sights, ctx: { pid, k: rulerNow(s, pid) ?? '' } });
+    return;
+  }
+  if (pid) { s.pending.push({ eventId: VISIT_EVENT.talk, ctx: { pid, k: rulerNow(s, pid) ?? '' } }); return; }
+  const c = place ? partnerCtx(s, place) : undefined;
+  if (c) s.pending.push({ eventId: VISIT_EVENT.talk, ctx: c });
+}
+/** On arrival his hosts join the house's list: the guest-friend who took him in, and the ruler who received him. */
+function meetHosts(s: GameState): void {
+  const pid = seasonPid(s);
+  if (!pid) return;
+  const alex = s.sflags.seasonAt === 'alexandria';
+  const f = foreignView(s, pid)?.friend, r = rulerNow(s, pid);
+  if (f) knowExterus(s, pid, f, 'friend', { note: alex ? 'showed you Alexandria for a season' : 'took you into his house for a season' });
+  if (r && r !== f) knowExterus(s, pid, r, 'king', { note: alex ? 'received you at Alexandria for a season' : `received you at ${his(s, pid)} court for a season` });
+}
+function clearSeason(s: GameState): void {
+  delete s.sflags.seasonAt;
+  delete s.sflags.seasonWho;
+  delete s.flags.seasonFrom;
+  delete s.flags.seasonMonths;
+  delete s.flags.seasonDone;
+}
+/** "Alexandria", "Cirta": where he is home from. */
+function seasonName(s: GameState): string {
+  const place = placeOf(s);
+  if (place) return PLACES[place].name;
+  const pid = seasonPid(s) ?? '';
+  return hostTown(pid, foreignView(s, pid)?.friend, s.year);
+}
+/** He comes home: in Rome again (unless a sentence or Rome's service has taken him elsewhere), the house's chronicle
+ *  keeps the season, and the gap before the next begins. A charge in Rome brings him home early. */
+function seasonHome(s: GameState, trial = false): void {
+  const pc = player(s);
+  const months = now(s) - (s.flags.seasonFrom ?? now(s));
+  const place = placeOf(s), pid = seasonPid(s);
+  const name = seasonName(s);
+  if (!pc.exiled && !serving(s)) s.player.inRome = true;
+  log(s, trial ? `Word reaches you ${place ? PLACES[place].at : atSeat(name)} that you are accused in Rome, and you take the first ship home to answer the charge.`
+    : `You are home from ${name} after ${months} months.`, 'info');
+  const friend = pid ? foreignView(s, pid)?.friend : undefined;
+  const where = place ? PLACES[place].at : friend && pid ? `with his guest-friend ${friend} among ${POWER_DEFS[pid]?.people ?? 'strangers'}` : `${atSeat(name)}`;
+  s.player.houseHistory.push(`${yl(s)}: ${pc.praenomen} ${pc.nomen} spent a season abroad ${where}.`);
+  s.flags.seasonBack = now(s);
+  s.sflags.seasonBackBy = s.playerId;
+  clearSeason(s);
+}
+/** Every month while a season lasts: home when its months are out (or a charge calls him back), his hosts met on
+ *  arrival, and the next scene when it is due and little else waits. True while a season is in hand; one that is no
+ *  longer his (a new head of the house, a sentence, Rome's service) is dropped without bringing anyone home. */
+function seasonMonth(s: GameState): boolean {
+  if (!s.sflags.seasonAt) return false;
+  const pc = player(s);
+  if (s.sflags.seasonWho !== s.playerId || !pc.alive || pc.exiled || serving(s)) { clearSeason(s); return false; }
+  const t = now(s) - (s.flags.seasonFrom ?? now(s));
+  if (s.player.trial) { seasonHome(s, true); return true; }
+  if (t >= (s.flags.seasonMonths ?? 0)) { seasonHome(s); return true; }
+  s.player.inRome = false; // still abroad: a reload's repair (game.ts migrate) may have brought him home early
+  if (t >= 1 && !((s.flags.seasonDone ?? 0) & SB.met)) { s.flags.seasonDone = (s.flags.seasonDone ?? 0) | SB.met; meetHosts(s); }
+  if (s.pending.length > 1) return true;
+  const next = seasonPlan(s).find(([k, at]) => !((s.flags.seasonDone ?? 0) & SB[k]) && at <= t);
+  if (next) {
+    s.flags.seasonDone = (s.flags.seasonDone ?? 0) | SB[next[0]];
+    seasonScene(s, next[0], t);
+  }
+  return true;
+}
+
+// —— What a place shows a Roman in its year (the visit's sights, and each place's own outing) ——
+/** Alexandria: the Pharos and the Heptastadion, and streets wide enough for chariots (Strabo 17.1.6–10); the Museum's
+ *  common table (Strabo 17.1.8) and the books burned in Caesar's war (Seneca, On Tranquillity 9.5; Plutarch, Caesar 49);
+ *  Alexander's coffin of gold, then of glass (Strabo 17.1.8), the young Caesar who broke the nose (Dio 51.16.5), the tomb
+ *  Severus shut (Dio 76.13.2); Scipio's joke (Plutarch, Sayings of Romans, Scipio the Younger 13); Cleopatra buried with
+ *  Antony (Plutarch, Antony 86); the palace quarter ruined in Aurelian's war (Ammianus 22.16.15); the Serapeum pulled down
+ *  in AD 391 (Rufinus, Church History 11.22–27). */
+function alexandriaSights(y: number): string[] {
+  return [
+    'Alexandria comes up out of the sea as your ship runs in: first the lighthouse on the Pharos, then the long mole that ties the island to the city, then streets laid out straight as a camp and wide enough for two chariots abreast.',
+    y < -47 ? 'At the Museum the Ptolemies keep scholars at a common table, and the Library holds more books than all Italy.'
+      : y < 272 ? 'At the Museum the scholars still dine at a common table, though the fire of Caesar\'s war in the harbour burned books by the tens of thousands.'
+        : 'The Museum went down with the palace quarter in Aurelian\'s war, and its scholars teach where they can.',
+    y < -89 ? 'Alexander lies in his tomb in the middle of the city, in a coffin of gold.'
+      : y < -30 ? 'Alexander lies in his tomb in a coffin of glass: a king short of money melted down the gold one.'
+        : y < 200 ? 'Alexander lies in his tomb in a coffin of glass. When the young Caesar took the city he went to look on the dead king\'s face, and they say a piece of the nose came away in his hand.'
+          : 'Alexander\'s tomb has been shut since Severus sealed it, so that no one else would look on him.',
+    y >= -139 && y < -30 ? 'The Alexandrians still laugh at how the Roman Scipio made their fat king walk beside him through the streets, and said the city owed him that much: thanks to him, it had seen its king walk.' : '',
+    y >= -30 && y < 272 ? 'A Roman prefect lives in the palace of the Ptolemies now, and Cleopatra lies with Antony in her tomb by the sea.' : '',
+    y < 391 ? 'On its hill the Serapeum, the great temple of Serapis, looks down on it all.' : 'On its hill the Serapeum, the greatest temple of the city, has been pulled down at the bishop\'s word, and a church of the martyrs is going up where it stood.',
+    'Everywhere the city shouts, sells and argues in Greek, and a Roman is one stranger among thousands.',
+  ];
+}
+/** Athens: the Acropolis, the Painted Porch, the Academy and the Lyceum (Pausanias 1); a free city and Rome's friend until
+ *  it went over to Mithridates; Sulla's sack, the groves of the Academy cut for siege timber (Plutarch, Sulla 12–14) and
+ *  the Piraeus left a village (Strabo 9.1.15); Cicero's six months with Antiochus (Brutus 315); the temple of Rome and
+ *  Augustus before the Parthenon (its inscription, after 27 BC); Hadrian's Olympieion and library (Pausanias 1.18.6–9);
+ *  Marcus' chairs for the four schools (Dio 72.31.3; Philostratus, Lives of the Sophists 2.2); the Heruli in AD 267
+ *  (Historia Augusta, Gallienus 13.8). */
+function athensSights(y: number): string[] {
+  return [
+    'Athens is smaller than you imagined, and older. The Acropolis stands over everything, with Athena\'s temple on its rock and her statue of gold and ivory inside it; below are the market and the Painted Porch, where Zeno taught, and outside the walls the groves of the Academy and the Lyceum.',
+    y < -88 ? 'It is a free city still, Rome\'s friend, and lives on its schools and its past.' : '',
+    y >= -86 && y < 0 ? 'Sulla\'s men sacked it in the war with Mithridates and cut down the groves of the Academy for siege timber, and the Piraeus has been a village since he burned its arsenal.' : '',
+    y >= -78 && y < -30 ? 'Cicero spent six months here as a young man, hearing Antiochus at the Academy.' : '',
+    y >= -19 ? 'A little round temple of Rome and Augustus stands before the Parthenon.' : '',
+    y >= 132 ? 'Hadrian finished the temple of Olympian Zeus, which the tyrants began more than six hundred years before him, and gave the city a library.' : '',
+    y >= 176 ? 'Marcus endowed a paid chair for each of the four schools of philosophy, and young men come from every province to sit under them.' : '',
+    y >= 267 ? 'The Heruli came by sea and burned the lower town, and what is left of the city lives inside a new wall.' : '',
+  ];
+}
+/** Rhodes: its order and its harbours, and the fallen Colossus whose thumb few men can embrace (Pliny, Natural History
+ *  34.41; Strabo 14.2.5); its fleet against the pirates until Delos was made a free port in 166 BC (Polybius 30.31);
+ *  Molon, who taught Cicero and then Caesar (Brutus 316; Suetonius, Julius 4); Posidonius, at whose door Pompey had his
+ *  rods lowered in 62 BC (Pliny, Natural History 7.112); Cassius, who left the Rhodians only the chariot of the Sun
+ *  (Valerius Maximus 1.5.8); Tiberius' years at Rhodes, 6 BC to AD 2 (Suetonius, Tiberius 11–13). */
+function rhodesSights(y: number): string[] {
+  return [
+    'Rhodes is the best-ordered city you have ever seen: straight streets, clean harbours full of ships, and the bronze Colossus of the Sun lying where the earthquake threw it down, so huge that few men can get their arms around its thumb.',
+    `${y < -166 ? 'Its fleet keeps the sea clear of pirates, and its' : 'Its'} rhetors keep schools that young Romans cross the sea to hear.`,
+    y >= -77 ? `Molon taught Cicero to declaim here${y >= -74 ? ', and the young Caesar after him' : ''}.` : '',
+    y >= -66 && y <= -51 ? `Posidonius the philosopher teaches here${y >= -62 ? ', and Pompey, coming home from the East, had his lictors lower their rods at the old man\'s door' : ''}.` : '',
+    y >= -42 ? 'Cassius took the city by storm in the war after Caesar\'s murder, and carried off every treasure and statue but the chariot of the Sun.' : '',
+    y >= -6 && y < 2 ? 'Tiberius, Caesar\'s stepson, lives here as a private man, in a Greek cloak, and goes to hear the philosophers like any student.' : '',
+    y >= 2 && y < 100 ? 'They show you the house where Tiberius lived his years away from Rome.' : '',
+  ];
+}
+/** Delphi: the Sacred Way, the treasuries, "Know thyself", the Castalian spring and the navel stone (Pausanias 10.8–24;
+ *  Strabo 9.3.6); the serpent column of Plataea (Herodotus 9.81) until Constantine took it to his city (Eusebius, Life
+ *  of Constantine 3.54; Zosimus 2.31); Sulla's seizure of the treasures (Plutarch, Sulla 12) and the Thracian raid of 83
+ *  BC; the oracle neglected (Strabo 9.3.4); Nero's five hundred bronzes (Pausanias 10.7.1); Plutarch, priest at Delphi,
+ *  on the one Pythia where there were three (On the Obsolescence of Oracles 8; On the Pythian Oracles). */
+function delphiSights(y: number): string[] {
+  return [
+    'Delphi clings to the side of Parnassus under two great cliffs. The Sacred Way climbs past the treasuries the cities built to outdo each other, up to the temple of Apollo with "Know thyself" cut above its door; below it is the Castalian spring, where pilgrims wash, and inside the stone they call the navel of the world.',
+    y < -86 ? 'Kings and cities still send to ask the god, and fill the treasuries with their gifts.' : '',
+    y >= -86 && y < 0 ? `Sulla emptied its treasuries to pay his legions${y >= -83 ? ', and Thracian raiders burned the temple soon after' : ''}.` : '',
+    y < 324 ? 'By the altar stand three bronze serpents twined into a column, which the Greeks set up from the spoils of Plataea.' : 'The bronze serpents of Plataea are gone: Constantine has carried them off to his new city on the Bosporus.',
+    y >= 67 ? 'Nero carried off five hundred of its bronzes when he toured Greece.' : '',
+    y >= 95 && y <= 125 ? 'Plutarch of Chaeronea serves here as one of Apollo\'s priests, and grumbles that one Pythia now answers where once there were three, and in prose.'
+      : y >= -30 ? 'The oracle is quiet now: few cities send to ask the god anything.' : '',
+  ];
+}
+/** Ilium: the town on Troy's hill, Athena's temple, the mounds of Achilles and Ajax, and the kinship with Rome (Strabo
+ *  13.1.25–32; Livy 37.37); Lucius Scipio's sacrifice of 190 BC (Livy 37.37.1–3); Fimbria's sack of 85 BC and his boast
+ *  (Appian, Mithridatic Wars 53); Caesar among the ruins and Hector's ghost (Lucan 9.961–999); Athena's temple rebuilt
+ *  under Augustus (Strabo 13.1.27); Nero's speech of AD 53 (Suetonius, Nero 7.2; Tacitus, Annals 12.58); Caracalla's
+ *  Achilles (Herodian 4.8.4–5); Constantine's city begun on the plain (Sozomen 2.3.2); the bishop who kept the temple's
+ *  keys (Julian, Letter 79). */
+function troySights(y: number): string[] {
+  return [
+    'Ilium stands on the hill where Troy stood: a small town with a great name, Athena\'s temple on the citadel, and on the plain below, toward the sea, the mounds they call the tombs of Achilles and Ajax. The men of Ilium greet a Roman as kin, for Rome is Aeneas\' city, and Aeneas was theirs.',
+    y >= -190 && y < -85 ? 'Lucius Scipio climbed to the citadel to sacrifice to Athena on his way to fight King Antiochus, and the town came out to hail the Romans as their own blood.' : '',
+    y >= -84 && y < -20 ? 'Fimbria\'s legions sacked the town in the war with Mithridates, and he boasted that he had taken in eleven days what took Agamemnon ten years.' : '',
+    y >= -47 && y < 100 ? 'Caesar walked here in the year of Pharsalus, where not a stone of Troy was left to see, and a guide told him to mind where he stepped: he was treading on Hector\'s ghost.' : '',
+    y >= -20 ? 'Augustus rebuilt Athena\'s temple on the citadel.' : '',
+    y >= 53 ? 'The young Nero won the town freedom from tribute with a speech in Greek, for Aeneas\' sake.' : '',
+    y >= 214 ? 'Caracalla came here to play Achilles, and burned his freedman Festus on a pyre as Achilles burned Patroclus.' : '',
+    y >= 324 ? 'Constantine began his new city on the plain here before he chose Byzantium, and its half-built gates still stand.' : '',
+    y >= 354 ? 'The bishop himself keeps the keys of Athena\'s temple, and shows the old gods to visitors with care.' : '',
+  ];
+}
+const SIGHTS: Record<PlaceId, (y: number) => string[]> = { alexandria: alexandriaSights, athens: athensSights, rhodes: rhodesSights, delphi: delphiSights, troy: troySights };
+const placeId = (c: Ctx): PlaceId => (String(c.place) in PLACES ? String(c.place) : 'athens') as PlaceId;
+function placeSights(s: GameState, c: Ctx): string {
+  const p = placeId(c);
+  const again = Number(c.n) >= 2 ? `You are back ${PLACES[p].at}, and see it with older eyes.` : '';
+  return [again, ...SIGHTS[p](s.year)].filter(Boolean).join(' ');
+}
+/** Each place's own outing: up the Nile, initiation at Eleusis, a question to the god at Delphi, a sacrifice to Athena of
+ *  Ilium, a declamation before the rhetors of Rhodes. */
+interface Outing { label: (s: GameState) => string; fee: number; why: (s: GameState) => string | null; hint: (s: GameState) => string; run: (s: GameState) => string }
+/** The old gods' rites, for a man who keeps them, while their temples stand. */
+const ritesBar = (what: string) => (s: GameState): string | null => (s.year >= TEMPLES_SHUT ? `${what} are ended by the emperor's law.` : isChristian(s) ? `You are a Christian: ${what.charAt(0).toLowerCase()}${what.slice(1)} are not for you.` : null);
+/** The Rhodian rhetors' verdict on a Roman's declamation: oratory. */
+export const rhodesOdds = (s: GameState): number => fx.checkChance(s, 'oratory', SEASON.rhodesDiff);
+/** Up the Nile: Memphis and the Pyramids, Thebes; the colossus of Memnon, cracked in the earthquake of 27 BC, sang at
+ *  dawn like a broken lyre string until Severus mended it (Strabo 17.1.46; Pausanias 1.42.3); Germanicus went up to
+ *  Elephantine (Tacitus, Annals 2.61); Lucullus would not (Plutarch, Lucullus 2). */
+function nileText(y: number): string {
+  return [
+    'A Nile boat takes you up the river between the fields of wheat to Memphis and the Pyramids, and on to Thebes, whose temples were old when Troy fell.',
+    y >= -26 && y < 200 ? 'At dawn the broken statue of Memnon sings, as they promised you it would: a sound like a lyre string snapping.' : '',
+    y >= 19 ? 'Germanicus came this way, and went on up to Elephantine, where the empire ends.' : '',
+    y >= -86 && y < -30 ? 'Lucullus, here on Sulla\'s business, would not come up to Memphis: he said it was a sight for a man at leisure. You are one.' : '',
+  ].filter(Boolean).join(' ');
+}
+const OUTINGS: Record<PlaceId, Outing> = {
+  alexandria: {
+    label: () => 'Go up the Nile to Memphis and Thebes.', fee: SEASON.nileFee, why: () => null,
+    hint: () => `−${den(SEASON.nileFee)}; stress ${num(SEASON.nileStress)}; health ${num(SEASON.nileHealth)} (the heat of the south); learning +1`,
+    run: (s) => fx.join(nileText(s.year), fx.money(s, -SEASON.nileFee), fx.stress(s, SEASON.nileStress), fx.health(s, SEASON.nileHealth), fx.improve(s, 'learning')),
+  },
+  athens: {
+    label: () => 'Be initiated into the Mysteries at Eleusis.', fee: SEASON.eleusisFee, why: ritesBar('The Mysteries of Eleusis'),
+    hint: () => `−${den(SEASON.eleusisFee)}; pietas +${SEASON.eleusisPietas}; stress ${num(SEASON.eleusisStress)}`,
+    run: (s) => fx.join(`You walk the Sacred Way to Eleusis with the crowd of initiates, fast, drink the barley drink, and are shown by torchlight in the Hall of Initiation what no initiate may tell${s.year >= -52 ? '. Cicero, who was initiated here, wrote that Athens gave the world nothing better: the Mysteries teach men to live with joy, and to die with a better hope' : ''}`,
+      fx.money(s, -SEASON.eleusisFee), pietas(s, SEASON.eleusisPietas), fx.stress(s, SEASON.eleusisStress)),
+  },
+  rhodes: {
+    label: () => 'Declaim before the rhetors of Rhodes.', fee: SEASON.rhodesFee, why: () => null,
+    hint: (s) => `−${den(SEASON.rhodesFee)} for the master's fee; oratory +1 either way; ${pct(rhodesOdds(s))} (oratory) they applaud (dignitas +${SEASON.rhodesDig}), otherwise they pick your Greek apart (stress +${SEASON.rhodesStress})`,
+    run: (s) => {
+      const paid = fx.money(s, -SEASON.rhodesFee);
+      if (chance(s, rhodesOdds(s))) return fx.join(s.year >= -77 ? 'The master sits silent while the others applaud, as Molon once sat silent for Cicero, and then says he pities Greece: its eloquence is going to Rome' : 'The rhetors applaud, and the master asks where you learned your Greek', paid, fx.improve(s, 'oratory'), fx.dignitas(s, SEASON.rhodesDig));
+      return fx.join('The master stops you three times, and the young Greeks on the benches grin at every Latin turn in your Greek. You learn more from it than from any praise', paid, fx.improve(s, 'oratory'), fx.stress(s, SEASON.rhodesStress));
+    },
+  },
+  delphi: {
+    label: () => 'Put a question to the god.', fee: SEASON.delphiFee, why: ritesBar('The oracle\'s answers'),
+    hint: () => `−${den(SEASON.delphiFee)} for the cake and the victim; pietas +${SEASON.delphiPietas}; stress ${num(SEASON.delphiStress)}`,
+    run: (s) => fx.join(`You buy the cake and the goat, wait your turn among the envoys of the cities, and give your question to the priests. The answer comes back ${s.year < 50 ? 'in verse' : 'in plain prose'}, and means whatever you need it to mean`,
+      fx.money(s, -SEASON.delphiFee), pietas(s, SEASON.delphiPietas), fx.stress(s, SEASON.delphiStress)),
+  },
+  troy: {
+    label: (s) => (s.year >= -190 ? 'Sacrifice to Athena of Ilium, as Lucius Scipio did.' : 'Sacrifice to Athena of Ilium.'), fee: SEASON.iliumFee, why: ritesBar('The sacrifices of Ilium'),
+    hint: () => `−${den(SEASON.iliumFee)}; pietas +${SEASON.iliumPietas}; popularity +${SEASON.iliumPop} (Rome likes to hear of a Roman honouring Aeneas' city)`,
+    run: (s) => fx.join('You climb to the citadel and offer a heifer to Athena of Ilium, and the men of the town crowd round to watch a Roman honour the goddess of his fathers',
+      fx.money(s, -SEASON.iliumFee), pietas(s, SEASON.iliumPietas), fx.popularity(s, SEASON.iliumPop)),
+  },
+};
+const outingOf = (c: Ctx): Outing | undefined => (c.place && String(c.place) in PLACES ? OUTINGS[String(c.place) as PlaceId] : undefined);
+function outingBar(s: GameState, c: Ctx): string | null {
+  const o = outingOf(c);
+  if (!o) return 'There is nothing more to do here.';
+  return o.why(s) ?? (s.player.money < o.fee ? `You need ${den(o.fee)}.` : null);
+}
+/** The talk through the night at a place, with a man of a foreign people met there. */
+const TALK_WHERE: Record<PlaceId, string> = { alexandria: 'At a merchant\'s table by the Great Harbour', athens: 'In a portico under the Acropolis', rhodes: 'At a banker\'s house by the harbour', delphi: 'In the guest-house below the temple', troy: 'At the inn of Ilium' };
+const TALK_WHY: Record<PlaceId, string> = { alexandria: 'come down to the sea with the goods of his country', athens: 'in Athens to hear the philosophers', rhodes: 'come to Rhodes to hear the rhetors', delphi: 'come to ask the god a question for his people', troy: 'come to see where Troy stood' };
+function partnerText(s: GameState, c: Ctx): string {
+  const p = placeId(c), d = POWER_DEFS[String(c.pid)];
+  return `${TALK_WHERE[p]} you fall in with ${String(c.name)}, one of ${d?.people ?? 'the strangers here'}, ${TALK_WHY[p]}. He keeps you talking until the lamps burn down: Rome's armies and its feuds, its laws and its great men, and what ${emperor(s) ? 'Caesar' : 'the Senate'} means to do next in the East.`;
+}
+/** The man met at a place joins the house's list. */
+function metPartner(s: GameState, c: Ctx): void {
+  const pid = String(c.pid);
+  if (POWER_DEFS[pid] && c.name) knowExterus(s, pid, String(c.name), 'met', { note: `talked with you through a night ${PLACES[placeId(c)].at}` });
 }
 
 const EV: Record<string, EventDef> = {
@@ -1131,7 +1726,8 @@ const EV: Record<string, EventDef> = {
     // the middle way, the court's dress and your own gods, as Rabirius wore the Greek cloak at Ptolemy's court and
     // Rutilius at Mytilene (Cicero, For Rabirius Postumus 25–27)
     id: 'abroad_court_table', image: '🍷', title: (s, c) => tableTitle(s, String(c.pid)),
-    valid: (s, c) => atCourt(s, c),
+    // an exile at the court that took him in, or a guest there for a season (R465)
+    valid: (s, c) => atCourt(s, c) || guestAt(s, c),
     text: (s, c) => tableText(s, c),
     options: [
       { label: 'Live as they live: their dress, their table, their gods.',
@@ -1296,41 +1892,64 @@ const EV: Record<string, EventDef> = {
         effect: (s, c) => fx.join('You send word that you cannot receive him. He goes on toward the coast, and you do not sleep well', shift(s, String(c.pid), 0, 2), fx.stress(s, 4), opinionOf(manOf(s, c), -20, 'turned him away in exile')) },
     ],
   },
-  // —— a guest's season (R449): the scenes of a short withdrawal spent with a guest-friend abroad ——
+  // —— a guest's season (R449): the scenes of a short withdrawal spent with a guest-friend abroad; and of a season abroad
+  //    of his own choosing (R465), at a guest-friend's court or at a place (ctx.place: Alexandria, Athens, Rhodes,
+  //    Delphi, Ilium) ——
   abroad_visit_sights: {
     // a host showed a Roman guest his country: Ptolemy VIII took Scipio Aemilianus' embassy up the Nile to Memphis, and
-    // they marvelled at the land and its people (Diodorus 33.28b)
-    id: 'abroad_visit_sights', image: '🏹', title: (s, c) => `The Country of ${friendOf(s, String(c.pid)) ?? 'Your Host'}`,
-    valid: (s, c) => atCourt(s, c),
-    text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `${friendOf(s, d.id) ?? 'Your host'} keeps his word. For a month he shows you his country as a host shows a guest he hopes to see again: ${sightsOf(d)}. Everywhere you go ${d.people} come out to look at the Roman, and you look back at them.`; },
+    // they marvelled at the land and its people (Diodorus 33.28b); what a place shows in its year is placeSights
+    id: 'abroad_visit_sights', image: '🏹', title: (s, c) => (c.place ? PLACES[placeId(c)].title : `The Country of ${friendOf(s, String(c.pid)) ?? 'Your Host'}`),
+    valid: (s, c) => (c.place ? placeOn(s, c) : atCourt(s, c) || guestAt(s, c)),
+    text: (s, c) => {
+      if (c.place) return placeSights(s, c);
+      const d = POWER_DEFS[String(c.pid)];
+      return `${friendOf(s, d.id) ?? 'Your host'} ${player(s).exiled ? 'keeps his word' : 'is as good as his letters'}. For a month he shows you his country as a host shows a guest he hopes to see again: ${sightsOf(d)}. Everywhere you go ${d.people} come out to look at the Roman, and you look back at them.`;
+    },
     options: [
-      { label: 'Ride out with him, and see everything.',
-        hint: () => 'Their regard for you +5; stress −6; health −2 (the roads)',
-        effect: (s, c) => fx.join('You ride where he rides, eat what his herdsmen eat, and come back burned by the sun and full of things to tell', shift(s, String(c.pid), 0, 5), fx.stress(s, -6), fx.health(s, -2)) },
-      { label: 'Write down what you see of their country.',
+      { label: 'Ride out with him, and see everything.', labelFn: (_s, c) => (c.place ? 'See everything there is to see.' : 'Ride out with him, and see everything.'),
+        hint: (_s, c) => (c.place ? 'Stress −6; health −2 (the roads)' : 'Their regard for you +5; stress −6; health −2 (the roads)'),
+        effect: (s, c) => (c.place
+          ? fx.join(`You see everything ${PLACES[placeId(c)].at} from first light to the lamps, and come back footsore and full of things to tell`, fx.stress(s, -6), fx.health(s, -2))
+          : fx.join('You ride where he rides, eat what his herdsmen eat, and come back burned by the sun and full of things to tell', shift(s, String(c.pid), 0, 5), fx.stress(s, -6), fx.health(s, -2))) },
+      { label: 'Write down what you see of their country.', labelFn: (_s, c) => (c.place ? 'Write down everything you see.' : 'Write down what you see of their country.'),
         hint: (s) => `Learning +1 (or the chance of it); influence +2 (${emperor(s) ? 'Caesar' : 'the Senate'} will want to hear what you saw); stress −3`,
-        effect: (s, c) => fx.join(`Your host laughs at the Roman who writes down the depth of every ford, and answers every question. ${cap1(POWER_DEFS[String(c.pid)].people)} have fewer secrets from you now`, fx.improve(s, 'learning'), fx.influence(s, 2), fx.stress(s, -3)) },
+        effect: (s, c) => fx.join(c.place ? `You fill tablet after tablet ${PLACES[placeId(c)].at}: what things cost, who governs whom, and every inscription you can read`
+          : `Your host laughs at the Roman who writes down the depth of every ford, and answers every question. ${cap1(POWER_DEFS[String(c.pid)].people)} have fewer secrets from you now`, fx.improve(s, 'learning'), fx.influence(s, 2), fx.stress(s, -3)) },
+      // each place's own outing (R465): up the Nile, Eleusis, the oracle, Athena of Ilium, the rhetors of Rhodes
+      { label: 'Do what the place is famous for.', labelFn: (s, c) => outingOf(c)?.label(s) ?? 'Do what the place is famous for.',
+        hidden: (s, c) => { const o = outingOf(c); return !o || !!o.why(s); }, blocked: (s, c) => outingBar(s, c),
+        hint: (s, c) => outingOf(c)?.hint(s) ?? 'Stress −4',
+        effect: (s, c) => outingOf(c)?.run(s) ?? fx.stress(s, -4) },
     ],
   },
   abroad_visit_talk: {
     // a king and his Roman guest talked through the night: Masinissa kept the young Scipio Aemilianus at table late into
-    // the night in 150 BC, speaking of nothing but the elder Africanus (Cicero, On the Republic 6.9–10)
+    // the night in 150 BC, speaking of nothing but the elder Africanus (Cicero, On the Republic 6.9–10); at a place, a
+    // man of a foreign people met there (partnerCtx), who joins the house's list
     id: 'abroad_visit_talk', image: '🍽', title: () => 'Talk through the Night',
-    valid: (s, c) => atCourt(s, c),
+    valid: (s, c) => (c.place ? placeOn(s, c) && standsNow(s, String(c.pid)) && !atWarWithRome(s, String(c.pid)) : atCourt(s, c) || guestAt(s, c)),
     text: (s, c) => {
+      if (c.place) return partnerText(s, c);
       const id = String(c.pid), host = rulerNow(s, id) ? rulerMid(s, id) : friendOf(s, id) ?? 'your host';
       return `Before you go, ${host} keeps you at table until the lamps burn down, asking about Rome: its consuls and its armies, its feuds and its laws, the men who matter there and the men who only think they do. Nobody else at the table is allowed to speak.`;
     },
     options: [
       { label: 'Answer him freely.',
         hint: () => 'Their regard for you +6; stress −3',
-        effect: (s, c) => fx.join('You talk until the slaves are asleep against the walls. At dawn your host says he has learned more of Rome in a night than from all its envoys', shift(s, String(c.pid), 0, 6), fx.stress(s, -3)) },
+        effect: (s, c) => {
+          if (!c.place) return fx.join('You talk until the slaves are asleep against the walls. At dawn your host says he has learned more of Rome in a night than from all its envoys', shift(s, String(c.pid), 0, 6), fx.stress(s, -3));
+          metPartner(s, c);
+          return fx.join(`You talk until the lamps gutter. At dawn ${String(c.name)} says he has learned more of Rome in a night than from all its envoys, and promises to write`, shift(s, String(c.pid), 0, 6), fx.stress(s, -3));
+        } },
       { label: 'Ask him in turn how his country is ruled.',
         hint: (s) => `${pct(visitAskOdds(s))} (intrigue): influence +4 (you can tell ${emperor(s) ? 'Caesar' : 'the Senate'} what you learned) and their regard for you +2; if he takes you for a spy: their regard for you −4`,
         effect: (s, c) => {
           const id = String(c.pid);
-          if (chance(s, visitAskOdds(s))) return fx.join('He answers as one host to another, and tells you more than he means to: who his rivals are, what his treasury holds, and what he fears from Rome', fx.influence(s, 4), shift(s, id, 0, 2));
-          return fx.join('The table goes quiet. He answers with a story about a guest who asked too many questions, and the evening ends early', shift(s, id, 0, -4));
+          if (c.place) metPartner(s, c);
+          if (chance(s, visitAskOdds(s))) return fx.join(c.place ? 'He answers as one stranger to another far from home, and tells you more than he means to: who matters among his people, what his country trades, and what it fears from Rome'
+            : 'He answers as one host to another, and tells you more than he means to: who his rivals are, what his treasury holds, and what he fears from Rome', fx.influence(s, 4), shift(s, id, 0, 2));
+          return fx.join(c.place ? 'He goes quiet, finds a reason to leave early, and is gone from the city by morning'
+            : 'The table goes quiet. He answers with a story about a guest who asked too many questions, and the evening ends early', shift(s, id, 0, -4));
         } },
     ],
   },

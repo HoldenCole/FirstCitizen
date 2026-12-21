@@ -21,6 +21,7 @@ import { RIVALRIES } from '../data/rivalries';
 import { atWarWithRome, choiceKey, foreignOf, foreignView, rulerNow, warAgainst } from './foreignState';
 import { chance, clamp } from './rng';
 import { log } from './util';
+import { knownToRome } from '../data/firstContact';
 
 /** the chance each January that a partner comes into a losing partner's war with a third power */
 export const JOIN_CHANCE = 0.4;
@@ -229,7 +230,9 @@ export function foreignBondsMonthly(s: GameState): void {
     const comes = b.after ? open(s, b) && beatCame(s, b) && newsNow(s, b) : bondInForce(s, b) && b.from === s.year;
     if (comes && s.flags[`fbOn_${b.id}`] === undefined) {
       s.flags[`fbOn_${b.id}`] = s.year;
-      if (!b.news) log(s, b.how, 'world');
+      // told as it is once Rome knows both courts; as Rome heard it, or not at all, before that (R461)
+      const told = knownToRome(s, b.a) && knownToRome(s, b.b) ? b.how : b.rumour;
+      if (!b.news && told) log(s, told, 'world');
     }
     const on = bondInForce(s, b);
     romeAtWar(s, b, on, b.a, b.b, january);

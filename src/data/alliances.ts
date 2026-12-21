@@ -36,6 +36,9 @@ export interface BondDef {
   comes?: string;
   /** the world news in its first year */
   how: string;
+  /** how Rome hears of it while it does not yet know both courts (R461's rule: the world tells what Rome knew); a bond
+   *  with no rumour between a court Rome knows and one it does not is not told */
+  rumour?: string;
   /** for the people's card, after "Kin to the court of Sinope:" or "Sworn allies of Carthage:" */
   card: string;
   /** where history tells it */
@@ -68,6 +71,9 @@ export const BONDS: BondDef[] = [
   // asked him to (Livy 32.8, 32.27)
   { id: 'philip_antiochus', a: 'macedon', b: 'seleucids', from: -202, to: -197, kind: 'ally', binds: 'pact',
     how: 'King Philip of Macedon and King Antiochus of Syria have agreed to share out between them the lands of the boy king of Egypt.',
+    // Rome heard of the pact from Attalus' and the Rhodians' envoys in 201 BC (Livy 31.2), a year before it dealt with
+    // Antiochus himself (data/firstContact.ts)
+    rumour: 'Envoys from Rhodes and from King Attalus say that King Philip of Macedon has made a secret pact with the king of the Syrians to share out between them the lands of the boy king of Egypt.',
     card: 'Philip and Antiochus agreed to share out the boy Ptolemy\'s lands between them',
     source: 'Polybius 15.20; Livy 31.14, 32.8' },
   // Cleopatra I married at Raphia, 193 BC, with Coele-Syria's revenues for her dowry (Livy 35.13; Appian, Syrian Wars 5;

@@ -73,6 +73,6 @@ it('the court friend read without a record stores nothing, and an old save gains
   delete old.exteri;
   const m = migrate(old);
   expect(m.version).toBe(SAVE_VERSION);
-  expect(SAVE_VERSION).toBe(15);
+  expect(SAVE_VERSION).toBeGreaterThanOrEqual(15); // v15 brought the records; later versions keep them (R463: v16)
   expect(m.exteri!['armenia|Artavasdes I'].role).toBe('king');
 });

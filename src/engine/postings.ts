@@ -1,7 +1,7 @@
 // A year abroad on a governor's staff (or with the legions as military tribune): its own work and its own
 // troubles. Rome's actions are closed while you are away (actions.ts notInRome); these open instead.
 import type { GameState, Person } from './types';
-import { EVENTS, type EventDef } from './events';
+import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from './events';
 import { ACTIONS } from './actions';
 import { clamp, pick, rand, randInt } from './rng';
 import { addOpinion, age, gentes, player, shortName } from './util';
@@ -17,6 +17,14 @@ const atWar = (s: GameState) => !!s.player.staffPost && s.world.wars.some((w) =>
 const gov = (s: GameState) => (s.player.staffPost ? s.people[s.player.staffPost.governorId] : undefined);
 const govName = (s: GameState) => { const g = gov(s); return g && g.id !== s.playerId ? shortName(g) : 'the governor'; };
 const here = (s: GameState) => provName(s.player.staffPost?.province ?? '');
+/** Where the ambush on a staff officer's road comes (post_ambush): every one ends with men in the way and the road home behind. */
+const AMBUSH_OPENINGS: Opening[] = [
+  { text: (s) => `Riding between two towns of ${here(s)} with a dozen horsemen, you are caught in a wooded defile. Stones come down from above, then men with spears.` },
+  { text: (s) => `Your escort is watering the horses at a ford in ${here(s)} when the reeds on the far bank stand up and become men with spears and slings, and more of them wade out between you and the road ahead.` },
+  { text: (s) => `A shepherd on the road in ${here(s)} swore the pass was clear. Halfway up it a tree comes down across the track ahead of your dozen horsemen, and the slopes fill with men.` },
+  { text: (s) => `The road through the hills of ${here(s)} narrows between two crags, and your guide has fallen behind. A whistle, and armed men step out on the track ahead of your horsemen.` },
+  { ok: atWar, text: (s) => `Enemy raiders are loose behind the lines in ${here(s)}, and they find your little column on the road before your scouts find them: a war-band of fifty, drawn up across the way ahead.` },
+];
 
 const FRONTIER_DIFF = 10;
 const FRONTIER_WOUND = 0.15;
@@ -117,7 +125,9 @@ const EV: Record<string, EventDef> = {
     id: 'post_ambush', image: '🗡', title: () => 'Ambush on the Road',
     weight: (s) => (onPost(s) ? (atWar(s) ? 2 : 0.8) : 0), cooldown: 18,
     valid: onPost,
-    text: (s) => `Riding between two towns of ${here(s)} with a dozen horsemen, you are caught in a wooded defile. Stones come down from above, then men with spears.`,
+    // a staff officer rides the province's roads for years: the ambush comes in more than one place
+    ctx: (s) => ({ o: rollOpening(s, 'postAmbush', AMBUSH_OPENINGS, {}) }),
+    text: (s, c) => openingText(AMBUSH_OPENINGS, s, c),
     options: [
       { label: 'Charge through them.', hint: (s) => `Martial check: ${Math.round(fx.checkChance(s, 'martial', 9) * 100)}%. Success: you break through (dignitas +3); failure: a spear in the thigh (health −20, stress +5)`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'martial', 9)) ? fx.join('You break through with the loss of two men and a horse. The story grows each time it is told at dinner', fx.dignitas(s, 3)) : fx.join('You get through, but a spear takes you in the thigh', fx.health(s, -20), fx.stress(s, 5))) },
       { label: 'Turn back the way you came.', hint: () => 'Stress +4; you lose the baggage (−1,500 denarii)', effect: (s) => fx.join('You lose the baggage, and keep your skin', fx.stress(s, 4), fx.money(s, -1500)) },

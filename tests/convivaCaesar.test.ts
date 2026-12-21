@@ -106,7 +106,7 @@ it('Augustus at your table: the lampreys bring Vedius Pollio\'s ending, the crys
 
 it('a cruel Caesar enjoys the lampreys and takes your broken crystal as a rebuke; a humane one asks for the boy', () => {
   const s = game(11);
-  const pr = reign(s, 'caligula', 39, ['wrathful', 'deceitful']);
+  const pr = reign(s, 'caligula', 38, ['wrathful', 'deceitful']); // 38: he spent 39 in Gaul (data/itinera.ts CAESAR_YEARS)
   const c = drive(s, 'conviva_crystal');
   expect(EVENTS.conviva_crystal.options[0].hint!(s, c)).toContain(`+${CUP.cruel.lampreys}`);
   expect(EVENTS.conviva_crystal.options[3].hint!(s, c)).toContain(`${SMASH_OP.cruel}`.replace('-', '−'));

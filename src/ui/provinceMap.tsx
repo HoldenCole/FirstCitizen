@@ -20,13 +20,14 @@ import { Meter, Modal, Picker, oddsClass, pct } from './common';
 import { runAction, uiBlocked } from './panels';
 import { ProvincePanel, warStory } from './province';
 import { store, type MapView } from './store';
-import { POWER_DEFS, atSeat, bordersIn, type PowerDef, type Stance } from '../data/powers';
+import { POWER_DEFS, atSeat, bordersIn, seatIn, type PowerDef, type Stance } from '../data/powers';
+import { knownToRome } from '../data/firstContact';
 import { atWarWithRome, attitudeWord, foreignView, powersNow } from '../engine/foreignState';
 import { hostTown } from '../engine/hospites';
 import { exteriOf, regardWordOf } from '../engine/exteri';
 import { amicusChoices, roleShort, standingLine } from '../engine/amiciExteri';
 import { knownAbroad, rulerLine } from './map';
-import { openCourtCard } from './world';
+import { openCourtCard, tradersGoods } from './world';
 import { footingNow } from '../engine/paxSenatus';
 
 type LL = [number, number];
@@ -502,6 +503,13 @@ export function courtLines(s: GameState, id: string): TipBody['lines'] {
   const d = POWER_DEFS[id];
   const f = foreignView(s, id);
   if (!d || !f) return [];
+  // R463: a people Rome has not dealt with yet (data/firstContact.ts knownToRome) is only what traders say of it
+  if (!knownToRome(s, id)) return [
+    ['Known in Rome', 'only by hearsay'],
+    [d.kind === 'tribes' ? 'Their chief place' : 'Their chief town', `${seatIn(d, s.year).name}, as traders tell it`],
+    ['Their goods', tradersGoods(d).slice(0, 3).join('; ')],
+    'No ruler\'s name has reached Rome, nor any word of their mind to Rome, their strength or their wars.',
+  ];
   const war = atWarWithRome(s, id);
   // the footing as this game left it: a peace the House made, or a war won or lost, ends the dated war (R448)
   const st = footingNow(s, d);
@@ -530,6 +538,7 @@ export function peopleTip(s: GameState, prov: string, n: string, sea: boolean): 
   const id = courtOfLabel(s, n);
   const d = id ? POWER_DEFS[id] : undefined;
   if (!id || !d) return { title, kind: 'beyond the border', lines: [foe ? `${cap1(foe)} raid the province in this age.` : 'A people outside Rome\'s rule here.'] };
+  if (!knownToRome(s, id)) return { title, kind: `beyond the border · ${d.people}, known by hearsay`, lines: [...courtLines(s, id), ...(foe ? [`${cap1(foe)} raid the province in this age.`] : [])], foot: 'Click for what traders say of them.' };
   return { title, kind: `beyond the border · ${d.name}`, tone: atWarWithRome(s, id) ? 'war' : undefined, lines: [...courtLines(s, id), ...(foe ? [`${cap1(foe)} raid the province in this age.`] : [])], foot: 'Click for the people your house knows there, and the letters it can send them.' };
 }
 
@@ -542,7 +551,7 @@ function CourtCard({ s, id, onClose }: { s: GameState; id: string; onClose: () =
   return (
     <div class={`card pm-sel${atWarWithRome(s, id) ? ' war' : ''}`}>
       <button class="btn small ghost pm-sel-x" onClick={onClose} aria-label="Clear the selection">✕</button>
-      <TipContent tip={{ title: d.name, kind: `beyond the border · ${d.people}`, lines: courtLines(s, id) }} />
+      <TipContent tip={knownToRome(s, id) ? { title: d.name, kind: `beyond the border · ${d.people}`, lines: courtLines(s, id) } : { title: cap1(d.people), kind: 'beyond the border · known in Rome only by hearsay', lines: courtLines(s, id) }} />
       {people.length > 0 ? people.map((x) => {
         const acts = amicusChoices(s, x).filter((c) => actionShown(s, c.a));
         return (
@@ -800,7 +809,9 @@ function ProvinceMap({ s, id }: { s: GameState; id: string }) {
               <h3>Beyond the border</h3>
               {neighbours.map((n) => (
                 <div key={n.id} class="small pm-court-row">
-                  <button class="linkish" onClick={pick({ kind: 'court', id: n.id })}><b>{n.name}</b></button> · {rulerLine(s, n.id) ?? (n.kind === 'tribes' || n.kind === 'league' ? 'their chiefs' : `no ${n.title} this year`)} · {atWarWithRome(s, n.id) ? 'at war with Rome' : FOOTING_SHORT[footingNow(s, n)]}{foreignView(s, n.id)?.friend ? ` · your guest-friend ${foreignView(s, n.id)!.friend}` : ''}
+                  {knownToRome(s, n.id) ? <>
+                    <button class="linkish" onClick={pick({ kind: 'court', id: n.id })}><b>{n.name}</b></button> · {rulerLine(s, n.id) ?? (n.kind === 'tribes' || n.kind === 'league' ? 'their chiefs' : `no ${n.title} this year`)} · {atWarWithRome(s, n.id) ? 'at war with Rome' : FOOTING_SHORT[footingNow(s, n)]}{foreignView(s, n.id)?.friend ? ` · your guest-friend ${foreignView(s, n.id)!.friend}` : ''}
+                  </> : <><button class="linkish" onClick={pick({ kind: 'court', id: n.id })}><i>{cap1(n.people)}</i></button> · <span class="muted">known in Rome only by hearsay</span></>}
                 </div>
               ))}
             </div>

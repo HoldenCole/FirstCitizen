@@ -102,9 +102,25 @@ function startHistWars(s: GameState): void {
   }
 }
 
+/** Where the player stands in the army of a war he does not command: its ranks, or its general's staff (a staff post,
+ *  a post of Caesar's or a military tribune's year in its province). Read by the rout of a lost chapter
+ *  (engine/captivitas.ts). */
+export function routSeat(s: GameState, war: War): 'ranks' | 'staff' | undefined {
+  const pc = player(s);
+  if (!pc?.alive || pc.exiled || s.player.command?.war === war.id) return undefined;
+  if (s.player.soldier?.province === war.province) return 'ranks';
+  if (s.player.staffPost?.province === war.province || s.player.post?.province === war.province || s.sflags.tribuneProv === war.province) return 'staff';
+  return undefined;
+}
+
+/** What a friendly king's counsel, taken before it, did to Rome's odds in a chapter (engine/regesComites.ts): a flag per
+ *  war and chapter, −0.3…0.3, kept for the game. */
+export const counselKey = (hw: string, ch: string): string => `rcs_${hw}_${ch}`;
+export const counselShift = (s: GameState, hw: string | undefined, ch: string): number => (hw ? s.flags[counselKey(hw, ch)] ?? 0 : 0);
+
 export function npcChapterOdds(s: GameState, war: War, ch: HistChapter): number {
   const gov = governorOf(s, war.province);
-  return clamp(ch.odds + (s.world.militaryStrength - 55) / 150 + (gov ? (stat(gov, 'martial') - 8) * 0.02 : 0), 0.1, 0.9);
+  return clamp(ch.odds + (s.world.militaryStrength - 55) / 150 + (gov ? (stat(gov, 'martial') - 8) * 0.02 : 0) + counselShift(s, war.hist, ch.id), 0.1, 0.9);
 }
 
 /** History lost this war's last battle (data/peaces.ts WAR_ENDS): Carrhae, Abritus. */
@@ -212,7 +228,8 @@ export function histWarsMonthly(s: GameState): void {
   for (const war of [...s.world.wars]) {
     const ch = currentChapter(war);
     if (!ch || !s.world.wars.includes(war)) continue;
-    if (s.pending.some((p) => p.ctx.war === war.id && p.eventId.startsWith('hwc_'))) continue;
+    // the chapter waits on its own scene, and on a king's counsel before it (regesComites.ts)
+    if (s.pending.some((p) => p.ctx.war === war.id && (p.eventId.startsWith('hwc_') || p.eventId.startsWith('regcons_')))) continue;
     const cmd = s.player.command;
     const mine = !!cmd && cmd.province === war.province && cmd.war === war.id;
     const def = histWarOf(war)!;
@@ -236,8 +253,11 @@ function fight(s: GameState, war: War, def: HistWarDef, ch: HistChapter, mine: b
     s.pending.push({ eventId: `hwc_${def.id}_${ch.id}`, ctx: { war: war.id } });
     return;
   }
+  const seat = routSeat(s, war); // read before the chapter moves the war on (a last battle lost ends it)
   const good = chance(s, npcChapterOdds(s, war, ch));
   applyChapter(s, war, ch, good, npcGeneral(s, war, def, ch), true);
+  // a man of the army that lost the day may be caught in its rout: engine/captivitas.ts reads this the same month
+  if (!good && seat) s.sflags.hwLost = [war.id, def.id, ch.id, seat].join('|');
   const sol = s.player.soldier;
   if (sol && sol.province === war.province) {
     s.pending.push({ eventId: 'soldier_fight', ctx: { war: war.id, hw: def.id, ch: ch.id, good: good ? 1 : 0 } });
@@ -259,6 +279,10 @@ const begins: EventDef = {
 
 // One event per chapter, for the player in command.
 const chapterEvents: Record<string, EventDef> = {};
+/** The commander's chance in a chapter: his check, moved by a king's counsel he took before it. */
+const chapterCheck = (s: GameState, hw: string, ch: string, k: Parameters<typeof fx.checkChance>[1], diff: number): number =>
+  clamp(fx.checkChance(s, k, diff) + counselShift(s, hw, ch), 0.05, 0.95);
+
 for (const def of HIST_WARS) {
   for (const ch of def.chapters) {
     const id = `hwc_${def.id}_${ch.id}`;
@@ -277,11 +301,13 @@ for (const def of HIST_WARS) {
           const win = ch.final ? `the war is won, dignitas +10${crown}` : `dignitas +4, ${sw(ch.swing[0])}${crown}`;
           const money = o.money ? `${o.money > 0 ? '+' : '−'}${Math.abs(o.money).toLocaleString('en-US')} denarii either way; ` : '';
           const lose = endsLost ? `the war is lost (dignitas −${WAR_LOST_DIGNITAS} more)` : sw(ch.swing[1]);
-          return `${money}${STAT_NAMES[o.stat]} check ${pct(fx.checkChance(s, o.stat, o.diff))}: ${win}, loyalty +4; otherwise dignitas −4, ${lose}, loyalty −4${o.money && o.stat === 'intrigue' ? ', bribery risk +20' : ''}`;
+          const counsel = counselShift(s, def.id, ch.id);
+          const from = counsel ? ` (${counsel > 0 ? '+' : '−'}${Math.abs(Math.round(counsel * 100))}% from a king's counsel)` : '';
+          return `${money}${STAT_NAMES[o.stat]} check ${pct(chapterCheck(s, def.id, ch.id, o.stat, o.diff))}${from}: ${win}, loyalty +4; otherwise dignitas −4, ${lose}, loyalty −4${o.money && o.stat === 'intrigue' ? ', bribery risk +20' : ''}`;
         },
         effect: (s: GameState, c) => {
           const war = s.world.wars.find((x) => x.id === c.war)!;
-          const good = fx.roll(s, fx.checkChance(s, o.stat, o.diff));
+          const good = fx.roll(s, chapterCheck(s, def.id, ch.id, o.stat, o.diff));
           const parts: string[] = [good ? o.good : o.bad];
           if (o.money) parts.push(fx.money(s, o.money));
           if (o.money && o.stat === 'intrigue' && !good) s.player.bribeRisk += 20;

@@ -18,6 +18,7 @@ import { giveCommand } from './military';
 import { beginCivilWar } from './era';
 import { PROVINCES, isRomanIn } from '../data/world';
 import * as fx from './effects';
+import { noteJourney } from './iterVitae';
 
 type Track = 'senatorial' | 'equestrian';
 type Kind = 'military' | 'fiscal' | 'city' | 'egypt';
@@ -121,6 +122,7 @@ export function takePost(s: GameState, id: string): string {
   const def = POST_BY_ID[id];
   const province = def.abroad ? (def.kind === 'egypt' ? 'aegyptus' : frontier(s)) : undefined;
   s.player.post = { id, since: absMonth(s), until: absMonth(s) + def.years * 12, merit: 50, province };
+  if (province) noteJourney(s, province, 'post', def.name); // the map of a life (engine/iterVitae.ts, R463)
   if (def.abroad) s.player.inRome = false;
   s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(player(s))} was made ${def.name}${province ? ` in ${PROVINCES[province]?.name ?? province}` : ''}.`);
   log(s, `You are appointed ${def.name} (${def.latin})${province ? ` in ${PROVINCES[province]?.name}` : ''}.`, 'good');

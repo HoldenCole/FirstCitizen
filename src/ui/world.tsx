@@ -22,6 +22,8 @@ import { Lexed } from './lexicon';
 import { describeExterus, exteriOf } from '../engine/exteri';
 import { amicusChoices, standingLine } from '../engine/amiciExteri';
 import type { Exterus } from '../engine/types';
+import { FIRST_CONTACT, knownToRome } from '../data/firstContact';
+import { FOREIGN_NEWS } from '../data/foreignNews';
 
 /** Rome's footing with a power, in words. */
 const FOOTING: Record<Stance, string> = {
@@ -36,6 +38,53 @@ const queenly = (title: string): string => title.replace(/King/g, 'Queen').repla
 /** The Roman provinces this power borders, as they stand this year. */
 const romanBorders = (s: GameState, def: PowerDef): string[] => bordersIn(def, s.year).filter((b) => PROVINCES[b] && isRomanIn(PROVINCES[b], s.year));
 const isNeighbour = (s: GameState, def: PowerDef): boolean => romanBorders(s, def).length > 0;
+const capFirst = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
+const listed = (xs: string[]): string => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+/** The goods of a people as traders name them: without the sources some of the data cites in brackets. */
+export const tradersGoods = (def: PowerDef): string[] => def.goods.map((g) => g.replace(/\s*\([^)]*\d[^)]*\)/g, '').trim()).filter(Boolean);
+/** A chip for a people known in Rome only by hearsay: hollow and dashed, as the map draws them without borders. */
+const HEARSAY_CHIP = { background: 'transparent', border: '1px dashed #a09080' };
+const HEARSAY_INK = '#857868';
+
+/** What the World tab's card tells of a power this year (R463). Once Rome knows them (data/firstContact.ts knownToRome:
+ *  met, or the meeting told): their ruler, their mind to Rome, their strength, their wars and their bonds. Before, only
+ *  what traders say: their chief town and the goods that come from their land, under the people's own name, with no
+ *  ruler's name, no word of their mind to Rome, of their strength or of their wars, and nothing of when Rome will meet
+ *  them. Pure, for the tests. */
+export interface CardData {
+  known: boolean;
+  /** the map's name for a people Rome knows, the people as traders name them for one it does not */
+  name: string;
+  /** the line under the name */
+  sub: string;
+  ruler?: string;
+  attitude?: number;
+  might?: number;
+  wars: string[];
+  bonds: string[];
+  /** while Rome does not know them: what traders say */
+  traders?: string;
+}
+export function cardData(s: GameState, id: string): CardData {
+  const def = POWER_DEFS[id];
+  const seat = seatIn(def, s.year).name;
+  if (!knownToRome(s, id)) {
+    const rumour = FIRST_CONTACT[id]?.rumour;
+    return {
+      known: false, name: capFirst(def.people), wars: [], bonds: [],
+      sub: rumour ? `Known in Rome only by hearsay: ${rumour}, as the traders call them.` : 'Known in Rome only by hearsay.',
+      traders: `Traders who have been among them tell of ${def.kind === 'tribes' ? 'a chief place' : 'a chief town'} called ${seat}, and of what comes from their land: ${listed(tradersGoods(def))}.`,
+    };
+  }
+  const f = foreignView(s, id);
+  return {
+    known: true, name: def.name,
+    sub: `${capFirst(def.people)}: ${KIND[def.kind]}, ${def.kind === 'tribes' ? 'whose chief place is' : 'ruled from'} ${seat}.`,
+    ruler: rulerNow(s, id), attitude: f?.attitude, might: f?.might,
+    wars: warsOf(s, id).map((w) => foreignWarLine(s, w, id)),
+    bonds: bondsOf(s, id).map((b) => bondCard(b, id, s.year)),
+  };
+}
 
 /** The last few lines of the annals that speak of this power or its people, newest first. */
 function newsOf(s: GameState, def: PowerDef, n = 5): LogEntry[] {
@@ -52,34 +101,62 @@ function newsOf(s: GameState, def: PowerDef, n = 5): LogEntry[] {
   return out;
 }
 
-/** The last twelve months' news from beyond the frontier, newest first, each with the people it speaks of: the strip
- *  under the map, where a click opens that people's card. */
-function yearNews(s: GameState, list: PowerDef[], n = 6): { def: PowerDef; l: LogEntry }[] {
+/** The dated lines of the wars of kings among themselves (data/foreignNews.ts, party 'kings'): an old save filed them as
+ *  war news before R461 filed them as world news, and the strip reads them under either. */
+const KINGS_WARS = new Set(FOREIGN_NEWS.filter((n) => n.kind === 'war' && n.party === 'kings').flatMap((n) => [n.text, n.rumour ?? '']).filter(Boolean));
+/** The words of a great event beyond the frontier: a war between kings, a city taken, an army beaten, a peace bought. */
+const GREAT = /\b(?:wars?|marche[sd]? (?:on|against|into)|besieg\w*|sieges?|sack(?:s|ed)?|razed|destroy\w*|taken|took|captur\w*|falls?|fallen|fell|beat(?:s|en)?|defeat\w*|rout(?:s|ed)?|slain|killed|battles?|invad\w*|storm(?:s|ed)?|risen|revolt\w*|rebel\w*|conquer\w*|overr(?:an|un)|massacre\w*)\b/i;
+/** The words of a court's own turn: a king dead, a new king on the throne. */
+const TURN = /\b(?:dies|dead|died|death|succeeds?|succeeded|throne|crowned|heir|murdered|poisoned|deposed|no more|no longer)\b/i;
+/** The commonest line of a year and the least: envoys given audience by the Senate or by Caesar (engine/foreign.ts
+ *  heardWithout and envoyYear) and sent home with an answer. */
+const ENVOYS = /\b(?:envoys?|embass(?:y|ies))\b/i;
+const AUDIENCE = /\b(?:heard?|hears|audience|answers?|answered|guest-house|waited|wait their turn|came and went|morning callers|among the senators|long road)\b/i;
+/** How high a line of the year stands on the World tab's strip (R463, after R461's defect J1): the great events first, a
+ *  war of kings, a city taken, a king beaten (3; a dated war line of data/foreignNews.ts always); then a court's own turn,
+ *  a king dead or crowned, a first meeting with Rome, a dated line of politics (2); then the rest (1); and last the
+ *  envoys heard in Rome (0), which a year of Caesar's audiences would otherwise fill the strip with. On the entry's text
+ *  alone, so it holds for every module that logs world news. */
+export function newsWeight(l: LogEntry): number {
+  const dated = FOREIGN_NEWS.find((n) => n.text === l.text || n.rumour === l.text);
+  if (dated) return dated.kind === 'war' ? 3 : 2;
+  if (Object.values(FIRST_CONTACT).some((c) => c.how === l.text)) return 2;
+  if (GREAT.test(l.text)) return 3;
+  if (ENVOYS.test(l.text) && AUDIENCE.test(l.text)) return 0;
+  return TURN.test(l.text) ? 2 : 1;
+}
+
+/** The last twelve months' news from beyond the frontier, the weightiest first (newsWeight) and the newest first among
+ *  equals, each with the people it speaks of: the strip under the map, where a click opens that people's card. */
+export function yearNews(s: GameState, list: PowerDef[], n = 6): { def: PowerDef; l: LogEntry }[] {
   const since = s.year * 12 + s.month - 11;
   const keysOf = list.map((d) => ({ d, keys: [strip(d.name), strip(d.people)].filter((k) => k.length > 2) }));
-  const out: { def: PowerDef; l: LogEntry }[] = [];
-  for (let i = s.log.length - 1; i >= 0 && out.length < n; i--) {
+  const out: { def: PowerDef; l: LogEntry; w: number; i: number }[] = [];
+  for (let i = s.log.length - 1; i >= 0; i--) {
     const l = s.log[i];
     if (l.year * 12 + l.month < since) break;
-    if (l.kind !== 'world') continue;
+    if (l.kind !== 'world' && !(l.kind === 'war' && KINGS_WARS.has(l.text))) continue;
     // the people named first in the line is the one it is about
     const hit = keysOf.map(({ d, keys }) => ({ d, at: Math.min(...keys.map((k) => { const j = l.text.indexOf(k); return j < 0 ? Infinity : j; })) })).filter((x) => x.at < Infinity).sort((a, b) => a.at - b.at)[0];
-    if (hit) out.push({ def: hit.d, l });
+    if (hit) out.push({ def: hit.d, l, w: newsWeight(l), i });
   }
-  return out;
+  return out.sort((a, b) => b.w - a.w || b.i - a.i).slice(0, n).map(({ def, l }) => ({ def, l }));
 }
 
-/** The powers of this year, Rome's neighbours first, then the strongest. */
-function peoples(s: GameState): PowerDef[] {
-  return powersNow(s).slice().sort((a, b) => Number(isNeighbour(s, b)) - Number(isNeighbour(s, a)) || (foreignView(s, b.id)?.might ?? 0) - (foreignView(s, a.id)?.might ?? 0));
+/** The powers of this year: those Rome knows first, Rome's neighbours first among them, then the strongest; the peoples
+ *  known only by hearsay last (R463). */
+export function peoples(s: GameState): PowerDef[] {
+  return powersNow(s).slice().sort((a, b) => Number(knownToRome(s, b.id)) - Number(knownToRome(s, a.id)) || Number(isNeighbour(s, b)) - Number(isNeighbour(s, a)) || (foreignView(s, b.id)?.might ?? 0) - (foreignView(s, a.id)?.might ?? 0));
 }
 
-/** The power the tab opens on: Parthia or Persia while they stand, else the strongest neighbour. */
-function defaultPower(s: GameState, list: PowerDef[]): string | undefined {
-  const east = list.find((d) => d.id === 'persia') ?? list.find((d) => d.id === 'parthia');
+/** The power the tab opens on: Parthia or Persia while they stand and Rome knows them, else the strongest neighbour, else
+ *  the first people Rome knows. */
+export function defaultPower(s: GameState, list: PowerDef[]): string | undefined {
+  const known = list.filter((d) => knownToRome(s, d.id));
+  const east = known.find((d) => d.id === 'persia') ?? known.find((d) => d.id === 'parthia');
   if (east) return east.id;
-  const near = list.filter((d) => isNeighbour(s, d));
-  return (near[0] ?? list[0])?.id;
+  const near = known.filter((d) => isNeighbour(s, d));
+  return (near[0] ?? known[0] ?? list[0])?.id;
 }
 
 /** −100…100 as a bar that grows from the middle: right and green for friendship, left and red for enmity. */
@@ -99,7 +176,22 @@ function abroadBlocked(s: GameState, a: ActionDef, def: PowerDef): string | null
   return opt.disabled ?? null;
 }
 
+/** The card of a people Rome knows only by hearsay (R463): its name dim, what traders say of its chief town and its goods,
+ *  and nothing else: no ruler, no mind to Rome, no strength, no wars, no dealings and no news (cardData). */
+function HearsayCard({ s, def }: { s: GameState; def: PowerDef }) {
+  const c = cardData(s, def.id);
+  return (
+    <div class="card world-power">
+      <h3 style={{ color: HEARSAY_INK }}><i class="world-chip" style={HEARSAY_CHIP} /> <i>{c.name}</i></h3>
+      <p class="small muted world-sub">{c.sub}</p>
+      <p class="world-sketch">{c.traders}</p>
+      <p class="small muted">No ruler's name has reached Rome, no word of their mind to Rome, of their strength or of their wars: Rome learns those when it first deals with them.</p>
+    </div>
+  );
+}
+
 function PowerCard({ s, def }: { s: GameState; def: PowerDef }) {
+  if (!knownToRome(s, def.id)) return <HearsayCard s={s} def={def} />;
   const f = foreignView(s, def.id)!;
   const ruler = rulerNow(s, def.id);
   const reign = rulerIn(def, s.year);
@@ -155,7 +247,7 @@ function PowerCard({ s, def }: { s: GameState; def: PowerDef }) {
       <p class="world-sketch">{sketchIn(def, s.year)}</p>
       <dl class="world-facts small">
         <dt>Gods</dt><dd>{def.gods}</dd>
-        <dt>Goods</dt><dd>{def.goods.join('; ')}</dd>
+        <dt>Goods</dt><dd>{tradersGoods(def).join('; ')}</dd>
         <dt>Armies</dt><dd>{def.army}</dd>
       </dl>
       {acts.length > 0 && (
@@ -203,7 +295,7 @@ export function KnownAbroad({ s, onPick }: { s: GameState; onPick?: (id: string)
         const d = POWER_DEFS[g.id];
         return (
           <div key={g.id} class="world-known-court">
-            <a class="clickable" onClick={() => onPick?.(g.id)}><i class="world-chip" style={{ background: colourOf(g.id) }} /> <b>{d?.name ?? g.id}</b></a>
+            <a class="clickable" onClick={() => onPick?.(g.id)}><i class="world-chip" style={!d || knownToRome(s, g.id) ? { background: colourOf(g.id) } : HEARSAY_CHIP} /> <b>{!d ? g.id : knownToRome(s, g.id) ? d.name : capFirst(d.people)}</b></a>
             <ul class="world-known-list">
               {g.people.map((x) => {
                 // R438: his own regard and last answer, and what your house can send him (engine/amiciExteri.ts);
@@ -257,7 +349,8 @@ export function World({ s }: { s: GameState }) {
   // only a power that stands this year opens a card (a click on an old name, or a pick kept from another year, does not)
   const sel = picked && list.some((d) => d.id === picked) ? picked : defaultPower(s, list);
   const def = sel ? POWER_DEFS[sel] : undefined;
-  const ties = list.filter((d) => { const f = foreignView(s, d.id); return !!f && ((f.you ?? -999) >= 20 || !!f.friend); });
+  const ties = list.filter((d) => { const f = foreignView(s, d.id); return !!f && knownToRome(s, d.id) && ((f.you ?? -999) >= 20 || !!f.friend); });
+  const hearsay = list.some((d) => !knownToRome(s, d.id));
   // the house's own lines first (its old tie, a peace of this year), then the year's news without the tie's first story
   const mine = houseYear(s, list);
   const year = yearNews(s, list, 8).filter(({ l }) => !mine.some((h) => h.story?.(l))).slice(0, 6 - Math.min(2, mine.length));
@@ -283,7 +376,7 @@ export function World({ s }: { s: GameState }) {
             ))}
             {year.map(({ def: d, l }, i) => (
               <button key={i} class="world-year-item" data-tip={l.text} onClick={() => setPicked(d.id)}>
-                <i class="world-chip" style={{ background: colourOf(d.id) }} />
+                <i class="world-chip" style={knownToRome(s, d.id) ? { background: colourOf(d.id) } : HEARSAY_CHIP} />
                 <span class="small t"><b>{monthsFor(l.year)[l.month]?.slice(0, 3)} {yearLabel(l.year)}</b> · {l.text}</span>
               </button>
             ))}
@@ -308,10 +401,18 @@ export function World({ s }: { s: GameState }) {
           <KnownAbroad s={s} onPick={setPicked} />
           <div class="card">
             <h3>The peoples beyond the frontier</h3>
-            <p class="small muted">Rome's neighbours first. Click a people to read of them.</p>
+            <p class="small muted">Rome's neighbours first{hearsay ? ', the peoples Rome knows only by hearsay last' : ''}. Click a people to read of them.</p>
             <div class="world-list">
               {list.map((d) => {
                 const f = foreignView(s, d.id)!;
+                // R463: a people Rome has not dealt with is a name traders use, with no ruler, no mind to Rome and no strength
+                if (!knownToRome(s, d.id)) return (
+                  <button key={d.id} class={`world-row${d.id === sel ? ' on' : ''}`} onClick={() => setPicked(d.id)}>
+                    <i class="world-chip" style={HEARSAY_CHIP} />
+                    <span class="world-row-name"><i style={{ color: HEARSAY_INK }}>{capFirst(d.people)}</i><br /><span class="small muted">known in Rome only by hearsay</span></span>
+                    <span class="small world-row-mind" />
+                  </button>
+                );
                 return (
                   <button key={d.id} class={`world-row${d.id === sel ? ' on' : ''}`} onClick={() => setPicked(d.id)}>
                     <i class="world-chip" style={{ background: colourOf(d.id) }} />

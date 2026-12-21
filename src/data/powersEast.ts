@@ -274,6 +274,10 @@ export const EAST_POWERS: Record<string, PowerDef> = {
   armenia: {
     id: 'armenia', name: 'Armenia', people: 'the Armenians', kind: 'kingdom', title: 'king', from: -189,
     // Artaxias, a general of Antiochus, made himself king after Magnesia with Rome's leave (Strabo 11.14.5, 11.14.15).
+    // Trajan's province (R461): he kept Parthamasiris' diadem at Elegeia in AD 114 and made Armenia a province under a
+    // legate (Dio 68.19–20; Eutropius 8.3.2), and Hadrian let the Armenians have a king again (Historia Augusta, Hadrian
+    // 21.11). No king and no embassy of its own in those years; the year of the annexation stands, as Commagene's does.
+    gaps: [[115, 117]],
     capital: { name: 'Artaxata', lon: 44.55, lat: 39.88 },
     // Artaxata, Artaxias' city on the Araxes (Strabo 11.14.6; Plutarch, Lucullus 31), but in Tigranes' years of empire
     // the new city he filled with Greeks and Cappadocians, Tigranocerta, until Lucullus took it in 69 BC (Appian,

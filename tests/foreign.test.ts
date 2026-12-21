@@ -110,6 +110,7 @@ it('a line of world news is heard once, in its year, while its power stands', ()
   const n = FOREIGN_NEWS.find((x) => x.id === 'babylon_falls')!;
   const might = foreignOf(s, 'parthia').might;
   s.year = n.year; s.flags.foreignYear = n.year;
+  s.flags.fc_parthia = n.year; // Rome knows the Parthians here: an unmet court's news is only a rumour (Round 461)
   for (let m = 0; m < 12; m++) { s.month = m; foreignMonthly(s); }
   for (let m = 0; m < 12; m++) { s.month = m; foreignMonthly(s); }
   expect(logged(s, n.text)).toBe(1);
@@ -128,7 +129,7 @@ it('envoys come before the Senate when you sit in it, and every answer resolves'
   for (let i = 0; i < 2000 && !s.pending.some((e) => e.eventId === 'foreign_envoys'); i++) { s.pending = []; foreignMonthly(s); }
   const pe = s.pending.find((e) => e.eventId === 'foreign_envoys')!;
   expect(pe).toBeDefined();
-  expect(['friendship', 'complaint', 'demand']).toContain(pe.ctx.kind);
+  expect(['friendship', 'complaint', 'demand', 'grievance', 'offer']).toContain(pe.ctx.kind);
   expect(pe.ctx.kind).toBe(envoyKind(s, String(pe.ctx.power)));
   const ev = EVENTS.foreign_envoys;
   expect(ev.text(s, pe.ctx).length).toBeGreaterThan(50);

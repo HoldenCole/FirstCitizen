@@ -13,6 +13,9 @@ import { addStanding, age, hasHeld, log, player, stat } from './util';
 import { atWarWithRome, foreignOf, foreignView, powersNow, rulerNow } from './foreignState';
 import { POWER_DEFS, footingIn, rulerIn } from '../data/powers';
 import * as fx from './effects';
+import { noteJourney } from './iterVitae';
+import { isDated, restKey } from './foreignWars';
+import { clearAllies } from './foreignBonds';
 
 type Ctx = Record<string, string | number>;
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -36,7 +39,9 @@ const friendOfRome = (s: GameState, id: string) => { const d = POWER_DEFS[id]; c
 export function embassyTargets(s: GameState): { pid: string; foe?: string }[] {
   const out: { pid: string; foe?: string }[] = [];
   const ok = (id: string) => stands(s, id) && !!rulerNow(s, id) && !atWarWithRome(s, id);
-  for (const w of s.foreignWars ?? []) if (ok(w.by) && stands(s, w.on) && friendOfRome(s, w.on) && !out.some((t) => t.pid === w.by)) out.push({ pid: w.by, foe: w.on });
+  // history's own wars (dated in data/rivalries.ts) are fought to their own end and told in their own words: no embassy
+  // of yours is sent to stop one (R465)
+  for (const w of s.foreignWars ?? []) if (!isDated(s, w) && ok(w.by) && stands(s, w.on) && friendOfRome(s, w.on) && !out.some((t) => t.pid === w.by)) out.push({ pid: w.by, foe: w.on });
   for (const d of powersNow(s)) {
     if (out.some((t) => t.pid === d.id) || !ok(d.id)) continue;
     const f = foreignView(s, d.id);
@@ -86,6 +91,7 @@ export function embassyMonthly(s: GameState): void {
 function court(s: GameState, c: Ctx, att: number, you: number): string {
   const id = c.pid ? String(c.pid) : '';
   if (!id || !stands(s, id)) return '';
+  noteJourney(s, id, 'embassy', rulerNow(s, id) ?? POWER_DEFS[id].people); // he went (both 'Go' answers come here): the map of a life (engine/iterVitae.ts, R463)
   const f = foreignOf(s, id);
   const a0 = f.attitude, y0 = f.you ?? 0;
   f.attitude = clamp(a0 + att, -100, 100);
@@ -94,12 +100,18 @@ function court(s: GameState, c: Ctx, att: number, you: number): string {
   return fx.join(`attitude of ${d.people} to Rome ${sg(f.attitude - a0)} (now ${num(f.attitude)})`, `their regard for you ${sg(f.you - y0)} (now ${num(f.you)})`);
 }
 const courtHint = (s: GameState, c: Ctx, att: number, you: number) => (c.pid && stands(s, String(c.pid)) ? `; ${POWER_DEFS[String(c.pid)].people}: attitude to Rome ${sg(att)}, their regard for you ${sg(you)}` : '');
-/** A king who yields takes his army home: his war on Rome's friend ends. */
+/** His war on Rome's friend that an embassy can end: not one of history's own (foreignWars.ts isDated), which keeps its
+ *  dates and its own last line whatever an embassy of yours does (R465). */
+const warToEnd = (s: GameState, c: Ctx) => (c.foe && c.pid ? (s.foreignWars ?? []).find((w) => w.by === String(c.pid) && w.on === String(c.foe) && !isDated(s, w)) : undefined);
+/** A king who yields takes his army home: his war on Rome's friend ends as any ordered peace does (its partners go
+ *  home and the two peoples rest from each other: foreignWars.ts restKey). */
 function withdraw(s: GameState, c: Ctx): string {
-  if (!c.foe || !c.pid) return '';
-  const before = (s.foreignWars ?? []).length;
-  s.foreignWars = (s.foreignWars ?? []).filter((w) => !(w.by === String(c.pid) && w.on === String(c.foe)));
-  return s.foreignWars.length < before ? `his army leaves ${POWER_DEFS[String(c.foe)]?.name ?? 'the land he invaded'}, and the war ends` : '';
+  const w = warToEnd(s, c);
+  if (!w) return '';
+  s.foreignWars = (s.foreignWars ?? []).filter((x) => x !== w);
+  clearAllies(s, w);
+  s.flags[restKey(w.id)] = s.year;
+  return `his army leaves ${POWER_DEFS[String(c.foe)]?.name ?? 'the land he invaded'}, and the war ends`;
 }
 
 const EV: Record<string, EventDef> = {
@@ -109,7 +121,7 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => !c.pid || (stands(s, String(c.pid)) && rulerNow(s, String(c.pid)) === String(c.ruler) && !atWarWithRome(s, String(c.pid))),
     text: (s, c) => `${openingText(OPEN, s, c)} It is a long voyage for an old man, and ${theRuler(s, c)} may answer with an army.`,
     options: [
-      { label: 'Go, and draw the circle in the sand.', hint: (s, c) => `Health −5 for the voyage. ${pct(circleOdds(s))} he yields: dignitas +15, the Optimates +5${courtHint(s, c, EMBASSY.winAtt, EMBASSY.winYou)}${c.foe ? ', and his war on Rome’s friend ends' : ''}. If he laughs at you: dignitas −8${courtHint(s, c, EMBASSY.loseAtt, EMBASSY.loseYou)}`,
+      { label: 'Go, and draw the circle in the sand.', hint: (s, c) => `Health −5 for the voyage. ${pct(circleOdds(s))} he yields: dignitas +15, the Optimates +5${courtHint(s, c, EMBASSY.winAtt, EMBASSY.winYou)}${warToEnd(s, c) ? ', and his war on Rome’s friend ends' : ''}. If he laughs at you: dignitas −8${courtHint(s, c, EMBASSY.loseAtt, EMBASSY.loseYou)}`,
         effect: (s, c) => {
           const h = fx.health(s, -5);
           if (chance(s, circleOdds(s))) { addStanding(s, 'optimates', 5); log(s, 'A king stood in your circle in the sand, and yielded.', 'good'); return fx.join('You draw the circle round his feet with your staff, and tell him to answer before he steps out of it. He looks at his generals, and then at you, and says he will do what Rome asks', h, fx.dignitas(s, 15), 'Optimates +5', court(s, c, EMBASSY.winAtt, EMBASSY.winYou), withdraw(s, c)); }

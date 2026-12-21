@@ -9,6 +9,7 @@ import { FOREIGN_NEWS } from '../src/data/foreignNews';
 import { RIVALRIES } from '../src/data/rivalries';
 import { foreignOf } from '../src/engine/foreignState';
 import { foreignWarLine, foreignWarSummary, foreignWarsMonthly, yearOdds } from '../src/engine/foreignWars';
+import { knownToRome } from '../src/data/firstContact';
 import {
   COOL, JOIN_CHANCE, JOIN_SHARE, SEND_ATT, SEND_CHANCE, allyIn, bondCard, bonded, bondsOf, foreignBondsMonthly, joinWar,
 } from '../src/engine/foreignBonds';
@@ -61,6 +62,19 @@ describe('R414: the bonds are history', () => {
   });
 });
 
+describe('R469: a bond between courts Rome has not both met comes as Rome heard it', () => {
+  it('the pact of Philip and Antiochus in 202 BC is the Rhodians\' and Attalus\' report, not the plain line', () => {
+    const b = BONDS.find((x) => x.id === 'philip_antiochus')!;
+    const s = game();
+    s.year = -202;
+    expect(knownToRome(s, 'seleucids')).toBe(false);
+    for (let m = 0; m < 12; m++) { s.month = m; foreignBondsMonthly(s); }
+    expect(s.log.some((l) => l.text === b.how)).toBe(false);
+    expect(s.log.filter((l) => l.text === b.rumour).length).toBe(1);
+    expect(b.rumour).not.toMatch(/Antiochus/);
+  });
+});
+
 describe('R414: a bond comes into force with one line of world news', () => {
   it('in its first year, once, however many months pass; not before', () => {
     for (const b of BONDS.filter((x) => !x.news)) {
@@ -69,14 +83,17 @@ describe('R414: a bond comes into force with one line of world news', () => {
       for (let m = 0; m < 12; m++) { s.month = m; foreignBondsMonthly(s); }
       expect(s.log.filter((l) => l.text === b.how).length, `${b.id} before`).toBe(0);
       s.year = b.from;
+      // told as written once Rome knows both courts, else as Rome heard it (R461's rule, R469's bond rumours)
+      const told = knownToRome(s, b.a) && knownToRome(s, b.b) ? b.how : b.rumour;
       for (let m = 0; m < 12; m++) { s.month = m; foreignBondsMonthly(s); }
-      const lines = s.log.filter((l) => l.text === b.how);
+      if (!told) { expect(s.log.filter((l) => l.text === b.how).length, `${b.id} untold`).toBe(0); continue; }
+      const lines = s.log.filter((l) => l.text === told);
       expect(lines.length, b.id).toBe(1);
       expect(lines[0].kind).toBe('world');
       expect(lines[0].year).toBe(b.from);
       s.year = b.from + 1 === 0 ? 1 : b.from + 1;
       for (let m = 0; m < 12; m++) { s.month = m; foreignBondsMonthly(s); }
-      expect(s.log.filter((l) => l.text === b.how).length, `${b.id} after`).toBe(1);
+      expect(s.log.filter((l) => l.text === told).length, `${b.id} after`).toBe(1);
     }
   });
 

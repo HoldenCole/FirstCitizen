@@ -65,6 +65,7 @@ import { isAmicus } from './amicusCaesaris';
 import { caesarName } from './convivaCaesar';
 import { knowExterus } from './exteri';
 import { addOpinion, age, log, player, rankOf, shortName } from './util';
+import { commandTitle } from './military';
 import { clamp } from './rng';
 import * as fx from './effects';
 
@@ -229,6 +230,17 @@ export function withCaesar(s: GameState, provinces: readonly string[], postAge: 
 
 const stillOn = (id: string) => (s: GameState): boolean => holds(s, colOf(id)) && canGo(s, colOf(id));
 
+/** The player governs Syria himself in the year of the bridge (AD 37): the peace on the Euphrates is his to make, as it
+ *  was Vitellius' (Josephus, Antiquities 18.101–105), and he is there whatever Caesar thinks of him (R465). */
+export const govSyria = (s: GameState): boolean => s.player.command?.province === 'syria' && player(s).alive && !player(s).exiled;
+/** His office, as the game names it ("the Princeps' legate (legatus Augusti pro praetore)"). */
+const syriaTitle = (s: GameState): string => {
+  const cmd = s.player.command;
+  return commandTitle(s, 'consul', 'syria', { imperial: !!cmd?.imperial, extraordinary: !!cmd?.extraordinary });
+};
+/** The summit comes to him as a scene: in Caesar's company (canGo), or as the governor of Syria at the bridge. */
+const goes = (s: GameState, c: Colloquium): boolean => canGo(s, c) || (c.id === 'colq_bridge' && govSyria(s));
+
 // ————— the words and the effects —————
 
 /** The Caesars of the third and fourth centuries, whom the dinner table never needed. */
@@ -331,27 +343,45 @@ const EV: Record<string, EventDef> = {
   },
 
   colq_bridge: {
-    id: 'colq_bridge', image: '🌊', title: () => 'The Bridge of Boats', valid: stillOn('colq_bridge'),
-    text: () => 'Lucius Vitellius, legate of Syria, has done what years of war in Armenia could not. Artabanus, King of Kings, who once wrote to Tiberius telling him to kill himself, has come to the Euphrates to make his peace. A bridge of boats spans the river, and the king and the legate meet at its middle, each with a guard. On the Roman bank the king does homage to the eagles and the standards and to the images of the Caesars, and he hands over his son Darius as a hostage. Herod Antipas, who rules Galilee for Rome, has pitched a pavilion on the bridge and feasts them both.\n\nYou came east on Caesar\'s business and stand among Vitellius\' companions. As the feast ends you see Antipas\' courier saddling a horse for the coast.',
+    id: 'colq_bridge', image: '🌊', title: () => 'The Bridge of Boats', valid: (s) => holds(s, brg) && goes(s, brg),
+    // the governor of Syria makes the peace himself: the scene names his own office, not Vitellius'
+    text: (s) => (govSyria(s)
+      ? `As ${syriaTitle(s)} in Syria, you have done what years of war in Armenia could not. Artabanus, King of Kings, who once wrote to Tiberius telling him to kill himself, has come to the Euphrates to make his peace with you. A bridge of boats spans the river, and you and the king meet at its middle, each with a guard. On the Roman bank the king does homage to your eagles and standards and to the images of the Caesars, and he hands over his son Darius as a hostage. Herod Antipas, who rules Galilee for Rome, has pitched a pavilion on the bridge and feasts you both.\n\nAs the feast ends you see Antipas\' courier saddling a horse for the coast. The tetrarch means to be first with your news.`
+      : 'Lucius Vitellius, legate of Syria, has done what years of war in Armenia could not. Artabanus, King of Kings, who once wrote to Tiberius telling him to kill himself, has come to the Euphrates to make his peace. A bridge of boats spans the river, and the king and the legate meet at its middle, each with a guard. On the Roman bank the king does homage to the eagles and the standards and to the images of the Caesars, and he hands over his son Darius as a hostage. Herod Antipas, who rules Galilee for Rome, has pitched a pavilion on the bridge and feasts them both.\n\nYou came east on Caesar\'s business and stand among Vitellius\' companions. As the feast ends you see Antipas\' courier saddling a horse for the coast.'),
     options: [
-      { label: 'Get your own letter to Caesar first.', hint: (s) => joinHint(`Intrigue check (${pct(fx.checkChance(s, 'intrigue', C.brRaceDc))}): your letter is first, ${caesarHint(s, C.brRaceCaesar)} and Dignitas ${sg(C.brRaceDig)}`, `or Antipas' is, and Vitellius blames you for the race (Dignitas ${sg(C.brRaceFailDig)})`),
+      { label: 'Get your own letter to Caesar first.', labelFn: (s) => (govSyria(s) ? 'Get your own dispatch to Caesar before the tetrarch\'s letter.' : 'Get your own letter to Caesar first.'),
+        hint: (s) => joinHint(`Intrigue check (${pct(fx.checkChance(s, 'intrigue', C.brRaceDc))}): your ${govSyria(s) ? 'dispatch' : 'letter'} is first, ${caesarHint(s, C.brRaceCaesar)} and Dignitas ${sg(C.brRaceDig)}`, govSyria(s) ? `or Antipas' is, and Caesar has heard your peace from him (Dignitas ${sg(C.brRaceFailDig)})` : `or Antipas' is, and Vitellius blames you for the race (Dignitas ${sg(C.brRaceFailDig)})`),
         effect: (s) => {
-          knowExterus(s, 'parthia', 'Artabanus II', 'king', { note: 'made his peace with Rome on the Euphrates bridge' });
+          const gov = govSyria(s);
+          knowExterus(s, 'parthia', 'Artabanus II', 'king', { note: gov ? 'made his peace with Rome on the Euphrates bridge, with you as governor of Syria' : 'made his peace with Rome on the Euphrates bridge' });
+          if (gov) {
+            if (fx.roll(s, fx.checkChance(s, 'intrigue', C.brRaceDc))) {
+              return fx.join(`You write your dispatch at the feast and send it by the fastest rider of the Syrian post, through the night. It is in ${poss(caesarOf(s).name)} hands a day before Antipas' letter, and the peace Rome hears of first is yours, in your own words`, caesarOp(s, C.brRaceCaesar), fx.dignitas(s, C.brRaceDig));
+            }
+            return fx.join('Your rider is fast, but Antipas\' is faster and left first. Caesar writes back that he has heard it all already, from the tetrarch, and you never forgive Antipas', fx.dignitas(s, C.brRaceFailDig));
+          }
           if (fx.roll(s, fx.checkChance(s, 'intrigue', C.brRaceDc))) {
             return fx.join(`You write it all down at the feast and pay a man of the Syrian post to ride through the night. Your letter is in ${poss(caesarOf(s).name)} hands a day before Antipas', with the legate's name honoured in it, and Vitellius hears that you did not forget him`, caesarOp(s, C.brRaceCaesar), fx.dignitas(s, C.brRaceDig));
           }
           return fx.join('Your rider is fast, but Antipas\' is faster and left first. Caesar writes back to Vitellius that he has heard it all already; Vitellius learns that two men raced him to his own news, and he never forgives either', fx.dignitas(s, C.brRaceFailDig));
         } },
-      { label: 'Leave the news to Vitellius: it is his peace.', hint: () => `Dignitas ${sg(C.brLeaveDig)}`,
+      { label: 'Leave the news to Vitellius: it is his peace.', labelFn: (s) => (govSyria(s) ? 'Let the tetrarch\'s courier ride: the peace is yours, whoever tells it.' : 'Leave the news to Vitellius: it is his peace.'), hint: () => `Dignitas ${sg(C.brLeaveDig)}`,
         effect: (s) => {
+          if (govSyria(s)) {
+            knowExterus(s, 'parthia', 'Artabanus II', 'king', { note: 'made his peace with Rome on the Euphrates bridge, with you as governor of Syria' });
+            return fx.join('You let Antipas\' man ride and write your own dispatch in the morning. His letter is in Caesar\'s hands days before yours, and Caesar writes that he has heard it all already; but the eagles the king bowed to were yours, and the army in Syria knows it', fx.dignitas(s, C.brLeaveDig));
+          }
           knowExterus(s, 'parthia', 'Artabanus II', 'king', { note: 'made his peace with Rome on the Euphrates bridge' });
           return fx.join('You let the legate write his own dispatch. Antipas\' courier is in Caesar\'s hands days before it, and Caesar writes to Vitellius that he has heard it all already. Vitellius never forgives Antipas, and he remembers who stood by him', fx.dignitas(s, C.brLeaveDig));
         } },
-      { label: 'Take charge of the boy Darius on the road to Rome.', hint: (s) => joinHint(`−${den(C.brBoyCost)} for his household on the road`, regardHint(s, brg, C.brBoyRegard), caesarHint(s, C.brBoyCaesar)),
+      { label: 'Take charge of the boy Darius on the road to Rome.', labelFn: (s) => (govSyria(s) ? 'Send the boy Darius to Rome under an escort of your own choosing.' : 'Take charge of the boy Darius on the road to Rome.'),
+        hint: (s) => joinHint(`−${den(C.brBoyCost)} for his household on the road`, regardHint(s, brg, C.brBoyRegard), caesarHint(s, C.brBoyCaesar)),
         effect: (s) => {
-          knowExterus(s, 'parthia', 'Artabanus II', 'king', { note: 'made his peace on the Euphrates bridge and gave you his son to bring to Rome' });
-          knowExterus(s, 'parthia', 'Darius', 'hostage', { note: 'handed over as a hostage on the Euphrates bridge; you brought him to Rome' });
+          const gov = govSyria(s);
+          knowExterus(s, 'parthia', 'Artabanus II', 'king', { note: gov ? 'made his peace on the Euphrates bridge and gave you his son to send to Rome' : 'made his peace on the Euphrates bridge and gave you his son to bring to Rome' });
+          knowExterus(s, 'parthia', 'Darius', 'hostage', { note: gov ? 'handed over as a hostage on the Euphrates bridge; you sent him to Rome' : 'handed over as a hostage on the Euphrates bridge; you brought him to Rome' });
           did(s, 'colqDarius', 'took');
+          if (gov) return fx.join('The boy is perhaps twelve, and has never been out of sight of his father\'s guards. You choose his escort from your own staff, find him a tutor who speaks Greek and a horse at Antioch, and send him to Rome by the land road, where Caesar receives him as a guest. His father\'s court hears how he was treated', fx.money(s, -C.brBoyCost), regard(s, brg, C.brBoyRegard), caesarOp(s, C.brBoyCaesar));
           return fx.join('The boy is perhaps twelve, and has never been out of sight of his father\'s guards. You find him a tutor who speaks Greek, buy him a horse at Antioch, and bring him to Rome by the land road, where Caesar receives him as a guest. His father\'s court hears how he was treated', fx.money(s, -C.brBoyCost), regard(s, brg, C.brBoyRegard), caesarOp(s, C.brBoyCaesar));
         } },
     ],
@@ -618,7 +648,7 @@ export function colloquiaMonthly(s: GameState): void {
     if (c.year !== s.year || s.month < c.month || s.flags[c.id] !== undefined) continue;
     s.flags[c.id] = s.year;
     if (!holds(s, c)) continue;
-    if (canGo(s, c)) s.pending.push({ eventId: c.id, ctx: {} });
+    if (goes(s, c)) s.pending.push({ eventId: c.id, ctx: {} });
     else if (player(s).alive) log(s, c.away, 'world');
   }
   for (const e of ECHOES) {

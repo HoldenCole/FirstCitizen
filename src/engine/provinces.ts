@@ -3,7 +3,7 @@
 // named legions, win an extraordinary command — and come home a patron, or an accused man.
 import type { Command, GameState, Person } from './types';
 import { EVENTS, type EventDef, type EventOption } from './events';
-import { ACTIONS } from './actions';
+import { ACTIONS, notInRome } from './actions';
 import { chance, clamp, gauss, pick, rand, randInt, weightedPick } from './rng';
 import { addOpinion, addYears, age, log, newId, player, rankOf, sgn, shortName, stat } from './util';
 import { PROVINCES, isRomanIn } from '../data/world';
@@ -18,6 +18,7 @@ import { POWER_DEFS, bordersIn, footingIn, rulerIn } from '../data/powers';
 import { atWarWithRome, foreignOf, powersNow, rulerNow } from './foreignState';
 import { hostNames } from './hospites';
 import { rulerMid } from './abroad';
+import { noteJourney } from './iterVitae';
 const upper = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 import * as fx from './effects';
 
@@ -227,6 +228,7 @@ const ROLE_NAME = { legate: 'legate', quaestor: 'quaestor', tribune: 'military t
 
 export function joinStaff(s: GameState, gov: Person, province: string, role: 'legate' | 'quaestor' | 'tribune'): string {
   s.player.staffPost = { governorId: gov.id, province, role, untilYear: s.month >= 8 ? addYears(s.year, 1) : s.year };
+  noteJourney(s, province, 'staff', `${ROLE_NAME[role]} to ${shortName(gov)}`); // the map of a life (engine/iterVitae.ts, R463)
   s.player.inRome = false;
   addOpinion(gov, 5);
   return `You sail for ${provName(province)} as ${ROLE_NAME[role]} ${role === 'tribune' ? 'under' : 'to'} ${shortName(gov)}, until the end of ${s.player.staffPost.untilYear < 0 ? -s.player.staffPost.untilYear + ' BC' : 'AD ' + s.player.staffPost.untilYear}.`;
@@ -474,7 +476,8 @@ ACTIONS.push(
     id: 'seek_staff_post', name: 'Join a Governor’s Staff', category: 'politics',
     desc: 'Ask one of this year’s governors to take you with him as a legate. Learn war and government at a great man’s side — and share his glory, or his guilt.',
     visible: (s) => !s.player.command && !s.player.staffPost && !s.player.soldier && !player(s).currentOffice && !player(s).exiled && age(s, player(s)) >= 22 && s.era !== 'civil_war',
-    blocked: (s) => (s.player.candidacy ? 'Not while you are standing for office.' : Object.keys(npcGovernors(s)).length === 0 ? 'No governors are going out this year.' : null),
+    // a governor chose his legates in Rome before he sailed: not from a king's court, a commission or an enemy's camp
+    blocked: (s) => notInRome(s) ?? (s.player.candidacy ? 'Not while you are standing for office.' : Object.keys(npcGovernors(s)).length === 0 ? 'No governors are going out this year.' : null),
     arg: {
       kind: 'person', label: 'Whose staff will you ask to join?',
       options: (s) => Object.entries(npcGovernors(s)).map(([prov, g]) => {

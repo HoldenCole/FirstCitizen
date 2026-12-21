@@ -103,15 +103,19 @@ export const POWER_DEFS: Record<string, PowerDef> = {
     // Seleucia in 141 BC and wintered at Ctesiphon across the river (Strabo 16.1.16). The mark stands a little north of
     // the ruins at Shahr-e Qumis, inside the map's coarse outline of Parthyene.
     seats: [[-247, 'Hecatompylos', 54.9, 36.5], [-141, 'Ctesiphon', 44.58, 33.09]],
+    // "King of Kings" is dated (R461): the Arsacids before Mithridates II were kings, and he put the title of the
+    // Achaemenids on his coins only some fifteen years into his reign, about 109 BC (the drachms of his later issues,
+    // BASILEOS BASILEON); Pompey still refused it to Phraates III in 64 BC (Plutarch, Pompey 38.2)
     rulers: [
-      { name: 'Arsaces', from: -247, to: -217, note: 'the founder, whose name every later king took as a title' },
-      { name: 'Arsaces II', from: -217, to: -191 },
-      { name: 'Phriapatius', from: -191, to: -176 },
-      { name: 'Phraates I', from: -176, to: -171 },
-      { name: 'Mithridates I', from: -171, to: -132, note: 'who took Media and Babylonia from the Seleucids' },
-      { name: 'Phraates II', from: -132, to: -127, note: 'who destroyed Antiochus VII\'s army in 129 BC' },
-      { name: 'Artabanus I', from: -127, to: -124 },
-      { name: 'Mithridates II', from: -124, to: -88, note: 'whose envoy Orobazus met Sulla on the Euphrates in 96 BC (Plutarch, Sulla 5)' },
+      { name: 'Arsaces', from: -247, to: -217, title: 'king', note: 'the founder, whose name every later king took as a title' },
+      { name: 'Arsaces II', from: -217, to: -191, title: 'king' },
+      { name: 'Phriapatius', from: -191, to: -176, title: 'king' },
+      { name: 'Phraates I', from: -176, to: -171, title: 'king' },
+      { name: 'Mithridates I', from: -171, to: -132, title: 'king', note: 'who took Media and Babylonia from the Seleucids' },
+      { name: 'Phraates II', from: -132, to: -127, title: 'king', note: 'who destroyed Antiochus VII\'s army in 129 BC' },
+      { name: 'Artabanus I', from: -127, to: -124, title: 'king' },
+      { name: 'Mithridates II', from: -124, to: -110, title: 'king', note: 'who avenged on the nomads of the steppe the two kings they had killed before him, and made war on the Armenians (Justin 42.2.3–6)' },
+      { name: 'Mithridates II', from: -109, to: -88, note: 'the first to call himself King of Kings on his coins; his envoy Orobazus met Sulla on the Euphrates in 96 BC (Plutarch, Sulla 5)' },
       { name: 'Gotarzes I', from: -88, to: -77 },
       { name: 'Sinatruces', from: -77, to: -70 },
       { name: 'Phraates III', from: -70, to: -57, note: 'who made terms with Pompey and was murdered by his sons' },

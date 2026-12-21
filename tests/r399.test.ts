@@ -12,8 +12,11 @@ function inRome(year: number, caesar?: string): GameState {
   s.year = year; s.pending = [];
   const pc = s.people[s.playerId];
   pc.senator = true; pc.exiled = false;
+  pc.birthYear = year - 40; // a grown man in that year (R465: the kings' sons come to men of twenty and more)
   s.player.inRome = true;
   if (caesar && s.princepsId) s.people[s.princepsId].hist = caesar;
+  // the world's news a visit follows has been told by its year (R465: Herod's day waits for the news of Jerusalem)
+  for (const v of VISITS) if (v.news && v.year <= year) s.flags[`fn_${v.news}`] = v.year;
   return s;
 }
 const runYear = (s: GameState) => { for (let m = 0; m < 12; m++) { s.month = m; visitorsMonthly(s); } };

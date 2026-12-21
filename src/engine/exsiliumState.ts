@@ -19,6 +19,7 @@ import { provinceNameIn } from '../data/world';
 import { atSeat } from '../data/powers';
 import { imperialNames } from './factionNames';
 import { hostTown } from './hospites';
+import { noteJourney } from './iterVitae';
 
 /** A place of exile: a free city that took Roman exiles under the Republic, or an island of relegation under the
  *  emperors (the senate's Aegean rocks, or the islands off Italy where Caesar kept his own). */
@@ -89,6 +90,7 @@ export function setExileTerm(s: GameState, term: number): void {
 /** He lives here now (a seat's id, or "town:<name>"). */
 export function settleExile(s: GameState, at: string): void {
   s.sflags.exsAt = at;
+  noteJourney(s, at.startsWith('town:') ? at.slice(5) : SEAT_BY_ID[at]?.name ?? '', 'exile'); // the map of a life (engine/iterVitae.ts, R463)
 }
 /** The place of his sentence, when it is one of the seats. */
 export const exileSeat = (s: GameState): ExileSeat | undefined => SEAT_BY_ID[s.sflags.exsAt ?? ''];

@@ -106,6 +106,7 @@ describe('E1: the possessive', () => {
 
   it('the Nabataeans win the war over the lands east of the Jordan in "the Nabataeans\' favour"', () => {
     const s = game('social', 3);
+    s.flags.fc_nabataeans = -80; // Rome knows the Nabataeans here: an unmet court's wars are told as a rumour (Round 461)
     s.foreignWars = [{ id: 'nabataea_judaea', by: 'nabataeans', on: 'judaea', started: -83, score: 3 }];
     january(s, -79);
     const line = s.log.find((l) => l.text.includes('the lands east of the Jordan ends'))!;

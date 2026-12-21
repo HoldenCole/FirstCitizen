@@ -16,6 +16,7 @@ import { foeName } from './foeName';
 import { ruleScale } from './rules';
 import { warOwner, warTemper } from './foreignState';
 import { endure } from './paxSenatus';
+import { noteJourney } from './iterVitae';
 
 export function activeProvinces(s: GameState) {
   return Object.values(PROVINCES).filter((p) => provinceActive(s, p));
@@ -227,6 +228,7 @@ export function giveCommand(s: GameState, rank: 'praetor' | 'consul', provId: st
   if (s.player.post) { (s.player.postsHeld ??= []).push(s.player.post.id); delete s.player.post; }
   provState(s, provId).governed.push(s.year);
   const title = commandTitle(s, rank, provId, opts);
+  noteJourney(s, provId, 'command', title); // the map of a life (engine/iterVitae.ts, R463)
   const name = PROVINCES[provId].name;
   const soldier = title === 'dux' || title.startsWith('comes');
   log(s, `You go out as ${title} ${soldier ? `to command the troops in ${name}` : `to govern ${name}`}.`, 'war');

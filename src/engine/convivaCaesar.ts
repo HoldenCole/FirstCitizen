@@ -43,6 +43,7 @@ import { reigningPrinceps } from './court';
 import { isAmicus } from './amicusCaesaris';
 import { factionName } from './factionNames';
 import { household } from './householdState';
+import { caesarAwayAt } from '../data/itinera';
 
 type Ctx = Record<string, string | number>;
 type Kind = 'crystal' | 'gold' | 'fare';
@@ -148,10 +149,12 @@ export function tasteOf(pr?: Person): Taste {
   return 'measure';
 }
 
-/** Caesar must be in Rome to dine there. */
+/** Caesar must be in Rome to dine there: not on a dated journey or in a year the sources put him in his camps or at his
+ *  court abroad (data/itinera.ts caesarAwayAt, R470), nor in the years below. */
 export function caesarInRome(s: GameState, pr: Person): boolean {
   const h = histOf(pr), y = s.year;
   if (y >= LATE_COURT) return h === 'maxentius';
+  if (caesarAwayAt(y, s.month, h)) return false;
   if (h === 'tiberius_c') return y < 26;
   if (h === 'trajan_f') return y < 114;
   if (h === 'marcus') return !((y >= 170 && y <= 175) || y >= 179);

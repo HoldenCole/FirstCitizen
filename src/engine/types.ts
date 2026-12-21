@@ -549,6 +549,20 @@ export interface PlayerState {
   diplomas?: string[];
   /** the course you are studying, and months done */
   schooling?: { course: string; months: number };
+  /** where the head of the house went, oldest first (engine/iterVitae.ts): the map of a life */
+  journeys?: Journey[];
+}
+
+/** One going-out of a life (engine/iterVitae.ts): a command or a staff post begun, an exile, a course abroad, an embassy.
+ *  `place` is a province id, a power id (its seat that year) or a town's name; `by` is the head of the house then. */
+export interface Journey {
+  y: number;
+  m: number;
+  place: string;
+  what: 'command' | 'staff' | 'post' | 'ranks' | 'exile' | 'study' | 'embassy' | 'captive' | 'comes' | 'season';
+  /** a few words: the rank, the course, the king */
+  note?: string;
+  by?: string;
 }
 
 /** Where an arc (a crisis in stages) has got to, and where the player stood. */

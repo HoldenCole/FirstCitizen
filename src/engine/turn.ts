@@ -32,6 +32,9 @@ import { checkAchievements } from './achievements';
 import { provincesMonthly, provincesYearly } from './provinces';
 import { civilWarMonthly } from './civilwar';
 import { histWarsMonthly } from './histwars';
+import { regesComitesMonthly } from './regesComites';
+import { captivitasMonthly } from './captivitas';
+import { cannensesMonthly } from './cannenses';
 import { SOLDIER_RANKS, soldierMonthly } from './soldier';
 import { seasonMonthly } from './season';
 import { citizenshipMonthly } from './citizenship';
@@ -271,6 +274,7 @@ import { exsiliumMonthly } from './exsilium';
 import { tieLetterMonthly } from './tieLetter';
 import { peregrinatioMonthly } from './peregrinatio';
 import { senectusMonthly } from './senectus';
+import { regisMorsMonthly } from './regisMors';
 import { xeniaMonthly } from './xenia';
 import { deusMonthly } from './deusHospitis';
 import { memoriaMonthly } from './memoria';
@@ -281,8 +285,10 @@ import { druidaeMonthly } from './druidae';
 import { hierosolymaMonthly } from './hierosolyma';
 import { extremaMonthly } from './extremaOrbis';
 import { legatiRegumMonthly } from './legatiRegum';
+import { arbitriMonthly } from './arbitri';
 import { regesMonthly } from './regesRedeuntes';
 import { amiciExteriMonthly } from './amiciExteri';
+import { comitatusMonthly } from './comitatus';
 
 export interface MonthReport {
   income: number;
@@ -461,7 +467,10 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   monthlyWars(s);
   patresMonthly(s); // the Republican House decides about Philip, Rhodes, Athens, Carthage and Galba, 200–149 BC (R425)
   testamentaMonthly(s); // the Republican House reads a king's will before the war it starts (Bithynia, December 75 BC)
+  regesComitesMonthly(s); // an allied king's counsel before a great war's chapter: the chapter waits on it (R466)
   histWarsMonthly(s);
+  captivitasMonthly(s); // after histWarsMonthly: the rout of a lost chapter, and a captive's half-years and release (R467)
+  cannensesMonthly(s); // after the rout: the men who lived through Cannae, held in Sicily by the Senate's decree (R469)
   legatiMonthly(s); // after histWarsMonthly, so the war's state is known: the embassies that sue for peace, 203–188 BC (R448)
   soldierMonthly(s);
   seasonMonthly(s);
@@ -524,6 +533,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   tieLetterMonthly(s); // the house's friend abroad writes in the first months of a life (a dated scene)
   peregrinatioMonthly(s); // a course at Rhodes or Athens: pirates on the crossing, a foreign noble on the bench (R453)
   senectusMonthly(s); // the guest-friend abroad grows old and dies, and his heir writes (R454)
+  regisMorsMonthly(s); // the king is dying: the guest-friend at his court writes ahead of the succession (R462)
   xeniaMonthly(s); // gifts from the friends abroad for a consulship, a triumph, a wedding, a child (R455)
   deusMonthly(s); // a friend abroad sends his people's god, at a sickbed or years into the friendship (R456)
   puerRegiusMonthly(s); // the king's son a boy of the house knew comes into his kingdom, and remembers (R424)
@@ -531,6 +541,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   abroadMonthly(s); // your own ties abroad first: a guest-friend's letter comes before the Senate hears the news
   exsiliumMonthly(s); // an exile's place kept true, and the scene of the island or the town he was sent to (R449)
   amiciExteriMonthly(s); // the people your house knows abroad answer its letters (R438)
+  comitatusMonthly(s); // Caesar's companions on his journeys abroad (R460)
   foreignMonthly(s); // the powers beyond the frontier: successions, drift, raids, envoys, the world's news
   firstContactMonthly(s); // the first meetings with peoples beyond the frontier, told in their year (R418)
   belliReditusMonthly(s); // the war you voted reaches your guest-friend, your hostages and the boy you raised (R419)
@@ -542,6 +553,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   hierosolymaMonthly(s); // and the Temple at Jerusalem: 63 BC, AD 40, AD 130 (R444)
   extremaMonthly(s); // and the edges of the world: Samos 21 BC, Thule AD 84, the Ocean AD 116, Philae AD 298 (R445)
   legatiRegumMonthly(s); // and Rome's legates between kings at war: Libyssa 183 BC, Pharnaces 182 BC, Petra AD 37 (R452)
+  arbitriMonthly(s); // and Rome as judge between kings at peace with it: their envoys at the door, the hearing, the ruling (R464)
   regesMonthly(s); // and the princes Rome kept go out to their thrones or come back kings (R439)
 
   // —— Elections ——

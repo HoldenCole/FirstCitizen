@@ -28,6 +28,7 @@ import { capitalIn } from '../data/mapRegions';
 import { exterKey, exteriOf, isHouseFriend, isWoman, moveRegard, noteExterus, plainName, regardFromRecord, regardOf, regardWordOf } from './exteri';
 import { hostTown } from './hospites';
 import { refugeCourt } from './abroadState';
+import { failingHeir } from './regisMors';
 
 type Ctx = Record<string, string | number>;
 
@@ -706,7 +707,9 @@ function rulerLine(s: GameState, x: Exterus): string {
   if (r === x.name) return failing ? `${p.his} own health is failing, and ${p.his} ${nobles} are already choosing whom to follow after ${p.him}` : `${p.his} own hold on ${tribes ? `${p.his} people` : 'the throne'} is firm`;
   const q = own && !!dated!.queen;
   const since = own ? ` has ${tribes ? 'led them' : 'reigned'} since ${yearLabel(dated!.from)}, and` : '';
-  return `${r}${since} ${failing ? `is failing: men are already choosing whom to follow after ${q ? 'her' : 'him'}` : tribes ? 'holds them firmly' : `holds ${q ? 'her' : 'his'} throne firmly`}`;
+  // the heir the court looks to, where the dated deathbeds name one (engine/regisMors.ts failingHeir, R470)
+  const heir = failing ? failingHeir(s, x.power) : undefined;
+  return `${r}${since} ${failing ? `is failing: men are already choosing whom to follow after ${q ? 'her' : 'him'}${heir ? `, and most look to ${heir}` : ''}` : tribes ? 'holds them firmly' : `holds ${q ? 'her' : 'his'} throne firmly`}`;
 }
 /** What he writes of his people now, read from the world as it stands: who rules and how firmly, their temper towards
  *  Rome, their strength and their wars. Pure. */

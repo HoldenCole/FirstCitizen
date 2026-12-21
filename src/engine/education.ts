@@ -8,6 +8,7 @@ import { age, fmtMoney, log, player, shortName, stat, STAT_NAMES } from './util'
 import { isWard } from './childState';
 import { TRAITS } from '../data/traits';
 import * as fx from './effects';
+import { noteJourney } from './iterVitae';
 
 export const diplomas = (s: GameState): string[] => s.player.diplomas ?? [];
 export const studied = (s: GameState, id: string): boolean => diplomas(s).includes(id);
@@ -44,6 +45,7 @@ export function enrol(s: GameState, id: string): string {
   const c = COURSES[id];
   const old = s.player.schooling;
   s.player.schooling = { course: id, months: 0 };
+  if (c.abroad) noteJourney(s, c.abroad, 'study', c.name); // the map of a life (engine/iterVitae.ts, R463)
   const dropped = old ? ` You give up ${COURSES[old.course].name} after ${old.months} of ${COURSES[old.course].months} months.` : '';
   return `You enrol: ${c.name} (${c.latin}).${dropped} ${c.months} months of study at ${fmtMoney(c.fee)} denarii a month${c.abroad ? `, in ${c.abroad}` : ''}. Attend each month to make progress.`;
 }

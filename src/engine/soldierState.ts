@@ -2,6 +2,7 @@
 import type { GameState, Soldier } from './types';
 import { PRAENOMINA_M } from '../data/names';
 import { pick } from './rng';
+import { noteJourney } from './iterVitae';
 
 const COMRADE_NOMINA = ['Vibius', 'Petronius', 'Allienus', 'Titurius', 'Vettius', 'Herennius', 'Pupius', 'Trebonius', 'Lucilius', 'Seius', 'Afranius', 'Numisius', 'Ofonius', 'Pacuvius'];
 const NICKNAMES = ['the Mule', 'Sparrow', 'Bald', 'the Greek', 'Squint', 'Bigfoot', 'the Priest', 'Lucky', 'Sour Wine', 'Old Shield'];
@@ -25,6 +26,7 @@ export function enlist(s: GameState, province: string): Soldier {
     comrades: [], lastFight: -1e6,
   };
   s.player.soldier = sol;
+  noteJourney(s, province, 'ranks'); // the map of a life (engine/iterVitae.ts, R463)
   for (let i = 0; i < 3; i++) sol.comrades.push(makeComrade(s));
   s.player.inRome = false;
   return sol;

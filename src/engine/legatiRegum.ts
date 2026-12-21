@@ -35,6 +35,7 @@ import { living } from './arcs';
 import { addOpinion, age, fmtMoney, log, player, shortName, yearLabel } from './util';
 import { clamp } from './rng';
 import * as fx from './effects';
+import { noteJourney } from './iterVitae';
 
 const sg = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
 const num = (n: number) => (n < 0 ? `−${-n}` : `${n}`);
@@ -132,9 +133,13 @@ function caesar(s: GameState, d: number): string {
   return `${caesarLabel(s)} ${sg(d)}`;
 }
 
+/** The courts a legate rode to, for the map of a life (engine/iterVitae.ts): the day's power and the king he saw.
+ *  The march on Aretas is a governor's command, already on the map. */
+const WENT: Record<string, [string, string]> = { lr_libyssa: ['bithynia', 'King Prusias'], lr_pharnaces: ['pontus', 'King Pharnaces'] };
 /** What the house did, kept as "choice|personId|year", and written into its chronicle. */
 function did(s: GameState, id: string, choice: string, chronicle: string): void {
   s.sflags[dayOf(id).key] = `${choice}|${s.playerId}|${s.year}`;
+  if (WENT[id]) noteJourney(s, WENT[id][0], 'embassy', WENT[id][1]);
   const pc = player(s);
   s.player.houseHistory.push(`${yearLabel(s.year)}: ${pc.praenomen} ${pc.nomen} ${chronicle}.`);
 }

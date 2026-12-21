@@ -20,7 +20,7 @@ import { DEFAULT_RULES } from './rules';
 import { seedForeign } from './foreignState';
 import { inheritTie } from './tieAbroad';
 
-export const SAVE_VERSION = 15;
+export const SAVE_VERSION = 16;
 
 export interface NewGameOptions {
   praenomen: string;

@@ -46,6 +46,12 @@ export function eligibility(s: GameState, p: Person, office: string, electionYea
   if (p.id === s.playerId && s.player.staffPost) reasons.push('You are serving abroad on a governor\'s staff.');
   if (p.id === s.playerId && s.player.soldier) reasons.push('You are serving in the ranks of the legions.');
   if (p.id === s.playerId && s.player.post?.province) reasons.push('You hold an imperial post abroad.');
+  // a candidate declared himself in person, in Rome (Caesar gave up his triumph to do it in 60 BC: Suetonius, Julius 18):
+  // not from a king's court, a commission on the ground, Caesar's road or an enemy's camp (a governor's command is
+  // the panel's own line)
+  if (p.id === s.playerId && electionYear === s.year && !s.player.inRome && !p.exiled && !s.player.command && !s.player.staffPost && !s.player.soldier && !s.player.post?.province) {
+    reasons.push(s.sflags.capt && s.sflags.captId === p.id ? `You are a prisoner of ${s.sflags.captWho ?? 'the enemy'}.` : 'You are away from Rome: a candidate declares himself in person.');
+  }
   if (p.id === s.playerId && s.flags.peregrinus) reasons.push('You are not a Roman citizen.');
   if (p.id === s.playerId && s.flags.rexSacrorum) reasons.push('The King of the Sacred Rites may hold no other office.');
   if (p.id === s.playerId && s.flags.stoodAsideYear === electionYear) reasons.push('You stood aside for a sworn friend this year.');

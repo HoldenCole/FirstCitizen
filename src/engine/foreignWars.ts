@@ -13,12 +13,17 @@
 // year, once a game (flags fwDated_<quarrel>_<first year>), with its sides and its own line, is fought to its end with
 // no early peace and no plea, and makes its peace in its own words; Rome's wars do not stop it (Odaenathus fought Shapur
 // in Rome's name). A client king under a Roman governor opens no war of his own (clientOfRome).
+// Round 461: the world tells only what Rome knew. A war between two powers Rome has not met is fought, but nothing of it
+// is told; a war of a power Rome knows against one it has not met is told as a rumour of a people (data/firstContact.ts
+// knownToRome, rumour), and no plea comes of it. A war whose answer a dated line gives (history's own war, a dated line
+// of the world's news, the first meeting that sends Rome's envoys between the kings) hears no plea beside it (answered).
 import type { ForeignWar, GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { POWER_DEFS, bordersIn, footingIn, powerExists, rulerIn } from '../data/powers';
 import { RIVALRIES, type RivalryDef, type WarWindow } from '../data/rivalries';
 import { PROVINCES } from '../data/world';
-import { FIRST_CONTACT } from '../data/firstContact';
+import { FIRST_CONTACT, knownToRome, rumourOf } from '../data/firstContact';
+import { FOREIGN_NEWS } from '../data/foreignNews';
 import { chapterState } from './firstContact';
 import { provinceActive } from './provstate';
 import { atWarWithRome, foreignOf, foreignView, rulerNow } from './foreignState';
@@ -100,6 +105,74 @@ const verb = (s: GameState, id: string, one: string, many: string) => (rulerNow(
 /** "their king" / "their queen" */
 const theirRuler = (s: GameState, id: string) => { const r = rulerIn(def(id), s.year); return `their ${r?.queen ? 'queen' : r?.title ?? def(id).title}`; };
 
+// —— what Rome hears of it (Round 461) ——
+/** What Rome knows of a war between two powers: both sides, one (the other is a rumour of a people), or neither, when
+ *  nothing of it is told. The World tab can read it. Pure. */
+export function heardOf(s: GameState, w: ForeignWar): 'both' | 'one' | 'none' {
+  const a = knownToRome(s, w.by), b = knownToRome(s, w.on);
+  return a && b ? 'both' : a || b ? 'one' : 'none';
+}
+/** In a war Rome knows one side of: that side, and the rumour that names the other ("the horsemen from beyond the
+ *  Euphrates"). */
+const knownSide = (s: GameState, w: ForeignWar): string => (knownToRome(s, w.by) ? w.by : w.on);
+const rumour = (id: string): string => rumourOf(id, people(id));
+/** Tell a line of the war as Rome hears it: as written when it knows both sides, as the rumour when it knows one, and
+ *  not at all when it knows neither. */
+function tell(s: GameState, w: ForeignWar, plain: () => string, rum: () => string): void {
+  const h = heardOf(s, w);
+  if (h !== 'none') log(s, h === 'both' ? plain() : rum(), 'world');
+}
+
+/** History's own wars told while Rome knows only one side: the same events as the dated lines of data/rivalries.ts,
+ *  with no king's name for the court Rome has not met (the Seleucid king before the envoys of 200 BC, the Parthians
+ *  before Orobazus, Pharnaces of Pontus and Aretas of the Nabataeans before their first dealings). Keyed by quarrel and
+ *  the window's first year; an `end` with no victor Rome knows is told without the line of whose favour it ends in. */
+const RUMOUR_DATED: Record<string, { begin?: string; lines?: { year: number; text: string }[]; end?: string }> = {
+  'syria_egypt|-219': {
+    begin: 'Word comes from Alexandria that King Ptolemy of Egypt is at war with the king of Syria for Coele-Syria. The Syrian took back Seleucia in Pieria last year, and Ptolemy\'s governor Theodotus has gone over to him with Tyre and Ptolemais.',
+    end: 'At Raphia, at the edge of the desert before Egypt, King Ptolemy\'s phalanx has beaten the king of Syria, who has asked for peace and given back the towns of Coele-Syria he took',
+  },
+  'syria_egypt|-202': {
+    begin: 'Word comes from Alexandria that the king of Syria has marched into Coele-Syria to take it from Egypt, whose king is a boy and whose ministers are fighting over him.',
+  },
+  'syria_parthia|-141': {
+    begin: 'War beyond the frontier: a people of horsemen from beyond the Euphrates, whose name is hardly known in Rome, has come down out of Media against the Seleucid king Demetrius, to take the land between the rivers.',
+    end: 'With King Demetrius a prisoner of the horsemen of the East, the Syrians have given up the fight for the land between the rivers',
+  },
+  'syria_parthia|-131': {
+    begin: 'War beyond the frontier: King Antiochus of Syria has marched east to win back Babylon and free his brother Demetrius, with eighty thousand soldiers and three hundred thousand camp followers, most of them cooks, bakers and actors.',
+    lines: [{ year: -130, text: 'From the East: King Antiochus of Syria has won three battles against the horsemen of the East and taken back Babylon, and the peoples of the East are coming over to him.' }],
+    end: 'The horsemen of the East, whose king let the captive King Demetrius go home to make trouble behind his brother, keep the land between the rivers',
+  },
+  'pontus_pergamon|-183': {
+    begin: 'War beyond the frontier: the king of Pontus, on the Black Sea, has seized the Greek city of Sinope for his capital and sent his army into Galatia and Paphlagonia. King Eumenes of Pergamon and his father-in-law, King Ariarathes of Cappadocia, are marching against him.',
+  },
+  'nabataea_judaea|-65': {
+    begin: 'War beyond the frontier: an Arab king of the desert has marched on Judaea with fifty thousand men, to put Hyrcanus, who fled to him, on the throne in place of his brother Aristobulus. Aristobulus has been beaten and is shut up in the Temple at Jerusalem.',
+  },
+};
+const rumourDated = (w: ForeignWar): (typeof RUMOUR_DATED)[string] | undefined => {
+  const win = warWindow(RIV[w.id], w);
+  return win ? RUMOUR_DATED[`${w.id}|${win.from}`] : undefined;
+};
+/** A war's opening as a rumour: the side Rome knows by its king, the other as a people heard of. */
+function rumourBegin(s: GameState, w: ForeignWar, r: RivalryDef): string {
+  const k = knownSide(s, w), u = other(w, k);
+  return w.by === k ? `War beyond the frontier: ${whoHas(s, k)} marched on ${rumour(u)}, over ${r.over}.`
+    : [`War beyond the frontier: ${rumour(u)} have crossed into ${name(k)}, over ${r.over}.`,
+      `Traders bring word that ${who(s, k)} ${verb(s, k, 'is', 'are')} at war with ${rumour(u)}, over ${r.over}.`][Math.abs(s.year) % 2];
+}
+/** A year of a war as a rumour, to the side that won it. */
+function rumourYear(s: GameState, w: ForeignWar, r: RivalryDef, winner: string): string {
+  const k = knownSide(s, w), u = other(w, k), kp = people(k);
+  const won = winner === k;
+  return [
+    `The war over ${r.over} goes on between ${kp} and ${rumour(u)}: this year ${won ? `${kp} have the better of it` : `it goes against ${kp}`}.`,
+    `Word from ${name(k)}: another year of its war with ${rumour(u)}, and this one ${won ? `goes to ${kp}` : `goes against ${kp}`}.`,
+    `Traders bring word of another year of war between ${kp} and ${rumour(u)}${won ? `, with ${kp} ahead` : `, and it has gone against ${kp}`}.`,
+  ][Math.abs(s.year) % 3];
+}
+
 /** The wars a power is fighting with its neighbours now. */
 export function warsOf(s: GameState, id: string): ForeignWar[] {
   return (s.foreignWars ?? []).filter((w) => w.by === id || w.on === id);
@@ -111,19 +184,24 @@ export function loserOf(w: ForeignWar): string | undefined {
 }
 
 /** For the World tab: a war seen from one side ("At war with Bithynia since 90 BC, over …; Pontus marched first; the Pontic armies have the better of it"). */
+/** A side of a kings' war as Rome can name it: itself once Rome knows it, else as rumour names it (R461). */
+const peopleSeen = (s: GameState, id: string): string => (knownToRome(s, id) ? people(id) : rumour(id));
+const nameSeen = (s: GameState, id: string): string => (knownToRome(s, id) ? name(id) : rumour(id));
 export function foreignWarLine(s: GameState, w: ForeignWar, id: string): string {
   const r = RIV[w.id];
-  const first = w.by === id ? 'they marched first' : `${people(w.by)} marched first`;
-  const lead = w.score === 0 ? 'neither side has the better of it yet' : `${people(w.score > 0 ? w.by : w.on)} have the better of it`;
-  return `At war with ${name(other(w, id))} since ${yearLabel(w.started)}, over ${r?.over ?? 'old quarrels'}: ${first}, and ${lead}${allyNote(s, w)}.`;
+  const first = w.by === id ? 'they marched first' : `${peopleSeen(s, w.by)} marched first`;
+  const lead = w.score === 0 ? 'neither side has the better of it yet' : `${peopleSeen(s, w.score > 0 ? w.by : w.on)} have the better of it`;
+  return `At war with ${nameSeen(s, other(w, id))} since ${yearLabel(w.started)}, over ${r?.over ?? 'old quarrels'}: ${first}, and ${lead}${allyNote(s, w)}.`;
 }
 
 /** For the map: such a war in one line ("Pontus marched on Bithynia in 90 BC, over …; the men of Pontus have the better of it."),
  *  with a partner who fights beside a side when the state is given (", with the Armenians beside them"; engine/foreignBonds.ts). */
 export function foreignWarSummary(w: ForeignWar, s?: GameState): string {
   const r = RIV[w.id];
-  const lead = w.score === 0 ? 'neither side has the better of it yet' : `${people(w.score > 0 ? w.by : w.on)} have the better of it`;
-  return `${cap(name(w.by))} marched on ${name(w.on)} in ${yearLabel(w.started)}, over ${r?.over ?? 'old quarrels'}; ${lead}${s ? allyNote(s, w) : ''}.`;
+  const ppl = (id: string) => (s ? peopleSeen(s, id) : people(id));
+  const nm = (id: string) => (s ? nameSeen(s, id) : name(id));
+  const lead = w.score === 0 ? 'neither side has the better of it yet' : `${ppl(w.score > 0 ? w.by : w.on)} have the better of it`;
+  return `${cap(nm(w.by))} marched on ${nm(w.on)} in ${yearLabel(w.started)}, over ${r?.over ?? 'old quarrels'}; ${lead}${s ? allyNote(s, w) : ''}.`;
 }
 
 /** The chance the side that marched first wins a year's fighting, from the two powers' might, each with the share of
@@ -202,17 +280,24 @@ function makePeace(s: GameState, w: ForeignWar, victor?: string, end?: string): 
   endInPeace(s, w);
   const r = RIV[w.id];
   const win = victor === w.by || victor === w.on ? victor : end ? undefined : w.score > 0 ? w.by : w.score < 0 ? w.on : undefined;
+  // as a rumour (Round 461): the dated end in its rumour's words, or plain words naming the other side as a people heard of
+  const k = knownSide(s, w), u = other(w, k), kp = people(k);
+  const rumEnd = end ? rumourDated(w)?.end : undefined;
   if (!win) {
-    log(s, end ? `${end}.` : `${cap(people(w.by))} and ${people(w.on)} make peace where they began, both the poorer for the war.`, 'world');
+    tell(s, w, () => (end ? `${end}.` : `${cap(people(w.by))} and ${people(w.on)} make peace where they began, both the poorer for the war.`),
+      () => (rumEnd ? `${rumEnd}.` : `${cap(kp)} and ${rumour(u)} make peace where they began, both the poorer for the war.`));
     return;
   }
   const lose = other(w, win);
   hurt(s, win, -SPOILS);
   hurt(s, lose, SPOILS);
   const tail = `the war over ${r.over} ends in ${poss(name(win))} favour.`;
-  log(s, end ? `${end}: ${tail}`
+  tell(s, w, () => (end ? `${end}: ${tail}`
     : win === w.by ? `${cap(people(lose))} buy peace from ${who(s, win)}: ${tail}`
-    : `${cap(people(win))} drive the invaders out, and ${people(lose)} sue for peace: ${tail}`, 'world');
+    : `${cap(people(win))} drive the invaders out, and ${people(lose)} sue for peace: ${tail}`),
+  () => (rumEnd ? (win === k ? `${rumEnd}: ${tail}` : `${rumEnd}.`)
+    : win === k ? `${cap(rumour(u))} sue for peace with ${who(s, k)}: ${tail}`
+    : `${cap(kp)} buy peace from ${rumour(u)}: the war over ${r.over} has gone against them.`));
 }
 
 /** a year's fighting in one war, and perhaps its peace: a year history gives to one side goes to it (the same lines
@@ -234,8 +319,10 @@ function fightYear(s: GameState, w: ForeignWar): void {
   hurt(s, lose, LOSS);
   hurt(s, winner, COST);
   const own = dated?.lines?.find((x) => x.year === s.year)?.text;
+  // a dated year's own line as a rumour, while Rome knows one side (Round 461)
+  const rumOwn = dated ? rumourDated(w)?.lines?.find((x) => x.year === s.year)?.text : undefined;
   if (s.year >= end) {
-    if (dated?.endMonth !== undefined) { if (own) log(s, own, 'world'); return; } // its last campaign is still to come
+    if (dated?.endMonth !== undefined) { if (own) tell(s, w, () => own, () => rumOwn ?? rumourYear(s, w, r, winner)); return; } // its last campaign is still to come
     makePeace(s, w, victor, dated && !dated.endsWith ? dated.end : undefined);
     return;
   }
@@ -243,16 +330,26 @@ function fightYear(s: GameState, w: ForeignWar): void {
     const years = yearsBetween(w.started, s.year);
     if (years >= MAX_YEARS || might(s, lose) < 15 || chance(s, 0.3 + 0.15 * Math.abs(w.score))) { makePeace(s, w); return; }
   }
-  const line = own ?? [
+  tell(s, w, () => own ?? [
     `The war over ${r.over} goes on: this year ${people(winner)} have the better of it.`,
     `From the war between ${name(w.by)} and ${name(w.on)}: a hard year, and it ends with ${people(winner)} ahead.`,
     `Another year of war between ${people(w.by)} and ${people(w.on)}, and this one goes to ${people(winner)}.`,
-  ][Math.abs(s.year) % 3];
-  log(s, line, 'world');
+  ][Math.abs(s.year) % 3], () => (own && rumOwn) || rumourYear(s, w, r, winner));
   if (dated) return; // history's envoys are told in their own lines and scenes (data/firstContact.ts, engine/legatiRegum.ts)
-  // a friend of the Roman people who is losing to a power Rome is not bound to begs the Senate's help, once a war
+  // a friend of the Roman people who is losing to a power Rome is not bound to begs the Senate's help, once a war: only
+  // in a war Rome knows both sides of, and that no dated line answers this year (Round 461)
   const loser = loserOf(w);
-  if (!w.plea && loser && friendOfRome(s, loser) && !boundToRome(s, other(w, loser))) w.plea = 'due';
+  if (!w.plea && loser && friendOfRome(s, loser) && !boundToRome(s, other(w, loser)) && heardOf(s, w) === 'both' && !answered(s, w)) w.plea = 'due';
+}
+
+/** A war whose answer a dated line gives (Round 461): history's own war (isDated), a dated line of the world's news that
+ *  tells its battle this year (data/foreignNews.ts `war`), or Rome's first meeting with a power whose line sends Rome's
+ *  envoys between the kings that year (data/firstContact.ts `answers`: the envoys of 200 BC between Antiochus and the
+ *  boy king of Egypt). No plea about it is heard or answered beside that line: one embassy, one ending. Pure. */
+export function answered(s: GameState, w: ForeignWar): boolean {
+  if (isDated(s, w)) return true;
+  if (FOREIGN_NEWS.some((n) => n.war === w.id && n.year === s.year)) return true;
+  return Object.values(FIRST_CONTACT).some((c) => c.answers === w.id && c.year === s.year);
 }
 
 /** A war of a dated window's quarrel already being fought when the window opens, begun inside it (made by hand, or kept
@@ -282,7 +379,9 @@ function startDated(s: GameState, r: RivalryDef, win: WarWindow): void {
   wars.push({ id: r.id, by, on, started: win.from, score: 0 });
   // the partner beside a side, kept as engine/foreignBonds.ts keeps one that came in (sflags fbAlly_<quarrel>_<side>)
   if (win.ally && (win.ally.side === r.a || win.ally.side === r.b) && stands(s, win.ally.power)) s.sflags[`fbAlly_${r.id}_${win.ally.side}`] = `${win.ally.power}|${win.from}`;
-  log(s, win.begin ?? `War beyond the frontier: ${whoHas(s, by)} marched on ${name(on)}, over ${r.over}.`, 'world');
+  const w = wars[wars.length - 1];
+  tell(s, w, () => win.begin ?? `War beyond the frontier: ${whoHas(s, by)} marched on ${name(on)}, over ${r.over}.`,
+    () => RUMOUR_DATED[`${r.id}|${win.from}`]?.begin ?? rumourBegin(s, w, r));
 }
 
 /** History's own wars that end in a month of their last year: in `endMonth`, or in the month Rome's first meeting with a
@@ -328,13 +427,15 @@ function flare(s: GameState): void {
     if (!fixed && clientOfRome(s, by)) by = by === r.a ? r.b : r.a;
     if (clientOfRome(s, by)) continue;
     const on = by === r.a ? r.b : r.a;
-    wars.push({ id: r.id, by, on, started: s.year, score: 0 });
+    const w: ForeignWar = { id: r.id, by, on, started: s.year, score: 0 };
+    wars.push(w);
     const line = [
       `War beyond the frontier: ${whoHas(s, by)} marched on ${name(on)}, over ${r.over}.`,
       `${cap(people(by))} have crossed into ${name(on)}: the old quarrel over ${r.over} is open again.`,
       `Traders bring word that ${who(s, by)} is at war with ${who(s, on)}, over ${r.over}.`,
     ][(Math.abs(s.year) + wars.length) % 3];
-    log(s, rulerNow(s, by) || !line.includes(' is at war') ? line : `Traders bring word that ${people(by)} are at war with ${who(s, on)}, over ${r.over}.`, 'world');
+    tell(s, w, () => (rulerNow(s, by) || !line.includes(' is at war') ? line : `Traders bring word that ${people(by)} are at war with ${who(s, on)}, over ${r.over}.`),
+      () => rumourBegin(s, w, r));
   }
 }
 
@@ -346,7 +447,9 @@ export function romeFirst(s: GameState, w: ForeignWar): boolean {
   const side = atWarWithRome(s, w.by) ? w.by : atWarWithRome(s, w.on) ? w.on : undefined;
   if (!side) return false;
   endInPeace(s, w);
-  log(s, `${cap(who(s, side))}, at war with Rome, ${verb(s, side, 'makes', 'make')} peace with ${people(other(w, side))} to face the legions: the war over ${RIV[w.id]?.over ?? 'old quarrels'} ends where it stands.`, 'world');
+  const foe = other(w, side);
+  const line = (them: string) => `${cap(who(s, side))}, at war with Rome, ${verb(s, side, 'makes', 'make')} peace with ${them} to face the legions: the war over ${RIV[w.id]?.over ?? 'old quarrels'} ends where it stands.`;
+  tell(s, w, () => line(people(foe)), () => line(knownToRome(s, foe) ? people(foe) : rumour(foe)));
   return true;
 }
 
@@ -373,6 +476,7 @@ function yearOfWars(s: GameState): void {
 
 /** The Senate (or Caesar) answers a plea without you. */
 function npcAnswer(s: GameState, w: ForeignWar, ally: string, foe: string): void {
+  if (answered(s, w)) return; // a dated line gives this war its answer (Round 461)
   const senate = s.year < 14;
   const asks = senate ? `Envoys of ${who(s, ally)} beg the Senate's help against ${who(s, foe)}.` : `Envoys of ${who(s, ally)} come to Caesar for help against ${who(s, foe)}.`;
   if (!chance(s, NPC_SENDS)) {
@@ -393,6 +497,8 @@ function npcAnswer(s: GameState, w: ForeignWar, ally: string, foe: string): void
 function hearPlea(s: GameState, w: ForeignWar): void {
   const ally = loserOf(w);
   if (!ally) { w.plea = undefined; return; } // the war has turned: they no longer need Rome
+  // a dated line answers the war this year, or Rome no longer knows both sides: the plea is spent unheard (Round 461)
+  if (answered(s, w) || heardOf(s, w) !== 'both') { w.plea = 'heard'; return; }
   const foe = other(w, ally);
   if (s.month < 10 && !chance(s, PLEA_CHANCE)) return;
   w.plea = 'heard';
@@ -431,7 +537,7 @@ const OPENINGS = [
 const plea: EventDef = {
   id: 'fw_plea', image: '🏛',
   title: (_s, c) => `Envoys from ${name(A(c))}`,
-  valid: (s, c) => !!W(s, c) && stands(s, A(c)) && stands(s, F(c)),
+  valid: (s, c) => { const w = W(s, c); return !!w && stands(s, A(c)) && stands(s, F(c)) && !answered(s, w); },
   text: (s, c) => {
     const ties: string[] = [];
     const friend = s.foreign?.[A(c)]?.friend;

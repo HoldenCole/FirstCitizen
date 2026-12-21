@@ -5,6 +5,7 @@ import { seedAnnals } from './annals';
 import { DEFAULT_RULES } from './rules';
 import { seedForeign } from './foreignState';
 import { seedExteri } from './exteri';
+import { seedJourneys } from './iterVitae';
 import './eraActions';
 import './houses';
 import './offices';
@@ -42,8 +43,10 @@ import './druidae'; // the druids: Diviciacus in Rome, the serpents' egg before 
 import './hierosolyma'; // the Temple at Jerusalem: Pompey at the curtain, Gaius' statue, the furrow of Aelia (R444)
 import './extremaOrbis'; // the edges of the world: Samos, Thule, the Ocean, Philae (R445)
 import './legatiRegum'; // Rome's legates between kings at war: Hannibal at Libyssa, Pharnaces and Eumenes, the march on Petra (R452)
+import './arbitri'; // Rome as judge between kings: Masinissa and Carthage, Prusias and Attalus, Cyprus, the false Ariarathes, Syllaeus (R464)
 import './peregrinatio'; // a season of study abroad: pirates on the crossing, a foreign noble on the bench (R453)
 import './senectus'; // the guest-friend abroad grows old, dies, and his heir writes (R454)
+import './regisMors'; // the king is dying: the guest-friend at his court writes ahead of the succession (R462)
 import './xenia'; // gifts from the friends abroad at the house's great days (R455)
 import './deusHospitis'; // a friend abroad sends his people's god (R456)
 import './regesRedeuntes'; // the prince met in Rome comes back a king: Juba, Vonones, Meherdates, Agrippa, Parthamaspates, Pharasmanes, Tiridates, Aoric (R439)
@@ -259,6 +262,10 @@ import './memoria'; // the world remembers your house: the king you raised, the 
 import './foreignWars'; // wars between the powers beyond the frontier, and an ally's plea
 import './bellum'; // the consul's motion for war on a people beyond the frontier, and a friendship renewed
 import './belliReditus'; // Rome's wars reach the house's friends and hostages beyond the frontier (R419)
+import './regesComites'; // allied kings' counsel before the chapters of Rome's great wars (R466)
+import './captivitas'; // taken by the enemy in a lost battle: the rout, the captivity, the ransom and the road home (R467)
+import './cannenses'; // the legions of Cannae: Sicily under the decree, Syracuse, Africa and Zama, and the oath at Canusium (R469)
+import './comitatus'; // Caesar's companions on his journeys abroad (R460)
 import type { GameState } from './types';
 import { LAWS } from '../data/laws';
 import { createNewGame, SAVE_VERSION, type NewGameOptions } from './newgame';
@@ -315,10 +322,13 @@ export function migrate(raw: unknown): GameState {
   if (s.version < 14) for (const w of s.world.wars) if (w.hist === 'dacia' && w.chapter !== undefined) w.chapter = [0, 0, 1, 3][w.chapter] ?? w.chapter;
   // v15: the people your house knows abroad, one record each (engine/exteri.ts); an old save's guest-friends become records
   if (s.version < 15) s.exteri ??= seedExteri(s);
+  // v16: where the head of the house went (engine/iterVitae.ts, the World map's "Your life"); an old save's journeys are
+  // seeded from what it knows of him: provinces governed, the post he holds, his exile, studies abroad, embassies
+  if (s.version < 16) s.player.journeys ??= seedJourneys(s);
   // v4: historical wars and the soldier's path add only optional fields (War.hist, player.soldier, player.decorations)
   // repair: an heir who inherited his dead father's absence from Rome (fixed in round 21) comes home
   const pc = s.people[s.playerId];
-  if (!s.player.inRome && pc && !pc.exiled && !s.player.command && !s.player.soldier && !s.player.post && !s.player.staffPost && !s.sflags.abroadMission) s.player.inRome = true;
+  if (!s.player.inRome && pc && !pc.exiled && !s.player.command && !s.player.soldier && !s.player.post && !s.player.staffPost && !s.sflags.abroadMission && !s.sflags.capt && !s.sflags.cmIter && !s.sflags.seasonAt) s.player.inRome = true;
   // the education ladder (engine/education.ts): an old save's man has the schooling his learning shows
   s.player.diplomas ??= startingDiplomas(s);
   s.version = SAVE_VERSION;

@@ -18,6 +18,7 @@ import { atSeat, POWER_DEFS, rulerIn } from '../data/powers';
 import { inheritedTie, type Tie } from './tieAbroad';
 import { HOST_LISTS, hostNames, hostTown } from './hospites';
 import { exterKey, exterus, knowExterus, plainName } from './exteri';
+import { failingHeir } from './regisMors';
 
 type Ctx = Record<string, string | number>;
 const sg = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
@@ -507,7 +508,9 @@ export function courtNews(s: GameState, id: string): string {
   const dated = rulerIn(d, s.year);
   const failing = !!dated && dated.name === name && dated.to - s.year <= 3;
   const q = !!dated?.queen && dated.name === name;
-  return `${temper}; ${name} ${failing ? `is failing, and the physicians do not expect ${q ? 'her' : 'him'} to see many more winters: men are already choosing whom to follow after ${q ? 'her' : 'him'}` : `is in good health, and ${q ? 'her' : 'his'} hold is firm`}`;
+  // the heir the court looks to, as the friend's letter of the dying king will name him (engine/regisMors.ts, R462)
+  const heir = failing ? failingHeir(s, id) : undefined;
+  return `${temper}; ${name} ${failing ? `is failing, and the physicians do not expect ${q ? 'her' : 'him'} to see many more winters: men are already choosing whom to follow after ${q ? 'her' : 'him'}${heir ? `, and most look to ${heir}` : ''}` : `is in good health, and ${q ? 'her' : 'his'} hold is firm`}`;
 }
 
 const EV: Record<string, EventDef> = {

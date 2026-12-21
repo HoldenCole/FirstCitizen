@@ -10,7 +10,7 @@ import { PROVINCES, enemiesFor, isRomanIn } from '../src/data/world';
 import { POWER_DEFS, bordersIn, powerExists, rulerIn } from '../src/data/powers';
 import { RIVALRIES } from '../src/data/rivalries';
 import { FOREIGN_NEWS } from '../src/data/foreignNews';
-import { foreignWarsMonthly, historysSide } from '../src/engine/foreignWars';
+import { foreignWarsMonthly, heardOf, historysSide } from '../src/engine/foreignWars';
 import { foreignOf, foreignView } from '../src/engine/foreignState';
 import { foeOf } from '../src/engine/foeName';
 import { enemyKind } from '../src/data/warfare';
@@ -57,10 +57,14 @@ describe('D6: a quarrel\'s war ends with its span, marched on and won as history
       if (!powerExists(POWER_DEFS[r.a], year) || !powerExists(POWER_DEFS[r.b], year)) continue;
       for (const score of [-3, 3]) {
         const s = game('social');
-        s.foreignWars = [{ id: r.id, by: r.a, on: r.b, started: year - 1, score }];
+        const war = { id: r.id, by: r.a, on: r.b, started: year - 1, score };
+        s.foreignWars = [war];
         january(s, year);
         expect((s.foreignWars ?? []).some((w) => w.id === r.id), `${r.id} ${year}`).toBe(false);
-        if (r.victor) expect(s.log.some((l) => l.text.includes(`ends in ${POWER_DEFS[r.victor!].name}'s favour`)), `${r.id} ${score}`).toBe(true);
+        // the victor is named when Rome knows both sides; knowing one, it hears a rumour of the war's end (Round 461)
+        const heard = heardOf(s, war);
+        if (r.victor && heard === 'both') expect(s.log.some((l) => l.text.includes(`ends in ${POWER_DEFS[r.victor!].name}'s favour`)), `${r.id} ${score}`).toBe(true);
+        if (heard === 'one') expect(s.log.some((l) => l.text.includes(`the war over ${r.over}`)), `${r.id} ${score}`).toBe(true);
       }
       // and one left over from an old save, past its span, makes its peace unfought
       const t = game('social');

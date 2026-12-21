@@ -161,7 +161,10 @@ describe('R437: no random war with a power while a dated peace holds', () => {
       return String(EVENTS.foreign_envoys.options[1].hint!(s, { power: 'parthia', kind: 'complaint', open: 0 }));
     };
     expect(hint(130)).not.toContain('cross the frontier');
-    expect(hint(170)).toMatch(/their chance to cross the frontier next January \d+% → \d+%/);
+    // outside the peace and with the raiders in season (R465: Parthian raiders only in the years of history's raids and
+    // wars, data/world.ts): Vologaeses IV's invasion of Armenia and Syria, AD 161–166 (Historia Augusta, Marcus 8.6; Dio
+    // 71.2)
+    expect(hint(162)).toMatch(/their chance to cross the frontier next January \d+% → \d+%/);
   });
 
   it('a peace the emperors made does not bind a Rome that never became the Principate', () => {

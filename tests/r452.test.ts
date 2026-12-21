@@ -10,7 +10,7 @@ import { RIVALRIES, type RivalryDef, type WarWindow } from '../src/data/rivalrie
 import { POWER_DEFS, powerExists } from '../src/data/powers';
 import { FOREIGN_NEWS } from '../src/data/foreignNews';
 import { FIRST_CONTACT } from '../src/data/firstContact';
-import { clientOfRome, datedKey, foreignWarsMonthly, isDated, warWindow } from '../src/engine/foreignWars';
+import { clientOfRome, datedKey, foreignWarsMonthly, heardOf, isDated, warWindow } from '../src/engine/foreignWars';
 import { allyIn } from '../src/engine/foreignBonds';
 import { foreignMonthly, newsMonth } from '../src/engine/foreign';
 import { firstContactMonthly } from '../src/engine/firstContact';
@@ -196,7 +196,10 @@ describe('R452: history\'s wars come in their years, with their sides, kings and
     // the envoys "each accusing the other in their war": told in a year that has the war
     const met = s.log.find((l) => l.text === FIRST_CONTACT.pontus.how)!;
     expect(met.year).toBe(-183);
-    expect(s.log.findIndex((l) => l.text === windowOf('pontus_pergamon', -183).begin)).toBeLessThan(s.log.indexOf(met));
+    // before the meeting Rome knows Pharnaces only as "the king of Pontus" (Round 461: a rumour, told in January)
+    const begun = s.log.findIndex((l) => l.year === -183 && l.month === 0 && /seized the Greek city of Sinope/.test(l.text));
+    expect(begun).toBeGreaterThanOrEqual(0);
+    expect(begun).toBeLessThan(s.log.indexOf(met));
     months(s, -182, -179);
     expect(warOf(s, 'pontus_pergamon')).toBeUndefined();
     const end = s.log.find((l) => l.text.startsWith('King Pharnaces of Pontus has made peace'))!;
@@ -212,7 +215,9 @@ describe('R452: history\'s wars come in their years, with their sides, kings and
       months(s, -65, -65, { contact: true });
       const order = s.log.find((l) => l.text === FIRST_CONTACT.nabataeans.how);
       const win = windowOf('nabataea_judaea', -65);
-      expect(s.log.some((l) => l.text === win.begin && l.year === -65 && l.month === 0), `seed ${seed}`).toBe(true);
+      // Rome has not met the Nabataeans in January: the war's opening is told as a rumour of them (Round 461)
+      expect(s.log.some((l) => /an Arab king of the desert has marched on Judaea with fifty thousand men/.test(l.text) && l.year === -65 && l.month === 0), `seed ${seed}`).toBe(true);
+      expect(s.log.some((l) => l.text === win.begin)).toBe(false);
       if (!order) continue; // the great war in the East went another way in this game
       const end = s.log.find((l) => l.text.startsWith(win.end!))!;
       expect([end.year, end.month]).toEqual([order.year, order.month]);
@@ -250,12 +255,16 @@ describe('R452: history\'s wars come in their years, with their sides, kings and
       const w = warOf(s, id)!;
       expect(w, `${id} ${from}`).toBeDefined();
       expect([w.started, w.by], `${id} ${from}`).toEqual([from, by]);
-      expect(s.log.some((l) => l.text === win.begin && l.year === from), `${id} ${from}`).toBe(true);
+      // in its own words while Rome knows both kings; while it knows neither, not at all; while it knows one, as a rumour,
+      // which may be the same words when they name no king Rome has not met (Antiochus VII's march of 131 BC) (Round 461)
+      const heard = heardOf(s, w);
+      if (heard !== 'one') expect(s.log.some((l) => l.text === win.begin && l.year === from), `${id} ${from}`).toBe(heard === 'both');
       // fought to its end, in its own words
       januaries(s, from + 1, win.to);
       if (win.endMonth !== undefined) { s.month = win.endMonth; foreignWarsMonthly(s); }
       expect(warOf(s, id), `${id} ${from}: over by ${win.to}`).toBeUndefined();
       const end = s.log.find((l) => l.text.startsWith(win.end!));
+      if (heardOf(s, w) !== 'both') { expect(end, `${id} ${from}`).toBeUndefined(); continue; }
       expect(end?.year, `${id} ${from}`).toBe(win.to);
       if (win.victor) expect(end!.text).toContain(`ends in ${POWER_DEFS[win.victor].name}'s favour`);
     }
@@ -265,11 +274,14 @@ describe('R452: history\'s wars come in their years, with their sides, kings and
     const s = game('hannibal', 1);
     months(s, -218, -217);
     const win = windowOf('syria_egypt', -219);
-    const begun = s.log.find((l) => l.text === win.begin)!;
+    // Rome had not met the Seleucid king: the war and Raphia are told as word from Alexandria (Round 461)
+    expect(s.log.some((l) => l.text === win.begin || l.text.startsWith(win.end!))).toBe(false);
+    const begun = s.log.find((l) => l.text.startsWith('Word comes from Alexandria that King Ptolemy of Egypt is at war with the king of Syria'))!;
     expect([begun.year, begun.month]).toEqual([-218, 0]);
-    const end = s.log.find((l) => l.text.startsWith(win.end!))!;
+    const end = s.log.find((l) => l.text.startsWith('At Raphia'))!;
     expect([end.year, end.month]).toEqual([-217, 6]);
     expect(end.text).toContain('ends in Egypt\'s favour');
+    expect(end.text).not.toMatch(/Antiochus/);
   });
 });
 

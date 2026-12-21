@@ -21,6 +21,8 @@ function senator(scenario: string, year: number, caesar?: string, seed = 7): Gam
   pc.senator = true; pc.exiled = false; pc.alive = true; pc.dignitas = 40;
   s.player.inRome = true; s.player.money = 100_000; s.player.command = undefined; s.player.staffPost = undefined;
   if (caesar && s.princepsId) s.people[s.princepsId].hist = caesar;
+  // the world's news a visit follows has been told by its year (R465: Herod's day waits for the news of Jerusalem)
+  for (const v of VISITS) if (v.news && v.year <= year) s.flags[`fn_${v.news}`] = v.year;
   return s;
 }
 const runYear = (s: GameState) => { for (let m = 0; m < 12; m++) { s.month = m; visitorsMonthly(s); } };

@@ -18,8 +18,11 @@ export interface ProvinceDef {
   lat: number;
 }
 
-/** When each enemy was a danger to Rome (BC negative); enemies not listed are timeless. */
-const ENEMY_YEARS: Record<string, [number, number]> = {
+/** The years an enemy could rise, [first, last] inclusive (BC negative). */
+type Span = [number, number];
+/** When each enemy was a danger to Rome (BC negative): one span of years, or several where the sources give only those;
+ *  enemies not listed are timeless. */
+const ENEMY_YEARS: Record<string, Span | Span[]> = {
   'Rebel slaves': [-140, -70], 'Sicilian brigands': [-70, 400],
   'the Celtiberians': [-200, -133], 'the Vaccaei': [-180, -133], 'Sertorius\' rebels': [-82, -72], 'the Cantabri': [-30, -19], 'the Astures': [-30, -19],
   'the Lusitanians': [-200, -60], 'Moorish raiders': [170, 400], 'Frankish sea-raiders': [260, 400],
@@ -35,14 +38,25 @@ const ENEMY_YEARS: Record<string, [number, number]> = {
   // own, 48–47 BC, ended at Zela (Alexandrian War 34–41, 65–77; Suetonius, Julius 35)
   'Pontic armies': [-89, -63], 'King Pharnaces’ armies': [-48, -47], 'Aristonicus’ rebels': [-133, -129], 'Cilician pirates': [-140, -67], 'Gothic sea-raiders': [255, 275], 'Isaurian brigands': [-80, 400],
   'the Arverni': [-125, -52], 'the Allobroges': [-125, -61], 'the Cimbri': [-113, -101], 'the Germans across the Rhine': [-58, 212], 'the Franks': [250, 400], 'the Bagaudae': [283, 400],
-  'Parthian raiders': [-55, 224], 'Ituraean brigands': [-100, -20], 'Jewish rebels': [66, 136], 'the Persians': [226, 400], 'the Palmyrenes': [270, 273], 'Saracen raiders': [280, 400],
+  // the Parthians came into Syria only in the years the sources give (R465): after Carrhae, when Cassius held Antioch and
+  // Pacorus and Osaces crossed the Euphrates while Bibulus sat behind its walls (52–50 BC: Dio 40.28–30; Cicero, Letters
+  // to Atticus 5.18–21); to help Caecilius Bassus besieged in Apamea (45 BC: Dio 47.27.5; Cicero, Letters to Atticus
+  // 14.9.3); with Pacorus and Quintus Labienus, until Ventidius beat them at the Cilician Gates, on Mount Amanus and at
+  // Gindarus (41–38 BC: Dio 48.24–27, 48.39–41, 49.19–20; Plutarch, Antony 33–34); and in the Parthian wars of the
+  // Empire fought from Syria: Trajan's (AD 114–117: Dio 68.17–33), Vologaeses IV's invasion under Marcus and Verus, when
+  // the governor of Syria was put to flight (161–166: Historia Augusta, Marcus 8.6; Dio 71.2), Severus' second war
+  // (197–198: Dio 76.9–12) and Caracalla's, ended at Nisibis under Macrinus (216–217: Dio 79.1, 79.26–27). Crassus' war
+  // is its own (data/histwars.ts carrhae).
+  'Parthian raiders': [[-52, -50], [-45, -45], [-41, -38], [114, 117], [161, 166], [197, 198], [216, 217]], 'Ituraean brigands': [-100, -20], 'Jewish rebels': [66, 136], 'the Persians': [226, 400], 'the Palmyrenes': [270, 273], 'Saracen raiders': [280, 400],
   'the Blemmyes': [180, 400], 'the Bucoli': [170, 175],
   'the Marcomanni': [6, 300], 'the Iazyges': [50, 300], 'the Quadi': [20, 400], 'the Sarmatians': [100, 400], 'the Vandals': [170, 300],
   'the Brigantes': [43, 160], 'the Caledonians': [79, 300], 'the Silures': [43, 80], 'the Iceni': [47, 61], 'the Picts': [297, 400], 'Saxon pirates': [280, 400],
   'the free Dacians': [106, 271], 'the Roxolani': [60, 300],
 };
+/** An enemy's spans of years, one or several. */
+const spansOf = (r: Span | Span[]): Span[] => (typeof r[0] === 'number' ? [r as Span] : (r as Span[]));
 /** The enemies a province can face in a given year (none: it is at peace). */
-export const enemiesFor = (p: ProvinceDef, year: number): string[] => p.enemies.filter((e) => { const r = ENEMY_YEARS[e]; return !r || (year >= r[0] && year <= r[1]); });
+export const enemiesFor = (p: ProvinceDef, year: number): string[] => p.enemies.filter((e) => { const r = ENEMY_YEARS[e]; return !r || spansOf(r).some(([a, b]) => year >= a && year <= b); });
 /** Is the province Roman in this year? */
 export const isRomanIn = (p: ProvinceDef, year: number): boolean => p.from <= year && (p.to === undefined || year <= p.to);
 

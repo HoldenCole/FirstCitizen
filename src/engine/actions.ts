@@ -769,8 +769,9 @@ export function actionBlocked(s: GameState, a: ActionDef): string | null {
   if (c > 0 && s.player.money < c) return `Costs ${c.toLocaleString()} denarii.`;
   // Letters to friends abroad (the ext_ actions of amiciExteri.ts) go from a province and from exile too: Cicero
   // wrote to Deiotarus and Ariobarzanes III from Cilicia (Letters to Friends 15.2, 15.4), and Ovid to King Cotys
-  // from Tomis (Ex Ponto 2.9). Their own bars say which letters such a man cannot send (R450).
-  const abroadLetter = a.id.startsWith('ext_');
+  // from Tomis (Ex Ponto 2.9). Their own bars say which letters such a man cannot send (R450). The letter with a gift to
+  // a king (abroad.ts abroad_letter) goes too, to the kings on a governor's frontier and an exile's hosts' neighbours (R465).
+  const abroadLetter = a.id.startsWith('ext_') || a.id === 'abroad_letter';
   if (player(s).exiled && !abroadLetter && !['self'].includes(a.category)) return 'You are in exile.';
   if (isWard(s) && !CHILD_ACTIONS.has(a.id)) return `Not until you take the toga of manhood (at ${TOGA_AGE}).`;
   if (isWard(s)) {
@@ -803,6 +804,9 @@ export function performAction(s: GameState, id: string, arg?: string): string {
 /** Free (no action point) declaration of candidacy */
 export function declareCandidacy(s: GameState, office: string): string {
   if (isWard(s)) return `Not until you take the toga of manhood (at ${TOGA_AGE}).`;
+  // a candidate declared himself in person in Rome (Caesar gave up his triumph to do it in 60 BC: Suetonius, Julius
+  // 18): not from a season abroad (engine/abroad.ts, R465)
+  if (s.sflags.seasonAt && s.sflags.seasonWho === s.playerId) return 'You are abroad for the season: a man declares his candidacy in person, in Rome.';
   const e = eligibility(s, player(s), office);
   if (!e.ok) return e.reasons.join(' ');
   s.player.candidacy = { office, year: s.year, effort: 0, spent: 0, endorsements: [] };

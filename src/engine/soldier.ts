@@ -21,6 +21,7 @@ import { governorOf } from './provstate';
 import { playerDies } from './family';
 import { heirNote } from './heirNote';
 import * as fx from './effects';
+import { noteJourney } from './iterVitae'; // the map of a life (R463): each camp the legion marches to
 
 /** Camp ways for a month of drill or letters to come to nothing. */
 const CAMP_FAILS = {
@@ -43,6 +44,10 @@ export const SOLDIER_RANKS = [
 export const RENOWN_FOR = [0, 12, 30, 55, 85, 120];
 /** campaigns of seniority needed for each rank */
 export const CAMPAIGNS_FOR = [0, 1, 2, 4, 6, 9];
+/** The men who lived through Cannae serve on under the Senate's decree until Hannibal is out of Italy (engine/cannenses.ts,
+ *  s.flags.cannensis): no discharge, and no orders that take them out of their province. */
+export const decreeHolds = (s: GameState): string | null => (s.flags.cannensis ? 'The Senate\'s decree keeps the men of Cannae under arms until Hannibal is out of Italy.' : null);
+
 /** bounty on discharge, by rank */
 const PRAEMIA = [1500, 2500, 4000, 10_000, 22_000, 60_000];
 
@@ -84,7 +89,7 @@ export function soldierMonthly(s: GameState): void {
   // the legion goes where it is needed
   if (!war) s.flags.soldierIdle = (s.flags.soldierIdle ?? 0) + 1;
   else s.flags.soldierIdle = 0;
-  if ((s.flags.soldierIdle ?? 0) >= 4 && s.world.wars.length && !pending('soldier_orders')) {
+  if ((s.flags.soldierIdle ?? 0) >= 4 && s.world.wars.length && !pending('soldier_orders') && !decreeHolds(s)) {
     s.flags.soldierIdle = -6;
     s.pending.push({ eventId: 'soldier_orders', ctx: { to: legionPosting(s, sol.province) } });
   }
@@ -93,7 +98,7 @@ export function soldierMonthly(s: GameState): void {
   }
   if (s.month === 11) {
     if (s.flags.soldierWarYear === s.year) sol.campaigns++;
-    if ((sol.campaigns >= 6 || sol.rank === 5) && !pending('soldier_discharge')) s.pending.push({ eventId: 'soldier_discharge', ctx: {} });
+    if ((sol.campaigns >= 6 || sol.rank === 5) && !pending('soldier_discharge') && !decreeHolds(s)) s.pending.push({ eventId: 'soldier_discharge', ctx: {} });
   }
 }
 
@@ -402,7 +407,7 @@ const discharge: EventDef = {
     return `You have served ${sol.campaigns} campaign${sol.campaigns === 1 ? '' : 's'} and risen to ${SOLDIER_RANKS[sol.rank].name}. You are ${player(s).health < 50 ? 'worn and scarred' : 'hard and fit'}, and ${Math.floor((s.year - sol.enlistedYear))} years from the farm you left.\n\nOn discharge: ${PRAEMIA[sol.rank].toLocaleString()} denarii, land, and your comrades as friends for life.${sol.rank >= 5 ? ' As a former first spear you would enter the equestrian order.' : sol.rank < 3 ? ' A centurion would go home with more.' : ''}`;
   },
   options: [
-    { label: 'Take your discharge and go home.', hint: (s) => dischargeHint(s), effect: (s) => endService(s) },
+    { label: 'Take your discharge and go home.', hint: (s) => dischargeHint(s), blocked: decreeHolds, effect: (s) => endService(s) },
     { label: 'Sign on for another campaign.', hint: () => 'Officers\' regard +3', effect: (s) => { const sol = s.player.soldier!; sol.regard = clamp(sol.regard + 3, 0, 100); return 'Your officers are glad to keep you. Officers\' regard +3.'; } },
   ],
 };
@@ -416,10 +421,10 @@ const orders: EventDef = {
     return `The legion has been idle too long. Orders come from Rome: march to ${provName(String(c.to))}${war ? `, where Rome is at war with ${war.name}` : ''}.`;
   },
   options: [
-    { label: 'March.', hint: (_s, c) => `Your legion moves to ${provName(String(c.to))}`, effect: (s, c) => { const sol = s.player.soldier!; sol.province = String(c.to); return `Weeks on the road, and then a new camp in ${provName(sol.province)}.`; } },
+    { label: 'March.', hint: (_s, c) => `Your legion moves to ${provName(String(c.to))}`, effect: (s, c) => { const sol = s.player.soldier!; sol.province = String(c.to); noteJourney(s, sol.province, 'ranks'); return `Weeks on the road, and then a new camp in ${provName(sol.province)}.`; } },
     {
       label: 'Ask for your discharge instead.', hint: (s) => dischargeHint(s),
-      blocked: (s) => ((s.player.soldier?.campaigns ?? 0) < 3 ? 'You need three campaigns before you may leave.' : null),
+      blocked: (s) => decreeHolds(s) ?? ((s.player.soldier?.campaigns ?? 0) < 3 ? 'You need three campaigns before you may leave.' : null),
       effect: (s) => endService(s),
     },
   ],
@@ -639,7 +644,7 @@ ACTIONS.push(
   {
     id: 'legion_leave', name: 'Seek Your Discharge', category: 'camp', desc: 'Go home with a bounty, a plot of land and your comrades\' friendship. The higher your rank, the richer the bounty.',
     visible: inService,
-    blocked: (s) => ((s.player.soldier?.campaigns ?? 0) < 3 && s.world.wars.length > 0 ? 'You must serve three campaigns first (or wait for peace).' : null),
+    blocked: (s) => decreeHolds(s) ?? ((s.player.soldier?.campaigns ?? 0) < 3 && s.world.wars.length > 0 ? 'You must serve three campaigns first (or wait for peace).' : null),
     run: (s) => endService(s),
   },
 );
