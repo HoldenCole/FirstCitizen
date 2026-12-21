@@ -47,12 +47,63 @@ export function takeRefuge(s: GameState): void {
   if (ex !== undefined) s.flags.refugeTaken = ex;
 }
 
+// —— A refuge at a court abroad (R440): the house's record of it, and the flags its chapter keeps ——
+/** How a refuge at a court ended: he went home, he would not go home when Rome recalled him (and died there), the court
+ *  fell, or he died there before any recall. */
+export type RefugeEnd = 'home' | 'stay' | 'fell' | 'died';
+/** One refuge of the house at a court abroad: the power, the year he came, the year he left (absent while he is there,
+ *  and in saves older than R440), the ruler who received him, and how it ended. */
+export interface Refuge { id: string; from: number; to?: number; king?: string; how?: RefugeEnd }
+const ENDS: RefugeEnd[] = ['home', 'stay', 'fell', 'died'];
+/** The house's refuges abroad, oldest first, from sflags.refugeAt ("power:from:to:king:how", comma-separated, trailing
+ *  parts left out; an older save keeps "power:from"). The record outlives the man: it is the house's deed. */
+export function houseRefuges(s: GameState): Refuge[] {
+  return (s.sflags.refugeAt ?? '').split(',').filter(Boolean).map((e) => {
+    const [id, from, to, king, how] = e.split(':');
+    const r: Refuge = { id, from: Number(from) };
+    if (to) r.to = Number(to);
+    if (king) r.king = king;
+    if (how && (ENDS as string[]).includes(how)) r.how = how as RefugeEnd;
+    return r;
+  }).filter((r) => r.id && Number.isFinite(r.from));
+}
+/** Keep the house's refuges (the last six); a ruler's name loses any ':' or ',' that would break the record. */
+export function writeRefuges(s: GameState, list: Refuge[]): void {
+  const out = list.slice(-6).map((r) => [r.id, String(r.from), r.to !== undefined ? String(r.to) : '', (r.king ?? '').replace(/[:,]/g, ''), r.how ?? ''].join(':').replace(/:+$/, '')).join(',');
+  if (out) s.sflags.refugeAt = out; else delete s.sflags.refugeAt;
+}
+/** What the chapter of a refuge keeps while the exile lives at the court (engine/abroad.ts): the court; when he came,
+ *  when its next scene is due, the months between its scenes, the scenes done, and whether the recall has been
+ *  offered, refused (he stays) or taken (he goes home in January). */
+export const COURT_SFLAGS = ['refugeCourt'];
+export const COURT_FLAGS = ['refugeFrom', 'refugeNext', 'refugeGap', 'refugeDone', 'refugeRecall', 'refugeStay', 'refugeHome'];
+/** The court abroad where the exile lives now, if any. A pure read. */
+export const refugeCourt = (s: GameState): string | undefined => s.sflags.refugeCourt || undefined;
+/** The refuge in hand ends: its last year and how it ended go into the house's record, and the chapter's flags go. */
+export function closeRefuge(s: GameState, how?: RefugeEnd): void {
+  const id = s.sflags.refugeCourt;
+  if (id) {
+    const list = houseRefuges(s);
+    for (let i = list.length - 1; i >= 0; i--) {
+      if (list[i].id !== id || list[i].to !== undefined) continue;
+      list[i].to = s.year;
+      if (how) list[i].how = how;
+      break;
+    }
+    writeRefuges(s, list);
+  }
+  for (const k of COURT_SFLAGS) delete s.sflags[k];
+  for (const k of COURT_FLAGS) delete s.flags[k];
+}
+
 /** When the player dies and his heir takes the house: the letters he sent to kings, the wars that cost him his name at
  *  a court (engine/foreign.ts), the embassy in hand and the refuge die with him. The courts remember the son at half his
  *  father's regard; a guest-friend abroad passes to the heir, as hospitium passed from father to son, and writes to him
  *  (the flags engine/memoria.ts reads to queue the letters). Called by engine/family.ts on succession; it touches
  *  nothing else. */
 export function abroadSuccession(s: GameState): void {
+  // a man who died at a court abroad: the house's record keeps the year, and whether he had refused Rome's recall
+  if (s.sflags.refugeCourt) closeRefuge(s, s.flags.refugeStay ? 'stay' : 'died');
   for (const k of Object.keys(s.flags)) if (k.startsWith('abroadLetter_')) delete s.flags[k];
   for (const k of Object.keys(s.sflags)) if (k.startsWith('fwy_')) delete s.sflags[k];
   clearMission(s);

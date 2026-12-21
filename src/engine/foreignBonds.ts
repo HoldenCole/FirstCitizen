@@ -12,7 +12,8 @@
 // sflags fbAlly_<quarrel>_<side> = "<partner>|<the war's first year>" for a partner fighting beside a side.
 // Every line is world news (log kind 'world'). This module reads foreignWars' state but never imports it.
 import type { ForeignWar, GameState } from './types';
-import { BONDS, type BondDef } from '../data/alliances';
+import { BONDS, bindsAgainstRome, movesAgainstRome, type BondDef } from '../data/alliances';
+import { HIST_BY_ID } from '../data/histwars';
 import { POWER_DEFS, powerExists } from '../data/powers';
 import { RIVALRIES } from '../data/rivalries';
 import { atWarWithRome, choiceKey, foreignOf, foreignView, rulerNow, warAgainst } from './foreignState';
@@ -59,10 +60,12 @@ export function bonded(s: GameState, a: string, b: string): boolean {
   return bondsOf(s, a).some((x) => partnerOf(x, a) === b);
 }
 
-/** For the people's card: "Kin to the court of Sinope: Tigranes married Cleopatra, Mithridates' daughter (Justin 38.3)." */
+/** For the people's card: "Kin to the court of Sinope: Tigranes married Cleopatra, Mithridates' daughter (Justin 38.3)";
+ *  a contact that binds nothing reads "In touch with Parthia: …". */
 export function bondCard(b: BondDef, id: string): string {
   const o = POWER_DEFS[partnerOf(b, id)];
-  const head = b.kind === 'kin' ? `Kin to the court of ${o.capital.name}` : `Sworn allies of ${o.kind === 'tribes' ? o.people : o.name}`;
+  const to = o.kind === 'tribes' ? o.people : o.name;
+  const head = b.binds === 'none' ? `In touch with ${to}` : b.kind === 'kin' ? `Kin to the court of ${o.capital.name}` : `Sworn allies of ${to}`;
   return `${head}: ${b.card} (${b.source.split(';')[0].trim()}).`;
 }
 
@@ -112,7 +115,7 @@ export function allyNote(s: GameState, w: ForeignWar): string {
 /** January, before a war's year of fighting: a partner of the losing side may come in beside it (JOIN_CHANCE), unless it
  *  is fighting a war of its own, is bound to the enemy as well, or is at war with Rome (Rome's war comes first, Round
  *  427: no side at war with Rome is joined either, for that war is given up this January). One partner at most beside
- *  each side. */
+ *  each side; a bond that binds nothing (a gift) brings no one, and an ally who sends men comes only to the other's war. */
 export function joinWar(s: GameState, w: ForeignWar): void {
   const side = w.score < 0 ? w.by : w.score > 0 ? w.on : undefined;
   const r = RIV[w.id];
@@ -121,6 +124,8 @@ export function joinWar(s: GameState, w: ForeignWar): void {
   if (atWarWithRome(s, side) || atWarWithRome(s, foe)) return;
   for (const b of bondsOf(s, side)) {
     const p = partnerOf(b, side);
+    // a contact binds nothing, and an ally who sends men sends them one way (Round 436: data/alliances.ts `binds`)
+    if (b.binds === 'none' || (b.binds === 'men' && b.comes !== p)) continue;
     if (p === foe || bonded(s, p, foe) || fighting(s, p) || atWarWithRome(s, p)) continue;
     if (!chance(s, JOIN_CHANCE)) continue;
     s.sflags[allyKey(w, side)] = `${p}|${w.started}`;
@@ -159,6 +164,9 @@ function romeAtWar(s: GameState, b: BondDef, on: boolean, p: string, q: string, 
   const key = coolKey(b, q);
   if (!atWarWithRome(s, p)) { if (s.flags[key] !== undefined) delete s.flags[key]; return; }
   if (!on || atWarWithRome(s, q)) return;
+  // only a bond that binds the partner to fight or to send men moves it (data/alliances.ts `binds`, Round 436): a pact
+  // against others, or a bare contact such as Decebalus' gift to Pacorus, does not turn it from Rome
+  if (!movesAgainstRome(b, q)) return;
   // a partner that has chosen to keep faith with Rome or to sit still in this war (engine/fidesRegum.ts) neither turns
   // away Rome's traders nor sends men: its choice was told with its line; one that went over is at war with Rome itself
   const w = warAgainst(s, p);
@@ -169,7 +177,9 @@ function romeAtWar(s: GameState, b: BondDef, on: boolean, p: string, q: string, 
     log(s, `${cap(people(q))} turn away Roman traders and envoys: Rome is at war with ${who(s, p)}, and ${tie(b)}. ${cap(cool(s, q, COOL))}.`, 'world');
     return;
   }
-  if (!january || !chance(s, SEND_CHANCE)) return;
+  // men come only from the year history dates the partner's coming in (Tigranes, 70 BC), and never from a power the war
+  // names among its dated allies (data/histwars.ts `allies`): that one enters on its day, with its own line
+  if (!january || !bindsAgainstRome(b, q, s.year) || (w?.hist && HIST_BY_ID[w.hist]?.allies?.some((a) => a.power === q)) || !chance(s, SEND_CHANCE)) return;
   const line = Math.abs(s.year) % 2 === 0
     ? `${cap(who(s, q))} ${verb(s, q, 'sends', 'send')} men to fight beside ${who(s, p)} against Rome.`
     : `Word comes from beyond the frontier that ${who(s, q)} ${verb(s, q, 'has', 'have')} sent men to ${who(s, p)}, to fight against Rome.`;

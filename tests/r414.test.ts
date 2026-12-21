@@ -292,7 +292,8 @@ describe('R414: Rome at war with one partner', () => {
     s.month = 3; foreignBondsMonthly(s); // turned cold
     for (let k = 1; k <= N; k++) {
       reroll(s, k);
-      s.year = -87; s.month = 0;
+      // Round 436: Tigranes sends men to his father-in-law only from 70 BC (data/alliances.ts bindsFrom), so 68 BC
+      s.year = -68; s.month = 0;
       delete s.flags.fbYear;
       foreignOf(s, 'armenia').attitude = 0;
       const n = s.log.length;

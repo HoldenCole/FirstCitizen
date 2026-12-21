@@ -11,7 +11,7 @@ import { governorOf, provState, prosperityWord } from '../engine/provstate';
 import { MAX_LEVEL, improveBlocked, improveCost, improveProperty, propertyUpkeep } from '../engine/commerce';
 import { expectedIncome } from '../engine/turn';
 import { ACTIONS, actionShown, repairCost, repairProperty, sellProperty, type ActionDef } from '../engine/actions';
-import { TACTICS, battleOdds } from '../engine/military';
+import { TACTICS, battleOdds, frontierWarOdds } from '../engine/military';
 import type { Tactic } from '../engine/military';
 import type { Legion } from '../engine/types';
 import { provinceKind } from '../engine/imperial';
@@ -574,10 +574,10 @@ function ProvinceMap({ s, id }: { s: GameState; id: string }) {
       ...(war.commanderId && s.people[war.commanderId] ? [['Roman commander', war.commanderId === s.playerId ? 'you' : shortName(s.people[war.commanderId])] as [string, string]] : [])],
     foot: myWar ? 'Click for your orders against them.' : undefined,
   };
-  const warOdds = Math.min(1, Math.max(0, def.warRisk * (1.5 - s.world.militaryStrength / 100)));
+  const warOdds = frontierWarOdds(s, def.id);
   const raidTip: TipBody | undefined = foes.length ? {
     title: cap1(foes[0]), kind: 'beyond the border',
-    lines: [`Enemies of the province in this age: ${foes.join(', ')}.`, ['Chance of a war here this year', `${Math.round(warOdds * 100)}%`, warOdds >= 0.15 ? 'bad' : undefined], 'Higher when Rome\'s armies are weak, lower when they are strong.'],
+    lines: [`Enemies of the province in this age: ${foes.join(', ')}.`, ['Chance of a war here this year', `${Math.round(warOdds * 100)}%`, warOdds >= 0.15 ? 'bad' : undefined], 'Higher when Rome\'s armies are weak or the peoples beyond are hostile; none while a peace holds with them.'],
   } : undefined;
   const houseTip: TipBody = { title: 'Your house', kind: capital?.name, tone: 'mine', lines: [cmd ? `You govern ${def.name} from here until the end of ${yearLabel(cmd.untilYear)}.` : staff ? `You serve the governor here as his ${staff.role}.` : 'Your legion winters near here.'] };
   const ranksTip: TipBody = { title: soldier ? 'Your legion' : 'The governor\'s army', kind: 'on the frontier', lines: [foes[0] ? `Watching ${foes[0]}.` : 'Guarding the frontier.', soldier ? 'You serve in its ranks.' : 'You serve on the governor\'s staff.'] };

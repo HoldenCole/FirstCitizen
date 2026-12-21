@@ -43,6 +43,7 @@ function imperial(id: string, away: boolean): GameState {
   const s = senator(h.year, scenarioFor(h.year), away, 7);
   const pr = s.people[s.princepsId!];
   pr.hist = h.caesar; pr.alive = true; pr.opinion = 0;
+  if (h.after) s.sflags[`hwc_${h.after.war}_${h.after.chapter}`] = 'won';
   return s;
 }
 const runTo = (s: GameState, f: (s: GameState) => void, month: number) => { for (let m = s.month; m <= month; m++) { s.month = m; f(s); } };
@@ -111,7 +112,9 @@ it('each choice does what its hint says, and the answer comes 2–4 months later
     expect(after).toBeLessThanOrEqual(L.to);
     expect(pom!.opinion).toBe(want);
     expect(s.world.grain - g0).toBe(full ? WILLS.gabForGrain : Math.round(WILLS.gabForGrain / 2));
-    expect(text).toMatch(i === 0 ? /your letter to the consul was read in the House/ : i === 2 ? /went round the senators' doors in your name/ : /spoke for the motion in your name/);
+    // the Gabinian law is a tribune's law: the House debates it, the tribes vote it in the Forum (consultant 33, H10)
+    expect(text).toMatch(i === 0 ? /the consul read your letter in the House when the fathers debated the law, and your name went round the Forum before the tribes voted; you were for it/ : i === 2 ? /went round the senators' doors in your name, morning after morning, and then round the men who carry the votes of the tribes/ : /spoke for the law in your name, in the House and at the tribune's meeting in the Forum/);
+    expect(text).not.toMatch(/read in the House before the vote/);
     expect(text).toContain(`Pompey's opinion of you +${want}`);
   }
   // against the motion: the con side at half; and a sententia keeps what the house said for its echoes
@@ -124,7 +127,8 @@ it('each choice does what its hint says, and the answer comes 2–4 months later
   expect(hint).toContain(`Cato's opinion of you −${Math.abs(Math.round(PATRES.caStandCato / 2))}`);
   choose(s, 1);
   const { text } = await_(s, patresMonthly);
-  expect(text).toMatch(/against the motion/);
+  expect(text).toMatch(/your letter to the consul was read in the House before the vote, against the motion/); // a decree of the House, not a plebiscite
+  expect(text).not.toMatch(/tribes voted/);
   expect(cato.opinion).toBe(Math.round(PATRES.caStandCato / 2));
   expect(s.sflags.pgCarthage).toBe(`s|${s.playerId}`);
   // leaving it to the House changes nothing, but the news comes
@@ -279,16 +283,17 @@ it('Hadrian gives up nothing Trajan never won: silent when the war never broke o
 
 it('R412\'s count: the imperial days a first life meets at a senator\'s age, by scene or by letter', () => {
   // a senator from 25 (the least age for the quaestorship under the Principate, Dio 52.20.1) to 58; born 16 years
-  // before the start. AD 98 has only Hadrian's Euphrates: Arabia (106) falls at 24, before any man is a senator.
+  // before the start. AD 98 has Trajan's triumphs over the peoples without names (116, when this game's Trajan took
+  // Ctesiphon: R434) and Hadrian's Euphrates; Arabia (106) falls at 24, before any man is a senator.
   const born = (y: number) => y - 16;
   const seated = (start: number) => HEARINGS.filter((h) => h.year - born(start) >= 25 && h.year - born(start) <= 58).map((h) => h.id);
   expect(seated(68)).toEqual(['cg_chatti', 'cg_arabia']);
-  expect(seated(98)).toEqual(['cg_euphrates']);
+  expect(seated(98)).toEqual(['cg_parthicus', 'cg_euphrates']);
   expect(seated(250)).toEqual(['cg_dacia', 'cg_probus']);
   expect(seated(303)).toEqual(['cg_goths', 'cg_sarmatians']);
   expect(seated(312)).toEqual(['cg_goths', 'cg_sarmatians']);
   // and a legate away from Rome meets each of them by letter
-  for (const id of ['cg_chatti', 'cg_arabia', 'cg_euphrates', 'cg_dacia', 'cg_probus', 'cg_goths', 'cg_sarmatians']) {
+  for (const id of ['cg_chatti', 'cg_arabia', 'cg_parthicus', 'cg_euphrates', 'cg_dacia', 'cg_probus', 'cg_goths', 'cg_sarmatians']) {
     const s = imperial(id, true);
     runTo(s, curiaMonthly, 11);
     expect(letterOf(s)?.ctx.d, id).toBe(id);

@@ -21,6 +21,8 @@ function senator(h: Hearing, caesar = h.caesar, seed = 7): GameState {
   s.player.popularity = 40;
   const pr = s.people[s.princepsId!];
   pr.hist = caesar; pr.alive = true; pr.opinion = 0;
+  // a day that follows a chapter of a great war (R434: Trajan's triumphs after Ctesiphon) finds that chapter won
+  if (h.after) s.sflags[`hwc_${h.after.war}_${h.after.chapter}`] = 'won';
   return s;
 }
 const runYear = (s: GameState, f: (s: GameState) => void = curiaMonthly) => { for (let m = 0; m < 12; m++) { s.month = m; f(s); } };
@@ -152,22 +154,28 @@ describe('Round 412: the House hears the nations under the emperors', () => {
           const pr = s.people[s.princepsId!];
           const dom = Object.values(s.people).find((p) => p.hist === 'domitian' && p.alive && p.id !== pr.id);
           if (dom) dom.opinion = 0;
+          const had = Object.values(s.people).find((p) => p.hist === 'hadrian' && p.alive && p.id !== pr.id);
+          if (had) had.opinion = 0;
           const you = (p: string) => foreignOf(s, p).you ?? 0;
           const att = (p: string) => foreignOf(s, p).attitude;
           const powers = Object.values(LABEL);
-          const was = { op: pr.opinion, dig: pc.dignitas, pop: s.player.popularity, money: s.player.money, dom: dom?.opinion ?? 0,
+          const was = { op: pr.opinion, dig: pc.dignitas, pop: s.player.popularity, money: s.player.money, dom: dom?.opinion ?? 0, had: had?.opinion ?? 0,
             you: Object.fromEntries(powers.map((p) => [p, you(p)])), att: Object.fromEntries(powers.map((p) => [p, att(p)])) };
           const hint = o.hint!(s, {});
           expect(o.blocked?.(s, {}) ?? null, `${h.id} ${o.label}`).toBeNull();
           const text = o.effect(s, {});
           expect(text.length, `${h.id} ${o.label}`).toBeGreaterThan(10);
-          const want = { op: 0, dig: 0, pop: 0, money: 0, dom: 0, you: {} as Record<string, number>, att: {} as Record<string, number> };
+          const want = { op: 0, dig: 0, pop: 0, money: 0, dom: 0, had: 0, you: {} as Record<string, number>, att: {} as Record<string, number> };
           let risk: [number, number] | undefined;
+          let digEither: number[] | undefined;
           for (const seg of hint.split('; ')) {
             let m: RegExpMatchArray | null;
             if ((m = seg.match(/^Caesar's opinion ([+−]\d+) at a (\d+)% chance, else ([+−]\d+)$/))) risk = [num(m[1]), num(m[3])];
             else if ((m = seg.match(/^Caesar's opinion ([+−]\d+)$/))) want.op = num(m[1]);
             else if ((m = seg.match(/^Domitian's opinion ([+−]\d+)$/))) want.dom = num(m[1]);
+            else if ((m = seg.match(/^Hadrian's opinion ([+−]\d+)(?: \(.+\))?$/))) want.had = num(m[1]);
+            else if ((m = seg.match(/^\w+ check \(\d+%\): .+, Dignitas ([+−]\d+)$/))) digEither = [num(m[1])];
+            else if ((m = seg.match(/^or .+, Dignitas ([+−]\d+)$/)) && digEither) digEither.push(num(m[1]));
             else if ((m = seg.match(/^[Dd]ignitas ([+−]\d+)$/))) want.dig = num(m[1]);
             else if ((m = seg.match(/^[Pp]opularity ([+−]\d+)$/))) want.pop = num(m[1]);
             else if ((m = seg.match(/^([+−][\d,]+) denarii$/))) want.money = num(m[1]);
@@ -182,7 +190,9 @@ describe('Round 412: the House hears the nations under the emperors', () => {
           } else {
             expect(dOp, `${h.id} ${o.label} Caesar`).toBe(want.op);
           }
-          expect(pc.dignitas - was.dig, `${h.id} ${o.label} dignitas`).toBe(want.dig);
+          if (digEither) expect(digEither, `${h.id} ${o.label} dignitas`).toContain(pc.dignitas - was.dig - want.dig);
+          else expect(pc.dignitas - was.dig, `${h.id} ${o.label} dignitas`).toBe(want.dig);
+          expect((had?.opinion ?? 0) - was.had, `${h.id} ${o.label} Hadrian`).toBe(want.had);
           expect(s.player.popularity - was.pop, `${h.id} ${o.label} popularity`).toBe(want.pop);
           expect(s.player.money - was.money, `${h.id} ${o.label} money`).toBe(want.money);
           expect((dom?.opinion ?? 0) - was.dom, `${h.id} ${o.label} Domitian`).toBe(want.dom);

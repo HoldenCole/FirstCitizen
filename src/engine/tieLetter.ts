@@ -93,7 +93,7 @@ const OPEN: Opening[] = [
  *  boy), and in the sixth whatever else waits. */
 export function tieLetterMonthly(s: GameState): void {
   if (s.gameOver) return;
-  if (s.flags.tieLetterDone) { tieReply(s); tieGuest(s); return; }
+  if (s.flags.tieLetterDone) { tieReply(s); tieTable(s); tieGuest(s); return; }
   const t = inheritedTie(s);
   const pc = player(s);
   if (!t || !pc?.alive || age(s, pc) < 16) return;
@@ -160,7 +160,58 @@ const RETURN: Record<string, [string, string, string]> = {
   soldier: ['a hunting dog of his country\'s breed, with its collar', 'a sword-belt worked in bronze, such as his chiefs wear', 'a horse\'s harness with silver bosses'],
   kin: ['a cloak of the striped wool your mother\'s people weave', 'a torque of twisted silver, such as their men wear at feasts', 'a gold brooch your grandmother wore at her wedding'],
 };
-const returnOf = (c: Ctx) => (RETURN[String(c.kind)] ?? RETURN.old)[giftBack(c) <= 150 ? 0 : giftBack(c) <= 300 ? 1 : 2];
+// What an old house friend or a trading partner sends back from his own country (consultant 33, H7: not one gold ring
+// from every court), cheapest first: the horses Armenia bred for the Persian kings (Strabo 11.14.9); Mendesian perfume and the
+// emeralds of the Red Sea hills (Pliny, Natural History 13.4, 37.65); Numidians who ride without bridles (Livy
+// 35.11.7); the tiger-grained citrus-wood tables of the Atlas and Gaetulian purple (Natural History 13.91–96, 9.127);
+// the dates and the royal balsam of Jericho (13.44, 12.111–118); the incense road (12.51–65); Pergamene parchment and
+// Attalus' cloth of gold (13.70, 8.196); Pontic castoreum and the tunny of Sinope (Virgil, Georgics 1.58; Strabo
+// 12.3.11); Galatian scarlet from the oak (Natural History 16.32); British hounds and baskets (Strabo 4.5.2; Martial
+// 14.99); amber from the northern sea (Tacitus, Germania 45); Asturian pacers and Celtiberian steel (Natural History
+// 8.166; Diodorus 5.33); Noric iron (Horace, Odes 1.16.9); Sarmatian horn-scale corselets (Pausanias 1.21.6);
+// Cretan raisin wine (Natural History 14.81); Illyrian iris (13.5, 21.40).
+const COURT_GIFTS: Record<string, [string, string, string]> = {
+  parthia: ['a pair of silver drinking horns that end in the foreparts of winged horses', 'a length of Seric silk brought west along the caravan road', 'a gold bowl from the king\'s own workshops, a hunt chased round its rim'],
+  persia: ['a pair of silver cups chased with vines', 'a length of silk from the caravans of the East', 'a silver dish on which a king on horseback hunts lions'],
+  armenia: ['a cloak of the thick Armenian wool', 'a saddle and bridle mounted in silver, of Armenian work', 'a stallion from the pastures where the Armenians breed horses for kings'],
+  ptolemies: ['a jar of the perfume they make at Mendes', 'a cup of Alexandrian glass cut like rock crystal', 'a gold ring set with an emerald from the mines in the hills by the Red Sea'],
+  numidia: ['a lion\'s skin from the hills', 'a tusk of ivory as long as a man', 'a pair of Numidian horses that are ridden without a bridle'],
+  mauri: ['a lion\'s skin from the Atlas', 'a jar of the purple dye of the Gaetulian coast', 'a table of citrus wood from the Atlas, its grain striped like a tiger\'s coat'],
+  judaea: ['a basket of the great dates of Jericho', 'a jar of the oil from the olive presses of Galilee', 'a phial of the balsam that grows only in the royal gardens of Judaea'],
+  nabataeans: ['a set of the thin painted bowls they make at Petra', 'a packet of frankincense from the caravans of the incense road', 'a jar of myrrh, sealed with his house\'s mark'],
+  arabia_felix: ['a packet of frankincense from the trees of the Sabaeans', 'a jar of myrrh', 'a box of cinnamon brought in from across the sea'],
+  india: ['a parcel of pepper', 'a length of muslin so fine it passes through a ring', 'a pearl from the southern sea'],
+  seleucids: ['a jar of the wine of Laodicea', 'a set of cups of Sidonian glass', 'a robe dyed in the purple of Tyre'],
+  pergamon: ['a roll of the parchment they make at Pergamon', 'a bronze statuette from the workshops of the city', 'a cloak of the cloth woven with gold that Attalus first made'],
+  pontus: ['a sack of the hazelnuts of Pontus', 'a jar of the salted tunny of Sinope', 'a casket of beaver castoreum from the Pontic rivers'],
+  bithynia: ['a basket of the cheeses of the Bithynian hills', 'a table of wood from the forests of Mount Olympus', 'a silver bowl worked at Nicomedia'],
+  cappadocia: ['a block of the white salt of the Cappadocian lake', 'a cloak of Cappadocian goat-hair', 'a pair of horses from the Cappadocian plains'],
+  galatians: ['a cloak of Galatian wool', 'a jar of the scarlet dye the Galatians gather from the oak', 'a gold torque of the old Gallic kind'],
+  macedon: ['a jar of Thasian wine', 'a silver cup from the workshops of Pella', 'a horse bred in the old royal pastures'],
+  carthage: ['a basket of Punic pomegranates', 'an ivory comb carved in Carthage', 'a silver bowl of Punic work, with palms and sphinxes round its rim'],
+  gauls: ['a ham smoked in the Gallic way', 'a hooded cloak of the thick Gallic wool', 'a gold torque'],
+  britons: ['a basket of the British weave', 'a hunting dog of the British breed, with its collar', 'a bar of British gold'],
+  germans: ['a jar of the soap they use beyond the Rhine to redden their hair', 'a string of amber from the northern sea', 'a heavy gold arm-ring'],
+  iberians: ['a jar of the fish sauce of New Carthage', 'a sword of Celtiberian steel', 'a pair of the Asturian horses that pace instead of trotting'],
+  celts: ['a cloak of Celtic wool', 'a sword of Noric iron', 'a gold torque'],
+  dacians: ['a pot of Dacian honey', 'a silver cup of Dacian work, plain and heavy', 'a gold bracelet coiled like a serpent, of the kind their nobles wear'],
+  thracians: ['a jar of the wine of Maronea', 'a silver drinking horn of Thracian work', 'a pair of Thracian horses'],
+  sarmatians: ['a horse-blanket of thick felt', 'a corselet of horn scales, laid like the scales of a pine cone', 'a gold plaque of a stag with its legs folded under it'],
+  goths: ['a cloak lined with fur', 'a silver brooch in the shape of a bow', 'a gold neck-ring'],
+  bosporus: ['a sack of Bosporan wheat', 'a jar of the salt fish of the Maeotis', 'a pair of gold earrings of Panticapaeum work'],
+  palmyra: ['a jar of frankincense from the caravans', 'a length of silk brought by Palmyra\'s merchants from the Euphrates', 'a gold necklace of the heavy kind Palmyrene ladies wear in their portraits'],
+  kush: ['an ostrich egg painted with red lines', 'a leopard\'s skin', 'a tusk of ivory as long as a man'],
+  cretans: ['a jar of Cretan raisin wine', 'a bow of Cretan horn', 'a Cretan hound'],
+  illyrians: ['a jar of the iris perfume of Illyria', 'a pair of hunting dogs', 'a silver brooch of Illyrian work'],
+  caledonians: ['a deerskin', 'a hunting hound', 'a heavy bronze armlet of their work'],
+};
+/** The return gift: from his own country for an old house friend or a trading partner, where the court has its goods;
+ *  otherwise the gifts of his kind of friendship. By the price of your gift: up to 150, up to 300, more. */
+export const returnOf = (c: Ctx) => {
+  const tier = giftBack(c) <= 150 ? 0 : giftBack(c) <= 300 ? 1 : 2;
+  const court = ['old', 'trade'].includes(String(c.kind)) ? COURT_GIFTS[pidOf(c)] : undefined;
+  return (court ?? RETURN[String(c.kind)] ?? RETURN.old)[tier];
+};
 /** "; his return gift +300 denarii", or "". */
 const backHint = (c: Ctx) => (giftBack(c) ? `; his return gift, worth ${den(giftBack(c))}, is yours (+${giftBack(c).toLocaleString('en-US')} denarii)` : '');
 const backFx = (s: GameState, c: Ctx) => (giftBack(c) ? fx.money(s, giftBack(c)) : '');
@@ -307,8 +358,39 @@ function meetGuest(s: GameState, c: Ctx, lodged: boolean): string {
   s.flags.tieGuestWay = lodged ? randInt(s, 1, 3) : 1;
   s.flags.tieGuestWarm = lodged ? 1 : 0;
   if (lodged) s.flags.tieGuestHome = m + TIE_GUEST.home; else delete s.flags.tieGuestHome;
+  if (lodged) s.flags.tieTableAt = m + TIE_TABLE.after; else delete s.flags.tieTableAt;
   return y;
 }
+
+/** The young man at your table (consultant review 33, "first hour"): two months into his season under your roof he asks,
+ *  over dinner, the question he has been saving, and the house chooses what kind of host it is. Once a life; it comes in
+ *  the first quiet month from then, or TIE_TABLE.wait months later whatever else waits, while he is still in the house. */
+export const TIE_TABLE = { after: 2, wait: 2, teachRegard: 4, teachStress: 1, askRegard: 2, presentInf: 2, presentRegard: 5, presentDig: 1, leaveRegard: -2 } as const;
+function tieTable(s: GameState): void {
+  const at = s.flags.tieTableAt;
+  const m = s.stats.monthsPlayed;
+  if (at === undefined || m < at || (s.pending.length && m < at + TIE_TABLE.wait)) return;
+  delete s.flags.tieTableAt;
+  const t = inheritedTie(s);
+  const name = s.sflags.tieGuest;
+  const x = t && name ? exterus(s, t.power, name) : undefined;
+  if (!t || !x || x.at !== 'house' || x.by !== s.playerId || !player(s)?.alive || !stands(s, t.power)) return;
+  const c: Ctx = { pid: t.power, name: t.friend ? foreignView(s, t.power)?.friend ?? '' : '', kind: tieKind(t), young: x.name, place: guestPlace(s) };
+  c.o = rollOpening(s, 'tie_table', TABLE_OPEN, c);
+  s.pending.push({ eventId: 'tie_table', ctx: c });
+}
+const placeOf = (c: Ctx) => String(c.place || 'rome');
+/** The great man a guest is presented to: the first man of the House, the legate, the governor on his circuit. */
+const greatOf = (c: Ctx) => (placeOf(c) === 'camp' ? 'the legate in his headquarters tent' : placeOf(c) === 'town' ? 'the governor when he comes to hold his assizes' : 'the morning greeting of the first man of the House');
+const TABLE_OPEN: Opening[] = [
+  // Polybius 6.53 for the masks of the ancestors; 6.27–42 for the camp dug every night
+  { ok: (_s, c) => placeOf(c) === 'rome', text: (_s, c) => `${youngOf(c)} has been two months under your roof. He has learned to lie on a couch to eat without looking as if he expects to be robbed, and to say "by Hercules" in the right places. Tonight, over the second cup, he asks the question he has plainly been saving: why do the Romans, who drove out their kings, bow lower to a consul than ${people(c)} bow to theirs?` },
+  { ok: (_s, c) => placeOf(c) === 'rome', text: (_s, c) => `Rome has stopped frightening ${youngOf(c)}. In two months he has seen the Forum, the baths, the Circus and a great man's funeral with the masks of his ancestors walking before the bier, and tonight at dinner he wants to know who the masks were, and whether yours will walk one day.` },
+  { ok: (_s, c) => placeOf(c) === 'camp', text: (_s, c) => `${youngOf(c)} has been two months in the camp with you, sleeping in your tent and eating what the legion eats. Tonight, by the fire, he asks why the soldiers dig a ditch and raise a rampart every evening when there is no enemy within three days' march.` },
+  { ok: (_s, c) => placeOf(c) === 'camp', text: (_s, c) => `Two months with the legion have taught ${youngOf(c)} to march, to curse the centurions and to eat standing up. Tonight, at your fire, he asks what a soldier is paid, and why a man would sign away half his life for it.` },
+  { ok: (_s, c) => placeOf(c) === 'town', text: (_s, c) => `${youngOf(c)} has been two months in your house, and the townsmen have stopped staring at his clothes. Tonight, at dinner, he asks why a town so far from Rome keeps Rome's laws and Rome's gods as carefully as if Rome were watching.` },
+  { ok: (_s, c) => placeOf(c) === 'town', text: (_s, c) => `After two months under your roof ${youngOf(c)} knows every street of the town and half its gossip. Tonight, over the lamps, he asks why the men here, whose grandfathers fought Rome, now want nothing more than to be her citizens.` },
+];
 const WAYS = ['thanks', 'envoy', 'debt'] as const;
 /** The young man goes home after his season, and comes back into the house's life in the first quiet month from his
  *  time (or TIE_GUEST.wait months later): only while the head of the house who took him in is living. */
@@ -495,6 +577,26 @@ const EV: Record<string, EventDef> = {
         hint: (s, c) => `Costs ${den(TIE_ASK.visitCost)}${backHint(c)}. ${cap(regardHint(s, c, TIE_ASK.visitRegard))}, ${TIE_ASK.visitStress} Stress, ${TIE_ASK.visitInf} Influence (a season out of sight)`.replace(/-(\d)/g, '−$1'),
         blocked: (s, c) => (away(s) ? 'You cannot leave your post this year.' : s.player.money + giftBack(c) < TIE_ASK.visitCost ? `You need ${den(TIE_ASK.visitCost)}.` : null),
         effect: (s, c) => fx.join('You go to him for the season, and are feasted, hunted and shown to every man of weight in his country', backFx(s, c), fx.money(s, -TIE_ASK.visitCost), moveRegard(s, c, TIE_ASK.visitRegard), fx.stress(s, TIE_ASK.visitStress), fx.influence(s, TIE_ASK.visitInf)) }),
+    ],
+  },
+  tie_table: {
+    id: 'tie_table', image: '🍽', title: () => 'The Guest at Your Table',
+    valid: (s, c) => stands(s, pidOf(c)),
+    text: (s, c) => `${openingText(TABLE_OPEN, s, c)} Their regard for your house stands at ${num(youNow(s, c))}.`,
+    options: [
+      { label: 'Answer him at length, and teach him his letters each morning.',
+        hint: (s, c) => `Stress +${TIE_TABLE.teachStress}. ${cap(regardHint(s, c, TIE_TABLE.teachRegard))}: he will write home in Latin`,
+        effect: (s, c) => { noteGuest(s, c, 'learned his Latin letters at your table'); return fx.join('You answer as well as you can, which takes most of the night, and every morning after that you sit with him over a wax tablet. By the end of his season he writes a fair hand and argues like a lawyer', fx.stress(s, TIE_TABLE.teachStress), moveRegard(s, c, TIE_TABLE.teachRegard)); } },
+      { label: 'Ask him about his own people: their gods, their feuds, their rulers.',
+        hint: (s, c) => `${cap(regardHint(s, c, TIE_TABLE.askRegard))}, and you hear how things stand ${atCourt(c)}`,
+        effect: (s, c) => { noteGuest(s, c, 'told you of his people over dinner'); const news = courtNews(s, pidOf(c)); return fx.join(`He talks until the lamps gutter, glad to be asked${news ? `. By his account ${news}` : ''}`, moveRegard(s, c, TIE_TABLE.askRegard)); } },
+      { label: 'Present him to the greatest man you know.',
+        hint: (s, c) => `Influence −${TIE_TABLE.presentInf} (a favour asked); Dignitas +${TIE_TABLE.presentDig}, for a guest from beyond the frontier is talked of; ${regardHint(s, c, TIE_TABLE.presentRegard)}`,
+        blocked: (s) => (s.player.influence < TIE_TABLE.presentInf ? `You need ${TIE_TABLE.presentInf} Influence.` : null),
+        effect: (s, c) => { noteGuest(s, c, `was presented by your house at ${greatOf(c)}`); return fx.join(`You take him to ${greatOf(c)}, and the great man is gracious to him for a quarter of an hour. ${youngOf(c)} will tell the story for the rest of his life`, fx.influence(s, -TIE_TABLE.presentInf), fx.dignitas(s, TIE_TABLE.presentDig), moveRegard(s, c, TIE_TABLE.presentRegard)); } },
+      { label: 'Leave him to your steward: you have work.',
+        hint: (s, c) => cap(regardHint(s, c, TIE_TABLE.leaveRegard)),
+        effect: (s, c) => { noteGuest(s, c, 'was left to the steward of your house'); return fx.join('You plead business and leave him to the steward. He is fed and housed and shown the sights, and he notices', moveRegard(s, c, TIE_TABLE.leaveRegard)); } },
     ],
   },
   tie_guest: {

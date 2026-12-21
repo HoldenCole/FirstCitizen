@@ -2,12 +2,18 @@
 // window of years and unfold chapter by chapter. A commander decides each chapter himself, with the
 // odds shown; otherwise Fortuna and the NPC general's talent decide. A soldier in the ranks lives
 // it from the line. The war cannot be won before its last chapter; it can be lost at any time.
+//
+// A war ends by its date (Round 437): one that runs late is ended in October of its last year (data/peaces.ts
+// WAR_ENDS) with its own last chapter, fought as history fought it, so that no life sees Spartacus in arms after the
+// Silarus (Appian, Civil Wars 1.116–120). The chapters it skips stay unfought, and what waited on them never comes
+// (beatDue below). A last battle that history lost (Carrhae, Abritus) ends its war with it, as its news says.
 import type { GameState, War } from './types';
 import { EVENTS, type EventDef } from './events';
 import { HIST_BY_ID, HIST_GENERALS, HIST_WARS, type HistChapter, type HistWarDef, type WarBeat } from '../data/histwars';
+import { END_MONTH, WAR_ENDS, type WarEnd } from '../data/peaces';
 import { PROVINCES, isRomanIn, provinceNameIn } from '../data/world';
 import { chance, clamp } from './rng';
-import { addYears, applyWorldDeltas, log, newId, player, shortName, stat, STAT_NAMES, yearsBetween } from './util';
+import { addYears, applyWorldDeltas, log, newId, player, sgn, shortName, stat, STAT_NAMES, yearsBetween } from './util';
 import { absMonth } from './courts';
 import { governorOf } from './provstate';
 import { endWar } from './military';
@@ -16,6 +22,8 @@ import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const CAMPAIGN_MONTHS = new Set([2, 3, 4, 5, 6, 7, 8, 9]);
+/** What a lost war takes from the dignitas of the man who commanded it (military.ts endWar), for the hints. */
+export const WAR_LOST_DIGNITAS = 30;
 
 export function histWarOf(war: War): HistWarDef | undefined {
   return war.hist ? HIST_BY_ID[war.hist] : undefined;
@@ -92,6 +100,23 @@ export function npcChapterOdds(s: GameState, war: War, ch: HistChapter): number 
   return clamp(ch.odds + (s.world.militaryStrength - 55) / 150 + (gov ? (stat(gov, 'martial') - 8) * 0.02 : 0), 0.1, 0.9);
 }
 
+/** History lost this war's last battle (data/peaces.ts WAR_ENDS): Carrhae, Abritus. */
+const lostInHistory = (warId: string | undefined): boolean => !!warId && WAR_ENDS[warId]?.won === false;
+
+/** The war has run past its date: October of its last year (data/peaces.ts WAR_ENDS), or any month after. */
+function overdue(s: GameState, war: War): WarEnd | undefined {
+  const end = war.hist ? WAR_ENDS[war.hist] : undefined;
+  return end && (s.year > end.by || (s.year === end.by && s.month >= END_MONTH)) ? end : undefined;
+}
+
+/** The man who leads a chapter without you: the man history gave the battle, if he is alive and in the game; otherwise
+ *  the chapter's own general, or whoever governs the province. */
+function npcGeneral(s: GameState, war: War, def: HistWarDef, ch: HistChapter): string {
+  const hg = (HIST_GENERALS[`${def.id}.${ch.id}`] ?? []).map((k) => Object.values(s.people).find((p) => p.alive && p.hist === k)).find(Boolean);
+  const gov = governorOf(s, war.province);
+  return hg ? shortName(hg) : ch.npcGeneral ?? (gov ? shortName(gov) : 'the consul');
+}
+
 /** Apply a chapter's outcome to the war and the Republic, and move the story on. Returns the news. */
 export function applyChapter(s: GameState, war: War, ch: HistChapter, good: boolean, general: string, npc = false): string {
   // an NPC-led chapter with a known history tells it with history's names, not the governor's
@@ -110,8 +135,23 @@ export function applyChapter(s: GameState, war: War, ch: HistChapter, good: bool
   }
   war.progress = clamp(war.progress + ch.swing[good ? 0 : 1], -100, 90);
   if (!ch.final) war.chapter = (war.chapter ?? 0) + 1;
-  if (war.progress <= -100) endWar(s, war, false);
+  // a last battle that history lost is not fought again: its news has ended the war (Plutarch, Crassus 31; Zosimus 1.24)
+  if (war.progress <= -100 || (ch.final && lostInHistory(war.hist))) endWar(s, war, false);
   return news;
+}
+
+/** A war that has run past its date (data/peaces.ts WAR_ENDS) ends with its last chapter, fought as history fought it:
+ *  by the man history gave it, or by you if it is your war. The chapters between stay unfought. */
+function endByDate(s: GameState, war: War, def: HistWarDef, end: WarEnd, mine: boolean): void {
+  const i = def.chapters.length - 1;
+  const fin = def.chapters[i];
+  war.chapter = i;
+  applyChapter(s, war, fin, end.won, mine ? shortName(player(s)) : npcGeneral(s, war, def, fin), !mine);
+  if (s.world.wars.includes(war)) endWar(s, war, end.won); // a war whose last chapter is not marked final still ends
+  const sol = s.player.soldier;
+  if (!mine && sol && sol.province === war.province) {
+    s.pending.push({ eventId: 'soldier_fight', ctx: { war: war.id, hw: def.id, ch: fin.id, good: end.won ? 1 : 0 } });
+  }
 }
 
 function chapterDue(s: GameState, war: War, ch: HistChapter, mine: boolean): boolean {
@@ -122,7 +162,9 @@ function chapterDue(s: GameState, war: War, ch: HistChapter, mine: boolean): boo
   // a commander who drives the war forward brings its turning points on quickly
   // but a season apart at least, and the last turning point waits until you have won battles of your own
   if (mine) {
-    if (ch.final && (s.player.command?.campaign?.wins ?? 0) < 2) return false;
+    // ...except in the war's last year (data/peaces.ts WAR_ENDS), when the last battle comes to you without them
+    const last = !!war.hist && WAR_ENDS[war.hist] !== undefined && s.year >= WAR_ENDS[war.hist].by;
+    if (ch.final && !last && (s.player.command?.campaign?.wins ?? 0) < 2) return false;
     return since >= 4 && (yrs >= ch.at || war.progress >= (ch.gate ?? 40) || war.progress >= 85);
   }
   if (since < 8 || !CAMPAIGN_MONTHS.has(s.month)) return false;
@@ -140,19 +182,17 @@ export function histWarsMonthly(s: GameState): void {
     if (s.pending.some((p) => p.ctx.war === war.id && p.eventId.startsWith('hwc_'))) continue;
     const cmd = s.player.command;
     const mine = !!cmd && cmd.province === war.province && cmd.war === war.id;
-    if (!chapterDue(s, war, ch, mine) || !chance(s, mine ? 0.6 : 0.35)) continue;
     const def = histWarOf(war)!;
+    const end = overdue(s, war);
+    if (end) { endByDate(s, war, def, end, mine); continue; }
+    if (!chapterDue(s, war, ch, mine) || !chance(s, mine ? 0.6 : 0.35)) continue;
     if (mine) {
       war.chapterAt = absMonth(s);
       s.pending.push({ eventId: `hwc_${def.id}_${ch.id}`, ctx: { war: war.id } });
       continue;
     }
-    const gov = governorOf(s, war.province);
     const good = chance(s, npcChapterOdds(s, war, ch));
-    // the man history gave this battle, if he is alive and in the game; otherwise whoever governs the province
-    const hg = (HIST_GENERALS[`${def.id}.${ch.id}`] ?? []).map((k) => Object.values(s.people).find((p) => p.alive && p.hist === k)).find(Boolean);
-    const general = hg ? shortName(hg) : ch.npcGeneral ?? (gov ? shortName(gov) : 'the consul');
-    applyChapter(s, war, ch, good, general, true);
+    applyChapter(s, war, ch, good, npcGeneral(s, war, def, ch), true);
     const sol = s.player.soldier;
     if (sol && sol.province === war.province) {
       s.pending.push({ eventId: 'soldier_fight', ctx: { war: war.id, hw: def.id, ch: ch.id, good: good ? 1 : 0 } });
@@ -178,6 +218,8 @@ const chapterEvents: Record<string, EventDef> = {};
 for (const def of HIST_WARS) {
   for (const ch of def.chapters) {
     const id = `hwc_${def.id}_${ch.id}`;
+    // a last battle history lost ends the war if it is lost, and the defeat is the commander's (military.ts endWar)
+    const endsLost = !!ch.final && lostInHistory(def.id);
     chapterEvents[id] = {
       id, image: ch.wall ? '🏰' : '⚔',
       title: () => `${def.title}: ${ch.title}`,
@@ -190,7 +232,8 @@ for (const def of HIST_WARS) {
           const crown = ch.swing[1] <= -20 ? ', the grass crown' : '';
           const win = ch.final ? `the war is won, dignitas +10${crown}` : `dignitas +4, ${sw(ch.swing[0])}${crown}`;
           const money = o.money ? `${o.money > 0 ? '+' : '−'}${Math.abs(o.money).toLocaleString('en-US')} denarii either way; ` : '';
-          return `${money}${STAT_NAMES[o.stat]} check ${pct(fx.checkChance(s, o.stat, o.diff))}: ${win}, loyalty +4; otherwise dignitas −4, ${sw(ch.swing[1])}, loyalty −4${o.money && o.stat === 'intrigue' ? ', bribery risk +20' : ''}`;
+          const lose = endsLost ? `the war is lost (dignitas −${WAR_LOST_DIGNITAS} more)` : sw(ch.swing[1]);
+          return `${money}${STAT_NAMES[o.stat]} check ${pct(fx.checkChance(s, o.stat, o.diff))}: ${win}, loyalty +4; otherwise dignitas −4, ${lose}, loyalty −4${o.money && o.stat === 'intrigue' ? ', bribery risk +20' : ''}`;
         },
         effect: (s: GameState, c) => {
           const war = s.world.wars.find((x) => x.id === c.war)!;
@@ -200,7 +243,12 @@ for (const def of HIST_WARS) {
           if (o.money && o.stat === 'intrigue' && !good) s.player.bribeRisk += 20;
           parts.push(fx.dignitas(s, good ? (ch.final ? 10 : 4) : -4));
           if (good && ch.swing[1] <= -20) parts.push(fx.decorate(s, 'graminea', `when the army he led was saved from disaster (${ch.title})`));
+          const before = player(s).dignitas;
           applyChapter(s, war, ch, good, shortName(player(s)));
+          if (endsLost && !good) {
+            const fell = Math.round(before - player(s).dignitas);
+            parts.push(fell > 0 ? `The war is lost with the battle: ${sgn(-fell)} Dignitas` : 'The war is lost with the battle');
+          }
           if (s.player.command) s.player.command.loyalty = clamp(s.player.command.loyalty + (good ? 4 : -4), 0, 100);
           return fx.join(...parts);
         },

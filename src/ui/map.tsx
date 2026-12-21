@@ -9,7 +9,7 @@ import { POINTERS, POWERS, POWER_HOME, POWER_HOME_WIDE, REGIONS, ROADS, SEAS, ca
 import { POWER_DEFS, powerExists, rulerIn, type PowerDef } from '../data/powers';
 import { RANGES } from '../data/mapRelief';
 import { atWarWithRome, foreignView, rulerNow, warEnemies, warPower } from '../engine/foreignState';
-import { refugeYears } from '../engine/abroad';
+import { refugeSummary, refugeYears } from '../engine/abroad';
 import { foreignWarSummary } from '../engine/foreignWars';
 import { BONDS, type BondDef } from '../data/alliances';
 import { bondInForce } from '../engine/foreignBonds';
@@ -35,8 +35,9 @@ const BOND_COLOUR: Record<BondDef['kind'], string> = { kin: '#a8740f', ally: '#5
 /** A bond's knot: a small diamond of half-width r about (x, y). */
 const knotD = (x: number, y: number, r: number): string => `M${x.toFixed(1)} ${(y - r).toFixed(1)}L${(x + r).toFixed(1)} ${y.toFixed(1)}L${x.toFixed(1)} ${(y + r).toFixed(1)}L${(x - r).toFixed(1)} ${y.toFixed(1)}Z`;
 /** A bond's name, for its hover line and its tooltip: "Kin: the Parthians and the Armenians", "Sworn allies: the Dacians
- *  and the Parthians" (by people, so "Iberia and Albania" never doubles the "and"). */
-export const bondName = (b: BondDef): string => `${b.kind === 'kin' ? 'Kin' : 'Sworn allies'}: ${POWER_DEFS[b.a]?.people ?? b.a} and ${POWER_DEFS[b.b]?.people ?? b.b}`;
+ *  and the Sarmatians", "In touch: the Dacians and the Parthians" for a contact that binds nothing (by people, so
+ *  "Iberia and Albania" never doubles the "and"). */
+export const bondName = (b: BondDef): string => `${b.binds === 'none' ? 'In touch' : b.kind === 'kin' ? 'Kin' : 'Sworn allies'}: ${POWER_DEFS[b.a]?.people ?? b.a} and ${POWER_DEFS[b.b]?.people ?? b.b}`;
 /** 0 = bad (red) … 1 = good (green), as an rgba fill */
 function ramp(v: number, a: number): string {
   const t = Math.max(0, Math.min(1, v));
@@ -236,7 +237,8 @@ export function houseDeeds(s: GameState, id: string): string[] {
 
 /** The "Your house" view's line when nothing is hovered: what your house has done in the provinces and beyond them,
  *  with every peace it made, a people that has since left the map included ("your peace with the Numidians, 105 BC,
- *  a people no longer"). */
+ *  a people no longer"), and every refuge it took abroad in exile ("your refuge at the court of Orodes II of Parthia at
+ *  Ctesiphon, 63–60 BC": engine/abroad.ts refugeSummary). */
 export function houseLine(s: GameState): string {
   const ps = Object.entries(s.provinces ?? {}).filter(([id]) => PROVINCES[id]);
   const gov = ps.filter(([, p]) => p.governed.length).sort((a, b) => Math.min(...a[1].governed) - Math.min(...b[1].governed)).map(([id, p]) => `${provinceNameIn(id, s.year)} (${yearsText(p.governed)})`);
@@ -247,7 +249,8 @@ export function houseLine(s: GameState): string {
   const house = deeds.length ? `Your house has ${and(deeds)}` : 'Your house has governed no province yet';
   const fought = battles.length ? `; you fought ${battles.length} battle${battles.length > 1 ? 's' : ''} in command and won ${battles.filter((b) => b.won).length}` : '';
   const peace = housePeaces(s).map((p) => `; your ${p.kind === 'hard' ? 'hard ' : ''}peace with ${p.people}, ${yearLabel(p.year)}${p.gone ? ', a people no longer' : ''}`).join('');
-  return `${house}${fought}${peace}. The colour is each province's regard for your house; gold edges mark the lands your house governed.`;
+  const refuge = refugeSummary(s).map((r) => `; ${r}`).join('');
+  return `${house}${fought}${peace}${refuge}. The colour is each province's regard for your house; gold edges mark the lands your house governed.`;
 }
 
 /** The house's own lines for the strip, first in it: its old tie abroad while it holds (the court stands, is not at war

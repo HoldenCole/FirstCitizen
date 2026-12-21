@@ -18,6 +18,7 @@ import { peaceOf } from '../engine/foreign';
 import { Bar } from './common';
 import { Lexed } from './lexicon';
 import { describeExterus, exteriOf } from '../engine/exteri';
+import { amicusChoices, standingLine } from '../engine/amiciExteri';
 import type { Exterus } from '../engine/types';
 
 /** Rome's footing with a power, in words. */
@@ -177,7 +178,9 @@ function PowerCard({ s, def }: { s: GameState; def: PowerDef }) {
 }
 
 /** The people your house knows beyond the frontier (engine/exteri.ts), grouped by court, newest acquaintance last:
- *  one line each from describeExterus, with every note of what passed in the hover. Shown only when there is one. */
+ *  one line each from describeExterus, with every note of what passed in the hover; under it his own regard and last
+ *  answer, and the letters your house can send him, each with its cost and odds (engine/amiciExteri.ts, R438). Shown
+ *  only when there is one. */
 export function KnownAbroad({ s, onPick }: { s: GameState; onPick?: (id: string) => void }) {
   const all = exteriOf(s);
   if (!all.length) return null;
@@ -196,9 +199,31 @@ export function KnownAbroad({ s, onPick }: { s: GameState; onPick?: (id: string)
           <div key={g.id} class="world-known-court">
             <a class="clickable" onClick={() => onPick?.(g.id)}><i class="world-chip" style={{ background: colourOf(g.id) }} /> <b>{d?.name ?? g.id}</b></a>
             <ul class="world-known-list">
-              {g.people.map((x) => (
-                <li key={x.name} class="small" data-tip={x.notes.map((n) => `${yearLabel(n.y)}: ${n.t}`).join(' · ') || undefined}>{describeExterus(s, x)}.</li>
-              ))}
+              {g.people.map((x) => {
+                // R438: his own regard and last answer, and what your house can send him (engine/amiciExteri.ts);
+                // a native <details> keeps the rows folded without a hook
+                const acts = amicusChoices(s, x).filter((c) => actionShown(s, c.a));
+                return (
+                  <li key={x.name} class="small">
+                    <span data-tip={x.notes.map((n) => `${yearLabel(n.y)}: ${n.t}`).join(' · ') || undefined}>{describeExterus(s, x)}.</span>
+                    <div class="world-known-standing muted">{standingLine(s, x)}</div>
+                    {acts.length > 0 && (
+                      <details class="world-known-acts">
+                        <summary>What your house can send</summary>
+                        {acts.map((c) => {
+                          const why = c.disabled ?? actionBlocked(s, c.a);
+                          return (
+                            <div key={c.a.id} class="world-act">
+                              <button class="btn small" disabled={!!why} data-tip={c.a.desc} onClick={() => runAction(s, c.a, c.value)}>{c.button}</button>
+                              <span class="small muted">{why ?? c.detail}</span>
+                            </div>
+                          );
+                        })}
+                      </details>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           </div>
         );

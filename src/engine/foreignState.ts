@@ -4,6 +4,7 @@
 import type { ForeignPower, GameState, War } from './types';
 import { POWER_DEFS, footingIn, powerExists, rulerIn, strengthIn, type PowerDef, type Stance } from '../data/powers';
 import { HIST_BY_ID, type WarAlly } from '../data/histwars';
+import { peaceOver } from '../data/peaces';
 
 /** The attitude each footing pulls a power towards, year by year (engine/foreign.ts drifts it there). */
 export const STANCE_TARGET: Record<Stance, number> = { ally: 60, client: 50, friend: 30, neutral: 0, wary: -20, hostile: -50, war: -80 };
@@ -147,8 +148,10 @@ export function warOwner(s: GameState, warId: string): string | undefined {
 
 /** How a power's temper towards Rome weighs on a rising under its name (military.ts yearlyWars): friends of Rome raid
  *  seldom (×0.3 at attitude 35 or more, ×0.7 at 10 or more), sworn enemies more often (×1.25 at −35 or worse); 1 for a
- *  name no standing power owns (rebel slaves, pirates, a province's own rebels). */
+ *  name no standing power owns (rebel slaves, pirates, a province's own rebels). 0 while a dated peace binds the name
+ *  (data/peaces.ts): no rising under it, whatever the temper. */
 export function warTemper(s: GameState, warName: string): number {
+  if (peaceOver(s, warName)) return 0;
   const def = Object.values(POWER_DEFS).find((d) => d.warName === warName && powerExists(d, s.year) && !s.foreign?.[d.id]?.gone);
   const a = def ? s.foreign?.[def.id]?.attitude : undefined;
   if (a === undefined) return 1;

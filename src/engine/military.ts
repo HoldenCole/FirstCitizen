@@ -37,9 +37,8 @@ export function yearlyWars(s: GameState): void {
     if (w.wars.some((x) => x.province === prov.id)) continue;
     const foes = enemiesFor(prov, s.year);
     if (!foes.length) continue; // a province at peace in this age
-    // the peoples beyond this frontier, by their temper towards Rome (foreignState.ts warTemper): friends seldom rise
-    const temper = foes.reduce((t, f) => t + warTemper(s, f), 0) / foes.length;
-    const risk = prov.warRisk * (1.5 - w.militaryStrength / 100) * ruleScale(s, 'frontiers') * temper; // the Frontiers dial (engine/rules.ts)
+    // its odds this year (frontierWarOdds, which the province map shows), drawn even when a peace makes them nil
+    const risk = frontierWarOdds(s, prov.id);
     if (rand(s) < risk) {
       const severity = chance(s, 0.15) ? 3 : chance(s, 0.4) ? 2 : 1;
       const war: War = {
@@ -51,6 +50,20 @@ export function yearlyWars(s: GameState): void {
       w.stability = clamp(w.stability - severity * 2, 0, 100);
     }
   }
+}
+
+/** The chance a war breaks out in a province this year, as yearlyWars draws it (the province map shows it): none while
+ *  four wars burn, a war burns there already, or the province has no enemies in this age; else its risk, lower as Rome's
+ *  armies are stronger, scaled by the Frontiers dial (engine/rules.ts) and by the temper of the peoples beyond it
+ *  (foreignState.ts warTemper: friends seldom rise, and none under a peace that holds, data/peaces.ts). */
+export function frontierWarOdds(s: GameState, provId: string): number {
+  const prov = PROVINCES[provId];
+  const w = s.world;
+  if (!prov || w.wars.length >= 4 || w.wars.some((x) => x.province === provId)) return 0;
+  const foes = enemiesFor(prov, s.year);
+  if (!foes.length) return 0;
+  const temper = foes.reduce((t, f) => t + warTemper(s, f), 0) / foes.length;
+  return clamp(prov.warRisk * (1.5 - w.militaryStrength / 100) * ruleScale(s, 'frontiers') * temper, 0, 1);
 }
 
 export function monthlyWars(s: GameState): void {

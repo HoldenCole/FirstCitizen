@@ -270,6 +270,10 @@ import { memoriaMonthly } from './memoria';
 import { foreignWarsMonthly } from './foreignWars';
 import { foreignMonthly } from './foreign';
 import { colloquiaMonthly } from './colloquia';
+import { druidaeMonthly } from './druidae';
+import { hierosolymaMonthly } from './hierosolyma';
+import { regesMonthly } from './regesRedeuntes';
+import { amiciExteriMonthly } from './amiciExteri';
 
 export interface MonthReport {
   income: number;
@@ -511,6 +515,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   puerRegiusMonthly(s); // the king's son a boy of the house knew comes into his kingdom, and remembers (R424)
   memoriaMonthly(s); // the debts abroad come back: the king you raised writes, the hostage sends word, friends write to the heir (every month: it keeps the head of the house)
   abroadMonthly(s); // your own ties abroad first: a guest-friend's letter comes before the Senate hears the news
+  amiciExteriMonthly(s); // the people your house knows abroad answer its letters (R438)
   foreignMonthly(s); // the powers beyond the frontier: successions, drift, raids, envoys, the world's news
   firstContactMonthly(s); // the first meetings with peoples beyond the frontier, told in their year (R418)
   belliReditusMonthly(s); // the war you voted reaches your guest-friend, your hostages and the boy you raised (R419)
@@ -518,6 +523,9 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   visitorsMonthly(s); // and the kings and envoys who come to Rome in their years (Prusias, Caratacus, Tiridates)
   curiaMonthly(s); // and the House hears the nations under the emperors (Commagene, Arabia, the Euphrates, Dacia, the Goths)
   colloquiaMonthly(s); // and Caesar, or his legate, meets a king on the frontier with his companions (R433)
+  druidaeMonthly(s); // and the druids: the Aeduan in the Senate, the egg at Caesar's tribunal, Mona (R435)
+  hierosolymaMonthly(s); // and the Temple at Jerusalem: 63 BC, AD 40, AD 130 (R444)
+  regesMonthly(s); // and the princes Rome kept go out to their thrones or come back kings (R439)
 
   // —— Elections ——
   if (s.month === ELECTION_MONTH) holdElections(s);

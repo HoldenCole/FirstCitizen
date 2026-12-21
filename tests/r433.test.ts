@@ -140,3 +140,44 @@ it('a refuge in exile is the house\'s deed on the map and a note in the friend\'
   expect(houseDeeds(s, 'parthia').some((d) => /took refuge at their court in exile in 63 BC/.test(d))).toBe(true);
   expect(exterus(s, 'parthia', 'Orodes')?.notes.some((n) => /exiled/.test(n.t))).toBe(true);
 });
+
+it('consultant 33, H5 and H6: the kings meet only in peace with Parthia, the daughter goes to whoever reigns there, and the words read right', async () => {
+  const { foreignOf } = await import('../src/engine/foreignState');
+  const kings = COLLOQUIA.find((c) => c.id === 'colq_kings')!;
+  // Osroes reigns: he gets his daughter back, with a promise of the throne
+  const s = at('colq_kings');
+  const f = foreignOf(s, 'parthia');
+  f.ruler = 'Osroes'; delete f.rulerUntil;
+  expect(EVENTS.colq_kings.text(s, {})).toContain('King Osroes of Parthia is sent back the daughter Trajan took');
+  // another king reigns: she goes home all the same, and the throne stays in Rome
+  const t = at('colq_kings');
+  const g = foreignOf(t, 'parthia');
+  g.ruler = 'Vologaeses III'; delete g.rulerUntil;
+  const text = EVENTS.colq_kings.text(t, {});
+  expect(text).toContain('where Vologaeses III reigns now; the golden throne stays in Rome');
+  expect(text).not.toContain('King Osroes of Parthia is sent back');
+  expect(kings.away).not.toContain('sent King Osroes');
+  // at war with Parthia, Hadrian calls no meeting of the kings
+  const w = at('colq_kings');
+  w.world.wars = [{ id: 'w1', name: 'the Parthians', province: 'syria', enemyStrength: 50, startedYear: 128, progress: 0, severity: 2 } as never];
+  const { atWarWithRome } = await import('../src/engine/foreignState');
+  if (atWarWithRome(w, 'parthia')) expect(holds(w, kings)).toBe(false);
+  // "the Iazyges' regard", never "the Iazyges's", and a minus sign in the values
+  const z = at('colq_zanticus');
+  foreignOf(z, 'sarmatians').you = -2;
+  const hints = EVENTS.colq_zanticus.options.map((o) => o.hint!(z, {})).join(' ');
+  expect(hints).not.toContain("Iazyges's");
+  expect(hints).toContain("Iazyges' regard");
+  expect(hints).not.toMatch(/\(-\d|→ -\d/);
+  expect(hints).toMatch(/\(−2 → /);
+  // the Baiae echo names him as the hint did, and the boy has grown two years, not ten
+  const b = at('colq_bridge');
+  b.sflags.colqDarius = `boy|${b.playerId}`;
+  b.year = 39; b.month = 6; b.flags.colq_bridge = 37;
+  b.people[b.princepsId!].hist = 'caligula';
+  colloquiaMonthly(b);
+  const line = b.log.find((l) => /Baiae/.test(l.text))?.text ?? '';
+  expect(line).toContain('Gaius Caesar has ridden across the bay of Baiae');
+  expect(line).toContain('He is taller now');
+  expect(line).not.toContain('Caligula');
+});

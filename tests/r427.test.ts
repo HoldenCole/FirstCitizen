@@ -167,11 +167,14 @@ describe('R427: no war between powers for a power at war with Rome (G4)', () => 
 });
 
 describe('R427: the kings choose (engine/fidesRegum.ts)', () => {
-  /** 73 BC: Lucullus' war has begun; Tigranes, kin to Mithridates, is the player's client and must choose */
+  /** 68 BC: Rome is at war with the Pontic armies; Tigranes, kin to Mithridates and bound to him since 70 BC (Round 436:
+   *  data/alliances.ts bindsFrom; he is named in Lucullus' own war, so it is not used here), is the player's client and
+   *  must choose */
+  const pontic = (o: Partial<War> = {}): War => ({ id: 'wp', name: 'Pontic armies', province: 'asia', enemyStrength: 80, startedYear: -68, progress: 0, severity: 3, ...o });
   const caughtTigranes = () => {
     const s = game();
     tigranesClient(s);
-    s.year = -73; s.month = 3; s.world.wars = [lucullus({ chapter: 1 })];
+    s.year = -68; s.month = 3; s.world.wars = [pontic()];
     player(s).senator = true; player(s).dignitas = 20;
     s.player.influence = 30; s.player.money = 50_000;
     foreignOf(s, 'armenia').attitude = 0;
@@ -197,10 +200,10 @@ describe('R427: the kings choose (engine/fidesRegum.ts)', () => {
       }
     }
     expect(queued).toBe(1);
-    expect(['keep', 'still', 'over']).toContain(s.sflags[choiceKey('wl', 'armenia')]);
-    // a new war is a new choice
-    s.world.wars = [lucullus({ id: 'wl2', chapter: 1 })];
-    delete s.sflags.frOver_armenia; delete s.sflags.frStill_armenia;
+    expect(['keep', 'still', 'over']).toContain(s.sflags[choiceKey('wp', 'armenia')]);
+    // a new war is a new choice (Round 436: once the months a king who went over spent at war with Rome are forgotten)
+    s.world.wars = [pontic({ id: 'wp2' })];
+    delete s.sflags.frOver_armenia; delete s.sflags.frStill_armenia; delete s.flags.frWar_armenia;
     s.month = 0; fidesRegumMonthly(s);
     expect(scenes(s).length).toBe(1);
   });
@@ -233,7 +236,7 @@ describe('R427: the kings choose (engine/fidesRegum.ts)', () => {
         const inf = t.player.influence, money = t.player.money, dig = player(t).dignitas, you = t.foreign!.armenia.you!, att = t.foreign!.armenia.attitude;
         const es = t.world.wars[0].enemyStrength;
         const text = o.effect(t, p.ctx);
-        const ch = t.sflags[choiceKey('wl', 'armenia')] as 'keep' | 'still' | 'over';
+        const ch = t.sflags[choiceKey('wp', 'armenia')] as 'keep' | 'still' | 'over';
         got[ch]++;
         // the court's numbers move as the hints say, and the text states them
         expect(t.foreign!.armenia.you! - you).toBe(OUTCOME[ch].regard);
@@ -267,7 +270,7 @@ describe('R427: the kings choose (engine/fidesRegum.ts)', () => {
     expect(war.enemyStrength).toBe(es + overStrength(s, 'armenia'));
     expect(text).toContain(`the enemy's strength +${overStrength(s, 'armenia')} (now ${war.enemyStrength})`);
     expect(warEnemies(s, war)).toEqual(['pontus', 'armenia']);
-    s.year = -72;
+    s.year = -67;
     const r = januaryKings(s);
     expect(r.paid).toBe(0);
     expect(r.lines.some((t) => /Gifts arrive/.test(t))).toBe(false);
@@ -286,7 +289,7 @@ describe('R427: the kings choose (engine/fidesRegum.ts)', () => {
     expect(sitsStill(s, 'armenia')).toBe(true);
     expect(withholds(s, 'armenia')).toBe(true);
     expect(atWarWithRome(s, 'armenia')).toBe(false);
-    s.year = -72;
+    s.year = -67;
     const r = januaryKings(s);
     expect(r.paid).toBe(0);
     expect(r.lines).toContain('No gifts come from King Tigranes II of Armenia this January: he sits still in Rome\'s war, and sends nothing to a Roman until it ends.');
@@ -294,12 +297,12 @@ describe('R427: the kings choose (engine/fidesRegum.ts)', () => {
 
   it('a court with no Roman patron chooses off-screen once, with a world line that names its choice and the war', () => {
     const s = game();
-    s.year = -73; s.month = 3; s.world.wars = [lucullus({ chapter: 1 })];
+    s.year = -68; s.month = 3; s.world.wars = [pontic()];
     delete s.foreign!.armenia?.friend;
     for (let m = 3; m < 12; m++) { s.month = m; fidesRegumMonthly(s); }
     const lines = s.log.filter((l) => l.kind === 'world' && /^Tigranes II of Armenia (keeps faith with Rome|sits still in Rome's war|goes over to Mithridates VI of Pontus against Rome)/.test(l.text));
     expect(lines.length).toBe(1);
-    expect(lines[0].text).toMatch(/Mithridates and Tigranes/);
+    expect(lines[0].text).toMatch(/Pontic armies/);
     expect(lines[0].text).toMatch(/Armenia's attitude to Rome [+−]\d+ \(now −?\d+\)/);
     expect(s.pending.some((p) => p.eventId === 'fides_regum')).toBe(false);
   });

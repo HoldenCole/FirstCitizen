@@ -32,6 +32,8 @@ import { newsMonth } from './foreign';
 import { beatDue } from './histwars';
 import { reigningPrinceps } from './court';
 import { addOpinion, log, player, sgn } from './util';
+import { knowExterus } from './exteri';
+import { RR } from './regesRedeuntes';
 import { chance, clamp } from './rng';
 import * as fx from './effects';
 
@@ -211,6 +213,13 @@ const campOnly = (s: GameState): string | null => (inEast(s) ? null : 'Only a ma
 const houseOnly = (s: GameState): string | null => (inHouse(s) && !inEast(s) ? null : 'Only a senator in the House hears the letter read.');
 const stillHolds = (id: string) => (s: GameState) => { const v = VISITS.find((x) => x.id === id)!; return holds(s, v) && present(s, v); };
 
+/** Antiochus, the elder of the Syrian princes, goes into the house's record, and what the house did is kept as
+ *  engine/regesRedeuntes.ts reads it (sflags rrDid_antiochus), for its echoes: Verres' trial, and his crowning. */
+function syrianMet(s: GameState, choice: string, note: string): void {
+  knowExterus(s, 'seleucids', 'Antiochus XIII', 'envoy', { note });
+  s.sflags.rrDid_antiochus = `${choice}|${s.playerId}`;
+}
+
 const EV: Record<string, EventDef> = {
   vis_prusias: {
     id: 'vis_prusias', image: '🎓', title: () => 'A King in a Freedman\'s Cap', valid: stillHolds('vis_prusias'),
@@ -335,11 +344,23 @@ const EV2: Record<string, EventDef> = {
     text: () => `Two young princes of Syria, sons of King Antiochus Eusebes and Queen Selene, have been in Rome for two years asking the Senate to give their mother the throne of Egypt. They keep a household fit for kings, and the elder, Antiochus, carries among his treasures a lampstand of gold and gems that he means to dedicate on the Capitol when the temple is rebuilt. The Senate keeps putting off its answer. Now, with nothing to show, they are going home by way of Sicily, where Verres is governor.`,
     options: [
       { label: 'Speak in the House for their mother\'s claim to Egypt.', hint: () => `The Syrians' regard for you +${VISIT.syrSpeak}; Egypt's ${sgn(VISIT.syrEgypt)}`, blocked: senatorOnly,
-        effect: (s) => fx.join('You speak for Queen Selene, and the House puts off its answer again. In Alexandria they hear who spoke', regardOf(s, 'seleucids', 'The Syrians\'', VISIT.syrSpeak), regardOf(s, 'ptolemies', 'Egypt\'s', VISIT.syrEgypt)) },
-      { label: 'Lend them money for the road home.', hint: () => `−${den(VISIT.syrLoan)}; the Syrians' regard for you +${VISIT.syrLoanRegard}, and Prince Seleucus, his brother, your guest-friend if you have none at their court`, blocked: costs(VISIT.syrLoan),
-        effect: (s) => fx.join('The princes take your money with royal grace and a receipt in Greek', fx.money(s, -VISIT.syrLoan), regard(s, 'seleucids', VISIT.syrLoanRegard), befriend(s, 'seleucids', 'Prince Seleucus, his brother')) },
-      { label: 'Warn them about the governor of Sicily.', hint: () => `The Syrians' regard for you +${VISIT.syrWarn}`,
-        effect: (s) => fx.join('They thank you and go by Sicily anyway. In Syracuse Verres asks to see the lampstand, and keeps it', regard(s, 'seleucids', VISIT.syrWarn)) },
+        effect: (s) => {
+          syrianMet(s, 'press', 'went home from Rome without a hearing; you spoke for his mother\'s claim in the House');
+          return fx.join('You speak for Queen Selene, and the House puts off its answer again. In Alexandria they hear who spoke', regardOf(s, 'seleucids', 'The Syrians\'', VISIT.syrSpeak), regardOf(s, 'ptolemies', 'Egypt\'s', VISIT.syrEgypt));
+        } },
+      // the loan is settled when Antiochus reigns, or is lost (engine/regesRedeuntes.ts rrEchoAntiochus)
+      { label: 'Lend them money for the road home.', hint: () => `−${den(VISIT.syrLoan)}; the Syrians' regard for you +${VISIT.syrLoanRegard}, and Prince Seleucus, his brother, your guest-friend if you have none at their court; Antiochus swears to repay ${den(RR.anBack)}: a ${pct(RR.anPay)} chance he does, if he ever reigns`, blocked: costs(VISIT.syrLoan),
+        effect: (s) => {
+          syrianMet(s, 'loan', 'went home from Rome without a hearing; you lent the princes money for the road');
+          s.flags.rrLoan_antiochus = VISIT.syrLoan;
+          return fx.join('The princes take your money with royal grace and a receipt in Greek, and Antiochus swears to repay it with a king\'s interest when he reigns', fx.money(s, -VISIT.syrLoan), regard(s, 'seleucids', VISIT.syrLoanRegard), befriend(s, 'seleucids', 'Prince Seleucus, his brother'));
+        } },
+      // Verres' trial tells the story in 70 BC (engine/regesRedeuntes.ts rrEchoVerres)
+      { label: 'Warn them about the governor of Sicily.', hint: () => `The Syrians' regard for you +${VISIT.syrWarn}; when the story is told in court (70 BC), Dignitas +${RR.anWarnDig}`,
+        effect: (s) => {
+          syrianMet(s, 'warn', 'went home from Rome without a hearing; you warned him of Verres');
+          return fx.join(`They thank you and go by Sicily anyway. In Syracuse Verres asks to see the lampstand, and keeps it. If that story is ever told in court, men will remember who warned them (Dignitas +${RR.anWarnDig} in 70 BC)`, regard(s, 'seleucids', VISIT.syrWarn));
+        } },
       { label: 'Keep away.', hint: () => 'Nothing changes', effect: () => 'You let the princes go home with nothing, as the Senate does' },
     ],
   },

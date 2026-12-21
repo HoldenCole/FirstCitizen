@@ -67,6 +67,9 @@ export interface LetterDay {
   news?: string;
   /** what the house said, kept for the module's echoes: [sflags key, the choice for, the choice against] */
   said?: [string, string, string];
+  /** a tribune's law the tribes vote in the Forum: the House only debates it (the Gabinian and Manilian laws, Clodius'
+   *  Cyprus law; in 67 BC the consul Piso led the opposition: Dio 36.24, 36.37) */
+  plebs?: boolean;
 }
 /** The House's dated days, filled by each module at import. */
 export const DAYS: Record<string, LetterDay> = {};
@@ -274,10 +277,16 @@ function answer(s: GameState, d: LetterDay, choice: string, fid: string): string
   if (choice === 'l') return `A letter from ${city(s)}: the House decided without you. ${d.outcome}`;
   if (d.said) s.sflags[d.said[0]] = `${choice === 'a' ? d.said[2] : d.said[1]}|${s.playerId}`;
   const from = `A letter from ${city(s)}`;
-  const head = choice === 'f' ? `${from}: your letter to the consul was read in the House before the vote, for the motion, and the fathers heard your name.`
-    : choice === 'a' ? `${from}: your letter to the consul was read in the House before the vote, against the motion, and the fathers heard your name.`
-      : choice === 'c' ? `Your freedman writes from ${city(s)}: he went round the senators' doors in your name, morning after morning, and asked each of them for his vote.`
-        : `${from}: ${fn} spoke for the motion in your name, and told the House he spoke for you.`;
+  // a tribune's law is voted by the tribes in the Forum: the House only debates it (consultant 33, H10)
+  const head = d.plebs
+    ? (choice === 'f' ? `${from}: the consul read your letter in the House when the fathers debated the law, and your name went round the Forum before the tribes voted; you were for it.`
+      : choice === 'a' ? `${from}: the consul read your letter in the House when the fathers debated the law, and your name went round the Forum before the tribes voted; you were against it.`
+        : choice === 'c' ? `Your freedman writes from ${city(s)}: he went round the senators' doors in your name, morning after morning, and then round the men who carry the votes of the tribes.`
+          : `${from}: ${fn} spoke for the law in your name, in the House and at the tribune's meeting in the Forum, and told them both he spoke for you.`)
+    : choice === 'f' ? `${from}: your letter to the consul was read in the House before the vote, for the motion, and the fathers heard your name.`
+      : choice === 'a' ? `${from}: your letter to the consul was read in the House before the vote, against the motion, and the fathers heard your name.`
+        : choice === 'c' ? `Your freedman writes from ${city(s)}: he went round the senators' doors in your name, morning after morning, and asked each of them for his vote.`
+          : `${from}: ${fn} spoke for the motion in your name, and told the House he spoke for you.`;
   const parts = applyOf(s, choice === 'a' ? d.con : d.pro, choice === 'c' || choice === 's');
   return fx.join(`${head} ${d.outcome}`, ...parts);
 }
@@ -288,7 +297,10 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => { const d = DAYS[String(c.d)]; const pc = player(s); return !!d && pc.alive && pc.senator && !pc.exiled && d.holds(s); },
     text: (s, c) => {
       const d = DAYS[String(c.d)];
-      return `${openingText(OPEN, s, c)}\n\n${d ? d.motion(s) : 'There is business before the House.'}\n\nA letter from you would be read in the House, if it reached the consul in time; or your freedman could go round the senators' doors with your name.`;
+      const how = d?.plebs
+        ? 'The tribes will vote it in the Forum, but the fathers will debate it first: a letter from you would be read in the House, if it reached the consul in time; or your freedman could go round the doors with your name.'
+        : 'A letter from you would be read in the House, if it reached the consul in time; or your freedman could go round the senators\' doors with your name.';
+      return `${openingText(OPEN, s, c)}\n\n${d ? d.motion(s) : 'There is business before the House.'}\n\n${how}`;
     },
     options: [
       { label: 'Write to the consul for the motion.', hint: (s, c) => joinHint(`Influence −${L.writeInf}`, laterHint(s, c, 'pro', false)),

@@ -14,13 +14,16 @@ import type { GameState, Person } from './types';
 import { EVENTS, fitting, openingText, rollOpening, type EventDef, type Opening } from './events';
 import { ACTIONS } from './actions';
 import { chance, clamp, pick, rand } from './rng';
-import { addOpinion, age, log, netWorth, player, stat } from './util';
+import { addOpinion, addYears, age, log, netWorth, player, shortName, stat, yearLabel, yearsBetween } from './util';
 import { factionName } from './factionNames';
 import * as fx from './effects';
 import { atWarWithRome, attitudeWord, foreignOf, foreignView, mightWord, powersNow, regardWord, rulerNow } from './foreignState';
-import { POWER_DEFS, footingIn, rulerIn, type PowerDef } from '../data/powers';
+import { POWER_DEFS, bordersIn, footingIn, rulerIn, type PowerDef } from '../data/powers';
+import { PROVINCES, isRomanIn, provinceNameIn } from '../data/world';
+import { courtWays, godsIn, goodsIn } from '../data/courtWays';
+import { governorOf } from './provstate';
 import { arcSoon } from './arcs';
-import { MISSION_FLAGS, abroadSuccession, clearMission, exileStart, refugeOpen, refugeTaken, takeRefuge } from './abroadState';
+import { MISSION_FLAGS, abroadSuccession, clearMission, closeRefuge, exileStart, houseRefuges, refugeOpen, refugeTaken, takeRefuge, writeRefuges, type Refuge } from './abroadState';
 import { hostNames, hostTown } from './hospites';
 import { knowExterus } from './exteri';
 
@@ -503,20 +506,397 @@ function newsFromFriends(s: GameState): void {
   }
 }
 
-/** Where the house took refuge in exile, kept for the Your-house view (ui/map.tsx houseDeeds) as "power:year" entries in
- *  sflags.refugeAt, which outlive the man (the house's deed), and as a note in the friend's record (engine/exteri.ts). */
+/** Where the house took refuge in exile, kept for the Your-house view (ui/map.tsx houseDeeds and houseLine) in
+ *  sflags.refugeAt (engine/abroadState.ts houseRefuges: the power, the year, the ruler who received him; the year he
+ *  left and how, once he does), which outlives the man (the house's deed), and as a note in the friend's record
+ *  (engine/exteri.ts). */
 function refugeDeed(s: GameState, id: string, friend?: string): void {
-  const list = (s.sflags.refugeAt ?? '').split(',').filter(Boolean);
-  list.push(`${id}:${s.year}`);
-  s.sflags.refugeAt = list.slice(-6).join(',');
+  const list = houseRefuges(s);
+  const king = rulerNow(s, id);
+  list.push(king ? { id, from: s.year, king } : { id, from: s.year });
+  writeRefuges(s, list);
   if (friend) knowExterus(s, id, friend, 'friend', { note: 'took you into his house when Rome exiled you' });
 }
 /** The years your house took refuge at a court in exile. */
-export const refugeYears = (s: GameState, id: string): number[] =>
-  (s.sflags.refugeAt ?? '').split(',').filter(Boolean).map((e) => e.split(':')).filter(([p]) => p === id).map(([, y]) => Number(y));
+export const refugeYears = (s: GameState, id: string): number[] => houseRefuges(s).filter((r) => r.id === id).map((r) => r.from);
 
 /** The courts where your guest-friend could take you in: standing, not at war with Rome. */
 const refuges = (s: GameState): PowerDef[] => powersNow(s).filter((d) => !!s.foreign?.[d.id]?.friend && !atWarWithRome(s, d.id));
+
+// —— The chapter of a refuge: an exile's life at a court abroad (R440) ——
+// A Roman who fled to a king lived at his court as a guest, and the king made use of him. Themistocles learned Persian
+// within a year and lived out his life on the revenues of three cities the king gave him (Thucydides 1.138); Demaratus
+// told Xerxes what the Greeks would do, and was laughed at (Herodotus 7.101–105); Hannibal advised Antiochus on war with
+// Rome (Livy 36.7) and commanded Prusias' ships, until Rome sent Flamininus to demand him and he took poison (Livy
+// 39.51; Nepos, Hannibal 10–12). A Roman at a king's court wore its dress: Rabirius Postumus wore the Greek cloak at
+// Alexandria as Ptolemy's minister, and Cicero excused it by Rutilius, who had done the same at Mytilene (Cicero, For
+// Rabirius Postumus 25–27). Sertorius schooled the sons of Spanish chiefs in Greek and Latin at Osca (Plutarch,
+// Sertorius 14). Roman traders were at every court (at Cirta and Vaga: Sallust, Jugurtha 26, 47; at Petra: Strabo
+// 16.4.21), Rome's envoys came and went (Polybius 29.27; Livy 39.51), and exiles found each other abroad (Brutus
+// visited Marcellus at Mytilene: Seneca, Consolation to Helvia 9.4–8). When the recall came a man chose: Metellus
+// Numidicus went home, for Rome's sake; Rutilius Rufus refused his return to Sulla, and grew old at Smyrna writing his
+// own life (Seneca, Letters 24.4; Tacitus, Agricola 1); Ovid wrote from Tomis for years begging to come home, and died
+// there (Ovid, Tristia; Letters from Pontus). The chapter's flags are engine/abroadState.ts COURT_FLAGS.
+
+/** The exile's term: the year he may come home (the courts' s.flags.exileUntil, or his own exiledUntil). */
+const exileTerm = (s: GameState): number | undefined => player(s).exiledUntil ?? s.flags.exileUntil;
+/** "at Cirta", "in the Hercynian forest": a people's seat in a sentence. */
+const atPlace = (d: PowerDef) => (/^the /.test(d.capital.name) ? `in ${d.capital.name}` : `at ${d.capital.name}`);
+const toPlace = (d: PowerDef) => (/^the /.test(d.capital.name) ? `into ${d.capital.name}` : `to ${d.capital.name}`);
+/** A verb for whoever keeps the court: the ruler, or (where no one rules this year) the chiefs. */
+const vb = (s: GameState, id: string, one: string, many: string) => (rulerNow(s, id) ? one : many);
+const hostHe = (s: GameState, id: string) => (rulerNow(s, id) ? he(s, id) : 'they');
+const mightOf = (s: GameState, id: string) => foreignView(s, id)?.might ?? 40;
+const youAt = (s: GameState, id: string) => foreignView(s, id)?.you ?? 0;
+
+/** The scenes of a refuge, as bits in flags.refugeDone: the ruler's table first; then the ruler's requests (a letter to
+ *  Rome's governor, a son to teach, counsel before Rome's envoys) and Romans with news (a trader, a senator on Rome's
+ *  business, another exile) in turn; the recall last, when the exile could end. */
+const CT = { table: 1, letter: 2, tutor: 4, counsel: 8, trader: 16, envoy: 32, exile: 64 } as const;
+type CourtScene = keyof typeof CT;
+const REQUESTS: CourtScene[] = ['letter', 'tutor', 'counsel'];
+const NEWS: CourtScene[] = ['trader', 'envoy', 'exile'];
+export const COURT_EVENT: Record<CourtScene, string> = { table: 'abroad_court_table', letter: 'abroad_court_letter', tutor: 'abroad_court_tutor', counsel: 'abroad_court_counsel', trader: 'abroad_court_trader', envoy: 'abroad_court_envoy', exile: 'abroad_court_exile' };
+export const RECALL_EVENT = 'abroad_court_recall';
+/** The ruler's requests and the Romans with news. */
+export const courtKind = (eventId: string): 'request' | 'news' | undefined => {
+  const k = (Object.keys(COURT_EVENT) as CourtScene[]).find((x) => COURT_EVENT[x] === eventId);
+  return k && REQUESTS.includes(k) ? 'request' : k && NEWS.includes(k) ? 'news' : undefined;
+};
+/** Months between the scenes of a man who would not go home. */
+export const STAY_GAP = 30;
+/** Months between the scenes: the months of exile left, less two, shared among four scenes, 4 to 24 (24 with no term). */
+export function refugeGap(s: GameState): number {
+  const term = exileTerm(s);
+  if (term === undefined) return 24;
+  return clamp(Math.round((yearsBetween(s.year, term) * 12 - s.month - 2) / 4), 4, 24);
+}
+/** The recall can be offered: the exile's term is this year or past, or comes with the new year and it is autumn
+ *  (October to December), before the letter that brings him home in January (turn.ts queues exile_ends). Pure. */
+export function recallDue(s: GameState): boolean {
+  const term = exileTerm(s);
+  if (term === undefined) return false;
+  const y = yearsBetween(s.year, term);
+  return y <= 0 || (y === 1 && s.month >= 9);
+}
+
+// what the ruler's requests and the Romans' news cost and bring (the hints state them; tests/r440.test.ts holds them to it)
+/** A ruler's thanks for a letter to Rome's governor that worked: 1,000 denarii and 30 for each point of the court's might. */
+export const courtThanks = (s: GameState, id: string): number => Math.round((1000 + 30 * mightOf(s, id)) / 100) * 100;
+/** A teacher's fees for a year of a prince's lessons. */
+export const tutorFee = (s: GameState, id: string): number => Math.round((500 + 15 * mightOf(s, id)) / 100) * 100;
+/** A trader's thanks for goods that went through the tolls untaxed. */
+export const traderShare = (s: GameState, id: string): number => Math.round((600 + 20 * mightOf(s, id)) / 100) * 100;
+export const WINE_COST = 600;
+/** Another exile's keep through a winter. */
+export const KEEP_COST = 800;
+/** The ruler's parting gift to a guest who goes home, and the estate he gives one who stays. */
+export const partingGift = (s: GameState, id: string): number => Math.round((1500 + 40 * mightOf(s, id)) / 100) * 100;
+export const estateGift = (s: GameState, id: string): number => Math.round((4000 + 100 * mightOf(s, id)) / 500) * 500;
+type Who = Person | undefined;
+const manOf = (s: GameState, c: Ctx): Who => s.people[String(c.who)];
+const manName = (s: GameState, c: Ctx) => { const p = manOf(s, c); return p ? shortName(p) : 'the Roman'; };
+/** Every chance the chapter's scenes roll with, for the hints. */
+export const courtOdds = {
+  /** plead the ruler's case to the governor: oratory, and the governor's opinion of you */
+  plead: (s: GameState, c: Ctx) => clamp(0.3 + stat(player(s), 'oratory') * 0.03 + (manOf(s, c)?.opinion ?? 0) / 300, 0.1, 0.85),
+  /** tell the ruler plainly what Rome will grant: oratory, and the court's regard for you */
+  truth: (s: GameState, c: Ctx) => clamp(0.35 + stat(player(s), 'oratory') * 0.025 + youAt(s, String(c.pid)) / 400, 0.1, 0.85),
+  latin: (s: GameState) => fx.checkChance(s, 'learning', 10),
+  rhetor: (s: GameState) => fx.checkChance(s, 'oratory', 10),
+  firm: (s: GameState) => fx.checkChance(s, 'intrigue', 10),
+  meet: (s: GameState) => fx.checkChance(s, 'oratory', 11),
+  /** a word at court for a trader: the court's regard for you */
+  trader: (s: GameState, c: Ctx) => clamp(0.3 + youAt(s, String(c.pid)) / 150, 0.15, 0.85),
+  /** a senator speaks for your recall: his opinion of you, and your influence */
+  plea: (s: GameState, c: Ctx) => clamp(0.15 + (manOf(s, c)?.opinion ?? 0) / 400 + s.player.influence / 300, 0.05, 0.6),
+  /** another exile taken in at court: the court's regard for you */
+  present: (s: GameState, c: Ctx) => clamp(0.25 + youAt(s, String(c.pid)) / 150, 0.1, 0.8),
+};
+
+/** Move a court's attitude to Rome and its regard for you; the text states the changes that really happened. */
+function shift(s: GameState, id: string, att: number, you: number): string {
+  const d = POWER_DEFS[id];
+  const f = foreignOf(s, id);
+  const a0 = f.attitude, y0 = f.you ?? 0;
+  if (att) f.attitude = clamp(a0 + att, -100, 100);
+  if (you) f.you = clamp(y0 + you, -100, 100);
+  f.lastAt = absAt(s);
+  return fx.join(att ? `attitude of ${d.people} to Rome ${sg(f.attitude - a0)} (now ${num(f.attitude)})` : '', you ? `their regard for you ${sg((f.you ?? 0) - y0)} (now ${num(f.you ?? 0)})` : '');
+}
+/** A Roman's opinion of you moves; the text states the change that really happened. */
+function opinionOf(p: Who, d: number, why: string): string {
+  if (!p) return '';
+  const o0 = p.opinion;
+  addOpinion(p, d, why);
+  const got = Math.round(p.opinion - o0);
+  return got ? `${shortName(p)}'s opinion of you ${sg(got)}` : '';
+}
+
+/** What the ruler wants of Rome's governor: Roman tax-farmers on his land; a Roman lender asking the governor for
+ *  soldiers to collect a debt (as Scaptius had cavalry from Appius to besiege the council of Salamis: Cicero, Letters
+ *  to Atticus 5.21.10–12, 6.1.6); raiders across the frontier; a fugitive with his silver; and, under the Republic, for
+ *  a court that is not yet Rome's friend, the Senate's title of friend of the Roman people (Caesar, Gallic War 1.35,
+ *  1.43). */
+const MATTERS: { ok?: (s: GameState, id: string) => boolean; t: (s: GameState, id: string, prov: string) => string }[] = [
+  { t: (s, id, prov) => `Roman tax-farmers working the frontier of ${prov} have been driving cattle off land ${he(s, id)} says is ${his(s, id)}` },
+  { t: (s, id) => `A Roman moneylender holds ${his(s, id)} revenues in pledge for an old loan, and has asked the governor for soldiers to collect them` },
+  { t: (s, id) => `Raiders from the Roman side of the frontier have been driving off ${his(s, id)} herds, and ${his(s, id)} young men want leave to follow them across` },
+  { t: (s, id, prov) => `One of ${his(s, id)} nobles has fled across the frontier with silver from ${his(s, id)} treasury, and lives in ${prov} under the governor's protection` },
+  { ok: (s, id) => !emperor(s) && !['ally', 'client', 'friend'].includes(footingIn(POWER_DEFS[id], s.year)), t: (s, id) => `${cap1(he(s, id))} wants the Senate to name ${him(s, id)} a friend of the Roman people, and needs the governor's good word for it` },
+];
+
+/** Where a scene can come from, with what it needs: undefined when it cannot come now (no ruler to ask it, no Roman
+ *  governor across the border, no senator or exile to arrive). Rolls dice: call when queuing. */
+function sceneCtx(s: GameState, id: string, k: CourtScene): Ctx | undefined {
+  const d = POWER_DEFS[id];
+  const ruled = !!rulerNow(s, id);
+  const fam = s.playerFamilyId;
+  switch (k) {
+    case 'letter': {
+      if (!ruled) return undefined;
+      const govs = bordersIn(d, s.year).filter((p) => PROVINCES[p] && isRomanIn(PROVINCES[p], s.year))
+        .map((p) => ({ p, g: governorOf(s, p) })).filter((x) => !!x.g && x.g.alive && !x.g.exiled && x.g.familyId !== fam);
+      if (!govs.length) return undefined;
+      const { p, g } = pick(s, govs);
+      const ms = MATTERS.map((_, i) => i).filter((i) => MATTERS[i].ok?.(s, id) ?? true);
+      return { prov: p, who: g!.id, m: pick(s, ms) };
+    }
+    case 'tutor': return ruled && courtSort(s, { pid: id }) !== 'council' ? {} : undefined;
+    case 'counsel': return ruled ? {} : undefined;
+    case 'trader': return { g: Math.floor(rand(s) * 12) };
+    case 'envoy': {
+      const men = Object.values(s.people).filter((p) => p.alive && p.senator && !p.exiled && p.gender === 'm' && p.id !== s.playerId && p.familyId !== fam);
+      return men.length ? { who: pick(s, men).id } : undefined;
+    }
+    case 'exile': {
+      // the exile with most cause to come to your door: the one who thinks best of you
+      const men = Object.values(s.people).filter((p) => p.alive && p.exiled && p.gender === 'm' && p.id !== s.playerId && p.familyId !== fam)
+        .sort((a, b) => b.opinion - a.opinion || (a.id < b.id ? -1 : 1));
+      return men.length ? { who: men[0].id } : undefined;
+    }
+    default: return {};
+  }
+}
+/** The next scene of the chapter: the table first, then a request and news in turn (one that can come now, chosen at
+ *  random); a man who stays sees the court's life come round again once every scene has come. Rolls dice. */
+function nextScene(s: GameState, id: string): { k: CourtScene; c: Ctx } | undefined {
+  if (!((s.flags.refugeDone ?? 0) & CT.table)) return { k: 'table', c: {} };
+  for (let round = 0; round < 2; round++) {
+    const done = s.flags.refugeDone ?? 0;
+    const n = [...REQUESTS, ...NEWS].filter((k) => done & CT[k]).length;
+    for (const kinds of n % 2 === 0 ? [REQUESTS, NEWS] : [NEWS, REQUESTS]) {
+      const open = kinds.filter((k) => !(done & CT[k]));
+      while (open.length) {
+        const k = open.splice(Math.floor(rand(s) * open.length), 1)[0];
+        const c = sceneCtx(s, id, k);
+        if (c) return { k, c };
+      }
+    }
+    if (!s.flags.refugeStay) return undefined;
+    s.flags.refugeDone = CT.table;
+  }
+  return undefined;
+}
+
+/** He goes to live at the court that took him in: the old refuge (if any) closes, the house's record notes the new one,
+ *  and the chapter begins: the ruler's table two months on. */
+function enterCourt(s: GameState, id: string, friend?: string): void {
+  if (s.sflags.refugeCourt) closeRefuge(s);
+  refugeDeed(s, id, friend);
+  s.sflags.refugeCourt = id;
+  s.flags.refugeFrom = now(s);
+  s.flags.refugeGap = refugeGap(s);
+  s.flags.refugeNext = now(s) + 2;
+  s.flags.refugeDone = 0;
+}
+/** Every month, before the scenes: the refuge closes when he is home, when a new sentence begins (a new refuge may be
+ *  offered), or when the court that sheltered him falls. */
+function refugeWatch(s: GameState): void {
+  const id = s.sflags.refugeCourt;
+  if (!id) return;
+  if (!player(s).exiled) { closeRefuge(s, 'home'); return; }
+  if (!refugeTaken(s)) { closeRefuge(s); return; }
+  const d = POWER_DEFS[id];
+  if (!d || !standsNow(s, id)) {
+    if (d) log(s, `${d.name} is no more, and the court that sheltered you in exile has gone with it. You live on among strangers as a private man, until Rome lets you home.`, 'bad');
+    closeRefuge(s, 'fell');
+  }
+}
+/** The scenes at the court: the recall when the exile could end, offered once whatever else waits; otherwise the next
+ *  scene when it is due and nothing else waits. None while Rome is at war with his hosts, or once he has chosen to go
+ *  home. */
+function refugeMonthly(s: GameState): void {
+  const id = s.sflags.refugeCourt;
+  if (!id || s.flags.refugeHome || !standsNow(s, id) || atWarWithRome(s, id)) return;
+  if (!s.flags.refugeRecall && recallDue(s)) {
+    s.flags.refugeRecall = 1;
+    s.pending.push({ eventId: RECALL_EVENT, ctx: { pid: id } });
+    return;
+  }
+  if (s.pending.length || now(s) < (s.flags.refugeNext ?? 0)) return;
+  const next = nextScene(s, id);
+  if (!next) { s.flags.refugeNext = now(s) + 6; return; }
+  s.flags.refugeDone = (s.flags.refugeDone ?? 0) | CT[next.k];
+  const c: Ctx = { pid: id, k: rulerNow(s, id) ?? '', ...next.c };
+  if (next.k === 'table') c.o = rollOpening(s, COURT_EVENT.table, TABLE_OPEN, c);
+  s.pending.push({ eventId: COURT_EVENT[next.k], ctx: c });
+  s.flags.refugeNext = now(s) + (s.flags.refugeGap ?? refugeGap(s));
+}
+
+// —— The refuge in the Your-house view (ui/map.tsx houseLine) ——
+/** Where a refuge of the house was, as its record keeps it: "at the court of King Micipsa of Numidia at Cirta", "in the
+ *  hall of the chief Vercingetorix of the Gauls at Gergovia", "at Ctesiphon among the Parthians" when no one ruled. Pure. */
+export function refugePlace(r: Refuge): string {
+  const d = POWER_DEFS[r.id];
+  if (!d) return 'abroad';
+  const at = atPlace(d);
+  if (!r.king) return `${at} among ${d.people}`;
+  const h = d.rulers.find((x) => x.name === r.king && x.from <= r.from && r.from <= x.to) ?? d.rulers.find((x) => x.name === r.king);
+  let t = h?.title || d.title;
+  if (h?.queen) t = t.replace(/king/i, (m) => (m[0] === 'K' ? 'Queen' : 'queen'));
+  const who = /^[A-Z]/.test(t) ? `${r.king} of ${d.name}` : /^(king|queen)$/i.test(t) ? `${cap1(t.toLowerCase())} ${r.king} of ${d.name}` : `the ${t.toLowerCase()} ${r.king} of ${d.kind === 'tribes' ? d.people : d.name}`;
+  if (d.kind === 'tribes') return `in the hall of ${who} ${at}`;
+  if ((d.kind === 'city' || d.kind === 'league') && !/^(king|queen)$/i.test(t)) return `${at}, under ${who}`;
+  return `at the court of ${who} ${at}`;
+}
+/** The years of a refuge: "63–60 BC", "AD 5–9", "since 63 BC" while he is there; one year for a record from before R440. */
+function refugeSpan(r: Refuge, open: boolean): string {
+  if (r.to === undefined) return open ? `since ${yearLabel(r.from)}` : yearLabel(r.from);
+  if (r.to === r.from) return yearLabel(r.from);
+  if (r.from < 0 && r.to < 0) return `${-r.from}–${-r.to} BC`;
+  if (r.from > 0) return `AD ${r.from}–${r.to}`;
+  return `${yearLabel(r.from)}–${yearLabel(r.to)}`;
+}
+/** The house's refuges abroad, for the Your-house view's summary line: "your refuge at the court of Orodes II of Parthia
+ *  at Ctesiphon, 63–60 BC"; "…, since 63 BC" while he is there; "…, the recall refused"; "…, until Numidia fell". Pure. */
+export function refugeSummary(s: GameState): string[] {
+  const list = houseRefuges(s);
+  const openAt = s.sflags.refugeCourt ? list.map((r) => r.id === s.sflags.refugeCourt && r.to === undefined).lastIndexOf(true) : -1;
+  return list.map((r, i) => {
+    const open = i === openAt;
+    const tail = r.how === 'stay' || (open && s.flags.refugeStay) ? ', the recall refused' : r.how === 'fell' ? `, until ${POWER_DEFS[r.id]?.name ?? 'the kingdom'} fell` : '';
+    return `your refuge ${refugePlace(r)}, ${refugeSpan(r, open)}${tail}`;
+  });
+}
+
+// —— The chapter's scenes: their openings and their words ——
+const friendOf = (s: GameState, id: string) => foreignView(s, id)?.friend;
+const royalAt = (s: GameState, c: Ctx) => !!rulerNow(s, String(c.pid)) && courtSort(s, c) === 'royal';
+const chiefAt = (s: GameState, c: Ctx) => !!rulerNow(s, String(c.pid)) && courtSort(s, c) === 'tribes';
+/** The ruler's table: how a court, a chief's hall or a city's council receives the exile. */
+const TABLE_OPEN: Opening[] = [
+  { ok: royalAt, text: (s, c) => { const id = String(c.pid); return `${rulerStyle(s, id)} receives you ${atPlace(POWER_DEFS[id])} as ${his(s, id)} guest, and on your first evening you are given a place at ${his(s, id)} table, below ${his(s, id)} kinsmen and above ${his(s, id)} generals.`; } },
+  { ok: (s, c) => royalAt(s, c) && !!friendOf(s, String(c.pid)), text: (s, c) => { const id = String(c.pid); return `Your guest-friend ${friendOf(s, id)} presents you at court ${atPlace(POWER_DEFS[id])}. ${cap1(theTitle(s, id))} looks the Roman exile over for a long moment, asks after the Senate as a man asks after an old enemy's health, and has a place made for you at ${his(s, id)} table.`; } },
+  { ok: chiefAt, text: (s, c) => { const id = String(c.pid); return `${rulerStyle(s, id)} takes you into ${his(s, id)} hall ${atPlace(POWER_DEFS[id])}, among ${his(s, id)} sworn men, and gives you a seat by the fire in the place of a guest.`; } },
+  { ok: (s, c) => chiefAt(s, c) && !!friendOf(s, String(c.pid)), text: (s, c) => { const id = String(c.pid); return `Your guest-friend ${friendOf(s, id)} brings you to the hall of ${rulerMid(s, id)} ${atPlace(POWER_DEFS[id])}. The warriors look the Roman over and say nothing, until ${theTitle(s, id)} sends you ${his(s, id)} own cup, and the hall is loud again.`; } },
+  { ok: (s, c) => !!rulerNow(s, String(c.pid)) && courtSort(s, c) === 'council', text: (s, c) => { const id = String(c.pid); return `The councillors ${atPlace(POWER_DEFS[id])} receive you in their council house, and ${rulerMid(s, id)} gives you a seat among the guests of the city.`; } },
+  { ok: (s, c) => !rulerNow(s, String(c.pid)), text: (_s, c) => { const d = POWER_DEFS[String(c.pid)]; return `No one man rules ${d.people} this year. The chief men receive you ${atPlace(d)}, give you a place at their feasts, and watch what you do there.`; } },
+];
+/** A court with no line of its own in data/courtWays.ts, by its kind. */
+const WAYS_BY_SORT: Record<CourtSort | 'none', string> = {
+  royal: 'The court has an order of its own, and a stranger is watched until he learns it: who sits nearest the throne, who may speak first, and what gift is owed, and when.',
+  tribes: 'In the hall the men sit by rank and boast of their deeds over the drink; a guest is safe at the hearth, and never allowed to forget that he is a guest.',
+  council: 'The city is governed by its council, and its quarrels are argued in the open, where every word a Roman says is weighed.',
+  none: 'With no one man over them, the chief men quarrel over everything, and each would like the Roman guest on his own side.',
+};
+function tableTitle(s: GameState, id: string): string {
+  const r = rulerNow(s, id), d = POWER_DEFS[id];
+  if (!r) return `Among ${d.people}`;
+  const k = courtSort(s, { pid: id });
+  return k === 'tribes' ? `In the Hall of ${r}` : k === 'council' ? `A Guest of ${d.capital.name}` : `At the Table of ${r}`;
+}
+function tableText(s: GameState, c: Ctx): string {
+  const id = String(c.pid);
+  const ruler = rulerNow(s, id);
+  const ways = courtWays(s, id, ruler ?? '') || WAYS_BY_SORT[ruler ? courtSort(s, c) : 'none'];
+  const g = godsIn(id, s.year);
+  return [openingText(TABLE_OPEN, s, c), ways, g ? `Their worship is their own: ${g}.` : '', 'How you live among them will be watched here, and reported in Rome.'].filter(Boolean).join(' ');
+}
+/** What a man who lives as his hosts live does: at Jerusalem a stranger keeps the Law at table and sends an offering to
+ *  the Temple (Tacitus, Histories 5.5); elsewhere he stands with them at their sacrifices. */
+const livesAs = (id: string) => (id === 'judaea'
+  ? 'You put off the toga, keep their Law at table, and send an offering to the Temple. By the end of the season the court has stopped calling you the Roman'
+  : 'You put off the toga for the dress of the court, eat what they eat, and stand with them at their sacrifices. By the end of the season the court has stopped calling you the Roman');
+/** Where a man in disgrace goes to ask for shelter at this court. */
+function seatOf(s: GameState, id: string): string {
+  if (!rulerNow(s, id)) return 'the chief men';
+  const k = courtSort(s, { pid: id });
+  return k === 'tribes' ? 'the hall' : k === 'council' ? 'the council house' : 'the palace';
+}
+/** The news a Roman trader brings from Italy: this year's consuls, by name. */
+function romeNews(s: GameState): string {
+  const cs = (s.magistrates.consul ?? []).map((pid) => s.people[pid]).filter((p): p is Person => !!p).slice(0, 2);
+  return cs.length === 2 ? `${shortName(cs[0])} and ${shortName(cs[1])} are consuls this year` : 'the grain ships still come up the Tiber, and the Senate still sits';
+}
+/** Why a senator cannot shorten this exile. */
+function recallBar(s: GameState): string | null {
+  const term = exileTerm(s);
+  if (term === undefined) return s.flags.refugeStay ? 'You have told Rome you will not come home.' : 'Your exile has no term to shorten.';
+  if (yearsBetween(s.year, term) <= 1) return 'Your exile already ends with the new year.';
+  return null;
+}
+/** A year off the exile, wherever its term is kept. */
+function shortenExile(s: GameState): number {
+  const pc = player(s);
+  const t = addYears(exileTerm(s) ?? s.year, -1);
+  if (pc.exiledUntil !== undefined) pc.exiledUntil = t;
+  else s.flags.exileUntil = t;
+  return t;
+}
+/** Men who chose, by the year: who stayed (Themistocles: Thucydides 1.138; Hannibal, from his death in 183 BC: Livy
+ *  39.51; Rutilius Rufus, who refused his return to Sulla: Seneca, Letters 24.4, and grew old at Smyrna: Ovid, Letters
+ *  from Pontus 1.3.63–64); who went home (Camillus: Livy 5.32, 5.46; Metellus Numidicus, recalled in 98 BC: Appian,
+ *  Civil Wars 1.33, and "for Rome's sake": Seneca, Letters 24.4; Cicero, home in the sixteenth month: Plutarch, Cicero
+ *  33); and the exile who begged to come home and was never let (Ovid at Tomis, dead by AD 18). Pure. */
+export function precedents(y: number): string {
+  const stay = y >= -81 ? 'Rutilius Rufus would not come home even when Sulla recalled him, and grew old at Smyrna'
+    : y >= -183 ? 'Hannibal lived at King Prusias\' court until Rome sent for him, and took poison rather than be handed over'
+      : 'Themistocles, driven out of Athens, lived out his life at the Persian court on the revenues of three cities the king gave him';
+  const home = y >= -57 ? 'Cicero came home in the sixteenth month of his exile, and the towns of Italy came out to meet him'
+    : y >= -98 ? 'Metellus Numidicus went home when Rome recalled him, for Rome\'s sake rather than his own'
+      : 'Camillus came back from exile at Ardea to save Rome from the Gauls';
+  const ovid = y >= 18 ? ' Ovid begged from Tomis for years to be let home, and died there.' : '';
+  return `Men have chosen both ways. ${stay}; ${home}.${ovid}`;
+}
+const YEARS_WORD = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+function recallText(s: GameState, c: Ctx): string {
+  const id = String(c.pid), d = POWER_DEFS[id];
+  const why = s.flags.withdrawn ? 'Your friends write from Rome that the storm has passed: you may come home in January'
+    : emperor(s) ? 'A letter comes under Caesar\'s seal: he has pardoned you, and you may come home in January'
+      : 'A letter comes from Rome: a friendly tribune has carried a law for your recall, and you may come home in January';
+  const offer = !rulerNow(s, id) ? 'land, and a place among them for the rest of your life'
+    : d.kind === 'tribes' ? `land and cattle, and a place in ${his(s, id)} hall for the rest of your life`
+      : `an estate near ${d.capital.name}, a place at ${his(s, id)} side, and ${his(s, id)} protection for the rest of your life`;
+  const years = Math.floor((now(s) - (s.flags.refugeFrom ?? now(s))) / 12);
+  const lived = years >= 1 ? ` You have lived among them for ${years <= 12 ? YEARS_WORD[years] : years} year${years === 1 ? '' : 's'}.` : '';
+  return `${why}.${lived} ${cap1(rulerMid(s, id))} ${vb(s, id, 'sends', 'send')} for you the same day. ${cap1(hostHe(s, id))} would keep you: ${offer}. ${precedents(s.year)}`;
+}
+/** Go home: the ruler's parting gift and good will go with him; the exile itself ends in January (exile_ends). */
+function goHome(s: GameState, id: string): string {
+  const pc = player(s), d = POWER_DEFS[id];
+  s.flags.refugeHome = 1;
+  s.player.houseHistory.push(`${yl(s)}: ${pc.praenomen} ${pc.nomen}, recalled from exile, took leave of ${rulerNow(s, id) ? `the court of ${rulerMid(s, id)}` : d.people} to come home.`);
+  return fx.join(`${cap1(rulerMid(s, id))} ${vb(s, id, 'lets', 'let')} you go with a good grace and a parting gift, and ${vb(s, id, 'makes', 'make')} you promise to write. Whatever you become in Rome, ${d.people} will remember that you were their guest`, fx.money(s, partingGift(s, id)), shift(s, id, 3, 8));
+}
+/** Stay: the exile has no end (no term, and no letter in January), the Roman career is over, and the life and the house
+ *  go on; the court's life comes round every STAY_GAP months. */
+function stayAbroad(s: GameState, id: string): string {
+  const pc = player(s), d = POWER_DEFS[id];
+  delete s.flags.exileUntil;
+  delete pc.exiledUntil;
+  s.pending = s.pending.filter((e) => e.eventId !== 'exile_ends');
+  s.flags.refugeStay = 1;
+  s.flags.refugeGap = STAY_GAP;
+  s.flags.refugeNext = now(s) + STAY_GAP;
+  s.player.houseHistory.push(`${yl(s)}: ${pc.praenomen} ${pc.nomen} would not come home ${s.flags.withdrawn ? 'when the storm had passed' : 'when Rome recalled him'}, and stayed among ${d.people}.`);
+  return fx.join(`You write to Rome that you will not come home. ${cap1(rulerMid(s, id))} ${vb(s, id, 'gives', 'give')} you ${rulerNow(s, id) ? 'an estate' : 'land'} near ${d.capital.name}, and you make a Roman's house of it`, fx.money(s, estateGift(s, id)), shift(s, id, 0, 10), fx.stress(s, -10), favour(s, !!emperor(s), -5));
+}
+/** The chapter's scenes hold while he lives in exile at that court, it stands, and it is not at war with Rome. */
+const atCourt = (s: GameState, c: Ctx) => !!player(s).exiled && s.sflags.refugeCourt === String(c.pid) && standsNow(s, String(c.pid)) && !atWarWithRome(s, String(c.pid));
+/** A ruler's request holds while the ruler who made it reigns. */
+const sameRuler = (s: GameState, c: Ctx) => atCourt(s, c) && !!c.k && rulerNow(s, String(c.pid)) === String(c.k);
+const imp = (s: GameState) => !!emperor(s);
 
 /** Wire into turn.ts: news from your guest-friends, the refuge in exile, the embassy in hand, and the offers. */
 export function abroadMonthly(s: GameState): void {
@@ -525,6 +905,7 @@ export function abroadMonthly(s: GameState): void {
   if (!pc?.alive) return;
   const exile = exileStart(s, 'abroadExile'); // the exile in hand, by its start: a recall that shortens it is the same one
   exileStart(s, 'refugeExile'); // the one refuge's exile, kept in step every month so it is cleared between exiles
+  refugeWatch(s); // the court he lives at in exile: closed when he is home, a new sentence begins, or the court falls
   newsFromFriends(s);
   if (s.sflags.abroadMission) { missionMonth(s); return; }
   if (pc.exiled) {
@@ -534,6 +915,7 @@ export function abroadMonthly(s: GameState): void {
       s.flags.abroadRefuge = key; // once in each exile
       s.pending.push({ eventId: 'abroad_refuge', ctx: { pid: pick(s, list).id } });
     }
+    refugeMonthly(s); // life at the court that took him in: its scenes, and the recall
     return;
   }
   if (age(s, pc) < 18 || s.pending.length) return;
@@ -563,6 +945,7 @@ export function foreignTieHint(s: GameState, id: string): string {
   const at = s.flags[`abroadLetter_${id}`];
   if (at !== undefined && now(s) - at < LETTER_GAP) parts.push(`you wrote ${now(s) === at ? 'this month' : `${now(s) - at} month${now(s) - at === 1 ? '' : 's'} ago`}`);
   if (s.sflags.abroadMission === id) parts.push('you are on an embassy there now');
+  if (s.sflags.refugeCourt === id) parts.push(s.flags.refugeStay ? 'you live among them, and will not go home' : 'you live among them in exile');
   return parts.join('; ') + '.';
 }
 
@@ -658,11 +1041,196 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => { const d = pOf(c), f = foreignView(s, d.id)!; return `Your guest-friend ${f.friend} has heard of your sentence almost before you have. His letter offers you a house at ${hostTown(d.id, f.friend)}, ${placeAt(s, d)}, and the protection of a power Rome cannot reach. Roman exiles have gone to kings before, and Rome did not forget it.`; },
     options: [
       { label: 'Go to your guest-friend\'s country.',
-        hint: (s) => `Stress −12; his purse +1,500 denarii; their regard for you +5; ${favourWord(s, !!emperor(s), -3)} (men say you have gone over to a foreign court)`,
-        effect: (s, c) => { takeRefuge(s); const id = String(c.pid); const f = foreignOf(s, id); const y0 = f.you ?? 0; f.you = Math.min(100, y0 + 5); refugeDeed(s, id, f.friend); return fx.join(`${f.friend} meets you at the frontier with horses and a purse. Exile among friends is still exile, but it is warmer`, fx.stress(s, -12), fx.money(s, 1500), `their regard for you ${sg(f.you - y0)} (now ${num(f.you)})`, favour(s, !!emperor(s), -3)); } },
+        hint: (s) => `Stress −12; his purse +1,500 denarii; their regard for you +5; ${favourWord(s, !!emperor(s), -3)} (men say you have gone over to a foreign court); you live among them while the exile lasts`,
+        effect: (s, c) => { takeRefuge(s); const id = String(c.pid); const f = foreignOf(s, id); const y0 = f.you ?? 0; f.you = Math.min(100, y0 + 5); enterCourt(s, id, f.friend); return fx.join(`${f.friend} meets you at the frontier with horses and a purse. Exile among friends is still exile, but it is warmer`, fx.stress(s, -12), fx.money(s, 1500), `their regard for you ${sg(f.you - y0)} (now ${num(f.you)})`, favour(s, !!emperor(s), -3), `You will live among ${POWER_DEFS[id].people} while your exile lasts`); } },
       { label: 'Stay where the sentence sends you, and thank him.',
         hint: () => 'Stress −3: it is something, to be wanted somewhere',
         effect: (s, c) => fx.join(`You write back to ${foreignView(s, String(c.pid))?.friend ?? 'him'} with thanks, and stay where Rome can see you`, fx.stress(s, -3)) },
+    ],
+  },
+  // —— the chapter of a refuge (R440): the table, the ruler's requests, Romans with news, the recall ——
+  abroad_court_table: {
+    // the middle way, the court's dress and your own gods, as Rabirius wore the Greek cloak at Ptolemy's court and
+    // Rutilius at Mytilene (Cicero, For Rabirius Postumus 25–27)
+    id: 'abroad_court_table', image: '🍷', title: (s, c) => tableTitle(s, String(c.pid)),
+    valid: (s, c) => atCourt(s, c),
+    text: (s, c) => tableText(s, c),
+    options: [
+      { label: 'Live as they live: their dress, their table, their gods.',
+        hint: (s) => `Their regard for you +8; stress −4; ${favourWord(s, imp(s), -3)} (Rome hears that you have turned foreigner)`,
+        effect: (s, c) => { const id = String(c.pid); return fx.join(livesAs(id), shift(s, id, 0, 8), fx.stress(s, -4), favour(s, imp(s), -3)); } },
+      { label: 'Wear their dress at court, and keep your own gods.',
+        hint: () => 'Their regard for you +4; stress −2',
+        effect: (s, c) => fx.join('You wear what the court wears and eat what it eats, and keep your household gods in your own room. No one at court minds, and no one in Rome can say you have forgotten what you are', shift(s, String(c.pid), 0, 4), fx.stress(s, -2)) },
+      { label: 'Keep the toga, and the gods of Rome.',
+        hint: () => 'Their regard for you −2; dignitas +3 (Rome hears that you have not forgotten what you are)',
+        effect: (s, c) => fx.join('You come to table in the toga, and pour your own wine for your own gods. The court thinks you proud, and says so; Rome hears of it, and thinks the better of you', shift(s, String(c.pid), 0, -2), fx.dignitas(s, 3)) },
+    ],
+  },
+  abroad_court_letter: {
+    id: 'abroad_court_letter', image: '✉', title: () => 'A Letter to the Governor',
+    valid: (s, c) => sameRuler(s, c) && !!manOf(s, c)?.alive && !manOf(s, c)?.exiled,
+    text: (s, c) => {
+      const id = String(c.pid), prov = provinceNameIn(String(c.prov), s.year);
+      const m = MATTERS[Number(c.m)] ?? MATTERS[0];
+      return `${cap1(theTitle(s, id))} sends for you. ${m.t(s, id, prov)}. ${manName(s, c)}, who governs ${prov} for ${imp(s) ? 'Caesar' : 'Rome'} this year, will read a letter from a Roman of rank sooner than he will hear an envoy, and ${he(s, id)} asks you to write it.`;
+    },
+    options: [
+      { label: 'Plead the case to the governor in your own name.',
+        hint: (s, c) => `${pct(courtOdds.plead(s, c))} (oratory, and ${manName(s, c)}'s opinion of you) the governor gives way: attitude to Rome +5, their regard for you +10, a gift of ${den(courtThanks(s, String(c.pid)))}, ${manName(s, c)}'s opinion of you +3; if he refuses: their regard for you −4, ${manName(s, c)}'s opinion of you −5, ${favourWord(s, imp(s), -3)} (Rome hears that an exile writes for a foreign court)`,
+        effect: (s, c) => {
+          const id = String(c.pid), g = manOf(s, c);
+          if (chance(s, courtOdds.plead(s, c))) return fx.join(`Your letter goes to ${manName(s, c)} in your own name, and it is the letter of a man who knows how Romans are persuaded. The governor gives way, and ${theTitle(s, id)} sends you ${his(s, id)} thanks in silver`, shift(s, id, 5, 10), fx.money(s, courtThanks(s, id)), opinionOf(g, 3, 'a letter from an exile'));
+          return fx.join(`${manName(s, c)} sends your letter back unanswered, and tells his staff what he thinks of an exile who writes for a foreign court`, shift(s, id, 0, -4), opinionOf(g, -5, 'a letter from an exile'), favour(s, imp(s), -3));
+        } },
+      { label: 'Tell your host plainly what Rome will grant, and write only that.',
+        hint: (s, c) => `${pct(courtOdds.truth(s, c))} (oratory, and their regard for you) ${he(s, String(c.pid))} takes it well: attitude to Rome +8, their regard for you +4, ${favourWord(s, imp(s), 3)}; if not: their regard for you −6`,
+        effect: (s, c) => {
+          const id = String(c.pid);
+          if (chance(s, courtOdds.truth(s, c))) return fx.join(`You tell ${theTitle(s, id)} what Rome will grant and what it will not, and write only that. ${cap1(he(s, id))} takes it well, and the governor grants the little that was asked`, shift(s, id, 8, 4), favour(s, imp(s), 3));
+          return fx.join(`You tell ${theTitle(s, id)} what Rome will not grant. ${cap1(he(s, id))} hears it as an exile's cowardice`, shift(s, id, 0, -6));
+        } },
+      { label: 'Refuse: an exile does not write to Rome\'s governors.',
+        hint: (s) => `Their regard for you −6; ${favourWord(s, imp(s), 2)} (Rome hears that you would not meddle)`,
+        effect: (s, c) => { const id = String(c.pid); return fx.join(`You will not write to Rome's governors for a foreign court, and say so. ${cap1(theTitle(s, id))} does not ask again`, shift(s, id, 0, -6), favour(s, imp(s), 2)); } },
+    ],
+  },
+  abroad_court_tutor: {
+    // Sertorius schooled the sons of the Spanish chiefs in Greek and Latin at Osca (Plutarch, Sertorius 14)
+    id: 'abroad_court_tutor', image: '📖', title: () => 'A Prince to Teach',
+    valid: (s, c) => sameRuler(s, c),
+    text: (s, c) => { const id = String(c.pid); return `${cap1(theTitle(s, id))} has a son of fourteen who will one day have to deal with Rome, and ${he(s, id)} asks you to teach him: to read and speak Latin, to know how Romans make their laws, and how they keep their word, and when they break it.`; },
+    options: [
+      { label: 'Teach him Latin and the laws of the Romans.',
+        hint: (s) => `${pct(courtOdds.latin(s))} (learning) the boy learns: attitude to Rome +6, their regard for you +10; if he will not: their regard for you −4`,
+        effect: (s, c) => {
+          const id = String(c.pid);
+          if (chance(s, courtOdds.latin(s))) return fx.join('The boy learns quickly: within the year he reads Latin aloud at court, and argues points of Roman law with you over dinner', shift(s, id, 6, 10));
+          return fx.join('The boy would rather ride than read, and complains of his Roman teacher to anyone who will listen', shift(s, id, 0, -4));
+        } },
+      { label: 'Teach him to speak in public, as young Romans are taught.',
+        hint: (s) => `${pct(courtOdds.rhetor(s))} (oratory) he takes to it: their regard for you +8, and teaching sharpens your own speaking (oratory +1); if he takes against you: their regard for you −3`,
+        effect: (s, c) => {
+          const id = String(c.pid);
+          if (chance(s, courtOdds.rhetor(s))) return fx.join('You teach him as you were taught, from the first exercises up, and teaching it sharpens your own', shift(s, id, 0, 8), fx.improve(s, 'oratory'));
+          return fx.join('He takes every correction as an insult, and the lessons stop', shift(s, id, 0, -3));
+        } },
+      { label: 'Teach him, and ask a teacher\'s fees for it.',
+        hint: (s, c) => `+${den(tutorFee(s, String(c.pid)))} in fees; their regard for you −2 (a guest who asks for wages)`,
+        effect: (s, c) => { const id = String(c.pid); return fx.join(`You teach him, and take a teacher's fees for it, as any Greek rhetor would. ${cap1(theTitle(s, id))} pays, and thinks a little less of you`, fx.money(s, tutorFee(s, id)), shift(s, id, 0, -2)); } },
+    ],
+  },
+  abroad_court_counsel: {
+    // Demaratus before Xerxes (Herodotus 7.101–105); Hannibal before Antiochus (Livy 36.7)
+    id: 'abroad_court_counsel', image: '🏛', title: () => 'Envoys from Rome',
+    valid: (s, c) => sameRuler(s, c),
+    text: (s, c) => { const id = String(c.pid); return `Word comes up the road that envoys from ${imp(s) ? 'Caesar' : 'the Senate'} are three days from ${POWER_DEFS[id].capital.name}. ${cap1(theTitle(s, id))} sends for you at night. What do they want? How should ${he(s, id)} receive them? What will Rome do if ${he(s, id)} says no? Xerxes once asked the Spartan exile Demaratus the same about the Greeks, and laughed at the answer.`; },
+    options: [
+      { label: 'Counsel peace: give Rome what it asks.',
+        hint: (s) => `Certain: attitude to Rome +10; their regard for you −3 (the young nobles call you Rome's man); ${favourWord(s, imp(s), 4)}`,
+        effect: (s, c) => { const id = String(c.pid); return fx.join(`You tell ${theTitle(s, id)} to give the envoys what they ask, and quickly. ${cap1(he(s, id))} does, with a bad grace, and the young nobles call you Rome's man behind your back`, shift(s, id, 10, -3), favour(s, imp(s), 4)); } },
+      { label: 'Counsel firmness: Rome respects a ruler who bargains.',
+        hint: (s) => `${pct(courtOdds.firm(s))} (intrigue) the envoys give way: attitude to Rome −4, their regard for you +10; if they go home angry: attitude to Rome −8, their regard for you +4, ${favourWord(s, imp(s), -6)} (Rome hears whose counsel it was)`,
+        effect: (s, c) => {
+          const id = String(c.pid);
+          if (chance(s, courtOdds.firm(s))) return fx.join(`You tell ${theTitle(s, id)} how ${imp(s) ? 'Caesar\'s men bargain' : 'the Senate bargains'}, and where it gives way. The envoys go home with less than they came for, and ${theTitle(s, id)} knows whom to thank`, shift(s, id, -4, 10));
+          return fx.join(`${cap1(theTitle(s, id))} bargains as you taught ${him(s, id)}, and the envoys go home angry. Rome hears whose counsel it was`, shift(s, id, -8, 4), favour(s, imp(s), -6));
+        } },
+      { label: 'Ask to meet the envoys yourself.',
+        hint: (s) => `${pct(courtOdds.meet(s))} (oratory) they will talk to you: attitude to Rome +6, their regard for you +6, ${favourWord(s, imp(s), 3)}, dignitas +3; if they will not speak to an exile: dignitas −4, their regard for you −3`,
+        effect: (s, c) => {
+          const id = String(c.pid);
+          if (chance(s, courtOdds.meet(s))) return fx.join('The envoys meet you at dinner as if by chance, and between the courses you settle what the audience will only have to announce', shift(s, id, 6, 6), favour(s, imp(s), 3), fx.dignitas(s, 3));
+          return fx.join('The envoys will not speak to an exile, and make sure the court sees them turn away from you', fx.dignitas(s, -4), shift(s, id, 0, -3));
+        } },
+    ],
+  },
+  abroad_court_trader: {
+    // Italian traders at Cirta and Vaga (Sallust, Jugurtha 26, 47) and at Petra (Strabo 16.4.21)
+    id: 'abroad_court_trader', image: '⚖', title: () => 'A Roman Trader',
+    valid: (s, c) => atCourt(s, c),
+    text: (s, c) => { const id = String(c.pid); return `A Roman trader comes ${toPlace(POWER_DEFS[id])} to buy ${goodsIn(id, Number(c.g) || 0)}, and seeks you out: a Roman face at court is worth more to him than a letter of credit. He brings news from Italy, months old: ${romeNews(s)}. He also asks a favour: a word in the right ear, so that his goods go through the tolls untaxed.`; },
+    options: [
+      { label: 'Speak for him at court.',
+        hint: (s, c) => `${pct(courtOdds.trader(s, c))} (their regard for you) it works: a share of his profit, +${den(traderShare(s, String(c.pid)))}, and attitude to Rome +3; if the toll-masters take offence: their regard for you −4`,
+        effect: (s, c) => {
+          const id = String(c.pid);
+          if (chance(s, courtOdds.trader(s, c))) return fx.join('A word at the right supper, and his goods go through untaxed. He pays you a share of his profit before he leaves, in good Roman silver', fx.money(s, traderShare(s, id)), shift(s, id, 3, 0));
+          return fx.join('The toll-masters hear who asked, and make sure the whole court knows that the Roman exile is a trader\'s man', shift(s, id, 0, -4));
+        } },
+      { label: 'Give him letters to carry home.',
+        hint: () => 'Influence +3, stress −3: your friends in Rome hear from you before the season closes',
+        effect: (s) => fx.join('He takes a packet of letters to Italy: to your family, your freedmen, and every friend you have left', fx.influence(s, 3), fx.stress(s, -3)) },
+      { label: 'Buy his Italian wine for your hosts\' table.',
+        hint: () => `Costs ${den(WINE_COST)}; their regard for you +6`,
+        blocked: (s) => (s.player.money < WINE_COST ? `You need ${den(WINE_COST)}.` : null),
+        effect: (s, c) => fx.join('You buy the best of his wine and send it to your hosts with your compliments. It is drunk the same night', fx.money(s, -WINE_COST), shift(s, String(c.pid), 0, 6)) },
+    ],
+  },
+  abroad_court_envoy: {
+    id: 'abroad_court_envoy', image: '🦅', title: () => 'A Senator at Court',
+    valid: (s, c) => atCourt(s, c) && !!manOf(s, c)?.alive && !manOf(s, c)?.exiled,
+    text: (s, c) => {
+      const id = String(c.pid), p = manOf(s, c);
+      const tie = !p ? '' : p.opinion >= 20 ? ' He was your friend in Rome, and still is.' : p.opinion <= -20 ? ' He was no friend of yours in Rome, and his greeting is cold.' : '';
+      return `${manName(s, c)} comes ${toPlace(POWER_DEFS[id])} on ${imp(s) ? 'Caesar\'s' : 'the Senate\'s'} business, and the whole court watches to see whether the Roman envoy will greet the Roman exile. He does, after the audience, where few can see.${tie} He has news of your friends and your enemies, and he leaves within the month.`;
+    },
+    options: [
+      { label: 'Tell him what you know of the court.',
+        hint: (s, c) => `Attitude to Rome +5 (the envoy, well briefed, handles the court well); their regard for you −5 (the court learns whom you talked to); ${manName(s, c)}'s opinion of you +5; ${favourWord(s, imp(s), 3)}`,
+        effect: (s, c) => { const id = String(c.pid); return fx.join(`You tell ${manName(s, c)} who matters at court and who only looks it, and what ${theTitle(s, id)} ${vb(s, id, 'wants', 'want')} more than ${hostHe(s, id)} will say. He handles the audience well, and the court learns whom he talked to`, shift(s, id, 5, -5), opinionOf(manOf(s, c), 5, 'news of a foreign court'), favour(s, imp(s), 3)); } },
+      { label: 'Ask him to speak for your recall.',
+        hint: (s, c) => `${pct(courtOdds.plea(s, c))} (his opinion of you, and your influence) your exile is cut by a year; if he will not: stress +5; either way their regard for you −3 (the court sees you begging Rome)`,
+        blocked: (s) => recallBar(s),
+        effect: (s, c) => {
+          const id = String(c.pid);
+          if (chance(s, courtOdds.plea(s, c))) { const t = shortenExile(s); return fx.join(`${manName(s, c)} promises to speak for you, and keeps his word: a year is taken off your exile, which now ends in ${yearLabel(t)}`, shift(s, id, 0, -3)); }
+          return fx.join(`${manName(s, c)} listens politely, and promises nothing`, fx.stress(s, 5), shift(s, id, 0, -3));
+        } },
+      { label: 'Keep away from him.',
+        hint: (s, c) => `Their regard for you +4 (the court sees where your loyalty lies now); ${manName(s, c)}'s opinion of you −3`,
+        effect: (s, c) => fx.join('You keep to your house while the envoy is at court, and send him no message. The court notices, as it was meant to', shift(s, String(c.pid), 0, 4), opinionOf(manOf(s, c), -3, 'kept away from him abroad')) },
+    ],
+  },
+  abroad_court_exile: {
+    // exiles found each other abroad: Brutus visited Marcellus at Mytilene (Seneca, Consolation to Helvia 9.4–8)
+    id: 'abroad_court_exile', image: '🕯', title: () => 'Another Exile',
+    valid: (s, c) => atCourt(s, c) && !!manOf(s, c)?.alive && !!manOf(s, c)?.exiled,
+    text: (s, c) => {
+      const id = String(c.pid), p = manOf(s, c);
+      const tie = !p ? '' : p.opinion >= 20 ? ' He was your friend in Rome.' : p.opinion <= -20 ? ' He was no friend of yours in Rome, and he knows that you remember it.' : '';
+      return `${manName(s, c)} comes ${toPlace(POWER_DEFS[id])} with two slaves and a box of books, driven out of Rome as you were, and with fewer friends abroad. He comes to your door before he goes to ${seatOf(s, id)}.${tie}`;
+    },
+    options: [
+      { label: 'Take him into your house.',
+        hint: (s, c) => `Costs ${den(KEEP_COST)} for his keep; stress −4 (a Roman to talk to); ${manName(s, c)}'s opinion of you +20`,
+        blocked: (s) => (s.player.money < KEEP_COST ? `You need ${den(KEEP_COST)}.` : null),
+        effect: (s, c) => fx.join(`${manName(s, c)} lives under your roof through the winter, and you talk of Rome every night until the lamps go out`, fx.money(s, -KEEP_COST), fx.stress(s, -4), opinionOf(manOf(s, c), 20, 'took him in, in exile')) },
+      { label: 'Present him at court.',
+        hint: (s, c) => `${pct(courtOdds.present(s, c))} (their regard for you) your hosts take him in: their regard for you +3, ${manName(s, c)}'s opinion of you +10; if not: their regard for you −6 (one Roman exile is enough)`,
+        effect: (s, c) => {
+          const id = String(c.pid);
+          if (chance(s, courtOdds.present(s, c))) return fx.join(`${cap1(rulerMid(s, id))} ${vb(s, id, 'takes', 'take')} him in for your sake, and ${manName(s, c)} does not forget who asked`, shift(s, id, 0, 3), opinionOf(manOf(s, c), 10, 'presented him at a foreign court'));
+          return fx.join(`${cap1(rulerMid(s, id))} ${vb(s, id, 'gives', 'give')} him a meal and a purse and ${vb(s, id, 'sends', 'send')} him on his way. The court wonders aloud how many more Romans you mean to bring`, shift(s, id, 0, -6));
+        } },
+      { label: 'Turn him away.',
+        hint: (s, c) => `Their regard for you +2; stress +4; ${manName(s, c)}'s opinion of you −20`,
+        effect: (s, c) => fx.join('You send word that you cannot receive him. He goes on toward the coast, and you do not sleep well', shift(s, String(c.pid), 0, 2), fx.stress(s, 4), opinionOf(manOf(s, c), -20, 'turned him away in exile')) },
+    ],
+  },
+  abroad_court_recall: {
+    // go home, as Metellus Numidicus did, or stay, as Rutilius Rufus did (Seneca, Letters 24.4): staying ends the
+    // career and not the life or the house. Option 0 is the bots' choice.
+    id: 'abroad_court_recall', image: '🏠', title: (s) => (s.flags.withdrawn ? 'The Road Home' : 'The Recall'),
+    valid: (s, c) => atCourt(s, c) && !s.flags.refugeHome && !s.flags.refugeStay && exileTerm(s) !== undefined,
+    text: (s, c) => recallText(s, c),
+    options: [
+      { label: 'Go home to Rome.',
+        hint: (s, c) => `In January you go home, and your exile ends. A parting gift of ${den(partingGift(s, String(c.pid)))}; attitude to Rome +3 and their regard for you +8: you take their good will home with you`,
+        effect: (s, c) => goHome(s, String(c.pid)) },
+      { label: 'Stay where you are for the rest of your life.',
+        hint: (s, c) => `You will never go home: your exile has no end, and no office in Rome will be yours again, though your house goes on. An estate worth ${den(estateGift(s, String(c.pid)))}; their regard for you +10; stress −10; ${favourWord(s, imp(s), -5)}`,
+        effect: (s, c) => stayAbroad(s, String(c.pid)) },
     ],
   },
 };

@@ -135,7 +135,7 @@ describe('R429: imperial bonds', () => {
       for (const f of ['known', 'east'] as MapFrame[]) {
         const L = mapLayout(s, f, 'wars');
         expect(L.bondLines.length, `${sc} ${f}`).toBeGreaterThan(0);
-        for (const b of L.bondLines) expect(b.name, b.key).toMatch(/^(Kin|Sworn allies): .+ and .+/);
+        for (const b of L.bondLines) expect(b.name, b.key).toMatch(/^(Kin|Sworn allies|In touch): .+ and .+/);
       }
       // the other views leave the map to their own lines
       expect(mapLayout(s, 'known', 'trade').bondLines.length).toBe(0);

@@ -266,7 +266,9 @@ export function nextGoals(s: GameState): string[] {
     ? (p.soldier.unit === 'auxilia' ? 'You are not a Roman citizen. Six campaigns earn the diploma; a centurion\'s staff earns it sooner, and a crown for valour may.' : 'You are not a Roman citizen. Four campaigns as a centurion earn it; a crown for valour may; so might a law, or a war.')
     : 'You are not a Roman citizen, so you cannot stand for office. Petition for the citizenship (Actions, Self) with a great patron behind you.');
   if (p.staffPost) out.push(`You serve abroad as ${p.staffPost.role === 'tribune' ? 'military tribune' : p.staffPost.role} in ${PROVINCES[p.staffPost.province]?.name}. Serve the governor, ride the frontier, court the provincials, write home; you return in January.`);
-  if (pc.exiled) out.push(`You are in exile${s.flags.exileUntil !== undefined ? ` until ${yearLabel(s.flags.exileUntil)} at the earliest` : ''}: no office, no Senate, no Forum. Friends in Rome can work for your recall; the Decisions tab has what an exile may still do.`);
+  if (pc.exiled) out.push(s.flags.refugeStay
+    ? 'You have refused the recall and live out your life abroad: no office, no Senate, no Forum. Your house goes on, and a change of heart is still in the Decisions tab.'
+    : `You are in exile${s.flags.exileUntil !== undefined ? ` until ${yearLabel(s.flags.exileUntil)} at the earliest` : ''}: no office, no Senate, no Forum. Friends in Rome can work for your recall; the Decisions tab has what an exile may still do.`);
   // the road leads upward: an office below the highest you have held is not advice (a former aedile does not need the military tribunate)
   const rung = (o: string) => ELECTED_OFFICES.indexOf(o);
   const top = Math.min(...ELECTED_OFFICES.filter((o) => hasHeld(pc, o)).map(rung), 99);

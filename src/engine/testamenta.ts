@@ -246,18 +246,21 @@ registerDays({
     con: [{ k: 'dig', n: W.bitBoyDig }, { k: 'regard', power: 'pontus', label: 'Pontus\'s', n: W.bitBoyRegard }],
   }),
   tst_gabinia: day('tst_gabinia', {
+    plebs: true,
     motion: () => 'The pirates have burned the fleet at Ostia and bread is dear. The tribune Gabinius proposes to give one man, and everyone knows who, the whole sea for three years; the House is against it almost to a man, and the people will vote on it within the month whatever the fathers say.',
     outcome: 'The law passes in the Assembly over the Senate\'s head, and Pompey has the sea.',
     pro: [{ k: 'man', keys: POMPEY, name: 'Pompey', n: W.gabFor }, { k: 'standing', f: 'optimates', n: W.gabForOpt }, { k: 'standing', f: 'populares', n: W.gabForPop }, { k: 'grain', n: W.gabForGrain }],
     con: [{ k: 'standing', f: 'optimates', n: W.gabAgainstOpt }, { k: 'man', keys: POMPEY, name: 'Pompey', n: W.gabAgainst }],
   }),
   tst_manilia: day('tst_manilia', {
+    plebs: true,
     motion: () => 'The tribune Manilius proposes that Pompey take the war with Mithridates and Tigranes as well, and all the East, and that Lucullus come home. Catulus and Hortensius will speak against it; the people will vote within the month.',
     outcome: 'The Manilian law passes, and the war in the East is Pompey\'s.',
     pro: [{ k: 'man', keys: POMPEY, name: 'Pompey', n: W.manFor }, { k: 'standing', f: 'optimates', n: W.manForOpt }],
     con: [{ k: 'dig', n: W.manLucDig }, { k: 'man', keys: POMPEY, name: 'Pompey', n: W.manLucPompey }, { k: 'standing', f: 'optimates', n: W.manLucOpt }],
   }),
   tst_cyprus: day('tst_cyprus', {
+    plebs: true,
     motion: () => 'The tribune Clodius has a law before the people to take Cyprus from its king, a friend and ally of the Roman people, and to send Cato to take it. Everyone knows why: Cato is honest, and Clodius wants him far away. It will be voted this month.',
     outcome: 'The law passes, and Cato sails for Cyprus.',
     pro: [{ k: 'man', keys: ['clodius'], name: 'Clodius', n: W.cypCatoClodius }, { k: 'man', keys: ['cato'], name: 'Cato', n: W.cypCato }],

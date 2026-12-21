@@ -3,7 +3,8 @@
 // Antiochus IV of Commagene, accused by Caesennius Paetus of plotting with Parthia (AD 72: Josephus, Jewish War
 // 7.219–243) and Vologaeses I asking Vespasian for an army and one of his sons against the Alans (75: Suetonius,
 // Domitian 2.2; Dio 66.15.3), Domitian's triumph and name over the Chatti (83: Tacitus, Agricola 39; Dio 67.4.1) for AD
-// 68; Arabia made a province by Cornelius Palma (106: Dio 68.14.5) for AD 68 and 98; Hadrian giving up Trajan's
+// 68; Arabia made a province by Cornelius Palma (106: Dio 68.14.5) for AD 68 and 98; the triumphs voted to Trajan over
+// peoples the House could not name, once he had taken Ctesiphon (116: Dio 68.28.2–29.2) for AD 98; Hadrian giving up Trajan's
 // conquests beyond the Euphrates, Cato's Macedonians his example, in the spring the four consulars died (118: Historia
 // Augusta, Hadrian 5.3, 6.3, 7.1–4, 9.1; Eutropius 8.6.2; Dio 69.2.5) for AD 98; Aurelian giving up Trajan's Dacia and
 // settling its people in Moesia (271: Historia Augusta, Aurelian 39.7; Eutropius 9.15.1; the moneyers' rising and the
@@ -55,6 +56,9 @@ export interface Hearing {
   /** chapters of that war (data/histwars.ts) that won what the decision gives up: when the war was fought in this game
    *  and none of them was won, or it never broke out, the hearing is silent (R428: no ending without its start) */
   won?: string[];
+  /** a chapter of a great war that must have been won in this game for the day to come at all (Ctesiphon for the
+   *  triumphs of AD 116) */
+  after?: { war: string; chapter: string };
 }
 export const HEARINGS: Hearing[] = [
   // Josephus, Jewish War 7.219–243 (the world's line, data/foreignNews.ts 'commagene_ends', is heard in June)
@@ -68,6 +72,9 @@ export const HEARINGS: Hearing[] = [
   // Dio 68.14.5
   { id: 'cg_arabia', year: 106, month: 5, until: 11, power: 'nabataeans', caesar: 'trajan_f', ends: true,
     away: 'King Rabbel of the Nabataeans is dead, the last of his line, and Cornelius Palma, the governor of Syria, has made his kingdom the province of Arabia.' },
+  // Dio 68.28.2–29.2: Parthicus, the Ocean and the ship for India, and the triumphs over peoples the House could not name
+  { id: 'cg_parthicus', year: 116, month: 9, until: 11, power: 'parthia', caesar: 'trajan_f', after: { war: 'parthia2', chapter: 'ctesiphon' },
+    away: 'Caesar has taken Ctesiphon and sailed down the Tigris to the Ocean, and his letters name so many new peoples that the Senate, which cannot pronounce them, has voted him as many triumphs as he likes.' },
   // Historia Augusta, Hadrian 5.3, 6.3, 7.1–4, 9.1; Eutropius 8.6.2; Dio 69.2.5
   { id: 'cg_euphrates', year: 118, month: 6, power: 'parthia', caesar: 'hadrian', waitWar: 'parthia2', won: ['armenia', 'ctesiphon'],
     away: 'Hadrian has given up Trajan\'s provinces beyond the Euphrates: they could not be held, he says, as Cato once declared the Macedonians free because Rome could not guard them.' },
@@ -90,6 +97,7 @@ export const CURIA = {
   alaRefuse: 3, alaRefuseRegard: -3, alaDom: 8, alaDomCaesar: -2, alaDomRegard: 5, alaGifts: 5, alaGiftsAtt: 3,
   chaVote: 4, chaVoteDig: -1, chaQuiet: 1, chaAskDig: 3, chaAsk: -5, chaAskRisk: 0.3, chaAskMore: -10,
   araThanks: 3, araThanksRegard: -5, araTraders: 10, araTradersCaesar: -1, araRoad: 2,
+  parVote: 4, parReadDc: 10, parReadDig: 3, parReadFail: -2, parHoldDig: 3, parHoldHadrian: 5, parHold: -3, parRisk: 0.25, parMore: -10,
   eupPraise: 4, eupPraiseRegard: 3, eupBloodDig: 3, eupBlood: -4, eupRisk: 0.25, eupMore: -10, eupImage: 2, eupImagePop: 1,
   dacPraise: 4, dacPraiseAtt: 5, dacAgainstDig: 3, dacAgainst: -5, dacRisk: 0.3, dacMore: -15, dacLandPop: 2, dacLandCaesar: 1,
   proThanks: 3, proThanksPop: 1, proKings: 8, proKingsCaesar: -1, proAskDig: 2, proAskCaesar: 1,
@@ -120,6 +128,7 @@ export const holds = (s: GameState, h: Hearing, ended = false): boolean => {
     if (fought === 'missed') return false;
     if (fought && !s.world.wars.some((w) => w.hist === h.waitWar) && !h.won.some((ch) => s.sflags[`hwc_${h.waitWar}_${ch}`] === 'won')) return false;
   }
+  if (h.after && s.sflags[`hwc_${h.after.war}_${h.after.chapter}`] !== 'won') return false;
   return reigningPrinceps(s)?.hist === h.caesar;
 };
 const hearingOf = (id: string): Hearing => HEARINGS.find((h) => h.id === id)!;
@@ -253,6 +262,20 @@ const EV: Record<string, EventDef> = {
         effect: (s) => fx.join('The king\'s camel-riders kept the desert road, you say; who keeps it now? The House is glad someone asked, and Caesar\'s answer, when it comes, is a legion at Bostra and a road to the Red Sea', ends(s, 'nabataeans'), fx.dignitas(s, C.araRoad)) },
     ],
   },
+  cg_parthicus: {
+    id: 'cg_parthicus', image: '📜', title: () => 'Peoples without Names', valid: stillHolds('cg_parthicus'),
+    text: () => 'Another of Caesar\'s letters is read in the Curia. Ctesiphon has fallen and the golden throne of the Arsacids is his; he has sailed down the Tigris to the Ocean, where he watched a ship put out for India and said that if he were young he would go there too. The letter lists the peoples who have submitted to him, one after another, and the clerk reading it stumbles over every name. No one in the House can pronounce most of them, and no one knows where those peoples live.\n\nThe consul moves that Caesar be granted as many triumphs as he wishes, over whatever peoples he pleases.',
+    options: [
+      { label: 'Second the motion: let him triumph as often as he likes.', hint: () => `Caesar's opinion +${C.parVote}`,
+        effect: (s) => fx.join('The House votes it with relief: no one will have to pronounce the names again. An arch is begun in his forum, with room on it for peoples not yet conquered', caesar(s, C.parVote)) },
+      { label: 'Ask that the names be read again, slowly.', hint: (s) => `Learning check (${pct(fx.checkChance(s, 'learning', C.parReadDc))}): the House laughs with you, Dignitas +${C.parReadDig}; or at you, Dignitas ${sgn(C.parReadFail)}`,
+        effect: (s) => (fx.roll(s, fx.checkChance(s, 'learning', C.parReadDc))
+          ? fx.join('The clerk reads them again, and you put a river or a mountain to each from your Strabo, until the fathers are laughing and the motion passes in good humour. Somebody says you should write to Caesar for a map', fx.dignitas(s, C.parReadDig))
+          : fx.join('The clerk reads them again, and you are no wiser than anyone else; when you guess at one, a man who served in Syria corrects you, and the House enjoys it', fx.dignitas(s, C.parReadFail))) },
+      { label: 'Ask who will hold all these peoples when the legions go home.', hint: (s) => `Dignitas +${C.parHoldDig}; ${alive(s, 'hadrian') ? `Hadrian's opinion +${C.parHoldHadrian} (he serves with Caesar in the East, and thinks the same); ` : ''}Caesar's opinion ${sgn(C.parHold + C.parMore)} at a ${pct(C.parRisk)} chance, else ${sgn(C.parHold)}`,
+        effect: (s) => fx.join('Armenia, Mesopotamia, Assyria, you say, all in three summers, and the Jews of Cyrene and Egypt already in arms behind the legions: who holds them when the legions go home? The House votes the triumphs anyway. In the East, Caesar\'s kinsman Hadrian hears what you said', fx.dignitas(s, C.parHoldDig), manOf(s, 'hadrian', 'Hadrian', C.parHoldHadrian), risky(s, C.parHold, C.parRisk, C.parMore)) },
+    ],
+  },
   cg_euphrates: {
     id: 'cg_euphrates', image: '🌊', title: () => 'Beyond the Euphrates', valid: stillHolds('cg_euphrates'),
     text: () => 'Caesar has come to Rome at last, a year after word came from Selinus that Trajan had adopted him and died, and his first business in the House is the East. Trajan\'s provinces beyond the Euphrates, Mesopotamia and Assyria, are given up, and Armenia has a king again. They could not be held, Caesar says, and he reminds the fathers that Cato declared the Macedonians free because Rome could not guard them.\n\nThe House is in a sombre mood. Four consulars, Palma, Celsus, Nigrinus and Quietus, were put to death this spring for a plot against him. Caesar says it was done against his wish, and he has sworn in this chamber that no senator will die again except by the fathers\' vote. No one quite believes him yet.',
@@ -346,6 +369,12 @@ registerDays({
     ends: 'nabataeans',
     pro: [{ k: 'caesar', n: C.araThanks }, { k: 'regard', power: 'nabataeans', label: 'The Nabataeans\'', n: C.araThanksRegard }],
     con: [{ k: 'regard', power: 'nabataeans', label: 'The Nabataeans\'', n: C.araTraders }, { k: 'caesar', n: C.araTradersCaesar }],
+  }),
+  cg_parthicus: day('cg_parthicus', {
+    motion: () => 'Caesar writes from the Ocean beyond Ctesiphon, naming peoples no one in the House can pronounce, and the consul will move this month that he may triumph as often as he wishes.',
+    outcome: 'The Senate votes Caesar as many triumphs as he wishes, and an arch in his forum.',
+    pro: [{ k: 'caesar', n: C.parVote }],
+    con: [{ k: 'dig', n: C.parHoldDig }, { k: 'man', keys: ['hadrian'], name: 'Hadrian', n: C.parHoldHadrian }, rk(C.parHold, C.parRisk, C.parMore)],
   }),
   cg_euphrates: day('cg_euphrates', {
     motion: () => 'Caesar has come to Rome at last, and his first business in the House is the East: Trajan\'s provinces beyond the Euphrates are to be given up. The fathers will hear him this month, and four consulars who said too much are dead this spring.',

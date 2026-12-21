@@ -25,6 +25,7 @@ import { VISITS } from './romeVisitors';
 import { REGII } from './regii';
 import { HOST_LISTS, hostNames } from './hospites';
 import { metRome } from '../data/firstContact';
+import { peaceWith } from '../data/peaces';
 import { exterus, isHouseFriend, knowExterus } from './exteri';
 
 /** Rome fights at most this many wars at once before a hostile power will cross the frontier as well. */
@@ -210,13 +211,14 @@ export function raidTargets(s: GameState, def: PowerDef): ProvinceDef[] {
 }
 
 /** A hostile power's chance this year to cross into a Roman province it borders (0 when it would not or could not):
- *  8% at attitude −60 and might 55, more as it hates and grows, times the frontiers dial; at most 50%. */
+ *  8% at attitude −60 and might 55, more as it hates and grows, times the frontiers dial; at most 50%. 0 while a dated
+ *  peace holds with it (data/peaces.ts), however it feels: the hints that read this (raidNote) say nothing then. */
 export function raidChance(s: GameState, id: string, attitude?: number): number {
   const def = POWER_DEFS[id];
   const f = foreignView(s, id);
   const att = attitude ?? f?.attitude ?? 0;
   // a people Rome has not met yet (data/firstContact.ts) does not cross its frontier: the first meeting comes first
-  if (!def || !f || att > -35 || !metRome(s, id) || !stands(s, def) || fighting(s, def) || s.world.wars.length >= MAX_WARS || !raidTargets(s, def).length) return 0;
+  if (!def || !f || att > -35 || peaceWith(s, id) || !metRome(s, id) || !stands(s, def) || fighting(s, def) || s.world.wars.length >= MAX_WARS || !raidTargets(s, def).length) return 0;
   return Math.min(0.5, 0.08 * (-att / 60) * (f.might / 55) * ruleScale(s, 'frontiers'));
 }
 /** For a hint: how a change in the power's attitude moves its chance to cross the frontier next January ('' if none). */

@@ -51,7 +51,7 @@ export const EAST_POWERS: Record<string, PowerDef> = {
       { name: 'Antiochus VII', from: -138, to: -129, note: 'who died fighting the Parthians (Justin 38.10)' },
       { name: 'Demetrius II', from: -129, to: -125, note: 'sent home by the Parthians to reign again (Justin 38.10)' },
       { name: 'Antiochus VIII', from: -125, to: -96, note: 'Grypus, the Hook-nose, at war with his half-brother for most of his reign (Justin 39.3)' },
-      { name: 'Tigranes of Armenia', from: -83, to: -69, note: 'the king of Armenia, whom the Syrians, worn out by their kings\' wars, called in to rule them (Justin 40.1; Appian, Syrian Wars 48)' },
+      { name: 'Tigranes II', from: -83, to: -69, note: 'the king of Armenia, whom the Syrians, worn out by their kings\' wars, called in to rule them (Justin 40.1; Appian, Syrian Wars 48)' },
       { name: 'Antiochus XIII', from: -69, to: -64, note: 'set on his throne by Lucullus and put off it by Pompey (Appian, Syrian Wars 49, 70)' },
     ],
     // Rome's envoys warned Antiochus off Europe at Lysimacheia in 196 BC (Polybius 18.49–52); he crossed to Greece in

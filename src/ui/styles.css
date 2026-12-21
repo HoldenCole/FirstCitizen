@@ -880,3 +880,12 @@ kbd.key { display: inline-block; min-width: 1.3em; padding: 0 .35em; margin-righ
 .worldmap .map-peace.map-focus:focus-visible { fill: #8c1c13; text-decoration: underline; }
 .map-info .map-deeds { margin-top: 2px; }
 .world-year-item.house { background: #fbf1d4; border-color: #b8892d; }
+/* R438: each person your house knows abroad shows his own regard and last answer, and folds open what can be sent */
+.world-known-standing { font-size: 0.78rem; margin: 1px 0 0; }
+.world-known-acts { margin: 2px 0 4px; }
+.world-known-acts > summary { cursor: pointer; list-style: none; font-size: 0.78rem; color: var(--ink-soft); }
+.world-known-acts > summary::-webkit-details-marker { display: none; }
+.world-known-acts > summary::after { content: ' ▸'; color: var(--gold); font-size: 0.85em; }
+.world-known-acts[open] > summary::after { content: ' ▾'; }
+.world-known-acts > summary:hover { text-decoration: underline dotted; }
+.world-known-acts .world-act { margin: 3px 0 3px 2px; padding-left: 8px; border-left: 2px solid rgba(185, 159, 116, 0.55); }

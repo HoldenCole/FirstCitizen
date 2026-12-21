@@ -9,8 +9,13 @@
 // "power|name". A court's guest-friend (ForeignPower.friend) always has his record; scenes that meet a man of a
 // court read the record first, so a friend is greeted as one. The record rolls no dice and writes no text of its own
 // beyond what the scenes that use it say.
+// R438: each man also keeps his own regard for your house (Exterus.regard), apart from his court's: until the house
+// first writes to him it is read from how it came to know him and what passed between them (regardOf), and every line
+// another system adds to his record after that moves it as the same line would have (noteExterus). The letters, gifts
+// and favours that move it are engine/amiciExteri.ts.
 import type { Exterus, GameState } from './types';
 import { POWER_DEFS } from '../data/powers';
+import { clamp } from './rng';
 import { yearLabel } from './util';
 
 /** The notes kept on each person, newest last. */
@@ -29,7 +34,7 @@ export function exterus(s: GameState, power: string, name: string): Exterus | un
 /** Know a person: his record, made the first time (in the year, under the head of the house, by the role given) and
  *  kept after; `at` moves him (into your house, home, gone) and `note` adds a line to what passed between you. */
 export function knowExterus(s: GameState, power: string, name: string, role: Exterus['role'],
-  opt: { born?: number; of?: string; at?: Exterus['at'] | 'home'; note?: string; token?: boolean } = {}): Exterus {
+  opt: { born?: number; of?: string; at?: Exterus['at'] | 'home'; note?: string; token?: boolean; she?: boolean } = {}): Exterus {
   const all = (s.exteri ??= {});
   const key = exterKey(power, name);
   let x = all[key];
@@ -42,15 +47,66 @@ export function knowExterus(s: GameState, power: string, name: string, role: Ext
   if (opt.at === 'home') delete x.at;
   else if (opt.at) x.at = opt.at;
   if (opt.token) x.token = true;
+  if (opt.she) x.she = true;
   if (opt.note) noteExterus(s, x, opt.note);
   return x;
 }
 
-/** Add a line to what passed between him and your house ("lodged his nephew in Rome"), with the year. */
-export function noteExterus(s: GameState, x: Exterus, text: string): void {
+/** A woman in the record: one the scene that met her marked (`she`), or a queen of her people's dated ruler list. */
+export const isWoman = (x: Exterus): boolean => !!x.she || !!POWER_DEFS[x.power]?.rulers.some((r) => !!r.queen && plainName(r.name) === x.name);
+
+/** Add a line to what passed between him and your house ("lodged his nephew in Rome"), with the year. Once his own
+ *  regard is fixed (Exterus.regard), the line moves it as it would have counted in the record (noteRegard), unless the
+ *  caller has moved it already (`regard: false`). */
+export function noteExterus(s: GameState, x: Exterus, text: string, opt: { regard?: boolean } = {}): void {
   x.notes.push({ y: s.year, t: text });
   if (x.notes.length > EXTERI_NOTES) x.notes.splice(0, x.notes.length - EXTERI_NOTES);
+  if (opt.regard !== false && x.regard !== undefined) x.regard = clamp(Math.round(x.regard + noteRegard(text)), -100, 100);
 }
+
+// —— his own regard for your house (R438) ——
+/** Where his regard starts, by how your house came to know him: a guest-friend, a prince or a boy raised under your
+ *  roof start warm; a king or a man met on a summit's day knows your name and no more. */
+const ROLE_REGARD: Record<Exterus['role'], number> = { friend: 30, go: 10, prince: 35, hostage: 15, boy: 30, guest: 15, envoy: 5, king: 0, met: 0 };
+/** What the lines of his record (written by the scenes that met him) do to it, each kind counted once. */
+const NOTE_REGARD: [RegExp, number][] = [
+  [/raised as a son of it|went home from your house Rome's friend|remembers your house warmly/, 10],
+  [/broke a guest-token|swore guest-friendship/, 10],
+  [/spoke for(?! Armenia)|speak for|had his people heard|worked for them|you would have let him keep/, 8],
+  [/found his brother a place|you lent him what he asked|your physician saved him|and had it\b|to your house to raise/, 8],
+  [/took you into his house when Rome exiled you/, 5],
+  [/spent a season under your roof|lodged in your house|dined at your house|lodged with a client|took your son|took a young man of your following/, 5],
+  [/granted an open border/, 5],
+  [/parted from you with your gift|dedicated in his name|was given a Greek tutor|wrote from home to thank|repaid the cost of his keep|offered to repay his keep|you took his gold\b/, 4],
+  [/granted a market under guard/, 2],
+  [/turned on Rome/, -40],
+  [/remembers who would have kept him/, -35],
+  [/was turned away|asked for his people to be rooted out|went into the arena on your word/, -25],
+  [/named you among those who took his gold|would not own the debt|your secret letter to him was taken/, -10],
+  [/would not take in|had no answer|was refused a market|kept under guard|held him to every clause/, -8],
+  [/was put off|was punished for it|kept two more years|sent home with nothing|ambush your horsemen|catch his people's raiders|you sent his gold back|was given to you as a hostage/, -4],
+];
+/** What one line of his record does to his regard for your house. */
+export const noteRegard = (text: string): number => NOTE_REGARD.reduce((n, [re, d]) => n + (re.test(text) ? d : 0), 0);
+/** His regard as the record gives it, before any letter fixed it: his role's start, each kind of line counted once, a
+ *  broken guest-token +10 where no line says so, and at least 30 for your house's guest-friend at his court. Pure. */
+export function regardFromRecord(s: GameState, x: Exterus): number {
+  let r = ROLE_REGARD[x.role] ?? 0;
+  for (const [re, d] of NOTE_REGARD) if (x.notes.some((n) => re.test(n.t))) r += d;
+  if (x.token && !x.notes.some((n) => NOTE_REGARD[1][0].test(n.t))) r += 10;
+  if (isHouseFriend(s, x.power, x.name)) r = Math.max(r, 30);
+  return clamp(Math.round(r), -100, 100);
+}
+/** His own regard for your house, −100…100: the one his letters have fixed, else the record's. Pure. */
+export const regardOf = (s: GameState, x: Exterus): number => x.regard ?? regardFromRecord(s, x);
+/** Move his regard (fixing it from the record first); returns the change that really happened. */
+export function moveRegard(s: GameState, x: Exterus, d: number): number {
+  const r0 = regardOf(s, x);
+  x.regard = clamp(Math.round(r0 + d), -100, 100);
+  return x.regard - r0;
+}
+/** His regard in a word, for the World tab and the scenes. */
+export const regardWordOf = (r: number): string => (r <= -50 ? 'bitter' : r <= -20 ? 'hostile' : r < 10 ? 'cool' : r < 40 ? 'warm' : r < 70 ? 'a friend' : 'devoted');
 
 /** The people of a court your house knows (or all of them), living and not gone for good, oldest acquaintance first. */
 export function exteriOf(s: GameState, power?: string): Exterus[] {
@@ -78,7 +134,7 @@ export function unknownOf(s: GameState, power: string, names: string[]): string 
 
 const ROLE: Record<Exterus['role'], string> = {
   friend: 'guest-friend', go: 'go-between', prince: 'raised in your house', hostage: 'a hostage in your house', boy: 'a boy raised in your house',
-  guest: 'lodged in your house', envoy: 'an envoy at your door', king: 'a king your house knows',
+  guest: 'lodged in your house', envoy: 'an envoy at your door', king: 'a king your house knows', met: 'met abroad',
 };
 
 /** One line for the World tab or a hover: who he is to your house and since when, and the last thing that passed. */
@@ -86,7 +142,8 @@ export function describeExterus(s: GameState, x: Exterus): string {
   const people = POWER_DEFS[x.power]?.people ?? 'a people beyond the frontier';
   const friend = isHouseFriend(s, x.power, x.name);
   // a hostage who has gone home is no longer in your house (R431: the raid hostage and the war's boy go home)
-  const role = x.role === 'hostage' && x.at !== 'house' ? 'once a hostage in your house' : ROLE[x.role];
+  const role0 = x.role === 'hostage' && x.at !== 'house' ? 'once a hostage in your house' : ROLE[x.role];
+  const role = isWoman(x) ? role0.replace(/\bking\b/, 'queen') : role0;
   const what = friend ? `your house's guest-friend among ${people}` : `${role}, of ${people}`;
   const where = x.at === 'house' ? '; under your roof now' : x.at === 'dead' ? '; dead' : '';
   const last = x.notes.length ? `; ${x.notes[x.notes.length - 1].t} (${yearLabel(x.notes[x.notes.length - 1].y)})` : '';

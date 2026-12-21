@@ -605,8 +605,9 @@ export interface Exterus {
   /** the power he belongs to (data/powers.ts id) */
   power: string;
   /** how your house first came to know him: the inherited friend, a go-between at a governor's tribunal, a prince
-   *  raised in your house, a hostage, a boy taken in, a guest lodged in Rome, an envoy at your door, a king */
-  role: 'friend' | 'go' | 'prince' | 'hostage' | 'boy' | 'guest' | 'envoy' | 'king';
+   *  raised in your house, a hostage, a boy taken in, a guest lodged in Rome, an envoy at your door, a king, or a man
+   *  met abroad who was never at your house (a prince handed over on a bridge, a king's envoy at a summit) */
+  role: 'friend' | 'go' | 'prince' | 'hostage' | 'boy' | 'guest' | 'envoy' | 'king' | 'met';
   /** the year your house first knew him */
   since: number;
   /** his birth year, where it matters (a boy or a prince grows up) */
@@ -621,7 +622,34 @@ export interface Exterus {
   by: string;
   /** what passed between him and your house, oldest first (at most EXTERI_NOTES) */
   notes: { y: number; t: string }[];
+  // —— R438: a cast you can act on (engine/amiciExteri.ts); all optional, absent in older saves ——
+  /** a woman (a seer, a queen): the letters and scenes say "she" and "her" (a queen of her people's dated ruler list
+   *  is read as one without it: engine/exteri.ts isWoman) */
+  she?: true;
+  /** his own regard for your house, −100…100, apart from his court's (ForeignPower.you): absent until the house first
+   *  writes to him, when it is fixed from his role and the record (engine/exteri.ts regardOf) */
+  regard?: number;
+  /** the game month (stats.monthsPlayed) your house last wrote to him: written to again within a year, he answers
+   *  more coldly */
+  wrote?: number;
+  /** when he last answered your house, as year × 12 + month (as ForeignPower.lastAt counts), and how, in a word or two */
+  answered?: number;
+  answer?: string;
+  /** the year your house called in what he owed it (once), and the year it last commended a young man to him */
+  called?: number;
+  commended?: number;
+  /** your house's letter on its way to him (one at a time): what it asks, the game month his answer is due, who wrote,
+   *  whether it goes well (decided when sent, at the odds shown), and what went with it */
+  wait?: ExterusLetter;
 }
+
+/** What a letter of your house to a man abroad asks of him (engine/amiciExteri.ts). */
+export type ExterusAsk = 'letter' | 'gift' | 'news' | 'commend' | 'debt' | 'secret';
+/** A letter on its way to a man abroad: `ok` 1 is the warm answer (a gift returned, a frank account, a son well
+ *  received, a debt honoured, a secret letter that gets through), rolled when sent at the odds shown; `pr` 1 if it was
+ *  sent within a year of the last (a cool answer then costs regard); `g` the gift sent, `ret` what comes back for it;
+ *  `son` the son of the house commended (absent: a young man of your following). */
+export interface ExterusLetter { k: ExterusAsk; at: number; by: string; ok: 0 | 1; pr?: 1; g?: number; ret?: 'coin' | 'goods'; son?: string }
 
 /** A war between two powers beyond the frontier, not Rome's (engine/foreignWars.ts; the quarrels in data/rivalries.ts). */
 export interface ForeignWar {
