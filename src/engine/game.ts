@@ -28,8 +28,12 @@ import './kings';
 import './regii';
 import './protector';
 import './vicinus'; // a governor's neighbour across the river: a market, a raid, a favour, a parting (R410)
+import './limes'; // the frontier as people for the soldier and the provincial: kin, market day, a deserter, Vindolanda, a chief's son, raiders (R416)
 import './romeVisitors';
 import './testamenta'; // the Republican House takes kings' wills and gives Pompey the sea and the East (Cyrene, Bithynia, Cyprus)
+import './regisAurum'; // a king's envoys make a rival's head their advocate in the House (Republic)
+import './puerRegius'; // a king's son among the boys of Rome, who may reign and remember
+import './patresGentes'; // the Republican House and the peoples beyond Italy, 200–149 BC: Philip, Rhodes, the philosophers, Carthage, Galba
 import './curiaGentium'; // the imperial House hears the nations (Commagene, Arabia, the Euphrates, Dacia, the Goths)
 import './jugurtha';
 import './rivalFuneral';
@@ -239,6 +243,7 @@ import './tieLetter'; // the inherited friend's first letter in the first months
 import './memoria'; // the world remembers your house: the king you raised, the hostage sent home, letters of mourning to the heir (R411)
 import './foreignWars'; // wars between the powers beyond the frontier, and an ally's plea
 import './bellum'; // the consul's motion for war on a people beyond the frontier, and a friendship renewed
+import './belliReditus'; // Rome's wars reach the house's friends and hostages beyond the frontier (R419)
 import type { GameState } from './types';
 import { LAWS } from '../data/laws';
 import { createNewGame, SAVE_VERSION, type NewGameOptions } from './newgame';
@@ -290,6 +295,9 @@ export function migrate(raw: unknown): GameState {
     s.rules ??= { ...DEFAULT_RULES };
     s.foreign ??= seedForeign(s);
   }
+  // v14: the Dacian war runs in Dio's order (R417: Tapae, the winter raid, the bridge, Sarmizegetusa) where a v13 save
+  // had the bridge first; a war in progress keeps its place: the next chapter it was to fight, by the old order, in the new
+  if (s.version < 14) for (const w of s.world.wars) if (w.hist === 'dacia' && w.chapter !== undefined) w.chapter = [0, 0, 1, 3][w.chapter] ?? w.chapter;
   // v4: historical wars and the soldier's path add only optional fields (War.hist, player.soldier, player.decorations)
   // repair: an heir who inherited his dead father's absence from Rome (fixed in round 21) comes home
   const pc = s.people[s.playerId];

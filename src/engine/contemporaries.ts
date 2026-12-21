@@ -45,7 +45,8 @@ export function contemporariesMonthly(s: GameState): void {
     if (f.diesIn && !battle && warOn && f.dies !== undefined && s.year <= addYears(f.dies, 2)) continue;
     // a man who led the battle himself was not there if you fought it in his place: he lives on as if it were won
     const spared = battle === 'won' || (!!battle && !!f.diesLed && !!s.sflags[`hwy_${f.diesIn}`]);
-    const dies = spared && f.dies !== undefined ? addYears(f.dies, 8) : f.dies;
+    // a man history kills in a battle that is lost dies with it, though the battle came a year or two late (Cannae in 215)
+    const dies = spared && f.dies !== undefined ? addYears(f.dies, 8) : battle === 'lost' && f.dies !== undefined && f.dies < s.year ? s.year : f.dies;
     // a death an arc tells is told only by the arc. It waits for an arc that is still to begin and will (the Ides begin as
     // January 44 closes, in the hook after this one); if the arc never began (no dictatorship in 44 BC, so no Ides), he
     // dies an ordinary death

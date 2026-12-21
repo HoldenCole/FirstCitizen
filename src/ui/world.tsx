@@ -2,7 +2,7 @@
 // with a name and a reign, a court that knows (or does not know) his name, a guest-friend, the news from its borders.
 import { useState } from 'preact/hooks';
 import type { GameState, LogEntry } from '../engine/types';
-import { WorldMap, rulerLine, type MapFrame } from './map';
+import { WorldMap, houseYear, rulerLine, type MapFrame } from './map';
 import { POWER_DEFS, bordersIn, footingIn, rulerIn, sketchIn, type PowerDef, type Stance } from '../data/powers';
 import { POWERS } from '../data/mapRegions';
 import { PROVINCES, isRomanIn, monthsFor, provinceNameIn } from '../data/world';
@@ -180,7 +180,9 @@ export function World({ s }: { s: GameState }) {
   const sel = picked && list.some((d) => d.id === picked) ? picked : defaultPower(s, list);
   const def = sel ? POWER_DEFS[sel] : undefined;
   const ties = list.filter((d) => { const f = foreignView(s, d.id); return !!f && ((f.you ?? -999) >= 20 || !!f.friend); });
-  const year = yearNews(s, list);
+  // the house's own lines first (its old tie, a peace of this year), then the year's news without the tie's first story
+  const mine = houseYear(s, list);
+  const year = yearNews(s, list, 8).filter(({ l }) => !mine.some((h) => h.story?.(l))).slice(0, 6 - Math.min(2, mine.length));
   return (
     <div class="world-tab">
       <div class="card">
@@ -193,8 +195,14 @@ export function World({ s }: { s: GameState }) {
           </span>
         </div>
         <WorldMap s={s} frame={frame} selected={sel} onSelect={setPicked} />
-        {year.length > 0 && (
-          <div class="world-year" aria-label="The last twelve months beyond the frontier">
+        {(year.length > 0 || mine.length > 0) && (
+          <div class="world-year" aria-label="Your house abroad, and the last twelve months beyond the frontier">
+            {mine.map((h, i) => (
+              <button key={'h' + i} class="world-year-item house" data-tip={h.tip} onClick={() => setPicked(h.def.id)}>
+                <i class="world-chip" style={{ background: colourOf(h.def.id) }} />
+                <span class="small t"><b>Your house</b> · {h.text}</span>
+              </button>
+            ))}
             {year.map(({ def: d, l }, i) => (
               <button key={i} class="world-year-item" data-tip={l.text} onClick={() => setPicked(d.id)}>
                 <i class="world-chip" style={{ background: colourOf(d.id) }} />

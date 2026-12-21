@@ -107,3 +107,73 @@ it('F3: your peace is kept by your person, not your name: a cognomen won later l
   s.sflags.peace_numidia = '-109|easy|C. Marius';
   expect(peaceOf(s, 'numidia')).toMatchObject({ mine: false, by: 'C. Marius' });
 });
+
+// —— The friend's answer in the first year (consultant 31's first hour: nothing followed the letter) ——
+import { tieLetterMonthly, tieGift, TIE_REPLY, TIE_REPLY_FROM, TIE_REPLY_TO, TIE_REPLY_WAIT } from '../src/engine/tieLetter';
+import { foreignView } from '../src/engine/foreignState';
+
+function lettered(sc: string, bg: string, answer: number, money = 2_000) {
+  const s = createNewGame({ praenomen: 'Gaius', nomen: 'Vibius', background: bg, seed: 11, scenario: sc } as never);
+  s.pending = []; s.stats.monthsPlayed = 1; delete s.flags.tieLetterDone; delete s.flags.tieLetterFrom;
+  s.player.money = money;
+  tieLetterMonthly(s);
+  const ev = s.pending.find((e) => e.eventId === 'tie_letter')!;
+  expect(ev).toBeTruthy();
+  const gift = tieGift(s);
+  EVENTS.tie_letter.options[answer].effect(s, ev.ctx);
+  s.pending = [];
+  return { s, gift, pid: String(ev.ctx.pid) };
+}
+
+it('the friend answers a letter 5–8 months later, once, returning a gift in kind; a letter left to lie gets no answer', () => {
+  for (const [answer, gives] of [[0, true], [1, false], [2, false]] as const) {
+    const { s, gift } = lettered('gracchi', 'plebs', answer);
+    const from = s.stats.monthsPlayed;
+    let at = -1;
+    for (let i = 0; i < 20 && at < 0; i++) { s.stats.monthsPlayed++; tieLetterMonthly(s); if (s.pending.some((e) => e.eventId === 'tie_reply')) at = s.stats.monthsPlayed - from; }
+    expect(at).toBeGreaterThanOrEqual(TIE_REPLY_FROM);
+    expect(at).toBeLessThanOrEqual(TIE_REPLY_TO);
+    const ev = s.pending.find((e) => e.eventId === 'tie_reply')!;
+    expect(Number(ev.ctx.gift)).toBe(gives ? gift : 0);
+    const text = EVENTS.tie_reply.text(s, ev.ctx);
+    expect(text).toContain('take him in for a season');
+    if (gives) expect(text).toContain(`worth about ${gift} denarii`);
+    s.pending = [];
+    for (let i = 0; i < 24; i++) { s.stats.monthsPlayed++; tieLetterMonthly(s); }
+    expect(s.pending.length).toBe(0);
+  }
+  const lie = lettered('gracchi', 'plebs', 3).s;
+  for (let i = 0; i < 24; i++) { lie.stats.monthsPlayed++; tieLetterMonthly(lie); }
+  expect(lie.pending.length).toBe(0);
+});
+
+it('the answer waits for a quiet month, but not past its last', () => {
+  const { s } = lettered('catiline', 'plebs', 1);
+  const at = s.flags.tieReplyAt!;
+  s.pending = [{ eventId: 'busy', ctx: {} }];
+  for (let m = s.stats.monthsPlayed; m < at + TIE_REPLY_WAIT; m++) { s.stats.monthsPlayed = m; tieLetterMonthly(s); }
+  expect(s.pending.some((e) => e.eventId === 'tie_reply')).toBe(false);
+  s.stats.monthsPlayed = at + TIE_REPLY_WAIT;
+  tieLetterMonthly(s);
+  expect(s.pending.some((e) => e.eventId === 'tie_reply')).toBe(true);
+});
+
+it('each answer to the friend does what its hint says', () => {
+  for (let i = 0; i < 3; i++) {
+    const { s, gift, pid } = lettered('gracchi', 'plebs', 0);
+    s.stats.monthsPlayed = s.flags.tieReplyAt!;
+    tieLetterMonthly(s);
+    const ev = s.pending.find((e) => e.eventId === 'tie_reply')!;
+    const o = EVENTS.tie_reply.options[i];
+    const d = [TIE_REPLY.lodgeRegard, TIE_REPLY.commendRegard, TIE_REPLY.refuseRegard][i];
+    const y0 = foreignView(s, pid)!.you ?? 0;
+    const m0 = s.player.money;
+    const hint = String(o.hint!(s, ev.ctx));
+    expect(hint).toContain(`${d < 0 ? '−' : '+'}${Math.abs(d)} (${y0 < 0 ? '−' : ''}${Math.abs(y0)} → ${y0 + d < 0 ? '−' : ''}${Math.abs(y0 + d)})`);
+    expect(hint).toContain(`+${gift} denarii`);
+    if (i === 0) expect(hint).toContain(`${TIE_REPLY.lodge} denarii`);
+    o.effect(s, ev.ctx);
+    expect(foreignView(s, pid)!.you).toBe(y0 + d);
+    expect(s.player.money).toBe(m0 + gift - (i === 0 ? TIE_REPLY.lodge : 0));
+  }
+});

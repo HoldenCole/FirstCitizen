@@ -26,6 +26,9 @@ export interface ForeignNews {
   notPrinceps?: boolean;
   /** a man of the game (his `hist` key) who must hold the throne for the line to be true (Valerian taken at Edessa) */
   reigns?: string;
+  /** the great war's beat the line follows (data/histwars.ts): while that war burns and the beat has not come, the line
+   *  waits, and is told unchanged in the month it comes (or never, if the war ends without it; engine/histwars.ts beatDue) */
+  after?: { war: string; chapter: string };
 }
 
 /** The line's emperor, if it names one, holds the throne now (a man the throne passed by is never taken at Edessa). */
@@ -43,7 +46,7 @@ export const FOREIGN_NEWS: ForeignNews[] = [
   { id: 'panium', year: -200, power: 'seleucids', kind: 'war', might: 5,
     text: 'King Antiochus of Syria has beaten the Egyptian army at Panium, by the springs of the Jordan, and taken Coele-Syria and Judaea from the Ptolemies.' },
   // Livy 33.45–49; Nepos, Hannibal 7
-  { id: 'hannibal_flees', year: -195, power: 'carthage', kind: 'politics', attitude: -5,
+  { id: 'hannibal_flees', year: -195, power: 'carthage', kind: 'politics', attitude: -5, after: { war: 'hannibal', chapter: 'zama' },
     text: 'Hannibal has slipped out of Carthage by night, as Roman envoys arrived to accuse him, and taken ship for the court of King Antiochus.' },
   // Diodorus 28.3, 29.15; Justin 32.2; Strabo 16.1.18
   { id: 'antiochus_bel', year: -187, power: 'seleucids', kind: 'politics', might: -5,
@@ -82,13 +85,13 @@ export const FOREIGN_NEWS: ForeignNews[] = [
   { id: 'nicomedes_will', year: -74, power: 'bithynia', kind: 'politics', ends: true,
     text: 'King Nicomedes of Bithynia is dead, and he has left his kingdom to the Roman people in his will.' },
   // Appian, Syrian Wars 49–50, 70; Justin 40.2.2–5
-  { id: 'seleucids_end', year: -64, month: 7, power: 'seleucids', kind: 'politics', ends: true,
+  { id: 'seleucids_end', year: -64, month: 7, power: 'seleucids', kind: 'politics', ends: true, after: { war: 'lucullus', chapter: 'lycus' },
     text: 'Pompey has refused King Antiochus his throne at Antioch, and Syria is a Roman province now. The house of Seleucus, which once ruled from the Aegean to India, is at an end.' },
   // Appian, Mithridatic Wars 107–111; Dio 37.12–14; Plutarch, Pompey 41
-  { id: 'mithridates_dies', year: -63, month: 4, power: 'pontus', kind: 'politics', ends: true,
+  { id: 'mithridates_dies', year: -63, month: 4, power: 'pontus', kind: 'politics', ends: true, after: { war: 'lucullus', chapter: 'lycus' },
     text: 'Mithridates Eupator is dead at Panticapaeum on the Bosporus. His son Pharnaces turned the army against him; the poison he had taken all his life would not kill him, and he had a Gallic officer, Bituitus, do it with a sword. Pontus is Pompey\'s to settle.' },
   // Josephus, Antiquities 14.61–72; Tacitus, Histories 5.9; Cicero, For Flaccus 67
-  { id: 'pompey_temple', year: -63, month: 9, power: 'judaea', kind: 'war',
+  { id: 'pompey_temple', year: -63, month: 9, power: 'judaea', kind: 'war', after: { war: 'lucullus', chapter: 'lycus' },
     text: 'Pompey has taken the Temple at Jerusalem after a siege of three months, and he walked into the Holy of Holies, where only the high priest may go. He found no image of any god there, and he left the Temple\'s gold untouched.' },
   // Caesar, Gallic War 1.35, 1.43
   { id: 'ariovistus', year: -59, power: 'germans', kind: 'politics', attitude: 10,

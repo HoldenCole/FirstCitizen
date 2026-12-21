@@ -51,6 +51,15 @@ export interface HistChapter {
   final?: boolean;
 }
 
+/** A great war's beat that a dated item tells (engine/romeVisitors.ts VISITS, data/foreignNews.ts): the item waits for
+ *  it in a game where the war burns (engine/histwars.ts beatDue). */
+export interface WarBeat {
+  /** a war of HIST_WARS */
+  war: string;
+  /** one of its chapters: the item waits until it has been fought, or for the last chapter until the war is won */
+  chapter: string;
+}
+
 export interface HistWarDef {
   id: string;
   /** the enemy, as wars are named in the game ("war with …") */
@@ -814,23 +823,18 @@ HIST_WARS.push(
   {
     id: 'dacia', name: 'King Decebalus of Dacia', when: (s) => s.era === 'principate', title: 'The Dacian War', province: 'pannonia', from: 101, to: 101, chance: 1, strength: 72, severity: 3,
     intro: 'King Decebalus of Dacia has humiliated Rome once already: a Roman army destroyed, a Roman emperor paying him subsidies. His kingdom beyond the Danube is full of gold mines and mountain fortresses. The Princeps has decided that Dacia will be Roman.',
+    // Dio's order is the clock, one chapter to a campaigning season as a war without you runs (engine/histwars.ts
+    // chapterDue): Tapae in 101 (Dio 68.8); the winter raid over the frozen river into Moesia, the last fighting before
+    // Decebalus begs for peace in 102 (Dio 68.9; his envoys before the Senate wait for it: engine/romeVisitors.ts); the
+    // peace broken and the stone bridge in 105 (Dio 68.10.3–4, 68.13); Sarmizegetusa and his death in 106 (Dio 68.14),
+    // the January before which Dacia is not yet "a kingdom no longer" (engine/foreign.ts foreignYearly).
     chapters: [
-      {
-        id: 'bridge', title: 'The Bridge over the Danube', at: 0, year: 101, odds: 0.7, swing: [12, -6],
-        news: ['Roman engineers lash boats into bridges across the Danube, and the legions march into Dacia.', 'The Danube floods and sweeps away the bridge works.'],
-        scene: 'Twenty stone piers rising out of the Danube, and you hauling timber in the cold water.',
-        orders: 'The Princeps wants a permanent stone bridge across the Danube. His architect says it can be done.',
-        choices: [
-          { label: 'Build the bridge.', stat: 'stewardship', diff: 9, good: 'A wonder of the world, and a road for the legions.', bad: 'The river wins this year.' },
-          { label: 'Cross by boats now and build later.', stat: 'martial', diff: 10, good: 'The army is over before the Dacians are ready.', bad: 'Your bridgehead is cut off.' },
-        ],
-      },
       {
         id: 'tapae', title: 'Tapae', at: 0, year: 101, gate: 30, odds: 0.55, swing: [20, -12],
         news: ['At Tapae, in a storm, the legions break the Dacian army. The Princeps tears up his own clothes for bandages.', 'At Tapae the Dacians hold the pass, and the legions fall back.'],
         scene: 'A mountain pass in a thunderstorm; Dacians with curved two-handed blades that can take off a shield arm.',
         world: [{ stability: 2 }, { stability: -2 }],
-        orders: 'Decebalus holds the pass at Tapae, the gate to his kingdom.',
+        orders: 'The legions have crossed the Danube on bridges of boats. Decebalus holds the pass at Tapae, the gate to his kingdom.',
         choices: [
           { label: 'Force the pass.', stat: 'martial', diff: 11, good: 'The pass is yours.', bad: 'The Dacian falxmen hold.' },
           { label: 'Send the auxiliaries round by the mountain tracks.', stat: 'learning', diff: 10, good: 'Outflanked, the Dacians break.', bad: 'The auxiliaries are lost in the forest.' },
@@ -847,8 +851,18 @@ HIST_WARS.push(
         ],
       },
       {
-        id: 'sarmizegetusa', title: 'Sarmizegetusa', at: 3, year: 106, gate: 70, odds: 0.65, swing: [100, -12], final: true, wall: true,
-        news: ['Sarmizegetusa, the mountain capital, falls. Decebalus cuts his own throat rather than be taken; his head is carried to Rome. Dacia becomes a province, and its gold pays for a new forum.', 'Decebalus breaks the peace and the war begins again.'],
+        id: 'bridge', title: 'The Bridge over the Danube', at: 4, year: 105, odds: 0.7, swing: [12, -6],
+        news: ['Decebalus has broken the peace, and the legions march into Dacia again over a bridge of twenty stone piers across the Danube.', 'Decebalus has broken the peace, and the Danube floods and sweeps away the works of the new bridge.'],
+        scene: 'Twenty stone piers rising out of the Danube, and you hauling timber in the cold water.',
+        orders: 'Decebalus has broken the peace: he is buying arms, taking in deserters and making war on his neighbours, and the Senate has declared him an enemy again. The Princeps wants a permanent stone bridge across the Danube. His architect says it can be done.',
+        choices: [
+          { label: 'Build the bridge.', stat: 'stewardship', diff: 9, good: 'A wonder of the world, and a road for the legions.', bad: 'The river wins this year.' },
+          { label: 'Cross by boats now and build later.', stat: 'martial', diff: 10, good: 'The army is over before the Dacians are ready.', bad: 'Your bridgehead is cut off.' },
+        ],
+      },
+      {
+        id: 'sarmizegetusa', title: 'Sarmizegetusa', at: 5, year: 106, gate: 70, odds: 0.65, swing: [100, -12], final: true, wall: true,
+        news: ['Sarmizegetusa, the mountain capital, falls. Decebalus cuts his own throat rather than be taken; his head is carried to Rome. Dacia becomes a province, and its gold pays for a new forum.', 'The walls of Sarmizegetusa hold, and the legions fall back down the mountain to try again.'],
         scene: 'Stone walls high in the mountains, the king\'s sacred capital, and the last Dacians on the walls.',
         world: [{ stability: 5, treasury: 4_000_000 }, { stability: -3 }],
         orders: 'Sarmizegetusa stands on its mountain. Decebalus is inside, with his treasure hidden under a river.',

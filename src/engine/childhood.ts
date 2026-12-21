@@ -26,6 +26,8 @@ import { isChristian } from './religionState';
 import { reigningPrinceps } from './court';
 import { pietas } from './religion';
 import { remember } from './rivalState';
+import { beatDue } from './histwars';
+import type { WarBeat } from '../data/histwars';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -255,18 +257,20 @@ export const schoolScenesFor = (course: string): number[] => SCHOOL_SCENES.map((
 
 /** Triumphs under the emperors that a boy in Rome could have watched, by year and month (0 = January), as history
  *  has them: the day happens in a game only if `under` reigns and every man in `alive` lives. */
-export const IMPERIAL_TRIUMPHS: { y: number; m: number; name: string; over: string; sight: string; under: string; alive?: string[]; two?: boolean }[] = [
+/** An imperial triumph a boy may be shown, on its day while its Caesar reigns; `after`, the great war's beat it
+ *  celebrates (data/histwars.ts): in a game where that war runs late or ends without it, there is no such day (R417). */
+export const IMPERIAL_TRIUMPHS: { y: number; m: number; name: string; over: string; sight: string; under: string; alive?: string[]; two?: boolean; after?: WarBeat }[] = [
   { y: -29, m: 7, name: 'Octavian', over: 'Illyricum, Actium and Egypt', sight: 'On one of the wagons lies a figure of Cleopatra with the asp at her arm, and her children by Antony walk behind it.', under: 'octavian' },
   { y: -19, m: 2, name: 'Lucius Cornelius Balbus', over: 'the Garamantes of the desert', sight: 'The placards name desert towns and mountains no one in the crowd has ever heard of. Men say that no one outside Caesar\'s family will ride like this again.', under: 'octavian' },
   { y: -7, m: 0, name: 'Tiberius', over: 'the Germans', sight: 'German chiefs walk in chains, taller than the soldiers who guard them.', under: 'octavian', alive: ['tiberius_c'] },
   { y: 12, m: 9, name: 'Tiberius', over: 'Pannonia and Dalmatia', sight: 'Before he climbs the Capitol he steps down from his chariot and kneels at the feet of old Augustus.', under: 'octavian', alive: ['tiberius_c'] },
   { y: 17, m: 4, name: 'Germanicus', over: 'the Cherusci, the Chatti and the tribes of Germany', sight: 'Thusnelda, the wife of Arminius, walks in the procession with the little son she bore in captivity; her husband is still free.', under: 'tiberius_c', alive: ['germanicus'] },
   { y: 44, m: 2, name: 'Claudius', over: 'Britain', sight: 'At the foot of the Capitol the Princeps gets down and climbs the steps on his knees, his sons-in-law holding him up on either side.', under: 'claudius_e' },
-  { y: 71, m: 5, name: 'Vespasian and his son Titus', over: 'Judaea', sight: 'The soldiers carry the golden table and the seven-branched lampstand from the Temple at Jerusalem.', under: 'vespasian', alive: ['titus'], two: true },
+  { y: 71, m: 5, name: 'Vespasian and his son Titus', over: 'Judaea', sight: 'The soldiers carry the golden table and the seven-branched lampstand from the Temple at Jerusalem.', under: 'vespasian', alive: ['titus'], two: true, after: { war: 'jewish', chapter: 'jerusalem' } },
   { y: 83, m: 9, name: 'Domitian', over: 'the Chatti', sight: 'People in the crowd whisper that half the captives are slaves bought in the market, their hair dyed and dressed up as Germans.', under: 'domitian' },
   { y: 89, m: 10, name: 'Domitian', over: 'the Chatti and the Dacians', sight: 'A placard shows the king of the Dacians kneeling, though everyone knows he is still on his throne.', under: 'domitian' },
-  { y: 102, m: 11, name: 'Trajan', over: 'the Dacians', sight: 'Dacian nobles in their felt caps walk behind the wagons, and the Senate has voted him the name Dacicus.', under: 'trajan_f' },
-  { y: 107, m: 5, name: 'Trajan', over: 'Dacia', sight: 'Cartload after cartload of King Decebalus\' gold rolls past, and the games that follow are to last a hundred and twenty-three days.', under: 'trajan_f' },
+  { y: 102, m: 11, name: 'Trajan', over: 'the Dacians', sight: 'Dacian nobles in their felt caps walk behind the wagons, and the Senate has voted him the name Dacicus.', under: 'trajan_f', after: { war: 'dacia', chapter: 'winter_raid' } },
+  { y: 107, m: 5, name: 'Trajan', over: 'Dacia', sight: 'Cartload after cartload of King Decebalus\' gold rolls past, and the games that follow are to last a hundred and twenty-three days.', under: 'trajan_f', after: { war: 'dacia', chapter: 'sarmizegetusa' } },
   { y: 166, m: 9, name: 'Marcus Aurelius and Lucius Verus', over: 'Parthia', sight: 'The emperors\' children ride in the procession, Marcus\' little sons among them.', under: 'marcus', two: true },
   { y: 176, m: 11, name: 'Marcus Aurelius and his son Commodus', over: 'the Germans and the Sarmatians', sight: 'Commodus, fifteen years old, runs beside his father\'s chariot in the Circus.', under: 'marcus', alive: ['commodus'], two: true },
   { y: 180, m: 9, name: 'Commodus', over: 'the Germans', sight: 'His favourite Saoterus rides in the chariot behind him, and the young emperor keeps turning round to kiss him in front of the whole city.', under: 'commodus' },
@@ -294,7 +298,7 @@ export function unseenTriumph(s: GameState): { at: number; name: string; over: s
     return { at: when, name: m[1], over, sight: '', two: false };
   }
   const ruler = reigningPrinceps(s)?.hist;
-  const t = IMPERIAL_TRIUMPHS.find((x) => { const when = x.y * 12 + x.m; return when <= now && now - when <= TRIUMPH_WINDOW && when > seen && ruler === x.under && (x.alive ?? []).every((k) => Object.values(s.people).some((p) => p.alive && p.hist === k)); });
+  const t = IMPERIAL_TRIUMPHS.find((x) => { const when = x.y * 12 + x.m; return when <= now && now - when <= TRIUMPH_WINDOW && when > seen && ruler === x.under && (x.alive ?? []).every((k) => Object.values(s.people).some((p) => p.alive && p.hist === k)) && beatDue(s, x.after) === 'due'; });
   return t ? { at: t.y * 12 + t.m, name: t.name, over: t.over, sight: t.sight, two: !!t.two } : undefined;
 }
 

@@ -18,12 +18,18 @@
 // 33.1) and Zenobia in Aurelian's triumph (274: Historia Augusta, Aurelian 33–34) for AD 250; and Hormizd, the Persian
 // prince who fled to Constantine (326: Zosimus 2.27), with the envoys of India and Ethiopia at Constantine's thirtieth
 // year (336: Eusebius, Life of Constantine 4.7, 4.50) for the starts of AD 303 and 312.
+// Round 417 put the days that tell a great war's beat on the war's clock (`after`, engine/histwars.ts beatDue): where the
+// war burns they wait for its chapter, so Decebalus' envoys come after the first war's last battle (Dio 68.9–10), the
+// Indians at the games of the Dacian triumph after Sarmizegetusa (Dio 68.14–15), and Parthamasiris after Trajan's march
+// into Armenia (Dio 68.19–20); a war that ends without that beat takes the day with it.
 import type { ForeignPower, GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { POWER_DEFS, powerExists } from '../data/powers';
 import { FOREIGN_NEWS } from '../data/foreignNews';
+import type { WarBeat } from '../data/histwars';
 import { foreignOf, rulerNow } from './foreignState';
 import { newsMonth } from './foreign';
+import { beatDue } from './histwars';
 import { reigningPrinceps } from './court';
 import { addOpinion, log, player, sgn } from './util';
 import { chance, clamp } from './rng';
@@ -44,6 +50,9 @@ interface Visit {
   who?: 'senator' | 'east';
   /** a famous man (his `hist` key) the day needs: no visit once he is known to be dead */
   needs?: string;
+  /** the great war's beat the day follows (data/histwars.ts): while that war burns and the beat has not come, the day
+   *  waits, and comes in the month the beat is fought; a war that ends without it means no day at all */
+  after?: WarBeat;
 }
 export const VISITS: Visit[] = [
   // Livy 45.44; Polybius 30.18
@@ -55,7 +64,7 @@ export const VISITS: Visit[] = [
   // Suetonius, Nero 13; Dio 63.4–6
   { id: 'vis_tiridates', year: 66, month: 'tiridates_rome', power: 'armenia', caesar: 'nero_f', away: '' },
   // Dio 68.15.1
-  { id: 'vis_indians', year: 107, month: 6, power: 'india', caesar: 'trajan_f', away: 'Envoys from India have watched Trajan\'s games for the Dacian triumph from the senators\' seats.' },
+  { id: 'vis_indians', year: 107, month: 6, power: 'india', caesar: 'trajan_f', after: { war: 'dacia', chapter: 'sarmizegetusa' }, away:'Envoys from India have watched Trajan\'s games for the Dacian triumph from the senators\' seats.' },
   // Livy 37.52–56; Polybius 21.18–24
   { id: 'vis_eumenes', year: -189, month: 2, power: 'pergamon', away: 'King Eumenes of Pergamon has come to Rome himself after Magnesia. He asked for nothing and let the fathers choose, and the Senate has given him most of what Antiochus held this side of the Taurus.' },
   // Polybius 23.1–3; Livy 39.47, 40.5–24
@@ -75,9 +84,9 @@ export const VISITS: Visit[] = [
   // Dio 67.7.2–4; Martial 5.3
   { id: 'vis_diegis', year: 89, month: 10, power: 'dacians', caesar: 'domitian', away: 'Caesar has set a diadem on the head of Diegis, brother of King Decebalus, as if he could give the Dacians a king, and writes of victory.' },
   // Dio 68.9.4–7, 68.10.1
-  { id: 'vis_dacians', year: 102, month: 11, power: 'dacians', caesar: 'trajan_f', away: 'Decebalus\' envoys have laid down their arms in the Senate house and begged for peace, and the fathers have ratified it.' },
+  { id: 'vis_dacians', year: 102, month: 11, power: 'dacians', caesar: 'trajan_f', after: { war: 'dacia', chapter: 'winter_raid' }, away:'Decebalus\' envoys have laid down their arms in the Senate house and begged for peace, and the fathers have ratified it.' },
   // Dio 68.19–20
-  { id: 'vis_parthamasiris', year: 114, month: 5, power: 'armenia', caesar: 'trajan_f', who: 'east', away: 'At Elegeia in Armenia Parthamasiris laid his diadem at Caesar\'s feet and was not given it back. Armenia is to be a province, and the prince has died on the road.' },
+  { id: 'vis_parthamasiris', year: 114, month: 5, power: 'armenia', caesar: 'trajan_f', who: 'east', after: { war: 'parthia2', chapter: 'armenia' }, away:'At Elegeia in Armenia Parthamasiris laid his diadem at Caesar\'s feet and was not given it back. Armenia is to be a province, and the prince has died on the road.' },
   // Aurelius Victor 33.6; Epitome de Caesaribus 33.1; Historia Augusta, Gallieni 21.3
   { id: 'vis_pipa', year: 262, month: 8, power: 'germans', caesar: 'gallienus', away: 'Caesar keeps beside him Pipa, daughter of a king of the Marcomanni, given with a treaty, and Rome talks of nothing else.' },
   // Historia Augusta, Aurelian 33–34; Tyranni Triginta 30.24–27
@@ -132,14 +141,20 @@ const holds = (s: GameState, v: Visit): boolean => {
 };
 
 /** Each month: a visit due this month comes to a player in Rome (whatever else waits, unless the month is crowded),
- *  or is told in a line to one away. */
+ *  or is told in a line to one away. A day that follows a great war's beat waits for it while the war burns (flags
+ *  visWait_<id> = the year it fell due), and comes in the month the beat is fought. */
 export function visitorsMonthly(s: GameState): void {
   if (s.gameOver) return;
   auletesDebt(s);
   for (const v of VISITS) {
-    if (v.year !== s.year || s.month < monthOf(v) || s.flags[v.id] !== undefined) continue;
+    if (s.flags[v.id] !== undefined) continue;
+    const wait = `visWait_${v.id}`;
+    if (s.flags[wait] === undefined && (v.year !== s.year || s.month < monthOf(v))) continue;
+    const beat = beatDue(s, v.after);
+    if (beat === 'wait') { s.flags[wait] ??= s.year; continue; }
+    delete s.flags[wait];
     s.flags[v.id] = s.year;
-    if (!holds(s, v)) continue;
+    if (beat === 'never' || !holds(s, v)) continue;
     if (present(s, v) && s.pending.length <= 2) s.pending.push({ eventId: v.id, ctx: {} });
     else if (v.away) log(s, v.away, 'world');
   }

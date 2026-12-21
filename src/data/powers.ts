@@ -120,7 +120,11 @@ export const POWER_DEFS: Record<string, PowerDef> = {
     footing: [[-247, 'neutral'], [-96, 'friend'], [-66, 'wary'], [-54, 'war'], [-52, 'hostile'], [-36, 'war'], [-33, 'hostile'], [-20, 'friend'], [35, 'wary'], [37, 'friend'],
       [58, 'war'], [63, 'friend'], [114, 'war'], [117, 'wary'], [161, 'war'], [166, 'wary'], [195, 'war'], [199, 'hostile'], [216, 'war'], [218, 'hostile']],
     strength: [[-247, 20], [-141, 55], [-100, 60], [-53, 75], [-20, 60], [60, 60], [116, 35], [130, 50], [165, 40], [198, 35], [224, 30]],
-    borders: ['syria', 'cilicia'], warName: 'Parthian raiders',
+    // Rome met them on the Euphrates once Pompey made Syria a province, 64 BC (Appian, Syrian Wars 49–50; Strabo 16.1.28:
+    // "the Euphrates and the land beyond it are the boundary of the Parthian empire"): the border counts from the
+    // province's own first year (data/world.ts), so it needs no borderFrom. Cilicia never touched them: Syria and
+    // Commagene lay between (Strabo 16.2.3).
+    borders: ['syria'], warName: 'Parthian raiders',
     gods: 'Ahura Mazda and the sacred fires of the magi, beside the gods of every people the Arsacids rule',
     goods: ['silk passed west from the Seres', 'pepper and spices from India', 'pearls from the Gulf', 'embroidered Babylonian coverlets'],
     army: 'mailed lancers on armoured horses and clouds of horse archers, with camel trains to keep their quivers full',

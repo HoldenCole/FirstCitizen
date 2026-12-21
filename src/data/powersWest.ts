@@ -187,7 +187,9 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     strength: [[-218, 20], [-105, 35], [-49, 35], [-38, 40], [-25, 40], [23, 35], [40, 30]],
     borders: ['hispania_ulterior', 'africa'], warName: 'the Moorish tribes',
     // Numidia lay between them and Roman Africa until Caesar made it a province after Thapsus, 46 BC (Bellum Africum 97)
-    borderFrom: { africa: -46 },
+    // King Bogud crossed to Spain to fight Octavian's men in 38 BC, the first Moorish army in a Roman province there
+    // (Dio 48.45.1)
+    borderFrom: { africa: -46, hispania_ulterior: -38 },
     // Tertullian, Apology 24: Mauretania worships its kings
     gods: 'the Punic gods of the coast, Baal and Tanit, beside the gods of the Atlas, and their own dead kings, whom the Moors worship openly',
     // citrus-wood tables (Pliny, Natural History 13.91–95); Gaetulian purple (Pliny, Natural History 6.201)
@@ -324,6 +326,9 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     // once able to field 200,000 men, in Strabo's day 40,000 (Strabo 7.3.13): at their height under Burebista and Decebalus
     strength: [[-218, 20], [-82, 30], [-50, 70], [-44, 30], [-10, 30], [85, 55], [100, 70], [102, 45], [105, 50], [106, 5]],
     borders: ['macedonia', 'pannonia'], warName: 'the free Dacians',
+    // Burebista crossed the Danube and laid Thrace waste as far as Macedonia and Illyria (Strabo 7.3.11): before him the
+    // Dacians were no neighbours of the Roman province
+    borderFrom: { macedonia: -60 },
     // Herodotus 4.94; Strabo 7.3.11 (the vines cut down)
     gods: 'Zalmoxis, the god who promises them they will not die but go to him, and to whom they send a messenger every fifth year on the points of spears; his priests once made them cut down their vines',
     goods: ['gold and silver from the mountains', 'salt', 'slaves', 'cattle and hides'],
@@ -439,6 +444,8 @@ export const WEST_POWERS: Record<string, PowerDef> = {
       [322, 'war'], [323, 'hostile'], [358, 'war'], [359, 'client'], [374, 'war'], [375, 'hostile'], [378, 'war'], [382, 'hostile']],
     strength: [[-100, 30], [69, 40], [100, 45], [170, 55], [175, 35], [250, 45], [358, 35], [378, 55]],
     borders: ['macedonia', 'pannonia', 'dacia'], warName: 'the Sarmatians',
+    // the Sarmatians first cross into Moesia with the Dacians in AD 6, while Tiberius is held in Pannonia (Dio 55.30.4)
+    borderFrom: { macedonia: 6 },
     // Ammianus 31.2.23–24
     gods: 'a naked sword fixed in the earth, which the Alans worship as their god of war, and bundles of willow rods by which they read the future',
     goods: ['horses', 'hides and furs', 'slaves', 'cattle'],

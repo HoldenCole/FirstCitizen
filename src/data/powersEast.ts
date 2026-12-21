@@ -103,7 +103,9 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     strength: [[-218, 60], [-217, 70], [-200, 45], [-168, 35], [-145, 40], [-116, 35], [-80, 30], [-51, 35], [-34, 45], [-30, 20]],
     // Syria's southern towns ran to Egypt's frontier (Josephus, Antiquities 14.76); Cyprus, ruled from Cilicia 58–48 BC,
     // and parts of Cilicia went back and forth with Cleopatra (Plutarch, Antony 36, 54).
-    borders: ['syria', 'cilicia'], warName: 'Alexandrian rioters',
+    // the coast road from Gaza to Pelusium joins Egypt to Roman Syria (Gabinius marched it in 55 BC: Plutarch, Antony 3);
+    // Cilicia faced only the king's island of Cyprus, across the sea
+    borders: ['syria'], warName: 'Alexandrian rioters',
     gods: 'Serapis and Isis, the gods the Ptolemies made Alexandria\'s own, the ancient animal-headed gods of the Nile, and the kings and queens themselves, worshipped as gods while they live',
     goods: ['wheat from the Nile valley, which Rome bought in the war with Hannibal (Polybius 9.11a)', 'papyrus', 'fine linen', 'glass from Alexandria'],
     army: 'a phalanx of Macedonian settlers and, since Raphia, of Egyptians too, mercenaries from everywhere, a great war fleet, and the Gabinians, Roman soldiers left behind who married and went native (Caesar, Civil War 3.110)',
@@ -590,7 +592,9 @@ export const EAST_POWERS: Record<string, PowerDef> = {
       [296, 'war'], [299, 'wary'], [337, 'war'], [351, 'hostile'], [359, 'war'], [364, 'wary'], [371, 'war'], [372, 'hostile'], [384, 'wary']],
     // Strong under Shapur I (Res Gestae Divi Saporis) and Shapur II (Ammianus 19–25); weakened by Galerius' victory (298).
     strength: [[224, 55], [240, 65], [260, 85], [270, 70], [283, 50], [298, 45], [309, 50], [340, 75], [363, 85], [379, 70], [400, 60]],
-    borders: ['syria', 'cilicia'], warName: 'the Persians',
+    // the Persian frontier ran through Mesopotamia and Syria; Shapur reached Cilicia only by way of Syria (Res Gestae
+    // Divi Saporis), as Parthia never touched it (data/powers.ts)
+    borders: ['syria'], warName: 'the Persians',
     gods: 'Ohrmazd the Wise Lord and the sacred fires of the magi, whom the house of Sasan made the masters of law and worship throughout the realm (Agathias 2.26)',
     goods: ['silk passed west from the Seres, sold to Rome only at Nisibis after the peace of 298 (Peter the Patrician, fragment 14)', 'pearls from the Gulf', 'pepper and spices from India'],
     army: 'mailed horsemen sheathed in iron plates from head to foot, horse archers, and elephants whose look and smell terrify the legions (Ammianus 25.1.12–14)',

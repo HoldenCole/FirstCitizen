@@ -11,9 +11,9 @@
 // consular's circle in the sand is engine/embassy.ts, a great man's client king engine/kings.ts, a chief's son raised
 // in your house engine/hostage.ts, and guest-friendship with Italian houses engine/hospitium.ts.
 import type { GameState, Person } from './types';
-import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from './events';
+import { EVENTS, fitting, openingText, rollOpening, type EventDef, type Opening } from './events';
 import { ACTIONS } from './actions';
-import { chance, clamp, pick } from './rng';
+import { chance, clamp, pick, rand } from './rng';
 import { addOpinion, age, log, netWorth, player, stat } from './util';
 import { factionName } from './factionNames';
 import * as fx from './effects';
@@ -303,17 +303,73 @@ const OFFER_OPEN: Opening[] = [
   { ok: (_s, c) => !!c.imp, text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `At the morning greeting Caesar draws you aside. Envoys are going to ${rulerMid(s, d.id)}, and he wants a man at their side whose report he can trust. "Go with them, and tell me what you see."`; } },
 ];
 
+/** The sort of court an audience is held at: a king's or queen's, a people's chiefs, or a city's council (a city with a
+ *  king, as Palmyra had, keeps a king's court). */
+type CourtSort = 'royal' | 'tribes' | 'council';
+function courtSort(s: GameState, c: Ctx): CourtSort {
+  const d = POWER_DEFS[String(c.pid)];
+  if (d?.kind === 'tribes') return 'tribes';
+  if ((d?.kind === 'city' || d?.kind === 'league') && !/^(king|queen)$/i.test(titleOf(s, d.id))) return 'council';
+  return 'royal';
+}
+const sortIs = (s: GameState, c: Ctx, ...sorts: CourtSort[]) => sorts.includes(courtSort(s, c));
+const attOf = (s: GameState, c: Ctx) => foreignView(s, String(c.pid))?.attitude ?? 0;
+/** Where an audience is held: a setting that fits the court (no hunt for a city's council, no throne for a people's
+ *  chiefs), never one of the last two shown in a life (rollAudience). A people of tribes settles war and peace at a feast
+ *  (Tacitus, Germania 22), its chief men about the leader in a ring by rank (Posidonius in Athenaeus 4.152a–b), and its
+ *  armed assembly cheers what it likes with a clash of spears and drowns the rest in a murmur (Germania 11; Caesar,
+ *  Gallic War 7.21). The first five keep their places for old saves. */
 const AUDIENCE_OPEN: Opening[] = [
-  { ok: (_s, c) => !c.w, text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `${d.capital.name}. You are received in a long hall full of courtiers, and ${rulerMid(s, d.id)} hears you from a raised throne, with ${his(s, d.id)} ministers about ${him(s, d.id)} and ${his(s, d.id)} guards along the walls.`; } },
-  { ok: (_s, c) => !c.w, text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `${rulerStyle(s, d.id)} receives you not in ${his(s, d.id)} palace but on the road to a hunt, on horseback, as though Rome's envoys were one more amusement of the season. ${cap1(his(s, d.id))} nobles rein in around you to listen.`; } },
-  { ok: (s, c) => !c.w && (foreignView(s, String(c.pid))?.attitude ?? 0) <= -10, text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `You are kept three days among the petitioners at ${d.capital.name} before you are called in, and when you are, ${rulerMid(s, d.id)} keeps you standing.`; } },
-  { ok: (s, c) => !c.w && (foreignView(s, String(c.pid))?.attitude ?? 0) > -10, text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `${rulerStyle(s, d.id)} comes down from ${his(s, d.id)} throne to greet you and has you seated beside ${him(s, d.id)}; every courtier in the hall at ${d.capital.name} watches how ${he(s, d.id)} treats Rome.`; } },
+  { ok: (s, c) => !c.w && sortIs(s, c, 'royal'), text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `${d.capital.name}. You are received in a long hall full of courtiers, and ${rulerMid(s, d.id)} hears you from a raised throne, with ${his(s, d.id)} ministers about ${him(s, d.id)} and ${his(s, d.id)} guards along the walls.`; } },
+  { ok: (s, c) => !c.w && sortIs(s, c, 'royal'), text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `${rulerStyle(s, d.id)} receives you not in ${his(s, d.id)} palace but on the road to a hunt, on horseback, as though Rome's envoys were one more amusement of the season. ${cap1(his(s, d.id))} nobles rein in around you to listen.`; } },
+  { ok: (s, c) => !c.w && attOf(s, c) <= -10 && sortIs(s, c, 'royal', 'council'), text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `You are kept three days among the petitioners at ${d.capital.name} before you are called in, and when you are, ${rulerMid(s, d.id)} keeps you standing.`; } },
+  { ok: (s, c) => !c.w && attOf(s, c) > -10 && sortIs(s, c, 'royal'), text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `${rulerStyle(s, d.id)} comes down from ${his(s, d.id)} throne to greet you and has you seated beside ${him(s, d.id)}; every courtier in the hall at ${d.capital.name} watches how ${he(s, d.id)} treats Rome.`; } },
   { ok: (_s, c) => !!c.w, text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `Two months on, after the presents of every other embassy have been received and admired, ${rulerMid(s, d.id)} sends for you at last.`; } },
+  // a banquet
+  { ok: (s, c) => !c.w && sortIs(s, c, 'royal'), text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `${rulerStyle(s, d.id)} will not talk business before dinner. You are given the place of honour at a banquet in the palace at ${d.capital.name}, and Rome's message is heard between the courses, while the musicians wait at the door.`; } },
+  // the court's law-day
+  { ok: (s, c) => !c.w && sortIs(s, c, 'royal', 'council'), text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return courtSort(s, c) === 'royal'
+    ? `It is the day ${rulerMid(s, d.id)} sits in judgement, and you are heard at the palace gate at ${d.capital.name} between a quarrel over a boundary stone and a charge of murder, with half the city listening.`
+    : `It is a court day at ${d.capital.name}, and you are heard in the market place between a quarrel over a boundary stone and a charge of murder, with ${rulerMid(s, d.id)} on the magistrates' bench and half the city listening.`; } },
+  // a temple feast
+  { ok: (s, c) => !c.w && sortIs(s, c, 'royal', 'council'), text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `You reach ${d.capital.name} on the great feast of its god, and ${rulerMid(s, d.id)} hears you in the temple court after the sacrifice, with the smoke still going up and the priests listening to every word.`; } },
+  // a review of troops
+  { ok: (s, c) => !c.w && sortIs(s, c, 'royal', 'tribes'), text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return courtSort(s, c) === 'royal'
+    ? `${rulerStyle(s, d.id)} hears you on the parade ground outside ${d.capital.name}, while ${his(s, d.id)} army passes in review, horse and foot, as though Rome's envoys should see what Rome would face.`
+    : `${rulerStyle(s, d.id)} hears you in an open meadow, while ${his(s, d.id)} warriors ride past in their arms, shouting, as though Rome's envoys should see what Rome would face.`; } },
+  // a garden
+  { ok: (s, c) => !c.w && sortIs(s, c, 'royal'), text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `You are taken not to the hall but to the gardens of the palace at ${d.capital.name}, where ${rulerMid(s, d.id)} walks among ${his(s, d.id)} fruit trees and hears you out beside the fishponds, with two ministers in earshot and no one else.`; } },
+  // the sickroom
+  { ok: (_s, c) => !c.w, text: (s, c) => { const d = POWER_DEFS[String(c.pid)], k = courtSort(s, c); return `${rulerStyle(s, d.id)} is unwell, and ${k === 'royal' ? 'the court' : k === 'tribes' ? 'the hall' : 'the city'} speaks of it in lowered voices. You are brought in to ${his(s, d.id)} bedside and heard there, with the ${k === 'tribes' ? 'healers' : 'physicians'} waiting at the door.`; } },
+  // a people's chiefs: the feast, the armed assembly, the hunt, a hostile welcome
+  { ok: (s, c) => !c.w && sortIs(s, c, 'tribes'), text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `${rulerStyle(s, d.id)} hears Rome's business where ${d.people} settle such things, at a feast. You sit in the ring of chief men about ${him(s, d.id)}, each in the place his rank gives him, while the meat and the drink go round and the talk turns from hunting to war and peace and back.`; } },
+  { ok: (s, c) => !c.w && sortIs(s, c, 'tribes'), text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `The chief men of ${d.people} meet under the open sky, armed, and ${rulerMid(s, d.id)} has you heard before them all. What pleases them they cheer with a clash of spears; what does not, they drown in a murmur.`; } },
+  { ok: (s, c) => !c.w && sortIs(s, c, 'tribes'), text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `${rulerStyle(s, d.id)} will not keep ${his(s, d.id)} hounds waiting for Rome. You are heard out on the hunting grounds, on horseback among the huntsmen, as though Rome's envoys were one more quarry of the season, and ${his(s, d.id)} chief men rein in around you to listen.`; } },
+  // a city's council: its council house, its walls
+  { ok: (s, c) => !c.w && sortIs(s, c, 'council'), text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `${d.capital.name}. You are heard in the council house before the elders of the city, and ${rulerMid(s, d.id)} answers for them, while clerks take down every word.`; } },
+  { ok: (s, c) => !c.w && sortIs(s, c, 'council'), text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `${rulerStyle(s, d.id)} has no time for a hall. You are heard walking the walls of ${d.capital.name}, where masons are at work on the towers, and every word is said over the noise of the hammers.`; } },
+  // kept waiting: two more ways the summons comes at last
+  { ok: (s, c) => !!c.w && sortIs(s, c, 'royal', 'council'), text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `The weeks go by in the guest-house at ${d.capital.name}, with the presents of other embassies carried past your door; then one morning, before you have dressed, word comes that ${rulerMid(s, d.id)} will hear Rome now.`; } },
+  { ok: (_s, c) => !!c.w, text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `You have watched every other embassy go in before you, and Rome's presents have gathered dust in your lodging. At last a summons comes, as curt as an insult: ${rulerMid(s, d.id)} will see you today.`; } },
+  { ok: (s, c) => !c.w && attOf(s, c) <= -10 && sortIs(s, c, 'tribes'), text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `You are left three days by the gate, among the dogs and the staring children, before you are called in; and when you are, ${rulerMid(s, d.id)} keeps you standing.`; } },
 ];
+
+/** Choose the audience's setting: one that fits, never one of the last two shown in a life when another fits (kept in
+ *  flags.open_abroad_audience and open_abroad_audience2). Call when queuing. */
+export function rollAudience(s: GameState, c: Ctx): number {
+  const fits = fitting(AUDIENCE_OPEN, s, c);
+  const last = s.flags.open_abroad_audience, before = s.flags.open_abroad_audience2;
+  const fresh = fits.filter((i) => i !== last && i !== before);
+  const pool = fresh.length ? fresh : fits.length > 1 ? fits.filter((i) => i !== last) : fits;
+  const v = pool.length ? pool[Math.floor(rand(s) * pool.length)] : 0;
+  if (last !== undefined) s.flags.open_abroad_audience2 = last;
+  s.flags.open_abroad_audience = v;
+  return v;
+}
 
 function queueAudience(s: GameState, id: string): void {
   const c: Ctx = { pid: id, w: s.flags.abroadWaited ? 1 : 0 };
-  c.o = rollOpening(s, 'abroad_audience', AUDIENCE_OPEN, c);
+  c.o = rollAudience(s, c);
   s.flags.abroadQueued = 1;
   s.pending.push({ eventId: 'abroad_audience', ctx: c });
 }

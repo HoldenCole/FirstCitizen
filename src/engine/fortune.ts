@@ -12,9 +12,11 @@ import { absMonth } from './courts';
 import { chance, clamp, pick } from './rng';
 import { addOpinion, addRelation, addStanding, fmtMoney, log, player, rankOf, shortName } from './util';
 import { servant } from './householdState';
+import { TOLLS, tollNudge, tollPeople, tollText, writeOdds } from './portoria';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
+const cap = (t: string) => t.replace(/^./, (x) => x.toUpperCase());
 
 // ————— living to your station —————
 export const styleOf = (s: GameState): Style => s.player.style ?? 'fitting';
@@ -261,6 +263,9 @@ const isKind = (k: string) => (_s: GameState, c: Record<string, string | number>
 const notKind = (k: string) => (_s: GameState, c: Record<string, string | number>) => (c.kind !== k ? 'Not this time.' : null);
 const stakeOf = (s: GameState, c: Record<string, string | number>) => ventureAt(s, c)?.stake ?? 0;
 const oddsNow = (s: GameState, c: Record<string, string | number>) => pct(ventureAt(s, c)?.odds ?? 0);
+/** The foreign people a venture's road crosses (data/trades.ts route), and the toll their men ask: a tenth of the stake. */
+const routeOf = (s: GameState, c: Record<string, string | number>) => VENTURES[ventureAt(s, c)?.kind ?? '']?.route;
+const tollCost = (s: GameState, c: Record<string, string | number>) => Math.round(stakeOf(s, c) * TOLLS.pay);
 
 const MOMENT_TEXT: Record<string, (s: GameState, c: Record<string, string | number>) => string> = {
   storm: (s, c) => `A letter from ${partner(s, c)}, written at Messana: ${vName(s, c)} lost a mast in a gale off the Lucanian coast and limped into port. The captain wants to sail on before the season turns; the harbour-master says another storm is coming.`,
@@ -269,6 +274,7 @@ const MOMENT_TEXT: Record<string, (s: GameState, c: Record<string, string | numb
   partner: (s, c) => `${partner(s, c).replace(/^./, (x) => x.toUpperCase())} writes from the far end of the voyage: the cargo is bought, but a better one is on offer, if you send more money. He has been honest so far. Probably.`,
   bandits: (s, c) => `A runner reaches you from ${partner(s, c)}: the road ahead of ${vName(s, c)} is held by brigands, and the local chief offers an escort, at a price.`,
   quartermaster: (s, c) => `The legion's quartermaster sends back your bills unpaid: the general is short of money and pays his friends first. ${partner(s, c).replace(/^./, (x) => x.toUpperCase())} thinks a gift might move your bills to the top of the pile.`,
+  tolls: (s, c) => tollText(s, routeOf(s, c), partner(s, c), vName(s, c)),
   revolt: (s, c) => `Bad news from Asia: the cities are refusing the company's collectors, and ${partner(s, c)} says the shareholders are meeting to decide whether to send more men or sell out.`,
 };
 
@@ -291,6 +297,20 @@ const EV: Record<string, EventDef> = {
       { label: 'Go round the long way.', hidden: isKind('bandits'), blocked: notKind('bandits'), hint: () => '+5% to come home; three months later', effect: (s, c) => { bump(s, c, 0.05, 1, 3); return 'The caravan turns back and takes the long road (+5%; three months later).'; } },
       { label: 'Send a gift to the quartermaster.', hidden: isKind('quartermaster'), blocked: (s, c) => notKind('quartermaster')(s, c) ?? (s.player.money < Math.round(stakeOf(s, c) * 0.08) ? 'Not enough money' : null), hint: (s, c) => `−${fmtMoney(Math.round(stakeOf(s, c) * 0.08))}; +12% you are paid; bribery exposure +3`, effect: (s, c) => { const m = fx.money(s, -Math.round(stakeOf(s, c) * 0.08)); bump(s, c, 0.12); s.player.bribeRisk += 3; return fx.join('Your bills move to the top of the pile', m, '+12% you are paid', '(bribery exposure +3)'); } },
       { label: 'Write to the general himself.', hidden: isKind('quartermaster'), blocked: notKind('quartermaster'), hint: (s) => `Your dignitas against his patience: +${Math.round(Math.min(15, player(s).dignitas / 10))}% you are paid`, effect: (s, c) => { const k = Math.min(15, player(s).dignitas / 10) / 100; bump(s, c, k); return `The general's secretary replies that your bills will be honoured (+${Math.round(k * 100)}%).`; } },
+      { label: 'Pay what they ask.', hidden: isKind('tolls'), blocked: (s, c) => notKind('tolls')(s, c) ?? (s.player.money < tollCost(s, c) ? 'Not enough money' : null),
+        hint: (s, c) => `−${fmtMoney(tollCost(s, c))}; +${Math.round(TOLLS.payOdds * 100)}% to come home`,
+        effect: (s, c) => { bump(s, c, TOLLS.payOdds); return fx.join(`${cap(partner(s, c))} pays, and gets a receipt in a language he cannot read (+${Math.round(TOLLS.payOdds * 100)}% to come home)`, fx.money(s, -tollCost(s, c))); } },
+      { label: 'Write to their court.', hidden: isKind('tolls'), blocked: notKind('tolls'),
+        hint: (s, c) => `${pct(writeOdds(s, routeOf(s, c)))}: the cargo goes on free (+${Math.round(TOLLS.writeWin * 100)}% to come home; ${tollPeople(routeOf(s, c))}' regard for you +${TOLLS.writeRegard}); otherwise it is held ${TOLLS.writeDelay} months more (−${Math.round(-TOLLS.writeLose * 100)}%)`,
+        effect: (s, c) => {
+          const id = routeOf(s, c);
+          if (chance(s, writeOdds(s, id))) { bump(s, c, TOLLS.writeWin); return fx.join(`Your letter, and the name on it, go up the road faster than the cargo came down it, and the toll-men are told to let ${vName(s, c)} pass (+${Math.round(TOLLS.writeWin * 100)}% to come home)`, tollNudge(s, id, 'you', TOLLS.writeRegard)); }
+          bump(s, c, TOLLS.writeLose, 1, TOLLS.writeDelay);
+          return `No one at their court has heard of you, or no one admits it. The cargo sits where it is while the letters go back and forth (−${Math.round(-TOLLS.writeLose * 100)}%, ${TOLLS.writeDelay} months later).`;
+        } },
+      { label: 'Have Rome remind them who it is.', hidden: isKind('tolls'), blocked: (s, c) => notKind('tolls')(s, c) ?? (!player(s).senator ? 'Only a senator can have the Senate write' : null),
+        hint: (s, c) => `Influence ${TOLLS.senInf < 0 ? '−' : '+'}${Math.abs(TOLLS.senInf)}; +${Math.round(TOLLS.senOdds * 100)}% to come home; ${tollPeople(routeOf(s, c))}' attitude to Rome ${TOLLS.senAtt < 0 ? '−' : '+'}${Math.abs(TOLLS.senAtt)}`,
+        effect: (s, c) => { bump(s, c, TOLLS.senOdds); return fx.join('A letter goes out under the seal of a Roman magistrate, and the chains come off at once. Over there they will remember how it was done', fx.influence(s, TOLLS.senInf), `+${Math.round(TOLLS.senOdds * 100)}% to come home`, tollNudge(s, routeOf(s, c), 'attitude', TOLLS.senAtt)); } },
       { label: 'Sell your share at a discount.', hidden: isKind('revolt'), blocked: notKind('revolt'), hint: () => 'Certain: worth 30% less, paid next month', effect: (s, c) => { const x = ventureAt(s, c)!; x.odds = 0.97; x.mult = (x.mult ?? 1) * 0.7; x.due = absMonth(s) + 1; return 'A braver man buys your share at seven-tenths of its value.'; } },
       { label: 'Stay in and send more collectors.', hidden: isKind('revolt'), blocked: notKind('revolt'), hint: () => '−10% to come home; worth 20% more if it does', effect: (s, c) => { bump(s, c, -0.1, 1.2); return 'The company sends more men, and a cohort of hired Thracians (−10%; worth 20% more).'; } },
     ],

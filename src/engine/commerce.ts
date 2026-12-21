@@ -11,6 +11,7 @@ import { isWard } from './childState';
 import { POWER_DEFS, powerExists } from '../data/powers';
 import { atWarWithRome, attitudeWord, foreignView } from './foreignState';
 import { PIRATE_ODDS, PIRATE_WATERS, roadOfVenture } from '../data/tradeRoads';
+import { tollsOn } from './portoria';
 
 const absMonth = (s: GameState): number => s.year * 12 + s.month;
 
@@ -507,7 +508,7 @@ export function venturesMonthly(s: GameState, lines: string[]): void {
 }
 
 /** What goes wrong halfway, for a venture of this kind. */
-function momentKind(s: GameState, x: { kind: string }): string {
+export function momentKind(s: GameState, x: { kind: string }): string {
   const v = VENTURES[x.kind];
   if (x.kind === 'army_supply') return 'quartermaster';
   if (x.kind === 'asia_taxes') return 'revolt';
@@ -515,6 +516,7 @@ function momentKind(s: GameState, x: { kind: string }): string {
   if (v.sea) pool.push('storm', 'storm', s.year < -67 ? 'pirates' : 'storm', s.year < -67 ? 'pirates' : 'partner');
   else pool.push('bandits', 'bandits');
   if (v.commodity) pool.push('crash');
+  if (tollsOn(s, v.route)) pool.push('tolls', 'tolls'); // the toll-men of a people on the road (engine/portoria.ts)
   return pick(s, pool);
 }
 

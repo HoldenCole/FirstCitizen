@@ -6,6 +6,11 @@
 // 6.205–208). Under the emperors Caesar's will declared war and the Senate applauded. A friendship was renewed with the
 // gifts the Senate sent friendly kings: an ivory curule chair, an ivory sceptre, an embroidered toga (Livy 27.4.8–10,
 // 30.17.13, 31.11.11–12).
+// R418: neither motion is offered for a people Rome has not yet met (data/firstContact.ts metRome); the first embassy
+// to a people Rome has never befriended seeks a friendship, later ones renew it (flags amicitia_<power> = the year it
+// was first sought; a friendly footing in data/powers*.ts, or an older friendship in data/firstContact.ts, counts as one
+// made already); and the gifts suit the court: a king's or a queen's for a kingdom, its council's and envoys' for a
+// city or a league, torques and horses only for the chiefs of a tribe (Livy 43.5.8–9, 43.6.10, 44.14.1–4).
 // A war carried here is pushed as a raid is (engine/foreign.ts frontierRaids), and foreign.ts watchWars follows it under
 // the power's name to its peace; the consul who moved it draws its province at the end of his year (sflags.bellumProv,
 // read by engine/military.ts assignCommand).
@@ -15,6 +20,7 @@ import { rulerStyle } from './abroad';
 import { MAX_WARS, raidTargets } from './foreign';
 import { atWarWithRome, attitudeWord, foreignOf, foreignView, mightWord, powersNow, rulerNow } from './foreignState';
 import { POWER_DEFS, bordersIn, footingIn, rulerIn, type PowerDef } from '../data/powers';
+import { FIRST_CONTACT, metRome } from '../data/firstContact';
 import { PROVINCES, provinceNameIn } from '../data/world';
 import { provinceActive } from './provstate';
 import { chance, clamp, pick, randInt } from './rng';
@@ -30,6 +36,9 @@ export const REFUSED = { dignitas: -2, att: -10, you: -10 } as const;
 /** What a friendship renewed does: their attitude to Rome (at most 100), their regard for you, and the Optimates'
  *  favour in the Republic or Caesar's own glory (dignitas) under the emperors. */
 export const AMICITIA = { att: 15, you: 10, optimates: 1, dignitas: 1 } as const;
+/** What a first friendship sought does (Rome's first envoys to a people it has met but never befriended): a smaller
+ *  warming of the court, with the same word in Rome. */
+export const SEEK = { att: 8, you: 5, optimates: 1, dignitas: 1 } as const;
 
 const sg = (n: number): string => (n < 0 ? `−${-n}` : `+${n}`);
 const num = (n: number): string => (n < 0 ? `−${-n}` : `${n}`);
@@ -81,9 +90,9 @@ function said(what: string, real: number, asked: number): string {
 // ————— the motion for war —————
 
 /** The powers on a Roman frontier that Rome could fight under their own name: they stand this year, their armies carry
- *  a name in Rome's wars, and they border a Roman province. */
+ *  a name in Rome's wars, Rome has met them (data/firstContact.ts), and they border a Roman province. */
 export function warFronts(s: GameState): PowerDef[] {
-  return powersNow(s).filter((d) => !!d.warName && neighbours(s, d).length > 0);
+  return powersNow(s).filter((d) => !!d.warName && metRome(s, d.id) && neighbours(s, d).length > 0);
 }
 
 /** Why war cannot be moved on this power now, or undefined. */
@@ -248,35 +257,60 @@ ACTIONS.push({
   },
 });
 
-// ————— the motion to renew a friendship —————
+// ————— the embassy of friendship: sought, then renewed —————
 
 /** The gifts an embassy of friendship carries, paid by the treasury: 4,000 denarii to a broken court, 16,000 to one at
  *  the height of its power (10,000 at might 50). */
 export const amicitiaGifts = (s: GameState, id: string): number => Math.round((4000 + 120 * (foreignView(s, id)?.might ?? 50)) / 1000) * 1000;
 
-/** Why a friendship cannot be renewed with this power now, or undefined. */
+/** Has Rome made a friendship with this power by now: one sought by an embassy of the game (flags amicitia_<power>),
+ *  a friendly footing in any year so far (data/powers*.ts: friend, ally or client), or an older friendship the footing
+ *  leaves out (data/firstContact.ts: Carthage's first treaty, the Aedui, the peace of Apamea). */
+export function friendshipMade(s: GameState, def: PowerDef): boolean {
+  if (s.flags[`amicitia_${def.id}`] !== undefined) return true;
+  if (def.footing.some(([y, st], i) => (i === 0 || y <= s.year) && ['ally', 'client', 'friend'].includes(st))) return true;
+  const old = FIRST_CONTACT[def.id]?.friend;
+  return !!old && old.year <= s.year;
+}
+
+/** Why no embassy of friendship can go to this power now, or undefined. */
 export function amicitiaBar(s: GameState, def: PowerDef): string | undefined {
-  if (atWarWithRome(s, def.id)) return `Rome is at war with ${def.people}: there is no friendship to renew while the legions are in the field.`;
+  if (!metRome(s, def.id)) return `Rome has had no dealings with ${def.people} yet: the Senate has no road to them and no envoys who know their tongue.`;
+  if (atWarWithRome(s, def.id)) return `Rome is at war with ${def.people}: there is no friendship to seek or renew while the legions are in the field.`;
   const g = amicitiaGifts(s, def.id);
   if (s.world.treasury < g) return `The treasury cannot pay the gifts (${den(g)}; it holds ${den(s.world.treasury)}).`;
   return undefined;
 }
 
-/** What the embassy carries: the gifts the Senate gave friendly kings (Livy 30.17.13, 31.11.11–12), a queen's robe
- *  and cloak (Livy 27.4.10), or a chief's torques and horses. */
-function giftsFor(s: GameState, def: PowerDef): string {
+/** What the embassy carries, by the kind of court and not by whether its ruler's name is known: for a kingdom or an
+ *  empire (or a city ruled by a king or a queen, as Palmyra was) the gifts the Senate gave friendly kings, an ivory
+ *  curule chair, an ivory sceptre and an embroidered toga (Livy 27.4.8–10, 30.17.13, 31.11.11–12), or a queen's robe
+ *  and purple cloak (Livy 27.4.10) when a queen reigns in her own right (the Candace of Meroë, Strabo 17.1.54); for a
+ *  city or a league, the decree for its council and the two thousand asses a man the Senate gave the envoys of friendly
+ *  cities, as to the Pamphylians who came to renew their friendship (Livy 43.6.10, 44.14.3–4); for a people of tribes,
+ *  the golden torques, silver vessels and horses in their trappings the Senate gave Gallic chiefs (Livy 43.5.8–9,
+ *  44.14.1–2). */
+export function giftsFor(s: GameState, def: PowerDef): string {
+  if (def.kind === 'tribes') return 'golden torques, silver cups and horses in their trappings for the chiefs, the gifts the Senate gives the chiefs of a free people';
   const name = rulerNow(s, def.id);
-  if (!name || def.kind === 'tribes' || def.kind === 'league' || def.kind === 'city') return 'golden torques, silver cups and horses in their trappings for the chiefs';
+  const royal = def.kind === 'kingdom' || def.kind === 'empire' || (!!name && /\b(king|queen)\b/i.test(def.title));
+  if (!royal) return 'the decree of friendship for their council and two thousand asses for each of their envoys, the gift the Senate gives the envoys of a friendly city';
   const h = rulerIn(def, s.year);
-  if (h?.queen && h.name === name) return 'an embroidered robe and a purple cloak, the gifts the Senate sends a friendly queen';
+  if (name && h?.queen && h.name === name) return 'an embroidered robe and a purple cloak, the gifts the Senate sends a friendly queen';
   return 'an ivory curule chair, an ivory sceptre and an embroidered toga, the gifts the Senate sends a friendly king';
 }
 
+/** "the Britons", or the ruler by his style in the middle of a sentence ("King Micipsa of Numidia"). */
+const whom = (s: GameState, def: PowerDef): string => (rulerNow(s, def.id) ? rulerStyle(s, def.id) : def.people);
+
 function amicitiaDetail(s: GameState, def: PowerDef): string {
+  if (!metRome(s, def.id)) return `Rome has had no dealings with ${def.people} yet.`;
   const f = foreignView(s, def.id)!;
   const you = f.you ?? 0;
-  const glory = asCaesar(s) ? `dignitas ${sg(AMICITIA.dignitas)}` : `${sg(AMICITIA.optimates)} standing with the ${factionName(s, 'optimates')}`;
-  return `Gifts from the treasury ${den(amicitiaGifts(s, def.id))} (it holds ${den(s.world.treasury)}). Their attitude to Rome ${num(f.attitude)} → ${num(Math.min(100, f.attitude + AMICITIA.att))} (${attitudeWord(f.attitude)}), their regard for you ${num(you)} → ${num(clamp(you + AMICITIA.you, -100, 100))}, ${glory}.`;
+  const k = friendshipMade(s, def) ? AMICITIA : SEEK;
+  const glory = asCaesar(s) ? `dignitas ${sg(k.dignitas)}` : `${sg(k.optimates)} standing with the ${factionName(s, 'optimates')}`;
+  const head = k === AMICITIA ? 'Renew an old friendship.' : 'Seek a first friendship: the first envoys Rome has ever sent them.';
+  return `${head} Gifts from the treasury ${den(amicitiaGifts(s, def.id))} (it holds ${den(s.world.treasury)}): ${giftsFor(s, def)}. Their attitude to Rome ${num(f.attitude)} → ${num(Math.min(100, f.attitude + k.att))} (${attitudeWord(f.attitude)}), their regard for you ${num(you)} → ${num(clamp(you + k.you, -100, 100))}, ${glory}.`;
 }
 
 /** The friendship renewed: the treasury pays, and the court and the Optimates (or Caesar's glory) answer. */
@@ -295,22 +329,53 @@ export function renewFriendship(s: GameState, def: PowerDef): string {
     asCaesar(s) ? fx.dignitas(s, AMICITIA.dignitas) : fx.standing(s, 'optimates', AMICITIA.optimates));
 }
 
+/** A first friendship sought: the Senate's first envoys to a people Rome has met but never befriended. The treasury
+ *  pays the same gifts; the court warms a little (SEEK), and the friendship stands from this year (flags amicitia_<power>),
+ *  so the next embassy renews it. */
+export function seekFriendship(s: GameState, def: PowerDef): string {
+  const g = amicitiaGifts(s, def.id);
+  const f = foreignOf(s, def.id);
+  s.world.treasury -= g;
+  const da = bumpAtt(f, SEEK.att);
+  const dy = bumpYou(f, SEEK.you);
+  s.flags[`amicitia_${def.id}`] = s.year;
+  const to = rulerStyle(s, def.id);
+  const gifts = giftsFor(s, def);
+  const where = def.kind === 'tribes' ? 'their country' : def.capital.name;
+  const head = asCaesar(s)
+    ? `At your word the first embassy Rome has ever sent to ${to} sets out for ${where} to seek the friendship of the Roman people, carrying ${gifts}. The Senate applauds ${lord(s)}, whose name reaches so far.`
+    : `You move that the Senate send envoys to ${to} to seek the friendship of the Roman people, the first Rome has ever sent them, and the House votes an embassy to ${where}, carrying ${gifts}.`;
+  return fx.join(head, `The treasury pays ${den(g)} for the gifts`, `${cap1(def.people)} receive Rome's first envoys with courtesy (${said('their attitude to Rome', da, SEEK.att)}, ${said('their regard for you', dy, SEEK.you)}), and the friendship of the Roman people with them dates from this year`,
+    asCaesar(s) ? fx.dignitas(s, SEEK.dignitas) : fx.standing(s, 'optimates', SEEK.optimates));
+}
+
 ACTIONS.push({
-  id: 'amicitia_renew', name: 'Renew a Friendship', category: 'office',
-  desc: 'Send an embassy beyond the frontier to renew the friendship of the Roman people, with the gifts Rome gives friendly kings: an ivory curule chair, an ivory sceptre, an embroidered toga. The treasury pays for them.',
+  id: 'amicitia_renew', name: 'An Embassy of Friendship', category: 'office',
+  desc: 'Send an embassy beyond the frontier, to seek the friendship of the Roman people with a people Rome has met but never befriended, or to renew an old one, with gifts that suit the court: an ivory chair, a sceptre and an embroidered toga for a king, a robe and a purple cloak for a queen, a decree and gifts of money for a city\'s council and envoys, golden torques and horses for the chiefs of a tribe. The treasury pays for them.',
   visible: (s) => canMove(s),
   blocked: (s) => {
     if (s.flags.amicitiaYear === s.year) return 'You have sent one embassy of friendship this year already: another must wait for next January.';
-    const open = powersNow(s).filter((d) => !atWarWithRome(s, d.id));
+    const open = powersNow(s).filter((d) => metRome(s, d.id) && !atWarWithRome(s, d.id));
     if (!open.length) return null;
     const least = Math.min(...open.map((d) => amicitiaGifts(s, d.id)));
     if (s.world.treasury < least) return `The treasury cannot pay for an embassy's gifts (at least ${den(least)}; it holds ${den(s.world.treasury)}).`;
     return null;
   },
-  gain: (s) => `The treasury pays the gifts: 4,000 to 16,000 denarii by the court's might. Their attitude to Rome ${sg(AMICITIA.att)} (at most 100), their regard for you ${sg(AMICITIA.you)}, ${asCaesar(s) ? `dignitas ${sg(AMICITIA.dignitas)} (${lord(s)}'s own glory)` : `${sg(AMICITIA.optimates)} standing with the ${factionName(s, 'optimates')}`}. Not for a people at war with Rome. Once a year.`,
+  gain: (s) => {
+    const glory = (n: number) => (asCaesar(s) ? `dignitas ${sg(n)} (${lord(s)}'s own glory)` : `${sg(n)} standing with the ${factionName(s, 'optimates')}`);
+    return `The treasury pays the gifts: 4,000 to 16,000 denarii by the court's might. A first embassy to a people Rome has met but never befriended seeks their friendship: their attitude to Rome ${sg(SEEK.att)}, their regard for you ${sg(SEEK.you)}, ${glory(SEEK.optimates)}. An embassy to an old friend renews it: their attitude to Rome ${sg(AMICITIA.att)}, their regard for you ${sg(AMICITIA.you)}, ${glory(AMICITIA.optimates)}. Attitude rises to 100 at most. Not for a people at war with Rome, nor one Rome has had no dealings with. Once a year.`;
+  },
   arg: {
     kind: 'route', label: 'Friendship with which people?',
-    options: (s) => powersNow(s).map((d) => ({ value: d.id, label: `${rulerNow(s, d.id) ? rulerStyle(s, d.id) : cap1(d.people)} (gifts ${den(amicitiaGifts(s, d.id))})`, detail: amicitiaDetail(s, d), disabled: amicitiaBar(s, d) })),
+    options: (s) => {
+      const all = powersNow(s);
+      const met = all.filter((d) => metRome(s, d.id));
+      const unmet = all.filter((d) => !metRome(s, d.id));
+      return [
+        ...met.map((d) => ({ value: d.id, label: `${friendshipMade(s, d) ? 'Renew friendship with' : 'Seek friendship with'} ${whom(s, d)} (gifts ${den(amicitiaGifts(s, d.id))})`, detail: amicitiaDetail(s, d), disabled: amicitiaBar(s, d) })),
+        ...unmet.map((d) => ({ value: d.id, label: `${cap1(d.people)} (no dealings with Rome yet)`, detail: amicitiaDetail(s, d), disabled: amicitiaBar(s, d) })),
+      ];
+    },
   },
   run: (s, arg) => {
     const def = arg ? POWER_DEFS[arg] : undefined;
@@ -318,6 +383,6 @@ ACTIONS.push({
     const bar = amicitiaBar(s, def);
     if (bar) return bar;
     s.flags.amicitiaYear = s.year;
-    return renewFriendship(s, def);
+    return friendshipMade(s, def) ? renewFriendship(s, def) : seekFriendship(s, def);
   },
 });

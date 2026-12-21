@@ -82,10 +82,16 @@ const court = (s: GameState, c: Ctx) => (c.pid && stands(s, String(c.pid)) ? Str
 /** The boy's people kept in the hostage's ctx (from the scene that offered him, or the flags while he is in your house). */
 const boyCtx = (s: GameState): Ctx => ({ name: s.sflags.hostage ?? '', pid: s.sflags.hostagePid ?? '', adj: s.sflags.hostageGens ?? '', lord: s.sflags.hostageLord ?? '' });
 
+/** A boy offered in your camp, or (ctx.why 'peace', offerHostage) one of the hostages of a peace you made, come to Rome. */
+const inCamp = (c: Ctx) => c.why !== 'peace';
 const OFFER_OPEN: Opening[] = [
-  { text: (_s, c) => `The beaten chiefs come to your tent to give hostages for their good faith. Among them is ${String(c.name)}, ${c.adj ? `son of the greatest of the ${String(c.adj)} ${String(c.lord || 'chief')}s` : 'the paramount chief’s son'}, perhaps nine years old, who looks at your lictors without blinking.` },
-  { text: (_s, c) => `The peace is sworn over a slaughtered pig, and the hostages are brought out to be counted. The last is the smallest: ${String(c.name)}, ${c.adj ? `the son of ${fatherOf(c)} who held out longest` : 'the son of the chief who held out longest'}, nine or ten years old, holding his father’s hand until he is told to let it go.` },
-  { text: (_s, c) => `Your quaestor reads out the list of hostages the beaten ${c.adj ? `${String(c.adj)} ${String(c.lord || 'chief')}s` : 'chiefs'} have sent. One name he reads twice, because the interpreter insists: ${String(c.name)}, the son of the man who led them, a boy of about nine who has never seen a city.` },
+  { ok: (_s, c) => inCamp(c), text: (_s, c) => `The beaten chiefs come to your tent to give hostages for their good faith. Among them is ${String(c.name)}, ${c.adj ? `son of the greatest of the ${String(c.adj)} ${String(c.lord || 'chief')}s` : 'the paramount chief’s son'}, perhaps nine years old, who looks at your lictors without blinking.` },
+  { ok: (_s, c) => inCamp(c), text: (_s, c) => `The peace is sworn over a slaughtered pig, and the hostages are brought out to be counted. The last is the smallest: ${String(c.name)}, ${c.adj ? `the son of ${fatherOf(c)} who held out longest` : 'the son of the chief who held out longest'}, nine or ten years old, holding his father’s hand until he is told to let it go.` },
+  { ok: (_s, c) => inCamp(c), text: (_s, c) => `Your quaestor reads out the list of hostages the beaten ${c.adj ? `${String(c.adj)} ${String(c.lord || 'chief')}s` : 'chiefs'} have sent. One name he reads twice, because the interpreter insists: ${String(c.name)}, the son of the man who led them, a boy of about nine who has never seen a city.` },
+  // the hostages of a peace were lodged about Italy and in Roman houses: Polybius, one of the thousand Achaeans, was kept
+  // at Rome by the wish of Aemilius Paullus' sons (Polybius 31.23–24); Carthage's were held in the towns of Latium (Livy 32.26)
+  { ok: (_s, c) => !inCamp(c), text: (_s, c) => `The hostages of the peace you made with ${people(c) || 'the beaten'} reach Rome under a centurion’s escort, to be lodged with men who will answer for them. One is brought to your house, because your terms named them: ${String(c.name)}, ${c.adj ? `the son of ${fatherOf(c)}` : 'a chief’s son'}, nine or ten years old, who has never seen a city.` },
+  { ok: (_s, c) => !inCamp(c), text: (_s, c) => `A centurion is at your door with a boy in a cloak too big for him: ${String(c.name)}, ${c.adj ? `son of ${fatherOf(c)}` : 'a chief’s son'}, one of the hostages your own terms took from ${people(c) || 'the beaten'}. The others are lodged with other houses; this one, the centurion says, should live with the man who asked for him.` },
 ];
 
 export function hostageMonthly(s: GameState): void {
@@ -117,6 +123,21 @@ export function hostageMonthly(s: GameState): void {
     delete s.sflags.hostage; delete s.sflags.hostageWay; delete s.flags.hostageDue; delete s.flags.hostageLoyal; delete s.flags.hostageStage; delete s.flags.hostageFrom;
     delete s.sflags.hostagePid; delete s.sflags.hostageGens; delete s.sflags.hostageLord;
   }
+}
+
+/** One of the hostages of a peace you made, lodged in your house (engine/belliReditus.ts): a boy of the power's people
+ *  (data/hostages.ts POWER_PEOPLE, drawn as a war's boy is), offered by the war_hostage scene with an opening that says
+ *  he came with the hostages of your own peace. False, and nothing queued, while a hostage lives in your house or one
+ *  is offered already, or when the power has no people to draw a boy from in this year. */
+export function offerHostage(s: GameState, powerId: string, why: 'peace'): boolean {
+  if (s.sflags.hostage || s.pending.some((p) => p.eventId === 'war_hostage')) return false;
+  const hp = POWER_PEOPLE[powerId];
+  const ctx = hp ? drawHostage(s, hp) : undefined;
+  if (!ctx) return false;
+  ctx.why = why;
+  ctx.o = rollOpening(s, 'war_hostage', OFFER_OPEN, ctx);
+  s.pending.push({ eventId: 'war_hostage', ctx });
+  return true;
 }
 
 function keep(s: GameState, c: Ctx, way: 'son' | 'guard'): void {
@@ -167,6 +188,10 @@ function rememberHim(s: GameState, c: Ctx, way: 'friend' | 'turned'): void {
   s.sflags.memHostage = [way, String(c.name ?? ''), String(c.pid ?? ''), String(c.adj ?? ''), String(c.lord ?? '')].join('|');
   s.flags.memHostageAt = s.stats.monthsPlayed;
   s.flags.memHostageGen = s.player.generation;
+  // kept while the man who raised him lives (memoria.ts spends memHostage on its one message): his people's next war
+  // with Rome finds him at their head, or holding them back (engine/belliReditus.ts), "…|son or guard"
+  s.sflags.hostageHome = `${s.sflags.memHostage}|${s.sflags.hostageWas ?? ''}`;
+  s.flags.hostageHomeGen = s.player.generation;
 }
 
 const EV: Record<string, EventDef> = {
@@ -200,14 +225,14 @@ const EV: Record<string, EventDef> = {
   },
   war_hostage: {
     id: 'war_hostage', image: '🧒', title: (_s, c) => { const lord = String(c.lord || 'chief'); return c.adj ? `${an(String(c.adj)) === 'an' ? 'An' : 'A'} ${String(c.adj)} ${lord.charAt(0).toUpperCase() + lord.slice(1)}’s Son` : 'A Chief’s Son'; },
-    text: (s, c) => `${openingText(OFFER_OPEN, s, c)} By custom he goes to Rome, and to your house.${court(s, c) ? ` ${people(c).charAt(0).toUpperCase() + people(c).slice(1)} will hear how Rome raised him.` : ''}`,
+    text: (s, c) => `${openingText(OFFER_OPEN, s, c)}${inCamp(c) ? ' By custom he goes to Rome, and to your house.' : ''}${court(s, c) ? ` ${people(c).charAt(0).toUpperCase() + people(c).slice(1)} will hear how Rome raised him.` : ''}`,
     options: [
       { label: 'Raise him as a son of your house: tutors, the toga, the Greek poets.', hint: () => `−${RAISE_COST.toLocaleString()} denarii; in 8–12 years he goes home, ${pct(LOYAL.son)} a friend of Rome`,
         blocked: (s) => (s.player.money < RAISE_COST ? `You need ${RAISE_COST.toLocaleString()} denarii` : null),
-        effect: (s, c) => { keep(s, c, 'son'); return fx.join(`${String(c.name)} rides south with your baggage, asking the names of everything`, fx.money(s, -RAISE_COST)); } },
+        effect: (s, c) => { keep(s, c, 'son'); return fx.join(inCamp(c) ? `${String(c.name)} rides south with your baggage, asking the names of everything` : `${String(c.name)} is given a room beside your sons’ and asks the names of everything`, fx.money(s, -RAISE_COST)); } },
       { label: 'Keep him under guard, as a hostage should be kept.', hint: () => `Free; in 8–12 years he goes home, ${pct(LOYAL.guard)} a friend of Rome`,
         effect: (s, c) => { keep(s, c, 'guard'); return `${String(c.name)} is lodged with a freedman on the Aventine, with a guard at the door`; } },
-      { label: 'Refuse him. Rome trusts its legions, not boys.', hint: () => 'Dignitas +1; no hostage', effect: (s) => fx.join('The chiefs take the boy home, puzzled', fx.dignitas(s, 1)) },
+      { label: 'Refuse him. Rome trusts its legions, not boys.', hint: () => 'Dignitas +1; no hostage', effect: (s, c) => fx.join(inCamp(c) ? 'The chiefs take the boy home, puzzled' : 'Another house takes the boy in, and men wonder why yours would not', fx.dignitas(s, 1)) },
     ],
   },
   hostage_friend: {

@@ -4,13 +4,14 @@
 // it from the line. The war cannot be won before its last chapter; it can be lost at any time.
 import type { GameState, War } from './types';
 import { EVENTS, type EventDef } from './events';
-import { HIST_BY_ID, HIST_GENERALS, HIST_WARS, type HistChapter, type HistWarDef } from '../data/histwars';
+import { HIST_BY_ID, HIST_GENERALS, HIST_WARS, type HistChapter, type HistWarDef, type WarBeat } from '../data/histwars';
 import { PROVINCES, isRomanIn, provinceNameIn } from '../data/world';
 import { chance, clamp } from './rng';
 import { addYears, applyWorldDeltas, log, newId, player, shortName, stat, STAT_NAMES, yearsBetween } from './util';
 import { absMonth } from './courts';
 import { governorOf } from './provstate';
 import { endWar } from './military';
+import { HIST_WAR_POWER } from './foreignState';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -22,6 +23,37 @@ export function histWarOf(war: War): HistWarDef | undefined {
 
 export function currentChapter(war: War): HistChapter | undefined {
   return war.hist ? HIST_BY_ID[war.hist]?.chapters[war.chapter ?? 0] : undefined;
+}
+
+// ————— one clock: the dated items that tell a war's beats wait for them —————
+// A great war breaks out somewhere in its window and its chapters can run late, so a visit to Rome, a line of the
+// world's news or a power's end that history dates by the war waits for the war in this game (Round 417): Decebalus'
+// envoys before the Senate after the first war's last battle (Dio 68.9–10), "Dacia is a kingdom no longer" after
+// Sarmizegetusa (Dio 68.14). The war's state is what this module keeps: sflags hw_<war> (the year it broke out, or
+// 'missed'), hwc_<war>_<chapter> ('won' or 'lost'), and the War itself (war.hist) while it burns.
+
+/** The chapter has been fought in this game, won or lost. */
+export function chapterFought(s: GameState, warId: string, chapterId: string): boolean {
+  return s.sflags[`hwc_${warId}_${chapterId}`] !== undefined;
+}
+
+/** A great war against the power (foreignState.ts HIST_WAR_POWER) burns now, its last chapter not yet won: the power is
+ *  not yet gone (engine/foreign.ts foreignYearly), whatever the calendar says. */
+export function warOpen(s: GameState, powerId: string): boolean {
+  return s.world.wars.some((w) => !!w.hist && HIST_WAR_POWER[w.hist] === powerId);
+}
+
+/** Where a dated item that tells a war's beat stands in this game: 'wait' while the war burns and the beat has not come
+ *  (its chapter not yet fought; the last chapter not yet won, for a lost assault is fought again); 'never' once the war
+ *  has ended without it (lost, or given up for terms), so the item's premise is gone; else 'due': the beat has come, or
+ *  the war never broke out (it missed its window, or the game began after it) and the item keeps its own date. */
+export function beatDue(s: GameState, beat: WarBeat | undefined): 'due' | 'wait' | 'never' {
+  if (!beat) return 'due';
+  const ch = HIST_BY_ID[beat.war]?.chapters.find((c) => c.id === beat.chapter);
+  const began = s.sflags[`hw_${beat.war}`];
+  if (!ch || began === undefined || began === 'missed') return 'due';
+  if (ch.final ? s.sflags[`hwc_${beat.war}_${ch.id}`] === 'won' : chapterFought(s, beat.war, ch.id)) return 'due';
+  return s.world.wars.some((w) => w.hist === beat.war) ? 'wait' : 'never';
 }
 
 /** A historical war breaks out somewhere in its window; a generic war in the same province becomes it. */

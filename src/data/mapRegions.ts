@@ -196,7 +196,8 @@ export const POINTERS: { power: string; at: LonLat; text: string }[] = [
   { power: 'india', at: [60.3, 18.7], text: 'To India' },
 ];
 
-/** Where each province is governed from: the "you are here" pin goes here. */
+/** Where each province is governed from when it is first a province (the province maps' first place, data/
+ *  provinceDetail.ts); a seat that moved later is in LATER_SEATS, and capitalIn gives the seat of a year. */
 export const CAPITALS: Record<string, [string, number, number]> = {
   italia: ['Roma', 12.5, 41.9], macedonia: ['Thessalonica', 22.94, 40.64], gallia_transalpina: ['Narbo', 3.0, 43.18],
   gallia_cisalpina: ['Mediolanum', 9.19, 45.46], hispania_citerior: ['Carthago Nova', -0.98, 37.6], hispania_ulterior: ['Corduba', -4.78, 37.88],
@@ -204,6 +205,22 @@ export const CAPITALS: Record<string, [string, number, number]> = {
   cilicia: ['Tarsus', 34.9, 36.92], syria: ['Antiochia', 36.16, 36.2], aegyptus: ['Alexandria', 29.92, 31.2], pannonia: ['Carnuntum', 16.92, 47.9],
   dacia: ['Sarmizegetusa', 23.31, 45.62], britannia: ['Londinium', -0.1, 49.9],
 };
+/** Seats that moved, [from year, town, lon, lat]: Augustus' settlement of 27 BC made Tarraco, "the work of the Scipios
+ *  as Carthago was of the Carthaginians", the seat of Tarraconensis (Pliny, Natural History 3.21; Strabo 3.4.7); the
+ *  proconsul of Africa sat at Utica while Carthage lay in ruins (Strabo 17.3.13) and at Carthage once Augustus had
+ *  peopled Caesar's colony there in 29 BC (Dio 52.43.1; Appian, Punica 136; Strabo 17.3.15), where the proconsuls tried
+ *  the martyrs of Scillium and Perpetua (the Acts of the Scillitan Martyrs; the Passion of Perpetua 6). The other seats
+ *  stand as their sources give them: Corduba for Baetica (Strabo 3.2.1), Narbo for Narbonensis (Pliny 3.32), Ephesus
+ *  for Asia (Ulpian, Digest 1.16.4.5), Thessalonica, Tarsus, Antioch and Alexandria. */
+export const LATER_SEATS: Record<string, [from: number, name: string, lon: number, lat: number][]> = {
+  hispania_citerior: [[-27, 'Tarraco', 1.25, 41.12]],
+  africa: [[-29, 'Carthago', 10.32, 36.85]],
+};
+/** The seat a province is governed from in a year: [town, lon, lat]. */
+export function capitalIn(id: string, year: number): [string, number, number] | undefined {
+  const later = (LATER_SEATS[id] ?? []).filter(([from]) => year >= from).pop();
+  return later ? [later[1], later[2], later[3]] : CAPITALS[id];
+}
 
 /** The great roads, drawn once built. */
 export const ROADS: { name: string; from: number; pts: LonLat[] }[] = [

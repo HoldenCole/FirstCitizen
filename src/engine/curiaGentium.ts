@@ -42,6 +42,9 @@ export interface Hearing {
   news?: string;
   /** the scene (or its line) tells the people's end: the plain line of their fall is not told after it */
   ends?: boolean;
+  /** a great war (data/histwars.ts id) the decision followed: while it still burns the hearing waits, into later years
+   *  if need be (R417's one clock; flags.cgWait_<id> marks it held) */
+  waitWar?: string;
 }
 export const HEARINGS: Hearing[] = [
   // Josephus, Jewish War 7.219–243 (the world's line, data/foreignNews.ts 'commagene_ends', is heard in June)
@@ -56,7 +59,7 @@ export const HEARINGS: Hearing[] = [
   { id: 'cg_arabia', year: 106, month: 5, power: 'nabataeans', caesar: 'trajan_f', ends: true,
     away: 'King Rabbel of the Nabataeans is dead, the last of his line, and Cornelius Palma, the governor of Syria, has made his kingdom the province of Arabia.' },
   // Historia Augusta, Hadrian 5.3, 6.3, 7.1–4, 9.1; Eutropius 8.6.2; Dio 69.2.5
-  { id: 'cg_euphrates', year: 118, month: 6, power: 'parthia', caesar: 'hadrian',
+  { id: 'cg_euphrates', year: 118, month: 6, power: 'parthia', caesar: 'hadrian', waitWar: 'parthia2',
     away: 'Hadrian has given up Trajan\'s provinces beyond the Euphrates: they could not be held, he says, as Cato once declared the Macedonians free because Rome could not guard them.' },
   // Historia Augusta, Aurelian 39.7; Eutropius 9.15.1. Dated 271 with many modern accounts; others put it in 274–275.
   { id: 'cg_dacia', year: 271, month: 8, power: 'goths', caesar: 'aurelian',
@@ -110,7 +113,10 @@ const stillHolds = (id: string) => (s: GameState): boolean => holds(s, hearingOf
 export function curiaMonthly(s: GameState): void {
   if (s.gameOver) return;
   for (const h of HEARINGS) {
-    if (h.year !== s.year || s.month < h.month || s.flags[h.id] !== undefined) continue;
+    const due = s.flags[`cgWait_${h.id}`] !== undefined || (h.year === s.year && s.month >= h.month);
+    if (!due || s.flags[h.id] !== undefined) continue;
+    // Trajan's war in the East still burns in this game: Hadrian gives nothing up until it is over
+    if (h.waitWar && s.world.wars.some((w) => w.hist === h.waitWar)) { s.flags[`cgWait_${h.id}`] ??= s.year; continue; }
     s.flags[h.id] = s.year;
     // the world's line was heard already (a month that passed while the game was elsewhere): it is told
     if (h.news && s.flags[`fn_${h.news}`] !== undefined) continue;

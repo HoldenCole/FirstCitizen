@@ -9,7 +9,8 @@
 // 50); Gabinius, who marched into Egypt to restore Ptolemy, was tried for it when he came home (Dio 39.55–63), and Piso
 // for going back into Syria with soldiers (Tacitus, Annals 3.12–18). A march that comes in time may still bring a
 // charge of treason when the command ends (the odds are in the hint; engine/courts.ts tries it), and one that comes
-// too late costs men and name.
+// too late costs men and name. How the word comes and what threatens the throne are rolled apart, each never as it was
+// at the last plea in a life (OPENINGS, PLOTS).
 import type { ForeignPower, GameState, Person } from './types';
 import { EVENTS, rollOpening, type EventDef, type Opening } from './events';
 import { POWER_DEFS, bordersIn, footingIn, rulerIn } from '../data/powers';
@@ -93,6 +94,7 @@ export function protectorMonthly(s: GameState): void {
   s.sflags.protCmd = key;
   const c: Ctx = { power: pick(s, kings), prov: cmd.province };
   c.open = rollOpening(s, 'protector', OPENINGS, c);
+  c.plot = rollOpening(s, 'protPlot', PLOTS, c);
   s.pending.push({ eventId: 'protector_plea', ctx: c });
 }
 
@@ -105,6 +107,17 @@ const kingOf = (s: GameState, c: Ctx): string => {
   const title = own?.title ?? def.title;
   return `${name}, ${own?.queen ? title.replace(/King/g, 'Queen').replace(/king/g, 'queen') : title} of ${def.name}`;
 };
+/** The words for the one who sends: a queen who reigns in her own right is a queen. */
+interface Royal { king: string; he: string; his: string; him: string; parent: string; master: string }
+function royal(s: GameState, c: Ctx): Royal {
+  const def = POWER_DEFS[String(c.power)];
+  const name = rulerNow(s, String(c.power));
+  const r = def ? rulerIn(def, s.year) : undefined;
+  return r && r.name === name && r.queen
+    ? { king: 'the queen', he: 'she', his: 'her', him: 'her', parent: 'mother', master: 'mistress' }
+    : { king: 'the king', he: 'he', his: 'his', him: 'him', parent: 'father', master: 'master' };
+}
+const cap = (x: string): string => x.replace(/^./, (y) => y.toUpperCase());
 const nudge = (f: ForeignPower, k: 'attitude' | 'you', d: number): number => {
   const before = f[k] ?? 0;
   f[k] = clamp(before + d, -100, 100);
@@ -112,11 +125,72 @@ const nudge = (f: ForeignPower, k: 'attitude' | 'you', d: number): number => {
 };
 const said = (what: string, real: number): string => `${what} ${sgn(real)}`;
 
+/** How the word comes (rolled at queuing, never the way it came to the last plea). */
 const OPENINGS: Opening[] = [
-  { text: (s, c) => `A rider comes into your camp at a gallop with a letter sealed with a king's ring. It is from ${kingOf(s, c)}: his own nobles, he writes, mean to kill him and give his throne to a cousin they can rule, and he has no one to trust but Rome's man across the border.` },
-  { text: (s, c) => `Two old men in court dress are brought to your tribunal, sent in secret by ${kingOf(s, c)}. Their master's brother has the palace guard in his pay and the high priest's blessing; the king sleeps in a different room every night, and begs the governor of ${provinceNameIn(String(c.prov), s.year)} to save him.` },
-  { text: (s, c) => `${kingOf(s, c).replace(/^./, (x) => x.toUpperCase())}, has discovered a plot. He writes to you himself, in good Greek and a shaking hand: his chief men have been bought, he names the purse, and he asks what a friend and ally of the Roman people may expect from Rome's governor next door.` },
+  { text: (s, c) => `A rider comes into your camp at a gallop with a letter sealed with a royal ring. It is from ${kingOf(s, c)}.` },
+  { text: (s, c) => `Two old men in court dress are brought to your tribunal, sent in secret by ${kingOf(s, c)}, and they speak for ${royal(s, c).him} with their eyes on the door.` },
+  { text: (s, c) => `${cap(kingOf(s, c))}, writes to you in ${royal(s, c).his} own hand, and the hand is not steady.` },
+  { text: (s, c) => `A slave of the royal bedchamber is let into your quarters after dark, with his ${royal(s, c).master}'s ring on a cord about his neck for a token: ${kingOf(s, c)}, dares not trust a letter to the road.` },
+  { text: (s, c) => `A merchant who trades between ${provinceNameIn(String(c.prov), s.year)} and the court of ${kingOf(s, c)}, asks to see you alone, slits the seam of his cloak, and hands you a tablet that was sewn into it.` },
+  { text: (s, c) => `The son of ${kingOf(s, c)}, rides into your camp with a handful of horsemen and three days' dust on him, sent by his ${royal(s, c).parent} because there is no one else ${royal(s, c).he} can trust with the message.` },
 ];
+
+/** What threatens the throne and what is asked of you (rolled at queuing, never the plot of the last plea in a life),
+ *  with how each answer ends there. The kinds of danger are the sources': chief men who would give the throne to the
+ *  king's brother, with the priest of Comana behind them (Cicero, Letters to Friends 15.2.4–8, 15.4.6); a neighbour's
+ *  gold among the nobles (Mithridates had Ariarathes VI of Cappadocia killed by one of them: Justin 38.1); a boy put up
+ *  as a dead king's son (Justin 38.2; Andriscus in Macedon, Livy, Summaries 49); robbers in the hills, sheltered by a
+ *  lord who took a share of the spoil, whom Augustus ordered Varro, governor of Syria, to root out (Josephus,
+ *  Antiquities 15.343–348); a treasury emptied to pay Roman lenders (Cicero, Letters to Atticus 6.1.3). */
+interface Plot extends Opening {
+  /** the march's two ends, as the hint tells them */
+  winHint: string; failHint: string; cut: string;
+  win: (r: Royal) => string;
+  fail: (r: Royal) => string;
+  letter: (r: Royal) => string;
+  fee: (r: Royal) => string;
+}
+const PALACE = { winHint: 'you arrive before the plotters strike', failHint: 'they are ready for you', cut: 'a cohort cut up in the streets' };
+const feeText = (r: Royal, keep: string): string => `${cap(r.king)} pays, as kings next to Roman governors have learned to pay, and your soldiers on ${r.his} border ${keep}. ${cap(r.he)} will not forget the price`;
+const PLOTS: Plot[] = [
+  { ...PALACE,
+    text: (s, c) => { const r = royal(s, c); return `${cap(r.his)} own nobles mean to kill ${r.him} and give the throne to a cousin they can rule. ${cap(r.he)} has no one to trust but Rome's man across the border, and asks you to come.`; },
+    win: (r) => `Your cohort marches day and night and comes down on the palace before the plotters have finished arguing. Some flee across the border, some are found in a well. ${cap(r.king)} embraces you on the steps in front of ${r.his} people`,
+    fail: (r) => `The plotters were ready for you. Your cohort is caught in the narrow streets below the palace and fights its way out with its dead on its shields; ${r.king} lives, behind ${r.his} own doors, and thanks you as one thanks the rain after the fire`,
+    letter: (r) => `You write to ${r.his} chief men that the Roman people count ${r.king} a friend, and that Rome's governor sits three days' march away. The plot dies of fright`,
+    fee: (r) => feeText(r, `keep ${r.his} nobles quiet`) },
+  { ...PALACE,
+    text: (s, c) => { const r = royal(s, c); return `${cap(r.his)} brother has the palace guard in his pay and the high priest's blessing. ${cap(r.king)} sleeps in a different room every night, and begs the governor of ${provinceNameIn(String(c.prov), s.year)} to save ${r.him}.`; },
+    win: (r) => `Your cohort marches day and night and is at the palace gate before the guard has made up its mind. The brother is put on a ship with what he can carry, and the high priest finds that he was always loyal. ${cap(r.king)} embraces you on the steps in front of ${r.his} people`,
+    fail: (r) => `The guard was ready for you. Your cohort is caught in the narrow streets below the palace and fights its way out with its dead on its shields; ${r.king} lives, behind ${r.his} own doors, and thanks you as one thanks the rain after the fire`,
+    letter: (r) => `You write to the brother and to the high priest that the Roman people count ${r.king} a friend, and that Rome's governor sits three days' march away. The brother discovers a wish to travel`,
+    fee: (r) => feeText(r, 'keep the palace guard honest') },
+  { ...PALACE,
+    text: (s, c) => { const r = royal(s, c); return `${cap(r.his)} chief men have been bought with a neighbour's gold, and ${r.he} can name the purse and the men who carried it. ${cap(r.he)} asks what a friend and ally of the Roman people may expect from Rome's governor next door.`; },
+    win: (r) => `Your cohort marches day and night into the capital, and the bought men count your shields and remember that they were never bought. Two who cannot account for the purse are strangled. ${cap(r.king)} embraces you on the steps in front of ${r.his} people`,
+    fail: (r) => `The bought men were ready for you. Your cohort is caught in the narrow streets below the palace and fights its way out with its dead on its shields; ${r.king} lives, behind ${r.his} own doors, and thanks you as one thanks the rain after the fire`,
+    letter: (r) => `You write to ${r.his} chief men that Rome knows whose gold they took, and that Rome's governor sits three days' march away. The gold goes back across the border, and the plot with it`,
+    fee: (r) => feeText(r, `outbid the neighbour's gold`) },
+  { winHint: 'you arrive before the pretender\'s following grows', failHint: 'his horsemen are waiting for you', cut: 'a cohort cut up at a ford',
+    text: (s, c) => { const r = royal(s, c); return `A young man who calls himself a son of the last king has come down from the hills with the discontented behind him, and towns are opening their gates to him. ${cap(r.king)} asks for Roman soldiers, so that ${r.his} people can see whose friend ${r.he} is.`; },
+    win: (r) => `Your cohort marches into the capital with its standards uncovered, and the pretender's following melts away at the sight of them; he runs for the hills with a price on his head. ${cap(r.king)} shows you to ${r.his} people from the palace steps`,
+    fail: (r) => `The pretender's horsemen were waiting at the river. Your cohort is caught at the ford and fights its way back with its dead on its shields; ${r.king} keeps the capital, barely, and thanks you as one thanks the rain after the fire`,
+    letter: (r) => `You write to the towns of the kingdom that the Roman people know one ruler there, ${r.king} who is their friend, and not the young man from the hills. The gates close against him one by one`,
+    fee: (r) => feeText(r, 'keep the young man in the hills') },
+  { winHint: 'you run the robbers to earth', failHint: 'they are waiting in the hills', cut: 'a cohort cut up in a gorge',
+    text: (s, c) => { const r = royal(s, c); return `Robbers out of the hills have been burning ${r.his} villages and stripping the caravans on the road to your province, and a lord of the hills gives them shelter for a share of the spoil. ${cap(r.king)} cannot root them out alone, and asks for Roman soldiers to clear the hills.`; },
+    win: (r) => `Your cohort goes up into the hills with guides from the burnt villages, smokes the robbers out of their caves and brings their chiefs down in chains; the lord of the hills sends gifts and swears he never knew them. ${cap(r.king)} embraces you on the road in front of ${r.his} people`,
+    fail: (r) => `The robbers knew the hills and you did not. Your cohort is caught in a gorge under a rain of stones and fights its way out with its dead on its shields; ${r.king} thanks you as one thanks the rain after the fire`,
+    letter: (r) => `You write to the lord of the hills that Rome's governor knows his name and the road to his villages, and that ${r.king} is a friend of the Roman people. The raids grow fewer`,
+    fee: (r) => feeText(r, 'keep the hill roads') },
+  { winHint: 'you arrive before the town is up', failHint: 'the crowd is ready for you', cut: 'a cohort stoned in the market', ok: (s) => s.year >= -100,
+    text: (s, c) => { const r = royal(s, c); return `${cap(r.his)} treasury is empty, bled dry to pay the interest on Roman loans, and a man of the old royal house tells the market every day that a new ruler would owe Rome nothing. ${cap(r.king)} asks Rome's governor to show the town who stands behind ${r.him}.`; },
+    win: (r) => `Your cohort marches into the capital on a market day, and the man of the old royal house is gone before noon, with the crowd that listened to him. ${cap(r.king)} embraces you on the steps in front of ${r.his} people`,
+    fail: (r) => `The crowd was readier than ${r.king}. Your cohort is stoned in the market and fights its way out with its dead on its shields; ${r.king} keeps the palace and thanks you as one thanks the rain after the fire`,
+    letter: (r) => `You write to the council of the capital that the Roman people stand behind their friend, ${r.king}. The market grows quiet, and the man of the old royal house takes a long journey`,
+    fee: (r) => `${cap(r.king)} pays, out of a treasury that holds nothing but what ${r.he} borrows, and your soldiers on ${r.his} border keep the market quiet. ${cap(r.he)} will not forget the price` },
+];
+const plotOf = (c: Ctx): Plot => PLOTS[Number(c.plot)] ?? PLOTS[0];
 
 const EV: Record<string, EventDef> = {
   protector_plea: {
@@ -125,13 +199,14 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => !!s.player.command && !s.player.inRome && !!rulerNow(s, String(c.power)) && !atWarWithRome(s, String(c.power)),
     text: (s, c) => {
       const open = OPENINGS[Number(c.open)] ?? OPENINGS[0];
-      return `${open.text(s, c)}\n\nThe law forbids a governor to march out of his province or enter a kingdom without ${whoseWord(s)} word, and a governor's enemies can make a charge of treason of it, however well the march ends. Kings remember who came, who wrote, and who sent a bill; Rome remembers who kept the law.`;
+      return `${open.text(s, c)} ${plotOf(c).text(s, c)}\n\nThe law forbids a governor to march out of his province or enter a kingdom without ${whoseWord(s)} word, and a governor's enemies can make a charge of treason of it, however well the march ends. Kings remember who came, who wrote, and who sent a bill; Rome remembers who kept the law.`;
     },
     options: [
-      { label: 'March a cohort to his capital.',
-        hint: (s) => `Martial check (${pct(marchOdds(s))}): you arrive before the plotters strike (their regard for you +${PROTECT.winYou}, their attitude to Rome +${PROTECT.winAtt}, dignitas +${PROTECT.winDig}), but then a ${pct(PROTECT.charge)} chance your enemies charge you with treason for the march when your command ends; or they are ready for you (a cohort cut up in the streets: dignitas −${-PROTECT.failDig}, the legions' loyalty −${-PROTECT.failLoyalty}, their regard for you +${PROTECT.failYou})`,
+      { label: 'March a cohort across the border.',
+        hint: (s, c) => { const p = plotOf(c); return `Martial check (${pct(marchOdds(s))}): ${p.winHint} (their regard for you +${PROTECT.winYou}, their attitude to Rome +${PROTECT.winAtt}, dignitas +${PROTECT.winDig}), but then a ${pct(PROTECT.charge)} chance your enemies charge you with treason for the march when your command ends; or ${p.failHint} (${p.cut}: dignitas −${-PROTECT.failDig}, the legions' loyalty −${-PROTECT.failLoyalty}, their regard for you +${PROTECT.failYou})`; },
         effect: (s, c) => {
           const f = foreignOf(s, String(c.power));
+          const p = plotOf(c), r = royal(s, c);
           if (fx.roll(s, marchOdds(s))) {
             const charged = fx.roll(s, PROTECT.charge);
             if (charged) s.sflags.protCharge = String(c.power);
@@ -139,17 +214,17 @@ const EV: Record<string, EventDef> = {
               ? `Word of the march reaches Rome before your dispatch does, and your enemies mean to charge you with treason for it when your command ends (a governor may not leave his province without ${whoseWord(s)} word)`
               : 'In Rome no one cares to make a case of it, this time';
             const y = nudge(f, 'you', PROTECT.winYou), a = nudge(f, 'attitude', PROTECT.winAtt);
-            return fx.join('Your cohort marches day and night and comes down on the palace before the plotters have finished arguing. Some flee across the border, some are found in a well. The king embraces you on the steps in front of his people', fx.dignitas(s, PROTECT.winDig), said('their regard for you', y), said('their attitude to Rome', a), rome);
+            return fx.join(p.win(r), fx.dignitas(s, PROTECT.winDig), said('their regard for you', y), said('their attitude to Rome', a), rome);
           }
           const y = nudge(f, 'you', PROTECT.failYou);
-          return fx.join('The plotters were ready for you. Your cohort is caught in the narrow streets below the palace and fights its way out with its dead on its shields; the king lives, behind his own doors, and thanks you as a man thanks the rain after the fire', fx.dignitas(s, PROTECT.failDig), loyalty(s, PROTECT.failLoyalty), said('their regard for you', y));
+          return fx.join(p.fail(r), fx.dignitas(s, PROTECT.failDig), loyalty(s, PROTECT.failLoyalty), said('their regard for you', y));
         } },
-      { label: 'Send a stern letter to his nobles in Rome\'s name.',
+      { label: 'Send a stern letter in Rome\'s name.',
         hint: () => `Their regard for you +${PROTECT.letterYou}, their attitude to Rome +${PROTECT.letterAtt}`,
         effect: (s, c) => {
           const f = foreignOf(s, String(c.power));
           const y = nudge(f, 'you', PROTECT.letterYou), a = nudge(f, 'attitude', PROTECT.letterAtt);
-          return fx.join('You write to his chief men that the Roman people count their king a friend, and that Rome\'s governor sits three days\' march away. The plot dies of fright', said('their regard for you', y), said('their attitude to Rome', a));
+          return fx.join(plotOf(c).letter(royal(s, c)), said('their regard for you', y), said('their attitude to Rome', a));
         } },
       { label: 'Name a price for your protection.',
         hint: (s, c) => fx.join(`+${protectionFee(s, String(c.power)).toLocaleString('en-US')} denarii, bribery exposure +${PROTECT.feeRisk}`, `their regard for you ${sgn(PROTECT.feeYou)}, their attitude to Rome +${PROTECT.feeAtt}`),
@@ -158,17 +233,18 @@ const EV: Record<string, EventDef> = {
           const fee = protectionFee(s, String(c.power));
           s.player.bribeRisk += PROTECT.feeRisk;
           const y = nudge(f, 'you', PROTECT.feeYou), a = nudge(f, 'attitude', PROTECT.feeAtt);
-          return fx.join('The king pays, as kings next to Roman governors have learned to pay, and your soldiers on his border keep his nobles quiet. He will not forget the price', fx.money(s, fee), `bribery exposure +${PROTECT.feeRisk}`, said('their regard for you', y), said('their attitude to Rome', a));
+          return fx.join(plotOf(c).fee(royal(s, c)), fx.money(s, fee), `bribery exposure +${PROTECT.feeRisk}`, said('their regard for you', y), said('their attitude to Rome', a));
         } },
-      { label: 'Stay out of a king\'s quarrels.',
+      { label: 'Stay out of a royal quarrel.',
         hint: (s) => fx.join(`Their regard for you ${sgn(PROTECT.awayYou)}`, s.era === 'principate' ? (reigningPrinceps(s) ? `Caesar's opinion +${PROTECT.awayCaesar} (the quarrels of kings are his)` : '') : `+${PROTECT.awayOpt} standing with the ${factionName(s, 'optimates')} (a governor who keeps the law)`),
         effect: (s, c) => {
           const y = nudge(foreignOf(s, String(c.power)), 'you', PROTECT.awayYou);
+          const r = royal(s, c);
           const pr = s.era === 'principate' ? reigningPrinceps(s) : undefined;
           if (pr) addOpinion(pr, PROTECT.awayCaesar);
           const rome = pr ? `Caesar's opinion +${PROTECT.awayCaesar}` : s.era === 'principate' ? '' : fx.standing(s, 'optimates', PROTECT.awayOpt);
           const home = pr ? '; so does Caesar, who likes his governors to keep to their provinces' : s.era === 'principate' ? '' : '; the strict men of the Senate remember it the other way';
-          return fx.join(`You send the messenger back with your regrets: a governor keeps to his province. The king survives on his own, and remembers that too${home}`, said('their regard for you', y), rome);
+          return fx.join(`You send back your regrets: a governor keeps to his province. ${cap(r.king)} comes through it without you, and remembers that too${home}`, said('their regard for you', y), rome);
         } },
     ],
   },
