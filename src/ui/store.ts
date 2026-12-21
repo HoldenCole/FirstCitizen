@@ -39,8 +39,10 @@ export interface Prefs {
   sound: boolean;
   /** 0..1 */
   volume: number;
+  /** the colours of the page: pale stone (the default) or a dark room */
+  theme: 'light' | 'dark';
 }
-export const DEFAULT_PREFS: Prefs = { results: 'window', events: 'window', longAsWindow: true, noteSecs: 6, notePlace: 'bottom-right', notices: true, noteStack: 3, sound: true, volume: 0.6 };
+export const DEFAULT_PREFS: Prefs = { results: 'window', events: 'window', longAsWindow: true, noteSecs: 6, notePlace: 'bottom-right', notices: true, noteStack: 3, sound: true, volume: 0.6, theme: 'light' };
 const PREFS_KEY = 'first-citizen-prefs-v1';
 function loadPrefs(): Prefs {
   try {
@@ -49,6 +51,10 @@ function loadPrefs(): Prefs {
   } catch {
     return { ...DEFAULT_PREFS };
   }
+}
+/** put the chosen colours on the page (styles.css reads html[data-theme]) */
+export function applyTheme(theme: Prefs['theme']) {
+  if (typeof document !== 'undefined') document.documentElement.dataset.theme = theme === 'dark' ? 'dark' : 'light';
 }
 /** a result worth a window even in note mode: long, or in paragraphs */
 export const isLongResult = (text: string): boolean => text.length > 280 || text.includes('\n');
@@ -128,6 +134,7 @@ class Store {
   setPrefs(p: Partial<Prefs>) {
     this.prefs = { ...this.prefs, ...p };
     try { localStorage.setItem(PREFS_KEY, JSON.stringify(this.prefs)); } catch { /* the setting lasts this session */ }
+    applyTheme(this.prefs.theme);
     this.emit();
   }
   /** Show what came of something the player did, as the player has asked results to be shown. */

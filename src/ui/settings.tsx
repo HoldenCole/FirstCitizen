@@ -40,8 +40,8 @@ export function SettingsWindow({ onClose }: { onClose: () => void }) {
   useEffect(() => onSoundChange(() => setMusicShown(getMusic())), []);
   return (
     <Modal onClose={onClose}>
-      <h2>Notifications and sound</h2>
-      <p class="small muted">How you hear what came of your actions. These settings belong to this browser, not to the save.</p>
+      <h2>Settings</h2>
+      <p class="small muted">How the game looks, and how you hear what came of your actions. These settings belong to this browser, not to the save.</p>
 
       <div class="set-presets">
         {PRESETS.map((x) => (
@@ -51,6 +51,10 @@ export function SettingsWindow({ onClose }: { onClose: () => void }) {
 
       <table class="set-table">
         <tbody>
+          <tr>
+            <th>Colours<div class="small muted">Pale stone by daylight, or a dark room by lamplight.</div></th>
+            <td><Seg value={p.theme} opts={[{ v: 'light', label: 'Light' }, { v: 'dark', label: 'Dark' }]} onPick={(v) => set({ theme: v })} /></td>
+          </tr>
           <tr>
             <th>Actions, decisions and the Senate<div class="small muted">Training, pleading a case, a speech, a betrothal…</div></th>
             <td><Seg value={p.results} opts={MODES} onPick={(v) => set({ results: v })} /></td>

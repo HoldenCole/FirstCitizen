@@ -17,6 +17,8 @@
   "license": "MIT",
   "dependencies": {
     "@floating-ui/dom": "^1.8.0",
+    "@fontsource/marcellus": "^5.3.1",
+    "@fontsource/spectral": "^5.3.1",
     "preact": "^11.3.0"
   },
   "devDependencies": {

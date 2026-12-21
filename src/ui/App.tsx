@@ -53,21 +53,21 @@ import { DEFAULT_RULES, RULE_KEYS, RULE_LEVELS } from '../engine/rules';
 import type { GameRules } from '../engine/types';
 import { RULE_TEXT, rulesLine, rulesTip } from './rulesText';
 
-const NAV: { id: Tab; name: string; ico: string }[] = [
-  { id: 'overview', name: 'Overview', ico: '🏛' },
-  { id: 'actions', name: 'Actions', ico: '⚡' },
-  { id: 'decisions', name: 'Decisions', ico: '⚖' },
-  { id: 'career', name: 'Career', ico: '🗳' },
-  { id: 'senate', name: 'Senate', ico: '📜' },
-  { id: 'family', name: 'Family', ico: '👪' },
-  { id: 'estates', name: 'Estates', ico: '🏺' },
-  { id: 'people', name: 'Houses', ico: '🏠' },
-  { id: 'republic', name: 'Republic', ico: '🦅' },
-  { id: 'world', name: 'World', ico: '🗺' },
-  { id: 'gods', name: 'Gods', ico: '🔥' },
-  { id: 'chronicle', name: 'Chronicle', ico: '📖' },
-  { id: 'annals', name: 'Annals', ico: '✒' },
-  { id: 'help', name: 'Guide', ico: '❔' },
+const NAV: { id: Tab; name: string }[] = [
+  { id: 'overview', name: 'Overview' },
+  { id: 'actions', name: 'Actions' },
+  { id: 'decisions', name: 'Decisions' },
+  { id: 'career', name: 'Career' },
+  { id: 'senate', name: 'Senate' },
+  { id: 'family', name: 'Family' },
+  { id: 'estates', name: 'Estates' },
+  { id: 'people', name: 'Houses' },
+  { id: 'republic', name: 'Republic' },
+  { id: 'world', name: 'World' },
+  { id: 'gods', name: 'Gods' },
+  { id: 'chronicle', name: 'Chronicle' },
+  { id: 'annals', name: 'Annals' },
+  { id: 'help', name: 'Guide' },
 ];
 
 export function App() {
@@ -306,7 +306,7 @@ function GameScreen({ s }: { s: GameState }) {
   return (
     <div class="app" data-era={eraDress(s)}>
       <div class="topbar">
-        <span class="brand" onClick={() => setMenu(true)} title="Menu">FIRST CITIZEN ☰</span>
+        <span class="brand" onClick={() => setMenu(true)} title="Menu">First Citizen</span>
         <span class="date">{monthsFor(s.year)[s.month]} {yearLabel(s.year)} <span class="auc">{indiction(s) ? `indiction ${indiction(s)}` : `AUC ${auc(s.year)}`}</span>{(() => { const l = placeLine(s); return l ? <span class="place" title={`Where you are: ${l}`}>{l}</span> : null; })()}{consulship(s) ? <span class="cos" title={`Romans named each year after its two consuls: ${consulship(s)}`}>{consulship(s)}</span> : null}{(() => { const n = upcoming(s)[0]; return n ? <span class="auc" title={upcoming(s).map((c) => `${c.text}: ${whenText(c.months)}`).join('\n')}> · next: {n.text}, {whenText(n.months)}</span> : null; })()}<NextFestival month={s.month} year={s.year} /></span>
         <div class="res">
           <Res lbl="Denarii" val={fmtMoney(p.money)} tip="Your cash. Income and upkeep are settled at the end of each month." bad={p.money < 0} />
@@ -318,13 +318,13 @@ function GameScreen({ s }: { s: GameState }) {
         </div>
         <div class="pips" title="Actions left this month">{Array.from({ length: Math.max(3, p.actionsLeft) }, (_, i) => <span class={`pip ${i < p.actionsLeft ? 'on' : ''}`} key={i} />)}</div>
         <SoundToggle />
-        <button class={`end-btn ${armed ? 'armed' : ''}`} onClick={doEnd} disabled={!!s.pending.length || !!s.gameOver}>{armed ? `${p.actionsLeft} action${p.actionsLeft > 1 ? 's' : ''} unused. End anyway? ➤` : 'End Month ➤'}<kbd class="key">Enter</kbd></button>
+        <button class={`end-btn ${armed ? 'armed' : ''}`} onClick={doEnd} disabled={!!s.pending.length || !!s.gameOver}>{armed ? `${p.actionsLeft} action${p.actionsLeft > 1 ? 's' : ''} unused. End anyway?` : 'End Month'}<kbd class="key">Enter</kbd></button>
       </div>
       <div class="body">
         <nav class="nav">
           {NAV.map((n) => (
             <button class={st.tab === n.id ? 'active' : ''} data-tab={n.id} onClick={() => st.setTab(n.id)} key={n.id}>
-              <span class="ico">{n.ico}</span>{n.name}
+              <span class="nav-name">{n.name}</span>
               {badges[n.id] ? <span class="badge">{badges[n.id]}</span> : null}
             </button>
           ))}
