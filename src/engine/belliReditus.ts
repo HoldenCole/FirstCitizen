@@ -44,7 +44,8 @@ import { hostTown } from './hospites';
 import { offerHostage } from './hostage';
 import { atSeat, POWER_DEFS } from '../data/powers';
 import { provinceNameIn } from '../data/world';
-import { bareName, fateExterus } from './exteri';
+import { bareName, fateExterus, recordsNamed } from './exteri';
+import { bornOf } from './senectus';
 import { REFUGE_NOTE, friendFell, refugeeCame } from './profugi';
 
 type Ctx = Record<string, string | number>;
@@ -91,6 +92,13 @@ const nm = (c: Ctx) => bareName(String(c.name ?? ''));
 const mineOf = (c: Ctx) => Number(c.mine) === 1;
 const standsNow = (s: GameState, id: string) => !!id && powersNow(s).some((d) => d.id === id);
 const peopleOf = (id: string) => POWER_DEFS[id]?.people ?? 'his people';
+/** Named men whose end the sources tell, and the year it comes (consultant review 38, L13): until then the war on their
+ *  people does not kill them. Bicilis, Decebalus' companion, was taken alive in AD 106 and showed Trajan where the king's
+ *  gold lay under the river Sargetia (Dio 68.14.4–5). Until that year the king keeps him: the road out ends in the king's
+ *  hands, and a friend left to his people stays at the king's side. Either way no letter reaches him and his record says
+ *  'gone', and engine/bellumDacicum.ts dac_thesaurus finds him in the mountains when the treasure's day comes. */
+const TOLD_END: Record<string, Record<string, number>> = { dacians: { Bicilis: 106 } };
+const toldEnd = (s: GameState, c: Ctx): boolean => { const y = TOLD_END[pidOf(c)]?.[nm(c)]; return y !== undefined && s.year <= y; };
 const warById = (s: GameState, id: unknown): War | undefined => s.world.wars.find((w) => w.id === String(id ?? ''));
 const townOf = (s: GameState, c: Ctx) => hostTown(pidOf(c), String(c.name || '') || undefined, s.year);
 /** Where he lives: "at Ctesiphon", or "among the Germans" for a people with no city of its own to name. */
@@ -274,9 +282,14 @@ function spare(s: GameState, c: Ctx): void {
 /** Who has him watched: the ruler, or the chiefs of a people with no one man over them. */
 const watchers = (s: GameState, pid: string) => (rulerNow(s, pid) ? { who: rulerMid(s, pid), has: 'has' } : { who: `the chiefs of ${peopleOf(pid)}`, has: 'have' });
 
+/** His years, from his record (engine/senectus.ts bornOf); none for a friend the house knows only by name. A man
+ *  under 36 has no son old enough to be sent across a border at night (R524, consultant review 38 L6). */
+const friendYears = (s: GameState, c: Ctx): number | undefined => { const x = recordsNamed(s, pidOf(c), String(c.name ?? ''))[0]; return x ? s.year - bornOf(x) : undefined; };
+const SON_SENT = 36;
 const HOSPES_OPEN: Opening[] = [
   { text: (s, c) => `A trader just come from ${townOf(s, c)} asks to see you alone, and unpicks the lining of his cloak: a letter from ${String(c.name)}, your guest-friend among ${peopleOf(pidOf(c))}, written small on a strip of linen.` },
-  { text: (s, c) => `A young man in a travel-stained cloak is brought to you with half a bronze token in his hand, and it fits the half in the box by your household gods: the son of ${String(c.name)}, your guest-friend ${atHome(s, c)}, sent out of the country by night.` },
+  { ok: (s, c) => (friendYears(s, c) ?? SON_SENT) >= SON_SENT, text: (s, c) => `A young man in a travel-stained cloak is brought to you with half a bronze token in his hand, and it fits the half in the box by your household gods: the son of ${String(c.name)}, your guest-friend ${atHome(s, c)}, sent out of the country by night.` },
+  { ok: (s, c) => (friendYears(s, c) ?? SON_SENT) < SON_SENT, text: (s, c) => `A young man in a travel-stained cloak is brought to you with half a bronze token in his hand, and it fits the half in the box by your household gods: the younger brother of ${String(c.name)}, your guest-friend ${atHome(s, c)}, sent out of the country by night by a brother who stayed behind to face what comes.` },
   { text: (s, c) => `A stranger who will speak to no one else is brought to you with a message learned by heart, from ${String(c.name)}, your guest-friend ${atHome(s, c)}.` },
 ];
 function plight(s: GameState, c: Ctx): string {
@@ -368,7 +381,7 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => `${openingText(HOSPES_OPEN, s, c)} ${plight(s, c)}`,
     options: [
       { label: 'Bring him out to Rome, at your own cost.',
-        hint: (s, c) => { const p = outOdds(s, c); return `−${den(OUT.cost)} for the ship and the guards' silver. ${pct(p)} (the war, and their regard for you): he reaches Rome and lives there as your client (clients ${sg(OUT.clients)}). If he is taken on the road (${pct(1 - p)}), he is put to death. Either way his people lose him: he is your guest-friend no longer, and their regard for you ${sg(outLoss(c))}${mineOf(c) ? ' (the war was your own motion)' : ''}`; },
+        hint: (s, c) => { const p = outOdds(s, c); return `−${den(OUT.cost)} for the ship and the guards' silver. ${pct(p)} (the war, and their regard for you): he reaches Rome and lives there as your client (clients ${sg(OUT.clients)}). If he is taken on the road (${pct(1 - p)}), ${toldEnd(s, c) ? 'the king\'s men carry him back to the king alive, and no letter reaches him while the war lasts' : 'he is put to death'}. Either way his people lose him: he is your guest-friend no longer, and their regard for you ${sg(outLoss(c))}${mineOf(c) ? ' (the war was your own motion)' : ''}`; },
         blocked: (s) => (s.player.money < OUT.cost ? `You need ${den(OUT.cost)}.` : null),
         effect: (s, c) => {
           const pid = pidOf(c), name = String(c.name), n = nm(c);
@@ -386,6 +399,12 @@ const EV: Record<string, EventDef> = {
             const came = here ? `two slaves and the clothes he stands in, and your house takes him in beside his son ${son}, who lives under your roof already`
               : `${son ? `his son ${son}` : 'his son'}, two slaves and the clothes he stands in, and your house takes him in`;
             return fx.join(`Your silver opens a gate, and a ship is waiting. ${n} reaches Rome with ${came}`, paid, fx.clients(s, OUT.clients), r);
+          }
+          if (toldEnd(s, c)) {
+            // the king needs what he knows (TOLD_END): held, not killed, until the year the sources give his end
+            fateExterus(s, pid, name, 'friend', 'gone', 'was taken on the road out of his country by the king\'s men and carried back to the king');
+            log(s, `${n}, your guest-friend among ${peopleOf(pid)}, is taken on the road out of his country by the king's men and carried back to the king alive.`, 'bad');
+            return fx.join(`The men you paid were paid better by others. ${n} is taken on the road by the king's men and carried back to the king alive, for the king needs what he knows. No letter of yours will reach him while the war lasts`, paid, r);
           }
           fateExterus(s, pid, name, 'friend', 'dead', 'was taken on the road out of his country and put to death as a friend of Rome');
           friendFell(s, pid, name);
@@ -415,14 +434,20 @@ const EV: Record<string, EventDef> = {
           return fx.join(`The general does not answer. ${name}'s villages burn with the rest, though he lives`, inf);
         } },
       { label: 'Leave him to his own people.',
-        hint: (s, c) => `${rulerNow(s, pidOf(c)) ? 'He is put to death' : 'He is driven out of his country'} as a friend of Rome, and is your guest-friend no longer; their regard for you ${sg(leaveLoss(c))}${mineOf(c) ? `, dignitas ${sg(LEAVE.dignitasMine)} (the war was your own motion, and Rome hears what it cost your guest-friend)` : ''}`,
+        hint: (s, c) => `${toldEnd(s, c) ? 'The king keeps him at his side through the war, where no letter of yours reaches him, and he' : `${rulerNow(s, pidOf(c)) ? 'He is put to death' : 'He is driven out of his country'} as a friend of Rome, and`} is your guest-friend no longer; their regard for you ${sg(leaveLoss(c))}${mineOf(c) ? `, dignitas ${sg(LEAVE.dignitasMine)} (the war was your own motion, and Rome hears what it cost your guest-friend)` : ''}`,
         effect: (s, c) => {
           const pid = pidOf(c), name = String(c.name), n = nm(c);
-          const killed = !!rulerNow(s, pid);
+          const held = toldEnd(s, c); // the sources tell his end, and it has not come yet
+          const killed = !held && !!rulerNow(s, pid);
           const f = foreignOf(s, pid);
           if (f.friend === name) delete f.friend;
           const r = moveRegard(s, pid, leaveLoss(c));
           // his fate in the house's record (R501): dead, or gone where no letter finds him
+          if (held) {
+            fateExterus(s, pid, name, 'friend', 'gone', 'stayed at the king\'s side through the war, where no letter of yours reached him');
+            log(s, `${n}, your guest-friend among ${peopleOf(pid)}, stays at the king's side through the war, and your letters go unanswered.`, 'bad');
+            return fx.join(`You do nothing. ${n} stays at the king's side, and your letters go unanswered`, r, mineOf(c) ? fx.dignitas(s, LEAVE.dignitasMine) : '');
+          }
           if (killed) { fateExterus(s, pid, name, 'friend', 'dead', 'was put to death by his own people as a friend of Rome'); friendFell(s, pid, name); }
           else fateExterus(s, pid, name, 'friend', 'gone', 'was driven from his people as a friend of Rome, and your house heard no more of him');
           log(s, `${n}, your guest-friend among ${peopleOf(pid)}, is ${killed ? 'put to death' : 'driven out of his country'} as a friend of Rome.`, 'bad');

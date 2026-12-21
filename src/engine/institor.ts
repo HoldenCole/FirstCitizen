@@ -22,6 +22,7 @@ import { knownToRome, rumourOf } from '../data/firstContact';
 import { FOREIGN_NEWS } from '../data/foreignNews';
 import { newsText } from './foreign';
 import { HIST_BY_ID } from '../data/histwars';
+import { dayName } from './histwars';
 import { price } from './commerce';
 import { tongueName } from './linguae';
 import { imperialNames } from './factionNames';
@@ -416,7 +417,7 @@ function newsLine(s: GameState, m: Man, c: Ctx): string {
     const ch = HIST_BY_ID[hw]?.chapters.find((x) => x.id === chId);
     if (!ch) return quiet;
     const won = s.sflags[`hwc_${hw}_${chId}`] === 'won';
-    return `The news of the war came here soon after it reached you: ‘${ch.title}’, as they call it in Rome. ${won ? 'The traders here took it for good news, and prices rose.' : 'Prices have fallen since, and nobody here will lend.'}`;
+    return `The news of the war came here soon after it reached you: ‘${dayName(s, hw, chId)}’, as they call it in Rome. ${won ? 'The traders here took it for good news, and prices rose.' : 'Prices have fallen since, and nobody here will lend.'}`;
   }
   if (k === 'grain') return v === 'dear' ? (dry(e) ? DEAR_DRY : GRAIN_PORTS.has(e.id) ? DEAR_HERE : DEAR_ELSEWHERE)[rolled(c, 'q', 2, m.id)] : `Grain is cheap in Rome this year, they say, so I am putting the money into ${e.goods[rolled(c, 'g', e.goods.length, m.id + 1)]} instead.`;
   if (k === 'colour') return e.colour[Number(v)]?.text ?? quiet;

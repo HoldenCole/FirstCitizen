@@ -6,19 +6,21 @@ import { provState, prosperityWord } from '../engine/provstate';
 import { armyModifier, avgStrength, avgVeterans, inWinterQuarters, isWinter } from '../engine/campaign';
 import { shortName, signed, yearLabel } from '../engine/util';
 import { CAMPAIGNS_FOR, promotionBlock, RENOWN_FOR, SOLDIER_RANKS } from '../engine/soldier';
-import { currentChapter } from '../engine/histwars';
+import { asFought, currentChapter } from '../engine/histwars';
 import { ROLES, setFightDetail, setStance } from '../engine/season';
 import { store } from './store';
 import { HIST_BY_ID } from '../data/histwars';
 import type { War } from '../engine/types';
 import { ripaCard, TRADE } from '../engine/ripa';
 
-/** The great war's title and the chapter it has reached */
-export function warStory(war: War): string {
+/** The great war's title and the chapter it has reached (a last battle lost once lies ahead under the second battle's
+ *  name: engine/histwars.ts asFought, R524) */
+export function warStory(war: War, s?: GameState): string {
   if (!war.hist) return '';
   const def = HIST_BY_ID[war.hist];
   const ch = currentChapter(war);
-  return `${def.title}, chapter ${(war.chapter ?? 0) + 1} of ${def.chapters.length}${ch ? `: ${ch.title} lies ahead` : ''}`;
+  const next = ch && s ? asFought(s, war.hist, ch) : ch;
+  return `${def.title}, chapter ${(war.chapter ?? 0) + 1} of ${def.chapters.length}${next ? `: ${next.title} lies ahead` : ''}`;
 }
 
 function SoldierPanel({ s }: { s: GameState }) {
@@ -50,7 +52,7 @@ function SoldierPanel({ s }: { s: GameState }) {
           <div><b>Promotion:</b> {next ? (block ? <span class="muted">{block}</span> : <span class="good">your name is before the officers</span>) : 'you are first spear of the legion'}</div>
           {next && <div class="muted">Seniority for {next.name}: {CAMPAIGNS_FOR[sol.rank + 1]} campaign{CAMPAIGNS_FOR[sol.rank + 1] === 1 ? '' : 's'}</div>}
           <div><b>Tentmates:</b> {sol.comrades.join('; ')}</div>
-          <div><b>The war:</b> {war ? <><span class="bad">{war.name}</span>{war.hist ? ` · ${warStory(war)}` : ''}</> : <span class="muted">none here; the legion waits for orders</span>}</div>
+          <div><b>The war:</b> {war ? <><span class="bad">{war.name}</span>{war.hist ? ` · ${warStory(war, s)}` : ''}</> : <span class="muted">none here; the legion waits for orders</span>}</div>
           <div><b>Wounds taken:</b> {sol.wounds}{sol.crack ? ' · serving in a veteran legion' : ''}</div>
           {sol.season?.year === s.year && sol.season.fights > 0 && <div><b>This season:</b> {sol.season.fights} fights, {sol.season.won} won, renown +{sol.season.renown}</div>}
           {sol.patronId && s.people[sol.patronId] && <div><b>Your general:</b> {shortName(s.people[sol.patronId])} (his opinion of you {s.people[sol.patronId].opinion})</div>}
@@ -144,7 +146,7 @@ export function ProvincePanel({ s }: { s: GameState }) {
       </div>
       {(war || (cmd.roster && cmd.roster.length > 0)) && (
         <div style={{ marginTop: 8 }}>
-          <h4 style={{ margin: '4px 0' }}>The army {war ? <span class="small bad">· at war with {war.name} (war {String(Math.min(100, Math.round(war.progress))).replace('-', '\u2212')}/100){war.hist ? ` · ${warStory(war)}` : ''}</span> : <span class="small muted">· at peace</span>}</h4>
+          <h4 style={{ margin: '4px 0' }}>The army {war ? <span class="small bad">· at war with {war.name} (war {String(Math.min(100, Math.round(war.progress))).replace('-', '\u2212')}/100){war.hist ? ` · ${warStory(war, s)}` : ''}</span> : <span class="small muted">· at peace</span>}</h4>
           {c && war && (
             <div class="grid2">
               <div>

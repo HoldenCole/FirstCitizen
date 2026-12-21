@@ -52,7 +52,12 @@ const ECHO: Record<string, (s: GameState) => string> = {
 };
 
 function correspondent(s: GameState) {
-  if (!s.sflags.letterFriend) { s.sflags.letterFriend = freshName(s); s.sflags.letterCity = pick(s, CITIES); }
+  // a Roman living abroad, as Atticus did in Athens, never your guest-friend's name (R524, consultant review 38 L8)
+  if (!s.sflags.letterFriend) {
+    let n = freshName(s);
+    for (let i = 0; i < 6 && n === s.sflags.hospes; i++) n = freshName(s);
+    s.sflags.letterFriend = n; s.sflags.letterCity = pick(s, CITIES);
+  }
   return { name: s.sflags.letterFriend, city: s.sflags.letterCity ?? 'Athens' };
 }
 const senator = (s: GameState): Person | undefined => {

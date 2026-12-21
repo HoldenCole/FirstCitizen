@@ -29,9 +29,11 @@ export const NAME_POOLS: Record<string, readonly string[]> = {
   // the Franks: Ascaric and Merogaisus, kings put to death by Constantine (Panegyrici Latini 6(7).10–11; Eutropius
   // 10.3), Gennobaudes (Panegyrici Latini 10(2).10), Mallobaudes (Ammianus 31.10.6)
   frankish: ['Ascaric', 'Merogaisus', 'Gennobaudes', 'Mallobaudes'],
-  // the Goths: Aoric son of Ariaric, a hostage at Constantine's court (Anonymus Valesianus 6.31; Jordanes, Getica 112),
-  // Alavivus (Ammianus 31.4.1), Munderic (31.3.5), Colias and Sueridus (31.6.1), Fritigern (31.4.8)
-  gothic: ['Aoric', 'Alavivus', 'Munderic', 'Colias', 'Sueridus', 'Fritigern'],
+  // the Goths: Argaith and Guntheric, who led the Goths over the Danube under Philip (Jordanes, Getica 91); Respa, Veduc
+  // and Thuruar, who led the sea raid that burned the temple at Ephesus (Getica 107); Aoric son of Ariaric, a hostage at
+  // Constantine's court (Anonymus Valesianus 6.31; Jordanes, Getica 112), Alavivus (Ammianus 31.4.1), Munderic (31.3.5),
+  // Colias and Sueridus (31.6.1), Fritigern (31.4.8)
+  gothic: ['Argaith', 'Guntheric', 'Respa', 'Veduc', 'Thuruar', 'Aoric', 'Alavivus', 'Munderic', 'Colias', 'Sueridus', 'Fritigern'],
   // Spain: Allucius the Celtiberian (Livy 26.50), Indibilis and Mandonius of the Ilergetes (Livy 22.21, 28.24),
   // Retogenes (Appian, Iberica 94), Olyndicus (Florus 1.33.14), Thurrus (Livy 40.49), Audax and Ditalcus, Viriathus'
   // friends (Appian, Iberica 74), Corocotta the Cantabrian (Dio 56.43); and five of the Spanish horsemen whom Pompeius
@@ -103,6 +105,10 @@ export const POOL_YEARS: Partial<Record<string, [from: number, until: number]>> 
 export const NAME_YEARS: Record<string, [from: number, to: number]> = {
   Allucius: [-209, -209], Indibilis: [-218, -205], Mandonius: [-218, -205], Thurrus: [-179, -179], Olyndicus: [-170, -170],
   Audax: [-139, -139], Ditalcus: [-139, -139], Retogenes: [-133, -133], Corocotta: [-26, -19],
+  // the Goths each in their own years (R524, consultant review 38 L13: Colias and Sueridus, officers at Adrianople in
+  // 376, are not hostages of AD 250)
+  Argaith: [248, 248], Guntheric: [248, 248], Respa: [262, 268], Veduc: [262, 268], Thuruar: [262, 268],
+  Aoric: [332, 332], Alavivus: [376, 376], Munderic: [376, 377], Colias: [376, 377], Sueridus: [376, 377], Fritigern: [376, 380],
 };
 /** A generation either side of a dated man's years. */
 export const NAME_SPAN = 30;

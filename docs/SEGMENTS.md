@@ -1439,6 +1439,34 @@ Next rounds proposed: decimation (the cohort that ran), the tenth for Hercules, 
   - **The year's quiet deaths come first.** They ran at the end of January's pass, after the guest-friends' letters, so a January with an old friend's letter or his heir's put them off a whole year. They now run first.
   - No save change: two optional fields on the rulers' lists (`died`, `livedOn`).
   - Tests: tests/r518.test.ts (12); tests/r454.test.ts updated (a king whose reign runs on still does not die of old age).
+- **R524, Consultant 38's slips in the lead's files (World, People abroad, Wars):** review 38's L6, L8, L9, L11 and five of its L13 slips. Each was a scene that put a man, a town or a battle where history and the game's own records say it could not be.
+  - **Sons of an age to be their fathers' sons (L6).**
+    - In 204 BC an Iberian of 64 fled to Rome with a boy of 8. A guest-friend of 17 sent "his son" to the house. A widow wrote of a boy of 11 whose father had been 7 at his birth.
+    - A son is now born when his father was 20 to 45. The boy who flees with his father is 8 to 13 if the father's years allow it, else 5 to 7, and an old man comes alone. The widow's boy is 6 to 11, or a baby ("not yet a year old", "in his nurse's arms") when the father died young. A father too old to leave a boy leaves grown sons, and no letter comes.
+    - A son raised in your house comes of age when his own birth says, never sooner. A guest-friend under 36 is not "a father": his younger brother comes instead, "sent out of the country by night by a brother who stayed behind to face what comes".
+  - **The guest-friend from abroad (L8).**
+    - In 211 BC "Gaius Ovinius, a leading man of Carthage" was your guest in Rome, in the year Hannibal marched on the city. His son came three times in the same words, and the letter friend at Massilia was another Gaius Ovinius.
+    - A town now sends no guest in the years it was at war with Rome or gone. Capua is barred from its revolt to its fall (216–211 BC), Syracuse from 214 to 212, Athens from 88 to 86 and Ephesus from 88 to 85. Carthage is barred through Hannibal's war (218–201 BC), and from its last war until Caesar's colony (149–45 BC).
+    - Its men carry their own names. Greek towns' men have Greek names, with a citizen's Roman nomen under the emperors ("Tiberius Claudius Diogenes"). Carthage's and Gades' have Punic names (Hanno, Himilco, Bomilcar, Bodmelqart) until they are Roman towns.
+    - The visits change. The son comes first. Years later the guest-friend himself comes to Rome, grey, at the head of his city's embassy to the Senate. Then his grandson brings a lawsuit. The letter friend never shares the guest-friend's name.
+  - **Zama is fought once (L9).**
+    - A last battle lost and fought again is a second battle with its own field, orders, scene and news:
+      - Zama becomes the Bagradas, by the camp at Utica.
+      - Vercellae becomes the Fords of the Padus.
+      - The Lycus becomes the Road to Colchis.
+      - The Silarus becomes the Hills of Lucania, with its own choice: force the battle before Pompey comes to take the credit, or hold the passes while Lucullus closes the road to Brundisium.
+    - The game then remembers the day by the field that decided it: the war's story in the province card, the map's battles, the merchant's news, the peace "on the Bagradas" and the legions of Cannae's homecoming.
+    - The line before an NPC general's battle is a heading ("The Metaurus. You stand in the line under…"), so no title is dropped into "Before Surprise at Beroe:".
+  - **The brigands' roads (L11).**
+    - Brigands no longer rob near inland towns "on the coast road from Tarraco to Valentia". Each road's villages are its stations: Dertosa, Intibili and Saguntum on the coast road, Taliata, Egeta and Ratiaria on the Danube road from Viminacium, Savaria and Salla on the Pannonian road.
+    - Every province has eight or more local names, and a culprit's name is used once a life.
+  - **Small slips (L13).**
+    - Gothic names carry their years: Colias, Sueridus and Fritigern are the men of Adrianople (376), so no house knows them in AD 334.
+    - The Illyrians' seat is Scodra until 167 BC, the hills of the Delmatae until 35 BC, and only then "the hills of Dalmatia and Pannonia".
+    - The citizenship is in the gift of the First Citizen by his own name ("Only the First Citizen, Laenas, makes a citizen now") when he is no Caesar.
+    - Bicilis, Decebalus' companion, is no longer put to death on the road in AD 105. Dio has him taken alive in 106, showing Trajan where the king's gold lay under the Sargetia. Until that year a failed escape carries him back to the king alive, and a friend left to his people stays at the king's side. Either way the treasure's day finds him in the mountains.
+  - No save change.
+  - Tests: tests/r524.test.ts (new); tests/r481.test.ts and tests/r501.test.ts updated (a lost Zama fought again is told as the Bagradas; Bicilis's death before 106 comes by another road).
 
 ## Consultant review 27 (Round 363)
 Childhood 7.4, Month loop 7.4, Elections 7.4, Senate 7.6, Courts 7.8, Family 8.0, Rivals 7.5, War 7.5, Money 7.6, Religion 7.6, History 7.0, Endgame 7.0, Presentation 8.0, Great man 7.6. War rose on battles told for their age; Presentation on sound, music and the annals. The bar was raised again: every Republican system must be dated (pacts, marches, priesthoods, motions, books, tax contracts), colleges must be real colleges (no two men of one gens, the ten-year rule), a historical beat must name the real commander, and a notice-only popup now counts as a defect.

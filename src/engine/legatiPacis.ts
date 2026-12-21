@@ -34,7 +34,10 @@ import type { Faction, GameState, Person, War } from './types';
 import { EVENTS, type EventDef } from './events';
 import { POWER_DEFS, powerExists } from '../data/powers';
 import { atWarWithRome, foreignOf, rulerNow } from './foreignState';
-import { chapterFought } from './histwars';
+import { chapterFought, dayName } from './histwars';
+/** Where Hannibal was beaten in this game: at Zama, or on the Bagradas if Zama was lost and fought again (R524). */
+const zamaAt = (s: GameState) => { const n = dayName(s, 'hannibal', 'zama'); return n.startsWith('The ') ? `on the ${n.slice(4)}` : `at ${n}`; };
+const afterZama = (s: GameState) => { const n = dayName(s, 'hannibal', 'zama'); return n.startsWith('The ') ? `the ${n.slice(4)}` : n; };
 import { living } from './arcs';
 import { addOpinion, log, player, shortName } from './util';
 import { clamp } from './rng';
@@ -128,7 +131,7 @@ function carthagePeace(s: GameState): void {
   if (paxOf(s, 'carthage')) return;
   const v = victor(s);
   writePax(s, 'carthage', 'granted', 'the war with Hannibal', '10,000 talents over 50 years, 100 hostages, every warship but 10 and every elephant handed over, and no war without Rome\'s leave');
-  log(s, `PEACE: Carthage has taken the terms ${v.name} set after Zama: 10,000 talents of silver over 50 years, 100 hostages between 14 and 30 years old, every warship but 10 triremes and every elephant handed over, King Masinissa's lands given back, and no war outside Africa, nor inside it without the leave of the Roman people.`, 'war');
+  log(s, `PEACE: Carthage has taken the terms ${v.name} set after ${afterZama(s)}: 10,000 talents of silver over 50 years, 100 hostages between 14 and 30 years old, every warship but 10 triremes and every elephant handed over, King Masinissa's lands given back, and no war outside Africa, nor inside it without the leave of the Roman people.`, 'war');
 }
 
 export const PAX_DAYS: PaxDay[] = [
@@ -229,7 +232,7 @@ const EV: Record<string, EventDef> = {
     valid: (s) => inHouse(s),
     text: (s) => {
       const v = victor(s);
-      const won = v.you ? 'You beat Hannibal at Zama, and Carthage has taken the terms you set' : v.man ? `${v.name} has beaten Hannibal at Zama, and Carthage has taken the terms he set` : 'Hannibal has been beaten at Zama, and Carthage has taken the proconsul\'s terms';
+      const won = v.you ? `You beat Hannibal ${zamaAt(s)}, and Carthage has taken the terms you set` : v.man ? `${v.name} has beaten Hannibal ${zamaAt(s)}, and Carthage has taken the terms he set` : `Hannibal has been beaten ${zamaAt(s)}, and Carthage has taken the proconsul's terms`;
       return `${won}: ten thousand talents of silver over fifty years; a hundred hostages between fourteen and thirty, chosen by the Roman general; every warship but ten triremes, and every elephant, handed over; no war outside Africa, and none inside it without the leave of the Roman people; and to King Masinissa every house, field and town that was ever his or his fathers'. Its envoys have come to Rome to ask the Senate and the people to ratify them.\n\nTheir spokesman is Hasdrubal, whom the Carthaginians call the Kid, who was always for peace and against the house of Barca. He makes no excuses. A few men led his city astray, he says, and Rome's glory will be the greater for its mercy.\n\nThe consul Gnaeus Cornelius Lentulus wants Africa as his province and the honour of ending the war, and will hear of no peace he has not made. The tribunes Quintus Minucius Thermus and Manius Acilius Glabrio are ready to put the question to the people.`;
     },
     options: [

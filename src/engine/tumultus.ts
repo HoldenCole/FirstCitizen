@@ -73,31 +73,45 @@ interface Local {
   /** the names its brigands bear */
   names: string[];
 }
-const GREEK = ['Diodotus', 'Hermogenes', 'Lysimachus', 'Nicanor', 'Philostratus', 'Zenodotus'];
-const LATIN = ['Sextus Aufidius', 'Gaius Vibius', 'Quintus Annius', 'Lucius Pompullius', 'Marcus Herennius', 'Titus Sabidius'];
-/** A province's roads, villages, towns, forts, hill people and names, in the year (the forts and roads that came later). */
+const GREEK = ['Diodotus', 'Hermogenes', 'Lysimachus', 'Nicanor', 'Philostratus', 'Zenodotus', 'Artemon', 'Hierax', 'Theophilus', 'Dionysodorus', 'Menecles', 'Aristocles', 'Eutychus', 'Callistratus'];
+const LATIN = ['Sextus Aufidius', 'Gaius Vibius', 'Quintus Annius', 'Lucius Pompullius', 'Marcus Herennius', 'Titus Sabidius', 'Gnaeus Otacilius', 'Aulus Caecina', 'Publius Vettius', 'Decimus Laelius', 'Lucius Statilius', 'Gaius Fundanius', 'Marcus Varenus', 'Quintus Axius'];
+/** A province's roads, villages, towns, forts, hill people and names, in the year (the forts and roads that came later).
+ *  The villages are stations on the road it names, in its order, from the itineraries (Itinerarium Antonini; the
+ *  Bordeaux pilgrim for Cilicia; the Coptos–Berenice stations of the ostraca), so that brigands near Osca are not on the
+ *  coast road (R524, consultant review 38 L11); each province's names are its own people's, enough that none comes
+ *  twice in a life (freshCulprit). */
 export function localOf(prov: string, year: number): Local | undefined {
   switch (prov) {
-    case 'sicilia': return { road: 'the road from Catina to Enna', villages: ['Centuripae', 'Agyrium', 'Morgantina', 'Halaesa'], city: 'Syracuse', names: ['Philemon', 'Sosias', 'Damas', 'Nicon', 'Zopyrus'] };
-    case 'sardinia': return { road: 'the road from Karales to Turris Libisonis', villages: ['Uselis', 'Othoca', 'Valentia', 'Biora'], city: 'Karales', fort: 'the cohort\'s camp at Luguido', hills: 'The Balari of the mountains', names: ['Mago', 'Himilco', 'Bodmilcar', 'Arisus'] };
-    case 'cilicia': return { road: 'the road from Tarsus up to the Cilician Gates', villages: ['Corycus', 'Olba', 'Soli', 'Mallus'], city: 'Tarsus', hills: 'Isaurian hillmen from the Taurus', names: ['Trokondas', 'Kidramuas', 'Moas', 'Rhondbemis'] };
-    case 'asia': return { road: 'the road from Ephesus up the Maeander to Laodicea', villages: ['Magnesia on the Maeander', 'Tralles', 'Nysa', 'Antiochia on the Maeander'], city: 'Ephesus', names: ['Hermias', 'Glaucus', 'Apollonius', 'Diophantus'] };
-    case 'hispania_citerior': return { road: 'the coast road from Tarraco to Valentia', villages: ['Saguntum', 'Dertosa', 'Ilerda', 'Osca'], city: 'Tarraco', fort: year >= 74 ? 'the camp of the Seventh Legion at Legio' : 'the legions\' camp in the Asturian hills', names: ['Ambatus', 'Tancinus', 'Reburrus', 'Boutius', 'Pintamus'] };
-    case 'hispania_ulterior': return { road: 'the road from Gades to Corduba', villages: ['Singilia Barba', 'Ilipa', 'Carmo', 'Urso'], city: 'Corduba', names: ['Ambatus', 'Tancinus', 'Reburrus', 'Boutius', 'Pintamus'] };
-    case 'gallia_transalpina': return { road: 'the road from Lugdunum north to the Rhine', villages: ['Cabillonum', 'Matisco', 'Divodurum', 'Vesontio'], city: 'Lugdunum', fort: year >= -12 ? 'the legion\'s camp at Mogontiacum' : 'the legion\'s camp on the Rhine', names: ['Cintugnatus', 'Togirix', 'Cobnertus', 'Atepomarus', 'Senovir'] };
-    case 'gallia_cisalpina': return { road: 'the road from Verona up the Adige to the Alpine passes', villages: ['Tridentum', 'Bergomum', 'Comum', 'Brixia'], city: 'Mediolanum', names: ['Masuco', 'Esdragassus', 'Clutamus', 'Quartio'] };
-    case 'macedonia': return { road: 'the Via Egnatia', villages: ['Heraclea Lyncestis', 'Edessa', 'Pella', 'Amphipolis'], city: 'Thessalonica', hills: 'The Bessi from the Haemus', names: ['Dizalas', 'Mucapor', 'Bithus', 'Tarsas'] };
-    case 'africa': return { road: 'the road from Carthage to Theveste', villages: ['Thugga', 'Sicca Veneria', 'Mactaris', 'Thala'], city: 'Carthage', fort: 'the camp of the Third Legion', names: ['Nampamo', 'Iasucthan', 'Miggin', 'Namgedde'] };
-    case 'syria': return { road: 'the road from Antioch to Apamea', villages: ['Chalcis', 'Larissa', 'Epiphania', 'Emesa'], city: 'Antioch', fort: 'the legion\'s camp at Zeugma', names: ['Malchus', 'Iarhai', 'Moqimu', 'Barates'] };
-    case 'aegyptus': return { road: 'the desert road from Coptos to Berenice', villages: ['Karanis', 'Tebtunis', 'Philadelphia', 'Bacchias'], city: 'Alexandria', fort: 'the legions\' camp at Nicopolis', names: ['Petosiris', 'Onnophris', 'Pakebkis', 'Horion'] };
-    case 'pannonia': return { road: 'the road from Carnuntum south to Savaria', villages: ['Scarbantia', 'Savaria', 'Vindobona', 'Arrabona'], city: 'Carnuntum', fort: 'the legion\'s camp at Carnuntum', names: ['Liccaius', 'Dasas', 'Scenobarbus', 'Iantumarus'] };
-    case 'moesia': return { road: 'the river road from Viminacium to Ratiaria', villages: ['Ratiaria', 'Oescus', 'Novae', 'Durostorum'], city: 'Viminacium', fort: year >= 45 ? 'the legion\'s camp at Novae' : 'the legion\'s camp at Oescus', names: ['Mucatralis', 'Dolens', 'Aulupor', 'Zipas'] };
-    case 'dacia': return { road: 'the road from Apulum to Porolissum', villages: ['Napoca', 'Potaissa', 'Ampelum', 'Alburnus Maior'], city: 'Apulum', fort: 'the legion\'s camp at Apulum', names: ['Dotus', 'Mucapuis', 'Dida', 'Buricus'] };
+    case 'sicilia': return { road: 'the road from Catina to Enna', villages: ['Aetna', 'Centuripae', 'Agyrium', 'Assorus'], city: 'Syracuse', names: ['Philemon', 'Sosias', 'Damas', 'Nicon', 'Zopyrus', 'Heracleon', 'Theogenes', 'Ariston', 'Menophilus'] };
+    case 'sardinia': return { road: 'the road from Karales to Turris Libisonis', villages: ['Biora', 'Valentia', 'Uselis', 'Molaria'], city: 'Karales', fort: 'the cohort\'s camp at Luguido', hills: 'The Balari of the mountains', names: ['Mago', 'Himilco', 'Bodmilcar', 'Arisus', 'Abdeshmun', 'Baliton', 'Muttumbal', 'Gerashtart'] };
+    case 'cilicia': return { road: 'the coast road from Tarsus to Corycus', villages: ['Zephyrium', 'Pompeiopolis', 'Sebaste', 'Corycus'], city: 'Tarsus', hills: 'Isaurian hillmen from the Taurus', names: ['Trokondas', 'Kidramuas', 'Moas', 'Rhondbemis', 'Tarkuaris', 'Mamas', 'Nannas', 'Ketes'] };
+    case 'asia': return { road: 'the road from Ephesus up the Maeander to Laodicea', villages: ['Magnesia on the Maeander', 'Tralles', 'Nysa', 'Antiochia on the Maeander'], city: 'Ephesus', names: ['Hermias', 'Glaucus', 'Apollonius', 'Diophantus', 'Papias', 'Hierocles', 'Moschion', 'Menophantus'] };
+    case 'hispania_citerior': return { road: 'the coast road from Tarraco to Valentia', villages: ['Oleastrum', 'Dertosa', 'Intibili', 'Saguntum'], city: 'Tarraco', fort: year >= 74 ? 'the camp of the Seventh Legion at Legio' : 'the legions\' camp in the Asturian hills', names: ['Ambatus', 'Tancinus', 'Reburrus', 'Boutius', 'Pintamus', 'Arquius', 'Medugenus', 'Turaius', 'Celtius'] };
+    case 'hispania_ulterior': return { road: 'the road from Gades to Corduba', villages: ['Hasta Regia', 'Orippo', 'Carmo', 'Astigi'], city: 'Corduba', names: ['Urchail', 'Himilco', 'Caturo', 'Bodilcos', 'Abdmelqart', 'Tongius', 'Turaius', 'Sicinius'] };
+    case 'gallia_transalpina': return { road: 'the road from Lugdunum north to the Rhine', villages: ['Matisco', 'Cabillonum', 'Andemantunnum', 'Divodurum'], city: 'Lugdunum', fort: year >= -12 ? 'the legion\'s camp at Mogontiacum' : 'the legion\'s camp on the Rhine', names: ['Cintugnatus', 'Togirix', 'Cobnertus', 'Atepomarus', 'Senovir', 'Divixtus', 'Litugenus', 'Smertullus', 'Matugenus'] };
+    case 'gallia_cisalpina': return { road: 'the road from Verona up the Adige to the Alpine passes', villages: ['Ad Palatium', 'Tridentum', 'Endidae', 'Pons Drusi'], city: 'Verona', names: ['Masuco', 'Esdragassus', 'Clutamus', 'Quartio', 'Esunertus', 'Rextugenus', 'Matucenus', 'Tritanus'] };
+    case 'macedonia': return { road: 'the Via Egnatia', villages: ['Heraclea Lyncestis', 'Edessa', 'Pella', 'Amphipolis'], city: 'Thessalonica', hills: 'The Bessi from the Haemus', names: ['Dizalas', 'Mucapor', 'Bithus', 'Tarsas', 'Daizus', 'Mucasius', 'Auluzanus', 'Eptacenthus'] };
+    case 'africa': return { road: 'the road from Carthage to Theveste', villages: ['Membressa', 'Thignica', 'Musti', 'Ammaedara'], city: 'Carthage', fort: 'the camp of the Third Legion', names: ['Nampamo', 'Iasucthan', 'Miggin', 'Namgedde', 'Iddibal', 'Masul', 'Bariga', 'Gudul'] };
+    case 'syria': return { road: 'the road from Antioch up the Orontes to Emesa', villages: ['Apamea', 'Larissa', 'Epiphania', 'Arethusa'], city: 'Antioch', fort: 'the legion\'s camp at Zeugma', names: ['Malchus', 'Iarhai', 'Moqimu', 'Barates', 'Haddudan', 'Shalman', 'Taimarsu', 'Barnaba'] };
+    case 'aegyptus': return { road: 'the desert road from Coptos to Berenice', villages: ['Phoenicon', 'Didymoi', 'Aphrodito', 'Compasi'], city: 'Alexandria', fort: 'the legions\' camp at Nicopolis', names: ['Petosiris', 'Onnophris', 'Pakebkis', 'Horion', 'Psenamounis', 'Harpocration', 'Tithoes', 'Paniscus'] };
+    case 'pannonia': return { road: 'the road from Carnuntum south by Savaria to Poetovio', villages: ['Scarbantia', 'Savaria', 'Salla', 'Halicanum'], city: 'Carnuntum', fort: 'the legion\'s camp at Carnuntum', names: ['Liccaius', 'Dasas', 'Scenobarbus', 'Iantumarus', 'Busturo', 'Andes', 'Breucus', 'Teutomus'] };
+    case 'moesia': return { road: 'the river road from Viminacium down to Novae', villages: ['Taliata', 'Egeta', 'Ratiaria', 'Oescus'], city: 'Viminacium', fort: year >= 45 ? 'the legion\'s camp at Novae' : 'the legion\'s camp at Oescus', names: ['Mucatralis', 'Dolens', 'Aulupor', 'Zipas', 'Brasus', 'Dizzas', 'Eptapor', 'Sudius'] };
+    case 'dacia': return { road: 'the road from Apulum to Porolissum', villages: ['Brucla', 'Potaissa', 'Napoca', 'Optatiana'], city: 'Apulum', fort: 'the legion\'s camp at Apulum', names: ['Dotus', 'Mucapuis', 'Dida', 'Buricus', 'Natoporus', 'Thiaper', 'Sinna', 'Bricena'] };
     case 'britannia': return year >= 85
-      ? { road: 'the road north from Eboracum', villages: ['Isurium', 'Cataractonium', 'Coria', 'Vindolanda'], city: 'Eboracum', fort: 'the fort at Vindolanda', names: ['Catuarus', 'Vepogenus', 'Tagomas', 'Senicianus'] }
-      : { road: 'the road from Londinium to Camulodunum', villages: ['Verulamium', 'Durovernum', 'Calleva', 'Noviomagus'], city: 'Londinium', fort: year >= 49 ? 'the legion\'s camp at Glevum' : 'the legion\'s camp at Camulodunum', names: ['Catuarus', 'Vepogenus', 'Tagomas', 'Senicianus'] };
+      ? { road: 'the road north from Eboracum', villages: ['Isurium', 'Cataractonium', 'Coria', 'Vindolanda'], city: 'Eboracum', fort: 'the fort at Vindolanda', names: ['Catuarus', 'Vepogenus', 'Tagomas', 'Senicianus', 'Bodvogenus', 'Cunovindus', 'Brigomaglos', 'Senovara'] }
+      : { road: 'the road from Londinium to Camulodunum', villages: ['Durolitum', 'Caesaromagus', 'Canonium'], city: 'Londinium', fort: year >= 49 ? 'the legion\'s camp at Glevum' : 'the legion\'s camp at Camulodunum', names: ['Catuarus', 'Vepogenus', 'Tagomas', 'Senicianus', 'Bodvogenus', 'Cunovindus', 'Brigomaglos', 'Senovara'] };
     default: return undefined;
   }
+}
+/** A culprit's name, met once in a life (R524): the names this head of the house has met are kept in sflags.tumNames
+ *  ("<player id>|name,name"), and a pool that has run dry starts again. */
+export function freshCulprit(s: GameState, pool: string[]): string {
+  const [who, list] = (s.sflags.tumNames ?? '').split('|');
+  const used = who === s.playerId && list ? list.split(',') : [];
+  const free = pool.filter((n) => !used.includes(n));
+  const n = pick(s, free.length ? free : pool);
+  s.sflags.tumNames = `${s.playerId}|${[...used.filter((u) => u !== n), n].slice(-40).join(',')}`;
+  return n;
 }
 const townsmen = (prov: string): string[] => (['asia', 'macedonia', 'syria', 'aegyptus', 'cilicia', 'sicilia'].includes(prov) ? GREEK : LATIN);
 
@@ -157,7 +171,7 @@ export function tumultusMonthly(s: GameState): void {
   if (!kind) return;
   const l = localOf(spot.prov, s.year)!;
   const c: Ctx = { prov: spot.prov, who: spot.who, kind, road: l.road, village: pick(s, l.villages), city: l.city, fort: l.fort ?? l.city, hills: l.hills ?? '' };
-  c.culprit = kind === 'seditio' ? pick(s, townsmen(spot.prov)) : pick(s, l.names);
+  c.culprit = freshCulprit(s, kind === 'seditio' ? townsmen(spot.prov) : l.names);
   if (kind === 'seditio') c.v = randInt(s, 0, CAUSES.length - 1);
   if (kind === 'milites') c.months = randInt(s, 4, 7);
   delete s.flags.tumultusDue;

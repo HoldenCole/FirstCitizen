@@ -43,6 +43,7 @@ import { living } from './arcs';
 import { dischargeHint, endService } from './soldier';
 import { enlist } from './soldierState';
 import { noteJourney } from './iterVitae';
+import { HIST_BY_ID } from '../data/histwars';
 
 /** The numbers of the round, in one place. */
 export const CANN = {
@@ -177,11 +178,17 @@ function ship(s: GameState): void {
   log(s, 'You are sent to Sicily with the legions of Cannae.', 'bad');
 }
 
+/** Where the war was won: at Zama, or on the second battle's ground if Zama was lost and fought again (engine/histwars.ts
+ *  asFought, R524). */
+function wonAt(s: GameState): string {
+  const again = s.sflags.hwa_hannibal_zama ? HIST_BY_ID.hannibal?.chapters.find((c) => c.id === 'zama')?.again?.title : undefined;
+  return again ? (again.startsWith('The ') ? `on the ${again.slice(4)}` : `at ${again}`) : 'at Zama';
+}
 /** The decree lifted: home with the bounty and land, the shame washed off. */
 function goHome(s: GameState): string {
   const africa = !!s.flags.cannAfrica;
   clearCann(s);
-  history(s, africa ? 'came home from Africa with the legions of Cannae, the shame of Cannae washed off at Zama.' : 'came home from Sicily with the legions of Cannae when the decree that held them was ended.');
+  history(s, africa ? `came home from Africa with the legions of Cannae, the shame of Cannae washed off ${wonAt(s)}.` : 'came home from Sicily with the legions of Cannae when the decree that held them was ended.');
   return fx.join(endService(s), fx.dignitas(s, CANN.homeDig), fx.popularity(s, CANN.homePop));
 }
 function signOn(s: GameState): string {

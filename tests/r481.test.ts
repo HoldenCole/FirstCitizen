@@ -174,8 +174,8 @@ describe('R481: his hand moves the odds, and he is told them', () => {
     expect(npcChapterOdds(s, war, ch('metaurus'))).toBeCloseTo(HAND.history + HAND.ranks, 6);
     const base = copy(s);
     histWarsMonthly(s);
-    const before = s.log.map((l) => l.text).find((t) => t.startsWith('Before The Metaurus'));
-    expect(before).toMatch(/^Before The Metaurus: you stand in the line under .+\. Rome's odds: 88% \(your place in the line \+3%\)\.$/);
+    const before = s.log.map((l) => l.text).find((t) => t.startsWith('The Metaurus. '));
+    expect(before).toMatch(/^The Metaurus\. You stand in the line under .+\. Rome's odds: 88% \(your place in the line \+3%\)\.$/);
     const fight = s.pending.find((p) => p.eventId === 'soldier_fight')!;
     expect(fight.ctx.odds).toBe(88);
     expect(EVENTS.soldier_fight.text(s, fight.ctx)).toContain('Rome\'s odds today: 88% (your place in the line +3%).');
@@ -201,10 +201,10 @@ describe('R481: his hand moves the odds, and he is told them', () => {
     st.s.player.staffPost = { governorId: 'x', province: 'italia', role: 'tribune', untilYear: -206 };
     expect([odds(r.s, r.war), odds(c.s, c.war), odds(st.s, st.war)]).toEqual([88, 90, 93]);
     histWarsMonthly(c.s);
-    expect(c.s.log.map((l) => l.text)).toContainEqual(expect.stringMatching(/^Before The Metaurus: you lead a century in the army of .+\. Rome's odds: 90% \(your century in the line \+5%\)\.$/));
+    expect(c.s.log.map((l) => l.text)).toContainEqual(expect.stringMatching(/^The Metaurus\. You lead a century in the army of .+\. Rome's odds: 90% \(your century in the line \+5%\)\.$/));
     expect(EVENTS.soldier_fight.text(c.s, c.s.pending.find((p) => p.eventId === 'soldier_fight')!.ctx)).toContain('Rome\'s odds today: 90% (your century in the line +5%).');
     histWarsMonthly(st.s);
-    expect(st.s.log.map((l) => l.text)).toContainEqual(expect.stringMatching(/^Before The Metaurus: you are on the staff of .+\. Rome's odds: 93% \(your place on the general's staff \+8%\)\.$/));
+    expect(st.s.log.map((l) => l.text)).toContainEqual(expect.stringMatching(/^The Metaurus\. You are on the staff of .+\. Rome's odds: 93% \(your place on the general's staff \+8%\)\.$/));
     // a king's counsel he weighed, with no place in the army: its own shift
     const k = metaurus();
     k.s.player.soldier = undefined;
@@ -212,7 +212,7 @@ describe('R481: his hand moves the odds, and he is told them', () => {
     expect(handIn(k.s, k.war, ch('metaurus'))).toEqual({ seat: undefined, counsel: -0.2 });
     expect(odds(k.s, k.war)).toBe(65);
     histWarsMonthly(k.s);
-    expect(k.s.log.map((l) => l.text)).toContainEqual('Before The Metaurus: the army fights it on the counsel you weighed. Rome\'s odds: 65% (a king\'s counsel −20%).');
+    expect(k.s.log.map((l) => l.text)).toContainEqual('The Metaurus. The army fights it on the counsel you weighed. Rome\'s odds: 65% (a king\'s counsel −20%).');
     // Rome's weakness moves them a little, never to a coin flip
     const weak = metaurus();
     weak.s.world.militaryStrength = 0;
@@ -316,8 +316,9 @@ describe('R481: the floor holds until the date, and the world remembers', () => 
     expect(s.sflags.hwc_hannibal_zama).toBe('won');
     expect(s.sflags.hwy_hannibal_zama).toBeUndefined();
     expect(asHistory(s, 'hannibal', 'zama')).toBe(true);
-    // the day is told once, in the month it is fought
-    expect(s.log.filter((l) => l.text.startsWith('Zama:')).length).toBe(1);
+    // the day is told once, in the month it is fought, under the name of the second field (Round 524)
+    expect(s.log.filter((l) => l.text.startsWith('The Bagradas:')).length).toBe(1);
+    expect(s.log.some((l) => l.text.startsWith('Zama:'))).toBe(false);
   });
 
   it('a lost Zama refought in the month the war runs out is told once that month, and the war ends the next', () => {
@@ -327,7 +328,8 @@ describe('R481: the floor holds until the date, and the world remembers', () => 
     failNext(s);
     EVENTS.hwc_hannibal_zama.options[1].effect(s, { war: war.id });
     histWarsMonthly(s); // the war's date has come, but it has told its day this month
-    const zama = (y: number, m: number) => s.log.filter((l) => l.text.startsWith('Zama:') && l.year === y && l.month === m);
+    // a lost Zama fought again is the Bagradas, by the camp at Utica (Round 524)
+    const zama = (y: number, m: number) => s.log.filter((l) => l.text.startsWith('The Bagradas:') && l.year === y && l.month === m);
     expect(zama(-200, 9).length).toBe(1);
     expect(s.world.wars).toContain(war);
     tick(s);

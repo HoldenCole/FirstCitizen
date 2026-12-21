@@ -250,7 +250,8 @@ describe('R417: a Republic war, Mithridates and Tigranes (social start)', () => 
       if (now >= mo(-63, 4) && now < mo(-62, 4)) expect(s.flags.fnWait_mithridates_dies, `${y}/${m}`).toBe(-63);
       if (now < mo(-62, 4)) expect(s.foreign?.pontus?.gone, `${y}/${m}`).toBeFalsy();
     }
-    const lycus = first(s, (t) => t.startsWith('The Lycus: By the Lycus Pompey falls on the king\'s camp'));
+    // a Lycus lost and fought again is the Road to Colchis, and the day it is won is told by that name (Round 524)
+    const lycus = first(s, (t) => t.startsWith('The Road to Colchis: In the passes on the road to Colchis Pompey falls on the king\'s rearguard'));
     expect(lycus).toBeGreaterThanOrEqual(0);
     for (const n of [MITH, SYRIA, TEMPLE]) {
       expect(told(s, n.text), n.id).toEqual([mo(-62, 4)]);

@@ -58,6 +58,10 @@ export interface HistChapter {
   choices: [HistChoice, HistChoice];
   /** winning this chapter wins the war */
   final?: boolean;
+  /** a last battle in the field that history won, lost in this game and fought again (R524, consultant review 38 L9):
+   *  the second battle's own name, place, orders, scene and news, so that no day is fought twice under one name
+   *  (Zama was fought once, in 202 BC: Polybius 15.5–16, Livy 30.29–35). A siege fought again keeps its name. */
+  again?: { title: string; orders: string; scene: string; news: [string, string]; npcNews?: [string, string]; choices?: [HistChoice, HistChoice] };
 }
 
 /** A great war's beat that a dated item tells (engine/romeVisitors.ts VISITS, data/foreignNews.ts): the item waits for
@@ -379,6 +383,12 @@ export const HIST_WARS: HistWarDef[] = [
         scene: 'A burning July plain, dust in the eyes of the barbarians, and the sun behind you.',
         world: [{ stability: 5, militaryStrength: 5 }, { stability: -4, plebUnrest: 4 }],
         orders: 'The Cimbri have crossed the Alps and ask for land "for themselves and their brothers the Teutones". The Teutones are already dead. Their king asks you to name the day and place of battle.',
+        again: {
+          title: 'The Fords of the Padus',
+          orders: 'The Cimbri beat you on the Raudine Plain and spread over the plain of the Padus, burning as they go. Now they are making for the fords by Placentia and the road south to Rome, and your legions and Catulus\' stand on the far bank. Their king sends again to ask you to name the day.',
+          scene: 'The fords of the Padus in autumn, the river running high, the Cimbri\'s wagons lining the far bank.',
+          news: ['At the fords of the Padus the Cimbri are annihilated. Their women kill their children and themselves rather than be taken. Italy is saved.', 'The Cimbri force the fords of the Padus and burn the towns beyond. Italy trembles.'],
+        },
         choices: [
           { label: 'Name the day, with the sun at your back.', stat: 'martial', diff: 10, good: 'The barbarians fight blinded and are destroyed.', bad: 'The battle is a bloody draw.' },
           { label: 'Wait for reinforcements.', stat: 'stewardship', diff: 10, good: 'With twice their numbers, you crush them.', bad: 'They ravage the plain while you wait.' },
@@ -512,6 +522,18 @@ export const HIST_WARS: HistWarDef[] = [
         scene: 'A night march along the Lycus, the moon low behind the column.',
         world: [{ stability: 3, treasury: 2_000_000 }, { stability: -2 }],
         orders: 'The king is retreating east by night along the Lycus, and Tigranes\' son has come over to you. The old King of Kings wants terms.',
+        // lost by the Lycus in this game, the king makes for Colchis by the mountain road he took in history after it
+        // (Appian, Mithridatic Wars 101; Plutarch, Pompey 32), and is caught in its passes
+        again: {
+          title: 'The Road to Colchis',
+          orders: 'The king beat off your attack by the Lycus and took the mountain road toward Colchis and the sea. You have caught his rearguard where the road climbs into the passes, with his baggage strung out on the slope above. The old King of Kings still wants terms.',
+          scene: 'A mountain pass at first light, the king\'s baggage strung along the road above you.',
+          choices: [
+            { label: 'Storm the pass at first light.', stat: 'martial', diff: 12, good: 'The rearguard breaks on the slope, and the king escapes with a few horsemen.', bad: 'The pass holds, and the king\'s army climbs away into the mountains.' },
+            { label: 'Treat with Tigranes and cut the king off from Armenia.', stat: 'oratory', diff: 10, good: 'Tigranes lays his diadem at your feet and you give it back: the king has nowhere left to run.', bad: 'Tigranes haggles, and the king slips away.' },
+          ],
+          news: ['In the passes on the road to Colchis {gov} falls on the king\'s rearguard and scatters his army. Mithridates flees north to the Bosporus with a few hundred horse, and Tigranes comes on foot to the Roman camp to lay his diadem at the general\'s feet. It is given back to him.', 'The king holds the passes on the road to Colchis and is gone into the mountains with his army whole.'],
+        },
         choices: [
           { label: 'Attack by night, with the moon behind you.', stat: 'martial', diff: 12, good: 'His camp is taken in the dark, and the king escapes with a few horsemen.', bad: 'The night attack loses its way in the hills.' },
           { label: 'Treat with Tigranes and cut the king off from Armenia.', stat: 'oratory', diff: 10, good: 'Tigranes lays his diadem at your feet and you give it back: the king has nowhere left to run.', bad: 'Tigranes haggles, and the king slips away.' },
@@ -670,6 +692,14 @@ HIST_WARS.push(
         scene: 'Africa. Elephants coming at the line; the order to open lanes and let them through.',
         world: [{ stability: 8, treasury: 3_000_000, militaryStrength: 8 }, { stability: -3 }],
         orders: 'You have carried the war to Africa. Hannibal has been recalled to defend Carthage and faces you at Zama with eighty elephants.',
+        // lost at Zama in this game, the army falls back on the winter camp by Utica, on the Bagradas (Castra Cornelia:
+        // Livy 29.35, 30.3), and the last battle is fought there
+        again: {
+          title: 'The Bagradas',
+          orders: 'Hannibal beat you on the plain by Zama, and you fell back down the valley of the Bagradas to the old camp by Utica, with the sea at your back. Masinissa\'s horsemen have found you again. Hannibal has followed with what is left of his elephants and the veterans of Italy, and offers battle under your rampart.',
+          scene: 'Africa again: the valley of the Bagradas by the sea, the camp by Utica behind you and nowhere left to fall back to.',
+          news: ['On the Bagradas below the camp by Utica, Hannibal\'s veterans break at last against the Roman line and Masinissa\'s horse. Carthage sues for peace.', 'Hannibal beats the Romans a second time on the Bagradas; the legions hold their camp by Utica and wait for the spring.'],
+        },
         choices: [
           { label: 'Leave lanes in the line for the elephants.', stat: 'learning', diff: 9, good: 'The elephants run harmlessly through the lanes, and Hannibal\'s veterans are surrounded.', bad: 'The elephants smash the lanes closed.' },
           { label: 'Meet them head-on with javelins and trumpets.', stat: 'martial', diff: 12, good: 'The terrified beasts turn back on their own lines.', bad: 'The elephants break your first line.' },
@@ -777,6 +807,18 @@ HIST_WARS.push(
         scene: 'The last battle of the slaves. Their leader kills his own horse before the fight, so he cannot run.',
         world: [{ slaveUnrest: -30, stability: 4 }, { slaveUnrest: 4 }],
         orders: 'Spartacus is trapped in the toe of Italy. Your ditch runs from sea to sea. He will try to break out.',
+        // lost on the Silarus in this game, the slaves make for Brundisium and its ships as they meant to in history,
+        // with Lucullus landing there and Pompey coming down from the north (Appian, Civil Wars 1.120; Plutarch, Crassus 11)
+        again: {
+          title: 'The Hills of Lucania',
+          orders: 'Spartacus broke your line on the Silarus and went up into the hills of Lucania, making for Brundisium and its ships. Lucullus is landing at Brundisium ahead of him and Pompey is marching down from the north, and the slaves have turned to fight you before the net closes.',
+          scene: 'A ridge in the hills of Lucania, the slaves\' fires on the crest above and their leader\'s horse killed before the line.',
+          choices: [
+            { label: 'Force the battle before Pompey comes to take the credit.', stat: 'martial', diff: 10, good: 'The slave army dies on the ridge.', bad: 'The slaves slip away along the ridges in the night.' },
+            { label: 'Hold the passes and let Lucullus close the road to Brundisium.', stat: 'stewardship', diff: 10, good: 'With every road shut, Spartacus turns and fights where you chose.', bad: 'The passes are too many to hold, and he gets through.' },
+          ],
+          news: ['In the hills of Lucania the slave army is destroyed. Spartacus dies cutting his way toward the Roman general. Six thousand prisoners are crucified along the Appian Way from Capua to Rome.', 'Spartacus breaks away again into the hills of Lucania, and the slaves\' fires burn on another ridge.'],
+        },
         choices: [
           { label: 'Hold the ditch and force a battle.', stat: 'martial', diff: 10, good: 'The slave army dies on the Silarus.', bad: 'He breaks through in a snowstorm.' },
           { label: 'Bribe the pirates not to ferry him to Sicily.', stat: 'intrigue', diff: 9, good: 'The pirates sail away, and he has nowhere to go.', bad: 'The pirates take his money and yours.' },

@@ -276,9 +276,11 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     id: 'illyrians', name: 'Illyria', people: 'the Illyrians', kind: 'tribes', title: 'chief', from: -218, to: 9,
     // Genthius' capital (Livy 44.31)
     capital: { name: 'Scodra', lon: 19.51, lat: 42.07 },
-    // after Genthius fell in 168 BC the Illyrians who stood on their own were the hill peoples of Dalmatia and Pannonia
-    // (Polybius 32.9; Appian, Illyrica 11; Dio 55.29)
-    seats: [[-218, 'Scodra', 19.51, 42.07], [-167, 'the hills of Dalmatia and Pannonia', 17.6, 44.6]],
+    // after Genthius fell in 168 BC the Illyrians who stood on their own were the Delmatae of the hills behind the coast,
+    // whom Rome fought in 156–155 and 119 BC (Polybius 32.9–13; Appian, Illyrica 11); the Pannonians enter Rome's wars
+    // with Octavian's march on Segesta in 35 BC (Appian, Illyrica 22–24; Dio 49.36–37), and rise with the Dalmatians in AD 6
+    // (Dio 55.29) (R524, consultant review 38 L13: Pannonia named a century early)
+    seats: [[-218, 'Scodra', 19.51, 42.07], [-167, 'the hills of the Delmatae', 17.2, 43.7], [-35, 'the hills of Dalmatia and Pannonia', 17.6, 44.6]],
     rulers: [
       // already a power in 220 BC (Polybius 4.29); his call to Rome brought a squadron that put Philip's fleet to flight,
       // 216 BC (Polybius 5.110); his son reigned by 205 BC (Livy 29.12)

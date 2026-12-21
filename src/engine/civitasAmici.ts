@@ -16,7 +16,7 @@
 //  - In AD 212 Caracalla made every free man of the empire a citizen (Dio 78.9.5; engine/edicts.ts), and the asking ended.
 // The scene comes to a senator, or to a man in command, from a man of a friendly people whose regard for the house is
 // warm. Each man asks once. The answer is his record's (engine/exteri.ts) and the house's clients'.
-import type { Exterus, GameState } from './types';
+import type { Exterus, GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { POWER_DEFS, footingIn } from '../data/powers';
 import { atWarWithRome, foreignOf, powersNow } from './foreignState';
@@ -93,6 +93,14 @@ const people = (x: Exterus) => POWER_DEFS[x.power]?.people ?? 'a people beyond t
 const theirs = (x: Exterus) => { const p = POWER_DEFS[x.power]?.people ?? 'his people'; return `${p.charAt(0).toUpperCase()}${p.slice(1)}${p.endsWith('s') ? '\'' : '\'s'}`; };
 const commanding = (s: GameState) => !!s.player.command;
 const claudius = (s: GameState) => reigningPrinceps(s)?.hist === 'claudius_e';
+/** The house of the Caesars, whose name was a family name until Vespasian's line took it as a title (R524, consultant
+ *  review 38 L13). */
+const JULII = new Set(['octavian', 'tiberius_c', 'caligula', 'claudius_e', 'nero_f']);
+/** Is the man who makes citizens called Caesar? Any emperor from AD 69, and a man of the Caesars' house before that; a
+ *  First Citizen of another house before AD 69 (a game's history may give Rome one in 66 BC) goes by his own name. */
+const isCaesar = (s: GameState, pr: Person | undefined): boolean => !pr || s.year >= 69 || JULII.has(pr.hist ?? '') || pr.cognomen === 'Caesar' || (pr.praenomen === 'Nero' && pr.nomen === 'Claudius');
+/** The ruler as the letters name him: Caesar, or a First Citizen of another house by his own name. */
+const ruler = (s: GameState): string => { const pr = reigningPrinceps(s); return isCaesar(s, pr) ? 'Caesar' : shortName(pr!); };
 const caesarOdds = (s: GameState): number => {
   const pr = reigningPrinceps(s);
   return clamp(CIV.letterBase + (pr?.opinion ?? 0) * CIV.letterOpinion, CIV.letterMin, CIV.letterMax);
@@ -123,10 +131,13 @@ const ASK: EventDef = {
     const x = recOf(s, c)!;
     const g = grantor(s);
     const town = hostTown(x.power, x.name, s.year);
+    const pr = reigningPrinceps(s);
     const how = g === 'me'
-      ? 'You are Caesar. A word from you, and a clerk writes his name on the bronze.'
+      ? `You are ${isCaesar(s, player(s)) ? 'Caesar' : 'the First Citizen'}. A word from you, and a clerk writes his name on the bronze.`
       : g === 'caesar'
-        ? `Only Caesar makes a citizen now, and most men get it by a letter from a senator Caesar trusts.${claudius(s) ? ' Under this Caesar the freedmen of the Palace sell it too, and everyone knows the price.' : ''}`
+        ? (isCaesar(s, pr)
+          ? `Only Caesar makes a citizen now, and most men get it by a letter from a senator Caesar trusts.${claudius(s) ? ' Under this Caesar the freedmen of the Palace sell it too, and everyone knows the price.' : ''}`
+          : `Only the First Citizen, ${pr ? shortName(pr) : 'the man who rules Rome'}, makes a citizen now, and most men get it by a letter from a senator he trusts.`)
         : commanding(s)
           ? 'You hold a command, and a general in the field may give the citizenship to a man who has served Rome. Your enemies may ask the courts by what law.'
           : 'In the Republic the people make a citizen by a law, or a general in the field does it for service. A senator can carry it in the House and before the people.';
@@ -137,7 +148,7 @@ const ASK: EventDef = {
       label: 'Make him a citizen yourself.',
       hint: (s, c) => `${becomes(s, c, grantor(s) === 'me' ? 'me' : 'rome')}: ${gains}${grantor(s) === 'me' ? '' : `; a ${pct(CIV.challenge)} chance your enemies challenge it in the courts within three years`}`,
       hidden: (s) => !(grantor(s) === 'me' || (grantor(s) === 'rome' && commanding(s))),
-      blocked: (s) => (grantor(s) === 'me' || (grantor(s) === 'rome' && commanding(s)) ? null : 'Only Caesar, or a general in the field, can.'),
+      blocked: (s) => (grantor(s) === 'me' || (grantor(s) === 'rome' && commanding(s)) ? null : `Only ${grantor(s) === 'caesar' ? ruler(s) : 'Caesar'}, or a general in the field, can.`),
       effect: (s, c) => {
         const x = recOf(s, c)!;
         const by = grantor(s) === 'me' ? 'me' : 'rome';
@@ -160,13 +171,14 @@ const ASK: EventDef = {
     },
     {
       label: 'Write to Caesar for him.',
-      hint: (s, c) => `${pct(caesarOdds(s))} (Caesar's opinion of you ${reigningPrinceps(s)?.opinion ?? 0}): ${becomes(s, c, 'caesar').replace(/^He/, 'he')}; ${gains}. If no answer comes, his regard ${sg(CIV.tried)}`,
+      labelFn: (s) => `Write to ${ruler(s)} for him.`,
+      hint: (s, c) => `${pct(caesarOdds(s))} (${ruler(s)}'s opinion of you ${reigningPrinceps(s)?.opinion ?? 0}): ${becomes(s, c, 'caesar').replace(/^He/, 'he')}; ${gains}. If no answer comes, his regard ${sg(CIV.tried)}`,
       hidden: (s) => grantor(s) !== 'caesar',
       blocked: (s) => (grantor(s) === 'caesar' ? null : 'Only while a Caesar reigns.'),
       effect: (s, c) => {
         const x = recOf(s, c)!;
-        if (chance(s, caesarOdds(s))) return fx.join('Caesar\'s answer comes in a month, two lines in a secretary\'s hand: granted', makeCivis(s, x, romanName(s, x, 'caesar')));
-        return tried(s, x, 'No answer comes from the Palace. Caesar has a thousand letters, and yours was not the one he read');
+        if (chance(s, caesarOdds(s))) return fx.join(`${ruler(s)}'s answer comes in a month, two lines in a secretary's hand: granted`, makeCivis(s, x, romanName(s, x, 'caesar')));
+        return tried(s, x, `No answer comes from ${isCaesar(s, reigningPrinceps(s)) ? 'the Palace' : 'his house'}. ${ruler(s)} has a thousand letters, and yours was not the one he read`);
       },
     },
     {

@@ -28,6 +28,7 @@ import * as fx from './effects';
 import { atWarWithRome, foreignOf, foreignView, powersNow, rulerNow } from './foreignState';
 import { bareName, exterKey, fateExterus, fateOf, knowExterus, moveRegard as moveOwn, recordsNamed } from './exteri';
 import { hostTown, plainHosts } from './hospites';
+import { bornOf } from './senectus';
 import { POWER_DEFS } from '../data/powers';
 
 type Ctx = Record<string, string | number>;
@@ -80,17 +81,31 @@ function saveRefuges(s: GameState, l: Refuge[]): void {
   else delete s.sflags.profugi;
 }
 type How = 'raised' | 'silver' | 'wrote';
-interface Vidua { pid: string; fk: string; son: string; due: number; how: How | '' }
+/** A fallen friend's widow and son: `born` is the son's birth year, drawn from his father's (an older entry has none). */
+interface Vidua { pid: string; fk: string; son: string; due: number; how: How | ''; born?: number }
 function viduae(s: GameState): Vidua[] {
   return (s.sflags.viduae ?? '').split(';').filter(Boolean).map((e) => {
-    const [pid, fk, son, due, how] = e.split('~');
-    return { pid, fk, son, due: Number(due), how: (how || '') as How | '' };
+    const [pid, fk, son, due, how, born] = e.split('~');
+    return { pid, fk, son, due: Number(due), how: (how || '') as How | '', ...(born ? { born: Number(born) } : {}) };
   });
 }
 function saveViduae(s: GameState, l: Vidua[]): void {
-  if (l.length) s.sflags.viduae = l.slice(-4).map((v) => [v.pid, v.fk, v.son, v.due, v.how].join('~')).join(';');
+  if (l.length) s.sflags.viduae = l.slice(-4).map((v) => [v.pid, v.fk, v.son, v.due, v.how, v.born ?? ''].join('~')).join(';');
   else delete s.sflags.viduae;
 }
+
+/** A son's birth year read from his father's (R524, consultant review 38 L6): the father was 20–45 when the boy was
+ *  born (`FATHER_AT`), and the boy is `lo`–`hi` years old now; none when no such son can be his. A father with no
+ *  record keeps the old draw. */
+export const FATHER_AT = [20, 45] as const;
+function sonBorn(s: GameState, f: Exterus | undefined, lo: number, hi: number): number | undefined {
+  if (!f) return s.year - randInt(s, lo, hi);
+  const fb = bornOf(f);
+  const from = Math.max(fb + FATHER_AT[0], s.year - hi), to = Math.min(fb + FATHER_AT[1], s.year - lo);
+  return from <= to ? randInt(s, from, to) : undefined;
+}
+/** A boy's years as his mother's letter gives them. */
+const yearsOld = (n: number) => (n <= 0 ? 'not yet a year old' : n === 1 ? 'a year old' : `${n} years old`);
 
 /** A son for a man of that people: a plain name of theirs (never a man history names), not his own and not a name your
  *  house knows there already under any label. */
@@ -126,9 +141,12 @@ export function refugeeCame(s: GameState, pid: string, name: string): { son?: st
     saveRefuges(s, [...refuges(s).filter((r) => r.fk !== fk && r.sk !== sk), { fk, sk, since: now(s), done: 1 }]);
     return { son: known.name, here };
   }
+  // the boy who comes with him is of an age to be his son (8–13, or 5–7 for a young father); an old man comes alone
+  const born = sonBorn(s, s.exteri?.[fk], 8, 13) ?? sonBorn(s, s.exteri?.[fk], 5, 7);
+  if (born === undefined) return {};
   const son = sonName(s, pid, name);
   if (!son) return {};
-  knowExterus(s, pid, son, 'boy', { at: 'house', of: fk, born: s.year - randInt(s, 8, 13), note: 'came to Rome a boy with his father, who fled Rome\'s war on his people' });
+  knowExterus(s, pid, son, 'boy', { at: 'house', of: fk, born, note: 'came to Rome a boy with his father, who fled Rome\'s war on his people' });
   saveRefuges(s, [...refuges(s).filter((r) => r.fk !== fk), { fk, sk: exterKey(pid, son), since: now(s), done: 0 }]);
   return { son };
 }
@@ -138,9 +156,14 @@ export function refugeeCame(s: GameState, pid: string, name: string): { son?: st
 export function friendFell(s: GameState, pid: string, name: string): void {
   const known = sonKnown(s, pid, name);
   if (known && (known.at === 'house' || ageOf(s, known) >= PROFUGI.sonAge)) return;
+  // a son made up for her letter is of an age to be his: 6–11 if his father's years allow it, a baby (0–5) for a young
+  // father; a father too old to leave a boy leaves sons who are men, and no letter comes
+  const f = s.exteri?.[exterKey(pid, name)];
+  const born = known ? known.born : sonBorn(s, f, 6, 11) ?? sonBorn(s, f, 0, 5);
+  if (!known && born === undefined) return;
   const son = known?.name ?? sonName(s, pid, name);
   if (!son) return;
-  saveViduae(s, [...viduae(s), { pid, fk: exterKey(pid, name), son, due: now(s) + randInt(s, PROFUGI.viduaFrom, PROFUGI.viduaTo), how: '' }]);
+  saveViduae(s, [...viduae(s), { pid, fk: exterKey(pid, name), son, due: now(s) + randInt(s, PROFUGI.viduaFrom, PROFUGI.viduaTo), how: '', ...(born !== undefined ? { born } : {}) }]);
 }
 
 /** Wire into turn.ts after belliReditusMonthly: one of these scenes a month at most, none while another waits. */
@@ -178,12 +201,12 @@ export function profugiMonthly(s: GameState): void {
   v.splice(i, 1);
   saveViduae(s, v);
   const f = s.exteri?.[w.fk];
-  const c: Ctx = { pid: w.pid, fk: w.fk, name: bareName(f?.name ?? w.son), son: w.son };
+  const c: Ctx = { pid: w.pid, fk: w.fk, name: bareName(f?.name ?? w.son), son: w.son, ...(w.born !== undefined ? { born: w.born } : {}) };
   // the son his widow writes of: a boy the house knows keeps his own age, and a son dead or gone meanwhile has no scene
   const sonRec = recordsNamed(s, w.pid, w.son)[0];
   const fate = fateOf(s, w.pid, w.son);
   if (fate === 'dead' || fate === 'gone') return;
-  if (!w.how) { queue(s, 'vidua_litterae', { ...c, age: ageOf(s, sonRec) || randInt(s, 6, 11) }); return; }
+  if (!w.how) { queue(s, 'vidua_litterae', { ...c, age: sonRec?.born !== undefined ? ageOf(s, sonRec) : w.born !== undefined ? Math.max(0, s.year - w.born) : randInt(s, 6, 11) }); return; }
   sonGrownUp(s, w, c);
 }
 function queue(s: GameState, id: string, c: Ctx): void {
@@ -203,7 +226,7 @@ function sonGrownUp(s: GameState, w: Vidua, c: Ctx): void {
   }
   const p = w.how === 'raised' ? PROFUGI.friendRaised : w.how === 'silver' ? PROFUGI.friendSilver : PROFUGI.friendWrote;
   const friend = chance(s, p);
-  const born = s.year - randInt(s, 19, 23);
+  const born = w.born ?? s.year - randInt(s, 19, 23);
   if (raisedRec) fateExterus(s, w.pid, w.son, 'boy', 'home', friend ? 'went home from your house Rome\'s friend' : 'went home from your house a man');
   else knowExterus(s, w.pid, w.son, 'met', { born, of: w.fk });
   const x = recordsNamed(s, w.pid, w.son)[0];
@@ -248,7 +271,10 @@ const howOf = (c: Ctx) => String(c.how || 'wrote') as How;
 const winOdds = (c: Ctx) => clamp(PROFUGI.winBase + (howOf(c) === 'raised' ? PROFUGI.winRaised : howOf(c) === 'silver' ? PROFUGI.winSilver : 0), 0.1, 0.6);
 /** Her letter's answer: the son comes back into the list, due ten years or so on, with what your house did. */
 function answered(s: GameState, c: Ctx, how: How): void {
-  saveViduae(s, [...viduae(s), { pid: pidOf(c), fk: String(c.fk), son: sonOf(c), due: now(s) + randInt(s, PROFUGI.grownFrom, PROFUGI.grownTo), how }]);
+  const born = c.born !== undefined ? Number(c.born) : s.year - (Number(c.age) || 0);
+  // ten years or so on, and never before he is a man of seventeen
+  const due = Math.max(now(s) + randInt(s, PROFUGI.grownFrom, PROFUGI.grownTo), (born + PROFUGI.sonAge + 1) * 12 + randInt(s, 0, 11));
+  saveViduae(s, [...viduae(s), { pid: pidOf(c), fk: String(c.fk), son: sonOf(c), due, how, born }]);
 }
 const friendOddsLine = (how: How) => `${pct(how === 'raised' ? PROFUGI.friendRaised : how === 'silver' ? PROFUGI.friendSilver : PROFUGI.friendWrote)} that he is Rome's friend then, as his father was; otherwise he grows up to hate the Rome that let his father die`;
 
@@ -262,8 +288,8 @@ const OPENS: Record<string, Opening[]> = {
     { ok: (s, c) => !fatherHere(s, c), text: (_s, c) => `Envoys of ${peopleOf(pidOf(c))} come to your door with a strange request. Their great men have killed each other off in the war, and they ask for ${sonOf(c)}, the son of ${nameOf(c)}, who has grown up under your roof: a man of a good house who knows Rome, to be their chief.` },
   ],
   vidua_litterae: [
-    { text: (_s, c) => `A letter comes by a trader's hand from the widow of ${nameOf(c)}, your house's guest-friend among ${peopleOf(pidOf(c))}, who was put to death as a friend of Rome. Someone who writes Greek badly has written it for her. Her son ${sonOf(c)} is ${Number(c.age)} years old; his father's lands are taken, and his father's kinsmen will not look at him. "He was your friend," she writes. "I have no one else to ask."` },
-    { text: (s, c) => `A letter sealed with ${nameOf(c)}'s own ring: his widow writes from ${town(s, c)}. Her husband died a friend of Rome, she writes, and his son ${sonOf(c)}, who is ${Number(c.age)}, is a traitor's son among his own people now. She asks for nothing in so many words. She only tells you what his father would have wanted for him.` },
+    { text: (_s, c) => `A letter comes by a trader's hand from the widow of ${nameOf(c)}, your house's guest-friend among ${peopleOf(pidOf(c))}, who was put to death as a friend of Rome. Someone who writes Greek badly has written it for her. Her son ${sonOf(c)} is ${yearsOld(Number(c.age))}; his father's lands are taken, and his father's kinsmen will not look at him. "He was your friend," she writes. "I have no one else to ask."` },
+    { text: (s, c) => `A letter sealed with ${nameOf(c)}'s own ring: his widow writes from ${town(s, c)}. Her husband died a friend of Rome, she writes, and his son ${sonOf(c)}, who is ${Number(c.age) > 1 ? Number(c.age) : yearsOld(Number(c.age))}, is a traitor's son among his own people now. She asks for nothing in so many words. She only tells you what his father would have wanted for him.` },
   ],
   vidua_filius: [
     { ok: (_s, c) => !!Number(c.friend) && howOf(c) === 'raised', text: (_s, c) => `${sonOf(c)}, the son of ${nameOf(c)}, who grew up in your house, has gone home to ${peopleOf(pidOf(c))} a man of ${Number(c.age)}, and they have given him his father's place. He writes in good Latin: he holds his father's lands again, and he holds them as his father did, a friend of Rome and of your house.` },
@@ -374,9 +400,12 @@ const EV: Record<string, EventDef> = {
         hint: () => `Costs ${den(PROFUGI.raiseCost)} for the passage and his keep. He grows up under your roof and goes home a man: ${friendOddsLine('raised')}`,
         blocked: (s) => (s.player.money < PROFUGI.raiseCost ? `You need ${den(PROFUGI.raiseCost)}.` : null),
         effect: (s, c) => {
-          knowExterus(s, pidOf(c), sonOf(c), 'boy', { at: 'house', of: String(c.fk), born: s.year - (Number(c.age) || 8), note: 'came to your house to raise when his father died a friend of Rome' });
+          const born = c.born !== undefined ? Number(c.born) : s.year - (c.age !== undefined ? Number(c.age) : 8);
+          knowExterus(s, pidOf(c), sonOf(c), 'boy', { at: 'house', of: String(c.fk), born, note: 'came to your house to raise when his father died a friend of Rome' });
           answered(s, c, 'raised');
-          return fx.join(`${sonOf(c)} comes off the ship in the spring with one slave and his father's knife, and your house takes him in`, fx.money(s, -PROFUGI.raiseCost));
+          return fx.join(s.year - born < 5
+            ? `${sonOf(c)} comes off the ship in the spring in his nurse's arms, with his father's knife wrapped in her bundle against the day he is old enough for it, and your house takes him in`
+            : `${sonOf(c)} comes off the ship in the spring with one slave and his father's knife, and your house takes him in`, fx.money(s, -PROFUGI.raiseCost));
         } },
       { label: 'Write to her, with your sympathy.',
         hint: (_s, c) => `Free. In ten years or so ${sonOf(c)} will be a man: ${friendOddsLine('wrote')}`,

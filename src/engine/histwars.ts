@@ -298,8 +298,26 @@ function handLine(ch: HistChapter, general: string, hand: Hand, p: number, why: 
     : hand.seat === 'centurion' ? `you lead a century in the army of ${general}`
       : hand.seat === 'ranks' ? `you stand in the line under ${general}`
         : 'the army fights it on the counsel you weighed';
-  return `Before ${ch.title}: ${where}. Rome's odds: ${pct(p)}${why ? ` (${why})` : ''}.`;
+  return `${ch.title}. ${where.charAt(0).toUpperCase()}${where.slice(1)}. Rome's odds: ${pct(p)}${why ? ` (${why})` : ''}.`;
 }
+
+/** The chapter as this game fights it next (R524, consultant review 38 L9): a last battle in the field that history won,
+ *  lost here (sflags hwc 'lost'), comes again under its `again` name, place and choices; once that second battle has been
+ *  fought (sflags hwa_<war>_<chapter>), the day keeps that name. Zama is fought once. */
+export function asFought(s: GameState, warId: string | undefined, ch: HistChapter): HistChapter {
+  if (!ch.again || !warId) return ch;
+  const k = `${warId}_${ch.id}`;
+  return s.sflags[`hwc_${k}`] === 'lost' || s.sflags[`hwa_${k}`] ? againOf(ch) : ch;
+}
+const againOf = (ch: HistChapter): HistChapter => (ch.again ? { ...ch, ...ch.again, choices: ch.again.choices ?? ch.choices } : ch);
+/** The name the day went by as it was last fought in this game: the second battle's, if it came to one (R524). */
+export function dayName(s: GameState, warId: string, chId: string): string {
+  const ch = HIST_BY_ID[warId]?.chapters.find((c) => c.id === chId);
+  if (!ch) return chId;
+  return ch.again && s.sflags[`hwa_${warId}_${chId}`] ? ch.again.title : ch.title;
+}
+/** The chapter as it was last fought, for a scene told after it (the soldier's day in the line: engine/soldier.ts). */
+export const foughtAs = (ch: HistChapter, again: unknown): HistChapter => (again ? againOf(ch) : ch);
 
 /** History lost this war's last battle (data/peaces.ts WAR_ENDS): Carrhae, Abritus. */
 const lostInHistory = (warId: string | undefined): boolean => !!warId && WAR_ENDS[warId]?.won === false;
@@ -319,7 +337,10 @@ function npcGeneral(s: GameState, war: War, def: HistWarDef, ch: HistChapter): s
 }
 
 /** Apply a chapter's outcome to the war and the Republic, and move the story on. Returns the news. */
-export function applyChapter(s: GameState, war: War, ch: HistChapter, good: boolean, general: string, npc = false): string {
+export function applyChapter(s: GameState, war: War, chapter: HistChapter, good: boolean, general: string, npc = false): string {
+  // a last battle lost once is fought again under the second battle's name (asFought), read before the flags move
+  const ch = asFought(s, war.hist, chapter);
+  if (ch !== chapter && war.hist) s.sflags[`hwa_${war.hist}_${ch.id}`] = '1';
   // an NPC-led chapter with a known history tells it with history's names, not the governor's
   const src = npc && ch.npcNews ? ch.npcNews : ch.news;
   const news = (good ? src[0] : src[1]).replace(/\{gov\}/g, general);
@@ -357,11 +378,12 @@ function endByDate(s: GameState, war: War, def: HistWarDef, end: WarEnd, mine: b
   const i = def.chapters.length - 1;
   const fin = def.chapters[i];
   war.chapter = i;
+  const again = asFought(s, def.id, fin) !== fin ? 1 : 0;
   applyChapter(s, war, fin, end.won, mine ? shortName(player(s)) : npcGeneral(s, war, def, fin), !mine);
   if (s.world.wars.includes(war)) endWar(s, war, end.won); // a war whose last chapter is not marked final still ends
   const sol = s.player.soldier;
   if (!mine && sol && sol.province === war.province) {
-    s.pending.push({ eventId: 'soldier_fight', ctx: { war: war.id, hw: def.id, ch: fin.id, good: end.won ? 1 : 0 } });
+    s.pending.push({ eventId: 'soldier_fight', ctx: { war: war.id, hw: def.id, ch: fin.id, good: end.won ? 1 : 0, ...(again ? { again } : {}) } });
   }
 }
 
@@ -488,14 +510,15 @@ function fight(s: GameState, war: War, def: HistWarDef, ch: HistChapter, mine: b
   const hand = handIn(s, war, ch);
   const p = hand ? npcChapterOdds(s, war, ch, hand) : undefined;
   const why = hand ? oddsWhy(oddsParts(s, hand)) : '';
-  if (hand && p !== undefined) log(s, handLine(ch, general, hand, p, why), 'war');
+  const shown = asFought(s, def.id, ch); // the second battle, if the first was lost (R524)
+  if (hand && p !== undefined) log(s, handLine(shown, general, hand, p, why), 'war');
   const good = p === undefined ? ch.history === 'won' : chance(s, p);
   applyChapter(s, war, ch, good, general, true);
   // a man of the army that lost the day may be caught in its rout: engine/captivitas.ts reads this the same month
   if (!good && seat) s.sflags.hwLost = [war.id, def.id, ch.id, seat].join('|');
   const sol = s.player.soldier;
   if (sol && sol.province === war.province) {
-    const ctx: Record<string, string | number> = { war: war.id, hw: def.id, ch: ch.id, good: good ? 1 : 0 };
+    const ctx: Record<string, string | number> = { war: war.id, hw: def.id, ch: ch.id, good: good ? 1 : 0, ...(shown !== ch ? { again: 1 } : {}) };
     if (p !== undefined) { ctx.odds = Math.round(p * 100); ctx.why = why; } // the soldier's scene says them (engine/soldier.ts)
     s.pending.push({ eventId: 'soldier_fight', ctx });
   }
@@ -526,14 +549,18 @@ for (const def of HIST_WARS) {
     const id = `hwc_${def.id}_${ch.id}`;
     // a last battle history lost ends the war if it is lost, and the defeat is the commander's (military.ts endWar)
     const endsLost = !!ch.final && lostInHistory(def.id);
+    // a last battle lost once is fought again under the second battle's name, place and choices (asFought, R524)
+    const cur = (s: GameState) => asFought(s, def.id, ch);
     chapterEvents[id] = {
       id, image: ch.wall ? '🏰' : '⚔',
-      title: () => `${def.title}: ${ch.title}`,
+      title: (s) => `${def.title}: ${cur(s).title}`,
       valid: (s, c) => { const w = s.world.wars.find((x) => x.id === c.war); return !!w && s.player.command?.war === w.id; },
-      text: () => `${ch.orders}${ch.final ? '\n\nThis is the decisive moment of the war.' : ''}`,
-      options: ch.choices.map((o) => ({
-        label: o.label,
+      text: (s) => `${cur(s).orders}${ch.final ? '\n\nThis is the decisive moment of the war.' : ''}`,
+      options: ch.choices.map((o0, oi) => ({
+        label: o0.label,
+        labelFn: (s: GameState) => cur(s).choices[oi].label,
         hint: (s: GameState) => {
+          const o = cur(s).choices[oi];
           const sw = (n: number) => `war ${n >= 0 ? '+' : '−'}${Math.abs(n)}`;
           const crown = ch.swing[1] <= -20 ? ', the grass crown' : '';
           const win = ch.final ? `the war is won, dignitas +10${crown}` : `dignitas +4, ${sw(ch.swing[0])}${crown}`;
@@ -545,12 +572,13 @@ for (const def of HIST_WARS) {
         },
         effect: (s: GameState, c) => {
           const war = s.world.wars.find((x) => x.id === c.war)!;
+          const shown = cur(s), o = shown.choices[oi];
           const good = fx.roll(s, chapterCheck(s, def.id, ch.id, o.stat, o.diff));
           const parts: string[] = [good ? o.good : o.bad];
           if (o.money) parts.push(fx.money(s, o.money));
           if (o.money && o.stat === 'intrigue' && !good) s.player.bribeRisk += 20;
           parts.push(fx.dignitas(s, good ? (ch.final ? 10 : 4) : -4));
-          if (good && ch.swing[1] <= -20) parts.push(fx.decorate(s, 'graminea', `when the army he led was saved from disaster (${ch.title})`));
+          if (good && ch.swing[1] <= -20) parts.push(fx.decorate(s, 'graminea', `when the army he led was saved from disaster (${shown.title})`));
           const before = player(s).dignitas;
           applyChapter(s, war, ch, good, shortName(player(s)));
           if (endsLost && !good) {

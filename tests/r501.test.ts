@@ -114,10 +114,12 @@ describe('R501 L3: the friend who fled to your house (Bicilis, seed 3763)', () =
 });
 
 describe('R501 L3: the dead do not come back', () => {
-  it('Bicilis put to death in the war: another prisoner shows the place, in a line, and no scene says he was taken', () => {
-    const s = bicilisFriend();
-    const dead = until(s, 'belli_hospes', 0, hospesCtx, (x) => fateOf(x, 'dacians', 'Bicilis') === 'dead').t;
-    expect(exterus(dead, 'dacians', BICILIS)!.notes.at(-1)!.t).toMatch(/put to death as a friend of Rome/);
+  it('Bicilis dead before the war\'s end: another prisoner shows the place, in a line, and no scene says he was taken', () => {
+    // the war itself no longer kills him before AD 106, when the sources tell his end (Round 524); a death by any other
+    // road (here, a fever in the winter of AD 105) is the case this guards
+    const dead = bicilisFriend();
+    fateExterus(dead, 'dacians', BICILIS, 'friend', 'dead', 'died of a fever in the winter of AD 105');
+    expect(exterus(dead, 'dacians', BICILIS)!.notes.at(-1)!.t).toMatch(/died of a fever/);
     // a tribune on the Danube when the city falls
     player(dead).exiled = false;
     dead.player.inRome = false;
@@ -177,7 +179,9 @@ describe('R501 L3: the dead do not come back', () => {
     const s = game('nero', 8, 45);
     s.year = 55;
     knowExterus(s, 'parthia', 'Vologases the Younger', 'friend', { at: 'dead' });
-    s.sflags.viduae = `parthia~${exterKey('parthia', 'Vologases the Younger')}~Orodes~0~`;
+    // a boy of nine (born AD 46): a man of seventeen by AD 63, so the ten years or so decide when he goes (Round 524 waits
+    // for his seventeenth year, and a younger boy would go later)
+    s.sflags.viduae = `parthia~${exterKey('parthia', 'Vologases the Younger')}~Orodes~0~~46`;
     profugiMonthly(s);
     const c = s.pending.find((p) => p.eventId === 'vidua_litterae')!.ctx as Ctx;
     resolveEvent(s, 1);

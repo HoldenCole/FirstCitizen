@@ -206,7 +206,9 @@ function fightScene(c: Record<string, string | number>): string {
   if (c.hw && c.ch) {
     const def = HIST_BY_ID[String(c.hw)];
     const ch = def?.chapters.find((x) => x.id === c.ch);
-    if (ch) return `${def.title}: ${ch.title}.\n\n${ch.scene}`;
+    // a last battle lost once and fought again is told under the second battle's name and place (histwars.ts asFought)
+    const day = ch && c.again && ch.again ? { ...ch, ...ch.again } : ch;
+    if (day) return `${def.title}: ${day.title}.\n\n${day.scene}`;
   }
   return SKIRMISH_SCENES[Number(c.scene ?? 0)] ?? SKIRMISH_SCENES[0];
 }
