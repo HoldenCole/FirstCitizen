@@ -47,6 +47,7 @@ import { endWar } from './military';
 import { HIST_WAR_POWER } from './foreignState';
 import { endure } from './paxSenatus';
 import * as fx from './effects';
+import { actsAsHistory, isFree } from './timeline';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const CAMPAIGN_MONTHS = new Set([2, 3, 4, 5, 6, 7, 8, 9]);
@@ -342,7 +343,11 @@ export function applyChapter(s: GameState, war: War, chapter: HistChapter, good:
   const ch = asFought(s, war.hist, chapter);
   if (ch !== chapter && war.hist) s.sflags[`hwa_${war.hist}_${ch.id}`] = '1';
   // an NPC-led chapter with a known history tells it with history's names, not the governor's
-  const src = npc && ch.npcNews ? ch.npcNews : ch.news;
+  // ...while the man history gave the day is alive and free to have fought it, where the game has him (R526: no "Jerusalem
+  // falls to Titus" in a game where Titus is dead; engine/timeline.ts actsAsHistory)
+  const histMen = war.hist ? HIST_GENERALS[`${war.hist}.${chapter.id}`] ?? [] : [];
+  const histHolds = histMen.every((k) => actsAsHistory(s, k)) || histMen.some((k) => isFree(s, k));
+  const src = npc && ch.npcNews && histHolds ? ch.npcNews : ch.news;
   const news = (good ? src[0] : src[1]).replace(/\{gov\}/g, general);
   war.chapterAt = absMonth(s);
   if (war.hist) {

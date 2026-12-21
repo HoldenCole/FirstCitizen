@@ -18,9 +18,9 @@
 // house's wealth, at least 2,000), when this module first sees the marriage.
 import type { Family, GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
+import { houseOfBirth } from './gensName';
 import { chance, clamp, randInt } from './rng';
 import { addOpinion, addRelation, age, fmtMoney, fullName, gentes, log, player, shortName } from './util';
-import { femaleName } from '../data/names';
 import { BREACH, breach } from './bonds';
 import { remember } from './rivalState';
 import { isWard } from './childState';
@@ -56,13 +56,8 @@ const his = (p?: Person) => (p?.gender === 'f' ? 'her' : 'his');
 const round100 = (x: number) => Math.round(x / 100) * 100;
 const now = (s: GameState) => s.stats.monthsPlayed;
 
-/** The house she was born in: her father's, or the house that bears her name. */
-export function birthHouse(s: GameState, w: Person): Family | undefined {
-  const f = w.fatherId ? s.people[w.fatherId] : undefined;
-  const byFather = f ? s.families[f.familyId] : undefined;
-  if (byFather && !byFather.isPlayer) return byFather;
-  return Object.values(s.families).find((x) => !x.isPlayer && femaleName(x.nomen) === w.nomen);
-}
+/** The house she was born in: her father's, or the house that bears her name (engine/gensName.ts). */
+export const birthHouse = (s: GameState, w: Person): Family | undefined => houseOfBirth(s, w);
 
 /** The dowry she brought: 4% of her house's wealth, at least 2,000, as engine/family.ts#marriageCandidates offers it. */
 export function dowryEstimate(s: GameState, w: Person): number {

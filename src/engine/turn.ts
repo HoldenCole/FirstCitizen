@@ -16,7 +16,7 @@ import {
 } from './util';
 import { holdElections, inaugurate } from './elections';
 import { leadershipMonthly, resolveMotion, scheduleMotion, updateSeats } from './senate';
-import { birthTick, currentHeir, educationTick, mortality, playerDies, yearlyHealth } from './family';
+import { birthTick, educationTick, yearlyHealth } from './family';
 import { assignCommand, endCommand, monthlyWars, yearlyWars } from './military';
 import { EVENTS, pickRandomEvent } from './events';
 import { runFocus } from './focus';
@@ -264,6 +264,7 @@ import { britanniaMonthly } from './britannia';
 import { seianusMonthly } from './seianus';
 import { filibusterMonthly } from './filibuster';
 import { supremiMonthly } from './supremi';
+import { naturalDeath, valetudoMonthly } from './valetudo';
 import { burialMonthly } from './burial';
 import { iuventusMonthly } from './iuventus';
 import { hibernaMonthly } from './hiberna';
@@ -531,6 +532,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   dosMonthly(s); // a dowry claimed back: instalments fall due on their own time, and the marriage is watched every month
   evocatioMonthly(s); // a siege follows its own course
   triumphMonthly(s); // a delayed triumph is due, whatever else the month holds
+  valetudoMonthly(s); // a threshold of health or stress newly crossed: someone speaks, with the numbers (R528)
   const start = s.stats.monthsPlayed % story.length;
   for (let i = 0; i < story.length; i++) story[(start + i) % story.length](s);
   imperatorMonthly(s); // on the throne there is no market day: the cases only Caesar is brought
@@ -620,14 +622,8 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   }
 
   // —— Player mortality (monthly slice) ——
-  const cur = player(s);
-  if (cur.alive) {
-    // a healthy young man with no one to carry on the house is spared most sudden deaths: an early game over by bad luck alone teaches nothing
-    // and a young man in good health does not die of nothing at all: his deaths come from wounds, fevers and plague, whose odds are shown (Round 43)
-    const spared = age(s, cur) < 40 && cur.health >= 60 ? 0 : age(s, cur) < 40 && cur.health >= 40 && !currentHeir(s) ? 0.3 : 1;
-    const m = (mortality(s, cur) / 12) * spared + (cur.health < 15 ? 0.03 : 0);
-    if (rand(s) < m) playerDies(s, cur.health < 30 ? 'after a long illness' : cur.health < 60 ? 'of a fever that would not break' : age(s, cur) >= 55 ? 'suddenly, of a stroke at his own table' : 'suddenly, of a fever caught on the road');
-  }
+  // no death by illness, stress or wine before a warning has been seen (engine/valetudo.ts, R528)
+  naturalDeath(s);
   if (s.gameOver) return report;
 
   // —— Loans repaid ——

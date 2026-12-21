@@ -8,6 +8,7 @@ import type { GameState, Person } from './types';
 import { chance } from './rng';
 import { addYears, log, shortName } from './util';
 import { killPerson } from './family';
+import { toldDeathHolds } from './timeline';
 
 export { figureOf };
 
@@ -34,6 +35,11 @@ export function contemporariesMonthly(s: GameState): void {
     if (arcScripted(s, p.hist)) continue; // so are the deaths an arc tells (engine/arcs.ts)
     if (p.hist === 'sejanus' && (s.year < 31 || (s.year === 31 && s.month < 9))) continue; // his fall is told in engine/seianus.ts, in October 31
     if (p.hist === 'julian' && s.year === 363 && s.month < 5) continue; // the spear in Persia comes on 26 June (engine/constantinopolis.ts)
+    // Drusus was stabbed in the autumn of 91 BC, and the allies rose after (Appian, Civil Wars 1.36–38; Velleius 2.14)
+    if (p.hist === 'drusus' && s.year === -91 && s.month < 8) continue;
+    // a man the game has put on a throne history never gave him has left history's course: his told death (Pompey's
+    // beach in Egypt) is not his, and no year of history's forces it; he dies as other men do (R526, engine/timeline.ts)
+    if (!toldDeathHolds(s, p)) continue;
     // Valerian is taken at Edessa in June 260 (data/foreignNews.ts valerian_taken): an emperor dies a captive after it, not before
     if (p.hist === 'valerian' && s.year === VALERIAN_TAKEN.year && s.month <= VALERIAN_TAKEN.month && s.princepsId === p.id) continue;
     // a ruler's death is a hinge of history: it comes in its year, by December at the latest

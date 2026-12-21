@@ -15,6 +15,7 @@ import { addOpinion, age, highestOffice, log, player, shortName } from './util';
 import { officeship, OFFICES } from '../data/offices';
 import { dynastsNow } from './dynastState';
 import { addBond, bonded } from './bonds';
+import { wellBorn } from './station';
 
 export const GIFTS = 2000;
 export const SURETY = 6000;
@@ -178,7 +179,7 @@ const EV: Record<string, EventDef> = {
   youth_surety: {
     id: 'youth_surety', image: '🎲', title: (s, c) => `${shortName(F(s, c))} needs a surety`,
     valid: (s, c) => !!F(s, c)?.alive,
-    text: (s, c) => `${shortName(F(s, c))} owes the moneylenders on the Sacred Way more than his father knows: dice, a racehorse, a girl, a dinner that got out of hand. They will extend it if a friend of good family puts his name to the bond as surety. He asks you, with the charm that got him into debt in the first place.`,
+    text: (s, c) => `${shortName(F(s, c))} owes the moneylenders on the Sacred Way more than his father knows: dice, a racehorse, a girl, a dinner that got out of hand. They will extend it if a friend ${wellBorn(s) ? 'of good family' : 'whose name they know'} puts his name to the bond as surety. He asks you, with the charm that got him into debt in the first place.`,
     options: [
       { label: 'Put your name to the bond.', hint: (s, c) => `${shortName(F(s, c))} +15 now; in 18 months, ${Math.round(DEFAULT_ODDS * 100)}% he defaults and you pay ${SURETY.toLocaleString('en-US')} denarii; if he rises, he will remember who signed`,
         effect: (s, c) => { const f = F(s, c); addOpinion(f, 15, 'He stood surety for me'); s.flags.suretyAt = s.stats.monthsPlayed; s.sflags.suretyFor = f.id; return fx.join(`You sign. ${shortName(f)} embraces you and goes straight back to the dice`, `${shortName(f)} +15`); } },

@@ -9,6 +9,7 @@ import { player } from './util';
 import { PROVINCES } from '../data/world';
 import { provState } from './provstate';
 import * as fx from './effects';
+import { ancestorsMasked } from './station';
 
 export const GIFT = 2000;
 /** Ruled well: not much squeezed out of them. */
@@ -37,7 +38,7 @@ const EV: Record<string, EventDef> = {
     text: (_s, c) => `Envoys have followed you home from ${PROVINCES[String(c.prov)]?.name ?? 'your province'}: grave old men in their finest cloaks, with a bronze tablet wrapped in linen. On it, in Latin and their own tongue, their council records that they take you and your children and your children's children as their patron, and themselves as your clients, for ever.\n\nA patron of a people must speak for them in the Senate when they need it, and receive their embassies, and they will stand by him when he needs them.`,
     options: [
       { label: 'Accept the tablet, and hang it in your atrium.', hint: () => 'Clients +10, dignitas +4; their petitions will come to you, and the tie passes to your heirs',
-        effect: (s, c) => { s.sflags.patronOf = String(c.prov); provState(s, String(c.prov)).patron = true; s.flags.patronAskAt = s.stats.monthsPlayed; s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: the people of ${PROVINCES[String(c.prov)]?.name} took ${player(s).praenomen} and his descendants as their patrons.`); return fx.join('The tablet goes up beside the masks of your ancestors, where every morning caller can read it.', fx.clients(s, 10), fx.dignitas(s, 4)); } },
+        effect: (s, c) => { s.sflags.patronOf = String(c.prov); provState(s, String(c.prov)).patron = true; s.flags.patronAskAt = s.stats.monthsPlayed; s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: the people of ${PROVINCES[String(c.prov)]?.name} took ${player(s).praenomen} and his descendants as their patrons.`); return fx.join(`The tablet goes up ${ancestorsMasked(s) ? 'beside the masks of your ancestors' : 'in your atrium'}, where every morning caller can read it.`, fx.clients(s, 10), fx.dignitas(s, 4)); } },
       { label: 'Thank them, and decline: you served Rome, not them.', hint: () => 'Dignitas +2', effect: (s) => fx.join('The old men bow, a little hurt, and take their bronze home.', fx.dignitas(s, 2)) },
     ],
   },

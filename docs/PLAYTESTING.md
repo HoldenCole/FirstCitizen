@@ -3381,3 +3381,23 @@ Quaestor/praetor/consul: careerist 100/75/92, demagogue 100/25/92, merchant 83/4
 
 ## Sim after Round 387 (b13sim, SIM EXIT 0)
 Quaestor/praetor/consul: careerist 100/67/88, demagogue 100/42/88, merchant 92/46/50, warlord 96/46/67, random 96/58/29. No crashes in 120 games plus 36 background runs. The world beyond the frontier (R380–R387: the rules dials on their ordinary settings, the foreign powers, raids, envoys, wars between powers) runs in every game. The warlord bot became Princeps in 38% of its games; left as it is, by the owner's choice.
+
+## Round 44: five blind raters (before the R525 look)
+
+Five fresh agents played the release build of e3c344b in a browser, with no access to the code, each for 25–60 game years.
+
+| Player | Overall | Presentation | One line |
+|---|---|---|---|
+| Rome history buff | 6.5 | 5.5 | Someone who has read Tacitus wrote every event; then the fasti go off into fiction |
+| Narrative RPG fan | 6.5 | 5 | Prose worthy of Plutarch, framed in a spreadsheet |
+| Crusader Kings / Europa Universalis veteran | 6.5 | 4.5 | The bones of a Roman CK3 and the face of a 2009 browser game |
+| UI and art critic | 6.5 | 5 | A Pentiment-grade script stuck inside a well-ironed admin panel |
+| Steam newcomer | 6 | 4.5 | A great historical novel stuck inside a tax-software interface |
+
+History and setting scored 7–9; variety 4–6. Four would buy at $12–15 in Early Access.
+
+**What they all said.** The screens look like a web dashboard (answered by R525); scripted history contradicts the
+game's own (Pompey Princeps, then murdered at Pelusium; invented consuls beside real laws; R526, R527); big moments
+happen off screen (a tentmate's death as a log line, a death from stress with no warning, Mancinus in the skirmish menu,
+a lost war seen only in the log; R528, R529); text claims a birth the player lacks (R530); filler events repeat
+(Market Day 12 times, At Table 26 times); a prosecution can be repeated monthly; a focus plays the game for you.

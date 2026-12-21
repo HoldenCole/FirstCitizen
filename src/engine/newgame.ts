@@ -5,13 +5,14 @@ import { BIRTH_TRAITS, TRAITS } from '../data/traits';
 import { PROVINCES } from '../data/world';
 import { scenarioOf, SCENARIOS, SCENARIO_BY_ID, TRAJAN, type Scenario } from '../data/scenarios';
 import { chance, clamp, gauss, pick, randInt, rand, shuffle } from './rng';
-import { log, newId, STAT_KEYS } from './util';
+import { fullName, log, newId, STAT_KEYS } from './util';
 import { fillMagistratesForYear } from './elections';
 import { enlist } from './soldierState';
 import { initReligion } from './religionState';
 import { HIST_WARS } from '../data/histwars';
 import { OFFICES } from '../data/offices';
-import { CONTEMPORARIES, famousNames, figuresFor, LATER_LISTS } from '../data/contemporaries';
+import { CONTEMPORARIES, famousNames, figuresFor, houseNameOk, LATER_LISTS, namesakeClash, type Figure } from '../data/contemporaries';
+import { eponyms, isFastiMan, prepareFasti } from './fasti';
 import { INTERLUDE_FIGURES } from '../data/interludes';
 import { startingDiplomas } from './education';
 import { remember } from './rivalState';
@@ -69,11 +70,11 @@ export const CHILD_START_OK = (b: Background) => !['heir', 'miles', 'socius', 'p
 
 export const BACKGROUNDS: Record<Background, { name: string; desc: string; money: number; prestige: number; patrician: boolean; stats: Partial<Stats>; faction: Faction; clients: number; popularity: number; equestrian: boolean; properties: string[] }> = {
   patrician: {
-    name: 'Old Patrician House', desc: 'Your ancestors sat in the first Senate of Rome — but the family fortune has dwindled. Great name, thin purse. Patricians may never be tribunes of the plebs.',
+    name: 'Old Patrician House', desc: 'Your house is patrician, one of the oldest names in Rome, and its masks fill the atrium — but the family fortune has dwindled. Great name, thin purse. Patricians may never be tribunes of the plebs.',
     money: 18_000, prestige: 55, patrician: true, stats: { oratory: 5, learning: 5 }, faction: 'optimates', clients: 40, popularity: 10, equestrian: false, properties: ['farm'],
   },
   nobilis: {
-    name: 'Plebeian Nobility', desc: 'Your grandfather was consul. Your house is rich, respected and well-connected — the natural rulers of the Republic.',
+    name: 'Plebeian Nobility', desc: 'Your grandfather was consul, and his mask hangs in your atrium. Your house is rich, respected and well-connected: Rome has always looked to houses like yours for its consuls.',
     money: 45_000, prestige: 40, patrician: false, stats: { oratory: 4, stewardship: 4 }, faction: 'moderates', clients: 30, popularity: 12, equestrian: true, properties: ['farm', 'insula'],
   },
   novus: {
@@ -102,6 +103,28 @@ export const BACKGROUNDS: Record<Background, { name: string; desc: string; money
   },
 };
 
+/** A background's line for the chosen start date: BACKGROUNDS' desc is the Republic's; under the emperors some lines
+ *  change (there are no "natural rulers of the Republic" in AD 68, and an heir's father was consul years ago, not this
+ *  year: createNewGame seats him so). The new-game screen and any text that quotes the blurb should call this. */
+export function backgroundDesc(k: Background, scenario?: string): string {
+  const sc = scenarioOf(scenario);
+  const base = BACKGROUNDS[k].desc;
+  if (sc.era !== 'principate') return base;
+  const late = sc.year >= 284;
+  switch (k) {
+    case 'nobilis':
+      return late
+        ? 'Your grandfather was consul. Your house is rich, respected and well-connected: one of the great senatorial clans of Rome, whose sons govern provinces and hold the old offices while soldiers make the emperors.'
+        : 'Your grandfather was consul. Your house is rich, respected and well-connected: the old senatorial nobility, whom the Princeps courts, honours and watches.';
+    case 'patrician':
+      return 'Your ancestors sat in the first Senate of Rome, and few such houses are left: the emperors make new patricians to fill the old priesthoods. But your family fortune has dwindled. Great name, thin purse. Patricians may never be tribunes of the plebs.';
+    case 'heir':
+      return 'Your father was consul four years ago, chosen with the Princeps\' favour, and four consuls look down from the masks in your atrium. You start with his name, his friends and an allowance; he keeps the fortune and has plans for your marriage and your politics. When he dies, his fortune, his clients and his enemies are yours. (Easy, but your father is watching)';
+    default:
+      return base;
+  }
+}
+
 function randomStats(s: GameState, base = 4, spread = 3): Stats {
   const st = {} as Stats;
   for (const k of STAT_KEYS) st[k] = clamp(Math.round(base + gauss(s) * spread * 0.6), 0, 18);
@@ -120,7 +143,7 @@ function randomTraits(s: GameState, n: number): string[] {
   return out;
 }
 
-export function makePerson(s: GameState, opts: Partial<Person> & { familyId: string; gender: 'm' | 'f'; birthYear: number; nomen: string }): Person {
+export function makePerson(s: GameState, opts: Partial<Person> & { familyId: string; gender: 'm' | 'f'; birthYear: number; nomen: string; /** a real man of the fasti, named on purpose (engine/fasti.ts) */ keepName?: boolean }): Person {
   const p: Person = {
     id: newId(s),
     praenomen: opts.gender === 'm' ? opts.praenomen ?? pick(s, PRAENOMINA_M) : '',
@@ -146,11 +169,16 @@ export function makePerson(s: GameState, opts: Partial<Person> & { familyId: str
   };
   // Romans shared names freely, but two living men called exactly the same read as one man in the lists:
   // a newcomer whose full name is taken gets another praenomen (famous men keep theirs)
-  if (p.gender === 'm' && !opts.hist) {
+  if (p.gender === 'm' && !opts.hist && !opts.keepName) {
     const key = (x: Person) => `${x.praenomen}|${x.nomen}|${x.cognomen ?? ''}`;
     // and, for a man whose praenomen was drawn at random, every famous man of any age (Nero or a famous man being seated is named on purpose)
     const taken = new Set([...Object.values(s.people).filter((x) => x.alive && x.gender === 'm').map(key), ...(opts.praenomen === undefined ? famousNames() : [])]);
     for (let i = 0; i < 6 && taken.has(key(p)); i++) p.praenomen = pick(s, PRAENOMINA_M);
+    // a crowded house can run out of free names: a living cousin's name will do, a famous man's will not (R527)
+    if (opts.praenomen === undefined && famousNames().has(key(p))) {
+      const free = PRAENOMINA_M.filter((x) => !famousNames().has(`${x}|${p.nomen}|${p.cognomen ?? ''}`));
+      if (free.length) p.praenomen = free[(p.birthYear + p.nomen.length) % free.length]; // without a die
+    }
   }
   s.people[p.id] = p;
   return p;
@@ -196,7 +224,9 @@ function createGensFamily(s: GameState, g: (typeof GENTES)[number]): Family {
   const fam: Family = {
     id: newId(s, 'f'),
     nomen: g.nomen,
-    cognomen: g.cognomina.length ? pick(s, g.cognomina) : undefined,
+    // a house name out of its years is not given (no Gracchi after 121 BC, no Bibulus before Caesar's colleague)
+    // (drawn from the whole list, so the dice fall as before; a name out of its years gives way to one in them, or none)
+    cognomen: ((c) => (c === undefined || houseNameOk(g.nomen, c, s.year) ? c : g.cognomina.find((x) => houseNameOk(g.nomen, x, s.year))))(g.cognomina.length ? pick(s, g.cognomina) : undefined),
     patrician: g.patrician,
     prestige: g.prestige + randInt(s, -10, 10),
     wealth: Math.round(g.wealth * (0.6 + rand(s) * 0.8)),
@@ -383,8 +413,12 @@ export function createNewGame(opts: NewGameOptions): GameState {
   if (sc.pretender) s.sflags.pretender = seatPrinceps(s, sc.pretender);
   // The famous men of the age, in the offices history gave them this year.
   seatContemporaries(s, sc.id);
+  renameNamesakes(s);
+  // the consuls history gave this year and the next (data/fasti.ts): this year's sit now, next year's stand this summer
+  prepareFasti(s, s.year);
   // Fill this year's magistrates from the NPC pool, and seed some history.
   fillMagistratesForYear(s, s.year);
+  prepareFasti(s, s.year + 1 === 0 ? 1 : s.year + 1);
   const father = s.sflags.heirFather ? s.people[s.sflags.heirFather] : undefined;
   if (father && s.era !== 'principate') {
     // the heir's father holds the consulship this year
@@ -447,12 +481,30 @@ export function createNewGame(opts: NewGameOptions): GameState {
     return s;
   }
   log(s, `${pc.praenomen} ${pc.nomen} assumes the toga virilis. At sixteen, you are a man of Rome — and the head of your house.`, 'event');
-  log(s, `The consuls for the year are ${s.magistrates.consul?.map((id) => s.people[id].praenomen + ' ' + s.people[id].nomen + (s.people[id].cognomen ? ' ' + s.people[id].cognomen : '')).join(' and ')}.`, 'politics');
+  // under the emperors a year an emperor opened as consul bears his name (data/fasti.ts); the college sits as his suffects
+  const named = eponyms(s);
+  log(s, named ? `The year bears the names of its consuls, ${named.join(' and ')}.` : `The consuls for the year are ${s.magistrates.consul?.map((id) => fullName(s.people[id])).join(' and ')}.`, 'politics');
   s.pending.push({ eventId: 'intro', ctx: {} });
   return s;
 }
 
 /** The reigning First Citizen at the start of an Empire game: a soldier-emperor from Spain, of a new house. */
+/** A man the new game made who bears a famous man's name in that man's generation (a Marcus Livius Drusus beside the
+ *  tribune of 91) reads as the famous man in every list: once the world is built, and its dice drawn, he takes another
+ *  praenomen of his house, one no famous man and no living kinsman of his name bears. Rolls no dice (R527). */
+function renameNamesakes(s: GameState): void {
+  for (const p of Object.values(s.people)) {
+    // the Princeps and the pretender the start seats are the men themselves, not namesakes of them
+    if (!p.alive || p.gender !== 'm' || p.hist || p.id === s.playerId || p.id === s.princepsId || p.id === s.sflags.pretender || p.currentOffice === 'princeps' || isFastiMan(s, p.id)) continue;
+    const clash = (x: string) => !!namesakeClash({ ...p, praenomen: x }, s.year);
+    if (!clash(p.praenomen)) continue;
+    const living = new Set(Object.values(s.people).filter((x) => x.alive && x.gender === 'm' && x.id !== p.id && x.nomen === p.nomen && x.cognomen === p.cognomen).map((x) => x.praenomen));
+    const names = [...(GENTES.find((g) => g.nomen === p.nomen)?.praenomina ?? []), ...PRAENOMINA_M];
+    const free = names.find((x) => !clash(x) && !living.has(x)) ?? names.find((x) => !clash(x));
+    if (free) p.praenomen = free;
+  }
+}
+
 function seatPrinceps(s: GameState, who: NonNullable<Scenario['princeps']>): string {
   const fam: Family = { id: newId(s, 'f'), nomen: who.nomen, cognomen: who.cognomen, patrician: true, prestige: 90, wealth: 3_000_000, faction: 'moderates', relation: 0 };
   s.families[fam.id] = fam;
@@ -462,7 +514,9 @@ function seatPrinceps(s: GameState, who: NonNullable<Scenario['princeps']>): str
   });
   fam.headId = pr.id;
   if (who.hist) pr.hist = who.hist;
-  pr.offices.push({ office: 'military_tribune', year: s.year - who.age + 20 }, { office: 'quaestor', year: s.year - who.age + 25 }, { office: 'praetor', year: s.year - who.age + 30 }, { office: 'consul', year: s.year - who.age + 35 });
+  // the career behind him, and none ahead: a young emperor (Nero at thirty) was not praetor in his first year nor consul five years on
+  const ladder: [string, number][] = [['military_tribune', 20], ['quaestor', 25], ['praetor', 30], ['consul', 35]];
+  for (const [office, at] of ladder) if (s.year - who.age + at < s.year) pr.offices.push({ office, year: s.year - who.age + at });
   pr.senator = true;
   pr.dignitas = who.dignitas ?? 600;
   return pr.id;
@@ -521,6 +575,17 @@ function seatContemporaries(s: GameState, scenario: string, later = false): numb
     if (f.ruler || a < 14 || (f.dies !== undefined && f.dies < s.year)) continue;
     if (present.has(f.key)) continue;
     n++;
+    seatFigure(s, f, later);
+  }
+  return n;
+}
+
+/** Seat one famous man, with the career behind him (all of it history gave him before this year, when seated late).
+ *  engine/fasti.ts calls it to bring a man forward whom the fasti make consul before his own list is seated (Crassus in
+ *  70 BC, in a game begun in 91). */
+export function seatFigure(s: GameState, f: Figure, later = true): Person {
+  {
+    const a = s.year - f.born;
     // a man's own surname of honour (Sapiens, Africanus) is not his house's name
     const word = f.cognomen && !PERSONAL_COGNOMINA.has(f.cognomen.split(' ')[0]) ? f.cognomen.split(' ')[0] : undefined;
     const houses = Object.values(s.families).filter((x) => !x.isPlayer && x.nomen === f.nomen);
@@ -552,6 +617,6 @@ function seatContemporaries(s: GameState, scenario: string, later = false): numb
       }
     }
     if (p.offices.some((o) => o.office === 'pontifex_maximus') && !s.magistrates.pontifex_maximus?.length) { s.magistrates.pontifex_maximus = [p.id]; p.currentOffice ??= 'pontifex_maximus'; }
+    return p;
   }
-  return n;
 }

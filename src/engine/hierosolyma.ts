@@ -43,6 +43,7 @@ import { addOpinion, age, log, player, shortName } from './util';
 import { chance, clamp } from './rng';
 import * as fx from './effects';
 import { RECORD_BY_ID } from '../data/limesRecord';
+import { gateEvents } from './timeline';
 
 const sg = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
 const pct = (p: number): string => `${Math.round(p * 100)}%`;
@@ -347,3 +348,6 @@ export function hierosolymaMonthly(s: GameState): void {
 }
 
 Object.assign(EVENTS, EV);
+
+// R526 (engine/timeline.ts): Pompey before the curtain is a proconsul of the Republic in the East, not a First Citizen
+gateEvents(EVENTS, ['hier_pompeius'], { republic: true });

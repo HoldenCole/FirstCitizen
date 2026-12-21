@@ -2,6 +2,7 @@ import { bonded, boundSenators, breach, keepPledge } from './bonds';
 import { followers } from './followingState';
 import { exileNpc } from './courts';
 import { arcAwaits } from './arcs';
+import { fastiAwaits } from './fasti';
 import { speechBonus, studied } from './education';
 import { lawBacklash } from './backlashState';
 import type { Command, Faction, GameState, Motion, Person } from './types';
@@ -287,6 +288,7 @@ function yearLabelShort(y: number): string {
 
 /** Pick what comes before the Senate this month, open the debate, and let creditors call in favours. */
 export function scheduleMotion(s: GameState): void {
+  imperiumConferred(s);
   const had = s.senate.motion;
   scheduleMotionInner(s);
   const m = s.senate.motion;
@@ -294,6 +296,39 @@ export function scheduleMotion(s: GameState): void {
     if (!m.debate) openDebate(s, m);
     callInFavour(s, m);
   }
+}
+
+/** Laws history carries on a date of its own (engine/arcGracchi.ts, arcGaius.ts, republicBeats.ts), as [year, month]:
+ *  no senator moves one in the year and a half before, so the House does not vote down what history is about to grant. */
+export const HISTORY_LAWS: Record<string, [number, number]> = {
+  lex_agraria: [-133, 3],
+  lex_frumentaria: [-123, 7],
+  lex_civitate: [-90, 10],
+  lex_cornelia_magistratibus: [-81, 2],
+  lex_tribunicia_limit: [-81, 2],
+};
+/** History is about to carry this law: within 18 months, and not yet in force. */
+export function historyCarriesSoon(s: GameState, id: string): boolean {
+  const h = HISTORY_LAWS[id];
+  if (!h || lawEnacted(s, id) || s.flags[`repealed_${id}`]) return false;
+  const months = (h[0] - s.year - (h[0] > 0 && s.year < 0 ? 1 : 0)) * 12 + h[1] - s.month;
+  return months >= 0 && months <= 18;
+}
+
+/** Under the emperors each new Princeps is voted the powers of those before him by the Senate's decree and a law (the
+ *  bronze lex de imperio Vespasiani, ILS 244; Tacitus, Histories 4.3): a formality, never refused, and no senator moves it
+ *  as a bill of his own. Recorded once per reign; the first reign of a game is already in force. */
+function imperiumConferred(s: GameState): void {
+  if (s.era !== 'principate' || !s.princepsId || s.year < -27) return;
+  const pr = s.people[s.princepsId];
+  if (!pr?.alive || s.sflags.senate_imperio === pr.id) return;
+  const first = s.sflags.senate_imperio === undefined;
+  s.sflags.senate_imperio = pr.id;
+  if (!lawEnacted(s, 'lex_de_imperio')) {
+    s.laws.push({ id: 'lex_de_imperio', enactedYear: s.year, proposerId: '' });
+    if (!first) applyWorldDeltas(s, LAWS.lex_de_imperio.onEnact);
+  }
+  if (!first) log(s, `The Senate votes ${shortName(pr)} all the powers held by the principes before him, by one decree, and the people make it law. No one speaks against it.`, 'politics');
 }
 
 // ————— The debate: named senators speak in order of seniority —————
@@ -533,7 +568,8 @@ function scheduleMotionInner(s: GameState): void {
   const isTribune = prop.currentOffice === 'tribune_plebs';
   if (isTribune && lawEnacted(s, 'lex_tribunicia_limit')) return;
   // candidate laws: ones the proposer's faction likes
-  const options = Object.values(LAWS).filter((l) => lawAvailable(s, l.id).ok && l.stance[prop.faction] > 0.25);
+  // (the powers of the Princeps are voted on his accession, never moved as a senator's bill: imperiumConferred)
+  const options = Object.values(LAWS).filter((l) => lawAvailable(s, l.id).ok && l.stance[prop.faction] > 0.25 && l.id !== 'lex_de_imperio' && !historyCarriesSoon(s, l.id));
   const repeals = s.laws.filter((x) => LAWS[x.id].stance[prop.faction] < -0.6);
   if (repeals.length && chance(s, 0.2)) {
     const r = pick(s, repeals);
@@ -791,6 +827,11 @@ export function resolveMotion(s: GameState, playerVote: 'for' | 'against' | 'abs
     log(s, `The motion "${m.title}" lapsed without a vote.`, 'politics');
     return false;
   }
+  // a bill overtaken while it was debated: history (or another hand) has made it law, or repealed it, already
+  if (m.lawId && ((m.kind === 'law' && lawEnacted(s, m.lawId)) || (m.kind === 'repeal' && !lawEnacted(s, m.lawId)))) {
+    log(s, `The motion "${m.title}" is dropped without a vote: ${m.kind === 'law' ? `the ${LAWS[m.lawId].name} is already law` : `the ${LAWS[m.lawId].name} is no longer in force`}.`, 'politics');
+    return false;
+  }
   // a sworn friend's motion (engine/bonds.ts): he remembers how you voted, though honest disagreement is no breach
   const proposer = s.people[m.proposerId];
   if (proposer && proposer.id !== s.playerId && bonded(s, proposer.id) && playerVote !== 'abstain') {
@@ -998,7 +1039,8 @@ function enactDecree(s: GameState, m: Motion): void {
       const t = s.people[String(m.params?.target ?? '')];
       if (t) {
         t.dignitas = Math.max(0, t.dignitas - 80);
-        if (!arcAwaits(s, t.hist) && chance(s, 0.35)) {
+        // (a consul-elect of the fasti stays for his year: Afranius was not exiled in 61 BC; the die is drawn as before)
+        if (!arcAwaits(s, t.hist) && chance(s, 0.35) && !fastiAwaits(s, t.id)) {
           exileNpc(s, t);
           log(s, `${shortName(t)} chooses exile rather than face the courts.`, 'politics');
         }

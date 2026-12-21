@@ -8,6 +8,7 @@ import { killPerson } from './family';
 import { exilePlayer } from './courts';
 import { rand } from './rng';
 import * as fx from './effects';
+import { gateEvents } from './timeline';
 
 const ARC = 'catiline';
 const OF = 5;
@@ -132,4 +133,7 @@ const EV: Record<string, EventDef> = {
   },
 };
 Object.assign(EVENTS, EV);
+
+// The premises of the conspiracy (R526, engine/timeline.ts): Catiline alive and free, and the Republic standing.
+gateEvents(EVENTS, ['cat_election', 'cat_laeca', 'cat_oration', 'catiline_debate'], { present: ['catiline'], republic: true });
 

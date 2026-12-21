@@ -10,7 +10,7 @@ import { EVENTS, type EventDef } from './events';
 import { ACTIONS, masteredBlock, study } from './actions';
 import { HIST_BY_ID, SKIRMISH_SCENES, WALL_SCENES } from '../data/histwars';
 import { PROVINCES, isRomanIn } from '../data/world';
-import { comradeMid, makeComrade } from './soldierState';
+import { comradeMid } from './soldierState';
 import { dischargeCitizenship, isCitizen } from './citizenState';
 import { isChristian } from './religionState';
 import { christianStatus } from './faithState';
@@ -22,6 +22,8 @@ import { playerDies } from './family';
 import { heirNote } from './heirNote';
 import * as fx from './effects';
 import { noteJourney } from './iterVitae'; // the map of a life (R463): each camp the legion marches to
+import { avengeIn, contuberniumMonthly, loseComrade } from './contubernium'; // the ones beside you (R529)
+import { cladesMonthly } from './clades'; // the great defeats lived from the line, and the end of his wars (R529)
 
 /** Camp ways for a month of drill or letters to come to nothing. */
 const CAMP_FAILS = {
@@ -84,6 +86,9 @@ const atWar = (s: GameState, sol: Soldier) => s.world.wars.find((w) => w.provinc
 const winter = (m: number) => m >= 10 || m <= 1;
 
 export function soldierMonthly(s: GameState): void {
+  // for every player, soldier or not: deaths of the people he knows, vows coming due, the end of a war he was in (R529)
+  contuberniumMonthly(s);
+  cladesMonthly(s);
   const sol = s.player.soldier;
   if (!sol || !player(s).alive) return;
   const pc = player(s);
@@ -232,9 +237,8 @@ function after(s: GameState, c: Record<string, string | number>, sol: Soldier, o
   const lines: string[] = [];
   if (c.good !== undefined) lines.push(Number(c.good) ? 'The day is Rome\'s.' : 'The day goes badly for Roman arms.');
   if (c.good !== undefined && !Number(c.good) && sol.comrades.length > 1 && chance(s, 0.25)) {
-    const dead = sol.comrades.splice(randInt(s, 0, sol.comrades.length - 1), 1)[0];
-    sol.comrades.push(makeComrade(s));
-    lines.push(`${comradeMid(dead)} does not come back from the field. A recruit takes his place in your tent.`);
+    const dead = loseComrade(s, 'battle'); // his death is a scene of its own (engine/contubernium.ts, R529)
+    lines.push(`${comradeMid(dead)} does not come back from the field.`);
     sol.bond = clamp(sol.bond - 5, 0, 100);
   }
   if (player(s).health < 35) lines.push('The surgeon says one more wound could kill you. Stay in the line until you heal.');
@@ -245,6 +249,8 @@ export type FightKind = 'hold' | 'forward' | 'comrade' | 'lead';
 
 /** One fight, resolved. Used by the detailed fight event and by brief (stance) mode alike. */
 /** Going back for a fallen man: harder than holding the line, and it takes you out of it. */
+/** the chance the man you failed to drag out of the press was one of your tentmates */
+export const TENTMATE_FALLEN = 0.3;
 const comradeOdds = (s: GameState) => fx.checkChance(s, 'martial', 8);
 const comradeBond = (bond: number) => Math.max(3, 10 - Math.floor(bond / 10));
 
@@ -265,6 +271,8 @@ export function doFight(s: GameState, c: Record<string, string | number>, kind: 
     ok = fx.roll(s, p);
     push = 2;
     if (ok) {
+      const vow = avengeIn(s); // a vow of vengeance for a fallen tentmate, paid here (engine/contubernium.ts)
+      if (vow) parts.push(`${vow}.`);
       parts.push(`${pick(s, ['You go through them like a ploughshare.', 'You break their line where it is thinnest, and the century follows.', 'Your shield-boss knocks the first man down; the second runs.', 'You are first into the gap, and somehow you come out of it.', 'For a moment the whole line moves because you did.'])} ${noticed(s, sol, randInt(s, 3, 6) + bonus, sol.role === 'guard' ? 6 : 4)}`);
       if (chance(s, 0.3)) parts.push(fx.improve(s, 'martial'));
       if (isWall(c) && chance(s, sol.role === 'engineers' ? 0.35 : 0.25)) parts.push(fx.decorate(s, 'muralis', 'for being first over an enemy wall'));
@@ -286,7 +294,9 @@ export function doFight(s: GameState, c: Record<string, string | number>, kind: 
       parts.push(`You get him out alive. ${noticed(s, sol, 2, 1)}, bond with your tentmates +${gain}`);
       if (chance(s, (s.player.decorations ?? []).includes('civica') ? 0.02 : 0.08)) parts.push(fx.decorate(s, 'civica', 'for saving a citizen\'s life in battle'));
     } else {
-      parts.push('You reach him too late.', wound(s, 6, 14));
+      // the man you went back for may be one of your own tent (engine/contubernium.ts tells his death, R529)
+      const mate = sol.comrades.length > 1 && chance(s, TENTMATE_FALLEN) ? loseComrade(s, 'battle') : '';
+      parts.push(mate ? `You reach him too late. It is ${mate}.` : 'You reach him too late.', wound(s, 6, 14));
     }
   } else {
     const p = leadOdds(s);
@@ -294,6 +304,8 @@ export function doFight(s: GameState, c: Record<string, string | number>, kind: 
     ok = fx.roll(s, p);
     push = 3;
     if (ok) {
+      const vow = avengeIn(s);
+      if (vow) parts.push(`${vow}.`);
       parts.push(`Your century follows your vine-staff into the gap, and the enemy line folds. ${noticed(s, sol, randInt(s, 5, 8) + bonus, 6)}`);
       if (chance(s, 0.15)) parts.push(fx.decorate(s, 'phalerae', 'for leading his century into the breach'));
     } else {
@@ -554,7 +566,9 @@ const intro: EventDef = {
   ],
 };
 
-Object.assign(EVENTS, { soldier_fight: fight, soldier_promotion: promotion, soldier_discharge: discharge, soldier_orders: orders, intro_miles: intro }, camp);
+// a named and dated day in the ranks: the same fight, shown as a crisis scene (engine/clades.ts queues it in its place)
+const battle: EventDef = { ...fight, id: 'soldier_battle', arc: { id: 'clades_battle', stage: 1, of: 1 } };
+Object.assign(EVENTS, { soldier_battle: battle, soldier_fight: fight, soldier_promotion: promotion, soldier_discharge: discharge, soldier_orders: orders, intro_miles: intro }, camp);
 
 // ——— Camp actions ———
 const inService = (s: GameState) => !!s.player.soldier;

@@ -10,6 +10,7 @@ import { OFFICES, officeship } from '../data/offices';
 import * as fx from './effects';
 import { isWard } from './childState';
 import { absMonth } from './courts';
+import { ancestorsMasked } from './station';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 
@@ -147,7 +148,7 @@ const alive = (s: GameState, c: Record<string, string | number>) => s.sflags.nem
 const HOUSE_EVENTS: Record<string, EventDef> = {
   house_disappointed: {
     id: 'house_disappointed', image: '🎭', title: () => 'The Masks in the Atrium',
-    text: (s, c) => `Your mother — or the oldest of your kin — stands before the wax masks of your ancestors and says nothing, which is worse than anything she could say. You are past ${c.by} and not yet ${OFFICES[String(c.office)].name}.\n\n${houseExpectation(s)?.why ?? ''}`,
+    text: (s, c) => `Your mother — or the oldest of your kin — stands before ${ancestorsMasked(s) ? 'the wax masks of your ancestors' : 'the household gods'} and says nothing, which is worse than anything she could say. You are past ${c.by} and not yet ${OFFICES[String(c.office)].name}.\n\n${houseExpectation(s)?.why ?? ''}`,
     options: [
       { label: 'Swear before the masks to do better.', hint: () => 'Stress +8; influence +3', effect: (s) => fx.join(fx.stress(s, 8), fx.influence(s, 3)) },
       { label: '“The Republic is not what it was. Honours mean nothing now.”', hint: (s) => `Learning check ${Math.round(fx.checkChance(s, 'learning', 9) * 100)}%: stress −3; otherwise house prestige −2, stress +4`, effect: (s) => {

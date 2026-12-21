@@ -72,6 +72,7 @@ import { exterus, knowExterus, noteExterus } from './exteri';
 import { noteJourney } from './iterVitae';
 import { dateLabel } from './place';
 import { addOpinion, age, log, player, rankOf, shortName, yearLabel } from './util';
+import { greatKinsman, ofStanding, wellBorn } from './station';
 import { chance, clamp } from './rng';
 import * as fx from './effects';
 
@@ -396,8 +397,24 @@ export function youngInvitable(s: GameState, it: Iter): boolean {
   const pc = player(s);
   const a = age(s, pc);
   if (!pc.alive || pc.exiled || a < N.youngMin || a > N.youngMax || rankOf(s, pc) >= 2 || onPost(s)) return false;
+  // Round 530: someone must write for him: a kinsman of rank, a great man he follows, or his father's friends among the
+  // knights. A shopkeeper's son with none of these is not asked.
+  if (!sponsorOf(s)) return false;
   return free(s) && stopsAhead(s, it).length > 0;
 }
+
+/** Round 530: who puts a young man's name to the general, said truly: a kinsman only if the house has one. */
+interface Sponsor { /** "A kinsman of yours", "Q. Mucius, whose man you are," */ who: string; /** he rides among the general's friends */ rides: boolean; /** "your kinsman", "Q. Mucius" */ short: string; /** "a kinsman's", "a patron's" */ train: string }
+export function sponsorOf(s: GameState): Sponsor | undefined {
+  const k = greatKinsman(s);
+  if (k) return { who: `Your kinsman ${shortName(k)}`, rides: true, short: shortName(k), train: 'a kinsman\'s' };
+  if (wellBorn(s)) return { who: 'A kinsman of yours', rides: true, short: 'your kinsman', train: 'a kinsman\'s' };
+  const pat = [s.sflags.tiroPatron, s.sflags.prodigyPatron].map((id) => (id ? s.people[id] : undefined)).find((p) => p?.alive && !p.exiled);
+  if (pat) return { who: `${shortName(pat)}, whose man you are,`, rides: false, short: shortName(pat), train: 'a patron\'s' };
+  if (ofStanding(s)) return { who: 'An old friend of your father\'s', rides: true, short: 'your father\'s friend', train: 'a friend\'s' };
+  return undefined;
+}
+const sponsor = (s: GameState): Sponsor => sponsorOf(s) ?? { who: 'A friend', rides: true, short: 'your friend', train: 'a friend\'s' };
 /** The odds he is taken: more for a house of standing (dignitas 30 or more), for a man the general already regards, and
  *  for one who brings his own horses and slaves. */
 export function youngOdds(s: GameState, it: Iter, pay = false): number {
@@ -463,13 +480,14 @@ function terms(s: GameState, it: Iter): string {
   }
   return `${ask}${it.lead ? `${his} friends` : 'Caesar\'s companions'} eat at his table and travel at his cost; beyond that he pays them nothing. If you go you will be away from Rome about ${monthsLeft(s, it)} months, until ${ymLabel(it.home)}, and your affairs in the city must wait for you.`;
 }
-/** What a young man's kinsman writes (Round 490). */
+/** What a young man's kinsman (or patron, or his father's friend) writes (Round 490; Round 530 for who writes). */
 function youngTerms(s: GameState, it: Iter): string {
   const name = leadName(s, it);
   const as = age(s, player(s)) <= 22
-    ? ' as a contubernalis, a young man of good family who shares the general\'s tent and learns war at his side'
+    ? (wellBorn(s) ? ' as a contubernalis, a young man of good family who shares the general\'s tent and learns war at his side' : ' as a contubernalis, who shares the general\'s tent and learns war at his side')
     : ', to learn war and the world at his side';
-  return `A kinsman of yours who rides among ${poss(name)} friends writes that he could ask ${name} to take you in his train${as}. You would go at your own cost and be away from Rome about ${monthsLeft(s, it)} months, until ${ymLabel(it.home)}.`;
+  const sp = sponsor(s);
+  return `${sp.who}${sp.rides ? `, who rides among ${poss(name)} friends,` : ''} writes that he could ask ${name} to take you in his train${as}. You would go at your own cost and be away from Rome about ${monthsLeft(s, it)} months, until ${ymLabel(it.home)}.`;
 }
 
 function setOut(s: GameState, it: Iter, young = false): string {
@@ -492,7 +510,7 @@ function setOut(s: GameState, it: Iter, young = false): string {
   const op = young ? '' : personOp(ld, name, N.goOp);
   if (fromPost) return fx.join(`Word comes that ${name} is on his way into ${provinceNameIn(postProvince(s) ?? 'syria', s.year)}. You ride out with your staff to meet him, and he takes you into his company while he is in your province`, op);
   s.player.inRome = false;
-  noteJourney(s, here?.province ?? it.provinces[0], 'comes', young ? `rode out to join ${name}, in a kinsman's train` : `rode out with ${name}, one of his companions`);
+  noteJourney(s, here?.province ?? it.provinces[0], 'comes', young ? `rode out to join ${name}, in ${sponsor(s).train} train` : `rode out with ${name}, one of his companions`);
   const parts = young
     ? [`You set out to join ${name}${where ? ` ${where}` : ''}, with a horse, two slaves and a tent. You will be away about ${left} months, until ${ymLabel(it.home)}`, fx.money(s, -N.youngTrain)]
     : [`You set out to join ${name}${where ? ` ${where}` : ''}, with a train of slaves, horses and tents. You will be away about ${left} months, until ${ymLabel(it.home)}`, op, fx.money(s, -N.train)];
@@ -615,14 +633,17 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => { const it = iterById(c.it); return !!it && youngInvitable(s, it); },
     text: (s, c) => { const it = iterOf(c); return `${CALL[it.id]?.(s) ?? `${leadName(s, it)} is leaving Rome.`}\n\n${youngTerms(s, it)}`; },
     options: [
-      { label: 'Ask your kinsman to put your name to him.',
+      { label: 'Ask him to put your name to the general.',
+        labelFn: (s) => `Ask ${sponsor(s).short} to put your name to him.`,
+        blocked: (s) => (s.player.money < N.youngTrain ? `You need ${den(N.youngTrain)} for a horse and two slaves` : null),
         hint: (s, c) => { const it = iterOf(c); return joinHint(`${pct(youngOdds(s, it))} he takes you: away about ${monthsLeft(s, it)} months, −${den(N.youngTrain)} for your horse and slaves, Dignitas ${sg(N.homeDig)} on your return`, perilHint(it, 'you'), `otherwise Stress ${sg(N.youngFailStress)}`); },
         effect: (s, c) => {
           const it = iterOf(c);
-          if (fx.roll(s, youngOdds(s, it))) return fx.join(`Your kinsman's letter comes back: ${leadName(s, it)} will have you`, setOut(s, it, true));
-          return fx.join(`Your kinsman's letter comes back: ${leadName(s, it)} has more young men than he can feed, and will not take another this year`, fx.stress(s, N.youngFailStress));
+          if (fx.roll(s, youngOdds(s, it))) return fx.join(`${cap(poss(sponsor(s).short))} letter comes back: ${leadName(s, it)} will have you`, setOut(s, it, true));
+          return fx.join(`${cap(poss(sponsor(s).short))} letter comes back: ${leadName(s, it)} has more young men than he can feed, and will not take another this year`, fx.stress(s, N.youngFailStress));
         } },
       { label: 'Offer to bring your own horses and slaves, and pay for them.',
+        blocked: (s) => (s.player.money < N.youngTrain + N.youngPayCost ? `You need ${den(N.youngTrain + N.youngPayCost)} for the horses and the train` : null),
         hint: (s, c) => { const it = iterOf(c); return joinHint(`${pct(youngOdds(s, it, true))} he takes you: −${den(N.youngPayCost)} more for the horses, away about ${monthsLeft(s, it)} months, Dignitas ${sg(N.homeDig)} on your return`, `otherwise Stress ${sg(N.youngFailStress)} and nothing spent`); },
         effect: (s, c) => {
           const it = iterOf(c);
@@ -631,7 +652,7 @@ const EV: Record<string, EventDef> = {
         } },
       { label: 'Stay in Rome.',
         hint: () => `Stress ${sg(N.youngStayStress)}; nothing else changes`,
-        effect: (s, c) => fx.join(`You thank your kinsman and stay in Rome. ${leadName(s, iterOf(c))} goes without you`, fx.stress(s, N.youngStayStress)) },
+        effect: (s, c) => fx.join(`You thank ${sponsor(s).short} and stay in Rome. ${leadName(s, iterOf(c))} goes without you`, fx.stress(s, N.youngStayStress)) },
     ],
   },
 

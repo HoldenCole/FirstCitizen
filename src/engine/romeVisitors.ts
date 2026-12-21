@@ -35,6 +35,7 @@
 // the Parthians have taken Jerusalem (data/foreignNews.ts antigonus_jerusalem), as Josephus orders it.
 // One of Trajan's companions on the road to the East (engine/comitatus.ts) stands in the camp at Elegeia with the army
 // (Dio 68.19–20). Pheroras, Herod's brother, the guest-friend a loan to Herod makes, dies in his years (engine/senectus.ts).
+import { actsAsHistory } from './timeline';
 import type { ForeignPower, GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { POWER_DEFS, powerExists } from '../data/powers';
@@ -171,11 +172,9 @@ const present = (s: GameState, v?: Visit): boolean => {
 /** The world's news line has been told (engine/foreign.ts marks it fn_<id>). */
 const heard = (s: GameState, id: string): boolean => s.flags[`fn_${id}`] !== undefined;
 /** A famous man the day needs is known to be dead (a man the game never brought on does not stop it). */
-const fallen = (s: GameState, key?: string): boolean => {
-  if (!key) return false;
-  const men = Object.values(s.people).filter((p) => p.hist === key);
-  return men.length > 0 && !men.some((p) => p.alive);
-};
+// (R526: nor in exile or fled, nor while another man holds Rome off history's course: engine/timeline.ts actsAsHistory;
+// Cleopatra is not lodged in Caesar's gardens in 46 BC while Pompeius rules Rome)
+const fallen = (s: GameState, key?: string): boolean => !!key && !actsAsHistory(s, key);
 const holds = (s: GameState, v: Visit): boolean => {
   const def = POWER_DEFS[v.power];
   if (!def || !powerExists(def, s.year) || s.foreign?.[v.power]?.gone || fallen(s, v.needs)) return false;

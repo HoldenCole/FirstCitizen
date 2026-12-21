@@ -25,6 +25,7 @@ import * as fx from './effects';
 import { addOpinion, addRelation, age, hasHeld, log, player, sgn, shortName, stat, yearLabel } from './util';
 import { factionName, imperialNames } from './factionNames';
 import { isWard } from './childState';
+import { togaNew } from './station';
 import { npcGovernors } from './provstate';
 import { candidateScore, eligibility, senateChooses, winChance } from './elections';
 import { ELECTION_MONTH, OFFICES } from '../data/offices';
@@ -234,7 +235,8 @@ export function tiroPatronusMonthly(s: GameState): void {
   if (s.flags.tiroNext !== undefined && s.stats.monthsPlayed < s.flags.tiroNext) return;
   const men = candidates(s);
   if (!men.length) return;
-  const ctx: Ctx = { o: fresh(s, 'tiroPickOpen', 3, 1), fol: followedMonths(s) };
+  // the first opening says the toga is a few weeks old: only while it is (Round 530)
+  const ctx: Ctx = { o: fresh(s, 'tiroPickOpen', 3, 1, (i) => i !== 0 || togaNew(s)), fol: followedMonths(s) };
   men.forEach((m, i) => { ctx[`m${i}`] = m.id; });
   s.sflags.tiroOf = s.playerId;
   s.pending.push({ eventId: 'tiro_pick', ctx });
@@ -353,7 +355,8 @@ const EV: Record<string, EventDef> = {
       const fol = Number(c.fol) > 0 && men[0] ? ` You have spent ${c.fol} month${Number(c.fol) > 1 ? 's' : ''} at a great man's heels already; of the men you followed, ${shortName(men[0])} thinks best of you, and his name comes first.` : '';
       const dad = father?.alive ? ` Your father has made inquiries of his own among his friends.` : '';
       const list = men.map((p) => `• ${describe(s, p)}.`).join('\n');
-      return `${PICK_OPEN[Number(c.o) % PICK_OPEN.length]}${lost}${dad}${fol}\n\n${men.length > 1 ? 'These would take you:' : 'One man would take you:'}\n${list}\n\nYou would stand at his salutatio, follow him to the Forum and the courts, and do what he asks.`;
+      const oi = Number(c.o) % PICK_OPEN.length;
+      return `${PICK_OPEN[oi === 0 && !togaNew(s) ? 2 : oi]}${lost}${dad}${fol}\n\n${men.length > 1 ? 'These would take you:' : 'One man would take you:'}\n${list}\n\nYou would stand at his salutatio, follow him to the Forum and the courts, and do what he asks.`;
     },
     options: [pickOption(0), pickOption(1), pickOption(2),
       { label: 'Thank them, and make your own way for now.', hint: () => `No patron; the offer comes again in ${ASK_AGAIN} months`, effect: (s) => { s.flags.tiroNext = s.stats.monthsPlayed + ASK_AGAIN; return 'You thank them all. The Forum is wide, and you will find your own way across it.'; } }],

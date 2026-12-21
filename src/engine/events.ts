@@ -17,6 +17,7 @@ import { PROVINCES, provinceNameIn } from '../data/world';
 import { capitalIn } from '../data/mapRegions';
 import { provState } from './provstate';
 import { ensureRoster } from './campaign';
+import { addressAs, wellBorn } from './station';
 
 export interface EventOption {
   label: string;
@@ -241,6 +242,9 @@ const ASSASSIN_OPEN: Opening[] = [
   { ok: (s) => LICTORS.includes(player(s).currentOffice ?? ''), text: () => 'Your chief lictor, an old soldier who has walked before many magistrates, asks to speak to you alone: there are men in the crowd who should not be there, and they watch you, not the business of the day.' },
   { ok: (s) => s.year >= -100, text: () => 'In the steam of the baths an old client sits down beside you and speaks without looking at you: men are being paid to kill you on your way to the Senate, and he knows the price.' },
 ];
+/** a captive of the enemy (engine/captivitas.ts captive, read here without importing it) */
+const heldCaptive = (s: GameState) => !!s.sflags.capt && s.sflags.captId === s.playerId;
+const abroadFree = (s: GameState) => !s.player.inRome && !player(s).exiled && !s.player.soldier && !heldCaptive(s);
 const OMEN_OPEN: Opening[] = [
   // at home in Rome
   { ok: (s) => atHome(s), text: () => 'Lightning strikes the roof of your house during the night. By morning the whole street is whispering.' },
@@ -253,9 +257,14 @@ const OMEN_OPEN: Opening[] = [
   { ok: (s) => atHome(s) && inNewRome(s), text: () => 'An eagle settles on the porphyry column in Constantine\'s forum and screams three times as you pass beneath it. The whole street saw it.' },
   // abroad, on campaign or in a province
   { ok: (s) => !s.player.inRome && !player(s).exiled && !!s.player.command, text: () => 'A swarm of bees settles on the standards outside your tent. The soldiers will not go near them.' },
-  { ok: (s) => !s.player.inRome && !player(s).exiled, text: () => 'Lightning strikes the roof of the house where you are lodging, far from Rome. By morning the whole town is whispering.' },
-  { ok: (s) => !s.player.inRome && !player(s).exiled, text: () => 'An eagle drops a hare at your horse\'s feet on the road. Your escort saw it, and by nightfall the whole province will have heard.' },
-  { ok: (s) => !s.player.inRome && !player(s).exiled, text: () => 'A two-headed calf is born on the estate where you are lodging, and by evening the whole district has come to look at it, and at you.' },
+  // a gentleman abroad with his own horse and escort, not a man in the ranks or a captive (R529: a prisoner at Corfinium
+  // was told of "your escort")
+  { ok: (s) => abroadFree(s), text: () => 'Lightning strikes the roof of the house where you are lodging, far from Rome. By morning the whole town is whispering.' },
+  { ok: (s) => abroadFree(s), text: () => 'An eagle drops a hare at your horse\'s feet on the road. Your escort saw it, and by nightfall the whole province will have heard.' },
+  { ok: (s) => abroadFree(s), text: () => 'A two-headed calf is born on the estate where you are lodging, and by evening the whole district has come to look at it, and at you.' },
+  { ok: (s) => !s.player.inRome && !player(s).exiled && !!s.player.soldier && !heldCaptive(s), text: () => 'An eagle circles the camp three times and settles on the rampart above your tent. The whole cohort saw it, and by evening every man in the legion is looking at you.' },
+  { ok: (s) => !s.player.inRome && !player(s).exiled && !!s.player.soldier && !heldCaptive(s), text: () => 'Lightning splits the post your century\'s standard leans on, and leaves the standard untouched. The men will talk of nothing else for a week.' },
+  { ok: (s) => heldCaptive(s), text: () => 'In the yard where you are held, an eagle drops a hare at your feet. Your guards step back from you and make signs against the evil eye.' },
   // in exile
   { ok: (s) => !!player(s).exiled, text: () => 'Lightning strikes the roof of the house you rent in exile. Your few slaves are sure the gods are speaking to you.' },
   { ok: (s) => !!player(s).exiled, text: () => 'An eagle settles on the roof of your house in exile and sits there all day, looking towards Italy.' },
@@ -268,6 +277,13 @@ function farFromHome(s: GameState): string {
   const prov = s.player.command?.province ?? s.player.staffPost?.province ?? s.player.post?.province;
   return prov ? `in ${PROVINCES[prov]?.name ?? prov}` : 'far from Rome';
 }
+/** The first choice of a life, true to his birth and his age (Round 530): only a man with ancestors serves "as my
+ *  ancestors did", and under the emperors there is no Republic to swear by. */
+function introServeLabel(s: GameState): string {
+  const what = s.era === 'principate' ? 'Rome and the Senate' : 'the Republic';
+  return wellBorn(s) ? `I will serve ${what}, as my ancestors did.` : `I will serve ${what}, and make a name my fathers never had.`;
+}
+
 /** Who lifts a newborn from the floor before the household gods when the father is away. */
 function standInFor(s: GameState, kid?: Person): string {
   const pc = player(s);
@@ -396,7 +412,7 @@ export const EVENTS: Record<string, EventDef> = {
       return `${yearLabel(s.year)}. ${scenarioOf(s.sflags.scenario).intro}\n\nToday, before the household gods, you set aside the purple-bordered toga of boyhood. You are ${fullName(pc)}, sixteen years old, and head of the house of the ${gentes(fam.nomen)}. Your father's death left you ${s.player.money.toLocaleString()} denarii, ${s.player.clients} clients, and a name that is ${fam.prestige > 40 ? 'honoured' : fam.prestige > 10 ? 'known' : 'unknown'} in Rome.${s.sflags.inheritedFoe ? `\n\nHe also left you an enemy. Your father and the ${gentes(s.families[s.sflags.inheritedFoe].nomen)} hated each other for twenty years; at the funeral, none of them came. Their enmity is now yours.` : ''}\n\n${s.era === 'principate' && s.flags.equestrian && fam.prestige < 40 ? 'Two roads lie before you. The equestrian service — prefect of a cohort, tribune, prefect of horse, procurator, and at the very top Egypt and the Praetorian Guard — is in the gift of the Princeps. Or you may seek the quaestorship and the Senate, as new men do. Few climb either road to its end.' : 'The path of honours — the cursus honorum — lies before you: military tribune, quaestor, aedile, praetor, consul. Few climb it all. Fewer still go beyond.'}`;
     },
     options: [
-      { label: 'I will serve the Republic, as my ancestors did.', hint: () => 'Optimates +5; dignitas +2', effect: (s) => fx.join(fx.standing(s, 'optimates', 5), fx.dignitas(s, 2)) },
+      { label: 'I will serve the Republic, as my ancestors did.', labelFn: (s) => introServeLabel(s), hint: () => 'Optimates +5; dignitas +2', effect: (s) => fx.join(fx.standing(s, 'optimates', 5), fx.dignitas(s, 2)) },
       { label: 'I will serve the people of Rome.', hint: () => 'Populares +5; popularity +3', effect: (s) => fx.join(fx.standing(s, 'populares', 5), fx.popularity(s, 3)) },
       { label: 'I will serve my own house first.', hint: () => '+500 denarii; influence +3', effect: (s) => fx.join(fx.money(s, 500), fx.influence(s, 3)) },
     ],
@@ -692,7 +708,7 @@ export const EVENTS: Record<string, EventDef> = {
   street_gang: {
     id: 'street_gang', image: '🗡', title: () => 'Thugs in the Street',
     weight: (s) => (s.player.inRome ? 1 + s.world.plebUnrest / 30 : 0), cooldown: 30,
-    text: (s) => `${vary(s, ['Walking home after dark, you are surrounded by a gang of club-wielding toughs.', 'In an alley of the Subura your torch-bearer drops his torch and runs. Five men with cudgels step out of a doorway.', 'Coming back from a dinner on the Esquiline, you find the street blocked by a knot of men with clubs and no smiles.', 'At the crossroads shrine a gang lounges on the steps. They stand up as you pass.'])} "A toll for passage, ${houseHasMasks(s) || player(s).senator ? 'noble sir' : 'friend'}."`,
+    text: (s) => `${vary(s, ['Walking home after dark, you are surrounded by a gang of club-wielding toughs.', 'In an alley of the Subura your torch-bearer drops his torch and runs. Five men with cudgels step out of a doorway.', 'Coming back from a dinner on the Esquiline, you find the street blocked by a knot of men with clubs and no smiles.', 'At the crossroads shrine a gang lounges on the steps. They stand up as you pass.'])} "A toll for passage, ${addressAs(s)}."`,
     options: [
       { label: 'Fight your way through.', hint: (s) => `${odds(s, 'martial', 8)}: they scatter (popularity +2, dignitas +1); otherwise you are beaten and robbed (health −18, −300 denarii)`, effect: (s) => fx.roll(s, fx.checkChance(s, 'martial', 8)) ? `You break one man's nose and the rest scatter. The tale does you no harm. ${fx.join(fx.popularity(s, 2), fx.dignitas(s, 1))}` : `You are beaten and robbed. ${fx.join(fx.health(s, -18), fx.money(s, -300))}` },
       { label: 'Pay them.', hint: () => '−200 denarii', effect: (s) => fx.money(s, -200) },

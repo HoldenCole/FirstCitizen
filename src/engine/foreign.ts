@@ -32,6 +32,7 @@ import { exteriOf, exterus, isHouseFriend, knowExterus, plainName, recordsNamed 
 import { paxHolds } from './paxSenatus';
 import { bornOf, diesOf } from './senectus';
 import { awayInYear, caesarAway as onTheRoad } from '../data/itinera';
+import { actsAsHistory, ruler } from './timeline';
 import { accessionRegard } from './regisMors'; // what a new reign does to the court's regard for your house (R462)
 import { caesarAbroad as roadWhere, onCaesarsRoad } from './comitatus';
 import { regardNote, tongueRegard } from './linguae'; // envoys answered in their own tongue (R472)
@@ -406,9 +407,11 @@ function worldNews(s: GameState): void {
     if (!def) continue;
     // a held line fell due while its power stood: now only its fall, once the game has marked it, stops the line
     const ok = (held ? !s.foreign?.[def.id]?.gone : stands(s, def))
-      && (!n.needs || Object.values(s.people).some((p) => p.alive && p.hist === n.needs))
+      && (!n.needs || (Object.values(s.people).some((p) => p.alive && p.hist === n.needs) && actsAsHistory(s, n.needs)))
       && reignsNow(s, n) // news of a reigning man's fate (Valerian at Edessa) only while he reigns
       && !(n.notPrinceps && s.princepsId === s.playerId)
+      // a line in which Caesar acts needs a Caesar: none while the Republic stands, nor before Augustus' settlement (R526)
+      && !(n.notPrinceps && (!ruler(s) || s.year < -27))
       && !warAbsent(s, n) // no battle of a war that is not being fought (Round 452)
       && !(n.notIn && s.player.command?.province === n.notIn); // nor another man's fate as governor of your own province
     if (!ok) { if (held) delete s.flags[wait]; continue; }

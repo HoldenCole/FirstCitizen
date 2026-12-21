@@ -51,6 +51,7 @@ import { provState } from './provstate';
 import { senateChooses, winChance } from './elections';
 import { ELECTION_MONTH, OFFICES } from '../data/offices';
 import { PROVINCES } from '../data/world';
+import { ancestorsMasked } from './station';
 
 type Ctx = Record<string, string | number>;
 export type ColonyKind = 'law' | 'bought' | 'taken' | 'great';
@@ -701,7 +702,7 @@ const EV: Record<string, EventDef> = {
           const d = provinceGain(s, prov);
           if (prov && PROVINCES[prov] && prov !== 'italia') { provState(s, prov).patron = true; if (!s.sflags.patronOf) s.sflags.patronOf = prov; }
           s.player.houseHistory.push(`${yearLabel(s.year)}: the colony of ${colonyTown(s)} took ${player(s).praenomen} and his descendants as its patrons.`);
-          return fx.join(`The tablet goes up in your atrium beside the masks of your ancestors; at ${colonyTown(s)} your statue goes up in the forum`, fx.clients(s, PATRON_CLIENTS), fx.dignitas(s, PATRON_DIGNITAS), prov && d ? `Your provincial clients in every election +${d}` : '');
+          return fx.join(`The tablet goes up in your atrium${ancestorsMasked(s) ? ' beside the masks of your ancestors' : ''}; at ${colonyTown(s)} your statue goes up in the forum`, fx.clients(s, PATRON_CLIENTS), fx.dignitas(s, PATRON_DIGNITAS), prov && d ? `Your provincial clients in every election +${d}` : '');
         },
       },
       {

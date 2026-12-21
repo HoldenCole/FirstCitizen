@@ -58,6 +58,7 @@ export function pestRite(s: GameState): PestRite | undefined {
   return s.year < -44 ? 'nail' : 'supplication';
 }
 import * as fx from './effects';
+import { humbleBorn } from './station';
 
 const pending = (s: GameState, id: string) => s.pending.some((e) => e.eventId === id);
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -274,18 +275,18 @@ const PARENTALIA: Opening[] = [
 ];
 
 const LUPERCALIA: Opening[] = [
-  { text: () => 'The fifteenth of February. At the cave below the Palatine where the she-wolf nursed the twins, goats and a dog are sacrificed, and young men of good family, naked but for goatskins, run round the hill striking everyone they meet with strips of hide. Women hold out their hands: a blow brings children. You have been asked to run.' },
-  { text: () => 'At the Lupercal two young men of good family are led to the altar, and the priest touches their foreheads with the bloody knife; others wipe the blood away with wool dipped in milk, and the two must laugh, as the rite demands. Then the goats are skinned, the hides cut into thongs, and the runners strip. One of the two at the altar is a friend of yours, and he wants you among the runners.' },
+  { text: () => 'The fifteenth of February. At the cave below the Palatine where the she-wolf nursed the twins, goats and a dog are sacrificed, and young men of the knights\' order, naked but for goatskins, run round the hill striking everyone they meet with strips of hide. Women hold out their hands: a blow brings children. You have been asked to run.' },
+  { text: () => 'At the Lupercal two young men of the knights\' order are led to the altar, and the priest touches their foreheads with the bloody knife; others wipe the blood away with wool dipped in milk, and the two must laugh, as the rite demands. Then the goats are skinned, the hides cut into thongs, and the runners strip. One of the two at the altar is a friend of yours, and he wants you among the runners.' },
   { text: () => 'Rain on the Lupercalia. The runners come round the Palatine muddy to the knees, slipping on the stones of the Sacred Way, and the crowd roars every time one goes down; the women hold out their hands for the goatskin thongs all the same, since a blow brings children. The Luperci are a man short this year, and they have asked you.' },
   // a wife, and no children yet
   { ok: (s) => !!wifeOf(s) && !player(s).childrenIds.some((id) => s.people[id]?.alive), stake: true, ctx: (s) => ({ wife: wifeOf(s)?.id ?? '' }),
     text: (s, c) => { const w = named(s, c, 'wife'); return `${w ? shortName(w) : 'Your wife'} has asked you to run this year. There are no children yet, and on the fifteenth she means to stand on the Sacred Way with the other young wives and hold out her hands to the runners' goatskin thongs, as Roman wives have done since Romulus. She would rather the thong were yours. The goats are already dead at the Lupercal.`; } },
   // a candidate
   { ok: standing, stake: true,
-    text: () => 'You are standing for office this year, and there is no better place in Rome to be seen than the Lupercalia: half the city lines the route round the Palatine, and the runners, naked but for goatskins and laughing, are young men of the best families. Your friends say you should run. Your rivals\' friends say a candidate should keep his clothes on.' },
+    text: () => 'You are standing for office this year, and there is no better place in Rome to be seen than the Lupercalia: half the city lines the route round the Palatine, and the runners, naked but for goatskins and laughing, are young men of the knights\' order and the great houses. Your friends say you should run. Your rivals\' friends say a candidate should keep his clothes on.' },
   // as Augustus restored it
   { ok: (s) => s.era === 'principate' && s.year >= -27 && !churchAge(s),
-    text: () => 'The Lupercalia, as Augustus restored it: no beardless boys among the runners, only young men of good family, so that running round the Palatine in a goatskin is something of an honour now. The crowd is the same as ever, though, and so are the women holding out their hands for the thongs, and so is the February cold. You have been asked to run.' },
+    text: () => 'The Lupercalia, as Augustus restored it: no beardless boys among the runners, only young men of the equestrian order, so that running round the Palatine in a goatskin is something of an honour now. The crowd is the same as ever, though, and so are the women holding out their hands for the thongs, and so is the February cold. You have been asked to run.' },
   // the bishops cannot stop it
   { ok: churchAge,
     text: () => 'The Lupercalia still runs, whatever the bishops say. The runners are fewer than they were and wear rather more than goatskins, and a deacon stands at the corner of the Sacred Way telling the women that children come from God and not from a strip of hide. The women hold out their hands anyway. You have been asked to run.' },
@@ -311,6 +312,9 @@ const MEGALESIA: Opening[] = [
     text: () => 'The Great Mother\'s week, and her priests still dance through the streets with their drums, though Christians cross the road to avoid them. On the Vatican hill the last great pagan houses still have a bull killed for her over a pit, the taurobolium, and the man in the pit below comes up drenched in its blood, born again, they say, for twenty years. The bishop calls it the devil\'s baptism.' },
 ];
 
+/** Fit to run with the Luperci: not humbly born, or a knight by the gold ring since. */
+const lupercusFit = (s: GameState): boolean => !humbleBorn(s) || !!s.flags.equestrian;
+
 /** February: the days of the dead, and on the fifteenth the Lupercalia. A young man (16 to 30) is asked to run; anyone
  *  else keeps the Parentalia; a death in the house since the last days of the dead makes the Parentalia a scene. */
 function februaryRites(s: GameState, quiet: boolean): void {
@@ -323,7 +327,9 @@ function februaryRites(s: GameState, quiet: boolean): void {
   }
   const a = age(s, player(s));
   const dead = newlyDead(s, s.sflags.riteMourned);
-  const key = dead || a < 16 || a > 30 ? 'parentalia' : 'lupercalia'; // the Luperci are young men, not boys
+  // the Luperci are young men, not boys, and of equestrian birth or better (Valerius Maximus 2.2.9; Round 530): a
+  // shopkeeper's son or a man from the ranks is not asked to run
+  const key = dead || a < 16 || a > 30 || !lupercusFit(s) ? 'parentalia' : 'lupercalia';
   if (!quiet && riteDue(s, key, RITE_GAP[key], !!dead)) {
     queueRite(s, key, `fest_${key}`, key === 'parentalia' ? PARENTALIA : LUPERCALIA, dead ? { dead: dead.id } : {});
     if (dead) s.sflags.riteMourned = dead.id;

@@ -19,12 +19,18 @@ import { veiled } from './virgoState';
 import { ruleScale } from './rules';
 import { abroadSuccession } from './abroadState';
 import { newTongues } from './linguae';
+import { andList, bedside, deathPlace, slowDeath } from './valetudoState';
+import { GROWN } from './heirAge';
+import { matchHouse } from './gensName';
+import { deathScene as kinDeathScene } from './contuberniumState'; // which deaths in the house are scenes of their own (R529)
 
 export interface Match {
   person: Person;
   dowry: number;
   acceptChance: number;
   familyName: string;
+  /** the house that gives her (or him): a widow's house of birth, not her late husband's (engine/gensName.ts) */
+  houseId?: string;
   /** why the house would or would not accept, in numbers */
   why?: string;
 }
@@ -59,8 +65,9 @@ export function marriageCandidates(s: GameState, forId: string): Match[] {
   const out: Match[] = [];
   for (const p of Object.values(s.people)) {
     if (!p.alive || p.gender !== wantGender || p.spouseId || p.betrothedTo || p.exiled || p.vestal !== undefined || bloodKin(p, who)) continue;
-    const fam = s.families[p.familyId];
-    if (fam.isPlayer) continue;
+    if (s.families[p.familyId].isPlayer) continue;
+    // Antonia is offered by the Antonii, not by the house of the husband she buried (engine/gensName.ts)
+    const { fam, label } = matchHouse(s, p);
     const a = age(s, p);
     if (wantGender === 'f' && (a < 14 || a > 38)) continue;
     if (wantGender === 'm' && (a < 18 || a > 60)) continue;
@@ -73,9 +80,9 @@ export function marriageCandidates(s: GameState, forId: string): Match[] {
     if (fam.faction === who.faction) { accept += 0.05; why.push('same faction +5%'); }
     if (s.families[s.playerFamilyId].patrician && fam.patrician) { accept += 0.08; why.push('both patrician +8%'); }
     const dowry = wantGender === 'f' ? Math.round(Math.max(2000, fam.wealth * 0.04) / 100) * 100 : 0;
-    out.push({ person: p, dowry, acceptChance: clamp(accept, 0.03, 0.97), familyName: fam.nomen + (fam.cognomen ? ' ' + fam.cognomen : ''), why: `60% base; ${why.join('; ')}. Your house's standing rises with office, dignitas and wealth; banquets raise the relation.` });
+    out.push({ person: p, dowry, acceptChance: clamp(accept, 0.03, 0.97), familyName: label, houseId: fam.id, why: `60% base; ${why.join('; ')}. Your house's standing rises with office, dignitas and wealth; banquets raise the relation.` });
   }
-  out.sort((a, b) => housePrestige(s, b.person.familyId) - housePrestige(s, a.person.familyId));
+  out.sort((a, b) => housePrestige(s, b.houseId ?? b.person.familyId) - housePrestige(s, a.houseId ?? a.person.familyId));
   // two girls of one house can share a name and an age (cousins of different branches): list one
   const seen = new Set<string>();
   return out.filter((m) => { const k = `${fullName(m.person)}|${age(s, m.person)}`; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 18);
@@ -87,6 +94,8 @@ export function proposeMarriage(s: GameState, forId: string, targetId: string): 
   if (!m) return { ok: false, text: 'That match is no longer possible.' };
   const who = s.people[forId];
   const target = m.person;
+  // a widow goes back to the house of her birth, which gives her again (engine/gensName.ts)
+  if (m.houseId && m.houseId !== target.familyId && s.families[m.houseId]) { target.familyId = m.houseId; s.flags.famEpoch = (s.flags.famEpoch ?? 0) + 1; }
   if (rand(s) >= m.acceptChance) {
     addRelation(s, target.familyId, -3);
     return { ok: false, text: `The house of ${m.familyName} politely declines (${pct2(m.acceptChance)} chance): ${m.why ?? ''}` };
@@ -201,7 +210,8 @@ export function birthTick(s: GameState): void {
       w.deathYear = s.year;
       h.spouseId = undefined;
       log(s, `${fullName(w)} dies giving birth to ${male ? 'a son' : 'a daughter'}, ${fullName(kid)}. The house mourns.`, 'family');
-      s.pending.push({ eventId: 'death_in_family', ctx: { name: fullName(w), rel, note: `${male ? 'Her son' : 'Her daughter'}, ${fullName(kid)}, lives: the nurse holds the child up to ${mine ? 'you' : `${h.praenomen ?? 'his father'}`}.` } });
+      // a wife of the head of the house is a scene of her own (engine/contubernium.ts, R529); a son's wife the plain Mourning
+      s.pending.push(kinDeathScene(s, w, rel, { name: fullName(w), rel, note: `${male ? 'Her son' : 'Her daughter'}, ${fullName(kid)}, lives: the nurse holds the child up to ${mine ? 'you' : `${h.praenomen ?? 'his father'}`}.`, how: 'childbirth', kid: kid.id }));
     } else {
       log(s, `A ${male ? 'son' : 'daughter'} is born to ${parents}: ${fullName(kid)}.`, 'family');
       if (h.id === s.playerId) { s.pending.push({ eventId: 'birth', ctx: { childId: kid.id, male: male ? 1 : 0 } }); if (chance(s, 0.4)) s.pending.push({ eventId: 'birth_nurse', ctx: { childId: kid.id } }); }
@@ -284,7 +294,8 @@ export function killPerson(s: GameState, p: Person, cause = '', quiet = false): 
     : undefined;
   if (fam.isPlayer && p.id !== s.playerId) {
     log(s, `${fullName(p)} has died${cause}.`, 'family');
-    if (!quiet) s.pending.push({ eventId: 'death_in_family', ctx: { name: fullName(p), rel, age: age(s, p) } });
+    // near kin are a scene of their own, with how it happened (engine/contubernium.ts, R529); the rest the plain Mourning
+    if (!quiet) s.pending.push(kinDeathScene(s, p, rel, { name: fullName(p), rel, age: age(s, p) }));
   } else if (!fam.isPlayer && (p.dignitas > 150 || leads)) {
     // a Roman house names its eldest son for his father: say so, or the son's next deed reads like a dead man's
     const namesake = heir && shortName(heir) === shortName(p)
@@ -363,6 +374,10 @@ export function playerDies(s: GameState, cause: string): void {
   pc.alive = false;
   pc.deathYear = s.year;
   const a = age(s, pc);
+  // the scene of his death (engine/valetudo.ts, R528): where he is, who stands at the bed, what the house held, read now
+  const heirRel = heir ? relationLabel(s, heir) : '';
+  const scene = heir ? deathScene(s, pc, heir, heirRel, cause) : undefined;
+  const before = { cliB: s.player.clients, infB: Math.round(s.player.influence), popB: Math.round(s.player.popularity), optimatesB: Math.round(s.player.standing.optimates), moderatesB: Math.round(s.player.standing.moderates), popularesB: Math.round(s.player.standing.populares), digDead: Math.round(pc.dignitas) };
   log(s, `${fullName(pc)} dies ${cause}, aged ${a}.`, 'bad');
   s.player.gloryTotal += pc.dignitas;
   s.player.houseHistory.push(`${yearLabel(s.year)}: death of ${fullName(pc)}, ${highestTitle(s, pc)}, aged ${a}.`);
@@ -410,7 +425,7 @@ export function playerDies(s: GameState, cause: string): void {
   s.player.heirId = undefined;
   // threads that belonged to the dead man end with him (a son at Athens, a gang war, a young heir, pledges); his heir earns his own mask
   for (const k of ['athensSon', 'athensSeen', 'gangLead', 'gangPatron', 'heirOf', 'heirStance', 'promises', 'promiseAsked', 'epitaph', 'portrait', 'tutelaOf', 'laudBy', 'boyRival', 'foster', 'fosterName', 'suretyFor', 'avusTaught', 'famaDone', 'burialChoice', 'burialEnemy', 'burialProv', 'burialPrinceps', 'urbsMem', 'suffPid', 'suffOffice', 'maiestasWalkoutBy', 'maiestasWalkoutOn', 'maiestasWalkoutOf', 'maiestasCited', 'reditusDock', 'reditusExiles', 'reditusSale', 'reditusEstate', 'reditusFoe', 'witnessBought', 'witnessBoughtBy', 'defixioVictim', 'defixioBy', 'youthLoveName', 'youthLoveWay', 'suretyOwed', 'suretyWay', 'youthBy', 'follisGrade', 'pvTerm', 'pvDue', 'pvDone', 'pvOwed', 'scaenaStar', 'scaenaOf', 'caristiaKid', 'circusColour', 'circusOf', 'circusStar', 'decumaBook', 'qpFalseGov', 'qpHonestGov', 'qpDesertGov', 'qpDesertFam', 'qpEchoTrial', 'sellaUnder', 'abroadMission', 'fenvWait', 'bellumProv', 'protCharge', 'vicProv', 'vicPower', 'vicName', 'vicWho', 'vicTie', 'vicOf', 'vicTown', 'finProv', 'memHostage', 'brMine', 'brMineKey', 'brObses', 'brDux', 'hostageHome']) delete s.sflags[k];
-  for (const k of ['athensLetters', 'athensNext', 'gangBeat', 'gangAt', 'gangFoe', 'gang', 'heirYear', 'maskTitulus', 'maskFuneral', 'promiseAsks', 'promisesBroken', 'spoliaSeen', 'lastCaseSeen', 'papiriusSeen', 'lemuriaSeen', 'epitaphSeen', 'devotioSeen', 'devotusVivit', 'childEulogy', 'tablesSeen', 'testamentSeen', 'eclipseSeen', 'caecusSeen', 'portraitSeen', 'maidenDone', 'tutorNamed', 'tutelaSkim', 'tutelaEstate', 'tutelaSince', 'libraryAsked', 'libraryGiven', 'dynastRefused', 'muneraFree', 'annSnap', 'suretyAt', 'burialDue', 'lastDays', 'filibusterAt', 'obstructAt', 'gout', 'goutUntil', 'fosterMet', 'fosterFreed', 'fosterLent', 'curiaMissed', 'curiaAt', 'curiaTally', 'youthLove', 'youthSurety', 'sejFriend', 'suffYear', 'suffOdds', 'suffHow', 'maiestasWalkoutYear', 'maiestasEcho', 'reditusSaleBy', 'reditusFoeAt', 'witnessBackAt', 'witnessPaid', 'defixioTrialAt', 'youthLoveAfterAt', 'suretyBackAt', 'follisCensusAt', 'pvSq', 'pvExt', 'pvDueAt', 'pvAt', 'churchRank', 'confessor', 'traditor', 'persecutor', 'churchMerit', 'libellaticus', 'lapsed', 'lapsedAsked', 'traditorAsked', 'catechumen', 'instruction', 'instructAt', 'churchAt', 'heardGospel', 'metChristian', 'persecActs', 'persecSon', 'persecBook', 'persecCourt', 'persecAt', 'persecForgiven', 'scaenaSince', 'caristiaEnd', 'caristiaOp', 'circusAt', 'circusStarAge', 'circusStarWins', 'circusStarSince', 'circusStarPatron', 'circusCursed', 'circusFallAt', 'circusNoStar', 'circusMastersYr', 'circusChantYr', 'circusBishop', 'decumaGain', 'decumaGainAt', 'decumaSrc', 'decumaAt', 'decumaKept', 'decumaTaint', 'decumaTaintBy', 'infraSilver', 'infraAccAt', 'infraNobAt', 'infraLectioFor', 'qpAt', 'qpTerm', 'qpBooks', 'qpChest', 'qpFalse', 'qpExposeEnd', 'qpExposeTrial', 'qpHonestYear', 'qpOldDone', 'qpDeserted', 'honorGifts', 'honorTaken', 'honorAccuseAt', 'honorAt', 'sellaDefy', 'sellaAway', 'sellaChargeAt', 'sellaCharged', 'sellaWatch', 'sellaOffered', 'sellaHelv', 'abroadFrom', 'abroadImp', 'abroadAudienceAt', 'abroadReturnAt', 'abroadQueued', 'abroadDone', 'abroadWaited', 'abroadAtt', 'abroadYou', 'abroadDig', 'abroadRefuge', 'fenvWaitAt', 'jugMet', 'jugGold', 'jugSpoke', 'jugDenounced', 'jugOffered', 'jugCourtDue', 'bellumYear', 'tieReplyAt', 'tieAns', 'tieGiftSent', 'vicStart', 'vicAt', 'finStart', 'finAt', 'finDone', 'limesDone', 'limesAt', 'vicBeats', 'vicHostage', 'vicEndAt', 'memHostageAt', 'memHostageGen', 'brObsesGen', 'brDuxGen', 'brDuxAt', 'hostageHomeGen', 'acSalutV', 'amicitiaYear', 'fdoorYear', 'ftermsN', 'ftermsTribes', 'ftermsTribesAt', 'tieGuestAt', 'tieGuestWay', 'tieGuestWarm', 'tieDoorAt', 'piratesSeen']) delete s.flags[k]; // the heir's first annal starts from his own year
+  for (const k of ['athensLetters', 'athensNext', 'gangBeat', 'gangAt', 'gangFoe', 'gang', 'heirYear', 'maskTitulus', 'maskFuneral', 'promiseAsks', 'promisesBroken', 'spoliaSeen', 'lastCaseSeen', 'papiriusSeen', 'lemuriaSeen', 'epitaphSeen', 'devotioSeen', 'devotusVivit', 'childEulogy', 'tablesSeen', 'testamentSeen', 'eclipseSeen', 'caecusSeen', 'portraitSeen', 'maidenDone', 'tutorNamed', 'tutelaSkim', 'tutelaEstate', 'tutelaSince', 'libraryAsked', 'libraryGiven', 'dynastRefused', 'muneraFree', 'annSnap', 'suretyAt', 'burialDue', 'lastDays', 'filibusterAt', 'obstructAt', 'gout', 'goutUntil', 'fosterMet', 'fosterFreed', 'fosterLent', 'curiaMissed', 'curiaAt', 'curiaTally', 'youthLove', 'youthSurety', 'sejFriend', 'suffYear', 'suffOdds', 'suffHow', 'maiestasWalkoutYear', 'maiestasEcho', 'reditusSaleBy', 'reditusFoeAt', 'witnessBackAt', 'witnessPaid', 'defixioTrialAt', 'youthLoveAfterAt', 'suretyBackAt', 'follisCensusAt', 'pvSq', 'pvExt', 'pvDueAt', 'pvAt', 'churchRank', 'confessor', 'traditor', 'persecutor', 'churchMerit', 'libellaticus', 'lapsed', 'lapsedAsked', 'traditorAsked', 'catechumen', 'instruction', 'instructAt', 'churchAt', 'heardGospel', 'metChristian', 'persecActs', 'persecSon', 'persecBook', 'persecCourt', 'persecAt', 'persecForgiven', 'scaenaSince', 'caristiaEnd', 'caristiaOp', 'circusAt', 'circusStarAge', 'circusStarWins', 'circusStarSince', 'circusStarPatron', 'circusCursed', 'circusFallAt', 'circusNoStar', 'circusMastersYr', 'circusChantYr', 'circusBishop', 'decumaGain', 'decumaGainAt', 'decumaSrc', 'decumaAt', 'decumaKept', 'decumaTaint', 'decumaTaintBy', 'infraSilver', 'infraAccAt', 'infraNobAt', 'infraLectioFor', 'qpAt', 'qpTerm', 'qpBooks', 'qpChest', 'qpFalse', 'qpExposeEnd', 'qpExposeTrial', 'qpHonestYear', 'qpOldDone', 'qpDeserted', 'honorGifts', 'honorTaken', 'honorAccuseAt', 'honorAt', 'sellaDefy', 'sellaAway', 'sellaChargeAt', 'sellaCharged', 'sellaWatch', 'sellaOffered', 'sellaHelv', 'abroadFrom', 'abroadImp', 'abroadAudienceAt', 'abroadReturnAt', 'abroadQueued', 'abroadDone', 'abroadWaited', 'abroadAtt', 'abroadYou', 'abroadDig', 'abroadRefuge', 'fenvWaitAt', 'jugMet', 'jugGold', 'jugSpoke', 'jugDenounced', 'jugOffered', 'jugCourtDue', 'bellumYear', 'tieReplyAt', 'tieAns', 'tieGiftSent', 'vicStart', 'vicAt', 'finStart', 'finAt', 'finDone', 'limesDone', 'limesAt', 'vicBeats', 'vicHostage', 'vicEndAt', 'memHostageAt', 'memHostageGen', 'brObsesGen', 'brDuxGen', 'brDuxAt', 'hostageHomeGen', 'acSalutV', 'amicitiaYear', 'fdoorYear', 'ftermsN', 'ftermsTribes', 'ftermsTribesAt', 'tieGuestAt', 'tieGuestWay', 'tieGuestWarm', 'tieDoorAt', 'piratesSeen', 'valetudoH', 'valetudoS', 'valetudoDrink', 'valetudoSeen', 'valetudoAt']) delete s.flags[k]; // the heir's first annal starts from his own year
   s.player.candidacy = undefined;
   s.player.command = undefined;
   s.player.trial = undefined;
@@ -445,6 +460,8 @@ export function playerDies(s: GameState, cause: string): void {
   delete s.sflags.ward;
   delete s.sflags.guardian;
   if (age(s, heir) < TOGA_AGE) beginWardship(s);
+  // a boy has no side in a civil war: his guardian keeps the house out of it, whatever his father chose (R528, ck_vet 4)
+  if (age(s, heir) < GROWN && s.era === 'civil_war' && s.sflags.cwSide && s.sflags.cwRebel !== heir.id) s.sflags.cwSide = 'neutral';
   delete s.sflags.namedTutor; // the clause in the old will is spent either way
   s.player.stress = 20;
   s.player.influence = Math.round(s.player.influence * 0.4);
@@ -462,7 +479,27 @@ export function playerDies(s: GameState, cause: string): void {
   // so was his career in Caesar's service: the posts he held and the first spear's rank do not pass to a son
   s.player.postsHeld = [];
   delete s.flags.primipilaris;
-  s.pending.unshift({ eventId: 'succession', ctx: { heirId: heir.id, funeral, deceased: fullName(pc), age: a, deadId: pc.id, cause, crowns } });
+  const after = { cliA: s.player.clients, infA: Math.round(s.player.influence), popA: Math.round(s.player.popularity), optimatesA: Math.round(s.player.standing.optimates), moderatesA: Math.round(s.player.standing.moderates), popularesA: Math.round(s.player.standing.populares), digHeir: Math.round(heir.dignitas), inherit: Math.round(s.player.money), prestige: Math.round(s.families[s.playerFamilyId].prestige) };
+  s.pending.unshift({ eventId: 'succession', ctx: { heirId: heir.id, funeral, deceased: fullName(pc), age: a, deadId: pc.id, cause, crowns, ...before, ...after } });
+  // his last scene comes before his funeral: a deathbed if death came slowly, a few lines if it came at once (engine/valetudo.ts)
+  if (scene) s.pending.unshift(scene);
+}
+
+/** The scene of the head of the house's death (its events live in engine/valetudo.ts, which registers them). */
+function deathScene(s: GameState, pc: Person, heir: Person, heirRel: string, cause: string): { eventId: string; ctx: Record<string, string | number> } {
+  const slow = slowDeath(cause);
+  const ctx: Record<string, string | number> = { deceased: fullName(pc), short: shortName(pc), age: age(s, pc), cause, where: deathPlace(s), heirName: shortName(heir), heirRel, heirId: heir.id };
+  if (!slow) { ctx.o = s.stats.monthsPlayed % 2; return { eventId: 'mors_subita', ctx }; }
+  ctx.o = s.stats.monthsPlayed % 3;
+  ctx.at = andList(bedside(s, heir, heirRel));
+  ctx.warnedAt = s.flags.valetudoAt ?? '';
+  ctx.warned = s.flags.valetudoSeen ? 1 : 0;
+  // a twentieth of the estate for the people, if there is an estate
+  ctx.bequest = s.player.money >= 4_000 ? Math.round(s.player.money / 20) : 0;
+  const slave = (s.player.household ?? []).filter((x) => !x.freed).sort((a, b) => b.loyalty - a.loyalty)[0];
+  ctx.slaveId = slave?.id ?? '';
+  ctx.slaveName = slave?.name ?? '';
+  return { eventId: 'mors_lectus', ctx };
 }
 
 /** How a person is related to you, by blood or marriage, or undefined for a stranger. */

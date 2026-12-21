@@ -87,9 +87,11 @@ function seat(s: GameState, p: Person, office: string, won: boolean): boolean {
   if (!won && has) {
     // the best of the men who stood and were not chosen takes his place
     const taken = new Set(Object.values(s.electedNext).flat());
-    const next = projectRace(s, office).map((r) => s.people[r.id])
-      .find((q) => !!q?.alive && !q.exiled && q.id !== s.playerId && q.id !== p.id && !taken.has(q.id) && eligibility(s, q, office, s.year).ok
-        && !collegeBarred(s, office, s.year, q.id, seats.filter((id) => id !== p.id)));
+    const free = (q: Person | undefined): q is Person => !!q?.alive && !q.exiled && q.gender === 'm' && q.id !== s.playerId && q.id !== p.id && !taken.has(q.id)
+      && eligibility(s, q, office, s.year).ok && !collegeBarred(s, office, s.year, q.id, seats.filter((id) => id !== p.id));
+    // a thin field (every man who stood already has a seat somewhere) falls back to any senator the rules allow
+    const next = projectRace(s, office).map((r) => s.people[r.id]).find(free)
+      ?? Object.values(s.people).filter((q) => !q.hist && !s.families[q.familyId]?.isPlayer).sort((a, b) => b.dignitas - a.dignitas).find(free);
     if (!next) return true;
     seats[seats.indexOf(p.id)] = next.id;
     return false;

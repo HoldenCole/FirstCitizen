@@ -9,6 +9,7 @@ import { age, gentes, log, player, stat } from './util';
 import { absMonth } from './courts';
 import { isWard } from './childState';
 import * as fx from './effects';
+import { ancestorsMasked } from './station';
 
 export interface BoardDef {
   id: string;
@@ -140,7 +141,7 @@ const EV: Record<string, EventDef> = {
     valid: (s) => !!s.player.board,
     text: () => 'Each year the masters of the mint choose what the Republic\'s silver shows. For a century it was always Roma in her helmet, and the Twins on horseback. Now young men put their own ancestors on it: the founder of the house, a famous victory, a pun on the family name. The die-cutter waits for your design.',
     options: [
-      { label: 'Your ancestors.', hint: () => 'House prestige +2, dignitas +3; a few old senators find it vulgar', effect: (s) => { s.families[s.playerFamilyId].prestige += 2; return fx.join('For a year every purse in Italy carries your family\'s story', 'House prestige +2', fx.dignitas(s, 3)); } },
+      { label: 'Your ancestors.', labelFn: (s) => (ancestorsMasked(s) ? 'Your ancestors.' : 'Your own name, and the story of how you came by it.'), hint: () => 'House prestige +2, dignitas +3; a few old senators find it vulgar', effect: (s) => { s.families[s.playerFamilyId].prestige += 2; return fx.join(ancestorsMasked(s) ? 'For a year every purse in Italy carries your family\'s story' : 'For a year every purse in Italy carries your name, and the old houses learn it', 'House prestige +2', fx.dignitas(s, 3)); } },
       { label: 'The gods of Rome.', hint: () => 'Popularity +2, and the priests approve', effect: (s) => fx.join('Jupiter in his chariot, hurling the thunderbolt. Nobody objects to Jupiter', fx.popularity(s, 2), fx.standing(s, 'optimates', 2)) },
       { label: 'A message for the times.', hint: () => '+4 standing with the Populares, −2 with the Optimates', effect: (s) => fx.join('Liberty in her cap, and a voting urn. Everyone who handles the coin understands it', fx.standing(s, 'populares', 4), fx.standing(s, 'optimates', -2)) },
     ],

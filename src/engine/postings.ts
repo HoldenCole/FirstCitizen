@@ -11,6 +11,7 @@ import { joinStaff } from './provinces';
 import { tribuneChoiceCtx } from './season';
 import * as fx from './effects';
 import { crossingHint } from './praedones';
+import { monthsSinceToga } from './station';
 
 const provName = (id: string) => PROVINCES[id]?.name ?? id;
 const onPost = (s: GameState) => !!s.player.staffPost && player(s).alive;
@@ -134,7 +135,7 @@ const EV: Record<string, EventDef> = {
       // the letter, sent from March to September, is read the month after; a man of sixteen has only just put on the
       // toga of manhood
       const ships = s.month <= 4 ? ' with the first ships of spring' : ' on a grain ship';
-      const toga = age(s, player(s)) <= 16 ? ', and you put on yours this winter' : '';
+      const toga = age(s, player(s)) <= 16 && monthsSinceToga(s) <= 9 ? ', and you put on yours this winter' : '';
       return `A letter comes up from Ostia${ships}. ${v}, who has been fighting the Jews with three legions since last year, is choosing young officers for his staff, and an old friend of your family has put your name forward. A young man of a good house may serve as a legion's tribune from the day he puts on the toga of manhood${toga}.\n\nThe war is in Judaea, which answers to the legate of Syria. The rebels hold Jerusalem and the fortresses of the desert, and ${v} means to take Jerusalem.`;
     },
     options: [

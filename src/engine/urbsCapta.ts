@@ -35,6 +35,7 @@ import { provState } from './provstate';
 import { PROVINCES } from '../data/world';
 import { HIST_BY_ID } from '../data/histwars';
 import { enemyKind, type EnemyKind } from '../data/warfare';
+import { ancestorsMasked } from './station';
 
 type Ctx = Record<string, string | number>;
 
@@ -334,8 +335,10 @@ function spoliaPrecedent(s: GameState): string {
   return '';
 }
 const dedicateLabel = (s: GameState) => (s.year >= 330 ? 'Send them to adorn the squares of Constantinople.' : 'Dedicate them in a temple in Rome, in the name of the Roman people.');
-const court = (s: GameState) => (s.era === 'principate' ? 'before the Senate' : s.year < -149 ? 'before the people, on a tribune\'s motion' : 'before the extortion court');
-const censor = (s: GameState) => (s.era === 'principate' ? 'an informer' : 'the censors');
+/** under the emperors (era follows stability, so an AD year in crisis still counts: R530) */
+const imperial = (s: GameState) => s.era === 'principate' || s.year > -27;
+const court = (s: GameState) => (imperial(s) ? 'before the Senate' : s.year < -149 ? 'before the people, on a tribune\'s motion' : 'before the extortion court');
+const censor = (s: GameState) => (imperial(s) ? 'an informer' : 'the censors');
 
 function convict(s: GameState, c: Ctx, line: string): string {
   chronicle(s, `was condemned for selling the people of ${town(c)}`);
@@ -454,7 +457,7 @@ const EV: Record<string, EventDef> = {
             s.flags.patronAskAt = s.stats.monthsPlayed;
           }
           s.player.houseHistory.push(`${yearLabel(s.year)}: ${town(c)} took ${player(s).praenomen} and his descendants as its patrons.`);
-          return fx.join('The tablet goes up beside the masks of your ancestors, where every morning caller can read it.', fx.clients(s, PATRON_CLIENTS), fx.dignitas(s, PATRON_DIGNITAS));
+          return fx.join(`The tablet goes up ${ancestorsMasked(s) ? 'beside the masks of your ancestors' : 'in your atrium'}, where every morning caller can read it.`, fx.clients(s, PATRON_CLIENTS), fx.dignitas(s, PATRON_DIGNITAS));
         } },
       { label: 'Thank them, and decline.', hint: () => `Dignitas +${DECLINE_DIGNITAS}`,
         effect: (s) => fx.join('The old men bow, and take their bronze home. They say in their town that you are too proud, and also that you are not greedy.', fx.dignitas(s, DECLINE_DIGNITAS)) },
@@ -534,7 +537,7 @@ const EV: Record<string, EventDef> = {
     id: 'urbs_bronzes', image: '🗿', title: () => 'The Gods in Your Dining Room',
     valid: (s) => s.player.inRome && !player(s).exiled,
     text: (s, c) => {
-      if (s.era === 'principate') return `An informer has mentioned in the Senate, with an air of great innocence, the bronze gods of ${town(c)} in your dining room: holy things taken ${Number(c.ago)} years ago from a people under Caesar's protection, to stand among a private man's couches. Nobody looks at you. Everybody is listening.`;
+      if (imperial(s)) return `An informer has mentioned in the Senate, with an air of great innocence, the bronze gods of ${town(c)} in your dining room: holy things taken ${Number(c.ago)} years ago from a people under Caesar's protection, to stand among a private man's couches. Nobody looks at you. Everybody is listening.`;
       const cato = s.year > -195 ? ' Old Cato said it of the statues of Syracuse: "I fear these things will capture us, rather than we them."' : '';
       return `The censors are revising the roll of the Senate, and one of them has asked, before witnesses, about the bronze gods of ${town(c)} that stand in your dining room. ${Number(c.ago)} years ago they stood in their temples. A Roman general, he says, used to bring the gods of the conquered home for the temples of the Roman people, not for his own couches.${cato}`;
     },

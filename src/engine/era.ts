@@ -5,6 +5,7 @@ import { addStanding, age, log, player, rankOf, shortName, stat, yearLabel } fro
 import { killPerson, highestTitle, playerDies } from './family';
 import { senateSize } from './senate';
 import { purpleMonthly, settlePurple, PURPLE_FROM } from './purple';
+import { figure, historicalRuler, isFree, offScriptRuler, risingHere, timelineMonthly } from './timeline';
 
 export const ERA_NAMES: Record<GameState['era'], string> = {
   republic: 'The Republic',
@@ -36,6 +37,26 @@ export function checkEra(s: GameState): void {
   if (s.era === 'civil_war') civilWarMonthly(s);
   if (s.flags.cwCooldown) s.flags.cwCooldown = Math.max(0, s.flags.cwCooldown - 1) || (delete s.flags.cwCooldown, 0);
   if (s.era === 'principate') principateMonthly(s);
+  timelineMonthly(s); // the game's own history, recorded (engine/timeline.ts)
+  historysRebels(s);
+}
+
+/** The men history saw march on Rome, and when: Sulla in the autumn of 88 BC, Caesar over the Rubicon in January 49 BC
+ *  (Appian, Civil Wars 1.57, 2.35). Where the game has put another man on the throne before them, the march still comes,
+ *  against him: Caesar's war, if Pompey rules, is against Princeps Pompey, and the scenes tell it so (R526). */
+const HISTORYS_REBELS: { key: string; year: number; month: number }[] = [{ key: 'sulla', year: -88, month: 9 }, { key: 'caesar', year: -49, month: 0 }];
+function historysRebels(s: GameState): void {
+  if (s.era !== 'principate' || s.flags.cwCooldown || s.pending.some((e) => e.eventId === 'civil_war' || e.eventId === 'tl_rising')) return;
+  const holder = offScriptRuler(s);
+  if (!holder || holder.id === s.playerId) return;
+  for (const r of HISTORYS_REBELS) {
+    if (s.flags[`tl_war_${r.key}`] || s.year < r.year || s.year > r.year + 3 || (s.year === r.year && s.month < r.month)) continue;
+    const rebel = figure(s, r.key);
+    if (!rebel || !isFree(s, r.key) || rebel.id === holder.id || s.families[rebel.familyId]?.isPlayer || age(s, rebel) >= 68) continue;
+    s.flags[`tl_war_${r.key}`] = 1;
+    beginCivilWar(s, rebel.id, 'senate');
+    return;
+  }
 }
 
 /** rebelId marches on Rome against loyalistSide. If rebelId is the player, the player crossed the Rubicon (under the
@@ -60,10 +81,12 @@ export function beginCivilWar(s: GameState, rebelId: string, _against: 'senate')
     s.pending.push({ eventId: 'rubicon', ctx: {} });
   } else {
     s.sflags.cwSide = 'undecided';
+    // a rising in the player's own province is his to answer there and then (engine/eraEvents.ts tl_rising)
+    const here = risingHere(s, rebelId);
     log(s, imperial
       ? `CIVIL WAR: the legions hail ${shortName(rebel)} ${emperor ? 'emperor' : 'imperator'}, and he marches on Rome ${!holder ? (emperor ? 'to claim the empty throne' : 'to make himself First Citizen') : from(holder.id === s.playerId ? 'you' : shortName(holder))}!`
       : `CIVIL WAR: ${shortName(rebel)} marches on Rome with his legions!`, 'war');
-    s.pending.push({ eventId: 'civil_war', ctx: { rebel: rebelId } });
+    s.pending.push(here ? { eventId: 'tl_rising', ctx: { kind: 'cw', rebel: rebelId, prov: here } } : { eventId: 'civil_war', ctx: { rebel: rebelId } });
   }
 }
 
@@ -162,6 +185,7 @@ export function endCivilWar(s: GameState, rebelWon: boolean): void {
   delete s.sflags.throneClaim;
   const fromPrincipate = s.sflags.cwFromPrincipate === '1';
   delete s.sflags.cwFromPrincipate;
+  delete s.sflags.tl_side; // the side taken when the rising came to his province (engine/timeline.ts)
   if (rebelWon) {
     s.era = 'principate';
     s.princepsId = rebelId;
@@ -245,19 +269,39 @@ function historicalHeir(s: GameState): Person | undefined {
 /** Who takes a throne no heir of the dead emperor's house takes: the man history made emperor about now, else the first
  *  general of the day, else (with senators) the first man of the Senate, so that Rome always has a master: everything
  *  that reads s.princepsId needs one. Never you or your house, and never a man who has worn the purple and lost it. */
-export function throneClaimant(s: GameState, senators = true): Person | undefined {
-  const free = (p: Person) => p.id !== s.playerId && p.familyId !== s.playerFamilyId && !p.offices.some((o) => o.office === 'princeps');
+export function throneClaimant(s: GameState, senators = true, dead?: Person): Person | undefined {
+  // a dead emperor's namesake who is not his kin is no claimant: Rome would not take a stranger for his heir (R526)
+  const namesake = (p: Person) => !!dead && p.nomen === dead.nomen && !kinWord(s, dead, p);
+  const free = (p: Person) => p.id !== s.playerId && p.familyId !== s.playerFamilyId && !p.offices.some((o) => o.office === 'princeps') && !namesake(p);
   return historicalHeir(s) ?? strongmanCandidates(s).find(free)
     ?? (senators ? Object.values(s.people).filter((p) => free(p) && p.alive && !p.exiled && p.gender === 'm' && p.senator && age(s, p) >= 30 && age(s, p) < 75).sort((a, b) => b.dignitas - a.dignitas)[0] : undefined);
 }
 
-function crownSuccessor(s: GameState, next: Person, text: string): void {
+/** What the new man was to the dead one, in a word, if he was his kin: "son", "brother", "nephew", "grandson", "cousin"
+ *  (by their fathers, as the game records them). Undefined for a man who is no kin of his. Pure. */
+export function kinWord(s: GameState, dead: Person, p: Person): string | undefined {
+  const father = (x?: Person) => (x?.fatherId ? s.people[x.fatherId] : undefined);
+  const fd = father(dead), fp = father(p);
+  if (p.fatherId === dead.id) return 'son';
+  if (fd && fp && fd.id === fp.id) return 'brother';
+  if (fp && fp.fatherId === dead.id) return 'grandson';
+  if (fd && fp && fp.fatherId === fd.id) return 'nephew';
+  if (fd && fp && fd.fatherId && fd.fatherId === fp.fatherId) return 'cousin';
+  return undefined;
+}
+
+/** How the new man came to the throne, for his accession scene (eraEvents.ts imperial_succession). */
+type Accession = 'history' | 'kin' | 'general' | 'senate' | 'empty';
+function crownSuccessor(s: GameState, next: Person, text: string, how: Accession, dead?: Person): void {
   s.princepsId = next.id;
   next.currentOffice = 'princeps';
   next.offices.push({ office: 'princeps', year: s.year });
   log(s, text, 'politics');
-  s.pending.push({ eventId: 'imperial_succession', ctx: { pid: next.id } });
+  const kin = dead ? kinWord(s, dead, next) : undefined;
+  s.pending.push({ eventId: 'imperial_succession', ctx: { pid: next.id, how, ...(dead ? { dead: dead.id } : {}), ...(kin ? { kin } : {}) } });
 }
+
+const KIN_ORDER = ['son', 'grandson', 'brother', 'nephew', 'cousin'];
 
 function principateMonthly(s: GameState): void {
   if (s.princepsId === s.playerId) {
@@ -289,14 +333,22 @@ function principateMonthly(s: GameState): void {
     if (!pr?.alive) {
       // succession: the man history put on the throne about now, an heir of the princeps' house, a new strongman, or
       // at the last the first man of the Senate
-      const heir = pr ? Object.values(s.people).find((p) => p.alive && p.familyId === pr.familyId && p.gender === 'm' && age(s, p) >= 18 && p.id !== s.sflags.retiredPrinceps && !p.offices.some((o) => o.office === 'princeps')) : undefined;
-      const next = historicalHeir(s) ?? heir ?? throneClaimant(s);
-      if (next) crownSuccessor(s, next, `The First Citizen is dead. ${shortName(next)} succeeds him as Princeps.`);
+      // an heir of his house is his kin by blood (a son, a brother, a nephew), not a man who only shares his name (R526)
+      const heir = pr ? Object.values(s.people).filter((p) => p.alive && !p.exiled && p.gender === 'm' && age(s, p) >= 18 && p.id !== s.sflags.retiredPrinceps && p.id !== s.playerId && !s.families[p.familyId]?.isPlayer && !p.offices.some((o) => o.office === 'princeps') && !!kinWord(s, pr, p))
+        .sort((a, b) => KIN_ORDER.indexOf(kinWord(s, pr, a)!) - KIN_ORDER.indexOf(kinWord(s, pr, b)!) || a.birthYear - b.birthYear)[0] : undefined;
+      const hist = historicalHeir(s);
+      const next = hist ?? heir ?? throneClaimant(s, true, pr);
+      if (next) {
+        const kin = pr ? kinWord(s, pr, next) : undefined;
+        const how: Accession = next === hist && historicalRuler(s, next) && !kin ? 'history' : kin ? 'kin' : strongmanCandidates(s).includes(next) ? 'general' : 'senate';
+        const dead = pr ? shortName(pr) : 'The First Citizen';
+        crownSuccessor(s, next, kin ? `${dead} is dead. His ${kin}, ${shortName(next)}, succeeds him as Princeps.` : `${dead} is dead. ${shortName(next)} succeeds him as Princeps.`, how, pr);
+      }
     }
   } else if (!s.pending.some((e) => e.eventId === 'purple_contested' || e.eventId === 'purple_passes')) {
     // an empty throne (a disputed succession whose scene never came, a war for it with no claimant left alive)
     const next = throneClaimant(s);
-    if (next) crownSuccessor(s, next, `The throne stands empty, and the Senate and the legions settle on ${shortName(next)}. He is Princeps.`);
+    if (next) crownSuccessor(s, next, `The throne stands empty, and the Senate and the legions settle on ${shortName(next)}. He is Princeps.`, 'empty');
   }
 }
 

@@ -24,6 +24,7 @@ import { asHistory } from '../data/histwars';
 import { reigningPrinceps } from './court';
 import { atWarWithRome, rulerNow } from './foreignState';
 import * as fx from './effects';
+import { premise, ruler } from './timeline';
 
 // ————— the numbers the hints state —————
 
@@ -143,6 +144,13 @@ function caesarMaster(s: GameState, c: Person): boolean {
   return s.princepsId === c.id || s.sflags.dictator === c.id || (s.era === 'civil_war' && s.sflags.cwRebel === c.id)
     || c.offices.some((o) => (o.office === 'consul' || o.office === 'dictator') && o.year >= -49);
 }
+// The premises of the generals' legs (R526, engine/timeline.ts): Pompey goes East while the Republic stands and no First
+// Citizen holds Rome; Caesar is at Alexandria only after Pompey died history's death (stabbed at Pelusium in 48 BC, never
+// having worn a purple history never gave him), and while no man but Caesar holds the throne. Before, Pompey could rule
+// Rome from 52 BC as Princeps and Caesar's leg still opened on "Pompey is dead, stabbed on the beach at Pelusium".
+const POMPEY_EAST = premise('it_pompeius', { republic: true });
+premise('it_pompeius2', { republic: true });
+const PELUSIUM = premise('it_caesar', { deadAsHistory: ['pompey', 'pompey_m'], test: (s) => { const r = ruler(s); return !r || r.hist === 'caesar'; } });
 /** Beroe has been fought and went as history has it: Decius surprised and beaten, not by the player in his place. */
 const beroeLost = (s: GameState): boolean => beatDue(s, { war: 'goths', chapter: 'beroe' }) === 'due' && asHistory(s, 'goths', 'beroe');
 /** Licinius, if the game seats him, is alive (the wars with him are fought with a living man). */
@@ -156,9 +164,9 @@ Object.assign(LEAD_OK, {
   // Scipio Aemilianus holds his while Numantia stands or has fallen to him
   it_aemilianus: (s: GameState) => beatDue(s, FALL) !== 'never' && !youCommand(s, 'numantia') && !yours(s, FALL),
   // Pompey takes the war from Lucullus while it is not lost, and settles the East once he has won it (or the game began after)
-  it_pompeius: (s: GameState) => beatDue(s, LYCUS) !== 'never' && !youCommand(s, 'lucullus') && !yours(s, LYCUS),
-  it_pompeius2: (s: GameState) => beatDue(s, LYCUS) === 'due' && !yours(s, LYCUS),
-  it_caesar: (s: GameState, p: Person) => caesarMaster(s, p),
+  it_pompeius: (s: GameState) => POMPEY_EAST(s) && beatDue(s, LYCUS) !== 'never' && !youCommand(s, 'lucullus') && !yours(s, LYCUS),
+  it_pompeius2: (s: GameState) => POMPEY_EAST(s) && beatDue(s, LYCUS) === 'due' && !yours(s, LYCUS),
+  it_caesar: (s: GameState, p: Person) => PELUSIUM(s) && caesarMaster(s, p),
   // Titus goes on from Jerusalem while his father reigns, once Jerusalem is taken (or the game began after the war)
   it_titus: (s: GameState) => reigningPrinceps(s)?.hist === 'vespasian' && beatDue(s, { war: 'jewish', chapter: 'jerusalem' }) === 'due'
     && s.sflags.hwc_jewish_jerusalem !== 'lost',

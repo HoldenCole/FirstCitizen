@@ -11,6 +11,7 @@ import { killPerson, playerDies } from './family';
 import { heirNote } from './heirNote';
 import { chance, rand } from './rng';
 import * as fx from './effects';
+import { gateEvents } from './timeline';
 
 const ARC = 'gracchi_echo';
 const OF = 6;
@@ -145,3 +146,6 @@ const EV: Record<string, EventDef> = {
   },
 };
 Object.assign(EVENTS, EV);
+
+// The premises of Gaius' tribunates (R526, engine/timeline.ts): Gaius alive and free, and the Republic standing.
+gateEvents(EVENTS, ['gr_gaius', 'gg_grain', 'gg_drusus', 'gg_decree', 'gg_aventine'], { present: ['gaius_g'], republic: true });

@@ -17,7 +17,7 @@ import { courtier, type CourtRole } from '../engine/courtiers';
 import { focusAction } from '../engine/focus';
 import { createNewGame, endMonth, exportSave, importSave, loadFromStorage, clearSave } from '../engine/game';
 import { EVENTS, cleanPending, resolveEvent, optionLabel } from '../engine/events';
-import { BACKGROUNDS, CHILD_START_OK, playerPraenomen } from '../engine/newgame';
+import { BACKGROUNDS, CHILD_START_OK, backgroundDesc, playerPraenomen } from '../engine/newgame';
 import { SCENARIOS, scenarioOf, DEFAULT_SCENARIO } from '../data/scenarios';
 import { PRAENOMINA_M, PLAYER_NOMINA, COGNOMINA_NEW } from '../data/names';
 import { monthsFor } from '../data/world';
@@ -189,7 +189,7 @@ function NewGame({ onBack }: { onBack?: () => void }) {
             return (
               <button class={`btn bg-option ${bg === k ? 'sel' : ''}`} onClick={() => setBg(k)} key={k}>
                 <b>{b.name}</b>
-                <div class="small">{b.desc}</div>
+                <div class="small">{backgroundDesc(k, scen)}</div>
                 <div class="small muted">{fmtMoney(b.money)} denarii · ancestry {b.prestige} · {b.clients} clients</div>
               </button>
             );

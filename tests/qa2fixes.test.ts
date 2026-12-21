@@ -26,7 +26,9 @@ it('the dead man\'s queued business does not pass to his heir; news of the famil
   const ids = s.pending.map((e) => e.eventId);
   expect(ids).not.toContain('triumph_request');
   expect(ids).toContain('death_in_family');
-  expect(ids[0]).toBe('succession');
+  // his last scene (a deathbed or a few lines, engine/valetudo.ts, R528) comes first, then the funeral
+  expect(ids[0]).toBe('mors_lectus');
+  expect(ids[1]).toBe('succession');
 });
 
 it('triumphs and crowns are each man\'s own: the heir starts with none', () => {

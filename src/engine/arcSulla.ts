@@ -10,6 +10,7 @@ import { killPerson, playerDies } from './family';
 import { heirNote } from './heirNote';
 import { rand } from './rng';
 import * as fx from './effects';
+import { gateEvents } from './timeline';
 
 const ARC = 'sulla';
 const OF = 4;
@@ -42,7 +43,7 @@ ARCS[ARC] = {
   start: (s) => !!living(s, 'sulla') && s.era !== 'principate',
   stages: [
     { year: -88, month: 4, eventId: 'su_sulpicius', present: inTheCity,
-      absent: (s) => `News from Rome: the tribune Sulpicius means to take the war against Mithridates from the consul ${sulla(s)} and give it to old ${marius(s)}.` },
+      absent: (s) => (living(s, 'marius') ? `News from Rome: the tribune Sulpicius means to take the war against Mithridates from the consul ${sulla(s)} and give it to old ${marius(s)}.` : '') },
     // the scene comes as he marches; sullanBeats tells the outcome at the end of the month
     { year: -88, month: 9, eventId: 'su_march', present: inTheCity, absent: () => '', absentStance: (s) => `${whereAway(s)} when Sulla first marched on Rome` },
     { year: -87, month: 11, eventId: (s) => (tally(s) < 0 ? 'su_terror_sullan' : 'su_terror'), present: inTheCity, absent: () => '' },
@@ -127,4 +128,11 @@ const EV: Record<string, EventDef> = {
   },
 };
 Object.assign(EVENTS, EV);
+
+// The premises of the stages (R526, engine/timeline.ts): the command is taken from Sulla for Marius only while Marius is
+// alive and in Rome; Marius' terror only once he is back from Africa, alive; and none of it under a First Citizen.
+gateEvents(EVENTS, ['su_sulpicius'], { present: ['sulla', 'marius'], republic: true });
+gateEvents(EVENTS, ['su_march'], { alive: ['sulla'], republic: true });
+gateEvents(EVENTS, ['su_terror', 'su_terror_sullan'], { present: ['marius'], republic: true });
+gateEvents(EVENTS, ['su_auction', 'sulla_proscription'], { alive: ['sulla'] });
 

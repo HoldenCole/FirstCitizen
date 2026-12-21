@@ -5,6 +5,7 @@
 // line. History can also go another way: a war can be lost.
 import type { GameState, StatKey } from '../engine/types';
 import type { WorldNum } from './laws';
+import { actsAsHistory } from '../engine/timeline';
 
 export interface HistChoice {
   label: string;
@@ -708,8 +709,11 @@ HIST_WARS.push(
     ],
   },
   {
-    id: 'social', name: 'the Italian allies', title: 'The Social War', province: 'italia', from: -91, to: -91, chance: 1, strength: 75, severity: 3,
-    when: (s) => !s.laws.some((l) => l.id === 'lex_civitate') && s.world.alliesDiscontent > 50,
+    // R526: the allies rose after Drusus was stabbed, in the autumn of 91 BC (Appian, Civil Wars 1.36–39; Velleius 2.14–15),
+    // not in January: the war breaks out in October at the earliest, and only once Drusus is dead (it is not missed if he
+    // lives into December: it waits for him into 90)
+    id: 'social', name: 'the Italian allies', title: 'The Social War', province: 'italia', from: -91, to: -90, breaks: 9, chance: 1, strength: 75, severity: 3,
+    when: (s) => !s.laws.some((l) => l.id === 'lex_civitate') && s.world.alliesDiscontent > 50 && !Object.values(s.people).some((p) => p.alive && p.hist === 'drusus'),
     intro: 'The tribune who promised the Italian allies Roman citizenship has been murdered in his own house. The allies who have fought Rome\'s wars for two hundred years without a vote have had enough. The Marsi, the Samnites and a dozen peoples have set up their own state, Italia, with its own senate and consuls. Rome\'s own allies, trained in Rome\'s own way of war, are marching on her.',
     // History's day (Round 481): Asculum and the consul killed by the Tolenus, lost (Appian, Civil Wars 1.38, 1.43); the
     // gift of citizenship and the last Samnites, won (Civil Wars 1.49, 1.53).
@@ -828,7 +832,8 @@ HIST_WARS.push(
   },
   {
     id: 'sertorius', name: 'Sertorius and the Spanish rebels', title: 'The Sertorian War', province: 'hispania_citerior', from: -80, to: -79, chance: 0.6, strength: 66, severity: 3,
-    when: (s) => s.era !== 'principate',
+    // R526: Sertorius' war is his: not while he is dead, in exile or fled, nor under a First Citizen (engine/timeline.ts)
+    when: (s) => s.era !== 'principate' && actsAsHistory(s, 'sertorius'),
     intro: 'Quintus Sertorius, the last of Marius\' generals, has gone to Spain and will not lay down his arms to Sulla\'s Republic. The Lusitanians follow him like a king; he has a Senate of Roman exiles at Osca, a school for the sons of Spanish chiefs, and a white fawn that the tribesmen believe brings him messages from Diana.',
     // History's day (Round 481): the White Fawn's first victories and Lauro, lost (Plutarch, Sertorius 11–13, 18); the
     // Sucro and the dinner at Osca, won (Sertorius 19–21, 26–27; Appian, Civil Wars 1.110–115).

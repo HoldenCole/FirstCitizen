@@ -9,6 +9,7 @@ import { rand } from './rng';
 import { absMonth } from './courts';
 import { heirNote } from './heirNote';
 import * as fx from './effects';
+import { gateEvents } from './timeline';
 
 const ARC = 'ides';
 const OF = 4;
@@ -140,3 +141,7 @@ const EV: Record<string, EventDef> = {
   },
 };
 Object.assign(EVENTS, EV);
+
+// The premises of the Ides (R526, engine/timeline.ts): the diadem and the daggers are for Caesar alive and master of
+// Rome as dictator or First Citizen, and no other man on a throne.
+gateEvents(EVENTS, ['id_lupercalia', 'id_ides'], { present: ['caesar'], test: (s) => !!caesarDictatorship(s) });

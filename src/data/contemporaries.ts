@@ -255,6 +255,9 @@ export function fated(p: Person, office: string, electionYear: number): boolean 
 
 /** Mortality multiplier: famous men usually live to the year history gave them. */
 export function fameMortality(s: GameState, p: Person): number {
+  // a real consul of the fasti (engine/fasti.ts) lives to hold his consulship, while history runs on its rails
+  const fasti = s.sflags[`fastiMan_${p.id}`];
+  if (fasti !== undefined && Number(fasti) >= s.year && !s.flags.fasti_drift) return 0;
   const f = figureOf(p);
   if (!f) return 1;
   // a man history kills in a battle does not die in bed before it, and if Rome wins it his clock moves on eight years
@@ -273,3 +276,43 @@ export function fameMortality(s: GameState, p: Person): number {
   if (f.reign !== undefined && f.dies !== undefined && s.princepsId === p.id) return 0;
   return f.dies === undefined ? 1 : 0.35;
 }
+
+/** Houses whose name belongs to a span of years: before the first of the line or after the last, no Roman the game
+ *  makes bears it (the Gracchi died out with Gaius in 121 BC; the Appuleii Saturnini with the tribune in 100 BC; the
+ *  Calpurnii Bibuli begin with Caesar's colleague, born about 102 BC). Keyed 'Nomen Cognomen'. */
+export const HOUSE_YEARS: Record<string, [from: number, to: number]> = {
+  'Sempronius Gracchus': [-300, -121],
+  'Appuleius Saturninus': [-160, -100],
+  'Calpurnius Bibulus': [-110, -30],
+  'Livius Drusus': [-160, -40],
+  'Porcius Cato': [-234, -42],
+  'Hortensius Hortalus': [-140, 20],
+};
+
+/** May a man the game makes bear this house's name in this year? (data/names.ts lists the houses for whole eras.) */
+export const houseNameOk = (nomen: string, cognomen: string | undefined, year: number): boolean => {
+  const span = cognomen ? HOUSE_YEARS[`${nomen} ${cognomen.split(' ')[0]}`] : undefined;
+  return !span || (year >= span[0] && year <= span[1]);
+};
+
+/** The years a famous man's name is his alone: from a generation before his birth to a generation after his death. */
+const nameWindow = (f: Figure): [number, number] => [f.born - 45, (f.dies ?? f.born + 75) + 45];
+
+/** Why a man the game made may not hold office in `year` under his name: he bears the full name of a famous man of
+ *  that generation (a second M. Calpurnius Bibulus), or the name of a house that did not exist that year (a
+ *  Saturninus thirty years after the last of them). Famous men themselves, and the real consuls the fasti seat
+ *  (engine/fasti.ts marks them), are not namesakes. */
+export function namesakeClash(p: Pick<Person, 'praenomen' | 'nomen' | 'cognomen' | 'hist' | 'gender'>, year: number, real = false): string | undefined {
+  if (p.hist || real || p.gender !== 'm') return undefined;
+  for (const f of NAMED.get(`${p.praenomen}|${p.nomen}|${p.cognomen ?? ''}`) ?? []) {
+    const [a, b] = nameWindow(f);
+    if (year >= a && year <= b) return `the name of ${f.praenomen} ${f.nomen}${f.cognomen ? ' ' + f.cognomen : ''}`;
+  }
+  if (!houseNameOk(p.nomen, p.cognomen, year)) return `the name of the ${p.nomen} ${p.cognomen} out of its years`;
+  return undefined;
+}
+const NAMED = new Map<string, Figure[]>();
+for (const f of Object.values(INDEX)) { const k = `${f.praenomen}|${f.nomen}|${f.cognomen ?? ''}`; NAMED.set(k, [...(NAMED.get(k) ?? []), f]); }
+
+/** Every famous man of this exact name (data/fasti.ts reads them to tell the famous man from his namesake). */
+export const figuresNamed = (praenomen: string, nomen: string, cognomen?: string): Figure[] => NAMED.get(`${praenomen}|${nomen}|${cognomen ?? ''}`) ?? [];

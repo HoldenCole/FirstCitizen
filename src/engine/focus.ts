@@ -3,6 +3,8 @@
 // clicked them, so the numbers are the same and the clicks are kept for real choices.
 import type { GameState } from './types';
 import { ACTIONS, actionBlocked, actionShown, performAction } from './actions';
+import { log } from './util';
+import { tiredWhy } from './valetudoState';
 
 export interface FocusDef {
   id: string;
@@ -24,10 +26,17 @@ export const FOCI: FocusDef[] = [
 ];
 export const FOCUS_BY_ID: Record<string, FocusDef> = Object.fromEntries(FOCI.map((f) => [f.id, f]));
 
-/** The action the focus would take now, if any. Rest is taken only when stress or health call for it. */
+const open = (s: GameState, id: string) => { const a = ACTIONS.find((x) => x.id === id); return !!a && !a.arg && actionShown(s, a) && !actionBlocked(s, a); };
+
+/** Why the routine rests this month instead of working (stress high or health low, engine/valetudoState.ts), or undefined. */
+export const focusPaused = (s: GameState): string | undefined => tiredWhy(s);
+
+/** The action the focus would take now, if any. Rest is taken only when stress or health call for it; and when they
+ * call for it loudly (focusPaused) the routine rests or does nothing, instead of grinding on (R528). */
 export function focusAction(s: GameState, focusId: string): string | undefined {
   const f = FOCUS_BY_ID[focusId];
   if (!f) return undefined;
+  if (focusPaused(s)) return open(s, 'rest') ? 'rest' : undefined;
   for (const id of f.actions) {
     const a = ACTIONS.find((x) => x.id === id);
     if (!a || a.arg || !actionShown(s, a) || actionBlocked(s, a)) continue;
@@ -42,8 +51,14 @@ export function runFocus(s: GameState): number {
   const id = s.player.focus;
   if (!id || s.gameOver || s.pending.length) return 0;
   let n = 0;
+  const why = focusPaused(s);
+  if (why && s.player.actionsLeft > 0) {
+    const name = FOCUS_BY_ID[id]?.name.replace(/^The /, 'the ').replace(/^Your /, 'your ') ?? 'your routine';
+    log(s, `Your household will not let ${name} have the month: ${why}. ${focusAction(s, id) ? 'You go to the country to rest instead.' : 'The unused actions are left unspent.'}`, 'info');
+  }
   for (let guard = 0; guard < 6 && s.player.actionsLeft > 0; guard++) {
-    const act = focusAction(s, id);
+    // a month begun worn out is a month of rest, all of it: the routine does not go back to the courts at the first relief
+    const act = why ? (open(s, 'rest') ? 'rest' : undefined) : focusAction(s, id);
     if (!act) break;
     const before = s.player.actionsLeft;
     performAction(s, act);

@@ -41,6 +41,7 @@ import { isChristian } from './religionState';
 import { pietas } from './religion';
 import { merit, meritGain } from './faith';
 import { crowdColour } from './leisure';
+import { isSenator, manOfYourRank, wellBorn } from './station';
 
 type Ctx = Record<string, string | number>;
 export type Colour = 'green' | 'blue' | 'red' | 'white';
@@ -292,7 +293,7 @@ function starText(s: GameState, c: Ctx): string {
   const era = s.year >= 95 && s.year <= 99 ? '\n\nScorpus died at the turning post a little while ago, twenty-six years old with 2,048 victories, and the Circus wants a new hero.'
     : s.year >= 135 && s.year <= 146 ? '\n\nDiocles the Lusitanian has won more than a thousand races and is richer than most senators, and every boy in the stables means to be the next.'
     : '';
-  return `${NAME_OF(c)}, a driver for ${NAME[col]}, is ${c.age} years old and has won ${c.wins} races in two seasons. He was born a slave in the stables, and the master of the faction has given him a four-horse team at last. He stands in your atrium in his ${TUNIC[col]} tunic, with the leather bands still wound round his chest and the curved knife at his belt that cuts a driver free of the reins when he falls.\n\nHe asks whether a man of your rank will put his name behind him. The horses that win the great races come from Spain and Cappadocia, and cost more than the faction will spend on a boy.${era}`;
+  return `${NAME_OF(c)}, a driver for ${NAME[col]}, is ${c.age} years old and has won ${c.wins} races in two seasons. He was born a slave in the stables, and the master of the faction has given him a four-horse team at last. He stands in your atrium in his ${TUNIC[col]} tunic, with the leather bands still wound round his chest and the curved knife at his belt that cuts a driver free of the reins when he falls.\n\nHe asks whether ${manOfYourRank(s)} will put his name behind him. The horses that win the great races come from Spain and Cappadocia, and cost more than the faction will spend on a boy.${era}`;
 }
 
 // ————— the curse at the gates —————
@@ -358,6 +359,7 @@ const DEFS: Record<string, EventDef> = {
           return fx.join(`You give him a cup of wine and your good wishes, and from then on you look for his ${TUNIC[team(s) ?? 'green']} at the gates before any other`, fx.stress(s, STAR_CALM));
         } },
       { label: 'Send him away: a senator does not keep company with drivers.',
+        labelFn: (s) => (isSenator(s) ? 'Send him away: a senator does not keep company with drivers.' : wellBorn(s) ? 'Send him away: a man of your house does not keep company with drivers.' : 'Send him away: you have a name to make, and drivers will not make it.'),
         hint: () => `Dignitas ${sgn(SNUB_DIG)}; no driver will ask again for ${NO_STAR_YEARS} years`,
         effect: (s, c) => { s.flags.circusNoStar = s.year; return fx.join(`Your steward sees ${NAME_OF(c)} to the door. The old men of the Senate approve`, fx.dignitas(s, SNUB_DIG)); } },
     ],
@@ -478,7 +480,7 @@ const DEFS: Record<string, EventDef> = {
     text: (s) => {
       const curio = !underCaesar(s) && s.year > -59 ? '\n\nIn the year Caesar was first consul, the crowd at a show of gladiators stood up for young Curio and met Caesar in silence, and every man in Rome knew what it meant.' : '';
       const box = underCaesar(s) ? ` In the imperial box ${caesarName(s)} turns his head to see whom they are cheering.` : '';
-      return `You come into the Circus late, along the front of the senators' seats, and someone on the benches sees you. The chant starts by the starting gates and runs the length of the course: your name, over and over, from a hundred thousand throats.${box}${curio}`;
+      return `You come into the Circus late, ${isSenator(s) ? 'along the front of the senators\' seats' : 'climbing to your bench'}, and someone on the benches sees you. The chant starts by the starting gates and runs the length of the course: your name, over and over, from a hundred thousand throats.${box}${curio}`;
     },
     options: [
       { label: 'Stand and raise your hand to them.',
@@ -500,7 +502,7 @@ const DEFS: Record<string, EventDef> = {
   circus_hiss: {
     id: 'circus_hiss', image: '📣', title: () => 'The Circus hisses you',
     valid: (s) => atLeisure(s),
-    text: () => 'You come into the Circus along the front of the senators\' seats, and the benches by the starting gates see you. The hissing starts there and runs along the course after you like a wind through reeds, and somebody throws a fig.',
+    text: (s) => `You come into the Circus ${isSenator(s) ? 'along the front of the senators\' seats' : 'by the steps near the starting gates'}, and the benches by the starting gates see you. The hissing starts there and runs along the course after you like a wind through reeds, and somebody throws a fig.`,
     options: [
       { label: 'Sit it out, and watch the track.',
         hint: () => `Stress ${sgn(HISS_STRESS)}`,

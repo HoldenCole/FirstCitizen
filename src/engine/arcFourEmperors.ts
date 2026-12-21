@@ -10,6 +10,7 @@ import { playerDies } from './family';
 import { heirNote } from './heirNote';
 import { rand } from './rng';
 import * as fx from './effects';
+import { gateEvents } from './timeline';
 
 const ARC = 'four_emperors';
 const OF = 6;
@@ -162,3 +163,11 @@ const EV: Record<string, EventDef> = {
   },
 };
 Object.assign(EVENTS, EV);
+
+// The premises of the year's scenes (R526, engine/timeline.ts): each comes only while the emperor it shows is the one on
+// the throne, and the man who will pull him down is alive. Galba is the scenario's pretender, known by his name.
+const galbaRules = (s: GameState): boolean => { const p = s.princepsId ? s.people[s.princepsId] : undefined; return !!p?.alive && p.cognomen === 'Galba'; };
+gateEvents(EVENTS, ['fe_galba'], { test: galbaRules });
+gateEvents(EVENTS, ['fe_forum'], { test: galbaRules, alive: ['otho'] });
+gateEvents(EVENTS, ['fe_bedriacum'], { rules: 'otho', alive: ['vitellius'] });
+gateEvents(EVENTS, ['fe_table', 'fe_capitol'], { rules: 'vitellius' });

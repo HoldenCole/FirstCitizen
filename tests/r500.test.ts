@@ -524,7 +524,8 @@ describe('R500: each day of a war told once, in a whole game', () => {
     expect(s.year).toBe(90);
     const count = (...res: RegExp[]) => told.filter((e) => res.every((re) => re.test(e.text))).map((e) => `${e.year}/${e.month} ${e.text}`);
     expect(count(/Fuscus/, /killed/), 'Fuscus').toHaveLength(1);
-    expect(count(/Oppius Sabinus/), 'Sabinus').toHaveLength(1);
+    // his death (he is also consul of AD 84 on the fasti now, R527: those lines are not his death)
+    expect(count(/Oppius Sabinus/, /killed|slain|death|dies/), 'Sabinus').toHaveLength(1);
     expect(count(/Dacians/, /cross(ed)? the Danube/), 'the Dacians cross').toHaveLength(1);
     expect(count(/Tapae/), 'Tapae').toHaveLength(1);
     expect(count(/peace with Decebalus|war against the Dacians in .+ ends in terms/), 'the peace').toHaveLength(1);

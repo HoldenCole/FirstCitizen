@@ -2,13 +2,14 @@
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { clamp } from './rng';
-import { applyWorldDeltas, log, player, shortName } from './util';
+import { addYears, applyWorldDeltas, log, player, shortName } from './util';
 import { LAWS } from '../data/laws';
 import { exilePlayer } from './courts';
 import { killPerson } from './family';
 import { chance } from './rng';
 import * as fx from './effects';
 import { takeSide } from './arcs';
+import { recordFlight, recordReturn } from './timeline';
 
 const living = (s: GameState, key: string): Person | undefined => Object.values(s.people).find((p) => p.alive && p.hist === key && !s.families[p.familyId]?.isPlayer);
 
@@ -49,9 +50,13 @@ function sullanBeats(s: GameState): void {
   if (beat('march', -88, 9)) {
     applyWorldDeltas(s, { stability: -10 });
     log(s, `The tribune Sulpicius has the eastern command taken from ${shortName(sulla)} and given to ${marius ? 'old Marius' : 'another'}. ${shortName(sulla)} marches on Rome with six legions, the first Roman ever to take the city with a Roman army. Sulpicius is killed; ${marius ? 'Marius escapes to Africa' : 'his friends flee'}. Then ${shortName(sulla)} sails east to fight Mithridates.`, 'war');
+    // Marius is declared a public enemy and flees to Africa: he is out of Rome's affairs (no censor names an outlaw
+    // first man of the Senate) until he comes back with Cinna (Plutarch, Marius 35–41; Appian, Civil Wars 1.60–62)
+    if (marius) recordFlight(s, marius, addYears(s.year, 2), true);
   }
   // 87: Cinna and Marius take Rome while Sulla is away, and kill his friends
   if (beat('cinna', -87, 10) && marius) {
+    recordReturn(s, marius);
     applyWorldDeltas(s, { stability: -8 });
     const victims = Object.values(s.people).filter((p) => p.alive && p.senator && p.faction === 'optimates' && !p.hist && !s.families[p.familyId].isPlayer).slice(0, 4);
     for (const v of victims) killPerson(s, v, ', killed by Marius\' slave-guard when Marius and Cinna took Rome');

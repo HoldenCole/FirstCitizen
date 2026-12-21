@@ -40,6 +40,7 @@ import { BICILIS_ROME, exterus, fateExterus, fateOf, knowExterus, moveRegard, re
 import { addOpinion, age, log, player, sgn, shortName } from './util';
 import { clamp } from './rng';
 import * as fx from './effects';
+import { wellBorn } from './station';
 
 const pct = (p: number): string => `${Math.round(p * 100)}%`;
 const den = (n: number): string => `${n.toLocaleString('en-US')} denarii`;
@@ -259,7 +260,7 @@ const EV: Record<string, EventDef> = {
       if (Number(c.until) >= 106) {
         return `A letter comes from the Danube. Decebalus has broken the peace: he has been buying arms, taking in deserters and making war on his neighbours, and the Senate has declared him an enemy again. Caesar is going back to the river, where his architect is throwing a bridge of stone across it, and ${gn}, who commands the legions of Moesia under him, wants young officers.\n\nA friend of your house has put your name forward for a tribune's place in one of his legions.${again}`;
       }
-      return `A letter comes from the Danube. Caesar is going to the river himself this spring to settle with Decebalus, the Dacian king whom Domitian paid to keep the peace, and ${gn}, who commands the legions of Moesia under him, is choosing young men of good family for tribunes. A friend of your house has put your name forward.\n\nA young man of a senatorial house serves his first years as a tribune of a legion.${kin}`;
+      return `A letter comes from the Danube. Caesar is going to the river himself this spring to settle with Decebalus, the Dacian king whom Domitian paid to keep the peace, and ${gn}, who commands the legions of Moesia under him, is choosing ${wellBorn(s) ? 'young men of good family' : 'young officers'} for tribunes. A friend of your house has put your name forward.\n\nA young man of a senatorial house serves his first years as a tribune of a legion.${kin}`;
     },
     options: [
       { label: 'Go out to the Danube as a tribune.',

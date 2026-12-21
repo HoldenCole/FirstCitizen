@@ -5,6 +5,8 @@ import { botMonth, type Persona } from '../src/sim/bots';
 import { player, rankOf } from '../src/engine/util';
 import { SCENARIOS } from '../src/data/scenarios';
 import { isCitizen } from '../src/engine/citizenState';
+import { HIST_BY_ID } from '../src/data/histwars';
+import { outbreak } from '../src/engine/histwars';
 
 describe('start dates', () => {
   it('every scenario starts cleanly and runs for 30 years', () => {
@@ -30,10 +32,21 @@ describe('start dates', () => {
   }, 1_800_000);
 
   it('the great war of each start date is already burning', () => {
-    for (const [id, hw] of [['hannibal', 'hannibal'], ['social', 'social'], ['gracchi', 'numantia']]) {
+    for (const [id, hw] of [['hannibal', 'hannibal'], ['gracchi', 'numantia']]) {
       const s = createNewGame({ praenomen: 'Marcus', nomen: 'Tullius', background: 'miles', seed: 7, scenario: id });
       expect(s.world.wars.some((w) => w.hist === hw)).toBe(true);
       expect(s.player.soldier?.province).toBe(s.world.wars.find((w) => w.hist === hw)!.province);
     }
+  });
+
+  // R526: the 91 BC start opens in January, before Drusus is stabbed; the allies rise that autumn (Appian, Civil Wars
+  // 1.36-39), as the start's own tagline says ("Italy is about to go to war with Rome"). The war is not burning yet, and
+  // the recruit is levied in Italy, where it will break out.
+  it('the 91 BC start opens before the Social War, with the recruit in Italy where it will come', () => {
+    const s = createNewGame({ praenomen: 'Marcus', nomen: 'Tullius', background: 'miles', seed: 7, scenario: 'social' });
+    expect(s.month).toBe(0);
+    expect(s.world.wars.some((w) => w.hist === 'social')).toBe(false);
+    expect(s.player.soldier?.province).toBe(HIST_BY_ID.social.province);
+    expect(outbreak(HIST_BY_ID.social)).toEqual({ year: -91, month: 9 });
   });
 });

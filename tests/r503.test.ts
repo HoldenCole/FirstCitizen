@@ -234,7 +234,8 @@ function galba(seed = 7, background = 'miles', province?: string): GameState {
   const id = s.sflags.pretender!;
   delete s.sflags.pretender;
   beginCivilWar(s, id, 'senate');
-  expect(s.pending.map((p) => p.eventId)).toEqual(['civil_war']);
+  // R526: a soldier of the legion in Galba's own province answers the rising there (eraEvents.ts tl_rising)
+  expect(s.pending.map((p) => p.eventId)).toEqual([s.player.soldier?.province === 'hispania_citerior' ? 'tl_rising' : 'civil_war']);
   return s;
 }
 /** Galba wins (as in history): the new Princeps' word waits in the queue. */
@@ -257,7 +258,8 @@ describe('R503 L12: a soldier\'s side is his legion\'s, and a man beneath notice
     expect(EVENTS.civil_war.text(syria, {})).toMatch(/the legion will swear to the winner/);
     // whatever he does in the first hour, his side is his legion's
     for (let i = 0; i < 3; i++) {
-      for (const [prov, side] of [['hispania_citerior', 'rebel'], ['italia', 'loyalist'], ['syria', 'neutral']] as const) {
+      // (Galba's own province answers in tl_rising, with a choice of its own: tests/r526.test.ts)
+      for (const [prov, side] of [['italia', 'loyalist'], ['syria', 'neutral']] as const) {
         const s = galba(7, 'miles', prov);
         const o = EVENTS.civil_war.options[i];
         expect(o.hint!(s, {})).toMatch(/Your legion's side is yours/);

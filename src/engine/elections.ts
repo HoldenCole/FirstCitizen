@@ -9,11 +9,21 @@ import { decisionElectionParts, isPatrician } from './decisionState';
 import type { Faction, GameState, Person } from './types';
 import { factionName, imperialNames } from './factionNames';
 import { ELECTED_OFFICES, OFFICES, officeship } from '../data/offices';
-import { fated, figureOf } from '../data/contemporaries';
+import { fated, figureOf, houseNameOk, namesakeClash } from '../data/contemporaries';
+import { fastiInaugurated, fastiMen, fastiSeat, isFastiMan, prepareFasti } from './fasti';
 import { remember, rivalCanvass } from './rivalState';
 import { chance, gauss, pick, rand, randInt, shuffle } from './rng';
 import { makePerson } from './newgame';
 import { addOpinion, addYears, hasHeld, lastHeld, log, player, seatsFor, shortName, stat, yearsBetween, lawEnacted, addRelation, alliedFamilies, debtorSenators } from './util';
+
+/** History gave him this office in the year after `year`'s elections: a famous man's career (data/contemporaries.ts), or a
+ *  consulship of the fasti while history runs on its rails (engine/fasti.ts). */
+const histSeat = (s: GameState, p: Person, office: string, year: number): boolean => fated(p, office, year) || fastiSeat(s, p.id, office, year);
+/** A man the game made who bears a famous man's name in his generation does not hold office under it (R527). */
+const namesake = (s: GameState, p: Person, year: number): boolean => !!namesakeClash(p, addYears(year, 1), isFastiMan(s, p.id));
+
+/** A real consul of a later year (engine/fasti.ts) waits for it: no suffect consulship this year (Lepidus Porcina in 138). */
+const fastiLater = (s: GameState, p: Person, office: string, year: number): boolean => office === 'consul' && Number(s.sflags[`fastiMan_${p.id}`] ?? -9999) > addYears(year, 1) && !fastiSeat(s, p.id, office, year);
 
 /** Age a person will have during the given year (assume birthday has passed). */
 function ageInYear(p: Person, year: number): number {
@@ -259,8 +269,10 @@ function eligibleFame(s: GameState): Person[] {
 
 function npcCandidates(s: GameState, office: string, year: number, opts: { fill?: boolean } = {}): Person[] {
   const seats = seatsFor(s, office);
+  const fastiNext = new Set(fastiMen(s, addYears(year, 1)).map((p) => p.id));
   const eligible = Object.values(s.people).filter(
-    (p) => p.id !== s.playerId && !s.families[p.familyId].isPlayer && p.gender === 'm' && p.alive && !rivalWithdrawn(s, p.id) && eligibility(s, p, office, year).ok,
+    (p) => p.id !== s.playerId && !s.families[p.familyId].isPlayer && p.gender === 'm' && p.alive && !rivalWithdrawn(s, p.id) && eligibility(s, p, office, year).ok
+      && !(fastiNext.has(p.id) && office !== 'consul') && !fastiLater(s, p, office, year) && !namesake(s, p, year),
   );
   // ambition-weighted selection; ensure competition
   const wanted = Math.max(seats + (seats <= 2 ? 4 : 2), Math.round(seats * 1.5));
@@ -268,8 +280,8 @@ function npcCandidates(s: GameState, office: string, year: number, opts: { fill?
   eligible.sort((a, b) => b.ambition * 2 + b.dignitas / 300 - (a.ambition * 2 + a.dignitas / 300));
   // Men whom history gave this office stand for it in that year, by dispensation if need be (Scipio was
   // consul at 31 without the praetorship; Marius held it five years running). They wait for it otherwise.
-  const out: Person[] = eligibleFame(s).filter(
-    (p) => p.alive && !p.exiled && p.id !== s.playerId && !s.families[p.familyId].isPlayer && !inArms(s, p) && fated(p, office, year)
+  const out: Person[] = [...eligibleFame(s), ...(office === 'consul' ? fastiMen(s, addYears(year, 1)).filter((p) => !p.hist) : [])].filter(
+    (p) => p.alive && !p.exiled && p.id !== s.playerId && !s.families[p.familyId].isPlayer && !inArms(s, p) && histSeat(s, p, office, year)
       && !rivalWithdrawn(s, p.id) && !(office === 'tribune_plebs' && s.families[p.familyId].patrician) && !(office === 'censor' && !censorElectionYear(s, year)),
   );
   const electedAlready = new Set(Object.values(s.electedNext ?? {}).flat());
@@ -303,7 +315,8 @@ function newManCandidate(s: GameState, office: string): Person {
   const fam = pick(s, fams);
   const a = def.minAge + randInt(s, 0, 4);
   const p = makePerson(s, {
-    familyId: fam.id, gender: 'm', birthYear: addYears(s.year, -a), nomen: fam.nomen, cognomen: fam.cognomen,
+    // a cadet of the house, without a surname it did not yet (or no longer) bear (data/contemporaries.ts HOUSE_YEARS)
+    familyId: fam.id, gender: 'm', birthYear: addYears(s.year, -a), nomen: fam.nomen, cognomen: houseNameOk(fam.nomen, fam.cognomen, addYears(s.year, 1)) ? fam.cognomen : undefined,
     faction: chance(s, 0.7) ? fam.faction : pick(s, ['optimates', 'moderates', 'populares'] as const),
   });
   p.opinion = fam.relation;
@@ -340,10 +353,13 @@ export function projectRace(s: GameState, office: string): { name: string; score
   const seats = seatsFor(s, office);
   const wanted = Math.max(seats + (seats <= 2 ? 4 : 2), Math.round(seats * 1.5));
   // the same men npcCandidates would field: famous men only for their fated offices, no ex-magistrates as military tribunes
-  const fame = eligibleFame(s).filter((p) => p.alive && !p.exiled && p.id !== s.playerId && !rivalWithdrawn(s, p.id) && !s.families[p.familyId].isPlayer && !inArms(s, p) && fated(p, office, year));
+  const fame = [...eligibleFame(s), ...(office === 'consul' ? fastiMen(s, addYears(year, 1)).filter((p) => !p.hist) : [])]
+    .filter((p) => p.alive && !p.exiled && p.id !== s.playerId && !rivalWithdrawn(s, p.id) && !s.families[p.familyId].isPlayer && !inArms(s, p) && histSeat(s, p, office, year));
+  const fastiNext = new Set(fastiMen(s, addYears(year, 1)).map((p) => p.id));
   const ids = [...fame, ...Object.values(s.people)
       .filter((p) => p.id !== s.playerId && !s.families[p.familyId].isPlayer && p.gender === 'm' && p.alive && !p.hist && !fame.includes(p) && !rivalWithdrawn(s, p.id)
-        && !(office === 'military_tribune' && p.offices.some((o) => o.office !== 'military_tribune')) && eligibility(s, p, office, year).ok)
+        && !(office === 'military_tribune' && p.offices.some((o) => o.office !== 'military_tribune')) && eligibility(s, p, office, year).ok
+        && !(fastiNext.has(p.id) && office !== 'consul') && !fastiLater(s, p, office, year) && !namesake(s, p, year))
       .sort((a, b) => b.ambition * 2 + b.dignitas / 300 - (a.ambition * 2 + a.dignitas / 300))]
       .slice(0, wanted)
       .map((p) => p.id);
@@ -422,16 +438,16 @@ export function runElection(s: GameState, office: string, year: number, includeP
   // ordinary noble who out-polled him (the player still has to beat him on his own). Round 43.
   for (const r of ranking.slice(seats)) {
     const p = s.people[r.id];
-    if (p.id === s.playerId || !fated(p, office, year)) continue;
+    if (p.id === s.playerId || !histSeat(s, p, office, year)) continue;
     const top = ranking.slice(0, seats);
-    const out = [...top].reverse().find((w) => w.id !== s.playerId && !fated(s.people[w.id], office, year));
+    const out = [...top].reverse().find((w) => w.id !== s.playerId && !histSeat(s, s.people[w.id], office, year));
     if (!out) continue;
     [r.score, out.score] = [out.score + 0.5, r.score];
     ranking.sort((a, b) => b.score - a.score);
   }
   // read down the poll, passing over a man the college rules bar (collegeBarred); history's men in the top seats are read
   // first, so the gens rule passes over an ordinary noble, not a man of the fasti. A thin field falls back to the top of the poll.
-  const fasti = ranking.slice(0, seats).filter((r) => r.id !== s.playerId && fated(s.people[r.id], office, year));
+  const fasti = ranking.slice(0, seats).filter((r) => r.id !== s.playerId && histSeat(s, s.people[r.id], office, year));
   const winners: string[] = [];
   for (const r of [...fasti, ...ranking.filter((x) => !fasti.includes(x))]) if (winners.length < seats && !collegeBarred(s, office, year, r.id, winners)) winners.push(r.id);
   for (const r of ranking) if (winners.length < seats && !winners.includes(r.id)) winners.push(r.id);
@@ -446,8 +462,8 @@ export function runElection(s: GameState, office: string, year: number, includeP
 export function collegeBarred(s: GameState, office: string, year: number, id: string, colleagues: string[]): boolean {
   const p = s.people[id];
   if (!p || id === s.playerId) return false;
-  const fasti = fated(p, office, year);
-  if (seatsFor(s, office) <= 2 && colleagues.some((c) => c !== id && s.people[c]?.nomen === p.nomen && !(fasti && fated(s.people[c], office, year)))) return true;
+  const fasti = histSeat(s, p, office, year);
+  if (seatsFor(s, office) <= 2 && colleagues.some((c) => c !== id && s.people[c]?.nomen === p.nomen && !(fasti && s.people[c] && histSeat(s, s.people[c], office, year)))) return true;
   if (office !== 'consul' || id === s.princepsId || fasti) return false;
   const last = lastHeld(p, 'consul');
   return last !== undefined && yearsBetween(last, addYears(year, 1)) < 10;
@@ -499,6 +515,7 @@ export function holdElections(s: GameState): void {
       s.player.candidacy = cand = undefined;
     }
   }
+  prepareFasti(s, addYears(s.year, 1)); // a famous consul seated since January is found now (engine/fasti.ts)
   for (const office of offices) {
     const playerRuns = !!cand && cand.office === office && cand.year === s.year;
     const res = runElection(s, office, s.year, playerRuns);
@@ -585,4 +602,5 @@ export function inaugurate(s: GameState): void {
     }
   }
   s.electedNext = {};
+  fastiInaugurated(s);
 }

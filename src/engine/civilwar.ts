@@ -1,15 +1,15 @@
 // Civil war beyond the battlefield: defections bought and sold, towns that must choose, neutrals
 // squeezed by both sides — and after victory, proscription or clemency.
 import type { GameState, Person } from './types';
+import { tooYoung } from './heirAge';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick } from './rng';
 import { addOpinion, addRelation, age, player, shortName } from './util';
 import { killPerson } from './family';
 import * as fx from './effects';
 import { dynastCivilHint, dynastCivilWar } from './dynastState';
-import { governorOf } from './provstate';
 import { imperialNames } from './factionNames';
-import { SCENARIO_BY_ID } from '../data/scenarios';
+import { rebelProvinces } from './timeline';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 /** +1 when progress favours the player's side */
@@ -52,26 +52,16 @@ export const beneathWhy = (s: GameState): string => {
   return pc && age(s, pc) < SPARED.age ? 'a man of your years' : 'a man outside the Senate';
 };
 
-/** Where a scenario's pretender raised his standard, and his own legions with him: Galba in Hispania Tarraconensis
- *  (Suetonius, Galba 10), Constantine in Gaul and Britain with his father's army (Lactantius, On the Deaths of the
- *  Persecutors 24, 44). */
-const PRETENDER_HOME: Record<string, string[]> = { nero: ['hispania_citerior'], constantine: ['gallia_transalpina', 'britannia'] };
-function rebelHome(s: GameState): string[] {
-  const r = s.people[s.sflags.cwRebel ?? ''];
-  if (!r) return [];
-  if (r.hist === 'constantine') return PRETENDER_HOME.constantine;
-  const sc = SCENARIO_BY_ID[s.sflags.scenario ?? ''];
-  const p = sc?.pretender;
-  return p && r.praenomen === p.praenomen && r.nomen === p.nomen && r.cognomen === p.cognomen ? PRETENDER_HOME[sc.id] ?? [] : [];
-}
-
 /** The side a soldier in the ranks is on: his legion's. The rebel's where the rebel governs his province or raised his
  *  standard there; with those who hold Rome in Italy; anywhere else the legion waits on the news and swears to the
  *  winner ('neutral'). Undefined for a man not in the ranks. Read-only. */
 export function legionSide(s: GameState): 'rebel' | 'loyalist' | 'neutral' | undefined {
   const sol = s.player.soldier;
   if (!sol) return undefined;
-  if (governorOf(s, sol.province)?.id === s.sflags.cwRebel || rebelHome(s).includes(sol.province)) return 'rebel';
+  // the rising came to his own province and he answered it there (engine/eraEvents.ts tl_rising, R526)
+  const own = s.sflags.tl_side;
+  if (own === 'rebel' || own === 'loyalist' || own === 'neutral') return own;
+  if (rebelProvinces(s, s.sflags.cwRebel ?? '').includes(sol.province)) return 'rebel';
   return sol.province === 'italia' ? 'loyalist' : 'neutral';
 }
 
@@ -88,6 +78,8 @@ export function civilWarMonthly(s: GameState): void {
   if (s.era !== 'civil_war' || s.sflags.purple || s.pending.some((e) => e.eventId.startsWith('cw_'))) return;
   // a man in the ranks is pressed by no side's agents and sold no legion: his legion has chosen (Round 503)
   if (s.player.soldier) return;
+  // nor a boy at the head of his house: no agent presses him and no legate sells him a legion (R528)
+  if (tooYoung(s)) return;
   const side = s.sflags.cwSide;
   // no man is pressed before he has answered the war's first hour (eraEvents.ts civil_war): before, the agents came the
   // same month, while he was still undecided, and the scene was shown after he had chosen
@@ -118,7 +110,7 @@ const CW_EVENTS: Record<string, EventDef> = {
   cw_defector: {
     id: 'cw_defector', image: '🤝', title: () => 'A Legion for Sale',
     text: () => 'A legate of the other side sends a freedman by night: his legion will come over to you, for a price, and his debts paid.',
-    valid: (s) => s.era === 'civil_war' && !s.player.soldier, // no legate sells his legion to a man in the ranks (Round 503)
+    valid: (s) => s.era === 'civil_war' && !s.player.soldier && !tooYoung(s), // no legate sells his legion to a man in the ranks (Round 503), or to a boy (R528)
     options: [
       { label: 'Pay him.', hint: () => '−120,000 · war +12', blocked: (s) => (s.player.money < 120_000 ? 'Not enough money' : null), effect: (s) => fx.join(fx.money(s, -120_000), 'The legion marches into your camp with its eagle.', push(s, 12)) },
       { label: 'Promise him everything after the victory.', hint: (s) => `Intrigue check ${pct(fx.checkChance(s, 'intrigue', 8))}: he believes you (war +8); otherwise the legion stays where it is`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'intrigue', 8)) ? fx.join('He believes you.', push(s, 8)) : 'He wanted gold, not promises. The legion stays where it is.') },

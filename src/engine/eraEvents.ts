@@ -1,4 +1,5 @@
-import type { GameState } from './types';
+import type { GameState, Person } from './types';
+import { tooYoungWhy } from './heirAge';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, rand } from './rng';
 import { player, shortName, stat, addOpinion, gentes } from './util';
@@ -11,6 +12,9 @@ import { dynastCivilHint, dynastCivilWar } from './dynastState';
 import { imperialNames } from './factionNames';
 import { heirNote } from './heirNote';
 import { SPARED, beneathNotice, beneathWhy, legionSide } from './civilwar';
+import { RISINGS, figure, risingWho, ruler } from './timeline';
+import { provinceNameIn } from '../data/world';
+import { age } from './util';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 
@@ -85,6 +89,82 @@ function savedLine(s: GameState, c: Record<string, unknown>): string {
 
 const cwBattleOdds = (s: GameState, t: Tactic): number => civilBattleOdds(s, TACTICS[t].bonus, TACTICS[t].spread);
 
+// ————— a new First Citizen, and a rising in your own province (R526) —————
+
+const SUCC = { respect: 10, serve: 5, serveInf: 3, letter: 2, letterStress: 2 } as const;
+/** What he has been, in a few words: his highest office and its year. */
+function record(p: Person): string {
+  const top = ['consul', 'praetor', 'aedile', 'quaestor'].map((o) => [o, p.offices.filter((x) => x.office === o).map((x) => x.year).pop()] as const).find(([, y]) => y !== undefined);
+  if (!top) return p.senator ? 'a senator who has held no great office' : 'a man who has held no office in Rome';
+  const [o, y] = top;
+  return `${o === 'aedile' ? 'an aedile' : `${o === 'quaestor' ? 'a quaestor' : o === 'praetor' ? 'praetor' : 'consul'}`} in ${y! < 0 ? `${-y!} BC` : `AD ${y}`}`;
+}
+/** The numbers of a rising's three answers. */
+export const RISE = { withBond: 3, withOpinion: 25, romeDig: 3, romeOpinion: -25, romeFailHealth: -10, romeFailStress: 6, romeStress: 3, outStress: -2, outFailStress: 3, rulerOpinion: 10 } as const;
+/** The chance to get away to those who hold Rome, and to keep out of it: a quick wit counts. Pure. */
+export const romeOdds = (s: GameState): number => clamp(0.25 + stat(player(s), 'intrigue') * 0.025, 0.15, 0.75);
+export const outOdds = (s: GameState): number => clamp(0.35 + stat(player(s), 'intrigue') * 0.02, 0.2, 0.8);
+const risingMan = (s: GameState, c: Record<string, unknown>): Person | undefined => {
+  if (c.kind === 'cw') return s.people[String(c.rebel)];
+  const r = RISINGS.find((x) => x.id === String(c.id));
+  const p = r?.hist ? figure(s, r.hist) : undefined;
+  return p?.alive ? p : undefined;
+};
+/** A name's possessive: "Vespasianus'", "Galba's". */
+const poss = (name: string): string => (name.endsWith('s') ? `${name}'` : `${name}'s`);
+const risingName = (s: GameState, c: Record<string, unknown>): string => (c.kind === 'cw' ? shortName(s.people[String(c.rebel)]) : risingWho(s, String(c.id)));
+function risingHint(s: GameState, c: Record<string, unknown>, a: 'with' | 'rome' | 'out'): string {
+  const who = risingName(s, c);
+  const man = risingMan(s, c);
+  const sol = !!s.player.soldier;
+  const cw = c.kind === 'cw';
+  const holder = ruler(s);
+  const keeper = holder && holder.id !== s.playerId && (!man || holder.id !== man.id) ? shortName(holder) : undefined;
+  if (a === 'with') return [cw ? `You march with ${who}` : '', sol ? `bond +${RISE.withBond}` : '', man ? `${poss(who)} opinion of you +${RISE.withOpinion}` : ''].filter(Boolean).join('; ').replace(/^./, (x) => x.toUpperCase()) || 'You give him your word';
+  if (a === 'rome') {
+    const win = [cw ? 'you stand with those who hold Rome' : '', keeper ? `${poss(keeper)} opinion of you +${RISE.rulerOpinion}` : '', man ? `${poss(who)} opinion of you ${RISE.romeOpinion < 0 ? '−' : '+'}${Math.abs(RISE.romeOpinion)}` : '', sol ? `stress +${RISE.romeStress}` : `dignitas +${RISE.romeDig}`].filter(Boolean).join(', ');
+    const lose = sol ? `you are caught and kept in the column${cw ? ', and march with the legion' : ''}: health −${-RISE.romeFailHealth}, stress +${RISE.romeFailStress}` : `you are held under guard until it is over${cw ? ', and take no side' : ''}${man ? `, ${poss(who)} opinion of you −${-RISE.romeOpinion}` : ''}, stress +${RISE.romeFailStress}`;
+    return `${pct(romeOdds(s))} you get away: ${win}; otherwise ${lose}`;
+  }
+  return `${pct(outOdds(s))} you are left out of it${cw ? ' and take no side' : ''}: stress −${-RISE.outStress}; otherwise you are carried along with the rest${cw ? ' and march with the legion' : ''}: stress +${RISE.outFailStress}`;
+}
+function risingAnswer(s: GameState, c: Record<string, unknown>, a: 'with' | 'rome' | 'out'): string {
+  const who = risingName(s, c);
+  const man = risingMan(s, c);
+  const sol = s.player.soldier;
+  const cw = c.kind === 'cw';
+  const side = (x: 'rebel' | 'loyalist' | 'neutral'): string => { if (!cw) { s.sflags[`tl_rose_${String(c.id)}`] = x; return ''; } s.sflags.cwSide = x; s.sflags.tl_side = x; return dynastCivilWar(s, x); };
+  const holder = ruler(s);
+  const keeper = holder && holder.id !== s.playerId && (!man || holder.id !== man.id) ? holder : undefined;
+  if (a === 'with') {
+    const dl = side('rebel');
+    if (sol) sol.bond = clamp(sol.bond + RISE.withBond, 0, 100);
+    if (man) addOpinion(man, RISE.withOpinion, 'You stood with him when he rose');
+    return fx.join(`You shout his name with the rest${sol ? ' of the century' : ''}, and swear to ${who}`, sol ? `Bond +${RISE.withBond}` : '', man ? `${poss(who)} opinion of you +${RISE.withOpinion}` : '', dl);
+  }
+  if (a === 'rome') {
+    if (rand(s) < romeOdds(s)) {
+      const dl = side('loyalist');
+      if (keeper) addOpinion(keeper, RISE.rulerOpinion, 'You got away to his side when your province rose');
+      if (man) addOpinion(man, RISE.romeOpinion, 'You ran from his rising');
+      return fx.join(sol ? 'You slip out of the camp at night and reach a garrison that has not declared' : 'You ride out of the province before the roads are closed, and reach those who hold Rome', keeper ? `${poss(shortName(keeper))} opinion of you +${RISE.rulerOpinion}` : '', man ? `${poss(who)} opinion of you −${-RISE.romeOpinion}` : '', sol ? fx.stress(s, RISE.romeStress) : fx.dignitas(s, RISE.romeDig), dl);
+    }
+    if (sol) {
+      const dl = side('rebel');
+      return fx.join('The centurions catch you at the gate. They do not kill you; they need every man. You march in the column with the rest', fx.health(s, RISE.romeFailHealth), fx.stress(s, RISE.romeFailStress), dl);
+    }
+    const dl = side('neutral');
+    if (man) addOpinion(man, RISE.romeOpinion, 'You tried to run from his rising');
+    return fx.join(`${who}'s men stop you on the road and keep you under guard until it is over`, man ? `${poss(who)} opinion of you −${-RISE.romeOpinion}` : '', fx.stress(s, RISE.romeFailStress), dl);
+  }
+  if (rand(s) < outOdds(s)) {
+    const dl = side('neutral');
+    return fx.join(sol ? 'Your cohort is left behind to hold the winter camp, and you with it' : 'You keep your men in their quarters and your seal off every letter', fx.stress(s, RISE.outStress), dl);
+  }
+  const dl = side('rebel');
+  return fx.join('Nobody is let off. You are carried along with the rest', fx.stress(s, RISE.outFailStress), dl);
+}
+
 const ERA_EVENTS: Record<string, EventDef> = {
   crisis_begins: {
     id: 'crisis_begins', image: '🌩', title: () => 'The Republic in Crisis',
@@ -110,10 +190,10 @@ const ERA_EVENTS: Record<string, EventDef> = {
     },
     // a soldier in the ranks: each answer keeps his legion's side (civilwar.ts legionSide), and is only his own part in it
     options: [
-      { label: 'Stand with those who hold Rome.', labelFn: (s) => (s.player.soldier ? 'Shout with the rest of the legion.' : 'Stand with those who hold Rome.'),
+      { label: 'Stand with those who hold Rome.', blocked: (s) => (s.player.soldier ? null : tooYoungWhy(s)), labelFn: (s) => (s.player.soldier ? 'Shout with the rest of the legion.' : 'Stand with those who hold Rome.'),
         hint: (s) => (s.player.soldier ? `Your legion's side is yours: ${legionWords(s)}; bond +${RANKS.cheerBond}${dynastCivilHint(s, legionSide(s) ?? 'neutral')}` : `Optimates +10; populares −5; ${shortName(s.people[s.sflags.cwRebel])} −40${dynastCivilHint(s, 'loyalist')}`),
         effect: (s) => { if (s.player.soldier) return ranksHour(s, 'cheer'); const dl = dynastCivilWar(s, 'loyalist'); s.sflags.cwSide = 'loyalist'; addOpinion(s.people[s.sflags.cwRebel], -40); return fx.join(fx.standing(s, 'optimates', 10), fx.standing(s, 'populares', -5), dl); } },
-      { label: `Join the march on Rome.`, labelFn: (s) => (s.player.soldier ? 'Ask your centurion what it means for the men.' : 'Join the march on Rome.'),
+      { label: `Join the march on Rome.`, blocked: (s) => (s.player.soldier ? null : tooYoungWhy(s)), labelFn: (s) => (s.player.soldier ? 'Ask your centurion what it means for the men.' : 'Join the march on Rome.'),
         hint: (s) => (s.player.soldier ? `Your legion's side is yours: ${legionWords(s)}; officers' regard +${RANKS.askRegard}${dynastCivilHint(s, legionSide(s) ?? 'neutral')}` : `Optimates −12; populares +6; ${shortName(s.people[s.sflags.cwRebel])} +40${dynastCivilHint(s, 'rebel')}`),
         effect: (s) => { if (s.player.soldier) return ranksHour(s, 'ask'); const dl = dynastCivilWar(s, 'rebel'); s.sflags.cwSide = 'rebel'; addOpinion(s.people[s.sflags.cwRebel], 40); return fx.join(fx.standing(s, 'optimates', -12), fx.standing(s, 'populares', 6), dl); } },
       { label: 'Retire to your villa and wait.', labelFn: (s) => (s.player.soldier ? 'Keep your head down, and go where your legion goes.' : !s.player.inRome ? 'Stay at your post, far from Italy, and wait.' : 'Retire to your villa and wait.'),
@@ -171,6 +251,8 @@ const ERA_EVENTS: Record<string, EventDef> = {
   },
   npc_princeps: {
     id: 'npc_princeps', image: '👑', title: () => 'A Master for Rome',
+    // R526: the scene names him as master of Rome: not once he is dead or has lost the throne before it is read
+    valid: (s) => !!s.princepsId && !!s.people[s.princepsId]?.alive && s.princepsId !== s.playerId,
     text: (s, c) => `${shortName(s.people[s.princepsId!])} rules Rome now, as Princeps. ${princepsLine(s, c)}\n\nUnder the new order, elections are a formality for anyone the Princeps does not favour. Court his friendship, serve in his provinces — or wait for his successor.`,
     options: [{
       label: 'Adapt to the new order.',
@@ -257,10 +339,63 @@ const ERA_EVENTS: Record<string, EventDef> = {
       { label: 'Pay a donative to the legions.', hint: () => '−200,000 denarii; legion loyalty +25', blocked: (s) => (s.player.money < 200_000 ? 'Not enough money' : null), effect: (s) => { s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) + 25, 0, 100); return fx.money(s, -200_000); } },
     ],
   },
+  // A new First Citizen is a scene, not a line (R526): how he came to it (history's man, the dead man's kin, the
+  // legions' general, the Senate's choice), who he is, and what he thinks of you. ctx: pid, how, dead, kin
+  // (engine/era.ts crownSuccessor).
   imperial_succession: {
     id: 'imperial_succession', image: '👑', title: () => 'A New Princeps',
-    text: (s, c) => `${shortName(s.people[String(c.pid)])} is now First Citizen. The courtiers are already rearranging themselves around him.`,
-    options: [{ label: 'Pay your respects.', hint: () => 'His opinion of you +10', effect: (s, c) => { const p = s.people[String(c.pid)]; addOpinion(p, 10); return `${shortName(p)}'s opinion of you +10`; } }],
+    valid: (s, c) => s.princepsId === String(c.pid) && !!s.people[String(c.pid)]?.alive,
+    text: (s, c) => {
+      const p = s.people[String(c.pid)];
+      const nm = shortName(p);
+      const dead = c.dead ? s.people[String(c.dead)] : undefined;
+      const dn = dead ? shortName(dead) : 'The last First Citizen';
+      const rec = record(p);
+      const camps = s.year >= -27 ? 'the legions swear to him in their camps' : 'the armies send word that they will keep the peace';
+      const first = c.how === 'history'
+        ? `${dn} is dead, and the man Rome had been naming for months takes his place: ${nm}, ${rec}. The Senate votes him every power ${dead ? 'the dead man' : 'his predecessor'} held in a single sitting, and ${camps}.`
+        : c.how === 'kin'
+          ? `${dn} is dead, and his house keeps what he held. ${nm} is his ${String(c.kin)}, ${rec}. The Senate votes him his kinsman's powers, and the men who had hoped for another master swallow it and come to the house to be seen.`
+          : c.how === 'general'
+            ? `${dn} is dead, and left no grown son or brother to follow him. The armies settle it: ${nm}, ${rec}, the first soldier of the day and the man the legions know. The Senate meets in haste and votes him every power ${dead ? 'the dead man' : 'his predecessor'} held.`
+            : c.how === 'senate'
+              ? `${dn} is dead, with no heir of his blood and no general to claim his place. For once the Senate chooses: ${nm}, ${rec}, the most respected man on its benches. Nobody is sure the legions will keep the Senate's choice.`
+              : `The throne has stood empty, and the Senate and the armies settle at last on ${nm}, ${rec}.`;
+      const op = p.opinion >= 30 ? 'He knows your name, and thinks well of you.' : p.opinion <= -30 ? 'He knows your name, and does not like it.' : 'He hardly knows your name yet.';
+      return `${first}\n\nHe is ${age(s, p)}. ${op} The courtiers are already rearranging themselves around him.`;
+    },
+    options: [
+      { label: 'Pay your respects at once.', hint: () => `His opinion of you +${SUCC.respect}`, effect: (s, c) => { const p = s.people[String(c.pid)]; addOpinion(p, SUCC.respect, 'You paid your respects when he came to the throne'); return `You are among the first at his door. ${poss(shortName(p))} opinion of you +${SUCC.respect}`; } },
+      { label: 'Offer him your services.', hint: () => `His opinion of you +${SUCC.serve}; influence +${SUCC.serveInf}`, effect: (s, c) => { const p = s.people[String(c.pid)]; addOpinion(p, SUCC.serve, 'You offered him your services'); return fx.join(`He thanks you, and a secretary writes your name down. ${poss(shortName(p))} opinion of you +${SUCC.serve}`, fx.influence(s, SUCC.serveInf)); } },
+      { label: 'Keep your distance, and send a letter.', hint: () => `His opinion of you +${SUCC.letter}; stress −${SUCC.letterStress}`, effect: (s, c) => { const p = s.people[String(c.pid)]; addOpinion(p, SUCC.letter); return fx.join(`A polite letter, and no more. ${poss(shortName(p))} opinion of you +${SUCC.letter}`, fx.stress(s, -SUCC.letterStress)); } },
+    ],
+  },
+  // A rising in the player's own province (R526): a civil war's rebel who governs it or raised his standard there (Galba in
+  // Hispania Tarraconensis, April AD 68), or a rising history dates to a province (engine/timeline.ts RISINGS: Vindex,
+  // Vitellius on the Rhine, Vespasian in the East). The legion is here, and so is the choice. ctx: kind ('cw' | 'script'),
+  // rebel (cw) or id (script), prov.
+  tl_rising: {
+    id: 'tl_rising', image: '🦅', title: () => 'The Rising Comes to Your Province',
+    valid: (s, c) => (c.kind === 'cw' ? s.era === 'civil_war' && s.sflags.cwRebel === String(c.rebel) : true) && !player(s).exiled,
+    text: (s, c) => {
+      const prov = provinceNameIn(String(c.prov), s.year);
+      const sol = !!s.player.soldier;
+      if (c.kind === 'cw') {
+        const rebel = shortName(s.people[String(c.rebel)]);
+        const holder = ruler(s);
+        const against = holder ? (holder.id === s.playerId ? 'against you' : `against ${shortName(holder)}`) : 'against the men who hold Rome';
+        return sol
+          ? `${rebel} has risen, and he has risen here: ${prov} is his province, and its legions are his to call on, yours among them. This morning the legate had the men paraded before the eagles and read them the letter: ${rebel} marches on Rome ${against}, and every man who marches with him will have a donative when Rome is won.\n\nThe centurions are watching to see who cheers. A few men are already slipping out of the camp at night for the garrisons that have not declared. Whatever you do, you do it here, in front of your tentmates.`
+          : `${rebel} has risen in ${prov}, the province where you serve. His officers are going from town to town asking every Roman of rank to swear to him before he marches on Rome ${against}, and they have come to you.\n\nYou can swear, you can try to get away to those who hold Rome, or you can try to keep the men under you out of it.`;
+      }
+      const r = RISINGS.find((x) => x.id === String(c.id));
+      return `${r?.here ?? 'The province has risen.'}\n\nThis is ${prov}, where you serve, and nobody here will be let off choosing.${sol ? ' The centurions are watching to see who cheers.' : ''}`;
+    },
+    options: [
+      { label: 'Stand with the rising, and the legions of the province.', hint: (s, c) => risingHint(s, c, 'with'), effect: (s, c) => risingAnswer(s, c, 'with') },
+      { label: 'Stand with Rome, and get away to those who hold it.', hint: (s, c) => risingHint(s, c, 'rome'), effect: (s, c) => risingAnswer(s, c, 'rome') },
+      { label: 'Keep yourself, and the men under you, out of it.', hint: (s, c) => risingHint(s, c, 'out'), effect: (s, c) => risingAnswer(s, c, 'out') },
+    ],
   },
 };
 

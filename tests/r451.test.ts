@@ -128,6 +128,8 @@ describe('R451: a battle the sources date keeps its month (data/histwars.ts `mon
       expect(toldAt(h, 'Cannae'), `seed ${seed}`).toEqual([-216, 7]);
 
       const so = start('social', seed); so.pending = [];
+      // R526: the allies rise once Drusus is dead, in the autumn of 91 (this runs the wars alone, so he dies here)
+      for (const p of Object.values(so.people)) if (p.hist === 'drusus') { p.alive = false; p.deathYear = -91; }
       wars(so, -91, -90);
       expect(toldAt(so, 'A Consul Falls'), `seed ${seed}`).toEqual([-90, 5]);
 

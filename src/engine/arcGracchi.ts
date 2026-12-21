@@ -11,6 +11,7 @@ import { heirNote } from './heirNote';
 import { exilePlayer } from './courts';
 import { rand } from './rng';
 import * as fx from './effects';
+import { gateEvents } from './timeline';
 
 const tib = (s: GameState) => living(s, 'tiberius');
 const name = nameOf;
@@ -190,3 +191,6 @@ const EV: Record<string, EventDef> = {
   },
 };
 Object.assign(EVENTS, EV);
+
+// The premises of Tiberius' year (R526, engine/timeline.ts): Tiberius alive and free, and the Republic standing.
+gateEvents(EVENTS, ['gr_bill', 'gr_veto', 'gr_treasure', 'gr_again', 'gr_capitol'], { present: ['tiberius'], republic: true });
