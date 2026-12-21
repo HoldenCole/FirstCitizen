@@ -16,6 +16,9 @@ import { nemesis } from './houses';
 import * as fx from './effects';
 import { ruleScale } from './rules';
 
+/** Years between civil suits brought by any rival house (R531). */
+export const SUIT_ANY_GAP = 4;
+
 function choosePlan(s: GameState, r: Rival): RivalPlan {
   const head = headOf(s, s.families[r.famId]);
   if (!head) return r.plan ?? 'coalition'; // the house has no head just now
@@ -97,8 +100,11 @@ function planOutcome(s: GameState, famId: string, plan: RivalPlan): string {
       const charge = s.player.repetundaeRisk > s.player.bribeRisk ? 'repetundae' : 'ambitus';
       scheduleTrial(s, { charge, prosecutorId: head.id, defendantId: s.playerId, playerRole: 'defendant', strength: clamp(35 + risk / 2, 20, 90) });
       out = `He lays a charge against you: ${charge === 'repetundae' ? 'extortion' : 'electoral bribery'}. The trial is next month (Actions → Law to prepare)`;
-    } else if (!s.player.trial && !player(s).exiled && !(s.flags[`suit_${famId}`] !== undefined && s.year - s.flags[`suit_${famId}`] < 5)) {
+    } else if (!s.player.trial && !player(s).exiled && !(s.flags[`suit_${famId}`] !== undefined && s.year - s.flags[`suit_${famId}`] < 5)
+      // and not within four years of any rival's suit: three houses at feud took a man to court every other year (R531)
+      && !(s.flags.suitAny !== undefined && s.year - s.flags.suitAny < SUIT_ANY_GAP)) {
       s.flags[`suit_${famId}`] = s.year;
+      s.flags.suitAny = s.year;
       // a clean man is sued instead: no exile, but damages, and the whole Forum watching
       scheduleTrial(s, { charge: 'civil', prosecutorId: head.id, defendantId: s.playerId, playerRole: 'defendant', strength: 45 });
       out = `Finding no crime, he sues you instead, ${(s.player.trial as { claim?: string } | undefined)?.claim ?? 'over money and land'}. The hearing is next month (Actions → Law to prepare): if you lose, you pay damages`;

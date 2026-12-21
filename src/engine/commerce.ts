@@ -15,6 +15,10 @@ import { tollsOn } from './portoria';
 import { ventureEdge, ventureEdgeNote } from './institorState';
 import { isTripVenture, onTrip } from './mercatorState';
 
+/** A voyage's chance of news halfway, and the months between such news at least (R531). */
+export const MOMENT_CHANCE = 0.25;
+export const MOMENT_GAP = 6;
+
 const absMonth = (s: GameState): number => s.year * 12 + s.month;
 
 // ————— markets —————
@@ -490,7 +494,12 @@ export function venturesMonthly(s: GameState, lines: string[]): void {
       // halfway: storm, pirates, a crash in the price, a partner who wants more
       if (!x.moment && now >= x.due - Math.ceil(v.months / 2)) {
         x.moment = 1;
-        if (chance(s, 0.5) && !s.pending.some((e) => e.eventId === 'venture_moment')) s.pending.push({ eventId: 'venture_moment', ctx: { i: vs.indexOf(x), kind: momentKind(s, x) } });
+        // a quarter of voyages bring news on the way, and not two within half a year (R531: a merchant with many
+        // cargoes heard from every one of them)
+        if (chance(s, MOMENT_CHANCE) && s.stats.monthsPlayed - (s.flags.ventureMomentAt ?? -999) >= MOMENT_GAP && !s.pending.some((e) => e.eventId === 'venture_moment')) {
+          s.flags.ventureMomentAt = s.stats.monthsPlayed;
+          s.pending.push({ eventId: 'venture_moment', ctx: { i: vs.indexOf(x), kind: momentKind(s, x) } });
+        }
       }
       continue;
     }

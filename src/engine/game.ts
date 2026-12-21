@@ -20,6 +20,7 @@ import './greatness';
 import './courtiers';
 import './rivalDeals';
 import './salutatio';
+import './festa'; // keep a festival by choice (R531)
 import './electionEve';
 import './convivium';
 import './elder';

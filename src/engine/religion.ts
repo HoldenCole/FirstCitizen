@@ -176,7 +176,9 @@ export function religionMonthly(s: GameState): void {
 type Ctx = Record<string, string | number>;
 /** Years after a scene of each rite before it comes as a scene again (even odds that year, certain the next), unless
  *  something is at stake. */
-export const RITE_GAP = { saturnalia: 4, parentalia: 4, lupercalia: 4, megalesia: 4, vows: 4 } as const;
+// the festivals come as scenes only every tenth year or so; the years between, a line, and the keep_ actions of
+// engine/festa.ts let a man take part when he chooses (R531)
+export const RITE_GAP = { saturnalia: 10, parentalia: 10, lupercalia: 10, megalesia: 10, vows: 4 } as const;
 /** A Christian under the old laws must answer the emperor's vows every third year, as before. */
 export const VOWS_GAP_HUNTED = 3;
 /** A victory or a treason trial makes the vows a scene only if the last was at least this many years ago. */
@@ -317,6 +319,26 @@ const lupercusFit = (s: GameState): boolean => !humbleBorn(s) || !!s.flags.eques
 
 /** February: the days of the dead, and on the fifteenth the Lupercalia. A young man (16 to 30) is asked to run; anyone
  *  else keeps the Parentalia; a death in the house since the last days of the dead makes the Parentalia a scene. */
+/** February's rite for this man: the Parentalia, or the Lupercalia for a young man fit to run. */
+export function februaryKey(s: GameState): 'parentalia' | 'lupercalia' {
+  const a = age(s, player(s));
+  const dead = newlyDead(s, s.sflags.riteMourned);
+  // the Luperci are young men, not boys, and of equestrian birth or better (Valerius Maximus 2.2.9; Round 530): a
+  // shopkeeper's son or a man from the ranks is not asked to run
+  return dead || a < 16 || a > 30 || !lupercusFit(s) ? 'parentalia' : 'lupercalia';
+}
+
+/** A year's rite kept by choice (the keep_ actions of engine/festa.ts, R531): its scene, as the year would have given it. */
+export function keepRite(s: GameState, key: 'parentalia' | 'lupercalia' | 'saturnalia' | 'megalesia'): void {
+  if (key === 'parentalia' || key === 'lupercalia') {
+    const dead = key === 'parentalia' ? newlyDead(s, s.sflags.riteMourned) : undefined;
+    queueRite(s, key, `fest_${key}`, key === 'parentalia' ? PARENTALIA : LUPERCALIA, dead ? { dead: dead.id } : {});
+    if (dead) s.sflags.riteMourned = dead.id;
+    return;
+  }
+  queueRite(s, key, `fest_${key}`, key === 'saturnalia' ? SATURNALIA : MEGALESIA);
+}
+
 function februaryRites(s: GameState, quiet: boolean): void {
   if (isChristian(s)) {
     riteLog(s, 'february', riteLine(s, 'february', [
@@ -325,11 +347,8 @@ function februaryRites(s: GameState, quiet: boolean): void {
     ]), 1);
     return;
   }
-  const a = age(s, player(s));
   const dead = newlyDead(s, s.sflags.riteMourned);
-  // the Luperci are young men, not boys, and of equestrian birth or better (Valerius Maximus 2.2.9; Round 530): a
-  // shopkeeper's son or a man from the ranks is not asked to run
-  const key = dead || a < 16 || a > 30 || !lupercusFit(s) ? 'parentalia' : 'lupercalia';
+  const key = februaryKey(s);
   if (!quiet && riteDue(s, key, RITE_GAP[key], !!dead)) {
     queueRite(s, key, `fest_${key}`, key === 'parentalia' ? PARENTALIA : LUPERCALIA, dead ? { dead: dead.id } : {});
     if (dead) s.sflags.riteMourned = dead.id;

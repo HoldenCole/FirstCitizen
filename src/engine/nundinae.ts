@@ -4,13 +4,19 @@
 // round whatever else is happening: a petition, a rumour, a dealer, news from the farms.
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
+import { ACTIONS } from './actions';
 import { isWard } from './childState';
 import { age, player } from './util';
 import * as fx from './effects';
 
 export const EVERY = 4; // months between the market days that bring you something, while they are new
-export const LIFE_MAX = 24;
-export const gapAfter = (seen: number) => (seen < 8 ? EVERY : 12);
+/** Market days that come unbidden in a life: the first few show what the day is; after that you go down to the
+ *  market when you choose (the action below), and it finds you on its own only every other year (R531). */
+export const LIFE_MAX = 10;
+export const SHOWN = 3;
+export const gapAfter = (seen: number) => (seen < SHOWN ? EVERY : 24);
+/** The months between market days you go looking for. */
+export const ACT_GAP = 2;
 const KINDS = ['petition', 'rumour', 'dealer', 'farms'] as const;
 
 export function nundinaeMonthly(s: GameState): void {
@@ -21,11 +27,28 @@ export function nundinaeMonthly(s: GameState): void {
   const life = s.flags[`nundinaeL_${s.playerId}`] ?? 0;
   if (life >= LIFE_MAX || s.stats.monthsPlayed - (s.flags.nundinaeAt ?? -999) < gapAfter(life)) return;
   s.flags[`nundinaeL_${s.playerId}`] = life + 1;
+  queueMarket(s);
+}
+
+/** The next market day's scene (its kinds come round in turn, and their texts after them). */
+function queueMarket(s: GameState): void {
   const n = s.flags.nundinaeN ?? 0;
   s.flags.nundinaeAt = s.stats.monthsPlayed;
   s.flags.nundinaeN = n + 1;
   s.pending.push({ eventId: 'nundinae', ctx: { kind: KINDS[n % KINDS.length], v: n } });
 }
+
+ACTIONS.push({
+  id: 'market_day', name: 'Go Down on Market Day', category: 'social',
+  desc: 'The country people are in Rome for the nundinae: walk the stalls, hear your country clients\' troubles, the rumours under the notices, a dealer\'s wares, news from your farms.',
+  visible: (s) => !isWard(s) && age(s, player(s)) >= 18 && !(s.era === 'principate' && s.princepsId === s.playerId),
+  blocked: (s) => {
+    if (!s.player.inRome) return 'Market day is in Rome.';
+    return s.stats.monthsPlayed - (s.flags.nundinaeAt ?? -999) < ACT_GAP ? 'You were at the market last month; nothing much will have changed.' : null;
+  },
+  gain: () => 'A petition, a rumour, a dealer or news from the farms',
+  run: (s) => { queueMarket(s); return 'You go down into the Forum with the market crowd.'; },
+});
 
 const TEXT: Record<string, string[]> = {
   petition: ['A farmer from your tribe has walked in from the hills for market day, with his neighbour, and a quarrel over a boundary stone that has gone on since their grandfathers. They want you to settle it.', 'Two of your country clients are waiting with a dispute over a mule that was sold lame, or went lame after it was sold; they are agreed only that you must judge it.', 'A widow from your tribe has come in with the market carts: her husband\'s brother has taken the oxen, and says the will gave them to him. She has the will. She cannot read it.', 'A knot of veterans who farm near your estates want you to speak to the magistrate about a road that the floods took, and that nobody will mend.'],

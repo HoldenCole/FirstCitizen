@@ -188,7 +188,7 @@ describe('his letters', () => {
     expect(kings).toBe(1);
   });
 
-  it('come about two or three times a year at most', () => {
+  it('come about once a year (R531: twice was too often), never more than two a year', () => {
     const s = setup(-120, 0, 7);
     place(s, 1, 'rhodes', 12);
     let n = 0;
@@ -198,8 +198,8 @@ describe('his letters', () => {
       n += s.pending.filter((p) => p.eventId.startsWith('inst_') && p.eventId !== 'inst_clades').length;
       s.pending = [];
     }
-    expect(n).toBeGreaterThanOrEqual(10);
-    expect(n).toBeLessThanOrEqual(30);
+    expect(n).toBeGreaterThanOrEqual(5);
+    expect(n).toBeLessThanOrEqual(20);
   });
 });
 

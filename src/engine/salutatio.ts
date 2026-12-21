@@ -4,6 +4,7 @@
 // Refuse him, and he remembers that too. The faces repeat: a man you helped before may come again.
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
+import { ACTIONS } from './actions';
 import { chance, pick } from './rng';
 import { age, player, rankOf } from './util';
 import { freshName, howOf, list, meet, TRADES } from './acquaintances';
@@ -27,11 +28,36 @@ export function atriumCrowd(s: GameState): string {
   return n < 15 ? 'A handful of clients wait in your atrium at dawn' : n < 60 ? 'Your atrium is busy at dawn, a few dozen togas' : n < 200 ? 'Your atrium is crowded at dawn; the line runs out into the street' : 'At dawn the crowd before your house blocks the street; your nomenclator whispers names as fast as he can';
 }
 
-/** Monthly: about one month in seven in Rome, a client asks for something at the morning salutatio. */
-export function salutatioMonthly(s: GameState): void {
+/** The first mornings come on their own, to show what the salutatio is; after that a client's ask comes when you
+ *  open your doors to hear one (the action below), and only now and then unbidden (R531). */
+export const SALUT_SHOWN = 2;
+/** A month's chance of an unbidden ask while the salutatio is new, and after; and the months between unbidden ones. */
+export const SALUT_CHANCE = 0.14;
+export const SALUT_LATER = 0.02;
+export const SALUT_GAP = 12;
+/** The months between asks you go looking for (the action). */
+export const SALUT_ACT_GAP = 2;
+
+const salutOk = (s: GameState): boolean => {
   const pc = player(s);
-  if (s.gameOver || !pc.alive || pc.exiled || !s.player.inRome || s.player.soldier || isWard(s) || age(s, pc) < 18) return;
-  if ((s.era === 'principate' && s.princepsId === s.playerId) || s.pending.length || !chance(s, 0.14)) return;
+  return !s.gameOver && pc.alive && !pc.exiled && s.player.inRome && !s.player.soldier && !isWard(s) && age(s, pc) >= 18
+    && !(s.era === 'principate' && s.princepsId === s.playerId);
+};
+
+/** Monthly: while it is new, about one month in seven in Rome a client asks for something at the morning salutatio;
+ *  later, rarely, and never within a year of the last. */
+export function salutatioMonthly(s: GameState): void {
+  if (!salutOk(s) || s.pending.length) return;
+  const seen = s.flags.salutatioSeen ?? 0;
+  if (seen >= SALUT_SHOWN && s.stats.monthsPlayed - (s.flags.salutatioAt ?? -999) < SALUT_GAP) return;
+  if (!chance(s, seen < SALUT_SHOWN ? SALUT_CHANCE : SALUT_LATER)) return;
+  queueSalutatio(s);
+}
+
+/** A client's ask at dawn, queued (the unbidden scene and the action share it). */
+export function queueSalutatio(s: GameState): void {
+  s.flags.salutatioSeen = (s.flags.salutatioSeen ?? 0) + 1;
+  s.flags.salutatioAt = s.stats.monthsPlayed;
   const ask = pick(s, Object.keys(ASKS) as Ask[]);
   // a face you have helped before comes back about a third of the time
   const known = list(s).filter((a) => a.kind === 'client' && a.owed > 0);
@@ -72,3 +98,19 @@ const EV: Record<string, EventDef> = {
   },
 };
 Object.assign(EVENTS, EV);
+
+// Hearing the morning's petitions is a thing you choose to do (R531): the doors open, and one client of the crowd is
+// heard. Not more than once in two months, so the scene stays an occasion.
+ACTIONS.push({
+  id: 'receive_callers', name: 'Hear the Morning Callers', category: 'social',
+  desc: 'Open your doors at dawn and hear what one of your clients has come to ask: a lawsuit, a loan, a post for his son, a dowry. Grant it and he is yours by name; refuse, and he remembers that too.',
+  visible: (s) => !isWard(s) && age(s, player(s)) >= 18 && !(s.era === 'principate' && s.princepsId === s.playerId),
+  blocked: (s) => {
+    if (!s.player.inRome) return 'Your clients wait at your door in Rome.';
+    if (s.player.soldier) return 'You are with the legion.';
+    const ago = s.stats.monthsPlayed - (s.flags.salutatioAt ?? -999);
+    return ago < SALUT_ACT_GAP ? 'You heard your clients\' asks last month; let the line form again.' : null;
+  },
+  gain: () => 'One client\'s ask: grant it for his loyalty, or refuse',
+  run: (s) => { queueSalutatio(s); return `${atriumCrowd(s)}. Your nomenclator brings one of them forward.`; },
+});

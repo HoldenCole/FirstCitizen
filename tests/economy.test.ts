@@ -84,7 +84,7 @@ it('a senator in your debt votes with you, and a called loan can ruin him', () =
 
 it('a venture has a moment halfway home, and the choice changes its odds', () => {
   let seen = false;
-  for (let seed = 1; seed <= 20 && !seen; seed++) {
+  for (let seed = 1; seed <= 40 && !seen; seed++) {
     const s = game(seed);
     s.player.money = 200_000;
     s.month = 4;

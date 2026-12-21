@@ -3,9 +3,11 @@
 import { RULE_KEYS, RULE_SCALE, rulesOf, type RuleKey } from '../engine/rules';
 import type { GameState, RuleLevel } from '../engine/types';
 
-/** The chance of a chance scene in a month at the ordinary pace: engine/turn.ts multiplies this same 0.45 by the dial
- *  (tests/rules.test.ts holds the two together). */
-export const BASE_SCENE_CHANCE = 0.45;
+/** The chance of a chance scene in a month at the ordinary pace, and its share in a month after one with a scene:
+ *  engine/turn.ts (RANDOM_EVENT_CHANCE, AFTER_SCENE) multiplies these same numbers by the dial (tests/rules.test.ts
+ *  holds them together). */
+export const BASE_SCENE_CHANCE = 0.3;
+export const AFTER_SCENE_SHARE = 0.5;
 
 const pct = (x: number): string => `${Math.round(x * 100)}%`;
 /** "40% less often" for a factor of 0.6, "50% more often" for 1.5, and `same` at 1. */
@@ -25,7 +27,7 @@ export const RULE_TEXT: Record<RuleKey, RuleText> = {
     name: 'Pace of life',
     label: { low: 'Quiet', normal: 'Ordinary', high: 'Busy' },
     // the roll is made only in a month that brings no other scene (engine/turn.ts), so the line says so
-    desc: (lv) => `In a month that brings no other scene, a chance scene comes ${pct(BASE_SCENE_CHANCE * RULE_SCALE.pace[lv])} of the time${lv === 'normal' ? '' : ` (${pct(BASE_SCENE_CHANCE)} in the ordinary world)`}.`,
+    desc: (lv) => `In a month that brings no other scene, a chance scene comes ${pct(BASE_SCENE_CHANCE * RULE_SCALE.pace[lv])} of the time${lv === 'normal' ? '' : ` (${pct(BASE_SCENE_CHANCE)} in the ordinary world)`}, and half as often in the month after a scene.`,
   },
   mortality: {
     name: 'Mortality',

@@ -40,6 +40,10 @@ const withSmear = (s: GameState) => chanceIf(s, (c) => { const r = c.rival!; r.p
 /** Feeding the procession: 25 denarii a client. */
 const walkCost = (s: GameState) => s.player.clients * 25;
 const OMEN = 3;
+/** The eve is a scene when the chance lies between this and its complement (or for the consulship); the count at the
+ *  baskets comes in this share of contested elections (R531). */
+export const EVE_DOUBT = 0.15;
+export const BASKETS = 0.25;
 const GREET = 2;
 const TRIBES = ['tribe Romilia', 'tribe Pollia', 'tribe Galeria', 'tribe Fabia', 'tribe Cornelia', 'tribe Aemilia', 'tribe Voltinia'];
 /** The prerogative century's vote moves the rest: applied once, when polling day is resolved. */
@@ -54,12 +58,16 @@ export function electionEveMonthly(s: GameState): void {
   s.flags.eveYear = s.year;
   // from AD 14 the Senate chooses the magistrates (Tacitus, Annals 1.15): no tribes, no Campus, no prerogative century
   if (senateChooses(s)) { queueSenateEve(s, c.office); return; }
-  s.pending.push({ eventId: 'election_eve', ctx: {} });
-  s.flags.prerogFor = chance(s, winChance(s, c.office)) ? 1 : 0; // the lot for the prerogative century, drawn now and shown on the day
+  // the night before is a scene the first time, and later when the vote is in doubt or the consulship is at stake; a
+  // sure thing either way
+  // is slept through (R531: four scenes for every election was too many)
+  const w = winChance(s, c.office);
+  if (!s.flags.eveSeen || c.office === 'consul' || (w >= EVE_DOUBT && w <= 1 - EVE_DOUBT)) { s.flags.eveSeen = 1; s.pending.push({ eventId: 'election_eve', ctx: {} }); }
+  s.flags.prerogFor = chance(s, w) ? 1 : 0; // the lot for the prerogative century, drawn now and shown on the day
   s.pending.push({ eventId: 'polling_day', ctx: {} });
   // written tablets came in with the ballot laws of 139–107 BC (the Senate's own vote, from AD 14, returned above)
   const tablets = s.year >= -139;
-  if (tablets && s.player.candidacy?.rival && chance(s, 0.5)) s.pending.push({ eventId: 'polling_baskets', ctx: {} }); // the count, at the ballot baskets
+  if (tablets && s.player.candidacy?.rival && chance(s, BASKETS)) s.pending.push({ eventId: 'polling_baskets', ctx: {} }); // the count, at the ballot baskets
 }
 
 /** The emperor on the throne, if it is another man and he is alive. */

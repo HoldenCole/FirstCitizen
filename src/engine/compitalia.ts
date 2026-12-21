@@ -15,7 +15,7 @@ import * as fx from './effects';
 export const GAMES = 300;
 export const CLUB = 1000;
 /** Years after a scene of the Compitalia before it is a scene again (even odds that year, certain the next). */
-export const COMPITALIA_GAP = 4;
+export const COMPITALIA_GAP = 10; // and the keep_compitalia action of engine/festa.ts when you choose (R531)
 
 /** The Senate's ban, from the decree of 64 BC to Clodius' law of 58. */
 const senateBan = (s: GameState) => s.year >= -64 && s.year < -58;
@@ -118,3 +118,10 @@ const EV: Record<string, EventDef> = {
   },
 };
 Object.assign(EVENTS, EV);
+
+/** The Compitalia kept by choice (engine/festa.ts, R531). */
+export function keepCompitalia(s: GameState): void {
+  s.flags.compitaliaYear = s.year;
+  delete s.flags.compitaliaWait;
+  queueRite(s, 'compitalia', 'compitalia', OPENINGS);
+}

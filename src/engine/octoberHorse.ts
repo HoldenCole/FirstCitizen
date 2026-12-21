@@ -15,7 +15,7 @@ import * as fx from './effects';
 export const WINE = 500;
 export const WIN = 0.5;
 /** Years between scenes of the October Horse (engine/calendar.ts foretells it on the same count). */
-export const GAP = 4;
+export const GAP = 10; // a scene every tenth year; the keep_october action of engine/festa.ts when you choose (R531)
 
 const pontifex = (s: GameState) => player(s).currentOffice === 'pontifex_maximus' || !!s.magistrates.pontifex_maximus?.includes(s.playerId);
 const ASK = [
@@ -46,6 +46,7 @@ export function octoberHorseMonthly(s: GameState): void {
   const pc = player(s);
   if (s.month !== 9 || s.year >= 390 || s.gameOver || pc.exiled || !s.player.inRome || isWard(s) || age(s, pc) < 18) return;
   if (s.era === 'principate' && s.princepsId === s.playerId) return; // the emperor does not stand the Subura its wine
+  if (s.flags.octoberKept === s.year) return; // kept by choice this month (keepOctober)
   if (s.year - (s.flags.octoberAt ?? -9999) >= GAP && !s.pending.length) {
     s.flags.octoberAt = s.year;
     queueRite(s, 'october', 'october_horse', OPENINGS);
@@ -85,3 +86,10 @@ const EV: Record<string, EventDef> = {
   },
 };
 Object.assign(EVENTS, EV);
+
+/** The October Horse kept by choice (engine/festa.ts, R531). */
+export function keepOctober(s: GameState): void {
+  s.flags.octoberAt = s.year;
+  s.flags.octoberKept = s.year;
+  queueRite(s, 'october', 'october_horse', OPENINGS);
+}

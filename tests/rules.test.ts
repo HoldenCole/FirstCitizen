@@ -10,7 +10,7 @@ import { yearlyWars } from '../src/engine/military';
 import { rivalsMonthly } from '../src/engine/rivals';
 import { headOf } from '../src/engine/rivalState';
 import { absMonth } from '../src/engine/courts';
-import { BASE_SCENE_CHANCE, RULE_TEXT, rulesLine } from '../src/ui/rulesText';
+import { BASE_SCENE_CHANCE, AFTER_SCENE_SHARE, RULE_TEXT, rulesLine } from '../src/ui/rulesText';
 import type { RuleLevel } from '../src/engine/types';
 
 const BASE = { praenomen: 'Marcus', nomen: 'Fabius', background: 'nobilis' as const, seed: 7 };
@@ -93,9 +93,9 @@ it('the Rivals dial scales how fast a rival house ripens its plan', () => {
 });
 
 it('the words on the new-game screen state the numbers the dials move', () => {
-  expect(RULE_TEXT.pace.desc('low')).toContain('a chance scene comes 30% of the time');
-  expect(RULE_TEXT.pace.desc('normal')).toContain('a chance scene comes 45% of the time');
-  expect(RULE_TEXT.pace.desc('high')).toContain('a chance scene comes 60% of the time');
+  expect(RULE_TEXT.pace.desc('low')).toContain('a chance scene comes 20% of the time');
+  expect(RULE_TEXT.pace.desc('normal')).toContain('a chance scene comes 30% of the time');
+  expect(RULE_TEXT.pace.desc('high')).toContain('a chance scene comes 40% of the time');
   expect(RULE_TEXT.mortality.desc('low')).toContain('40% less often');
   expect(RULE_TEXT.mortality.desc('high')).toContain('50% more often');
   expect(RULE_TEXT.frontiers.desc('low')).toContain('40% less often');
@@ -104,7 +104,10 @@ it('the words on the new-game screen state the numbers the dials move', () => {
   expect(RULE_TEXT.rivals.desc('high')).toContain('50% faster');
   for (const k of RULE_KEYS) expect(RULE_SCALE[k].normal).toBe(1); // the middle button is the ordinary world
   // the chance the words promise is the one the month rolls
-  expect(readFileSync(join(__dirname, '../src/engine/turn.ts'), 'utf8')).toContain(`const evChance = ${BASE_SCENE_CHANCE} * ruleScale(s, 'pace')`);
+  const turnSrc = readFileSync(join(__dirname, '../src/engine/turn.ts'), 'utf8');
+  expect(turnSrc).toContain(`export const RANDOM_EVENT_CHANCE = ${BASE_SCENE_CHANCE};`);
+  expect(turnSrc).toContain(`export const AFTER_SCENE = ${AFTER_SCENE_SHARE};`);
+  expect(turnSrc).toContain("const evChance = RANDOM_EVENT_CHANCE * (afterScene ? AFTER_SCENE : 1) * ruleScale(s, 'pace')");
   const s = createNewGame({ ...BASE, rules: { pace: 'high', frontiers: 'low', rivals: 'high' } });
   expect(rulesLine(s)).toBe('Pace of life busy · Mortality Roman · Frontiers quiet · Rivals relentless');
 });

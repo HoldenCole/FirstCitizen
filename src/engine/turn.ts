@@ -406,6 +406,11 @@ export function economy(s: GameState): MonthReport {
 }
 
 /** The core turn. Advances one month. */
+/** A month's chance of a random scene when nothing else is waiting (it was 0.45: R531), and its share in a month that
+ *  follows one with a scene. */
+export const RANDOM_EVENT_CHANCE = 0.3;
+export const AFTER_SCENE = 0.5;
+
 export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain' = 'abstain'): MonthReport {
   runFocus(s);
   const report = economy(s);
@@ -641,7 +646,9 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   if (!s.flags.equestrian && netWorth(s) >= 100_000) s.pending.push({ eventId: 'equestrian_status', ctx: {} });
 
   // —— Random event ——
-  const evChance = 0.45 * ruleScale(s, 'pace'); // the Pace of life dial (engine/rules.ts; its words in ui/rulesText.ts)
+  // a month after one that brought a scene is mostly left quiet, so the months between scenes are felt (R531)
+  const afterScene = s.flags.sceneMonth === s.stats.monthsPlayed - 1;
+  const evChance = RANDOM_EVENT_CHANCE * (afterScene ? AFTER_SCENE : 1) * ruleScale(s, 'pace'); // the Pace of life dial (engine/rules.ts; its words in ui/rulesText.ts)
   const quiet = s.player.quietUntil !== undefined && absMonth(s) < s.player.quietUntil;
   if (s.pending.length === 0 && !quiet && rand(s) < evChance) {
     const ev = pickRandomEvent(s);
@@ -680,6 +687,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   // some lines were already logged where they happened (ventures, schooling): don't repeat them a month later
   const logged = new Set(s.log.slice(-80).map((e) => e.text));
   for (const l of report.lines) if (!logged.has(l)) log(s, l, reportTone(l));
+  if (s.pending.length) s.flags.sceneMonth = s.stats.monthsPlayed;
   return report;
 }
 
