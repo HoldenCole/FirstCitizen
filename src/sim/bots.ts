@@ -100,6 +100,8 @@ function handleEvents(s: GameState, persona: Persona): void {
     if (pe.eventId === 'soldier_discharge') { const sol = s.player.soldier; choice = sol && (sol.rank >= 5 || age(s, player(s)) >= (sol.rank >= 4 ? 31 : 27)) ? 0 : 1; }
     if (pe.eventId === 'soldier_discharge' && s.flags.peregrinus) { const sol = s.player.soldier; const earned = sol && ((sol.rank >= 3 && (sol.unit === 'auxilia' || sol.campaigns >= 4)) || (sol.unit === 'auxilia' && sol.campaigns >= 6)); choice = earned || age(s, player(s)) >= 36 ? 0 : 1; }
     if (pe.eventId === 'socius_rising') choice = 0;
+    // a soldier whose cohort is chosen for the lot swears he held his place: the plea's odds of death are always the smaller
+    if (pe.eventId === 'decimatio_lot' && persona !== 'random' && allowed.some((a) => a.i === 1)) choice = 1;
     // a special choice that is blocked (no money for the advocate) falls back to the first open one
     if (ev.options[choice]?.blocked?.(s, pe.ctx) && allowed.length) choice = allowed[0].i;
     const before = s.pending.length;

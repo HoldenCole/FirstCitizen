@@ -620,6 +620,11 @@ export interface Exterus {
   token?: boolean;
   /** the head of your house who knew him (s.playerId then): an heir knows his father's people by name */
   by: string;
+  /** his old age (engine/senectus.ts): the year he dies (moved by a physician's rally), whether he has written of it,
+   *  and whether your house promised to stand by his heir */
+  senex?: { dies: number; wrote?: 1; pledged?: 1 };
+  /** the god he sent your house, and where it went (R456): 'sent' while the scene waits */
+  deus?: { short: string; where: 'sent' | 'home' | 'temple' | 'kept' | 'jerusalem' | 'thanks'; at?: string };
   /** what passed between him and your house, oldest first (at most EXTERI_NOTES) */
   notes: { y: number; t: string }[];
   // —— R438: a cast you can act on (engine/amiciExteri.ts); all optional, absent in older saves ——

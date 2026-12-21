@@ -334,7 +334,11 @@ describe('R440: the court as the exile meets it, in its own years', () => {
           expect(text, where).not.toMatch(/undefined|NaN|\[object|\(\s*\)|\s{2}|[.!?]\s+[a-z][a-z]+\b/);
           expect(text, where).not.toMatch(/\b(the|a|of|at|in|and|his|her)\s+\1\b/i);
           const g = godsIn(d.id, y);
-          if (g) expect(text, where).toContain(`Their worship is their own: ${g}.`);
+          // the gods line names the shrine unless the court's ways have just named it (R458: the grove of Daphne once)
+          const shrine = g?.match(/, worshipped (?:in|at) ([^,]+)/);
+          const once = g && shrine ? g.replace(shrine[0], '') : g;
+          if (g) expect(text.includes(`Their worship is their own: ${g}.`)
+            || (!!shrine && text.includes(`Their worship is their own: ${once}.`) && text.includes(shrine[1].replace(/^the /, '').split(' outside ')[0])), where).toBe(true);
           const w = courtWays(s, d.id, rulerNow(s, d.id) ?? '');
           if (w) expect(text, where).toContain(w);
           expect(g, where).not.toMatch(/\(|\d/); // no sources or dates read out in a scene

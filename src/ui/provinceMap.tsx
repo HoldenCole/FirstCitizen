@@ -20,12 +20,20 @@ import { Meter, Modal, Picker, oddsClass, pct } from './common';
 import { runAction, uiBlocked } from './panels';
 import { ProvincePanel, warStory } from './province';
 import { store, type MapView } from './store';
+import { POWER_DEFS, atSeat, bordersIn, type PowerDef, type Stance } from '../data/powers';
+import { atWarWithRome, attitudeWord, foreignView, powersNow } from '../engine/foreignState';
+import { hostTown } from '../engine/hospites';
+import { exteriOf, regardWordOf } from '../engine/exteri';
+import { amicusChoices, roleShort, standingLine } from '../engine/amiciExteri';
+import { knownAbroad, rulerLine } from './map';
+import { openCourtCard } from './world';
+import { footingNow } from '../engine/paxSenatus';
 
 type LL = [number, number];
 
 // ———————————————————— hover cards ————————————————————
 /** What a hover card says: a title, a few lines (a string is a sentence, a pair is a label and a value). */
-interface TipBody { title: string; kind?: string; lines: (string | [string, string, string?])[]; foot?: string; tone?: 'war' | 'mine' }
+export interface TipBody { title: string; kind?: string; lines: (string | [string, string, string?])[]; foot?: string; tone?: 'war' | 'mine' }
 interface Hover { show: (b: TipBody, e: MouseEvent) => void; move: (e: MouseEvent) => void; hide: () => void }
 const HoverCtx = createContext<Hover>({ show: () => undefined, move: () => undefined, hide: () => undefined });
 /** Mouse handlers that show `body` in the hover card (empty if there is nothing to say). */
@@ -464,8 +472,98 @@ const TOWN_ORDERS = ['hold_assizes', 'provincial_works'];
 const ARMY_ORDERS = ['give_battle', 'campaign_march', 'campaign_forage', 'campaign_siege', 'winter_quarters', 'drill', 'levy_auxiliaries', 'take_auspices'];
 const FOE_ORDERS = ['give_battle', 'campaign_march', 'campaign_siege', 'campaign_forage'];
 
-type Sel = { kind: 'place' | 'battle' | 'work'; i: number; id?: string } | { kind: 'army' | 'winter' | 'front' | 'foe' | 'raid' | 'house' | 'ranks' | 'siege' };
-const sameSel = (a: Sel | undefined, b: Sel): boolean => !!a && a.kind === b.kind && ('i' in a ? a.i : -1) === ('i' in b ? b.i : -1);
+type Sel = { kind: 'place' | 'battle' | 'work'; i: number; id?: string } | { kind: 'army' | 'winter' | 'front' | 'foe' | 'raid' | 'house' | 'ranks' | 'siege' } | { kind: 'court'; id: string };
+const sameSel = (a: Sel | undefined, b: Sel): boolean => !!a && a.kind === b.kind && ('i' in a ? a.i : -1) === ('i' in b ? b.i : -1) && (a.kind !== 'court' || (b.kind === 'court' && a.id === b.id));
+
+// ———————————————————— the courts beyond the border (R450; consultant defect I10) ————————————————————
+/** The court beyond the border that each people's name on the province maps (data/provinceDetail.ts) stands for, the
+ *  first of them that stands in the year (data/powers.ts): the Parthians beyond the Euphrates, the Persians after them;
+ *  the Nabataean Arabs beyond Syria and Egypt; the Gauls of Gallia Comata; the Alpine peoples; the Iberian peoples of
+ *  the north and west; the Germans of the Marcomanni and Quadi; the Sarmatian Iazyges and Roxolani. A name that stands
+ *  for no court of the game (the Dardani, the Scordisci, the Isaurians, the Blemmyes, the free Dacians) is left as it
+ *  was: a people outside Rome's rule. */
+const LABEL_COURT: Record<string, string[]> = {
+  THRACES: ['thracians'], 'GALLIA COMATA': ['gauls'], ARVERNI: ['gauls'], RAETI: ['celts'], ALPES: ['celts'],
+  CANTABRI: ['iberians'], ASTURES: ['iberians'], VACCAEI: ['iberians'], LUSITANI: ['iberians'], MAURI: ['mauri'], NUMIDAE: ['numidia'],
+  BITHYNIA: ['bithynia'], GALATAE: ['galatians'], SYRIA: ['seleucids'], PARTHI: ['parthia'], PERSAE: ['persia'], ARABES: ['nabataeans'], ARABIA: ['nabataeans'],
+  MARCOMANNI: ['germans'], QUADI: ['germans'], IAZYGES: ['sarmatians'], ROXOLANI: ['sarmatians'], DACI: ['dacians'], GOTHI: ['goths'], CALEDONII: ['caledonians'],
+};
+/** The court a people's name on a province map stands for this year, if one does. Pure. */
+export const courtOfLabel = (s: GameState, name: string): string | undefined => (LABEL_COURT[name] ?? []).find((id) => powersNow(s).some((d) => d.id === id));
+/** The courts that border the province this year (data/powers.ts bordersIn): Rome's neighbours there. Pure. */
+export const borderCourts = (s: GameState, prov: string): PowerDef[] => powersNow(s).filter((d) => bordersIn(d, s.year).includes(prov));
+/** Rome's footing with a court, in a word or two, for a hover row. */
+const FOOTING_SHORT: Record<Stance, string> = { ally: 'an ally', client: 'a client kingdom', friend: 'a friend and ally', neutral: 'no treaty', wary: 'an uneasy peace', hostile: 'hostile', war: 'at war' };
+/** "+12", "−8": a signed whole number with the minus sign. */
+const sgnNum = (n: number): string => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
+/** What a court beyond the border is to Rome and to your house, as hover rows: its ruler this year, Rome's footing with
+ *  it, its mood towards Rome, its regard for you, your guest-friend there and the others your house knows. Pure. */
+export function courtLines(s: GameState, id: string): TipBody['lines'] {
+  const d = POWER_DEFS[id];
+  const f = foreignView(s, id);
+  if (!d || !f) return [];
+  const war = atWarWithRome(s, id);
+  // the footing as this game left it: a peace the House made, or a war won or lost, ends the dated war (R448)
+  const st = footingNow(s, d);
+  const att = Math.round(f.attitude);
+  const you = f.you === undefined ? undefined : Math.round(f.you);
+  const known = knownAbroad(s).filter((x) => x.power === id);
+  const lines: TipBody['lines'] = [
+    ['Ruled by', rulerLine(s, id) ?? (d.kind === 'tribes' || d.kind === 'league' ? 'their chiefs: no one man this year' : `no ${d.title} this year`)],
+    ['With Rome', war ? 'at war' : FOOTING_SHORT[st], war || st === 'hostile' || st === 'war' ? 'bad' : st === 'ally' || st === 'client' || st === 'friend' ? 'good' : undefined],
+    ['Their mood towards Rome', `${attitudeWord(att)} (${sgnNum(att)})`, att <= -30 ? 'bad' : att >= 35 ? 'good' : undefined],
+    ['Their regard for you', you === undefined ? 'they do not know your name' : `${regardWordOf(you)} (${sgnNum(you)})`, you !== undefined && you <= -20 ? 'bad' : you !== undefined && you >= 40 ? 'good' : undefined],
+    ['Your guest-friend there', f.friend ? `${f.friend}, ${atSeat(hostTown(id, f.friend, s.year))}` : 'none'],
+  ];
+  if (known.length) lines.push(['Known to your house', known.map((x) => `${x.name} (${roleShort(s, x)})`).join(', ')]);
+  return lines;
+}
+/** A people's name on a province map, hovered: the court it stands for this year (courtLines), the raids its young
+ *  men make on the province in this age, or the sea. Pure. */
+export function peopleTip(s: GameState, prov: string, n: string, sea: boolean): TipBody {
+  const def = PROVINCES[prov];
+  const foes = def ? enemiesFor(def, s.year) : [];
+  const foe = foes.find((f) => f.toLowerCase().includes(n.toLowerCase().slice(0, 5)));
+  const title = cap1(n.toLowerCase());
+  if (sea) return { title, kind: 'sea', lines: ['Open water: ships, grain and pirates.'] };
+  if (n === 'ITALIA') return { title, kind: 'across the strait', lines: ['Italy: Rome\'s own land, a day\'s sail away.'] };
+  const id = courtOfLabel(s, n);
+  const d = id ? POWER_DEFS[id] : undefined;
+  if (!id || !d) return { title, kind: 'beyond the border', lines: [foe ? `${cap1(foe)} raid the province in this age.` : 'A people outside Rome\'s rule here.'] };
+  return { title, kind: `beyond the border · ${d.name}`, tone: atWarWithRome(s, id) ? 'war' : undefined, lines: [...courtLines(s, id), ...(foe ? [`${cap1(foe)} raid the province in this age.`] : [])], foot: 'Click for the people your house knows there, and the letters it can send them.' };
+}
+
+/** A court beyond the border, selected (R450): what its hover says, everyone your house knows there with the letters it
+ *  can send them (engine/amiciExteri.ts amicusChoices, as the World tab offers them), and its card on the World tab. */
+function CourtCard({ s, id, onClose }: { s: GameState; id: string; onClose: () => void }) {
+  const d = POWER_DEFS[id];
+  if (!d) return null;
+  const people = exteriOf(s, id).filter((x) => x.at !== 'house');
+  return (
+    <div class={`card pm-sel${atWarWithRome(s, id) ? ' war' : ''}`}>
+      <button class="btn small ghost pm-sel-x" onClick={onClose} aria-label="Clear the selection">✕</button>
+      <TipContent tip={{ title: d.name, kind: `beyond the border · ${d.people}`, lines: courtLines(s, id) }} />
+      {people.length > 0 ? people.map((x) => {
+        const acts = amicusChoices(s, x).filter((c) => actionShown(s, c.a));
+        return (
+          <div key={x.name} class="pm-court-person small">
+            <div><b>{x.name}</b>, {roleShort(s, x)}, {atSeat(hostTown(x.power, x.name, s.year))}. <span class="muted">{standingLine(s, x)}</span></div>
+            {acts.map((c) => {
+              const why = c.disabled ?? uiBlocked(s, c.a);
+              return (
+                <div key={c.a.id} class="world-act">
+                  <button class="btn small" disabled={!!why} data-tip={c.a.desc} onClick={() => runAction(s, c.a, c.value)}>{c.button}</button>
+                  <span class="small muted"> {why ?? c.detail}</span>
+                </div>
+              );
+            })}
+          </div>
+        );
+      }) : <p class="small muted">Your house knows no one among {d.people} yet.</p>}
+      <button class="btn small" onClick={() => openCourtCard(id)}>Read of {d.people} on the World tab</button>
+    </div>
+  );
+}
 
 // ———————————————————— a province ————————————————————
 function ProvinceMap({ s, id }: { s: GameState; id: string }) {
@@ -504,6 +602,7 @@ function ProvinceMap({ s, id }: { s: GameState; id: string }) {
   const soldier = s.player.soldier?.province === id ? s.player.soldier : undefined;
   const here = cmd || staff || soldier;
   const foes = enemiesFor(def, year);
+  const neighbours = borderCourts(s, id);
   const gov = !cmd && roman ? governorOf(s, id) : undefined;
   const legions = cmd ? (cmd.roster?.filter((l) => !l.auxilia) ?? []) : [];
   const allLegions = cmd?.roster ?? [];
@@ -581,10 +680,6 @@ function ProvinceMap({ s, id }: { s: GameState; id: string }) {
   } : undefined;
   const houseTip: TipBody = { title: 'Your house', kind: capital?.name, tone: 'mine', lines: [cmd ? `You govern ${def.name} from here until the end of ${yearLabel(cmd.untilYear)}.` : staff ? `You serve the governor here as his ${staff.role}.` : 'Your legion winters near here.'] };
   const ranksTip: TipBody = { title: soldier ? 'Your legion' : 'The governor\'s army', kind: 'on the frontier', lines: [foes[0] ? `Watching ${foes[0]}.` : 'Guarding the frontier.', soldier ? 'You serve in its ranks.' : 'You serve on the governor\'s staff.'] };
-  const peopleTip = (n: string, sea: boolean): TipBody => {
-    const foe = foes.find((f) => f.toLowerCase().includes(n.toLowerCase().slice(0, 5)));
-    return { title: cap1(n.toLowerCase()), kind: sea ? 'sea' : 'beyond the border', lines: [sea ? 'Open water: ships, grain and pirates.' : foe ? `${cap1(foe)} raid the province in this age.` : 'A people outside Rome\'s rule here.'] };
-  };
   const workTip = (i: number): TipBody => {
     const w = works[i], ours = w.by === nomen;
     return { title: w.name, kind: `built ${yearLabel(w.year)}`, tone: ours ? 'mine' : undefined, lines: [ours ? 'Built by your house: the province remembers it.' : `Built by the ${w.by}.`] };
@@ -624,7 +719,13 @@ function ProvinceMap({ s, id }: { s: GameState; id: string }) {
           <svg {...z.svgProps} onClick={() => setSel(undefined)}>
             <Ground z={z} base={base} focus={d.border} year={year} />
             {war && <path d={polyD(d.border)} fill="none" stroke="rgba(179,38,30,.3)" stroke-width={14 * k} clip-path="url(#pm-land)" pointer-events="none" />}
-            {d.peoples.filter((p) => live(p, year) && inside(view, p.at, 60 * k) && !(d.threat && foes.length > 0 && near(p.at, d.threat.from, 70 * k))).map((p) => { const [x, y] = project(...p.at); const sea = /^(MARE|OCEANUS)/.test(p.name); return <text key={p.name} x={x} y={y} text-anchor="middle" font-size={(sea ? 13 : 14) * k} font-style="italic" letter-spacing={2.5 * k} fill={sea ? '#7f948f' : '#6d5638'} {...halo(k)} class="pm-lbl pm-hit" {...hv(peopleTip(p.name, sea))}>{p.name}</text>; })}
+            {d.peoples.filter((p) => live(p, year) && inside(view, p.at, 60 * k) && !(d.threat && foes.length > 0 && near(p.at, d.threat.from, 70 * k))).map((p) => {
+              const [x, y] = project(...p.at);
+              const sea = /^(MARE|OCEANUS)/.test(p.name);
+              // R450: a people that stands for a court beyond the border opens it in the side panel
+              const court = sea ? undefined : courtOfLabel(s, p.name);
+              return <text key={p.name} x={x} y={y} text-anchor="middle" font-size={(sea ? 13 : 14) * k} font-style="italic" letter-spacing={2.5 * k} fill={sea ? '#7f948f' : '#6d5638'} {...halo(k)} class="pm-lbl pm-hit" data-court={court} {...hv(peopleTip(s, id, p.name, sea))} onClick={court ? (e: MouseEvent) => { e.stopPropagation(); pick({ kind: 'court', id: court })(); } : undefined}>{p.name}</text>;
+            })}
             {d.sea && <g class="pm-hit" {...hv({ title: cap1(d.sea.label), kind: 'sea route', lines: ['Ships carry men, letters and supplies this way.'] })}><path d={lineD(d.sea.pts)} fill="none" stroke="transparent" stroke-width={12 * k} /><path d={lineD(d.sea.pts)} stroke="#6b4a2a" stroke-width={1.5 * k} stroke-dasharray={`${4 * k} ${4 * k}`} fill="none" /><Ship at={d.sea.ship} k={k} rot={-25} /><text x={project(...d.sea.labelAt)[0]} y={project(...d.sea.labelAt)[1]} font-size={12 * k} font-style="italic" fill="#5b4636" {...halo(k)}>{d.sea.label}</text></g>}
             {/* trouble beyond the border: raiders now and then, or the enemy's host in a war */}
             {d.threat && !war && foes.length > 0 && def.warRisk >= 0.08 && (() => {
@@ -666,7 +767,7 @@ function ProvinceMap({ s, id }: { s: GameState; id: string }) {
           <div class="pm-hint small muted">Turn the mouse wheel to zoom, drag to move. Click a town, your legions or the enemy for orders.</div>
         </TipLayer>
         <div class="pm-side">
-          {selBody && <SelCard s={s} body={selBody} orders={selOrders} onClose={() => setSel(undefined)} />}
+          {sel?.kind === 'court' ? <CourtCard s={s} id={sel.id} onClose={() => setSel(undefined)} /> : selBody && <SelCard s={s} body={selBody} orders={selOrders} onClose={() => setSel(undefined)} />}
           {war && (
             <div class="card">
               <h3>The war with {war.name}</h3>
@@ -692,6 +793,16 @@ function ProvinceMap({ s, id }: { s: GameState; id: string }) {
               {ps.governed.length > 0 && <p class="small">Governed by your house in {ps.governed.map(yearLabel).join(', ')}.</p>}
               {ourWorks.length > 0 && <p class="small">Built: {ourWorks.map((w) => `${w.name} (${yearLabel(w.year)})`).join(', ')}.</p>}
               {battles.length > 0 && <p class="small">Your battles here: {won} won, {battles.length - won} lost. They are marked on the map.</p>}
+            </div>
+          )}
+          {neighbours.length > 0 && (
+            <div class="card">
+              <h3>Beyond the border</h3>
+              {neighbours.map((n) => (
+                <div key={n.id} class="small pm-court-row">
+                  <button class="linkish" onClick={pick({ kind: 'court', id: n.id })}><b>{n.name}</b></button> · {rulerLine(s, n.id) ?? (n.kind === 'tribes' || n.kind === 'league' ? 'their chiefs' : `no ${n.title} this year`)} · {atWarWithRome(s, n.id) ? 'at war with Rome' : FOOTING_SHORT[footingNow(s, n)]}{foreignView(s, n.id)?.friend ? ` · your guest-friend ${foreignView(s, n.id)!.friend}` : ''}
+                </div>
+              ))}
             </div>
           )}
           {!roman && <div class="card"><p class="small">Not yet Roman: it becomes a province in {yearLabel(def.from)}.</p></div>}

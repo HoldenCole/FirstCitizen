@@ -25,6 +25,10 @@ export interface HistChapter {
    *  a year early (the Sambre is 57 BC, not 58; Vercingetorix rises in 52). The war itself does not break out before
    *  its first chapter's year. */
   year?: number;
+  /** the month of `year` (0 = January) that the sources give the battle (Round 451): the war fights it in that month,
+   *  never earlier, whatever the gap since its last chapter or the dice, and it fights any chapter still before it in
+   *  time to keep that day, one a month (Cannae on 2 August 216 BC, Carrhae in June 53 BC; engine/histwars.ts) */
+  month?: number;
   /** a commander who pushes the war this far brings the chapter on early */
   gate?: number;
   /** base chance that Roman arms do well when an NPC general leads */
@@ -105,6 +109,13 @@ export interface HistWarDef {
 // (Hannibal); Appian BC 1.38-49 (the allies); Plutarch Crassus 8-11 and Appian BC 1.116-120 (Spartacus); Plutarch
 // Sertorius 18-26; Tacitus Hist. 4.21-5.26 (Civilis); Plutarch Crassus 17-31 and Dio 40.12-27 (Carrhae); Dio 68.8-14
 // (Dacia) and 68.17-30 (Trajan in the East); Jordanes Getica 101-103 and Zosimus 1.23 (the Goths).
+// The chapters' `month`s, where the sources give the day (Round 451): the Trebia about the winter solstice of 218 BC
+// (Polybius 3.72.3; Livy 21.54.7); Trasimene in June 217 BC (Ovid, Fasti 6.763-768); Cannae on 2 August 216 BC
+// (Quadrigarius in Gellius 5.17.5; Macrobius, Saturnalia 1.16.26); Arausio on 6 October 105 BC and Tigranocerta on the
+// same black day in 69 BC (Plutarch, Lucullus 27); the consul Rutilius killed by the Tolenus on 11 June 90 BC (Ovid,
+// Fasti 6.563-566; Appian, Civil Wars 1.43); Jerusalem taken in September AD 70, on the eighth of Gorpiaeus (Josephus,
+// Jewish War 6.392-407); Carrhae in June 53 BC, on the day of the Vestalia (Ovid, Fasti 6.465-468). Zama (202 BC) has no
+// day in the sources and Masada's year is disputed (73 or 74): they keep only their years. Pydna (168 BC) is no chapter.
 export const HIST_WARS: HistWarDef[] = [
   {
     id: 'numantia', name: 'the Numantines', title: 'The Numantine War', province: 'hispania_citerior', from: -140, to: -140, chance: 1, strength: 62, severity: 2,
@@ -277,7 +288,7 @@ export const HIST_WARS: HistWarDef[] = [
         ],
       },
       {
-        id: 'arausio', title: 'Arausio', at: 3, year: -105, odds: 0.3, swing: [15, -35],
+        id: 'arausio', title: 'Arausio', at: 3, year: -105, month: 9, odds: 0.3, swing: [15, -35],
         npcGeneral: 'the consul Mallius Maximus',
         news: ['At Arausio on the Rhodanus, {gov} keeps the two Roman armies together, and the barbarians turn away.', 'At Arausio on the Rhodanus, two Roman armies whose generals would not speak to each other are destroyed one after the other. Eighty thousand dead. Not since Cannae has Rome known such a day.'],
         scene: 'Two Roman camps on the river, a mile apart, and between them nothing but pride.',
@@ -417,7 +428,7 @@ export const HIST_WARS: HistWarDef[] = [
         ],
       },
       {
-        id: 'tigranocerta', title: 'Tigranocerta', at: 3, year: -69, gate: 60, odds: 0.55, swing: [30, -15], npcGeneral: 'Lucullus',
+        id: 'tigranocerta', title: 'Tigranocerta', at: 3, year: -69, month: 9, gate: 60, odds: 0.55, swing: [30, -15], npcGeneral: 'Lucullus',
         news: ['Before Tigranocerta {gov}, with a tenth of the King of Kings\' numbers, takes a hill and falls on his armoured horsemen from the flank. "Too many for an embassy, too few for an army," Tigranes had laughed that morning; by evening he is in flight.', 'Before Tigranocerta the armoured horse of Tigranes rides down the cohorts of {gov}.'],
         scene: 'Armoured horsemen covered to the hooves, and a plain dark with men.',
         world: [{ stability: 3 }, { stability: -3 }],
@@ -530,7 +541,7 @@ HIST_WARS.push(
     intro: 'Hannibal, son of Hamilcar, has crossed the Alps with an army of Africans, Spaniards and Gauls, and elephants. He is in Italy. The consuls march north to meet him. Nobody in Rome yet understands what kind of general he is.',
     chapters: [
       {
-        id: 'trebia', title: 'The Trebia', at: 0, year: -218, odds: 0.25, swing: [10, -20],
+        id: 'trebia', title: 'The Trebia', at: 0, year: -218, month: 11, odds: 0.25, swing: [10, -20],
         news: ['On the Trebia, {gov} refuses to be drawn across the freezing river, and Hannibal\'s trap closes on nothing.', 'On the Trebia, the army of {gov} wades a freezing river at dawn, unfed, into Hannibal\'s trap. Two thirds of it never come back.'],
         scene: 'Winter dawn. You are ordered across a freezing river without breakfast, toward an enemy who has eaten and oiled himself by his fires.',
         world: [{}, { stability: -4, militaryStrength: -6 }],
@@ -541,7 +552,7 @@ HIST_WARS.push(
         ],
       },
       {
-        id: 'trasimene', title: 'Lake Trasimene', at: 1, year: -217, odds: 0.25, swing: [10, -25],
+        id: 'trasimene', title: 'Lake Trasimene', at: 1, year: -217, month: 5, odds: 0.25, swing: [10, -25],
         news: ['{gov} scouts the lakeshore road and will not march into the mist.', 'In the mist on the shore of Lake Trasimene, Hannibal ambushes the army of {gov} on the march. The consul and fifteen thousand men die between the hills and the water.'],
         scene: 'A narrow road between hills and a lake, thick morning mist, and then the sound of an army coming down the slopes at once.',
         world: [{}, { stability: -6, militaryStrength: -8, plebUnrest: 5 }],
@@ -552,7 +563,7 @@ HIST_WARS.push(
         ],
       },
       {
-        id: 'cannae', title: 'Cannae', at: 2, year: -216, odds: 0.25, swing: [20, -40],
+        id: 'cannae', title: 'Cannae', at: 2, year: -216, month: 7, odds: 0.25, swing: [20, -40],
         news: ['At Cannae, {gov} refuses to fight on Hannibal\'s chosen ground, and the greatest army Rome ever raised survives.', 'At Cannae, eighty thousand Romans are surrounded and destroyed in an afternoon. A consul, eighty senators and a fifth of the men of military age are dead. Rome will never forget this day.'],
         scene: 'The biggest army Rome has ever sent out, deep in a hot plain. The enemy centre bends back before you; you push on, and the wings close.',
         world: [{ stability: 3 }, { stability: -12, militaryStrength: -15, plebUnrest: 8, treasury: -1_000_000 }],
@@ -615,7 +626,7 @@ HIST_WARS.push(
         ],
       },
       {
-        id: 'consul_dead', title: 'A Consul Falls', at: 1, year: -90, odds: 0.45, swing: [12, -15],
+        id: 'consul_dead', title: 'A Consul Falls', at: 1, year: -90, month: 5, odds: 0.45, swing: [12, -15],
         npcGeneral: 'The consul Rutilius Lupus',
         news: ['{gov} beats the Marsi in a hard fight on the river Tolenus.', 'On the river Tolenus a Roman consul is killed and his army routed. His body is carried back to Rome; the Senate orders that the dead be buried where they fell, so the people will not see how many.'],
         scene: 'A hard, bitter battle against men who were your comrades in the last war.',
@@ -772,7 +783,7 @@ HIST_WARS.push(
         ],
       },
       {
-        id: 'jerusalem', title: 'The Siege of Jerusalem', at: 2, year: 70, odds: 0.55, swing: [20, -15], wall: true,
+        id: 'jerusalem', title: 'The Siege of Jerusalem', at: 2, year: 70, month: 8, odds: 0.55, swing: [20, -15], wall: true,
         news: ['Jerusalem falls to {gov} after a siege of five months. The Temple burns, and its treasures are carried off for the triumph.', 'Jerusalem falls to {gov} at last, after five months of famine and slaughter, and the Temple burns; but the legions are bled white, and the last rebels hold out in the fortresses of the desert.'],
         npcGeneral: 'Titus',
         npcNews: ['Jerusalem falls to Titus after a siege of five months. The Temple burns. Its treasures will be carried in his triumph, and the spoils will build an amphitheatre in Rome.', 'Jerusalem falls to Titus at last, after five months of famine and slaughter, and the Temple burns; but the legions are bled white, and the last rebels hold out in the fortresses of the desert.'],
@@ -829,7 +840,13 @@ HIST_WARS.push(
     ],
   },
   {
-    id: 'carrhae', name: 'the Parthians', title: 'The Parthian War', province: 'syria', from: -55, to: -53, chance: 0.4, strength: 75, severity: 3,
+    // Crassus, consul in 55 BC, reached Syria in 54, crossed the Euphrates that summer, took the towns of Mesopotamia and
+    // went back to winter in Syria; the next spring he marched again, and was destroyed near Carrhae in June 53 (Plutarch,
+    // Crassus 16-17, 31; Dio 40.12-13, 40.27; Ovid, Fasti 6.465-468). The war begins in 54 BC in every game whose Republic
+    // is not already at war with itself (engine/histwars.ts startHistWars), and Carrhae keeps its month. In a game where
+    // it never breaks out, what history dates by the battle keeps the battle's date: the wedding at the Armenian court
+    // after June 53 BC (data/alliances.ts pacorus_wedding `after`), Crassus' death in 53 BC (data/contemporaries.ts).
+    id: 'carrhae', name: 'the Parthians', title: 'The Parthian War', province: 'syria', from: -54, to: -54, chance: 1, strength: 75, severity: 3,
     intro: 'The governor of Syria wants a war to match his rivals\' glory, and the Parthian empire beyond the Euphrates, with its gold and its horse archers, is the obvious target. There is no reason for this war except ambition.',
     chapters: [
       {
@@ -844,7 +861,7 @@ HIST_WARS.push(
         ],
       },
       {
-        id: 'carrhae', title: 'Carrhae', at: 1, year: -53, odds: 0.25, swing: [100, -40], final: true,
+        id: 'carrhae', title: 'Carrhae', at: 1, year: -53, month: 5, odds: 0.25, swing: [100, -40], final: true,
         news: ['Near Carrhae, {gov} forms a hollow square and marches the army back to the river under the arrows. The Parthians, out of arrows, turn for home.', 'Near Carrhae, the Parthian horse archers, resupplied with arrows by a camel train, shoot the Roman army to pieces. {gov} brings a remnant back across the Euphrates; seven eagles are carried off to Parthia.'],
         npcNews: ['Near Carrhae, {gov} forms a hollow square and marches the army back to the river under the arrows. The Parthians, out of arrows, turn for home.', 'Near Carrhae, the Parthian horse archers, resupplied with arrows by a camel train, shoot the Roman army to pieces. The general is killed at a parley. Seven eagles are carried off to Parthia.'],
         scene: 'Arrows from every side, all day, from horsemen you can never catch. Then a camel train arrives with more arrows.',

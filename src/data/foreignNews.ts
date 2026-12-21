@@ -29,6 +29,12 @@ export interface ForeignNews {
   /** the great war's beat the line follows (data/histwars.ts): while that war burns and the beat has not come, the line
    *  waits, and is told unchanged in the month it comes (or never, if the war ends without it; engine/histwars.ts beatDue) */
   after?: { war: string; chapter: string };
+  /** the war between two powers the line tells of (a quarrel of data/rivalries.ts, Round 452): while the wars beyond the
+   *  frontier are being run (engine/foreignWars.ts, flags fwYear this year or last) and that war is neither being fought
+   *  nor ended in a peace this year, the line waits, for its battle was never fought (engine/foreign.ts worldNews) */
+  war?: string;
+  /** a province (data/world.ts) whose governor the line names: not heard while the player governs it himself */
+  notIn?: string;
 }
 
 /** The line's emperor, if it names one, holds the throne now (a man the throne passed by is never taken at Edessa). */
@@ -43,7 +49,7 @@ export const FOREIGN_NEWS: ForeignNews[] = [
   { id: 'philip_hannibal', year: -215, power: 'macedon', kind: 'war', attitude: -20,
     text: 'A ship carrying envoys of King Philip of Macedon has been taken off the coast of Calabria, and on board was the treaty he has sworn with Hannibal. Macedon is Rome\'s enemy now.' },
   // Polybius 16.18–19; Josephus, Jewish Antiquities 12.132–133
-  { id: 'panium', year: -200, power: 'seleucids', kind: 'war', might: 5,
+  { id: 'panium', year: -200, power: 'seleucids', kind: 'war', might: 5, war: 'syria_egypt',
     text: 'King Antiochus of Syria has beaten the Egyptian army at Panium, by the springs of the Jordan, and taken Coele-Syria and Judaea from the Ptolemies.' },
   // Livy 33.45–49; Nepos, Hannibal 7
   { id: 'hannibal_flees', year: -195, power: 'carthage', kind: 'politics', attitude: -5, after: { war: 'hannibal', chapter: 'zama' },
@@ -58,19 +64,19 @@ export const FOREIGN_NEWS: ForeignNews[] = [
   { id: 'judas_rises', year: -166, power: 'seleucids', kind: 'war', might: -5,
     text: 'The Jews of Judaea have risen against King Antiochus, who set up an altar of Zeus in their temple. They are led by a priest\'s son, Judas, called Maccabaeus, and he has beaten the king\'s generals twice.' },
   // Appian, Punica 70–74; Polybius 36.16 (Masinissa's vigour at ninety)
-  { id: 'masinissa_carthage', year: -150, power: 'numidia', kind: 'war', might: 5,
+  { id: 'masinissa_carthage', year: -150, power: 'numidia', kind: 'war', might: 5, war: 'numidia_carthage',
     text: 'King Masinissa, eighty-eight years old and still riding without a saddle at the head of his horsemen, has beaten a Carthaginian army. Carthage has made war on Rome\'s friend without Rome\'s leave, and the Senate talks of nothing else.' },
   // 1 Maccabees 11.13–18; Polybius 39.7
-  { id: 'philometor', year: -145, power: 'ptolemies', kind: 'war', might: -5,
+  { id: 'philometor', year: -145, power: 'ptolemies', kind: 'war', might: -5, war: 'syria_egypt',
     text: 'King Ptolemy Philometor of Egypt has won a battle in Syria and died of his wounds. They say he lived long enough to see the head of his enemy Alexander, the Syrian king, brought to him.' },
   // Justin 41.6.6–8; the Babylonian astronomical diaries for 141 BC
-  { id: 'babylon_falls', year: -141, power: 'parthia', kind: 'war', might: 5,
+  { id: 'babylon_falls', year: -141, power: 'parthia', kind: 'war', might: 5, war: 'syria_parthia',
     text: 'News from the East: Mithridates, king of the Parthians, has taken Babylon and Seleucia on the Tigris from the Seleucid kings. The land between the rivers belongs to a kingdom of horsemen now.' },
   // Justin 36.1.5–6, 38.9.2–3; 1 Maccabees 14.1–3; Appian, Syrian Wars 67
-  { id: 'demetrius_taken', year: -138, power: 'parthia', kind: 'war', might: 5,
+  { id: 'demetrius_taken', year: -138, power: 'parthia', kind: 'war', might: 5, war: 'syria_parthia',
     text: 'King Demetrius of Syria, who marched east to win back Babylon, has been taken prisoner by the Parthians. Their king keeps him in Hyrcania, and has given him a daughter to marry.' },
   // Justin 38.10; Diodorus 34/35.15–17
-  { id: 'sidetes_falls', year: -129, power: 'parthia', kind: 'war', might: 5,
+  { id: 'sidetes_falls', year: -129, power: 'parthia', kind: 'war', might: 5, war: 'syria_parthia',
     text: 'King Antiochus of Syria, who led a great army east to free his captive brother, has been killed fighting the Parthians in Media, and his army is destroyed. No Seleucid king will cross the Euphrates again.' },
   // Justin 42.2.2
   { id: 'artabanus_arrow', year: -124, power: 'parthia', kind: 'war', might: -5,
@@ -103,6 +109,18 @@ export const FOREIGN_NEWS: ForeignNews[] = [
   // Strabo 7.3.5, 7.3.11
   { id: 'burebista', year: -44, power: 'dacians', kind: 'politics', might: -20,
     text: 'Burebista, the Dacian king who made his people feared from the Danube to the Black Sea, has been overthrown by his own nobles, and his kingdom has broken into pieces.' },
+  // The Parthian invasion of 41–40 BC (Round 452): Labienus, sent by Brutus and Cassius to King Orodes, stayed after
+  // Philippi and led the Parthians over the Euphrates with Pacorus while Antony was in Egypt; Decidius Saxa, Antony's
+  // legate in Syria, was beaten, lost Apamea and Antioch, and was killed in Cilicia; Labienus overran Cilicia and Asia
+  // (Dio 48.24.4–26.5; Plutarch, Antony 30.1–2; Velleius 2.78.1; Livy, Periochae 127; Florus 2.19.4)
+  { id: 'pacorus_syria', year: -40, month: 2, power: 'parthia', kind: 'war', attitude: -15, might: 5, notIn: 'syria',
+    text: 'News from the East: the Parthians have crossed the Euphrates in force under Pacorus, the king\'s son, and with them Quintus Labienus, a Roman whom Brutus and Cassius sent to ask the Parthian king for help and who stayed at his court after Philippi. Decidius Saxa, the governor of Syria, has been beaten and killed, Antioch and Apamea are in their hands, and Labienus has crossed the Taurus into Asia.' },
+  // Pacorus' men take Jerusalem for Antigonus, son of Aristobulus II; Hyrcanus II is carried off and maimed so that he
+  // can never be high priest, Phasael dies, and Herod escapes by night and leaves his family at Masada, in the summer of
+  // 40 BC (Josephus, Antiquities 14.330–369; Jewish War 1.248–273; Dio 48.26.2). Herod's crowning at Rome that winter is
+  // engine/romeVisitors.ts vis_herod.
+  { id: 'antigonus_jerusalem', year: -40, month: 6, power: 'judaea', kind: 'war', attitude: -10,
+    text: 'The Parthians have taken Jerusalem and made Antigonus, the son of Aristobulus, king and high priest of the Jews. They carried off old Hyrcanus a prisoner, and Antigonus cut off his ears, for a man with a blemish may not be high priest. Herod\'s brother Phasael is dead; Herod himself got away by night and has left his family in the fortress of Masada.' },
   // Dio 53.26.3; Strabo 12.6.3
   { id: 'amyntas', year: -25, power: 'galatians', kind: 'politics', ends: true, notPrinceps: true,
     text: 'King Amyntas of Galatia has been killed fighting the hill tribes of the Taurus, and his kingdom has not gone to his sons: Galatia is a Roman province now.' },
@@ -125,8 +143,15 @@ export const FOREIGN_NEWS: ForeignNews[] = [
   { id: 'arminius_dies', year: 19, power: 'germans', kind: 'politics', attitude: 5, might: -5,
     text: 'Arminius, who destroyed Varus\' legions, has been killed by his own kinsmen, who feared he meant to make himself king.' },
   // Tacitus, Annals 6.32–35
-  { id: 'pharasmanes', year: 35, power: 'caucasus', kind: 'war', might: 5,
+  { id: 'pharasmanes', year: 35, power: 'caucasus', kind: 'war', might: 5, war: 'iberia_armenia',
     text: 'King Pharasmanes of Iberia, beyond the Caucasus, has set his brother Mithridates on the throne of Armenia and beaten the Parthian prince sent to take it back.' },
+  // Aretas IV destroys the army of Herod Antipas, who put away Aretas' daughter to marry Herodias, his brother's wife;
+  // Antipas writes to Tiberius, who orders Vitellius to make war on Aretas and bring him in chains or send his head
+  // (Josephus, Antiquities 18.109–115). Judaea is no kingdom in these years (data/powersEast.ts), so the war is told
+  // here, and the march on Petra it brings is engine/legatiRegum.ts lr_petra (Antiquities 18.120–125). The line names
+  // no governor, for the player may hold Syria that year.
+  { id: 'aretas_antipas', year: 36, month: 9, power: 'nabataeans', kind: 'war', attitude: -10, might: 5, notPrinceps: true, reigns: 'tiberius_c',
+    text: 'King Aretas of the Nabataeans has destroyed the army of Herod Antipas, the ruler of Galilee and Peraea, who put away Aretas\' daughter to marry Herodias, his brother\'s wife. Antipas has written to Tiberius, and Tiberius has ordered the governor of Syria to make war on Aretas and bring him back in chains, or send his head.' },
   // Tacitus, Annals 12.36 ("nono post anno")
   { id: 'caratacus', year: 51, power: 'britons', kind: 'war', might: -10,
     text: 'Caratacus, the British king who has fought Rome for nine years, fled to Queen Cartimandua of the Brigantes, and she has handed him over in chains.' },
@@ -162,7 +187,7 @@ export const FOREIGN_NEWS: ForeignNews[] = [
   { id: 'valerian_taken', year: 260, month: 5, power: 'persia', kind: 'war', attitude: -15, might: 10, needs: 'valerian', reigns: 'valerian', notPrinceps: true,
     text: 'Disaster in the East: the emperor Valerian has been taken prisoner by King Shapur of the Persians. With plague in his army, he went to treat for peace near Edessa and was seized at the parley with his officers. No emperor of the Romans has ever been a captive before.' },
   // Historia Augusta, Gallieni 10, 12; Zosimus 1.39
-  { id: 'odaenathus', year: 262, power: 'palmyra', kind: 'war', attitude: 10, might: 15,
+  { id: 'odaenathus', year: 262, power: 'palmyra', kind: 'war', attitude: 10, might: 15, war: 'palmyra_persia',
     text: 'Odaenathus of Palmyra has driven the Persians back across the Euphrates and chased them to the walls of Ctesiphon, in Rome\'s name. The East is held now by a prince of the desert.' },
   // Historia Augusta, Gallieni 13.8; Dexippus, fragment 28 (Jacoby)
   { id: 'athens_heruli', year: 267, power: 'goths', kind: 'war', might: 5,

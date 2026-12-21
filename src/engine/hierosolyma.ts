@@ -52,13 +52,18 @@ export interface TempleDay {
   month: number;
   /** the Caesar (`hist` key) who must reign, if any */
   caesar?: string;
+  /** the youngest who can be there, where it is not HIER.minAge (Round 451) */
+  minAge?: number;
   /** the line everyone else hears; none when the world's news tells it */
   away?: string;
 }
 
 export const TEMPLE_DAYS: TempleDay[] = [
-  // Josephus, Antiquities 14.58–73; Tacitus, Histories 5.9; Cicero, For Flaccus 67. A month before the world's line.
-  { id: 'hier_pompeius', year: -63, month: 8 },
+  // Josephus, Antiquities 14.58–73; Tacitus, Histories 5.9; Cicero, For Flaccus 67. A month before the world's line:
+  // the Temple fell in the third month of the siege, on the day of the fast, in the autumn of 63 BC (Antiquities 14.66).
+  // The 63 BC start's recruit of sixteen marches with Pompey's army in Syria (data/scenarios.ts catiline `levy`): Rome
+  // took its recruits from seventeen, and in need boys still in the toga of boyhood (Livy 22.57.9).
+  { id: 'hier_pompeius', year: -63, month: 8, minAge: 16 },
   // Josephus, Antiquities 18.261–309; Philo, Embassy to Gaius 188–253
   { id: 'hier_petronius', year: 40, month: 9, caesar: 'caligula',
     away: 'Caesar has ordered a statue of himself as Jupiter set up in the Temple at Jerusalem. The Jews of Galilee have lain on the ground before the legate of Syria for forty days rather than see it, and left their fields unsown at seed time.' },
@@ -116,7 +121,7 @@ function servesIn(s: GameState, provs: readonly string[], opt: { command?: boole
  *  its governor too, or travelling in Hadrian's company, sees the furrow drawn. */
 export function there(s: GameState, d: TempleDay): boolean {
   const pc = player(s);
-  if (!pc.alive || pc.exiled || s.princepsId === s.playerId || age(s, pc) < HIER.minAge) return false;
+  if (!pc.alive || pc.exiled || s.princepsId === s.playerId || age(s, pc) < (d.minAge ?? HIER.minAge)) return false;
   if (d.id === 'hier_pompeius') return servesIn(s, ['syria', 'cilicia', 'asia'], { ranks: true });
   if (d.id === 'hier_petronius') return servesIn(s, ['syria']);
   return servesIn(s, ['syria'], { command: true, ranks: true }) || withCaesar(s, ['syria']);

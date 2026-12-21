@@ -287,7 +287,7 @@ export const feastCost = (s: GameState, c: Ctx) => (isVitellius(s, c) ? VITELLIU
 export const properCost = (s: GameState) => Math.max(PROPER_MIN, Math.round((Math.max(0, s.player.money) * 0.02) / 100) * 100);
 function fareNote(s: GameState, pr?: Person): string {
   const n = caesarName(s, pr), h = histOf(pr);
-  if (h === 'octavian') return ' At his own table Augustus serves three courses, or six when he is most lavish, and eats little of them: coarse bread, small fish, cheese pressed by hand, green figs. He refuses almost no one who asks him to dinner, and he notices what he is given.';
+  if (h === 'octavian') return ` At his own table ${n} serves three courses, or six when he is most lavish, and eats little of them: coarse bread, small fish, cheese pressed by hand, green figs. He refuses almost no one who asks him to dinner, and he notices what he is given.`;
   if (h === 'tiberius_c') return ' Tiberius, to set the city an example of thrift, serves yesterday\'s half-eaten dishes at his own formal dinners, and half a boar, saying it has all the same parts as a whole one.';
   if (h === 'caligula') return ' Gaius drinks pearls dissolved in vinegar and sets loaves and meats of gold before his own guests: a man, he says, should be either frugal or Caesar.';
   if (h === 'nero_f') return ' Nero has his friends give him dinners: one of them spent four million sesterces on a single dinner, and another more than that on a dinner of roses.';
@@ -398,7 +398,7 @@ const EV: Record<string, EventDef> = {
           const text = isVitellius(s, c) ? 'The cooks work through the night. Vitellius arrives flushed from his lunch, eats every dish set before him and sends for more, and at midnight is carried off to a drinking bout at another house. You will be paying the fishmongers until the spring'
             : t === 'glutton' ? `${n} reclines from the ninth hour to midnight, through course after course, and goes home in a litter, delighted. Rome talks of nothing else for a month`
             : t === 'thrift' ? `${n} looks down the table at dish after dish and asks what it all cost. He does not stay for the dessert. Rome talks of the dinner for a month, and so, you fear, does he`
-            : isAugustus(s, c) ? 'Augustus eats a little of everything, praises your cook and leaves early. Rome talks of the dinner for a month; he does not'
+            : isAugustus(s, c) ? `${n} eats a little of everything, praises your cook and leaves early. Rome talks of the dinner for a month; he does not`
             : `${n} reclines from the ninth hour to midnight and goes home pleased. Rome talks of nothing else for a month`;
           chronicle(s, c);
           return fx.join(text, fx.money(s, -cost), caesarOp(s, c, FARE[t].feast, 'The feast you gave him'), fx.dignitas(s, FEAST.dignitas), fx.standing(s, 'optimates', FEAST.trad));

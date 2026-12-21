@@ -767,7 +767,11 @@ export function actionBlocked(s: GameState, a: ActionDef): string | null {
   if (s.pending.length) return 'Resolve the pending event first.';
   const c = a.cost?.(s) ?? 0;
   if (c > 0 && s.player.money < c) return `Costs ${c.toLocaleString()} denarii.`;
-  if (player(s).exiled && !['self'].includes(a.category)) return 'You are in exile.';
+  // Letters to friends abroad (the ext_ actions of amiciExteri.ts) go from a province and from exile too: Cicero
+  // wrote to Deiotarus and Ariobarzanes III from Cilicia (Letters to Friends 15.2, 15.4), and Ovid to King Cotys
+  // from Tomis (Ex Ponto 2.9). Their own bars say which letters such a man cannot send (R450).
+  const abroadLetter = a.id.startsWith('ext_');
+  if (player(s).exiled && !abroadLetter && !['self'].includes(a.category)) return 'You are in exile.';
   if (isWard(s) && !CHILD_ACTIONS.has(a.id)) return `Not until you take the toga of manhood (at ${TOGA_AGE}).`;
   if (isWard(s)) {
     const a0 = age(s, player(s));
@@ -775,7 +779,7 @@ export function actionBlocked(s: GameState, a: ActionDef): string | null {
     if (a0 < min) return a0 < 3 ? 'You are still a baby: you sleep, and grow.' : `From the age of ${min}.`;
     if (a0 > (CHILD_MAX_AGE[a.id] ?? 99)) return 'You are too old for that now.';
   }
-  if (s.player.command && a.category !== 'command' && a.category !== 'self' && a.id !== 'prepare_case') return 'You are governing abroad.';
+  if (s.player.command && !abroadLetter && a.category !== 'command' && a.category !== 'self' && a.id !== 'prepare_case') return 'You are governing abroad.';
   return a.blocked?.(s) ?? null;
 }
 

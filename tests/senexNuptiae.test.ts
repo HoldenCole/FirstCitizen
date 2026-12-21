@@ -35,6 +35,8 @@ function lateSon(s: GameState, son: Person): { w: Person; kid: Person } {
   EVENTS.senex_bride.options[0].effect(s, clerk(son));
   const w = s.people[player(s).spouseId!];
   s.flags[`wed_${w.id}`] = s.year * 12 + s.month - 12;
+  // the births alone decide what follows, so the dice are set here: a son, and his mother alive, whatever the start rolled
+  s.rng = 104729;
   let kid: Person | undefined;
   for (let k = 0; k < 600 && !kid; k++) {
     birthTick(s);

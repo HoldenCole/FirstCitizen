@@ -26,6 +26,8 @@ export interface CourseDef {
   perk: string;
   /** study abroad: in Athens or Rhodes, far from the Forum (it cannot be done while holding office, a command or a candidacy) */
   abroad?: string;
+  /** study abroad: the year young Romans first went there to learn (R458); none goes before it */
+  from?: number;
   /** one of the four schools of Athens: a man belongs to only one */
   school?: boolean;
 }
@@ -52,27 +54,33 @@ export const COURSES: Record<string, CourseDef> = {
     gains: { learning: 1, intrigue: 1 }, perk: 'Your trials go 8% better, and the jurist\'s calling needs only learning 6.',
   },
   philosophy_stoa: {
-    id: 'philosophy_stoa', name: 'The Stoa', latin: 'Stoici', tier: 3, needs: ['rhetoric'], months: 10, fee: 150, school: true, abroad: 'Athens',
+    id: 'philosophy_stoa', name: 'The Stoa', latin: 'Stoici', tier: 3, needs: ['rhetoric'], months: 10, fee: 150, school: true, abroad: 'Athens', from: -150,
     desc: 'Virtue is the only good; the wise man is free even in chains. The philosophy of Cato and of emperors.',
     gains: { learning: 2 }, trait: 'stoic', perk: 'Stress rises a quarter more slowly.',
   },
   philosophy_garden: {
-    id: 'philosophy_garden', name: 'The Garden', latin: 'Epicurei', tier: 3, needs: ['rhetoric'], months: 10, fee: 150, school: true, abroad: 'Athens',
+    id: 'philosophy_garden', name: 'The Garden', latin: 'Epicurei', tier: 3, needs: ['rhetoric'], months: 10, fee: 150, school: true, abroad: 'Athens', from: -150,
     desc: 'Pleasure is the absence of pain; live quietly, among friends, and do not fear the gods or death.',
     gains: { learning: 2 }, trait: 'epicurean', perk: 'Rest restores twice as much.',
   },
   philosophy_academy: {
-    id: 'philosophy_academy', name: 'The Academy', latin: 'Academici', tier: 3, needs: ['rhetoric'], months: 10, fee: 150, school: true, abroad: 'Athens',
+    id: 'philosophy_academy', name: 'The Academy', latin: 'Academici', tier: 3, needs: ['rhetoric'], months: 10, fee: 150, school: true, abroad: 'Athens', from: -150,
     desc: 'Plato\'s school, now sceptical: nothing is certain, so argue every side. Cicero\'s philosophy.',
     gains: { learning: 1, oratory: 1 }, perk: 'Speeches in the Senate are 4% likelier still, and invective draws on oratory alone.',
   },
   philosophy_lyceum: {
-    id: 'philosophy_lyceum', name: 'The Lyceum', latin: 'Peripatetici', tier: 3, needs: ['rhetoric'], months: 10, fee: 150, school: true, abroad: 'Athens',
+    id: 'philosophy_lyceum', name: 'The Lyceum', latin: 'Peripatetici', tier: 3, needs: ['rhetoric'], months: 10, fee: 150, school: true, abroad: 'Athens', from: -150,
     desc: 'Aristotle\'s school: walk, observe, classify. Politics, ethics, natural history, the management of a household.',
     gains: { learning: 1, stewardship: 1 }, perk: 'You can manage one more property.',
   },
+  // The courses abroad are dated (R458). In 161 BC the Senate expelled the philosophers and rhetors from Rome (Suetonius,
+  // On Rhetoricians 1; Gellius 15.11.1), and in 155 BC the young men crowded to hear the Athenian embassy of philosophers
+  // until Cato had them sent home (Plutarch, Cato the Elder 22). Romans went to Athens to study from the next generation:
+  // Albucius as a young man (Cicero, Brutus 131), Lucius Crassus as quaestor about 109 BC (On the Orator 1.45). The first
+  // Romans known at Rhodes came later still: Marcus Antonius on his way to Cilicia in 102 BC (On the Orator 1.82), then
+  // Cicero in 78 BC and Caesar in 75 BC (Brutus 316; Suetonius, Julius 4).
   rhodes: {
-    id: 'rhodes', name: 'The Masters of Rhodes', latin: 'Schola Rhodia', tier: 3, needs: ['rhetoric'], months: 6, fee: 300, abroad: 'Rhodes',
+    id: 'rhodes', name: 'The Masters of Rhodes', latin: 'Schola Rhodia', tier: 3, needs: ['rhetoric'], months: 6, fee: 300, abroad: 'Rhodes', from: -120,
     desc: 'The finest teachers of oratory alive, between the florid Asian style and the plain Attic. In time Cicero and Caesar would both study here.',
     gains: { oratory: 1 }, perk: 'Your trials go 5% better, and speeches 3% likelier to persuade.',
   },

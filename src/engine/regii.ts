@@ -149,7 +149,8 @@ const boy = (s: GameState, d: RegiusDef) => s.year - d.born < 18;
 const OPEN: Opening[] = [
   { text: (s, c) => { const d = defOf(c.id)!; return `${lodger(s, d) === 'Caesar' ? 'A freedman of Caesar\'s house' : 'A lictor of the consul'} brings ${boy(s, d) ? 'a boy' : 'a young man'} to your door with a letter and a chest of clothes: ${d.name}, ${d.came}. ${lodger(s, d) === 'Caesar' ? 'Caesar asks' : 'The Senate has decreed'} that he live in your house.` } },
   { text: (s, c) => { const d = defOf(c.id)!; return `${lodger(s, d) === 'Caesar' ? 'Caesar has chosen' : 'The Senate has voted, without a division, to choose'} your house for a royal guest: ${d.name}, ${d.came}. He arrives at dusk with two slaves and ${boy(s, d) ? 'a tutor' : 'a secretary'} who speaks no Latin.` } },
-  { text: (s, c) => { const d = defOf(c.id)!; return `It is an honour, the letter says, and it is not a request. ${d.name}, ${d.came}, is to be lodged with a senator whose house is fit for a king's son, and ${lodger(s, d) === 'Caesar' ? 'Caesar' : 'the fathers'} have named yours.` } },
+  // mid-sentence, only the first clause of his story (R458: a semicolon in `came` broke the sentence)
+  { text: (s, c) => { const d = defOf(c.id)!; return `It is an honour, the letter says, and it is not a request. ${d.name}, ${d.came.split(';')[0]}, is to be lodged with a senator whose house is fit for a king's son, and ${lodger(s, d) === 'Caesar' ? 'Caesar has' : 'the fathers have'} named yours.` } },
 ];
 
 export function regiiMonthly(s: GameState): void {

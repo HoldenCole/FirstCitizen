@@ -95,11 +95,13 @@ import { kingsMonthly } from './kings';
 import { regiiMonthly } from './regii';
 import { protectorMonthly } from './protector';
 import { vicinusMonthly } from './vicinus';
+import { finitimiMonthly } from './finitimi';
 import { limesMonthly } from './limes';
 import { visitorsMonthly } from './romeVisitors';
 import { curiaMonthly } from './curiaGentium';
 import { testamentaMonthly } from './testamenta';
 import { patresMonthly } from './patresGentes';
+import { legatiMonthly } from './legatiPacis';
 import { firstContactMonthly } from './firstContact';
 import { belliReditusMonthly } from './belliReditus';
 import { jugurthaMonthly } from './jugurtha';
@@ -265,7 +267,12 @@ import { followers } from './followingState';
 import { fortuneYearly, loanInterest, loansMonthly, styleName } from './fortune';
 import { schoolingCost } from './education';
 import { abroadMonthly } from './abroad';
+import { exsiliumMonthly } from './exsilium';
 import { tieLetterMonthly } from './tieLetter';
+import { peregrinatioMonthly } from './peregrinatio';
+import { senectusMonthly } from './senectus';
+import { xeniaMonthly } from './xenia';
+import { deusMonthly } from './deusHospitis';
 import { memoriaMonthly } from './memoria';
 import { foreignWarsMonthly } from './foreignWars';
 import { foreignMonthly } from './foreign';
@@ -273,6 +280,7 @@ import { colloquiaMonthly } from './colloquia';
 import { druidaeMonthly } from './druidae';
 import { hierosolymaMonthly } from './hierosolyma';
 import { extremaMonthly } from './extremaOrbis';
+import { legatiRegumMonthly } from './legatiRegum';
 import { regesMonthly } from './regesRedeuntes';
 import { amiciExteriMonthly } from './amiciExteri';
 
@@ -454,6 +462,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   patresMonthly(s); // the Republican House decides about Philip, Rhodes, Athens, Carthage and Galba, 200–149 BC (R425)
   testamentaMonthly(s); // the Republican House reads a king's will before the war it starts (Bithynia, December 75 BC)
   histWarsMonthly(s);
+  legatiMonthly(s); // after histWarsMonthly, so the war's state is known: the embassies that sue for peace, 203–188 BC (R448)
   soldierMonthly(s);
   seasonMonthly(s);
   citizenshipMonthly(s);
@@ -490,7 +499,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   witnessMonthly(s); // the other side's witness, a month before your trial (only if the eve brought nothing)
   // The story hooks below each give way when an event is already waiting, so whichever runs first wins the month.
   // Rotate their order each month so no module's place in this list is a hidden priority (each still does its upkeep).
-  const story = [favoursMonthly, kingsMonthly, regiiMonthly, protectorMonthly, vicinusMonthly, limesMonthly, rivalFuneralMonthly, wifeMonthly, censusMonthly, legatesMonthly, boyhoodMonthly, lettersMonthly, invectiveMonthly, jurorMonthly, wifeArcMonthly, vowsMonthly, aemulusMonthly, hostageMonthly, captatioMonthly, embassyMonthly, friendRaceMonthly, officiaMonthly, amicusMonthly, secretaryMonthly, templeMonthly, invidiaMonthly, youthCaseMonthly, piratesMonthly, horoscopeMonthly, silanianMonthly, adulteryMonthly, dreamsMonthly, domusMonthly, morbusMonthly, poetMonthly, usuraMonthly, streetWarMonthly, youngHeirMonthly, defendEnemyMonthly, imaginesMonthly, divinatioMonthly, oldFriendMonthly, handsMonthly, creditCrisisMonthly, theatreMonthly, escortMonthly, lastCaseMonthly, compitaliaMonthly, spoliaMonthly, wallsMonthly, rivalLettersMonthly, feriaeMonthly, octoberHorseMonthly, epitaphMonthly, robigaliaMonthly, praevaricatioMonthly, magnaMaterMonthly, insulaMonthly, deditioMonthly, caristiaMonthly, legatioMonthly, theatreVerdictMonthly, fideicommissumMonthly, devotioMonthly, monumentMonthly, tabulaeNovaeMonthly, patronCityMonthly, sodalitasMonthly, testamentumMonthly, eclipseMonthly, earthquakeMonthly, blackBanquetMonthly, firstBeardMonthly, standardMonthly, caecusMonthly, floodMonthly, secularGamesMonthly, sumptuaryMonthly, waterTheftMonthly, alimentaMonthly, consiliumMonthly, iudexMonthly, portraitMonthly, sacramentumMonthly, maidenSpeechMonthly, tutorWillMonthly, haruspicesMonthly, proscriptionSaleMonthly, damnatioMonthly, antoninePlagueMonthly, hospitiumMonthly, tutelaMonthly, ingratusMonthly, laudReturnMonthly, operaeMonthly, tribusMonthly, libraryMonthly, morningCrowdMonthly, dynastMonthly, followingMonthly, muneraMonthly, rivalPoachMonthly, collactaneusMonthly, avusMonthly, otiumScenesMonthly, bonaLibertorumMonthly, followerTrialMonthly, contioMonthly, defixioMonthly, famaMonthly, podagraMonthly, canisMonthly, partesMonthly, edictsMonthly, amphitheatrumMonthly, britanniaMonthly, seianusMonthly, supremiMonthly, burialMonthly, iuventusMonthly, hibernaMonthly, apotheosisMonthly, constantinopolisMonthly, centumviriMonthly, nuptiaeMonthly, senatusMunusMonthly, aedilitasMonthly, urbsCaptaMonthly, suffragiumMonthly, maiestasMonthly, reditusMonthly, senexNuptiaeMonthly, iterMonthly, adulatioMonthly, sororMonthly, follisMonthly, episcopusMonthly, provinciaVerdictMonthly, virgoSacraMonthly, persecutorMonthly, balneaeMonthly, scaenaMonthly, familiaMonthly, iudiciumDomesticumMonthly, expositioMonthly, adoptioRogataMonthly, luctusMonthly, sterilitasMonthly, circusMonthly, veteraniMonthly, decumaHerculisMonthly, infraCensumMonthly, decimatioMonthly, historicusMonthly, convivaCaesarMonthly, tiroPatronusMonthly, quaestorPaterMonthly, honorariumMonthly, sellaVacuaMonthly, hortensiaMonthly];
+  const story = [favoursMonthly, kingsMonthly, regiiMonthly, protectorMonthly, vicinusMonthly, finitimiMonthly, limesMonthly, rivalFuneralMonthly, wifeMonthly, censusMonthly, legatesMonthly, boyhoodMonthly, lettersMonthly, invectiveMonthly, jurorMonthly, wifeArcMonthly, vowsMonthly, aemulusMonthly, hostageMonthly, captatioMonthly, embassyMonthly, friendRaceMonthly, officiaMonthly, amicusMonthly, secretaryMonthly, templeMonthly, invidiaMonthly, youthCaseMonthly, piratesMonthly, horoscopeMonthly, silanianMonthly, adulteryMonthly, dreamsMonthly, domusMonthly, morbusMonthly, poetMonthly, usuraMonthly, streetWarMonthly, youngHeirMonthly, defendEnemyMonthly, imaginesMonthly, divinatioMonthly, oldFriendMonthly, handsMonthly, creditCrisisMonthly, theatreMonthly, escortMonthly, lastCaseMonthly, compitaliaMonthly, spoliaMonthly, wallsMonthly, rivalLettersMonthly, feriaeMonthly, octoberHorseMonthly, epitaphMonthly, robigaliaMonthly, praevaricatioMonthly, magnaMaterMonthly, insulaMonthly, deditioMonthly, caristiaMonthly, legatioMonthly, theatreVerdictMonthly, fideicommissumMonthly, devotioMonthly, monumentMonthly, tabulaeNovaeMonthly, patronCityMonthly, sodalitasMonthly, testamentumMonthly, eclipseMonthly, earthquakeMonthly, blackBanquetMonthly, firstBeardMonthly, standardMonthly, caecusMonthly, floodMonthly, secularGamesMonthly, sumptuaryMonthly, waterTheftMonthly, alimentaMonthly, consiliumMonthly, iudexMonthly, portraitMonthly, sacramentumMonthly, maidenSpeechMonthly, tutorWillMonthly, haruspicesMonthly, proscriptionSaleMonthly, damnatioMonthly, antoninePlagueMonthly, hospitiumMonthly, tutelaMonthly, ingratusMonthly, laudReturnMonthly, operaeMonthly, tribusMonthly, libraryMonthly, morningCrowdMonthly, dynastMonthly, followingMonthly, muneraMonthly, rivalPoachMonthly, collactaneusMonthly, avusMonthly, otiumScenesMonthly, bonaLibertorumMonthly, followerTrialMonthly, contioMonthly, defixioMonthly, famaMonthly, podagraMonthly, canisMonthly, partesMonthly, edictsMonthly, amphitheatrumMonthly, britanniaMonthly, seianusMonthly, supremiMonthly, burialMonthly, iuventusMonthly, hibernaMonthly, apotheosisMonthly, constantinopolisMonthly, centumviriMonthly, nuptiaeMonthly, senatusMunusMonthly, aedilitasMonthly, urbsCaptaMonthly, suffragiumMonthly, maiestasMonthly, reditusMonthly, senexNuptiaeMonthly, iterMonthly, adulatioMonthly, sororMonthly, follisMonthly, episcopusMonthly, provinciaVerdictMonthly, virgoSacraMonthly, persecutorMonthly, balneaeMonthly, scaenaMonthly, familiaMonthly, iudiciumDomesticumMonthly, expositioMonthly, adoptioRogataMonthly, luctusMonthly, sterilitasMonthly, circusMonthly, veteraniMonthly, decumaHerculisMonthly, infraCensumMonthly, decimatioMonthly, historicusMonthly, convivaCaesarMonthly, tiroPatronusMonthly, quaestorPaterMonthly, honorariumMonthly, sellaVacuaMonthly, hortensiaMonthly];
   promisesMonthly(s); // promises follow the candidacy and the vote, not the rotation
   collegaMonthly(s); // the colleague's year is a fixed course (start, sky, last day): not one of the rotating hooks
   athensMonthly(s); // a son's letters from Athens come on their own schedule
@@ -513,9 +522,14 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   // —— World drift ——
   worldMonthly(s);
   tieLetterMonthly(s); // the house's friend abroad writes in the first months of a life (a dated scene)
+  peregrinatioMonthly(s); // a course at Rhodes or Athens: pirates on the crossing, a foreign noble on the bench (R453)
+  senectusMonthly(s); // the guest-friend abroad grows old and dies, and his heir writes (R454)
+  xeniaMonthly(s); // gifts from the friends abroad for a consulship, a triumph, a wedding, a child (R455)
+  deusMonthly(s); // a friend abroad sends his people's god, at a sickbed or years into the friendship (R456)
   puerRegiusMonthly(s); // the king's son a boy of the house knew comes into his kingdom, and remembers (R424)
   memoriaMonthly(s); // the debts abroad come back: the king you raised writes, the hostage sends word, friends write to the heir (every month: it keeps the head of the house)
   abroadMonthly(s); // your own ties abroad first: a guest-friend's letter comes before the Senate hears the news
+  exsiliumMonthly(s); // an exile's place kept true, and the scene of the island or the town he was sent to (R449)
   amiciExteriMonthly(s); // the people your house knows abroad answer its letters (R438)
   foreignMonthly(s); // the powers beyond the frontier: successions, drift, raids, envoys, the world's news
   firstContactMonthly(s); // the first meetings with peoples beyond the frontier, told in their year (R418)
@@ -527,6 +541,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   druidaeMonthly(s); // and the druids: the Aeduan in the Senate, the egg at Caesar's tribunal, Mona (R435)
   hierosolymaMonthly(s); // and the Temple at Jerusalem: 63 BC, AD 40, AD 130 (R444)
   extremaMonthly(s); // and the edges of the world: Samos 21 BC, Thule AD 84, the Ocean AD 116, Philae AD 298 (R445)
+  legatiRegumMonthly(s); // and Rome's legates between kings at war: Libyssa 183 BC, Pharnaces 182 BC, Petra AD 37 (R452)
   regesMonthly(s); // and the princes Rome kept go out to their thrones or come back kings (R439)
 
   // —— Elections ——

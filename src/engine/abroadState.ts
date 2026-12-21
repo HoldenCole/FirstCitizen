@@ -4,6 +4,7 @@
 import type { GameState } from './types';
 import { POWER_DEFS, powerExists } from '../data/powers';
 import { inheritedTie } from './tieAbroad';
+import { freeToGo } from './exsiliumState';
 
 /** The flags an embassy in hand keeps (cleared when it ends, or when the player dies). */
 export const MISSION_FLAGS = ['abroadFrom', 'abroadImp', 'abroadAudienceAt', 'abroadReturnAt', 'abroadQueued', 'abroadDone', 'abroadWaited', 'abroadAtt', 'abroadYou', 'abroadDig'];
@@ -33,11 +34,12 @@ export function exileStart(s: GameState, key: string): number | undefined {
 
 /** One refuge in each exile: a guest-friend's house (hospitium.ts) or a friendly court abroad (abroad.ts), whichever
  *  is taken first. Open while no refuge waits in the queue and none was taken since this exile began (flags.refugeTaken:
- *  the exile's start, from exileStart under 'refugeExile'). Called from the monthly queues only: it keeps the exile's
- *  start in flags. */
+ *  the exile's start, from exileStart under 'refugeExile'), and while he is free to go to it: not still in Rome's
+ *  service, not relegated to an island, not a prisoner (exsiliumState.ts freeToGo, R449). Called from the monthly
+ *  queues only: it keeps the exile's start in flags. */
 export function refugeOpen(s: GameState): boolean {
   const ex = exileStart(s, 'refugeExile');
-  return ex !== undefined && s.flags.refugeTaken !== ex && !s.pending.some((p) => p.eventId === 'abroad_refuge' || p.eventId === 'hospitium_refuge');
+  return ex !== undefined && s.flags.refugeTaken !== ex && freeToGo(s) && !s.pending.some((p) => p.eventId === 'abroad_refuge' || p.eventId === 'hospitium_refuge');
 }
 /** Was a refuge taken in this exile? A pure read, for `valid`. */
 export const refugeTaken = (s: GameState): boolean => s.flags.refugeTaken !== undefined && s.flags.refugeTaken === s.flags.refugeExileAt;
@@ -73,10 +75,11 @@ export function writeRefuges(s: GameState, list: Refuge[]): void {
   if (out) s.sflags.refugeAt = out; else delete s.sflags.refugeAt;
 }
 /** What the chapter of a refuge keeps while the exile lives at the court (engine/abroad.ts): the court; when he came,
- *  when its next scene is due, the months between its scenes, the scenes done, and whether the recall has been
- *  offered, refused (he stays) or taken (he goes home in January). */
+ *  when its next scene is due, the months between its scenes, the scenes done, whether the recall has been offered,
+ *  refused (he stays) or taken (he goes home in January), and whether he came as a guest for a season of a short
+ *  withdrawal rather than as an exile (R449). */
 export const COURT_SFLAGS = ['refugeCourt'];
-export const COURT_FLAGS = ['refugeFrom', 'refugeNext', 'refugeGap', 'refugeDone', 'refugeRecall', 'refugeStay', 'refugeHome'];
+export const COURT_FLAGS = ['refugeFrom', 'refugeNext', 'refugeGap', 'refugeDone', 'refugeRecall', 'refugeStay', 'refugeHome', 'refugeVisit'];
 /** The court abroad where the exile lives now, if any. A pure read. */
 export const refugeCourt = (s: GameState): string | undefined => s.sflags.refugeCourt || undefined;
 /** The refuge in hand ends: its last year and how it ended go into the house's record, and the chapter's flags go. */

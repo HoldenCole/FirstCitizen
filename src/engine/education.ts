@@ -32,6 +32,7 @@ export function courseBlocked(s: GameState, id: string): string | null {
   if (isWard(s) && age(s, pc) < wardMinAge(s, c.tier)) return `From the age of ${MIN_AGE[c.tier]}${EARLY[c.tier] ? ` (at ${MIN_AGE[c.tier] - 2} for a quick child: ${STAT_NAMES[EARLY[c.tier][0]].toLowerCase()} ${EARLY[c.tier][1]}+)` : ''}.`;
   const missing = c.needs.filter((n) => !studied(s, n));
   if (c.anyOf ? missing.length === c.needs.length && c.needs.length > 0 : missing.length) return `First: ${missing.map((n) => COURSES[n].name).join(', ')}.`;
+  if (c.abroad && c.from !== undefined && s.year < c.from) return `Not yet: young Romans first go to ${c.abroad} to study about ${c.from < 0 ? `${-c.from} BC` : `AD ${c.from}`}.`;
   if (c.school && diplomas(s).some((d) => COURSES[d]?.school)) return 'You already belong to a school of philosophy.';
   if (c.abroad && (pc.currentOffice || s.player.command || s.player.candidacy || s.player.staffPost)) return `Not while you hold office, a command or a candidacy: ${c.abroad} is far from the Forum.`;
   return null;

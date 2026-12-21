@@ -65,6 +65,42 @@ export const TIES: Tie[] = [
   // the peace of Nisibis, AD 298, gives Armenia back to Tiridates III (Peter the Patrician, fr. 14)
   { id: 'tiridates_iii', power: 'armenia', from: 298, to: 330, bgs: [...OLD, 'miles', 'provincial'], regard: 15, friend: true,
     how: (s, _b, f, t) => `${cap(forebear(s.year, 298))} marched with Galerius when the peace of AD 298 gave Armenia back to King Tiridates, and ${f} of ${t}, who rode in the king's guard, has been your house's guest-friend since` },
+  // R454: more than one tie where a start offered only one.
+  // The Senate's letter in Greek to King Seleucus, promising friendship if he kept the men of Ilium, Rome's kin, free of
+  // every burden (Suetonius, Claudius 25.3)
+  { id: 'ilium_letter', power: 'seleucids', from: -218, to: -193, bgs: OLD, regard: 10, friend: true,
+    how: (s, _b, f, t) => `${cap(forebear(s.year, -240))} carried the Senate's letter in Greek to King Seleucus, offering him the friendship of the Roman people if he kept the men of Ilium, Rome's kin, free of every burden; the court at ${t} keeps the names of the Romans who brought it, and ${f} is your house's guest-friend there` },
+  // Phraates IV sent his four sons, with their wives and sons, to Augustus as pledges in 10 BC (Strabo 16.1.28; Res
+  // Gestae 32; Tacitus, Annals 2.1–2)
+  { id: 'phraates_sons', power: 'parthia', from: -9, to: 113, bgs: OLD, regard: 10, friend: true,
+    how: (s, _b, f, t) => `${cap(forebear(s.year, -10))} lodged one of the four sons of King Phraates when the king sent them to Augustus in 10 BC as pledges of his good faith, and the Arsacid court has counted your house a friend since; ${f} of ${t} keeps the other half of your guest-token` },
+  // Gaius gave Antiochus IV back Commagene in AD 38, with the revenues of its years as a province (Dio 59.8.2); the
+  // king's troops fought for Corbulo in Armenia (Tacitus, Annals 13.7, 13.37) until Vespasian took the kingdom in AD 72
+  // (Josephus, Jewish War 7.219–243)
+  { id: 'commagene_restored', power: 'commagene', from: 38, to: 71, bgs: [...OLD, 'miles'], regard: 15, friend: true,
+    how: (s, b, f, t) => b === 'miles'
+      ? `${cap(forebear(s.year, 58))} served with Corbulo's army in Armenia beside the troops King Antiochus of Commagene sent him, and ${f} of ${t}, who led a company of them, has been your house's guest-friend since`
+      : `${cap(forebear(s.year, 38))} sat in the Senate in AD 38 when Gaius gave King Antiochus back his father's kingdom of Commagene, with the revenues of the years it had been a province; ${f}, of the king's household at ${t}, has been your house's guest-friend since` },
+  // Julius Aquila held the Bosporus for Cotys with a few cohorts against his brother Mithridates, AD 49 (Tacitus,
+  // Annals 12.15–21); Cotys' line reigned there as Rome's clients for two centuries
+  { id: 'cotys_aquila', power: 'bosporus', from: 49, to: 254, bgs: [...OLD, 'miles'], regard: 12, friend: true,
+    how: (s, b, f, t) => `${cap(forebear(s.year, 49))} served ${b === 'miles' ? 'in one of the few cohorts' : 'as a tribune of the few cohorts'} Julius Aquila kept on the Bosporus in AD 49 to hold the throne for King Cotys against his brother Mithridates, and the court at ${t} has counted your house a friend since; ${f} is your guest-friend there` },
+  // King Malichus of the Nabataeans sent Vespasian a thousand horse and five thousand foot, most of them archers, in
+  // AD 67 (Josephus, Jewish War 3.68)
+  { id: 'malichus_archers', power: 'nabataeans', from: 68, to: 105, bgs: [...OLD, 'miles'], regard: 12, friend: true,
+    how: (s, b, f, t) => `${cap(forebear(s.year, 67))} served ${b === 'miles' ? 'in the ranks' : 'as a tribune'} with Vespasian's army in Galilee in AD 67, beside the archers King Malichus sent from ${t}, and ${f}, who led a troop of them, has been your house's guest-friend since` },
+  // Pharasmanes of Iberia came to Rome with his queen; Antoninus let him sacrifice on the Capitol and set up his statue
+  // on horseback in the temple of Bellona (Dio 70.2.1)
+  { id: 'pharasmanes_rome', power: 'caucasus', from: 141, to: 330, bgs: OLD, regard: 12, friend: true,
+    how: (s, _b, f, t) => `${cap(forebear(s.year, 141))} was among the senators who watched King Pharasmanes of Iberia sacrifice on the Capitol in the reign of Antoninus, when his statue on horseback was set up in the temple of Bellona, and the court has kept your house's name since; ${f} of ${t} is your guest-friend there` },
+  // Galerius took Narseh's wives, sisters and children in the Persian camp, and the king's envoy Apharban begged for
+  // them; the peace of AD 298 sent them home (Peter the Patrician, fragments 13–14; Festus, Breviarium 25)
+  { id: 'narseh_queens', power: 'persia', from: 298, to: 336, bgs: [...OLD, 'miles'], regard: 10, friend: true,
+    how: (s, b, f) => `${cap(forebear(s.year, 298))} ${b === 'miles' ? 'stood guard' : 'had charge'} over King Narseh's wives and children after Galerius took the Persian camp, and kept them with honour until the peace of AD 298 sent them home; ${f}, who came for them with the king's embassy, has been your house's guest-friend since` },
+  // the Celtiberians vie with each other to lodge a stranger (Diodorus 5.34.1), and swore hospitality on bronze tokens
+  // cut as clasped hands or beasts, each house keeping half (the hospitality tokens of Celtiberia)
+  { id: 'celtiberian_token', power: 'iberians', from: -132, to: -81, bgs: ['miles'], regard: 12, friend: true,
+    how: (s, _b, f) => `${cap(forebear(s.year, -133))} served at Numantia under Scipio and stayed in Spain after it fell, and he and ${f}, a Celtiberian, broke a bronze token cut in the shape of two clasped hands, as the Celtiberians do when they swear to lodge each other; ${f} still keeps his half` },
   // the soldier's father and the Numidian horse that served with every Roman army in Africa and Spain
   { id: 'numidian_horse', power: 'numidia', from: -150, to: -47, bgs: ['miles'], regard: 15, friend: true,
     how: (_s, _b, f) => `Your father served in Africa beside the Numidian horse, and shared his bread with ${f} when their column was cut off in the hills; the Numidian swore to repay it, and his letters still find your mother's door` },
@@ -89,8 +125,8 @@ export const TIES: Tie[] = [
   })),
   // the first Illyrian war: the consul Gnaeus Fulvius sailed against Queen Teuta, and the Parthini and Atintani gave
   // themselves into the friendship of the Roman people (Polybius 2.11)
-  { id: 'illyrian_parthini', power: 'illyrians', from: -228, to: -200, bgs: ['miles'], regard: 15, friend: true,
-    how: (s, _b, f) => `${cap(forebear(s.year, -229))} served under the consul Gnaeus Fulvius when the fleet sailed against Queen Teuta in 229 BC, and lay sick through the winter among the Parthini after they gave themselves into the friendship of the Roman people; ${f}, in whose house he lay, still sends a jar of honey every spring` },
+  { id: 'illyrian_parthini', power: 'illyrians', from: -228, to: -200, bgs: [...OLD, 'miles'], regard: 15, friend: true,
+    how: (s, b, f) => `${cap(forebear(s.year, -229))} served ${b === 'miles' ? 'in the ranks' : 'as a military tribune'} under the consul Gnaeus Fulvius when the fleet sailed against Queen Teuta in 229 BC, and lay sick through the winter among the Parthini after they gave themselves into the friendship of the Roman people; ${f}, in whose house he lay, still sends a jar of honey every spring` },
   // Brundisium, a Latin colony from 244 BC (Livy, Periochae 19), and the friendship Ptolemy II sought in 273
   { id: 'brundisium_alexandria', power: 'ptolemies', from: -218, to: -167, bgs: ['socius'], regard: 10, friend: true,
     how: (_s, _b, f, t) => `Your family's ships have sailed from Brundisium to Alexandria since King Ptolemy first sought the friendship of the Roman people, with Apulian wool and wine out and linen and papyrus home, and ${f}, an agent of the king's household at ${t}, is your family's old friend` },
@@ -123,7 +159,8 @@ export function inheritTie(s: GameState, bg: Background): Tie | undefined {
   const friend = t.friend && names.length ? names[(h >>> 8) % names.length] : '';
   const town = hostTown(t.power, friend, s.year);
   f.you = Math.max(f.you ?? 0, t.regard);
-  if (friend) { f.friend = friend; knowExterus(s, t.power, friend, 'friend', { note: 'the old tie of your houses' }); }
+  // the friend is of the father's generation: 42–51 years old as the game opens (engine/senectus.ts ages him)
+  if (friend) { f.friend = friend; knowExterus(s, t.power, friend, 'friend', { note: 'the old tie of your houses', born: s.year - 42 - ((h >>> 16) % 10) }); }
   s.sflags.tieAbroad = t.id;
   log(s, `${t.how(s, bg, friend, town)} (their regard for you +${f.you}${friend ? `; your guest-friend: ${friend}` : ''}).`, 'world');
   return t;

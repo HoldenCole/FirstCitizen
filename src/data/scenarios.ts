@@ -16,6 +16,10 @@ export interface Scenario {
   seats?: { optimates: number; moderates: number; populares: number };
   /** Province where conscripts and allies are levied. */
   levy: string;
+  /** whose army the conscripts march to join there, for the oath's line ("Pompey's legions") */
+  levyWith?: string;
+  /** months the conscripts' legion stays in `levy` before orders can move it (engine/soldier.ts soldierIdle) */
+  levyStays?: number;
   /** Where a legion waits when there is no war anywhere. */
   garrison: string;
   /** For provincial auxiliaries. */
@@ -74,7 +78,10 @@ export const SCENARIOS: Scenario[] = [
     world: { treasury: 8_000_000, stability: 30, plebUnrest: 60, alliesDiscontent: 12, corruption: 68, grain: 50, militaryStrength: 62, slaveUnrest: 30, popularPower: 46 },
     laws: ['lex_frumentaria', 'lex_repetundae', 'lex_tabellaria', 'lex_militaris', 'lex_civitate', 'lex_cornelia_magistratibus', 'lex_gabinia', 'lex_ambitus'],
     seats: { optimates: 290, moderates: 200, populares: 110 },
-    garrison: 'gallia_transalpina', levy: 'gallia_transalpina', backgrounds: ['heir', 'patrician', 'nobilis', 'novus', 'plebs', 'miles'],
+    // A recruit of 63 BC joins the army that is in the field: Pompey's, in Syria, which set out against the Nabataeans,
+    // turned on Judaea and took the Temple at Jerusalem that autumn, and stayed in the East through the year (Josephus,
+    // Antiquities 14.46–79; Dio 37.15–16); engine/hierosolyma.ts puts him at the Temple (Round 451).
+    garrison: 'gallia_transalpina', levy: 'syria', levyWith: 'Pompey\'s legions', levyStays: 12, backgrounds: ['heir', 'patrician', 'nobilis', 'novus', 'plebs', 'miles'],
   },
   {
     id: 'nero', name: 'The Year of Four Emperors', year: 68, era: 'principate', allies: false, npcPrinceps: true, garrison: 'hispania_citerior',

@@ -121,7 +121,8 @@ describe('R427: no war between powers for a power at war with Rome (G4)', () => 
       for (const atWar of [true, false]) {
         const s = game();
         reroll(s, k);
-        s.year = -72; s.month = 0; delete s.flags.fwYear;
+        // 90 BC, a year history gives Pontus' quarrels with Cappadocia and Bithynia (Round 452: data/rivalries.ts windows)
+        s.year = -90; s.month = 0; delete s.flags.fwYear;
         s.world.wars = atWar ? [lucullus({ chapter: 2 })] : [];
         foreignWarsMonthly(s);
         const n = (s.foreignWars ?? []).filter((w) => w.by === 'pontus' || w.on === 'pontus').length;

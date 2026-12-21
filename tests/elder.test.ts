@@ -21,8 +21,9 @@ it('an old consular takes pupils who later help him, and arbitrates between hous
     seen.add(ev.eventId);
     if (ev.eventId === 'elder_pupil') {
       const p = s.people[String(ev.ctx.pid)];
+      const before = p.opinion;
       resolveEvent(s, 0);
-      expect(p.opinion).toBeGreaterThanOrEqual(40);
+      expect(p.opinion).toBe(Math.min(100, before + 40)); // the hint's "opinion +40", whatever he thought of you before
       p.senator = true;
       expect(candidateScore(s, pc, 'censor').parts.some(([k]) => k === 'Your pupils in the Senate')).toBe(true);
     } else resolveEvent(s, 2);

@@ -24,6 +24,10 @@ import { store } from './store';
 import { hostTown } from '../engine/hospites';
 import { inheritedTie } from '../engine/tieAbroad';
 import { peaceOf } from '../engine/foreign';
+import type { Exterus } from '../engine/types';
+import { exteriOf, isHouseFriend, isWoman } from '../engine/exteri';
+import { roleShort, standingLine } from '../engine/amiciExteri';
+import { houseRefuges, type Refuge } from '../engine/abroadState';
 
 export type MapView = 'wars' | 'prosperity' | 'unrest' | 'regard' | 'trade';
 type View = MapView;
@@ -639,7 +643,121 @@ export function mapLayout(s: GameState, frame: MapFrame, view: View, selected?: 
     if (at) taken.push(textBox(at[0], at[1], who, 15 * z, at[2], 0.6));
     return { id: d.id, who, town, x, y, k, at, house };
   }).filter((f): f is NonNullable<typeof f> => !!f);
-  return { known, east, regard, z, box, cmd, here, px, py, rx, ry, owners, legendPowers, pointers, LS, powerLabels, peaceLabels, provLabels, romanLands, warArcs, bondLines, roadW, roads, rangeNames, capitals, capNames, friends };
+  // R450 (consultant defect I10): the others your house knows abroad (engine/exteri.ts, the World tab's list), a bronze
+  // bust at the town where they live this year (engine/hospites.ts), or beside their court's mark; one mark for all who
+  // live in one town, placed as the houses are, clear of every name and mark already written. Their names are written
+  // only in the Your-house view, and only where there is room; the rest is in the hover.
+  const sideOf = (id: string): { ci: number; side: 'start' | 'end' | 'above' | 'below' | undefined; name?: Box } => {
+    const ci = capitals.findIndex((c) => c.id === id);
+    const cn = ci >= 0 ? capNames[ci] : null;
+    return { ci, side: cn ? (cn.a === 'middle' ? (cn.y < capitals[ci].y ? 'above' : 'below') : cn.a) : undefined, name: cn?.b };
+  };
+  const onMap = (cx: number, cy: number) => cx >= box.x + 10 * z && cx <= box.x + box.w - 10 * z && cy >= box.y + 10 * z && cy <= box.y + box.h - 10 * z;
+  /** a mark's words above it, else below, beside it, or only on hover */
+  const wordsAt = (x: number, y: number, k: number, text: string): [number, number, 'start' | 'middle' | 'end'] | undefined => {
+    const tries: [number, number, 'start' | 'middle' | 'end'][] = [[x, y - 10 * k, 'middle'], [x, y + 13 * z + 2 * k, 'middle'], [x + 6 * k, y - 1 * k, 'start'], [x - 6 * k, y - 1 * k, 'end']];
+    const at = tries.find(([tx, ty, a]) => {
+      const b = textBox(tx, ty, text, 13 * z, a, 0.6);
+      return b[0] > frameBox[0] && b[2] < frameBox[2] && b[1] > frameBox[1] && b[3] < frameBox[3] && !taken.some((q) => overlaps(q, b));
+    });
+    if (at) taken.push(textBox(at[0], at[1], text, 13 * z, at[2], 0.6));
+    return at;
+  };
+  const groups = new Map<string, { id: string; town: string; who: Exterus[] }>();
+  for (const x of knownAbroad(s)) {
+    const town = hostTown(x.power, x.name, year);
+    const key = `${x.power}|${town}`;
+    const g = groups.get(key);
+    if (g) g.who.push(x); else groups.set(key, { id: x.power, town, who: [x] });
+  }
+  const acquaintances = [...groups.entries()].map(([key, g]) => {
+    const d = POWER_DEFS[g.id];
+    const own = TOWN_AT[g.town];
+    const seatAt = seatIn(d, year);
+    const [cx, cy] = project(...(own ?? [seatAt.lon, seatAt.lat]));
+    if (!onMap(cx, cy)) return null;
+    const k = (known ? 1.5 : 1.2) * z;
+    const { ci, side, name } = sideOf(g.id);
+    const [x, y] = placeHouse(cx, cy, k, own || ci < 0 ? 0 : 5.2 * z, side, !!own, taken, frameBox, name);
+    const mark: Box = [x - 4.5 * k, y - 8 * k, x + 4.5 * k, y];
+    taken.push(mark);
+    const names = g.who.map((w) => w.name);
+    const label = names.length > 2 ? `${names[0]} and ${names.length - 1} more` : names.join(' and ');
+    const at = regard ? wordsAt(x, y, k, label) : undefined;
+    return { key, id: g.id, town: g.town, who: g.who, names, label, x, y, k, at, mark };
+  }).filter((a): a is NonNullable<typeof a> => !!a);
+  // R450: the courts where your house took refuge in exile (engine/abroadState.ts houseRefuges), at the court's seat in
+  // the year it came, beside the court's mark when that is where it stands, with the years written beside it where
+  // there is room (engine/abroad.ts refugeSummary gives the hover); a people since gone keeps its mark, as the record does
+  const refugeList = houseRefuges(s);
+  const refugeGroups = new Map<string, { id: string; seat: { name: string; lon: number; lat: number }; at: number[] }>();
+  refugeList.forEach((r, i) => {
+    const d = POWER_DEFS[r.id];
+    if (!d) return;
+    const seat = seatIn(d, r.from);
+    const key = `${r.id}|${seat.name}`;
+    const g = refugeGroups.get(key);
+    if (g) g.at.push(i); else refugeGroups.set(key, { id: r.id, seat, at: [i] });
+  });
+  const refuges = [...refugeGroups.entries()].map(([key, g]) => {
+    const [cx, cy] = project(g.seat.lon, g.seat.lat);
+    if (!onMap(cx, cy)) return null;
+    const k = (known ? 1.6 : 1.3) * z;
+    const { ci, side, name } = sideOf(g.id);
+    const onCap = ci >= 0 && capitals[ci].name === g.seat.name;
+    const [x, y] = placeHouse(cx, cy, k, onCap ? 5.2 * z : 0, onCap ? side : undefined, !onCap, taken, frameBox, onCap ? name : undefined);
+    const mark: Box = [x - 4.5 * k, y - 8 * k, x + 4.5 * k, y];
+    taken.push(mark);
+    const years = g.at.map((i) => refugeSpanOf(s, refugeList, i)).join(', ');
+    const at = wordsAt(x, y, k, years);
+    return { key, id: g.id, seat: g.seat.name, years, idx: g.at, x, y, k, at, mark, stands: powerExists(POWER_DEFS[g.id], year) && !s.foreign?.[g.id]?.gone };
+  }).filter((r): r is NonNullable<typeof r> => !!r);
+  return { known, east, regard, z, box, cmd, here, px, py, rx, ry, owners, legendPowers, pointers, LS, powerLabels, peaceLabels, provLabels, romanLands, warArcs, bondLines, roadW, roads, rangeNames, capitals, capNames, friends, acquaintances, refuges };
+}
+
+/** Those your house knows abroad whom the map marks (R450): everyone in the World tab's list (engine/exteri.ts
+ *  exteriOf) who lives among a people that stands this year, apart from a court's guest-friend (his gold house marks
+ *  him) and anyone under your own roof. Pure. */
+export function knownAbroad(s: GameState): Exterus[] {
+  return exteriOf(s).filter((x) => {
+    const d = POWER_DEFS[x.power];
+    return !!d && x.at !== 'house' && powerExists(d, s.year) && !s.foreign?.[x.power]?.gone && !isHouseFriend(s, x.power, x.name);
+  });
+}
+/** One of them, for his mark's hover and title: who he is to your house, where he lives this year, his regard and his
+ *  last answer (engine/amiciExteri.ts roleShort and standingLine): "Gauda, a go-between, at Cirta among the Numidians.
+ *  His regard: well disposed (+20) · not yet written to." Pure. */
+export const knownLine = (s: GameState, x: Exterus): string => `${x.name}, ${knownRest(s, x)}`;
+/** The same without his name, for the hover line that writes the name in bold. */
+function knownRest(s: GameState, x: Exterus): string {
+  const d = POWER_DEFS[x.power];
+  return `${roleShort(s, x)}, ${atSeat(hostTown(x.power, x.name, s.year))}${d ? ` among ${d.people}` : ''}. ${standingLine(s, x)}`;
+}
+/** A refuge mark's hover and title (its key "power|seat"): the house's record of each refuge there, as the Your-house
+ *  view's summary writes it (engine/abroad.ts refugeSummary): "Your refuge at the court of King Juba of Numidia at
+ *  Zama, 49–46 BC". Pure. */
+export function refugeLine(s: GameState, key: string): string {
+  const [id, seat] = key.split('|');
+  const d = POWER_DEFS[id];
+  if (!d) return '';
+  const all = refugeSummary(s);
+  const t = houseRefuges(s).flatMap((r, i) => (r.id === id && seatIn(d, r.from).name === seat && all[i] ? [all[i]] : [])).join('; ');
+  return t ? `${t.charAt(0).toUpperCase()}${t.slice(1)}` : '';
+}
+/** The bust that marks one your house knows abroad, its foot at 0 (as HOUSE_D's): a head over the shoulders. */
+const BUST_D = 'M0 -8.2a2.25 2.25 0 1 1 -0.01 0Z M-3.7 0C-3.7 -2.6 -2.1 -3.5 0 -3.5C2.1 -3.5 3.7 -2.6 3.7 0Z';
+/** The gate that marks a refuge abroad, its foot at 0: an arch with its opening. */
+const GATE_D = 'M-4 0V-4.5A4 3.5 0 0 1 4 -4.5V0H1.8V-4A1.8 1.8 0 0 0 -1.8 -4V0Z';
+/** The years of the house's i-th refuge, as its mark writes them: "63–60 BC", "AD 5–9", "since 63 BC" while you are
+ *  there (as engine/abroad.ts writes them in refugeSummary). */
+function refugeSpanOf(s: GameState, list: Refuge[], i: number): string {
+  const r = list[i];
+  const open = !!s.sflags.refugeCourt && r.id === s.sflags.refugeCourt && r.to === undefined && list.map((q) => q.id === r.id && q.to === undefined).lastIndexOf(true) === i;
+  if (r.to === undefined) return open ? `since ${yearLabel(r.from)}` : yearLabel(r.from);
+  if (r.to === r.from) return yearLabel(r.from);
+  if (r.from < 0 && r.to < 0) return `${-r.from}–${-r.to} BC`;
+  if (r.from > 0) return `AD ${r.from}–${r.to}`;
+  return `${yearLabel(r.from)}–${yearLabel(r.to)}`;
 }
 
 /** The Roman world: who holds each land, Rome's provinces, wars and your command, on a map of the Mediterranean
@@ -648,7 +766,7 @@ export function WorldMap({ s, compact, frame = 'mediterranean', selected, onSele
   const [hover, setHover] = useState<string | undefined>();
   const [view, setView] = useState<View>('wars');
   const L = mapLayout(s, frame, view, selected);
-  const { known, east, regard, z, box, cmd, here, px, py, rx, ry, owners, legendPowers, pointers, powerLabels, peaceLabels, provLabels, romanLands, warArcs, bondLines, roadW, roads, rangeNames, capitals, capNames, friends } = L;
+  const { known, east, regard, z, box, cmd, here, px, py, rx, ry, owners, legendPowers, pointers, powerLabels, peaceLabels, provLabels, romanLands, warArcs, bondLines, roadW, roads, rangeNames, capitals, capNames, friends, acquaintances, refuges } = L;
   const halo = east ? { ...HALO, 'stroke-width': 1.9 } : HALO;
   const year = s.year;
   const warIn = (id: string) => s.world.wars.find((w) => w.province === id);
@@ -807,6 +925,31 @@ export function WorldMap({ s, compact, frame = 'mediterranean', selected, onSele
               {f.at && <text x={f.at[0]} y={f.at[1]} text-anchor={f.at[2]} class="map-friend-name" {...halo}>{f.who}</text>}
             </g>
           ))}
+          {/* R450: the others your house knows abroad, a bronze bust at their town (with how many live there), and the
+              courts that took your house in exile, a gate with the years; each opens its people's card */}
+          {acquaintances.map((a) => {
+            const title = a.who.map((x) => knownLine(s, x)).join('\n');
+            return (
+              <g key={'k' + a.key} class="map-known map-focus" pointer-events="all" data-known={a.key} style={onSelect ? { cursor: 'pointer' } : undefined} onClick={() => onSelect?.(a.id)} onMouseEnter={() => setHover('*' + a.key)} {...focusable('*' + a.key, title, onSelect ? () => onSelect(a.id) : undefined)}>
+                <title>{title}</title>
+                <path d={BUST_D} transform={`translate(${a.x.toFixed(1)} ${a.y.toFixed(1)}) scale(${a.k.toFixed(2)})`} fill="#9c7a3c" stroke="#2b1d14" stroke-width={(1.2 * z / a.k).toFixed(2)} />
+                {a.names.length > 1 && <circle cx={a.x + 2.9 * a.k} cy={a.y - 6.3 * a.k} r={1.6 * a.k} fill="#f7f0de" stroke="#2b1d14" stroke-width={0.35 * a.k} />}
+                {a.names.length > 1 && <text x={a.x + 2.9 * a.k} y={a.y - 5.3 * a.k} text-anchor="middle" style={{ fontSize: `${2.7 * a.k}px`, fontWeight: 700, fill: '#2b1d14', pointerEvents: 'none' }}>{a.names.length}</text>}
+                {a.at && <text x={a.at[0]} y={a.at[1]} text-anchor={a.at[2]} style={{ fontFamily: 'var(--body)', fontStyle: 'italic', fontSize: `${(known ? 13 : 10) * z}px`, fill: '#5b4636', pointerEvents: 'none' }} {...halo}>{a.label}</text>}
+              </g>
+            );
+          })}
+          {refuges.map((r) => {
+            const title = refugeLine(s, r.key);
+            const open = r.stands && onSelect ? () => onSelect(r.id) : undefined;
+            return (
+              <g key={'r' + r.key} class="map-refuge map-focus" pointer-events="all" data-refuge={r.key} style={open ? { cursor: 'pointer' } : undefined} onClick={() => open?.()} onMouseEnter={() => setHover('+' + r.key)} {...focusable('+' + r.key, title, open)}>
+                <title>{title}</title>
+                <path d={GATE_D} transform={`translate(${r.x.toFixed(1)} ${r.y.toFixed(1)}) scale(${r.k.toFixed(2)})`} fill="#a0522d" stroke="#2b1d14" stroke-width={(1.2 * z / r.k).toFixed(2)} />
+                {r.at && <text x={r.at[0]} y={r.at[1]} text-anchor={r.at[2]} style={{ fontFamily: 'var(--body)', fontSize: `${(known ? 13 : 10) * z}px`, fontWeight: 600, fill: '#7a3b1d', pointerEvents: 'none' }} {...halo}>{r.years}</text>}
+              </g>
+            );
+          })}
           {romanLands.map((l) => <text key={l.id} x={l.x} y={l.y} text-anchor="middle" class="map-region-name" {...halo}>{l.name}</text>)}
           {rangeNames.map((g) => <text key={g.name} x={g.x} y={g.y} text-anchor="middle" class="map-range" {...halo}>{g.name}</text>)}
           {/* the names of foreign powers, once each */}
@@ -884,7 +1027,7 @@ export function WorldMap({ s, compact, frame = 'mediterranean', selected, onSele
         )}
       </svg>
       <div class="map-info small">
-        {hover?.startsWith('$') ? <RoadInfo s={s} id={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith('!') ? <WarInfo s={s} k={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith('#') ? <CapitalInfo s={s} id={hover.slice(1)} /> : hover?.startsWith('@') ? <PointerInfo s={s} id={hover.slice(1)} /> : hover?.startsWith('&') ? <FriendInfo s={s} id={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith('^') ? <BattleInfo s={s} k={hover.slice(1)} /> : hover?.startsWith('%') ? <PeopleDeeds s={s} id={hover.slice(1)} /> : hover?.startsWith('~') ? <BondInfo id={hover.slice(1)} /> : hr ? <RegionInfo s={s} r={hr} known={known} regard={regard} /> : (
+        {hover?.startsWith('$') ? <RoadInfo s={s} id={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith('!') ? <WarInfo s={s} k={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith('#') ? <CapitalInfo s={s} id={hover.slice(1)} /> : hover?.startsWith('@') ? <PointerInfo s={s} id={hover.slice(1)} /> : hover?.startsWith('&') ? <FriendInfo s={s} id={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith('*') ? <KnownInfo s={s} k={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith('+') ? <RefugeInfo s={s} k={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith('^') ? <BattleInfo s={s} k={hover.slice(1)} /> : hover?.startsWith('%') ? <PeopleDeeds s={s} id={hover.slice(1)} /> : hover?.startsWith('~') ? <BondInfo id={hover.slice(1)} /> : hr ? <RegionInfo s={s} r={hr} known={known} regard={regard} /> : (
           view === 'trade' ? <span class="muted">{roadsLine(roads.map((r) => r.v.state))}</span> : regard ? <span class="muted">{houseLine(s)}</span> : <span class="muted">
             {s.world.wars.length ? `${s.world.wars.length} war${s.world.wars.length > 1 ? 's' : ''} raging. ` : 'The provinces are at peace. '}
             {(s.foreignWars?.length ?? 0) > 0 ? `${s.foreignWars!.length} war${s.foreignWars!.length > 1 ? 's' : ''} between the peoples beyond the frontier. ` : ''}
@@ -908,6 +1051,8 @@ export function WorldMap({ s, compact, frame = 'mediterranean', selected, onSele
           {regard && <span><svg class="pin-ico" viewBox="-9 -9 18 18" width="12" height="12"><circle r="8.5" fill="#e8c860" stroke="#7a5a1a" stroke-width="1.4" /><path d={SWORDS_D} fill="none" stroke="#2b1d14" stroke-width="1.7" stroke-linecap="round" /></svg> a battle you won · <svg class="pin-ico" viewBox="-9 -9 18 18" width="12" height="12"><circle r="8.5" fill="#d9cdb8" stroke="#8c1c13" stroke-width="1.4" /><path d={SWORDS_D} fill="none" stroke="#8c1c13" stroke-width="1.7" stroke-linecap="round" /></svg> lost</span>}
           {regard && <span>hover or tab to a land for what your house did there</span>}
           {friends.length > 0 && <span><svg class="pin-ico" viewBox="-6 -9 12 10" width="11" height="10"><path d={HOUSE_D} fill="#c9a227" stroke="#2b1d14" stroke-width="1.1" /></svg> your guest-friend's house</span>}
+          {acquaintances.length > 0 && <span><svg class="pin-ico" viewBox="-5 -9 10 10" width="9" height="10"><path d={BUST_D} fill="#9c7a3c" stroke="#2b1d14" stroke-width="1" /></svg> others your house knows there (hover for their regard and last answer)</span>}
+          {refuges.length > 0 && <span><svg class="pin-ico" viewBox="-5 -9 10 10" width="9" height="10"><path d={GATE_D} fill="#a0522d" stroke="#2b1d14" stroke-width="1" /></svg> where your house found refuge in exile, with the years</span>}
           <span>★ your house is patron · ▪ works you built · <svg class="pin-ico" viewBox="-8 -24 16 25" width="10" height="15"><path d="M0 0 L-6 -13 A7 7 0 1 1 6 -13 Z" fill="#b8892d" stroke="#2b1d14" stroke-width="1.2" /></svg> you are here</span>
           {!known && legendPowers.map((o) => <span key={o}><i class="sw" style={{ background: rgba(POWERS[o][1], 0.4) }} /> {POWERS[o][0]}</span>)}
           {known && <span><i class="sw" style={{ background: 'none', borderColor: '#7f9cab', borderWidth: '0 0 2px 0', borderRadius: 0 }} /> great rivers</span>}
@@ -981,6 +1126,27 @@ function FriendInfo({ s, id, click }: { s: GameState; id: string; click: boolean
   if (!who || !d) return null;
   const old = inheritedTie(s)?.power === id;
   return <><b>{who}</b> · your guest-friend, {atSeat(hostTown(id, who, s.year))} among {d.people}{old ? ', an old tie of your house' : ''}: his door is open to you, and he writes when there is news{click ? <span class="muted"> · click to read of his people</span> : null}</>;
+}
+
+/** R450: the others your house knows in one town, hovered (key "power|town"): who each is to your house, his regard and
+ *  his last answer. */
+function KnownInfo({ s, k, click }: { s: GameState; k: string; click: boolean }) {
+  const [id, town] = k.split('|');
+  const who = knownAbroad(s).filter((x) => x.power === id && hostTown(x.power, x.name, s.year) === town);
+  if (!who.length) return null;
+  return <>{who.map((x, i) => <span key={x.name}>{i ? ' · ' : ''}<b>{x.name}</b>, {knownRest(s, x)}</span>)}{click ? <span class="muted"> · click to read of {who.length > 1 ? 'their' : pronounOf(who[0])} people</span> : null}</>;
+}
+/** "his", or "her" for a woman (engine/exteri.ts isWoman). */
+const pronounOf = (x: Exterus): string => (isWoman(x) ? 'her' : 'his');
+/** R450: a refuge of your house abroad, hovered: the house's record of it, and a click to the court's card while the
+ *  court stands. */
+function RefugeInfo({ s, k, click }: { s: GameState; k: string; click: boolean }) {
+  const line = refugeLine(s, k);
+  if (!line) return null;
+  const id = k.split('|')[0];
+  const d = POWER_DEFS[id];
+  const stands = !!d && powerExists(d, s.year) && !s.foreign?.[id]?.gone;
+  return <>{line}{click && stands ? <span class="muted"> · click to read of {d.people}</span> : null}</>;
 }
 
 function BattleInfo({ s, k }: { s: GameState; k: string }) {

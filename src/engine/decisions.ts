@@ -6,6 +6,7 @@ import { clamp, rand } from './rng';
 import { addOpinion, addRelation, withCause, age, gentes, hasHeld, houseHasMasks, lastHeld, lawEnacted, log, ownTriumphs, player, playerFamilyMembers, rankOf, shortName, stat, yearLabel } from './util';
 import { imperialNames } from './factionNames';
 import { absMonth, exilePlayer } from './courts';
+import { quitService } from './exsiliumState';
 import { reigningPrinceps } from './court';
 import { currentHeir, divorce, heirCandidates, lastHeirInPower, playerDies } from './family';
 import { rivals } from './rivalState';
@@ -621,12 +622,14 @@ export const DECISIONS: DecisionDef[] = [
       const pc = player(s);
       const money = s.player.money;
       const dig = pc.dignitas;
-      exilePlayer(s, 4);
+      // the service he leaves goes into the line below (exilePlayer would end it too, but its own line is not shown here)
+      const served = quitService(s);
+      exilePlayer(s, 4, { place: 'massilia' }); // the text below names Massilia, so the sentence's record does (R449)
       s.player.money = money - Math.round(Math.max(0, money) * 0.15);
       pc.dignitas = Math.round(dig * 0.8);
       s.player.trial = undefined;
       history(s, `${shortName(pc)} went into exile before the verdict.`);
-      return `You leave by night for Massilia. The trial lapses. Exile for 4 years; you keep most of your fortune (−${fmt(Math.round(Math.max(0, money) * 0.15))}), dignitas ×0.8.`;
+      return `You leave by night for Massilia. The trial lapses.${served ? ` ${served}` : ''} Exile for 4 years; you keep most of your fortune (−${fmt(Math.round(Math.max(0, money) * 0.15))}), dignitas ×0.8.`;
     },
   },
   {

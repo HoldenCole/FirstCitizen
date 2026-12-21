@@ -352,9 +352,20 @@ export function newsMonth(n: ForeignNews): number {
   return h % 12;
 }
 
+/** A line that tells a battle of a war between two powers (`war`, Round 452) whose war is not being fought: the wars
+ *  beyond the frontier have been run this year or last (flags fwYear, engine/foreignWars.ts), and that quarrel has no
+ *  war now and made no peace this year. A game that has not run them yet (a fresh start) tells the line as dated. */
+function warAbsent(s: GameState, n: ForeignNews): boolean {
+  if (!n.war) return false;
+  const y = s.flags.fwYear;
+  if (y !== s.year && y !== s.year - 1) return false;
+  return !(s.foreignWars ?? []).some((w) => w.id === n.war) && s.flags[`fwRest_${n.war}`] !== s.year;
+}
+
 /** The world's dated news, each line in its month while its power stands. A line that follows a great war's beat
  *  (`after`) waits for it while the war burns (flags fnWait_<id> = the year it fell due), and is told unchanged in the
- *  month the beat comes, unless its premise has gone by then; a war that ends without that beat takes the line with it. */
+ *  month the beat comes, unless its premise has gone by then; a war that ends without that beat takes the line with it.
+ *  A line that tells a battle of a war between two powers waits while that war is not being fought (warAbsent). */
 function worldNews(s: GameState): void {
   for (const n of FOREIGN_NEWS) {
     const key = newsKey(n), wait = `fnWait_${n.id}`;
@@ -367,7 +378,9 @@ function worldNews(s: GameState): void {
     const ok = (held ? !s.foreign?.[def.id]?.gone : stands(s, def))
       && (!n.needs || Object.values(s.people).some((p) => p.alive && p.hist === n.needs))
       && reignsNow(s, n) // news of a reigning man's fate (Valerian at Edessa) only while he reigns
-      && !(n.notPrinceps && s.princepsId === s.playerId);
+      && !(n.notPrinceps && s.princepsId === s.playerId)
+      && !warAbsent(s, n) // no battle of a war that is not being fought (Round 452)
+      && !(n.notIn && s.player.command?.province === n.notIn); // nor another man's fate as governor of your own province
     if (!ok) { if (held) delete s.flags[wait]; continue; }
     const beat = beatDue(s, n.after);
     if (beat === 'wait') { s.flags[wait] ??= s.year; continue; }

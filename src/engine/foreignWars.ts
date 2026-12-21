@@ -8,10 +8,19 @@
 // history (data/rivalries.ts) falls in the year. Kin and sworn allies (data/alliances.ts, engine/foreignBonds.ts) do not
 // fall out while their bond holds, and one may come into the other's war when it is losing. Every line of these wars is
 // world news (log kind 'world'), not Rome's.
+// Round 452: a quarrel flares only inside the windows of years history gives its wars (data/rivalries.ts `windows`), and
+// a war ends by the end of its own window. The wars the sources date (`dated`) are history's own: each begins in its
+// year, once a game (flags fwDated_<quarrel>_<first year>), with its sides and its own line, is fought to its end with
+// no early peace and no plea, and makes its peace in its own words; Rome's wars do not stop it (Odaenathus fought Shapur
+// in Rome's name). A client king under a Roman governor opens no war of his own (clientOfRome).
 import type { ForeignWar, GameState } from './types';
 import { EVENTS, type EventDef } from './events';
-import { POWER_DEFS, footingIn, powerExists, rulerIn } from '../data/powers';
-import { RIVALRIES, type RivalryDef } from '../data/rivalries';
+import { POWER_DEFS, bordersIn, footingIn, powerExists, rulerIn } from '../data/powers';
+import { RIVALRIES, type RivalryDef, type WarWindow } from '../data/rivalries';
+import { PROVINCES } from '../data/world';
+import { FIRST_CONTACT } from '../data/firstContact';
+import { chapterState } from './firstContact';
+import { provinceActive } from './provstate';
 import { atWarWithRome, foreignOf, foreignView, rulerNow } from './foreignState';
 import { allyMight, allyNote, bonded, clearAllies, fighting, foreignBondsMonthly, joinWar, recallAllies } from './foreignBonds';
 import { fidesRegumMonthly } from './fidesRegum';
@@ -53,6 +62,30 @@ const might = (s: GameState, id: string) => foreignView(s, id)?.might ?? 0;
 const other = (w: ForeignWar, id: string) => (w.by === id ? w.on : w.by);
 const name = (id: string) => def(id)?.name ?? id;
 const people = (id: string) => def(id)?.people ?? id;
+
+/** The window of its quarrel's years a war belongs to: the one it flared, or began, in (data/rivalries.ts). A war made
+ *  by hand, or kept from an older save, outside every window belongs to none, and ends by the quarrel's last year. */
+export function warWindow(r: RivalryDef | undefined, w: ForeignWar): WarWindow | undefined {
+  return r?.windows.find((x) => x.from <= w.started && w.started < x.to);
+}
+/** the January a war is over by, and the side history gives it then */
+const endOf = (r: RivalryDef, win?: WarWindow): number => win?.to ?? r.to;
+const victorOf = (r: RivalryDef, win?: WarWindow): string | undefined => (win ? win.victor : r.victor);
+/** the flag that keeps the first year of history's own war once it has begun in this game (data/rivalries.ts `dated`) */
+export const datedKey = (r: RivalryDef, win: WarWindow): string => `fwDated_${r.id}_${win.from}`;
+/** History's own war, dated in data/rivalries.ts and begun as such in this game: its window, else undefined. */
+export function isDated(s: GameState, w: ForeignWar): WarWindow | undefined {
+  const r = RIV[w.id];
+  const win = warWindow(r, w);
+  return r && win?.dated && s.flags[datedKey(r, win)] === w.started ? win : undefined;
+}
+/** A client king under a Roman governor: Rome's client, on the frontier of a province Rome holds now. He opens no war of
+ *  his own (Round 452); the dated wars such kings fought were made on Rome's orders or with its leave (Herod's Arabian
+ *  war on Antony's, Pharasmanes' in Armenia with Tiberius'). */
+export function clientOfRome(s: GameState, id: string): boolean {
+  const d = def(id);
+  return !!d && footingIn(d, s.year) === 'client' && bordersIn(d, s.year).some((p) => !!PROVINCES[p] && provinceActive(s, PROVINCES[p]));
+}
 
 /** "Mithridates VI of Pontus", or the people when no one rules them alone ("the Germans") */
 export function who(s: GameState, id: string): string {
@@ -163,65 +196,137 @@ export function historysSide(r: RivalryDef | undefined, year: number): string | 
   return st ?? (year >= r.to ? r.victor : undefined);
 }
 
-/** A peace: to history's victor when the quarrel has one and its span is over, else to the side that leads. */
-function makePeace(s: GameState, w: ForeignWar, victor?: string): void {
+/** A peace: to history's victor when the war's window (or its quarrel) has one and is over, else to the side that leads.
+ *  History's own war ends in its own words (`end`): with its victor's favour after them, or, with none, as they stand. */
+function makePeace(s: GameState, w: ForeignWar, victor?: string, end?: string): void {
   endInPeace(s, w);
   const r = RIV[w.id];
-  const win = victor === w.by || victor === w.on ? victor : w.score > 0 ? w.by : w.score < 0 ? w.on : undefined;
+  const win = victor === w.by || victor === w.on ? victor : end ? undefined : w.score > 0 ? w.by : w.score < 0 ? w.on : undefined;
   if (!win) {
-    log(s, `${cap(people(w.by))} and ${people(w.on)} make peace where they began, both the poorer for the war.`, 'world');
+    log(s, end ? `${end}.` : `${cap(people(w.by))} and ${people(w.on)} make peace where they began, both the poorer for the war.`, 'world');
     return;
   }
   const lose = other(w, win);
   hurt(s, win, -SPOILS);
   hurt(s, lose, SPOILS);
-  log(s, win === w.by
-    ? `${cap(people(lose))} buy peace from ${who(s, win)}: the war over ${r.over} ends in ${poss(name(win))} favour.`
-    : `${cap(people(win))} drive the invaders out, and ${people(lose)} sue for peace: the war over ${r.over} ends in ${poss(name(win))} favour.`, 'world');
+  const tail = `the war over ${r.over} ends in ${poss(name(win))} favour.`;
+  log(s, end ? `${end}: ${tail}`
+    : win === w.by ? `${cap(people(lose))} buy peace from ${who(s, win)}: ${tail}`
+    : `${cap(people(win))} drive the invaders out, and ${people(lose)} sue for peace: ${tail}`, 'world');
 }
 
 /** a year's fighting in one war, and perhaps its peace: a year history gives to one side goes to it (the same lines
- *  tell it), and in the quarrel's last year the war ends, in its sourced victor's favour if it has one */
+ *  tell it), and in its window's last year the war ends, in its sourced victor's favour if it has one. History's own
+ *  war is fought to its end, with no early peace and no plea to Rome, told in its own line for a year that has one; one
+ *  that ends in a month of its last year (`endMonth`) is fought that January and makes its peace in that month
+ *  (datedEnds), and one that ends with Rome's first meeting (`endsWith`) makes the plain peace if the meeting has not
+ *  ended it by then */
 function fightYear(s: GameState, w: ForeignWar): void {
   const r = RIV[w.id];
-  const fixed = historysSide(r, s.year);
+  const win = warWindow(r, w);
+  const dated = isDated(s, w);
+  const end = endOf(r, win), victor = victorOf(r, win);
+  const fixed = historysSide(r, s.year) ?? (s.year >= end ? victor : undefined);
   const won = fixed === w.by || fixed === w.on ? fixed === w.by : chance(s, yearOdds(s, w));
-  const win = won ? w.by : w.on;
-  const lose = other(w, win);
+  const winner = won ? w.by : w.on;
+  const lose = other(w, winner);
   w.score += won ? 1 : -1;
   hurt(s, lose, LOSS);
-  hurt(s, win, COST);
-  if (s.year >= r.to) { makePeace(s, w, r.victor); return; }
-  const years = yearsBetween(w.started, s.year);
-  if (years >= MAX_YEARS || might(s, lose) < 15 || chance(s, 0.3 + 0.15 * Math.abs(w.score))) { makePeace(s, w); return; }
-  const line = [
-    `The war over ${r.over} goes on: this year ${people(win)} have the better of it.`,
-    `From the war between ${name(w.by)} and ${name(w.on)}: a hard year, and it ends with ${people(win)} ahead.`,
-    `Another year of war between ${people(w.by)} and ${people(w.on)}, and this one goes to ${people(win)}.`,
+  hurt(s, winner, COST);
+  const own = dated?.lines?.find((x) => x.year === s.year)?.text;
+  if (s.year >= end) {
+    if (dated?.endMonth !== undefined) { if (own) log(s, own, 'world'); return; } // its last campaign is still to come
+    makePeace(s, w, victor, dated && !dated.endsWith ? dated.end : undefined);
+    return;
+  }
+  if (!dated) {
+    const years = yearsBetween(w.started, s.year);
+    if (years >= MAX_YEARS || might(s, lose) < 15 || chance(s, 0.3 + 0.15 * Math.abs(w.score))) { makePeace(s, w); return; }
+  }
+  const line = own ?? [
+    `The war over ${r.over} goes on: this year ${people(winner)} have the better of it.`,
+    `From the war between ${name(w.by)} and ${name(w.on)}: a hard year, and it ends with ${people(winner)} ahead.`,
+    `Another year of war between ${people(w.by)} and ${people(w.on)}, and this one goes to ${people(winner)}.`,
   ][Math.abs(s.year) % 3];
   log(s, line, 'world');
+  if (dated) return; // history's envoys are told in their own lines and scenes (data/firstContact.ts, engine/legatiRegum.ts)
   // a friend of the Roman people who is losing to a power Rome is not bound to begs the Senate's help, once a war
   const loser = loserOf(w);
   if (!w.plea && loser && friendOfRome(s, loser) && !boundToRome(s, other(w, loser))) w.plea = 'due';
 }
 
-/** quarrels that flare into war this year */
+/** A war of a dated window's quarrel already being fought when the window opens, begun inside it (made by hand, or kept
+ *  from an older save), is history's war from now on: it is not begun a second time. */
+function adoptDated(s: GameState): void {
+  for (const w of s.foreignWars ?? []) {
+    const r = RIV[w.id];
+    const win = warWindow(r, w);
+    if (!r || !win?.dated || s.flags[datedKey(r, win)] !== undefined || s.year < win.from || s.year >= win.to) continue;
+    s.flags[datedKey(r, win)] = w.started;
+  }
+}
+
+/** History's own war (data/rivalries.ts `dated`) begins in its first January, or in the first January after it that it
+ *  can, counted from its first year, once a game: whatever the dice, the rest after a peace, the number of wars or the
+ *  other wars its powers fight; only a side that has fallen holds it back, and an older war of the same quarrel still
+ *  being fought, which it waits for. A partner history puts beside a side (`ally`) fights there from the first. */
+function startDated(s: GameState, r: RivalryDef, win: WarWindow): void {
+  const key = datedKey(r, win);
+  if (s.flags[key] !== undefined || s.year < win.from || s.year >= win.to || !stands(s, r.a) || !stands(s, r.b)) return;
+  const wars = (s.foreignWars ??= []);
+  if (wars.some((w) => w.id === r.id)) return;
+  const first = win.by ?? r.attacker;
+  const by = first === r.b ? r.b : r.a;
+  const on = by === r.a ? r.b : r.a;
+  s.flags[key] = win.from;
+  wars.push({ id: r.id, by, on, started: win.from, score: 0 });
+  // the partner beside a side, kept as engine/foreignBonds.ts keeps one that came in (sflags fbAlly_<quarrel>_<side>)
+  if (win.ally && (win.ally.side === r.a || win.ally.side === r.b) && stands(s, win.ally.power)) s.sflags[`fbAlly_${r.id}_${win.ally.side}`] = `${win.ally.power}|${win.from}`;
+  log(s, win.begin ?? `War beyond the frontier: ${whoHas(s, by)} marched on ${name(on)}, over ${r.over}.`, 'world');
+}
+
+/** History's own wars that end in a month of their last year: in `endMonth`, or in the month Rome's first meeting with a
+ *  power that ended it is told (data/firstContact.ts; Scaurus orders Aretas away from Jerusalem, 65 BC), each in its own
+ *  words. */
+function datedEnds(s: GameState): void {
+  for (const w of [...(s.foreignWars ?? [])]) {
+    const win = isDated(s, w);
+    if (!win) continue;
+    const byMonth = win.endMonth !== undefined && s.year === win.to && s.month >= win.endMonth;
+    const fc = win.endsWith ? FIRST_CONTACT[win.endsWith] : undefined;
+    const byMeeting = !!fc && fc.year === s.year && s.flags[`fc_${win.endsWith}`] === s.year && chapterState(s, fc.after) === 'due';
+    if (!byMonth && !byMeeting) continue;
+    if (!stands(s, w.by) || !stands(s, w.on)) { endWar(s, w); continue; }
+    makePeace(s, w, win.victor, win.end);
+  }
+}
+
+/** quarrels that flare into war this year: history's own wars in their years, then the others, by chance, inside their
+ *  windows of years (Round 452) */
 function flare(s: GameState): void {
+  for (const r of RIVALRIES) for (const win of r.windows) if (win.dated) startDated(s, r, win);
   const wars = (s.foreignWars ??= []);
   for (const r of RIVALRIES) {
     if (wars.length >= MAX_WARS) return;
-    // a war that flared in the quarrel's last year would first be fought after its span is over
-    if (s.year < r.from || s.year >= r.to || !stands(s, r.a) || !stands(s, r.b)) continue;
+    // only in a window history gives the quarrel's wars; a war that flared in its last year would first be fought after it is over
+    const win = r.windows.find((x) => !x.dated && x.from <= s.year && s.year < x.to);
+    if (!win || !stands(s, r.a) || !stands(s, r.b)) continue;
     // a power already at war with a neighbour (or fighting beside one) does not open a second war, nor one at war with Rome
     if (fighting(s, r.a) || fighting(s, r.b) || atWarWithRome(s, r.a) || atWarWithRome(s, r.b)) continue;
     // kin and sworn allies do not fall out while their bond holds (engine/foreignBonds.ts)
     if (bonded(s, r.a, r.b)) continue;
     // two powers that have just made peace rest from each other, unless history dates a year of this quarrel's battles now
     if (resting(s, r)) continue;
-    if (!chance(s, r.chance * ruleScale(s, 'frontiers'))) continue;
-    // the side history names marches first; otherwise the stronger usually does
+    // the side history names marches first, but a client king under a Roman governor opens no war of his own
+    const named = win.by ?? r.attacker;
+    const fixed = named === r.a || named === r.b ? named : undefined;
+    if (fixed && clientOfRome(s, fixed)) continue;
+    if (!chance(s, (win.chance ?? r.chance) * ruleScale(s, 'frontiers'))) continue;
+    // otherwise the stronger usually marches first, or the other if the stronger is such a client
     const ma = might(s, r.a), mb = might(s, r.b);
-    const by = r.attacker === r.a || r.attacker === r.b ? r.attacker : chance(s, ma >= mb ? 0.7 : 0.3) ? r.a : r.b;
+    let by = fixed ?? (chance(s, ma >= mb ? 0.7 : 0.3) ? r.a : r.b);
+    if (!fixed && clientOfRome(s, by)) by = by === r.a ? r.b : r.a;
+    if (clientOfRome(s, by)) continue;
     const on = by === r.a ? r.b : r.a;
     wars.push({ id: r.id, by, on, started: s.year, score: 0 });
     const line = [
@@ -245,17 +350,22 @@ export function romeFirst(s: GameState, w: ForeignWar): boolean {
   return true;
 }
 
-/** January: each war is fought for a year (a war whose side has fallen simply ends, one whose quarrel's span is
- *  already over makes its peace unfought, and one whose side is at war with Rome is given up: romeFirst), then quiet
- *  quarrels may flare. */
+/** January: each war is fought for a year (a war whose side has fallen simply ends, one whose window is already over
+ *  makes its peace unfought, and one whose side is at war with Rome is given up: romeFirst, though not history's own),
+ *  then history's wars begin in their years and quiet quarrels may flare. */
 function yearOfWars(s: GameState): void {
+  adoptDated(s);
   for (const w of [...(s.foreignWars ?? [])]) {
     const r = RIV[w.id];
     if (!r || !stands(s, w.by) || !stands(s, w.on)) { endWar(s, w); continue; }
-    if (s.year > r.to) { makePeace(s, w, r.victor); continue; }
-    if (romeFirst(s, w)) continue;
+    const win = warWindow(r, w);
+    const dated = isDated(s, w);
+    if (s.year > endOf(r, win)) { makePeace(s, w, victorOf(r, win), dated && !dated.endsWith ? dated.end : undefined); continue; }
+    if (!dated && romeFirst(s, w)) continue;
     recallAllies(s, w); // a partner beside a side goes home if Rome is at war with it (engine/foreignBonds.ts)
-    joinWar(s, w); // a partner of the losing side may come in beside it (engine/foreignBonds.ts)
+    // a partner of the losing side may come in beside it (engine/foreignBonds.ts), but not in its window's last year, nor
+    // into history's own war, where history names the partners
+    if (!dated && s.year < endOf(r, win)) joinWar(s, w);
     fightYear(s, w);
   }
   flare(s);
@@ -301,6 +411,7 @@ export function foreignWarsMonthly(s: GameState): void {
   fidesRegumMonthly(s); // kings caught between Rome and its enemy choose, before their bonds and wars (engine/fidesRegum.ts)
   foreignBondsMonthly(s); // kin and allies beyond the frontier, before January's wars (engine/foreignBonds.ts)
   if (s.month === 0 && s.flags.fwYear !== s.year) { s.flags.fwYear = s.year; yearOfWars(s); }
+  datedEnds(s); // history's wars that end in a month of their last year (Round 452)
   for (const w of [...(s.foreignWars ?? [])]) if (w.plea === 'due') hearPlea(s, w);
 }
 

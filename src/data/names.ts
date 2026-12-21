@@ -53,7 +53,9 @@ export const GENTES: GensDef[] = [
   { nomen: 'Pompeius', cognomina: ['Rufus', 'Strabo'], patrician: false, faction: 'moderates', prestige: 25, wealth: 500_000, praenomina: ['Quintus', 'Gnaeus', 'Sextus'] },
   { nomen: 'Opimius', cognomina: [], patrician: false, faction: 'optimates', prestige: 30, wealth: 200_000, praenomina: ['Lucius', 'Quintus'] },
   { nomen: 'Antonius', cognomina: [], patrician: false, faction: 'populares', prestige: 25, wealth: 250_000, praenomina: ['Marcus', 'Gaius', 'Lucius'] },
-  { nomen: 'Aurelius', cognomina: ['Cotta', 'Orestes', 'Scaurus'], patrician: false, faction: 'moderates', prestige: 50, wealth: 450_000, praenomina: ['Lucius', 'Gaius', 'Marcus'] },
+  // no Marcus among the Republic's Aurelii in this game, though Marcus Aurelius Cotta was consul in 74 BC: a player reads
+  // the name as the emperor's (tests/anachronism.test.ts)
+  { nomen: 'Aurelius', cognomina: ['Cotta', 'Orestes', 'Scaurus'], patrician: false, faction: 'moderates', prestige: 50, wealth: 450_000, praenomina: ['Lucius', 'Gaius'] },
   { nomen: 'Lutatius', cognomina: ['Catulus', 'Cerco'], patrician: false, faction: 'optimates', prestige: 45, wealth: 500_000, praenomina: ['Quintus', 'Gaius'] },
   { nomen: 'Papirius', cognomina: ['Carbo', 'Cursor'], patrician: false, faction: 'populares', prestige: 40, wealth: 250_000, praenomina: ['Gaius', 'Gnaeus', 'Marcus'] },
   { nomen: 'Popillius', cognomina: ['Laenas'], patrician: false, faction: 'optimates', prestige: 40, wealth: 300_000, praenomina: ['Publius', 'Marcus', 'Gaius'] },

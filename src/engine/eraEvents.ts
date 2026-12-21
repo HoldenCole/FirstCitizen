@@ -3,7 +3,7 @@ import { EVENTS, type EventDef } from './events';
 import { chance, clamp, rand } from './rng';
 import { player, shortName, stat, addOpinion, gentes } from './util';
 import * as fx from './effects';
-import { exilePlayer } from './courts';
+import { exilePlayer, sentenceWords } from './courts';
 import { playerDies } from './family';
 import { civilBattleOdds, civilWarOdds, cwTheatre } from './era';
 import { TACTICS, type Tactic } from './military';
@@ -77,7 +77,7 @@ const ERA_EVENTS: Record<string, EventDef> = {
         if (rand(s) < 0.3 + stat(player(s), 'intrigue') * 0.03) {
           s.player.command = undefined;
           s.flags.wasHostis = 1;
-          return exilePlayer(s, 10);
+          return exilePlayer(s, 10, { east: true }); // he fled East: a Greek city there, or an Aegean island under the emperors
         }
         playerDies(s, 'cut down while fleeing');
         return '';
@@ -97,7 +97,8 @@ const ERA_EVENTS: Record<string, EventDef> = {
     text: (s, c) => `${shortName(s.people[s.princepsId!])} rules Rome now, as Princeps. ${Number(c.won) ? 'You chose the winning side, and he does not forget his friends.' : c.side === 'neutral' ? 'You sat out the war. He is coolly polite.' : 'You fought against him. He has offered clemency — this time.'}\n\nUnder the new order, elections are a formality for anyone the Princeps does not favour. Court his friendship, serve in his provinces — or wait for his successor.`,
     options: [{
       label: 'Adapt to the new order.',
-      hint: (_s, c) => (Number(c.won) ? 'Dignitas +25; +50,000 denarii; his opinion of you becomes 60' : c.side === 'loyalist' ? 'Accept his clemency (his opinion becomes −20): dignitas −15, or 30% his friends have you exiled for 4 years instead (a fine of 35% of your money, dignitas −40%, any office lost)' : 'His opinion of you becomes neutral (0); nothing else changes'),
+      // a sentence while one already runs lengthens it, and the hint says so (courts.ts sentenceWords, R449)
+      hint: (s, c) => (Number(c.won) ? 'Dignitas +25; +50,000 denarii; his opinion of you becomes 60' : c.side === 'loyalist' ? `Accept his clemency (his opinion becomes −20): dignitas −15, or 30% his friends have you sentenced instead: ${sentenceWords(s, 4)}` : 'His opinion of you becomes neutral (0); nothing else changes'),
       effect: (s, c) => {
         const pr = s.people[s.princepsId!];
         if (Number(c.won)) {
@@ -106,7 +107,7 @@ const ERA_EVENTS: Record<string, EventDef> = {
         }
         if (c.side === 'loyalist') {
           pr.opinion = -20;
-          if (chance(s, 0.3)) return fx.join('His friends were not so forgiving', exilePlayer(s, 4));
+          if (chance(s, 0.3)) return fx.join('His friends were not so forgiving', exilePlayer(s, 4, { by: s.princepsId })); // his sentence: Caesar's own islands, and he is the man to write to
           return fx.join('He keeps his word', fx.dignitas(s, -15));
         }
         pr.opinion = 0;

@@ -26,6 +26,7 @@ import { arcSoon } from './arcs';
 import { MISSION_FLAGS, abroadSuccession, clearMission, closeRefuge, exileStart, houseRefuges, refugeOpen, refugeTaken, takeRefuge, writeRefuges, type Refuge } from './abroadState';
 import { hostNames, hostTown } from './hospites';
 import { knowExterus } from './exteri';
+import { confined, exileAt, freeToGo, serving, settleExile } from './exsiliumState';
 
 // the succession lives in a module with no events, for engine/family.ts; the tests read it from here
 export { abroadSuccession };
@@ -287,10 +288,15 @@ export function flatterOdds(s: GameState, id: string): number {
   const f = foreignView(s, id);
   return clamp(0.3 + stat(player(s), 'intrigue') * 0.035 + (f?.you ?? 0) / 400 + friendEdge(s, id), 0.05, 0.9);
 }
-/** Threaten him with Rome's legions: martial and dignitas, much worse at a strong court. Guest-friend +10%. */
+/** Threaten him with Rome's legions: martial and dignitas, much worse at a strong court. Guest-friend +10%. A strong
+ *  court also lowers the ceiling (R458): no general's name makes threats a sure thing before a king at the height of his
+ *  power (85% at might 40 or less, 55% at 70, 35% at 90). Orodes' envoys told Crassus that if Rome had sent his army,
+ *  the war would be without truce (Plutarch, Crassus 18.1–2). */
 export function threatOdds(s: GameState, id: string): number {
   const f = foreignView(s, id);
-  return clamp(0.25 + stat(player(s), 'martial') * 0.025 + Math.min(0.2, player(s).dignitas / 1000) - ((f?.might ?? 40) - 40) / 150 + friendEdge(s, id), 0.05, 0.85);
+  const might = f?.might ?? 40;
+  const ceiling = clamp(0.85 - Math.max(0, might - 40) / 100, 0.3, 0.85);
+  return clamp(0.25 + stat(player(s), 'martial') * 0.025 + Math.min(0.2, player(s).dignitas / 1000) - (might - 40) / 150 + friendEdge(s, id), 0.05, ceiling);
 }
 /** A gift of your own at the audience: 3,000 denarii to a broken court, 18,000 to one at its height. Certain. */
 export const audienceGift = (s: GameState, id: string): number => Math.round((3000 + 150 * (foreignView(s, id)?.might ?? 40)) / 500) * 500;
@@ -558,6 +564,11 @@ const REQUESTS: CourtScene[] = ['letter', 'tutor', 'counsel'];
 const NEWS: CourtScene[] = ['trader', 'envoy', 'exile'];
 export const COURT_EVENT: Record<CourtScene, string> = { table: 'abroad_court_table', letter: 'abroad_court_letter', tutor: 'abroad_court_tutor', counsel: 'abroad_court_counsel', trader: 'abroad_court_trader', envoy: 'abroad_court_envoy', exile: 'abroad_court_exile' };
 export const RECALL_EVENT = 'abroad_court_recall';
+/** The scenes of a guest's season (a short withdrawal, R449), after the table, as bits in flags.refugeDone above the
+ *  chapter's own: the host shows him his country, and they talk through a night. */
+const VT = { sights: 128, talk: 256 } as const;
+type VisitScene = keyof typeof VT;
+export const VISIT_EVENT: Record<VisitScene, string> = { sights: 'abroad_visit_sights', talk: 'abroad_visit_talk' };
 /** The ruler's requests and the Romans with news. */
 export const courtKind = (eventId: string): 'request' | 'news' | undefined => {
   const k = (Object.keys(COURT_EVENT) as CourtScene[]).find((x) => COURT_EVENT[x] === eventId);
@@ -699,16 +710,32 @@ function nextScene(s: GameState, id: string): { k: CourtScene; c: Ctx } | undefi
   return undefined;
 }
 
+/** Months until the exile in hand ends (from this month to the January of its term); undefined with no term. */
+const monthsLeft = (s: GameState): number | undefined => { const t = exileTerm(s); return t === undefined ? undefined : yearsBetween(s.year, t) * 12 - s.month; };
+/** A short withdrawal (a year or less to run): the guest-friend's door is a visit for a season, not a refuge (R449). */
+const visitNow = (s: GameState): boolean => !!s.flags.withdrawn && (monthsLeft(s) ?? 99) <= 12;
+/** Why he cannot go to a guest-friend abroad now, or null (exsiliumState.ts freeToGo). */
+function cannotGo(s: GameState): string | null {
+  if (serving(s)) return 'You are still in Rome\'s service.';
+  if (confined(s)) return 'You are relegated to your island, and may not leave it.';
+  if (s.flags.cannaeCaptive) return 'You are a prisoner in Hannibal\'s camp.';
+  return freeToGo(s) ? null : 'You are not free to go.';
+}
 /** He goes to live at the court that took him in: the old refuge (if any) closes, the house's record notes the new one,
- *  and the chapter begins: the ruler's table two months on. */
-function enterCourt(s: GameState, id: string, friend?: string): void {
+ *  and the chapter begins: the ruler's table two months on. A man still in Rome's service, relegated to an island or
+ *  held prisoner cannot be seated there (R449): false, and nothing changes. A guest for the season of a short
+ *  withdrawal (visit) has the table and the scenes of a visit (VISIT_EVENT) at a pace that fits before the road home. */
+function enterCourt(s: GameState, id: string, friend?: string, visit = false): boolean {
+  if (cannotGo(s)) return false;
   if (s.sflags.refugeCourt) closeRefuge(s);
   refugeDeed(s, id, friend);
   s.sflags.refugeCourt = id;
   s.flags.refugeFrom = now(s);
-  s.flags.refugeGap = refugeGap(s);
+  if (visit) s.flags.refugeVisit = 1;
+  s.flags.refugeGap = visit ? clamp(Math.floor(((monthsLeft(s) ?? 12) - 3) / 3), 2, 4) : refugeGap(s);
   s.flags.refugeNext = now(s) + 2;
   s.flags.refugeDone = 0;
+  return true;
 }
 /** Every month, before the scenes: the refuge closes when he is home, when a new sentence begins (a new refuge may be
  *  offered), or when the court that sheltered him falls. */
@@ -717,9 +744,12 @@ function refugeWatch(s: GameState): void {
   if (!id) return;
   if (!player(s).exiled) { closeRefuge(s, 'home'); return; }
   if (!refugeTaken(s)) { closeRefuge(s); return; }
+  // a guest's season that a sentence passed in his absence has made an exile (courts.ts exilePlayer): the exile's chapter
+  if (s.flags.refugeVisit && !s.flags.withdrawn) { delete s.flags.refugeVisit; s.flags.refugeGap = refugeGap(s); }
   const d = POWER_DEFS[id];
   if (!d || !standsNow(s, id)) {
     if (d) log(s, `${d.name} is no more, and the court that sheltered you in exile has gone with it. You live on among strangers as a private man, until Rome lets you home.`, 'bad');
+    settleExile(s, `town:${hostTown(id, s.foreign?.[id]?.friend, s.year)}`); // he stays where the court was
     closeRefuge(s, 'fell');
   }
 }
@@ -735,6 +765,15 @@ function refugeMonthly(s: GameState): void {
     return;
   }
   if (s.pending.length || now(s) < (s.flags.refugeNext ?? 0)) return;
+  if (s.flags.refugeVisit && (s.flags.refugeDone ?? 0) & CT.table) {
+    const done = s.flags.refugeDone ?? 0;
+    const k = (Object.keys(VT) as VisitScene[]).find((x) => !(done & VT[x]));
+    if (!k) { s.flags.refugeNext = now(s) + 6; return; }
+    s.flags.refugeDone = done | VT[k];
+    s.pending.push({ eventId: VISIT_EVENT[k], ctx: { pid: id, k: rulerNow(s, id) ?? '' } });
+    s.flags.refugeNext = now(s) + (s.flags.refugeGap ?? 3);
+    return;
+  }
   const next = nextScene(s, id);
   if (!next) { s.flags.refugeNext = now(s) + 6; return; }
   s.flags.refugeDone = (s.flags.refugeDone ?? 0) | CT[next.k];
@@ -810,7 +849,10 @@ function tableText(s: GameState, c: Ctx): string {
   const id = String(c.pid);
   const ruler = rulerNow(s, id);
   const ways = courtWays(s, id, ruler ?? '') || WAYS_BY_SORT[ruler ? courtSort(s, c) : 'none'];
-  const g = godsIn(id, s.year);
+  const g0 = godsIn(id, s.year);
+  // the court's ways may already have named the god's shrine (the grove of Daphne): name it once (R458)
+  const shrine = g0?.match(/, worshipped (?:in|at) ([^,]+)/);
+  const g = shrine && ways.includes(shrine[1].replace(/^the /, '').split(' outside ')[0]) ? g0!.replace(shrine[0], '') : g0;
   return [openingText(TABLE_OPEN, s, c), ways, g ? `Their worship is their own: ${g}.` : '', 'How you live among them will be watched here, and reported in Rome.'].filter(Boolean).join(' ');
 }
 /** What a man who lives as his hosts live does: at Jerusalem a stranger keeps the Law at table and sends an offering to
@@ -818,6 +860,14 @@ function tableText(s: GameState, c: Ctx): string {
 const livesAs = (id: string) => (id === 'judaea'
   ? 'You put off the toga, keep their Law at table, and send an offering to the Temple. By the end of the season the court has stopped calling you the Roman'
   : 'You put off the toga for the dress of the court, eat what they eat, and stand with them at their sacrifices. By the end of the season the court has stopped calling you the Roman');
+/** What a host shows a guest of his country, by its kind: a people of tribes, a city, a kingdom. */
+function sightsOf(d: PowerDef): string {
+  if (d.kind === 'tribes') return 'his herds and his horses, the hill where his fathers are buried, and the ford where his people beat their neighbours';
+  if (d.kind === 'city' || d.kind === 'league') return 'the harbour, the council house and the temples, the market, and the walls the city built against its enemies';
+  return 'the royal city and the king\'s hunting parks, the temples, and the farms of the river country';
+}
+/** Asking a host how his country is ruled: intrigue. */
+const visitAskOdds = (s: GameState) => fx.checkChance(s, 'intrigue', 9);
 /** Where a man in disgrace goes to ask for shelter at this court. */
 function seatOf(s: GameState, id: string): string {
   if (!rulerNow(s, id)) return 'the chief men';
@@ -848,9 +898,12 @@ function shortenExile(s: GameState): number {
  *  39.51; Rutilius Rufus, who refused his return to Sulla: Seneca, Letters 24.4, and grew old at Smyrna: Ovid, Letters
  *  from Pontus 1.3.63–64); who went home (Camillus: Livy 5.32, 5.46; Metellus Numidicus, recalled in 98 BC: Appian,
  *  Civil Wars 1.33, and "for Rome's sake": Seneca, Letters 24.4; Cicero, home in the sixteenth month: Plutarch, Cicero
- *  33); and the exile who begged to come home and was never let (Ovid at Tomis, dead by AD 18). Pure. */
-export function precedents(y: number): string {
-  const stay = y >= -81 ? 'Rutilius Rufus would not come home even when Sulla recalled him, and grew old at Smyrna'
+ *  33); and the exile who begged to come home and was never let (Ovid at Tomis, dead by AD 18). A man who only withdrew
+ *  hears, from his death in 183 BC, of Scipio Africanus, who left Rome for Liternum under no sentence and lived out his
+ *  life there without missing the city (Livy 38.52–53). Pure. */
+export function precedents(y: number, withdrawn = false): string {
+  const stay = withdrawn && y >= -183 ? 'Scipio Africanus left Rome for his farm at Liternum under no sentence at all, and never came back'
+    : y >= -81 ? 'Rutilius Rufus would not come home even when Sulla recalled him, and grew old at Smyrna'
     : y >= -183 ? 'Hannibal lived at King Prusias\' court until Rome sent for him, and took poison rather than be handed over'
       : 'Themistocles, driven out of Athens, lived out his life at the Persian court on the revenues of three cities the king gave him';
   const home = y >= -57 ? 'Cicero came home in the sixteenth month of his exile, and the towns of Italy came out to meet him'
@@ -870,7 +923,7 @@ function recallText(s: GameState, c: Ctx): string {
       : `an estate near ${seatIn(d, s.year).name}, a place at ${his(s, id)} side, and ${his(s, id)} protection for the rest of your life`;
   const years = Math.floor((now(s) - (s.flags.refugeFrom ?? now(s))) / 12);
   const lived = years >= 1 ? ` You have lived among them for ${years <= 12 ? YEARS_WORD[years] : years} year${years === 1 ? '' : 's'}.` : '';
-  return `${why}.${lived} ${cap1(rulerMid(s, id))} ${vb(s, id, 'sends', 'send')} for you the same day. ${cap1(hostHe(s, id))} would keep you: ${offer}. ${precedents(s.year)}`;
+  return `${why}.${lived} ${cap1(rulerMid(s, id))} ${vb(s, id, 'sends', 'send')} for you the same day. ${cap1(hostHe(s, id))} would keep you: ${offer}. ${precedents(s.year, !!s.flags.withdrawn)}`;
 }
 /** Go home: the ruler's parting gift and good will go with him; the exile itself ends in January (exile_ends). */
 function goHome(s: GameState, id: string): string {
@@ -911,7 +964,8 @@ export function abroadMonthly(s: GameState): void {
   if (pc.exiled) {
     const key = exile ?? s.year;
     const list = refuges(s);
-    if (list.length && s.flags.abroadRefuge !== key && s.pending.length <= 1 && refugeOpen(s)) {
+    // no door is offered with less than five months to run: there is no time to go (R449)
+    if (list.length && s.flags.abroadRefuge !== key && s.pending.length <= 1 && (monthsLeft(s) ?? 99) >= 5 && refugeOpen(s)) {
       s.flags.abroadRefuge = key; // once in each exile
       s.pending.push({ eventId: 'abroad_refuge', ctx: { pid: pick(s, list).id } });
     }
@@ -951,6 +1005,16 @@ export function foreignTieHint(s: GameState, id: string): string {
 
 const pOf = (c: Ctx) => POWER_DEFS[String(c.pid)];
 const youNow = (s: GameState, c: Ctx) => foreignView(s, String(c.pid))?.you ?? 0;
+/** The guest-friend's letter to a man out of Rome (R449): to a man condemned, where the sentence sent him; to a man who
+ *  withdrew of his own will, no word of a sentence; with a year or less to run, an invitation for the season. */
+function refugeLetter(s: GameState, c: Ctx): string {
+  const d = pOf(c), f = foreignView(s, d.id)!;
+  const house = `a house ${atSeat(hostTown(d.id, f.friend, s.year))}, ${placeAt(s, d)}`;
+  if (visitNow(s)) return `Your guest-friend ${f.friend} has heard that you are away from Rome for a season, and writes to ask you to spend it with him: ${house}, and the run of his country. A visit to a friend beyond the frontier is no crime, though men in Rome will remark on it.`;
+  if (s.flags.withdrawn) return `Your guest-friend ${f.friend} has heard that you have left Rome until the storm there passes. His letter offers you ${house}, and the protection of a power Rome cannot reach for as long as you choose to stay away. Romans have gone to kings before, and Rome did not forget it.`;
+  const at = exileAt(s);
+  return `Your guest-friend ${f.friend} has heard of your sentence. His letter finds you${at ? ` ${at}` : ''}, and offers you ${house}, and the protection of a power Rome cannot reach. Roman exiles have gone to kings before, and Rome did not forget it.`;
+}
 
 const EV: Record<string, EventDef> = {
   abroad_hospes: {
@@ -1036,14 +1100,28 @@ const EV: Record<string, EventDef> = {
     ],
   },
   abroad_refuge: {
-    id: 'abroad_refuge', image: '🏺', title: () => 'A Door beyond the Frontier',
-    valid: (s, c) => !!player(s).exiled && !refugeTaken(s) && standsNow(s, String(c.pid)) && !!foreignView(s, String(c.pid))?.friend && !atWarWithRome(s, String(c.pid)),
-    text: (s, c) => { const d = pOf(c), f = foreignView(s, d.id)!; return `Your guest-friend ${f.friend} has heard of your sentence almost before you have. His letter offers you a house ${atSeat(hostTown(d.id, f.friend, s.year))}, ${placeAt(s, d)}, and the protection of a power Rome cannot reach. Roman exiles have gone to kings before, and Rome did not forget it.`; },
+    // the letter reads what kind of absence it is (R449): a sentence; a withdrawal from Rome until the storm passes, as
+    // Scipio left for Liternum under no sentence (Livy 38.52–53); or, with a year or less to run, a season's visit to a
+    // friend abroad, as Scipio Aemilianus' embassy was shown Egypt up the Nile to Memphis (Diodorus 33.28b)
+    id: 'abroad_refuge', image: '🏺', title: (s) => (visitNow(s) ? 'An Invitation beyond the Frontier' : 'A Door beyond the Frontier'),
+    valid: (s, c) => !!player(s).exiled && freeToGo(s) && !refugeTaken(s) && standsNow(s, String(c.pid)) && !!foreignView(s, String(c.pid))?.friend && !atWarWithRome(s, String(c.pid)),
+    text: (s, c) => refugeLetter(s, c),
     options: [
-      { label: 'Go to your guest-friend\'s country.',
-        hint: (s) => `Stress −12; his purse +1,500 denarii; their regard for you +5; ${favourWord(s, !!emperor(s), -3)} (men say you have gone over to a foreign court); you live among them while the exile lasts`,
-        effect: (s, c) => { takeRefuge(s); const id = String(c.pid); const f = foreignOf(s, id); const y0 = f.you ?? 0; f.you = Math.min(100, y0 + 5); enterCourt(s, id, f.friend); return fx.join(`${f.friend} meets you at the frontier with horses and a purse. Exile among friends is still exile, but it is warmer`, fx.stress(s, -12), fx.money(s, 1500), `their regard for you ${sg(f.you - y0)} (now ${num(f.you)})`, favour(s, !!emperor(s), -3), `You will live among ${POWER_DEFS[id].people} while your exile lasts`); } },
-      { label: 'Stay where the sentence sends you, and thank him.',
+      { label: 'Go to your guest-friend\'s country.', labelFn: (s) => (visitNow(s) ? 'Spend the season with your guest-friend.' : 'Go to your guest-friend\'s country.'),
+        hint: (s) => `Stress −12; his purse +1,500 denarii; their regard for you +5; ${favourWord(s, !!emperor(s), -3)} (${visitNow(s) ? 'men say you have gone visiting a foreign court' : 'men say you have gone over to a foreign court'}); ${visitNow(s) ? 'you are his guest until you go home' : s.flags.withdrawn ? 'you live among them while you stay away from Rome' : 'you live among them while the exile lasts'}`,
+        effect: (s, c) => {
+          const why = cannotGo(s);
+          if (why) return `You cannot go. ${why}`;
+          const id = String(c.pid), visit = visitNow(s), away = !!s.flags.withdrawn;
+          takeRefuge(s);
+          const f = foreignOf(s, id); const y0 = f.you ?? 0; f.you = Math.min(100, y0 + 5);
+          enterCourt(s, id, f.friend, visit);
+          const people = POWER_DEFS[id].people;
+          return fx.join(visit ? `${f.friend} meets you at the frontier with horses and a purse, and a list of everything he means to show you` : `${f.friend} meets you at the frontier with horses and a purse. ${away ? 'A man who has only withdrawn from Rome is still a man Rome has lost sight of' : 'Exile among friends is still exile'}, but it is warmer`,
+            fx.stress(s, -12), fx.money(s, 1500), `their regard for you ${sg(f.you - y0)} (now ${num(f.you)})`, favour(s, !!emperor(s), -3),
+            visit ? `You will be his guest among ${people} until you go home` : away ? `You will live among ${people} while you stay away from Rome` : `You will live among ${people} while your exile lasts`);
+        } },
+      { label: 'Stay where the sentence sends you, and thank him.', labelFn: (s) => (s.flags.withdrawn ? 'Stay where you are, and thank him.' : 'Stay where the sentence sends you, and thank him.'),
         hint: () => 'Stress −3: it is something, to be wanted somewhere',
         effect: (s, c) => fx.join(`You write back to ${foreignView(s, String(c.pid))?.friend ?? 'him'} with thanks, and stay where Rome can see you`, fx.stress(s, -3)) },
     ],
@@ -1216,6 +1294,44 @@ const EV: Record<string, EventDef> = {
       { label: 'Turn him away.',
         hint: (s, c) => `Their regard for you +2; stress +4; ${manName(s, c)}'s opinion of you −20`,
         effect: (s, c) => fx.join('You send word that you cannot receive him. He goes on toward the coast, and you do not sleep well', shift(s, String(c.pid), 0, 2), fx.stress(s, 4), opinionOf(manOf(s, c), -20, 'turned him away in exile')) },
+    ],
+  },
+  // —— a guest's season (R449): the scenes of a short withdrawal spent with a guest-friend abroad ——
+  abroad_visit_sights: {
+    // a host showed a Roman guest his country: Ptolemy VIII took Scipio Aemilianus' embassy up the Nile to Memphis, and
+    // they marvelled at the land and its people (Diodorus 33.28b)
+    id: 'abroad_visit_sights', image: '🏹', title: (s, c) => `The Country of ${friendOf(s, String(c.pid)) ?? 'Your Host'}`,
+    valid: (s, c) => atCourt(s, c),
+    text: (s, c) => { const d = POWER_DEFS[String(c.pid)]; return `${friendOf(s, d.id) ?? 'Your host'} keeps his word. For a month he shows you his country as a host shows a guest he hopes to see again: ${sightsOf(d)}. Everywhere you go ${d.people} come out to look at the Roman, and you look back at them.`; },
+    options: [
+      { label: 'Ride out with him, and see everything.',
+        hint: () => 'Their regard for you +5; stress −6; health −2 (the roads)',
+        effect: (s, c) => fx.join('You ride where he rides, eat what his herdsmen eat, and come back burned by the sun and full of things to tell', shift(s, String(c.pid), 0, 5), fx.stress(s, -6), fx.health(s, -2)) },
+      { label: 'Write down what you see of their country.',
+        hint: (s) => `Learning +1 (or the chance of it); influence +2 (${emperor(s) ? 'Caesar' : 'the Senate'} will want to hear what you saw); stress −3`,
+        effect: (s, c) => fx.join(`Your host laughs at the Roman who writes down the depth of every ford, and answers every question. ${cap1(POWER_DEFS[String(c.pid)].people)} have fewer secrets from you now`, fx.improve(s, 'learning'), fx.influence(s, 2), fx.stress(s, -3)) },
+    ],
+  },
+  abroad_visit_talk: {
+    // a king and his Roman guest talked through the night: Masinissa kept the young Scipio Aemilianus at table late into
+    // the night in 150 BC, speaking of nothing but the elder Africanus (Cicero, On the Republic 6.9–10)
+    id: 'abroad_visit_talk', image: '🍽', title: () => 'Talk through the Night',
+    valid: (s, c) => atCourt(s, c),
+    text: (s, c) => {
+      const id = String(c.pid), host = rulerNow(s, id) ? rulerMid(s, id) : friendOf(s, id) ?? 'your host';
+      return `Before you go, ${host} keeps you at table until the lamps burn down, asking about Rome: its consuls and its armies, its feuds and its laws, the men who matter there and the men who only think they do. Nobody else at the table is allowed to speak.`;
+    },
+    options: [
+      { label: 'Answer him freely.',
+        hint: () => 'Their regard for you +6; stress −3',
+        effect: (s, c) => fx.join('You talk until the slaves are asleep against the walls. At dawn your host says he has learned more of Rome in a night than from all its envoys', shift(s, String(c.pid), 0, 6), fx.stress(s, -3)) },
+      { label: 'Ask him in turn how his country is ruled.',
+        hint: (s) => `${pct(visitAskOdds(s))} (intrigue): influence +4 (you can tell ${emperor(s) ? 'Caesar' : 'the Senate'} what you learned) and their regard for you +2; if he takes you for a spy: their regard for you −4`,
+        effect: (s, c) => {
+          const id = String(c.pid);
+          if (chance(s, visitAskOdds(s))) return fx.join('He answers as one host to another, and tells you more than he means to: who his rivals are, what his treasury holds, and what he fears from Rome', fx.influence(s, 4), shift(s, id, 0, 2));
+          return fx.join('The table goes quiet. He answers with a story about a guest who asked too many questions, and the evening ends early', shift(s, id, 0, -4));
+        } },
     ],
   },
   abroad_court_recall: {

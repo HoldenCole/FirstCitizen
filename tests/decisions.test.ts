@@ -81,9 +81,13 @@ describe('decisions', () => {
   it('an emancipated son no longer inherits', () => {
     const s = game(); clear(s);
     const son = makeSon(s, 18);
+    // a younger son still in his power, so the house has an heir by law once the elder is free (with no one else left,
+    // only a will names the emancipated son: willHeir); the seed's own brothers come and go as the world is drawn
+    const younger = makeSon(s, 16);
     expect(currentHeir(s)?.id).toBe(son.id);
     takeDecision(s, 'emancipate', son.id);
     expect(currentHeir(s)?.id).not.toBe(son.id);
+    expect(currentHeir(s)?.id).toBe(younger.id);
   });
 
   it('the pact of three needs two friendly consulars, and wins votes', () => {

@@ -101,7 +101,13 @@ describe('R414: bondsOf, by year', () => {
     expect(at(-94, 'armenia')).toEqual(['tigranes_cleopatra']);
     expect(at(-66, 'pontus')).toEqual(['tigranes_cleopatra']);
     expect(at(-65, 'armenia')).toEqual([]);
-    expect(at(-53, 'armenia')).toEqual(['pacorus_wedding']);
+    // Round 451: the wedding waits for Carrhae (data/alliances.ts `after`); with no war it keeps the battle's month, June
+    // 53 BC, and comes with its line
+    expect(at(-53, 'armenia')).toEqual([]);
+    s.month = 5; foreignBondsMonthly(s);
+    expect(ids(s, 'armenia')).toEqual(['pacorus_wedding']);
+    expect(s.log.filter((l) => l.text === BY_ID.pacorus_wedding.how).length).toBe(1);
+    s.month = 0;
     expect(at(-38, 'parthia')).toEqual(['pacorus_wedding']);
     expect(at(-37, 'parthia')).toEqual([]);
     expect(at(45, 'armenia')).toEqual(['pharasmanes_brother']);
@@ -240,8 +246,9 @@ describe('R414: kin and allies do not fall out', () => {
     expect(bonded({ year: 55, foreign: {} } as unknown as GameState, 'armenia', 'parthia')).toBe(true);
     expect(flares(55, 80)).toBe(0);
     expect(flares(-45, 80)).toBe(0);
-    // between the bonds (AD 59–62) the old quarrel may flare again
-    expect(flares(60, 80)).toBeGreaterThan(0);
+    // between the bonds (AD 59–62) the old quarrel may flare again, in the years Tacitus gives its war (Annals 15.1–6:
+    // Round 452, data/rivalries.ts windows)
+    expect(flares(61, 80)).toBeGreaterThan(0);
   });
 
   it('the Seleucids and the Ptolemies keep the peace while Cleopatra is queen in Alexandria', () => {

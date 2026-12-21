@@ -425,7 +425,10 @@ export function createNewGame(opts: NewGameOptions): GameState {
       s.sflags.origin = opts.background;
       sol.unit = opts.background === 'socius' ? 'ala' : 'auxilia';
     }
-    log(s, `${pc.praenomen} ${pc.nomen} swears the soldier's oath and marches for ${PROVINCES[where].name}.`, 'event');
+    // the levy's army, where the start names one: it stays where it is for its months (Pompey's legions in Syria, 63 BC)
+    const army = where === sc.levy ? sc.levyWith : undefined;
+    if (where === sc.levy && sc.levyStays) s.flags.soldierIdle = 4 - sc.levyStays;
+    log(s, `${pc.praenomen} ${pc.nomen} swears the soldier's oath and marches for ${PROVINCES[where].name}${army ? ` to join ${army}` : ''}.`, 'event');
     s.pending.push({ eventId: 'intro_miles', ctx: {} });
     return s;
   }

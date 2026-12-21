@@ -2,10 +2,12 @@ import { breach } from './bonds';
 import { trialBonus } from './education';
 import type { GameState, Person, Trial } from './types';
 import { chance, clamp, rand } from './rng';
-import { addOpinion, addRelation, addYears, lawEnacted, log, newId, player, shortName, stat, addStanding, kinSenators, yearsBetween } from './util';
+import { addOpinion, addRelation, addYears, lawEnacted, log, newId, player, shortName, stat, addStanding, kinSenators, yearLabel, yearsBetween } from './util';
 import { npcGovernors } from './provstate';
 import { OFFICES } from '../data/offices';
 import { followers } from './followingState';
+import { SEAT_BY_ID, drawSeat, exileAt, exileTerm, quitService, setExileTerm, settleExile } from './exsiliumState';
+import { atSeat } from '../data/powers';
 
 export const CHARGES: Record<string, { name: string; latin: string; desc: string }> = {
   repetundae: { name: 'Extortion', latin: 'de repetundis', desc: 'Plundering the provincials while governor.' },
@@ -199,21 +201,77 @@ function clientsAdrift(s: GameState, p: Person): void {
   s.pending.push({ eventId: 'clients_adrift', ctx: { pid: p.id, fam: p.familyId } });
 }
 
-export function exilePlayer(s: GameState, years: number): string {
+/** Who condemned him (his letters may go to that man: engine/exsilium.ts), and where he must go: a seat of
+ *  engine/exsiliumState.ts by its id, when the scene has already named it. */
+/** by: the man who condemned him; place: a seat of exsiliumState.ts; east: a seat in the East (he fled there); town: a
+ *  place no seat names, where the flight itself took him ("the camp of Sertorius"), with what it is. */
+export interface ExileOpts { by?: string; place?: string; east?: boolean; town?: { name: string; what: string } }
+const yrs = (n: number) => `${n} year${n === 1 ? '' : 's'}`;
+/** The player is condemned (R449): a fine of 35% of his money (not mentioned when there is nothing to take), dignitas
+ *  ×0.6, popularity −15; he loses his office, his candidacy and whatever service he is in (exsiliumState.ts
+ *  quitService), each said in the line. A first sentence sends him to the place it names, which is where he goes and
+ *  where every later scene finds him: under the Republic a free city, under the emperors an island (one of Caesar's own
+ *  off Italy when Caesar condemned him: opts.by). A second sentence while he is in exile lengthens the first by its
+ *  years and says so, and he stays where he is; a sentence passed while he had only withdrawn from Rome makes the
+ *  withdrawal an exile, and one that finds him at a court abroad leaves him there. */
+export function exilePlayer(s: GameState, years: number, opts: ExileOpts = {}): string {
   const pc = player(s);
+  const was = !pc.exiled ? 'free' : s.flags.withdrawn ? 'withdrawn' : 'exiled';
   const fine = Math.round(Math.max(0, s.player.money) * 0.35);
   s.player.money -= fine;
   pc.dignitas = Math.round(pc.dignitas * 0.6);
+  const office = pc.currentOffice;
   pc.currentOffice = undefined;
   for (const [o, ids] of Object.entries(s.magistrates)) s.magistrates[o] = ids.filter((id) => id !== pc.id);
-  s.player.command = undefined;
+  const served = quitService(s);
   s.player.candidacy = undefined;
   pc.exiled = true;
   s.player.inRome = false;
-  s.flags.exileUntil = addYears(s.year, years);
   delete s.flags.withdrawn; // condemned, not merely withdrawn
   s.player.popularity = Math.max(0, s.player.popularity - 15);
-  return `Condemned. You are fined ${fine.toLocaleString()} denarii and must leave Rome — exiled to Massilia for ${years} years.`;
+  if (opts.by) s.sflags.exsBy = opts.by;
+  else if (was !== 'exiled') delete s.sflags.exsBy;
+  const fined = fine > 0 ? ` You are fined ${fine.toLocaleString('en-US')} denarii.` : '';
+  const lost = [office ? `You lose your office as ${(OFFICES[office]?.name ?? office).toLowerCase()}.` : '', served].filter(Boolean).join(' ');
+  const tail = lost ? ` ${lost}` : '';
+  if (was === 'exiled') {
+    const term0 = exileTerm(s);
+    const at = exileAt(s);
+    if (term0 === undefined) return `Condemned again, in your absence.${fined} Your exile${at ? ` ${at}` : ''} already has no end, and the new sentence adds nothing to it.${tail}`;
+    const term = addYears(term0, years);
+    setExileTerm(s, term);
+    return `Condemned again, in your absence.${fined} You are already in exile${at ? ` ${at}` : ''}: the new sentence adds ${yrs(years)} to the first, which now runs until ${yearLabel(term)}.${tail}`;
+  }
+  const term0 = was === 'withdrawn' ? exileTerm(s) : undefined;
+  const term = term0 !== undefined && term0 > addYears(s.year, years) ? term0 : addYears(s.year, years);
+  const away = was === 'withdrawn' ? 'Condemned in your absence.' : 'Condemned.';
+  // a withdrawal at a court abroad becomes an exile there: the same exile, so the refuge holds (abroadState.ts exileStart)
+  if (s.sflags.refugeCourt) {
+    setExileTerm(s, term);
+    return `${away}${fined} You may not come home for ${yrs(yearsBetween(s.year, term))}, and you stay ${exileAt(s)} with your hosts.${tail}`;
+  }
+  s.flags.exileUntil = term;
+  if (pc.exiledUntil !== undefined) pc.exiledUntil = term;
+  const n = yrs(yearsBetween(s.year, term));
+  if (opts.town) {
+    settleExile(s, `town:${opts.town.name}`);
+    return `${away}${fined} You must leave Rome: you go into exile ${atSeat(opts.town.name)}, ${opts.town.what}, for ${n}.${tail}`;
+  }
+  const seat = SEAT_BY_ID[opts.place ?? ''] ?? drawSeat(s, !!opts.by && opts.by === s.princepsId, !!opts.east);
+  settleExile(s, seat.id);
+  if (seat.island) return `${away}${fined} You are relegated for ${n} to the island of ${seat.name}, ${seat.what}, and may not leave it.${tail}`;
+  return `${away}${fined} You must leave Rome: you go into exile at ${seat.name}, ${seat.what}, for ${n}.${tail}`;
+}
+/** What a sentence of so many years would do, for the hints of the scenes that may pass one: an exile and its losses,
+ *  or the years a second sentence adds to the exile in hand. Pure. */
+export function sentenceWords(s: GameState, years: number): string {
+  const pc = player(s);
+  const fine = s.player.money > 0 ? 'a fine of 35% of your money, ' : '';
+  if (pc.exiled && !s.flags.withdrawn) {
+    const term = exileTerm(s);
+    return term === undefined ? `a second sentence on an exile that has no end (${fine}dignitas −40%)` : `${yrs(years)} more on the exile you are serving, to ${yearLabel(addYears(term, years))} (${fine}dignitas −40%)`;
+  }
+  return `exile for ${yrs(years)} (${fine}dignitas −40%, any office or post lost)`;
 }
 
 /** Who sits on your benches at your trial: the men bound to you come in mourning grey, and the men whose faith you
@@ -296,7 +354,7 @@ function resolveTrialInner(s: GameState, approach: 'self' | 'advocate' | 'bribe'
       return { won, text: txt };
     }
     const years = t.charge === 'maiestas' ? 8 : 3;
-    const txt = exilePlayer(s, years);
+    const txt = exilePlayer(s, years, { by: t.prosecutorId }); // his accuser is the man he may write to from exile
     log(s, txt, 'bad');
     return { won, text: txt };
   }

@@ -69,7 +69,7 @@ function condemned(s: GameState): string {
   const ex = exilePlayer(s, 10);
   const more = Math.round(Math.max(0, s.player.money) * 0.6);
   s.player.money -= more;
-  return fx.join(ex, `The treasury confiscates a further ${more.toLocaleString()} denarii, and a quarter of it goes to the informer.`);
+  return fx.join(ex, more > 0 ? `The treasury confiscates a further ${more.toLocaleString()} denarii, and a quarter of it goes to the informer.` : 'There is nothing left for the treasury to confiscate, and nothing for the informer.');
 }
 const courtGift = (s: GameState) => Math.max(20_000, Math.round(Math.max(0, s.player.money) * 0.05));
 

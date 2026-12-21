@@ -299,9 +299,16 @@ export const EAST_POWERS: Record<string, PowerDef> = {
       { name: 'Tiridates I', from: 53, to: 58, note: 'the brother of the Parthian king, driven out by Corbulo (Tacitus, Annals 13.37–41)' },
       { name: 'Tigranes VI', from: 60, to: 61, note: 'a prince raised in Rome, set up by Corbulo (Tacitus, Annals 14.26)' },
       { name: 'Tiridates I', from: 63, to: 72, note: 'who laid his diadem before Nero\'s statue and came to Rome in AD 66 to take it back from Nero\'s hand (Tacitus, Annals 15.29; Suetonius, Nero 13); the Alans nearly dragged him off his horse with a lasso (Josephus, Jewish War 7.249–250)' },
+      // set up by the Parthian king Pacorus II and deposed by his successor Osroes without Rome's leave: the wrong Trajan
+      // came east to right (Dio 68.17.2)
+      { name: 'Exedares', from: 110, to: 112, note: 'a Parthian prince on the Armenian throne, whom King Osroes deposed without asking Rome; Trajan made that his cause for war (Dio 68.17.2)' },
       { name: 'Parthamasiris', from: 113, to: 114, note: 'a Parthian prince who laid his diadem at Trajan\'s feet and was killed after leaving his camp; Trajan made Armenia a province (Dio 68.19–20)' },
       { name: 'Tiridates II', from: 217, to: 252, note: 'son of the king Caracalla threw into prison, crowned with Macrinus\' blessing (Dio 78.12, 78.27); he fled to Rome when Shapur took Armenia (Zonaras 12.21)' },
       { name: 'Tiridates III', from: 287, to: 330, note: 'set back on his family\'s throne by Rome; baptised by Gregory, he made Armenia a Christian kingdom (Agathangelos)' },
+      // Tiridates' son and grandson (Faustus of Byzantium 3.3–21); the dates are the usual reckoning, about 330–338 and
+      // 339–350
+      { name: 'Khosrov III', from: 330, to: 338, note: 'Tiridates\' son, called the Short, whose general Vache Mamikonian threw back the horde King Sanesan led through the Caucasus against him (Faustus of Byzantium 3.7)' },
+      { name: 'Tiran', from: 339, to: 349, note: 'Khosrov\'s son, betrayed to the Persians by his own chamberlain and blinded; his son Arsaces was crowned in his place (Faustus of Byzantium 3.20–21)' },
       { name: 'Arsaces', from: 350, to: 368, note: 'Rome\'s ally, whom Shapur lured to his court, blinded and bound in silver chains (Ammianus 27.12.3)' },
       { name: 'Pap', from: 370, to: 374, note: 'set on his father\'s throne by Roman soldiers, and murdered at a Roman general\'s banquet when he grew too independent (Ammianus 27.12.9–13; 30.1.18–21)' },
     ],
@@ -421,7 +428,10 @@ export const EAST_POWERS: Record<string, PowerDef> = {
       { name: 'Alexander Jannaeus', from: -103, to: -76, note: 'a warrior high priest at war with his neighbours and his own people, who crucified eight hundred of his enemies (Josephus, Antiquities 13.380)' },
       { name: 'Salome Alexandra', from: -76, to: -67, queen: true, note: 'his widow, who ruled nine years in her own right and kept the peace (Josephus, Antiquities 13.405–432)' },
       { name: 'Aristobulus II', from: -67, to: -63, note: 'who fought his brother for the throne until Pompey stormed the Temple and took him to Rome for his triumph (Josephus, Antiquities 14.54–79)' },
-      { name: 'Hyrcanus II', from: -63, to: -40, title: 'high priest and ethnarch', note: 'high priest and ethnarch by Rome\'s grace, with Antipater the Idumaean as his minister (Josephus, Antiquities 14.73, 14.191–195)' },
+      // high priest by Pompey's settlement in 63 BC, without the diadem (Josephus, Antiquities 14.73); ethnarch as well only by
+      // Caesar's decree of 47 BC (Antiquities 14.191–195)
+      { name: 'Hyrcanus II', from: -63, to: -48, title: 'high priest', note: 'high priest by Pompey\'s grace, without a king\'s diadem, with Antipater the Idumaean as his minister (Josephus, Antiquities 14.73)' },
+      { name: 'Hyrcanus II', from: -47, to: -40, title: 'high priest and ethnarch', note: 'made ethnarch as well as high priest by Caesar\'s decree of 47 BC, for the men he and Antipater sent to Caesar at Alexandria (Josephus, Antiquities 14.127–139, 14.191–195)' },
       { name: 'Antigonus', from: -40, to: -37, note: 'the last Hasmonean king, put on the throne by the Parthians and beheaded at Antioch on Antony\'s orders (Josephus, Antiquities 15.8–10; Dio 49.22.6)' },
       { name: 'Herod', from: -37, to: -4, note: 'the Idumaean, made king by the Senate on Antony\'s motion in 40 BC (Josephus, Antiquities 14.381–389), who rebuilt the Temple in marble and gold (Josephus, Antiquities 15.380–425)' },
       { name: 'Archelaus', from: -4, to: 6, title: 'ethnarch', note: 'Herod\'s son, ethnarch of Judaea, deposed by Augustus and banished to Vienna on the Rhone; Judaea became a province (Josephus, Antiquities 17.342–344)' },

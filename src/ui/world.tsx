@@ -1,9 +1,10 @@
 // The World tab: the map of the known world and the peoples beyond the frontier, each as the player meets it: a king
 // with a name and a reign, a court that knows (or does not know) his name, a guest-friend, the news from its borders.
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
+import { store } from './store';
 import type { GameState, LogEntry } from '../engine/types';
 import { WorldMap, houseYear, rulerLine, type MapFrame } from './map';
-import { bordersIn, footingIn, POWER_DEFS, rulerIn, seatIn, sketchIn, type PowerDef, type Stance } from '../data/powers';
+import { bordersIn, POWER_DEFS, rulerIn, seatIn, sketchIn, type PowerDef, type Stance } from '../data/powers';
 import { POWERS } from '../data/mapRegions';
 import { PROVINCES, isRomanIn, monthsFor, provinceNameIn } from '../data/world';
 import { atWarWithRome, attitudeWord, foreignView, mightWord, powersNow, regardWord, rulerNow, warAgainst } from '../engine/foreignState';
@@ -15,6 +16,7 @@ import { bondCard, bondsOf } from '../engine/foreignBonds';
 import { LETTER_GAP, letterGift } from '../engine/abroad';
 import { inheritedTie } from '../engine/tieAbroad';
 import { peaceOf } from '../engine/foreign';
+import { footingNow, paxLine } from '../engine/paxSenatus';
 import { Bar } from './common';
 import { Lexed } from './lexicon';
 import { describeExterus, exteriOf } from '../engine/exteri';
@@ -116,6 +118,10 @@ function PowerCard({ s, def }: { s: GameState; def: PowerDef }) {
   const wrote = s.flags[`abroadLetter_${def.id}`];
   const ago = wrote !== undefined ? s.stats.monthsPlayed - wrote : undefined;
   const peace = peaceOf(s, def.id);
+  // the dated footing, unless this game has ended that war (a peace on record, its last battle won, or the war lost), and
+  // the peace on record while it holds (engine/paxSenatus.ts, R448)
+  const footing = footingNow(s, def);
+  const pax = war ? '' : paxLine(s, def.id);
   const peaceLine = peace ? `Your house gave them peace in ${yearLabel(peace.year)}: ${peace.kind === 'easy' ? 'easy terms, and they kept what was theirs' : 'hard terms, hostages and tribute'} (${peace.mine ? 'your own peace' : `granted by ${peace.by}`})` : '';
   const dealings = [peaceLine, ago !== undefined && ago < LETTER_GAP ? `You wrote to them ${ago === 0 ? 'this month' : `${ago} month${ago === 1 ? '' : 's'} ago`}` : '', s.sflags.abroadMission === def.id ? 'you are on an embassy there now' : ''].filter(Boolean);
   const seen = new Set<string>();
@@ -134,11 +140,11 @@ function PowerCard({ s, def }: { s: GameState; def: PowerDef }) {
         ) : <span class="muted">{def.kind === 'tribes' || def.kind === 'league' ? 'No one man rules them this year: their chiefs speak for them.' : `The name of their ${def.title} this year has not reached Rome.`}</span>}
       </div>
       <div class="world-stats">
-        <div class="world-stat"><span>Rome's footing</span><b class={war ? 'bad' : ''}>{war ? FOOTING.war : FOOTING[footingIn(def, s.year)]}</b></div>
+        <div class="world-stat"><span>Rome's footing</span><b class={war ? 'bad' : ''}>{war ? FOOTING.war : FOOTING[footing]}</b></div>
         <div class="world-stat" data-tip="How they feel about Rome, from −100 (war to the knife) to +100 (friends and allies)."><span>Their mind to Rome</span><AttitudeBar a={f.attitude} /><b>{attitudeWord(f.attitude)} ({f.attitude > 0 ? '+' : f.attitude < 0 ? '−' : ''}{Math.abs(Math.round(f.attitude))})</b></div>
         <div class="world-stat" data-tip="Their strength in the field and at home, 0–100."><span>Strength</span><Bar value={f.might} /><b>{mightWord(f.might)} ({Math.round(f.might)})</b></div>
         <div class="world-stat" data-tip="What their court thinks of you, from −100 to +100: letters, gifts, embassies and old debts move it."><span>Their court and you</span><b>{regardWord(f.you)}{f.you !== undefined ? ` (${f.you > 0 ? '+' : f.you < 0 ? '−' : ''}${Math.abs(Math.round(f.you))})` : ''}{f.friend ? <> Your guest-friend there: {f.friend}.</> : null}{tie ? <span class="muted"> An old tie of your house, which came to you with its name.</span> : null}</b></div>
-        <div class="world-stat"><span>War</span><b class={war || footingIn(def, s.year) === 'war' ? 'bad' : ''}>{war ? `At war with Rome: ${warName ?? 'the legions are in the field'}` : footingIn(def, s.year) === 'war' ? 'At war with Rome, beyond any province' : 'At peace with Rome'}</b></div>
+        <div class="world-stat"><span>War</span><b class={war || footing === 'war' ? 'bad' : ''}>{war ? `At war with Rome: ${warName ?? 'the legions are in the field'}` : footing === 'war' ? 'At war with Rome, beyond any province' : pax || 'At peace with Rome'}</b></div>
         <div class="world-stat"><span>Borders</span><b>{borders.length ? borders.map((b) => provinceNameIn(b, s.year)).join(', ') : 'no Roman province'}</b></div>
       </div>
       {wars.map((w) => <p class="small world-war" key={w.id}>⚔ {foreignWarLine(s, w, def.id)}</p>)}
@@ -232,9 +238,21 @@ export function KnownAbroad({ s, onPick }: { s: GameState; onPick?: (id: string)
   );
 }
 
+/** A court whose card the World tab opens when it is next drawn (R450: a court picked on a province map). */
+let courtToOpen: string | undefined;
+const takeCourt = (): string | undefined => { const id = courtToOpen; courtToOpen = undefined; return id; };
+/** Open a court's card on the World tab from elsewhere (ui/provinceMap.tsx): close the map window, go to the tab and
+ *  pick the court, as a click on its land does there. */
+export function openCourtCard(id: string): void {
+  courtToOpen = id;
+  store.closeMap();
+  store.setTab('world');
+}
+
 export function World({ s }: { s: GameState }) {
   const [frame, setFrame] = useState<MapFrame>('known');
-  const [picked, setPicked] = useState<string | undefined>();
+  const [picked, setPicked] = useState<string | undefined>(takeCourt);
+  useEffect(() => { const id = takeCourt(); if (id) setPicked(id); });
   const list = peoples(s);
   // only a power that stands this year opens a card (a click on an old name, or a pick kept from another year, does not)
   const sel = picked && list.some((d) => d.id === picked) ? picked : defaultPower(s, list);

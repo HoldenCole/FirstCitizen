@@ -9,6 +9,10 @@ import { DECREES, LAWS, lawOfAge } from '../data/laws';
 import { rivalBlocPenalty } from './rivalState';
 import { CLAUSES, clausesFor } from '../data/clauses';
 import { endCommand } from './military';
+import { enactPeace, footingNow, termsParams, termsWar } from './paxSenatus';
+import { POWER_DEFS, powerExists } from '../data/powers';
+import { metRome } from '../data/firstContact';
+import { atWarWithRome, foreignOf } from './foreignState';
 import { opponentFor, styleFor } from './altercatio';
 import { chance, clamp, gauss, pick, rand } from './rng';
 import {
@@ -17,6 +21,7 @@ import {
 } from './util';
 
 export const FACTIONS: Faction[] = ['optimates', 'moderates', 'populares'];
+const cap = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 import { FACTION_NAMES, IMPERIAL_FACTION_NAMES, factionName, imperialNames } from './factionNames';
 export { FACTION_NAMES, IMPERIAL_FACTION_NAMES, factionName };
 
@@ -91,7 +96,9 @@ const KINGS: { key: string; kingdom: string; king: string; from: number; to: num
   { key: 'ptolemy9', kingdom: 'Egypt', king: 'King Ptolemy Soter', from: -116, to: -108 },
   { key: 'ptolemy10', kingdom: 'Egypt', king: 'King Ptolemy Alexander', from: -107, to: -89 },
   { key: 'ptolemy9', kingdom: 'Egypt', king: 'King Ptolemy Soter', from: -88, to: -81 }, // restored: the same king, named once
-  { key: 'ptolemy12', kingdom: 'Egypt', king: 'King Ptolemy Auletes', from: -80, to: -52 },
+  // Auletes reigned from 80 BC, but the Senate would not own him until Caesar's consulship, and he paid nearly 6,000
+  // talents for it (Suetonius, Julius 54.3; Cicero, Letters to Atticus 2.16.2)
+  { key: 'ptolemy12', kingdom: 'Egypt', king: 'King Ptolemy Auletes', from: -59, to: -52 },
   { key: 'cleopatra7', kingdom: 'Egypt', king: 'Queen Cleopatra', from: -51, to: -31 },
   { key: 'attalus1', kingdom: 'Pergamum', king: 'King Attalus', from: -241, to: -198 },
   { key: 'eumenes2', kingdom: 'Pergamum', king: 'King Eumenes', from: -197, to: -160 },
@@ -132,9 +139,32 @@ const KINGS: { key: string; kingdom: string; king: string; from: number; to: num
   { key: 'pharasmanes2', kingdom: 'Iberia', king: 'King Pharasmanes', from: 116, to: 140 },
   { key: 'ezana', kingdom: 'Aksum', king: 'King Ezana', from: 320, to: 360 },
 ];
-/** The client kings whose envoys might come before the House this year: reigning now and not yet named Friend and Ally.
- *  (Under the emperors kings are Caesar's business: routineBusiness asks for none.) */
-export const clientKings = (s: GameState): typeof KINGS => KINGS.filter((k) => s.year >= k.from && s.year <= k.to && !s.flags[`amicusRex_${k.key}`]);
+/** The power each kingdom's king rules (data/powers.ts): the court that hears of the House's vote (R458). */
+const KINGDOM_POWER: Record<string, string> = {
+  Numidia: 'numidia', Egypt: 'ptolemies', Pergamum: 'pergamon', Bithynia: 'bithynia', Pontus: 'pontus', 'the Bosporus': 'bosporus',
+  Cappadocia: 'cappadocia', Mauretania: 'mauri', Judaea: 'judaea', Galatia: 'galatians', Commagene: 'commagene', Armenia: 'armenia', Iberia: 'caucasus',
+};
+/** What the House's friendship does at the king's court (R458): his people's attitude to Rome, and his court's regard for
+ *  a senator who voted for him or against him. */
+export const KING_VOTE = { attitude: 5, forYou: 4, againstYou: -4 } as const;
+
+/** Rome may name this king its friend this year (R458): his kingdom stands, Rome has met it (data/firstContact.ts), and
+ *  Rome is neither at war with it nor hostile to it (engine/paxSenatus.ts footingNow). Rome named no king it had not met:
+ *  Attalus first dealt with Rome in the Aetolian treaty of 211 BC (Livy 26.24.9), and Ariarathes' Cappadocians fought for
+ *  Antiochus at Magnesia before their king made his peace in 188 BC (Livy 37.40.10, 38.39.6). */
+function kingMay(s: GameState, k: { kingdom: string }): boolean {
+  const pid = KINGDOM_POWER[k.kingdom];
+  const def = pid ? POWER_DEFS[pid] : undefined;
+  if (!pid || !def) return true;
+  if (!powerExists(def, s.year) || s.foreign?.[pid]?.gone || !metRome(s, pid) || atWarWithRome(s, pid)) return false;
+  const st = footingNow(s, def);
+  return st !== 'war' && st !== 'hostile';
+}
+
+/** The client kings whose envoys might come before the House this year: reigning now, not yet named Friend and Ally, and
+ *  a king Rome knows and is not fighting (kingMay). (Under the emperors kings are Caesar's business: routineBusiness asks
+ *  for none.) */
+export const clientKings = (s: GameState): typeof KINGS => KINGS.filter((k) => s.year >= k.from && s.year <= k.to && !s.flags[`amicusRex_${k.key}`] && kingMay(s, k));
 const GODS = ['Hercules Victor', 'Mars Gradivus', 'Fortuna Equestris', 'Juno Regina', 'Castor and Pollux', 'Honos et Virtus', 'Concordia', 'Diana'];
 const COLONIES = ['Narbo Martius', 'Junonia at Carthage', 'Neptunia at Tarentum', 'Eporedia', 'Scolacium', 'Fabrateria', 'Aquae Sextiae', 'Dertona'];
 
@@ -191,16 +221,19 @@ function routineBusiness(s: GameState, presiding: Person): void {
       }]);
     }
   }
-  // A losing war: accept terms?
+  // A losing war: accept terms? Only from a foreign people, and never in a great war before its own end has come
+  // (engine/paxSenatus.ts: no terms for Hannibal before Zama's year, none for Sertorius or the slaves)
   const imperial = s.era === 'principate'; // war and peace, kings, colonies and expulsions are Caesar's business under the emperors
-  const losing = imperial ? undefined : w.wars.find((x) => x.progress < -40 && s.year - x.startedYear >= 3);
-  if (losing) options.push([3, () => makeDecreeMotion(s, 'peace', presiding, { war: losing.id, effects: `Ends the war against ${losing.name}. Stability −3, military strength −4; the Optimates will call it a disgrace.` }, `Accept Terms from ${losing.name}`)]);
+  const losing = imperial ? undefined : termsWar(s);
+  if (losing) options.push([3, () => makeDecreeMotion(s, 'peace', presiding, termsParams(s, losing), `Accept Terms from ${losing.name}`)]);
   // Client kings (the one reigning in each kingdom this year), each named Friend and Ally once
   const kings = imperial ? [] : clientKings(s);
   if (kings.length) options.push([2, () => {
     const k = pick(s, kings);
     s.flags[`amicusRex_${k.key}`] = 1;
-    return makeDecreeMotion(s, 'embassy', presiding, { kingdom: k.kingdom, effects: `Italian allies' discontent −2, military strength +3, treasury +250,000 in royal gifts. Corruption +2: the envoys' gold finds its way into senatorial purses.` }, `Name ${k.king} of ${k.kingdom} Friend and Ally`);
+    const pid = KINGDOM_POWER[k.kingdom];
+    const court = pid && POWER_DEFS[pid] ? ` ${cap(POWER_DEFS[pid].people)}' attitude to Rome +${KING_VOTE.attitude}; their regard for you +${KING_VOTE.forYou} if you vote for him, −${Math.abs(KING_VOTE.againstYou)} if against.` : '';
+    return makeDecreeMotion(s, 'embassy', presiding, { kingdom: k.kingdom, ...(pid ? { pid } : {}), effects: `Italian allies' discontent −2, military strength +3, treasury +250,000 in royal gifts. Corruption +2: the envoys' gold finds its way into senatorial purses.${court}` }, `Name ${k.king} of ${k.kingdom} Friend and Ally`);
   }]);
   // Temples vowed by triumphant generals (under the emperors, only the Princeps builds them)
   const generals = s.era === 'principate' ? [] : Object.values(s.people).filter((p) => p.alive && p.id !== s.playerId && p.gender === 'm' && p.senator && (p.offices.some((o) => o.office === 'consul' || o.office === 'praetor')) && s.year - (p.offices[p.offices.length - 1]?.year ?? -9999) <= 4);
@@ -923,22 +956,24 @@ function enactDecree(s: GameState, m: Motion): void {
       }
       break;
     }
-    case 'peace': {
-      const war = w.wars.find((x) => x.id === m.params?.war);
-      if (war) {
-        w.wars = w.wars.filter((x) => x !== war);
-        w.stability = clamp(w.stability - 3, 0, 100);
-        w.militaryStrength = clamp(w.militaryStrength - 4, 0, 100);
-        if (s.player.command?.war === war.id) s.player.command.war = undefined;
-      }
+    case 'peace':
+      // the terms, the record of the peace and the world's line (engine/paxSenatus.ts)
+      enactPeace(s, m.params);
       break;
-    }
-    case 'embassy':
+    case 'embassy': {
       w.alliesDiscontent = clamp(w.alliesDiscontent - 2, 0, 100);
       w.militaryStrength = clamp(w.militaryStrength + 3, 0, 100);
       w.corruption = clamp(w.corruption + 2, 0, 100);
       w.treasury += 250_000;
+      // the king's court hears of it (R458): his people warm to Rome, and remember how you voted
+      const pid = String(m.params?.pid ?? '');
+      if (pid && POWER_DEFS[pid] && !s.foreign?.[pid]?.gone) {
+        const f = foreignOf(s, pid);
+        f.attitude = clamp(f.attitude + KING_VOTE.attitude, -100, 100);
+        if (m.playerStance) f.you = clamp((f.you ?? 0) + (m.playerStance === 'for' ? KING_VOTE.forYou : KING_VOTE.againstYou), -100, 100);
+      }
       break;
+    }
     case 'temple': {
       w.treasury -= 500_000;
       w.stability = clamp(w.stability + 2, 0, 100);

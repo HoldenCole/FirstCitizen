@@ -14,13 +14,12 @@ import { POWER_DEFS, bordersIn, footingIn } from '../data/powers';
 import { ENEMY_PEOPLE, NAME_POOLS, NAME_TRIBE, POOL_YEARS, POWER_PEOPLE, type HostagePeople } from '../data/hostages';
 import * as fx from './effects';
 import { knowExterus } from './exteri';
+import { foeOf } from './paxSenatus';
 
 type Ctx = Record<string, string | number>;
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const sg = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
 const num = (n: number) => (n < 0 ? `−${-n}` : `${n}`);
-/** The old pool, for a war against men with no people to name (rebels, pirates, brigands), as before. */
-const NAMES = ['Segimer', 'Adherbal', 'Tincomarus', 'Cotys', 'Masintha', 'Brigomaglos', 'Indutiomarus', 'Ariobarzanes'];
 /** How likely the grown hostage is to stay Rome's friend, by how he was raised. */
 export const LOYAL: Record<string, number> = { son: 0.8, guard: 0.45 };
 export const RAISE_COST = 5_000;
@@ -101,9 +100,15 @@ export function hostageMonthly(s: GameState): void {
   // a war in your province: the beaten tribe offers a chief's son, once per command
   if (cmd?.war && !s.sflags.hostage && !s.flags.hostageCmd && chance(s, 0.02)) {
     s.flags.hostageCmd = 1;
+    // no hostage from men with no people to swear for him, and none from a people the war cannot name (R458): Rome took
+    // none from the pirates. Caesar crucified his captors (Suetonius, Julius 74; Plutarch, Caesar 2), and Pompey settled
+    // the pirates he took as farmers at Soli and Dyme (Plutarch, Pompey 28)
+    const war = s.world.wars.find((w) => w.id === cmd.war);
+    if (!war || !foeOf(s, war)) return;
     const peoples = warPeoples(s);
     const hp = peoples.length ? pick(s, peoples) : undefined;
-    const ctx: Ctx = (hp && drawHostage(s, hp)) || { name: pick(s, NAMES) };
+    const ctx = hp ? drawHostage(s, hp) : undefined;
+    if (!ctx) return;
     ctx.o = rollOpening(s, 'war_hostage', OFFER_OPEN, ctx);
     s.pending.push({ eventId: 'war_hostage', ctx });
     return;
@@ -186,6 +191,9 @@ const homeHint = (s: GameState, c: Ctx) => (court(s, c) ? `; ${people(c)}: their
 const turnHint = (s: GameState, c: Ctx) => (court(s, c) ? `; ${people(c)}: their regard for you ${sg(TURN.regard)}, their attitude to Rome ${sg(TURN.attitude)}` : '');
 /** The lands a king of your own making rules: his people's, or (a boy of no people we can name) the old words. */
 const realmOf = (c: Ctx) => (c.adj ? `the ${String(c.adj)} lands` : 'the tribes beyond the frontier');
+/** He can go home a client king only with a people behind him: a court that stands, or a people we can name (R458). A
+ *  boy of no people (an old save's, from a war against pirates or rebels) goes home a friend of Rome and no more. */
+const kingdomFor = (s: GameState, c: Ctx): boolean => !!court(s, c) || !!c.adj;
 /** His later word to the man who raised him, a year or more after he goes home or turns (engine/memoria.ts): kept as
  *  "friend|name|pid|adj|lord" (or "turned|…"), with the month and the generation it is for. */
 function rememberHim(s: GameState, c: Ctx, way: 'friend' | 'turned'): void {
@@ -244,12 +252,12 @@ const EV: Record<string, EventDef> = {
     id: 'hostage_friend', image: '👑', title: (_s, c) => `${String(c.name)} Goes Home`,
     text: (s, c) => `${String(c.name)}, the boy from the war, is a man now. ${s.sflags.hostageWas === 'son' ? 'He quotes Menander and wears the toga better than your nephews, and when he comes to say goodbye he calls you father' : 'He grew up behind a guarded door, and speaks Latin with care; but he remembers who fed him and taught him, and comes to say goodbye'}. His father is dead, and his people want him.${court(s, c) ? ` Among ${people(c)} a man who calls a Roman father will be listened to.` : ''}`,
     options: [
-      { label: 'Send him home to rule as Rome’s friend.', hint: (s, c) => `Clients +8; dignitas +4${!s.sflags.kingClient && (s.era === 'republic' || s.era === 'crisis') ? `; he becomes your client king: ${TRIBUTE.toLocaleString()} denarii in gifts each January, and he will need you to speak for him in the Senate` : ''}${homeHint(s, c)}`,
+      { label: 'Send him home to rule as Rome’s friend.', hint: (s, c) => `Clients +8; dignitas +4${!s.sflags.kingClient && (s.era === 'republic' || s.era === 'crisis') && kingdomFor(s, c) ? `; he becomes your client king: ${TRIBUTE.toLocaleString()} denarii in gifts each January, and he will need you to speak for him in the Senate` : ''}${homeHint(s, c)}`,
         effect: (s, c) => {
           log(s, `${String(c.name)}, raised in your house, rules his people as a friend of Rome.`, 'good');
           rememberHim(s, c, 'friend');
           const tie = homeCourt(s, c);
-          const k = makeClientKing(s, String(c.name), realmOf(c), court(s, c) || undefined);
+          const k = kingdomFor(s, c) ? makeClientKing(s, String(c.name), realmOf(c), court(s, c) || undefined) : undefined;
           return fx.join('He rules his people as a friend of the Roman people, and of you', fx.clients(s, 8), fx.dignitas(s, 4), k ? 'he is your client king now: gifts each January, and a claim on your voice in the Senate' : '', tie);
         } },
       { label: 'Keep him in Rome, in your following.', hint: () => 'Clients +3; influence +5', effect: (s, c) => { if (court(s, c)) knowExterus(s, court(s, c), String(c.name), 'hostage', { at: 'house', note: 'stayed in Rome, in your following, when he was a man' }); s.player.influence += 5; return fx.join('He stays, and his people send gifts to your house each year', fx.clients(s, 3), 'influence +5'); } },

@@ -8,6 +8,8 @@ it('a war brings a chief’s son; raised as a son, he comes back years later as 
   const s = createNewGame({ praenomen: 'Gaius', nomen: 'Julius', background: 'patrician', seed: 18, scenario: 'social' });
   s.pending = []; s.player.money = 50_000;
   s.player.command = { province: 'macedonia', legions: 2, loyalty: 60, untilYear: s.year + 3, war: 'thracian', extorted: 0 };
+  // a war with a people to name (R458: no hostage from a war that names no people)
+  s.world.wars.push({ id: 'thracian', name: 'the Thracians', province: 'macedonia', enemyStrength: 50, startedYear: s.year, progress: 0 } as never);
   for (let i = 0; i < 2000 && !s.pending.length; i++) hostageMonthly(s);
   expect(s.pending[0]?.eventId).toBe('war_hostage');
   resolveEvent(s, 0);
@@ -58,7 +60,8 @@ it('the hostage who goes home a friend becomes your client king (Republic)', asy
   const { EVENTS } = await import('../src/engine/events');
   const s = createNewGame({ praenomen: 'Marcus', nomen: 'Tullius', background: 'nobilis', seed: 9, scenario: 'social' });
   delete s.sflags.kingClient;
-  EVENTS.hostage_friend.options[0].effect(s, { name: 'Cotys' });
+  // a king's son of a kingdom that stands (R458: a chief's son of no kingdom goes home a friend, not a client king)
+  EVENTS.hostage_friend.options[0].effect(s, { name: 'Cotys', pid: 'thracians' });
   expect(s.sflags.kingClient).toBe('Cotys');
   expect(s.sflags.kingRealm).toBeTruthy();
 });

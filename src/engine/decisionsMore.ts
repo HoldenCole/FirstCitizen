@@ -364,7 +364,7 @@ const MORE: DecisionDef[] = [
   {
     id: 'teach_in_exile', name: 'Teach Rhetoric in Exile', group: 'regular', cooldown: 6,
     gate: { paths: ['exile'] },
-    desc: 'The young men of Massilia will pay to learn oratory from a real Roman senator, even a condemned one.',
+    desc: 'The young men of the town where you live in exile will pay to learn oratory from a real Roman senator, even a condemned one.',
     run: (s) => fx.join('Pupils fill your portico', fx.money(s, 1500), rand(s) < 0.4 ? fx.improve(s, 'oratory') : '', fx.stress(s, -4)),
   },
 ];

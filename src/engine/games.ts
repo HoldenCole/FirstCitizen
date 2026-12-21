@@ -11,6 +11,10 @@ import { addOpinion, shortName } from './util';
 import { addBond } from './bonds';
 import { rel } from './religionState';
 import * as fx from './effects';
+import { atWarWithRome, foreignOf, foreignView, powersNow } from './foreignState';
+import { POWER_DEFS, atSeat } from '../data/powers';
+import { hostTown } from './hospites';
+import { exterus, knowExterus } from './exteri';
 
 export type Hitch = 'flaw' | 'panthers' | 'crowd';
 const pietas = (s: GameState, d: number): string => { const r = rel(s); const b = r.pietas; r.pietas = Math.max(0, Math.min(100, r.pietas + d)); const g = Math.round(r.pietas - b); return g ? `Pietas ${g > 0 ? '+' : ''}${g}.` : ''; };
@@ -24,6 +28,36 @@ export function beastFriend(s: GameState): Person | undefined {
   return Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.opinion >= 15)
     .sort((a, b) => b.opinion - a.opinion)[0];
 }
+/** The beasts a land beyond the frontier sends for Rome's games, from the year Rome first saw them (R455): the lions and
+ *  leopards of Africa (Sulla's friendship with King Bocchus filled his praetor's games with Libyan beasts, a hundred
+ *  maned lions among them, and Bocchus sent the spearmen to hunt them: Plutarch, Sulla 5; Pliny, Natural History 8.53;
+ *  Seneca, On the Shortness of Life 13.6), the panthers of the Taurus that Caelius begged of Cicero (Letters to
+ *  Friends 2.11, 8.9), Scaurus' hippopotamus and crocodiles from Egypt in 58 BC (Pliny 8.96), the first tiger shown in
+ *  Rome, in 11 BC (Pliny 8.65), the aurochs of the German forests (Pliny 8.38), a Caledonian bear (Martial, Spectacles
+ *  9). The first of these lands where your house has a guest-friend, at peace with Rome, can send them. */
+export const BEAST_LANDS: { power: string; beasts: string; from: number }[] = [
+  { power: 'mauri', beasts: 'lions and leopards', from: -218 },
+  { power: 'numidia', beasts: 'lions and leopards', from: -218 },
+  { power: 'ptolemies', beasts: 'crocodiles and a hippopotamus', from: -58 },
+  { power: 'india', beasts: 'a tiger', from: -11 },
+  { power: 'cappadocia', beasts: 'panthers from the Taurus', from: -218 },
+  { power: 'commagene', beasts: 'panthers from the Taurus', from: -218 },
+  { power: 'germans', beasts: 'aurochs and bears', from: -218 },
+  { power: 'caledonians', beasts: 'a Caledonian bear', from: 79 },
+];
+/** Your guest-friend in a land of beasts, if there is one this year. Rolls no dice. */
+export function beastHost(s: GameState): { pid: string; name: string; town: string; beasts: string; people: string } | undefined {
+  for (const b of BEAST_LANDS) {
+    const name = foreignView(s, b.power)?.friend;
+    const x = name ? exterus(s, b.power, name) : undefined;
+    if (!name || s.year < b.from || x?.at === 'dead' || x?.at === 'gone' || !powersNow(s).some((d) => d.id === b.power) || atWarWithRome(s, b.power)) continue;
+    return { pid: b.power, name, town: hostTown(b.power, name, s.year), beasts: b.beasts, people: POWER_DEFS[b.power]?.people ?? 'his people' };
+  }
+  return undefined;
+}
+/** The ship that brings them: a third of the dealer's price. */
+export const shipCost = (c: Record<string, unknown>) => Math.round(dealerCost(c) / 3);
+export const BEAST_FRIEND = { popularity: 3, regard: 2 } as const;
 /** How often games go wrong: the state's Ludi more often (a rite can be flawed), a private munus less. */
 export const HITCH_CHANCE = { ludi: 0.6, munus: 0.4 } as const;
 /** Roll whether the games you just paid for go wrong, and how. Ludi (state festivals) can suffer a ritual flaw. */
@@ -70,6 +104,19 @@ const EV: Record<string, EventDef> = {
           addBond(s, 'gratia', f.id, 'panthers for your games');
           addOpinion(f, 3, 'you asked him a favour');
           return fx.join(`Twenty panthers arrive at Ostia, bought through ${shortName(f)}'s friends in Africa, with a letter that says he hopes you will remember it. You owe him (gratia).`, fx.popularity(s, 2));
+        } },
+      { label: 'Write to your guest-friend abroad for beasts.',
+        labelFn: (s) => { const b = beastHost(s); return b ? `Write to ${b.name} ${atSeat(b.town)}, your guest-friend, for ${b.beasts}.` : 'Write to your guest-friend abroad for beasts.'; },
+        hidden: (s, c) => c.hitch !== 'panthers' || !beastHost(s),
+        blocked: (s, c) => (c.hitch !== 'panthers' ? 'Not this time' : !beastHost(s) ? 'Your house has no guest-friend in a land of beasts' : s.player.money < shipCost(c) ? 'Not enough money for the ship' : null),
+        hint: (s, c) => { const b = beastHost(s); const y = b ? foreignView(s, b.pid)?.you ?? 0 : 0; return b ? `−${shipCost(c).toLocaleString()} denarii for the ship; popularity +${BEAST_FRIEND.popularity}; their regard for you +${BEAST_FRIEND.regard} (${y < 0 ? `−${-y}` : y} → ${Math.min(100, y + BEAST_FRIEND.regard)}): ${b.people} like to see their beasts in Rome` : `−${shipCost(c).toLocaleString()} denarii for the ship; popularity +${BEAST_FRIEND.popularity}; their regard for you +${BEAST_FRIEND.regard}`; },
+        effect: (s, c) => {
+          const b = beastHost(s)!;
+          const f = foreignOf(s, b.pid);
+          const y0 = f.you ?? 0;
+          f.you = Math.min(100, y0 + BEAST_FRIEND.regard);
+          knowExterus(s, b.pid, b.name, exterus(s, b.pid, b.name)?.role ?? 'friend', { note: 'sent beasts for your games' });
+          return fx.join(fx.money(s, -shipCost(c)), `A ship from ${b.town} puts in at Ostia with ${b.beasts} in cages, and a letter from ${b.name} wishing your games the luck of the gods. The crowd has never seen finer.`, fx.popularity(s, BEAST_FRIEND.popularity), `Their regard for you +${f.you - y0} (now ${f.you}).`);
         } },
       { label: 'Make do with bears from the Apennines.', hidden: (_s, c) => c.hitch !== 'panthers', blocked: (_s, c) => (c.hitch !== 'panthers' ? 'Not this time' : null),
         hint: () => 'Popularity −4, dignitas −2',

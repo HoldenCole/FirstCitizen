@@ -93,7 +93,7 @@ const OPEN: Opening[] = [
  *  boy), and in the sixth whatever else waits. */
 export function tieLetterMonthly(s: GameState): void {
   if (s.gameOver) return;
-  if (s.flags.tieLetterDone) { tieReply(s); tieTable(s); tieGuest(s); return; }
+  if (s.flags.tieLetterDone) { tieReply(s); tieDoor(s); tieTable(s); tieGuest(s); return; }
   const t = inheritedTie(s);
   const pc = player(s);
   if (!t || !pc?.alive || age(s, pc) < 16) return;
@@ -119,6 +119,8 @@ const stands = (s: GameState, id: string) => powersNow(s).some((d) => d.id === i
 /** After an answer: when the friend's reply will come (flags.tieReplyAt), what the young man sent (flags.tieAns: 1 a
  *  gift, 2 a warm letter, 3 a question) and the gift's worth (flags.tieGiftSent), which his reply returns in kind. */
 function awaitReply(s: GameState, ans: 1 | 2 | 3, gift = 0): void {
+  // the friend's young kinsman comes to the door before the answer does (TIE_DOOR), once a life
+  if (s.flags.tieDoorAt === undefined && !s.flags.tieDoorDone) s.flags.tieDoorAt = s.stats.monthsPlayed + TIE_DOOR.after;
   s.flags.tieReplyAt = s.stats.monthsPlayed + randInt(s, TIE_REPLY_FROM, TIE_REPLY_TO);
   s.flags.tieAns = ans;
   if (gift) s.flags.tieGiftSent = gift; else delete s.flags.tieGiftSent;
@@ -139,7 +141,9 @@ function tieReply(s: GameState): void {
   c.name = t.friend ? foreignView(s, t.power)?.friend ?? '' : '';
   c.kind = tieKind(t);
   c.far = guestPlace(s);
-  const fits = ANSWERS.filter((a) => a.kind === c.kind && (!a.ok || a.ok(s, c)));
+  // a young man of his house has come to the door and been lodged already (TIE_DOOR): the answer asks something else
+  const met = !!s.flags.tieDoorMet;
+  const fits = ANSWERS.filter((a) => a.kind === c.kind && (!a.ok || a.ok(s, c)) && !(met && a.set === 'guest'));
   const last = s.flags.tieAskLast;
   const pool = fits.length > 1 ? fits.filter((a) => ANSWERS.indexOf(a) !== last) : fits;
   const a = weightedPick(s, pool, (x) => (x.set === 'guest' ? 1.5 : 1)) ?? ANSWERS[0];
@@ -361,6 +365,44 @@ function meetGuest(s: GameState, c: Ctx, lodged: boolean): string {
   if (lodged) s.flags.tieTableAt = m + TIE_TABLE.after; else delete s.flags.tieTableAt;
   return y;
 }
+
+/** The young kinsman at the door (consultant review 34, "first hour": the table scene came to two lives in sixteen,
+ *  only when the friend's answer happened to ask for it). Whatever the friend asks in his answer, a young man of his
+ *  house comes TIE_DOOR.after months after the son's letter, on an errand of his own, and lodges where the house puts
+ *  him: a guest-friend's kin lodged with his host (Cicero, Letters to Friends 13 passim; Polybius 31.23–24). Lodged
+ *  under your roof, he comes to your table two months later (TIE_TABLE). Once a life; in the first quiet month from
+ *  his time, or TIE_DOOR.wait months later whatever waits; only for a friend with a name. */
+export const TIE_DOOR = { after: 2, wait: 2, lodge: 150, lodgeRegard: 3, commendRegard: 1, innRegard: -2 } as const;
+function tieDoor(s: GameState): void {
+  const at = s.flags.tieDoorAt;
+  const m = s.stats.monthsPlayed;
+  if (at === undefined || m < at || (s.pending.length && m < at + TIE_DOOR.wait)) return;
+  delete s.flags.tieDoorAt;
+  s.flags.tieDoorDone = 1;
+  const t = inheritedTie(s);
+  const friend = t?.friend ? foreignView(s, t.power)?.friend ?? '' : '';
+  // the friend's answer came first and commended a young man the house took in: he is the guest, not another
+  if (!t || !friend || !player(s)?.alive || !stands(s, t.power) || s.flags.tieGuestAt !== undefined) return;
+  const c: Ctx = { pid: t.power, name: friend, kind: tieKind(t), far: guestPlace(s) };
+  c.young = youngName(s, t.power, friend);
+  c.o = rollOpening(s, 'tie_door', DOOR_OPEN, c);
+  s.pending.push({ eventId: 'tie_door', ctx: c });
+}
+/** "the son of Bithys", "the sister's son of Teres", "the young kinsman of Dazas". */
+const kinNoun = (c: Ctx) => (c.kind === 'old' ? 'sister\'s son' : c.kind === 'kin' ? 'young kinsman' : 'son');
+/** What brings him: by the kind of friend, and where the house is (Rome, a camp, a provincial town). */
+function errandOf(s: GameState, c: Ctx): string {
+  const place = tribal(c) ? 'his place among the chiefs' : 'his place at court';
+  if (c.kind === 'old') return farText(c, `come to Rome in the train of ${envoysOf(s, c)}, to see the Senate before he takes ${place}`, `come to see a Roman army with his own eyes before he takes ${place}`, `come to learn Latin and Roman ways in a quiet town before he takes ${place}`);
+  if (c.kind === 'trade') return farText(c, 'come up from Ostia on one of his father\'s ships, to learn how the Romans buy and sell', 'come up with the sutlers who follow the legions, to learn what an army buys and what it pays', 'come with one of his father\'s caravans, to learn the trade of the frontier towns');
+  if (c.kind === 'soldier') return farText(c, 'come to see the city before he takes service with the auxiliaries', 'come to learn the drill under a Roman\'s eye before he takes service with the auxiliaries', 'come to learn the tongue of the camps before he takes service with the auxiliaries');
+  return farText(c, 'come all the way to Rome to see the cousin the old people talk of', 'come to see the Roman soldiers your grandmother\'s stories are full of', 'come across the frontier with the traders, to see his cousin');
+}
+const DOOR_OPEN: Opening[] = [
+  { text: (s, c) => `${youngOf(c)}, the ${kinNoun(c)} of ${writer(c)}, is at your door. He has ${errandOf(s, c)}, and he carries his ${relOf(c)}'s greeting and a letter commending him to your house: between your houses the custom is that he lodges with you while he stays.` },
+  { text: (s, c) => `A young man in ${tribal(c) ? `the dress of ${people(c)}` : 'foreign clothes'} has been waiting since morning ${farText(c, 'in your atrium', 'outside your tent', 'in your hall')}: ${youngOf(c)}, the ${kinNoun(c)} of ${writer(c)}. He has ${errandOf(s, c)}, and he asks, very correctly, whether the house that knows his ${relOf(c)} has a corner for him while he stays.` },
+  { text: (s, c) => `${youngOf(c)}, the ${kinNoun(c)} of ${writer(c)}, set out before your letter reached ${townOf(s, c)}, and he is at your door before its answer. He has ${errandOf(s, c)}, and his ${relOf(c)} told him that the house of his old friend would never let him sleep at an inn.` },
+];
 
 /** The young man at your table (consultant review 33, "first hour"): two months into his season under your roof he asks,
  *  over dinner, the question he has been saving, and the house chooses what kind of host it is. Once a life; it comes in
@@ -597,6 +639,27 @@ const EV: Record<string, EventDef> = {
       { label: 'Leave him to your steward: you have work.',
         hint: (s, c) => cap(regardHint(s, c, TIE_TABLE.leaveRegard)),
         effect: (s, c) => { noteGuest(s, c, 'was left to the steward of your house'); return fx.join('You plead business and leave him to the steward. He is fed and housed and shown the sights, and he notices', moveRegard(s, c, TIE_TABLE.leaveRegard)); } },
+    ],
+  },
+  tie_door: {
+    id: 'tie_door', image: '🤝', title: (_s, c) => `${youngOf(c)} at Your Door`,
+    valid: (s, c) => stands(s, pidOf(c)) && !!player(s)?.alive,
+    text: (s, c) => `${openingText(DOOR_OPEN, s, c)} Their regard for your house stands at ${num(youNow(s, c))}.`,
+    options: [
+      { label: 'Take him in while he stays.',
+        hint: (s, c) => `His keep costs ${den(TIE_DOOR.lodge)}. ${cap(regardHint(s, c, TIE_DOOR.lodgeRegard))}. In two months he will sit at your table with the question he has been saving, and within two years he will remember your house: a letter and a gift from home, a place in an embassy to Rome, or his keep repaid`,
+        blocked: (s) => (s.player.money < TIE_DOOR.lodge ? `You need ${den(TIE_DOOR.lodge)} for his keep.` : null),
+        effect: (s, c) => { const y = meetGuest(s, c, true); s.flags.tieDoorMet = 1; return fx.join(`${y} is given a room off the garden and a place at your table, and his ${relOf(c)} will hear of it`, fx.money(s, -TIE_DOOR.lodge), moveRegard(s, c, TIE_DOOR.lodgeRegard)); } },
+      { label: 'Commend him to a client who keeps a decent lodging.',
+        hint: (s, c) => `Free. ${cap(regardHint(s, c, TIE_DOOR.commendRegard))}. Within two years a cooler letter of thanks will come, with a gift worth ${den(TIE_GUEST.coolGift)}`,
+        effect: (s, c) => { const y = meetGuest(s, c, false); s.flags.tieDoorMet = 1; return fx.join(`You find ${y} a room with a client of the house and ask him to dinner once. It is enough, and he writes home that it was`, moveRegard(s, c, TIE_DOOR.commendRegard)); } },
+      { label: 'Send him on to an inn, with your excuses.',
+        hint: (s, c) => `Free. ${cap(regardHint(s, c, TIE_DOOR.innRegard))}: his ${relOf(c)} will hear where his kinsman slept`,
+        effect: (s, c) => {
+          s.flags.tieDoorMet = 1;
+          noteFriend(s, c, `your house sent ${kinOf(c)} ${youngOf(c)} to an inn`);
+          return fx.join(`${youngOf(c)} bows and goes, and in ${townOf(s, c)} they will know where he slept`, moveRegard(s, c, TIE_DOOR.innRegard));
+        } },
     ],
   },
   tie_guest: {

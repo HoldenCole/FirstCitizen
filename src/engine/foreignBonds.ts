@@ -1,6 +1,8 @@
 // Kin and allies beyond the frontier (data/alliances.ts): royal marriages, shared dynasties and sworn alliances between
 // two powers, in force from their first year to their last while both powers stand. A bond comes into force with a line
-// of world news. While it holds:
+// of world news; one history makes after a battle (`after`: Artavasdes' sister given to Pacorus after Carrhae, Plutarch,
+// Crassus 33) comes in the month that battle is fought in this game, or after its date where its war does not burn
+// (Round 451). While it holds:
 // - a partner may come into the other's war with a third power (engine/foreignWars.ts) when that side is losing, a
 //   chance of JOIN_CHANCE each January, and then fights beside it for the rest of the war, adding JOIN_SHARE of its
 //   might to that side's in each year's fighting (foreignWars.ts yearOdds);
@@ -45,9 +47,38 @@ const tie = (b: BondDef): string => (b.kind === 'kin' ? 'the two royal houses ar
 /** The other power of a bond. */
 export const partnerOf = (b: BondDef, id: string): string => (b.a === id ? b.b : b.a);
 
-/** A bond holds this year: inside its years, and both its powers stand. */
+/** Inside its years, with both its powers standing. */
+const open = (s: GameState, b: BondDef): boolean => b.from <= s.year && s.year <= b.to && stands(s, b.a) && stands(s, b.b);
+
+/** The battle a bond is made after (data/alliances.ts `after`), as data/histwars.ts dates it. */
+const beatOf = (b: BondDef) => (b.after ? HIST_BY_ID[b.after.war]?.chapters.find((c) => c.id === b.after!.chapter) : undefined);
+
+/** A bond made after a battle may come (Round 451): the battle has been fought in this game, won or lost; or, while its
+ *  war does not burn (it never broke out, or ended without it), the battle's month in history has come. While the war
+ *  burns and the battle waits, the bond waits with it: no wedding at the Armenian court before Carrhae. */
+export function beatCame(s: GameState, b: BondDef): boolean {
+  if (!b.after) return true;
+  if (s.sflags[`hwc_${b.after.war}_${b.after.chapter}`] !== undefined) return true;
+  if (s.world.wars.some((w) => w.hist === b.after!.war)) return false;
+  const ch = beatOf(b);
+  return ch?.year === undefined || s.year * 12 + s.month >= ch.year * 12 + (ch.month ?? 0);
+}
+
+/** A bond made after a battle is this game's news (its line is told when it comes): the battle's war broke out in
+ *  this game, or the battle's year is now. Otherwise it was made before the game began, and simply holds. */
+function newsNow(s: GameState, b: BondDef): boolean {
+  if (!b.after) return b.from === s.year;
+  const began = s.sflags[`hw_${b.after.war}`];
+  return (began !== undefined && began !== 'missed') || s.year === beatOf(b)?.year;
+}
+
+/** A bond holds now: inside its years, and both its powers stand; one made after a battle (`after`) only once that
+ *  battle has come, and where its coming is this game's news, once its line has been told (foreignBondsMonthly, in
+ *  turn after engine/fidesRegum.ts, so no court chooses by it before the line). */
 export function bondInForce(s: GameState, b: BondDef): boolean {
-  return b.from <= s.year && s.year <= b.to && stands(s, b.a) && stands(s, b.b);
+  if (!open(s, b)) return false;
+  if (!b.after || s.flags[`fbOn_${b.id}`] !== undefined) return true;
+  return beatCame(s, b) && !newsNow(s, b);
 }
 
 /** The bonds in force for a power this year (for the World tab and the map). */
@@ -188,17 +219,19 @@ function romeAtWar(s: GameState, b: BondDef, on: boolean, p: string, q: string, 
 }
 
 /** Each month (from foreignWars.ts, before January's wars): a bond whose first year this is comes into force with its
- *  line, once; and the partners of Rome's enemies turn cold, and in January may send men. */
+ *  line, once (one made after a battle, in the month the battle has come: data/alliances.ts `after`); and the partners
+ *  of Rome's enemies turn cold, and in January may send men. */
 export function foreignBondsMonthly(s: GameState): void {
   if (s.gameOver) return;
   const january = s.month === 0 && s.flags.fbYear !== s.year;
   if (january) s.flags.fbYear = s.year;
   for (const b of BONDS) {
-    const on = bondInForce(s, b);
-    if (on && b.from === s.year && s.flags[`fbOn_${b.id}`] === undefined) {
+    const comes = b.after ? open(s, b) && beatCame(s, b) && newsNow(s, b) : bondInForce(s, b) && b.from === s.year;
+    if (comes && s.flags[`fbOn_${b.id}`] === undefined) {
       s.flags[`fbOn_${b.id}`] = s.year;
       if (!b.news) log(s, b.how, 'world');
     }
+    const on = bondInForce(s, b);
     romeAtWar(s, b, on, b.a, b.b, january);
     romeAtWar(s, b, on, b.b, b.a, january);
   }

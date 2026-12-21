@@ -8,6 +8,7 @@ import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick, randInt } from './rng';
 import { addOpinion, addRelation, addStanding, fmtMoney, log, player, rankOf, shortName, gentes } from './util';
 import { makeDecreeMotion, openDebate } from './senate';
+import { termsParams, termsWar } from './paxSenatus';
 import { commandTitle, giveCommand, provinceLabel, swapChance } from './military';
 import { joinStaff } from './provinces';
 import { npcGovernors } from './provstate';
@@ -43,10 +44,12 @@ const CONSUL_DECREES: { id: string; title: (s: GameState) => string; ok: (s: Gam
   { id: 'buy_grain', ok: (s) => s.world.grain < 60 && s.world.treasury > 900_000, title: () => 'Emergency Grain Purchase', params: () => ({ effects: 'Treasury −900,000; grain +30; plebeian unrest −6.' }) },
   { id: 'colony', ok: (s) => s.world.treasury > 600_000, title: () => 'Found a Colony', params: () => ({ effects: 'Plebeian unrest −6; allies’ discontent −2; treasury −600,000.' }) },
   { id: 'games', ok: (s) => s.world.treasury > 300_000, title: () => 'Votive Games for Jupiter Optimus Maximus', params: () => ({ effects: 'Treasury −300,000; plebeian unrest −4.' }) },
+  // terms only from a foreign people whose war has reached its own end (engine/paxSenatus.ts: not Hannibal before Zama's
+  // year, not Sertorius or the slaves), the worst such war first
   {
-    id: 'peace', ok: (s) => s.world.wars.some((w) => w.progress < 0),
-    title: (s) => `Accept Terms from ${worstWar(s)?.name ?? 'the enemy'}`,
-    params: (s) => ({ war: worstWar(s)?.id ?? '', effects: 'Ends the war. Stability −3, military strength −4; the Optimates will call it a disgrace.' }),
+    id: 'peace', ok: (s) => !!termsWar(s, true),
+    title: (s) => `Accept Terms from ${termsWar(s, true)?.name ?? 'the enemy'}`,
+    params: (s) => { const w = termsWar(s, true); return w ? termsParams(s, w) : { war: '', effects: 'Ends the war.' }; },
   },
   { id: 'scu', ok: (s) => s.world.plebUnrest > 60, title: () => 'Senatus Consultum Ultimum', params: () => ({ effects: 'Martial law: stability +6, plebeian unrest −12, popular power −10. The Populares will never forgive it.' }) },
 ];

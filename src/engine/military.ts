@@ -15,6 +15,7 @@ import { followers } from './followingState';
 import { foeName } from './foeName';
 import { ruleScale } from './rules';
 import { warOwner, warTemper } from './foreignState';
+import { endure } from './paxSenatus';
 
 export function activeProvinces(s: GameState) {
   return Object.values(PROVINCES).filter((p) => provinceActive(s, p));
@@ -89,6 +90,7 @@ export function monthlyWars(s: GameState): void {
         s.pending.push({ eventId: 'enemy_envoys', ctx: { war: war.id } });
       }
     }
+    endure(s, war); // a great war is not lost before its own end has come (engine/paxSenatus.ts, R459)
     if (war.progress >= 100) endWar(s, war, true);
     else if (war.progress <= -100) endWar(s, war, false);
   }

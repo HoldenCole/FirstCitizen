@@ -9,6 +9,9 @@
 // Rome's wars; or a bare contact (a gift, an embassy) that binds nothing. engine/fidesRegum.ts makes a court choose
 // between Rome and its enemy only for the first two, and engine/foreignBonds.ts sends men only for them. KING_HOLDS, at
 // the end, is the history the border rule reads: kings Rome put on their thrones, and peoples whose going over waits.
+// Round 451: a bond history makes after a battle (`after`: the Armenian wedding after Carrhae) waits for that battle.
+
+import type { WarBeat } from './histwars';
 
 /** What a bond binds a partner to when Rome makes war on the other (Round 436). */
 export type Binds = 'fight' | 'men' | 'pact' | 'none';
@@ -39,6 +42,10 @@ export interface BondDef {
   source: string;
   /** a line of data/foreignNews.ts that already tells the bond's beginning in its year: no line of its own */
   news?: string;
+  /** a battle of a great war the bond is made after (Round 451): it comes, with its line, once that battle has been
+   *  fought in this game, or, where its war does not burn, once the battle's date in data/histwars.ts has passed
+   *  (engine/foreignBonds.ts); `from` is the battle's year */
+  after?: WarBeat;
 }
 
 export const BONDS: BondDef[] = [
@@ -108,8 +115,9 @@ export const BONDS: BondDef[] = [
     card: 'Tigranes married Cleopatra, Mithridates\' daughter',
     source: 'Justin 38.3; Plutarch, Lucullus 21–22; Appian, Mithridatic Wars 15, 104' },
   // the wedding of Pacorus and Artavasdes' sister, where Crassus' head was brought in (Plutarch, Crassus 33); Pacorus
-  // falls at Gindarus, 38 BC (Dio 49.20)
-  { id: 'pacorus_wedding', a: 'armenia', b: 'parthia', from: -53, to: -38, kind: 'kin', binds: 'fight',
+  // falls at Gindarus, 38 BC (Dio 49.20). Artavasdes had offered Crassus his horsemen and come to terms with Orodes only
+  // while Surena fought him (Plutarch, Crassus 19, 22, 33): the wedding comes after Carrhae (Round 451)
+  { id: 'pacorus_wedding', a: 'armenia', b: 'parthia', from: -53, to: -38, kind: 'kin', binds: 'fight', after: { war: 'carrhae', chapter: 'carrhae' },
     how: 'King Artavasdes of Armenia has given his sister in marriage to Pacorus, son of the Parthian King of Kings, and the two courts feast together.',
     card: 'Artavasdes\' sister married Pacorus, son of King Orodes',
     source: 'Plutarch, Crassus 33; Dio 49.20' },

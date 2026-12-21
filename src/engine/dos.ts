@@ -322,12 +322,12 @@ function claimText(s: GameState): string {
     const whose = h && player(s).fatherId === h.id ? `your father, ${dead}` : dead;
     const who = w && player(s).motherId === w.id ? `Your mother has mourned ${whose} for the ten months a widow must, and means to marry again.` : `${her}, widow of ${whose}, has mourned him for the ten months a widow must.`;
     const asks = c.by === c.wid ? `She asks for her dowry back from the estate: ${sum} denarii.` : `Her father, ${by}, asks for her dowry back from the estate: ${sum} denarii.`;
-    return `${who} ${asks} When a husband dies, his widow's dowry goes back to her whole: nothing is kept back for the children. Aemilius Paullus, who conquered Macedon, left so little that his widow's dowry could barely be repaid from his estate. ${instal}`;
+    return `${who} ${asks} When a husband dies, his widow's dowry goes back to her whole: nothing is kept back for the children.${s.year >= -160 ? ' Aemilius Paullus, who conquered Macedon, left so little that his widow\'s dowry could barely be repaid from his estate.' : ''} ${instal}`;
   }
   const n = Math.min(3, c.kids);
   const fault = c.fault ? (n ? `The divorce was her doing, so the law lets you keep a sixth for each child, up to three: ${WORDS[n]} sixth${n > 1 ? 's' : ''}.` : 'The divorce was her doing, but she bore you no children to keep anything back for.') : 'The divorce was your doing, so nothing may be kept back for the children.';
   const mores = c.mores === 'adultery' ? ' Her adultery is proven: the law lets you keep a sixth more.' : c.mores === 'lesser' ? ' Her conduct lets you claim an eighth more.' : '';
-  return `${by} wants ${her}'s dowry back, ${sum} denarii: the marriage is over, and a dowry outlives the marriage it was given for. ${fault}${mores} ${instal} Cicero spent years paying back Terentia's.`;
+  return `${by} wants ${her}'s dowry back, ${sum} denarii: the marriage is over, and a dowry outlives the marriage it was given for. ${fault}${mores} ${instal}${s.year >= -45 ? ' Cicero spent years paying back Terentia\'s.' : ''}`;
 }
 
 const keptWhy = (s: GameState) => {

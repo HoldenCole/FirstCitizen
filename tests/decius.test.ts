@@ -14,7 +14,7 @@ it('decius censor', () => {
     let got = '';
     for (let m = 0; m < 24 && !got; m++) {
       s.people[s.playerId].senator = senator;
-      for (let k = 0; k < 15 && s.pending.length; k++) { const id = s.pending[0].eventId; if (id === 'decius_censor') { got = EVENTS[id].text(s, s.pending[0].ctx).slice(0, 60) + ' => ' + resolveEvent(s, 0); break; } resolveEvent(s, 0); }
+      for (let k = 0; k < 15 && s.pending.length; k++) { const id = s.pending[0].eventId; if (id === 'decius_censor') { got = EVENTS[id].text(s, s.pending[0].ctx).slice(0, 60) + ' => ' + resolveEvent(s, 0); break; } const pe = s.pending[0]; const open = EVENTS[id].options.findIndex((o) => !o.blocked?.(s, pe.ctx)); resolveEvent(s, Math.max(0, open)); if (s.pending[0] === pe) s.pending.shift(); }
       endMonth(s);
     }
     const logged = s.log.find((l) => l.text.includes('choose a censor'))?.text ?? '';

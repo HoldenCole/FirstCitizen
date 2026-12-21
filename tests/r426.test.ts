@@ -50,6 +50,7 @@ it('the toll-men speak for their road and age, and each answer does what its hin
   expect(s.player.ventures![0].odds).toBeCloseTo(0.7);
   // write: a guest-friend at their court counts
   const w = trader('gracchi', -100, 'wine_gaul');
+  delete foreignOf(w, 'gauls').friend; // the start's inherited tie may already sit at their court (R454)
   const base = writeOdds(w, 'gauls');
   foreignOf(w, 'gauls').friend = 'Diviciacus';
   expect(writeOdds(w, 'gauls')).toBeCloseTo(Math.min(0.85, base + TOLLS.writeFriend));

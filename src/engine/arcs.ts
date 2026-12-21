@@ -1,7 +1,8 @@
 // Arcs: the age's crises as stories in stages. Each stage comes on history's date: the player who is
 // there is asked to take a side; the player who is not hears of it. Where he stood is remembered.
 import type { ArcState, GameState, Person } from './types';
-import { addYears, age, player, shortName, yearLabel } from './util';
+import { addYears, age, log, player, shortName, yearLabel } from './util';
+import { exileTerm, quitService } from './exsiliumState';
 
 export interface ArcStage {
   /** the year and month the scene is seen */
@@ -166,11 +167,35 @@ export function reachable(s: GameState): boolean {
   return pc.alive && age(s, pc) >= 16 && !pc.exiled;
 }
 
-/** Leave Rome of your own will for some years (not a court's exile: no fine). */
-export function withdraw(s: GameState, years: number): void {
+/** Leave Rome of your own will for some years (not a court's exile: no fine). He leaves whatever service he is in
+ *  (exsiliumState.ts quitService: a command, a governor's staff, a post, the ranks, a board), his candidacy (a
+ *  candidate canvassed in person) and the office of a military tribune, which is served with the army; a magistrate
+ *  of the city keeps his office, as Brutus and Cassius left Rome as praetors in 44 BC with the Senate's leave (Cicero,
+ *  Philippics 2.31). The scenes that call this write their own lines, so what he gives up goes to the log, and is
+ *  returned. A man already condemned stays condemned; the longer term holds. */
+export function withdraw(s: GameState, years: number): string {
   const pc = player(s);
+  const parts: string[] = [];
+  if (pc.currentOffice === 'military_tribune') {
+    pc.currentOffice = undefined;
+    for (const [o, ids] of Object.entries(s.magistrates)) s.magistrates[o] = ids.filter((id) => id !== pc.id);
+    parts.push('You give up your place as military tribune.');
+  }
+  const served = quitService(s);
+  if (served) parts.push(served);
+  if (s.player.candidacy) { s.player.candidacy = undefined; parts.push('Your candidacy lapses: a candidate must canvass in person.'); }
+  const condemned = !!pc.exiled && !s.flags.withdrawn;
+  const term0 = pc.exiled ? exileTerm(s) : undefined;
+  const term = addYears(s.year, years);
   pc.exiled = true;
   s.player.inRome = false;
-  s.flags.exileUntil = addYears(s.year, years);
-  s.flags.withdrawn = 1; // not condemned: the homecoming is a quiet one (events.ts exile_ends)
+  if (term0 === undefined || term > term0) s.flags.exileUntil = term;
+  if (!condemned) {
+    s.flags.withdrawn = 1; // not condemned: the homecoming is a quiet one (events.ts exile_ends)
+    delete s.sflags.exsAt; // he goes where he pleases: no place of sentence
+    delete s.sflags.exsBy;
+  }
+  const line = parts.join(' ');
+  if (line) log(s, line, 'info');
+  return line;
 }

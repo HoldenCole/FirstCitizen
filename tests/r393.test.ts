@@ -67,7 +67,8 @@ describe('D6: a quarrel\'s war ends with its span, marched on and won as history
       t.foreignWars = [{ id: r.id, by: r.a, on: r.b, started: year - 2, score: 0 }];
       if (powerExists(POWER_DEFS[r.a], year + 1) && powerExists(POWER_DEFS[r.b], year + 1)) {
         january(t, year + 1);
-        expect((t.foreignWars ?? []).length, r.id).toBe(0);
+        // (another quarrel's dated war may begin that January: Round 452, data/rivalries.ts windows)
+        expect((t.foreignWars ?? []).some((w) => w.id === r.id), r.id).toBe(false);
       }
     }
   });

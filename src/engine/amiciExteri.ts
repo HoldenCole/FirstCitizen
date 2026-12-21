@@ -22,10 +22,12 @@ import { clamp, pick, rand } from './rng';
 import { addOpinion, addYears, age, log, player, playerFamilyMembers, sgn, signed, stat, yearLabel, yearsBetween } from './util';
 import * as fx from './effects';
 import { atWarWithRome, attitudeWord, foreignOf, foreignView, mightWord, powersNow, rulerNow, sitsStill } from './foreignState';
-import { POWER_DEFS, rulerIn, seatIn, type PowerDef } from '../data/powers';
-import { monthsFor } from '../data/world';
+import { POWER_DEFS, bordersIn, rulerIn, seatIn, type PowerDef } from '../data/powers';
+import { monthsFor, provinceNameIn } from '../data/world';
+import { capitalIn } from '../data/mapRegions';
 import { exterKey, exteriOf, isHouseFriend, isWoman, moveRegard, noteExterus, plainName, regardFromRecord, regardOf, regardWordOf } from './exteri';
 import { hostTown } from './hospites';
+import { refugeCourt } from './abroadState';
 
 type Ctx = Record<string, string | number>;
 
@@ -118,12 +120,41 @@ const listed = (s: GameState, x: Exterus): boolean => !!POWER_DEFS[x.power]?.rul
 export const giftOf = (s: GameState, x: Exterus): number => (reignsNow(s, x) ? Math.round((2000 + 130 * (foreignView(s, x.power)?.might ?? 40)) / 500) * 500 : AMICUS.nobleGift);
 /** What comes back for a gift answered in coin: three-quarters of it, to the 50. */
 export const giftReturn = (g: number): number => Math.round((g * AMICUS.giftBack) / 50) * 50;
-/** What the letter costs: the messenger; with a gift, the gift as well; for a young man, his road there and back and
- *  his keep for a season; for a secret letter, a man who can pass the lines, at three times the price. */
-export function costOf(s: GameState, x: Exterus, k: ExterusAsk): number {
-  const c = courierCost(x.power);
-  return k === 'gift' ? c + giftOf(s, x) : k === 'commend' ? 2 * c + AMICUS.keep : k === 'secret' ? 3 * c : c;
+// —— where the letter sets out from (R450; consultant defect I8) ——
+/** Where a letter of yours sets out from, what its messenger costs there and back, and in how many months the answer
+ *  comes. From the seat of the province you govern, to a people on its border (data/powers.ts bordersIn): half the
+ *  messenger's price from Rome, to the 50 (at least 50), and the answer in half the time (at least a month), as Cicero
+ *  wrote from Cilicia to King Deiotarus of Galatia and to Ariobarzanes III of Cappadocia (Cicero, Letters to Friends
+ *  15.2, 15.4). From exile at a court abroad (engine/abroad.ts), to a man of that court: 50 denarii, and the answer
+ *  within the month. Otherwise from Rome's roads, at Rome's price, an exile's letters too, which went by the same
+ *  traders and messengers (Ovid wrote to King Cotys of Thrace from Tomis: Ex Ponto 2.9). Pure. */
+export interface Road { from: 'rome' | 'province' | 'court'; town: string; cost: number; months: number }
+/** The province you govern borders his people this year. */
+const bordersYours = (s: GameState, power: string): boolean => {
+  const cmd = s.player.command, d = POWER_DEFS[power];
+  return !!cmd && !!d && bordersIn(d, s.year).includes(cmd.province);
+};
+/** The seat of the province you govern ("Tarsus"), or its name where the map gives it none. */
+export const seatOfCommand = (s: GameState): string => {
+  const p = s.player.command?.province ?? '';
+  return capitalIn(p, s.year)?.[0] ?? provinceNameIn(p, s.year);
+};
+export function roadOf(s: GameState, power: string): Road {
+  const cost = courierCost(power), months = answerMonths(power);
+  if (bordersYours(s, power)) return { from: 'province', town: seatOfCommand(s), cost: Math.max(50, Math.round(cost / 100) * 50), months: Math.max(1, Math.ceil(months / 2)) };
+  const d = POWER_DEFS[power];
+  if (d && player(s)?.exiled && refugeCourt(s) === power) return { from: 'court', town: seatIn(d, s.year).name, cost: 50, months: 1 };
+  return { from: 'rome', town: 'Rome', cost, months };
 }
+/** "1 month", "3 months". */
+const monthsWord = (n: number): string => `${n} month${n === 1 ? '' : 's'}`;
+/** A letter's price, from its messenger's: with a gift, the gift as well; for a young man, his road there and back and
+ *  his keep for a season; for a secret letter, a man who can pass the lines, at three times the price. */
+const priced = (s: GameState, x: Exterus, k: ExterusAsk, c: number): number => (k === 'gift' ? c + giftOf(s, x) : k === 'commend' ? 2 * c + AMICUS.keep : k === 'secret' ? 3 * c : c);
+/** What the letter costs, its messenger setting out from where you are (roadOf). */
+export const costOf = (s: GameState, x: Exterus, k: ExterusAsk): number => priced(s, x, k, roadOf(s, x.power).cost);
+/** What it would cost from Rome, for the comparison the details give. */
+const romeCostOf = (s: GameState, x: Exterus, k: ExterusAsk): number => priced(s, x, k, courierCost(x.power));
 /** A king's gift when he pays a debt: 3,000 to 6,000 denarii by his court's might (as engine/regisAurum.ts goldGift). */
 export const kingGold = (s: GameState, x: Exterus): number => 1000 * Math.round(2 + (foreignView(s, x.power)?.might ?? 50) / 25);
 /** The share of his regard's change that his court's regard for you takes: a quarter, in whole points. */
@@ -271,6 +302,9 @@ export function barOf(s: GameState, x: Exterus, k: ExterusAsk): string | undefin
   if (reach) return reach;
   const p = pro(x);
   const war = atWarWithRome(s, x.power);
+  // an exile may write abroad (actions.ts actionBlocked lets these letters through, R450), but not to Rome's enemies:
+  // a banished man's letter to them would be read in Rome as proof of treason
+  if (war && player(s)?.exiled) return `You are in exile, and ${peopleOf(x)} are at war with Rome: a banished Roman who writes to Rome's enemies, openly or in secret, gives his enemies at home the proof of treason they want.`;
   if (k !== 'secret' && war) return `${cap(peopleOf(x))} are at war with Rome: ${p.he} cannot answer a Roman's letter now, except in secret.`;
   if (k === 'secret' && !war) return `${cap(peopleOf(x))} are at peace with Rome: write to ${p.him} openly.`;
   if (x.wait) return `Your last letter to ${p.him} is still on the road (${p.his} answer ${dueText(s, x)}).`;
@@ -287,8 +321,8 @@ export function barOf(s: GameState, x: Exterus, k: ExterusAsk): string | undefin
   return undefined;
 }
 
-/** Who he is to your house, in a few words, for the picker. */
-function roleShort(s: GameState, x: Exterus): string {
+/** Who he is to your house, in a few words, for the picker and the map's marks (ui/map.tsx). Pure. */
+export function roleShort(s: GameState, x: Exterus): string {
   const p = pro(x);
   if (isHouseFriend(s, x.power, x.name)) return 'your guest-friend';
   if (reignsNow(s, x)) return x.role === 'prince' ? `the ${p.king} your house raised` : 'reigning';
@@ -304,14 +338,18 @@ export function detailOf(s: GameState, x: Exterus, k: ExterusAsk): string {
   const P = oddsOf(s, x, k);
   const pr = k !== 'secret' && pressed(s, x);
   const c = costOf(s, x, k);
-  const m = answerMonths(x.power);
+  const road = roadOf(s, x.power);
+  const m = road.months;
   const son = k === 'commend' ? sonToSend(s) : undefined;
   const ago = pr ? now(s) - (lastWrote(s, x) ?? now(s)) : 0;
   const tail = k === 'letter' ? `, and a brief answer costs ${p.his} regard` : k === 'gift' ? `, and ${p.his} thanks are curt` : k === 'news' ? `, and a guarded answer costs ${p.his} regard` : '';
   const press = pr ? ` Your house wrote to ${p.him} ${ago === 0 ? 'this month' : `${ago} month${ago === 1 ? '' : 's'} ago`}: written to so soon, ${p.he} is half as likely to answer well${tail}.` : '';
-  const head = k === 'gift' ? `A messenger and a gift: ${den(c)} (the gift ${den(giftOf(s, x))}).` : k === 'commend' ? `The young man's road there and back and his keep for a season: ${den(c)}.`
-    : k === 'secret' ? `A man who can pass the lines: ${den(c)}.` : `A messenger's journey to ${townOf(s, x)}: ${den(c)}.`;
-  const when = k === 'commend' ? ` ${son ? son.praenomen : 'He'} comes home in about ${m} months.` : ` ${p.His} answer in about ${m} months.`;
+  // from a province on his border, or from the court you live at in exile: where it sets out, and what Rome would cost
+  const from = road.from === 'rome' ? '' : ` from ${road.town}`;
+  const vsRome = road.from === 'rome' ? '' : ` (from Rome ${den(romeCostOf(s, x, k))}, and ${monthsWord(answerMonths(x.power))})`;
+  const head = k === 'gift' ? `A messenger${from} and a gift: ${den(c)} (the gift ${den(giftOf(s, x))}).` : k === 'commend' ? `The young man's road${from} there and back and his keep for a season: ${den(c)}.`
+    : k === 'secret' ? `A man who can pass the lines${from}: ${den(c)}.` : `A messenger's journey${from} to ${townOf(s, x)}: ${den(c)}.`;
+  const when = (k === 'commend' ? ` ${son ? son.praenomen : 'He'} comes home in about ${monthsWord(m)}` : ` ${p.His} answer in about ${monthsWord(m)}`) + `${vsRome}.`;
   let what = '';
   if (k === 'letter') what = `Odds of a warm answer: ${pct(P)} (${p.his} regard ${sgn(AMICUS.letterWarm)}${courtPart(x, AMICUS.letterWarm)}); else a brief one (${sgn(pr ? AMICUS.letterCold : AMICUS.letterCool)}).`;
   else if (k === 'gift') {
@@ -339,9 +377,12 @@ export function detailOf(s: GameState, x: Exterus, k: ExterusAsk): string {
   return `${head}${when} ${what}${press} ${p.His} regard for your house: ${regardWordOf(r)} (${signed(r)}).`;
 }
 
-/** The picker's line: the name, the town, who he is to your house and his people, and the cost. */
+/** The picker's line: the name, the town, who he is to your house and his people, and the cost; from a province on
+ *  his border (or the court you live at in exile), where it sets out and how soon he answers. */
 function labelOf(s: GameState, x: Exterus, k: ExterusAsk): string {
-  return `${x.name} of ${townOf(s, x)} (${roleShort(s, x)}, ${peopleOf(x)}) · ${den(costOf(s, x, k))}`;
+  const road = roadOf(s, x.power);
+  const from = road.from === 'rome' ? '' : ` from ${road.town}, answer in ${monthsWord(road.months)}`;
+  return `${x.name} of ${townOf(s, x)} (${roleShort(s, x)}, ${peopleOf(x)}) · ${den(costOf(s, x, k))}${from}`;
 }
 /** The choices of one kind of letter, one for each person it fits. */
 function optionsFor(s: GameState, k: ExterusAsk): { value: string; label: string; detail: string; disabled?: string }[] {
@@ -352,6 +393,19 @@ const recOf = (s: GameState, key: string | number | undefined): Exterus | undefi
 /** The first person this kind of letter can go to now (an action run without a choice, as the bots run it). */
 const firstOpen = (s: GameState, k: ExterusAsk): Exterus | undefined => exteriOf(s).find((y) => offered(s, y, k) && !barOf(s, y, k));
 
+/** Where you write from, for the action's details: the peoples on the border of the province you govern, at half the
+ *  price and half the time; the court you live at in exile; and the letters an exile cannot send. */
+function roadNote(s: GameState): string {
+  const cmd = s.player.command;
+  const near = cmd ? powersNow(s).filter((d) => bordersYours(s, d.id)).map((d) => d.people) : [];
+  const out: string[] = [];
+  if (near.length) out.push(`Governing, you write from ${seatOfCommand(s)}: to ${near.join(', ')} on your province's border the messenger costs half as much, and the answer comes in half the time.`);
+  if (player(s)?.exiled) {
+    const c = refugeCourt(s), d = c ? POWER_DEFS[c] : undefined;
+    out.push(`In exile you may write to anyone but a people at war with Rome${d ? `; to ${d.people}, among whom you live, for ${den(50)} and an answer within the month` : ''}.`);
+  }
+  return out.length ? ` ${out.join(' ')}` : '';
+}
 /** Each kind of letter in short, for the action's details (the picker gives each person's own numbers). */
 const GAIN: Record<ExterusAsk, (s: GameState) => string> = {
   letter: () => `A messenger there and back: ${spanOf(courierCost)} denarii by the distance, and the answer comes in ${spanOf(answerMonths)} months. A warm answer: his own regard for your house ${sgn(AMICUS.letterWarm)}, his court's a quarter of that in whole points; a brief one ${sgn(AMICUS.letterCool)}. Written to within ${PRESS_GAP} months of your house's last letter, he is half as likely to answer warmly, and a brief answer costs regard (${sgn(AMICUS.letterCold)}).`,
@@ -371,7 +425,8 @@ function send(s: GameState, x: Exterus, k: ExterusAsk): string {
   const odds = oddsOf(s, x, k); // the odds the player was shown, before the letter changes anything
   const pr = k !== 'secret' && pressed(s, x);
   const cost = costOf(s, x, k);
-  const months = answerMonths(x.power);
+  const road = roadOf(s, x.power);
+  const months = road.months;
   const d = k === 'debt' ? debtOf(s, x) : undefined;
   const king = reignsNow(s, x);
   x.regard ??= regardFromRecord(s, x); // from the first letter on, his regard is his own
@@ -385,13 +440,16 @@ function send(s: GameState, x: Exterus, k: ExterusAsk): string {
   x.wrote = now(s);
   x.wait = w;
   const N = x.name, T = townOf(s, x);
-  const text = k === 'letter' ? `You write to ${N} ${atPlace(T)} in your own hand, and send it by ${pick(s, ['a freedman of your house', `a trader going ${p.his} way`, 'a slave of your house who knows the roads'])}.`
-    : k === 'gift' ? `You write to ${N} ${atPlace(T)}, and send with the letter ${king ? `a gift worthy of a ${p.king}` : pick(s, GIFTS)}.`
-      : k === 'news' ? `You write to ${N} ${atPlace(T)}, and ask what a Roman should know of ${courtWord(x)}: who rules, how firmly, and how ${peopleOf(x)} feel towards Rome.`
+  // from the seat of your province, or from exile (R450): where you write from, and who carries it
+  const W = `${N} ${atPlace(T)}${road.from === 'province' ? ` from ${road.town}` : player(s)?.exiled ? ' from your exile' : ''}`;
+  const by = road.from === 'province' ? ['a courier of your staff', 'a trooper of your escort', 'a freedman of your house'] : road.from === 'court' ? ['a slave of your house'] : ['a freedman of your house', `a trader going ${p.his} way`, 'a slave of your house who knows the roads'];
+  const text = k === 'letter' ? `You write to ${W} in your own hand, and send it by ${pick(s, by)}.`
+    : k === 'gift' ? `You write to ${W}, and send with the letter ${king ? `a gift worthy of a ${p.king}` : pick(s, GIFTS)}.`
+      : k === 'news' ? `You write to ${W}, and ask what a Roman should know of ${courtWord(x)}: who rules, how firmly, and how ${peopleOf(x)} feel towards Rome.`
         : k === 'commend' ? (son ? `Your son ${son.praenomen} sets out for ${T} with a letter commending him to ${N}.` : `A young man of your following sets out for ${T} with your letter commending him to ${N}.`)
-          : k === 'debt' ? `You write to ${N} ${atPlace(T)}, and recall, as gently as such things can be put, that ${d?.what ?? `your house once stood by ${p.him}`}.`
+          : k === 'debt' ? `You write to ${W}, and recall, as gently as such things can be put, that ${d?.what ?? `your house once stood by ${p.him}`}.`
             : `You find a man who can pass the lines, and send him to ${N} among ${peopleOf(x)} with a letter that carries no seal.`;
-  const back = k === 'commend' ? `${son ? son.praenomen : 'He'} should be home in about ${months} months.` : `${p.His} answer should come in about ${months} months.`;
+  const back = k === 'commend' ? `${son ? son.praenomen : 'He'} should be home in about ${monthsWord(months)}.` : `${p.His} answer should come in about ${monthsWord(months)}.`;
   return fx.join(text, fx.money(s, -cost), back);
 }
 
@@ -404,7 +462,7 @@ export const AMICUS_ACTIONS: ActionDef[] = ASK_DEFS.map((d) => ({
     return bars.some((b) => !b) ? null : bars[0] ?? 'There is no one abroad to write to now.';
   },
   odds: (s, arg) => { const x = recOf(s, arg) ?? firstOpen(s, d.k); return x ? oddsOf(s, x, d.k) : 0; },
-  gain: (s) => GAIN[d.k](s),
+  gain: (s) => GAIN[d.k](s) + roadNote(s),
   arg: { kind: 'route', label: d.label, options: (s) => optionsFor(s, d.k) },
   run: (s, arg) => {
     const x = recOf(s, arg) ?? firstOpen(s, d.k);
@@ -532,7 +590,7 @@ function answerLine(s: GameState, x: Exterus, w: ExterusLetter): void {
       const goods = POWER_DEFS[x.power]?.goods ?? [];
       const back = king && sitsStill(s, x.power) ? `${N} answers your gift from ${T} with thanks and no gift of ${p.his} own: while Rome's war goes on, ${p.he} writes, ${p.he} sends nothing to a Roman.`
         : w.ret === 'coin' ? fx.join(`${N} answers your gift from ${T} in kind, with a purse and a letter that calls your house ${p.his} own.`, fx.money(s, giftReturn(g)))
-          : fx.join(`${N} sends back ${goods.length ? pick(s, goods) : 'the best of that country'} with ${p.his} answer from ${T}, carried to your door through streets where all Rome can see it.`, fx.dignitas(s, king ? AMICUS.kingGoodsDig : AMICUS.goodsDig));
+          : fx.join(`${N} sends back ${goods.length ? pick(s, goods) : 'the best of that country'} with ${p.his} answer from ${T}, ${seenBy(s)}.`, fx.dignitas(s, king ? AMICUS.kingGoodsDig : AMICUS.goodsDig));
       say(s, fx.join(back, moveBoth(s, x, AMICUS.giftWarm)), 'good');
       answered(s, x, 'in kind, to your gift');
     } else if (w.pr) {
@@ -581,6 +639,10 @@ function answerLine(s: GameState, x: Exterus, w: ExterusLetter): void {
     noteExterus(s, x, `your secret letter to ${p.him} was taken on the road, in a war between ${p.his} people and Rome`, { regard: false });
   }
 }
+/** Where a gift in return is seen coming in: in Rome's streets; at the seat of the province you govern; at your door
+ *  in exile. */
+const seenBy = (s: GameState): string => (s.player.command ? `carried into your residence at ${seatOfCommand(s)} before your whole staff`
+  : player(s)?.exiled ? 'carried to your door in exile, where your neighbours and every traveller from Rome can see it' : 'carried to your door through streets where all Rome can see it');
 /** A son of the house home from a season abroad: Learning +1, on his own record (or yours, if he heads the house now). */
 function sonLearns(s: GameState, son: Person): string {
   if (son.id === s.playerId) return fx.improve(s, 'learning', AMICUS.commendLearning);

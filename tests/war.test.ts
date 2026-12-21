@@ -117,7 +117,8 @@ it('wounded in the front rank, you owe the officer who stood over you (corona ci
     beginBattle(s); resolveEvent(s, 0); resolveEvent(s, 1);
     const lead = EVENTS.battle_crisis.options.findIndex((o) => o.label.startsWith('Take the standard'));
     const txt = resolveEvent(s, lead);
-    if (/wounded/.test(txt) && s.people[s.playerId].alive) {
+    // the front-rank wound ('in the press'), not a wound taken in the rout after a lost day
+    if (/wounded in the press/.test(txt) && s.people[s.playerId].alive) {
       saved = true;
       expect((s.player.bonds ?? []).some((b) => b.kind === 'gratia' && b.why.includes('oak crown'))).toBe(true);
     }

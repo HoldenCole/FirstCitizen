@@ -8,7 +8,7 @@
 // guest-friend himself, as King Deiotarus received Caesar under his roof in 47 BC (Cicero, For King Deiotarus 17),
 // until his reign or your patronage ends.
 import type { GameState } from './types';
-import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from './events';
+import { EVENTS, fitting, openingText, rollOpening, type EventDef, type Opening } from './events';
 import { isGreat } from './greatness';
 import { chance, clamp, pick } from './rng';
 import { log, player } from './util';
@@ -149,11 +149,31 @@ export function landOf(s: GameState): string {
 /** The three troubles a client king brings you, chosen when the scene is queued and never the same twice running. */
 const NEED_KINDS = ['brother', 'debt', 'border'] as const;
 const NEEDS: Record<string, string> = {
-  brother: 'his brother has come to Rome with a rival claim to the throne, and a purse for the senators who will hear it',
+  // an old save's brother, from before the claims were dated (BROTHERS)
+  brother: 'a kinsman of his has come to Rome with a rival claim to the throne, and a purse for the senators who will hear it',
   debt: 'the Roman bankers he owes have asked the Senate to send a legate to collect, with soldiers',
   border: 'his neighbour accuses him before the Senate of seizing three frontier towns, and wants Rome to judge',
 };
-const NEED_OPEN: Opening[] = NEED_KINDS.map((k) => ({ text: () => NEEDS[k] }));
+/** The rival claims to a client king's throne that history brought before the Senate, by court and years: no other
+ *  king has a brother to send. The younger Ptolemy came to Rome in 162 BC and again in 154 to claim Cyprus from his
+ *  brother Ptolemy VI, and the Senate heard him (Polybius 31.10, 31.18–20, 33.11); Orophernes, who called himself a son
+ *  of Ariarathes IV, set his claim against Ariarathes V before the Senate in 158 BC (Polybius 32.10; Diodorus 31.32);
+ *  Socrates the Good drove his brother Nicomedes IV out of Bithynia with Mithridates' soldiers in 90 BC, and the Senate
+ *  sent Aquillius to put Nicomedes back (Appian, Mithridatic Wars 10–11; Justin 38.3.4). */
+const BROTHERS: { power: string; from: number; to: number; text: string }[] = [
+  { power: 'ptolemies', from: -163, to: -154, text: 'his brother, the younger Ptolemy, has come to Rome again to claim Cyprus, and has a purse for the senators who will hear him' },
+  { power: 'cappadocia', from: -158, to: -157, text: 'Orophernes, who calls himself his brother, has sent envoys to Rome with a rival claim to the throne and a purse for the senators who will hear them' },
+  { power: 'bithynia', from: -90, to: -89, text: 'his brother Socrates, whom they call the Good, has driven him from his throne with soldiers lent by Mithridates, and he begs the Senate to set him back on it' },
+];
+/** The rival claim your client faces this year, if history gives him one (a king of your own making has none). */
+const brotherNow = (s: GameState): string | undefined => {
+  const k = s.sflags.kingRealm ? undefined : entry(s);
+  return k?.power ? BROTHERS.find((b) => b.power === k.power && s.year >= b.from && s.year <= b.to)?.text : undefined;
+};
+const needText = (s: GameState, kind: string): string => (kind === 'brother' ? brotherNow(s) ?? NEEDS.brother : NEEDS[kind] ?? NEEDS.debt);
+const NEED_OPEN: Opening[] = NEED_KINDS.map((k) => ({ ok: k === 'brother' ? (s: GameState) => !!brotherNow(s) : undefined, text: (s: GameState) => needText(s, k) }));
+/** The troubles that fit your client this year: the rival brother only in his years (for the tests). */
+export const needKinds = (s: GameState): string[] => fitting(NEED_OPEN, s, {}).map((i) => NEED_KINDS[i]);
 
 export function kingsMonthly(s: GameState): void {
   if (s.gameOver) return;
@@ -222,7 +242,7 @@ const EV: Record<string, EventDef> = {
     id: 'king_needs', image: '👑', title: (s) => `King ${king(s)?.name ?? ''} Needs You`,
     // the Senate does not confirm a king while his people fight Rome: the case waits for no war
     valid: (s) => !!king(s) && !kingAtWar(s),
-    text: (s, c) => { const k = king(s)!; return `An urgent letter from ${k.realm}: ${NEEDS[String(c.kind)] ?? openingText(NEED_OPEN, s, c)}. King ${k.name} reminds you, delicately, of ${Math.max(1, s.year - (s.flags.kingSince ?? s.year))} year${s.year - (s.flags.kingSince ?? s.year) > 1 ? 's' : ''} of horses and gold.`; },
+    text: (s, c) => { const k = king(s)!; return `An urgent letter from ${k.realm}: ${c.kind ? needText(s, String(c.kind)) : openingText(NEED_OPEN, s, c)}. King ${k.name} reminds you, delicately, of ${Math.max(1, s.year - (s.flags.kingSince ?? s.year))} year${s.year - (s.flags.kingSince ?? s.year) > 1 ? 's' : ''} of horses and gold.`; },
     options: [
       { label: 'Speak for him in the Senate.', hint: (s) => `Oratory check ${pct(speakOdds(s))}: he keeps his throne and dignitas +3${regardHint(s, s.sflags.kingPid, KING_REGARD.kept)}; if you fail, dignitas −3 and Optimates −5${regardHint(s, s.sflags.kingPid, KING_REGARD.failed)}, and he wonders what he paid for`,
         effect: (s) => (chance(s, speakOdds(s)) ? fx.join('You speak for an hour of Rome’s friends and Rome’s honour. The Senate confirms him', fx.dignitas(s, 3), regard(s, s.sflags.kingPid, KING_REGARD.kept)) : fx.join('Your speech is heard in silence and voted down. He keeps his throne by luck, not by you', fx.dignitas(s, -3), fx.standing(s, 'optimates', -5), regard(s, s.sflags.kingPid, KING_REGARD.failed))) },

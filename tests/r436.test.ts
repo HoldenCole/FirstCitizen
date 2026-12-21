@@ -10,6 +10,7 @@ import type { Command, GameState, War } from '../src/engine/types';
 import { EVENTS } from '../src/engine/events';
 import { BONDS, KING_HOLDS, bindsAgainstRome } from '../src/data/alliances';
 import { HIST_BY_ID } from '../src/data/histwars';
+import { applyChapter } from '../src/engine/histwars';
 import { POWER_DEFS, powerExists } from '../src/data/powers';
 import { atWarWithRome, choiceKey, foreignOf, rulerNow } from '../src/engine/foreignState';
 import { foreignWarsMonthly } from '../src/engine/foreignWars';
@@ -276,8 +277,11 @@ describe('R436: a fallen king chooses nothing (H4)', () => {
   });
 });
 
-describe('R436: the bond\'s line comes before what it binds (53 BC: Plutarch, Crassus 19, 33)', () => {
-  it('Artavasdes, a neighbour who could not go over in 54 BC, chooses again as Parthia\'s kin only after the wedding is told', () => {
+describe('R436: the bond\'s line comes before what it binds (53 BC: Plutarch, Crassus 19, 22, 33)', () => {
+  // Round 451: the wedding comes after Carrhae (June 53 BC: data/alliances.ts `after`), not with the year. While the war
+  // burns and the battle waits there is no wedding and Armenia's choice as a neighbour stands; the battle is told, then
+  // the wedding; and in Rome's next war with Parthia (Pacorus in Syria, 51 BC: Dio 40.28–29) Artavasdes chooses as kin.
+  it('Artavasdes, a neighbour who could not go over in 54 BC, chooses as Parthia\'s kin only after Carrhae and the wedding', () => {
     let overs = 0;
     for (let k = 1; k <= 30; k++) {
       const s = game('catiline');
@@ -292,21 +296,40 @@ describe('R436: the bond\'s line comes before what it binds (53 BC: Plutarch, Cr
       const as54 = s.sflags[choiceKey('wc', 'armenia')];
       expect(['keep', 'still']).toContain(as54);
       expect(s.sflags[`${choiceKey('wc', 'armenia')}_nb`]).toBe('1');
-      foreignOf(s, 'armenia').attitude = 20;
+      // January to May 53 BC: Carrhae waits, and the wedding with it; he stays a neighbour who has chosen
+      for (let m = 0; m < 5; m++) {
+        month(s, -53, m);
+        expect(texts(s), `${k}: 53 BC/${m}`).not.toContain(BY_ID.pacorus_wedding.how);
+        expect(binding(s, 'armenia', 'parthia')).toBeUndefined();
+        expect(s.sflags[choiceKey('wc', 'armenia')]).toBe(as54);
+        expect(s.sflags[`${choiceKey('wc', 'armenia')}_nb`]).toBe('1');
+      }
+      // June 53 BC: Carrhae is lost, and the wedding is told after it, the same month
       const n = s.log.length;
-      for (let m = 0; m < 6; m++) month(s, -53, m);
-      const lines = texts(s).slice(n);
-      const wed = lines.indexOf(BY_ID.pacorus_wedding.how);
-      expect(wed).toBeGreaterThanOrEqual(0);
-      const first = lines.findIndex((t) => /^(Artavasdes II of Armenia|The Armenians)/.test(t) && /Parthia|Orodes/.test(t));
-      if (first >= 0) expect(first, lines.join('\n')).toBeGreaterThan(wed);
-      const now = s.sflags[choiceKey('wc', 'armenia')];
+      s.year = -53; s.month = 5;
+      applyChapter(s, war, HIST_BY_ID.carrhae.chapters[1], false, 'Crassus', true);
+      month(s, -53, 5);
+      const june = texts(s).slice(n);
+      const fell = june.findIndex((t) => t.startsWith('Carrhae: '));
+      expect(fell).toBeGreaterThanOrEqual(0);
+      expect(june.indexOf(BY_ID.pacorus_wedding.how), june.join('\n')).toBeGreaterThan(fell);
+      expect(binding(s, 'armenia', 'parthia')?.id).toBe('pacorus_wedding');
+      for (let m = 6; m < 12; m++) month(s, -53, m);
+      for (let m = 0; m < 12; m++) month(s, -52, m);
+      // 51 BC: Parthian raiders in Syria; Artavasdes is caught as kin, and chooses once, after the wedding's line
+      foreignOf(s, 'armenia').attitude = 20;
+      const r = s.log.length;
+      s.world.wars = [{ id: 'wr', name: POWER_DEFS.parthia.warName!, province: 'syria', enemyStrength: 60, startedYear: -51, progress: 0, severity: 3 }];
+      for (let m = 0; m < 12; m++) month(s, -51, m);
+      const lines = texts(s).slice(r);
+      const now = s.sflags[choiceKey('wr', 'armenia')];
       expect(['keep', 'still', 'over']).toContain(now);
-      expect(s.sflags[`${choiceKey('wc', 'armenia')}_nb`]).toBeUndefined(); // he chose again, as kin
+      expect(s.sflags[`${choiceKey('wr', 'armenia')}_nb`]).toBeUndefined(); // he chose as kin
       const said = lines.find((t) => /^Artavasdes II of Armenia (keeps faith with Rome|sits still in Rome's war|goes over to Orodes II of Parthia)/.test(t));
       expect(said, lines.join('\n')).toBeTruthy();
       if (now !== 'keep') expect(said).toContain('he is kin to Orodes II of Parthia');
       if (now === 'over') { overs++; expect(atWarWithRome(s, 'armenia')).toBe(true); }
+      expect(texts(s).filter((t) => t === BY_ID.pacorus_wedding.how).length).toBe(1);
     }
     expect(overs).toBeGreaterThan(3);
   });

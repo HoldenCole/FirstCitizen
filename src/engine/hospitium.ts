@@ -11,6 +11,7 @@ import { age, player } from './util';
 import { freshName } from './acquaintances';
 import { rel } from './religionState';
 import { exileStart, refugeOpen, refugeTaken, takeRefuge } from './abroadState';
+import { exileAt } from './exsiliumState';
 
 const ITALY = new Set(['Arpinum', 'Tusculum', 'Capua', 'Puteoli', 'Ariminum', 'Brundisium']);
 /** An exile under interdict was barred from Italy: an Italian host can only send money. */
@@ -112,7 +113,7 @@ const EV: Record<string, EventDef> = {
     // an Italian host can only send a purse under the interdict; a roof outside Italy is the exile's one refuge
     valid: (s) => hostStands(s) && (hostInItaly(s) || !refugeTaken(s)),
     text: (s) => hostInItaly(s)
-      ? `In exile, barred by the interdict from fire and water anywhere in Italy, you cannot go to ${s.sflags.hospesAt}. But a letter finds you on the road, with your guest-friend's seal and his half of the token pressed into the wax. ${(s.flags.hospesBond ?? 1) >= 3 ? 'A heavy purse comes with it.' : 'A small purse comes with it.'}`
+      ? `In exile, barred by the interdict from fire and water anywhere in Italy, you cannot go to ${s.sflags.hospesAt}. But a letter finds you ${exileAt(s) || 'on the road'}, with your guest-friend's seal and his half of the token pressed into the wax. ${(s.flags.hospesBond ?? 1) >= 3 ? 'A heavy purse comes with it.' : 'A small purse comes with it.'}`
       : `In exile, with Rome closed to you, you take the road to ${s.sflags.hospesAt}. At the door of your guest-friend's house you hold up your half of the token. ${(s.flags.hospesBond ?? 1) >= 3 ? 'He is in the doorway before the slave has finished announcing you, and weeping.' : 'There is a long wait in the vestibule before he comes out.'}`,
     options: [
       { label: 'Accept his help.', labelFn: (s) => (hostInItaly(s) ? 'Accept his purse.' : 'Accept his roof.'),

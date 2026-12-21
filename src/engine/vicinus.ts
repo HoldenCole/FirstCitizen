@@ -510,12 +510,16 @@ const ASK_OPEN: Opening[] = [
 /** "eight months" or "two years": how long ago the command ended, for a late parting. */
 const agoText = (c: Ctx): string => { const m = Number(c.ago) || 0; if (m < 12) return `${m} months`; const y = Math.round(m / 12); return y === 1 ? 'a year' : `${['', '', 'two', 'three', 'four'][y] ?? y} years`; };
 const notLate = (_s: GameState, c: Ctx): boolean => !Number(c.late);
+/** A late parting from a man who comes himself (his regard not below 0): the opening names him, so the body says "he". */
+const cameLate = (s: GameState, c: Ctx): boolean => !!Number(c.late) && (s.foreign?.[pid(c)]?.you ?? 0) >= 0;
 const PART_OPEN: Opening[] = [
   { ok: notLate, text: (s, c) => `Your command in ${provN(s, c)} is over, and the baggage is packed.` },
   { ok: notLate, text: (s, c) => `Your successor has his lictors and his edict, and you are no longer the governor of ${provN(s, c)}.` },
   { ok: notLate, text: (s, c) => `The last of your accounts for ${provN(s, c)} are sealed and the road home is open.` },
-  { ok: (_s, c) => !!Number(c.late), text: (s, c) => `Your command in ${provN(s, c)} ended ${agoText(c)} ago, and there was never an hour for leave-taking; ${String(c.name)} of ${town(s, c)} has waited for one, and it has come.` },
-  { ok: (_s, c) => !!Number(c.late), text: (s, c) => `${String(c.name)} of ${town(s, c)} has come a long road with traders of his people, ${agoText(c)} after your command in ${provN(s, c)} ended, to take his leave of you as it should have been taken.` },
+  { ok: (s, c) => cameLate(s, c), text: (s, c) => `Your command in ${provN(s, c)} ended ${agoText(c)} ago, and there was never an hour for leave-taking; ${String(c.name)} of ${town(s, c)} has waited for one, and it has come.` },
+  { ok: (s, c) => cameLate(s, c), text: (s, c) => `${String(c.name)} of ${town(s, c)} has come a long road with traders of his people, ${agoText(c)} after your command in ${provN(s, c)} ended, to take his leave of you as it should have been taken.` },
+  // a late parting from a man who will not come: the body says he sends a boy instead
+  { ok: (s, c) => !!Number(c.late) && !cameLate(s, c), text: (s, c) => `Your command in ${provN(s, c)} ended ${agoText(c)} ago, and there was never an hour for leave-taking.` },
 ];
 const OPENS: Record<Beat, Opening[]> = { market: MARKET_OPEN, raid: RAID_OPEN, ask: ASK_OPEN };
 
@@ -546,20 +550,23 @@ function sonOfHis(s: GameState, c: Ctx): Exterus | undefined {
 const seeOff = (c: Ctx): string => (Number(c.late) ? 'walks out with you to the gate' : 'rides with you to the last milestone');
 const partBody = (s: GameState, c: Ctx): string => {
   const y = regard(s, c);
+  // the late opening has named him already: the body does not name him twice
+  const late = cameLate(s, c);
+  const him = late ? 'He' : `${String(c.name)} of ${town(s, c)}`;
   const boy = Number(c.hostage) ? (y < 0 ? ' The boy you took as a hostage goes home with the messenger.' : ' The boy you took as a hostage rides home beside him.') : '';
   const kid = sonOfHis(s, c);
   const son = kid ? ` His son ${kid.name} stays in your house to finish his Latin, and he asks you to be a father to the boy until he is a man.` : '';
   const f = s.foreign?.[pid(c)];
   // old friends part as old friends: the house's guest-friend, a man it knew, or his son or kinsman
   if (c.tie && y >= 0) {
-    if (isHouseFriend(s, pid(c), String(c.name))) return `${String(c.name)} of ${town(s, c)}, ${tieWho(s, c)}, ${seeOff(c)} and embraces you at the parting, as old friends part: the half of the token your houses keep says the rest, and the next governor, he says, will have to earn what you were given.${boy}${son}`;
-    if (tokenDue(s, c)) return `${String(c.name)} of ${town(s, c)}, ${tieWho(s, c)}, ${seeOff(c)}, and at the parting asks why your houses have never broken a token between them. He takes from his belt a little bronze token, two hands clasped, and holds it out to be broken between you.${boy}${son}`;
-    return `${String(c.name)} of ${town(s, c)}, ${tieWho(s, c)}, ${seeOff(c)} and embraces you at the parting, as old friends part, and asks to be remembered to your house${f?.friend ? ` and to ${f.friend}` : ''}.${boy}${son}`;
+    if (isHouseFriend(s, pid(c), String(c.name))) return `${him}, ${tieWho(s, c)}, ${seeOff(c)} and embraces you at the parting, as old friends part: the half of the token your houses keep says the rest, and the next governor, he says, will have to earn what you were given.${boy}${son}`;
+    if (tokenDue(s, c)) return `${him}, ${tieWho(s, c)}, ${seeOff(c)}, and at the parting asks why your houses have never broken a token between them. He takes from his belt a little bronze token, two hands clasped, and holds it out to be broken between you.${boy}${son}`;
+    return `${him}, ${tieWho(s, c)}, ${seeOff(c)} and embraces you at the parting, as old friends part, and asks to be remembered to your house${f?.friend ? ` and to ${f.friend}` : ''}.${boy}${son}`;
   }
-  if (y >= 0 && f?.friend === String(c.name)) return `${String(c.name)} of ${town(s, c)}, your guest-friend, ${seeOff(c)} and embraces you at the parting: the next governor, he says, will have to earn what you were given.${boy}${son}`;
-  if (y >= VIC_FRIEND && f?.friend) return `${String(c.name)} of ${town(s, c)} ${seeOff(c)}, and asks to be remembered to your guest-friend among ${people(c)}, ${f.friend}.${boy}${son}`;
-  if (y >= VIC_FRIEND) return `${String(c.name)} of ${town(s, c)} ${seeOff(c)}. At the parting he takes from his belt a little bronze token, two hands clasped, the sign of guest-friendship that his people and yours both know, and holds it out to be broken between you.${boy}${son}`;
-  if (y >= 0) return `${String(c.name)} of ${town(s, c)} comes to see you off, correct and cool. You were a fair neighbour, he says; the next governor may be worse.${boy}${son}`;
+  if (y >= 0 && f?.friend === String(c.name)) return `${him}, your guest-friend, ${seeOff(c)} and embraces you at the parting: the next governor, he says, will have to earn what you were given.${boy}${son}`;
+  if (y >= VIC_FRIEND && f?.friend) return `${him} ${seeOff(c)}, and asks to be remembered to your guest-friend among ${people(c)}, ${f.friend}.${boy}${son}`;
+  if (y >= VIC_FRIEND) return `${him} ${seeOff(c)}. At the parting he takes from his belt a little bronze token, two hands clasped, the sign of guest-friendship that his people and yours both know, and holds it out to be broken between you.${boy}${son}`;
+  if (y >= 0) return `${late ? 'He takes his leave of you' : `${him} comes to see you off`}, correct and cool. You were a fair neighbour, he says; the next governor may be worse.${boy}${son}`;
   return `${String(c.name)} of ${town(s, c)} does not come himself. A boy brings his message: the young men of ${people(c)} remember the governor of ${provN(s, c)}, and the border is not wide.${boy}${son}`;
 };
 

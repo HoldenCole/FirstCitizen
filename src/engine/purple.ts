@@ -708,7 +708,7 @@ const PURPLE_EVENTS: Record<string, EventDef> = {
         effect: (s) => {
           const p = fleeOdds(s);
           standDown(s);
-          if (rand(s) < p) return fx.join('You ride out by night with a handful of horsemen and cross the frontier.', exilePlayer(s, 10));
+          if (rand(s) < p) return fx.join('You ride out by night with a handful of horsemen and cross the frontier.', exilePlayer(s, 10, { town: { name: 'the lands beyond the frontier', what: 'out of reach of the man you rose against' } }));
           playerDies(s, 'killed by his own soldiers, who carried his head to the emperor');
           return '';
         },

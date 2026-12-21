@@ -336,7 +336,7 @@ const OPENINGS: Opening[] = [
   { ok: (s, c) => Number(c.kin) === 1 && binding(s, P(c), F(c))?.kind === 'kin', text: (s, c) => `A letter comes from ${capital(s, c)}. ${cap(who(s, F(c)))}, kin of its king, has asked him for men, and a Roman envoy who came to ask the opposite was kept waiting for days among the king's servants before he was heard. ${cap(king(s, c))} has given neither of them an answer yet: he writes to you first.` },
   // Deiotarus, who had to answer to Caesar for having chosen Pompey (Cicero, For King Deiotarus 10–14)
   { ok: (_s, c) => String(c.kind) === 'client', text: (s, c) => `King ${king(s, c)} writes to you in his own hand, as a client to his patron. Rome is at war with ${who(s, F(c))}, whose armies are not far from his frontier. He has kept faith with the Roman people all his life, he says, and he asks what it will be worth to him this time, if he chooses wrongly and Rome loses.` },
-  { ok: (_s, c) => String(c.kind) === 'governor', text: (s, c) => `A rider comes in from the frontier of ${provName(s)}: ${king(s, c)}, the ${title(s, c)} beyond it, has had envoys of ${who(s, F(c))} at ${hisC(s, c)} court for a month. ${cap(hisC(s, c))} officers let it be known that ${heC(s, c)} waits to hear from the Roman governor before he answers them.` },
+  { ok: (_s, c) => String(c.kind) === 'governor', text: (s, c) => `A rider comes in from the frontier of ${provName(s)}: ${king(s, c)}, the ${title(s, c)} beyond it, has had envoys of ${who(s, F(c))} at ${hisC(s, c)} court for a month. ${cap(hisC(s, c))} officers let it be known that ${heC(s, c)} waits to hear from the Roman governor before ${heC(s, c)} answers them.` },
   { ok: (s, c) => String(c.kind) === 'friend' && !!s.foreign?.[P(c)]?.friend, text: (s, c) => `Your guest-friend ${s.foreign?.[P(c)]?.friend ?? ''} writes from ${capital(s, c)}: ${who(s, F(c))} has asked the ${title(s, c)} for men and passage, and the court is divided. ${cap(king(s, c))} will hear a letter from you, he says, before ${heC(s, c)} decides.` },
 ];
 
@@ -358,6 +358,7 @@ const fides: EventDef = {
   options: [
     {
       label: 'Write to him in your own name.',
+      labelFn: (s, c) => `Write to ${himC(s, c)} in your own name.`,
       hint: (s, c) => `Influence −${LETTER.influence}: ${oddsLine(odds(s, c, LETTER.add), heC(s, c))}.`,
       blocked: (s) => (s.player.influence < LETTER.influence ? `You need ${LETTER.influence} influence.` : null),
       effect: (s, c) => {
@@ -376,16 +377,18 @@ const fides: EventDef = {
     },
     {
       label: 'Promise him a reward in Rome.',
+      labelFn: (s, c) => `Promise ${himC(s, c)} a reward in Rome.`,
       hint: (s, c) => {
         const o = odds(s, c, PROMISE.add);
         return `${cap(oddsLine(o, heC(s, c)))}. If ${heC(s, c)} keeps faith you pay the reward, −${PROMISE.money.toLocaleString('en-US')} denarii${o.over > 0 ? `; if ${heC(s, c)} goes over, Dignitas ${sg(PROMISE.overDignitas)} for vouching for ${himC(s, c)}` : ''}.`;
       },
       blocked: (s) => (s.player.money < PROMISE.money ? `You need ${PROMISE.money.toLocaleString('en-US')} denarii.` : null),
       effect: (s, c) => fx.join(`You promise ${king(s, c)} a statue on the Capitol, the title of friend and ally of the Roman people, and a gift from your own purse.`,
-        resolve(s, c, PROMISE.add, (ch) => (ch === 'keep' ? fx.join('You keep your word', fx.money(s, -PROMISE.money)) : ch === 'over' ? fx.join('The House remembers who vouched for him', fx.dignitas(s, PROMISE.overDignitas)) : ''))),
+        resolve(s, c, PROMISE.add, (ch) => (ch === 'keep' ? fx.join('You keep your word', fx.money(s, -PROMISE.money)) : ch === 'over' ? fx.join(`The House remembers who vouched for ${himC(s, c)}`, fx.dignitas(s, PROMISE.overDignitas)) : ''))),
     },
     {
       label: 'Leave him to choose.',
+      labelFn: (s, c) => `Leave ${himC(s, c)} to choose.`,
       hint: (s, c) => `${cap(oddsLine(odds(s, c), heC(s, c)))}. It costs you nothing.`,
       effect: (s, c) => fx.join('You send the envoys home with courtesy and nothing else.', resolve(s, c, 0, () => '')),
     },

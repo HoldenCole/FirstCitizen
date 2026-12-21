@@ -87,6 +87,9 @@ export interface Colloquium {
   caesar: string[];
   /** provinces whose governor or commander may come from his post */
   provinces: string[];
+  /** the youngest a man on a post, a staff or a command in one of `provinces` may come at, where it is not COLQ.minAge
+   *  (Round 451): a tribune of the eastern legions at eighteen stood among Vespasian's officers at Alexandria */
+  postAge?: number;
   /** what else must be true in this game's history (Trajan took Ctesiphon, for Osroes' daughter) */
   needs?: (s: GameState) => boolean;
   /** a meeting at the end of a fight (envoys of a beaten people, a captive queen): it may come while a war with the
@@ -107,8 +110,11 @@ export const COLLOQUIA: Colloquium[] = [
   // Suetonius, Gaius 14.3; Dio 59.27.3; Josephus, Antiquities 18.101–105
   { id: 'colq_bridge', year: 37, month: 6, power: 'parthia', ruler: 'Artabanus II', court: 'the Parthian court', caesar: ['caligula', 'tiberius_c'], provinces: ['syria'],
     away: 'On a bridge of boats over the Euphrates, Lucius Vitellius, legate of Syria, has met Artabanus, King of Kings. The king did homage to the eagles and to the images of the Caesars and gave his son Darius as a hostage, and Herod Antipas, who feasted them both on the bridge, got his own report to Caesar before the legate\'s.' },
-  // Tacitus, Histories 4.51; Suetonius, Vespasian 6.4
-  { id: 'colq_alexandria', year: 70, month: 1, power: 'parthia', ruler: 'Vologaeses I', court: 'the Parthian court', caesar: ['vespasian'], provinces: ['aegyptus', 'syria'],
+  // Tacitus, Histories 4.51; Suetonius, Vespasian 6.4. Vespasian's officers were the men of the eastern armies: a
+  // senator's son served as a legion's tribune from the start of his service (Suetonius, Augustus 38.2), Agricola at
+  // about twenty (Tacitus, Agricola 5), so a tribune of eighteen on a staff in Syria (and Judaea, which answers to it in
+  // the game) or Egypt may come (Round 451; the AD 68 start's way there: engine/postings.ts tribune_vespasian)
+  { id: 'colq_alexandria', year: 70, month: 1, power: 'parthia', ruler: 'Vologaeses I', court: 'the Parthian court', caesar: ['vespasian'], provinces: ['aegyptus', 'syria'], postAge: 18,
     away: 'At Alexandria, envoys of Vologaeses, King of Kings, have offered Vespasian forty thousand Parthian horsemen. He has thanked the king, told him to send his envoys to the Senate, and to know that there is peace.' },
   // Dio 67.5.3, who gives no year (after the Chatti war of AD 83; some put it in 86): the game sets it beside the Lugians'
   // embassy of 92 (67.5.2). Tacitus, Germania 8 and 39; Statius, Silvae 1.4.89–90 (Veleda a captive)
@@ -200,23 +206,24 @@ export function holds(s: GameState, c: Colloquium): boolean {
 
 /** The player goes in Caesar's company: a man of 25 or more, not in exile, whom Caesar regards well (opinion 20 or
  *  more, or his friendship). From Rome only a senator goes; a man serving in the province where it happens may come from
- *  his post, a knight too (the prefect of Egypt stood beside Vespasian at Alexandria), and a man on any other post may not. */
+ *  his post, a knight too (the prefect of Egypt stood beside Vespasian at Alexandria), and from the meeting's `postAge`
+ *  where it has one; a man on any other post may not. */
 export function canGo(s: GameState, c: Colloquium): boolean {
-  return withCaesar(s, c.provinces);
+  return withCaesar(s, c.provinces, c.postAge);
 }
 
 /** In Caesar's company on a journey through these provinces, by the rule canGo states (hierosolyma.ts uses it for
- *  Hadrian at Jerusalem). */
-export function withCaesar(s: GameState, provinces: readonly string[]): boolean {
+ *  Hadrian at Jerusalem). `postAge`: the youngest a man serving in one of them may come at (COLQ.minAge without it). */
+export function withCaesar(s: GameState, provinces: readonly string[], postAge: number = COLQ.minAge): boolean {
   const pc = player(s);
-  if (!pc.alive || pc.exiled || age(s, pc) < COLQ.minAge || rankOf(s, pc) < 1) return false;
+  const p = s.player;
+  const onPost = !!(p.command || p.post || p.staffPost);
+  const here = p.command?.province ?? p.post?.province ?? p.staffPost?.province;
+  const near = onPost && !!here && provinces.includes(here);
+  if (!pc.alive || pc.exiled || age(s, pc) < (near ? Math.min(postAge, COLQ.minAge) : COLQ.minAge) || rankOf(s, pc) < 1) return false;
   const pr = reigningPrinceps(s);
   if (!pr || !(pr.opinion >= COLQ.favour || isAmicus(s))) return false;
-  const p = s.player;
-  if (p.command || p.post || p.staffPost) {
-    const here = p.command?.province ?? p.post?.province ?? p.staffPost?.province;
-    return !!here && provinces.includes(here);
-  }
+  if (onPost) return near;
   return rankOf(s, pc) >= 2;
 }
 

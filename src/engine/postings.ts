@@ -1,6 +1,6 @@
 // A year abroad on a governor's staff (or with the legions as military tribune): its own work and its own
 // troubles. Rome's actions are closed while you are away (actions.ts notInRome); these open instead.
-import type { GameState } from './types';
+import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { clamp, pick, rand, randInt } from './rng';
@@ -123,6 +123,33 @@ const EV: Record<string, EventDef> = {
       { label: 'Turn back the way you came.', hint: () => 'Stress +4; you lose the baggage (−1,500 denarii)', effect: (s) => fx.join('You lose the baggage, and keep your skin', fx.stress(s, 4), fx.money(s, -1500)) },
     ],
   },
+  tribune_vespasian: {
+    id: 'tribune_vespasian', image: '⚔', title: () => 'A Tribune for Judaea',
+    valid: (s, c) => vespasianMayAsk(s) && vespasianOf(s)?.id === String(c.gov),
+    text: (s, c) => {
+      const v = shortName(s.people[String(c.gov)]);
+      // the letter, sent from March to September, is read the month after; a man of sixteen has only just put on the
+      // toga of manhood
+      const ships = s.month <= 4 ? ' with the first ships of spring' : ' on a grain ship';
+      const toga = age(s, player(s)) <= 16 ? ', and you put on yours this winter' : '';
+      return `A letter comes up from Ostia${ships}. ${v}, who has been fighting the Jews with three legions since last year, is choosing young officers for his staff, and an old friend of your family has put your name forward. A young man of a good house may serve as a legion's tribune from the day he puts on the toga of manhood${toga}.\n\nThe war is in Judaea, which answers to the legate of Syria. The rebels hold Jerusalem and the fortresses of the desert, and ${v} means to take Jerusalem.`;
+    },
+    options: [
+      { label: 'Go out to Judaea as a tribune.',
+        hint: (s, c) => `On ${shortName(s.people[String(c.gov)])}'s staff in Syria and Judaea until the end of AD ${VESPASIAN_TRIBUNE.until}, with battles in the campaigning season; his opinion +${VESPASIAN_TRIBUNE.favour + STAFF_FAVOUR}. Rome's actions close until you come home`,
+        effect: (s, c) => {
+          const v = s.people[String(c.gov)];
+          const before = v.opinion;
+          joinStaff(s, v, 'syria', 'tribune');
+          s.player.staffPost!.untilYear = VESPASIAN_TRIBUNE.until;
+          addOpinion(v, VESPASIAN_TRIBUNE.favour, 'you came out to his war as a tribune');
+          s.player.houseHistory.push(`AD ${s.year}: ${player(s).praenomen} ${player(s).nomen} went out to the Jewish War as a military tribune under ${shortName(v)}.`);
+          const d = v.opinion - before;
+          return `You sail for ${provName('syria')} as military tribune under ${shortName(v)}, until the end of AD ${VESPASIAN_TRIBUNE.until}. His opinion ${d < 0 ? '−' : '+'}${Math.abs(d)}.`;
+        } },
+      { label: 'Stay in Rome.', hint: () => 'No change', effect: () => 'You thank him and stay in Rome. The war will be fought without you.' },
+    ],
+  },
   tribune_posting: {
     id: 'tribune_posting', image: '⚔', title: () => 'A Tribune\'s Posting',
     valid: (s, c) => player(s).currentOffice === 'military_tribune' && !s.player.staffPost && !s.player.command && !!s.people[String(c.gov)]?.alive,
@@ -135,10 +162,45 @@ const EV: Record<string, EventDef> = {
 };
 Object.assign(EVENTS, EV);
 
+// ————————————————— Vespasian's tribunes, AD 68 (Round 451) —————————————————
+// Vespasian took the field again from Caesarea in the spring of AD 68 with his three legions, the fifth, the tenth and
+// the fifteenth, and took Gadara in March and Jericho by June (Josephus, Jewish War 3.64–69, 4.413–439, 4.450–451). A
+// senator's son served as a legion's tribune from the start of his service (Suetonius, Augustus 38.2); Agricola served
+// his on the staff of the governor of Britain (Tacitus, Agricola 5). At the AD 68 start a young man of a senatorial or
+// equestrian house is offered a tribune's place on Vespasian's staff once, in the first campaigning season, for the
+// war's next three years: Judaea answers to the legate of Syria in the game, and at eighteen, in Caesar's favour, he
+// can stand among Vespasian's officers at Alexandria in February AD 70 (engine/colloquia.ts colq_alexandria).
+export const VESPASIAN_TRIBUNE = { from: 2, to: 8, until: 70, favour: 10 } as const;
+/** what provinces.ts joinStaff adds to the general's opinion of a man who joins his staff */
+const STAFF_FAVOUR = 5;
+
+/** Vespasian, alive and not the player. */
+const vespasianOf = (s: GameState): Person | undefined => Object.values(s.people).find((p) => p.hist === 'vespasian' && p.alive && p.id !== s.playerId);
+
+/** The offer stands: the Jewish War burns in Syria with Vespasian alive, and the player is a young man of sixteen to
+ *  twenty-six of a senatorial or equestrian house, free, in no other service. */
+export function vespasianMayAsk(s: GameState): boolean {
+  const pc = player(s);
+  if (!pc.alive || pc.exiled || s.princepsId === s.playerId || age(s, pc) < 16 || age(s, pc) > 26) return false;
+  if (s.player.staffPost || s.player.command || s.player.soldier || s.player.post || pc.currentOffice || s.player.candidacy) return false;
+  if (s.families[s.playerFamilyId].prestige < 25 && !s.flags.equestrian) return false;
+  return !!vespasianOf(s) && s.world.wars.some((w) => w.hist === 'jewish' && w.province === 'syria');
+}
+
+/** At the AD 68 start, in its first campaigning season, Vespasian's offer (once). */
+function vespasianTribune(s: GameState): void {
+  if (s.flags.vespasianTribune !== undefined || s.sflags.scenario !== 'nero' || s.year !== 68) return;
+  if (s.month < VESPASIAN_TRIBUNE.from || s.month > VESPASIAN_TRIBUNE.to || !vespasianMayAsk(s)) return;
+  s.flags.vespasianTribune = s.year;
+  s.pending.push({ eventId: 'tribune_vespasian', ctx: { gov: vespasianOf(s)!.id } });
+}
+
 /** January: a military tribune in a war year may be posted abroad with the legions. */
 export function postingsMonthly(s: GameState): void {
+  vespasianTribune(s);
   const pc = player(s);
-  if (s.month !== 0 || pc.currentOffice !== 'military_tribune' || s.player.staffPost || s.player.command || s.player.soldier || age(s, pc) < 16) return;
+  // an exile serves in no army (R449): a man who withdrew in his tribune's year is not posted to one
+  if (s.month !== 0 || pc.currentOffice !== 'military_tribune' || pc.exiled || s.player.staffPost || s.player.command || s.player.soldier || age(s, pc) < 16) return;
   if (s.flags.tribunePostYear === s.year) return;
   // the young noble chooses whose army to serve in, and goes with it (engine/season.ts)
   const ctx = tribuneChoiceCtx(s);

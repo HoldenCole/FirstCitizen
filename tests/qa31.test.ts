@@ -130,7 +130,8 @@ it('the friend answers a letter 5–8 months later, once, returning a gift in ki
     const { s, gift } = lettered('gracchi', 'plebs', answer);
     const from = s.stats.monthsPlayed;
     let at = -1;
-    for (let i = 0; i < 20 && at < 0; i++) { s.stats.monthsPlayed++; tieLetterMonthly(s); if (s.pending.some((e) => e.eventId === 'tie_reply')) at = s.stats.monthsPlayed - from; }
+    // the young kinsman at the door (R453) is answered when he comes, as a player would, so the reply finds a quiet month
+    for (let i = 0; i < 20 && at < 0; i++) { s.stats.monthsPlayed++; tieLetterMonthly(s); if (s.pending.some((e) => e.eventId === 'tie_reply')) at = s.stats.monthsPlayed - from; else s.pending = []; }
     expect(at).toBeGreaterThanOrEqual(TIE_REPLY_FROM);
     expect(at).toBeLessThanOrEqual(TIE_REPLY_TO);
     const ev = s.pending.find((e) => e.eventId === 'tie_reply')!;

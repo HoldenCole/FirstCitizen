@@ -35,13 +35,20 @@ import './testamenta'; // the Republican House takes kings' wills and gives Pomp
 import './regisAurum'; // a king's envoys make a rival's head their advocate in the House (Republic)
 import './puerRegius'; // a king's son among the boys of Rome, who may reign and remember
 import './patresGentes'; // the Republican House and the peoples beyond Italy, 200–149 BC: Philip, Rhodes, the philosophers, Carthage, Galba
+import './legatiPacis'; // the embassies that sue for peace: Carthage in the temple of Bellona, the peace of 201 BC, the decree for Philip (R448)
 import './curiaGentium'; // the imperial House hears the nations (Commagene, Arabia, the Euphrates, Dacia, the Goths)
 import './colloquia'; // Caesar meets a king: the Euphrates island, the bridge of boats, Hadrian, Zanticus, Nisibis (R433)
 import './druidae'; // the druids: Diviciacus in Rome, the serpents' egg before Claudius, the crossing to Mona (R435)
 import './hierosolyma'; // the Temple at Jerusalem: Pompey at the curtain, Gaius' statue, the furrow of Aelia (R444)
 import './extremaOrbis'; // the edges of the world: Samos, Thule, the Ocean, Philae (R445)
+import './legatiRegum'; // Rome's legates between kings at war: Hannibal at Libyssa, Pharnaces and Eumenes, the march on Petra (R452)
+import './peregrinatio'; // a season of study abroad: pirates on the crossing, a foreign noble on the bench (R453)
+import './senectus'; // the guest-friend abroad grows old, dies, and his heir writes (R454)
+import './xenia'; // gifts from the friends abroad at the house's great days (R455)
+import './deusHospitis'; // a friend abroad sends his people's god (R456)
 import './regesRedeuntes'; // the prince met in Rome comes back a king: Juba, Vonones, Meherdates, Agrippa, Parthamaspates, Pharasmanes, Tiridates, Aoric (R439)
 import './amiciExteri'; // letters, gifts, questions and debts to the people your house knows abroad (R438)
+import './finitimi'; // a governor's friendly neighbours: a king's levy, a plot at court, a lender's horse, a march without leave (R450)
 import './jugurtha';
 import './rivalFuneral';
 import './famousCase';
@@ -246,6 +253,7 @@ import './religionPolitics'; // after religion.ts: it wraps watch_skies and adds
 import './decisionsMore';
 import './foreign'; // the powers beyond the frontier: successions, raids, envoys, world news
 import './abroad'; // a Roman abroad: letters to kings, guest-friends, embassies (pushes the abroad_ actions)
+import './exsilium'; // an exile's letters to Rome and to the man who condemned him, and the life of his place of exile (R449)
 import './tieLetter'; // the inherited friend's first letter in the first months of a life (tie_letter)
 import './memoria'; // the world remembers your house: the king you raised, the hostage sent home, letters of mourning to the heir (R411)
 import './foreignWars'; // wars between the powers beyond the frontier, and an ally's plea

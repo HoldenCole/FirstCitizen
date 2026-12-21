@@ -28,19 +28,21 @@ function answer(s: GameState, i: number): string {
 }
 
 describe('E1: after a peace the same two powers rest five years', () => {
-  it('January 79 BC: a peace between the Nabataeans and the Jews is not followed by their war at once, or for five years', () => {
+  // Round 452: the quarrel flares only in the years Josephus gives its wars (data/rivalries.ts windows), so the peace is
+  // made in 89 BC, after Obodas' war with Jannaeus, and the quarrel may flare again in 84 BC, Aretas' war at Adida
+  it('January 89 BC: a peace between the Nabataeans and the Jews is not followed by their war at once, or for five years', () => {
     let peaces = 0, after = 0;
     for (let seed = 1; seed <= 12; seed++) {
       const s = game('social', seed);
       s.rules = { ...(s.rules ?? {}), frontiers: 'high' } as GameState['rules'];
-      // a war in its fourth year makes its peace this January, whatever the dice
-      s.foreignWars = [{ id: 'nabataea_judaea', by: 'nabataeans', on: 'judaea', started: -83, score: 3 }];
-      january(s, -79);
+      // a war whose window of years is over makes its peace this January, whatever the dice
+      s.foreignWars = [{ id: 'nabataea_judaea', by: 'nabataeans', on: 'judaea', started: -93, score: 3 }];
+      january(s, -89);
       expect(pairAtWar(s, 'nabataeans', 'judaea'), `seed ${seed}`).toBe(false);
-      expect(s.flags[restKey('nabataea_judaea')]).toBe(-79);
+      expect(s.flags[restKey('nabataea_judaea')]).toBe(-89);
       peaces++;
       // the years of rest: no flare of the pair, in either order, however often the January is rolled
-      for (let y = -79; yearsBetween(-79, y) < REST_YEARS; y++) {
+      for (let y = -89; yearsBetween(-89, y) < REST_YEARS; y++) {
         s.year = y;
         expect(resting(s, RIV.nabataea_judaea), String(y)).toBe(true);
         for (let k = 0; k < 6; k++) {
@@ -50,9 +52,9 @@ describe('E1: after a peace the same two powers rest five years', () => {
         }
       }
       // five years on, the quarrel may flare again
-      s.year = -74;
+      s.year = -84;
       expect(resting(s, RIV.nabataea_judaea)).toBe(false);
-      for (let k = 0; k < 30 && !pairAtWar(s, 'nabataeans', 'judaea'); k++) { s.foreignWars = []; january(s, -74); }
+      for (let k = 0; k < 30 && !pairAtWar(s, 'nabataeans', 'judaea'); k++) { s.foreignWars = []; january(s, -84); }
       if (pairAtWar(s, 'nabataeans', 'judaea')) after++;
     }
     expect(peaces).toBe(12);

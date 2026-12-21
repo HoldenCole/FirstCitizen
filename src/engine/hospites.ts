@@ -18,8 +18,11 @@ const HOSPITES: Record<string, Host[]> = {
   // Jugurtha's confidant (Sallust, Jugurtha 35). Not Gulussa or Mastanabal, who shared the kingdom with Micipsa from
   // 148 BC (Sallust, Jugurtha 5.6), nor Massiva, murdered in Rome in 110 BC (35)
   numidia: [['Masgaba', -172, -150], ['Nabdalsa', -112, -106], 'Naravas', 'Bomilcar'],
-  // Eporedorix and Cotus, Aedui (Caesar, Gallic War 7.32–33, 7.38–40); Moritasgus, who had been king of the Senones (5.54)
-  gauls: ['Eporedorix', 'Cotus', 'Moritasgus'],
+  // Eporedorix and Cotus, Aedui of Caesar's war (Caesar, Gallic War 7.32–33, 7.38–40), and Moritasgus, king of the
+  // Senones when Caesar came (5.54), only in their own years; for any year, Segomarus, a citizen of Nemausus who gave
+  // a sacred grove to Belesama, and Cassitalus son of Versicnos, who made a vow at Nemausus (two Gallo-Greek
+  // dedications, of Vaison and Nîmes)
+  gauls: [['Eporedorix', -58, -51], ['Cotus', -53, -51], ['Moritasgus', -60, -55], 'Segomarus', 'Cassitalus'],
   // Segestes, the Cheruscan noble who warned Varus and was rescued by Germanicus (Tacitus, Annals 1.55–58)
   germans: [['Segestes', 1, 15], 'Segimer', 'Catumerus', 'Mallovendus'],
   // Allucius, the Celtiberian prince whose bride Scipio gave back untouched, and who brought him horsemen (Livy 26.50)
@@ -35,16 +38,23 @@ const HOSPITES: Record<string, Host[]> = {
   // Mandubracius of the Trinovantes, who came to Caesar in Gaul for protection (Caesar, Gallic War 5.20)
   britons: [['Mandubracius', -54, -50], 'Adminius', 'Dubnovellaunus'],
   // Lossio Veda, "grandson of Vepogenus, a Caledonian", who set up a dedication at Colchester (RIB 191); not Calgacus,
-  // who led them at Mons Graupius (Tacitus, Agricola 29)
-  caledonians: ['Argentocoxus', 'Vepogenus', 'Lossio'],
-  celts: ['Cincibilus', 'Voccio', 'Critasirus'],
+  // who led them at Mons Graupius (Tacitus, Agricola 29). Argentocoxus, whose wife traded words with Julia Domna about
+  // AD 210 (Cassius Dio 77.16.5), only in his own years (R458)
+  caledonians: [['Argentocoxus', 200, 215], 'Vepogenus', 'Lossio'],
+  // Cincibilus, the Gallic king beyond the Alps whose brother brought the Senate his complaint against the consul Cassius
+  // in 170 BC and took home its gifts, two gold torques and horses with their trappings (Livy 43.5), in his own years;
+  // for any year, Adnamatus, Iantumarus and Atpomarus, common names on the stones of Noricum. Not Voccio, who was king
+  // of Noricum in Caesar's day (Gallic War 1.53), nor Critasirus, king of the Boii (Strabo 7.3.11)
+  celts: [['Cincibilus', -175, -165], 'Adnamatus', 'Iantumarus', 'Atpomarus'],
   // not Zanticus or Banadaspus, kings of the Iazyges (Dio 72.16): Sarmatian names from the stones of Tanais
   sarmatians: ['Ardarus', 'Phurtas', 'Sandarzius'],
   goths: ['Argaithus', 'Guntheric', 'Respa'],
   pergamon: ['Athenaeus', 'Menogenes', 'Craterus'],
   seleucids: ['Menippus', 'Hegesianax', 'Apollophanes'],
-  // Ammonius, the envoy of Ptolemy XII in Rome (Cicero, Letters to Friends 1.1)
-  ptolemies: [['Ammonius', -57, -55], 'Dioscurides', 'Sosibius'],
+  // Ammonius, the envoy of Ptolemy XII in Rome (Cicero, Letters to Friends 1.1); Sosibius, Ptolemy IV's minister, only in
+  // his own years (Polybius 15.25); Apollonius, Lysimachus and Theon are names of the Alexandrian papyri (R458: two names
+  // served six centuries)
+  ptolemies: [['Ammonius', -57, -55], ['Sosibius', -225, -200], 'Dioscurides', 'Apollonius', 'Lysimachus', 'Theon'],
   // Dorylaus and Neoptolemus, Mithridates' generals (Strabo 10.4.10; Appian, Mithridatic Wars 17), Diophantus, his
   // general in the Crimea (the Chersonesus decree, IOSPE I² 352); not Archelaus, whose name his grandson bore as king of
   // Cappadocia
@@ -56,7 +66,9 @@ const HOSPITES: Record<string, Host[]> = {
   // Haruspices 28–29); Blesamius, Deiotarus' envoy at Rome in 45 BC (Cicero, For King Deiotarus 38); Ateporix and Sinorix
   // are Galatian names of the stones and of Plutarch's Camma (Plutarch, Virtues of Women 20)
   galatians: [['Eposognatus', -190, -186], ['Ortiagon', -190, -170], ['Brogitarus', -70, -47], ['Blesamius', -60, -40], 'Ateporix', 'Sinorix'],
-  cappadocia: ['Ariaramnes', 'Mithrobuzanes', 'Gordius'],
+  // Gordius, the Cappadocian who served Mithridates against the kings Rome set up (Justin 38.1–3; Plutarch, Sulla 5), only
+  // in his own years (R458); Datames and Arsames, Cappadocian names of the old satraps
+  cappadocia: ['Ariaramnes', 'Mithrobuzanes', ['Gordius', -105, -63], 'Datames', 'Arsames'],
   commagene: ['Mithradates', 'Samos', 'Epiphanes'],
   armenia: ['Megabates', 'Bagadates', 'Mithrobarzanes'],
   // Cosis, brother of the Albanian king Oroeses (Plutarch, Pompey 35), and Olthaces, a Colchian chief Pompey led in his
@@ -64,7 +76,7 @@ const HOSPITES: Record<string, Host[]> = {
   caucasus: ['Cosis', 'Olthaces'],
   // Satyrus, Leucon and Aspurgus were kings of the Bosporus: its nobles here bear the names on the grave-stones of
   // Panticapaeum (Corpus Inscriptionum Regni Bosporani) instead
-  bosporus: ['Stratonicus', 'Heracleides', 'Sosipater'],
+  bosporus: ['Stratonicus', 'Heracleides', 'Sosipater', 'Theagenes', 'Menestratus', 'Tryphon'],
   // Eupolemus, the envoy Judas Maccabaeus sent to Rome in 161 BC (1 Maccabees 8.17)
   judaea: [['Eupolemus', -162, -158], 'Numenius', 'Antipater'],
   // Syllaeus, King Obodas' minister (Strabo 16.4.23), and Taimu and Wa'ilu, the commonest names in Nabataean inscriptions;
@@ -76,9 +88,10 @@ const HOSPITES: Record<string, Host[]> = {
   // Metellus (Dio 36.19)
   cretans: ['Cydas', 'Antiphatas', 'Polyclitus'],
   palmyra: ['Zabdas', 'Worod', 'Malku'],
-  // Abursam, Ardashir's general (Tabari), and Nohodares and Tamsapor, Shapur II's marshals (Ammianus 14.3.1, 16.9.3); not
-  // Papak or Narseh, who were kings
-  persia: ['Abursam', 'Nohodares', 'Tamsapor'],
+  // Apharban, Narseh's envoy who begged Galerius for the king's wives and children (Peter the Patrician, fr. 13); Abursam,
+  // Ardashir's general (Tabari), and Nohodares and Tamsapor, Shapur II's marshals (Ammianus 14.3.1, 16.9.3); not Papak or
+  // Narseh, who were kings
+  persia: [['Apharban', 297, 310], 'Abursam', 'Nohodares', 'Tamsapor'],
   // Abisares, Sophytes and Phegeus were Indian kings of Alexander's day (Arrian, Anabasis 5.8; Diodorus 17.93): a
   // merchant of the pepper coast bears a merchant's name instead, Sophon the Indian, who cut his name on the desert road
   // to Coptos (the Paneion of El-Kanais), and Kanan and Catan, Tamil names on jars at Myos Hormos and Berenike
