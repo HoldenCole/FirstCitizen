@@ -19,7 +19,7 @@ import type { GameState } from './types';
 import { EMPORIUM_BY_ID, type Emporium } from '../data/emporia';
 import { POWER_DEFS, powerExists } from '../data/powers';
 import { PROVINCES } from '../data/world';
-import { netWorth } from './util';
+import { netWorth, yearLabel } from './util';
 
 export const INST = {
   /** a house worth this much may keep a second man abroad */
@@ -178,7 +178,7 @@ export function recordPast(s: GameState, m: Man, fate: ManFate): void {
 }
 
 /** One mark on the map for each man of the house abroad, now or before: where (the city and its place), who, from
- *  when, to when (none while he is there) and how it ended. Read by the map of a life (src/ui/map.tsx may draw it). */
+ *  when, to when (none while he is there) and how it ended. Drawn on the map by src/ui/mapAgents.tsx. */
 export interface AgentMark { city: string; place: string; lon: number; lat: number; name: string; from: number; to?: number; fate?: ManFate; now: boolean }
 export function agentMarks(s: GameState): AgentMark[] {
   const out: AgentMark[] = pastMen(s).map((p) => {
@@ -187,4 +187,22 @@ export function agentMarks(s: GameState): AgentMark[] {
   });
   for (const m of allMen(s)) out.push({ city: m.city.id, place: m.city.name, lon: m.city.lon, lat: m.city.lat, name: m.name, from: Math.floor(m.since / 12), now: true });
   return out;
+}
+/** How a man's time abroad ended, as the line of his mark on the map gives it. */
+const ENDED: Record<ManFate, string> = {
+  home: 'came home', died: 'died there', killed: 'lost his life there', lost: 'was never heard of again',
+  son: 'handed the business to his son', fled: 'got out when war came',
+};
+/** The years a gone man traded there: "in 88 BC", "120–88 BC", "AD 10–15", "5 BC–AD 3". */
+function yearsThere(from: number, to: number): string {
+  if (to === from) return `in ${yearLabel(from)}`;
+  if (from < 0 && to < 0) return `${-from}–${-to} BC`;
+  if (from > 0) return `AD ${from}–${to}`;
+  return `${yearLabel(from)}–${yearLabel(to)}`;
+}
+/** A man's line on the map (src/ui/mapAgents.tsx): "Marcus Tullius Eros, the house's man at Delos since 120 BC", or for
+ *  one who is gone "Marcus Tullius Eros, the house's man at Delos 120–88 BC; lost his life there". */
+export function agentLine(a: AgentMark): string {
+  if (a.now) return `${a.name}, the house's man at ${a.place} since ${yearLabel(a.from)}`;
+  return `${a.name}, the house's man at ${a.place} ${yearsThere(a.from, a.to ?? a.from)}${a.fate ? `; ${ENDED[a.fate]}` : ''}`;
 }

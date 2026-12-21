@@ -26,6 +26,7 @@ import { REGII } from './regii';
 import { HOST_LISTS, hostNames } from './hospites';
 import { FIRST_CONTACT, knownToRome, metRome } from '../data/firstContact';
 import { peaceWith } from '../data/peaces';
+import { retell } from '../data/histwars';
 import { RIVALRIES } from '../data/rivalries';
 import { exteriOf, exterus, isHouseFriend, knowExterus, plainName } from './exteri';
 import { paxHolds } from './paxSenatus';
@@ -437,8 +438,10 @@ export function newsKind(s: GameState, n: ForeignNews): 'war' | 'world' {
  *  whose name Rome hardly knew), and not at all ('') when it has none. A line that tells Rome's first meeting with its
  *  power is told as written. Pure. */
 export function newsText(s: GameState, n: ForeignNews): string {
-  if (FIRST_CONTACT[n.power]?.told?.includes(n.id)) return n.text;
-  if ([n.power, ...(n.also ?? [])].every((id) => knownToRome(s, id))) return n.text;
+  // a day of a dated great war the line names, as it went in this game (Round 495; data/histwars.ts retell)
+  const text = retell(s, n.text, n.retold) ?? n.text;
+  if (FIRST_CONTACT[n.power]?.told?.includes(n.id)) return text;
+  if ([n.power, ...(n.also ?? [])].every((id) => knownToRome(s, id))) return text;
   return n.rumour ?? '';
 }
 
@@ -542,7 +545,21 @@ function queueEnvoys(s: GameState, def: PowerDef, how: Hearing): void {
   }
   const c: Ctx = how === 'referred' ? { power: def.id, kind, ref: 1 } : { power: def.id, kind };
   if (rival) c.rival = rival;
-  s.pending.push({ eventId: 'foreign_envoys', ctx: { ...c, open: rollOpening(s, `fenv_${kind}`, OPENINGS[kind], c) } });
+  s.pending.push({ eventId: 'foreign_envoys', ctx: { ...c, open: envoyOpening(s, kind, c) } });
+}
+/** How an embassy opens: a way this people has not opened before in this life where one fits, so the same envoys never
+ *  bring the same words twice (consultant 37, L9: Crete's moneylenders in 118 and 106 BC), and never the words the last
+ *  embassy of that kind brought, whoever sent it; once all are used, any but the last. The ones used are kept by people
+ *  and kind in s.sflags. */
+function envoyOpening(s: GameState, kind: EnvoyKind, c: Ctx): number {
+  const key = `fenvUsed:${c.power}:${kind}`;
+  const used = (s.sflags[key] ?? '').split(',').filter(Boolean).map(Number);
+  const last = s.flags[`open_fenv_${kind}`];
+  const fresh = fitting(OPENINGS[kind], s, c).filter((i) => !used.includes(i) && i !== last);
+  const v = fresh.length ? pick(s, fresh) : rollOpening(s, `fenv_${kind}`, OPENINGS[kind], c);
+  s.flags[`open_fenv_${kind}`] = v;
+  s.sflags[key] = [...new Set([...used, v])].join(',');
+  return v;
 }
 
 /** Envoys heard while you were elsewhere. Before AD 14 the Senate's audience is one line, said a few ways. Under the
@@ -711,8 +728,11 @@ const OPENINGS: Record<EnvoyKind, Opening[]> = {
   // forty-eight in the hundred, collected by a prefect with a troop of horse (Cicero, Letters to Atticus 5.21, 6.1)
   complaint: [
     { ok: (s, c) => besideRome(s, c), text: (s, c) => `${cap(envoysOf(s, c))} come before the Senate in mourning clothes. A Roman governor across their border, they say, quarters his soldiers in their towns, takes their grain at his own price, and has had one of their magistrates flogged for refusing him. They name him in the Senate house, and his friends shift on their benches.` },
-    { text: (s, c) => `${cap(envoysOf(s, c))} have come about the tax-farmers. The agents of a Roman company have crossed into their country to collect what they say is owed, driven off the cattle and sold free men for debt, and ${master(s, c)} would have the Senate call them back.` },
-    { text: (s, c) => `${cap(envoysOf(s, c))} bring a long complaint, read out by an interpreter. Roman moneylenders lent ${master(s, c)} silver at forty-eight in the hundred, and now an officer with a troop of horse sits in their council house until it is paid.` },
+    { text: (s, c) => `${cap(envoysOf(s, c))} have come about the tax-farmers. The agents of a Roman company have come into their country to collect what they say is owed, driven off the cattle and sold free men for debt, and ${master(s, c)} would have the Senate call them back.` },
+    // the loans of Roman men of rank to allied cities and kings, in the last generations of the Republic (Brutus' to
+    // Salamis was made about 56 BC and collected in 51–50; Lucullus had capped the Asian cities' interest in 71–70 BC,
+    // Plutarch, Lucullus 20): not before 70 BC, nor once Caesar rules the provinces (consultant 37, L9)
+    { ok: (s) => s.year >= -70 && s.year <= -28, text: (s, c) => `${cap(envoysOf(s, c))} bring a long complaint, read out by an interpreter. Roman moneylenders lent ${master(s, c)} silver at forty-eight in the hundred, and now an officer with a troop of horse sits in their council house until it is paid.` },
   // complaints that fit one court: Rabirius Postumus, the Roman banker made the king's treasurer in Alexandria in 55 BC
   // to squeeze out the loans Ptolemy XII had raised in Rome to buy his throne back (Cicero, For Rabirius Postumus 22,
   // 28); Crassus, proconsul of Syria, carrying off the Temple's gold in 54 BC (Josephus, Antiquities 14.105–109)
@@ -737,7 +757,8 @@ const OPENINGS: Record<EnvoyKind, Opening[]> = {
     { ok: (s, c) => !!rulerNow(s, String(c.power)) && !(defOf(c) && civicPower(defOf(c)!)), text: (s, c) => `${cap(envoysOf(s, c))} bring an offer in place of a quarrel: princes of ${master(s, c)}'s own house, to be raised in Rome as pledges of the peace, as kings of their country have sent their sons before.` },
   ],
   demand: [
-    { text: (s, c) => `${cap(envoysOf(s, c))} do not bow. They tell the Senate that Roman traders and Roman soldiers have crossed the frontier their fathers set, and that ${master(s, c)} will not ask twice.` },
+    // only a people with a Roman province beside it has a frontier Roman soldiers can cross (consultant 37, L9)
+    { ok: (s, c) => besideRome(s, c), text: (s, c) => `${cap(envoysOf(s, c))} do not bow. They tell the Senate that Roman traders and Roman soldiers have crossed the frontier their fathers set, and that ${master(s, c)} will not ask twice.` },
     { text: (s, c) => `${cap(envoysOf(s, c))} bring gifts, and an insult wrapped in them: Rome is to stop meddling in the quarrels of their neighbours and to accept the lands taken from them by ${master(s, c)}, or the rest will be taken too.` },
     // only a people with a Roman province beside it by land has Roman posts to pull back: Britain had none before AD 43 (R480)
     { ok: (s, c) => landBeside(s, c), text: (s, c) => `${cap(envoysOf(s, c))} are hard men in strange dress, and their spokesman talks through an interpreter, plainly: the hostages Rome holds are to be sent home and the Roman posts on the border pulled back, or ${master(s, c)} will come for them.` },
@@ -1060,7 +1081,9 @@ const DOOR_FIRST: Opening[] = [
   // a far kingdom that knows Rome only by hearsay (Strabo 17.1.54): in its first generation of dealings with Rome
   { ok: (s, c) => courtKind(c) === 'kingdom' && newToRome(s, c), text: (s, c) => `${envoyOf(c)}, one of the envoys of ${whoSent(s, c)}, knows Rome only by hearsay. When the embassy landed at Puteoli it did not know where Caesar lived or whom to ask, and a freedman of yours who was there on your business brought them up the road and gave them your name. Now ${envoyOf(c)} stands among your morning callers with a gift wrapped in a cloth.` },
   // a client king afraid he has paid Caesar too little court (Archelaus, AD 17: Tacitus, Annals 2.42)
-  { ok: (s, c) => courtKind(c) === 'kingdom' && s.year >= 18, text: (s, c) => `${envoyOf(c)}, the envoy of ${whoSent(s, c)}, comes to your salutation grey from a bad night. Word has come from home that Caesar thinks ${master(s, c)} slow to pay ${hisOf(s, c).his} respects, and a king who has displeased Caesar can be called to Rome to answer for it, as the old king of Cappadocia was. He is here to see that his own is not.` },
+  // only where a king is named this year: a kingdom whose king the sources do not name has no "king" to call to Rome
+  // (consultant 37, L10: the Armenians in AD 107, Meroë in AD 282)
+  { ok: (s, c) => courtKind(c) === 'kingdom' && s.year >= 18 && !!rulerNow(s, String(c.power)), text: (s, c) => `${envoyOf(c)}, the envoy of ${whoSent(s, c)}, comes to your salutation grey from a bad night. Word has come from home that Caesar thinks ${master(s, c)} slow to pay ${hisOf(s, c).his} respects, and a king who has displeased Caesar can be called to Rome to answer for it, as the old king of Cappadocia was. He is here to see that his own is not.` },
   { ok: (_s, c) => courtKind(c) === 'kingdom' || courtKind(c) === 'empire', text: (s, c) => `Among the clients in your atrium at first light is a man in the dress of his own country, with a royal seal on a cord round his neck: ${envoyOf(c)}, of the embassy of ${whoSent(s, c)}. He waits his turn like any client, and when it comes he asks to speak with you alone.` },
   // a people Rome knows only by hearsay (Suetonius, Augustus 21.3): in their first generation of dealings with Rome
   { ok: (s, c) => courtKind(c) === 'tribes' && newToRome(s, c), text: (s, c) => `Your porter comes in uneasy: two men at the door in trousers and fur cloaks, with an interpreter, asking for you by name. They are envoys of ${whoSent(s, c)}, whom most of Rome knows only by hearsay, and ${envoyOf(c)}, the elder, had your name from a trader on the frontier.` },

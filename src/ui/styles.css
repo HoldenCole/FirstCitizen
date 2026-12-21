@@ -840,6 +840,16 @@ kbd.key { display: inline-block; min-width: 1.3em; padding: 0 .35em; margin-righ
 /* R475: the wandering peoples' roads (Wars and Your life views): the years beside the legs, with the names' pale halo */
 .worldmap .map-wander-year { font-family: var(--body); font-style: italic; font-weight: 600; fill: #33415c; paint-order: stroke; stroke: rgba(244,236,218,.85); stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none; }
 .worldmap > svg.east .map-wander-year { stroke-width: 1.9px; }
+/* R494: the house's men abroad: the trading city's name beside its amphora */
+.worldmap .map-agent-name { font-family: var(--body); font-style: italic; font-weight: 600; paint-order: stroke; stroke: rgba(244,236,218,.85); stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none; }
+.worldmap > svg.east .map-agent-name { stroke-width: 1.9px; }
+/* R496: the raiders' seas, their names written in the hatch, and the towns of their havens and raids */
+.worldmap .map-raid-name { font-family: var(--body); font-style: italic; font-weight: 600; letter-spacing: .04em; paint-order: stroke; stroke: rgba(205,213,204,.9); stroke-width: 3px; stroke-linejoin: round; }
+.worldmap .map-raid-town { font-family: var(--body); font-style: italic; font-weight: 600; paint-order: stroke; stroke: rgba(244,236,218,.85); stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none; }
+.worldmap > svg.east .map-raid-name, .worldmap > svg.east .map-raid-town { stroke-width: 1.9px; }
+.worldmap .map-god-name { font-family: var(--body); font-style: italic; font-weight: 600; paint-order: stroke; stroke: rgba(244,236,218,.88); stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none; }
+.worldmap > svg.east .map-god-name { stroke-width: 1.9px; }
+.worldmap .map-sacrum.ruin .map-god-name { font-weight: 500; }
 .worldmap .map-wander-hit { cursor: help; outline: none; }
 .worldmap .map-wander-hit:focus-visible circle { stroke: rgba(51,65,92,.45); stroke-width: 1.5px; }
 /* the trade roads (map Trade view) */

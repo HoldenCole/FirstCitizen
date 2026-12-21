@@ -1,8 +1,13 @@
 // What the province maps (ui/provinceMap.tsx) show for each of the game's provinces: a border drawn by hand,
 // its towns, the peoples beyond it, where trouble comes from and where the legions camp. All [lon, lat].
 
+import type { Retold } from './histwars';
+
 type LonLat = [number, number];
 export type PlaceKind = 'cap' | 'city' | 'town' | 'ruin';
+/** A place that remembers a day of a dated great war (Round 495; data/histwars.ts retell): its line as the day went in
+ *  this game, and the place as it was before the day while the day is still to come (ui/provinceMap.tsx asTold). */
+export interface PlaceDay extends Retold { before?: { kind?: PlaceKind; note?: string; desc?: string } }
 export interface Place {
   name: string;
   at: LonLat;
@@ -16,6 +21,8 @@ export interface Place {
   to?: number;
   /** write the name to the left of the mark, where the right is crowded */
   left?: boolean;
+  /** the day of a dated great war its line tells of (Round 495) */
+  day?: PlaceDay;
 }
 export interface ProvinceDetail {
   border: LonLat[];
@@ -32,6 +39,8 @@ export interface ProvinceDetail {
 const town = (name: string, lon: number, lat: number, note?: string, desc?: string, from?: number, to?: number): Place => ({ name, at: [lon, lat], kind: 'town', note, desc, from, to });
 const city = (name: string, lon: number, lat: number, note?: string, desc?: string, from?: number, to?: number): Place => ({ name, at: [lon, lat], kind: 'city', note, desc, from, to });
 const left = (p: Place): Place => ({ ...p, left: true });
+/** The place remembers a day of a dated great war (Round 495). */
+const day = (p: Place, d: PlaceDay): Place => ({ ...p, day: d });
 /** The seat of government; a seat that moved (data/mapRegions.ts LATER_SEATS, capitalIn) is dated, the old seat to the
  *  year before the new one (`to` is the first year it no longer is), so the map marks the seat of each year. */
 const cap = (name: string, lon: number, lat: number, note?: string, desc?: string, from?: number, to?: number): Place => ({ name, at: [lon, lat], kind: 'cap', note, desc, from, to });
@@ -49,7 +58,9 @@ export const PROVINCE_DETAIL: Record<string, ProvinceDetail> = {
       town('Ariminum', 12.57, 44.06, 'end of the Via Flaminia'),
       town('Arretium', 11.88, 43.46, 'red pottery'),
       town('Beneventum', 14.78, 41.13),
-      town('Cannae', 16.13, 41.3, '216 BC', 'Where Hannibal destroyed eight legions in an afternoon.', -216),
+      // the Romans kept their corn and stores in the citadel of Cannae until Hannibal took it (Polybius 3.107.2–4)
+      day(town('Cannae', 16.13, 41.3, '216 BC', 'Where Hannibal destroyed eight legions in an afternoon.'),
+        { war: 'hannibal', chapter: 'cannae', yours: 'Where Hannibal destroyed eight legions under {your} command in an afternoon.', other: 'Where the Romans beat Hannibal in 216 BC.', before: { note: 'the granary', desc: 'A small hill town above the Aufidus, where the armies keep their corn.' } }),
       town('Rhegium', 15.65, 38.11, 'the strait'),
     ],
     peoples: [{ name: 'MARE TYRRHENUM', at: [11.2, 40.0] }, { name: 'MARE HADRIATICUM', at: [15.8, 42.9] }],
@@ -87,9 +98,11 @@ export const PROVINCE_DETAIL: Record<string, ProvinceDetail> = {
       town('Arelate', 4.63, 43.68, 'on the Rhodanus'),
       town('Nemausus', 4.36, 43.84),
       city('Tolosa', 1.44, 43.6, 'its temple gold', 'In 106 BC its temple gold was seized, and lost on the road to Massilia.'),
-      town('Aquae Sextiae', 5.45, 43.53, 'the hot springs', 'Rome\'s first fort in Gaul; Marius destroyed the Teutones here in 102 BC.'),
+      day(town('Aquae Sextiae', 5.45, 43.53, 'the hot springs', 'Rome\'s first fort in Gaul; Marius destroyed the Teutones here in 102 BC.'),
+        { war: 'cimbri', chapter: 'aquae', yours: 'Rome\'s first fort in Gaul; {you} destroyed the Teutones here in 102 BC.', other: 'Rome\'s first fort in Gaul; the Teutones beat a Roman army here in 102 BC.', before: { desc: 'Rome\'s first fort in Gaul, built by the hot springs.' } }),
       town('Vienna', 4.87, 45.52, 'of the Allobroges'),
-      town('Arausio', 4.81, 44.14, undefined, 'In 105 BC two Roman armies were destroyed here by the Cimbri.'),
+      day(town('Arausio', 4.81, 44.14, undefined, 'In 105 BC two Roman armies were destroyed here by the Cimbri.'),
+        { war: 'cimbri', chapter: 'arausio', yours: 'In 105 BC the Cimbri destroyed a Roman army under {your} command here.', other: 'In 105 BC a Roman army beat the Cimbri here.', before: { desc: 'A Gallic town on the road up the Rhone valley.' } }),
       town('Forum Iulii', 6.74, 43.43, 'the fleet', undefined, -49),
     ],
     peoples: [{ name: 'GALLIA COMATA', at: [2.4, 45.9], to: -51 }, { name: 'ARVERNI', at: [2.9, 45.3], to: -51 }, { name: 'MARE NOSTRUM', at: [4.6, 42.7] }],
@@ -124,7 +137,8 @@ export const PROVINCE_DETAIL: Record<string, ProvinceDetail> = {
       cap('Tarraco', 1.25, 41.12, 'the governor\'s seat', 'The Scipios\' base, and since Augustus\' settlement the seat of the province.', -27),
       town('Saguntum', -0.27, 39.68, undefined, 'Hannibal\'s siege of it began the Second Punic War.'),
       town('Numantia', -2.44, 41.81, 'Celtiberian stronghold', 'The Celtiberian stronghold that held out for twenty years.', undefined, -133),
-      { name: 'Numantia', at: [-2.44, 41.81], kind: 'ruin', note: 'razed in 133 BC', desc: 'Starved out and burned by Scipio Aemilianus.', from: -133 },
+      day({ name: 'Numantia', at: [-2.44, 41.81], kind: 'ruin', note: 'razed in 133 BC', desc: 'Starved out and burned by Scipio Aemilianus.', from: -133 },
+        { war: 'numantia', chapter: 'fall', yours: 'Starved out and burned by {you}.', other: 'Starved out and burned at last, after the Romans were beaten at its walls.', before: { kind: 'town', note: 'Celtiberian stronghold', desc: 'The Celtiberian stronghold that held out for twenty years.' } }),
       town('Emporiae', 3.1, 42.13, 'Greek harbour'),
       city('Caesaraugusta', -0.88, 41.65, 'on the Iberus', undefined, -14),
       town('Toletum', -4.02, 39.86, 'steel'),
@@ -194,8 +208,10 @@ export const PROVINCE_DETAIL: Record<string, ProvinceDetail> = {
       city('Carthago', 10.32, 36.85, 'rebuilt by Caesar', 'Rebuilt as a Roman colony on Caesar\'s order.', -44, -29),
       cap('Carthago', 10.32, 36.85, 'rebuilt by Caesar', 'Rebuilt as a Roman colony, now the capital of Africa.', -29),
       city('Hadrumetum', 10.64, 35.83),
-      town('Thapsus', 11.04, 35.62, undefined, 'Caesar crushed the last Pompeians here in 46 BC.'),
-      town('Zama', 9.2, 36.3, '202 BC', 'Where Scipio beat Hannibal and ended the war.'),
+      town('Thapsus', 11.04, 35.62, undefined, 'A harbour town on the coast south of Hadrumetum.', undefined, -46),
+      town('Thapsus', 11.04, 35.62, '46 BC', 'Caesar crushed the last Pompeians here in 46 BC.', -46),
+      day(town('Zama', 9.2, 36.3, '202 BC', 'Where Scipio beat Hannibal and ended the war.'),
+        { war: 'hannibal', chapter: 'zama', yours: 'Where {you} beat Hannibal and ended the war.', other: 'Where Hannibal beat the Romans; the war ended two years later all the same.' }),
     ],
     peoples: [{ name: 'NUMIDAE', at: [7.2, 35.8], to: -46 }, { name: 'GAETULI', at: [8.6, 33.6] }, { name: 'MARE AFRICUM', at: [11.6, 36.8] }],
     threat: { from: [7.6, 35.6], to: [9.4, 36.2] },

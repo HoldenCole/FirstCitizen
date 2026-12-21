@@ -1,8 +1,9 @@
 // The trading cities abroad where a house could set up one of its freedmen as its man (engine/institor.ts, R477), and
-// the dated disasters that fell on the Italians living in them. A senator could own no ship of any size (the lex
-// Claudia of 218 BC: Livy 21.63.3–4), and the old way round it was a freedman's name on the contracts: Cato the Elder
-// lent on sea loans through his freedman Quintio (Plutarch, Cato the Elder 21.6). The Italians of the East and the West
-// were mostly such men, freedmen and agents of houses at home (Cicero, For the Manilian Law 18; Sallust, Jugurtha 26).
+// the dated disasters that fell on the Italians living in them. A senator could own no sea-going ship of more than
+// three hundred amphorae (the lex Claudia of 218 BC: Livy 21.63.3–4), and the old way round it was a freedman's name
+// on the contracts: Cato the Elder lent on sea loans through his freedman Quintio (Plutarch, Cato the Elder 21.6). The
+// Italians of the East and the West were mostly such men, freedmen and agents of houses at home (Cicero, For the
+// Manilian Law 18; Sallust, Jugurtha 26).
 import type { GameState } from '../engine/types';
 
 /** A line of the place for his letters, true in the years given (both ends inclusive; open when absent). */
@@ -225,7 +226,7 @@ export const EMPORIA: Emporium[] = [
   // his garrison he came back and destroyed it in 273 (Zosimus 1.60–61; Historia Augusta, Aurelian 31).
   { id: 'palmyra', name: 'Palmyra', region: 'the Syrian desert', lies: [[19, 'syria'], [260, 'palmyra'], [274, 'syria']], prov: 'syria', lon: 38.27, lat: 34.55, open: [[19, 272]],
     goods: ['silk', 'pepper', 'pearls from the Gulf', 'camels'], stake: 35_000, yield: 0.2,
-    touch: ['syria', 'parthia', 'persia', 'palmyra'],
+    touch: ['syria', 'parthia', 'persia', 'palmyra'], ventures: ['palmyra_caravan'], // the caravans (data/trades.ts, R493)
     near: ['palmyra', 'parthia', 'persia', 'armenia', 'nabataeans'], tongue: 'aramaic',
     line: 'The caravan city in the desert between Rome and Parthia: silk and pepper come in from the Euphrates, and every load pays the tax at the gate.',
     colour: [
@@ -259,7 +260,7 @@ export const EMPORIA: Emporium[] = [
   // strait froze so hard that Mithridates' general beat the barbarians on the ice (Strabo 7.3.18).
   { id: 'panticapaeum', name: 'Panticapaeum', region: 'the Bosporus', lies: [[-63, 'bosporus']], prov: 'asia', lon: 36.47, lat: 45.35, open: [[-63, 330]],
     goods: ['grain from the steppe', 'salt fish', 'hides', 'slaves'], stake: 25_000, yield: 0.16,
-    touch: ['bosporus', 'sarmatians', 'goths'], pirates: ['Gothic sea-raiders'],
+    touch: ['bosporus', 'sarmatians', 'goths'], pirates: ['Gothic sea-raiders'], ventures: ['grain_euxine'], // Bosporan grain (data/trades.ts, R493)
     near: ['bosporus', 'sarmatians', 'goths', 'caucasus', 'pontus'], tongue: 'greek',
     line: 'The Bosporan kings\' city on the strait, where the grain of the steppe goes to sea.',
     colour: [

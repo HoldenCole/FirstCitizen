@@ -11,6 +11,7 @@ import { ROLES, setFightDetail, setStance } from '../engine/season';
 import { store } from './store';
 import { HIST_BY_ID } from '../data/histwars';
 import type { War } from '../engine/types';
+import { ripaCard, TRADE } from '../engine/ripa';
 
 /** The great war's title and the chapter it has reached */
 export function warStory(war: War): string {
@@ -60,6 +61,36 @@ function SoldierPanel({ s }: { s: GameState }) {
   );
 }
 
+/** Beyond the river (R491): the peoples across a frontier post's river or wall this year, their chiefs, the market, the
+ *  ford and the grievance, the post's raid odds and trade. The engine builds it (engine/ripa.ts ripaCard); this renders. */
+export function BeyondRiverCard({ s }: { s: GameState }) {
+  const c = ripaCard(s);
+  if (!c) return null;
+  const raid = Math.round(c.raid * 100);
+  return (
+    <div class="card ripa-card">
+      <div class="spread"><h3 style={{ margin: 0 }}>{c.title} <span class="small muted">· {c.post} in {c.province}</span></h3><span class="small muted">raiders in {raid}% of seasons · trade {c.trade}/100</span></div>
+      <div class="grid2">
+        <div class="small">
+          <div><b>The men beyond {c.line}:</b></div>
+          {c.chiefs.length
+            ? c.chiefs.map((ch) => <div key={`${ch.power}|${ch.name}`}>{ch.name}, {ch.king ? (ch.she ? 'queen' : 'king') : 'a chief'} of {ch.people}{ch.ruler ? ` (${ch.she ? 'she' : 'he'} reigns)` : ''} <span class="muted">· {ch.met && ch.regard ? `known to your house: ${ch.regard}` : 'not yet met'}</span></div>)
+            : <div class="muted">No chief of theirs comes to {c.bank} this year.</div>}
+          {c.war.length > 0 && <div class="bad">At war with Rome: {c.war.join(', ')}. Their chiefs do not come to {c.bank}.</div>}
+          {c.memory && <div class="muted" style={{ marginTop: 4 }}>{c.memory}</div>}
+        </div>
+        <div class="small">
+          <div><b>The market:</b> {c.market}</div>
+          <div><b>{c.crossing}:</b> {c.ford}</div>
+          <div><b>Their grievance:</b> {c.grievance}</div>
+          <div data-tip="The chance each season that raiders come over to your stretch. What you answer the peoples beyond moves it; it drifts back a point a season."><b>Raids:</b> {raid}% a season</div>
+          <div data-tip={`Trade at ${c.bank}, 0–100. From ${TRADE.brisk} the province's prosperity rises 2 a season, from ${TRADE.steady} by 1; under ${TRADE.thin} it falls 1.`}><b>Trade:</b> {c.trade}/100, {c.tradeNote}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const EDICTS: Record<string, string> = {
   publicani: 'Friendly to the publicani (gifts monthly; the province suffers)',
   provincials: 'Protects the provincials (their regard grows; the knights are cool)',
@@ -69,19 +100,22 @@ const EDICTS: Record<string, string> = {
 export function ProvincePanel({ s }: { s: GameState }) {
   const cmd = s.player.command;
   const sp = s.player.staffPost;
-  if (s.player.soldier) return <SoldierPanel s={s} />;
+  if (s.player.soldier) return <><SoldierPanel s={s} /><BeyondRiverCard s={s} /></>;
   if (sp) {
     const g = s.people[sp.governorId];
     const ps = provState(s, sp.province);
     return (
+      <>
       <div class="card hl">
         <h3>{sp.role === 'quaestor' ? 'Quaestor' : sp.role === 'tribune' ? 'Military tribune' : 'Legate'} in {PROVINCES[sp.province]?.name}</h3>
         <p class="small">You serve {g ? <b>{shortName(g)}</b> : 'the governor'} (his opinion of you: {g?.opinion ?? '—'}) until the end of {yearLabel(sp.untilYear)}. The province is {prosperityWord(ps.prosperity)}; {s.world.wars.some((w) => w.province === sp.province) ? <span class="bad">it is at war</span> : 'it is at peace'}.</p>
         <p class="small muted">Serve the governor to learn and earn his friendship; ride the frontier for glory; court the provincials, and the province may one day call your house its patron; write to Rome so the city does not forget you. You cannot attend the Senate or stand for office while abroad.</p>
       </div>
+      <BeyondRiverCard s={s} />
+      </>
     );
   }
-  if (!cmd) return null;
+  if (!cmd) return <BeyondRiverCard s={s} />;
   const def = PROVINCES[cmd.province];
   const ps = provState(s, cmd.province);
   const war = s.world.wars.find((w) => w.id === cmd.war);
@@ -90,6 +124,7 @@ export function ProvincePanel({ s }: { s: GameState }) {
   const c = cmd.campaign;
   const mod = armyModifier(s, cmd);
   return (
+    <>
     <details class="card hl province-panel" open>
       <summary class="spread"><h3 style={{ display: 'inline' }}>{def?.name} <span class="small muted">· {title}</span></h3><span class="small muted">imperium until the end of {yearLabel(cmd.untilYear)}{cmd.prorogued ? ' (prorogued)' : ''} · {cmd.months ?? 0} months served</span></summary>
       <div class="grid2">
@@ -132,5 +167,7 @@ export function ProvincePanel({ s }: { s: GameState }) {
         </div>
       )}
     </details>
+    <BeyondRiverCard s={s} />
+    </>
   );
 }

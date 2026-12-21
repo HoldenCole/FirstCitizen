@@ -14,7 +14,8 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     rulers: [
       // chosen by the army in Spain when Hasdrubal was murdered in 221 BC (Polybius 2.36; Livy 21.3); suffete in 196 BC,
       // fled to Antiochus in 195 BC when Roman envoys came (Livy 33.46–49)
-      { name: 'Hannibal', from: -221, to: -195, note: 'Hamilcar\'s son, chosen by the army in Spain in 221 BC; beaten at Zama, made suffete in 196 BC, he fled to King Antiochus when Roman envoys came for him (Polybius 2.36; Livy 33.46–49)' },
+      { name: 'Hannibal', from: -221, to: -195, note: 'Hamilcar\'s son, chosen by the army in Spain in 221 BC; beaten at Zama, made suffete in 196 BC, he fled to King Antiochus when Roman envoys came for him (Polybius 2.36; Livy 33.46–49)',
+        retold: { war: 'hannibal', chapter: 'zama', yours: 'Hamilcar\'s son, chosen by the army in Spain in 221 BC; beaten by {you} at Zama, made suffete in 196 BC, he fled to King Antiochus when Roman envoys came for him', other: 'Hamilcar\'s son, chosen by the army in Spain in 221 BC; he beat the Romans at Zama and lost the war all the same, was made suffete in 196 BC, and fled to King Antiochus when Roman envoys came for him' } },
       // general of the city in the last war; surrendered to Scipio Aemilianus in 146 BC (Polybius 38.20; Livy, Periochae 51)
       { name: 'Hasdrubal', from: -149, to: -146, note: 'general in the last war, who knelt to Scipio for his life while his wife threw herself and their children into the flames (Polybius 38.20; Livy, Periochae 51)' },
     ],
@@ -55,7 +56,8 @@ export const WEST_POWERS: Record<string, PowerDef> = {
       // 5.26–37, 6.43)
       { name: 'Ambiorix', from: -54, to: -53, note: 'king of the Eburones, who talked the legates Sabinus and Cotta out of their winter camp and cut their fifteen cohorts to pieces, and slipped through Caesar\'s hands ever after (Caesar, Gallic War 5.26–37, 6.43)' },
       // hailed king by his followers in 52 BC (Gallic War 7.4); surrendered at Alesia (7.89)
-      { name: 'Vercingetorix', from: -52, to: -52, note: 'the young Arvernian whom his followers hailed as king; he united Gaul, beat Caesar at Gergovia and surrendered at Alesia (Caesar, Gallic War 7.4, 7.89)' },
+      { name: 'Vercingetorix', from: -52, to: -52, note: 'the young Arvernian whom his followers hailed as king; he united Gaul, beat Caesar at Gergovia and surrendered at Alesia (Caesar, Gallic War 7.4, 7.89)',
+        retold: { war: 'gaul', chapter: 'alesia', yours: 'the young Arvernian whom his followers hailed as king; he united Gaul, beat the Romans at Gergovia and surrendered to {you} at Alesia', other: 'the young Arvernian whom his followers hailed as king; he united Gaul and beat the Romans at Gergovia and again at Alesia' } },
     ],
     // the Boii and Insubres rise in 218 BC and join Hannibal (Polybius 3.40; Livy 21.25); the Boii submit in 191 BC
     // (Livy 36.38–40); Fulvius Flaccus fights the Salluvian Gauls for Massilia in 125 BC (Livy, Periochae 60), then the
@@ -81,9 +83,11 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     capital: { name: 'the Hercynian forest', lon: 11.5, lat: 49.6 },
     rulers: [
       // vaulted over four or six horses; taken after Aquae Sextiae, 102 BC (Florus 1.38)
-      { name: 'Teutobod', from: -102, to: -102, note: 'king of the Teutones, who could vault over four or six horses; taken after Aquae Sextiae and shown in Marius\' triumph (Florus 1.38)' },
+      { name: 'Teutobod', from: -102, to: -102, note: 'king of the Teutones, who could vault over four or six horses; taken after Aquae Sextiae and shown in Marius\' triumph (Florus 1.38)',
+        retold: { war: 'cimbri', chapter: 'aquae', yours: 'king of the Teutones, who could vault over four or six horses; taken after {your} victory at Aquae Sextiae and led in chains through Rome', other: 'king of the Teutones, who could vault over four or six horses, and beat a Roman army at Aquae Sextiae' } },
       // challenged Marius to name the day and place; fell at Vercellae, 101 BC (Plutarch, Marius 25; Orosius 5.16)
-      { name: 'Boiorix', from: -101, to: -101, note: 'king of the Cimbri, who rode up to Marius\' camp to ask him to name the day and the field, and fell at Vercellae (Plutarch, Marius 25; Orosius 5.16)' },
+      { name: 'Boiorix', from: -101, to: -101, note: 'king of the Cimbri, who rode up to Marius\' camp to ask him to name the day and the field, and fell at Vercellae (Plutarch, Marius 25; Orosius 5.16)',
+        retold: { war: 'cimbri', chapter: 'vercellae', yours: 'king of the Cimbri, who rode up to {your} camp to ask {you} to name the day and the field, and fell at Vercellae', other: 'king of the Cimbri, who asked the Romans to name the day and the field, and beat them at Vercellae' } },
       // fourteen years without a roof by 58 BC (Gallic War 1.36); 'king and friend' in 59 BC (1.35, 1.43); beaten 58 BC (1.50–53)
       { name: 'Ariovistus', from: -71, to: -58, note: 'king of the Germans, whose men had not slept under a roof for fourteen years; the Senate named him king and friend in 59 BC, and Caesar drove him back over the Rhine in 58 BC (Caesar, Gallic War 1.35–53)' },
       // led the Marcomanni into Boiohaemum after Drusus' wars (Velleius 2.108–109); driven out AD 19, eighteen years at
@@ -200,7 +204,8 @@ export const WEST_POWERS: Record<string, PowerDef> = {
       { name: 'Baga', from: -206, to: -206, note: 'king of the Moors, who gave the young Masinissa four thousand horsemen to win back his kingdom (Livy 29.30)' },
       // sought Rome's friendship at the start of the Jugurthine war (Sallust, Jugurtha 80); handed Jugurtha to Sulla in 105 BC
       // (Jugurtha 113); last seen setting up his gilded group on the Capitol, c. 91 BC (Plutarch, Sulla 6)
-      { name: 'Bocchus', from: -111, to: -91, note: 'Jugurtha\'s father-in-law, who joined him against Rome and then handed him over to Sulla in 105 BC (Sallust, Jugurtha 80, 113; Plutarch, Sulla 3)' },
+      { name: 'Bocchus', from: -111, to: -91, note: 'Jugurtha\'s father-in-law, who joined him against Rome and then handed him over to Sulla in 105 BC (Sallust, Jugurtha 80, 113; Plutarch, Sulla 3)',
+        retold: { war: 'jugurtha', chapter: 'bocchus', yours: 'Jugurtha\'s father-in-law, who joined him against Rome and then left him to {you} in 105 BC', other: 'Jugurtha\'s father-in-law, who joined him against Rome and would not give him up in 105 BC' } },
       // son of Iphtha, king at Tingis, whose rebels Sertorius joined, beating Sulla's general Paccianus, 81 BC (Plutarch,
       // Sertorius 9)
       { name: 'Ascalis', from: -81, to: -81, note: 'son of Iphtha, a Moorish king at Tingis whose rebel subjects Sertorius joined in his flight from Sulla\'s Rome; Sertorius beat and killed the general Sulla sent to help the king, and shut Ascalis up in his own city (Plutarch, Sertorius 9)' },
@@ -540,7 +545,8 @@ export const WEST_POWERS: Record<string, PowerDef> = {
       // when Philip stopped their yearly payment, he crossed the Danube and laid Moesia waste (Jordanes, Getica 89–90)
       { name: 'Ostrogotha', from: 248, to: 249, note: 'the king who, Jordanes says, crossed the Danube and laid Moesia waste when the emperor Philip stopped the Goths\' yearly payment (Jordanes, Getica 89–90)' },
       // took Philippopolis; Decius killed at Abritus, AD 251 (Jordanes, Getica 101–103; Aurelius Victor 29)
-      { name: 'Cniva', from: 250, to: 251, note: 'who took Philippopolis and trapped Decius and his son in the marshes at Abritus in AD 251, where both fell (Jordanes, Getica 101–103; Aurelius Victor 29)' },
+      { name: 'Cniva', from: 250, to: 251, note: 'who took Philippopolis and trapped Decius and his son in the marshes at Abritus in AD 251, where both fell (Jordanes, Getica 101–103; Aurelius Victor 29)',
+        retold: { war: 'goths', chapter: 'abritus', other: 'who took Philippopolis and was beaten by the Romans in the marshes at Abritus in AD 251' } },
       // killed by Aurelian beyond the Danube with 5,000 men, AD 271 (Historia Augusta, Aurelian 22)
       { name: 'Cannabaudes', from: 271, to: 271, note: 'the Gothic chief whom Aurelian killed beyond the Danube with five thousand of his men in AD 271 (Historia Augusta, Aurelian 22)' },
       // his son a hostage under the treaty of AD 332 (Origo Constantini 31)

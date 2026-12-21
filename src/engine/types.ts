@@ -691,6 +691,17 @@ export type ExterusAsk = 'letter' | 'gift' | 'news' | 'commend' | 'debt' | 'secr
  *  sent within a year of the last (a cool answer then costs regard); `g` the gift sent, `ret` what comes back for it;
  *  `son` the son of the house commended (absent: a young man of your following). */
 export interface ExterusLetter { k: ExterusAsk; at: number; by: string; ok: 0 | 1; pr?: 1; g?: number; ret?: 'coin' | 'goods'; son?: string }
+/** The courts your house has been at (engine/aula.ts, R492): kept from heir to heir, like the people it knows abroad. */
+export interface AulaState {
+  /** court id (data/aulici.ts) → the year your house was first named its people */
+  met: Record<string, number>;
+  /** power id → the courtier your house backs at that court (his key) */
+  backs: Record<string, string>;
+  /** courtier key → the year your house heard of his end; "m:<match>" → the year it spoke, or kept out, of a match */
+  heard: Record<string, number>;
+  /** the stay at a court in hand: the court, the month it began (stats.monthsPlayed), the scenes done in it (bits) */
+  stay?: { c: string; at: number; did: number };
+}
 
 /** A war between two powers beyond the frontier, not Rome's (engine/foreignWars.ts; the quarrels in data/rivalries.ts). */
 export interface ForeignWar {
@@ -726,6 +737,8 @@ export interface GameState {
   foreignWars?: ForeignWar[];
   /** the people beyond the frontier your house knows, keyed "power|name" (engine/exteri.ts); kept from heir to heir */
   exteri?: Record<string, Exterus>;
+  /** the courts your house has been at and its people there (engine/aula.ts, R492); absent in older saves */
+  aula?: AulaState;
   playerId: string;
   playerFamilyId: string;
   people: Record<string, Person>;

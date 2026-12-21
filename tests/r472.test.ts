@@ -327,7 +327,7 @@ describe('Round 472: the character sheet, the heir, and old saves', () => {
     old.version = 16;
     delete old.player.tongues;
     const m = migrate(old);
-    expect(SAVE_VERSION).toBe(17);
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(17); // v17 brought the tongues; later versions keep them (R492: v18)
     expect(m.version).toBe(SAVE_VERSION);
     const ts = m.player.tongues!;
     expect(ts.latin.level).toBe(3);

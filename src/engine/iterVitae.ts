@@ -70,6 +70,10 @@ const TOWNS: Record<string, [number, number]> = {
   // where pirates and raiders held the men they took at sea (engine/praedones.ts, R488): Caesar's Pharmacussa off
   // Miletus, the Cilicians' Coracesium, Cydonia on Crete, and Chalcedon on the straits, taken by the Goths in AD 258
   Pharmacussa: [27.09, 37.28], Coracesium: [31.99, 36.54], Cydonia: [24.02, 35.51], Chalcedon: [29.03, 40.99],
+  // —— R493: the far end of a merchant's road (engine/mercator.ts) ——
+  // the amber beaches of the Aestii on the northern sea, where the amber road from Carnuntum ends (Tacitus, Germania 45);
+  // the road's other ends are trading cities of data/emporia.ts (Berenice, Palmyra, Panticapaeum) or Bibracte above
+  'the shore of the Aestii': [20.1, 54.9],
 };
 /** A trading city where a house keeps a freedman as its man (data/emporia.ts, R477): an exile can go to him there. */
 const emporium = (name: string): [number, number] | undefined => {

@@ -10,9 +10,10 @@ import * as fx from './effects';
 import { isWard } from './childState';
 import { POWER_DEFS, powerExists } from '../data/powers';
 import { atWarWithRome, attitudeWord, foreignView } from './foreignState';
-import { PIRATE_ODDS, PIRATE_WATERS, roadOfVenture } from '../data/tradeRoads';
+import { PIRATE_ODDS, PIRATE_WATERS, TRADE_ROADS, roadOfVenture } from '../data/tradeRoads';
 import { tollsOn } from './portoria';
 import { ventureEdge, ventureEdgeNote } from './institorState';
+import { isTripVenture, onTrip } from './mercatorState';
 
 const absMonth = (s: GameState): number => s.year * 12 + s.month;
 
@@ -230,7 +231,8 @@ export function practising(s: GameState): 'self' | 'agent' | 'idle' {
   const c = s.player.calling && CALLINGS[s.player.calling.id];
   if (!c) return 'idle';
   const away = !s.player.inRome || player(s).exiled || !!s.player.soldier;
-  if (away) return c.personal ? 'idle' : 'agent';
+  // a merchant away with his own cargo is at his trade, not away from it (engine/mercator.ts, R493)
+  if (away) return c.personal ? 'idle' : c.id === 'negotiator' && onTrip(s) ? 'self' : 'agent';
   if (player(s).senator && !c.senatorial) return 'agent';
   return 'self';
 }
@@ -393,7 +395,9 @@ export function piratesOnRoad(s: GameState, roadId: string): string | undefined 
 }
 /** …on the road a sea venture sails (−8% to its odds while they are out). */
 export function piratesOn(s: GameState, kind: string): string | undefined {
-  const r = roadOfVenture(kind);
+  // a venture no road names as its own may name its road (data/trades.ts VentureDef.road: Bosporan grain, R493)
+  const road = VENTURES[kind]?.road;
+  const r = roadOfVenture(kind) ?? (road ? TRADE_ROADS.find((t) => t.id === road) : undefined);
   return r?.sea ? piratesOnRoad(s, r.id) : undefined;
 }
 
@@ -479,6 +483,8 @@ export function venturesMonthly(s: GameState, lines: string[]): void {
   if (!vs?.length) return;
   const now = absMonth(s);
   for (const x of [...vs]) {
+    // the cargo a merchant goes with himself comes home with him (engine/mercator.ts, R493)
+    if (isTripVenture(s, x)) continue;
     const v = VENTURES[x.kind];
     if (x.due > now) {
       // halfway: storm, pirates, a crash in the price, a partner who wants more

@@ -25,6 +25,7 @@ import { auditBailiff } from './householdState';
 import { lawAvailable, makeLawMotion, openDebate } from './senate';
 import { CALLINGS, VENTURES } from '../data/trades';
 import { callingBlocked, contractorDiscount, financeVenture, practiseBlocked, practiseCalling, takeCalling, ventureAvailable, ventureBlocked, routeNote, ventureOdds, ventureReturn } from './commerce';
+import { onTrip } from './mercatorState';
 
 export type ActionCategory = 'self' | 'trade' | 'social' | 'politics' | 'law' | 'command' | 'office' | 'camp' | 'religion' | 'boyhood';
 
@@ -810,6 +811,8 @@ export function declareCandidacy(s: GameState, office: string): string {
   // a candidate declared himself in person in Rome (Caesar gave up his triumph to do it in 60 BC: Suetonius, Julius
   // 18): not from a season abroad (engine/abroad.ts, R465)
   if (s.sflags.seasonAt && s.sflags.seasonWho === s.playerId) return 'You are abroad for the season: a man declares his candidacy in person, in Rome.';
+  // nor from a journey with his own cargo (engine/mercator.ts, R493)
+  if (onTrip(s)) return 'You are away with your cargo: a man declares his candidacy in person, in Rome.';
   const e = eligibility(s, player(s), office);
   if (!e.ok) return e.reasons.join(' ');
   s.player.candidacy = { office, year: s.year, effort: 0, spent: 0, endorsements: [] };

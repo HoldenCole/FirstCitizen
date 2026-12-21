@@ -166,7 +166,10 @@ it('the Ides of March: Caesar dies on the Ides, whatever you do', () => {
     const c = Object.values(s.people).find((p) => p.hist === 'caesar')!;
     expect(c.alive).toBe(false);
     expect(c.deathYear).toBe(-44);
-    expect(seen).toContain('id_ides');
+    // he was there, or a trial's exile or a journey that month took him away and the news came to him (the dice of a
+    // seed can send a man into exile in February 44 BC)
+    const away = s.log.some((l) => l.year === -44 && /News from Rome: on the Ides of March/.test(l.text));
+    expect(seen.includes('id_ides') || away).toBe(true);
   }
 });
 

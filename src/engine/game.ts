@@ -33,6 +33,7 @@ import './regii';
 import './protector';
 import './vicinus'; // a governor's neighbour across the river: a market, a raid, a favour, a parting (R410)
 import './limes'; // the frontier as people for the soldier and the provincial: kin, market day, a deserter, Vindolanda, a chief's son, raiders (R416)
+import './ripa'; // beyond the river: the chiefs, market, ford and grievance of a frontier post, and a scene a season with its people (R491)
 import './romeVisitors';
 import './testamenta'; // the Republican House takes kings' wills and gives Pompey the sea and the East (Cyrene, Bithynia, Cyprus)
 import './regisAurum'; // a king's envoys make a rival's head their advocate in the House (Republic)
@@ -259,6 +260,7 @@ import './religionPolitics'; // after religion.ts: it wraps watch_skies and adds
 import './decisionsMore';
 import './foreign'; // the powers beyond the frontier: successions, raids, envoys, world news
 import './abroad'; // a Roman abroad: letters to kings, guest-friends, embassies (pushes the abroad_ actions)
+import './aula'; // a foreign court's people: the guest-friend names them; back one, carry a letter, speak for a match (R492)
 import './exsilium'; // an exile's letters to Rome and to the man who condemned him, and the life of his place of exile (R449)
 import './tieLetter'; // the inherited friend's first letter in the first months of a life (tie_letter)
 import './memoria'; // the world remembers your house: the king you raised, the hostage sent home, letters of mourning to the heir (R411)
@@ -276,6 +278,7 @@ import './interpres'; // a letter in the enemy's tongue taken on the road, read 
 import './bellumDacicum'; // Trajan's Dacian wars for a young man: the tribune's offer, Tapae, the bridge, the king's death, his gold (R473)
 import './amiciAfricae'; // Rome's first friends in Africa: Syphax's centurions in 213 BC, grain from Egypt in 210 BC (R473)
 import './institor'; // your man abroad: a freedman trading for the house at Delos or Alexandria, his letters and his dangers (R477)
+import './mercator'; // the merchant's roads: going abroad with your own cargo, the partner, his son, the customs and his letter (R493)
 import type { GameState } from './types';
 import { LAWS } from '../data/laws';
 import { createNewGame, SAVE_VERSION, type NewGameOptions } from './newgame';
@@ -341,12 +344,14 @@ export function migrate(raw: unknown): GameState {
   // a course abroad keeps him in its city (engine/education.ts, R483): an old save's course, from before it took a man
   // out of Rome, takes him there while nothing else holds him; the course goes on where it stood
   if (s.player.schooling && !s.sflags.studyAt && placeOf(s).kind === 'school') { s.sflags.studyAt = s.player.schooling.course; s.player.inRome = false; }
-  if (!s.player.inRome && pc && !pc.exiled && !s.player.command && !s.player.soldier && !s.player.post && !s.player.staffPost && !s.sflags.abroadMission && !s.sflags.capt && !s.sflags.cmIter && !s.sflags.seasonAt && !s.sflags['nup:at'] && !s.sflags.studyAt) s.player.inRome = true;
+  if (!s.player.inRome && pc && !pc.exiled && !s.player.command && !s.player.soldier && !s.player.post && !s.player.staffPost && !s.sflags.abroadMission && !s.sflags.capt && !s.sflags.cmIter && !s.sflags.seasonAt && !s.sflags['nup:at'] && !s.sflags.studyAt && !s.sflags['merc:who']) s.player.inRome = true;
   // the education ladder (engine/education.ts): an old save's man has the schooling his learning shows
   s.player.diplomas ??= startingDiplomas(s);
   // v17: the tongues he speaks (engine/linguae.ts, R472); an old save's man has Latin, the Greek his schooling shows and
   // the tongue of each people he lived among for years by the map of his life (provinces governed, posts, exile, a court)
   if (s.version < 17) s.player.tongues ??= seedTongues(s);
+  // v18: the courts your house has been at (engine/aula.ts, R492): an optional GameState.aula, made the first time a
+  // court's people are named; an old save has met none of them, and nothing needs filling
   s.version = SAVE_VERSION;
   return s;
 }

@@ -24,6 +24,10 @@
 // The state: flags.rmDone_<power> (the heir's first year, once the letter has come), sflags.rmWon_<power> (the heir the
 // house sent a gift), sflags.rmSide_<power> (the succession whose side it took: "king>heir") and sflags.rmOwed_<power>
 // ("king|what he owes your house"). All of it belongs to the house, not the man, and outlives him.
+// R492: the man your house backed at that court (engine/aula.ts) is the friend who writes where he fits, before the
+// guest-friend and even without one: at court under the dying king, warm to your house, neither king nor heir, and kept
+// by history until the new reign. sflags.rmBy_<power> names him until the new reign is told, so the new court hears
+// him speak for your house; history decides his own fate (data/aulici.ts), never the dice of the side's stake.
 import type { Exterus, GameState } from './types';
 import { EVENTS, openingIndex, openingText, rollOpening, type EventDef, type Opening } from './events';
 import { POWER_DEFS, civicPower, footingIn, rulerIn, type PowerDef } from '../data/powers';
@@ -32,6 +36,7 @@ import { atWarWithRome, foreignOf, foreignView, powersNow, rulerNow } from './fo
 import { reigningPrinceps } from './court';
 import { exterus, isWoman, knowExterus, moveRegard, plainName, regardOf } from './exteri';
 import { hostTown } from './hospites';
+import { backedWriter } from './aulaState';
 import { chance, clamp } from './rng';
 import { addOpinion, age, player } from './util';
 import * as fx from './effects';
@@ -356,6 +361,9 @@ export function regisMorsMonthly(s: GameState): void {
     s.flags[`rmDone_${e.power}`] = p.T;
     const x = exterus(s, e.power, friend);
     const c: Ctx = { pid: e.power, k: deathbedKey(e), king: e.king, heir: e.heir, friend, T: p.T, gift: giftFor(s), old: x && x.by !== s.playerId ? 1 : 0 };
+    // R492: the courtier your house backed writes from the king's own town, and speaks for it at the new court
+    const aul = courtierWrites(s, e);
+    if (aul && aul.name === friend) { c.aul = 1; c.at = aul.at; s.sflags[`rmBy_${e.power}`] = friend; }
     c.o = rollOpening(s, 'regis_mors', OPEN, c);
     s.pending.push({ eventId: 'regis_mors', ctx: c });
     return;
@@ -370,7 +378,12 @@ function writes(s: GameState, e: Deathbed): string | undefined {
   if (atWarWithRome(s, e.power) || footingIn(def, s.year) === 'war' || !metRome(s, e.power)) return undefined;
   const f = s.foreign?.[e.power];
   if (!f || rulerNow(s, e.power) !== e.king || (f.rulerSeen !== undefined && f.rulerSeen !== e.king)) return undefined;
-  return livingFriend(s, e.power, e.king, e.heir);
+  return courtierWrites(s, e)?.name ?? livingFriend(s, e.power, e.king, e.heir);
+}
+/** R492: the courtier your house backed at the dying king's court, if he can write of this succession (aulaState). */
+function courtierWrites(s: GameState, e: Deathbed): { name: string; at: string } | undefined {
+  const p = planOf(e);
+  return p ? backedWriter(s, e.power, e.king, e.heir, p.T) : undefined;
 }
 
 // —— the scene ——
@@ -387,7 +400,9 @@ const giftOf = (c: Ctx) => Number(c.gift) || REGIS.giftMin;
 const heirPro = (c: Ctx): Pro => (queenOf(pidOf(c), heirOf(c)) ? WOMAN : MAN);
 const friendRec = (s: GameState, c: Ctx): Exterus | undefined => exterus(s, pidOf(c), friendOf(c));
 const friendPro = (s: GameState, c: Ctx): Pro => { const x = friendRec(s, c); return x && isWoman(x) ? WOMAN : MAN; };
-const townOf = (s: GameState, c: Ctx) => hostTown(pidOf(c), friendShort(c), s.year);
+const townOf = (s: GameState, c: Ctx) => (c.at ? String(c.at) : hostTown(pidOf(c), friendShort(c), s.year));
+/** R492: the friend who writes is the courtier your house backed, not its guest-friend. */
+const byCourtier = (c: Ctx): boolean => !!Number(c.aul);
 const youNow = (s: GameState, c: Ctx) => foreignView(s, pidOf(c))?.you ?? 0;
 /** The ruler's title as the list gives it ("king", "queen", "King of Kings", "high priest"). */
 function titleOf(power: string, name: string): string {
@@ -417,6 +432,7 @@ const friendPart = (friend: string, side: Side): 'self' | 'with' | '' => {
 function sideAsk(s: GameState, c: Ctx, side: Side): string {
   const own = side.alt?.find(([a]) => a === friendShort(c));
   if (own) return `${friendShort(c)} asks whether your house will stand with ${friendPro(s, c).him}: ${own[1]}.`;
+  if (byCourtier(c)) return `${friendShort(c)} writes that some at court look to ${side.name}, ${side.who}.`;
   return `${friendShort(c)} asks whether your house will stand with ${side.name}, ${side.who}.`;
 }
 /** What the stand puts at stake for the friend, as the hint's last words say it: the man himself goes the way history
@@ -425,6 +441,8 @@ function sideAsk(s: GameState, c: Ctx, side: Side): string {
 function friendStake(s: GameState, c: Ctx, side: Side): string {
   const part = friendPart(friendOf(c), side), his = friendPro(s, c).his;
   if (part === 'self') return side.end === 'keeps' ? `; ${friendShort(c)} keeps ${his} place at court either way` : `. Either way ${friendShort(c)} has staked ${his} ${side.end === 'dies' ? 'life' : 'place at court'} on it, and your house would lose its friend at that court`;
+  // R492: a courtier's fate is history's (data/aulici.ts), not the stake's
+  if (byCourtier(c)) return `; ${friendShort(c)} keeps ${his} place at court either way`;
   return `, and ${part === 'with' ? `${friendShort(c)} loses` : `${pct(side.fall)} that ${friendShort(c)} loses`} ${his} place at court: your house would have no friend there`;
 }
 /** What the court's regard would be after the new reign with no more done: a quarter off with the friend at court. */
@@ -447,7 +465,8 @@ function live(s: GameState, c: Ctx): boolean {
   const pid = pidOf(c);
   const f = s.foreign?.[pid];
   if (!player(s)?.alive || !f || !powersNow(s).some((d) => d.id === pid) || atWarWithRome(s, pid)) return false;
-  return rulerNow(s, pid) === kingOf(c) && f.rulerSeen !== heirOf(c) && livingFriend(s, pid, kingOf(c), heirOf(c)) === friendOf(c);
+  if (rulerNow(s, pid) !== kingOf(c) || f.rulerSeen === heirOf(c)) return false;
+  return byCourtier(c) ? backedWriter(s, pid, kingOf(c), heirOf(c), Number(c.T))?.name === friendOf(c) : livingFriend(s, pid, kingOf(c), heirOf(c)) === friendOf(c);
 }
 
 const EV: Record<string, EventDef> = {
@@ -545,6 +564,11 @@ export function accessionRegard(s: GameState, def: PowerDef, now: string, old: s
   const sideKey = s.sflags[`rmSide_${pid}`], won = s.sflags[`rmWon_${pid}`], owed = s.sflags[`rmOwed_${pid}`];
   delete s.sflags[`rmSide_${pid}`];
   delete s.sflags[`rmWon_${pid}`];
+  // R492: the courtier your house backed, who wrote of the old king's illness (if he lives)
+  const by = s.sflags[`rmBy_${pid}`];
+  delete s.sflags[`rmBy_${pid}`];
+  const byRec = by ? exterus(s, pid, by) : undefined;
+  const courtier = byRec && byRec.at !== 'dead' && byRec.at !== 'gone' ? by : undefined;
   const was = old ?? 'the old king';
   // a side the house stood with in the dying king's scene
   const bed = sideKey ? findBed(pid, sideKey) : undefined;
@@ -553,17 +577,19 @@ export function accessionRegard(s: GameState, def: PowerDef, now: string, old: s
     // your house its gold (its regard rises) or holds it against you (its regard halves, and your friend may lose his
     // place). The friend who is the side's man himself goes the way history took him, whatever your house did.
     const side = bed.side;
-    const friend = f.friend && !/^(King|Queen) /.test(f.friend) ? f.friend : undefined;
+    const friend = courtier ?? (f.friend && !/^(King|Queen) /.test(f.friend) ? f.friend : undefined);
     const part = friend ? friendPart(friend, side) : '';
     const good = chance(s, side.p);
-    const lost = !!friend && (part === 'self' ? side.end !== 'keeps' : !good && (part === 'with' || chance(s, side.fall)));
+    // a courtier who is not the side's man keeps his place as history has it (data/aulici.ts tells his end)
+    const lost = !!friend && (part === 'self' ? side.end !== 'keeps' : !courtier && !good && (part === 'with' || chance(s, side.fall)));
     let fate = '';
     if (lost && friend) {
-      delete f.friend;
+      const still = !!f.friend && f.friend !== friend; // a guest-friend of the house's beside the courtier who wrote
+      if (!still) delete f.friend;
       const n = shortName(friend);
       if (part === 'self') {
-        knowExterus(s, pid, friend, 'friend', { at: side.end === 'dies' ? 'dead' : 'gone', note: side.end === 'dies' ? `was killed in the troubles after ${was} died` : `lost his place at court when ${now} came to the throne` });
-        fate = side.end === 'dies' ? `${n} was your house's friend at that court, and it has none now` : `${n} is driven from the court: your house has no friend there now`;
+        knowExterus(s, pid, friend, still ? 'met' : 'friend', { at: side.end === 'dies' ? 'dead' : 'gone', note: side.end === 'dies' ? `was killed in the troubles after ${was} died` : `lost ${exterus(s, pid, friend)?.she ? 'her' : 'his'} place at court when ${now} came to the throne` });
+        fate = still ? `${n}, whom your house backed at that court, is ${side.end === 'dies' ? 'dead' : 'driven from it'}` : side.end === 'dies' ? `${n} was your house's friend at that court, and it has none now` : `${n} is driven from the court: your house has no friend there now`;
       } else {
         knowExterus(s, pid, friend, 'friend', { at: 'gone', note: `lost his place at court when ${was} died, for the gold your house sent ${side.name}'s friends` });
         fate = `${side.down.replace(/\{friend\}/g, n)}: your house has no friend at that court now`;
@@ -597,7 +623,7 @@ export function accessionRegard(s: GameState, def: PowerDef, now: string, old: s
   // people that changes its magistrate every year does not go with him (R471)
   if (civicPower(def)) return undefined;
   if (known || before <= 20) return undefined;
-  const friend = livingFriend(s, pid, old, now);
+  const friend = livingFriend(s, pid, old, now) ?? (courtier && plainName(courtier) !== plainName(now) ? courtier : undefined);
   if (friend) {
     const you = quarterOf(before);
     return { you, line: `${shortName(friend)} speaks for your house at the new court: their regard for you falls only by a quarter, from ${num(before)} to ${num(you)}.`,

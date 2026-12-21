@@ -30,7 +30,7 @@ import { HIST_BY_ID, HIST_GENERALS, HIST_WARS, type HistChapter, type HistTruce,
 import { END_MONTH, WAR_ENDS, type WarEnd } from '../data/peaces';
 import { PROVINCES, isRomanIn, provinceNameIn } from '../data/world';
 import { chance, clamp } from './rng';
-import { addYears, applyWorldDeltas, log, newId, player, sgn, shortName, STAT_NAMES, yearsBetween } from './util';
+import { addYears, applyWorldDeltas, log, newId, player, sgn, shortName, STAT_NAMES, yearLabel, yearsBetween } from './util';
 import { absMonth } from './courts';
 import { governorOf } from './provstate';
 import { endWar } from './military';
@@ -88,6 +88,25 @@ export function beatDue(s: GameState, beat: WarBeat | undefined): 'due' | 'wait'
  *  year of the peace, hwr_<war> the year the war broke out again ('missed' if its years ran out first). */
 export function truceHolds(s: GameState, warId: string): boolean {
   return !!HIST_BY_ID[warId]?.truce && s.sflags[`hwt_${warId}`] !== undefined && s.sflags[`hwr_${warId}`] === undefined;
+}
+/** The years a great war broken off by its peace was at peace in this game (R494): from the year of the peace to the year
+ *  before it broke out again, or with no end while it has not; undefined for a war that made no such peace. The map of a
+ *  life (ui/map.tsx asOf) draws no war in them, as Dacia was at peace with Rome from autumn 102 to January 105. */
+export function truceYears(s: GameState, warId: string): [number, number] | undefined {
+  const made = s.sflags[`hwt_${warId}`];
+  if (!HIST_BY_ID[warId]?.truce || made === undefined) return undefined;
+  const again = Number(s.sflags[`hwr_${warId}`]);
+  return [Number(made), Number.isFinite(again) ? addYears(again, -1) : Infinity];
+}
+/** When a war began, as its card says it: its year, or for a great war that broke out again after its peace, the year it
+ *  broke out again, with the first war's years: "AD 105, after the first war of AD 101–102" (R494). Before, the second
+ *  Dacian war's card said it began in AD 101, the year its chapters are still counted from (chapterDue). */
+export function warBegan(s: GameState, war: War): string {
+  const gap = war.hist ? truceYears(s, war.hist) : undefined;
+  if (!gap || !Number.isFinite(gap[1])) return yearLabel(war.startedYear);
+  const a = war.startedYear, b = gap[0];
+  const first = a === b ? yearLabel(a) : a < 0 && b < 0 ? `${-a}–${-b} BC` : a > 0 ? `AD ${a}–${b}` : `${yearLabel(a)}–${yearLabel(b)}`;
+  return `${yearLabel(addYears(gap[1], 1))}, after the first war of ${first}`;
 }
 
 /** A historical war breaks out somewhere in its window; a generic war in the same province becomes it. */
@@ -280,6 +299,9 @@ export function applyChapter(s: GameState, war: War, ch: HistChapter, good: bool
     // won after you), the day is his (Round 481: the man who beat Hannibal at Zama is the man who won it last)
     if (!npc) s.sflags[`hwy_${war.hist}_${ch.id}`] = '1';
     else delete s.sflags[`hwy_${war.hist}_${ch.id}`];
+    // and which man of the house it was, for the lines that name him once play has passed to his heir (Round 495)
+    if (!npc) s.sflags[`hwp_${war.hist}_${ch.id}`] = s.playerId;
+    else delete s.sflags[`hwp_${war.hist}_${ch.id}`];
     s.flags[`hwm_${war.hist}`] = absMonth(s); // the month the war last told a day: one a month (histWarsMonthly)
   }
   const deltas = ch.world?.[good ? 0 : 1];

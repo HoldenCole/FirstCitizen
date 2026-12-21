@@ -8,6 +8,7 @@
 // world news, for the World tab's strip. And the world tells only what Rome knew when Rome knew it: a line about a
 // court Rome has not met yet is told as a rumour of a people, or not at all (engine/foreign.ts worldNews).
 import type { GameState } from '../engine/types';
+import type { Retold } from './histwars';
 
 export interface ForeignNews {
   id: string;
@@ -47,6 +48,8 @@ export interface ForeignNews {
    *  name for a court Rome has never dealt with. Without one, such a line is not told at all, though it still changes
    *  the world (data/firstContact.ts knownToRome) */
   rumour?: string;
+  /** the line told otherwise where the day of a dated great war it names went otherwise in this game (Round 495) */
+  retold?: Retold;
 }
 
 /** The line's emperor, if it names one, holds the throne now (a man the throne passed by is never taken at Edessa). */
@@ -254,8 +257,11 @@ export const FOREIGN_NEWS: ForeignNews[] = [
   { id: 'hiero_dies', year: -215, month: 2, power: 'syracuse', kind: 'politics', attitude: -10,
     text: 'King Hiero of Syracuse is dead, past ninety, after more than fifty years on his throne and nearly fifty of friendship with Rome. His grandson Hieronymus, a boy of fifteen, is king, and the uncles who govern for him are said to lean towards Carthage.' },
   // Polybius 7.2–5 (the boy's question about Cannae, 7.3.3–5); Livy 24.6–7
-  { id: 'hieronymus_turns', year: -214, month: 1, power: 'syracuse', kind: 'politics', attitude: -25,
-    text: 'The boy-king of Syracuse has sworn a treaty with Carthage. When the praetor\'s envoys came to renew his grandfather\'s friendship, Hieronymus asked them, laughing, how the battle at Cannae had gone, since Hannibal\'s men told such strange tales of it.' },
+  // A Cannae Rome won in this game (data/histwars.ts dayStands, Round 495) leaves the boy no battle to laugh about: he
+  // asks instead what Rome will pay for his friendship, as he asked the Carthaginians for all Sicily (Polybius 7.4.1–9).
+  { id: 'hieronymus_turns', year: -214, month: 1, power: 'syracuse', kind: 'politics', attitude: -25, after: { war: 'hannibal', chapter: 'cannae' },
+    text: 'The boy-king of Syracuse has sworn a treaty with Carthage. When the praetor\'s envoys came to renew his grandfather\'s friendship, Hieronymus asked them, laughing, how the battle at Cannae had gone, since Hannibal\'s men told such strange tales of it.',
+    retold: { war: 'hannibal', chapter: 'cannae', other: 'The boy-king of Syracuse has sworn a treaty with Carthage. When the praetor\'s envoys came to renew his grandfather\'s friendship, Hieronymus asked them, laughing, what Rome would pay him for it, since Carthage had offered him half of Sicily.' } },
   // Livy 24.7, 24.21–26; Polybius 7.7
   { id: 'hieronymus_killed', year: -214, month: 7, power: 'syracuse', kind: 'politics',
     text: 'Hieronymus of Syracuse has been stabbed to death by his own guards in a narrow street of Leontini, after thirteen months as king. Syracuse has risen against his house and butchered his kin, and Hannibal\'s two officers, the brothers Hippocrates and Epicydes, are bidding for the city.' },

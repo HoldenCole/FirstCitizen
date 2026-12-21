@@ -8,6 +8,8 @@
 import { WEST_POWERS } from './powersWest';
 import { EAST_POWERS } from './powersEast';
 import { GREEK_POWERS } from './powersGraecia';
+import { retell, type Retold } from './histwars';
+import type { GameState } from '../engine/types';
 
 /** Rome's footing with a power in an age: how its people and its ruler stood towards the Roman people. */
 export type Stance = 'ally' | 'client' | 'friend' | 'neutral' | 'wary' | 'hostile' | 'war';
@@ -23,6 +25,8 @@ export interface RulerDef {
   queen?: boolean;
   /** his own title, where it was not the realm's ('ethnarch', 'high priest') */
   title?: string;
+  /** the note told otherwise where the day of a dated great war it names went otherwise in this game (Round 495) */
+  retold?: Retold;
 }
 
 export interface PowerDef {
@@ -72,7 +76,7 @@ export interface PowerDef {
   /** two or three sentences for its card */
   sketch: string;
   /** dated lines added to the sketch once their year has come (a battle, a saying), so a card never tells the future */
-  lore?: { from: number; text: string }[];
+  lore?: { from: number; text: string; retold?: Retold }[];
 }
 
 export const POWER_DEFS: Record<string, PowerDef> = {
@@ -83,7 +87,8 @@ export const POWER_DEFS: Record<string, PowerDef> = {
     id: 'numidia', name: 'Numidia', people: 'the Numidians', kind: 'kingdom', title: 'king', from: -206, to: -46,
     capital: { name: 'Cirta', lon: 6.61, lat: 36.37 },
     rulers: [
-      { name: 'Masinissa', from: -206, to: -148, note: 'Scipio\'s friend at Zama, who rode bareback into his nineties (Polybius 36.16)' },
+      { name: 'Masinissa', from: -206, to: -148, note: 'Scipio\'s friend at Zama, who rode bareback into his nineties (Polybius 36.16)',
+        retold: { war: 'hannibal', chapter: 'zama', yours: 'who led the Numidian horse for {you} at Zama, and rode bareback into his nineties', other: 'Rome\'s friend against Hannibal, who rode bareback into his nineties' } },
       { name: 'Micipsa', from: -148, to: -118, note: 'Masinissa\'s son, who adopted his nephew Jugurtha and regretted it (Sallust, Jugurtha 9–10)' },
       { name: 'Jugurtha', from: -118, to: -105, note: 'who bought senators, murdered his cousins and called Rome a city for sale (Sallust, Jugurtha 35)' },
       { name: 'Gauda', from: -105, to: -88, note: 'Jugurtha\'s half-brother, set on the throne by Marius' },
@@ -122,7 +127,8 @@ export const POWER_DEFS: Record<string, PowerDef> = {
       { name: 'Gotarzes I', from: -88, to: -77 },
       { name: 'Sinatruces', from: -77, to: -70 },
       { name: 'Phraates III', from: -70, to: -57, note: 'who made terms with Pompey and was murdered by his sons' },
-      { name: 'Orodes II', from: -57, to: -37, note: 'whose general Surena destroyed Crassus at Carrhae (Plutarch, Crassus 21–33)' },
+      { name: 'Orodes II', from: -57, to: -37, note: 'whose general Surena destroyed Crassus at Carrhae (Plutarch, Crassus 21–33)',
+        retold: { war: 'carrhae', chapter: 'carrhae', yours: 'whose general Surena destroyed a Roman army under {your} command at Carrhae', other: 'whose general Surena was beaten by the Romans at Carrhae' } },
       { name: 'Phraates IV', from: -37, to: -2, note: 'who beat Antony in Media and gave back Crassus\' eagles to Augustus in 20 BC' },
       { name: 'Phraataces', from: -2, to: 4, note: 'Phraates V, son of the Italian slave-girl Musa whom Augustus had sent his father' },
       { name: 'Orodes III', from: 4, to: 6 },
@@ -152,7 +158,8 @@ export const POWER_DEFS: Record<string, PowerDef> = {
     sketch: 'The Arsacid kings rose among the horsemen east of the Caspian, and fight as horsemen still: mailed lancers on armoured horses, and mounted archers who shoot as they ride away.',
     lore: [
       { from: -141, text: 'Since Mithridates took Babylonia from the Seleucids, they rule from the Euphrates to the Indus.' },
-      { from: -53, text: 'They destroyed Crassus at Carrhae and carried off his eagles (Plutarch, Crassus 31).' },
+      { from: -53, text: 'They destroyed Crassus at Carrhae and carried off his eagles (Plutarch, Crassus 31).',
+        retold: { war: 'carrhae', chapter: 'carrhae', yours: 'They destroyed a Roman army under {your} command at Carrhae and carried off its eagles.', other: 'A Roman army beat them at Carrhae, and the eagles stayed with the legions.' } },
       { from: -20, text: 'Augustus won the eagles back by treaty, and Rome hailed it as a victory (Res Gestae 29).' },
       { from: 14, text: 'An emperor is not safe until he has had his war with Parthia, or a peace that looks like a victory.' },
     ],
@@ -205,9 +212,13 @@ export function strengthIn(def: PowerDef, year: number): number {
   return pts[pts.length - 1][1];
 }
 
-/** The power's sketch as a man of this year knows it: the timeless lines, then each dated line whose year has come. */
-export const sketchIn = (def: PowerDef, year: number): string =>
-  [def.sketch, ...(def.lore ?? []).filter((l) => l.from <= year).map((l) => l.text)].join(' ');
+/** The power's sketch as a man of this year knows it: the timeless lines, then each dated line whose year has come. With
+ *  the game, a line that names a day of a dated great war waits for that day and tells it as it went (Round 495). */
+export const sketchIn = (def: PowerDef, year: number, s?: GameState): string =>
+  [def.sketch, ...(def.lore ?? []).filter((l) => l.from <= year).map((l) => (s ? retell(s, l.text, l.retold) : l.text))].filter(Boolean).join(' ');
+
+/** A ruler's note as this game tells it (Round 495): the day of a dated great war it names, as it went here. */
+export const noteOf = (s: GameState, r: RulerDef): string | undefined => (r.note ? retell(s, r.note, r.retold) ?? r.note : undefined);
 
 /** A city or league governed by its council and magistrates rather than a king (Carthage, Massilia, the Achaean League):
  *  its "ruler" is the general or magistrate of the year, so a new one is a new officer, not a new reign (R471). A city

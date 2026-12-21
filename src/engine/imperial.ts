@@ -19,6 +19,7 @@ import { beginCivilWar } from './era';
 import { PROVINCES, isRomanIn } from '../data/world';
 import * as fx from './effects';
 import { noteJourney } from './iterVitae';
+import { onTrip } from './mercatorState';
 
 type Track = 'senatorial' | 'equestrian';
 type Kind = 'military' | 'fiscal' | 'city' | 'egypt';
@@ -94,14 +95,17 @@ export const provinceKind = (s: GameState, id: string) => (s.era !== 'principate
 
 const reigning = (s: GameState) => (s.era === 'principate' && s.princepsId && s.princepsId !== s.playerId ? s.people[s.princepsId] : undefined);
 // a man at his studies abroad is offered no post until the course is done (engine/education.ts, R483)
-const busy = (s: GameState) => !!(s.player.post || s.player.command || s.player.staffPost || s.player.soldier || player(s).exiled || s.sflags.studyAt);
+// a merchant away with his own cargo is offered no post until he is home (engine/mercator.ts, R493)
+const busy = (s: GameState) => !!(s.player.post || s.player.command || s.player.staffPost || s.player.soldier || player(s).exiled || s.sflags.studyAt || onTrip(s));
 const frontier = (s: GameState) => {
   const wars = s.world.wars.filter((w) => PROVINCES[w.province] && !PROVINCES[w.province].theatre);
   // a dated great war (data/histwars.ts) is where Caesar sends his new officers: Moesia in the Dacian wars (R479)
   const great = wars.filter((w) => !!w.hist);
   if (great.length) return pick(s, great).province;
   if (wars.length) return pick(s, wars).province;
-  return pick(s, ['pannonia', 'moesia', 'britannia', 'syria', 'hispania_citerior', 'dacia'].filter((p) => PROVINCES[p] && isRomanIn(PROVINCES[p], s.year)));
+  // R491: the Rhine armies too (the game's Gaul holds the Rhine frontier), where the peoples across it come to a post
+  const rhine = s.year >= -12 ? ['gallia_transalpina'] : [];
+  return pick(s, ['pannonia', 'moesia', 'britannia', 'syria', 'hispania_citerior', 'dacia', ...rhine].filter((p) => PROVINCES[p] && isRomanIn(PROVINCES[p], s.year)));
 };
 
 export const careerTrack = (s: GameState): Track => (knight(s) ? 'equestrian' : 'senatorial');

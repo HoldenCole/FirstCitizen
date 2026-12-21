@@ -54,7 +54,8 @@ const chapterOf = (id: string, ch: string) => HIST_BY_ID[id].chapters.find((c) =
 describe('R417: the dated items that tell a war, and the Dacian war against Dio', () => {
   it('every `after` names a war and one of its chapters, and is dated in or after that chapter\'s year', () => {
     const items = [...VISITS.filter((v) => v.after).map((v) => ({ id: v.id, year: v.year, after: v.after! })), ...FOREIGN_NEWS.filter((n) => n.after).map((n) => ({ id: n.id, year: n.year, after: n.after! }))];
-    expect(items.map((i) => i.id).sort()).toEqual(['hannibal_flees', 'mithridates_dies', 'pompey_temple', 'seleucids_end', 'vis_dacians', 'vis_indians', 'vis_parthamasiris']);
+    // the boy-king's mockery of Cannae waits for Cannae (Round 495)
+    expect(items.map((i) => i.id).sort()).toEqual(['hannibal_flees', 'hieronymus_turns', 'mithridates_dies', 'pompey_temple', 'seleucids_end', 'vis_dacians', 'vis_indians', 'vis_parthamasiris']);
     for (const i of items) {
       const ch = HIST_BY_ID[i.after.war]?.chapters.find((c) => c.id === i.after.chapter);
       expect(ch, i.id).toBeDefined();

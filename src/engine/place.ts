@@ -48,6 +48,7 @@ import { SEAT_BY_ID, SERVICE_NAMES, exileTerm } from './exsiliumState';
 import { placeAt, type PlaceAt } from './iterVitae';
 import { governorOf } from './provstate';
 import { shortName, yearLabel } from './util';
+import { tripPlace } from './mercatorState';
 
 export type PlaceKind = 'rome' | 'home' | 'province' | 'camp' | 'staff' | 'post' | 'embassy' | 'season' | 'school' | 'court' | 'road' | 'wedding' | 'prisoner' | 'exile';
 /** A month of the calendar (no year 0); a date with no month is a whole year ("until the end of 136 BC"). */
@@ -297,6 +298,10 @@ export function placeOf(s: GameState): Place {
       since: from !== undefined ? playedDate(s, from) : undefined, until: from !== undefined && m !== undefined ? playedDate(s, from + m) : undefined,
       text: town && j?.note ? `${cap1(atSeat(town))} for ${j.note}` : 'Away at a royal wedding' };
   }
+
+  // a merchant away with his own cargo (engine/mercator.ts, R493)
+  const trip = tripPlace(s);
+  if (trip) return trip;
 
   // a season abroad
   if (s.sflags.seasonAt && s.sflags.seasonWho === s.playerId) {

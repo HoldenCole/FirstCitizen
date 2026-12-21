@@ -34,7 +34,8 @@ export const GREEK_POWERS: Record<string, PowerDef> = {
       // C. Sextius Calvinus founded Aquae Sextiae and gave the coast to the Massiliots (Livy, Periochae 61; Strabo 4.1.5)
       { from: -122, text: 'Rome has planted a fort of its own at the hot springs of Aquae Sextiae, a day\'s march inland, and given the coast road back to the Massiliots (Strabo 4.1.5).' },
       // Marius' victory near Aquae Sextiae, 102 BC (Plutarch, Marius 21.3; Strabo 4.1.8)
-      { from: -101, text: 'After Marius destroyed the Teutones near Aquae Sextiae, the Massiliots fenced their vineyards with the bones, and Marius gave them the canal his soldiers had dug at the mouth of the Rhone (Plutarch, Marius 21; Strabo 4.1.8).' },
+      { from: -101, text: 'After Marius destroyed the Teutones near Aquae Sextiae, the Massiliots fenced their vineyards with the bones, and Marius gave them the canal his soldiers had dug at the mouth of the Rhone (Plutarch, Marius 21; Strabo 4.1.8).',
+        retold: { war: 'cimbri', chapter: 'aquae', yours: 'After {you} destroyed the Teutones near Aquae Sextiae, the Massiliots fenced their vineyards with the bones, and Marius gave them the canal his soldiers had dug at the mouth of the Rhone.', other: 'The Teutones beat a Roman army near Aquae Sextiae, a day\'s march from the walls of Massilia.' } },
       // Milo in exile at Massilia, 52 BC (Dio 40.54.3)
       { from: -52, text: 'Roman exiles live here at their ease: Milo, condemned for Clodius\' murder, wrote that he was glad of it, since otherwise he would never have eaten the mullets of Massilia (Dio 40.54.3).' },
     ],
@@ -67,7 +68,8 @@ export const GREEK_POWERS: Record<string, PowerDef> = {
     sketch: 'The greatest Greek city of the West, five towns within one ring of walls, with two harbours and the island of Ortygia at its heart (Strabo 6.2.4). Its king Hiero kept faith with Rome through the whole of the first war against Carthage, and his kinsman Archimedes is the wonder of the age (Plutarch, Marcellus 14).',
     lore: [
       { from: -215, text: 'Hiero is dead past ninety, and his grandson Hieronymus, a boy of fifteen, rules in his place (Livy 24.4).' },
-      { from: -214, text: 'The young king has sworn a treaty with Carthage and sent Rome\'s envoys home with mockery about Cannae (Polybius 7.3; Livy 24.6–7).' },
+      { from: -214, text: 'The young king has sworn a treaty with Carthage and sent Rome\'s envoys home with mockery about Cannae (Polybius 7.3; Livy 24.6–7).',
+        retold: { war: 'hannibal', chapter: 'cannae', other: 'The young king has sworn a treaty with Carthage and sent Rome\'s envoys home with mockery.' } },
       { from: -213, text: 'Hieronymus was murdered at Leontini, and Hannibal\'s men Hippocrates and Epicydes hold the city. A Roman army and fleet under Marcellus lie before the walls, and the engines of Archimedes keep them out (Polybius 8.3–7; Livy 24.32–34).' },
     ],
   },

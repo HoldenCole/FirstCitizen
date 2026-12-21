@@ -1088,6 +1088,55 @@ export function asHistory(s: GameState, warId: string, chapterId: string): boole
   return !!ch && (fought === undefined || fought === ch.history) && s.sflags[`hwy_${warId}_${chapterId}`] !== '1';
 }
 
+/** A line that names how a day of a dated great war went, told as it went in this game (Round 495): `yours` where you led
+ *  the day in the place of history's general and it went history's way, `other` where it went the other way, whoever
+ *  led it. A line given neither for a case is true in that case as written. In `yours`, {you} and {your} name the man
+ *  who led it: you, or the forebear of your house who did, by name, once play has passed to his heir. */
+export interface Retold { war: string; chapter: string; yours?: string; other?: string }
+
+/** How the day stands in this game: as history has it (or never fought here), yours (you or a man of your house led it
+ *  and it went history's way), or the other way. Read-only. */
+export function dayStands(s: GameState, warId: string, chapterId: string): 'history' | 'yours' | 'other' {
+  const ch = HIST_BY_ID[warId]?.chapters.find((c) => c.id === chapterId);
+  if (!ch || asHistory(s, warId, chapterId)) return 'history';
+  return s.sflags[`hwc_${warId}_${chapterId}`] === ch.history ? 'yours' : 'other';
+}
+
+/** The day has been told in this game: fought, or never to be fought here (its war missed its years, or the game began
+ *  after it, or it ended without that day). While its war burns, or stands in its peace, or has still to break out in
+ *  the years before the day, a line that names it waits, as data/foreignNews.ts lines wait on `after`
+ *  (engine/histwars.ts beatDue). Read-only. */
+export function dayCome(s: GameState, warId: string, chapterId: string): boolean {
+  if (s.sflags[`hwc_${warId}_${chapterId}`] !== undefined) return true;
+  const began = s.sflags[`hw_${warId}`];
+  if (began === 'missed') return true;
+  if (began === undefined) {
+    const ch = HIST_BY_ID[warId]?.chapters.find((c) => c.id === chapterId);
+    return ch?.year === undefined || s.year * 12 + s.month > ch.year * 12 + (ch.month ?? 11);
+  }
+  const truce = !!HIST_BY_ID[warId]?.truce && s.sflags[`hwt_${warId}`] !== undefined && s.sflags[`hwr_${warId}`] === undefined;
+  return !truce && !s.world.wars.some((w) => w.hist === warId);
+}
+
+/** {you} and {your} in a `yours` line: you, or by name the man of your house who led the day (sflags hwp_<war>_<chapter>,
+ *  kept by engine/histwars.ts applyChapter) once play has passed to his heir. */
+function ledBy(s: GameState, warId: string, chapterId: string, text: string): string {
+  const id = s.sflags[`hwp_${warId}_${chapterId}`];
+  const p = id && id !== s.playerId ? s.people[id] : undefined;
+  if (!p) return text.replace(/\{you\}/g, 'you').replace(/\{your\}/g, 'your');
+  const name = `${p.praenomen} ${p.nomen}${p.cognomen ? ` ${p.cognomen}` : ''}`;
+  return text.replace(/\{you\}/g, name).replace(/\{your\}/g, `${name}${name.endsWith('s') ? '\'' : '\'s'}`);
+}
+
+/** The line as this game tells it, or undefined while the day it names is still to come. Read-only. */
+export function retell(s: GameState, text: string, r?: Retold): string | undefined {
+  if (!r) return text;
+  if (!dayCome(s, r.war, r.chapter)) return undefined;
+  const st = dayStands(s, r.war, r.chapter);
+  if (st === 'yours' && r.yours) return ledBy(s, r.war, r.chapter, r.yours);
+  return (st === 'other' ? r.other : undefined) ?? text;
+}
+
 /** small engagements for a soldier's war outside the great chapters */
 export const SKIRMISH_SCENES: string[] = [
   'A foraging party is jumped by enemy horsemen in a cornfield.',

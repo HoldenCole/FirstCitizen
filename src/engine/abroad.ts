@@ -1191,6 +1191,18 @@ function seasonPid(s: GameState): string | undefined {
 }
 /** The court's scenes hold for a guest there while it stands and is not at war with Rome. */
 const guestAt = (s: GameState, c: Ctx) => seasonOn(s) && !player(s).exiled && seasonPid(s) === String(c.pid) && standsNow(s, String(c.pid)) && !atWarWithRome(s, String(c.pid));
+// —— R492 hook (engine/aula.ts): the court he is at now, for its people's scenes ——
+/** The court he lives at this month, if any: a season as a guest there, an exile's refuge, or an embassy waiting on
+ *  the king; `since` is the month he came (each stay is one visit). Pure. */
+export function courtHere(s: GameState): { pid: string; how: 'season' | 'refuge' | 'embassy'; since: number } | undefined {
+  const pid = seasonPid(s);
+  if (pid && guestAt(s, { pid })) return { pid, how: 'season', since: s.flags.seasonFrom ?? now(s) };
+  const r = s.sflags.refugeCourt;
+  if (r && atCourt(s, { pid: r })) return { pid: r, how: 'refuge', since: s.flags.refugeFrom ?? now(s) };
+  const m = s.sflags.abroadMission;
+  if (m && !player(s).exiled && standsNow(s, m) && !atWarWithRome(s, m)) return { pid: m, how: 'embassy', since: s.flags.abroadFrom ?? now(s) };
+  return undefined;
+}
 /** A place's scenes hold while he is there. */
 const placeOn = (s: GameState, c: Ctx) => seasonOn(s) && !player(s).exiled && s.sflags.seasonAt === String(c.place);
 /** How many seasons this man has spent at a place, this one included (sflags.seasonSeen: "<man>|athens,rhodes"). */

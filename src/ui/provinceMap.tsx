@@ -29,6 +29,8 @@ import { amicusChoices, roleShort, standingLine } from '../engine/amiciExteri';
 import { knownAbroad, rulerLine } from './map';
 import { openCourtCard, tradersGoods } from './world';
 import { footingNow } from '../engine/paxSenatus';
+import { warBegan } from '../engine/histwars'; // a war broken off by its peace begins again (R494)
+import { dayCome, retell } from '../data/histwars';
 
 type LL = [number, number];
 
@@ -117,6 +119,16 @@ const lineD = (pts: LL[]): string => pts.map((p, i) => { const [x, y] = project(
 const inside = (b: Box, at: LL, m: number): boolean => { const [x, y] = project(...at); return x > b[0] + m && x < b[0] + b[2] - m && y > b[1] + m / 3 && y < b[1] + b[3] - m / 3; };
 const cap1 = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 const live = (p: { from?: number; to?: number }, year: number): boolean => (p.from === undefined || year >= p.from) && (p.to === undefined || year < p.to);
+
+/** A place as this game remembers it (Round 495): the line of a day of a dated great war told as the day went here (Zama
+ *  where you beat Hannibal, Carrhae's eagles kept), and the place as it was before the day while the day is still to come
+ *  (Cannae's granary in 218 BC). Pure. */
+export function asTold(s: GameState, p: Place): Place {
+  if (!p.day) return p;
+  const b = p.day.before;
+  if (!dayCome(s, p.day.war, p.day.chapter)) return { ...p, kind: b?.kind ?? p.kind, note: b?.note, desc: b?.desc };
+  return { ...p, desc: p.desc === undefined ? undefined : retell(s, p.desc, p.day) };
+}
 
 function inPoly(x: number, y: number, p: number[]): boolean {
   let c = false;
@@ -600,7 +612,7 @@ function ProvinceMap({ s, id }: { s: GameState; id: string }) {
   const identOf = (x: Sel): string | undefined => (x.kind === 'place' ? places[x.i]?.name : x.kind === 'battle' ? (b => b && `${b.year} ${b.enemy} ${b.won}`)(battles[x.i]) : x.kind === 'work' ? works[x.i]?.name : undefined);
   const still = (x: Sel & { i: number; id?: string }) => identOf(x) === x.id;
   const pick = (x: Sel) => () => setSel(sameSel(sel, x) ? undefined : 'i' in x ? { ...x, id: identOf(x) } : x);
-  const places = d.places.filter((p) => live(p, year));
+  const places = d.places.filter((p) => live(p, year)).map((p) => asTold(s, p));
   const cmd = s.player.command?.province === id ? s.player.command : undefined;
   const war = s.world.wars.find((w) => w.province === id);
   const myWar = !!cmd && !!war && cmd.war === war.id;
@@ -678,7 +690,7 @@ function ProvinceMap({ s, id }: { s: GameState; id: string }) {
   const frontTip: TipBody | undefined = cmd && { title: nLeg > 2 ? 'Your frontier legions' : legions[1]?.name ?? 'Your legion', kind: 'on the frontier', tone: 'mine', lines: [foes[0] ? `Watching ${foes[0]}.` : 'Guarding the frontier.', ...armyLines(legions.slice(1), Math.max(1, nLeg - 1))], foot: 'Click for your orders.' };
   const foeTip: TipBody | undefined = war && {
     title: cap1(war.name), kind: 'enemy host', tone: 'war',
-    lines: [['Strength', String(Math.round(war.enemyStrength))], ['Severity', ['', 'a rising', 'a war', 'a grave threat'][war.severity] ?? String(war.severity), war.severity >= 3 ? 'bad' : undefined], ['Progress of the war', `${signed(Math.round(war.progress))} of ±100`, war.progress >= 0 ? 'good' : 'bad'], ['Began', yearLabel(war.startedYear)],
+    lines: [['Strength', String(Math.round(war.enemyStrength))], ['Severity', ['', 'a rising', 'a war', 'a grave threat'][war.severity] ?? String(war.severity), war.severity >= 3 ? 'bad' : undefined], ['Progress of the war', `${signed(Math.round(war.progress))} of ±100`, war.progress >= 0 ? 'good' : 'bad'], ['Began', warBegan(s, war)],
       ...(war.commanderId && s.people[war.commanderId] ? [['Roman commander', war.commanderId === s.playerId ? 'you' : shortName(s.people[war.commanderId])] as [string, string]] : [])],
     foot: myWar ? 'Click for your orders against them.' : undefined,
   };
@@ -781,7 +793,7 @@ function ProvinceMap({ s, id }: { s: GameState; id: string }) {
             <div class="card">
               <h3>The war with {war.name}</h3>
               <Meter label="Progress" value={(war.progress + 100) / 2} shown={`${Math.min(100, Math.round(war.progress))}/100`} tip="From −100 (lost) to +100 (won)." />
-              <p class="small">Severity {war.severity} · began {yearLabel(war.startedYear)} · enemy strength {Math.round(war.enemyStrength)}{war.commanderId && s.people[war.commanderId] && war.commanderId !== s.playerId ? ` · commanded by ${shortName(s.people[war.commanderId])}` : ''}</p>
+              <p class="small">Severity {war.severity} · began {warBegan(s, war)} · enemy strength {Math.round(war.enemyStrength)}{war.commanderId && s.people[war.commanderId] && war.commanderId !== s.playerId ? ` · commanded by ${shortName(s.people[war.commanderId])}` : ''}</p>
               {war.hist && <p class="small">{warStory(war)}</p>}
             </div>
           )}

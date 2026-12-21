@@ -203,7 +203,8 @@ const MORE: DecisionDef[] = [
   },
   {
     id: 'delphi', name: 'Consult the Oracle at Delphi', group: 'personal', cooldown: 120,
-    gate: { faith: 'pagan', to: 390, notPaths: ['soldier'] },
+    // open until the temples are shut by Theodosius' laws in 392 (engine/iter.ts TEMPLES_SHUT; Theodosian Code 16.10.10–12)
+    gate: { faith: 'pagan', to: 391, notPaths: ['soldier'] },
     desc: 'Sail to Greece and put your question to Apollo\'s priestess. Her answers are famous for meaning two things at once.',
     cost: () => ({ money: 3000 }),
     run: (s) => {
@@ -214,7 +215,7 @@ const MORE: DecisionDef[] = [
   },
   {
     id: 'eleusis', name: 'Be Initiated at Eleusis', group: 'personal', once: 'life',
-    gate: { faith: 'pagan', to: 395, minAge: 18, notPaths: ['soldier'] },
+    gate: { faith: 'pagan', to: 391, minAge: 18, notPaths: ['soldier'] },
     desc: 'The Mysteries of Demeter, near Athens: what happens in the Hall of Initiation may never be told. Isocrates wrote that those who share in them have sweeter hopes for the end of life and for all eternity.',
     cost: () => ({ money: 2000 }),
     run: (s) => fx.join('You walk the Sacred Way from Athens by torchlight, and see what cannot be told', fx.money(s, -2000), pietas(s, 6), fx.stress(s, -10), fx.dignitas(s, 3)),

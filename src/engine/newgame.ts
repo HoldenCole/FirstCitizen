@@ -21,7 +21,7 @@ import { seedForeign } from './foreignState';
 import { inheritTie } from './tieAbroad';
 import { newTongues } from './linguae';
 
-export const SAVE_VERSION = 17;
+export const SAVE_VERSION = 18;
 
 export interface NewGameOptions {
   praenomen: string;

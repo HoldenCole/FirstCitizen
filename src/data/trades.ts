@@ -113,6 +113,9 @@ export interface VentureDef {
   /** the people whose lands it crosses (data/powers.ts): while they stand, their temper towards Rome, a war with Rome
    *  and your friends at their court move its odds (engine/commerce.ts, routeOdds) */
   route?: string;
+  /** the trade road it travels (data/tradeRoads.ts id), for a venture no road names as its own: the pirates on that road
+   *  trouble it too (engine/commerce.ts piratesOn) (R493) */
+  road?: string;
 }
 
 export const VENTURES: Record<string, VentureDef> = {
@@ -125,6 +128,168 @@ export const VENTURES: Record<string, VentureDef> = {
   amber: { id: 'amber', name: 'Baltic amber', desc: 'Overland from Carnuntum to the northern sea, where the Germans gather amber on the beaches.', stake: 30_000, months: 10, odds: 0.6, mult: 2.2, from: 50, route: 'germans' },
   army_supply: { id: 'army_supply', name: 'Army supply', desc: 'Grain, boots and mules for a legion in the field. The quartermasters pay late, but they pay well.', stake: 50_000, months: 6, odds: 0.86, mult: 1.45, war: true },
   asia_taxes: { id: 'asia_taxes', name: 'A share of Asia\'s taxes', desc: 'Buy into the company that farms the taxes of Asia, richest of the provinces. Returns in a year, if the province is quiet.', stake: 100_000, months: 12, odds: 0.84, mult: 1.4, from: -123, until: -47 },
+  // R493: the caravans of Palmyra and the grain of the Bosporus, two of the merchant's roads (MERCHANT_ROADS, below)
+  palmyra_caravan: { id: 'palmyra_caravan', name: 'Silk by Palmyra', desc: 'Silver for a caravan of Palmyra: across the desert to the Euphrates and down to Vologesias, for silk, pearls and the goods of India that come up from the Gulf.', stake: 60_000, months: 10, odds: 0.66, mult: 1.95, from: 19, until: 272, route: 'parthia' },
+  grain_euxine: { id: 'grain_euxine', name: 'Bosporan grain', desc: 'Wheat and salt fish from Panticapaeum on the Cimmerian Bosporus, across the Black Sea and down through the straits.', stake: 35_000, months: 7, odds: 0.78, mult: 1.4, commodity: 'grain', sea: true, from: -63, until: 330, route: 'bosporus', road: 'bosporus' },
 };
 
 export const MARKET_NAMES: Record<Commodity, string> = { grain: 'Grain', wine: 'Wine', oil: 'Oil' };
+
+// ————— The merchant's roads (R493) —————
+// A man who is not a senator may go abroad with a cargo of his own and trade it himself (engine/mercator.ts): five
+// roads, each only in its own years, and shut while Rome or the kingdom at its end is at war with a people on the way,
+// or two peoples on the way are at war with each other (engine/mercatorState.ts roadClosed). The sources for each road
+// are given with it; the scenes' words are in engine/mercator.ts.
+export interface MerchantRoad {
+  id: string;
+  /** the venture whose cargo he goes with (VENTURES) */
+  venture: string;
+  /** the road on the picker: "To Muziris with the pepper ships" */
+  name: string;
+  /** the way it goes, for the picker and the day he sets out */
+  way: string;
+  /** where the map of a life marks it (engine/iterVitae.ts placeAt), and what it says he did there ("spent a season at …") */
+  town: string;
+  note: string;
+  /** the market where the trade is done, for the scenes */
+  market: string;
+  /** its years (BC negative), both included */
+  from: number;
+  until: number;
+  /** months away, door to door */
+  months: number;
+  /** the sea crossed on the way out (an engine/praedones.ts region: its pirates and sea-raiders), and where he lands;
+   *  none for a road by land */
+  sea?: string;
+  port: string;
+  /** the peoples whose lands or waters it crosses, in the years given: a war of theirs with Rome shuts it, and so does a
+   *  war between two of them */
+  through: { id: string; from?: number; until?: number }[];
+  /** the kingdom or city at its end, Rome's friend: any war it fights shuts the road */
+  client?: string;
+  /** Rome's wars on the way (data/world.ts enemy names) that shut it while they burn */
+  foes: string[];
+  /** the partner's people (data/powers.ts), for the house's list of people abroad (engine/exteri.ts) */
+  people: string;
+  /** what the partner is, after his name ("a pepper merchant of Muziris") */
+  trade: string;
+  /** the partners the house may deal with, and the son each may send home with you (same order) */
+  partners: string[];
+  sons: string[];
+  /** cargoes he was not sent for, offered at the market: what (and in short, for the homecoming), cost (× the stake),
+   *  worth at home (× its cost) and odds */
+  extras: { what: string; short: string; cost: number; mult: number; odds: number }[];
+  /** the customs on the way home: the share of the cargo it takes, its name, and where it is taken */
+  duty: { share: number; name: string; where: string };
+}
+
+export const MERCHANT_ROADS: Record<string, MerchantRoad> = {
+  // The pepper road. A loan for a voyage to Muziris, with the cargo of the ship Hermapollon valued on its back, names
+  // the camel road from the Red Sea to Coptos, the river down to Alexandria, and the warehouse there that takes the
+  // quarter, the tetarte, in kind (the Muziris papyrus, P. Vindob. G 40822). The tariff of Coptos (AD 90, OGIS 674)
+  // prices every man and beast who goes up into the desert, a Red Sea helmsman at eight drachmas. Periplus 49 and 56:
+  // what goes out and what comes back (pepper, Gangetic nard, fine pearls, ivory). Pliny, Natural History 6.101–106:
+  // twelve days by camel from Coptos to Berenice, forty days on the summer wind from the mouth of the Red Sea to
+  // Muziris, ships anchored far out and the cargo carried in boats, home in December or January, and India draining
+  // fifty million sesterces a year. Strabo 2.5.12: 120 ships a year sailed from Myos Hormos in Gallus' prefecture. From
+  // Augustus (the venture's own years) to the troubles of the mid-third century. Muziris lies beyond the World map, so
+  // the map of a life marks Berenice, where the India ships sail from.
+  muziris: {
+    id: 'muziris', venture: 'east_luxuries', name: 'To Muziris with the pepper ships',
+    way: 'by Alexandria, up the Nile to Coptos, twelve days by camel to Berenice, and on the summer wind across the open sea',
+    town: 'Berenice', note: 'the India ships\' harbour, and on the summer wind to the pepper market of Muziris', market: 'Muziris',
+    from: -25, until: 250, months: 14, sea: 'aegyptus', port: 'Alexandria',
+    through: [{ id: 'arabia_felix' }, { id: 'india' }], foes: ['the Blemmyes', 'Alexandrian rioters', 'the Bucoli'],
+    people: 'india', trade: 'a pepper merchant of Muziris',
+    // Tamil names of the kind written in Tamil-Brahmi letters on the jars found at Berenice and Myos Hormos
+    partners: ['Cattan', 'Kannan', 'Korran', 'Nakan'], sons: ['Atan', 'Elan', 'Kuttan', 'Pittan'],
+    extras: [
+      { what: 'a lot of Gangetic nard, brought down the coast from the north', short: 'nard', cost: 0.2, mult: 2.4, odds: 0.75 },
+      { what: 'a parcel of pearls from the fisheries of the south', short: 'pearls', cost: 0.15, mult: 2.6, odds: 0.7 },
+      { what: 'a load of ivory tusks', short: 'ivory', cost: 0.25, mult: 2.0, odds: 0.8 },
+    ],
+    duty: { share: 0.25, name: 'the quarter', where: 'the customs warehouse at Alexandria' },
+  },
+  // The caravans of Palmyra: the city's caravans went to the Euphrates, Vologesias and Spasinou Charax at the head of the
+  // Gulf, and the council and people honoured the caravan leaders who brought them home safe with statues in the
+  // colonnades, in Greek and Palmyrene (the caravan inscriptions, from AD 19). In AD 137 the council had its customs law
+  // cut in stone, because merchants and tax-farmers kept quarrelling over dues that custom, not the law, had fixed (the
+  // Palmyrene tariff). Silk from China has been found in the city's tombs. Until Aurelian took the city in AD 272.
+  // Palmyrenes name their sons after their grandfathers, so each partner's son bears his grandfather's name.
+  palmyra: {
+    id: 'palmyra', venture: 'palmyra_caravan', name: 'With a caravan of Palmyra',
+    way: 'by sea to Antioch, over the hills to Emesa and across the desert to Palmyra, then with the caravan to the Euphrates and Vologesias',
+    town: 'Palmyra', note: 'the caravan yards', market: 'Palmyra',
+    from: 19, until: 272, months: 10, sea: 'syria', port: 'Antioch',
+    through: [{ id: 'parthia', until: 224 }, { id: 'persia', from: 224 }], client: 'palmyra',
+    foes: ['Parthian raiders', 'the Persians', 'the Palmyrenes', 'Saracen raiders', 'Arab sheikhs'],
+    people: 'palmyra', trade: 'a caravan leader of Palmyra',
+    partners: ['Malku son of Yarhai', 'Zabdibol son of Moqimu', 'Taimarsu son of Nurbel', 'Bolbarak son of Haddudan'],
+    sons: ['Yarhai son of Malku', 'Moqimu son of Zabdibol', 'Nurbel son of Taimarsu', 'Haddudan son of Bolbarak'],
+    extras: [
+      { what: 'a bale of silk from the land of the Seres', short: 'silk', cost: 0.25, mult: 2.2, odds: 0.75 },
+      { what: 'a string of pearls from the Gulf, brought up from Charax', short: 'pearls', cost: 0.2, mult: 2.3, odds: 0.75 },
+      { what: 'a load of pepper that came up the Gulf from India', short: 'pepper', cost: 0.15, mult: 1.9, odds: 0.8 },
+    ],
+    duty: { share: 0.1, name: 'the city\'s dues', where: 'the gate of Palmyra' },
+  },
+  // The amber road: "about 600 miles from Carnuntum in Pannonia to the coast of Germany from which amber is brought,
+  // lately found out"; the Roman knight sent to buy it by Julianus, who managed Nero's gladiatorial show, brought back
+  // so much that the nets before the podium were knotted with amber, and his largest lump weighed 13 pounds (Pliny,
+  // Natural History 37.45: the 13 is that one lump, in pounds, not the whole load). Amber with ants, gnats and lizards
+  // inside it (37.46). The Aestii gather it in the shallows and on the beach, have no use for it, and take the price
+  // with wonder (Tacitus, Germania 45). Beyond the Danube the Suebian kings took tolls: Vannius grew rich on plunder
+  // and tolls (Tacitus, Annals 12.29). From Nero's reign to the troubles of the mid-third century.
+  amber: {
+    id: 'amber', venture: 'amber', name: 'North on the amber road',
+    way: 'by Aquileia over the Alps to Carnuntum on the Danube, then north through the forests to the northern sea',
+    town: 'the shore of the Aestii', note: 'the amber beaches', market: 'the shore of the Aestii',
+    from: 54, until: 250, months: 10, port: 'Carnuntum',
+    through: [{ id: 'germans' }], foes: ['the Marcomanni', 'the Quadi', 'the Iazyges', 'the Sarmatians', 'the Vandals'],
+    people: 'germans', trade: 'who brings the amber down from the Aestii',
+    partners: ['Gaiso', 'Hariso', 'Albio', 'Thiudo'], sons: ['Liubo', 'Ermo', 'Vido', 'Rando'],
+    extras: [
+      { what: 'sealskins and furs from the northern shore', short: 'furs', cost: 0.2, mult: 2.0, odds: 0.75 },
+      { what: 'lumps of amber with insects caught inside them, the kind the rich pay most for', short: 'amber with insects in it', cost: 0.15, mult: 2.6, odds: 0.7 },
+    ],
+    duty: { share: 0.1, name: 'the king\'s toll', where: 'the king\'s toll-house beyond the Danube' },
+  },
+  // Bosporan grain: Panticapaeum on its hill above the strait, with a harbour and docks for about thirty ships; King
+  // Leucon once sent 2,100,000 medimni of grain from Theodosia to Athens (Strabo 7.4.4–6), and let the Athenians off the
+  // thirtieth, his duty on grain going out (Demosthenes 20.31–33). The nomads bring hides to the market at Tanais
+  // (Strabo 11.2.3). From Pompey's settlement of the kingdom in 63 BC (data/emporia.ts keeps the same years).
+  euxine: {
+    id: 'euxine', venture: 'grain_euxine', name: 'Across the Black Sea for Bosporan grain',
+    way: 'by sea round Greece, through the Hellespont and the Bosporus and across the Black Sea',
+    town: 'Panticapaeum', note: 'the grain wharves', market: 'Panticapaeum',
+    from: -63, until: 330, months: 7, sea: 'bosporus', port: 'Panticapaeum',
+    through: [{ id: 'goths' }], client: 'bosporus', foes: ['Gothic sea-raiders', 'the Goths'],
+    people: 'bosporus', trade: 'a grain merchant of Panticapaeum',
+    partners: ['Herakleides', 'Stratonikos', 'Dadas', 'Phannes'], sons: ['Menestratos', 'Glaukias', 'Sauagas', 'Apollonios'],
+    extras: [
+      { what: 'jars of salt fish from the Maeotis', short: 'salt fish', cost: 0.2, mult: 1.9, odds: 0.8 },
+      { what: 'hides the nomads bring down to the market at Tanais', short: 'hides', cost: 0.2, mult: 1.8, odds: 0.85 },
+    ],
+    duty: { share: 0.033, name: 'the king\'s thirtieth', where: 'the king\'s harbour at Panticapaeum' },
+  },
+  // Wine for the Gauls before Caesar's war: Italian merchants carry wine by boat on the rivers and by wagon over the
+  // plains, and get a slave for a jar, a servant for a drink (Diodorus 5.26.3, from Posidonius); the broken jars lie in
+  // thousands at Bibracte. The Aedui farmed out their river tolls (Dumnorix bought them cheap for years: Caesar, Gallic
+  // War 1.18) and quarrelled with the Sequani over the tolls on the Arar, and the best salted pork that comes to Rome
+  // comes from the Sequani (Strabo 4.3.2). Until Caesar's war began in 58 BC.
+  gallia: {
+    id: 'gallia', venture: 'wine_gaul', name: 'Up the Rhône with the wine for the Gauls',
+    way: 'by sea to Massilia, then up the Rhône and the Arar by boat and over the plains by wagon',
+    town: 'Bibracte', note: 'the wine market of the Aedui', market: 'Bibracte',
+    from: -180, until: -59, months: 5, sea: 'massilia', port: 'Massilia',
+    through: [{ id: 'gauls' }, { id: 'germans', from: -71, until: -58 }], client: 'massilia',
+    foes: ['the Arverni', 'the Allobroges', 'the Cimbri', 'the Germans across the Rhine'],
+    people: 'gauls', trade: 'a noble of the Aedui who buys wine for his feasts',
+    partners: ['Cintugnatos', 'Litumaros', 'Ollognatos', 'Andecombos'], sons: ['Ategnatos', 'Cingetos', 'Uxellos', 'Eposognatos'],
+    extras: [
+      { what: 'salted hams of the Sequani', short: 'hams', cost: 0.2, mult: 1.8, odds: 0.85 },
+      { what: 'a load of Gallic cloaks', short: 'cloaks', cost: 0.2, mult: 1.7, odds: 0.85 },
+    ],
+    duty: { share: 0.1, name: 'the river toll', where: 'the toll-house of the Aedui on the Arar' },
+  },
+};

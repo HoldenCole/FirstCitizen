@@ -4,7 +4,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { store } from './store';
 import type { GameState, LogEntry } from '../engine/types';
 import { WorldMap, houseYear, rulerLine, type MapFrame } from './map';
-import { bordersIn, civicPower, POWER_DEFS, rulerIn, seatIn, sketchIn, type PowerDef, type Stance } from '../data/powers';
+import { bordersIn, civicPower, noteOf, POWER_DEFS, rulerIn, seatIn, sketchIn, type PowerDef, type Stance } from '../data/powers';
 import { POWERS } from '../data/mapRegions';
 import { PROVINCES, isRomanIn, monthsFor, provinceNameIn } from '../data/world';
 import { atWarWithRome, attitudeWord, foreignView, mightWord, powersNow, regardWord, rulerNow, warAgainst } from '../engine/foreignState';
@@ -131,7 +131,7 @@ const AUDIENCE = /\b(?:heard?|hears|audience|answers?|answered|guest-house|waite
  *  envoys heard in Rome (0), which a year of Caesar's audiences would otherwise fill the strip with. On the entry's text
  *  alone, so it holds for every module that logs world news. */
 export function newsWeight(l: LogEntry): number {
-  const dated = FOREIGN_NEWS.find((n) => n.text === l.text || n.rumour === l.text);
+  const dated = FOREIGN_NEWS.find((n) => n.text === l.text || n.rumour === l.text || n.retold?.yours === l.text || n.retold?.other === l.text);
   if (dated) return dated.kind === 'war' ? 3 : 2;
   if (Object.values(FIRST_CONTACT).some((c) => c.how === l.text)) return 2;
   if (GREAT.test(l.text)) return 3;
@@ -220,7 +220,7 @@ export function reignSpan(from: number, to: number): string {
  *  data/powers*.ts, R485). Only reigns already ended, so the card still tells no future. */
 export function pastRulers(s: GameState, def: PowerDef): { name: string; title?: string; span: string; note?: string }[] {
   return def.rulers.filter((r) => r.to < s.year).reverse()
-    .map((r) => ({ name: r.name, title: r.title ?? (r.queen ? queenly(def.title) : undefined), span: reignSpan(r.from, r.to), note: r.note }));
+    .map((r) => ({ name: r.name, title: r.title ?? (r.queen ? queenly(def.title) : undefined), span: reignSpan(r.from, r.to), note: noteOf(s, r) }));
 }
 
 /** The rulers before this one, folded: a long-lived kingdom has a long list. */
@@ -296,7 +296,7 @@ function PowerCard({ s, def }: { s: GameState; def: PowerDef }) {
       {bondsShown(s, def.id).map((b) => <p class="small world-bond" key={b.id}><span style={{ color: '#b8892d' }}>◆</span> {b.text}</p>)}
       {dealings.length > 0 && <p class="small muted">{dealings.join('; ')}.</p>}
       {exteriOf(s, def.id).length > 0 && <p class="small world-known-line">Known to your house here: {exteriOf(s, def.id).map((x) => x.name).join(', ')}.</p>}
-      <p class="world-sketch">{sketchIn(def, s.year)}</p>
+      <p class="world-sketch">{sketchIn(def, s.year, s)}</p>
       <dl class="world-facts small">
         <dt>Gods</dt><dd>{def.gods}</dd>
         <dt>Goods</dt><dd>{tradersGoods(def).join('; ')}</dd>
