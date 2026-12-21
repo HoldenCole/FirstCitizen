@@ -17,11 +17,12 @@ import * as fx from './effects';
 import { COURSES } from '../data/schools';
 import { POWER_DEFS } from '../data/powers';
 import { atWarWithRome, foreignOf, foreignView, powersNow, rulerNow } from './foreignState';
-import { exterus, knowExterus } from './exteri';
+import { knowExterus, recordsNamed } from './exteri';
 import { youngNames } from './tieLetter';
 import { ACTIONS } from './actions';
 import { courseAbroad, placeOf, studyingAt } from './place';
-import { markTakenAtSea, takenAtSea } from './praedones';
+import { captured, studentSeaOdds } from './praedones';
+import { queueStudentPirates } from './pirates';
 
 type Ctx = Record<string, string | number>;
 const sg = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
@@ -32,7 +33,7 @@ const yr = (y: number) => (y < 0 ? `${-y} BC` : `AD ${y}`);
 
 /** The pirates' years (from the rise of the Cilician strongholds to Pompey's sweep of 67 BC), how likely a first
  *  crossing is to meet them, and what the ransom does. */
-export const PEREG_PIRATES = { from: -140, to: -67, p: 0.35, stress: 5, longStress: 10, citiesInf: -3, boldDig: 3, boldPop: 2, boldP: 0.5, boldFailStress: 10 } as const;
+export const PEREG_PIRATES = { stress: 5, longStress: 10, citiesInf: -3, boldDig: 3, boldPop: 2, boldP: 0.5, boldFailStress: 10 } as const;
 /** The young noble on the bench beside you: what a friendship or a debate does. */
 export const PEREG_BENCH = { friendCost: 100, friendRegard: 4, debateDiff: 8, debateRegard: 2, debateDig: 1, debateLose: -2, debateStress: 3 } as const;
 /** The courts that sent their young men to the schools of the Greek world, if they stand this year and are at peace
@@ -64,10 +65,13 @@ export function peregrinatioMonthly(s: GameState): void {
   // the crossing: once a life, in the pirates' years, after the first month of a course abroad
   if (sc.months >= 1 && !done(s, `x${by}`)) {
     mark(s, `x${by}`);
-    // a man is taken at sea once in his life, on a student's crossing or any other (engine/praedones.ts, R488)
-    if (!takenAtSea(s) && s.year >= PEREG_PIRATES.from && s.year <= PEREG_PIRATES.to && chance(s, PEREG_PIRATES.p)) {
-      markTakenAtSea(s);
-      s.pending.push({ eventId: 'pereg_pirates', ctx: { place: c.abroad, ransom: ransomOf(s) } });
+    // a man is taken at sea once in his life, on a student's crossing or any other (engine/praedones.ts, R488): marked
+    // when he answers this scene, so a capture that never came does not count, and none is queued while another waits
+    // (R502). One throw for the crossing, at the odds of its years (studentSeaOdds, R509), and one of two tellings: these
+    // galleys, or the Cilicians off Pharmacussa who set Caesar's price (engine/pirates.ts)
+    if (chance(s, studentSeaOdds(s, c.abroad))) {
+      if (chance(s, 0.5)) { queueStudentPirates(s); return; }
+      s.pending.push({ eventId: 'pereg_pirates', ctx: { who: by, place: c.abroad, ransom: ransomOf(s) } });
       return;
     }
   }
@@ -82,7 +86,7 @@ export function peregrinatioMonthly(s: GameState): void {
     const pool = fresh.length ? fresh : courts;
     const d = pool[randInt(s, 0, pool.length - 1)];
     mark(s, `p${d.id}`);
-    const names = youngNames(s, d.id, foreignView(s, d.id)?.friend ?? '').filter((n) => !exterus(s, d.id, n));
+    const names = youngNames(s, d.id, foreignView(s, d.id)?.friend ?? '').filter((n) => !recordsNamed(s, d.id, n).length);
     if (!names.length) return;
     s.pending.push({ eventId: 'pereg_bench', ctx: { pid: d.id, name: names[randInt(s, 0, names.length - 1)], place: c.abroad, course: c.id } });
   }
@@ -116,6 +120,11 @@ function benchOf(c: Ctx): string {
   return String(c.place) === 'Rhodes' ? 'the rhetors\' school at Rhodes' : `the lecture halls of ${String(c.place)}`;
 }
 const toWhere = (c: Ctx) => (String(c.place) === 'Rhodes' ? 'among the islands off the coast of Caria' : 'off Cape Malea');
+/** He answers the scene: the life's one capture at sea, where they held him on the map of a life, the house's record
+ *  (engine/praedones.ts captured). Every answer comes here. */
+const taken = (s: GameState, c: Ctx): void => captured(s, { ...c, ...(String(c.place) === 'Rhodes'
+  ? { town: 'Pharmacussa', camp: 'a rocky island among the islands off the coast of Caria' }
+  : { town: 'Cydonia', camp: 'a rocky island off Cape Malea' }) }, 'Cilician pirates');
 const ransom = (c: Ctx) => Number(c.ransom) || 1000;
 /** The cities of the coast raise a Roman's ransom more readily for a man of standing. */
 export const citiesOdds = (s: GameState): number => clamp(0.35 + (player(s)?.dignitas ?? 0) / 200, 0.35, 0.85);
@@ -123,16 +132,17 @@ export const citiesOdds = (s: GameState): number => clamp(0.35 + (player(s)?.dig
 const EV: Record<string, EventDef> = {
   pereg_pirates: {
     id: 'pereg_pirates', image: '🌊', title: () => 'Pirates',
-    valid: (s) => !!studyingAt(s),
+    valid: (s, c) => !!studyingAt(s) && (c.who === undefined || c.who === s.playerId),
     text: (_s, c) => `On the crossing to ${String(c.place)}, two light galleys, low and fast, run your ship down ${toWhere(c)}. They are Cilicians, and they know their business: the passengers worth a ransom are taken ashore on a rocky island, the rest sent on with the ship. They set your price at ${den(ransom(c))}, to be paid within forty days, and leave you a freedman and two slaves to fetch it.`,
     options: [
       { label: 'Send to Rome for the ransom, and wait.',
         hint: (_s, c) => `Certain: −${den(ransom(c))}, stress +${PEREG_PIRATES.stress}, and you go on to your studies`,
         blocked: (s, c) => (s.player.money < ransom(c) ? `Your house cannot raise ${den(ransom(c))}.` : null),
-        effect: (s, c) => fx.join(`Your freedman comes back from Rome with the silver within the forty days, and the pirates set you ashore at ${String(c.place)} with their compliments`, fx.money(s, -ransom(c)), fx.stress(s, PEREG_PIRATES.stress)) },
+        effect: (s, c) => { taken(s, c); return fx.join(`Your freedman comes back from Rome with the silver within the forty days, and the pirates set you ashore at ${String(c.place)} with their compliments`, fx.money(s, -ransom(c)), fx.stress(s, PEREG_PIRATES.stress)); } },
       { label: 'Send your freedman to the cities of the coast: they must ransom a Roman.',
         hint: (s, c) => `${pct(citiesOdds(s))} (better with your Dignitas): the cities pay, and the house owes them, Influence ${sg(PEREG_PIRATES.citiesInf)}, stress +${PEREG_PIRATES.stress}; if not, forty days pass and you pay all your house can raise, up to ${den(ransom(c))}, and stress +${PEREG_PIRATES.longStress}`,
         effect: (s, c) => {
+          taken(s, c);
           if (fx.roll(s, citiesOdds(s))) return fx.join('The magistrates of three cities find the money between them, sooner than offend Rome, and the pirates set you ashore with a receipt', fx.influence(s, PEREG_PIRATES.citiesInf), fx.stress(s, PEREG_PIRATES.stress));
           const paid = Math.min(s.player.money, ransom(c));
           return fx.join('The cities plead their own debts, the forty days run out, and in the end the silver comes from your own house, all it can raise', fx.money(s, -paid), fx.stress(s, PEREG_PIRATES.longStress));
@@ -141,6 +151,7 @@ const EV: Record<string, EventDef> = {
         hint: (_s, c) => `You pay the ransom (−${den(ransom(c))}) either way. ${pct(PEREG_PIRATES.boldP)}: they laugh and take it for a jest, and when the story reaches Rome, Dignitas +${PEREG_PIRATES.boldDig} and popularity +${PEREG_PIRATES.boldPop}; if not, they beat you for it, stress +${PEREG_PIRATES.boldFailStress}`,
         blocked: (s, c) => (s.player.money < ransom(c) ? `Your house cannot raise ${den(ransom(c))}.` : null),
         effect: (s, c) => {
+          taken(s, c);
           const cost = fx.money(s, -ransom(c));
           if (fx.roll(s, PEREG_PIRATES.boldP)) return fx.join('You order them to be quiet while you sleep, read them your verses and call them barbarians when they do not admire them, and they laugh and call you a madman. The story goes round Rome', cost, fx.dignitas(s, PEREG_PIRATES.boldDig), fx.popularity(s, PEREG_PIRATES.boldPop));
           return fx.join('The pirates do not care for jokes from a prisoner, and you pay for this one with your ribs as well as your silver', cost, fx.stress(s, PEREG_PIRATES.boldFailStress));

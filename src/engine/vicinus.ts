@@ -29,6 +29,13 @@
 // half of the tessera to find his guest-friend's house (Plautus, Poenulus 1047–1052); the Ubii and their kin across
 // the Rhine (Tacitus, Histories 4.64); kings' and chiefs' sons raised in Roman houses (Livy 42.19.3–6; Suetonius,
 // Augustus 48: Augustus raised many kings' children with his own).
+// R501 (consultant review 37, L11 and L3): the parting reads where the governor is (engine/place.ts placeOf). A man
+// condemned and sent into exile, or relegated to an island, has no baggage to pack and no milestone to ride to: the
+// go-between's leave-taking is the late one, "there was never an hour for leave-taking", as a letter to his island,
+// or a visit to the town of his exile for a man who is his friend. A prisoner of the enemy has no parting at all. And a
+// father who is dead writes no letters: the boy raised in your house is sent for by his kinsmen, and the father's
+// name is his own (bareName), not the label a scene in Rome gave him. The go-between's name is never one the house
+// knows under another label (recordsNamed).
 import type { Exterus, GameState } from './types';
 import { EVENTS, fitting, openingText, type EventDef, type Opening } from './events';
 import { POWER_DEFS, bordersIn, footingIn, rulerIn } from '../data/powers';
@@ -41,7 +48,8 @@ import { reigningPrinceps } from './court';
 import { chance, clamp, pick, rand, weightedPick } from './rng';
 import { addOpinion, age, log, player, playerFamilyMembers, sgn, yearLabel } from './util';
 import * as fx from './effects';
-import { exterKey, exteriOf, exterus, friendRecord, isHouseFriend, knowExterus, noteExterus } from './exteri';
+import { bareName, exterKey, exteriOf, exterus, fateOf, friendRecord, isHouseFriend, knowExterus, noteExterus, recordsNamed } from './exteri';
+import { placeOf } from './place';
 import { TONGUE_MARKET, levelWith, tongueName, tongueOf } from './linguae';
 
 type Ctx = Record<string, string | number>;
@@ -144,11 +152,12 @@ const nobleOf = (c: Ctx): string => {
   return /^the men of /.test(d.people) ? `a noble of ${d.name}` : `a noble of ${d.people}`;
 };
 /** What the boy's father is asked to keep at home, as his court is. */
-const keepHome = (c: Ctx): string => {
+const keepHome = (c: Ctx, dead = false): string => {
   const k = kindOf(c);
-  if (k === 'city') return 'Ask his father to keep his city\'s outlaws and hired men at home.';
-  const who = k === 'tribes' ? 'his young men' : 'the border lords of his country';
-  return `Ask his father to keep ${who} ${sea(c) ? 'from crossing the sea to raid' : 'on their own side of the border'}.`;
+  const asked = dead ? 'his kinsmen' : 'his father';
+  if (k === 'city') return `Ask ${asked} to keep his city's outlaws and hired men at home.`;
+  const who = k === 'tribes' ? (dead ? 'their young men' : 'his young men') : 'the border lords of his country';
+  return `Ask ${asked} to keep ${who} ${sea(c) ? 'from crossing the sea to raid' : 'on their own side of the border'}.`;
 };
 
 /** The powers beside a province that could send a go-between: standing, at peace with Rome, not on a war footing. */
@@ -170,7 +179,9 @@ export const neighbourWeight = (s: GameState, id: string): number => (POWER_DEFS
 const reignsNow = (s: GameState, x: Exterus): boolean => x.role === 'king' || rulerNow(s, x.power) === x.name || (x.role === 'prince' && x.at !== 'house');
 /** A name of his court that your house does not know yet and that is not the ruler's (or undefined). */
 function freshName(s: GameState, id: string, not: string[] = []): string | undefined {
-  const free = hostNames(s, id).filter((n) => !exterus(s, id, n) && !not.includes(n) && n !== rulerNow(s, id));
+  // not a man the house knows under any label ("Bicilis, the king's companion" is Bicilis): R501
+  const nots = not.map(bareName);
+  const free = hostNames(s, id).filter((n) => !recordsNamed(s, id, n).length && !nots.includes(bareName(n)) && n !== rulerNow(s, id));
   return free.length ? pick(s, free) : undefined;
 }
 /** The man your house knows at this court who would come to the governor's tribunal: the court's guest-friend first,
@@ -236,7 +247,7 @@ function nameGo(s: GameState, id: string, prov: string): void {
   }
   if (!name) {
     const names = hostNames(s, id);
-    const fresh = names.filter((n) => !exterus(s, id, n) && !isHouseFriend(s, id, n));
+    const fresh = names.filter((n) => !recordsNamed(s, id, n).length && !isHouseFriend(s, id, n));
     name = fresh.length ? pick(s, fresh) : names.length ? pick(s, names) : 'Cotuatus';
   }
   s.sflags.vicName = name;
@@ -333,18 +344,27 @@ function parting(s: GameState): boolean {
   }
   s.flags.vicEndAt ??= now(s);
   const waited = now(s) - s.flags.vicEndAt;
+  // a prisoner of the enemy has no hour for leave-taking: the parting waits, and lapses unseen when the wait runs out
+  if (placeOf(s).kind === 'prisoner') {
+    if (waited < VIC_PART_WAIT) return false;
+    if (rec) noteExterus(s, rec, `there was no parting after your command in ${provN(s, goCtx(s, String(s.sflags.vicProv)))}: you were a prisoner of the enemy`);
+    forget(s);
+    return true;
+  }
+  const exile = exileWhere(s);
   if (s.pending.length) {
     if (waited < VIC_PART_WAIT) return false;
     // a few years and still no quiet month: he writes instead
     const c = goCtx(s, String(s.sflags.vicProv));
-    log(s, `${name} of ${town(s, c)} writes from among ${people(c)}: there was never an hour to take leave of you after your command in ${provN(s, c)}, and he sends his greeting and asks to be remembered.`, 'world');
+    log(s, `${name} of ${town(s, c)} writes from among ${people(c)}${exile ? ` to you ${exile}` : ''}: there was never an hour to take leave of you after your command in ${provN(s, c)}, and he sends his greeting and asks to be remembered.`, 'world');
     if (rec) noteExterus(s, rec, `wrote his farewell, when there was no hour to part after your command in ${provN(s, c)}`);
     forget(s);
     return true;
   }
   const c = goCtx(s, String(s.sflags.vicProv));
   c.hostage = s.flags.vicHostage ? 1 : 0;
-  if (waited >= VIC_LATE) { c.late = 1; c.ago = waited; }
+  // condemned and sent away, the governor gets the late parting wherever his sentence put him (R501)
+  if (waited >= VIC_LATE || exile) { c.late = 1; c.ago = waited; }
   c.o = rollVic(s, 'vic_part', PART_OPEN, c);
   // the hostage rides home with him (the parting says so): his record goes home now
   homeHostage(s, 'went home to his people at the parting');
@@ -374,6 +394,8 @@ function boyMonthly(s: GameState): boolean {
   const c: Ctx = { key, power: x.power, name: x.name };
   if (s.year - (x.born ?? s.year - 12) >= homeAge(s)) {
     if (atWarWithRome(s, x.power)) return false; // he waits for the peace
+    // his father fled Rome's war to your house (engine/profugi.ts): no one sends for the boy, who stays with him (R501)
+    if (x.of && fateOf(s, x.power, x.of.split('|')[1] ?? '') === 'house') return false;
     c.o = rollVic(s, 'vic_boy_home', BOY_HOME_OPEN, c);
     s.pending.push({ eventId: 'vicinus_boy_home', ctx: c });
     return true;
@@ -393,12 +415,25 @@ function sendHome(s: GameState, c: Ctx, text: string): void {
   clearBoy(s);
   log(s, `${String(c.name)}, raised in your house, goes home to ${people(c)}.`, 'world');
 }
-/** His father's name, from the record's `of`. */
-const fatherOf = (s: GameState, c: Ctx): string => { const x = s.exteri?.[String(c.key ?? '')]; return x?.of?.split('|')[1] ?? 'his father'; };
+/** His father's name, from the record's `of`: his own name, not a label a scene gave him (R501). */
+const fatherOf = (s: GameState, c: Ctx): string => { const x = s.exteri?.[String(c.key ?? '')]; const n = x?.of?.split('|')[1]; return n ? bareName(n) : 'his father'; };
+/** His father is dead (his record says so, under any label): no letter comes from him (R501). */
+export const fatherDead = (s: GameState, c: Ctx): boolean => {
+  const x = s.exteri?.[String(c.key ?? '')];
+  const k = x?.of;
+  if (!k) return false;
+  const f = s.exteri?.[k];
+  const [power, name] = k.split('|');
+  return f?.at === 'dead' || fateOf(s, f?.power ?? power, f?.name ?? name ?? '') === 'dead';
+};
+const ofFather = (s: GameState, c: Ctx): string => (fatherDead(s, c) ? `the late ${fatherOf(s, c)}` : fatherOf(s, c));
 const yearsIn = (s: GameState, c: Ctx): string => { const x = s.exteri?.[String(c.key ?? '')]; const n = x ? s.year - x.since : 0; return n <= 1 ? 'a year' : `${n} years`; };
 const BOY_HOME_OPEN: Opening[] = [
-  { text: (s, c) => `${String(c.name)} is a man, and ${fatherOf(s, c)} has sent kinsmen and a string of horses to bring him home to ${people(c)}.` },
-  { text: (s, c) => `A letter comes for ${String(c.name)} from ${fatherOf(s, c)}, and he brings it to you unopened: his father wants him home, now that he is a man.` },
+  { ok: (s, c) => !fatherDead(s, c), text: (s, c) => `${String(c.name)} is a man, and ${fatherOf(s, c)} has sent kinsmen and a string of horses to bring him home to ${people(c)}.` },
+  { ok: (s, c) => !fatherDead(s, c), text: (s, c) => `A letter comes for ${String(c.name)} from ${fatherOf(s, c)}, and he brings it to you unopened: his father wants him home, now that he is a man.` },
+  // R501: a dead father sends no kinsmen and writes no letter; his kin do
+  { ok: (s, c) => fatherDead(s, c), text: (s, c) => `${String(c.name)} is a man, and his father's kinsmen have sent a string of horses to bring him home to ${people(c)}. ${fatherOf(s, c)} is dead, and his son's place among his people has stood empty long enough.` },
+  { ok: (s, c) => fatherDead(s, c), text: (s, c) => `A letter comes for ${String(c.name)} from his father's brother, and he brings it to you unopened: ${fatherOf(s, c)} is dead, and his kinsmen want his son home, now that he is a man.` },
 ];
 
 /** The line of his record that says he took up a dead friend's half of the token (engine/senectus.ts takeUp). */
@@ -622,18 +657,37 @@ const ASK_OPEN: Opening[] = [
   { ok: tied, text: (s, c) => `${String(c.name)} of ${town(s, c)}, ${tieWho(s, c)}, sends the interpreters away, as he always does with you, and asks a favour as between your houses. ${pastLine(s, c)}` },
 ];
 /** "eight months" or "two years": how long ago the command ended, for a late parting. */
-const agoText = (c: Ctx): string => { const m = Number(c.ago) || 0; if (m < 12) return `${m} months`; const y = Math.round(m / 12); return y === 1 ? 'a year' : `${['', '', 'two', 'three', 'four'][y] ?? y} years`; };
-const notLate = (_s: GameState, c: Ctx): boolean => !Number(c.late);
+const agoText = (c: Ctx): string => { const m = Number(c.ago) || 0; if (m <= 1) return 'a month'; if (m < 12) return `${m} months`; const y = Math.round(m / 12); return y === 1 ? 'a year' : `${['', '', 'two', 'three', 'four'][y] ?? y} years`; };
+/** Where the head of the house serves his sentence, for a parting he never had (R501): "on Amorgos", "at Massilia",
+ *  "in your exile" where the save keeps no place; undefined when he is not in exile. */
+export function exileWhere(s: GameState): string | undefined {
+  if (!player(s)?.exiled) return undefined;
+  const p = placeOf(s);
+  if ((p.kind !== 'exile' && p.kind !== 'court') || p.at === 'away from Rome') return 'in your exile';
+  return p.where;
+}
+/** Relegated to an island: no one comes without Caesar's leave, and his friends write. */
+const onIsland = (s: GameState): boolean => { const p = placeOf(s); return p.kind === 'exile' && p.where.startsWith('on '); };
+const exiled = (s: GameState): boolean => !!exileWhere(s);
+/** He comes to the town of your exile himself: a friend of your house, or a man whose regard runs high, unless you are
+ *  on an island; anyone else writes, or (his regard below 0) sends word by a trader. */
+const exileVisit = (s: GameState, c: Ctx): boolean => exiled(s) && !onIsland(s) && regard(s, c) >= 0 && (!!c.tie || regard(s, c) >= VIC_FRIEND || s.foreign?.[pid(c)]?.friend === String(c.name));
+const agoClause = (c: Ctx): string => (Number(c.ago) ? ` ${agoText(c)} ago` : '');
+const notLate = (s: GameState, c: Ctx): boolean => !exiled(s) && !Number(c.late);
 /** A late parting from a man who comes himself (his regard not below 0): the opening names him, so the body says "he". */
 const cameLate = (s: GameState, c: Ctx): boolean => !!Number(c.late) && (s.foreign?.[pid(c)]?.you ?? 0) >= 0;
 const PART_OPEN: Opening[] = [
   { ok: notLate, text: (s, c) => `Your command in ${provN(s, c)} is over, and the baggage is packed.` },
   { ok: notLate, text: (s, c) => `Your successor has his lictors and his edict, and you are no longer the governor of ${provN(s, c)}.` },
   { ok: notLate, text: (s, c) => `The last of your accounts for ${provN(s, c)} are sealed and the road home is open.` },
-  { ok: (s, c) => cameLate(s, c), text: (s, c) => `Your command in ${provN(s, c)} ended ${agoText(c)} ago, and there was never an hour for leave-taking; ${String(c.name)} of ${town(s, c)} has waited for one, and it has come.` },
-  { ok: (s, c) => cameLate(s, c), text: (s, c) => `${String(c.name)} of ${town(s, c)} has come a long road with traders of his people, ${agoText(c)} after your command in ${provN(s, c)} ended, to take his leave of you as it should have been taken.` },
+  { ok: (s, c) => !exiled(s) && cameLate(s, c), text: (s, c) => `Your command in ${provN(s, c)} ended ${agoText(c)} ago, and there was never an hour for leave-taking; ${String(c.name)} of ${town(s, c)} has waited for one, and it has come.` },
+  { ok: (s, c) => !exiled(s) && cameLate(s, c), text: (s, c) => `${String(c.name)} of ${town(s, c)} has come a long road with traders of his people, ${agoText(c)} after your command in ${provN(s, c)} ended, to take his leave of you as it should have been taken.` },
   // a late parting from a man who will not come: the body says he sends a boy instead
-  { ok: (s, c) => !!Number(c.late) && !cameLate(s, c), text: (s, c) => `Your command in ${provN(s, c)} ended ${agoText(c)} ago, and there was never an hour for leave-taking.` },
+  { ok: (s, c) => !exiled(s) && !!Number(c.late) && !cameLate(s, c), text: (s, c) => `Your command in ${provN(s, c)} ended ${agoText(c)} ago, and there was never an hour for leave-taking.` },
+  // R501: the governor condemned and sent away: the late parting, where his sentence put him
+  { ok: (s, c) => exileVisit(s, c), text: (s, c) => `${String(c.name)} of ${town(s, c)} has come a long road to find you ${exileWhere(s)}. Your command in ${provN(s, c)} ended${agoClause(c)}, and there was never an hour for leave-taking; he would not let Rome's sentence stand in the way of one.` },
+  { ok: (s, c) => exiled(s) && !exileVisit(s, c) && regard(s, c) >= 0, text: (s, c) => `A letter finds you ${exileWhere(s)}, carried by traders of his people: ${String(c.name)} of ${town(s, c)} has heard of your sentence. Your command in ${provN(s, c)} ended${agoClause(c)}, and there was never an hour for leave-taking.` },
+  { ok: (s, c) => exiled(s) && regard(s, c) < 0, text: (s, c) => `Your command in ${provN(s, c)} ended${agoClause(c)}, and there was never an hour for leave-taking. Word of ${String(c.name)} of ${town(s, c)} finds you ${exileWhere(s)}, by a trader's mouth.` },
 ];
 const OPENS: Record<Beat, Opening[]> = { market: MARKET_OPEN, raid: RAID_OPEN, ask: ASK_OPEN };
 
@@ -668,7 +722,26 @@ function sonOfHis(s: GameState, c: Ctx): Exterus | undefined {
 }
 /** How he sees you off: to the last milestone, or (a late parting) out to the gate. */
 const seeOff = (c: Ctx): string => (Number(c.late) ? 'walks out with you to the gate' : 'rides with you to the last milestone');
+/** The parting in exile (R501): a visit to the town of your exile, a letter to your island, or a trader's word. */
+const exileBody = (s: GameState, c: Ctx): string => {
+  const y = regard(s, c);
+  const f = s.foreign?.[pid(c)];
+  const kid = sonOfHis(s, c);
+  const boy = Number(c.hostage) ? ' The boy you took as a hostage went home to his people when your command ended.' : '';
+  const son = kid ? ` His son ${kid.name} is still in your house in Rome, and he asks you to be a father to the boy until he is a man, exile or no exile.` : '';
+  if (exileVisit(s, c)) {
+    if (isHouseFriend(s, pid(c), String(c.name))) return `He stays a day and a night with you and embraces you at the parting, as old friends part: the half of the token your houses keep says the rest. Rome's sentence, he says, is Rome's business, not his.${boy}${son}`;
+    if (tokenDue(s, c)) return `He stays a day and a night with you, and before he goes asks why your houses have never broken a token between them. He takes from his belt a little bronze token, two hands clasped, and holds it out to be broken between you: a man in exile, he says, has need of friends.${boy}${son}`;
+    return `He stays a day and a night with you, embraces you at the parting, and asks to be remembered to your house${f?.friend ? ` and to ${f.friend}` : ''}.${boy}${son}`;
+  }
+  if (y >= 0) {
+    if (tokenDue(s, c)) return `He sends with it half of a little bronze token, two hands clasped, and asks you to keep it: when Rome lets you go home, his house and yours will know each other by it.${boy}${son}`;
+    return `You were a fair neighbour, he writes; he is sorry for your fortune, sends his greeting, and asks to be remembered.${boy}${son}`;
+  }
+  return `He does not write. ${kindOf(c) === 'tribes' ? `The young men of ${people(c)}` : `The men of ${homeOf(c)} who ride on the border`} remember the governor of ${provN(s, c)}, the trader says, and they have heard where Rome has sent him.${boy}${son}`;
+};
 const partBody = (s: GameState, c: Ctx): string => {
+  if (exiled(s)) return exileBody(s, c);
   const y = regard(s, c);
   // the late opening has named him already: the body does not name him twice
   const late = cameLate(s, c);
@@ -817,35 +890,46 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => `${openingText(PART_OPEN, s, c)} ${partBody(s, c)}`,
     options: [
       { label: 'Break the bronze token with him.',
+        // in exile, a token sent in a letter is kept, not broken (R501)
+        labelFn: (s, c) => (exiled(s) && !exileVisit(s, c) ? 'Keep the half of the token he sent.' : 'Break the bronze token with him.'),
         hidden: (s, c) => !tokenDue(s, c),
         blocked: (s, c) => (tokenDue(s, c) ? null : 'He offers no token.'),
         hint: () => fx.join('He becomes your guest-friend among his people', courtHint(PART.tokenYou)),
         effect: (s, c) => {
           const f = foreignOf(s, pid(c));
           if (!f.friend) f.friend = String(c.name);
-          knowExterus(s, pid(c), String(c.name), 'go', { token: true, note: `broke a guest-token with you when your command in ${provN(s, c)} ended` });
-          log(s, `${String(c.name)} of ${town(s, c)}, ${nobleOf(c)}, is your guest-friend: you broke a bronze token of clasped hands between you when your command in ${provN(s, c)} ended.`, 'world');
-          return fx.join(`You break the token and each keep a hand. ${String(c.name)} is your guest-friend among ${people(c)}, and his sons will be your sons' guest-friends`, court(s, c, PART.tokenYou));
+          const away = exileWhere(s);
+          knowExterus(s, pid(c), String(c.name), 'go', { token: true, note: away ? `broke a guest-token with you in your exile, after your command in ${provN(s, c)}` : `broke a guest-token with you when your command in ${provN(s, c)} ended` });
+          log(s, `${String(c.name)} of ${town(s, c)}, ${nobleOf(c)}, is your guest-friend: ${away ? `he sent you half of a bronze token of clasped hands ${away}` : `you broke a bronze token of clasped hands between you when your command in ${provN(s, c)} ended`}.`, 'world');
+          return fx.join(away && !exileVisit(s, c) ? `You keep his half of the token with your few things. ${String(c.name)} is your guest-friend among ${people(c)}, and his sons will be your sons' guest-friends` : `You break the token and each keep a hand. ${String(c.name)} is your guest-friend among ${people(c)}, and his sons will be your sons' guest-friends`, court(s, c, PART.tokenYou));
         } },
       { label: 'Leave him a parting gift.',
+        labelFn: (s, c) => (!exiled(s) ? 'Leave him a parting gift.' : exileVisit(s, c) ? 'Give him a parting gift.' : 'Send him a parting gift.'),
         blocked: (s) => (s.player.money < PART.gift ? 'You cannot spare it.' : null),
         hint: () => fx.join(`−${den(PART.gift)}`, courtHint(PART.giftYou)),
         effect: (s, c) => { note(s, c, 'parted from you with your gift of a silver cup and a sword'); return fx.join('You send him a silver cup and a good sword, and he sends back his thanks', fx.money(s, -PART.gift), court(s, c, PART.giftYou)); } },
       { label: 'Ride on.',
+        labelFn: (s, c) => (!exiled(s) ? 'Ride on.' : exileVisit(s, c) ? 'See him off, and let him go.' : 'Let the letter lie.'),
         hint: () => 'Nothing changes',
-        effect: (s, c) => { log(s, `The governor of ${provN(s, c)} leaves his province; ${people(c)} watch him go.`, 'world'); note(s, c, `saw you ride on when your command in ${provN(s, c)} ended`); return 'You ride on, and the frontier is someone else\'s now.'; } },
+        effect: (s, c) => {
+          if (exiled(s)) {
+            note(s, c, exileVisit(s, c) ? `came to you in your exile, after your command in ${provN(s, c)}, and parted from you there` : `wrote to you in your exile, after your command in ${provN(s, c)}`);
+            return exileVisit(s, c) ? 'He rides away in the morning, and you go back to your exile.' : 'The letter goes into the chest with the others from the world you have left.';
+          }
+          log(s, `The governor of ${provN(s, c)} leaves his province; ${people(c)} watch him go.`, 'world'); note(s, c, `saw you ride on when your command in ${provN(s, c)} ended`); return 'You ride on, and the frontier is someone else\'s now.';
+        } },
     ],
   },
   vicinus_boy_latin: {
     id: 'vicinus_boy_latin', image: '📜',
     title: (_s, c) => `${String(c.name)}'s Latin`,
     valid: (s, c) => !!boyRec(s, c) && alive(s),
-    text: (s, c) => `${String(c.name)}, the son of ${fatherOf(s, c)} of ${people(c)}, has been ${yearsIn(s, c)} in your house. His Latin is the Latin of your grooms and muleteers, salted with oaths that send the women from the room; his tutor wants a rod for him, and he wants a horse.`,
+    text: (s, c) => `${String(c.name)}, the son of ${ofFather(s, c)} of ${people(c)}, has been ${yearsIn(s, c)} in your house. His Latin is the Latin of your grooms and muleteers, salted with oaths that send the women from the room; his tutor wants a rod for him, and he wants a horse.`,
     options: [
       { label: 'Hire him a proper tutor, a Greek of learning.',
         blocked: (s) => (s.player.money < BOY.tutor ? 'You cannot spare it.' : null),
-        hint: () => fx.join(`−${den(BOY.tutor)}`, `${courtHint(BOY.tutorYou)} (his father hears that his son writes like a Roman)`),
-        effect: (s, c) => { const x = boyRec(s, c); if (x) noteExterus(s, x, 'was given a Greek tutor in your house, and learned to write a good Latin'); return fx.join(`The Greek is hired, the oaths grow rarer, and ${String(c.name)} writes his father a letter in Latin that his father has read to him by a trader`, fx.money(s, -BOY.tutor), court(s, c, BOY.tutorYou)); } },
+        hint: (s, c) => fx.join(`−${den(BOY.tutor)}`, `${courtHint(BOY.tutorYou)} (${fatherDead(s, c) ? 'his kin hear' : 'his father hears'} that his son writes like a Roman)`),
+        effect: (s, c) => { const x = boyRec(s, c); if (x) noteExterus(s, x, 'was given a Greek tutor in your house, and learned to write a good Latin'); return fx.join(`The Greek is hired, the oaths grow rarer, and ${String(c.name)} writes ${fatherDead(s, c) ? 'his mother a letter in Latin that she has read to her by a trader' : 'his father a letter in Latin that his father has read to him by a trader'}`, fx.money(s, -BOY.tutor), court(s, c, BOY.tutorYou)); } },
       { label: 'Let him learn it in the stable and the street.',
         hint: () => 'Nothing changes',
         effect: (s, c) => { const x = boyRec(s, c); if (x) noteExterus(s, x, 'learned his Latin in your stables'); return `${String(c.name)} learns his Latin where he likes, and swears in it beautifully`; } },
@@ -875,7 +959,7 @@ const EV: Record<string, EventDef> = {
     id: 'vicinus_boy_fever', image: '🤒',
     title: (_s, c) => `${String(c.name)} Has the Fever`,
     valid: (s, c) => !!boyRec(s, c) && alive(s),
-    text: (s, c) => `The fever of the Roman summer has found ${String(c.name)}, who grew up where the air is clean, and men of his country die of it. He asks for ${fatherOf(s, c)} in his sleep.`,
+    text: (s, c) => `The fever of the Roman summer has found ${String(c.name)}, who grew up where the air is clean, and men of his country die of it. ${fatherDead(s, c) ? `He asks in his sleep for his father, who is dead.` : `He asks for ${fatherOf(s, c)} in his sleep.`}`,
     options: [
       { label: 'Send for the best physician in Rome, whatever he costs.',
         blocked: (s) => (s.player.money < BOY.doctor ? 'You cannot afford him.' : null),
@@ -888,7 +972,7 @@ const EV: Record<string, EventDef> = {
           const x = boyRec(s, c);
           if (x) knowExterus(s, x.power, x.name, x.role, { at: 'dead', note: 'died of the Roman fever in your house' });
           clearBoy(s);
-          log(s, `${String(c.name)}, the son of ${fatherOf(s, c)} of ${people(c)}, dies of fever in your house.`, 'bad');
+          log(s, `${String(c.name)}, the son of ${ofFather(s, c)} of ${people(c)}, dies of fever in your house.`, 'bad');
           return fx.join(`The fever does not break. ${String(c.name)} is burned on a pyre by the Tiber, and his ashes go home in an urn`, court(s, c, BOY.deathYou));
         } },
     ],
@@ -904,14 +988,14 @@ const EV: Record<string, EventDef> = {
         hint: () => fx.join(`−${den(BOY.giftCost)}`, courtHint(BOY.giftYou)),
         effect: (s, c) => { const r = court(s, c, BOY.giftYou); sendHome(s, c, 'went home a man, with your gifts'); return fx.join(`${String(c.name)} rides away on your horse with your sword at his side, and turns twice in the saddle to wave`, fx.money(s, -BOY.giftCost), r); } },
       { label: 'Ask his father to keep his young men on their own side of the border.',
-        labelFn: (_s, c) => keepHome(c),
+        labelFn: (s, c) => keepHome(c, fatherDead(s, c)),
         hint: () => courtHint(BOY.askYou, BOY.askAtt),
-        effect: (s, c) => { const r = court(s, c, BOY.askYou, BOY.askAtt); sendHome(s, c, 'went home a man, carrying your word to his father'); return fx.join(`${String(c.name)} carries your words home, and his father swears to them; a friend who asks is a little less a friend`, r); } },
+        effect: (s, c) => { const dead = fatherDead(s, c); const r = court(s, c, BOY.askYou, BOY.askAtt); sendHome(s, c, dead ? 'went home a man, carrying your word to his kinsmen' : 'went home a man, carrying your word to his father'); return fx.join(`${String(c.name)} carries your words home, and ${dead ? 'his kinsmen swear' : 'his father swears'} to them; a friend who asks is a little less a friend`, r); } },
       { label: 'Keep him two more years: he is not finished.',
         hidden: (s) => !!s.flags.vicBoyKept,
         blocked: (s) => (s.flags.vicBoyKept ? 'He has been kept two years already.' : null),
         hint: () => `${courtHint(BOY.keepYou)}; he goes home at ${VIC_BOY_HOME + 2}`,
-        effect: (s, c) => { s.flags.vicBoyKept = 1; const x = boyRec(s, c); if (x) noteExterus(s, x, 'was kept two more years in your house'); return fx.join(`${fatherOf(s, c)}'s kinsmen ride home without him`, court(s, c, BOY.keepYou)); } },
+        effect: (s, c) => { s.flags.vicBoyKept = 1; const x = boyRec(s, c); if (x) noteExterus(s, x, 'was kept two more years in your house'); return fx.join(fatherDead(s, c) ? 'His father\'s kinsmen ride home without him' : `${fatherOf(s, c)}'s kinsmen ride home without him`, court(s, c, BOY.keepYou)); } },
     ],
   },
   vicinus_token: {

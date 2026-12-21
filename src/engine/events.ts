@@ -13,7 +13,8 @@ import { advocateChance, advocateCost, benchLine, bribeCost, CHARGES, findAdvoca
 import { isChristian } from './religionState';
 import { CHILD_EVENTS_OK, isWard } from './childState';
 import { DECORATIONS } from '../data/histwars';
-import { PROVINCES } from '../data/world';
+import { PROVINCES, provinceNameIn } from '../data/world';
+import { capitalIn } from '../data/mapRegions';
 import { provState } from './provstate';
 import { ensureRoster } from './campaign';
 
@@ -376,6 +377,15 @@ const sonDebt = (c: Record<string, unknown>) => SON_DEBTS[Math.abs(Math.trunc(Nu
 /** the sum asked: fixed when the scene is queued, half as much again for each time before (an old save's scene: 6,000) */
 const sonDebtSum = (c: Record<string, unknown>) => Number(c.sum) || 6000;
 
+/** The ways word of restless slaves comes from your great estate (EVENTS.slave_unrest). */
+const SLAVE_UNREST = [
+  'Your overseer writes from the south: the slaves on your estate are muttering, and two have run to the hills. There is talk of a prophet among them.',
+  'A letter from your bailiff in the south: the field gangs refuse the night work, and the chains in the slave barracks were found filed through. He asks what you want done.',
+  'Your overseer\'s freedman rides up from the estate with bad news: a Syrian among the slaves breathes fire from his mouth, says the Goddess speaks to him, and the gangs listen.',
+  'The neighbours write before your own people do: your slaves have been seen meeting by night in the olive groves, and a shepherd says they are gathering sickles.',
+  'Your overseer writes that the herdsmen on the estate, who go armed against wolves, have begun robbing travellers on the road, and the field slaves are slipping away to join them.',
+] as const;
+
 export const EVENTS: Record<string, EventDef> = {
   // ————————————————— System / scripted —————————————————
   intro: {
@@ -438,7 +448,7 @@ export const EVENTS: Record<string, EventDef> = {
   will_contested: {
     id: 'will_contested', image: '⚖', title: (s, c) => `${shortName(s.people[String(c.pid)])} Contests the Will`,
     valid: (s, c) => !!s.people[String(c.pid)]?.alive,
-    text: (s, c) => `${shortName(s.people[String(c.pid)])}, cut out of the will, brings a suit before the centumviral court: the hundred judges who hear inheritance cases in the Basilica Julia. He claims the will is undutiful, made against a son by a father not in his right mind. Half of Rome comes to watch a family tear itself apart.`,
+    text: (s, c) => `${shortName(s.people[String(c.pid)])}, cut out of the will, brings a suit before the centumviral court: the hundred judges who hear inheritance cases ${s.year >= -46 ? 'in the Basilica Julia' : 'in the Forum'}. He claims the will is undutiful, made against a son by a father not in his right mind. Half of Rome comes to watch a family tear itself apart.`,
     options: [
       { label: 'Defend the will in court.', hint: (s) => `Your chance: ${Math.round(willChance(s) * 100)}%. Win: dignitas +4. Lose: a quarter of the estate goes to him, dignitas −4`,
         effect: (s, c) => {
@@ -470,7 +480,11 @@ export const EVENTS: Record<string, EventDef> = {
     id: 'death_in_family', image: '⚱', title: () => 'Mourning',
     text: (_s, c) => `Your ${c.rel}, ${c.name}, has died.${c.note ? ` ${c.note}` : ''} The house goes into mourning; the hearth is cold for nine days.\n\nHow will you bury ${String(c.rel).match(/^(wife|mother|daughter|sister|aunt|niece|grandmother|granddaughter|kinswoman|stepmother|daughter-in-law|sister-in-law)$/) ? 'her' : 'him'}?`,
     options: [
-      { label: 'Quietly, with the family alone.', hint: () => 'Stress +12', effect: (s) => fx.join('The pyre is lit at dusk outside the city, and the ashes go into the family tomb', fx.stress(s, 12)) },
+      // burned until the second century, buried after it (Macrobius, Saturnalia 7.7.5); a Christian house buries its dead
+      // with the priest's prayers (R506)
+      { label: 'Quietly, with the family alone.', hint: () => 'Stress +12', effect: (s) => fx.join(isChristian(s) ? 'At dusk the priest says the prayers, and the body is laid in the family tomb to wait for the resurrection'
+        : s.year >= 150 ? 'At dusk the body is carried out to the family tomb by the road and laid in a coffin of carved stone'
+        : 'The pyre is lit at dusk outside the city, and the ashes go into the family tomb', fx.stress(s, 12)) },
       {
         label: 'A funeral procession and a eulogy from the Rostra.',
         labelFn: (s) => (houseHasMasks(s) ? 'A funeral procession with the ancestor masks, and a eulogy from the Rostra.' : 'A funeral procession through the Forum, and a eulogy from the Rostra.'),
@@ -884,7 +898,10 @@ export const EVENTS: Record<string, EventDef> = {
   slave_unrest: {
     id: 'slave_unrest', image: '⛓', title: () => 'Restless Slaves',
     weight: (s) => (hasProp(s, 'latifundium') && s.world.slaveUnrest > 40 ? 3 : 0), cooldown: 12,
-    text: () => 'Your overseer writes from the south: the slaves on your estate are muttering, and two have run to the hills. There is talk of a prophet among them.',
+    // five ways the news comes, so a long life on a great estate does not hear the same letter every year (the fire-
+    // breathing Syrian prophet is Eunus of the first slave war in Sicily, and the armed herdsmen turned robbers its
+    // beginning: Diodorus 34/35.2.5–7, 2.27–31)
+    text: (s) => vary(s, SLAVE_UNREST, 13),
     options: [
       { label: 'Crack down hard.', hint: () => 'Slave unrest +2; 25%: a revolt (your latifundium condition −40)', effect: (s) => { s.world.slaveUnrest = clamp(s.world.slaveUnrest + 2, 0, 100); return chance(s, 0.25) ? (s.player.properties.find((p) => p.type === 'latifundium')!.condition -= 40, 'The crackdown sparks a revolt; buildings burn before it is crushed.') : 'Order is restored by the whip.'; } },
       { label: 'Improve their rations and promise manumission for the loyal.', hint: () => '−3,000 denarii', effect: (s) => fx.join(fx.money(s, -3000), fx.standing(s, 'populares', 1)) },
@@ -911,7 +928,7 @@ export const EVENTS: Record<string, EventDef> = {
   plague_abroad: {
     id: 'plague_abroad', image: '☠', title: (s, c) => { const k = pestilenceOf(s, String(c.prov)); return k === 'antonine' ? 'The Pestilence from the East' : k === 'cyprian' ? 'The Great Pestilence' : c.role === 'army' ? 'Pestilence in the Camp' : 'Pestilence in the Province'; },
     weight: (s) => { const st = plagueStation(s); return !st ? 0 : pestilenceOf(s, st.prov) ? 3 : 0.3; }, cooldown: 60,
-    ctx: (s) => { const st = plagueStation(s); return st ? { prov: st.prov, role: st.role } : undefined; },
+    ctx: (s) => { const st = plagueStation(s); return st ? openCtx(s, 'plagueAbroad', PLAGUE_ABROAD_OPEN, { prov: st.prov, role: st.role }) : undefined; },
     // gone if he came home, or changed posts, while it waited
     valid: (s, c) => { const st = plagueStation(s); return !!st && st.prov === c.prov && st.role === c.role; },
     text: (s, c) => plagueText(s, c),
@@ -1091,9 +1108,26 @@ export function pestilenceOf(s: GameState, prov: string): 'antonine' | 'cyprian'
   if ((y === 249 && prov === 'aegyptus') || (y >= 250 && y <= 262) || ((y === 269 || y === 270) && GOTHIC_WAR.has(prov))) return 'cyprian';
   return undefined;
 }
+/** The province as its year names it (Hispania Citerior is Tarraconensis from 27 BC: data/world.ts provinceNameIn) and
+ *  the town its governor sits in (data/mapRegions.ts capitalIn). */
+const plagueProv = (s: GameState, c: Ctx): string => (PROVINCES[String(c.prov)] ? provinceNameIn(String(c.prov), s.year) : 'the province');
+const plagueSeat = (s: GameState, c: Ctx): string => capitalIn(String(c.prov), s.year)?.[0] ?? 'the governor\'s town';
+/** An ordinary pestilence in a province, in more than one set of words (consultant review 37: 67 of 70 were the same).
+ *  The dead were burned until the second century AD and buried after it: by Macrobius' day "there is no burning of the
+ *  bodies of the dead" (Saturnalia 7.7.5). The vows go to Asclepius before Constantine and the sick to the churches
+ *  after him, as Dionysius of Alexandria tells of the Christians in the plague of his day (Eusebius, Church History 7.22). */
+const PLAGUE_ABROAD_OPEN: Opening[] = [
+  { text: (s, c) => `A pestilence is going through ${plagueProv(s, c)}. The shops are shut, the courts do not sit, and the only traffic in the streets is the carts of the dead.` },
+  { ok: (s) => s.year < 150, text: (s, c) => `A fever came into ${plagueSeat(s, c)} with the summer's travellers, and it has gone out along the roads to every town in ${plagueProv(s, c)}. The pyres outside the gates burn day and night, and the smoke hangs over the fields.` },
+  { ok: (s) => s.year >= 150, text: (s, c) => `A fever came into ${plagueSeat(s, c)} with the summer's travellers, and it has gone out along the roads to every town in ${plagueProv(s, c)}. The gravediggers outside the gates cannot dig fast enough, and the dead wait for them in rows.` },
+  { text: (s, c) => `Word comes in from the villages of ${plagueProv(s, c)}: whole households are down with a fever, and the harvest is rotting in the fields because no one is well enough to bring it in. In ${plagueSeat(s, c)} men are already afraid of the winter.` },
+  { ok: (s) => s.year < 313, text: (s, c) => `Sickness in ${plagueProv(s, c)}. It took the children first and now it is taking the old; at ${plagueSeat(s, c)} the temples are full of men vowing a gift to Asclepius if they are spared, and charms hang on the doors of the sick.` },
+  { ok: (s) => s.year >= 313, text: (s, c) => `Sickness in ${plagueProv(s, c)}. It took the children first and now it is taking the old; at ${plagueSeat(s, c)} the sick are carried into the churches to be prayed over, and the bishop's clergy go out to bury the dead whom no one else will touch.` },
+  { text: (s, c) => `The physicians of ${plagueSeat(s, c)} have a name for it and no cure. A fever is going through ${plagueProv(s, c)}, and in the great houses the slaves are dying faster than their masters can buy more.` },
+];
 function plagueText(s: GameState, c: Ctx): string {
   const prov = String(c.prov);
-  const name = PROVINCES[prov]?.name ?? 'the province';
+  const name = plagueProv(s, c);
   const role = plagueRole(s, c);
   const kind = pestilenceOf(s, prov);
   const what = kind === 'antonine'
@@ -1104,7 +1138,7 @@ function plagueText(s: GameState, c: Ctx): string {
         ? 'Autumn in the marshes below Syracuse. The heat and the foul air off the Anapus have brought pestilence into both camps: the Carthaginians on the low ground by the river are dying in thousands, and your own men have begun to sicken.'
         : role === 'army'
           ? 'Sickness has come into the camp. It began in the lines nearest the water, a fever and then the flux; now men die in the hospital tents faster than the burial parties can dig, and the rest look at the ground and mutter that it is cursed.'
-          : `A pestilence is going through ${name}. The shops are shut, the courts do not sit, and the only traffic in the streets is the carts of the dead.`;
+          : openingText(PLAGUE_ABROAD_OPEN, s, c);
   const ask = role === 'army' ? 'The camp prefect and the surgeons are waiting outside your tent for orders.'
     : role === 'governor' ? 'The councils of the cities send to the governor\'s residence to ask what he will do.'
       : 'It is in your own quarters too: two of your slaves have begun to cough, and the clerks and soldiers under you watch to see what you will do.';

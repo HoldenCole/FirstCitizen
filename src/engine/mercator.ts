@@ -20,7 +20,7 @@ import { clamp, pick, rand, randInt } from './rng';
 import { age, fmtMoney, log, player } from './util';
 import { MERCHANT_ROADS, VENTURES, type MerchantRoad } from '../data/trades';
 import { MAX_VENTURES, SAILING_CLOSED, ventureOdds, ventureReturn } from './commerce';
-import { exterKey, exterus, knowExterus, moveRegard, noteExterus, regardOf, regardWordOf } from './exteri';
+import { exterKey, exterus, knowExterus, moveRegard, noteExterus, recordsNamed, regardOf, regardWordOf } from './exteri';
 import { noteJourney } from './iterVitae';
 import { seaRaidLine, seaRaidScene } from './praedones';
 import { serving } from './exsiliumState';
@@ -275,7 +275,7 @@ function goBar(s: GameState): string | null {
 
 /** A partner on the road for a house that has none there (or has lost him): a man it does not know yet, if any. */
 function choosePartner(s: GameState, r: MerchantRoad): string {
-  const fresh = r.partners.filter((n) => !exterus(s, r.people, n));
+  const fresh = r.partners.filter((n) => !recordsNamed(s, r.people, n).length);
   return pick(s, fresh.length ? fresh : r.partners);
 }
 

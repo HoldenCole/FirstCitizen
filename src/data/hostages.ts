@@ -42,6 +42,11 @@ export const NAME_POOLS: Record<string, readonly string[]> = {
   // the Moors: Baga (Livy 29.30), Volux son of Bocchus (Sallust, Jugurtha 101, 105), Bogud (Caesar, African War 23),
   // Mastanesosus (Cicero, Against Vatinius 12)
   moorish: ['Baga', 'Volux', 'Bogud', 'Mastanesosus'],
+  // the Moors under the emperors: Mazippa, Tacfarinas' Moorish ally (Tacitus, Annals 2.52), Aedemon, who rose to avenge
+  // King Ptolemy (Pliny, Natural History 5.11), Salabus (Cassius Dio 60.9), Faraxen, taken near Auzia in AD 260 (an
+  // inscription of Auzia), and Nubel's house, Firmus, Gildo, Mascezel, Zammac, Mazuca and Dius (Ammianus 29.5.2–15;
+  // Orosius 7.36), so a boy of AD 346 is not called by the name of a king of 38 BC (consultant 37, L13)
+  mauretanian: ['Mazippa', 'Aedemon', 'Salabus', 'Faraxen', 'Nubel', 'Firmus', 'Gildo', 'Mascezel', 'Zammac', 'Mazuca', 'Dius'],
   // Thrace: Bitis son of Cotys, a hostage in Rome in 168 BC (Livy 45.42), Sadalas son of Cotys (Caesar, Civil War 3.4),
   // Rhoemetalces and Rhescuporis (Tacitus, Annals 2.64), Diegylis and his son Zibelmius (Diodorus 33.14–15)
   thracian: ['Bitis', 'Sadalas', 'Rhoemetalces', 'Rhescuporis', 'Diegylis', 'Zibelmius', 'Cotys'],
@@ -86,6 +91,8 @@ export const POOL_YEARS: Partial<Record<string, [from: number, until: number]>> 
   gothic: [238, 500],
   palmyrene: [200, 273],
   persian: [224, 700],
+  moorish: [-220, 0],
+  mauretanian: [1, 500],
 };
 
 /** Each man's own tribe, where his people was a land of many tribes: a boy drawn for the Gauls or the Germans takes
@@ -117,7 +124,7 @@ export const ENEMY_PEOPLE: Record<string, HostagePeople> = {
   'the Cantabri': { adj: 'Cantabrian', power: 'iberians', pool: 'iberian' },
   'the Astures': { adj: 'Asturian', power: 'iberians', pool: 'iberian' },
   'the Lusitanians': { adj: 'Lusitanian', power: 'iberians', pool: 'iberian' },
-  'Moorish raiders': { adj: 'Moorish', power: 'mauri', pool: 'moorish' },
+  'Moorish raiders': { adj: 'Moorish', power: 'mauri', pool: 'mauretanian' },
   'the Moorish tribes': { adj: 'Moorish', power: 'mauri', pool: 'moorish' },
   'Frankish sea-raiders': { adj: 'Frankish', power: 'germans', pool: 'frankish' },
   'the Franks': { adj: 'Frankish', power: 'germans', pool: 'frankish' },

@@ -30,6 +30,18 @@
 // expired warrant for the state post. A vow made at sea falls due when you land. A captain who sails in the closed
 // season names his price; a guest-friend whose town lies by the road takes you in for the night; nothing takes more
 // money than you carry. After Theodosius shut the temples (AD 391-392) a pagan pays his vow in a back room.
+//
+// R502 (consultant review 37, L8 and proposal 6): every crossing's raiders are engine/praedones.ts's. Its watch runs
+// first here, every month, busy or not, so that no crossing is missed (a governor's, an exile's, an envoy's, as well as
+// the officers' this hook has always sailed), and a crossing's dice wait for a free month instead of being lost. A
+// voyage of this hook's own throws its dice through praedones (once: the watch does not throw it again), and a crossing
+// that fell to the raiders brings no storm besides. On the road, brigands may stop the party: in most years a band of
+// runaway slaves and herdsmen (Augustus posted guards against them, Suetonius, Augustus 32; still the knight Robustus
+// and Pliny's townsman Metilius Crispus vanished on Italy's roads with their slaves, Pliny, Letters 6.25); on the Appian
+// Way in AD 205-207, Bulla Felix and his six hundred, who robbed Italy for two years under the emperors' noses, knew who
+// left Rome and who landed at Brundisium and what each carried, took a share and let them go, and sent a captured
+// centurion back with the message that masters should feed their slaves, so that they would not turn brigand (Dio
+// 77.10).
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick, randInt } from './rng';
@@ -42,7 +54,7 @@ import { bond } from './hospitium';
 import { POST_BY_ID } from './imperial';
 import { OFFICES } from '../data/offices';
 import { PROVINCES } from '../data/world';
-import { crossingTo, seaRaidScene } from './praedones';
+import { crossingRaid, crossingTo, crossingsMonthly } from './praedones';
 
 type Ctx = Record<string, string | number>;
 export type Season = 'open' | 'doubtful' | 'closed';
@@ -77,6 +89,8 @@ export const PASSED_BY = 3;
 export const HUNT_DIFF = 8;
 export const HUNT_GAIN = { dignitas: 3, clients: 2 };
 export const HUNT_HURT = 6;
+/** Brigands in the road (R502): your escort against them, flight, and a word with Bulla Felix. */
+export const LATRO = { fightDiff: 10, fightDig: 3, fightHurt: 8, flee: 0.5, fleeHurt: 4, fleeStress: 4, talkDiff: 9, talkDig: 2, talkPop: 2, talkStress: 4 } as const;
 export const MULES = 300;
 export const INFORMER = 0.25;
 export const INFORMED = { dignitas: 4, opinion: 5 };
@@ -128,6 +142,11 @@ export const banditOdds = (s: GameState): number => (s.year < -27 || (s.year >= 
 export const stolenSum = (s: GameState): number => Math.min(Math.max(0, cash(s) - INN), Math.round(clamp(s.player.money * 0.02, 50, 1500) / 10) * 10);
 export const robbedSum = (s: GameState): number => Math.min(cash(s), Math.round(clamp(s.player.money * 0.04, 100, 3000) / 10) * 10);
 export const huntOdds = (s: GameState): number => fx.checkChance(s, 'martial', HUNT_DIFF);
+/** Brigands in the road: your escort beats them off, or you talk your way past Bulla Felix. */
+export const fightOdds = (s: GameState): number => fx.checkChance(s, 'martial', LATRO.fightDiff);
+export const talkOdds = (s: GameState): number => fx.checkChance(s, 'oratory', LATRO.talkDiff);
+/** Bulla Felix's share: half of what brigands would take. */
+export const bullaShare = (s: GameState): number => Math.round(robbedSum(s) / 2 / 10) * 10;
 /** The state post and its dated warrants: from Augustus, but only once the Principate had settled (AD 14). */
 export const permitAge = (s: GameState): boolean => s.year >= 14 && (s.era === 'principate' || s.era === 'civil_war') && s.princepsId !== s.playerId;
 
@@ -170,6 +189,16 @@ const roadKey = (c: Ctx): Road => (String(c.road) in ROADS ? String(c.road) : 'a
 const roadOf = (c: Ctx) => ROADS[roadKey(c)];
 /** Your guest-friend's house is a short ride from tonight's stage. */
 const hostNear = (s: GameState, c: Ctx) => !!c.town && hostStage(s, roadKey(c)) === c.town;
+/** Bulla Felix's years on the Appian Way, AD 205-207 (Dio 77.10). */
+const bulla = (s: GameState, c: Ctx) => s.year >= 205 && s.year <= 207 && roadKey(c) === 'appia';
+/** Who holds the hills: the armed shepherds of the south's drove roads (in 185 BC a praetor condemned seven thousand of
+ *  them in Apulia: Livy 39.29.8–9), the bands of the civil wars before Augustus' road posts (Suetonius, Augustus 32), the
+ *  deserters of the third century's short reigns, and between them the runaway slaves and herdsmen no road post can
+ *  keep out of the woods. */
+const bandOf = (s: GameState): string => (s.year < -88 ? 'shepherds and runaway slaves with clubs and spears; the herdsmen who drive the flocks along the drove roads rob travellers when the grazing is poor'
+  : s.year < -27 ? 'runaway slaves and herdsmen with clubs and spears, of the kind that have held the hills of Italy since the civil wars'
+  : s.year >= 235 && s.year < 285 ? 'deserters and runaway slaves, some with army swords, of the kind these years of short reigns have filled the hills with'
+    : 'runaway slaves and herdsmen with clubs and spears; the road posts are miles apart, and the woods are thick');
 const byRoad = (s: GameState, prov: string): boolean => { const r = ROUTE[prov] ?? 'road'; return r === 'road' || (r === 'both' && chance(s, 0.5)); };
 
 // ————— the watch —————
@@ -207,6 +236,7 @@ function watch(s: GameState): void {
 
 export function iterMonthly(s: GameState): void {
   if (s.gameOver) return;
+  crossingsMonthly(s); // every crossing's raiders (engine/praedones.ts, R502): watched every month, thrown in a free one
   watch(s);
   if (s.pending.length || player(s).exiled) return;
   if (s.flags.iterVow) { s.pending.push({ eventId: 'iter_votum', ctx: {} }); return; } // you pay when you land
@@ -225,15 +255,17 @@ function journey(s: GameState, dir: Dir, prov: string, what: string): void {
   const long = LONG.has(prov);
   const ctx: Ctx = { who: s.playerId, dir, prov, what, season, long: long ? 1 : 0, port: portOf(s, prov, dir) };
   if (!byRoad(s, prov)) {
-    // in the pirates' years, or the Goths', the crossing may fall to them instead (engine/praedones.ts, R488)
-    const raid = seaRaidScene(s, prov, crossingTo(s, prov, dir));
+    // in the raiders' years the crossing may fall to them instead (engine/praedones.ts, R488, R502), thrown once: a
+    // crossing already taken brings no storm
+    const raid = crossingRaid(s, dir, prov, crossingTo(s, prov, dir), what === 'command' ? 'province' : what);
+    if (raid === 'taken') return;
     if (raid) { go(s, raid.eventId, { ...ctx, ...raid.ctx }); return; }
     if (season === 'closed' ? chance(s, SCENE_CHANCE) : chance(s, stormOdds(season, long))) go(s, season === 'closed' ? 'iter_mare_clausum' : 'iter_tempestas', ctx);
     return;
   }
   if (!chance(s, SCENE_CHANCE)) return;
   const road: Road = ROAD_OF[prov] ?? 'flaminia';
-  const id = pick(s, ['iter_caupona', 'iter_viator', ...(permitAge(s) ? ['iter_diploma'] : [])]);
+  const id = pick(s, ['iter_caupona', 'iter_viator', 'iter_latrones', ...(permitAge(s) ? ['iter_diploma'] : [])]);
   const near = id === 'iter_caupona' ? hostStage(s, road) : undefined;
   const town = near && chance(s, HOST_NIGHT) ? near : pick(s, ROADS[road].towns);
   go(s, id, { ...ctx, road, town, days: randInt(s, 3, 25) });
@@ -485,6 +517,38 @@ const EV: Record<string, EventDef> = {
       { label: 'Ride on.',
         hint: (s) => (isChristian(s) ? `Pietas −${PASSED_BY}: the priest and the Levite passed by on the other side` : 'Nothing spent and nothing gained: he is not your affair'),
         effect: (s) => fx.join('You leave him to the next traveller', isChristian(s) ? pietas(s, -PASSED_BY) : '') },
+    ],
+  },
+  iter_latrones: {
+    id: 'iter_latrones', image: '🗡', title: (s, c) => (bulla(s, c) ? 'Bulla Felix' : 'Brigands'),
+    valid: still,
+    text: (s, c) => (bulla(s, c)
+      ? `Past ${c.town} on ${roadOf(c).name}, men step out of the trees on both sides of the road, and more close in behind: Bulla Felix's band. He has six hundred men, and has robbed Italy for two years under the emperors' noses; he knows who leaves Rome and who lands at Brundisium, and what each of them carries. A man in a good cloak with a pleasant face tells you that Bulla takes a share from every traveller and lets him go on, and that he would like yours.`
+      : `Below a wooded hill past ${c.town} on ${roadOf(c).name}, men come out of the trees ahead of you and behind: ${bandOf(s)}. Their leader wants your purse and your mules, and your escort is looking at you.`),
+    options: [
+      { label: 'Give them what they ask.', labelFn: (s, c) => (bulla(s, c) ? 'Give Bulla his share.' : 'Give them what they ask.'),
+        hint: (s, c) => { const n = bulla(s, c) ? bullaShare(s) : robbedSum(s); return `Certain: ${n ? `−${den(n)} denarii` : 'they find no money on you (0 denarii)'}, and you go on with your mules`; },
+        effect: (s, c) => (bulla(s, c)
+          ? fx.join('The man in the good cloak counts out exactly half of what you carry, thanks you, and wishes you a good journey', lose(s, bullaShare(s)))
+          : fx.join(robbedSum(s) ? 'They take the purse and the strongbox, and leave you the mules and your lives' : 'They turn out your baggage, find no money, and let you go with curses', lose(s, robbedSum(s)))) },
+      { label: 'Have your escort fight their way through.',
+        hint: (s, c) => `Martial check ${pct(fightOdds(s))}: they scatter into the woods, dignitas +${LATRO.fightDig}; otherwise a beating (health −${LATRO.fightHurt}) and ${robbedSum(s) ? `−${den(robbedSum(s))} denarii, everything you carry${bulla(s, c) ? ' instead of his half' : ''}` : 'nothing for them to take (0 denarii)'}`,
+        effect: (s, c) => {
+          if (chance(s, fightOdds(s))) return fx.join(bulla(s, c) ? 'Your escort charges, and the band melts into the trees as Bulla\'s men always do. Nobody in Italy has ever caught him, and you have not either, but you have kept your purse' : 'Your escort charges with you at its head, and the brigands break and run for the trees', fx.dignitas(s, LATRO.fightDig));
+          return fx.join('There are too many of them. Your escort is beaten to the ground, and you with it', fx.health(s, -LATRO.fightHurt), lose(s, robbedSum(s)));
+        } },
+      { label: 'Turn the carriage and ride for it.', labelFn: (s, c) => (bulla(s, c) ? 'Ask to see Bulla, and tell him what you think of brigands.' : 'Turn the carriage and ride for it.'),
+        hint: (s, c) => (bulla(s, c)
+          ? `Oratory check ${pct(talkOdds(s))}: he laughs, lets you go with your purse, and gives you a message for the emperors (dignitas +${LATRO.talkDig}, popularity +${LATRO.talkPop} when the story goes round Rome); if not, he takes his share all the same (−${den(bullaShare(s))} denarii) and your boots with it, stress +${LATRO.talkStress}`
+          : `${pct(LATRO.flee)} you get clear (stress +${LATRO.fleeStress}); otherwise they catch you at the ford: ${robbedSum(s) ? `−${den(robbedSum(s))} denarii` : 'no money to take (0 denarii)'}, health −${LATRO.fleeHurt}`),
+        effect: (s, c) => {
+          if (bulla(s, c)) {
+            if (chance(s, talkOdds(s))) return fx.join('Bulla hears you out on a fallen tree, with his men grinning round him, and laughs. He lets you keep your purse. "Tell your masters," he says, "to feed their slaves, so that they do not take to the woods"', fx.dignitas(s, LATRO.talkDig), fx.popularity(s, LATRO.talkPop));
+            return fx.join('Bulla is not amused. His men take his share and your boots, and you walk the next mile barefoot', lose(s, bullaShare(s)), fx.stress(s, LATRO.talkStress));
+          }
+          if (chance(s, LATRO.flee)) return fx.join('The mules bolt the right way for once. You leave the brigands shouting in the road', fx.stress(s, LATRO.fleeStress));
+          return fx.join('A wheel goes into a rut at the ford, and they have you', lose(s, robbedSum(s)), fx.health(s, -LATRO.fleeHurt));
+        } },
     ],
   },
   iter_diploma: {

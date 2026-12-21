@@ -107,7 +107,7 @@ describe('Round 407: kings in Rome in every age', () => {
     f.you = 0; delete f.friend;
     EVENTS.vis_eumenes.options[2].effect(s, {});
     expect(f.you).toBe(VISIT.eumHost);
-    expect(f.friend).toBe('Philetaerus, the king\'s brother');
+    expect(f.friend).toBe('Philetaerus'); // his own name; the label is his record's first line (Round 511)
     expect(s.player.money).toBe(100_000 - VISIT.eumDinner);
     f.friend = 'Someone else';
     EVENTS.vis_eumenes.options[2].effect(s, {});

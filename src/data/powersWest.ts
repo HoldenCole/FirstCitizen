@@ -579,8 +579,11 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     // Greuthungi and Tervingi, AD 375–376 (Ammianus 31.3)
     strength: [[238, 40], [251, 60], [269, 50], [271, 45], [332, 50], [367, 60], [375, 45], [378, 75], [382, 60], [395, 65]],
     // over the lower Danube into Moesia (Zosimus 1.23–24; Jordanes, Getica 101–103) and by sea to Asia; their raid by sea
-    // on Macedonia and Athens in 267–268 is Macedonia's 'Gothic sea-raiders' (data/world.ts), not a border
-    borders: ['moesia', 'dacia', 'asia'], warName: 'the Goths',
+    // on Macedonia and Athens in 267–268 is Macedonia's 'Gothic sea-raiders' (data/world.ts), not a border. Asia lies on
+    // no shore of theirs: their ships reached it only in the years of the sea raids, from the first through the Bosporus
+    // (Zosimus 1.34–35) to the burning of the temple of Artemis at Ephesus (Jordanes, Getica 107) and Tacitus' war of
+    // AD 275 (Zosimus 1.63), the years of Asia's 'Gothic sea-raiders' (data/world.ts) (consultant review 37)
+    borders: ['moesia', 'dacia', 'asia'], borderFrom: { asia: 255 }, borderTo: { asia: 275 }, warName: 'the Goths',
     // Jordanes, Getica 41
     gods: 'their ancestral gods, chief among them a war god honoured with the blood of captives',
     goods: ['slaves', 'horses', 'furs', 'cattle and hides'],

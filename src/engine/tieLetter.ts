@@ -16,8 +16,8 @@ import * as fx from './effects';
 import { atWarWithRome, attitudeWord, foreignOf, foreignView, mightWord, powersNow, rulerNow } from './foreignState';
 import { atSeat, POWER_DEFS, rulerIn } from '../data/powers';
 import { inheritedTie, type Tie } from './tieAbroad';
-import { HOST_LISTS, hostNames, hostTown } from './hospites';
-import { exterKey, exterus, knowExterus, plainName } from './exteri';
+import { HOST_LISTS, hostNames, hostTown, plainOf } from './hospites';
+import { exterKey, exterus, knowExterus, plainName, recordsNamed } from './exteri';
 import { failingHeir } from './regisMors';
 import { homeTownMan, placeOf, rulerTitle } from './place';
 
@@ -263,13 +263,14 @@ export function youngNames(s: GameState, pid: string, friend: string): string[] 
   const d = POWER_DEFS[pid];
   const barred = new Set([rulerNow(s, pid), d ? rulerIn(d, s.year)?.name : undefined, friend ? plainName(friend) : undefined].filter((n): n is string => !!n).map(nameKey));
   const dated = new Set((HOST_LISTS[pid] ?? []).filter((h) => h[1] !== -9999).map((h) => h[0]));
-  const plain = (HOST_LISTS[pid] ?? []).filter((h) => h[1] === -9999).map((h) => h[0]);
+  // the plain names of this year (a plain name may carry years of its own: engine/hospites.ts)
+  const plain = plainOf(s, pid);
   return [...new Set([...plain, ...hostNames(s, pid)])].filter((n) => !dated.has(n) && !barred.has(nameKey(n)));
 }
 /** Name the young man: one of his court's names the house does not know yet, if there is one. Rolls the dice. */
 function youngName(s: GameState, pid: string, friend: string): string {
   const all = youngNames(s, pid, friend);
-  const fresh = all.filter((n) => !exterus(s, pid, n));
+  const fresh = all.filter((n) => !recordsNamed(s, pid, n).length);
   const list = fresh.length ? fresh : all.length ? all : ['Dionysius', 'Apollonius', 'Menippus'].filter((n) => nameKey(n) !== nameKey(friend));
   return list[randInt(s, 0, list.length - 1)];
 }

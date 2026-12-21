@@ -45,8 +45,13 @@ export const RENOWN_FOR = [0, 12, 30, 55, 85, 120];
 /** campaigns of seniority needed for each rank */
 export const CAMPAIGNS_FOR = [0, 1, 2, 4, 6, 9];
 /** The men who lived through Cannae serve on under the Senate's decree until Hannibal is out of Italy (engine/cannenses.ts,
- *  s.flags.cannensis): no discharge, and no orders that take them out of their province. */
-export const decreeHolds = (s: GameState): string | null => (s.flags.cannensis ? 'The Senate\'s decree keeps the men of Cannae under arms until Hannibal is out of Italy.' : null);
+ *  s.flags.cannensis): no discharge, no orders that take them out of their province, and none of the winter's offers
+ *  that would (engine/season.ts). Before the decree comes (March 215 BC), a man who cut his way out of the ring
+ *  (flags.cannRanks) is held under arms with the rest of the survivors until the Senate has judged them (Round 503: the
+ *  remnant gathered at Canusium went to Sicily whole, Livy 22.54–57, 23.25.7); before, he could take his discharge in
+ *  the winter after Cannae and slip the decree. */
+export const decreeHolds = (s: GameState): string | null => (s.flags.cannensis ? 'The Senate\'s decree keeps the men of Cannae under arms until Hannibal is out of Italy.'
+  : s.flags.cannRanks ? 'The men who lived through Cannae are held under arms until the Senate decides what is to be done with them.' : null);
 
 /** bounty on discharge, by rank */
 const PRAEMIA = [1500, 2500, 4000, 10_000, 22_000, 60_000];
@@ -417,7 +422,8 @@ const discharge: EventDef = {
 const orders: EventDef = {
   id: 'soldier_orders', image: '🦅',
   title: () => 'New Orders',
-  valid: (s) => !!s.player.soldier,
+  // orders queued before the Senate's decree came are not obeyed after it (Round 503): the decree holds him where it sent him
+  valid: (s) => !!s.player.soldier && !decreeHolds(s),
   text: (s, c) => {
     const war = s.world.wars.find((w) => w.province === c.to);
     return `The legion has been idle too long. Orders come from Rome: march to ${provName(String(c.to))}${war ? `, where Rome is at war with ${war.name}` : ''}.`;

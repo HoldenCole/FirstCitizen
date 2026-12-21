@@ -23,12 +23,12 @@ import { factionName } from './factionNames';
 import * as fx from './effects';
 import { VISITS } from './romeVisitors';
 import { REGII } from './regii';
-import { HOST_LISTS, hostNames } from './hospites';
+import { hostNames, plainOf } from './hospites';
 import { FIRST_CONTACT, knownToRome, metRome } from '../data/firstContact';
 import { peaceWith } from '../data/peaces';
 import { retell } from '../data/histwars';
 import { RIVALRIES } from '../data/rivalries';
-import { exteriOf, exterus, isHouseFriend, knowExterus, plainName } from './exteri';
+import { exteriOf, exterus, isHouseFriend, knowExterus, plainName, recordsNamed } from './exteri';
 import { paxHolds } from './paxSenatus';
 import { bornOf, diesOf } from './senectus';
 import { awayInYear, caesarAway as onTheRoad } from '../data/itinera';
@@ -264,7 +264,9 @@ function frontierRaids(s: GameState): void {
     if (p <= 0 || !chance(s, p)) continue;
     const prov = pick(s, raidTargets(s, def));
     const f = foreignOf(s, def.id);
-    const severity = f.might >= 70 ? 3 : f.might >= 45 ? 2 : 1;
+    // under the emperors only the record's wars are grave (data/limesRecord.ts names 17): a raid is at most serious (R513, on R500's hook)
+    const imperial = s.year >= -27 && (s.era === 'principate' || (s.era === 'civil_war' && s.sflags.cwFromPrincipate === '1'));
+    const severity = f.might >= 70 && !imperial ? 3 : f.might >= 45 ? 2 : 1;
     const war: War = {
       id: newId(s, 'w'), name: def.warName!, province: prov.id, enemyStrength: clamp(Math.round(25 + f.might * 0.7 + randInt(s, -5, 5)), 20, 95),
       startedYear: s.year, progress: 0, severity,
@@ -511,8 +513,12 @@ export const annexedNow = (s: GameState, id: string): boolean => ANNEXED.some((a
  *  once Rome has met them (data/firstContact.ts): no embassy comes from a people Rome has had no dealings with, nor from
  *  a kingdom just made a province (annexedNow). */
 export function envoyPowers(s: GameState): PowerDef[] {
-  return powersNow(s).filter((d) => metRome(s, d.id) && !fighting(s, d) && !annexedNow(s, d.id) && (romanNeighbours(s, d).length > 0 || ['ally', 'client'].includes(footingIn(d, s.year))));
+  return powersNow(s).filter((d) => metRome(s, d.id) && !inArms(s, d) && !annexedNow(s, d.id) && (romanNeighbours(s, d).length > 0 || ['ally', 'client'].includes(footingIn(d, s.year))));
 }
+/** At war with Rome: in a war of the game's, or in the years the dated footing makes war though no war of the game's names
+ *  them. No Caledonian embassy waited on Caesar in AD 80 and 81, while Agricola was marching into their country
+ *  (Tacitus, Agricola 22–25) (consultant review 37). */
+const inArms = (s: GameState, d: PowerDef): boolean => fighting(s, d) || footingIn(d, s.year) === 'war';
 
 /** Caesars who sent embassies on to the Senate: Tiberius let the House hear the Greek cities plead their rights of
  *  sanctuary (Tacitus, Annals 3.60–63), and Claudius stood before it with the Parthian envoys who asked for Meherdates
@@ -678,7 +684,7 @@ function envoys(s: GameState): void {
       if (absMonth(s) - (s.flags.fenvWaitAt ?? 0) >= 3) { delete s.sflags.fenvWait; delete s.flags.fenvWaitAt; }
       return;
     }
-    const how = def && stands(s, def) && !fighting(s, def) && !annexedNow(s, def.id) ? hearing(s, r === '1') : undefined;
+    const how = def && stands(s, def) && !inArms(s, def) && !annexedNow(s, def.id) ? hearing(s, r === '1') : undefined;
     if (def && how && s.flags.fenvYear !== s.year && s.pending.length <= 1) {
       delete s.sflags.fenvWait;
       delete s.flags.fenvWaitAt;
@@ -1000,9 +1006,10 @@ export function unheard(s: GameState, def: PowerDef, ref: boolean): void {
  *  of Arminius) nor the man who reigns over them, nor (R461) a man your house knows already, who would come as himself. */
 function envoyName(s: GameState, id: string): string {
   const king = (rulerNow(s, id) ?? '').split(' ')[0];
-  const names = (HOST_LISTS[id] ?? []).filter((h) => h[1] === -9999 && h[0] !== king).map((h) => h[0]);
+  // a plain name of his people in this year (engine/hospites.ts plainOf: not a Picts' name in AD 80)
+  const names = plainOf(s, id).filter((n) => n !== king);
   const list = names.length ? names : hostNames(s, id);
-  const fresh = list.filter((n) => !exterus(s, id, n));
+  const fresh = list.filter((n) => !recordsNamed(s, id, n).length);
   return pick(s, fresh.length ? fresh : list) ?? 'One of the envoys';
 }
 

@@ -24,6 +24,13 @@
 //   fight. The mirror: Maroboduus, who had spent his youth in Rome (Strabo 7.1.3), stayed out of Arminius' war and sent
 //   Varus' head on to Augustus (Velleius 2.119), though Segestes could not hold the Cherusci back (Annals 1.55): a
 //   hostage who went home Rome's friend holds his people back, at a stated chance, when they go to war with Rome.
+// R501 (consultant review 37, L3): the friendship's end is the man's fate, and the house's record of him keeps it
+// (engine/exteri.ts fateExterus): the refugee who reaches Rome lives under your roof (at 'house', and engine/profugi.ts
+// takes up his life there), the man taken on the road or put to death by his own people is dead, and the man driven
+// out is gone. Every reader of the record respects it: engine/senectus.ts lets no dead man die again of old age and
+// buries the refugee in Rome, and engine/bellumDacicum.ts asks the record where Bicilis is before he can be taken in
+// the mountains. The scene's title and lines name him by his own name (bareName), not by the label a scene in Rome
+// gave him ("Bicilis, the king's companion").
 // Wire belliReditusMonthly into turn.ts right after foreignMonthly; game.ts imports this module for its scenes.
 import type { GameState, War } from './types';
 import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from './events';
@@ -37,6 +44,8 @@ import { hostTown } from './hospites';
 import { offerHostage } from './hostage';
 import { atSeat, POWER_DEFS } from '../data/powers';
 import { provinceNameIn } from '../data/world';
+import { bareName, fateExterus } from './exteri';
+import { REFUGE_NOTE, friendFell, refugeeCame } from './profugi';
 
 type Ctx = Record<string, string | number>;
 
@@ -77,6 +86,8 @@ const now = (s: GameState) => s.stats.monthsPlayed;
 const gen = (s: GameState) => s.player.generation;
 const alive = (s: GameState) => !!s.people[s.playerId]?.alive;
 const pidOf = (c: Ctx) => String(c.pid ?? '');
+/** The guest-friend by his own name, for a title or a sentence ("Bicilis", not "Bicilis, the king's companion"). */
+const nm = (c: Ctx) => bareName(String(c.name ?? ''));
 const mineOf = (c: Ctx) => Number(c.mine) === 1;
 const standsNow = (s: GameState, id: string) => !!id && powersNow(s).some((d) => d.id === id);
 const peopleOf = (id: string) => POWER_DEFS[id]?.people ?? 'his people';
@@ -275,7 +286,7 @@ function plight(s: GameState, c: Ctx): string {
   const where = war ? provinceNameIn(war.province, s.year) : 'the frontier';
   const head = `Rome's war with ${peopleOf(pid)} has come to his door. ${cap(w.who)} ${w.has} men watching his house, because all his people know whose guest-friend he is, and the legions in ${where} are burning the villages along the frontier.`;
   const why = mineOf(c)
-    ? `It was your own motion that sent the legions: ${w.who} ${w.has} had your name read out in council as the Roman who asked for this war, and every man there knows that ${String(c.name)} is your guest-friend.`
+    ? `It was your own motion that sent the legions: ${w.who} ${w.has} had your name read out in council as the Roman who asked for this war, and every man there knows that ${nm(c)} is your guest-friend.`
     : 'Both sides suspect him now: his own people for his Roman friend, and the legions for his people.';
   return `${head} ${why} Silver and a ship could bring him out to Rome; ${commanding(s, c) ? 'an order of yours' : 'a letter to the general'} could spare his estates; or you can leave him to his own people.`;
 }
@@ -352,7 +363,7 @@ export function belliReditusMonthly(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   belli_hospes: {
-    id: 'belli_hospes', image: '🕯️', title: (_s, c) => `${String(c.name)} and the War`,
+    id: 'belli_hospes', image: '🕯️', title: (_s, c) => `${nm(c)} and the War`,
     valid: (s, c) => alive(s) && !player(s).exiled && !!warById(s, c.wid) && standsNow(s, pidOf(c)) && foreignView(s, pidOf(c))?.friend === String(c.name),
     text: (s, c) => `${openingText(HOSPES_OPEN, s, c)} ${plight(s, c)}`,
     options: [
@@ -360,19 +371,26 @@ const EV: Record<string, EventDef> = {
         hint: (s, c) => { const p = outOdds(s, c); return `−${den(OUT.cost)} for the ship and the guards' silver. ${pct(p)} (the war, and their regard for you): he reaches Rome and lives there as your client (clients ${sg(OUT.clients)}). If he is taken on the road (${pct(1 - p)}), he is put to death. Either way his people lose him: he is your guest-friend no longer, and their regard for you ${sg(outLoss(c))}${mineOf(c) ? ' (the war was your own motion)' : ''}`; },
         blocked: (s) => (s.player.money < OUT.cost ? `You need ${den(OUT.cost)}.` : null),
         effect: (s, c) => {
-          const pid = pidOf(c), name = String(c.name);
+          const pid = pidOf(c), name = String(c.name), n = nm(c);
           const p = outOdds(s, c); // the odds the player was shown, before anything moves
           const f = foreignOf(s, pid);
           if (f.friend === name) delete f.friend;
           const paid = fx.money(s, -OUT.cost);
           const r = moveRegard(s, pid, outLoss(c));
           if (chance(s, p)) {
-            s.player.houseHistory.push(`${yearLabel(s.year)}: ${name}, a noble of ${peopleOf(pid)}, fled Rome's war on his people and lived in Rome as a client of ${shortName(player(s))}.`);
-            log(s, `${name}, your guest-friend among ${peopleOf(pid)}, escapes Rome's war on his people and comes to live in Rome under your protection.`, 'good');
-            return fx.join(`Your silver opens a gate, and a ship is waiting. ${name} reaches Rome with his son, two slaves and the clothes he stands in, and your house takes him in`, paid, fx.clients(s, OUT.clients), r);
+            // he lives in Rome under your roof from now on (R501): his record says so, and engine/profugi.ts takes him up
+            fateExterus(s, pid, name, 'friend', 'house', REFUGE_NOTE);
+            const { son, here } = refugeeCame(s, pid, name);
+            s.player.houseHistory.push(`${yearLabel(s.year)}: ${n}, a noble of ${peopleOf(pid)}, fled Rome's war on his people and lived in Rome as a client of ${shortName(player(s))}.`);
+            log(s, `${n}, your guest-friend among ${peopleOf(pid)}, escapes Rome's war on his people and comes to live in Rome under your protection.`, 'good');
+            const came = here ? `two slaves and the clothes he stands in, and your house takes him in beside his son ${son}, who lives under your roof already`
+              : `${son ? `his son ${son}` : 'his son'}, two slaves and the clothes he stands in, and your house takes him in`;
+            return fx.join(`Your silver opens a gate, and a ship is waiting. ${n} reaches Rome with ${came}`, paid, fx.clients(s, OUT.clients), r);
           }
-          log(s, `${name}, your guest-friend among ${peopleOf(pid)}, is taken on the road out of his country and put to death as a friend of Rome.`, 'bad');
-          return fx.join(`The men you paid were paid better by others. ${name} is taken on the road out of his country and put to death as a friend of Rome`, paid, r);
+          fateExterus(s, pid, name, 'friend', 'dead', 'was taken on the road out of his country and put to death as a friend of Rome');
+          friendFell(s, pid, name);
+          log(s, `${n}, your guest-friend among ${peopleOf(pid)}, is taken on the road out of his country and put to death as a friend of Rome.`, 'bad');
+          return fx.join(`The men you paid were paid better by others. ${n} is taken on the road out of his country and put to death as a friend of Rome`, paid, r);
         } },
       { label: 'Have the legions spare his estates.',
         hint: (s, c) => (commanding(s, c)
@@ -380,7 +398,7 @@ const EV: Record<string, EventDef> = {
           : `Influence ${sg(-SPARE.influence)}. ${pct(spareOdds(s))} (your dignitas): the general spares his estates, and ${peaceNote}; otherwise (${pct(1 - spareOdds(s))}) his villages burn with the rest, and nothing else changes`),
         blocked: (s, c) => (!commanding(s, c) && s.player.influence < SPARE.influence ? `You need ${SPARE.influence} influence.` : null),
         effect: (s, c) => {
-          const name = String(c.name);
+          const name = nm(c);
           if (commanding(s, c)) {
             const cmd = s.player.command!;
             const l0 = cmd.loyalty;
@@ -399,13 +417,16 @@ const EV: Record<string, EventDef> = {
       { label: 'Leave him to his own people.',
         hint: (s, c) => `${rulerNow(s, pidOf(c)) ? 'He is put to death' : 'He is driven out of his country'} as a friend of Rome, and is your guest-friend no longer; their regard for you ${sg(leaveLoss(c))}${mineOf(c) ? `, dignitas ${sg(LEAVE.dignitasMine)} (the war was your own motion, and Rome hears what it cost your guest-friend)` : ''}`,
         effect: (s, c) => {
-          const pid = pidOf(c), name = String(c.name);
+          const pid = pidOf(c), name = String(c.name), n = nm(c);
           const killed = !!rulerNow(s, pid);
           const f = foreignOf(s, pid);
           if (f.friend === name) delete f.friend;
           const r = moveRegard(s, pid, leaveLoss(c));
-          log(s, `${name}, your guest-friend among ${peopleOf(pid)}, is ${killed ? 'put to death' : 'driven out of his country'} as a friend of Rome.`, 'bad');
-          return fx.join(killed ? `You do nothing. Months later a trader tells you how ${name} died` : `You do nothing. ${name} is driven from his people with nothing, and you hear no more of him`, r, mineOf(c) ? fx.dignitas(s, LEAVE.dignitasMine) : '');
+          // his fate in the house's record (R501): dead, or gone where no letter finds him
+          if (killed) { fateExterus(s, pid, name, 'friend', 'dead', 'was put to death by his own people as a friend of Rome'); friendFell(s, pid, name); }
+          else fateExterus(s, pid, name, 'friend', 'gone', 'was driven from his people as a friend of Rome, and your house heard no more of him');
+          log(s, `${n}, your guest-friend among ${peopleOf(pid)}, is ${killed ? 'put to death' : 'driven out of his country'} as a friend of Rome.`, 'bad');
+          return fx.join(killed ? `You do nothing. Months later a trader tells you how ${n} died` : `You do nothing. ${n} is driven from his people with nothing, and you hear no more of him`, r, mineOf(c) ? fx.dignitas(s, LEAVE.dignitasMine) : '');
         } },
     ],
   },

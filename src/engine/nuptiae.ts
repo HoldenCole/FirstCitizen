@@ -358,13 +358,14 @@ const EV: Record<string, EventDef> = {
           return fx.join(`Ten witnesses, a sheep, and a loaf of spelt broken between the two of them on two chairs joined under one fleece, with the Flamen of Jupiter in his spiked cap reciting words older than the city. The old senators nod; there are few left who can say their daughters married so`, fx.money(s, -FARREUM), `dowry −${fmtMoney(paid)} denarii`, fx.standing(s, 'optimates', FARR_STANDING), fx.dignitas(s, FARR_DIG), `${house(s, g)} ${sgn(WED_HOUSE + FARR_HOUSE)}`, `${shortName(d)}'s opinion ${sgn(FARR_HER)}: she cannot come home now`);
         } },
       { label: 'A sacrifice and a dinner for the two houses, within the law.',
+        labelFn: (s) => (isChristian(s) ? 'A blessing and a dinner for the two houses, within the law.' : 'A sacrifice and a dinner for the two houses, within the law.'),
         hint: (s, c) => { const g = G(s, c)!; return `${Cap(terms(s, g))}; nothing more spent; her opinion ${sgn(PLAIN_HER)} (she had dreamed of more)`; },
         effect: (s, c) => {
           const d = D(s, c)!; const g = G(s, c)!;
           const paid = wed(s, d, g);
           addOpinion(d, PLAIN_HER, 'Her wedding was a small one');
           s.pending.unshift({ eventId: 'nuptiae_deductio', ctx: { d: d.id, g: g.id, rite: 'plain' } });
-          return fx.join(`A pig for Tellus, a cake for Ceres, a dinner for the two houses in your atrium, and nobody counting the dishes`, `dowry −${fmtMoney(paid)} denarii`, `${house(s, g)} ${sgn(WED_HOUSE)}`, `${shortName(d)}'s opinion ${sgn(PLAIN_HER)}`);
+          return fx.join(isChristian(s) ? 'The priest\'s blessing at the door, a dinner for the two houses in your atrium, and nobody counting the dishes' : 'A pig for Tellus, a cake for Ceres, a dinner for the two houses in your atrium, and nobody counting the dishes', `dowry −${fmtMoney(paid)} denarii`, `${house(s, g)} ${sgn(WED_HOUSE)}`, `${shortName(d)}'s opinion ${sgn(PLAIN_HER)}`);
         } },
     ],
   },

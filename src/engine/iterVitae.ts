@@ -70,6 +70,10 @@ const TOWNS: Record<string, [number, number]> = {
   // where pirates and raiders held the men they took at sea (engine/praedones.ts, R488): Caesar's Pharmacussa off
   // Miletus, the Cilicians' Coracesium, Cydonia on Crete, and Chalcedon on the straits, taken by the Goths in AD 258
   Pharmacussa: [27.09, 37.28], Coracesium: [31.99, 36.54], Cydonia: [24.02, 35.51], Chalcedon: [29.03, 40.99],
+  // ...and the other raiders' holds (R502): Teuta's Rhizon on its gulf (Polybius 2.11.16), the Ingauni's Albingaunum
+  // (Livy 40.28), the Balearic Isles, Sextus Pompeius' Messana (Appian, Civil Wars 5.84) and Gesoriacum on the Ocean
+  // strait, where the fleet that hunted the Saxons lay (Eutropius 9.21)
+  Rhizon: [18.7, 42.51], Albingaunum: [8.22, 44.05], 'the Balearic Isles': [2.95, 39.62], Messana: [15.55, 38.19], Gesoriacum: [1.61, 50.73],
   // —— R493: the far end of a merchant's road (engine/mercator.ts) ——
   // the amber beaches of the Aestii on the northern sea, where the amber road from Carnuntum ends (Tacitus, Germania 45);
   // the road's other ends are trading cities of data/emporia.ts (Berenice, Palmyra, Panticapaeum) or Bibracte above
@@ -342,8 +346,15 @@ export function lifeSummary(s: GameState, life: Life = lifeOf(s)): string {
   for (const k of ['governed', 'served', 'fought', 'envoy', 'comes', 'studied', 'visited', 'refuge', 'exile'] as LifeKind[]) {
     // an embassy and a refuge go to a court, named by its kingdom; the rest to the place the mark stands on
     const nm = (p: LifePlace) => ((k === 'envoy' || k === 'refuge') && p.power ? POWER_DEFS[p.power].name : p.name);
-    const at = life.places.filter((p) => p.spans.some((x) => x.kind === k)).map((p) => `${nm(p)} (${[...new Set(p.spans.filter((x) => x.kind === k).map(spanYears))].join(', ')})`);
-    if (at.length) parts.push(`${KIND_WORD[k]} ${at.length > 1 ? `${at.slice(0, -1).join(', ')} and ${at[at.length - 1]}` : at[0]}`);
+    // Round 490: a companion under the Republic rode in a general's company (engine/comitatus.ts), not with Caesar
+    const groups: [string, (x: LifeSpan) => boolean][] = k === 'comes'
+      ? [['in a general\'s company in', (x) => x.from < -49], [KIND_WORD.comes, (x) => x.from >= -49]]
+      : [[KIND_WORD[k], () => true]];
+    for (const [word, keep] of groups) {
+      const mine = (x: LifeSpan) => x.kind === k && keep(x);
+      const at = life.places.filter((p) => p.spans.some(mine)).map((p) => `${nm(p)} (${[...new Set(p.spans.filter(mine).map(spanYears))].join(', ')})`);
+      if (at.length) parts.push(`${word} ${at.length > 1 ? `${at.slice(0, -1).join(', ')} and ${at[at.length - 1]}` : at[0]}`);
+    }
   }
   const towns = [...new Set(life.friends.map((f) => f.town))];
   const friends = life.friends.length ? `; your house knows ${life.friends.length === 1 ? 'one man' : `${life.friends.length} people`} abroad, at ${towns.length > 1 ? `${towns.slice(0, -1).join(', ')} and ${towns[towns.length - 1]}` : towns[0]}` : '';

@@ -6,6 +6,10 @@
 export function foeOf(name: string): string {
   const slaves = /^the slave army of (.+)$/i.exec(name);
   if (slaves) return `the slaves of ${slaves[1]}`;
+  // a province's own rising (engine/provinces.ts names it "Rebels of Asia"): "the rebels of Asia", not "the men of Rebels
+  // of Asia" (consultant review 37)
+  const rising = /^Rebels of (.+)$/.exec(name);
+  if (rising) return `the rebels of ${rising[1]}`;
   if (/^the /i.test(name)) return /\b(King|army)\b/.test(name) ? `the men of ${name}` : name;
   // a man's name: "Hannibal of Carthage", "King Cniva of the Goths"; but "Sertorius and the Spanish rebels" are a plural already
   if (/^(King |[A-Z][a-z]+( [A-Z][a-z]+)? (of|and) |[A-Z][a-z]+’)/.test(name)) return / and |’/.test(name) ? name : `the men of ${name}`;

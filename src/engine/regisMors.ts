@@ -226,14 +226,16 @@ export const DEATHBEDS: readonly Deathbed[] = [
   // (Jugurtha 65.1); King Hiempsal's Punic books (Jugurtha 17.7).
   { power: 'numidia', king: 'Masinissa', heir: 'Micipsa', ill: 'is ninety, and has sent to the Roman camp before Carthage for Scipio Aemilianus to come and settle the kingdom among his sons',
     court: 'looks to his eldest son Micipsa, and to Gulussa and Mastanabal after him' },
-  { power: 'numidia', king: 'Micipsa', heir: 'Jugurtha', ill: 'is old and sick, and has made his will: the kingdom to his sons Adherbal and Hiempsal and to his nephew Jugurtha, whom he adopted, all three together',
-    court: 'looks to Jugurtha, whom Scipio praised before the army at Numantia',
-    // Jugurtha sent envoys with gold to Rome to buy the nobles before Adherbal could move the Senate (Sallust, Jugurtha 13.5–8).
-    side: { name: 'Adherbal', who: 'the king\'s elder son, who means to keep his share of his father\'s kingdom', p: 0.35, fall: 0.5, end: 'falls',
-      then: 'Jugurtha\'s men murder Hiempsal in his bed at Thirmida, and Adherbal is beaten in the field and flees to Rome',
-      spared: 'Jugurtha, who means to buy the Senate before Adherbal can move it, sends gold to the great houses of Rome, and to yours with the rest',
-      marked: 'Jugurtha remembers whose gold went to his cousin\'s friends',
-      down: '{friend} has to flee the kingdom with Adherbal\'s friends' } },
+  // The list makes Adherbal the king at Cirta from his father's death until Jugurtha took it in 112 BC (data/powers.ts,
+  // consultant review 37), and Jugurtha the rival who meant to have it all. Adherbal fled to Rome and begged the Senate
+  // for his kingdom; Jugurtha sent envoys with gold to buy the nobles before he could move it (Sallust, Jugurtha 12–16).
+  { power: 'numidia', king: 'Micipsa', heir: 'Adherbal', ill: 'is old and sick, and has made his will: the kingdom to his sons Adherbal and Hiempsal and to his nephew Jugurtha, whom he adopted, all three together',
+    court: 'looks to his elder son Adherbal, who will hold Cirta, and watches Jugurtha, whom Scipio praised before the army at Numantia',
+    side: { name: 'Jugurtha', who: 'the king\'s nephew and adopted son, whom the army loves, and who means to have the whole kingdom', p: 0.35, fall: 0.5, end: 'keeps',
+      then: 'Jugurtha\'s men murder Hiempsal in his bed at Thirmida, and Adherbal is beaten in the field and flees to Rome to beg the Senate for his kingdom, while Jugurtha\'s envoys follow him with gold',
+      spared: 'Adherbal, who needs every friend in the Senate he can find against his cousin\'s gold, will not quarrel with a Roman house over a gift',
+      marked: 'Adherbal remembers whose gold went to his cousin',
+      down: '{friend} has to flee Cirta with Jugurtha\'s friends' } },
   { power: 'numidia', king: 'Gauda', heir: 'Hiempsal', ill: 'was never strong in body or in mind, and is failing now', court: 'looks to his son Hiempsal, a bookish man who writes in Punic' },
   { power: 'numidia', king: 'Hiempsal', heir: 'Juba', ill: 'is old and failing', court: 'looks to his son Juba' },
   // Juba's death (Strabo 17.3.7); his coins with his son Ptolemy from about AD 21

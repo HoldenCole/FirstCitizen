@@ -95,13 +95,16 @@ const honours = (c: Ctx) => kindOf(c) === 'consul' || kindOf(c) === 'triumph';
 
 const OPEN: Opening[] = [
   { ok: (_s, c) => kindOf(c) === 'consul', text: () => 'News of your consulship has crossed the frontiers faster than the Senate\'s own letters, and gifts have come from the friends of your house abroad.' },
-  { ok: (_s, c) => kindOf(c) === 'consul', text: () => 'In the first days of your consulship your atrium is full of messengers in foreign dress: the friends of your house beyond the frontier have heard.' },
+  // the atrium and the feast want him at home, in Rome: a consul governing a province, or a groom on a post abroad,
+  // has the other words (consultant review 37)
+  { ok: (s, c) => kindOf(c) === 'consul' && s.player.inRome, text: () => 'In the first days of your consulship your atrium is full of messengers in foreign dress: the friends of your house beyond the frontier have heard.' },
   { ok: (_s, c) => kindOf(c) === 'triumph', text: () => 'Golden crowns come for your triumph, as they come for every general the Senate honours from the cities and kings who call Rome friend, and among them are crowns from the friends of your own house.' },
   { ok: (_s, c) => kindOf(c) === 'triumph', text: () => 'Before the day of your triumph, gifts of gold arrive from beyond the frontier, to be carried in your procession for all Rome to see.' },
   { ok: (_s, c) => kindOf(c) === 'birth', text: (_s, c) => `Word of ${childOf(c)}'s birth has gone abroad with the traders, and gifts come for the child from the friends of your house beyond the frontier.` },
   { ok: (_s, c) => kindOf(c) === 'birth', text: (_s, c) => `Among the gifts for ${childOf(c)}'s naming day are some no Roman shop could have sold.` },
   { ok: (_s, c) => kindOf(c) === 'wedding', text: () => 'Among the wedding gifts are some no Roman shop could have sold: the friends of your house abroad have heard.' },
-  { ok: (_s, c) => kindOf(c) === 'wedding', text: () => 'Messengers from beyond the frontier come to your wedding with gifts, and sit through the feast in their foreign dress, to the delight of the guests.' },
+  { ok: (s, c) => kindOf(c) === 'wedding' && s.player.inRome, text: () => 'Messengers from beyond the frontier come to your wedding with gifts, and sit through the feast in their foreign dress, to the delight of the guests.' },
+  { ok: (s, c) => kindOf(c) === 'wedding' && !s.player.inRome, text: () => 'Word of your marriage has reached the friends of your house beyond the frontier, and their messengers find you where you are, with gifts for the bride.' },
 ];
 const TITLE: Record<Kind, string> = { consul: 'Gifts for the Consul', triumph: 'Crowns for Your Triumph', birth: 'Gifts for the Child', wedding: 'Wedding Gifts from Abroad' };
 

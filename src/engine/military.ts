@@ -14,15 +14,22 @@ import { enemyKind, GROUNDS, KINDS, type EnemyKind, type Ground } from '../data/
 import { followers } from './followingState';
 import { foeName } from './foeName';
 import { ruleScale } from './rules';
-import { warOwner, warTemper } from './foreignState';
+import { foreignOf, powersNow, warOwner, warTemper } from './foreignState';
 import { endure } from './paxSenatus';
 import { noteJourney } from './iterVitae';
+import { LIMES_RECORD, RECORD_BY_ID, recordEnd, recordStart, recordStrength, type AnnalWar, type Teller } from '../data/limesRecord';
+import { FOREIGN_NEWS } from '../data/foreignNews';
+import { POWER_DEFS } from '../data/powers';
 
 export function activeProvinces(s: GameState) {
   return Object.values(PROVINCES).filter((p) => provinceActive(s, p));
 }
 
 export function yearlyWars(s: GameState): void {
+  // under the emperors the wars on the map are history's (R500): no province rolls one of its own, and no slave war
+  // rises; the record's wars begin in their months (startRecordWars), and a province's trouble is a local incident
+  // for the man on the spot (engine/tumultus.ts)
+  if (underEmperors(s)) { startRecordWars(s); return; }
   const w = s.world;
   // a great slave rising when the latifundia boil over
   if (w.slaveUnrest > 80 && w.wars.length < 5 && chance(s, 0.4)) {
@@ -61,6 +68,7 @@ export function yearlyWars(s: GameState): void {
 export function frontierWarOdds(s: GameState, provId: string): number {
   const prov = PROVINCES[provId];
   const w = s.world;
+  if (underEmperors(s)) return 0; // under the emperors no province rolls a war: they come from the record (R500)
   if (!prov || w.wars.length >= 4 || w.wars.some((x) => x.province === provId)) return 0;
   const foes = enemiesFor(prov, s.year);
   if (!foes.length) return 0;
@@ -69,14 +77,21 @@ export function frontierWarOdds(s: GameState, provId: string): number {
 }
 
 export function monthlyWars(s: GameState): void {
+  tellWaiting(s); // last month's days of the record's wars that the world's news did not tell (R500)
+  startRecordWars(s); // the record's wars due this month begin (R500)
+  forgetRecordWars(s);
   const w = s.world;
   const cmd = s.player.command;
+  const now = absMonth(s);
   for (const war of [...w.wars]) {
     const playerHere = cmd && cmd.province === war.province;
+    const rec = recordOf(s, war);
     if (!playerHere) {
       const drift = (w.militaryStrength - war.enemyStrength) / 12 + gauss(s) * 7 + 1.5;
       // a great war moves mostly through its chapters (histwars.ts)
       war.progress += war.hist ? drift * 0.5 : drift;
+      // a war of the record leans toward the end history gave it (R500)
+      if (rec) war.progress += (RECORD_LEAN[rec.outcome] - war.progress) * 0.08;
     } else {
       // enemy pressure if the player sits idle
       war.progress -= war.enemyStrength / 40;
@@ -91,6 +106,13 @@ export function monthlyWars(s: GameState): void {
         s.pending.push({ eventId: 'enemy_envoys', ctx: { war: war.id } });
       }
     }
+    if (rec) {
+      // Rome's generals do not end a war of the record before its date; the player's own war is his to win or lose
+      if (!(playerHere && cmd.war === war.id)) war.progress = clamp(war.progress, -RECORD_HOLD, RECORD_HOLD);
+      if (playerHere) muteDays(s, rec);
+      recordBlow(s, war, rec, !!playerHere);
+      if (now >= recordEnd(rec)) { endRecordWar(s, war, rec); continue; }
+    }
     endure(s, war); // a great war is not lost before its own end has come (engine/paxSenatus.ts, R459)
     if (war.progress >= 100) endWar(s, war, true);
     else if (war.progress <= -100) endWar(s, war, false);
@@ -98,9 +120,13 @@ export function monthlyWars(s: GameState): void {
   const strain = w.wars.reduce((a, x) => a + x.severity, 0);
   w.treasury -= strain * 25_000;
   if (strain > 4) w.stability = clamp(w.stability - 0.3, 0, 100);
+  // under the emperors what a province rolls is a local incident for the man on the spot (engine/tumultus.ts), not a war
+  if (underEmperors(s)) for (const roll of localRolls) roll(s);
 }
 
-export function endWar(s: GameState, war: War, won: boolean): void {
+/** A war ends, won or lost: the treasury, the state and the commander feel it. `told`: its end has been told already
+ *  (a war of the record, endRecordWar), so the plain line of its end is not written again. */
+export function endWar(s: GameState, war: War, won: boolean, told = false): void {
   const w = s.world;
   w.wars = w.wars.filter((x) => x !== war);
   const prov = PROVINCES[war.province];
@@ -118,7 +144,7 @@ export function endWar(s: GameState, war: War, won: boolean): void {
       if (vow) log(s, vow, 'event');
     } else {
       // a war under a power's name is told once, with that power's peace (foreign.ts watchWars)
-      if (!warOwner(s, war.id)) log(s, `The war against ${war.name} in ${prov.name} ends in Roman victory.`, 'war');
+      if (!told && !warOwner(s, war.id)) log(s, `The war against ${war.name} in ${prov.name} ends in Roman victory.`, 'war');
       // an NPC general petitions for a triumph
       const generals = Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && p.senator && p.offices.some((o) => (o.office === 'consul' || o.office === 'praetor') && Math.abs(o.year - s.year) <= 2));
       // under the emperors only the Princeps' house triumphs (after 19 BC)
@@ -133,13 +159,237 @@ export function endWar(s: GameState, war: War, won: boolean): void {
     w.militaryStrength = clamp(w.militaryStrength - war.severity * 6, 0, 100);
     w.plebUnrest = clamp(w.plebUnrest + war.severity * 4, 0, 100);
     const yours = !!cmd && cmd.province === war.province;
-    if (yours || !warOwner(s, war.id)) log(s, `DISASTER: Roman arms are defeated by ${war.name} in ${prov.name}.`, 'bad');
+    if (!told && (yours || !warOwner(s, war.id))) log(s, `DISASTER: Roman arms are defeated by ${war.name} in ${prov.name}.`, 'bad');
     if (yours) {
       cmd.war = undefined;
       player(s).dignitas = Math.max(0, player(s).dignitas - 30);
       religionWarEnded(s, false);
     }
   }
+}
+
+// ————————————————— History's wars, not the dice's (R500, consultant review 37, L1) —————————————————
+// Under the emperors the wars on the map come from the record of attested wars (data/limesRecord.ts): each begins in its
+// month and ends by its date, with history's outcome, or, in a war the player commands, as his war stands. A province no
+// longer rolls a war of its own (yearlyWars); its trouble is a local incident for the man on the spot (engine/tumultus.ts),
+// never a war on the map. Each day of such a war is told once: where the world's news, the House or a scene tells it,
+// the record keeps only its effects. Records: sflags lr_<record id> = the war's id while it burns, 'done' once it is over
+// or missed; sflags lrw_<war id> = the record it came from; sflags lrb_<record id> once its dated blow has fallen;
+// sflags lrt_<record id>_<n|b|e> = a day waiting to see whether the world's news tells it this month.
+
+/** What a province rolls under the emperors instead of a war: a local incident for the man on the spot. engine/tumultus.ts
+ *  registers its monthly roll here when engine/game.ts loads it (it imports the scenes, which import this file), and
+ *  monthlyWars runs it. */
+const localRolls: ((s: GameState) => void)[] = [];
+export function onLocalRoll(roll: (s: GameState) => void): void {
+  if (!localRolls.includes(roll)) localRolls.push(roll);
+}
+
+/** Rome under the emperors: from 27 BC, in the Principate and in the civil wars fought among its emperors. The Republic
+ *  before 27 BC, and a Republic that never became the Principate, keep their rolls. */
+export function underEmperors(s: GameState): boolean {
+  return s.year >= -27 && (s.era === 'principate' || (s.era === 'civil_war' && s.sflags.cwFromPrincipate === '1'));
+}
+
+/** The record's entry a war on the map came from, if it came from one. */
+export function recordOf(s: GameState, war: War): AnnalWar | undefined {
+  const id = s.sflags[`lrw_${war.id}`];
+  return id ? RECORD_BY_ID[id] : undefined;
+}
+
+/** Where a war of the record leans each month while Rome's generals fight it, by how history ended it; and how far its
+ *  progress may run before its date (it never ends by the dice). */
+const RECORD_LEAN: Record<AnnalWar['outcome'], number> = { won: 55, lost: -55, peace: 0 };
+const RECORD_HOLD = 85;
+/** In the player's own war, at its date: a victory from this far up, a defeat from this far down, terms between. */
+const RECORD_WIN = 20, RECORD_LOSS = -40;
+
+const cap1 = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
+/** "the Dacians'", "the Iazyges'" */
+const poss = (n: string): string => (n.endsWith('s') ? `${n}'` : `${n}'s`);
+
+/** One of the emperors a line names holds the throne: he reigns, alive, and is not the player (as data/foreignNews.ts
+ *  reignsNow reads a line's `reigns`). */
+function reignsOne(s: GameState, keys: string[]): boolean {
+  const pr = s.princepsId ? s.people[s.princepsId] : undefined;
+  return !!pr && pr.alive && pr.id !== s.playerId && !!pr.hist && keys.includes(pr.hist);
+}
+/** A line of the record is told as written: the emperor it names reigns (its `reigns` or `endReigns`), or, speaking
+ *  only of "the emperor" or of a prince the game does not keep, the player does not wear the purple himself (`prince`). */
+function asWritten(s: GameState, r: AnnalWar, keys: string[] | undefined): boolean {
+  return keys ? reignsOne(s, keys) : !(r.prince && s.princepsId === s.playerId);
+}
+const plainNews = (s: GameState, r: AnnalWar): string =>
+  `${cap1(r.name)} take up arms against Rome in ${provinceNameIn(r.province, s.year)}${r.leader ? `, led by ${r.leader}` : ''}.`;
+const plainEnd = (s: GameState, r: AnnalWar): string => {
+  const where = provinceNameIn(r.province, s.year);
+  return r.outcome === 'won' ? `The war against ${r.name} in ${where} ends in Roman victory.`
+    : r.outcome === 'lost' ? `Roman arms are beaten by ${r.name} in ${where}, and Rome makes peace on their terms.`
+      : `The war against ${r.name} in ${where} ends in terms, with neither side broken.`;
+};
+
+/** When a line of the world's news (data/foreignNews.ts) falls due: its year, and its month as engine/foreign.ts
+ *  newsMonth counts it (its own, or one fixed by its id; counted here, for foreign.ts reaches this file through
+ *  court.ts and actions.ts). */
+export function newsDue(id: string): { year: number; month: number } | undefined {
+  const n = FOREIGN_NEWS.find((x) => x.id === id);
+  if (!n) return undefined;
+  if (n.month !== undefined) return { year: n.year, month: n.month };
+  let h = 0;
+  for (let i = 0; i < n.id.length; i++) h = (h * 31 + n.id.charCodeAt(i)) >>> 0;
+  return { year: n.year, month: h % 12 };
+}
+
+/** A day of a war of the record is told once (R500). Told by another teller (`by`: data/limesRecord.ts Teller), the
+ *  record keeps only its effects; a line of the world's news is told later in the month than the wars run, so the
+ *  record's own line waits for next month (sflags lrt_<record id>_<beat>) and is told then only if the world's was not. */
+function tellOnce(s: GameState, r: AnnalWar, beat: 'n' | 'b' | 'e', by: Teller | undefined, text: string, kind: 'war' | 'bad'): void {
+  if (!text) return;
+  if (typeof by === 'function') { if (!by(s)) log(s, text, kind); return; }
+  if (by === undefined) { log(s, text, kind); return; }
+  if (s.flags[`fn_${by}`] !== undefined) return;
+  s.sflags[`lrt_${r.id}_${beat}`] = JSON.stringify({ by, text, kind });
+}
+/** Last month's waiting days of the record: each told now if the world's line did not tell it. */
+function tellWaiting(s: GameState): void {
+  for (const key of Object.keys(s.sflags)) {
+    if (!key.startsWith('lrt_')) continue;
+    let q: { by?: string; text?: string; kind?: 'war' | 'bad' } = {};
+    try { q = JSON.parse(s.sflags[key]); } catch { /* a broken mark tells nothing */ }
+    delete s.sflags[key];
+    if (q.by && q.text && s.flags[`fn_${q.by}`] === undefined) log(s, q.text, q.kind ?? 'war');
+  }
+}
+/** The world's lines that tell days of a war of the record (its opening, its blow, its end, its other days) are not told
+ *  to the man who commands in its province when they fall due: his war has its own days. */
+function muteDays(s: GameState, r: AnnalWar): void {
+  for (const id of [r.newsBy, r.blow?.by, r.endBy, ...(r.days ?? [])]) {
+    if (typeof id !== 'string') continue;
+    const due = newsDue(id);
+    if (due && due.year === s.year && s.month >= due.month && s.flags[`fn_${id}`] === undefined) s.flags[`fn_${id}`] = s.year;
+  }
+}
+
+/** What a war of the record under a power's name does to that power's court as it ends won or lost, as engine/foreign.ts
+ *  makePeace would do it (this end stands in for that telling, whose mark it takes away): their attitude to Rome +15,
+ *  their might −10 beaten or +5 as victors, within their bounds. The words for the line, or '' (no standing power). */
+function courtAfter(s: GameState, owner: string | undefined, won: boolean): string {
+  if (!owner || !powersNow(s).some((d) => d.id === owner)) return '';
+  const f = foreignOf(s, owner);
+  const move = (k: 'attitude' | 'might', d: number): string => {
+    const before = f[k];
+    f[k] = clamp(Math.round(before + d), k === 'attitude' ? -100 : 0, 100);
+    const what = k === 'attitude' ? 'attitude to Rome' : 'might';
+    return f[k] === before ? `${what} can ${d > 0 ? 'rise no higher' : 'fall no lower'}` : `${what} ${sgn(f[k] - before)}`;
+  };
+  return `${poss(POWER_DEFS[owner]?.people ?? 'their')} ${move('attitude', 15)}, their ${move('might', won ? -10 : 5)}`;
+}
+/** A line with a note in brackets before its last stop. */
+const noted = (text: string, note: string): string => (!note ? text : /[.!?]$/.test(text) ? `${text.slice(0, -1)} (${note})${text.slice(-1)}` : `${text} (${note})`);
+
+/** The record's wars due this month begin (R500): each in its month, in a province Rome holds; one war at a time in a
+ *  province, so a war due while a great war of history or another of the record burns there waits for it, and is
+ *  missed if its own end comes first. A war already burning there under a power's name is taken over only if it is the
+ *  same people's; any other war of the dice there is this one, under history's name. The player who commands the
+ *  province takes the war as his own, and hears of it in the record's own words, not the world's. */
+export function startRecordWars(s: GameState): void {
+  if (!underEmperors(s)) return;
+  const now = absMonth(s);
+  for (const r of LIMES_RECORD) {
+    if (now < recordStart(r) || now >= recordEnd(r) || s.sflags[`lr_${r.id}`]) continue;
+    const prov = PROVINCES[r.province];
+    if (!prov || !provinceActive(s, prov)) continue;
+    const there = s.world.wars.find((x) => x.province === r.province);
+    if (there && (there.hist || recordOf(s, there) || (warOwner(s, there.id) && there.name !== r.name))) continue;
+    let war: War;
+    if (there) {
+      there.name = r.name;
+      there.severity = r.severity;
+      there.enemyStrength = Math.max(there.enemyStrength, recordStrength(r));
+      war = there;
+    } else {
+      war = { id: newId(s, 'w'), name: r.name, province: r.province, enemyStrength: recordStrength(r), startedYear: r.from, progress: 0, severity: r.severity };
+      s.world.wars.push(war);
+      s.world.stability = clamp(s.world.stability - r.severity * 2, 0, 100);
+    }
+    s.sflags[`lr_${r.id}`] = war.id;
+    s.sflags[`lrw_${war.id}`] = r.id;
+    const news = asWritten(s, r, r.reigns) ? r.news : plainNews(s, r);
+    // a war already on the map was told when it began: what history adds is told after it, without a second call to arms
+    const line = there ? news : `WAR: ${news}${r.severity === 3 ? ' A grave threat to the Empire!' : ''}`;
+    const cmd = s.player.command;
+    if (cmd && cmd.province === r.province) {
+      muteDays(s, r);
+      log(s, line, 'war');
+      if (!cmd.war) {
+        cmd.war = war.id;
+        log(s, `This war is yours to fight: you hold the command in ${provinceNameIn(r.province, s.year)}.`, 'war');
+      }
+    } else tellOnce(s, r, 'n', r.newsBy, line, 'war');
+  }
+}
+
+/** A war of the record that has left the map (the player won or lost it, or a great war of history took it over,
+ *  engine/histwars.ts) is over for the record. */
+function forgetRecordWars(s: GameState): void {
+  for (const key of Object.keys(s.sflags)) {
+    if (!key.startsWith('lrw_')) continue;
+    const war = s.world.wars.find((x) => x.id === key.slice(4));
+    if (war && !war.hist) continue;
+    s.sflags[`lr_${s.sflags[key]}`] = 'done';
+    delete s.sflags[key];
+  }
+}
+
+/** A war of the record's dated blow (Fuscus' army lost beyond the Danube, Adrianople) falls in its month, if Rome's
+ *  generals are fighting it: the player's own war has its own days. Where the world's news or a scene tells the day,
+ *  only its effects fall here. */
+function recordBlow(s: GameState, war: War, r: AnnalWar, playerHere: boolean): void {
+  const b = r.blow;
+  if (!b || s.sflags[`lrb_${r.id}`] || absMonth(s) < b.year * 12 + b.month) return;
+  s.sflags[`lrb_${r.id}`] = '1';
+  if (playerHere || !asWritten(s, r, r.reigns)) return;
+  const w = s.world;
+  const st0 = w.stability, mi0 = w.militaryStrength;
+  w.stability = clamp(st0 - b.stability, 0, 100);
+  w.militaryStrength = clamp(mi0 - b.military, 0, 100);
+  war.progress = Math.max(-RECORD_HOLD, war.progress - 30);
+  tellOnce(s, r, 'b', b.by, noted(b.text, `stability ${sgn(Math.round(w.stability - st0))}, military strength ${sgn(Math.round(w.militaryStrength - mi0))}`), 'bad');
+}
+
+/** A war of the record ends by its date. Fought by Rome's generals, it ends as history ended it, told once: by the
+ *  record, with what it does to the court of the power whose war it was (engine/foreign.ts makePeace, which no longer
+ *  tells it), or by the world's news or the House where they tell that day. Fought by the player, it ends as his war
+ *  stands: a victory, a defeat, or terms between. */
+function endRecordWar(s: GameState, war: War, r: AnnalWar): void {
+  const cmd = s.player.command;
+  delete s.sflags[`lrw_${war.id}`];
+  s.sflags[`lr_${r.id}`] = 'done';
+  if (cmd && cmd.province === war.province && cmd.war === war.id) {
+    if (war.progress >= RECORD_WIN) endWar(s, war, true);
+    else if (war.progress <= RECORD_LOSS) endWar(s, war, false);
+    else {
+      s.world.wars = s.world.wars.filter((x) => x !== war);
+      cmd.war = undefined;
+      if (cmd.campaign) cmd.campaign.wins = 0;
+      log(s, `PEACE: the war against ${war.name} in ${provinceNameIn(war.province, s.year)} ends in terms. Neither side has broken the other, and your legions go back to their camps.`, 'war');
+    }
+    return;
+  }
+  const owner = warOwner(s, war.id);
+  // the power's watch on its war (foreign.ts watchWars) ends here: its peace is told once, by this line
+  if (owner) { delete s.sflags[`fw_${owner}`]; delete s.flags[`fw_${owner}`]; }
+  const text = asWritten(s, r, r.endReigns) ? r.end : plainEnd(s, r);
+  if (r.outcome === 'peace') {
+    // neither a victory nor a defeat: the court keeps its mind as it was
+    s.world.wars = s.world.wars.filter((x) => x !== war);
+    tellOnce(s, r, 'e', r.endBy, text && `PEACE: ${text}`, 'war');
+    return;
+  }
+  const won = r.outcome === 'won';
+  const court = courtAfter(s, owner, won);
+  tellOnce(s, r, 'e', r.endBy, text && noted(won ? text : `DISASTER: ${text}`, court), won ? 'war' : 'bad');
+  endWar(s, war, won, true);
 }
 
 /** The Senate's provinces under the Principate (the settlement of 27 BC, Dio 53.12-14), still drawn by lot and every one governed by

@@ -2,18 +2,27 @@ import { it, expect } from 'vitest';
 import '../src/engine/game';
 import { createNewGame } from '../src/engine/newgame';
 import { EVENTS, resolveEvent } from '../src/engine/events';
-import { piratesMonthly, ask } from '../src/engine/pirates';
+import { ask } from '../src/engine/pirates';
+import { peregrinatioMonthly } from '../src/engine/peregrinatio';
+import { takenAtSea } from '../src/engine/praedones';
 
 it('a student sailing for Rhodes is taken, boasts, pays, hunts them down and keeps his word', () => {
   let s = createNewGame({ praenomen: 'Gaius', nomen: 'Julius', background: 'patrician', seed: 51, scenario: 'social' });
   let found = false;
-  for (let seed = 51; seed < 120 && !found; seed++) {
+  for (let seed = 51; seed < 160 && !found; seed++) {
     s = createNewGame({ praenomen: 'Gaius', nomen: 'Julius', background: 'patrician', seed, scenario: 'social' });
+    s.year = -75; s.month = 3; // Caesar's year off Pharmacussa
     s.pending = []; s.player.money = 400_000;
-    s.player.schooling = { course: 'rhodes', months: 0 };
-    piratesMonthly(s);
-    found = s.pending[0]?.eventId === 'pirates_taken';
-    expect(s.flags.piratesSeen).toBe(1); // once in a life, whether or not they came
+    s.player.schooling = { course: 'rhodes', months: 1 };
+    peregrinatioMonthly(s); // the crossing: one throw (R509), in one of two tellings
+    const ev = s.pending.find((e) => e.eventId === 'pirates_taken');
+    found = !!ev;
+    if (ev) expect(takenAtSea(s)).toBe(true); // queued, it is the life's capture
+    // once in a life, whether or not they came
+    s.pending = [];
+    peregrinatioMonthly(s);
+    expect(s.pending.some((e) => e.eventId === 'pirates_taken' || e.eventId === 'pereg_pirates')).toBe(false);
+    if (ev) s.pending = [ev];
   }
   expect(found).toBe(true);
   const sum = Number(s.pending[0].ctx.sum);
@@ -26,9 +35,11 @@ it('a student sailing for Rhodes is taken, boasts, pays, hunts them down and kee
   expect(s.player.money).toBe(m - Math.round(sum * 2.5));
   expect(s.pending[0].eventId).toBe('pirates_freed');
   // after the law of Gabinius the seas are clear
-  const t = createNewGame({ praenomen: 'Gaius', nomen: 'Julius', background: 'patrician', seed: 5, scenario: 'nero' });
-  t.pending = []; t.player.schooling = { course: 'rhodes', months: 0 };
-  for (let i = 0; i < 50; i++) { delete t.flags.piratesSeen; piratesMonthly(t); }
-  expect(t.pending.length).toBe(0);
+  for (let seed = 1; seed <= 50; seed++) {
+    const t = createNewGame({ praenomen: 'Gaius', nomen: 'Julius', background: 'patrician', seed, scenario: 'nero' });
+    t.pending = []; t.player.schooling = { course: 'rhodes', months: 1 };
+    peregrinatioMonthly(t);
+    expect(t.pending.some((e) => e.eventId === 'pirates_taken' || e.eventId === 'pereg_pirates')).toBe(false);
+  }
   expect(EVENTS.pirates_caught.options.length).toBe(3);
 });

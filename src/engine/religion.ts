@@ -21,6 +21,42 @@ import {
   childAged, churchAge, flushRites, gravestWar, homeName, kinWord, newlyDead, queueRite, riteDue, riteLine, riteLog, riteOpening, riteYears, standing, type Opening,
 } from './religionState';
 import { GROWTH, christianStatus, readmit, readmitHint } from './faithState';
+
+// The pestilence of an angry heaven tells its own age (R506). The pits and pyres of the Esquiline were the Republic's:
+// Maecenas laid his gardens over them about 35 BC (Horace, Satires 1.8.7-16). The Romans burned their dead until the
+// second century and buried them after it (Macrobius, Saturnalia 7.7.5). From Decius to the Great Persecution the
+// pagans blamed the Christians for the plague, and Cyprian answered them (To Demetrianus 2-5; Tertullian, Apology
+// 40.2); once the Church was the Empire's, the old families blamed the plague and the famine on the gods' desertion
+// (Symmachus, Relatio 3.15-16, AD 384). The Christians of Alexandria nursed the sick in the plague and died of it
+// (Dionysius in Eusebius, Church History 7.22.7-10). A dictator drove the nail into the wall of Jupiter's temple to end
+// a pestilence (Livy 7.3.3-8, 363 BC), and there were no dictators after 44 BC (Cicero, Philippics 1.3); under the
+// emperors the Senate decreed a supplication and set the gods' images on couches at a feast (Livy 5.13.6; Historia
+// Augusta, Marcus 13.1-2). Once sacrifice is forbidden (the Church of the Empire), no public rite of the old gods is
+// offered, and a Christian asks the bishop only when the Church may worship openly.
+const inNewRome = (s: GameState) => s.sflags.novaRoma === 'went' && s.year >= 330;
+export function pestDead(s: GameState): string {
+  if (inNewRome(s)) return 'The dead are carried out past Constantine\'s wall by night';
+  if (s.year < -35) return 'The pyres burn day and night on the Esquiline';
+  if (s.year < 150) return 'The pyres burn day and night outside the gates';
+  return 'The undertakers\' carts go out to the tombs along the roads day and night';
+}
+export function pestBlame(s: GameState): string {
+  const st = christianStatus(s);
+  if (st >= 4) return 'the bishops say God is punishing the city for its sins, and the old families whisper that the gods are punishing Rome for deserting them';
+  if (s.year >= 250 && s.year < 313 && st <= 2) return 'men say the gods have turned their faces from Rome, and the priests of the old gods say it is the Christians\' fault';
+  return 'men say the gods have turned their faces from Rome';
+}
+type PestRite = 'nail' | 'supplication' | 'bishop';
+const PEST_RITE: Record<PestRite, { label: string; done: string }> = {
+  nail: { label: 'Call for a dictator to drive the nail into the temple wall, as in the old days.', done: 'A dictator is named for the one day, and drives the bronze nail into the wall of Jupiter\'s temple' },
+  supplication: { label: 'Move in the Senate for a supplication: every temple open, and the gods at a feast on their couches.', done: 'For three days every temple stands open, and the gods\' images recline on cushions before the feast set out for them' },
+  bishop: { label: 'Ask the bishop to lead the city in prayer.', done: 'The bishop leads the city through the streets with psalms, and some of the pagans walk behind him' },
+};
+export function pestRite(s: GameState): PestRite | undefined {
+  if (isChristian(s)) return christianStatus(s) >= 2 ? 'bishop' : undefined;
+  if (christianStatus(s) >= 4) return undefined;
+  return s.year < -44 ? 'nail' : 'supplication';
+}
 import * as fx from './effects';
 
 const pending = (s: GameState, id: string) => s.pending.some((e) => e.eventId === id);
@@ -476,11 +512,18 @@ const EV: Record<string, EventDef> = {
   },
   pestilence: {
     id: 'pestilence', image: '☠', title: () => 'Pestilence',
-    text: (s) => `A sickness is in the city. The pyres burn day and night on the Esquiline; the courts are closed; men say the gods have turned their faces from Rome (peace with the gods ${Math.round(rel(s).pax)}).`,
+    text: (s) => `A sickness is in the city. ${pestDead(s)}; the courts are closed; ${pestBlame(s)} (peace with the gods ${Math.round(rel(s).pax)}).`,
     options: [
       { label: 'Flee to the country with your household.', hint: () => 'Safe; popularity −3, stress +5', effect: (s) => fx.join(fx.popularity(s, -3), fx.stress(s, 5)) },
-      { label: 'Stay, pay for physicians and sacrifices for your district.', hint: () => '−3,000 denarii; popularity +5; pietas +5; peace with the gods +3; 25%: you fall ill (health −20)', effect: (s) => { const parts = [fx.money(s, -3000), fx.popularity(s, 5), pietas(s, 5), pax(s, 3)]; if (rand(s) < 0.25) parts.push(fx.health(s, -20)); return fx.join(...parts); } },
-      { label: 'Call for a dictator to drive the nail into the temple wall, as in the old days.', hint: () => 'Peace with the gods +10; pietas +3; stability +2', effect: (s) => { s.world.stability = clamp(s.world.stability + 2, 0, 100); return fx.join(pax(s, 10), pietas(s, 3), 'Stability +2'); } },
+      { label: 'Stay, pay for physicians and sacrifices for your district.',
+        labelFn: (s) => (isChristian(s) ? 'Stay with the brethren: physicians and alms for your district, and your own hands for the sick.' : 'Stay, pay for physicians and sacrifices for your district.'),
+        hint: () => '−3,000 denarii; popularity +5; pietas +5; peace with the gods +3; 25%: you fall ill (health −20)', effect: (s) => { const parts = [fx.money(s, -3000), fx.popularity(s, 5), pietas(s, 5), pax(s, 3)]; if (rand(s) < 0.25) parts.push(fx.health(s, -20)); return fx.join(...parts); } },
+      { label: 'Call for a dictator to drive the nail into the temple wall, as in the old days.',
+        labelFn: (s) => PEST_RITE[pestRite(s) ?? 'nail'].label,
+        hint: () => 'Peace with the gods +10; pietas +3; stability +2',
+        hidden: (s) => !pestRite(s),
+        blocked: (s) => (pestRite(s) ? null : isChristian(s) ? 'The Church may not pray in the streets while the law forbids it.' : 'The emperors\' law forbids the old sacrifices.'),
+        effect: (s) => { s.world.stability = clamp(s.world.stability + 2, 0, 100); return fx.join(PEST_RITE[pestRite(s) ?? 'nail'].done, pax(s, 10), pietas(s, 3), 'Stability +2'); } },
     ],
   },
   fest_lupercalia: {

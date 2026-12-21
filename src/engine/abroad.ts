@@ -25,13 +25,13 @@ import { governorOf } from './provstate';
 import { arcSoon } from './arcs';
 import { MISSION_FLAGS, abroadSuccession, clearMission, closeRefuge, exileStart, houseRefuges, refugeOpen, refugeTaken, takeRefuge, writeRefuges, type Refuge } from './abroadState';
 import { hostNames, hostTown } from './hospites';
-import { exterus, knowExterus } from './exteri';
+import { knowExterus, recordsNamed } from './exteri';
 import { confined, exileAt, freeToGo, serving, settleExile } from './exsiliumState';
 import { noteJourney } from './iterVitae';
 import { edgeNote, tongueEdge } from './linguae';
 import { kmFromRome, seatOfCommand } from './amiciExteri';
 import { SCENE_CHANCE, TEMPLES_SHUT, seaSeason, stormOdds } from './iter';
-import { seaRaidLine, seaRaidScene } from './praedones';
+import { crossingHint, crossingRaid, seaRaidLine } from './praedones';
 import { pietas } from './religion';
 import { isChristian } from './religionState';
 import { asHistory } from '../data/histwars';
@@ -335,7 +335,10 @@ const HOSPES_OPEN: Opening[] = [
 
 function queueHospes(s: GameState, id: string): void {
   s.flags.abroadHospesYear = s.year; // at most one such offer a year, from any court
-  const c: Ctx = { pid: id, name: pick(s, hostNames(s, id)) };
+  // never a man the house knows already, under his own name or a longer label (R501: Estopeles, dead since 200 BC)
+  const names = hostNames(s, id);
+  const fresh = names.filter((n) => !recordsNamed(s, id, n).length);
+  const c: Ctx = { pid: id, name: pick(s, fresh.length ? fresh : names) };
   c.o = rollOpening(s, 'abroad_hospes', HOSPES_OPEN, c);
   s.pending.push({ eventId: 'abroad_hospes', ctx: c });
 }
@@ -1367,8 +1370,10 @@ function seasonCrossing(s: GameState, dir: 'out' | 'home'): void {
   const port = w.ports[dir === 'out' ? 0 : 1];
   if (port) ctx.port = port;
   if (w.way === 'sea' || (w.way === 'both' && chance(s, 0.5))) {
-    // in the pirates' years, or the Goths', the crossing may fall to them instead (R488)
-    const raid = seaRaidScene(s, seaOf(s.sflags.seasonAt ?? ''), seasonTo(s, dir));
+    // in the raiders' years the crossing may fall to them instead (R488); thrown here once, and the watch in
+    // engine/praedones.ts does not throw it again ('taken': a capture for this crossing already waits) (R502)
+    const raid = crossingRaid(s, dir, seaOf(s.sflags.seasonAt ?? ''), seasonTo(s, dir));
+    if (raid === 'taken') return;
     if (raid) { crossing(s, raid.eventId, { ...ctx, ...raid.ctx }); return; }
     if (chance(s, stormOdds(season, w.long))) crossing(s, 'iter_tempestas', season === 'closed' ? { ...ctx, late: 1 } : ctx);
     return;
@@ -1397,7 +1402,7 @@ function partnerCtx(s: GameState, place: PlaceId): Ctx | undefined {
   if (!pool.length) return undefined;
   const pid = pick(s, pool);
   const names = hostNames(s, pid);
-  const fresh = names.filter((n) => !exterus(s, pid, n));
+  const fresh = names.filter((n) => !recordsNamed(s, pid, n).length);
   const list = fresh.length ? fresh : names;
   return list.length ? { place, pid, name: pick(s, list) } : undefined;
 }
@@ -1690,7 +1695,7 @@ const EV: Record<string, EventDef> = {
     },
     options: [
       { label: 'Accept, and go.',
-        hint: (s, c) => { const id = String(c.pid); return `Away from Rome ${MISSION_MONTHS} months (what can only be done in Rome waits); health −3 for the journey. After a month, an audience: plain words ${pct(plainOdds(s, id))}, flattery ${pct(flatterOdds(s, id))}, threats ${pct(threatOdds(s, id))}, or a gift of ${den(audienceGift(s, id))} (certain)${edgeNote(s, id) && `${edgeNote(s, id)} on plain words and flattery`}`; },
+        hint: (s, c) => { const id = String(c.pid); return `Away from Rome ${MISSION_MONTHS} months (what can only be done in Rome waits); health −3 for the journey${crossingHint(s, id)}. After a month, an audience: plain words ${pct(plainOdds(s, id))}, flattery ${pct(flatterOdds(s, id))}, threats ${pct(threatOdds(s, id))}, or a gift of ${den(audienceGift(s, id))} (certain)${edgeNote(s, id) && `${edgeNote(s, id)} on plain words and flattery`}`; },
         effect: (s, c) => startMission(s, c) },
       { label: 'Decline: your affairs keep you in Rome.',
         hint: (s, c) => `${cap1(favourWord(s, !!c.imp, -3))}; another man goes in your place`,
@@ -1747,7 +1752,7 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => refugeLetter(s, c),
     options: [
       { label: 'Go to your guest-friend\'s country.', labelFn: (s) => (visitNow(s) ? 'Spend the season with your guest-friend.' : 'Go to your guest-friend\'s country.'),
-        hint: (s) => `Stress −12; his purse +1,500 denarii; their regard for you +5; ${favourWord(s, !!emperor(s), -3)} (${visitNow(s) ? 'men say you have gone visiting a foreign court' : 'men say you have gone over to a foreign court'}); ${visitNow(s) ? 'you are his guest until you go home' : s.flags.withdrawn ? 'you live among them while you stay away from Rome' : 'you live among them while the exile lasts'}`,
+        hint: (s, c) => `Stress −12; his purse +1,500 denarii; their regard for you +5; ${favourWord(s, !!emperor(s), -3)} (${visitNow(s) ? 'men say you have gone visiting a foreign court' : 'men say you have gone over to a foreign court'}); ${visitNow(s) ? 'you are his guest until you go home' : s.flags.withdrawn ? 'you live among them while you stay away from Rome' : 'you live among them while the exile lasts'}${crossingHint(s, String(c.pid), 'the crossing')}`,
         effect: (s, c) => {
           const why = cannotGo(s);
           if (why) return `You cannot go. ${why}`;

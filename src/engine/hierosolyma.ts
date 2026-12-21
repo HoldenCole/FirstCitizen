@@ -38,9 +38,11 @@ import { reigningPrinceps } from './court';
 import { knowExterus } from './exteri';
 import { beatDue } from './histwars';
 import { withCaesar } from './colloquia';
+import { comesIn } from './comitatus';
 import { addOpinion, age, log, player, shortName } from './util';
 import { chance, clamp } from './rng';
 import * as fx from './effects';
+import { RECORD_BY_ID } from '../data/limesRecord';
 
 const sg = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
 const pct = (p: number): string => `${Math.round(p * 100)}%`;
@@ -122,7 +124,8 @@ function servesIn(s: GameState, provs: readonly string[], opt: { command?: boole
 export function there(s: GameState, d: TempleDay): boolean {
   const pc = player(s);
   if (!pc.alive || pc.exiled || s.princepsId === s.playerId || age(s, pc) < (d.minAge ?? HIER.minAge)) return false;
-  if (d.id === 'hier_pompeius') return servesIn(s, ['syria', 'cilicia', 'asia'], { ranks: true });
+  // Round 490: or one of Pompey's friends on his road through Syria (engine/comitatus.ts comesIn, data/itinera.ts it_pompeius2)
+  if (d.id === 'hier_pompeius') return servesIn(s, ['syria', 'cilicia', 'asia'], { ranks: true }) || comesIn(s, 'syria');
   if (d.id === 'hier_petronius') return servesIn(s, ['syria']);
   return servesIn(s, ['syria'], { command: true, ranks: true }) || withCaesar(s, ['syria']);
 }
@@ -283,6 +286,9 @@ interface Echo {
   all?: boolean;
   when: (s: GameState) => boolean;
   line: (s: GameState, d?: { choice: string; who: string }) => string;
+  /** the war of the record (data/limesRecord.ts) whose day this tells: a man who commands in its province hears that
+   *  day in the record's words as his own war (engine/military.ts), so the echo is not told to him as well (R514) */
+  record?: string;
 }
 const diedSince = (s: GameState, keys: string[], year: number): boolean =>
   Object.values(s.people).some((p) => !!p.hist && keys.includes(p.hist) && !p.alive && (p.deathYear ?? -9999) >= year);
@@ -302,14 +308,14 @@ const ECHOES: Echo[] = [
       : d!.choice === 'slow' ? `${d!.who} kept the sculptors at Sidon at their work while the letters went to and fro.`
       : `${d!.who} told the sculptors at Sidon to go slowly, and Caesar heard of it; it no longer matters.`}` },
   // Dio 69.12.2–3; Eusebius, Church History 4.6.2
-  { id: 'hierEchoRising', year: 132, month: 6, key: 'hierAelia', all: true, when: (s) => !!s.flags.hierAeliaFounded,
+  { id: 'hierEchoRising', year: 132, month: 6, key: 'hierAelia', all: true, record: 'barkokhba132', when: (s) => !!s.flags.hierAeliaFounded,
     line: (_s, d) => `Judaea has risen. While Caesar was near, in Egypt and in Syria, the Jews kept quiet, only making the arms they were ordered to supply so badly that the legions refused them and left them in their hands; now they have come out of strongholds and tunnels all over the country, led by a man named Simon, whose followers call him the Son of the Star.${!d ? ''
       : d.choice === 'praise' ? ` ${d.who} praised the new city to Hadrian on the day its furrow was drawn.`
       : d.choice === 'warn' ? ` ${d.who} told Hadrian on the day its furrow was drawn that the temple on the hill meant war.`
       : d.choice === 'arms' ? ` ${d.who} had the refused blades broken up at Jerusalem; elsewhere nobody did.`
       : ` ${d.who} sent refused blades back to the smiths at Jerusalem to be made again, and knows now why they were made badly.`}` },
   // Dio 69.13–14
-  { id: 'hierEchoSeverus', year: 135, month: 10, key: 'hierAelia', all: true, when: (s) => !!s.flags.hierAeliaFounded,
+  { id: 'hierEchoSeverus', year: 135, month: 10, key: 'hierAelia', all: true, record: 'barkokhba132', when: (s) => !!s.flags.hierAeliaFounded,
     line: (s) => `The war in Judaea is over. Julius Severus, brought from Britain, would not meet the rebels in the field, but cut them off and starved them out one stronghold at a time: fifty of their forts and nine hundred and eighty-five villages have been razed, five hundred and eighty thousand men killed in the raids and battles, and no one has counted those who died of hunger, sickness and fire. The land is almost a desert.${reigningPrinceps(s)?.hist === 'hadrian' ? ' So many Romans died too that Hadrian, writing to the Senate, has left out the opening the emperors use: "I and the legions are in health."' : ''}` },
 ];
 
@@ -333,6 +339,7 @@ export function hierosolymaMonthly(s: GameState): void {
     if (s.year > (e.until ?? e.year)) { s.flags[e.id] = s.year; continue; }
     if (!e.when(s)) { if (e.until === undefined) s.flags[e.id] = s.year; continue; }
     s.flags[e.id] = s.year;
+    if (e.record && s.player.command && s.player.command.province === RECORD_BY_ID[e.record]?.province) continue;
     const d = doer(s, e.key);
     if (!player(s).alive || (!e.all && !d)) continue;
     log(s, e.line(s, d), 'world');

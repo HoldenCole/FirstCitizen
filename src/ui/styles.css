@@ -843,6 +843,10 @@ kbd.key { display: inline-block; min-width: 1.3em; padding: 0 .35em; margin-righ
 /* R494: the house's men abroad: the trading city's name beside its amphora */
 .worldmap .map-agent-name { font-family: var(--body); font-style: italic; font-weight: 600; paint-order: stroke; stroke: rgba(244,236,218,.85); stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none; }
 .worldmap > svg.east .map-agent-name { stroke-width: 1.9px; }
+/* R507: a letter's days at the middle of its dotted way, in the Your-life view (ui/mapCursus.tsx) */
+.worldmap .map-letter-days { font-family: var(--body); font-style: italic; font-weight: 700; font-size: 11px; fill: #4a3626; paint-order: stroke; stroke: rgba(244,236,218,.9); stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none; }
+.worldmap > svg.known .map-letter-days { font-size: 14px; }
+.worldmap > svg.east .map-letter-days { font-size: 7px; stroke-width: 1.9px; }
 /* R496: the raiders' seas, their names written in the hatch, and the towns of their havens and raids */
 .worldmap .map-raid-name { font-family: var(--body); font-style: italic; font-weight: 600; letter-spacing: .04em; paint-order: stroke; stroke: rgba(205,213,204,.9); stroke-width: 3px; stroke-linejoin: round; }
 .worldmap .map-raid-town { font-family: var(--body); font-style: italic; font-weight: 600; paint-order: stroke; stroke: rgba(244,236,218,.85); stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none; }
@@ -899,6 +903,7 @@ kbd.key { display: inline-block; min-width: 1.3em; padding: 0 .35em; margin-righ
 .map-info .map-deeds { margin-top: 2px; }
 .world-year-item.house { background: #fbf1d4; border-color: #b8892d; }
 /* R438: each person your house knows abroad shows his own regard and last answer, and folds open what can be sent */
+.world-letter { margin-top: 2px; font-style: italic; }
 .world-known-standing { font-size: 0.78rem; margin: 1px 0 0; }
 .world-known-acts { margin: 2px 0 4px; }
 .world-known-acts > summary { cursor: pointer; list-style: none; font-size: 0.78rem; color: var(--ink-soft); }

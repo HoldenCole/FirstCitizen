@@ -20,6 +20,7 @@ import { PROVINCES, isRomanIn } from '../data/world';
 import * as fx from './effects';
 import { noteJourney } from './iterVitae';
 import { onTrip } from './mercatorState';
+import { crossingHint } from './praedones';
 
 type Track = 'senatorial' | 'equestrian';
 type Kind = 'military' | 'fiscal' | 'city' | 'egypt';
@@ -97,16 +98,33 @@ const reigning = (s: GameState) => (s.era === 'principate' && s.princepsId && s.
 // a man at his studies abroad is offered no post until the course is done (engine/education.ts, R483)
 // a merchant away with his own cargo is offered no post until he is home (engine/mercator.ts, R493)
 const busy = (s: GameState) => !!(s.player.post || s.player.command || s.player.staffPost || s.player.soldier || player(s).exiled || s.sflags.studyAt || onTrip(s));
-const frontier = (s: GameState) => {
+/** Where Caesar sends a new officer this month: a dated great war's province first (data/histwars.ts: Moesia in the
+ *  Dacian wars, R479), else a war on any frontier, else one of the quiet frontier armies. Chosen by the month, not
+ *  the dice (R509), so that the offer and the petition can name the province, and the sea it lies across, before he
+ *  takes the post (engine/praedones.ts crossingHint). Pure. */
+export function frontierOf(s: GameState): string {
   const wars = s.world.wars.filter((w) => PROVINCES[w.province] && !PROVINCES[w.province].theatre);
-  // a dated great war (data/histwars.ts) is where Caesar sends his new officers: Moesia in the Dacian wars (R479)
   const great = wars.filter((w) => !!w.hist);
-  if (great.length) return pick(s, great).province;
-  if (wars.length) return pick(s, wars).province;
   // R491: the Rhine armies too (the game's Gaul holds the Rhine frontier), where the peoples across it come to a post
   const rhine = s.year >= -12 ? ['gallia_transalpina'] : [];
-  return pick(s, ['pannonia', 'moesia', 'britannia', 'syria', 'hispania_citerior', 'dacia', ...rhine].filter((p) => PROVINCES[p] && isRomanIn(PROVINCES[p], s.year)));
-};
+  const list = great.length ? great.map((w) => w.province) : wars.length ? wars.map((w) => w.province)
+    : ['pannonia', 'moesia', 'britannia', 'syria', 'hispania_citerior', 'dacia', ...rhine].filter((p) => PROVINCES[p] && isRomanIn(PROVINCES[p], s.year));
+  const n = list.length;
+  return list[((absMonth(s) % n) + n) % n];
+}
+/** The province a post sends him to, or undefined for a post in Rome or Italy. Pure. */
+export const postProvince = (s: GameState, def: PostDef): string | undefined => (def.abroad ? (def.kind === 'egypt' ? 'aegyptus' : frontierOf(s)) : undefined);
+/** For an offer or a petition: " in Moesia" where the post lies abroad, else ''. */
+function postAt(s: GameState, def: PostDef): string {
+  const prov = postProvince(s, def);
+  return prov ? ` in ${PROVINCES[prov]?.name ?? prov}` : '';
+}
+/** ...and what its crossing risks: "; Saxon raiders are out in the Ocean strait: 5% that the crossing falls to them",
+ *  or '' by road, at home, or with no raiders out. */
+function postSea(s: GameState, def: PostDef): string {
+  const prov = postProvince(s, def);
+  return prov ? crossingHint(s, prov, 'the crossing') : '';
+}
 
 export const careerTrack = (s: GameState): Track => (knight(s) ? 'equestrian' : 'senatorial');
 export const postSalary = (s: GameState) => (s.player.post ? POST_BY_ID[s.player.post.id]?.salary ?? 0 : 0);
@@ -128,7 +146,7 @@ export function eligiblePosts(s: GameState): PostDef[] {
 
 export function takePost(s: GameState, id: string): string {
   const def = POST_BY_ID[id];
-  const province = def.abroad ? (def.kind === 'egypt' ? 'aegyptus' : frontier(s)) : undefined;
+  const province = postProvince(s, def);
   s.player.post = { id, since: absMonth(s), until: absMonth(s) + def.years * 12, merit: 50, province };
   if (province) noteJourney(s, province, 'post', def.name); // the map of a life (engine/iterVitae.ts, R463)
   if (def.abroad) s.player.inRome = false;
@@ -700,7 +718,7 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => !busy(s) && !!reigning(s) && !POST_BY_ID[String(c.id)].needs(s),
     text: (s, c) => { const d = POST_BY_ID[String(c.id)]; return `A letter sealed with the Princeps' ring. ${shortName(reigning(s)!)} has decided to make you ${d.name} (${d.latin}).\n\n${d.desc}\n\nIt is for ${d.years} years, at a salary of ${d.salary.toLocaleString()} denarii a month. One does not refuse the Princeps lightly.`; },
     options: [
-      { label: 'Accept with gratitude.', hint: (_s, c) => { const d = POST_BY_ID[String(c.id)]; return `${d.name} for ${d.years} years: dignitas +${d.dignitas}, salary ${d.salary.toLocaleString()} a month${d.abroad ? '; you leave Rome' : ''}; his opinion +3`; }, effect: (s, c) => { addOpinion(reigning(s)!, 3); return takePost(s, String(c.id)); } },
+      { label: 'Accept with gratitude.', hint: (s, c) => { const d = POST_BY_ID[String(c.id)]; return `${d.name}${postAt(s, d)} for ${d.years} years: dignitas +${d.dignitas}, salary ${d.salary.toLocaleString()} a month${d.abroad ? '; you leave Rome' : ''}${postSea(s, d)}; his opinion +3`; }, effect: (s, c) => { addOpinion(reigning(s)!, 3); return takePost(s, String(c.id)); } },
       { label: 'Decline, pleading your health.', hint: () => 'His opinion −6', effect: (s) => { addOpinion(reigning(s)!, -6); return 'He accepts your excuse, coolly.'; } },
     ],
   },
@@ -769,7 +787,7 @@ ACTIONS.push(
     desc: 'Send a petition (libellus) to the Palatine, with the right friends to put it in his hand. The odds depend on his opinion of you, your dignitas, and how great a post you ask for.',
     visible: (s) => !!reigning(s) && !busy(s),
     blocked: (s) => (s.player.influence < 10 ? 'You need 10 influence to get a petition read.' : absMonth(s) - (s.flags.petitionPostAt ?? -1e6) < 6 ? 'Your last petition is still on his desk.' : null),
-    arg: { kind: 'route', label: 'Which post?', options: (s) => POSTS.filter((p) => p.track === (knight(s) ? 'equestrian' : 'senatorial')).map((p) => ({ value: p.id, label: `${p.name} (${p.latin})`, detail: `${p.desc} ${p.years} years, ${p.salary.toLocaleString()}/month. Odds ${Math.round(postOdds(s, p) * 100)}%.`, disabled: p.needs(s) ?? undefined })) },
+    arg: { kind: 'route', label: 'Which post?', options: (s) => POSTS.filter((p) => p.track === (knight(s) ? 'equestrian' : 'senatorial')).map((p) => ({ value: p.id, label: `${p.name} (${p.latin})`, detail: `${p.desc} ${p.years} years, ${p.salary.toLocaleString()}/month${postAt(s, p).replace(/^ in/, ', in')}${postSea(s, p)}. Odds ${Math.round(postOdds(s, p) * 100)}%.`, disabled: p.needs(s) ?? undefined })) },
     // with no post chosen yet (the odds tag on the action), the best odds among the posts open to you
     odds: (s, arg) => (arg ? (POST_BY_ID[arg] ? postOdds(s, POST_BY_ID[arg]) : 0) : Math.max(0, ...POSTS.filter((p) => p.track === (knight(s) ? 'equestrian' : 'senatorial') && !p.needs(s)).map((p) => postOdds(s, p)))),
     run: (s, arg) => {

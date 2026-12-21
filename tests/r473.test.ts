@@ -10,7 +10,7 @@ import { COUNCIL } from '../src/engine/foreign';
 import { histWarsMonthly } from '../src/engine/histwars';
 import { governorOf } from '../src/engine/provstate';
 import { enlist } from '../src/engine/soldierState';
-import { exterus } from '../src/engine/exteri';
+import { exterus, recordsNamed } from '../src/engine/exteri';
 import { DAC, bellumDacicumMonthly, seatOf } from '../src/engine/bellumDacicum';
 import { AFR, amiciAfricaeMonthly } from '../src/engine/amiciAfricae';
 import { FOREIGN_NEWS } from '../src/data/foreignNews';
@@ -266,7 +266,8 @@ describe("R473: the AD 98 start's young man in Trajan's Dacian wars", () => {
     s.foreign!.dacians.friend = 'Bicilis, the king\'s companion';
     expect(th.options[0].hint!(s, {})).toMatch(/\+20% because he knows you/);
     resolveEvent(s, 0);
-    expect(exterus(s, 'dacians', 'Bicilis')).toBeTruthy();
+    // one record for the man (R501): the guest-friend's own, under the label his friendship gave him
+    expect(recordsNamed(s, 'dacians', 'Bicilis').map((x) => x.name)).toEqual(['Bicilis, the king\'s companion']);
     s.month = 9;
     bellumDacicumMonthly(s);
     expect(s.pending.length).toBe(0);
@@ -313,7 +314,8 @@ describe("R473: Domitian's wars in the world's news", () => {
     const line = (id: string) => FOREIGN_NEWS.find((n) => n.id === id)!;
     expect(line('chatti_census')).toMatchObject({ year: 83, power: 'germans', kind: 'war', reigns: 'domitian' });
     expect(line('chatti_census').text).toMatch(/census/);
-    expect(line('fuscus_killed')).toMatchObject({ year: 87, power: 'dacians', kind: 'war' });
+    expect(line('fuscus_killed')).toMatchObject({ year: 86, power: 'dacians', kind: 'war' });
+    expect(line('sabinus_killed')).toMatchObject({ year: 85, power: 'dacians', kind: 'war' }); // R506: the year of Domitian's camp in Moesia
     expect(line('fuscus_killed').text).not.toMatch(/Decebalus/); // the year he becomes king: his accession is told after it
     expect(line('tapae_julianus')).toMatchObject({ year: 88, power: 'dacians', kind: 'war' });
     expect(line('tapae_julianus').text).toMatch(/Tettius Julianus/);

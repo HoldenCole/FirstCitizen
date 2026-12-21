@@ -368,7 +368,8 @@ describe('K8: a dying king\'s court whose outcomes stay inside history', () => {
   const TRUE: Record<string, string> = {
     Antigonus: 'Perseus is crowned', Lysias: 'takes the city from him by force', Agathocles: 'tear Agathocles and his kin apart in the stadium',
     Pothinus: 'Pothinus keeps the boy', Hyrcanus: 'gives Aristobulus the crown', Antipas: 'the lesser name of ethnarch',
-    Adherbal: 'Adherbal is beaten in the field and flees to Rome', Musa: 'Musa rules beside her son', Hormizd: 'throw Hormizd into a fortress in chains',
+    // Micipsa's heir is Adherbal and Jugurtha the side (R504, consultant review 37: Adherbal held Cirta 118–112 BC)
+    Jugurtha: 'Adherbal is beaten in the field and flees to Rome', Musa: 'Musa rules beside her son', Hormizd: 'throw Hormizd into a fortress in chains',
   };
   const FALSE = ['dares not touch him', 'holds his share', 'must treat with him', 'holds Alexandria for the boy king', 'the soldiers take his pay',
     'Lysias\' friends are put out of the palace', 'slips through their net', 'comes through it'];

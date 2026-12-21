@@ -78,7 +78,7 @@ The game's achievements. Each is defined once, in `src/engine/achievements.ts` (
 | `FC_CANNAE` | Cannae | Fight at Cannae and live. |  | History | check |
 | `FC_PROSCRIPTUS` | Off the Lists | Survive the triumvirs' proscription: flee to Brutus, buy your name off the list, or hide. |  | History | check |
 | `FC_LAST_REPUBLICAN` | Qui Rem Publicam Vidit | Be born before Caesar crossed the Rubicon (49 BC) and still be alive in 27 BC. |  | History | check |
-| `FC_FIVE_CAESARS` | Five Caesars | Live to see five new emperors take the throne. |  | History | check |
+| `FC_FIVE_CAESARS` | Five Caesars | Live to see five new men take the throne as Princeps. |  | History | check |
 | `FC_CONSTANTINOPLE` | Nova Roma | Sit in the Senate when Constantine dedicates his new Rome on the Bosporus in AD 330, or build a new capital yourself as Princeps. |  | History | check |
 | `FC_OLD_AGE` | Full of Years | Live to 75. |  | The last years and the throne | check |
 | `FC_PRINCEPS` | First Citizen | Become Princeps. |  | The last years and the throne | grant (purple.ts, era.ts, court.ts) |

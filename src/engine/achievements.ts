@@ -229,7 +229,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'proscriptus', segment: 'history', name: 'Off the Lists', desc: 'Survive the triumvirs\' proscription: flee to Brutus, buy your name off the list, or hide.', check: (s) => stance(s, 'ides', /triumvirs' lists/) },
   { id: 'last_republican', segment: 'history', name: 'Qui Rem Publicam Vidit', desc: 'Be born before Caesar crossed the Rubicon (49 BC) and still be alive in 27 BC.',
     check: (s) => { const pc = player(s); return pc.alive && pc.birthYear < -49 && s.year >= -27; } },
-  { id: 'five_caesars', segment: 'history', name: 'Five Caesars', desc: `Live to see ${num(G.caesars)} new emperors take the throne.`, check: (s) => caesarsSeen(s) >= G.caesars },
+  { id: 'five_caesars', segment: 'history', name: 'Five Caesars', desc: `Live to see ${num(G.caesars)} new men take the throne as Princeps.`, check: (s) => caesarsSeen(s) >= G.caesars },
   { id: 'constantinople', segment: 'history', name: 'Nova Roma', desc: 'Sit in the Senate when Constantine dedicates his new Rome on the Bosporus in AD 330, or build a new capital yourself as Princeps.',
     check: (s) => !!s.flags.novaRoma || decided(s, 'new_capital') },
 

@@ -218,8 +218,8 @@ describe('R465: kings\' sons in Rome', () => {
     const s = visitDay('catiline', 'vis_herod');
     for (const f of Object.values(s.foreign ?? {})) delete f.friend;
     EVENTS.vis_herod.options[2].effect(s, {});
-    expect(foreignOf(s, 'judaea').friend).toBe('Pheroras, Herod\'s brother');
-    const x = exterus(s, 'judaea', 'Pheroras, Herod\'s brother')!;
+    expect(foreignOf(s, 'judaea').friend).toBe('Pheroras'); // his own name (Round 511)
+    const x = exterus(s, 'judaea', 'Pheroras')!;
     expect(x.role).toBe('friend');
     expect(x.born).toBe(-68);
     expect(x.senex?.dies).toBe(-6);

@@ -398,7 +398,24 @@ const PACTS: Pact[] = [
   { foe: SLAVES, label: 'Grant them terms: their arms and their leaders given up, and the rest sent back to their masters.',
     done: (f) => `${cap(f)} pile their arms before your tribunal and hand over the men who led them; the rest go back in chains to the estates they fled, and their masters bless your name. The rising is over` },
 ];
+// Raiders from beyond a frontier with no court to treat with (the Moors, the Gaetuli, the Saracens) give hostages and
+// swear to keep their young men at home, as the chiefs of the Quadi and the Sarmatians swore to Constantius and gave him
+// their sons (Ammianus 17.12.11–21); a province's
+// own rising gives up its arms and its leaders, and its towns are fined (consultant review 37: not "tribute, hostages
+// and their arms" from either).
+const RAIDERS = /\b(?:moorish|numidian|saracen) raiders\b|gaetul|quinquegentan/i;
+const RISING = /^rebels of |\brebels\b/i;
+PACTS.push(
+  { foe: RAIDERS, label: 'Grant them terms: hostages from their chiefs, and an end to the raids.',
+    done: (f) => `${cap(f)} send the sons of their chiefs to your camp as hostages, and their elders swear to keep their young men out of the province. The farms along the frontier are quiet again` },
+  { foe: RISING, label: 'Grant them terms: their arms and their leaders given up, and their towns fined.',
+    done: (f) => `${cap(f)} pile their arms before your tribunal and give up the men who led them, and their towns pay a fine for the rising. The province is quiet` },
+);
 const pactOf = (name: string): Pact | undefined => PACTS.find((p) => p.foe.test(name));
+/** The oath of a treaty with a people that has no court and no pact of its own: the fetials' slaughtered pig in the
+ *  Republic (Livy 1.24.7–9), and under the emperors a peace written down and sent to Caesar, with no pig in the camp
+ *  (consultant review 37: not at a Christian emperor's court in AD 346). */
+const oathLine = (s: GameState): string => (s.year < -27 ? 'The treaty is sworn over a slaughtered pig, in the old way.' : 'Their chiefs swear the peace by their own gods, and its terms are written down and sent to Caesar.');
 const envoysWar = (s: GameState, c: Ctx): War | undefined => s.world.wars.find((x) => x.id === String(c.war));
 /** The envoys' war is a power's, and its beaten would wait in your tent for your terms. */
 const campPower = (s: GameState, c: Ctx): boolean => { const w = envoysWar(s, c); return !!w && !!campTerms.power?.(s, w); };
@@ -422,7 +439,7 @@ const EV: Record<string, EventDef> = {
           endWar(s, w, true);
           if (campTerms.open?.(s, w, 'treaty')) return 'You grant them peace, and the war is won. Their envoys stay in your tent to hear its terms.';
           const pact = pactOf(w.name);
-          return fx.join(pact ? pact.done(foeOf(w.name)) : `The treaty is sworn over a slaughtered pig, in the old way. ${cap(foeOf(w.name))} are at peace with Rome.`, fx.dignitas(s, 6));
+          return fx.join(pact ? pact.done(foeOf(w.name)) : `${oathLine(s)} ${cap(foeOf(w.name))} are at peace with Rome.`, fx.dignitas(s, 6));
         } },
       { label: 'Demand their surrender into the faith of the Roman people.', hint: (s, c) => `Martial check ${pct(fx.checkChance(s, 'martial', 9))}: they give themselves up and the war is won (dignitas +15)${campPower(s, c) ? ', and their terms are yours to set at once' : ''}; otherwise they go home to fight on, stronger (enemy strength +6)`,
         effect: (s, c) => {

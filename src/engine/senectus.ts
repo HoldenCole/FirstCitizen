@@ -14,14 +14,17 @@
 //    guest-friend at that court; or let the friendship end with him. If Rome is at war with his people, or his court
 //    has fallen, no letter crosses, and the friendship ends with him.
 //  - Everyone else the house knows dies in his old age too, and word comes home.
+//  - R501 (consultant review 37, L3): a man whose record says he is dead or gone for good never dies again, and a man
+//    living under your roof dies there, in Rome, not in the country he left: a king driven out lived on as Rome's guest,
+//    as Maroboduus did at Ravenna for eighteen years and grew old there (Tacitus, Annals 2.63).
 import type { Exterus, GameState } from './types';
 import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from './events';
 import { clamp, randInt } from './rng';
-import { age, log, player } from './util';
+import { age, log, player, yearLabel } from './util';
 import * as fx from './effects';
 import { atWarWithRome, foreignOf, foreignView, powersNow, rulerNow } from './foreignState';
 import { POWER_DEFS } from '../data/powers';
-import { exterKey, exterus, isHouseFriend, isWoman, knowExterus, plainName } from './exteri';
+import { bareName, exterKey, exterus, isHouseFriend, isWoman, knowExterus, plainName } from './exteri';
 import { hostTown } from './hospites';
 import { youngNames } from './tieLetter';
 import { deusLine } from './deusHospitis';
@@ -162,17 +165,34 @@ function heirOf(s: GameState, pid: string, x: Exterus): { name: string; known: b
   return { name: list.length ? list[randInt(s, 0, list.length - 1)] : `${x.name} the Younger`, known: false };
 }
 
-/** Once a year: the people your house knows abroad who are not its guest-friends, not kings and not under its roof,
- *  die in their old age, and word comes home. */
+/** Once a year: the people your house knows abroad who are not its guest-friends and not kings die in their old age,
+ *  and word comes home; a refugee who lives under your roof dies in your house in Rome (R501). The dead and the gone
+ *  are past dying, and the other men under your roof (a guest, a hostage, a boy) are their own modules' to send home. */
 function quietDeaths(s: GameState): void {
   for (const x of Object.values(s.exteri ?? {})) {
+    if (x.at === 'dead' || x.at === 'gone' || (x.at === 'house' && !refugee(x))) continue;
     // a guest-friend at a court that still stands has his own letters (senectusMonthly); one at a fallen court does not
     const friend = isHouseFriend(s, x.power, x.name) && !s.foreign?.[x.power]?.gone;
-    if (x.at || friend || reigns(s, x) || s.year < diesOf(x)) continue;
+    if (friend || reigns(s, x) || s.year < diesOf(x)) continue;
     const years = s.year - bornOf(x);
+    if (x.at === 'house') {
+      knowExterus(s, x.power, x.name, x.role, { at: 'dead', note: `died in ${pro(x).his} old age in your house in Rome, ${years} years old` });
+      log(s, `${bareName(x.name)} of ${POWER_DEFS[x.power]?.people ?? 'a people beyond the frontier'}, ${underRoof(x)}, dies in your house in Rome, ${years} years old. Your household walks behind ${pro(x).his} bier as behind one of its own.`, 'world');
+      continue;
+    }
     knowExterus(s, x.power, x.name, x.role, { at: 'dead', note: `died in ${pro(x).his} old age, ${years} years old` });
-    log(s, `Word comes from ${hostTown(x.power, x.name, s.year)} that ${x.name}, ${whoTo(x)}, has died in ${pro(x).his} old age, ${years} years old.`, 'world');
+    log(s, `Word comes from ${hostTown(x.power, x.name, s.year)} that ${bareName(x.name)}, ${whoTo(x)}, has died in ${pro(x).his} old age, ${years} years old.`, 'world');
   }
+}
+
+/** He fled Rome's war on his people to your house (engine/belliReditus.ts, engine/profugi.ts REFUGE_NOTE): his record
+ *  says so, or (the line pushed out by later ones) he is a guest-friend living under your roof, as only a refugee is. */
+const FLED = /^fled Rome's war on his people/;
+const refugee = (x: Exterus): boolean => x.role === 'friend' || x.notes.some((n) => FLED.test(n.t));
+/** How a man came to live and grow old under your roof, for the word of his death there. */
+function underRoof(x: Exterus): string {
+  const fled = x.notes.find((n) => FLED.test(n.t));
+  return fled ? `who fled to your house from Rome's war on ${pro(x).his} people in ${yearLabel(fled.y)}` : `who has lived under your roof since ${yearLabel(x.since)}`;
 }
 
 /** Who he was to your house, for the word of his death. */

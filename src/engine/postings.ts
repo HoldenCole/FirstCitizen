@@ -10,6 +10,7 @@ import { provState } from './provstate';
 import { joinStaff } from './provinces';
 import { tribuneChoiceCtx } from './season';
 import * as fx from './effects';
+import { crossingHint } from './praedones';
 
 const provName = (id: string) => PROVINCES[id]?.name ?? id;
 const onPost = (s: GameState) => !!s.player.staffPost && player(s).alive;
@@ -157,7 +158,7 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => player(s).currentOffice === 'military_tribune' && !s.player.staffPost && !s.player.command && !!s.people[String(c.gov)]?.alive,
     text: (s, c) => `You are one of the twenty-four tribunes of the people's legions. ${shortName(s.people[String(c.gov)])} is taking two legions to ${provName(String(c.province))}, where there is a war. He has asked for you.`,
     options: [
-      { label: 'Go with the legions.', hint: () => 'A year in the province: frontier work, battles, the governor\'s favour. Rome\'s actions close until you come home', effect: (s, c) => joinStaff(s, s.people[String(c.gov)], String(c.province), 'tribune') },
+      { label: 'Go with the legions.', hint: (s, c) => `A year in the province: frontier work, battles, the governor's favour. Rome's actions close until you come home${crossingHint(s, String(c.province), 'the crossing')}`, effect: (s, c) => joinStaff(s, s.people[String(c.gov)], String(c.province), 'tribune') },
       { label: 'Serve with the legion kept in Italy.', hint: () => 'You stay in Rome; no posting', effect: () => 'You drill recruits on the Campus Martius and sleep in your own bed.' },
     ],
   },

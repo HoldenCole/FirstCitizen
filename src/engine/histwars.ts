@@ -1,6 +1,16 @@
-// The great wars of the age, in chapters (data/histwars.ts). They break out somewhere inside their
-// window of years and unfold chapter by chapter. A commander decides each chapter himself, with the
-// odds shown. A soldier in the ranks lives it from the line. The war cannot be won before its last chapter.
+// The great wars of the age, in chapters (data/histwars.ts). They break out in their year and unfold chapter by
+// chapter. A commander decides each chapter himself, with the odds shown. A soldier in the ranks lives it from the line.
+// The war cannot be won before its last chapter.
+//
+// A great war breaks out in its year (Round 503; outbreak, startHistWars): a war the sources date breaks out in January
+// of the year of its first chapter, as its battles keep their years (Round 481), with no dice: the Cimbri in 113 BC,
+// Mithridates in 88, Spartacus in 73, Gaul in 58. One held back that January (a civil war at Rome, another great war in
+// its province, its own `when`) breaks out in the first month it can, up to the end of its `to`. Before, each rolled its
+// chance every January inside a window of years, and one that broke out late fought its past chapters at once: the
+// Gallic War could begin in 56 BC with the Helvetii and the Sambre. Only two wars keep a roll, because the sources leave
+// their year loose and their first chapter has none: Eunus' slave war in Sicily (Diodorus 34/35.2 tells the rising
+// without a year; reckonings run from 139 to 135 BC) and Sertorius' war in Spain (Plutarch gives the white fawn no year,
+// and his return from Africa is put in 81 or 80 BC: Sertorius 9–12).
 //
 // History holds unless he moves it (Round 481). A day the player has no hand in goes as history went (data/histwars.ts
 // `history`): Cannae is lost and Zama won. A day he has a hand in (his place in that army, a king's counsel he gave) is
@@ -52,11 +62,11 @@ export function currentChapter(war: War): HistChapter | undefined {
 }
 
 // ————— one clock: the dated items that tell a war's beats wait for them —————
-// A great war breaks out somewhere in its window and its chapters can run late, so a visit to Rome, a line of the
-// world's news or a power's end that history dates by the war waits for the war in this game (Round 417): Decebalus'
-// envoys before the Senate after the first war's last battle (Dio 68.9–10), "Dacia is a kingdom no longer" after
-// Sarmizegetusa (Dio 68.14). The war's state is what this module keeps: sflags hw_<war> (the year it broke out, or
-// 'missed'), hwc_<war>_<chapter> ('won' or 'lost'), and the War itself (war.hist) while it burns.
+// A great war can break out late (held back from its year, or rolled inside its window) and its chapters can run late,
+// so a visit to Rome, a line of the world's news or a power's end that history dates by the war waits for the war in
+// this game (Round 417): Decebalus' envoys before the Senate after the first war's last battle (Dio 68.9–10), "Dacia is
+// a kingdom no longer" after Sarmizegetusa (Dio 68.14). The war's state is what this module keeps: sflags hw_<war> (the
+// year it broke out, or 'missed'), hwc_<war>_<chapter> ('won' or 'lost'), and the War itself (war.hist) while it burns.
 
 /** The chapter has been fought in this game, won or lost. */
 export function chapterFought(s: GameState, warId: string, chapterId: string): boolean {
@@ -109,20 +119,41 @@ export function warBegan(s: GameState, war: War): string {
   return `${yearLabel(addYears(gap[1], 1))}, after the first war of ${first}`;
 }
 
-/** A historical war breaks out somewhere in its window; a generic war in the same province becomes it. */
-function startHistWars(s: GameState): void {
+/** When a dated great war breaks out (Round 503): January of `from`, the year the sources give it (its first chapter's
+ *  year; Numantia's 140 BC, the year the game's own 140 BC start finds it burning), or its first chapter's month where
+ *  that chapter is dated to the same year (the Trebia, December 218 BC, and Hannibal's war burns from the 218 BC
+ *  start), unless the war names its own month (`breaks`: the Goths cross the Danube in January 250, and Beroe is
+ *  fought in July; Round 509). Undefined for a war whose year the sources leave loose (chance below 1): it keeps its
+ *  roll. */
+export function outbreak(def: HistWarDef): { year: number; month: number } | undefined {
+  if (def.chance < 1) return undefined;
+  const first = def.chapters[0];
+  return { year: def.from, month: def.breaks ?? (first?.year === def.from ? first.month ?? 0 : 0) };
+}
+
+/** A historical war breaks out; a generic war in the same province becomes it. A dated war (outbreak) breaks out in its
+ *  year, with no dice, checked every month so that one held back in January (a civil war at Rome, another great war in
+ *  its province, its own `when`) breaks out in the first month it can, up to the end of `to`. A war whose year the
+ *  sources leave loose is rolled for each January inside its window, the last year certain (`january`). */
+function startHistWars(s: GameState, january: boolean): void {
   if (s.era === 'civil_war') return;
   for (const def of HIST_WARS) {
     const key = `hw_${def.id}`;
     if (s.sflags[key]) continue;
+    const dated = outbreak(def);
+    if (!dated && !january) continue;
     if (s.year > def.to) { s.sflags[key] = 'missed'; continue; }
-    if (s.year < def.from || (PROVINCES[def.province] && !isRomanIn(PROVINCES[def.province], s.year))) continue;
-    if (def.when && !def.when(s)) { if (s.year >= def.to) s.sflags[key] = 'missed'; continue; }
-    const first = def.chapters[0]?.year;
-    if (first !== undefined && s.year < first) continue; // a war does not break out before its first battle's year
-    if (s.year < def.to && !chance(s, def.chance)) continue;
+    if (dated ? absMonth(s) < dated.year * 12 + dated.month : s.year < def.from) continue;
+    if (PROVINCES[def.province] && !isRomanIn(PROVINCES[def.province], s.year)) continue;
+    // a dated war held back by its `when` tries again next month, and is missed only once `to` has passed (above)
+    if (def.when && !def.when(s)) { if (!dated && s.year >= def.to) s.sflags[key] = 'missed'; continue; }
+    if (!dated) {
+      const first = def.chapters[0]?.year;
+      if (first !== undefined && s.year < first) continue; // a war does not break out before its first battle's year
+      if (s.year < def.to && !chance(s, def.chance)) continue;
+    }
     let war = s.world.wars.find((w) => w.province === def.province);
-    if (war && war.hist) continue; // another great war already burns there; try again next year
+    if (war && war.hist) continue; // another great war already burns there; try again (next month, or next January)
     if (war) {
       war.name = def.name;
       war.enemyStrength = Math.max(war.enemyStrength, def.strength);
@@ -413,11 +444,10 @@ function chapterDue(s: GameState, war: War, ch: HistChapter, mine: boolean): boo
 }
 
 export function histWarsMonthly(s: GameState): void {
-  if (s.flags.hwYear !== s.year) {
-    s.flags.hwYear = s.year;
-    startHistWars(s);
-    resumeWars(s);
-  }
+  const january = s.flags.hwYear !== s.year;
+  if (january) s.flags.hwYear = s.year;
+  startHistWars(s, january); // a dated war every month (Round 503); a war that keeps its roll in January only
+  if (january) resumeWars(s);
   for (const war of [...s.world.wars]) {
     const ch = currentChapter(war);
     if (!ch || !s.world.wars.includes(war)) continue;

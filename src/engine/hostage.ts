@@ -138,12 +138,19 @@ const boyCtx = (s: GameState): Ctx => ({ name: s.sflags.hostage ?? '', pid: s.sf
 const inCamp = (c: Ctx) => c.why !== 'peace' && c.why !== 'post';
 const onPost = (c: Ctx) => c.why === 'post';
 const provOf = (s: GameState, c: Ctx) => provinceNameIn(String(c.prov ?? ''), s.year);
+/** The frontier the peace was sworn on. After Drusus and Tiberius took the Alps, 15 BC (Dio 54.22), a post in the north
+ *  of Italy faced the Germans across Raetia, where the Hermunduri came to market (engine/limes.ts): no chief gave a son
+ *  "for the peace on the frontier of northern Italy" (consultant review 37). */
+const frontierOf = (s: GameState, c: Ctx) => (String(c.prov) === 'gallia_cisalpina' && s.year >= -15 ? 'Raetia' : provOf(s, c));
 const govOf = (c: Ctx) => String(c.gov || 'the governor');
 const capF = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const chiefsOf = (c: Ctx) => (c.adj ? `the ${String(c.adj)} chiefs` : 'the chiefs');
 const OFFER_OPEN: Opening[] = [
   { ok: (_s, c) => inCamp(c), text: (_s, c) => `The beaten chiefs come to your tent to give hostages for their good faith. Among them is ${String(c.name)}, ${c.adj ? `son of the greatest of the ${String(c.adj)} ${String(c.lord || 'chief')}s` : 'the paramount chief’s son'}, perhaps nine years old, who looks at your lictors without blinking.` },
-  { ok: (_s, c) => inCamp(c), text: (_s, c) => `The peace is sworn over a slaughtered pig, and the hostages are brought out to be counted. The last is the smallest: ${String(c.name)}, ${c.adj ? `the son of ${fatherOf(c)} who held out longest` : 'the son of the chief who held out longest'}, nine or ten years old, holding his father’s hand until he is told to let it go.` },
+  // the fetials' pig in the Republic (Livy 1.24.7–9); under the emperors a peace is written down for Caesar (battle.ts
+  // oathLine, consultant review 37)
+  { ok: (s, c) => inCamp(c) && s.year < -27, text: (_s, c) => `The peace is sworn over a slaughtered pig, and the hostages are brought out to be counted. The last is the smallest: ${String(c.name)}, ${c.adj ? `the son of ${fatherOf(c)} who held out longest` : 'the son of the chief who held out longest'}, nine or ten years old, holding his father’s hand until he is told to let it go.` },
+  { ok: (s, c) => inCamp(c) && s.year >= -27, text: (_s, c) => `The terms of the peace are written out to be sent to Caesar, and the hostages are brought out to be counted. The last is the smallest: ${String(c.name)}, ${c.adj ? `the son of ${fatherOf(c)} who held out longest` : 'the son of the chief who held out longest'}, nine or ten years old, holding his father’s hand until he is told to let it go.` },
   { ok: (_s, c) => inCamp(c), text: (_s, c) => `Your quaestor reads out the list of hostages the beaten ${c.adj ? `${String(c.adj)} ${String(c.lord || 'chief')}s` : 'chiefs'} have sent. One name he reads twice, because the interpreter insists: ${String(c.name)}, the son of the man who led them, a boy of about nine who has never seen a city.` },
   // the hostages of a peace were lodged about Italy and in Roman houses: Polybius, one of the thousand Achaeans, was kept
   // at Rome by the wish of Aemilius Paullus' sons (Polybius 31.23–24); Carthage's were held in the towns of Latium (Livy 32.26)
@@ -151,9 +158,9 @@ const OFFER_OPEN: Opening[] = [
   { ok: (_s, c) => !inCamp(c) && !onPost(c), text: (_s, c) => `A centurion is at your door with a boy in a cloak too big for him: ${String(c.name)}, ${c.adj ? `son of ${fatherOf(c)}` : 'a chief’s son'}, one of the hostages your own terms took from ${people(c) || 'the beaten'}. The others are lodged with other houses; this one, the centurion says, should live with the man who asked for him.` },
   // a frontier post (R484): chiefs beyond the province renewed their peace with the governor and left sons as pledges,
   // as the Treveran Indutiomarus gave his son among two hundred hostages (Caesar, Gallic War 5.4)
-  { ok: (_s, c) => onPost(c), text: (s, c) => `${capF(govOf(c))} has sworn the peace again with ${chiefsOf(c)} beyond ${provOf(s, c)}, and the oaths are sealed with sons. He keeps the older boys at his headquarters and sends the youngest to your quarters: ${String(c.name)}, ${c.adj ? `the son of ${fatherOf(c)}` : 'a chief’s son'}, nine or ten years old, who stares at the standards as though they might move.` },
-  { ok: (_s, c) => onPost(c), text: (s, c) => `${capF(chiefsOf(c))} come down from beyond ${provOf(s, c)} to renew the peace at the governor’s tribunal, and each leaves a son behind as his pledge. ${capF(govOf(c))} has more boys than rooms, and one is brought to yours: ${String(c.name)}, ${c.adj ? `son of ${fatherOf(c)}` : 'a chief’s son'}, about ten years old, with a bronze ring on his arm and not a word of Latin.` },
-  { ok: (_s, c) => onPost(c), text: (s, c) => `Two of ${govOf(c)}’s guards bring a boy to your quarters: ${String(c.name)}, ${c.adj ? `son of ${fatherOf(c)}` : 'a chief’s son'}, one of the sons ${people(c) || 'the chiefs'} gave for the peace on the frontier of ${provOf(s, c)}. He is about ten, and has already bitten one of the guards.` },
+  { ok: (_s, c) => onPost(c), text: (s, c) => `${capF(govOf(c))} has sworn the peace again with ${chiefsOf(c)} beyond ${frontierOf(s, c)}, and the oaths are sealed with sons. He keeps the older boys at his headquarters and sends the youngest to your quarters: ${String(c.name)}, ${c.adj ? `the son of ${fatherOf(c)}` : 'a chief’s son'}, nine or ten years old, who stares at the standards as though they might move.` },
+  { ok: (_s, c) => onPost(c), text: (s, c) => `${capF(chiefsOf(c))} come down from beyond ${frontierOf(s, c)} to renew the peace at the governor’s tribunal, and each leaves a son behind as his pledge. ${capF(govOf(c))} has more boys than rooms, and one is brought to yours: ${String(c.name)}, ${c.adj ? `son of ${fatherOf(c)}` : 'a chief’s son'}, about ten years old, with a bronze ring on his arm and not a word of Latin.` },
+  { ok: (_s, c) => onPost(c), text: (s, c) => `Two of ${govOf(c)}’s guards bring a boy to your quarters: ${String(c.name)}, ${c.adj ? `son of ${fatherOf(c)}` : 'a chief’s son'}, one of the sons ${people(c) || 'the chiefs'} gave for the peace on the frontier of ${frontierOf(s, c)}. He is about ten, and has already bitten one of the guards.` },
 ];
 
 export function hostageMonthly(s: GameState): void {
@@ -226,7 +233,7 @@ export function offerHostage(s: GameState, powerId: string, why: 'peace'): boole
 
 function keep(s: GameState, c: Ctx, way: 'son' | 'guard'): void {
   // the boy is a record of the people your house knows abroad (engine/exteri.ts) while he lives in your house
-  if (c.pid && stands(s, String(c.pid))) knowExterus(s, String(c.pid), String(c.name), 'hostage', { born: s.year - 9, at: 'house', note: onPost(c) ? (way === 'son' ? `was given for the peace on the frontier of ${provOf(s, c)}, and taken into your house to be raised as a son of it` : `was given for the peace on the frontier of ${provOf(s, c)}, and kept under guard`) : way === 'son' ? 'came to your house as a hostage, to be raised as a son of it' : 'came to Rome as a hostage, and was kept under guard' });
+  if (c.pid && stands(s, String(c.pid))) knowExterus(s, String(c.pid), String(c.name), 'hostage', { born: s.year - 9, at: 'house', note: onPost(c) ? (way === 'son' ? `was given for the peace on the frontier of ${frontierOf(s, c)}, and taken into your house to be raised as a son of it` : `was given for the peace on the frontier of ${frontierOf(s, c)}, and kept under guard`) : way === 'son' ? 'came to your house as a hostage, to be raised as a son of it' : 'came to Rome as a hostage, and was kept under guard' });
   s.sflags.hostage = String(c.name);
   s.sflags.hostageWay = way;
   s.flags.hostageDue = s.year + randInt(s, 8, 12);

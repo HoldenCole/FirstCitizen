@@ -908,6 +908,13 @@ Next rounds proposed: decimation (the cohort that ran), the tenth for Hercules, 
     - Stay with his own legion (bond +2).
   - The consultant also asked that a king's counsel come in any year of its war. That was not done: each counsel belongs to its own historical moment, and moving it would put Diviciacus' plea for his brother, for example, in the years after the Helvetian war.
   Tests: tests/r489.test.ts (8).
+- **R490, Caesar's road from every start (Great man, World):** every start now meets the road within 40 years, with 18 new journeys from 209 BC to AD 324: under the Republic a general goes where Caesar would, under the emperors the emperor goes himself, and a young man can go in a kinsman's train.
+  - The journeys: Scipio (the lagoon at New Carthage, the name of king after Baecula, Syphax's table beside Hasdrubal, the mutiny of 206 BC, Sophonisba's poison, the council at Tunes after Zama); Scipio Aemilianus before Numantia (the camp cleaned out, the young Marius at dinner, the city's end); Pompey (Lucullus' withered laurels, Tigranes' tiara, the Caucasus, the news of Mithridates' death near Petra, Amisus, Mytilene); Caesar at Alexandria (Cleopatra in the bedding roll, Pharos, the Nile, Zela); Vespasian at Alexandria (the healings, Basilides); Titus (the Parthian crown at Zeugma, Antioch's bronze tablets, the Apis bull); Domitian (the census of Gaul, the forest roads, Sabinus, Fuscus, the armour of hooves, the laurel); Decius after Beroe and at the fall of Philippopolis; Valerian's plague and the parley; Diocletian at Ravenna, in his litter and at the circus of Nicomedia; Constantine after the Milvian Bridge, at the guard's camp, at Cibalae, with Licinius' envoy, across the Hebrus and at Constantia's plea.
+  - A young man of 16 to 30 not yet in the Senate gets a kinsman's letter: the general takes him at 45%, +15% if his house's Dignitas is 30 or more, +20% if the general already thinks well of him (opinion 20 or more), +20% if he brings his own horses for 2,000 denarii more; his small train costs 400 denarii, and a refusal costs Stress +1. A senator the man regards (opinion 20 or more) is asked as one of his friends, as before.
+  - Every stop is a three-choice scene with its numbers shown: checks of Oratory, Martial, Intrigue or Stewardship at difficulty 12 to 15, the general's opinion −5 to +6, Dignitas up to +4, wounds of Health −3 to −18, a court's regard −6 to +6, money choices of 100 to 600 denarii (barred without the money), and a 35% chance of catching the plague (Health −15) if you nurse the sick.
+  - History holds: a journey runs only while its man is alive and in power (Scipio while the war with Hannibal is not lost, Pompey while the Lycus is not lost, Caesar once Pompey is dead and he is consul or dictator, Titus while Vespasian reigns and Jerusalem has fallen, Constantine with the rebels and not Maxentius' loyalists). Stops wait for the war's battles (Numantia's end and Tigranes' surrender wait for October), a battle you fought yourself is not the general's, and if the general dies the companions come home.
+  - On the road a young man is also present for the days other scenes tell: Pompey before the curtain at Jerusalem, the Parthian envoys at Alexandria, the seer of the Semnones and Jugurtha's campfire before Numantia. Letters give dates the way that year named its months ("until Quintilis 62 BC"), and the life map says "in a general's company" for journeys under the Republic.
+  Tests: tests/r490.test.ts (9).
 - **R491, Neighbours on every frontier post (World, War):** a man on a frontier post (legate, prefect, procurator, broad- or narrow-stripe tribune, centurion of rank 3 and up, or governor) now knows the peoples beyond his river or wall by name, and about once a season one of them comes to him.
   - A "Beyond the river" card in the province view names 2 to 3 chiefs or kings of the peoples beyond that year (Verritus, Malorix and Boiocalus on the Rhine in AD 58, Decebalus beyond the Danube, Queen Cartimandua in Britain, Narseh and Tiridates III across the Euphrates in 300), never of a people at war with Rome or one not yet or no longer in being, with the market, the ford (or the crossings, where no river divides), their standing grievance, the post's raid odds (2 to 50% a season) and its trade out of 100.
   - From the third month on a post, about one scene a season, odds stated: raiders at the ford, market day, a chief's son offered for the auxiliary horse, a feast across the river, the old complaint, the frozen Rhine or Danube in winter, the toll at the gate.
@@ -1033,6 +1040,283 @@ Next rounds proposed: decimation (the cohort that ran), the tenth for Hercules, 
     - Roads out of the empire stay out of Rome's own lists. They get their own clause: "Christ's faith has gone out beyond the frontier to Armenia, Iberia, Aksum, the Goths and the Himyarites, and is hunted among the Goths."
     - The legend names them with the kinds of line shown that year.
   Tests: tests/r499.test.ts (16); tests/r497.test.ts road test updated for roads that end beyond the frontier.
+- **R500, History's wars, not the dice's (World, Wars, Provinces):** From 27 BC the wars on the map are the wars the sources record. A province no longer rolls a war under the emperors. The Republic is unchanged.
+  - **A dated record of 139 attested wars, 26 BC to AD 398.** Each begins in its month, in its province, against its people, with their leader and Rome's commander where they are known. It ends by its date the way history ended it: 106 in victory, 11 in defeat, 22 in terms. The dice no longer end it. Examples:
+    - Domitian's Chatti, May to October 83.
+    - Decebalus, 85 to 89: Fuscus' army lost in June 86, and the peace and yearly sum in June 89.
+    - Bar Kokhba, 132 to 135.
+    - Valerian taken, 260.
+    - Adrianople, 378.
+  - **Fewer wars, none invented.** A 38-year imperial life now sees about 15 wars on the map instead of about 32. There are about 3 disasters instead of 21.
+  - **Your war.** If a recorded war breaks out in the province you govern, it is yours: "This war is yours to fight: you hold the command in Moesia." At its date it ends as your war stands: a victory, a defeat, or terms ("Neither side has broken the other, and your legions go back to their camps").
+  - **Grave only where history says so.** "A grave threat to the Empire!" now marks only 17 wars, among them:
+    - Varus, Boudica and Decebalus
+    - Bar Kokhba and the Marcomannic wars
+    - Valerian, Naissus and Palmyra
+    - Adrianople
+  - **An emperor named only while he reigns.** "Domitian beats the Iazyges" while Domitian holds the throne. Otherwise the line is plain ("The war against the Iazyges in Pannonia ends in Roman victory."), and also when you wear the purple yourself.
+  - **Each day told once.** Some days of a war are told by a line of the world's news, the House or a scene: Sabinus killed, Fuscus killed, Tapae, Teutoburg, Antioch sacked, Valerian taken, Boudica (for a man with silver lent in Britain), the hearings of 332 and 334. The record then gives only the effects of that day, so in a game through AD 85–89 Fuscus' death is told once. Where nothing else tells it, the record's own line comes a month later.
+  - **The end of a war carries its numbers.** When a war fought under a people's name ends, that one line also gives the change at their court: "The Chatti sue for peace, and Domitian leaves the Rhine for Rome (the Germans' attitude to Rome +15, their might −10)." No second PEACE line follows. A governor fighting the war hears its days in the record's words, not the world's.
+  - **Local trouble instead of war.** Under the emperors a province's trouble comes as a local incident for the man on the spot: brigands on a named road, a riot in a town with its ringleader, a cohort near mutiny, raiders from the hills. Each has one or two beats, with odds on every risky answer and numbers on every result. It never goes on the map or the Wars view. A life sees 4 to 6 of them.
+  - **The peoples' dangerous years.** The peoples beyond a province are a danger only in the years the sources give: the Dacians in 85–89 and 101–106, the Alamanni in 233–236, and so on. Raids across a quiet frontier stop. Peoples once a danger in every age now have dates:
+    - Sardinia's hill tribes, in AD 6 and 19
+    - Sicily's brigands, under Gallienus
+    - the Isaurians, under Probus and in 353–354
+    - The great late peoples keep their ages: the Goths, the Carpi, the Sarmatians and the Persians.
+  - **Caesar's own war.** As Caesar you may still make war on a quiet frontier, as Claudius did in Britain and Trajan in Dacia. A consul's motion keeps to frontiers where the warriors are a danger that year.
+  - **Map.** Under the emperors the Wars view legend reads "at war (under the emperors, only the wars history records; local trouble stays off the map)".
+  Tests: tests/r500.test.ts (28).
+- **R501, One record for every man abroad (World, Family, Religion, War, Exile):** a consultant found that the house's record of a man abroad lost track of what had happened to him. A guest-friend put to death in Rome's war later died of old age at home. Bicilis was taken in the Dacian mountains whatever had become of him. A dead father wrote letters, a people sent the same god twice, and a governor already in exile was seen off at the last milestone. Each man now has one record, under whatever label a scene gave him, and it keeps his fate.
+  - **The friend in Rome's war keeps his fate.** When Rome goes to war with a guest-friend's people (R419), the scene uses his own name: "Bicilis and the War", not "Bicilis, the king's companion and the War". How it ends is written down:
+    - *Brought to Rome:* he lives under your roof from then on. He comes with two slaves and his son, a boy of 8 to 13 who gets his own record. Grown old, he dies in your house in Rome, and your household walks behind his bier as behind one of its own.
+    - *A son your house knows already* is the same son, never a second one. If a refugee went home and a later war drives him out again, he comes back with the son who went home with him, and that son has no boyhood scene a second time. If a boy of his is being raised in your house, the father joins him there, and no one sends for the boy while his father stays.
+    - *Taken on the road, or put to death by his own people as Rome's friend:* he is dead and never dies again of old age. Three to nine months later his widow writes, of the son your house knows if it knows one, at his own age. No letter comes for a son who is a man already or lives under your roof.
+    - *Driven out:* he is gone, and your house hears no more of him.
+  - **Bicilis when Sarmizegetusa falls (106).** The house's record says where he is:
+    - *Dead in the war:* another of the king's men shows Caesar's engineers the bend of the Sargetia, in one line. No scene says Bicilis was taken.
+    - *In your house in Rome:* Caesar's freedman comes to any head of house, at your door in Rome or in the camp if you serve in the war. You have three choices:
+      - Send Bicilis and ask his life for what he knows: 40% + Caesar's opinion ÷ 250, +15% if you serve there, between 20% and 85%. If it works, Caesar's opinion +5 and Dignitas +3. If not, Bicilis dies, Caesar's opinion +2 and Stress +5.
+      - Hand him over: Caesar's opinion +3, Stress +3, and he comes back alive half the time.
+      - Swear he knows nothing: an Intrigue check. If it works, his regard +10. If not, Caesar's opinion −10, Dignitas −3, and he dies.
+    - *Driven out and lost:* he turns up in the mountains as Dio has him, and the scene says your house had heard nothing of him since.
+    - Whatever he does goes into his one record, the guest-friend's.
+  - **The refugee and his son.**
+    - *Two and a half years on,* the son speaks Latin like a Roman. You can have him taught with your children: 600 denarii, his regard +10, and +15% to the odds that his people later keep him as their chief. Or you can leave him to his father: his father's regard +5.
+    - *Four years on or more, once his people are at peace with Rome,* their envoys ask for him back (8% a month). You can:
+      - Send him home with an escort and gifts: 1,500 denarii; 45% + their regard ÷ 250, between 20% and 80%. If it works, he is home with honour, your guest-friend among them, and their regard +10. If not, he is killed at the feast, −5.
+      - Offer the son raised in Rome, once he is 16: 50%, +15% if he was taught, + their regard ÷ 300, between 20% and 85%. If it works, he becomes chief of his people, regard +10, and the house's history records it. If not, they turn him out within the year and he comes back to your door.
+      - Keep him in Rome: his own regard +5, theirs −5.
+  - **The widow's letter, and her son ten years on.**
+    - *Her letter:* send silver for the boy (1,000 denarii; 55% he grows up Rome's friend), bring him to Rome and raise him in your house (2,000 denarii; 80%), or write to her (30%).
+    - *Nine to eleven years later* the son is a man, and a son raised in your house goes home now. If his people are no more, he stays in Rome.
+    - *If he is Rome's friend,* he offers his father's friendship. You can break a guest-token with him (their regard +5), send a gift of 500 denarii (+5) or write (+2).
+    - *If he is his father's avenger,* sworn at his father's grave, you can write to him of his father: 25%, +20% if you raised him or +10% if you sent silver. If it works, he holds his hand and their regard +5; if not, his council laughs and −5. Or you can warn the Senate of him: Dignitas +2.
+  - **No god twice.** A people never sends a god your house already keeps, at a sickbed or at a feast.
+    - The heir who takes up his father's half of the token sends another god of his people's age if there is one. Otherwise he sends something of his own. There are 33 such gifts across 31 peoples, each from its source and its age: Cappadocian mares, British hounds, Mago's recipe for raisin wine, the balsam of Jericho, salt sturgeon from the Bosporus, a Nisaean horse, pepper at four denarii a pound.
+    - You can use the gift, and his regard +2. A ride or a hunt gives Stress −3; a table, a garden, clothes or writing give Stress −2; a gift to show gives Dignitas +1; a remedy gives Health +2; incense to burn gives Pietas +1. Or you can write your thanks (+1).
+    - If he asks whether his father's god still stands, you can answer him (+3): it still stands in your household shrine, or in its temple with his father's name on the base. A god left in its chest is set up at last (Stress −2).
+    - A god whose gift is only a thing is named with it: "the stone of Dusares", "the silver bowl of Mithra".
+  - **The boar of the Aestii.** The Germans' little bronze boar comes down the amber road from the Aestii on the Suebian sea, who wear it as the sign of the Mother of the Gods. It no longer comes out of the Hercynian forest.
+  - **Parting from a governor in exile.** A governor condemned before his neighbour across the frontier took his leave gets the late parting where his sentence put him. There is no baggage, no milestone and no line in the province's log.
+    - A friend comes to the town of his exile: "has come a long road to find you at Massilia".
+    - On an island, or from a man who regards him less, a letter finds him: "A letter finds you on Amorgos".
+    - A man who wishes him ill sends word by a trader's mouth.
+    - A prisoner of the enemy has no parting: it waits, then lapses unseen.
+    - A late parting one month on says "a month ago".
+  - **No stranger who is an old friend.** A court never offers as a new guest-friend, envoy, student, young man of a tie, or road partner a man your house knows already under another label. Before, Estopeles, dead since 200 BC, could write in 181 BC to offer his friendship.
+  - **No letters from the dead.** A boy raised in your house whose father has died is sent for by his father's kinsmen, or his father's brother writes. The father is named by his own name, "the late Bicilis". A neighbour across the frontier never gets a name your house knows under another label.
+  - Sources are cited in comments only.
+  New file: engine/profugi.ts. Tests: tests/r501.test.ts (19).
+- **R502, Pirates and brigands through the centuries, and every crossing thrown (World, Map, Travel):** Raiders now hunt the seas in many more centuries. Every sea crossing a man makes is thrown for them, a busy month no longer loses the throw, and brigands can stop him on the roads of Italy.
+  - **The raiders of other centuries, each in its own years and waters, at the odds the hints state.**
+    - The Illyrians in the Adriatic and the Ionian sea:
+      - Queen Teuta's, 230–228 BC (6% a crossing). They plunder by their queen's leave and have murdered a Roman envoy on his way home; from 229 both consuls come against them with two hundred ships. Haven: Rhizon. Phoenice is marked as a town they took.
+      - The kings' coast under Gentius, 181–168 BC (3%). From 169 he has thrown Rome's envoys into prison and joined King Perseus. Haven: Scodra.
+    - The Ligurian Ingauni along the coast to Massilia and Spain, 182–181 BC (4%), out of Albingaunum.
+    - The Balearic islanders on their rafts, 125–123 BC (4%), out of the Baleares.
+    - The Cilicians' first years in the eastern seas, 140–101 BC (2%). Coracesium, Side and Crete are marked from 140, and Coracesium's line tells of Tryphon's revolt.
+    - Sextus Pompeius' fleet off Sicily, Sardinia and Africa, 42 BC to September 36 BC (5%), out of Messana. A Roman taken by his captains cannot promise to come back and crucify them: that answer is not offered.
+    - The Goths:
+      - Their great fleet in the Aegean, 269–270 (8%), before Thessalonica, then off Crete and Rhodes. The Euxine and the Propontis stay hunted to 270.
+      - The Goths of the Maeotis in the Euxine and off Pontus, 275–276 (5%).
+    - A band of Franks in stolen ships, the length of the sea, AD 280 (3%). They sack Syracuse.
+    - Saxon raiders in the Ocean strait between Gaul and Britain, 285–296 and 364–369 (5%).
+    - Each captor comes at the ship in its own way: Teuta's boats out from behind the islands, the islanders' slingers sweeping the deck, Sextus' warships, the Franks' long ship astern. Each holds him in a camp of its own, and the house's record names it: "was taken at sea by the ships of Sextus Pompeius, and ransomed".
+  - **Every crossing thrown.**
+    - Each sea crossing is thrown for the raiders of its year:
+      - a governor's, his staff's, and a post of Caesar's;
+      - an envoy's and the Senate's commission's;
+      - an exile's, and a guest's at a court or a royal wedding;
+      - a season abroad, and a merchant's sailing out and his way home;
+      - a student's way home;
+      - the old consular's embassy (on the voyage home: he reached the king).
+    - A busy month holds the dice for the next free month instead of losing them. A way home waits at most two months.
+    - No one is thrown for who cannot be at sea that month: a man in the ranks, a prisoner, or Caesar's companion on the road.
+    - A governor is taken after his landing scene, on a voyage along his province's coast "to hold the assizes in its towns, in your purple and with your lictors". Pirates take his lictors too, "rods, axes and all"; from 68 BC the line adds "as they took the praetors Sextilius and Bellinus in their purple".
+  - **Once in a life, and only if it happened.**
+    - The capture counts when he answers the scene, not when it is queued, and nothing else is thrown while one waits.
+    - The student's pirates, both the older scene and the scene of a season of study, share the one capture. A man taken as a student is not taken again. A student's capture that never came to pass (he never reached his school) does not count.
+    - The older scene of a student taken off Pharmacussa keeps the Cilicians' years, 140–67 BC; before, it could come in 218 BC. An heir sailing to his own school can meet them, even if his father's crossing was quiet.
+  - **The odds stated.**
+    - The envoy's "Accept, and go." now adds "; the pirates own the sea: 10% that a crossing falls to them".
+    - The old consular's two "Go" answers add the same for "the voyage home".
+    - A way that goes by sea one time in two (Spain, Massilia, Thrace) states half the odds.
+    - Every other choice that sends a man across the sea says the same for "the crossing": a governor's staff in the picker (beside his opinion and the chance he says yes), the tribune's posting, the generals at the muster, a royal wedding, a refuge with a friend abroad, and a seat on the Senate's commission. A way by road says nothing.
+  - **Brigands on the roads of Italy.**
+    - A road journey can bring brigands, who differ by age:
+      - shepherds and runaway slaves on the drove roads before 88 BC;
+      - the bands of the civil wars until 27 BC;
+      - deserters in the third century's short reigns;
+      - in other years, runaway slaves and herdsmen the road posts cannot keep out of the woods.
+    - Three answers: pay them (certain, the sum stated); have your escort fight (a Martial check); or ride for it (50%).
+    - On the Appian Way in AD 205–207 it is Bulla Felix and his six hundred. He takes half of what you carry, and you may ask to see him and talk (an Oratory check). If he listens, he lets you keep your purse and sends you off with a message: the masters should feed their slaves, so that they do not take to the woods.
+  - **The map.**
+    - The World map hatches each new sea in its years. Each sea's name stands clear of the seas' own names and every mark's; the Saxons' strait is named only in the known-world frame.
+    - The new havens and the towns the raiders took are marked: Rhizon, Phoenice, Albingaunum, Scodra, the Baleares, Messana, Thessalonica, Syracuse.
+    - Each sea's hover states the odds the dice use.
+    - A man taken once is never taken again, so no sea states odds for him any more. His captors' sea says "You have been their captive once."; any other names them: "You were taken at sea once already, by the ships of Sextus Pompeius." A student's capture counts as the Cilicians'.
+    - The map of a life pins a capture at its hold: Rhizon, Albingaunum, the Balearic Isles, Messana and Gesoriacum are towns on it now.
+  Tests: tests/r502.test.ts (27).
+- **R503, History holds (Soldier's life, Great wars, Civil war, World):** The decree of Cannae holds until Hannibal is out of Italy. The great wars break out in the years the sources give them. A man in the ranks, or one beneath the victor's notice, is not judged like a senator.
+  - **The decree of Cannae holds (L6).**
+    - A man who cut his way out at Cannae is held under arms with the other survivors until the Senate judges them. He gets no discharge in the winter of 216 BC: "The men who lived through Cannae are held under arms until the Senate decides what is to be done with them." Before, he could take his discharge that winter and slip the decree.
+    - While the decree holds, the winter brings no "Follow the General?", no "A Veteran Legion" and no "An Officer's Post". Orders queued before the decree are not obeyed after it (Livy 25.7.4, 29.24.10–14). Before, a man of Cannae followed P. Popillius Laenas into Italy in 214 BC, and in 212 BC took an officer's post and went home with 10,000 denarii.
+    - A man of Cannae found off the island is sent back: "The Senate's decree sends you back to Sicily with the legions of Cannae." From 204 BC the decree sends him to Africa.
+    - The scenes of Syracuse come only in Sicily: Archimedes' engines, the petition, the feast of Artemis, the geometer, Scipio's review and the release. Before, "Engines of Archimedes" could come to a centurion in Italy. The war's end sends him home only from where the decree sent him.
+    - Following a general to his war marks the road on the map of a life.
+  - **The great wars break out in their year (L7).**
+    - A war the sources date breaks out with no dice, in January of its first chapter's year: the Cimbri in 113 BC, Jugurtha in 111, Mithridates in 88, Lucullus' war in 74, Spartacus in 73, Gaul in 58, and Trajan's Parthian war in AD 114. Hannibal's war still burns from the 218 BC start. A game that reaches 140 BC from 218 BC now finds the Numantine War; before, it was always missed.
+    - Something can hold a war back that January: a civil war at Rome, another great war in its province, or the war's own condition. It then breaks out in the first month it can, until its last year has passed. In one 63 BC life a civil war held back the Parthian war until September 54 BC. It broke out in October; before, it was missed.
+    - Only two wars keep a roll, because the sources leave their year loose. Eunus' slave war in Sicily comes in 137–134 BC (Diodorus 34/35.2 gives no year). Sertorius' war in Spain keeps its window (Plutarch, Sertorius 9–12).
+    - Before, each war rolled every January inside a window of years. One that broke out late fought its past chapters at once: the Gallic War could begin in 56 BC with the Helvetii and the Sambre.
+    - The Rules dials (pace, mortality, frontiers, rivals) do not touch the great wars.
+  - **A civil war's first hour, for the men who did not choose it (L12).**
+    - A soldier's side is his legion's. In Galba's Spain the legion is Galba's, and in Italy it stands with those who hold Rome. Anywhere else it waits for the news and swears to the winner. Constantine's legions in Gaul and Britain are his. The scene ends with the legion's choice: "Your legion has chosen already: it is Galba's, and it marches with him. A man in the ranks goes where its eagle goes."
+    - What he does is only his own part in it:
+      - "Shout with the rest of the legion." (bond +3)
+      - "Ask your centurion what it means for the men." (officers' regard +2)
+      - "Keep your head down, and go where your legion goes." (stress −3)
+    - A man under 25, outside the Senate or in the ranks takes only a small mark when the war ends. On the winning side: dignitas +3, and the new Princeps' opinion of him becomes 20. On the losing side: dignitas −3, and his opinion becomes −10. There is no relegation, no fine and no 50,000 denarii. "Retire to your estates" is closed to him: "He has no quarrel with a man of your years to retire from." When the Republic wins, a young man who backed the rebel loses 3 dignitas and is not exiled. Before, a recruit in Syria was relegated to an island for four years in AD 68, and a sixteen-year-old in the ranks was given 50,000 denarii.
+    - "No Neutrals" comes only to a man who has sat the war out:
+      - never while the first hour still waits for his answer;
+      - not if he has chosen a side by the time it is shown;
+      - never to a soldier.
+
+      It names the emperor ("Agents of both Galba and Nero…"), and under the emperors its first answer reads "Declare for Nero." Away from Rome the agents "come to you where you are". No legate offers "A Legion for Sale" to a man in the ranks.
+    - Every other civil war uses these same scenes, so the same rules hold: a strongman's, a usurper's, a pretender's, and Constantine's in AD 312.
+  - **Two dates (L13).**
+    - The Metaurus is fought in June 207 BC (Livy 27.39–51). Before, it could come as early as March.
+    - Rhodes' and Attalus' envoys report the kings' pact in 201 BC (Livy 31.2), and the map card says "since 201 BC". Before, they reported it in 202.
+  Tests: tests/r503.test.ts (16).
+- **R504, Consultant 37's small slips (World, Foreign life, Battles, Hostages):** The world outside Rome speaks in its own years and its own grammar.
+  - **The pestilence abroad.**
+    - It names the province as its year names it: Hispania Tarraconensis in AD 106, not Hispania Citerior. Its scene happens in the governor's own town (Tarraco, Antiochia...).
+    - It is told seven ways where it was told one way 67 times in 70. The dead are burned before AD 150 and buried after it (Macrobius, Saturnalia 7.7.5). Vows go to Asclepius before AD 313; after it, the sick are carried into the churches and the bishop's clergy bury the dead (Eusebius, Church History 7.22).
+    - An army in the field keeps its own camp words.
+  - **Gifts from friends abroad come where you are.** Messengers fill your atrium in your consulship, or sit through your wedding feast, only if you are in Rome. A groom on a post abroad hears that "their messengers find you where you are, with gifts for the bride."
+  - **The peoples in their own years.**
+    - The Goths border Asia only in the years of their sea raids, 255–275 (Zosimus 1.34–35, 1.63; Jordanes, Getica 107).
+    - A chief's son given for the peace beyond northern Italy is given "on the frontier of Raetia" once the Alps are Rome's (15 BC).
+    - No Caledonian embassy waits on Caesar in AD 80–84 while Agricola marches into their country. An embassy now stays away in a war year of the dated record as well as in a war of the game's (Tacitus, Agricola 22–25).
+    - A German guest-friend of the late empire has a name from his own age. Known men: Semno and Igillus in Probus' war, Rando and Bitheridus under Valentinian, Marcomer and Sunno in 388. Plain names: Hnaudifridus, Hariulfus, Hanhavaldus. The early plain names (Catumerus, Mallovendus, Deudorix, Cruptorix) end in AD 260 (Zosimus 1.67–68; Ammianus 27.10.1, 29.4.7; Gregory of Tours 2.9; RIB 1576; CIL XIII 3682).
+    - A Caledonian's plain name belongs to his age. Before the Picts are first named in AD 297 (Panegyrici Latini 8(4).11.4), it is Nectovelius, a northern Briton buried on the Antonine Wall (RIB 2142), and not a name out of Adomnán on an envoy of AD 80. After it come Emchath, his son Virolec and Tarain, whom Adomnán names (Life of Columba 2.23, 3.14), and Drest, Talorc and Nechtan of the Pictish king lists.
+    - A Moorish boy of the empire bears a Moorish name of the empire: Mazippa, Aedemon, Salabus, Faraxen, and Nubel's house (Firmus, Gildo, Mascezel, Zammac, Mazuca, Dius). In AD 346 he is no longer called Bogud, a king of 38 BC (Tacitus, Annals 2.52; Pliny, Natural History 5.11; Dio 60.9; Ammianus 29.5; Orosius 7.36).
+  - **Numidia after Micipsa.**
+    - Adherbal holds Cirta from 118 BC until Jugurtha starves it out in 112 BC (Sallust, Jugurtha 12–16, 21–26). Jugurtha then reigns alone until 105 BC.
+    - Micipsa's deathbed looks to Adherbal, with Jugurtha as the rival who means to have it all.
+    - Jugurtha's gold still comes to Rome in the years he shares the kingdom.
+  - **The enemy in a sentence.**
+    - "Cniva's Goths hold you", not "holds".
+    - "Their men are riding down the Romans" follows the captor's number.
+    - A province's rising is "the rebels of Asia", not "the men of Rebels of Asia".
+  - **Peace terms for those with no court.**
+    - Moorish, Numidian and Saracen raiders, the Gaetuli and the Quinquegentiani give hostages from their chiefs and swear an end to the raids (Ammianus 17.12.11–21).
+    - A province's own rising gives up its arms and its leaders, and its towns are fined. Neither gives "tribute, hostages and their arms".
+    - A treaty with a people is sworn over the fetials' slaughtered pig only before 27 BC (Livy 1.24.7–9). Under the emperors "their chiefs swear the peace by their own gods, and its terms are written down and sent to Caesar". The hostages counted in a camp of the emperors' age are counted the same way.
+  - **Embassies (L9, L10).**
+    - An embassy never opens with the words of the last embassy of its kind, whoever sent it. A people never repeats its own opening words until it has used them all.
+    - The Roman moneylenders' "forty-eight in the hundred" is no complaint before 70 BC or after 28 BC.
+    - The demand that a governor across the border answer for his soldiers comes only from a people beside a Roman province.
+    - A client king's envoy fears for a king only in a year whose king the sources name.
+  - Tests: tests/r504.test.ts (19). tests/anachronism.test.ts no longer takes the Republic's Marcus Aurelius Cotta, Orestes or Scaurus for the emperor. tests/r468.test.ts lets the Caledonians keep one plain name before AD 297. tests/foreign.test.ts's rotation test now holds across peoples. qa25guards checks the pestilence ctx with toMatchObject, since the ctx now carries its opening. tests/arcs.test.ts accepts the Ides told as news to a man exiled in February 44 BC.
+- **R505, The freedman writes first (World, Money):** The house's first man abroad is now offered in a scene, where before he waited behind a Trade action that no life took (consultant review 37, proposal 7).
+  - **Who is offered.** A head of house of 25 or more, in Rome, with no man abroad and a stake he can spare twice over. A merchant, banker, contractor or tax-farmer, or a man of the allies, the provinces, a new family or the plebs, is offered four times as often as anyone else. The scene comes no more than once in ten years.
+  - **Four ways it comes:**
+    - The freedman who keeps the accounts asks to be sent. He has a cousin on the quay at Delos who writes of the slaves and the wine, or he says "every house that counts keeps a man there, patron, and yours keeps none".
+    - A shipowner of Puteoli offers room in his station abroad. At Tyre under the emperors it is instead the Tyrians' own station at Puteoli (OGIS 595, AD 174).
+    - The house's guest-friend writes from his own city, where he has a counting-house to let and will stand surety. This happens only where the friend's court is the land the city lies in and the city is his own town, such as Sosibius at Alexandria.
+    - A lender on the India cargoes offers shares in the ships that sail on the summer wind. This comes only at Alexandria or Berenice from 25 BC (the Muziris papyrus, P. Vindob. G 40822).
+  - **The answer.** Sending him shows the stake, the profit of a good year and the odds of one, and sets him up under the name the scene gave. Then the shipowner carries him out, or the friend stands surety, or his first loan is on a ship fitting out. "Not now" spends nothing, and the Trade action stays open.
+  - Tests: tests/r505.test.ts (8).
+- **R506, The rites of an age (Religion, Family, World):** the city's own rites now belong to their century and to the faith of the house.
+  - **A pestilence sent by angry gods.**
+    - It burns its dead on the Esquiline only before Maecenas laid his gardens over the pits, about 35 BC (Horace, Satires 1.8). Pyres burn outside the gates until AD 150; after that the undertakers' carts go out to the tombs along the roads (Macrobius, Saturnalia 7.7.5). In the New Rome the dead are carried out past Constantine's wall.
+    - From Decius to the Great Persecution, the priests of the old gods say it is the Christians' fault (Cyprian, To Demetrianus; Tertullian, Apology 40.2). Once the Church is the Empire's, the bishops say God is punishing the city for its sins, and the old families whisper that the gods are punishing Rome for deserting them (Symmachus, Relatio 3.15–16).
+    - A dictator drives the nail into the wall of Jupiter's temple only under the Republic (Livy 7.3). Under the emperors the Senate decrees a supplication: every temple stands open, and the gods' images recline at a feast (Livy 5.13.6; Historia Augusta, Marcus 13).
+    - A Christian asks the bishop to lead the city in prayer, but only when the Church may worship openly. Once sacrifice is forbidden, no public rite of the old gods is offered.
+    - A Christian who stays nurses the sick with the brethren (Dionysius in Eusebius, Church History 7.22).
+  - **A quiet family funeral** burns its dead before AD 150 and lays them in a carved stone coffin after it. A Christian house has the priest's prayers and the family tomb.
+  - **A Christian house's plain wedding** has a blessing at the door, not a pig for Tellus and a cake for Ceres.
+  - **The map's legend** says a companion under the Republic "rode with a general" (R490's journeys with Scipio, Aemilianus and Pompey), and "rode with Caesar" only from 49 BC.
+  - **Domitian's Dacian war in the news** now keeps the years of the rest of the game: Oppius Sabinus is killed in AD 85, while Domitian is in his camp in Moesia, and Cornelius Fuscus in AD 86, where before the news came a year late for each.
+  - **The eagles that come back in 20 BC** are the ones this game lost. Where Rome won Carrhae, Phraates gives back the standards Decidius Saxa lost in Syria in 40 BC and the eagles of Antony's legions in Media. The old prisoners have lived sixteen years in Parthia, not thirty, and the king's card remembers "the eagles of Media" (Res Gestae 29; Dio 48.25, 49.25–26).
+  - Tests: tests/r506.test.ts (11). tests/r473.test.ts checks the two years.
+- **R507, The living map (World, Presentation):** the World tab and the map now know how long a letter takes to reach each person your house knows abroad, by road or by sea, month by month, and the map draws the roads your man has travelled.
+  - **How long a letter takes.** Under each guest-friend in "Your ties abroad", and under each person in "People your house knows abroad", a line gives this month's days and the other season's: "A letter reaches him at Antioch in about 15 days now; in winter, with the sea closed, about 52 by the roads." When you are abroad the letter starts from where you are ("A letter from Asia reaches him at Cirta in about 24 days now…"). The map's Your-life view gives the same days for a hovered house or bust, and says which way the letter goes: "by sea from Ostia to Massilia, then by road."
+    - A courier on the roads covers 67 km a day (Scheidel's figure for official couriers, from Ramsay, Stoffel and Kolb), less over mountains and deserts. A ship makes about 140 km a day with the wind on her beam. Running before the summer north winds she makes 189 km a day sailing south-south-east, and beating against them 91 km a day sailing north-north-west (Casson 1951: 4 to 6 knots with a fair wind, 2 to 2.5 with a foul one). Finding a ship costs a day at each port. The straits of Messina, the Bosporus and the Hellespont take half a day, all year.
+    - The sea is shut from 11 November to 10 March (Vegetius 4.39). A letter that must cross water in those months goes round by land where a road runs, or waits in port for the sea to open, and the line says which: "in winter about 77 in all, 52 of them waiting for the sea to open." A ship already at sea finishes her voyage.
+    - To India a letter goes up the Nile to Coptos in 12 days, crosses the desert to Berenice in 12, and sails in midsummer with the monsoon: 30 days to Ocelis and 40 more to Muziris, 94 days from Alexandria (Pliny, Natural History 6.101–106). A letter that comes too late waits for the next monsoon.
+    - Ports go by the name of the year: Dicaearchia until it becomes the colony of Puteoli in 194 BC (Livy 34.45), the Morini's shore, then Portus Itius for Caesar's crossing (Caesar, Gallic War 5.2) and Gesoriacum after Claudius, Byzantium until Constantinople in AD 330. Between 146 BC and its refounding as Caesar's colony, no letter goes to Carthage (Appian, Punic Wars 136).
+  - **The roads he has travelled.** In the map's Your-life view each of his journeys is drawn as a red road, in the manner of the Peutinger Table, a late Roman road map: solid by land, dashed by sea, with a twin-towered station near each end. Each road starts where he set out: the place he had just left if he went straight on within a year (three years for a captive), otherwise Rome, or for his first journey the place he was born. It follows the way a letter went that month. Hover a road for its years and days: "To Rhodes, 119 BC: about 14 days, by sea from Ostia." Move the years back and the roads he had not yet travelled disappear.
+  - **A letter's way on the map.** In the Your-life view, hover over or click a guest-friend's house or a bust of someone your house knows. The way a letter goes from where you are this month (where you were, in a past year) is drawn dotted, with its days at the middle. A click keeps it drawn.
+  - **Checked against the sources** (the game's days, then the days in the sources): Caesar's letters from the Kentish shore to Rome in September 54 BC, 23 days (26 to 32: Cicero, To Quintus 3.1.13 and 3.1.25, To Atticus 4.18.5). Rome to Londinium in July, 28 (ORBIS's fastest, 27). Puteoli to Alexandria in June, 11, and from the Sicilian strait 9 (Pliny's record voyages, 9 and 6 to 7: Natural History 19.3–4). Alexandria to Rome against the wind, 23, about twice the voyage out. The news of Pertinax, from Rome on 1 January AD 193 to Alexandria, 69 days by land while the sea was shut (proclaimed there 64 days on: BGU II 646). Alexandria to Muziris, 94 (Pliny, 94).
+  - Tests: tests/r507.test.ts (36).
+  - Londinium's mark, the seal of Britannia, stood in the Channel; it is now at London itself.
+- **R509, Three battles in their seasons, and a post that says where it is (War, History, World):** Zama, Beroe and Abritus now come at the time of year history gives them. The sources give none of them a day.
+  - **Zama** is fought in October 202 BC. The truce broke down that spring, and Scipio spent the summer taking the towns of the Bagradas valley before Hannibal marched out (Polybius 15.1–5; Livy 30.24–29). Before, the dice could bring the battle in March. A general who commands the war himself meets it in October too: not earlier, and without waiting on the dice.
+  - **Beroe** is fought in July 250, after Cniva's sieges of Novae and Nicopolis earlier that year (Jordanes, Getica 101–102).
+  - **Abritus** is fought in June 251, the summer in which modern accounts put Decius' death. Jordanes and Zosimus tell the battle but give no month.
+  - **The Goths still cross the frozen Danube in January 250**, half a year before Beroe. A war now names its own outbreak month where that differs from its first battle's (`breaks`). The AD 250 start finds the war already raging.
+  - **An imperial post abroad says where it is before he takes it.** Caesar's offer and the petition name the province ("Broad-Stripe Tribune in Britannia for 2 years") and the odds of the crossing ("Saxon raiders are out in the Ocean strait: 5% that the crossing falls to them"). He is sent where it said: a great war's province first, else a war on any frontier, else one of the quiet frontier armies, chosen by the month rather than the dice.
+  - **Raider lines keep their capitals** inside a sentence: "Saxon raiders" and "Sextus Pompeius' ships", where before the hint lowercased them.
+  - **The student's crossing to school is one throw.** Before, the old Pharmacussa scene and the galleys of R453 each threw their own, and together they took about half of all students who sailed in 140–67 BC. Now there is one throw at four times the odds of any crossing of those waters, at most 35%. That is 8% after 140 BC, 16% from 100 BC, and 35% when the pirates own the sea (75–67 BC), the years Caesar was taken off Pharmacussa (Plutarch, Caesar 1.8–2.7). A capture comes in one of the two tellings, never both. The course's detail states the odds before he enrols ("The pirates own the sea: 35% that your crossing to Rhodes falls to them.").
+  - **The Hundred Men sit in the Forum before 46 BC.** A patron's court day and a contested will no longer place them in the Basilica Julia before Caesar built it. The slip showed in a game whose Princeps rose in 86 BC.
+  - **A kinsman's plea for a loan has six openings.** He has lost a ship and a harvest; his steward has robbed him and the farm at Tusculum is mortgaged; a daughter's dowry falls due in a bad year; fire has taken his block of flats on the Aventine; a friend he stood surety for has fled Rome; or the partners in a building contract have quarrelled and the lenders want their money. One warlord life had heard the same story seven times.
+  - Tests: tests/r509.test.ts (6). tests/r502.test.ts checks the capitals and the single throw; tests/pirates.test.ts and tests/r453.test.ts drive the crossing.
+- **R511, A friend made at dinner keeps his own name (World, Family):** a guest-friend made at one of the great visits to Rome is kept by his own name.
+  - Before, the scene's description was stored as his name, so his letters read "A letter from Pheroras, Herod's brother at Jerusalem" and "Bicilis, the king's companion meets you at the frontier".
+  - Now his letters read "A letter from Pheroras at Jerusalem". The night you meet him, the scene still says who he is: "Pheroras, Herod's brother, is your guest-friend."
+  - His record now opens with who he is and how you met, and the World tab's hover shows it:
+    - Philetaerus: the king's brother, who stayed late at your table talking of horses.
+    - Antigonus: son of Echecrates, who kept the door while Prince Demetrius dined with you.
+    - Seleucus: Prince Antiochus' brother, who went home on money your house lent.
+    - Pheroras: Herod's brother, a friend for the money lent to Herod.
+    - Vezinas: of Decebalus' council, who had your name from Diegis' men.
+    - Bicilis: the king's companion, who drank with you when the envoys came to beg for peace.
+  - Before, only Pheroras had a record from that night.
+  - The Dacian war still knows the Bicilis who drank with you in Rome from one your house knows by another road. A save from before this round, which keeps him under the old description, is read the same way.
+  - Tests: tests/r511.test.ts (9). tests/r407.test.ts and tests/r465.test.ts now expect the friend's own name.
+- **R512, A friend abroad asks to be a Roman (World, Politics, Courts):** a man your house knows abroad may write and ask you to win him Roman citizenship. Rome took in the world beyond Italy one man at a time, and a Roman friend was how a man got in.
+  - **Who asks:** a grown man of a people that is Rome's ally, client or friend, at peace with Rome, whose regard for your house is at least 25. Kings, princes, hostages and women do not ask. Each man asks once.
+  - **When:** from 125 BC, to a senator or a man in command, about once in four years while someone qualifies, and never twice within six years. The asking ends with Caracalla's edict of AD 212, which made every free man of the empire a citizen.
+  - **The Republic:**
+    - A general in the field makes him a citizen himself, at no cost. There is a 35% chance that your enemies challenge the grant in the courts within one to three years.
+    - A senator without a command can carry it in the House and before the people, on an oratory check. If the people vote it down: Dignitas −1, and the friend's regard +3, since he knows you tried.
+  - **Under the emperors:**
+    - Write to Caesar for him. The odds are 35% plus a hundred-and-fiftieth of Caesar's opinion of you, between 10% and 85%.
+    - Under Claudius you can instead pay the freedmen of the Palace 5,000 denarii, and it is certain.
+    - If you are Caesar, a word from you makes him a citizen.
+  - **What a grant brings:**
+    - He takes the name of the man who made him a citizen: your praenomen and nomen in the Republic ("Marcus Tullius Gauda"), Caesar's under the emperors.
+    - His regard for your house +20, +1 Clients, and his people's regard for you +3.
+    - The grant goes into his record and the house's chronicle.
+  - **Refusing** ("it is not yours to give"): his regard −5.
+  - **The challenge in court:**
+    - The accuser says no law gave you the power to make citizens. From 65 BC the scene adds that the lex Papia has the courts clearing Rome of foreigners who pass for citizens.
+    - The case waits until you are in Rome, and lapses if the Republic ends first.
+    - Speak for him yourself, on an oratory check. Acquitted: Dignitas +2, his regard +10. Condemned: Dignitas −2, his regard −5.
+    - Or hire the best advocate in Rome for 3,000 denarii, at 70%.
+    - Or let the case go: he loses the citizenship, his regard −20, Dignitas −1.
+    - A man who is condemned loses the citizenship and the client.
+  - Tests: tests/r512.test.ts (9).
+- **R513, Send to the kings for men (World, Military, Provinces):** a Roman general at war can ask the kings on his frontier for troops. Rome's wars were fought with the kings' horse and archers beside the legions: the Numidian horse at Zama, Eumenes at Magnesia, Deiotarus' legion drilled in the Roman manner, Herod's picked men, the Nabataean archers before Jerusalem.
+  - **Who can be asked:** a court on the border of the war's province that stands, is Rome's client, ally or friend this year, and is neither the war's enemy nor at war with Rome. Your own client king can be asked wherever he reigns. A King of Kings sends no Roman his men. Each court is asked once in each war.
+  - **The odds, on every court in the picker:** the footing (client 55%, ally 50%, friend 30%), the court's mood towards Rome, +10% if the king kept faith with Rome in this war, +20% for your own client king, +10% with a guest-friend at the court, their regard for you, and how the war goes (kings back the winner). Between 10% and 90%. A king who sits still in the war sends no man while it lasts; one who has not yet given Rome an answer waits.
+  - **They come:** one more unit joins the army, named for its people and king ("Armenian mailed horse of Artavasdes II", "Legion of King Deiotarus"). Its size follows the court's might (50 to 100 men in a hundred), its experience is 25 to 85, and Deiotarus' and Herod's men come drilled. It fights in the battle line like any other unit, eats the army's supply, and can be broken in a lost battle. Dignitas +1, their regard for you +2. The army still holds at most 8 units.
+  - **They refuse:** gifts and fair words, a restless frontier, horses at grass, or a king who wants to see how the war goes first. Their regard for you −3.
+  - **They go home** when the war or your command ends, with your thanks and their regard +2. If their king goes over to Rome's enemy, they slip out of your camp by night.
+  - **The Princeps' legates go where the wars are:** under the emperors the wars on the map are only those history records (R500), so they are few. While one of severity 2 or more burns, the Princeps looks for a legate after one year instead of three, at 8% a month instead of 3%, and sends him to that war: "There is war there against the Cantabri, and he wants it finished."
+  - Bots use it: a commander asks the court with the best odds when they are 50% or better.
+  Tests: tests/r513.test.ts (15).
+- **R514, Each day told once, and the emperors' provinces (World, Wars, Provinces):** follow-ups to R500's record of history's wars.
+  - **Zenobia's fall told once.** Aurelian's court at Emesa (August 272) now tells the whole day: Palmyra has opened its gates to the legions, and Zenobia, who fled for the Euphrates and was taken at the river, is brought before him. The world's line of the city's fall comes in September and is no longer told a second time once the court has been held or told.
+  - **Narseh beaten before the peace.** Galerius' victory over King Narseh is heard in May 298, before the peace of Nisibis in October, where it used to come after it.
+  - **Jerusalem's echoes and the man who fights the war.** The governor of Syria in 132 fights Bar Kokhba's rising as his own war and hears it in the record's words. The lines everyone else hears ("Judaea has risen", and Julius Severus' end of the war in 135) are no longer told to him as well.
+  - **The province's card under the emperors.** Where it read "Chance of a war here this year: 0%", it now says that a war comes only when history records one, or when a people who hate Rome cross in a raid, and that a province's own trouble stays local and off the map.
+  - **Raids are never grave under the emperors.** A people's raid is at most "a war"; only the record's 17 grave wars are "a grave threat to the Empire".
+  - **Brigands told once.** Under the emperors the brigands on a province's roads come only as the local incident (R500), not also as the governor's old "Brigands on the Roads" scene.
+  - **Restless slaves in five letters.** The overseer's news from a great estate comes five ways: the prophet among the slaves, the filed chains, the fire-breathing Syrian, the meetings in the olive groves, and the armed herdsmen turned robbers. A long life on a latifundium no longer hears the same letter seven times.
+  Tests: tests/r514.test.ts (6).
 
 ## Consultant review 27 (Round 363)
 Childhood 7.4, Month loop 7.4, Elections 7.4, Senate 7.6, Courts 7.8, Family 8.0, Rivals 7.5, War 7.5, Money 7.6, Religion 7.6, History 7.0, Endgame 7.0, Presentation 8.0, Great man 7.6. War rose on battles told for their age; Presentation on sound, music and the annals. The bar was raised again: every Republican system must be dated (pacts, marches, priesthoods, motions, books, tax contracts), colleges must be real colleges (no two men of one gens, the ten-year rule), a historical beat must name the real commander, and a notice-only popup now counts as a defect.

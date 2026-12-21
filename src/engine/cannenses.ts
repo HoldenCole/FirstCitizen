@@ -79,6 +79,10 @@ export function clearCann(s: GameState): void { for (const k of CANN_FLAGS) dele
 
 /** A man of the legions of Cannae, still under the decree, alive and in the ranks. */
 export const cannensis = (s: GameState): boolean => !!s.flags.cannensis && !!s.player.soldier && !!player(s)?.alive;
+/** Where the decree holds him (Round 503): Sicily, or Africa once he has crossed with Scipio. */
+const decreePlace = (s: GameState): string => (s.flags.cannAfrica ? 'africa' : 'sicilia');
+/** A man of Cannae on the island: the scenes of Syracuse, Scipio's choosing and the release are Sicily's alone. */
+const onIsland = (s: GameState): boolean => cannensis(s) && !s.flags.cannAfrica && s.player.soldier?.province === 'sicilia';
 
 /** What to say of a man who is moved with his legion. */
 function moveLegion(s: GameState, prov: string): void {
@@ -134,6 +138,7 @@ function nextScene(s: GameState): string | undefined {
     return undefined;
   }
   if (!warOn(s)) return done(s, 'home') ? undefined : 'cann_home';
+  if (!onIsland(s)) return undefined; // the scenes below are Sicily's alone (Round 503)
   if (s.year <= -212 && !done(s, 'engines') && at(s, -213, 4)) return 'cann_engines';
   if (s.year <= -212 && !done(s, 'petition') && at(s, -212, 2)) return 'cann_petition';
   if (s.year <= -211 && !done(s, 'artemis') && at(s, -212, 5)) return 'cann_artemis';
@@ -151,6 +156,14 @@ export function cannensesMonthly(s: GameState): void {
   if (!s.flags.cannRanks && !s.flags.cannensis) return;
   if (s.pending.some((e) => e.eventId.startsWith('cann_'))) return;
   if (s.flags.cannRanks && !s.flags.cannensis && !warOn(s)) { clearCann(s); return; } // the war ended before the Senate judged them
+  // the decree holds him where it sent him (Round 503; engine/season.ts, engine/soldier.ts decreeHolds): a man of Cannae
+  // taken off the island by an order or an offer that came before the decree could stop it (a game saved before this
+  // round: one followed a general into Italy in 214 BC and watched Syracuse from there) goes back to the legions of Cannae
+  const where = decreePlace(s);
+  if (s.flags.cannensis && s.player.soldier.province !== where) {
+    moveLegion(s, where);
+    log(s, `The Senate's decree sends you back to ${where === 'africa' ? 'Africa' : 'Sicily'} with the legions of Cannae.`, 'bad');
+  }
   const next = nextScene(s);
   if (next) s.pending.push({ eventId: next, ctx: {} });
 }
@@ -220,7 +233,7 @@ ev.cann_decree = {
 
 ev.cann_engines = {
   id: 'cann_engines', image: '⚔', title: () => 'The Engines of Archimedes',
-  valid: cannensis,
+  valid: onIsland,
   text: () => 'Syracuse has gone over to Carthage, and Marcellus has brought the army of Sicily against it by land and sea. The legions of Cannae dig his siege lines and are not let near the fighting.\n\nFrom the lines you see what the Syracusans have: an old geometer called Archimedes. Stones of a quarter of a ton come over the wall from engines nobody can see. Iron hands on great beams reach down from the sea wall, catch the ships by their prows, lift them on end and let them drop. By the end of the summer the men of the line will not go near the wall if a rope or a beam shows over it.',
   options: [
     {
@@ -251,7 +264,7 @@ ev.cann_engines = {
 
 ev.cann_petition = {
   id: 'cann_petition', image: '📜', title: () => 'The Petition to Marcellus',
-  valid: cannensis,
+  valid: onIsland,
   text: (s) => `The men of Cannae have had enough of digging. They choose the best of their horsemen and centurions to go to ${living(s, 'marcellus') ? 'Marcellus' : 'the general'} in his winter quarters and beg him to let them fight. They did not choose the ground at Cannae, they will say, nor the consul who chose it. They ask only for a battle in which to wash off the shame.\n\n${(s.player.soldier?.rank ?? 0) >= 3 ? 'You are one of the centurions chosen to go.' : 'Your comrades want you among the speakers: you do not stammer, and you were there.'}`,
   options: [
     {
@@ -276,7 +289,7 @@ ev.cann_petition = {
 
 ev.cann_artemis = {
   id: 'cann_artemis', image: '🌙', title: () => 'The Feast of Artemis',
-  valid: cannensis,
+  valid: onIsland,
   text: () => 'The Senate\'s answer came back with the spring. The fathers would not trust the Republic to men who had left their comrades at Cannae. But the general might use them as he saw fit, so long as none of them was excused his service, given any gift for courage, or brought back to Italy while the enemy was there.\n\nNow Syracuse is keeping its three-day feast of Artemis, and the wine is going round on the walls. While envoys talked at the Galeagra tower over the ransom of a Spartan, one of the general\'s men counted the courses of its stones and worked out the height of the wall: lower than anyone thought, and thinly held. Tonight a thousand men will go up it on ladders, and there is room among them for men of Cannae.',
   options: [
     {
@@ -310,7 +323,7 @@ export function ladderOdds(s: GameState): number {
 
 ev.cann_archimedes = {
   id: 'cann_archimedes', image: '⚱', title: () => 'The Geometer',
-  valid: cannensis,
+  valid: onIsland,
   text: (s) => `The last quarter of Syracuse has fallen. ${living(s, 'marcellus') ? 'Marcellus' : 'The general'} wept on the heights over the city he was about to give to his soldiers, and then gave it to them: the houses are theirs, but not the free people or the temples. One more order went round the legions: the old man Archimedes is to be brought to the general alive.\n\nYou are in the streets by the market when the sack begins.`,
   options: [
     {
@@ -336,7 +349,7 @@ ev.cann_archimedes = {
 
 ev.cann_scipio = {
   id: 'cann_scipio', image: '🛡️', title: () => 'Scipio Chooses His Men',
-  valid: (s) => cannensis(s) && !s.flags.cannAfrica,
+  valid: onIsland,
   text: (s) => {
     const sc = living(s, 'africanus');
     const who = sc ? `Scipio, who made the young nobles at Canusium swear not to leave Italy,` : 'The proconsul';
@@ -438,7 +451,7 @@ ev.cann_zama = {
 
 ev.cann_home = {
   id: 'cann_home', image: '🌾', title: () => 'Home from Cannae',
-  valid: (s) => cannensis(s) && !warOn(s),
+  valid: (s) => cannensis(s) && !warOn(s) && s.player.soldier?.province === decreePlace(s), // paid off on the island, or in Africa
   text: (s) => {
     const years = s.year - (s.flags.cannAfricaFrom ?? s.year);
     const iugera = Math.max(1, years) * 2;
@@ -454,7 +467,7 @@ ev.cann_home = {
 
 ev.cann_release = {
   id: 'cann_release', image: '🏕️', title: () => 'Hannibal Sails',
-  valid: (s) => cannensis(s) && !s.flags.cannAfrica && warOn(s),
+  valid: (s) => onIsland(s) && warOn(s),
   text: () => 'Word comes across the strait: Hannibal has left Italy. He has sailed from Croton for Africa with the veterans who would follow him, and the decree that has kept the men of Cannae in Sicily for twelve years is ended.\n\nThose who stayed on the island may go home.',
   options: [
     { label: 'Take your discharge and go home.', hint: homeHint, effect: (s) => { mark(s, 'release'); return goHome(s); } },

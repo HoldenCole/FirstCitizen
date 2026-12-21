@@ -45,7 +45,7 @@ import { newsMonth } from './foreign';
 import { beatDue } from './histwars';
 import { reigningPrinceps } from './court';
 import { addOpinion, age, log, player, rankOf, sgn, shortName } from './util';
-import { exterus, knowExterus, noteExterus } from './exteri';
+import { BICILIS_ROME, bareName, exterus, knowExterus, noteExterus } from './exteri';
 import { RR } from './regesRedeuntes';
 import { oweHouse } from './regisMors';
 import { comesIn } from './comitatus';
@@ -290,21 +290,26 @@ const attitude = (s: GameState, power: string, d: number): string => {
   f.attitude = clamp(before + d, -100, 100);
   return `their attitude to Rome ${sgn(f.attitude - before)}`;
 };
-/** A noble of that court becomes your guest-friend, if you have none there yet. `rec`: his record, for a man whose death
- *  history dates (his birth year, the year he dies, the line it opens with): engine/senectus.ts buries him then. */
-const befriend = (s: GameState, power: string, name: string, rec?: { born: number; dies: number; note: string }): string => {
+/** A noble of that court becomes your guest-friend, if you have none there yet. `label` is how the scene names him the
+ *  night you meet ("Pheroras, Herod's brother"); after that he goes by his own name ("Pheroras": engine/exteri.ts
+ *  bareName), so a letter is "from Pheroras at Jerusalem", and his record opens with `note`, which says who he is and
+ *  how your house came to know him (Round 511: before, the label was kept as his name). `rec`: his birth year and the
+ *  year he dies, for a man whose death history dates: engine/senectus.ts buries him then. */
+const befriend = (s: GameState, power: string, label: string, note: string, rec?: { born: number; dies: number }): string => {
   const f = foreignOf(s, power);
   if (f.friend) return '';
+  const name = bareName(label);
   f.friend = name;
-  if (rec) knowExterus(s, power, name, 'friend', { born: rec.born, note: rec.note }).senex = { dies: rec.dies };
-  return `${name}${name.includes(',') ? ',' : ''} is your guest-friend`;
+  const x = knowExterus(s, power, name, 'friend', rec ? { born: rec.born, note } : { note });
+  if (rec) x.senex = { dies: rec.dies };
+  return `${label}${label.includes(',') ? ',' : ''} is your guest-friend`;
 };
 /** Pheroras, Herod's younger brother (Herod was near seventy at his death in 4 BC: Josephus, Antiquities 17.148; the
  *  brother's birth year is not recorded). He died of a sickness in his tetrarchy beyond the Jordan, and Herod buried him
  *  in Jerusalem (Antiquities 17.58–59); the inquiry into his death brought Herod's son Antipater home from Rome to his
  *  trial before Varus, and Herod outlived Antipater by five days (Antiquities 17.191). So he dies here in 6 BC
  *  (senectus' month for him is September), before Herod's last illness is written of (engine/regisMors.ts). */
-const PHERORAS = { born: -68, dies: -6, note: 'your guest-friend on his brother Herod\'s word' } as const;
+const PHERORAS = { born: -68, dies: -6 } as const;
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const den = (n: number) => `${n.toLocaleString('en-US')} denarii`;
 const costs = (n: number) => (s: GameState): string | null => (s.player.money < n ? `Needs ${den(n)}.` : null);
@@ -395,7 +400,7 @@ const EV2: Record<string, EventDef> = {
       { label: 'Speak for the Rhodians and the freedom of the Greek cities.', hint: () => `Dignitas +2; Pergamon's regard for you ${sgn(VISIT.eumGreeks)}`, blocked: senatorOnly,
         effect: (s) => fx.join('Some cities are freed on your motion, and the king learns whose motion it was', fx.dignitas(s, 2), regard(s, 'pergamon', VISIT.eumGreeks)) },
       { label: 'Give the king a dinner worthy of him.', hint: () => `−${den(VISIT.eumDinner)}; Pergamon's regard for you +${VISIT.eumHost}, and his brother Philetaerus your guest-friend if you have none at his court`, blocked: costs(VISIT.eumDinner),
-        effect: (s) => fx.join('The king eats sparingly, praises your cook and talks of books; his brother Philetaerus stays late and talks of horses', fx.money(s, -VISIT.eumDinner), regard(s, 'pergamon', VISIT.eumHost), befriend(s, 'pergamon', 'Philetaerus, the king\'s brother')) },
+        effect: (s) => fx.join('The king eats sparingly, praises your cook and talks of books; his brother Philetaerus stays late and talks of horses', fx.money(s, -VISIT.eumDinner), regard(s, 'pergamon', VISIT.eumHost), befriend(s, 'pergamon', 'Philetaerus, the king\'s brother', 'the king\'s brother, who stayed late at your table in Rome talking of horses')) },
       { label: 'Keep away from kings and their bargains.', hint: () => 'Nothing changes', effect: () => 'You let the great men divide Asia without you' },
     ],
   },
@@ -408,7 +413,7 @@ const EV2: Record<string, EventDef> = {
       { label: 'Warn the House that praise of the son is a sword for his brother.', hint: () => `Dignitas +2; Macedon's regard for you ${sgn(VISIT.demWarn)}`, blocked: senatorOnly,
         effect: (s) => fx.join('You say the House will make Demetrius a Roman in his father\'s eyes and his brother\'s enemy. They vote the decree anyway, and remember who warned them', fx.dignitas(s, 2), regard(s, 'macedon', VISIT.demWarn)) },
       { label: 'Dine with him, as a friend from his hostage years.', hint: () => `−${den(VISIT.demDinner)}; Macedon's regard for you +${VISIT.demHost}, and Antigonus, son of Echecrates, your guest-friend if you have none at Pella`, blocked: costs(VISIT.demDinner),
-        effect: (s) => fx.join('He talks half the night about Rome, and his friend Antigonus watches the door and says little', fx.money(s, -VISIT.demDinner), regard(s, 'macedon', VISIT.demHost), befriend(s, 'macedon', 'Antigonus, son of Echecrates')) },
+        effect: (s) => fx.join('He talks half the night about Rome, and his friend Antigonus watches the door and says little', fx.money(s, -VISIT.demDinner), regard(s, 'macedon', VISIT.demHost), befriend(s, 'macedon', 'Antigonus, son of Echecrates', 'son of Echecrates, who kept the door while Prince Demetrius dined with you in Rome')) },
       { label: 'Keep away.', hint: () => 'Nothing changes', effect: () => 'You let the Macedonian prince be praised by other men' },
     ],
   },
@@ -453,7 +458,7 @@ const EV2: Record<string, EventDef> = {
         effect: (s) => {
           syrianMet(s, 'loan', 'went home from Rome without a hearing; you lent the princes money for the road');
           s.flags.rrLoan_antiochus = VISIT.syrLoan;
-          return fx.join('The princes take your money with royal grace and a receipt in Greek, and Antiochus swears to repay it with a king\'s interest when he reigns', fx.money(s, -VISIT.syrLoan), regard(s, 'seleucids', VISIT.syrLoanRegard), befriend(s, 'seleucids', 'Prince Seleucus, his brother'));
+          return fx.join('The princes take your money with royal grace and a receipt in Greek, and Antiochus swears to repay it with a king\'s interest when he reigns', fx.money(s, -VISIT.syrLoan), regard(s, 'seleucids', VISIT.syrLoanRegard), befriend(s, 'seleucids', 'Prince Seleucus, his brother', 'Prince Antiochus\' brother, who went home from Rome on the money your house lent the princes'));
         } },
       // Verres' trial tells the story in 70 BC (engine/regesRedeuntes.ts rrEchoVerres)
       { label: 'Warn them about the governor of Sicily.', hint: () => `The Syrians' regard for you +${VISIT.syrWarn}; when the story is told in court (70 BC), Dignitas +${RR.anWarnDig}`,
@@ -500,7 +505,7 @@ const EV2: Record<string, EventDef> = {
       { label: 'Speak against crowning a commoner while Antigonus holds the city.', hint: () => `Dignitas +2; the Jews' regard for you ${sgn(VISIT.herAgainst)}`, blocked: senatorOnly,
         effect: (s) => fx.join('You say a crown should follow a kingdom, not a fugitive. The House crowns him anyway, and he looks for your face as he goes out', fx.dignitas(s, 2), regard(s, 'judaea', VISIT.herAgainst)) },
       { label: 'Lend him money for ships and soldiers.', hint: () => `−${den(VISIT.herLoan)}; the Jews' regard for you +${VISIT.herLoanRegard}, and it does not fall with the change of reign when he takes Jerusalem; and his brother Pheroras your guest-friend if you have none at their court`, blocked: costs(VISIT.herLoan),
-        effect: (s) => { oweHouse(s, 'judaea', 'Herod', 'the money your house lent him in Rome for his first ships', 'you lent him what he asked in Rome, when he had nothing'); return fx.join('Herod counts it twice and embraces you. Kings who begin with nothing remember who gave them the first ship', fx.money(s, -VISIT.herLoan), regard(s, 'judaea', VISIT.herLoanRegard), befriend(s, 'judaea', 'Pheroras, Herod\'s brother', PHERORAS)); } },
+        effect: (s) => { oweHouse(s, 'judaea', 'Herod', 'the money your house lent him in Rome for his first ships', 'you lent him what he asked in Rome, when he had nothing'); return fx.join('Herod counts it twice and embraces you. Kings who begin with nothing remember who gave them the first ship', fx.money(s, -VISIT.herLoan), regard(s, 'judaea', VISIT.herLoanRegard), befriend(s, 'judaea', 'Pheroras, Herod\'s brother', 'Herod\'s brother, your guest-friend for the money your house lent Herod in Rome', PHERORAS)); } },
       { label: 'Keep away.', hint: () => 'Nothing changes', effect: () => 'You leave the making of kings to Antony and young Caesar' },
     ],
   },
@@ -511,7 +516,7 @@ const EV2: Record<string, EventDef> = {
       { label: 'Vote Caesar a triumph for his Dacian victory.', hint: () => `Caesar's opinion +${VISIT.diegTriumph}; the Dacians' regard for you ${sgn(VISIT.diegTriumphRegard)}`, blocked: senatorOnly,
         effect: (s) => fx.join('The House votes the triumph, and the Dacians in the gallery smile at one another', caesar(s, VISIT.diegTriumph), regard(s, 'dacians', VISIT.diegTriumphRegard)) },
       { label: 'Talk with Diegis\' men about the river and the passes.', hint: () => `The Dacians' regard for you +${VISIT.diegTalk}, and Vezinas, of the king's council, your guest-friend if you have none in Dacia`,
-        effect: (s) => fx.join('They talk of the Danube crossings and the gold of the mountains, and one of them carries your name home to Vezinas, who sits beside the king', regard(s, 'dacians', VISIT.diegTalk), befriend(s, 'dacians', 'Vezinas, of the king\'s council')) },
+        effect: (s) => fx.join('They talk of the Danube crossings and the gold of the mountains, and one of them carries your name home to Vezinas, who sits beside the king', regard(s, 'dacians', VISIT.diegTalk), befriend(s, 'dacians', 'Vezinas, of the king\'s council', 'of King Decebalus\' council, who had your name from Diegis\' men in Rome')) },
       { label: 'Tell your friends what the peace really costs.', hint: () => `Dignitas +1; ${pct(VISIT.diegWord)} Caesar hears of it: his opinion ${sgn(VISIT.diegWordCaesar)}`,
         effect: (s) => fx.join('You tell a few friends over dinner what the treaty pays the Dacians', fx.dignitas(s, 1), chance(s, VISIT.diegWord) ? fx.join('One of them is not a friend, and the Palace hears it', caesar(s, VISIT.diegWordCaesar)) : 'It goes no further') },
       { label: 'Watch.', hint: () => 'Nothing changes', effect: () => 'You watch a peace dressed as a victory' },
@@ -526,7 +531,7 @@ const EV2: Record<string, EventDef> = {
       { label: 'Say Decebalus will break it within three years.', hint: () => `Dignitas +2; the Dacians' regard for you ${sgn(VISIT.dacDoubt)}`, blocked: senatorOnly,
         effect: (s) => fx.join('You say it plainly. The House ratifies the peace, and some write down what you said', fx.dignitas(s, 2), regard(s, 'dacians', VISIT.dacDoubt)) },
       { label: 'Seek out the envoys after the sitting.', hint: () => `The Dacians' regard for you +${VISIT.dacSeek}, and Bicilis, the king's companion, your guest-friend if you have none in Dacia`,
-        effect: (s) => fx.join('You find them at their lodging, and one of them, Bicilis, who has the king\'s ear, drinks with you until late', regard(s, 'dacians', VISIT.dacSeek), befriend(s, 'dacians', 'Bicilis, the king\'s companion')) },
+        effect: (s) => fx.join('You find them at their lodging, and one of them, Bicilis, who has the king\'s ear, drinks with you until late', regard(s, 'dacians', VISIT.dacSeek), befriend(s, 'dacians', 'Bicilis, the king\'s companion', BICILIS_ROME)) },
       { label: 'Watch from the doors.', hint: () => 'Nothing changes', effect: () => 'You watch a king\'s pride laid on the floor of the Senate house' },
     ],
   },

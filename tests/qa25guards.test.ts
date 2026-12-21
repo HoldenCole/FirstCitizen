@@ -69,7 +69,7 @@ describe('defect 1: the pestilence happens where the man is', () => {
       clear();
       const e = pickRandomEvent(s);
       expect(e?.eventId).not.toBe('plague');
-      if (e?.eventId === 'plague_abroad') { abroad++; expect(e.ctx).toEqual({ prov: 'pannonia', role: 'army' }); }
+      if (e?.eventId === 'plague_abroad') { abroad++; expect(e.ctx).toMatchObject({ prov: 'pannonia', role: 'army' }); }
     }
     expect(abroad).toBeGreaterThan(0);
     // home again: the Rome pestilence can come, the camp's cannot

@@ -17,6 +17,10 @@ import type { GameState, Person } from '../src/engine/types';
 
 const game = (sc: string, seed = 3) => createNewGame({ praenomen: 'Gaius', nomen: 'Vibius', background: 'nobilis', seed, scenario: sc } as never);
 const leg = (id: string): Iter => ITINERA.find((x) => x.id === id)!;
+/** The legs of Rounds 460–479, whose Caesar asks a senator from Rome. Round 490's (a general in Caesar's place, a young
+ *  man's way in, wars and claimants of their own) are set up and tested in tests/r490.test.ts; the invariants below
+ *  still hold for every leg. */
+const LEGS = ITINERA.filter((l) => !l.lead && !l.young);
 const before = (a: YM, b: YM) => ymIndex(...a) < ymIndex(...b);
 
 /** A month of a leg: a senator of 40 free in Rome, the reigning Caesar given the leg's history key and the opinion
@@ -140,7 +144,7 @@ it('caesarAway reads where Caesar is, and the game\'s wrapper reads the reigning
 });
 
 it('a senator in Caesar\'s favour is asked once a leg, with Caesar\'s departure told to everyone', () => {
-  for (const l of ITINERA) {
+  for (const l of LEGS) {
     const s = at(l.id, l.join);
     expect(invitable(s, l), l.id).toBe(true);
     comitatusMonthly(s);
@@ -270,7 +274,7 @@ it('a grown son can go in his father\'s place, and comes home with a name', () =
 });
 
 it('on the road the stops come in order, each in its month and once, and he comes home at the end', () => {
-  for (const l of ITINERA) {
+  for (const l of LEGS) {
     const s = at(l.id, l.join);
     option('comes_invitatio', 0).effect(s, { it: l.id });
     expect(s.player.inRome, l.id).toBe(false);
@@ -357,7 +361,7 @@ it('the people met on the road go into the house\'s record', () => {
 });
 
 it('every scene reads its year and every choice states its numbers', () => {
-  for (const l of ITINERA) for (const st of l.stops) {
+  for (const l of LEGS) for (const st of l.stops) {
     if (st.met) continue;
     const ev = EVENTS[st.id];
     expect(ev.options.length, st.id).toBe(3);

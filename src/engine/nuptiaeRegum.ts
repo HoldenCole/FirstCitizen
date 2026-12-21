@@ -41,6 +41,7 @@ import { noteJourney } from './iterVitae';
 import { serving } from './exsiliumState';
 import { kmFromRome } from './amiciExteri';
 import { seaSeason } from './iter';
+import { crossingHint } from './praedones';
 import { factionName } from './factionNames';
 
 type Ctx = Record<string, string | number>;
@@ -357,7 +358,7 @@ const EV: Record<string, EventDef> = {
         labelFn: (s, c) => `Go to ${placeOf(s, c)} for the wedding yourself.`,
         hint: (s, c) => {
           const w = writerOf(c);
-          return `Costs ${den(weddingCost(s, c))}: the journey and the gift you bring. You are away ${weddingMonths(c)} months, with no Forum and no say in Rome's affairs until you are home, and the journey goes on the map of your life. ${poss(seatName(s, hostOf(c)))} regard for you ${sgn(NUP.wentHost)}, ${poss(seatName(s, otherOf(c)))} ${sgn(NUP.wentOther)}${w ? `; ${poss(w)} own regard for your house ${sgn(NUP.wentOwn)}` : ''}`;
+          return `Costs ${den(weddingCost(s, c))}: the journey and the gift you bring. You are away ${weddingMonths(c)} months, with no Forum and no say in Rome's affairs until you are home, and the journey goes on the map of your life. ${poss(seatName(s, hostOf(c)))} regard for you ${sgn(NUP.wentHost)}, ${poss(seatName(s, otherOf(c)))} ${sgn(NUP.wentOther)}${w ? `; ${poss(w)} own regard for your house ${sgn(NUP.wentOwn)}` : ''}${crossingHint(s, hostOf(c), 'the crossing')}`;
         },
         blocked: (s, c) => weddingBar(s, c),
         effect: (s, c) => {

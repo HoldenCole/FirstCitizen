@@ -21,6 +21,7 @@ import { foreignOf, powersNow, rulerNow } from './foreignState';
 import { inTheCity, living, reachable } from './arcs';
 import { exileNpc, scheduleTrial } from './courts';
 import * as fx from './effects';
+import { comesIn } from './comitatus';
 
 type Ctx = Record<string, string | number>;
 const sg = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
@@ -49,8 +50,9 @@ const NUMANTIA_CHANCE = 0.25;
 
 const NUMIDIA = 'numidia';
 const stands = (s: GameState) => powersNow(s).some((d) => d.id === NUMIDIA);
-/** Jugurtha reigns this year, as the powers' list has it (118–105 BC). */
-const reigns = (s: GameState) => stands(s) && rulerNow(s, NUMIDIA) === 'Jugurtha';
+/** Jugurtha reigns this year (118–105 BC): alone from 112, and before it beside his cousin Adherbal, whom the powers'
+ *  list makes the king at Cirta until Jugurtha took it (data/powers.ts; Sallust, Jugurtha 12–16, 26). */
+const reigns = (s: GameState) => stands(s) && ['Jugurtha', 'Adherbal'].includes(rulerNow(s, NUMIDIA) ?? '');
 /** Numidia's regard for you moves: the words for the result ('' once the kingdom is gone). */
 function regard(s: GameState, d: number): string {
   if (!stands(s)) return '';
@@ -64,7 +66,9 @@ const rh = (d: number, first = false) => `${first ? 'The' : 'the'} Numidians' re
 /** flags.jugMet, for this life: 1 his friend at Numantia (he remembers you), 2 you gave him advice, 3 you kept away,
  *  4 you disowned him before the commission. */
 const remembers = (s: GameState) => s.flags.jugMet === 1;
-const serving = (s: GameState) => s.player.soldier?.province === 'hispania_citerior' || s.player.staffPost?.province === 'hispania_citerior';
+/** Before Numantia: in the ranks, on a staff, or (Round 490) a friend in Scipio's train (engine/comitatus.ts comesIn). */
+const serving = (s: GameState) => s.player.soldier?.province === 'hispania_citerior' || s.player.staffPost?.province === 'hispania_citerior'
+  || comesIn(s, 'hispania_citerior');
 /** A dated scene comes whatever else waits, unless the month is crowded (as romeVisitors.ts). */
 const crowded = (s: GameState) => s.pending.length > 2;
 const senatorOnly = (s: GameState) => (player(s).senator ? null : 'Only a senator speaks in the House.');

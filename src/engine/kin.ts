@@ -8,7 +8,7 @@ import { EVENTS, type EventDef } from './events';
 type Ctx = Parameters<EventDef['text']>[1];
 import { DECISIONS, type DecisionDef } from './decisions';
 import { chance, clamp, pick, rand } from './rng';
-import { addOpinion, addRelation, age, fmtMoney, gentes, log, player, rankOf, shortName, stat } from './util';
+import { addOpinion, addRelation, age, fmtMoney, gentes, log, player, rankOf, shortName, stat, vary } from './util';
 import { kinTie } from './family';
 import { isInLaw, kinName, kinsfolk } from './kinState';
 import { remember } from './rivalState';
@@ -34,13 +34,24 @@ function feudFoe(s: GameState, p: Person) {
   return fams.length ? pick(s, fams) : undefined;
 }
 
+/** What has brought a kinsman to ask for money: a different trouble from one asking to the next, so that a brother who
+ *  comes back in a later year does not tell the same story (tests/repetition.test.ts). */
+const LOAN_TROUBLES = [
+  'A ship lost, a bad harvest, a debt to a moneylender on the Via Sacra who will not wait.',
+  'His steward has robbed him for years, and the farm at Tusculum is mortgaged for more than it is worth.',
+  'His daughter is to be married, and the dowry he promised in a good year falls due in a bad one.',
+  'Fire took the block of flats he owns on the Aventine, and with it a year\'s rents and half his tenants.',
+  'He stood surety for a friend, and the friend has left Rome with the money and his creditors.',
+  'The partners in a building contract have quarrelled, the work has stopped, and the men who lent on it want their money now.',
+] as const;
+
 const KIN_EVENTS: Record<string, EventDef> = {
   kin_loan: {
     id: 'kin_loan', image: '👛', title: (s, c) => `${shortName(who(s, c))} Needs Money`,
     weight: (s) => (grown(s) && s.player.money >= 3000 && askers(s).length ? 1.4 : 0), cooldown: 18,
     ctx: (s) => pickOne(s, askers(s)),
     valid: alive,
-    text: (s, c) => `${kinName(s, who(s, c)).replace(/^./, (x) => x.toUpperCase())} comes to you privately. A ship lost, a bad harvest, a debt to a moneylender on the Via Sacra who will not wait. He needs ${fmtMoney(loanSize(s))} denarii, and he would rather ask family than a banker.`,
+    text: (s, c) => `${kinName(s, who(s, c)).replace(/^./, (x) => x.toUpperCase())} comes to you privately. ${vary(s, LOAN_TROUBLES, Number(String(c.pid).replace(/\D/g, '')) || 0)} He needs ${fmtMoney(loanSize(s))} denarii, and he would rather ask family than a banker.`,
     options: [
       { label: 'Give it to him: what is family for?', hint: (s) => `−${fmtMoney(loanSize(s))}; his opinion +20`, effect: (s, c) => { const amt = loanSize(s); addOpinion(who(s, c), 20, 'You gave him money when he needed it'); return fx.join(fx.money(s, -amt), `${shortName(who(s, c))} will not forget it (opinion +20)`); } },
       { label: 'Lend it, to be repaid next year with interest.', hint: (s) => `−${fmtMoney(loanSize(s))} now; 80% he repays 110% in January; his opinion +8`, effect: (s, c) => { const p = who(s, c); const amt = loanSize(s); s.flags[`kinloan_${p.id}`] = amt; s.player.favours.push({ personId: p.id, dir: 'due', year: s.year, reason: 'a loan from you' }); addOpinion(p, 8, 'You lent him money when he needed it'); return fx.join(fx.money(s, -amt), `a note in your ledger: due in January (opinion +8)`); } },

@@ -72,6 +72,10 @@ describe('the name pools', () => {
         const ys = yearsOf(id).filter((y) => y > c && y <= c + 100 && !inNamedYears(id, y));
         if (!ys.length) continue;
         const y = ys[Math.floor(ys.length / 2)];
+        // the Caledonians' own names are known only from the four men of engine/hospites.ts; before the Picts are named
+        // (AD 297) the one plain name is Nectovelius', a northern Briton's of the second century (R504, consultant
+        // review 37: not a Pict's name from Adomnán on an envoy of AD 80)
+        if (id === 'caledonians' && y < 297) continue;
         const names = hostNames(at(s, y), id);
         if (names.length < 3) thin.push(`${id} ${y}: ${names.join(', ')}`);
       }

@@ -98,6 +98,9 @@ export interface Colloquium {
   duringWar?: boolean;
   /** the line everyone else hears */
   away: string;
+  /** a line of the world's news (data/foreignNews.ts) that tells the same day: once the summit is held or told, that
+   *  line is kept as heard (flags fn_<id>) and not told again (R514) */
+  tells?: string;
 }
 
 /** Trajan took Ctesiphon in this game's war (data/histwars.ts parthia2), and with it Osroes' daughter and the Arsacid
@@ -134,8 +137,8 @@ export const COLLOQUIA: Colloquium[] = [
   { id: 'colq_juthungi', year: 270, month: 10, power: 'germans', court: 'the Juthungi', caesar: ['aurelian'], provinces: ['pannonia', 'moesia'], duringWar: true,
     away: 'Beaten on the Danube, the Juthungi have sent envoys to Aurelian to ask for peace, and for the gold Rome used to pay them. He received them on a high tribunal in purple, the whole army drawn up round him, and sent them home with neither.' },
   // Zosimus 1.55–56; Historia Augusta, Thirty Tyrants 30.23, Aurelian 30.3; Eunapius, Lives of the Sophists 456
-  { id: 'colq_emesa', year: 272, month: 7, power: 'palmyra', ruler: 'Zenobia', court: 'the Palmyrene court', caesar: ['aurelian'], provinces: ['syria', 'aegyptus'], duringWar: true,
-    away: 'Zenobia, who called herself Augusta and held the East from Egypt to Ancyra, has been taken at the Euphrates and brought before Aurelian at Emesa. She laid the blame on her counsellors, and Cassius Longinus, the great critic, has been put to death; she is kept for Caesar\'s triumph.' },
+  { id: 'colq_emesa', year: 272, month: 7, power: 'palmyra', ruler: 'Zenobia', court: 'the Palmyrene court', caesar: ['aurelian'], provinces: ['syria', 'aegyptus'], duringWar: true, tells: 'palmyra_falls',
+    away: 'Palmyra has opened its gates to the legions. Zenobia, who called herself Augusta and held the East from Egypt to Ancyra, fled for the Euphrates, was taken at the river, and has been brought before Aurelian at Emesa. She laid the blame on her counsellors, and Cassius Longinus, the great critic, has been put to death; she is kept for Caesar\'s triumph.' },
   // Peter the Patrician, fragments 13–14
   { id: 'colq_nisibis', year: 298, month: 9, power: 'persia', ruler: 'Narseh', court: 'the Persian court', caesar: ['diocletian', 'diocletian_r'], provinces: ['syria'],
     away: 'At Nisibis, Diocletian has made peace with King Narseh. The Persians give up five provinces beyond the Tigris, the river is the frontier, Rome crowns the king of Iberia, and all trade between the two empires is to pass through Nisibis. Narseh gets back his wives and children.' },
@@ -210,8 +213,12 @@ export function holds(s: GameState, c: Colloquium): boolean {
  *  his post, a knight too (the prefect of Egypt stood beside Vespasian at Alexandria), and from the meeting's `postAge`
  *  where it has one; a man on any other post may not. */
 export function canGo(s: GameState, c: Colloquium): boolean {
-  return withCaesar(s, c.provinces, c.postAge);
+  return withCaesar(s, c.provinces, c.postAge) || !!ON_LEG.at?.(s, c.id);
 }
+/** Round 490: the player rides on a leg of Caesar's road that lists this day among its stops (data/itinera.ts `met`), as
+ *  a young man in a kinsman's train who could not have been asked from Rome. Filled by engine/comitatusDuces.ts: a hook
+ *  rather than an import, since engine/comitatus.ts reads this module. */
+export const ON_LEG: { at?: (s: GameState, id: string) => boolean } = {};
 
 /** In Caesar's company on a journey through these provinces, by the rule canGo states (hierosolyma.ts uses it for
  *  Hadrian at Jerusalem). `postAge`: the youngest a man serving in one of them may come at (COLQ.minAge without it). */
@@ -648,6 +655,7 @@ export function colloquiaMonthly(s: GameState): void {
     if (c.year !== s.year || s.month < c.month || s.flags[c.id] !== undefined) continue;
     s.flags[c.id] = s.year;
     if (!holds(s, c)) continue;
+    if (c.tells && s.flags[`fn_${c.tells}`] === undefined) s.flags[`fn_${c.tells}`] = s.year;
     if (goes(s, c)) s.pending.push({ eventId: c.id, ctx: {} });
     else if (player(s).alive) log(s, c.away, 'world');
   }

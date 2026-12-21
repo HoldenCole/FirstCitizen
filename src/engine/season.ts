@@ -13,9 +13,11 @@ import { chance, clamp, pick, shuffle } from './rng';
 import { addOpinion, addRelation, addStanding, log, player, shortName, stat, gentes } from './util';
 import { absMonth } from './courts';
 import { governorOf, npcGovernors } from './provstate';
-import { comradeMid, dischargeHint, doFight, endService, makeComrade, stanceKind } from './soldier';
+import { comradeMid, decreeHolds, dischargeHint, doFight, endService, makeComrade, stanceKind } from './soldier';
+import { noteJourney } from './iterVitae';
 import { joinStaff } from './provinces';
 import * as fx from './effects';
+import { crossingHint } from './praedones';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const provName = (id: string) => PROVINCES[id]?.name ?? id;
@@ -248,12 +250,20 @@ function otherWarGeneral(s: GameState, sol: Soldier): { gen: Person; province: s
   return great ? { gen: govs[great.province], province: great.province } : undefined;
 }
 
+/** A man of Cannae is held where the Senate's decree sent him (Round 503; engine/cannenses.ts): none of them was to be
+ *  excused his service, given a gift for courage or brought back to Italy while the enemy was there (Livy 25.7.4), and
+ *  they served on as the two legions of Cannae until Scipio took them to Africa (Livy 29.24.10–14). So no general takes
+ *  him to another war, no veteran legion takes him out of those two, and no officer's post ends his service. Before, the
+ *  decree barred his discharge and his legion's orders, and the winter's offers took him out all the same. */
+const heldByDecree = (s: GameState): boolean => !!decreeHolds(s);
+
 function pickOffer(s: GameState, sol: Soldier): { eventId: string; ctx: Record<string, string | number> } | undefined {
   const offers: { eventId: string; ctx: Record<string, string | number> }[] = [];
-  const other = otherWarGeneral(s, sol);
+  const held = heldByDecree(s);
+  const other = held ? undefined : otherWarGeneral(s, sol);
   if (other && sol.renown >= 10) offers.push({ eventId: 'offer_follow', ctx: { gen: other.gen.id, province: other.province } });
-  if (!sol.crack && sol.renown >= 20) offers.push({ eventId: 'offer_crack', ctx: {} });
-  if (sol.rank >= 3 && sol.renown >= 50) {
+  if (!held && !sol.crack && sol.renown >= 20) offers.push({ eventId: 'offer_crack', ctx: {} });
+  if (!held && sol.rank >= 3 && sol.renown >= 50) {
     const g = governorOf(s, sol.province) ?? other?.gen;
     if (g) offers.push({ eventId: 'offer_prefect', ctx: { gen: g.id } });
   }
@@ -267,7 +277,7 @@ function pickOffer(s: GameState, sol: Soldier): { eventId: string; ctx: Record<s
 const offers: Record<string, EventDef> = {
   offer_follow: {
     id: 'offer_follow', image: '🦅', title: () => 'Follow the General?',
-    valid: (s, c) => !!s.player.soldier && !!s.people[String(c.gen)]?.alive && s.world.wars.some((w) => w.province === c.province),
+    valid: (s, c) => !!s.player.soldier && !heldByDecree(s) && !!s.people[String(c.gen)]?.alive && s.world.wars.some((w) => w.province === c.province),
     text: (s, c) => {
       const g = s.people[String(c.gen)];
       const war = s.world.wars.find((w) => w.province === c.province)!;
@@ -277,6 +287,7 @@ const offers: Record<string, EventDef> = {
       { labelFn: (s, c) => `Follow ${shortName(s.people[String(c.gen)])} to ${provName(String(c.province))}.`, label: 'Follow him.', hint: () => 'He becomes your general and patron (his opinion +10); officers\' regard at least 50; bond −15; new tentmates', effect: (s, c) => {
         const sol = s.player.soldier!; const g = s.people[String(c.gen)];
         sol.province = String(c.province); sol.patronId = g.id; sol.regard = Math.max(sol.regard, 50); sol.bond = clamp(sol.bond - 15, 0, 100);
+        noteJourney(s, sol.province, 'ranks'); // the map of a life (engine/iterVitae.ts), as a legion's own march is
         sol.comrades = [sol.comrades[0], makeComrade(s), makeComrade(s)];
         addOpinion(g, 10);
         log(s, `You follow ${shortName(g)} to ${provName(sol.province)}.`, 'war');
@@ -287,7 +298,7 @@ const offers: Record<string, EventDef> = {
   },
   offer_crack: {
     id: 'offer_crack', image: '⚔', title: () => 'A Veteran Legion',
-    valid: (s) => !!s.player.soldier,
+    valid: (s) => !!s.player.soldier && !heldByDecree(s),
     text: () => 'The legion with the most battle honours in the army is short of men. Its centurions want proven soldiers. Its men fight more and are noticed more, but nobody there knows your name yet.',
     options: [
       { label: 'Transfer.', hint: () => '+1 renown in every fight from now on; officers\' regard falls to 35', effect: (s) => { const sol = s.player.soldier!; sol.crack = true; sol.regard = Math.min(sol.regard, 35); return 'You join the veterans. Renown +1 a fight; you must win your officers\' regard again.'; } },
@@ -296,7 +307,7 @@ const offers: Record<string, EventDef> = {
   },
   offer_prefect: {
     id: 'offer_prefect', image: '🏛', title: () => 'An Officer\'s Post',
-    valid: (s, c) => !!s.player.soldier && !!s.people[String(c.gen)]?.alive,
+    valid: (s, c) => !!s.player.soldier && !heldByDecree(s) && !!s.people[String(c.gen)]?.alive,
     text: (s, c) => { const g = s.people[String(c.gen)]; return `${shortName(g)} offers you the post of praefectus fabrum, chief of engineers and works on his staff. It is an equestrian post: you would leave the ranks for good, ride with the officers, and enter the equestrian order. You would owe him everything.`; },
     options: [
       { labelFn: (s, c) => `Accept, and join ${shortName(s.people[String(c.gen)])}'s staff.`, label: 'Accept.', hint: (s, c) => { const g = s.people[String(c.gen)]; return `${dischargeHint(s, false)}; you become an eques; ${g ? shortName(g) : 'his'}'s opinion +35, his house +30`; }, effect: (s, c) => {
@@ -381,7 +392,7 @@ const tribuneGeneral: EventDef = {
       if (!g) return '';
       const war = s.world.wars.find((w) => w.province === c[`p${i}`]);
       const fam = s.families[g.familyId];
-      return `${g.faction}, martial ${stat(g, 'martial')}; the ${gentes(fam.nomen)} (relation ${Math.round(fam.relation)}); against ${war?.name ?? 'rebels'}${war?.hist ? ', a great war' : ''}, war at ${Math.min(100, Math.round(war?.progress ?? 0))}/100.`;
+      return `${g.faction}, martial ${stat(g, 'martial')}; the ${gentes(fam.nomen)} (relation ${Math.round(fam.relation)}); against ${war?.name ?? 'rebels'}${war?.hist ? ', a great war' : ''}, war at ${Math.min(100, Math.round(war?.progress ?? 0))}/100${crossingHint(s, String(c[`p${i}`]), 'the crossing')}.`;
     },
     effect: (s: GameState, c: Record<string, string | number>) => {
       const g = s.people[String(c[`g${i}`])];

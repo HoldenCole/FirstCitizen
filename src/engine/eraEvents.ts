@@ -10,8 +10,78 @@ import { TACTICS, type Tactic } from './military';
 import { dynastCivilHint, dynastCivilWar } from './dynastState';
 import { imperialNames } from './factionNames';
 import { heirNote } from './heirNote';
+import { SPARED, beneathNotice, beneathWhy, legionSide } from './civilwar';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
+
+// ————— a civil war's first hour and its end, for the men it was not theirs to choose (Round 503; engine/civilwar.ts) —————
+// A soldier in the ranks is on his legion's side (legionSide): what he does in the first hour is only his own part in
+// it, a small thing either way. A man under 25, outside the Senate or in the ranks (beneathNotice) is neither relegated
+// nor fined when his side loses, nor made rich when it wins: a small mark (SPARED).
+
+/** What a soldier's legion does in the war's first hour, for the scene. */
+function legionLine(s: GameState): string | undefined {
+  const side = legionSide(s);
+  if (!side) return undefined;
+  const rebel = shortName(s.people[s.sflags.cwRebel]);
+  if (side === 'rebel') return `Your legion has chosen already: it is ${rebel}'s, and it marches with him. A man in the ranks goes where its eagle goes.`;
+  if (side === 'loyalist') return 'Your legion is in Italy, and stands with those who hold Rome. A man in the ranks goes where its eagle goes.';
+  return 'Your legion is far from all this. Its commander waits to see which way the news runs, and when it comes the legion will swear to the winner, and you will swear with it.';
+}
+/** The side a soldier's legion takes, for a hint: "you march with Galba". */
+function legionWords(s: GameState): string {
+  const side = legionSide(s);
+  return side === 'rebel' ? `you march with ${shortName(s.people[s.sflags.cwRebel])}` : side === 'loyalist' ? 'you stand with those who hold Rome' : 'you wait with your legion, and swear to the winner';
+}
+/** A soldier's own part in the first hour: his legion's side, and a small thing of his own. */
+const RANKS = { cheerBond: 3, askRegard: 2, quietStress: -3 } as const;
+function ranksHour(s: GameState, part: 'cheer' | 'ask' | 'quiet'): string {
+  const side = legionSide(s) ?? 'neutral';
+  const dl = dynastCivilWar(s, side);
+  s.sflags.cwSide = side;
+  const sol = s.player.soldier!;
+  const rebel = shortName(s.people[s.sflags.cwRebel]);
+  const mine = side === 'rebel' ? `Your legion is ${rebel}'s, and so are you.` : side === 'loyalist' ? 'Your legion stands with those who hold Rome, and so do you.' : 'Your legion waits on the news, and so do you.';
+  if (part === 'cheer') {
+    sol.bond = clamp(sol.bond + RANKS.cheerBond, 0, 100);
+    return fx.join(`${mine} You shout with the rest of the century until your throat is raw`, `Bond +${RANKS.cheerBond}`, dl);
+  }
+  if (part === 'ask') {
+    sol.regard = clamp(sol.regard + RANKS.askRegard, 0, 100);
+    return fx.join(`${mine} Your centurion tells you what centurions always tell the men: the pay, and the road`, `Officers' regard +${RANKS.askRegard}`, dl);
+  }
+  return fx.join(`${mine} You keep your head down and your kit packed`, fx.stress(s, RANKS.quietStress), dl);
+}
+/** How the new Princeps takes your part in the war he won (npc_princeps): a soldier by his legion's, a man beneath his
+ *  notice with a word, and a man of rank as before. An answer the war ended before ('undecided') sat it out. */
+function princepsLine(s: GameState, c: Record<string, unknown>): string {
+  const won = !!Number(c.won);
+  const against = !won && c.side === 'loyalist';
+  if (s.player.soldier) {
+    return won ? 'Your legion marched with him, and you marched with it. He thanks the legions; a man in the ranks is not one of the friends he remembers by name.'
+      : against ? 'Your legion stood against him, and you stood with it. He does not punish the men in the ranks for their legion\'s oath: the legion swears to him now, and you swear with it.'
+        : 'Your legion swore to him when the news came, and you swore with it.';
+  }
+  if (beneathNotice(s) && (won || against)) {
+    return won ? `You chose the winning side. He has friends of higher rank to reward, and ${beneathWhy(s)} is thanked, and no more.`
+      : `You stood against him. But his anger is for men of rank, and ${beneathWhy(s)} is beneath it.`;
+  }
+  return won ? 'You chose the winning side, and he does not forget his friends.' : against ? 'You fought against him. He has offered clemency — this time.' : 'You sat out the war. He is coolly polite.';
+}
+/** How the Senate takes your part in the war it won (republic_saved). */
+function savedLine(s: GameState, c: Record<string, unknown>): string {
+  const won = !!Number(c.won);
+  const lost = !won && c.side === 'rebel';
+  if (s.player.soldier && (won || lost)) {
+    return won ? 'Your legion stood for the Republic, and you with it. The Senate thanks the legions.'
+      : 'Your legion marched with the rebel, and you with it. The Senate punishes the men who led it, not the men in its ranks: the legion swears to the consuls again, and you swear with it.';
+  }
+  if (beneathNotice(s) && (won || lost)) {
+    return won ? `Your side has won. The Senate thanks the men who led it by name; ${beneathWhy(s)} is thanked with the rest.`
+      : `You backed the losing side. The lists being drawn up are for men of rank, and ${beneathWhy(s)} is not on them.`;
+  }
+  return won ? 'Your loyalty is rewarded: the Senate thanks you by name.' : lost ? 'You backed the losing side. There are lists being drawn up...' : 'You kept out of it.';
+}
 
 const cwBattleOdds = (s: GameState, t: Tactic): number => civilBattleOdds(s, TACTICS[t].bonus, TACTICS[t].spread);
 
@@ -29,19 +99,26 @@ const ERA_EVENTS: Record<string, EventDef> = {
     id: 'civil_war', image: '⚔', title: (s) => `${shortName(s.people[s.sflags.cwRebel])} Marches on Rome`,
     text: (s) => {
       const rebel = shortName(s.people[s.sflags.cwRebel]);
-      if (!imperialNames(s)) return `${rebel} has crossed into Italy at the head of his legions, declaring he comes to "free the Republic from a faction". The consuls are levying troops in panic; half the Senate is packing for Greece.\n\nEvery man in Rome must choose.`;
+      // a soldier in the ranks: his legion has chosen for him (Round 503)
+      const tail = legionLine(s) ?? 'Every man in Rome must choose.';
+      if (!imperialNames(s)) return `${rebel} has crossed into Italy at the head of his legions, declaring he comes to "free the Republic from a faction". The consuls are levying troops in panic; half the Senate is packing for Greece.\n\n${tail}`;
       // a war for the throne, empty or held, in the words of its years: no purple and no Praetorians before 27 BC, and no
       // Praetorians after Constantine disbanded them (AD 312)
       const holder = s.princepsId && s.people[s.princepsId]?.alive ? shortName(s.people[s.princepsId]) : '';
-      if (s.year < -27) return `${rebel} marches on Rome at the head of his legions ${holder ? `to take the state from ${holder}` : 'to make himself First Citizen'}. The veterans are arming; the Senate says nothing and writes letters to both sides.\n\nEvery man in Rome must choose.`;
-      return `${rebel} has crossed the Alps with his legions ${holder ? `to take the purple from ${holder}` : 'to claim the empty throne'}. ${s.year > 312 ? 'The palace guards' : 'The Praetorians'} are sharpening their swords; the Senate says nothing and writes letters to both sides.\n\nEvery man in Rome must choose.`;
+      if (s.year < -27) return `${rebel} marches on Rome at the head of his legions ${holder ? `to take the state from ${holder}` : 'to make himself First Citizen'}. The veterans are arming; the Senate says nothing and writes letters to both sides.\n\n${tail}`;
+      return `${rebel} has crossed the Alps with his legions ${holder ? `to take the purple from ${holder}` : 'to claim the empty throne'}. ${s.year > 312 ? 'The palace guards' : 'The Praetorians'} are sharpening their swords; the Senate says nothing and writes letters to both sides.\n\n${tail}`;
     },
+    // a soldier in the ranks: each answer keeps his legion's side (civilwar.ts legionSide), and is only his own part in it
     options: [
-      { label: 'Stand with those who hold Rome.', hint: (s) => `Optimates +10; populares −5; ${shortName(s.people[s.sflags.cwRebel])} −40${dynastCivilHint(s, 'loyalist')}`,
-        effect: (s) => { const dl = dynastCivilWar(s, 'loyalist'); s.sflags.cwSide = 'loyalist'; addOpinion(s.people[s.sflags.cwRebel], -40); return fx.join(fx.standing(s, 'optimates', 10), fx.standing(s, 'populares', -5), dl); } },
-      { label: `Join the march on Rome.`, hint: (s) => `Optimates −12; populares +6; ${shortName(s.people[s.sflags.cwRebel])} +40${dynastCivilHint(s, 'rebel')}`,
-        effect: (s) => { const dl = dynastCivilWar(s, 'rebel'); s.sflags.cwSide = 'rebel'; addOpinion(s.people[s.sflags.cwRebel], 40); return fx.join(fx.standing(s, 'optimates', -12), fx.standing(s, 'populares', 6), dl); } },
-      { label: 'Retire to your villa and wait.', labelFn: (s) => (s.player.soldier ? 'Keep your head down, and go where your legion goes.' : !s.player.inRome ? 'Stay at your post, far from Italy, and wait.' : 'Retire to your villa and wait.'), hint: (s) => `Dignitas −5; stress −5${dynastCivilHint(s, 'neutral')}`, effect: (s) => { const dl = dynastCivilWar(s, 'neutral'); s.sflags.cwSide = 'neutral'; return fx.join(fx.dignitas(s, -5), fx.stress(s, -5), dl); } },
+      { label: 'Stand with those who hold Rome.', labelFn: (s) => (s.player.soldier ? 'Shout with the rest of the legion.' : 'Stand with those who hold Rome.'),
+        hint: (s) => (s.player.soldier ? `Your legion's side is yours: ${legionWords(s)}; bond +${RANKS.cheerBond}${dynastCivilHint(s, legionSide(s) ?? 'neutral')}` : `Optimates +10; populares −5; ${shortName(s.people[s.sflags.cwRebel])} −40${dynastCivilHint(s, 'loyalist')}`),
+        effect: (s) => { if (s.player.soldier) return ranksHour(s, 'cheer'); const dl = dynastCivilWar(s, 'loyalist'); s.sflags.cwSide = 'loyalist'; addOpinion(s.people[s.sflags.cwRebel], -40); return fx.join(fx.standing(s, 'optimates', 10), fx.standing(s, 'populares', -5), dl); } },
+      { label: `Join the march on Rome.`, labelFn: (s) => (s.player.soldier ? 'Ask your centurion what it means for the men.' : 'Join the march on Rome.'),
+        hint: (s) => (s.player.soldier ? `Your legion's side is yours: ${legionWords(s)}; officers' regard +${RANKS.askRegard}${dynastCivilHint(s, legionSide(s) ?? 'neutral')}` : `Optimates −12; populares +6; ${shortName(s.people[s.sflags.cwRebel])} +40${dynastCivilHint(s, 'rebel')}`),
+        effect: (s) => { if (s.player.soldier) return ranksHour(s, 'ask'); const dl = dynastCivilWar(s, 'rebel'); s.sflags.cwSide = 'rebel'; addOpinion(s.people[s.sflags.cwRebel], 40); return fx.join(fx.standing(s, 'optimates', -12), fx.standing(s, 'populares', 6), dl); } },
+      { label: 'Retire to your villa and wait.', labelFn: (s) => (s.player.soldier ? 'Keep your head down, and go where your legion goes.' : !s.player.inRome ? 'Stay at your post, far from Italy, and wait.' : 'Retire to your villa and wait.'),
+        hint: (s) => (s.player.soldier ? `Your legion's side is yours: ${legionWords(s)}; stress −${-RANKS.quietStress}${dynastCivilHint(s, legionSide(s) ?? 'neutral')}` : `Dignitas −5; stress −5${dynastCivilHint(s, 'neutral')}`),
+        effect: (s) => { if (s.player.soldier) return ranksHour(s, 'quiet'); const dl = dynastCivilWar(s, 'neutral'); s.sflags.cwSide = 'neutral'; return fx.join(fx.dignitas(s, -5), fx.stress(s, -5), dl); } },
     ],
   },
   rubicon: {
@@ -94,13 +171,20 @@ const ERA_EVENTS: Record<string, EventDef> = {
   },
   npc_princeps: {
     id: 'npc_princeps', image: '👑', title: () => 'A Master for Rome',
-    text: (s, c) => `${shortName(s.people[s.princepsId!])} rules Rome now, as Princeps. ${Number(c.won) ? 'You chose the winning side, and he does not forget his friends.' : c.side === 'neutral' ? 'You sat out the war. He is coolly polite.' : 'You fought against him. He has offered clemency — this time.'}\n\nUnder the new order, elections are a formality for anyone the Princeps does not favour. Court his friendship, serve in his provinces — or wait for his successor.`,
+    text: (s, c) => `${shortName(s.people[s.princepsId!])} rules Rome now, as Princeps. ${princepsLine(s, c)}\n\nUnder the new order, elections are a formality for anyone the Princeps does not favour. Court his friendship, serve in his provinces — or wait for his successor.`,
     options: [{
       label: 'Adapt to the new order.',
-      // a sentence while one already runs lengthens it, and the hint says so (courts.ts sentenceWords, R449)
-      hint: (s, c) => (Number(c.won) ? 'Dignitas +25; +50,000 denarii; his opinion of you becomes 60' : c.side === 'loyalist' ? `Accept his clemency (his opinion becomes −20): dignitas −15, or 30% his friends have you sentenced instead: ${sentenceWords(s, 4)}` : 'His opinion of you becomes neutral (0); nothing else changes'),
+      // a sentence while one already runs lengthens it, and the hint says so (courts.ts sentenceWords, R449); a man beneath
+      // his notice takes only a small mark either way (Round 503)
+      hint: (s, c) => (beneathNotice(s)
+        ? (Number(c.won) ? `Dignitas +${SPARED.winDig}; his opinion of you becomes ${SPARED.winOpinion}` : c.side === 'loyalist' ? `Dignitas −${-SPARED.loseDig}; his opinion of you becomes −${-SPARED.loseOpinion}` : 'His opinion of you becomes neutral (0); nothing else changes')
+        : Number(c.won) ? 'Dignitas +25; +50,000 denarii; his opinion of you becomes 60' : c.side === 'loyalist' ? `Accept his clemency (his opinion becomes −20): dignitas −15, or 30% his friends have you sentenced instead: ${sentenceWords(s, 4)}` : 'His opinion of you becomes neutral (0); nothing else changes'),
       effect: (s, c) => {
         const pr = s.people[s.princepsId!];
+        if (beneathNotice(s) && (Number(c.won) || c.side === 'loyalist')) {
+          pr.opinion = Number(c.won) ? SPARED.winOpinion : SPARED.loseOpinion;
+          return fx.join(Number(c.won) ? 'He has friends of higher rank to reward' : 'His anger is for men of rank', fx.dignitas(s, Number(c.won) ? SPARED.winDig : SPARED.loseDig));
+        }
         if (Number(c.won)) {
           pr.opinion = 60;
           return fx.join(fx.dignitas(s, 25), fx.money(s, 50_000));
@@ -116,7 +200,7 @@ const ERA_EVENTS: Record<string, EventDef> = {
     }, {
       label: 'Retire to your estates until the storm passes.',
       hint: () => 'Safe: dignitas −30, popularity −10, influence halved; he thinks you harmless (his opinion becomes −5)',
-      blocked: (_s, c) => (c.side === 'loyalist' && !Number(c.won) ? null : 'Only for those who fought against him'),
+      blocked: (s, c) => (c.side === 'loyalist' && !Number(c.won) ? (beneathNotice(s) ? `He has no quarrel with ${beneathWhy(s)} to retire from.` : null) : 'Only for those who fought against him'),
       effect: (s) => {
         s.people[s.princepsId!].opinion = -5;
         const inf = Math.floor(s.player.influence / 2);
@@ -126,10 +210,12 @@ const ERA_EVENTS: Record<string, EventDef> = {
   },
   republic_saved: {
     id: 'republic_saved', image: '🏛', title: () => 'The Republic Endures',
-    text: (_s, c) => `The rebellion is crushed. ${Number(c.won) ? 'Your loyalty is rewarded: the Senate thanks you by name.' : c.side === 'rebel' ? 'You backed the losing side. There are lists being drawn up...' : 'You kept out of it.'}`,
+    text: (s, c) => `The rebellion is crushed. ${savedLine(s, c)}`,
     options: [{
       label: 'So be it.',
       effect: (s, c) => {
+        // a man beneath the Senate's notice takes only a small mark either way (Round 503): the lists are for men of rank
+        if (beneathNotice(s) && (Number(c.won) || c.side === 'rebel')) return fx.dignitas(s, Number(c.won) ? SPARED.winDig : SPARED.loseDig);
         if (Number(c.won)) return fx.join(fx.dignitas(s, 30), fx.standing(s, 'optimates', 10));
         if (c.side === 'rebel') return chance(s, 0.5) ? exilePlayer(s, 5) : fx.join(fx.dignitas(s, -20), fx.money(s, -Math.round(Math.max(0, s.player.money) * 0.3)));
         return '';

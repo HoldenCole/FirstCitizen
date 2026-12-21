@@ -15,7 +15,15 @@ import { rulerNow } from './foreignState';
 // A famous man is dated to his own years, never plain; a king is not listed; the men history names stand with their
 // contemporaries where the sources allow, so that a court seldom offers one man alone. The sources are in the comment
 // above each list, never in what the player reads.
-type Host = string | [name: string, from: number, to: number];
+// A plain name may also carry the years its people bore such names, [name, from, to, 'plain']: the Rhine Germans' names of
+// Tiberius' day are not the Franks' and the Alamanni's, and the Picts' names Adomnán gives belong to the Picts' centuries
+// (consultant review 37). It is offered as a plain name, but only in those years.
+type Host = string | [name: string, from: number, to: number] | [name: string, from: number, to: number, plain: 'plain'];
+const hostName = (h: Host): string => (typeof h === 'string' ? h : h[0]);
+/** A plain name this year: an undated one, or one whose years these are. */
+const plainIn = (h: Host, year: number): boolean => typeof h === 'string' || (h.length === 4 && year >= h[1] && year <= h[2]);
+/** A man history knows, offered in his own years before any other. */
+const knownIn = (h: Host, year: number): boolean => typeof h !== 'string' && h.length === 3 && year >= h[1] && year <= h[2];
 const HOSPITES: Record<string, Host[]> = {
   // the commonest Punic names, borne by men of the great houses in every generation (Polybius and Livy name several
   // Carthaginians called Hanno, Himilco, Gisgo, Bostar and Bomilcar)
@@ -49,10 +57,19 @@ const HOSPITES: Record<string, Host[]> = {
   // Segestes, the Cheruscan noble who warned Varus, was rescued by Germanicus and watched his triumph (Tacitus, Annals
   // 1.55–58; Strabo 7.1.4); Segimer, Arminius' father (Velleius 2.118.2), whose name Segestes' brother also bore when he
   // gave himself up in AD 15 (Annals 1.71); and Inguiomerus, Arminius' uncle, a man of old standing with the Romans
-  // (Annals 1.60, 2.45), in their own years. For any year: Catumerus, a chief of the Chatti (Annals 11.16), Mallovendus,
-  // a leader of the Marsi (Annals 2.25), Deudorix son of Baetorix, a Sugambrian led in Germanicus' triumph (Strabo
-  // 7.1.4), and Cruptorix, a Frisian who had once served in Rome's pay (Annals 4.73)
-  germans: [['Segestes', 7, 17], ['Segimer', 5, 16], ['Inguiomerus', 9, 17], 'Catumerus', 'Mallovendus', 'Deudorix', 'Cruptorix'],
+  // (Annals 1.60, 2.45), in their own years. Semno, leader of the Lugii, taken with his son, and Igillus, who led the
+  // Vandals and Burgundians against Probus (Zosimus 1.67–68); Rando, an Alamannic prince who fell on Mogontiacum while
+  // its people were in church (Ammianus 27.10.1); Bitheridus, a chief of the Bucinobantes whom Valentinian set over
+  // soldiers (29.4.7); and Marcomer and Sunno, the Franks' leaders who crossed the Rhine in 388 (Sulpicius Alexander in
+  // Gregory of Tours, History of the Franks 2.9), in their own years. Plain names, in the years such names were borne:
+  // until the Franks and the Alamanni, Catumerus, a chief of the Chatti (Annals 11.16), Mallovendus, a leader of the
+  // Marsi (Annals 2.25), Deudorix son of Baetorix, a Sugambrian led in Germanicus' triumph (Strabo 7.1.4), and Cruptorix,
+  // a Frisian who had once served in Rome's pay (Annals 4.73); from the third century Hnaudifridus, whose Frisians kept
+  // the wall at Housesteads (RIB 1576); and from the Franks' and Alamanni's day Hariulfus, of the Burgundians' royal
+  // house, buried at Trier as a guardsman of Caesar's, and his father Hanhavaldus (CIL XIII 3682)
+  germans: [['Segestes', 7, 17], ['Segimer', 5, 16], ['Inguiomerus', 9, 17], ['Semno', 276, 280], ['Igillus', 276, 280], ['Rando', 360, 370], ['Bitheridus', 365, 372], ['Marcomer', 385, 395], ['Sunno', 385, 395],
+    ['Catumerus', -218, 260, 'plain'], ['Mallovendus', -218, 260, 'plain'], ['Deudorix', -218, 260, 'plain'], ['Cruptorix', -218, 260, 'plain'],
+    ['Hnaudifridus', 200, 400, 'plain'], ['Hariulfus', 261, 400, 'plain'], ['Hanhavaldus', 261, 400, 'plain']],
   // Allucius, the Celtiberian prince whose bride Scipio gave back untouched, and who brought him horsemen (Livy 26.50),
   // and Corbis and Orsua, the cousins who fought for the chieftainship of Ibes at Scipio's games for his father and
   // uncle (Livy 28.21.6–10), in their own years; for any year, Iberian horsemen of the Ebro valley whom Pompeius Strabo
@@ -88,11 +105,14 @@ const HOSPITES: Record<string, Host[]> = {
   // Lossio Veda, "grandson of Vepogenus, a Caledonian", set up his dedication at Colchester to Severus Alexander, so in
   // AD 222–235 (RIB 191), and is offered in those years. His grandfather Vepogenus stood two generations (some fifty or
   // sixty years) before him, in his prime about AD 160–190: offered 155–195, ending before the years of Argentocoxus,
-  // whose wife traded words with Julia Domna about AD 210 (Cassius Dio 77.16.5; R458, R482). For any year: Nectovelius, a
-  // Briton of the north buried on the Antonine Wall (RIB 2142), and Emchath, his son Virolec and Tarain, Picts whom
-  // Adomnán names (Life of Columba 2.23, 3.14), heirs of the Caledonians, whose own names are known only from the few men
-  // above. Not Calgacus, who led them at Mons Graupius (Tacitus, Agricola 29)
-  caledonians: [['Argentocoxus', 200, 215], ['Vepogenus', 155, 195], ['Lossio', 222, 235], 'Nectovelius', 'Emchath', 'Virolec', 'Tarain'],
+  // whose wife traded words with Julia Domna about AD 210 (Cassius Dio 77.16.5; R458, R482). Plain names in their own
+  // ages (consultant review 37: a Pict's name on an envoy of AD 80): Nectovelius, a Briton of the north buried on the
+  // Antonine Wall in the second century (RIB 2142), until the Picts are named in AD 297 (Panegyrici Latini 8(4).11.4);
+  // after it the Picts' own names, Emchath, his son Virolec and Tarain, whom Adomnán names (Life of Columba 2.23, 3.14),
+  // and Drest, Talorc and Nechtan, the names of the Pictish king lists. The Caledonians' own names are known only from
+  // the few men above. Not Calgacus, who led them at Mons Graupius (Tacitus, Agricola 29)
+  caledonians: [['Argentocoxus', 200, 215], ['Vepogenus', 155, 195], ['Lossio', 222, 235], ['Nectovelius', -218, 296, 'plain'],
+    ['Emchath', 297, 800, 'plain'], ['Virolec', 297, 800, 'plain'], ['Tarain', 297, 800, 'plain'], ['Drest', 297, 800, 'plain'], ['Talorc', 297, 800, 'plain'], ['Nechtan', 297, 800, 'plain']],
   // Cincibilus, the Gallic king beyond the Alps whose brother brought the Senate his complaint against the consul Cassius
   // in 170 BC and took home its gifts, two gold torques and horses with their trappings (Livy 43.5), in his own years;
   // for any year, Adnamatus, Iantumarus, Atpomarus and Excingus, common names on the stones of Noricum. Not Voccio, who
@@ -299,20 +319,21 @@ const REGION_NAMES: Record<'north' | 'east' | 'south', string[]> = {
   south: ['Hanno', 'Bomilcar', 'Mago'],
 };
 const regionOf = (d: PowerDef | undefined): 'north' | 'east' | 'south' => (!d ? 'east' : d.capital.lat >= 43 ? 'north' : d.capital.lon >= 20 ? 'east' : 'south');
-/** The plain names of a court's people that are free this year (not the reigning man's), or none. */
-function plainOf(s: GameState, id: string): string[] {
+/** The plain names of a court's people that are free this year (not the reigning man's, and in their years if they
+ *  carry any), or none. */
+export function plainOf(s: GameState, id: string): string[] {
   const king = reigning(s, id);
-  return (HOSPITES[id] ?? []).filter((h): h is string => typeof h === 'string' && !king.has(nameKey(h)));
+  return (HOSPITES[id] ?? []).filter((h) => plainIn(h, s.year)).map(hostName).filter((h) => !king.has(nameKey(h)));
 }
 /** The names a noble of this court could bear this year: a man history knows, in his years, before any other; never
  *  the name of the man who reigns over them now. */
 export function hostNames(s: GameState, id: string): string[] {
   const king = reigning(s, id);
   const free = (n: string) => !king.has(nameKey(n));
-  const list = HOSPITES[id] ?? REGION_NAMES[regionOf(POWER_DEFS[id])];
-  const known = list.filter((h): h is [string, number, number] => typeof h !== 'string' && s.year >= h[1] && s.year <= h[2]).map((h) => h[0]).filter(free);
+  const list: Host[] = HOSPITES[id] ?? REGION_NAMES[regionOf(POWER_DEFS[id])];
+  const known = list.filter((h) => knownIn(h, s.year)).map(hostName).filter(free);
   if (known.length) return known;
-  const plain = list.filter((h): h is string => typeof h === 'string' && free(h));
+  const plain = list.filter((h) => plainIn(h, s.year)).map(hostName).filter(free);
   return plain.length ? plain : REGION_NAMES[regionOf(POWER_DEFS[id])].filter(free);
 }
 /** A private man of that people, not a noble of its court (R468): a merchant, a soldier's comrade, a kinsman. He bears
@@ -323,4 +344,6 @@ export function plainHosts(s: GameState, id: string): string[] {
   return plain.length ? plain : hostNames(s, id);
 }
 /** Every guest-friend list, for the tests: the court's id and its nobles as [name, from, to] (a plain name: the whole age). */
-export const HOST_LISTS: Record<string, [string, number, number][]> = Object.fromEntries(Object.entries(HOSPITES).map(([id, l]) => [id, l.map((h) => (typeof h === 'string' ? [h, -9999, 9999] : h))]));
+export const HOST_LISTS: Record<string, [string, number, number][]> = Object.fromEntries(Object.entries(HOSPITES).map(([id, l]) => [id, l.map((h): [string, number, number] => (typeof h === 'string' || h.length === 4 ? [hostName(h), -9999, 9999] : h))]));
+/** The plain names that carry years of their own, for the tests: court -> [name, from, to]. */
+export const PLAIN_YEARS: Record<string, [string, number, number][]> = Object.fromEntries(Object.entries(HOSPITES).map(([id, l]) => [id, l.filter((h): h is [string, number, number, 'plain'] => typeof h !== 'string' && h.length === 4).map((h): [string, number, number] => [h[0], h[1], h[2]])]).filter(([, l]) => l.length));

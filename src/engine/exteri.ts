@@ -31,6 +31,38 @@ export function exterus(s: GameState, power: string, name: string): Exterus | un
   return s.exteri?.[exterKey(power, name)];
 }
 
+// —— R501: one record for every man abroad, and his fate ——
+/** A man's own name, without his title or the words a scene put after it: "Bicilis, the king's companion" is "Bicilis",
+ *  "Prince Seleucus, his brother" is "Seleucus", "King Antiochus IV" is "Antiochus IV". For a title or a sentence that
+ *  names him; his record keeps the name the scene gave it (exterKey). */
+export const bareName = (name: string): string => plainName(name).replace(/^Prince /, '').replace(/,.*$/, '').trim();
+/** Every record of a court's man by his own name: one scene may have kept him under a longer label ("Bicilis, the
+ *  king's companion", a guest-friend made in Rome), another under his bare name ("Bicilis"), and they are one man. */
+export function recordsNamed(s: GameState, power: string, name: string): Exterus[] {
+  const n = bareName(name);
+  return Object.values(s.exteri ?? {}).filter((x) => x.power === power && bareName(x.name) === n);
+}
+/** What became of a man, as the house knows it. */
+export type Fate = 'dead' | 'house' | 'gone' | 'home';
+/** His fate, the gravest any of his records keeps: dead, under your roof in Rome, gone for good, else at home among his
+ *  people; undefined when the house has no record of him. Pure. */
+export function fateOf(s: GameState, power: string, name: string): Fate | undefined {
+  const xs = recordsNamed(s, power, name);
+  if (!xs.length) return undefined;
+  return (['dead', 'house', 'gone'] as const).find((f) => xs.some((x) => x.at === f)) ?? 'home';
+}
+/** Write a man's fate (dead, under your roof, gone, or home again) to his record, made if no scene has made it, with
+ *  the line that says what became of him; any other record of the same man (recordsNamed) is moved with it, so no
+ *  reader finds him alive under another label. Returns his record. */
+export function fateExterus(s: GameState, power: string, name: string, role: Exterus['role'], at: Exterus['at'] | 'home', note: string): Exterus {
+  const x = knowExterus(s, power, name, role, { at, note });
+  for (const y of recordsNamed(s, power, name)) {
+    if (y === x) continue;
+    if (at === 'home') delete y.at; else y.at = at;
+  }
+  return x;
+}
+
 /** Know a person: his record, made the first time (in the year, under the head of the house, by the role given) and
  *  kept after; `at` moves him (into your house, home, gone) and `note` adds a line to what passed between you. */
 export function knowExterus(s: GameState, power: string, name: string, role: Exterus['role'],
@@ -137,6 +169,9 @@ const ROLE: Record<Exterus['role'], string> = {
   guest: 'lodged in your house', envoy: 'an envoy at your door', king: 'a king your house knows', met: 'met abroad',
 };
 
+/** The note Bicilis' record opens with when he becomes your guest-friend at the Dacian envoys' lodging in Rome
+ *  (engine/romeVisitors.ts vis_dacians); the Dacian war reads it to know where you met (engine/bellumDacicum.ts). */
+export const BICILIS_ROME = 'the king\'s companion, who drank with you in Rome when the envoys came to beg for peace';
 /** The note an inherited tie's friend is first written down with (engine/tieAbroad.ts). */
 export const OLD_TIE_NOTE = 'the old tie of your houses';
 

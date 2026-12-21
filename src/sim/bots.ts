@@ -24,6 +24,7 @@ import { age, player, rankOf } from '../engine/util';
 import { PROPERTY_TYPES } from '../data/world';
 import { rand } from '../engine/rng';
 import type { Background } from '../engine/types';
+import { auxOdds, bestAuxCourt } from '../engine/auxiliaRegum';
 
 export type Persona = 'careerist' | 'demagogue' | 'merchant' | 'warlord' | 'random';
 
@@ -247,6 +248,8 @@ function planFor(s: GameState, persona: Persona): string[] {
       if ((c?.advance ?? 0) < (persona === 'warlord' ? 55 : 25)) base.push('campaign_march');
       base.push('take_auspices', 'vow_temple', 'winter_quarters', 'give_battle', 'campaign_siege', 'campaign_march');
       if (persona === 'warlord' && p.money > 200_000) base.push('levy_auxiliaries');
+      const king = bestAuxCourt(s); // the kings on the frontier, for men (R513)
+      if (king && auxOdds(s, king) >= 0.5) base.push(`rex_auxilia:${king}`);
     }
     // a warlord crosses the Rubicon only when he has a real chance of winning the war (the odds the Decisions tab shows)
     if (persona === 'warlord' && civilWarOdds(civilBattleOdds(s, TACTICS.steady.bonus, TACTICS.steady.spread)) >= 0.25) base.push('cross_rubicon');

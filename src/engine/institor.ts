@@ -27,6 +27,7 @@ import { tongueName } from './linguae';
 import { imperialNames } from './factionNames';
 import { refugeOpen, refugeTaken, takeRefuge } from './abroadState';
 import { freeToGo, settleExile } from './exsiliumState';
+import { hostTown } from './hospites';
 
 type Ctx = Record<string, string | number>;
 const now = (s: GameState): number => s.year * 12 + s.month;
@@ -195,7 +196,16 @@ function sendBar(s: GameState): string | null {
   if (s.player.money < least) return `You cannot raise even the smallest stake (${den(least)}).`;
   return null;
 }
-function sendMan(s: GameState, arg?: string): string {
+/** A name for a new man of the house abroad: the patron's praenomen and nomen, and a freedman's own name that no man of
+ *  the house abroad has borne. */
+function newManName(s: GameState): string {
+  const used = new Set([...allMen(s).map((m) => m.short), ...pastMen(s).map((p) => shortOf(p.name))]);
+  const pool = FREEDMAN_NAMES.filter((x) => !used.has(x));
+  const pc = player(s);
+  return `${pc.praenomen} ${pc.nomen} ${pick(s, pool.length ? pool : FREEDMAN_NAMES)}`;
+}
+/** Set a man up in a city (the first open one if none is named), under the name given (a scene's) or a new one. */
+function sendMan(s: GameState, arg?: string, who?: string): string {
   const n = freeSlot(s);
   if (!n) return 'You have no room for another man abroad.';
   const opts = cityChoices(s);
@@ -204,10 +214,8 @@ function sendMan(s: GameState, arg?: string): string {
   if (!e) return 'No trading city abroad is open to your house now.';
   const id = (s.flags['inst:serial'] ?? 0) + 1;
   s.flags['inst:serial'] = id;
-  const used = new Set([...allMen(s).map((m) => m.short), ...pastMen(s).map((p) => shortOf(p.name))]);
-  const pool = FREEDMAN_NAMES.filter((x) => !used.has(x));
   const pc = player(s);
-  const name = `${pc.praenomen} ${pc.nomen} ${pick(s, pool.length ? pool : FREEDMAN_NAMES)}`;
+  const name = who || newManName(s);
   const f = (k: string, v: number) => { s.flags[ik(n, k)] = v; };
   f('id', id); f('since', now(s)); f('house', s.year); f('stake', e.stake); f('born', s.year - randInt(s, 26, 36)); f('regard', 60); f('gen', 1); f('letter', now(s)); f('earned', 0);
   s.sflags[ik(n, 'city')] = e.id;
@@ -233,6 +241,61 @@ ACTIONS.push({
   arg: { kind: 'route', label: 'Where?', options: (s) => cityChoices(s) },
   run: (s, arg) => sendMan(s, arg),
 });
+
+// —— the freedman writes first (R505) ——
+// R477's man abroad waited behind a menu that no life opened (consultant review 37, proposal 7). Now the chance comes to
+// the house: a freedman who asks to be sent; a shipowner of Puteoli with room in his station abroad; a guest-friend with
+// a counting-house to let in his own city; a lender on the India cargoes. The Italians of Delos were mostly the freedmen
+// of houses at home, named for their patrons in the lists of the island's guilds; the Tyrians kept a station at
+// Puteoli and wrote home to Tyre for its rent (OGIS 595, AD 174); the Muziris papyrus is a loan on a cargo of the India
+// ships (P. Vindob. G 40822).
+/** The offer comes to a head of house of `minAge` or more, in Rome, with no man abroad and a stake he can spare twice
+ *  over; `trade` is its weight for a man in trade or of the allies, the provinces or a new family, `other` for anyone
+ *  else; `cooldown` months between offers. */
+export const OFFER = { minAge: 25, trade: 4, other: 1, cooldown: 120 } as const;
+const TRADE_CALLINGS = new Set(['negotiator', 'argentarius', 'publicanus', 'redemptor']);
+const TRADE_BORN = new Set(['provincial', 'socius', 'novus', 'plebs']);
+/** The cities an offer could name: open to a new man this year, with a stake the house can spare twice over. */
+export function offerCities(s: GameState): Emporium[] {
+  return cityChoices(s).filter((c) => !c.disabled).map((c) => EMPORIUM_BY_ID[c.value]).filter((e): e is Emporium => !!e && e.stake * 2 <= s.player.money);
+}
+/** The house's guest-friend who lives in the city, if any: a noble of its land's court whose own town it is. */
+function friendIn(s: GameState, e: Emporium): string | undefined {
+  const p = landPower(s, e);
+  const f = p ? s.foreign?.[p]?.friend : undefined;
+  return p && f && hostTown(p, f, s.year) === e.name ? f : undefined;
+}
+type OfferHow = 'asks' | 'ship' | 'friend' | 'india';
+const howOf = (c: Ctx): OfferHow => String(c.how) as OfferHow;
+const offerCity = (c: Ctx): Emporium | undefined => EMPORIUM_BY_ID[String(c.city)];
+const offerShort = (c: Ctx): string => shortOf(String(c.name || 'your freedman'));
+const OFFER_OPEN: Opening[] = [
+  { ok: (_s, c) => howOf(c) === 'asks',
+    text: (_s, c) => { const e = offerCity(c)!; return `${offerShort(c)}, the freedman who has kept your accounts for years, asks to speak with you alone. He has a cousin ${quay(e)} at ${e.name} who writes that a man with a stake and a Roman name behind him could do well there, in ${e.goods[0]} and ${e.goods[1] ?? 'whatever the ships bring'}. He would go himself, if you will trust him with the money.`; } },
+  { ok: (_s, c) => howOf(c) === 'asks',
+    text: (_s, c) => { const e = offerCity(c)!; return `${offerShort(c)} has been reading the letters that come from ${e.name} as closely as you read the Senate's decrees. "Every house that counts keeps a man there, patron," he says, "and yours keeps none." He asks to be sent, with your money and your seal.`; } },
+  { ok: (_s, c) => howOf(c) === 'ship',
+    text: (_s, c) => { const e = offerCity(c)!; return `A shipowner of Puteoli who has carried your house's cargoes for years comes up to Rome with an offer. His house keeps a station at ${e.name}, with a warehouse of its own ${quay(e)}, and he would take a man of yours into it for a share. "Send me a freedman you trust," he says, "and I will see him settled." Your steward names ${offerShort(c)}.`; } },
+  { ok: (s, c) => howOf(c) === 'ship' && String(c.city) === 'tyre' && s.year >= 1,
+    text: (_s, c) => `The Tyrians keep a station of their own at Puteoli, and its master, a dyer's son from Tyre, comes to your door. The merchants of his city would take a man of yours into their counting-houses at home, for a share of your stake and the custom of your house. Your steward names ${offerShort(c)}.` },
+  { ok: (_s, c) => howOf(c) === 'friend',
+    text: (_s, c) => { const e = offerCity(c)!; return `A letter comes from ${String(c.friend)} at ${e.name}, your house's friend there: there is a counting-house to let ${quay(e)}, and he will stand surety for any man you send. "A Roman name and a little money go far here," he writes, "and I would rather deal with your house than with strangers." Your steward names ${offerShort(c)}.`; } },
+  { ok: (_s, c) => howOf(c) === 'india',
+    text: (_s, c) => { const e = offerCity(c)!; return `A Greek of Alexandria who lends on the India cargoes comes to your atrium. A man of yours at ${e.name} could take shares in the ships that sail for India on the summer wind, he says, on loans written to be repaid when the pepper and the nard are landed. Your steward names ${offerShort(c)}.`; } },
+];
+const OFFER_TITLE: Record<OfferHow, (c: Ctx) => string> = {
+  asks: (c) => `${offerShort(c)} Asks to Go Abroad`,
+  ship: () => 'A Share in a Station Abroad',
+  friend: (c) => `A Letter from ${String(c.friend)}`,
+  india: () => 'A Share in the India Ships',
+};
+/** What follows the sending, by who made the offer. */
+const OFFER_AFTER: Record<OfferHow, (c: Ctx) => string> = {
+  asks: () => '',
+  ship: () => 'The shipowner carries him out on his own ship, and the share is written into the contract.',
+  friend: (c) => `${String(c.friend)} stands surety for him, as he promised.`,
+  india: () => 'His first loan is on a ship already fitting out for the summer wind.',
+};
 
 // —— his letters ——
 const titleOf = (s: GameState, c: Ctx): string => { const m = manOf(s, c); return m ? [`A letter from ${m.city.name}`, `${m.short} writes from ${m.city.name}`][rolled(c, 'ti', 2, m.id)] : 'A letter from abroad'; };
@@ -972,6 +1035,38 @@ const EV: Record<string, EventDef> = {
           : fx.join(fx.money(s, -TOMB), `A stone goes up for him by the road out of ${cityName(c)}, with your name on it as his patron.`, freedmen(s, 3))) },
       { label: 'Send your condolences.', hint: () => 'No cost. Your freedmen take note (their loyalty −2).',
         effect: (s) => fx.join('You write a kind letter.', freedmen(s, -2)) },
+    ],
+  },
+  // the house's first man abroad, offered (R505)
+  inst_offer: {
+    id: 'inst_offer', image: '⚓', title: (_s, c) => (OFFER_TITLE[howOf(c)] ?? OFFER_TITLE.asks)(c),
+    weight: (s) => {
+      const pc = player(s);
+      if (!pc?.alive || pc.exiled || !s.player.inRome || s.player.soldier || age(s, pc) < OFFER.minAge || allMen(s).length || sendBar(s) || !offerCities(s).length) return 0;
+      return TRADE_CALLINGS.has(s.player.calling?.id ?? '') || TRADE_BORN.has(s.sflags.background) ? OFFER.trade : OFFER.other;
+    },
+    cooldown: OFFER.cooldown,
+    ctx: (s) => {
+      const opts = offerCities(s);
+      if (!opts.length) return undefined;
+      const friends = opts.filter((e) => friendIn(s, e));
+      const e = friends.length && chance(s, 0.6) ? pick(s, friends) : pick(s, opts);
+      const f = friendIn(s, e);
+      const india = (e.id === 'alexandria' || e.id === 'berenice') && s.year >= -25;
+      const how: OfferHow = f ? 'friend' : india && chance(s, 0.5) ? 'india' : !dry(e) && chance(s, 0.4) ? 'ship' : 'asks';
+      const c: Ctx = { city: e.id, how, name: newManName(s) };
+      if (f) c.friend = f;
+      c.o = rollOpening(s, 'inst_offer', OFFER_OPEN, c);
+      return c;
+    },
+    valid: (s, c) => { const e = offerCity(c); return !!e && !allMen(s).length && cityChoices(s).some((x) => x.value === e.id && !x.disabled); },
+    text: (s, c) => `${openingText(OFFER_OPEN, s, c)}\n\n${offerCity(c)?.line ?? ''}`,
+    options: [
+      { label: 'Send him.', labelFn: (_s, c) => `Send ${offerShort(c)} to ${offerCity(c)?.name ?? 'the city'}.`,
+        hint: (s, c) => { const e = offerCity(c); if (!e) return 'He sets out.'; const y = newManYear(s, e); return `A stake of ${den(e.stake)} now. Each October he sends home the year's profit: about ${den(y.sum)} in a good year, and ${pct(y.odds)} of years are good${y.why.length ? ` (less now: ${y.why.join(', ')})` : ''}. Far from Rome he lives with the dangers of his city.`; },
+        effect: (s, c) => fx.join(sendMan(s, String(c.city), String(c.name)), OFFER_AFTER[howOf(c)]?.(c) ?? '') },
+      { label: 'Not now.', hint: () => 'Nothing is spent. A man can still be sent abroad from the Trade actions.',
+        effect: (_s, c) => (howOf(c) === 'asks' ? `${offerShort(c)} bows, and goes back to the accounts.` : 'You send your thanks, and nothing more.') },
     ],
   },
   inst_refugium: {

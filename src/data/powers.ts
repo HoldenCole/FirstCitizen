@@ -90,7 +90,12 @@ export const POWER_DEFS: Record<string, PowerDef> = {
       { name: 'Masinissa', from: -206, to: -148, note: 'Scipio\'s friend at Zama, who rode bareback into his nineties (Polybius 36.16)',
         retold: { war: 'hannibal', chapter: 'zama', yours: 'who led the Numidian horse for {you} at Zama, and rode bareback into his nineties', other: 'Rome\'s friend against Hannibal, who rode bareback into his nineties' } },
       { name: 'Micipsa', from: -148, to: -118, note: 'Masinissa\'s son, who adopted his nephew Jugurtha and regretted it (Sallust, Jugurtha 9–10)' },
-      { name: 'Jugurtha', from: -118, to: -105, note: 'who bought senators, murdered his cousins and called Rome a city for sale (Sallust, Jugurtha 35)' },
+      // Micipsa left the kingdom to his sons Adherbal and Hiempsal and to Jugurtha together; Jugurtha had Hiempsal
+      // murdered, the Senate's commissioners split the kingdom in 116 BC, and Cirta stayed Adherbal's until Jugurtha
+      // starved it out in 112 BC (Sallust, Jugurtha 9–16, 21–26): the king at Cirta until then is Adherbal (consultant
+      // review 37)
+      { name: 'Adherbal', from: -118, to: -112, note: 'Micipsa\'s son, who held Cirta and the east of the kingdom after his brother Hiempsal was murdered, until his cousin Jugurtha starved Cirta out and put him to death (Sallust, Jugurtha 12–16, 21–26)' },
+      { name: 'Jugurtha', from: -112, to: -105, note: 'who murdered his cousins Hiempsal and Adherbal, bought senators and called Rome a city for sale (Sallust, Jugurtha 12, 26, 35)' },
       { name: 'Gauda', from: -105, to: -88, note: 'Jugurtha\'s half-brother, set on the throne by Marius' },
       { name: 'Hiempsal', from: -88, to: -60, note: 'Hiempsal II, a scholar-king who wrote books in Punic (Sallust, Jugurtha 17)' },
       { name: 'Juba', from: -60, to: -46, note: 'Juba I, who destroyed Curio\'s army in 49 BC and died after Thapsus (Caesar, Civil War 2.40–42)' },

@@ -69,7 +69,8 @@ const ANACHRONISMS: Rule[] = [
   ['Vespasian', /\bVespasian\b/, before(9)],
   ['Trajan', /\bTrajan\b/, before(53)],
   ['Hadrian', /\bHadrian\b/, before(76)],
-  ['Marcus Aurelius', /\bMarcus Aurelius\b/, before(121)],
+  // the emperor, not a Marcus of the Republic's Aurelii (M. Aurelius Cotta, consul 74 BC; the Aurelii Orestae and Scauri)
+  ['Marcus Aurelius', /\bMarcus Aurelius\b(?! (?:Cotta|Orestes|Scaurus)\b)/, before(121)],
   ['Diocletian', /\bDiocletian\b/, before(244)],
   ['Constantine', /\bConstantine\b/, before(272)],
   ['Augustine', /\bAugustine\b/, before(354)],

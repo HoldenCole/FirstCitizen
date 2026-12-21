@@ -279,7 +279,7 @@ const door = EVENTS.foreign_door;
 describe('R482 K11: the door and the council speak for kings, chiefs and cities each in their own words', () => {
   it('a Caledonian envoy is sent away to Caesar for his chiefs, a king\'s for the friendship of kings, a free city\'s for its privileges', () => {
     const s = trajan(99);
-    const cal = { power: 'caledonians', name: 'Emchath', o: 0, ask: 0 };
+    const cal = { power: 'caledonians', name: 'Nectovelius', o: 0, ask: 0 };
     expect(rulerNow(s, 'caledonians')).toBeUndefined();
     expect(optionLabel(s, door.options[2], cal)).toBe('Send him away: what his chiefs want of Rome, they must ask of Caesar.');
     expect(door.options[2].hint!(s, cal)).not.toMatch(/kings/);

@@ -3,10 +3,13 @@
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick } from './rng';
-import { addOpinion, addRelation, shortName } from './util';
+import { addOpinion, addRelation, age, player, shortName } from './util';
 import { killPerson } from './family';
 import * as fx from './effects';
 import { dynastCivilHint, dynastCivilWar } from './dynastState';
+import { governorOf } from './provstate';
+import { imperialNames } from './factionNames';
+import { SCENARIO_BY_ID } from '../data/scenarios';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 /** +1 when progress favours the player's side */
@@ -23,11 +26,73 @@ export function cwTowns(year: number): string[] {
   return ['Aquileia', 'Ravenna', 'Verona', 'Mediolanum', 'Cremona'];
 }
 
+// ————— the men it was not theirs to choose (Round 503) —————
+// A soldier in the ranks did not choose his side in a civil war: his legion did, as its general chose. Galba's legion in
+// Spain hailed him with its general in April AD 68 (Suetonius, Galba 10; Plutarch, Galba 5); the army in Judaea swore
+// to Galba, then to Otho, then to Vitellius, as each was proclaimed, before it hailed Vespasian (Josephus, Jewish War
+// 4.498; Tacitus, Histories 2.1, 2.73–74, 2.79). And the new master's anger fell on men of rank: Galba put to death
+// Cingonius Varro, consul-elect, and Petronius Turpilianus, a consular, and spared the rest (Tacitus, Histories 1.6). So
+// a soldier's side is his legion's, and what he does in the first hour is only his own part in it; and a man under 25 or
+// outside the Senate is neither relegated nor fined when his side loses, nor made rich when it wins: a small mark either
+// way (engine/eraEvents.ts civil_war, npc_princeps, republic_saved). Before, a recruit in Syria was relegated to an island
+// for four years in AD 68, and a sixteen-year-old in the ranks was given 50,000 denarii for "choosing the winning side".
+
+/** The small mark a man beneath the victor's notice takes from a civil war's end, and the age he is spared below. */
+export const SPARED = { age: 25, winDig: 3, winOpinion: 20, loseDig: -3, loseOpinion: -10 } as const;
+
+/** A man the victor of a civil war neither punishes nor rewards beyond a small mark: under 25, or not of the Senate, or
+ *  in the ranks. Read-only. */
+export function beneathNotice(s: GameState): boolean {
+  const pc = player(s);
+  return !!s.player.soldier || !pc || age(s, pc) < SPARED.age || !pc.senator;
+}
+/** Why, in a word for the scene: "a man of your years", "a man outside the Senate". */
+export const beneathWhy = (s: GameState): string => {
+  const pc = player(s);
+  return pc && age(s, pc) < SPARED.age ? 'a man of your years' : 'a man outside the Senate';
+};
+
+/** Where a scenario's pretender raised his standard, and his own legions with him: Galba in Hispania Tarraconensis
+ *  (Suetonius, Galba 10), Constantine in Gaul and Britain with his father's army (Lactantius, On the Deaths of the
+ *  Persecutors 24, 44). */
+const PRETENDER_HOME: Record<string, string[]> = { nero: ['hispania_citerior'], constantine: ['gallia_transalpina', 'britannia'] };
+function rebelHome(s: GameState): string[] {
+  const r = s.people[s.sflags.cwRebel ?? ''];
+  if (!r) return [];
+  if (r.hist === 'constantine') return PRETENDER_HOME.constantine;
+  const sc = SCENARIO_BY_ID[s.sflags.scenario ?? ''];
+  const p = sc?.pretender;
+  return p && r.praenomen === p.praenomen && r.nomen === p.nomen && r.cognomen === p.cognomen ? PRETENDER_HOME[sc.id] ?? [] : [];
+}
+
+/** The side a soldier in the ranks is on: his legion's. The rebel's where the rebel governs his province or raised his
+ *  standard there; with those who hold Rome in Italy; anywhere else the legion waits on the news and swears to the
+ *  winner ('neutral'). Undefined for a man not in the ranks. Read-only. */
+export function legionSide(s: GameState): 'rebel' | 'loyalist' | 'neutral' | undefined {
+  const sol = s.player.soldier;
+  if (!sol) return undefined;
+  if (governorOf(s, sol.province)?.id === s.sflags.cwRebel || rebelHome(s).includes(sol.province)) return 'rebel';
+  return sol.province === 'italia' ? 'loyalist' : 'neutral';
+}
+
+/** The men who hold Rome against the march, as a scene names them: the emperor by name, else the consuls (or, under
+ *  the emperors, "the men who hold Rome"). */
+function holders(s: GameState): string {
+  const pr = s.princepsId && s.princepsId !== s.sflags.cwRebel ? s.people[s.princepsId] : undefined;
+  if (pr?.alive) return shortName(pr);
+  return imperialNames(s) ? 'the men who hold Rome' : 'the consuls';
+}
+
 export function civilWarMonthly(s: GameState): void {
   // a bid for the purple has its own scenes (engine/purple.ts): no war-progress events beside them
   if (s.era !== 'civil_war' || s.sflags.purple || s.pending.some((e) => e.eventId.startsWith('cw_'))) return;
+  // a man in the ranks is pressed by no side's agents and sold no legion: his legion has chosen (Round 503)
+  if (s.player.soldier) return;
   const side = s.sflags.cwSide;
-  if (side === 'neutral' || side === 'undecided') {
+  // no man is pressed before he has answered the war's first hour (eraEvents.ts civil_war): before, the agents came the
+  // same month, while he was still undecided, and the scene was shown after he had chosen
+  if (side === 'undecided') return;
+  if (side === 'neutral') {
     if (chance(s, 0.08)) s.pending.push({ eventId: 'cw_pressure', ctx: {} });
     return;
   }
@@ -53,7 +118,7 @@ const CW_EVENTS: Record<string, EventDef> = {
   cw_defector: {
     id: 'cw_defector', image: '🤝', title: () => 'A Legion for Sale',
     text: () => 'A legate of the other side sends a freedman by night: his legion will come over to you, for a price, and his debts paid.',
-    valid: (s) => s.era === 'civil_war',
+    valid: (s) => s.era === 'civil_war' && !s.player.soldier, // no legate sells his legion to a man in the ranks (Round 503)
     options: [
       { label: 'Pay him.', hint: () => '−120,000 · war +12', blocked: (s) => (s.player.money < 120_000 ? 'Not enough money' : null), effect: (s) => fx.join(fx.money(s, -120_000), 'The legion marches into your camp with its eagle.', push(s, 12)) },
       { label: 'Promise him everything after the victory.', hint: (s) => `Intrigue check ${pct(fx.checkChance(s, 'intrigue', 8))}: he believes you (war +8); otherwise the legion stays where it is`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'intrigue', 8)) ? fx.join('He believes you.', push(s, 8)) : 'He wanted gold, not promises. The legion stays where it is.') },
@@ -89,10 +154,12 @@ const CW_EVENTS: Record<string, EventDef> = {
   },
   cw_pressure: {
     id: 'cw_pressure', image: '⚖', title: () => 'No Neutrals',
-    text: (s) => `Agents of both ${shortName(s.people[s.sflags.cwRebel])} and the consuls visit your house. "He who is not with us," says one, "is against us." The other only looks at your strongroom.`,
-    valid: (s) => s.era === 'civil_war',
+    text: (s) => `Agents of both ${shortName(s.people[s.sflags.cwRebel])} and ${holders(s)} ${s.player.inRome ? 'visit your house' : 'come to you where you are'}. "He who is not with us," says one, "is against us." The other only ${s.player.inRome ? 'looks at your strongroom' : 'asks what your strongroom at home holds'}.`,
+    // only a man who has sat the war out is pressed, and the scene asks again when it is shown (Round 503): one who has
+    // chosen a side since it was queued, or gone into the ranks, is not asked to choose again
+    valid: (s) => s.era === 'civil_war' && s.sflags.cwSide === 'neutral' && !s.player.soldier,
     options: [
-      { label: 'Declare for the Senate.', hint: (s) => `Optimates +8; ${shortName(s.people[s.sflags.cwRebel])} −30${dynastCivilHint(s, 'loyalist')}`, effect: (s) => { const dl = dynastCivilWar(s, 'loyalist'); s.sflags.cwSide = 'loyalist'; addOpinion(s.people[s.sflags.cwRebel], -30); return fx.join(fx.standing(s, 'optimates', 8), dl); } },
+      { label: 'Declare for the Senate.', labelFn: (s) => (imperialNames(s) ? `Declare for ${holders(s)}.` : 'Declare for the Senate.'), hint: (s) => `Optimates +8; ${shortName(s.people[s.sflags.cwRebel])} −30${dynastCivilHint(s, 'loyalist')}`, effect: (s) => { const dl = dynastCivilWar(s, 'loyalist'); s.sflags.cwSide = 'loyalist'; addOpinion(s.people[s.sflags.cwRebel], -30); return fx.join(fx.standing(s, 'optimates', 8), dl); } },
       { label: `Declare for the march on Rome.`, hint: (s) => `Optimates −10; populares +5; ${shortName(s.people[s.sflags.cwRebel])} +30${dynastCivilHint(s, 'rebel')}`, effect: (s) => { const dl = dynastCivilWar(s, 'rebel'); s.sflags.cwSide = 'rebel'; addOpinion(s.people[s.sflags.cwRebel], 30); return fx.join(fx.standing(s, 'optimates', -10), fx.standing(s, 'populares', 5), dl); } },
       { label: 'Pay both, and stay home.', hint: () => '−10% of your money', effect: (s) => fx.money(s, -Math.round(Math.max(0, s.player.money) * 0.1)) },
     ],

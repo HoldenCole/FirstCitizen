@@ -21,7 +21,7 @@ import { MAX_WARS, raidTargets } from './foreign';
 import { atWarWithRome, attitudeWord, foreignOf, foreignView, mightWord, powersNow, rulerNow } from './foreignState';
 import { atSeat, bordersIn, footingIn, POWER_DEFS, rulerIn, seatIn, type PowerDef } from '../data/powers';
 import { FIRST_CONTACT, metRome } from '../data/firstContact';
-import { PROVINCES, provinceNameIn } from '../data/world';
+import { PROVINCES, provinceNameIn, type ProvinceDef } from '../data/world';
 import { provinceActive } from './provstate';
 import { chance, clamp, pick, randInt } from './rng';
 import { log, newId, player, stat } from './util';
@@ -95,10 +95,23 @@ export function warFronts(s: GameState): PowerDef[] {
   return powersNow(s).filter((d) => !!d.warName && metRome(s, d.id) && neighbours(s, d).length > 0);
 }
 
+/** The Roman provinces where a war moved on the power would be fought: those it could raid now (foreign.ts
+ *  raidTargets: on its border, at peace, its warriors a danger this year by data/world.ts ENEMY_YEARS). Caesar's own
+ *  will needs no danger (R500): emperors made war out of quiet frontiers too (Claudius in Britain in 43, Trajan in
+ *  Dacia in 101 and against Parthia in 114; Suetonius, Claudius 17; Cassius Dio 68.6, 68.17), so for him any province
+ *  on its border that stands and is at peace is open, if its warriors have crossed into it in some age (its enemies
+ *  in data/world.ts, whatever their years). A consul's motion keeps to the raid's frontiers. */
+export function warTargets(s: GameState, def: PowerDef): ProvinceDef[] {
+  if (!asCaesar(s)) return raidTargets(s, def);
+  const name = def.warName;
+  if (!name) return [];
+  return neighbours(s, def).map((id) => PROVINCES[id]).filter((p) => !s.world.wars.some((w) => w.province === p.id) && p.enemies.includes(name));
+}
+
 /** Why war cannot be moved on this power now, or undefined. */
 export function warBar(s: GameState, def: PowerDef): string | undefined {
   if (atWarWithRome(s, def.id)) return `Rome is at war with ${def.people} already.`;
-  if (raidTargets(s, def).length) return undefined;
+  if (warTargets(s, def).length) return undefined;
   const fronts = neighbours(s, def);
   if (fronts.length && fronts.every((id) => s.world.wars.some((w) => w.province === id))) {
     return `Every Roman province on their border is at war already (${fronts.map((id) => provinceNameIn(id, s.year)).join(', ')}): there is no field left where the legions could meet them.`;
@@ -151,7 +164,7 @@ function partsText(s: GameState, def: PowerDef): string {
 
 function warDetail(s: GameState, def: PowerDef): string {
   const f = foreignView(s, def.id)!;
-  const provs = raidTargets(s, def).map((p) => provinceNameIn(p.id, s.year));
+  const provs = warTargets(s, def).map((p) => provinceNameIn(p.id, s.year));
   const sev = warSeverity(f.might);
   const you = f.you ?? 0;
   const st = warStanding(s, def);
@@ -180,7 +193,7 @@ const VOTED_DOWN: ((s: GameState, def: PowerDef) => string)[] = [
 /** War carried (or willed by Caesar): a war under the power's name in a province on its border, pushed as foreign.ts
  *  frontierRaids pushes one, with its effects on the court, your name, the Optimates and the state. */
 export function declareWar(s: GameState, def: PowerDef): string {
-  const targets = raidTargets(s, def);
+  const targets = warTargets(s, def);
   if (!targets.length) return warBar(s, def) ?? 'There is no field where the legions could meet them.';
   const prov = pick(s, targets);
   const f = foreignOf(s, def.id);

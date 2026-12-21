@@ -6,12 +6,12 @@
 // any young Roman crossing the sea to study might meet them.
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
-import { chance, clamp } from './rng';
+import { clamp } from './rng';
 import { addOpinion, shortName, lawEnacted } from './util';
 import { addBond, bonds, bondsWith, dissolve } from './bonds';
 import { COURSES } from '../data/schools';
-import { studyingAt } from './place';
 import * as fx from './effects';
+import { markTakenAtSea } from './praedones';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 export const ask = (s: GameState) => Math.round(clamp(Math.max(0, s.player.money) * 0.15, 12_000, 60_000) / 1000) * 1000;
@@ -20,15 +20,15 @@ export const escapeChance = (s: GameState) => fx.checkChance(s, 'martial', 11);
 export const huntChance = (s: GameState) => clamp(fx.checkChance(s, 'martial', 9) + 0.1, 0.2, 0.9);
 const lender = (s: GameState): Person | undefined => bonds(s).filter((b) => (b.kind === 'amicitia' || b.kind === 'beneficium') && b.broken === undefined && s.people[b.pid]?.alive && !bondsWith(s, b.pid, 'gratia').length)
   .map((b) => s.people[b.pid]).sort((a, b) => b.opinion - a.opinion)[0];
-export const piratesAbroad = (s: GameState) => s.year < -67 && !lawEnacted(s, 'lex_gabinia');
+/** The Cilicians' years at sea: from their first raids in Tryphon's day (data/raiderSeas.ts, 140 BC; Strabo 14.5.2) to
+ *  Pompey's sweep under the Gabinian law (67 BC). */
+export const piratesAbroad = (s: GameState) => s.year >= -140 && s.year < -67 && !lawEnacted(s, 'lex_gabinia');
 
-/** Setting out to study across the sea, before the pirates were swept from it. Once in a life. */
-export function piratesMonthly(s: GameState): void {
-  const sc = s.player.schooling;
-  if (s.gameOver || s.flags.piratesSeen || !sc || sc.months > 1 || !COURSES[sc.course]?.abroad || !piratesAbroad(s) || s.pending.length) return;
-  if (!studyingAt(s)) return; // a man who did not go to his school's city made no crossing (engine/place.ts, R483)
-  if (!chance(s, 0.25)) { s.flags.piratesSeen = 1; return; } // a quiet crossing this time, and every time after
-  s.flags.piratesSeen = 1;
+/** The Cilicians off Pharmacussa take a student on his way to his school: the life's one capture at sea (engine/
+ *  praedones.ts), never dropped once queued. Thrown by the student's crossing, one throw for both tellings (engine/
+ *  peregrinatio.ts, Round 509: this scene and that one each threw their own before, and took half of all students). */
+export function queueStudentPirates(s: GameState): void {
+  markTakenAtSea(s);
   s.pending.push({ eventId: 'pirates_taken', ctx: { sum: ask(s) } });
 }
 

@@ -61,6 +61,9 @@ export interface IterStop {
   /** a dated day another module tells (colloquia.ts, extremaOrbis.ts, hierosolyma.ts, romeVisitors.ts,
    *  regesRedeuntes.ts): it lies on Caesar's road, and that module decides who is there */
   met?: boolean;
+  /** the world-news line (data/foreignNews.ts) this scene tells to the man who was there: it is marked heard when the
+   *  scene comes, so he is not told it again as news */
+  news?: string;
 }
 
 export interface Iter {
@@ -86,6 +89,15 @@ export interface Iter {
   perils: { storm?: number; fever?: number; ambush?: number };
   /** "Augustus' journey to the East" */
   title: string;
+  /** Round 490: a leg led by a man who is not the reigning Caesar (a general of the Republic, a Caesar's son, a claimant
+   *  marching on Rome): his history keys and the name his friends used. Its `caesar` is then empty, so it never says
+   *  where a reigning Caesar is; engine/comitatusDuces.ts decides while he is alive and in power. */
+  lead?: { hist: string[]; name: string };
+  /** the leg lies inside a longer absence the year list (CAESAR_YEARS) records: in the years it touches, the months
+   *  outside it keep the year list (Constantine's wars with Licinius were fought from Treveri and Serdica) */
+  within?: boolean;
+  /** Round 490: a young man of the house, not yet in the Senate, may go too, in a kinsman's or friend's train */
+  young?: boolean;
 }
 
 export const ITINERA: Iter[] = [
@@ -99,7 +111,7 @@ export const ITINERA: Iter[] = [
       { id: 'edge_samos', year: -21, month: 10, at: 'on Samos', province: 'asia', power: 'kush', met: true },
       { id: 'comes_signa', year: -20, month: 4, at: 'in Syria', province: 'syria', power: 'parthia' },
       { id: 'comes_herodes', year: -20, month: 6, at: 'in Syria', province: 'syria', power: 'judaea' },
-      { id: 'comes_indi', year: -20, month: 7, at: 'at Antioch', province: 'syria', power: 'india' },
+      { id: 'comes_indi', year: -20, month: 7, at: 'at Antioch', province: 'syria', power: 'india', news: 'india_samos' },
     ],
     perils: { storm: 0.1, fever: 0.08 }, title: 'Augustus\' journey to the East',
   },
@@ -265,6 +277,291 @@ export const ITINERA: Iter[] = [
     ],
     perils: { fever: 0.08, ambush: 0.12 }, title: 'Aurelian\'s march against Zenobia',
   },
+
+  // ————— Round 490: Caesar's road from every start —————
+  // The legs below lie within reach of each start. Under the Republic a general goes in Caesar's place (`lead`), and
+  // his friends went with him as Caesar's did; a young man not yet in the Senate goes in a kinsman's or friend's train
+  // (`young`), as Agricola went with Suetonius Paulinus (Tacitus, Agricola 5.1). engine/comitatusDuces.ts tells the
+  // stops and decides while each man is alive and in power.
+
+  // Polybius 10.9–19 (the march from the Ebro in the spring of 209 BC, the lagoon at the ebb, the city taken in a day;
+  // Livy 26.41–51 puts it in 210); Livy 26.48 (the mural crown claimed by a centurion and a marine); Livy 27.17–20 and
+  // Polybius 10.38–40 (Baecula, 208 BC: the Spaniards hail him king and he refuses the name)
+  {
+    id: 'it_scipio', caesar: [], lead: { hist: ['africanus'], name: 'Scipio' }, young: true,
+    from: [-209, 2], to: [-208, 10], join: [-209, 2], home: [-208, 9],
+    provinces: ['hispania_citerior', 'hispania_ulterior'], powers: ['iberians'],
+    route: [[-209, 2, 'on the march to New Carthage', 'hispania_citerior'], [-209, 3, 'at New Carthage', 'hispania_citerior'],
+      [-209, 9, 'in winter quarters at Tarraco', 'hispania_citerior'], [-208, 3, 'at Baecula', 'hispania_ulterior'], [-208, 6, 'at Tarraco', 'hispania_citerior']],
+    stops: [
+      { id: 'comes_stagnum', year: -209, month: 3, at: 'at New Carthage', province: 'hispania_citerior' },
+      { id: 'comes_rex', year: -208, month: 4, at: 'at Baecula', province: 'hispania_ulterior', power: 'iberians' },
+    ],
+    perils: { storm: 0.06, fever: 0.08, ambush: 0.1 }, title: 'Scipio\'s war in Spain',
+  },
+  // Livy 28.12–16 (Ilipa, 206 BC); Livy 28.17.10–28.18.12 (two quinqueremes to Syphax; Hasdrubal son of Gisgo in harbour
+  // the same day; one table and one couch for both); Livy 28.24–29 and Polybius 11.25–30 (the mutiny at Sucro on the
+  // rumour of his death, Indibilis and Mandonius in arms; the mutineers called to New Carthage and thirty-five ringleaders
+// put to death there)
+  {
+    id: 'it_scipio2', caesar: [], lead: { hist: ['africanus'], name: 'Scipio' }, young: true,
+    from: [-206, 3], to: [-206, 11], join: [-206, 3], home: [-206, 10],
+    provinces: ['hispania_citerior', 'hispania_ulterior'], powers: ['iberians'],
+    route: [[-206, 3, 'at Ilipa', 'hispania_ulterior'], [-206, 5, 'at New Carthage', 'hispania_citerior'], [-206, 6, 'at the court of King Syphax, across the sea', 'hispania_citerior'],
+      [-206, 7, 'at New Carthage', 'hispania_citerior'], [-206, 10, 'at Tarraco', 'hispania_citerior']],
+    stops: [
+      { id: 'comes_syphax', year: -206, month: 6, at: 'at the court of King Syphax', province: 'hispania_citerior' },
+      { id: 'comes_sucro', year: -206, month: 9, at: 'at New Carthage', province: 'hispania_citerior', power: 'iberians' },
+    ],
+    perils: { storm: 0.08, fever: 0.1 }, title: 'Scipio\'s last year in Spain',
+  },
+  // Livy 29.24–27 (the crossing from Lilybaeum in the spring of 204 BC); Livy 30.11–15 (Syphax taken, Cirta, Sophonisba
+  // and the poison, 203 BC); Livy 30.36–37 and Polybius 15.17–19 (after Zama: the council at Tunes, the terms, Hannibal
+  // pulls Gisgo down from the platform)
+  {
+    id: 'it_scipio3', caesar: [], lead: { hist: ['africanus'], name: 'Scipio' }, young: true,
+    from: [-204, 3], to: [-201, 3], join: [-204, 3], home: [-202, 11],
+    provinces: ['africa'], powers: ['numidia', 'carthage'],
+    route: [[-204, 3, 'at sea off Africa', 'africa'], [-204, 4, 'before Utica', 'africa'], [-203, 4, 'on the Great Plains', 'africa'], [-203, 5, 'in his camp', 'africa'],
+      [-203, 7, 'at Tunes', 'africa'], [-202, 8, 'at Zama', 'africa'], [-202, 9, 'at Tunes', 'africa']],
+    stops: [
+      { id: 'comes_sophonisba', year: -203, month: 5, at: 'in his camp', province: 'africa', power: 'numidia' },
+      { id: 'comes_carthago', year: -202, month: 10, at: 'at Tunes', province: 'africa', power: 'carthage' },
+    ],
+    perils: { storm: 0.1, fever: 0.1, ambush: 0.08 }, title: 'Scipio\'s war in Africa',
+  },
+  // Appian, Iberica 84–98 (the troop of friends, the camp cleaned out, the wall, the surrender); Velleius 2.9.4 (Lucilius
+  // rode under him at Numantia); Plutarch, Marius 3.2–3 ("perhaps this man"); Sallust, Jugurtha 7–8; Plutarch,
+  // Tiberius Gracchus 21.4 (the news from Rome at Numantia)
+  {
+    id: 'it_aemilianus', caesar: [], lead: { hist: ['aemilianus'], name: 'Scipio' }, young: true,
+    from: [-134, 3], to: [-133, 11], join: [-134, 3], home: [-133, 10],
+    provinces: ['hispania_citerior'], powers: ['iberians'],
+    route: [[-134, 3, 'in the camp before Numantia', 'hispania_citerior'], [-134, 6, 'among the Vaccaei', 'hispania_citerior'],
+      [-134, 8, 'behind his wall around Numantia', 'hispania_citerior'], [-133, 9, 'in the ruins of Numantia', 'hispania_citerior']],
+    stops: [
+      { id: 'comes_disciplina', year: -134, month: 4, at: 'in the camp before Numantia', province: 'hispania_citerior' },
+      { id: 'comes_marius', year: -134, month: 10, at: 'behind his wall around Numantia', province: 'hispania_citerior' },
+      { id: 'comes_numantia', year: -133, month: 9, at: 'in the ruins of Numantia', province: 'hispania_citerior', power: 'iberians', map: 'Numantia' },
+    ],
+    perils: { fever: 0.1, ambush: 0.1 }, title: 'Scipio\'s war before Numantia',
+  },
+  // Plutarch, Pompey 31–36 and Lucullus 36 (Danala in Galatia, Strabo 12.5.2); Dio 36.52–54 and 37.1–5; Velleius 2.37
+  // (Tigranes lays his tiara at Pompey's feet, autumn 66 BC); Plutarch, Pompey 35–36 (the Albanians at the Abas, the
+  // Amazons' shields, the snakes three days short of the Caspian, 65 BC)
+  {
+    id: 'it_pompeius', caesar: [], lead: { hist: ['pompey', 'pompey_m'], name: 'Pompey' }, young: true,
+    from: [-66, 3], to: [-65, 10], join: [-66, 3], home: [-65, 9],
+    provinces: ['asia', 'syria'], powers: ['armenia', 'caucasus'],
+    route: [[-66, 3, 'in Galatia', 'asia'], [-66, 5, 'on the Lycus in Lesser Armenia', 'asia'], [-66, 8, 'before Artaxata in Armenia', 'syria'],
+      [-66, 11, 'in winter quarters on the Cyrus', 'syria'], [-65, 4, 'in the Caucasus', 'syria'], [-65, 8, 'at Amisus in Pontus', 'asia']],
+    stops: [
+      { id: 'comes_lucullus', year: -66, month: 3, at: 'in Galatia', province: 'asia' },
+      { id: 'comes_tiara', year: -66, month: 9, at: 'before Artaxata in Armenia', province: 'syria', power: 'armenia', map: 'Artaxata' },
+      { id: 'comes_caucasus', year: -65, month: 6, at: 'in the Caucasus', province: 'syria', power: 'caucasus' },
+    ],
+    perils: { fever: 0.1, ambush: 0.12 }, title: 'Pompey\'s war in Armenia and the Caucasus',
+  },
+  // Plutarch, Pompey 39–42 (near Petra the news of Mithridates' death; Amisus and the body; Mytilene and its theatre);
+  // Josephus, Antiquities 14.46–73 (Damascus, Jericho, Jerusalem); Dio 37.7a–16 and 37.20 (home in 62 BC)
+  {
+    id: 'it_pompeius2', caesar: [], lead: { hist: ['pompey', 'pompey_m'], name: 'Pompey' }, young: true,
+    from: [-64, 3], to: [-62, 11], join: [-63, 0], home: [-62, 6],
+    provinces: ['syria', 'asia'], powers: ['nabataeans', 'judaea', 'bosporus'],
+    route: [[-64, 3, 'in Syria', 'syria'], [-63, 2, 'at Damascus', 'syria'], [-63, 4, 'on the road to Petra', 'syria'], [-63, 5, 'before Jerusalem', 'syria'],
+      [-63, 9, 'in Syria', 'syria'], [-63, 11, 'at Amisus in Pontus', 'asia'], [-62, 3, 'at Mytilene', 'asia'], [-62, 5, 'on his way home through Greece', 'macedonia'],
+      [-62, 10, 'at Brundisium', 'italia']],
+    stops: [
+      { id: 'comes_petra', year: -63, month: 4, at: 'on the road to Petra', province: 'syria', power: 'nabataeans', map: 'Petra', news: 'mithridates_dies' },
+      { id: 'hier_pompeius', year: -63, month: 8, at: 'at Jerusalem', province: 'syria', power: 'judaea', met: true },
+      { id: 'comes_amisus', year: -62, month: 0, at: 'at Amisus in Pontus', province: 'asia', power: 'bosporus' },
+      { id: 'comes_mytilene', year: -62, month: 3, at: 'at Mytilene', province: 'asia' },
+    ],
+    perils: { storm: 0.08, fever: 0.1 }, title: 'Pompey\'s settlement of the East',
+  },
+  // Caesar, Civil War 3.106–112 (Alexandria, October 48 BC); Plutarch, Caesar 48–50 (Cleopatra in the bedding, the swim,
+  // "I came, I saw, I conquered"); Suetonius, Julius 35, 37.2, 52.1, 64; Appian, Civil Wars 2.89–91 (the Nile with
+  // Cleopatra; Zela); Bellum Alexandrinum 17–21 (the mole), 65–77 (Zela, 2 August 47 BC). The sources give no month for
+  // the fight on the mole: the war ran from October 48 to March 47
+  {
+    id: 'it_caesar', caesar: [], lead: { hist: ['caesar'], name: 'Caesar' }, young: true,
+    from: [-48, 9], to: [-47, 9], join: [-48, 9], home: [-47, 8],
+    provinces: ['aegyptus', 'syria', 'asia'], powers: ['ptolemies', 'bosporus'],
+    route: [[-48, 9, 'at Alexandria', 'aegyptus'], [-47, 3, 'on the Nile', 'aegyptus'], [-47, 5, 'at Antioch', 'syria'], [-47, 6, 'on the road to Pontus', 'asia'],
+      [-47, 7, 'at Zela in Pontus', 'asia'], [-47, 8, 'on his way home through Asia', 'asia']],
+    stops: [
+      { id: 'comes_stragulum', year: -48, month: 10, at: 'at Alexandria', province: 'aegyptus', power: 'ptolemies', map: 'Alexandria' },
+      { id: 'comes_pharos', year: -47, month: 0, at: 'at Alexandria', province: 'aegyptus' },
+      { id: 'comes_thalamegos', year: -47, month: 3, at: 'on the Nile', province: 'aegyptus', power: 'ptolemies' },
+      { id: 'comes_zela', year: -47, month: 7, at: 'at Zela in Pontus', province: 'asia', power: 'bosporus' },
+    ],
+    perils: { storm: 0.1, fever: 0.08, ambush: 0.1 }, title: 'Caesar\'s war in Egypt and Pontus',
+  },
+  // Tacitus, Histories 4.81–82 (the months at Alexandria waiting for the summer winds; the blind man and the crippled
+  // hand; Basilides in the temple of Serapis); Suetonius, Vespasian 7.2–3; Josephus, Jewish War 4.656–658, 7.21
+  {
+    id: 'it_vespasianus', caesar: ['vespasian'], within: true, young: true,
+    from: [69, 11], to: [70, 9], join: [69, 11], home: [70, 7],
+    provinces: ['aegyptus'], powers: ['parthia'],
+    route: [[69, 11, 'at Alexandria', 'aegyptus'], [70, 7, 'on the sea to Italy', 'aegyptus'], [70, 8, 'on his way to Rome', 'italia']],
+    stops: [
+      { id: 'colq_alexandria', year: 70, month: 1, at: 'at Alexandria', province: 'aegyptus', power: 'parthia', met: true },
+      { id: 'comes_serapis', year: 70, month: 3, at: 'at Alexandria', province: 'aegyptus' },
+      { id: 'comes_basilides', year: 70, month: 5, at: 'at Alexandria', province: 'aegyptus' },
+    ],
+    perils: { storm: 0.12, fever: 0.06 }, title: 'Vespasian\'s months at Alexandria',
+  },
+  // Josephus, Jewish War 7.23–40 (Caesarea and Berytus, the games), 7.96–111 (Antioch, Zeugma and Vologaeses' crown, the
+  // Antiochenes in the theatre), 7.116–118 (Egypt); Suetonius, Titus 5.3 (the diadem at the Apis in Memphis, and the
+  // hurried voyage home in 71)
+  {
+    id: 'it_titus', caesar: [], lead: { hist: ['titus'], name: 'Titus' }, young: true,
+    from: [70, 8], to: [71, 6], join: [70, 8], home: [71, 5],
+    provinces: ['syria', 'aegyptus'], powers: ['parthia'],
+    route: [[70, 8, 'in the ruins of Jerusalem', 'syria'], [70, 9, 'at Caesarea', 'syria'], [70, 10, 'at Berytus', 'syria'], [70, 11, 'at Antioch', 'syria'],
+      [71, 0, 'at Zeugma on the Euphrates', 'syria'], [71, 1, 'at Antioch', 'syria'], [71, 2, 'at Jerusalem', 'syria'], [71, 3, 'at Memphis', 'aegyptus'],
+      [71, 4, 'at Alexandria', 'aegyptus'], [71, 5, 'on the sea to Italy', 'aegyptus']],
+    stops: [
+      { id: 'comes_zeugma', year: 71, month: 0, at: 'at Zeugma on the Euphrates', province: 'syria', power: 'parthia' },
+      { id: 'comes_antiochia', year: 71, month: 1, at: 'at Antioch', province: 'syria' },
+      { id: 'comes_apis', year: 71, month: 3, at: 'at Memphis', province: 'aegyptus' },
+    ],
+    perils: { storm: 0.1, fever: 0.08 }, title: 'Titus\' road from Jerusalem',
+  },
+  // Frontinus, Stratagems 1.1.8 (the census of Gaul for a cover), 1.3.10 (a hundred and twenty miles of roads through the
+  // forest), 2.11.7 (the crops paid for where his forts stood); Suetonius, Domitian 6.1; Dio 67.3.5–67.4.1
+  {
+    id: 'it_domitianus', caesar: ['domitian'],
+    from: [83, 2], to: [83, 11], join: [83, 2], home: [83, 10],
+    provinces: ['gallia_transalpina'], powers: ['germans'],
+    route: [[83, 2, 'on the road to Gaul', 'gallia_transalpina'], [83, 4, 'at Mogontiacum, in his camp on the Rhine', 'gallia_transalpina'],
+      [83, 6, 'in his camp beyond the Rhine, in the country of the Chatti', 'gallia_transalpina'], [83, 9, 'in his camp on the Rhine', 'gallia_transalpina']],
+    stops: [
+      { id: 'comes_census', year: 83, month: 3, at: 'on the road to Gaul', province: 'gallia_transalpina', news: 'chatti_census' },
+      { id: 'comes_limites', year: 83, month: 6, at: 'in the country of the Chatti', province: 'gallia_transalpina', power: 'germans' },
+    ],
+    perils: { fever: 0.06, ambush: 0.1 }, title: 'Domitian\'s war with the Chatti', young: true,
+  },
+  // Suetonius, Domitian 6.1 (Oppius Sabinus and Cornelius Fuscus); Dio 67.6.1–5 (he stayed in a city of Moesia and sent
+  // others to fight); Jordanes, Getica 76–78; Eutropius 7.23.4. The game's news (data/foreignNews.ts) dates the two deaths
+  // a year later; told here as Suetonius orders them, they are marked heard for the man who was there.
+  {
+    id: 'it_domitianus2', caesar: ['domitian'],
+    from: [85, 3], to: [86, 10], join: [85, 3], home: [86, 8],
+    provinces: ['moesia'], powers: ['dacians'],
+    route: [[85, 3, 'on the road to the Danube', 'moesia'], [85, 5, 'in his camp in Moesia', 'moesia'], [86, 3, 'in his camp on the Danube', 'moesia'],
+      [86, 8, 'on his way home to Rome', 'italia']],
+    stops: [
+      { id: 'comes_sabinus', year: 85, month: 5, at: 'in his camp in Moesia', province: 'moesia', power: 'dacians', news: 'sabinus_killed' },
+      { id: 'comes_fuscus', year: 86, month: 5, at: 'in his camp on the Danube', province: 'moesia', power: 'dacians', news: 'fuscus_killed' },
+    ],
+    perils: { fever: 0.08, ambush: 0.12 }, title: 'Domitian\'s war on the Danube', young: true,
+  },
+  // Suetonius, Domitian 6.1 (a legion lost with its legate; a laurel for Jupiter and no triumph); Dio 67.5.2–3; Martial
+  // 7.2 (his breastplate of boar's hoof, proof against Sarmatian arrows), 7.5–8; Statius, Silvae 3.3.170–171; Pausanias
+  // 1.21.5–6 (a Sarmatian breastplate of sliced hoof); home in January 93 (Martial 8.15)
+  {
+    id: 'it_domitianus3', caesar: ['domitian'],
+    from: [92, 4], to: [93, 1], join: [92, 4], home: [93, 0],
+    provinces: ['pannonia'], powers: ['sarmatians', 'germans'],
+    route: [[92, 4, 'on the road to the Danube', 'pannonia'], [92, 5, 'in his camp on the Danube', 'pannonia'], [92, 11, 'on his way home to Rome', 'italia']],
+    stops: [
+      { id: 'colq_ganna', year: 92, month: 5, at: 'in his camp on the Danube', province: 'pannonia', power: 'germans', met: true },
+      { id: 'comes_lorica', year: 92, month: 7, at: 'in his camp on the Danube', province: 'pannonia', power: 'sarmatians' },
+      { id: 'comes_laurea', year: 92, month: 11, at: 'on his way home to Rome', province: 'pannonia' },
+    ],
+    perils: { fever: 0.08, ambush: 0.12 }, title: 'Domitian\'s war with the Sarmatians', young: true,
+  },
+  // Jordanes, Getica 101–103 (Cniva at Novae and Nicopolis; Decius surprised at Beroe, flees back over the mountains
+  // into Moesia, where Gallus held the frontier, and gathers an army there and from Oescus; Philippopolis taken and
+  // Cniva allied with Priscus, its commander; Abritus); Zosimus 1.23; Aurelius Victor 29.2–5; Ammianus 31.5.16–17
+  {
+    id: 'it_decius', caesar: ['decius'], young: true,
+    from: [250, 2], to: [251, 6], join: [250, 2], home: [251, 5],
+    provinces: ['moesia'], powers: ['goths'],
+    route: [[250, 2, 'on the road to the Danube', 'moesia'], [250, 4, 'in his camp in Moesia, where Gallus holds the frontier', 'moesia'], [250, 10, 'in his camp in Moesia', 'moesia'],
+      [251, 3, 'in his camp in the marshes near Abritus', 'moesia']],
+    stops: [
+      { id: 'comes_oescus', year: 250, month: 5, at: 'in his camp in Moesia', province: 'moesia', power: 'goths' },
+      { id: 'comes_priscus', year: 250, month: 11, at: 'in his camp in Moesia', province: 'moesia', power: 'goths' },
+    ],
+    perils: { fever: 0.08, ambush: 0.14 }, title: 'Decius\' war with the Goths',
+  },
+  // Zosimus 1.36 (Valerian goes as far as Cappadocia and turns back; plague in the army; taken at a parley near Edessa);
+  // Lactantius, Deaths of the Persecutors 5; Res Gestae Divi Saporis. Zosimus gives no year: the plague is set in 259,
+  // the capture in June 260 with the game's news (data/foreignNews.ts valerian_taken), which is still told to everyone
+  // after the scene, as the capture of an emperor should be
+  {
+    id: 'it_valerianus', caesar: ['valerian'], within: true, young: true,
+    from: [259, 6], to: [260, 7], join: [259, 6], home: [260, 6],
+    provinces: ['syria'], powers: ['persia'],
+    route: [[259, 6, 'in Cappadocia', 'syria'], [259, 10, 'at Antioch', 'syria'], [260, 3, 'in his camp near Edessa', 'syria']],
+    stops: [
+      { id: 'comes_lues', year: 259, month: 8, at: 'on the road from Cappadocia', province: 'syria' },
+      { id: 'comes_sapor', year: 260, month: 5, at: 'in his camp near Edessa', province: 'syria', power: 'persia' },
+    ],
+    perils: { fever: 0.16, ambush: 0.1 }, title: 'Valerian\'s last campaign',
+  },
+  // Lactantius, Deaths of the Persecutors 17.1–9 (the vicennalia at Rome on 20 November 303; gone before the Kalends of
+  // January rather than stay thirteen days more; the ninth consulship at Ravenna; the chill in the winter rains, the
+  // litter; the circuit of the Danube bank as the summer ended; the circus at Nicomedia when his twentieth year was
+  // complete, the prayers for his life, the mourning of 13 December); Eutropius 9.27.2
+  {
+    id: 'it_diocletianus', caesar: ['diocletian', 'diocletian_r'], within: true, young: true,
+    from: [303, 11], to: [305, 3], join: [303, 11], home: [304, 11],
+    provinces: ['italia', 'pannonia', 'moesia', 'asia'], powers: [],
+    route: [[303, 11, 'on the road to Ravenna', 'italia'], [304, 0, 'at Ravenna', 'italia'], [304, 3, 'in a litter on the road into Pannonia', 'pannonia'],
+      [304, 7, 'in a litter on the road along the Danube', 'moesia'], [304, 9, 'at Nicomedia', 'asia']],
+    stops: [
+      { id: 'comes_ravenna', year: 304, month: 0, at: 'at Ravenna', province: 'italia' },
+      { id: 'comes_lectica', year: 304, month: 7, at: 'on the road along the Danube', province: 'moesia' },
+      { id: 'comes_circus', year: 304, month: 10, at: 'at Nicomedia', province: 'asia', map: 'Nicomedia' },
+    ],
+    perils: { fever: 0.1 }, title: 'Diocletian\'s last journey',
+  },
+  // Lactantius, Deaths of the Persecutors 44; Eusebius, Life of Constantine 1.27–41; Panegyrici Latini 12(9).16–21;
+  // Anonymus Valesianus 4.12 (the head on a spear); Zosimus 2.15–17; Aurelius Victor 40.23–25 (the Praetorians done away
+  // with). Constantine marches on Rome while Maxentius reigns, and the leg is his only while that war lasts or he has won it
+  {
+    id: 'it_constantinus', caesar: [], lead: { hist: ['constantine'], name: 'Constantine' }, young: true,
+    from: [312, 8], to: [313, 1], join: [312, 8], home: [313, 0],
+    provinces: ['italia'], powers: [],
+    route: [[312, 8, 'on the march down Italy', 'italia'], [312, 9, 'on the Via Flaminia, nine miles from Rome', 'italia'], [312, 10, 'in Rome', 'italia']],
+    stops: [
+      { id: 'comes_pons', year: 312, month: 10, at: 'at the Milvian Bridge', province: 'italia' },
+      { id: 'comes_castra', year: 312, month: 11, at: 'in Rome', province: 'italia' },
+    ],
+    perils: { ambush: 0.1 }, title: 'Constantine\'s march on Rome',
+  },
+  // Anonymus Valesianus 5.14–19 (Cibalae on 8 October 316; the plain of Mardia; Valens made Caesar and put down;
+  // Mestrianus' embassy; the peace at Serdica on 1 March 317); Zosimus 2.18–20
+  {
+    id: 'it_constantinus2', caesar: ['constantine'], within: true, young: true,
+    from: [316, 8], to: [317, 3], join: [316, 8], home: [317, 2],
+    provinces: ['pannonia', 'macedonia', 'moesia'], powers: [],
+    route: [[316, 8, 'on the march into Pannonia', 'pannonia'], [316, 9, 'at Cibalae', 'pannonia'], [316, 10, 'at Sirmium', 'pannonia'], [316, 11, 'in Thrace', 'macedonia'],
+      [317, 1, 'at Serdica', 'moesia']],
+    stops: [
+      { id: 'comes_cibalae', year: 316, month: 9, at: 'at Cibalae', province: 'pannonia' },
+      { id: 'comes_valens', year: 316, month: 11, at: 'in Thrace', province: 'macedonia' },
+    ],
+    perils: { fever: 0.06, ambush: 0.1 }, title: 'Constantine\'s first war with Licinius',
+  },
+  // Anonymus Valesianus 5.20–29 (Hadrianopolis on 3 July 324, the wound in the thigh; Crispus' fleet; Chrysopolis on 18
+  // September; Licinius at Nicomedia gives himself up at his wife Constantia's pleading); Zosimus 2.22–28; Eusebius,
+  // Life of Constantine 2.6–19
+  {
+    id: 'it_constantinus3', caesar: ['constantine'], within: true, young: true,
+    from: [324, 5], to: [324, 11], join: [324, 5], home: [324, 10],
+    provinces: ['macedonia', 'asia'], powers: [],
+    route: [[324, 5, 'on the march into Thrace', 'macedonia'], [324, 6, 'at Hadrianopolis', 'macedonia'], [324, 7, 'before Byzantium', 'macedonia'],
+      [324, 8, 'at Chrysopolis', 'asia'], [324, 9, 'at Nicomedia', 'asia']],
+    stops: [
+      { id: 'comes_hadrianopolis', year: 324, month: 6, at: 'at Hadrianopolis', province: 'macedonia' },
+      { id: 'comes_constantia', year: 324, month: 8, at: 'at Nicomedia', province: 'asia', map: 'Nicomedia' },
+    ],
+    perils: { fever: 0.06, ambush: 0.1 }, title: 'Constantine\'s last war with Licinius',
+  },
 ];
 
 /** The leg of a journey the Caesar with this history key is on in that month, if any. */
@@ -338,11 +635,12 @@ export function awayInYear(year: number, hist: string | undefined): string | und
 }
 
 /** Where the Caesar with this history key is in that month, if not in Rome: a dated journey decides the months of any
- *  year it touches (Trajan is in Rome until October 113, at Athens after), and the year list the rest. Pure. */
+ *  year it touches (Trajan is in Rome until October 113, at Athens after), and the year list the rest; a leg that lies
+ *  `within` a longer absence leaves the months outside it to the year list. Pure. */
 export function caesarAwayAt(year: number, month: number, hist: string | undefined): string | undefined {
   if (!hist) return undefined;
   const road = caesarAway(year, month, hist);
   if (road) return road;
-  const touches = ITINERA.some((it) => it.caesar.includes(hist) && ymIndex(...it.from) <= ymIndex(year, 11) && ymIndex(year, 0) < ymIndex(...it.to));
+  const touches = ITINERA.some((it) => !it.within && it.caesar.includes(hist) && ymIndex(...it.from) <= ymIndex(year, 11) && ymIndex(year, 0) < ymIndex(...it.to));
   return touches ? undefined : awayInYear(year, hist);
 }

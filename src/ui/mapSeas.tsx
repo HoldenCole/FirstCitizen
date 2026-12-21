@@ -1,4 +1,5 @@
-// The raiders' seas on the world map (R496). In the pirates' years (100–67 BC) and the Goths' (AD 256–268) the Wars view,
+// The raiders' seas on the world map (R496, R502). In each raiders' years (data/raiderSeas.ts RAIDERS: Queen Teuta's
+// Illyrians in 230 BC to the Saxons of AD 369) the Wars view,
 // the Trade view and Your life (whose slider sets the year) hatch the waters the raiders hunted, beneath the land, and
 // write their name there. The raiders' havens get a dark galley, the towns they took a flame, and the pirates' new homes
 // after Pompey's sweep a faded galley. Hovered or focused, the line beneath the map tells what Rome knew of them that
@@ -7,8 +8,8 @@
 import type { GameState } from '../engine/types';
 import { project } from '../data/mapPath';
 import { SEAS } from '../data/mapRegions';
-import { RAIDER_MARKS, RAIDER_SEAS, raidLines, raidShown, type RaiderMark, type RaiderSea } from '../data/raiderSeas';
-import { seaRaidOdds, takenAtSea } from '../engine/praedones';
+import { RAIDER_BY_ID, RAIDER_MARKS, RAIDER_SEAS, RAIDERS, raidLines, raidShown, type RaiderMark, type RaiderSea } from '../data/raiderSeas';
+import { seaRaidOdds, takenAtSea, takenBy } from '../engine/praedones';
 import { SHIP_D } from './mapGeom';
 import type { Box } from './map';
 
@@ -94,7 +95,13 @@ export function seaLine(s: GameState, id: string): string {
   if (!sea) return '';
   const [first, ...rest] = raidLines(sea.lines, s.year, s.month);
   const told = `${sea.who} ${first ?? 'hunt these waters'}${rest.map((l) => `; ${l}`).join('')}.`;
-  if (takenAtSea(s)) return `${told} You have been their captive once.`;
+  if (takenAtSea(s)) {
+    // a man is taken at sea once in a life (engine/praedones.ts seaFree), so no crossing's odds are his any more: his
+    // captors' waters say so, and every other sea names who took him (a student's capture names no era: Cilicians)
+    const by = takenBy(s);
+    const who = (by && RAIDER_BY_ID[by]?.who) || 'pirates';
+    return RAIDERS.some((r) => r.who === who && r.seas.includes(id)) ? `${told} You have been their captive once.` : `${told} You were taken at sea once already, by ${who}.`;
+  }
   const p = seaRaidOdds(s, sea.region);
   if (!p) return told;
   const west = id === 'pirates_east' ? seaRaidOdds(s, 'hispania_citerior') : 0;

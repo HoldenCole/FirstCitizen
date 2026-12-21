@@ -6,8 +6,8 @@ import '../src/engine/game';
 import '../src/engine/bellum';
 import { createNewGame } from '../src/engine/newgame';
 import { ACTIONS, actionShown, performAction } from '../src/engine/actions';
-import { AMICITIA, REFUSED, WAR, amicitiaGifts, declareWar, refuseWar, warFronts, warOdds, warParts, warSeverity, warStanding } from '../src/engine/bellum';
-import { MAX_WARS, foreignMonthly, raidTargets } from '../src/engine/foreign';
+import { AMICITIA, REFUSED, WAR, amicitiaGifts, declareWar, refuseWar, warFronts, warOdds, warParts, warSeverity, warStanding, warTargets } from '../src/engine/bellum';
+import { MAX_WARS, foreignMonthly } from '../src/engine/foreign';
 import { atWarWithRome, foreignOf, powersNow } from '../src/engine/foreignState';
 import { POWER_DEFS, footingIn, type PowerDef } from '../src/data/powers';
 import { assignCommand } from '../src/engine/military';
@@ -35,8 +35,9 @@ function start(scenario: string, seed: number): GameState {
 }
 const consul = (scenario = 'social', seed = 3): GameState => { const s = start(scenario, seed); player(s).currentOffice = 'consul'; return s; };
 const caesar = (scenario = 'trajan', seed = 3): GameState => { const s = start(scenario, seed); s.princepsId = s.playerId; player(s).currentOffice = 'princeps'; return s; };
-/** A power Rome could fight now: on a frontier, at peace with Rome, with a province open to the war. */
-const openFront = (s: GameState): PowerDef => warFronts(s).find((d) => !atWarWithRome(s, d.id) && raidTargets(s, d).length > 0)!;
+/** A power Rome could fight now: on a frontier, at peace with Rome, with a province open to the war (R500: Caesar's
+ *  will needs no raid to answer, engine/bellum.ts warTargets; a consul's motion keeps to the raid's frontiers). */
+const openFront = (s: GameState): PowerDef => warFronts(s).find((d) => !atWarWithRome(s, d.id) && warTargets(s, d).length > 0)!;
 
 describe('R402: war by the vote of the Roman people', () => {
   it('only the consul in office in Rome, or Caesar, sees the two motions', () => {
@@ -72,14 +73,14 @@ describe('R402: war by the vote of the Roman people', () => {
         const def = POWER_DEFS[o.value];
         expect(standing.has(def.id), `${sc} ${def.id}`).toBe(true);
         expect(def.warName, `${sc} ${def.id}`).toBeTruthy();
-        if (!o.disabled) expect(raidTargets(s, def).length, `${sc} ${def.id}`).toBeGreaterThan(0);
+        if (!o.disabled) expect(warTargets(s, def).length, `${sc} ${def.id}`).toBeGreaterThan(0);
         else expect(o.disabled).toMatch(/^[A-Z].*\.$/);
         expect(o.detail).toBeTruthy();
       }
       // a people Rome already fights is closed, with the reason, and choosing it costs nothing
       const def = openFront(s);
       expect(def, sc).toBeTruthy();
-      s.world.wars.push({ id: 'wx', name: def.warName!, province: raidTargets(s, def)[0].id, enemyStrength: 50, startedYear: s.year, progress: 0, severity: 2 });
+      s.world.wars.push({ id: 'wx', name: def.warName!, province: warTargets(s, def)[0].id, enemyStrength: 50, startedYear: s.year, progress: 0, severity: 2 });
       const o = opts(s, WAR_ID).find((x) => x.value === def.id)!;
       expect(o.disabled).toContain('at war');
       const left = s.player.actionsLeft;
@@ -135,7 +136,7 @@ describe('R402: war by the vote of the Roman people', () => {
     f.attitude = -30; f.you = 10; f.might = 50;
     const pc = player(s);
     const dig = pc.dignitas, opt = s.player.standing.optimates;
-    const targets = raidTargets(s, def).map((p) => p.id);
+    const targets = warTargets(s, def).map((p) => p.id);
     const st = warStanding(s, def);
     const detail = opts(s, WAR_ID).find((x) => x.value === def.id)!.detail!;
     expect(detail).toContain('their attitude to Rome −30 → −60');
@@ -330,7 +331,7 @@ describe('R402: war by the vote of the Roman people', () => {
           check(s, `${sc} ${id} gain`, a.gain!(s));
           for (const o of a.arg!.options(s)) { check(s, `${sc} ${id} label`, o.label); check(s, `${sc} ${id} detail`, o.detail); check(s, `${sc} ${id} closed`, o.disabled); }
         }
-        const def = warFronts(s).find((d) => !atWarWithRome(s, d.id) && raidTargets(s, d).length > 0);
+        const def = warFronts(s).find((d) => !atWarWithRome(s, d.id) && warTargets(s, d).length > 0);
         if (def) {
           carried++;
           const t: GameState = structuredClone(s);

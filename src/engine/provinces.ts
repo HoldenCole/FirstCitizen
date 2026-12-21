@@ -1,14 +1,14 @@
 // The provinces: a second career beside the Forum. Serve on a governor's staff, keep a governor's
 // accounts, govern a province yourself (edict, assizes, tax-farmers, works, security), campaign with
 // named legions, win an extraordinary command — and come home a patron, or an accused man.
-import type { Command, GameState, Person } from './types';
+import type { Command, GameState, Person, War } from './types';
 import { EVENTS, type EventDef, type EventOption } from './events';
 import { ACTIONS, notInRome } from './actions';
 import { chance, clamp, gauss, pick, rand, randInt, weightedPick } from './rng';
 import { addOpinion, addYears, age, log, newId, player, rankOf, sgn, shortName, stat } from './util';
 import { PROVINCES, isRomanIn } from '../data/world';
 import { KINDS, enemyKind } from '../data/warfare';
-import { giveCommand } from './military';
+import { giveCommand, recordOf, underEmperors } from './military';
 import { absMonth } from './courts';
 import { isPrinceps, reigningPrinceps } from './court';
 import { isWard } from './childState';
@@ -19,6 +19,7 @@ import { atWarWithRome, foreignOf, powersNow, rulerNow } from './foreignState';
 import { hostNames } from './hospites';
 import { rulerMid } from './abroad';
 import { noteJourney } from './iterVitae';
+import { crossingHint } from './praedones';
 const upper = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 import * as fx from './effects';
 
@@ -143,7 +144,8 @@ function governingMonthly(s: GameState, cmd: Command): void {
   }
   campaignMonthly(s, cmd);
   if (s.era !== 'civil_war' && !s.pending.some((e) => e.eventId.startsWith('prov_')) && chance(s, 0.07)) {
-    const opts = ['prov_notable', 'prov_bandits'];
+    // under the emperors the brigands on the roads are engine/tumultus.ts's local incident (R500), not told twice here
+    const opts = underEmperors(s) ? ['prov_notable'] : ['prov_notable', 'prov_bandits'];
     if (ps.prosperity < 40) opts.push('prov_famine');
     s.pending.push({ eventId: pick(s, opts), ctx: { province: cmd.province, city: city(s, cmd.province) } });
   }
@@ -164,12 +166,15 @@ function careerOffers(s: GameState): void {
       s.pending.push({ eventId: 'extraordinary_offer', ctx: { war: war.id } });
     }
   }
-  // Under the Principate: the Princeps names his legates
+  // Under the Principate: the Princeps names his legates. A serious war of the record (engine/military.ts: under the
+  // emperors the wars on the map are only those history records, so they are few) needs a general: while one burns he
+  // looks sooner and oftener, and sends his man to it (R513, on R500's hook)
   if (!busy && s.era === 'principate' && s.princepsId && s.princepsId !== s.playerId) {
     const pr = s.people[s.princepsId];
-    if (pr?.alive && pr.opinion > 25 && rankOf(s, pc) >= 3 && (s.flags.legateOfferYear ?? -999) < s.year - 3 && chance(s, 0.03)) {
+    const urgent = urgentWar(s);
+    if (pr?.alive && pr.opinion > 25 && rankOf(s, pc) >= 3 && (s.flags.legateOfferYear ?? -999) < s.year - (urgent ? LEGATE_URGENT.gap : 3) && chance(s, urgent ? LEGATE_URGENT.chance : 0.03)) {
       s.flags.legateOfferYear = s.year;
-      const war = s.world.wars[0];
+      const war = urgent ?? s.world.wars[0];
       const prov = war ? war.province : pick(s, Object.values(PROVINCES).filter((p) => p.consular && isRomanIn(p, s.year) && !p.theatre)).id;
       s.pending.push({ eventId: 'imperial_legate_offer', ctx: { province: prov } });
     }
@@ -179,6 +184,16 @@ function careerOffers(s: GameState): void {
     s.sflags.acclaimYear = String(s.year);
     s.pending.push({ eventId: 'troops_acclaim', ctx: {} });
   }
+}
+
+/** While a serious war of the record burns, the Princeps' search for a legate: years since his last offer, and the
+ *  monthly chance (else 3 years and 3%). */
+export const LEGATE_URGENT = { gap: 1, chance: 0.08 } as const;
+/** The war the Princeps most needs a general for: one of the record (engine/military.ts recordOf), of severity 2 or
+ *  more, in a province a legate can govern, the gravest first. */
+export function urgentWar(s: GameState): War | undefined {
+  return s.world.wars.filter((w) => w.severity >= 2 && !!recordOf(s, w) && !!PROVINCES[w.province] && !PROVINCES[w.province].theatre)
+    .sort((a, b) => b.severity - a.severity)[0];
 }
 
 /** Months between embassies from any of your client provinces, months before the same province sends another, and
@@ -491,7 +506,9 @@ ACTIONS.push(
       kind: 'person', label: 'Whose staff will you ask to join?',
       options: (s) => Object.entries(npcGovernors(s)).map(([prov, g]) => {
         const war = s.world.wars.find((w) => w.province === prov);
-        return { value: g.id, label: `${shortName(g)} — ${provName(prov)}`, detail: `${war ? `at war with ${war.name}` : 'at peace'} · his opinion ${g.opinion} · ${pct(staffChance(s, g))} he says yes` };
+        // the raiders at sea that year, if the way to his province crosses their waters (engine/praedones.ts, R502)
+        const sea = crossingHint(s, prov, 'the crossing').replace(/^; /, ' · ');
+        return { value: g.id, label: `${shortName(g)} — ${provName(prov)}`, detail: `${war ? `at war with ${war.name}` : 'at peace'} · his opinion ${g.opinion} · ${pct(staffChance(s, g))} he says yes${sea}` };
       }),
     },
     // with no governor chosen yet, the best chance among this year's governors
@@ -1002,7 +1019,7 @@ const PROV_EVENTS: Record<string, EventDef> = {
   },
   imperial_legate_offer: {
     id: 'imperial_legate_offer', image: '🦅', title: () => 'Legate of the Princeps',
-    text: (s, c) => `${s.princepsId ? shortName(s.people[s.princepsId]) : 'The Princeps'} names you his legate, pro praetore, to govern ${provName(String(c.province))} and its legions in his name, for as long as he pleases.`,
+    text: (s, c) => { const war = s.world.wars.find((w) => w.province === String(c.province)); return `${s.princepsId ? shortName(s.people[s.princepsId]) : 'The Princeps'} names you his legate, pro praetore, to govern ${provName(String(c.province))} and its legions in his name, for as long as he pleases.${war ? ` There is war there against ${war.name}, and he wants it finished.` : ''}`; },
     valid: (s) => !s.player.command && s.era === 'principate',
     options: [
       { label: 'Accept with gratitude.', hint: (_s, c) => `Govern ${provName(String(c.province))} with 3 legions for two years; the Princeps' opinion +5`, effect: (s, c) => { if (s.princepsId) addOpinion(s.people[s.princepsId], 5); return giveCommand(s, 'consul', String(c.province), { legions: 3, years: 2, imperial: true }); } },

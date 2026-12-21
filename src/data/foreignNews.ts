@@ -185,14 +185,15 @@ export const FOREIGN_NEWS: ForeignNews[] = [
   // Senate's triumph for it in October is engine/curiaGentium.ts cg_chatti.
   { id: 'chatti_census', year: 83, month: 4, power: 'germans', kind: 'war', party: 'rome', might: -5, notPrinceps: true, reigns: 'domitian',
     text: 'Caesar left for Gaul this spring, men were told, to take a census of the province. He has crossed the Rhine instead and fallen on the Chatti before they could arm, and his soldiers are cutting roads a hundred and twenty miles into their forests, to leave them nowhere to hide.' },
-  // Suetonius, Domitian 6.1; Eutropius 7.23.4
-  { id: 'sabinus_killed', year: 86, power: 'dacians', kind: 'war', party: 'rome', attitude: -15, might: 5,
+  // Suetonius, Domitian 6.1; Eutropius 7.23.4; Jordanes, Getica 76–78. Winter 85, as Domitian's camp in Moesia
+  // (data/itinera.ts CAESAR_YEARS, comes_sabinus) and the Dacians' record (data/powersWest.ts) have it (R506)
+  { id: 'sabinus_killed', year: 85, power: 'dacians', kind: 'war', party: 'rome', attitude: -15, might: 5,
     text: 'The Dacians have crossed the Danube and killed Oppius Sabinus, the governor of Moesia, and scattered his army.' },
   // Domitian's Dacian war, after Sabinus (R473): Cornelius Fuscus killed beyond the Danube (Suetonius, Domitian 6.1;
   // Eutropius 7.23.4; Juvenal 4.111–112), his standard recovered by Trajan in AD 102 (Dio 68.9.3); Tettius Julianus at
   // Tapae in AD 88 (Dio 67.10.1–3). The peace of AD 89 and its yearly price are engine/romeVisitors.ts vis_diegis and
   // data/peaces.ts domitian_decebalus (Dio 67.7.2–4).
-  { id: 'fuscus_killed', year: 87, month: 5, power: 'dacians', kind: 'war', party: 'rome', attitude: -10, might: 5,
+  { id: 'fuscus_killed', year: 86, month: 5, power: 'dacians', kind: 'war', party: 'rome', attitude: -10, might: 5,
     text: 'Cornelius Fuscus, the prefect of Caesar\'s guard, took an army over the Danube to punish the Dacians for Sabinus, and has been killed with most of it. A Roman standard is in Dacian hands.' },
   { id: 'tapae_julianus', year: 88, month: 8, power: 'dacians', kind: 'war', party: 'rome', might: -8,
     text: 'Tettius Julianus has beaten the Dacians at Tapae. He had every soldier write his own name and his centurion\'s on his shield, so that the brave and the cowards alike could be seen. Vezinas, the king\'s second man, got away by lying among the dead until dark, and Decebalus, afraid for his capital, has cut down the trees round it and hung armour on the trunks, so that the legions should take them for soldiers.' },
@@ -239,10 +240,14 @@ export const FOREIGN_NEWS: ForeignNews[] = [
   { id: 'zenobia_egypt', year: 270, power: 'palmyra', kind: 'war', party: 'rome', attitude: -25, might: 10,
     text: 'Zenobia of Palmyra, who rules the East in her young son\'s name, has sent her army into Egypt and taken Alexandria.' },
   // Zosimus 1.55–56; Historia Augusta, Aurelian 26–28
-  { id: 'palmyra_falls', year: 272, power: 'palmyra', kind: 'war', party: 'rome', ends: true, notPrinceps: true,
+  // September, after Aurelian's court at Emesa in August (engine/colloquia.ts colq_emesa, which tells the same day of
+  // the queen taken at the Euphrates and the city's gates opened): where that court is held or told, this line is kept as
+  // heard and not told again (R514)
+  { id: 'palmyra_falls', year: 272, month: 8, power: 'palmyra', kind: 'war', party: 'rome', ends: true, notPrinceps: true,
     text: 'The legions have taken Palmyra. Queen Zenobia fled toward the Euphrates on a camel and was caught at the river; she is kept for the emperor\'s triumph.' },
   // Eutropius 9.25; Festus 25; Petrus Patricius, fragment 13 (Narseh's envoy)
-  { id: 'narseh', year: 298, power: 'persia', kind: 'war', party: 'rome', attitude: 5, might: -15, needs: 'galerius', notPrinceps: true,
+  // in May, before the peace of Nisibis in October (engine/colloquia.ts colq_nisibis) (R514)
+  { id: 'narseh', year: 298, month: 4, power: 'persia', kind: 'war', party: 'rome', attitude: 5, might: -15, needs: 'galerius', notPrinceps: true,
     text: 'Galerius Caesar has beaten King Narseh in Armenia and taken his camp, his treasure, and his wives and children. The king\'s envoys are already asking for terms.' },
   // Agathangelos, History of the Armenians; Sozomen, Ecclesiastical History 2.8. Tradition dates the baptism to AD 301;
   // most now put it about 314, which is used here.

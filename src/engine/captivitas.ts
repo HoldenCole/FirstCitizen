@@ -129,6 +129,11 @@ export const CAPTORS: Record<string, Captor> = {
 };
 /** Any other captor: the enemy of the war, who sells his prisoners back. */
 const ANY: Captor = { who: 'the enemy', camp: 'the enemy\'s camp', ransom: 'house', price: 400, escape: 9, maxYears: 4 };
+/** A captor who is many (the Gauls, Cniva's Goths, Civilis' Batavians), not one man or "the enemy": "Cniva's Goths hold
+ *  you", not "holds" (consultant review 37). */
+export const captorMany = (who: string): boolean => /^(?:the (?!King\b|slave king\b|enemy\b)|\S+'s? )/.test(who);
+/** "the Gauls'", "Hannibal's", "King Mithridates'". */
+const captorOwn = (who: string): string => (/s$/.test(who) ? `${who}'` : `${who}'s`);
 export const captorOf = (hw: string | undefined): Captor => (hw && CAPTORS[hw]) || ANY;
 
 /** The chapters lost in which a man may be caught in the rout: the battles and the sieges, not the marches, the
@@ -372,7 +377,7 @@ ev.capt_rout = {
   valid: (s) => !captive(s) && player(s).alive && !player(s).exiled,
   text: (s, c) => {
     const key = `${c.hw}.${c.ch}`;
-    const day = ROUT_LINES[key] ?? `The day is lost. The line has broken, and ${captorOf(String(c.hw)).who}'s men are riding down the Romans who run.`;
+    const day = ROUT_LINES[key] ?? `The day is lost. The line has broken, and ${captorOwn(captorOf(String(c.hw)).who)} men are riding down the Romans who run.`;
     const you = c.seat === 'staff' ? 'As one of the general\'s officers you are a prize worth a ransom, and the enemy knows a red cloak when he sees one.'
       : (s.player.soldier?.rank ?? 0) >= 3 ? 'The men of your century who are still on their feet are looking to you.' : 'A few men of your tent are still with you.';
     return `${day}\n\n${you}`;
@@ -404,7 +409,7 @@ ev.capt_rout = {
       hint: (s, c) => {
         const k = captorOf(String(c.hw));
         const seat: CaptSeat = c.seat === 'staff' ? 'staff' : 'ranks';
-        return `You are taken unhurt (100%): ${k.who} holds you${k.ransom === 'house' ? `, and will sell you back for ${den(priceFor(s, k.price, seat))}` : ', and will not sell you back'}`;
+        return `You are taken unhurt (100%): ${k.who} ${captorMany(k.who) ? 'hold' : 'holds'} you${k.ransom === 'house' ? `, and will sell you back for ${den(priceFor(s, k.price, seat))}` : ', and will not sell you back'}`;
       },
       effect: (s, c) => takeCaptive(s, String(c.hw), c.seat === 'staff' ? 'staff' : 'ranks', String(c.ch)),
     },

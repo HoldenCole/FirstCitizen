@@ -71,8 +71,10 @@ export const BONDS: BondDef[] = [
   // the pact of the two kings against the boy Ptolemy V, winter 203/202 BC (Polybius 15.20; Livy 31.14); Antiochus falls
   // on Attalus' kingdom while Attalus fights Philip, 198 BC (Livy 32.8, 32.27); Cynoscephalae, 197 BC. A pact against
   // Egypt, not Rome: Antiochus sent Philip no help against Flamininus, and drew off from Attalus' kingdom when the Senate
-  // asked him to (Livy 32.8, 32.27)
-  { id: 'philip_antiochus', a: 'macedon', b: 'seleucids', from: -202, to: -197, kind: 'ally', binds: 'pact',
+  // asked him to (Livy 32.8, 32.27). In the game it comes in 201 BC, the year Rome heard of it (Round 503): its line is
+  // the envoys' report, and a bond's line comes in its first year (engine/foreignBonds.ts). Before, the envoys reported it
+  // in January 202, a year before they came. It binds nothing against Rome, so the year it holds changes nothing else.
+  { id: 'philip_antiochus', a: 'macedon', b: 'seleucids', from: -201, to: -197, kind: 'ally', binds: 'pact',
     how: 'King Philip of Macedon and King Antiochus of Syria have agreed to share out between them the lands of the boy king of Egypt.',
     // Rome heard of the pact from Attalus' and the Rhodians' envoys in 201 BC (Livy 31.2), a year before it dealt with
     // Antiochus himself (data/firstContact.ts)

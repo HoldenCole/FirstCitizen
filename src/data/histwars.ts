@@ -1,8 +1,8 @@
-// The great wars of the late Republic, told in chapters. Each war breaks out somewhere inside a window
-// of years (so no two games are alike) and moves through its chapters: a disaster, a turning point, a
-// siege, a decisive battle. If you command, each chapter is your decision, with the odds shown. If an
-// NPC general commands, Fortuna and his talent decide, and you read the news. If you serve in the ranks
-// there, you live the chapter from the line. History can also go another way: a war can be lost.
+// The great wars of the late Republic, told in chapters. Each war breaks out in the year the sources give it (Round
+// 503), or, where they leave the year loose, somewhere inside a window of years, and moves through its chapters: a
+// disaster, a turning point, a siege, a decisive battle. If you command, each chapter is your decision, with the odds
+// shown. If an NPC general commands, you read the news. If you serve in the ranks there, you live the chapter from the
+// line. History can also go another way: a war can be lost.
 import type { GameState, StatKey } from '../engine/types';
 import type { WorldNum } from './laws';
 
@@ -114,10 +114,20 @@ export interface HistWarDef {
   name: string;
   title: string;
   province: string;
-  /** the war breaks out in a year between from and to (BC negative) */
+  /** the years the war breaks out in (BC negative). A dated war (chance 1) breaks out in January of `from`, the year of
+   *  its first chapter (Numantia's 140 BC, the year the game's 140 BC start finds it burning, before Mancinus' trap of
+   *  137), or in its first chapter's month where that chapter is dated to the same year; one held back (a civil war at
+   *  Rome, another great war in its province, `when`) breaks out in the first month it can, up to the end of `to`, and
+   *  is missed after (Round 503; engine/histwars.ts outbreak). A war that keeps a roll breaks out in a year between
+   *  from and to. */
   from: number;
   to: number;
-  /** chance per year inside the window (the last year is certain) */
+  /** the month a dated war breaks out in, where that is not its first chapter's (Round 509: the Goths crossed the
+   *  frozen Danube in the winter of 250, and Beroe was fought in the summer) */
+  breaks?: number;
+  /** 1: the war is dated, and breaks out in its year with no dice. Below 1: the sources leave its year loose, and it is
+   *  rolled for each January inside its window at this chance, the last year certain: only Eunus' slave war and
+   *  Sertorius' war, whose first chapters have no year (a war whose first chapter has a year is dated). */
   chance: number;
   strength: number;
   severity: number;
@@ -142,8 +152,14 @@ export interface HistWarDef {
 // (Quadrigarius in Gellius 5.17.5; Macrobius, Saturnalia 1.16.26); Arausio on 6 October 105 BC and Tigranocerta on the
 // same black day in 69 BC (Plutarch, Lucullus 27); the consul Rutilius killed by the Tolenus on 11 June 90 BC (Ovid,
 // Fasti 6.563-566; Appian, Civil Wars 1.43); Jerusalem taken in September AD 70, on the eighth of Gorpiaeus (Josephus,
-// Jewish War 6.392-407); Carrhae in June 53 BC, on the day of the Vestalia (Ovid, Fasti 6.465-468). Zama (202 BC) has no
-// day in the sources and Masada's year is disputed (73 or 74): they keep only their years. Pydna (168 BC) is no chapter.
+// Jewish War 6.392-407); Carrhae in June 53 BC, on the day of the Vestalia (Ovid, Fasti 6.465-468); the Metaurus in the
+// summer of 207 BC, set in June (Round 503: Hasdrubal crossed the Alps in the spring and was beaten in the summer, Livy
+// 27.39-51; no day). Three more are set by their season, the sources giving no day (Round 509): Zama in October 202
+// BC, the autumn of that year, since the truce broke down in the spring and Scipio spent the summer taking the towns
+// of the Bagradas valley before Hannibal marched out to meet him (Polybius 15.1-5; Livy 30.24-29); Beroe in July 250,
+// after Cniva's sieges of Novae and Nicopolis earlier that year (Jordanes, Getica 101-102); and Abritus in June 251,
+// the summer that modern accounts give Decius' death (Jordanes, Getica 103, and Zosimus 1.23 tell the battle but give
+// no month). Masada's year is disputed (73 or 74): it keeps only its year. Pydna (168 BC) is no chapter.
 export const HIST_WARS: HistWarDef[] = [
   {
     id: 'numantia', name: 'the Numantines', title: 'The Numantine War', province: 'hispania_citerior', from: -140, to: -140, chance: 1, strength: 62, severity: 2,
@@ -238,7 +254,7 @@ export const HIST_WARS: HistWarDef[] = [
     ],
   },
   {
-    id: 'jugurtha', name: 'Jugurtha of Numidia', title: 'The War with Jugurtha', province: 'africa', from: -113, to: -110, chance: 0.5, strength: 55, severity: 2,
+    id: 'jugurtha', name: 'Jugurtha of Numidia', title: 'The War with Jugurtha', province: 'africa', from: -111, to: -110, chance: 1, strength: 55, severity: 2,
     // after Thala Jugurtha goes to his father-in-law Bocchus, who takes up his war (Sallust, Jugurtha 75–81); the Moors
     // fight Marius beside him at Cirta (97–101) until Bocchus hands him to Sulla (102–113), the war's last chapter
     allies: [{ power: 'mauri', from: -108, after: 'thala', how: 'King Bocchus of Mauretania has taken up the war of his son-in-law Jugurtha: the Moors ride with the Numidians against Rome.', source: 'Sallust, Jugurtha 80–81, 97–101, 113' }],
@@ -306,7 +322,7 @@ export const HIST_WARS: HistWarDef[] = [
     ],
   },
   {
-    id: 'cimbri', name: 'the Cimbri and Teutones', title: 'The Cimbric War', province: 'gallia_transalpina', from: -113, to: -109, chance: 0.4, strength: 78, severity: 3,
+    id: 'cimbri', name: 'the Cimbri and Teutones', title: 'The Cimbric War', province: 'gallia_transalpina', from: -113, to: -109, chance: 1, strength: 78, severity: 3,
     intro: 'A whole people is on the move: the Cimbri and the Teutones, with their wagons, their women and their cattle, out of the cold north. They are huge, fair-haired, fearless. They have asked for land. Rome has answered with legions.',
     // History's day (Round 481): Noreia and Arausio, lost (Appian, Celtica 13; Livy, Periochae 63, 67; Orosius 5.16); the
     // respite, Aquae Sextiae and the Raudine Plain, won (Plutarch, Marius 14–15, 18–21, 25–27).
@@ -371,7 +387,7 @@ export const HIST_WARS: HistWarDef[] = [
     ],
   },
   {
-    id: 'mithridates', name: 'Mithridates of Pontus', title: 'The War with Mithridates', province: 'asia', from: -90, to: -87, chance: 0.45, strength: 78, severity: 3,
+    id: 'mithridates', name: 'Mithridates of Pontus', title: 'The War with Mithridates', province: 'asia', from: -88, to: -87, chance: 1, strength: 78, severity: 3,
     intro: 'Mithridates Eupator, king of Pontus, who is said to take a little poison every day so that no poison can kill him, has overrun Bithynia and Cappadocia. The Greek cities of Asia, bled white by the tax-farmers, are opening their gates to him as a liberator.',
     // History's day (Round 481): the Asian Vespers, lost (Appian, Mithridatic Wars 22–23); Athens, Chaeronea and Dardanus,
     // won (Plutarch, Sulla 12–24; Appian, Mithridatic Wars 30–58).
@@ -425,7 +441,7 @@ export const HIST_WARS: HistWarDef[] = [
     // Lucullus' war and Pompey's (74–63 BC): Plutarch, Lucullus 7–35 and Pompey 30–33; Appian, Mithridatic Wars 69–101;
     // Dio 36.14–17, 36.42–52. The war follows the Bithynian will (data/foreignNews.ts 'nicomedes_will'; for a senator,
     // engine/testamenta.ts), and Mithridates' death at Panticapaeum in 63 is the world's dated line.
-    id: 'lucullus', name: 'Mithridates and Tigranes', title: 'The War with Mithridates and Tigranes', province: 'asia', from: -74, to: -73, chance: 0.5, strength: 80, severity: 3,
+    id: 'lucullus', name: 'Mithridates and Tigranes', title: 'The War with Mithridates and Tigranes', province: 'asia', from: -74, to: -73, chance: 1, strength: 80, severity: 3,
     // after Cabira Mithridates flees to his son-in-law Tigranes; Appius Claudius demands him at Antioch and is refused
     // (71/70 BC), and Lucullus crosses into Armenia (69 BC) for Tigranocerta, until Tigranes yields to Pompey in 66 BC
     // (Plutarch, Lucullus 19, 21–29; Pompey 33)
@@ -504,7 +520,7 @@ export const HIST_WARS: HistWarDef[] = [
     ],
   },
   {
-    id: 'gaul', name: 'the Gallic tribes', title: 'The Conquest of Gaul', province: 'gallia_transalpina', from: -60, to: -56, chance: 0.4, strength: 72, severity: 3,
+    id: 'gaul', name: 'the Gallic tribes', title: 'The Conquest of Gaul', province: 'gallia_transalpina', from: -58, to: -56, chance: 1, strength: 72, severity: 3,
     // the Britons had sent help to Rome's enemies in almost every Gallic war, so Caesar crossed to them in 55 BC; they
     // fought him again in 54 BC until Cassivellaunus gave hostages and a tribute (Caesar, Gallic War 4.20–36, 5.8–23)
     allies: [{ power: 'britons', from: -55, to: -54, after: 'sambre', how: 'The Britons have sent help to the Gauls once too often: Rome is at war with the Britons.', source: 'Caesar, Gallic War 4.20–36, 5.8–23' }],
@@ -634,7 +650,10 @@ HIST_WARS.push(
         ],
       },
       {
-        id: 'metaurus', title: 'The Metaurus', at: 11, year: -207, gate: 55, history: 'won', odds: 0.6, swing: [25, -10],
+        // Hasdrubal crossed the Alps in the spring of 207 BC and was beaten in the summer, after Nero's march north (Livy
+        // 27.39, 27.43–51): the sources give the season, not the day, so the game fights it in June (Round 503). Before,
+        // with only its year, it could come in March.
+        id: 'metaurus', title: 'The Metaurus', at: 11, year: -207, month: 5, gate: 55, history: 'won', odds: 0.6, swing: [25, -10],
         npcGeneral: 'the consuls Claudius Nero and Livius Salinator',
         news: ['On the Metaurus, Hannibal\'s brother, marching to join him, is caught by {gov} and his army destroyed. Hannibal learns of it when his brother\'s head is thrown into his camp.', 'Hannibal\'s brother joins him in Italy with a fresh army.'],
         scene: 'A forced march of two hundred miles in six days, to fall on an army that does not know you are there.',
@@ -646,7 +665,7 @@ HIST_WARS.push(
         ],
       },
       {
-        id: 'zama', title: 'Zama', at: 16, year: -202, gate: 75, history: 'won', odds: 0.65, swing: [100, -15], final: true,
+        id: 'zama', title: 'Zama', at: 16, year: -202, month: 9, gate: 75, history: 'won', odds: 0.65, swing: [100, -15], final: true,
         news: ['Rome carries the war to Africa. At Zama, Hannibal\'s elephants run down lanes left open in the Roman line, and his veterans die where they stand. Carthage sues for peace.', 'The invasion of Africa stalls; Hannibal is still undefeated.'],
         scene: 'Africa. Elephants coming at the line; the order to open lanes and let them through.',
         world: [{ stability: 8, treasury: 3_000_000, militaryStrength: 8 }, { stability: -3 }],
@@ -713,7 +732,7 @@ HIST_WARS.push(
     ],
   },
   {
-    id: 'spartacus', name: 'the slave army of Spartacus', title: 'The War of Spartacus', province: 'italia', from: -73, to: -72, chance: 0.6, strength: 70, severity: 3,
+    id: 'spartacus', name: 'the slave army of Spartacus', title: 'The War of Spartacus', province: 'italia', from: -73, to: -72, chance: 1, strength: 70, severity: 3,
     intro: 'Seventy gladiators have broken out of a training school at Capua with kitchen knives and spits. Their leader is a Thracian named Spartacus. They are camped on the slopes of Vesuvius, and every runaway slave in Campania is joining them.',
     // History's day (Round 481): Vesuvius and the beaten consuls, lost (Plutarch, Crassus 9; Appian, Civil Wars
     // 1.116–117); the decimation and the Silarus, won (Crassus 10–11; Civil Wars 1.118–120).
@@ -1004,7 +1023,7 @@ HIST_WARS.push(
     ],
   },
   {
-    id: 'parthia2', name: 'the Parthian King of Kings', when: (s) => s.era === 'principate', title: 'The War in the East', province: 'syria', from: 113, to: 114, chance: 0.6, strength: 75, severity: 3,
+    id: 'parthia2', name: 'the Parthian King of Kings', when: (s) => s.era === 'principate', title: 'The War in the East', province: 'syria', from: 114, to: 114, chance: 1, strength: 75, severity: 3,
     intro: 'The Parthians have put their own man on the throne of Armenia. The Princeps, an old soldier, is going east himself, to finish what Alexander started.',
     // History's day (Round 481): Armenia and Ctesiphon, won (Dio 68.19–20, 68.28); the risings of 116 put down, won, as
     // the war's end has it (Dio 68.30; data/peaces.ts WAR_ENDS).
@@ -1045,12 +1064,13 @@ HIST_WARS.push(
   },
   {
     // fought in Moesia, at Novae, Nicopolis and Abritus (Jordanes, Getica 101–103; Zosimus 1.23)
-    id: 'goths', name: 'King Cniva of the Goths', when: (s) => s.era === 'principate', title: 'The Gothic War', province: 'moesia', from: 250, to: 250, chance: 1, strength: 70, severity: 3,
+    // the Goths crossed the Danube on the ice: the war breaks out in January 250, half a year before Beroe (Round 509)
+    id: 'goths', name: 'King Cniva of the Goths', when: (s) => s.era === 'principate', title: 'The Gothic War', province: 'moesia', from: 250, to: 250, breaks: 0, chance: 1, strength: 70, severity: 3,
     intro: 'The Goths, a people from beyond the Danube who were hardly a name a generation ago, have crossed the frozen river in their thousands under King Cniva. Moesia is burning, and the Danube legions, who have made and unmade emperors for twenty years, have forgotten how to fight anyone but each other.',
     // History's day (Round 481): Beroe and Abritus, both lost (Jordanes, Getica 101–103; Zosimus 1.23).
     chapters: [
       {
-        id: 'beroe', title: 'Surprise at Beroe', at: 0, year: 250, history: 'lost', odds: 0.4, swing: [10, -18],
+        id: 'beroe', title: 'Surprise at Beroe', at: 0, year: 250, month: 6, history: 'lost', odds: 0.4, swing: [10, -18],
         news: ['{gov} beats off a Gothic night attack at Beroe and keeps the army together.', 'Cniva falls on the Roman camp at Beroe at night. The army scatters into the mountains, and Philippopolis, left without help, is sacked.'],
         npcGeneral: 'Decius',
         scene: 'A camp in the Thracian hills, the horses unsaddled, and then, out of the dark, shouting in a language no one knows.',
@@ -1062,7 +1082,7 @@ HIST_WARS.push(
         ],
       },
       {
-        id: 'abritus', title: 'The Marsh at Abritus', at: 1, year: 251, gate: 40, history: 'lost', odds: 0.35, swing: [100, -30], final: true,
+        id: 'abritus', title: 'The Marsh at Abritus', at: 1, year: 251, month: 5, gate: 40, history: 'lost', odds: 0.35, swing: [100, -30], final: true,
         news: ['The Goths are caught at Abritus with their plunder and destroyed. Cniva swims the Danube with a handful of riders.', 'At Abritus the legions follow the Goths into a marsh and are cut to pieces, and the bodies of the dead are never found. The Goths go home with their plunder and a treaty that pays them every year.'],
         scene: 'Reeds as high as a man, mud to the knee, and the enemy\'s arrows coming from three sides at once.',
         world: [{ stability: 6 }, { stability: -8, militaryStrength: -8, treasury: -1_000_000 }],

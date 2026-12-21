@@ -13,6 +13,7 @@ import { END_MONTH, PEACES, WAR_ENDS, peaceOver, peaceWith } from '../src/data/p
 import { HIST_BY_ID, HIST_WARS } from '../src/data/histwars';
 import { POWER_DEFS, footingIn, powerExists } from '../src/data/powers';
 import { PROVINCES } from '../src/data/world';
+import { LIMES_RECORD } from '../src/data/limesRecord';
 import type { GameState, War } from '../src/engine/types';
 
 // Round 437, peace that holds (consultant review 33, proposal 4): no random war with a power while a dated peace holds
@@ -119,7 +120,10 @@ describe('R437: no random war with a power while a dated peace holds', () => {
       }
     }
     expect(raids, 'raids across the frontier').toBeGreaterThan(0);
-    expect(risings, 'risings in the yearly draw').toBeGreaterThan(0);
+    // R500: under the emperors no province rolls a war in January; the Parthian wars of these years (Vologaeses' war,
+    // Severus', Caracalla's) come from the record of attested wars, each in its month (data/limesRecord.ts)
+    expect(risings, 'no rising in the yearly draw under the emperors').toBe(0);
+    expect(LIMES_RECORD.filter((r) => r.name === 'Parthian raiders' && r.from >= 161 && r.to <= 217).map((r) => r.from)).toEqual([161, 197, 216]);
   });
 
   it('under Constantine, 313–335, the peace of Nisibis holds against a Persia that hates Rome; after him the wars come', () => {

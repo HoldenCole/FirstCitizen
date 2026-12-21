@@ -33,6 +33,7 @@ import { knownToRome } from '../data/firstContact';
 import { RIVALRIES } from '../data/rivalries';
 import { HIST_WARS } from '../data/histwars';
 import { truceYears } from '../engine/histwars';
+import { underEmperors } from '../engine/military'; // the wars on the map under the emperors are history's (R500)
 import { friendRecord } from '../engine/exteri';
 import { LIFE_ORDER, lifeBounds, lifeLines, lifeOf, lifeSummary, lifeYear, placeYears, spanYears, whereIn, type Life, type LifeKind, type LifePlace } from '../engine/iterVitae';
 import { addYears, yearsBetween } from '../engine/util';
@@ -42,6 +43,8 @@ import { placeLine, placeOf } from '../engine/place'; // where he is now, for th
 import { AgentInfo, AgentLegend, AgentMarks, AgentRoads, agentLayout } from './mapAgents'; // the house's men abroad (R494)
 import { RaidLegend, RaidMarks, RaidPattern, RaiderSeas, raidMarkLine, seaLayout, seaLine } from './mapSeas'; // the raiders' seas (R496)
 import { GodLegend, GodMarks, GodRoads, godRoadLine, godsLayout, godsSummary, sacrumLine } from './mapGods'; // the gods of the known world (R497)
+import { CursusLegend, JourneyRoads, LetterDays, LetterRoute, journeyLayout, letterLayout, letterWords } from './mapCursus'; // the living map (R507)
+import { friendWhere, journeyLine, letterFrom, placeEnd, type End } from '../engine/cursus';
 
 export type MapView = 'wars' | 'temper' | 'prosperity' | 'unrest' | 'regard' | 'life' | 'trade' | 'gods';
 type View = MapView;
@@ -379,6 +382,15 @@ const powerText = (s: GameState, o: string): string => (knownToRome(s, o) ? POWE
 /** The colour of a life's mark by what he did there (the weightiest first: engine/iterVitae.ts LIFE_ORDER). */
 export const LIFE_COLOUR: Record<LifeKind, string> = { born: '#2b1d14', governed: '#8c1c13', fought: '#8c1c13', served: '#b0662a', envoy: '#3f6a8c', comes: '#6a2c70', visited: '#2f7f7a', studied: '#3f7a3a', refuge: '#7a3b1d', exile: '#6b5a48', captive: '#4b3f63' };
 const LIFE_WORD: Record<LifeKind, string> = { born: 'born', governed: 'governed', fought: 'fought', served: 'served', envoy: 'went as envoy', comes: 'rode with Caesar', visited: 'spent a season', studied: 'studied', refuge: 'found refuge', exile: 'lived in exile', captive: 'held prisoner' };
+/** The legend's word for a kind of mark. A companion under the Republic rode in a general's company (R490), not with
+ *  Caesar, as the life summary says (engine/iterVitae.ts lifeSummary). */
+export function lifeWord(k: LifeKind, life: Life | undefined): string {
+  if (k !== 'comes' || !life) return LIFE_WORD[k];
+  const spans = life.places.flatMap((p) => p.spans.filter((x) => x.kind === 'comes'));
+  const early = spans.some((x) => x.from < -49);
+  const late = spans.some((x) => x.from >= -49);
+  return early && late ? 'rode with a general, then with Caesar' : early ? 'rode with a general' : LIFE_WORD.comes;
+}
 /** The kind a place's mark stands for: the weightiest of what he did there. */
 export const lifeKindOf = (p: LifePlace): LifeKind => LIFE_ORDER.find((k) => p.spans.some((x) => x.kind === k)) ?? 'born';
 /** The words a life's mark writes small beside it: the years he went there ("61 BC, 55–54 BC"), "born 106 BC" for a
@@ -395,7 +407,7 @@ export function lifeMarkText(p: LifePlace, named: boolean): string {
  *  already written, so neighbours such as Asia and Cilicia never run together), the wars, the trade roads and their
  *  names, the ranges, the capitals and the guest-friends' houses. Pure, so the tests can check that nothing is
  *  written over anything else. */
-export function mapLayout(s0: GameState, frame: MapFrame, view: View, selected?: string, atYear?: number) {
+export function mapLayout(s0: GameState, frame: MapFrame, view: View, selected?: string, atYear?: number, letterKey?: string) {
   const known = frame !== 'mediterranean'; // the known world, or the East zoomed in from it
   const east = frame === 'east';
   const regard = view === 'regard';
@@ -875,7 +887,21 @@ export function mapLayout(s0: GameState, frame: MapFrame, view: View, selected?:
   // R475: the wandering peoples' roads as far as Rome has heard that year (Wars and Your life; ui/mapWander.tsx), placed
   // last, so their years take only the room every other name and mark has left
   const wanders = view === 'wars' || life ? wanderLayout(s, { known, z, box, taken }) : [];
-  return { known, east, regard, life, z, box, cmd, here, px, py, rx, ry, owners, legendPowers, pointers, LS, powerLabels, peaceLabels, provLabels, romanLands, warArcs, bondLines, roadW, roads, rangeNames, capitals, capNames, friends, acquaintances, refuges, agents, raid, gods, lifeRec, lifeMarks, lifeAt, year, state: s, wanders };
+  // R507 (ui/mapCursus.tsx): in Your life, the red roads of his journeys to the year shown, a station near each end in
+  // the room left; and, for the guest-friend or the one the house knows that is hovered or clicked (`letterKey`, "&power"
+  // or "*power|town"), a letter's way to him from where you are (where you were, in a past year), leaving this month
+  const markAt = (key: string): [number, number] | undefined => { const m = lifeMarks.find((x) => x.key === key); return m ? [m.x, m.y] : undefined; };
+  const journeys = life && lifeRec ? journeyLayout(s0, lifeRec, { z, known, frame: frameBox, taken, year, markAt }) : { roads: [], towers: [] };
+  let letter: ReturnType<typeof letterLayout>;
+  if (life && letterKey) {
+    const f = letterKey[0] === '&' ? friends.find((x) => x.id === letterKey.slice(1)) : undefined;
+    const g = letterKey[0] === '*' ? acquaintances.find((x) => x.key === letterKey.slice(1)) : undefined;
+    const to = f ? friendWhere(f.id, f.who, year) : g ? friendWhere(g.id, g.who[0].name, year) : undefined;
+    const mark: [number, number] | undefined = f ? [f.x, f.y - 4 * f.k] : g ? [g.x, g.y - 4 * g.k] : undefined;
+    const from: End = !pastYear ? letterFrom(s0) : lifeAt ? placeEnd(lifeAt, year) : lifeHome ? placeEnd(lifeHome, year) : { at: ROME_LONLAT, name: 'Rome' };
+    if (to && mark) letter = letterLayout(from, to, s0.month, year, { z, known, frame: frameBox, taken, a: [px, py], b: mark });
+  }
+  return { known, east, regard, life, z, box, cmd, here, px, py, rx, ry, owners, legendPowers, pointers, LS, powerLabels, peaceLabels, provLabels, romanLands, warArcs, bondLines, roadW, roads, rangeNames, capitals, capNames, friends, acquaintances, refuges, agents, raid, gods, lifeRec, lifeMarks, lifeAt, year, state: s, wanders, journeys, letter };
 }
 
 /** Those your house knows abroad whom the map marks (R450): everyone in the World tab's list (engine/exteri.ts
@@ -932,9 +958,12 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
   // beneath the map until another is clicked
   const [lifeStep, setLifeStep] = useState<number | undefined>();
   const [lifePick, setLifePick] = useState<string | undefined>();
+  // R507: the guest-friend or the one the house knows whose letter's way stays drawn ("&power" or "*power|town")
+  const [letterPick, setLetterPick] = useState<string | undefined>();
   const bounds = lifeBounds(s0);
   const step = lifeStep === undefined ? bounds.steps : Math.min(lifeStep, bounds.steps);
-  const L = mapLayout(s0, frame, view, selected, view === 'life' && lifeStep !== undefined ? lifeYear(s0, step) : undefined);
+  const letterKey = view !== 'life' ? undefined : hover && (hover[0] === '&' || hover[0] === '*') ? hover : letterPick;
+  const L = mapLayout(s0, frame, view, selected, view === 'life' && lifeStep !== undefined ? lifeYear(s0, step) : undefined, letterKey);
   const { known, east, regard, life, z, box, cmd, here, px, py, rx, ry, owners, legendPowers, pointers, powerLabels, peaceLabels, provLabels, romanLands, warArcs, bondLines, roadW, roads, rangeNames, capitals, capNames, friends, acquaintances, refuges, agents, raid, gods, lifeRec, lifeMarks, year } = L;
   // the world of the year shown: this year's, or in the Your-life view the slider's (borders, wars, rulers of that year)
   const s = L.state;
@@ -1108,6 +1137,11 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
           ))}
           {/* R475: the wandering peoples' roads, over the wars and beneath the capitals and every name (ui/mapWander.tsx) */}
           <WanderRoads marks={L.wanders} known={known} z={z} hover={hover} setHover={setHover} />
+          {/* R507: the roads of his journeys, red, with their stations, beneath the capitals and every name (ui/mapCursus.tsx) */}
+          {life && <JourneyRoads roads={L.journeys.roads} towers={L.journeys.towers} z={z} hover={hover} setHover={setHover} />}
+          {/* R507: a letter's way to the one hovered or clicked, over his roads and beneath the capitals, the house's marks
+              and every name (its days are written over them) */}
+          {L.letter && <LetterRoute way={L.letter} z={z} />}
           {/* the capitals of the powers that stand this year: beneath the names, so a mark never hides a name */}
           {capitals.map((c, i) => {
             const at = capNames[i];
@@ -1126,7 +1160,7 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
           <AgentRoads places={agents} z={z} />
           {/* your guest-friends: a gold house at his town, or beside his court's mark, clear of its name */}
           {friends.map((f) => (
-            <g key={'f' + f.id} class="map-friend map-focus" pointer-events="all" data-friend={f.id} onClick={() => onSelect?.(f.id)} onMouseEnter={() => setHover('&' + f.id)} {...focusable('&' + f.id, `${f.who}, your guest-friend, at ${f.town}`, onSelect ? () => onSelect(f.id) : undefined)}>
+            <g key={'f' + f.id} class="map-friend map-focus" pointer-events="all" data-friend={f.id} onClick={() => { if (life) setLetterPick(letterPick === '&' + f.id ? undefined : '&' + f.id); onSelect?.(f.id); }} onMouseEnter={() => setHover('&' + f.id)} {...focusable('&' + f.id, `${f.who}, your guest-friend, at ${f.town}`, onSelect ? () => onSelect(f.id) : undefined)}>
               <title>{f.who}, your guest-friend, at {f.town}</title>
               <path d={HOUSE_D} transform={`translate(${f.x.toFixed(1)} ${f.y.toFixed(1)}) scale(${f.k.toFixed(2)})`} fill="#c9a227" stroke="#2b1d14" stroke-width={(1.4 * z / f.k).toFixed(2)} />
               {f.at && <text x={f.at[0]} y={f.at[1]} text-anchor={f.at[2]} class="map-friend-name" {...halo}>{f.who}</text>}
@@ -1137,7 +1171,7 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
           {acquaintances.map((a) => {
             const title = a.who.map((x) => knownLine(s, x)).join('\n');
             return (
-              <g key={'k' + a.key} class="map-known map-focus" pointer-events="all" data-known={a.key} style={onSelect ? { cursor: 'pointer' } : undefined} onClick={() => onSelect?.(a.id)} onMouseEnter={() => setHover('*' + a.key)} {...focusable('*' + a.key, title, onSelect ? () => onSelect(a.id) : undefined)}>
+              <g key={'k' + a.key} class="map-known map-focus" pointer-events="all" data-known={a.key} style={onSelect || life ? { cursor: 'pointer' } : undefined} onClick={() => { if (life) setLetterPick(letterPick === '*' + a.key ? undefined : '*' + a.key); onSelect?.(a.id); }} onMouseEnter={() => setHover('*' + a.key)} {...focusable('*' + a.key, title, onSelect ? () => onSelect(a.id) : undefined)}>
                 <title>{title}</title>
                 <path d={BUST_D} transform={`translate(${a.x.toFixed(1)} ${a.y.toFixed(1)}) scale(${a.k.toFixed(2)})`} fill="#9c7a3c" stroke="#2b1d14" stroke-width={(1.2 * z / a.k).toFixed(2)} />
                 {a.names.length > 1 && <circle cx={a.x + 2.9 * a.k} cy={a.y - 6.3 * a.k} r={1.6 * a.k} fill="#f7f0de" stroke="#2b1d14" stroke-width={0.35 * a.k} />}
@@ -1181,6 +1215,7 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
               </g>
             );
           })}
+          {L.letter && <LetterDays way={L.letter} halo={halo} />}
           {romanLands.map((l) => <text key={l.id} x={l.x} y={l.y} text-anchor="middle" class="map-region-name" {...halo}>{l.name}</text>)}
           {rangeNames.map((g) => <text key={g.name} x={g.x} y={g.y} text-anchor="middle" class="map-range" {...halo}>{g.name}</text>)}
           {/* the names of foreign powers, once each */}
@@ -1266,7 +1301,7 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
         )}
       </svg>
       <div class="map-info small">
-        {hover === '/' ? <span>{past ? `Where you were in ${yearLabel(year)}: ${lifeRec && L.lifeAt ? L.lifeAt.name : lifeRec?.places.find((p) => p.spans.some((x) => x.kind === 'born'))?.name ?? 'Rome'}.` : `${pinLine(s0)}.`}</span> : hover?.startsWith('=') && lifeRec ? <LifeInfo s={s0} life={lifeRec} k={hover.slice(1)} year={year} /> : hover?.startsWith('$') ? <RoadInfo s={s} id={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith('!') ? <WarInfo s={s} k={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith('#') ? <CapitalInfo s={s} id={hover.slice(1)} /> : hover?.startsWith('@') ? <PointerInfo s={s} id={hover.slice(1)} /> : hover?.startsWith('&') ? <FriendInfo s={s} id={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith('*') ? <KnownInfo s={s} k={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith('+') ? <RefugeInfo s={s} k={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith(':') ? <AgentInfo s={s} k={hover.slice(1)} life={life} year={year} click={!!onSelect} /> : hover?.startsWith('}') ? <span>{seaLine(L.state, hover.slice(1))}</span> : hover?.startsWith('{') ? <span>{raidMarkLine(L.state, hover.slice(1))}</span> : hover?.startsWith('|') ? <span>{sacrumLine(L.state, hover.slice(1))}</span> : hover?.startsWith('`') ? <span>{godRoadLine(L.state, hover.slice(1))}</span> : hover?.startsWith('^') ? <BattleInfo s={s} k={hover.slice(1)} /> : hover?.startsWith('%') ? <PeopleDeeds s={s} id={hover.slice(1)} /> : hover?.startsWith('~') ? <BondInfo s={s} id={hover.slice(1)} /> : hover?.startsWith('>') ? <WanderInfo s={s} id={hover.slice(1)} /> : hr ? <RegionInfo s={s} r={hr} known={known} regard={regard} past={past} temper={temper} /> : (
+        {hover === '/' ? <span>{past ? `Where you were in ${yearLabel(year)}: ${lifeRec && L.lifeAt ? L.lifeAt.name : lifeRec?.places.find((p) => p.spans.some((x) => x.kind === 'born'))?.name ?? 'Rome'}.` : `${pinLine(s0)}.`}</span> : hover?.startsWith('=') && lifeRec ? <LifeInfo s={s0} life={lifeRec} k={hover.slice(1)} year={year} /> : hover?.startsWith('$') ? <RoadInfo s={s} id={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith('!') ? <WarInfo s={s} k={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith('#') ? <CapitalInfo s={s} id={hover.slice(1)} /> : hover?.startsWith('@') ? <PointerInfo s={s} id={hover.slice(1)} /> : hover?.startsWith('&') ? <FriendInfo s={s} id={hover.slice(1)} click={!!onSelect} letter={L.letter ? letterWords(L.letter.letter) : undefined} /> : hover?.startsWith('*') ? <KnownInfo s={s} k={hover.slice(1)} click={!!onSelect} letter={L.letter ? letterWords(L.letter.letter) : undefined} /> : hover?.startsWith(';') ? <span>{(() => { const r = L.journeys.roads.find((x) => x.key === hover.slice(1)); return r ? journeyLine(r.road, year) : ''; })()}</span> : hover?.startsWith('+') ? <RefugeInfo s={s} k={hover.slice(1)} click={!!onSelect} /> : hover?.startsWith(':') ? <AgentInfo s={s} k={hover.slice(1)} life={life} year={year} click={!!onSelect} /> : hover?.startsWith('}') ? <span>{seaLine(L.state, hover.slice(1))}</span> : hover?.startsWith('{') ? <span>{raidMarkLine(L.state, hover.slice(1))}</span> : hover?.startsWith('|') ? <span>{sacrumLine(L.state, hover.slice(1))}</span> : hover?.startsWith('`') ? <span>{godRoadLine(L.state, hover.slice(1))}</span> : hover?.startsWith('^') ? <BattleInfo s={s} k={hover.slice(1)} /> : hover?.startsWith('%') ? <PeopleDeeds s={s} id={hover.slice(1)} /> : hover?.startsWith('~') ? <BondInfo s={s} id={hover.slice(1)} /> : hover?.startsWith('>') ? <WanderInfo s={s} id={hover.slice(1)} /> : hr ? <RegionInfo s={s} r={hr} known={known} regard={regard} past={past} temper={temper} /> : (
           life && lifeRec ? (lifePick && lifeRec.places.some((p) => p.key === lifePick) ? <LifeInfo s={s0} life={lifeRec} k={lifePick} year={year} toYear={toYear} /> : <span class="muted">{lifeSummary(s0, lifeRec)} Move the years to see the world as it stood in any year of your life; click a mark for that year's lines about the place.</span>)
           : view === 'gods' ? <span class="muted">{godsSummary(s)}</span>
           : view === 'trade' ? <span class="muted">{roadsLine(roads.map((r) => r.v.state))}</span>
@@ -1281,7 +1316,7 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
           <span><i class="sw" style={{ background: 'rgba(140,28,19,.25)' }} /> Roman province</span>
           <span><i class="sw dashed" style={{ background: 'rgba(140,28,19,.12)' }} /> Roman, not a province you can be sent to</span>
           <span><i class="sw" style={{ background: 'rgba(217,169,58,.62)' }} /> your command</span>
-          <span><i class="sw hatch" /> at war</span>
+          <span><i class="sw hatch" /> at war{view === 'wars' && underEmperors(s) ? ' (under the emperors, only the wars history records; local trouble stays off the map)' : ''}</span>
           {temper && TEMPERS.map((t) => <span key={t}><i class={`sw${t === 'war' ? ' hatch' : ''}`} style={t === 'war' ? { backgroundColor: rgba(TEMPER_COLOUR.war, TEMPER_ALPHA.land) } : { background: rgba(TEMPER_COLOUR[t], TEMPER_ALPHA.land) }} /> {TEMPER_WORD[t]}</span>)}
           {temper && <span><i class="sw" style={{ background: 'none', border: '2px dashed #b8892d' }} /> a client of Rome, whatever its mind</span>}
           {view === 'trade' && (['open', 'uneasy', 'war', 'winter'] as const).map((k) => <span key={k}><svg class="pin-ico" viewBox="0 -4 26 8" width="24" height="8"><path d="M2 0H24" stroke={ROAD_COLOUR[k]} stroke-width="3.4" stroke-linecap="round" /></svg> {ROAD_STATE_WORD[k].toLowerCase()}</span>)}
@@ -1294,7 +1329,8 @@ export function WorldMap({ s: s0, compact, frame = 'mediterranean', selected, on
           {regard && <span><i class="sw" style={{ background: 'none', border: '2px solid #b8892d' }} /> governed by your house</span>}
           {regard && <span><svg class="pin-ico" viewBox="-9 -9 18 18" width="12" height="12"><circle r="8.5" fill="#e8c860" stroke="#7a5a1a" stroke-width="1.4" /><path d={SWORDS_D} fill="none" stroke="#2b1d14" stroke-width="1.7" stroke-linecap="round" /></svg> a battle you won · <svg class="pin-ico" viewBox="-9 -9 18 18" width="12" height="12"><circle r="8.5" fill="#d9cdb8" stroke="#8c1c13" stroke-width="1.4" /><path d={SWORDS_D} fill="none" stroke="#8c1c13" stroke-width="1.7" stroke-linecap="round" /></svg> lost</span>}
           {regard && <span>hover or tab to a land for what your house did there</span>}
-          {life && lifeMarks.length > 0 && <span>{LIFE_ORDER.filter((k) => k !== 'fought' && lifeMarks.some((m) => m.kind === k)).map((k, i) => <span key={k}>{i ? ' · ' : ''}<svg class="pin-ico" viewBox="-6 -6 12 12" width="11" height="11"><circle r="4.6" fill={LIFE_COLOUR[k]} stroke="#f7f0de" stroke-width="1.1" /><circle r="1.6" fill="#f7f0de" /></svg> {LIFE_WORD[k]}</span>)}</span>}
+          {life && lifeMarks.length > 0 && <span>{LIFE_ORDER.filter((k) => k !== 'fought' && lifeMarks.some((m) => m.kind === k)).map((k, i) => <span key={k}>{i ? ' · ' : ''}<svg class="pin-ico" viewBox="-6 -6 12 12" width="11" height="11"><circle r="4.6" fill={LIFE_COLOUR[k]} stroke="#f7f0de" stroke-width="1.1" /><circle r="1.6" fill="#f7f0de" /></svg> {lifeWord(k, lifeRec)}</span>)}</span>}
+          {life && <CursusLegend roads={L.journeys.roads.length > 0} letter={friends.length + acquaintances.length > 0} />}
           {life && lifeMarks.length > 0 && <span><svg class="pin-ico" viewBox="-7 -7 14 14" width="12" height="12"><circle r="6" fill="none" stroke="#c9a227" stroke-width="1.5" /><circle r="3.6" fill="#8c1c13" /></svg> where you were in {yearLabel(year)} · faded: not yet seen that year · gold rim: more than one thing done there</span>}
           {powerLabels.some((l) => l?.hearsay) && <span><i class="sw" style={{ background: 'none', border: '1px dashed #8a7f70' }} /> <i>a people known in Rome only by hearsay</i>: no borders drawn until Rome first deals with them</span>}
           {friends.length > 0 && <span><svg class="pin-ico" viewBox="-6 -9 12 10" width="11" height="10"><path d={HOUSE_D} fill="#c9a227" stroke="#2b1d14" stroke-width="1.1" /></svg> your guest-friend's house</span>}
@@ -1382,21 +1418,21 @@ function PointerInfo({ s, id }: { s: GameState; id: string }) {
   return <><b>{def?.name ?? POWERS[id]?.[0]}</b> · beyond the edge of this map, past {s.year >= 224 ? 'Persia' : 'Parthia'} and across the Erythraean Sea<RulerBit s={s} owner={id} />{def ? ' · click to read of its people' : ''}</>;
 }
 
-function FriendInfo({ s, id, click }: { s: GameState; id: string; click: boolean }) {
+function FriendInfo({ s, id, click, letter }: { s: GameState; id: string; click: boolean; letter?: string }) {
   const who = s.foreign?.[id]?.friend;
   const d = POWER_DEFS[id];
   if (!who || !d) return null;
   const old = inheritedTie(s)?.power === id;
-  return <><b>{who}</b> · your guest-friend, {atSeat(hostTown(id, who, s.year))} among {d.people}{old ? ', an old tie of your house' : ''}: his door is open to you, and he writes when there is news{click ? <span class="muted"> · click to read of his people</span> : null}</>;
+  return <><b>{who}</b> · your guest-friend, {atSeat(hostTown(id, who, s.year))} among {d.people}{old ? ', an old tie of your house' : ''}: his door is open to you, and he writes when there is news{letter ? `; ${letter}` : ''}{click ? <span class="muted"> · click to read of his people</span> : null}</>;
 }
 
 /** R450: the others your house knows in one town, hovered (key "power|town"): who each is to your house, his regard and
  *  his last answer. */
-function KnownInfo({ s, k, click }: { s: GameState; k: string; click: boolean }) {
+function KnownInfo({ s, k, click, letter }: { s: GameState; k: string; click: boolean; letter?: string }) {
   const [id, town] = k.split('|');
   const who = knownAbroad(s).filter((x) => x.power === id && hostTown(x.power, x.name, s.year) === town);
   if (!who.length) return null;
-  return <>{who.map((x, i) => <span key={x.name}>{i ? ' · ' : ''}<b>{x.name}</b>, {knownRest(s, x)}</span>)}{click ? <span class="muted"> · click to read of {who.length > 1 ? 'their' : pronounOf(who[0])} people</span> : null}</>;
+  return <>{who.map((x, i) => <span key={x.name}>{i ? ' · ' : ''}<b>{x.name}</b>, {knownRest(s, x)}</span>)}{letter ? <span> · {who.length > 1 ? letter.replace('reaches him', 'reaches them') : isWoman(who[0]) ? letter.replace('reaches him', 'reaches her') : letter}</span> : null}{click ? <span class="muted"> · click to read of {who.length > 1 ? 'their' : pronounOf(who[0])} people</span> : null}</>;
 }
 /** "his", or "her" for a woman (engine/exteri.ts isWoman). */
 const pronounOf = (x: Exterus): string => (isWoman(x) ? 'her' : 'his');

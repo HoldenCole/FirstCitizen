@@ -31,8 +31,9 @@ const textBox = (x: number, y: number, text: string, size: number, anchor: strin
 
 describe('R496: which seas and marks stand, by year and month', () => {
   it('none before 100 BC, the eastern seas until 76 BC, every sea from 75 BC', () => {
-    expect(seasNow(game('social', -101))).toEqual([]);
-    expect(raidMarksNow(game('social', -101))).toEqual([]);
+    // R502: the Cilicians' first years (140–101 BC) have a sea of their own (pirates_cilicia); before them, none
+    expect(seasNow(game('social', -141))).toEqual([]);
+    expect(raidMarksNow(game('social', -141))).toEqual([]);
     const e = game('social', -90);
     expect(ids(seasNow(e))).toEqual(['pirates_east']);
     expect(ids(raidMarksNow(e))).toEqual(['coracesium', 'crete', 'olympus', 'side']);
@@ -60,8 +61,9 @@ describe('R496: which seas and marks stand, by year and month', () => {
     expect(ids(raidMarksNow(game('decius', 262)))).toEqual(['bosporus', 'ephesus', 'nicomedia', 'pityus', 'trapezus']);
     expect(ids(seasNow(game('decius', 267)))).toEqual(['goths_aegean', 'goths_euxine', 'goths_propontis']);
     expect(ids(raidMarksNow(game('decius', 267)))).toContain('athens');
-    expect(seasNow(game('decius', 269))).toEqual([]);
-    expect(raidMarksNow(game('decius', 269))).toEqual([]);
+    // R502: the great fleet of 269–270 keeps the Euxine and the Propontis hunted, and the Maeotic raid comes in 275–276
+    expect(seasNow(game('decius', 271))).toEqual([]);
+    expect(raidMarksNow(game('decius', 271))).toEqual([]);
   });
   it('every sea and mark has lines from its first year, and a name to stand somewhere when it is named', () => {
     for (const x of [...RAIDER_SEAS, ...RAIDER_MARKS]) {

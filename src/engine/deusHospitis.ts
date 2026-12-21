@@ -13,6 +13,12 @@
 //    5.5); he writes instead that a Roman friend's gift would be received at the Temple in Jerusalem, as the gifts of
 //    foreign kings had always been (Josephus, Jewish War 2.412–413).
 //  - When he dies, his heir's letter remembers where his god went (engine/senectus.ts).
+//  - R501 (consultant review 37, L4): a god the house keeps already never comes twice. The heir who takes up his father's
+//    half of the token is a new record, and his people's god is the one his father sent: he sends another god of his
+//    people's age if there is one, else something of his own (a Cappadocian horse, British hounds, Mago's recipe for
+//    raisin wine, the balsam of Jericho; OWN below, each from its source), and asks whether his father's god still
+//    stands in your shrine. The heir's own gift is kept in his record's `deus` with where 'thanks', so no reader that
+//    lists the house's gods (ui/mapGods.tsx friendGods reads only 'home', 'temple' and 'kept') counts it as a god.
 // No scene for a Christian head of house, or after 391, when the law forbade the old worship even at home (Theodosian
 // Code 16.10.12); the temples are shut to a dedication from 356 (Theodosian Code 16.10.4).
 import type { Exterus, GameState } from './types';
@@ -41,6 +47,8 @@ export const DEUS = {
   templeCost: 200, templePietas: 2, templePop: 2, templeRegard: 3, suspectStanding: -3,
   chestRegard: 1, jerusalemRegard: 4, thanksRegard: 1,
   giftMin: 100, giftMax: 1500,
+  // R501: the heir's own gift, used or answered
+  ownUse: 2, answerRegard: 3,
 } as const;
 /** A gift to the Temple in Jerusalem: a thirtieth of the purse, rounded to 50, between 100 and 1,500 denarii. */
 export const templeGift = (s: GameState): number => clamp(Math.round(s.player.money / 30 / 50) * 50, DEUS.giftMin, DEUS.giftMax);
@@ -282,10 +290,12 @@ export const GODS: Record<string, Deus[]> = {
   }],
   germans: [{
     // Tacitus, Germania 9.3 (no temples, no human likeness: they hallow woods and groves) and 45.2 (the boar of the Mother
-    // of the Gods, which keeps the man who wears it safe even among his enemies)
+    // of the Gods, which keeps the man who wears it safe even among his enemies). R501 (consultant review 37, L13): the
+    // boar is the Aestii's, on the shore of the Suebian sea where they gather amber (Germania 45.2–4), not the forest
+    // Germans': the friend sends it as it came to him, down the amber road (Pliny, Natural History 37.42–45)
     god: 'the Mother of the Gods', short: 'the bronze boar',
-    thing: 'a little bronze boar on a thong, the sign of the Mother of the Gods',
-    note: () => 'The Germans keep their gods in groves, not in temples, and give them no human face; the boar, they say, keeps the man who wears it safe even among his enemies.',
+    thing: 'a little bronze boar on a thong, which came down the amber road from the Aestii on the shore of the Suebian sea, who wear it as the sign of the Mother of the Gods',
+    note: () => 'The Germans keep their gods in groves, not in temples, and give them no human face. The Aestii, who gather amber on the far shore of the Suebian sea, carry the boar in place of arms: it keeps the man who wears it safe, they say, even among his enemies.',
     noRoman: () => 'No Roman temple has a place for a German charm.',
     home: () => ({ label: 'Wear the bronze boar on its thong, as the Germans do.', text: 'You wear it under your tunic, and it is a comfort, though you would not say so in the Senate' }),
   }],
@@ -354,32 +364,281 @@ export function godIndex(pid: string, y: number, sick: boolean): number {
   return (pref ?? ok[0]).i;
 }
 
+/** R501: what an heir (or any later friend of a people whose gods the house keeps already) sends of his own, by people,
+ *  each from its source. `kind` says what using it does (OWN_USE); `short` must differ from every god's. */
+type OwnKind = 'ride' | 'hunt' | 'table' | 'plant' | 'wear' | 'write' | 'show' | 'heal' | 'burn';
+interface Own {
+  from?: number;
+  to?: number;
+  short: string;
+  thing: string | ((y: number) => string);
+  kind: OwnKind;
+  use: { label: string; text: string };
+}
+const GALLIC_CLOAK: Own = {
+  // Strabo 4.4.3: the Gauls' coarse woollen cloaks, which are sent to Rome
+  short: 'the Gallic cloak', kind: 'wear',
+  thing: 'a thick hooded cloak of Gallic wool, of the kind the traders bring over the Alps for Rome\'s winters',
+  use: { label: 'Wear the Gallic cloak on your winter journeys.', text: 'It keeps out rain that soaks a toga through, and on the road you are glad of it every day' },
+};
+const SEQUANI_HAMS: Own = {
+  // Strabo 4.3.2: the finest salted pork that comes to Rome is the Sequani's
+  short: 'the Sequanian hams', kind: 'table',
+  thing: 'four smoked hams from the Sequani, whose salted pork is the best that comes to Rome',
+  use: { label: 'Serve the Sequanian hams at your next dinner.', text: 'Your guests eat them to the bone, and one of them asks for the name of your dealer' },
+};
+const NISAEAN: Own = {
+  // Herodotus 7.40 and Strabo 11.13.7: the great Nisaean horses of the plain in Media, bred for the kings
+  short: 'the Nisaean horse', kind: 'ride',
+  thing: 'a tall bay horse of the Nisaean breed, from the plain in Media where the kings of the east keep their studs',
+  use: { label: 'Ride the Nisaean horse on the Campus Martius.', text: 'He stands a hand taller than any horse in Rome, and men stop on the Campus to watch you ride him' },
+};
+const OWN_FALLBACK: Own = {
+  short: 'the horse from his stables', kind: 'ride',
+  thing: 'a horse from his own stables, with a saddle cloth worked in his people\'s colours',
+  use: { label: 'Ride the horse from his stables on the Campus Martius.', text: 'He is a good horse, and you ride him out on the Campus on most mornings that you are in Rome' },
+};
+const OWN: Record<string, Own[]> = {
+  ptolemies: [{
+    // Pliny, Natural History 13.74: the finest papyrus, once called the hieratic, kept for sacred books
+    short: 'the papyrus', kind: 'write',
+    thing: 'twenty rolls of the finest papyrus of Alexandria, the kind the priests once kept for their sacred books',
+    use: { label: 'Write your letters on the Alexandrian papyrus.', text: 'For a year your letters go out on it, and men notice the sheet before they read a word' },
+  }],
+  seleucids: [{
+    // Pliny, Natural History 15.43: the plum named from Damascus in Syria
+    short: 'the Damascus plum trees', kind: 'plant',
+    thing: 'six young plum trees from the orchards of Damascus, their roots packed in wet sacking',
+    use: { label: 'Plant the Damascus plum trees in your garden.', text: 'Four of the six take, and in the third summer the household eats plums from Damascus' },
+  }],
+  pergamon: [{
+    // Pliny, Natural History 13.70 (after Varro): when Egypt stopped selling papyrus, Pergamon wrote on skins
+    short: 'the parchment', kind: 'write',
+    thing: 'a bundle of parchment, the scraped skins Pergamon writes on since Egypt stopped selling it papyrus',
+    use: { label: 'Have your best speeches copied fair on the parchment.', text: 'Your best speeches are copied fair on it, and the copies will outlast you' },
+  }],
+  pontus: [{
+    // Pliny, Natural History 15.102: there were no cherries in Italy before Lucullus' victory over Mithridates, 74 BC
+    short: 'the cherry trees', kind: 'plant',
+    thing: (y) => (y < -74
+      ? 'three young cherry trees from Cerasus on the Black Sea coast, with a fruit no one in Italy has ever tasted'
+      : 'three young cherry trees from Cerasus on the Black Sea coast, the town that gave the cherry its name'),
+    use: { label: 'Plant the cherry trees from Cerasus in your garden.', text: 'Two of the three take, and in a few summers the household eats cherries from the Black Sea' },
+  }],
+  thracians: [{
+    // Herodotus 7.75: the Thracians wear fox-skin caps and long many-coloured cloaks
+    short: 'the Thracian cloak', kind: 'wear',
+    thing: 'a long Thracian riding cloak striped in bright colours, of the kind they wear with their fox-skin caps',
+    use: { label: 'Wear the Thracian cloak on your journeys.', text: 'It keeps the weather out better than anything woven in Italy, and men on the road ask where you got it' },
+  }],
+  galatians: [{
+    // Pliny, Natural History 16.32 and 9.141: the kermes of Galatia gives the finest scarlet
+    short: 'the Galatian scarlet', kind: 'show',
+    thing: 'a sack of kermes grains from the Galatian oaks, which give the finest scarlet dye there is',
+    use: { label: 'Have a cloak dyed in the Galatian scarlet.', text: 'The dyers say they have never worked better grain, and the cloak comes back the colour of a general\'s' },
+  }],
+  cappadocia: [{
+    // Strabo 11.13.8: Cappadocia paid the Persian king fifteen hundred horses a year
+    short: 'the Cappadocian mare', kind: 'ride',
+    thing: 'a grey Cappadocian mare from the royal pastures, of the breed the kings once paid to the Persians by the thousand',
+    use: { label: 'Ride the Cappadocian mare on the Campus Martius.', text: 'She is quick and sure-footed, and you ride her out on the Campus on most mornings that you are in Rome' },
+  }],
+  armenia: [{
+    // Pliny, Natural History 15.41: the apricot, the Armenian plum
+    short: 'the apricot trees', kind: 'plant',
+    thing: 'four young apricot trees, the golden plums of Armenia, their roots packed in wet sacking',
+    use: { label: 'Plant the apricot trees in your garden.', text: 'Three of the four take, and in the third summer the household eats the golden plums of Armenia' },
+  }, {
+    // Strabo 11.14.9: Armenia sent the Persian king twenty thousand foals a year at the feast of Mithra
+    short: 'the Armenian foal', kind: 'ride',
+    thing: 'a two-year-old colt from the Armenian pastures, which once sent the Persian king twenty thousand foals a year',
+    use: { label: 'Break the Armenian colt and ride him.', text: 'He takes a summer to break, and after that he is the best horse in your stable' },
+  }],
+  caucasus: [{
+    // Pliny, Natural History 8.149–150: the huge hound a king of the Albanians gave Alexander, which would hunt nothing
+    // smaller than a lion or an elephant
+    short: 'the Albanian hound', kind: 'hunt',
+    thing: 'a hound of the great Albanian breed, as big as a calf; a king of the Albanians gave one like it to Alexander, the letter says, and it would hunt nothing smaller than a lion',
+    use: { label: 'Take the Albanian hound hunting in the hills.', text: 'There are no lions in the Alban hills, but the hound brings down a boar on the first day out' },
+  }],
+  bosporus: [{
+    // Strabo 7.4.6: the salt-fish works at the mouth of Lake Maeotis
+    short: 'the salt sturgeon', kind: 'table',
+    thing: 'six jars of salted sturgeon from the fisheries at the mouth of Lake Maeotis',
+    use: { label: 'Serve the salt sturgeon at your next dinner.', text: 'Your guests have eaten Bosporan fish before, but never so good, and the jars are empty in a month' },
+  }],
+  judaea: [{
+    // Pliny, Natural History 12.111–113: balsam grows nowhere but in Judaea, in two royal gardens; Strabo 16.2.41
+    // (the balsam garden at Jericho)
+    short: 'the balsam', kind: 'heal',
+    thing: 'a little glass flask of balsam from the royal garden at Jericho, the only place on earth where it grows',
+    use: { label: 'Keep the balsam of Jericho for the sickroom.', text: 'Your physician handles the flask as if it were gold, and the household is the better for it all winter' },
+  }],
+  nabataeans: [{
+    // Strabo 16.4.24: the incense caravans come up to Petra; Pliny, Natural History 12.58–65 (frankincense)
+    short: 'the frankincense', kind: 'burn',
+    thing: 'a bale of frankincense, the white drops the caravans bring up the incense road to Petra',
+    use: { label: 'Burn the frankincense at your household shrine.', text: 'For a month the house smells like a temple, and the Lares have never been so well kept' },
+  }],
+  arabia_felix: [{
+    // Pliny, Natural History 12.66–71: myrrh, gathered in the incense country of the Sabaeans
+    short: 'the myrrh', kind: 'burn',
+    thing: 'a sealed jar of myrrh from the incense country beyond Mariba',
+    use: { label: 'Burn the myrrh at your household shrine.', text: 'For a month the house smells like a temple, and the Lares have never been so well kept' },
+  }],
+  kush: [{
+    // Herodotus 3.97: the Ethiopians sent the Persian king ebony and twenty elephant tusks every other year
+    short: 'the ebony and ivory', kind: 'show',
+    thing: 'logs of ebony and two elephant tusks, such as the Ethiopians once sent the King of Persia every other year',
+    use: { label: 'Have a dining couch made of the ebony and ivory.', text: 'The couch takes a craftsman half a year, and every guest who lies on it asks where the wood came from' },
+  }],
+  cretans: [{
+    // Pliny, Natural History 25.92: wild goats wounded by arrows eat dittany and the arrows fall out
+    short: 'the dittany', kind: 'heal',
+    thing: 'a bundle of dittany from Mount Ida, the herb the wild goats eat to make arrows fall out of their wounds',
+    use: { label: 'Keep the dittany of Ida for the sickroom.', text: 'Your physician has heard of it and never seen it, and steeps it for every wound in the household' },
+  }],
+  palmyra: [{
+    // Pliny, Natural History 6.54 (the silk of the Seres); Palmyra's caravans (the Palmyrene customs law of AD 137)
+    short: 'the silk', kind: 'show',
+    thing: 'a length of the Seres\' silk, carried across the desert by the Palmyrene caravans',
+    use: { label: 'Have the silk made into a robe for the women of your house.', text: 'The robe is worn at the next festival, and half the women in Rome ask where the silk came from' },
+  }],
+  persia: [NISAEAN],
+  parthia: [NISAEAN],
+  numidia: [{
+    // Livy 35.11.6–11: the Numidian horses, small and quick, ridden without bridles
+    short: 'the Numidian horse', kind: 'ride',
+    thing: 'a small, quick Numidian horse, trained to go without a bridle, as their riders go',
+    use: { label: 'Learn to ride the Numidian horse without a bridle.', text: 'It takes you a summer and more than one fall, and afterwards no horse in Rome will do' },
+  }, {
+    // Pliny, Natural History 36.49: Lepidus, consul in 78 BC, laid thresholds of Numidian marble in his house
+    short: 'the Numidian marble', kind: 'show',
+    thing: 'a slab of yellow Numidian marble, enough for a threshold',
+    use: { label: 'Lay the Numidian marble as the threshold of your house.', text: 'Every client who comes to your door in the morning steps over it' },
+  }],
+  mauri: [{
+    // Pliny, Natural History 13.91–96: the citrus-wood tables of Mauretania, the tiger-striped grain prized most
+    short: 'the citrus-wood table', kind: 'show',
+    thing: 'a round table of citrus wood from the Atlas mountains, its grain curled like a tiger\'s stripes',
+    use: { label: 'Set the citrus-wood table in your dining room.', text: 'Your guests run their hands over the grain, and the price of it goes round the city before the month is out' },
+  }],
+  carthage: [{
+    // Columella 12.39.1–2: Mago's recipe for raisin wine; Columella 1.1.13 (his twenty-eight books on farming)
+    short: 'Mago\'s recipe', kind: 'table',
+    thing: 'Mago\'s recipe for raisin wine, copied out in his own words from the twenty-eight books on farming the Carthaginians prize above all their others',
+    use: { label: 'Have your steward make the raisin wine as Mago tells it.', text: 'The steward grumbles at drying the grapes, but the wine is sweet and strong, and your guests ask for it again' },
+  }],
+  germans: [{
+    // Tacitus, Germania 45.4–5 and Pliny, Natural History 37.42–46: the amber of the Suebian sea, insects caught in it
+    short: 'the amber', kind: 'wear',
+    thing: 'a bag of raw amber from the shore of the Suebian sea, some pieces with a fly or a gnat caught inside',
+    use: { label: 'Have the amber cut into beads for the women of your house.', text: 'The jeweller cuts the clearest pieces into beads, and the women of your house wear them at the next festival' },
+  }],
+  gauls: [GALLIC_CLOAK, SEQUANI_HAMS],
+  celts: [GALLIC_CLOAK, SEQUANI_HAMS],
+  britons: [{
+    // Strabo 4.5.2: Britain sends out corn, cattle, gold, silver, iron, hides, slaves and dogs good for hunting
+    short: 'the British hounds', kind: 'hunt',
+    thing: 'a pair of British hunting dogs, the kind the traders ship to Gaul with the island\'s hides and iron',
+    use: { label: 'Take the British hounds hunting in the hills.', text: 'They run down a hare on the first morning and a boar before the month is out' },
+  }],
+  dacians: [{
+    // the curved Dacian sword of the Adamclisi metopes and Trajan's Column
+    short: 'the Dacian sword', kind: 'show',
+    thing: 'a Dacian sword with a blade curved like a sickle, in a sheath of worked leather',
+    use: { label: 'Hang the Dacian sword in your atrium.', text: 'It hangs among the masks of your ancestors, and visitors stop in front of it' },
+  }],
+  iberians: [{
+    // Diodorus 5.33.3–4: the Celtiberians bury iron till the weak part rusts away, and their swords cut through anything
+    short: 'the Celtiberian sword', kind: 'show',
+    thing: 'a Celtiberian sword, forged from iron buried in the earth until the weak part rusted away',
+    use: { label: 'Hang the Celtiberian sword in your atrium.', text: 'It hangs among the masks of your ancestors, and old soldiers who visit test the edge with a thumb' },
+  }, {
+    // Strabo 3.4.11: the Cerretani's hams are excellent and bring them a good income
+    short: 'the Cerretanian hams', kind: 'table',
+    thing: 'four hams from the Cerretani in the Pyrenees, whose hams are the best in Iberia',
+    use: { label: 'Serve the Cerretanian hams at your next dinner.', text: 'Your guests eat them to the bone, and one of them asks for the name of your dealer' },
+  }],
+  illyrians: [{
+    // Pliny, Natural History 21.40: the Illyrian iris is the best for perfume; Theophrastus, Enquiry into Plants 9.7.4
+    short: 'the Illyrian iris', kind: 'wear',
+    thing: 'a bag of dried Illyrian iris root, which the perfumers of Rome prize above any other',
+    use: { label: 'Have a scent made from the Illyrian iris.', text: 'The perfumer makes up a scent that lasts all day, and you wear it to the next dinner you are asked to' },
+  }],
+  sarmatians: [{
+    // Ammianus 17.12.2–3: the Sarmatians ride geldings, quiet and tireless, and lead a spare horse or two on a raid
+    short: 'the Sarmatian horse', kind: 'ride',
+    thing: 'a gelded Sarmatian horse, quiet and tireless, of the kind they ride two and three to a man on their long raids',
+    use: { label: 'Ride the Sarmatian horse on your journeys.', text: 'He never tires and never makes a sound, and on the road you ride him all day' },
+  }],
+  macedon: [{
+    // Polybius 31.29.3–5: the royal hunting parks of Macedon, kept untouched through the war
+    short: 'the Macedonian hounds', kind: 'hunt',
+    thing: 'a pair of hounds bred in the kings\' hunting parks',
+    use: { label: 'Take the Macedonian hounds hunting in the hills.', text: 'They run down a stag on the first morning, and you come home tired and glad of it' },
+  }],
+  india: [{
+    // Pliny, Natural History 12.26–29: black pepper four denarii a pound in Rome
+    short: 'the pepper', kind: 'table',
+    thing: 'a sack of black pepper from the coast of the Indians, which costs four denarii a pound in Rome',
+    use: { label: 'Let your cook use the pepper freely, for once.', text: 'For a season your dinners are talked about, and the cook lets no one else near the sack' },
+  }],
+};
+const thingOf = (o: Own, y: number) => (typeof o.thing === 'function' ? o.thing(y) : o.thing);
+const ownSpan = (o: Own, y: number) => (o.from === undefined || y >= o.from) && (o.to === undefined || y <= o.to);
+/** What a friend of that people could send of his own that year that your house has not had already (R501). */
+export function ownChoices(s: GameState, pid: string): Own[] {
+  const had = new Set(Object.values(s.exteri ?? {}).map((x) => x.deus?.short).filter(Boolean));
+  return (OWN[pid] ?? [OWN_FALLBACK]).filter((o) => ownSpan(o, s.year) && !had.has(o.short));
+}
+/** Every short name an heir's gift can have (tests: none may be a god's). */
+export const OWN_SHORTS = (): string[] => [...new Set([...Object.values(OWN).flat(), OWN_FALLBACK].map((o) => o.short))];
+
 const nowAbs = (s: GameState) => s.year * 12 + s.month;
 const stands = (s: GameState, id: string) => powersNow(s).some((d) => d.id === id);
 
-/** Wire into turn.ts, after the gifts from abroad: once in a friendship, a guest-friend's god (one scene in DEUS.gap
- *  months at most; flags.deusAt). */
+/** The record of the friend whose god (by its short name) the house keeps already: set up, dedicated, put away or
+ *  answered, by any friend of any people; undefined when it keeps none. A god still on its way ('sent') is not kept. */
+export function keptGod(s: GameState, short: string): Exterus | undefined {
+  return Object.values(s.exteri ?? {}).find((x) => !!x.deus && x.deus.short === short && x.deus.where !== 'sent');
+}
+/** The god a people sends that year that the house does not keep yet (R501): a healer first to a sickbed, another god
+ *  first otherwise; -1 when the house keeps every god of that people's age, or the people has none. */
+export function freshGodIndex(s: GameState, pid: string, sick: boolean): number {
+  const ok = (GODS[pid] ?? []).map((d, i) => ({ d, i })).filter(({ d }) => span(d, s.year) && !keptGod(s, d.short));
+  if (!ok.length) return -1;
+  const pref = ok.find(({ d }) => (sick ? !!d.heals : !d.heals));
+  return (pref ?? ok[0]).i;
+}
+
+/** Wire into turn.ts, after the gifts from abroad: once in a friendship, a guest-friend's god, or (R501) his own gift
+ *  when the house keeps his people's god already (one scene in DEUS.gap months at most; flags.deusAt). */
 export function deusMonthly(s: GameState): void {
   if (s.gameOver || !s.exteri || s.year >= OLD_GODS_BANNED) return;
   const pc = player(s);
   if (!pc?.alive || age(s, pc) < 16 || isChristian(s)) return;
-  if (s.pending.some((e) => e.eventId === 'deus_hospitis')) return;
+  if (s.pending.some((e) => e.eventId === 'deus_hospitis' || e.eventId === 'deus_heres')) return;
   if (nowAbs(s) - (s.flags.deusAt ?? -1e6) < DEUS.gap) return;
   const sick = pc.health < DEUS.sickBelow;
+  // a friend whose people's gods the house keeps already sends a god no more: something of his own, and never to a
+  // sickbed, where a healer is wanted
   const cands = giftFriends(s)
     .map((f) => ({ ...f, x: exterus(s, f.pid, f.name) }))
-    .filter((f): f is { pid: string; name: string; x: Exterus } => !!f.x && !f.x.deus && godIndex(f.pid, s.year, sick) >= 0);
+    .filter((f): f is { pid: string; name: string; x: Exterus } => !!f.x && !f.x.deus && godIndex(f.pid, s.year, sick) >= 0)
+    .filter((f) => freshGodIndex(s, f.pid, sick) >= 0 || (!sick && ownChoices(s, f.pid).length > 0));
   if (!cands.length) return;
   let pick: (typeof cands)[number] | undefined;
   if (sick) {
     if (rand(s) >= DEUS.sickP) return;
-    pick = cands.find((f) => GODS[f.pid][godIndex(f.pid, s.year, true)].heals) ?? cands[0];
+    pick = cands.find((f) => GODS[f.pid][freshGodIndex(s, f.pid, true)].heals) ?? cands[0];
   } else {
     const old = cands.filter((f) => s.year - (f.x.since ?? s.year) >= DEUS.years);
     if (!old.length || rand(s) >= DEUS.plainP) return;
     pick = old[0];
   }
-  const gi = godIndex(pick.pid, s.year, sick);
+  const gi = freshGodIndex(s, pick.pid, sick);
+  if (gi < 0) { ownGift(s, pick.pid, pick.name, pick.x); return; }
   const d = GODS[pick.pid][gi];
   pick.x.deus = { short: d.short, where: 'sent' };
   s.flags.deusAt = nowAbs(s);
@@ -387,6 +646,26 @@ export function deusMonthly(s: GameState): void {
   if (d.temple) c.gift = templeGift(s);
   c.o = rollOpening(s, 'deus_hospitis', OPEN, c);
   s.pending.push({ eventId: 'deus_hospitis', ctx: c });
+}
+
+/** The father's god (R501): where the god the heir's father sent your house went, if it is still kept there. */
+const FATHER_KEPT = ['home', 'temple', 'kept'] as const;
+function fatherGod(s: GameState, x: Exterus | undefined): Exterus | undefined {
+  const f = x?.of ? s.exteri?.[x.of] : undefined;
+  return f?.deus && (FATHER_KEPT as readonly string[]).includes(f.deus.where) ? f : undefined;
+}
+/** Queue the heir's own gift (R501): the house keeps every god of his people already. */
+function ownGift(s: GameState, pid: string, name: string, x: Exterus): void {
+  const list = ownChoices(s, pid);
+  if (!list.length) return;
+  const o = list[Math.floor(rand(s) * list.length)];
+  x.deus = { short: o.short, where: 'sent' };
+  s.flags.deusAt = nowAbs(s);
+  const c: Ctx = { pid, key: exterKey(pid, name), name, she: isWoman(x) ? 1 : 0, own: o.short };
+  const f = fatherGod(s, x);
+  if (f) c.fk = exterKey(f.power, f.name);
+  c.o = rollOpening(s, 'deus_heres', OWN_OPEN, c);
+  s.pending.push({ eventId: 'deus_heres', ctx: c });
 }
 
 interface Pro { he: string; him: string; his: string; He: string; His: string }
@@ -459,7 +738,101 @@ export function deusLine(x: Exterus | undefined): string {
   }
 }
 
+// —— R501: the heir's own gift ——
+const ownOf = (c: Ctx): Own => (OWN[pidOf(c)] ?? []).find((o) => o.short === String(c.own)) ?? OWN_FALLBACK;
+const fatherOf = (s: GameState, c: Ctx): Exterus | undefined => {
+  const f = c.fk ? s.exteri?.[String(c.fk)] : undefined;
+  return f?.deus && (FATHER_KEPT as readonly string[]).includes(f.deus.where) ? f : undefined;
+};
+const imageless = (s: GameState, c: Ctx) => (GODS[pidOf(c)] ?? []).some((d) => d.temple && span(d, s.year));
+/** A god's gift named so a reader knows the god: "the bronze Medaurus", but "the stone of Dusares", "the silver bowl of
+ *  Mithra" where the short name is only the thing. */
+export function godThing(pid: string, short: string): string {
+  const d = (GODS[pid] ?? []).find((g) => g.short === short);
+  const last = short.split(' ').pop() ?? '';
+  return !d || d.god.includes(last) ? short : `${short} of ${d.god}`;
+}
+const fatherThing = (s: GameState, c: Ctx): string => { const f = fatherOf(s, c); return f?.deus ? godThing(f.power, f.deus.short) : 'his people\'s god'; };
+const listAnd = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+/** Why he sends no god: the house has his people's gods already (or, from a Jew, knows where his God takes gifts). */
+function keptLine(s: GameState, c: Ctx, says: string): string {
+  const p = pro(c);
+  if (imageless(s, c)) return `${p.His} people make no image of their God, ${says}, and your house knows already where a friend's gift to Him is received`;
+  const gods = (GODS[pidOf(c)] ?? []).filter((d) => span(d, s.year)).map((d) => godThing(pidOf(c), d.short));
+  return `Your house has ${listAnd(gods)} from ${p.his} people already, ${says}, and a god should not be sent twice to one house`;
+}
+const OWN_OPEN: Opening[] = [
+  { ok: (s, c) => !!fatherOf(s, c), text: (s, c) => { const p = pro(c); return `${nameOf(c)} writes from ${town(s, c)}. ${p.His} father sent your house ${fatherThing(s, c)} once, and a god should not be sent twice to one house; so ${p.he} sends something of ${p.his} own: ${thingOf(ownOf(c), s.year)}. ${p.He} asks after ${p.his} father's god. Is it still honoured in your house?`; } },
+  { ok: (s, c) => !!fatherOf(s, c), text: (s, c) => { const p = pro(c); return `${nameOf(c)}'s messenger comes from ${town(s, c)} with a letter and ${thingOf(ownOf(c), s.year)}. ${p.He} would have sent ${p.his} people's god, the letter says, but ${p.his} father sent your house ${fatherThing(s, c)} long ago. Does it still have its place with you?`; } },
+  { ok: (s, c) => !fatherOf(s, c), text: (s, c) => { const p = pro(c); return `${nameOf(c)} writes from ${town(s, c)}. ${keptLine(s, c, `${p.he} writes`)}; so ${p.he} sends something of ${p.his} own: ${thingOf(ownOf(c), s.year)}.`; } },
+  { ok: (s, c) => !fatherOf(s, c), text: (s, c) => `${nameOf(c)}'s messenger comes from ${town(s, c)} with a letter and ${thingOf(ownOf(c), s.year)}. ${keptLine(s, c, 'the letter says')}.` },
+];
+/** What using the heir's gift does, by its kind: the hint and the effect. */
+const OWN_USE: Record<OwnKind, { hint: string; apply: (s: GameState) => string }> = {
+  ride: { hint: 'Stress −3: you ride him most mornings', apply: (s) => fx.stress(s, -3) },
+  hunt: { hint: 'Stress −3: days in the hills', apply: (s) => fx.stress(s, -3) },
+  table: { hint: 'Stress −2: a dinner talked about', apply: (s) => fx.stress(s, -2) },
+  plant: { hint: 'Stress −2: a garden to walk in', apply: (s) => fx.stress(s, -2) },
+  wear: { hint: 'Stress −2: a comfort, and a thing men ask about', apply: (s) => fx.stress(s, -2) },
+  write: { hint: 'Stress −2: the pleasure of a good sheet', apply: (s) => fx.stress(s, -2) },
+  show: { hint: 'Dignitas +1: a thing every visitor sees', apply: (s) => fx.dignitas(s, 1) },
+  heal: { hint: 'Health +2: a remedy in the house', apply: (s) => fx.health(s, 2) },
+  burn: { hint: 'Pietas +1: the shrine well kept', apply: (s) => pietas(s, 1) },
+};
+function markOwn(s: GameState, c: Ctx): void {
+  const x = recOf(s, c);
+  if (x) x.deus = { short: ownOf(c).short, where: 'thanks' };
+}
+const fatherLabel = (s: GameState, c: Ctx): string => {
+  const f = fatherOf(s, c), p = pro(c);
+  const d = f?.deus;
+  if (!f || !d) return `Write that ${p.his} father's god is still honoured in your house.`;
+  const g = godThing(f.power, d.short).replace(/^the /, '');
+  if (d.where === 'temple') return `Write that ${p.his} father's ${g} still stands in ${d.at ?? 'a temple of Rome'}, with ${p.his} father's name on the base.`;
+  if (d.where === 'kept') return `Take ${p.his} father's ${g} out of its chest, and set it up in your household shrine at last.`;
+  return `Write that ${p.his} father's ${g} still stands in your household shrine.`;
+};
+const fatherKeptC = (s: GameState, c: Ctx) => fatherOf(s, c)?.deus?.where === 'kept';
+
 const EV: Record<string, EventDef> = {
+  deus_heres: {
+    id: 'deus_heres', image: '🎁', title: (s, c) => `A Gift from ${town(s, c)}`,
+    valid: (s, c) => { const x = recOf(s, c); return !!player(s)?.alive && !!x && !x.at && stands(s, pidOf(c)) && !atWarWithRome(s, pidOf(c)); },
+    text: (s, c) => `${openingText(OWN_OPEN, s, c)} Their regard for your house stands at ${num(youNow(s, c))}.`,
+    options: [
+      { label: 'Use the gift.',
+        labelFn: (_s, c) => ownOf(c).use.label,
+        hint: (s, c) => `Free. ${OWN_USE[ownOf(c).kind].hint}. ${cap(regardHint(s, c, DEUS.ownUse))}`,
+        effect: (s, c) => {
+          const o = ownOf(c);
+          markOwn(s, c);
+          return fx.join(o.use.text, OWN_USE[o.kind].apply(s), moveRegard(s, c, DEUS.ownUse));
+        } },
+      { label: 'Answer him about his father\'s god.',
+        labelFn: fatherLabel,
+        hidden: (s, c) => !fatherOf(s, c),
+        blocked: (s, c) => (!fatherOf(s, c) ? 'He did not ask after his father\'s god.' : null),
+        hint: (s, c) => `Free. ${fatherKeptC(s, c) ? 'Stress −2: the god has its place at last. ' : ''}${cap(regardHint(s, c, DEUS.answerRegard))}: nothing could please ${pro(c).him} more`,
+        effect: (s, c) => {
+          const f = fatherOf(s, c), p = pro(c);
+          markOwn(s, c);
+          const d = f?.deus;
+          if (f && d?.where === 'kept') {
+            f.deus = { short: d.short, where: 'home' };
+            return fx.join(`You have ${godThing(f.power, d.short)} brought up from the storeroom and set beside the Lares, and you write to ${nameOf(c)} that ${p.his} father's god has its place in your house at last`, fx.stress(s, -2), moveRegard(s, c, DEUS.answerRegard));
+          }
+          const where = d?.where === 'temple' ? `in ${d.at ?? 'a temple of Rome'}, with ${p.his} father's name cut on the base` : `in your household shrine, and a lamp burns before it on the feast days of ${p.his} people`;
+          return fx.join(`You write to ${nameOf(c)} that ${f && d ? godThing(f.power, d.short) : 'the god'} ${p.his} father sent still stands ${where}`, moveRegard(s, c, DEUS.answerRegard));
+        } },
+      { label: 'Write to thank him.',
+        labelFn: (_s, c) => `Write to thank ${pro(c).him} for ${ownOf(c).short}.`,
+        hint: (s, c) => `Free. ${cap(regardHint(s, c, DEUS.thanksRegard))}`,
+        effect: (s, c) => {
+          markOwn(s, c);
+          return fx.join(`You write your thanks for ${ownOf(c).short}`, moveRegard(s, c, DEUS.thanksRegard));
+        } },
+    ],
+  },
   deus_hospitis: {
     id: 'deus_hospitis', image: '🎁', title: (s, c) => (temple(c) ? `A Letter from ${town(s, c)}` : `A God from ${town(s, c)}`),
     valid: (s, c) => { const x = recOf(s, c); return !!player(s)?.alive && !!x && !x.at && stands(s, pidOf(c)) && !atWarWithRome(s, pidOf(c)); },

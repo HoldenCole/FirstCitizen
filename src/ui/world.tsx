@@ -22,7 +22,8 @@ import { Bar } from './common';
 import { coinSvg } from './coinSvg';
 import { rulerCoin } from './foreignCoin';
 import { Lexed } from './lexicon';
-import { describeExterus, exteriOf } from '../engine/exteri';
+import { describeExterus, exteriOf, friendRecord, isHouseFriend, isWoman } from '../engine/exteri';
+import { friendWhere, letterLine } from '../engine/cursus'; // R507: how long a letter takes to reach each
 import { amicusChoices, standingLine } from '../engine/amiciExteri';
 import type { Exterus } from '../engine/types';
 import { FIRST_CONTACT, knownToRome } from '../data/firstContact';
@@ -328,6 +329,15 @@ function PowerCard({ s, def }: { s: GameState; def: PowerDef }) {
   );
 }
 
+/** R507: how long a letter takes to reach one the house knows abroad, now and in the other season (engine/cursus.ts
+ *  letterLine), from where the head of the house is. Nothing for a people gone from the map. */
+export function LetterTime({ s, power, name, she }: { s: GameState; power: string; name: string; she?: boolean }) {
+  const d = POWER_DEFS[power];
+  const at = d && !s.foreign?.[power]?.gone ? friendWhere(power, name, s.year) : undefined;
+  const line = at ? letterLine(s, at, she) : '';
+  return line ? <div class="world-letter small muted">{line}</div> : null;
+}
+
 /** The people your house knows beyond the frontier (engine/exteri.ts), grouped by court, newest acquaintance last:
  *  one line each from describeExterus, with every note of what passed in the hover; under it his own regard and last
  *  answer, and the letters your house can send him, each with its cost and odds (engine/amiciExteri.ts, R438). Shown
@@ -358,6 +368,7 @@ export function KnownAbroad({ s, onPick }: { s: GameState; onPick?: (id: string)
                   <li key={x.name} class="small">
                     <span data-tip={x.notes.map((n) => `${yearLabel(n.y)}: ${n.t}`).join(' · ') || undefined}>{describeExterus(s, x)}.</span>
                     <div class="world-known-standing muted">{standingLine(s, x)}</div>
+                    {!x.at && !isHouseFriend(s, x.power, x.name) && <LetterTime s={s} power={x.power} name={x.name} she={isWoman(x)} />}
                     {acts.length > 0 && (
                       <details class="world-known-acts">
                         <summary>What your house can send</summary>
@@ -447,6 +458,7 @@ export function World({ s }: { s: GameState }) {
                 <div key={d.id} class="world-tie">
                   <a class="clickable" onClick={() => setPicked(d.id)}><i class="world-chip" style={{ background: colourOf(d.id) }} /> <b>{d.name}</b></a>
                   <span class="small"> · {regardWord(f.you)}{f.friend ? ` Your guest-friend: ${f.friend}.` : ''}{inheritedTie(s)?.power === d.id ? <span class="muted"> An old tie of your house, which came to you with its name.</span> : null}</span>
+                  {f.friend && <LetterTime s={s} power={d.id} name={f.friend} she={(() => { const r = friendRecord(s, d.id); return !!r && isWoman(r); })()} />}
                 </div>
               );
             }) : <p class="small muted">No court abroad counts you a friend yet, and you have no guest-friend beyond the frontier.</p>}

@@ -229,7 +229,7 @@ export const CAPITALS: Record<string, [string, number, number]> = {
   gallia_cisalpina: ['Mediolanum', 9.19, 45.46], hispania_citerior: ['Carthago Nova', -0.98, 37.6], hispania_ulterior: ['Corduba', -4.78, 37.88],
   sicilia: ['Lilybaeum', 12.44, 37.8], sardinia: ['Caralis', 9.11, 39.22], africa: ['Utica', 10.06, 37.06], asia: ['Ephesus', 27.34, 37.94],
   cilicia: ['Tarsus', 34.9, 36.92], syria: ['Antiochia', 36.16, 36.2], aegyptus: ['Alexandria', 29.92, 31.2], pannonia: ['Carnuntum', 16.92, 47.9],
-  dacia: ['Sarmizegetusa', 23.31, 45.62], britannia: ['Londinium', -0.1, 49.9],
+  dacia: ['Sarmizegetusa', 23.31, 45.62], britannia: ['Londinium', -0.12, 51.51],
   // the legate of Moesia sat with his legions on the river, and no seat is recorded for AD 6: Novae, the legions'
   // fortress in the middle of the Moesian bank, the Eighth Augusta's under Claudius and the First Italica's from AD 70
   // (Ptolemy, Geography 3.10)

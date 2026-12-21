@@ -21,6 +21,12 @@
 //   robes in caves, and killed the captives; his companion Bicilis, who knew, was taken and showed where (Dio 68.14.4–5).
 //   A house that made Bicilis its guest-friend when the king's envoys stood before the Senate in AD 102
 //   (engine/romeVisitors.ts vis_dacians) is known to him, and he trusts it; so is one that knows him by any other road.
+//   R501 (consultant review 37, L3): the house's record says where Bicilis is (engine/exteri.ts fateOf, under any
+//   label). Dead (put to death as Rome's friend in the war: engine/belliReditus.ts), he cannot be taken in the mountains:
+//   another of the king's men shows the place, in a line. Under your roof in Rome (he fled the war to your house), it is
+//   Caesar's freedman who comes to your door to ask what your guest knows, with his life at stake (dac_bicilis, for any
+//   head of house, at the war or not). Driven out and lost to your house, he turns up in the mountains all the same, as
+//   Dio has him taken. What he does is written to his one record: the friend's, if he is the house's guest-friend.
 // The commander of the war has its own chapters (engine/histwars.ts) and sees none of these.
 import type { GameState, Person, War } from './types';
 import { EVENTS, type EventDef } from './events';
@@ -30,8 +36,8 @@ import { governorOf } from './provstate';
 import { joinStaff } from './provinces';
 import { reigningPrinceps } from './court';
 import { absMonth } from './courts';
-import { exterus, knowExterus } from './exteri';
-import { addOpinion, age, player, sgn, shortName } from './util';
+import { BICILIS_ROME, exterus, fateExterus, fateOf, knowExterus, moveRegard, recordsNamed } from './exteri';
+import { addOpinion, age, log, player, sgn, shortName } from './util';
 import { clamp } from './rng';
 import * as fx from './effects';
 
@@ -62,6 +68,13 @@ export const DAC = {
   thesDc: 10, thesFriend: 0.2, thesCaesar: 5, thesDig: 3, thesFailStress: 4, thesFailCaesar: -2,
   thesHandCaesar: 2, thesHandStress: 2,
   thesTake: 5_000, thesCaught: 0.25, thesCaughtCaesar: -15,
+  // R501: Bicilis under your roof, and Caesar's freedman at your door. Ask his life for the place: 40% + Caesar's
+  // opinion of you ÷ 250, +15% if you serve in the war yourself, between 20% and 85%. Hand him over: half the time he
+  // comes back alive. Swear he knows nothing: an Intrigue check, as for the treasure itself.
+  bicBase: 0.4, bicPerOpinion: 250, bicServing: 0.15, bicMin: 0.2, bicMax: 0.85,
+  bicAskCaesar: 5, bicAskDig: 3, bicAskFailCaesar: 2, bicAskFailStress: 5,
+  bicHandCaesar: 3, bicHandStress: 3, bicHandLives: 0.5,
+  bicSwearDc: 10, bicSwearRegard: 10, bicSwearFailCaesar: -10, bicSwearFailDig: -3,
   /** a beat is lived by a man who is there within this many months of it */
   near: 2,
 } as const;
@@ -136,10 +149,32 @@ function canLive(s: GameState, d: Day): boolean {
 }
 const stillOn = (id: string) => (s: GameState): boolean => !!seatOf(s) && !!trajan(s) && (id !== 'dac_thesaurus' || seatOf(s) === 'staff');
 
+/** Where the house's record puts Bicilis when the treasure's day comes (R501), and what comes instead of the prisoner
+ *  in the mountains: dead, a line for an officer who would have met him; under your roof, Caesar's freedman at your
+ *  door, whoever heads the house and wherever he is. True when the day is settled so. */
+function bicilisDay(s: GameState, d: Day): boolean {
+  const fate = fateOf(s, 'dacians', 'Bicilis');
+  if (fate === 'dead') {
+    if (!canLive(s, d)) return false;
+    s.flags[d.id] = s.year;
+    log(s, 'Another of the king\'s men, taken in the mountains, shows Caesar\'s engineers the bend of the river Sargetia where Decebalus buried his gold. Bicilis, who knew the place too, did not live to see the Romans in Dacia.');
+    return true;
+  }
+  if (fate !== 'house') return false;
+  const pc = player(s);
+  const at = s.flags[`dacAt_${d.id}`];
+  if (!pc?.alive || pc.exiled || !trajan(s) || at === undefined || absMonth(s) - at > DAC.near || s.pending.some((p) => p.eventId.startsWith('dac_'))) return false;
+  s.flags[d.id] = s.year;
+  s.pending.push({ eventId: 'dac_bicilis', ctx: { at: seatOf(s) ? 'camp' : s.player.inRome ? 'rome' : 'away' } });
+  return true;
+}
+
 function days(s: GameState): void {
   for (const d of DAYS) {
     if (s.flags[d.id] !== undefined || !d.due(s)) continue;
     s.flags[`dacAt_${d.id}`] ??= absMonth(s);
+    if (d.id === 'dac_thesaurus' && bicilisDay(s, d)) return;
+    if (d.id === 'dac_thesaurus' && ['dead', 'house'].includes(fateOf(s, 'dacians', 'Bicilis') ?? '')) continue;
     if (!canLive(s, d) || s.pending.some((p) => p.eventId.startsWith('dac_'))) continue;
     s.flags[d.id] = s.year;
     s.pending.push({ eventId: d.id, ctx: {} });
@@ -183,7 +218,33 @@ function bond(s: GameState, n: number): string {
 const officer = (s: GameState): boolean => seatOf(s) !== 'ranks';
 /** Bicilis is the house's guest-friend (made when the king's envoys came to Rome, or by any other road), or in its
  *  record of the world. */
-const knowsBicilis = (s: GameState): boolean => (s.foreign?.dacians?.friend ?? '').startsWith('Bicilis') || !!exterus(s, 'dacians', 'Bicilis');
+const knowsBicilis = (s: GameState): boolean => (s.foreign?.dacians?.friend ?? '').startsWith('Bicilis') || recordsNamed(s, 'dacians', 'Bicilis').length > 0;
+/** His one record (R501): the guest-friend's, under the label the friendship gave him, if he is the house's friend;
+ *  else the record the house has of him under any label; else none yet. */
+function bicilisRec(s: GameState): ReturnType<typeof exterus> {
+  const f = s.foreign?.dacians?.friend ?? '';
+  if (f.startsWith('Bicilis')) return exterus(s, 'dacians', f) ?? knowExterus(s, 'dacians', f, 'friend');
+  return recordsNamed(s, 'dacians', 'Bicilis')[0];
+}
+/** Write a line to his one record, making it ('met') if the house had none. */
+function noteBicilis(s: GameState, note: string): void {
+  if (!stands(s, 'dacians')) return;
+  const x = bicilisRec(s);
+  if (x) knowExterus(s, 'dacians', x.name, x.role, { note });
+  else knowExterus(s, 'dacians', 'Bicilis', 'met', { note });
+}
+/** He became your guest-friend at the envoys' lodging in Rome: his record opens with that night (Round 511), or, in a
+ *  save from before it, he is still kept under the scene's label. */
+const metInRome = (s: GameState): boolean => (s.foreign?.dacians?.friend ?? '').startsWith('Bicilis, the king') || recordsNamed(s, 'dacians', 'Bicilis').some((x) => x.notes.some((n) => n.t === BICILIS_ROME));
+const bicilisLost = (s: GameState): boolean => fateOf(s, 'dacians', 'Bicilis') === 'gone';
+const bicOdds = (s: GameState): number => clamp(DAC.bicBase + (trajan(s)?.opinion ?? 0) / DAC.bicPerOpinion + (seatOf(s) ? DAC.bicServing : 0), DAC.bicMin, DAC.bicMax);
+const swearOdds = (s: GameState): number => clamp(fx.checkChance(s, 'intrigue', DAC.bicSwearDc), 0.05, 0.95);
+/** He dies at Caesar's questioners' hands: his record says so, under every label. */
+function bicilisDies(s: GameState, note: string): void {
+  const x = bicilisRec(s);
+  fateExterus(s, 'dacians', x?.name ?? 'Bicilis', x?.role ?? 'met', 'dead', note);
+  log(s, 'Bicilis, the Dacian who lived under your roof, dies in the hands of Caesar\'s questioners.', 'bad');
+}
 const thesOdds = (s: GameState): number => clamp(fx.checkChance(s, 'intrigue', DAC.thesDc) + (knowsBicilis(s) ? DAC.thesFriend : 0), 0.05, 0.95);
 
 const EV: Record<string, EventDef> = {
@@ -299,8 +360,9 @@ const EV: Record<string, EventDef> = {
       // the envoys' lodging in Rome (engine/romeVisitors.ts vis_dacians) is one road to him; the guest-friend lists
       // (engine/hospites.ts) are others
       const known = !knowsBicilis(s) ? ''
-        : (s.foreign?.dacians?.friend ?? '').startsWith('Bicilis, the king') ? ' You know him: he drank with you in Rome when the king\'s envoys came to beg for peace, and he knows you at once.'
-          : ' You know him, and he knows you at once.';
+        : bicilisLost(s) ? ' You know him, and he knows you at once. Your house had heard nothing of him since the king drove him out as a friend of Rome: he has been hiding in the mountains since.'
+          : metInRome(s) ? ' You know him: he drank with you in Rome when the king\'s envoys came to beg for peace, and he knows you at once.'
+            : ' You know him, and he knows you at once.';
       return `A Dacian noble taken in the mountains has asked to be brought before Caesar's officers. He is Bicilis, who was the king's companion and knew his secrets.${known}\n\nHe says he knows where Decebalus hid his gold. The king turned the river Sargetia out of its bed below his palace with the labour of captives, dug a pit in the dry bed, filled it with silver and gold and other precious things, covered them with stones and earth, and let the river back over them; his robes and the rest he hid in caves. Then he killed the captives who had done the work, so that no one could tell. Bicilis knows, and wants his life.`;
     },
     options: [
@@ -308,20 +370,74 @@ const EV: Record<string, EventDef> = {
         hint: (s) => `${pct(thesOdds(s))} he leads you true (Intrigue check${knowsBicilis(s) ? `, +${pct(DAC.thesFriend)} because he knows you` : ''}): Caesar's opinion +${DAC.thesCaesar}, Dignitas +${DAC.thesDig}; else a week in the wrong valleys, Stress +${DAC.thesFailStress} and Caesar's opinion ${sgn(DAC.thesFailCaesar)}`,
         effect: (s) => {
           const ok = fx.roll(s, thesOdds(s));
-          if (stands(s, 'dacians')) knowExterus(s, 'dacians', 'Bicilis', 'met', { note: ok ? 'showed you where Decebalus hid his gold under the river Sargetia in AD 106, for his life' : 'led you a week through the wrong valleys in AD 106, looking for the king\'s gold' });
+          if (bicilisLost(s)) fateExterus(s, 'dacians', bicilisRec(s)?.name ?? 'Bicilis', bicilisRec(s)?.role ?? 'met', 'home', 'was found in the mountains of Dacia after the war');
+          noteBicilis(s, ok ? 'showed you where Decebalus hid his gold under the river Sargetia in AD 106, for his life' : 'led you a week through the wrong valleys in AD 106, looking for the king\'s gold');
           if (ok) return fx.join('He takes you up the valley to a bend where the river runs over a bed of new stones. The engineers turn it aside again, and by evening the soldiers are lifting out gold by the basketful. Caesar keeps his word to Bicilis because you gave it', caesar(s, DAC.thesCaesar, 'found Decebalus\' treasure under the Sargetia'), fx.dignitas(s, DAC.thesDig));
           return fx.join('He leads you up one valley and down another for a week, and swears at every bend that it was here. Someone else finds the place in the end, with another prisoner', fx.stress(s, DAC.thesFailStress), caesar(s, DAC.thesFailCaesar));
         } },
       { label: 'Hand him over to the questioners.',
         hint: () => `Caesar's opinion +${DAC.thesHandCaesar}, Stress +${DAC.thesHandStress}`,
-        effect: (s) => fx.join('The questioners have it out of him by morning. You hear him through the tent wall half the night. The gold comes out of the river all the same, and Caesar is told who sent him the prisoner', caesar(s, DAC.thesHandCaesar), fx.stress(s, DAC.thesHandStress)) },
+        effect: (s) => {
+          if (bicilisLost(s)) fateExterus(s, 'dacians', bicilisRec(s)?.name ?? 'Bicilis', bicilisRec(s)?.role ?? 'met', 'home', 'was found in the mountains of Dacia after the war');
+          if (knowsBicilis(s)) noteBicilis(s, 'was handed to Caesar\'s questioners by you in AD 106');
+          return fx.join('The questioners have it out of him by morning. You hear him through the tent wall half the night. The gold comes out of the river all the same, and Caesar is told who sent him the prisoner', caesar(s, DAC.thesHandCaesar), fx.stress(s, DAC.thesHandStress));
+        } },
       { label: 'Let him lead you, and keep back a share of what comes out of the river.',
         hint: () => `+${den(DAC.thesTake)}; ${pct(DAC.thesCaught)} that Caesar hears of it (Caesar's opinion ${sgn(DAC.thesCaughtCaesar)})`,
         effect: (s) => {
-          if (stands(s, 'dacians')) knowExterus(s, 'dacians', 'Bicilis', 'met', { note: 'showed you where Decebalus hid his gold under the river Sargetia in AD 106' });
+          if (bicilisLost(s)) fateExterus(s, 'dacians', bicilisRec(s)?.name ?? 'Bicilis', bicilisRec(s)?.role ?? 'met', 'home', 'was found in the mountains of Dacia after the war');
+          noteBicilis(s, 'showed you where Decebalus hid his gold under the river Sargetia in AD 106');
           const caught = fx.roll(s, DAC.thesCaught);
           return fx.join('Gold is lifted out of the river by the basketful, and not every basket reaches the tally clerks. Some of it goes home in your baggage', fx.money(s, DAC.thesTake),
             caught ? fx.join('A clerk talks. Caesar says nothing to you about it, and never will', caesar(s, DAC.thesCaughtCaesar, 'kept back some of the Dacian king\'s gold')) : '');
+        } },
+    ],
+  },
+
+  // R501: Bicilis fled the war to your house, and Caesar wants what he knows (Dio 68.14.4–5 has him taken in Dacia and
+  // made to show the place; a man under a Roman's roof in Rome could not be hidden from Caesar's household either)
+  dac_bicilis: {
+    id: 'dac_bicilis', image: '💰', title: () => 'Caesar\'s Freedman',
+    valid: (s) => !!player(s)?.alive && !!trajan(s) && fateOf(s, 'dacians', 'Bicilis') === 'house',
+    text: (_s, c) => (c.at === 'camp'
+      ? 'Caesar\'s freedman finds you in the camp. He has come up from Rome, where he called at your house: Sarmizegetusa has fallen and Decebalus is dead, but the king\'s gold has not been found, and Caesar knows that Bicilis, who was the king\'s companion and knew his secrets, lives under your roof. Bicilis has been brought north under guard, and waits in a tent by the river. What does your guest know?'
+      : c.at === 'away'
+      ? 'A letter comes from your steward in Rome. A freedman of Caesar\'s household has been at your door, with two soldiers waiting in the street. Sarmizegetusa has fallen and Decebalus is dead, but the king\'s gold has not been found, and Caesar knows that Bicilis, who was the king\'s companion and knew his secrets, lives under your roof. The freedman will have your answer, and the soldiers are still in the street.'
+      : 'A freedman of Caesar\'s household comes to your door, with two soldiers waiting in the street. Sarmizegetusa has fallen and Decebalus is dead, he says, but the king\'s gold has not been found, and Caesar knows that a man who was the king\'s companion lives under your roof. What does your guest know?\n\nBicilis is in the next room. He has heard every word.'),
+    options: [
+      { label: 'Send Bicilis to Caesar, and ask his life for what he knows.',
+        hint: (s) => { const p = bicOdds(s); return `${pct(p)} (Caesar's opinion of you${seatOf(s) ? ', and your service in his war' : ''}): Caesar grants it, and Bicilis shows his engineers the place under the river Sargetia and comes home to your house alive: Caesar's opinion +${DAC.bicAskCaesar}, Dignitas +${DAC.bicAskDig}. Otherwise (${pct(1 - p)}) the questioners do not wait for your letter, and he dies in their hands: Caesar's opinion +${DAC.bicAskFailCaesar}, Stress +${DAC.bicAskFailStress}`; },
+        effect: (s, c) => {
+          if (fx.roll(s, bicOdds(s))) {
+            noteBicilis(s, 'showed Caesar where Decebalus hid his gold under the river Sargetia in AD 106, and came home to your house alive');
+            return fx.join(`${c.at === 'camp' ? 'You go to Caesar yourself and ask Bicilis\' life for what he knows, and Caesar grants it.' : 'Bicilis goes north with the freedman and your letter.'} He takes Caesar's engineers to a bend where the river runs over a bed of new stones, and by evening the soldiers are lifting out gold by the basketful. In the spring he is back at your table in Rome, thinner, and does not speak of it`, caesar(s, DAC.bicAskCaesar, 'Bicilis showed him the Dacian king\'s gold'), fx.dignitas(s, DAC.bicAskDig));
+          }
+          bicilisDies(s, 'was taken from your house to Caesar\'s questioners in AD 106, and died in their hands');
+          return fx.join(c.at === 'camp'
+            ? 'You go to Caesar\'s tent to ask for his life, but the questioners have had Bicilis since the morning, and what was left of him is buried by the river'
+            : 'Your letter reaches the camp a day too late. The questioners had what they wanted of Bicilis by then, and what was left of him is buried by the river', caesar(s, DAC.bicAskFailCaesar), fx.stress(s, DAC.bicAskFailStress));
+        } },
+      { label: 'Hand him over to the freedman, and ask for nothing.',
+        hint: () => `Caesar's opinion +${DAC.bicHandCaesar}, Stress +${DAC.bicHandStress}. ${pct(DAC.bicHandLives)} that Bicilis comes back to your house alive once the gold is out of the river; otherwise he dies in the questioners' hands`,
+        effect: (s) => {
+          const lives = fx.roll(s, DAC.bicHandLives);
+          if (lives) noteBicilis(s, 'was handed to Caesar\'s questioners in AD 106, and came back to your house alive');
+          else bicilisDies(s, 'was handed to Caesar\'s questioners in AD 106, and died in their hands');
+          return fx.join(lives
+            ? 'The soldiers take Bicilis away at dusk. In the spring he comes back to your door, lame in one leg, and sits by the fire without a word for you or anyone'
+            : 'The soldiers take Bicilis away at dusk. The gold comes out of the river, and Bicilis does not come back', caesar(s, DAC.bicHandCaesar), fx.stress(s, DAC.bicHandStress));
+        } },
+      { label: 'Swear that he knows nothing.',
+        hint: (s) => { const q = swearOdds(s); return `${pct(q)} (Intrigue check): Caesar's men find the place with another prisoner, and Bicilis never forgets what you did (his regard for your house +${DAC.bicSwearRegard}). Otherwise (${pct(1 - q)}) another prisoner names him: Caesar's opinion ${sgn(DAC.bicSwearFailCaesar)}, Dignitas ${sgn(DAC.bicSwearFailDig)}, and Bicilis is taken from your house all the same and dies in the questioners' hands`; },
+        effect: (s) => {
+          if (fx.roll(s, swearOdds(s))) {
+            const x = bicilisRec(s);
+            const got = x ? moveRegard(s, x, DAC.bicSwearRegard) : 0;
+            noteBicilis(s, 'your house swore to Caesar that he knew nothing, and kept him');
+            return fx.join('You swear it on the gods of your house, and the freedman writes it down. A month later another of the king\'s men shows Caesar the place. Bicilis says nothing to you about it, then or ever, but he is the first at your door every morning', got ? `Bicilis' regard for your house ${sgn(got)}` : '');
+          }
+          bicilisDies(s, 'was taken from your house in AD 106, though your house swore he knew nothing, and died in the questioners\' hands');
+          return fx.join('Another prisoner names Bicilis as the man who knew. The soldiers come back for him with a centurion, and Caesar learns what your oath was worth', caesar(s, DAC.bicSwearFailCaesar, 'swore a lie to him about the Dacian king\'s gold'), fx.dignitas(s, DAC.bicSwearFailDig));
         } },
     ],
   },

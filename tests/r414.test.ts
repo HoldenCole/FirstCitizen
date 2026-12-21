@@ -63,10 +63,11 @@ describe('R414: the bonds are history', () => {
 });
 
 describe('R469: a bond between courts Rome has not both met comes as Rome heard it', () => {
-  it('the pact of Philip and Antiochus in 202 BC is the Rhodians\' and Attalus\' report, not the plain line', () => {
+  // R503: in 201 BC, the year the envoys came (Livy 31.2), not 202
+  it('the pact of Philip and Antiochus in 201 BC is the Rhodians\' and Attalus\' report, not the plain line', () => {
     const b = BONDS.find((x) => x.id === 'philip_antiochus')!;
     const s = game();
-    s.year = -202;
+    s.year = -201;
     expect(knownToRome(s, 'seleucids')).toBe(false);
     for (let m = 0; m < 12; m++) { s.month = m; foreignBondsMonthly(s); }
     expect(s.log.some((l) => l.text === b.how)).toBe(false);

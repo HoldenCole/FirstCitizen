@@ -239,7 +239,7 @@ it('by road: the inn at the stage and the robbed traveller; no warrants for the 
   const s = setup();
   const seen = new Set<string>();
   for (let k = 0; k < 200; k++) { const e = cross(s, 'gallia_cisalpina', 5); if (e) seen.add(e.eventId); }
-  expect([...seen].sort()).toEqual(['iter_caupona', 'iter_viator']);
+  expect([...seen].sort()).toEqual(['iter_caupona', 'iter_latrones', 'iter_viator']); // brigands in the road too (R502)
   expect(permitAge(s)).toBe(false);
   const inn = setOut(s, 'gallia_cisalpina', 5, 'iter_caupona');
   expect(inn.ctx.road).toBe('flaminia');
@@ -344,18 +344,20 @@ it('under the emperors an officer rides the state post on a dated warrant, and i
 
 it('no crossing scene for a governor setting out (his landing is the arrival scene), an exile, or an heir; and a cooldown between', () => {
   const s = setup();
-  // a governor sets out: provinces.ts lands him
+  // a governor sets out: provinces.ts lands him (the raiders' dice are another matter: every crossing is thrown for them,
+  // engine/praedones.ts, R502)
+  const crossingScenes = () => s.pending.filter((e) => !e.eventId.startsWith('praedo_'));
   for (let k = 0; k < 100; k++) {
     s.pending = []; delete s.flags.iterAt; delete s.player.command; s.player.inRome = true; s.month = 0;
     iterMonthly(s);
     s.player.command = { province: 'africa', legions: 2, loyalty: 50, untilYear: addYears(s.year, 1), extorted: 0 } as Command; s.player.inRome = false;
     iterMonthly(s);
-    expect(s.pending.length).toBe(0);
+    expect(crossingScenes().length).toBe(0);
   }
   delete s.player.command;
   // an exile on his way out
   player(s).exiled = true;
-  for (let k = 0; k < 50; k++) { s.pending = []; delete s.flags.iterAt; s.player.inRome = true; iterMonthly(s); leave(s, 'africa', 'staff'); iterMonthly(s); expect(s.pending.length).toBe(0); }
+  for (let k = 0; k < 50; k++) { s.pending = []; delete s.flags.iterAt; s.player.inRome = true; iterMonthly(s); leave(s, 'africa', 'staff'); iterMonthly(s); expect(crossingScenes().length).toBe(0); }
   player(s).exiled = false;
   // an heir who takes over while the crossing is due does not inherit it
   s.pending = []; delete s.flags.iterAt; delete s.player.staffPost; s.player.inRome = true; iterMonthly(s);

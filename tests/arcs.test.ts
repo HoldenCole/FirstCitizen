@@ -133,7 +133,9 @@ it('the Year of Four Emperors from the inside: six scenes, the emperors fall on 
     if (vit) expect(vit.alive).toBe(false);
     expect(s.flags.othoLoan ?? 0).toBe(0); // the loan was settled
     expect(s.log.some((l) => /Otho remembers his creditors/.test(l.text))).toBe(true);
-    if (s.arcs.four_emperors.tally !== 0) expect(seen).toContain('fe_reckoning');
+    // a young man who rode out to join Vespasian at Alexandria that winter (R490) is not in Rome for the reckoning
+    const onRoad = (s.player.journeys ?? []).some((j) => j.what === 'comes' && j.y * 12 + j.m <= 70 * 12 + 1 && j.y >= 69);
+    if (s.arcs.four_emperors.tally !== 0 && !onRoad) expect(seen).toContain('fe_reckoning');
   }
 });
 

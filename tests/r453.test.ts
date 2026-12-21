@@ -193,13 +193,14 @@ describe('R453: a season of study abroad', () => {
     return s;
   };
   it('pirates only in their years, once a life, with the ransom stated', () => {
-    let met = 0;
+    let met = 0, told = 0;
     for (let seed = 1; seed <= 40; seed++) {
-      const s = student(-80, 'rhodes', seed);
+      const s = student(-70, 'rhodes', seed); // the pirates own the sea: 35% (R509)
       peregrinatioMonthly(s);
+      if (s.pending.some((e) => e.eventId === 'pirates_taken')) { met++; continue; } // the other telling (engine/pirates.ts)
       const p = s.pending.find((e) => e.eventId === 'pereg_pirates');
       if (!p) continue;
-      met++;
+      met++; told++;
       expect(Number(p.ctx.ransom)).toBe(ransomOf(s));
       const text = EVENTS.pereg_pirates.text(s, p.ctx);
       expect(text).toContain(`${Number(p.ctx.ransom).toLocaleString('en-US')} denarii`);
@@ -216,6 +217,7 @@ describe('R453: a season of study abroad', () => {
     }
     expect(met).toBeGreaterThan(5);
     expect(met).toBeLessThan(30);
+    expect(told).toBeGreaterThan(0);
     for (const y of [-200, -60, 120]) {
       for (let seed = 1; seed <= 20; seed++) {
         const s = student(y, 'rhodes', seed);

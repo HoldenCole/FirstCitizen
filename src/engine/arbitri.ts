@@ -31,6 +31,7 @@ import { restKey } from './foreignWars';
 import { addOpinion, age, fmtMoney, log, player, rankOf, shortName, stat, yearLabel } from './util';
 import { clamp } from './rng';
 import * as fx from './effects';
+import { crossingHint } from './praedones';
 
 type Ctx = Record<string, string | number>;
 const sg = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
@@ -300,7 +301,7 @@ function seatAsk(s: GameState, c: Ctx): string {
 function seatHint(s: GameState, h: Hearing): string {
   const o = oddsParts(s);
   const pc = player(s);
-  return `${pct(namedOdds(s))} that the Senate names you (${o.rank} ${pct(o.base)}, Oratory ${stat(pc, 'oratory')} ${pts(o.ora)}, Dignitas ${Math.round(pc.dignitas)} ${pts(o.dig)}): you ride out to ${h.groundTo} and judge the quarrel yourself, away from Rome about ${h.away} months, with no canvassing, speeches or motions in the House until you are back. Otherwise you stay in Rome, and nothing is lost`;
+  return `${pct(namedOdds(s))} that the Senate names you (${o.rank} ${pct(o.base)}, Oratory ${stat(pc, 'oratory')} ${pts(o.ora)}, Dignitas ${Math.round(pc.dignitas)} ${pts(o.dig)}): you ride out to ${h.groundTo} and judge the quarrel yourself, away from Rome about ${h.away} months, with no canvassing, speeches or motions in the House until you are back${crossingHint(s, h.a.power, 'the crossing')}. Otherwise you stay in Rome, and nothing is lost`;
 }
 
 // ————— the ruling —————

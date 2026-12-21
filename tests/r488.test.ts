@@ -38,7 +38,7 @@ describe('R488: the raiders\' years and seas', () => {
     expect(seaRaidOdds(at(s, -67, 1), 'asia')).toBe(PRAEDO.peak);
     expect(seaRaidOdds(at(s, -67, 6), 'asia')).toBe(0);
     expect(seaRaidOdds(at(s, -60), 'asia')).toBe(0);
-    expect(seaRaidOdds(at(s, -120), 'asia')).toBe(0);
+    expect(seaRaidOdds(at(s, -141), 'asia')).toBe(0); // R502: the Cilicians' first years (140–101 BC) are thrown too, at 2%
     expect(seaRaidOdds(at(s, 260), 'asia')).toBe(PRAEDO.goths);
     expect(seaRaidOdds(at(s, 260), 'athens')).toBe(0);
     expect(seaRaidOdds(at(s, 267), 'athens')).toBe(PRAEDO.goths);

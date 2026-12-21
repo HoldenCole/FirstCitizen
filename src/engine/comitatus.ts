@@ -41,29 +41,46 @@
 // The days other modules tell on the same roads (Samos, Elegeia, the Ocean, Parthamaspates, Osroes, the kings in
 // Cappadocia, Jerusalem, Zanticus, Emesa) are listed as `met` stops in data/itinera.ts and keep their own rules.
 //
+// Round 490 carries the road to every start: legs led by a man who is not the reigning Caesar (Scipio in Spain and
+// Africa, Scipio before Numantia, Pompey in the East, Caesar in Egypt, Titus from Jerusalem, Constantine on the march
+// to Rome: `lead` in data/itinera.ts, alive and in power by LEAD_OK), and a young man's way in: a man of 16 to 30 not
+// yet in the Senate goes in a kinsman's or friend's train if the general takes him, at stated odds (comes_contubernium),
+// as Agricola went with Suetonius Paulinus (Tacitus, Agricola 5.1). A general's friends are asked by his own regard
+// (opinion 20 or more, or attachment to him: dynastState.ts dynastOf), as Caesar's are by his. The scenes of those legs
+// are engine/comitatusDuces.ts, which fills the registries below (HOLDS, CALL, OUT, LEAD_OK).
+//
 // State: sflags cmIter (the leg he is on), cmWho (the head of the house who went), cmCaesar / cmCaesarId (Caesar's
 // name and person then), cmSon / cmSonIter (a son sent), cmd_<scene> ("choice|personId", for the echoes); flags
 // cmFrom / cmSonFrom (month set out, monthsPlayed), cmPost (joined from his post), cmPeril (the month the road's
 // dangers fall), cmAsk_<leg> and cmOut_<leg> (once a game), each stop's event id (once a game), cme_<scene> (an echo
-// told). The life map (engine/iterVitae.ts noteJourney, kind 'comes') marks where he joined Caesar and each court
-// or frontier met on the road.
+// told), cmYoung (he went as a young man in a kinsman's train). The life map (engine/iterVitae.ts noteJourney, kind
+// 'comes') marks where he joined Caesar and each court or frontier met on the road.
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
-import { ITINERA, caesarAway, caesarWhere, iterAt, ymIndex, type Iter, type IterStop, type YM } from '../data/itinera';
+import { ITINERA, caesarAway, iterAt, ymIndex, type Iter, type IterStop, type YM } from '../data/itinera';
 import { POWER_DEFS, powerExists } from '../data/powers';
 import { FOREIGN_NEWS } from '../data/foreignNews';
-import { MONTHS_EN, provinceNameIn } from '../data/world';
+import { provinceNameIn } from '../data/world';
 import { atWarWithRome, foreignOf, rulerNow } from './foreignState';
 import { footingNow } from './paxSenatus';
 import { reigningPrinceps } from './court';
 import { caesarName } from './convivaCaesar';
-import { trajanTook, withCaesar } from './colloquia';
+import { COLQ, trajanTook, withCaesar } from './colloquia';
 import { beatDue } from './histwars';
+import { dayStands } from '../data/histwars';
 import { exterus, knowExterus, noteExterus } from './exteri';
 import { noteJourney } from './iterVitae';
-import { addOpinion, age, log, player, shortName, yearLabel } from './util';
+import { dateLabel } from './place';
+import { addOpinion, age, log, player, rankOf, shortName, yearLabel } from './util';
 import { chance, clamp } from './rng';
 import * as fx from './effects';
+
+// Where Rome won Carrhae in this game (Round 495, data/histwars.ts dayStands), the standards Phraates gave back in 20 BC
+// are those Decidius Saxa lost in 40 BC and those of Antony's legions in Media in 36 BC (Augustus, Res Gestae 29; Dio
+// 48.25, 49.25-26, 54.8), and the prisoners who stayed have lived in Parthia sixteen years, not thirty (R506)
+const carrhaeWon = (s: GameState) => dayStands(s, 'carrhae', 'carrhae') === 'other';
+const sgYears = (s: GameState) => (carrhaeWon(s) ? 'sixteen' : 'thirty');
+const sgOf = (s: GameState) => (carrhaeWon(s) ? 'Media' : 'Carrhae');
 
 // ————— the numbers the hints state —————
 
@@ -161,6 +178,10 @@ export const COMES = {
   paBuyDc: 13, paBuyCaesar: 6, paBuyDig: 3, paBuyFailHealth: -10,
   paLetterOdds: 0.2, paLetterHealth: -15, paLetterRegard: 6, paLetterDig: 2,
   paTrenchDc: 12, paTrenchDig: 3, paTrenchCaesar: 3, paTrenchFailHealth: -12,
+  // Round 490: a young man's way in, in a kinsman's train: his age, the odds the general takes him (more for a house of
+  // standing, for a man he already regards, for one who brings his own horses), the cost of his small train
+  youngMin: 16, youngMax: 30, youngBase: 0.45, youngDigAt: 30, youngDig: 0.15, youngFavour: 0.2, youngPay: 0.2,
+  youngPayCost: 2000, youngTrain: 400, youngFailStress: 1, youngStayStress: -1,
 } as const;
 const N = COMES;
 
@@ -175,21 +196,24 @@ const joinHint = (...parts: string[]): string => cap(parts.filter(Boolean).join(
 const poss = (name: string): string => (name.endsWith('s') ? `${name}'` : `${name}'s`);
 const now = (s: GameState): number => s.stats.monthsPlayed;
 const tNow = (s: GameState): number => ymIndex(s.year, s.month);
-const ymLabel = ([y, m]: YM): string => `${MONTHS_EN[m]} ${yearLabel(y)}`;
+/** "March 62 BC", with the month's name as the year knew it (Quintilis before 44 BC, Sextilis before 8 BC). */
+const ymLabel = ([year, month]: YM): string => dateLabel({ year, month });
 const check = (s: GameState, k: 'oratory' | 'martial' | 'intrigue' | 'stewardship' | 'learning', dc: number): string =>
   `${cap(k)} check (${pct(fx.checkChance(s, k, dc))})`;
 
 const K = {
   iter: 'cmIter', who: 'cmWho', caesar: 'cmCaesar', caesarId: 'cmCaesarId', son: 'cmSon', sonIter: 'cmSonIter',
-  from: 'cmFrom', post: 'cmPost', peril: 'cmPeril', sonFrom: 'cmSonFrom',
+  from: 'cmFrom', post: 'cmPost', peril: 'cmPeril', sonFrom: 'cmSonFrom', young: 'cmYoung',
 } as const;
 const askKey = (it: Iter): string => `cmAsk_${it.id}`;
 const outKey = (it: Iter): string => `cmOut_${it.id}`;
 
 /** Nero of the AD 68 start has no history key, but he is Nero (as convivaCaesar.ts reads him). */
 const histOf = (p?: Person): string | undefined => p?.hist ?? (p && p.praenomen === 'Nero' && p.nomen === 'Claudius' ? 'nero_f' : undefined);
-/** Aurelian, whom the dinner table never needed. */
-const LATER: Record<string, string> = { aurelian: 'Aurelian' };
+/** Aurelian, whom the dinner table never needed; and the Caesars of Round 490's legs, by the names their friends used. */
+const LATER: Record<string, string> = {
+  aurelian: 'Aurelian', decius: 'Decius', valerian: 'Valerian', diocletian: 'Diocletian', constantine: 'Constantine',
+};
 function caesarOf(s: GameState): { pr?: Person; name: string } {
   const pr = reigningPrinceps(s);
   const h = histOf(pr);
@@ -197,14 +221,18 @@ function caesarOf(s: GameState): { pr?: Person; name: string } {
 }
 const cname = (s: GameState): string => caesarOf(s).name;
 
+/** A man's opinion of you moves: the words, with the cap stated when it cannot move. */
+function personOp(p: Person | undefined, name: string, d: number): string {
+  if (!p || d === 0) return '';
+  const before = p.opinion;
+  addOpinion(p, d, 'what you did on his journey');
+  const got = Math.round(p.opinion - before);
+  if (got === 0) return `${poss(name)} opinion of you can ${d > 0 ? 'rise no higher' : 'fall no lower'} (${num(Math.round(p.opinion))})`;
+  return `${poss(name)} opinion of you ${sg(got)}`;
+}
 function caesarOp(s: GameState, d: number): string {
   const { pr, name } = caesarOf(s);
-  if (!pr || d === 0) return '';
-  const before = pr.opinion;
-  addOpinion(pr, d, 'what you did on his journey');
-  const got = Math.round(pr.opinion - before);
-  if (got === 0) return `${poss(name)} opinion of you can ${d > 0 ? 'rise no higher' : 'fall no lower'} (${num(Math.round(pr.opinion))})`;
-  return `${poss(name)} opinion of you ${sg(got)}`;
+  return personOp(pr, name, d);
 }
 const caesarHint = (s: GameState, d: number): string => `${poss(cname(s))} opinion of you ${sg(d)}`;
 
@@ -213,22 +241,25 @@ const COURT: Record<string, string> = {
   parthia: 'the Parthian court', judaea: 'Herod\'s court', india: 'the Indian court', caucasus: 'the kings of the Caucasus',
   armenia: 'the Armenian court', germans: 'the German chiefs', caledonians: 'the Caledonian chiefs', sarmatians: 'the Iazyges',
   palmyra: 'the Palmyrene court', dacians: 'the Dacian court',
+  // Round 490's legs
+  iberians: 'the Spanish chiefs', numidia: 'the Numidian court', nabataeans: 'the Nabataean court', bosporus: 'the Bosporan court',
+  ptolemies: 'the court of Alexandria', goths: 'the Gothic chiefs', persia: 'the Persian court',
 };
-const stands = (s: GameState, id: string): boolean => { const d = POWER_DEFS[id]; return !!d && powerExists(d, s.year) && !s.foreign?.[id]?.gone; };
+export const stands = (s: GameState, id: string): boolean => { const d = POWER_DEFS[id]; return !!d && powerExists(d, s.year) && !s.foreign?.[id]?.gone; };
 /** The court's regard for you moves, while its people stand: the words, with the value before and after. */
-function regard(s: GameState, power: string, d: number): string {
+export function regard(s: GameState, power: string, d: number): string {
   if (!stands(s, power)) return '';
   const f = foreignOf(s, power);
   const before = Math.round(f.you ?? 0);
   f.you = clamp(before + d, -100, 100);
   return `${cap(poss(COURT[power] ?? POWER_DEFS[power].people))} regard for you ${sg(f.you - before)} (${num(before)} → ${num(f.you)})`;
 }
-const regardHint = (s: GameState, power: string, d: number): string => {
+export const regardHint = (s: GameState, power: string, d: number): string => {
   const nowR = Math.round(s.foreign?.[power]?.you ?? 0);
   return `${poss(COURT[power] ?? POWER_DEFS[power]?.people ?? 'their court')} regard for you ${sg(d)} (${num(nowR)} → ${num(clamp(nowR + d, -100, 100))})`;
 };
 /** The ruler who reigns there this year goes into the house's record, if the list names one. */
-function meetRuler(s: GameState, power: string, note: string): void {
+export function meetRuler(s: GameState, power: string, note: string): void {
   const r = rulerNow(s, power);
   if (r && stands(s, power)) knowExterus(s, power, r, 'king', { note });
 }
@@ -236,8 +267,8 @@ const footing = (s: GameState, id: string): string => (POWER_DEFS[id] ? footingN
 const atWar = (s: GameState, id: string): boolean => atWarWithRome(s, id) || footing(s, id) === 'war';
 
 /** What the house did, kept as "choice|personId" so an echo finds the man who did it (or his house). */
-const did = (s: GameState, scene: string, choice: string): void => { s.sflags[`cmd_${scene}`] = `${choice}|${s.playerId}`; };
-function doer(s: GameState, scene: string): { choice: string; who: string; self: boolean } | undefined {
+export const did = (s: GameState, scene: string, choice: string): void => { s.sflags[`cmd_${scene}`] = `${choice}|${s.playerId}`; };
+export function doer(s: GameState, scene: string): { choice: string; who: string; self: boolean } | undefined {
   const [choice, id] = (s.sflags[`cmd_${scene}`] ?? '').split('|');
   if (!choice || !id) return undefined;
   if (id === s.playerId) return { choice, who: 'You', self: true };
@@ -250,6 +281,50 @@ function doer(s: GameState, scene: string): { choice: string; who: string; self:
 const onPost = (s: GameState): boolean => !!(s.player.command || s.player.post || s.player.staffPost);
 const postProvince = (s: GameState): string | undefined => s.player.command?.province ?? s.player.post?.province ?? s.player.staffPost?.province;
 const iterById = (id: string | number | undefined): Iter | undefined => ITINERA.find((x) => x.id === id);
+/** Where the leg's road is in a month (its route), with the province it lies in. */
+function routeAt(it: Iter, t: number): { at: string; province: string } | undefined {
+  let at: { at: string; province: string } | undefined;
+  for (const [y, m, p, prov] of it.route) if (ymIndex(y, m) <= t) at = { at: p, province: prov };
+  return at;
+}
+
+// ————— whose road it is (Round 490) —————
+
+/** Whether a general's leg can be travelled now, by leg id: the man is in power for it (filled by
+ *  engine/comitatusDuces.ts; a leg without an entry needs only its man alive and free). */
+export const LEAD_OK: Record<string, (s: GameState, p: Person) => boolean> = {};
+/** The man whose road it is, while it can be travelled: the reigning Caesar of the leg, or (`lead`) its general, alive,
+ *  free, not of the player's house and in power by LEAD_OK. No one when the player is Caesar. */
+export function leaderOf(s: GameState, it: Iter): Person | undefined {
+  if (s.princepsId === s.playerId) return undefined;
+  if (!it.lead) {
+    const pr = reigningPrinceps(s);
+    return pr && it.caesar.includes(histOf(pr) ?? '') ? pr : undefined;
+  }
+  const hs = it.lead.hist;
+  const p = Object.values(s.people).find((x) => x.alive && !x.exiled && !!x.hist && hs.includes(x.hist) && x.familyId !== s.playerFamilyId);
+  return p && (LEAD_OK[it.id]?.(s, p) ?? true) ? p : undefined;
+}
+/** The leg's man as his friends named him: the general, or the reigning Caesar as the dinner table knows him. */
+const leadName = (s: GameState, it: Iter): string => it.lead?.name ?? cname(s);
+const leadHintFor = (s: GameState, it: Iter, d: number): string => `${poss(leadName(s, it))} opinion of you ${sg(d)}`;
+/** The legs on the road this month that could take him: the reigning Caesar's, and any general's in power. */
+function legsNow(s: GameState): Iter[] {
+  const t = tNow(s);
+  const out: Iter[] = [];
+  const own = caesarIter(s);
+  if (own) out.push(own);
+  for (const it of ITINERA) if (it.lead && t >= ymIndex(...it.from) && t < ymIndex(...it.to) && leaderOf(s, it)) out.push(it);
+  return out;
+}
+/** The man he rides with now and his name, as they were when he set out (for the scenes on the road). */
+export function roadLeader(s: GameState): { p?: Person; name: string } {
+  const p = s.people[s.sflags[K.caesarId] ?? ''];
+  return { p: p?.alive ? p : undefined, name: s.sflags[K.caesar] ?? 'Caesar' };
+}
+/** His opinion of you moves (the words, with the cap stated), and the hint for it. */
+export const leadOp = (s: GameState, d: number): string => { const r = roadLeader(s); return personOp(r.p, r.name, d); };
+export const leadHint = (s: GameState, d: number): string => `${poss(roadLeader(s).name)} opinion of you ${sg(d)}`;
 
 /** The leg of a journey the reigning Caesar is on this month, if any. */
 export function caesarIter(s: GameState): Iter | undefined {
@@ -270,6 +345,11 @@ export function onCaesarsRoad(s: GameState): boolean {
   return !!s.sflags[K.iter] && s.sflags[K.who] === s.playerId && !!iterById(s.sflags[K.iter]);
 }
 
+/** The leg he rides on now, if he set out from Rome rather than from a post: for the days other modules tell on it (R490). */
+export function legFromRome(s: GameState): Iter | undefined {
+  return onCaesarsRoad(s) && !s.flags[K.post] ? iterById(s.sflags[K.iter]) : undefined;
+}
+
 /** On the road in Caesar's company through this province now (romeVisitors.ts' camp at Elegeia, for one). */
 export function comesIn(s: GameState, province: string): boolean {
   const it = onCaesarsRoad(s) ? iterById(s.sflags[K.iter]) : undefined;
@@ -284,15 +364,45 @@ function stopsAhead(s: GameState, it: Iter): IterStop[] {
   return it.stops.filter((st) => !st.met && s.flags[st.id] === undefined && ymIndex(st.year, st.month) >= t && (!prov || st.province === prov));
 }
 
-/** Caesar would take the head of the house on this leg now, and he is free to go (see the header). */
-export function invitable(s: GameState, it: Iter): boolean {
-  const pr = reigningPrinceps(s);
-  if (!pr || !it.caesar.includes(histOf(pr) ?? '')) return false;
-  if (!withCaesar(s, it.provinces)) return false;
+/** Free to go: not in the ranks, standing, on trial, on an embassy or on the road; from Rome, in the city and holding no
+ *  office or seat on a board. */
+function free(s: GameState): boolean {
   const pc = player(s), p = s.player;
   if (p.soldier || p.candidacy || p.trial || s.sflags.abroadMission || s.sflags[K.iter]) return false;
-  if (!onPost(s) && (!p.inRome || pc.currentOffice || (p.board && p.board.until > s.year * 12 + s.month))) return false;
+  return onPost(s) || (p.inRome && !pc.currentOffice && !(p.board && p.board.until > s.year * 12 + s.month));
+}
+/** A general takes a man of 25 or more and some standing whom he regards well (opinion 20 or more) or who is attached to
+ *  him (dynastState.ts dynastOf): from Rome a senator, from a post a man serving in a province on the road. */
+function withLead(s: GameState, it: Iter, ld: Person): boolean {
+  const pc = player(s);
+  if (!pc.alive || pc.exiled || age(s, pc) < COLQ.minAge || rankOf(s, pc) < 1) return false;
+  if (!(ld.opinion >= COLQ.favour || s.sflags.dynastOf === ld.id)) return false;
+  if (onPost(s)) { const here = postProvince(s); return !!here && it.provinces.includes(here); }
+  return rankOf(s, pc) >= 2;
+}
+
+/** Caesar (or the leg's general) would take the head of the house on this leg now, and he is free to go. */
+export function invitable(s: GameState, it: Iter): boolean {
+  const ld = leaderOf(s, it);
+  if (!ld || !(it.lead ? withLead(s, it, ld) : withCaesar(s, it.provinces)) || !free(s)) return false;
   return stopsAhead(s, it).length > 0;
+}
+
+/** Round 490: a young man of the house (16 to 30, not yet in the Senate), free in Rome, may go on a leg that takes young
+ *  men, in a kinsman's or friend's train, if the man whose road it is will have him (youngOdds). */
+export function youngInvitable(s: GameState, it: Iter): boolean {
+  if (!it.young || !leaderOf(s, it)) return false;
+  const pc = player(s);
+  const a = age(s, pc);
+  if (!pc.alive || pc.exiled || a < N.youngMin || a > N.youngMax || rankOf(s, pc) >= 2 || onPost(s)) return false;
+  return free(s) && stopsAhead(s, it).length > 0;
+}
+/** The odds he is taken: more for a house of standing (dignitas 30 or more), for a man the general already regards, and
+ *  for one who brings his own horses and slaves. */
+export function youngOdds(s: GameState, it: Iter, pay = false): number {
+  const ld = leaderOf(s, it);
+  const pc = player(s);
+  return clamp(N.youngBase + (pc.dignitas >= N.youngDigAt ? N.youngDig : 0) + ((ld?.opinion ?? 0) >= COLQ.favour ? N.youngFavour : 0) + (pay ? N.youngPay : 0), 0.05, 0.95);
 }
 
 /** The eldest grown son of the house, at home and free, who could go in his father's place. */
@@ -318,7 +428,7 @@ function perilHint(it: Iter, who: 'you' | 'son'): string {
 // ————— the invitation —————
 
 /** What takes Caesar out of Rome, in the words of the year. */
-const CALL: Record<string, (s: GameState) => string> = {
+export const CALL: Record<string, (s: GameState) => string> = {
   it_augustus: (s) => { const k = rulerNow(s, 'parthia'); return `${cname(s)} left Rome last year for Sicily and has spent the summer in Greece, where he gave Cythera to the Spartans and took Aegina and Eretria from the Athenians, who had courted Antony. He means to winter on Samos and go on through Asia to Syria in the spring, and it is said in Rome that ${k ? `King ${k}` : 'the Parthian king'}, who has kept Crassus' eagles for thirty-two years, is afraid of his coming. A letter in his own hand asks you to join his companions.`; },
   it_nero: (s) => { const t = rulerNow(s, 'armenia'); return `${t ? `${t}, King of Armenia,` : 'The King of Armenia'} has gone home crowned, and Nero is leaving for Greece, the one country, he says, whose people know how to listen and are worthy of his art. The Greek cities have sent him the crowns of their contests for the lyre, and he means to win every one of them in person, in a single year; Helius the freedman will govern Rome while he is away. Half the court is going with him, and a letter asks you to be one of them.`; },
   it_dacicus: (s) => { const k = rulerNow(s, 'dacians'); return `${cname(s)} is going to the Danube himself. Since the peace Domitian made with him, ${k ? `King ${k}` : 'the Dacian king'} has been paid a sum every year out of Rome's treasury and has kept the engineers Domitian lent him, and his pride grows with every payment; ${cname(s)} means to pay him no longer. On the Capitol the Arval Brothers have made their vows for Caesar's safe return. He wants friends about him who can sit a horse in the mountains.`; },
@@ -334,7 +444,7 @@ const CALL: Record<string, (s: GameState) => string> = {
   it_aurelianus: (s) => { const q = rulerNow(s, 'palmyra'); return `${cname(s)} has begun to wall Rome and has beaten the Juthungi, and now he goes against ${q ?? 'the queen of Palmyra'}, who calls herself Augusta and holds the East from Egypt to Ancyra in the name of her son Vaballathus. He marches through Illyricum and Thrace to Byzantium, and on into Asia. He asks for companions who can ride.`; },
 };
 /** The line everyone hears in the month Caesar leaves Rome (a leg that begins abroad has none). */
-const OUT: Record<string, string> = {
+export const OUT: Record<string, string> = {
   it_augustus: 'for Sicily, and the East after it', it_nero: 'for Greece', it_dacicus: 'for the Danube, against King Decebalus',
   it_dacicus2: 'for the Danube again, against King Decebalus', it_traianus: 'for the East', it_hadrianus: 'for Gaul and the frontiers',
   it_hadrianus2: 'for Athens and the East', it_marcus: 'for the Danube', it_marcus2: 'for the Danube again, with Commodus',
@@ -342,33 +452,49 @@ const OUT: Record<string, string> = {
 };
 
 function terms(s: GameState, it: Iter): string {
+  // the legs of Round 490 tell the situation in CALL and ask here, so that a young man's letter can ask otherwise
+  const ask = it.young ? `${leadName(s, it)} asks you to go with him. ` : '';
+  const his = it.lead ? poss(it.lead.name) : 'Caesar\'s';
   if (onPost(s)) {
     const id = postProvince(s);
     const prov = id ? provinceNameIn(id, s.year) : 'your province';
-    return `Caesar's road runs through ${prov}, where you serve, and he asks you to ride in his company while he is there. Your post goes on; your staff will manage.`;
+    return `${ask}${his} road runs through ${prov}, where you serve, and he asks you to ride in his company while he is there. Your post goes on; your staff will manage.`;
   }
-  return `Caesar's companions eat at his table and travel at his cost; beyond that he pays them nothing. If you go you will be away from Rome about ${monthsLeft(s, it)} months, until ${ymLabel(it.home)}, and your affairs in the city must wait for you.`;
+  return `${ask}${it.lead ? `${his} friends` : 'Caesar\'s companions'} eat at his table and travel at his cost; beyond that he pays them nothing. If you go you will be away from Rome about ${monthsLeft(s, it)} months, until ${ymLabel(it.home)}, and your affairs in the city must wait for you.`;
+}
+/** What a young man's kinsman writes (Round 490). */
+function youngTerms(s: GameState, it: Iter): string {
+  const name = leadName(s, it);
+  const as = age(s, player(s)) <= 22
+    ? ' as a contubernalis, a young man of good family who shares the general\'s tent and learns war at his side'
+    : ', to learn war and the world at his side';
+  return `A kinsman of yours who rides among ${poss(name)} friends writes that he could ask ${name} to take you in his train${as}. You would go at your own cost and be away from Rome about ${monthsLeft(s, it)} months, until ${ymLabel(it.home)}.`;
 }
 
-function setOut(s: GameState, it: Iter): string {
+function setOut(s: GameState, it: Iter, young = false): string {
   const fromPost = onPost(s);
+  const ld = leaderOf(s, it);
+  const name = leadName(s, it);
   s.sflags[K.iter] = it.id;
   s.sflags[K.who] = s.playerId;
-  s.sflags[K.caesar] = cname(s);
-  const pr = reigningPrinceps(s);
-  if (pr) s.sflags[K.caesarId] = pr.id;
+  s.sflags[K.caesar] = name;
+  if (ld) s.sflags[K.caesarId] = ld.id;
+  if (young) s.flags[K.young] = 1; else delete s.flags[K.young];
   s.flags[K.from] = now(s);
   if (fromPost) s.flags[K.post] = 1; else delete s.flags[K.post];
   const left = monthsLeft(s, it);
   if (fromPost) delete s.flags[K.peril]; else s.flags[K.peril] = now(s) + Math.max(1, Math.floor(left / 2));
   // the stops already past are past for him
   for (const st of it.stops) if (!st.met && s.flags[st.id] === undefined && ymIndex(st.year, st.month) < tNow(s)) s.flags[st.id] = s.year;
-  const where = caesarAbroad(s);
-  const op = caesarOp(s, N.goOp);
-  if (fromPost) return fx.join(`Word comes that ${cname(s)} is on his way into ${provinceNameIn(postProvince(s) ?? 'syria', s.year)}. You ride out with your staff to meet him, and he takes you into his company while he is in your province`, op);
+  const here = routeAt(it, tNow(s));
+  const where = here?.at;
+  const op = young ? '' : personOp(ld, name, N.goOp);
+  if (fromPost) return fx.join(`Word comes that ${name} is on his way into ${provinceNameIn(postProvince(s) ?? 'syria', s.year)}. You ride out with your staff to meet him, and he takes you into his company while he is in your province`, op);
   s.player.inRome = false;
-  noteJourney(s, caesarWhere(s.year, s.month, histOf(reigningPrinceps(s)))?.province ?? it.provinces[0], 'comes', `rode out with ${cname(s)}, one of his companions`);
-  const parts = [`You set out to join ${cname(s)}${where ? ` ${where}` : ''}, with a train of slaves, horses and tents. You will be away about ${left} months, until ${ymLabel(it.home)}`, op, fx.money(s, -N.train)];
+  noteJourney(s, here?.province ?? it.provinces[0], 'comes', young ? `rode out to join ${name}, in a kinsman's train` : `rode out with ${name}, one of his companions`);
+  const parts = young
+    ? [`You set out to join ${name}${where ? ` ${where}` : ''}, with a horse, two slaves and a tent. You will be away about ${left} months, until ${ymLabel(it.home)}`, fx.money(s, -N.youngTrain)]
+    : [`You set out to join ${name}${where ? ` ${where}` : ''}, with a train of slaves, horses and tents. You will be away about ${left} months, until ${ymLabel(it.home)}`, op, fx.money(s, -N.train)];
   if (it.perils.storm) {
     if (fx.roll(s, it.perils.storm)) parts.push('The crossing is rough, and you come ashore sick and bruised', fx.health(s, N.storm));
     else parts.push('The crossing is calm');
@@ -382,7 +508,7 @@ function sendSon(s: GameState, it: Iter): string {
   s.sflags[K.son] = son.id;
   s.sflags[K.sonIter] = it.id;
   s.flags[K.sonFrom] = now(s);
-  const parts = [`${shortName(son)} sets out in your place to join ${cname(s)}, to be away about ${monthsLeft(s, it)} months`, caesarOp(s, N.sonOp)];
+  const parts = [`${shortName(son)} sets out in your place to join ${leadName(s, it)}, to be away about ${monthsLeft(s, it)} months`, personOp(leaderOf(s, it), leadName(s, it), N.sonOp)];
   if (it.perils.storm && fx.roll(s, it.perils.storm)) parts.push('His crossing is rough', sonHealth(son, N.storm));
   return fx.join(...parts);
 }
@@ -397,7 +523,7 @@ const iterOf = (c: Record<string, string | number>): Iter => iterById(c.it) ?? I
 // ————— the stops: whether each can happen this year —————
 
 const caracallaLives = (s: GameState): boolean => Object.values(s.people).some((p) => p.alive && p.hist === 'caracalla');
-const HOLDS: Record<string, (s: GameState) => boolean> = {
+export const HOLDS: Record<string, (s: GameState) => boolean> = {
   comes_signa: (s) => stands(s, 'parthia') && !atWarWithRome(s, 'parthia') && footing(s, 'parthia') !== 'war',
   comes_herodes: (s) => stands(s, 'judaea') && !!rulerNow(s, 'judaea'),
   comes_indi: (s) => stands(s, 'india'),
@@ -434,7 +560,7 @@ const HOLDS: Record<string, (s: GameState) => boolean> = {
 export const stopHolds = (s: GameState, st: IterStop): boolean => !st.met && (HOLDS[st.id]?.(s) ?? false);
 const legOfStop = (id: string): Iter | undefined => ITINERA.find((it) => it.stops.some((st) => st.id === id));
 /** The scene still stands: he is on its leg, and its premise holds. */
-const still = (id: string) => (s: GameState): boolean => {
+export const still = (id: string) => (s: GameState): boolean => {
   const it = legOfStop(id);
   const st = it?.stops.find((x) => x.id === id);
   return !!it && !!st && s.sflags[K.iter] === it.id && s.sflags[K.who] === s.playerId && player(s).alive && stopHolds(s, st);
@@ -456,26 +582,55 @@ const longinusEnd = (s: GameState): string => `Some weeks later his freedman wal
 
 const EV: Record<string, EventDef> = {
   comes_invitatio: {
-    id: 'comes_invitatio', image: '✉', title: () => 'In Caesar\'s Company',
+    id: 'comes_invitatio', image: '✉', title: (_s, c) => { const it = iterById(c.it); return it?.lead ? `In ${poss(it.lead.name)} Company` : 'In Caesar\'s Company'; },
     valid: (s, c) => { const it = iterById(c.it); return !!it && invitable(s, it); },
-    text: (s, c) => { const it = iterOf(c); return `${CALL[it.id]?.(s) ?? `${cname(s)} is leaving Rome, and asks you to go with him.`}\n\n${terms(s, it)}`; },
+    text: (s, c) => { const it = iterOf(c); return `${CALL[it.id]?.(s) ?? `${leadName(s, it)} is leaving Rome, and asks you to go with him.`}\n\n${terms(s, it)}`; },
     options: [
       { label: 'Go with Caesar.',
+        labelFn: (_s, c) => { const it = iterById(c.it); return it?.lead ? `Go with ${it.lead.name}.` : 'Go with Caesar.'; },
         hint: (s, c) => {
           const it = iterOf(c);
-          if (onPost(s)) return joinHint(caesarHint(s, N.goOp), `Dignitas ${sg(N.homeDig)} when he moves on`, 'your post goes on');
-          return joinHint(`Away from Rome about ${monthsLeft(s, it)} months`, caesarHint(s, N.goOp), `−${den(N.train)} for your train`, `Dignitas ${sg(N.homeDig)} on your return`, perilHint(it, 'you'));
+          if (onPost(s)) return joinHint(leadHintFor(s, it, N.goOp), `Dignitas ${sg(N.homeDig)} when he moves on`, 'your post goes on');
+          return joinHint(`Away from Rome about ${monthsLeft(s, it)} months`, leadHintFor(s, it, N.goOp), `−${den(N.train)} for your train`, `Dignitas ${sg(N.homeDig)} on your return`, perilHint(it, 'you'));
         },
         effect: (s, c) => setOut(s, iterOf(c)) },
       { label: 'Send your regrets, and stay.',
-        hint: (s) => caesarHint(s, N.stayOp),
-        effect: (s) => fx.join(`You write that your affairs keep you in Rome, and wish ${cname(s)} a good journey. He has other friends`, caesarOp(s, N.stayOp)) },
+        hint: (s, c) => leadHintFor(s, iterOf(c), N.stayOp),
+        effect: (s, c) => { const it = iterOf(c); return fx.join(`You write that your affairs keep you in Rome, and wish ${leadName(s, it)} a good journey. He has other friends`, personOp(leaderOf(s, it), leadName(s, it), N.stayOp)); } },
       { label: 'Send a grown son in your place.',
         labelFn: (s) => { const son = grownSon(s); return son ? `Send your son ${shortName(son)} in your place.` : 'Send a grown son in your place.'; },
         hidden: (s) => !grownSon(s),
         blocked: (s) => (grownSon(s) ? null : 'You have no grown son at home to send.'),
-        hint: (s, c) => { const it = iterOf(c), son = grownSon(s); return joinHint(`${son ? shortName(son) : 'Your son'} goes for about ${monthsLeft(s, it)} months and comes home with dignitas ${sg(N.sonDig)}`, caesarHint(s, N.sonOp), perilHint(it, 'son')); },
+        hint: (s, c) => { const it = iterOf(c), son = grownSon(s); return joinHint(`${son ? shortName(son) : 'Your son'} goes for about ${monthsLeft(s, it)} months and comes home with dignitas ${sg(N.sonDig)}`, leadHintFor(s, it, N.sonOp), perilHint(it, 'son')); },
         effect: (s, c) => sendSon(s, iterOf(c)) },
+    ],
+  },
+
+  // Round 490: a young man's way in. Agricola served his first campaign in Britain in the tent of Suetonius Paulinus, who
+  // chose him to be his contubernalis (Tacitus, Agricola 5.1); young men of good family went in a kinsman's or a friend's
+  // train, at their own cost.
+  comes_contubernium: {
+    id: 'comes_contubernium', image: '✉', title: (s, c) => `In ${poss(leadName(s, iterOf(c)))} Train`,
+    valid: (s, c) => { const it = iterById(c.it); return !!it && youngInvitable(s, it); },
+    text: (s, c) => { const it = iterOf(c); return `${CALL[it.id]?.(s) ?? `${leadName(s, it)} is leaving Rome.`}\n\n${youngTerms(s, it)}`; },
+    options: [
+      { label: 'Ask your kinsman to put your name to him.',
+        hint: (s, c) => { const it = iterOf(c); return joinHint(`${pct(youngOdds(s, it))} he takes you: away about ${monthsLeft(s, it)} months, −${den(N.youngTrain)} for your horse and slaves, Dignitas ${sg(N.homeDig)} on your return`, perilHint(it, 'you'), `otherwise Stress ${sg(N.youngFailStress)}`); },
+        effect: (s, c) => {
+          const it = iterOf(c);
+          if (fx.roll(s, youngOdds(s, it))) return fx.join(`Your kinsman's letter comes back: ${leadName(s, it)} will have you`, setOut(s, it, true));
+          return fx.join(`Your kinsman's letter comes back: ${leadName(s, it)} has more young men than he can feed, and will not take another this year`, fx.stress(s, N.youngFailStress));
+        } },
+      { label: 'Offer to bring your own horses and slaves, and pay for them.',
+        hint: (s, c) => { const it = iterOf(c); return joinHint(`${pct(youngOdds(s, it, true))} he takes you: −${den(N.youngPayCost)} more for the horses, away about ${monthsLeft(s, it)} months, Dignitas ${sg(N.homeDig)} on your return`, `otherwise Stress ${sg(N.youngFailStress)} and nothing spent`); },
+        effect: (s, c) => {
+          const it = iterOf(c);
+          if (fx.roll(s, youngOdds(s, it, true))) return fx.join(`A young man who brings his own horses is welcome anywhere. ${leadName(s, it)} will have you`, fx.money(s, -N.youngPayCost), setOut(s, it, true));
+          return fx.join(`Even horses at your own cost do not buy a place: ${leadName(s, it)} has his young men already`, fx.stress(s, N.youngFailStress));
+        } },
+      { label: 'Stay in Rome.',
+        hint: () => `Stress ${sg(N.youngStayStress)}; nothing else changes`,
+        effect: (s, c) => fx.join(`You thank your kinsman and stay in Rome. ${leadName(s, iterOf(c))} goes without you`, fx.stress(s, N.youngStayStress)) },
     ],
   },
 
@@ -485,21 +640,23 @@ const EV: Record<string, EventDef> = {
   // soldiers living with barbarian wives)
   comes_signa: {
     id: 'comes_signa', image: '🦅', title: () => 'The Eagles Come Back', valid: still('comes_signa'),
-    text: (s) => { const k = rulerNow(s, 'parthia'); return `Word comes down from the Euphrates to ${poss(cname(s))} camp in Syria: ${k ? `King ${k}` : 'the King of Kings'} has given in without a fight. The eagles Crassus lost at Carrhae thirty-three years ago, and those Antony's legions lost in Media, are coming back, with every Roman prisoner still living in Parthia. Tiberius, who is twenty-one, rides to the river to take them from the king's officers.\n\nNot all the prisoners want to come. Some have lived in Parthia since Carrhae; they have served the king, married Parthian wives and raised sons who speak no Latin, and a few have hanged themselves rather than be brought back. Caesar's freedman reads the list aloud in the camp, and an old man who stood in Crassus' ranks asks to speak to one of Caesar's friends.`; },
+    text: (s) => { const k = rulerNow(s, 'parthia'); const won = carrhaeWon(s); return `Word comes down from the Euphrates to ${poss(cname(s))} camp in Syria: ${k ? `King ${k}` : 'the King of Kings'} has given in without a fight. ${won ? 'The standards Decidius Saxa lost in Syria twenty years ago, and the eagles' : 'The eagles Crassus lost at Carrhae thirty-three years ago, and those'} Antony's legions lost in Media, are coming back, with every Roman prisoner still living in Parthia. Tiberius, who is twenty-one, rides to the river to take them from the king's officers.\n\nNot all the prisoners want to come. Some have lived in Parthia since ${won ? 'Antony\'s retreat' : 'Carrhae'}; they have served the king, married Parthian wives and raised sons who speak no Latin, and a few have hanged themselves rather than be brought back. Caesar's freedman reads the list aloud in the camp, and an old man who ${won ? 'marched with Antony' : 'stood in Crassus\' ranks'} asks to speak to one of Caesar's friends.`; },
     options: [
-      { label: 'Speak for the old soldier: let a man who has lived thirty years in Parthia stay there.', hint: (s) => joinHint(regardHint(s, 'parthia', N.sgOldRegard), caesarHint(s, N.sgOldCaesar)),
+      { label: 'Speak for the old soldier: let a man who has lived thirty years in Parthia stay there.',
+        labelFn: (s) => `Speak for the old soldier: let a man who has lived ${sgYears(s)} years in Parthia stay there.`,
+        hint: (s) => joinHint(regardHint(s, 'parthia', N.sgOldRegard), caesarHint(s, N.sgOldCaesar)),
         effect: (s) => {
-          meetRuler(s, 'parthia', 'gave back the eagles of Carrhae in 20 BC; you asked that the prisoners who had made their lives in Parthia be let stay');
-          return fx.join(`You say it to ${cname(s)} at dinner: a man who has lived in Parthia thirty years and raised sons there is no deserter, and the king will think the better of Rome for leaving him be. ${cname(s)} hears you out and says he will have every Roman back, so that no one can ever say the Parthians kept any. The old man goes home to Italy with the rest. Across the river the king's officers hear what you asked`, regard(s, 'parthia', N.sgOldRegard), caesarOp(s, N.sgOldCaesar));
+          meetRuler(s, 'parthia', `gave back the eagles of ${sgOf(s)} in 20 BC; you asked that the prisoners who had made their lives in Parthia be let stay`);
+          return fx.join(`You say it to ${cname(s)} at dinner: a man who has lived in Parthia ${sgYears(s)} years and raised sons there is no deserter, and the king will think the better of Rome for leaving him be. ${cname(s)} hears you out and says he will have every Roman back, so that no one can ever say the Parthians kept any. The old man goes home to Italy with the rest. Across the river the king's officers hear what you asked`, regard(s, 'parthia', N.sgOldRegard), caesarOp(s, N.sgOldCaesar));
         } },
       { label: 'Ride to the Euphrates with Tiberius and see the eagles handed over.', hint: (s) => joinHint(`Dignitas ${sg(N.sgRiverDig)}`, caesarHint(s, N.sgRiverCaesar), `Stress ${sg(N.sgRiverStress)}`),
         effect: (s) => {
-          meetRuler(s, 'parthia', 'gave back the eagles of Carrhae in 20 BC; you were on the riverbank when his officers carried them across');
+          meetRuler(s, 'parthia', `gave back the eagles of ${sgOf(s)} in 20 BC; you were on the riverbank when his officers carried them across`);
           return fx.join(`You ride east with Tiberius and a squadron of horse, three days through the heat, and on the riverbank you watch the king's officers carry the eagles across, green with age, and give them into the young man's hands. Tiberius says nothing, but his eyes are wet. ${cname(s)} will have the coins show a Parthian on his knees`, fx.dignitas(s, N.sgRiverDig), caesarOp(s, N.sgRiverCaesar), fx.stress(s, N.sgRiverStress));
         } },
       { label: 'Propose that the eagles hang in a temple of Mars the Avenger.', hint: (s) => joinHint(`${check(s, 'oratory', N.sgTempleDc)}: ${caesarHint(s, N.sgTempleCaesar)} and Dignitas ${sg(N.sgTempleDig)}, or Dignitas ${sg(N.sgTempleFailDig)}`),
         effect: (s) => {
-          meetRuler(s, 'parthia', 'gave back the eagles of Carrhae in 20 BC, when you were in Caesar\'s train in Syria');
+          meetRuler(s, 'parthia', `gave back the eagles of ${sgOf(s)} in 20 BC, when you were in Caesar's train in Syria`);
           if (fx.roll(s, fx.checkChance(s, 'oratory', N.sgTempleDc))) {
             return fx.join(`You put it to ${cname(s)} at dinner, in the hearing of his friends: let Mars the Avenger, who was promised a temple at Philippi, keep the eagles he has brought home. He likes it. The Senate will vote a small round temple on the Capitol to hold them until the great one in his Forum is finished, and the story of who said it first goes round the camp`, caesarOp(s, N.sgTempleCaesar), fx.dignitas(s, N.sgTempleDig));
           }
@@ -1212,7 +1369,7 @@ const EV: Record<string, EventDef> = {
 
 function clearRoad(s: GameState): void {
   for (const k of [K.iter, K.who, K.caesar, K.caesarId]) delete s.sflags[k];
-  for (const k of [K.from, K.post, K.peril]) delete s.flags[k];
+  for (const k of [K.from, K.post, K.peril, K.young]) delete s.flags[k];
 }
 function clearSon(s: GameState): void {
   delete s.sflags[K.son]; delete s.sflags[K.sonIter]; delete s.flags[K.sonFrom];
@@ -1224,21 +1381,26 @@ function comeHome(s: GameState, it: Iter, ended: boolean): void {
   const months = now(s) - (s.flags[K.from] ?? now(s));
   const name = s.sflags[K.caesar] ?? 'Caesar';
   const old = s.people[s.sflags[K.caesarId] ?? ''];
-  const gone = `${name} ${old && old.alive ? 'is Caesar no longer' : 'is dead'}`;
-  const pr = reigningPrinceps(s);
+  const young = !!s.flags[K.young];
+  // a general's road ends with his death or the loss of his command; Caesar's with his death or his throne
+  const gone = `${name} ${old && old.alive ? (it.lead ? 'has lost his command' : 'is Caesar no longer') : 'is dead'}`;
+  const pr = it.lead ? (old?.alive ? old : undefined) : reigningPrinceps(s);
+  const prName = it.lead ? name : cname(s);
   if (fromPost) {
     log(s, fx.join(`${ended ? `${gone}, and his companions scatter` : `${name} has gone on his way`}; you go back to your duties after ${months} months in his company`, fx.dignitas(s, N.homeDig)), 'good');
   } else {
     if (!pc.exiled && !onPost(s) && !s.player.soldier) s.player.inRome = true;
     const first = ended ? `${gone}, and his companions scatter for home. You are back in Rome after ${months} months` : `You are home from ${it.title} after ${months} months`;
-    log(s, fx.join(first, !ended && pr ? `${poss(cname(s))} opinion of you is ${num(Math.round(pr.opinion))}` : '', fx.dignitas(s, N.homeDig)), 'good');
+    log(s, fx.join(first, !ended && pr ? `${poss(prName)} opinion of you is ${num(Math.round(pr.opinion))}` : '', fx.dignitas(s, N.homeDig)), 'good');
   }
-  s.player.houseHistory.push(`${yearLabel(s.year)}: ${pc.praenomen} ${pc.nomen} was one of Caesar's companions on ${it.title}.`);
+  const what = young ? `rode in ${poss(name)} train on ${it.title}, a young man not yet in the Senate`
+    : it.lead ? `was one of ${poss(name)} friends on ${it.title}` : `was one of Caesar's companions on ${it.title}`;
+  s.player.houseHistory.push(`${yearLabel(s.year)}: ${pc.praenomen} ${pc.nomen} ${what}.`);
   clearRoad(s);
 }
 
 function perils(s: GameState, it: Iter): void {
-  const place = caesarAbroad(s);
+  const place = routeAt(it, tNow(s))?.at;
   const P = it.perils;
   if (P.fever && chance(s, P.fever)) log(s, fx.join(`In the camp${place ? ` ${place}` : ''} you fall sick with a fever and lie three weeks in a tent`, fx.health(s, N.fever), fx.stress(s, N.feverStress)), 'bad');
   if (P.ambush && chance(s, P.ambush)) log(s, fx.join(`Riding between the camps${place ? ` ${place}` : ''}, your escort is set upon by raiders, and you are hurt before they are driven off`, fx.health(s, N.ambush)), 'bad');
@@ -1262,8 +1424,7 @@ function onTheRoad(s: GameState): void {
     clearRoad(s);
     return;
   }
-  const pr = reigningPrinceps(s);
-  if (!pr || !it.caesar.includes(histOf(pr) ?? '')) { comeHome(s, it, true); return; }
+  if (!leaderOf(s, it)) { comeHome(s, it, true); return; }
   const t = tNow(s);
   const prov = fromPost ? postProvince(s) : undefined;
   for (const st of it.stops) {
@@ -1271,8 +1432,8 @@ function onTheRoad(s: GameState): void {
     s.flags[st.id] = s.year;
     if (prov && st.province !== prov) continue;
     if (!stopHolds(s, st)) continue;
-    if (st.id === 'comes_indi') heard(s, 'india_samos'); // the news line is this scene for the man who was there
-    if (st.power) noteJourney(s, st.map ?? st.province, 'comes', `met ${COURT[st.power] ?? POWER_DEFS[st.power]?.people ?? 'a foreign court'} in Caesar's company`);
+    if (st.news) heard(s, st.news); // the news line is this scene for the man who was there
+    if (st.power) noteJourney(s, st.map ?? st.province, 'comes', `met ${COURT[st.power] ?? POWER_DEFS[st.power]?.people ?? 'a foreign court'} in ${it.lead ? poss(it.lead.name) : 'Caesar\'s'} company`);
     s.pending.push({ eventId: st.id, ctx: {} });
   }
   if (s.flags[K.peril] !== undefined && now(s) >= s.flags[K.peril]) {
@@ -1294,43 +1455,49 @@ function sonOnRoad(s: GameState): void {
   const son = s.people[sid];
   if (!it || !son || !son.alive) { clearSon(s); return; }
   if (son.id === s.playerId) {
-    log(s, `You leave ${poss(cname(s))} company and come home to take up your inheritance.`, 'info');
+    log(s, `You leave ${poss(leadName(s, it))} company and come home to take up your inheritance.`, 'info');
     clearSon(s);
     return;
   }
-  const pr = reigningPrinceps(s);
-  const over = !pr || !it.caesar.includes(histOf(pr) ?? '');
+  const over = !leaderOf(s, it);
   if (!over && tNow(s) < ymIndex(...it.home)) return;
   const months = now(s) - (s.flags[K.sonFrom] ?? now(s));
   const P = it.perils;
-  const parts: string[] = [`${shortName(son)} is home from ${it.title} after ${months} months, his name known now to Caesar's friends`];
+  const parts: string[] = [`${shortName(son)} is home from ${it.title} after ${months} months, his name known now to ${it.lead ? poss(it.lead.name) : 'Caesar\'s'} friends`];
   if (P.fever && chance(s, P.fever)) parts.push('He caught a fever in the camps', sonHealth(son, N.fever));
   if (P.ambush && chance(s, P.ambush)) parts.push('He was hurt when raiders fell on his escort', sonHealth(son, N.ambush));
   const before = son.dignitas;
   son.dignitas += N.sonDig;
   parts.push(`${poss(shortName(son))} dignitas ${sg(N.sonDig)} (${num(before)} → ${num(son.dignitas)})`);
   log(s, fx.join(...parts), 'good');
-  s.player.houseHistory.push(`${yearLabel(s.year)}: ${son.praenomen} ${son.nomen}, son of ${player(s).praenomen}, went with Caesar on ${it.title}.`);
+  s.player.houseHistory.push(`${yearLabel(s.year)}: ${son.praenomen} ${son.nomen}, son of ${player(s).praenomen}, went with ${it.lead?.name ?? 'Caesar'} on ${it.title}.`);
   clearSon(s);
 }
 
 function invite(s: GameState): void {
   const pc = player(s);
   if (!pc.alive) return;
-  const it = caesarIter(s);
-  if (!it) return;
+  const legs = legsNow(s);
   const t = tNow(s);
-  if (OUT[it.id] && s.flags[outKey(it)] === undefined && t >= ymIndex(...it.from)) {
-    s.flags[outKey(it)] = s.year;
-    log(s, `${cname(s)} has left Rome ${OUT[it.id]}.`, 'world');
+  for (const it of legs) {
+    if (OUT[it.id] && s.flags[outKey(it)] === undefined && t >= ymIndex(...it.from)) {
+      s.flags[outKey(it)] = s.year;
+      log(s, `${leadName(s, it)} has left Rome ${OUT[it.id]}.`, 'world');
+    }
   }
-  if (s.sflags[K.iter] || t < ymIndex(...it.join) || t >= ymIndex(...it.home) || s.flags[askKey(it)] !== undefined) return;
-  if (s.pending.some((e) => e.eventId === 'comes_invitatio') || !invitable(s, it)) return;
-  // a man on a post is asked when Caesar's road comes near his province (a stop there within two months)
-  const next = onPost(s) ? stopsAhead(s, it)[0] : undefined;
-  if (next && ymIndex(next.year, next.month) - t > 2) return;
-  s.flags[askKey(it)] = s.year;
-  s.pending.push({ eventId: 'comes_invitatio', ctx: { it: it.id } });
+  if (s.sflags[K.iter] || s.pending.some((e) => e.eventId === 'comes_invitatio' || e.eventId === 'comes_contubernium')) return;
+  for (const it of legs) {
+    if (t < ymIndex(...it.join) || t >= ymIndex(...it.home) || s.flags[askKey(it)] !== undefined) continue;
+    // a man of standing in his favour is asked as his companion; a young man not yet in the Senate may go in a train
+    const senior = invitable(s, it);
+    if (!senior && !youngInvitable(s, it)) continue;
+    // a man on a post is asked when the road comes near his province (a stop there within two months)
+    const next = onPost(s) ? stopsAhead(s, it)[0] : undefined;
+    if (next && ymIndex(next.year, next.month) - t > 2) continue;
+    s.flags[askKey(it)] = s.year;
+    s.pending.push({ eventId: senior ? 'comes_invitatio' : 'comes_contubernium', ctx: { it: it.id } });
+    return;
+  }
 }
 
 function echoes(s: GameState): void {

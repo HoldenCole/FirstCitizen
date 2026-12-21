@@ -16,6 +16,7 @@ import * as fx from './effects';
 import { noteJourney } from './iterVitae';
 import { isDated, restKey } from './foreignWars';
 import { clearAllies } from './foreignBonds';
+import { crossingHint, voyageRaid } from './praedones';
 
 type Ctx = Record<string, string | number>;
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -99,6 +100,19 @@ function court(s: GameState, c: Ctx, att: number, you: number): string {
   const d = POWER_DEFS[id];
   return fx.join(`attitude of ${d.people} to Rome ${sg(f.attitude - a0)} (now ${num(f.attitude)})`, `their regard for you ${sg(f.you - y0)} (now ${num(f.you)})`);
 }
+/** The waters of his voyage: the king's people, or for an old scene the old king's. */
+const watersOf = (c: Ctx): string => {
+  if (c.pid) return String(c.pid);
+  const k = String(c.king ?? '');
+  return k.includes('Pontus') ? 'pontus' : k.includes('Numidia') ? 'numidia' : k.includes('Armenia') ? 'armenia' : 'seleucids';
+};
+/** In the raiders' years the voyage home can fall to them (engine/praedones.ts, R502): thrown when he has been, and the
+ *  capture scene comes after this one. The way out is not thrown: he reached the king. */
+function sailHome(s: GameState, c: Ctx): void {
+  const sc = voyageRaid(s, 'home', watersOf(c), 'Italy', 'embassy');
+  if (sc) s.pending.push(sc);
+}
+const seaHint = (s: GameState, c: Ctx) => crossingHint(s, watersOf(c), 'the voyage home');
 const courtHint = (s: GameState, c: Ctx, att: number, you: number) => (c.pid && stands(s, String(c.pid)) ? `; ${POWER_DEFS[String(c.pid)].people}: attitude to Rome ${sg(att)}, their regard for you ${sg(you)}` : '');
 /** His war on Rome's friend that an embassy can end: not one of history's own (foreignWars.ts isDated), which keeps its
  *  dates and its own last line whatever an embassy of yours does (R465). */
@@ -121,13 +135,14 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => !c.pid || (stands(s, String(c.pid)) && rulerNow(s, String(c.pid)) === String(c.ruler) && !atWarWithRome(s, String(c.pid))),
     text: (s, c) => `${openingText(OPEN, s, c)} It is a long voyage for an old man, and ${theRuler(s, c)} may answer with an army.`,
     options: [
-      { label: 'Go, and draw the circle in the sand.', hint: (s, c) => `Health −5 for the voyage. ${pct(circleOdds(s))} he yields: dignitas +15, the Optimates +5${courtHint(s, c, EMBASSY.winAtt, EMBASSY.winYou)}${warToEnd(s, c) ? ', and his war on Rome’s friend ends' : ''}. If he laughs at you: dignitas −8${courtHint(s, c, EMBASSY.loseAtt, EMBASSY.loseYou)}`,
+      { label: 'Go, and draw the circle in the sand.', hint: (s, c) => `Health −5 for the voyage${seaHint(s, c)}. ${pct(circleOdds(s))} he yields: dignitas +15, the Optimates +5${courtHint(s, c, EMBASSY.winAtt, EMBASSY.winYou)}${warToEnd(s, c) ? ', and his war on Rome’s friend ends' : ''}. If he laughs at you: dignitas −8${courtHint(s, c, EMBASSY.loseAtt, EMBASSY.loseYou)}`,
         effect: (s, c) => {
           const h = fx.health(s, -5);
+          sailHome(s, c);
           if (chance(s, circleOdds(s))) { addStanding(s, 'optimates', 5); log(s, 'A king stood in your circle in the sand, and yielded.', 'good'); return fx.join('You draw the circle round his feet with your staff, and tell him to answer before he steps out of it. He looks at his generals, and then at you, and says he will do what Rome asks', h, fx.dignitas(s, 15), 'Optimates +5', court(s, c, EMBASSY.winAtt, EMBASSY.winYou), withdraw(s, c)); }
           return fx.join('He steps out of the circle, smiling, and his courtiers laugh. You sail home with nothing', h, fx.dignitas(s, -8), court(s, c, EMBASSY.loseAtt, EMBASSY.loseYou));
         } },
-      { label: 'Go, and negotiate as old men do.', hint: (s, c) => `Health −5; certain: dignitas +5, influence +5${courtHint(s, c, EMBASSY.talkAtt, EMBASSY.talkYou)}`, effect: (s, c) => { s.player.influence += 5; return fx.join('A month of dinners and long letters. He withdraws a little, and calls it his own idea', fx.health(s, -5), fx.dignitas(s, 5), 'influence +5', court(s, c, EMBASSY.talkAtt, EMBASSY.talkYou)); } },
+      { label: 'Go, and negotiate as old men do.', hint: (s, c) => `Health −5; certain: dignitas +5, influence +5${courtHint(s, c, EMBASSY.talkAtt, EMBASSY.talkYou)}${seaHint(s, c)}`, effect: (s, c) => { s.player.influence += 5; sailHome(s, c); return fx.join('A month of dinners and long letters. He withdraws a little, and calls it his own idea', fx.health(s, -5), fx.dignitas(s, 5), 'influence +5', court(s, c, EMBASSY.talkAtt, EMBASSY.talkYou)); } },
       { label: 'Plead your years, and let a younger man go.', hint: () => 'Dignitas −2', effect: (s) => fx.join('The fathers nod; a younger consular goes, and comes home with your glory', fx.dignitas(s, -2)) },
     ],
   },

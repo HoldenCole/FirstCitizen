@@ -125,8 +125,11 @@ function civilWarMonthly(s: GameState): void {
   const rebelLed = s.sflags.cwRebel === s.playerId;
   // a war you lead against Rome is fought against everything she can raise (republicLevy)
   let drift = (rebelStrength(s) - loyalistStrength(s) - (rebelLed ? republicLevy(rebelStrength(s)) : 0)) / 5 + gauss(s) * 10;
-  if (side === 'rebel' && !rebelLed) drift += 3;
-  if (side === 'loyalist') drift -= 3;
+  // a man in the ranks stands where his legion stands (R503, engine/civilwar.ts legionSide): his side does not move the war
+  if (!s.player.soldier) {
+    if (side === 'rebel' && !rebelLed) drift += 3;
+    if (side === 'loyalist') drift -= 3;
+  }
   if (!rebelLed) s.flags.cwProgress = (s.flags.cwProgress ?? 0) + drift;
   else s.flags.cwProgress = (s.flags.cwProgress ?? 0) + drift * 0.4; // the player fights the decisive battles personally
   s.world.stability = clamp(s.world.stability - 0.5, 0, 100);

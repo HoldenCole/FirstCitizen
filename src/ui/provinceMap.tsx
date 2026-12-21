@@ -11,7 +11,7 @@ import { governorOf, provState, prosperityWord } from '../engine/provstate';
 import { MAX_LEVEL, improveBlocked, improveCost, improveProperty, propertyUpkeep } from '../engine/commerce';
 import { expectedIncome } from '../engine/turn';
 import { ACTIONS, actionShown, repairCost, repairProperty, sellProperty, type ActionDef } from '../engine/actions';
-import { TACTICS, battleOdds, frontierWarOdds } from '../engine/military';
+import { TACTICS, battleOdds, frontierWarOdds, underEmperors } from '../engine/military';
 import type { Tactic } from '../engine/military';
 import type { Legion } from '../engine/types';
 import { provinceKind } from '../engine/imperial';
@@ -697,7 +697,10 @@ function ProvinceMap({ s, id }: { s: GameState; id: string }) {
   const warOdds = frontierWarOdds(s, def.id);
   const raidTip: TipBody | undefined = foes.length ? {
     title: cap1(foes[0]), kind: 'beyond the border',
-    lines: [`Enemies of the province in this age: ${foes.join(', ')}.`, ['Chance of a war here this year', `${Math.round(warOdds * 100)}%`, warOdds >= 0.15 ? 'bad' : undefined], 'Higher when Rome\'s armies are weak or the peoples beyond are hostile; none while a peace holds with them.'],
+    // under the emperors the province rolls no war (engine/military.ts frontierWarOdds reads 0): the wars are the record's (R500)
+    lines: underEmperors(s)
+      ? [`Enemies of the province in this age: ${foes.join(', ')}.`, 'Under the emperors a war comes here only when history records one, or when a people who hate Rome cross in a raid; a province\'s own trouble stays local and off the map.']
+      : [`Enemies of the province in this age: ${foes.join(', ')}.`, ['Chance of a war here this year', `${Math.round(warOdds * 100)}%`, warOdds >= 0.15 ? 'bad' : undefined], 'Higher when Rome\'s armies are weak or the peoples beyond are hostile; none while a peace holds with them.'],
   } : undefined;
   const houseTip: TipBody = { title: 'Your house', kind: capital?.name, tone: 'mine', lines: [cmd ? `You govern ${def.name} from here until the end of ${yearLabel(cmd.untilYear)}.` : staff ? `You serve the governor here as his ${staff.role}.` : 'Your legion winters near here.'] };
   const ranksTip: TipBody = { title: soldier ? 'Your legion' : 'The governor\'s army', kind: 'on the frontier', lines: [foes[0] ? `Watching ${foes[0]}.` : 'Guarding the frontier.', soldier ? 'You serve in its ranks.' : 'You serve on the governor\'s staff.'] };
