@@ -3,7 +3,7 @@
 import { useState } from 'preact/hooks';
 import type { GameState, LogEntry } from '../engine/types';
 import { WorldMap, houseYear, rulerLine, type MapFrame } from './map';
-import { POWER_DEFS, bordersIn, footingIn, rulerIn, sketchIn, type PowerDef, type Stance } from '../data/powers';
+import { bordersIn, footingIn, POWER_DEFS, rulerIn, seatIn, sketchIn, type PowerDef, type Stance } from '../data/powers';
 import { POWERS } from '../data/mapRegions';
 import { PROVINCES, isRomanIn, monthsFor, provinceNameIn } from '../data/world';
 import { atWarWithRome, attitudeWord, foreignView, mightWord, powersNow, regardWord, rulerNow, warAgainst } from '../engine/foreignState';
@@ -122,7 +122,7 @@ function PowerCard({ s, def }: { s: GameState; def: PowerDef }) {
   return (
     <div class="card world-power">
       <h3><i class="world-chip" style={{ background: colourOf(def.id) }} /> {def.name}</h3>
-      <p class="small muted world-sub">{def.people[0].toUpperCase() + def.people.slice(1)}: {KIND[def.kind]}, {def.kind === 'tribes' ? 'whose chief place is' : 'ruled from'} {def.capital.name}.</p>
+      <p class="small muted world-sub">{def.people[0].toUpperCase() + def.people.slice(1)}: {KIND[def.kind]}, {def.kind === 'tribes' ? 'whose chief place is' : 'ruled from'} {seatIn(def, s.year).name}.</p>
       <div class="world-ruler">
         {ruler ? (
           <>
@@ -143,7 +143,7 @@ function PowerCard({ s, def }: { s: GameState; def: PowerDef }) {
       </div>
       {wars.map((w) => <p class="small world-war" key={w.id}>⚔ {foreignWarLine(s, w, def.id)}</p>)}
       {/* its kin and sworn allies this year (engine/foreignBonds.ts) */}
-      {bondsOf(s, def.id).map((b) => <p class="small world-bond" key={b.id}><span style={{ color: '#b8892d' }}>◆</span> {bondCard(b, def.id)}</p>)}
+      {bondsOf(s, def.id).map((b) => <p class="small world-bond" key={b.id}><span style={{ color: '#b8892d' }}>◆</span> {bondCard(b, def.id, s.year)}</p>)}
       {dealings.length > 0 && <p class="small muted">{dealings.join('; ')}.</p>}
       {exteriOf(s, def.id).length > 0 && <p class="small world-known-line">Known to your house here: {exteriOf(s, def.id).map((x) => x.name).join(', ')}.</p>}
       <p class="world-sketch">{sketchIn(def, s.year)}</p>

@@ -6,10 +6,11 @@ import type { GameState, LogEntry } from '../engine/types';
 import { KNOWN_VIEW, LAKES_PATH, LAND_PATH, MAP_H, MAP_W, RIVERS, project } from '../data/mapPath';
 import { PROVINCES, ROME_LONLAT, isRomanIn, provinceMapName, provinceNameIn } from '../data/world';
 import { POINTERS, POWERS, POWER_HOME, POWER_HOME_WIDE, REGIONS, ROADS, SEAS, capitalIn, ownerOf, type MapRegion } from '../data/mapRegions';
-import { POWER_DEFS, powerExists, rulerIn, type PowerDef } from '../data/powers';
+import { POWER_DEFS, atSeat, powerExists, rulerIn, seatIn, type PowerDef } from '../data/powers';
 import { RANGES } from '../data/mapRelief';
 import { atWarWithRome, foreignView, rulerNow, warEnemies, warPower } from '../engine/foreignState';
 import { refugeSummary, refugeYears } from '../engine/abroad';
+import { edgeSummary } from '../engine/extremaOrbis';
 import { foreignWarSummary } from '../engine/foreignWars';
 import { BONDS, type BondDef } from '../data/alliances';
 import { bondInForce } from '../engine/foreignBonds';
@@ -222,7 +223,7 @@ export function houseDeeds(s: GameState, id: string): string[] {
     const p = peaces.find((q) => q.id === id);
     if (p) out.push(peaceDeed(p));
     const f = s.foreign?.[id];
-    if (f?.friend) out.push(`has a guest-friend there, ${f.friend} of ${hostTown(id, f.friend)}`);
+    if (f?.friend) out.push(`has a guest-friend there, ${f.friend} of ${hostTown(id, f.friend, s.year)}`);
     if (inheritedTie(s)?.power === id) out.push('holds an old tie with their court, inherited with its name');
     if (s.sflags.abroadMission === id) out.push('has an embassy at their court now');
     const refuge = refugeYears(s, id);
@@ -238,7 +239,8 @@ export function houseDeeds(s: GameState, id: string): string[] {
 /** The "Your house" view's line when nothing is hovered: what your house has done in the provinces and beyond them,
  *  with every peace it made, a people that has since left the map included ("your peace with the Numidians, 105 BC,
  *  a people no longer"), and every refuge it took abroad in exile ("your refuge at the court of Orodes II of Parthia at
- *  Ctesiphon, 63–60 BC": engine/abroad.ts refugeSummary). */
+ *  Ctesiphon, 63–60 BC": engine/abroad.ts refugeSummary), and the edges of the world it stood at ("your house stood at
+ *  the edges of the world: round the north of Britain in sight of Thule, AD 84": engine/extremaOrbis.ts edgeSummary). */
 export function houseLine(s: GameState): string {
   const ps = Object.entries(s.provinces ?? {}).filter(([id]) => PROVINCES[id]);
   const gov = ps.filter(([, p]) => p.governed.length).sort((a, b) => Math.min(...a[1].governed) - Math.min(...b[1].governed)).map(([id, p]) => `${provinceNameIn(id, s.year)} (${yearsText(p.governed)})`);
@@ -250,7 +252,8 @@ export function houseLine(s: GameState): string {
   const fought = battles.length ? `; you fought ${battles.length} battle${battles.length > 1 ? 's' : ''} in command and won ${battles.filter((b) => b.won).length}` : '';
   const peace = housePeaces(s).map((p) => `; your ${p.kind === 'hard' ? 'hard ' : ''}peace with ${p.people}, ${yearLabel(p.year)}${p.gone ? ', a people no longer' : ''}`).join('');
   const refuge = refugeSummary(s).map((r) => `; ${r}`).join('');
-  return `${house}${fought}${peace}${refuge}. The colour is each province's regard for your house; gold edges mark the lands your house governed.`;
+  const edges = edgeSummary(s).map((r) => `; ${r}`).join('');
+  return `${house}${fought}${peace}${refuge}${edges}. The colour is each province's regard for your house; gold edges mark the lands your house governed.`;
 }
 
 /** The house's own lines for the strip, first in it: its old tie abroad while it holds (the court stands, is not at war
@@ -264,7 +267,7 @@ export function houseYear(s: GameState, list: PowerDef[]): { def: PowerDef; text
   if (t && td && tf && !atWarWithRome(s, td.id) && (!!tf.friend || (tf.you ?? 0) > 0)) {
     const you = Math.round(tf.you ?? 0);
     const regard = `their regard for you ${you > 0 ? '+' : you < 0 ? '−' : ''}${Math.abs(you)}`;
-    const text = tf.friend ? `The old tie: ${tf.friend} of ${hostTown(td.id, tf.friend)}, your guest-friend among ${td.people} (${regard})` : `The old tie: the court of ${td.name} remembers your name (${regard})`;
+    const text = tf.friend ? `The old tie: ${tf.friend} of ${hostTown(td.id, tf.friend, s.year)}, your guest-friend among ${td.people} (${regard})` : `The old tie: the court of ${td.name} remembers your name (${regard})`;
     const friend = tf.friend;
     out.push({ def: td, text, tip: `${text}. It came to you with the name of your house.`, story: friend ? (l) => l.text.includes(`your guest-friend: ${friend}`) : undefined });
   }
@@ -501,7 +504,8 @@ export function mapLayout(s: GameState, frame: MapFrame, view: View, selected?: 
   // kin and sworn allies (Wars view; engine/foreignBonds.ts): a line in the bond's colour between the two capitals, when
   // both are in the frame, named on hover or focus
   const bondLines = view === 'wars' ? BONDS.filter((b) => bondInForce(s, b)).flatMap((b) => {
-    const [x1, y1] = project(POWER_DEFS[b.a].capital.lon, POWER_DEFS[b.a].capital.lat), [x2, y2] = project(POWER_DEFS[b.b].capital.lon, POWER_DEFS[b.b].capital.lat);
+    const sa = seatIn(POWER_DEFS[b.a], year), sb = seatIn(POWER_DEFS[b.b], year);
+    const [x1, y1] = project(sa.lon, sa.lat), [x2, y2] = project(sb.lon, sb.lat);
     return inBox(x1, y1) && inBox(x2, y2) ? [{ key: b.id, kind: b.kind, name: bondName(b), d: `M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`, mx: (x1 + x2) / 2, my: (y1 + y2) / 2 }] : [];
   }) : [];
   // the trade roads (Trade view): each a broad line with a pale halo along its course, its name written along it (left
@@ -532,10 +536,11 @@ export function mapLayout(s: GameState, frame: MapFrame, view: View, selected?: 
     return null;
   }).filter((g): g is { name: string; x: number; y: number } => !!g) : [];
   // the capitals of the powers that stand this year (towns only: a people whose "chief place" is a forest or a plain has none to mark)
-  const capitals = known ? Object.values(POWER_DEFS).filter((d) => powerExists(d, year) && POWERS[d.id] && !/^the /.test(d.capital.name)).map((d) => {
-    const [x, y] = project(d.capital.lon, d.capital.lat);
+  const capitals = known ? Object.values(POWER_DEFS).filter((d) => powerExists(d, year) && POWERS[d.id] && !/^the /.test(seatIn(d, year).name)).map((d) => {
+    const seat = seatIn(d, year);
+    const [x, y] = project(seat.lon, seat.lat);
     if (x < box.x + 12 * z || x > box.x + box.w - 12 * z || y < box.y + 12 * z || y > box.y + box.h - 12 * z) return null;
-    return { id: d.id, name: d.capital.name, x, y };
+    return { id: d.id, name: seat.name, x, y };
   }).filter((c): c is { id: string; name: string; x: number; y: number } => !!c) : [];
   for (const c of capitals) taken.push([c.x - 5 * z, c.y - 5 * z, c.x + 5 * z, c.y + 5 * z]);
   const capNames = capitals.map((c) => {
@@ -613,9 +618,10 @@ export function mapLayout(s: GameState, frame: MapFrame, view: View, selected?: 
   const frameBox: Box = [box.x + 10 * z, box.y + 10 * z, box.x + box.w - 10 * z, box.y + box.h - 10 * z];
   const friends = Object.values(POWER_DEFS).filter((d) => powerExists(d, year) && s.foreign?.[d.id]?.friend).map((d) => {
     const who = s.foreign![d.id].friend!;
-    const town = hostTown(d.id, who);
+    const town = hostTown(d.id, who, year);
     const own = TOWN_AT[town];
-    const [cx, cy] = project(...(own ?? [d.capital.lon, d.capital.lat]));
+    const seatAt = seatIn(d, year);
+    const [cx, cy] = project(...(own ?? [seatAt.lon, seatAt.lat]));
     if (cx < box.x + 10 * z || cx > box.x + box.w - 10 * z || cy < box.y + 10 * z || cy > box.y + box.h - 10 * z) return null;
     const k = (known ? 1.8 : 1.4) * z;
     const ci = capitals.findIndex((c) => c.id === d.id);
@@ -942,7 +948,7 @@ function BondInfo({ id }: { id: string }) {
 function CapitalInfo({ s, id }: { s: GameState; id: string }) {
   const def = POWER_DEFS[id];
   if (!def) return null;
-  return <><b>{def.capital.name}</b> · the seat of {def.name}<RulerBit s={s} owner={id} /> · click to read of its people</>;
+  return <><b>{seatIn(def, s.year).name}</b> · the seat of {def.name}<RulerBit s={s} owner={id} /> · click to read of its people</>;
 }
 
 /** A war's crossed swords, hovered: a war between two peoples beyond the frontier, or Rome's against one of them. */
@@ -974,7 +980,7 @@ function FriendInfo({ s, id, click }: { s: GameState; id: string; click: boolean
   const d = POWER_DEFS[id];
   if (!who || !d) return null;
   const old = inheritedTie(s)?.power === id;
-  return <><b>{who}</b> · your guest-friend, at {hostTown(id, who)} among {d.people}{old ? ', an old tie of your house' : ''}: his door is open to you, and he writes when there is news{click ? <span class="muted"> · click to read of his people</span> : null}</>;
+  return <><b>{who}</b> · your guest-friend, {atSeat(hostTown(id, who, s.year))} among {d.people}{old ? ', an old tie of your house' : ''}: his door is open to you, and he writes when there is news{click ? <span class="muted"> · click to read of his people</span> : null}</>;
 }
 
 function BattleInfo({ s, k }: { s: GameState; k: string }) {

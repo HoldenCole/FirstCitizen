@@ -272,6 +272,7 @@ import { foreignMonthly } from './foreign';
 import { colloquiaMonthly } from './colloquia';
 import { druidaeMonthly } from './druidae';
 import { hierosolymaMonthly } from './hierosolyma';
+import { extremaMonthly } from './extremaOrbis';
 import { regesMonthly } from './regesRedeuntes';
 import { amiciExteriMonthly } from './amiciExteri';
 
@@ -525,6 +526,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   colloquiaMonthly(s); // and Caesar, or his legate, meets a king on the frontier with his companions (R433)
   druidaeMonthly(s); // and the druids: the Aeduan in the Senate, the egg at Caesar's tribunal, Mona (R435)
   hierosolymaMonthly(s); // and the Temple at Jerusalem: 63 BC, AD 40, AD 130 (R444)
+  extremaMonthly(s); // and the edges of the world: Samos 21 BC, Thule AD 84, the Ocean AD 116, Philae AD 298 (R445)
   regesMonthly(s); // and the princes Rome kept go out to their thrones or come back kings (R439)
 
   // —— Elections ——

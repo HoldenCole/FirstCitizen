@@ -117,6 +117,9 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     // A kingdom since about 281 BC; it fell with Mithridates VI, who died at Panticapaeum in 63 BC (Appian, Mithridatic
     // Wars 111; Dio 37.13).
     capital: { name: 'Sinope', lon: 35.15, lat: 42.03 },
+    // Amaseia, the royal seat where the kings' tombs are cut in the rock (Strabo 12.3.39), until Pharnaces I took
+    // Sinope in 183 BC and made it the capital (Strabo 12.3.11; Polybius 23.9)
+    seats: [[-218, 'Amaseia', 35.83, 40.65], [-183, 'Sinope', 35.15, 42.03]],
     // Mithridates III's dates are too uncertain to give. Pharnaces I took Sinope in 183 BC (Strabo 12.3.11).
     rulers: [
       { name: 'Pharnaces I', from: -189, to: -159, note: 'who took Sinope and made it his capital (Strabo 12.3.11)' },
@@ -272,6 +275,10 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     id: 'armenia', name: 'Armenia', people: 'the Armenians', kind: 'kingdom', title: 'king', from: -189,
     // Artaxias, a general of Antiochus, made himself king after Magnesia with Rome's leave (Strabo 11.14.5, 11.14.15).
     capital: { name: 'Artaxata', lon: 44.55, lat: 39.88 },
+    // Artaxata, Artaxias' city on the Araxes (Strabo 11.14.6; Plutarch, Lucullus 31), but in Tigranes' years of empire
+    // the new city he filled with Greeks and Cappadocians, Tigranocerta, until Lucullus took it in 69 BC (Appian,
+    // Mithridatic Wars 67, 84–86; Strabo 11.14.15)
+    seats: [[-189, 'Artaxata', 44.55, 39.88], [-77, 'Tigranocerta', 41.1, 38.1], [-69, 'Artaxata', 44.55, 39.88]],
     // Reigns where the sources date them; years with no sure king are left empty. Kings after Artaxias I are unknown
     // until Tigranes II (Strabo 11.14.15). Roman- and Parthian-made kings: Res Gestae 27; Tacitus, Annals 2–15; Dio 68,
     // 78; the fourth-century kings from Ammianus.
@@ -473,6 +480,9 @@ export const EAST_POWERS: Record<string, PowerDef> = {
     // The incense kingdoms of the south (Strabo 16.4.2–4, 16.4.19). Only one king is safely dated: Ilasarus, whose land
     // Aelius Gallus reached in 25 BC (Strabo 16.4.24).
     capital: { name: 'Mariba', lon: 45.33, lat: 15.43 },
+    // Mariba of the Sabaeans, until the kings of the Homerites and Sabaeans sat at Saphar (Periplus of the Erythraean
+    // Sea 23, written about AD 50)
+    seats: [[-218, 'Mariba', 45.33, 15.43], [50, 'Saphar', 44.4, 14.2]],
     rulers: [
       { name: 'Ilasarus', from: -26, to: -25, note: 'the king whose land Aelius Gallus\' army reached; Gallus besieged his city Marsiaba for six days and turned back for want of water (Strabo 16.4.24)' },
     ],

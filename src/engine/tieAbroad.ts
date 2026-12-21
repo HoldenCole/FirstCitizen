@@ -121,7 +121,7 @@ export function inheritTie(s: GameState, bg: Background): Tie | undefined {
   const f = foreignOf(s, t.power);
   const names = hostNames(s, t.power);
   const friend = t.friend && names.length ? names[(h >>> 8) % names.length] : '';
-  const town = hostTown(t.power, friend);
+  const town = hostTown(t.power, friend, s.year);
   f.you = Math.max(f.you ?? 0, t.regard);
   if (friend) { f.friend = friend; knowExterus(s, t.power, friend, 'friend', { note: 'the old tie of your houses' }); }
   s.sflags.tieAbroad = t.id;

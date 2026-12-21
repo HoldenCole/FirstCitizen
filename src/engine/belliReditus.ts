@@ -35,7 +35,7 @@ import { peaceOf } from './foreign';
 import { rulerMid } from './abroad';
 import { hostTown } from './hospites';
 import { offerHostage } from './hostage';
-import { POWER_DEFS } from '../data/powers';
+import { atSeat, POWER_DEFS } from '../data/powers';
 import { provinceNameIn } from '../data/world';
 
 type Ctx = Record<string, string | number>;
@@ -81,9 +81,9 @@ const mineOf = (c: Ctx) => Number(c.mine) === 1;
 const standsNow = (s: GameState, id: string) => !!id && powersNow(s).some((d) => d.id === id);
 const peopleOf = (id: string) => POWER_DEFS[id]?.people ?? 'his people';
 const warById = (s: GameState, id: unknown): War | undefined => s.world.wars.find((w) => w.id === String(id ?? ''));
-const townOf = (c: Ctx) => hostTown(pidOf(c), String(c.name || '') || undefined);
+const townOf = (s: GameState, c: Ctx) => hostTown(pidOf(c), String(c.name || '') || undefined, s.year);
 /** Where he lives: "at Ctesiphon", or "among the Germans" for a people with no city of its own to name. */
-const atHome = (c: Ctx) => (POWER_DEFS[pidOf(c)]?.kind === 'tribes' ? `among ${peopleOf(pidOf(c))}` : `at ${townOf(c)}`);
+const atHome = (s: GameState, c: Ctx) => (POWER_DEFS[pidOf(c)]?.kind === 'tribes' ? `among ${peopleOf(pidOf(c))}` : atSeat(townOf(s, c)));
 
 /** A short list kept in one sflag, comma-separated, newest last. */
 const listOf = (s: GameState, k: string): string[] => (s.sflags[k] ?? '').split(',').filter(Boolean);
@@ -264,9 +264,9 @@ function spare(s: GameState, c: Ctx): void {
 const watchers = (s: GameState, pid: string) => (rulerNow(s, pid) ? { who: rulerMid(s, pid), has: 'has' } : { who: `the chiefs of ${peopleOf(pid)}`, has: 'have' });
 
 const HOSPES_OPEN: Opening[] = [
-  { text: (_s, c) => `A trader just come from ${townOf(c)} asks to see you alone, and unpicks the lining of his cloak: a letter from ${String(c.name)}, your guest-friend among ${peopleOf(pidOf(c))}, written small on a strip of linen.` },
-  { text: (_s, c) => `A young man in a travel-stained cloak is brought to you with half a bronze token in his hand, and it fits the half in the box by your household gods: the son of ${String(c.name)}, your guest-friend ${atHome(c)}, sent out of the country by night.` },
-  { text: (_s, c) => `A stranger who will speak to no one else is brought to you with a message learned by heart, from ${String(c.name)}, your guest-friend ${atHome(c)}.` },
+  { text: (s, c) => `A trader just come from ${townOf(s, c)} asks to see you alone, and unpicks the lining of his cloak: a letter from ${String(c.name)}, your guest-friend among ${peopleOf(pidOf(c))}, written small on a strip of linen.` },
+  { text: (s, c) => `A young man in a travel-stained cloak is brought to you with half a bronze token in his hand, and it fits the half in the box by your household gods: the son of ${String(c.name)}, your guest-friend ${atHome(s, c)}, sent out of the country by night.` },
+  { text: (s, c) => `A stranger who will speak to no one else is brought to you with a message learned by heart, from ${String(c.name)}, your guest-friend ${atHome(s, c)}.` },
 ];
 function plight(s: GameState, c: Ctx): string {
   const pid = pidOf(c);

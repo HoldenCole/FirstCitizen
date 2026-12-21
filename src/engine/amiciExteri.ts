@@ -22,7 +22,7 @@ import { clamp, pick, rand } from './rng';
 import { addOpinion, addYears, age, log, player, playerFamilyMembers, sgn, signed, stat, yearLabel, yearsBetween } from './util';
 import * as fx from './effects';
 import { atWarWithRome, attitudeWord, foreignOf, foreignView, mightWord, powersNow, rulerNow, sitsStill } from './foreignState';
-import { POWER_DEFS, rulerIn, type PowerDef } from '../data/powers';
+import { POWER_DEFS, rulerIn, seatIn, type PowerDef } from '../data/powers';
 import { monthsFor } from '../data/world';
 import { exterKey, exteriOf, isHouseFriend, isWoman, moveRegard, noteExterus, plainName, regardFromRecord, regardOf, regardWordOf } from './exteri';
 import { hostTown } from './hospites';
@@ -61,7 +61,7 @@ const r2 = (p: number): number => Math.round(p * 100) / 100;
 const poss = (n: string): string => (n.endsWith('s') ? `${n}'` : `${n}'s`);
 const stands = (s: GameState, id: string): boolean => powersNow(s).some((d) => d.id === id);
 const peopleOf = (x: Exterus): string => POWER_DEFS[x.power]?.people ?? 'his people';
-const townOf = (x: Exterus): string => hostTown(x.power, x.name);
+const townOf = (s: GameState, x: Exterus): string => hostTown(x.power, x.name, s.year);
 const tribal = (x: Exterus): boolean => POWER_DEFS[x.power]?.kind === 'tribes';
 /** "at Cirta", but "in the Hercynian forest". */
 const atPlace = (t: string): string => (/^(the|his|her|that) /.test(t) ? `in ${t}` : `at ${t}`);
@@ -144,7 +144,7 @@ export function beyondReach(s: GameState, x: Exterus): string | undefined {
   if (x.at === 'house') return `${p.He} is under your roof: you need no letter to speak to ${p.him}.`;
   const d = POWER_DEFS[x.power];
   if (!d || !stands(s, x.power)) return `${cap(d?.people ?? `${p.his} people`)} are no longer a people of their own, and no letter can find ${p.him}.`;
-  if (reignOver(s, x)) { const r = rulerNow(s, x.power); return `${p.His} reign is over${r ? ` (${r} rules ${atPlace(d.capital.name)} now)` : ''}, and no letter of yours can find ${p.him}.`; }
+  if (reignOver(s, x)) { const r = rulerNow(s, x.power); return `${p.His} reign is over${r ? ` (${r} rules ${atPlace(seatIn(d, s.year).name)} now)` : ''}, and no letter of yours can find ${p.him}.`; }
   if (ageOf(s, x) > OLD_AGE) return `${p.He} would be past ${OLD_AGE} if ${p.he} lived, and no word of ${p.him} has come in years.`;
   return undefined;
 }
@@ -310,7 +310,7 @@ export function detailOf(s: GameState, x: Exterus, k: ExterusAsk): string {
   const tail = k === 'letter' ? `, and a brief answer costs ${p.his} regard` : k === 'gift' ? `, and ${p.his} thanks are curt` : k === 'news' ? `, and a guarded answer costs ${p.his} regard` : '';
   const press = pr ? ` Your house wrote to ${p.him} ${ago === 0 ? 'this month' : `${ago} month${ago === 1 ? '' : 's'} ago`}: written to so soon, ${p.he} is half as likely to answer well${tail}.` : '';
   const head = k === 'gift' ? `A messenger and a gift: ${den(c)} (the gift ${den(giftOf(s, x))}).` : k === 'commend' ? `The young man's road there and back and his keep for a season: ${den(c)}.`
-    : k === 'secret' ? `A man who can pass the lines: ${den(c)}.` : `A messenger's journey to ${townOf(x)}: ${den(c)}.`;
+    : k === 'secret' ? `A man who can pass the lines: ${den(c)}.` : `A messenger's journey to ${townOf(s, x)}: ${den(c)}.`;
   const when = k === 'commend' ? ` ${son ? son.praenomen : 'He'} comes home in about ${m} months.` : ` ${p.His} answer in about ${m} months.`;
   let what = '';
   if (k === 'letter') what = `Odds of a warm answer: ${pct(P)} (${p.his} regard ${sgn(AMICUS.letterWarm)}${courtPart(x, AMICUS.letterWarm)}); else a brief one (${sgn(pr ? AMICUS.letterCold : AMICUS.letterCool)}).`;
@@ -341,7 +341,7 @@ export function detailOf(s: GameState, x: Exterus, k: ExterusAsk): string {
 
 /** The picker's line: the name, the town, who he is to your house and his people, and the cost. */
 function labelOf(s: GameState, x: Exterus, k: ExterusAsk): string {
-  return `${x.name} of ${townOf(x)} (${roleShort(s, x)}, ${peopleOf(x)}) · ${den(costOf(s, x, k))}`;
+  return `${x.name} of ${townOf(s, x)} (${roleShort(s, x)}, ${peopleOf(x)}) · ${den(costOf(s, x, k))}`;
 }
 /** The choices of one kind of letter, one for each person it fits. */
 function optionsFor(s: GameState, k: ExterusAsk): { value: string; label: string; detail: string; disabled?: string }[] {
@@ -384,7 +384,7 @@ function send(s: GameState, x: Exterus, k: ExterusAsk): string {
   if (k === 'commend') x.commended = s.year;
   x.wrote = now(s);
   x.wait = w;
-  const N = x.name, T = townOf(x);
+  const N = x.name, T = townOf(s, x);
   const text = k === 'letter' ? `You write to ${N} ${atPlace(T)} in your own hand, and send it by ${pick(s, ['a freedman of your house', `a trader going ${p.his} way`, 'a slave of your house who knows the roads'])}.`
     : k === 'gift' ? `You write to ${N} ${atPlace(T)}, and send with the letter ${king ? `a gift worthy of a ${p.king}` : pick(s, GIFTS)}.`
       : k === 'news' ? `You write to ${N} ${atPlace(T)}, and ask what a Roman should know of ${courtWord(x)}: who rules, how firmly, and how ${peopleOf(x)} feel towards Rome.`
@@ -466,8 +466,8 @@ export function amiciExteriMonthly(s: GameState): void {
       delete x.wait;
       const p = pro(x);
       const fell = `${peopleOf(x)} are no longer a people of their own`;
-      if (w.k !== 'commend') say(s, `No answer will come from ${x.name} of ${townOf(x)}: ${x.at === 'dead' ? `${p.he} died before ${letterOf(s, w)} reached ${p.him}` : x.at === 'gone' ? `${p.he} is gone, and no one knows where` : fell}`, 'info');
-      else if (!w.son || s.people[w.son]?.alive) say(s, `${whoComes(s, w)} home from ${townOf(x)} with nothing to show for the journey: ${x.at === 'dead' ? `${x.name} died before he came` : x.at === 'gone' ? `${x.name} is gone, and no one knows where` : fell}`, 'info');
+      if (w.k !== 'commend') say(s, `No answer will come from ${x.name} of ${townOf(s, x)}: ${x.at === 'dead' ? `${p.he} died before ${letterOf(s, w)} reached ${p.him}` : x.at === 'gone' ? `${p.he} is gone, and no one knows where` : fell}`, 'info');
+      else if (!w.son || s.people[w.son]?.alive) say(s, `${whoComes(s, w)} home from ${townOf(s, x)} with nothing to show for the journey: ${x.at === 'dead' ? `${x.name} died before he came` : x.at === 'gone' ? `${x.name} is gone, and no one knows where` : fell}`, 'info');
       continue;
     }
     const war = atWarWithRome(s, x.power);
@@ -476,7 +476,7 @@ export function amiciExteriMonthly(s: GameState): void {
       if (now(s) - w.at < WAR_WAIT) continue;
       delete x.wait;
       if (w.k === 'debt') delete x.called;
-      say(s, `No answer has come from ${x.name} of ${townOf(x)}: ${peopleOf(x)} went to war with Rome while ${letterOf(s, w)} was on the road, and it is lost in the war`, 'info');
+      say(s, `No answer has come from ${x.name} of ${townOf(s, x)}: ${peopleOf(x)} went to war with Rome while ${letterOf(s, w)} was on the road, and it is lost in the war`, 'info');
       continue;
     }
     if (w.ok && (w.k === 'news' || w.k === 'debt' || (w.k === 'secret' && war))) {
@@ -494,7 +494,7 @@ function commendWar(s: GameState, x: Exterus, w: ExterusLetter): void {
   delete x.wait;
   const son = w.son ? s.people[w.son] : undefined;
   if (w.son && !son?.alive) return;
-  say(s, `${whoComes(s, w)} home early from ${townOf(x)}: Rome and ${peopleOf(x)} are at war, and ${x.name} sent ${son?.id === s.playerId ? 'you' : 'him'} to the frontier with an escort and a letter of regret`, 'info');
+  say(s, `${whoComes(s, w)} home early from ${townOf(s, x)}: Rome and ${peopleOf(x)} are at war, and ${x.name} sent ${son?.id === s.playerId ? 'you' : 'him'} to the frontier with an escort and a letter of regret`, 'info');
   answered(s, x, 'sending the young man home before the war');
 }
 
@@ -503,7 +503,7 @@ function commendWar(s: GameState, x: Exterus, w: ExterusLetter): void {
 function answerLine(s: GameState, x: Exterus, w: ExterusLetter): void {
   delete x.wait;
   const p = pro(x);
-  const N = x.name, T = townOf(x), L = letterOf(s, w);
+  const N = x.name, T = townOf(s, x), L = letterOf(s, w);
   if (w.k === 'letter') {
     if (w.ok) {
       say(s, fx.join(pick(s, [
@@ -676,7 +676,7 @@ export function warNewsOf(s: GameState, x: Exterus): string {
 // —— the scenes ——
 const live = (s: GameState, c: Ctx): boolean => { const x = recOf(s, c.key); return !!x && x.at !== 'dead' && x.at !== 'gone' && stands(s, x.power) && !!player(s)?.alive; };
 const nameOf = (s: GameState, c: Ctx): string => recOf(s, c.key)?.name ?? 'Your friend abroad';
-const townC = (s: GameState, c: Ctx): string => { const x = recOf(s, c.key); return x ? townOf(x) : 'that country'; };
+const townC = (s: GameState, c: Ctx): string => { const x = recOf(s, c.key); return x ? townOf(s, x) : 'that country'; };
 const peopleC = (s: GameState, c: Ctx): string => { const x = recOf(s, c.key); return x ? peopleOf(x) : 'that people'; };
 const proC = (s: GameState, c: Ctx): Pro => pro(recOf(s, c.key));
 const regC = (s: GameState, c: Ctx): number => { const x = recOf(s, c.key); return x ? regardOf(s, x) : 0; };

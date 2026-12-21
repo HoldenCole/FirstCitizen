@@ -2,7 +2,7 @@
 // (moved here from engine/abroad.ts so that engine/tieAbroad.ts can name an inherited guest-friend at the start of a
 // game without loading the scenes). Pure: no events, no dice.
 import type { GameState } from './types';
-import { POWER_DEFS, rulerIn, type PowerDef } from '../data/powers';
+import { POWER_DEFS, rulerIn, seatIn, type PowerDef } from '../data/powers';
 import { rulerNow } from './foreignState';
 
 // Names for a noble of each court: [name, first year, last year] marks a man history knows, offered only in his own
@@ -96,8 +96,12 @@ const HOST_TOWNS: Record<string, Record<string, string>> = {
   // the Great Mother at Pessinus (Cicero, On the Responses of the Haruspices 28)
   galatians: { Eposognatus: 'Pessinus', Ortiagon: 'Pessinus', Brogitarus: 'Pessinus', Blesamius: 'Ancyra' },
 };
-/** The town a noble of this court writes from: his own people's, else the court's capital. */
-export const hostTown = (id: string, name?: string): string => (name && HOST_TOWNS[id]?.[name]) || POWER_DEFS[id]?.capital.name || 'his country';
+/** The town a noble of this court writes from: his own people's, else the court's seat in the year given (data/powers.ts
+ *  seatIn: Hecatompylos before 141 BC, not Ctesiphon), else its capital. */
+export const hostTown = (id: string, name?: string, year?: number): string => {
+  const d = POWER_DEFS[id];
+  return (name && HOST_TOWNS[id]?.[name]) || (d && (year === undefined ? d.capital : seatIn(d, year)).name) || 'his country';
+};
 /** A name as a ruler's list and a noble's might spell it, for telling one man from another: no regnal number, no
  *  "of the Breuci", no vowels ("Sames" and "Samos", "Artoces" and "Artaces" are one name). */
 const nameKey = (n: string) => n.replace(/ of .*$/, '').replace(/\s+[IVXL]+$/, '').toLowerCase().replace(/[^a-z]|[aeiouy]/g, '');

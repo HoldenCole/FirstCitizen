@@ -14,7 +14,7 @@ import { clamp, randInt, weightedPick } from './rng';
 import { age, player } from './util';
 import * as fx from './effects';
 import { atWarWithRome, attitudeWord, foreignOf, foreignView, mightWord, powersNow, rulerNow } from './foreignState';
-import { POWER_DEFS, rulerIn } from '../data/powers';
+import { atSeat, POWER_DEFS, rulerIn } from '../data/powers';
 import { inheritedTie, type Tie } from './tieAbroad';
 import { HOST_LISTS, hostNames, hostTown } from './hospites';
 import { exterKey, exterus, knowExterus, plainName } from './exteri';
@@ -58,21 +58,21 @@ const writer = (c: Ctx) => String(c.name || '') || 'A secretary of the court';
 const youNow = (s: GameState, c: Ctx) => foreignView(s, pidOf(c))?.you ?? 0;
 const after = (s: GameState, c: Ctx, d: number) => clamp(youNow(s, c) + d, -100, 100);
 const people = (c: Ctx) => POWER_DEFS[pidOf(c)]?.people ?? 'his people';
-const townOf = (c: Ctx) => hostTown(pidOf(c), String(c.name || '') || undefined);
+const townOf = (s: GameState, c: Ctx) => hostTown(pidOf(c), String(c.name || '') || undefined, s.year);
 
 const OPEN: Opening[] = [
   // a forebear's service to a king
-  { ok: (_s, c) => c.kind === 'old' && !!c.name, text: (_s, c) => `A letter comes from ${townOf(c)}, sealed with a ring you do not know. "${writer(c)} to the son of a house my house has loved," it begins. "Your forebear stood by our kings when it cost him something, and the half of the token he broke with mine is in your house still. I hear you are a man now. Write to me, and let us be to each other what our fathers were."` },
-  { ok: (_s, c) => c.kind === 'old' && !!c.name, text: (_s, c) => `Among the morning's letters is one in a fine Greek hand from ${townOf(c)}. ${writer(c)} writes that he has heard of your coming of age from a Roman trader, and that he raised a cup at the news: "Your family's name is spoken at our court as it was in your grandfather's day. I would not have it forgotten in yours."` },
-  { ok: (_s, c) => c.kind === 'old' && !!c.name, text: (_s, c) => `Your mother brings you a letter she has kept back until you were old enough to answer it yourself. It is from ${writer(c)}, of ${townOf(c)}, and it speaks of the old friendship between your house and the court as if it were yesterday: "The token is broken in two, and each half is good only with the other. Send me word that yours is still kept."` },
-  { ok: (_s, c) => c.kind === 'old' && !!c.name, text: (_s, c) => `A slave of the court, sent the whole way from ${townOf(c)} with one letter, waits in your atrium until you have read it. ${writer(c)} writes: "My father wrote to your father, and his father to yours. I will not be the one who lets the line break. Write to me, and tell me what kind of man the house has made."` },
-  { ok: (_s, c) => c.kind === 'old' && !!c.name, text: (_s, c) => `The letter from ${townOf(c)} is wrapped in purple cloth and smells of the cedar chest it travelled in. ${writer(c)} writes of a dinner long ago at which a forebear of yours and one of his swore friendship over the salt and the wine: "We still keep the cup they drank from. Will the son drink from it one day?"` },
+  { ok: (_s, c) => c.kind === 'old' && !!c.name, text: (s, c) => `A letter comes from ${townOf(s, c)}, sealed with a ring you do not know. "${writer(c)} to the son of a house my house has loved," it begins. "Your forebear stood by our kings when it cost him something, and the half of the token he broke with mine is in your house still. I hear you are a man now. Write to me, and let us be to each other what our fathers were."` },
+  { ok: (_s, c) => c.kind === 'old' && !!c.name, text: (s, c) => `Among the morning's letters is one in a fine Greek hand from ${townOf(s, c)}. ${writer(c)} writes that he has heard of your coming of age from a Roman trader, and that he raised a cup at the news: "Your family's name is spoken at our court as it was in your grandfather's day. I would not have it forgotten in yours."` },
+  { ok: (_s, c) => c.kind === 'old' && !!c.name, text: (s, c) => `Your mother brings you a letter she has kept back until you were old enough to answer it yourself. It is from ${writer(c)}, of ${townOf(s, c)}, and it speaks of the old friendship between your house and the court as if it were yesterday: "The token is broken in two, and each half is good only with the other. Send me word that yours is still kept."` },
+  { ok: (_s, c) => c.kind === 'old' && !!c.name, text: (s, c) => `A slave of the court, sent the whole way from ${townOf(s, c)} with one letter, waits in your atrium until you have read it. ${writer(c)} writes: "My father wrote to your father, and his father to yours. I will not be the one who lets the line break. Write to me, and tell me what kind of man the house has made."` },
+  { ok: (_s, c) => c.kind === 'old' && !!c.name, text: (s, c) => `The letter from ${townOf(s, c)} is wrapped in purple cloth and smells of the cedar chest it travelled in. ${writer(c)} writes of a dinner long ago at which a forebear of yours and one of his swore friendship over the salt and the wine: "We still keep the cup they drank from. Will the son drink from it one day?"` },
   // a trading partner
-  { ok: (_s, c) => c.kind === 'trade' && !!c.name, text: (_s, c) => `A ship's master puts a letter in your hand at the door: he sails in ten days and will carry an answer. It is from ${writer(c)}, at ${townOf(c)}, your father's partner in trade for years: "I hear the son keeps the books now. Good. Send me word whether we go on as before, and I will keep the first pick of the season's cargo for your house."` },
-  { ok: (_s, c) => c.kind === 'trade' && !!c.name, text: (_s, c) => `Pinned to the back of your father's accounts is a page in a foreign hand, and now a letter comes in the same hand: ${writer(c)}, at ${townOf(c)}, your father's old partner, asks whether the son will keep what the father agreed. "A handshake across the sea is worth what the two hands make it worth," he writes. "Mine is still out."` },
-  { ok: (_s, c) => c.kind === 'trade' && !!c.name, text: (_s, c) => `A trader brings you a letter wrapped in oilcloth. "${writer(c)}, at ${townOf(c)}, to the son of my old partner," it begins. "Your father never cheated me by a single jar, and I never cheated him. They tell me you are a man now. Is the house still trading, and will you trust me as he did?"` },
-  { ok: (_s, c) => c.kind === 'trade' && !!c.name, text: (_s, c) => `A letter arrives with the first ships of the season, from ${writer(c)} at ${townOf(c)}. It is mostly prices, as his letters to your father always were, and then, at the end: "I owe your house more than coin. If you ever need a friend in ${townOf(c)}, you have one. Write and tell me how you do."` },
-  { ok: (_s, c) => c.kind === 'trade' && !!c.name, text: (_s, c) => `Your father's old clerk brings you a letter that came by a merchant's hand. ${writer(c)}, of ${townOf(c)}, has heard that the son of his old friend has put on the toga of a man, and sends his greetings, a little sack of spice for your mother, and a question: will the friendship go on in the next generation?` },
+  { ok: (_s, c) => c.kind === 'trade' && !!c.name, text: (s, c) => `A ship's master puts a letter in your hand at the door: he sails in ten days and will carry an answer. It is from ${writer(c)}, ${atSeat(townOf(s, c))}, your father's partner in trade for years: "I hear the son keeps the books now. Good. Send me word whether we go on as before, and I will keep the first pick of the season's cargo for your house."` },
+  { ok: (_s, c) => c.kind === 'trade' && !!c.name, text: (s, c) => `Pinned to the back of your father's accounts is a page in a foreign hand, and now a letter comes in the same hand: ${writer(c)}, ${atSeat(townOf(s, c))}, your father's old partner, asks whether the son will keep what the father agreed. "A handshake across the sea is worth what the two hands make it worth," he writes. "Mine is still out."` },
+  { ok: (_s, c) => c.kind === 'trade' && !!c.name, text: (s, c) => `A trader brings you a letter wrapped in oilcloth. "${writer(c)}, ${atSeat(townOf(s, c))}, to the son of my old partner," it begins. "Your father never cheated me by a single jar, and I never cheated him. They tell me you are a man now. Is the house still trading, and will you trust me as he did?"` },
+  { ok: (_s, c) => c.kind === 'trade' && !!c.name, text: (s, c) => `A letter arrives with the first ships of the season, from ${writer(c)} ${atSeat(townOf(s, c))}. It is mostly prices, as his letters to your father always were, and then, at the end: "I owe your house more than coin. If you ever need a friend in ${townOf(s, c)}, you have one. Write and tell me how you do."` },
+  { ok: (_s, c) => c.kind === 'trade' && !!c.name, text: (s, c) => `Your father's old clerk brings you a letter that came by a merchant's hand. ${writer(c)}, of ${townOf(s, c)}, has heard that the son of his old friend has put on the toga of a man, and sends his greetings, a little sack of spice for your mother, and a question: will the friendship go on in the next generation?` },
   // a soldier father's comrade
   { ok: (_s, c) => c.kind === 'soldier' && !!c.name, text: (_s, c) => `A letter in rough Latin comes by way of a veteran who served on the frontier. "${writer(c)} to the son of a Roman soldier I was proud to call my friend," it begins. "I have not forgotten your father, and I will not. If his son is the man he was, write to me, and know that there is a house among ${people(c)} that is yours."` },
   { ok: (_s, c) => c.kind === 'soldier' && !!c.name, text: (_s, c) => `Your mother hands you a letter with a smile: "He writes every year. This one is for you." It is from ${writer(c)}, your father's old friend among ${people(c)}, who writes that he has heard the boy is a man now, and asks whether you will keep the friendship your father kept.` },
@@ -84,8 +84,8 @@ const OPEN: Opening[] = [
   { ok: (_s, c) => c.kind === 'kin' && !!c.name, text: (_s, c) => `A trader from across the frontier brings a letter, and a word for your mother in her own tongue. It is from ${writer(c)}, her kinsman: "Your mother's people have not forgotten her, nor her son. You are of our blood as well as Rome's. Write to us, cousin, and tell us what kind of man you are."` },
   { ok: (_s, c) => c.kind === 'kin' && !!c.name, text: (_s, c) => `Your mother's kinsman ${writer(c)} has sent a letter across the frontier, written for him by a scribe who knows Latin. He sends a ring of twisted gold, and asks after the boy he last saw at his naming feast: "Do they make a Roman of you? Remember there is a hearth among ${people(c)} where you are kin."` },
   // any tie, when no friend is named: the court itself remembers
-  { ok: (_s, c) => !c.name, text: (_s, c) => `A secretary passing through Rome on his master's business leaves a letter at your door from ${townOf(c)}: the court keeps the names of the Romans who served it well, it says, and your house is among them still. A word from the son would be remembered.` },
-  { ok: (_s, c) => !c.name, text: (_s, c) => `A letter comes from ${townOf(c)} under the seal of the court: a secretary writes, on his master's behalf, that the names of the Romans who once served the throne are kept there, yours among them, and that a word from the son would be welcome.` },
+  { ok: (_s, c) => !c.name, text: (s, c) => `A secretary passing through Rome on his master's business leaves a letter at your door from ${townOf(s, c)}: the court keeps the names of the Romans who served it well, it says, and your house is among them still. A word from the son would be remembered.` },
+  { ok: (_s, c) => !c.name, text: (s, c) => `A letter comes from ${townOf(s, c)} under the seal of the court: a secretary writes, on his master's behalf, that the names of the Romans who once served the throne are kept there, yours among them, and that a word from the son would be welcome.` },
 ];
 
 /** Wire into turn.ts, beside abroadMonthly: in the first months of a life with an inherited tie, the friend's letter,
@@ -268,7 +268,7 @@ type AnswerSet = 'guest' | 'news' | 'buy' | 'trader' | 'gift' | 'invite';
 interface Answer { id: string; kind: 'old' | 'trade' | 'soldier' | 'kin'; set: AnswerSet; ok?: (s: GameState, c: Ctx) => boolean; text: (s: GameState, c: Ctx) => string }
 const inRome = (_s: GameState, c: Ctx) => (c.far || 'rome') === 'rome';
 const farText = (c: Ctx, rome: string, camp: string, town: string) => (c.far === 'camp' ? camp : c.far === 'town' ? town : rome);
-const newsOf = (s: GameState, c: Ctx) => courtNews(s, pidOf(c)) || `nothing is settled at ${townOf(c)} this year`;
+const newsOf = (s: GameState, c: Ctx) => courtNews(s, pidOf(c)) || `nothing is settled ${atSeat(townOf(s, c))} this year`;
 
 /** What the friend's answer asks or offers, three or four for each kind of friend: a young kinsman commended to the
  *  house (Cicero, Letters to Friends 13 passim; the young man taken into a Roman house, Polybius 31.23–24), the court's
@@ -331,16 +331,16 @@ export const TIE_GUEST = {
 
 /** The friend's answer opens by how your letter went: a gift answered in kind, a warm letter, a question. */
 const HEADS: Opening[] = [
-  { ok: (_s, c) => Number(c.ans) === 1 && giftBack(c) > 0, text: (_s, c) => `${writer(c)} has answered from ${townOf(c)}, and your gift has done its work: with his letter comes ${returnOf(c)}, worth about ${den(giftBack(c))}.` },
-  { ok: (_s, c) => Number(c.ans) === 1 && giftBack(c) > 0, text: (_s, c) => `Your gift reached ${townOf(c)} before the winter, and ${writer(c)} answers it in kind: ${returnOf(c)}, worth about ${den(giftBack(c))}, comes with a letter in his own hand thanking the son of the house for remembering the old tie.` },
-  { ok: (_s, c) => Number(c.ans) === 1 && giftBack(c) > 0, text: (_s, c) => `A ship's master unloads ${returnOf(c)} at your door, worth about ${den(giftBack(c))}, and with it a letter from ${writer(c)} at ${townOf(c)}: a gift is answered with a gift, he writes, as your fathers taught each other.` },
-  { ok: (_s, c) => Number(c.ans) === 1 && giftBack(c) > 0, text: (_s, c) => `${writer(c)}'s answer comes from ${townOf(c)} with a servant who will not go until he has seen it opened: ${returnOf(c)}, worth about ${den(giftBack(c))}, for the house that remembered his.` },
-  { ok: (_s, c) => Number(c.ans) !== 3 && !(Number(c.ans) === 1 && giftBack(c) > 0), text: (_s, c) => `${writer(c)} has answered your letter from ${townOf(c)}. He read it twice, he says, and then read it aloud to his household.` },
-  { ok: (_s, c) => Number(c.ans) !== 3 && !(Number(c.ans) === 1 && giftBack(c) > 0), text: (_s, c) => `A letter comes back from ${townOf(c)} in ${writer(c)}'s own hand, not a secretary's: he has kept yours, he says, beside your father's.` },
-  { ok: (_s, c) => Number(c.ans) !== 3 && !(Number(c.ans) === 1 && giftBack(c) > 0), text: (_s, c) => `${writer(c)} writes again from ${townOf(c)}, at greater length than before: the son writes like the father, he says, and he is glad of it.` },
-  { ok: (_s, c) => Number(c.ans) === 3, text: (_s, c) => `${writer(c)} writes again from ${townOf(c)}, pleased that the son of the house asked how things stand there: a man who asks, he says, is a man who means to come one day.` },
-  { ok: (_s, c) => Number(c.ans) === 3, text: (_s, c) => `From ${townOf(c)} comes ${writer(c)}'s second letter, franker than the first: a man who asks about a court, he writes, deserves the truth about it.` },
-  { ok: (_s, c) => Number(c.ans) === 3, text: (_s, c) => `${writer(c)} answers your questions from ${townOf(c)} at length, and ends with a question of his own.` },
+  { ok: (_s, c) => Number(c.ans) === 1 && giftBack(c) > 0, text: (s, c) => `${writer(c)} has answered from ${townOf(s, c)}, and your gift has done its work: with his letter comes ${returnOf(c)}, worth about ${den(giftBack(c))}.` },
+  { ok: (_s, c) => Number(c.ans) === 1 && giftBack(c) > 0, text: (s, c) => `Your gift reached ${townOf(s, c)} before the winter, and ${writer(c)} answers it in kind: ${returnOf(c)}, worth about ${den(giftBack(c))}, comes with a letter in his own hand thanking the son of the house for remembering the old tie.` },
+  { ok: (_s, c) => Number(c.ans) === 1 && giftBack(c) > 0, text: (s, c) => `A ship's master unloads ${returnOf(c)} at your door, worth about ${den(giftBack(c))}, and with it a letter from ${writer(c)} ${atSeat(townOf(s, c))}: a gift is answered with a gift, he writes, as your fathers taught each other.` },
+  { ok: (_s, c) => Number(c.ans) === 1 && giftBack(c) > 0, text: (s, c) => `${writer(c)}'s answer comes from ${townOf(s, c)} with a servant who will not go until he has seen it opened: ${returnOf(c)}, worth about ${den(giftBack(c))}, for the house that remembered his.` },
+  { ok: (_s, c) => Number(c.ans) !== 3 && !(Number(c.ans) === 1 && giftBack(c) > 0), text: (s, c) => `${writer(c)} has answered your letter from ${townOf(s, c)}. He read it twice, he says, and then read it aloud to his household.` },
+  { ok: (_s, c) => Number(c.ans) !== 3 && !(Number(c.ans) === 1 && giftBack(c) > 0), text: (s, c) => `A letter comes back from ${townOf(s, c)} in ${writer(c)}'s own hand, not a secretary's: he has kept yours, he says, beside your father's.` },
+  { ok: (_s, c) => Number(c.ans) !== 3 && !(Number(c.ans) === 1 && giftBack(c) > 0), text: (s, c) => `${writer(c)} writes again from ${townOf(s, c)}, at greater length than before: the son writes like the father, he says, and he is glad of it.` },
+  { ok: (_s, c) => Number(c.ans) === 3, text: (s, c) => `${writer(c)} writes again from ${townOf(s, c)}, pleased that the son of the house asked how things stand there: a man who asks, he says, is a man who means to come one day.` },
+  { ok: (_s, c) => Number(c.ans) === 3, text: (s, c) => `From ${townOf(s, c)} comes ${writer(c)}'s second letter, franker than the first: a man who asks about a court, he writes, deserves the truth about it.` },
+  { ok: (_s, c) => Number(c.ans) === 3, text: (s, c) => `${writer(c)} answers your questions from ${townOf(s, c)} at length, and ends with a question of his own.` },
 ];
 
 /** Take the young man in (lodged: under your roof for a season; else lodged with a client) and set his coming back:
@@ -418,13 +418,13 @@ function tieGuest(s: GameState): void {
 }
 const wayOf = (c: Ctx) => String(c.way || 'thanks');
 const GUEST_OPEN: Opening[] = [
-  { ok: (_s, c) => wayOf(c) === 'thanks' && Number(c.warm) === 1, text: (_s, c) => `A letter comes from ${townOf(c)} in a hand you know: ${youngOf(c)}, the young man your house took in, writes from home to thank you, and ${courtOf(c)} thanks you with him. With the letter comes a gift worth ${den(Number(c.gift))}.` },
+  { ok: (_s, c) => wayOf(c) === 'thanks' && Number(c.warm) === 1, text: (s, c) => `A letter comes from ${townOf(s, c)} in a hand you know: ${youngOf(c)}, the young man your house took in, writes from home to thank you, and ${courtOf(c)} thanks you with him. With the letter comes a gift worth ${den(Number(c.gift))}.` },
   { ok: (_s, c) => wayOf(c) === 'thanks' && Number(c.warm) === 1, text: (_s, c) => `${youngOf(c)} has not forgotten his season under your roof. His letter, in a Latin much improved, says his ${relOf(c)} speaks of your house at every dinner, and comes with a gift worth ${den(Number(c.gift))}.` },
-  { ok: (_s, c) => wayOf(c) === 'thanks' && Number(c.warm) !== 1, text: (_s, c) => `A short letter comes from ${townOf(c)}: ${youngOf(c)}, whom you once commended to a client's lodging, thanks your house for its trouble, politely and no more, and sends a small gift worth ${den(Number(c.gift))}.` },
+  { ok: (_s, c) => wayOf(c) === 'thanks' && Number(c.warm) !== 1, text: (s, c) => `A short letter comes from ${townOf(s, c)}: ${youngOf(c)}, whom you once commended to a client's lodging, thanks your house for its trouble, politely and no more, and sends a small gift worth ${den(Number(c.gift))}.` },
   { ok: (_s, c) => wayOf(c) === 'envoy', text: (s, c) => `${youngOf(c)} has come to Rome among ${envoysOf(s, c)}, older and in better clothes, and the first Roman he writes to is you: the embassy's business will go better, he says, if a man of your house speaks for it.` },
   { ok: (_s, c) => wayOf(c) === 'envoy', text: (s, c) => `Among ${envoysOf(s, c)} who come to Rome this year is ${youngOf(c)}, the young man your house took in, and he asks to see you before they are heard: will you speak for them?` },
   { ok: (_s, c) => wayOf(c) === 'debt', text: (_s, c) => `A banker's slave brings a sealed bag and a letter: ${youngOf(c)}, back among his own people, sends what your house spent on his keep, and half as much again, "for a guest who would not be a burden".` },
-  { ok: (_s, c) => wayOf(c) === 'debt', text: (_s, c) => `${youngOf(c)} writes from ${townOf(c)} that he has come into his share of his family's lands, and that the first debt he means to pay is the one he owes your house: with the letter comes a draft on a banker for the cost of his keep, and half as much again.` },
+  { ok: (_s, c) => wayOf(c) === 'debt', text: (s, c) => `${youngOf(c)} writes from ${townOf(s, c)} that he has come into his share of his family's lands, and that the first debt he means to pay is the one he owes your house: with the letter comes a draft on a banker for the cost of his keep, and half as much again.` },
 ];
 
 /** Move the court's regard for you and say so, with its numbers. */
@@ -490,7 +490,7 @@ const EV: Record<string, EventDef> = {
         } },
       { label: 'Let the letter lie unanswered.',
         hint: (s, c) => `Their regard for you ${sg(TIE_LIE_REGARD)} (${num(youNow(s, c))} → ${num(after(s, c, TIE_LIE_REGARD))}): an old friendship left to cool`,
-        effect: (s, c) => fx.join(`The letter goes into a chest unanswered. In ${townOf(c)} they will notice`, moveRegard(s, c, TIE_LIE_REGARD)) },
+        effect: (s, c) => fx.join(`The letter goes into a chest unanswered. In ${townOf(s, c)} they will notice`, moveRegard(s, c, TIE_LIE_REGARD)) },
     ],
   },
   tie_reply: {
@@ -510,7 +510,7 @@ const EV: Record<string, EventDef> = {
         hint: (s, c) => `${giftBack(c) ? `You keep his gift (+${giftBack(c).toLocaleString('en-US')} denarii). ` : ''}${cap(regardHint(s, c, TIE_REPLY.refuseRegard))}. The young man will not write to your house`,
         effect: (s, c) => {
           noteFriend(s, c, `your house would not take in ${kinOf(c)}${c.young ? ` ${c.young}` : ''}`);
-          return fx.join(`You write a courteous letter of regret. In ${townOf(c)} it is read as what it is, and ${youngOf(c)} will not write to your house`, backFx(s, c), moveRegard(s, c, TIE_REPLY.refuseRegard));
+          return fx.join(`You write a courteous letter of regret. In ${townOf(s, c)} it is read as what it is, and ${youngOf(c)} will not write to your house`, backFx(s, c), moveRegard(s, c, TIE_REPLY.refuseRegard));
         } }),
       // the court's news, with a warning
       only('news', { label: 'Carry his warning to the men who should hear it.',

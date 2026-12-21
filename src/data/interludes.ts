@@ -134,6 +134,19 @@ export const INTERLUDE_FIGURES: Record<string, Figure[]> = {
       bio: 'A peasant\'s son from Moesia, called "Hand on Hilt" by his soldiers.', reign: 270, dies: 275, death: 'murdered near Byzantium by officers who had been shown a forged list of men he meant to execute' },
     { key: 'probus', praenomen: 'Marcus', nomen: 'Aurelius', cognomen: 'Probus', born: 232, faction: 'moderates', stats: [9, 17, 9, 14, 9], traits: ['honest', 'veteran'],
       bio: 'A gardener\'s son from Sirmium, the best officer in the army of the Danube.', reign: 276, dies: 282, death: 'killed by his soldiers, whom he had set to draining marshes' },
+    // Round 446: the throne after Probus. Carus, prefect of the guard, hailed in 282, dead beyond the Tigris in 283
+    // (Eutropius 9.18.1; Aurelius Victor 38.1–4); his son Carinus, killed by his own officers after the battle by the
+    // Margus in 285 (Eutropius 9.20.2; Aurelius Victor 39.11–12); and Diocletian, hailed at Nicomedia in November 284
+    // (Aurelius Victor 39.1; Lactantius, Deaths of the Persecutors 7–9). The Diocletian of the 303 start (data/
+    // contemporaries.ts 'diocletian') is that start's own ruler and is never seated late, so the rising man has a key of
+    // his own, as Constantine has 'constantine_y': every check for Diocletian reads both.
+    { key: 'carus', praenomen: 'Marcus', nomen: 'Aurelius', cognomen: 'Carus', born: 224, faction: 'optimates', stats: [10, 15, 10, 12, 11], traits: ['stoic', 'veteran'],
+      bio: 'Prefect of Probus\' guard, born at Narbo in Gaul, an old soldier with two grown sons he means to make Caesars.', reign: 282, dies: 283, death: 'in his tent beyond the Tigris, after taking Ctesiphon: struck by lightning, his men said' },
+    { key: 'carinus', praenomen: 'Marcus', nomen: 'Aurelius', cognomen: 'Carinus', born: 250, faction: 'populares', stats: [9, 11, 9, 7, 8], traits: ['epicurean', 'brave'],
+      bio: 'Carus\' elder son, with a taste for actors, banquets and other men\'s wives.', reign: 283, dies: 285, death: 'cut down by his own officers after the battle by the river Margus, which his army was winning' },
+    { key: 'diocletian_r', praenomen: 'Gaius', nomen: 'Aurelius Valerius', cognomen: 'Diocletianus', born: 244, faction: 'optimates', stats: [10, 12, 14, 17, 9], traits: ['shrewd', 'veteran'],
+      bio: 'Born Diocles, a Dalmatian of humble birth, some say a freedman\'s son, rising among the officers of the Danube army: careful, clever and patient.', reign: 284, dies: 311,
+      death: 'in his palace at Spalatum, where he grew cabbages and told the colleagues who begged him to take up the purple again to come and see them', house: { patrician: false, prestige: 10, wealth: 80_000 } },
   ],
   i_335: [
     { key: 'constantius_ii', praenomen: 'Flavius', nomen: 'Iulius', cognomen: 'Constantius', born: 317, faction: 'moderates', stats: [9, 13, 15, 13, 10], traits: ['pious', 'deceitful'],

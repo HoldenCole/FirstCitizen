@@ -130,7 +130,7 @@ export const COLLOQUIA: Colloquium[] = [
   { id: 'colq_emesa', year: 272, month: 7, power: 'palmyra', ruler: 'Zenobia', court: 'the Palmyrene court', caesar: ['aurelian'], provinces: ['syria', 'aegyptus'], duringWar: true,
     away: 'Zenobia, who called herself Augusta and held the East from Egypt to Ancyra, has been taken at the Euphrates and brought before Aurelian at Emesa. She laid the blame on her counsellors, and Cassius Longinus, the great critic, has been put to death; she is kept for Caesar\'s triumph.' },
   // Peter the Patrician, fragments 13–14
-  { id: 'colq_nisibis', year: 298, month: 9, power: 'persia', ruler: 'Narseh', court: 'the Persian court', caesar: ['diocletian'], provinces: ['syria'],
+  { id: 'colq_nisibis', year: 298, month: 9, power: 'persia', ruler: 'Narseh', court: 'the Persian court', caesar: ['diocletian', 'diocletian_r'], provinces: ['syria'],
     away: 'At Nisibis, Diocletian has made peace with King Narseh. The Persians give up five provinces beyond the Tigris, the river is the frontier, Rome crowns the king of Iberia, and all trade between the two empires is to pass through Nisibis. Narseh gets back his wives and children.' },
   // Eusebius, Life of Constantine 4.8–13 (no year is given: after the victory over Licinius in 324)
   { id: 'colq_persae', year: 325, month: 2, power: 'persia', ruler: 'Shapur II', court: 'the Persian court', caesar: ['constantine'], provinces: ['syria'],
@@ -225,7 +225,7 @@ const stillOn = (id: string) => (s: GameState): boolean => holds(s, colOf(id)) &
 // ————— the words and the effects —————
 
 /** The Caesars of the third and fourth centuries, whom the dinner table never needed. */
-const LATER: Record<string, string> = { valerian: 'Valerian', gallienus: 'Gallienus', claudius_g: 'Claudius', aurelian: 'Aurelian', probus: 'Probus', diocletian: 'Diocletian', constantine: 'Constantine' };
+const LATER: Record<string, string> = { valerian: 'Valerian', gallienus: 'Gallienus', claudius_g: 'Claudius', aurelian: 'Aurelian', probus: 'Probus', carus: 'Carus', carinus: 'Carinus', diocletian: 'Diocletian', diocletian_r: 'Diocletian', constantine: 'Constantine' };
 /** "Hadrian", "Aurelian". */
 function caesarOf(s: GameState): { pr?: Person; name: string } {
   const pr = reigningPrinceps(s);

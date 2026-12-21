@@ -14,7 +14,7 @@
 import type { ForeignWar, GameState } from './types';
 import { BONDS, bindsAgainstRome, movesAgainstRome, type BondDef } from '../data/alliances';
 import { HIST_BY_ID } from '../data/histwars';
-import { POWER_DEFS, powerExists } from '../data/powers';
+import { POWER_DEFS, powerExists, seatIn } from '../data/powers';
 import { RIVALRIES } from '../data/rivalries';
 import { atWarWithRome, choiceKey, foreignOf, foreignView, rulerNow, warAgainst } from './foreignState';
 import { chance, clamp } from './rng';
@@ -61,11 +61,12 @@ export function bonded(s: GameState, a: string, b: string): boolean {
 }
 
 /** For the people's card: "Kin to the court of Sinope: Tigranes married Cleopatra, Mithridates' daughter (Justin 38.3)";
- *  a contact that binds nothing reads "In touch with Parthia: …". */
-export function bondCard(b: BondDef, id: string): string {
+ *  a contact that binds nothing reads "In touch with Parthia: …". The court is named by its seat in the year given
+ *  (Tigranocerta in Tigranes' years of empire: data/powers.ts seatIn), else by its capital. */
+export function bondCard(b: BondDef, id: string, year?: number): string {
   const o = POWER_DEFS[partnerOf(b, id)];
   const to = o.kind === 'tribes' ? o.people : o.name;
-  const head = b.binds === 'none' ? `In touch with ${to}` : b.kind === 'kin' ? `Kin to the court of ${o.capital.name}` : `Sworn allies of ${to}`;
+  const head = b.binds === 'none' ? `In touch with ${to}` : b.kind === 'kin' ? `Kin to the court of ${(year === undefined ? o.capital : seatIn(o, year)).name}` : `Sworn allies of ${to}`;
   return `${head}: ${b.card} (${b.source.split(';')[0].trim()}).`;
 }
 

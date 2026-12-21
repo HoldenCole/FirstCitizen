@@ -35,7 +35,7 @@
 // court was at war with Rome, cleared in the first January after QUIET_MONTHS have passed.
 import type { GameState, War } from './types';
 import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from './events';
-import { POWER_DEFS, bordersIn, footingIn, powerExists, rulerIn } from '../data/powers';
+import { bordersIn, footingIn, POWER_DEFS, powerExists, rulerIn, seatIn } from '../data/powers';
 import { HIST_BY_ID } from '../data/histwars';
 import { KING_HOLDS, bindsAgainstRome, type BondDef, type KingHold } from '../data/alliances';
 import { PROVINCES } from '../data/world';
@@ -313,7 +313,7 @@ const heC = (s: GameState, c: Ctx) => he(s, P(c));
 const hisC = (s: GameState, c: Ctx) => his(s, P(c));
 const himC = (s: GameState, c: Ctx) => (heC(s, c) === 'she' ? 'her' : 'him');
 const title = (s: GameState, c: Ctx) => (queen(s, P(c)) ? 'queen' : 'king');
-const capital = (c: Ctx) => POWER_DEFS[P(c)]?.capital.name ?? name(P(c));
+const capital = (s: GameState, c: Ctx) => { const d = POWER_DEFS[P(c)]; return d ? seatIn(d, s.year).name : name(P(c)); };
 const odds = (s: GameState, c: Ctx, add = 0) => faithOdds(s, W(s, c), P(c), F(c), K(c), add);
 const warName = (s: GameState, c: Ctx) => W(s, c)?.name ?? 'Rome\'s enemy';
 const provName = (s: GameState) => { const p = s.player.command?.province; return (p && PROVINCES[p]?.name) || 'your province'; };
@@ -333,11 +333,11 @@ const OPENINGS: Opening[] = [
   // Bocchus' envoys to Marius and then to Sulla (Sallust, Jugurtha 102–104)
   { text: (s, c) => `Five envoys of ${king(s, c)} come to you, the first men of ${hisC(s, c)} court. Their ${queen(s, P(c)) ? 'mistress' : 'master'} has had envoys from ${who(s, F(c))} as well, with gold and the promise of a share of what is taken from Rome, and ${heC(s, c)} would know from you, ${hisC(s, c)} friend among the Romans, what Rome gives a ${title(s, c)} who keeps faith in the war with ${warName(s, c)}.` },
   // Appius Claudius kept waiting at Antioch to demand Mithridates of Tigranes (Plutarch, Lucullus 21)
-  { ok: (s, c) => Number(c.kin) === 1 && binding(s, P(c), F(c))?.kind === 'kin', text: (s, c) => `A letter comes from ${capital(c)}. ${cap(who(s, F(c)))}, kin of its king, has asked him for men, and a Roman envoy who came to ask the opposite was kept waiting for days among the king's servants before he was heard. ${cap(king(s, c))} has given neither of them an answer yet: he writes to you first.` },
+  { ok: (s, c) => Number(c.kin) === 1 && binding(s, P(c), F(c))?.kind === 'kin', text: (s, c) => `A letter comes from ${capital(s, c)}. ${cap(who(s, F(c)))}, kin of its king, has asked him for men, and a Roman envoy who came to ask the opposite was kept waiting for days among the king's servants before he was heard. ${cap(king(s, c))} has given neither of them an answer yet: he writes to you first.` },
   // Deiotarus, who had to answer to Caesar for having chosen Pompey (Cicero, For King Deiotarus 10–14)
   { ok: (_s, c) => String(c.kind) === 'client', text: (s, c) => `King ${king(s, c)} writes to you in his own hand, as a client to his patron. Rome is at war with ${who(s, F(c))}, whose armies are not far from his frontier. He has kept faith with the Roman people all his life, he says, and he asks what it will be worth to him this time, if he chooses wrongly and Rome loses.` },
   { ok: (_s, c) => String(c.kind) === 'governor', text: (s, c) => `A rider comes in from the frontier of ${provName(s)}: ${king(s, c)}, the ${title(s, c)} beyond it, has had envoys of ${who(s, F(c))} at ${hisC(s, c)} court for a month. ${cap(hisC(s, c))} officers let it be known that ${heC(s, c)} waits to hear from the Roman governor before he answers them.` },
-  { ok: (s, c) => String(c.kind) === 'friend' && !!s.foreign?.[P(c)]?.friend, text: (s, c) => `Your guest-friend ${s.foreign?.[P(c)]?.friend ?? ''} writes from ${capital(c)}: ${who(s, F(c))} has asked the ${title(s, c)} for men and passage, and the court is divided. ${cap(king(s, c))} will hear a letter from you, he says, before ${heC(s, c)} decides.` },
+  { ok: (s, c) => String(c.kind) === 'friend' && !!s.foreign?.[P(c)]?.friend, text: (s, c) => `Your guest-friend ${s.foreign?.[P(c)]?.friend ?? ''} writes from ${capital(s, c)}: ${who(s, F(c))} has asked the ${title(s, c)} for men and passage, and the court is divided. ${cap(king(s, c))} will hear a letter from you, he says, before ${heC(s, c)} decides.` },
 ];
 
 /** The king chooses, with the odds the patron's answer gave him; the line that tells it (and the patron's own costs). */

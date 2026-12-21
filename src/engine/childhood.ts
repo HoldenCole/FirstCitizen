@@ -297,7 +297,8 @@ export function unseenTriumph(s: GameState): { at: number; name: string; over: s
     for (let j = i - 1; j >= 0 && when - (s.log[j].year * 12 + s.log[j].month) <= 36; j--) { const v = VICTORY_LOG.exec(s.log[j].text); if (v) { over = v[1]; break; } }
     return { at: when, name: m[1], over, sight: '', two: false };
   }
-  const ruler = reigningPrinceps(s)?.hist;
+  // the rising Diocletian of the earlier starts is the Diocletian of the triumph (data/interludes.ts 'diocletian_r')
+  const ruler = reigningPrinceps(s)?.hist === 'diocletian_r' ? 'diocletian' : reigningPrinceps(s)?.hist;
   const t = IMPERIAL_TRIUMPHS.find((x) => { const when = x.y * 12 + x.m; return when <= now && now - when <= TRIUMPH_WINDOW && when > seen && ruler === x.under && (x.alive ?? []).every((k) => Object.values(s.people).some((p) => p.alive && p.hist === k)) && beatDue(s, x.after) === 'due'; });
   return t ? { at: t.y * 12 + t.m, name: t.name, over: t.over, sight: t.sight, two: !!t.two } : undefined;
 }

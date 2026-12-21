@@ -99,7 +99,7 @@ const cap1 = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 const den = (n: number): string => `${n.toLocaleString('en-US')} denarii`;
 const pid = (c: Ctx): string => String(c.power);
 const people = (c: Ctx): string => POWER_DEFS[pid(c)]?.people ?? 'the people across the border';
-const town = (c: Ctx): string => (c.town ? String(c.town) : hostTown(pid(c), String(c.name)));
+const town = (s: GameState, c: Ctx): string => (c.town ? String(c.town) : hostTown(pid(c), String(c.name), s.year));
 const provN = (s: GameState, c: Ctx): string => provinceNameIn(String(c.prov), s.year);
 /** The river that is the frontier, where it is one in that year; else none. */
 function river(s: GameState, c: Ctx): string | undefined {
@@ -194,7 +194,7 @@ function nameGo(s: GameState, id: string, prov: string): void {
     if (name) {
       s.sflags.vicTie = k.tie;
       s.sflags.vicOf = exterKey(id, k.who.name);
-      if (k.tie !== 'self' && !reignsNow(s, k.who)) s.sflags.vicTown = hostTown(id, k.who.name);
+      if (k.tie !== 'self' && !reignsNow(s, k.who)) s.sflags.vicTown = hostTown(id, k.who.name, s.year);
     }
   }
   if (!name) {
@@ -210,7 +210,7 @@ function nameGo(s: GameState, id: string, prov: string): void {
   if (y0 >= floor) return;
   f.you = floor;
   const c = goCtx(s, prov);
-  log(s, `${String(name)} of ${town(c)}, ${tieWho(s, c)}, sends word that he will speak for ${people(c)} to the governor of ${provN(s, c)}: their regard for you ${sgn(floor - y0)} (now ${floor}), for the friendship's sake.`, 'world');
+  log(s, `${String(name)} of ${town(s, c)}, ${tieWho(s, c)}, sends word that he will speak for ${people(c)} to the governor of ${provN(s, c)}: their regard for you ${sgn(floor - y0)} (now ${floor}), for the friendship's sake.`, 'world');
 }
 
 /** Each month: notice the command, name the neighbour and his go-between once, queue his scenes, and part at the end;
@@ -299,7 +299,7 @@ function parting(s: GameState): boolean {
     if (waited < VIC_PART_WAIT) return false;
     // a few years and still no quiet month: he writes instead
     const c = goCtx(s, String(s.sflags.vicProv));
-    log(s, `${name} of ${town(c)} writes from among ${people(c)}: there was never an hour to take leave of you after your command in ${provN(s, c)}, and he sends his greeting and asks to be remembered.`, 'world');
+    log(s, `${name} of ${town(s, c)} writes from among ${people(c)}: there was never an hour to take leave of you after your command in ${provN(s, c)}, and he sends his greeting and asks to be remembered.`, 'world');
     if (rec) noteExterus(s, rec, `wrote his farewell, when there was no hour to part after your command in ${provN(s, c)}`);
     forget(s);
     return true;
@@ -400,10 +400,10 @@ function brokeWith(s: GameState, c: Ctx): string {
 /** The boy grown carries his father's half of the token, if his father broke one with your house. */
 const fatherHalf = (s: GameState, c: Ctx): boolean => { const x = backRec(s, c); return !!(x?.of && s.exteri?.[x.of]?.token); };
 const TOKEN_OPEN: Opening[] = [
-  { ok: (s, c) => !isBoy(s, c) && c.place === 'rome', text: (s, c) => `A stranger in a travel-stained cloak is at your door with half of a bronze token, two hands clasped and broken at the wrists, and asks your steward to match it. The half your house keeps fits: ${String(c.name)} of ${town(c)}, of ${people(c)}, who broke it with ${brokeWith(s, c)} in ${yearLabel(backRec(s, c)?.since ?? s.year)}, has come to Rome.` },
-  { ok: (s, c) => !isBoy(s, c) && c.place === 'rome', text: (s, c) => `Your steward comes in holding half of a bronze token and the half your house keeps, and they fit. The man who brought it waits in the atrium: ${String(c.name)} of ${town(c)}, of ${people(c)}, greyer than when he broke it with ${brokeWith(s, c)}, who has come a long way to Rome.` },
-  { ok: (s, c) => !isBoy(s, c) && c.place === 'prov', text: (s, c) => `A rider comes to your camp in ${provN(s, c)} under a green branch and asks for the governor by his family's name. In his hand is half of a bronze token, and the other half is in your baggage: ${String(c.name)} of ${town(c)}, who broke it with ${brokeWith(s, c)}, has heard who governs beside his people.` },
-  { ok: (s, c) => isBoy(s, c) && c.place === 'rome', text: (s, c) => `${String(c.name)} of ${town(c)}, the boy your house raised, is at your door: a bearded man now, with a sword-belt and the Latin your house taught him${fatherHalf(s, c) ? `, and in his hand his father's half of the token` : ''}.` },
+  { ok: (s, c) => !isBoy(s, c) && c.place === 'rome', text: (s, c) => `A stranger in a travel-stained cloak is at your door with half of a bronze token, two hands clasped and broken at the wrists, and asks your steward to match it. The half your house keeps fits: ${String(c.name)} of ${town(s, c)}, of ${people(c)}, who broke it with ${brokeWith(s, c)} in ${yearLabel(backRec(s, c)?.since ?? s.year)}, has come to Rome.` },
+  { ok: (s, c) => !isBoy(s, c) && c.place === 'rome', text: (s, c) => `Your steward comes in holding half of a bronze token and the half your house keeps, and they fit. The man who brought it waits in the atrium: ${String(c.name)} of ${town(s, c)}, of ${people(c)}, greyer than when he broke it with ${brokeWith(s, c)}, who has come a long way to Rome.` },
+  { ok: (s, c) => !isBoy(s, c) && c.place === 'prov', text: (s, c) => `A rider comes to your camp in ${provN(s, c)} under a green branch and asks for the governor by his family's name. In his hand is half of a bronze token, and the other half is in your baggage: ${String(c.name)} of ${town(s, c)}, who broke it with ${brokeWith(s, c)}, has heard who governs beside his people.` },
+  { ok: (s, c) => isBoy(s, c) && c.place === 'rome', text: (s, c) => `${String(c.name)} of ${town(s, c)}, the boy your house raised, is at your door: a bearded man now, with a sword-belt and the Latin your house taught him${fatherHalf(s, c) ? `, and in his hand his father's half of the token` : ''}.` },
   { ok: (s, c) => isBoy(s, c) && c.place === 'prov', text: (s, c) => `${String(c.name)}, the boy your house raised, rides into your camp in ${provN(s, c)} at the head of a dozen of his people's horsemen and greets you in good Latin${fatherHalf(s, c) ? `, his father's half of the token on a cord at his neck` : ''}.` },
 ];
 const tokenAsk = (c: Ctx): 'hearing' | 'brother' | 'loan' => (c.ask === 'brother' || c.ask === 'loan' ? c.ask : 'hearing');
@@ -487,25 +487,25 @@ const stranger = (_s: GameState, c: Ctx): boolean => !c.tie;
 
 // —— openings ——
 const MARKET_OPEN: Opening[] = [
-  { ok: stranger, text: (s, c) => `${String(c.name)} of ${town(c)}, a noble of ${people(c)}, comes to your tribunal with a dozen kinsmen in their best cloaks. They ask for what their fathers had: a market ${bank(s, c)}, where they can sell what they have and buy wine and iron. ${cap1(rulerDoes(s, c, 'stands', 'stand'))} behind the request, he says.` },
-  { ok: stranger, text: (s, c) => `A rider comes ${across(s, c)} under a green branch: ${String(c.name)} of ${town(c)}, who speaks for ${rulerMid(s, pid(c))}. ${cap1(people(c))} want a market on your side, with days and a place, as between neighbours who mean to stay neighbours.` },
-  { ok: stranger, text: (s, c) => `Your quaestor reports that traders of ${people(c)} have been selling ${bank(s, c)} in ${provN(s, c)} without leave, and the customs men want them flogged. The next morning ${String(c.name)} of ${town(c)} is at your door: let there be a market, he says, and let it be lawful.` },
-  { ok: tied, text: (s, c) => `${String(c.name)} of ${town(c)}, ${tieWho(s, c)}, comes to your tribunal as a friend comes, with no green branch and no interpreter. ${pastLine(s, c)} He has come about a market ${bank(s, c)}: ${people(c)} want days and a place to trade, and he would rather ask it of you than of any governor Rome could send.` },
-  { ok: tied, text: (s, c) => `A letter in a hand your house knows comes ${across(s, c)} before the man himself: ${String(c.name)} of ${town(c)}, ${tieWho(s, c)}, greets the governor of ${provN(s, c)} as a friend. ${pastLine(s, c)} ${cap1(people(c))} want a market on your side, he writes, and he has told them you are a man who keeps faith.` },
+  { ok: stranger, text: (s, c) => `${String(c.name)} of ${town(s, c)}, a noble of ${people(c)}, comes to your tribunal with a dozen kinsmen in their best cloaks. They ask for what their fathers had: a market ${bank(s, c)}, where they can sell what they have and buy wine and iron. ${cap1(rulerDoes(s, c, 'stands', 'stand'))} behind the request, he says.` },
+  { ok: stranger, text: (s, c) => `A rider comes ${across(s, c)} under a green branch: ${String(c.name)} of ${town(s, c)}, who speaks for ${rulerMid(s, pid(c))}. ${cap1(people(c))} want a market on your side, with days and a place, as between neighbours who mean to stay neighbours.` },
+  { ok: stranger, text: (s, c) => `Your quaestor reports that traders of ${people(c)} have been selling ${bank(s, c)} in ${provN(s, c)} without leave, and the customs men want them flogged. The next morning ${String(c.name)} of ${town(s, c)} is at your door: let there be a market, he says, and let it be lawful.` },
+  { ok: tied, text: (s, c) => `${String(c.name)} of ${town(s, c)}, ${tieWho(s, c)}, comes to your tribunal as a friend comes, with no green branch and no interpreter. ${pastLine(s, c)} He has come about a market ${bank(s, c)}: ${people(c)} want days and a place to trade, and he would rather ask it of you than of any governor Rome could send.` },
+  { ok: tied, text: (s, c) => `A letter in a hand your house knows comes ${across(s, c)} before the man himself: ${String(c.name)} of ${town(s, c)}, ${tieWho(s, c)}, greets the governor of ${provN(s, c)} as a friend. ${pastLine(s, c)} ${cap1(people(c))} want a market on your side, he writes, and he has told them you are a man who keeps faith.` },
 ];
 const RAID_OPEN: Opening[] = [
-  { ok: stranger, text: (s, c) => `Smoke on the skyline: young men of ${people(c)} have come ${across(s, c)}, burned two farms in ${provN(s, c)} and driven off the cattle. Before your horsemen can saddle, ${String(c.name)} of ${town(c)} rides in under a green branch. The elders did not send them, he swears; among his people a raid beyond their own borders is no disgrace, only a young man's schooling, and he has come to settle it.` },
-  { ok: stranger, text: (s, c) => `${String(c.name)} of ${town(c)} is waiting in your courtyard at dawn, mud to the knees. Thirty of his people's young men crossed in the night against the elders' word and are out among the farms of ${provN(s, c)}; he has come to make amends before you make war, and ${rulerDoes(s, c, 'wants', 'want')} no war with Rome.` },
-  { ok: stranger, text: (s, c) => `The village headmen of ${provN(s, c)} come to you in a body: raiders from ${across(s, c)} have taken their cattle and burned a granary. That afternoon ${String(c.name)} of ${town(c)} follows them into your tribunal with an offer. The young men are hot-headed, he says, and the elders ashamed.` },
-  { ok: tied, text: (s, c) => `Young men of ${people(c)} have come ${across(s, c)} and burned farms in ${provN(s, c)}, and before the smoke clears ${String(c.name)} of ${town(c)}, ${tieWho(s, c)}, rides in to settle it himself, for your house's sake. ${pastLine(s, c)}` },
-  { ok: tied, text: (s, c) => `${String(c.name)} of ${town(c)}, ${tieWho(s, c)}, waits in your courtyard at dawn, ashamed to come on such business: his people's young men crossed in the night against the elders' word and are out among the farms of ${provN(s, c)}. ${pastLine(s, c)} He asks you, as a friend of your house, to let him make it good.` },
+  { ok: stranger, text: (s, c) => `Smoke on the skyline: young men of ${people(c)} have come ${across(s, c)}, burned two farms in ${provN(s, c)} and driven off the cattle. Before your horsemen can saddle, ${String(c.name)} of ${town(s, c)} rides in under a green branch. The elders did not send them, he swears; among his people a raid beyond their own borders is no disgrace, only a young man's schooling, and he has come to settle it.` },
+  { ok: stranger, text: (s, c) => `${String(c.name)} of ${town(s, c)} is waiting in your courtyard at dawn, mud to the knees. Thirty of his people's young men crossed in the night against the elders' word and are out among the farms of ${provN(s, c)}; he has come to make amends before you make war, and ${rulerDoes(s, c, 'wants', 'want')} no war with Rome.` },
+  { ok: stranger, text: (s, c) => `The village headmen of ${provN(s, c)} come to you in a body: raiders from ${across(s, c)} have taken their cattle and burned a granary. That afternoon ${String(c.name)} of ${town(s, c)} follows them into your tribunal with an offer. The young men are hot-headed, he says, and the elders ashamed.` },
+  { ok: tied, text: (s, c) => `Young men of ${people(c)} have come ${across(s, c)} and burned farms in ${provN(s, c)}, and before the smoke clears ${String(c.name)} of ${town(s, c)}, ${tieWho(s, c)}, rides in to settle it himself, for your house's sake. ${pastLine(s, c)}` },
+  { ok: tied, text: (s, c) => `${String(c.name)} of ${town(s, c)}, ${tieWho(s, c)}, waits in your courtyard at dawn, ashamed to come on such business: his people's young men crossed in the night against the elders' word and are out among the farms of ${provN(s, c)}. ${pastLine(s, c)} He asks you, as a friend of your house, to let him make it good.` },
 ];
 const ASK_OPEN: Opening[] = [
-  { ok: stranger, text: (_s, c) => `Your command is nearly over, and ${String(c.name)} of ${town(c)} knows it. He comes one last time, on business of his own.` },
-  { ok: stranger, text: (_s, c) => `${String(c.name)} of ${town(c)} asks to see you alone, without the interpreters, which means it matters to him.` },
-  { ok: stranger, text: (_s, c) => `A letter in careful, bad Greek, and then the man himself: ${String(c.name)} of ${town(c)} has a favour to ask before Rome sends a governor who does not know him.` },
-  { ok: tied, text: (s, c) => `Your command is nearly over, and ${String(c.name)} of ${town(c)}, ${tieWho(s, c)}, comes one last time as a friend, on business of his own. ${pastLine(s, c)}` },
-  { ok: tied, text: (s, c) => `${String(c.name)} of ${town(c)}, ${tieWho(s, c)}, sends the interpreters away, as he always does with you, and asks a favour as between your houses. ${pastLine(s, c)}` },
+  { ok: stranger, text: (s, c) => `Your command is nearly over, and ${String(c.name)} of ${town(s, c)} knows it. He comes one last time, on business of his own.` },
+  { ok: stranger, text: (s, c) => `${String(c.name)} of ${town(s, c)} asks to see you alone, without the interpreters, which means it matters to him.` },
+  { ok: stranger, text: (s, c) => `A letter in careful, bad Greek, and then the man himself: ${String(c.name)} of ${town(s, c)} has a favour to ask before Rome sends a governor who does not know him.` },
+  { ok: tied, text: (s, c) => `Your command is nearly over, and ${String(c.name)} of ${town(s, c)}, ${tieWho(s, c)}, comes one last time as a friend, on business of his own. ${pastLine(s, c)}` },
+  { ok: tied, text: (s, c) => `${String(c.name)} of ${town(s, c)}, ${tieWho(s, c)}, sends the interpreters away, as he always does with you, and asks a favour as between your houses. ${pastLine(s, c)}` },
 ];
 /** "eight months" or "two years": how long ago the command ended, for a late parting. */
 const agoText = (c: Ctx): string => { const m = Number(c.ago) || 0; if (m < 12) return `${m} months`; const y = Math.round(m / 12); return y === 1 ? 'a year' : `${['', '', 'two', 'three', 'four'][y] ?? y} years`; };
@@ -514,8 +514,8 @@ const PART_OPEN: Opening[] = [
   { ok: notLate, text: (s, c) => `Your command in ${provN(s, c)} is over, and the baggage is packed.` },
   { ok: notLate, text: (s, c) => `Your successor has his lictors and his edict, and you are no longer the governor of ${provN(s, c)}.` },
   { ok: notLate, text: (s, c) => `The last of your accounts for ${provN(s, c)} are sealed and the road home is open.` },
-  { ok: (_s, c) => !!Number(c.late), text: (s, c) => `Your command in ${provN(s, c)} ended ${agoText(c)} ago, and there was never an hour for leave-taking; ${String(c.name)} of ${town(c)} has waited for one, and it has come.` },
-  { ok: (_s, c) => !!Number(c.late), text: (s, c) => `${String(c.name)} of ${town(c)} has come a long road with traders of his people, ${agoText(c)} after your command in ${provN(s, c)} ended, to take his leave of you as it should have been taken.` },
+  { ok: (_s, c) => !!Number(c.late), text: (s, c) => `Your command in ${provN(s, c)} ended ${agoText(c)} ago, and there was never an hour for leave-taking; ${String(c.name)} of ${town(s, c)} has waited for one, and it has come.` },
+  { ok: (_s, c) => !!Number(c.late), text: (s, c) => `${String(c.name)} of ${town(s, c)} has come a long road with traders of his people, ${agoText(c)} after your command in ${provN(s, c)} ended, to take his leave of you as it should have been taken.` },
 ];
 const OPENS: Record<Beat, Opening[]> = { market: MARKET_OPEN, raid: RAID_OPEN, ask: ASK_OPEN };
 
@@ -552,15 +552,15 @@ const partBody = (s: GameState, c: Ctx): string => {
   const f = s.foreign?.[pid(c)];
   // old friends part as old friends: the house's guest-friend, a man it knew, or his son or kinsman
   if (c.tie && y >= 0) {
-    if (isHouseFriend(s, pid(c), String(c.name))) return `${String(c.name)} of ${town(c)}, ${tieWho(s, c)}, ${seeOff(c)} and embraces you at the parting, as old friends part: the half of the token your houses keep says the rest, and the next governor, he says, will have to earn what you were given.${boy}${son}`;
-    if (tokenDue(s, c)) return `${String(c.name)} of ${town(c)}, ${tieWho(s, c)}, ${seeOff(c)}, and at the parting asks why your houses have never broken a token between them. He takes from his belt a little bronze token, two hands clasped, and holds it out to be broken between you.${boy}${son}`;
-    return `${String(c.name)} of ${town(c)}, ${tieWho(s, c)}, ${seeOff(c)} and embraces you at the parting, as old friends part, and asks to be remembered to your house${f?.friend ? ` and to ${f.friend}` : ''}.${boy}${son}`;
+    if (isHouseFriend(s, pid(c), String(c.name))) return `${String(c.name)} of ${town(s, c)}, ${tieWho(s, c)}, ${seeOff(c)} and embraces you at the parting, as old friends part: the half of the token your houses keep says the rest, and the next governor, he says, will have to earn what you were given.${boy}${son}`;
+    if (tokenDue(s, c)) return `${String(c.name)} of ${town(s, c)}, ${tieWho(s, c)}, ${seeOff(c)}, and at the parting asks why your houses have never broken a token between them. He takes from his belt a little bronze token, two hands clasped, and holds it out to be broken between you.${boy}${son}`;
+    return `${String(c.name)} of ${town(s, c)}, ${tieWho(s, c)}, ${seeOff(c)} and embraces you at the parting, as old friends part, and asks to be remembered to your house${f?.friend ? ` and to ${f.friend}` : ''}.${boy}${son}`;
   }
-  if (y >= 0 && f?.friend === String(c.name)) return `${String(c.name)} of ${town(c)}, your guest-friend, ${seeOff(c)} and embraces you at the parting: the next governor, he says, will have to earn what you were given.${boy}${son}`;
-  if (y >= VIC_FRIEND && f?.friend) return `${String(c.name)} of ${town(c)} ${seeOff(c)}, and asks to be remembered to your guest-friend among ${people(c)}, ${f.friend}.${boy}${son}`;
-  if (y >= VIC_FRIEND) return `${String(c.name)} of ${town(c)} ${seeOff(c)}. At the parting he takes from his belt a little bronze token, two hands clasped, the sign of guest-friendship that his people and yours both know, and holds it out to be broken between you.${boy}${son}`;
-  if (y >= 0) return `${String(c.name)} of ${town(c)} comes to see you off, correct and cool. You were a fair neighbour, he says; the next governor may be worse.${boy}${son}`;
-  return `${String(c.name)} of ${town(c)} does not come himself. A boy brings his message: the young men of ${people(c)} remember the governor of ${provN(s, c)}, and the border is not wide.${boy}${son}`;
+  if (y >= 0 && f?.friend === String(c.name)) return `${String(c.name)} of ${town(s, c)}, your guest-friend, ${seeOff(c)} and embraces you at the parting: the next governor, he says, will have to earn what you were given.${boy}${son}`;
+  if (y >= VIC_FRIEND && f?.friend) return `${String(c.name)} of ${town(s, c)} ${seeOff(c)}, and asks to be remembered to your guest-friend among ${people(c)}, ${f.friend}.${boy}${son}`;
+  if (y >= VIC_FRIEND) return `${String(c.name)} of ${town(s, c)} ${seeOff(c)}. At the parting he takes from his belt a little bronze token, two hands clasped, the sign of guest-friendship that his people and yours both know, and holds it out to be broken between you.${boy}${son}`;
+  if (y >= 0) return `${String(c.name)} of ${town(s, c)} comes to see you off, correct and cool. You were a fair neighbour, he says; the next governor may be worse.${boy}${son}`;
+  return `${String(c.name)} of ${town(s, c)} does not come himself. A boy brings his message: the young men of ${people(c)} remember the governor of ${provN(s, c)}, and the border is not wide.${boy}${son}`;
 };
 
 const EV: Record<string, EventDef> = {
@@ -685,7 +685,7 @@ const EV: Record<string, EventDef> = {
           const f = foreignOf(s, pid(c));
           if (!f.friend) f.friend = String(c.name);
           knowExterus(s, pid(c), String(c.name), 'go', { token: true, note: `broke a guest-token with you when your command in ${provN(s, c)} ended` });
-          log(s, `${String(c.name)} of ${town(c)}, a noble of ${people(c)}, is your guest-friend: you broke a bronze token of clasped hands between you when your command in ${provN(s, c)} ended.`, 'world');
+          log(s, `${String(c.name)} of ${town(s, c)}, a noble of ${people(c)}, is your guest-friend: you broke a bronze token of clasped hands between you when your command in ${provN(s, c)} ended.`, 'world');
           return fx.join(`You break the token and each keep a hand. ${String(c.name)} is your guest-friend among ${people(c)}, and his sons will be your sons' guest-friends`, court(s, c, PART.tokenYou));
         } },
       { label: 'Leave him a parting gift.',

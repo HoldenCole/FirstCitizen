@@ -39,6 +39,7 @@ import './curiaGentium'; // the imperial House hears the nations (Commagene, Ara
 import './colloquia'; // Caesar meets a king: the Euphrates island, the bridge of boats, Hadrian, Zanticus, Nisibis (R433)
 import './druidae'; // the druids: Diviciacus in Rome, the serpents' egg before Claudius, the crossing to Mona (R435)
 import './hierosolyma'; // the Temple at Jerusalem: Pompey at the curtain, Gaius' statue, the furrow of Aelia (R444)
+import './extremaOrbis'; // the edges of the world: Samos, Thule, the Ocean, Philae (R445)
 import './regesRedeuntes'; // the prince met in Rome comes back a king: Juba, Vonones, Meherdates, Agrippa, Parthamaspates, Pharasmanes, Tiridates, Aoric (R439)
 import './amiciExteri'; // letters, gifts, questions and debts to the people your house knows abroad (R438)
 import './jugurtha';

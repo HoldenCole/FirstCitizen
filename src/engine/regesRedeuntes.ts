@@ -269,7 +269,7 @@ function known(s: GameState, r: Reditus, here: boolean): string {
 /** Caesar as the scenes name him (Constantine and Diocletian too, whom the dinner table never needed). */
 function caesarOf(s: GameState): { pr?: Person; name: string } {
   const pr = reigningPrinceps(s);
-  const name = pr?.hist === 'constantine' ? 'Constantine' : pr?.hist === 'diocletian' ? 'Diocletian' : caesarName(s, pr);
+  const name = pr?.hist === 'constantine' ? 'Constantine' : pr?.hist === 'diocletian' || pr?.hist === 'diocletian_r' ? 'Diocletian' : caesarName(s, pr);
   return { pr, name };
 }
 const poss = (name: string) => (name.endsWith('s') ? `${name}'` : `${name}'s`);

@@ -228,7 +228,7 @@ function tetrarchyBeats(s: GameState): void {
   // 1 May 305: Diocletian lays down the purple at Nicomedia and goes home to Dalmatia
   if (!s.flags.hb_abdication && (s.year > 305 || (s.year === 305 && s.month >= 4))) {
     s.flags.hb_abdication = 1;
-    const dio = find('diocletian');
+    const dio = find('diocletian', 'diocletian_r');
     if (dio && s.princepsId === dio.id) {
       dio.currentOffice = undefined;
       s.sflags.retiredPrinceps = dio.id;

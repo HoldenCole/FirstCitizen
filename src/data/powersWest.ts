@@ -39,6 +39,12 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     id: 'gauls', name: 'Gaul', people: 'the Gauls', kind: 'tribes', title: 'chief', from: -218, to: -51,
     // the Arverni's stronghold, where Vercingetorix beat Caesar (Caesar, Gallic War 7.36–53)
     capital: { name: 'Gergovia', lon: 3.12, lat: 45.71 },
+    // the Gauls Rome fought in Hannibal's war were the Insubres of Mediolanum (Polybius 2.34; Livy 21.25), Roman
+    // ground from 200 BC; then the Arverni of Nemossus, their metropolis, who held the first place in Gaul in
+    // Bituitus' day (Strabo 4.2.3); the
+    // Aedui in Diviciacus' and Caesar's first years, at Bibracte, "by far the largest and richest town of the Aedui"
+    // (Caesar, Gallic War 1.23, 6.12); and Gergovia, the Arverni's town, in Vercingetorix' year (7.4, 7.36).
+    seats: [[-218, 'Mediolanum', 9.19, 45.46], [-200, 'Nemossus', 3.08, 45.78], [-61, 'Bibracte', 4.04, 46.92], [-52, 'Gergovia', 3.12, 45.71]],
     rulers: [
       // king of the Arverni, beaten by Fabius Maximus in 121 BC and kept at Alba (Livy, Periochae 61)
       { name: 'Bituitus', from: -122, to: -121, note: 'king of the Arverni; 120,000 of his host fell by the Rhône in 121 BC, and the Senate kept him at Alba so that he could never go home (Livy, Periochae 61)' },
@@ -130,6 +136,11 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     id: 'iberians', name: 'Iberia', people: 'the Iberians', kind: 'tribes', title: 'chief', from: -218, to: -19,
     // the Celtiberian hill town that held out until 133 BC (Appian, Iberica 97–98)
     capital: { name: 'Numantia', lon: -2.44, lat: 41.81 },
+    // the seat follows the people that leads the fight: Indibilis' Ilergetes at Ilerda (Livy 22.21; Pliny 3.24), the
+    // Celtiberians of Numantia (Appian, Iberica 45–98), Viriathus' Lusitanians in their hills (Iberica 61–75), Numantia
+    // again until Scipio razed it in 133 BC (Iberica 98), and then the free peoples of the northern mountains, the last
+    // of them the Cantabri and Astures whom Agrippa broke in 19 BC (Florus 2.33; Dio 54.11).
+    seats: [[-218, 'Ilerda', 0.62, 41.62], [-204, 'Numantia', -2.44, 41.81], [-147, 'the hills of Lusitania', -7.6, 39.9], [-138, 'Numantia', -2.44, 41.81], [-132, 'the northern mountains', -5.0, 43.0]],
     rulers: [
       // 'Andobales', taken in 218 BC (Polybius 3.76); came over to Scipio in 209 BC (Polybius 10.35–40); rose and died
       // fighting in 205 BC (Livy 29.2)
@@ -162,6 +173,9 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     id: 'mauri', name: 'Mauretania', people: 'the Moors', kind: 'kingdom', title: 'king', from: -218, to: 40,
     // Juba renamed Iol Caesarea (Strabo 17.3.12)
     capital: { name: 'Iol', lon: 2.19, lat: 36.61 },
+    // Tingis, where Sertorius found a Moorish king in 81 BC (Plutarch, Sertorius 9), until Juba II made Iol his capital
+    // and called it Caesarea (Strabo 17.3.12)
+    seats: [[-218, 'Tingis', -5.81, 35.78], [-25, 'Iol', 2.19, 36.61]],
     rulers: [
       // lent Masinissa an escort of 4,000 Moors in 206 BC (Livy 29.30)
       { name: 'Baga', from: -206, to: -206, note: 'king of the Moors, who gave the young Masinissa four thousand horsemen to win back his kingdom (Livy 29.30)' },
@@ -233,6 +247,9 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     id: 'illyrians', name: 'Illyria', people: 'the Illyrians', kind: 'tribes', title: 'chief', from: -218, to: 9,
     // Genthius' capital (Livy 44.31)
     capital: { name: 'Scodra', lon: 19.51, lat: 42.07 },
+    // after Genthius fell in 168 BC the Illyrians who stood on their own were the hill peoples of Dalmatia and Pannonia
+    // (Polybius 32.9; Appian, Illyrica 11; Dio 55.29)
+    seats: [[-218, 'Scodra', 19.51, 42.07], [-167, 'the hills of Dalmatia and Pannonia', 17.6, 44.6]],
     rulers: [
       // already a power in 220 BC (Polybius 4.29); his call to Rome brought a squadron that put Philip's fleet to flight,
       // 216 BC (Polybius 5.110); his son reigned by 205 BC (Livy 29.12)
@@ -311,6 +328,9 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     id: 'dacians', name: 'Dacia', people: 'the Dacians', kind: 'kingdom', title: 'king', from: -218, to: 106,
     // the royal seat in the mountains, taken by Trajan in AD 106 (Dio 68.14)
     capital: { name: 'Sarmizegetusa', lon: 23.31, lat: 45.62 },
+    // the Getae of the plain by the Danube until Burebista made one kingdom of Getae and Dacians (Strabo 7.3.11), whose
+    // royal seat in the mountains was Sarmizegetusa (Ptolemy, Geography 3.8.4)
+    seats: [[-218, 'the land of the Getae', 25.6, 44.4], [-82, 'Sarmizegetusa', 23.31, 45.62]],
     rulers: [
       // in Sulla's time (Jordanes, Getica 67); united the Getae with the priest Decaeneus, raided to Macedonia and Illyria,
       // overthrown before Caesar's war could come (Strabo 7.3.5, 7.3.11)
@@ -347,6 +367,12 @@ export const WEST_POWERS: Record<string, PowerDef> = {
     id: 'britons', name: 'Britain', people: 'the Britons', kind: 'tribes', title: 'king', from: -218, to: 61,
     // Cunobelinus' town, taken by Claudius in AD 43 (Dio 60.21)
     capital: { name: 'Camulodunum', lon: 0.9, lat: 51.89 },
+    // No town of the Britons was known before Cassivellaunus' stronghold "protected by woods and marshes" beyond the
+    // Thames (Caesar, Gallic War 5.11, 5.21); Camulodunum from the kings who struck their coins there in the last years
+    // BC, Cunobelinus' seat (Suetonius, Caligula 44), until Claudius took it in AD 43 and made it a colony of veterans
+    // (Dio 60.21; Tacitus, Annals 12.32); then the free Britons are Caratacus' in the western hills (Annals 12.33) and,
+    // in AD 60, Boudica's Iceni (Annals 14.31).
+    seats: [[-218, 'the woods beyond the Tamesis', -0.3, 51.8], [-20, 'Camulodunum', 0.9, 51.89], [43, 'the western hills', -3.4, 52.3], [60, 'the land of the Iceni', 1.0, 52.6]],
     rulers: [
       // chosen to lead the war against Caesar, 54 BC; gave hostages and tribute (Caesar, Gallic War 5.11–22)
       { name: 'Cassivellaunus', from: -54, to: -54, note: 'chosen by the tribes to lead the war against Caesar in 54 BC; beaten at his stronghold, he gave hostages and promised tribute (Caesar, Gallic War 5.11–22)' },

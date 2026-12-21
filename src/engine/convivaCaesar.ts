@@ -118,6 +118,7 @@ const NAMES: Record<string, string> = {
   tiberius_c: 'Tiberius', caligula: 'Gaius', claudius_e: 'Claudius', nero_f: 'Nero', otho: 'Otho', vitellius: 'Vitellius', vespasian: 'Vespasian',
   titus: 'Titus', domitian: 'Domitian', nerva: 'Nerva', trajan_f: 'Trajan', hadrian: 'Hadrian', antoninus: 'Antoninus', marcus: 'Marcus',
   commodus: 'Commodus', pertinax: 'Pertinax', severus: 'Severus', caracalla: 'Caracalla', severus_a: 'Alexander',
+  carus: 'Carus', carinus: 'Carinus', diocletian_r: 'Diocletian',
 };
 export function caesarName(s: GameState, pr?: Person): string {
   if (!pr) return 'Caesar';

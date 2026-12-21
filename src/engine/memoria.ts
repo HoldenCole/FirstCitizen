@@ -28,7 +28,7 @@ import { chance, clamp } from './rng';
 import { addOpinion, age, log, playerFamilyMembers } from './util';
 import * as fx from './effects';
 import { atWarWithRome, foreignOf, foreignView, powersNow, rulerNow } from './foreignState';
-import { POWER_DEFS } from '../data/powers';
+import { atSeat, POWER_DEFS } from '../data/powers';
 import { rulerMid } from './abroad';
 import { REGII, raisedKings, type RegiusDef } from './regii';
 import { exterus, noteExterus } from './exteri';
@@ -204,15 +204,15 @@ export function deadDays(s: GameState, c: Ctx): string {
 }
 const heirWord = (s: GameState, c: Ctx) => { const p = deadOf(s, c); const heir = s.people[s.playerId]; return p && heir?.fatherId === p.id ? 'son' : 'heir'; };
 const writerOf = (c: Ctx) => String(c.name || '') || 'A secretary of the court';
-const townOf = (c: Ctx) => hostTown(pidOf(c), String(c.name || '') || undefined);
+const townOf = (s: GameState, c: Ctx) => hostTown(pidOf(c), String(c.name || '') || undefined, s.year);
 /** The friend as a log line names him: "Adiatorix at the court of King Deiotarus of Galatia", or the king himself. */
 const friendAt = (s: GameState, c: Ctx) => (c.kind === 'king' ? rulerMid(s, pidOf(c)) : `${writerOf(c)} at the court of ${rulerMid(s, pidOf(c))}`);
 const kingName = (c: Ctx) => String(c.name || '').replace(/^King /, '');
 const HEIR_OPEN: Opening[] = [
-  { ok: (_s, c) => c.kind === 'old', text: (s, c) => `A letter comes from ${townOf(c)}, sealed in black wax. "${writerOf(c)} to the ${heirWord(s, c)} of ${deadPlain(s, c)}, greeting, and grief," it begins. "The half of the token our forebears broke is in your house now. He kept it faithfully, and I mourn him as a brother. Tell me you will keep it as he did."` },
-  { ok: (_s, c) => c.kind === 'old', text: (s, c) => `Among the letters of mourning is one in a fine Greek hand from ${townOf(c)}. ${writerOf(c)} has heard of the death of ${deadMid(s, c)} from a Roman trader, and poured a libation for him at his own hearth: "Our houses have been friends for longer than either of us has lived. Do not let it end with him."` },
-  { ok: (_s, c) => c.kind === 'trade', text: (s, c) => `A letter comes with the first ships of the season, from ${writerOf(c)} at ${townOf(c)}. There are no prices in it this time. "I traded with ${deadPlain(s, c)} for twenty years and never needed a witness. They tell me his ${heirWord(s, c)} holds the house now. Will you trust me as he did?"` },
-  { ok: (_s, c) => c.kind === 'trade', text: (s, c) => `${writerOf(c)}, at ${townOf(c)}, has heard that ${deadMid(s, c)} is dead, and sends a jar of the best he has for the funeral feast and a letter: "Your house has never cheated mine by a single jar. I would go on as we were, if you will."` },
+  { ok: (_s, c) => c.kind === 'old', text: (s, c) => `A letter comes from ${townOf(s, c)}, sealed in black wax. "${writerOf(c)} to the ${heirWord(s, c)} of ${deadPlain(s, c)}, greeting, and grief," it begins. "The half of the token our forebears broke is in your house now. He kept it faithfully, and I mourn him as a brother. Tell me you will keep it as he did."` },
+  { ok: (_s, c) => c.kind === 'old', text: (s, c) => `Among the letters of mourning is one in a fine Greek hand from ${townOf(s, c)}. ${writerOf(c)} has heard of the death of ${deadMid(s, c)} from a Roman trader, and poured a libation for him at his own hearth: "Our houses have been friends for longer than either of us has lived. Do not let it end with him."` },
+  { ok: (_s, c) => c.kind === 'trade', text: (s, c) => `A letter comes with the first ships of the season, from ${writerOf(c)} ${atSeat(townOf(s, c))}. There are no prices in it this time. "I traded with ${deadPlain(s, c)} for twenty years and never needed a witness. They tell me his ${heirWord(s, c)} holds the house now. Will you trust me as he did?"` },
+  { ok: (_s, c) => c.kind === 'trade', text: (s, c) => `${writerOf(c)}, ${atSeat(townOf(s, c))}, has heard that ${deadMid(s, c)} is dead, and sends a jar of the best he has for the funeral feast and a letter: "Your house has never cheated mine by a single jar. I would go on as we were, if you will."` },
   { ok: (_s, c) => c.kind === 'soldier', text: (s, c) => `A letter in rough Latin comes by a veteran's hand from ${writerOf(c)}, among ${people(pidOf(c))}: "I have heard that ${deadPlain(s, c)} is dead. Your house and mine have kept faith since our fathers shared their bread on campaign. If you are the man he was, write to me."` },
   { ok: (_s, c) => c.kind === 'kin', text: (s, c) => `Your kin across the frontier have heard of the death of ${deadName(s, c)}, and ${writerOf(c)} writes for them, by a scribe who knows Latin: "We mourn him with you. You are of our blood as well as Rome's. Do not forget the hearth among ${people(pidOf(c))} where you are kin."` },
   { ok: (s, c) => c.kind === 'king' && (!c.rex || raisedByDead(s, c)), text: (s, c) => `A letter comes from ${rulerMid(s, pidOf(c))} in his own hand: "I grew up under the roof of ${deadPlain(s, c)}, and I mourn him as a son mourns. His house is my house still, if you will have it so."` },
@@ -220,8 +220,8 @@ const HEIR_OPEN: Opening[] = [
   { ok: (s, c) => !!c.rex && raisedByDead(s, c), text: (s, c) => `An envoy of ${rulerMid(s, pidOf(c))} rides into Rome with his king's seal and a letter in Latin, the Latin he learned in your house: "They tell me ${deadPlain(s, c)} is dead, who kept me when I was a boy far from home. I have ordered mourning at my court as for a father. Tell me that his ${heirWord(s, c)} will be to me what he was."` },
   { ok: (s, c) => !!c.rex && !raisedByDead(s, c), text: (s, c) => `A letter comes from ${rulerMid(s, pidOf(c))} in his own hand: "I grew up in your house, in the days of ${raiserName(s, c)}, and I hear that ${deadPlain(s, c)} is dead. I mourn with your house as a son of it. Its door was open to me once; mine is open to you."` },
   { ok: (s, c) => !!c.rex && !raisedByDead(s, c), text: (s, c) => `An envoy from ${rulerMid(s, pidOf(c))} brings your house a gift for the tomb of ${deadPlain(s, c)} and a letter: "Your house raised me, and a king who forgets the roof he grew up under deserves to lose his own. I would be the friend of its new head, as I was of the old."` },
-  { ok: (_s, c) => c.kind === 'guest', text: (s, c) => `A letter comes from ${townOf(c)}, from ${writerOf(c)}, your house's guest-friend at the court of ${rulerMid(s, pidOf(c))}: "${cap(deadPlain(s, c))} and I swore friendship over bread and salt, and I hear that he is dead. I mourn him. Write to me, and let the friendship pass to you, as such things pass among us."` },
-  { ok: (_s, c) => c.kind === 'guest', text: (s, c) => `${writerOf(c)}, of ${townOf(c)}, sends a letter of mourning for ${deadName(s, c)}, and a small gift for the tomb. "He was my guest, and I was his," he writes. "They tell me the friendship is yours now, if you want it."` },
+  { ok: (_s, c) => c.kind === 'guest', text: (s, c) => `A letter comes from ${townOf(s, c)}, from ${writerOf(c)}, your house's guest-friend at the court of ${rulerMid(s, pidOf(c))}: "${cap(deadPlain(s, c))} and I swore friendship over bread and salt, and I hear that he is dead. I mourn him. Write to me, and let the friendship pass to you, as such things pass among us."` },
+  { ok: (_s, c) => c.kind === 'guest', text: (s, c) => `${writerOf(c)}, of ${townOf(s, c)}, sends a letter of mourning for ${deadName(s, c)}, and a small gift for the tomb. "He was my guest, and I was his," he writes. "They tell me the friendship is yours now, if you want it."` },
 ];
 
 /** The king your house raised, as the heir's letter names him: his record, and whether the dead man raised him. */

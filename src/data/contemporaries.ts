@@ -194,7 +194,7 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
   ],
   diocletian: [
     { key: 'diocletian', ruler: true, praenomen: 'Gaius', nomen: 'Aurelius Valerius', cognomen: 'Diocletianus', born: 244, faction: 'optimates', stats: [10, 12, 14, 17, 9], traits: ['shrewd'],
-      bio: 'The senior Augustus, born a freedman\'s son in Dalmatia.', dies: 311, death: 'in his palace at Spalatum, where he grew cabbages and refused every plea to take up the purple again' },
+      bio: 'The senior Augustus, born a freedman\'s son in Dalmatia.', dies: 311, death: 'in his palace at Spalatum, where he grew cabbages and told the colleagues who begged him to take up the purple again to come and see them' },
     { key: 'galerius', scripted: true, praenomen: 'Gaius', nomen: 'Galerius Valerius', cognomen: 'Maximianus', born: 258, faction: 'optimates', stats: [7, 15, 11, 9, 5], traits: ['wrathful', 'pious', 'veteran'],
       bio: 'Diocletian\'s Caesar and son-in-law, a herdsman\'s son who hates the Christians. It was he who urged the persecution.', dies: 311, death: 'of a hideous wasting disease, days after granting the Christians toleration and asking them to pray for him', house: { patrician: false, prestige: 40, wealth: 800_000 } },
     { key: 'constantius', praenomen: 'Marcus', nomen: 'Flavius Valerius', cognomen: 'Constantius', born: 250, faction: 'moderates', stats: [10, 14, 10, 12, 9], traits: ['honest', 'generous'],

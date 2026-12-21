@@ -39,6 +39,11 @@ export interface PowerDef {
   /** spells inside from–to when Rome ruled the land itself and it had no king of its own (first and last such years) */
   gaps?: [number, number][];
   capital: { name: string; lon: number; lat: number };
+  /** where its seat stood through the years, for a power whose seat moved or whose town was not yet built: each entry
+   *  holds from its year until the next (the first holds before its own year too), and `capital`, the seat of its
+   *  best-known years, is one of them. A name that starts "the" is a land, not a town: the map marks no town for it, and
+   *  the scenes say "in" it. Read it through seatIn (Round 447). */
+  seats?: [from: number, name: string, lon: number, lat: number][];
   /** in order of reign; a people with no single ruler in a year has none (its chiefs act for it) */
   rulers: RulerDef[];
   /** Rome's footing with it through the years: each entry holds from its year until the next */
@@ -93,6 +98,11 @@ export const POWER_DEFS: Record<string, PowerDef> = {
   parthia: {
     id: 'parthia', name: 'Parthia', people: 'the Parthians', kind: 'empire', title: 'King of Kings', from: -247, to: 224,
     capital: { name: 'Ctesiphon', lon: 44.58, lat: 33.09 },
+    // Hecatompylos, "in the middle of Parthia" when Antiochus III took it in 209 BC (Polybius 10.28), "the capital of
+    // the Parthians" to Pliny (Natural History 6.44), until the kings came down to the Tigris after Mithridates I took
+    // Seleucia in 141 BC and wintered at Ctesiphon across the river (Strabo 16.1.16). The mark stands a little north of
+    // the ruins at Shahr-e Qumis, inside the map's coarse outline of Parthyene.
+    seats: [[-247, 'Hecatompylos', 54.9, 36.5], [-141, 'Ctesiphon', 44.58, 33.09]],
     rulers: [
       { name: 'Arsaces', from: -247, to: -217, note: 'the founder, whose name every later king took as a title' },
       { name: 'Arsaces II', from: -217, to: -191 },
@@ -148,6 +158,19 @@ export function rulerIn(def: PowerDef, year: number): RulerDef | undefined {
   for (const r of def.rulers) if (r.from <= year && year <= r.to) found = r;
   return found;
 }
+
+/** Where a power's seat stood in a year (its `seats`, else its capital), so a card, a letter or the map never names a
+ *  town before it was built or after it fell: Hecatompylos, not Ctesiphon, while the Seleucids still held Mesopotamia. */
+export function seatIn(def: PowerDef, year: number): { name: string; lon: number; lat: number } {
+  if (!def.seats?.length) return def.capital;
+  let at = def.seats[0];
+  for (const x of def.seats) if (x[0] <= year) at = x;
+  return { name: at[1], lon: at[2], lat: at[3] };
+}
+/** A seat with the word it takes: "at Ctesiphon", but "in the Hercynian forest". */
+export const atSeat = (name: string): string => (/^the /.test(name) ? `in ${name}` : `at ${name}`);
+/** Going there: "to Ctesiphon", but "into the Hercynian forest". */
+export const toSeat = (name: string): string => (/^the /.test(name) ? `into ${name}` : `to ${name}`);
 
 /** The provinces the power borders in a year: its borders, less those whose first year (borderFrom) has not come or whose
  *  last year (borderTo) has passed. Whether the province itself is Roman that year is still the caller's to ask

@@ -19,7 +19,7 @@ import { ACTIONS } from './actions';
 import { rulerStyle } from './abroad';
 import { MAX_WARS, raidTargets } from './foreign';
 import { atWarWithRome, attitudeWord, foreignOf, foreignView, mightWord, powersNow, rulerNow } from './foreignState';
-import { POWER_DEFS, bordersIn, footingIn, rulerIn, type PowerDef } from '../data/powers';
+import { atSeat, bordersIn, footingIn, POWER_DEFS, rulerIn, seatIn, type PowerDef } from '../data/powers';
 import { FIRST_CONTACT, metRome } from '../data/firstContact';
 import { PROVINCES, provinceNameIn } from '../data/world';
 import { provinceActive } from './provstate';
@@ -323,8 +323,8 @@ export function renewFriendship(s: GameState, def: PowerDef): string {
   const to = rulerStyle(s, def.id);
   const gifts = giftsFor(s, def);
   const head = asCaesar(s)
-    ? `At your word an embassy sets out for ${to}${def.kind === 'tribes' ? '' : ` at ${def.capital.name}`} to renew the friendship of the Roman people, carrying ${gifts}. The Senate applauds the generosity of ${lord(s)}.`
-    : `You move that the friendship of the Roman people with ${to} be renewed, and the House votes an embassy to ${def.kind === 'tribes' ? 'their country' : def.capital.name}, carrying ${gifts}.`;
+    ? `At your word an embassy sets out for ${to}${def.kind === 'tribes' ? '' : ` ${atSeat(seatIn(def, s.year).name)}`} to renew the friendship of the Roman people, carrying ${gifts}. The Senate applauds the generosity of ${lord(s)}.`
+    : `You move that the friendship of the Roman people with ${to} be renewed, and the House votes an embassy to ${def.kind === 'tribes' ? 'their country' : seatIn(def, s.year).name}, carrying ${gifts}.`;
   return fx.join(head, `The treasury pays ${den(g)} for the gifts`, `${cap1(def.people)} are pleased (${said('their attitude to Rome', da, AMICITIA.att)}, ${said('their regard for you', dy, AMICITIA.you)})`,
     asCaesar(s) ? fx.dignitas(s, AMICITIA.dignitas) : fx.standing(s, 'optimates', AMICITIA.optimates));
 }
@@ -341,7 +341,7 @@ export function seekFriendship(s: GameState, def: PowerDef): string {
   s.flags[`amicitia_${def.id}`] = s.year;
   const to = rulerStyle(s, def.id);
   const gifts = giftsFor(s, def);
-  const where = def.kind === 'tribes' ? 'their country' : def.capital.name;
+  const where = def.kind === 'tribes' ? 'their country' : seatIn(def, s.year).name;
   const head = asCaesar(s)
     ? `At your word the first embassy Rome has ever sent to ${to} sets out for ${where} to seek the friendship of the Roman people, carrying ${gifts}. The Senate applauds ${lord(s)}, whose name reaches so far.`
     : `You move that the Senate send envoys to ${to} to seek the friendship of the Roman people, the first Rome has ever sent them, and the House votes an embassy to ${where}, carrying ${gifts}.`;

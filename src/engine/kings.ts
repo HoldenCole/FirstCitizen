@@ -13,7 +13,7 @@ import { isGreat } from './greatness';
 import { chance, clamp, pick } from './rng';
 import { log, player } from './util';
 import { atWarWithRome, foreignOf, foreignView, powersNow, rulerNow, sitsStill, withholds } from './foreignState';
-import { POWER_DEFS, footingIn } from '../data/powers';
+import { atSeat, footingIn, POWER_DEFS, seatIn } from '../data/powers';
 import * as fx from './effects';
 
 type Ctx = Record<string, string | number>;
@@ -212,7 +212,7 @@ const EV: Record<string, EventDef> = {
           if (pid) s.sflags.kingPid = pid;
           const r = regard(s, pid, KING_REGARD.accept);
           if (host && pid) { const tie = `King ${name}`; foreignOf(s, pid).friend = tie; s.sflags.kingFriend = tie; }
-          return fx.join(`King ${name} is your client now. The Senate notices the horses in your stable`, fx.dignitas(s, 4), fx.standing(s, 'optimates', -3), r, host ? `he is your guest-friend at ${POWER_DEFS[pid!].capital.name}` : '');
+          return fx.join(`King ${name} is your client now. The Senate notices the horses in your stable`, fx.dignitas(s, 4), fx.standing(s, 'optimates', -3), r, host ? `he is your guest-friend ${atSeat(seatIn(POWER_DEFS[pid!], s.year).name)}` : '');
         } },
       { label: 'Decline, politely. A Roman takes no gifts from kings.', hint: () => 'Dignitas +2; Optimates +3',
         effect: (s) => fx.join('You send the gifts back with your thanks. The strict old senators hear of it and nod', fx.dignitas(s, 2), fx.standing(s, 'optimates', 3)) },

@@ -7,7 +7,7 @@
 // Wars between two foreign powers, and an ally begging Rome's help against a neighbour, are engine/foreignWars.ts.
 import type { Faction, ForeignPower, GameState, LogEntry, Person, War } from './types';
 import { EVENTS, fitting, openingText, rollOpening, type EventDef, type Opening } from './events';
-import { POWER_DEFS, bordersIn, footingIn, powerExists, rulerIn, strengthIn, type PowerDef } from '../data/powers';
+import { bordersIn, footingIn, POWER_DEFS, powerExists, rulerIn, seatIn, strengthIn, type PowerDef } from '../data/powers';
 import { FOREIGN_NEWS, reignsNow, type ForeignNews } from '../data/foreignNews';
 import { beatDue, warOpen } from './histwars';
 import { STANCE_TARGET, attitudeWord, foreignOf, foreignView, powersNow, regardWord, rulerNow } from './foreignState';
@@ -1029,7 +1029,7 @@ function tribesBody(s: GameState, c: Ctx): string {
   const d = defOf(c);
   const r = rulerOfTerms(s, c) ?? '';
   const title = d ? titleOf(s, d) : 'chief';
-  const P = peopleOf(c), town = d?.capital.name ?? 'their country';
+  const P = peopleOf(c), town = d ? seatIn(d, s.year).name : 'their country';
   const v = (Number(c.v) || 0) % TRIBE_TELLINGS;
   const { his, he } = hisOf(s, c);
   const him = his === 'her' ? 'her' : 'him';
