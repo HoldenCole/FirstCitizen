@@ -48,7 +48,7 @@ merchantLast mig:open:* milvian milvianDone mithrasAt mkt_* mkt_grain monumentAt
 novaRoma novercaSeen nundBought nundinaeAt nundinaeL_* nundinaeN nup:d:* nup:e:* nup:from nup:m nup:on:* nup:r:* nup:s:* nuptAt nuptB_* nuptDay oathAt
 oathLoanBack oathLoanSum oathYear oath_* octoberAt octoberKept officiaAt oldFriendAt omenYear open_* open_abroad_audience open_abroad_audience2
 open_fenv_* open_fterms open_lost open_ripa_* open_trialDay open_veto operaeYear oracleAt othoLoan otiumAt parentaliaYear partes partesAt partesYear
-patronAskAt paxApamea pax_fetiales pd_* peregrinus persecution petitionAt petitionPostAt pignusAt pilgrimAt pleas* plinyAt plotGuard plotSuppressed
+patronAskAt paxApamea paxDue_* pax_fetiales pd_* peregrinus persecution petitionAt petitionPostAt pignusAt pilgrimAt pleas* plinyAt plotGuard plotSuppressed
 plagueAbroadN pmRaceYear poachAt poetAt poetBook poetSeen poetUntil postEnds_* postSceneAt prefectTrusted prerogFor prodigyAt prodigyOwed promiseAt proscSaleYear protegeAt
 psNamedBy ps_* publicaniAt publicaniFriend publicaniStake puer_* pupilAsked_* pupil_* purpleAlone purpleAt purpleDue purpleGuard purpleL purpleMonths
 purpleOwed purplePaid purpleR purpleTick quaestioAt quakeYear raceMonth rcEndorseLast rebateBetDue rebateSeen reditusAmnesty reditusAt reditusNewReign
@@ -72,7 +72,7 @@ vowDelays vowDueAt wallsSeen waterYear wed_* wifeEvAt wifeLeaveAt willSceneAt wi
 oldHeadSeal
 `);
 export const KEPT_SFLAGS = list(`
-libKin libKinId libPatron battleDeploySeen
+nurseDead libKin libKinId libPatron battleDeploySeen
 suiTold
 libKin libKinId libPatron
 cladesNews hwc_hannibal_trasimene hwc_numantia_treaty hwy_numantia_treaty
