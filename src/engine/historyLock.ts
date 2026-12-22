@@ -6,7 +6,7 @@
 import type { GameState, Person, War } from './types';
 import { addYears, yearsBetween } from './util';
 import { FASTI, readFasti } from '../data/fasti';
-import { CENSORS, CHIEF_PRIESTS, COLONY_YEARS, DATED_LAWS, DEATHS, FIRST_MEN, FREE_LAWS, LAST_SEEN, NO_NAMES, PROVINCE_WARS, type DatedDeath } from '../data/historyLock';
+import { CENSORS, CHIEF_PRIESTS, COLONY_YEARS, DATED_LAWS, DEATHS, FIRST_MEN, FREE_LAWS, LAST_SEEN, NO_NAMES, PROVINCE_WARS, type AsWent, type DatedDeath } from '../data/historyLock';
 import { figureOf } from '../data/contemporaries';
 import { aside, eponyms, fastiOnRails, freeName, isFastiMan, mintConsul } from './fasti';
 import { imperialNames } from './factionNames';
@@ -29,6 +29,9 @@ function consulsNames(): Map<string, number[]> {
   }
   return byName;
 }
+/** A man of the game's making who bears the full name of a consul of the next fifty years, while history runs on its rails:
+ *  that name is another man's. */
+export const consulToCome = (s: GameState, p: Person): boolean => fastiOnRails(s) && !p.hist && !isFastiMan(s, p.id) && (consulsNames().get(keyOf(p)) ?? []).some((y) => y > s.year && yearsBetween(s.year, y) <= 50);
 /** The men the dice may dispose of: everyone the game made. All of them, once history has left its rails. */
 export const freeMen = (s: GameState, ps: Person[]): Person[] => (fastiOnRails(s) ? ps.filter((p) => !ofHistory(s, p)) : ps);
 
@@ -74,6 +77,23 @@ export function seat(s: GameState, entry: string, year: number): Person | undefi
   });
   return made;
 }
+
+// ————— did it go so in this game? —————
+
+/** Did what a dated line rests on go as history has it (data/historyLock.ts AsWent)? 'wait': the man it says is dead still
+ *  lives, or the war it speaks of has not come to that day. A day no war of this game has fought goes as history went. */
+export function asItWent(s: GameState, x: AsWent): 'yes' | 'no' | 'wait' {
+  const lives = (k: string) => Object.values(s.people).some((p) => p.hist === k && p.alive);
+  if (x.day) {
+    const fought = s.sflags[`hwc_${x.day[0]}`];
+    if (fought && fought !== x.day[1]) return 'no';
+    if (!fought && s.world.wars.some((w) => w.hist === x.day![0].split('_')[0])) return 'wait';
+  }
+  if (x.needs?.some((k) => !lives(k))) return 'no';
+  return x.gone?.some(lives) ? 'wait' : 'yes';
+}
+/** What is said of a dated thing in this game: its own line, the other line it keeps for a day that went another way, or nothing. */
+export const toldAs = (s: GameState, x: AsWent & { text: string }): string | undefined => (asItWent(s, x) === 'yes' ? x.text : x.other);
 
 // ————— censors —————
 
@@ -125,8 +145,8 @@ export function suffectOnRecord(s: GameState): void {
 export const consulsNamed = (year: number): boolean => year >= 284;
 /** What the city hears of next year's consuls or censors: the men who will take office, or nothing certain. `free`: the
  *  player has stood, and the poll is his story. */
-export function electionNews(s: GameState, office: 'consul' | 'censor', winners: string[], free: boolean): string | undefined {
-  const next = addYears(pollYear(s), 1);
+export function electionNews(s: GameState, office: 'consul' | 'censor', winners: string[], free: boolean, voted = pollYear(s)): string | undefined {
+  const next = addYears(voted, 1);
   let names = winners;
   if (!free && fastiOnRails(s)) {
     if (office === 'consul') {
@@ -180,7 +200,7 @@ export function deathOf(s: GameState, p: Person): DatedDeath | undefined {
   if (p.hist || !isFastiMan(s, p.id)) return undefined;
   return BY_NAME[keyOf(p)]?.find((d) => heldHigh(p, d.of) || seatedIn(s, p.id, d.of) || s.sflags[`fastiMan_${p.id}`] === String(d.of));
 }
-export const happens = (s: GameState, d: DatedDeath): boolean => {
+export const happens = (s: GameState, d: Pick<DatedDeath, 'battle' | 'after'>): boolean => {
   if (d.battle) return s.sflags[`hwc_${d.battle}`] !== 'won';
   if (d.after === 'caesars_war') return caesarsWar(s);
   if (d.after === 'ides') return !Object.values(s.people).some((p) => p.hist === 'caesar' && p.alive);

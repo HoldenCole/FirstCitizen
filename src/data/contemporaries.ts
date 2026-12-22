@@ -240,6 +240,11 @@ export function famousNames(): Set<string> {
 /** A start date's famous men, or an interlude's (data/interludes.ts), with the men it seats early. */
 export const figuresFor = (id: string): Figure[] => [...(CONTEMPORARIES[id] ?? INTERLUDE_FIGURES[id] ?? []), ...(INTERLUDES[id]?.early ?? []).map((k) => INDEX[k]).filter(Boolean)];
 /** Every list of famous men after the start date, in the order history brings them forward. */
+/** Famous men wanted on the scene before their own list is seated, and the January they come forward: Crassus, praetor in
+ *  73 BC, takes the war with Spartacus in the autumn of 72 (engine/historyDays.ts). */
+export const COME_FORWARD: { key: string; year: number }[] = [{ key: 'crassus', year: -72 }];
+export const figureByKey = (key: string): Figure | undefined => INDEX[key];
+
 export const LATER_LISTS = (scenarioYears: { id: string; year: number }[]): { id: string; year: number }[] =>
   [...scenarioYears, ...Object.entries(INTERLUDES).map(([id, i]) => ({ id, year: i.year }))].sort((a, b) => a.year - b.year);
 

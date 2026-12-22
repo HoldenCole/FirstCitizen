@@ -4,6 +4,7 @@ import type { Command, GameState, Person, ProvinceState } from './types';
 import { clamp } from './rng';
 import { log, yearsBetween } from './util';
 import { sullaTakesNoProvince } from './sullaAway';
+import { WHEREABOUTS } from '../data/whereabouts';
 import { PROVINCES, isRomanIn, joinedToItaly, type ProvinceDef } from '../data/world';
 
 export function provState(s: GameState, id: string): ProvinceState {
@@ -21,7 +22,7 @@ export function provState(s: GameState, id: string): ProvinceState {
 const govCache = new WeakMap<GameState, { key: string; value: Record<string, Person> }>();
 
 export function npcGovernors(s: GameState): Record<string, Person> {
-  const key = `${magYear(s)}:${s.princepsId ?? ''}:${s.player.command?.province ?? ''}:${s.world.wars.some((w) => PROVINCES[w.province]?.theatre) ? 'T' : ''}`;
+  const key = `${magYear(s)}:${s.princepsId ?? ''}:${s.player.command?.province ?? ''}:${s.world.wars.some((w) => PROVINCES[w.province]?.theatre) ? 'T' : ''}:${SENT.filter((x) => x.month !== undefined && x.from === s.year && s.month >= x.month).length}`;
   const hit = govCache.get(s);
   if (hit && hit.key === key && Object.values(hit.value).every((p) => p.alive)) return hit.value;
   const value = computeGovernors(s);
@@ -38,8 +39,17 @@ const noCommand = (s: GameState, id: string): boolean => { const y = s.flags[`ha
 /** The generals history sent to a war of the game, by province and year, each known by the consulship that sent him: the
  *  man goes himself in his consul's year and stays while he is listed. Numantia: Appian, Iberica 76-84 (Pompeius,
  *  Popillius Laenas, Mancinus, Lepidus Porcina, Piso, Aemilianus); Brutus in the west, 71-73. Italy against Hannibal:
- *  Livy 21.51-56 (Longus), 22.3-7 (Flaminius), 22.8 (Fabius), 22.35-49 (Varro and Paullus). */
-const SENT: { province: string; from: number; to: number; nomen: string; cognomen?: string; consul: number }[] = [
+ *  Livy 21.51-56 (Longus), 22.3-7 (Flaminius), 22.8 (Fabius), 22.35-49 (Varro and Paullus). Sicily: Marcellus, Livy
+ *  24.21-25.40. Asia: Sulla, Appian, Mithridatic Wars 22-60. Italy against Spartacus: Crassus, praetor in 73, from the
+ *  autumn of 72 (Plutarch, Crassus 10). Syria: Crassus (Dio 40.12-27) and Bibulus, Cilicia: Cicero (Letters to Friends
+ *  15.1-4). `praetor`: known by that office instead; `month`: he came in that month of `from`. */
+const SENT: { province: string; from: number; to: number; nomen: string; cognomen?: string; consul?: number; praetor?: number; month?: number }[] = [
+  { province: 'sicilia', from: -213, to: -211, nomen: 'Claudius', cognomen: 'Marcellus', consul: -214 },
+  { province: 'asia', from: -87, to: -84, nomen: 'Cornelius', cognomen: 'Sulla', consul: -88 },
+  { province: 'italia', from: -72, to: -71, month: 8, nomen: 'Licinius', cognomen: 'Crassus', praetor: -73 },
+  { province: 'syria', from: -54, to: -53, nomen: 'Licinius', cognomen: 'Crassus', consul: -55 },
+  { province: 'cilicia', from: -51, to: -50, nomen: 'Tullius', cognomen: 'Cicero', consul: -63 },
+  { province: 'syria', from: -51, to: -50, nomen: 'Calpurnius', cognomen: 'Bibulus', consul: -59 },
   { province: 'italia', from: -218, to: -218, nomen: 'Sempronius', cognomen: 'Longus', consul: -218 },
   { province: 'italia', from: -217, to: -217, nomen: 'Flaminius', consul: -217 },
   { province: 'italia', from: -217, to: -217, nomen: 'Fabius', cognomen: 'Maximus', consul: -233 },
@@ -57,11 +67,19 @@ const SENT: { province: string; from: number; to: number; nomen: string; cognome
 function sent(s: GameState, provId: string): Person | undefined {
   const year = magYear(s); // a general holds his army until the magistrates' year turns (engine/romanYear.ts)
   for (const x of SENT) {
-    if (x.province !== provId || year < x.from || year > x.to) continue;
-    const p = Object.values(s.people).find((q) => q.alive && !q.exiled && q.id !== s.playerId && q.nomen === x.nomen && (x.cognomen === undefined || q.cognomen === x.cognomen) && q.offices.some((o) => o.office === 'consul' && o.year === x.consul) && !noCommand(s, q.id));
+    if (x.province !== provId || year < x.from || year > x.to || (x.month !== undefined && year === x.from && s.month < x.month)) continue;
+    const p = Object.values(s.people).find((q) => q.alive && !q.exiled && q.id !== s.playerId && q.nomen === x.nomen && (x.cognomen === undefined || q.cognomen === x.cognomen) && q.offices.some((o) => (x.praetor !== undefined ? o.office === 'praetor' && o.year === x.praetor : o.office === 'consul' && o.year === x.consul)) && !noCommand(s, q.id));
     if (p) return p;
   }
   return undefined;
+}
+
+/** His own history has him in one place for this whole year (data/whereabouts.ts), as far as this game has kept to it with
+ *  him: he draws no other province by lot. */
+function placedElsewhere(s: GameState, p: Person): boolean {
+  if (!p.hist || s.sflags[`tl_off_${p.hist}`] !== undefined) return false;
+  const t = magYear(s) * 12 + 6; // the summer, when a governor is in his province
+  return !!WHEREABOUTS[p.hist]?.some((r) => t >= r.from[0] * 12 + r.from[1] && t <= r.to[0] * 12 + r.to[1]);
 }
 
 function computeGovernors(s: GameState): Record<string, Person> {
@@ -73,7 +91,7 @@ function computeGovernors(s: GameState): Record<string, Person> {
   // the consul of 140 went to no province that history knows
   if (s.year === -139) for (const p of Object.values(s.people)) if (p.hist === 'laelius') gone.add(p.id);
   const men = Object.values(s.people)
-    .filter((p) => p.alive && !p.exiled && p.id !== s.playerId && p.id !== s.princepsId && !gone.has(p.id) && p.currentOffice !== 'censor' && !noCommand(s, p.id) && !sullaTakesNoProvince(s, p) && p.offices.some((o) => (o.office === 'consul' || o.office === 'praetor') && o.year === last)) // a sitting censor stays in Rome to take the census
+    .filter((p) => p.alive && !p.exiled && p.id !== s.playerId && p.id !== s.princepsId && !gone.has(p.id) && p.currentOffice !== 'censor' && !noCommand(s, p.id) && !sullaTakesNoProvince(s, p) && !placedElsewhere(s, p) && p.offices.some((o) => (o.office === 'consul' || o.office === 'praetor') && o.year === last)) // a sitting censor stays in Rome to take the census
     .sort((a, b) => Number(b.offices.some((o) => o.office === 'consul' && o.year === last)) - Number(a.offices.some((o) => o.office === 'consul' && o.year === last)) || (a.id < b.id ? -1 : 1));
   const consular = active.filter((p) => p.consular);
   const rest = active.filter((p) => !p.consular);

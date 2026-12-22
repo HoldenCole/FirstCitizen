@@ -669,6 +669,8 @@ export interface ArcState {
   /** below 0: the Senate's side; above 0: the reformers' */
   tally: number;
   stances: string[];
+  /** the side each stance took, beside it in the list (as `tally`); 0 for one that took none. Missing in older saves. */
+  sides?: number[];
   done?: boolean;
   /** the scene last pushed, which the next stage waits for */
   waiting?: string;

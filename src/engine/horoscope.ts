@@ -11,7 +11,17 @@ import { reigningPrinceps } from './court';
 import { exileNpc } from './courts';
 import * as fx from './effects';
 
-const ASTROLOGERS = ['Thrasyllus', 'Nigidius', 'Balbillus', 'Ptolemaeus', 'Seleucus'];
+/** The famous astrologers in their own years: Nigidius Figulus, exiled in 46 BC (Suetonius, Augustus 94); Thrasyllus,
+ *  Tiberius' man, dead in AD 36 (Tacitus, Annals 6.20-21; Dio 58.27); Balbillus under Claudius, Nero and Vespasian;
+ *  Ptolemaeus and Seleucus, who read Otho's stars (Tacitus, Histories 1.22; Suetonius, Otho 4). */
+const ASTROLOGERS: [string, number, number][] = [['Nigidius', -65, -47], ['Thrasyllus', 2, 36], ['Balbillus', 41, 79], ['Ptolemaeus', 60, 70], ['Seleucus', 60, 79]];
+/** In other years a Chaldaean of no name that has lasted. One throw of the dice, as before. */
+const PLAIN = ['Berosas', 'Diodorus', 'Apollonius', 'Artemidorus', 'Zenodotus'];
+export function astrologer(s: GameState): string {
+  const now = ASTROLOGERS.filter(([, a, b]) => s.year >= a && s.year <= b).map(([n]) => n);
+  return pick(s, now.length ? now : PLAIN);
+}
+const famous = (s: GameState, n: string): boolean => ASTROLOGERS.some(([x, a, b]) => x === n && s.year >= a && s.year <= b + 1);
 export const FORGET = 5_000;
 const sonsUnder = (s: GameState, n: number): Person[] => Object.values(s.people).filter((p) => p.fatherId === s.playerId && p.alive && p.gender === 'm' && age(s, p) <= n);
 const wifeOf = (s: GameState): Person | undefined => { const w = s.people[player(s).spouseId ?? '']; return w?.alive && w.gender === 'f' ? w : undefined; };
@@ -33,13 +43,13 @@ export function horoscopeMonthly(s: GameState): void {
   if (s.pending.length) return;
   if (s.flags.horoscopeSeen) return;
   const sons = sonsUnder(s, 2);
-  if (sons.length && chance(s, 0.03)) { s.flags.horoscopeSeen = 1; s.pending.push({ eventId: 'horoscope_cast', ctx: { sid: pick(s, sons).id, who: pick(s, ASTROLOGERS) } }); }
+  if (sons.length && chance(s, 0.03)) { s.flags.horoscopeSeen = 1; s.pending.push({ eventId: 'horoscope_cast', ctx: { sid: pick(s, sons).id, who: astrologer(s) } }); }
 }
 
 const EV: Record<string, EventDef> = {
   horoscope_cast: {
     id: 'horoscope_cast', image: '✨', title: (_s, c) => `${c.who} Reads the Stars`,
-    text: (s, c) => { const b = s.people[String(c.sid)]; const w = wifeOf(s); return `${w ? `${shortName(w)} has` : 'Your household has'} paid ${c.who}, the most famous astrologer in Rome, to cast the chart of little ${b ? b.praenomen : 'your son'}. He bends over his tables for an hour, then goes very pale and asks to speak with you alone. "Saturn, Jupiter, the Sun at the midheaven. I have cast such a chart once before. This boy will be master of the world."\n\nIt is either nonsense or treason. ${s.era === 'principate' ? 'Men have died for owning less.' : 'In the Republic it is merely dangerous to repeat.'}`; },
+    text: (s, c) => { const b = s.people[String(c.sid)]; const w = wifeOf(s); return `${w ? `${shortName(w)} has` : 'Your household has'} paid ${c.who}, ${famous(s, String(c.who)) ? 'the most famous astrologer in Rome' : 'a Chaldaean with a great name in the better houses'}, to cast the chart of little ${b ? b.praenomen : 'your son'}. He bends over his tables for an hour, then goes very pale and asks to speak with you alone. "Saturn, Jupiter, the Sun at the midheaven. I have cast such a chart once before. This boy will be master of the world."\n\nIt is either nonsense or treason. ${s.era === 'principate' ? 'Men have died for owning less.' : 'In the Republic it is merely dangerous to repeat.'}`; },
     valid: (s, c) => !!s.people[String(c.sid)]?.alive,
     options: [
       { label: 'Keep the chart, and tell no one.', hint: (s) => `Your son's dignitas +10 (the house believes in him)${imperialNames(s) ? `; each year ${Math.round(FOUND * 12 * 100)}% that an informer finds it` : '; if one man ever rules Rome, an informer may find it'}`,

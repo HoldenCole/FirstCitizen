@@ -356,7 +356,7 @@ export function noteServed(s: GameState, id: string): void {
 }
 
 export function gentes(nomen: string): string {
-  return nomen.split(' ').map((w) => (w.endsWith('ius') ? w.slice(0, -3) + 'ii' : w.endsWith('us') ? w.slice(0, -2) + 'i' : w)).join(' ');
+  return nomen.split(' ').map((w) => (w.endsWith('ius') ? w.slice(0, -3) + 'ii' : w.endsWith('us') ? w.slice(0, -2) + 'i' : w.endsWith('a') ? w + 'e' : w)).join(' ');
 }
 
 /** Has anyone of the player's house held a curule office (and so earned a wax mask in the atrium)? */

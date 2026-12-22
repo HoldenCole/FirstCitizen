@@ -449,14 +449,16 @@ describe('R448: the embassies that sue for peace', () => {
     s.world.wars = [];
     legatiMonthly(s);
     expect(s.pending.map((p) => p.eventId)).toEqual(['pax_isthmia']);
-    expect(paxOf(s, 'macedon')).toMatchObject({ year: -196, kind: 'granted', war: 'the war with Philip' });
-    expect(lines(s)).toMatch(/PEACE: the Senate has decreed the peace with King Philip of Macedon.*every decked ship but 5 and his great ship of 16 banks, and pays 1,000 talents, half now and half over 10 years/);
-    expect(cardWar(s, 'macedon')).toMatch(/^At peace with Rome since 196 BC, on Rome's terms: the Greeks free/);
+    // the peace is made when the House has spoken, not before it debates it (R544)
+    expect(paxOf(s, 'macedon')).toBeUndefined();
     // the choices
     expect(EVENTS.pax_isthmia.options[0].hint!(s, {})).toBe(`Dignitas +${LEGATI.freeDig}; Popularity +${LEGATI.freePop}; Macedon's regard for you +${LEGATI.freeRegard}`);
     s.player.popularity = 50;
     const d0 = player(s).dignitas, r0 = foreignOf(s, 'macedon').you ?? 0;
     pick(s, 'pax_isthmia', 0);
+    expect(paxOf(s, 'macedon')).toMatchObject({ year: -196, kind: 'granted', war: 'the war with Philip' });
+    expect(lines(s)).toMatch(/PEACE: the Senate has decreed the peace with King Philip of Macedon.*every decked ship but 5 and his great ship of 16 banks, and pays 1,000 talents, half now and half over 10 years/);
+    expect(cardWar(s, 'macedon')).toMatch(/^At peace with Rome since 196 BC, on Rome's terms: the Greeks free/);
     expect(player(s).dignitas - d0).toBe(LEGATI.freeDig);
     expect(s.player.popularity).toBe(50 + LEGATI.freePop);
     expect((foreignOf(s, 'macedon').you ?? 0) - r0).toBe(LEGATI.freeRegard);

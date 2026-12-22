@@ -31,7 +31,7 @@ const num = (n: number) => (n < 0 ? `−${-n}` : `${n}`);
  *  (Plutarch, Pompey 33). */
 export const KINGS: { name: string; realm: string; from: number; to: number; province?: string; power?: string }[] = [
   { name: 'Hiero', realm: 'Syracuse', from: -270, to: -215, province: 'part of the province of Sicily', power: 'syracuse' }, { name: 'Attalus', realm: 'Pergamum', from: -241, to: -133, province: 'the province of Asia', power: 'pergamon' },
-  { name: 'Prusias', realm: 'Bithynia', from: -228, to: -149, power: 'bithynia' }, { name: 'Masinissa', realm: 'Numidia', from: -206, to: -148, power: 'numidia' },
+  { name: 'Prusias', realm: 'Bithynia', from: -228, to: -149, power: 'bithynia' }, { name: 'Masinissa', realm: 'Numidia', from: -203, to: -148, power: 'numidia' },
   { name: 'Ptolemy', realm: 'Egypt', from: -205, to: -51, power: 'ptolemies' }, { name: 'Ariarathes', realm: 'Cappadocia', from: -163, to: -96, power: 'cappadocia' },
   { name: 'Micipsa', realm: 'Numidia', from: -148, to: -118, power: 'numidia' }, { name: 'Nicomedes', realm: 'Bithynia', from: -149, to: -74, province: 'a Roman province', power: 'bithynia' },
   { name: 'Bocchus', realm: 'Mauretania', from: -118, to: -80, power: 'mauri' }, { name: 'Ariobarzanes', realm: 'Cappadocia', from: -95, to: -42, power: 'cappadocia' },

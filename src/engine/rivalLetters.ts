@@ -38,7 +38,7 @@ const EV: Record<string, EventDef> = {
         blocked: (s) => (s.player.money < PRICE ? 'Not enough money' : null),
         effect: (s, c) => {
           const r = s.people[String(c.rid)];
-          addOpinion(r, 20, 'you hold his letters'); addRelation(s, r.familyId, -10);
+          addOpinion(r, 20, 'you bought his letters, and told him so'); addRelation(s, r.familyId, -10);
           return fx.join(`You send ${shortName(r)} one letter, the least important, with your compliments. He is very civil to you in the Senate after that. (His opinion +20, his house −10)`, fx.money(s, -PRICE));
         } },
       { label: 'Buy them, and send them back to him unread.', hint: () => `Money −${PRICE.toLocaleString()}; his opinion +30; dignitas +4 (the story gets out, and does you credit)`,

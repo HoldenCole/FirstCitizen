@@ -15,7 +15,8 @@ import { figureOf } from '../data/contemporaries';
 import { contemporaries } from './contemporaries';
 import { inRomeNow } from './presence';
 import * as fx from './effects';
-import { suffectsLocked } from './historyLock';
+import { happens, suffectsLocked } from './historyLock';
+import { SUFFECTS } from '../data/historyLock';
 
 const republic = (s: GameState) => s.era === 'republic' || s.era === 'crisis';
 /** No dictator was named between C. Servilius Geminus in 202 BC and Sulla in 82 BC, and the office was abolished after
@@ -106,7 +107,8 @@ export function dictatorMonthly(s: GameState): void {
   // a consulship falls vacant: the surviving consul holds the election for a suffect colleague. Only when both seats are
   // empty do the auspices return to the patrician senators, and an interrex holds it.
   const seated = s.magistrates.consul?.length ?? 0;
-  if (s.month >= 1 && s.month <= 10 && s.month !== 6 && seated < 2 && !s.pending.some((e) => e.eventId === 'interregnum')) {
+  const coming = locked && SUFFECTS[s.year]?.some((x) => x.month > s.month && happens(s, x)); // the seat waits for the man history chose
+  if (!coming && s.month >= 1 && s.month <= 10 && s.month !== 6 && seated < 2 && !s.pending.some((e) => e.eventId === 'interregnum')) {
     // on the rails history's suffect has come already, or the seat stood empty (data/historyLock.ts SUFFECTS)
     if (locked && !(seated === 0 && pc.senator && !s.player.soldier)) { /* the year ends with the consuls it has */ }
     else if (seated === 1) electSuffect(s, false);

@@ -109,8 +109,9 @@ export function arcsMonthly(s: GameState): void {
   }
 }
 
-function recordStance(s: GameState, st: ArcState, stance: string): void {
+function recordStance(s: GameState, st: ArcState, stance: string, side = 0): void {
   const line = `${stance}, ${yearLabel(s.year)}`;
+  st.sides = [...st.stances.map((_, i) => st.sides?.[i] ?? 0), side];
   st.stances.push(line);
   s.player.houseHistory.push(`${yearLabel(s.year)}: ${player(s).praenomen} ${stance.charAt(0).toLowerCase()}${stance.slice(1)}.`);
 }
@@ -119,7 +120,7 @@ function recordStance(s: GameState, st: ArcState, stance: string): void {
 export function takeSide(s: GameState, arcId: string, d: number, stance?: string): string {
   const st = (s.arcs ??= {})[arcId] ??= { stage: 0, tally: 0, stances: [] };
   st.tally += d;
-  if (stance) recordStance(s, st, stance);
+  if (stance) recordStance(s, st, stance, d);
   return '';
 }
 

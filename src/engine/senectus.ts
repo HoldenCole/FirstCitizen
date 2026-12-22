@@ -215,7 +215,7 @@ function quietDeaths(s: GameState): void {
     // R518: a king dies when his dated reign says, guest-friend or not
     const king = reigns(s, x);
     const friend = isHouseFriend(s, x.power, x.name) && !s.foreign?.[x.power]?.gone;
-    if ((friend && !king) || s.year < (king ? kingDies(x) : diesOf(x))) continue;
+    if ((friend && !king) || s.year < (king ? kingDies(x) + (reignOf(x)?.last.late ? 1 : 0) : diesOf(x))) continue;
     if (king && x.at !== 'house') { kingDeath(s, x); continue; }
     const years = s.year - bornOf(x);
     if (x.at === 'house') {

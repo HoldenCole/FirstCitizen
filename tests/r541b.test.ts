@@ -114,9 +114,9 @@ describe('the old calendar, before 153 BC', () => {
       const s = game('hannibal', seed);
       for (let i = 0; i < 12 * 14 && !s.gameOver; i++) month(s);
       const lines = (re: RegExp, m: number) => s.log.filter((l) => l.month === m && re.test(l.text)).map((l) => l.year);
-      const turned = lines(/new consuls\. The year is named/, 2), voted = lines(/^The consuls elected/, 0);
+      const turned = lines(/new consuls\. The year is named/, 2), voted = lines(/^The consuls elected|^L\. Postumius Albinus is dead/, 0); // the men for 215 were chosen in the autumn of 216, and one was dead by the new year (Livy 23.24)
       for (const l of [turned, voted]) { expect(l.length).toBeGreaterThan(3); for (let i = 1; i < l.length; i++) expect(l[i] - l[i - 1]).toBe(1); }
-      expect(s.log.some((l) => /^The consuls elected/.test(l.text) && l.month !== 0)).toBe(false);
+      expect(s.log.some((l) => /^The consuls elected/.test(l.text) && l.month !== 0 && !(l.year === -216 && /Postumius/.test(l.text)))).toBe(false);
     }
   });
   it('an old save, whose men came in with January, neither votes twice nor turns twice', () => {

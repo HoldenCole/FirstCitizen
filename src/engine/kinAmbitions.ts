@@ -6,6 +6,7 @@ import { EVENTS, type EventDef } from './events';
 import { OFFICES } from '../data/offices';
 import { collegeBarred, eligibility } from './elections';
 import { kinTie } from './family';
+import { electionNews } from './historyLock';
 import { isWard } from './childState';
 import { imperialNames } from './factionNames';
 import { chance, clamp, pick } from './rng';
@@ -51,6 +52,13 @@ export function kinOdds(s: GameState, p: Person, office: string, backing: 'full'
 export const kinBackCost = (s: GameState) => Math.round(clamp(s.player.money * 0.04, 3000, 25_000) / 100) * 100;
 export const kinBuyCost = (s: GameState) => kinBackCost(s) * 2 + 10_000;
 
+/** The herald's names for a consulship or a censorship decided a month after the vote. The player is not among them here
+ *  (his own poll is told in its month), and once a kinsman has a seat the names are this game's own. */
+function toldElected(s: GameState, office: string, seats: string[]): string | undefined {
+  if (office !== 'consul' && office !== 'censor') return undefined;
+  return electionNews(s, office, seats.map((id) => shortName(s.people[id])), seats.some((id) => s.people[id]?.familyId === s.playerFamilyId), votedYear(s));
+}
+
 /** Called each month: in the spring a kinsman may ask for your backing; the month after the elections, his result. */
 export function kinAmbitionsMonthly(s: GameState): void {
   // no tribes choose after AD 14, nor while two men fight for the throne (imperialNames covers both)
@@ -62,17 +70,22 @@ export function kinAmbitionsMonthly(s: GameState): void {
     s.player.kinRun = undefined;
     const p = s.people[run.pid];
     const seats = s.electedNext[run.office];
-    if (!p?.alive || p.exiled || !seats?.length) return;
+    const names = () => { const t = seats?.length ? toldElected(s, run.office, seats) : undefined; if (t) log(s, t, 'politics'); };
+    if (!p?.alive || p.exiled || !seats?.length) { names(); return; }
     let won = chance(s, run.odds);
     let barred = false;
+    let out: Person | undefined;
     if (won) {
       // he takes the last seat from a man of no house of yours (never from you); the college rules (collegeBarred) can still
       // pass him over: no two of one gens in a college of two, no second consulship inside ten years
       const fits = (k: number) => !collegeBarred(s, run.office, run.year, p.id, seats.filter((_, j) => j !== k));
       const i = [...seats].reverse().findIndex((id, k) => id !== s.playerId && !s.people[id]?.hist && fits(seats.length - 1 - k));
       const at = i >= 0 ? seats.length - 1 - i : seats.findIndex((id, k) => id !== s.playerId && fits(k));
-      if (at < 0) { won = false; barred = true; } else seats[at] = p.id;
+      if (at < 0) { won = false; barred = true; } else { out = s.people[seats[at]]; seats[at] = p.id; }
     }
+    // the names were kept back in the month of the vote: they are told now, as the poll left them
+    names();
+    if (out && run.office === 'consul') log(s, `${shortName(p)} took the last place from ${shortName(out)}, who had counted on it, and goes home without the office.`, 'politics');
     s.pending.push({ eventId: 'kin_stands_result', ctx: { pid: p.id, office: run.office, won: won ? 1 : 0, backed: run.backed, barred: barred ? 1 : 0 } });
     return;
   }

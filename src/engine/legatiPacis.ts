@@ -167,6 +167,12 @@ export const PAX_DAYS: PaxDay[] = [
 
 // ————— the month —————
 
+/** The peace of a day in the House, written and told once. */
+function makePeace(s: GameState, id: string): void {
+  delete s.flags[`paxDue_${id}`];
+  PAX_DAYS.find((d) => d.id === id)?.peace?.(s);
+}
+
 /** A peace on record is struck off when Rome is at war with that people again. */
 function breakPeaces(s: GameState): void {
   for (const id of paxPowers(s)) if (atWarWithRome(s, id)) breakPax(s, id);
@@ -191,25 +197,28 @@ function apameaSworn(s: GameState): void {
 }
 
 /** Each month: a peace broken by a new war is struck off; the man who won at Zama is remembered; a day due this month
- *  writes its peace, then comes to a senator in the House as a scene (unless the month is crowded) or is told in a line
- *  to anyone else. */
+ *  comes to a senator in the House as a scene (unless the month is crowded) or is told in a line to anyone else. The
+ *  peace is written when the day is told, or when the scene is answered: not before the House has debated it. */
 export function legatiMonthly(s: GameState): void {
   if (s.gameOver) return;
   breakPeaces(s);
   if (s.sflags.hwc_hannibal_zama === 'won' && s.sflags.pxZamaBy === undefined) s.sflags.pxZamaBy = s.sflags.hwy_hannibal_zama === '1' ? s.playerId : '';
   for (const d of PAX_DAYS) {
-    if (s.flags[d.id] !== undefined) continue;
+    if (s.flags[d.id] !== undefined) {
+      // the scene lapsed without an answer (he left Rome): the House made the peace without him
+      if (s.flags[`paxDue_${d.id}`] && !s.pending.some((e) => e.eventId === d.id)) makePeace(s, d.id);
+      continue;
+    }
     if (!held(s, d.id) && !(s.year === d.year && s.month >= d.month)) continue;
     const last = d.year * 12 + d.until;
     const r = d.ready(s);
     if (r === 'never' || (r === 'wait' && s.year * 12 + s.month >= last)) { s.flags[d.id] = s.year; delete s.flags[`lcWait_${d.id}`]; continue; }
     if (r === 'wait') continue;
-    d.peace?.(s);
     const way = houseDay(s, d.id, inHouse(s), last);
     if (way === 'wait') continue;
     s.flags[d.id] = s.year;
-    if (way === 'scene') s.pending.push({ eventId: d.id, ctx: {} });
-    else log(s, d.away(s), 'world');
+    if (way === 'scene') { s.pending.push({ eventId: d.id, ctx: {} }); if (d.peace) s.flags[`paxDue_${d.id}`] = 1; }
+    else { d.peace?.(s); log(s, d.away(s), 'world'); }
   }
   lateCarthage(s);
   apameaSworn(s);
@@ -268,4 +277,9 @@ const EV: Record<string, EventDef> = {
     ],
   },
 };
+// the peace a day makes is decreed once the House has spoken: whatever he said, the people vote for it
+for (const d of PAX_DAYS) if (d.peace) for (const o of EV[d.id].options) {
+  const said = o.effect;
+  o.effect = (s, c) => { const out = said(s, c); makePeace(s, d.id); return out; };
+}
 Object.assign(EVENTS, EV);

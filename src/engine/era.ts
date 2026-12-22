@@ -236,7 +236,7 @@ export function endCivilWar(s: GameState, rebelWon: boolean): void {
       log(s, `${shortName(rebel)} is master of Rome. Your own guards open the palace doors to his men.`, 'war');
       playerDies(s, `killed by the soldiers of ${shortName(rebel)}, who took the purple from him`);
     } else {
-      log(s, fromPrincipate ? `${shortName(rebel)} is master of Rome. The Senate hastens to vote him every title his rival held.` : (s.year < -27 ? `${shortName(rebel)} is master of Rome. The Senate votes him the dictatorship for life and every honour it can invent. The Republic is ended, though no one says so.` : `${shortName(rebel)} is master of Rome. The Senate votes him the title Princeps — First Citizen. The Republic is ended, though no one says so.`), 'war');
+      log(s, fromPrincipate ? `${shortName(rebel)} is master of Rome. The Senate hastens to vote him every title his rival held.` : (s.year < -27 ? `${shortName(rebel)} is master of Rome. The Senate votes him the dictatorship${rebel.hist === 'caesar' && s.year < -44 ? '' : ' for life'} and every honour it can invent. The Republic is ended, though no one says so.` : `${shortName(rebel)} is master of Rome. The Senate votes him the title Princeps — First Citizen. The Republic is ended, though no one says so.`), 'war');
       s.pending.push({ eventId: 'npc_princeps', ctx: { won: playerWon ? 1 : 0, side } });
       // the emperor he beat holds the office no longer (his death, where history tells it, comes from the beats that know it)
       for (const p of Object.values(s.people)) if (p.currentOffice === 'princeps' && p.id !== rebel.id && p.id !== s.playerId) p.currentOffice = undefined;

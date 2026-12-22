@@ -2,6 +2,7 @@
 // (Lookups and the election and mortality hooks live in data/contemporaries.ts, to avoid import cycles.)
 import { ARCS, arcScripted } from './arcs';
 import { figureOf } from '../data/contemporaries';
+import { HIST_WARS } from '../data/histwars';
 import { FOREIGN_NEWS } from '../data/foreignNews';
 import { FLAVIAN_SCRIPTED, flavianScriptActive } from './imperialBeats';
 import type { GameState, Person } from './types';
@@ -15,6 +16,8 @@ export { figureOf };
 
 /** Valerian's capture by Shapur (data/foreignNews.ts): his death as a captive waits until the month after it. */
 const VALERIAN_TAKEN = (() => { const n = FOREIGN_NEWS.find((x) => x.id === 'valerian_taken'); return { year: n?.year ?? 260, month: n?.month ?? 5 }; })();
+
+const KILLED_IN: Record<string, string> = Object.fromEntries(HIST_WARS.flatMap((w) => w.chapters.filter((c) => c.kills).map((c) => [c.kills!, w.id])));
 
 /** The famous men of the current game, living and dead. */
 const histIndex = new WeakMap<object, { gen: number; ids: string[] }>();
@@ -60,6 +63,8 @@ export function contemporariesMonthly(s: GameState): void {
     // so is a death history tells in detail (murdered on the Capitol, killed at Carrhae): those come in their year too
     // an emperor's told death belongs to his reign: a man the throne passed by dies an ordinary death
     // a man history kills in a battle waits for the battle, and lives on if Rome wins it
+    // a man his own side kills in a war's last chapter (Sertorius) lives while that war burns: the day tells it (engine/histwars.ts)
+    if (KILLED_IN[p.hist!] && s.world.wars.some((w) => w.hist === KILLED_IN[p.hist!])) continue;
     const battle = f.diesIn ? s.sflags[`hwc_${f.diesIn}`] : undefined;
     const warOn = f.diesIn ? s.world.wars.some((w) => w.hist === f.diesIn!.split('_')[0]) : false;
     if (f.diesIn && !battle && warOn && f.dies !== undefined && s.year <= addYears(f.dies, 2)) continue;

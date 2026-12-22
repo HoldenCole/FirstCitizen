@@ -307,7 +307,7 @@ function endTalk(s: GameState, c: Ctx, last: Answer): string {
   const sour = said.find((a) => a.give && SOUR.has(a.give));
   if (sour) comeAfter(s, 'talk', p.id, sour.give === 'refused' ? 'said no to me across my own table' : sour.give === 'sell' ? 'sold what I had told you in my own house' : 'laughed at me in my own house');
   const parts = [d ? `His opinion ${signed(d)}` : `His opinion is as it was (${Math.round(p.opinion)})`, ...rest];
-  return `${last.he}\n\n${parts.join('; ')}.`;
+  return `${last.he}\n\n${parts.filter(Boolean).join('; ')}.`;
 }
 function answer(s: GameState, c: Ctx, i: number): string {
   const p = who(s, c)!;

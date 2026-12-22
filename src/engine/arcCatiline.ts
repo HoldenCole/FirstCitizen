@@ -32,9 +32,10 @@ const LAECA_CAUGHT = 0.25;
 const TRIAL_DIFF = 12;
 const CLODIUS_DIFF = 13;
 
-/** What there is to swear to: the last thing he did for Catiline in this game, and how he takes the end of him. */
+/** What there is to swear to: the last thing he did on Catiline's side in this game, and how he takes the end of him. */
 const followed = (s: GameState): string => {
-  const did = (arcState(s, ARC)?.stances ?? []).slice(-1)[0];
+  const st = arcState(s, ARC);
+  const did = (st?.stances ?? []).filter((_, i) => (st!.sides?.[i] ?? 0) > 0).slice(-1)[0];
   return `\n\n${did ? `There are men who will swear to it: "${did.replace(/[.:]$/, '')}." It is written like that, without your name in front, as if there could be no question whose it was. ` : ''}The people who dined with him have begun to say that they never liked his eyes. You seem to be the only one left who remembers that he was good company.`;
 };
 

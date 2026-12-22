@@ -98,6 +98,9 @@ function tentmate(s: GameState): void {
   if (s.stats.monthsPlayed < s.flags.exi_tentAt || !inCity(s) || s.player.command || s.pending.length) return;
   const years = Math.max(1, Math.round((72 + Math.floor(steady(name, s.playerId, 'tent') * 168) + s.stats.monthsPlayed - s.flags.exi_tentAt) / 12));
   delete s.sflags.exi_tent; delete s.flags.exi_tentAt;
+  const kept = s.player.mates?.find((m) => m.n === name);
+  if (kept?.gone) return; // he died with you beside him (engine/contubernales.ts): his belt does not come as news
+  if (kept) kept.gone = true; // and a dead man writes no more letters
   s.pending.push({ eventId: 'ex_contubernalis', ctx: { to: s.playerId, name, years, reg: Number(warm) ? 'loved' : 'neglected' } });
 }
 

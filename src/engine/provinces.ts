@@ -144,17 +144,21 @@ export function provincesMonthly(s: GameState): void {
 const warRests = (s: GameState, province: string): boolean => s.world.wars.some((w) => w.province === province && w.hist === 'jewish') && ((s.year === 68 && s.month >= 6) || s.year === 69 || (s.year === 70 && s.month < 3));
 /** The governor you serve becomes emperor: he commands no province now, and another man takes it over with his staff.
  *  Vespasian left the war in Judaea to his son Titus (Tacitus, Histories 4.51; Josephus, Jewish War 4.658); any other
- *  hands it to this year's governor of the province, or to the senior former consul or praetor who is free. */
+ *  hands it to this year's governor of the province, or to the senior former consul or praetor who is free. So it goes
+ *  too when he dies in his province or is driven into exile. */
 function handOverStaff(s: GameState): void {
   const sp = s.player.staffPost;
-  if (!sp || !s.princepsId || sp.governorId !== s.princepsId || s.princepsId === s.playerId) return;
+  if (!sp) return;
   const old = s.people[sp.governorId];
+  const rose = !!s.princepsId && sp.governorId === s.princepsId && s.princepsId !== s.playerId;
+  const lost = !!old && old.id !== s.playerId && (!old.alive || !!old.exiled);
+  if (!rose && !lost) return;
   const free = (p: Person | undefined): p is Person => !!p?.alive && !p.exiled && p.id !== old?.id && p.id !== s.playerId && p.gender === 'm' && !p.currentOffice;
-  const next = [Object.values(s.people).find((p) => old?.hist === 'vespasian' && p.hist === 'titus'), governorOf(s, sp.province),
+  const next = [Object.values(s.people).find((p) => rose && old?.hist === 'vespasian' && p.hist === 'titus'), governorOf(s, sp.province),
     ...Object.values(s.people).filter((p) => p.senator && p.familyId !== s.playerFamilyId && age(s, p) >= 32 && age(s, p) <= 65 && (hasHeld(p, 'consul') || hasHeld(p, 'praetor'))).sort((a, b) => b.dignitas - a.dignitas)].find(free);
   if (!next) return;
   sp.governorId = next.id;
-  log(s, `${old ? shortName(old) : 'Your governor'} is emperor now, and ${shortName(next)} takes over ${provName(sp.province)}. You serve on his staff.`, 'politics');
+  log(s, `${old ? shortName(old) : 'Your governor'} is ${rose && !lost ? 'emperor now' : old?.alive ? 'condemned to exile' : 'dead'}, and ${shortName(next)} takes over ${provName(sp.province)}. You serve on his staff.`, 'politics');
 }
 
 /** Years between two such offers in a house's story. */

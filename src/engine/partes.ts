@@ -9,6 +9,7 @@ import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { chance, randInt } from './rng';
+import { mayStillSpeak } from './timeline';
 import * as fx from './effects';
 import { age, log, player } from './util';
 
@@ -19,7 +20,7 @@ export const companiesOpen = (s: GameState) => s.year >= -200 && s.year < -30;
 /** Asia's taxes went to the Roman companies by Gaius Gracchus' law of 123 BC; before it they lived on army contracts (Livy 23.48-49, 25.3) */
 const asia = (s: GameState) => s.year >= -123;
 /** who glares at a senator pleading for the knights: Cato the Elder in his years, his great-grandson in his */
-const catoOf = (s: GameState) => (s.year >= -199 && s.year <= -149 ? 'old Cato looks at you' : s.year >= -64 && s.year <= -46 ? 'Cato looks at you' : 'the old senators look at you');
+const catoOf = (s: GameState) => (s.year >= -199 && s.year <= -149 && mayStillSpeak(s, 'cato_e') ? 'old Cato looks at you' : s.year >= -64 && s.year <= -46 && mayStillSpeak(s, 'cato') ? 'Cato looks at you' : 'the old senators look at you');
 /** The yearly dividend, as a share of what you put in: −5% to +18%, and a hard year when Asia burns. */
 export const DIVIDEND = { min: -5, max: 18 };
 export const ASKS_RISK = 0.25;

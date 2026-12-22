@@ -23,6 +23,7 @@ import { addOpinion, player, shortName } from './util';
 import { enemyOf, remember } from './rivalState';
 import { LEGAL } from './usura';
 import { PROPERTY_TYPES } from '../data/world';
+import { mayStillSpeak } from './timeline';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -67,7 +68,7 @@ export function complaintChance(s: GameState, c: Record<string, unknown>, hard: 
 
 /** How long the Senate's grant may run, by the law of the day. */
 /** Cicero's verdict on free embassies (On the Laws 3.18, written about 52 BC): heard from his mouth only in his years. */
-const shame = (s: GameState): string => (s.year > -43 ? 'Cicero wrote that nothing was more shameful than a legate sent on anything but the Republic\'s business.'
+const shame = (s: GameState): string => (s.year > -43 || (s.year >= -52 && !mayStillSpeak(s, 'cicero', 'cicero_y')) ? 'Cicero wrote that nothing was more shameful than a legate sent on anything but the Republic\'s business.'
   : s.year >= -52 ? 'Cicero says nothing is more shameful than a legate sent on anything but the Republic\'s business.'
   : 'The old men on the benches say nothing is more shameful than a legate sent on anything but the Republic\'s business.');
 const term = (s: GameState) => (s.year >= -59 ? 'Caesar\'s law lets it run for five years' : s.year >= -63 ? 'since Cicero\'s consulship it may run for a year and no more' : 'no law says how long it may run');

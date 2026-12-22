@@ -11,6 +11,7 @@ import { dowryOf } from './rivalDeals';
 import { veiled } from './virgoState';
 import { chance } from './rng';
 import { addOpinion, age, fmtMoney, fullName, log, ownTriumphs, player, playerFamilyMembers, shortName, stat, wearsPurple } from './util';
+import { isFree } from './timeline';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -141,7 +142,7 @@ const EV: Record<string, EventDef> = {
         effect: (s, c) => {
           if (chance(s, landBillOdds(s))) { s.flags.colonies = (s.flags.colonies ?? 0) + n(c); return fx.join('The Senate grumbles, and passes it. Your veterans march out to their farms singing your name', fx.popularity(s, 4)); }
           s.flags.veteransAngry = 24;
-          return fx.join('Cato talks until sunset and the bill dies. The veterans on the Campus curse the Senate, and wonder about you', fx.dignitas(s, -5));
+          return fx.join(`${isFree(s, 'cato') || isFree(s, 'cato_e') ? 'Cato' : 'An old consular'} talks until sunset and the bill dies. The veterans on the Campus curse the Senate, and wonder about you`, fx.dignitas(s, -5));
         } },
       { label: 'Have a tribune carry it to the people, over the Senate’s head.', hint: (s) => `Costs 30,000 denarii. ${pct(vetoOdds(s))} it passes: colonies, popularity +5; either way Optimates −12 and the boni combine against you for 3 years`,
         blocked: (s) => (s.player.money < 30_000 ? 'You need 30,000 denarii.' : null),
@@ -158,7 +159,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Ask your partners in the pact to carry it.', hint: () => 'Certain: colonies and popularity +3. Pact strain +20',
         hidden: (s) => pactPartners(s).length < 2,
         blocked: (s) => (pactPartners(s).length < 2 ? 'You have no pact.' : null),
-        effect: (s, c) => { s.flags.colonies = (s.flags.colonies ?? 0) + n(c); s.flags.pactStrain = (s.flags.pactStrain ?? 0) + 20; return fx.join(`${pactPartners(s)[0] ? shortName(pactPartners(s)[0]) : 'Your partner'} passes your bill in his consulship, with soldiers in the Forum. He will want the favour back`, fx.popularity(s, 3)); } },
+        effect: (s, c) => { s.flags.colonies = (s.flags.colonies ?? 0) + n(c); s.flags.pactStrain = (s.flags.pactStrain ?? 0) + 20; const sits = pactPartners(s).find((p) => p.currentOffice === 'consul'); const by = sits ?? pactPartners(s)[0]; return fx.join(`${by ? shortName(by) : 'Your partner'} ${sits ? 'passes your bill in his consulship' : 'finds a tribune to carry your bill, and stands beside him on the Rostra'}, with soldiers in the Forum. He will want the favour back`, fx.popularity(s, 3)); } },
       { label: 'Tell them to wait.', hint: () => 'Popularity −4; the veterans stay angry for two years (they will not stand by you if you march)',
         effect: (s) => { s.flags.veteransAngry = 24; return fx.join('The veterans go home to nothing. They tell their villages what their general did for them', fx.popularity(s, -4)); } },
     ],
@@ -204,7 +205,7 @@ const EV: Record<string, EventDef> = {
           s.flags.pactStrain = 0;
           for (const id of [String(c.a), String(c.b)]) { addOpinion(s.people[id], 25); addBond(s, 'amicitia', id, 'the pact of three'); }
           s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(player(s))} made a pact with ${shortName(s.people[String(c.a)])} and ${shortName(s.people[String(c.b)])}.`);
-          return fx.join('You clasp hands. Cato will call it a conspiracy against the Republic, and he will be right.', fx.influence(s, 10), fx.standing(s, 'optimates', -10));
+          return fx.join(isFree(s, 'cato') ? 'You clasp hands. Cato will call it a conspiracy against the Republic, and he will be right.' : 'You clasp hands. There are men who would call it a conspiracy against the Republic, if they knew of it, and they would be right.', fx.influence(s, 10), fx.standing(s, 'optimates', -10));
         } },
       { label: 'Decline. You need no partners.', hint: () => 'Both think less of you (−10); dignitas +3',
         effect: (s, c) => { for (const id of [String(c.a), String(c.b)]) addOpinion(s.people[id], -10); return fx.join('You thank them, and walk back to the city alone.', fx.dignitas(s, 3)); } },

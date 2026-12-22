@@ -480,7 +480,7 @@ export function financeVenture(s: GameState, kind: string): string {
 const HOME_GOOD = [
   (c: string, p: string, sea: boolean) => `${c.replace(/^./, (x) => x.toUpperCase())} ${sea ? 'ties up at Ostia, low in the water,' : 'comes in off the road, the animals heavy laden,'} and ${p} ${partnerVerb(p, 'comes', 'come')} to your door with the accounts.`,
   (c: string, p: string) => `${p.replace(/^./, (x) => x.toUpperCase())} ${partnerVerb(p, 'brings', 'bring')} ${c} home a week early and ${partnerVerb(p, 'sells', 'sell')} before the market turns.`,
-  (c: string) => `${c.replace(/^./, (x) => x.toUpperCase())} comes home battered but whole, and the cargo sells at once.`,
+  (c: string) => (c === 'the cargo' ? 'The cargo comes in late but whole, and sells at once.' : `${c.replace(/^./, (x) => x.toUpperCase())} comes home battered but whole, and the cargo sells at once.`),
 ];
 /** How a ship is lost, by the road she sails: three ends to each, so that the dice fall as they always did. Pirates are
  *  on the western roads only before Pompeius swept the sea in 67 BC. */

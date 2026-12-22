@@ -38,7 +38,7 @@ export function youngHeirMonthly(s: GameState): void {
     const yrs = s.year - (s.flags.heirYear ?? s.year);
     // the reckoning comes only if he has really risen; a boy who came to nothing simply fades from your life
     const risen = h.dignitas >= 150 || h.offices.some((o) => o.office === 'praetor' || o.office === 'consul');
-    if (s.sflags.heirStance !== 'refuse' && !risen) { if (yrs >= 15) done(s); return; }
+    if (!risen) { if (yrs >= 15) done(s); return; }
     if (yrs >= PAYOFF_YEARS && chance(s, 0.05)) s.pending.push({ eventId: s.sflags.heirStance === 'refuse' ? 'heir_passed' : 'heir_table', ctx: { hid } });
     return;
   }

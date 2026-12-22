@@ -5,12 +5,13 @@
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance } from './rng';
+import { mayStillSpeak } from './timeline';
 import * as fx from './effects';
 import { player } from './util';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const boldOdds = (s: GameState) => fx.checkChance(s, 'oratory', 10);
-const carthage = (s: GameState) => s.year >= -157 && s.year <= -150;
+const carthage = (s: GameState) => s.year >= -157 && s.year <= -150 && mayStillSpeak(s, 'cato_e');
 
 export function maidenSpeechMonthly(s: GameState): void {
   const pc = player(s);

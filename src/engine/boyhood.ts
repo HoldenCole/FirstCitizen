@@ -7,6 +7,7 @@ import { EVENTS, type EventDef } from './events';
 import { chance, pick } from './rng';
 import { addOpinion, addRelation, age, log, player, shortName } from './util';
 import { isGreat } from './greatness';
+import { andList } from './valetudoState';
 import * as fx from './effects';
 import { addBond, breach, dissolve } from './bonds';
 
@@ -33,7 +34,7 @@ export function boyhoodMonthly(s: GameState): void {
   if (!s.flags.oathSworn && age(s, pc) >= 16 && !isWard(s) && friends(s).length) {
     s.flags.oathSworn = 1;
     for (const f of friends(s)) addBond(s, 'amicitia', f.id, 'the oath you swore as boys');
-    log(s, `On the day you put on the toga of manhood, you and ${friends(s).map(shortName).join(' and ')} swear the old oath on the altar of the household gods: to stand by each other, whatever comes.`, 'family');
+    log(s, `On the day you put on the toga of manhood, ${andList(['you', ...friends(s).map(shortName)])} swear the old oath on the altar of the household gods: to stand by each other, whatever comes.`, 'family');
   }
   if (pc.exiled || age(s, pc) < 25 || s.pending.length) return;
   const fresh = friends(s).filter((f) => !s.flags[`oath_${f.id}`]);

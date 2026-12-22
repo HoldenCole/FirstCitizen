@@ -21,6 +21,7 @@
 import { pollYear, toPolls } from './romanYear';
 import { isFreedman } from './libertusState';
 import type { GameState, Person, Faction } from './types';
+import { isFastiMan } from './fasti';
 import { EVENTS, type EventDef, type EventOption } from './events';
 import { chance, clamp, rand } from './rng';
 import { talkAfter } from './sermo';
@@ -142,6 +143,10 @@ function followedMost(s: GameState, men: Person[]): Person | undefined {
 /** Months spent this year and last at a great man's heels with the 'tirocinium' action. */
 export const followedMonths = (s: GameState) => (s.flags[`tiro${s.year}`] ?? 0) + (s.flags[`tiro${s.year - 1}`] ?? 0);
 
+/** A real consul of the lists who is no figure of the game has only the dice's gifts: what is known of him is told, or
+ *  nothing is. The Mucii Scaevolae were the jurists of their age (Cicero, Brutus 145-155). */
+const known = (s: GameState, p: Person): string | undefined =>
+  (!isFastiMan(s, p.id) || p.hist ? undefined : p.nomen === 'Mucius' && p.cognomen === 'Scaevola' ? 'learned in the law, consulted in his own atrium' : '');
 const SKILL = (p: Person, said: string[]): string => {
   const best = (['oratory', 'martial', 'learning', 'stewardship', 'intrigue'] as const).map((k) => [k, stat(p, k)] as const).sort((a, b) => b[1] - a[1])[0];
   if (best[1] < 9) return 'a careful man who keeps his friends';
@@ -161,12 +166,13 @@ const GIFTS: Record<'oratory' | 'martial' | 'learning' | 'stewardship' | 'intrig
   intrigue: ['a man who knows every secret in the Senate', 'he is seldom seen to hurry, and seldom surprised', 'people lower their voices when he comes by', 'he remembers who owes whom, and since when'],
 };
 /** What he is known for: his highest office and his gift. */
-export function knownFor(p: Person, said: string[] = []): string {
+export function knownFor(p: Person, said: string[] = [], s?: GameState): string {
   const ranked = ['censor', 'consul', 'praetor'].find((o) => hasHeld(p, o)) ?? 'praetor';
   const year = Math.max(...p.offices.filter((o) => o.office === ranked).map((o) => o.year));
-  return `${OFFICES[ranked].name.toLowerCase()} in ${yearLabel(year)}; ${SKILL(p, said)}`;
+  const gift = (s && known(s, p)) ?? SKILL(p, said);
+  return `${OFFICES[ranked].name.toLowerCase()} in ${yearLabel(year)}${gift ? `; ${gift}` : ''}`;
 }
-const describe = (s: GameState, p: Person, said: string[]) => `${shortName(p)} (${factionName(s, p.faction)}, oratory ${stat(p, 'oratory')}): ${knownFor(p, said)}`;
+const describe = (s: GameState, p: Person, said: string[]) => `${shortName(p)} (${factionName(s, p.faction)}, oratory ${stat(p, 'oratory')}): ${knownFor(p, said, s)}`;
 
 // ——— His business, which the tasks fit ———
 
