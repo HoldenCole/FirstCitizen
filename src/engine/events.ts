@@ -9,7 +9,7 @@ import { chance, clamp, pick, rand, randInt, weightedPick } from './rng';
 import { addBond, bonded, bonds } from './bonds';
 import { remember } from './rivalState';
 import {
-  addOpinion, addRelation, withCause, age, fullName, lawEnacted, log, ownTriumphs, player, playerFamilyMembers, rankOf, sgn, shortName, stat, STAT_NAMES, yearLabel, gentes, hasWife, houseHasMasks, vary } from './util';
+  addOpinion, addRelation, withCause, age, fullName, lawEnacted, log, ownTriumphs, player, playerFamilyMembers, rankOf, sgn, shortName, stat, STAT_NAMES, yearLabel, gentes, hasWife, houseHasMasks, vary, wearsPurple, isPrinceps } from './util';
 import * as fx from './effects';
 import { advocateChance, advocateCost, benchLine, bribeCost, CHARGES, findAdvocate, isInformer, PATRONS_EDGE, resolveTrial, scheduleTrial, trialChance, trialPushWasted, absMonth } from './courts';
 import { isChristian } from './religionState';
@@ -381,7 +381,7 @@ const circusGames = (s: GameState): string | null => { const g = CIRCUS_GAMES[s.
 const laudChance = (s: GameState) => clamp(0.35 + stat(player(s), 'oratory') * 0.04, 0.1, 0.9);
 /** The greatest living consular outside your house who thinks well enough of it to speak at its funeral. */
 const laudator = (s: GameState): Person | undefined => Object.values(s.people)
-  .filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.opinion >= 0 && p.offices.some((o) => o.office === 'consul'))
+  .filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.opinion >= 0 && !wearsPurple(s, p) && p.offices.some((o) => o.office === 'consul'))
   .sort((a, b) => b.dignitas - a.dignitas)[0];
 /** Defending a will before the hundred judges. */
 const willChance = (s: GameState) => clamp(0.45 + stat(player(s), 'oratory') * 0.025, 0.1, 0.9);
@@ -601,7 +601,7 @@ export const EVENTS: Record<string, EventDef> = {
   },
   prosecuted: {
     id: 'prosecuted', image: '⚖', title: (_s, c) => `Charged with ${CHARGES[String(c.charge)].name}`,
-    valid: (s) => !s.player.trial,
+    valid: (s) => !s.player.trial && !isPrinceps(s),
     text: (s, c) => `${ACCUSED_OPEN[(s.flags.timesAccused ?? 0) % ACCUSED_OPEN.length](CHARGES[String(c.charge)].latin)} ${String(c.charge) === 'repetundae' ? 'The provincials have sent a delegation to testify about your governorship.' : 'Witnesses claim to have seen your agents with bags of coin.'} The trial will be held next month.`,
     options: [{
       label: 'Prepare a defence.',

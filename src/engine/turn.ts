@@ -13,7 +13,7 @@ import { TRAITS } from '../data/traits';
 import { chance, clamp, gauss, rand, randInt, pick } from './rng';
 import { ruleScale } from './rules';
 import {
-  addYears, age, applyWorldDeltas, fmtMoney, fullName, log, netWorth, player, rankOf, influenceCap, dignitasFloor, popularityRest, stat, shortName, lawEnacted,
+  addYears, age, applyWorldDeltas, fmtMoney, fullName, log, netWorth, player, rankOf, influenceCap, dignitasFloor, popularityRest, stat, shortName, lawEnacted, isPrinceps,
 } from './util';
 import { holdElections, inaugurate } from './elections';
 import { leadershipMonthly, resolveMotion, scheduleMotion, updateSeats } from './senate';
@@ -605,6 +605,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
     const next = absMonth(s) + 2;
     p.trial.year = Math.floor(next / 12); p.trial.month = next - p.trial.year * 12;
   }
+  if (p.trial?.playerRole === 'defendant' && isPrinceps(s)) p.trial = undefined; // a case begun against a private man lapses when he is Caesar
   if (p.trial && absMonth(s) >= p.trial.year * 12 + p.trial.month - 1 && !s.pending.some((e) => e.eventId === 'trial_day')) {
     s.pending.push({ eventId: 'trial_day', ctx: { charge: p.trial.charge } });
   }

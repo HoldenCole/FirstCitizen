@@ -613,7 +613,8 @@ function seatContemporaries(s: GameState, scenario: string, later = false): numb
   let n = 0;
   for (const f of figuresFor(scenario)) {
     const a = s.year - f.born;
-    if (f.ruler || a < 14 || (f.dies !== undefined && f.dies < s.year)) continue;
+    // a list is seated once, so a boy whom history will make Princeps comes with it (Nero at twelve, Commodus at thirteen)
+    if (f.ruler || (a < 14 && !(later && f.reign !== undefined && a >= 8)) || (f.dies !== undefined && f.dies < s.year)) continue;
     if (later && sameManSeated(s, f)) continue;
     n++;
     seatFigure(s, f, later);
@@ -634,7 +635,7 @@ export function seatFigure(s: GameState, f: Figure, later = true): Person {
     let fam = houses.find((x) => x.cognomen === word) ?? (word ? houses.find((x) => !x.cognomen) : houses[0]);
     if (!fam) {
       const g = GENTES.find((x) => x.nomen === f.nomen);
-      const h = f.house ?? (g ? { patrician: g.patrician && !PLEBEIAN_BRANCHES.has(word ?? ''), prestige: g.prestige, wealth: g.wealth } : { patrician: false, prestige: 30, wealth: 300_000 });
+      const h = f.cleric ? { patrician: false, prestige: 0, wealth: 20_000 } : f.house ?? (g ? { patrician: g.patrician && !PLEBEIAN_BRANCHES.has(word ?? ''), prestige: g.prestige, wealth: g.wealth } : { patrician: false, prestige: 30, wealth: 300_000 });
       fam = { id: newId(s, 'f'), nomen: f.nomen, cognomen: word, patrician: h.patrician, prestige: h.prestige, wealth: h.wealth, faction: f.faction, relation: randInt(s, -10, 10) };
       s.families[fam.id] = fam;
     }

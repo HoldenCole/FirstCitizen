@@ -34,7 +34,7 @@ import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick } from './rng';
 import * as fx from './effects';
-import { addOpinion, addRelation, age, fmtMoney, fullName, gentes, hasHeld, log, player, playerFamilyMembers, rankOf, sgn, shortName, yearsBetween } from './util';
+import { addOpinion, addRelation, age, fmtMoney, fullName, gentes, hasHeld, log, player, playerFamilyMembers, rankOf, sgn, shortName, yearsBetween, wearsPurple } from './util';
 import { adopt, marry, relationLabel } from './family';
 import { dowryOf } from './rivalDeals';
 import { NO_WEDDING_MONTHS } from './nuptiae';
@@ -218,7 +218,7 @@ export function matchSuitors(s: GameState, w: Person): Suitors {
   const feud = (p: Person) => (isRivalHouse(s, p.familyId) ? 1 : 0);
   const rival = take(men.filter((p) => age(s, p) >= 18 && age(s, p) <= 45 && (feud(p) || rel(p) <= STRAIN) && rel(p) >= -60).sort((a, b) => feud(b) - feud(a) || rel(a) - rel(b)));
   const friendly = (p: Person) => !used.has(p.familyId) && rel(p) > STRAIN && !feud(p);
-  const cons = take(men.filter((p) => friendly(p) && hasHeld(p, 'consul') && age(s, p) - her >= 15 && age(s, p) <= 65).sort((a, b) => b.dignitas - a.dignitas));
+  const cons = take(men.filter((p) => friendly(p) && !wearsPurple(s, p) && hasHeld(p, 'consul') && age(s, p) - her >= 15 && age(s, p) <= 65).sort((a, b) => b.dignitas - a.dignitas));
   const rich = take(men.filter((p) => friendly(p) && age(s, p) >= 18 && age(s, p) <= 40).sort((a, b) => s.families[b.familyId].wealth - s.families[a.familyId].wealth));
   const loves = men.filter((p) => friendly(p) && age(s, p) >= 18 && age(s, p) <= 30);
   return { rival, cons, rich, loves };

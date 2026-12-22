@@ -10,6 +10,7 @@ import { absMonth } from './courts';
 import { heirNote } from './heirNote';
 import * as fx from './effects';
 import { gateEvents } from './timeline';
+import { heirsAct, idesFallen } from './triumviri';
 
 const ARC = 'ides';
 const OF = 4;
@@ -46,6 +47,7 @@ function killCaesar(s: GameState): void {
   killPerson(s, c, ', stabbed twenty-three times at the foot of Pompey\'s statue, on the Ides of March');
   // told as February closes to a man who is away: the line is dated in March, as arcs.ts dates its news
   if (s.year === -44 && s.month === 1) for (const e of s.log.slice(from)) if (e.text.includes('Ides of March')) e.month = 2;
+  idesFallen(s, c.id);
   applyWorldDeltas(s, { stability: -12, plebUnrest: 12 });
 }
 const daggers = (s: GameState): string => { killCaesar(s); return ''; };
@@ -71,11 +73,11 @@ ARCS[ARC] = {
       absent: (s) => `News from Rome: on the Ides of March ${caesar(s)} was stabbed to death in the Senate, in the hall of Pompey's theatre, by more than sixty senators led by ${brutus(s)} and Gaius Cassius. He fell at the foot of Pompey's statue.`,
       absentStance: (s) => `${whereAway(s)} on the Ides of March`,
       after: (s) => { if (!s.pending.some((e) => e.eventId === 'id_ides')) killCaesar(s); } },
-    { year: -44, month: 3, eventId: (s) => (tally(s) < 0 ? 'id_flight' : 'id_heirs'), present: inTheCity,
+    { year: -44, month: 3, eventId: (s) => (tally(s) < 0 ? 'id_flight' : 'id_heirs'), present: (s) => inTheCity(s) && heirsAct(s),
       after: killCaesar,
-      absent: (s) => `News from Rome: after ${antony(s)}'s speech at Caesar's funeral the crowd burned the body in the Forum and went looking for the murderers with torches. ${brutus(s)} and Cassius have left the city. Caesar's heir, a boy of eighteen named Octavius, has landed in Italy.` },
-    { year: -43, month: 11, eventId: (s) => (tally(s) < 0 ? 'id_proscribed' : 'id_spoils'), present: (s) => reachable(s) && tally(s) !== 0,
-      absent: () => 'News from Rome: Antony, Lepidus and young Caesar have divided the world between them and posted lists in the Forum, as Sulla did. Cicero is caught on the road at Formiae; his head and his right hand are nailed to the Rostra.' },
+      absent: (s) => !heirsAct(s) ? '' : `News from Rome: after ${antony(s)}'s speech at Caesar's funeral the crowd burned the body in the Forum and went looking for the murderers with torches. ${brutus(s)} and Cassius have left the city. Caesar's heir, a boy of eighteen named Octavius, has landed in Italy.` },
+    { year: -43, month: 11, eventId: (s) => (tally(s) < 0 ? 'id_proscribed' : 'id_spoils'), present: (s) => reachable(s) && tally(s) !== 0 && heirsAct(s),
+      absent: (s) => !heirsAct(s) ? '' : 'News from Rome: Antony, Lepidus and young Caesar have divided the world between them and posted lists in the Forum, as Sulla did. Cicero is caught on the road at Formiae; his head and his right hand are nailed to the Rostra.' },
   ],
 };
 
@@ -148,3 +150,5 @@ Object.assign(EVENTS, EV);
 // The premises of the Ides (R526, engine/timeline.ts): the diadem and the daggers are for Caesar alive and master of
 // Rome as dictator or First Citizen, and no other man on a throne.
 gateEvents(EVENTS, ['id_lupercalia', 'id_ides'], { present: ['caesar'], test: (s) => !!caesarDictatorship(s) });
+// What follows is his heirs' story: none of it while another man holds the state, or without the men who divide it.
+gateEvents(EVENTS, ['id_flight', 'id_heirs', 'id_proscribed', 'id_spoils'], { test: heirsAct });

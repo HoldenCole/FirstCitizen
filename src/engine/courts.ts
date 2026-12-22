@@ -3,7 +3,7 @@ import { sullaInTheEast } from './sullaAway';
 import { trialBonus } from './education';
 import type { GameState, Person, Trial } from './types';
 import { chance, clamp, rand } from './rng';
-import { addOpinion, addRelation, addYears, lawEnacted, log, newId, player, shortName, stat, addStanding, kinSenators, yearLabel, yearsBetween } from './util';
+import { addOpinion, addRelation, addYears, lawEnacted, log, newId, player, shortName, stat, addStanding, kinSenators, yearLabel, yearsBetween, wearsPurple, isPrinceps } from './util';
 import { npcGovernors } from './provstate';
 import { OFFICES } from '../data/offices';
 import { followers } from './followingState';
@@ -50,7 +50,7 @@ export function npcImmune(s: GameState, p: Person): boolean {
 
 /** Can a charge be laid against you now? Not while a case of yours waits (one trial at a time), nor in office, nor abroad. */
 export function chargeable(s: GameState): boolean {
-  return !s.player.trial && !s.pending.some((e) => e.eventId === 'prosecuted') && s.player.inRome && !player(s).exiled && !immuneFromTrial(s);
+  return canBeTried(s) && !s.pending.some((e) => e.eventId === 'prosecuted') && s.player.inRome && !player(s).exiled && !immuneFromTrial(s);
 }
 
 /** Prosecutions you have brought in the last ten years. */
@@ -68,15 +68,19 @@ export const isInformer = (s: GameState): boolean => informerCount(s) >= 4;
 export function findAdvocate(s: GameState): Person | undefined {
   const t = s.player.trial;
   return Object.values(s.people)
-    .filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.senator && p.id !== s.playerId && p.id !== t?.prosecutorId && p.id !== t?.defendantId && !s.families[p.familyId]?.isPlayer)
+    .filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.senator && p.id !== s.playerId && p.id !== t?.prosecutorId && p.id !== t?.defendantId && !wearsPurple(s, p) && !s.families[p.familyId]?.isPlayer)
     .sort((a, b) => stat(b, 'oratory') - stat(a, 'oratory') || b.dignitas - a.dignitas)[0];
 }
+
+/** You can be brought to trial now: no other case waits, and you are not Caesar. */
+export const canBeTried = (s: GameState): boolean => !s.player.trial && !isPrinceps(s);
 
 export function absMonth(s: GameState): number {
   return s.year * 12 + s.month;
 }
 
 export function scheduleTrial(s: GameState, t: Omit<Trial, 'id' | 'month' | 'year' | 'prepared' | 'claim'> & { claim?: string }): void {
+  if (isPrinceps(s) && t.defendantId === s.playerId) return; // no praetor calls Caesar before him
   const next = s.month === 11 ? { month: 0, year: addYears(s.year, 1) } : { month: s.month + 1, year: s.year };
   s.player.trial = { ...t, id: newId(s, 't'), ...next, prepared: 0, ...(t.charge === 'civil' && !t.claim ? { claim: civilClaim(s) } : {}) };
   if (t.playerRole === 'prosecutor') (s.player.prosecutions ??= []).push(s.year);
@@ -417,7 +421,7 @@ export function doubleJeopardy(s: GameState, p: Person): string | undefined {
 export function prosecutionTargets(s: GameState): Person[] {
   return Object.values(s.people)
     // a magistrate in office or a governor with imperium cannot be charged until he lays it down
-    .filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.senator && !s.families[p.familyId].isPlayer && p.offices.length > 0 && !npcImmune(s, p))
+    .filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.senator && !s.families[p.familyId].isPlayer && p.offices.length > 0 && !wearsPurple(s, p) && !npcImmune(s, p))
     .sort((a, b) => b.dignitas - a.dignitas)
     .slice(0, 40);
 }

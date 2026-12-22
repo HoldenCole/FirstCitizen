@@ -2,7 +2,7 @@
 import type { GameState, Person } from './types';
 import { DECISIONS, type DecisionDef, type Req } from './decisions';
 import { clamp, rand } from './rng';
-import { addOpinion, addRelation, age, gentes, log, player, playerFamilyMembers, shortName, stat } from './util';
+import { addOpinion, addRelation, age, gentes, log, player, playerFamilyMembers, shortName, stat, wearsPurple } from './util';
 import { absMonth } from './courts';
 import { adopt, adoptionCandidates } from './family';
 import { rel } from './religionState';
@@ -160,7 +160,7 @@ const MORE: DecisionDef[] = [
     cost: () => ({ influence: 8 }),
     arg: {
       kind: 'person', label: 'Which man?', options: (s) => Object.values(s.people)
-        .filter((p) => p.alive && p.senator && p.gender === 'm' && !p.exiled && p.familyId !== s.playerFamilyId && s.families[p.familyId].prestige < 25 && age(s, p) < 50)
+        .filter((p) => p.alive && p.senator && p.gender === 'm' && !p.exiled && p.familyId !== s.playerFamilyId && !wearsPurple(s, p) && s.families[p.familyId].prestige < 25 && age(s, p) < 50)
         .sort((a, b) => b.dignitas - a.dignitas).slice(0, 8)
         .map((p) => ({ value: p.id, label: shortName(p), detail: `Aged ${age(s, p)}, dignitas ${p.dignitas}. His opinion of you: ${p.opinion}.` })),
     },

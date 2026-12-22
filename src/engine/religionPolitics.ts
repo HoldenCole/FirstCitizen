@@ -5,10 +5,10 @@ import type { GameState } from './types';
 import { EVENTS, type EventDef, type EventOption } from './events';
 import { ACTIONS } from './actions';
 import { chance, clamp, rand } from './rng';
-import { addRelation, gentes, player, shortName } from './util';
+import { addRelation, gentes, player, shortName, wearsPurple } from './util';
 import { rel } from './religionState';
 import { rivals, headOf, remember } from './rivalState';
-import { scheduleTrial } from './courts';
+import { scheduleTrial, canBeTried } from './courts';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -18,7 +18,7 @@ export const omenDefence = (s: GameState) => clamp(0.3 + rel(s).pietas / 150 - (
 /** Monthly: an augur who has watched the skies too often may be called to account. */
 export function religionPoliticsMonthly(s: GameState): void {
   const n = s.flags.falseOmens ?? 0;
-  if (!n || s.gameOver || s.player.trial || s.pending.some((e) => e.eventId === 'omens_questioned')) return;
+  if (!n || s.gameOver || !canBeTried(s) || s.pending.some((e) => e.eventId === 'omens_questioned')) return;
   if (chance(s, 0.012 * n)) s.pending.push({ eventId: 'omens_questioned', ctx: {} });
 }
 
@@ -40,7 +40,7 @@ const EV: Record<string, EventDef> = {
           const r = rivals(s)[0];
           // the accuser: a rival head, or failing that the most dignified senator of another house
           const head = (r ? headOf(s, s.families[r.famId]) : undefined)
-            ?? Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.familyId !== s.playerFamilyId).sort((a, b) => b.dignitas - a.dignitas)[0];
+            ?? Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.familyId !== s.playerFamilyId && !wearsPurple(s, p)).sort((a, b) => b.dignitas - a.dignitas)[0];
           if (!head) { s.flags.falseOmens = 0; return fx.join('The crowd jeers, but no senator will put his name to a charge', fx.dignitas(s, -5)); }
           scheduleTrial(s, { charge: 'sacrilege', prosecutorId: head.id, defendantId: s.playerId, playerRole: 'defendant', strength: clamp(30 + (s.flags.falseOmens ?? 0) * 8, 30, 80) });
           s.flags.falseOmens = 0;

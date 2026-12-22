@@ -3,6 +3,7 @@ import { chargeable } from './courts';
 import { FEMALE_ORDINALS, femaleName, gensOf, gentesFor } from '../data/names';
 import { chance, clamp, pick, rand, randInt } from './rng';
 import { makePerson } from './newgame';
+import { clericHouse } from '../data/contemporaries';
 import { KEEP, fadeByNature } from './natura';
 import { age, fullName, log, player, rankOf, shortName } from './util';
 
@@ -13,7 +14,7 @@ export function npcYearly(s: GameState): void {
   const brides = people.filter((p) => p.alive && p.gender === 'f' && !p.spouseId && !p.betrothedTo && p.vestal === undefined && !p.hist
     && p.familyId !== s.playerFamilyId && age(s, p) >= 16 && age(s, p) <= 28);
   for (const fam of Object.values(s.families)) {
-    if (fam.isPlayer) continue;
+    if (fam.isPlayer || clericHouse(fam)) continue; // a bishop's name is no house: no cousins, no sons
     const members = people.filter((p) => p.alive && p.familyId === fam.id);
     const men = members.filter((p) => p.gender === 'm' && age(s, p) >= 16);
     // cadet branches and cousins appear so great houses never vanish entirely

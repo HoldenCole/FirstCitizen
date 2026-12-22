@@ -10,6 +10,7 @@ import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS, notInRome } from './actions';
 import { chance, clamp, pick, rand, randInt } from './rng';
+import { onRomanSoil } from './place';
 import { addOpinion, addRelation, age, houseHasMasks, log, player, rankOf, sgn, shortName, stat, gentes } from './util';
 import { absMonth } from './courts';
 import { playerDies } from './family';
@@ -679,7 +680,7 @@ const EV: Record<string, EventDef> = {
   },
   christian_denounced: {
     id: 'christian_denounced', image: '⚖', title: () => 'Denounced as a Christian',
-    valid: (s) => isChristian(s) && christianStatus(s) < 2,
+    valid: (s) => isChristian(s) && christianStatus(s) < 2 && onRomanSoil(s),
     text: () => 'An informer has laid a charge: you are a Christian. You are summoned before the magistrate, who is not a cruel man. He has an altar and a pinch of incense ready. Sacrifice to the gods and the emperor\'s genius, curse Christ, and you go free. Many have.',
     options: [
       { label: 'Burn the incense. God will understand, or will not.', hint: () => 'You go free and leave the Church; stress +20', effect: (s) => { const r = rel(s); r.cults = r.cults.filter((x) => x !== 'christ'); return fx.join(fx.stress(s, 20), 'You are free. The brethren will not look at you.'); } },
@@ -861,7 +862,7 @@ ACTIONS.push(
     id: 'mithraeum', name: 'Rites in the Mithraeum', category: 'camp',
     desc: 'Descend with your brothers into the cave of the bull-slayer. The mysteries of Mithras bind soldiers of every rank: a raven may sit beside a centurion.',
     visible: (s) => !!s.player.soldier && s.year >= 70,
-    blocked: (s) => (s.player.soldier && absMonth(s) - (s.flags.mithrasAt ?? -1e6) < 3 ? 'The rites come round every few months.' : null),
+    blocked: (s) => (isChristian(s) ? 'Your faith forbids the rites of Mithras.' : s.player.soldier && absMonth(s) - (s.flags.mithrasAt ?? -1e6) < 3 ? 'The rites come round every few months.' : null),
     run: (s) => {
       const sol = s.player.soldier!;
       const r = rel(s);

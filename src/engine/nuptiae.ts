@@ -124,7 +124,7 @@ export function weddingDelay(s: GameState): number {
   return k;
 }
 /** A sumptuary law is being enforced (as engine/sumptuary.ts has it: the lex sumptuaria, or Caesar's dictatorship). */
-export const sumptuaryWatch = (s: GameState) => s.era !== 'principate' && ((s.year >= -46 && s.year <= -44) || lawEnacted(s, 'lex_sumptuaria'));
+export const sumptuaryWatch = (s: GameState) => s.era !== 'principate' && ((s.year >= -46 && s.year <= -44 && s.people[s.sflags.dictator ?? '']?.hist === 'caesar') || lawEnacted(s, 'lex_sumptuaria'));
 /** The spelt-bread rite: both houses patrician, a pagan father, and before the old priesthoods fade. */
 export const farreumOpen = (s: GameState, g: Person) => !!s.families[s.playerFamilyId]?.patrician && !!s.families[g.familyId]?.patrician && !isChristian(s) && s.year < 300;
 

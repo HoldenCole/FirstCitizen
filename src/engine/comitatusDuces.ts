@@ -17,14 +17,14 @@
 // Sources by each scene. Scene text names no source.
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
-import { CALL, HOLDS, LEAD_OK, OUT, leadHint, leadOp, legFromRome, meetRuler, regard, regardHint, roadLeader, stands, still } from './comitatus';
+import { CALL, HOLDS, JOIN_OK, LEAD_OK, OUT, leadHint, leadOp, legFromRome, meetRuler, regard, regardHint, roadLeader, stands, still } from './comitatus';
 import { ON_LEG } from './colloquia';
 import { beatDue } from './histwars';
 import { asHistory } from '../data/histwars';
 import { reigningPrinceps } from './court';
 import { atWarWithRome, rulerNow } from './foreignState';
 import * as fx from './effects';
-import { premise, ruler } from './timeline';
+import { caesarsWar, premise, ruler } from './timeline';
 
 // ————— the numbers the hints state —————
 
@@ -150,7 +150,7 @@ function caesarMaster(s: GameState, c: Person): boolean {
 // Rome from 52 BC as Princeps and Caesar's leg still opened on "Pompey is dead, stabbed on the beach at Pelusium".
 const POMPEY_EAST = premise('it_pompeius', { republic: true });
 premise('it_pompeius2', { republic: true });
-const PELUSIUM = premise('it_caesar', { deadAsHistory: ['pompey', 'pompey_m'], test: (s) => { const r = ruler(s); return !r || r.hist === 'caesar'; } });
+const PELUSIUM = premise('it_caesar', { deadAsHistory: ['pompey', 'pompey_m'], test: (s) => { const r = ruler(s); return caesarsWar(s) && (!r || r.hist === 'caesar'); } });
 /** Beroe has been fought and went as history has it: Decius surprised and beaten, not by the player in his place. */
 const beroeLost = (s: GameState): boolean => beatDue(s, { war: 'goths', chapter: 'beroe' }) === 'due' && asHistory(s, 'goths', 'beroe');
 /** Licinius, if the game seats him, is alive (the wars with him are fought with a living man). */
@@ -173,6 +173,9 @@ Object.assign(LEAD_OK, {
   // Constantine marches on Rome as the rebel against Maxentius (not with a man who took Maxentius' side), or holds it
   it_constantinus: (s: GameState, p: Person) => s.princepsId === p.id || (s.era === 'civil_war' && s.sflags.cwRebel === p.id && s.sflags.cwSide !== 'loyalist'),
 });
+
+/** He asks men to ride with him while the war with Maxentius is still being fought. */
+JOIN_OK.it_constantinus = (s) => s.era === 'civil_war' && s.people[s.sflags.cwRebel ?? '']?.hist === 'constantine';
 
 // ————— whether each stop can happen —————
 

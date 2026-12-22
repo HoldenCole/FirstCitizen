@@ -1,6 +1,7 @@
 // The great houses as actors: ancestral expectations on the player's house, and feuds with
 // rival houses that scheme against the player month by month.
 import type { Family, GameState, Person } from './types';
+import { clericHouse } from '../data/contemporaries';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS, notInRome } from './actions';
 import { chance, clamp, pick, rand } from './rng';
@@ -70,6 +71,7 @@ export function nemesis(s: GameState): Family | undefined {
 }
 
 function headOf(s: GameState, f: Family): Person | undefined {
+  if (clericHouse(f)) return undefined;
   return (byFamily(s)[f.id] ?? [])
     .filter((p) => p.familyId === f.id && p.alive && p.gender === 'm' && !p.exiled && age(s, p) >= 20)
     .sort((a, b) => b.dignitas - a.dignitas)[0];

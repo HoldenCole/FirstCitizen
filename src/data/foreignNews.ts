@@ -28,6 +28,8 @@ export interface ForeignNews {
   needs?: string;
   /** the line has Caesar act: not heard when the player himself holds the throne */
   notPrinceps?: boolean;
+  /** the line belongs to Caesar's civil war: not heard in a game where he never marched (engine/timeline.ts caesarsWar) */
+  caesarsWar?: boolean;
   /** a man of the game (his `hist` key) who must hold the throne for the line to be true (Valerian taken at Edessa) */
   reigns?: string;
   /** the great war's beat the line follows (data/histwars.ts): while that war burns and the beat has not come, the line
@@ -324,7 +326,7 @@ export const FOREIGN_NEWS: ForeignNews[] = [
   { id: 'corinth_falls', year: -146, month: 8, power: 'achaeans', kind: 'war', party: 'rome', ends: true, needs: 'mummius',
     text: 'The consul Mummius has destroyed the Achaean army at Leucopetra on the Isthmus, and Corinth has fallen. Diaeus fled home and poisoned himself; the men of Corinth have been killed, its women and children sold, and the city burned and pulled down. Soldiers diced on its famous paintings.' },
   // Caesar, Civil War 2.1–16, 2.22; Dio 41.25
-  { id: 'massilia_falls', year: -49, month: 9, power: 'massilia', kind: 'war', party: 'rome', ends: true, needs: 'caesar',
+  { id: 'massilia_falls', year: -49, month: 9, power: 'massilia', kind: 'war', party: 'rome', ends: true, needs: 'caesar', caesarsWar: true,
     text: 'Massilia has surrendered to Caesar after a siege of six months, its fleet twice beaten by Decimus Brutus and its walls undermined by Trebonius\' siege works. Caesar has spared the city for its name and its age, but it has given up its arms, its ships and its treasury, and keeps two legions inside its walls.' },
   // Dio 60.24.4
   { id: 'rhodes_claudius', year: 44, month: 5, power: 'rhodes', kind: 'politics', attitude: -20, reigns: 'claudius_e', notPrinceps: true,

@@ -360,6 +360,8 @@ const ERA_EVENTS: Record<string, EventDef> = {
             ? `${dn} is dead, and left no grown son or brother to follow him. The armies settle it: ${nm}, ${rec}, the first soldier of the day and the man the legions know. The Senate meets in haste and votes him every power ${dead ? 'the dead man' : 'his predecessor'} held.`
             : c.how === 'senate'
               ? `${dn} is dead, with no heir of his blood and no general to claim his place. For once the Senate chooses: ${nm}, ${rec}, the most respected man on its benches. Nobody is sure the legions will keep the Senate's choice.`
+              : c.how === 'victory'
+                ? `Antony is dead, Cleopatra is dead, and the war is over. ${nm}, ${rec}, left Rome one of three masters of the world and is coming home the only one. The doors of Janus are to be shut, which no man living has seen, and the armies on both sides want only land and their discharge. The Senate meets to think of honours, and finds he has most of them already.`
               : `The throne has stood empty, and the Senate and the armies settle at last on ${nm}, ${rec}.`;
       const op = p.opinion >= 30 ? 'He knows your name, and thinks well of you.' : p.opinion <= -30 ? 'He knows your name, and does not like it.' : 'He hardly knows your name yet.';
       return `${first}\n\nHe is ${age(s, p)}. ${op} The courtiers are already rearranging themselves around him.`;

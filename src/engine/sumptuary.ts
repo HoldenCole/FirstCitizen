@@ -13,7 +13,7 @@ export const FINE = 2000;
 export const BRIBE = 800;
 export const TELLS = 0.2;
 const hideOdds = (s: GameState) => fx.checkChance(s, 'intrigue', 8);
-const caesar = (s: GameState) => s.year >= -46 && s.year <= -44;
+const caesar = (s: GameState) => s.year >= -46 && s.year <= -44 && s.people[s.sflags.dictator ?? '']?.hist === 'caesar';
 
 export function sumptuaryMonthly(s: GameState): void {
   const pc = player(s);

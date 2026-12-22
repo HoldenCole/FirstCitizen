@@ -7,7 +7,7 @@ import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS, notInRome } from './actions';
 import { chance, pick } from './rng';
-import { age, fmtMoney, log, player } from './util';
+import { age, fmtMoney, isPrinceps, log, player } from './util';
 import { pietas } from './religion';
 import { reigningPrinceps } from './court';
 const caesarSaysNo = (s: GameState) => { const c = s.era === 'principate' && s.princepsId !== s.playerId ? reigningPrinceps(s) : undefined; return !!c && c.opinion < 50; };
@@ -28,6 +28,14 @@ export const god = (s: GameState) => s.sflags.templeGod ?? 'the god';
 const held = (s: GameState, o: string) => player(s).offices.some((x) => x.office === o);
 const quality = (s: GameState) => s.flags.templeQ ?? 0;
 const cheapen = (s: GameState) => { const q = quality(s); if (q <= 0) return ''; s.flags.templeQ = q - 1; return 'The temple will be plainer than you planned.'; };
+/** Who dictates the words at the doorpost: the Pontifex Maximus, or, when you are he, another of the college. Under the
+ *  emperors the office is Caesar's (Augustus took it in 12 BC), and he sends one of the pontiffs to a private man. */
+function pontiffHere(s: GameState): string {
+  const mine = !!s.magistrates.pontifex_maximus?.includes(s.playerId) || (isPrinceps(s) && s.year >= -12);
+  const rest = `You lay your hand on the doorpost and repeat after him, word by word, the ancient formula that gives the house to ${god(s)}.`;
+  if (mine) return `You are Pontifex Maximus yourself, so one of the college stands beside you to say the words first. ${rest}`;
+  return `${s.era === 'principate' && s.year >= -12 ? 'One of the pontiffs, sent by Caesar,' : 'The Pontifex Maximus'} stands beside you. ${rest}`;
+}
 const hasSon = (s: GameState) => Object.values(s.people).some((p) => p.fatherId === s.playerId && p.alive && p.gender === 'm');
 
 ACTIONS.push({
@@ -103,7 +111,7 @@ const EV: Record<string, EventDef> = {
   },
   temple_dedication: {
     id: 'temple_dedication', image: '🔱', title: (s) => `The Dedication of the Temple of ${god(s)}`,
-    text: (s, c) => `The temple stands, white and new, with your name cut over the door. The Pontifex Maximus stands beside you. You lay your hand on the doorpost and repeat after him, word by word, the ancient formula that gives the house to ${god(s)}.${c.omen ? `\n\nHalfway through, a man pushes through the crowd shouting that ${hasSon(s) ? 'your son has been killed in the street' : 'your house is on fire'}. The pontiff stops. Every eye is on your hand. To let go of the post is to spoil the rite.` : ''}`,
+    text: (s, c) => `The temple stands, white and new, with your name cut over the door. ${pontiffHere(s)}${c.omen ? `\n\nHalfway through, a man pushes through the crowd shouting that ${hasSon(s) ? 'your son has been killed in the street' : 'your house is on fire'}. The pontiff stops. Every eye is on your hand. To let go of the post is to spoil the rite.` : ''}`,
     options: [
       { label: 'Keep your hand on the post and finish the words.', hint: (s) => `Dignitas +${15 + 5 * quality(s)}; pietas +5; house prestige +${5 + 2 * quality(s)}`,
         effect: (s, c) => finish(s, Number(c.omen) ? `You do not move. "${hasSon(s) ? 'Then let them carry out the body' : 'Then let it burn'}," you say, and finish the prayer. (The report was a lie your enemies had paid for.)` : 'The words are said without a slip. The god has his house.') },

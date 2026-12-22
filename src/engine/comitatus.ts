@@ -295,6 +295,9 @@ function routeAt(it: Iter, t: number): { at: string; province: string } | undefi
 /** Whether a general's leg can be travelled now, by leg id: the man is in power for it (filled by
  *  engine/comitatusDuces.ts; a leg without an entry needs only its man alive and free). */
 export const LEAD_OK: Record<string, (s: GameState, p: Person) => boolean> = {};
+/** Whether a man can still set out to join a leg, by leg id, where that ends before the leg does (the march on Rome is
+ *  over the day Maxentius drowns, though the men on it stay a while in the city). */
+export const JOIN_OK: Record<string, (s: GameState) => boolean> = {};
 /** The man whose road it is, while it can be travelled: the reigning Caesar of the leg, or (`lead`) its general, alive,
  *  free, not of the player's house and in power by LEAD_OK. No one when the player is Caesar. */
 export function leaderOf(s: GameState, it: Iter): Person | undefined {
@@ -386,14 +389,14 @@ function withLead(s: GameState, it: Iter, ld: Person): boolean {
 /** Caesar (or the leg's general) would take the head of the house on this leg now, and he is free to go. */
 export function invitable(s: GameState, it: Iter): boolean {
   const ld = leaderOf(s, it);
-  if (!ld || !(it.lead ? withLead(s, it, ld) : withCaesar(s, it.provinces)) || !free(s)) return false;
+  if (!ld || JOIN_OK[it.id]?.(s) === false || !(it.lead ? withLead(s, it, ld) : withCaesar(s, it.provinces)) || !free(s)) return false;
   return stopsAhead(s, it).length > 0;
 }
 
 /** Round 490: a young man of the house (16 to 30, not yet in the Senate), free in Rome, may go on a leg that takes young
  *  men, in a kinsman's or friend's train, if the man whose road it is will have him (youngOdds). */
 export function youngInvitable(s: GameState, it: Iter): boolean {
-  if (!it.young || !leaderOf(s, it)) return false;
+  if (!it.young || !leaderOf(s, it) || JOIN_OK[it.id]?.(s) === false) return false;
   const pc = player(s);
   const a = age(s, pc);
   if (!pc.alive || pc.exiled || a < N.youngMin || a > N.youngMax || rankOf(s, pc) >= 2 || onPost(s)) return false;
@@ -432,6 +435,8 @@ export function grownSon(s: GameState): Person | undefined {
 }
 
 const monthsLeft = (s: GameState, it: Iter): number => clamp(ymIndex(...it.home) - tNow(s), 1, 48);
+/** "a month", "5 months". */
+const mo = (n: number): string => (n <= 1 ? 'a month' : `${n} months`);
 
 function perilHint(it: Iter, who: 'you' | 'son'): string {
   const P = it.perils;
@@ -478,7 +483,7 @@ function terms(s: GameState, it: Iter): string {
     const prov = id ? provinceNameIn(id, s.year) : 'your province';
     return `${ask}${his} road runs through ${prov}, where you serve, and he asks you to ride in his company while he is there. Your post goes on; your staff will manage.`;
   }
-  return `${ask}${it.lead ? `${his} friends` : 'Caesar\'s companions'} eat at his table and travel at his cost; beyond that he pays them nothing. If you go you will be away from Rome about ${monthsLeft(s, it)} months, until ${ymLabel(it.home)}, and your affairs in the city must wait for you.`;
+  return `${ask}${it.lead ? `${his} friends` : 'Caesar\'s companions'} eat at his table and travel at his cost; beyond that he pays them nothing. If you go you will be away from Rome about ${mo(monthsLeft(s, it))}, until ${ymLabel(it.home)}, and your affairs in the city must wait for you.`;
 }
 /** What a young man's kinsman (or patron, or his father's friend) writes (Round 490; Round 530 for who writes). */
 function youngTerms(s: GameState, it: Iter): string {
@@ -488,10 +493,10 @@ function youngTerms(s: GameState, it: Iter): string {
     : ', to learn war and the world at his side';
   const sp = sponsor(s);
   const ask = s.sflags.comesAsked === `${s.playerId}|${name}`, rode = s.sflags.comesRode === `${s.playerId}|${name}`;
-  const away = ` You would go at your own cost and be away from Rome about ${monthsLeft(s, it)} months, until ${ymLabel(it.home)}.`;
+  const away = ` You would go at your own cost and be away from Rome about ${mo(monthsLeft(s, it))}, until ${ymLabel(it.home)}.`;
   if (rode) return `${sp.who} writes that ${name} has asked after you, and what became of the young man who used to ride in his train. There is a place for you in it again, if you want one.${away}`;
   if (ask) return `${sp.who} writes again, and wastes no words this time: ${name} is making up his train, young men are wanted in it, and he will put your name forward if you tell him to.${away}`;
-  return `${sp.who}${sp.rides ? `, who rides among ${poss(name)} friends,` : ''} writes that he could ask ${name} to take you in his train${as}. You would go at your own cost and be away from Rome about ${monthsLeft(s, it)} months, until ${ymLabel(it.home)}.`;
+  return `${sp.who}${sp.rides ? `, who rides among ${poss(name)} friends,` : ''} writes that he could ask ${name} to take you in his train${as}. You would go at your own cost and be away from Rome about ${mo(monthsLeft(s, it))}, until ${ymLabel(it.home)}.`;
 }
 
 function setOut(s: GameState, it: Iter, young = false): string {
@@ -517,8 +522,8 @@ function setOut(s: GameState, it: Iter, young = false): string {
   s.player.inRome = false;
   noteJourney(s, here?.province ?? it.provinces[0], 'comes', young ? `rode out to join ${name}, in ${sponsor(s).train} train` : `rode out with ${name}, one of his companions`);
   const parts = young
-    ? [`You set out to join ${name}${where ? ` ${where}` : ''}, with a horse, two slaves and a tent. You will be away about ${left} months, until ${ymLabel(it.home)}`, fx.money(s, -N.youngTrain)]
-    : [`You set out to join ${name}${where ? ` ${where}` : ''}, with a train of slaves, horses and tents. You will be away about ${left} months, until ${ymLabel(it.home)}`, op, fx.money(s, -N.train)];
+    ? [`You set out to join ${name}${where ? ` ${where}` : ''}, with a horse, two slaves and a tent. You will be away about ${mo(left)}, until ${ymLabel(it.home)}`, fx.money(s, -N.youngTrain)]
+    : [`You set out to join ${name}${where ? ` ${where}` : ''}, with a train of slaves, horses and tents. You will be away about ${mo(left)}, until ${ymLabel(it.home)}`, op, fx.money(s, -N.train)];
   if (it.perils.storm) {
     if (fx.roll(s, it.perils.storm)) parts.push('The crossing is rough, and you come ashore sick and bruised', fx.health(s, N.storm));
     else parts.push('The crossing is calm');
@@ -532,7 +537,7 @@ function sendSon(s: GameState, it: Iter): string {
   s.sflags[K.son] = son.id;
   s.sflags[K.sonIter] = it.id;
   s.flags[K.sonFrom] = now(s);
-  const parts = [`${shortName(son)} sets out in your place to join ${leadName(s, it)}, to be away about ${monthsLeft(s, it)} months`, personOp(leaderOf(s, it), leadName(s, it), N.sonOp)];
+  const parts = [`${shortName(son)} sets out in your place to join ${leadName(s, it)}, to be away about ${mo(monthsLeft(s, it))}`, personOp(leaderOf(s, it), leadName(s, it), N.sonOp)];
   if (it.perils.storm && fx.roll(s, it.perils.storm)) parts.push('His crossing is rough', sonHealth(son, N.storm));
   return fx.join(...parts);
 }
@@ -615,7 +620,7 @@ const EV: Record<string, EventDef> = {
         hint: (s, c) => {
           const it = iterOf(c);
           if (onPost(s)) return joinHint(leadHintFor(s, it, N.goOp), `Dignitas ${sg(N.homeDig)} when he moves on`, 'your post goes on');
-          return joinHint(`Away from Rome about ${monthsLeft(s, it)} months`, leadHintFor(s, it, N.goOp), `−${den(N.train)} for your train`, `Dignitas ${sg(N.homeDig)} on your return`, perilHint(it, 'you'));
+          return joinHint(`Away from Rome about ${mo(monthsLeft(s, it))}`, leadHintFor(s, it, N.goOp), `−${den(N.train)} for your train`, `Dignitas ${sg(N.homeDig)} on your return`, perilHint(it, 'you'));
         },
         effect: (s, c) => setOut(s, iterOf(c)) },
       { label: 'Send your regrets, and stay.',
@@ -625,7 +630,7 @@ const EV: Record<string, EventDef> = {
         labelFn: (s) => { const son = grownSon(s); return son ? `Send your son ${shortName(son)} in your place.` : 'Send a grown son in your place.'; },
         hidden: (s) => !grownSon(s),
         blocked: (s) => (grownSon(s) ? null : 'You have no grown son at home to send.'),
-        hint: (s, c) => { const it = iterOf(c), son = grownSon(s); return joinHint(`${son ? shortName(son) : 'Your son'} goes for about ${monthsLeft(s, it)} months and comes home with dignitas ${sg(N.sonDig)}`, leadHintFor(s, it, N.sonOp), perilHint(it, 'son')); },
+        hint: (s, c) => { const it = iterOf(c), son = grownSon(s); return joinHint(`${son ? shortName(son) : 'Your son'} goes for about ${mo(monthsLeft(s, it))} and comes home with dignitas ${sg(N.sonDig)}`, leadHintFor(s, it, N.sonOp), perilHint(it, 'son')); },
         effect: (s, c) => sendSon(s, iterOf(c)) },
     ],
   },
@@ -641,7 +646,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Ask him to put your name to the general.',
         labelFn: (s) => `Ask ${sponsor(s).short} to put your name to him.`,
         blocked: (s) => (s.player.money < N.youngTrain ? `You need ${den(N.youngTrain)} for a horse and two slaves` : null),
-        hint: (s, c) => { const it = iterOf(c); return joinHint(`${pct(youngOdds(s, it))} he takes you: away about ${monthsLeft(s, it)} months, −${den(N.youngTrain)} for your horse and slaves, Dignitas ${sg(N.homeDig)} on your return`, perilHint(it, 'you'), `otherwise Stress ${sg(N.youngFailStress)}`); },
+        hint: (s, c) => { const it = iterOf(c); return joinHint(`${pct(youngOdds(s, it))} he takes you: away about ${mo(monthsLeft(s, it))}, −${den(N.youngTrain)} for your horse and slaves, Dignitas ${sg(N.homeDig)} on your return`, perilHint(it, 'you'), `otherwise Stress ${sg(N.youngFailStress)}`); },
         effect: (s, c) => {
           const it = iterOf(c);
           if (fx.roll(s, youngOdds(s, it))) return fx.join(`${cap(poss(sponsor(s).short))} letter comes back: ${leadName(s, it)} will have you`, setOut(s, it, true));
@@ -649,7 +654,7 @@ const EV: Record<string, EventDef> = {
         } },
       { label: 'Offer to bring your own horses and slaves, and pay for them.',
         blocked: (s) => (s.player.money < N.youngTrain + N.youngPayCost ? `You need ${den(N.youngTrain + N.youngPayCost)} for the horses and the train` : null),
-        hint: (s, c) => { const it = iterOf(c); return joinHint(`${pct(youngOdds(s, it, true))} he takes you: −${den(N.youngPayCost)} more for the horses, away about ${monthsLeft(s, it)} months, Dignitas ${sg(N.homeDig)} on your return`, `otherwise Stress ${sg(N.youngFailStress)} and nothing spent`); },
+        hint: (s, c) => { const it = iterOf(c); return joinHint(`${pct(youngOdds(s, it, true))} he takes you: −${den(N.youngPayCost)} more for the horses, away about ${mo(monthsLeft(s, it))}, Dignitas ${sg(N.homeDig)} on your return`, `otherwise Stress ${sg(N.youngFailStress)} and nothing spent`); },
         effect: (s, c) => {
           const it = iterOf(c);
           if (fx.roll(s, youngOdds(s, it, true))) return fx.join(`A young man who brings his own horses is welcome anywhere. ${leadName(s, it)} will have you`, fx.money(s, -N.youngPayCost), setOut(s, it, true));
@@ -1419,10 +1424,10 @@ function comeHome(s: GameState, it: Iter, ended: boolean): void {
   const pr = it.lead ? (old?.alive ? old : undefined) : reigningPrinceps(s);
   const prName = it.lead ? name : cname(s);
   if (fromPost) {
-    log(s, fx.join(`${ended ? `${gone}, and his companions scatter` : `${name} has gone on his way`}; you go back to your duties after ${months} months in his company`, fx.dignitas(s, N.homeDig)), 'good');
+    log(s, fx.join(`${ended ? `${gone}, and his companions scatter` : `${name} has gone on his way`}; you go back to your duties after ${mo(months)} in his company`, fx.dignitas(s, N.homeDig)), 'good');
   } else {
     if (!pc.exiled && !onPost(s) && !s.player.soldier) s.player.inRome = true;
-    const first = ended ? `${gone}, and his companions scatter for home. You are back in Rome after ${months} months` : `You are home from ${it.title} after ${months} months`;
+    const first = ended ? `${gone}, and his companions scatter for home. You are back in Rome after ${mo(months)}` : `You are home from ${it.title} after ${mo(months)}`;
     log(s, fx.join(first, !ended && pr ? `${poss(prName)} opinion of you is ${num(Math.round(pr.opinion))}` : '', fx.dignitas(s, N.homeDig)), 'good');
   }
   const what = young ? `rode in ${poss(name)} train on ${it.title}, a young man not yet in the Senate`
@@ -1495,7 +1500,7 @@ function sonOnRoad(s: GameState): void {
   if (!over && tNow(s) < ymIndex(...it.home)) return;
   const months = now(s) - (s.flags[K.sonFrom] ?? now(s));
   const P = it.perils;
-  const parts: string[] = [`${shortName(son)} is home from ${it.title} after ${months} months, his name known now to ${it.lead ? poss(it.lead.name) : 'Caesar\'s'} friends`];
+  const parts: string[] = [`${shortName(son)} is home from ${it.title} after ${mo(months)}, his name known now to ${it.lead ? poss(it.lead.name) : 'Caesar\'s'} friends`];
   if (P.fever && chance(s, P.fever)) parts.push('He caught a fever in the camps', sonHealth(son, N.fever));
   if (P.ambush && chance(s, P.ambush)) parts.push('He was hurt when raiders fell on his escort', sonHealth(son, N.ambush));
   const before = son.dignitas;

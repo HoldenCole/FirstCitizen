@@ -10,7 +10,7 @@ import { bloodKin, marry } from './family';
 import { dowryOf } from './rivalDeals';
 import { veiled } from './virgoState';
 import { chance } from './rng';
-import { addOpinion, age, fmtMoney, fullName, log, ownTriumphs, player, playerFamilyMembers, shortName, stat } from './util';
+import { addOpinion, age, fmtMoney, fullName, log, ownTriumphs, player, playerFamilyMembers, shortName, stat, wearsPurple } from './util';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -62,7 +62,7 @@ const matchDowry = (s: GameState, c: Record<string, unknown>): number => (matchO
 /** Two great men who are not of your house and not your enemies: the other heads of a pact. */
 function pactCandidates(s: GameState): Person[] {
   return Object.values(s.people)
-    .filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.senator && p.familyId !== s.playerFamilyId && p.opinion > -20 && age(s, p) < 66 && p.dignitas >= 120)
+    .filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.senator && p.familyId !== s.playerFamilyId && p.opinion > -20 && !wearsPurple(s, p) && age(s, p) < 66 && p.dignitas >= 120)
     .sort((a, b) => b.dignitas - a.dignitas).slice(0, 2);
 }
 

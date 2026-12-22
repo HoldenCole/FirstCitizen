@@ -8,6 +8,7 @@ import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { chance, clamp, rand } from './rng';
+import { onRomanSoil } from './place';
 import { addOpinion, age, log, player, shortName, stat } from './util';
 import { absMonth } from './courts';
 import { reigningPrinceps } from './court';
@@ -343,11 +344,11 @@ const CE_EVENTS: Record<string, EventDef> = {
       return `${now >= ABDICATION ? 'In the West the persecution ended when Diocletian laid down the purple; here in the East, Galerius and his Caesar Maximinus enforce it still. ' : ''}The last and harshest of the edicts: every man, woman and child in the Empire is to sacrifice, by name, or die. ${tail}`;
     }, 0.25, 6000),
     // the commission comes only where the edict is still enforced: gone if it lapsed there (or he moved) while it waited
-    valid: (s) => edictHere(s, 'fourth'),
+    valid: (s) => edictHere(s, 'fourth') && onRomanSoil(s),
   },
   traditor: {
     id: 'traditor', image: '📜', title: () => 'Hand Over the Scriptures',
-    valid: (s) => edictHere(s, 'first'),
+    valid: (s) => edictHere(s, 'first') && onRomanSoil(s),
     text: () => 'The first edict: the churches are to be pulled down and the holy books handed over to be burned. As a cleric, you know where your church\'s books are kept. The magistrate\'s men are at the door, with a list.',
     options: [
       { label: 'Give them the books.', hint: () => 'You are safe; the stricter brethren will call you a traditor, a betrayer (standing −30); stress +15', effect: (s) => { s.flags.traditor = 1; return fx.join('The books go into the fire in the forum', merit(s, -30), fx.stress(s, 15)); } },
@@ -440,6 +441,7 @@ const CE_EVENTS: Record<string, EventDef> = {
         hint: (s) => `The Princeps' opinion +6; ${s.flags.lapsed ? 'you were baptised once and lapsed, so you may be readmitted after public penance' : 'you may be baptised'} (Actions → The Gods)`, blocked: (s) => (isChristian(s) ? 'You are a Christian.' : null),
         effect: (s) => { s.flags.heardGospel = 1; const pr = reigningPrinceps(s); if (pr) addOpinion(pr, 6); return fx.join(s.flags.lapsed ? 'You go to the bishop and ask to be enrolled among the penitents' : 'You begin to go to the instruction before Easter', 'The Princeps\' opinion +6'); } },
       { label: 'Give thanks publicly, and give to the new churches.', hint: () => '−5,000 denarii; the Princeps\' opinion +8; standing in the Church +10', blocked: (s) => (!isChristian(s) ? 'You are not a Christian.' : s.player.money < 5000 ? 'You need 5,000 denarii.' : null), effect: (s) => { const pr = reigningPrinceps(s); if (pr) addOpinion(pr, 8); return fx.join(fx.money(s, -5000), 'The Princeps\' opinion +8', merit(s, 10)); } },
+      { label: 'Give thanks among the brethren, in the open.', hint: () => 'Stress −6', blocked: (s) => (!isChristian(s) ? 'You are not a Christian.' : null), effect: (s) => fx.join('For the first time in your life the hymn is sung with the doors standing open. Some of the old men weep, and some keep looking at the street', fx.stress(s, -6)) },
     ],
   },
   donatists: {

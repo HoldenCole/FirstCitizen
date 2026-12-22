@@ -29,9 +29,11 @@ const prefectHint = (s: GameState) => { const son = prefectSon(s); return son ? 
 export const prefectSon = (s: GameState): Person | undefined =>
   player(s).childrenIds.map((id) => s.people[id]).find((p) => p?.alive && !p.exiled && p.gender === 'm' && age(s, p) >= 14 && age(s, p) <= 24);
 
+/** The consul goes up the mountain from Rome: not from a province, a war or an exile. */
+const atHome = (s: GameState): boolean => player(s).currentOffice === 'consul' && s.player.inRome && !s.player.command && !player(s).exiled;
+
 export function feriaeMonthly(s: GameState): void {
-  const pc = player(s);
-  if (pc.currentOffice !== 'consul' || s.month < 2 || s.month > 4 || s.flags.feriaeYear === s.year || s.gameOver || s.pending.length) return;
+  if (!atHome(s) || s.month < 2 || s.month > 4 || s.flags.feriaeYear === s.year || s.gameOver || s.pending.length) return;
   s.flags.feriaeYear = s.year;
   s.pending.push({ eventId: 'feriae', ctx: {} });
 }
@@ -53,7 +55,7 @@ function flaw(s: GameState, p: number): string {
 
 const EV: Record<string, EventDef> = {
   feriae: {
-    id: 'feriae', image: '🐂', title: () => 'The Latin Festival',
+    id: 'feriae', image: '🐂', valid: atHome, title: () => 'The Latin Festival',
     text: (s) => {
       const son = prefectSon(s);
       return `Before the campaigning season the consuls must leave Rome together and go up the Alban Mount, to the old shrine of Jupiter of the Latins, and sacrifice a white bull for all the Latin towns. Each of the forty-seven peoples must get its piece of the meat, and each magistrate must say his prayer word for word. If anything is missed, the whole festival must be done again.\n\n${son ? `You name your son ${shortName(son)} prefect of the city for the days you are away, as consuls do. He tries very hard not to look pleased.` : 'A young man of a good house is named prefect of the city for the days you are away.'} Your lictors wait at the gate.`;
@@ -69,7 +71,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   feriae_flaw: {
-    id: 'feriae_flaw', image: '🐂', title: () => 'A flaw in the rite',
+    id: 'feriae_flaw', image: '🐂', valid: atHome, title: () => 'A flaw in the rite',
     text: (s) => {
       const c = hostileColleague(s);
       return `The magistrate of one of the Latin towns forgot to pray for the Roman people, or the meat for one of the towns was never handed over: the pontiffs have found the fault, and they rule that the whole festival must be performed again.\n\nThat is another week on the mountain, and the road there and back.${c ? ` ${shortName(c)}, your colleague, has already said he cannot spare the time to go up again himself, and smiles while he says it.` : ''}`;

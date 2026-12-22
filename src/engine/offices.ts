@@ -6,7 +6,7 @@ import type { GameState, Person } from './types';
 import { ACTIONS } from './actions';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick, randInt } from './rng';
-import { addOpinion, addRelation, addStanding, fmtMoney, log, player, rankOf, shortName, gentes } from './util';
+import { addOpinion, addRelation, addStanding, fmtMoney, log, player, rankOf, shortName, gentes, wearsPurple } from './util';
 import { makeDecreeMotion, openDebate } from './senate';
 import { termsParams, termsWar } from './paxSenatus';
 import { commandTitle, giveCommand, provinceLabel, swapChance } from './military';
@@ -248,7 +248,7 @@ ACTIONS.push(
     visible: (s) => holds(s, 'censor'), blocked: (s) => inRome(s) ?? (s.flags.psNamedBy === s.year || s.flags.psNamedBy === s.year - 1 ? 'You have already named the Princeps Senatus.' : null),
     arg: {
       kind: 'person', label: 'Whom will you name first man of the Senate?',
-      options: (s) => Object.values(s.people).filter((p) => p.alive && p.senator && !p.exiled && p.gender === 'm' && (p.offices.some((o) => o.office === 'consul' || o.office === 'censor')))
+      options: (s) => Object.values(s.people).filter((p) => p.alive && p.senator && !p.exiled && p.gender === 'm' && !wearsPurple(s, p) && (p.offices.some((o) => o.office === 'consul' || o.office === 'censor')))
         .sort((a, b) => b.dignitas - a.dignitas).slice(0, 15)
         .map((p) => ({ value: p.id, label: p.id === s.playerId ? `${shortName(p)} (yourself!)` : shortName(p), detail: `${p.faction} · dignitas ${p.dignitas}${p.id !== s.playerId ? ` · opinion ${p.opinion}` : ''}` })),
     },

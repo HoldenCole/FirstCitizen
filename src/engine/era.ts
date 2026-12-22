@@ -5,6 +5,7 @@ import { addStanding, age, log, player, rankOf, shortName, stat, yearLabel } fro
 import { killPerson, highestTitle, playerDies } from './family';
 import { senateSize } from './senate';
 import { purpleMonthly, settlePurple, PURPLE_FROM } from './purple';
+import { triumviriMonthly, triumviriRule } from './triumviri';
 import { figure, historicalRuler, isFree, offScriptRuler, risingHere, timelineMonthly } from './timeline';
 
 export const ERA_NAMES: Record<GameState['era'], string> = {
@@ -27,6 +28,8 @@ export function checkEra(s: GameState): void {
     s.era = 'crisis';
     log(s, 'THE REPUBLIC IS IN CRISIS. Order is breaking down; ambitious men begin to look to their legions.', 'bad');
     s.pending.push({ eventId: 'crisis_begins', ctx: {} });
+  } else if (s.era === 'crisis' && triumviriRule(s)) {
+    // Caesar's heirs hold the state between them until Alexandria: no concord, and no other man's march
   } else if (s.era === 'crisis' && w.stability > 52) {
     s.era = 'republic';
     log(s, 'Concord returns to the Republic — for now.', 'good');
@@ -37,6 +40,13 @@ export function checkEra(s: GameState): void {
   if (s.era === 'civil_war') civilWarMonthly(s);
   if (s.flags.cwCooldown) s.flags.cwCooldown = Math.max(0, s.flags.cwCooldown - 1) || (delete s.flags.cwCooldown, 0);
   if (s.era === 'principate') principateMonthly(s);
+  const master = triumviriMonthly(s); // Philippi, Actium, Alexandria (engine/triumviri.ts)
+  if (master) {
+    s.era = 'principate';
+    w.stability = Math.max(w.stability, 60); // as any end of a civil war (endCivilWar)
+    w.popularPower = 50;
+    crownSuccessor(s, master, `${shortName(master)}, whom Rome calls Caesar, has no rival left alive. Every legion in the world is his, and the Senate votes him whatever he will take. He is First Citizen of Rome.`, 'victory');
+  }
   timelineMonthly(s); // the game's own history, recorded (engine/timeline.ts)
   historysRebels(s);
 }
@@ -291,7 +301,7 @@ export function kinWord(s: GameState, dead: Person, p: Person): string | undefin
 }
 
 /** How the new man came to the throne, for his accession scene (eraEvents.ts imperial_succession). */
-type Accession = 'history' | 'kin' | 'general' | 'senate' | 'empty';
+type Accession = 'history' | 'kin' | 'general' | 'senate' | 'empty' | 'victory';
 function crownSuccessor(s: GameState, next: Person, text: string, how: Accession, dead?: Person): void {
   s.princepsId = next.id;
   next.currentOffice = 'princeps';

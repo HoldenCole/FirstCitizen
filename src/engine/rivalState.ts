@@ -1,8 +1,9 @@
 // Pure helpers for rival houses (no events), so elections, the Senate and courts can use them
 // without import cycles. The plans themselves run in rivals.ts.
 import type { Family, GameState, Person, RivalPlan, Rival } from './types';
+import { clericHouse } from '../data/contemporaries';
 import { absMonth } from './courts';
-import { age, byFamily } from './util';
+import { age, byFamily, wearsPurple } from './util';
 import { chance, pick } from './rng';
 import { fathersTime } from './childState';
 import { imperialNames } from './factionNames';
@@ -42,6 +43,7 @@ export const caesarsHouse = (s: GameState): string | undefined => caesar(s)?.fam
 export const rivals = (s: GameState): Rival[] => (s.rivals ?? []).filter((r) => s.families[r.famId] && r.famId !== caesarsHouse(s) && headOf(s, s.families[r.famId]));
 
 export function headOf(s: GameState, f: Family): Person | undefined {
+  if (clericHouse(f)) return undefined;
   return (byFamily(s)[f.id] ?? [])
     .filter((p) => p.familyId === f.id && p.alive && p.gender === 'm' && !p.exiled && age(s, p) >= 20)
     .sort((a, b) => b.dignitas - a.dignitas)[0];
@@ -83,7 +85,7 @@ export function rivalCanvass(s: GameState, p: Person, office: string): number {
  *  turning up), else a senator outside your house who dislikes you. `extra` narrows who can play the part. */
 export function enemyOf(s: GameState, extra: (p: Person) => boolean = () => true): Person | undefined {
   // Caesar himself never plays the part: an emperor does not move against a private man in the Forum
-  const ok = (p?: Person): p is Person => !!p && p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.id !== s.princepsId && extra(p);
+  const ok = (p?: Person): p is Person => !!p && p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && !wearsPurple(s, p) && extra(p);
   const heads = rivals(s).map((r) => s.families[r.famId]).map((f) => (f ? headOf(s, f) : undefined)).filter(ok);
   if (heads.length && chance(s, 0.7)) return pick(s, heads); // one roll in all, however many rival houses
   const pool = Object.values(s.people).filter((p) => ok(p) && p.opinion < 0);

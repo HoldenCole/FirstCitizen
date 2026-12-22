@@ -111,7 +111,7 @@ export const PEACES: PeaceDef[] = [
   // Jovian's peace of thirty years, made as Julian's war ends in 363, gives up Nisibis, Singara and the five provinces,
   // and binds Rome not to help Armenia (Ammianus 25.7.9–14). Shapur's moves in Armenia bring Valens' generals against the
   // Persians in 371 (Ammianus 27.12, 29.1.1–3).
-  { id: 'jovian', power: 'persia', from: 364, to: 370, made: principate,
+  { id: 'jovian', power: 'persia', from: 364, to: 370, made: (s) => principate(s) && s.sflags.lr_persia363 !== undefined, // no peace without Julian's march (engine/military.ts)
     text: 'Jovian\'s peace of thirty years holds: Nisibis is Persian, and Rome has promised not to help Armenia.',
     source: 'Ammianus 25.7.9–14, 27.12, 29.1.1–3' },
   // Persian envoys come to Theodosius at Constantinople to ask for peace, 384 (Orosius 7.34.8). Arcadius makes

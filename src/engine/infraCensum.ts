@@ -38,7 +38,7 @@ export const censusFor = (s: GameState) => (s.year >= -13 ? 250_000 : 100_000);
 export const fortuneOf = (s: GameState) => Math.round(netWorth(s));
 /** how far the house is below the census (0 when it is not) */
 export const censusGap = (s: GameState) => Math.max(0, censusFor(s) - fortuneOf(s));
-const censusName = (s: GameState) => (s.year >= -13 ? 'a senator\'s census, a million sesterces, 250,000 denarii since Augustus raised it' : 'a knight\'s fortune, 100,000 denarii, the least a senator\'s house is expected to keep');
+const censusName = (s: GameState) => (s.year >= -13 ? 'a senator\'s census, a million sesterces, 250,000 denarii' + (s.era === 'principate' ? ' since Augustus raised it' : '') : 'a knight\'s fortune, 100,000 denarii, the least a senator\'s house is expected to keep');
 
 const isPrinceps = (s: GameState) => s.era === 'principate' && s.princepsId === s.playerId;
 /** the years this module covers: to Diocletian, when the late senate has other burdens (engine/follis.ts) */

@@ -15,7 +15,7 @@ import { ruleScale } from './rules';
 import { PROVINCES, enemiesFor, provinceNameIn, type ProvinceDef } from '../data/world';
 import { provinceActive } from './provstate';
 import { chance, clamp, gauss, pick, randInt } from './rng';
-import { addOpinion, hasHeld, log, newId, player, sgn, shortName, yearLabel } from './util';
+import { addOpinion, hasHeld, isPrinceps, log, newId, player, sgn, shortName, yearLabel } from './util';
 import { reigningPrinceps } from './court';
 import { caesarInRome, LATE_COURT, REGARD } from './convivaCaesar';
 import { isAmicus } from './amicusCaesaris';
@@ -32,7 +32,7 @@ import { exteriOf, exterus, isHouseFriend, knowExterus, plainName, recordsNamed 
 import { paxHolds } from './paxSenatus';
 import { bornOf, diesOf } from './senectus';
 import { awayInYear, caesarAway as onTheRoad } from '../data/itinera';
-import { actsAsHistory, ruler } from './timeline';
+import { actsAsHistory, caesarsWar, ruler } from './timeline';
 import { accessionRegard } from './regisMors'; // what a new reign does to the court's regard for your house (R462)
 import { caesarAbroad as roadWhere, onCaesarsRoad } from './comitatus';
 import { regardNote, tongueRegard } from './linguae'; // envoys answered in their own tongue (R472)
@@ -408,6 +408,7 @@ function worldNews(s: GameState): void {
     // a held line fell due while its power stood: now only its fall, once the game has marked it, stops the line
     const ok = (held ? !s.foreign?.[def.id]?.gone : stands(s, def))
       && (!n.needs || (Object.values(s.people).some((p) => p.alive && p.hist === n.needs) && actsAsHistory(s, n.needs)))
+      && !(n.caesarsWar && !caesarsWar(s))
       && reignsNow(s, n) // news of a reigning man's fate (Valerian at Edessa) only while he reigns
       && !(n.notPrinceps && s.princepsId === s.playerId)
       // a line in which Caesar acts needs a Caesar: none while the Republic stands, nor before Augustus' settlement (R526)
@@ -578,7 +579,7 @@ function envoyOpening(s: GameState, kind: EnvoyKind, c: Ctx): number {
  *  each. Nothing else changes with them. */
 export function heardWithout(s: GameState, def: PowerDef, ref: boolean): void {
   const who = sender(s, def);
-  if (s.year < 14) {
+  if (s.year < 14 || !caesarReigns(s)) { // where the Republic still stands, the Senate hears them in any year
     log(s, pick(s, [`Envoys of ${who} are heard by the Senate.`, `The Senate gives audience to envoys of ${who}, and sends them home with its answer.`, `Envoys of ${who} wait their turn at the public guest-house, and are heard by the Senate at last.`]), 'world');
     return;
   }
@@ -588,6 +589,9 @@ export function heardWithout(s: GameState, def: PowerDef, ref: boolean): void {
   s.sflags[key] = list.join('|');
   s.flags.fenvHeardYear ??= s.year;
 }
+
+/** Rome has a Caesar for embassies to come to (you, perhaps). */
+const caesarReigns = (s: GameState): boolean => s.era !== 'republic' && s.era !== 'crisis' && !!ruler(s);
 
 /** 'the Iberians, the Bosporans and Vologases of Parthia' */
 const listed = (xs: string[]): string => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
@@ -629,6 +633,16 @@ const YEAR_LINES: YearLine[] = [
   { at: 'away', text: (who, _m, late, where) => `${cap(where)}${late ? '' : ' this year'} Caesar gave audience to envoys of ${who}, between the letters that followed him from Rome.` },
 ];
 
+/** The same year told to the man they came to, when you are Caesar yourself. */
+const YOUR_LINES: YearLine['text'][] = [
+  (who, _m, late) => `${late ? 'You' : 'This year you'} heard envoys of ${who}, between the petitions and the letters.`,
+  (who, many, late) => `${many ? 'Embassies' : 'An embassy'} came to you${late ? '' : ' this year'} from ${who}, and went home with your ${many ? 'answers' : 'answer'}.`,
+  (who, many) => `Your ${many ? 'answers' : 'answer'} went home under your own seal with the envoys of ${who}.`,
+  (who, many, late) => `Your secretaries were kept busy${late ? '' : ' this year'} by the envoys of ${who}, whose ${many ? 'petitions' : 'petition'} you answered in writing.`,
+];
+/** And told of the Senate, if there is no Caesar by the year's end. */
+const HOUSE_LINE = (who: string, late: boolean): string => `${late ? 'The Senate' : 'This year the Senate'} gave audience to envoys of ${who}, and sent them home with its answer.`;
+
 /** December (or the first month of a year that finds last year's untold): the year's embassies heard without you, in
  *  one line, said where Caesar heard them. Returns the line, or ''. */
 export function envoyYear(s: GameState): string {
@@ -639,6 +653,16 @@ export function envoyYear(s: GameState): string {
   const late = at !== undefined && at !== s.year;
   if (!late && s.month !== 11) return '';
   delete s.sflags.fenvHeard; delete s.sflags.fenvRef; delete s.flags.fenvHeardYear;
+  if (!caesarReigns(s) || isPrinceps(s)) {
+    const mine = isPrinceps(s);
+    const v = mine ? pick(s, YOUR_LINES.map((_l, i) => i).filter((i) => i !== s.flags.fenvYours)) : 0;
+    if (mine) s.flags.fenvYours = v;
+    const told = !mine ? HOUSE_LINE(listed([...heard, ...sent]), late)
+      : [heard.length ? YOUR_LINES[v](listed(heard), heard.length > 1, late, '') : '',
+        sent.length ? `${heard.length ? 'Envoys' : late ? 'You sent envoys' : 'This year you sent envoys'} of ${listed(sent)}${heard.length ? ' you sent on to the Senate, which heard them' : ' on to the Senate, and the House heard them'} as in the old days.` : ''].filter(Boolean).join(' ');
+    log(s, told, 'world');
+    return told;
+  }
   const where = caesarAbroad(s, late && at !== undefined ? at : s.year);
   const fits = YEAR_LINES.map((_l, i) => i).filter((i) => !YEAR_LINES[i].at || YEAR_LINES[i].at === (where ? 'away' : 'rome'));
   let used = s.flags.fenvLines ?? 0;

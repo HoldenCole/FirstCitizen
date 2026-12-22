@@ -36,7 +36,7 @@ import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick } from './rng';
 import * as fx from './effects';
-import { absMonth, scheduleTrial } from './courts';
+import { absMonth, scheduleTrial, canBeTried } from './courts';
 import { eligibility } from './elections';
 import { addYears, age, fmtMoney, lawEnacted, netWorth, player, shortName } from './util';
 import { isWard, TOGA_AGE } from './childState';
@@ -384,7 +384,7 @@ const EV: Record<string, EventDef> = {
   },
   decuma_charge: {
     id: 'decuma_charge', image: '⚖', title: () => 'Charged with bribery',
-    valid: (s, c) => { const a = accuser(s, c); return !!a?.alive && !a.exiled && !s.player.trial && !player(s).exiled; },
+    valid: (s, c) => { const a = accuser(s, c); return !!a?.alive && !a.exiled && canBeTried(s) && !player(s).exiled; },
     text: (s, c) => opening(s, CHARGE_OPENINGS, c),
     options: [
       { label: 'Prepare your defence.',

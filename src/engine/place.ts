@@ -351,6 +351,14 @@ export function placeOf(s: GameState): Place {
   return rome;
 }
 
+/** Rome's law reaches him: not a guest or an envoy at a foreign court, an exile beyond the frontier, nor the enemy's
+ *  prisoner. No Roman magistrate summons a man elsewhere (R536). */
+export function onRomanSoil(s: GameState): boolean {
+  const p = placeOf(s);
+  if (p.kind === 'court' || p.kind === 'prisoner' || p.kind === 'embassy' || p.kind === 'wedding') return false;
+  return !(p.power ?? p.pin?.power) || !!(p.prov ?? p.pin?.prov);
+}
+
 /** The line under the date: what he is doing and where, and since or until when ("At Petra, guest of King Aretas III,
  *  since March 62 BC"; "Military tribune with Q. Fabius in Hispania Citerior, until the end of 136 BC"); '' in Rome. */
 export function placeLine(s: GameState): string {

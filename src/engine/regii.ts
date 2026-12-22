@@ -29,7 +29,8 @@
 import type { GameState } from './types';
 import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from './events';
 import { chance, clamp } from './rng';
-import { log, player, playerFamilyMembers, rankOf } from './util';
+import { isPrinceps, log, player, playerFamilyMembers, rankOf } from './util';
+import { caesarsWar } from './timeline';
 import { foreignOf, powersNow, rulerNow } from './foreignState';
 import { POWER_DEFS } from '../data/powers';
 import * as fx from './effects';
@@ -61,6 +62,9 @@ export interface RegiusDef {
   came: string;
   /** how he goes, for the log */
   leaves: string;
+  /** the same when you are Caesar yourself; and when Rome has no Caesar to send him */
+  leavesYou?: string;
+  leavesHouse?: string;
   /** he never reigns (Demetrius of Macedon): his father's court remembers your house the day he goes home, not the day
    *  he would reign, and `end` tells what became of him; `ruler` is then only his name */
   never?: boolean;
@@ -108,19 +112,25 @@ export const REGII: RegiusDef[] = [
   // reigned 25 BC–AD 23 (data/powers.ts)
   { id: 'juba', name: 'Juba', power: 'mauri', ruler: 'Juba II', from: -46, to: -26, born: -50, by: 'caesar',
     came: 'the son of King Juba of Numidia, who killed himself after Thapsus; the boy walked in Caesar\'s triumph',
-    leaves: 'Caesar gives him a kingdom in Mauretania, and he sails with more books than soldiers' },
+    leaves: 'Caesar gives him a kingdom in Mauretania, and he sails with more books than soldiers',
+    leavesYou: 'you give him a kingdom in Mauretania, and he sails with more books than soldiers',
+    leavesHouse: 'the Senate gives him a kingdom in Mauretania, and he sails with more books than soldiers' },
   // a son of Artavasdes II, whom Antony led to Alexandria in chains (Plutarch, Antony 50); Octavian kept Artaxias'
   // brothers because Artaxias had killed the Romans left in Armenia (Dio 51.16.2); asked for by the Armenians in 20 BC
   // and crowned by Tiberius from the tribunal (Dio 54.9.4–5; Res Gestae 27; Tacitus, Annals 2.3; Velleius 2.94.4;
   // Suetonius, Tiberius 9.1); Tigranes III reigned 20–8 BC (data/powersEast.ts)
   { id: 'tigranes', name: 'Tigranes', power: 'armenia', ruler: 'Tigranes III', from: -30, to: -20, born: -50, by: 'caesar',
     came: 'a son of King Artavasdes of Armenia, whom Antony led in chains to Alexandria; Caesar will not send him home to his brother Artaxias, who killed the Romans left in Armenia',
-    leaves: 'the Armenians have sent to Caesar for him, and Tiberius takes him east with an army to set him on his father\'s throne' },
+    leaves: 'the Armenians have sent to Caesar for him, and Tiberius takes him east with an army to set him on his father\'s throne',
+    leavesYou: 'the Armenians have sent to you for him, and you send him east with an army to be set on his father\'s throne',
+    leavesHouse: 'the Armenians have sent to the Senate for him, and he goes east with an army to be set on his father\'s throne' },
   // one of the four sons Phraates IV sent to Augustus about 10 BC (Strabo 16.1.28; Res Gestae 32); asked for as king by
   // the Parthian nobles and sent by Augustus (Tacitus, Annals 2.1–2); Vonones I reigned AD 8–12 (data/powers.ts)
   { id: 'vonones', name: 'Vonones', power: 'parthia', ruler: 'Vonones I', from: -10, to: 7, born: -22, by: 'caesar',
     came: 'the eldest son of Phraates IV, King of Kings of Parthia, who sent all his sons to Augustus, not because he was beaten in war but to seek Rome\'s friendship',
-    leaves: 'the Parthian nobles have sent to Caesar for him, and he goes east to be their king' },
+    leaves: 'the Parthian nobles have sent to Caesar for him, and he goes east to be their king',
+    leavesYou: 'the Parthian nobles have sent to you for him, and he goes east to be their king',
+    leavesHouse: 'the Parthian nobles have sent to the Senate for him, and he goes east to be their king' },
   // brought to Rome by his mother Berenice before Herod's death, raised with Drusus; after Drusus died (AD 23) he left
   // Rome deep in debt (Josephus, Antiquities 18.143–147); king of Judaea AD 41–44 (Antiquities 19.274; data/powers.ts)
   { id: 'agrippa', name: 'Agrippa', power: 'judaea', ruler: 'Agrippa I', from: -5, to: 22, born: -11, by: 'caesar',
@@ -130,7 +140,9 @@ export const REGII: RegiusDef[] = [
   // by Diocletian (Agathangelos 34–46; Movses Khorenatsi 2.76–82); Tiridates III reigned AD 287–330 (data/powers.ts)
   { id: 'tiridates', name: 'Tiridates', power: 'armenia', ruler: 'Tiridates III', from: 271, to: 286, born: 250, by: 'caesar',
     came: 'the son of King Khosrov of Armenia, who was murdered at the Persian king\'s bidding; his father\'s friends carried him into the empire as a baby, and he has grown up speaking Greek and Latin',
-    leaves: 'Caesar gives him an army, and he rides east to take back his father\'s throne from the Persians' },
+    leaves: 'Caesar gives him an army, and he rides east to take back his father\'s throne from the Persians',
+    leavesYou: 'you give him an army, and he rides east to take back his father\'s throne from the Persians',
+    leavesHouse: 'the Senate gives him an army, and he rides east to take back his father\'s throne from the Persians' },
 ];
 const defOf = (id: unknown) => REGII.find((r) => r.id === id);
 
@@ -192,7 +204,7 @@ function lodgeable(s: GameState): RegiusDef | undefined {
   if (!pc.senator || pc.exiled || rankOf(s, pc) < 3 || !s.player.inRome || s.player.command) return undefined;
   const done = (s.sflags.regiiDone ?? '').split(',');
   // Caesar lodges his princes himself: before 27 BC the dictator and then Octavian, after it a living princeps not you
-  return REGII.find((d) => !done.includes(d.id) && s.year >= d.from && s.year <= d.to - 2 && stands(s, d.power) && (d.by === 'senate' || s.year < -27 || caesarRules(s)));
+  return REGII.find((d) => !done.includes(d.id) && s.year >= d.from && s.year <= d.to - 2 && stands(s, d.power) && (d.by === 'senate' || (s.year < -27 ? caesarsWar(s) || (!!s.princepsId && s.princepsId !== s.playerId) : caesarRules(s))));
 }
 
 /** A boy, or a grown prince (Antiochus came to Rome at about 27). */
@@ -269,9 +281,11 @@ export function regiiMonthly(s: GameState): void {
   }
 }
 
+/** How he goes, by whose word: Caesar's, yours when you are Caesar, or the Senate's while Rome has none. */
+const goes = (s: GameState, d: RegiusDef): string => (isPrinceps(s) ? d.leavesYou : !s.princepsId && s.sflags.triumviri === undefined ? d.leavesHouse : undefined) ?? d.leaves;
 /** He leaves your house for home; his memory waits for the day he reigns (or, one who never reigns, is spent now). */
 function leave(s: GameState, d: RegiusDef): void {
-  log(s, `${d.name} leaves your house: ${d.leaves}.`, 'politics');
+  log(s, `${d.name} leaves your house: ${goes(s, d)}.`, 'politics');
   delete s.sflags.regius; delete s.flags.regiusFrom; delete s.flags.regiusStage; delete s.flags.regiusDebts; delete s.flags.regiusAsked;
   if (d.never) { homeMemory(s, d); return; }
   knowExterus(s, d.power, d.ruler, 'prince', { born: d.born, at: 'home', note: 'left your house for home' });

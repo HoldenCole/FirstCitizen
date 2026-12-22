@@ -10,7 +10,7 @@ import { decisionElectionParts, isPatrician } from './decisionState';
 import type { Faction, GameState, Person } from './types';
 import { factionName, imperialNames } from './factionNames';
 import { ELECTED_OFFICES, OFFICES, officeship } from '../data/offices';
-import { fated, figureOf, houseNameOk, namesakeClash } from '../data/contemporaries';
+import { clericHouse, fated, figureOf, houseNameOk, namesakeClash } from '../data/contemporaries';
 import { fastiInaugurated, fastiMen, fastiSeat, isFastiMan, prepareFasti } from './fasti';
 import { remember, rivalCanvass } from './rivalState';
 import { chance, gauss, pick, rand, randInt, shuffle } from './rng';
@@ -272,7 +272,7 @@ function npcCandidates(s: GameState, office: string, year: number, opts: { fill?
   const seats = seatsFor(s, office);
   const fastiNext = new Set(fastiMen(s, addYears(year, 1)).map((p) => p.id));
   const eligible = Object.values(s.people).filter(
-    (p) => p.id !== s.playerId && !s.families[p.familyId].isPlayer && p.gender === 'm' && p.alive && !rivalWithdrawn(s, p.id) && eligibility(s, p, office, year).ok
+    (p) => p.id !== s.playerId && !s.families[p.familyId].isPlayer && !clericHouse(s.families[p.familyId]) && p.gender === 'm' && p.alive && !rivalWithdrawn(s, p.id) && eligibility(s, p, office, year).ok
       && !(fastiNext.has(p.id) && office !== 'consul') && !fastiLater(s, p, office, year) && !namesake(s, p, year),
   );
   // ambition-weighted selection; ensure competition
@@ -312,7 +312,7 @@ function npcCandidates(s: GameState, office: string, year: number, opts: { fill?
 
 function newManCandidate(s: GameState, office: string): Person {
   const def = OFFICES[office];
-  const fams = Object.values(s.families).filter((f) => !f.isPlayer && !f.patrician);
+  const fams = Object.values(s.families).filter((f) => !f.isPlayer && !f.patrician && !clericHouse(f));
   const fam = pick(s, fams);
   const a = def.minAge + randInt(s, 0, 4);
   const p = makePerson(s, {
@@ -336,7 +336,7 @@ function newManCandidate(s: GameState, office: string): Person {
 
 /** The expected strength of a municipal ex-quaestor standing for praetor (see newManCandidate), without creating one. */
 function municipalScore(s: GameState): number {
-  const fams = Object.values(s.families).filter((f) => !f.isPlayer && !f.patrician);
+  const fams = Object.values(s.families).filter((f) => !f.isPlayer && !f.patrician && !clericHouse(f));
   if (!fams.length) return 90;
   const fam = [...fams].sort((a, b) => a.prestige - b.prestige)[Math.floor(fams.length / 2)];
   const typical = {

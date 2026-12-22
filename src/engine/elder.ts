@@ -2,6 +2,7 @@
 // Forum (the tirocinium fori, as Cicero learned from Scaevola). Great houses bring him their quarrels to judge.
 // The pupils become senators who remember who taught them; the judgments make and lose friends.
 import type { GameState, Person } from './types';
+import { clericHouse } from '../data/contemporaries';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick } from './rng';
 import { addOpinion, addRelation, age, gentes, player, rankOf, shortName, stat } from './util';
@@ -13,7 +14,7 @@ const splitChance = (s: GameState) => clamp(0.35 + stat(player(s), 'oratory') * 
 
 export function elderMonthly(s: GameState): void {
   if (s.gameOver || s.pending.length || !isElder(s) || s.month % 4 !== 1 || !chance(s, 0.3)) return;
-  const houses = Object.values(s.families).filter((f) => !f.isPlayer && f.headId && s.people[f.headId]?.alive);
+  const houses = Object.values(s.families).filter((f) => !f.isPlayer && !clericHouse(f) && f.headId && s.people[f.headId]?.alive);
   const youth = Object.values(s.people).filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.familyId !== s.playerFamilyId && age(s, p) >= 16 && age(s, p) <= 19 && s.flags[`pupilAsked_${p.id}`] === undefined);
   if (youth.length && chance(s, 0.5)) { s.pending.push({ eventId: 'elder_pupil', ctx: { pid: pick(s, youth).id } }); return; }
   if (houses.length >= 2) {

@@ -6,7 +6,7 @@
 // prosecuted, on the interest.
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
-import { scheduleTrial } from './courts';
+import { scheduleTrial, canBeTried } from './courts';
 import { enemyOf } from './rivalState';
 import { chance, clamp, pick } from './rng';
 import { log, player } from './util';
@@ -63,7 +63,7 @@ const EV: Record<string, EventDef> = {
           const l = loan(s)!; const due = owedOn(l, s); delete s.sflags.usura;
           const out = fx.join('The troopers shut the council in their chamber until the money is found. Some of the old men do not come out.', fx.money(s, due));
           const foe = enemyOf(s);
-          if (chance(s, SCANDAL) && foe && !s.player.trial) { scheduleTrial(s, { charge: 'repetundae', prosecutorId: foe.id, defendantId: s.playerId, playerRole: 'defendant', strength: 60 }); return fx.join(out, `Envoys from ${l.city} come to Rome in mourning. Your enemy takes up their case: you will stand trial for extortion next month.`); }
+          if (chance(s, SCANDAL) && foe && canBeTried(s)) { scheduleTrial(s, { charge: 'repetundae', prosecutorId: foe.id, defendantId: s.playerId, playerRole: 'defendant', strength: 60 }); return fx.join(out, `Envoys from ${l.city} come to Rome in mourning. Your enemy takes up their case: you will stand trial for extortion next month.`); }
           return fx.join(out, 'Nobody in Rome asks whose cavalry it was.');
         } },
       { label: 'Accept the legal twelve per cent.', hint: (s) => `+${owedOn(loan(s)!, s, LEGAL).toLocaleString()} (the principal and lawful interest); dignitas +2`,

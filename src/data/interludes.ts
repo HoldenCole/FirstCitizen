@@ -57,8 +57,8 @@ export const INTERLUDE_FIGURES: Record<string, Figure[]> = {
   ],
   i_47: [
     { key: 'octavian', praenomen: 'Gaius', nomen: 'Octavius', born: -63, faction: 'moderates', stats: [12, 8, 17, 14, 12], traits: ['ambitious', 'deceitful'],
-      // reign -44: if a Princeps falls in the Ides of March, the throne goes to Caesar's heir
-      bio: 'Caesar\'s great-nephew, sickly and watchful. Caesar likes him.', fate: [['consul', -43], ['consul', -33], ['consul', -31], ['consul', -30], ['consul', -29], ['consul', -28], ['consul', -27]], reign: -44, dies: 14,
+      // reign -30: master of Rome from the fall of Alexandria, not from the Ides (engine/triumviri.ts)
+      bio: 'Caesar\'s great-nephew, sickly and watchful. Caesar likes him.', fate: [['consul', -43], ['consul', -33], ['consul', -31], ['consul', -30], ['consul', -29], ['consul', -28], ['consul', -27]], reign: -30, dies: 14,
       death: 'at Nola, in the room where his father died, asking his friends whether he had played his part well in the comedy of life', house: { patrician: false, prestige: 20, wealth: 400_000 } },
     { key: 'agrippa', praenomen: 'Marcus', nomen: 'Vipsanius', cognomen: 'Agrippa', born: -63, faction: 'moderates', stats: [7, 18, 9, 15, 10], traits: ['brave', 'honest', 'veteran'],
       bio: 'Octavius\' friend from schooldays, of no family at all, already the better soldier.', fate: [['praetor', -40], ['consul', -37], ['consul', -28], ['consul', -27]], dies: -12, house: { patrician: false, prestige: 0, wealth: 60_000 } },

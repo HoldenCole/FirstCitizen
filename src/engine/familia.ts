@@ -29,7 +29,7 @@ import * as fx from './effects';
 import { addOpinion, addRelation, age, fmtMoney, gentes, log, player, sgn, shortName } from './util';
 import { isWard } from './childState';
 import { addBond } from './bonds';
-import { scheduleTrial } from './courts';
+import { scheduleTrial, canBeTried } from './courts';
 import { enemyOf } from './rivalState';
 
 type Ctx = Record<string, string | number>;
@@ -458,10 +458,10 @@ const EV: Record<string, EventDef> = {
           const p = payoff(s), e = escapees(s);
           return fx.join('The council takes your money, the farmers take theirs, and the runaways are dead in a week', fx.money(s, -p), lose(s, e));
         } },
-      { label: 'Leave it to the magistrates.', hint: (s) => `Troupe −${escapees(s)}; dignitas −3${s.player.trial ? '' : `; ${pct(PROSECUTE)} an enemy charges you with violence (de vi): the trial is next month`}`,
+      { label: 'Leave it to the magistrates.', hint: (s) => `Troupe −${escapees(s)}; dignitas −3${!canBeTried(s) ? '' : `; ${pct(PROSECUTE)} an enemy charges you with violence (de vi): the trial is next month`}`,
         effect: (s) => {
           const out = [lose(s, escapees(s)), fx.dignitas(s, -3)];
-          if (!s.player.trial && chance(s, PROSECUTE)) {
+          if (canBeTried(s) && chance(s, PROSECUTE)) {
             const foe = enemyOf(s);
             if (foe) {
               scheduleTrial(s, { charge: 'vis', prosecutorId: foe.id, defendantId: s.playerId, playerRole: 'defendant', strength: 55 });

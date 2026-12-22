@@ -244,6 +244,13 @@ export const sameMan = (a: Figure | undefined, b: Figure | undefined): boolean =
   !!a && !!b && (a.key === b.key || (a.born === b.born && a.praenomen === b.praenomen && a.nomen === b.nomen && (a.cognomen ?? '') === (b.cognomen ?? '')));
 
 export const figureOf = (p: Person | undefined): Figure | undefined => (p?.hist ? INDEX[p.hist] : undefined);
+
+/** The houses of the churchmen, as "nomen|surname": a bishop's name is his own or his city's (Hosius of Corduba, Arius of
+ *  Alexandria, Eusebius the friend of Pamphilus), and founds no line of consuls. */
+const CLERIC_HOUSES = new Set(Object.values(INDEX).filter((f) => f.cleric).map((f) => `${f.nomen}|${f.cognomen?.split(' ')[0] ?? ''}`));
+/** A churchman's name, kept among the houses only to hold him: it has no cousins, no brides, no candidates and no head to
+ *  court or to feud with. Every list of houses asks this. */
+export const clericHouse = (f: { nomen: string; cognomen?: string } | undefined): boolean => !!f && CLERIC_HOUSES.has(`${f.nomen}|${f.cognomen ?? ''}`);
 /** The scenario (and so the year) a figure's bio was written for: the first list he appears in. */
 const BIO_SCENARIO: Record<string, string> = {};
 for (const [sc, list] of [...Object.entries(CONTEMPORARIES), ...Object.entries(INTERLUDE_FIGURES)]) for (const f of list) BIO_SCENARIO[f.key] ??= sc;

@@ -1,6 +1,7 @@
 // Personal ambitions: a goal you choose, with visible progress, a reward at each third of the way,
 // and a greater one at the end. They give the years between offices a purpose of your own.
 import type { GameState } from './types';
+import { clericHouse } from '../data/contemporaries';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
 import { isWard } from './childState';
@@ -89,7 +90,7 @@ export function ambitionProgress(s: GameState, a: AmbitionState): number {
 /** Houses worth winning over: not yet friends, not your own. */
 export function friendTargets(s: GameState): string[] {
   return Object.values(s.families)
-    .filter((f) => !f.isPlayer && f.relation < 40 && f.relation > -30 && !!f.headId && s.people[f.headId]?.alive)
+    .filter((f) => !f.isPlayer && !clericHouse(f) && f.relation < 40 && f.relation > -30 && !!f.headId && s.people[f.headId]?.alive)
     .sort((a, b) => b.prestige - a.prestige)
     .slice(0, 6)
     .map((f) => f.id);

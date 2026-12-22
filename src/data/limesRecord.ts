@@ -63,7 +63,9 @@ export interface AnnalWar {
    *  written only while one of them holds the throne and is not the player, plainly otherwise (and the blow, which is
    *  history's and not his, does not fall) */
   reigns?: string[];
-  /** the same for its end */
+  /** the emperor marched on them himself (`reigns`): while another man holds the throne there is no such war at all */
+  invades?: boolean;
+  /** the same for its end; without it, a war whose opening was told plainly (`reigns` failed) ends plainly too */
   endReigns?: string[];
   /** the enemy's strength, 0–100 (by default 30 + 15 for each step of severity) */
   strength?: number;
@@ -454,7 +456,7 @@ export const LIMES_RECORD: AnnalWar[] = [
     end: 'Caracalla beats the Alamanni by the river Main and calls himself conqueror of the Germans.' },
   // Caracalla refused the king's daughter; Macrinus buys peace after Nisibis for 200 million sesterces (Dio 79.1, 79.26–27;
   // Herodian 4.10–11, 4.15).
-  { id: 'parthia216', name: 'Parthian raiders', province: 'syria', from: 216, month: 2, to: 217, leader: 'King Artabanus', commander: 'Caracalla, then Macrinus', severity: 2, reigns: ['caracalla'], outcome: 'lost',
+  { id: 'parthia216', name: 'Parthian raiders', province: 'syria', from: 216, month: 2, to: 217, leader: 'King Artabanus', commander: 'Caracalla, then Macrinus', severity: 2, reigns: ['caracalla'], invades: true, outcome: 'lost',
     news: 'Caracalla, refused the hand of the Parthian king\'s daughter, invades Parthia and sacks the towns of Media.',
     end: 'After a drawn battle at Nisibis, Rome buys peace from King Artabanus for fifty million denarii.' },
   // Ardashir in Mesopotamia; Severus Alexander's three armies (Herodian 6.2–6; Dio 80.3–4). His claim to the lands of
@@ -581,7 +583,7 @@ export const LIMES_RECORD: AnnalWar[] = [
     end: 'Probus\' generals take back Coptos and Ptolemais, and the Blemmyes are driven into the desert.' },
   // Carus takes Ctesiphon and dies in his tent (Historia Augusta, Carus 8.1–9.3; Eutropius 9.18.1; Aurelius Victor 38.3);
   // his death is his own line.
-  { id: 'persia283', name: 'the Persians', province: 'syria', from: 283, month: 1, to: 283, commander: 'Carus', severity: 2, reigns: ['carus'], outcome: 'won',
+  { id: 'persia283', name: 'the Persians', province: 'syria', from: 283, month: 1, to: 283, commander: 'Carus', severity: 2, reigns: ['carus'], invades: true, outcome: 'won',
     news: 'The emperor Carus marches against the Persians, who are at war among themselves.',
     end: 'The army turns back from Persia, and the war is over.' },
   // ——————————————— Diocletian and the tetrarchs ———————————————
@@ -711,7 +713,7 @@ export const LIMES_RECORD: AnnalWar[] = [
   // Julian's Persian war; his death and Jovian's peace (Ammianus 23.2–25.7; Zosimus 3.12–31; Festus 28–29). His death
   // is his own line; a man who saw his temples opened hears of it and of the peace in engine/constantinopolis.ts
   // julian_dead (flags julianTemples).
-  { id: 'persia363', name: 'the Persians', province: 'syria', from: 363, month: 2, to: 363, endMonth: 6, leader: 'King Shapur', commander: 'Julian, then Jovian', severity: 3, reigns: ['julian'], strength: 80, outcome: 'lost',
+  { id: 'persia363', name: 'the Persians', province: 'syria', from: 363, month: 2, to: 363, endMonth: 6, leader: 'King Shapur', commander: 'Julian, then Jovian', severity: 3, reigns: ['julian'], invades: true, strength: 80, outcome: 'lost',
     endBy: (s) => !!s.flags.julianTemples,
     news: 'The emperor Julian leads a great army down the Euphrates towards Ctesiphon.',
     end: 'The army comes back from Persia, and Nisibis and the provinces beyond the Tigris are given up to Shapur to buy its way home.' },

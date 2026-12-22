@@ -10,8 +10,9 @@ import { LAWS, lawOfAge } from '../data/laws';
 import { imperialNames } from './factionNames';
 import { remember } from './rivalState';
 import { chance, clamp, rand, randInt, pick } from './rng';
+import { clericHouse } from '../data/contemporaries';
 import {
-  addOpinion, addRelation, withCause, age, debtorSenators, fmtMoney, lawEnacted, log, player, rankOf, shortName, stat, STAT_NAMES, propertyValue, gentes, vary } from './util';
+  addOpinion, addRelation, withCause, age, debtorSenators, fmtMoney, lawEnacted, log, player, rankOf, shortName, stat, STAT_NAMES, propertyValue, gentes, vary, wearsPurple, isPrinceps } from './util';
 import { PROPERTY_TYPES } from '../data/world';
 import { patronGrowth } from './faithState';
 import { decisionGrowth } from './decisionState';
@@ -246,7 +247,7 @@ export const ACTIONS: ActionDef[] = [
   },
   {
     id: 'take_calling', name: 'Take Up a Calling', category: 'trade', desc: 'A trade or profession to practise month by month: the courts, the law, the Treasury\'s books, a school, a ship, a bank, the state\'s contracts.',
-    blocked: (s) => (player(s).exiled ? 'You are in exile.' : s.player.soldier ? 'You are serving in the ranks.' : null),
+    blocked: (s) => (isPrinceps(s) ? 'You are Princeps: Caesar follows no trade.' : player(s).exiled ? 'You are in exile.' : s.player.soldier ? 'You are serving in the ranks.' : null),
     arg: {
       kind: 'route', label: 'Which calling?',
       options: (s) => {
@@ -303,7 +304,7 @@ export const ACTIONS: ActionDef[] = [
     visible: (s) => age(s, player(s)) < 24 && !player(s).senator, blocked: notInRome,
     arg: {
       kind: 'person', label: 'Whose shadow will you be?',
-      options: (s) => Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && p.senator && !p.exiled && !s.families[p.familyId].isPlayer && p.offices.some((o) => o.office === 'consul' || o.office === 'praetor'))
+      options: (s) => Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && p.senator && !p.exiled && !s.families[p.familyId].isPlayer && !wearsPurple(s, p) && p.offices.some((o) => o.office === 'consul' || o.office === 'praetor'))
         .sort((a, b) => b.dignitas - a.dignitas).slice(0, 25)
         .map((p) => ({ value: p.id, label: shortName(p), detail: `Oratory ${stat(p, 'oratory')} · ${p.faction} · opinion ${p.opinion} · ${tiroLearnChance(s, p) ? `${Math.round(tiroLearnChance(s, p) * 100)}% a month to learn oratory from him` : 'he speaks no better than you'}` })),
     },
@@ -362,7 +363,7 @@ export const ACTIONS: ActionDef[] = [
     blocked: notInRome,
     arg: {
       kind: 'family', label: 'Guest of honour from which house?',
-      options: (s) => Object.values(s.families).filter((f) => !f.isPlayer).sort((a, b) => b.prestige - a.prestige).map((f) => ({ value: f.id, label: `${f.nomen} ${f.cognomen ?? ''}`, detail: `Relation ${f.relation}` })),
+      options: (s) => Object.values(s.families).filter((f) => !f.isPlayer && !clericHouse(f)).sort((a, b) => b.prestige - a.prestige).map((f) => ({ value: f.id, label: `${f.nomen} ${f.cognomen ?? ''}`, detail: `Relation ${f.relation}` })),
     },
     run: (s, fid) => {
       const c = banquetCost(s);
@@ -502,7 +503,7 @@ export const ACTIONS: ActionDef[] = [
     visible: (s) => !!s.player.candidacy, blocked: notInRome,
     arg: {
       kind: 'family', label: 'Which house will you ask?',
-      options: (s) => Object.values(s.families).filter((f) => !f.isPlayer && !s.player.candidacy?.endorsements.includes(f.id)).sort((a, b) => b.relation - a.relation)
+      options: (s) => Object.values(s.families).filter((f) => !f.isPlayer && !clericHouse(f) && !s.player.candidacy?.endorsements.includes(f.id)).sort((a, b) => b.relation - a.relation)
         .map((f) => ({ value: f.id, label: `${f.nomen} ${f.cognomen ?? ''}`, detail: `Relation ${f.relation} · chance ${Math.round(endorseChance(s, f.id) * 100)}%`, disabled: f.relation < 0 ? 'They dislike you' : undefined })),
     },
     // with no house chosen yet, the best chance among the houses you may ask

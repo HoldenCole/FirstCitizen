@@ -48,7 +48,7 @@ import { reigningPrinceps } from './court';
 import { chance, clamp, pick, rand, weightedPick } from './rng';
 import { addOpinion, age, log, player, playerFamilyMembers, sgn, yearLabel } from './util';
 import * as fx from './effects';
-import { bareName, exterKey, exteriOf, exterus, fateOf, friendRecord, isHouseFriend, knowExterus, noteExterus, recordsNamed } from './exteri';
+import { DEATH_LINE, bareName, exterKey, exteriOf, exterus, fateOf, friendRecord, isHouseFriend, knowExterus, noteExterus, recordsNamed } from './exteri';
 import { placeOf } from './place';
 import { TONGUE_MARKET, levelWith, tongueName, tongueOf } from './linguae';
 
@@ -169,7 +169,7 @@ const standing = (s: GameState, id: string): boolean => !!POWER_DEFS[id] && powe
 /** Rome is fighting in the province. */
 const warHere = (s: GameState, prov: string): boolean => !!s.player.command?.war || s.world.wars.some((w) => w.province === prov);
 /** The scene's premise still holds: the command in that province, no war in it, his people at peace with Rome. */
-const live = (s: GameState, c: Ctx): boolean => s.player.command?.province === String(c.prov) && !warHere(s, String(c.prov)) && standing(s, pid(c));
+const live = (s: GameState, c: Ctx): boolean => s.player.command?.province === String(c.prov) && !warHere(s, String(c.prov)) && standing(s, pid(c)) && !goneMan(s, pid(c), String(c.name));
 
 /** Weighs the neighbours: a people whose young men raid (one with a war name) three times, a court that knows your name
  *  twice, and a court where your house knows a man (a guest-friend, a go-between of old, a boy it raised) three times. */
@@ -268,6 +268,8 @@ export function vicinusMonthly(s: GameState): void {
   goMonthly(s);
   if (!boyMonthly(s)) tokenMonthly(s);
 }
+/** His record says he is dead. */
+const goneMan = (s: GameState, id: string, name: string): boolean => exterus(s, id, name)?.at === 'dead';
 function goMonthly(s: GameState): void {
   // an heir's reset clears the command's state but not the raid hostage's: with no command's business left, he goes home
   if (s.sflags.vicHost && !s.sflags.vicProv) homeHostage(s, 'went home to his people when your command ended');
@@ -293,6 +295,8 @@ function goMonthly(s: GameState): void {
   if (s.pending.length || !standing(s, id)) return;
   // a ruler of the game's making may come to bear his name: the go-between is never the man who reigns
   if (rulerNow(s, id) === s.sflags.vicName) { const alt = hostNames(s, id).filter((n) => n !== rulerNow(s, id)); if (!alt.length) return; s.sflags.vicName = alt[0]; for (const k of ['vicTie', 'vicOf', 'vicTown']) delete s.sflags[k]; }
+  // he has died since: a son of his or a kinsman, or another noble of the court, comes in his place (R536)
+  if (goneMan(s, id, String(s.sflags.vicName))) { nameGo(s, id, cmd.province); if (goneMan(s, id, String(s.sflags.vicName))) return; }
   const t = now(s);
   if (t - (s.flags.vicStart ?? t) < VIC_FIRST) return;
   if (s.flags.vicAt !== undefined && t - s.flags.vicAt < VIC_GAP) return;
@@ -584,7 +588,7 @@ function pastLine(s: GameState, c: Ctx): string {
   const n = ofName(c);
   const whose = c.tie === 'self' ? 'his' : `${n}'s`;
   if (!x) return `Your steward finds ${whose} name in your house's tablets of guest-friends.`;
-  const old = x.notes.filter((m) => !m.t.includes(`when you governed ${provN(s, c)}`));
+  const old = x.notes.filter((m) => !DEATH_LINE.test(m.t) && !m.t.includes(`when you governed ${provN(s, c)}`));
   const m = old[old.length - 1];
   return m ? `Your steward finds ${whose} name in your house's tablets, ${yearLabel(m.y)}: ${m.t}.` : `Your steward finds ${whose} name in your house's tablets, since ${yearLabel(x.since)}.`;
 }

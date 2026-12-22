@@ -33,6 +33,7 @@ import { POWER_DEFS, powerExists } from '../data/powers';
 import { foreignOf } from './foreignState';
 import { living } from './arcs';
 import { addOpinion, log, player, playerFamilyMembers, rankOf } from './util';
+import { caesarsWar } from './timeline';
 import { chance, clamp, pick } from './rng';
 import * as fx from './effects';
 import { held, houseDay, registerDays, type LetterDay } from './litteraeCuriae';
@@ -284,7 +285,7 @@ const inLines = (s: GameState): boolean => s.player.soldier?.province === 'galli
 const exileThere = (s: GameState): boolean => !!player(s)?.exiled && exileSeat(s)?.id === 'massilia';
 function siege(s: GameState): void {
   if (s.year !== -49 || s.month < 3 || s.month > 8 || s.flags.grSiege !== undefined || s.pending.length > 2) return;
-  if (!player(s)?.alive || !stands(s, 'massilia') || !living(s, 'caesar')) return;
+  if (!player(s)?.alive || !stands(s, 'massilia') || !living(s, 'caesar') || !caesarsWar(s)) return;
   if (exileThere(s)) { s.flags.grSiege = s.year; s.pending.push({ eventId: 'gr_massilia_exile', ctx: {} }); return; }
   if (inLines(s)) { s.flags.grSiege = s.year; s.pending.push({ eventId: 'gr_massilia_siege', ctx: {} }); }
 }

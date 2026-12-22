@@ -7,7 +7,7 @@ import { EVENTS, type EventDef } from './events';
 import { giveCommand } from './military';
 import { PROVINCES } from '../data/world';
 import { chance } from './rng';
-import { addOpinion, age, hasHeld, log, ownTriumphs, player, shortName, stat, servedUnder } from './util';
+import { addOpinion, age, hasHeld, log, ownTriumphs, player, shortName, stat, servedUnder, wearsPurple } from './util';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -31,7 +31,7 @@ const knowsYou = (s: GameState, id: string): boolean => servedUnder(s, id) || s.
 /** A consular to take notice of a gifted youth he does not know. */
 export function greatMan(s: GameState): Person | undefined {
   return Object.values(s.people)
-    .filter((p) => !knowsYou(s, p.id) && p.alive && !p.exiled && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.offices.some((o) => o.office === 'consul') && age(s, p) < 70)
+    .filter((p) => !knowsYou(s, p.id) && !wearsPurple(s, p) && p.alive && !p.exiled && p.gender === 'm' && p.familyId !== s.playerFamilyId && p.offices.some((o) => o.office === 'consul') && age(s, p) < 70)
     .sort((a, b) => b.dignitas - a.dignitas)[0];
 }
 

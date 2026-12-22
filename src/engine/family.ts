@@ -5,7 +5,7 @@ import { CALLINGS } from '../data/trades';
 import type { GameState, Person, StatKey } from './types';
 import { FEMALE_ORDINALS, PRAENOMINA_M, femaleName } from '../data/names';
 import { TRAITS } from '../data/traits';
-import { fameMortality } from '../data/contemporaries';
+import { clericHouse, fameMortality } from '../data/contemporaries';
 import { arcScripted } from './arcs';
 import { medicusFactor, tutorBonus } from './householdState';
 import { teacherBonus } from './commerce';
@@ -65,7 +65,7 @@ export function marriageCandidates(s: GameState, forId: string): Match[] {
   const out: Match[] = [];
   for (const p of Object.values(s.people)) {
     if (!p.alive || p.gender !== wantGender || p.spouseId || p.betrothedTo || p.exiled || p.vestal !== undefined || bloodKin(p, who)) continue;
-    if (s.families[p.familyId].isPlayer) continue;
+    if (s.families[p.familyId].isPlayer || clericHouse(s.families[p.familyId])) continue;
     // Antonia is offered by the Antonii, not by the house of the husband she buried (engine/gensName.ts)
     const { fam, label } = matchHouse(s, p);
     const a = age(s, p);
@@ -547,7 +547,7 @@ export function adoptionCandidates(s: GameState, minRelation = 25): Person[] {
   return Object.values(s.people).filter((p) => {
     if (!p.alive || p.gender !== 'm' || p.exiled) return false;
     const f = s.families[p.familyId];
-    if (f.isPlayer || f.headId === p.id) return false;
+    if (f.isPlayer || clericHouse(f) || f.headId === p.id) return false;
     const a = age(s, p);
     return a >= 14 && a <= 30 && f.relation >= minRelation;
   }).slice(0, 12);

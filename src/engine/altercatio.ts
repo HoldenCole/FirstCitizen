@@ -6,7 +6,7 @@
 import type { Faction, GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { clamp, pick } from './rng';
-import { addOpinion, player, shortName, stat } from './util';
+import { addOpinion, player, shortName, stat, wearsPurple } from './util';
 import * as fx from './effects';
 
 export type Style = 'wit' | 'fact' | 'fear';
@@ -68,7 +68,7 @@ export function opponentFor(s: GameState, stance: 'for' | 'against', st: Record<
   const dir = stance === 'for' ? 1 : -1;
   const opp = FACTIONS.filter((f) => st[f] * dir < -0.1);
   if (!opp.length) return undefined;
-  return Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && opp.includes(p.faction))
+  return Object.values(s.people).filter((p) => p.alive && !p.exiled && p.senator && p.gender === 'm' && p.familyId !== s.playerFamilyId && !wearsPurple(s, p) && opp.includes(p.faction))
     .sort((a, b) => b.dignitas - a.dignitas)[0];
 }
 export const styleFor = (s: GameState): Style => pick(s, ['wit', 'fact', 'fear'] as Style[]);

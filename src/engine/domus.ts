@@ -9,7 +9,7 @@ import { PROPERTY_TYPES } from '../data/world';
 import { absMonth } from './courts';
 import { lenders } from './creditors';
 import { chance, pick } from './rng';
-import { addOpinion, age, log, player, shortName } from './util';
+import { addOpinion, age, log, player, shortName, isPrinceps } from './util';
 import * as fx from './effects';
 
 export const PRICE = PROPERTY_TYPES.domus.cost;
@@ -46,7 +46,7 @@ export function domusMonthly(s: GameState): void {
     log(s, `In Rome your enemies' gangs have burned your house on the Palatine, and a priest of their party has consecrated the ground to Liberty, so that no house may ever stand there again. (Dignitas −${PROPERTY_TYPES.domus.dignitas})`, 'bad');
     return;
   }
-  if (s.pending.length || pc.exiled || !s.player.inRome) return;
+  if (s.pending.length || pc.exiled || !s.player.inRome || isPrinceps(s)) return; // Caesar has the palace
   if (s.flags.domusBurned === 1) { s.flags.domusBurned = 2; s.pending.push({ eventId: 'domus_pontiffs', ctx: {} }); return; }
   if (hasDomus(s) || !pc.senator || age(s, pc) < 30 || pc.dignitas < 120 || s.stats.monthsPlayed - (s.flags.domusOfferAt ?? -999) < 120 || !chance(s, 0.01)) return;
   const v = seller(s); // none known: a ruined consular nobody remembers
@@ -56,7 +56,7 @@ export function domusMonthly(s: GameState): void {
 
 const EV: Record<string, EventDef> = {
   domus_auction: {
-    id: 'domus_auction', image: '🏛', title: () => 'A House on the Palatine',
+    id: 'domus_auction', image: '🏛', valid: (s) => !isPrinceps(s), title: () => 'A House on the Palatine',
     text: (s, c) => { const v = s.people[String(c.vid)]; const whose = v ? (v.alive ? `${shortName(v)}, now in exile,` : `the late ${shortName(v)}`) : 'a ruined consular'; return `The house of ${whose} is to be sold at auction under the spear. It stands on the slope of the Palatine above the Forum, where every man going down to the Rostra passes its door: forty rooms, a peristyle with a fishpond, the beaks of enemy ships nailed up in the vestibule by a man who once won a sea fight. A consular, your friends say, must live where the city can see him. Its price will be about ${PRICE.toLocaleString()} denarii.`; },
     options: [
       { label: 'Buy it outright.', hint: () => `−${PRICE.toLocaleString()} denarii; dignitas +${PROPERTY_TYPES.domus.dignitas}`, blocked: (s) => (s.player.money < PRICE ? 'Not enough money' : null),

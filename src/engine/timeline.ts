@@ -150,12 +150,24 @@ export function diedOnScript(s: GameState, key: string): boolean {
   if (p.offices.some((o) => o.office === 'princeps') && f.reign === undefined && !f.ruler && !f.scripted) return false;
   return !diedOffScript(s, key);
 }
+/** Caesar's war came in this game and he has not lost it: he leads it now, or it made him master of Rome. What history
+ *  hangs on that war (Massilia's surrender, his pardons, Pompey's beach in Egypt, Cato at Utica) asks this (R536). */
+export function caesarsWar(s: GameState): boolean {
+  if (s.era === 'civil_war' && s.people[s.sflags.cwRebel ?? '']?.hist === 'caesar') return true;
+  return heldThrone(s, 'caesar');
+}
+/** Men whose told deaths belong to a war or a proscription that this game may never have had. */
+const DEATH_NEEDS: Record<string, (s: GameState) => boolean> = {
+  pompey: caesarsWar, pompey_m: caesarsWar, cato: caesarsWar,
+  cicero: (s) => s.sflags.triumviri !== undefined,
+};
 /** A death history tells in its detail ("stabbed on a beach in Egypt") is not true of a man who wore a purple history
  *  never gave him, or of a man the game has made a fugitive: his end is no longer history's. */
 export function toldDeathHolds(s: GameState, p: Person): boolean {
   const f = figureOf(p);
   if (!f || !p.hist) return true;
   if (p.offices.some((o) => o.office === 'princeps') && f.reign === undefined && !f.ruler && !f.scripted) return false;
+  if (DEATH_NEEDS[p.hist] && !DEATH_NEEDS[p.hist](s)) return false;
   return !(offScript(s, p.hist)?.startsWith('throne'));
 }
 

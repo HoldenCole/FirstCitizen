@@ -26,7 +26,7 @@ const caesarBan = (s: GameState) => s.year >= -46 && s.year < -7;
 export const clubsBanned = (s: GameState) => senateBan(s) || caesarBan(s);
 const gangWar = (s: GameState) => !!s.sflags.gangLead;
 /** The Lares of Augustus stand beside the old Lares at every crossroads from 7 BC. */
-const augustan = (s: GameState) => s.year >= -7 && !churchAge(s);
+const augustan = (s: GameState) => s.year >= -7 && s.era !== 'republic' && s.era !== 'crisis' && !churchAge(s);
 
 /** Something at stake this January: the ban falls or is lifted, a street war, or a candidacy (not two years running). */
 export const compitaliaAtStake = (s: GameState): boolean => s.year === -64 || s.year === -58 || s.year === -46 || gangWar(s) || (standing(s) && riteYears(s, 'compitalia') >= 2);
@@ -34,7 +34,7 @@ export const compitaliaAtStake = (s: GameState): boolean => s.year === -64 || s.
 interface Street { ok?: (s: GameState) => boolean; stake?: boolean; body: (s: GameState) => string; ask: (s: GameState) => string }
 const officersAsk = () => 'The officers have come to ask whether the great house on the street will help with the games.';
 const STREETS: Street[] = [
-  { ok: (s) => s.year < -7 && !clubsBanned(s),
+  { ok: (s) => !augustan(s) && !churchAge(s) && !clubsBanned(s),
     body: () => 'It is the feast of the crossroads. At the little shrine where your street meets the next, the street club hangs a woollen doll for every free person in the houses around it and a woollen ball for every slave, and its officers, freedmen and shopkeepers, walk about in purple for a day.',
     ask: officersAsk },
   { ok: augustan,

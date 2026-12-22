@@ -4,7 +4,7 @@ import type { GameState, Person } from './types';
 import { EVENTS, grainWar, openingText, rollOpening, type EventDef, type Opening } from './events';
 import { ACTIONS, notInRome, type ActionDef } from './actions';
 import { chance, clamp, pick, rand } from './rng';
-import { addOpinion, addRelation, age, hasHeld, log, player, rankOf, shortName, stat, yearLabel, alliedFamilies, gentes, vary } from './util';
+import { addOpinion, addRelation, age, hasHeld, log, player, isPrinceps, rankOf, shortName, stat, wearsPurple, yearLabel, alliedFamilies, gentes, vary } from './util';
 import { currentHeir, killPerson, playerDies } from './family';
 import { heirNote } from './heirNote';
 import { beginCivilWar, strongmanCandidates, throneClaimant } from './era';
@@ -13,7 +13,7 @@ import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 
-export const isPrinceps = (s: GameState) => s.era === 'principate' && s.princepsId === s.playerId;
+export { isPrinceps };
 export function reigningPrinceps(s: GameState): Person | undefined {
   if (s.era !== 'principate' || !s.princepsId || s.princepsId === s.playerId) return undefined;
   const p = s.people[s.princepsId];
@@ -193,7 +193,7 @@ ACTIONS.push(
     arg: {
       kind: 'person', label: 'Whom will you commend for the consulship?',
       options: (s) => Object.values(s.people)
-        .filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.familyId !== s.playerFamilyId && hasHeld(p, 'praetor') && !hasHeld(p, 'consul') && age(s, p) < 65)
+        .filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.familyId !== s.playerFamilyId && !wearsPurple(s, p) && hasHeld(p, 'praetor') && !hasHeld(p, 'consul') && age(s, p) < 65)
         .sort((a, b) => b.dignitas - a.dignitas).slice(0, 12)
         .map((p) => ({ value: p.id, label: shortName(p), detail: `opinion ${p.opinion} · ${s.families[p.familyId].nomen}` })),
     },

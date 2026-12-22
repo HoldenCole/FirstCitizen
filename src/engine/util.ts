@@ -363,3 +363,16 @@ export const aOrAn = (word: string): string => `${/^[aeiou]/i.test(word) ? 'an' 
 
 /** The player has a living wife at home (scenes that mention her check this first). */
 export const hasWife = (s: GameState): boolean => { const pc = s.people[s.playerId]; const w = pc?.spouseId ? s.people[pc.spouseId] : undefined; return !!w?.alive && w.gender === 'f'; };
+
+/** You hold the throne under the Principate: no one sues you, lends to you, or sells you a trade (engine/courts.ts,
+ *  creditors.ts, commerce.ts), and a line that says "Caesar" did a thing means you. */
+export const isPrinceps = (s: GameState): boolean => s.era === 'principate' && s.princepsId === s.playerId;
+/** The colleagues of the tetrarchy, Caesars and Augusti beside the man the game seats as Princeps, and the year from
+ *  which each wore the purple (by data/contemporaries.ts key). */
+const COLLEAGUES: Record<string, number> = { galerius: 293, constantius: 293, constantine_y: 306, licinius: 308 };
+/** He wears the purple, or has worn it: no private senator, so not a man to prosecute, to hire, to borrow from, or to
+ *  meet in the Forum as one great man among others. Every pool of "a great man" asks this. */
+export function wearsPurple(s: GameState, p: Person): boolean {
+  if (p.id === s.princepsId || p.id === s.sflags.retiredPrinceps || p.offices.some((o) => o.office === 'princeps')) return true;
+  return s.era === 'principate' && !!p.hist && s.year >= (COLLEAGUES[p.hist] ?? Infinity);
+}

@@ -3,6 +3,7 @@
 import type { ArcState, GameState, Person } from './types';
 import { addYears, age, log, player, shortName, yearLabel } from './util';
 import { exileTerm, quitService } from './exsiliumState';
+import { triumviriAwait } from './triumviri';
 
 export interface ArcStage {
   /** the year and month the scene is seen */
@@ -117,6 +118,7 @@ export function takeSide(s: GameState, arcId: string, d: number, stance?: string
 
 /** Is this famous man's death told by an arc that is under way? */
 export function arcScripted(s: GameState, hist: string | undefined): boolean {
+  if (triumviriAwait(s, hist)) return true; // Brutus and Antony, whose ends engine/triumviri.ts tells
   if (!hist || !s.arcs) return false;
   return Object.values(ARCS).some((a) => a.scripted?.includes(hist) && s.arcs![a.id] && !s.arcs![a.id].done);
 }
@@ -125,6 +127,7 @@ export function arcScripted(s: GameState, hist: string | undefined): boolean {
  *  opposed to the player, should not exile him before his story is told. */
 export function arcAwaits(s: GameState, hist: string | undefined): boolean {
   if (!hist) return false;
+  if (triumviriAwait(s, hist)) return true;
   const now = ord(s.year, s.month);
   return Object.values(ARCS).some((a) => {
     if (!a.scripted?.includes(hist) || s.arcs?.[a.id]?.done) return false;

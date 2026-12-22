@@ -753,7 +753,7 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Take him in while he stays.',
         labelFn: (_s, c) => (c.away ? `Write that ${keeper(c)} is to take him in, at your charge.` : c.ranks ? 'Take him into your tent-party while he stays.' : 'Take him in while he stays.'),
-        hint: (s, c) => `His keep costs ${den(TIE_DOOR.lodge)}. ${cap(regardHint(s, c, TIE_DOOR.lodgeRegard))}. ${c.away ? 'He lodges in your house while you are away; if you are home before his season of ${TIE_GUEST.home} months is out, he will sit at your table with the question he has been saving' : 'In two months he will sit at your table with the question he has been saving'}, and within two years he will remember your house: a letter and a gift from home, a place in an embassy to Rome, or his keep repaid`,
+        hint: (s, c) => `His keep costs ${den(TIE_DOOR.lodge)}. ${cap(regardHint(s, c, TIE_DOOR.lodgeRegard))}. ${c.away ? `He lodges in your house while you are away; if you are home before his season of ${TIE_GUEST.home} months is out, he will sit at your table with the question he has been saving` : 'In two months he will sit at your table with the question he has been saving'}, and within two years he will remember your house: a letter and a gift from home, a place in an embassy to Rome, or his keep repaid`,
         blocked: (s) => (s.player.money < TIE_DOOR.lodge ? `You need ${den(TIE_DOOR.lodge)} for his keep.` : null),
         effect: (s, c) => {
           const y = meetGuest(s, c, true);

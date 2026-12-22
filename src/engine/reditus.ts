@@ -16,6 +16,7 @@ import { EVENTS, type EventDef } from './events';
 import { chance, clamp, randInt } from './rng';
 import * as fx from './effects';
 import { addOpinion, addRelation, log, newId, player, shortName, stat, yearsBetween } from './util';
+import { caesarsWar } from './timeline';
 import { CHARGES, estimateConviction, evidenceAgainst, immuneFromTrial, isInformer, scheduleTrial, trialChance } from './courts';
 import { remember } from './rivalState';
 import { PROPERTY_TYPES } from '../data/world';
@@ -67,7 +68,7 @@ export function estateOf(s: GameState, pid: string) {
 /** How a man comes home in this age: by a law of the people, by Caesar's pardon, or by the emperor's leave. */
 export function returnKind(s: GameState): ReturnKind {
   if (s.era === 'principate') return 'princeps';
-  return s.year >= -49 && s.year <= -44 ? 'venia' : 'lex';
+  return s.year >= -49 && s.year <= -44 && caesarsWar(s) ? 'venia' : 'lex';
 }
 /** A new reign began within the last year: the exiles are recalled and the informers are falling. */
 export const newReign = (s: GameState) => s.era === 'principate' && s.flags.reditusNewReign !== undefined && yearsBetween(s.flags.reditusNewReign, s.year) <= 1;
@@ -151,6 +152,7 @@ function watchReign(s: GameState): void {
 /** Caesar as dictator restores the condemned (Caesar, Civil War 3.1): December 49 BC, or during 48. */
 function amnesty(s: GameState): void {
   if (s.flags.reditusAmnesty || s.era === 'principate' || !((s.year === -49 && s.month >= 11) || s.year === -48)) return;
+  if (!caesarsWar(s)) return; // no war of Caesar's, no pardons of his
   s.flags.reditusAmnesty = 1;
   if (player(s).currentOffice === 'dictator') return; // you are the dictator: nobody restores them over your head
   const back = away(s);

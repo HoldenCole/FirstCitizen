@@ -3,7 +3,7 @@
 import type { Background, Era, GameState, Person } from './types';
 import { ACTIONS, type ActionArgSpec, type ActionDef } from './actions';
 import { clamp, rand } from './rng';
-import { addOpinion, addRelation, withCause, age, gentes, hasHeld, houseHasMasks, lastHeld, lawEnacted, log, ownTriumphs, player, playerFamilyMembers, rankOf, shortName, stat, yearLabel } from './util';
+import { addOpinion, addRelation, withCause, age, gentes, hasHeld, houseHasMasks, lastHeld, lawEnacted, log, ownTriumphs, player, playerFamilyMembers, rankOf, shortName, stat, yearLabel, wearsPurple } from './util';
 import { imperialNames } from './factionNames';
 import { absMonth, exilePlayer } from './courts';
 import { quitService } from './exsiliumState';
@@ -189,7 +189,7 @@ const history = (s: GameState, text: string) => s.player.houseHistory.push(`${yl
 export function pactPartners(s: GameState): Person[] {
   const rivalFams = new Set(rivals(s).map((r) => r.famId));
   return Object.values(s.people)
-    .filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.familyId !== s.playerFamilyId && hasHeld(p, 'consul') && !rivalFams.has(p.familyId) && p.opinion >= 10 && age(s, p) < 70)
+    .filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.familyId !== s.playerFamilyId && hasHeld(p, 'consul') && !wearsPurple(s, p) && !rivalFams.has(p.familyId) && p.opinion >= 10 && age(s, p) < 70)
     .sort((a, b) => b.dignitas - a.dignitas)
     // two great men of two different houses
     .filter((p, i, all) => all.findIndex((q) => q.familyId === p.familyId) === i)

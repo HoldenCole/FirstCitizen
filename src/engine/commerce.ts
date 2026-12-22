@@ -5,7 +5,7 @@ import type { GameState, Property } from './types';
 import { CALLINGS, CALLING_XP, VENTURES, MARKET_NAMES, type Commodity } from '../data/trades';
 import { PROPERTY_TYPES } from '../data/world';
 import { chance, clamp, gauss, pick, rand } from './rng';
-import { aOrAn, fmtMoney, log, player, rankOf, stat, vary } from './util';
+import { aOrAn, fmtMoney, log, player, rankOf, stat, vary, isPrinceps } from './util';
 import * as fx from './effects';
 import { isWard } from './childState';
 import { POWER_DEFS, powerExists } from '../data/powers';
@@ -216,6 +216,7 @@ export function callingBlocked(s: GameState, id: string): string | null {
   const pc = player(s);
   if (s.player.calling?.id === id) return 'This is already your calling.';
   if (pc.exiled) return 'You are in exile.';
+  if (isPrinceps(s)) return 'You are Princeps: the world is your calling.';
   if (s.player.soldier) return 'You are serving in the ranks.';
   if (pc.senator && !c.senatorial) return 'Senators are barred from trade (or think themselves above it).';
   const min = id === 'jurist' ? juristMin(s) : c.minStat;
@@ -350,6 +351,7 @@ export function practiseBlocked(s: GameState): string | null {
   if (!cl) return 'You have no calling.';
   const c = CALLINGS[cl.id];
   if (player(s).exiled) return 'You are in exile.';
+  if (isPrinceps(s)) return 'You are Princeps: a freedman runs it for you.';
   if (!s.player.inRome || s.player.soldier) return 'You are away from Rome.';
   if (player(s).senator && !c.senatorial) return 'A senator cannot be seen at it: a freedman runs it for you.';
   return null;

@@ -11,14 +11,14 @@ import { offScriptRuler } from './timeline';
 
 /** "the consulship of X and Y", with the player first if he is one of them. Under the emperors, while history runs on
  *  its rails, a year an emperor opened as consul keeps his name (the men of the game's college are its suffects). */
-export function consulship(s: GameState, plain = false): string {
+export function consulship(s: GameState, plain = false, year = s.year): string {
   const ids = (s.magistrates.consul ?? []).filter((id) => s.people[id]);
   if (!ids.length) return '';
   if (!plain && ids.includes(s.playerId)) {
     const other = ids.find((id) => id !== s.playerId);
     return other ? `your consulship, with ${shortName(s.people[other])}` : 'your consulship';
   }
-  const named = eponyms(s);
+  const named = eponyms(s, year);
   if (named) return `the consulship of ${named.join(' and ')}`;
   return `the consulship of ${ids.map((id) => shortName(s.people[id])).join(' and ')}`;
 }
@@ -173,12 +173,12 @@ function prince(s: GameState, pr: FastiPrince): Person | undefined {
 }
 
 /** The names a year under the emperors bears, while history runs true and one of its princes opened it. */
-export function eponyms(s: GameState): string[] | undefined {
-  const list = FASTI[s.year];
+export function eponyms(s: GameState, year = s.year): string[] | undefined {
+  const list = FASTI[year];
   if (s.era !== 'principate' || !list || !fastiOnRails(s)) return undefined;
   const read = list.map(readFasti);
   if (!read.some((r) => r.prince && prince(s, r.prince))) return undefined;
-  const seats = seatsOf(s, s.year) ?? [];
+  const seats = seatsOf(s, year) ?? [];
   return read.map((r, i) => (r.prince ? r.prince.label : s.people[seats[i]] ? shortName(s.people[seats[i]]) : shortName({ ...r.man!, gender: "m" } as unknown as Person)));
 }
 
@@ -209,9 +209,9 @@ export function annalYearly(s: GameState): void {
     else if (dig <= -25) done.push('fell in the city\'s esteem');
   }
   if (done.length && pc.alive) {
-    const cos = consulship(s, true);
     const last = done.length > 1 ? `${done.slice(0, -1).join(', ')} and ${done[done.length - 1]}` : done[0];
-    const yr = s.year - 1 === 0 ? -1 : s.year - 1;
+    const yr = addYears(s.year, -1); // the turn of the year has come, but the consuls are still the closed year's
+    const cos = consulship(s, true, yr);
     log(s, `The annals for ${yr < 0 ? -yr + ' BC' : 'AD ' + yr}: ${cos ? `in ${cos}, ` : ''}${shortName(pc)} ${last}.`, 'info');
   }
   s.flags.annSnap = 1; s.flags.annDig = Math.round(pc.dignitas);

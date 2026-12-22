@@ -297,6 +297,7 @@ export function startRecordWars(s: GameState): void {
   const now = absMonth(s);
   for (const r of LIMES_RECORD) {
     if (now < recordStart(r) || now >= recordEnd(r) || s.sflags[`lr_${r.id}`]) continue;
+    if (r.invades && !asWritten(s, r, r.reigns)) continue; // his own march, and he is not there to make it
     const prov = PROVINCES[r.province];
     if (!prov || !provinceActive(s, prov)) continue;
     const there = s.world.wars.find((x) => x.province === r.province);
@@ -314,7 +315,9 @@ export function startRecordWars(s: GameState): void {
     }
     s.sflags[`lr_${r.id}`] = war.id;
     s.sflags[`lrw_${war.id}`] = r.id;
-    const news = asWritten(s, r, r.reigns) ? r.news : plainNews(s, r);
+    const written = asWritten(s, r, r.reigns);
+    if (!written) s.sflags[`lrp_${r.id}`] = '1';
+    const news = written ? r.news : plainNews(s, r);
     // a war already on the map was told when it began: what history adds is told after it, without a second call to arms
     const line = there ? news : `WAR: ${news}${r.severity === 3 ? ' A grave threat to the Empire!' : ''}`;
     const cmd = s.player.command;
@@ -361,7 +364,7 @@ function recordBlow(s: GameState, war: War, r: AnnalWar, playerHere: boolean): v
  *  record, with what it does to the court of the power whose war it was (engine/foreign.ts makePeace, which no longer
  *  tells it), or by the world's news or the House where they tell that day. Fought by the player, it ends as his war
  *  stands: a victory, a defeat, or terms between. */
-function endRecordWar(s: GameState, war: War, r: AnnalWar): void {
+export function endRecordWar(s: GameState, war: War, r: AnnalWar): void {
   const cmd = s.player.command;
   delete s.sflags[`lrw_${war.id}`];
   s.sflags[`lr_${r.id}`] = 'done';
@@ -379,7 +382,8 @@ function endRecordWar(s: GameState, war: War, r: AnnalWar): void {
   const owner = warOwner(s, war.id);
   // the power's watch on its war (foreign.ts watchWars) ends here: its peace is told once, by this line
   if (owner) { delete s.sflags[`fw_${owner}`]; delete s.flags[`fw_${owner}`]; }
-  const text = asWritten(s, r, r.endReigns) ? r.end : plainEnd(s, r);
+  const text = asWritten(s, r, r.endReigns) && (r.endReigns || !s.sflags[`lrp_${r.id}`]) ? r.end : plainEnd(s, r);
+  delete s.sflags[`lrp_${r.id}`];
   if (r.outcome === 'peace') {
     // neither a victory nor a defeat: the court keeps its mind as it was
     s.world.wars = s.world.wars.filter((x) => x !== war);

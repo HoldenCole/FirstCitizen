@@ -1,5 +1,6 @@
 import { dowryBack } from '../engine/family';
 import { Atrium, ForumView } from './scenes';
+import { clericHouse } from '../data/contemporaries';
 import { Who } from './character';
 import { warStory } from './province';
 import { COURSES } from '../data/schools';
@@ -225,7 +226,7 @@ function MatchModal({ s, forId, onClose, spend }: { s: GameState; forId: string;
 // ————————————————— People —————————————————
 export function People({ s }: { s: GameState }) {
   const [sel, setSel] = useState<string | null>(null);
-  const fams = Object.values(s.families).filter((f) => !f.isPlayer).sort((a, b) => b.prestige - a.prestige);
+  const fams = Object.values(s.families).filter((f) => !f.isPlayer && !clericHouse(f)).sort((a, b) => b.prestige - a.prestige);
   const fam = sel ? s.families[sel] : undefined;
   const members = fam ? Object.values(s.people).filter((p) => p.alive && p.familyId === fam.id).sort((a, b) => b.dignitas - a.dignitas) : [];
   return (
