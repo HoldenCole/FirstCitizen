@@ -108,6 +108,8 @@ export interface Choice {
   record?: string;
   /** a side taken in an arc */
   side?: [arc: string, d: number, stance?: string];
+  /** what he chose is kept for a scene of a later year, however it came out (flags hgx_<key>: engine/hingeMarks.ts). His hint does not say so. */
+  mark?: [key: string, value: number];
 }
 
 export function optionOf(o: Choice): EventOption {
@@ -135,6 +137,7 @@ export function optionOf(o: Choice): EventOption {
     },
     effect: (s, c) => {
       if (o.die && rand(s) < o.die.p) { o.die.first?.(s); playerDies(s, o.die.how); return ''; }
+      if (o.mark) s.flags[`hgx_${o.mark[0]}`] = o.mark[1];
       if (o.loses) loseComrade(s, 'battle', undefined, o.loses);
       if (o.check && !fx.roll(s, fx.checkChance(s, o.check.stat, o.check.dc))) { const t = fx.join(say(o.check.say, s, c), give(s, o.check.gain, true)); then(s, c); return t; }
       if (o.risk && rand(s) < o.risk.p) { const t = fx.join(say(o.risk.say, s, c), give(s, o.risk.gain, true)); then(s, c); return t; }

@@ -18,10 +18,18 @@ const NOT: Record<string, (s: GameState) => boolean> = {
   pompey_triumph: (s) => s.world.wars.some((w) => /Mithridates/.test(w.name)),
   // the player has a pact of three of his own
   pact_of_three: (s) => s.flags.pactUntil !== undefined,
-  // the arc of Catiline tells it to a man who took a side (engine/arcCatiline.ts catiline_echo)
-  cicero_exile: (s) => s.arcs?.catiline_echo !== undefined || !!figure(s, 'cicero')?.exiled,
+  cicero_exile: (s) => !!figure(s, 'cicero')?.exiled,
   aemilian_dead: (s) => s.flags[key('aemilian_hailed')] === undefined,
 };
+
+/** A man who was there that day has seen it (the flag his scenes leave): the Circus of 303 (engine/tetrarchia.ts, R538b);
+ *  Bibulus' year (bibulusConsul.ts), Cicero's going and coming home (ciceroExul.ts), Pompey's triumph (tertiusTriumphus.ts). */
+const LIVED: Record<string, string> = {
+  vicennalia: 'hgx_vicennalia', bibulus_shut_in: 'hgx_bibulus', cicero_exile: 'hgx_cicExile', cicero_return: 'hgx_cicHome', pompey_triumph: 'hgx_triumph61',
+};
+
+/** The arc of Catiline tells it to a man who took a side (engine/arcCatiline.ts catiline_echo); Cicero is gone all the same. */
+const ARC_TELLS: Record<string, (s: GameState) => boolean> = { cicero_exile: (s) => s.arcs?.catiline_echo !== undefined };
 
 function holds(s: GameState, n: HomeNews): boolean {
   if (n.throne === null ? !republicStands(s) : !n.throne.some((k) => onThrone(s, k))) return false;
@@ -40,8 +48,7 @@ export function homeNewsMonthly(s: GameState): void {
   for (const n of HOME_NEWS) {
     if (now < month(...n.at) || now > month(...n.until) || s.flags[key(n.id)] !== undefined || !holds(s, n)) continue;
     s.flags[key(n.id)] = s.year;
-    // a man who was in the Circus that day has seen it (engine/tetrarchia.ts, R538b)
-    if (n.id !== 'vicennalia' || !s.flags.hgx_vicennalia) log(s, n.text, 'politics');
+    if (!s.flags[LIVED[n.id]] && !ARC_TELLS[n.id]?.(s)) log(s, n.text, 'politics');
     if (n.id === 'cicero_exile' && cicero) recordFlight(s, cicero, -56, true); // out of Rome until he is called back
   }
 }

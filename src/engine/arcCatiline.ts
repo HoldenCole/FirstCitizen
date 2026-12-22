@@ -117,7 +117,7 @@ const EV: Record<string, EventDef> = {
   cat_clodius_enemy: {
     id: 'cat_clodius_enemy', image: '🔥', arc: { id: 'catiline_echo', stage: 1, of: 1 }, title: () => 'The Law of Clodius',
     valid: reachable,
-    text: () => `Five years after the Nones of December, the tribune Clodius has carried a law: whoever put a Roman citizen to death without trial is to be denied fire and water. Everyone knows whom it means. Cicero has put on mourning and goes about the Forum begging; Clodius' gangs pelt him with mud. Your speech for death was in the record, and Clodius has read it.`,
+    text: (s) => `Five years after the Nones of December, the tribune Clodius has carried a law: whoever put a Roman citizen to death without trial is to be denied fire and water. Everyone knows whom it means. ${s.flags.hgx_cicExile ? 'Pompey will not see him, and the gangs throw mud at anyone who walks with him.' : 'Cicero has put on mourning and goes about the Forum begging; Clodius\' gangs pelt him with mud.'} Your speech for death was in the record, and Clodius has read it.`,
     options: [
       { label: 'Go into exile with Cicero.', hint: () => 'A year away from Rome; your house is safe', effect: (s) => { withdraw(s, 1); return fx.join('You leave by night on the Appian Way. That evening Clodius\' men burn Cicero\'s house on the Palatine', takeSide(s, 'catiline_echo', -1, 'Went into exile with Cicero')); } },
       { label: 'Stand your ground in the Forum.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', CLODIUS_DIFF))}: you face down the gangs (dignitas +6). Failure: Clodius' gangs beat you (health −20, dignitas −8)`, effect: (s) => (fx.roll(s, fx.checkChance(s, 'oratory', CLODIUS_DIFF))
