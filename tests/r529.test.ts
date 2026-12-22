@@ -130,7 +130,8 @@ describe('a death in the house is a scene', () => {
     expect(text).toMatch(/is dead/);
     expect(text.split('\n\n')[1].length).toBeGreaterThan(40); // how it happened
     const shown = EVENTS.contub_kin.options.filter((o) => !o.hidden?.(s, ctx)).map((o) => o.label);
-    expect(shown).toEqual(['Write her epitaph yourself, and set it up by the road.', 'Send her dowry back to her father\'s house.', 'Keep the dowry, as the law allows a man with children.']);
+    expect(shown.length).toBe(4); // and one more, by what was between them (R542, engine/exitus.ts)
+    expect(shown.slice(0, 3)).toEqual(['Write her epitaph yourself, and set it up by the road.', 'Send her dowry back to her father\'s house.', 'Keep the dowry, as the law allows a man with children.']);
     s.player.money = 10_000;
     answer(s, /epitaph/);
     expect(s.player.money).toBe(10_000 - KIN.epitaph);

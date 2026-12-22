@@ -1,5 +1,6 @@
 // The conspiracy of Catiline, 63–62 BC, and its echo in 58, when Clodius drives Cicero out for the
 // Nones of December. Below 0 is Cicero's side (the Senate's); above 0, Catiline's.
+import { noteVerdict } from './versuraeState';
 import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
@@ -25,6 +26,12 @@ const pct = (p: number) => `${Math.round(p * 100)}%`;
 const LAECA_CAUGHT = 0.25;
 const TRIAL_DIFF = 12;
 const CLODIUS_DIFF = 13;
+
+/** What there is to swear to: the last thing he did for Catiline in this game, and how he takes the end of him. */
+const followed = (s: GameState): string => {
+  const did = (arcState(s, ARC)?.stances ?? []).slice(-1)[0];
+  return `\n\n${did ? `There are men who will swear to it: "${did.replace(/[.:]$/, '')}." It is written like that, without your name in front, as if there could be no question whose it was. ` : ''}The people who dined with him have begun to say that they never liked his eyes. You seem to be the only one left who remembers that he was good company.`;
+};
 
 function killCatiline(s: GameState): void {
   const c = living(s, 'catiline');
@@ -94,13 +101,15 @@ const EV: Record<string, EventDef> = {
   cat_friends: {
     id: 'cat_friends', image: '⚖', arc: tag(5), title: () => 'The Friends of Catiline',
     valid: (s) => reachable(s) && tally(s) > 0,
-    text: (s) => `${cat(s)} is dead at Pistoria, and his head has been sent to Rome. Now the courts are busy under the law on violence. An informer named Vettius is selling lists of names to anyone who will pay, and yours, he says, is on one of them.`,
+    text: (s) => `${cat(s)} is dead at Pistoria, and his head has been sent to Rome. Now the courts are busy under the law on violence. An informer named Vettius is selling lists of names to anyone who will pay, and yours, he says, is on one of them.${followed(s)}`,
     options: [
       { label: 'Leave Rome for a year.', hint: () => 'A year away; dignitas −4', effect: (s) => { withdraw(s, 1); return fx.join('You find you have pressing business at your estates', fx.dignitas(s, -4), takeSide(s, ARC, 0, 'Left Rome when the friends of Catiline were tried')); } },
       { label: 'Face the court.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', TRIAL_DIFF))}: acquitted (dignitas +5). Failure: exile for three years (a fine of 35% of your money, dignitas −40%, popularity −15, any office lost)`, effect: (s) => {
-        if (fx.roll(s, fx.checkChance(s, 'oratory', TRIAL_DIFF))) return fx.join('You make Vettius contradict himself three times before the jury. Acquitted', fx.dignitas(s, 5), takeSide(s, ARC, 0, 'Was acquitted of conspiring with Catiline'));
+        if (fx.roll(s, fx.checkChance(s, 'oratory', TRIAL_DIFF))) return fx.join('You make Vettius contradict himself three times before the jury. Acquitted', fx.dignitas(s, 5), takeSide(s, ARC, 0, 'Was acquitted of conspiring with Catiline'), (noteVerdict(s, 'ver_absolvo', 'vis'), ''));
         takeSide(s, ARC, 0, 'Was condemned as a friend of Catiline');
-        return fx.join('The jury has heard enough about Catiline to last a lifetime.', exilePlayer(s, 3));
+        const here = s.player.inRome && !player(s).exiled, out = exilePlayer(s, 3);
+        if (here) noteVerdict(s, 'ver_damno', 'vis');
+        return fx.join('The jury has heard enough about Catiline to last a lifetime.', out);
       } },
       { label: 'Buy Vettius off.', hint: () => '−15,000 denarii; the word of an informer, for what it is worth', blocked: (s) => (s.player.money < 15_000 ? 'You need 15,000 denarii.' : null), effect: (s) => fx.join('Your name falls off the list', fx.money(s, -15_000), takeSide(s, ARC, 0)) },
     ],

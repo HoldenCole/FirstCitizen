@@ -117,12 +117,12 @@ export const HISTORIANS: Historian[] = [
     },
   },
   {
-    key: 'tacitus_h', hist: 'tacitus', name: 'Tacitus', poss: 'Tacitus\'', full: 'Cornelius Tacitus', who: 'consul under Nerva, and the finest speaker in the Senate',
+    key: 'tacitus_h', hist: 'tacitus', name: 'Tacitus', poss: 'Tacitus\'', full: 'Cornelius Tacitus', who: 'a former consul, and the finest speaker in the Senate',
     from: 100, to: 110, works: [[68, 96, 'Histories']], doubt: 0.35, lines: TACITUS,
     asks: (ev) => `He is writing the history of the years from Galba to the death of Domitian, and he wants it from the men who lived through them, since what was written at the time was written by flatterers or by enemies. He asks what you saw during ${ev}.`,
   },
   {
-    key: 'tacitus_a', hist: 'tacitus', name: 'Tacitus', poss: 'Tacitus\'', full: 'Cornelius Tacitus', who: 'consul under Nerva and governor of Asia, the finest speaker of his day',
+    key: 'tacitus_a', hist: 'tacitus', name: 'Tacitus', poss: 'Tacitus\'', full: 'Cornelius Tacitus', who: 'a former consul and governor of Asia, the finest speaker of his day',
     from: 115, to: 120, works: [[14, 68, 'Annals']], doubt: 0.35, lines: TACITUS,
     asks: (ev) => `He has gone back, he writes, to the years after the death of Augustus, which were written up in fear while the Caesars lived and in fresh hatred once they were dead. He asks what you saw during ${ev}.`,
   },

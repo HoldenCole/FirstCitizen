@@ -940,7 +940,7 @@ HIST_WARS.push(
     // 5.14–26).
     chapters: [
       {
-        id: 'vetera', title: 'The Siege of Vetera', at: 0, year: 70, month: 2, history: 'lost', odds: 0.35, swing: [8, -20],
+        id: 'vetera', title: 'The Siege of Vetera', npcGeneral: 'Munius Lupus', at: 0, year: 70, month: 2, history: 'lost', odds: 0.35, swing: [8, -20],
         npcNews: ['Under Munius Lupus, the starving garrison of Vetera lasts the winter on its horses, its mules and then the grass between the stones, and surrenders in March. The long defence has bought Rome time to gather a relief army.', 'Vetera falls. Its starving garrison surrenders and is massacred on the march. Two legions swear allegiance to an "Empire of the Gauls".'],
         news: ['{gov} holds Vetera through the winter.', 'Vetera falls. Its starving garrison surrenders and is massacred on the march. Two legions swear allegiance to an "Empire of the Gauls".'],
         scene: 'A legionary fortress under siege, eating its horses, watching siege towers built by men Rome trained.',
@@ -952,7 +952,7 @@ HIST_WARS.push(
         ],
       },
       {
-        id: 'cerialis', title: 'Cerialis on the Rhine', at: 1, year: 70, month: 7, gate: 50, history: 'won', odds: 0.65, swing: [100, -12], final: true,
+        id: 'cerialis', title: 'Cerialis on the Rhine', npcGeneral: 'Petillius Cerialis', at: 1, year: 70, month: 7, gate: 50, history: 'won', odds: 0.65, swing: [100, -12], final: true,
         news: ['At Vetera, on ground flooded by the Batavians themselves, the legions of Petillius Cerialis win a two-day battle. Civilis asks for terms; the Batavians return to their old alliance.', 'Civilis slips away into the marshes of the Rhine delta.'],
         scene: 'A battle in water up to the knees, the Batavians tall and at home in it, the legions slowly giving ground — and then not.',
         world: [{ stability: 3 }, {}],

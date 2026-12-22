@@ -20,6 +20,7 @@
 // R428: a senator away on a post hears each day by a friend's letter (engine/litteraeCuriae.ts) instead of the line;
 // the loosely dated days (Cyrene, the Gabinian and Manilian laws, Cyprus) wait for a senator out of his seat until
 // their `until` month; and an ending is told only after its start (no Cato's return after a silenced Cyprus law).
+import { offScriptRuler } from './timeline';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { POWER_DEFS, powerExists } from '../data/powers';
@@ -108,7 +109,7 @@ const missing = (s: GameState, c: Causa): boolean => (c.needs ?? []).some((keys)
 /** A people stands this year and has not been absorbed or destroyed. */
 const stands = (s: GameState, id: string): boolean => !!POWER_DEFS[id] && powerExists(POWER_DEFS[id], s.year) && !s.foreign?.[id]?.gone;
 export const holds = (s: GameState, c: Causa): boolean => {
-  if ((c.power && !stands(s, c.power)) || missing(s, c) || s.era === 'civil_war') return false;
+  if ((c.power && !stands(s, c.power)) || missing(s, c) || s.era === 'civil_war' || offScriptRuler(s)) return false; // one man rules, and the people pass no Gabinius' law (R542)
   return !c.war || s.world.wars.some((w) => w.hist === c.war);
 };
 const causaOf = (id: string): Causa => CAUSAE.find((c) => c.id === id)!;

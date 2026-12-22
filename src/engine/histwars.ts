@@ -35,7 +35,7 @@
 // after it (resumeWars). Between the two the war is off the map, and a dated item that waits on one of the second war's
 // beats waits with it (beatDue).
 import { holdOutcome } from './sceneDate';
-import { sullaInTheEast } from './sullaAway';
+import { awayFromWar } from './historyNames';
 import type { Person, GameState, War } from './types';
 import { EVENTS, type EventDef } from './events';
 import { HIST_BY_ID, HIST_GENERALS, HIST_WARS, type HistChapter, type HistTruce, type HistWarDef, type WarBeat } from '../data/histwars';
@@ -338,7 +338,7 @@ function overdue(s: GameState, war: War): WarEnd | undefined {
 }
 
 /** Sulla cannot finish a war in Italy while he fights Mithridates in Greece (engine/sullaAway.ts). */
-const elsewhere = (s: GameState, war: string | undefined, p: Person): boolean => war !== 'mithridates' && sullaInTheEast(s, p);
+const elsewhere = awayFromWar;
 
 /** The man who leads a chapter without you: the man history gave the battle, if he is alive and in the game; otherwise
  *  the chapter's own general, or whoever governs the province. */
@@ -347,7 +347,9 @@ const histGeneral = (s: GameState, def: HistWarDef, ch: HistChapter): Person | u
 function npcGeneral(s: GameState, war: War, def: HistWarDef, ch: HistChapter): string {
   const hg = histGeneral(s, def, ch);
   const gov = governorOf(s, war.province);
-  return hg ? shortName(hg) : ch.npcGeneral ?? (gov ? shortName(gov) : 'the consul');
+  // the man history gave the day is in arms at home, or rules: the governor leads it, and not a man who is not there (R542)
+  const gone = (HIST_GENERALS[`${def.id}.${ch.id}`] ?? []).some((k) => Object.values(s.people).some((p) => p.alive && p.hist === k && elsewhere(s, def.id, p)));
+  return hg ? shortName(hg) : (gone ? undefined : ch.npcGeneral) ?? (gov ? shortName(gov) : 'the consul');
 }
 
 /** Apply a chapter's outcome to the war and the Republic, and move the story on. Returns the news. */
@@ -359,7 +361,7 @@ export function applyChapter(s: GameState, war: War, chapter: HistChapter, good:
   // ...while the man history gave the day is alive and free to have fought it, where the game has him (R526: no "Jerusalem
   // falls to Titus" in a game where Titus is dead; engine/timeline.ts actsAsHistory)
   const histMen = war.hist ? HIST_GENERALS[`${war.hist}.${chapter.id}`] ?? [] : [];
-  const histHolds = histMen.every((k) => actsAsHistory(s, k)) || histMen.some((k) => isFree(s, k) && !Object.values(s.people).some((p) => p.alive && p.hist === k && elsewhere(s, war.hist, p)));
+  const histHolds = histMen.every((k) => actsAsHistory(s, k) && !Object.values(s.people).some((p) => p.alive && p.hist === k && elsewhere(s, war.hist, p))) || histMen.some((k) => isFree(s, k) && !Object.values(s.people).some((p) => p.alive && p.hist === k && elsewhere(s, war.hist, p)));
   const src = npc && ch.npcNews && histHolds ? ch.npcNews : ch.news;
   const news = (good ? src[0] : src[1]).replace(/\{gov\}/g, general);
   war.chapterAt = absMonth(s);
@@ -402,12 +404,28 @@ function endByDate(s: GameState, war: War, def: HistWarDef, end: WarEnd, mine: b
   const fin = def.chapters[i];
   war.chapter = i;
   const again = asFought(s, def.id, fin) !== fin ? 1 : 0;
+  const led = ledBy(s, war, def, fin); // read before the day, which may kill him
   applyChapter(s, war, fin, end.won, mine ? shortName(player(s)) : npcGeneral(s, war, def, fin), !mine);
   if (s.world.wars.includes(war)) endWar(s, war, end.won); // a war whose last chapter is not marked final still ends
   const sol = s.player.soldier;
   if (!mine && sol && sol.province === war.province) {
-    s.pending.push({ eventId: 'soldier_fight', at: [s.year, s.month], ctx: { war: war.id, hw: def.id, ch: fin.id, good: end.won ? 1 : 0, ...(again ? { again } : {}) } });
+    s.pending.push({ eventId: 'soldier_fight', at: [s.year, s.month], ctx: { war: war.id, hw: def.id, ch: fin.id, good: end.won ? 1 : 0, ...led, ...(again ? { again } : {}) } });
+    holdDay(s, asFought(s, def.id, fin).title, war.name);
   }
+}
+
+/** The day a scene shows and the man who held the command on it, for the soldier who fought there (stageField.ts generalOf). */
+type Led = { day: number; gen: string; genId?: string };
+function ledBy(s: GameState, war: War, def: HistWarDef, ch: HistChapter): Led {
+  const leader = histGeneral(s, def, ch) ?? (ch.npcGeneral ? undefined : governorOf(s, war.province));
+  return { day: absMonth(s), gen: npcGeneral(s, war, def, ch), ...(leader ? { genId: leader.id } : {}) };
+}
+const plain = (t: string): string => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** What the month's log says of a day he stood in, the war's end it brought included, waits until he has fought it (R542:
+ *  a war was read of as won, and its battle fought the month after). */
+function holdDay(s: GameState, title: string, war: string, peace?: string): void {
+  const ends = `The war against ${plain(war)} |DISASTER: Roman arms are defeated by ${plain(war)} `;
+  holdOutcome(s, [s.year, s.month], 'soldier_fight', new RegExp(`^(${plain(title)}: |${ends}${peace ? `|PEACE: ${plain(peace)}` : ''})`));
 }
 
 /** The war's peace has come (data/histwars.ts `truce`): its month or any after it, before the January the war breaks out
@@ -423,16 +441,20 @@ function truceDue(s: GameState, def: HistWarDef): HistTruce | undefined {
  *  peace is told. The second war comes in January of `again` (resumeWars). */
 function truceMonthly(s: GameState, war: War, def: HistWarDef, t: HistTruce, mine: boolean): void {
   const k = def.chapters.findIndex((c) => c.id === t.after);
-  let last: HistChapter | undefined;
+  let last: HistChapter | undefined, led: Led | undefined;
   while (s.world.wars.includes(war) && (war.chapter ?? 0) <= k) {
     last = def.chapters[war.chapter ?? 0];
+    led = ledBy(s, war, def, last);
     applyChapter(s, war, last, last.history !== 'lost', mine ? shortName(player(s)) : npcGeneral(s, war, def, last), !mine);
   }
   s.sflags[`hwt_${def.id}`] = String(s.year);
   if (s.world.wars.includes(war)) endWar(s, war, true);
   log(s, `PEACE: ${t.made}`, 'war');
   const sol = s.player.soldier;
-  if (last && !mine && sol && sol.province === war.province) s.pending.push({ eventId: 'soldier_fight', at: [s.year, s.month], ctx: { war: war.id, hw: def.id, ch: last.id, good: 1 } });
+  if (last && !mine && sol && sol.province === war.province) {
+    s.pending.push({ eventId: 'soldier_fight', at: [s.year, s.month], ctx: { war: war.id, hw: def.id, ch: last.id, good: 1, ...led } });
+    holdDay(s, last.title, war.name, t.made);
+  }
 }
 
 /** The month a chapter's day in history comes (year × 12 + month, as courts.ts absMonth), if the sources give one. */
@@ -530,7 +552,7 @@ function fight(s: GameState, war: War, def: HistWarDef, ch: HistChapter, mine: b
   }
   const field = !NO_FIELD.has(`${def.id}.${ch.id}`);
   const seat = field ? routSeat(s, war) : undefined; // read before the chapter moves the war on (a last battle lost ends it)
-  const general = npcGeneral(s, war, def, ch), leader = histGeneral(s, def, ch) ?? (ch.npcGeneral ? undefined : governorOf(s, war.province)); // read before the day, which may kill him
+  const led = ledBy(s, war, def, ch), general = led.gen; // read before the day, which may kill him
   const hand = handIn(s, war, ch);
   const p = hand ? npcChapterOdds(s, war, ch, hand) : undefined;
   const why = hand ? oddsWhy(oddsParts(s, hand)) : '';
@@ -545,10 +567,10 @@ function fight(s: GameState, war: War, def: HistWarDef, ch: HistChapter, mine: b
   if (!good && seat) s.sflags.hwLost = [war.id, def.id, ch.id, seat].join('|');
   const sol = s.player.soldier;
   if (field && sol && sol.province === war.province) {
-    const ctx: Record<string, string | number> = { war: war.id, hw: def.id, ch: ch.id, good: good ? 1 : 0, day: absMonth(s), gen: general, ...(leader ? { genId: leader.id } : {}), ...(shown !== ch ? { again: 1 } : {}) };
+    const ctx: Record<string, string | number> = { war: war.id, hw: def.id, ch: ch.id, good: good ? 1 : 0, ...led, ...(shown !== ch ? { again: 1 } : {}) };
     if (p !== undefined) { ctx.odds = Math.round(p * 100); ctx.why = why; } // the soldier's scene says them (engine/soldier.ts)
     s.pending.push({ eventId: 'soldier_fight', at: [s.year, s.month], ctx }); // headed with the month of the battle (engine/sceneDate.ts)
-    holdOutcome(s, [s.year, s.month], 'soldier_fight', new RegExp(`^${shown.title}: `)); // he fights it before he reads how it went
+    holdDay(s, shown.title, war.name); // he fights it before he reads how it went
   }
 }
 

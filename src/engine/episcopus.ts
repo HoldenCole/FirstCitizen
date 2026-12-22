@@ -27,6 +27,7 @@ import { factionName } from './factionNames';
 import { isChristian, rel } from './religionState';
 import { christianStatus, patron } from './faithState';
 import { pietas } from './religion';
+import { offScriptRuler } from './timeline';
 import { favour, merit } from './faith';
 import { churchRank } from './christianEmpire';
 import { household } from './householdState';
@@ -135,9 +136,11 @@ const CLAIMS: Record<string, (c: Ctx) => string> = {
   neighbour: (c) => `${N(c)}, who has the land next to yours, says your men moved the boundary stones and have been cutting his wood, and wants ${fmt(CL(c))} denarii for it.`,
   freedman: (c) => `${N(c)}, a freedman of your house, says you have had far more days of work out of him than he swore to give at his freeing, and wants ${fmt(CL(c))} denarii for them.`,
 };
+/** Whose law it is: Constantine's, where he has reigned in this game (R542). */
+const lawgiver = (s: GameState) => (offScriptRuler(s) ? 'the emperor\'s' : 'Constantine\'s');
 const audientia = (s: GameState) =>
-  s.year < 333 ? 'by Constantine\'s law a man may take his suit to the bishop even after it has begun before a judge, and the judge must let it go; what the bishop decides is to be held as sacred.'
-    : !after398(s) ? `by Constantine's law either side may take a civil suit to the bishop, even against the other's will, and the bishop's sentence is final, without appeal. It is the ${judge(s)}'s officials, though, who must carry it out.`
+  s.year < 333 ? `by ${lawgiver(s)} law a man may take his suit to the bishop even after it has begun before a judge, and the judge must let it go; what the bishop decides is to be held as sacred.`
+    : !after398(s) ? `by ${lawgiver(s)} law either side may take a civil suit to the bishop, even against the other's will, and the bishop's sentence is final, without appeal. It is the ${judge(s)}'s officials, though, who must carry it out.`
       : 'once both sides have agreed to his hearing, the bishop\'s sentence is final; but since the law of 398 he may judge only those who agree to it. You need not.';
 
 const EV: Record<string, EventDef> = {

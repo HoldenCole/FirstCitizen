@@ -1,3 +1,4 @@
+import { princeless } from './historyNames';
 import { imperialNames } from './factionNames';
 import { offerPatronage } from './patronCity';
 import { battleBonus } from './education';
@@ -233,6 +234,7 @@ function reignsOne(s: GameState, keys: string[]): boolean {
 /** A line of the record is told as written: the emperor it names reigns (its `reigns` or `endReigns`), or, speaking
  *  only of "the emperor" or of a prince the game does not keep, the player does not wear the purple himself (`prince`). */
 function asWritten(s: GameState, r: AnnalWar, keys: string[] | undefined): boolean {
+  if (princeless(s, `${r.news} ${r.end} ${r.commander ?? ''}`)) return false;
   return keys ? reignsOne(s, keys) : !(r.prince && s.princepsId === s.playerId);
 }
 const plainNews = (s: GameState, r: AnnalWar): string =>

@@ -5,6 +5,7 @@
 // (data/foreignNews.ts). Envoys come to Rome, where a senator may speak for them, against them, or take their gifts;
 // and the courts remember the Roman who led legions against them, or governed in peace beside them.
 // Wars between two foreign powers, and an ally begging Rome's help against a neighbour, are engine/foreignWars.ts.
+import { namesHold } from './historyNames';
 import type { Exterus, Faction, ForeignPower, GameState, LogEntry, Person, War } from './types';
 import { EVENTS, fitting, openingText, rollOpening, type EventDef, type Opening } from './events';
 import { bordersIn, civicPower, footingIn, POWER_DEFS, powerExists, rulerIn, seatIn, strengthIn, type PowerDef } from '../data/powers';
@@ -416,6 +417,7 @@ function worldNews(s: GameState): void {
       && !(n.notPrinceps && s.princepsId === s.playerId)
       // a line in which Caesar acts needs a Caesar: none while the Republic stands, nor before Augustus' settlement (R526)
       && !(n.notPrinceps && (!ruler(s) || s.year < -27))
+      && namesHold(s, n.text) // the men and the battles it names are as history had them here (R542)
       && !warAbsent(s, n) // no battle of a war that is not being fought (Round 452)
       && !(n.notIn && s.player.command?.province === n.notIn); // nor another man's fate as governor of your own province
     if (!ok) { if (held) delete s.flags[wait]; continue; }

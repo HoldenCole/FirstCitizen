@@ -31,12 +31,12 @@ function bioFresh(s: GameState, key: string): boolean {
   const y = SCENARIO_BY_ID[sc]?.year ?? interludeYear(sc);
   return y !== undefined && Math.abs(s.year - y) <= 3;
 }
-/** The bio's first sentence, or undefined once it is old news: "Consul this year" holds for that year alone. */
-function bioLine(s: GameState, key: string, bio: string): string | undefined {
+/** The bio's first sentence, or undefined once it is old news: "Consul this year" holds for that year alone, and so does what he or another man was planning then (R542). */
+export function bioLine(s: GameState, key: string, bio: string): string | undefined {
   if (!bioFresh(s, key)) return undefined;
   const sc = bioScenarioOf(key) ?? '';
   const past = s.year !== (SCENARIO_BY_ID[sc]?.year ?? interludeYear(sc));
-  const line = bio.split(/(?<=[a-z\d)])\. /).find((x) => !past || !/\b(this|last|next) year\b|\bnow\b/i.test(x));
+  const line = bio.split(/(?<=[a-z\d)])\. /).find((x) => !past || !/\b(this|last|next) year\b|\bnow\b|\bis planning\b|\bmeans to\b/i.test(x));
   return line && `${line.replace(/\.$/, '')}.`;
 }
 

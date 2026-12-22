@@ -1,3 +1,4 @@
+import { noteVerdict } from './versuraeState';
 import { lateCourt, oneJudge } from './bench';
 import { isFreedman } from './libertusState';
 import { breach } from './bonds';
@@ -334,7 +335,10 @@ export function resolveTrial(s: GameState, approach: 'self' | 'advocate' | 'brib
   const b = benches(s);
   const listed = s.player.trial?.voices ?? [];
   const voices = [...listed, ...b.forYou.filter((p) => !listed.some((v) => v.id === p.id)).map((p) => ({ id: p.id, side: 'for' as const })), ...b.against.filter((p) => !listed.some((v) => v.id === p.id)).map((p) => ({ id: p.id, side: 'against' as const }))];
-  const r = resolveTrialInner(s, approach, extra);
+  const t = s.player.trial, here = s.player.inRome && !player(s).exiled, r = resolveTrialInner(s, approach, extra);
+  // the evening after it (engine/versurae.ts, R542)
+  const other = t && s.people[t.playerRole === 'defendant' ? t.prosecutorId : t.defendantId];
+  if (t && here && other?.alive && (r.won || t.playerRole === 'defendant')) noteVerdict(s, t.playerRole !== 'defendant' ? 'ver_accusator' : r.won ? 'ver_absolvo' : 'ver_damno', t.charge, other, t.playerRole === 'defendant' ? voices.filter((v) => v.side === 'for').map((v) => v.id) : []);
   return voices.length ? { won: r.won, text: `${r.text}${/[.!?]$/.test(r.text) ? '' : '.'} ${voiceLine(s, voices, r.won)}` } : r;
 }
 

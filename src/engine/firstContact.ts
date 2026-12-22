@@ -3,6 +3,7 @@
 // (Orobazus on the Euphrates, the sack of Histria). The line waits while its news may still come this month or later,
 // so it reads the same whether it runs before or after engine/foreign.ts foreignMonthly. Each line is kept in
 // flags fc_<power> (the year it was told): Rome's memory, not the house's, so an heir keeps it.
+import { namesHold } from './historyNames';
 import type { GameState } from './types';
 import { FIRST_CONTACT, contactMonth, type FirstContact } from '../data/firstContact';
 import { FOREIGN_NEWS } from '../data/foreignNews';
@@ -37,7 +38,7 @@ export function firstContactMonthly(s: GameState): void {
     const ch = chapterState(s, c.after);
     if (ch === 'wait') continue;
     s.flags[`fc_${id}`] = s.year;
-    if (ch === 'never') continue; // the war went another way: the meeting is not told
+    if (ch === 'never' || !namesHold(s, c.how)) continue; // the war went another way: the meeting is not told
     log(s, c.how, 'world');
   }
 }

@@ -1,4 +1,7 @@
 // The scenes of the great man's ledger (state and vote tally in engine/dynastState.ts).
+import { listOf, monthsBehind } from './exitusState';
+import { sharedLines, sharedWith } from './una';
+import { inWords } from './house';
 import { imperialNames } from './factionNames';
 import type { Faction, GameState } from './types';
 import { sullaInTheEast } from './sullaAway';
@@ -47,14 +50,25 @@ export function dynastMonthly(s: GameState): void {
   s.pending.push({ eventId: 'dynast_call', ctx: { key: c.key } });
 }
 
+/** The offer to a man he knows already, his pupil for years or his friend (R542): '' for a stranger. */
+function known(s: GameState, c: Record<string, string | number>): string {
+  const p = s.people[String(c.pid)];
+  if (!p || p.opinion < 0) return '';
+  const n = monthsBehind(s, p.id), young = listOf(s, 'exi_mag').includes(p.id) || s.sflags.tiroPatron === p.id;
+  if (!young && n < 6 && p.opinion < 40 && !(p.opinion >= 20 && sharedWith(s, p).some((x) => x.v >= 8))) return '';
+  const old = young ? 'You were the young man at his heels when he went down to the Forum.' : n >= 6 ? `You have walked behind him to the Forum on more mornings than either of you has counted${n >= 24 ? `, ${inWords(Math.min(30, Math.round(n / 12)))} years of them` : ''}.` : '';
+  const asks = inRomeNow(s, p) ? 'Tonight, when the others are being helped into their cloaks, he keeps you by the door.' : 'Now there is a letter from him, and it is in his own hand to the end.';
+  return `${shortName(p)} is the greatest man in Rome, and he does not need to be told who you are. ${[old, sharedLines(s, p, 1)].filter(Boolean).join(' ')}\n\n${asks} He has never asked it before, he says, because he had supposed that it was understood: he would like you to be known as his man. You both know what it means. His men canvass for you and his favour opens doors, and when he calls, you come.`;
+}
+
 const EV: Record<string, EventDef> = {
   dynast_offer: {
-    id: 'dynast_offer', image: '🦅', title: (s, c) => `The friendship of ${shortName(s.people[String(c.pid)])}`,
+    id: 'dynast_offer', image: '🦅', title: (s, c) => (known(s, c) ? `${shortName(s.people[String(c.pid)])} Asks You Himself` : `The friendship of ${shortName(s.people[String(c.pid)])}`),
     valid: (s, c) => !!s.people[String(c.pid)]?.alive && !myDynast(s),
-    text: (s, c) => `${shortName(s.people[String(c.pid)])} is the greatest man in Rome, and his freedman has come to say that his master would be glad to count you among his friends. Everyone knows what it means: his men canvass for you and his favour opens doors, and when he calls, you come.`,
+    text: (s, c) => known(s, c) || `${shortName(s.people[String(c.pid)])} is the greatest man in Rome, and his freedman has come to say that his master would be glad to count you among his friends. Everyone knows what it means: his men canvass for you and his favour opens doors, and when he calls, you come.`,
     options: [
       { label: 'Accept. Become one of his men.', hint: (s, c) => `His friends canvass for you in every election (votes +2, +4 once he owes you 2; −2 if you fall 3 into his debt); he will call on you, and you on him. ${shortName(s.people[String(c.pid)])} +15`,
-        effect: (s, c) => { const p = s.people[String(c.pid)]; s.sflags.dynastOf = p.id; s.flags.dynastLedger = 0; addOpinion(p, 15, 'You became one of my men'); return fx.join(inRomeNow(s, p) ? `You go to ${shortName(p)}'s morning reception, and are taken in ahead of the line` : `He is not in Rome. You write to him, and his freedman carries the letter; the answer has your name in it twice, in ${shortName(p)}'s own hand`, `${shortName(p)} +15`); } },
+        effect: (s, c) => { const p = s.people[String(c.pid)], knew = known(s, c); s.sflags.dynastOf = p.id; s.flags.dynastLedger = 0; addOpinion(p, 15, 'You became one of my men'); return fx.join(knew ? 'His doorkeeper has known you for years, and nothing changes at the door. But his steward writes your name in another book' : inRomeNow(s, p) ? `You go to ${shortName(p)}'s morning reception, and are taken in ahead of the line` : `He is not in Rome. You write to him, and his freedman carries the letter; the answer has your name in it twice, in ${shortName(p)}'s own hand`, `${shortName(p)} +15`); } },
       { label: 'Stay your own man.', hint: (s, c) => `Dignitas +1; ${shortName(s.people[String(c.pid)])} −5`, effect: (s, c) => { const p = s.people[String(c.pid)]; s.flags.dynastRefused = s.year; addOpinion(p, -5, 'You declined my friendship'); return fx.join('You send back a courteous letter that says nothing', fx.dignitas(s, 1), `${shortName(p)} −5`); } },
     ],
   },

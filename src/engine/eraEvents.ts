@@ -1,3 +1,4 @@
+import { owesEither } from './owing';
 import { stageEdge } from './stageEdge';
 import type { GameState, Person } from './types';
 import { tooYoungWhy } from './heirAge';
@@ -196,7 +197,7 @@ const ERA_EVENTS: Record<string, EventDef> = {
       const rebel = shortName(s.people[s.sflags.cwRebel]);
       // a soldier in the ranks: his legion has chosen for him (Round 503)
       const tail = legionLine(s) ?? 'Every man in Rome must choose.';
-      if (!imperialNames(s)) return `${rebel} has crossed into Italy at the head of his legions, declaring he comes to "free the Republic from a faction". The consuls are levying troops in panic; half the Senate is packing for Greece.\n\n${tail}`;
+      if (!imperialNames(s)) return `${rebel} has crossed into Italy at the head of his legions, declaring he comes to "free the Republic from a faction". The consuls are levying troops in panic; half the Senate is packing for Greece.${owesEither(s)}\n\n${tail}`;
       // a war for the throne, empty or held, in the words of its years: no purple and no Praetorians before 27 BC, and no
       // Praetorians after Constantine disbanded them (AD 312)
       const holder = s.princepsId && s.people[s.princepsId]?.alive ? shortName(s.people[s.princepsId]) : '';

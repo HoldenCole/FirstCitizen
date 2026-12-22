@@ -36,10 +36,11 @@ export const HIS_SFLAGS = [
   'soldierPatronFamily', 'morbusCare', 'quaestorPost', 'prodigyPatron', 'lastWarProv', 'filiusAt', 'tiroMen', 'talkLast',
 ];
 /** Keys made of a prefix and an office, or (R537e) a list of texts he has read (told.ts); what he did in the great
- *  days (hgx_: engine/hingeDays.ts, R538b); and what age did to him (aet: oldAge.ts, R538d). */
-export const HIS_PREFIXES = ['repulsa_', 'repulsaYear_', 'told_', 'hgx_', 'aet'];
+ *  days (hgx_: engine/hingeDays.ts, R538b); and what age did to him (aet: oldAge.ts, R538d);
+ *  the deaths still to be told him, and the men he followed (exi_: exitus.ts, R542). */
+export const HIS_PREFIXES = ['repulsa_', 'repulsaYear_', 'told_', 'hgx_', 'aet', 'exi_', 'ver_'];
 /** String keys of a prefix and a person: what he promised or refused a man in talk (sermo.ts). */
-export const HIS_SPREFIXES = ['talk_', 'aet'];
+export const HIS_SPREFIXES = ['talk_', 'aet', 'exi_'];
 
 /** Every field of PlayerState, and whose it is: 'his' is cleared for the heir, 'house' passes to him (whole or in part), and
  *  'system' is settled by the code named. The compiler refuses a new field until it is given a side. */

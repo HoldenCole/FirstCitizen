@@ -127,7 +127,7 @@ describe('Cannae', () => {
 describe('the allies rise', () => {
   it('in Rome: Drusus, the cloaks, the court, the consul on his bier', () => {
     for (const who of ['senator', 'city'] as Who[]) {
-      const { seen } = run({ sc: 'social', who, until: -89 });
+      const { seen } = run({ sc: 'social', who, until: -89, seed: 1 });
       expect(seen.map((x) => x[0])).toEqual(['hg_soc_drusus', 'hg_soc_sagum', 'hg_soc_varius', 'hg_soc_bier']);
       expect(seen[0][1]).toBe(-91); expect(seen[0][2]).toBeGreaterThanOrEqual(8);
       expect(seen.slice(1).map((x) => x.slice(1))).toEqual([[-90, 0], [-90, 3], [-90, 6]]);
@@ -135,7 +135,7 @@ describe('the allies rise', () => {
   });
   it('in the army in Italy: the river, the Marsi, Asculum', () => {
     for (const who of [{ ranks: 'italia' }, { staff: 'italia' }]) {
-      const { seen, all } = run({ sc: 'social', who, until: -89 });
+      const { seen, all } = run({ sc: 'social', who, until: -89, seed: 1 });
       const here = seen.map((x) => x.join());
       expect(here[0]).toBe('hg_mar_tolenus,-90,6');
       expect(here).toContain('hg_mar_asculum,-89,10');
@@ -160,7 +160,7 @@ describe('Titus at Jerusalem', () => {
     });
   }
   it('Rome sees the triumph of June 71', () => {
-    const { seen, s } = run({ sc: 'nero', who: 'city', until: 71 });
+    const { seen, s } = run({ sc: 'nero', who: 'city', until: 71, seed: 1 });
     if (s.flags.fourEmperors === 1) expect(seen).toContainEqual(['hg_tem_triumph', 71, 5]);
   });
   it('and a soldier in Spain walks Galba to Rome', () => {

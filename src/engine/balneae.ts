@@ -29,6 +29,7 @@
 //   Alexandria (Paedagogus 3.5), the council of Laodicea (canon 30), Jerome (Letters 107.11).
 // The afternoon itself is the go_baths action (leisure.ts); this module is what can happen there, and a man who spends
 // his afternoons at the baths meets it more often.
+import { figure, heldThrone } from './timeline';
 import { isFreedman } from './libertusState';
 import type { GameState, PendingEvent, Person, Property } from './types';
 import { EVENTS, type EventDef } from './events';
@@ -74,8 +75,10 @@ export function bathName(s: GameState): string {
   const y = s.year;
   if (y >= 306) return 'the Baths of Diocletian';
   if (y >= 216) return 'the Baths of Caracalla';
-  if (y >= 109) return 'the Baths of Trajan';
-  if (y >= 80) return 'the Baths of Titus';
+  // an emperor who never reigned in this game built none (R542)
+  const reigned = (k: string) => !figure(s, k) || heldThrone(s, k);
+  if (y >= 109 && reigned('trajan_f')) return 'the Baths of Trajan';
+  if (y >= 80 && reigned('titus')) return 'the Baths of Titus';
   if (y >= 62) return 'the Baths of Nero';
   if (y >= -19) return 'the Baths of Agrippa';
   if (y >= -60) return 'the Senian baths';
