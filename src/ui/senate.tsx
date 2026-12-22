@@ -14,6 +14,7 @@ import { monthsFor } from '../data/world';
 import { debtorSenators, kinSenators, player, shortName, yearLabel, rankOf, stat, opinionTip } from '../engine/util';
 import { OFFICES } from '../data/offices';
 import { Magistrates, SenateSeats } from './curia';
+import { SEND_ROUND, askedLine, headsHere, inHouse, notAsked, powerLine, remitOf, sendRound, tooFew } from '../engine/curiaDay';
 import { followers } from '../engine/followingState';
 
 function stanceWord(v: number): string {
@@ -29,6 +30,7 @@ export function Senate({ s }: { s: GameState }) {
   const total = seats.optimates + seats.moderates + seats.populares;
   const canAttend = pc.senator && s.player.inRome && !pc.exiled;
   const tribune = pc.currentOffice === 'tribune_plebs';
+  const remit = remitOf(s);
   return (
     <div>
       <Section title="The Senate of Rome" latin="Senatus Populusque Romanus" />
@@ -48,6 +50,10 @@ export function Senate({ s }: { s: GameState }) {
           Princeps Senatus: {s.senate.princepsSenatus && s.people[s.senate.princepsSenatus]?.alive ? shortName(s.people[s.senate.princepsSenatus]) : '—'} · Presiding {(s.magistrates.consul ?? []).length === 1 ? 'consul' : 'consuls'}: {(s.magistrates.consul ?? []).map((id) => shortName(s.people[id])).join(', ') || '—'}
         </div>
       </div>
+      <div class="remit">
+        <p><i>The House still decides.</i> {remit.still}</p>
+        {remit.gone && <p><i>It does not decide.</i> {remit.gone}</p>}
+      </div>
       <Magistrates s={s} />
 
       {!pc.senator && !tribune && (
@@ -65,8 +71,16 @@ export function Senate({ s }: { s: GameState }) {
               <div class="small">Proposed by {m.proposerId === s.playerId ? <b>you</b> : shortName(s.people[m.proposerId])}{s.people[m.proposerId] && m.proposerId !== s.playerId ? ` (${factionName(s, s.people[m.proposerId].faction)})` : ''}{bonded(s, m.proposerId) ? <span class="good" data-tip="He will remember your vote: for, his opinion +6; against, −8. Savaging his motion with invective breaks faith."> · bound to you</span> : null}</div>
             </div>
           </div>
-          <p class="small">{m.kind === 'decree' ? DECREES[m.decreeId!].desc : LAWS[m.lawId!].desc}</p>
+          <p class="small">{m.kind === 'decree' ? m.params?.desc ?? DECREES[m.decreeId!].desc : LAWS[m.lawId!].desc}</p>
           {m.params?.effects && <p class="small"><b>If passed:</b> {String(m.params.effects)}</p>}
+          {powerLine(m) && <p class="small">{powerLine(m)}</p>}
+          {m.day && m.route === 'senate' && (
+            <div class="sitting">
+              <p>{m.day.present} of {total} are in the House. {m.day.why}{m.day.need ? ` The vote wants ${m.day.need} present${tooFew(m) ? ', and it will be held over.' : ', and has them.'}` : ''}</p>
+              {(canAttend) && <p>{askedLine(s, m)}</p>}
+              {tooFew(m) && canAttend && <button class="btn small" disabled={s.player.influence < SEND_ROUND || !!s.pending.length} onClick={() => { store.toast(sendRound(s)); store.commit(); }}>Send round to their doors · {SEND_ROUND} influence</button>}
+            </div>
+          )}
           {m.clauses && m.clauses.length > 0 && (
             <ul class="small" style={{ margin: '4px 0', paddingLeft: 18 }}>
               {m.clauses.map((c) => <li key={c}><b>Clause:</b> {CLAUSES[c].name}. <span class="muted">{CLAUSES[c].effectsText}</span></li>)}
@@ -100,7 +114,8 @@ export function Senate({ s }: { s: GameState }) {
                 if (!p) return null;
                 return (
                   <div class="speech" key={i}>
-                    <div class="small"><b><Who s={s} p={p} you /></b> <span class="muted">({factionName(s, p.faction)}{s.senate.princepsSenatus === p.id ? ', Princeps Senatus' : ''}{p.id === m.proposerId ? ', proposer' : ''})</span> — <span class={d.stance === 'for' ? 'good' : 'bad'}>{d.stance === 'for' ? 'for' : 'against'}</span>{d.moved ? <span class="muted"> · moved {Math.abs(d.moved)} votes</span> : null}</div>
+                    <div class="small"><b><Who s={s} p={p} you /></b> <span class="muted">({factionName(s, p.faction)}{s.senate.princepsSenatus === p.id ? ', Princeps Senatus' : ''}{p.id === m.proposerId ? ', proposer' : ''})</span> — <span class={d.hedge ? 'muted' : d.stance === 'for' ? 'good' : 'bad'}>{d.hedge ? `will not say, and leans ${d.stance}` : d.stance === 'for' ? 'for' : 'against'}</span>{d.moved ? <span class="muted"> · moved {Math.abs(d.moved)} votes</span> : null}</div>
+                    {d.how && <div class="small how">{d.how}</div>}
                     <div class="quote">“{d.line}”</div>
                   </div>
                 );
@@ -117,17 +132,17 @@ export function Senate({ s }: { s: GameState }) {
                 <span class="small">I speak</span>
                 <button class={`btn small ${stance === 'for' ? 'primary' : ''}`} onClick={() => setStance('for')}>In favour</button>
                 <button class={`btn small ${stance === 'against' ? 'primary' : ''}`} onClick={() => setStance('against')}>Against</button>
-                <span class="small muted">Rank {rankOf(s, pc)} — senior men speak earlier and carry more weight.</span>
+                <span class="small muted">Rank {rankOf(s, pc)}. Senior men are asked sooner, and carry more weight.</span>
               </div>
               <div class="grid2">
                 {(Object.keys(ARGUMENTS) as Argument[]).map((a) => {
                   const ch = speechChance(s, a, stance);
-                  const blocked = m.playerSpoke ? 'You have already spoken.' : s.player.actionsLeft < 1 ? 'No actions left this month.' : s.pending.length ? 'Resolve the pending event first.' : !canAttend ? 'Only senators may speak in the Senate.' : null;
+                  const blocked = m.playerSpoke ? 'You have already spoken.' : s.player.actionsLeft < 1 ? 'No actions left this month.' : s.pending.length ? 'Resolve the pending event first.' : !canAttend ? 'Only senators may speak in the Senate.' : notAsked(s, m);
                   return (
                     <button class="btn action" disabled={!!blocked} key={a} onClick={() => {
                       s.player.actionsLeft--;
                       const r = speak(s, stance, a);
-                      store.report(`Your speech: ${ARGUMENTS[a].name}`, `${r.text} Shift in support: ${FACTIONS.map((f) => `${factionName(s, f)} ${r.shift[f] >= 0 ? '+' : ''}${Math.round(r.shift[f] * seats[f])}`).join(', ')} senators.`, 'result', true);
+                      store.report(`Your speech: ${ARGUMENTS[a].name}`, `${r.text} Shift in support: ${FACTIONS.map((f) => `${factionName(s, f)} ${r.shift[f] >= 0 ? '+' : ''}${headsHere(s, m, r.shift[f] * seats[f])}`).join(', ')} senators.`, 'result', true);
                       store.vote = stance;
                       store.commit();
                     }}>
@@ -166,7 +181,7 @@ export function Senate({ s }: { s: GameState }) {
                         }}>
                           <span class="name">{shortName(p)}</span>
                           <span class="desc">{factionName(s, p.faction)} · <span data-tip={opinionTip(p)}>opinion of you {p.opinion > 0 ? '+' : ''}{Math.round(p.opinion)}</span>{due ? ' · owes you a favour' : ''}</span>
-                          <span class="meta"><span class={`tag ${oddsClass(ch)}`}>{pct(ch)}</span><span class="tag">~{bargainVotes(s, p)} votes</span><span class="tag">{due ? 'calls in his debt' : 'you will owe him'}</span></span>
+                          <span class="meta"><span class={`tag ${oddsClass(ch)}`}>{pct(ch)}</span><span class="tag">~{headsHere(s, m, bargainVotes(s, p))} votes</span><span class="tag">{due ? 'calls in his debt' : 'you will owe him'}</span></span>
                           {blocked && <span class="why">{blocked}</span>}
                         </button>
                       );
@@ -176,7 +191,7 @@ export function Senate({ s }: { s: GameState }) {
               )}
               <div class="row" style={{ marginTop: 8 }}>
                 {canAttend && (
-                  <button class="btn small" disabled={s.player.actionsLeft < 1 || !!m.vetoed || m.route === 'tribal'} onClick={() => {
+                  <button class="btn small" disabled={s.player.actionsLeft < 1 || !!m.vetoed || m.route === 'tribal' || !!notAsked(s, m)} onClick={() => {
                     s.player.actionsLeft--;
                     const r = filibuster(s);
                     store.report(r.ok ? 'Filibuster!' : 'Filibuster fails', r.text, 'result', true);
@@ -247,7 +262,8 @@ const senators = (n: number): string => (n === 1 ? '1 senator' : `${n} senators`
 
 function MotionSupport({ s }: { s: GameState }) {
   const m = s.senate.motion!;
-  const [yes, no] = projectedVotes(s, m);
+  const [yes, no] = inHouse(m, projectedVotes(s, m));
+  const whip = headsHere(s, m, whipVotes(s));
   const st = motionStance(m);
   const total = yes + no;
   return (
@@ -265,7 +281,7 @@ function MotionSupport({ s }: { s: GameState }) {
           {FACTIONS.map((f: Faction) => (
             <tr key={f}><td>{factionName(s, f)}</td><td class="small">{stanceWord(st[f])}</td><td class="small">{Math.round(m.support[f] * 100)}% support</td></tr>
           ))}
-          {playerLeads(s) && <tr><td>Your bloc</td><td class="small">{factionName(s, playerLeads(s)!)} (you lead)</td><td class="small">{m.playerStance || m.proposerId === s.playerId ? `~${whipVotes(s)} follow your lead (counted above)` : `~${whipVotes(s)} will follow your vote`}</td></tr>}
+          {playerLeads(s) && <tr><td>Your bloc</td><td class="small">{factionName(s, playerLeads(s)!)} (you lead)</td><td class="small">{m.playerStance || m.proposerId === s.playerId ? `~${whip} follow your lead (counted above)` : `~${whip} will follow your vote`}</td></tr>}
           {kinSenators(s).length > 0 && <tr><td>Your kinsmen</td><td class="small">{senators(kinSenators(s).length)} by marriage</td><td class="small">{m.playerStance || m.proposerId === s.playerId ? 'vote with you (counted above)' : 'will vote as you vote'}</td></tr>}
           {followers(s).some((p) => p.senator) && <tr><td>Your following</td><td class="small">{senators(followers(s).filter((p) => p.senator).length)}</td><td class="small">{m.playerStance || m.proposerId === s.playerId ? 'cross the floor with you (counted above)' : 'will vote as you vote'}</td></tr>}
           {debtorSenators(s) > 0 && <tr><td>Your debtors</td><td class="small">{senators(debtorSenators(s))}</td><td class="small">{m.playerStance || m.proposerId === s.playerId ? `vote ${m.playerStance ?? 'for'} with you (counted above)` : 'will vote as you vote'}</td></tr>}

@@ -91,6 +91,7 @@ import './horoscope';
 import './silanian';
 import './adultery';
 import './altercatio';
+import './lacessit';
 import './dreams';
 import './collega';
 import './domus';

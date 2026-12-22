@@ -302,6 +302,8 @@ const OMEN_OPEN: Opening[] = [
   { ok: (s) => abroadFree(s), text: () => 'Lightning strikes the roof of the house where you are lodging, far from Rome. By morning the whole town is whispering.' },
   { ok: (s) => abroadFree(s), text: () => 'An eagle drops a hare at your horse\'s feet on the road. Your escort saw it, and by nightfall the whole province will have heard.' },
   { ok: (s) => abroadFree(s), text: () => 'A two-headed calf is born on the estate where you are lodging, and by evening the whole district has come to look at it, and at you.' },
+  { ok: (s) => abroadFree(s), text: () => 'The lamp by your bed goes out three nights running, with oil in it and the shutters closed. The slave who fills it has asked to sleep somewhere else.' },
+  { ok: (s) => abroadFree(s), text: () => 'A wolf walks in at the gate of the town in full daylight, passes everybody by, and lies down in front of the door where you are staying. Nobody will be the first to move it.' },
   { ok: (s) => !s.player.inRome && !player(s).exiled && !!s.player.soldier && !heldCaptive(s), text: () => 'An eagle circles the camp three times and settles on the rampart above your tent. The whole cohort saw it, and by evening every man in the legion is looking at you.' },
   { ok: (s) => !s.player.inRome && !player(s).exiled && !!s.player.soldier && !heldCaptive(s), text: () => 'Lightning splits the post your century\'s standard leans on, and leaves the standard untouched. The men will talk of nothing else for a week.' },
   { ok: (s) => heldCaptive(s), text: () => 'In the yard where you are held, an eagle drops a hare at your feet. Your guards step back from you and make signs against the evil eye.' },

@@ -26,7 +26,7 @@ export const MEETS: Record<string, readonly string[]> = {
   // the Forum, the courts and the House
   trial_friend: ['pid'], trial_grudge: ['pid'], jury_duty: ['def', 'pros'], youth_case: ['did'], defend_enemy: ['cid', 'eid'], divinatio: ['gid'], last_case: ['aid'], laud_return: ['pid'], calumnia: ['oid'],
   lex_julia: ['aid'], ftrial_charge: ['aid'], maiestas_sententia: ['aid'], idom_woman_charged: ['aid'], idom_council: ['aid'], idom_public: ['aid'],
-  altercatio: ['oid'], filibuster_day: ['aid'], filibuster_against: ['aid'], pedarius_walk: ['forId', 'againstId'], haruspices: ['rid'], mask_exposed: ['eid'], triumph_veto: ['tid'],
+  altercatio: ['oid'], curia_lacessit: ['aid'], filibuster_day: ['aid'], filibuster_against: ['aid'], pedarius_walk: ['forId', 'againstId'], haruspices: ['rid'], mask_exposed: ['eid'], triumph_veto: ['tid'],
   collega_start: ['cid'], collega_oath: ['cid'], collega_sky: ['cid'], rc_slander: ['rival'], rc_endorse: ['rival'],
   // a house in mourning: the heir walks behind the bier
   rival_funeral: ['heir'],

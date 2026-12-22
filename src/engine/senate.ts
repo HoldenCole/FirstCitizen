@@ -18,6 +18,7 @@ import { POWER_DEFS, powerExists } from '../data/powers';
 import { metRome } from '../data/firstContact';
 import { atWarWithRome, foreignOf } from './foreignState';
 import { opponentFor, styleFor } from './altercatio';
+import { enactMatter, headsHere, inHouse, inOrder, lineFor, nextMatter, sayOpinion, seatHouse, sideOf, tooFew } from './curiaDay';
 import { chance, clamp, gauss, pick, rand } from './rng';
 import {
   addOpinion, addRelation, addStanding, applyWorldDeltas, currentOfficeHolders, debtorSenators, gentes, kinSenators, lawEnacted, log, newId, player,
@@ -172,7 +173,14 @@ function kingMay(s: GameState, k: { kingdom: string }): boolean {
  *  for none.) */
 export const clientKings = (s: GameState): typeof KINGS => KINGS.filter((k) => s.year >= k.from && s.year <= k.to && !s.flags[`amicusRex_${k.key}`] && kingMay(s, k));
 const GODS = ['Hercules Victor', 'Mars Gradivus', 'Fortuna Equestris', 'Juno Regina', 'Castor and Pollux', 'Honos et Virtus', 'Concordia', 'Diana'];
-const COLONIES = ['Narbo Martius', 'Junonia at Carthage', 'Neptunia at Tarentum', 'Eporedia', 'Scolacium', 'Fabrateria', 'Aquae Sextiae', 'Dertona'];
+/** The colonies of citizens and Latins, each in the years when the House could have been asked for it (Livy 21.25, 32.29,
+ *  34.45, 35.40, 37.57, 39.44, 39.55, 40.29, 40.34, 41.13; Velleius 1.15). None is founded where none was (R543). */
+const COLONIES: [place: string, from: number, to: number][] = [
+  ['Cremona', -218, -218], ['Puteoli', -197, -194], ['Salernum', -197, -194], ['Buxentum', -197, -194], ['Sipontum', -195, -194], ['Vibo', -193, -192], ['Bononia', -190, -189],
+  ['Potentia in Picenum', -185, -184], ['Pisaurum', -185, -184], ['Parma', -184, -183], ['Mutina', -184, -183], ['Saturnia', -184, -183], ['Aquileia', -183, -181], ['Graviscae', -182, -181], ['Luna', -178, -177], ['Auximum', -158, -157],
+  ['Fabrateria', -125, -124], ['Scolacium', -124, -122], ['Neptunia at Tarentum', -124, -122], ['Junonia at Carthage', -123, -122], ['Narbo Martius', -119, -118], ['Dertona', -118, -110], ['Eporedia', -101, -100],
+];
+const coloniesOf = (s: GameState): string[] => COLONIES.filter(([, f, t]) => s.year >= f && s.year <= t).map(([p]) => p);
 
 /** A faction's stance toward a man: their standing with him, mapped to -1..1. */
 function stanceToward(s: GameState, p: Person): Record<Faction, number> {
@@ -201,6 +209,9 @@ export function senateCommand(s: GameState): Command | undefined {
 /** The motion to expel the rhetors comes up only near the real expulsions: the decree against the Greek philosophers
  *  and rhetors of 161 BC, and the censors' edict of 92 BC (Crassus and Ahenobarbus) against the new Latin rhetors. */
 export const expulsionAt = (year: number): 'greek' | 'latin' | undefined => (year >= -165 && year <= -155 ? 'greek' : year >= -95 && year <= -90 ? 'latin' : undefined);
+
+/** The weight of the ordinary agenda beside temples, kings, colonies and censures. */
+const AGENDA = 7;
 
 function routineBusiness(s: GameState, presiding: Person): void {
   const w = s.world;
@@ -264,17 +275,22 @@ function routineBusiness(s: GameState, presiding: Person): void {
   }]);
   // Colonies when the city is crowded and angry
   // (on history's rails only those founded this year, each once, and the House does not throw them out: data/historyLock.ts)
-  const real = coloniesNow(s);
-  if (!imperial && (real ? real.length > 0 : w.plebUnrest > 35) && w.treasury > 1_000_000) options.push([2, () => {
-    const place = pick(s, real ?? COLONIES);
+  const real = coloniesNow(s), places = real ?? coloniesOf(s);
+  if (!imperial && places.length && (real || w.plebUnrest > 35) && w.treasury > 1_000_000) options.push([2, () => {
+    const place = pick(s, places);
     const m = makeDecreeMotion(s, 'colony', presiding, { place, effects: 'Plebeian unrest −6; allies’ discontent −2; treasury −600,000.' }, `Found a Colony at ${place}`);
     return real ? withStance(s, m, { optimates: 0.8, moderates: 0.8, populares: 0.8 }) : m;
   }]);
   // Moral panics
   const expulsion = expulsionAt(s.year);
   if (!imperial && expulsion && (s.flags.lastExpulsion ?? -9999) < s.year - 25) options.push([0.6, () => makeDecreeMotion(s, 'expel_greeks', presiding, { effects: 'Stability +1. Cultured men resent it: Moderate standing suffers for those who vote for it.', ...(expulsion === 'latin' ? { latin: 1 } : {}) }, expulsion === 'latin' ? 'Close the Schools of the Latin Rhetors' : undefined)]);
-  // Thanksgiving games
-  options.push([1.2, () => makeDecreeMotion(s, 'games', presiding, { god: pick(s, GODS), effects: 'Treasury −300,000; plebeian unrest −4.' }, `Votive Games for ${pick(s, GODS)}`)]);
+  // The business of the age and of the year (engine/curiaDay.ts, R543): most of what the House did. Games when there is none.
+  options.push([AGENDA, () => {
+    const b = nextMatter(s);
+    if (b) return makeDecreeMotion(s, b.id, presiding, b.params, b.title);
+    const god = pick(s, GODS);
+    return makeDecreeMotion(s, 'games', presiding, { god, effects: 'Treasury −300,000; plebeian unrest −4.' }, `Votive Games for ${god}`);
+  }]);
 
   const total = options.reduce((a, [wt]) => a + wt, 0);
   let r = rand(s) * total;
@@ -341,21 +357,6 @@ function imperiumConferred(s: GameState): void {
 }
 
 // ————— The debate: named senators speak in order of seniority —————
-const LINES: Record<Faction, Record<'for' | 'against', string[]>> = {
-  optimates: {
-    for: ['Our fathers would have done no less. The custom of the ancestors demands it.', 'Let the Senate show it still governs. I say aye.', 'This is prudent, and it is Roman. Let it pass.'],
-    against: ['This is how kingship begins: with gifts to the mob and contempt for this House.', 'Novelties! Our ancestors managed without them, and conquered the world.', 'I will not vote to hand the Republic to the rabble, nor to any one man.'],
-  },
-  populares: {
-    for: ['The Roman people have waited long enough. Give them what is theirs.', 'Who fought for this empire? The plebs. Who shall profit from it? Let it be them, for once.', 'Vote aye, Conscript Fathers, or the Forum will vote for you.'],
-    against: ['Who profits from this? Not the plebs. A few great houses, as always.', 'The people did not ask for this. The money-lenders did.', 'Another favour to the few, dressed up as a service to the many. No.'],
-  },
-  moderates: {
-    for: ['The treasury can bear it, and necessity demands it.', 'I have weighed it, and I find more good than harm. Aye.', 'Let us be practical men: the need is real.'],
-    against: ['Prudence, Conscript Fathers. Let us not act in haste.', 'The cost is certain; the benefit is not. I counsel delay.', 'Good intentions, bad arithmetic. I must vote no.'],
-  },
-};
-
 export function seniority(s: GameState, p: Person): number {
   let v = rankOf(s, p) * 1000 + p.dignitas;
   if (s.senate.princepsSenatus === p.id) v += 100_000;
@@ -377,7 +378,10 @@ export function openDebate(s: GameState, m: Motion): void {
     if (speakers.length && rand(s) < 0.35) continue;
     speakers.push(p);
   }
-  m.debate = speakers.map((p) => {
+  seatHouse(s, m);
+  const debate: NonNullable<Motion['debate']> = [];
+  m.debate = debate; // each man hears those before him: the lines said already are not said again
+  for (const p of inOrder(s, m, speakers)) {
     const lean = p.id === m.proposerId ? 1 : st[p.faction] + gauss(s) * 0.35;
     const stance: 'for' | 'against' = lean >= 0 ? 'for' : 'against';
     const power = 0.012 + stat(p, 'oratory') * 0.0025;
@@ -389,8 +393,8 @@ export function openDebate(s: GameState, m: Motion): void {
       m.support[f] = clamp(m.support[f] + dir * power * w, 0.01, 0.99);
       moved += (m.support[f] - before) * s.senate.seats[f];
     }
-    return { speakerId: p.id, stance, line: pick(s, LINES[p.faction][stance]), moved: Math.round(moved) };
-  });
+    debate.push({ speakerId: p.id, stance, ...sayOpinion(s, m, p, stance, lean, debate), moved: headsHere(s, m, moved) });
+  }
 }
 
 // ————— Faction leadership —————
@@ -667,9 +671,15 @@ export function speak(s: GameState, stance: 'for' | 'against', arg: Argument): S
   m.playerStance = stance;
   m.argument = arg;
   // an opponent may rise to answer you at once (engine/altercatio.ts stages the exchange)
-  if (chance(s, 0.4) && !s.pending.some((e) => e.eventId === 'altercatio')) {
+  if (chance(s, 0.4) && (m.clash ?? 0) < 2 && !s.pending.some((e) => e.eventId === 'altercatio')) {
     const o = opponentFor(s, stance, motionStance(m), m.proposerId);
-    if (o) s.pending.push({ eventId: 'altercatio', ctx: { oid: o.id, style: styleFor(s), stance, line: Math.floor(rand(s) * 3) } });
+    if (o) {
+      const style = styleFor(s), line = Math.floor(rand(s) * 3);
+      m.clash = (m.clash ?? 0) + 1;
+      // a point of fact is about the matter in hand
+      const said = style === 'fact' ? lineFor(s, m, sideOf(stance === 'for' ? 'against' : 'for')) : '';
+      s.pending.push({ eventId: 'altercatio', ctx: { oid: o.id, style, stance, line, ...(said ? { said } : {}) } });
+    }
   }
   // Standing: speaking aligns you with whoever wanted that outcome
   const st = motionStance(m);
@@ -697,7 +707,8 @@ export function speak(s: GameState, stance: 'for' | 'against', arg: Argument): S
     mixed: 'You make your case competently, but few minds seem changed.',
     failure: 'You stumble. Someone laughs. Your argument does more harm than good.',
   };
-  return { text: texts[quality], shift, quality };
+  const words = lineFor(s, m, sideOf(stance));
+  return { text: words ? `"${words}" ${texts[quality]}` : texts[quality], shift, quality };
 }
 
 export function motionStance(m: Motion): Record<Faction, number> {
@@ -726,7 +737,7 @@ export function amendMotion(s: GameState, clauseId: string): string {
     const d = (c.stance[f] ?? 0) * 0.42;
     if (!d) continue;
     m.support[f] = clamp(m.support[f] + d, 0.01, 0.99);
-    moved.push(`${factionName(s, f)} ${d > 0 ? '+' : '−'}${Math.abs(Math.round(d * s.senate.seats[f]))} votes`);
+    moved.push(`${factionName(s, f)} ${d > 0 ? '+' : '−'}${Math.abs(headsHere(s, m, d * s.senate.seats[f]))} votes`);
   }
   return `You add a clause: ${c.name}. ${moved.join(', ')}${c.plebs ? `; the people ${c.plebs > 0 ? 'like' : 'dislike'} it` : ''}.`;
 }
@@ -741,7 +752,7 @@ export function lobby(s: GameState, f: Faction, stance: 'for' | 'against'): stri
   m.support[f] = clamp(m.support[f] + (stance === 'for' ? eff : -eff), 0.01, 0.99);
   m.playerLobbied++;
   addStanding(s, f, 1);
-  return `You call in favours among the ${factionName(s, f)}. Roughly ${Math.round(eff * s.senate.seats[f])} senators reconsider.`;
+  return `You call in favours among the ${factionName(s, f)}. Roughly ${headsHere(s, m, eff * s.senate.seats[f])} senators reconsider.`;
 }
 
 export function projectedVotes(s: GameState, m: Motion, vote?: 'for' | 'against' | 'abstain'): [number, number] {
@@ -836,6 +847,12 @@ export function resolveMotion(s: GameState, playerVote: 'for' | 'against' | 'abs
     log(s, `The motion "${m.title}" lapsed without a vote.`, 'politics');
     return false;
   }
+  // too few in the House for a vote that needs a number (engine/curiaDay.ts)
+  if (tooFew(m)) {
+    s.senate.history.unshift({ title: m.title, passed: false, year: s.year, month: s.month, votes: [0, 0] });
+    log(s, `The motion "${m.title}" is held over: ${m.day!.present} senators were in the House, and the vote wants ${m.day!.need}.`, 'politics');
+    return false;
+  }
   // a bill overtaken while it was debated: history (or another hand) has made it law, or repealed it, already
   if (m.lawId && ((m.kind === 'law' && lawEnacted(s, m.lawId)) || (m.kind === 'repeal' && !lawEnacted(s, m.lawId)))) {
     log(s, `The motion "${m.title}" is dropped without a vote: ${m.kind === 'law' ? `the ${LAWS[m.lawId].name} is already law` : `the ${LAWS[m.lawId].name} is no longer in force`}.`, 'politics');
@@ -871,6 +888,7 @@ export function resolveMotion(s: GameState, playerVote: 'for' | 'against' | 'abs
       assemblyNote = ' — approved by the Senate but rejected by the people in the assembly';
     }
   }
+  if (m.route === 'senate') [yes, no] = inHouse(m, [yes, no]); // counted among the men who came
   const body = assemblyNote.startsWith(' in the Plebeian') ? 'tribes' as const : assemblyNote ? 'people' as const : undefined;
   s.senate.history.unshift({ title: m.title, passed, year: s.year, month: s.month, votes: [yes, no], support: { ...m.support }, body });
   const tally = body === 'tribes' ? `${yes} tribes to ${no}` : `${yes} senators for, ${no} against`;
@@ -1071,6 +1089,8 @@ function enactDecree(s: GameState, m: Motion): void {
         endCommand(s);
       }
       break;
+    default:
+      enactMatter(s, m);
   }
 }
 

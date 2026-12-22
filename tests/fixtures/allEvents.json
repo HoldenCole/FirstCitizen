@@ -1358,5 +1358,6 @@
 {"id":"hum_incendium","sc":"nero","y":71,"c":{},"d":{"flags":{"humMan":1}},"me":{},"pl":[],"fam":[]},
 {"id":"aet_vicus","sc":"nero","y":119,"c":{"q":0},"d":{},"me":{},"pl":[],"fam":[]},
 {"id":"nubilis","sc":"catiline","y":-22,"c":{"pid":"x1","to":"x2"},"d":{},"me":{},"pl":[{"id":"x1","birthYear":-58,"familyId":"@fam"},{"id":"x2","gender":"f","birthYear":-55,"familyId":"y1"}],"fam":[{"id":"y1","nomen":"Sulpicius","cognomen":"Galba","patrician":true,"prestige":75,"wealth":532532,"faction":"moderates","relation":10,"headId":"p1868"}]},
-{"id":"amicus_mortuus","sc":"catiline","y":-15,"c":{"pid":"x1","to":"@me","name":"L. Furius Philus","years":26,"cause":"","boy":0,"why":"sworn at his table","son":"x2"},"d":{},"me":{},"pl":[],"fam":[]}
+{"id":"amicus_mortuus","sc":"catiline","y":-15,"c":{"pid":"x1","to":"@me","name":"L. Furius Philus","years":26,"cause":"","boy":0,"why":"sworn at his table","son":"x2"},"d":{},"me":{},"pl":[],"fam":[]},
+{"id":"curia_lacessit","sc":"social","y":-70,"c":{"mid":"m77","aid":"x1","stance":"against","point":"","charge":"plain","n":0,"answer":"","round":1,"again":0},"d":{"month":5,"senate":{"motion":{"id":"m77","kind":"decree","decreeId":"temple","title":"A temple to Hercules","route":"senate","debate":[],"support":{"optimates":0.6,"moderates":0.5,"populares":0.4}}}},"me":{"birthYear":-112},"pl":[{"id":"x1","familyId":"@f:Claudius","praenomen":"Marcus","nomen":"Claudius","cognomen":"Marcellus","faction":"optimates"}],"fam":[]}
 ]

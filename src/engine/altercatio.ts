@@ -86,7 +86,7 @@ function answer(s: GameState, c: Record<string, unknown>, r: Reply): string {
 const EV: Record<string, EventDef> = {
   altercatio: {
     id: 'altercatio', image: '🗣', title: (s, c) => `${shortName(s.people[String(c.oid)])} Rises to Answer`,
-    text: (s, c) => { const o = s.people[String(c.oid)]; const style = String(c.style) as Style; return `You have hardly sat down when ${shortName(o)} is on his feet, ${style === 'wit' ? 'smiling' : style === 'fact' ? 'holding a sheaf of tablets' : 'grave as a funeral'}.\n\n${lineFor(s, style, String(c.stance), Number(c.line))}\n\nThe House turns to see how you will answer.`; },
+    text: (s, c) => { const o = s.people[String(c.oid)]; const style = String(c.style) as Style; return `You have hardly sat down when ${shortName(o)} is on his feet, ${style === 'wit' ? 'smiling' : style === 'fact' ? 'holding a sheaf of tablets' : 'grave as a funeral'}.\n\n${c.said ? `"${c.said}"` : lineFor(s, style, String(c.stance), Number(c.line))}\n\nThe House turns to see how you will answer.`; },
     valid: (s, c) => !!s.senate.motion && !!s.people[String(c.oid)]?.alive,
     options: (['gravity', 'detail', 'ridicule'] as Reply[]).map((r) => ({
       label: REPLY[r].label,

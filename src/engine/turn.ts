@@ -130,6 +130,7 @@ import { lettersMonthly } from './letters';
 import { invectiveMonthly } from './invective';
 import { jurorMonthly } from './juror';
 import { senateVoiceMonthly } from './senateVoice';
+import { lacessitMonthly } from './lacessit';
 import { wifeArcMonthly } from './wifeArc';
 import { vowsMonthly } from './vows';
 import { aemulusMonthly } from './aemulus';
@@ -744,6 +745,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   // —— New month: schedule Senate business, reset actions ——
   scheduleMotion(s);
   senateVoiceMonthly(s);
+  lacessitMonthly(s); // one man goes for you across the floor (R543)
   filibusterMonthly(s); // talking out the day: after the month's motion is scheduled
   // a fresh motion brings the men who want it to fail (the random roll above comes before the Senate's business is set)
   if (s.senate.motion && !s.pending.length && rand(s) < 0.06) {

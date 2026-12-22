@@ -39,6 +39,7 @@ export function senateVoiceMonthly(s: GameState): void {
     return;
   }
   const sides = sideMen(s, m);
+  if ((sides.for || sides.against) && m.day && m.day.asked !== 'free') m.day.asked = 'never'; // the scene says so
   if (sides.for || sides.against) s.pending.push({ eventId: 'pedarius_walk', ctx: { mid: m.id, forId: sides.for?.id ?? '', againstId: sides.against?.id ?? '' } });
 }
 
