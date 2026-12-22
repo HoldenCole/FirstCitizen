@@ -45,6 +45,12 @@ function smears(s: GameState): string[] {
   ];
 }
 
+/** The story going round is that he ran in his first campaign (the one the scene shows). */
+const ranStory = (s: GameState): boolean => stableLine(s, smears(s)).includes('ran from the line');
+/** What he can show for his years at the war: decorations, or the men he served with. */
+const warRecord = (s: GameState): boolean => !!s.player.decorations?.length || !!s.flags.veteran || (s.player.soldier?.campaigns ?? 0) > 0;
+const recordOdds = (s: GameState): number => Math.min(0.95, 0.7 + 0.08 * (s.player.decorations?.length ?? 0));
+
 export function caseStrength(s: GameState, p: Person): number {
   return clamp(Math.round(42 - (s.families[p.familyId]?.prestige ?? 0) / 5 - p.dignitas / 100), 20, 42);
 }
@@ -235,6 +241,12 @@ const EV: Record<string, EventDef> = {
         if (fx.roll(s, fx.checkChance(s, 'oratory', ANSWER_DIFF))) { push(s, -3); return fx.join('You turn the story on him so neatly that the crowd repeats your joke instead of his', fx.popularity(s, 3)); }
         return fx.join('Denying it only spreads it further', fx.popularity(s, -4));
       } },
+      { label: 'Let your record at the war answer him.', labelFn: (s) => (s.player.decorations?.length ? 'Come down to the Forum with your decorations on.' : 'Bring the men who stood in the line with you.'),
+        hidden: (s) => !ranStory(s) || !warRecord(s), blocked: (s) => (!ranStory(s) ? 'That is not what he says of you.' : !warRecord(s) ? 'You have no record at the war to show.' : null),
+        hint: (s) => `${pct(recordOdds(s))}: popularity +3 and his campaign −3; otherwise popularity −1`, effect: (s) => {
+          if (fx.roll(s, recordOdds(s))) { push(s, -3); return fx.join(s.player.decorations?.length ? 'You do not say a word about it. People look at the silver, and then they look at him, and ask where his is' : 'Your old tent-mates sit in the barbers\' shops for three days, and tell it as it was. Somebody asks what he was doing that summer', fx.popularity(s, 3)); }
+          return fx.join('People say that anybody can buy such things, and laugh, though not for long', fx.popularity(s, -1));
+        } },
       { label: 'Say nothing.', hint: () => 'Popularity −2', effect: (s) => fx.join('A dignified silence. Some take it for guilt', fx.popularity(s, -2)) },
     ],
   },

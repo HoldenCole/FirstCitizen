@@ -1290,7 +1290,7 @@ const SCENES: Scene[] = [
     text: (_s, c) => `Two centurions have come up the river with Caesar's orders to find the source of the Nile: Nero, they say, loves the truth above everything. They need boats beyond the cataract, guides, and letters to the king of the Aethiopians, whose envoy ${name(c)} is at Philae for the market.`,
     answers: [
       { label: 'Give them boats and your own letters to the king.', d: { money: -500, regard: 8, dignitas: 2 }, note: 'carried your letters to his king for Caesar\'s explorers',
-        says: () => 'Months later they come back down the river with a tale of marshes so vast that no boat could pass and no man on foot, and of two rocks with a great river pouring between them.' },
+        says: () => 'They come back down the river before the year is out with a tale of marshes so vast that no boat could pass and no man on foot, and of two rocks with a great river pouring between them.' },
       { label: 'Send them on with what they brought.', d: { stress: -1 }, noChief: true, note: '',
         says: () => 'They go on up the river with what they brought. You do not hear of them again for a long time.' },
       { label: 'Ask the king\'s envoy to see them safely through.', d: { regard: 4, learning: 1 }, note: 'saw Caesar\'s explorers through his king\'s country for you',

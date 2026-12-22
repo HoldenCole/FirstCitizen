@@ -11,7 +11,6 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { World } from './world';
 import { noteTime, store, useStore, type Tab, type Toast } from './store';
 import type { GameState } from '../engine/game';
-import type { Person } from '../engine/types';
 import { TitleScreen } from './title';
 import { enterWorksIt, lastBy, moveFocus, scrollPane, setBy, tabForKey, tabKey, toggleFull, topWindow, typing, TAB_GROUPS, TAB_ORDER } from './keys';
 import { watchPad } from './pad';
@@ -19,9 +18,8 @@ import { accounts } from './accounts';
 import { eraFactionWords } from '../engine/factionNames';
 import { rulerWords } from '../engine/rulerWords';
 import { choiceLine } from './hintWords';
-import { headOf } from '../engine/rivalState';
+import { castOf } from '../engine/cast';
 import { pledgeOf } from '../engine/bonds';
-import { courtier, type CourtRole } from '../engine/courtiers';
 import { focusAction } from '../engine/focus';
 import { endMonth } from '../engine/game';
 import { traitMark } from '../engine/nature';
@@ -287,23 +285,10 @@ function SceneHead({ s, arc, title }: { s: GameState; arc: { id: string; stage: 
   );
 }
 
-/** The people an event is about, from its context: named persons, the heads of named houses, a courtier. */
-function castOf(s: GameState, ctx: Record<string, string | number>): Person[] {
-  const out: Person[] = [];
-  const add = (p?: Person) => { if (p && p.alive && p.id !== s.playerId && !out.some((q) => q.id === p.id)) out.push(p); };
-  for (const [k, v] of Object.entries(ctx)) {
-    if (typeof v !== 'string' || !v) continue;
-    if (s.people[v]) add(s.people[v]);
-    else if (s.families[v] && !s.families[v].isPlayer && /^(fam|second|a|b|house)$/.test(k)) add(headOf(s, s.families[v]));
-    else if (k === 'role') add(courtier(s, v as CourtRole));
-  }
-  return out.slice(0, 3);
-}
-
 /** A framed band of portraits for the people in the scene (their coins say who they are: no emoji beside them); with nobody
  * to show, the carved relief of the scene's emblem, or nothing where none is drawn. */
-function CastStrip({ s, glyph, ctx }: { s: GameState; glyph: string; ctx: Record<string, string | number> }) {
-  const cast = castOf(s, ctx);
+function CastStrip({ s, id, glyph, ctx }: { s: GameState; id: string; glyph: string; ctx: Record<string, string | number> }) {
+  const cast = castOf(s, id, ctx);
   if (!cast.length) {
     const art = vignetteFor(glyph, s.year);
     return art ? <div class="vignette" aria-hidden="true" dangerouslySetInnerHTML={{ __html: art }} /> : null;
@@ -354,7 +339,7 @@ function EventModal({ s }: { s: GameState }) {
   return (
     <Modal size={ev.arc ? 'scene' : undefined}>
       {ev.arc ? <SceneHead s={s} arc={ev.arc} title={rulerWords(s, ev.title(s, pe.ctx))} /> : <>
-        <CastStrip s={s} glyph={ev.image ?? '🏛'} ctx={pe.ctx} />
+        <CastStrip s={s} id={pe.eventId} glyph={ev.image ?? '🏛'} ctx={pe.ctx} />
         <h2>{rulerWords(s, ev.title(s, pe.ctx))}</h2>
       </>}
       {ev.image === '✉' ? <div class="letter-sheet"><EventText text={rulerWords(s, ev.text(s, pe.ctx))} year={s.year} /></div> : <EventText text={rulerWords(s, ev.text(s, pe.ctx))} year={s.year} />}

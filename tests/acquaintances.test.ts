@@ -60,8 +60,10 @@ it('every meeting and every return resolves with every option', () => {
         a.due = absMonth(s);
         acquaintancesMonthly(s);
         expect(s.pending[0].eventId).toBe(`acq_back_${kind}`);
-        const n = EVENTS[`acq_back_${kind}`].options.length;
-        resolveEvent(s, Math.min(backOpt, n - 1));
+        // a man you sent away comes back with other answers than one you helped (R542b): those open to him, in turn
+        const back = s.pending[0];
+        const open = EVENTS[back.eventId].options.flatMap((o, i) => (o.hidden?.(s, back.ctx) ? [] : [i]));
+        resolveEvent(s, open[Math.min(backOpt, open.length - 1)]);
         expect(a.after).toBeTruthy();
         expect(s.pending.length).toBe(0);
       }

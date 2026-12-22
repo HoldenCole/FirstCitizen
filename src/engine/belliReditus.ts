@@ -451,7 +451,7 @@ const EV: Record<string, EventDef> = {
           if (killed) { fateExterus(s, pid, name, 'friend', 'dead', 'was put to death by his own people as a friend of Rome'); friendFell(s, pid, name); }
           else fateExterus(s, pid, name, 'friend', 'gone', 'was driven from his people as a friend of Rome, and your house heard no more of him');
           log(s, `${n}, your guest-friend among ${peopleOf(pid)}, is ${killed ? 'put to death' : 'driven out of his country'} as a friend of Rome.`, 'bad');
-          return fx.join(killed ? `You do nothing. Months later a trader tells you how ${n} died` : `You do nothing. ${n} is driven from his people with nothing, and you hear no more of him`, r, mineOf(c) ? fx.dignitas(s, LEAVE.dignitasMine) : '');
+          return fx.join(killed ? `You do nothing. A trader who was there tells you how ${n} died` : `You do nothing. ${n} is driven from his people with nothing, and you hear no more of him`, r, mineOf(c) ? fx.dignitas(s, LEAVE.dignitasMine) : '');
         } },
     ],
   },

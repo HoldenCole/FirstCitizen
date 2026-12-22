@@ -274,7 +274,7 @@ const nudge = (f: ForeignPower, d: number): number => {
   f.you = clamp(before + d, -100, 100);
   return f.you - before;
 };
-const regard = (s: GameState, power: string, d: number): string => `their regard for you ${sgn(nudge(foreignOf(s, power), d))}`;
+const regard = (s: GameState, power: string, d: number): string => `the regard of ${POWER_DEFS[power]?.people ?? 'his people'} for you ${sgn(nudge(foreignOf(s, power), d))}`;
 const caesar = (s: GameState, d: number): string => {
   const pr = reigningPrinceps(s);
   if (!pr) return '';

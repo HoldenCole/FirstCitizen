@@ -53,7 +53,7 @@ psNamedBy ps_* publicaniAt publicaniFriend publicaniStake puer_* pupilAsked_* pu
 purpleOwed purplePaid purpleR purpleTick quaestioAt quakeYear raceMonth rcEndorseLast rebateBetDue rebateSeen reditusAmnesty reditusAt reditusNewReign
 refugeDone refugeExileAt refugeFrom refugeGap refugeHome refugeNext refugeRecall refugeStay refugeTaken refugeVisit regAurumAt regiusAsked regiusBond
 regiusDebts regiusFrom regiusStage relicsAt religionPetitionAt repealed_* repealed_lex_agraria ripaAt ripaLast ripaRaid ripaStart ripaTick ripaTrade
-riteL_* riteLaterAt_* riteLaterAt_lupercalia riteV_* riteW_* rite_* rivalBloc_* rivalConsul_* rivalLettersAt rivalOpposed rmDone_* robigoAt robigoLine
+riteHome_* rt_* seatedYear riteL_* riteLaterAt_* riteLaterAt_lupercalia riteV_* riteW_* rite_* rivalBloc_* rivalConsul_* rivalLettersAt rivalOpposed rmDone_* robigoAt robigoLine
 romeFriendAt romeLetter_1 romeLetter_2 rrLoan_* rrLoan_antiochus rulingAt salonMonth salutatioAt salutatioMonth salutatioSeen sawMartyrs sb_* scaenaAt
 scaenaBanSeen scaenaLaberius scaenaSon_* sceneMonth scuYear seaLoanAt seaLoanDue seaLoanSingle seaStorm seasonBack seasonDone seasonFrom seasonMonths
 seated_* secAsked secAt secFever secFreed secLoyal secOffered secSince secWill secularSeen sejFall sejOffer sellaAt sellaDied sellaDiedAt

@@ -162,6 +162,17 @@ export function matchHunger(p: Person): void {
   else if (p.traits.includes('content')) p.ambition = Math.min(p.ambition, 0.35);
 }
 
+/** A provincial's mother is of his own people, not of a senator's house: names cut on the stones of the women of Spain,
+ *  the Danube, the Rhine and Dacia, by the kin she has across the frontier or the province of the levy. Rolls no dice. */
+const NATIVE_WOMEN: Record<string, [string, string]> = {
+  batavian_kin: ['Louba', 'Louba'], across_danube: ['Zia', 'Zia'], hispania_citerior: ['Ambata', 'Boutia'], pannonia: ['Adnamata', 'Ategnata'],
+};
+function nativeMother(s: GameState, prov: string): void {
+  const m = s.people[s.people[s.playerId].motherId ?? ''];
+  const names = NATIVE_WOMEN[s.sflags.tieAbroad ?? ''] ?? NATIVE_WOMEN[prov];
+  if (m && names) m.nomen = names[m.birthMonth % 2];
+}
+
 export function makePerson(s: GameState, opts: Partial<Person> & { familyId: string; gender: 'm' | 'f'; birthYear: number; nomen: string; /** a real man of the fasti, named on purpose (engine/fasti.ts) */ keepName?: boolean }): Person {
   const p: Person = {
     id: newId(s),
@@ -503,6 +514,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
   }
   // the house's one friendship beyond the frontier, inherited with its name (engine/tieAbroad.ts; rolls no dice)
   inheritTie(s, opts.background);
+  if (opts.background === 'provincial') nativeMother(s, sc.auxLevy ?? sc.levy);
   // the tongues he speaks (engine/linguae.ts, R472): Latin, the Greek his schooling gave him, a provincial's own tongue
   s.player.tongues = newTongues(s, opts.background === 'provincial' ? sc.auxLevy ?? sc.levy : undefined);
   if (opts.background === 'miles' || opts.background === 'socius' || opts.background === 'provincial') {

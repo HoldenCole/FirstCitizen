@@ -83,7 +83,7 @@ it('setting out in winter the sea is shut: waiting costs stress and the governor
   expect(hint).toContain(`vow ${den(vowSum(s))} denarii to Neptune`);
   expect(hint).toContain(`opinion +${EARLY.staff}`);
   const wait = opt('iter_mare_clausum', 'Wait');
-  expect(wait.labelFn!(s, e.ctx)).toBe('Wait at Ostia for spring.');
+  expect(wait.labelFn!(s, e.ctx)).toBe('Wait at Ostia for a calm.');
   g.opinion = 0;
   wait.effect(s, e.ctx);
   expect(s.player.stress).toBe(20 + WAIT_STRESS);

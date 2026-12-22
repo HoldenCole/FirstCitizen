@@ -24,6 +24,9 @@ export const FOCI: FocusDef[] = [
   { id: 'estates', name: 'Your estates', desc: 'Manage your affairs, and rest when you need it.', actions: ['manage_estates', 'rest'] },
   { id: 'duty', name: 'Your duty', desc: 'The work of whatever post you hold: a board, the province, the treasury, the courts, the legions.', actions: ['govern', 'court_provincials', 'board_mint', 'board_watch', 'board_freedom', 'board_streets', 'audit_treasury', 'quaestor_grain', 'grain_supply', 'hold_court', 'serve_legions', 'manage_estates'] },
 ];
+/** The line of a focus as its age has it: the Forum's is the words of its own action, once the people have no assemblies
+ *  to be spoken to (data/periodWords.ts). */
+export const focusDesc = (s: GameState, f: FocusDef): string => (f.id === 'forum' ? ACTIONS.find((a) => a.id === 'speech_rostra')?.descNow?.(s) ?? f.desc : f.desc);
 export const FOCUS_BY_ID: Record<string, FocusDef> = Object.fromEntries(FOCI.map((f) => [f.id, f]));
 
 const open = (s: GameState, id: string) => { const a = ACTIONS.find((x) => x.id === id); return !!a && !a.arg && actionShown(s, a) && !actionBlocked(s, a); };

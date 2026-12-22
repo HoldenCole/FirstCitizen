@@ -27,7 +27,7 @@ import { clamp, rand } from './rng';
 import { age, player } from './util';
 import * as fx from './effects';
 import { atWarWithRome, foreignOf, foreignView, powersNow } from './foreignState';
-import { exterKey, exterus, isWoman } from './exteri';
+import { elderOf, exterKey, exterus, isWoman } from './exteri';
 import { hostTown } from './hospites';
 import { atSeat } from '../data/powers';
 import { giftFriends } from './xenia';
@@ -766,6 +766,8 @@ export function godThing(pid: string, short: string): string {
   const last = short.split(' ').pop() ?? '';
   return !d || d.god.includes(last) ? short : `${short} of ${d.god}`;
 }
+/** "father", or what the friend before him really was to him. */
+const elder = (s: GameState, c: Ctx): string => elderOf(s, s.exteri?.[String(c.key)]);
 const fatherThing = (s: GameState, c: Ctx): string => { const f = fatherOf(s, c); return f?.deus ? godThing(f.power, f.deus.short) : 'his people\'s god'; };
 const listAnd = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
 /** Why he sends no god: the house has his people's gods already (or, from a Jew, knows where his God takes gifts). */
@@ -776,8 +778,8 @@ function keptLine(s: GameState, c: Ctx, says: string): string {
   return `Your house has ${listAnd(gods)} from ${p.his} people already, ${says}, and a god should not be sent twice to one house`;
 }
 const OWN_OPEN: Opening[] = [
-  { ok: (s, c) => !!fatherOf(s, c), text: (s, c) => { const p = pro(c); return `${nameOf(c)} writes from ${town(s, c)}. ${p.His} father sent your house ${fatherThing(s, c)} once, and a god should not be sent twice to one house; so ${p.he} sends something of ${p.his} own: ${thingOf(ownOf(c), s.year)}. ${p.He} asks after ${p.his} father's god. Is it still honoured in your house?`; } },
-  { ok: (s, c) => !!fatherOf(s, c), text: (s, c) => { const p = pro(c); return `${nameOf(c)}'s messenger comes from ${town(s, c)} with a letter and ${thingOf(ownOf(c), s.year)}. ${p.He} would have sent ${p.his} people's god, the letter says, but ${p.his} father sent your house ${fatherThing(s, c)} long ago. Does it still have its place with you?`; } },
+  { ok: (s, c) => !!fatherOf(s, c), text: (s, c) => { const p = pro(c); return `${nameOf(c)} writes from ${town(s, c)}. ${p.His} ${elder(s, c)} sent your house ${fatherThing(s, c)} once, and a god should not be sent twice to one house; so ${p.he} sends something of ${p.his} own: ${thingOf(ownOf(c), s.year)}. ${p.He} asks after ${p.his} ${elder(s, c)}'s god. Is it still honoured in your house?`; } },
+  { ok: (s, c) => !!fatherOf(s, c), text: (s, c) => { const p = pro(c); return `${nameOf(c)}'s messenger comes from ${town(s, c)} with a letter and ${thingOf(ownOf(c), s.year)}. ${p.He} would have sent ${p.his} people's god, the letter says, but ${p.his} ${elder(s, c)} sent your house ${fatherThing(s, c)} long ago. Does it still have its place with you?`; } },
   { ok: (s, c) => !fatherOf(s, c), text: (s, c) => { const p = pro(c); return `${nameOf(c)} writes from ${town(s, c)}. ${keptLine(s, c, `${p.he} writes`)}; so ${p.he} sends something of ${p.his} own: ${thingOf(ownOf(c), s.year)}.`; } },
   { ok: (s, c) => !fatherOf(s, c), text: (s, c) => `${nameOf(c)}'s messenger comes from ${town(s, c)} with a letter and ${thingOf(ownOf(c), s.year)}. ${keptLine(s, c, 'the letter says')}.` },
 ];
@@ -800,11 +802,11 @@ function markOwn(s: GameState, c: Ctx): void {
 const fatherLabel = (s: GameState, c: Ctx): string => {
   const f = fatherOf(s, c), p = pro(c);
   const d = f?.deus;
-  if (!f || !d) return `Write that ${p.his} father's god is still honoured in your house.`;
+  if (!f || !d) return `Write that ${p.his} ${elder(s, c)}'s god is still honoured in your house.`;
   const g = godThing(f.power, d.short).replace(/^the /, '');
-  if (d.where === 'temple') return `Write that ${p.his} father's ${g} still stands in ${d.at ?? 'a temple of Rome'}, with ${p.his} father's name on the base.`;
-  if (d.where === 'kept') return `Take ${p.his} father's ${g} out of its chest, and set it up in your household shrine at last.`;
-  return `Write that ${p.his} father's ${g} still stands in your household shrine.`;
+  if (d.where === 'temple') return `Write that ${p.his} ${elder(s, c)}'s ${g} still stands in ${d.at ?? 'a temple of Rome'}, with ${p.his} ${elder(s, c)}'s name on the base.`;
+  if (d.where === 'kept') return `Take ${p.his} ${elder(s, c)}'s ${g} out of its chest, and set it up in your household shrine at last.`;
+  return `Write that ${p.his} ${elder(s, c)}'s ${g} still stands in your household shrine.`;
 };
 const fatherKeptC = (s: GameState, c: Ctx) => fatherOf(s, c)?.deus?.where === 'kept';
 
@@ -825,7 +827,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Answer him about his father\'s god.',
         labelFn: fatherLabel,
         hidden: (s, c) => !fatherOf(s, c),
-        blocked: (s, c) => (!fatherOf(s, c) ? 'He did not ask after his father\'s god.' : null),
+        blocked: (s, c) => (!fatherOf(s, c) ? 'He did not ask after an older gift.' : null),
         hint: (s, c) => `Free. ${fatherKeptC(s, c) ? 'Stress −2: the god has its place at last. ' : ''}${cap(regardHint(s, c, DEUS.answerRegard))}: nothing could please ${pro(c).him} more`,
         effect: (s, c) => {
           const f = fatherOf(s, c), p = pro(c);
@@ -833,10 +835,10 @@ const EV: Record<string, EventDef> = {
           const d = f?.deus;
           if (f && d?.where === 'kept') {
             f.deus = { short: d.short, where: 'home' };
-            return fx.join(`You have ${godThing(f.power, d.short)} brought up from the storeroom and set beside the Lares, and you write to ${nameOf(c)} that ${p.his} father's god has its place in your house at last`, fx.stress(s, -2), moveRegard(s, c, DEUS.answerRegard));
+            return fx.join(`You have ${godThing(f.power, d.short)} brought up from the storeroom and set beside the Lares, and you write to ${nameOf(c)} that ${p.his} ${elder(s, c)}'s god has its place in your house at last`, fx.stress(s, -2), moveRegard(s, c, DEUS.answerRegard));
           }
-          const where = d?.where === 'temple' ? `in ${d.at ?? 'a temple of Rome'}, with ${p.his} father's name cut on the base` : `in your household shrine, and a lamp burns before it on the feast days of ${p.his} people`;
-          return fx.join(`You write to ${nameOf(c)} that ${f && d ? godThing(f.power, d.short) : 'the god'} ${p.his} father sent still stands ${where}`, moveRegard(s, c, DEUS.answerRegard));
+          const where = d?.where === 'temple' ? `in ${d.at ?? 'a temple of Rome'}, with ${p.his} ${elder(s, c)}'s name cut on the base` : `in your household shrine, and a lamp burns before it on the feast days of ${p.his} people`;
+          return fx.join(`You write to ${nameOf(c)} that ${f && d ? godThing(f.power, d.short) : 'the god'} ${p.his} ${elder(s, c)} sent still stands ${where}`, moveRegard(s, c, DEUS.answerRegard));
         } },
       { label: 'Write to thank him.',
         labelFn: (_s, c) => `Write to thank ${pro(c).him} for ${ownOf(c).short}.`,

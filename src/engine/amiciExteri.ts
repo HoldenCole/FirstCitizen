@@ -25,7 +25,7 @@ import { atWarWithRome, attitudeWord, foreignOf, foreignView, mightWord, powersN
 import { POWER_DEFS, bordersIn, rulerIn, seatIn, type PowerDef } from '../data/powers';
 import { monthsFor, provinceNameIn } from '../data/world';
 import { capitalIn } from '../data/mapRegions';
-import { exterKey, exteriOf, isHouseFriend, isWoman, moveRegard, noteExterus, plainName, regardFromRecord, regardOf, regardWordOf } from './exteri';
+import { exterKey, exteriOf, guestRole, isHouseFriend, isWoman, moveRegard, noteExterus, plainName, regardFromRecord, regardOf, regardWordOf } from './exteri';
 import { hostTown } from './hospites';
 import { refugeCourt } from './abroadState';
 import { failingHeir } from './regisMors';
@@ -334,7 +334,7 @@ export function roleShort(s: GameState, x: Exterus): string {
   const p = pro(x);
   if (isHouseFriend(s, x.power, x.name)) return 'your guest-friend';
   if (reignsNow(s, x)) return x.role === 'prince' ? `the ${p.king} your house raised` : 'reigning';
-  const r: Record<Exterus['role'], string> = { friend: 'a friend of your house', go: 'a go-between', prince: 'raised in your house', hostage: 'once a hostage in your house', boy: 'the boy your house raised', guest: 'once lodged in your house', envoy: 'an envoy your house received', king: `a ${p.king} your house knows`, met: 'met abroad' };
+  const r: Record<Exterus['role'], string> = { friend: 'a friend of your house', go: 'a go-between', prince: 'raised in your house', hostage: 'once a hostage in your house', boy: 'the boy your house raised', guest: `once ${guestRole(x)}`, envoy: 'an envoy your house received', king: `a ${p.king} your house knows`, met: 'met abroad' };
   return r[x.role];
 }
 /** ", his court's +1", for the details: what his court's regard for you takes of his change. */

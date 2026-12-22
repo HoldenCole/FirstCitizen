@@ -68,11 +68,18 @@ export function informerMalus(s: GameState): number {
 /** From the fourth prosecution in a decade the Forum has a word for you: delator. */
 export const isInformer = (s: GameState): boolean => informerCount(s) >= 4;
 
-/** The best speaker in the Senate who is free to take your case: not a party to it, not of your house, not in exile. */
+/** Of one name and blood with the man on the other side: his house, or a brother or cousin in a house of the same name. */
+export const kinOfFoe = (s: GameState, p: Person): boolean => {
+  const t = s.player.trial;
+  const foe = t && s.people[t.playerRole === 'defendant' ? t.prosecutorId : t.defendantId];
+  return !!foe && foe.id !== p.id && (foe.familyId === p.familyId || foe.nomen === p.nomen && foe.cognomen === p.cognomen || foe.fatherId === p.id || p.fatherId === foe.id);
+};
+
+/** The best speaker in the Senate who is free to take your case: not a party to it, not of your house or his, not in exile. */
 export function findAdvocate(s: GameState): Person | undefined {
   const t = s.player.trial;
   return Object.values(s.people)
-    .filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.senator && p.id !== s.playerId && p.id !== t?.prosecutorId && p.id !== t?.defendantId && !wearsPurple(s, p) && !s.families[p.familyId]?.isPlayer)
+    .filter((p) => p.alive && !p.exiled && p.gender === 'm' && p.senator && p.id !== s.playerId && p.id !== t?.prosecutorId && p.id !== t?.defendantId && !wearsPurple(s, p) && !s.families[p.familyId]?.isPlayer && !kinOfFoe(s, p))
     .sort((a, b) => stat(b, 'oratory') - stat(a, 'oratory') || b.dignitas - a.dignitas)[0];
 }
 
@@ -315,7 +322,7 @@ export function benches(s: GameState): { forYou: Person[]; against: Person[] } {
   if (!t || t.playerRole !== 'defendant') return { forYou: [], against: [] };
   const ok = (p: Person | undefined): p is Person => !!p?.alive && !p.exiled && p.id !== t.prosecutorId && p.gender === 'm';
   const bs = s.player.bonds ?? [];
-  const forYou = [...new Set([...bs.filter((b) => b.broken === undefined && b.kind !== 'gratia' && b.kind !== 'fides').map((b) => b.pid), ...followers(s).map((p) => p.id)])].map((id) => s.people[id]).filter(ok).filter((p) => p.opinion >= 0); // your following comes too (engine/following.ts)
+  const forYou = [...new Set([...bs.filter((b) => b.broken === undefined && b.kind !== 'gratia' && b.kind !== 'fides').map((b) => b.pid), ...followers(s).map((p) => p.id)])].map((id) => s.people[id]).filter(ok).filter((p) => !kinOfFoe(s, p)).filter((p) => p.opinion >= 0); // your following comes too (engine/following.ts)
   const against = [...new Set(bs.filter((b) => b.broken !== undefined).map((b) => b.pid))].map((id) => s.people[id]).filter(ok).filter((p) => p.opinion < 0 && !forYou.includes(p));
   return { forYou, against };
 }

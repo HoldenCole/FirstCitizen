@@ -50,6 +50,7 @@ import { governorOf } from './provstate';
 import { shortName, yearLabel } from './util';
 import { staffWord } from './station';
 import { tripPlace } from './mercatorState';
+import { isCitizen } from './citizenState';
 
 export type PlaceKind = 'rome' | 'home' | 'province' | 'camp' | 'staff' | 'post' | 'embassy' | 'season' | 'school' | 'court' | 'road' | 'wedding' | 'prisoner' | 'exile';
 /** A month of the calendar (no year 0); a date with no month is a whole year ("until the end of 136 BC"). */
@@ -139,9 +140,11 @@ function generalIn(s: GameState, prov: string): string | undefined {
   return g?.alive ? shortName(g) : undefined;
 }
 /** A man of a home-town background (a soldier's son, a provincial, an Italian ally) whose house is at his own town, not
- *  Rome, until the Senate, an office or a candidacy makes him a man of the city. */
+ *  Rome, until the Senate, an office or a candidacy makes him a man of the city. A veteran who left the ranks a Roman
+ *  went to Rome (engine/soldier.ts endService), and his heirs were born there. */
 export function homeTownMan(s: GameState): boolean {
   const pc = s.people[s.playerId] as Person | undefined;
+  if ((s.flags.veteran && isCitizen(s)) || s.player.generation > 1) return false;
   return HOME_TOWN.has(s.sflags.background ?? '') && !!pc && !pc.senator && !pc.currentOffice && !s.player.candidacy;
 }
 /** The course abroad he is enrolled in (data/schools.ts `abroad`), if any. */

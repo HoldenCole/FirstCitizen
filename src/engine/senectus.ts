@@ -32,7 +32,7 @@ import { age, log, player, yearLabel } from './util';
 import * as fx from './effects';
 import { atWarWithRome, foreignOf, foreignView, powersNow, rulerNow } from './foreignState';
 import { POWER_DEFS, atSeat, civicPower, type RulerDef } from '../data/powers';
-import { bareName, exterKey, exterus, isHouseFriend, isWoman, knowExterus, plainName } from './exteri';
+import { bareName, exterKey, exterus, guestOnce, isHouseFriend, isWoman, knowExterus, plainName, recordsNamed } from './exteri';
 import { hostTown } from './hospites';
 import { youngNames } from './tieLetter';
 import { deusLine } from './deusHospitis';
@@ -268,7 +268,7 @@ function whoTo(x: Exterus): string {
   switch (x.role) {
     case 'prince': case 'boy': return `of ${people}, whom your house raised`;
     case 'hostage': return `of ${people}, once a hostage in your house`;
-    case 'guest': return `of ${people}, who lodged under your roof once`;
+    case 'guest': return `of ${people}, ${guestOnce(x)}`;
     case 'envoy': return `who came to your door among the envoys of ${people}`;
     case 'go': return `the go-between your house knew among ${people}`;
     default: return `whom your house knew among ${people}`;
@@ -301,7 +301,7 @@ const funeral = (c: Ctx) => {
   const p = proC(c);
   return tribal(c) ? `and ${peopleOf(c)} burned ${p.him} on a great pyre with ${p.his} horse and ${p.his} arms` : `and the court mourned ${p.him} for thirty days`;
 };
-const heirDesc = (c: Ctx) => (Number(c.known) ? `${heirOfC(c)}, who lodged under your roof once` : `${heirOfC(c)}, ${proC(c).his} heir`);
+const heirDesc = (s: GameState, c: Ctx) => (Number(c.known) ? `${heirOfC(c)}, ${guestOnce(recordsNamed(s, pidOf(c), heirOfC(c))[0])}` : `${heirOfC(c)}, ${proC(c).his} heir`);
 const pledged = (c: Ctx) => !!Number(c.pledged);
 
 const SENEX_OPEN: Opening[] = [
@@ -311,8 +311,8 @@ const SENEX_OPEN: Opening[] = [
 ];
 
 const OBIT_OPEN: Opening[] = [
-  { ok: (_s, c) => !Number(c.exile), text: (s, c) => { const p = proC(c); return `The letter is sealed in black wax: ${nameOf(c)} of ${townOf(s, c)} is dead, ${Number(c.age)} years old. It is from ${heirDesc(c)}, and it is short. The old ${p.man} spoke of your house at the end, and asked that ${p.his} half of the guest-token go to ${heirOfC(c)}. "I hold it now," ${heirOfC(c)} writes. "Is it still good at your door?"`; } },
-  { ok: (_s, c) => !Number(c.exile), text: (s, c) => `A rider from ${townOf(s, c)} brings news that will not wait for the ships: ${nameOf(c)} died ${season(s)}, ${Number(c.age)} years old, ${funeral(c)}. ${cap(heirDesc(c))}, has the half of the guest-token ${nameOf(c)} kept, and asks whether it is still good at your door.` },
+  { ok: (_s, c) => !Number(c.exile), text: (s, c) => { const p = proC(c); return `The letter is sealed in black wax: ${nameOf(c)} of ${townOf(s, c)} is dead, ${Number(c.age)} years old. It is from ${heirDesc(s, c)}, and it is short. The old ${p.man} spoke of your house at the end, and asked that ${p.his} half of the guest-token go to ${heirOfC(c)}. "I hold it now," ${heirOfC(c)} writes. "Is it still good at your door?"`; } },
+  { ok: (_s, c) => !Number(c.exile), text: (s, c) => `A rider from ${townOf(s, c)} brings news that will not wait for the ships: ${nameOf(c)} died ${season(s)}, ${Number(c.age)} years old, ${funeral(c)}. ${cap(heirDesc(s, c))}, has the half of the guest-token ${nameOf(c)} kept, and asks whether it is still good at your door.` },
   { ok: (_s, c) => !!Number(c.exile), text: (s, c) => { const p = proC(c); return `${nameOf(c)} died in the night, ${Number(c.age)} years old, in the house ${atSeat(townOf(s, c))} where ${p.he} took you in when Rome cast you out. You walked behind ${p.his} bier with ${heirOfC(c)}, and afterwards ${heirOfC(c)} took you aside: the half of the token was ${nameOf(c)}'s, and now it is ${p.his} heir's. Will your house hold to it?`; } },
 ];
 

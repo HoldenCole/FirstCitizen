@@ -356,7 +356,7 @@ function needApply(s: GameState, c: Ctx, sign: 1 | -1): string {
     case 'canvass': s.player.candidacy!.effort += d; return `canvassing ${sgn(d)}`;
     case 'senate': return fx.influence(s, d);
     case 'house': return fx.clients(s, d);
-    case 'staff': { const g = governor(s); if (!g) return ''; addOpinion(g, d, sign > 0 ? 'His officer crossed in winter to join him' : 'His officer waited for spring'); return `${shortName(g)}'s opinion ${sgn(d)}`; }
+    case 'staff': { const g = governor(s); if (!g) return ''; addOpinion(g, d, sign > 0 ? 'His officer crossed in winter to join him' : 'His officer waited for a calm sea'); return `${shortName(g)}'s opinion ${sgn(d)}`; }
     case 'post': { const p = s.player.post!; p.merit = clamp(p.merit + d, 0, 100); return `your merit in the post ${sgn(d)}`; }
   }
 }
@@ -377,9 +377,9 @@ const EV: Record<string, EventDef> = {
       return `${done} At ${c.port} the harbour-master shakes his head before you have finished asking: the sea is shut from the Ides of November to the Ides of March, and no captain who means to grow old sails now${isis}. One will, for enough money: the master of a grain ship says the wind is fair today, and may not be tomorrow. And ${needText(s, c)}.`;
     },
     options: [
-      { label: 'Wait for spring.', labelFn: (_s, c) => `Wait at ${c.port} for spring.`,
+      { label: 'Wait for a calm.', labelFn: (_s, c) => `Wait at ${c.port} for a calm.`,
         hint: (s, c) => `Weeks at the harbour (stress +${WAIT_STRESS}); ${needHint(s, c, -1)}`,
-        effect: (s, c) => fx.join(c.dir === 'home' ? 'You take rooms above the harbour and watch the sea for two months. You come home with the swallows' : 'You winter in an inn by the harbour, writing letters and watching the weather', fx.stress(s, WAIT_STRESS), needApply(s, c, -1)) },
+        effect: (s, c) => fx.join(c.dir === 'home' ? 'You take rooms above the harbour and watch the sea. In the third week it goes flat, and a captain with grey hair says that he would take his own mother across today; you come home ten days behind your letters' : 'You sit for three weeks in an inn by the harbour, writing letters and watching the weather, until a captain with grey hair likes the look of the morning', fx.stress(s, WAIT_STRESS), needApply(s, c, -1)) },
       { label: 'Sail now.', labelFn: (_s, c) => `Sail now, for ${den(winterFare(c))} denarii.`,
         hint: (s, c) => {
           const after = s.player.money - winterFare(c);
@@ -392,7 +392,7 @@ const EV: Record<string, EventDef> = {
             s.pending.unshift({ eventId: 'iter_tempestas', ctx: { ...c, season: 'closed', late: 1 } });
             return fx.join('You pay the captain\'s price. The grain ship clears the mole with the wind behind her; on the second day it backs into the south-west, and begins to rise', paid);
           }
-          return fx.join(c.dir === 'home' ? 'The wind holds for four days. You are in Rome while the men who waited are still counting gulls in their harbour inns' : `The wind holds, and you land in ${provName(c)} a month before anyone expected you`, paid, needApply(s, c, 1));
+          return fx.join(c.dir === 'home' ? 'The wind holds for four days. You are in Rome while the men who waited are still counting gulls in their harbour inns' : `The wind holds, and you land in ${provName(c)} before anyone expected you`, paid, needApply(s, c, 1));
         } },
     ],
   },

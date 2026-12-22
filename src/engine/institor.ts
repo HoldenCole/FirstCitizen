@@ -633,7 +633,7 @@ function fate(s: GameState, m: Man, d: Clades, p: number, how: 'rescue' | 'petit
   const base: Ctx = { name: m.name, city: m.city.id, wife: m.wife ?? '', son: m.son ?? '', sonAge: sonAge(s, m) ?? 0 };
   if (lives && how === 'off') {
     endMan(s, m, 'lost');
-    return fx.join(...parts, `${luckyIn(d)} Months later word comes that he has gone to Puteoli to start again. He does not write to you.`);
+    return fx.join(...parts, `${luckyIn(d)} Word comes that he has gone to Puteoli to start again. He does not write to you.`);
   }
   if (lives) {
     endMan(s, m, 'home');

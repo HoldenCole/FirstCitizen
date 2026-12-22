@@ -101,6 +101,8 @@ export function acquaintancesMonthly(s: GameState): void {
 type Ctx = Record<string, string | number>;
 const who = (s: GameState, c: Ctx) => list(s).find((a) => a.id === String(c.acq));
 const since = (s: GameState, a: Acquaintance) => `whom you met ${a.met === s.year ? 'this year' : `in ${yearLabel(a.met)}`}`;
+/** You sent him away, or he owes you nothing: he does not come back out of gratitude. */
+const slighted = (s: GameState, c: Ctx): boolean => (who(s, c)?.owed ?? 1) <= 0;
 const close = (s: GameState, c: Record<string, string | number>, what: string) => { const a = who(s, c); if (a) a.after = what; };
 
 /** What the man was sued for, and what he brings with him. */
@@ -122,6 +124,12 @@ const RETURNS: ((s: GameState, a: Acquaintance) => string)[] = [
   (s, a) => `You do not know him at first: ${a.name}, ${howOf(s, a)}, ${since(s, a)}, has grown stout and has three shops. ${heard(s)} He has shut all three for the morning and brought everyone who works in them.`,
   (s, a) => `The street outside is full. ${a.name}, ${howOf(s, a)}, ${since(s, a)}, has married the widow who owned his building, and the tenants now do as he says. ${heard(s)} Twenty of them are at your door, washed.`,
   (s, a) => `${a.name}, ${howOf(s, a)}, ${since(s, a)}, comes to your door leaning on a son as tall as the lintel. His sons have the business now, and all their friends are with them. ${heard(s)} "I told them whose door it was," he says.`,
+];
+/** How a client you sent away comes back: the man he has become, and he has not forgotten either. */
+const SLIGHTED: ((s: GameState, a: Acquaintance) => string)[] = [
+  (s, a) => `${a.name}, ${howOf(s, a)}, ${since(s, a)}, is head of his guild now. He goes by your door this morning with twenty men of his trade behind him, on the way to somebody else's. He stops, and points out to them the place where he stood.`,
+  (s, a) => `You do not know him at first: ${a.name}, ${howOf(s, a)}, ${since(s, a)}, has grown stout and has three shops. Over the counter of each of them he tells the story of the morning you sent him away. It has become a good story, and there are more people in it every year.`,
+  (s, a) => `${a.name}, ${howOf(s, a)}, ${since(s, a)}, has married the widow who owned his building, and the tenants now do as he says. Your steward hears what he says about you.`,
 ];
 const heard = (s: GameState) => (s.player.candidacy ? 'He has heard you are standing for office.' : 'He has heard you have enemies.');
 /** What the second man who sells secrets has for you, and what he sold when he went to others. */
@@ -170,12 +178,19 @@ const BACK: Record<string, EventDef> = {
   acq_back_client: {
     id: 'acq_back_client', image: '🧺', title: (s, c) => `${who(s, c)?.name ?? 'An Old Client'} Remembers`,
     valid: (s, c) => !!who(s, c),
-    text: (s, c) => at(RETURNS, c.v)(s, who(s, c)!),
-    options: [{ label: 'Welcome them.', hint: (s) => (s.player.candidacy ? 'Your canvassing +4' : 'Clients +4, popularity +2'), effect: (s, c) => {
+    text: (s, c) => at(slighted(s, c) ? SLIGHTED : RETURNS, c.v)(s, who(s, c)!),
+    options: [{ label: 'Welcome them.', hidden: slighted, blocked: (s, c) => (slighted(s, c) ? 'He has not come to you.' : null), hint: (s) => (s.player.candidacy ? 'Your canvassing +4' : 'Clients +4, popularity +2'), effect: (s, c) => {
       close(s, c, 'brought his people to your side');
       if (s.player.candidacy) { s.player.candidacy.effort += 4; return 'They walk the Forum for you every morning until the election. (Canvassing +4)'; }
       return fx.join('Twenty new faces at your morning door', fx.clients(s, 4), fx.popularity(s, 2));
-    } }],
+    } },
+    { label: 'Go out to him, and give him your hand.', hidden: (s, c) => !slighted(s, c), blocked: (s, c) => (slighted(s, c) ? null : 'He bears you no grudge.'),
+      hint: (s) => `Oratory check ${Math.round(fx.checkChance(s, 'oratory', 8) * 100)}%: he takes it (clients +1); otherwise popularity −3`, effect: (s, c) => {
+        if (fx.roll(s, fx.checkChance(s, 'oratory', 8))) { close(s, c, 'took your hand, though you had once sent him away'); return fx.join('You say his name before he has to say it, and that you were wrong. He looks at the hand for some time', fx.clients(s, 1)); }
+        close(s, c, 'would not take your hand'); return fx.join('He has his hands full, he says, and shows you that they are empty', fx.popularity(s, -3));
+      } },
+    { label: 'Let him talk.', hidden: (s, c) => !slighted(s, c), blocked: (s, c) => (slighted(s, c) ? null : 'He bears you no grudge.'),
+      hint: () => 'Popularity −2', effect: (s, c) => { close(s, c, 'told the street how you had sent him away'); return fx.join('He has been waiting some years to be asked about it, and people ask', fx.popularity(s, -2)); } }],
   },
   acq_back_poet: {
     id: 'acq_back_poet', image: '📜', title: (s, c) => `The Verses of ${who(s, c)?.name ?? 'a Poet'}`,

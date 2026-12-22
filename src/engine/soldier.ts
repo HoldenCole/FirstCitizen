@@ -67,9 +67,28 @@ export const keptFromItaly = (s: GameState): boolean => s.sflags.alliedChoice ==
 const openWars = (s: GameState, except?: string) =>
   s.world.wars.filter((w) => w.province !== except && PROVINCES[w.province] && isRomanIn(PROVINCES[w.province], s.year) && !(PROVINCES[w.province].theatre && keptFromItaly(s)));
 
+/** A legion marches to the war next to it before one at the other end of the world: of several, the ones no farther off
+ *  than half as far again as the nearest. A great war is never dropped: the Senate sends whom it must. */
+function nearest<W extends { province: string; hist?: string }>(wars: W[], from?: string): W[] {
+  const p = from ? PROVINCES[from] : undefined;
+  if (!p || wars.length < 2 || wars.some((w) => w.hist)) return wars;
+  const far = (w: W): number => Math.hypot((PROVINCES[w.province].lon - p.lon) * 0.75, PROVINCES[w.province].lat - p.lat);
+  const least = Math.min(...wars.map(far));
+  return wars.filter((w) => far(w) <= least * 1.5);
+}
+/** Why the legion is moved, by what it has been doing: the war here won, a camp hardly dug, or months of nothing. */
+function ordersWhy(s: GameState): string {
+  const sol = s.player.soldier!;
+  const men = sol.unit === 'auxilia' ? 'The cohort' : sol.unit === 'ala' ? 'The allied wing' : 'The legion';
+  const fought = s.flags.soldierWarYear !== undefined && s.year - s.flags.soldierWarYear <= 1;
+  if (fought) return `The war in ${provName(sol.province)} is over, and ${men.toLowerCase()} is wanted where there is another.`;
+  if (s.year - sol.enlistedYear < 1) return `You have hardly learned the way to the latrines when the trumpet calls everyone out. ${men} is needed elsewhere, and recruits march as well as anybody.`;
+  return `${men} has been idle too long.`;
+}
+
 /** Choose where a legion is needed: a great war first, then any war, else a garrison in Spain. */
 export function legionPosting(s: GameState, except?: string): string {
-  const wars = openWars(s, except);
+  const wars = nearest(openWars(s, except), except);
   const great = wars.filter((w) => w.hist);
   if (great.length) return pick(s, great).province;
   if (wars.length) return pick(s, wars).province;
@@ -454,10 +473,10 @@ const orders: EventDef = {
   valid: (s) => !!s.player.soldier && !decreeHolds(s),
   text: (s, c) => {
     const war = s.world.wars.find((w) => w.province === c.to);
-    return `The legion has been idle too long. Orders come from Rome: march to ${provName(String(c.to))}${war ? `, where Rome is at war with ${war.name}` : ''}.`;
+    return `${ordersWhy(s)} Orders come from Rome: march to ${provName(String(c.to))}${war ? `, where Rome is at war with ${war.name}` : ''}.`;
   },
   options: [
-    { label: 'March.', hint: (_s, c) => `Your legion moves to ${provName(String(c.to))}`, effect: (s, c) => { const sol = s.player.soldier!; sol.province = String(c.to); noteJourney(s, sol.province, 'ranks'); return `Weeks on the road, and then a new camp in ${provName(sol.province)}.`; } },
+    { label: 'March.', hint: (s, c) => `Your ${s.player.soldier?.unit === 'auxilia' ? 'cohort' : 'legion'} moves to ${provName(String(c.to))}`, effect: (s, c) => { const sol = s.player.soldier!; sol.province = String(c.to); noteJourney(s, sol.province, 'ranks'); return `Weeks on the road, and then a new camp in ${provName(sol.province)}.`; } },
     {
       label: 'Ask for your discharge instead.', hint: (s) => dischargeHint(s),
       blocked: (s) => decreeHolds(s) ?? ((s.player.soldier?.campaigns ?? 0) < 3 ? 'You need three campaigns before you may leave.' : null),
