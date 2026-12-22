@@ -179,3 +179,19 @@ export const CALLING_WORDS: Rungs = {
   redemptor: { hannibalic: { desc: 'Bid for the state\'s contracts: walls, tunics, corn for the fleet. The treasury is often empty, and one is paid when there is peace.' }, highEmpire: { desc: 'Build for Caesar and for people who would like to be noticed by him: baths, porticoes, roads. Win the lowest bid, then build for less.' }, ...both({ desc: 'Mend walls, baths and granaries at the state\'s price, with whichever guild has been told to help you.' }) },
   publicanus: { highEmpire: { desc: 'Take a share in a company that farms the customs and the mines. The land-tax has gone to Caesar\'s own men, and there is still very good business in what is left.' }, ...both({ desc: 'Bid for what the state still farms out: a customs post, a market due, a mine. You answer for the sum with all that you have.' }) },
 };
+
+/** What people say about prices, over the table of them. The numbers are the game's own and do not change with it. */
+export const PRICE_TALK: [from: number, to: number, words: string][] = [
+  [-9999, -217, 'Corn from Sicily, oil from the hills, and nobody talks of much but Hannibal and the harvest.'],
+  [-216, -202, 'It is the war. The farms are burnt or empty, the fleet has the oil, and salt has a price of its own. People ask what there is before they ask what it costs.'],
+  [-201, -134, 'There is corn from Sardinia and Africa, and money home from the East. The old men say that it all used to cost less, and that one used to need less of it.'],
+  [-133, -59, 'Corn is a matter for the tribunes now, and bread is what they promise. Oil and wine go by the news from the sea: pirates, or a fleet.'],
+  [-58, -31, 'Corn is free to a citizen with his name on the list. Everything else goes by who is at war with whom.'],
+  [-30, 235, 'The corn fleet comes in from Alexandria, and Caesar sees that it does. When it is late the theatre says so.'],
+  [236, 270, 'People quote one price in old silver and another in new. The second goes up while they are talking.'],
+  [271, 300, 'There is bread from the state, and pork. For the rest, people ask in what you mean to pay.'],
+  [301, 305, 'The edict of the four names a price for everything, and death for asking more. So a thing has the lawful price, at which there is none of it, and another one, which is told to you in the ear.'],
+  [306, 312, 'Nobody talks of the edict any longer, except as a joke. Prices are what they are, by the bag.'],
+  [313, 9999, 'Copper by the bag and gold by the piece. A thing costs the same in gold as it did last year, says everybody who has gold.'],
+];
+export const priceTalk = (year: number): string => PRICE_TALK.find(([a, b]) => year >= a && year <= b)![2];

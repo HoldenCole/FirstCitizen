@@ -34,7 +34,8 @@ import { currentHeir, highestTitle, legacyScore } from '../engine/family';
 import { Who } from './character';
 import { ERA_NAMES } from '../engine/era';
 import { factionName } from '../engine/senate';
-import { rung } from '../engine/cotidieState';
+import { dayYear, rung } from '../engine/cotidieState';
+import { priceTalk } from '../data/periodWords';
 import { lawEnacted, lastHeld, shortName, yearsBetween } from '../engine/util';
 import { isWard, TOGA_AGE } from '../engine/childState';
 import { isProdigy, studied } from '../engine/education';
@@ -703,6 +704,7 @@ export function Estates({ s }: { s: GameState }) {
               <tr key={i}><td><b>{VENTURES[v.kind].name}</b><div class="small muted">staked {fmtMoney(v.stake)} · {Math.round(v.odds * 100)}% to return ~{fmtMoney(ventureReturn(s, v.kind, v.stake))}</div></td><td class="small" style={{ textAlign: 'right' }}>{ventureLeft(s, v.due) ? `${ventureLeft(s, v.due)} mo` : VENTURES[v.kind].sea && SAILING_CLOSED.has(s.month) ? <span data-tip="The sea is closed from November to March: the cargo waits in port until April.">in port till April</span> : 'due'}</td></tr>
             ))}
           </tbody></table>
+          <p class="small">{priceTalk(dayYear(s) ?? s.year)}</p>
           <p class="small muted" data-tip="100 is a normal price. Grain is dear before the harvest and when the supply is short; farms and grain cargoes follow it, bakeries suffer from it.">Market prices: {marketLine(s)}{marketCauses(s).length ? ` — ${marketCauses(s).join(', ')}` : ''}</p>
         </div>
       </div>

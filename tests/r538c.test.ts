@@ -12,7 +12,7 @@ import { applauded } from '../src/engine/casusState';
 import { LINES } from '../src/data/periodLines';
 import { OFFICES, RANKS } from '../src/data/offices';
 import { CALLINGS } from '../src/data/trades';
-import { ACTION_WORDS, CALLING_WORDS, DECISION_WORDS, OFFICE_WORDS, RANK_WORDS } from '../src/data/periodWords';
+import { ACTION_WORDS, CALLING_WORDS, DECISION_WORDS, OFFICE_WORDS, PRICE_TALK, RANK_WORDS, priceTalk } from '../src/data/periodWords';
 import { PERIOD_IDS, PERIODS, periodOf, type Period } from '../src/data/periods';
 import type { Place } from '../src/data/dailyLife';
 import { dated, outOfYear } from '../src/data/datedThings';
@@ -179,6 +179,12 @@ describe('the standing actions in the words of the age', () => {
     const s = game('diocletian'), own = LINES.plausus!.tetrarchy!;
     expect(new Set(own.map(() => applauded(s)))).toEqual(new Set(own));
     expect(applauded(game('catiline'))).toMatch(/crowd applauds/);
+  });
+  it('talks of prices as people did', () => {
+    PRICE_TALK.slice(1).forEach(([from], i) => expect(from).toBe(PRICE_TALK[i][1] + 1));
+    for (const [from, to, w] of PRICE_TALK) for (const y of [Math.max(from, -218), Math.min(to, 400)]) expect(outOfYear(dated(w, y), y)).toEqual([]);
+    expect(priceTalk(-212)).toMatch(/It is the war/);
+    expect(priceTalk(303)).toMatch(/edict of the four/);
   });
   it('names only actions, decisions and gains that exist', () => {
     for (const id of Object.keys(ACTION_WORDS)) expect(ACTIONS.some((a) => a.id === id), id).toBe(true);
