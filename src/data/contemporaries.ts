@@ -26,6 +26,8 @@ export interface Figure {
   /** the month of his death (0-11), where history gives it (engine/contemporaries.ts): he does not die before it, and a told
    *  death comes in it */
   deathMonth?: number;
+  /** a chapter of a great war ('sertorius_perperna') whose winning tells his death: he lives until it is fought, and dies in it */
+  falls?: string;
   death?: string;
   /** a dated line of world news (its id in data/foreignNews.ts) after which his `death` is told, the month after it at
    *  the latest, even if he never reigned: once Valerian's capture has been told, he dies a captive, whoever reigns */
@@ -46,6 +48,15 @@ export interface Figure {
   reign?: number;
 }
 
+// Where the months of deaths come from (0 = January); the famous dates (the Ides of March, Pompey, Cicero) need no note.
+// Marcellus: late in the campaign of 208 BC, before Crispinus died of the same ambush at the year's end and a dictator was
+// named to hold the vote, November in this game (Livy 27.26-29, 27.33). Strabo: in the siege of Rome, before Octavius fell
+// and Cinna came in, November (Appian, Civil Wars 1.66-71). Otho 16 April, Vitellius 20 December 69; Vespasian 23 June 79;
+// Titus 13 September 81 (Suetonius); the elder Pliny on the second day of the eruption, 25 August (Pliny, Letters 6.16, 6.20).
+// Tigellinus: while Otho was still in Rome, before he marched on 14 March 69 (Tacitus, Histories 1.72, 1.90). In
+// data/interludes.ts: Saturninus and Glaucia about the day the new tribunes entered office, 10 December (Appian, Civil Wars
+// 1.32-33); Corbulo when Nero wintered in Greece (Dio 63.17), the month of the scene at Cenchreae (data/itinera.ts); Claudius
+// II in August 270 (Kienast, Römische Kaisertabelle), so that Aurelian is emperor for the war with the Iuthungi that autumn.
 export const CONTEMPORARIES: Record<string, Figure[]> = {
   hannibal: [
     { key: 'scipio_p', praenomen: 'Publius', nomen: 'Cornelius', cognomen: 'Scipio', born: -260, faction: 'optimates', stats: [9, 12, 7, 9, 9], traits: ['brave', 'honest'],
@@ -55,7 +66,7 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
     { key: 'fabius', praenomen: 'Quintus', nomen: 'Fabius', cognomen: 'Maximus', born: -280, faction: 'optimates', stats: [11, 13, 10, 12, 10], traits: ['stoic', 'pious', 'veteran'],
       bio: 'Twice consul, an old augur, slow and patient. They call him Verrucosus, "Warty", and his enemies call him slow.', held: [['quaestor', -265], ['consul', -233], ['censor', -230], ['consul', -228]], fate: [['dictator', -217], ['consul', -215], ['consul', -214], ['consul', -209]], dies: -203, death: 'in his bed, at a great age, before the end of the war he saved' },
     { key: 'marcellus', praenomen: 'Marcus', nomen: 'Claudius', cognomen: 'Marcellus', born: -268, faction: 'optimates', stats: [7, 16, 6, 7, 6], traits: ['brave', 'wrathful', 'veteran'],
-      bio: 'Consul in 222, when he killed a Gallic king with his own hand and dedicated the spoils of honour, the third Roman ever to do so. The Sword of Rome.', held: [['aedile', -226], ['praetor', -224], ['consul', -222]], fate: [['consul', -214], ['consul', -210], ['consul', -208]], dies: -208, death: 'killed in an ambush near Venusia, scouting a hill' },
+      bio: 'Consul in 222, when he killed a Gallic king with his own hand and dedicated the spoils of honour, the third Roman ever to do so. The Sword of Rome.', held: [['aedile', -226], ['praetor', -224], ['consul', -222]], fate: [['consul', -214], ['consul', -210], ['consul', -208]], dies: -208, deathMonth: 9, death: 'killed in an ambush near Venusia, scouting a hill' },
     { key: 'flaminius', praenomen: 'Gaius', nomen: 'Flaminius', born: -275, faction: 'populares', stats: [11, 9, 7, 9, 6], traits: ['ambitious', 'wrathful'],
       bio: 'The people\'s man: he gave the Gallic lands to the poor and built a road and a circus. The Senate loathes him.', held: [['tribune_plebs', -232], ['praetor', -227], ['consul', -223], ['censor', -220]], fate: [['consul', -217]], dies: -217, death: 'killed with his army in the fog by Lake Trasimene', diesIn: 'hannibal_trasimene', house: { patrician: false, prestige: 20, wealth: 200_000 } },
     { key: 'paullus', praenomen: 'Lucius', nomen: 'Aemilius', cognomen: 'Paullus', born: -265, faction: 'optimates', stats: [9, 11, 6, 9, 8], traits: ['honest'],
@@ -103,7 +114,7 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
     { key: 'sulla', praenomen: 'Lucius', nomen: 'Cornelius', cognomen: 'Sulla', born: -138, faction: 'optimates', stats: [12, 17, 15, 9, 13], traits: ['ambitious', 'deceitful', 'epicurean', 'veteran'],
       bio: 'An ex-praetor of a poor patrician line, with a face like a mulberry sprinkled with meal. He captured Jugurtha and Marius never forgave him for saying so.', held: [['quaestor', -107], ['praetor', -97]], fate: [['consul', -88], ['dictator', -82], ['consul', -80]], dies: -78, death: 'in retirement at Puteoli, writing his memoirs' },
     { key: 'strabo', praenomen: 'Gnaeus', nomen: 'Pompeius', cognomen: 'Strabo', born: -135, faction: 'moderates', stats: [7, 14, 11, 9, 6], traits: ['greedy', 'deceitful'],
-      bio: 'A Picene landowner with an army of his own clients. Cross-eyed, grasping, and very dangerous.', held: [['quaestor', -104], ['praetor', -92]], fate: [['consul', -89]], dies: -87, death: 'killed by lightning in his camp, they say, and his body dragged from the bier by the people' },
+      bio: 'A Picene landowner with an army of his own clients. Cross-eyed, grasping, and very dangerous.', held: [['quaestor', -104], ['praetor', -92]], fate: [['consul', -89]], dies: -87, deathMonth: 9, death: 'killed by lightning in his camp, they say, and his body dragged from the bier by the people' },
     { key: 'pompey', praenomen: 'Gnaeus', nomen: 'Pompeius', cognomen: 'Magnus', born: -106, faction: 'moderates', stats: [10, 17, 11, 12, 9], traits: ['ambitious', 'brave'],
       bio: 'Strabo\'s son, handsome and already in his father\'s camp.', fate: [['consul', -70], ['consul', -55], ['consul', -52]], dies: -48, deathMonth: 8 },
     { key: 'crassus_o', praenomen: 'Lucius', nomen: 'Licinius', cognomen: 'Crassus', born: -140, faction: 'optimates', stats: [18, 5, 9, 10, 14], traits: ['epicurean'],
@@ -111,7 +122,7 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
     { key: 'scaurus', praenomen: 'Marcus', nomen: 'Aemilius', cognomen: 'Scaurus', born: -163, faction: 'optimates', stats: [14, 9, 13, 11, 10], traits: ['greedy', 'stoic'],
       bio: 'Leader of the Senate (princeps senatus) these twenty years, consul in 115. Bribed by Jugurtha, everyone says; it has never been proved.', held: [['aedile', -122], ['praetor', -119], ['consul', -115], ['censor', -109]], dies: -89 },
     { key: 'sertorius', praenomen: 'Quintus', nomen: 'Sertorius', born: -123, faction: 'populares', stats: [10, 16, 10, 12, 9], traits: ['brave', 'honest', 'veteran'],
-      bio: 'A Sabine new man who scouted the camp of the Cimbri disguised as a Gaul and has just lost an eye fighting the Marsi. Quaestor this year.', held: [['quaestor', -91]], fate: [['praetor', -83]], dies: -72, death: 'murdered at a banquet in Spain by his own officers', house: { patrician: false, prestige: 10, wealth: 120_000 } },
+      bio: 'A Sabine new man who scouted the camp of the Cimbri disguised as a Gaul and has just lost an eye fighting the Marsi. Quaestor this year.', held: [['quaestor', -91]], fate: [['praetor', -83]], dies: -72, falls: 'sertorius_perperna', death: 'murdered at a banquet in Spain by his own officers', house: { patrician: false, prestige: 10, wealth: 120_000 } },
     { key: 'cicero_y', praenomen: 'Marcus', nomen: 'Tullius', cognomen: 'Cicero', born: -106, faction: 'moderates', stats: [19, 4, 10, 9, 18], traits: ['ambitious', 'craven'],
       bio: 'A boy of fifteen from Arpinum, Marius\' town, sent to Rome to learn law at Scaevola\'s feet.', fate: [['quaestor', -75], ['aedile', -69], ['praetor', -66], ['consul', -63]], dies: -43, deathMonth: 11, house: { patrician: false, prestige: 5, wealth: 180_000 } },
   ],
@@ -145,21 +156,21 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
     { key: 'trachalus', praenomen: 'Publius', nomen: 'Galerius', cognomen: 'Trachalus', born: 25, faction: 'moderates', stats: [15, 3, 9, 8, 12], traits: ['charismatic', 'famed_orator'],
       bio: 'Silius\' colleague this year, with the finest voice in the courts: Quintilian says it filled the basilica over four courts at once. If a new emperor needs speeches written, he will write them.', held: [['praetor', 63], ['consul', 68]] },
     { key: 'vespasian', scripted: true, praenomen: 'Titus', nomen: 'Flavius', cognomen: 'Vespasianus', born: 9, faction: 'moderates', stats: [9, 15, 11, 14, 8], traits: ['honest', 'veteran', 'greedy'],
-      bio: 'A tax-collector\'s son from Reate, consul in 51, disgraced for nodding off during one of Nero\'s recitals. Now he is crushing the Jewish revolt with three legions.', held: [['quaestor', 36], ['aedile', 38], ['praetor', 40], ['consul', 51]], dies: 79, house: { patrician: false, prestige: 20, wealth: 400_000 } },
+      bio: 'A tax-collector\'s son from Reate, consul in 51, disgraced for nodding off during one of Nero\'s recitals. Now he is crushing the Jewish revolt with three legions.', held: [['quaestor', 36], ['aedile', 38], ['praetor', 40], ['consul', 51]], dies: 79, deathMonth: 5, house: { patrician: false, prestige: 20, wealth: 400_000 } },
     { key: 'titus', scripted: true, praenomen: 'Titus', nomen: 'Flavius', cognomen: 'Vespasianus', born: 39, faction: 'moderates', stats: [12, 14, 9, 10, 11], traits: ['brave', 'ambitious'],
-      bio: 'Vespasian\'s son, commanding a legion in Judaea. Raised at court with Nero\'s brother Britannicus, who died at his side.', held: [['military_tribune', 60], ['quaestor', 64]], dies: 81 },
+      bio: 'Vespasian\'s son, commanding a legion in Judaea. Raised at court with Nero\'s brother Britannicus, who died at his side.', held: [['military_tribune', 60], ['quaestor', 64]], dies: 81, deathMonth: 8 },
     { key: 'vitellius', scripted: true, praenomen: 'Aulus', nomen: 'Vitellius', born: 15, faction: 'moderates', stats: [8, 6, 9, 6, 7], traits: ['epicurean', 'greedy'],
-      bio: 'Consul in 48, a famous glutton, a favourite of three emperors in turn for his skill at dice and chariots.', held: [['consul', 48]], dies: 69, death: 'dragged through the Forum by a rope round his neck and thrown into the Tiber', house: { patrician: false, prestige: 30, wealth: 300_000 } },
+      bio: 'Consul in 48, a famous glutton, a favourite of three emperors in turn for his skill at dice and chariots.', held: [['consul', 48]], dies: 69, deathMonth: 11, death: 'dragged through the Forum by a rope round his neck and thrown into the Tiber', house: { patrician: false, prestige: 30, wealth: 300_000 } },
     { key: 'otho', scripted: true, praenomen: 'Marcus', nomen: 'Salvius', cognomen: 'Otho', born: 32, faction: 'populares', stats: [10, 8, 12, 9, 7], traits: ['epicurean', 'ambitious'],
-      bio: 'Nero\'s old companion in pleasure, whose wife Poppaea Nero took. Sent off to govern Lusitania these ten years, where he has been, to everyone\'s surprise, a good governor.', held: [['quaestor', 58]], dies: 69, death: 'by his own hand, after one lost battle, to spare Rome a longer war', house: { patrician: false, prestige: 25, wealth: 500_000 } },
+      bio: 'Nero\'s old companion in pleasure, whose wife Poppaea Nero took. Sent off to govern Lusitania these ten years, where he has been, to everyone\'s surprise, a good governor.', held: [['quaestor', 58]], dies: 69, deathMonth: 3, death: 'by his own hand, after one lost battle, to spare Rome a longer war', house: { patrician: false, prestige: 25, wealth: 500_000 } },
     { key: 'verginius', praenomen: 'Lucius', nomen: 'Verginius', cognomen: 'Rufus', born: 14, faction: 'optimates', stats: [9, 13, 6, 10, 9], traits: ['honest', 'stoic'],
       bio: 'Governor of Upper Germany, a knight\'s son, consul in 63. His legions will offer him the purple more than once; he will refuse it every time.', held: [['consul', 63]], dies: 97, house: { patrician: false, prestige: 20, wealth: 300_000 } },
     { key: 'mucianus', praenomen: 'Gaius', nomen: 'Licinius', cognomen: 'Mucianus', born: 15, faction: 'moderates', stats: [13, 10, 14, 11, 13], traits: ['deceitful', 'epicurean'],
       bio: 'Governor of Syria, a writer on the wonders of the East, a man of pleasure and of intrigue. He and Vespasian dislike each other.', held: [['consul', 64]], dies: 76 },
     { key: 'pliny_e', praenomen: 'Gaius', nomen: 'Plinius', cognomen: 'Secundus', born: 23, faction: 'moderates', stats: [10, 9, 7, 13, 18], traits: ['honest'],
-      bio: 'A knight from Comum, cavalry officer, writing an encyclopaedia of everything in nature. He works by lamplight and has a slave read to him in the bath.', dies: 79, death: 'on the beach at Stabiae, leading the fleet to rescue the people under Vesuvius', house: { patrician: false, prestige: 10, wealth: 250_000 } },
+      bio: 'A knight from Comum, cavalry officer, writing an encyclopaedia of everything in nature. He works by lamplight and has a slave read to him in the bath.', dies: 79, deathMonth: 7, death: 'on the beach at Stabiae, leading the fleet to rescue the people under Vesuvius', house: { patrician: false, prestige: 10, wealth: 250_000 } },
     { key: 'tigellinus', praenomen: 'Gaius', nomen: 'Ofonius', cognomen: 'Tigellinus', born: 10, faction: 'moderates', stats: [6, 6, 15, 8, 5], traits: ['deceitful', 'greedy', 'wrathful'],
-      bio: 'Prefect of the Praetorian Guard, the son of an exile, who trained horses before he trained informers. He will desert Nero in his last hours.', dies: 69, death: 'by his own hand, cutting his throat with a razor among his concubines, on Otho\'s order', house: { patrician: false, prestige: 5, wealth: 600_000 } },
+      bio: 'Prefect of the Praetorian Guard, the son of an exile, who trained horses before he trained informers. He will desert Nero in his last hours.', dies: 69, deathMonth: 1, death: 'by his own hand, cutting his throat with a razor among his concubines, on Otho\'s order', house: { patrician: false, prestige: 5, wealth: 600_000 } },
   ],
   trajan: [
     { key: 'hadrian', reign: 117, praenomen: 'Publius', nomen: 'Aelius', cognomen: 'Hadrianus', born: 76, faction: 'moderates', stats: [14, 13, 13, 14, 17], traits: ['ambitious', 'deceitful'],
@@ -203,7 +214,7 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
     { key: 'constantius', praenomen: 'Marcus', nomen: 'Flavius Valerius', cognomen: 'Constantius', born: 250, faction: 'moderates', stats: [10, 14, 10, 12, 9], traits: ['honest', 'generous'],
       bio: 'Caesar in the West, called Chlorus, "the Pale". In his provinces the persecution goes no further than pulling down a few churches.', dies: 306, deathMonth: 6, death: 'at York, with his son Constantine at his side, who was hailed emperor by the army the same day', house: { patrician: false, prestige: 40, wealth: 700_000 } },
     { key: 'constantine_y', scripted: true, praenomen: 'Flavius', nomen: 'Valerius', cognomen: 'Constantinus', born: 272, faction: 'moderates', stats: [13, 17, 13, 13, 10], traits: ['brave', 'ambitious', 'charismatic'],
-      bio: 'Constantius\' son, kept at Diocletian\'s court in Nicomedia as a pledge for his father\'s loyalty.', dies: 337 },
+      bio: 'Constantius\' son, kept at Diocletian\'s court in Nicomedia as a pledge for his father\'s loyalty.', dies: 337, deathMonth: 4 },
     { key: 'maxentius_y', scripted: true, praenomen: 'Marcus', nomen: 'Aurelius Valerius', cognomen: 'Maxentius', born: 278, faction: 'populares', stats: [10, 8, 10, 9, 8], traits: ['epicurean', 'generous'],
       bio: 'Son of the Augustus Maximian and son-in-law of the Caesar Galerius, living on his estates near Rome and waiting to be named Caesar.', dies: 312, deathMonth: 9, death: 'drowned in the Tiber when the bridge of boats gave way under his fleeing army, at the Milvian Bridge' },
     { key: 'lactantius', cleric: true, praenomen: 'Lucius', nomen: 'Caecilius Firmianus', cognomen: 'Lactantius', born: 250, faction: 'moderates', stats: [17, 2, 6, 7, 18], traits: ['scholarly', 'honest'],

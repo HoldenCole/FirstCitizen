@@ -59,7 +59,7 @@ export interface ActionDef {
   /** returns null if allowed, else a reason */
   blocked?: (s: GameState) => string | null;
   /** probability of success to display (optional) */
-  odds?: (s: GameState, arg?: string) => number;
+  odds?: (s: GameState, arg?: string) => number | undefined;
   arg?: ActionArgSpec;
   /** hidden entirely unless this holds */
   visible?: (s: GameState) => boolean;
@@ -90,6 +90,10 @@ export function growthChance(s: GameState, k: StatKey): number {
 
 /** A master has nothing left to learn by practice: skill 15 or more, and the odds of growth at their floor. */
 export const mastered = (s: GameState, k: StatKey, p = growthChance(s, k)): boolean => stat(player(s), k) >= 15 && p <= 0.05;
+/** The odds shown for a month of practice: none for a master, whom it can teach nothing. */
+export const studyOdds = (s: GameState, k: StatKey): number | undefined => { const p = growthChance(s, k); return mastered(s, k, p) ? undefined : p; };
+/** What the odds are for, where the work gives something besides; a master is told that only the rest is left. */
+const forPoint = (s: GameState, k: StatKey, what: string): string => (mastered(s, k) ? `You are a master: it can teach you nothing more (${STAT_NAMES[k]} ${stat(player(s), k)}).` : what);
 /** What a won case pays, said as the law of the year has it: gifts were forbidden to an advocate from 204 BC, and small
  *  presents came all the same; Claudius allowed a fee in AD 47 (Tacitus, Annals 11.5-7; engine/honorarium.ts has the
  *  large purses that can be charged against you). */
@@ -198,7 +202,7 @@ export const ACTIONS: ActionDef[] = [
   // ——— Self ———
   {
     id: 'study_rhetoric', name: 'Study Rhetoric', category: 'self', desc: 'Hire a Greek rhetor and declaim until your throat is raw.',
-    cost: (s) => 60 + rankOf(s, player(s)) * 40, odds: (s) => growthChance(s, 'oratory'),
+    cost: (s) => 60 + rankOf(s, player(s)) * 40, odds: (s) => studyOdds(s, 'oratory'),
     // the Senate's expulsions never lasted: the rhetors drift back within a couple of years
     blocked: (s) => (s.flags.lastExpulsion !== undefined && s.year - s.flags.lastExpulsion < 2 && s.player.inRome ? 'The Senate has expelled the Greek rhetoricians; they will drift back within a year or two.' : masteredBlock(s, 'oratory')),
     run: (s) => {
@@ -211,7 +215,7 @@ export const ACTIONS: ActionDef[] = [
     // the Campus Martius at home; abroad, the drill-field of the camp, or wherever an exile can find a sparring partner.
     // Like any study it may be taken more than once a month (a standing focus does), at falling odds (growthChance).
     id: 'train_arms', name: 'Train at Arms', category: 'self', desc: 'Sword, javelin, horse, and a river swum in full kit.',
-    odds: (s) => growthChance(s, 'martial'), blocked: (s) => armsBar(s) ?? masteredBlock(s, 'martial'),
+    odds: (s) => studyOdds(s, 'martial'), blocked: (s) => armsBar(s) ?? masteredBlock(s, 'martial'),
     run: (s) => {
       const hp = fx.health(s, 1), strain = fx.stress(s, 1);
       const g = armsGround(s);
@@ -220,7 +224,8 @@ export const ACTIONS: ActionDef[] = [
   },
   {
     id: 'study_philosophy', name: 'Read Philosophy', category: 'self', desc: 'Plato, Panaetius, Epicurus. Calms the mind and sharpens it.',
-    cost: () => 40, odds: (s) => growthChance(s, 'learning'), blocked: readBar,
+    cost: () => 40, odds: (s) => studyOdds(s, 'learning'), blocked: readBar,
+    gain: (s) => `Stress −4. ${forPoint(s, 'learning', 'The odds are for a point of learning.')}`,
     run: (s) => {
       fx.money(s, -40);
       const calm = fx.stress(s, -4);
@@ -234,8 +239,8 @@ export const ACTIONS: ActionDef[] = [
   },
   {
     id: 'manage_estates', name: 'Manage Your Affairs', category: 'self', desc: 'Go over the accounts with your freedmen, repair properties, chase debtors.',
-    gain: (s) => `Repairs every property (condition +12) and squeezes out about ${Math.round((0.1 + stat(player(s), 'stewardship') / 60) * 100)}% of their monthly income again; the odds are for a point of stewardship.`,
-    odds: (s) => growthChance(s, 'stewardship'),
+    gain: (s) => `Repairs every property (condition +12) and squeezes out about ${Math.round((0.1 + stat(player(s), 'stewardship') / 60) * 100)}% of their monthly income again. ${forPoint(s, 'stewardship', 'The odds are for a point of stewardship.')}`,
+    odds: (s) => studyOdds(s, 'stewardship'),
     run: (s) => {
       let bonus = 0;
       for (const pr of s.player.properties) {
@@ -309,7 +314,8 @@ export const ACTIONS: ActionDef[] = [
   },
   {
     id: 'cultivate_informants', name: 'Cultivate Informants', category: 'self', desc: 'Slaves, barbers and bath attendants hear everything. Pay them to tell you.',
-    cost: () => 150, odds: (s) => growthChance(s, 'intrigue'),
+    cost: () => 150, odds: (s) => studyOdds(s, 'intrigue'),
+    gain: (s) => `Influence +1. ${forPoint(s, 'intrigue', 'The odds are for a point of intrigue.')}`,
     run: (s) => {
       fx.money(s, -150);
       const g = study(s, 'intrigue', ['Your web of whispers grows.', 'Your informants bring only gossip.']);
@@ -356,7 +362,7 @@ export const ACTIONS: ActionDef[] = [
   {
     id: 'contubernium', name: 'Join a General\u2019s Staff', category: 'social', desc: 'Contubernium: serve as a young aide in a commander\u2019s tent. Learn war by watching it.',
     visible: (s) => age(s, player(s)) >= 17 && age(s, player(s)) < 26 && !player(s).senator && !s.player.soldier,
-    odds: (s) => growthChance(s, 'martial'),
+    odds: (s) => studyOdds(s, 'martial'),
     run: (s) => {
       const g = study(s, 'martial', ['You learn how a legion is moved and fed.', 'Mostly you carry messages.'], ['The general\'s tent is all maps and wine, and you are not asked in.', 'A month escorting the baggage teaches you a great deal about mules.']);
       // carrying the general's letters up to an army at war: an ambush on the road, once in three years at most, and never
@@ -405,7 +411,7 @@ export const ACTIONS: ActionDef[] = [
     },
     run: (s, fid) => {
       const c = banquetCost(s);
-      fx.money(s, -c);
+      const paid = fx.money(s, -c);
       const r = rankOf(s, player(s));
       const fam = fid ? s.families[fid] : undefined;
       let rel = '';
@@ -417,7 +423,7 @@ export const ACTIONS: ActionDef[] = [
         rel = ` The ${gentes(fam.nomen)} are charmed (+${d} relation).`;
       }
       const menu = ownLine(s, 'menu') ?? vary(s, ['Dormice in honey, Falernian wine, a poet reciting.', 'Oysters from the Lucrine lake, a boar carved at the table, and a lyre-player nobody listens to.', 'Peacock, cheap wine in good jars, and a quarrel about Greek philosophy that ends in laughter.', 'A simple country dinner, as the old Romans ate it; your guests say it is charming and eat everything.', 'Fish sauce from Spain, sow\'s udder stuffed with sea urchins, and dancers from Gades.', 'A dinner in the garden under the vines, with the best talk in Rome and the worst cook.'], s.stats.monthsPlayed);
-      return `${menu} ${fx.influence(s, 3 + r)}, ${fx.stress(s, -4)}.${rel}`;
+      return `${menu} ${fx.join(paid, fx.influence(s, 3 + r), fx.stress(s, -4))}${rel}`;
     },
   },
   {
@@ -566,13 +572,13 @@ export const ACTIONS: ActionDef[] = [
     gain: () => `${Math.round(HITCH_CHANCE.munus * 100)}% the day goes wrong (the beasts do not come, or the crowd demands a gladiator's freedom), and you must decide what to do.`,
     run: (s, lvl) => {
       const l = Number(lvl);
-      fx.money(s, -gamesCost(l));
+      const paid = fx.money(s, -gamesCost(l));
       // the day may go wrong (engine/games.ts stages it): panthers that never came, or a crowd that wants mercy
       maybeHitch(s, 'munus', gamesCost(l));
       const aedile = player(s).currentOffice === 'aedile';
       const pop = [7, 15, 26][l] * (aedile ? 1.5 : 1);
       const dig = [3, 8, 18][l] * (aedile ? 1.5 : 1);
-      return `${aedile ? 'As aedile you stage the official games with unheard-of splendour.' : 'The arena roars your name.'} ${fx.popularity(s, Math.round(pop))}, ${fx.dignitas(s, Math.round(dig))}.`;
+      return `${aedile ? 'As aedile you stage the official games with unheard-of splendour.' : 'The arena roars your name.'} ${paid}, ${fx.popularity(s, Math.round(pop))}, ${fx.dignitas(s, Math.round(dig))}.`;
     },
   },
   {
@@ -697,7 +703,7 @@ export const ACTIONS: ActionDef[] = [
   // ——— Office duties ———
   {
     id: 'serve_legions', name: 'Serve with the Legions', category: 'office', desc: 'March and drill with your legion. A chance to distinguish yourself in action.',
-    gain: () => 'The odds are for a point of martial skill; now and then a duty to decide (the levy, the watch, a road, a quarrel; an ambush if Rome is at war), at most once in three months.',
+    gain: (s) => `${forPoint(s, 'martial', 'The chance is of a point of martial skill.')} Now and then a duty to decide (the levy, the watch, a road, a quarrel; an ambush if Rome is at war), at most once in three months.`,
     visible: (s) => player(s).currentOffice === 'military_tribune',
     run: (s) => {
       const g = study(s, 'martial', ['You learn the trade of command.', 'Long marches, little learning.'], [s.month >= 10 || s.month <= 2 ? 'The legion sits in winter quarters and you inspect latrines.' : 'The legion digs ditches and fills them in again, and you inspect latrines.', 'You spend the month on the accounts of the grain wagons.', 'A fever in the camp keeps you on your back for a fortnight.', 'The legate keeps his tribunes for errands, not for command.', 'Twenty miles a day through the hills, and nothing to show for it.']);

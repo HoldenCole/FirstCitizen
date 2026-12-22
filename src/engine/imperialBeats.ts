@@ -11,7 +11,7 @@ const byName = (s: GameState, nomen: string, cognomen: string): Person | undefin
   Object.values(s.people).find((p) => p.alive && p.nomen === nomen && p.cognomen === cognomen && p.gender === 'm');
 
 /** Keys whose deaths these beats tell; the ordinary death clock leaves them alone while the beats run. */
-export const FLAVIAN_SCRIPTED = new Set(['otho', 'vitellius', 'vespasian', 'titus']);
+export const FLAVIAN_SCRIPTED = new Set(['otho', 'vitellius', 'vespasian', 'titus', 'pliny_e']);
 export const flavianScriptActive = (s: GameState): boolean => s.flags.fourEmperors === 1;
 
 function crown(s: GameState, p: Person): void {
@@ -93,9 +93,10 @@ export function flavianBeats(s: GameState): void {
   }
   if (step === 6 && at(s, 79, 7)) {
     s.flags.feStep = 7;
-    log(s, 'Vesuvius erupts. Pompeii and Herculaneum vanish under ash and fire. The admiral of the fleet at Misenum, Pliny, sails into the cloud to rescue the people on the shore and does not come back.', 'politics');
+    // the mountain itself is told as the month comes in (engine/versurae.ts), and the admiral's end once, by his death
+    if (s.flags.ver_ash === undefined) log(s, 'Vesuvius erupts. Pompeii and Herculaneum vanish under ash and fire.', 'politics');
     const pliny = byHist(s, 'pliny_e');
-    if (pliny) killPerson(s, pliny, ', on the beach at Stabiae, leading the fleet to rescue the people under Vesuvius');
+    if (pliny) killPerson(s, pliny, ', admiral of the fleet at Misenum: he sailed into the cloud under Vesuvius to take the people off the shore, and died on the beach at Stabiae');
     return;
   }
   // September 81: Titus dies of a fever; his brother Domitian is hailed.

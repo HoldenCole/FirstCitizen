@@ -20,6 +20,8 @@ import { censorSeat, censorsDue, censorsOf, chiefPriestOf, consulsOut, electionN
 import { remember, rivalCanvass } from './rivalState';
 import { chance, gauss, pick, rand, randInt, shuffle } from './rng';
 import { makePerson } from './newgame';
+import { heirsElder } from './childState';
+import { relationLabel } from './family';
 import { addOpinion, addYears, hasHeld, lastHeld, log, player, seatsFor, shortName, stat, yearsBetween, lawEnacted, addRelation, alliedFamilies, debtorSenators } from './util';
 
 /** History gave him this office in the year after `year`'s elections: a famous man's career (data/contemporaries.ts), or a
@@ -232,10 +234,10 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     if (s.sflags.leaderOf) parts.push([`Leader of the ${factionName(s, s.sflags.leaderOf as Faction)}`, 3]);
     const decs = s.player.decorations?.length ?? 0;
     if (decs) parts.push([`Decorations for valour (${decs})`, Math.min(8, decs * 2)]);
-    const father = s.sflags.heirFather && !s.sflags.heirInherited ? s.people[s.sflags.heirFather] : undefined;
+    const father = s.sflags.heirInherited ? undefined : heirsElder(s);
     const boyhood = (s.player.friends ?? []).filter((id) => s.people[id]?.alive && !s.people[id].exiled);
     if (boyhood.length) parts.push([`Your boyhood friends canvass for you (${boyhood.length})`, Math.min(4, boyhood.length)]);
-    if (father?.alive && !father.exiled) parts.push([`Your father, ${father.praenomen} ${father.nomen}, canvasses for you`, father.opinion >= 20 ? 6 : 2]);
+    if (father?.alive && !father.exiled) parts.push([`Your ${relationLabel(s, father)}, ${father.praenomen} ${father.nomen}, canvasses for you`, father.opinion >= 20 ? 6 : 2]);
     for (const pr of electionReligion(s)) parts.push(pr);
     for (const pr of decisionElectionParts(s, office)) parts.push(pr);
     for (const pr of kinElectionParts(s)) parts.push(pr);

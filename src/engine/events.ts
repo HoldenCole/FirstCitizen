@@ -548,7 +548,7 @@ export const EVENTS: Record<string, EventDef> = {
     },
     options: [
       { label: 'Hold a feast for the clients.', labelFn: (s) => (atHome(s) || inNewRome(s) ? 'Hold a feast for the clients.' : 'Write home: hold a feast for the clients in your name.'), hint: () => '−1,000 denarii; clients +3, stress −5', effect: (s) => fx.join(fx.money(s, -1000), fx.clients(s, 3), fx.stress(s, -5)) },
-      { label: 'A quiet family celebration.', labelFn: (s) => (atHome(s) || inNewRome(s) ? 'A quiet family celebration.' : 'Drink to the child with the men around you, and write home.'), hint: () => 'Stress −3', effect: (s) => fx.stress(s, -3) },
+      { label: 'A quiet family celebration.', labelFn: (s) => (atHome(s) || inNewRome(s) ? 'A quiet family celebration.' : 'Drink to the child with the men around you, and write home.'), hint: () => 'Stress −3', effect: (s) => fx.join(atHome(s) || inNewRome(s) ? 'The lamps are left burning late, and the whole household comes in, one after another, to look' : 'They drink to the child, and then to you, and your letter goes home with the next rider', fx.stress(s, -3)) },
     ],
   },
   death_in_family: {
@@ -1104,7 +1104,7 @@ export const EVENTS: Record<string, EventDef> = {
     // a man who only withdrew to his estates (engine/arcs.ts withdraw) was never condemned: he simply comes home
     id: 'exile_ends', image: '🏛', title: (s) => (s.flags.withdrawn ? 'Back to Rome' : 'Recalled from Exile'),
     text: (s) => (s.flags.withdrawn ? 'The storm has passed. You come back into the city by the gate you left it by, and your own doorkeeper looks at you twice before he opens; your enemies say you hid, your friends that you were wise.' : imperialNames(s) ? 'Caesar has pardoned you. A letter under the imperial seal grants you his indulgence: you may come home. Friends meet you on the Appian Way, and some who were never your friends.' : 'A friendly tribune has carried a law recalling you from exile. The whole of Italy seems to turn out to greet you on the Appian Way.'),
-    options: [{ label: 'Return to Rome.', effect: (s) => { const pc = player(s); pc.exiled = false; s.player.inRome = true; delete s.flags.exileUntil; const quiet = !!s.flags.withdrawn; delete s.flags.withdrawn; return quiet ? fx.stress(s, -8) : fx.join(fx.popularity(s, 8), fx.stress(s, -15)); } }],
+    options: [{ label: 'Return to Rome.', effect: (s) => { const pc = player(s); pc.exiled = false; s.player.inRome = true; delete s.flags.exileUntil; const quiet = !!s.flags.withdrawn; delete s.flags.withdrawn; return quiet ? fx.join('You sleep in your own bed. By the next evening it is as if you had been away a week', fx.stress(s, -8)) : fx.join(fx.popularity(s, 8), fx.stress(s, -15)); } }],
   },
   exile_letters: {
     id: 'exile_letters', image: '✉', title: () => 'Letters from Rome',

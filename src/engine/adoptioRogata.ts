@@ -29,7 +29,7 @@ import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick, randInt } from './rng';
 import * as fx from './effects';
 import { addOpinion, addRelation, age, fullName, gentes, highestOffice, log, player, playerFamilyMembers, sgn, shortName, yearLabel } from './util';
-import { isWard } from './childState';
+import { heirsElder, isWard } from './childState';
 import { isEmancipated } from './decisionState';
 import { currentHeir, relationLabel } from './family';
 import { remember } from './rivalState';
@@ -110,8 +110,7 @@ export function sonToAsk(s: GameState): Person | undefined {
 
 /** Your house is worth asking, and its sons are yours to give (in the heir's start a living father holds them). */
 export function worthAsking(s: GameState): boolean {
-  const father = s.sflags.heirFather ? s.people[s.sflags.heirFather] : undefined;
-  if (father?.alive) return false;
+  if (heirsElder(s)) return false;
   return s.families[s.playerFamilyId].prestige >= HOUSE_MIN || player(s).senator;
 }
 

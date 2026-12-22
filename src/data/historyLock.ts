@@ -332,7 +332,7 @@ export const DATED_NEWS: { id: string; year: number; month: number; kind: 'war' 
 /** Summers when no one could say who would be consul in January, or the men then named never took office: what the city
  *  hears in place of two names. Keyed by the consuls' year. */
 export const NO_NAMES: Record<number, string> = {
-  [-215]: 'The consuls elected for next year: L. Postumius Albinus and Ti. Sempronius Gracchus.', // Livy 23.24.3
+  [-215]: 'The consuls elected for the year that begins on the Ides of March: Ti. Sempronius Gracchus and Q. Fabius Maximus.', // Livy 23.31.14; Postumius, elected first, is dead by now (23.24)
   [-86]: 'The summer ends with no consuls elected. Cinna is out of Rome raising an army against the men who drove him out, and no one can hold a vote.', // Appian, Civil Wars 1.65-66, 1.75
   [-55]: 'The summer ends with no consuls elected. The tribunes forbid every day named for the vote, and Pompey and Crassus wait for the winter.', // Dio 39.27-31
   [-53]: 'The summer ends with no consuls elected. Every candidate is accused of buying votes, and the elections are put off again.', // Cicero, To Atticus 4.17; Dio 40.17, 40.45

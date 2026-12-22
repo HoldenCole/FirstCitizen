@@ -212,7 +212,7 @@ const HOUSE_EVENTS: Record<string, EventDef> = {
     text: (s, c) => `Some of your clients have been seen in the atrium of the ${famName(s, c)} at the morning salutatio. Better gifts, they say. Better prospects.`,
     options: [
       { label: 'Match their gifts.', hint: (s) => `Costs ${fmtMoney(s.player.clients * 8)} denarii`, blocked: (s) => (s.player.money < s.player.clients * 8 ? 'Not enough money' : null), effect: (s) => fx.money(s, -Math.round(s.player.clients * 8)) },
-      { label: 'Let the faithless go.', hint: (s) => `Clients −${Math.round(s.player.clients * 0.12)}`, effect: (s) => fx.clients(s, -Math.round(s.player.clients * 0.12)) },
+      { label: 'Let the faithless go.', hint: (s) => `Clients −${Math.round(s.player.clients * 0.12)}`, effect: (s) => fx.join('Their places at the morning salutation stand empty, and are filled in time', fx.clients(s, -Math.round(s.player.clients * 0.12))) },
     ],
   },
   feud_informer: {
@@ -271,16 +271,16 @@ ACTIONS.push(
     odds: (s) => reconcileChance(s),
     run: (s) => {
       const f = nemesis(s)!;
-      fx.money(s, -(3000 + f.prestige * 100));
+      const paid = fx.money(s, -(3000 + f.prestige * 100));
       if (rand(s) < reconcileChance(s)) {
         const before = f.relation;
         addRelation(s, f.id, 25);
         const h = headOf(s, f);
         if (h) addOpinion(h, 20);
-        return `${h ? shortName(h) : 'Their head'} receives your gifts with cold courtesy. (Relation with the ${gentes(f.nomen)} ${signed(f.relation - before)})${f.relation <= FEUD_CAP ? ' Gifts will soften them no further: to end the feud, offer terms.' : ''}`;
+        return `${h ? shortName(h) : 'Their head'} receives your gifts with cold courtesy. ${paid}. (Relation with the ${gentes(f.nomen)} ${signed(f.relation - before)})${f.relation <= FEUD_CAP ? ' Gifts will soften them no further: to end the feud, offer terms.' : ''}`;
       }
       addRelation(s, f.id, 4);
-      return `The gifts are accepted; the hatred is not. (Relation with the ${gentes(f.nomen)} +4)`;
+      return `The gifts are accepted; the hatred is not. ${paid}. (Relation with the ${gentes(f.nomen)} +4)`;
     },
   },
   {

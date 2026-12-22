@@ -161,6 +161,7 @@ export const dueAt = (s: GameState, id: string): number | undefined => s.flags[A
 function removeChild(s: GameState, k: Person): void {
   for (const pid of [k.fatherId, k.motherId]) { const p = pid ? s.people[pid] : undefined; if (p) p.childrenIds = p.childrenIds.filter((x) => x !== k.id); }
   if (s.player.heirId === k.id) s.player.heirId = undefined;
+  if (k.motherId) s.flags[`bore_${k.motherId}`] = k.birthYear * 12 + (k.birthMonth ?? 0); // she still needs her year between children (family.ts birthTick)
   k.alive = false; // a stale list that still holds the old record passes over it
   delete s.people[k.id];
   s.flags.famEpoch = (s.flags.famEpoch ?? 0) + 1;

@@ -45,11 +45,10 @@ function deaths(s: GameState): void {
     if (!d || d.dies !== s.year || s.month < (d.month ?? 7) || !happens(s, d)) continue;
     // a battle's dead fall with it: the day may still be to come this month
     if (d.battle && !s.sflags[`hwc_${d.battle}`] && s.world.wars.some((w) => w.hist === d.battle!.split('_')[0])) continue;
-    const told = p.dignitas > 150 || s.families[p.familyId]?.headId === p.id;
-    const lines = s.log.length;
+    const last = s.log[s.log.length - 1];
     killPerson(s, p, d.how, d.quiet);
-    if (d.quiet) s.log.splice(lines); // told once, by the news
-    else if (!told) log(s, `${shortName(p)} has died${d.how}.`, 'politics');
+    if (d.quiet) while (s.log.length && s.log[s.log.length - 1] !== last) s.log.pop(); // told once, by the news
+    else if (s.log[s.log.length - 1] === last) log(s, `${shortName(p)} has died${d.how}.`, 'politics');
   }
 }
 

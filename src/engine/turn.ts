@@ -41,7 +41,7 @@ import { cannensesMonthly } from './cannenses';
 import { SOLDIER_RANKS, soldierMonthly } from './soldier';
 import { seasonMonthly } from './season';
 import { citizenshipMonthly } from './citizenship';
-import { allowance, heirMonthly } from './heir';
+import { allowance, allowanceLabel, heirMonthly } from './heir';
 import { religionMonthly } from './religion';
 import { imperialMonthly, postSalary } from './imperial';
 import { contemporariesMonthly } from './contemporaries';
@@ -367,7 +367,7 @@ export function forecast(s: GameState): Forecast {
   if (pc.currentOffice) add(inc, 'Office perquisites', OFFICES[pc.currentOffice].rank * 150);
   add(inc, 'Gifts from clients', s.player.clients * 2);
   if (s.player.soldier) add(inc, 'Army pay', SOLDIER_RANKS[s.player.soldier.rank].pay);
-  add(inc, "Your father's allowance", allowance(s));
+  add(inc, allowanceLabel(s), allowance(s));
   add(inc, 'Salary', postSalary(s));
   add(inc, 'Interest on loans', loanInterest(s));
   const f = upkeepFactor(s);
@@ -675,6 +675,10 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   // —— Births ——
   birthTick(s);
   namingDay(s); // the question some fathers ask before a child is named: with the news of the birth
+
+  // news of the month to come may have been written while this one was still being worked (engine/arcs.ts): it goes under it
+  const now = s.year * 12 + s.month, ahead = (l: { year: number; month: number }) => l.year * 12 + l.month > now;
+  if (s.log.some(ahead)) s.log = [...s.log.filter((l) => !ahead(l)), ...s.log.filter(ahead)];
 
   // —— Advance calendar ——
   s.month++;
