@@ -1,8 +1,22 @@
 // Colour the numbers in a result: a gain in green, a loss in red. Stress, enmity, unrest, debt and risk read the other
 // way round (a fall is good news). Only signed numbers are marked, so prose like "in 63 BC" is left alone.
 export interface Piece { t: string; cls?: 'up' | 'down' }
-const NUM = /([+−-]\d+(?:,\d{3})*(?:\.\d+)?%?)/g;
-const BAD = /\b(stress|enmity|unrest|debt|risk|suspicion|scandal|infamia|disgust|grievance|heat)\b/i;
+const NUM = /([+−-]\d+(?:,\d{3})*(?:\.\d+)?(?:[kM]\b|%)?)/g;
+const BAD = /\b(stress|enmity|unrest|debts?|risk|suspicion|scandal|infamia|disgust|grievances?|heat|discontent|exposure|anger|envy|hatred|danger|interest owed|arrears|raids?)\b/i;
+/** what another feels for you, or his bond with you: it is your gain when it grows, whoever's it is */
+const FELT = /\b(opinion|regard|loyalty|bond|standing|goodwill|trust|friendship|affection|respect|memory|relation|house|kin)\b/i;
+/** the health of a man who is no enemy is the health of one of yours */
+const WELL = /\bhealth\b/i;
+/** whose loss is your gain, said of the thing itself */
+const FOE = /\b(enem(y|ies)|rival)(['’]s)?\b/i;
+/** Is a change good news? One rule for every line that colours a figure: `what` is the clause the figure stands in. */
+export function isGain(what: string, up: boolean): boolean {
+  if (FELT.test(what) && !BAD.test(what)) return up;
+  if (WELL.test(what) && !FOE.test(what)) return up;
+  // a loss to someone else ("his dignitas −10") is not your loss: read it the other way
+  const theirs = (/\b(his|her|their)\b/i.test(what) || FOE.test(what)) && !/\b(your|you)\b/i.test(what);
+  return up !== (BAD.test(what) !== theirs);
+}
 
 export function markup(text: string): Piece[] {
   const out: Piece[] = [];
@@ -18,11 +32,7 @@ export function markup(text: string): Piece[] {
     const rest = text.slice(i + m[1].length);
     const end = rest.search(/[.,;)]\s|[.,;)]$/);
     const ctx = text.slice(from, i) + (end < 0 ? rest : rest.slice(0, end));
-    // a man's opinion of you, his house's too, is yours to win or lose; only what he owns reads the other way
-    // a loss to someone else ("his dignitas −10", "her opinion −60") is not your loss: read it the other way
-    const theirs = /\b(his|her|their|enemy|enemy's)\b/i.test(ctx) && /\b(dignitas|popularity|influence|prestige|health|strength|money|denarii|clients|standing|numbers|men|legions?)\b/i.test(ctx) && !/\b(your|you)\b/i.test(ctx);
-    const bad = BAD.test(ctx) !== theirs;
-    out.push({ t: m[1], cls: up !== bad ? 'up' : 'down' });
+    out.push({ t: m[1], cls: isGain(ctx, up) ? 'up' : 'down' });
     last = i + m[1].length;
   }
   if (last < text.length) out.push({ t: text.slice(last) });

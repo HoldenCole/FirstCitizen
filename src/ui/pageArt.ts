@@ -10,38 +10,38 @@ export type PageScene = 'house' | 'street' | 'honours' | 'senate' | 'hearth' | '
 export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
 export interface PageView { scene: PageScene; season: Season; /** 0 a hired room, 1 a town house, 2 a great house, 3 the palace */ home: 0 | 1 | 2 | 3; /** a senator's border on his toga */ border: boolean; lictors: number; war: boolean; year: number }
 
-const W = 1600, H = 240;
-type Put = (d: string, x: number, y: number, k: number, flip?: boolean) => string;
-const put: Put = (d, x, y, k, flip) => F.g(d, `translate(${n(x)} ${n(y)}) scale(${flip ? -k : k} ${k})`);
+export const W = 1600, H = 240;
+export type Put = (d: string, x: number, y: number, k: number, flip?: boolean) => string;
+export const put: Put = (d, x, y, k, flip) => F.g(d, `translate(${n(x)} ${n(y)}) scale(${flip ? -k : k} ${k})`);
 const SUNS: Record<Season, [number, number, number]> = { spring: [1180, 92, 34], summer: [1120, 62, 42], autumn: [1250, 108, 46], winter: [1300, 128, 34] };
 
 /** open ground with short strokes that lengthen towards you, barer in winter */
-function land(y: number, c: string, seed: number, s: Season): string {
+export function land(y: number, c: string, seed: number, s: Season): string {
   const r = series(seed); let near = '', tuft = '';
   for (let yy = y + 5, gap = 5; yy < H + 6; yy += gap, gap *= 1.12) for (let x = -20 + r() * 80; x < W;) { const len = 20 + r() * 80 + (yy - y) * 0.4; near += `M ${n(x)} ${n(yy)} q ${n(len / 2)} ${n((r() - 0.5) * 4)} ${n(len)} 0 `; x += len + 24 + r() * 100; }
   for (let i = 0; i < (s === 'winter' ? 26 : 90); i++) { const x = r() * W, yy = y + 8 + r() * (H - y), k = 0.4 + ((yy - y) / (H - y)) * 0.7; tuft += `M ${n(x)} ${n(yy)} q ${n(-3 * k)} ${n(-6 * k)} ${n(-5 * k)} ${n(-9 * k)} M ${n(x)} ${n(yy)} q ${n(3 * k)} ${n(-5 * k)} ${n(6 * k)} ${n(-8 * k)} `; }
   return fill(rect(0, y, W, H - y + 4), s === 'winter' ? 'stone' : c) + line(`M 0 ${y} H ${W}`, 1.2, 0.8) + line(near, 0.9, 0.45) + line(tuft, 1, 0.6);
 }
-const flags = (y: number): string => {
+export const flags = (y: number): string => {
   let d = `M 0 ${y} H ${W} `;
   for (let i = 1, yy = y; yy < H; i++) { yy += 5 + i * 3.4; d += `M 0 ${n(yy)} H ${W} `; }
   for (let i = -18; i <= 18; i++) d += `M ${800 + i * 54} ${y} L ${800 + i * 92} ${H + 4} `;
   return fill(rect(0, y, W, H - y + 4), 'stone') + line(d, 0.9, 0.4);
 };
 /** the sky, the season's sun and clouds, and the far hills, which keep their snow in winter; `at` makes each place its own */
-function open(horizon: number, s: Season, at: number, c = 'far'): string {
+export function open(horizon: number, s: Season, at: number, c = 'far'): string {
   const r = series(at * 7919 + 13), sun = SUNS[s], clouds = s === 'winter' ? 4 : s === 'summer' ? 1 : 2; let o = '';
   for (let i = 0; i < clouds; i++) o += cloud(60 + ((i + r() * 0.7) * 1400) / clouds, 44 + r() * 46, 190 + r() * 170, 12 + r() * 10);
   return openSky(horizon, [at % 2 ? sun[0] : W - sun[0], sun[1], sun[2]]) + o + hills(horizon + 4, 46, 17 + at * 6, s === 'winter' ? 'marble' : c, 0.4);
 }
 /** a row of houses along a line, small ones with now and then a tall one */
-function row(from: number, to: number, y: number, seed: number, w0: number, h0: number): string {
+export function row(from: number, to: number, y: number, seed: number, w0: number, h0: number): string {
   const r = series(seed); let o = '';
   for (let x = from; x < to;) { const w = w0 * (0.8 + r() * 0.6), b = house(x, y + r() * 5, w, h0 * (0.7 + r() * 0.8), r); o += b.still; x += w * 1.32; }
   return o;
 }
 /** walkers of a street or a square: seeded, so the same people cross it each time */
-function walkers(xs: number[], y: number, k: number, seed: number): string {
+export function walkers(xs: number[], y: number, k: number, seed: number): string {
   const r = series(seed); let o = '';
   xs.forEach((x, i) => {
     const flip = r() < 0.5, kind = r(), c = ['toga', 'toga2', 'edge', 'roof', 'hill'][Math.floor(r() * 5)];
@@ -50,13 +50,13 @@ function walkers(xs: number[], y: number, k: number, seed: number): string {
   return o;
 }
 /** soldiers on the road, standards first */
-function march(x: number, y: number, k: number, year: number): string {
+export function march(x: number, y: number, k: number, year: number): string {
   const men = F.romansOf(year < -107 ? 'manipular' : year < 200 ? 'cohort' : 'late', year); let o = put(F.standard(), x + 30, y - 2, k);
   for (let i = 9; i >= 0; i--) o += put(F.warrior({ ...men[i % men.length], arm: 'none', stride: 0.8 }), x - i * 40 * k, y + (i % 2) * 5, k);
   return o;
 }
 /** the man of the house in the picture, with those who walk before him */
-const you = (v: PageView, x: number, y: number, k: number, arm: 'down' | 'fold' | 'out' | 'up' = 'fold'): string =>
+export const you = (v: PageView, x: number, y: number, k: number, arm: 'down' | 'fold' | 'out' | 'up' = 'fold'): string =>
   Array.from({ length: v.lictors }, (_, i) => put(F.lictor(), x + 46 * k * (v.lictors - i) + 18 * k, y + (i % 2) * 5, k * 0.98)).join('') + put(F.citizen({ border: v.border, arm, beard: v.year > 117 && v.year < 312 }), x, y, k);
 
 // ————— the places —————

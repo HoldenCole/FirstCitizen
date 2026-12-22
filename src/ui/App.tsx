@@ -1,6 +1,7 @@
 import { Rail, nextFeast } from './rail';
 import { LifeStrip } from './lifeStrip';
 import { PageBand } from './pageBand';
+import { Continue, EventWindow, Outcome } from './eventWindow';
 import { sceneDate } from '../engine/sceneDate';
 import { consulship, indiction } from '../engine/fasti';
 import { placeLine } from '../engine/place';
@@ -15,25 +16,16 @@ import { TitleScreen } from './title';
 import { enterWorksIt, lastBy, choicesInView, moveFocus, scrollPane, setBy, tabForKey, tabKey, toggleFull, topWindow, typing, TAB_GROUPS, TAB_ORDER } from './keys';
 import { watchPad } from './pad';
 import { accounts } from './accounts';
-import { eraFactionWords } from '../engine/factionNames';
-import { rulerWords } from '../engine/rulerWords';
-import { choiceLine } from './hintWords';
-import { castOf } from '../engine/cast';
 import { pledgeOf } from '../engine/bonds';
 import { focusAction } from '../engine/focus';
 import { endMonth } from '../engine/game';
-import { talkMark } from '../engine/sermo';
-import { traitMark } from '../engine/nature';
 import { highPoints } from '../engine/highPoints';
-import { EVENTS, cleanPending, resolveEvent, optionLabel, talkGoesOn } from '../engine/events';
+import { cleanPending } from '../engine/events';
 import { monthsFor } from '../data/world';
-import { auc, fmtMoney, player, yearLabel, influenceCap, dignitasFloor, popularityRest, shortName, age } from '../engine/util';
-import { MONTHS } from '../data/world';
-import { ARCS } from '../engine/arcs';
-import { Modal, Portrait, Marked, EventText, useHeightVar } from './common';
+import { auc, fmtMoney, player, yearLabel, influenceCap, dignitasFloor, popularityRest, age } from '../engine/util';
+import { Modal, Marked, useHeightVar } from './common';
 import { AskWindow, KeysWindow, SavesWindow } from './windows';
-import { Lexed, LexiconPanel } from './lexicon';
-import { vignetteFor } from './vignettes';
+import { LexiconPanel } from './lexicon';
 import { Actions, Annals, AnnalsView, Career, Chronicle, Estates, Overview } from './panels';
 import { Senate } from './senate';
 import { Gods } from './gods';
@@ -45,11 +37,11 @@ import { Decisions, newDecisions } from './decisions';
 import { TooltipLayer } from './floating';
 import { CheatMenu } from './cheats';
 import { SettingsWindow } from './settings';
-import { Tutorial, closeTutorial, startTutorial, tutorialActive } from './tutorial';
+import { Tutorial, startTutorial, tutorialActive } from './tutorial';
 import { cheatsUsed } from '../engine/cheats';
 import { CharacterWindow } from './character';
 import { MapWindow } from './provinceMap';
-import { kindFor, kindForEvent, moodFor, play, setMood } from './sound';
+import { moodFor, play, setMood } from './sound';
 import { SoundToggle } from './soundToggle';
 import { legacyLines } from '../engine/legacyLines';
 import { abroadLegacy } from '../engine/famaExterna';
@@ -106,7 +98,7 @@ function Notes() {
   const st = useStore();
   const ref = useRef<HTMLDivElement>(null);
   useHeightVar(ref, '--notes-h');
-  return <div ref={ref} class={`toasts at-${st.prefs.notePlace}`} role="status">{!st.notesWait && st.toasts.map((t) => <Note t={t} key={t.id} secs={noteTime(t.text, st.prefs.noteSecs)} />)}</div>;
+  return <div ref={ref} class={`toasts at-${st.prefs.notePlace}`} role="status">{!st.notesWait && st.toasts.slice(0, Math.max(1, st.prefs.noteStack)).map((t) => <Note t={t} key={t.id} secs={noteTime(t.text, st.prefs.noteSecs)} />)}</div>;
 }
 function Note({ t, secs }: { t: Toast; secs: number }) {
   useEffect(() => {
@@ -133,7 +125,6 @@ function GameScreen({ s }: { s: GameState }) {
   const p = s.player;
   const pc = player(s);
   const [menu, setMenu] = useState(false);
-  const [resultPrefs, setResultPrefs] = useState(false);
   cleanPending(s);
   const staged = onStage(s); // a big moment takes the whole window (ui/stage.tsx)
   const told = !!st.lastResult && !(staged && st.stageSaid) && !s.gameOver;
@@ -171,7 +162,7 @@ function GameScreen({ s }: { s: GameState }) {
         if (e.repeat) { e.preventDefault(); return; } // a key held down does not run the months away
         const on = (e.target as HTMLElement | null)?.closest?.('button, a, summary, label, [role=button], [tabindex]:not([tabindex="-1"]):not(.lex)');
         if (enterWorksIt(!!on, lastBy())) return; // a control reached by the keyboard: Enter works it
-        if (top) { if (top.querySelector('[data-result]')) { e.preventDefault(); st.lastResult = undefined; st.emit(); } return; } // Enter dismisses a result
+        if (top) { if (top.querySelector('[data-result]')) { e.preventDefault(); st.readResult(); } return; } // Enter dismisses a result
         e.preventDefault();
         if (pop) { const b = pop.querySelector<HTMLElement>('.btn.primary:not([disabled])'); if (b) { setBy('keys'); b.focus(); } return; } // first to the button, then through it
         endRef.current();
@@ -240,16 +231,14 @@ function GameScreen({ s }: { s: GameState }) {
       {!st.personId && st.mapView && !s.gameOver && <MapWindow s={s} v={st.mapView} />}
       {/* what came of the last answer is read before the next question is put */}
       {staged && !told && <StageWindow s={s} />}
-      {pending && !told && !s.gameOver && <EventModal s={s} />}
+      {(told ? st.lastResult?.scene : pending) && !s.gameOver && <EventWindow s={s} told={told ? st.lastResult : undefined} />}
       {!pending && !staged && !told && st.personId && !s.gameOver && <CharacterWindow s={s} id={st.personId} />}
       {menu && <GameMenu s={s} onClose={() => setMenu(false)} />}
-      {resultPrefs && <SettingsWindow onClose={() => setResultPrefs(false)} />}
-      {told && st.lastResult && (
-        <Modal onClose={() => { st.lastResult = undefined; st.emit(); }}>
+      {told && st.lastResult && !st.lastResult.scene && (
+        <Modal onClose={() => st.readResult()}>
           <h2>{st.lastResult.title}</h2>
-          <div class="result"><Lexed text={st.lastResult.text} year={s.year} marked /></div>
-          <div style={{ textAlign: 'center' }} data-result><button class="btn primary" data-first onClick={() => { st.lastResult = undefined; st.emit(); }}>Continue</button></div>
-          <div class="result-foot"><button class="linkish small" onClick={() => { st.lastResult = undefined; setResultPrefs(true); st.emit(); }}>Choose how results are shown</button></div>
+          <Outcome s={s} text={st.lastResult.text} />
+          <Continue />
         </Modal>
       )}
       {s.gameOver && !staged && <GameOver s={s} />}
@@ -267,100 +256,6 @@ function Res({ lbl, val, tip, bad }: { lbl: string; val: string; tip: string; ba
       <span class="lbl"><span class="lbl-long">{lbl}</span><span class="lbl-short">{SHORT_LBL[lbl] ?? lbl}</span></span>
       <span class="val" style={bad ? { color: '#ff9b84' } : undefined}>{val}</span>
     </div>
-  );
-}
-
-/** The head of a crisis scene: the sky over the city, the arc and its stages, the date. */
-function SceneHead({ s, arc, title }: { s: GameState; arc: { id: string; stage: number; of: number }; title: string }) {
-  return (
-    <div class="scene-head">
-      <div class="scene-sky" aria-hidden="true"><i class="scene-temple" /></div>
-      <div class="scene-words">
-        {/* the story's name over the scene's, unless they are the same words or it is a story of one scene */}
-        {arc.of > 1 && ARCS[arc.id]?.title !== title && <div class="scene-arc">{ARCS[arc.id]?.title ?? ''}</div>}
-        <h2 class="scene-title">{title}</h2>
-        <div class="scene-date">{MONTHS[sceneDate(s)[1]]} {yearLabel(sceneDate(s)[0])}</div>
-        {arc.of > 1 && (
-          <ol class="scene-steps" aria-label={`Stage ${arc.stage} of ${arc.of}`}>
-            {Array.from({ length: arc.of }, (_, i) => <li key={i} class={i + 1 < arc.stage ? 'past' : i + 1 === arc.stage ? 'now' : ''} />)}
-          </ol>
-        )}
-      </div>
-    </div>
-  );
-}
-
-/** A framed band of portraits for the people in the scene (their coins say who they are: no emoji beside them); with nobody
- * to show, the carved relief of the scene's emblem, or nothing where none is drawn. */
-function CastStrip({ s, id, glyph, ctx }: { s: GameState; id: string; glyph: string; ctx: Record<string, string | number> }) {
-  const cast = castOf(s, id, ctx);
-  if (!cast.length) {
-    const art = vignetteFor(glyph, s.year);
-    return art ? <div class="vignette" aria-hidden="true" dangerouslySetInnerHTML={{ __html: art }} /> : null;
-  }
-  return (
-    <div class="cast-strip">
-      {cast.map((p) => <div class="cast-member" key={p.id}><Portrait p={p} s={s} /><div class="cast-name">{shortName(p)}<span>{age(s, p)}</span></div></div>)}
-    </div>
-  );
-}
-
-/** The temper at work on a choice (engine/nature.ts): with you, against you, or a door only this man finds open or shut. */
-const NATURE_WAY = { for: 'in your nature', against: 'against your nature', bar: 'beyond you', own: 'open to you alone' } as const;
-function NatureMark({ s, id, i, ctx }: { s: GameState; id: string; i: number; ctx: Record<string, string | number> }) {
-  const m = traitMark(s, id, i) ?? talkMark(s, id, i, ctx);
-  return m ? <span class={`nature-mark way-${m.way}`} title={`${m.name}: ${NATURE_WAY[m.way]}`} aria-label={`${m.name}: ${NATURE_WAY[m.way]}`}>{m.name}</span> : null;
-}
-
-function EventModal({ s }: { s: GameState }) {
-  const pe = s.pending[0];
-  const ev = EVENTS[pe.eventId];
-  // number keys choose among the options shown (1 is the first visible option)
-  const choose = (i: number) => {
-    const title = ev.title(s, pe.ctx);
-    const text = resolveEvent(s, i);
-    // a talk goes on in this window: what was said stands in its next turn, so no box comes between
-    if (text && !talkGoesOn(s, pe.eventId)) { play(kindFor(text)); store.report(title, text, 'event'); }
-    store.commit();
-  };
-  const chooseRef = useRef(choose); chooseRef.current = choose;
-  useEffect(() => { if (!talkGoesOn(s, pe.eventId)) play(kindForEvent(pe.eventId, ev?.image)); }, [pe]); // a lyre as each event opens; a horn for a battle, the crowd for an election
-  const shown = ev ? ev.options.map((o, i) => ({ o, i })).filter(({ o }) => !o.hidden?.(s, pe.ctx)) : [];
-  const shownRef = useRef(shown); shownRef.current = shown;
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (typing(e) || !/^[1-9]$/.test(e.key) || document.querySelectorAll('.modal').length > 1) return;
-      const pick = shownRef.current[Number(e.key) - 1];
-      if (!pick || pick.o.blocked?.(s, pe.ctx)) return;
-      e.preventDefault(); chooseRef.current(pick.i);
-    };
-    document.addEventListener('keydown', key);
-    return () => document.removeEventListener('keydown', key);
-  }, [pe]);
-  if (!ev) {
-    s.pending.shift();
-    return null;
-  }
-  return (
-    <Modal size={ev.arc ? 'scene' : undefined}>
-      {ev.arc ? <SceneHead s={s} arc={ev.arc} title={rulerWords(s, ev.title(s, pe.ctx))} /> : <>
-        <CastStrip s={s} id={pe.eventId} glyph={ev.image ?? '🏛'} ctx={pe.ctx} />
-        <h2>{rulerWords(s, ev.title(s, pe.ctx))}</h2>
-      </>}
-      {ev.image === '✉' ? <div class="letter-sheet"><EventText text={rulerWords(s, ev.text(s, pe.ctx))} year={s.year} /></div> : <EventText text={rulerWords(s, ev.text(s, pe.ctx))} year={s.year} />}
-      <div class="opts">
-        {shown.map(({ o, i }, n) => {
-          const why = o.blocked?.(s, pe.ctx);
-          return (
-            <button class="btn opt" disabled={!!why} key={i} onClick={() => choose(i)}>
-              {n < 9 && <kbd class="key">{n + 1}</kbd>}{optionLabel(s, o, pe.ctx)}<NatureMark s={s} id={pe.eventId} i={i} ctx={pe.ctx} />
-              {(o.hint || why) && <span class="hint">{why ?? rulerWords(s, eraFactionWords(s, choiceLine(o.hint?.(s, pe.ctx) ?? '')))}</span>}
-            </button>
-          );
-        })}
-      </div>
-      {tutorialActive() && <p class="tut-line small">The tour waits while you answer. Read what each choice may bring, then take one. <button class="linkish" onClick={closeTutorial}>Leave the tour</button></p>}
-    </Modal>
   );
 }
 

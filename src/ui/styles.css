@@ -338,7 +338,6 @@ details summary { cursor: pointer; }
 .soldier-controls .seg { display: inline-flex; gap: 4px; align-items: center; }
 .soldier-controls .seg .btn { padding: 2px 10px; text-transform: capitalize; }
 
-
 .festivals { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px; font-size: 0.85rem; }
 .fest { padding: 4px 6px; border-radius: 4px; background: var(--panel-3); }
 .fest.now { outline: 2px solid var(--red); background: var(--paper-hi); }
@@ -359,7 +358,6 @@ details summary { cursor: pointer; }
 @keyframes boardIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @keyframes barGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
-
 .atrium { display: flex; flex-wrap: wrap; gap: 10px 14px; margin: 6px 0; }
 .imago { display: flex; flex-direction: column; align-items: center; width: 92px; text-align: center; }
 .imago.you svg { filter: drop-shadow(0 0 3px #d9b45a); }
@@ -372,7 +370,6 @@ details summary { cursor: pointer; }
 .forum-caption { min-height: 2.6em; margin-top: 4px; color: var(--ink-soft); }
 .mobile-log { display: none; }
 @media (max-width: 1100px) { .mobile-log { display: block; } }
-
 
 /* Decisions: compact rows, details in a Floating UI popover */
 .decision-filter { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 6px 0 10px; }
@@ -549,52 +546,15 @@ body:has(.fpop) .tutorial { display: none; }
 .set-table tr + tr { border-top: 1px solid color-mix(in srgb, var(--ink-2) 18%, transparent); }
 .seg { display: flex; flex-wrap: wrap; gap: 4px; }
 .seg.off .btn { opacity: .62; }
-.result-foot { text-align: center; margin-top: 10px; }
+
 .linkish { background: none; border: none; padding: 0; color: var(--ink-2); text-decoration: underline dotted; cursor: pointer; font: inherit; }
 .linkish:hover { color: var(--ink-2); }
 .btn.action.armed { outline: 2px solid var(--rubric); }
 
 /* ——— Crisis scenes: the age's great moments, set apart from the monthly report ——— */
-.modal.modal-scene { max-width: 760px; padding: 0 0 22px; border-color: var(--ink-2); background: var(--panel); overflow-x: hidden; }
-.modal.modal-scene > .text, .modal.modal-scene > .opts, .modal.modal-scene > .result { margin-left: 30px; margin-right: 30px; }
-.scene-head { position: relative; min-height: 210px; display: flex; align-items: flex-end; overflow: hidden; color: #f1e6cf; border-bottom: 3px solid #6e5320; }
-.scene-sky {
-  position: absolute; inset: 0;
-  background:
-    radial-gradient(ellipse 60% 70% at 78% 100%, rgba(232, 165, 58, 0.55), transparent 70%),
-    linear-gradient(180deg, #1d1a2b 0%, #3b2433 48%, #7a3324 82%, #a2502a 100%);
-  animation: scene-dawn 1.6s ease-out both;
-}
+
 /* the temple on the hill: a pediment over a colonnade, in silhouette */
-.scene-temple {
-  position: absolute; right: 7%; bottom: 0; width: 230px; height: 128px;
-  background:
-    linear-gradient(#140e10, #140e10) 0 100% / 100% 12px no-repeat,
-    repeating-linear-gradient(90deg, #140e10 0 13px, transparent 13px 30px) 6px 22px / calc(100% - 12px) 86px no-repeat,
-    linear-gradient(#140e10, #140e10) 0 12px / 100% 12px no-repeat;
-}
-.scene-temple::before {
-  content: ''; position: absolute; left: -6px; right: -6px; top: -26px; height: 40px; background: #140e10;
-  clip-path: polygon(0 100%, 50% 0, 100% 100%);
-}
-.scene-temple::after { /* the hill */
-  content: ''; position: absolute; left: -260px; right: -140px; bottom: -40px; height: 54px; background: #140e10; border-radius: 50% 50% 0 0;
-}
-.scene-words { position: relative; margin: 18px 300px 22px 30px; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7); }
-.scene-arc { font-family: var(--head); font-size: 0.9rem; letter-spacing: 0.14em; color: #d9b45a; }
-.modal.modal-scene h2.scene-title, .modal .scene-title { text-align: left; font-size: 2.1rem; line-height: 1.05; margin: 4px 0 6px; padding: 0; color: #f6ecd6; letter-spacing: 0.03em; }
-.scene-date { font-style: italic; font-size: 1.05rem; color: #e2cfaa; }
-.scene-steps { list-style: none; display: flex; gap: 6px; margin: 10px 0 0; padding: 0; }
-.scene-steps li { width: 22px; height: 4px; background: rgba(241, 230, 207, 0.25); }
-.scene-steps li.past { background: rgba(217, 180, 90, 0.7); }
-.scene-steps li.now { background: var(--gold-2); box-shadow: 0 0 8px rgba(217, 180, 90, 0.9); }
-.modal.modal-scene > .text { font-size: 1.12rem; line-height: 1.6; margin-top: 20px; max-width: 66ch; }
-.modal.modal-scene .opt { padding: 13px 16px; border-left: 4px solid var(--gold); background: var(--paper-hi); }
-.modal.modal-scene .opt:hover:not(:disabled) { border-left-color: var(--red); background: var(--paper-hi); }
-.modal.modal-scene .opt .hint { border-top: 1px solid color-mix(in srgb, var(--gold) 50%, transparent); padding-top: 4px; margin-top: 6px; }
-@keyframes scene-dawn { from { filter: brightness(0.35) saturate(0.6); } to { filter: none; } }
-@media (prefers-reduced-motion: reduce) { .scene-sky { animation: none; } }
-@media (max-width: 640px) { .scene-words { margin-right: 24px; } .scene-temple { opacity: 0.5; } }
+
 
 /* ——— Where you stood ——— */
 .stances { margin: 4px 0 0; padding-left: 18px; }
@@ -659,11 +619,6 @@ kbd.key { display: inline-block; min-width: 1.3em; padding: 0 .35em; margin-righ
 .procession .wax { width: 50px; height: 61px; }
 
 /* a letter is read off a sheet of papyrus, its fibres crossing, sealed in red wax */
-.letter-sheet { position: relative; margin: 2px 0 14px; padding: 12px 18px 14px; border-radius: 2px;
-  background: #ecdcae repeating-linear-gradient(90deg, rgba(120, 90, 40, 0.07) 0 2px, transparent 2px 7px), repeating-linear-gradient(0deg, rgba(120, 90, 40, 0.05) 0 1px, transparent 1px 9px);
-  box-shadow: inset 0 0 18px rgba(120, 80, 30, 0.28), 0 1px 3px rgba(0, 0, 0, 0.2); }
-.letter-sheet::after { content: ''; position: absolute; right: 14px; bottom: -9px; width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #c2402c, #7e1a10); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
-.letter-sheet .text { margin: 0; }
 
 /* the head of each great house, struck small beside its name */
 .portrait.coin.tiny { width: 30px; height: 30px; }
@@ -672,7 +627,6 @@ kbd.key { display: inline-block; min-width: 1.3em; padding: 0 .35em; margin-righ
 .annals-share { display: flex; align-items: center; gap: 8px; justify-content: flex-end; margin-bottom: 6px; }
 
 /* ——— The annals of the house: each year under its consuls, as on the pontiff's whitened board ——— */
-.annals-intro { margin: -4px 0 12px; max-width: 70ch; }
 .annals { padding: 8px 20px 12px; }
 .annals .annal { display: grid; grid-template-columns: 96px 1fr; gap: 0 18px; padding: 12px 0 11px; border-bottom: 1px solid color-mix(in srgb, var(--gold) 45%, transparent); }
 .annals .annal:last-child { border-bottom: none; }
@@ -1028,10 +982,10 @@ tr.me td { background: color-mix(in srgb, var(--rubric) 7%, transparent); }
 
 /* windows: a sheet of the page lifted over a darkened room */
 .overlay { background: color-mix(in srgb, #0d0b09 62%, transparent); }
-.modal, .modal.modal-scene { background: var(--paper-hi); border: 0; border-top: 3px solid var(--rubric); border-radius: 1px; box-shadow: var(--shadow); }
+.modal { background: var(--paper-hi); border: 0; border-top: 3px solid var(--rubric); border-radius: 1px; box-shadow: var(--shadow); }
 .modal .opts { gap: 0; border-top: 1px solid var(--rule); }
-.modal .opt, .modal.modal-scene .opt { background: transparent; border: 0; border-bottom: 1px solid var(--rule); border-left: 3px solid transparent; border-radius: 0; padding: 11px 14px; }
-.modal .opt:hover:not(:disabled), .modal.modal-scene .opt:hover:not(:disabled) { background: color-mix(in srgb, var(--rubric) 6%, transparent); border-left-color: var(--rubric); }
+.modal .opt { background: transparent; border: 0; border-bottom: 1px solid var(--rule); border-left: 3px solid transparent; border-radius: 0; padding: 11px 14px; }
+.modal .opt:hover:not(:disabled) { background: color-mix(in srgb, var(--rubric) 6%, transparent); border-left-color: var(--rubric); }
 .modal .result { background: transparent; border-left: 2px solid var(--rubric); }
 .ev-text p.lede::first-letter { color: var(--rubric); font-family: var(--head); font-weight: 400; }
 .ev-text p.speech { border-left-color: var(--rule); color: var(--ink); }
@@ -1208,7 +1162,6 @@ html[data-theme="dark"] { --fac-pop: #e2806f; --fac-mod: #cdb878; --fac-opt: #8d
 /* the squares of the map's key lie on the map's own paper, so they show the colours they stand for in both themes */
 .map-legend .sw { border-color: var(--ink-2); border-radius: 0; }
 .map-legend .sw.hatch { background: repeating-linear-gradient(45deg, rgba(179,38,30,.6) 0 2px, rgba(179,38,30,.25) 2px 6px), #f4ecda; }
-
 
 /* ═══════ R537a: the title screen, the new life, the menu, the tour and the notes ═══════ */
 /* the plate on the title screen (ui/titleScene.ts): its colours by daylight and at dusk */
@@ -1644,8 +1597,6 @@ html[data-theme="dark"] .worldmap .map-sea { fill: #3f5650; }
 .stemma-role { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 /* the shut button has its own margin: nothing written runs under it */
 .modal:has(> .modal-shut) { padding-right: max(20px, 46px); }
-.modal.modal-scene:has(> .modal-shut) { padding-right: 0; }
-.modal.modal-scene .modal-more { bottom: -22px; }
 
 /* ═══════ r541d: battles that change with the day, the polling board, the maps ═══════ */
 :root { --ts-mist: #f4ecd9; --ts-sand: #e4d3ac; --ts-snow: #fffaf0; }
@@ -1720,14 +1671,7 @@ html[data-theme="dark"] .pm-frame, html[data-theme="dark"] .pm-legend svg { filt
 @media (max-width: 720px) { .page-band { aspect-ratio: auto; height: 84px; margin: -14px -14px 12px; } }
 
 /* Good this month: what is worth doing now, and why, before the whole list */
-.counsel { margin: 14px 0 20px; padding: 0 0 14px; border-bottom: 1px solid var(--rule); }
-.counsel h3 { margin: 0 0 6px; color: var(--rubric); }
-.counsel-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 4px 28px; }
-.counsel-row button { all: unset; box-sizing: border-box; cursor: pointer; display: block; padding: 6px 0 8px; line-height: 1.4; }
-.counsel-row b { display: block; font-size: 1.12rem; font-weight: 600; color: var(--ink); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--rubric) 45%, transparent); text-underline-offset: 4px; text-decoration-thickness: 1px; }
-.counsel-row span { font-style: italic; color: var(--ink-2); }
-.counsel-row button:hover b, .counsel-row button.active b { color: var(--rubric); text-decoration-color: currentColor; }
-html[data-input="keys"] .counsel-row button:focus-visible, html[data-input="pad"] .counsel-row button:focus { outline: 2px solid var(--rubric); outline-offset: 3px; }
+
 .more-later { margin-top: 22px; }
 /* The column beside the page */
 .rail-part { margin-bottom: 24px; }
@@ -1767,7 +1711,6 @@ html[data-theme="dark"] :is(.portrait.face, .look-row, .look-editor button) canv
 .ng-rules { margin-top: 20px; }
 .bloc-heads { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 34px; margin: 14px 0 8px; } .bloc-heads > div { display: flex; align-items: center; gap: 10px; } .bloc-heads span.small { display: block; }
 td.with-face > .portrait { float: left; margin: 2px 10px 4px 0; }
-.counsel button, .counsel > * { align-self: start; }
 
 /* large letters: the bar keeps one line, the consuls and the feasts are in the column at the side */
 @media (max-width: 1700px) { html:is([data-text="130"], [data-text="150"]) :is(.date .cos, .date .auc, .next-fest, .end-btn kbd) { display: none; } html:is([data-text="130"], [data-text="150"]) .topbar { gap: 10px 12px; } html:is([data-text="130"], [data-text="150"]) .res { gap: 12px; } html:is([data-text="130"], [data-text="150"]) .brand-name { display: none; } }
@@ -1822,7 +1765,6 @@ html:is([data-text="130"], [data-text="150"]) .keys-table td:not(:first-child) {
 .fpop { background: linear-gradient(var(--paper-hi) 40%, transparent) 0 100% / 100% 44px no-repeat local, linear-gradient(transparent, color-mix(in srgb, var(--ink) 30%, transparent)) 0 100% / 100% 16px no-repeat scroll, var(--paper-hi); }
 .fpop :is(.btn.primary) { position: sticky; bottom: 0; }
 /* the close button has the corner to itself */
-@media (min-width: 721px) { .modal:has(> .modal-shut):not(.modal-map):not(.modal-scene):not(.modal-stage) { padding-left: 46px; padding-right: 46px; } }
 .world-known-acts > summary, .world-past > summary { padding: 4px 0; font-size: 0.86rem; }
 @media (max-width: 720px) {
   .world-known-acts > summary, .world-past > summary { min-height: 40px; display: flex; align-items: center; gap: 4px; }

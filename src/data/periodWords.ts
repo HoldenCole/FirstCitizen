@@ -31,7 +31,7 @@ export const ACTION_WORDS: Record<string, Words> = {
     christian: { name: 'Lead the People\'s Shout', desc: 'The people\'s shouts are taken down and sent to the emperor, by his own order. Someone must give out the line in the Circus, for oil, or for pork, or against a prefect. Wins popularity, if it goes well.' },
   },
   plead_case: {
-    hannibalic: { desc: 'Speak for a man before the praetor, in the open air: a boundary, an ox, a debt. There is one judge and no fee, for the law forbids a gift. The first three cases of a year make the most noise; after that the praetor has heard you before.' },
+    hannibalic: { desc: 'Speak for a man before the praetor, in the open air: a boundary, an ox, a debt. There is one judge. The first three cases of a year make the most noise; after that the praetor has heard you before.' },
     highEmpire: { desc: 'Act for a man before the Hundred Men, in will cases, or before the prefect. You will have a water-clock, and a gallery that has been paid to clap. The first three cases of a year make the most noise; after that they have heard you before.' },
     tetrarchy: { desc: 'Act for a man before an official who judges alone, with clerks taking it all down. It is about tax, or status, or land that somebody has walked off. The first three cases of a year make the most noise; after that the hall has heard you before.' },
     christian: { desc: 'Act for a man before the prefect\'s judge, or lose him to the bishop, who hears cases too and charges nothing. The first three cases of a year make the most noise; after that the hall has heard you before.' },

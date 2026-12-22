@@ -7,11 +7,12 @@ import { store, type Tab } from './store';
 import { useHeightVar } from './common';
 import { touch } from './pointing';
 import { Sign } from './signs';
-import { ACTIONS, actionName, actionShown } from '../engine/actions';
+import { ACTIONS, actionBlocked, actionName, actionShown } from '../engine/actions';
 
 const KEY = 'first-citizen-tutorial';
 
-interface TutState { step: number; base: number }
+/** `held`: come back to by the player, so the step waits for Next though what it asks is done already */
+interface TutState { step: number; base: number; held?: 1 }
 
 interface Step {
   title: string;
@@ -25,9 +26,8 @@ interface Step {
 }
 
 const tabIs = (t: Tab) => () => store.tab === t;
-const months = (s: GameState) => s.stats.monthsPlayed;
-/** the page is open, or the player has gone on without it: the tour never waits on him for months */
-const orMonth = (t: Tab) => (s: GameState, base: number) => store.tab === t || s.stats.monthsPlayed > base;
+/** changes when an action is taken or a month goes by, in a life of any length */
+const spent = (s: GameState) => s.stats.monthsPlayed * 10 + s.player.actionsLeft;
 const boy = (s: GameState) => age(s, player(s)) < 16;
 const rhetoric = (s: GameState): string => { const a = ACTIONS.find((x) => x.id === 'study_rhetoric'); return a ? actionName(s, a) : 'Study Rhetoric'; };
 const narrow = () => typeof matchMedia !== 'undefined' && matchMedia('(max-width: 760px)').matches;
@@ -55,22 +55,20 @@ export const STEPS: Step[] = [
   },
   {
     title: 'Take an action',
-    target: ['.main .drow.open[data-id="child_play"]', '.main .drow.open[data-id="tirocinium"]', '.main .drow.open[data-id="study_rhetoric"]', '.main .drow.open'],
-    base: (s) => s.player.actionsLeft,
-    text: (s) => `${touch() ? 'Tap' : 'Click'} a row to see what it does, what it costs and its odds, then press its button. A filled circle ● means you can take it now; an empty one ○ tells you what you lack. ${boy(s) ? (ACTIONS.some((a) => a.id === 'child_play' && actionShown(s, a)) ? 'A good first choice is highlighted: Play with Other Boys. The friends you make now stand by you in the Senate.' : 'A good first choice is highlighted.') : `A good first choice is highlighted: Follow a Great Man (the tirocinium fori), or else ${rhetoric(s)}.`}`,
-    done: (s, base) => s.player.actionsLeft < base || s.stats.monthsPlayed > 0,
+    target: ['child_play', 'tirocinium', 'study_rhetoric'].map((id) => `.main .act-row.open[data-id="${id}"]`).concat('.main .act-row.open'),
+    base: spent,
+    text: (s) => `${touch() ? 'Tap' : 'Click'} a row to see what it does, what it costs and its odds, then press its button. What matters now stands first, with the reason. ${boy(s) ? (ACTIONS.some((a) => a.id === 'child_play' && actionShown(s, a)) ? 'A good first choice is highlighted: Play with Other Boys. The friends you make now stand by you in the Senate.' : 'A good first choice is highlighted.') : ACTIONS.some((a) => a.id === 'tirocinium' && actionShown(s, a) && !actionBlocked(s, a)) ? `A good first choice is highlighted: Follow a Great Man (the tirocinium fori), or else ${rhetoric(s)}.` : 'A good first choice is highlighted.'}`,
+    done: (s, base) => spent(s) !== base,
   },
   {
     title: 'Decisions',
     target: 'nav [data-tab="decisions"]',
-    text: (s) => `The Decisions tab holds bigger, one-off choices: a marriage, a philosophy, a vow, crossing the Rubicon. Each lists its requirements and its odds.${boy(s) ? ' Most open once you come of age.' : ''} Have a look.`,
-    base: months, done: orMonth('decisions'),
+    text: (s) => `The Decisions tab holds bigger, one-off choices: a marriage, a philosophy, a vow, crossing the Rubicon. Each lists its requirements and its odds.${boy(s) ? ' Most open once you come of age.' : ''} ${tabIs('decisions')() ? 'This is the page: choose a line to see what it asks of you. Go on when you have looked round.' : 'Open it and have a look.'}`,
   },
   {
     title: 'Your career',
     target: 'nav [data-tab="career"]',
-    text: (s) => `The Career tab shows the ladder of offices with each one’s minimum age, and lets you stand for election.${boy(s) ? ' You are years too young yet, but it shows the road ahead.' : ' Elections come once a year, and a projected win chance is shown before you declare.'} Open it.`,
-    base: months, done: orMonth('career'),
+    text: (s) => `The Career tab shows the ladder of offices with each one’s minimum age, and lets you stand for election.${boy(s) ? ' You are years too young yet, but it shows the road ahead.' : ' Elections come once a year, and a projected win chance is shown before you declare.'} ${tabIs('career')() ? 'Go on when you have looked round.' : 'Open it.'}`,
   },
   {
     title: 'End the month',
@@ -116,9 +114,9 @@ export function startTutorial(): void {
   store.setTab('overview');
 }
 
-function go(s: GameState, step: number): void {
+function go(s: GameState, step: number, held = false): void {
   if (step >= STEPS.length) write('done');
-  else write({ step, base: STEPS[step].base?.(s) ?? 0 });
+  else write({ step, base: STEPS[step].base?.(s) ?? 0, ...(held ? { held: 1 } : {}) });
   store.emit();
 }
 
@@ -138,7 +136,7 @@ let scrolledFor = -1;
 export function Tutorial({ s }: { s: GameState }) {
   const t = read();
   const step = t ? STEPS[t.step] : undefined;
-  const complete = !!(step && t && step.done?.(s, t.base));
+  const own = !!step?.done && !t?.held, complete = !!(step && t && own && step.done?.(s, t.base));
   // move on as soon as the player has done what the step asks
   useEffect(() => { if (t && complete) go(s, t.step + 1); });
   // highlight the step's target
@@ -148,7 +146,7 @@ export function Tutorial({ s }: { s: GameState }) {
     if (!el) return;
     el.classList.add('tut-focus');
     // bring it into view once per step: a row below the fold, a tab off the end of the phone's bottom bar
-    if (t && scrolledFor !== t.step) { scrolledFor = t.step; el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' }); }
+    if (t && scrolledFor !== t.step) { scrolledFor = t.step; el.scrollIntoView({ block: el.closest('.main') ? 'center' : 'nearest', inline: 'center', behavior: 'smooth' }); }
     return () => el.classList.remove('tut-focus');
   });
   const card = useRef<HTMLDivElement>(null);
@@ -168,9 +166,9 @@ export function Tutorial({ s }: { s: GameState }) {
       <div class="tut-foot">
         <button class="linkish small" onClick={closeTutorial}>Leave the tour</button>
         <span>
-          {t.step > 0 && <button class="btn small" onClick={() => go(s, t.step - 1)}>Back</button>}{' '}
-          {!step.done && <button class="btn small primary" onClick={() => go(s, t.step + 1)}>{t.step === STEPS.length - 1 ? 'Finish' : 'Next'}</button>}
-          {step.done && <span class="small muted">Your turn</span>}
+          {t.step > 0 && <button class="btn small" onClick={() => go(s, t.step - 1, true)}>Back</button>}{' '}
+          {!own && <button class="btn small primary" onClick={() => go(s, t.step + 1)}>{t.step === STEPS.length - 1 ? 'Finish' : 'Next'}</button>}
+          {own && <span class="small muted">Your turn</span>}
         </span>
       </div>
     </div>

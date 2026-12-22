@@ -89,7 +89,7 @@ export function Traits({ p }: { p: Person }) {
   );
 }
 
-export function Modal({ children, onClose, wide, size }: { children: ComponentChildren; onClose?: () => void; wide?: boolean; size?: 'map' | 'scene' | 'stage' }) {
+export function Modal({ children, onClose, wide, size }: { children: ComponentChildren; onClose?: () => void; wide?: boolean; size?: 'map' | 'stage' | 'event' }) {
   const box = useRef<HTMLDivElement>(null);
   // a long window says that it goes on, and lets go of its choices when they would fill it (styles.css .opts)
   const [more, setMore] = useState(false);
@@ -102,7 +102,9 @@ export function Modal({ children, onClose, wide, size }: { children: ComponentCh
       if (opts && !(e instanceof Event)) {
         const at = el.scrollTop;
         opts.classList.remove('pinned');
-        const pin = opts.offsetHeight < innerHeight * 0.42 && el.scrollHeight > el.clientHeight + 4;
+        const pin = opts.offsetHeight < innerHeight * 0.42 && el.scrollHeight > el.clientHeight + 4
+          // and only where enough of the telling is left to read above them, under the picture of the place
+          && el.clientHeight - opts.offsetHeight - (el.querySelector<HTMLElement>('.ev-head')?.offsetHeight ?? 0) > 150;
         opts.classList.toggle('pinned', pin);
         if (el.scrollTop !== at) el.scrollTop = at;
       }
@@ -317,21 +319,25 @@ export function Marked({ text }: { text: string }) {
 /** An event's text as paragraphs: the first opens with a drop capital; a paragraph that is all speech is set apart. */
 /** a date at the head of a scene ("63 BC. You are sixteen…"): set above the text, so the drop capital falls on a word */
 const DATELINE = /^(\d+ BC|AD \d+)\.\s+/;
-/** a drop capital only where a paragraph opens with a word: never a number, a quotation or an abbreviation ("AD 303", "M. Tullius") */
-const LEDE = /^\p{L}(\p{Ll}|\s)/u;
-/** and only where there are lines enough beside it: it stands two lines high */
-export const opensLarge = (p: string): boolean => LEDE.test(p) && p.length >= 110;
+/** Every scene with lines enough to stand beside it opens with a large capital, whatever its first word is ("A", "M. Tullius",
+ *  a quotation, a number): it stands two lines high, so a text of a line or two has none. */
+export const opensLarge = (p: string): boolean => p.length >= 110;
+const FIRST_NUMBER = /^\d[\d,]*/;
 
 /** An event's text in paragraphs; with the year, its Roman words are glossed (ui/lexicon.tsx), each once per scene. */
-export function EventText({ text, year }: { text: string; year?: number }) {
+/** `dated`: the date already stands over the text, so the text need not open with it. */
+export function EventText({ text, year, dated }: { text: string; year?: number; dated?: string }) {
   const paras = text.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
   const seen = new Set<string>();
   const date = paras[0]?.match(DATELINE);
   if (date) paras[0] = paras[0].slice(date[0].length);
   return (
     <div class="text ev-text">
-      {date ? <div class="ev-dateline">{date[1]}</div> : null}
-      {paras.map((p, i) => <p key={i} class={`${i === 0 && opensLarge(p) ? 'lede' : ''} ${/^["“]/.test(p) && /["”]$/.test(p) ? 'speech' : ''}`}>{year === undefined ? p : <Lexed text={p} year={year} seen={seen} />}</p>)}
+      {date && date[1] !== dated ? <div class="ev-dateline">{date[1]}</div> : null}
+      {paras.map((p, i) => <p key={i} class={`${i === 0 && opensLarge(p) ? (FIRST_NUMBER.test(p) ? 'lede lede-n' : 'lede') : ''} ${/^["“]/.test(p) && /["”]$/.test(p) ? 'speech' : ''}`}>{(() => {
+        const num = i === 0 && opensLarge(p) ? FIRST_NUMBER.exec(p)?.[0] : undefined, rest = num ? p.slice(num.length) : p; // a figure is one large sign, not its first digit
+        return <>{num && <span class="lede-num">{num}</span>}{year === undefined ? rest : <Lexed text={rest} year={year} seen={seen} />}</>;
+      })()}</p>)}
     </div>
   );
 }

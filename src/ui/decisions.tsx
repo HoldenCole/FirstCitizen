@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
+import { Intro } from './intros';
 import { Popover } from './floating';
 import type { GameState } from '../engine/types';
 import { store } from './store';
@@ -96,7 +97,7 @@ export function Decisions({ s }: { s: GameState }) {
   return (
     <div>
       <Section title="Decisions" latin="Consilia" right={<span class="small">They cost no actions</span>}>
-        <p class="small muted" style={{ marginTop: 0 }}>The rare and weighty choices of a Roman life. They use no actions; choose one to see what it needs. <b>●</b> open, <b>○</b> locked (requirements met so far). What you see depends on your career, rank, family and faith.</p>
+        <Intro s={s} tab="decisions" />
         <div class="decision-filter">
           {KINDS.map(([k, name]) => <button class={`btn small ${kind === k ? 'primary' : ''}`} key={k} onClick={() => setKind(k)}>{name}</button>)}
           <label class="small" style={{ marginLeft: 'auto', display: 'inline-flex', gap: 6, alignItems: 'center', whiteSpace: 'nowrap' }}><input type="checkbox" checked={others} onChange={() => setOthers(!others)} /> Other lives ({elsewhere.length})</label>

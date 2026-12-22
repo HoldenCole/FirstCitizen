@@ -3,6 +3,7 @@ import type { GameState } from '../engine/game';
 import { saveToStorage } from '../engine/game';
 import { log } from '../engine/util';
 import { hasSteward } from '../engine/house';
+import type { EventScene } from './eventWindow';
 
 type Listener = () => void;
 
@@ -19,6 +20,9 @@ export interface Toast {
   /** the month's accounts come on the steward's wax tablet */
   tablet?: boolean;
 }
+
+/** An outcome to be read. One that came of an event keeps the event's scene, and is told in its window. */
+export interface Shown { title: string; text: string; scene?: EventScene }
 
 /** How the outcome of something you did is shown: a window to close, a note that fades, or nothing (the Chronicle keeps it). */
 export type ShowMode = 'window' | 'note' | 'quiet';
@@ -52,9 +56,11 @@ export interface Prefs {
   still: boolean;
   /** marks that do not lean on red and green alone */
   marks: boolean;
+  /** these settings were kept since events tell their outcome in their own window (asChosen) */
+  told?: 1;
 }
 export const TEXT_SIZES = [100, 115, 130, 150] as const;
-export const DEFAULT_PREFS: Prefs = { results: 'note', events: 'note', longAsWindow: true, noteSecs: 6, notePlace: 'bottom-right', notices: true, noteStack: 3, sound: true, volume: 0.6, theme: 'light', portraits: 'cast', textSize: 100, effects: 'words', still: false, marks: false };
+export const DEFAULT_PREFS: Prefs = { results: 'note', events: 'window', told: 1, longAsWindow: true, noteSecs: 6, notePlace: 'bottom-right', notices: true, noteStack: 3, sound: true, volume: 0.6, theme: 'light', portraits: 'cast', textSize: 100, effects: 'words', still: false, marks: false };
 const PREFS_KEY = 'first-citizen-prefs-v1';
 const HEARD_KEY = 'first-citizen-heard-v1';
 /** What this player has been told in all his games (engine/told.ts): one number for each list, kept beside the saves, so
@@ -71,10 +77,17 @@ function keepHeard(h: Record<string, number> | undefined): void {
   if (!h) return;
   try { localStorage.setItem(HEARD_KEY, JSON.stringify(h)); } catch { /* the next game may repeat something */ }
 }
+/** Settings kept before what came of a choice was told in the event's own window: the whole list was written down whenever
+ *  one of them changed, so notes for events are taken as a choice only where some setting of the notes was changed too. */
+export function asChosen(kept: Partial<Prefs>): Prefs {
+  const p: Prefs = { ...DEFAULT_PREFS, ...kept, told: 1 };
+  if (!kept.told && kept.events === 'note' && (['results', 'longAsWindow', 'noteSecs', 'notePlace', 'noteStack', 'notices'] as const).every((k) => p[k] === DEFAULT_PREFS[k])) p.events = 'window';
+  return p;
+}
 function loadPrefs(): Prefs {
   try {
     const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(PREFS_KEY) : null;
-    return raw ? { ...DEFAULT_PREFS, ...JSON.parse(raw) } : { ...DEFAULT_PREFS };
+    return raw ? asChosen(JSON.parse(raw) as Partial<Prefs>) : { ...DEFAULT_PREFS };
   } catch {
     return { ...DEFAULT_PREFS };
   }
@@ -114,7 +127,9 @@ class Store {
   tab: Tab = 'overview';
   toasts: Toast[] = [];
   prefs: Prefs = loadPrefs();
-  lastResult?: { title: string; text: string };
+  lastResult?: Shown;
+  /** outcomes that came while another was being read (store.readResult brings the next) */
+  waiting: Shown[] = [];
   /** what the last answer on the stage came to (ui/stage.tsx) */
   stageSaid?: import('./stage').StageSaid;
   /** The person whose character window is open. */
@@ -163,7 +178,7 @@ class Store {
     this.tab = 'overview';
     this.mapView = undefined;
     this.personId = undefined;
-    this.lastResult = undefined;
+    this.lastResult = undefined; this.waiting = [];
     this.stageSaid = undefined;
     this.toasts = [];
     this.vote = 'unset';
@@ -207,7 +222,7 @@ class Store {
   /** Show what came of something the player did, as the player has asked results to be shown. */
   /** set by sound.ts: a cue for an action's result */
   onResult?: (text: string) => void;
-  report(title: string, text: string, kind: 'result' | 'event' = 'result', chronicle = false) {
+  report(title: string, text: string, kind: 'result' | 'event' = 'result', chronicle = false, scene?: EventScene) {
     if (!text) return;
     if (kind === 'result') this.onResult?.(text);
     // things the engine does not log itself go into the Chronicle, so that nothing is lost when results are not shown
@@ -215,10 +230,17 @@ class Store {
     const mode = kind === 'event' ? this.prefs.events : this.prefs.results;
     if (mode === 'quiet') return;
     if (mode === 'window' || (this.prefs.longAsWindow && (isLongResult(text) || (kind === 'event' && isTold(text))))) {
-      this.lastResult = { title, text };
+      // one that is still being read is never written over: the next waits its turn, and the same one is not told twice
+      const last = this.waiting[this.waiting.length - 1] ?? this.lastResult, next: Shown = { title, text, ...(scene ? { scene } : {}) };
+      if (!this.lastResult) this.lastResult = next; else if (last?.title !== title || last.text !== text) this.waiting.push(next);
       return;
     }
     this.note(text, title);
+  }
+  /** The result on the table has been read: the next one that waited, if any, takes its place. */
+  readResult() {
+    this.lastResult = this.waiting.shift();
+    this.emit();
   }
   /** A small notice (a purchase, a repair). `force` shows it even when notices are off: warnings the player must see. */
   toast(text: string, force = false) {
@@ -234,7 +256,8 @@ class Store {
     const id = ++this.toastId;
     // the steward has one tablet: this month's accounts take the place of the last
     const kept = tablet ? this.toasts.filter((t) => !t.tablet) : this.toasts;
-    this.toasts = [...kept, { id, text, title, tablet }].slice(-Math.max(1, this.prefs.noteStack));
+    // while notes wait behind a window nobody has seen them, so none is dropped for a newer one
+    this.toasts = [...kept, { id, text, title, tablet }]; if (!this.notesWait && this.toasts.length > Math.max(1, this.prefs.noteStack)) this.toasts = this.toasts.slice(1);
     this.emit();
   }
   /** Notes wait while something needs an answer or a result is being read, and their time runs only once they are seen. */

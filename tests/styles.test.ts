@@ -4,7 +4,8 @@ import { withPx } from '../src/ui/px';
 
 // The stylesheet once lost 400 lines in a commit and no test noticed: every class the screens name must have a rule.
 const css = readFileSync('src/ui/styles.css', 'utf8');
-const known = new Set([...css.matchAll(/\.(-?[a-zA-Z_][\w-]*)/g)].map((m) => m[1]));
+const all = readdirSync('src/ui').filter((f) => f.endsWith('.css')).map((f) => readFileSync(`src/ui/${f}`, 'utf8')).join('\n'); // the everyday loop has its own sheet
+const known = new Set([...all.matchAll(/\.(-?[a-zA-Z_][\w-]*)/g)].map((m) => m[1]));
 /** names used only to find an element, never to dress it */
 const PLAIN = new Set<string>([
   'annal-body', 'board-name', 'court-panel', 'fame-panel', 'imperial-service', 'lex-count', 'map-agent', 'map-agent-road', 'map-bond', 'map-cartouche', 'map-frame', 'map-god-road', 'map-letter', 'map-life', 'map-life-bar', 'map-pin', 'map-raid', 'map-raid-sea', 'map-refuge', 'map-relief', 'map-ship', 'map-station', 'nav-name', 'page-title', 'pm-court-person', 'pm-court-row', 'pm-history', 'ripa-card', 'sound-toggle__icon', 'triumph-sky', 'world-acts', 'world-bond', 'world-known', 'world-row-name', 'world-tab', 'world-war',

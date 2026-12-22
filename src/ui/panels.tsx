@@ -17,9 +17,10 @@ import { annalsForView, type AnnalView } from '../engine/annals';
 import { byDate, chronicleItems } from './logFold';
 import { LogItem } from './logItem';
 import { MonthLog } from './rail';
-import { counsel, foundFeet, showAll, waitFor } from './counsel';
+import { counsel, foundFeet, isNew, keepOpen, loadOpen, loadSeen, markSeen, showAll, waitFor } from './counsel';
+import { Intro } from './intros';
 import { Fragment } from 'preact';
-import { useCallback, useEffect, useState } from 'preact/hooks';
+import { useCallback, useMemo, useState } from 'preact/hooks';
 import { Popover } from './floating';
 import type { GameState, Property } from '../engine/types';
 import { store } from './store';
@@ -441,79 +442,76 @@ function ActionDetail({ s, a, onAct }: { s: GameState; a: ActionDef; onAct: () =
   );
 }
 
-/** Actions the player has seen before (kept in the browser, not the save), so new ones can be marked. */
-const SEEN_KEY = 'first-citizen-seen-actions';
-function loadSeen(): Set<string> { try { return new Set(JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]')); } catch { return new Set(); } }
+/** One line of the page of actions: what it is, why now (in "This month"), its cost and its odds. */
+function ActionRow({ s, a, why, fresh, best, sel, pick }: { s: GameState; a: ActionDef; why?: string; fresh?: boolean; best?: boolean; sel: boolean; pick: (el: HTMLElement) => void }) {
+  const shut = uiBlocked(s, a), cost = a.cost?.(s) ?? 0, odds = shut ? undefined : a.odds?.(s);
+  return (
+    <button class={`act-row ${shut ? 'locked' : 'open'} ${sel ? 'active' : ''}`} data-id={a.id} data-best={best ? '1' : undefined} aria-expanded={sel} onClick={(e) => pick(e.currentTarget as HTMLElement)}>
+      <span class="act-name">{actionName(s, a)}{fresh && <i class="act-new">new</i>}</span>
+      {why && <span class="act-why">{why}</span>}
+      <span class="act-cost">{cost > 0 ? fmtMoney(cost) : ''}</span>
+      <span class={`act-odds ${odds === undefined ? '' : oddsClass(odds)}`}>{odds === undefined ? '' : pct(odds)}</span>
+    </button>
+  );
+}
 
 export function Actions({ s }: { s: GameState }) {
   const [picking, setPicking] = useState<ActionDef | null>(null);
   const [openLocked, setOpenLocked] = useState<Record<string, boolean>>({});
-  const [seen] = useState(loadSeen);
+  const [opened, setOpened] = useState(loadOpen);
   const [sel, setSel] = useState<{ a: ActionDef; el: HTMLElement } | null>(null);
   const close = useCallback(() => setSel(null), []);
-  const ready = foundFeet(s);
+  const ready = foundFeet(s), month = s.stats.monthsPlayed;
   const every = ACTIONS.filter((a) => !MOVED_ACTIONS.has(a.id) && actionShown(s, a));
   const visible = ready ? every : every.filter((a) => !waitFor(s, a));
-  const best = s.player.actionsLeft > 0 && !s.pending.length ? counsel(s, visible.filter((a) => !uiBlocked(s, a))) : [];
+  const ids = visible.map((a) => a.id).join();
+  const seen = useMemo(() => markSeen(loadSeen(), ids.split(','), month), [ids, month]);
+  const spent = s.player.actionsLeft <= 0;
+  const best = !spent && !s.pending.length ? counsel(s, visible.filter((a) => !uiBlocked(s, a))) : [];
   const act = (a: ActionDef) => { setSel(null); if (a.arg) setPicking(a); else runAction(s, a); };
-  // remember what has been shown, for next time; the first life shows only a few, and opens up with your station
-  useEffect(() => { try { localStorage.setItem(SEEN_KEY, JSON.stringify([...new Set([...seen, ...visible.map((a) => a.id)])])); } catch { /* private mode */ } });
-  const firstLife = seen.size === 0;
+  const pick = (a: ActionDef) => (el: HTMLElement) => setSel(sel && sel.a.id === a.id && sel.el === el ? null : { a, el });
+  const fold = (id: string) => { const next = opened.includes(id) ? opened.filter((x) => x !== id) : [...opened, id]; setOpened(next); keepOpen(next); setSel(null); };
+  // up and down go through the list and its headings, whatever stands between them
+  const step = (e: KeyboardEvent) => {
+    const to = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0, box = e.currentTarget as HTMLElement;
+    if (!to || !(e.target as HTMLElement).matches('.act-row, .act-head')) return;
+    const rows = [...box.querySelectorAll<HTMLElement>('.act-row, .act-head')], next = rows[rows.indexOf(e.target as HTMLElement) + to];
+    e.preventDefault(); e.stopPropagation();
+    if (next) { setSel(null); next.focus({ preventScroll: true }); next.scrollIntoView({ block: 'nearest' }); }
+  };
   return (
-    <div>
-      <Section title="Actions" latin="Negotia" right={<span class="small"><RepeatButton s={s} /> Actions left this month: <b>{s.player.actionsLeft}</b></span>}>
-        <p class="small muted" style={{ marginTop: 0 }}>Each month you have a few actions: choose one to see what it does, then end the month. <b>●</b> available, <b>○</b> not now. Rare and weighty choices (your will, an earned name, crossing the Rubicon) are on the <a href="#" onClick={(e) => { e.preventDefault(); store.setTab('decisions'); }}>Decisions</a> tab and cost no actions.</p>
-        <FocusBar s={s} />
+    <div class="acts" onKeyDown={step}>
+      <Section title="This Month" latin="Negotia" right={<span class="small">{!s.player.soldier && <RepeatButton s={s} />} Actions left: <b>{s.player.actionsLeft}</b></span>}>
+        <Intro s={s} tab="actions" />
+        {best.length > 0 ? <div class="act-list act-best">{best.map(({ a, why }) => <ActionRow key={a.id} s={s} a={a} why={why} best fresh={isNew(seen, a.id, month)} sel={sel?.a.id === a.id && !!sel.el.dataset.best} pick={pick(a)} />)}</div>
+          : <p class="act-none">{spent ? 'Your actions for this month are spent. End the month to go on.' : s.pending.length ? 'Something waits for your answer first.' : 'Nothing presses this month. Everything you can do is below.'}</p>}
       </Section>
-      {best.length > 0 && (
-        <div class="counsel">
-          <h3>Good this month</h3>
-          <div class="counsel-row">
-            {best.map(({ a, why }) => (
-              <button class={sel?.a.id === a.id && sel.el.dataset.best ? 'active' : ''} data-best="1" data-id={a.id} key={a.id} onClick={(e) => setSel(sel?.a.id === a.id ? null : { a, el: e.currentTarget as HTMLElement })}>
-                <b>{actionName(s, a)}</b><span>{why}.</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+      <FocusBar s={s} />
       <ProvincePanel s={s} />
       {s.player.soldier && <p class="small muted">While you serve in the ranks, the Forum and the Senate are far away: only camp life is open to you. Your family and estates at home go on without you.</p>}
-      {CATS.filter((c) => !s.player.soldier || c.id === 'camp').map((c) => {
-        const all = visible.filter((a) => a.category === c.id);
-        if (!all.length || (!ready && all.every((a) => uiBlocked(s, a)) && s.player.actionsLeft > 0 && !s.pending.length)) return null;
-        // open actions first; the ones not open now fold away behind a line, so a new player sees what he can do
-        const open = all.filter((a) => !uiBlocked(s, a));
-        const shut = all.filter((a) => uiBlocked(s, a));
-        const list = openLocked[c.id] ? [...open, ...shut] : open;
-        return (
-          <div key={c.id} class="dgroup">
-            <h3>{c.name} <span class="latin small">{c.latin}</span></h3>
-            <div class="drows">
-              {list.map((a) => {
-                const why = uiBlocked(s, a);
-                const cost = a.cost?.(s) ?? 0;
-                const odds = a.odds?.(s);
-                const active = sel?.a.id === a.id;
-                return (
-                  <button class={`drow ${why ? 'locked' : 'open'} ${active ? 'active' : ''}`} data-id={a.id} key={a.id} aria-expanded={active} onClick={(e) => setSel(active ? null : { a, el: e.currentTarget as HTMLElement })}>
-                    <span class="dot" aria-hidden="true">{why ? '○' : '●'}</span>
-                    <span class="dname">{actionName(s, a)}{!firstLife && !seen.has(a.id) && <span class="tag gold" style={{ marginLeft: '6px' }}>new</span>}</span>
-                    {cost > 0 && <span class="dstate gold">{fmtMoney(cost)}</span>}
-                    {odds !== undefined && !why && <span class={`dstate ${oddsClass(odds)}`}>{pct(odds)}</span>}
-                  </button>
-                );
-              })}
-              {shut.length > 0 && (
-                <button class="drow locked" onClick={() => setOpenLocked({ ...openLocked, [c.id]: !openLocked[c.id] })} aria-expanded={!!openLocked[c.id]}>
-                  <span class="dot" aria-hidden="true">{openLocked[c.id] ? '▾' : '▸'}</span>
-                  <span class="dname muted">{openLocked[c.id] ? 'Hide what is not open now' : `${shut.length} more, not open now`}</span>
-                </button>
+      <div class="act-all">
+        {CATS.filter((c) => !s.player.soldier || c.id === 'camp').map((c) => {
+          const all = visible.filter((a) => a.category === c.id);
+          if (!all.length || (!ready && all.every((a) => uiBlocked(s, a)) && !spent && !s.pending.length)) return null;
+          // what can be done now comes first; the rest folds away behind a line
+          const open = all.filter((a) => !uiBlocked(s, a)), shut = all.filter((a) => uiBlocked(s, a)), on = opened.includes(c.id), news = open.filter((a) => isNew(seen, a.id, month)).length;
+          return (
+            <section class="act-group" key={c.id}>
+              <button class="act-head" data-cat={c.id} aria-expanded={on} onClick={() => fold(c.id)}>
+                <span class="act-sign" aria-hidden="true" />
+                <span class="act-cat">{c.name} <i>{c.latin}</i></span>
+                <span class="act-count">{news > 0 && <b>{news} new, </b>}{open.length ? `${open.length} open` : 'none open now'}</span>
+              </button>
+              {on && (
+                <div class="act-list">
+                  {(openLocked[c.id] ? [...open, ...shut] : open).map((a) => <ActionRow key={a.id} s={s} a={a} fresh={isNew(seen, a.id, month)} sel={sel?.a.id === a.id && !sel.el.dataset.best} pick={pick(a)} />)}
+                  {shut.length > 0 && <button class="act-row act-more" aria-expanded={!!openLocked[c.id]} onClick={() => setOpenLocked({ ...openLocked, [c.id]: !openLocked[c.id] })}><span class="act-name">{openLocked[c.id] ? 'Hide what is not open now' : `${shut.length} not open now`}</span></button>}
+                </div>
               )}
-            </div>
-          </div>
-        );
-      })}
+            </section>
+          );
+        })}
+      </div>
       {visible.length < every.length && <p class="small muted more-later">More ways to spend a month open over your first half-year. <button class="linkish" onClick={() => { showAll(); store.emit(); }}>Show all {every.length} now</button></p>}
       {sel && (
         <Popover anchor={sel.el} onClose={close} label={actionName(s, sel.a)}>
@@ -886,7 +884,7 @@ export function AnnalsView({ s }: { s: GameState }) {
   return (
     <div>
       <Section title="Annals of the House" latin="Annales" right={<button class="btn small" onClick={() => setOldest(!oldest)}>{oldest ? 'Newest year first' : 'Oldest year first'}</button>} />
-      <p class="small muted annals-intro">As the chief priest wrote up each year on a whitened board before the Regia, so the house keeps its own annals: when a year ends, its milestones and turning points are written here for good, under the names of the year's consuls.</p>
+      <Intro s={s} tab="annals" />
       <Annals s={s} newestFirst={!oldest} />
     </div>
   );

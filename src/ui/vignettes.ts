@@ -1,3 +1,4 @@
+import type { PlaceId } from './placeArt';
 // Carved panels for the scenes that have nobody in them. Each event's emoji becomes a small Roman relief: a stone slab
 // with a raised moulding round a sunken field, and in the field one motif in low relief, drawn as the coins are drawn
 // (coinSvg.ts): closed outlines in ink, faces lit from the top left, a soft shadow falling to the bottom right, and the
@@ -1552,3 +1553,11 @@ export function vignetteFor(glyph: string, year: number): string | null {
   cache.set(key, out);
   return out;
 }
+
+/** what the picture's sign suggests, for an event whose words say little */
+export const SIGNS: Record<string, PlaceId> = {
+  '✉': 'study', '📜': 'study', '📨': 'study', '🧾': 'study', '📖': 'study', '🖋': 'study', '🧮': 'study', '💰': 'study', '🪙': 'study', '⚔': 'camp', '🛡': 'camp', '🦅': 'camp', '⛺': 'camp', '🏕': 'camp', '🏹': 'camp', '🏰': 'town',
+  '⚖': 'court', '🗳': 'campus', '🏛': 'forum', '🗣': 'forum', '📣': 'forum', '✋': 'forum', '🔥': 'street', '🧱': 'street', '👑': 'palace', '⚱': 'tomb', '☠': 'tomb', '🤝': 'atrium', '🕯': 'atrium', '🏺': 'atrium', '🗡': 'street', '⛓': 'prison', '🌾': 'farm', '🐂': 'farm', '🍇': 'farm', '🌿': 'farm',
+  '🐎': 'road', '🚪': 'porch', '🧺': 'porch', '🎭': 'theatre', '🍷': 'dinner', '🍽': 'dinner', '💍': 'garden', '🕊': 'temple', '🙏': 'temple', '⚡': 'temple', '👁': 'temple', '🌩': 'temple', '🏆': 'forum', '⚓': 'harbour', '⛵': 'ship', '🌊': 'ship', '👦': 'atrium', '👶': 'nursery', '🍼': 'nursery', '🤒': 'sickroom', '🛏': 'sickroom', '🩺': 'sickroom', '🏟': 'arena',
+  '🏇': 'circus', '🐘': 'circus', '⛪': 'church', '✝': 'church', '☧': 'church', '🎓': 'school', '🏠': 'atrium', '🪑': 'curia', '🗝': 'atrium', '👛': 'study', '🎁': 'atrium', '🤫': 'garden', '🏝': 'town', '🎲': 'dinner', '👴': 'atrium',
+};
