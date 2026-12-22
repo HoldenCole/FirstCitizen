@@ -356,6 +356,8 @@ function parting(s: GameState): boolean {
     forget(s);
     return true;
   }
+  // a governor whom his legions made emperor sends in no accounts and takes no governor's leave
+  if (s.princepsId === s.playerId) { forget(s); return true; }
   const exile = exileWhere(s);
   if (s.pending.length) {
     if (waited < VIC_PART_WAIT) return false;

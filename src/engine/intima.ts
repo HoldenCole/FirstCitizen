@@ -2,7 +2,7 @@
 // (Person.inner), so it goes when she does. A state module: it pushes no events, so any module may import it.
 import type { GameState, Inner, Person } from './types';
 import { addOpinion, age, player, shortName, yearLabel } from './util';
-import { bondsWith } from './bonds';
+import { bondYears, bondsWith } from './bonds';
 
 const MAX_SAID = 8;
 
@@ -72,5 +72,5 @@ export function friendDeath(s: GameState, p: Person, cause: string): void {
   const son = p.childrenIds.map((id) => s.people[id]).find((k) => k?.alive && k.gender === 'm' && age(s, k) >= 7);
   const best = saidLines(s, p).filter((x) => x.v > 0).sort((x, y) => y.v - x.v)[0];
   s.pending.push({ eventId: 'amicus_mortuus', ctx: { pid: p.id, to: s.playerId, name: shortName(p), years, cause, boy: (s.player.friends ?? []).includes(p.id) ? 1 : 0, ...(b ? { why: b.why } : {}), ...(son ? { son: son.id } : {}), ...(best ? { kept: best.text } : {}) } });
-  s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(p)}, ${years >= 2 ? `friend of ${player(s).praenomen} ${player(s).nomen} for ${years} years` : `sworn friend of ${player(s).praenomen} ${player(s).nomen}`}, died.`);
+  s.player.houseHistory.push(`${yearLabel(s.year)}: ${shortName(p)}, ${years >= 2 && b && !bondYears(s, b).own ? `friend of the house for ${years} years` : years >= 2 ? `friend of ${player(s).praenomen} ${player(s).nomen} for ${years} years` : `sworn friend of ${player(s).praenomen} ${player(s).nomen}`}, died.`);
 }

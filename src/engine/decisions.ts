@@ -7,7 +7,7 @@ import { addOpinion, addRelation, withCause, age, gentes, hasHeld, houseHasMasks
 import { eraFactionWords, imperialNames } from './factionNames';
 import { inUse } from '../data/datedThings';
 import { absMonth, exilePlayer } from './courts';
-import { quitService } from './exsiliumState';
+import { captiveBar, quitService } from './exsiliumState';
 import { reigningPrinceps } from './court';
 import { currentHeir, divorce, heirCandidates, lastHeirInPower, playerDies } from './family';
 import { rivals } from './rivalState';
@@ -24,6 +24,7 @@ import { civilBattleOdds, civilWarOdds } from './era';
 import { TACTICS } from './military';
 import { councilQuarrel } from './domesticum';
 import { isWard } from './childState';
+import { ancestorsMasked } from './station';
 import { tribeFavor, tribus } from './tribus';
 
 export type DecisionGroup = 'major' | 'personal' | 'regular';
@@ -41,6 +42,8 @@ export interface Gate {
   maxRank?: number;
   faith?: 'christian' | 'pagan';
   eras?: Era[];
+  /** done in the city itself: not from a camp, a province or a foreign court */
+  atRome?: boolean;
   /** all of these */
   family?: FamilyCond[];
   backgrounds?: Background[];
@@ -113,6 +116,7 @@ export function gateFails(s: GameState, g: Gate | undefined): string[] {
   const a = age(s, pc);
   if (g.paths && !g.paths.some((p) => onPath(s, p))) out.push(`For ${g.paths.map((p) => PATH_NAMES[p].toLowerCase()).join(' or ')}`);
   if (g.notPaths?.some((p) => onPath(s, p))) out.push(`Not for ${g.notPaths.filter((p) => onPath(s, p)).map((p) => PATH_NAMES[p].toLowerCase()).join(' or ')}`);
+  if (g.atRome && !s.player.inRome && !pc.exiled) out.push('In Rome'); // (an exile is told so by decisionBlocked)
   if (g.minRank !== undefined && rk < g.minRank) out.push(`Rank: ${RANK_NAMES[g.minRank].toLowerCase()} or higher`);
   if (g.maxRank !== undefined && rk > g.maxRank) out.push(`Rank: no higher than ${RANK_NAMES[g.maxRank].toLowerCase()}`);
   if (g.faith === 'christian' && !isChristian(s)) out.push('For Christians');
@@ -583,7 +587,7 @@ export const DECISIONS: DecisionDef[] = [
   {
     id: 'transitio', name: 'Go Over to the Plebs', group: 'personal', once: 'life',
     desc: 'A patrician may not be tribune of the plebs. Have yourself adopted by an obliging plebeian, and you may: the tribunate, its veto and its power over the assemblies are yours to seek. Your house will think you mad.',
-    gate: { family: ['patrician'], eras: ['republic', 'crisis'] },
+    gate: { atRome: true, family: ['patrician'], eras: ['republic', 'crisis'] },
     cost: () => ({ influence: 15 }),
     reqs: (s) => [
       req(`Aged 18 (${age(s, player(s))})`, age(s, player(s)) >= 18),
@@ -658,7 +662,9 @@ export const DECISIONS: DecisionDef[] = [
   {
     id: 'vengeance_vow', name: 'Swear a Vow of Vengeance', group: 'personal',
     desc: 'Swear before the gods not to cut your hair or shave until you are avenged on a house that wronged you. Their plans slow while you watch them; within ten years their head must be dead, exiled or humbled, or you are forsworn.',
-    shown: (s) => rivals(s).length > 0 || Object.values(s.families).some((f) => !f.isPlayer && f.relation <= -50),
+    descNow: (s) => (isChristian(s) ? 'Swear not to cut your hair or shave until you are avenged on a house that wronged you. Your bishop will not like it. Their plans slow while you watch them; within ten years their head must be dead, exiled or humbled, or you are forsworn.' : 'Swear before the gods not to cut your hair or shave until you are avenged on a house that wronged you. Their plans slow while you watch them; within ten years their head must be dead, exiled or humbled, or you are forsworn.'),
+    // a man in the Church's orders swears no vengeance
+    shown: (s) => churchRank(s) < 1 && (rivals(s).length > 0 || Object.values(s.families).some((f) => !f.isPlayer && f.relation <= -50)),
     reqs: (s) => [req('No vow already sworn', !s.sflags.vowFam)],
     arg: {
       kind: 'family', label: 'Against which house?', options: (s) => {
@@ -672,7 +678,7 @@ export const DECISIONS: DecisionDef[] = [
       s.sflags.vowHead = f.headId ?? '';
       s.flags.vowUntil = absMonth(s) + 120;
       s.flags.vowPrestige = f.prestige;
-      return fx.join(`You swear it before Jupiter: no razor touches you until the ${gentes(f.nomen)} are humbled. Their plans slow (−1 progress a month); fulfil it within ten years for dignitas +25, or be forsworn (dignitas −15)`, fx.stress(s, 5));
+      return fx.join(`You swear it ${isChristian(s) ? 'by your own head' : 'before Jupiter'}: no razor touches you until the ${gentes(f.nomen)} are humbled. Their plans slow (−1 progress a month); fulfil it within ten years for dignitas +25, or be forsworn (dignitas −15)`, fx.stress(s, 5));
     },
   },
   fromAction('choose_patron', 'personal'),
@@ -684,12 +690,14 @@ export const DECISIONS: DecisionDef[] = [
   {
     id: 'family_council', name: 'Hold a Family Council', group: 'regular', cooldown: 12,
     desc: 'Gather the house in the atrium under the masks: hear every complaint, settle the quarrels, plan the year.',
+    descNow: (s) => `${ancestorsMasked(s) ? 'Gather the house in the atrium under the masks' : 'Gather the house round the hearth'}: hear every complaint, settle the quarrels, plan the year.`,
+    gate: { atRome: true },
     shown: (s) => playerFamilyMembers(s).length > 1,
     run: (s) => {
       const fam = playerFamilyMembers(s).filter((p) => p.id !== s.playerId && age(s, p) >= 14);
       for (const p of fam) addOpinion(p, 5);
       if (fam.length) councilQuarrel(s); // and somebody has something to say (engine/domesticum.ts)
-      return fx.join(fam.length ? `${fam.length === 1 ? 'One member' : `${fam.length} members`} of the house attend. Their opinion of you +5` : 'No one of age comes; you sit alone in the atrium', fx.stress(s, -5));
+      return fx.join(fam.length ? `${fam.length === 1 ? 'One member of the house attends' : `${fam.length} members of the house attend`}. ${fam.length === 1 ? (fam[0].gender === 'f' ? 'Her' : 'His') : 'Their'} opinion of you +5` : 'No one of age comes; you sit alone in the atrium', fx.stress(s, -5));
     },
   },
   {
@@ -745,6 +753,7 @@ export const DECISIONS: DecisionDef[] = [
   {
     id: 'recitatio', name: 'Give a Public Reading', group: 'regular', cooldown: 12,
     desc: 'Hire a hall, invite the literary world and read your verses or your history aloud. Applause is not guaranteed.',
+    gate: { atRome: true },
     shown: (s) => stat(player(s), 'learning') >= 2,
     cost: () => ({ money: 500 }),
     reqs: (s) => [req(`Learning ${stat(player(s), 'learning')}/4`, stat(player(s), 'learning') >= 4)],
@@ -758,7 +767,7 @@ export const DECISIONS: DecisionDef[] = [
   {
     id: 'statue', name: 'Raise a Statue of Yourself', group: 'regular', cooldown: 60,
     desc: 'Bronze, in a toga or in armour, on a good corner of the Forum. Vanity, but it works.',
-    gate: { minRank: 2 },
+    gate: { atRome: true, minRank: 2 },
     cost: () => ({ money: 6000 }),
     reqs: (s) => [req('A curule office held, or dignitas 100', hasHeld(player(s), 'aedile') || hasHeld(player(s), 'praetor') || player(s).dignitas >= 100)],
     run: (s) => fx.join('Your bronze likeness looks down on the Sacred Way', fx.money(s, -6000), fx.dignitas(s, 8), fx.popularity(s, 2), rankOf(s, player(s)) < 4 ? fx.standing(s, 'optimates', -2) : ''),
@@ -793,6 +802,7 @@ export const DECISIONS: DecisionDef[] = [
   {
     id: 'sordes', name: 'Wear Mourning to Move the Jury', group: 'regular',
     desc: 'Let your hair and beard grow, dress in a dirty toga and walk the Forum with your weeping children: the old way for an accused man to win pity.',
+    gate: { atRome: true },
     shown: (s) => s.player.trial?.playerRole === 'defendant',
     reqs: (s) => [req('Not already in mourning for this trial', s.sflags.sordesTrial !== s.player.trial?.id)],
     run: (s) => { const t = s.player.trial!; s.sflags.sordesTrial = t.id; t.strength = Math.max(0, t.strength - 6); return fx.join('The jurors look away from your children. Case against you −6', fx.popularity(s, 2), fx.dignitas(s, -2)); },
@@ -811,6 +821,7 @@ export const DECISIONS: DecisionDef[] = [
   {
     id: 'funeral_games', name: 'Give Funeral Games', group: 'regular', cooldown: 36,
     desc: 'Honour a kinsman who died this year or last with gladiators fighting at his pyre, as the great houses do. The people will remember it at the elections.',
+    gate: { atRome: true },
     shown: (s) => Object.values(s.people).some((p) => !p.alive && p.familyId === s.playerFamilyId && (p.deathYear ?? -9999) >= s.year - 1),
     cost: () => ({ money: 8000 }),
     run: (s) => {
@@ -824,6 +835,7 @@ export const DECISIONS: DecisionDef[] = [
   {
     id: 'dedicate_spoils', name: 'Dedicate Spoils in the Temple', group: 'regular',
     desc: 'Hang captured arms and a golden crown in the temple of Jupiter on the Capitol: thanks to the god who gave you victory.',
+    gate: { atRome: true },
     shown: (s) => ownTriumphs(s) > (s.flags.spoilsDedicated ?? 0),
     cost: () => ({ money: 5000 }),
     run: (s) => { s.flags.spoilsDedicated = ownTriumphs(s); return fx.join('The spoils hang on the temple walls with your name beneath', fx.money(s, -5000), pietas(s, 6), pax(s, 2), fx.dignitas(s, 5)); },
@@ -857,9 +869,13 @@ export function decisionReqs(s: GameState, d: DecisionDef): Req[] {
 /** What an exile can still do from Massilia: write, plan, keep faith and settle his household by letter. */
 const EXILE_OK = new Set(['make_will', 'commentarii', 'divorce', 'roman_death', 'vengeance_vow', 'emancipate', 'birthday', 'philosophy', 'commendatio', 'sick_vow', 'agnomen', 'family_council']);
 
+/** What is left to a prisoner of war: his own life, and what he swears to himself. */
+const CAPTIVE_OK = new Set(['roman_death', 'vengeance_vow']);
+
 export function decisionBlocked(s: GameState, d: DecisionDef): string | null {
   if (s.pending.length) return 'Resolve the pending event first.';
   if (s.gameOver) return 'The game is over.';
+  if (captiveBar(s) && !CAPTIVE_OK.has(d.id)) return captiveBar(s);
   if (player(s).exiled && !EXILE_OK.has(d.id) && !d.gate?.paths?.includes('exile')) return 'You are in exile.';
   const bad = decisionReqs(s, d).find((r) => !r.ok);
   return bad ? bad.label : null;
@@ -934,8 +950,12 @@ export function decisionsMonthly(s: GameState): void {
     const r = (s.rivals ?? []).find((x) => x.famId === vf);
     if (r) r.progress = Math.max(0, r.progress - 1);
     const done = !f || !head || !head.alive || head.exiled || f.prestige <= (s.flags.vowPrestige ?? 0) - 15;
-    if (done) {
-      log(s, `Your vow is fulfilled: the ${f ? gentes(f.nomen) : 'enemy house'} are humbled. You shave, and sacrifice to Jupiter. ${fx.join(fx.dignitas(s, 25), fx.stress(s, -15))}.`, 'good');
+    if (!done && !r && f.relation > -15) {
+      // the feud was made up: there is nobody left to be avenged on, and no oath to break
+      log(s, `Your house and the ${gentes(f.nomen)} are no longer enemies, and there is nothing left of your vow. You send for the barber.`, 'info');
+      delete s.sflags.vowFam; delete s.sflags.vowHead; delete s.flags.vowUntil; delete s.flags.vowPrestige;
+    } else if (done) {
+      log(s, `Your vow is fulfilled: the ${f ? gentes(f.nomen) : 'enemy house'} are humbled. You shave${isChristian(s) ? '' : ', and sacrifice to Jupiter'}. ${fx.join(fx.dignitas(s, 25), fx.stress(s, -15))}.`, 'good');
       delete s.sflags.vowFam; delete s.sflags.vowHead; delete s.flags.vowUntil; delete s.flags.vowPrestige;
     } else if (now >= s.flags.vowUntil) {
       log(s, `Ten years, and the ${gentes(f.nomen)} still flourish. You are forsworn, and Rome has noticed your beard. ${fx.dignitas(s, -15)}, ${fx.stress(s, 10)}.`, 'bad');

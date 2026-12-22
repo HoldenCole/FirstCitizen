@@ -3,6 +3,7 @@
 // with their trades. While the house is humble and under the emperors, these girls are offered beside the daughters of the
 // great, with the odds a neighbour would give. They are reckoned from the year, without dice and without being written into
 // the world: the one who marries into the house is written in then (engine/family.ts proposeMarriage).
+import { captiveBar } from './exsiliumState';
 import { imperialNames } from './factionNames';
 import type { GameState, Person, Stats } from './types';
 import { addYears, age, player, STAT_KEYS } from './util';
@@ -33,7 +34,7 @@ export const streetMan = (s: GameState): boolean => imperialNames(s) && s.prince
 /** Brides of the house's own station for a man of it: a few neighbours' daughters, and widows for an older man. Pure. */
 export function ownClassMatches(s: GameState, forId: string): Match[] {
   const who = s.people[forId];
-  if (!who?.alive || who.gender !== 'm' || who.familyId !== s.playerFamilyId || who.spouseId || who.betrothedTo || who.exiled) return [];
+  if (!who?.alive || who.gender !== 'm' || who.familyId !== s.playerFamilyId || who.spouseId || who.betrothedTo || who.exiled || captiveBar(s)) return [];
   // a freedman's house marries in its own street under the Republic too
   const freedStreet = freedHouse(s) && s.player.generation <= 2 && !s.flags.equestrian && !player(s).senator;
   if ((!streetMan(s) && !freedStreet) || (forId === s.playerId && (s.player.soldier || !s.player.inRome))) return [];

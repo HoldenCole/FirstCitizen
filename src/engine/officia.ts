@@ -22,6 +22,8 @@ const due = (s: GameState, c: Record<string, unknown>) => Number(c.sum) || loanA
 const pietasUp = (s: GameState, d: number) => { const r = rel(s); const b = r.pietas; r.pietas = Math.max(0, Math.min(100, r.pietas + d)); const g = Math.round(r.pietas - b); return g ? `pietas ${g > 0 ? '+' : '−'}${Math.abs(g)}` : ''; };
 const settleCost = (s: GameState) => bonds(s).filter((b) => b.kind === 'gratia' && b.broken === undefined).reduce((n, b) => n + (b.sum ?? 2_000), 0);
 export const loanAsk = (s: GameState) => Math.round(Math.min(20_000, Math.max(2_000, s.player.money * 0.05)) / 500) * 500;
+/** A son old enough to run up debts of his own. */
+const hasSon = (s: GameState, p: Person): boolean => Object.values(s.people).some((q) => q.fatherId === p.id && q.alive && q.gender === 'm' && age(s, q) >= 16);
 const sonOf = (s: GameState, p: Person) => Object.values(s.people).find((q) => q.fatherId === p.id && q.alive && q.gender === 'm' && age(s, q) >= 15 && age(s, q) <= 25);
 /** Which way a man wants the pending motion to go: with his proposer, else with his bloc. */
 export function wantsVote(s: GameState, p: Person): 'for' | 'against' {
@@ -109,7 +111,7 @@ export function officiaMonthly(s: GameState): void {
     if (y) { s.flags.protegeAt = now; s.pending.push({ eventId: 'protege_asks', ctx: { pid: y.id, father: y.fatherId! } }); return; }
   }
   if (now - (s.flags.officiaAt ?? -99) < GAP || !chance(s, CALL)) return;
-  const due = bonds(s).filter((b) => b.kind === 'gratia' && b.broken === undefined && now - b.since >= RIPE && s.people[b.pid]?.alive && !s.people[b.pid].exiled).sort((a, b) => a.since - b.since)[0];
+  const due = bonds(s).filter((b) => b.kind === 'gratia' && b.broken === undefined && now - b.since >= RIPE && s.people[b.pid]?.alive && !s.people[b.pid].exiled && b.pid !== s.princepsId).sort((a, b) => a.since - b.since)[0];
   if (!due) return;
   const p = s.people[due.pid];
   const m = s.senate.motion;
@@ -232,7 +234,7 @@ const EV: Record<string, EventDef> = {
   officium_loan: {
     id: 'officium_loan', image: '💰', title: (s, c) => `${shortName(him(s, c))} Needs Money`,
     valid: (s, c) => !!him(s, c)?.alive,
-    text: (s, c) => c.sum ? `${shortName(him(s, c))} sends his freedman with a polite note: the ${due(s, c).toLocaleString()} denarii he lent you without interest are wanted back. It has been a bad year for him.` : `It is a bad year for ${shortName(him(s, c))}: a ship lost, a harvest failed, a son's debts. He would not ask a stranger. He asks you, because of ${deed(c.why)}. The sum is ${due(s, c).toLocaleString()} denarii.`,
+    text: (s, c) => c.sum ? `${shortName(him(s, c))} sends his freedman with a polite note: the ${due(s, c).toLocaleString()} denarii he lent you without interest are wanted back. It has been a bad year for him.` : `It is a bad year for ${shortName(him(s, c))}: a ship lost, a harvest failed, ${hasSon(s, him(s, c)) ? 'a son' : 'a friend'}'s debts. He would not ask a stranger. He asks you, because of ${deed(c.why)}. The sum is ${due(s, c).toLocaleString()} denarii.`,
     options: [
       { label: 'Give it, and do not speak of repayment.', labelFn: (_s, c) => (c.sum ? 'Repay him in full, with your thanks.' : 'Give it, and do not speak of repayment.'), hint: (s, c) => (c.sum ? `−${due(s, c).toLocaleString()} denarii; the loan is repaid, and the debt with it (his opinion +5)` : `−${due(s, c).toLocaleString()} denarii; the debt is repaid with interest (his opinion +15, his house +5)`),
         blocked: (s, c) => (s.player.money < due(s, c) ? 'You do not have it' : null),

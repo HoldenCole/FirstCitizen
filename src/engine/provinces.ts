@@ -564,7 +564,7 @@ ACTIONS.push(
       if (!prov || !g) return 'He has already sailed.';
       if (fx.roll(s, staffChance(s, g))) return joinStaff(s, g, prov, 'legate');
       addOpinion(g, -2);
-      return `${shortName(g)} has already chosen his ${player(s).senator ? 'legates' : 'companions'}. Perhaps next year.`;
+      return `${shortName(g)} has already chosen his ${player(s).senator ? 'legates' : 'companions'}. Ask again when a place falls empty.`;
     },
   },
   {

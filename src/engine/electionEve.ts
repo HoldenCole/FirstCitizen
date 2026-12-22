@@ -7,6 +7,7 @@ import { EVENTS, type EventDef } from './events';
 import { OFFICES, officeship } from '../data/offices';
 import { chance, pick } from './rng';
 import { addOpinion, log, seatsFor, shortName } from './util';
+import { emperorNames } from './historyLock';
 import { projectRace, senateChooses, SUREST, winChance } from './elections';
 import * as fx from './effects';
 import { sceneLevel, sceneNums } from './sceneRules';
@@ -99,7 +100,7 @@ function queueSenateEve(s: GameState, office: string): void {
   const lv = sceneLevel(s, 'eve'); // the player's setting: every election, only when something hangs on it, or never
   const stake = senateStake(s, office, p) || (lv === 'more' ? 'plain' : '');
   if (!stake || lv === 'less') {
-    const lines = SETTLED[p >= 0.9 ? 'sure' : p <= 0.1 ? 'lost' : 'open'];
+    const lines = (emperorNames(s, office) ? SETTLED_COURT : SETTLED)[p >= 0.9 ? 'sure' : p <= 0.1 ? 'lost' : 'open'];
     const k = pick(s, lines.map((_, i) => i).filter((i) => i !== s.flags.senateEveLineLast));
     s.flags.senateEveLineLast = k;
     log(s, lines[k](office, pct(p)), 'politics');
@@ -124,7 +125,7 @@ const SENATE_OPENINGS: Opening[] = [
   { when: (_s, o) => o === 'consul', text: () => 'The consulship is the emperor\'s to give, and everyone knows it; but the forms are kept, and tomorrow the fathers will vote as though it were still theirs.' },
   { when: (_s, o) => o === 'aedile' || o === 'tribune_plebs', text: (_s, o) => `Fewer men stand for the ${officeship(o)} every year: it costs a fortune and leads nowhere in particular. Tomorrow the fathers look hard at those who still do.` },
   { when: (s) => s.year >= 104, text: (_s, o) => `Tomorrow the fathers drop their tablets for the ${officeship(o)} into the urn. Since the secret ballot nobody can tell who keeps his word: at the last vote someone wrote a joke on his tablet instead of a name.` },
-  { when: (s) => s.year >= 284, text: (_s, o) => `Tomorrow the Senate names the ${officePlural(o)}, and the emperor's letter will be read out before the vote, as it always is.` },
+  { when: (s, o) => s.year >= 284 && o !== 'consul', text: (_s, o) => `Tomorrow the Senate names the ${officePlural(o)}, and the emperor's letter will be read out before the vote, as it always is.` },
   // the year's mood: a war on the frontier, a hard year in the city, a quiet one
   { when: (s) => s.world.wars.length > 0, text: (_s, o, c) => `All month the Curia has talked of nothing but the war against ${c.war || 'the enemy'}. Tomorrow, between the despatches, the fathers will remember to choose the ${officePlural(o)}.` },
   { when: (s) => s.world.stability < 35 || s.world.plebUnrest > 60, text: (_s, o) => `It has been a hard year in the city, bread dear and tempers short, and the fathers want safe men. Tomorrow they choose the ${officePlural(o)}.` },
@@ -168,6 +169,22 @@ const SETTLED: Record<'sure' | 'lost' | 'open', ((office: string, p: string) => 
   ],
 };
 
+/** From AD 284 the emperors name the consuls, and no vote is held (engine/historyLock.ts emperorNames). */
+const SETTLED_COURT: typeof SETTLED = {
+  open: [
+    (_o, p) => `The emperors' letter with next year's consuls is on the road. You have asked every man at court you mean to ask, and you go to bed (your chance: ${p}).`,
+    (_o, p) => `Next year's consuls are settled at court, and the letter is expected any day. You put out the lamp early (your chance: ${p}).`,
+  ],
+  sure: [
+    (_o, p) => `The emperors' letter with next year's consuls is on the road. Your friends at court write that your name is well thought of (your chance: ${p}); you sleep well.`,
+    (_o, p) => `Next year's consuls are settled at court. Men who never greeted you before stop you in the Forum to wish you well (your chance: ${p}).`,
+  ],
+  lost: [
+    (_o, p) => `The emperors' letter with next year's consuls is on the road. Your friends at court have stopped writing (your chance: ${p}).`,
+    (_o, p) => `Next year's consuls are settled at court, and no one there has said your name (your chance: ${p}).`,
+  ],
+};
+
 export const CHALLENGE = 4;
 export const STUFF = 3;
 export const STUFF_CAUGHT = 0.3;
@@ -190,13 +207,14 @@ const EV: Record<string, EventDef> = {
   // (Pliny, Letters 3.20, 4.25). Candidates still went round the houses of the consulars, and the Senate asked Trajan
   // to curb their dinners and presents (Letters 6.19).
   senate_eve: {
-    id: 'senate_eve', image: '🌙', title: () => 'The Night Before the Senate Votes',
+    id: 'senate_eve', image: '🌙', title: (s) => (s.player.candidacy && emperorNames(s, s.player.candidacy.office) ? 'Before the Letter Comes' : 'The Night Before the Senate Votes'),
     valid: (s) => !!s.player.candidacy && s.player.candidacy.year === pollYear(s),
     // the opening and what is at stake were drawn when the scene was queued (queueSenateEve): reading it rolls nothing
     text: (s, ctx) => {
       const c = s.player.candidacy!;
       const open = SENATE_OPENINGS[Number(ctx.v ?? 0)] ?? SENATE_OPENINGS[0];
       const stake = String(ctx.stake ?? 'plain');
+      if (emperorNames(s, c.office)) return `The emperors name the consuls, and the Senate only hears the names. The letter is expected any day now. The great men who have the ear of the court are still in Rome, and what they write tonight may yet arrive before the list is closed. ${closing(winChance(s, c.office), stake)}`;
       return `${open.text(s, c.office, ctx)} ${stakeLine(s, c.office, stake, winChance(s, c.office))} ${closing(winChance(s, c.office), stake)}`;
     },
     options: [

@@ -10,8 +10,10 @@ import { PROPERTY_TYPES } from '../data/world';
 import { VENTURES } from '../data/trades';
 import { absMonth } from './courts';
 import { chance, clamp, pick } from './rng';
-import { addOpinion, addRelation, addStanding, fmtMoney, log, player, rankOf, SLAVE_SHARE, shortName } from './util';
+import { addOpinion, addRelation, addStanding, age, fmtMoney, log, player, rankOf, SLAVE_SHARE, shortName } from './util';
 import { imperialNames } from './factionNames';
+import { realMan } from './historyLock';
+import { isFreedman } from './libertusState';
 import { servant } from './householdState';
 import { TOLLS, tollNudge, tollPeople, tollText, writeOdds } from './portoria';
 import * as fx from './effects';
@@ -26,10 +28,14 @@ export const styleName = (s: GameState): string => ({ frugal: 'frugal', fitting:
 export function styleYearlyText(s: GameState, st: Style): string {
   const r = rankOf(s, player(s));
   if (r === 0) return 'Nobody yet looks at how you live.';
-  if (st === 'frugal') return player(s).traits.includes('stoic') ? `Dignitas +1 a year: an old Roman's thrift${s.year >= -194 ? ', like Cato\'s' : ''}` : `Dignitas −${2 * r} a year: men say you live like a freedman`;
+  if (st === 'frugal' && s.princepsId === s.playerId) return 'No change: Caesar may dine as he likes, and the city only tells stories about it';
+  if (st === 'frugal') return player(s).traits.includes('stoic') ? `Dignitas +1 a year: an old Roman's thrift${s.year >= -194 ? ', like Cato\'s' : ''}` : `Dignitas −${2 * r} a year: ${meanWord(s).toLowerCase()}`;
   if (st === 'splendid') return `Dignitas +${2 * r} and popularity +2 a year: your dinners are talked of`;
   return 'No change: you live as a man of your rank should';
 }
+
+/** What is said of a man of rank who lives meanly; a man who was a slave is not told he lives like one. */
+const meanWord = (s: GameState): string => (isFreedman(s) ? 'Men say you made your money and are afraid to be seen with it' : 'Men say you live like a freedman');
 
 /** Months a man must have lived one way before a year's judgement falls on it. */
 export const STYLE_YEAR = 9;
@@ -39,12 +45,13 @@ function styleYearly(s: GameState, lines: string[]): void {
   const r = rankOf(s, player(s));
   const st = styleOf(s);
   const lived = s.flags.styleMonths ?? 12;
-  if (r === 0 || st === 'fitting') return;
+  if (r === 0 || st === 'fitting' || !s.player.inRome || player(s).exiled) return; // no one dines at the house of a man who is not in Rome
   if (lived < STYLE_YEAR) { lines.push(`Your household: ${st}, but only for ${lived} month${lived === 1 ? '' : 's'}. Rome judges a man by the year.`); return; }
   const pc = player(s);
   if (st === 'frugal') {
     if (pc.traits.includes('stoic')) lines.push(`Your household: frugal, and men call it old Roman virtue. ${fx.dignitas(s, 1)}.`);
-    else lines.push(`Your household: frugal. Men say you live like a freedman. ${fx.dignitas(s, -2 * r)}.`);
+    else if (s.princepsId === s.playerId) lines.push('Your household: frugal. The city tells stories about Caesar\'s table, and thinks no less of him.');
+    else lines.push(`Your household: frugal. ${meanWord(s)}. ${fx.dignitas(s, -2 * r)}.`);
   } else lines.push(`Your household: splendid. Your dinners are the talk of Rome. ${fx.dignitas(s, 2 * r)}, ${fx.popularity(s, 2)}.`);
 }
 
@@ -71,6 +78,7 @@ export const loanRate = 0.005; // a month: 6% a year
 export const loanSize = (s: GameState, p: Person): number => 20_000 + rankOf(s, p) * 15_000;
 /** The chance he can pay if you call it in; failing, he is ruined. A sitting magistrate always finds the money. */
 export function payChance(s: GameState, p: Person, amount: number): number {
+  if (p.hist || realMan(s, p)) return 1; // a man whose years history records was not sold up for a loan
   if (p.currentOffice) return 1;
   const w = s.families[p.familyId]?.wealth ?? 200_000;
   return clamp(0.2 + w / (amount * 20), 0.2, 0.85);
@@ -352,7 +360,7 @@ const EV: Record<string, EventDef> = {
   debtor_default: {
     id: 'debtor_default', image: '📜', title: (s, c) => `${shortName(debtor(s, c))} Cannot Pay`,
     valid: (s, c) => !!debtor(s, c)?.alive && loans(s).some((l) => l.personId === c.id),
-    text: (s, c) => { const p = debtor(s, c); const l = loans(s).find((x) => x.personId === p.id)!; return `${shortName(p)} owes you ${fmtMoney(l.amount)} denarii, and this January he cannot even pay the interest. He sends a freedman with a letter: a bad harvest, a son's debts, a ship lost. He asks for time.`; },
+    text: (s, c) => { const p = debtor(s, c); const l = loans(s).find((x) => x.personId === p.id)!; return `${shortName(p)} owes you ${fmtMoney(l.amount)} denarii, and this January he cannot even pay the interest. He sends a freedman with a letter: a bad harvest, ${p.childrenIds.some((id) => s.people[id]?.alive && s.people[id].gender === 'm' && age(s, s.people[id]) >= 16) ? 'a son' : 'a friend'}'s debts, a ship lost. He asks for time.`; },
     options: [
       { label: 'Give him another year.', hint: () => 'His opinion +5; the loan stands', effect: (s, c) => { addOpinion(debtor(s, c), 5, 'You gave him time to pay'); return `${shortName(debtor(s, c))} thanks you, and means it (opinion +5).`; } },
       { label: 'Forgive the debt.', hint: (s, c) => `You lose ${fmtMoney(loans(s).find((x) => x.personId === c.id)?.amount ?? 0)}; his opinion +25, a favour due, dignitas +3`, effect: (s, c) => { const p = debtor(s, c); s.player.loans = loans(s).filter((x) => x.personId !== p.id); addOpinion(p, 25, 'You forgave him his debt'); s.player.favours.push({ personId: p.id, dir: 'due', year: s.year, reason: 'you forgave his debt' }); return fx.join(`You tear up the bond in front of him. All Rome hears of it`, fx.dignitas(s, 3), 'his opinion +25, and he owes you a favour'); } },

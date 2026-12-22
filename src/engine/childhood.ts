@@ -27,6 +27,7 @@ import { reigningPrinceps } from './court';
 import { pietas } from './religion';
 import { remember } from './rivalState';
 import { beatDue } from './histwars';
+import { inRomeNow } from './presence';
 import type { WarBeat } from '../data/histwars';
 import * as fx from './effects';
 
@@ -377,7 +378,7 @@ const CHILD_EVENTS: Record<string, EventDef> = {
   child_famous: {
     id: 'child_famous', image: '🏛', title: (s, c) => `${shortName(s.people[String(c.pid)])} Notices You`,
     weight: childWeight(8, 15, 2), cooldown: 24,
-    ctx: (s) => { const ps = Object.values(s.people).filter((p) => p.alive && p.hist && p.gender === 'm' && age(s, p) >= 25 && !s.families[p.familyId]?.isPlayer); return ps.length ? { pid: pick(s, ps).id } : undefined; },
+    ctx: (s) => { const ps = Object.values(s.people).filter((p) => p.alive && p.hist && p.gender === 'm' && age(s, p) >= 25 && !s.families[p.familyId]?.isPlayer && inRomeNow(s, p)); return ps.length ? { pid: pick(s, ps).id } : undefined; },
     valid: (s, c) => !!s.people[String(c.pid)]?.alive,
     text: (s, c) => `In the Forum, ${shortName(s.people[String(c.pid)])} stops in the middle of his clients, looks down at you and asks whose son you are.`,
     options: [

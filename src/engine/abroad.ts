@@ -575,6 +575,7 @@ function newsFromFriends(s: GameState): void {
     else if (old !== r && civicPower(d)) s.sflags[k] = r; // a city's or league's magistrate of the year is no news to write home about (R471)
     else if (old !== r) {
       s.sflags[k] = r;
+      if (s.sflags.refugeCourt === d.id) continue; // you live at that court, and saw it
       const tribal = d.kind === 'tribes';
       const gone = old ? (tribal ? `${old} leads them no longer` : `${old} reigns no longer`) : '';
       log(s, r

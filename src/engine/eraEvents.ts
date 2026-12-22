@@ -99,8 +99,19 @@ const SUCC = { respect: 10, serve: 5, serveInf: 3, letter: 2, letterStress: 2 } 
  *  1-2; Dio 80.17; Ammianus 15.8, 25.5.4, 26.1.5). */
 const STOOD: Record<string, string> = {
   domitian: 'Caesar since AD 69 and seven times consul', caracalla: 'Augustus since AD 198 and three times consul', severus_a: 'Caesar since AD 221',
-  gallienus: 'Augustus beside his father since AD 253', carinus: 'Caesar since AD 282', constantius_ii: 'Caesar since AD 324 and consul in AD 326',
+  gallienus: 'Augustus beside his father since AD 253', carinus: 'Caesar since AD 282', constantius_ii: 'Caesar since AD 324 and consul in AD 326, and Augustus in the East since AD 337',
+  constans: 'Caesar since AD 333', magnentius: 'the commander of the emperor\'s guard legions', tacitus_e: 'an old man of the Senate, consul in AD 273', florian: 'the dead man\'s half-brother and prefect of his guard', probus: 'commander of the armies of the East',
   julian: 'Caesar since AD 355 and three times consul', jovian: 'the first officer of the household guard', valentinian: 'a tribune of the imperial guard',
+};
+/** The thrones nobody had been naming a man for: how each came to its man, told only where he follows the man history had
+ *  him follow (Aurelius Victor 35.9-37.1; Zosimus 1.63-64, 2.39-54; Zonaras 12.28; Eutropius 9.16, 10.9-12). */
+const HISTORYS_WAY: Record<string, { after: string[]; text: (dead: string, nm: string, rec: string) => string }> = {
+  tacitus_e: { after: ['aurelian'], text: (d, n, r) => `${d} is dead, murdered by his own officers on the road to Byzantium. The army would have none of the men who had a hand in it, and wrote to Rome to ask the Senate for an emperor. The Senate has given it one of its own: ${n}, ${r}. No one on the benches can remember when it was last asked.` },
+  florian: { after: ['tacitus_e'], text: (d, n, r) => `${d} is dead in Asia. ${n}, ${r}, has taken the purple as if it were a family estate, and Rome and the West have sworn to him. The legions of Syria and Egypt have hailed their own general, Probus, and the two armies are marching on each other.` },
+  probus: { after: ['florian', 'tacitus_e'], text: (d, n, r) => `${d} is dead by the hands of his own soldiers, who saw the other army and thought better of it. ${n}, ${r}, is the only emperor left. He has written to the Senate very politely, and the Senate votes him every power at once.` },
+  constans: { after: ['constantine', 'constantine_y'], text: (d, n, r) => `${d} is dead, and the empire goes to his three sons. The eldest, Constantine, has Gaul, Britain and Spain; Constantius has the East; and Rome, with Italy, Africa and Illyricum, has the youngest: ${n}, ${r}. The Senate votes him his father's powers, and learns the names of his ministers.` },
+  magnentius: { after: ['constans'], text: (d, n, r) => `${d} is dead, hunted down under the Pyrenees. ${n}, ${r}, put on the purple at a birthday dinner in Autun, and the soldiers of the West went over to him in a night. Rome has sworn to him. Constantius still holds the East, and will not own him.` },
+  constantius_ii: { after: ['magnentius'], text: (d, n, r) => `${d} is dead by his own hand in Gaul. ${n}, ${r}, is the last of Constantine's sons, and master of the whole empire from Britain to the Tigris. The Senate, which had sworn to the other man, votes him every power and hopes he will not ask when.` },
 };
 /** What he has been, in a few words: his highest office and its year. */
 function record(p: Person): string {
@@ -202,7 +213,7 @@ const ERA_EVENTS: Record<string, EventDef> = {
       // Praetorians after Constantine disbanded them (AD 312)
       const holder = s.princepsId && s.people[s.princepsId]?.alive ? shortName(s.people[s.princepsId]) : '';
       if (s.year < -27) return `${rebel} marches on Rome at the head of his legions ${holder ? `to take the state from ${holder}` : 'to make himself First Citizen'}. The veterans are arming; the Senate says nothing and writes letters to both sides.\n\n${tail}`;
-      if (fromSpain(s)) return `In Spain ${rebel} has let his soldiers hail him, and calls himself the legate of the Senate and People of Rome. He has one legion and is raising another; in Gaul the governor Vindex is already in arms${holder ? ` against ${holder}` : ''}. The Praetorians are listening to offers; the Senate says nothing and writes letters to both sides.\n\n${tail}`;
+      if (fromSpain(s)) return `In Spain ${rebel} has let his soldiers hail him, and calls himself the legate of the Senate and People of Rome. He has one legion and is raising another; ${s.flags.tl_vindexEnd ? 'in Gaul the governor Vindex, who rose before him, is beaten and dead' : `in Gaul the governor Vindex is already in arms${holder ? ` against ${holder}` : ''}`}. The Praetorians are listening to offers; the Senate says nothing and writes letters to both sides.\n\n${tail}`;
       return `${rebel} has crossed the Alps with his legions ${holder ? `to take the purple from ${holder}` : 'to claim the empty throne'}. ${s.year > 312 ? 'The palace guards' : 'The Praetorians'} are sharpening their swords; the Senate says nothing and writes letters to both sides.\n\n${tail}`;
     },
     // a soldier in the ranks: each answer keeps his legion's side (civilwar.ts legionSide), and is only his own part in it
@@ -374,6 +385,8 @@ const ERA_EVENTS: Record<string, EventDef> = {
         ? `${dn} is dead beyond the Tigris, with the Persians on every side, and the army could not wait for Rome. At first light its officers hailed ${nm}, ${rec}, and he has led it out on King Shapur's terms. The Senate votes him every power the dead man held in a single sitting. No one asked it whom it would have chosen.`
         : p.hist === 'valentinian' && dead?.hist === 'jovian'
         ? `${dn} is dead on the road to Constantinople, and the army is without an emperor for the second time in eight months. The generals and the great officers of the court met at Nicaea and chose ${nm}, ${rec}, who was not there to be asked. The soldiers have raised him on the platform and shouted for him, and the Senate votes him every power the dead man held.`
+        : HISTORYS_WAY[p.hist ?? ''] && c.how !== 'empty' && dead?.hist && HISTORYS_WAY[p.hist ?? ''].after.includes(dead.hist)
+        ? HISTORYS_WAY[p.hist!].text(dn, nm, rec)
         : c.how === 'history'
         ? `${dn} is dead, and the man Rome had been naming for months takes his place: ${nm}, ${rec}. The Senate votes him every power ${dead ? 'the dead man' : 'his predecessor'} held in a single sitting, and ${camps}.`
         : c.how === 'kin'

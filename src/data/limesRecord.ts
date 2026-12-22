@@ -65,6 +65,9 @@ export interface AnnalWar {
   reigns?: string[];
   /** the emperor marched on them himself (`reigns`): while another man holds the throne there is no such war at all */
   invades?: boolean;
+  /** the war of the record this one grew out of: if the player won that one himself, its leader is gone and this war
+   *  never comes (Allectus murders a Carausius who is still master of Britain) */
+  after?: string;
   /** the same for its end; without it, a war whose opening was told plainly (`reigns` failed) ends plainly too */
   endReigns?: string[];
   /** the enemy's strength, 0–100 (by default 30 + 15 for each step of severity) */
@@ -602,7 +605,7 @@ export const LIMES_RECORD: AnnalWar[] = [
     end: 'Diocletian beats the Saracens, and the desert frontier of Syria is quiet.' },
   // Allectus murders Carausius; Constantius takes Bononia; Asclepiodotus lands in the fog and Allectus falls (Eutropius
   // 9.22.2; Aurelius Victor 39.40–42; Panegyrici Latini 8(5).6–19).
-  { id: 'allectus293', name: 'Allectus’ rebels', province: 'britannia', from: 293, month: 4, to: 296, leader: 'Allectus', commander: 'Constantius', severity: 2, prince: true, outcome: 'won',
+  { id: 'allectus293', name: 'Allectus’ rebels', province: 'britannia', from: 293, month: 4, to: 296, leader: 'Allectus', after: 'carausius286', commander: 'Constantius', severity: 2, prince: true, outcome: 'won',
     news: 'Allectus murders Carausius and rules Britain in his place; the Caesar Constantius takes Bononia from his men and builds a fleet.',
     end: 'Asclepiodotus lands in Britain under cover of fog, Allectus is killed in the battle, and Constantius enters Londinium as its rescuer.' },
   // Sarmatian campaigns of the tetrarchs (Consularia Constantinopolitana, 294).
@@ -671,7 +674,7 @@ export const LIMES_RECORD: AnnalWar[] = [
     news: 'The Franks cross the Rhine into Gaul.',
     end: 'Constans, who rules the West, beats the Franks in two summers of fighting and makes them keep a treaty.' },
   // The night battle near Singara (Festus 27; Julian, Orations 1.23–25; Libanius, Orations 59.99–120).
-  { id: 'persia344', name: 'the Persians', province: 'syria', from: 344, month: 3, to: 344, leader: 'King Shapur', commander: 'Constantius', severity: 2, reigns: ['constantius_ii'], outcome: 'peace',
+  { id: 'persia344', name: 'the Persians', province: 'syria', from: 344, month: 3, to: 344, leader: 'King Shapur', commander: 'Constantius', severity: 2, reigns: ['constans', 'constantius_ii'], outcome: 'peace',
     news: 'Shapur\'s army crosses into Mesopotamia and meets Constantius near Singara.',
     end: 'The battle near Singara is fought on into the night, the Romans throw the victory away, and the war goes on without one.' },
   // The third siege of Nisibis, the river dammed against its walls (Julian, Orations 1.27–30, 2.62–67; Zonaras 13.7),

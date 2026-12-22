@@ -36,7 +36,7 @@ const stands = (s: GameState, id: string) => powersNow(s).some((d) => d.id === i
 /** The house's guest-friends who can send: alive, at courts that stand and are at peace with Rome, oldest tie first. */
 export function giftFriends(s: GameState): { pid: string; name: string }[] {
   return Object.entries(s.foreign ?? {})
-    .filter(([pid, f]) => { const x = f.friend ? exterus(s, pid, f.friend) : undefined; return !!f.friend && !f.gone && x?.at !== 'dead' && x?.at !== 'gone' && stands(s, pid) && !atWarWithRome(s, pid); })
+    .filter(([pid, f]) => { if (s.sflags.refugeCourt === pid) return false; /* you live beside him: nothing comes by ship */ const x = f.friend ? exterus(s, pid, f.friend) : undefined; return !!f.friend && !f.gone && x?.at !== 'dead' && x?.at !== 'gone' && stands(s, pid) && !atWarWithRome(s, pid); })
     .map(([pid, f]) => ({ pid, name: f.friend!, since: exterus(s, pid, f.friend!)?.since ?? s.year }))
     .sort((a, b) => a.since - b.since)
     .slice(0, XENIA.maxFriends)

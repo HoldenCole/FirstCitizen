@@ -303,7 +303,7 @@ function endTalk(s: GameState, c: Ctx, last: Answer): string {
   const d = Math.round(p.opinion - before);
   const rest = [...new Set(said.map((a) => carry(s, p, a)).filter(Boolean))];
   const sat = said.reduce((n, a) => n + (stanceOfTone(s, a.tone)?.stress ?? 0), 0);
-  if (sat) rest.push(fx.stress(s, sat));
+  if (sat) { const st = fx.stress(s, sat); if (st) rest.push(st); } // at the end of the scale nothing changes, and nothing is said
   const sour = said.find((a) => a.give && SOUR.has(a.give));
   if (sour) comeAfter(s, 'talk', p.id, sour.give === 'refused' ? 'said no to me across my own table' : sour.give === 'sell' ? 'sold what I had told you in my own house' : 'laughed at me in my own house');
   const parts = [d ? `His opinion ${signed(d)}` : `His opinion is as it was (${Math.round(p.opinion)})`, ...rest];
@@ -359,6 +359,7 @@ export function secondCourse(s: GameState, guest: Person): number {
   const fits = TABLE.map((_t, i) => i).filter((i) => {
     const t = TABLE[i];
     if (!inYears(s, t)) return false;
+    if (t.id === 'tt_knock' && s.princepsId === s.playerId) return false; // no officer billets his men on Caesar
     if (t.by === 'wife') return !!w;
     // the steward with his tablet, the cook who weeps and the rich freedman belong to a great house
     if (t.by === 'steward' && !hasSteward(s) || t.by === 'cook' && !hasAtrium(s) || t.by === 'freedman' && !hasFreedmen(s)) return false;

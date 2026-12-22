@@ -60,7 +60,7 @@ export const RETOLD: Record<string, Retold> = {
   grain_famine: one(/Women queue at the bakers before dawn and come away with nothing; there is talk in the Subura of burning the granaries\./,
     'The bakers have taken to opening the shutter by a hand\'s breadth, and taking the money first. Last night somebody put a stone through one of them, and the watch did not look very hard for him.',
     'First there was bean flour in the bread, and now there is no bread. Half the Subura has run down to the wharves to meet a ship, which turned out to be carrying marble.'),
-  officium_loan: atHome(one(/It is a bad year for ([^:]*): a ship lost, a harvest failed, a son's debts\. He would not ask a stranger\. He asks you,/,
+  officium_loan: atHome(one(/It is a bad year for ([^:]*): a ship lost, a harvest failed, a (?:son|friend)'s debts\. He would not ask a stranger\. He asks you,/,
     '$1 stays behind when the others have gone, and talks about the weather. Then he names his creditors, one after another, like a man reading a gravestone. He asks you,',
     '$1 is selling his horses, and has told people that he was tired of them. He tells you the truth, which costs him something. He asks you,')),
   rc_bribe: atHome({ of: [/tribe by tribe with purses: a dinner here, a "gift" there, money left with the divisores who deliver the votes\./, /from one senator's house to the next with purses: a dinner here, a "gift" there, a loan that nobody will be asked to repay\./],

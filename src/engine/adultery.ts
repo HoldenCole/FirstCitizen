@@ -43,15 +43,15 @@ const EV: Record<string, EventDef> = {
       { label: 'Plead with Caesar to quash the charge.', hint: (s) => `${Math.round(pleaChance(s) * 100)}%: the charge is dropped (Caesar's opinion −5: he dislikes the favour); otherwise she is relegated and Caesar's opinion −10`,
         effect: (s, c) => {
           const d = s.people[String(c.did)]; const pr = caesar(s)!;
-          if (chance(s, pleaChance(s))) { addOpinion(pr, -5, 'a favour for an adulteress'); addOpinion(d, 15, 'you saved her'); return `Caesar hears you out, and lets you wait a long moment. ${s.flags.amicus ? '"For an old friend, then."' : '"This once."'} The charge is dropped. Caesar's opinion −5 → ${pr.opinion}.`; }
-          addOpinion(pr, -10, 'asked him to bend his own law'); return fx.join(`"The law is the law, and I made it." Caesar's opinion −10 → ${pr.opinion}.`, relegate(s, d));
+          if (chance(s, pleaChance(s))) { addOpinion(pr, -5, 'a favour for an adulteress'); addOpinion(d, 15, 'you saved her'); return `Caesar hears you out, and lets you wait a long moment. ${s.flags.amicus ? '"For an old friend, then."' : '"This once."'} The charge is dropped. Caesar's opinion −5, now ${pr.opinion}.`; }
+          addOpinion(pr, -10, 'asked him to bend his own law'); return fx.join(`"The law is the law, and I made it." Caesar's opinion −10, now ${pr.opinion}.`, relegate(s, d));
         } },
       { label: 'Denounce her yourself, as the law expects of a Roman father.', labelFn: (s) => (s.year >= -2 ? 'Denounce her yourself, as Augustus did his Julia.' : 'Denounce her yourself, as the law expects of a Roman father.'), hint: () => "She is relegated; dignitas +4, Caesar's opinion +8; her opinion −60, your wife's −20; her husband's house +5",
         effect: (s, c) => {
           const d = s.people[String(c.did)]; const pr = caesar(s)!; const w = wifeOf(s);
           addOpinion(pr, 8, 'you upheld his law'); addOpinion(d, -60, 'you denounced her'); if (w) addOpinion(w, -20, 'you denounced your daughter');
           if (d.spouseId && s.people[d.spouseId]) addRelation(s, s.people[d.spouseId].familyId, 5);
-          return fx.join('You write to the praetor in your own hand. Rome calls it Roman; your house calls it something else.', relegate(s, d), fx.dignitas(s, 4), `Caesar's opinion +8 → ${pr.opinion}.`, w ? `${shortName(w)} will not forgive you (her opinion −20).` : '');
+          return fx.join('You write to the praetor in your own hand. Rome calls it Roman; your house calls it something else.', relegate(s, d), fx.dignitas(s, 4), `Caesar's opinion +8, now ${pr.opinion}.`, w ? `${shortName(w)} will not forgive you (her opinion −20).` : '');
         } },
     ],
   },

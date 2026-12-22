@@ -88,7 +88,7 @@ export function queueRite(s: GameState, key: string, eventId: string, openings: 
   s.flags[`riteV_${key}`] = v;
   s.flags[`rite_${key}`] = runYear(s.year);
   s.sflags[`riteWho_${key}`] = s.playerId;
-  s.pending.push({ eventId, ctx: { ...ctx, ...(openings[v]?.ctx?.(s) ?? {}), v } });
+  s.pending.push({ eventId, ctx: { ...ctx, ...(openings[v]?.ctx?.(s) ?? {}), v, away: s.player.inRome ? 0 : 1 } });
   return v;
 }
 /** One of a rite's log lines, not the one used the last time (null: a line that does not fit this year). */
@@ -101,7 +101,13 @@ export function riteLine(s: GameState, key: string, lines: readonly (string | nu
   return lines[i] ?? '';
 }
 /** The opening chosen when the scene was queued (the first, for a scene queued without one). */
-export const riteOpening = (s: GameState, openings: readonly Opening[], c: Ctx): string => (openings[Number(c.v)] ?? openings[0]).text(s, c);
+export const riteOpening = (s: GameState, openings: readonly Opening[], c: Ctx): string => {
+  const chosen = openings[Number(c.v)] ?? openings[0];
+  // he came home, or went away, in the month between: an opening that no longer fits gives way to the first that does
+  const moved = c.away !== undefined && Number(c.away) !== (s.player.inRome ? 0 : 1);
+  const o = moved && chosen.ok && !chosen.ok(s) ? openings.find((x) => !x.stake && (!x.ok || x.ok(s))) ?? chosen : chosen;
+  return o.text(s, c);
+};
 /** A rite told in one line of the log, dated to the month it falls in. The festivals in religion.ts are decided as the
  *  month before them closes (`ahead` 1): their line waits for its own month, so the log stays in order, and
  *  flushRites writes it then. */

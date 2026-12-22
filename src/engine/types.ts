@@ -31,6 +31,8 @@ export interface Person {
   familyId: string;
   alive: boolean;
   deathYear?: number;
+  /** the month of his death (0 = January), for those who died in play */
+  diedMonth?: number;
   stats: Stats;
   traits: string[];
   faction: Faction;

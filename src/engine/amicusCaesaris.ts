@@ -20,7 +20,7 @@ const caesar = (s: GameState): Person | undefined => (s.era === 'principate' && 
 export const isAmicus = (s: GameState): boolean => { const pr = caesar(s); return !!pr && !!s.flags.amicus && s.sflags.amicusOf === pr.id; };
 const since = (s: GameState, k: string) => s.stats.monthsPlayed - (s.flags[k] ?? -999);
 const mark = (s: GameState, k: string) => { s.flags[k] = s.stats.monthsPlayed; };
-const op = (s: GameState, d: number): string => { const p = caesar(s); if (!p) return ''; addOpinion(p, d); return `Caesar's opinion ${d >= 0 ? '+' : '−'}${Math.abs(d)} → ${p.opinion}.`; };
+const op = (s: GameState, d: number): string => { const p = caesar(s); if (!p) return ''; addOpinion(p, d); return `Caesar's opinion ${d >= 0 ? '+' : '−'}${Math.abs(d)}, now ${p.opinion}.`; };
 const drop = (s: GameState) => { delete s.flags.amicus; delete s.sflags.amicusOf; };
 
 /** Who might inform against you: a senator outside your house who dislikes you. */
@@ -174,7 +174,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Go to his door and plead.', hint: (s) => `${pct(pleaChance(s))}: forgiven (Caesar's opinion at least 5), but humbled (dignitas −10); otherwise condemned: exile for 10 years (dignitas −40%, popularity −15), and the treasury takes three quarters of your estate`,
         effect: (s, c) => {
           const pr = s.people[String(c.pid)];
-          if (chance(s, pleaChance(s))) { pr.opinion = Math.max(pr.opinion, 5); return fx.join(`You wait three days at the door. On the fourth he lets you in, and weeps, and calls you his friend again. Caesar's opinion → ${pr.opinion}.`, fx.dignitas(s, -10)); }
+          if (chance(s, pleaChance(s))) { pr.opinion = Math.max(pr.opinion, 5); return fx.join(`You wait three days at the door. On the fourth he lets you in, and weeps, and calls you his friend again. Caesar's opinion is now ${pr.opinion}.`, fx.dignitas(s, -10)); }
           drop(s); return condemned(s);
         } },
       { label: 'Withdraw to your villa and be forgotten.', hint: (s) => `You are no longer his friend; ${pct(FORGOTTEN)} he lets you be (influence −${Math.round(s.player.influence / 2)}, dignitas −15, stress −5); otherwise an informer finds you anyway: condemned (exile for 10 years, dignitas −40%, popularity −15, and the treasury takes three quarters of your estate)`,

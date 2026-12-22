@@ -46,7 +46,8 @@ it('New Rome, the Altar of Victory, and Julian\'s temples and death', () => {
 });
 
 it('the emperors after Constantine are seated in their generation', () => {
-  expect(figuresFor('i_335').find((f) => f.key === 'constantius_ii')?.reign).toBe(337);
+  expect(figuresFor('i_335').find((f) => f.key === 'constantius_ii')?.reign).toBe(353); // master of Rome only after Magnentius; Constans holds it from 337
+  expect(figuresFor('i_335').find((f) => f.key === 'constans')?.reign).toBe(337);
   expect(figuresFor('i_355').find((f) => f.key === 'julian')?.reign).toBe(361);
   expect(figuresFor('i_355').find((f) => f.key === 'valentinian')?.reign).toBe(364);
 });

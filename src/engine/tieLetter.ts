@@ -791,7 +791,7 @@ const EV: Record<string, EventDef> = {
         effect: (s, c) => { noteGuest(s, c, 'wrote from home to thank your house, with a gift'); return fx.join(`You write back to ${youngOf(c)} as to a son of the house`, fx.money(s, Number(c.gift) || 0), moveRegard(s, c, Number(c.r) || 0)); } }),
       onlyWay('thanks', { label: 'Dedicate it at a temple, in his name.',
         hint: (s, c) => `+1 Dignitas. ${cap(regardHint(s, c, (Number(c.r) || 0) + TIE_GUEST.templeRegard))}`,
-        effect: (s, c) => { noteGuest(s, c, 'sent a gift your house dedicated in his name'); return fx.join(`You dedicate his gift in a temple with his name cut beneath yours, and ${courtOf(c)} hears of it`, fx.dignitas(s, 1), moveRegard(s, c, (Number(c.r) || 0) + TIE_GUEST.templeRegard)); } }),
+        effect: (s, c) => { noteGuest(s, c, 'sent a gift your house dedicated in his name'); return fx.join(`You dedicate his gift in a temple with his name cut beneath yours, and ${courtOf(c)} ${tribal(c) ? 'hear' : 'hears'} of it`, fx.dignitas(s, 1), moveRegard(s, c, (Number(c.r) || 0) + TIE_GUEST.templeRegard)); } }),
       onlyWay('envoy', { label: 'Speak for the embassy, as he asks.',
         hint: (s, c) => `Oratory check ${pct(fx.checkChance(s, 'oratory', TIE_GUEST.oratory))}: their regard for you ${sg(TIE_GUEST.speakWin)} and +${TIE_GUEST.speakDig} Dignitas if you carry it; if not, their regard for you ${sg(TIE_GUEST.speakFail)} and −${-TIE_GUEST.speakFailDig} Dignitas (now ${num(youNow(s, c))})`,
         effect: (s, c) => {

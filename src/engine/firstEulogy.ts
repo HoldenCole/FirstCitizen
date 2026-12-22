@@ -5,6 +5,7 @@ import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance } from './rng';
 import { age, player, shortName } from './util';
+import { absMonth } from './courts';
 import * as fx from './effects';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -12,9 +13,11 @@ export const RHETOR = 300;
 export const coachedChance = (s: GameState) => fx.checkChance(s, 'oratory', 3);
 export const heartChance = (s: GameState) => fx.checkChance(s, 'oratory', 7);
 
-/** A woman of your house who died this year or last, to be praised. */
+/** The dead of the house are carried out within days: the speech is asked for in the month she died, or the next. */
+const justDead = (s: GameState, p: Person): boolean => p.deathYear !== undefined && (p.diedMonth === undefined ? p.deathYear >= s.year : absMonth(s) - (p.deathYear * 12 + p.diedMonth) <= 1);
+/** A woman of your house just dead, to be praised. */
 export const deadMatron = (s: GameState): Person | undefined =>
-  Object.values(s.people).filter((p) => !p.alive && p.gender === 'f' && p.familyId === s.playerFamilyId && (p.deathYear ?? -9999) >= s.year && (p.deathYear ?? 0) - p.birthYear >= 25)[0];
+  Object.values(s.people).filter((p) => !p.alive && p.gender === 'f' && p.familyId === s.playerFamilyId && justDead(s, p) && (p.deathYear ?? 0) - p.birthYear >= 25)[0];
 const eligible = (s: GameState) => { const a = age(s, player(s)); return a >= 10 && a <= 15 && !!deadMatron(s); };
 
 const EV: Record<string, EventDef> = {

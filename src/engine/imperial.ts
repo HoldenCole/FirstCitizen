@@ -116,8 +116,10 @@ const MAX_TERMS: Record<string, number> = { procurator: 4 };
 export const maxTerms = (id: string) => MAX_TERMS[id] ?? 2;
 for (const p of POSTS) {
   const needs = p.needs;
-  p.needs = (s) => needs(s) ?? (timesHeld(s, p.id) >= maxTerms(p.id) ? `You have served ${maxTerms(p.id) === 2 ? 'two terms' : `${maxTerms(p.id)} terms`} in this post already; the Princeps has other men to reward.` : null);
+  p.needs = (s) => (p.abroad && player(s).currentOffice ? 'A magistrate in office does not leave Rome: when your year is over.' : null) ?? needs(s) ?? (timesHeld(s, p.id) >= maxTerms(p.id) ? `You have served ${maxTerms(p.id) === 2 ? 'two terms' : `${maxTerms(p.id)} terms`} in this post already; the Princeps has other men to reward.` : null);
 }
+/** The post's name in his day: once no senator's son served as a tribune (after Gallienus), nobody spoke of the stripe. */
+export const postTitle = (s: GameState, def: PostDef): { name: string; latin: string } => (def.id === 'trib_ang' && s.year >= 284 ? { name: 'Tribune of a Legion', latin: 'tribunus legionis' } : def);
 export const POST_BY_ID: Record<string, PostDef> = Object.fromEntries(POSTS.map((p) => [p.id, p]));
 
 /** Senatorial provinces are governed by proconsuls chosen by lot; the rest belong to the Princeps. */
@@ -132,8 +134,8 @@ const busy = (s: GameState) => !!(s.player.post || s.player.command || s.player.
  *  Dacian wars, R479), else a war on any frontier, else one of the quiet frontier armies. Chosen by the month, not
  *  the dice (R509), so that the offer and the petition can name the province, and the sea it lies across, before he
  *  takes the post (engine/praedones.ts crossingHint). Pure. */
-export function frontierOf(s: GameState): string {
-  const wars = s.world.wars.filter((w) => PROVINCES[w.province] && !PROVINCES[w.province].theatre);
+export function frontierOf(s: GameState, senatorial = false): string {
+  const wars = s.world.wars.filter((w) => PROVINCES[w.province] && !PROVINCES[w.province].theatre && !(senatorial && w.province === 'aegyptus')); // no senator may set foot in Egypt
   const great = wars.filter((w) => !!w.hist);
   // R491: the Rhine armies too (the game's Gaul holds the Rhine frontier), where the peoples across it come to a post
   const rhine = s.year >= -12 ? ['gallia_transalpina'] : [];
@@ -143,7 +145,7 @@ export function frontierOf(s: GameState): string {
   return list[((absMonth(s) % n) + n) % n];
 }
 /** The province a post sends him to, or undefined for a post in Rome or Italy. Pure. */
-export const postProvince = (s: GameState, def: PostDef): string | undefined => (def.abroad ? (def.kind === 'egypt' ? 'aegyptus' : frontierOf(s)) : undefined);
+export const postProvince = (s: GameState, def: PostDef): string | undefined => (def.abroad ? (def.kind === 'egypt' ? 'aegyptus' : frontierOf(s, def.track === 'senatorial')) : undefined);
 /** For an offer or a petition: " in Moesia" where the post lies abroad, else ''. */
 function postAt(s: GameState, def: PostDef): string {
   const prov = postProvince(s, def);
@@ -178,11 +180,11 @@ export function takePost(s: GameState, id: string): string {
   const def = POST_BY_ID[id];
   const province = postProvince(s, def);
   s.player.post = { id, since: absMonth(s), until: absMonth(s) + def.years * 12, merit: 50, province };
-  if (province) noteJourney(s, province, 'post', def.name); // the map of a life (engine/iterVitae.ts, R463)
+  if (province) noteJourney(s, province, 'post', postTitle(s, def).name); // the map of a life (engine/iterVitae.ts, R463)
   if (def.abroad) s.player.inRome = false;
-  s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(player(s))} was made ${def.name}${province ? ` in ${PROVINCES[province]?.name ?? province}` : ''}.`);
-  log(s, `You are appointed ${def.name} (${def.latin})${province ? ` in ${PROVINCES[province]?.name}` : ''}.`, 'good');
-  return fx.join(`You are ${def.name}${province ? ` in ${PROVINCES[province]?.name}` : ''} for ${def.years} years`, fx.dignitas(s, def.dignitas), `Salary ${def.salary.toLocaleString()} a month`);
+  s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(player(s))} was made ${postTitle(s, def).name}${province ? ` in ${PROVINCES[province]?.name ?? province}` : ''}.`);
+  log(s, `You are appointed ${postTitle(s, def).name} (${postTitle(s, def).latin})${province ? ` in ${PROVINCES[province]?.name}` : ''}.`, 'good');
+  return fx.join(`You are ${postTitle(s, def).name}${province ? ` in ${PROVINCES[province]?.name}` : ''} for ${def.years} years`, fx.dignitas(s, def.dignitas), `Salary ${def.salary.toLocaleString()} a month`);
 }
 
 function endPost(s: GameState, why: 'term' | 'resign' | 'recalled'): string {
@@ -201,7 +203,7 @@ function endPost(s: GameState, why: 'term' | 'resign' | 'recalled'): string {
     if (post.merit >= 70) parts.push(fx.dignitas(s, Math.round(def.dignitas / 2)));
   } else if (why === 'resign' && pr) { addOpinion(pr, -8); parts.push(`${shortName(pr)}'s opinion −8`); }
   else if (why === 'recalled') parts.push(fx.dignitas(s, -Math.round(def.dignitas / 2)));
-  log(s, `Your term as ${def.name} ends.`, 'event');
+  log(s, `Your term as ${postTitle(s, def).name} ends.`, 'event');
   return fx.join(...parts);
 }
 
@@ -227,7 +229,7 @@ export function imperialMonthly(s: GameState): void {
     (s.player.postsHeld ??= []).push(post.id);
     delete s.player.post;
     if (!s.player.command && !player(s).exiled) s.player.inRome = true;
-    log(s, `Your post as ${POST_BY_ID[post.id]?.name ?? 'an imperial officer'} lapses.`, 'event');
+    log(s, `Your post as ${POST_BY_ID[post.id] ? postTitle(s, POST_BY_ID[post.id]).name : 'an imperial officer'} lapses.`, 'event');
     return;
   }
   if (post) {
@@ -266,7 +268,7 @@ export function imperialMonthly(s: GameState): void {
 // ————————————————— Events —————————————————
 
 const merit = (s: GameState, d: number) => { const p = s.player.post; if (!p) return ''; const b = p.merit; p.merit = clamp(p.merit + d, 0, 100); const g = Math.round(p.merit - b); return g ? `Merit ${sgn(g)}` : ''; };
-const postName = (c: Record<string, unknown>) => POST_BY_ID[String(c.id)]?.name ?? 'your post';
+const postName = (s: GameState, c: Record<string, unknown>) => { const d = POST_BY_ID[String(c.id)]; return d ? postTitle(s, d).name : 'your post'; };
 const provOf = (s: GameState) => (s.player.post?.province ? PROVINCES[s.player.post.province]?.name : 'Rome');
 
 /** what a month at each kind of post looks like */
@@ -300,7 +302,7 @@ interface Delta { money?: number; merit?: number; dignitas?: number; popularity?
 /** A sure answer (d); a test of a stat (k: win or lose); or a sure gain (d) with a chance (p) of a cost (risk). */
 export interface Answer { label: string; d?: Delta; k?: StatKey; win?: Delta; lose?: Delta; p?: number; risk?: Delta; riskText?: string; note?: string }
 /** `where`: the provinces it can happen in (every one, unless it says) */
-export interface Situation { id: string; title: string; posts?: string[]; where?: (prov: string) => boolean; text: (s: GameState, c: Ctx) => string; answers: [Answer, Answer, Answer] }
+export interface Situation { id: string; title: string; posts?: string[]; where?: (prov: string) => boolean; /** the months it can come in (0 = January); any, without it */ months?: number[]; text: (s: GameState, c: Ctx) => string; answers: [Answer, Answer, Answer] }
 
 const at = <T,>(xs: readonly T[], i: unknown): T => xs[Math.abs(Math.trunc(Number(i) || 0)) % xs.length];
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
@@ -506,7 +508,7 @@ const MILITARY: Situation[] = [
       { label: 'Back him: discipline is discipline.', d: { merit: 4 }, p: 0.25, risk: { merit: -10, health: -5 }, riskText: 'the cohort riots' },
       { label: 'Transfer him quietly to another legion.', d: { merit: -3 } },
     ] },
-  { id: 'fort', title: 'Before the Snow', posts: LAND,
+  { id: 'fort', title: 'Before the Snow', posts: LAND, months: [7, 8, 9], where: (p) => !['aegyptus', 'africa', 'syria', 'iudaea', 'arabia', 'cyrenaica'].includes(p),
     text: () => 'The governor wants a new fort finished before the snow, and the men, who have dug ditches since the spring, are worn out.',
     answers: [
       { label: 'Drive them: the governor wants it.', d: { merit: 8, health: -3, stress: 3 } },
@@ -593,7 +595,7 @@ const CITY: Situation[] = [
       { label: 'Hire contractors from your own purse to finish it faster.', d: { money: -4000, merit: 8, popularity: 3 } },
       { label: 'Let the repairs take their course.', d: { merit: -5, popularity: -3 } },
     ] },
-  { id: 'drought', title: 'A Dry Summer', posts: ['curator_aquarum'],
+  { id: 'drought', title: 'A Dry Summer', posts: ['curator_aquarum'], months: [5, 6, 7, 8],
     text: () => 'A dry summer: the springs in the hills are low, and the baths, the fountains and the private grants cannot all have their water.',
     answers: [
       { label: 'Cut the private grants first.', d: { merit: 6, influence: -5 } },
@@ -752,7 +754,7 @@ function queuePostScene(s: GameState, postId: string): void {
   const def = POST_BY_ID[postId];
   if (!def || absMonth(s) - (s.flags.postSceneAt ?? -1e6) < POST_SCENE_GAP || s.pending.some((e) => e.eventId.startsWith('post_'))) return;
   if (!chance(s, POST_SCENE_CHANCE)) return;
-  const pool = situationsFor(postId, s.player.post?.province);
+  const pool = situationsFor(postId, s.player.post?.province).filter((i) => SITUATIONS[def.kind][i].months?.includes(s.month) ?? true);
   if (!pool.length) return;
   // never one of the last three troubles (two at a desk with only four, so that the order cannot be foretold)
   const sit = fresh(s, `postSit_${def.kind}`, pool, Math.max(1, Math.min(3, pool.length - 2)));
@@ -843,21 +845,21 @@ export function postEndText(s: GameState, c: Ctx): string {
   const v = Math.abs(Math.trunc(Number(c.v) || 0));
   const open = at(END_OPEN[def?.id === 'praef_classis' ? 'fleet' : def?.kind ?? 'city'], v)(s);
   const verdict = def?.kind === 'service' ? SMALL_VERDICT[m >= 70 ? 0 : m >= 40 ? 1 : 2] : at(END_VERDICT[m >= 70 ? 0 : m >= 40 ? 1 : 2], Math.floor(v / 3))(s);
-  return `${open} Your years as ${postName(c)} are over. ${verdict}`;
+  return `${open} Your years as ${postName(s, c)} are over. ${verdict}`;
 }
 
 const EV: Record<string, EventDef> = {
   post_offer: {
-    id: 'post_offer', image: '📜', title: (_s, c) => (POST_BY_ID[String(c.id)]?.track === 'humble' ? `A Place Is Going: ${postName(c)}` : `The Princeps Offers: ${postName(c)}`),
+    id: 'post_offer', image: '📜', title: (s, c) => (POST_BY_ID[String(c.id)]?.track === 'humble' ? `A Place Is Going: ${postName(s, c)}` : `The Princeps Offers: ${postName(s, c)}`),
     valid: (s, c) => !busy(s) && !!reigning(s) && !POST_BY_ID[String(c.id)].needs(s),
     text: (s, c) => { const d = POST_BY_ID[String(c.id)]; if (d.track === 'humble') return `A freedman of ${shortName(reigning(s)!)}'s household stops at your door, looks at the door, and then at a list. There is a place going: ${d.name} (${d.latin}). Your name has been put against it.\n\n${d.desc}\n\nIt is for ${d.years} years, at ${d.salary.toLocaleString()} denarii a month. There are other names under yours.`; return `A letter sealed with the Princeps' ring. ${shortName(reigning(s)!)} has decided to make you ${d.name} (${d.latin}).\n\n${d.desc}\n\nIt is for ${d.years} years, at a salary of ${d.salary.toLocaleString()} denarii a month. One does not refuse the Princeps lightly.`; },
     options: [
-      { label: 'Accept with gratitude.', hint: (s, c) => { const d = POST_BY_ID[String(c.id)]; return `${d.name}${postAt(s, d)} for ${d.years} years: dignitas +${d.dignitas}, salary ${d.salary.toLocaleString()} a month${d.abroad ? '; you leave Rome' : ''}${postSea(s, d)}; his opinion +3`; }, effect: (s, c) => { addOpinion(reigning(s)!, 3); return takePost(s, String(c.id)); } },
+      { label: 'Accept with gratitude.', hint: (s, c) => { const d = POST_BY_ID[String(c.id)]; return `${postTitle(s, d).name}${postAt(s, d)} for ${d.years} years: dignitas +${d.dignitas}, salary ${d.salary.toLocaleString()} a month${d.abroad ? '; you leave Rome' : ''}${postSea(s, d)}; his opinion +3`; }, effect: (s, c) => { addOpinion(reigning(s)!, 3); return takePost(s, String(c.id)); } },
       { label: 'Decline, pleading your health.', hint: () => 'His opinion −6', effect: (s) => { addOpinion(reigning(s)!, -6); return 'He accepts your excuse, coolly.'; } },
     ],
   },
   post_ends: {
-    id: 'post_ends', image: '🏛', title: (_s, c) => `The End of Your Term: ${postName(c)}`,
+    id: 'post_ends', image: '🏛', title: (s, c) => `The End of Your Term: ${postName(s, c)}`,
     valid: (s, c) => s.player.post?.id === String(c.id),
     text: (s, c) => postEndText(s, c),
     options: [{ label: 'Hand over your post.', effect: (s) => endPost(s, 'term') }],
@@ -865,35 +867,35 @@ const EV: Record<string, EventDef> = {
   post_recalled: {
     id: 'post_recalled', image: '✉', title: () => 'Recalled',
     valid: (s, c) => s.player.post?.id === String(c.id),
-    text: (s, c) => `A courier from the Palatine: you are relieved of your post as ${postName(c)}, effective at once, "so that you may rest". Everyone in ${provOf(s)} knows what it means.`,
+    text: (s, c) => `A courier from the Palatine: you are relieved of your post as ${postName(s, c)}, effective at once, "so that you may rest". Everyone in ${provOf(s)} knows what it means.`,
     options: [{ label: 'Go home.', hint: (_s, c) => `Your post ends; dignitas −${Math.round((POST_BY_ID[String(c.id)]?.dignitas ?? 0) / 2)}`, effect: (s) => endPost(s, 'recalled') }],
   },
   post_military: {
-    id: 'post_military', image: '⚔', title: (_s, c) => `${postName(c)}: ${sitOf('military', c).title}`,
+    id: 'post_military', image: '⚔', title: (s, c) => `${postName(s, c)}: ${sitOf('military', c).title}`,
     valid: atPost,
     text: (s, c) => sitOf('military', c).text(s, c),
     options: sceneOptions('military'),
   },
   post_fiscal: {
-    id: 'post_fiscal', image: '💰', title: (_s, c) => `${postName(c)}: ${sitOf('fiscal', c).title}`,
+    id: 'post_fiscal', image: '💰', title: (s, c) => `${postName(s, c)}: ${sitOf('fiscal', c).title}`,
     valid: atPost,
     text: (s, c) => sitOf('fiscal', c).text(s, c),
     options: sceneOptions('fiscal'),
   },
   post_city: {
-    id: 'post_city', image: '🔥', title: (_s, c) => `${postName(c)}: ${sitOf('city', c).title}`,
+    id: 'post_city', image: '🔥', title: (s, c) => `${postName(s, c)}: ${sitOf('city', c).title}`,
     valid: atPost,
     text: (s, c) => sitOf('city', c).text(s, c),
     options: sceneOptions('city'),
   },
   post_service: {
-    id: 'post_service', image: '🔥', title: (_s, c) => `${postName(c)}: ${sitOf('service', c).title}`,
+    id: 'post_service', image: '🔥', title: (s, c) => `${postName(s, c)}: ${sitOf('service', c).title}`,
     valid: atPost,
     text: (s, c) => sitOf('service', c).text(s, c),
     options: sceneOptions('service'),
   },
   post_egypt: {
-    id: 'post_egypt', image: '🐊', title: (_s, c) => `${postName(c)}: ${sitOf('egypt', c).title}`,
+    id: 'post_egypt', image: '🐊', title: (s, c) => `${postName(s, c)}: ${sitOf('egypt', c).title}`,
     valid: atPost,
     text: (s, c) => `${sitOf('egypt', c).text(s, c)} Rome is watching, and Rome is hungry.`,
     options: sceneOptions('egypt'),
@@ -927,7 +929,7 @@ ACTIONS.push(
     desc: 'Send a petition (libellus) to the Palatine, with the right friends to put it in his hand. The odds depend on his opinion of you, your dignitas, and how great a post you ask for.',
     visible: (s) => !!reigning(s) && !busy(s),
     blocked: (s) => (s.player.influence < 10 ? 'You need 10 influence to get a petition read.' : absMonth(s) - (s.flags.petitionPostAt ?? -1e6) < 6 ? 'Your last petition is still on his desk.' : null),
-    arg: { kind: 'route', label: 'Which post?', options: (s) => POSTS.filter((p) => p.track === careerTrack(s)).map((p) => ({ value: p.id, label: `${p.name} (${p.latin})`, detail: `${p.desc} ${p.years} years, ${p.salary.toLocaleString()}/month${postAt(s, p).replace(/^ in/, ', in')}${postSea(s, p)}. Odds ${Math.round(postOdds(s, p) * 100)}%.`, disabled: p.needs(s) ?? undefined })) },
+    arg: { kind: 'route', label: 'Which post?', options: (s) => POSTS.filter((p) => p.track === careerTrack(s)).map((p) => ({ value: p.id, label: `${postTitle(s, p).name} (${postTitle(s, p).latin})`, detail: `${p.desc} ${p.years} years, ${p.salary.toLocaleString()}/month${postAt(s, p).replace(/^ in/, ', in')}${postSea(s, p)}. Odds ${Math.round(postOdds(s, p) * 100)}%.`, disabled: p.needs(s) ?? undefined })) },
     // with no post chosen yet (the odds tag on the action), the best odds among the posts open to you
     odds: (s, arg) => (arg ? (POST_BY_ID[arg] ? postOdds(s, POST_BY_ID[arg]) : 0) : Math.max(0, ...POSTS.filter((p) => p.track === careerTrack(s) && !p.needs(s)).map((p) => postOdds(s, p)))),
     run: (s, arg) => {

@@ -25,7 +25,7 @@ import { Sign } from './signs';
 import { imperialNames } from '../engine/factionNames';
 import { kinsfolk } from '../engine/kinState';
 import { veiled } from '../engine/virgoState';
-import { type Match, kinTie, adopt, adoptionCandidates, currentHeir, divorce, heirCandidates, marriageCandidates, refusedLately, proposeMarriage, relationLabel } from '../engine/family';
+import { type Match, kinTie, adopt, adoptionCandidates, currentHeir, divorce, heirCandidates, marriageCandidates, matchBar, refusedLately, proposeMarriage, relationLabel } from '../engine/family';
 import { STAT_KEYS, STAT_NAMES, age, fmtMoney, fullName, player, playerFamilyMembers, shortName, stat, yearLabel, signed, gentes, opinionTip } from '../engine/util';
 import { factionName } from '../engine/senate';
 import { OFFICES } from '../data/offices';
@@ -247,7 +247,7 @@ function MatchModal({ s, forId, onClose, spend }: { s: GameState; forId: string;
       <h2>A Match for {fullName(who)}</h2>
       <p class="small">Marriage is politics. An alliance makes the other house friendly (+30 relation) and binds it to yours: its <b>senators vote with you</b>, its clients <b>canvass for you</b> at elections, its men <b>sit on your juries</b>, and it endorses you far more readily. A clever wife also runs a political salon. Proposing costs 1 action.{who.gender === 'f' ? ` Her dowry is yours to pay: about ${fmtMoney(Math.round(Math.max(1000, s.player.money * 0.05)))} denarii.` : ''}</p>
       {(all || matches.length <= 6) && matches.length > 1 && <div class="list-tools"><label>In order of <select value={sort} onChange={(e) => setSort((e.target as HTMLSelectElement).value as MatchSort)}>{sorts.map((k) => <option value={k} key={k}>{MATCH_SORTS[k]}</option>)}</select></label></div>}
-      {matches.length === 0 && <p class="muted">{wasSlave(s, forId) ? noMatch(s) : 'No house has anyone of the right age to give just now. Look again next year.'}</p>}
+      {matches.length === 0 && <p class="muted">{matchBar(s, forId) ?? (wasSlave(s, forId) ? noMatch(s) : 'No house has anyone of the right age to give just now. Look again next year.')}</p>}
       <div class="matches">
         {(all || matches.length <= 6 ? matches : hooks.map((x) => x.m)).map((m) => {
           const p = m.person, hook = hooks.find((x) => x.m === m)?.why, no = refusedLately(s, p.id), fam = s.families[m.houseId ?? p.familyId];

@@ -714,7 +714,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
 
   // —— Equestrian enrolment ——
   if (isFreedman(s)) { /* no fortune makes a knight of a man born a slave: his own scene says so (engine/libertus.ts) */ }
-  else if (!s.flags.equestrian && netWorth(s) >= 100_000) s.pending.push({ eventId: 'equestrian_status', ctx: {} });
+  else if (!s.flags.equestrian && !player(s).senator && netWorth(s) >= 100_000) s.pending.push({ eventId: 'equestrian_status', ctx: {} });
 
   // —— The feasts with a day of their own ——
   // asked for once the calendar has turned, so each is seen (and logged) in its own month

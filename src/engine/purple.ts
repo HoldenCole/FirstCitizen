@@ -620,7 +620,7 @@ export function aloneExamples(y: number): string {
   return 'Men remember what becomes of a general whose neighbours sit still.';
 }
 const strengthNote = (s: GameState) => { const f = forces(s); return `Legions: yours ${f.own}, declared for you ${f.declared}, still with ${foeName(s)} ${f.loyal}${s.flags.purpleGuard ? '' : ` and ${guardName(s)}`}.`; };
-const reignNote = (s: GameState) => { const em = foe(s); return em ? `${shortName(em)} has reigned ${reignYears(s, em)} year${reignYears(s, em) === 1 ? '' : 's'}; his hold on the armies is ${holdWord(emperorHold(s))}.` : ''; };
+const reignNote = (s: GameState) => { const em = foe(s); return em ? `${shortName(em)} has reigned ${reignYears(s, em) < 1 ? 'less than a year' : `${reignYears(s, em)} year${reignYears(s, em) === 1 ? '' : 's'}`}; his hold on the armies is ${holdWord(emperorHold(s))}.` : ''; };
 const fallen = (s: GameState) => (s.sflags.purpleFallen ? s.people[s.sflags.purpleFallen] : undefined);
 const fallenHated = (s: GameState) => { const f = fallen(s); return !!f && senateHates(f); };
 const fallenDead = (s: GameState) => { const f = fallen(s); return !!f && !f.alive; };

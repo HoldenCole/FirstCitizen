@@ -32,6 +32,7 @@ import { GROWN } from './heirAge';
 import { clearOldHead, oldHead } from './oldAgeState';
 import { matchHouse, houseOfBirth } from './gensName';
 import { ownClassMatches } from './ownClass';
+import { captiveBar } from './exsiliumState';
 import { FREED_KIN_ODDS, isFreedman, isFreedSon, takePatronShare, wasSlave } from './libertusState';
 import { deathScene as kinDeathScene } from './contuberniumState'; // which deaths in the house are scenes of their own (R529)
 
@@ -72,12 +73,21 @@ export function bloodKin(a: Person, b: Person): boolean {
     || a.fatherId === b.id || a.motherId === b.id || b.fatherId === a.id || b.motherId === a.id;
 }
 
+/** Why no match can be made for this one now, whoever is asked: a prisoner arranges nothing, and no father gives his
+ *  daughter to a man under sentence. An exile still settles his children's matches by letter. */
+export function matchBar(s: GameState, forId: string): string | null {
+  if (captiveBar(s)) return captiveBar(s);
+  const who = s.people[forId];
+  return who?.exiled ? `${forId === s.playerId ? 'You are' : `${shortName(who)} is`} in exile: no house gives its daughter to a man under sentence.` : null;
+}
+
 export function marriageCandidates(s: GameState, forId: string): Match[] {
   const who = s.people[forId];
   const wantGender = who.gender === 'm' ? 'f' : 'm';
   const myAge = age(s, who);
   const standing = playerHouseStanding(s);
   const out: Match[] = [];
+  if (matchBar(s, forId)) return out;
   if (wasSlave(s, forId)) return out; // no house of the lists marries a freed slave (libertusState.ts noMatch)
   for (const p of Object.values(s.people)) {
     if (!p.alive || p.gender !== wantGender || p.spouseId || p.betrothedTo || p.exiled || p.vestal !== undefined || bloodKin(p, who)) continue;
@@ -121,6 +131,8 @@ export function refusedLately(s: GameState, id: string): string | null {
 
 export function proposeMarriage(s: GameState, forId: string, targetId: string): { ok: boolean; text: string } {
   if (s.people[forId] && veiled(s, s.people[forId])) return { ok: false, text: `${shortName(s.people[forId])} has taken the veil, and will never marry.` };
+  const bar = matchBar(s, forId);
+  if (bar) return { ok: false, text: bar };
   const wait = refusedLately(s, targetId);
   if (wait) return { ok: false, text: wait };
   const own = ownClassMatches(s, forId).find((x) => x.person.id === targetId);
@@ -284,7 +296,7 @@ export function birthTick(s: GameState): void {
     if (chance(s, 0.03)) {
       const rel = relationLabel(s, w); // before the marriage is dissolved: your wife, or your son's
       w.alive = false;
-      w.deathYear = s.year;
+      w.deathYear = s.year; w.diedMonth = s.month;
       h.spouseId = undefined;
       log(s, `${fullName(w)} dies giving birth to ${male ? 'a son' : 'a daughter'}, ${fullName(kid)}. The house mourns.`, 'family');
       // a wife of the head of the house is a scene of her own (engine/contubernium.ts, R529); a son's wife the plain Mourning
@@ -362,7 +374,7 @@ export function yearlyHealth(s: GameState): string[] {
 export function killPerson(s: GameState, p: Person, cause = '', quiet = false): void {
   const rel = relationLabel(s, p); // before the marriage is dissolved: a wife is still a wife on the day she dies
   p.alive = false;
-  p.deathYear = s.year;
+  p.deathYear = s.year; p.diedMonth = s.month;
   if (p.spouseId) {
     const sp = s.people[p.spouseId];
     if (sp) sp.spouseId = undefined;
@@ -485,7 +497,7 @@ export function playerDies(s: GameState, cause: string, hostis = false): void {
   const heir = currentHeir(s);
   const deadRank = rankOf(s, pc); // before anything changes: the world mourns a great man (engine/luctusGentium.ts, R516)
   pc.alive = false;
-  pc.deathYear = s.year;
+  pc.deathYear = s.year; pc.diedMonth = s.month;
   const a = age(s, pc);
   // the scene of his death (engine/valetudo.ts, R528): where he is, who stands at the bed, what the house held, read now
   const heirRel = heir ? relationLabel(s, heir) : '';

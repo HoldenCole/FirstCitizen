@@ -30,7 +30,7 @@ import { EVENTS, openingText, rollOpening, type EventDef, type Opening } from '.
 import { clamp, randInt } from './rng';
 import { age, log, player, yearLabel } from './util';
 import * as fx from './effects';
-import { atWarWithRome, foreignOf, foreignView, powersNow, rulerNow } from './foreignState';
+import { atWarWithRome, foreignOf, foreignView, powersNow, rulerNow, warOwner } from './foreignState';
 import { POWER_DEFS, atSeat, civicPower, type RulerDef } from '../data/powers';
 import { bareName, exterKey, exterus, guestOnce, isHouseFriend, isWoman, knowExterus, plainName, recordsNamed } from './exteri';
 import { hostTown } from './hospites';
@@ -216,7 +216,12 @@ function quietDeaths(s: GameState): void {
     const king = reigns(s, x);
     const friend = isHouseFriend(s, x.power, x.name) && !s.foreign?.[x.power]?.gone;
     if ((friend && !king) || s.year < (king ? kingDies(x) : diesOf(x))) continue;
-    if (king && x.at !== 'house') { kingDeath(s, x); continue; }
+    if (king && x.at !== 'house') {
+      // a king at war with Rome in the year of his death falls in that war, not in January: his end waits for its news
+      if (s.year === kingDies(x) && warsOn(s, x)) continue;
+      kingDeath(s, x);
+      continue;
+    }
     const years = s.year - bornOf(x);
     if (x.at === 'house') {
       knowExterus(s, x.power, x.name, x.role, { at: 'dead', note: `died in ${pro(x).his} old age in your house in Rome, ${years} years old` });
@@ -227,6 +232,17 @@ function quietDeaths(s: GameState): void {
     log(s, `Word comes from ${hostTown(x.power, x.name, s.year)} that ${bareName(x.name)}, ${whoTo(x)}, has died in ${pro(x).his} old age, ${years} years old.`, 'world');
   }
 }
+
+/** Rome is fighting this king now, in a war under his name or his people's. */
+const warsOn = (s: GameState, x: Exterus): boolean => s.world.wars.some((w) => w.name.includes(bareName(x.name)) || warOwner(s, w.id) === x.power);
+/** The news of the last two years has told his end already (Decebalus' throat cut at Sarmizegetusa). */
+const endTold = (s: GameState, x: Exterus): boolean => {
+  for (let i = s.log.length - 1; i >= 0 && s.year - s.log[i].year <= 1; i--) {
+    const t = s.log[i].text;
+    if (t.split(/(?<=[.!?]) /).some((q) => q.includes(bareName(x.name)) && /\b(is dead|dies|died|killed|kills himself|own throat|own hand|head is carried)\b/.test(q))) return true;
+  }
+  return false;
+};
 
 /** A king your house knew is dead (R518): his record marked, with the year he died; the court's guest-friendship ends
  *  with him if it was his; and word comes home if he died last year or this one (an old save puts right a king long
@@ -239,7 +255,7 @@ function kingDeath(s: GameState, x: Exterus): void {
   const last = rec.notes[rec.notes.length - 1];
   if (last?.t === note) last.y = y;
   if (friend) delete foreignOf(s, x.power).friend;
-  if (s.year - y > 1) return;
+  if (s.year - y > 1 || endTold(s, x)) return;
   const d = POWER_DEFS[x.power];
   const r = reignOf(x)?.last;
   const p = pro(x);

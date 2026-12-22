@@ -52,7 +52,7 @@ import { isChristian, rel } from './religionState';
 import { pietas } from './religion';
 import { reigningPrinceps } from './court';
 import { bond } from './hospitium';
-import { POST_BY_ID } from './imperial';
+import { POST_BY_ID, postTitle } from './imperial';
 import { OFFICES } from '../data/offices';
 import { PROVINCES } from '../data/world';
 import { crossingRaid, crossingTo, crossingsMonthly } from './praedones';
@@ -333,7 +333,7 @@ function needText(s: GameState, c: Ctx): string {
     case 'senate': return `${rome}the new consuls hold their first sittings, and the House remembers who was in his seat`;
     case 'house': return `${rome}your clients have waited a year at a shut door, and some are looking for another`;
     case 'staff': { const g = governor(s); return `${g ? shortName(g) : 'your governor'} expects his ${s.player.staffPost?.role === 'tribune' ? 'military tribune' : s.player.staffPost?.role ?? 'officer'} in ${provName(c)}, and a governor learns in his first months whom he can trust`; }
-    case 'post': return `Caesar's new ${POST_BY_ID[s.player.post?.id ?? '']?.name ?? 'officer'} is expected in ${provName(c)}, and the men there will judge you by when you come`;
+    case 'post': return `Caesar's new ${s.player.post && POST_BY_ID[s.player.post.id] ? postTitle(s, POST_BY_ID[s.player.post.id]).name : 'officer'} is expected in ${provName(c)}, and the men there will judge you by when you come`;
   }
 }
 function needHint(s: GameState, c: Ctx, sign: 1 | -1): string {

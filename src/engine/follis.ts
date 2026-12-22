@@ -124,7 +124,7 @@ function payFollis(s: GameState): void {
 const ANNIV: Record<number, string> = { 5: 'quinquennalia', 10: 'decennalia', 20: 'vicennalia', 30: 'tricennalia' };
 const ORDINAL: Record<number, string> = { 5: 'fifth', 10: 'tenth', 20: 'twentieth', 30: 'thirtieth' };
 /** the famous emperors count their years from their real accession, not from the year the game seated them */
-const ACCESSION: Record<string, number> = { constantine: 306, constantius_ii: 324, valentinian: 364 };
+const ACCESSION: Record<string, number> = { constantine: 306, constantius_ii: 324, constans: 333, valentinian: 364 };
 /** The anniversary an emperor keeps this year (5, 10, 20 or 30), or 0: the vows were opened at the start of the year
  *  of the anniversary and closed at its end, so either calendar year counts. */
 export function anniversary(s: GameState, e: Person): number {

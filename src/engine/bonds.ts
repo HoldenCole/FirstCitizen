@@ -3,7 +3,7 @@
 // test them; breaking one is a named breach that the man, his house and all your other friends hear about.
 // This is a state module: it pushes no events, so any module (core ones included) can import it.
 import type { Bond, BondKind, GameState, Person } from './types';
-import { addOpinion, addRelation, kinSenators, log, player, shortName } from './util';
+import { addOpinion, addRelation, age, kinSenators, log, player, shortName } from './util';
 import { chance } from './rng';
 import { rel } from './religionState';
 
@@ -15,6 +15,14 @@ export const bonds = (s: GameState): Bond[] => s.player.bonds ?? [];
 /** Live (unbroken) bonds with a man, of any kind or of one kind. */
 export const bondsWith = (s: GameState, pid: string, kind?: BondKind): Bond[] => bonds(s).filter((b) => b.pid === pid && b.broken === undefined && (!kind || b.kind === kind));
 export const bonded = (s: GameState, pid: string, kind?: BondKind): boolean => bondsWith(s, pid, kind).length > 0;
+
+/** Whole years this bond has stood, and whether these two made it themselves: a bond can be older than either of them,
+ *  for it passes from father to son on both sides. */
+export function bondYears(s: GameState, b: Bond): { years: number; own: boolean } {
+  const years = Math.floor((s.stats.monthsPlayed - b.since) / 12);
+  const mine = Math.min(age(s, player(s)), s.people[b.pid] ? age(s, s.people[b.pid]) : 99) - 14;
+  return { years, own: years <= mine && !/\b(your|his) (father|grandfather|great-grandfather|kinsman)\b|between .+ and yours/.test(b.why) };
+}
 
 /** Make a bond (one of each kind per man). */
 export function addBond(s: GameState, kind: BondKind, pid: string, why: string): void {

@@ -14,9 +14,9 @@ import { decisionElectionParts, isPatrician } from './decisionState';
 import type { Faction, GameState, Person } from './types';
 import { factionName, imperialNames } from './factionNames';
 import { ELECTED_OFFICES, OFFICES, officeship } from '../data/offices';
-import { clericHouse, fated, figureOf, houseNameOk, namesakeClash } from '../data/contemporaries';
+import { clericHouse, oneManHouse, fated, figureOf, houseNameOk, namesakeClash } from '../data/contemporaries';
 import { fastiInaugurated, fastiMen, fastiSeat, isFastiMan, prepareFasti } from './fasti';
-import { censorSeat, censorsDue, censorsOf, chiefPriestOf, consulsOut, electionNews, suffectOnRecord } from './historyLock';
+import { censorSeat, censorsDue, censorsOf, chiefPriestOf, consulsOut, electionNews, emperorNames, namedLine, suffectOnRecord } from './historyLock';
 import { remember, rivalCanvass } from './rivalState';
 import { chance, gauss, pick, rand, randInt, shuffle } from './rng';
 import { makePerson } from './newgame';
@@ -165,7 +165,7 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
   }
   if (def.assembly === 'centuriate') {
     const fb = p.faction === 'optimates' ? 6 : p.faction === 'moderates' ? 3 : 0;
-    parts.push([senateChooses(s) ? 'Favour of the old houses' : 'Favour of the wealthy centuries', fb]);
+    parts.push([emperorNames(s, office) ? 'The word of the old houses at court' : senateChooses(s) ? 'Favour of the old houses' : 'Favour of the wealthy centuries', fb]);
   } else if (def.assembly === 'plebeian' || def.assembly === 'tribal') {
     const fb = p.faction === 'populares' ? 5 : p.faction === 'moderates' ? 2 : 0;
     parts.push([senateChooses(s) ? 'Favour of the lesser senators' : 'Favour of the tribes', fb]);
@@ -336,7 +336,7 @@ function npcCandidates(s: GameState, office: string, year: number, opts: { fill?
 
 function newManCandidate(s: GameState, office: string): Person {
   const def = OFFICES[office];
-  const fams = Object.values(s.families).filter((f) => !f.isPlayer && !f.patrician && !clericHouse(f));
+  const fams = Object.values(s.families).filter((f) => !f.isPlayer && !f.patrician && !oneManHouse(f));
   const fam = pick(s, fams);
   const a = def.minAge + randInt(s, 0, 4);
   const p = makePerson(s, {
@@ -360,7 +360,7 @@ function newManCandidate(s: GameState, office: string): Person {
 
 /** The expected strength of a municipal ex-quaestor standing for praetor (see newManCandidate), without creating one. */
 function municipalScore(s: GameState): number {
-  const fams = Object.values(s.families).filter((f) => !f.isPlayer && !f.patrician && !clericHouse(f));
+  const fams = Object.values(s.families).filter((f) => !f.isPlayer && !f.patrician && !oneManHouse(f));
   if (!fams.length) return 90;
   const fam = [...fams].sort((a, b) => a.prestige - b.prestige)[Math.floor(fams.length / 2)];
   const typical = {
@@ -500,6 +500,9 @@ export function collegeBarred(s: GameState, office: string, year: number, id: st
     && colleagues.some((c) => c !== id && s.people[c]?.nomen === p.nomen && s.people[c]?.cognomen === p.cognomen)) return true;
   if (office !== 'consul' || id === s.princepsId || fasti) return false;
   const last = lastHeld(p, 'consul');
+  // under the emperors a second consulship was a rare honour, and the fasti name the men who had it: no man of history is
+  // given one the fasti do not know
+  if (last !== undefined && imperialNames(s) && (p.hist || isFastiMan(s, p.id))) return true;
   return last !== undefined && yearsBetween(last, addYears(year, 1)) < 10;
 }
 
@@ -558,7 +561,8 @@ export function holdElections(s: GameState): void {
     s.electedNext[office] = res.winners;
     const names = res.winners.map((id) => shortName(s.people[id]));
     const news = office === 'consul' || office === 'censor' ? electionNews(s, office, names, playerRuns) : undefined;
-    if (news) log(s, news, 'politics');
+    const named = playerRuns && emperorNames(s, office); // one line for one act: the emperors' word is the election
+    if (news && !named) log(s, news, 'politics');
     if (playerRuns) {
       const won = res.winners.includes(pc.id);
       const place = res.ranking.findIndex((r) => r.id === pc.id) + 1;
@@ -566,7 +570,7 @@ export function holdElections(s: GameState): void {
       if (won) {
         s.stats.electionsWon++;
         delete s.flags[`repulsa_${office}`];
-        log(s, `VICTORY! ${senateChooses(s) ? 'The Senate has chosen you' : `The ${OFFICES[office].assembly === 'centuriate' ? 'centuries' : 'tribes'} have spoken`}: you are elected ${OFFICES[office].name} (placed ${place} of ${res.ranking.length}).`, 'good');
+        log(s, named ? `VICTORY! ${namedLine(s, res.winners.map((id) => s.people[id]), place, res.ranking.length)}` : `VICTORY! ${senateChooses(s) ? 'The Senate has chosen you' : `The ${OFFICES[office].assembly === 'centuriate' ? 'centuries' : 'tribes'} have spoken`}: you are elected ${OFFICES[office].name} (placed ${place} of ${res.ranking.length}).`, 'good');
         s.pending.push({ eventId: 'election_won', ctx: { office, place, of: res.ranking.length } });
         // endorsing families are pleased
         for (const f of cand!.endorsements) addRelation(s, f, 5);
@@ -587,7 +591,7 @@ export function holdElections(s: GameState): void {
         const recent = (s.flags[`repulsaYear_${office}`] ?? -9999) >= s.year - 8;
         s.flags[`repulsa_${office}`] = (recent ? s.flags[`repulsa_${office}`] ?? 0 : 0) + 1;
         s.flags[`repulsaYear_${office}`] = s.year;
-        log(s, `Defeat. You placed ${place} of ${res.ranking.length} in the race for the ${officeship(office)}.`, 'bad');
+        log(s, named ? `Defeat. ${namedLine(s, res.winners.map((id) => s.people[id]), place, res.ranking.length)}` : `Defeat. You placed ${place} of ${res.ranking.length} in the race for the ${officeship(office)}.`, 'bad');
         const w = res.ranking.filter((r) => res.winners.includes(r.id)).pop(); // the man who took the last seat, the one you nearly beat
         s.pending.push({ eventId: 'election_lost', ctx: { office, place, of: res.ranking.length, winner: w && s.people[w.id] && s.people[w.id].familyId !== s.playerFamilyId ? w.id : '' } });
       }
