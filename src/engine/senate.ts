@@ -1,4 +1,5 @@
 import { bonded, boundSenators, breach, keepPledge } from './bonds';
+import { figureOf } from '../data/contemporaries';
 import { followers } from './followingState';
 import { exileNpc } from './courts';
 import { arcAwaits } from './arcs';
@@ -1041,7 +1042,7 @@ function enactDecree(s: GameState, m: Motion): void {
       if (t) {
         t.dignitas = Math.max(0, t.dignitas - 80);
         // (a consul-elect of the fasti stays for his year: Afranius was not exiled in 61 BC; the die is drawn as before)
-        if (!arcAwaits(s, t.hist) && chance(s, 0.35) && !fastiAwaits(s, t.id)) {
+        if (!arcAwaits(s, t.hist) && chance(s, 0.35) && !fastiAwaits(s, t.id) && !((figureOf(t)?.reign ?? -Infinity) > s.year)) { // nor the man history will make Princeps (Hadrian under Trajan)
           exileNpc(s, t);
           log(s, `${shortName(t)} chooses exile rather than face the courts.`, 'politics');
         }

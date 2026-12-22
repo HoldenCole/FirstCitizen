@@ -15,7 +15,7 @@ export interface Recipe {
   /** the man himself, and the people and houses the scene needs */
   me: Bag; pl: Bag[]; fam: Bag[];
 }
-const PERSON = { gender: 'm', alive: true, faction: 'moderates', dignitas: 40, health: 85, opinion: 10, ambition: 0.5, senator: false, birthMonth: 0 };
+const PERSON = { praenomen: 'Lucius', nomen: 'Vibius', gender: 'm', alive: true, faction: 'moderates', dignitas: 40, health: 85, opinion: 10, ambition: 0.5, senator: false, birthMonth: 0 };
 const STATS = { oratory: 8, martial: 8, intrigue: 8, stewardship: 8, learning: 8 };
 
 const cache: Record<string, string> = {};
