@@ -387,7 +387,7 @@ describe('defect 4: a chance of death says when it would end the house', () => {
 
   // the commonest hints with a chance of the player's death (bot games: the battle crisis, the arcs' days of blood,
   // the Fourth Edict and the Decian commission, the dagger in the crowd, the martyr's confession, the plot at court)
-  const DEADLY = ['battle_crisis', 'gg_aventine', 'su_march', 'su_terror_sullan', 'great_sacrifice', 'decian_libellus', 'traditor', 'backlash_plot', 'fe_forum', 'fe_bedriacum', 'fe_capitol', 'christian_denounced', 'gr_capitol', 'court_plot', 'guard_coup'];
+  const DEADLY = ['battle_crisis', 'gg_aventine', 'su_march', 'su_terror_sullan', 'great_sacrifice', 'decian_libellus', 'traditor', 'backlash_plot', 'fe_forum', 'fe_bedriacum', 'fe_capitol', 'christian_denounced', 'gr_capitol', 'coni_oath', 'coni_guard', 'coni_nerve', 'coni_day', 'guard_coup'];
   it.each(DEADLY)('%s: every option that can kill you says so when you have no heir, and only then', (id) => {
     const setup = () => {
       const s = fresh();
@@ -397,7 +397,7 @@ describe('defect 4: a chance of death says when it would end the house', () => {
     };
     const ev = EVENTS[id];
     expect(ev).toBeTruthy();
-    const deadly = ev.options.filter((o) => /playerDies|confess\(/.test(String(o.effect))); // (imports are rewritten under test: no paren after the name)
+    const deadly = ev.options.filter((o) => /playerDies|confess\(|betrayed\(s|strike\(s\)/.test(String(o.effect))); // (imports are rewritten under test: no paren after the name)
     expect(deadly.length).toBeGreaterThan(0);
     for (const o of deadly) {
       const s = setup();

@@ -21,6 +21,7 @@
 // in politics, nothing more. A man who buys a troupe here gets the whole business. A troupe lives in flags, which
 // sordidYearly cannot see, and this module adds no yearly loss of its own: a senator loses face when he hires his
 // men out for money, a lanista's trade.
+import { onThrone } from './whoNow';
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
@@ -152,7 +153,7 @@ function endTroupe(s: GameState): void {
   s.flags.familiaOfferAt = s.stats.monthsPlayed;
 }
 function clearStar(s: GameState): void {
-  delete s.sflags.familiaStar; delete s.sflags.familiaArm; delete s.flags.familiaWins; delete s.flags.familiaNext;
+  delete s.sflags.familiaStar; delete s.sflags.familiaArm; delete s.flags.familiaWins; delete s.flags.familiaNext; delete s.flags.familiaRudisSaid;
 }
 /** The men's condition: a troupe's own, or the school property's (which its income follows). */
 function wear(s: GameState, d: number): string {
@@ -202,6 +203,9 @@ function starFights(s: GameState): void {
     return;
   }
   s.flags.familiaWins = wins(s) + 1;
+  // the first of them is news, and every fifth, and the call for the wooden sword: not each one, beside a death in the house (R545e)
+  if (wins(s) !== 1 && wins(s) % 5 !== 0 && !(rudisDue(s) && !s.flags.familiaRudisSaid)) return;
+  if (rudisDue(s)) s.flags.familiaRudisSaid = 1;
   log(s, `News from ${from(s)}: ${n} has won${wins(s) > 1 ? ' again' : ''} at ${where}, his ${nth(wins(s))} victory. They chant his name in the taverns.${rudisDue(s) ? ' The crowd has begun to call for the wooden sword.' : ''}`, 'good');
 }
 
@@ -434,12 +438,12 @@ const EV: Record<string, EventDef> = {
           s.flags.familiaNext = wins(s) + 3;
           return fx.join('You shake your head. The crowd hisses, and the editor sends him back to the school; great men keep their best fighters, and you are a great man', fx.popularity(s, -2), wear(s, 5));
         } },
-      { label: 'Sell him.', labelFn: (s) => (empire(s) ? 'Sell him to the emperor\'s school at Rome.' : 'Sell him to the highest bidder in Rome.'),
+      { label: 'Sell him.', labelFn: (s) => (onThrone(s) ? 'Send him to your own school at Rome, at the school\'s price.' : empire(s) ? 'Sell him to the emperor\'s school at Rome.' : 'Sell him to the highest bidder in Rome.'),
         hint: (s) => `+${fmt(STAR_PRICE)} denarii; ${lossHint(s, 1)}`,
         effect: (s) => {
           const n = star(s);
           clearStar(s);
-          return fx.join(empire(s) ? `The procurator pays in new silver, and ${n} goes to Rome to fight for the emperor` : `A great man's agent outbids the rest, and ${n} goes to fight under another man's name`, fx.money(s, STAR_PRICE), lose(s, 1));
+          return fx.join(onThrone(s) ? `Your own procurator buys him from you, with your money, and gives you a receipt. ${n} goes to Rome, and fights where you can see him` : empire(s) ? `The procurator pays in new silver, and ${n} goes to Rome to fight for the emperor` : `A great man's agent outbids the rest, and ${n} goes to fight under another man's name`, fx.money(s, STAR_PRICE), lose(s, 1));
         } },
     ],
   },

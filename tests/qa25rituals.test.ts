@@ -96,15 +96,17 @@ describe('the yearly rites come as scenes only now and then, and never open the 
           if (sp.exact) expect(gap, tag).toBe(sp.gap);
           else if (sp.id !== 'robigalia' && !staked.has(scenes[i].year)) expect(gap, tag).toBeLessThanOrEqual(sp.gap + RITE_SURE);
         }
-        // (c) the other years, one line in the log, dated to the rite's own month; none in a scene year
+        // (c) the other years, one line in the log once in three years (R545e: it was every year, and stood beside the
+        // deaths in the house), dated to the rite's own month; none in a scene year
         const sceneYears = new Set(scenes.map((x) => x.year));
         const lineYears = lines.filter((l) => sp.line.test(l.text)).map((l) => (sp.lineYear ? sp.lineYear(l) : l.year));
-        let y = first;
+        let y = first, told = -9999;
         for (let k = 0; k < 30; k++, y = next(y)) {
           if (sp.skipLast && k === 29) continue;
           const n = lineYears.filter((x) => x === y).length;
           if (sceneYears.has(y)) expect(n, `${tag}: a line in the scene year ${y}`).toBe(0);
-          else expect(n, `${tag}: one line in ${y}`).toBe(1);
+          else expect(n, `${tag}: a line in ${y}, last heard of in ${told}`).toBe(run(y) - run(told) >= 3 ? 1 : 0);
+          if (n) told = y;
         }
       }
     });

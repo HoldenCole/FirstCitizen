@@ -1,3 +1,4 @@
+import { hasAtrium, hasLand } from './house';
 import { noteVerdict } from './versuraeState';
 import { lateCourt, oneJudge } from './bench';
 import { isFreedman } from './libertusState';
@@ -31,10 +32,10 @@ export function civilClaim(s: GameState): string {
   const father = pc.fatherId ? s.people[pc.fatherId] : undefined;
   const fatherDead = !father || !father.alive;
   const claims = [
-    'over a boundary stone on your land that his steward swears has been moved in the night',
+    hasLand(s) ? 'over a boundary stone on your land that his steward swears has been moved in the night' : 'over a mule he hired to you, which he says came back older',
     isFreedman(s) ? 'over a loan he says he made you the week you were freed, which was never repaid' : 'over a loan his father made to yours, which he says was never repaid',
-    'over a wall of your house that he says darkens his own',
-    'over water from a shared channel that your bailiff has been diverting to your vines',
+    hasAtrium(s) ? 'over a wall of your house that he says darkens his own' : 'over a leak from your floor that he says has spoiled a ceiling of his',
+    hasLand(s) ? 'over water from a shared channel that your bailiff has been diverting to your vines' : 'over the price of some timber that he says you had from his yard',
     'over a slave sold to him as sound who turned out to be a runaway',
   ];
   if (fatherDead && !isFreedman(s)) claims.unshift('over a legacy in your father\'s will that he says was promised to him');

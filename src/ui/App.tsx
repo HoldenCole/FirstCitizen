@@ -198,7 +198,7 @@ function GameScreen({ s }: { s: GameState }) {
         </div>
         <div class="pips" title="Actions left this month">{Array.from({ length: Math.max(3, p.actionsLeft) }, (_, i) => <span class={`pip ${i < p.actionsLeft ? 'on' : ''}`} key={i} />)}</div>
         <SoundToggle />
-        <button class={`end-btn ${armed ? 'armed' : ''}`} onClick={doEnd} disabled={!!s.pending.length || !!s.gameOver}>{armed ? `${p.actionsLeft} action${p.actionsLeft > 1 ? 's' : ''} unused. End anyway?` : 'End Month'}<kbd class="key">{st.pad ? 'X' : 'Enter'}</kbd></button>
+        <button class={`end-btn ${armed ? 'armed' : ''}`} onClick={doEnd} disabled={!!s.pending.length || !!s.gameOver}>{armed ? `${p.actionsLeft > 0 ? `${p.actionsLeft} action${p.actionsLeft > 1 ? 's' : ''} unused. ` : ''}End anyway?` : 'End Month'}<kbd class="key">{st.pad ? 'X' : 'Enter'}</kbd></button>
       </div>
       <div class="body">
         <nav class="nav">
@@ -265,9 +265,9 @@ function GameOver({ s }: { s: GameState }) {
   return (
     <Modal>
       <Procession s={s} />
-      <h2>The End of a House</h2>
+      <h2>{s.gameOver!.title ?? 'The End of a House'}</h2>
       {s.people[s.playerId] && <LifeStrip s={s} dead={s.people[s.playerId]} last={age(s, s.people[s.playerId])} />}
-      <div class="text">{s.gameOver!.reason}</div>
+      <div class="text" style={{ whiteSpace: 'pre-line' }}>{s.gameOver!.reason}</div>
       {s.sflags.epitaph ? <div class="text" style={{ textAlign: 'center', fontStyle: 'italic' }}>On the stone by the road: “{s.sflags.epitaph}”</div> : null}
       {s.sflags.portrait ? <div class="text" style={{ textAlign: 'center', fontStyle: 'italic' }}>In the atrium his bust stands, {s.sflags.portrait}.</div> : null}
       <div class="card">

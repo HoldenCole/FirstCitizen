@@ -1,3 +1,4 @@
+import { whoNow } from './whoNow';
 import { magistratesTurn, marchYear, oldSave, seated, toPolls } from './romanYear';
 import { imperialNames } from './factionNames';
 import { rememberDeeds } from './natura';
@@ -29,6 +30,7 @@ import { npcYearly } from './npc';
 import { checkEra } from './era';
 import { expectationsYearly, feudMonthly } from './houses';
 import { courtMonthly } from './court';
+import { coniuratioMonthly } from './coniuratio';
 import { courtiersMonthly } from './courtiers';
 import { quaestorLots } from './offices';
 import { checkAchievements } from './achievements';
@@ -510,13 +512,16 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
 
   // —— Debt ——
   if (p.money < 0) {
+    const debtor = whoNow(s).role; // who is told of it: Caesar's purse, a boy's guardian, or the man himself
     if (p.money < -5000 - netWorth(s) * 0.1 && p.properties.length) {
       // forced sale of the most valuable property
       const pr = p.properties.sort((a, b) => PROPERTY_TYPES[b.type].cost - PROPERTY_TYPES[a.type].cost)[0];
       const val = Math.round(PROPERTY_TYPES[pr.type].cost * 0.5);
       p.properties = p.properties.filter((x) => x !== pr);
       p.money += val;
-      report.lines.push(`Your creditors force the sale of your ${PROPERTY_TYPES[pr.type].name.toLowerCase()} for ${val.toLocaleString()} denarii.`);
+      const what = `${PROPERTY_TYPES[pr.type].name.toLowerCase()} for ${val.toLocaleString()} denarii`;
+      report.lines.push(debtor === 'caesar' ? `The privy purse is empty and there are the soldiers to pay: you put your ${what} under the hammer. Nobody bids against the man who buys it.`
+        : debtor === 'ward' ? `The creditors are at your guardian's door. He sells your ${what}, and tells you after.` : `Your creditors force the sale of your ${what}.`);
       pc.dignitas = Math.max(0, pc.dignitas - 5);
     } else if (p.money < -20_000 - rankOf(s, pc) * 20_000) {
       // Bankruptcy: creditors seize what they can; a bankrupt cannot remain a senator.
@@ -524,12 +529,17 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
       p.properties = [];
       pc.dignitas = Math.round(pc.dignitas * 0.7);
       p.popularity = Math.max(0, p.popularity - 10);
-      s.pending.push({ eventId: 'bankruptcy', ctx: { senator: pc.senator ? 1 : 0 } });
-      if (pc.senator) pc.senator = false;
+      if (debtor === 'caesar') report.lines.push('The privy purse can pay nobody. The state treasury takes over your debts, and the senators who voted it look at the floor. Dignitas −30%, popularity −10.');
+      else {
+        s.pending.push({ eventId: 'bankruptcy', ctx: { senator: pc.senator ? 1 : 0 } });
+        if (pc.senator) pc.senator = false;
+      }
     } else {
       const interest = Math.round(-p.money * 0.01);
       // said once a quarter, not every month
-      if (s.month % 3 === 0) report.lines.push(`You are in debt (${fmtMoney(-p.money)} denarii). Moneylenders charge 1% a month (${fmtMoney(interest)} this month), and men whisper about your credit.`);
+      if (s.month % 3 === 0) report.lines.push(debtor === 'caesar' ? `The privy purse is overdrawn (${fmtMoney(-p.money)} denarii). The bankers charge Caesar 1% a month like anyone else (${fmtMoney(interest)} this month), and do not whisper about it where you can hear.`
+        : debtor === 'ward' ? `Your guardian has let the estate fall into debt (${fmtMoney(-p.money)} denarii). It costs 1% a month (${fmtMoney(interest)} this month). He does not speak of it at dinner.`
+          : `You are in debt (${fmtMoney(-p.money)} denarii). Moneylenders charge 1% a month (${fmtMoney(interest)} this month), and men whisper about your credit.${report.upkeep > report.income ? ` The debt grows by itself: your house takes in ${fmtMoney(report.income)} a month and costs ${fmtMoney(report.upkeep)}.` : ''}`);
       p.money -= interest;
     }
   }
@@ -746,6 +756,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   // —— Era checks (crisis, civil war, principate) ——
   feudMonthly(s);
   courtMonthly(s);
+  coniuratioMonthly(s); // the plot he has joined goes on by its own clock (R545e)
   courtiersMonthly(s);
   checkAchievements(s);
   leadershipMonthly(s);

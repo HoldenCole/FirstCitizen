@@ -21,7 +21,9 @@ import {
 import * as fx from './effects';
 import { advocateChance, advocateCost, benchLine, bribeCost, CHARGES, findAdvocate, isInformer, PATRONS_EDGE, resolveTrial, scheduleTrial, trialStakes, trialChance, trialPushWasted, absMonth } from './courts';
 import { isChristian } from './religionState';
-import { CHILD_EVENTS_OK, isWard } from './childState';
+import { forHim, isPauper, mayMeet, whoNow } from './whoNow';
+import { isWard } from './childState';
+import { saidOf } from './saidOf';
 import { DECORATIONS } from '../data/histwars';
 import { PROVINCES, provinceNameIn } from '../data/world';
 import { capitalIn } from '../data/mapRegions';
@@ -367,6 +369,14 @@ function hasProp(s: GameState, type: string) {
 
 /** The funeral speech: what the dead man himself did, spoken by his heir (or, for a boy, by the eldest man of the house). */
 /** He died condemned for the Christian faith, while the magistrates still put Christians to death. */
+/** What his mother holds up to him: only what was so of his own father. */
+function sonsOfFather(s: GameState): string {
+  const pc = player(s), dad = s.people[pc.fatherId ?? ''];
+  if (!dad) return 'Your father was a married man at your age.';
+  const at = dad.birthYear + age(s, pc); // the year in which his father was as old as he is now
+  const sons = Object.values(s.people).filter((p) => p.gender === 'm' && p.fatherId === dad.id && p.birthYear <= at).length;
+  return sons >= 2 ? 'Your father had two sons by your age.' : sons === 1 && pc.birthYear <= at ? 'Your father was a married man by your age, with you on his knee.' : 'Your father was a married man at your age.';
+}
 const condemned = (s: GameState, c: Ctx): boolean => s.year < 313 && /^a martyr\b/.test(String(c.cause ?? ''));
 function eulogy(s: GameState, deadId: string, heir: Person, crowns = '', high = ''): string {
   const d = s.people[deadId];
@@ -912,7 +922,7 @@ export const EVENTS: Record<string, EventDef> = {
     id: 'mother_marriage', image: '👪', title: () => 'Your Mother Speaks',
     valid: (s) => !player(s).spouseId && !!(player(s).motherId && s.people[player(s).motherId!]?.alive),
     weight: (s) => { const pc = player(s); const m = pc.motherId ? s.people[pc.motherId] : undefined; return m?.alive && !pc.spouseId && !pc.childrenIds.length && age(s, pc) >= 22 && age(s, pc) < 36 && (s.flags[`motherNag_${s.playerId}`] ?? 0) < 3 ? 3 : 0; }, cooldown: 18,
-    text: (s) => `"You are past twenty and still unmarried. Your father had two sons by your age. Who will ${houseHasMasks(s) ? 'carry the masks of this house' : 'keep the name of this house'} when you are gone? Find a wife — a good family, a good dowry. Go to the Family page."`,
+    text: (s) => `"You are past twenty and still unmarried. ${sonsOfFather(s)} Who will ${houseHasMasks(s) ? 'carry the masks of this house' : 'keep the name of this house'} when you are gone? Find a wife — a good family, a good dowry. I can give you three names before you have your sandals on."`,
     options: [
       { label: '"Yes, mother."', hint: () => 'Stress +3', effect: (s) => { s.flags[`motherNag_${s.playerId}`] = (s.flags[`motherNag_${s.playerId}`] ?? 0) + 1; return fx.stress(s, 3); } },
       { label: '"I am married to the Republic."', labelFn: (s) => (!imperialNames(s) ? '"I am married to the Republic."' : '"I am married to my work."'), hint: () => 'Stress +6', effect: (s) => { s.flags[`motherNag_${s.playerId}`] = (s.flags[`motherNag_${s.playerId}`] ?? 0) + 1; return fx.stress(s, 6); } },
@@ -1015,7 +1025,7 @@ export const EVENTS: Record<string, EventDef> = {
     text: (s, c) => openingText(PLAGUE_OPEN, s, c),
     options: [
       { label: 'Flee to the countryside with the household.', hint: () => 'One action fewer next month; popularity −3; stress −3', effect: (s) => { s.flags.lostActions = 1; return fx.join(fx.popularity(s, -3), fx.stress(s, -3)); } },
-      { label: 'Stay and help organise relief.', hint: () => 'Popularity +7, dignitas +3; 35%: you catch it (health −30)', effect: (s) => fx.join(fx.popularity(s, 7), fx.dignitas(s, 3), chance(s, 0.35) ? fx.health(s, -30) : '') },
+      { label: 'Stay and help organise relief.', hidden: (s) => isWard(s), blocked: (s) => (isWard(s) ? 'Your guardian has already told them to pack.' : null), hint: () => 'Popularity +7, dignitas +3; 35%: you catch it (health −30)', effect: (s) => fx.join(fx.popularity(s, 7), fx.dignitas(s, 3), chance(s, 0.35) ? fx.health(s, -30) : '') },
     ],
   },
   // The pestilence where a man serving abroad is: the camp of an army in the field, the province he governs, or the
@@ -1146,8 +1156,9 @@ export const EVENTS: Record<string, EventDef> = {
   },
   bankruptcy: {
     id: 'bankruptcy', image: '📉', title: () => 'Bankrupt',
-    text: (_s, c) => `Your creditors have lost patience. Bailiffs strip your properties and sell them at auction in the Forum, to jeering crowds.${Number(c.senator) ? '\n\nA man without the senatorial census cannot sit in the Senate: the censors strike your name from the roll. You will have to win office again to return.' : ''}`,
-    options: [{ label: 'Start again from nothing.', effect: (s) => fx.stress(s, 20) }],
+    text: (s, c) => isWard(s) ? 'Your guardian comes to the schoolroom himself. He does not sit down. There were debts, he says, and he had thought that there would be time. The house, the farm, your father\'s couches: men have been round with a tablet, and it is all written down. He looks at you as if you were the one who might shout.'
+      : isPauper(s) && !Number(c.senator) && !s.player.properties.length && rankOf(s, player(s)) < 1 ? 'They come at the second hour, four men and a cart, and it does not take long. A bed, a lamp, a chair. One of them carries out your pot with the soup in it, and stops, and pours it into a bowl, and leaves you the bowl.' : `Your creditors have lost patience. Bailiffs strip your properties and sell them at auction in the Forum, to jeering crowds.${Number(c.senator) ? '\n\nA man without the senatorial census cannot sit in the Senate: the censors strike your name from the roll. You will have to win office again to return.' : ''}`,
+    options: [{ label: 'Start again from nothing.', hint: () => 'Stress +20', effect: (s) => fx.join('You sleep that night on somebody else\'s floor, and you sleep very well. It is in the morning that you know it', fx.stress(s, 20)) }],
   },
   loan_repaid: {
     id: 'loan_repaid', image: '🪙', title: () => 'A Debt Repaid',
@@ -1178,9 +1189,6 @@ export const EVENTS: Record<string, EventDef> = {
   },
 };
 
-const SOLDIER_OK = new Set(['drink', 'mother_marriage']);
-/** An exile in Massilia hears of Rome only by letter. */
-const EXILE_OK = new Set(['drink', 'exile_letters', 'omen']);
 /** Things that happen to a man in the city: not to one serving abroad (Round 43; the list is in homeScenes.ts). Rome's
  *  pestilence too: abroad it is plague_abroad. */
 export const ROME_ONLY = HOME_SCENES;
@@ -1328,25 +1336,17 @@ const ACCUSED_OPEN: ((latin: string) => string)[] = [
   (l) => `A friend comes before breakfast to tell you what the rest of Rome heard last night: somebody with his name still to make has found his case, and it is you. The charge is ${l}.`,
 ];
 
-/** A private citizen's troubles, not a Princeps'. */
-const PRIVATE_LIFE = new Set(['client_in_trouble', 'street_gang', 'poet', 'merchant_venture', 'chariot_races', 'rival_smear', 'dinner_invitation', 'friend_loan', 'loan_request', 'fire_insula', 'philosopher', 'feud_clients', 'feud_dinner', 'feud_rumour', 'feud_informer', 'bribe_offer', 'acq_meet_informer', 'acq_meet_poet', 'acq_meet_centurion']);
-
 /** Scenes that need somebody over you: a consul who can fine you, a curator who measures your pipe, a Princeps who lends.
  *  For the man on the throne they do not come, whoever sends them. */
 export const UNDER_CAESAR = new Set(['pignoris_capio', 'water_theft', 'alimenta', 'heir_calls', 'rival_invective', 'sumptuary_lictor', 'follower_poached', 'reditus_sale', 'sea_loan', 'sea_overdue', 'defixio_offer', 'trial_jury', 'centumviri_brief', 'circus_star', 'libera_legatio', 'library_offer', 'operae', 'clients_adrift']);
 
 export function pickRandomEvent(s: GameState): { eventId: string; ctx: Ctx } | undefined {
-  const now = absMonth(s);
+  const now = absMonth(s), who = whoNow(s);
   const eligible = Object.values(EVENTS).filter((e) => {
     if (!e.weight) return false;
-    // a soldier in the ranks lives in camp: only camp scenes and the things that happen anywhere
-    if (s.player.soldier && !e.id.startsWith('camp_') && !SOLDIER_OK.has(e.id)) return false;
-    if (player(s).exiled && !EXILE_OK.has(e.id)) return false;
+    // who may meet it: Caesar, a ward, a soldier in camp, an exile and a man in debt have scenes of their own (data/ranks.ts)
+    if (!mayMeet(s, e.id, who)) return false;
     if (tooFarFor(s, e.id) || shutToFreed(s, e.id)) return false;
-    // the master of the world does not defend fullers in court or bet on the Reds
-    if (imperialNames(s) && s.princepsId === s.playerId && (PRIVATE_LIFE.has(e.id) || UNDER_CAESAR.has(e.id))) return false;
-    // a ward lives a boy's life: boyhood scenes and the things that happen to anyone
-    if (isWard(s) ? !e.id.startsWith('child_') && !CHILD_EVENTS_OK.has(e.id) : e.id.startsWith('child_')) return false;
     const last = s.flags[`ev_${e.id}`];
     if (last !== undefined) {
       if (e.once) return false;
@@ -1389,11 +1389,11 @@ export function pickRandomEvent(s: GameState): { eventId: string; ctx: Ctx } | u
  *  cannot be there (engine/truthGate.ts), and put by those set
  *  in Rome while he is away from it (engine/homeScenes.ts). */
 export function cleanPending(s: GameState): void {
-  const caesar = isPrinceps(s);
+  const who = whoNow(s), caesar = who.role === 'caesar';
   s.pending = s.pending.flatMap((pe) => {
     const ev = EVENTS[pe.eventId];
     const gone = () => { if (pe.then) fileLines(s, pe.then); return []; }; // its news is told all the same (engine/sceneDate.ts)
-    if (!ev || (caesar && UNDER_CAESAR.has(pe.eventId))) return gone();
+    if (!ev || (caesar && UNDER_CAESAR.has(pe.eventId)) || !forHim(s, pe.eventId, who)) return gone();
     if (!ev.valid || ev.valid(s, pe.ctx)) return truthHolds(s, pe) ? [pe] : gone();
     const other = ev.orElse?.(s, pe.ctx);
     if (!other) return gone();
@@ -1459,7 +1459,8 @@ export function resolveEvent(s: GameState, optionIndex: number): string {
   const at = sceneDate(s, pe), lines = s.log.length;
   s.pending.shift();
   const regard = regardNow(s);
-  const out = withUnsaid(s, regard, rulerWords(s, eraFactionWords(s, fx.tidy(withCause(title, () => opt.effect(s, pe.ctx))))));
+  const told = (): string => { const r = opt.effect(s, pe.ctx); return s.gameOver ? r : saidOf(pe.eventId, optionIndex, r); };
+  const out = withUnsaid(s, regard, rulerWords(s, eraFactionWords(s, fx.tidy(withCause(title, told)))));
   setEdge(s, undefined);
   // a turn of a talk that is not over has nothing to put in the annals yet
   if (out || !talkGoesOn(s, pe.eventId)) log(s, `${title}: ${label} ${out ? '— ' + out.replace(/\n\n/g, ' ') : ''}`, 'event');

@@ -183,12 +183,19 @@ export function tiesFor(s: GameState, bg: Background): Tie[] {
   });
 }
 
+/** A guest-friend at a king's court belongs to a house that Rome's envoys came from, or to one that traded there. A man from
+ *  the ranks, an ally's or a provincial's son or a shopkeeper's boy has at most a private man for his friend, a father's
+ *  comrade, a lodger or a cousin; the others earn theirs in play (R545e). The draw is not changed, so a seed that had such a
+ *  private friend still has him. */
+export const wouldHold = (bg: Background, t: Tie): boolean => [...OLD, 'novus'].includes(bg) || !!t.plain;
+
 /** Give the house its inherited tie: the court's regard, the guest-friend, a line in the chronicle. Rolls no dice. */
 export function inheritTie(s: GameState, bg: Background): Tie | undefined {
   const list = tiesFor(s, bg);
   if (!list.length) return undefined;
   const h = s.rng >>> 0;
   const t = list[h % list.length];
+  if (!wouldHold(bg, t)) return undefined;
   const f = foreignOf(s, t.power);
   // a private man bears his people's plain names; a noble of the court may be the man history names in his years
   const names = t.plain ? plainHosts(s, t.power) : hostNames(s, t.power);

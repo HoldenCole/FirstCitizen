@@ -841,7 +841,8 @@ export interface GameState {
   /** the age's crises played as stories (engine/arcs.ts) */
   arcs?: Record<string, ArcState>;
   nextId: number;
-  gameOver?: { reason: string; score: number };
+  /** title: an ending with a name of its own (engine/martyr.ts); without one, the end of a house */
+  gameOver?: { reason: string; score: number; title?: string };
   /** current office-holders keyed by office id -> person ids for current year */
   magistrates: Record<string, string[]>;
   /** elected for next year */

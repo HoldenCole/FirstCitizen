@@ -24,7 +24,7 @@ const he = (p: Person) => (p.gender === 'f' ? 'she' : 'he');
 
 function outcome(s: GameState, c: Record<string, unknown>, odds: number, saved: string, extra = ''): string {
   const k = kid(s, c);
-  if (chance(s, odds)) return fx.join(`On the seventh day the fever breaks. ${shortName(k)} asks for bread. ${saved}`, extra);
+  if (chance(s, odds)) return fx.join(`On the seventh day the fever breaks. ${shortName(k)} ${age(s, k) < 2 ? 'takes the breast, and then screams until the whole house is in tears for joy' : 'asks for bread'}. ${saved}`, extra);
   killPerson(s, k, ' of a fever', true);
   return fx.join(`On the seventh night ${shortName(k)} stops breathing. The house is filled with the sound of the women mourning`, fx.stress(s, 12), extra);
 }
@@ -36,7 +36,7 @@ const EV: Record<string, EventDef> = {
     cooldown: 60,
     ctx: (s) => { const k = kids(s); return k.length ? { cid: pick(s, k).id } : undefined; },
     valid: (s, c) => !!kid(s, c)?.alive && atHome(s),
-    text: (s, c) => { const k = kid(s, c); return `${shortName(k)}, aged ${age(s, k)}, has had a fever for three days, and it is getting worse, not better. ${he(k)[0].toUpperCase() + he(k).slice(1)} no longer knows the nurse. The household goes about on tiptoe and looks at you to see what you will do.`; },
+    text: (s, c) => { const k = kid(s, c); return `${shortName(k)}, ${age(s, k) < 1 ? 'not yet a year old' : `aged ${age(s, k)}`}, has had a fever for three days, and it is getting worse, not better. ${he(k)[0].toUpperCase() + he(k).slice(1)} ${age(s, k) < 2 ? 'will not take the breast, and has stopped crying, which is worse' : 'no longer knows the nurse'}. The household goes about on tiptoe and looks at you to see what you will do.`; },
     options: [
       { label: 'Send for the best Greek physician in Rome.', hint: () => `−${PHYSICIAN.toLocaleString()} denarii; ${pct(0.75)} the child lives; otherwise the child dies (stress +12)`,
         blocked: (s) => (s.player.money < PHYSICIAN ? 'You cannot pay a physician.' : null),

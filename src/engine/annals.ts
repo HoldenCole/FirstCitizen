@@ -78,7 +78,7 @@ function splitScene(t: string, loose: boolean): [string, string] | null {
 }
 
 /** a scene's title keeps its words, but not the player's "your" ("The Valerii Poach Your Clients" → "… His Clients") */
-const titleVoice = (title: string) => title.replace(/\bYour\b/g, 'His').replace(/\byour\b/g, 'his').replace(/\bYou (Speak|Know|Think|Are|Have)\b/g, (_m, v: string) => `He ${({ Speak: 'Spoke', Know: 'Knew', Think: 'Thought', Are: 'Was', Have: 'Had' } as Record<string, string>)[v]}`).replace(/(?<=\S )You\b/g, 'Him');
+const titleVoice = (title: string) => title.replace(/^You and (.+) Have It Out$/, 'He and $1 Had It Out').replace(/\bYour\b/g, 'His').replace(/\byour\b/g, 'his').replace(/\bYou (Speak|Know|Think|Are|Have)\b/g, (_m, v: string) => `He ${({ Speak: 'Spoke', Know: 'Knew', Think: 'Thought', Are: 'Was', Have: 'Had' } as Record<string, string>)[v]}`).replace(/(?<=\S )You\b/g, 'Him');
 
 /** the title and the choice told together: "Back to Rome: Marcus returned to Rome." ("Whose Army? Marcus …" after a question) */
 const scene = (title: string, did: string) => `${title}${/[?!]$/.test(title) ? ' ' : ': '}${did}`;

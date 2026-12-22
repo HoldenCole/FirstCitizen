@@ -1,6 +1,8 @@
 import { saysText } from './natura';
 import { bonded } from './bonds';
 import { CHILD_ACTIONS, CHILD_MAX_AGE, CHILD_MIN_AGE, isWard, TOGA_AGE } from './childState';
+import { notYours, onThrone } from './whoNow';
+import { hasLand } from './house';
 import { vetoCheck, vetoChance } from './backlashState';
 import { abroadNote, attend, attendBlocked, callBonus, courseBlocked, enrol, restFactor } from './education';
 import { COURSES, TIER_NAMES } from '../data/schools';
@@ -108,13 +110,16 @@ export const courtsCost = (s: GameState): boolean => fx.checkChance(s, 'oratory'
 export const masteredBlock = (s: GameState, k: StatKey): string | null =>
   (mastered(s, k) ? `You are a master (${STAT_NAMES[k]} ${stat(player(s), k)}): training has nothing left to teach you.` : null);
 
+/** The same number of lines as STUDY_FAILS.stewardship, for a man with no land: the dice fall as they did. */
+const NO_LAND_FAILS = ['You count it, and count it again, and it is still what it was.', 'An old corn dealer explains to you how one buys before the harvest. You have nothing to buy with.', 'A month of small sums, and none the wiser.', 'The man at the money table has an answer for every question, and none of them adds up.', 'You keep a list of what you spend. It turns out that you spend it on lamp oil, for writing the list.'];
 export function study(s: GameState, k: StatKey, flavour: [string, string], fails?: string[]): string {
   const p = growthChance(s, k);
   s.player.lastStudy[k] = s.stats.monthsPlayed;
   // a master has nothing left to learn here: say so, instead of failing him month after month
   if (mastered(s, k, p)) return `${pick(s, MASTERY[k])} (You are a master: Training has nothing left to teach you.)`;
   if (rand(s) < p) return `${flavour[0]} ${fx.improve(s, k)}.`;
-  return `${pick(s, [flavour[1], ...(fails ?? STUDY_FAILS[k])])} (no improvement this time)`;
+  const poor = k === 'stewardship' && !fails && !hasLand(s) && !onThrone(s) ? NO_LAND_FAILS : undefined; // no bailiff, no vineyard (R545e)
+  return `${pick(s, [flavour[1], ...(fails ?? poor ?? STUDY_FAILS[k])]).replace(/\.$/, '')} (no improvement this time)`;
 }
 
 /** What a master does with a month of practice. */
@@ -241,7 +246,7 @@ export const ACTIONS: ActionDef[] = [
     },
   },
   {
-    id: 'manage_estates', name: 'Manage Your Affairs', category: 'self', desc: 'Go over the accounts with your freedmen, repair properties, chase debtors.',
+    id: 'manage_estates', name: 'Manage Your Affairs', category: 'self', desc: 'Go over the accounts, repair what you own, chase debtors.',
     gain: (s) => `Repairs every property (condition +12) and squeezes out about ${Math.round((0.1 + stat(player(s), 'stewardship') / 60) * 100)}% of their monthly income again. ${forPoint(s, 'stewardship', 'The odds are for a point of stewardship.')}`,
     odds: (s) => studyOdds(s, 'stewardship'),
     run: (s) => {
@@ -254,7 +259,7 @@ export const ACTIONS: ActionDef[] = [
       auditBailiff(s);
       const g = study(s, 'stewardship', ['You find savings everywhere.', 'The ledgers defeat you.']);
       const n = s.player.properties.length;
-      return `${g} ${bonus > 0 ? fx.money(s, bonus) + ' from tighter management. ' : ''}${n ? `${n} ${n === 1 ? 'property' : 'properties'} repaired (condition +12).` : 'You own no properties to repair.'}`;
+      return `${/[.!?]\)?$/.test(g) ? g : `${g}.`} ${bonus > 0 ? fx.money(s, bonus) + ' from tighter management. ' : ''}${n ? `${n} ${n === 1 ? 'property' : 'properties'} repaired (condition +12).` : onThrone(s) ? 'The palace is mended by other people.' : 'There is no roof of your own to mend.'}`;
     },
   },
   {
@@ -426,7 +431,7 @@ export const ACTIONS: ActionDef[] = [
         rel = ` The ${gentes(fam.nomen)} are charmed (+${d} relation).`;
       }
       const menu = ownLine(s, 'menu') ?? vary(s, ['Dormice in honey, Falernian wine, a poet reciting.', 'Oysters from the Lucrine lake, a boar carved at the table, and a lyre-player nobody listens to.', 'Peacock, cheap wine in good jars, and a quarrel about Greek philosophy that ends in laughter.', 'A simple country dinner, as the old Romans ate it; your guests say it is charming and eat everything.', 'Fish sauce from Spain, sow\'s udder stuffed with sea urchins, and dancers from Gades.', 'A dinner in the garden under the vines, with the best talk in Rome and the worst cook.'], s.stats.monthsPlayed);
-      return `${menu} ${fx.join(paid, fx.influence(s, 3 + r), fx.stress(s, -4))}${rel}`;
+      return `${menu} ${fx.join(paid, fx.influence(s, 3 + r), fx.stress(s, -4)).replace(/([^.!?])$/, rel ? '$1.' : '$1')}${rel}`;
     },
   },
   {
@@ -812,6 +817,7 @@ export function priesthoodChance(s: GameState): number {
 /** Whether an action belongs on the player's list at all: a ward sees only what a boy can do. */
 export function actionShown(s: GameState, a: ActionDef): boolean {
   if (isWard(s) && (!CHILD_ACTIONS.has(a.id) || age(s, player(s)) > (CHILD_MAX_AGE[a.id] ?? 99))) return false;
+  if (notYours(s, a.id)) return false; // Caesar pleads no cases, a soldier gives no dinners (data/ranks.ts)
   return !a.visible || a.visible(s);
 }
 
@@ -836,6 +842,8 @@ export function actionBlocked(s: GameState, a: ActionDef): string | null {
     if (a0 < min) return a0 < 3 ? 'You are still a baby: you sleep, and grow.' : `From the age of ${min}.`;
     if (a0 > (CHILD_MAX_AGE[a.id] ?? 99)) return 'You are too old for that now.';
   }
+  const not = notYours(s, a.id);
+  if (not) return not;
   if (s.player.command && !abroadLetter && a.category !== 'command' && a.category !== 'self' && a.id !== 'prepare_case') return 'You are governing abroad.';
   return a.blocked?.(s) ?? null;
 }

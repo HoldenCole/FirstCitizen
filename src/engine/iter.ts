@@ -373,7 +373,7 @@ const EV: Record<string, EventDef> = {
         const caes = c.port === 'Brundisium' && s.year > -48 ? ' Caesar crossed from here in January once, and caught Pompey\'s fleet asleep.' : '';
         return `You have come down to ${c.port} with your slaves and your baggage to cross to ${provName(c)}, and the sea is shut. No captain with sense sails between the Ides of November and the Ides of March${isis}. Men sit here for weeks waiting for a wind${cic}, and the inns are full of them. But ${needText(s, c)}. A Greek on the mole says he will take you across for a price, if you are not afraid of the winter.${caes}`;
       }
-      const done = c.what === 'command' ? `Your successor has landed, and your year in ${provName(c)} is over.` : `Your service in ${provName(c)} is over.`;
+      const done = c.what === 'command' ? `Your successor has landed, and your command in ${provName(c)} is over.` : `Your service in ${provName(c)} is over.`;
       return `${done} At ${c.port} the harbour-master shakes his head before you have finished asking: the sea is shut from the Ides of November to the Ides of March, and no captain who means to grow old sails now${isis}. One will, for enough money: the master of a grain ship says the wind is fair today, and may not be tomorrow. And ${needText(s, c)}.`;
     },
     options: [

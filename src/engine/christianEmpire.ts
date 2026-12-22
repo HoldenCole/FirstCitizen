@@ -4,6 +4,7 @@
 // You may live it as a pagan senator choosing how hard to look the other way, or as a Christian who
 // must decide what to do when the commission puts the incense in your hand, and who may rise from
 // reader to bishop of a great city.
+import { passio } from './martyr';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS } from './actions';
@@ -66,8 +67,9 @@ function leaveChurch(s: GameState): void {
 function confess(s: GameState, deathChance: number): string {
   if (rand(s) < deathChance) {
     s.player.houseHistory.push(`${yl(s)}: ${shortName(player(s))} died in prison, a confessor of the Christian faith.`);
+    const dead = player(s);
     playerDies(s, 'in prison, a confessor of the faith of Christ');
-    return 'You die in the dark of the prison, singing.';
+    return passio(s, dead, 'prison');
   }
   s.flags.confessor = 1;
   const pc = player(s);

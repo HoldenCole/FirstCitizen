@@ -216,7 +216,8 @@ describe('the purple: victory in the imperial forms', () => {
     expect(s.sflags.exEmperor).toBe(trajan.id);
     expect(pendingIds(s)).toEqual(['purple_senate']); // no memory to judge: he lives
     resolveEvent(s, 0);
-    expect(pendingIds(s)).toEqual([]);
+    expect(pendingIds(s)).toEqual(['palat_night', 'palat_family']); // the first night in the palace (R545e)
+    s.pending = [];
     for (let m = 0; m < 7; m++) { nextMonth(s); purpleMonthly(s); }
     expect(pendingIds(s)).toContain('purple_debt');
     s.pending = s.pending.filter((e) => e.eventId === 'purple_debt');

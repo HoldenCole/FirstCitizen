@@ -30,8 +30,6 @@ export const CHILD_MIN_AGE: Record<string, number> = {
 };
 /** And the oldest: nursery things are left behind. */
 export const CHILD_MAX_AGE: Record<string, number> = { child_nurse: 7, child_atrium: 8, child_salutatio: 11 };
-/** Adult random events that can still happen to a boy. */
-export const CHILD_EVENTS_OK = new Set(['omen', 'plague', 'fire_insula', 'treasure']); // fevers come as the boy's own (child_fever)
 
 /** The heir's start: the living consular who holds the fortune is `heirFather` while the player is his son. When the house has
  *  passed to a man who is not (his grandson, the player's own son), he is `heirElder`: the old man still holds the estate and

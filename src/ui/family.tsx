@@ -1,3 +1,4 @@
+import { onThrone } from '../engine/whoNow';
 import { marchYear, pollYear } from '../engine/romanYear';
 import { addYears } from '../engine/util';
 import { noMatch, wasSlave } from '../engine/libertusState';
@@ -538,7 +539,7 @@ function Household({ s }: { s: GameState }) {
     <div class="card">
       <h3>The Household <span class="latin small">familia</span></h3>
       <p class="small muted">Skilled slaves and freedmen run a great house. Buy them, or free the loyal ones (Actions: Self). A freedman takes your name and stays in your service.</p>
-      {staff.length === 0 ? <p class="small">No skilled servants yet: your house is run by {player(s).spouseId && s.people[player(s).spouseId!]?.alive ? 'your wife' : s.people[player(s).motherId ?? '']?.alive ? 'your mother' : 'your steward'} and a few household slaves.</p> : (
+      {staff.length === 0 ? onThrone(s) ? <p class="small">The palace has several hundred servants, who were here before you, and none of them is yours. A man of your own choosing can still be bought.</p> : <p class="small">No skilled servants yet: your house is run by {player(s).spouseId && s.people[player(s).spouseId!]?.alive ? 'your wife' : s.people[player(s).motherId ?? '']?.alive ? 'your mother' : 'your steward'} and a few household slaves.</p> : (
         <table class="ladder-table"><tbody>
           {staff.map((x) => (
             <tr key={x.id}>

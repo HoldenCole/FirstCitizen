@@ -149,11 +149,13 @@ export function quaestorPaterMonthly(s: GameState): void {
   }
 }
 
+/** His quaestor's year in Italy itself: no harbour, no ship. */
+const inItaly = (s: GameState): boolean => (s.player.staffPost?.province ?? s.player.command?.province) === 'italia';
 const BOOKS_OPEN = [
   (s: GameState, c: C) => `${gName(s, c)} sends for you after dinner, alone. The year's accounts of ${provName(s)} are short, he says, by a sum he does not name: the grain bought for the army, the gifts to the cities, the costs of his escort. He would like the books to balance before they go to Rome, and he would like you to balance them.`,
   (s: GameState, c: C) => `The accounts of ${provName(s)} lie open on your table, and they do not add up. Your clerk, a careful man, shows you where: money drawn for corn that never reached the granaries. That evening ${gName(s, c)} asks, as a father asks a son, whether the books are ready.`,
   (s: GameState, c: C) => `A freedman of ${gName(s, c)}'s brings you a fresh set of tablets, already written, and asks you to copy them into the public accounts under your own seal. The sums in them are not the sums in your strongbox.`,
-  (s: GameState, c: C) => `${gName(s, c)} walks with you on the harbour wall in ${provName(s)} and speaks of the bond between a governor and his quaestor, older than any law, which makes the one a father to the other. Then he speaks of the accounts, which are short, and of how a son helps his father.`,
+  (s: GameState, c: C) => `${gName(s, c)} walks with you ${inItaly(s) ? 'along the river below the camp' : `on the harbour wall in ${provName(s)}`} and speaks of the bond between a governor and his quaestor, older than any law, which makes the one a father to the other. Then he speaks of the accounts, which are short, and of how a son helps his father.`,
 ];
 
 const CHEST_OPEN = [
@@ -197,7 +199,7 @@ const EV: Record<string, EventDef> = {
           const t = booksTerms(s); const g = G(s, c);
           if (g) { addOpinion(g, t.senateOpinion, 'you wrote to the Senate about his accounts'); addRelation(s, g.familyId, t.senateRelation); }
           if (s.sflags.qpHonestGov === g?.id) { delete s.sflags.qpHonestGov; delete s.flags.qpHonestYear; }
-          return fx.join(`Your letter goes by the next ship, with the true accounts. Some senators will call it duty; ${gName(s, c)}'s friends call it a son informing on his father`, fx.dignitas(s, t.senateDignitas), fx.influence(s, t.senateInfluence), `his opinion ${t.senateOpinion}`, `relation with his house ${t.senateRelation}`);
+          return fx.join(`Your letter goes by ${inItaly(s) ? 'a rider' : 'the next ship'}, with the true accounts. Some senators will call it duty; ${gName(s, c)}'s friends call it a son informing on his father`, fx.dignitas(s, t.senateDignitas), fx.influence(s, t.senateInfluence), `his opinion ${t.senateOpinion}`, `relation with his house ${t.senateRelation}`);
         } },
     ],
   },

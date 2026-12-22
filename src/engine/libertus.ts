@@ -579,7 +579,7 @@ export const SHUT_ACTIONS: Readonly<Record<string, string>> = {
 export const SHUT_DECISIONS: readonly string[] = ['tomb', 'parentalia', 'forged_pedigree', 'divine_ancestry', 'transitio', 'ask_father', 'latus_clavus', 'apprentice_advocate', 'petition_citizenship', 'rex_sacrorum', 'tirocinium_fori', 'adopt_bought', 'adopt_heir'];
 /** Lines written for a man with a father and a childhood in his own house, as they are told to one who had neither. */
 export const RETOLD: Readonly<Record<string, readonly (readonly [string, string])[]>> = {
-  mother_marriage: [['Your father had two sons by your age.', 'I had you at seventeen, with their pots still to wash.']],
+  mother_marriage: [['Your father had two sons by your age.', 'I had you at seventeen, with their pots still to wash.'], ['Your father was a married man by your age, with you on his knee.', 'I had you at seventeen, with their pots still to wash.'], ['Your father was a married man at your age.', 'I had you at seventeen, with their pots still to wash.']],
   sec_slave: [["the son of your father's cook", 'the son of a cook you used to know']],
   horoscope_cast: [["with your father's will", 'with the cap they freed you in']],
   last_accounts: [['Your father used to say', 'Your old master used to say']],

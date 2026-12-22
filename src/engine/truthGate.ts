@@ -38,7 +38,7 @@ export const MEETS: Record<string, readonly string[]> = {
 export const HOUSES: Record<string, readonly string[]> = { convivium: ['fam', 'second'], dinner_invitation: ['fam'] };
 
 /** Scenes in which the reigning Caesar receives, dines, presides or listens in Rome. */
-export const CAESAR_THERE: ReadonlySet<string> = new Set(['ac_salutatio', 'ac_test', 'consilium', 'court_dinner', 'court_plot', 'black_banquet', 'circus_caesar_dine', 'circus_caesar_ask', 'maiestas_sententia']);
+export const CAESAR_THERE: ReadonlySet<string> = new Set(['ac_salutatio', 'ac_test', 'consilium', 'court_dinner', 'court_plot', 'coni_day', 'coni_thanks', 'black_banquet', 'circus_caesar_dine', 'circus_caesar_ask', 'maiestas_sententia']);
 
 /** Why the scene cannot be told now, naming the man (for the tests); undefined when it can. */
 export function untrue(s: GameState, pe: Pick<PendingEvent, 'eventId' | 'ctx'>): string | undefined {

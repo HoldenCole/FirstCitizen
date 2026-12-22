@@ -10,6 +10,7 @@ import { imperialNames } from './factionNames';
 import type { GameState } from './types';
 import { EVENTS, type EventDef } from './events';
 import { isWard } from './childState';
+import { hasSlaves } from './house';
 import { age, player } from './util';
 import { ofStanding } from './station';
 import { churchAge, queueRite, riteDue, riteLine, riteLog, riteOpening, riteYears, standing, type Opening } from './religionState';
@@ -94,8 +95,8 @@ export function compitaliaMonthly(s: GameState): void {
   if (scene && s.pending.length < 2) { queueRite(s, 'compitalia', 'compitalia', OPENINGS); return; }
   const lead = s.sflags.gangLead;
   riteLog(s, 'compitalia', riteLine(s, 'compitalia', [
-    clubsBanned(s) ? 'The Compitalia: with the clubs banned, a few old neighbours keep the shrine on your corner, quietly, and your steward hangs the household\'s wool there.' : 'The Compitalia: the street club\'s games at the shrine on your corner, boxers and a feast on trestles, and freedmen in purple for a day.',
-    'The Compitalia: your steward hangs a woollen doll for each free person of the household and a woollen ball for each slave at the crossroads shrine.',
+    clubsBanned(s) ? `The Compitalia: with the clubs banned, a few old neighbours keep the shrine on your corner, quietly, and ${hasSlaves(s) ? 'your steward hangs the household\'s wool' : 'you hang your own wool'} there.` : 'The Compitalia: the street club\'s games at the shrine on your corner, boxers and a feast on trestles, and freedmen in purple for a day.',
+    !hasSlaves(s) ? 'The Compitalia: you hang a woollen doll for each of your household at the crossroads shrine, among all the others.' : 'The Compitalia: your steward hangs a woollen doll for each free person of the household and a woollen ball for each slave at the crossroads shrine.',
     'The Compitalia: wool at every crossroads, wine at every shrine, and the whole street out of doors in the January cold.',
     augustan(s) ? 'The Compitalia: the officers of your street, freedmen in borrowed purple, sacrifice to the Lares of Augustus at the corner shrine.' : null,
     lead ? `The Compitalia: ${lead}'s young men drink at the crossroads shrine, and nobody on your street asks who paid for the wine.` : null,

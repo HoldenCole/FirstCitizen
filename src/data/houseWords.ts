@@ -130,7 +130,7 @@ export const HOUSE_SWAPS: { lack: Lack; swaps: Swap[] }[] = [
 
 /** The other way about: a poor man's stair told of a man with a house of his own. */
 export const FOR_ATRIUM: Swap[] = [
-  [/\bYour own room is on the third floor of a wooden house\./g, 'Your own house has marble in front, and behind it the beams are as old as the house and as dry.'],
+  [/\bYour own room is on the third floor of a wooden house\b\.?/g, 'Your own house has marble in front, and behind it the beams are as old as the house and as dry.'],
   [/\bthe whole stair is doing it, and an old woman on the first floor is telling\b/g, 'the whole street is doing it, and an old woman at a window opposite is telling'],
   [/\bthey know your name on that stair now\b/g, 'they have seen you with a bucket now'],
   [/\bThe reader lives on your own stair\./g, 'The reader rents the room over your own gate.'],

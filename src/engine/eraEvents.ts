@@ -1,3 +1,4 @@
+import { onThrone } from './whoNow';
 import { owesEither } from './owing';
 import { stageEdge } from './stageEdge';
 import type { GameState, Person } from './types';
@@ -207,26 +208,26 @@ const ERA_EVENTS: Record<string, EventDef> = {
     text: (s) => {
       const rebel = shortName(s.people[s.sflags.cwRebel]);
       // a soldier in the ranks: his legion has chosen for him (Round 503)
-      const tail = legionLine(s) ?? 'Every man in Rome must choose.';
+      const tail = legionLine(s) ?? (onThrone(s) ? 'Everybody in the palace is looking at you.' : 'Every man in Rome must choose.');
       if (!imperialNames(s)) return `${rebel} has crossed into Italy at the head of his legions, declaring he comes to "free the Republic from a faction". The consuls are levying troops in panic; half the Senate is packing for Greece.${owesEither(s)}\n\n${tail}`;
       // a war for the throne, empty or held, in the words of its years: no purple and no Praetorians before 27 BC, and no
       // Praetorians after Constantine disbanded them (AD 312)
-      const holder = s.princepsId && s.people[s.princepsId]?.alive ? shortName(s.people[s.princepsId]) : '';
+      const holder = onThrone(s) ? 'you' : s.princepsId && s.people[s.princepsId]?.alive ? shortName(s.people[s.princepsId]) : '';
       if (s.year < -27) return `${rebel} marches on Rome at the head of his legions ${holder ? `to take the state from ${holder}` : 'to make himself First Citizen'}. The veterans are arming; the Senate says nothing and writes letters to both sides.\n\n${tail}`;
       if (fromSpain(s)) return `In Spain ${rebel} has let his soldiers hail him, and calls himself the legate of the Senate and People of Rome. He has one legion and is raising another; ${s.flags.tl_vindexEnd ? 'in Gaul the governor Vindex, who rose before him, is beaten and dead' : `in Gaul the governor Vindex is already in arms${holder ? ` against ${holder}` : ''}`}. The Praetorians are listening to offers; the Senate says nothing and writes letters to both sides.\n\n${tail}`;
       return `${rebel} has crossed the Alps with his legions ${holder ? `to take the purple from ${holder}` : 'to claim the empty throne'}. ${s.year > 312 ? 'The palace guards' : 'The Praetorians'} are sharpening their swords; the Senate says nothing and writes letters to both sides.\n\n${tail}`;
     },
     // a soldier in the ranks: each answer keeps his legion's side (civilwar.ts legionSide), and is only his own part in it
     options: [
-      { label: 'Stand with those who hold Rome.', blocked: (s) => (s.player.soldier ? null : tooYoungWhy(s)), labelFn: (s) => (s.player.soldier ? 'Shout with the rest of the legion.' : 'Stand with those who hold Rome.'),
+      { label: 'Stand with those who hold Rome.', blocked: (s) => (s.player.soldier ? null : tooYoungWhy(s)), labelFn: (s) => (s.player.soldier ? 'Shout with the rest of the legion.' : onThrone(s) ? 'Call out every legion that is still yours.' : 'Stand with those who hold Rome.'),
         hint: (s) => (s.player.soldier ? `Your legion's side is yours: ${legionWords(s)}; bond +${RANKS.cheerBond}${dynastCivilHint(s, legionSide(s) ?? 'neutral')}` : `Optimates +10; populares −5; ${shortName(s.people[s.sflags.cwRebel])} −40${dynastCivilHint(s, 'loyalist')}`),
-        effect: (s) => { if (s.player.soldier) return ranksHour(s, 'cheer'); const dl = dynastCivilWar(s, 'loyalist'); s.sflags.cwSide = 'loyalist'; addOpinion(s.people[s.sflags.cwRebel], -40); return fx.join(fx.standing(s, 'optimates', 10), fx.standing(s, 'populares', -5), dl); } },
-      { label: `Join the march on Rome.`, blocked: (s) => (s.player.soldier ? null : tooYoungWhy(s)), labelFn: (s) => (s.player.soldier ? 'Ask your centurion what it means for the men.' : 'Join the march on Rome.'),
+        effect: (s) => { if (s.player.soldier) return ranksHour(s, 'cheer'); const dl = dynastCivilWar(s, 'loyalist'); s.sflags.cwSide = 'loyalist'; addOpinion(s.people[s.sflags.cwRebel], -40); return fx.join(onThrone(s) ? 'The orders go out by night, on horses that are ridden to death. In the morning you go down to the camp yourself, so that they can see whom it is for' : 'You put your name to the decree with the others, in ink, where he will be able to read it', fx.standing(s, 'optimates', 10), fx.standing(s, 'populares', -5), dl); } },
+      { label: `Join the march on Rome.`, hidden: (s) => onThrone(s), blocked: (s) => (s.player.soldier ? null : tooYoungWhy(s)), labelFn: (s) => (s.player.soldier ? 'Ask your centurion what it means for the men.' : 'Join the march on Rome.'),
         hint: (s) => (s.player.soldier ? `Your legion's side is yours: ${legionWords(s)}; officers' regard +${RANKS.askRegard}${dynastCivilHint(s, legionSide(s) ?? 'neutral')}` : `Optimates −12; populares +6; ${shortName(s.people[s.sflags.cwRebel])} +40${dynastCivilHint(s, 'rebel')}`),
-        effect: (s) => { if (s.player.soldier) return ranksHour(s, 'ask'); const dl = dynastCivilWar(s, 'rebel'); s.sflags.cwSide = 'rebel'; addOpinion(s.people[s.sflags.cwRebel], 40); return fx.join(fx.standing(s, 'optimates', -12), fx.standing(s, 'populares', 6), dl); } },
-      { label: 'Retire to your villa and wait.', labelFn: (s) => (s.player.soldier ? 'Keep your head down, and go where your legion goes.' : !s.player.inRome ? 'Stay at your post, far from Italy, and wait.' : 'Retire to your villa and wait.'),
+        effect: (s) => { if (s.player.soldier) return ranksHour(s, 'ask'); const dl = dynastCivilWar(s, 'rebel'); s.sflags.cwSide = 'rebel'; addOpinion(s.people[s.sflags.cwRebel], 40); return fx.join('You send a man to him by the back roads, with a letter and your ring. From that hour you cannot go home until he does', fx.standing(s, 'optimates', -12), fx.standing(s, 'populares', 6), dl); } },
+      { label: 'Retire to your villa and wait.', labelFn: (s) => (s.player.soldier ? 'Keep your head down, and go where your legion goes.' : onThrone(s) ? 'Stay on the Palatine, and let your generals fight it.' : !s.player.inRome ? 'Stay at your post, far from Italy, and wait.' : 'Retire to your villa and wait.'),
         hint: (s) => (s.player.soldier ? `Your legion's side is yours: ${legionWords(s)}; stress −${-RANKS.quietStress}${dynastCivilHint(s, legionSide(s) ?? 'neutral')}` : `Dignitas −5; stress −5${dynastCivilHint(s, 'neutral')}`),
-        effect: (s) => { if (s.player.soldier) return ranksHour(s, 'quiet'); const dl = dynastCivilWar(s, 'neutral'); s.sflags.cwSide = 'neutral'; return fx.join(fx.dignitas(s, -5), fx.stress(s, -5), dl); } },
+        effect: (s) => { if (s.player.soldier) return ranksHour(s, 'quiet'); if (onThrone(s)) return fx.join('You read their letters by lamplight and move small pieces of wood about on a map. Nobody asks you to come', fx.dignitas(s, -5), fx.stress(s, -5)); const dl = dynastCivilWar(s, 'neutral'); s.sflags.cwSide = 'neutral'; return fx.join(s.player.inRome ? 'You have the shutters put up in the town house and go down to the country, where the news is always four days old' : 'You write to both sides, and take care that the letters say the same', fx.dignitas(s, -5), fx.stress(s, -5), dl); } },
     ],
   },
   rubicon: {

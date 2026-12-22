@@ -1,6 +1,7 @@
 // The rival of your own stature. Great Romans rose in pairs, each measured against the other: Marius and Sulla,
 // Pompey and Crassus, Caesar and Cato, Octavian and Antony. Once Rome begins to speak of you, it speaks of one other
 // man in the same breath, and he keeps pace with you. You can outdo him, befriend him, or try to pull him down.
+import { onThrone } from './whoNow'; // nobody is spoken of in one breath with Caesar
 import type { GameState, Person } from './types';
 import { EVENTS, type EventDef } from './events';
 import { chance, pick } from './rng';
@@ -42,7 +43,7 @@ export function aemulusMonthly(s: GameState): void {
     return;
   }
   if (!r) {
-    if (fame(s) < AEMULUS_FAME || s.year - (s.flags.aemulusGone ?? -999) < 10) return;
+    if (onThrone(s) || fame(s) < AEMULUS_FAME || s.year - (s.flags.aemulusGone ?? -999) < 10) return;
     const p = choose(s);
     if (!p) return;
     s.sflags.aemulus = p.id;

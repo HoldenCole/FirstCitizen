@@ -397,7 +397,7 @@ const EV: Record<string, EventDef> = {
         effect: (s, c) => {
           const st = STAR(c); const pr = lover(s, st);
           if (pr) addOpinion(pr, SNUB.loved, `you turned ${st.name} away`);
-          return fx.join(`${st.name} waits an hour in the street, and goes away. The old men of the Senate approve; ${his(st)} fans do not`, fx.dignitas(s, SNUB.dig), fx.popularity(s, SNUB.pop), pr ? `${poss(shortName(pr))} opinion ${sgn(SNUB.loved)}` : '');
+          return fx.join(`${st.name} waits an hour in the street, and goes away. ${player(s).senator ? 'The old men of the Senate approve' : 'The old men on the steps approve'}; ${his(st)} fans do not`, fx.dignitas(s, SNUB.dig), fx.popularity(s, SNUB.pop), pr ? `${poss(shortName(pr))} opinion ${sgn(SNUB.loved)}` : '');
         } },
     ],
   },

@@ -101,6 +101,8 @@ export function beginCivilWar(s: GameState, rebelId: string, _against: 'senate')
     s.pending.push({ eventId: 'rubicon', ctx: {} });
   } else {
     s.sflags.cwSide = 'undecided';
+    // he marches against you: there is no side for you to choose, and the war decides your throne (R545e)
+    if (s.princepsId === s.playerId) { s.sflags.cwSide = 'loyalist'; s.sflags.throneClaim = s.playerId; }
     // a rising in the player's own province is his to answer there and then (engine/eraEvents.ts tl_rising)
     const here = risingHere(s, rebelId);
     log(s, imperial

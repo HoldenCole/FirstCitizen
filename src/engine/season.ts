@@ -330,7 +330,7 @@ const offers: Record<string, EventDef> = {
   offer_client: {
     id: 'offer_client', image: '📜', title: () => 'A Great Man\'s Letter',
     valid: (s, c) => !!s.player.soldier && !!s.families[String(c.fam)],
-    text: (s, c) => { const f = s.families[String(c.fam)]; const h = s.people[f.headId!]; return `A letter comes from Rome, from ${shortName(h)}, head of the ${gentes(f.nomen)} (${f.faction}). He has heard of your deeds. He would like you as his client: when you come home, his house will open doors in the Forum for you, and expect your loyalty in return.`; },
+    text: (s, c) => { const f = s.families[String(c.fam)]; const h = s.people[f.headId!]; return `A letter comes from Rome, from ${shortName(h)}, head of the ${gentes(f.nomen)}. He has heard of your deeds. He would like you as his client: when you come home, his house will open doors in the Forum for you, and expect your loyalty in return.`; },
     options: [
       { labelFn: (s, c) => `Accept the patronage of the ${gentes(s.families[String(c.fam)].nomen)}.`, label: 'Accept his patronage.', hint: (s, c) => { const f = s.families[String(c.fam)]; return `Their house +25, his opinion +20; ${f ? `${f.faction.charAt(0).toUpperCase()}${f.faction.slice(1)} +6; ` : ''}+200 denarii`; }, effect: (s, c) => {
         const f = s.families[String(c.fam)]; const h = s.people[f.headId!];

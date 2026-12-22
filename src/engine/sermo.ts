@@ -364,6 +364,7 @@ export function secondCourse(s: GameState, guest: Person): number {
     // the steward with his tablet, the cook who weeps and the rich freedman belong to a great house
     if (t.by === 'steward' && !hasSteward(s) || t.by === 'cook' && !hasAtrium(s) || t.by === 'freedman' && !hasFreedmen(s)) return false;
     if (t.id === 's_taster') return !!s.princepsId;
+    if (t.id === 'f_ship') return age(s, player(s)) >= 34; // a jar of oil he gave, and then a ship: that takes years
     if (t.id === 'h_son') return factsOf(s, guest).son !== '';
     return true;
   });
