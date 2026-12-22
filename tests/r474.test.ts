@@ -334,7 +334,7 @@ describe('R474: Rome\'s suspicion', () => {
     const { s, c } = house(-172);
     const hint = opt('regum_suspicio', 1).hint!(s, c!);
     expect(hint).toContain(`Pella's and Nicomedia's regard for you +${NUP.speakRegard}`);
-    expect(hint).toContain(`standing with the Optimates ${NUP.speakOpt < 0 ? '−' : '+'}${Math.abs(NUP.speakOpt)}`);
+    expect(hint).toContain(`standing with the Nobles ${NUP.speakOpt < 0 ? '−' : '+'}${Math.abs(NUP.speakOpt)}`);
     const a0 = you(s, 'macedon'), b0 = you(s, 'bithynia'), o0 = s.player.standing.optimates;
     const out = opt('regum_suspicio', 1).effect(s, c!);
     expect(you(s, 'macedon') - a0).toBe(NUP.speakRegard);

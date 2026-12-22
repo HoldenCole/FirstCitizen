@@ -1498,7 +1498,7 @@ const GLYPHS = new Map<string, string>(Object.entries({
   '🏃': 'chains', // the runaway and the slave-catchers
   // drawings of December 2026, and the images they serve
   '🐺': 'wolf', '🥁': 'tympanum', '🐔': 'hen', '🪑': 'sella',
-  '🏔': 'peaks', '🗺': 'peaks', '🛤': 'peaks', '🧳': 'peaks', '🌲': 'peaks', '❄': 'peaks', '🐪': 'peaks', // marches, roads and journeys
+  '🏔': 'peaks', '⛰': 'peaks', '🗺': 'peaks', '🛤': 'peaks', '🧳': 'peaks', '🌲': 'peaks', '❄': 'peaks', '🐪': 'peaks', // marches, roads and journeys
   '🪓': 'fasces', '🪵': 'fasces', // the axe; the rods of a hard centurion and a hard schoolmaster
   '🌸': 'garland', '💐': 'garland', '🍂': 'garland', '🌱': 'garland',
   // images that mean what an older drawing shows

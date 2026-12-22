@@ -170,7 +170,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   stage_way: {
-    id: 'stage_way', image: '🎺', title: () => 'Down the Sacred Way', valid: holds, stage: stage('triumph'),
+    id: 'stage_way', image: '🏆', title: () => 'Down the Sacred Way', valid: holds, stage: stage('triumph'),
     text: (_s, c) => `Behind you march the legions, and they sing the verses a triumph allows them: "${VERSES[Number(c.verse) || 0]}"\n\nThe whole street is laughing, and looking to see how you take it. A slave stands at your back in the chariot. He holds the golden crown over your head, and tells you to look behind you, and remember that you are a man.`,
     options: [
       { label: 'Laugh with them.', hint: () => 'Popularity +2', effect: (s) => fx.join('You laugh, and the paint cracks at the corners of your mouth. They will tell that to their children', fx.popularity(s, 2)) },
@@ -207,7 +207,7 @@ const EV: Record<string, EventDef> = {
     ],
   },
   stage_bier: {
-    id: 'stage_bier', image: '🎺', title: () => 'Before the Procession', valid: holds, stage: stage('funeral'),
+    id: 'stage_bier', image: '⚱', title: () => 'Before the Procession', valid: holds, stage: stage('funeral'),
     text: (s, c) => `The street outside the house of ${who(c, s)} is full from wall to wall. The flute-players are trying their instruments, and a man with a list is putting people in their order. You have come early. Several people have noticed that you have come at all.`,
     options: [
       plain('Take the place the man with the list gives you.', 'Safe', 'It is not a bad place. You wait for the bier with the rest'),
