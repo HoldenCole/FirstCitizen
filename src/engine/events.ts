@@ -1419,9 +1419,10 @@ function toVerdict(s: GameState, d: number, line: string): string {
 export const talkGoesOn = (s: GameState, id: string): boolean => !!EVENTS[id]?.goesOn && !!s.pending[0] && !!EVENTS[s.pending[0].eventId]?.goesOn && (Number(s.pending[0].ctx.turn) > 1 || s.pending[0].ctx.out !== undefined);
 
 export function resolveEvent(s: GameState, optionIndex: number): string {
+  const asked = s.pending[0];
   cleanPending(s);
   const pe = s.pending[0];
-  if (!pe) return '';
+  if (!pe || pe !== asked) return ''; // what he was asked is no longer so: his answer is not given to the scene behind it
   const ev = EVENTS[pe.eventId];
   const opt = ev.options[optionIndex];
   if (!opt) return '';

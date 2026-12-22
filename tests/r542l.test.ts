@@ -1,6 +1,6 @@
-// Cycle 2, the player's list, the lead's share: months pass without a routine and stop when an office opens; a refused match waits; one mentor a month.
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { createNewGame } from '../src/engine/newgame';
+import { resolveEvent } from '../src/engine/events';
 import '../src/engine/game';
 import { ACTIONS } from '../src/engine/actions';
 import { proposeMarriage, marriageCandidates, refusedLately } from '../src/engine/family';
@@ -42,4 +42,15 @@ it('follows one great man a month', () => {
 it('tells words from figures', () => {
   expect(isTold('+5 standing with the Nobles, +2 Dignitas')).toBe(false);
   expect(isTold('"I had one of those," says the tax man, and shuts the box, and goes away down the hill, +2 Popularity')).toBe(true);
+});
+
+describe('an answer goes to the scene it was given to', () => {
+  it('a scene that lapses does not pass its answer to the one behind it', () => {
+    const s = createNewGame({ praenomen: 'Gaius', nomen: 'Vibius', background: 'nobilis', seed: 5, scenario: 'social' } as never);
+    s.pending = [{ eventId: 'canvass_escort', ctx: {} }, { eventId: 'omen', ctx: {} }]; // he is no candidate: the first is no longer so
+    const lines = s.log.length;
+    expect(resolveEvent(s, 0)).toBe('');
+    expect(s.pending.map((p) => p.eventId)).toEqual(['omen']);
+    expect(s.log.length).toBe(lines);
+  });
 });

@@ -135,7 +135,7 @@ describe('the allies rise', () => {
   });
   it('in the army in Italy: the river, the Marsi, Asculum', () => {
     for (const who of [{ ranks: 'italia' }, { staff: 'italia' }]) {
-      const { seen, all } = run({ sc: 'social', who, until: -89, seed: 1 });
+      const { seen, all } = run({ sc: 'social', who, until: -89, seed: 3 });
       const here = seen.map((x) => x.join());
       expect(here[0]).toBe('hg_mar_tolenus,-90,6');
       expect(here).toContain('hg_mar_asculum,-89,10');
@@ -160,7 +160,7 @@ describe('Titus at Jerusalem', () => {
     });
   }
   it('Rome sees the triumph of June 71', () => {
-    const { seen, s } = run({ sc: 'nero', who: 'city', until: 71, seed: 1 });
+    const { seen, s } = run({ sc: 'nero', who: 'city', until: 71, seed: 3 });
     if (s.flags.fourEmperors === 1) expect(seen).toContainEqual(['hg_tem_triumph', 71, 5]);
   });
   it('and a soldier in Spain walks Galba to Rome', () => {

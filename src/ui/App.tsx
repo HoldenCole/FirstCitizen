@@ -315,7 +315,7 @@ function EventModal({ s }: { s: GameState }) {
     const title = ev.title(s, pe.ctx);
     const text = resolveEvent(s, i);
     // a talk goes on in this window: what was said stands in its next turn, so no box comes between
-    if (!talkGoesOn(s, pe.eventId)) { play(kindFor(text)); store.report(title, text, 'event'); }
+    if (text && !talkGoesOn(s, pe.eventId)) { play(kindFor(text)); store.report(title, text, 'event'); }
     store.commit();
   };
   const chooseRef = useRef(choose); chooseRef.current = choose;

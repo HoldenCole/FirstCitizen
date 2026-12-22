@@ -196,7 +196,7 @@ describe('Syracuse', () => {
 
 describe('Constantine\'s ten years, and Antioch', () => {
   it('the arch and the oxen in 315, the statue in 326', () => {
-    const { seen } = play({ sc: 'constantine', who: 'senator', until: [326, 7], pick: { hg_arc_words: 0 } });
+    const { seen } = play({ sc: 'constantine', who: 'senator', until: [326, 7], pick: { hg_arc_words: 0 }, seed: 1 });
     expect(seen).toEqual(['hg_arc_words,315,6', 'hg_arc_feast,315,6', 'hg_arc_face,326,6']);
   });
   it('away from Rome each is one line', () => {
