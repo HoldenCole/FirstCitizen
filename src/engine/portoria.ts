@@ -36,7 +36,7 @@ export function writeOdds(s: GameState, id: string | undefined): number {
 }
 
 /** "the Gauls" for a road's people. */
-export const tollPeople = (id: string | undefined): string => (id && POWER_DEFS[id]?.people) || 'the people on the road';
+export const tollPeople = (id: string | undefined): string => (id && POWER_DEFS[id]?.people) || 'the road\'s keepers';
 
 /** Their regard for you, or their attitude to Rome, moves (while they stand): the words. */
 export function tollNudge(s: GameState, id: string | undefined, field: 'you' | 'attitude', d: number): string {
