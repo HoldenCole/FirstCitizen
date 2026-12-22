@@ -13,6 +13,8 @@ export const HIS_FLAGS = [
   'dreamVotes', 'dreamVotesYear', 'favourVotes', 'favourVotesYear', 'friendVotes', 'friendVotesYear', 'beneficiumVotes', 'beneficiumVotesYear',
   'morbusVotes', 'morbusVotesYear', 'promiseVotes', 'promiseVotesYear', 'promiseAskYear', 'handVotes', 'handVotesYear', 'escortVotes', 'escortVotesYear',
   'wallVotes', 'wallVotesYear', 'sodalVotes', 'sodalVotesYear', 'stoodAsideYear', 'gamesYear', 'gamesScale',
+  // the office the Senate has laid on him, and what one of the Three has promised (praetura.ts, tresviri.ts)
+  'praetYear', 'praetHid', 'praetGames', 'tresYear',
   // his seats, commands and honours
   'boardHeld', 'boardTried', 'warAskedYear', 'triumphWaitUntil', 'triumphDelayed', 'wonWarAsCommander', 'statueTerm', 'magnusRefused', 'invHonN',
   'wasHostis', 'boniUntil', 'boniTried', 'recallTried', 'pactOffered', 'pactStrain', 'amicus', 'staffExtortionAsked', 'staffExtortionYear', 'mustVoteAgainst',
@@ -34,7 +36,7 @@ export const HIS_FLAGS = [
 ];
 /** His own, by string flag. */
 export const HIS_SFLAGS = [
-  'wants', 'graveWord', 'curiaClash', 'risingHeld', 'tl_rose_postumus', 'matchNo', 'libMind', 'decianPaper',
+  'wants', 'graveWord', 'praetOffice', 'praetFree', 'tresFrom', 'tresOffice', 'tresGave', 'curiaClash', 'risingHeld', 'tl_rose_postumus', 'matchNo', 'libMind', 'decianPaper',
   'pythia', 'pythiaRead', 'pythiaSnap', 'pythiaLast', 'councilLast',
   'friendVotesWhy', 'ranAgainst', 'leaderOf', 'pact', 'amicusOf', 'boundMotion', 'boundTo', 'boundVote', 'tribuneWith', 'tribuneProv',
   'soldierPatronFamily', 'morbusCare', 'quaestorPost', 'prodigyPatron', 'lastWarProv', 'filiusAt', 'tiroMen', 'talkLast', 'coniOf', 'coniMan', 'coniMade', 'amicusDead', 'postLeft',

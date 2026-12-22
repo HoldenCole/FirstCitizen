@@ -7,6 +7,8 @@ import { ACTIONS } from './actions';
 import { EVENTS, type EventDef } from './events';
 import { chance, clamp, pick, randInt } from './rng';
 import { factionName } from './factionNames';
+import { graveMonth } from './curiaDay';
+import { JURIES_FROM, lateCourt } from './bench';
 import { addOpinion, addRelation, addStanding, fmtMoney, log, player, rankOf, shortName, gentes, wearsPurple } from './util';
 import { makeDecreeMotion, openDebate } from './senate';
 import { termsParams, termsWar } from './paxSenatus';
@@ -52,7 +54,7 @@ const CONSUL_DECREES: { id: string; title: (s: GameState) => string; ok: (s: Gam
   },
   { id: 'buy_grain', ok: (s) => s.world.grain < 60 && s.world.treasury > 900_000, title: () => 'Emergency Grain Purchase', params: () => ({ effects: 'Treasury −900,000; grain +30; plebeian unrest −6.' }) },
   { id: 'colony', ok: (s) => s.world.treasury > 600_000, title: () => 'Found a Colony', params: () => ({ effects: 'Plebeian unrest −6; allies’ discontent −2; treasury −600,000.' }) },
-  { id: 'games', ok: (s) => s.world.treasury > 300_000, title: () => 'Votive Games for Jupiter Optimus Maximus', params: () => ({ effects: 'Treasury −300,000; plebeian unrest −4.' }) },
+  { id: 'games', ok: (s) => s.world.treasury > 300_000 && !graveMonth(s), title: () => 'Votive Games for Jupiter Optimus Maximus', params: () => ({ effects: 'Treasury −300,000; plebeian unrest −4.' }) },
   // terms only from a foreign people whose war has reached its own end (engine/paxSenatus.ts: never Hannibal, whose war
   // history won; not Sertorius or the slaves), the worst such war first
   {
@@ -169,7 +171,10 @@ ACTIONS.push(
   {
     id: 'praetor_quaestio', name: 'Preside over the Extortion Court', category: 'office',
     desc: 'A former governor stands accused by his provincials. The verdict is in your hands — and so, perhaps, is his purse.',
-    visible: (s) => holds(s, 'praetor'),
+    // there was no standing court for it before 149 BC: the Senate had the praetor give the provincials a board of recoverers (Livy 43.2)
+    nameNow: (s) => (s.year < JURIES_FROM ? 'Give the Provincials Recoverers' : 'Preside over the Extortion Court'),
+    descNow: (s) => (s.year < JURIES_FROM ? 'A province has complained to the Senate of its governor, and the Senate tells you to name senators to hear the case and recover what he took. You choose them, and you preside. So the verdict is in your hands, and so, perhaps, is his purse.' : 'A former governor stands accused by his provincials. The verdict is in your hands — and so, perhaps, is his purse.'),
+    visible: (s) => holds(s, 'praetor') && !lateCourt(s),
     // a governor is accused when the provincials have gathered their case: one every few months, not one a month
     blocked: (s) => inRome(s) ?? (s.stats.monthsPlayed - (s.flags.quaestioAt ?? -99) < 3 ? 'The next case is not ready: the provincials need months to gather witnesses (one every three months).' : exGovernors(s).length ? null : 'No governor stands accused at present.'),
     run: (s) => {

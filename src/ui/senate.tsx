@@ -13,6 +13,7 @@ import { CLAUSES, clausesFor } from '../data/clauses';
 import { monthsFor } from '../data/world';
 import { debtorSenators, kinSenators, player, shortName, yearLabel, rankOf, stat, opinionTip } from '../engine/util';
 import { OFFICES } from '../data/offices';
+import { quaestorAge, threeHold } from '../engine/elections';
 import { Magistrates, SenateSeats } from './curia';
 import { People } from './people';
 import { SEND_ROUND, askedLine, headsHere, inHouse, notAsked, powerLine, remitOf, sendRound, tooFew } from '../engine/curiaDay';
@@ -36,7 +37,7 @@ export function Senate({ s }: { s: GameState }) {
     <div>
       <Section title="The Senate of Rome" latin="Senatus Populusque Romanus" />
       {!pc.senator && !tribune && (
-        <div class="card"><p>You are not a senator. Win the <b>quaestorship</b> (age 30) to take a seat in the Senate for life. Until then you may watch the debates from the doors of the Curia, like every ambitious young Roman.</p></div>
+        <div class="card"><p>You are not a senator. Win the <b>quaestorship</b> ({threeHold(s) ? 'from one of the Three' : `age ${quaestorAge(s)}`}) to take a seat in the Senate for life. Until then you may watch the debates from the doors of the Curia, like every ambitious young Roman.</p></div>
       )}
       {pc.senator && !s.player.inRome && <div class="card"><p>You are away from Rome and cannot attend the Senate.</p></div>}
 

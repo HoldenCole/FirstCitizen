@@ -42,9 +42,11 @@ function lay(o: Bag, over: Bag): void {
 export function build(recipe: Recipe): GameState {
   const s = base(recipe.sc, recipe.y);
   const nomen: Record<string, string> = Object.fromEntries(Object.values(s.families).map((f) => [f.nomen, f.id]));
-  // "@me" and "@fam" are the man and his house; "@f:Cornelius" is a house of the new game, by its name
+  // "@me" and "@fam" are the man and his house; "@f:Cornelius" is a house of the new game, by its name,
+  // and "@w:hannibal" a war of it, whatever number it has been given
   const r = JSON.parse(JSON.stringify(recipe).replace(/@me\b/g, s.playerId).replace(/@fam\b/g, s.playerFamilyId)
-    .replace(/@f:([A-Z][a-z]+)/g, (_m, n: string) => nomen[n] ?? s.playerFamilyId)) as Recipe;
+    .replace(/@f:([A-Z][a-z]+)/g, (_m, n: string) => nomen[n] ?? s.playerFamilyId)
+    .replace(/@w:([a-z]+)/g, (_m, n: string) => s.world.wars.find((w) => w.hist === n)?.id ?? 'w0')) as Recipe;
   for (const f of r.fam) s.families[String(f.id)] = { relation: 0, prestige: 40, isPlayer: false, ...f } as unknown as Family;
   // the famous men the scene brings with it stand in for the new game's own
   const famous = new Set(r.pl.map((p) => p.hist).filter(Boolean));

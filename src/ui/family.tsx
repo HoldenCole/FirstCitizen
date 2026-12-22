@@ -32,7 +32,10 @@ import { STAT_KEYS, STAT_NAMES, age, fmtMoney, fullName, player, playerFamilyMem
 import { factionName } from '../engine/senate';
 import { OFFICES } from '../data/offices';
 import { stabilityParts, stabilityTarget } from '../engine/turn';
-import { LAWS, lawOfAge } from '../data/laws';
+import { LAWS, OLD_LAWS, lawOfAge, stillNamed } from '../data/laws';
+import { ladderNote, listed, threeHold } from '../engine/elections';
+import { praeturaLine } from '../engine/praetura';
+import { tresviriLine } from '../engine/tresviri';
 import { lawAvailable } from '../engine/senate';
 import { PROVINCES } from '../data/world';
 import { ERA_NAMES } from '../engine/era';
@@ -366,6 +369,7 @@ export function People({ s }: { s: GameState }) {
 // ————————————————— Republic —————————————————
 export function Republic({ s }: { s: GameState }) {
   const w = s.world;
+  const named = s.laws.filter((l) => stillNamed(l.id, s.year, imperialNames(s))), old = OLD_LAWS.filter((l) => imperialNames(s) && s.year >= l.from);
   const target = stabilityTarget(s);
   return (
     <div>
@@ -409,9 +413,10 @@ export function Republic({ s }: { s: GameState }) {
       </div>
       <div class="card">
         <h3>Laws in Force</h3>
-        {s.laws.length === 0 ? <p class="muted small">No major reforms have been carried yet.</p> : (
+        {named.length + old.length === 0 ? <p class="muted small">No major reforms have been carried yet.</p> : (
           <table><tbody>
-            {s.laws.map((l) => <tr key={l.id}><td><b>{LAWS[l.id].name}</b><div class="small muted">{LAWS[l.id].short} · {yearLabel(l.enactedYear)}{l.proposerId === s.playerId ? ' · proposed by you' : s.people[l.proposerId] ? ` · proposed by ${shortName(s.people[l.proposerId])}` : ''}</div></td><td class="small">{LAWS[l.id].effectsText}</td></tr>)}
+            {named.map((l) => <tr key={l.id}><td><b>{LAWS[l.id].name}</b><div class="small muted">{LAWS[l.id].short} · {yearLabel(l.enactedYear)}{l.proposerId === s.playerId ? ' · proposed by you' : s.people[l.proposerId] ? ` · proposed by ${shortName(s.people[l.proposerId])}` : ''}</div></td><td class="small">{LAWS[l.id].effectsText}</td></tr>)}
+            {old.map((l) => <tr key={l.name}><td><b>{l.name}</b><div class="small muted">{l.short} · {yearLabel(l.year)}</div></td><td class="small">{l.text}</td></tr>)}
           </tbody></table>
         )}
       </div>
@@ -449,7 +454,7 @@ export function Help({ s }: { s: GameState }) {
         <h3>What the pages are for</h3>
         <PageGuide />
         <h3>Elections</h3>
-        <p>{old ? 'From Quintilis (July) to December you may declare candidacy (Career page) for any office you are eligible for. Elections are held in January, when the campaigns are over; you take office on the Ides of March, and hold it for a year.' : 'From January to June you may declare candidacy (Career page) for any office you are eligible for. Elections are held in Quintilis (July); you take office in January.'} Your electoral strength combines dignitas, ancestry, oratory, popularity, clients, canvassing, largesse (bribery — risky!) and endorsements from great houses. The Career page shows your projected win chance.</p>
+        {threeHold(s) || listed(s, 'praetor') ? <p>{praeturaLine(s) ?? tresviriLine(s) ?? ''} {ladderNote(s)}</p> : <p>{old ? 'From Quintilis (July) to December you may declare candidacy (Career page) for any office you are eligible for. Elections are held in January, when the campaigns are over; you take office on the Ides of March, and hold it for a year.' : 'From January to June you may declare candidacy (Career page) for any office you are eligible for. Elections are held in Quintilis (July); you take office in January.'} {ladderNote(s)} Your electoral strength combines dignitas, ancestry, oratory, popularity, clients, canvassing, largesse (bribery — risky!) and endorsements from great houses. The Career page shows your projected win chance.</p>}
         <h3>The Senate</h3>
         <p>Holding the quaestorship makes you a senator for life. Each month a motion comes before the House. Speak (choosing your argument to sway particular factions), lobby with influence, filibuster, or — as tribune — veto. Then vote. As consul, praetor or tribune you may propose your own laws. Laws change the Republic: unrest, grain, the treasury, stability.</p>
         <h3>Family</h3>

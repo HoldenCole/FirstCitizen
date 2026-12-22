@@ -29,6 +29,7 @@ import { childrenNow, motherNow, wifeNow } from './intima';
 import { isChristian } from './religionState';
 import { ancestralMasks } from './rivalFuneral';
 import { isWall, rankTitle } from './soldier';
+import { courtKind, JURIES_FROM } from './bench';
 import { clamp } from './rng';
 import { dayOf, fieldOf, folkOf, generalOf, hotLand, type Folk, type Moment, type Sky } from './stageField';
 import { houseHasMasks, player, shortName, yearLabel } from './util';
@@ -279,12 +280,14 @@ function trialView(s: GameState, c: Ctx, id: string, v: StageView): void {
     const mine = t.playerRole === 'defendant', opp = mine ? t.prosecutorId : t.defendantId;
     v.us[0].role = mine ? 'the accused' : t.playerRole === 'advocate' ? 'for the defence' : 'the accuser';
     if (alive(s, opp)) v.them.push({ id: opp, role: mine ? 'the accuser' : 'the accused' });
-    v.unit = t.charge === 'civil' || juriesGone(s) ? 'mind' : 'votes';
+    v.unit = ['judge', 'prefect', 'recoverers'].includes(courtKind(s)) ? 'mind' : 'votes';
     v.tide = trialChance(s, 'self');
     v.title ||= CHARGES[t.charge]?.name ?? '';
     v.look.set = t.charge !== 'civil' && juriesGone(s) ? 'hall' : 'forum';
   }
-  if (v.unit === 'votes') v.groups = [{ name: 'The jurors', n: 50, yours: Math.round(50 * v.tide) }];
+  // before 149 BC the thirty-five tribes vote on a man, and not fifty jurors (engine/bench.ts)
+  if (v.unit === 'votes' && s.year < JURIES_FROM) v.groups = [{ name: 'The tribes', n: 35, yours: Math.round(35 * v.tide) }];
+  else if (v.unit === 'votes') v.groups = [{ name: 'The jurors', n: 50, yours: Math.round(50 * v.tide) }];
 }
 
 function electionView(s: GameState, c: Ctx, id: string, v: StageView): void {

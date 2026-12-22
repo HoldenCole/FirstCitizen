@@ -88,6 +88,11 @@ export const LEXICON: LexEntry[] = [
     terms: ['quaestor', 'quaestors', 'quaestorship', 'quaestorships'],
     def: "The first rung of a public career, held at about thirty: quaestors kept the treasury's accounts in Rome or managed a governor's money and supplies in his province, and the office opened the way into the Senate.",
     source: 'Tacitus, Annals 11.22',
+    era: [
+      { to: -180, def: "The first office of a public career, commonly held in the later twenties after ten campaigns: quaestors kept the treasury's accounts in Rome or went out with a general to manage his money and his supplies.", source: 'Polybius 6.19' },
+      { from: -27, to: 299, def: "The first office of a senator, held at about twenty-five, twenty of them a year: some kept a governor's money in his province, some served the consuls, and two carried the emperor's messages to the Senate. It gave a seat in the Senate for life.", source: 'Cassius Dio 52.20' },
+      { from: 300, def: "The first of the senator's burdens: a youth of a senatorial house, often in his teens, who gave games in December at his father's cost.", source: 'CTh 6.4.1' },
+    ],
   },
   {
     key: 'aedile', cat: 'office', title: 'Aedile',
@@ -159,6 +164,11 @@ export const LEXICON: LexEntry[] = [
     terms: ['cursus honorum', 'ladder of offices', 'ladder of office'],
     def: "The ladder of offices in fixed order: quaestor, then aedile or tribune if wished, praetor, consul. Laws set minimum ages and a two-year gap between one office and the next.",
     source: 'Livy 40.44',
+    era: [
+      { to: -181, def: "The ladder of offices: quaestor, aedile, praetor, consul. Custom set the order and no law the ages, so a man whom the people wanted could be aedile or even general in his twenties.", source: 'Livy 25.2' },
+      { from: -27, to: 299, def: "The ladder of offices: quaestor at twenty-five, then aedile or tribune of the plebs unless he was a patrician, praetor at thirty, and the consulship at an age that went by his birth.", source: 'Cassius Dio 52.20' },
+      { from: 300, def: "The old ladder of offices, of which three rungs were left: quaestor and praetor, held by boys and young men of senatorial houses who paid for the games, and consul, named by the emperor.", source: 'CTh 6.4' },
+    ],
   },
   {
     key: 'imperium', cat: 'office', title: 'Imperium',

@@ -3,6 +3,7 @@
 // consul died, which laws were carried and by whom, and where the Republic fought (data/historyLock.ts). The player's own
 // acts are free: what he wins, proposes, repeals or prevents stands, and nothing here undoes it.
 // What the tables date to a month comes in it from engine/historyDays.ts; this file only answers what they say.
+import { threeHold } from './elections';
 import type { GameState, Person, War } from './types';
 import { addYears, shortName, yearsBetween } from './util';
 import { FASTI, readFasti } from '../data/fasti';
@@ -184,6 +185,7 @@ export function electionNews(s: GameState, office: 'consul' | 'censor', winners:
     return `The consuls elected for next year: ${names.join(' and ')}. ${opens[0]} means to open the year himself, with ${mine} beside him, and ${other} is to have the chair when he lays it down.`;
   }
   if (office === 'consul' && imperialNames(s) && consulsNamed(s.year)) return `${namers(s.year)} named the consuls for next year: ${names.join(' and ')}.`;
+  if (office === 'consul' && threeHold(s)) return `The Three have named the consuls for next year: ${names.join(' and ')}. Nobody was asked to vote.`;
   return `The ${office === 'consul' ? 'consuls' : 'censors'} elected for ${marchYear(next) ? 'the year that begins on the Ides of March' : 'next year'}: ${names.join(' and ')}.`;
 }
 

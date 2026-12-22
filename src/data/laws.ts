@@ -269,3 +269,30 @@ export const DECREES: Record<string, DecreeDef> = {
   prorogue: { id: 'prorogue', name: 'Prorogue a Command', desc: 'Extend a governor’s imperium for another year so he can finish his work.', stance: { optimates: 0, populares: 0, moderates: 0.2 } },
   dictator: { id: 'dictator', name: 'Name a Dictator', desc: 'Appoint a dictator for six months to meet the emergency.', stance: { optimates: 0.3, populares: -0.3, moderates: 0.1 } },
 };
+
+// ————— the laws a man of the day would still name (the page's "Laws in Force") —————
+/** The last year a law carried in this game is still spoken of as in force, once Rome has emperors (`always`: in any game).
+ *  What it did to the world stays done: only the page stops naming it. Those without a line are named to the end: the
+ *  extortion, treason and bribery laws have their titles in the Theodosian Code (9.27, 9.5, 9.26). */
+const NAMED_TO: Record<string, { to: number; always?: true }> = {
+  lex_claudia: { to: -71, always: true }, // "old and dead" to Cicero (Verrines 2.5.45)
+  lex_oppia: { to: -195, always: true }, // Livy 34.8
+  lex_gabinia: { to: -64, always: true }, // a command of three years, from 67 BC
+  lex_judiciaria_senatus: { to: -70, always: true }, lex_tribunicia_limit: { to: -70, always: true }, // undone in 70 BC
+  lex_aurelia: { to: -47 }, // Suetonius, Julius 41
+  lex_papia: { to: -28 }, lex_civitate: { to: -28 }, lex_militaris: { to: -28 }, novae_tabulae: { to: -28 }, lex_cornelia_magistratibus: { to: -46 },
+  lex_tabellaria: { to: 13 }, lex_manumissio: { to: 13 }, // the voting went to the Senate in AD 14 (Tacitus, Annals 1.15)
+  lex_agraria: { to: 13 }, lex_coloniae: { to: 13 }, lex_viae: { to: 13 }, lex_aqua: { to: 13 },
+  lex_sumptuaria: { to: 22 }, // Tacitus, Annals 3.52-55
+  lex_publicani: { to: 117 }, lex_frumentaria: { to: 200 }, lex_frumentaria_gratis: { to: 200 }, lex_vectigalia: { to: 283 }, lex_de_imperio: { to: 283 },
+  lex_julia_maritandis: { to: 319 }, // Constantine took away its penalties in 320 (Theodosian Code 8.16.1)
+};
+export const stillNamed = (id: string, year: number, emperors: boolean): boolean => {
+  const n = NAMED_TO[id];
+  return !n || year <= n.to || (!n.always && !emperors);
+};
+/** Laws older than the game's start that everyone under the emperors lives by, and no one in the game carried. */
+export const OLD_LAWS: { from: number; name: string; short: string; year: number; text: string }[] = [
+  { from: 14, name: 'Lex Julia de Adulteriis', short: 'Adultery', year: -18, text: 'A husband who keeps an unfaithful wife can be charged as her pimp' }, // Digest 48.5
+  { from: 213, name: 'Constitutio Antoniniana', short: 'Citizenship for All', year: 212, text: 'Every free man of the empire is a Roman citizen, and pays the inheritance tax' }, // Dio 78.9
+];

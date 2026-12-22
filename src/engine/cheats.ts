@@ -7,6 +7,7 @@ import { endMonth } from './turn';
 import { endCivilWar } from './era';
 import { cleanPending } from './events';
 import { OFFICES } from '../data/offices';
+import { leastAge } from './elections';
 import * as fx from './effects';
 
 export interface Cheat {
@@ -91,14 +92,14 @@ export function grantOffice(s: GameState, office: string): string {
   if (why) return why;
   mark(s);
   // too young for it? You are made old enough (the minimum age and a year since), so the record makes sense
-  const min = OFFICES[office].minAge;
+  const min = leastAge(s, p, office, undefined, true);
   const aged = s.year - p.birthYear < min + 1;
   if (aged) {
     const was = p.birthYear;
     p.birthYear = addYears(s.year, -(min + 1));
     for (const id of [p.fatherId, p.motherId]) if (id && s.people[id]) s.people[id].birthYear -= was - p.birthYear; // his parents are older with him
   }
-  const year = Math.min(addYears(s.year, -1), Math.max(addYears(p.birthYear, OFFICES[office].minAge), addYears(s.year, -2 - (CHEAT_OFFICES.length - 1 - CHEAT_OFFICES.indexOf(office as typeof CHEAT_OFFICES[number])) * 2)));
+  const year = Math.min(addYears(s.year, -1), Math.max(addYears(p.birthYear, min), addYears(s.year, -2 - (CHEAT_OFFICES.length - 1 - CHEAT_OFFICES.indexOf(office as typeof CHEAT_OFFICES[number])) * 2)));
   p.offices.push({ office, year });
   // and the rungs a man must have climbed to reach it, two years apart, so nobody asks a consul to stand for quaestor
   let at = year;

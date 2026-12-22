@@ -66,7 +66,7 @@ export const NOT_CAESAR = `
   feud_* rival_terms rival_plan_done rival_letters aemulus_* pact_* boni_combine senate_recall echo_clerk echo_tribe echo_paper echo_kept
   echo_witness echo_against mask_titulus mask_exposed poet_verses soror_sponsalia familia_offer youth_case house_disappointed
   backlash_* hum_* lib_* triumph_ornaments triumph_veto court_* black_banquet consilium ac_* conviva_* seianus_* maiestas_* adulatio_*
-  idom_* adoptio_rogata
+  idom_* adoptio_rogata praet_* tres_*
   circus_caesar_* hg_tra_* imperial_vows fest_lupercalia ex_creditor board_* inst_offer tl_rising scaena_star
 `;
 
@@ -90,7 +90,7 @@ export const NOT_CAPTIVE = `
   reditus_sale reditus_strike domus_auction library_* poet_* slave_unrest steward_theft water_theft bailiff_caught domus_pontiffs
   rival_invective rival_smear rival_terms feud_* rc_bribe altercatio curia_lacessit filibuster_* pedarius_walk maiden_speech contio_called
   grain_famine grain_riot fire_insula earthquake insula_cracks street_* familia_offer circus_star scaena_star horoscope_cast defixio_offer
-  sea_loan usura_ask officium_* merchant_venture merc_* venture_moment
+  sea_loan usura_ask officium_* merchant_venture merc_* venture_moment praet_* tres_*
 `;
 
 /** The queued scenes a boy under a guardian may meet. All else is his guardian's business and does not come to him. */
@@ -131,7 +131,7 @@ export const ACTION_BANDS: Record<keyof typeof ACTION_ROLES, string> = {
     seek_prorogation aedile_games aedile_works quaestor_skim quaestor_grain praetor_edict praetor_quaestio seek_command_senate
     seek_command_people lend_to_senator call_loan receive_callers keep_lupercalia borrow call_favour court_legacy
     call_in_favour ask_favour market_day petition_religion petition_citizenship father_help vestal_intercede counter_rival seek_board
-    board_mint board_watch board_freedom board_streets exs_recall_letter exs_foe_letter lib_redime lib_salutat lib_monumentum
+    praetura_ask tres_ask board_mint board_watch board_freedom board_streets exs_recall_letter exs_foe_letter lib_redime lib_salutat lib_monumentum
     lib_magister lib_sevir enlist_ranks institor_send mercator_go ride_frontier court_provincials write_to_rome treat_rival`,
   TOWN: `finance_venture tirocinium befriend patronage speech_rostra plead_case prosecute private_games court_salutatio`,
   CIVIL: `banquet endow_building household_style go_races`,

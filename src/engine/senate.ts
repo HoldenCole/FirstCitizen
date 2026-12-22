@@ -19,7 +19,7 @@ import { POWER_DEFS, powerExists } from '../data/powers';
 import { metRome } from '../data/firstContact';
 import { atWarWithRome, foreignOf } from './foreignState';
 import { opponentFor, styleFor } from './altercatio';
-import { enactMatter, headsHere, inHouse, inOrder, lineFor, nextMatter, sayOpinion, seatHouse, sideOf, tooFew } from './curiaDay';
+import { enactMatter, headsHere, inHouse, inOrder, lineFor, nextMatter, sayOpinion, seatHouse, sideOf, tooFew, dayMatter, dayVoices, graveMonth } from './curiaDay';
 import { chance, clamp, gauss, pick, rand } from './rng';
 import {
   addOpinion, addRelation, addStanding, applyWorldDeltas, currentOfficeHolders, debtorSenators, gentes, kinSenators, lawEnacted, log, newId, player,
@@ -246,8 +246,11 @@ function routineBusiness(s: GameState, presiding: Person): void {
   const imperial = imperialNames(s); // war and peace, kings, colonies and expulsions are Caesar's business under the emperors
   const losing = imperial ? undefined : termsWar(s);
   if (losing) options.push([3, () => makeDecreeMotion(s, 'peace', presiding, termsParams(s, losing), `Accept Terms from ${losing.name}`)]);
+  // one set of games and one censure in twelve months are enough: the House was not always at them (R557)
+  const lately = (start: string): boolean => s.senate.history.some((h) => h.title.startsWith(start) && (s.year - h.year) * 12 + s.month - h.month < 12);
+  const grave = graveMonth(s); // no kings, temples, censures, colonies or games in the month of a Cannae (R557)
   // Client kings (the one reigning in each kingdom this year), each named Friend and Ally once
-  const kings = imperial ? [] : clientKings(s);
+  const kings = imperial || grave ? [] : clientKings(s);
   if (kings.length) options.push([2, () => {
     const k = pick(s, kings);
     s.flags[`amicusRex_${k.key}`] = 1;
@@ -257,7 +260,7 @@ function routineBusiness(s: GameState, presiding: Person): void {
   }]);
   // Temples vowed by triumphant generals (under the emperors, only the Princeps builds them)
   // (no temple and no censure is made up for a man of history while the game keeps to it: engine/historyLock.ts)
-  const generals = imperialNames(s) ? [] : freeMen(s, Object.values(s.people)).filter((p) => p.alive && p.id !== s.playerId && p.gender === 'm' && p.senator && (p.offices.some((o) => o.office === 'consul' || o.office === 'praetor')) && s.year - (p.offices[p.offices.length - 1]?.year ?? -9999) <= 4);
+  const generals = imperialNames(s) || grave ? [] : freeMen(s, Object.values(s.people)).filter((p) => p.alive && p.id !== s.playerId && p.gender === 'm' && p.senator && (p.offices.some((o) => o.office === 'consul' || o.office === 'praetor')) && s.year - (p.offices[p.offices.length - 1]?.year ?? -9999) <= 4);
   if (generals.length) options.push([2, () => {
     const g = pick(s, generals);
     const god = pick(s, GODS);
@@ -269,7 +272,7 @@ function routineBusiness(s: GameState, presiding: Person): void {
   // (never Caesar or his house: the Senate does not censure the man whose name is on its coins)
   const caesarHouse = s.princepsId ? s.people[s.princepsId]?.familyId : undefined;
   const exGovernors = freeMen(s, Object.values(s.people)).filter((p) => p.alive && !p.exiled && p.id !== s.playerId && p.gender === 'm' && p.id !== s.princepsId && (!caesarHouse || p.familyId !== caesarHouse) && !p.offices.some((o) => o.office === 'princeps') && p.offices.some((o) => (o.office === 'praetor' || o.office === 'consul') && s.year - o.year <= 6 && s.year - o.year >= 1));
-  if (exGovernors.length && w.corruption > 15 && s.year < 284) options.push([2.5, () => {
+  if (exGovernors.length && !grave && !lately('Censure ') && w.corruption > 15 && s.year < 284) options.push([2.5, () => {
     const t = pick(s, exGovernors);
     const fam = s.families[t.familyId];
     const m = makeDecreeMotion(s, 'censure', presiding, { target: t.id, effects: `Corruption −4; ${shortName(t)} is disgraced (−80 dignitas) and may flee into exile. The ${gentes(fam.nomen)} will remember how you voted.` }, `Censure ${shortName(t)} for Misgovernment`);
@@ -279,18 +282,19 @@ function routineBusiness(s: GameState, presiding: Person): void {
   // Colonies when the city is crowded and angry
   // (on history's rails only those founded this year, each once, and the House does not throw them out: data/historyLock.ts)
   const real = coloniesNow(s), places = real ?? coloniesOf(s);
-  if (!imperial && places.length && (real || w.plebUnrest > 35) && w.treasury > 1_000_000) options.push([2, () => {
+  if (!imperial && !grave && places.length && (real || w.plebUnrest > 35) && w.treasury > 1_000_000) options.push([2, () => {
     const place = pick(s, places);
     const m = makeDecreeMotion(s, 'colony', presiding, { place, effects: 'Plebeian unrest −6; allies’ discontent −2; treasury −600,000.' }, `Found a Colony at ${place}`);
     return real ? withStance(s, m, { optimates: 0.8, moderates: 0.8, populares: 0.8 }) : m;
   }]);
   // Moral panics
   const expulsion = expulsionAt(s.year);
-  if (!imperial && expulsion && (s.flags.lastExpulsion ?? -9999) < s.year - 25) options.push([0.6, () => makeDecreeMotion(s, 'expel_greeks', presiding, { effects: 'Stability +1. Cultured men resent it: Moderate standing suffers for those who vote for it.', ...(expulsion === 'latin' ? { latin: 1 } : {}) }, expulsion === 'latin' ? 'Close the Schools of the Latin Rhetors' : undefined)]);
+  if (!imperial && !grave && expulsion && (s.flags.lastExpulsion ?? -9999) < s.year - 25) options.push([0.6, () => makeDecreeMotion(s, 'expel_greeks', presiding, { effects: 'Stability +1. Cultured men resent it: Moderate standing suffers for those who vote for it.', ...(expulsion === 'latin' ? { latin: 1 } : {}) }, expulsion === 'latin' ? 'Close the Schools of the Latin Rhetors' : undefined)]);
   // The business of the age and of the year (engine/curiaDay.ts, R543): most of what the House did. Games when there is none.
   options.push([AGENDA, () => {
     const b = nextMatter(s);
     if (b) return makeDecreeMotion(s, b.id, presiding, b.params, b.title);
+    if (grave || lately('Votive Games')) return undefined;
     const god = pick(s, GODS);
     return makeDecreeMotion(s, 'games', presiding, { god, effects: 'Treasury −300,000; plebeian unrest −4.' }, `Votive Games for ${god}`);
   }]);
@@ -369,10 +373,12 @@ export function seniority(s: GameState, p: Person): number {
 export function openDebate(s: GameState, m: Motion): void {
   const st = motionStance(m);
   const speakers: Person[] = [];
+  const known = dayVoices(s, m); // the men history gives the words to (data/curiaYears.ts)
   const proposer = s.people[m.proposerId];
   if (proposer && proposer.id !== s.playerId) speakers.push(proposer);
+  for (const k of known) if (!speakers.includes(k.p)) speakers.push(k.p);
   const seniors = Object.values(s.people)
-    .filter((p) => p.alive && p.senator && !p.exiled && p.id !== s.playerId && p.id !== m.proposerId && p.gender === 'm')
+    .filter((p) => p.alive && p.senator && !p.exiled && p.id !== s.playerId && p.id !== m.proposerId && p.gender === 'm' && !speakers.includes(p) && !(known.length && (p.id === s.princepsId || p.hist === 'caesar')))
     .sort((a, b) => seniority(s, b) - seniority(s, a))
     .slice(0, 8);
   // three of the most senior men rise to give their sententiae
@@ -385,7 +391,8 @@ export function openDebate(s: GameState, m: Motion): void {
   const debate: NonNullable<Motion['debate']> = [];
   m.debate = debate; // each man hears those before him: the lines said already are not said again
   for (const p of inOrder(s, m, speakers)) {
-    const lean = p.id === m.proposerId ? 1 : st[p.faction] + gauss(s) * 0.35;
+    const own = known.find((k) => k.p === p);
+    const lean = own ? (own.stance === 'for' ? 1 : -1) : p.id === m.proposerId ? 1 : st[p.faction] + gauss(s) * 0.35;
     const stance: 'for' | 'against' = lean >= 0 ? 'for' : 'against';
     const power = 0.012 + stat(p, 'oratory') * 0.0025;
     const dir = stance === 'for' ? 1 : -1;
@@ -396,7 +403,7 @@ export function openDebate(s: GameState, m: Motion): void {
       m.support[f] = clamp(m.support[f] + dir * power * w, 0.01, 0.99);
       moved += (m.support[f] - before) * s.senate.seats[f];
     }
-    debate.push({ speakerId: p.id, stance, ...sayOpinion(s, m, p, stance, lean, debate), moved: headsHere(s, m, moved) });
+    debate.push({ speakerId: p.id, stance, ...sayOpinion(s, m, p, stance, lean, debate), ...(own ? { line: own.line, hedge: undefined } : {}), moved: headsHere(s, m, moved) });
   }
 }
 
@@ -556,6 +563,17 @@ function scheduleMotionInner(s: GameState): void {
       return;
     }
   }
+  // what the House is known to have had before it this month comes first, and small things wait in a month of great ones
+  const day = dayMatter(s), grave = graveMonth(s);
+  if (day) {
+    // the man it is about does not move it, nor one who is known to have spoken against it
+    const m = makeDecreeMotion(s, day.id, presiding, day.params, day.title), against = dayVoices(s, m).filter((v) => v.stance === 'against').map((v) => v.p.id);
+    const fit = (p: Person) => p.id !== s.playerId && p.hist !== 'caesar' && p.id !== s.princepsId && !against.includes(p.id);
+    const by = [presiding, ...currentOfficeHolders(s, 'consul'), ...currentOfficeHolders(s, 'praetor')].find(fit);
+    if (by) m.proposerId = by.id;
+    s.senate.motion = m;
+    return;
+  }
   // under the emperors Caesar raises and pays the legions, his prefect buys the grain, and no consul arms the Senate against the people;
   // from Diocletian (AD 284) the Senate is the council of a city and passes no laws at all (they are the emperor's constitutions)
   const imperial = imperialNames(s);
@@ -575,7 +593,7 @@ function scheduleMotionInner(s: GameState): void {
   }
   // A law from the presiding consul (or occasionally a praetor/tribune)
   // Most months bring routine business; great reforms are rare.
-  const pace = late ? 0 : s.era === 'crisis' ? 0.4 : 0.28;
+  const pace = late || grave ? 0 : s.era === 'crisis' ? 0.4 : 0.28;
   if (!chance(s, pace)) {
     if (chance(s, 0.45)) routineBusiness(s, presiding);
     return;

@@ -2,10 +2,11 @@ import { imperialNames } from './factionNames';
 import type { Family, GameState, LogEntry, Person, StatKey, World } from './types';
 import { TRAITS } from '../data/traits';
 import { FEMALE_ORDINALS, PRAENOMEN_ABBR } from '../data/names';
-import { OFFICES } from '../data/offices';
+import { OFFICES, SEATS } from '../data/offices';
 import { clamp } from './rng';
 import type { WorldNum } from '../data/laws';
 import { rulerWords } from './rulerWords';
+import { pollYear } from './romanYear';
 
 export const STAT_KEYS: StatKey[] = ['oratory', 'martial', 'intrigue', 'stewardship', 'learning'];
 export const STAT_NAMES: Record<StatKey, string> = {
@@ -311,12 +312,16 @@ export function playerOffice(s: GameState): string | undefined {
 }
 
 /** Number of seats an office has under current laws */
-export function seatsFor(s: GameState, office: string): number {
-  const base = OFFICES[office].seats;
-  const expanded = s.laws.some((l) => l.id === 'lex_cornelia_magistratibus');
-  if (expanded && office === 'quaestor') return 20;
-  if (expanded && office === 'praetor') return 8;
-  return base;
+/** How many are chosen for a term (the one the next vote fills, unless told). */
+export function seatsFor(s: GameState, office: string, term = addYears(pollYear(s), 1)): number {
+  const list = SEATS[office];
+  if (!list) return OFFICES[office].seats;
+  // the men now being chosen, or in office, are counted by the year they serve in; Caesar's numbers and the emperors' are
+  // history's, and hold while the game keeps to it. The law on the magistracies makes Sulla's numbers in any game.
+  const at = (y: number) => list.reduce((n, [from, k]) => (y >= from ? k : n), list[0][1]);
+  const law = s.laws.some((l) => l.id === 'lex_cornelia_magistratibus');
+  if (imperialNames(s) ? !!s.flags.fasti_drift && term < -29 : !!s.flags.fasti_drift || term >= -29) return at(law ? -80 : Math.min(-81, term));
+  return term >= -80 && term < -46 && !law ? at(-81) : term < -80 && law ? at(-80) : at(term);
 }
 
 export function lawEnacted(s: GameState, id: string): boolean {

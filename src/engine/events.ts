@@ -3,7 +3,7 @@ import { atTheGrave } from './vitaeState';
 import { COURSES } from '../data/schools';
 import { fileLines, fileUnder, sceneDate } from './sceneDate';
 import { nextEntryText } from './romanYear';
-import { benchWords, oneJudge } from './bench';
+import { benchWords, courtKind, oneJudge } from './bench';
 import { eligibility, senateChooses } from './elections';
 import { emperorNames } from './historyLock';
 import { retell } from './retold';
@@ -20,7 +20,7 @@ import { remember } from './rivalState';
 import {
   addOpinion, addRelation, withCause, age, fullName, lawEnacted, log, ownTriumphs, player, playerFamilyMembers, rankOf, sgn, shortName, stat, STAT_NAMES, yearLabel, gentes, hasWife, houseHasMasks, vary, wearsPurple, isPrinceps } from './util';
 import * as fx from './effects';
-import { advocateChance, advocateCost, benchLine, bribeCost, CHARGES, findAdvocate, isInformer, PATRONS_EDGE, resolveTrial, scheduleTrial, trialStakes, trialChance, trialPushWasted, absMonth } from './courts';
+import { advocateChance, advocateCost, benchLine, bribeCost, CALLED_ON, CHARGES, deciders, findAdvocate, isInformer, PATRONS_EDGE, resolveTrial, scheduleTrial, trialStakes, trialChance, trialPushWasted, absMonth } from './courts';
 import { isChristian } from './religionState';
 import { forHim, mayMeet, whoNow } from './whoNow';
 import { isWard } from './childState';
@@ -183,7 +183,10 @@ const DAMAGES = 'If you lose, you pay damages: a fifth of your money, and some o
 const EXILE = 'If condemned, you face a heavy fine and exile.';
 const accuserNote = (s: GameState) => benchWords(s, accuserNoteOf(s));
 const accuserNoteOf = (s: GameState) => { const opp = trialOpp(s); return `${opp && opp.dignitas >= 200 ? ' A man of his standing has the best advocates in Rome, and the jurors know whose dinners they eat.' : ' His advocates are among the best in Rome.'}${isInformer(s) ? ' Some of the jurors are smiling: they know you, the informer, and they wonder who paid you this time.' : ''}`; };
-const byJury = (s: GameState) => !oneJudge(s);
+const byJury = (s: GameState) => courtKind(s) === 'jury';
+const byPeople = (s: GameState) => courtKind(s) === 'people';
+const byBoard = (s: GameState) => courtKind(s) === 'recoverers';
+const byPrefect = (s: GameState) => courtKind(s) === 'prefect';
 const TRIAL_DAY_OPEN: Opening[] = [
   // defending a civil suit, before one judge
   { ok: (s) => defending(s) && civil(s), text: (s) => `The judge sits on his tribunal in the Forum, with his advisers beside him. ${shortName(trialOpp(s))} brings his suit against you ${claimOf(s)}. ${DAMAGES}` },
@@ -191,10 +194,22 @@ const TRIAL_DAY_OPEN: Opening[] = [
   { ok: (s) => defending(s) && civil(s) && s.year >= -179, text: (s) => `Rain drives the hearing indoors, into the Basilica ${s.year >= -46 ? 'Julia' : 'Aemilia'}, where three other suits are heard at once and the advocates shout across each other. Your judge leans forward to hear ${shortName(trialOpp(s))}'s claim: ${claimOf(s)}. ${DAMAGES}` },
   { ok: (s) => defending(s) && civil(s), text: (s) => `Your friends have come in clean togas to sit on your side, to show the judge whose word is worth more. ${shortName(trialOpp(s))} brings his suit against you ${claimOf(s)}. ${DAMAGES}` },
   // a criminal charge once the juries were gone: before the prefect of the city
-  { ok: (s) => defending(s) && !civil(s) && !byJury(s), text: (s) => `The prefect of the city takes his seat with his advisers beside him, and the usher calls your name. There is no jury now, only this one man. ${shortName(trialOpp(s))} rises to accuse you ${latinOf(s)}. ${EXILE}` },
-  { ok: (s) => defending(s) && !civil(s) && !byJury(s), text: (s) => `You wait two hours in the prefect's porch among the petitioners before the curtain is drawn back. The shorthand clerks have their tablets ready. ${shortName(trialOpp(s))} accuses you ${latinOf(s)}. ${EXILE}` },
-  { ok: (s) => !defending(s) && !civil(s) && !byJury(s), text: (s) => `The prefect of the city takes his seat with his advisers beside him, and nods. You rise to accuse ${shortName(trialOpp(s))} ${latinOf(s)}.${accuserNote(s)}` },
-  { ok: (s) => !defending(s) && !civil(s) && !byJury(s), text: (s) => `The curtain is drawn back, the shorthand clerks bend over their tablets, and the prefect asks who accuses. You rise, and name ${shortName(trialOpp(s))}, ${latinOf(s)}.${accuserNote(s)}` },
+  { ok: (s) => defending(s) && byPrefect(s), text: (s) => `The prefect of the city takes his seat with his advisers beside him, and the usher calls your name. There is no jury now, only this one man. ${shortName(trialOpp(s))} rises to accuse you ${latinOf(s)}. ${EXILE}` },
+  { ok: (s) => defending(s) && byPrefect(s), text: (s) => `You wait two hours in the prefect's porch among the petitioners before the curtain is drawn back. The shorthand clerks have their tablets ready. ${shortName(trialOpp(s))} accuses you ${latinOf(s)}. ${EXILE}` },
+  { ok: (s) => !defending(s) && byPrefect(s), text: (s) => `The prefect of the city takes his seat with his advisers beside him, and nods. You rise to accuse ${shortName(trialOpp(s))} ${latinOf(s)}.${accuserNote(s)}` },
+  { ok: (s) => !defending(s) && byPrefect(s), text: (s) => `The curtain is drawn back, the shorthand clerks bend over their tablets, and the prefect asks who accuses. You rise, and name ${shortName(trialOpp(s))}, ${latinOf(s)}.${accuserNote(s)}` },
+  // before there were jury courts: a magistrate accuses before the people, who vote by tribes
+  { ok: (s) => defending(s) && byPeople(s), text: (s) => `You were given a day, and it has come. A tribune of the plebs stands on the Rostra with ${shortName(trialOpp(s))}, who has put him up to it, and the people stand below. You are accused ${latinOf(s)}. This is the third hearing. When it is over the tribes will vote. ${EXILE}` },
+  { ok: (s) => defending(s) && byPeople(s), text: (s) => `The horn is blown from the walls and from the Capitol to call the people, and once more before your own door, so that you cannot say you did not hear. ${shortName(trialOpp(s))} speaks beside the tribune, and accuses you ${latinOf(s)}. ${EXILE}` },
+  { ok: (s) => defending(s) && byPeople(s), text: (s) => `You go down to the Forum unshaven, in an old toga, with your friends behind you, and take the hands of men you do not know. ${shortName(trialOpp(s))} and his tribune accuse you ${latinOf(s)} before the whole people. ${EXILE}` },
+  { ok: (s) => !defending(s) && byPeople(s), text: (s) => `You have found a tribune to bring the charge, and he gives you the Rostra. Below you stands the people, thirty-five tribes of it. You rise to accuse ${shortName(trialOpp(s))} ${latinOf(s)}.${accuserNote(s)}` },
+  { ok: (s) => !defending(s) && byPeople(s), text: (s) => `It is the third hearing. At the first two ${shortName(trialOpp(s))} said that he was needed elsewhere. Today he has come, with everyone who ever dined with him. The tribune nods to you, and you accuse him ${latinOf(s)}.${accuserNote(s)}` },
+  { ok: (s) => !defending(s) && byPeople(s), text: (s) => `The people have been standing since dawn, and have brought bread. ${shortName(trialOpp(s))} goes among them in mourning with his small sons. You go up beside the tribune and accuse him ${latinOf(s)}.${accuserNote(s)}` },
+  // and for a governor's victims, a board of senators to recover what he took
+  { ok: (s) => defending(s) && byBoard(s), text: (s) => `The Senate has heard the envoys of your province, and has told the praetor to give them recoverers: five senators, on one bench. ${shortName(trialOpp(s))} speaks for the provincials and accuses you ${latinOf(s)}. ${EXILE}` },
+  { ok: (s) => defending(s) && byBoard(s), text: (s) => `The five recoverers have taken their places. You have sat beside all of them in the Senate, and you owe one of them a dinner. The provincials stand in front of them in their own dress, and ${shortName(trialOpp(s))}, who is their patron in this, accuses you ${latinOf(s)}. ${EXILE}` },
+  { ok: (s) => !defending(s) && byBoard(s), text: (s) => `The provincials went to the Senate on their knees, and the Senate gave them five recoverers and a patron to speak for them. The patron is you. You rise to accuse ${shortName(trialOpp(s))} ${latinOf(s)}.${accuserNote(s)}` },
+  { ok: (s) => !defending(s) && byBoard(s), text: (s) => `Five senators sit on one bench to judge a sixth. They have all governed something, or hope to. The interpreter is sworn, and you rise to accuse ${shortName(trialOpp(s))} ${latinOf(s)}.${accuserNote(s)}` },
   // defending a criminal charge, before a jury
   { ok: (s) => defending(s) && byJury(s), text: (s) => `The jury of fifty is seated in the Forum. ${shortName(trialOpp(s))} rises to accuse you ${latinOf(s)}. ${EXILE}` },
   { ok: (s) => defending(s) && byJury(s), text: (s) => `The jurors' names are drawn from the urn; each side strikes out the men it fears, and the fifty who are left take their seats. ${shortName(trialOpp(s))} rises to accuse you ${latinOf(s)}. ${EXILE}` },
@@ -233,8 +248,13 @@ const SPEECH_OPEN: Opening[] = [
   { ok: (s) => defending(s), text: () => 'The witnesses have been heard. You have written down everything the accuser said, and drawn a line through whatever was true. It leaves you enough to talk about. Now the speeches.' },
 ];
 const VERDICT_OPEN: Opening[] = [
-  { ok: (s) => !civil(s) && !byJury(s), text: () => 'The speeches are over. The prefect asks his advisers a question behind his hand, and then another, and calls for the tablet on which the sentence will be written.' },
-  { ok: (s) => !civil(s) && !byJury(s), text: () => 'The speeches are over. The curtain is drawn while the prefect confers with his advisers. Everybody in the porch lowers his voice, as if that would help him to hear.' },
+  { ok: (s) => byPrefect(s), text: () => 'The speeches are over. The prefect asks his advisers a question behind his hand, and then another, and calls for the tablet on which the sentence will be written.' },
+  { ok: (s) => byPrefect(s), text: () => 'The speeches are over. The curtain is drawn while the prefect confers with his advisers. Everybody in the porch lowers his voice, as if that would help him to hear.' },
+  { ok: (s) => byPeople(s), text: () => 'The speeches are over. The tribune sends the people to their tribes, and ropes are stretched across the Forum to keep one from another. Each man will say his vote aloud to the teller as he passes, and his patron will be standing near enough to hear it.' },
+  { ok: (s) => byPeople(s), text: () => 'The speeches are over. A lot is drawn for the tribe that votes first, and the herald calls its name. While one tribe is still to vote the accused may walk out of the gate into exile, and no one will stop him.' },
+  { ok: (s) => byPeople(s), text: () => 'The speeches are over. The tellers stand at the ropes and make a scratch for every voice. You cannot hear what is said. You can see the scratches.' },
+  { ok: (s) => byBoard(s), text: () => 'The speeches are over. The five draw their stools together, and one of them asks for the accounts again, and does sums on his fingers.' },
+  { ok: (s) => byBoard(s), text: () => 'The speeches are over. The five recoverers send everybody out of hearing. They talk for some time, and once one of them laughs.' },
   { ok: (s) => byJury(s), text: () => 'The speeches are over. Each juror is given a wax tablet marked A for absolvo on one side and C for condemno on the other, and the urn goes round.' },
   { ok: (s) => byJury(s), text: () => 'The speeches are over. The jurors file past the urn one by one, each with his tablet face down in his palm, and drop it in without a word.' },
   { ok: (s) => byJury(s), text: () => 'The light is going, and the president of the court wants his dinner. The tablets are handed out, A for absolvo and C for condemno, and each juror rubs out the letter he will not use.' },
@@ -718,15 +738,15 @@ export const EVENTS: Record<string, EventDef> = {
     text: (s) => `${TRIAL_DAY_OPEN[trialDayOpening(s)].text(s, {})}\n\nFirst, the witnesses. Your chance now: ${pct(trialChance(s, 'self'))}.`,
     options: [
       { label: 'Call your own witnesses, and let them speak.', hint: (s) => `${pct(witnessOdds(s))}, better the more you prepared: your chance +7%, or −3% if they stumble`,
-        effect: (s) => fx.roll(s, witnessOdds(s)) ? nextBeat(s, 0.07, `Your witnesses are steady, and ${oneJudge(s) ? 'the judge leans' : 'the jurors lean'} forward to hear them.`) : nextBeat(s, -0.03, 'Your best witness loses his nerve and contradicts himself.') },
+        effect: (s) => fx.roll(s, witnessOdds(s)) ? nextBeat(s, 0.07, `Your witnesses are steady, and ${oneJudge(s) ? 'the judge leans' : benchWords(s, 'the jurors lean')} forward to hear them.`) : nextBeat(s, -0.03, 'Your best witness loses his nerve and contradicts himself.') },
       { label: 'Break their witnesses under cross-examination.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 9))}: your chance +10%, or −7%`,
         effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 9)) ? nextBeat(s, 0.10, 'You catch their chief witness in a lie, and the benches laugh at him.') : nextBeat(s, -0.07, 'The witness is better than you, and makes you look a bully.') },
       { label: 'Read out the letters.', hint: () => 'Certain: your chance +12%. The evidence you were sold is spent',
         hidden: (s) => !lettersFor(s), blocked: (s) => (lettersFor(s) ? null : 'You have no letters against him.'),
         effect: (s) => { const t = s.player.trial!; if (s.sflags.dirtOn === s.people[t.defendantId]?.familyId) delete s.sflags.dirtOn; if (s.sflags.witnessAgainst === t.defendantId) delete s.sflags.witnessAgainst; return nextBeat(s, 0.12, 'You read the letters aloud, slowly. His advocates have no answer.'); } },
-      { label: 'Stand your family and your scars before the jury.', labelFn: (s) => `Stand your family and your scars before the ${oneJudge(s) ? 'judge' : 'jury'}.`, hint: () => 'Certain: your chance +5%. Romans pity a man with children or wounds',
+      { label: 'Stand your family and your scars before the jury.', labelFn: (s) => `Stand your family and your scars before ${deciders(s)}.`, hint: () => 'Certain: your chance +5%. Romans pity a man with children or wounds',
         hidden: (s) => !pityFor(s), blocked: (s) => (pityFor(s) ? null : 'You have no children or wounds to show.'),
-        effect: (s) => nextBeat(s, 0.05, player(s).childrenIds.length ? `Your children stand by you in mourning grey, and ${oneJudge(s) ? 'one of the judge\'s advisers' : 'a juror'} wipes his eyes.` : 'You pull aside your tunic and show the scars you took for Rome.') },
+        effect: (s) => nextBeat(s, 0.05, player(s).childrenIds.length ? `Your children stand by you in mourning grey, and ${oneJudge(s) ? 'one of the judge\'s advisers' : benchWords(s, 'a juror')} wipes his eyes.` : 'You pull aside your tunic and show the scars you took for Rome.') },
     ],
   },
   trial_speech: {
@@ -735,9 +755,9 @@ export const EVENTS: Record<string, EventDef> = {
     text: (s, c) => `${openingText(SPEECH_OPEN, s, c)} Your chance now: ${pct(trialChance(s, 'self'))}.`,
     options: [
       { label: 'Speak to the law: statutes and precedents.', hint: (s) => `Learning check ${pct(fx.checkChance(s, 'learning', 8))}: your chance +6%, or −2%`,
-        effect: (s) => fx.roll(s, fx.checkChance(s, 'learning', 8)) ? toVerdict(s, 0.06, `You cite the law and its precedents, one after another, and ${oneJudge(s) ? 'the judge' : 'the president of the court'} nods.`) : toVerdict(s, -0.02, oneJudge(s) ? 'The judge is bored by your precedents, and his advisers yawn.' : 'The jurors are bored by your precedents, and some of them sleep.') },
+        effect: (s) => fx.roll(s, fx.checkChance(s, 'learning', 8)) ? toVerdict(s, 0.06, `You cite the law and its precedents, one after another, and ${oneJudge(s) ? 'the judge' : byPeople(s) ? 'the tribune' : byBoard(s) ? 'the eldest of the recoverers' : 'the president of the court'} nods.`) : toVerdict(s, -0.02, oneJudge(s) ? 'The judge is bored by your precedents, and his advisers yawn.' : benchWords(s, 'The jurors are bored by your precedents, and some of them sleep.')) },
       { label: 'Speak to their hearts.', hint: (s) => `Oratory check ${pct(fx.checkChance(s, 'oratory', 10))}: your chance +12%, or −8%`,
-        effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 10)) ? toVerdict(s, 0.12, 'You make them weep, and then you make them angry. The crowd around the court roars.') : toVerdict(s, -0.08, 'You overreach. A heckler gets the laugh, and the water runs out mid-sentence.') },
+        effect: (s) => fx.roll(s, fx.checkChance(s, 'oratory', 10)) ? toVerdict(s, 0.12, 'You make them weep, and then you make them angry. The crowd around the court roars.') : toVerdict(s, -0.08, s.year >= -52 ? 'You overreach. A heckler gets the laugh, and the water runs out mid-sentence.' : 'You overreach. A heckler gets the laugh, and you lose your place in the sentence.') },
       { label: 'Retain an advocate to speak for you.',
         labelFn: (s) => { const a = findAdvocate(s); return a ? `Retain ${shortName(a)} to speak for you.` : 'Retain an advocate to speak for you.'; },
         hint: (s) => { const a = findAdvocate(s); if (!a) return 'No advocate is free'; return trialPushWasted(s, 'advocate') ?? `His oratory is ${stat(a, 'oratory')}: your chance goes to ${pct(advocateChance(s, a))} · costs ${advocateCost(s).toLocaleString()} denarii (more against a greater man)`; },
@@ -751,10 +771,10 @@ export const EVENTS: Record<string, EventDef> = {
     text: (s, c) => `${openingText(VERDICT_OPEN, s, c)} Your chance: ${pct(trialChance(s, 'self'))}.${benchLine(s)}`,
     options: [
       { label: 'Await the verdict.', hint: (s) => `Chance: ${pct(trialChance(s, 'self'))}; ${trialStakes(s)}`, effect: (s) => resolveTrial(s, 'self').text },
-      { label: 'Have your friends call on the jurors\' patrons.', labelFn: (s) => (oneJudge(s) ? 'Have your friends call on the judge\'s friends.' : 'Have your friends call on the jurors\' patrons.'), hint: (s) => trialPushWasted(s, 'patrons') ?? `Influence −10: chance ${pct(trialChance(s, 'self', PATRONS_EDGE))}; the stakes are the same`,
+      { label: 'Have your friends call on the jurors\' patrons.', labelFn: (s) => `Have your friends call on ${CALLED_ON[courtKind(s)]}.`, hint: (s) => trialPushWasted(s, 'patrons') ?? `Influence −10: chance ${pct(trialChance(s, 'self', PATRONS_EDGE))}; the stakes are the same`,
         blocked: (s) => (s.player.influence < 10 ? 'Not enough influence (10)' : trialPushWasted(s, 'patrons')),
         effect: (s) => { s.player.influence -= 10; return fx.join(resolveTrial(s, 'self', PATRONS_EDGE).text, '(Influence −10)'); } },
-      { label: 'Bribe the jury.', labelFn: (s) => (oneJudge(s) ? 'Bribe the judge.' : 'Bribe the jury.'), hint: (s) => trialPushWasted(s, 'bribe') ?? `Chance: ${pct(trialChance(s, 'bribe'))} · costs ${bribeCost(s).toLocaleString()} denarii · bribery exposure +${20 + 10 * (s.flags.juryBribes ?? 0)}${s.flags.juryBribes ? ` (you have bought ${s.flags.juryBribes} ${s.flags.juryBribes === 1 ? 'jury' : 'juries'}: each costs more, and is talked of more)` : ''}; the stakes are the same`,
+      { label: 'Bribe the jury.', labelFn: (s) => (byPeople(s) ? 'Send silver round the tribes.' : `Bribe ${deciders(s)}.`), hint: (s) => trialPushWasted(s, 'bribe') ?? `Chance: ${pct(trialChance(s, 'bribe'))} · costs ${bribeCost(s).toLocaleString()} denarii · bribery exposure +${20 + 10 * (s.flags.juryBribes ?? 0)}${s.flags.juryBribes ? ` (you have done it ${s.flags.juryBribes === 1 ? 'once' : `${s.flags.juryBribes} times`} before: each costs more, and is talked of more)` : ''}; the stakes are the same`,
         blocked: (s) => (s.player.money < bribeCost(s) ? 'Not enough money' : trialPushWasted(s, 'bribe')), effect: (s) => resolveTrial(s, 'bribe').text },
     ],
   },

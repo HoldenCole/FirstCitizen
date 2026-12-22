@@ -13,10 +13,11 @@ import { kinElectionParts } from './kinState';
 import { decisionElectionParts, isPatrician } from './decisionState';
 import type { Faction, GameState, Person } from './types';
 import { factionName, imperialNames } from './factionNames';
-import { ELECTED_OFFICES, OFFICES, officeship } from '../data/offices';
+import { CONSUL_AGAIN_FREELY, CONSUL_ONCE, ELECTED_OFFICES, LISTED, LISTED_FROM, OFFICES, ladderFor, officeship, type LadderAge } from '../data/offices';
+import { triumviriRule } from './triumviri';
 import { OFFICE_ENDS } from '../data/imperium';
 import { clericHouse, oneManHouse, fated, figureOf, houseNameOk, namesakeClash } from '../data/contemporaries';
-import { fastiInaugurated, fastiMen, fastiSeat, isFastiMan, prepareFasti } from './fasti';
+import { fastiInaugurated, fastiOnRails, fastiMen, fastiSeat, isFastiMan, prepareFasti } from './fasti';
 import { censorSeat, censorsDue, censorsOf, chiefPriestOf, consulsOut, electionNews, emperorNames, namedLine, suffectOnRecord } from './historyLock';
 import { remember, rivalCanvass } from './rivalState';
 import { chance, gauss, pick, rand, randInt, shuffle } from './rng';
@@ -58,6 +59,47 @@ const inArms = (s: GameState, p: Person): boolean => s.era === 'civil_war' && p.
 /** The offices of a man's first years in public life: none for a man past LAST_AGE. */
 /** An office no one is named for any more (data/imperium.ts OFFICE_ENDS): the aediles and the tribunes of the plebs. */
 export const gone = (office: string, termYear: number): boolean => OFFICE_ENDS[office] !== undefined && termYear > OFFICE_ENDS[office];
+/** Antony, Lepidus and the young Caesar hold the state by law (the lex Titia, 27 November 43 BC: Appian, Civil Wars 4.7), and
+ *  no office is voted on: engine/tresviri.ts. Only while history runs on its rails. */
+export const threeHold = (s: GameState): boolean => (s.year > -43 || (s.year === -43 && s.month >= 11)) && s.year <= -30 && fastiOnRails(s) && triumviriRule(s);
+/** The ladder of offices as it stands today for a term (data/offices.ts LADDER): of a year to come, by the rules of now. */
+export function ladder(s: GameState, termYear = addYears(pollYear(s), 1)): LadderAge {
+  return ladderFor(Math.min(termYear, addYears(pollYear(s), 1)), threeHold(s), imperialNames(s));
+}
+/** No one stands for this office any more: the Senate lists the men who must hold it, years ahead (engine/praetura.ts). */
+export const listed = (s: GameState, office: string, termYear = addYears(pollYear(s), 1)): boolean => imperialNames(s) && termYear >= LISTED_FROM && LISTED.includes(office);
+/** The least age at which this man may hold the office: by law, or as custom has it (`usual`: the age men think right). */
+export function leastAge(s: GameState, p: Person, office: string, termYear?: number, usual = false): number {
+  const l = ladder(s, termYear);
+  if (office === 'consul' && l.consulByBirth) return l.consulByBirth[isPatrician(s, p) ? 0 : (s.families[p.familyId]?.prestige ?? 0) >= 50 ? 1 : 2];
+  // where there is only custom, the men of other houses keep to it; you may defy it, and pay for it in votes
+  const own = p.id === s.playerId && !usual ? l.floor : undefined;
+  return (own ?? l.ages)[office] - (isPatrician(s, p) && office !== 'military_tribune' ? l.patricianYears : 0);
+}
+/** The office he lacks before this one, as the line of the page says it; undefined when he has what is needed. */
+export function needsFirst(s: GameState, p: Person, office: string, termYear?: number): string | undefined {
+  const l = ladder(s, termYear);
+  const lists = [l.requires[office] ?? [], !isPatrician(s, p) ? l.plebeianAlso?.[office] ?? [] : []];
+  const miss = lists.find((x) => x.length && !x.some((r) => hasHeld(p, r)));
+  return miss && miss.map((r) => OFFICES[r].name).join(' or ');
+}
+/** What must be held before an office, for the page's table. */
+export function needsLine(s: GameState, p: Person, office: string): string {
+  const l = ladder(s);
+  return [l.requires[office] ?? [], !isPatrician(s, p) ? l.plebeianAlso?.[office] ?? [] : []].filter((x) => x.length).map((x) => x.map((r) => OFFICES[r].name).join(' or ')).join('; ');
+}
+/** The line under the page's table of offices: how the ladder works in this age. */
+export function ladderNote(s: GameState): string {
+  const l = ladder(s);
+  if (listed(s, 'praetor')) return `${l.note} No one stands for either: the Senate writes a man's name down years before, and he pays.`;
+  return l.id === 'empire' && senateChooses(s) ? `${l.note} The Senate chooses them all, and the people only hear the names.` : l.note;
+}
+/** The rungs a man of this age still climbs to the consulship: an office that nobody fills any more is not one of them. */
+export const rungsNow = (s: GameState): string[] => ['quaestor', 'aedile', 'praetor', 'consul', 'censor'].filter((o) => !gone(o, addYears(pollYear(s), 1)) && !(o === 'censor' && imperialNames(s)));
+/** The age custom or law gives a new man for the quaestorship, for a line of the page. */
+export const quaestorAge = (s: GameState): number => leastAge(s, player(s), 'quaestor', undefined, true);
+/** Votes lost by a man younger than custom likes, where no law stops him (Livy 25.2.6). */
+export const YOUTH_VOTES = -3;
 const YOUNG_OFFICES = ['military_tribune', 'quaestor', 'tribune_plebs', 'aedile'];
 
 export function eligibility(s: GameState, p: Person, office: string, electionYear = pollYear(s)): Eligibility {
@@ -85,13 +127,17 @@ export function eligibility(s: GameState, p: Person, office: string, electionYea
   if (office === 'military_tribune' && imperialTribunes(s)) reasons.push('Under the emperors military tribunes are appointed, not elected: ask for a tribune\'s commission among the imperial posts.');
   // the people may exempt a prodigy from the age laws (engine/prodigy.ts): eight years early for praetor and consul
   const exempt = p.id === s.playerId && !!s.flags[`dispensation_${p.id}`] && (office === 'praetor' || office === 'consul');
-  const minAge = def.minAge - (isPatrician(s, p) && office !== 'military_tribune' ? 2 : 0) - (exempt ? 8 : 0);
-  if (ageInYear(p, termYear) < minAge) reasons.push(`Minimum age ${minAge}${isPatrician(s, p) && office !== 'military_tribune' ? ' (patrician)' : ''}.`);
+  const rules = ladder(s, termYear);
+  const minAge = leastAge(s, p, office, termYear) - (exempt ? 8 : 0);
+  if (ageInYear(p, termYear) < minAge) reasons.push(`Minimum age ${minAge}${isPatrician(s, p) && office !== 'military_tribune' && (rules.patricianYears || (rules.consulByBirth && office === 'consul')) ? ' (patrician)' : ''}.`);
+  if (p.id === s.playerId && threeHold(s) && office !== 'military_tribune' && office !== 'censor') reasons.push('No office is voted on now: Antony, Lepidus and the young Caesar give them out. Ask one of them.');
+  if (p.id === s.playerId && listed(s, office, termYear)) reasons.push('No one stands for this office now: the Senate lists the men who must hold it, and what they must spend.');
   // the young men's offices: the consul who takes the names need not take an old man's
   if (p.id === s.playerId && YOUNG_OFFICES.includes(office) && ageInYear(p, termYear) > LAST_AGE) reasons.push(`A young man's office: the consul takes no name for it from a man past ${LAST_AGE}.`);
   if (gone(office, addYears(electionYear, 1))) reasons.push('Nobody holds this office any more: the last names are of the 240s.');
   if (def.plebeianOnly && isPatrician(s, p)) reasons.push('Patricians cannot be tribunes of the plebs.');
-  if (def.requires.length && !def.requires.some((r) => hasHeld(p, r)) && !(exempt && office === 'consul')) reasons.push(`Requires having been ${def.requires.map((r) => OFFICES[r].name).join(' or ')}.`);
+  const lacks = needsFirst(s, p, office, termYear);
+  if (lacks && !(exempt && office === 'consul')) reasons.push(`Requires having been ${lacks}.`);
   // no stepping down the ladder: an ex-consul does not stand for quaestor. The tribunate sits beside the ladder:
   // an ex-aedile does not seek it, but an ex-tribune may still stand for quaestor.
   const step = (o: string) => (o === 'tribune_plebs' ? OFFICES.aedile.rank : OFFICES[o]?.rank ?? 0);
@@ -101,13 +147,14 @@ export function eligibility(s: GameState, p: Person, office: string, electionYea
     if (above) reasons.push(`Already a former ${OFFICES[above.office].name.toLowerCase()}: one does not stand for a lower office.`);
   }
   const last = lastHeld(p, office);
-  if (last !== undefined && yearsBetween(last, termYear) <= def.repeatGap) reasons.push(def.repeatGap >= 99 ? 'Already held.' : `Must wait ${def.repeatGap} years to hold it again.`);
+  const free = office === 'consul' && termYear >= CONSUL_AGAIN_FREELY[0] && termYear <= CONSUL_AGAIN_FREELY[1] && fastiOnRails(s);
+  if (last !== undefined && !free && yearsBetween(last, termYear) <= def.repeatGap) reasons.push(def.repeatGap >= 99 ? 'Already held.' : `Must wait ${def.repeatGap} years to hold it again.`);
   // the law of about 151 BC let no man be consul twice; Scipio Aemilianus was excused from it for 134 (Livy, Periochae 56),
   // and it was dead when Marius was elected year after year from 105. History's own men have their lists (data/fasti.ts)
-  if (office === 'consul' && last !== undefined && !p.hist && !exempt && termYear >= -150 && termYear <= -105) reasons.push('The law lets no man be consul a second time.');
+  if (office === 'consul' && last !== undefined && !p.hist && !exempt && termYear >= CONSUL_ONCE[0] && termYear <= CONSUL_ONCE[1]) reasons.push('The law lets no man be consul a second time.');
   // biennium: two years between curule magistracies
   const curule = ['aedile', 'praetor', 'consul'];
-  if (curule.includes(office)) {
+  if (curule.includes(office) && rules.biennium) {
     for (const o of p.offices) if (curule.includes(o.office) && yearsBetween(o.year, termYear) < 2 && o.office !== office) reasons.push('Two years must pass between curule magistracies.');
   }
   if (p.currentOffice && p.currentOffice !== 'military_tribune' && office !== 'military_tribune' && OFFICES[p.currentOffice]?.imperium && s.player.command && p.id === s.playerId) {
@@ -143,6 +190,9 @@ function npcPopularity(s: GameState, p: Person): number {
   return Math.min(70, 15 + p.dignitas / 8 + s.families[p.familyId].prestige / 5 + (p.faction === 'populares' ? 8 : 0));
 }
 
+/** An office a man with nothing behind him may stand for (new men fill a thin field for it). */
+const openToNew = (s: GameState, office: string): boolean => !(ladder(s).requires[office] ?? []).length && !OFFICES[office].plebeianOnly;
+
 export interface ScoreBreakdown {
   total: number;
   parts: [string, number][];
@@ -163,6 +213,11 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
   parts.push(['Reputation (dignitas)', Math.round(10 * Math.log10(1 + Math.max(0, p.dignitas)))]);
   parts.push(['Ancestry', Math.round(familyPrestigeBonus(s, p))]);
   if (isPlayer && isFreedSon(s)) parts.push(['Son of a freedman', FREED_SON_VOTES]);
+  // before the law of 180 BC only custom stops a young man, and it costs him votes
+  if (isPlayer && ladder(s).floor) {
+    const short = leastAge(s, p, office, undefined, true) - ageInYear(p, addYears(pollYear(s), 1));
+    if (short > 0) parts.push(['Young for it, men say', YOUTH_VOTES * short]);
+  }
   parts.push(['Oratory', Math.round(stat(p, 'oratory') * 0.9)]);
   const popWeight = def.assembly === 'centuriate' ? 0.18 : 0.3;
   const secret = lawEnacted(s, 'lex_tabellaria');
@@ -301,7 +356,7 @@ function eligibleFame(s: GameState): Person[] {
 }
 
 function npcCandidates(s: GameState, office: string, year: number, opts: { fill?: boolean } = {}): Person[] {
-  const seats = seatsFor(s, office);
+  const seats = seatsFor(s, office, addYears(year, 1));
   const fastiNext = new Set(fastiMen(s, addYears(year, 1)).map((p) => p.id));
   let eligible = Object.values(s.people).filter(
     (p) => p.id !== s.playerId && !s.families[p.familyId].isPlayer && !clericHouse(s.families[p.familyId]) && p.gender === 'm' && p.alive && !rivalWithdrawn(s, p.id) && eligibility(s, p, office, year).ok
@@ -313,7 +368,7 @@ function npcCandidates(s: GameState, office: string, year: number, opts: { fill?
   // men to stand (R542: quaestors of sixty and more). The first year's offices are as the world was made.
   if (YOUNG_OFFICES.includes(office) && s.stats.monthsPlayed > 0) {
     const younger = eligible.filter((p) => ageInYear(p, addYears(year, 1)) <= LAST_AGE);
-    if (younger.length >= wanted || (OFFICES[office].requires.length === 0 && !OFFICES[office].plebeianOnly)) eligible = younger;
+    if (younger.length >= wanted || openToNew(s, office)) eligible = younger;
   }
   // the same order the projected field uses (projectRace), so the men in the projection are the men on the ballot
   eligible.sort((a, b) => b.ambition * 2 + b.dignitas / 300 - (a.ambition * 2 + a.dignitas / 300));
@@ -342,17 +397,16 @@ function npcCandidates(s: GameState, office: string, year: number, opts: { fill?
     && !(office === 'military_tribune' && p.offices.some((o) => o.office !== 'military_tribune'))
     && !s.families[p.familyId].patrician && (office !== 'praetor' || (p.dignitas >= 100 && p.dignitas <= 320))));
   const another = () => spare.shift() ?? newManCandidate(s, office);
-  while (out.length < wanted && OFFICES[office].requires.length === 0 && !OFFICES[office].plebeianOnly) out.push(another());
+  while (out.length < wanted && openToNew(s, office)) out.push(another());
   // The praetorship was always crowded: ex-quaestors from the municipal families of Italy stand for it too.
   if (office === 'praetor') { const crowd = Math.round(seats * 1.9); while (out.length < crowd) out.push(another()); }
   return out;
 }
 
 function newManCandidate(s: GameState, office: string): Person {
-  const def = OFFICES[office];
   const fams = Object.values(s.families).filter((f) => !f.isPlayer && !f.patrician && !oneManHouse(f));
   const fam = pick(s, fams);
-  const a = def.minAge + randInt(s, 0, 4);
+  const a = ladder(s).ages[office] + randInt(s, 0, 4);
   const p = makePerson(s, {
     // a cadet of the house, without a surname it did not yet (or no longer) bear, in the years of his first offices too (data/contemporaries.ts HOUSE_YEARS)
     familyId: fam.id, gender: 'm', birthYear: addYears(s.year, -a), nomen: fam.nomen, cognomen: houseNameOk(fam.nomen, fam.cognomen, addYears(s.year, 1)) && houseNameOk(fam.nomen, fam.cognomen, addYears(s.year, -10)) ? fam.cognomen : undefined,
@@ -365,7 +419,9 @@ function newManCandidate(s: GameState, office: string): Person {
   }
   if (office === 'praetor') {
     // a municipal grandee: rich, ambitious, with a great house behind him
-    p.offices.push({ office: 'quaestor', year: addYears(s.year, -randInt(s, 6, 10)) });
+    const q = randInt(s, 6, 10), l = ladder(s);
+    p.offices.push({ office: 'quaestor', year: addYears(s.year, l.ages.praetor < 39 ? -Math.max(2, q - 4) : -q) });
+    if (l.plebeianAlso?.praetor) p.offices.push({ office: 'tribune_plebs', year: addYears(s.year, l.ages.praetor < 39 ? -Math.max(1, q - 6) : -4) });
     p.dignitas += 80 + randInt(s, 0, 160);
     p.ambition = Math.max(p.ambition, 0.6 + rand(s) * 0.4);
   }
@@ -378,7 +434,7 @@ const NEW_MAN_SPREAD = [0, 9, -9, 4, -4];
 function newManScores(s: GameState, office: string): number[] {
   const fams = Object.values(s.families).filter((f) => !f.isPlayer && !f.patrician && !clericHouse(f));
   return fams.length ? fams.map((fam, i) => candidateScore(s, {
-    id: '_newman', praenomen: 'Gaius', nomen: fam.nomen, gender: 'm', birthYear: addYears(s.year, -(OFFICES[office].minAge + 2)), birthMonth: 0, familyId: fam.id, alive: true,
+    id: '_newman', praenomen: 'Gaius', nomen: fam.nomen, gender: 'm', birthYear: addYears(s.year, -(ladder(s).ages[office] + 2)), birthMonth: 0, familyId: fam.id, alive: true,
     stats: { oratory: 5, martial: 5, intrigue: 5, stewardship: 5, learning: 5 }, traits: [], faction: fam.faction, dignitas: office !== 'military_tribune' && i % 10 < 7 ? 8 : 0, ambition: 0.5,
     offices: office !== 'military_tribune' && i % 10 < 7 ? [{ office: 'military_tribune', year: addYears(s.year, -6) }] : [], childrenIds: [], opinion: fam.relation, health: 80, senator: false,
   } as unknown as Person, office).total + NEW_MAN_SPREAD[i % 5] - (office === 'quaestor' ? 5 : 1)) : [40];
@@ -390,7 +446,7 @@ function municipalScore(s: GameState): number {
   if (!fams.length) return 90;
   const fam = [...fams].sort((a, b) => a.prestige - b.prestige)[Math.floor(fams.length / 2)];
   const typical = {
-    id: '_municipal', praenomen: 'Gaius', nomen: fam.nomen, gender: 'm', birthYear: addYears(s.year, -41), birthMonth: 0, familyId: fam.id, alive: true,
+    id: '_municipal', praenomen: 'Gaius', nomen: fam.nomen, gender: 'm', birthYear: addYears(s.year, -(ladder(s).ages.praetor + 2)), birthMonth: 0, familyId: fam.id, alive: true,
     stats: { oratory: 8, martial: 8, intrigue: 8, stewardship: 8, learning: 8 }, traits: [], faction: fam.faction, dignitas: 165, ambition: 0.8,
     offices: [{ office: 'quaestor', year: addYears(s.year, -8) }], childrenIds: [], opinion: 0, health: 80, senator: true,
   } as unknown as Person;
@@ -413,7 +469,7 @@ export function projectRace(s: GameState, office: string): { name: string; score
         && !(fastiNext.has(p.id) && office !== 'consul') && !fastiLater(s, p, office, year) && !namesake(s, p, year))
       .sort((a, b) => b.ambition * 2 + b.dignitas / 300 - (a.ambition * 2 + a.dignitas / 300));
   // nor any man too old for a young man's office (npcCandidates), while there are younger men to stand
-  const anyNewMan = OFFICES[office].requires.length === 0 && !OFFICES[office].plebeianOnly;
+  const anyNewMan = openToNew(s, office);
   if (YOUNG_OFFICES.includes(office)) {
     const younger = eligible.filter((p) => ageInYear(p, addYears(year, 1)) <= LAST_AGE);
     if (younger.length >= wanted || anyNewMan) eligible = younger;
@@ -497,7 +553,7 @@ export interface ElectionResult {
 }
 
 export function runElection(s: GameState, office: string, year: number, includePlayer: boolean, fill = false): ElectionResult {
-  const seats = seatsFor(s, office);
+  const seats = seatsFor(s, office, addYears(year, 1));
   const cands = [...new Map(npcCandidates(s, office, year, { fill }).map((p) => [p.id, p])).values()]; // one name, one place in the poll
   if (includePlayer && !cands.some((p) => p.id === s.playerId)) cands.push(player(s));
   const ranking = cands.map((p) => ({ id: p.id, score: candidateScore(s, p, office).total + gauss(s) * NOISE }));
@@ -550,7 +606,7 @@ export function fillMagistratesForYear(s: GameState, year: number): void {
     if (office === 'military_tribune' && imperialTribunes(s)) continue;
     if (gone(office, year)) { s.magistrates[office] = []; continue; }
     const have = s.magistrates[office] ?? [];
-    const seats = seatsFor(s, office);
+    const seats = seatsFor(s, office, year);
     if (have.length >= seats) continue;
     const res = runElection(s, office, prevYear, false, true);
     const fresh = res.winners.filter((id) => !have.includes(id)).slice(0, seats - have.length);
@@ -641,6 +697,18 @@ export function holdElections(s: GameState): void {
     }
   }
   s.player.candidacy = undefined;
+}
+
+/** A man who was named and not voted for takes his place among the men elected: the last of them who is no man of history
+ *  gives it up, and the college rules hold. False when there is no place to give. */
+export function seatPlayer(s: GameState, office: string): boolean {
+  const seats = s.electedNext[office];
+  if (!seats) return false;
+  if (seats.includes(s.playerId)) return true;
+  const i = seats.length - 1 - [...seats].reverse().findIndex((id) => !s.people[id]?.hist);
+  if (seats.length && i >= seats.length) return false;
+  if (seats.length) seats[i] = s.playerId; else seats.push(s.playerId);
+  return true;
 }
 
 /** Office-holders change: on the first of January, or before 153 BC on the Ides of March (engine/romanYear.ts). */
