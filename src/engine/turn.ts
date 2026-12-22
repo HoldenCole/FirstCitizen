@@ -19,7 +19,7 @@ import { holdElections, inaugurate } from './elections';
 import { leadershipMonthly, resolveMotion, scheduleMotion, updateSeats } from './senate';
 import { birthTick, educationTick, yearlyHealth } from './family';
 import { assignCommand, endCommand, monthlyWars, yearlyWars } from './military';
-import { EVENTS, pickRandomEvent } from './events';
+import { EVENTS, heldScenesMonthly, pickRandomEvent } from './events';
 import { runFocus } from './focus';
 import { immuneFromTrial, absMonth } from './courts';
 import { upkeepPerMonth } from './actions';
@@ -689,6 +689,7 @@ export function endMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'
   // some lines were already logged where they happened (ventures, schooling): don't repeat them a month later
   const logged = new Set(s.log.slice(-80).map((e) => e.text));
   for (const l of report.lines) if (!logged.has(l)) log(s, l, reportTone(l));
+  heldScenesMonthly(s); // scenes set in Rome wait for a man who is away, and come when he is home (engine/homeScenes.ts)
   if (s.pending.length) s.flags.sceneMonth = s.stats.monthsPlayed;
   return report;
 }

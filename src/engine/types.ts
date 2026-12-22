@@ -755,6 +755,9 @@ export interface GameState {
   senate: SenateState;
   laws: Law[];
   pending: PendingEvent[];
+  /** scenes set in Rome, kept for a man who is away until `until` (months played); `men`: those of its people who were
+   *  alive and free when it was put by (engine/homeScenes.ts) */
+  held?: (PendingEvent & { until: number; men: string[] })[];
   log: LogEntry[];
   flags: Record<string, number>;
   /** string-valued flags (ids, choices) */

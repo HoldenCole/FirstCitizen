@@ -415,6 +415,7 @@ export function playerDies(s: GameState, cause: string): void {
   // the dead man's business dies with him: what was waiting for him (his triumph, his lawsuits, his creditors' letters) is
   // not his heir's, and a boy of ten is not asked to petition for his father's triumph. News of the family stays.
   s.pending = s.pending.filter((pe) => SURVIVES_HIM.has(pe.eventId));
+  delete s.held; // what waited in Rome waited for him
   // Inheritance: Roman law allowed testamentary freedom; we keep the estate whole, minus funeral costs and legacies.
   const estateBefore = s.player.money;
   const funeral = Math.round(Math.max(0, s.player.money) * 0.1);

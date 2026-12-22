@@ -1,0 +1,65 @@
+// Scenes that happen to a man in Rome (round 536): a caller in his atrium, a word in the Forum, a debate in the House.
+// The parts of the engine that queue them do not each ask where he is; this is the one place that does. While he is
+// abroad (governing, on a staff, in camp, in exile, travelling) such a scene is not shown: it is held, and comes when he
+// is home again, if that is soon enough and its premise still stands; if not, it is dropped. events.ts cleanPending
+// holds, turn.ts endMonth brings back, one a month, and pickRandomEvent never draws one for a man who is away.
+//
+// A scene with its own wording for a man abroad does not belong here: births, deaths and comings of age told by letter
+// (birth, son_toga, heir_inherits), the letters of friends and guest-friends, the dreams (dreams.ts). Nor does one that
+// must be answered in its month: a warning of his health, a death, a succession, a great man's march on Rome. Put a new
+// scene here if its text sets it in his house or in the city; leave it out if it can be true anywhere.
+import type { GameState, PendingEvent } from './types';
+
+/** Months a scene is kept for his return. */
+const SOON = 2;
+const SEASON = 6;
+/** a thing that comes once, or that something else waits on: kept through a governor's three years */
+const LONG = 40;
+
+const HOME: Record<number, string[]> = {
+  // told of this month's business in Rome: stale by the time he is home from anywhere far
+  [SOON]: ['bribe_offer', 'favour_called', 'trib_levy', 'jugurtha_commission', 'jury_duty', 'contio_called', 'theatre_verdict', 'sententia_first', 'rival_invective',
+    'haruspices', 'mask_funeral', 'promise_ask', 'grain_riot', 'chariot_races', 'vestal_scandal', 'court_dinner', 'plague', 'fever', 'allied_envoys', 'philosopher'],
+  [SEASON]: ['rival_terms', 'king_offer', 'assassination_plot', 'poet_verses', 'poet', 'street_gang', 'dinner_invitation', 'client_in_trouble', 'rival_smear',
+    'kin_loan', 'kin_trial', 'kin_feud', 'kin_son_command', 'loan_request', 'friend_loan', 'merchant_venture',
+    'feud_clients', 'feud_informer', 'feud_dinner', 'feud_rumour', 'infra_accounts', 'infra_nobilis', 'favour_asked', 'officium_son', 'protege_asks', 'acq_meet_client',
+    'court_suspicion', 'meet_christian', 'persec_son', 'mask_exposed', 'boni_combine', 'rival_letters', 'youth_case', 'sumptuary_lictor', 'morning_crowd', 'follower_poached',
+    'wife_salon_move', 'operae', 'urbs_curse', 'captatio_will', 'avus_knee', 'oath_ruin', 'house_disappointed'],
+  // (the two trial scenes go when the trial does, by their own `valid`, and the trial waits for him: turn.ts)
+  [LONG]: ['trial_friend', 'trial_terms', 'promise_due', 'faction_leader', 'sec_slave', 'christian_household', 'horoscope_found', 'mask_titulus', 'maiden_speech',
+    'hostage_toga', 'memoria_hostage_gift', 'heir_calls', 'tutela_year', 'tutela_account', 'witness_returns', 'foster_freedom', 'foster_savings', 'foster_heir'],
+};
+/** Each scene set in his house or in the city, and the months it is kept for him. */
+export const HOME_SCENES: ReadonlyMap<string, number> = new Map(Object.entries(HOME).flatMap(([months, ids]) => ids.map((id) => [id, Number(months)] as [string, number])));
+
+/** Is this scene one he is too far away for now? */
+export const tooFarFor = (s: GameState, id: string): boolean => !s.player.inRome && HOME_SCENES.has(id);
+
+const people = (s: GameState, pe: PendingEvent) => Object.values(pe.ctx).filter((v): v is string => typeof v === 'string' && !!s.people[v]);
+const free = (s: GameState, id: string) => !!s.people[id]?.alive && !s.people[id].exiled;
+
+/** Take the scenes he is too far away for out of the queue and keep them. A scene of a kind already kept replaces it. */
+export function holdHomeScenes(s: GameState): void {
+  if (s.player.inRome || !s.pending.some((pe) => HOME_SCENES.has(pe.eventId))) return;
+  for (const pe of s.pending) {
+    const months = HOME_SCENES.get(pe.eventId);
+    if (months === undefined) continue;
+    s.held = [...(s.held ?? []).filter((h) => h.eventId !== pe.eventId), { ...pe, until: s.stats.monthsPlayed + months, men: people(s, pe).filter((id) => free(s, id)) }];
+  }
+  s.pending = s.pending.filter((pe) => !HOME_SCENES.has(pe.eventId));
+}
+
+/** Once a month: drop what has waited too long, and, if he is in Rome with nothing else to answer, bring one scene back.
+ *  `stands` is the scene's own premise (its `valid`, and its `weight` if it is one of the random ones); a scene whose
+ *  people have died or gone into exile while it waited is dropped too. */
+export function releaseHomeScenes(s: GameState, stands: (pe: PendingEvent) => boolean): void {
+  if (!s.held) return;
+  s.held = s.held.filter((h) => h.until >= s.stats.monthsPlayed && h.men.every((id) => free(s, id)));
+  if (s.player.inRome && !s.pending.length) {
+    while (s.held.length && !s.pending.length) {
+      const { until: _until, men: _men, ...pe } = s.held.shift()!;
+      if (stands(pe)) s.pending.push(pe);
+    }
+  }
+  if (!s.held.length) delete s.held;
+}

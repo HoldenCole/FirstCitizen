@@ -117,6 +117,7 @@ const EV: Record<string, EventDef> = {
     id: 'heir_inherits', image: '⚱', title: () => 'The Head of the House',
     text: (s, c) => {
       const f = s.people[String(c.fid)];
+      if (!s.player.inRome) return `A letter from home has taken weeks to find you: ${f ? shortName(f) : 'your father'} is dead. The funeral procession has already wound through the Forum behind actors wearing the wax masks of your ancestors, and a kinsman gave the eulogy from the Rostra in your place, listing the offices and the victories of every one of them, ending with his.\n\nNow you are the head of the house of the ${gentes(s.families[s.playerFamilyId].nomen)}. His fortune is yours, after his debts. So are his clients, who will be at your door the morning you come home. So are his friends. And so are his enemies.`;
       return `${f ? shortName(f) : 'Your father'} is dead. The funeral procession winds through the Forum behind actors wearing the wax masks of your ancestors, and from the Rostra you give the eulogy, listing the offices and the victories of every one of them, ending with his.\n\nNow you are the head of the house of the ${gentes(s.families[s.playerFamilyId].nomen)}. His fortune is yours, after his debts. So are his clients, who come to your door the next morning. So are his friends. And so are his enemies.`;
     },
     options: [

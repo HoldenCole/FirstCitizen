@@ -63,7 +63,7 @@ const BAD: Record<Kind, string> = { election: 'a shut door is a shut door', tria
 const EV: Record<string, EventDef> = {
   dream: {
     id: 'dream', image: '🌙', title: () => 'A Dream',
-    text: (_s, c) => `${DREAMS[c.kind as Kind][Number(c.line) % 3]}\n\nIn the morning the dream-reader from the Circus comes, as he comes to every house that pays him. "It can be read two ways," he says, as they always do. "Either ${GOOD[c.kind as Kind]}, or ${BAD[c.kind as Kind]}."`,
+    text: (s, c) => `${DREAMS[c.kind as Kind][Number(c.line) % 3]}\n\n${s.player.inRome ? 'In the morning the dream-reader from the Circus comes, as he comes to every house that pays him.' : 'In the morning you tell it to a man who reads dreams for a coin, for there is one in every camp and every harbour.'} "It can be read two ways," he says, as they always do. "Either ${GOOD[c.kind as Kind]}, or ${BAD[c.kind as Kind]}."`,
     options: [
       { label: 'Believe the good reading.', blocked: (s) => (s.player.money < 200 ? 'Not enough money' : null), hint: (_s, c) => '−200 denarii (his fee, doubled); ' + (c.kind === 'election' ? `+${DREAM_VOTES} in the election` : c.kind === 'trial' ? `Trial odds +${Math.round(DREAM_EDGE * 100)}%` : `Legions' loyalty +${DREAM_LOYALTY}`) + '; stress −5',
         effect: (s, c) => fx.join('You pay him double.', fx.money(s, -200), believe(s, c.kind as Kind), fx.stress(s, -5)) },

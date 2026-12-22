@@ -1,4 +1,5 @@
 import { eligibility, senateChooses } from './elections';
+import { HOME_SCENES, holdHomeScenes, releaseHomeScenes, tooFarFor } from './homeScenes';
 import { scenarioOf } from '../data/scenarios';
 import type { Faction, GameState, Person, StatKey } from './types';
 import { eraFactionWords, factionName, imperialNames } from './factionNames';
@@ -523,7 +524,7 @@ export const EVENTS: Record<string, EventDef> = {
     options: [
       { label: 'Petition the Senate, and wait outside the walls.', hint: () => 'You keep your command and wait beyond the sacred boundary until the vote: you cannot stand for office meanwhile (up to 6 months)',
         effect: (s) => { s.flags.triumphPetition = 1; s.sflags.triumphPetitionId = s.playerId; s.flags.triumphWaitUntil = s.stats.monthsPlayed + 6; return 'Your petition will come before the Senate. You take a villa outside the walls and receive your friends at the gate.'; } },
-      { label: 'Cross the boundary and stand for the consulship.', hint: () => 'You give up the triumph to canvass (as Caesar did); dignitas +6, Populares +3',
+      { label: 'Cross the boundary and stand for the consulship.', hint: (s) => `You give up the triumph to canvass${s.year >= -59 ? ' (as Caesar did)' : ''}; dignitas +6, Populares +3`,
         blocked: (s) => (eligibility(s, player(s), 'consul').ok ? null : 'You could not stand for the consulship this year anyway'),
         effect: (s) => fx.join('You lay down your command at the gate and walk into the Forum in a white toga. The boni are furious: they had hoped the triumph would keep you out of the race.', fx.dignitas(s, 6), fx.standing(s, 'populares', 3)) },
       { label: 'Decline — the victory speaks for itself.', hint: () => 'You give up the triumph; dignitas +10, Optimates +4', effect: (s) => fx.join(fx.dignitas(s, 10), fx.standing(s, 'optimates', 4)) },
@@ -591,11 +592,13 @@ export const EVENTS: Record<string, EventDef> = {
   },
   prosecuted: {
     id: 'prosecuted', image: '⚖', title: (_s, c) => `Charged with ${CHARGES[String(c.charge)].name}`,
-    text: (_s, c) => `A young prosecutor eager to make his name has laid charges against you ${CHARGES[String(c.charge)].latin}. ${String(c.charge) === 'repetundae' ? 'The provincials have sent a delegation to testify about your governorship.' : 'Witnesses claim to have seen your agents with bags of coin.'} The trial will be held next month.`,
+    valid: (s) => !s.player.trial,
+    text: (s, c) => `${ACCUSED_OPEN[(s.flags.timesAccused ?? 0) % ACCUSED_OPEN.length](CHARGES[String(c.charge)].latin)} ${String(c.charge) === 'repetundae' ? 'The provincials have sent a delegation to testify about your governorship.' : 'Witnesses claim to have seen your agents with bags of coin.'} The trial will be held next month.`,
     options: [{
       label: 'Prepare a defence.',
       effect: (s, c) => {
         const pros = pick(s, Object.values(s.people).filter((p) => p.alive && p.gender === 'm' && !s.families[p.familyId].isPlayer && age(s, p) >= 22 && age(s, p) <= 40));
+        s.flags.timesAccused = (s.flags.timesAccused ?? 0) + 1;
         const charge = String(c.charge);
         const risk = charge === 'repetundae' ? s.player.repetundaeRisk : s.player.bribeRisk;
         scheduleTrial(s, { charge, prosecutorId: pros.id, defendantId: s.playerId, playerRole: 'defendant', strength: clamp(30 + risk / 2, 10, 95) });
@@ -1092,8 +1095,9 @@ export const EVENTS: Record<string, EventDef> = {
 const SOLDIER_OK = new Set(['drink', 'mother_marriage']);
 /** An exile in Massilia hears of Rome only by letter. */
 const EXILE_OK = new Set(['drink', 'exile_letters', 'omen']);
-/** Things that happen to a man in the city: not to one serving abroad (Round 43). Rome's pestilence too: abroad it is plague_abroad. */
-export const ROME_ONLY = new Set(['street_gang', 'philosopher', 'grain_riot', 'allied_envoys', 'poet', 'bribe_offer', 'dinner_invitation', 'chariot_races', 'vestal_scandal', 'court_dinner', 'fever', 'client_in_trouble', 'rival_smear', 'plague']);
+/** Things that happen to a man in the city: not to one serving abroad (Round 43; the list is in homeScenes.ts). Rome's
+ *  pestilence too: abroad it is plague_abroad. */
+export const ROME_ONLY = HOME_SCENES;
 
 // ————— the pestilence abroad (plague_abroad) —————
 type PlagueRole = 'army' | 'governor' | 'officer';
@@ -1223,6 +1227,14 @@ function nextVariant(s: GameState, id: string): number {
   return s.flags[k];
 }
 
+/** How the news of a charge reaches you, in turn: a man is accused more than once in a long life. */
+const ACCUSED_OPEN: ((latin: string) => string)[] = [
+  (l) => `A young prosecutor eager to make his name has laid charges against you ${l}.`,
+  (l) => `The praetor's messenger is at your door with a tablet. A man you hardly know has asked leave to accuse you ${l}, and the praetor has entered your name on the list.`,
+  (l) => `You are stopped in the middle of the Forum. A young man with two witnesses at his back reads out a charge against you ${l}, slowly, so that everyone in earshot has it by heart.`,
+  (l) => `A friend comes before breakfast to tell you what the rest of Rome heard last night: somebody with his name still to make has found his case, and it is you. The charge is ${l}.`,
+];
+
 /** A private citizen's troubles, not a Princeps'. */
 const PRIVATE_LIFE = new Set(['client_in_trouble', 'street_gang', 'poet', 'merchant_venture', 'chariot_races', 'rival_smear', 'dinner_invitation', 'friend_loan', 'loan_request', 'fire_insula', 'philosopher', 'feud_clients', 'feud_dinner', 'feud_rumour', 'feud_informer', 'bribe_offer', 'acq_meet_informer', 'acq_meet_poet', 'acq_meet_centurion']);
 
@@ -1233,7 +1245,7 @@ export function pickRandomEvent(s: GameState): { eventId: string; ctx: Ctx } | u
     // a soldier in the ranks lives in camp: only camp scenes and the things that happen anywhere
     if (s.player.soldier && !e.id.startsWith('camp_') && !SOLDIER_OK.has(e.id)) return false;
     if (player(s).exiled && !EXILE_OK.has(e.id)) return false;
-    if (!s.player.inRome && ROME_ONLY.has(e.id)) return false;
+    if (tooFarFor(s, e.id)) return false;
     // the master of the world does not defend fullers in court or bet on the Reds
     if (s.era === 'principate' && s.princepsId === s.playerId && PRIVATE_LIFE.has(e.id)) return false;
     // a ward lives a boy's life: boyhood scenes and the things that happen to anyone
@@ -1276,12 +1288,19 @@ export function pickRandomEvent(s: GameState): { eventId: string; ctx: Ctx } | u
   return { eventId: ev.id, ctx };
 }
 
-/** Drop pending events whose premise no longer holds (e.g. the trial ended because the player died). */
+/** Drop pending events whose premise no longer holds (e.g. the trial ended because the player died), and put by those set
+ *  in Rome while he is away from it (engine/homeScenes.ts). */
 export function cleanPending(s: GameState): void {
   s.pending = s.pending.filter((pe) => {
     const ev = EVENTS[pe.eventId];
     return ev && (!ev.valid || ev.valid(s, pe.ctx));
   });
+  holdHomeScenes(s);
+}
+/** Bring back a scene that waited for him, once he is home. */
+export function heldScenesMonthly(s: GameState): void {
+  holdHomeScenes(s);
+  releaseHomeScenes(s, (pe) => { const ev = EVENTS[pe.eventId]; return !!ev && (!ev.valid || ev.valid(s, pe.ctx)) && (!ev.weight || ev.weight(s) > 0); });
 }
 
 export function optionLabel(s: GameState, o: EventOption, ctx: Ctx): string {
