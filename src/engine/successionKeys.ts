@@ -23,10 +23,12 @@ export const HIS_FLAGS = [
   'morbus', 'morbusFeeYear', 'lostActions',
   // what Caesar said to him, and what the courts cost him
   'humNomen', 'humGratia', 'courtsWarn', 'kinDeathN',
+  // a freedman's days owed, his patron's calls and grudge, his ward and his seat at Ostia (libertus.ts); his tomb and his kin are the house's
+  'libCalls', 'libDays', 'libGrudge', 'libPromise', 'libSchool', 'libSocius', 'libWaited', 'libWork', 'libMagister', 'libSevir', 'lib_vocat',
 ];
 /** His own, by string flag. */
 export const HIS_SFLAGS = [
-  'risingHeld',
+  'risingHeld', 'libMind',
   'pythia', 'pythiaRead', 'pythiaSnap', 'pythiaLast', 'councilLast',
   'friendVotesWhy', 'ranAgainst', 'leaderOf', 'pact', 'amicusOf', 'boundMotion', 'boundTo', 'boundVote', 'tribuneWith', 'tribuneProv',
   'soldierPatronFamily', 'morbusCare', 'quaestorPost', 'prodigyPatron', 'lastWarProv', 'filiusAt', 'tiroMen', 'talkLast',

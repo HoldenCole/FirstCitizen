@@ -9,7 +9,7 @@ import { SCENARIOS } from '../src/data/scenarios';
 import { eligibility } from '../src/engine/elections';
 import { noEnlisting } from '../src/engine/soldierState';
 import { grantCitizenship, isCitizen } from '../src/engine/citizenState';
-import { adoptionCandidates, highestTitle, marriageCandidates, marryOwnClass, playerDies } from '../src/engine/family';
+import { adoptionCandidates, handBar, highestTitle, marriageCandidates, marryOwnClass, playerDies } from '../src/engine/family';
 import { ownClassMatches } from '../src/engine/ownClass';
 import { birthOf, humbleBorn } from '../src/engine/station';
 import { tribus } from '../src/engine/tribus';
@@ -175,5 +175,23 @@ describe('the son', () => {
     s.player.candidacy = { office: 'military_tribune' } as GameState['player']['candidacy']; libertusMonthly(s); met.push(...s.pending.map((e) => e.eventId)); s.pending = [];
     delete s.player.candidacy; player(s).offices.push({ office: 'quaestor', year: s.year }); player(s).senator = true; libertusMonthly(s); met.push(...s.pending.map((e) => e.eventId));
     expect(met).toEqual(['lib_titulus', 'lib_petitor', 'lib_curia']);
+  });
+});
+
+describe('the freedman and the handing over of the house', () => {
+  it('cannot give it away in his lifetime past his patron, and the patron still has his share at the death', () => {
+    const s = make('social', 5), pc = player(s); pc.birthYear = s.year - 62; const son = child(s, 25); s.player.heirId = son.id; s.player.money = 10000; s.player.properties = [];
+    expect(handBar(s)).toMatch(/patron/);
+    playerDies(s, 'a fever');
+    expect(s.playerId).toBe(son.id);
+    expect(s.flags.libGrudge ?? s.flags.libWaited).toBeUndefined();
+    expect(s.player.money).toBe(9000); // with a child of his own, only the funeral comes off under the Republic
+  });
+  it('leaves the patron his half first, and pays the funeral from the rest, under the Papian law', () => {
+    const s = make('nero', 5), pc = player(s); delete s.flags.latinus; pc.birthYear = s.year - 62; const son = child(s, 25); s.player.heirId = son.id; s.player.money = 100000; s.player.properties = [];
+    playerDies(s, 'a fever');
+    expect(s.playerId).toBe(son.id);
+    expect(s.player.houseHistory.some((l) => /as patron, took 50,000/.test(l))).toBe(true);
+    expect(s.player.money).toBe(45000);
   });
 });

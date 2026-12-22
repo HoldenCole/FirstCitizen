@@ -29,7 +29,7 @@ import { GROWN } from './heirAge';
 import { clearOldHead, oldHead } from './oldAgeState';
 import { matchHouse } from './gensName';
 import { ownClassMatches } from './ownClass';
-import { isFreedman, FREED_KIN_ODDS, isFreedman, isFreedSon, takePatronShare, wasSlave } from './libertusState';
+import { FREED_KIN_ODDS, isFreedman, isFreedSon, takePatronShare, wasSlave } from './libertusState';
 import { deathScene as kinDeathScene } from './contuberniumState'; // which deaths in the house are scenes of their own (R529)
 
 export interface Match {
@@ -587,7 +587,7 @@ function passHouse(s: GameState, pc: Person, heir: Person, deadRank: number, dea
  *  management of everything as his son's own, the morning hall, and his word to the clients. */
 export function handBar(s: GameState): string | null {
   const pc = player(s);
-  if (isFreedman(s)) return 'The law gives your patron a share of what you leave. Whatever a freedman hands over in his lifetime to get round it is void.';
+  if (isFreedman(s)) return 'The law may give your patron a share of what you leave, and whatever a freedman hands over in his lifetime to get round it is void.';
   const h = currentHeir(s);
   if (!h || h.id === s.sflags.oldHead) return 'You have no one to hand it to.';
   if (age(s, h) < HAND_HEIR_AGE) return `${shortName(h)} is ${age(s, h)}: wait until he is ${HAND_HEIR_AGE}.`;
