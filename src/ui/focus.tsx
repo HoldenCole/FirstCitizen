@@ -16,6 +16,7 @@ function passAndReport(s: GameState, months: number) {
   const lines = [
     `${sum.months} month${sum.months === 1 ? '' : 's'} pass${sum.months === 1 ? 'es' : ''} on your focus${sum.months < months ? '' : ', quietly'}.`,
     `Denarii ${sum.money >= 0 ? '+' : '−'}${fmtMoney(Math.abs(sum.money))}, dignitas ${signed(sum.dignitas)}, popularity ${signed(sum.popularity)}, influence ${signed(sum.influence)}, clients ${signed(sum.clients)}.`,
+    Object.keys(sum.seen).length ? `Your household saw to the small things: ${Object.entries(sum.seen).map(([k, n]) => (n > 1 ? `${k} (${n})` : k)).join(', ')}.` : '',
     s.gameOver ? '' : ev ? `The clock stops: ${title || 'something needs your answer'}.` : sum.months < months ? 'The clock stops: something needs your attention.' : '',
   ].filter(Boolean);
   store.report('The time passes', lines.join('\n\n'));
@@ -43,7 +44,7 @@ export function FocusBar({ s }: { s: GameState }) {
       <span class="focus-pass">
         <span class="small muted">Pass the time:</span>
         {SPANS.map(([m, name]) => (
-          <button class="btn small" key={m} disabled={!!why} data-tip={why ?? `Let ${m} months go by on your focus, with no chance events. Births, deaths, elections, wars and the crises of the age still stop the clock. You abstain in the Senate meanwhile.`} onClick={() => passAndReport(s, m)}>{name}</button>
+          <button class="btn small" key={m} disabled={!!why} data-tip={why ?? `Let ${m} months go by on your focus, with no chance events; your household sees to callers, market days and feasts. Births, deaths, elections, wars and the crises of the age still stop the clock. You abstain in the Senate meanwhile.`} onClick={() => passAndReport(s, m)}>{name}</button>
         ))}
       </span>
     </div>
