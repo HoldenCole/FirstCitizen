@@ -12,6 +12,7 @@ import { CALLING_XP } from '../data/trades';
 import { SCENARIO_BY_ID } from '../data/scenarios';
 import { age, hasHeld, log, netWorth, player, playerHouseAll, yearsBetween } from './util';
 import { followers } from './followingState';
+import { leastAge } from './elections';
 
 /** The parts of the game, in the order the Legacy card shows them. */
 export type AchievementSegment =
@@ -162,7 +163,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'tribune', segment: 'elections', name: 'Tribunus Plebis', desc: 'Get a man of your house elected tribune of the plebs.', check: (s) => anyHeld(s, 'tribune_plebs') },
   { id: 'praetor', segment: 'elections', name: 'Imperium', desc: 'Get a man of your house elected praetor.', check: (s) => anyHeld(s, 'praetor') },
   { id: 'consul', segment: 'elections', name: 'Consul', desc: 'Get a man of your house elected consul of Rome.', check: (s) => anyHeld(s, 'consul') },
-  { id: 'suo_anno', segment: 'elections', name: 'In His Year', desc: 'Win the consulship at 42 or younger.', check: (s) => { const pc = player(s); const c = pc.offices.find((o) => o.office === 'consul'); return !!c && c.year - pc.birthYear <= 42; } },
+  { id: 'suo_anno', segment: 'elections', name: 'In His Year', desc: 'Be consul in the first year that the law, or custom, gives a man of your birth.', check: (s) => { const pc = player(s); const c = pc.offices.find((o) => o.office === 'consul'); return !!c && c.year - pc.birthYear - (pc.birthYear < 0 && c.year > 0 ? 1 : 0) <= leastAge(s, pc, 'consul', c.year, true); } },
   { id: 'censor', segment: 'elections', name: 'Censor', desc: 'Get a man of your house elected censor, the summit of the career.', check: (s) => anyHeld(s, 'censor') },
 
   // ————— the Senate and the laws —————

@@ -39,7 +39,7 @@ The game's achievements. Each is defined once, in `src/engine/achievements.ts` (
 | `FC_TRIBUNE` | Tribunus Plebis | Get a man of your house elected tribune of the plebs. |  | Elections | check |
 | `FC_PRAETOR` | Imperium | Get a man of your house elected praetor. |  | Elections | check |
 | `FC_CONSUL` | Consul | Get a man of your house elected consul of Rome. |  | Elections | check + grant (events.ts) |
-| `FC_SUO_ANNO` | In His Year | Win the consulship at 42 or younger. |  | Elections | check |
+| `FC_SUO_ANNO` | In His Year | Be consul in the first year that the law, or custom, gives a man of your birth. |  | Elections | check |
 | `FC_CENSOR` | Censor | Get a man of your house elected censor, the summit of the career. |  | Elections | check |
 | `FC_LAWGIVER` | Lawgiver | Carry three laws. |  | The Senate and the laws | check |
 | `FC_PLEBISCITUM` | Plebiscitum | Carry a law of your own in the year you are tribune of the plebs. |  | The Senate and the laws | check |

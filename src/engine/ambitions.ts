@@ -7,6 +7,10 @@ import { ACTIONS } from './actions';
 import { isWard } from './childState';
 import { age, gentes, log, netWorth, ownTriumphs, player, stat, yearLabel } from './util';
 import * as fx from './effects';
+import { leastAge } from './elections';
+/** The first age at which a man of the player's birth may be consul, by law or by custom. */
+const suoAnno = (s: GameState): number => leastAge(s, player(s), 'consul', undefined, true);
+
 
 export interface AmbitionState {
   id: string;
@@ -23,6 +27,8 @@ export interface AmbitionDef {
   id: string;
   name: string;
   desc: string;
+  /** a line for this man in particular, after `desc` */
+  note?: (s: GameState) => string;
   goal: number;
   /** the measure now (absolute); progress is measure − base where `counted`, else the measure itself */
   measure: (s: GameState, a: AmbitionState) => number;
@@ -61,10 +67,10 @@ export const AMBITIONS: AmbitionDef[] = [
     measure: (s) => s.player.works?.length ?? 0,
     rewardText: 'Dignitas +10, popularity +6',
     reward: (s) => fx.join(fx.dignitas(s, 10), fx.popularity(s, 6)) },
-  { id: 'suo_anno', name: 'Consul in Your Year', desc: 'Hold the quaestorship, the praetorship and the consulship by the age of 42.', goal: 3, unit: 'of the three offices',
+  { id: 'suo_anno', name: 'Consul in Your Year', desc: 'Hold the quaestorship, the praetorship and the consulship by the first age that the law, or custom, gives a man of your birth.', note: (s) => `For you that is ${suoAnno(s)}.`, goal: 3, unit: 'of the three offices',
     measure: (s) => ['quaestor', 'praetor', 'consul'].filter((o) => held(s, o)).length,
-    closed: (s) => (age(s, player(s)) > 38 ? 'Too late: you would need to be under 39 to choose it.' : held(s, 'consul') ? 'You have been consul already.' : null),
-    failed: (s) => age(s, player(s)) > 42,
+    closed: (s) => (age(s, player(s)) > suoAnno(s) - 4 ? `Too late: a man of your birth may be consul at ${suoAnno(s)}, and you would need to be under ${suoAnno(s) - 3} to choose it.` : held(s, 'consul') ? 'You have been consul already.' : null),
+    failed: (s) => age(s, player(s)) > suoAnno(s),
     rewardText: 'Dignitas +20, influence +10',
     reward: (s) => fx.join(fx.dignitas(s, 20), fx.influence(s, 10)) },
   { id: 'triumph', name: 'A Triumph', desc: 'Ride through Rome in a general\'s triumph.', goal: 1, counted: true, unit: 'triumphs',
@@ -179,7 +185,7 @@ ACTIONS.push({
         const twin = (f: string) => fams.filter((g) => s.families[g].nomen === s.families[f].nomen).length > 1;
         return fams.map((f) => ({ value: `friend:${f}`, label: `${def.name}: the ${gentes(s.families[f].nomen)}${twin(f) && s.families[f].cognomen ? ` (the ${s.families[f].cognomen} branch)` : ''}`, detail: `Relation now ${s.families[f].relation}. Reward: ${def.rewardText}.` }));
       }
-      return [{ value: def.id, label: def.name, detail: `${def.desc} Reward: ${def.rewardText}.`, disabled: why ?? undefined }];
+      return [{ value: def.id, label: def.name, detail: `${def.desc}${def.note ? ` ${def.note(s)}` : ''} Reward: ${def.rewardText}.`, disabled: why ?? undefined }];
     }),
   },
   run: (s, arg) => {
