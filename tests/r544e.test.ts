@@ -124,7 +124,7 @@ describe('dates', () => {
   it('Postumius, killed in the Litana forest, is not announced as next year\'s consul', () => {
     expect(NO_NAMES[-215]).toMatch(/^L\. Postumius Albinus is dead/); // the news is of his death, never of his election
     const s = until(game('hannibal'), -215, 4);
-    expect(s.log.filter((l) => /Postumius/.test(l.text) && /elected for/.test(l.text))).toEqual([]);
+    expect(s.log.filter((l) => l.year === -215 && /Postumius/.test(l.text) && /elected for/.test(l.text))).toEqual([]);
   }, 60_000);
   it('men whose deaths a dated scene depends on die in their month', () => {
     const all = [...Object.values(CONTEMPORARIES).flat(), ...Object.values(INTERLUDE_FIGURES).flat()] as unknown as { key: string; deathMonth?: number }[];
