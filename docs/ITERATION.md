@@ -16,4 +16,4 @@ Commits are authored as HoldenCole (`git config author.name` / `author.email`, t
 
 | Cycle | QA defects found / fixed | Ratings (overall) | What the three passes did | Commit |
 |---|---|---|---|---|
-| 1 | under way | | | |
+| 1 | 120 numbered (Empire 44, Republic 33, screens 28, rules 15); fixes under way | | | |
