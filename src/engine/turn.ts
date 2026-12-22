@@ -17,7 +17,7 @@ import { ruleScale } from './rules';
 import {
   addYears, age, applyWorldDeltas, fmtMoney, fullName, log, netWorth, player, rankOf, influenceCap, dignitasFloor, popularityRest, stat, shortName, lawEnacted, isPrinceps,
 } from './util';
-import { holdElections, inaugurate } from './elections';
+import { holdElections, inaugurate, polled } from './elections';
 import { leadershipMonthly, resolveMotion, scheduleMotion, updateSeats } from './senate';
 import { birthTick, educationTick, yearlyHealth } from './family';
 import { assignCommand, endCommand, monthlyWars, yearlyWars } from './military';
@@ -652,7 +652,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
 
   // —— Elections ——
   // (a game saved before the old calendar was kept has voted, or seated its men, already: engine/romanYear.ts)
-  if (toPolls(s) === 0 && !(marchYear(s.year) && s.month < ELECTION_MONTH && oldSave(s) && (seated(s) || Object.values(s.electedNext).some((x) => x.length)))) holdElections(s);
+  if (toPolls(s) === 0 && !polled(s) && !(marchYear(s.year) && s.month < ELECTION_MONTH && oldSave(s) && (seated(s) || Object.values(s.electedNext).some((x) => x.length)))) holdElections(s);
 
   // —— Trial due? ——
   // a magistrate or a governor cannot be tried while he holds office: the charge waits for him (engine/courts.ts)

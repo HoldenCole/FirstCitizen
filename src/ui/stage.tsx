@@ -2,7 +2,7 @@
 // (ui/stageArt.ts), who faces whom with the tide between them, the text on the left and the answers on the right. What
 // comes of an answer is told in the same place, and the next step of the same affair follows without the scene closing.
 // Which events come here, and how an event asks for it: engine/stage.ts.
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { GameState } from '../engine/types';
 import { cleanPending, EVENTS, optionLabel, resolveEvent } from '../engine/events';
 import { eraFactionWords } from '../engine/factionNames';
@@ -10,13 +10,18 @@ import { choiceLine } from './hintWords';
 import { rulerWords } from '../engine/rulerWords';
 import { digest, goesOn, stageAsk, stageEnd, stageView, type Outcome, type StageView } from '../engine/stage';
 import { openStages } from '../engine/stageBeats';
+import { holdCount } from '../engine/electionEve';
+import { openMoments } from '../engine/moments';
+import { counted, tallyOf, type Tally } from '../engine/tally';
 import { shortName } from '../engine/util';
 import { EventText, Modal, Portrait } from './common';
 import { LifeStrip } from './lifeStrip';
+import { People } from './people';
 import { firstChoice, lastBy, typing } from './keys';
 import { Lexed } from './lexicon';
 import { ElectionBoard } from './scenes';
 import { kindFor, kindForEvent, play } from './sound';
+import { SIDE } from './momentArt';
 import { plateKey, stagePlate } from './stageArt';
 import { frontAt } from './stageBattle';
 import { captive, foesOf, romansOf, warrior } from './stageFigures';
@@ -30,6 +35,7 @@ export interface StageSaid { game: GameState; view: StageView; won: Outcome; tit
 export function onStage(s: GameState): boolean {
   if (store.stageSaid && store.stageSaid.game !== s) store.stageSaid = undefined;
   if (store.stageSaid?.ended) return true;
+  openMoments(s);
   if (!s.gameOver && stageAsk(s, s.pending[0])) { openStages(s); return true; }
   store.stageSaid = undefined;
   return false;
@@ -62,18 +68,20 @@ function Side({ s, v, them }: { s: GameState; v: StageView; them?: boolean }) {
 }
 
 const range = (k: number): number[] => Array.from({ length: k }, (_, i) => i);
-/** Which way it is going, counted in the thing that decides it. */
+const TEN = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+/** How the two sides of a battle stand to each other, in words: "about six to four". */
+const against = (tide: number): string => { const a = Math.max(1, Math.min(9, Math.round(tide * 10))); return a === 5 ? 'about even' : `about ${TEN[a]} to ${TEN[10 - a]}`; };
+/** The exact figure behind the picture. */
+export function figureOf(v: StageView): string {
+  if (v.unit === 'line') return v.moment === 'won' || v.moment === 'lost' || v.moment === 'hidden' ? '' : `You and they: ${against(v.tide)}`;
+  if (v.unit !== 'votes' || !v.groups.length) return '';
+  const all = v.groups.reduce((a, g) => a + g.n, 0), mine = v.groups.reduce((a, g) => a + g.yours, 0);
+  if (v.kind === 'trial') return `${mine} of the ${all} jurors for you, as it looks now`;
+  return `${v.groups.map((g) => `${g.name} ${g.yours} of ${g.n}`).join(', ')}, by your agents' count`;
+}
+/** Which way it is going: people, or for one man's mind a balance. A battle needs neither: its own lines show it. */
 function Tide({ v }: { v: StageView }) {
-  const pct = Math.round(v.tide * 100);
-  if (v.unit === 'line') {
-    const N = 26, ours = Math.max(1, Math.min(N - 1, Math.round(N * v.tide)));
-    return (
-      <svg class="st-tide" viewBox="0 0 520 46" role="img" aria-label={v.says}>
-        {range(N).map((i) => { const mine = i < ours, x = 10 + i * 20 + (mine ? -3 : 3); return <g key={i} class={mine ? 'mine' : 'theirs'}>{[8, 26].map((y, r) => <path key={r} d={mine ? `M ${x - 6} ${y} h 11 v 13 h -11 Z` : `M ${x} ${y - 1} l 7 7.5 l -7 7.5 l -7 -7.5 Z`} />)}</g>; })}
-        <path class="st-mark" d={`M ${ours * 20} 1 V 45`} />
-      </svg>
-    );
-  }
+  if (v.unit === 'line' || v.unit === 'none' || v.poll) return null;
   if (v.unit === 'mind') {
     const a = (v.tide - 0.5) * -34, sin = Math.sin((a * Math.PI) / 180) * 92, cos = Math.cos((a * Math.PI) / 180) * 92;
     const pan = (x: number, y: number, c: string) => <g class={c}><path class="st-string" d={`M ${x} ${y} l -17 30 M ${x} ${y} l 17 30`} /><path d={`M ${x - 22} ${y + 30} h 44 c -6 12 -38 12 -44 0 Z`} /></g>;
@@ -85,24 +93,10 @@ function Tide({ v }: { v: StageView }) {
     );
   }
   if (v.unit === 'votes') {
-    const many = v.groups.length > 1;
-    return (
-      <div class={`st-votes ${many ? 'many' : ''}`} role="img" aria-label={`${v.says}. ${v.groups.map((g) => `${g.name}: ${g.yours} of ${g.n}`).join(', ')}`}>
-        {v.groups.map((g) => {
-          const w = g.n > 60 ? 7 : g.n > 30 ? 10 : 12, per = g.n > 60 ? 25 : g.n > 30 ? 25 : 24, rows = Math.ceil(g.n / per);
-          return (
-            <div class="st-group" key={g.name}>
-              <svg viewBox={`0 0 ${Math.min(per, g.n) * w} ${rows * (w + 2)}`} style={{ width: `${(Math.min(per, g.n) * w) / 16}rem` }} aria-hidden="true">
-                {range(g.n).map((i) => <path key={i} class={i < g.yours ? 'mine' : 'theirs'} d={`M ${(i % per) * w + 1} ${Math.floor(i / per) * (w + 2) + 1} h ${w - 2.4} v ${w - 0.6} h ${-(w - 2.4)} Z`} />)}
-              </svg>
-              <div class="st-count"><span>{g.name}</span> <b>{g.yours}</b> of {g.n}</div>
-            </div>
-          );
-        })}
-      </div>
-    );
+    const all = v.groups.reduce((a, g) => a + g.n, 0), mine = v.groups.reduce((a, g) => a + g.yours, 0);
+    return all ? <People mine={mine} all={all} label={`${v.says}. ${figureOf(v)}`} /> : null;
   }
-  const N = 30, up = Math.round((N * pct) / 100);
+  const N = 30, up = Math.round(N * v.tide);
   return (
     <svg class="st-tide st-tide-crowd" viewBox="0 0 520 44" role="img" aria-label={v.says}>
       {range(N).map((i) => { const x = 12 + i * 17.1, y = 24 + ((i * 7) % 5), on = (i * 11) % N < up, arm = v.kind === 'triumph' && on; return <g key={i} class={on ? 'mine' : 'theirs'}>{arm && <path class="st-arm" d={`M ${x + 5} ${y + 12} L ${x + 9} ${y - 12}`} />}<path d={`M ${x - 8} 44 C ${x - 8} ${y + 8} ${x - 5} ${y + 6} ${x} ${y + 6} C ${x + 5} ${y + 6} ${x + 8} ${y + 8} ${x + 8} 44 Z M ${x} ${y - 6} a 5 5.6 0 1 0 .1 0 Z`} /></g>; })}
@@ -110,23 +104,64 @@ function Tide({ v }: { v: StageView }) {
   );
 }
 
+/** Where a picture may be cut when the window is too low for all of it: 0 keeps its sky, 1 its foreground. */
+const FOCUS: Partial<Record<StageView['look']['set'], number>> = { forum: 0.18, campus: 0.45, curia: 0.6, night: 0.85, hall: 0.75, house: 0.8, road: 0.6, capitol: 0.15, treasury: 0.6, parade: 0.5, gate: 0.5, trophy: 0.5, retreat: 0.8 };
+const focusOf = (v: StageView): number => (v.kind === 'battle' ? 0.55 : v.kind === 'triumph' ? 0.12 : v.poll ? (v.poll.phase === 'count' ? 0.55 : v.look.set === 'curia' ? 0.18 : 0.3) : FOCUS[v.look.set] ?? 0.5);
 function Plate({ v }: { v: StageView }) {
   const box = useRef<HTMLDivElement>(null), key = plateKey(v);
   // the picture is drawn once for a scene; after that only the lines of battle move, and the day goes on (styles.css data-moment)
   const art = useMemo(() => stagePlate(v), [key]);
-  useLayoutEffect(() => { box.current?.style.setProperty('--st-front', `${Math.round(v.look.ground === 'rampart' ? (v.moment === 'before' ? 880 : v.moment === 'won' ? 900 : 800) : v.look.ground === 'walls' ? (v.moment === 'won' ? 860 : v.moment === 'lost' ? 620 : v.moment === 'before' ? 640 : 730) : frontAt(v.tide))}px`); }, [v.tide, v.moment, key]);
-  return <div class="st-art" data-moment={v.moment ?? 'press'} ref={box} dangerouslySetInnerHTML={{ __html: art }} />;
+  useLayoutEffect(() => { box.current?.style.setProperty('--st-front', `${Math.round(v.look.ground === 'rampart' ? (v.moment === 'before' ? 880 : v.moment === 'won' ? 900 : 800) : v.look.ground === 'walls' ? (v.moment === 'won' ? 860 : v.moment === 'lost' ? 620 : v.moment === 'before' ? 640 : 730) : frontAt(v.tide))}px`); box.current?.style.setProperty('--st-focus', `${focusOf(v)}`); }, [v.tide, v.moment, key]);
+  const label = v.kind === 'battle' ? `${v.says}. ${figureOf(v)}` : v.poll?.phase === 'count' ? 'Two crowds on the field, those who have voted for you and the others' : undefined;
+  return <div class="st-art" data-moment={v.moment ?? 'press'} ref={box} role={label ? 'img' : undefined} aria-label={label} dangerouslySetInnerHTML={{ __html: art }} />;
 }
 
-const ENDS: Record<StageView['kind'], [string, string]> = { battle: ['The day is yours', 'The day is lost'], trial: ['The verdict is for you', 'The verdict is against you'], election: ['', ''], triumph: ['', ''], funeral: ['', ''] };
+const ENDS: Record<StageView['kind'], [string, string]> = { battle: ['The day is yours', 'The day is lost'], trial: ['The verdict is for you', 'The verdict is against you'], election: ['', ''], triumph: ['', ''], funeral: ['', ''], honour: ['', ''] };
 
 /** An answer that ends on a number still ends its sentence. */
 const stop = (t: string) => (/[.!?…:;)"”’\]]\s*$/.test(t) ? t : `${t.trimEnd()}.`);
 
+/** The faces beside yours while it is counted: the same two whether you win or lose, so that they give nothing away. */
+const facing = (s: GameState, t: Tally): StageView['them'] => {
+  const rows = (s.player.lastElection?.rows ?? []).filter((r) => r.id !== s.playerId && s.people[r.id]?.alive).map((r) => r.id);
+  return [...new Set([...(t.rival ? [t.rival] : []), ...rows])].slice(0, 2).map((id) => ({ id, role: '' }));
+};
+/** The view of an election while it is counted (`k` groups heard) and when it is over. */
+function countView(s: GameState, v: StageView, t: Tally, k: number): StageView {
+  const c = counted(t, k), b = counted(t, Math.max(0, k - 1)), over = k >= t.beats.length;
+  const men = (x: number) => (t.need ? Math.min(SIDE + 5, Math.ceil((SIDE * x) / t.need)) : 0);
+  const says = !t.need ? '' : over ? `You have ${c.yours} of ${c.n} ${t.unit}. ${t.need} were needed.` : k ? `You have ${c.yours}, and need ${t.need}.` : `${t.need} ${t.unit} are needed.`;
+  return { ...v, unit: 'none', groups: [], says, them: over ? v.them : facing(s, t), ...(t.need || over ? { poll: { phase: over ? t.end : 'count' as const, mine: men(c.yours), his: men(c.his), was: [men(b.yours), men(b.his)] as [number, number] } } : {}) };
+}
+const WAITING: Record<Tally['unit'], string> = {
+  tribes: 'The last men are over the bridges, and the baskets go up to the platform. The herald will cry the thirty-five tribes in the order of the lot, and any man who has eighteen of them is elected.',
+  centuries: 'The baskets go up to the platform, and the clerks begin. The richest have voted first, as they always do. There are a hundred and ninety-three centuries, and any man who has ninety-seven of them is elected.',
+  votes: 'The doors are shut. The presiding senator has the names in front of him, and the House gives its votes. It takes a long time, and none of it may be seen to matter to you.',
+  names: 'A letter has come from the court, and the House has been called to hear it. Next year\'s consuls are in it. The Senate will not be asked what it thinks.',
+};
+const HEAR: Record<Tally['unit'], [string, string]> = { tribes: ['Hear the first tribes.', 'Hear the next.'], centuries: ['Hear the first centuries.', 'Hear the next.'], votes: ['Listen.', 'Listen for the next.'], names: ['Listen.', 'Wait for the names.'] };
+/** The count so far, group by group. */
+function Count({ s, t, k }: { s: GameState; t: Tally; k: number }) {
+  if (!t.need || !k) return null;
+  const c = counted(t, k), rival = t.rival ? s.people[t.rival] : undefined;
+  return (
+    <table class="st-count">
+      <thead><tr><th scope="col">{t.unit === 'votes' ? 'The House' : cap(t.unit)}</th><th scope="col">You</th><th scope="col">{rival ? shortName(rival) : 'Others'}</th></tr></thead>
+      <tbody>{t.beats.slice(0, k).map((b, i) => <tr key={i} class={i === k - 1 ? 'new' : ''}><th scope="row">{b.name}</th><td>{b.yours} of {b.n}</td><td>{b.his}</td></tr>)}</tbody>
+      <tfoot><tr><th scope="row">{k < t.beats.length ? 'So far' : 'Where the counting stopped'}</th><td>{c.yours} of {c.n}</td><td>{c.his}</td></tr></tfoot>
+    </table>
+  );
+}
+const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+
 export function StageWindow({ s }: { s: GameState }) {
   const said = store.stageSaid, over = said?.ended ? said : undefined;
   const pe = over ? undefined : s.pending[0], ev = pe && EVENTS[pe.eventId];
-  const now = pe ? stageView(s, pe) : undefined;
+  // an election is counted before it is told: how many groups have been heard, for this result and no other
+  const [heard, setHeard] = useState<{ of: unknown; k: number }>({ of: undefined, k: 0 });
+  const tally = useMemo(() => (pe ? tallyOf(s, pe.eventId, pe.ctx) : undefined), [pe]);
+  const k = tally ? (heard.of === pe ? heard.k : 0) : 0, counting = !!tally && k < tally.beats.length;
+  const seen = pe ? stageView(s, pe) : undefined, now = seen && tally ? countView(s, seen, tally, k) : seen;
   const v = over?.view ?? now;
   const before = !over && said && now && said.view.kind === now.kind ? said : undefined;
   const words = (t: string) => rulerWords(s, t);
@@ -136,6 +171,7 @@ export function StageWindow({ s }: { s: GameState }) {
     if (!pe || !ev || !now) return;
     const title = words(ev.title(s, pe.ctx)), was = digest(s);
     const text = resolveEvent(s, i);
+    holdCount(s, pe.eventId);
     cleanPending(s);
     if (stageAsk(s, s.pending[0])) openStages(s);
     play(kindFor(text));
@@ -143,15 +179,17 @@ export function StageWindow({ s }: { s: GameState }) {
     const next = s.pending[0] && !s.gameOver ? stageView(s, s.pending[0]) : undefined;
     const on = goesOn(now, next);
     // when results are asked to be quiet, a scene that is over simply closes
-    store.stageSaid = !on && (!text || store.prefs.events === 'quiet') ? undefined : { game: s, view: on ? now : end.view, won: end.won, title, text, ended: !on };
+    store.stageSaid = !on && (!text || store.prefs.events === 'quiet') ? undefined : { game: s, view: on ? now : now.poll ? { ...end.view, says: now.says } : end.view, won: end.won, title, text, ended: !on };
     store.commit();
   };
   const leave = () => { store.stageSaid = undefined; store.emit(); };
-  const shown = ev && pe ? ev.options.map((o, i) => ({ o, i })).filter(({ o }) => !o.hidden?.(s, pe.ctx)) : [];
-  const act = useRef({ choose, leave, shown, over }); act.current = { choose, leave, shown, over };
+  const hear = (n: number) => { if (tally) setHeard({ of: pe, k: Math.min(n, tally.beats.length) }); };
+  const shown = ev && pe && !counting ? ev.options.map((o, i) => ({ o, i })).filter(({ o }) => !o.hidden?.(s, pe.ctx)) : [];
+  const act = useRef({ choose, leave, shown, over, counting, hear, k }); act.current = { choose, leave, shown, over, counting, hear, k };
   const at = over ?? pe;
   useEffect(() => {
-    if (pe) play(kindForEvent(pe.eventId, ev?.image));
+    // what an election sounds like is not heard before it is known
+    if (pe && !counting) play(kindForEvent(pe.eventId, ev?.image));
     // a new step begins at its beginning, for the eye and for the keyboard
     const box = top.current?.closest<HTMLElement>('.modal');
     if (box) { box.scrollTop = 0; (act.current.over && lastBy() === 'pad' ? firstChoice(box) ?? box : box).focus({ preventScroll: true }); }
@@ -160,20 +198,22 @@ export function StageWindow({ s }: { s: GameState }) {
       const a = act.current;
       if (a.over) { if (e.key === 'Enter' && !e.repeat && !(e.target as HTMLElement | null)?.closest?.('button')) { e.preventDefault(); a.leave(); } return; }
       if (!/^[1-9]$/.test(e.key) || e.repeat) return;
+      if (a.counting) { if (e.key === '1' || e.key === '2') { e.preventDefault(); a.hear(e.key === '1' ? a.k + 1 : 99); } return; }
       const pick = a.shown[Number(e.key) - 1];
       if (!pick || !pe || pick.o.blocked?.(s, pe.ctx)) return;
       e.preventDefault(); a.choose(pick.i);
     };
     document.addEventListener('keydown', key);
     return () => document.removeEventListener('keydown', key);
-  }, [at]);
+  }, [at, counting]);
   if (!v) return null;
-  const head = over ? '' : ev && pe ? words(ev.title(s, pe.ctx)) : '';
+  const head = over ? '' : counting ? (tally!.need ? 'The Count' : 'A Letter from the Court') : ev && pe ? words(ev.title(s, pe.ctx)) : '';
   const verdict = over ? (over.won === 'won' ? ENDS[v.kind][0] : over.won === 'lost' ? ENDS[v.kind][1] : '') : '';
   return (
     <Modal size="stage">
-      <div class={`st st-${v.kind}`} ref={top}>
+      <div class={`st st-${v.kind} ${!counting && (over ? v.kind === 'election' : shown.length === 1) ? 'st-one' : ''}`} ref={top}>
         <Plate v={v} />
+        <div class="st-foot">
         <div class="st-band">
           <Side s={s} v={v} />
           <div class="st-mid">
@@ -181,21 +221,27 @@ export function StageWindow({ s }: { s: GameState }) {
             <h2>{over ? verdict || over.title : head}</h2>
             {v.of > 1 && <ol class="st-steps" aria-label={`Step ${v.step} of ${v.of}`}>{range(v.of).map((i) => <li key={i} class={i + 1 === v.step && !over ? 'on' : i + 1 <= v.step ? 'past' : ''}>{NUMERAL[i + 1] ?? i + 1}</li>)}</ol>}
             <Tide v={v} />
-            <p class="st-says">{v.says}</p>
+            {v.says && <p class="st-says" aria-live={counting ? 'polite' : undefined}>{v.says}</p>}
+            {figureOf(v) && !over && <p class="st-figure-words">{figureOf(v)}</p>}
           </div>
           <Side s={s} v={v} them />
         </div>
         <div class="st-body">
           <div class="st-text">
-            {before && <div class={`st-said ${before.won ?? ''}`}><Lexed text={stop(before.text)} year={s.year} marked /></div>}
+            {before && !k && <div class={`st-said ${before.won ?? ''}`}><Lexed text={stop(before.text)} year={s.year} marked /></div>}
             {over ? <div class={`st-said ${over.won ?? ''}`}>{verdict && <h3>{over.title}</h3>}<Lexed text={stop(over.text)} year={s.year} marked /></div>
+              : counting ? <div class="st-beat" aria-live="polite"><p>{k && tally!.beats[k - 1].text ? tally!.beats[k - 1].text : WAITING[tally!.unit]}</p></div>
               : ev && pe && <EventText text={words(ev.text(s, pe.ctx))} year={s.year} />}
             {pe && !over && pe.eventId === 'succession' && s.people[String(pe.ctx.deadId)] && <LifeStrip s={s} dead={s.people[String(pe.ctx.deadId)]} last={Number(pe.ctx.age)} heir={s.people[s.playerId]} />}
-            {pe && (pe.eventId === 'election_won' || pe.eventId === 'election_lost') && s.player.lastElection?.office === pe.ctx.office && <ElectionBoard s={s} />}
+            {tally && counting && <Count s={s} t={tally} k={k} />}
+            {tally && !counting && tally.need > 0 && <details class="board"><summary>How the {tally.unit} went</summary><Count s={s} t={tally} k={k} /></details>}
+            {pe && !counting && (pe.eventId === 'election_won' || pe.eventId === 'election_lost') && s.player.lastElection?.office === pe.ctx.office && <ElectionBoard s={s} />}
           </div>
           <div class="st-does">
             {over ? <button class="btn primary st-on" data-first onClick={leave}>Continue</button> : pe && (
               <div class="opts">
+                {counting && <button class="btn opt" data-first onClick={() => hear(k + 1)}><kbd class="key">1</kbd>{HEAR[tally!.unit][k ? 1 : 0]}</button>}
+                {counting && <button class="btn opt" onClick={() => hear(99)}><kbd class="key">2</kbd>Go straight to the result.</button>}
                 {shown.map(({ o, i }, n) => {
                   const why = o.blocked?.(s, pe.ctx);
                   return (
@@ -209,6 +255,7 @@ export function StageWindow({ s }: { s: GameState }) {
             )}
             {!over && tutorialActive() && <p class="tut-line small">The tour waits while you answer. <button class="linkish" onClick={closeTutorial}>Leave the tour</button></p>}
           </div>
+        </div>
         </div>
       </div>
     </Modal>

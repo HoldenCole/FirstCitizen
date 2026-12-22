@@ -14,6 +14,7 @@ import { monthsFor } from '../data/world';
 import { debtorSenators, kinSenators, player, shortName, yearLabel, rankOf, stat, opinionTip } from '../engine/util';
 import { OFFICES } from '../data/offices';
 import { Magistrates, SenateSeats } from './curia';
+import { People } from './people';
 import { SEND_ROUND, askedLine, headsHere, inHouse, notAsked, powerLine, remitOf, sendRound, tooFew } from '../engine/curiaDay';
 import { followers } from '../engine/followingState';
 
@@ -271,7 +272,7 @@ function MotionSupport({ s }: { s: GameState }) {
       {m.route === 'senate' ? (
         <>
           <div class="spread small"><span>Projected: <b class="good">{yes} aye</b> · <b class="bad">{no} nay</b></span><span>{yes > no ? 'Likely to pass' : 'Likely to fail'}</span></div>
-          <div class="vote-bar"><div class="yes" style={{ width: `${(yes / total) * 100}%` }} /><div class="no" style={{ width: `${(no / total) * 100}%` }} /><div class="mid" /></div>
+          <People mine={yes} all={total} label={`${yes} aye, ${no} nay`} />
         </>
       ) : (
         <p class="small">A tribune has taken this bill straight to the Plebeian Council. The people vote at the end of the month — the Senate can only watch (or a tribune can veto).</p>

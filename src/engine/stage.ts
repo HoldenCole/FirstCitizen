@@ -25,6 +25,7 @@ import { liveRival, withDay } from './electionEve';
 import { factionName, imperialNames } from './factionNames';
 import { speechOdds } from './followerTrial';
 import { governorOf } from './provstate';
+import { childrenNow, motherNow, wifeNow } from './intima';
 import { isChristian } from './religionState';
 import { ancestralMasks } from './rivalFuneral';
 import { isWall, rankTitle } from './soldier';
@@ -33,12 +34,12 @@ import { dayOf, fieldOf, folkOf, generalOf, hotLand, type Folk, type Moment, typ
 import { houseHasMasks, player, shortName, yearLabel } from './util';
 
 type Ctx = Record<string, string | number>;
-export type StageKind = 'battle' | 'trial' | 'election' | 'triumph' | 'funeral';
+export type StageKind = 'battle' | 'trial' | 'election' | 'triumph' | 'funeral' | 'honour';
 /** who the enemy is, to look at */
 export type FoeLook = 'tribes' | 'dacians' | 'riders' | 'mailed' | 'pikes' | 'punic' | 'romans' | 'hillmen' | 'slaves';
 export type BattleGround = Ground | 'walls' | 'pass' | 'lake' | 'desert' | 'marsh' | 'sea' | 'rampart';
 /** where a trial is held: a court of the Forum, the emperor's audience hall, the Senate house */
-export type StageSet = 'forum' | 'hall' | 'curia' | 'campus' | 'night' | 'house' | 'road';
+export type StageSet = 'forum' | 'hall' | 'curia' | 'campus' | 'night' | 'house' | 'road' | 'capitol' | 'treasury' | 'parade' | 'gate' | 'trophy' | 'retreat';
 
 /** What an event may ask for. */
 export interface StageAsk {
@@ -69,9 +70,12 @@ export interface StageView {
   tide: number;
   /** a battle: how far the day has gone */
   moment?: Moment;
+  /** an election being counted, or its end: the figures of the two crowds, and how many had come before (ui/momentArt.ts) */
+  poll?: { phase: 'count' | 'won' | 'near' | 'rout'; mine: number; his: number; was: [number, number] };
   /** what the tide is counted in, and how it stands in words */
-  unit: 'line' | 'votes' | 'mind' | 'crowd'; groups: TideGroup[]; says: string;
-  look: { ground: BattleGround; foe: FoeLook; age: Age; set: StageSet; rite: 'noble' | 'plain' | 'christian'; winter: boolean; elephants: boolean; horse: boolean; woman: boolean; burns: boolean; year: number; sky?: Sky; folk?: Folk; dry?: boolean };
+  unit: 'line' | 'votes' | 'mind' | 'crowd' | 'none'; groups: TideGroup[]; says: string;
+  look: { ground: BattleGround; foe: FoeLook; age: Age; set: StageSet; rite: 'noble' | 'plain' | 'christian'; winter: boolean; elephants: boolean; horse: boolean; woman: boolean; burns: boolean; year: number; sky?: Sky; folk?: Folk; dry?: boolean;
+    /** those of his own who stand by, on the day he enters office */ wife?: boolean; mother?: boolean; children?: number; /** an office: whose day it is */ office?: string };
 }
 
 const warById = (s: GameState, id: unknown) => s.world.wars.find((w) => w.id === String(id ?? ''));
@@ -147,6 +151,8 @@ const battleSays = (m: Moment | undefined, v: number, wall = false): string => (
 const JURY = ['The benches are against you', 'The benches lean away from you', 'The benches are divided', 'The benches lean your way', 'The benches are with you'];
 const JUDGE = ['His mind is made up against you', 'He leans away from you', 'He has not decided', 'He leans your way', 'He is with you'];
 const VOTES = ['The count runs against you', 'You are behind', 'It is too close to call', 'You are ahead', 'The count runs with you'];
+/** ...before a vote has been cast, as your agents guess it. */
+const EVE = ['You are far behind', 'You are behind', 'It is too close to call', 'You are ahead', 'You are far ahead'];
 const CROWD = ['The street is cold and quiet', 'A few voices, no more', 'The street is watching', 'The street is warm', 'The whole street is with you'];
 const MOURN = ['Few have come', 'The house and its neighbours', 'A fair crowd has come', 'The road is lined with people', 'The whole quarter has come'];
 const WAKE = ['The house is quiet', 'A few neighbours have come', 'Visitors come and go', 'The atrium is full', 'They are waiting in the street'];
@@ -186,6 +192,7 @@ export function stageView(s: GameState, pe: PendingEvent): StageView | undefined
   else if (kind === 'trial') trialView(s, c, main, v);
   else if (kind === 'election') electionView(s, c, main, v);
   else if (kind === 'triumph') triumphView(s, main, v);
+  else if (kind === 'honour') honourView(s, c, v);
   else funeralView(s, c, main, v, id === 'stage_atrium' || id === 'stage_heir');
   if (ask.us) v.us.push(...ask.us.filter((x) => alive(s, x) && x !== me.id).map((x) => ({ id: x, role: '' })));
   if (ask.them) v.them = ask.them.filter((x) => alive(s, x)).map((x) => ({ id: x, role: '' }));
@@ -199,7 +206,8 @@ export function stageView(s: GameState, pe: PendingEvent): StageView | undefined
   if (ask.elephants !== undefined) v.look.elephants = ask.elephants;
   if (kind === 'battle') v.moment = ask.moment ?? momentOf(id, v);
   v.tide = clamp(v.tide, 0.04, 0.96);
-  v.says = v.look.set === 'house' && kind === 'funeral' ? WAKE[fifth(v.tide)] : sayOf(kind, v.unit, v.tide, v.moment, v.look.ground === 'walls');
+  v.says = kind === 'honour' ? '' : v.look.set === 'house' && kind === 'funeral' ? WAKE[fifth(v.tide)] : sayOf(kind, v.unit, v.tide, v.moment, v.look.ground === 'walls');
+  if (kind === 'election' && id !== 'election_won' && id !== 'election_lost') v.says = EVE[fifth(v.tide)];
   // the scene is seen when the month has turned; it is headed with the month in which it happened
   const on = (kind === 'battle' ? dayOf(c, id) : kind === 'election' ? voteOf(s, id) : undefined) ?? s;
   v.place = `${v.place}, ${monthsFor(on.year)[on.month] ?? MONTHS[on.month]} ${yearLabel(on.year)}`;
@@ -208,7 +216,7 @@ export function stageView(s: GameState, pe: PendingEvent): StageView | undefined
 
 /** The poll was held in the month before its result is told. */
 const voteOf = (s: GameState, id: string): { year: number; month: number } | undefined =>
-  ((id === 'election_won' || id === 'election_lost') && s.player.lastElection ? { year: s.player.lastElection.year, month: ELECTION_MONTH } : undefined);
+  ((id === 'election_won' || id === 'election_lost') && s.player.lastElection ? { year: s.player.lastElection.year, month: s.player.lastElection.month ?? ELECTION_MONTH } : undefined);
 
 /** How far the day has gone at this step of it. */
 function momentOf(id: string, v: StageView): Moment {
@@ -303,6 +311,16 @@ function electionView(s: GameState, c: Ctx, id: string, v: StageView): void {
   v.groups = voters(s, office, v.tide);
 }
 
+/** A day of his own: nothing is weighed, and those who belong to him are there. */
+function honourView(s: GameState, c: Ctx, v: StageView): void {
+  v.unit = 'none'; v.of = 1; v.step = 1;
+  const wife = wifeNow(s), mother = motherNow(s);
+  v.look.wife = !!wife; v.look.mother = !!mother; v.look.children = Math.min(3, childrenNow(s).length);
+  v.look.office = String(c.office ?? '');
+  if (c.prov) v.look.dry = hotLand(String(c.prov)) || undefined;
+  if (c.name) { v.look.foe = foeLook(String(c.name)); v.look.folk = folkOf(String(c.name)); }
+}
+
 /** The people beaten in the last war won under the player's command, from the annals: the captives walk in his triumph. */
 export function beaten(s: GameState): string {
   for (let i = s.log.length - 1; i >= 0; i--) { const m = /^VICTORY: the war against (.+) in .+ is won under your command!/.exec(s.log[i].text); if (m) return m[1]; }
@@ -371,4 +389,4 @@ export function stageEnd(s: GameState, v: StageView, pe: PendingEvent, was: Reco
   return { view, won };
 }
 /** Whether the scene now first in the queue carries on the one just answered. */
-export const goesOn = (from: StageView, to: StageView | undefined): boolean => !!to && to.kind === from.kind && to.step > from.step && to.of > 1;
+export const goesOn = (from: StageView, to: StageView | undefined): boolean => !!to && to.kind === from.kind && (to.step > from.step || (to.kind === 'election' && to.step === from.step)) && to.of > 1;

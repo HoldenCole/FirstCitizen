@@ -1,0 +1,74 @@
+/* ═══════ R545a: the great days. The picture is as large as the words allow and keeps its subject whole; the words stand
+   under it in three columns: who and where, what is happening, what you may do. ═══════ */
+
+/* the picture: a sheet of 1600 by 620 that always covers its frame; what must be cut is cut where the scene can spare it
+   (--st-focus: 0 keeps the sky, 1 the foreground) */
+.st-art { container-type: size; }
+.st-art > .st-plate, .st-art > .st-field { --st-w: max(100cqw, 258.07cqh); position: absolute; inset: auto; width: var(--st-w); height: calc(var(--st-w) * 0.3875); left: calc((100cqw - var(--st-w)) / 2); top: calc((100cqh - var(--st-w) * 0.3875) * var(--st-focus, 0.5)); }
+.st-field > .st-plate { width: 100%; height: 100%; }
+
+/* people for a gauge */
+.st-people { max-width: 24rem; }
+.st-people .mine path { fill: var(--rubric); stroke: var(--rubric); stroke-width: 0.9; } .st-people .mine path.st-arm { fill: none; stroke-width: 2.6; stroke-linecap: round; }
+/* the Senate: a small man for every seat, on his bench or on his side of the house */
+.curia svg.curia-key { display: inline-block; width: 0.8rem; height: 0.95rem; margin: 0 4px 0 0; vertical-align: -2px; }
+@media (prefers-reduced-motion: reduce) { .curia .curia-man { transition: none !important; } }
+.st .st-people .theirs path, .st-people .theirs path { fill: color-mix(in srgb, var(--ink-soft) 42%, var(--paper-hi)); stroke: none; }
+.st-figure-words { margin: 2px 0 0; font-size: 0.92rem; line-height: 1.35; color: var(--ink-soft); }
+
+/* those who have come over since the last group was cried */
+@keyframes st-come-l { from { transform: translateX(150px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes st-come-r { from { transform: translateX(-150px); opacity: 0; } to { transform: none; opacity: 1; } }
+.st-new { animation: st-come-l 0.7s ease-out backwards; } .st-new.st-from-r { animation-name: st-come-r; }
+
+/* the count, as a clerk would write it */
+.st-beat p { margin: 0; }
+.st-text .st-count { width: 100%; border-collapse: collapse; margin: 12px 0 0; font-size: 0.95rem; line-height: 1.35; color: var(--ink); border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.st-text .st-count th { font-weight: 400; text-align: left; } 
+.st-text .st-count :is(td, thead th + th) { text-align: right; padding-left: 14px; white-space: nowrap; font-variant-numeric: tabular-nums lining-nums; }
+@media (max-width: 700px) { .st-text .st-count thead th + th { white-space: normal; } }
+.st-text .st-count thead th { color: var(--ink-soft); font-style: italic; font-size: 0.9rem; border-bottom: 1px solid var(--rule); }
+.st-text .st-count :is(td, th) { padding-top: 3px; padding-bottom: 3px; vertical-align: top; }
+.st-text .st-count td:nth-child(2) { color: var(--rubric); }
+.st-text .st-count tbody tr:not(.new) { color: var(--ink-soft); } .st-text .st-count tbody tr:not(.new) td { color: inherit; }
+.st-text .st-count tfoot :is(td, th) { border-top: 1px solid var(--rule); font-weight: 600; }
+/* everyone who stood */
+.st .board { border: 0; background: none; margin: 10px 0 0; padding: 0; font-size: 0.95rem; }
+.board summary { cursor: pointer; font-style: italic; color: var(--ink-soft); }
+.board ol { margin: 6px 0 0; padding-left: 2.2em; } .board li { padding: 1px 0; } .board li.you { font-weight: 600; } .board li em { color: var(--rubric); }
+
+@media (min-width: 1100px) {
+  .st { height: 100%; min-height: 0; }
+  .modal.modal-stage:has(.st) { display: flex; flex-direction: column; }
+  .st { flex: 1 0 100%; min-height: 100%; height: auto; }
+  .st-art { flex: 1 1 auto; min-height: 54vh; max-height: none; }
+  .st-foot { flex: none; display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr) minmax(0, 1.28fr); gap: 0 2.4rem; align-items: start; width: 100%; max-width: 112rem; margin: 0 auto; padding: 14px 40px 18px; box-sizing: border-box; }
+  .st-band { display: grid; grid-template-columns: auto auto; justify-content: space-between; gap: 10px 14px; padding: 0; margin: 0; border: 0; width: auto; max-width: none; }
+  .st-mid { grid-column: 1 / -1; grid-row: 1; text-align: left; }
+  .modal .st-mid h2 { font-size: 1.62rem; line-height: 1.1; margin: 1px 0 5px; text-align: left; }
+  .st-steps { justify-content: flex-start; margin-bottom: 6px; gap: 14px; }
+  .st-tide { margin: 0; } .st-tide-mind { max-width: 10rem; }
+  .st-says { margin: 2px 0 0; }
+  .st-body { display: contents; }
+  .st-text { font-size: 1.05rem; line-height: 1.5; }
+  .st-text .ev-text p { margin: 0 0 0.6em; }
+  .st-side { gap: 10px; }
+  .st:not(.st-election) .st-side { flex-direction: column; gap: 6px; }
+  /* small faces with their names beside them: in an election your own needs none */
+  .st-person { width: auto; max-width: 8.6rem; display: flex; gap: 7px; align-items: center; text-align: left; } .st-them .st-person:nth-child(n+3) { display: none; }
+  html:is([data-text="130"], [data-text="150"]) .st-side > * { min-width: 0; }
+  .st-person .portrait, .st-figure { flex: none; margin: 0; } .st-person .portrait.face canvas { width: 40px !important; height: 48px !important; } .st-figure { width: 40px; height: 48px; }
+  .st-name { overflow-wrap: normal; font-size: 0.8rem; line-height: 1.18; margin: 0; } .st-name span { font-size: 0.76rem; }
+  .st-election .st-us .st-name, .st-election.st-one .st-side { display: none; }
+  .st-honour .st-side { display: none; }
+  .modal .st .opt { padding-top: 6px; padding-bottom: 6px; }
+  /* a scene with one answer has it under its title, and its words in two columns */
+  .st-one .st-foot { grid-template-columns: minmax(0, 21rem) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 10px 3rem; }
+  .st-one .st-text { grid-column: 2; grid-row: 1 / span 2; columns: 2; column-gap: 2.6rem; } .st-one .st-text p { orphans: 2; widows: 2; }
+  .st-one .st-text :is(.board, .st-said) { break-inside: avoid; }
+  .st-one .st-does { grid-column: 1; grid-row: 2; }
+}
+@media (min-width: 1700px) and (min-height: 950px) { .st-foot { grid-template-columns: minmax(0, 25rem) minmax(0, 1fr) minmax(0, 1.2fr); gap: 0 3.4rem; padding: 22px 56px 30px; } .st-text { font-size: 1.16rem; } .modal .st-mid h2 { font-size: 2.05rem; } .st-person { max-width: 11rem; } .st-person .portrait.face canvas { width: 60px !important; height: 72px !important; } .st-figure { width: 60px; height: 72px; } .st-name { font-size: 0.9rem; } }
+@media (max-width: 1099px) and (min-width: 721px) { .st-art { flex: 0 0 auto; height: min(38.75vw, 50vh); max-height: none; } .st-honour .st-band { grid-template-columns: 1fr; } .st-honour .st-side { display: none; } }
+@media (max-width: 720px) { .st-honour .st-side { display: none; } .st-art { height: 33vh; min-height: 200px; } .st-text .st-count { font-size: 0.92rem; } }
+@media (prefers-reduced-motion: reduce) { .st-new { animation: none; } }

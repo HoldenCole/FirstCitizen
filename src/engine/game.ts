@@ -22,6 +22,7 @@ import './rivalDeals';
 import './salutatio';
 import './festa'; // keep a festival by choice (R531)
 import './electionEve';
+import './moments';
 import './convivium';
 import './elder';
 import './familyVoices';

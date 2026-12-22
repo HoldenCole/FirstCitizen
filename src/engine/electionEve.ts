@@ -8,7 +8,7 @@ import { OFFICES, officeship } from '../data/offices';
 import { chance, pick } from './rng';
 import { addOpinion, log, seatsFor, shortName } from './util';
 import { emperorNames } from './historyLock';
-import { projectRace, senateChooses, SUREST, winChance } from './elections';
+import { canvassed, crowding, holdElections, projectRace, senateChooses, SUREST, winChance } from './elections';
 import * as fx from './effects';
 import { sceneLevel, sceneNums } from './sceneRules';
 
@@ -24,6 +24,10 @@ export function chanceAfter(now: number, after: number): string {
 /** The best chance there is: silver, influence or sweat spent on it would buy nothing, so those moves are blocked. */
 const certain = (p: number) => p >= SUREST;
 export const CERTAIN = 'Your chance is already as good as it can be: this would buy nothing.';
+/** A purchase that would not move the chance shown is not sold: it says why. */
+const spentOut = (now: number, after: number, why: string): string | null => (Math.round(after * 100) === Math.round(now * 100) ? `${why} (your chance would stay at ${Math.round(now * 100)}%)` : null);
+const BOUGHT = 'One night of silver would change nothing now';
+const SHOWN = 'One more morning on the Campus would change nothing now';
 const eveCertain = (s: GameState) => { const c = s.player.candidacy; return !!c && certain(winChance(s, c.office)); };
 /** The men an election fills: "consuls", "tribunes of the plebs". */
 export const officePlural = (office: string) => (office === 'tribune_plebs' ? 'tribunes of the plebs' : `${(OFFICES[office]?.name ?? office).toLowerCase()}s`);
@@ -49,8 +53,16 @@ const GREET = 2;
 const TRIBES = ['tribe Romilia', 'tribe Pollia', 'tribe Galeria', 'tribe Fabia', 'tribe Cornelia', 'tribe Aemilia', 'tribe Voltinia'];
 /** The prerogative century's vote moves the rest: applied once, when polling day is resolved. */
 const omen = (s: GameState) => (s.flags.omenYear === s.year ? 0 : s.flags.prerogFor ? OMEN : -OMEN);
-const applyOmen = (s: GameState) => { if (s.flags.omenYear !== s.year) { s.player.candidacy!.effort = Math.max(0, s.player.candidacy!.effort + omen(s)); s.flags.omenYear = s.year; } };
-export const withDay = (s: GameState, d: number) => chanceIf(s, (c) => { const x = omen(s) + d; c.effort += x; return () => { c.effort -= x; }; });
+/** The least the omen is worth in votes. It works through the canvassing; for a man who has canvassed all that can be
+ *  canvassed that alone would move nothing, and the others do follow the first (Cicero, On Divination 1.103). */
+const FOLLOW = 2;
+const follow = (c: NonNullable<GameState['player']['candidacy']>, x: number): number => {
+  const k = crowding(c.office), moved = canvassed(c.effort + x, k) - canvassed(c.effort, k);
+  return x > 0 ? Math.max(0, FOLLOW - moved) : x < 0 ? Math.min(0, -FOLLOW - moved) : 0;
+};
+const applyOmen = (s: GameState) => { if (s.flags.omenYear !== s.year) { const c = s.player.candidacy!, x = omen(s); const f = follow(c, x); if (f) c.omen = f; c.effort = Math.max(0, c.effort + x); s.flags.omenYear = s.year; } };
+/** The chance today, with the omen counted and `d` more canvassing; `quiet`: the omen is undone. */
+export const withDay = (s: GameState, d: number, quiet = false) => chanceIf(s, (c) => { const o = quiet ? 0 : omen(s), was = c.omen, x = o + d, f = follow(c, o); c.effort += x; if (f) c.omen = f; return () => { c.effort -= x; c.omen = was; if (was === undefined) delete c.omen; }; });
 export const liveRival = (s: GameState) => { const r = s.player.candidacy?.rival; return r && !r.withdrawn && s.people[r.id]?.alive ? r : undefined; };
 
 export function electionEveMonthly(s: GameState): void {
@@ -71,6 +83,20 @@ export function electionEveMonthly(s: GameState): void {
   // written tablets came in with the ballot laws of 139–107 BC (the Senate's own vote, from AD 14, returned above)
   const tablets = s.year >= -139;
   if (tablets && !certain(w) && s.player.candidacy?.rival && chance(s, BASKETS)) s.pending.push({ eventId: 'polling_baskets', ctx: {} }); // the count, at the ballot baskets
+}
+
+const DAY = new Set(['election_eve', 'senate_eve', 'polling_day', 'polling_baskets']);
+/** The last thing a candidate can do on the day has been done: the votes are counted at once, and what they came to is the
+ *  next scene. Only the window calls this (ui/stage.tsx), as with the first steps of a scene (stageBeats.ts); played by a
+ *  bot, or by a man who was away, the vote is held when the month ends, as it always was. True if it was held. */
+export function holdCount(s: GameState, answered: string): boolean {
+  const c = s.player.candidacy;
+  if (!DAY.has(answered) || !c || c.year !== pollYear(s) || toPolls(s) !== 0 || s.gameOver || s.pending.some((p) => DAY.has(p.eventId))) return false;
+  const waiting = s.pending.splice(0);
+  holdElections(s);
+  const told = s.pending.filter((p) => p.eventId === 'election_won' || p.eventId === 'election_lost');
+  s.pending = [...told, ...waiting, ...s.pending.filter((p) => !told.includes(p))];
+  return true;
 }
 
 /** The emperor on the throne, if it is another man and he is alive. */
@@ -220,10 +246,10 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Sleep. You have done what you can.', hint: (s) => `Stress +2; your chance stays at ${pct(winChance(s, s.player.candidacy!.office))}`, effect: (s) => fx.join('You sleep badly, and rise before dawn', fx.stress(s, 2)) },
       { label: 'Spend the night going round the consulars\' doors.', hint: (s) => `Influence −${CALLS_INFLUENCE}; stress +4; ${chanceAfter(winChance(s, s.player.candidacy!.office), withWalk(s))}`,
-        blocked: (s) => (eveCertain(s) ? CERTAIN : s.player.influence < CALLS_INFLUENCE ? `You need ${CALLS_INFLUENCE} influence.` : null),
+        blocked: (s) => (eveCertain(s) ? CERTAIN : s.player.influence < CALLS_INFLUENCE ? `You need ${CALLS_INFLUENCE} influence.` : spentOut(winChance(s, s.player.candidacy!.office), withWalk(s), 'One more night of doors would change nothing now')),
         effect: (s) => { s.player.candidacy!.effort += WALK; return fx.join('Door after door, lamp after lamp: old men in their night-tunics hear you out and promise nothing', fx.influence(s, -CALLS_INFLUENCE), fx.stress(s, 4)); } },
       { label: 'Send a dinner and a present to each of the consulars.', hint: (s) => `−${GIFTS.toLocaleString()} denarii; ${chanceAfter(winChance(s, s.player.candidacy!.office), withGifts(s))}; your exposure to a bribery charge grows (+${GIFTS_EXPOSURE})`,
-        blocked: (s) => (eveCertain(s) ? CERTAIN : s.player.money < GIFTS ? `You need ${GIFTS.toLocaleString()} denarii.` : null),
+        blocked: (s) => (eveCertain(s) ? CERTAIN : s.player.money < GIFTS ? `You need ${GIFTS.toLocaleString()} denarii.` : spentOut(winChance(s, s.player.candidacy!.office), withGifts(s), 'One more present would change nothing now')),
         effect: (s) => { s.player.candidacy!.spent += GIFTS; s.player.bribeRisk += GIFTS_EXPOSURE; return fx.join('Silver cups and Falernian go out from your house to every consular on the Palatine and the Esquiline', fx.money(s, -GIFTS), `bribery exposure +${GIFTS_EXPOSURE}`); } },
     ],
   },
@@ -263,14 +289,14 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Sleep. You have done what you can.', hint: (s) => `Your chance stays at ${pct(winChance(s, s.player.candidacy!.office))}`, effect: (s) => fx.join('You sleep badly, and rise before dawn', fx.stress(s, 2)) },
       { label: 'Send the divisores into the tribes with silver.', hint: (s) => `−${BRIBE.toLocaleString()} denarii; ${chanceAfter(winChance(s, s.player.candidacy!.office), withBribe(s))}; your exposure to a bribery charge grows (+12)`,
-        blocked: (s) => (eveCertain(s) ? CERTAIN : s.player.money < BRIBE ? `You need ${BRIBE.toLocaleString()} denarii.` : null),
+        blocked: (s) => (eveCertain(s) ? CERTAIN : s.player.money < BRIBE ? `You need ${BRIBE.toLocaleString()} denarii.` : spentOut(winChance(s, s.player.candidacy!.office), withBribe(s), BOUGHT)),
         effect: (s) => { s.player.candidacy!.spent += BRIBE; s.player.bribeRisk += 12; return fx.join('Purses change hands in the tribal halls all night', fx.money(s, -BRIBE), 'bribery exposure +12'); } },
       { label: 'Walk the Campus at dawn with every client you have.', hint: (s) => `Wine and bread for every man: −${walkCost(s).toLocaleString()} denarii; stress +6; ${chanceAfter(winChance(s, s.player.candidacy!.office), withWalk(s))}`,
-        blocked: (s) => (eveCertain(s) ? CERTAIN : s.player.clients < 20 ? 'You need at least 20 clients to make a show.' : s.player.money < walkCost(s) ? `You need ${walkCost(s).toLocaleString()} denarii to feed them.` : null),
+        blocked: (s) => (eveCertain(s) ? CERTAIN : s.player.clients < 20 ? 'You need at least 20 clients to make a show.' : s.player.money < walkCost(s) ? `You need ${walkCost(s).toLocaleString()} denarii to feed them.` : spentOut(winChance(s, s.player.candidacy!.office), withWalk(s), SHOWN)),
         effect: (s) => { s.player.candidacy!.effort += WALK; return fx.join(`You walk down to the Campus with ${s.player.clients} men around you. Voters see a winner`, fx.money(s, -walkCost(s)), fx.stress(s, 6)); } },
       { label: 'Spread a story about your rival.', labelFn: (s) => { const r = liveRival(s); return r ? `Spread a story about ${shortName(s.people[r.id])}.` : 'Spread a story about your rival.'; },
         hint: (s) => (liveRival(s) ? `${cap(chanceAfter(winChance(s, s.player.candidacy!.office), withSmear(s)))}; 30% it is traced to you: dignitas −6` : ''),
-        blocked: (s) => (!liveRival(s) ? 'No named rival is standing against you.' : eveCertain(s) ? CERTAIN : null),
+        blocked: (s) => (!liveRival(s) ? 'No named rival is standing against you.' : eveCertain(s) ? CERTAIN : spentOut(winChance(s, s.player.candidacy!.office), withSmear(s), 'Nothing you could say of him would change a vote now')),
         effect: (s) => {
           const r = liveRival(s)!;
           r.push = Math.max(0, r.push - 4);
@@ -298,10 +324,10 @@ const EV: Record<string, EventDef> = {
         // the centuries vote for consuls and praetors; the lesser offices are voted by tribes
         labelFn: (s) => (OFFICES[s.player.candidacy?.office ?? '']?.assembly === 'centuriate' ? 'Greet every century by name as it crosses the bridge.' : 'Greet the men of every tribe by name as they cross the bridge.'),
         hint: (s) => `Stress +5; ${chanceAfter(withDay(s, 0), withDay(s, GREET))}`,
-        blocked: (s) => (certain(withDay(s, 0)) ? CERTAIN : null),
+        blocked: (s) => (certain(withDay(s, 0)) ? CERTAIN : spentOut(withDay(s, 0), withDay(s, GREET), 'One more handshake would change nothing now')),
         effect: (s) => { applyOmen(s); s.player.candidacy!.effort += GREET; return fx.join('All day you shake hands and remember names: the men see a candidate who knows them', fx.stress(s, 5)); } },
-      { label: 'Have a friendly augur hear thunder, and put the vote off a day.', hint: (s) => `Influence −10; the bad omen is undone: ${chanceAfter(withDay(s, 0), withDay(s, OMEN))}. 25% it is exposed: dignitas −5, and the false omen is remembered`,
-        hidden: (s) => !!s.flags.prerogFor, blocked: (s) => (s.flags.prerogFor ? 'The first century voted for you.' : certain(withDay(s, 0)) ? CERTAIN : s.player.influence < 10 ? 'You need 10 influence.' : null),
+      { label: 'Have a friendly augur hear thunder, and put the vote off a day.', hint: (s) => `Influence −10; the bad omen is undone: ${chanceAfter(withDay(s, 0), withDay(s, 0, true))}. 25% it is exposed: dignitas −5, and the false omen is remembered`,
+        hidden: (s) => !!s.flags.prerogFor, blocked: (s) => (s.flags.prerogFor ? 'The first century voted for you.' : certain(withDay(s, 0)) ? CERTAIN : s.player.influence < 10 ? 'You need 10 influence.' : spentOut(withDay(s, 0), withDay(s, 0, true), 'The others would vote as they mean to vote')),
         effect: (s) => {
           s.flags.omenYear = s.year; // the bad omen never lands
           s.flags.falseOmens = (s.flags.falseOmens ?? 0) + 1;

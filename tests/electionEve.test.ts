@@ -14,6 +14,7 @@ it('the night before the vote offers a last choice with its odds, and walking th
   s.player.inRome = true; s.player.clients = 80; s.player.money = 100_000;
   s.player.candidacy = { office: 'quaestor', year: s.year, effort: 2, spent: 0, endorsements: [] };
   s.month = ELECTION_MONTH - 1;
+  while (winChance(s, 'quaestor') < 0.4) pc.dignitas += 5; // a race still open: what would not move the chance is not sold (R545)
   electionEveMonthly(s);
   expect(s.pending[0]?.eventId).toBe('election_eve');
   const before = winChance(s, 'quaestor');

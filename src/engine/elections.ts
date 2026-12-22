@@ -1,4 +1,4 @@
-import { marchYear, pollYear } from './romanYear';
+import { marchYear, pollYear, toPolls } from './romanYear';
 import { isFreedman, isFreedSon, NO_OFFICE } from './libertusState';
 import { electionReligion } from './religionState';
 import { LAST_AGE } from './oldAgeState';
@@ -144,6 +144,10 @@ export interface ScoreBreakdown {
 /** What a slave for a father costs at the polls. */
 export const FREED_SON_VOTES = -3;
 
+/** For the consulship (and, less so, the praetorship) every great house canvasses, so each man's effort counts for less. */
+export const crowding = (office: string): number => (office === 'consul' ? 0.7 : office === 'praetor' ? 0.85 : 1);
+/** What the canvassing done is worth: each more hour of it is worth less, and past a point nothing. */
+export const canvassed = (effort: number, crowd: number): number => Math.round(Math.min(18, Math.sqrt(Math.max(0, effort)) * 6) * crowd);
 /** Expected (noise-free) electoral strength. */
 export function candidateScore(s: GameState, p: Person, office: string): ScoreBreakdown {
   const def = OFFICES[office];
@@ -216,8 +220,9 @@ export function candidateScore(s: GameState, p: Person, office: string): ScoreBr
     if (nom && c) parts.push(nom.loyalty < 30 ? [`${nom.name}, your nomenclator, was paid to forget names`, -3] : [`${nom.name}, your nomenclator, knows every voter`, Math.ceil(nom.skill / 3)]);
     if (c) {
       // for the consulship (and, less so, the praetorship) every great house canvasses and buys: your effort counts for less
-      const crowd = office === 'consul' ? 0.7 : office === 'praetor' ? 0.85 : 1;
-      parts.push(['Canvassing', Math.round(Math.min(18, Math.sqrt(Math.max(0, c.effort)) * 6) * crowd)]);
+      const crowd = crowding(office);
+      parts.push(['Canvassing', canvassed(c.effort, crowd)]);
+      if (c.omen) parts.push(['The omen of the first vote', c.omen]);
       if (c.spent > 0) parts.push(['Largesse', Math.round(Math.min(14, Math.sqrt(c.spent / 500)) * crowd)]);
       // the first great names matter most: each further endorsement adds less (4, 7, 9, 11, 12... at most 16)
       if (c.endorsements.length) parts.push(['Endorsements', Math.round(Math.min(16, 6.9 * Math.sqrt(c.endorsements.length) - 2.9))]);
@@ -557,6 +562,9 @@ export function fillMagistratesForYear(s: GameState, year: number): void {
   }
   if (s.flags.lastCensorElection === undefined) s.flags.lastCensorElection = addYears(year, -2);
 }
+
+/** The vote you stood in has been held this month already: the count was played out on the day (electionEve.ts holdCount). */
+export const polled = (s: GameState): boolean => toPolls(s) === 0 && !s.player.candidacy && s.player.lastElection?.year === s.year && s.player.lastElection.month === s.month && Object.values(s.electedNext ?? {}).some((x) => x.length);
 
 /** Annual elections, held at the end of the election month. Returns log lines. */
 export function holdElections(s: GameState): void {

@@ -174,6 +174,8 @@ export interface Candidacy {
   endorsements: string[]; // familyIds
   /** the named man running against you (engine/rivalCands.ts) */
   rival?: RivalCandidate;
+  /** votes the prerogative century's omen moved when canvassing could move no more (engine/electionEve.ts) */
+  omen?: number;
 }
 
 export interface RivalCandidate {

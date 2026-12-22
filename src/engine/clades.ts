@@ -44,6 +44,7 @@
 //   body was never found, Gallus let the Goths go with their plunder and prisoners and promised them gold (Zosimus
 //   1.23–24; Lactantius, On the Deaths of the Persecutors 4.3).
 import type { GameState, Person } from './types';
+import { PROVINCES, provinceNameIn } from '../data/world';
 import { HIST_BY_ID } from '../data/histwars';
 import { EVENTS, type EventDef, type EventOption } from './events';
 import { ARCS } from './arcs';
@@ -435,6 +436,8 @@ const grp = (c: Ctx): string => `${c.role === 'command' ? 'cmd' : 'man'}${Number
 const only = (g: string) => ({ hidden: (_s: GameState, c: Ctx) => grp(c) !== g, blocked: (_s: GameState, c: Ctx) => (grp(c) !== g ? 'Not this time.' : null) });
 EV.clades_war_end = {
   id: 'clades_war_end', image: '🦅', arc: { id: 'clades_war', stage: 1, of: 1 },
+  // told full window, with the same pictures as the days of the war (ui/momentArt.ts)
+  stage: (s, c) => ({ kind: 'honour', set: Number(c.won) ? 'trophy' : 'retreat', title: `The war against ${String(c.name)}`, place: PROVINCES[String(c.prov ?? '')] ? provinceNameIn(String(c.prov), s.year) : 'In the field' }),
   title: (_s, c) => (Number(c.won) ? 'The War Is Won' : 'The War Is Lost'),
   valid: (s) => !!player(s)?.alive,
   text: (_s, c) => {
