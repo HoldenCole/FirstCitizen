@@ -3,8 +3,8 @@
 import { deedsOf, keepsText, likeText, saysText, wantText } from '../engine/natura';
 import { allStances } from '../engine/arcs';
 import type { GameState, Person } from '../engine/types';
-import { ACTIONS, actionBlocked, actionShown, type ActionDef } from '../engine/actions';
-import { DECISIONS, decisionBlocked, decisionVisible, takeDecision, type DecisionDef } from '../engine/decisions';
+import { ACTIONS, actionBlocked, actionName, actionShown, type ActionDef } from '../engine/actions';
+import { DECISIONS, decisionBlocked, decisionName, decisionVisible, takeDecision, type DecisionDef } from '../engine/decisions';
 import { highestTitle, kinTie } from '../engine/family';
 import { factionName } from '../engine/senate';
 import { OFFICES } from '../data/offices';
@@ -71,14 +71,14 @@ function interactions(s: GameState, p: Person): { name: string; why: string | nu
     const o = optionFor(a.arg);
     if (!o) continue;
     const why = actionBlocked(s, a) ?? o.disabled ?? null;
-    out.push({ name: a.arg.kind === 'family' ? `${a.name} (his house)` : nearName(a.id, p) ?? a.name, why, odds: a.odds?.(s, o.value), run: () => { store.closePerson(); runAction(s, a, o.value); } });
+    out.push({ name: a.arg.kind === 'family' ? `${actionName(s, a)} (his house)` : nearName(a.id, p) ?? actionName(s, a), why, odds: a.odds?.(s, o.value), run: () => { store.closePerson(); runAction(s, a, o.value); } });
   }
   for (const d of DECISIONS as DecisionDef[]) {
     if (!d.arg || !decisionVisible(s, d)) continue;
     const o = optionFor(d.arg);
     if (!o) continue;
     const why = decisionBlocked(s, d) ?? o.disabled ?? null;
-    out.push({ name: `${d.name} (decision)`, why, odds: d.odds?.(s, o.value), run: () => { store.closePerson(); store.report(d.name, takeDecision(s, d.id, o.value)); store.commit(); } });
+    out.push({ name: `${decisionName(s, d)} (decision)`, why, odds: d.odds?.(s, o.value), run: () => { store.closePerson(); store.report(decisionName(s, d), takeDecision(s, d.id, o.value)); store.commit(); } });
   }
   return out;
 }

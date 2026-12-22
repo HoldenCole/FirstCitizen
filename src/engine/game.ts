@@ -311,6 +311,7 @@ import { initReligion } from './religionState';
 import { endMonth } from './turn';
 import { performAction, declareCandidacy } from './actions';
 import { resolveEvent } from './events';
+import './cotidie'; // the stock scenes and the standing actions in the dress of their age: last, it wraps the others (R538c)
 import { layNature } from './nature'; // last: it is laid over every event registered above (R537)
 import { compressToBase64, decodeExport, decodeSave, encodeSave } from './saveCodec';
 

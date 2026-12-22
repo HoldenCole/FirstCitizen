@@ -156,6 +156,9 @@ export interface DecisionDef {
   name: string;
   group: DecisionGroup;
   desc: string;
+  /** the name and the words where the age has its own (engine/cotidie.ts; read by decisionName and decisionDesc) */
+  nameNow?: (s: GameState) => string;
+  descNow?: (s: GameState) => string;
   /** who it is for; decisions for other kinds of Roman are hidden (or shown under "other lives") */
   gate?: Gate;
   /** a further condition for appearing at all (locked or not) */
@@ -173,6 +176,9 @@ export interface DecisionDef {
   /** an action that was moved here: its own `blocked` check is shown as a requirement */
   action?: string;
 }
+
+export const decisionName = (s: GameState, d: DecisionDef): string => d.nameNow?.(s) ?? d.name;
+export const decisionDesc = (s: GameState, d: DecisionDef): string => d.descNow?.(s) ?? d.desc;
 
 const DONE = (s: GameState) => (s.player.decisions ??= {});
 const lifeKey = (s: GameState, id: string) => `${s.playerId}:${id}`;

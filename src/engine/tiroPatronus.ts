@@ -33,6 +33,7 @@ import { awayFromRome, inRomeNow, stateEnemy } from './presence';
 import { candidateScore, eligibility, senateChooses, winChance } from './elections';
 import { ELECTION_MONTH, OFFICES } from '../data/offices';
 import { inUse } from '../data/datedThings';
+import { dayInstead } from './cotidieState';
 
 type Ctx = Record<string, string | number>;
 
@@ -269,6 +270,9 @@ export function tiroPatronusMonthly(s: GameState): void {
     s.flags.tiroSeason = seasonKey(s);
     s.flags.tiroTaskAt = s.stats.monthsPlayed;
     s.flags.tiroTasks = (s.flags.tiroTasks ?? 0) + 1;
+    // a day at his side as this age had it, in the turn of an errand (data/dailyLife.ts)
+    const day = dayInstead(s, 'mentor');
+    if (day) { s.pending.push({ eventId: 'cotidie_magister', ctx: { pid: p.id, day } }); return; }
     s.pending.push({ eventId: t.id, ctx: { pid: p.id, o: fresh(s, 'tiroOpen', OPENINGS.length, 1), b: tellMore(s, t.id.slice(5), ERRANDS[t.id] ?? []), ...t.ctx(s, p) } });
     return;
   }

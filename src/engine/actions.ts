@@ -838,7 +838,7 @@ export function performAction(s: GameState, id: string, arg?: string): string {
     if (opt.disabled) return opt.disabled;
   }
   s.player.actionsLeft -= a.ap ?? 1;
-  const text = eraFactionWords(s, fx.tidy(withCause(a.name, () => a.run(s, arg))));
+  const text = eraFactionWords(s, fx.tidy(withCause(actionName(s, a), () => a.run(s, arg))));
   log(s, `${actionName(s, a)}: ${text}`, 'info');
   noteRepeat(s, id); // the second time in a month, one of them may have a face (engine/casus.ts)
   return text;

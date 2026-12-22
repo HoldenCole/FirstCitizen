@@ -24,7 +24,7 @@ const HOME: Record<number, string[]> = {
   [SOON]: ['bribe_offer', 'favour_called', 'trib_levy', 'jugurtha_commission', 'jury_duty', 'contio_called', 'theatre_verdict', 'sententia_first', 'rival_invective',
     'haruspices', 'mask_funeral', 'promise_ask', 'grain_riot', 'chariot_races', 'vestal_scandal', 'court_dinner', 'plague', 'fever', 'allied_envoys', 'philosopher',
     'dynast_ask', 'pact_offer', 'consilium', 'ac_salutatio', 'ac_test', 'black_banquet', 'circus_caesar_dine', 'circus_caesar_ask', 'convivium', 'praevaricatio', 'trial_witness', 'balneae_sermo', 'balneae_comitatus', 'prodigy_noticed'],
-  [SEASON]: ['rival_terms', 'king_offer', 'assassination_plot', 'poet_verses', 'poet', 'street_gang', 'dinner_invitation', 'client_in_trouble', 'rival_smear',
+  [SEASON]: ['rival_terms', 'king_offer', 'assassination_plot', 'poet_verses', 'poet', 'street_gang', 'dinner_invitation', 'cotidie', 'cotidie_magister', 'client_in_trouble', 'rival_smear',
     'kin_loan', 'kin_trial', 'kin_feud', 'kin_son_command', 'loan_request', 'friend_loan', 'merchant_venture',
     'feud_clients', 'feud_informer', 'feud_dinner', 'feud_rumour', 'infra_accounts', 'infra_nobilis', 'favour_asked', 'officium_son', 'protege_asks', 'acq_meet_client',
     'court_suspicion', 'meet_christian', 'persec_son', 'mask_exposed', 'boni_combine', 'rival_letters', 'youth_case', 'sumptuary_lictor', 'morning_crowd', 'follower_poached',

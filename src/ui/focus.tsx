@@ -3,7 +3,7 @@ import type { GameState } from '../engine/types';
 import { store } from './store';
 import { FOCI, FOCUS_BY_ID, focusAction, focusPaused } from '../engine/focus';
 import { passBlocked, passTime } from '../engine/passtime';
-import { ACTIONS } from '../engine/actions';
+import { ACTIONS, actionName } from '../engine/actions';
 import { EVENTS } from '../engine/events';
 import { fmtMoney, signed } from '../engine/util';
 
@@ -27,7 +27,8 @@ export function FocusBar({ s }: { s: GameState }) {
   if (s.player.soldier || s.gameOver) return null;
   const cur = s.player.focus ?? '';
   const next = cur ? focusAction(s, cur) : undefined;
-  const nextName = next ? ACTIONS.find((a) => a.id === next)?.name : undefined;
+  const nextDef = next ? ACTIONS.find((a) => a.id === next) : undefined;
+  const nextName = nextDef && actionName(s, nextDef);
   const why = passBlocked(s);
   return (
     <div class="focus-bar">

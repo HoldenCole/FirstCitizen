@@ -13,6 +13,7 @@ import { tell, tellMore, told } from './told';
 import { ASK_WORDS, BASKET, TURNED_AWAY } from '../data/toldTexts';
 import * as fx from './effects';
 import { sceneLevel, sceneNums } from './sceneRules';
+import { dayInstead } from './cotidieState';
 
 type Ask = 'lawsuit' | 'loan' | 'post' | 'dowry' | 'creditor';
 const ASKS: Record<Ask, { ask: string; cost: (s: GameState) => { money?: number; influence?: number }; grant: string }> = {
@@ -62,6 +63,8 @@ export function queueSalutatio(s: GameState): void {
   s.flags.salutatioSeen = (s.flags.salutatioSeen ?? 0) + 1;
   s.flags.salutatioAt = s.stats.monthsPlayed;
   const ask = pick(s, Object.keys(ASKS) as Ask[]);
+  const day = dayInstead(s, 'callers'); // the morning as this age had it (data/dailyLife.ts)
+  if (day) { s.pending.push({ eventId: 'salutatio', ctx: { ask, acq: '', day } }); return; }
   // a face you have helped before comes back about a third of the time
   const known = list(s).filter((a) => a.kind === 'client' && a.owed > 0 && stillAbout(s, a));
   const again = known.length && chance(s, 0.35) ? pick(s, known) : undefined;

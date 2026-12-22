@@ -11,6 +11,7 @@ import { ofYear, tell, tellIndex, told, type Line } from './told';
 import { BOUGHT, GOSSIP, JUDGED, MARKET_MORE, RODE_OUT } from '../data/toldTexts';
 import * as fx from './effects';
 import { SCENE_NUMBERS, sceneLevel, sceneNums } from './sceneRules';
+import { dayInstead } from './cotidieState';
 
 export const EVERY = 4; // months between the market days that bring you something, while they are new
 /** The first few market days come unbidden to show what the day is; after that you go down to the market when you
@@ -46,6 +47,8 @@ function queueMarket(s: GameState): void {
   s.flags.nundinaeAt = s.stats.monthsPlayed;
   s.flags.nundinaeN = n + 1;
   const kind = KINDS[n % KINDS.length];
+  const day = dayInstead(s, 'market'); // the market as this age had it (data/dailyLife.ts)
+  if (day) { s.pending.push({ eventId: 'nundinae', ctx: { kind, v: n, day } }); return; }
   // the words of the day: one this life has not had, among those that belong to the age
   const t = tellIndex(s, `market_${kind}`, ofYear(s, market(kind)));
   s.pending.push({ eventId: 'nundinae', ctx: { kind, v: n, t } });

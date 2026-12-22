@@ -844,7 +844,7 @@ export function AnnalsView({ s }: { s: GameState }) {
 export function Chronicle({ s }: { s: GameState }) {
   const [filter, setFilter] = useState<string>('story');
   // the month-by-month results of routine actions ("Study Rhetoric: ...") are hidden unless asked for
-  const actionNames = new Set(ACTIONS.map((x) => x.name));
+  const actionNames = new Set(ACTIONS.flatMap((x) => [x.name, actionName(s, x)]));
   const routine = (l: (typeof s.log)[number]) => l.kind === 'info' && actionNames.has(l.text.split(':')[0]);
   const entries = [...byDate(s.log)].reverse().filter((l) => (filter === 'story' ? !routine(l) : filter === 'all' || l.kind === filter));
   // a word is underlined only the first time it appears on the page

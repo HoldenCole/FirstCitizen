@@ -4,6 +4,7 @@
 // (engine/casus.ts). Such a scene takes the place of the next chance event: there are no more windows than before.
 // Kept free of event imports, so that the actions can use it. No dice.
 import type { GameState } from './types';
+import { dayInstead } from './cotidieState';
 
 /** The next line of a list kept under this key: each is told once before any is told again. */
 export function nextOf<T>(s: GameState, key: string, list: readonly T[]): T {
@@ -64,6 +65,8 @@ export const heckled = (s: GameState): string => nextOf(s, 'sibilus', HECKLERS);
 /** Months between two of these scenes. */
 export const CASUS_GAP = 5;
 const SCENE: Record<string, string> = { plead_case: 'casus_causa', patronage: 'casus_cliens', speech_rostra: 'casus_contio', practise_calling: 'casus_opus' };
+/** The callings of the pen; the others buy, sell and build. */
+const DESK = new Set(['jurist', 'scriba', 'teacher']);
 /** An action has been taken: the second time in a month it may bring a man with a face. */
 export function noteRepeat(s: GameState, id: string): void {
   let ev = SCENE[id];
@@ -78,7 +81,10 @@ export function noteRepeat(s: GameState, id: string): void {
   const k = `casV_${ev}`;
   const v = s.flags[k] ?? (s.seed % 7);
   s.flags[k] = v + 1;
-  s.pending.push({ eventId: ev, ctx: { v } });
+  // the same call upon him as this age had it (data/dailyLife.ts)
+  const place = ev === 'casus_causa' ? 'advocate' : ev === 'casus_cliens' ? 'callers' : ev === 'casus_contio' ? 'speech' : DESK.has(s.player.calling?.id ?? '') ? 'desk' : 'trade';
+  const day = dayInstead(s, place);
+  s.pending.push({ eventId: ev, ctx: day ? { v, day } : { v } });
 }
 /** The chance event due this month gives its place to the scene already had. */
 export function owedScene(s: GameState): boolean {

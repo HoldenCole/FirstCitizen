@@ -15,7 +15,7 @@ export const MEETS: Record<string, readonly string[]> = {
   // the great man and his pupil (engine/tiroPatronus.ts)
   tiro_pick: ['m0', 'm1', 'm2'], tiro_commend: ['pid'], tiro_graduate: ['pid'],
   tiro_t_notes: ['pid'], tiro_t_letter: ['pid'], tiro_t_names: ['pid'], tiro_t_dinner: ['pid'], tiro_t_law: ['pid'], tiro_t_accounts: ['pid'], tiro_t_quarrel: ['pid'],
-  tiro_t_reading: ['pid'], tiro_t_canvass: ['pid', 'cand'], tiro_t_office: ['pid'], tiro_t_sick: ['pid'], tiro_t_son: ['pid', 'son'],
+  cotidie_magister: ['pid'], tiro_t_reading: ['pid'], tiro_t_canvass: ['pid', 'cand'], tiro_t_office: ['pid'], tiro_t_sick: ['pid'], tiro_t_son: ['pid', 'son'],
   prodigy_noticed: ['pid'], elder_pupil: ['pid'], protege_asks: ['pid', 'father'],
   // callers, dinners and the baths
   balneae_comitatus: ['pid'], balneae_sermo: ['pid'], youth_surety: ['pid'], youth_surety_repaid: ['pid'], youth_surety_grudge: ['pid'], friend_loan: ['pid'], friend_race: ['pid'],

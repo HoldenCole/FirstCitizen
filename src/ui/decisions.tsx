@@ -4,7 +4,7 @@ import type { GameState } from '../engine/types';
 import { store } from './store';
 import { Picker, Section, oddsClass, pct } from './common';
 import { fmtMoney } from '../engine/util';
-import { decisionBlocked, decisionKind, decisionReqs, gateFails, gateTags, otherLives, takeDecision, visibleDecisions, availableDecisions, type DecisionDef, type DecisionGroup } from '../engine/decisions';
+import { decisionBlocked, decisionDesc, decisionKind, decisionName, decisionReqs, gateFails, gateTags, otherLives, takeDecision, visibleDecisions, availableDecisions, type DecisionDef, type DecisionGroup } from '../engine/decisions';
 
 const KINDS = [['all', 'All'], ['state', 'The state'], ['career', 'Career'], ['family', 'Family'], ['religion', 'Religion'], ['life', 'Daily life']] as const;
 type Kind = (typeof KINDS)[number][0];
@@ -28,7 +28,7 @@ export const openCount = (open: number, all: number): string => (open === 0 ? `n
 
 function run(s: GameState, d: DecisionDef, arg?: string) {
   const text = takeDecision(s, d.id, arg);
-  store.report(d.name, text);
+  store.report(decisionName(s, d), text);
   store.commit();
 }
 
@@ -41,11 +41,11 @@ function DecisionDetail({ s, d, other, onDecide }: { s: GameState; d: DecisionDe
   return (
     <div class="decision-detail">
       <div class="decision-head">
-        <b>{d.name}</b>
+        <b>{decisionName(s, d)}</b>
         {d.once && <span class="tag purple">{d.once === 'life' ? 'Once in a life' : 'Once for the house'}</span>}
       </div>
       {gateTags(d.gate).length > 0 && <div class="decision-tags">{gateTags(d.gate).map((tg) => <span class="tag blue" key={tg}>{tg}</span>)}</div>}
-      <p class="small">{d.desc}</p>
+      <p class="small">{decisionDesc(s, d)}</p>
       {reqs.length > 0 && (
         <>
           <div class="small muted">{other ? 'Who it is for' : 'Requirements'}</div>
@@ -71,7 +71,7 @@ function DecisionRow({ s, d, other, active, onOpen }: { s: GameState; d: Decisio
   return (
     <button class={`drow ${open ? 'open' : 'locked'} ${other ? 'other' : ''} ${d.group} ${active ? 'active' : ''}`} aria-expanded={active} onClick={(e) => onOpen(e.currentTarget as HTMLElement)}>
       <span class="dot" aria-hidden="true">{open ? '●' : '○'}</span>
-      <span class="dname">{d.name}</span>
+      <span class="dname">{decisionName(s, d)}</span>
       <span class="dstate">{other ? gateTags(d.gate)[0] ?? gateFails(s, d.gate)[0] ?? 'Another life' : open ? 'Open' : reqs.length ? `${met}/${reqs.length}` : 'Locked'}</span>
     </button>
   );
@@ -120,7 +120,7 @@ export function Decisions({ s }: { s: GameState }) {
         </div>
       )}
       {sel && (
-        <Popover anchor={sel.el} onClose={close} label={sel.d.name}>
+        <Popover anchor={sel.el} onClose={close} label={decisionName(s, sel.d)}>
           <DecisionDetail s={s} d={sel.d} other={sel.other} onDecide={() => decide(sel.d)} />
         </Popover>
       )}

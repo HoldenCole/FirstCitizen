@@ -1,0 +1,48 @@
+// Which day of data/dailyLife.ts comes next (R538c). Each stock scene has versions for the age it falls in; one that this
+// life has not had comes before any old one, except under the late Republic and the high Empire, whose days the older
+// scenes were written for: there the two take turns. Kept free of event imports, so that the actions can use it. No dice.
+import type { GameState } from './types';
+import { DAYS_REPUBLIC, type DayScene, type Place } from '../data/dailyLife';
+import { DAYS_EMPIRE } from '../data/dailyLifeEmpire';
+import { periodOf, type Period } from '../data/periods';
+import { christianStatus } from './faithState';
+import { tellIndex, untold } from './told';
+
+export const DAYS: DayScene[] = [...DAYS_REPUBLIC, ...DAYS_EMPIRE];
+const BY_ID = new Map(DAYS.map((d) => [d.id, d]));
+const BY_PLACE = new Map<Place, DayScene[]>();
+for (const d of DAYS) BY_PLACE.set(d.place, [...(BY_PLACE.get(d.place) ?? []), d]);
+export const dayOf = (id: unknown): DayScene | undefined => BY_ID.get(String(id ?? ''));
+export const daysAt = (p: Place): DayScene[] => BY_PLACE.get(p) ?? [];
+
+/** The year whose daily life he lives: the calendar's, but a Republic that has outlived 31 BC keeps the Republic's days, and
+ *  one man's rule that came before Augustus has none of its own (the older scenes serve). */
+export function dayYear(s: GameState): number | undefined {
+  if (s.era === 'principate') return s.year < -30 ? undefined : s.year >= 313 && christianStatus(s) < 3 ? 311 : s.year; // and no bishops' courts where the faith was never made lawful
+  return s.year >= -30 ? -60 : s.year;
+}
+export const ageOfDay = (s: GameState): Period | undefined => { const y = dayYear(s); return y === undefined ? undefined : periodOf(y); };
+
+/** The days of this place that belong to the year and have not been told in this life. */
+function left(s: GameState, p: Place): number[] {
+  const y = dayYear(s);
+  return y === undefined ? [] : untold(s, `day_${p}`, daysAt(p).map((d, i) => (y >= d.from && y <= d.to ? i : -1)).filter((i) => i >= 0));
+}
+export const hasDay = (s: GameState, p: Place): boolean => left(s, p).length > 0;
+
+/** Take the next day of this place and remember it; '' when there is none left. */
+export function takeDay(s: GameState, p: Place): string {
+  const l = left(s, p);
+  return l.length ? daysAt(p)[tellIndex(s, `day_${p}`, l)].id : '';
+}
+/** The same where an older scene stands beside it: they take turns in the ages the older one was written for. */
+export function dayInstead(s: GameState, p: Place): string {
+  if (!hasDay(s, p)) return '';
+  const age = ageOfDay(s);
+  if (age === 'lateRepublic' || age === 'highEmpire') {
+    const k = `told_dayTurn_${p}`, n = s.flags[k] ?? (age === 'highEmpire' ? 1 : 0);
+    s.flags[k] = n + 1;
+    if (n % 2 === 0) return '';
+  }
+  return takeDay(s, p);
+}
