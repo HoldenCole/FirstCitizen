@@ -698,5 +698,34 @@ kbd.key { display: inline-block; min-width: 1.3em; padding: 0 .35em; margin-righ
 
 /* the head of each great house, struck small beside its name */
 .portrait.coin.tiny { width: 30px; height: 30px; }
+/* living faces (ui/castArt.ts): five by six, in a frame of bronze, silver or gold */
+.portrait.face { width: auto; height: auto; border: 2px solid #8a5a30; border-radius: 2px; background: #3a2a20; overflow: hidden; display: block; }
+.portrait.face canvas { display: block; }
+.portrait.face.silver { border-color: #a9aeb3; }
+.portrait.face.gold { border-color: #c9a032; }
+.portrait.face.big { border-width: 3px; }
+.portrait.face.tiny { border-width: 1px; }
+.portrait.face.dead { filter: grayscale(0.85) brightness(0.85); opacity: 0.8; }
+.cast-member .portrait.face { width: auto; height: auto; }
+.portrait-row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+
+/* the face editor (ui/lookEditor.tsx) */
+.look-editor { display: grid; grid-template-columns: 206px 1fr; gap: 18px; align-items: start; }
+.look-side { position: sticky; top: 8px; display: grid; gap: 8px; justify-items: center; }
+.look-side .portrait.face { cursor: default; }
+.look-row { margin-bottom: 12px; }
+.look-row h4 { margin: 0 0 4px; font-size: 0.95rem; }
+.look-row .row { gap: 6px; flex-wrap: wrap; }
+.look-faces { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px; max-height: 262px; overflow-y: auto; padding: 2px; }
+.look-faces button { padding: 0; border: 2px solid transparent; background: none; cursor: pointer; line-height: 0; justify-self: start; }
+.look-faces button.sel { border-color: var(--red); }
+.look-swatch { width: 30px; height: 30px; border-radius: 3px; border: 1px solid rgba(60, 40, 10, 0.5); cursor: pointer; padding: 0; }
+.look-swatch.sel { outline: 2px solid var(--red); outline-offset: 2px; }
+@media (max-width: 640px) {
+  .look-editor { grid-template-columns: 1fr; }
+  .look-side { top: 0; z-index: 2; background: var(--panel); grid-template-columns: auto 1fr; justify-items: start; align-items: center; padding: 6px 0; }
+  .look-side .portrait.face canvas { width: 116px !important; height: 139px !important; }
+}
+
 /* what a person says when he sees you, on his card (engine/natura.ts) */
 .says { margin: 10px 0 0; font-style: italic; font-size: 1.08rem; max-width: 34em; }

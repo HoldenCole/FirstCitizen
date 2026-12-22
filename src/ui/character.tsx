@@ -13,6 +13,7 @@ import { friendsOf, guardianOf } from '../engine/childState';
 import { BOND_NAME, cleanWhy } from '../engine/bonds';
 import { rivals } from '../engine/rivalState';
 import { FACTION_COLOR } from './curia';
+import { ChangeLook } from './lookEditor';
 import { Bar, Modal, Portrait, Traits, oddsClass, pct } from './common';
 import { AMBITION_BY_ID, ambitionProgress } from '../engine/ambitions';
 import { acquaintanceLines } from '../engine/acquaintances';
@@ -109,6 +110,7 @@ export function CharacterWindow({ s, id }: { s: GameState; id: string }) {
           </div>
           <div class="small">{me ? 'You' : kinTie(s, p) ? `Your ${kinTie(s, p)}` : ''}{p.currentOffice ? `${me || kinTie(s, p) ? ' · ' : ''}${OFFICES[p.currentOffice]?.name ?? p.currentOffice} this year` : p.gender === 'm' && offices.length ? `${me || kinTie(s, p) ? ' · ' : ''}${highestTitle(s, p)}` : ''}</div>
           <Traits p={p} />
+          <div style={{ marginTop: 8 }}><ChangeLook s={s} p={p} /></div>
           {!me && saysText(s, p) && <p class="says">“{saysText(s, p)}”</p>}
         </div>
         {!me && (

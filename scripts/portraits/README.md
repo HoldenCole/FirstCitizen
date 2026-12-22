@@ -16,3 +16,7 @@ Use only the packs whose file name ends in `_cc0`; the `cc-by` ones need credit.
 
 - `head.py`: reads the mesh, applies age and genes, skin, eyes, light and backdrop
 - `roman.py`: hair, beards, tunic and toga, and `make()`, which draws one person
+- `cast.py OUT_DIR PART PARTS`: the whole cast in layers. Run it in several processes (PART 0..PARTS-1); it skips what is already made. About an hour and a half on four cores
+- `pack.py OUT_DIR ../../src/ui/cast`: packs the layers as webp for the game (about 3 MB)
+
+To add a hairstyle, beard or dress: add it to the tables in `cast.py`, render and pack it, then name it in `src/ui/looks.ts`. `tests/r535.test.ts` checks that every choice has its picture.

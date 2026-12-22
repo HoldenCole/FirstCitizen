@@ -41,8 +41,10 @@ export interface Prefs {
   volume: number;
   /** the colours of the page: pale stone (the default) or a dark room */
   theme: 'light' | 'dark';
+  /** how people are shown: living faces, or struck on coins */
+  portraits: 'cast' | 'coin';
 }
-export const DEFAULT_PREFS: Prefs = { results: 'window', events: 'window', longAsWindow: true, noteSecs: 6, notePlace: 'bottom-right', notices: true, noteStack: 3, sound: true, volume: 0.6, theme: 'light' };
+export const DEFAULT_PREFS: Prefs = { results: 'window', events: 'window', longAsWindow: true, noteSecs: 6, notePlace: 'bottom-right', notices: true, noteStack: 3, sound: true, volume: 0.6, theme: 'light', portraits: 'cast' };
 const PREFS_KEY = 'first-citizen-prefs-v1';
 function loadPrefs(): Prefs {
   try {

@@ -1,5 +1,5 @@
 import { birthChristianChance, setStatus } from './faithState';
-import type { Background, Faction, Family, GameRules, GameState, Person, Stats } from './types';
+import type { Background, Faction, Family, GameRules, GameState, Person, Stats, Look } from './types';
 import { GENTES, gentesFor, PRAENOMINA_M, femaleName, FEMALE_ORDINALS } from '../data/names';
 import { BIRTH_TRAITS, TRAITS } from '../data/traits';
 import { PROVINCES } from '../data/world';
@@ -38,6 +38,8 @@ export interface NewGameOptions {
   faith?: 'pagan' | 'christian' | 'fate';
   /** begin as a boy (3 to 13) under a guardian, rather than at sixteen (engine/childhood.ts); Roman houses only */
   startAge?: number;
+  /** the face made on the new-game screen (ui/lookEditor.tsx); none: left to blood and fashion */
+  look?: Look;
   /** the dials on the new-game screen (engine/rules.ts); any left out are ordinary */
   rules?: Partial<GameRules>;
 }
@@ -367,6 +369,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
     praenomen, stats, traits, faction: bg.faction, health: 90, ambition: 1, opinion: 100,
   });
   s.playerId = pc.id;
+  if (opts.look && Object.keys(opts.look).length) pc.look = { ...opts.look };
   fam.headId = pc.id;
   // Old houses inherit old enmities (inimicitiae) from the father's generation
   if (bg.prestige >= 30) {

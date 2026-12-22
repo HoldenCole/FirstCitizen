@@ -9,7 +9,9 @@ const typing = (e: KeyboardEvent) => e.ctrlKey || e.metaKey || e.altKey || (e.ta
 import { World } from './world';
 import { store, useStore, type Tab } from './store';
 import type { Background, GameState } from '../engine/game';
-import type { Person } from '../engine/types';
+import type { Look, Person } from '../engine/types';
+import { LookEditor } from './lookEditor';
+import { setLook } from './looks';
 import { eraFactionWords } from '../engine/factionNames';
 import { headOf } from '../engine/rivalState';
 import { pledgeOf } from '../engine/bonds';
@@ -127,6 +129,12 @@ function ImportButton() {
   );
 }
 
+/** the player before the game exists: a man of the chosen year and age, only to be looked at */
+function sitter(year: number, a: number, look: Look): { s: GameState; p: Person } {
+  const p = { id: 'sitter', praenomen: 'Marcus', nomen: 'Tullius', gender: 'm', birthYear: year - a - (year > 0 && year - a <= 0 ? 1 : 0), birthMonth: 0, familyId: 'house', alive: true, traits: [], health: 80, offices: [], childrenIds: [], look } as unknown as Person;
+  return { p, s: { year, month: 6, people: { sitter: p }, families: {}, playerId: 'sitter', playerFamilyId: 'house', magistrates: {}, player: { houseHistory: [] }, flags: {}, sflags: {} } as unknown as GameState };
+}
+
 function NewGame({ onBack }: { onBack?: () => void }) {
   const [praenomen, setPraenomen] = useState('Marcus');
   const [nomen, setNomen] = useState(PLAYER_NOMINA[Math.floor(Math.random() * PLAYER_NOMINA.length)]);
@@ -140,6 +148,8 @@ function NewGame({ onBack }: { onBack?: () => void }) {
   const [traits, setTraits] = useState<string[]>([]);
   const [faith, setFaith] = useState<'pagan' | 'christian' | 'fate'>('fate');
   const [startAge, setStartAge] = useState(16);
+  const [look, setLookState] = useState<Look>({});
+  const [lookAge, setLookAge] = useState(0);
   const empire = sc.era === 'principate' && sc.year >= 50;
   const origin = bg === 'provincial' || bg === 'socius' ? sc.auxLevy ?? sc.levy : 'italia';
   const odds = empire ? birthChristianChance(sc.year, origin) : 0;
@@ -219,6 +229,15 @@ function NewGame({ onBack }: { onBack?: () => void }) {
           ))}
         </div>
         {startAge < 16 && !CHILD_START_OK(bg) && <div class="small muted" style={{ marginTop: 4 }}>This background begins at sixteen.</div>}
+        <h2 style={{ marginTop: 16 }}>Your face</h2>
+        <div class="small muted" style={{ marginBottom: 8 }}>Your children will take after you. You can change your appearance at any time during the game, from your own card.</div>
+        {(() => {
+          const now = CHILD_START_OK(bg) ? startAge : 16, a = lookAge || now;
+          return <>
+            <LookEditor {...sitter(sc.year, a, look)} preview="new" change={(x) => setLookState((l) => { const p = { look: l } as Person; setLook(p, x); return p.look ?? {}; })} />
+            <div class="row"><span class="small muted">See yourself at</span>{[now, 30, 45, 57, 70].map((n, i) => <button class={`btn small ${a === n ? 'primary' : ''}`} key={n} onClick={() => setLookAge(i ? n : 0)}>{n}</button>)}</div>
+          </>;
+        })()}
         <h2 style={{ marginTop: 16 }}>Difficulty</h2>
         <div class="row">
           {(['easy', 'normal', 'hard'] as const).map((d) => (
@@ -248,7 +267,7 @@ function NewGame({ onBack }: { onBack?: () => void }) {
           <button class="btn primary" style={{ fontSize: 18, padding: '10px 28px' }} disabled={!nomen.trim()} onClick={() => {
             const nm = nomen.trim().replace(/^./, (c) => c.toUpperCase());
             const firstGame = !tutorialSeen();
-            store.setGame(createNewGame({ praenomen, nomen: nm, cognomen: cognomen.trim() || undefined, background: bg, difficulty: diff, rules, traits, scenario: scen, faith: empire ? faith : undefined, startAge: CHILD_START_OK(bg) ? startAge : 16 }));
+            store.setGame(createNewGame({ praenomen, nomen: nm, cognomen: cognomen.trim() || undefined, background: bg, difficulty: diff, rules, traits, scenario: scen, faith: empire ? faith : undefined, startAge: CHILD_START_OK(bg) ? startAge : 16, look }));
             if (firstGame) startTutorial();
           }}>Begin</button>
         </div>

@@ -1,11 +1,11 @@
 // Notifications: how the outcome of what you do is shown, and whether at all.
 import { DEFAULT_PREFS, store, useStore, type Prefs, type ShowMode } from './store';
-import { Modal } from './common';
+import { Modal, Portrait } from './common';
 import { useEffect, useState } from 'preact/hooks';
 import { getMusic, onSoundChange, play, setMusic } from './sound';
 import { SCENE_KEYS, SCENE_LEVELS, sceneLevel, setSceneLevel } from '../engine/sceneRules';
 import { DEFAULT_RULES, rulesOf } from '../engine/rules';
-import type { RuleLevel } from '../engine/types';
+import type { GameState, RuleLevel } from '../engine/types';
 import { SCENE_TEXT } from './sceneText';
 import { RULE_TEXT } from './rulesText';
 
@@ -36,6 +36,14 @@ function Seg<T extends string | number>({ value, opts, onPick, disabled }: { val
   );
 }
 
+/** The player and those nearest him in both styles, one above the other, to compare. */
+function CompareRow({ s }: { s: GameState }) {
+  const me = s.people[s.playerId];
+  const near = [me.id, me.spouseId, me.fatherId, me.motherId, ...me.childrenIds, ...Object.values(s.families).map((f) => f.headId)];
+  const shown = [...new Set(near)].map((id) => (id ? s.people[id] : undefined)).filter((x) => x?.alive).slice(0, 4);
+  return <>{(['cast', 'coin'] as const).map((k) => <div class="portrait-row" key={k}>{shown.map((x) => <Portrait key={x!.id} p={x!} s={s} style={k} />)}</div>)}</>;
+}
+
 export function SettingsWindow({ onClose }: { onClose: () => void }) {
   const st = useStore();
   const p = st.prefs;
@@ -56,6 +64,13 @@ export function SettingsWindow({ onClose }: { onClose: () => void }) {
 
       <table class="set-table">
         <tbody>
+          <tr>
+            <th>Portraits<div class="small muted">How the people of the game are shown.</div></th>
+            <td>
+              <Seg value={p.portraits} opts={[{ v: 'cast', label: 'Living faces', desc: 'As they look, at their age and in the fashion of the year.' }, { v: 'coin', label: 'Coins', desc: 'In profile, struck in bronze, silver or gold.' }]} onPick={(v) => set({ portraits: v })} />
+              {st.game && <CompareRow s={st.game} />}
+            </td>
+          </tr>
           <tr>
             <th>Colours<div class="small muted">Pale stone by daylight, or a dark room by lamplight.</div></th>
             <td><Seg value={p.theme} opts={[{ v: 'light', label: 'Light' }, { v: 'dark', label: 'Dark' }]} onPick={(v) => set({ theme: v })} /></td>

@@ -67,17 +67,18 @@ def beard(m,col,grey=0,length=.25,curl=.4,n=15000,stub=False):
     L=length*(1+.5*np.exp(-((p[:,0]/.35)**2))*(p[:,2]<m.mouth[2])); two('beard',grow(m,p,nn,down,L,8,.35,curl*1.2,24,.3,.04),.0042,col,grey,m.r)
 def cloth(name,m,keep,off,fold,col,rough=.85,band=None,sub=3):
     """cloth cut from the body's own shape, pushed out and creased"""
+    import bmesh
     F=[(f,u) for f,u in m.F if m.W[f][:,2].min()<m.chin[2]+.1]; o=mesh('tmp',m.hv,[x[0] for x in F],sub=sub); dg=bpy.context.evaluated_depsgraph_get(); me=bpy.data.meshes.new_from_object(o.evaluated_get(dg)); bpy.data.objects.remove(o)
-    n=len(me.vertices); v=np.empty(n*3); me.vertices.foreach_get('co',v); v=v.reshape(-1,3); nn=np.empty(n*3); me.vertices.foreach_get('normal',nn); nn=nn.reshape(-1,3); v=v+nn*(off+fold(v))[:,None]; me.vertices.foreach_set('co',v.ravel()); me.update()
-    import bmesh; bm=bmesh.new(); bm.from_mesh(me); dead=[f for f in bm.faces if not keep(np.array(f.calc_center_median()))]; bmesh.ops.delete(bm,geom=dead,context='FACES')
-    for _ in range(12):
+    # cut the hem on the flat cloth, then crease it, so hem and border run true along the folds
+    bm=bmesh.new(); bm.from_mesh(me); dead=[f for f in bm.faces if not keep(np.array(f.calc_center_median()))]; bmesh.ops.delete(bm,geom=dead,context='FACES')
+    for _ in range(14):
         E=[x for x in bm.verts if x.is_boundary]; new=[(x,sum((e.other_vert(x).co for e in x.link_edges if e.is_boundary),Vector())/max(1,sum(e.is_boundary for e in x.link_edges))) for x in E]
         for x,c in new: x.co=x.co*.5+c*.5
-    bm.to_mesh(me); bm.free(); n=len(me.vertices); v=np.empty(n*3); me.vertices.foreach_get('co',v); v=v.reshape(-1,3)
+    bm.to_mesh(me); bm.free(); me.update(); n=len(me.vertices); v=np.empty(n*3); me.vertices.foreach_get('co',v); v=v.reshape(-1,3).copy(); flat=v.copy(); nn=np.empty(n*3); me.vertices.foreach_get('normal',nn); nn=nn.reshape(-1,3); me.vertices.foreach_set('co',(v+nn*(off+fold(v))[:,None]).ravel()); me.update()
     me.polygons.foreach_set('use_smooth',[True]*len(me.polygons)); o=bpy.data.objects.new(name,me); bpy.context.collection.objects.link(o); s=o.modifiers.new('t','SOLIDIFY'); s.thickness=.05; s.offset=1
     M,b,L=mat(name); b.inputs['Roughness'].default_value=rough; b.inputs['Sheen Weight'].default_value=.3; b.inputs['Specular IOR Level'].default_value=.15; me.materials.clear(); me.materials.append(M); N=M.node_tree.nodes
     c=me.color_attributes.new('c','FLOAT_COLOR','POINT'); C=np.tile([*col,1.],(n,1))
-    if band: k=band[0](v); C[k,:3]=band[1]
+    if band: k=np.clip(band[0](flat),0,1)[:,None]; C[:,:3]=C[:,:3]*(1-k)+np.array(band[1])*k
     c.data.foreach_set('color',C.astype(np.float32).ravel()); a=N.new('ShaderNodeVertexColor'); a.layer_name='c'; L.new(a.outputs[0],b.inputs['Base Color'])
     w=N.new('ShaderNodeTexNoise'); w.inputs['Scale'].default_value=60; bp=N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value=.15; bp.inputs['Distance'].default_value=.02; L.new(w.outputs[0],bp.inputs['Height']); L.new(bp.outputs[0],b.inputs['Normal'])
 def folds(ax,freq,amp,seed):
@@ -89,13 +90,13 @@ WOOL=(.74,.68,.56); PURPLE=(.17,.018,.06)
 def dress(m,toga=None,stripe=None,tunic=WOOL,seed=0):
     """tunic, with a senator's or knight's stripe; toga over the left shoulder, bordered or whole purple"""
     b=m.chin; ny=m.ear[1]+.12; neck=lambda p: math.hypot(p[0]/.74,(p[1]-ny)/.74)>1 and p[2]<b[2]-.38-.62*math.exp(-(p[0]/.42)**2)*(p[1]<ny) and p[2]>m.top-6
-    st=(lambda v:(np.abs(np.abs(v[:,0])-stripe[0])<stripe[1])&(v[:,1]<m.ear[1]+.2),PURPLE) if stripe else None
+    st=(lambda v:(stripe[1]-np.abs(np.abs(v[:,0])-stripe[0]))/.02*(v[:,1]<m.ear[1]+.2),PURPLE) if stripe else None
     cloth('tunic',m,neck,.07,folds((1,.15,.1),7,.045,seed),tunic,band=st)
     if toga:
         base,edge=toga; lim=lambda x: b[2]-1.75+x*1.15
         k=lambda p: p[2]<lim(p[0]) and math.hypot(p[0]/.86,(p[1]-ny)/.86)>1 and p[2]<b[2]-.4 and p[2]>m.top-6
-        cloth('toga',m,k,.2,folds((.68,.1,-.72),6.2,.11,seed+1),base,band=(lambda v:v[:,2]>lim(v[:,0])-.24,edge) if edge else None)
-def make(out,sex='male',age=35,genes={},weight=.5,muscle=.5,seed=1,hair=None,face=None,clothes={},hue=(.028,.014,.007),grey=0,eye='brown',tint=(1,1,1),w=330,h=396,samples=40,turn=18,mix=None,brow=1,extra=None,bg=(.05,.035,.028)):
+        cloth('toga',m,k,.2,folds((.68,.1,-.72),6.2,.11,seed+1),base,sub=4,band=(lambda v:(v[:,2]-lim(v[:,0])+.24)/.025,edge) if edge else None)
+def make(out,sex='male',age=35,genes={},weight=.5,muscle=.5,seed=1,hair=None,face=None,clothes={},hue=(.028,.014,.007),grey=0,eye='brown',tint=(1,1,1),w=240,h=288,samples=32,turn=18,mix=None,brow=1,extra=None,bg=(.05,.035,.028)):
     reset(w,h,samples); hv=body(sex,age,genes,weight,muscle,mix); m=Man(hv,seed); S=lambda a:glob.glob(D+f'skins/{a}_caucasian_{sex}/*.png')[0]
     a,b,k=('young','middleage',min(1,max(0,(age-22)/20))) if age<42 else ('middleage','old',min(1,(age-42)/22)); mesh('b',hv,[x[0] for x in m.F],BASE[1],[x[1] for x in m.F],skin(S(a),tint,S(b),k),2); eyes(hv,eye)
     for q,c in((f'eyebrows/eyebrow{brow:03d}/eyebrow{brow:03d}',tuple(x*(1-grey)+.3*grey for x in hue)),('eyelashes/eyelashes01/eyelashes01',(.02,.012,.008))):

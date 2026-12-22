@@ -14,6 +14,10 @@ export interface OpinionMod {
   v: number;
 }
 
+/** What the player has chosen of a person's looks (ui/looks.ts); whatever is left out follows blood, age, rank and fashion.
+ *  Drawing only: the engine never reads it, and his children inherit from it. */
+export interface Look { face?: number; skin?: number; eyes?: string; hair?: string; hue?: string; dyed?: boolean; beard?: string; dress?: string; cloth?: number; wrap?: number; wall?: number }
+
 export interface Person {
   id: string;
   praenomen: string;
@@ -38,6 +42,7 @@ export interface Person {
   opinion: number;
   /** Why he feels as he does: remembered reasons (label, points), fading each year. The rest is his house's feeling and older dealings. */
   opMods?: OpinionMod[];
+  look?: Look;
   /** The great things you did for him or against him, with the year, kept for life (engine/natura.ts); `to`: the head of your house who did it. */
   deeds?: { y: number; r: string; v: number; to: string }[];
   /** Highest office ever held (office id), used for rank. */
