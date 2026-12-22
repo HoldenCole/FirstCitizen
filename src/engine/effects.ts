@@ -130,7 +130,7 @@ export function decorate(s: GameState, id: string, why: string): string {
 export const minus = (text: string): string => text.replace(/(^|[\s(])-(?=\d)/g, '$1−');
 /** A hint as the player reads it: true minus signs, and a capital to begin. */
 /** A sum standing alone in its clause is money, and says so: "−2000; …" becomes "−2,000 denarii; …". */
-const coined = (t: string): string => t.replace(/(^|; )(?:money )?([+−])(\d{1,3}(?:,\d{3})+|\d{2,})(?=;|,|\.$|$| \()/gi, (_m, a: string, g: string, n: string) => `${a}${g}${Number(n.replace(/,/g, '')).toLocaleString('en-US')} denarii`);
+const coined = (t: string): string => t.replace(/(^|; )(?:money )?([+−])(\d{1,3}(?:,\d{3})+|\d{2,})(?=;|,(?!\d)|\.$|$| \()/gi, (_m, a: string, g: string, n: string) => `${a}${g}${Number(n.replace(/,/g, '')).toLocaleString('en-US')} denarii`);
 export const hintLine = (text: string): string => coined(minus(text)).replace(/^[a-z]/, (c) => c.toUpperCase());
 export function tidy(text: string): string {
   return minus(text)

@@ -90,6 +90,7 @@ describe('hints in words', () => {
   });
   it('and never mix a word with a figure for one thing', () => expect(words('dignitas +2, or −8')).toBe('Dignitas a little up, or dignitas down'));
   it('a bare sum is money', () => expect(hintLine('−2000; popularity +6')).toBe('−2,000 denarii; popularity +6'));
+  it('and its unit never lands inside the number', () => { for (const x of ['−10,000 now; 60%: +22,000', '−13,874 quadrigati', '+5,400 denarii; popularity +2']) expect(hintLine(x)).not.toMatch(/denarii,\d/); });
 });
 
 describe('a damaged autosave', () => {
