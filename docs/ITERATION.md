@@ -16,4 +16,4 @@ Commits are authored as HoldenCole (`git config author.name` / `author.email`, t
 
 | Cycle | QA defects found / fixed | Ratings (overall) | What the three passes did | Commit |
 |---|---|---|---|---|
-| 1 | 120 numbered (Empire 44, Republic 33, screens 28, rules 15); Republic fixes merged, the rest under way | | | |
+| 1 | 120 numbered (Empire 44, Republic 33, screens 28, rules 15); all merged with the unseen-scenes sweep; suite 3,000 of 3,002, the two failures were test faults | RPG player 6.5, historian 6, interface and Steam 5 | Pass 1 under way: title screen, new life in steps, menu, keys and controller, notes; family tree, wide pages, Forum and dark maps; truth gate; dated things; conversations | |
