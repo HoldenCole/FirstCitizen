@@ -14,7 +14,7 @@ const pct = (p: number): string => `${Math.round(p * 100)}%`;
 /** Months after her price was first named. */
 export const UXOR_FROM = [8, 20, 34] as const;
 export const UXOR = { ask: -4, askOp: -5, day: 2, truth: 3, silent: 5, late: 4 } as const;
-export const isHis = (s: GameState): boolean => stillSlave(s) && s.sflags.libKin === 'uxor';
+export const isHis = (s: GameState): boolean => stillSlave(s) && s.sflags.libKin === 'uxor' && !s.sflags.libOwner && !!patronOf(s);
 /** The scene that is due, if one is: called in a quiet month (libertus.ts). */
 export function uxorDue(s: GameState, now: number): string | undefined {
   const at = s.flags.lib_pretium, n = s.flags.libUxorN ?? 0;

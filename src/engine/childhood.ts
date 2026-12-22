@@ -20,7 +20,7 @@ import { EVENTS, type EventDef } from './events';
 import { DECISIONS, type DecisionDef, type Req } from './decisions';
 import { chance, clamp, pick, rand, randInt } from './rng';
 import { addOpinion, addRelation, age, fmtMoney, houseHasMasks, log, player, shortName, stat, STAT_NAMES, gentes } from './util';
-import { CHILD_ACTIONS, endWardship, friendsOf, guardianOf, isWard, pickGuardian, TOGA_AGE } from './childState';
+import { CHILD_ACTIONS, endWardship, tutorLeft, friendsOf, guardianOf, isWard, pickGuardian, TOGA_AGE } from './childState';
 import { isProdigy, studied } from './education';
 import { isChristian } from './religionState';
 import { reigningPrinceps } from './court';
@@ -569,6 +569,7 @@ function settle(s: GameState, how: 'sue' | 'half' | 'audit' | 'thank'): string {
       out = `${shortName(g)} embraces you. His house +15${skim > found ? '' : ''}`;
     }
   } else out = 'There is no one to settle with';
+  if (g?.alive) tutorLeft(s, g.id, how === 'sue' ? (out.startsWith('The praetor') ? 'won' : 'lost') : how === 'audit' ? (out.includes('60%') ? 'paid' : 'fog') : how, skim);
   // boyhood friends' houses remember the day
   for (const f of friendsOf(s)) addRelation(s, f.familyId, 5);
   endWardship(s);

@@ -136,6 +136,8 @@ import { wifeMonthly } from './wife';
 import { nearMonthly, nearScene } from './coniunx';
 import { mediumScene, soldUp } from './vitaeState';
 import { heirScene } from './heres';
+import { noviciusMonthly, noviciusScene } from './novicius';
+import { diesScene } from './dies';
 import { arcBegins, arcScene, keptWaiting } from './sui';
 import { pythiaMonthly } from './pythia';
 import { censusMonthly } from './census';
@@ -309,6 +311,9 @@ import { schoolingCost } from './education';
 import { abroadMonthly } from './abroad';
 import { aulaMonthly } from './aula';
 import { exsiliumMonthly } from './exsilium';
+import { orbisMonthly } from './parvusOrbis';
+import { inimicitiaeMonthly } from './inimicitiae';
+import { promissaMonthly } from './promissa';
 import { tieLetterMonthly } from './tieLetter';
 import { peregrinatioMonthly } from './peregrinatio';
 import { senectusMonthly } from './senectus';
@@ -571,6 +576,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   captivitasMonthly(s); // after histWarsMonthly: the rout of a lost chapter, and a captive's half-years and release (R467)
   cannensesMonthly(s); // after the rout: the men who lived through Cannae, held in Sicily by the Senate's decree (R469)
   legatiMonthly(s); // after histWarsMonthly, so the war's state is known: the embassies that sue for peace, 203–188 BC (R448)
+  noviciusMonthly(s); // where a recruit's legion lies in his first year (R555)
   soldierMonthly(s);
   seasonMonthly(s);
   citizenshipMonthly(s);
@@ -662,6 +668,9 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   abroadMonthly(s); // your own ties abroad first: a guest-friend's letter comes before the Senate hears the news
   aulaMonthly(s); // the people of the court he is staying at, and their ends in their years (R492)
   exsiliumMonthly(s); // an exile's place kept true, and the scene of the island or the town he was sent to (R449)
+  orbisMonthly(s); // his neighbours there, and the great days as they reach him; a retired man's too (R555)
+  promissaMonthly(s); // the farm that the recruit left, and the guardian of a ward (R555)
+  inimicitiaeMonthly(s); // the enemy whom his father left him (R555)
   amiciExteriMonthly(s); // the people your house knows abroad answer its letters (R438)
   linguaeMonthly(s); // a month among another people, or with one of them under your roof, counts towards their tongue (R472)
   comitatusMonthly(s); // Caesar's companions on his journeys abroad (R460)
@@ -776,7 +785,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   const quiet = s.player.quietUntil !== undefined && absMonth(s) < s.player.quietUntil;
   // one of your own comes before a stranger, in a month with nothing else in it, and at most once in six (engine/sui.ts, engine/coniunx.ts);
   // a city where every month brings its caller must not keep them out: kept waiting, they come beside one other scene
-  const own = (s.pending.length === 0 || (s.pending.length === 1 && keptWaiting(s))) && !quiet ? heirScene(s) ?? mediumScene(s) ?? arcScene(s) ?? nearScene(s) ?? resMeets(s) ?? arcBegins(s) : undefined;
+  const own = (s.pending.length === 0 || (s.pending.length === 1 && keptWaiting(s))) && !quiet ? (s.pending.length ? undefined : noviciusScene(s) ?? diesScene(s)) ?? heirScene(s) ?? mediumScene(s) ?? arcScene(s) ?? nearScene(s) ?? resMeets(s) ?? arcBegins(s) : undefined;
   if (own) s.pending.push(own);
   if (s.pending.length === 0 && !quiet && rand(s) < evChance) {
     const owed = owedScene(s); // a scene the month's work already brought takes its place (engine/casus.ts)

@@ -2,6 +2,7 @@
 // the talks of a line or two that come after (engine/coniunx.ts). Chosen by engine/sessions.ts, so that no two of your
 // children say the same thing to you.
 import type { Beat } from '../engine/scenae';
+import { inWords } from '../engine/house';
 
 export interface SatWith { n: string; f: boolean; he: string; He: string; his: string; him: string; age: number; father: boolean; year: number }
 export type SessionKind = 'mater' | 'uxor' | 'parvus' | 'grandis';
@@ -11,6 +12,8 @@ export const SESSION_TITLES: Record<SessionKind, string[]> = {
   parvus: ['Where Does It Go?', 'The Dead Bird', 'Under the Table', 'A Question of Law', 'The Enemy', 'The Tooth'],
   grandis: ['Neither of You Begins', 'The Bad Copy', 'On the Roof', 'A Loan', 'Your Voice', 'The Long Way Home'],
 };
+/** The years since a mother came into the house as a bride of fifteen (she says so over the beans): "eighteen". */
+const wed = (t: SatWith): string => { const n = t.age - 15; return n < 10 ? 'a good many' : n <= 21 ? inWords(n) : n < 30 ? 'more than twenty' : n < 40 ? 'more than thirty' : n < 50 ? 'more than forty' : 'fifty'; };
 export const SESSIONS: Record<SessionKind, ((t: SatWith) => Beat)[]> = {
   mater: [
     () => ({ text: 'She has her work-basket on her knees, and gives you the wool to hold, as if you were seven. So you sit with your hands out. "You used to talk without stopping," your mother says. "I used to go and stand in the store-room for the quiet. Then one day you were fourteen, and it stopped, and I thought: good. And after about a month I went and stood in the store-room, and I did not know what I had come for."\n\nShe winds. She does not look up. "I am not complaining," she says. "I only mention that I have a good deal of wool."', opts: [
@@ -23,7 +26,7 @@ export const SESSIONS: Record<SessionKind, ((t: SatWith) => Beat)[]> = {
       { say: 'Say that you do not know the way either, some nights.', then: 'She does not ask what you mean. She takes your bowl, which is nearly empty, and gives you hers, which is full, and does yours', g: { op: 3 }, k: 'neither' },
       { say: 'Say that she need not do beans now.', then: '"No," she says. "I need not." She goes on with it. You see that you have said a stupid thing, and that she has heard a great many of them, and that there is room for one more', g: {}, k: 'neednot' },
     ] }),
-    (t) => ({ text: `There were people to dinner, and somebody told the old story about ${t.father ? 'your father' : 'the old master'} and the tax-collector and the goat. You have told it yourself. It always goes well. When they have all gone she is still on the couch, with her shoes off. "It was not a goat," says your mother.\n\nYou wait. "And he was not brave," she says. "He was sick in the yard, afterwards, and I held his head. Then he washed his face, and went back in, and made it into a goat." She looks for her shoes. "I have listened to that goat since before you could walk," she says, "and I thought that one other person ought to know."`, opts: [
+    (t) => ({ text: `There were people to dinner, and somebody told the old story about ${t.father ? 'your father' : 'the old master'} and the tax-collector and the goat. You have told it yourself. It always goes well. When they have all gone she is still on the couch, with her shoes off. "It was not a goat," says your mother.\n\nYou wait. "And he was not brave," she says. "He was sick in the yard, afterwards, and I held his head. Then he washed his face, and went back in, and made it into a goat." She looks for her shoes. "I have listened to that goat for ${wed(t)} years," she says, "and I thought that one other person ought to know."`, opts: [
       { say: 'Say that you like it better so.', then: '"So do I," she says. "It was the only time in my life that I was sure what I was for." She lets you find the other shoe', g: { op: 3, stress: -2 }, k: 'better' },
       { say: 'Ask what it was, if it was not a goat.', then: 'She tells you. You will not be able to tell it at dinner. You laugh until she has to hit you on the back, and she is very severe about it, and pleased', g: { op: 2, stress: -3 }, k: 'what' },
       { say: 'Say that people will go on wanting the goat.', then: '"Naturally," says your mother. "You must do the goat. You do it better than he did." She pats your face, rather hard', g: { op: 1 }, k: 'goat' },

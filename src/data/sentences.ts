@@ -102,8 +102,6 @@ export const SENTENCES: Record<string, string> = {
   'rival_smear#2': 'You say nothing, and go on saying it. You can tell when you come into a room by what stops',
   'vestal_scandal#0': 'You speak of the hearth, and of the city, and of what is owed. Nobody interrupts. One of the pontiffs is looking at his hands',
   'vestal_scandal#1': 'You say what a good many have been thinking. There is a kind of growl from the front benches, and then a kind of growl from the crowd at the door',
-  'exile_letters#0': 'You write until your hand cramps: to Marcus about the elections, to his wife about the pears. Some of them will answer. You know already which',
-  'exile_letters#2': 'They say that a wise man is at home wherever he is. You read it out to the harbour. There is a dog there who listens to most of it',
   'prefect_ambition#1': 'It is done in the bath, by men of his own choosing. He had promoted all three',
   'ct_consilium#0': 'He thanks you with his eyes only. The other gathers up his papers, and squares them, and squares them again',
   'ct_consilium#1': 'You take his side in front of everyone. On the way out the other holds the door for you, which he has never done',

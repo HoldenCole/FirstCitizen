@@ -4,18 +4,20 @@
 // officers' regard are high enough. You will be wounded, but you die only by pressing forward when
 // you are already badly hurt, and the odds always say so.
 import { scenarioOf } from '../data/scenarios';
-import type { GameState, Soldier } from './types';
+import type { GameState, Soldier, StatKey } from './types';
 export { comradeMid, enlist, makeComrade } from './soldierState';
 import { EVENTS, type EventDef } from './events';
 import { ACTIONS, masteredBlock, study } from './actions';
 import { HIST_BY_ID, SKIRMISH_SCENES, WALL_SCENES } from '../data/histwars';
 import { PROVINCES, isRomanIn } from '../data/world';
-import { comradeMid, enemyHere, keepMates } from './soldierState';
+import { comradeMid, enemyHere, keepMates, nickOf } from './soldierState';
+import { legionLine } from './noviciusState';
+import { dayOf, type DayGain, type DayWay } from '../data/dayChoices'; // what each dated day asks of a common soldier (R555)
 import { dischargeCitizenship, isCitizen } from './citizenState';
 import { isChristian } from './religionState';
 import { christianStatus } from './faithState';
 import { chance, clamp, pick, rand, randInt } from './rng';
-import { addOpinion, addRelation, fmtMoney, log, newId, player, shortName, stat } from './util';
+import { addOpinion, addRelation, fmtMoney, log, newId, player, shortName, stat, yearLabel } from './util';
 import { absMonth } from './courts';
 import { governorOf } from './provstate';
 import { playerDies } from './family';
@@ -294,7 +296,7 @@ export const TENTMATE_FALLEN = 0.3;
 const comradeOdds = (s: GameState) => fx.checkChance(s, 'martial', 8);
 const comradeBond = (bond: number) => Math.max(3, 10 - Math.floor(bond / 10));
 
-export function doFight(s: GameState, c: Record<string, string | number>, kind: FightKind): string {
+export function doFight(s: GameState, c: Record<string, string | number>, kind: FightKind, way?: DayWay, seen?: { ok: boolean }): string {
   const sol = s.player.soldier!;
   const renown0 = sol.renown;
   const wounds0 = sol.wounds;
@@ -303,7 +305,7 @@ export function doFight(s: GameState, c: Record<string, string | number>, kind: 
   let ok = true;
   let push = 1;
   if (kind === 'hold') {
-    parts.push(`${tell(s, 'held', HELD)} ${noticed(s, sol, randInt(s, 1, 2), sol.role === 'guard' ? 3 : 1)}`);
+    parts.push(`${way ? named(s, way.doing) : tell(s, 'held', HELD)} ${noticed(s, sol, randInt(s, 1, 2), sol.role === 'guard' ? 3 : 1)}`);
     if (chance(s, woundChance('hold', true))) parts.push(wound(s, 3, 8));
   } else if (kind === 'forward') {
     const p = forwardOdds(s);
@@ -313,7 +315,7 @@ export function doFight(s: GameState, c: Record<string, string | number>, kind: 
     if (ok) {
       const vow = avengeIn(s); // a vow of vengeance for a fallen tentmate, paid here (engine/contubernium.ts)
       if (vow) parts.push(`${vow}.`);
-      parts.push(`${pick(s, BROKE_IN)} ${noticed(s, sol, randInt(s, 3, 6) + bonus, sol.role === 'guard' ? 6 : 4)}`);
+      parts.push(`${way ? named(s, way.doing) : pick(s, BROKE_IN)} ${noticed(s, sol, randInt(s, 3, 6) + bonus, sol.role === 'guard' ? 6 : 4)}`);
       if (chance(s, 0.3)) parts.push(fx.improve(s, 'martial'));
       if (isWall(c) && chance(s, sol.role === 'engineers' ? 0.35 : 0.25)) parts.push(fx.decorate(s, 'muralis', 'for being first over an enemy wall'));
       else if (chance(s, 0.1)) parts.push(fx.decorate(s, sol.rank >= 3 ? 'phalerae' : 'armillae', 'for valour in the line'));
@@ -323,7 +325,7 @@ export function doFight(s: GameState, c: Record<string, string | number>, kind: 
         playerDies(s, 'of wounds taken in the front rank');
         return 'You go forward once too often. Your comrades carry you back on your shield.';
       }
-      parts.push(`${tell(s, 'thrownBack', THROWN_BACK)} ${noticed(s, sol, 1, 0)}`, wound(s, 10, 22));
+      parts.push(`${way ? named(s, way.bad!) : tell(s, 'thrownBack', THROWN_BACK)} ${noticed(s, sol, 1, 0)}`, wound(s, 10, 22));
     }
   } else if (kind === 'comrade') {
     ok = fx.roll(s, comradeOdds(s));
@@ -331,12 +333,12 @@ export function doFight(s: GameState, c: Record<string, string | number>, kind: 
       // the tentmates' bond grows less the closer it already is; the civic crown is rare, and rarer for a man who has one
       const gain = comradeBond(sol.bond);
       sol.bond = clamp(sol.bond + gain, 0, 100);
-      parts.push(`${tell(s, 'manDown', MAN_DOWN)} ${tell(s, 'manSaved', MAN_SAVED)} ${noticed(s, sol, 2, 1)}, bond with your tentmates +${gain}`);
+      parts.push(`${way ? named(s, way.doing) : `${tell(s, 'manDown', MAN_DOWN)} ${tell(s, 'manSaved', MAN_SAVED)}`} ${noticed(s, sol, 2, 1)}, bond with your tentmates +${gain}`);
       if (chance(s, (s.player.decorations ?? []).includes('civica') ? 0.02 : 0.08)) parts.push(fx.decorate(s, 'civica', 'for saving a citizen\'s life in battle'));
     } else {
       // the man you went back for may be one of your own tent (engine/contubernium.ts tells his death, R529)
-      const mate = sol.comrades.length > 1 && chance(s, TENTMATE_FALLEN) ? loseComrade(s, 'battle') : '';
-      const lost = `${tell(s, 'manDown', MAN_DOWN)} ${tell(s, 'manLost', MAN_LOST)}`;
+      const mate = !way && sol.comrades.length > 1 && chance(s, TENTMATE_FALLEN) ? loseComrade(s, 'battle') : '';
+      const lost = way ? named(s, way.bad!) : `${tell(s, 'manDown', MAN_DOWN)} ${tell(s, 'manLost', MAN_LOST)}`;
       parts.push(mate ? `${lost} It is ${mate}.` : lost, wound(s, 6, 14));
     }
   } else {
@@ -357,14 +359,56 @@ export function doFight(s: GameState, c: Record<string, string | number>, kind: 
       parts.push(`${tell(s, 'centuryStopped', CENTURY_STOPPED)} ${noticed(s, sol, 2, -2)}`, wound(s, 8, 18));
     }
   }
-  const season = sol.season;
-  if (season && season.year === s.year) {
-    season.fights++;
-    if (ok) season.won++;
-    season.renown += sol.renown - renown0;
-    season.wounds += sol.wounds - wounds0;
-  }
+  counted(s, sol, ok, renown0, wounds0);
+  if (seen) seen.ok = ok;
   return fx.join(...parts, after(s, c, sol, ok, push));
+}
+function counted(s: GameState, sol: Soldier, ok: boolean, renown0: number, wounds0: number): void {
+  const season = sol.season;
+  if (!season || season.year !== s.year) return;
+  season.fights++;
+  if (ok) season.won++;
+  season.renown += sol.renown - renown0;
+  season.wounds += sol.wounds - wounds0;
+}
+
+// —— a dated day, with choices of its own (data/dayChoices.ts, R555) ——
+/** The man beside him, by the name that the tent calls him. */
+const named = (s: GameState, t: string): string => t.replace(/\{N\}/g, nickOf(comrade(s))).replace(/(^|[.!?]"? )the (?=(?:Mule|Greek|Priest)\b)/g, '$1The ');
+const KINDS: FightKind[] = ['hold', 'forward', 'comrade'];
+/** What the day asks in this place, or nothing (a skirmish keeps the common three). */
+const wayOf = (c: Record<string, string | number>, i: number): DayWay | undefined => dayOf(c)?.[i];
+const gainText = (g: DayGain, war: boolean, push: number): string => [
+  g.renown ? `renown +${g.renown}` : '', g.regard ? `officers' regard ${g.regard < 0 ? '−' : '+'}${Math.abs(g.regard)}` : '', g.bond ? `your tentmates' bond +${g.bond}` : '',
+  g.health ? `health −${-g.health}` : '', g.stress ? `stress ${g.stress < 0 ? '−' : '+'}${Math.abs(g.stress)}` : '', war && push ? `the war +${push}` : '',
+].filter(Boolean).join(', ');
+const ownOdds = (s: GameState, w: NonNullable<DayWay['own']>): number => fx.checkChance(s, w.stat, w.dc);
+const STAT_WORD: Partial<Record<StatKey, string>> = { martial: 'Martial', intrigue: 'Intrigue', oratory: 'Oratory' };
+const ownHint = (s: GameState, c: Record<string, string | number>, w: NonNullable<DayWay['own']>, i: number): string => `${STAT_WORD[w.stat]} check ${pct(ownOdds(s, w))}: ${gainText(w.ok, !!c.war, i === 1 ? 2 : 1)}; otherwise ${gainText(w.bad, false, 0)}`;
+function fightOwn(s: GameState, c: Record<string, string | number>, way: DayWay, i: number, seen: { ok: boolean }): string {
+  const sol = s.player.soldier!, own = way.own!, renown0 = sol.renown, wounds0 = sol.wounds;
+  const ok = fx.roll(s, ownOdds(s, own)), g = ok ? own.ok : own.bad;
+  seen.ok = ok;
+  const parts = [`${named(s, ok ? way.doing : way.bad!)} ${noticed(s, sol, g.renown ?? 0, g.regard ?? 0).replace(/^Renown \+0(?:, )?/, '')}`.trim()];
+  if (g.bond) { const was = sol.bond; sol.bond = clamp(sol.bond + g.bond, 0, 100); parts.push(`bond with your tentmates +${Math.round(sol.bond - was)}`); }
+  if (g.health) { if (!ok) sol.wounds++; parts.push(fx.health(s, g.health)); }
+  if (g.stress) parts.push(fx.stress(s, g.stress));
+  counted(s, sol, ok, renown0, wounds0);
+  return fx.join(...parts, after(s, c, sol, ok, i === 1 ? 2 : 1));
+}
+/** He answers the day in one of its three ways, and it is remembered of him (engine/dies.ts brings it back). */
+function answerDay(s: GameState, c: Record<string, string | number>, i: number): string {
+  const way = wayOf(c, i);
+  if (!way) return doFight(s, c, KINDS[i]);
+  const w0 = s.player.soldier!.wounds, h0 = s.player.houseHistory.length;
+  const seen = { ok: true };
+  const out = way.own ? fightOwn(s, c, way, i, seen) : doFight(s, c, KINDS[i], way, seen);
+  if (player(s).alive && s.player.soldier) {
+    const y = HIST_BY_ID[String(c.hw)]?.chapters.find((x) => x.id === c.ch)?.year ?? s.year; // the scene may be read a month after the day
+    if (seen.ok) s.player.houseHistory.splice(h0, 0, `${yearLabel(y)}: ${shortName(player(s))} ${way.mark}.`);
+    s.sflags.dies = [...(s.sflags.dies ?? '').split('|').filter(Boolean), `${c.hw}.${c.ch}:${seen.ok ? i : 3}:${Number(c.good) ? 1 : 0}:${s.player.soldier.wounds > w0 ? 1 : 0}:${absMonth(s)}`].slice(-6).join('|');
+  }
+  return out;
 }
 
 /** In brief mode the stance decides; it never takes a deadly risk on its own. */
@@ -380,6 +424,7 @@ export function stanceKind(s: GameState): FightKind {
 /** A comrade named in a scene's text: fixed for the month, so reading the text draws no dice. */
 export const comrade = (s: GameState): string => { const cs = s.player.soldier?.comrades ?? []; return cs.length ? cs[(((s.year * 12 + s.month) % cs.length) + cs.length) % cs.length] : 'a stranger'; }; // BC years are negative
 
+const dayLabel = (s: GameState, c: Record<string, string | number>, i: number, common: string): string => { const w = wayOf(c, i); return w ? named(s, w.say) : common; };
 const fight: EventDef = {
   id: 'soldier_fight', image: '🛡',
   title: (_s, c) => (c.hw ? 'Into the Line' : 'A Fight'),
@@ -390,13 +435,15 @@ const fight: EventDef = {
     // a great day you stand in is fought at odds anchored on history and moved by your place (engine/histwars.ts, R481)
     const odds = c.odds !== undefined ? `\n\nRome's odds today: ${c.odds}%${c.why ? ` (${c.why})` : ''}. What you choose here decides your own part in the day, not the day itself.` : '';
     // on the stage the day has been told by its first steps (engine/stageBeats.ts); this one is the press itself
-    return `${c.press ? String(c.press) : fightScene(c)}\n\nYou are ${rankTitle(sol)}. Beside you is ${comrade(s)}.${h < 35 ? ' Your old wounds have not healed.' : ''}${odds}`;
+    return `${c.press ? String(c.press) : fightScene(c)}\n\nYou are ${rankTitle(sol)}. Beside you is ${comrade(s)}.${legionLine(s, c)}${h < 35 ? ' Your old wounds have not healed.' : ''}${odds}`;
   },
   options: [
-    { label: 'Hold your place in the line.', hint: (s, c) => `Safe: renown +1 to +2, officers' regard +${s.player.soldier?.role === 'guard' ? 3 : 1}${c.war ? ', the war +1' : ''}; ${pct(woundChance('hold', true))} a light wound (health −3 to −8)`, effect: (s, c) => doFight(s, c, 'hold') },
+    { label: 'Hold your place in the line.', labelFn: (s, c) => dayLabel(s, c, 0, 'Hold your place in the line.'), hint: (s, c) => wayOf(c, 0)?.own ? ownHint(s, c, wayOf(c, 0)!.own!, 0) : `Safe: renown +1 to +2, officers' regard +${s.player.soldier?.role === 'guard' ? 3 : 1}${c.war ? ', the war +1' : ''}; ${pct(woundChance('hold', true))} a light wound (health −3 to −8)`, effect: (s, c) => answerDay(s, c, 0) },
     {
-      label: 'Push forward with the front rank.',
+      label: 'Push forward with the front rank.', labelFn: (s, c) => dayLabel(s, c, 1, 'Push forward with the front rank.'),
       hint: (s, c) => {
+        const own = wayOf(c, 1)?.own;
+        if (own) return ownHint(s, c, own, 1);
         const p = forwardOdds(s);
         const d = deathRisk(s, p);
         const sol = s.player.soldier;
@@ -404,12 +451,12 @@ const fight: EventDef = {
         const crown = isWall(c) ? `${sol?.role === 'engineers' ? '35%' : '25%'} the mural crown, for first over the wall` : `10% a decoration for valour`;
         return `Distinction ${pct(p)}: renown +${3 + bonus} to +${6 + bonus}, officers' regard +${sol?.role === 'guard' ? 6 : 4}${c.war ? ', the war +2' : ''}; 30% martial +1; ${crown}; ${pct(woundChance('forward', true))} a wound (health −4 to −10). Otherwise renown +1 and a wound (health −10 to −22)${d ? `; you are badly hurt: risk of death ${pct(d)}${heirNote(s)}` : ''}`;
       },
-      effect: (s, c) => doFight(s, c, 'forward'),
+      effect: (s, c) => answerDay(s, c, 1),
     },
     {
-      label: 'Drag a fallen comrade out of the press.',
-      hint: (s, c) => `Success ${pct(comradeOdds(s))}: your tentmates' bond +${comradeBond(s.player.soldier?.bond ?? 0)}, renown +2, officers' regard +1${c.war ? ', the war +1' : ''}, and ${(s.player.decorations ?? []).includes('civica') ? '2%' : '8%'} the civic crown; otherwise a wound (health −6 to −14)`,
-      effect: (s, c) => doFight(s, c, 'comrade'),
+      label: 'Drag a fallen comrade out of the press.', labelFn: (s, c) => dayLabel(s, c, 2, 'Drag a fallen comrade out of the press.'),
+      hint: (s, c) => wayOf(c, 2)?.own ? ownHint(s, c, wayOf(c, 2)!.own!, 2) : `Success ${pct(comradeOdds(s))}: your tentmates' bond +${comradeBond(s.player.soldier?.bond ?? 0)}, renown +2, officers' regard +1${c.war ? ', the war +1' : ''}, and ${(s.player.decorations ?? []).includes('civica') ? '2%' : '8%'} the civic crown; otherwise a wound (health −6 to −14)`,
+      effect: (s, c) => answerDay(s, c, 2),
     },
     {
       label: 'Lead your century into the gap.',

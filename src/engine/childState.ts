@@ -129,3 +129,7 @@ export function endWardship(s: GameState): void {
 }
 
 export const skimText = (s: GameState): string => (s.flags.guardianFound ? `${fmtMoney(s.flags.guardianFound)} denarii you can prove` : 'nothing you can prove');
+/** Kept at the toga (childhood.ts settle), when all the rest of the wardship is forgotten: who he was, what he took, how it was settled. */
+export function tutorLeft(s: GameState, id: string, how: string, took: number): void {
+  s.sflags.tutorFuit = id; s.sflags.tutorNomen = shortName(s.people[id]); s.sflags.tutorHow = how; s.flags.tutorTook = took; s.flags.tutorFuitAt = s.year * 12 + s.month;
+}

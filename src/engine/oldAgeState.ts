@@ -87,4 +87,6 @@ export const memoOf = (s: GameState): string[] => (s.sflags.oldHeadMemo ?? '').s
 export const addMemo = (s: GameState, k: string): void => { if (!memoOf(s).includes(k)) s.sflags.oldHeadMemo = [...memoOf(s), k].join(','); };
 export function clearOldHead(s: GameState): void {
   delete s.sflags.oldHead; delete s.sflags.oldHeadMemo; delete s.sflags.oldHeadDone; delete s.flags.oldHeadSeal;
+  for (const k of ['paterEpistAt', 'paterEpistN', 'paterGraece']) delete s.flags[k];
+  delete s.sflags.paterRel; delete s.sflags.paterWhere;
 }

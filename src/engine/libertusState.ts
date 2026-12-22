@@ -23,6 +23,7 @@ import { fmtMoney, log, netWorth, newId, shortName } from './util';
 export const freedHouse = (s: GameState): boolean => s.sflags.background === 'libertus';
 /** The man you play was himself a slave. */
 export const isFreedman = (s: GameState): boolean => freedHouse(s) && (s.player.generation ?? 1) <= 1;
+
 /** The man you play was born free, to a father who had been a slave. */
 export const isFreedSon = (s: GameState): boolean => freedHouse(s) && s.player.generation === 2;
 /** A person of the house freed from slavery (not born free): the man himself, or one of his own whom he bought out. */

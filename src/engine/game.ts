@@ -323,6 +323,8 @@ import './suiFilia'; // a married daughter,
 import './suiServus'; // the man who keeps your books,
 import './vitae'; // the look back at forty, the fall and the grave,
 import './libertusUxor';
+import './exsulEpistulae'; // the letters to an exile, from people of this save (R555)
+import './libertusKin'; // the one he left in slavery, until it is settled (R555)
 import './heres';
 import './sessions';
 import './tentLives';

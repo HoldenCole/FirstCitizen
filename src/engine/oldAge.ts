@@ -198,7 +198,7 @@ const ownPrice = (s: GameState) => Math.max(OWN_MIN, Math.round(Math.max(0, s.pl
 const memo = (s: GameState, k: string): void => { const l = (s.sflags.aetMemo ?? '').split(',').filter(Boolean); if (!l.includes(k)) s.sflags.aetMemo = [...l, k].join(','); };
 const handHint = () => 'The house is his today, and you play on as your son: he keeps 60% of your influence and popularity, 90% of your clients and 70% of your standing with the parties (at a death it would be 40%, 50%, 70% and 50%); you live on in the house as his father';
 const handOption = (label: string, extra?: (s: GameState) => void): EventDef['options'][number] => ({
-  label, hint: handHint, blocked: handBar, effect: (s) => { const why = handBar(s); if (why) return why; extra?.(s); return handHouse(s); },
+  label, hint: handHint, blocked: (s) => handBar(s), effect: (s) => { const why = handBar(s); if (why) return why; extra?.(s); return handHouse(s); },
 });
 const refuse = (h: Person, d: number, why: string): string => { addOpinion(h, d, why); return `${shortName(h)}'s opinion of you ${d < 0 ? '−' : '+'}${Math.abs(d)}`; };
 
@@ -234,7 +234,7 @@ export function aetasMonthly(s: GameState): void {
   const pc = player(s);
   if (!pc.alive) return;
   // the old head is dead and his scene told (or lost): what was between them is over
-  if (s.sflags.oldHead && !s.people[s.sflags.oldHead]?.alive && !s.pending.some((p) => p.eventId === 'pater_lectus')) clearOldHead(s);
+  if (s.sflags.oldHead && !s.people[s.sflags.oldHead]?.alive && !s.pending.some((p) => p.eventId === 'pater_lectus' || p.eventId === 'pater_procul')) clearOldHead(s);
   const a = age(s, pc);
   const old = oldHead(s);
   /** What must be seen by the street, or said across the breakfast table, waits until he is home. */
@@ -553,10 +553,10 @@ DECISIONS.push({
   desc: 'You are still alive, and he is a grown man. In law he is in your power until you die; but you can give him the running of everything as his own, the morning hall and your word to the clients, and live on in the house. You play on as your heir, with his father at the table.',
   gate: { minAge: HAND_AGE },
   shown: (s) => { const h = currentHeir(s); return !!h && h.id !== s.sflags.oldHead && age(s, h) >= 16; },
-  reqs: (s) => { const why = handBar(s); return [{ label: why ?? 'Your heir is of age, and you hold nothing for Rome', ok: !why }]; },
+  reqs: (s) => { const why = handBar(s, true); return [{ label: why ?? 'Your heir is of age, and you hold nothing for Rome', ok: !why }]; },
   arg: { kind: 'route', label: 'On what terms?', options: (s) => { const h = currentHeir(s); const n = h ? shortName(h) : 'your heir'; return [
     { value: 'all', label: 'Everything, and the ring', detail: `${n} starts with 60% of your influence and popularity, 90% of your clients and 70% of your standing with the parties. The old man thinks the better of him for being trusted (+10).` },
     { value: 'seal', label: 'Everything but the ring', detail: `${n} starts with ${pct(SEAL_KEPT)} of your influence, because letters still go out under the old man's seal; the rest is the same. He will meddle more.` },
   ]; } },
-  run: (s, arg) => handHouse(s, arg === 'seal'),
+  run: (s, arg) => handHouse(s, arg === 'seal', true),
 });

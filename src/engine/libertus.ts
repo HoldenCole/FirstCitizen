@@ -77,17 +77,27 @@ const KIN: Record<Kin, { is: string; short: string; names: readonly string[]; pr
 };
 const kin = (s: GameState): Kin | undefined => (s.sflags.libKin && s.sflags.libKin in KIN ? (s.sflags.libKin as Kin) : undefined);
 /** One of his own is still the property of his patron's house. */
-export const stillSlave = (s: GameState): boolean => isFreedman(s) && !!kin(s) && !s.sflags.libKinId && !!patronOf(s);
-export const kinName = (s: GameState): string => pick(KIN[kin(s)!].names, seed(s));
+export const stillSlave = (s: GameState): boolean => isFreedman(s) && !!kin(s) && !s.sflags.libKinId && !s.sflags.libKinEnd && !!(patronOf(s) || s.sflags.libOwner);
+/** Her name is fixed when he first says who she is: his heir has other names of his own. */
+export const kinName = (s: GameState): string => s.sflags.libKinName ?? pick(KIN[kin(s)!].names, seed(s));
+/** Where she is a slave now: "in Varro's house", until she is given, sold or left to somebody (engine/libertusKin.ts). */
+export const kinWhere = (s: GameState): string => s.sflags.libOwner ?? `in ${pname(s)}'s house`;
 /** What the patron asks for her now: a promise kept halves it, a promise broken puts half as much again on it. */
 export function kinPrice(s: GameState): number {
   const k = kin(s); if (!k) return 0;
   const p = s.flags.libPromise ?? 0;
-  return Math.round((KIN[k].price * (mindOf(s) === 'avarus' ? 1.25 : 1) * (s.flags.libWork ? LIB.promiseWorkOff : 1) * (p === 2 ? 0.5 : p === 3 ? 1.5 : 1)) / 10) * 10;
+  return Math.round((KIN[k].price * (mindOf(s) === 'avarus' ? 1.25 : 1) * (s.flags.libWork ? LIB.promiseWorkOff : 1) * (p === 2 ? 0.5 : p === 3 ? 1.5 : 1) * ((s.flags.libKinPct ?? 100) / 100)) / 10) * 10;
 }
 /** He buys her and frees her the same day: she comes into the house as a freedwoman, with the same name as his. */
 export function buyKin(s: GameState): string {
-  const k = kin(s)!, pc = player(s), name = kinName(s), cost = kinPrice(s), a = age(s, pc);
+  const k = kin(s)!, cost = kinPrice(s), where = s.sflags.libOwner;
+  s.flags.libKinPaid = cost;
+  const tail = freeKin(s), paid = fx.money(s, -cost);
+  return fx.join(`${where ? 'You count it out for them, twice over, since they want it counted twice, and the bill of sale is pushed across to you' : `You count it out on ${pname(s)}'s table, and he pushes the bill of sale across to you`}. For the length of one street you own ${KIN[k].is}. Then you say the words. ${tail}`, paid);
+}
+/** She comes into the house as a freedwoman with his own name. The answer is what she says. */
+export function freeKin(s: GameState): string {
+  const k = kin(s)!, pc = player(s), name = kinName(s), a = age(s, pc);
   const p = makePerson(s, { familyId: s.playerFamilyId, gender: 'f', birthYear: 0, nomen: femaleName(pc.nomen), cognomen: name, opinion: 85, ambition: 0.2, faction: pc.faction });
   const old = k === 'mater' ? a + 17 : k === 'uxor' ? Math.max(18, a - 3) : 5 + Math.floor((s.stats.monthsPlayed ?? 0) / 12);
   const y = s.year - old; p.birthYear = y <= 0 && s.year > 0 ? y - 1 : y; p.birthMonth = 0;
@@ -96,13 +106,13 @@ export function buyKin(s: GameState): string {
   if (k === 'mater') { pc.motherId = p.id; p.childrenIds.push(pc.id); }
   if (k === 'filia') { p.fatherId = pc.id; pc.childrenIds.push(p.id); }
   if (k === 'uxor' && !pc.spouseId) { pc.spouseId = p.id; p.spouseId = pc.id; s.flags[`wed_${p.id}`] = s.year * 12 + s.month; recordDowry(s, p.id, 0); }
-  const paid = fx.money(s, -cost);
+  s.flags.libKinFree = absMonth(s);
   const tail = k === 'mater' ? 'She says that you are thin'
     : k === 'uxor' ? (pc.spouseId === p.id ? 'She is your wife in law now, and any child she bears from today is born free' : 'You have a wife already, and she knows it. She takes a room in the next street, and is civil to you')
       : 'She asks whose she is now. You tell her: her own. She thinks about that';
-  chronicle(s, `${fullName(pc)} bought ${KIN[k].is} out of slavery, and set her free.`);
+  chronicle(s, `${fullName(pc)} bought ${k === 'uxor' ? `${name}, the woman he called his wife,` : `his ${k === 'mater' ? 'mother' : 'daughter'}, ${name},`} out of slavery, and set her free.`);
   log(s, `${fullName(p)}, ${KIN[k].is}, is free.`, 'family');
-  return fx.join(`You count it out on ${pname(s)}'s table, and he pushes the bill of sale across to you. For the length of one street you own ${KIN[k].is}. Then you say the words. ${tail}`, paid);
+  return tail;
 }
 
 // —— when each scene comes ——
@@ -134,9 +144,11 @@ export function latinRoad(s: GameState): 'child' | 'watch' | 'mill' | 'patron' |
   return undefined;
 }
 
-let uxorNext: ((s: GameState, now: number) => string | undefined) | undefined;
+let uxorNext: ((s: GameState, now: number) => string | { id: string; ctx: Ctx } | undefined) | undefined;
 /** libertusUxor.ts reads this file, so it puts its scenes in the calendar from its own side. */
 export const setUxor = (f: NonNullable<typeof uxorNext>): void => { uxorNext = f; };
+/** He has died without a son, and she has gone with the house to whoever takes it. */
+const stillSlaveOf = (s: GameState): boolean => !!kin(s) && !s.sflags.libKinId && !s.sflags.libKinEnd && !s.sflags.libOwner;
 export function libertusMonthly(s: GameState): void {
   if (!freedHouse(s) || s.pending.length || !free(s)) return;
   const now = absMonth(s), m = s.stats.monthsPlayed, since = now - (s.flags.libAt ?? -1e6);
@@ -148,7 +160,8 @@ export function libertusMonthly(s: GameState): void {
   if (s.sflags.libPatron && !patronOf(s)) {
     const next = (p?.childrenIds ?? []).map((id) => s.people[id]).find((x) => x?.alive && x.gender === 'm' && !x.exiled);
     const dead = p ? shortName(p) : 'your patron';
-    if (next) { s.sflags.libPatron = next.id; s.sflags.libMind = mindOf(s) === 'avarus' ? 'gloriosus' : 'avarus'; s.flags.libPromise = s.flags.libPromise === 1 ? 3 : s.flags.libPromise ?? 0; } else delete s.sflags.libPatron;
+    if (next) { s.sflags.libPatron = next.id; s.sflags.libMind = mindOf(s) === 'avarus' ? 'gloriosus' : 'avarus'; s.flags.libPromise = s.flags.libPromise === 1 ? 3 : s.flags.libPromise ?? 0; }
+    else { if (stillSlaveOf(s)) s.sflags.libOwner = `in the house that was ${dead}'s`; delete s.sflags.libPatron; }
     delete s.flags.libGrudge;
     const n = s.flags.libHeirs = (s.flags.libHeirs ?? 0) + 1;
     return push('lib_heres', { dead, heir: next ? 1 : 0, n });
@@ -159,7 +172,7 @@ export function libertusMonthly(s: GameState): void {
     return push(id);
   }
   const uxor = uxorNext?.(s, now); // the one he calls his wife (engine/libertusUxor.ts)
-  if (uxor) return push(uxor);
+  if (uxor) return typeof uxor === 'string' ? push(uxor) : push(uxor.id, uxor.ctx);
   const how = latinRoad(s);
   if (how) return push('lib_ius', { how });
   const war = s.year === -217 && s.month >= 6 ? 'classis' : s.year === -90 && s.month >= 2 ? 'cohors' : '';
@@ -181,6 +194,8 @@ function sonMonthly(s: GameState, push: (id: string, ctx?: Ctx) => void, since: 
   const pc = player(s);
   if (!seen(s, 'lib_titulus') && since >= 2) return push('lib_titulus');
   if (age(s, pc) < 17) return;
+  const she = since >= 5 ? uxorNext?.(s, absMonth(s)) : undefined; // his father never bought her (engine/libertusKin.ts)
+  if (she && typeof she !== 'string') return push(she.id, she.ctx);
   if (!seen(s, 'lib_petitor') && s.player.candidacy) return push('lib_petitor', { office: s.player.candidacy.office });
   if (!seen(s, 'lib_curia') && pc.offices.some((o) => OFFICES[o.office]?.senator)) return push('lib_curia');
 }
@@ -238,7 +253,7 @@ const stallOdds = (s: GameState) => fx.checkChance(s, 'stewardship', 6);
 const jest = (s: GameState) => fx.checkChance(s, 'intrigue', 7);
 const promiseOdds = (s: GameState): number => Math.max(0.1, Math.min(0.9, 0.4 + (patronOf(s)?.opinion ?? 0) / 100 + (mindOf(s) === 'senex' ? 0.15 : 0)));
 const keeps = (s: GameState): boolean => (patronOf(s)?.opinion ?? -100) >= LIB.promise;
-const setKin = (s: GameState, k: Kin | 'nemo'): void => { s.sflags.libKin = k; };
+const setKin = (s: GameState, k: Kin | 'nemo'): void => { s.sflags.libKin = k; if (k !== 'nemo') s.sflags.libKinName = pick(KIN[k].names, seed(s)); };
 const officeName = (c: Ctx): string => (OFFICES[String(c.office)]?.name ?? 'office').toLowerCase();
 
 const EV: Record<string, EventDef> = {
@@ -389,8 +404,8 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => `${String(c.dead)} is dead. ${again(c) ? 'You walk behind the bier in your cap, as you walked behind his father\'s. ' + (Number(c.n) > 2 ? 'There were eleven of you the first time that you did it for this house. You look round for the others, and there is nobody else in a cap.' : 'There were eleven of you that day, and now there are four, and one of them is carried.') : 'You walk behind the bier with the other freedmen, in your cap, eleven of you, as a proof of what a good master he was.'} ${Number(c.heir)
       ? again(c)
         ? `He was never your master. You were left to him with the spoons, and you had got used to one another.\n\nWhat you owed to him you owe to ${pname(s)} now, who was not born when you wore no cap, or was too small to know it. ${(patronOf(s)?.opinion ?? 0) >= 10 ? '"My grandfather had an eye," he says, when he comes to you. "My father always said so."' : 'He has a list, and he finds you on it, and makes a mark beside your name.'}`
-        : `You had not expected to mind, and you do.\n\nWhat you owed to him you owe to ${pname(s)} now. The son goes along the line afterwards and has a word for each of you. ${(patronOf(s)?.opinion ?? 0) >= 10 ? (patronOf(s) && elder(s, patronOf(s)!) ? '"You taught me to swim," he says.' : '"You used to carry my books," he says.') : '"We shall have to go through all that," he says, "you and I," and passes on to the next man.'}${s.flags.libPromise === 3 ? ' Whatever his father promised you, he has not heard of it.' : ''}`
-      : 'There is no son, and nobody else the law would hear. You had not expected to mind, and you do. On the way home it comes to you that there is no one left alive to whom you must go when he calls.'}`,
+        : `You had not expected to mind, and you do.\n\nWhat you owed to him you owe to ${pname(s)} now. The son goes along the line afterwards and has a word for each of you. ${(patronOf(s)?.opinion ?? 0) >= 10 ? (patronOf(s) && elder(s, patronOf(s)!) ? '"You taught me to swim," he says.' : '"You used to carry my books," he says.') : '"We shall have to go through all that," he says, "you and I," and passes on to the next man.'}${s.flags.libPromise === 3 ? ' Whatever his father promised you, he has not heard of it.' : ''}${stillSlave(s) && !s.sflags.libOwner ? ` ${kinName(s)} is his too now. She is on the same list, further down.` : ''}`
+      : 'There is no son, and nobody else the law would hear. You had not expected to mind, and you do. On the way home it comes to you that there is no one left alive to whom you must go when he calls.'}${!Number(c.heir) && stillSlave(s) ? ` ${kinName(s)} has gone with the house, the couches and the dog, to a cousin of whom nobody had heard. One can still ask him what he wants for her.` : ''}`,
     options: [
       { label: 'Pay your share of the funeral.', blocked: (s) => need(s, LIB.heirGift), hint: (s) => `−${LIB.heirGift} denarii; dignitas +2${patronOf(s) ? `; the heir's opinion ${sgn(LIB.heirOp)}` : ''}`, effect: (s) => fx.join('Your name is on the list of those who gave, between a cousin and a fishmonger', fx.money(s, -LIB.heirGift), fx.dignitas(s, 2), regard(s, LIB.heirOp, 'You paid for his father\'s funeral')) },
       { label: 'Go home, and take the cap off.', hint: (s) => `Stress −5${patronOf(s) ? `; the heir's opinion ${sgn(LIB.heirCold)}` : ''}`, effect: (s) => fx.join('You put it in the chest, under the winter blankets. You find that you can sleep past dawn', fx.stress(s, -5), regard(s, LIB.heirCold, 'You left his father\'s funeral early')) },
@@ -517,7 +532,7 @@ ACTIONS.push(
   {
     id: 'lib_redime', name: 'Buy Her Out of Slavery', category: 'self',
     nameNow: (s) => (kin(s) ? `Buy ${kinName(s)}, ${KIN[kin(s)!].is}` : 'Buy Her Out of Slavery'),
-    desc: 'One of your own is still a slave in your patron\'s house. Pay him, and free her the same day.',
+    desc: 'One of your own is still a slave in another man\'s house. Pay what is asked, and free her the same day.',
     visible: (s) => stillSlave(s) && s.player.inRome && seen(s, 'lib_pretium'),
     cost: kinPrice, blocked: (s) => need(s, kinPrice(s)),
     gain: (s) => (kin(s) === 'uxor' ? 'She is free, and your wife in law; children born from then on are freeborn.' : 'She is free, and lives under your roof.'),
@@ -563,7 +578,7 @@ const clubsShut = (s: GameState): boolean => s.year >= -64 && s.year < -58;
 /** The next thing a freedman can truly do, for the Overview; and, for his son, what is open to him now. */
 export function libertusRung(s: GameState): string | undefined {
   if (!isFreedman(s) || player(s).exiled || s.player.soldier) return undefined;
-  if (stillSlave(s) && seen(s, 'lib_pretium')) return `${KIN[kin(s)!].short}, ${kinName(s)}, is still a slave in ${pname(s)}'s house. Her price is ${n0(kinPrice(s))} denarii (Actions, Self).`;
+  if (stillSlave(s) && seen(s, 'lib_pretium')) return `${KIN[kin(s)!].short}, ${kinName(s)}, is still a slave ${kinWhere(s)}. Her price is ${n0(kinPrice(s))} denarii (Actions, Self).`;
   if (isLatin(s)) return `You are a Latin, not a citizen: when you die, all you have goes to your patron. The ways to the citizenship are a wife and a child a year old, a term in the watch,${s.year >= 100 ? ' a bakery kept three years,' : ''} or, from the age of thirty, a patron who thinks well enough of you (45) to free you again with the rod.`;
   const boys = sons(s).filter((k) => !s.flags[`freed_${k.id}`]);
   const shut = `No office, no Senate and no legion is open to a man born a slave.${s.flags.equestrian && s.era === 'principate' ? ' But you wear the ring, and Caesar may give a knight\'s post outside the legions to whom he likes.' : ''}`;

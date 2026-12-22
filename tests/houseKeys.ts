@@ -72,12 +72,14 @@ ventureMomentAt vespasianTribune vestalAskedAt vestalTried_* vetLegions veterani
 veteraniDue veteraniEnd veteraniFarmerDue veteraniGreatAt veteraniGreatCol veteraniLeg veteraniLoy veteraniLoyal veteraniMon veteraniN
 veteraniPatronDue veteraniPoach veteraniVoteYear veteransAngry veteransLast vicBoyKept vicBoyStage virgoAt visAuletesLoan visWait_* voiceAt vowDebt
 vowDelays vowDueAt wallsSeen waterYear wed_* bore_* wifeEvAt wifeLeaveAt willSceneAt witnessAt xenCos xenKidGifts xenKids xenTri youthCaseSeen youthSonSeen
-oldHeadSeal
+oldHeadSeal paterEpistAt paterEpistN paterGraece
+hn_cicero_exile sb_cinna inimAt inimN libKinEndAt libKinFree libKinPaid
 `);
 export const KEPT_SFLAGS = list(`
 fastiOut_*
 nurseDead libKin libKinId libPatron battleDeploySeen
 suiTold resUsed heresOf
+paterRel paterWhere orbisSeen fundusDid fundusEnd inimDid inimEnd libKinDid libKinEnd libKinLeft libKinName
 libKin libKinId libPatron
 cladesNews hwc_hannibal_trasimene hwc_numantia_treaty hwy_numantia_treaty
 humPatronus humLibertus hwc_dacia_sarmizegetusa
