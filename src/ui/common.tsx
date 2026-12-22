@@ -233,7 +233,7 @@ export function Picker({ spec, s, onPick, onClose }: { spec: ActionArgSpec; s: G
           <button class="btn" disabled={!!o.disabled} onClick={() => pickIt(o.value)} key={o.value} title={o.disabled}>
             {faces && <span class="picker-face">{whoIs(s, o.value) ? <Portrait p={whoIs(s, o.value)!} s={s} tiny /> : null}</span>}
             <span class="picker-name">{o.label}{o.value === last && !o.disabled && <span class="tag gold">last time</span>}</span>
-            <span class="picker-what">{o.disabled ?? eraFactionWords(s, o.detail ?? '')}</span>
+            <span class="picker-what">{o.disabled ?? eraFactionWords(s, o.detail ?? '').replace(/(^|\s)-(?=\d)/g, '$1−')}</span>
           </button>
         ))}
       </div>

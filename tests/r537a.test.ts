@@ -139,6 +139,6 @@ describe('small things on the page', () => {
   });
   it('every choice of the old form is on the new pages', () => {
     const t = readFileSync('src/ui/title.tsx', 'utf8');
-    for (const x of ['SCENARIOS.map', 'sc.backgrounds.map', 'PRAENOMINA_M.map', 'setNomen', 'setCognomen', 'BIRTH_TRAITS.map', 'setFaith', 'setStartAge', '<LookEditor', 'setDiff', 'RULE_KEYS.map']) expect(t, x).toContain(x);
+    for (const x of ['SCENARIOS.map', 'sc.backgrounds.map', 'PRAENOMINA_M.map', 'setNomen', 'setCognomen', 'NATURES.map', 'setFaith', 'setStartAge', '<LookEditor', 'setDiff', 'RULE_KEYS.map']) expect(t, x).toContain(x);
   });
 });

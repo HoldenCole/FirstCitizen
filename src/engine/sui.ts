@@ -5,7 +5,7 @@
 // This file holds the thread and says when the next scene is due; the scenes are in suiMater.ts, suiUxor.ts,
 // suiFilius.ts, suiFilia.ts, suiServus.ts and contubernales.ts, and what an old choice brings back is in echo.ts.
 // A scene of a life comes in a month with nothing else in it, before any chance scene, and at most one in six months,
-// those of coniunx.ts counted in.
+// those of coniunx.ts counted in; after nine months without one it may share its month with one other scene.
 // No dice are thrown here. The thread moves on in the effect of the choice, never when the scene is put before you, so a
 // scene that is dropped (he left Rome, a war came) comes again.
 import type { GameState, Person } from './types';
@@ -68,6 +68,9 @@ const EVERY = 6;
 const SETTLED = 8;
 const placeNow = (s: GameState): 'rome' | 'camp' | undefined => (player(s).exiled || isWard(s) || s.sflags.capt ? undefined : s.player.soldier ? 'camp' : s.player.inRome && !s.player.command ? 'rome' : undefined);
 const free = (s: GameState) => now(s) - (s.flags.nearAt ?? -99) >= EVERY;
+/** So long without one that the next may share its month with another scene. */
+const WAITED = 9;
+export const keptWaiting = (s: GameState): boolean => now(s) - (s.flags.nearAt ?? 0) >= WAITED;
 type Scene = { eventId: string; ctx: Ctx };
 const shown = (s: GameState, eventId: string, ctx: Ctx): Scene => { s.flags.nearAt = now(s); return { eventId, ctx }; };
 

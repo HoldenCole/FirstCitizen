@@ -24,6 +24,7 @@ import { startTutorial, tutorialSeen } from './tutorial';
 import { vignetteFor } from './vignettes';
 import { SavesWindow, overAutosave, saveDate } from './windows';
 
+const NATURES = [...BIRTH_TRAITS].sort((a, b) => Number(!TRAITS[a].opposite) - Number(!TRAITS[b].opposite));
 export function TitleScreen() {
   const saved = useMemo(() => loadFromStorage(), []);
   const damaged = useMemo(() => autosaveDamaged(), []);
@@ -216,12 +217,12 @@ function NewGame({ first, onBack }: { first: Name; onBack: () => void }) {
             </div>}
             <div>
               <h3>Your nature <span class="small muted">up to two, or leave it to fate</span></h3>
-              <div class="traits">
-                {BIRTH_TRAITS.map((t) => (
-                  <button class={`btn small ${traits.includes(t) ? 'primary' : ''}`} aria-pressed={traits.includes(t)} key={t} onClick={() => toggleTrait(t)} data-tip={TRAITS[t].desc}>{TRAITS[t].name}</button>
+              {/* a temper stands beside its opposite: only one of the two can be yours; those without one come last */}
+              <div class="natures">
+                {NATURES.map((x) => (
+                  <button class={traits.includes(x) ? 'sel' : ''} aria-pressed={traits.includes(x)} key={x} onClick={() => toggleTrait(x)}><b>{TRAITS[x].name}</b><span>{TRAITS[x].desc}</span></button>
                 ))}
               </div>
-              {traits.length > 0 && <p class="small muted">{traits.map((t) => `${TRAITS[t].name}: ${TRAITS[t].desc}`).join(' ')}</p>}
               {empire && <>
                 <h3>Your faith <span class="small muted">the house you were raised in</span></h3>
                 <div class="row">{(['pagan', 'christian', 'fate'] as const).map((f) => <button class={`btn small ${faith === f ? 'primary' : ''}`} aria-pressed={faith === f} key={f} onClick={() => setFaith(f)}>{faithName[f]}</button>)}</div>
