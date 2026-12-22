@@ -546,7 +546,7 @@ function comeHome(s: GameState, trial = false): void {
 function journeyMonth(s: GameState): void {
   if (!s.sflags['nup:at']) return;
   const pc = player(s);
-  if (s.sflags['nup:who'] !== s.playerId || !pc?.alive || pc.exiled || postedAway(s)) { clearJourney(s); return; }
+  if (s.sflags['nup:who'] !== s.playerId || !pc?.alive || pc.exiled || postedAway(s) || s.player.post) { clearJourney(s); return; }
   if (s.player.trial) { comeHome(s, true); return; }
   if (now(s) - (s.flags['nup:from'] ?? now(s)) >= (s.flags['nup:m'] ?? 0)) { comeHome(s); return; }
   s.player.inRome = false; // still away: a reload's repair (game.ts migrate) may have brought him home early

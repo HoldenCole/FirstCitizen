@@ -1478,7 +1478,7 @@ function seasonHome(s: GameState, trial = false): void {
 function seasonMonth(s: GameState): boolean {
   if (!s.sflags.seasonAt) return false;
   const pc = player(s);
-  if (s.sflags.seasonWho !== s.playerId || !pc.alive || pc.exiled || postedAway(s)) { clearSeason(s); return false; }
+  if (s.sflags.seasonWho !== s.playerId || !pc.alive || pc.exiled || postedAway(s) || s.player.post) { clearSeason(s); return false; }
   const t = now(s) - (s.flags.seasonFrom ?? now(s));
   if (s.player.trial) { seasonHome(s, true); return true; }
   if (t >= (s.flags.seasonMonths ?? 0)) { seasonHome(s); return true; }

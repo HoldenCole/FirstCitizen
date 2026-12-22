@@ -671,7 +671,7 @@ export function mercatorMonthly(s: GameState): void {
   const r = MERCHANT_ROADS[s.sflags['merc:road'] ?? ''];
   const pc = player(s);
   if (!r || s.sflags['merc:who'] !== s.playerId || !pc?.alive) { abandon(s); return; }
-  if (pc.exiled || postedAway(s)) { abandon(s, pc.exiled ? 'exile' : 'service'); return; }
+  if (pc.exiled || postedAway(s) || s.player.post) { abandon(s, pc.exiled ? 'exile' : 'service'); return; }
   s.player.inRome = false;
   if (s.pending.some((e) => e.eventId.startsWith('merc_'))) return;
   const n = now(s) - s.flags['merc:from']!;
