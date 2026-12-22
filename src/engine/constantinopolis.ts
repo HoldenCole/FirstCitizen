@@ -191,7 +191,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Join the revival: sacrifice with Flavianus.', hint: () => 'Pietas +8; standing with the optimates +3; if Theodosius wins, you will have to answer for it',
         blocked: (s) => (isChristian(s) ? 'You are a Christian.' : null),
         effect: (s) => { s.sflags.eugenius = 'joined'; return fx.join('You walk in the procession of the Great Mother with the old houses of Rome, and for a summer it feels like the world before Constantine', pietas(s, 8), fx.standing(s, 'optimates', 3)); } },
-      { label: 'Go east to Theodosius.', hint: () => '−2,000 denarii for the journey; if Theodosius wins, he will remember who came',
+      { label: 'Go east to Theodosius.', hint: () => '−2,000 denarii for the journey; Theodosius will care who came before the battle, and who after',
         blocked: (s) => (s.player.money < 2000 ? 'You need 2,000 denarii' : null),
         effect: (s) => { s.sflags.eugenius = 'fled'; return fx.join('You take ship for Thessalonica with your family and your silver', fx.money(s, -2000)); } },
       { label: 'Keep your head down.', hint: () => 'No cost and no risk (0%)', effect: () => 'You attend what you must and say nothing at dinner.' },

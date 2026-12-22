@@ -16,6 +16,7 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 /** A man of thirty-two with a wife, a daughter of four and (unless `son`) a second daughter born last month. */
 function house(o: { seed?: number; son?: boolean; health?: number; scenario?: string; faith?: 'pagan' | 'christian'; year?: number } = {}) {
   const s = createNewGame({ praenomen: 'Lucius', nomen: 'Aemilius', background: 'nobilis', seed: o.seed ?? 11, scenario: o.scenario ?? 'social', faith: o.faith });
+  s.people[s.playerId].traits = []; // a plain man: his temper would add its own stress to the choices (engine/nature.ts)
   const pc = s.people[s.playerId];
   if (o.year !== undefined) s.year = o.year;
   s.month = 5; pc.birthYear = s.year - 32; pc.exiled = false;

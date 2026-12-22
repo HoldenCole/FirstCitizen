@@ -98,7 +98,7 @@ const EV: Record<string, EventDef> = {
         takeSide(s, ARC, 0, 'Was condemned as a friend of Catiline');
         return fx.join('The jury has heard enough about Catiline to last a lifetime.', exilePlayer(s, 3));
       } },
-      { label: 'Buy Vettius off.', hint: () => '−15,000 denarii; he will be back for more one day', blocked: (s) => (s.player.money < 15_000 ? 'You need 15,000 denarii.' : null), effect: (s) => fx.join('Your name falls off the list', fx.money(s, -15_000), takeSide(s, ARC, 0)) },
+      { label: 'Buy Vettius off.', hint: () => '−15,000 denarii; the word of an informer, for what it is worth', blocked: (s) => (s.player.money < 15_000 ? 'You need 15,000 denarii.' : null), effect: (s) => fx.join('Your name falls off the list', fx.money(s, -15_000), takeSide(s, ARC, 0)) },
     ],
   },
   cat_pater: {

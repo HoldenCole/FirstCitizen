@@ -7,7 +7,11 @@ import * as fx from '../src/engine/effects';
 import { CLERK, EVIDENCE, GOLD, PROVED, REGARD, RISK, goldFor, jugurthaMonthly } from '../src/engine/jugurtha';
 import type { GameState } from '../src/engine/types';
 
-const game = (seed = 11): GameState => createNewGame({ praenomen: 'Marcus', nomen: 'Tullius', background: 'nobilis', seed, scenario: 'gracchi' } as never);
+const game = (seed = 11): GameState => {
+  const s = createNewGame({ praenomen: 'Marcus', nomen: 'Tullius', background: 'nobilis', seed, scenario: 'gracchi' } as never);
+  s.people[s.playerId].traits = []; // a plain man: his temper would add its own stress to the choices (engine/nature.ts)
+  return s;
+};
 /** The month before a stage (the hook runs then, and the scene is seen on the day), at home in Rome, free of posts,
  *  cases and other business. */
 function before(s: GameState, year: number, month: number, senator = true): GameState {
@@ -147,7 +151,8 @@ describe('Round 395: Jugurtha\'s gold', () => {
     expect(hint).toContain(`+${g.toLocaleString('en-US')} denarii`);
     expect(hint).toContain(`bribery exposure +${RISK.spoke}`);
     expect(hint).toContain(`regard for you +${REGARD.gold}`);
-    expect(hint).toContain(`evidence ${EVIDENCE.spoke}`);
+    expect(hint).toContain('will care very much'); // who will mind, not what the court will do
+    expect(hint).not.toMatch(/evidence|accused/);
     const m0 = s.player.money;
     const b0 = s.player.bribeRisk;
     const o0 = s.player.standing.optimates;

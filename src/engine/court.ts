@@ -348,7 +348,7 @@ const COURT_EVENTS: Record<string, EventDef> = {
     options: [
       { label: 'Dismiss him.', hint: () => 'Legion loyalty −6; he becomes an enemy (his opinion −30)', effect: (s, c) => { const p = s.people[String(c.pid)]; delete s.sflags.prefect; addOpinion(p, -30); s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) - 6, 0, 100); return `${shortName(p)} hands back his sword, and does not forgive it. Legion loyalty −6, his opinion −30`; } },
       { label: 'Have him killed before he moves.', hint: () => 'Senate favour +4, legion loyalty −10, stress +10', effect: (s, c) => { const p = s.people[String(c.pid)]; delete s.sflags.prefect; killPerson(s, p, ', killed on the Princeps’ orders'); s.flags.legionLoyalty = clamp((s.flags.legionLoyalty ?? 60) - 10, 0, 100); s.flags.senateFavour = clamp((s.flags.senateFavour ?? 40) + 4, 0, 100); return fx.join(fx.stress(s, 10), 'Senate favour +4, legion loyalty −10.'); } },
-      { label: 'Trust him. Loyalty is earned by trust.', hint: () => 'His opinion +10. Risk: a coup by the guard later', effect: (s, c) => { s.flags.prefectTrusted = 1; addOpinion(s.people[String(c.pid)], 10); return 'You keep him close, and tell him why. His opinion +10'; } },
+      { label: 'Trust him. Loyalty is earned by trust.', hint: () => 'His opinion +10. He commands the guard, and you have only his word', effect: (s, c) => { s.flags.prefectTrusted = 1; addOpinion(s.people[String(c.pid)], 10); return 'You keep him close, and tell him why. His opinion +10'; } },
     ],
   },
   guard_coup: {

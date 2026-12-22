@@ -28,7 +28,7 @@ const HOME: Record<number, string[]> = {
     'kin_loan', 'kin_trial', 'kin_feud', 'kin_son_command', 'loan_request', 'friend_loan', 'merchant_venture',
     'feud_clients', 'feud_informer', 'feud_dinner', 'feud_rumour', 'infra_accounts', 'infra_nobilis', 'favour_asked', 'officium_son', 'protege_asks', 'acq_meet_client',
     'court_suspicion', 'meet_christian', 'persec_son', 'mask_exposed', 'boni_combine', 'rival_letters', 'youth_case', 'sumptuary_lictor', 'morning_crowd', 'follower_poached',
-    'wife_salon_move', 'operae', 'urbs_curse', 'captatio_will', 'avus_knee', 'oath_ruin', 'house_disappointed',
+    'wife_salon_move', 'sponsa_loquitur', 'nuptiae_meae', 'near_asks', 'near_quarrel', 'nubilis', 'council_quarrel', 'operae', 'urbs_curse', 'captatio_will', 'avus_knee', 'oath_ruin', 'house_disappointed',
     'insula_cracks', 'fire_insula', 'library_offer', 'hospitium_offer', 'bailiff_caught', 'omens_questioned', 'calumnia', 'laud_return'],
   // (the two trial scenes go when the trial does, by their own `valid`, and the trial waits for him: turn.ts)
   [LONG]: ['trial_friend', 'trial_terms', 'promise_due', 'faction_leader', 'sec_slave', 'christian_household', 'horoscope_found', 'mask_titulus', 'maiden_speech', 'senate_enrolled', 'horoscope_cast',

@@ -110,10 +110,10 @@ const EV: Record<string, EventDef> = {
     text: (s, c) => `${princeOf(c)?.text ?? ''} His court's regard for you stands at ${num(youNow(s, princeOf(c)?.power ?? ''))}.`,
     options: [
       { label: 'Make a friend of him.',
-        hint: (s, c) => { const p = princeOf(c); const id = p?.power ?? ''; return `Stress ${sg(PUER.friendStress)}; his court's regard for you ${sg(PUER.friendRegard)} (${num(youNow(s, id))} → ${num(youAfter(s, id, PUER.friendRegard))}); if he comes into his own, he will remember`; },
+        hint: (s, c) => { const p = princeOf(c); const id = p?.power ?? ''; return `Stress ${sg(PUER.friendStress)}; his court's regard for you ${sg(PUER.friendRegard)} (${num(youNow(s, id))} → ${num(youAfter(s, id, PUER.friendRegard))}). He is a boy a long way from home, and notices everything`; },
         effect: (s, c) => { const p = princeOf(c); if (!p) return ''; remember(s, p, 'friend'); return fx.join('You share your tablet, your bread and the best places to swim in the Tiber, and he teaches you to curse in a language your grammarian does not know', fx.stress(s, PUER.friendStress), moveRegard(s, p.power, PUER.friendRegard)); } },
       { label: 'Join the boys who mock the hostage.',
-        hint: (s, c) => { const p = princeOf(c); const id = p?.power ?? ''; return `Stress ${sg(PUER.mockStress)}; his court's regard for you ${sg(PUER.mockRegard)} (${num(youNow(s, id))} → ${num(youAfter(s, id, PUER.mockRegard))}); if he comes into his own, he will remember`; },
+        hint: (s, c) => { const p = princeOf(c); const id = p?.power ?? ''; return `Stress ${sg(PUER.mockStress)}; his court's regard for you ${sg(PUER.mockRegard)} (${num(youNow(s, id))} → ${num(youAfter(s, id, PUER.mockRegard))}). He is a boy a long way from home, and notices everything`; },
         effect: (s, c) => { const p = princeOf(c); if (!p) return ''; remember(s, p, 'mock'); return fx.join('You copy his accent and laugh at his clothes with the others. He says nothing, and looks at each of you in turn as if writing your names down', fx.stress(s, PUER.mockStress), moveRegard(s, p.power, PUER.mockRegard)); } },
       { label: 'Leave him to himself.',
         hint: () => 'Nothing changes',

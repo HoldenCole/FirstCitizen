@@ -134,7 +134,7 @@ const MEET: Record<string, EventDef> = {
     id: 'acq_meet_client', image: '🧺', title: (_s, c) => `${c.name} the ${c.trade}`,
     text: (_s, c) => `${at(CASES, c.v)(c)} He wants to thank you, and he wants you to know that he does not forget.`,
     options: [
-      { label: 'Take him into your clientela.', hint: () => 'Clients +1; he will remember', effect: (s, c) => { meet(s, 'client', `the ${c.trade} whose case you won`, 2, String(c.name)); return fx.join(`${c.name} will greet you every morning from now on`, fx.clients(s, 1)); } },
+      { label: 'Take him into your clientela.', hint: () => 'Clients +1; it matters to him', effect: (s, c) => { meet(s, 'client', `the ${c.trade} whose case you won`, 2, String(c.name)); return fx.join(`${c.name} will greet you every morning from now on`, fx.clients(s, 1)); } },
       { label: 'Thank him, and send him home.', hint: () => 'No change', effect: (s, c) => { meet(s, 'client', `the ${c.trade} whose case you won`, 1, String(c.name)); return 'He goes away happy all the same.'; } },
     ],
   },

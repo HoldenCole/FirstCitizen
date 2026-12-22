@@ -179,7 +179,7 @@ const FALLEN_EV: EventDef = {
     },
     {
       label: 'Take in his woman and his boy.',
-      hint: () => `${FALLEN.widow.cost} denarii a month for ${FALLEN.widow.months / 12} years; bond +${FALLEN.widow.bond}; the boy grows up yours to answer for (a scene when he is grown)`,
+      hint: () => `${FALLEN.widow.cost} denarii a month for ${FALLEN.widow.months / 12} years; bond +${FALLEN.widow.bond}; the boy is yours to answer for`,
       hidden: (_s, c) => c.kin !== 'wife' || c.how === 'flogged',
       blocked: (s, c) => (c.kin !== 'wife' || c.how === 'flogged' ? 'He left no wife or child.' : s.sflags.contubOrphan ? 'You already feed one dead man\'s boy.' : null),
       effect: (s, c) => {

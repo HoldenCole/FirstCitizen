@@ -766,7 +766,7 @@ const EV: Record<string, EventDef> = {
     id: 'comes_theatrum', image: '🎭', title: () => 'No One Leaves the Theatre', valid: still('comes_theatrum'),
     text: (s) => `${cname(s)} is singing. He sang at Corcyra before the altar of Jupiter as soon as he landed, and he has sung at every festival in Greece since; today it is a tragedy, the madness of Hercules, and he plays it in the mask and the chains himself. While Caesar performs the doors are shut and no one may leave for any reason: women have given birth on the benches, and men have pretended to be dead to be carried out. His freedmen walk the rows to see who claps and who does not. Beside you Flavius Vespasianus, a consular of fifty-seven who fought thirty battles in Britain for Claudius, is nodding over his knees, and the freedman Phoebus is coming down the steps.`,
     options: [
-      { label: 'Nudge Vespasian awake before Phoebus reaches him.', hint: (s) => joinHint(`Stress ${sg(N.thWakeStress)}`, `a ${pct(N.thWakeOdds)} chance Phoebus sees you do it (${caesarHint(s, N.thWakeCaesar)})`, `Vespasian will remember it (his opinion of you ${sg(N.thVespasian)} if he ever reigns)`),
+      { label: 'Nudge Vespasian awake before Phoebus reaches him.', hint: (s) => joinHint(`Stress ${sg(N.thWakeStress)}`, `a ${pct(N.thWakeOdds)} chance Phoebus sees you do it (${caesarHint(s, N.thWakeCaesar)})`, 'Vespasian will be grateful'),
         effect: (s) => {
           did(s, 'theatrum', 'woke');
           const seen = fx.roll(s, N.thWakeOdds);
@@ -995,7 +995,7 @@ const EV: Record<string, EventDef> = {
     id: 'comes_edessa', image: '🐎', title: () => 'The King of Edessa\'s Son', valid: still('comes_edessa'),
     text: (s) => { const k = rulerNow(s, 'parthia'); const kk = k ? `King ${k}` : 'the King of Kings'; return `${cname(s)} comes down into Mesopotamia, and at Edessa its king, Abgar, meets him on the road at last. He sent gifts last year but would not come in person, afraid of ${cname(s)} and of ${kk} alike; it was his son Arbandes, a tall and handsome youth who has won ${poss(cname(s))} favour, who talked him round. He brings two hundred and fifty horses, armour for horse and rider, and sixty thousand arrows, and begs pardon for coming late. ${atWarWithRome(s, 'parthia') ? 'Beyond the Tigris the war with Parthia goes on.' : `${cap(kk)} has not met Caesar in the field.`} That night Abgar gives a dinner for ${cname(s)} and his companions, and at the end of it Arbandes dances one of his country's dances for them.`; },
     options: [
-      { label: 'Speak for Abgar to Caesar: a king who comes late still comes.', hint: (s) => joinHint(caesarHint(s, N.edSpeakCaesar), `Dignitas ${sg(N.edSpeakDig)}`, 'Abgar will remember it'),
+      { label: 'Speak for Abgar to Caesar: a king who comes late still comes.', hint: (s) => joinHint(caesarHint(s, N.edSpeakCaesar), `Dignitas ${sg(N.edSpeakDig)}`, 'Abgar will be grateful'),
         effect: (s) => {
           if (stands(s, 'parthia')) knowExterus(s, 'parthia', 'Abgar', 'king', { note: 'king of Edessa, who came to Trajan on the road in AD 115; you spoke for him' });
           return fx.join(`You say it to ${cname(s)} while the horses are led past: Abgar came, and kings who come late are still kings who come. ${cname(s)}, who has already made up his mind to forgive him, is pleased to have been asked. He keeps three suits of armour and tells Abgar to keep the rest, and the king looks for your face in the crowd`, caesarOp(s, N.edSpeakCaesar), fx.dignitas(s, N.edSpeakDig));
@@ -1308,7 +1308,7 @@ const EV: Record<string, EventDef> = {
     id: 'comes_gladius', image: '🗡', title: () => 'The Drawn Sword', valid: still('comes_gladius'),
     text: (s) => `${cname(s)} rides out on horseback, for once, to meet the Caledonians, who have come to give up their arms and talk of terms, and his elder son Antoninus rides behind him. In sight of the whole army, and of the barbarians, Antoninus reins in his horse and draws his sword, as if to strike his father in the back. The men round them shout. ${cname(s)} turns and sees the blade; he says nothing, finishes the business with the Caledonians from the tribunal and goes back to his tent. That evening he sends for Antoninus, the prefect Papinian and the chamberlain Castor, and has a sword laid where his son can reach it. You were close enough to see the blade, and Castor is asking who will say what they saw.`,
     options: [
-      { label: 'Tell Caesar plainly what you saw.', hint: (s) => joinHint(caesarHint(s, N.glToldCaesar), `Dignitas ${sg(N.glToldDig)}`, `Antoninus will remember it (his opinion of you ${sg(N.glToldLater)} if he reigns)`),
+      { label: 'Tell Caesar plainly what you saw.', hint: (s) => joinHint(caesarHint(s, N.glToldCaesar), `Dignitas ${sg(N.glToldDig)}`, 'Antoninus will care who said it'),
         effect: (s) => {
           did(s, 'gladius', 'told');
           return fx.join(`You tell ${cname(s)} what you saw, word for word. He thanks you without looking at you. Antoninus, standing by the tent pole, looks at you for a long time`, caesarOp(s, N.glToldCaesar), fx.dignitas(s, N.glToldDig));

@@ -173,9 +173,9 @@ const EV: Record<string, EventDef> = {
     id: 'youth_love', image: '🎭', title: (_s, c) => N(c),
     text: (_s, c) => `${N(c)} dances in the mimes at the Floralia, a freedwoman with a laugh you can hear from the back of the theatre. Half the young men of Rome are in love with her. For a month, by some miracle, she has preferred you. Your friends are envious; your family has heard.`,
     options: [
-      { label: 'Love her openly, and pay for it.', hint: () => `−${GIFTS.toLocaleString('en-US')} denarii in gifts; stress −10; dignitas −1 (the old men talk); she will remember you, in 5–10 years`, blocked: (s) => (s.player.money < GIFTS ? `You need ${GIFTS.toLocaleString('en-US')} denarii` : null),
+      { label: 'Love her openly, and pay for it.', hint: () => `−${GIFTS.toLocaleString('en-US')} denarii in gifts; stress −10; dignitas −1 (the old men talk). She will care, whatever she says`, blocked: (s) => (s.player.money < GIFTS ? `You need ${GIFTS.toLocaleString('en-US')} denarii` : null),
         effect: (s, c) => { armLove(s, N(c), 'open'); return fx.join(`A summer of suppers, litters and a villa at Baiae with ${N(c)}`, fx.money(s, -GIFTS), fx.stress(s, -10), fx.dignitas(s, -1)); } },
-      { label: 'Write her poems instead of buying her pearls.', hint: (s) => `Learning check ${Math.round(poemOdds(s) * 100)}%: your elegies are copied all over Rome (popularity +2, learning +1); otherwise she laughs at them (stress +3); either way she will remember them, in 5–10 years`,
+      { label: 'Write her poems instead of buying her pearls.', hint: (s) => `Learning check ${Math.round(poemOdds(s) * 100)}%: your elegies are copied all over Rome (popularity +2, learning +1); otherwise she laughs at them (stress +3). She keeps them either way`,
         effect: (s, c) => { armLove(s, N(c), 'poems'); return chance(s, poemOdds(s)) ? fx.join(`Your elegies to "${N(c)}" are sung at dinner parties all over the city`, fx.popularity(s, 2), fx.improve(s, 'learning')) : fx.join(`${N(c)} reads your verses aloud to her friends, doing your voice`, fx.stress(s, 3)); } },
       { label: 'End it, as your family wishes.', hint: (s) => `Stress +6${father(s) ? `; ${shortName(father(s)!)} +10` : ''}; dignitas +1`,
         effect: (s, c) => { const f = father(s); if (f) addOpinion(f, 10, 'He ended it with the actress'); return fx.join(`You do not go to see ${N(c)} dance again`, fx.stress(s, 6), f ? `${shortName(f)} +10` : '', fx.dignitas(s, 1)); } },
@@ -186,10 +186,10 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => !!F(s, c)?.alive,
     text: (s, c) => `${shortName(F(s, c))} owes the moneylenders on the Sacred Way more than his father knows: dice, a racehorse, a girl, a dinner that got out of hand. They will extend it if a friend ${wellBorn(s) ? 'of good family' : 'whose name they know'} puts his name to the bond as surety. He asks you, with the charm that got him into debt in the first place.`,
     options: [
-      { label: 'Put your name to the bond.', hint: (s, c) => `${shortName(F(s, c))} +15 now; in 18 months, ${Math.round(DEFAULT_ODDS * 100)}% he defaults and you pay ${SURETY.toLocaleString('en-US')} denarii; if he rises, he will remember who signed`,
+      { label: 'Put your name to the bond.', hint: (s, c) => `${shortName(F(s, c))} +15 now; in 18 months, ${Math.round(DEFAULT_ODDS * 100)}% he defaults and you pay ${SURETY.toLocaleString('en-US')} denarii. He will know who signed`,
         effect: (s, c) => { const f = F(s, c); addOpinion(f, 15, 'He stood surety for me'); s.flags.suretyAt = s.stats.monthsPlayed; s.sflags.suretyFor = f.id; return fx.join(`You sign. ${shortName(f)} embraces you and goes straight back to the dice`, `${shortName(f)} +15`); } },
-      { label: 'Refuse him.', hint: (s, c) => `${shortName(F(s, c))} −15; if he rises, he will remember`, effect: (s, c) => { addOpinion(F(s, c), -15, 'He would not stand surety for me'); armSurety(s, F(s, c).id, 'refused'); return `${shortName(F(s, c))} laughs it off, and does not ask you to dinner again (−15).`; } },
-      { label: 'Tell his father.', hint: (s, c) => `${shortName(F(s, c))} −30; dignitas +1 (the old men approve); if he rises, he will remember`, effect: (s, c) => { addOpinion(F(s, c), -30, 'He told my father'); armSurety(s, F(s, c).id, 'told'); return fx.join(`His father pays the debts and bars the door to his son's friends, including you`, `${shortName(F(s, c))} −30`, fx.dignitas(s, 1)); } },
+      { label: 'Refuse him.', hint: (s, c) => `${shortName(F(s, c))} −15`, effect: (s, c) => { addOpinion(F(s, c), -15, 'He would not stand surety for me'); armSurety(s, F(s, c).id, 'refused'); return `${shortName(F(s, c))} laughs it off, and does not ask you to dinner again (−15).`; } },
+      { label: 'Tell his father.', hint: (s, c) => `${shortName(F(s, c))} −30; dignitas +1 (the old men approve)`, effect: (s, c) => { addOpinion(F(s, c), -30, 'He told my father'); armSurety(s, F(s, c).id, 'told'); return fx.join(`His father pays the debts and bars the door to his son's friends, including you`, `${shortName(F(s, c))} −30`, fx.dignitas(s, 1)); } },
     ],
   },
   youth_love_after: {

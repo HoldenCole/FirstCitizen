@@ -1576,3 +1576,8 @@ html[data-theme="dark"] .worldmap .map-sea { fill: #3f5650; }
 .college:has(> .chairs > :nth-child(9)) { grid-column: 1 / -1; }
 @media (max-width: 720px) { .set-table th { border: 0; } }
 @media (max-width: 720px) { .world-head { flex-wrap: wrap; } .world-head h3 { width: 100%; } .world-frames { display: flex; flex-wrap: wrap; gap: 6px; } .world-frames .btn { white-space: nowrap; padding-inline: 6px; } }
+
+/* the temper at work on a choice (engine/nature.ts) */
+.nature-mark { display: inline-block; margin-left: 8px; padding: 0 7px; border: 1px solid currentColor; border-radius: 9px; font-size: 0.72rem; line-height: 1.5; vertical-align: middle; color: var(--ink-soft); }
+.nature-mark.way-for, .nature-mark.way-own { color: var(--green, #3f6b3a); }
+.nature-mark.way-against, .nature-mark.way-bar { color: var(--red); }

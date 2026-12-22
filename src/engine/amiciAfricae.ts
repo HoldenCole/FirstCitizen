@@ -116,7 +116,7 @@ const EV: Record<string, EventDef> = {
             fx.dignitas(s, sen ? AFR.syxSpeakDig : AFR.syxSpeakDigYoung), opinion(s, 'africanus', AFR.syxScipio, 'stood by his father\'s promise to Syphax'));
         } },
       { label: 'Warn that a king taught Roman drill may one day turn it on Rome.',
-        hint: () => `Dignitas +${AFR.syxWarnDig}; if Syphax goes over to Carthage within ten years, Dignitas +${AFR.syxEchoDig} then`,
+        hint: () => `Dignitas +${AFR.syxWarnDig}. The House does not care for the warning`,
         effect: (s) => {
           s.sflags.afrSyphaxWarn = s.playerId;
           return fx.join('Kings change sides, you say, and keep what they learned. The old men nod; the young ones laugh. Statorius stays in Numidia all the same', fx.dignitas(s, AFR.syxWarnDig));

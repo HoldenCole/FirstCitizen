@@ -70,6 +70,34 @@ export interface Person {
   hist?: string;
   /** a Vestal Virgin since this year (thirty years of service) */
   vestal?: number;
+  /** what one near to you carries about you: a wish, a quarrel, what is remembered (engine/intima.ts); goes with the person */
+  inner?: Inner;
+}
+
+/** A near person's own mind: a wife, a grown child, a sworn friend (engine/intima.ts, engine/coniunx.ts). */
+export interface Inner {
+  /** the wish (a key of WANTS, engine/coniunx.ts), since when, and whether she has told you */
+  want?: string;
+  since?: number;
+  told?: 1;
+  /** the month by which you promised it */
+  by?: number;
+  /** wishes granted, and wishes she has given up */
+  had?: string[];
+  lost?: string[];
+  /** a running quarrel: since when, and what about */
+  feud?: { at: number; about: string; had?: 1 };
+  /** months together at home, for the wife who asked for a year; the month a match was last put before you */
+  home?: number;
+  matchAt?: number;
+  /** what is remembered of you: year, words after "you ...", and how it weighed */
+  said?: { y: number; t: string; v: number }[];
+  /** months played when you last talked, gave, asked counsel */
+  talk?: number;
+  gift?: number;
+  counsel?: number;
+  /** the head of your house this mind is about: an heir starts afresh */
+  to?: string;
 }
 
 export interface OfficeRecord {

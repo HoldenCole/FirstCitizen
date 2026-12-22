@@ -50,7 +50,7 @@ const EV: Record<string, EventDef> = {
     options: [
       { label: 'Sue him: the Twelve Tables punish evil songs.', hint: (s) => `Oratory check ${pct(sueChance(s))}: he is fined and silenced (dignitas +2, popularity −3: the crowd loves a poet); otherwise the court laughs with him (dignitas −6)`,
         effect: (s, c) => { if (fx.roll(s, sueChance(s))) return fx.join(`The praetor fines ${c.name} and binds him to silence. The poem is sung all the same, more quietly.`, fx.dignitas(s, 2), fx.popularity(s, -3)); return fx.join(`${c.name} defends himself in verse. The jury laughs until the praetor has to adjourn. There is a new poem by evening.`, fx.dignitas(s, -6)); } },
-      { label: 'Ask him to dinner, today.', hint: (s) => `−${DINNER.toLocaleString()} denarii; learning check ${pct(dinnerChance(s))}: he is charmed and becomes your friend (and one day, your poet): dignitas +2, and his patron's opinion of you −10; otherwise he eats your dinner and writes about that (dignitas −2)`,
+      { label: 'Ask him to dinner, today.', hint: (s) => `−${DINNER.toLocaleString()} denarii; learning check ${pct(dinnerChance(s))}: he is charmed and becomes your friend: dignitas +2, and his patron's opinion of you −10; otherwise he eats your dinner and writes about that (dignitas −2)`,
         blocked: (s) => (s.player.money < DINNER ? 'Not enough money' : null),
         effect: (s, c) => {
           const paid = fx.money(s, -DINNER);

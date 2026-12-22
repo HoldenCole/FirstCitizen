@@ -627,7 +627,7 @@ const EV: Record<string, EventDef> = {
       // a young kinsman commended to the house (the first three keep their places and numbers: tests/qa31.test.ts)
       only('guest', { label: 'Take the young man in for the season.',
         labelFn: (_s, c) => (c.ranks ? 'Take him into your tent-party for the season.' : 'Take the young man in for the season.'),
-        hint: (s, c) => `His keep costs ${den(TIE_REPLY.lodge)}${backHint(c)}. ${cap(regardHint(s, c, TIE_REPLY.lodgeRegard))}. Within two years he will remember it: a letter and a gift from home, a place in an embassy to Rome that asks you to speak for it, or his keep repaid with interest`,
+        hint: (s, c) => `His keep costs ${den(TIE_REPLY.lodge)}${backHint(c)}. ${cap(regardHint(s, c, TIE_REPLY.lodgeRegard))}. He and his people at home take a guest's bed seriously`,
         blocked: (s, c) => (s.player.money + giftBack(c) < TIE_REPLY.lodge ? `You need ${den(TIE_REPLY.lodge)} for his keep.` : null),
         effect: (s, c) => { const y = meetGuest(s, c, true); return fx.join(c.ranks ? `${y} comes up with the next supply column, shares your tent-party's fire and rations, and leaves after his season able to swear like a centurion and owing your house a debt his family will remember` : `${y} comes before the winter, shy and watchful, and leaves after his season able to swear in Latin and owing your house a debt his family will remember`, backFx(s, c), fx.money(s, -TIE_REPLY.lodge), moveRegard(s, c, TIE_REPLY.lodgeRegard)); } }),
       only('guest', { label: 'Commend him to a client who keeps a decent lodging.',

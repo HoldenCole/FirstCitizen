@@ -301,7 +301,10 @@ import { initReligion } from './religionState';
 import { endMonth } from './turn';
 import { performAction, declareCandidacy } from './actions';
 import { resolveEvent } from './events';
+import { layNature } from './nature'; // last: it is laid over every event registered above (R537)
 import { compressToBase64, decodeExport, decodeSave, encodeSave } from './saveCodec';
+
+layNature();
 
 export * from './types';
 export { createNewGame, endMonth, performAction, declareCandidacy, resolveEvent, SAVE_VERSION };

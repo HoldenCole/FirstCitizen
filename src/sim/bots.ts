@@ -106,6 +106,8 @@ function handleEvents(s: GameState, persona: Persona): void {
     // a special choice that is blocked (no money for the advocate) falls back to the first open one
     if (ev.options[choice]?.blocked?.(s, pe.ctx) && allowed.length) choice = allowed[0].i;
     const before = s.pending.length;
+    if (pe.eventId === 'nubilis' && persona !== 'random') choice = 2; // a bot leaves its children's matches to the family rooms
+    if (allowed.length && ev.options[choice]?.blocked?.(s, pe.ctx)) choice = allowed[0].i; // his temper bars it (engine/nature.ts)
     resolveEvent(s, choice);
     if (s.pending.length === before && s.pending[0] === pe) s.pending.shift(); // blocked option safety
     if (s.gameOver) return;

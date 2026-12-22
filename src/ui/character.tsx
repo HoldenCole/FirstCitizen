@@ -20,6 +20,8 @@ import { acquaintanceLines } from '../engine/acquaintances';
 import { learningLines, tongueLines, tongueRule } from '../engine/linguae';
 import { store } from './store';
 import { runAction } from './panels';
+import { NearCard } from './nearCard';
+import { nearName } from '../engine/coniunx';
 
 /** A clickable name that opens the character window. */
 export function Who({ s, p, short = true, you = false }: { s: GameState; p: Person; short?: boolean; you?: boolean }) {
@@ -69,7 +71,7 @@ function interactions(s: GameState, p: Person): { name: string; why: string | nu
     const o = optionFor(a.arg);
     if (!o) continue;
     const why = actionBlocked(s, a) ?? o.disabled ?? null;
-    out.push({ name: a.arg.kind === 'family' ? `${a.name} (his house)` : a.name, why, odds: a.odds?.(s, o.value), run: () => { store.closePerson(); runAction(s, a, o.value); } });
+    out.push({ name: a.arg.kind === 'family' ? `${a.name} (his house)` : nearName(a.id, p) ?? a.name, why, odds: a.odds?.(s, o.value), run: () => { store.closePerson(); runAction(s, a, o.value); } });
   }
   for (const d of DECISIONS as DecisionDef[]) {
     if (!d.arg || !decisionVisible(s, d)) continue;
@@ -125,6 +127,7 @@ export function CharacterWindow({ s, id }: { s: GameState; id: string }) {
       {offices.length > 0 && <div class="small muted" style={{ marginTop: 4 }}>Offices held: {offices.join(', ')}</div>}
 
       <div class="grid2" style={{ marginTop: 10 }}>
+        <NearCard s={s} p={p} />
         {!me && (
           <div class="card">
             <h3>Why {he} feels as {he} does</h3>

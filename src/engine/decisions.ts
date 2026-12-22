@@ -22,6 +22,7 @@ import { PHILOSOPHIES, isEmancipated, isPatrician, pactActive } from './decision
 import * as fx from './effects';
 import { civilBattleOdds, civilWarOdds } from './era';
 import { TACTICS } from './military';
+import { councilQuarrel } from './domesticum';
 import { isWard } from './childState';
 import { tribeFavor, tribus } from './tribus';
 
@@ -681,6 +682,7 @@ export const DECISIONS: DecisionDef[] = [
     run: (s) => {
       const fam = playerFamilyMembers(s).filter((p) => p.id !== s.playerId && age(s, p) >= 14);
       for (const p of fam) addOpinion(p, 5);
+      if (fam.length) councilQuarrel(s); // and somebody has something to say (engine/domesticum.ts)
       return fx.join(fam.length ? `${fam.length === 1 ? 'One member' : `${fam.length} members`} of the house attend. Their opinion of you +5` : 'No one of age comes; you sit alone under the masks', fx.stress(s, -5));
     },
   },

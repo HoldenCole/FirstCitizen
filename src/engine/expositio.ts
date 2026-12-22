@@ -289,7 +289,7 @@ const EV: Record<string, EventDef> = {
         labelFn: (s, c) => `Raise ${him(K(s, c)?.gender === 'f')}: hold the naming day.`,
         hint: (s, c) => {
           const k = K(s, c); const f = k?.gender === 'f';
-          return semi(`${k ? shortName(k) : 'The child'} is named and raised as a child of the house${f ? `, and one day will need a dowry (a twentieth of your money when she marries, at least 1,000: ${fmtMoney(dowryOf(s))} denarii today)` : ''}`,
+          return semi(`${k ? shortName(k) : 'The child'} is named and raised as a child of the house${f ? `, with a dowry to be found for her (a twentieth of your money, at least 1,000: ${fmtMoney(dowryOf(s))} denarii today)` : ''}`,
             motherHint(motherOf(s, k), RAISE.mother), `stress ${sgn(RAISE.stress)}`);
         },
         effect: (s, c) => {
@@ -325,7 +325,7 @@ const EV: Record<string, EventDef> = {
         labelFn: (s, c) => `Have ${him(K(s, c)?.gender === 'f')} exposed at the milk column.`,
         hint: (s, c) => {
           const k = K(s, c); const f = k?.gender === 'f';
-          return semi(`${cap(he(f))} leaves your house: ${pct(FOUND_ODDS)} someone takes ${him(f)} up and raises ${him(f)} as a slave, and ${he(f)} may come back to your door one day; otherwise ${he(f)} dies there`,
+          return semi(`${cap(he(f))} leaves your house: ${pct(FOUND_ODDS)} someone takes ${him(f)} up and raises ${him(f)} as a slave; otherwise ${he(f)} dies there`,
             motherHint(motherOf(s, k), EXPOSE.mother), `stress ${sgn(EXPOSE.stress)}`, churchHint(s), lawHint(s));
         },
         effect: (s, c) => {

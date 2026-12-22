@@ -78,7 +78,7 @@ const EV: Record<string, EventDef> = {
     id: 'calendar_reform', image: '☀', title: () => 'The Calendar Has Lost the Sun',
     text: (s) => `The calendar has drifted ${s.flags.calendarDrift} months from the seasons. The harvest festival falls in spring; the generals cannot say what month it truly is. An astronomer from Alexandria, Sosigenes, says a year of 365 days and a quarter, with a day added every fourth year, would hold the calendar to the sun for ever.`,
     options: [
-      { label: 'Reform the calendar. Let Rome count the year by the sun.', hint: () => 'A year of 445 days to catch up, then the new calendar: dignitas +40, house prestige +10, peace with the gods +10; the month of your birth may one day bear your name',
+      { label: 'Reform the calendar. Let Rome count the year by the sun.', hint: () => 'A year of 445 days to catch up, then the new calendar: dignitas +40, house prestige +10, peace with the gods +10. Every man who dates a letter will care',
         effect: (s) => { delete s.flags.calendarDrift; s.flags.calendarReformed = 1; s.families[s.playerFamilyId].prestige += 10; rel(s).pax = clamp(rel(s).pax + 10, 0, 100); s.player.houseHistory.push(`${s.year < 0 ? -s.year + ' BC' : 'AD ' + s.year}: ${shortName(player(s))} reformed the calendar.`); return fx.join('The "year of confusion" runs 445 days. After it, the seasons stay where they belong', fx.dignitas(s, 40), 'house prestige +10', 'peace with the gods +10'); } },
       { label: 'Not yet.', hint: () => 'The drift goes on', effect: () => 'The calendar can wait. It has waited this long.' },
     ],

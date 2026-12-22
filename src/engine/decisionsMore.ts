@@ -1,4 +1,5 @@
 // Decisions gated by who you are: your career path, rank, family and faith (see Gate in engine/decisions.ts).
+import { pythiaSpeaks } from './pythia';
 import type { GameState, Person } from './types';
 import { DECISIONS, type DecisionDef, type Req } from './decisions';
 import { clamp, rand } from './rng';
@@ -210,7 +211,8 @@ const MORE: DecisionDef[] = [
     run: (s) => {
       const good = rand(s) < 0.6;
       rel(s).omen = { year: s.year, good };
-      return fx.join(good ? 'The Pythia speaks: "You will cross a river and a great power will fall." Your friends assure you it is a good omen' : 'The Pythia\'s answer is dark. You sail home troubled', fx.money(s, -3000), pietas(s, 5), good ? fx.stress(s, -5) : fx.stress(s, 8), `The year's omen: ${good ? 'favourable' : 'unfavourable'}`);
+      const line = pythiaSpeaks(s); // the answer is a scene, and comes true one way or the other (engine/pythia.ts)
+      return fx.join(`The Pythia has spoken: "${line}" The birds on the way home were ${good ? 'on the right hand' : 'on the left hand, all of them'}`, fx.money(s, -3000), pietas(s, 5), good ? fx.stress(s, -5) : fx.stress(s, 8), `The year's omen: ${good ? 'favourable' : 'unfavourable'}`);
     },
   },
   {

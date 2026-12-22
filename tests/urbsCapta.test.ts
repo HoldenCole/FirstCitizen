@@ -115,7 +115,7 @@ it('a sacked town pays your soldiers and burns a temple, and its gods are yours 
   const pr = Object.values(s.people).find((p) => p.alive && p.gender === 'm' && p.id !== s.playerId)!;
   s.era = 'principate'; s.princepsId = pr.id;
   expect(EVENTS.urbs_capta.options[0].hint!(s, ev.ctx)).toMatch(/reaches the Princeps .*: his opinion −8/);
-  expect(EVENTS.urbs_spolia.options[1].hint!(s, next.ctx)).toContain('an informer');
+  expect(EVENTS.urbs_spolia.options[1].hint!(s, next.ctx)).toContain('Informers would care');
 });
 
 it('a spared town sends an embassy years later to make you its patron', () => {

@@ -20,10 +20,11 @@ const suitOdds = (s: GameState) => fx.checkChance(s, 'oratory', 9);
 /** What her brother says was never paid back: a third of the dowry she brought, never more than there was. */
 export const dowrySum = (s: GameState) => Math.max(100, Math.round(dowryBack(s) / 300) * 100);
 
+/** Months between two of these: she has her own wishes and quarrels besides (engine/coniunx.ts). */
 export function wifeMonthly(s: GameState): void {
   const w = wifeOf(s);
   if (!w || s.gameOver || s.pending.length || player(s).exiled || !s.player.inRome) return;
-  if (s.stats.monthsPlayed - (s.flags.wifeEvAt ?? -99) < 30 || !chance(s, 0.035)) return;
+  if (s.stats.monthsPlayed - (s.flags.wifeEvAt ?? -99) < 42 || !chance(s, 0.035)) return;
   s.flags.wifeEvAt = s.stats.monthsPlayed;
   const kinds = ['wife_counsel'];
   if (birthHouse(s, w)) kinds.push('wife_quarrel');

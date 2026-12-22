@@ -176,7 +176,7 @@ const EV: Record<string, EventDef> = {
     valid: (s, c) => gov(s)?.id === String(c.gid) && !!G(s, c)?.alive,
     text: (s, c) => `${at(BOOKS_OPEN, c.o)(s, c)}\n\nA quaestor is bound to his governor, men say, almost as a son to his father. He is also bound to the treasury of the Roman people, whose books these are.`,
     options: [
-      { label: 'Keep the books honestly.', hint: (s) => { const t = booksTerms(s); return `Dignitas +${t.honestDignitas}; his opinion ${t.honestOpinion}; years on, an accuser of his may call you as a witness, and he may still ask you to speak for him`; },
+      { label: 'Keep the books honestly.', hint: (s) => { const t = booksTerms(s); return `Dignitas +${t.honestDignitas}; his opinion ${t.honestOpinion}. He will not forget who kept them, and nor will his enemies`; },
         effect: (s, c) => {
           const t = booksTerms(s); const g = G(s, c);
           if (g) addOpinion(g, t.honestOpinion, 'you would not balance his books');

@@ -216,7 +216,7 @@ const EV: Record<string, EventDef> = {
     valid: (s) => serving(s) && reachable(s),
     text: (s) => `Among the allied horse before Numantia rides a young Numidian prince: Jugurtha, nephew of King Micipsa, with the horsemen, archers and slingers his uncle has sent to ${living(s, 'aemilianus') ? 'Scipio' : 'the consul'}. He is first out against the Numantines and last back, wise in council and bold in a fight, and the army has come to love him. In the evenings men of new families, and some of old ones, sit at his fire and tell him that when Micipsa dies the whole kingdom could be his, for at Rome anything can be bought. Tonight, at the fire, he asks you whether it is true.`,
     options: [
-      { label: 'Ride with him, drink with him, and be his friend.', hint: () => `${rh(REGARD.friend, true)}; he will remember the Roman who was his friend before he was a king`,
+      { label: 'Ride with him, drink with him, and be his friend.', hint: () => `${rh(REGARD.friend, true)}; he has few friends among the Romans, and counts them`,
         effect: (s) => { s.flags.jugMet = 1; return fx.join('You hunt together in the hills above the Durius, and he swears by his gods that he will not forget the Roman who was his friend before he was a king', regard(s, REGARD.friend)); } },
       { label: 'Tell him the truth: Rome\'s friendship is won from the Roman people, not bought from Roman men.', hint: () => `Dignitas +1; ${rh(REGARD.advice)}`,
         effect: (s) => { s.flags.jugMet = 2; return fx.join(`He hears you out, thanks you gravely, and you cannot tell whether he believes a word.${living(s, 'aemilianus') ? ' Scipio, you hear later, has called him to his tent and told him the same.' : ''}`, fx.dignitas(s, 1), regard(s, REGARD.advice)); } },
@@ -232,19 +232,19 @@ const EV: Record<string, EventDef> = {
       { label: 'Send him away with his chest, and say nothing of it.', hint: () => `${rh(REGARD.refuse, true)}; nothing else changes`,
         effect: (s) => fx.join('The Numidian bows, and the chest goes out as it came in', regard(s, REGARD.refuse)) },
       { label: 'Take the gold, and speak for the king in the House.',
-        hint: (s, c) => `+${den(gold(s, c))}, bribery exposure +${RISK.spoke}; +2 standing with the Optimates; ${rh(REGARD.gold)}; if Rome ever tries the men who took his gold, you will be accused (evidence ${EVIDENCE.spoke})`,
+        hint: (s, c) => `+${den(gold(s, c))}, bribery exposure +${RISK.spoke}; +2 standing with the Optimates; ${rh(REGARD.gold)}. The tribunes, and any honest man who hears of it, will care very much`,
         effect: (s, c) => {
           s.flags.jugGold = Number(c.y) || s.year; s.flags.jugSpoke = 1; s.player.bribeRisk += RISK.spoke;
           return fx.join('Next day you rise in the House and speak for the king: his rival is weak, the charges are unproved, and Numidia needs a strong man on Rome\'s side. The second chest comes after dark', fx.money(s, gold(s, c)), `bribery exposure +${RISK.spoke}`, fx.standing(s, 'optimates', 2), regard(s, REGARD.gold));
         } },
       { label: 'Take the first chest, and keep your seat when his cause is debated.',
-        hint: (s, c) => `+${den(gold(s, c) / 2)}, bribery exposure +${RISK.silent}; ${rh(REGARD.silent)}; if Rome ever tries the men who took his gold, you will be accused (evidence ${EVIDENCE.gold})`,
+        hint: (s, c) => `+${den(gold(s, c) / 2)}, bribery exposure +${RISK.silent}; ${rh(REGARD.silent)}. The tribunes would care, if they knew`,
         effect: (s, c) => {
           s.flags.jugGold = Number(c.y) || s.year; s.player.bribeRisk += RISK.silent;
           return fx.join('You keep the chest, your seat and your counsel. The king has paid for a voice and bought a silence, and his man lets you see that he knows it', fx.money(s, gold(s, c) / 2), `bribery exposure +${RISK.silent}`, regard(s, REGARD.silent));
         } },
       { label: 'Refuse, and tell the House tomorrow what was offered.',
-        hint: () => `+5 standing with the Populares, −2 with the Optimates; ${rh(REGARD.denounce)}; if Rome ever tries the men who took his gold, the court proves you right: dignitas +${PROVED}`,
+        hint: () => `+5 standing with the Populares, −2 with the Optimates; ${rh(REGARD.denounce)}. The men who did take it will not thank you`,
         effect: (s, c) => {
           s.flags.jugDenounced = Number(c.y) || s.year;
           return fx.join('Next day you tell the House what was set down in your study, and how much. A few faces on the benches go very still, and the Forum hears of it by noon', fx.standing(s, 'populares', 5), fx.standing(s, 'optimates', -2), regard(s, REGARD.denounce));
@@ -287,7 +287,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Pay the clerk who keeps the commission\'s list.', hint: () => `−${den(CLERK)}, bribery exposure +${RISK.clerk}: your name is never called`,
         blocked: (s) => (s.player.money < CLERK ? `You need ${den(CLERK)}.` : null),
         effect: (s) => { s.player.bribeRisk += RISK.clerk; return fx.join('By evening the list is one name shorter. Even a court on bribery has clerks', fx.money(s, -CLERK), `bribery exposure +${RISK.clerk}`); } },
-      { label: 'Disown him: you hardly knew the man.', hint: () => `Dignitas −2; ${rh(REGARD.disown)}; no charge, and he will not remember you`,
+      { label: 'Disown him: you hardly knew the man.', hint: () => `Dignitas −2; ${rh(REGARD.disown)}; no charge`,
         effect: (s) => { s.flags.jugMet = 4; return fx.join('One prince among many, you say; you hardly knew him. They write it down, and an old soldier who served beside you hears of it and spits', fx.dignitas(s, -2), regard(s, REGARD.disown)); } },
     ],
   },

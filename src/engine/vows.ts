@@ -55,14 +55,14 @@ const EV: Record<string, EventDef> = {
     id: 'oath_lapis', image: '🪨', title: () => 'Per Iovem Lapidem', valid: (s) => !!s.player.trial,
     text: (s) => `Your accuser challenges you, before the praetor, to swear the oldest oath in Rome: to hold the flint stone of Jupiter Feretrius and swear your cause is just, praying that if you lie Jupiter cast you out as you cast the stone. ${perjury(s) ? 'You know, and your freedman knows, how much of the charge is true.' : 'Your conscience, as far as this charge goes, is clear.'}`,
     options: [
-      { label: 'Take the stone and swear.', hint: (s) => (perjury(s) ? `Your chance +${OATH * 100}%. But the evidence against you is strong (${s.player.trial?.strength}): this is perjury. Pietas −10, and within 2–8 months the god sends a sign to your house` : `Your chance +${OATH * 100}%; pietas +2`),
+      { label: 'Take the stone and swear.', hint: (s) => (perjury(s) ? `Your chance +${OATH * 100}%. But the evidence against you is strong (${s.player.trial?.strength}): this is perjury. Pietas −10, and Jupiter, whose stone it is, heard you` : `Your chance +${OATH * 100}%; pietas +2`),
         effect: (s) => {
           if (!perjury(s)) return fx.join('You swear in a clear voice and cast the stone. The jurors watch you do it', shift(s, OATH), pietas(s, 2));
           s.flags.prodigyOwed = Math.max(s.flags.prodigyOwed ?? 0, 5_000); s.flags.prodigyAt = s.stats.monthsPlayed + randInt(s, 2, 8);
           return fx.join('You swear, and cast the stone, and your hand does not shake until you are home', shift(s, OATH), pietas(s, -10));
         } },
       { label: 'Refuse to swear: a Roman’s word should be enough.', hint: () => `Your chance −5%; dignitas −1`, effect: (s) => fx.join('The jurors note that you would not swear', shift(s, -0.05), fx.dignitas(s, -1)) },
-      { label: 'Sacrifice to Jupiter first, then swear with care.', hint: (s) => `−2,000 denarii; your chance +${OATH * 100 / 2}%${perjury(s) ? '; the sacrifice turns the god’s anger (pietas −4, but no sign)' : '; pietas +3'}`,
+      { label: 'Sacrifice to Jupiter first, then swear with care.', hint: (s) => `−2,000 denarii; your chance +${OATH * 100 / 2}%${perjury(s) ? '; the sacrifice turns the god’s anger (pietas −4 only)' : '; pietas +3'}`,
         blocked: (s) => (s.player.money < 2_000 ? 'You need 2,000 denarii for the victim.' : null),
         effect: (s) => fx.join('A white ox on the Capitol, then a careful form of words that swears to less than it seems to', fx.money(s, -2_000), shift(s, OATH / 2), pietas(s, perjury(s) ? -4 : 3)) },
     ],
@@ -77,7 +77,7 @@ const EV: Record<string, EventDef> = {
       { label: 'Ask the priests for another year.', hint: (s) => `The sum rises by a quarter, to ${Math.round(debt(s) * 1.25).toLocaleString()}; pietas −2. They will grant this once`,
         blocked: (s) => (s.flags.vowDelays ? 'The priests will not wait a second time' : null),
         effect: (s) => { s.flags.vowDebt = Math.round(debt(s) * 1.25); s.flags.vowDueAt = s.stats.monthsPlayed + 12; s.flags.vowDelays = 1; return fx.join('The priest writes the new sum on his tablet without looking up', pietas(s, -2)); } },
-      { label: 'The fever would have broken anyway. Do not pay.', hint: () => 'Keep the silver; pietas −8; within 2–8 months the god sends a sign to your house',
+      { label: 'The fever would have broken anyway. Do not pay.', hint: () => 'Keep the silver; pietas −8. You will have the god to reckon with, and so will your house',
         effect: (s) => { s.flags.prodigyOwed = debt(s); s.flags.prodigyAt = s.stats.monthsPlayed + randInt(s, 2, 8); clear(s); return fx.join('You tell the priest your accounts are closed for the year', pietas(s, -8)); } },
     ],
   },

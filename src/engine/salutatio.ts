@@ -77,7 +77,7 @@ const EV: Record<string, EventDef> = {
       return `${atriumCrowd(s)} (${s.player.clients} clients). ${who}. He asks for ${told(ASKS[c.ask as Ask].ask, ASK_WORDS[c.ask as Ask], c.say)}.`;
     },
     options: [
-      { label: 'Grant it. A patron looks after his own.', hint: (s, c) => `${costText(ASKS[c.ask as Ask].cost(s))}. He becomes yours by name, and will come back one day; clients +1`,
+      { label: 'Grant it. A patron looks after his own.', hint: (s, c) => `${costText(ASKS[c.ask as Ask].cost(s))}. He becomes yours by name; clients +1`,
         blocked: (s, c) => (affordable(s, ASKS[c.ask as Ask].cost(s)) ? null : `You cannot spare ${costText(ASKS[c.ask as Ask].cost(s))}.`),
         effect: (s, c) => {
           const cost = ASKS[c.ask as Ask].cost(s);
@@ -91,7 +91,7 @@ const EV: Record<string, EventDef> = {
           return fx.join(...parts);
         } },
       { label: 'Give him the customary basket of food and coins.', hint: () => '−20 denarii; popularity +1: a patron who keeps the custom is talked of well', effect: (s) => fx.join(tell(s, 'basket', BASKET), fx.money(s, -20), fx.popularity(s, 1)) },
-      { label: 'Refuse. You cannot carry every man in Rome.', hint: (_s, c) => (String(c.acq) ? 'He owes you less; popularity −1' : 'He will remember it; popularity −1'),
+      { label: 'Refuse. You cannot carry every man in Rome.', hint: (_s, c) => (String(c.acq) ? 'He owes you less; popularity −1' : 'He will care; popularity −1'),
         effect: (s, c) => {
           const a = String(c.acq) ? list(s).find((x) => x.id === String(c.acq)) : undefined;
           if (a) a.owed -= 1; else if (chance(s, 0.5)) meet(s, 'client', `the ${c.trade} you turned away at the salutatio`, -1, String(c.name));

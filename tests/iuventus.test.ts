@@ -46,7 +46,7 @@ const after = () => EVENTS.youth_love_after;
 
 it('the actress you loved openly comes back 5-10 years later as a great man\'s mistress', () => {
   const s = young();
-  expect(EVENTS.youth_love.options[0].hint!(s, { name: 'Cytheris' })).toContain('5–10 years');
+  expect(EVENTS.youth_love.options[0].hint!(s, { name: 'Cytheris' })).toContain('She will care');
   EVENTS.youth_love.options[0].effect(s, { name: 'Cytheris' });
   expect(s.player.money).toBe(20_000 - GIFTS);
   expect(s.sflags.youthLoveName).toBe('Cytheris');
@@ -159,7 +159,7 @@ function friendOf(s: GameState): Person {
 it('a friend you refused rises, and remembers; he waits for his rise, but not for ever', () => {
   const s = young();
   const f = friendOf(s);
-  expect(EVENTS.youth_surety.options[1].hint!(s, { pid: f.id })).toContain('remember');
+  expect(EVENTS.youth_surety.options[1].hint!(s, { pid: f.id })).toContain('−15');
   EVENTS.youth_surety.options[1].effect(s, { pid: f.id });
   expect(s.sflags.suretyWay).toBe('refused');
   const due = s.flags.suretyBackAt!;

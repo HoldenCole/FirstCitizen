@@ -24,6 +24,7 @@ function withFamily(s: GameState): { son: Person; wife: Person } {
   const wife = makePerson(s, { familyId: Object.keys(s.families).find((f) => f !== s.playerFamilyId)!, gender: 'f', birthYear: s.year - 35, nomen: 'Cornelia' });
   s.people[wife.id] = wife;
   marry(s, pc, wife, 0);
+  s.pending = []; // the wedding is over (sponsa_loquitur, R537)
   const son = makePerson(s, { familyId: s.playerFamilyId, gender: 'm', birthYear: s.year - 18, nomen: pc.nomen, fatherId: pc.id, motherId: wife.id });
   s.people[son.id] = son;
   pc.childrenIds.push(son.id);

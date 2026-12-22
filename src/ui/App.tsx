@@ -20,6 +20,8 @@ import { pledgeOf } from '../engine/bonds';
 import { courtier, type CourtRole } from '../engine/courtiers';
 import { focusAction } from '../engine/focus';
 import { endMonth, clearSave } from '../engine/game';
+import { traitMark } from '../engine/nature';
+import { highPoints } from '../engine/highPoints';
 import { EVENTS, cleanPending, resolveEvent, optionLabel, talkGoesOn } from '../engine/events';
 import { monthsFor } from '../data/world';
 import { festivalOf } from '../engine/religionState';
@@ -303,6 +305,13 @@ function CastStrip({ s, glyph, ctx }: { s: GameState; glyph: string; ctx: Record
   );
 }
 
+/** The temper at work on a choice (engine/nature.ts): with you, against you, or a door only this man finds open or shut. */
+const NATURE_WAY = { for: 'in your nature', against: 'against your nature', bar: 'beyond you', own: 'open to you alone' } as const;
+function NatureMark({ s, id, i }: { s: GameState; id: string; i: number }) {
+  const m = traitMark(s, id, i);
+  return m ? <span class={`nature-mark way-${m.way}`} title={`${m.name}: ${NATURE_WAY[m.way]}`} aria-label={`${m.name}: ${NATURE_WAY[m.way]}`}>{m.name}</span> : null;
+}
+
 function EventModal({ s }: { s: GameState }) {
   const pe = s.pending[0];
   const ev = EVENTS[pe.eventId];
@@ -346,7 +355,7 @@ function EventModal({ s }: { s: GameState }) {
           const why = o.blocked?.(s, pe.ctx);
           return (
             <button class="btn opt" disabled={!!why} key={i} onClick={() => choose(i)}>
-              {n < 9 && <kbd class="key">{n + 1}</kbd>}{optionLabel(s, o, pe.ctx)}
+              {n < 9 && <kbd class="key">{n + 1}</kbd>}{optionLabel(s, o, pe.ctx)}<NatureMark s={s} id={pe.eventId} i={i} />
               {(o.hint || why) && <span class="hint">{why ?? rulerWords(s, eraFactionWords(s, hintLine(o.hint?.(s, pe.ctx) ?? '')))}</span>}
             </button>
           );
@@ -372,7 +381,8 @@ function GameOver({ s }: { s: GameState }) {
         <div class="small">Generations: {s.player.generation} · Triumphs: {s.player.triumphs} · Laws carried: {s.stats.lawsPassed} · Years played: {Math.round(s.stats.monthsPlayed / 12)}</div>
         {legacyLines(s).length > 0 && <div class="small" style={{ marginTop: 6 }}><b>What he left</b><ul>{legacyLines(s).map((l, i) => <li key={i}>{l}</li>)}</ul></div>}
         {abroadLegacy(s).length > 0 && <div class="small" style={{ marginTop: 6 }}><b>His name abroad</b><ul>{abroadLegacy(s).map((l, i) => <li key={i}>{l}</li>)}</ul></div>}
-        <ul class="small">{s.player.houseHistory.slice(-12).map((h, i) => <li key={i}>{h}</li>)}</ul>
+        <div class="small" style={{ marginTop: 6 }}><b>What the house remembers</b></div>
+        <ul class="small">{highPoints(s).map((h, i) => <li key={i}>{h}</li>)}</ul>
       </div>
       {annals ? <div class="annals-scroll"><Annals s={s} /></div> : null}
       <div style={{ textAlign: 'center', display: 'flex', gap: 8, justifyContent: 'center' }}>

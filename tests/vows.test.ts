@@ -6,6 +6,7 @@ import { oweVow, vowsMonthly } from '../src/engine/vows';
 
 function setup() {
   const s = createNewGame({ praenomen: 'Gaius', nomen: 'Julius', background: 'patrician', seed: 14, scenario: 'social' });
+  s.people[s.playerId].traits = []; // not a pious man, who could not break a vow (engine/nature.ts)
   s.pending = []; s.player.money = 50_000;
   const kid = Object.values(s.people).find((p) => p.alive && p.id !== s.playerId)!;
   oweVow(s, 10_000, 'Aesculapius', kid.id);

@@ -284,7 +284,6 @@ function remember(s: GameState, kind: MemKind, c: Ctx, amount = 0): void {
 const MEMOR_EVENT: Record<MemKind, string> = { spared: 'urbs_memor', gods: 'urbs_memor', sold: 'urbs_accusers', curse: 'urbs_curse', tomb: 'urbs_tomb', villa: 'urbs_bronzes' };
 /** a curse and a letter find you anywhere; embassies, prosecutors and censors find you in Rome */
 const FINDS_YOU_ABROAD: MemKind[] = ['curse', 'tomb'];
-const later = `in ${MEMOR_MIN}–${MEMOR_MAX} years`;
 
 export function urbsCaptaMonthly(s: GameState): void {
   const pc = player(s);
@@ -341,7 +340,6 @@ const court = (s: GameState) => (imperial(s) ? 'before the Senate' : s.year < -1
 /** "six years", or the figure past twelve; Years() begins a sentence. */
 const years = (c: Ctx) => { const n = Number(c.ago); return `${['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'][n] ?? n} year${n === 1 ? '' : 's'}`; };
 const Years = (c: Ctx) => { const w = years(c); return w[0].toUpperCase() + w.slice(1); };
-const censor = (s: GameState) => (imperial(s) ? 'an informer' : 'the censors');
 
 function convict(s: GameState, c: Ctx, line: string): string {
   chronicle(s, `was condemned for selling the people of ${town(c)}`);
@@ -362,7 +360,7 @@ const EV: Record<string, EventDef> = {
     },
     options: [
       { label: 'Give the town to the soldiers.',
-        hint: (s, c) => `${list(`+${fmtMoney(sackShare(c))} denarii (your share)`, loyHint(s, SACK_LOYALTY), `pietas ${sgn(SACK_PIETAS)} (a temple burns with its suppliants)`)}; ${pct(heardOdds(s))} word reaches ${heardBy(s)} that you sacked a town that had surrendered: ${heardCost(s)}; ${pct(CURSE_ODDS)} its priest curses you, and the curse finds you ${later}. Then you decide what becomes of its statues and plate`,
+        hint: (s, c) => `${list(`+${fmtMoney(sackShare(c))} denarii (your share)`, loyHint(s, SACK_LOYALTY), `pietas ${sgn(SACK_PIETAS)} (a temple burns with its suppliants)`)}; ${pct(heardOdds(s))} word reaches ${heardBy(s)} that you sacked a town that had surrendered: ${heardCost(s)}; ${pct(CURSE_ODDS)} its priest curses you before the altar. Then you decide what becomes of its statues and plate`,
         effect: (s, c) => {
           const parts = [`The trumpets sound at noon and the soldiers go in. By night ${town(c)} is burning, and in the temple of its chief god the suppliants burn with it.`, fx.money(s, sackShare(c)), loyalty(s, SACK_LOYALTY), pietas(s, SACK_PIETAS)];
           if (chance(s, heardOdds(s))) parts.push(heard(s));
@@ -372,7 +370,7 @@ const EV: Record<string, EventDef> = {
           return fx.join(...parts);
         } },
       { label: 'Spare it, and take the sons of its leading men as hostages.',
-        hint: (s, c) => `${list(`Dignitas +${SPARE_DIGNITAS}`, loyHint(s, SPARE_LOYALTY) && `${loyHint(s, SPARE_LOYALTY)} (they wanted the sack)`, liveWar(s, c) ? `the war +${SPARE_WAR} (other towns hear of it and open their gates)` : '')}; ${later} its leading men may send an embassy to Rome to make you their patron`,
+        hint: (s, c) => `${list(`Dignitas +${SPARE_DIGNITAS}`, loyHint(s, SPARE_LOYALTY) && `${loyHint(s, SPARE_LOYALTY)} (they wanted the sack)`, liveWar(s, c) ? `the war +${SPARE_WAR} (other towns hear of it and open their gates)` : '')}. The town will know to whom it owes its roofs`,
         effect: (s, c) => {
           remember(s, 'spared', c);
           chronicle(s, `spared ${town(c)} when it surrendered`);
@@ -380,7 +378,7 @@ const EV: Record<string, EventDef> = {
           return fx.join(`You take forty boys of the best families, and leave the town its walls and its gods. ${mercy}`, fx.dignitas(s, SPARE_DIGNITAS), loyalty(s, SPARE_LOYALTY), warBy(s, c, SPARE_WAR));
         } },
       { label: 'Sell them all "under the crown" to the dealers.',
-        hint: (s, c) => `${list(`+${fmtMoney(saleSum(c))} denarii (${fmt(captives(c))} head at ${PRICE})`, loyHint(s, SELL_LOYALTY) && `${loyHint(s, SELL_LOYALTY)} (their share)`, `extortion (repetundae) risk +${SELL_STAIN}: a stain your enemies can bring to court`)}; ${later} the sons of those you sold may come to Rome to accuse you`,
+        hint: (s, c) => `${list(`+${fmtMoney(saleSum(c))} denarii (${fmt(captives(c))} head at ${PRICE})`, loyHint(s, SELL_LOYALTY) && `${loyHint(s, SELL_LOYALTY)} (their share)`, `extortion (repetundae) risk +${SELL_STAIN}: a stain your enemies can bring to court`)}. Some of their sons were not in the town`,
         effect: (s, c) => {
           const sum = saleSum(c);
           s.player.repetundaeRisk += SELL_STAIN;
@@ -390,7 +388,7 @@ const EV: Record<string, EventDef> = {
           return fx.join(`The people of ${town(c)} are led out through the gate in lines, each with a wreath on his head like a beast for the altar: that is what "under the crown" means. The dealers pay in silver at a table by the gate.${count}`, fx.money(s, sum), loyalty(s, SELL_LOYALTY), `extortion (repetundae) risk +${SELL_STAIN}`);
         } },
       { label: 'Weep for it, and spare its temples and its wise men; the soldiers may have the houses.', labelFn: (s) => weepLabel(s),
-        hint: (s, c) => `${list(`+${fmtMoney(weepShare(c))} denarii`, loyHint(s, WEEP_LOYALTY), `dignitas +${WEEP_DIGNITAS} (your tears are told in Rome)`)}; no temple burns. Martial check ${pct(sageOdds(s))}: your orders hold and its ${sageOf(c)} is brought to you alive (dignitas +${SAGE_DIGNITAS}); otherwise a soldier kills him (stress +${SAGE_STRESS}), and ${later} someone finds his tomb. Then you decide what becomes of its statues and plate`,
+        hint: (s, c) => `${list(`+${fmtMoney(weepShare(c))} denarii`, loyHint(s, WEEP_LOYALTY), `dignitas +${WEEP_DIGNITAS} (your tears are told in Rome)`)}; no temple burns. Martial check ${pct(sageOdds(s))}: your orders hold and its ${sageOf(c)} is brought to you alive (dignitas +${SAGE_DIGNITAS}); otherwise a soldier kills him (stress +${SAGE_STRESS}), and you will have that to think of. Then you decide what becomes of its statues and plate`,
         effect: (s, c) => {
           const parts = [`You watch from the wall with your staff behind you, and nobody says anything. Guards stand at the temple doors while the soldiers go through the houses.`, fx.money(s, weepShare(c)), loyalty(s, WEEP_LOYALTY), fx.dignitas(s, WEEP_DIGNITAS)];
           if (fx.roll(s, sageOdds(s))) parts.push(`Its ${sageOf(c)} is brought to your tent under guard, frightened and furious, and goes to Rome in your train. Your friends dine out on his conversation for years.`, fx.dignitas(s, SAGE_DIGNITAS));
@@ -428,14 +426,14 @@ const EV: Record<string, EventDef> = {
           return fx.join((rough(c) ? `The wagons roll for the coast and the ships for Ostia. On the day of the dedication the crowd stands for hours in front of the gold and the war-trumpets of ${town(c)}, with your name cut on the base.` : `The crates go down the coast to Ostia, and up the river. On the day of the dedication the crowd stands for hours in front of the bronzes of ${town(c)}, with your name cut on every base.`), ...gains);
         } },
       { label: 'Keep them for your own house and villa.',
-        hint: (s, c) => `+${fmtMoney(plateValue(c))} denarii (the plate, melted down), dignitas +${VILLA_DIGNITAS} (${rough(c) ? 'a house full of barbarian gold' : 'a house full of Greek gods'}); ${later} ${censor(s)} may ask where they came from`,
+        hint: (s, c) => `+${fmtMoney(plateValue(c))} denarii (the plate, melted down), dignitas +${VILLA_DIGNITAS} (${rough(c) ? 'a house full of barbarian gold' : 'a house full of Greek gods'}). ${imperial(s) ? 'Informers' : 'The censors'} would care where they came from`,
         effect: (s, c) => {
           const v = plateValue(c);
           remember(s, 'villa', c, v);
           return fx.join(rough(c) ? 'The arm-rings go to the melting pot. The oak gods and the cauldron go to your villa, where your guests stare at them and lower their voices.' : 'The plate goes to the melting pot. The gods go to your villa, where they look out over your fishponds with an expression your guests find hard to describe.', fx.money(s, v), fx.dignitas(s, VILLA_DIGNITAS));
         } },
       { label: 'Send the town back its gods.',
-        hint: (s, c) => `${list(`Pietas +${RETURN_PIETAS}`, `dignitas +${RETURN_DIGNITAS}`, loyHint(s, RETURN_LOYALTY) && `${loyHint(s, RETURN_LOYALTY)} (they expected a share)`)}; ${later} ${town(c)} may send envoys to make you its patron`,
+        hint: (s, c) => `${list(`Pietas +${RETURN_PIETAS}`, `dignitas +${RETURN_DIGNITAS}`, loyHint(s, RETURN_LOYALTY) && `${loyHint(s, RETURN_LOYALTY)} (they expected a share)`)}. ${town(c)} will know who sent them home`,
         effect: (s, c) => {
           remember(s, 'gods', c);
           const fabius = s.year >= -209 ? ' "Let us leave the Tarentines their angry gods," Fabius said at Tarentum; you give these back their temples.' : '';

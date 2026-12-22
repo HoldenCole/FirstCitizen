@@ -19,6 +19,8 @@ import { addOpinion, addRelation, age, fullName, gentes, log, nextOrdinal, playe
 import { inheritDynast } from './dynastState';
 import { inheritFollowing } from './followingState';
 import { veiled } from './virgoState';
+import { friendDeath, isFriend } from './intima';
+import { lifeDeeds } from './highPoints';
 import { ruleScale } from './rules';
 import { abroadSuccession } from './abroadState';
 import { newTongues } from './linguae';
@@ -174,6 +176,8 @@ export function marry(s: GameState, a: Person, b: Person, dowry: number): void {
     return;
   }
   log(s, `Wedding: ${fullName(a)} and ${fullName(b)}. The houses are joined.`, 'family');
+  // your own wedding is lived through: she asks to speak before the day (engine/coniunx.ts)
+  if (playerSide.id === s.playerId) s.pending.push({ eventId: 'sponsa_loquitur', ctx: { pid: other.id } });
 }
 
 /** The dowry a divorced wife takes home: the dowry she brought, whatever you have made or lost since. */
@@ -340,6 +344,10 @@ export function killPerson(s: GameState, p: Person, cause = '', quiet = false): 
     log(s, `${fullName(p)} has died${cause}.`, 'family');
     // near kin are a scene of their own, with how it happened (engine/contubernium.ts, R529); the rest the plain Mourning
     if (!quiet) s.pending.push(kinDeathScene(s, p, rel, { name: fullName(p), rel, age: age(s, p) }));
+  } else if (!fam.isPlayer && !quiet && isFriend(s, p)) {
+    // a sworn friend is a scene, never one name among the month's deaths (engine/coniunx.ts amicus_mortuus)
+    log(s, `${shortName(p)}, your friend, has died${cause}.`, 'family');
+    friendDeath(s, p, cause);
   } else if (!fam.isPlayer && (p.dignitas > 150 || leads)) {
     // a Roman house names its eldest son for his father: say so, or the son's next deed reads like a dead man's
     const namesake = heir && shortName(heir) === shortName(p)
@@ -429,6 +437,7 @@ export function playerDies(s: GameState, cause: string): void {
   // the scene of his death (engine/valetudo.ts, R528): where he is, who stands at the bed, what the house held, read now
   const heirRel = heir ? relationLabel(s, heir) : '';
   const scene = heir ? deathScene(s, pc, heir, heirRel, cause) : undefined;
+  const high = lifeDeeds(s).join('|'); // what the speaker at the bier will tell, while his friends are still his
   const before = { cliB: s.player.clients, infB: Math.round(s.player.influence), popB: Math.round(s.player.popularity), optimatesB: Math.round(s.player.standing.optimates), moderatesB: Math.round(s.player.standing.moderates), popularesB: Math.round(s.player.standing.populares), digDead: Math.round(pc.dignitas) };
   log(s, `${fullName(pc)} dies ${cause}, aged ${a}.`, 'bad');
   s.player.gloryTotal += pc.dignitas;
@@ -535,7 +544,7 @@ export function playerDies(s: GameState, cause: string): void {
   s.player.postsHeld = [];
   delete s.flags.primipilaris;
   const after = { cliA: s.player.clients, infA: Math.round(s.player.influence), popA: Math.round(s.player.popularity), optimatesA: Math.round(s.player.standing.optimates), moderatesA: Math.round(s.player.standing.moderates), popularesA: Math.round(s.player.standing.populares), digHeir: Math.round(heir.dignitas), inherit: Math.round(s.player.money), prestige: Math.round(s.families[s.playerFamilyId].prestige) };
-  s.pending.unshift({ eventId: 'succession', ctx: { heirId: heir.id, funeral, deceased: fullName(pc), age: a, deadId: pc.id, cause, crowns, ...before, ...after } });
+  s.pending.unshift({ eventId: 'succession', ctx: { heirId: heir.id, funeral, deceased: fullName(pc), age: a, deadId: pc.id, cause, crowns, ...(high ? { high } : {}), ...before, ...after } });
   // his last scene comes before his funeral: a deathbed if death came slowly, a few lines if it came at once (engine/valetudo.ts)
   if (scene) s.pending.unshift(scene);
 }

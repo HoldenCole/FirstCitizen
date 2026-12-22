@@ -116,6 +116,8 @@ import { profugiMonthly } from './profugi';
 import { jugurthaMonthly } from './jugurtha';
 import { rivalFuneralMonthly } from './rivalFuneral';
 import { wifeMonthly } from './wife';
+import { nearMonthly, nearScene } from './coniunx';
+import { pythiaMonthly } from './pythia';
 import { censusMonthly } from './census';
 import { legatesMonthly } from './legates';
 import { boyhoodMonthly } from './boyhood';
@@ -566,6 +568,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   // Rotate their order each month so no module's place in this list is a hidden priority (each still does its upkeep).
   const story = [favoursMonthly, civitasMonthly, kingsMonthly, regiiMonthly, protectorMonthly, vicinusMonthly, finitimiMonthly, limesMonthly, ripaMonthly, rivalFuneralMonthly, wifeMonthly, censusMonthly, legatesMonthly, boyhoodMonthly, lettersMonthly, invectiveMonthly, jurorMonthly, wifeArcMonthly, vowsMonthly, aemulusMonthly, hostageMonthly, captatioMonthly, embassyMonthly, friendRaceMonthly, officiaMonthly, amicusMonthly, secretaryMonthly, templeMonthly, invidiaMonthly, youthCaseMonthly, horoscopeMonthly, silanianMonthly, adulteryMonthly, dreamsMonthly, domusMonthly, morbusMonthly, poetMonthly, usuraMonthly, streetWarMonthly, youngHeirMonthly, defendEnemyMonthly, imaginesMonthly, divinatioMonthly, oldFriendMonthly, handsMonthly, creditCrisisMonthly, theatreMonthly, escortMonthly, lastCaseMonthly, spoliaMonthly, wallsMonthly, rivalLettersMonthly, feriaeMonthly, epitaphMonthly, praevaricatioMonthly, magnaMaterMonthly, insulaMonthly, deditioMonthly, legatioMonthly, theatreVerdictMonthly, fideicommissumMonthly, devotioMonthly, monumentMonthly, tabulaeNovaeMonthly, patronCityMonthly, sodalitasMonthly, testamentumMonthly, eclipseMonthly, earthquakeMonthly, blackBanquetMonthly, firstBeardMonthly, standardMonthly, caecusMonthly, floodMonthly, secularGamesMonthly, sumptuaryMonthly, waterTheftMonthly, alimentaMonthly, consiliumMonthly, iudexMonthly, portraitMonthly, sacramentumMonthly, maidenSpeechMonthly, tutorWillMonthly, haruspicesMonthly, proscriptionSaleMonthly, damnatioMonthly, antoninePlagueMonthly, hospitiumMonthly, tutelaMonthly, ingratusMonthly, laudReturnMonthly, operaeMonthly, tribusMonthly, libraryMonthly, morningCrowdMonthly, dynastMonthly, followingMonthly, muneraMonthly, rivalPoachMonthly, collactaneusMonthly, avusMonthly, otiumScenesMonthly, bonaLibertorumMonthly, followerTrialMonthly, contioMonthly, defixioMonthly, famaMonthly, podagraMonthly, canisMonthly, partesMonthly, edictsMonthly, amphitheatrumMonthly, britanniaMonthly, seianusMonthly, supremiMonthly, burialMonthly, iuventusMonthly, hibernaMonthly, apotheosisMonthly, constantinopolisMonthly, centumviriMonthly, nuptiaeMonthly, senatusMunusMonthly, aedilitasMonthly, urbsCaptaMonthly, suffragiumMonthly, maiestasMonthly, reditusMonthly, senexNuptiaeMonthly, iterMonthly, adulatioMonthly, sororMonthly, follisMonthly, episcopusMonthly, provinciaVerdictMonthly, virgoSacraMonthly, persecutorMonthly, balneaeMonthly, scaenaMonthly, familiaMonthly, iudiciumDomesticumMonthly, expositioMonthly, adoptioRogataMonthly, luctusMonthly, sterilitasMonthly, circusMonthly, veteraniMonthly, decumaHerculisMonthly, infraCensumMonthly, decimatioMonthly, historicusMonthly, convivaCaesarMonthly, tiroPatronusMonthly, quaestorPaterMonthly, honorariumMonthly, sellaVacuaMonthly, hortensiaMonthly];
   promisesMonthly(s); // promises follow the candidacy and the vote, not the rotation
+  nearMonthly(s); // what your wife, children and sworn friend carry about you: a wish, a promise fallen due (no scene, no dice)
   collegaMonthly(s); // the colleague's year is a fixed course (start, sky, last day): not one of the rotating hooks
   athensMonthly(s); // a son's letters from Athens come on their own schedule
   rebateMonthly(s); // the rebate motion, and a bet on it, keep their own time
@@ -577,6 +580,7 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   const start = s.stats.monthsPlayed % story.length;
   for (let i = 0; i < story.length; i++) story[(start + i) % story.length](s);
   humilesMonthly(s); // the man of the street under the emperors: after the rotation, so that no other hook's turn is moved
+  pythiaMonthly(s); // the line from Delphi comes true, one way or the other
   imperatorMonthly(s); // on the throne there is no market day: the cases only Caesar is brought
   nundinaeMonthly(s); // market day comes round on its own beat, after the story scenes: it waits a month if one came
   christianMonthly(s);
@@ -699,8 +703,9 @@ function playMonth(s: GameState, playerVote: 'for' | 'against' | 'abstain'): Mon
   const evChance = RANDOM_EVENT_CHANCE * (afterScene ? AFTER_SCENE : 1) * ruleScale(s, 'pace'); // the Pace of life dial (engine/rules.ts; its words in ui/rulesText.ts)
   const quiet = s.player.quietUntil !== undefined && absMonth(s) < s.player.quietUntil;
   if (s.pending.length === 0 && !quiet && rand(s) < evChance) {
-    const ev = pickRandomEvent(s);
-    if (ev && !owedScene(s)) s.pending.push(ev); // a scene the month's work already brought takes its place (engine/casus.ts)
+    const owed = owedScene(s); // a scene the month's work already brought takes its place (engine/casus.ts)
+    const ev = (owed ? undefined : nearScene(s)) ?? pickRandomEvent(s); // one of your own comes before a stranger (engine/coniunx.ts)
+    if (ev && !owed) s.pending.push(ev);
   }
 
   // —— Era checks (crisis, civil war, principate) ——

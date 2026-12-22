@@ -756,7 +756,13 @@ const EV: Record<string, EventDef> = {
       const echo = s.year >= -55
         ? ' Caesar sent his soldiers home on leave from Gaul to vote for Pompey and Crassus.' // Cassius Dio 39.31
         : s.year >= -99 ? ' Marius\' veterans came in from the country to vote for Saturninus\' law, and drove the city crowd from the Forum when it came to blows.' : ''; // Appian, Civil Wars 1.29-30
-      return `You are standing for ${office} this summer, and the veterans you settled at ${colonyTown(s)} send word: if you want them, they will come up to Rome for the vote, and vote as one man.${echo}`;
+      // a man who stands again and again hears it told three ways, by the year
+      const told = [
+        `You are standing for ${office} this summer, and the veterans you settled at ${colonyTown(s)} send word: if you want them, they will come up to Rome for the vote, and vote as one man.`,
+        `An old centurion has come up from ${colonyTown(s)} with mud to the knee. The men have heard that you stand for ${office}. They are asking whether they should leave the ploughing and come and vote for you.`,
+        `A letter from the colony at ${colonyTown(s)}, in a hand that learned its letters in camp. You want to be ${office}; the men want to know the day, and who feeds them on the road.`,
+      ];
+      return `${told[Math.abs(s.year) % told.length]}${echo}`;
     },
     valid: (s) => voteCall(s),
     options: [

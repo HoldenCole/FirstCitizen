@@ -220,7 +220,7 @@ const EV: Record<string, EventDef> = {
           return out;
         } },
       { label: 'March on. The living come first.',
-        hint: (s) => `${loyHint(s, MARCH_LOYALTY, true)}, stress +${MARCH_STRESS}${campHint(s, 0, MARCH_ADVANCE)}. The men will remember, and so may you`,
+        hint: (s) => `${loyHint(s, MARCH_LOYALTY, true)}, stress +${MARCH_STRESS}${campHint(s, 0, MARCH_ADVANCE)}. The men will remember`,
         effect: (s, c) => {
           const out = fx.join(
             'The army marches at dawn. Nobody says anything, but in the column the men keep looking back at the birds over the field.',

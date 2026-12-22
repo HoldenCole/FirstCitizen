@@ -129,7 +129,7 @@ const EV: Record<string, EventDef> = {
     id: 'hospitium_offer', image: '🤝', title: () => 'A token broken in half',
     text: (_s, c) => `${String(c.name)}, a leading man of ${String(c.town)}, has been your guest for a week on business in Rome, and on the morning he leaves he brings out a little bronze tablet shaped like two clasped hands and breaks it cleanly in two. He offers you one half. "My house to yours, and yours to mine, and our sons' to our sons'." If you take it, his people will lodge with you in Rome and yours with him, and either of you may one day need the other more than either can now imagine.`,
     options: [
-      { label: 'Take the half-token, and give him your hand.', hint: () => 'Clients +2; hospitium with his house, passing to your heirs: his son will come to stay, and in bad years he may ask for shelter, or give it',
+      { label: 'Take the half-token, and give him your hand.', hint: () => 'Clients +2; hospitium with his house, passing to your heirs. Jupiter watches over guests, and so will he',
         effect: (s, c) => { s.sflags.hospes = String(c.name); s.sflags.hospesAt = String(c.town); s.flags.hospesBond = 2; s.player.houseHistory.push(`${yl(s)}: hospitium was sworn with ${String(c.name)} of ${String(c.town)}.`); return fx.join(`The half-token goes into the box by the household gods. You are guest-friends with ${String(c.name)} of ${String(c.town)}.`, fx.clients(s, 2)); } },
       { label: 'Thank him warmly, and keep your house to yourself.', hint: () => 'Nothing is sworn', effect: (_s, c) => `${String(c.name)} puts the halves back in his purse with a good grace and goes home to ${String(c.town)}.` },
     ],
