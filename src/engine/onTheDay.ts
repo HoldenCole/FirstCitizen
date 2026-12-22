@@ -43,7 +43,9 @@ export function onTheDayMonthly(s: GameState): void {
       s.laws.push({ id: 'lex_agraria', enactedYear: s.year, proposerId: c.id });
       applyWorldDeltas(s, LAWS.lex_agraria.onEnact);
       const b = man(s, 'bibulus');
-      log(s, `${shortName(c)} cannot get his land law past the Senate, and takes it to the people.${b && s.magistrates.consul.includes(b.id) ? ` His colleague ${shortName(b)} comes down to the Forum to forbid it; his rods are broken and he is driven out.` : ''} The law is carried: public land for the poor and for Pompey's veterans. ${player(s).senator ? 'You swear to it with the rest of the Senate, as the law itself requires.' : 'Every senator must swear to it.'}`, 'politics');
+      // a man who was in the Forum that day has seen it (engine/bibulusConsul.ts, R543b)
+      if (s.flags.hgx_bibulus) log(s, `The land law of ${shortName(c)} is carried by the tribes: public land for the poor and for Pompey's veterans.`, 'politics');
+      else log(s, `${shortName(c)} cannot get his land law past the Senate, and takes it to the people.${b && s.magistrates.consul.includes(b.id) ? ` His colleague ${shortName(b)} comes down to the Forum to forbid it; his rods are broken and he is driven out.` : ''} The law is carried: public land for the poor and for Pompey's veterans. ${player(s).senator ? 'You swear to it with the rest of the Senate, as the law itself requires.' : 'Every senator must swear to it.'}`, 'politics');
     }
   }
 }

@@ -27,11 +27,17 @@ export const OTHO_REPAY = 16_000;
 export const PISO_DEATH = 0.15;
 export const BEDRIACUM_DEATH = 0.1;
 export const SABINUS_FOUND = 0.25;
-export const CAPITOL_DEATH = 0.25;
+export const CAPITOL_DEATH = 0.06; // on the way up; the rest of the danger is on the hill (engine/capitoliumArdens.ts hg_cap_hill)
 export const HIDE_FOUND = 0.15;
 const MUTINA_DIFF = 12;
 const RECKON_DIFF = 13;
 
+/** What he saw of it, straight after (engine/bedriacum.ts, R543b). */
+function follow(s: GameState, eventId: string, words: string): string {
+  s.flags.hgx_bedriacum = 1;
+  s.pending.unshift({ eventId, ctx: {} });
+  return words;
+}
 /** Otho pays his debts, if he lived to wear the purple. */
 function othoRepays(s: GameState): void {
   if (!s.flags.othoLoan) return;
@@ -90,18 +96,18 @@ const EV: Record<string, EventDef> = {
     valid: here,
     text: () => `The legions of the Rhine have hailed Aulus Vitellius and are over the Alps. Otho marches north to meet them with the Praetorians, the gladiators and the legions he can reach. He is taking much of the Senate with him, to keep it where he can see it; the rest he leaves behind under guard. His generals tell him to wait for the Danube legions. He will not wait.`,
     options: [
-      { label: 'Ride with Otho\'s army.', hint: (s) => `${pct(BEDRIACUM_DEATH)} you die at Bedriacum${heirNote(s)}; martial +1 and stress +8 if you live. Vitellius will know you fought him (his opinion −20)`,
+      { label: 'Ride with Otho\'s army.', hint: (s) => `${pct(BEDRIACUM_DEATH)} you die before the battle is well begun${heirNote(s)}; martial +1 and stress +4 if you live, and there is worse to come on the field. Vitellius will know you fought him (his opinion −20)`,
         effect: (s) => {
-          if (rand(s) < BEDRIACUM_DEATH) { playerDies(s, 'killed at Bedriacum, fighting for Otho'); return ''; }
+          if (rand(s) < BEDRIACUM_DEATH) { playerDies(s, 'killed on the Po, in the first fighting, for Otho'); return ''; }
           like(s, 'vitellius', -20, 'You fought for Otho at Bedriacum');
-          return fx.join('The battle is lost among the vineyards by the Postumian Way. Otho could fight on; instead he kills himself the next morning, to spare Rome a longer war', fx.improve(s, 'martial'), fx.stress(s, 8), takeSide(s, ARC, 0, 'Fought for Otho at Bedriacum'));
+          return follow(s, 'hg_bed_field', fx.join('You go up the Flaminian Way behind Otho, who walks in front of the standards in an iron corselet, unshaven, on foot, and not at all like himself. At Placentia and at the Po there is fighting, and your side has the better of it', fx.improve(s, 'martial'), fx.stress(s, 4), takeSide(s, ARC, 0, 'Fought for Otho at Bedriacum')));
         } },
-      { label: 'Go north with the Senate.', hint: (s) => `At Mutina the news comes of the defeat, and the soldiers turn on the senators: oratory check ${pct(fx.checkChance(s, 'oratory', MUTINA_DIFF))} to calm them (dignitas +5), or stress +10 and a beating (health −10)`,
+      { label: 'Go north with the Senate.', hint: (s) => `At Mutina the soldiers turn on the senators: oratory check ${pct(fx.checkChance(s, 'oratory', MUTINA_DIFF))} to calm them (dignitas +5), or stress +10 and a beating (health −10)`,
         effect: (s) => {
-          if (fx.roll(s, fx.checkChance(s, 'oratory', MUTINA_DIFF))) return fx.join('You stand on a cart and talk to the soldiers until the swords go back into their sheaths', fx.dignitas(s, 5), takeSide(s, ARC, 0, 'Calmed Otho\'s soldiers at Mutina'));
-          return fx.join('The soldiers drag the senators out of the town hall. Their officers stop it, barely', fx.stress(s, 10), fx.health(s, -10));
+          if (fx.roll(s, fx.checkChance(s, 'oratory', MUTINA_DIFF))) return follow(s, 'hg_bed_mutina', fx.join('The news of the defeat comes to Mutina, and the soldiers say that the senators are glad of it. You stand on a cart and talk to them until the swords go back into their sheaths', fx.dignitas(s, 5), takeSide(s, ARC, 0, 'Calmed Otho\'s soldiers at Mutina')));
+          return follow(s, 'hg_bed_mutina', fx.join('The news of the defeat comes to Mutina, and the soldiers say that the senators are glad of it. They drag you out of the town hall by the toga. Their officers stop it, barely', fx.stress(s, 10), fx.health(s, -10)));
         } },
-      { label: 'Plead illness and stay in Rome.', hint: () => 'Dignitas −2', effect: (s) => fx.join('Your doctor writes a letter. Nobody believes it, and in a few weeks nobody cares', fx.dignitas(s, -2)) },
+      { label: 'Plead illness and stay in Rome.', hint: () => 'Dignitas −2', effect: (s) => follow(s, 'hg_bed_ceres', fx.join('Your doctor writes a letter. Nobody believes it, and in a few weeks nobody cares', fx.dignitas(s, -2))) },
     ],
   },
   fe_table: {
@@ -121,19 +127,22 @@ const EV: Record<string, EventDef> = {
   },
   fe_capitol: {
     id: 'fe_capitol', image: '🔥', arc: tag(5), title: () => 'The Capitol Burns',
-    valid: here,
-    text: () => `The Flavian armies are at Narnia. Vitellius has tried to abdicate in the Forum, holding out his dagger to the consul; the soldiers and the mob would not let him go. Flavius Sabinus, who had come to take the surrender, has fled with his friends up the Capitol, Vespasian's young son Domitian among them.\n\nThis morning the Vitellians stormed the hill. The temple of Jupiter Best and Greatest, the heart of Rome, is burning, and you can see it from every street in the city.`,
+    // a man who went up in the night with Sabinus is on the hill already (engine/capitoliumArdens.ts)
+    valid: (s) => here(s) && !s.flags.hgx_hill,
+    text: (s) => `${s.flags.hgx_capitol ? 'The nineteenth.' : 'The Flavian armies are at Narnia. Vitellius has tried to abdicate in the Forum, holding out his dagger to the consul; the soldiers and the mob would not let him go. Flavius Sabinus, who had come to take the surrender, has fled with his friends up the Capitol, Vespasian\'s young son Domitian among them.'}\n\nThis morning the Vitellians are storming the hill. There is smoke over the houses on the slope, and then a different smoke. The temple of Jupiter Best and Greatest, the heart of Rome, has caught, and you can see it from every street in the city. Nobody is putting it out. People stand in their doorways with their hands at their sides.`,
     options: [
-      { label: 'Go up the Capitol to Sabinus.', hint: (s) => `${pct(CAPITOL_DEATH)} you die in the fire${heirNote(s)}; if you live, Vespasian's lasting favour (his opinion +25), dignitas +6 and health −10`,
+      { label: 'Go up the Capitol to Sabinus.', hint: (s) => `${pct(CAPITOL_DEATH)} you die in the fire${heirNote(s)}; if you live, you are inside when they break in, and that can cost your life too; Vespasian's favour (his opinion +10), dignitas +2 and health −3`,
         effect: (s) => {
-          if (rand(s) < CAPITOL_DEATH) { playerDies(s, 'killed on the burning Capitol beside Flavius Sabinus'); return ''; }
-          like(s, 'vespasian', 25, 'You went up the burning Capitol beside his brother');
-          return fx.join('Sabinus is taken and butchered before Vitellius. You get down the hundred steps through the smoke, with your toga over your face', fx.dignitas(s, 6), fx.health(s, -10), takeSide(s, ARC, 2, 'Went up the burning Capitol with Flavius Sabinus'));
+          if (rand(s) < CAPITOL_DEATH) { playerDies(s, 'killed on the way up the burning Capitol to Flavius Sabinus'); return ''; }
+          like(s, 'vespasian', 10, 'You went up the burning Capitol to his brother');
+          s.flags.hgx_hill = 1;
+          s.pending.unshift({ eventId: 'hg_cap_hill', ctx: {} });
+          return fx.join('You go up by the back, by the hundred steps, with your toga over your face, and somebody on the wall who is about to drop a stone on you knows you just in time', fx.dignitas(s, 2), fx.health(s, -3), takeSide(s, ARC, 2, 'Went up the burning Capitol with Flavius Sabinus'));
         } },
       { label: 'Hide one of the Flavians in your house.', hint: () => `${pct(HIDE_FOUND)} the Vitellians search the house (health −20); Vespasian will not forget it (his opinion +25)`,
         effect: (s) => {
           like(s, 'vespasian', 25, 'You hid his kinsman from the Vitellians');
-          const r = rand(s) < HIDE_FOUND ? fx.join('They break down your door and beat your porter half to death. They do not look in the wine cellar', fx.health(s, -20)) : 'A young Flavian, dressed as a priest of Isis, sleeps three nights in your storeroom';
+          const r = rand(s) < HIDE_FOUND ? fx.join('They break down your door and beat your porter half to death. They do not look in the wine cellar', fx.health(s, -20)) : 'Clemens, who is Sabinus\' younger son, comes over your wall with his hair singed. He sleeps three nights among the oil jars, and asks each morning, politely, whether his father is dead';
           return fx.join(r, takeSide(s, ARC, 2, 'Hid a Flavian from the Vitellians'));
         } },
       { label: 'Stay indoors.', hint: () => 'Stress +4', effect: (s) => fx.join('The ash from Jupiter\'s temple falls in your courtyard for two days', fx.stress(s, 4)) },

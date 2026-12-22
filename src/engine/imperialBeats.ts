@@ -62,7 +62,7 @@ export function flavianBeats(s: GameState): void {
     const otho = byHist(s, 'otho'), vit = byHist(s, 'vitellius');
     if (otho) killPerson(s, otho, ', by his own hand after the defeat at Bedriacum, to spare Rome a longer war');
     if (vit) crown(s, vit);
-    log(s, `The Vitellian legions beat Otho's army at Bedriacum, near Cremona. Otho, who could have fought on, kills himself the next morning. ${vit ? `${shortName(vit)} is emperor, and his soldiers loot Italy on the road to Rome.` : ''} In the East, Vespasian, who is fighting the Jews, watches and waits.`, 'politics');
+    log(s, `${s.flags.hgx_bedriacum ? 'Otho is dead, and the war for Italy is over in a month.' : 'The Vitellian legions beat Otho\'s army at Bedriacum, near Cremona. Otho, who could have fought on, kills himself the next morning.'} ${vit ? `${shortName(vit)} is emperor, and his soldiers loot Italy on the road to Rome.` : ''} In the East, Vespasian, who is fighting the Jews, watches and waits.`, 'politics');
     return;
   }
   // December 69: the Flavian army storms Rome; Vitellius is dragged through the Forum. Vespasian rules.
@@ -71,7 +71,8 @@ export function flavianBeats(s: GameState): void {
     const vit = byHist(s, 'vitellius'), vesp = byHist(s, 'vespasian');
     if (vit) killPerson(s, vit, ', dragged through the Forum by a rope round his neck and thrown into the Tiber');
     if (vesp) crown(s, vesp);
-    log(s, `The Flavian legions fight their way into Rome street by street; the temple of Jupiter on the Capitol burns. Vitellius is found hiding in the palace and killed. ${vesp ? `The Senate confers every power on ${shortName(vesp)} by a single law.` : ''} The year of four emperors is over.`, 'politics');
+    // a man who was in the city has seen it (engine/capitoliumArdens.ts, R543b)
+    log(s, `${s.flags.hgx_capitol ? 'Vitellius is dead, and the Flavian legions hold Rome.' : 'The Flavian legions fight their way into Rome street by street; the temple of Jupiter on the Capitol burns. Vitellius is found hiding in the palace and killed.'} ${vesp ? `The Senate confers every power on ${shortName(vesp)} by a single law.` : ''} The year of four emperors is over.`, 'politics');
     return;
   }
   if (step === 4 && at(s, 70, 8)) {
