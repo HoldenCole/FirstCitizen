@@ -168,6 +168,11 @@ describe('nothing is shown out of its age', () => {
     expect(hits.map((h) => `${h.rule} | ${h.where} | ${h.year} | ×${h.n} | ${h.text}`)).toEqual([]);
   }, 600_000);
 
+  it('Rome under Tiberius, from AD 19 (R563)', () => {
+    const hits = audit(['tiberius'], ['careerist', 'warlord', 'demagogue'], 35, 811);
+    expect(hits.map((h) => `${h.rule} | ${h.where} | ${h.year} | ×${h.n} | ${h.text}`)).toEqual([]);
+  }, 600_000);
+
   it('the other starts of a life: a new man and a knight\'s son, other lives, the same ages', () => {
     const hits = audit(['hannibal', 'gracchi', 'catiline', 'trajan', 'decius', 'constantine'], ['demagogue'], 25, 9701, 'novus');
     expect(hits.map((h) => `${h.rule} | ${h.where} | ${h.year} | ×${h.n} | ${h.text}`)).toEqual([]);

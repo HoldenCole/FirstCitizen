@@ -78,6 +78,8 @@ export const keptSilent = (s: GameState): boolean => s.sflags.adulatioSilentBy =
 
 const isNero = (p: Person) => p.hist === 'nero_f' || (p.praenomen === 'Nero' && p.nomen === 'Claudius');
 const isTiberius = (p?: Person) => p?.hist === 'tiberius_c';
+/** He left Rome in 26, and from 27 lived on the island; he never came back into the city (Annals 4.57, 4.67, 6.1). */
+const onCapri = (s: GameState) => s.year >= 27 && s.year <= 37;
 const NAMES: Record<string, string> = {
   tiberius_c: 'Tiberius', caligula: 'Gaius', claudius_e: 'Claudius', nero_f: 'Nero', vespasian: 'Vespasian', titus: 'Titus', domitian: 'Domitian', nerva: 'Nerva',
   trajan_f: 'Trajan', hadrian: 'Hadrian', antoninus: 'Antoninus', marcus: 'Marcus', commodus: 'Commodus', pertinax: 'Pertinax', severus: 'Severus', severus_a: 'Alexander',
@@ -362,7 +364,7 @@ const EV: Record<string, EventDef> = {
     valid: sitting,
     text: (s, c) => {
       const pr = caesar(s, c), nm = nameOf(pr);
-      const tib = isTiberius(pr) ? `\n\n${nm} sits between the consuls with a face like a shut door. He has refused the title Father of his Country, and he does not like to be called lord.` : '';
+      const tib = isTiberius(pr) && onCapri(s) ? '\n\nHe has been on Capri for a long time now. Everything that is said here is written down, and goes to him by the next boat. He has refused the title Father of his Country, and he does not like to be called lord.' : isTiberius(pr) ? `\n\n${nm} sits between the consuls with a face like a shut door. He has refused the title Father of his Country, and he does not like to be called lord.` : '';
       const mem = remembered(s, c);
       return `The consul reads a letter from ${nm} about ${TOPICS[Number(c.t)] ?? TOPICS[0]}, and the House is on its feet before he has finished. One consular proposes ${PROPOSALS[Number(c.a)] ?? PROPOSALS[0]}; the next, not to be outdone, ${PROPOSALS[Number(c.b)] ?? PROPOSALS[1]}; a third is already rising. The clerks write as fast as they can. The consul turns to you.${tib}${mem ? `\n\n${mem}` : ''}`;
     },
@@ -378,7 +380,7 @@ const EV: Record<string, EventDef> = {
         effect: (s, c) => {
           const pr = caesar(s, c);
           if (isTiberius(pr)) {
-            return fx.join('Tiberius hears you out with his face like a shut door, then asks the House what it will do when there are thirteen Caesars. The motion dies. On his way out of the Curia he says in Greek, loud enough for the door-keepers to hear: "O men fit to be slaves!" Everyone knows whom he means.',
+            return fx.join(onCapri(s) ? 'It goes to Capri with the rest. A letter comes back in ten days. It asks the House what it will do when there are thirteen Caesars, and says that he used to have a phrase, in Greek, for when he came out of the Curia: "O men fit to be slaves!" It does not say who had made him think of it.' : 'Tiberius hears you out with his face like a shut door, then asks the House what it will do when there are thirteen Caesars. The motion dies. On his way out of the Curia he says in Greek, loud enough for the door-keepers to hear: "O men fit to be slaves!" Everyone knows whom he means.',
               caesarOp(s, c, REBUKE.caesar, 'You flattered him in the Senate'), fx.dignitas(s, REBUKE.dignitas), fx.standing(s, 'optimates', OUTDO.trad));
           }
           const k = Math.min(outdone(s, String(c.pid)), OUTDO_MOTIONS.length - 1);
@@ -388,7 +390,7 @@ const EV: Record<string, EventDef> = {
         } },
       { label: 'Propose something moderate: the thanks of the House and a gilded shield.',
         hint: (s, c) => `Caesar's opinion ${signed(modestCaesar(s, c))}${isTiberius(caesar(s, c)) ? ' (he likes restraint)' : ''}`,
-        effect: (s, c) => fx.join(isTiberius(caesar(s, c)) ? 'Tiberius gives you a short nod, the nearest thing to praise the House has had from him all year.' : 'The House votes your shield along with everything else, and Caesar thanks the Senate.',
+        effect: (s, c) => fx.join(isTiberius(caesar(s, c)) && onCapri(s) ? 'His answer from Capri takes one line. It thanks you for being short.' : isTiberius(caesar(s, c)) ? 'Tiberius gives you a short nod, the nearest thing to praise the House has had from him all year.' : 'The House votes your shield along with everything else, and Caesar thanks the Senate.',
           caesarOp(s, c, modestCaesar(s, c), 'You spoke with restraint in the Senate')) },
       { label: 'Stay silent.',
         hint: (s, c) => { const d = floodSilence(s, c); return `Standing with the ${trad(s)} ${signed(SILENT.trad)}${d ? `; Caesar's opinion ${signed(d)}: a suspicious Caesar reads the list of the men who did not speak${d < SILENT.harsh ? ', and you have kept silent before' : ''}` : ''}`; },

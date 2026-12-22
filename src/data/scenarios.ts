@@ -39,7 +39,7 @@ export interface Scenario {
   faithChoice?: boolean;
 }
 
-export interface RulerDef { praenomen: string; nomen: string; cognomen: string; age: number; stats: Stats; traits: string[]; health?: number; dignitas?: number; /** data/contemporaries.ts key, for his historical death */ hist?: string }
+export interface RulerDef { praenomen: string; nomen: string; cognomen: string; age: number; stats: Stats; traits: string[]; health?: number; dignitas?: number; /** data/contemporaries.ts key, for his historical death */ hist?: string; /** the offices he really held, instead of a common career */ held?: [string, number][]; /** the month he was born in (0-11) */ bornIn?: number; /** the one name Rome uses for him */ styled?: string }
 
 export const TRAJAN: RulerDef = { praenomen: 'Marcus', nomen: 'Ulpius', cognomen: 'Traianus', age: 45, stats: { oratory: 9, martial: 16, intrigue: 9, stewardship: 12, learning: 8 }, traits: ['brave', 'honest', 'veteran'], health: 85, hist: 'trajan_f' };
 
@@ -82,6 +82,21 @@ export const SCENARIOS: Scenario[] = [
     // turned on Judaea and took the Temple at Jerusalem that autumn, and stayed in the East through the year (Josephus,
     // Antiquities 14.46–79; Dio 37.15–16); engine/hierosolyma.ts puts him at the Temple (Round 451).
     garrison: 'gallia_transalpina', levy: 'syria', levyWith: 'Pompey\'s legions', levyStays: 12, backgrounds: ['heir', 'patrician', 'nobilis', 'novus', 'plebs', 'libertus', 'miles'],
+  },
+  {
+    // AD 19 and not 14 or 20: the game opens in January with Germanicus alive in the East, so the news of his death, the
+    // ashes, Piso, Drusus, the burned books, the roof, the letter from Capri and the informers all fall to a player who
+    // is sixteen at the first of them and of an age to sit in the Senate at the last.
+    id: 'tiberius', name: 'The Wolf by the Ears', year: 19, era: 'principate', allies: false, npcPrinceps: true,
+    tagline: 'AD 19. Tiberius rules, Germanicus is in the East, and men have begun to be careful at dinner.',
+    intro: 'Augustus has been dead for five years, and has a temple. Tiberius, who did not seem to want his place, has it: a great general of fifty-nine who asks the Senate for its advice and will not say what he thinks of it. Holding the empire, he says, is holding a wolf by the ears. The people do not love him. They love his nephew Germanicus, who is in the East with his wife Agrippina, and who has quarrelled there with Gnaeus Piso, the governor of Syria. In Rome the treason law, which was made for generals who lost armies, is being tried on men who said something at supper. The Guard has a hard-working prefect called Sejanus.',
+    world: { treasury: 27_000_000, stability: 66, plebUnrest: 32, alliesDiscontent: 5, corruption: 44, grain: 55, militaryStrength: 68, slaveUnrest: 20, popularPower: 48 },
+    laws: ['lex_frumentaria', 'lex_repetundae', 'lex_tabellaria', 'lex_militaris', 'lex_civitate', 'lex_cornelia_magistratibus', 'lex_maiestas', 'lex_viae', 'lex_aqua'],
+    seats: { optimates: 300, moderates: 230, populares: 70 },
+    // The one war of that year is Tacfarinas' in Africa (Annals 2.52, 3.20-21): the recruit goes there. A Gaul signs on for the Rhine.
+    garrison: 'gallia_transalpina', levy: 'africa', auxLevy: 'gallia_transalpina', backgrounds: ['heir', 'patrician', 'nobilis', 'novus', 'plebs', 'libertus', 'miles', 'provincial'],
+    princeps: { praenomen: 'Tiberius', nomen: 'Claudius', cognomen: 'Nero', age: 61, stats: { oratory: 11, martial: 16, intrigue: 13, stewardship: 13, learning: 14 }, traits: ['stoic', 'wrathful', 'veteran'], health: 80, dignitas: 800, hist: 'tiberius_c',
+      bornIn: 10, styled: 'Tiberius', held: [['quaestor', -23], ['praetor', -16], ['consul', -13], ['consul', -7], ['consul', 18]] },
   },
   {
     id: 'nero', name: 'The Year of Four Emperors', year: 68, era: 'principate', allies: false, npcPrinceps: true, garrison: 'hispania_citerior',

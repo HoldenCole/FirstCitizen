@@ -84,8 +84,8 @@ function asShown(year: number, a: number, look: Look, id: string): Look {
   return { ...look, face: faceIndex(s, p), skin: look.skin ?? b.skin, eyes: look.eyes ?? b.eyes, hue: look.hue ?? b.hue, wall: look.wall ?? wallOf(p) };
 }
 
-/** The emblem of each starting age, carved: Hannibal's war, the Gracchi's grain, the allies' shields, Catiline's dagger, the contested crown of AD 68, Trajan's eagles, the altar of Decius' certificates, Diocletian's edict, and Constantine's labarum. */
-const SCEN_EMBLEM: Record<string, string> = { hannibal: '⚔', gracchi: '🌾', social: '🛡', catiline: '🗡', nero: '👑', trajan: '🦅', decius: '🔥', diocletian: '📜', constantine: '🦅' };
+/** The emblem of each starting age, carved: Hannibal's war, the Gracchi's grain, the allies' shields, Catiline's dagger, the jar of ashes of AD 19, the contested crown of AD 68, Trajan's eagles, the altar of Decius' certificates, Diocletian's edict, and Constantine's labarum. */
+const SCEN_EMBLEM: Record<string, string> = { hannibal: '⚔', gracchi: '🌾', social: '🛡', catiline: '🗡', tiberius: '⚱', nero: '👑', trajan: '🦅', decius: '🔥', diocletian: '📜', constantine: '🦅' };
 function TitleVignette({ id, year }: { id: string; year: number }) {
   const art = vignetteFor(SCEN_EMBLEM[id] ?? '🏛', year);
   return art ? <div class="title-vignette" aria-hidden="true" dangerouslySetInnerHTML={{ __html: art }} /> : null;

@@ -182,6 +182,56 @@ export const FASTI: Record<number, string[]> = {
   [-25]: ['*octavian=Augustus', '!Marcus|Junius|Silanus'],
   [-24]: ['*octavian=Augustus', '!Gaius|Norbanus|Flaccus'],
   [-23]: ['*octavian=Augustus', 'Gnaeus|Calpurnius|Piso'],
+  // ——— Tiberius, Gaius, Claudius and Nero (start AD 19): the years of OWN_YEARS, for that start alone (fastiIn) ———
+  [19]: ['Marcus|Junius|Silanus Torquatus', 'Lucius|Norbanus|Balbus'],
+  [20]: ['Marcus|Valerius|Messalla', 'Marcus|Aurelius|Cotta Maximus'],
+  [21]: ['*tiberius_c=Tiberius', '*drusus_c=Drusus'],
+  [22]: ['Decimus|Haterius|Agrippa', 'Gaius|Sulpicius|Galba'],
+  [23]: ['Gaius|Asinius|Pollio', 'Gaius|Antistius|Vetus'],
+  [24]: ['Servius|Cornelius|Cethegus', 'Lucius|Visellius|Varro'],
+  [25]: ['Cossus|Cornelius|Lentulus', 'Marcus|Asinius|Agrippa'],
+  [26]: ['Gnaeus|Cornelius|Lentulus Gaetulicus', 'Gaius|Calvisius|Sabinus'],
+  [27]: ['Lucius|Calpurnius|Piso', 'Marcus|Licinius|Crassus Frugi'],
+  [28]: ['Gaius|Junius|Silanus', 'Publius|Silius|Nerva'],
+  [29]: ['Gaius|Fufius|Geminus', 'Lucius|Rubellius|Geminus'],
+  [30]: ['Marcus|Vinicius|', 'Lucius|Cassius|Longinus'],
+  [31]: ['*tiberius_c=Tiberius', '*sejanus=Sejanus'],
+  [32]: ['Gnaeus|Domitius|Ahenobarbus', 'Lucius|Arruntius|Camillus Scribonianus'],
+  [33]: ['Servius|Sulpicius|Galba', 'Lucius|Cornelius|Sulla Felix'],
+  [34]: ['Paullus|Fabius|Persicus', 'Lucius|Vitellius|'],
+  [35]: ['Gaius|Cestius|Gallus', 'Marcus|Servilius|Nonianus'],
+  [36]: ['Sextus|Papinius|Allenius', 'Quintus|Plautius|'],
+  [37]: ['Gnaeus|Acerronius|Proculus', 'Gaius|Petronius|Pontius Nigrinus'],
+  [38]: ['Marcus|Aquila|Julianus', 'Publius|Nonius|Asprenas'],
+  [39]: ['*caligula=Gaius', 'Lucius|Apronius|Caesianus'],
+  [40]: ['*caligula=Gaius'],
+  [41]: ['*caligula=Gaius', 'Gnaeus|Sentius|Saturninus'],
+  [42]: ['*claudius_e=Claudius', 'Gaius|Caecina|Largus'],
+  [43]: ['*claudius_e=Claudius', 'Lucius|Vitellius|'],
+  [44]: ['Titus|Statilius|Taurus', 'Gaius|Passienus|Crispus'],
+  [45]: ['Marcus|Vinicius|', 'Titus|Statilius|Taurus Corvinus'],
+  [46]: ['Decimus|Valerius|Asiaticus', 'Marcus|Junius|Silanus'],
+  [47]: ['*claudius_e=Claudius', 'Lucius|Vitellius|'],
+  [48]: ['Aulus|Vitellius|', 'Lucius|Vipstanus|Poplicola'],
+  [49]: ['Quintus|Veranius|', 'Gaius|Pompeius|Longus Gallus'],
+  [50]: ['Gaius|Antistius|Vetus', 'Marcus|Suillius|Nerullinus'],
+  [51]: ['*claudius_e=Claudius', 'Servius|Cornelius|Scipio Salvidienus Orfitus'],
+  [52]: ['Faustus|Cornelius|Sulla Felix', 'Lucius|Salvius|Otho Titianus'],
+  [53]: ['Decimus|Junius|Silanus Torquatus', 'Quintus|Haterius|Antoninus'],
+  [54]: ['Manius|Acilius|Aviola', 'Marcus|Asinius|Marcellus'],
+  [55]: ['*nero_f=Nero', 'Lucius|Antistius|Vetus'],
+  [56]: ['Quintus|Volusius|Saturninus', 'Publius|Cornelius|Scipio'],
+  [57]: ['*nero_f=Nero', '!Lucius|Calpurnius|Piso'],
+  [58]: ['*nero_f=Nero', 'Marcus|Valerius|Messalla Corvinus'],
+  [59]: ['Gaius|Vipstanus|Apronianus', 'Gaius|Fonteius|Capito'],
+  [60]: ['*nero_f=Nero', '!Cossus|Cornelius|Lentulus'],
+  [61]: ['Publius|Petronius|Turpilianus', 'Lucius|Caesennius|Paetus'],
+  [62]: ['Publius|Marius|', 'Lucius|Afinius|Gallus'],
+  [63]: ['Gaius|Memmius|Regulus', 'Lucius|Verginius|Rufus'],
+  [64]: ['Gaius|Laecanius|Bassus', '!Marcus|Licinius|Crassus Frugi'],
+  [65]: ['Aulus|Licinius|Nerva Silianus', 'Marcus|Julius|Vestinus Atticus'],
+  [66]: ['Gaius|Luccius|Telesinus', 'Gaius|Suetonius|Paulinus'],
+  [67]: ['Lucius|Julius|Rufus', '!Lucius|Fonteius|Capito'],
   // ——— The Year of the Four Emperors and the Flavians (start AD 68), Nerva and Trajan (start AD 98) ———
   [68]: ['Tiberius|Catius|Silius Italicus', 'Publius|Galerius|Trachalus'],
   [69]: ['*Servius|Sulpicius|Galba=Galba', 'Titus|Vinius|Rufinus'],
@@ -360,6 +410,13 @@ export const FASTI: Record<number, string[]> = {
   [351]: ['*magnentius=Magnentius', '|Flavius|Gaiso'],
   [352]: ['*decentius=Decentius', '|Flavius|Paulus'],
 };
+
+/** The years only the start of AD 19 reads (its forty after, and on to the lists of 68). A game begun earlier filled them
+ *  itself before that start was made, and still does. */
+const OWN_YEARS: [from: number, to: number] = [19, 67];
+export const hasYear = (s: { sflags: Record<string, string> }, year: number): boolean => year < OWN_YEARS[0] || year > OWN_YEARS[1] || s.sflags.scenario === 'tiberius';
+/** The consuls history gave a year, as this game reads the lists. */
+export const fastiIn = (s: { sflags: Record<string, string> }, year: number): string[] | undefined => (hasYear(s, year) ? FASTI[year] : undefined);
 
 export interface FastiName { praenomen: string; nomen: string; cognomen?: string; other: boolean }
 export interface FastiPrince { key?: string; name?: Omit<FastiName, 'other'>; label: string }

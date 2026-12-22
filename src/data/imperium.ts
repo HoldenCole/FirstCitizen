@@ -60,6 +60,9 @@ export const CALLED_CAESAR: Record<string, string> = {
   constantius_ii: 'Constantius', julian: 'Julian', jovian: 'Jovian', valentinian: 'Valentinian',
 };
 
+/** The same for the first Caesars, in the start that lives under them (AD 19). */
+export const CALLED_JULIAN: Record<string, string> = { tiberius_c: 'Tiberius', caligula: 'Gaius Caesar', claudius_e: 'Claudius', nero_f: 'Nero' };
+
 /** Offices the game's list of magistracies does not have. */
 export const STOOD_THIRD: Record<string, string> = {
   gallus: 'governor of Moesia, and consul before that', aemilian: 'governor of Moesia', valerian: 'an old man of the Senate, consul before most of its members were in it',

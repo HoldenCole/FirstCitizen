@@ -154,7 +154,8 @@ export function religionMonthly(s: GameState): void {
   if (s.era === 'principate' && s.princepsId) {
     if (r.lastPrinceps && r.lastPrinceps !== s.princepsId) {
       const dead = s.people[r.lastPrinceps];
-      if (dead && !dead.alive && dead.id !== s.playerId && pc.senator && !(dead.hist && NO_VOTE.has(dead.hist)) && !pending(s, 'deification')) s.pending.push({ eventId: 'deification', ctx: { pid: dead.id } });
+      // Gaius asked divine honours for Tiberius, the Senate put it off, and he let it drop (Dio 59.3.7)
+      if (dead && !dead.alive && dead.id !== s.playerId && pc.senator && !(dead.hist && NO_VOTE.has(dead.hist)) && !(dead.hist === 'tiberius_c' && s.sflags.scenario === 'tiberius') && !pending(s, 'deification')) s.pending.push({ eventId: 'deification', ctx: { pid: dead.id } });
     }
     r.lastPrinceps = s.princepsId;
     if (s.month === 11 && s.princepsId !== s.playerId && rankOf(s, pc) >= 1 && !s.player.soldier && !isWard(s) && christianStatus(s) < 3 && !s.gameOver) imperialVows(s); // a Christian emperor's vows are prayers in church, not sacrifice; a boy makes none // December's hook: shown on the 3rd of January

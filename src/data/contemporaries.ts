@@ -150,6 +150,32 @@ export const CONTEMPORARIES: Record<string, Figure[]> = {
     { key: 'antony', praenomen: 'Marcus', nomen: 'Antonius', born: -83, faction: 'populares', stats: [13, 15, 10, 6, 7], traits: ['brave', 'epicurean'],
       bio: 'Hybrida\'s nephew, handsome, in debt and in trouble.', fate: [['quaestor', -51], ['tribune_plebs', -49], ['consul', -44]], dies: -30 },
   ],
+  // Rome under Tiberius, AD 19 (Tacitus, Annals 1-6). Offices given are those the sources record. The list belongs to its own
+  // start (OWN_LIST): a game begun earlier does not seat it, so that nothing in the older starts moved when it came.
+  tiberius: [
+    { key: 'drusus_c', praenomen: 'Drusus', nomen: 'Julius', cognomen: 'Caesar', born: -14, faction: 'moderates', stats: [10, 13, 8, 10, 7], traits: ['brave', 'wrathful', 'epicurean'],
+      bio: 'Caesar\'s only son, with the army in Illyricum. He likes the arena more than his father thinks decent, and drinks. He and his cousin Germanicus are friends, which disappoints a good many people.', held: [['quaestor', 11], ['consul', 15]], fate: [['consul', 21]], dies: 23, deathMonth: 8, death: 'after a long sickness that nobody could put a name to' }, // Annals 1.76, 2.43, 4.8
+    { key: 'piso_cn', praenomen: 'Gnaeus', nomen: 'Calpurnius', cognomen: 'Piso', born: -44, faction: 'optimates', stats: [11, 9, 8, 9, 10], traits: ['wrathful', 'ambitious'],
+      bio: 'Governor of Syria. He was consul with Tiberius twenty-five years ago, gives way to him with difficulty and looks down on his sons. He and Germanicus are no longer on speaking terms.', held: [['consul', -7]], dies: 20, deathMonth: 4, death: 'before the Senate had voted. They found him at first light with his throat cut, and his sword on the floor' }, // Annals 2.43, 2.57, 3.15
+    { key: 'lepidus_m', praenomen: 'Marcus', nomen: 'Aemilius', cognomen: 'Lepidus', born: -30, faction: 'moderates', stats: [13, 13, 9, 12, 12], traits: ['honest', 'stoic'],
+      bio: 'Consul in AD 6. Augustus on his deathbed is said to have gone through the men who could rule in Tiberius\' place, and to have said of Lepidus that he was equal to it and did not want it.', held: [['consul', 6]], dies: 33 }, // Annals 1.13, 4.20, 6.27
+    { key: 'arruntius', praenomen: 'Lucius', nomen: 'Arruntius', born: -28, faction: 'optimates', stats: [14, 9, 11, 12, 13], traits: ['honest', 'ambitious'],
+      bio: 'Consul in AD 6: rich, quick and well spoken of, which Tiberius does not hold in his favour. The same deathbed list is said to have had him down as a man who would dare, if he were given the chance.', held: [['consul', 6]], dies: 37, deathMonth: 2, death: 'opening his own veins. His friends wanted him to wait, since Caesar was dying. He said that he had been under one master and could see what was coming in the next' }, // Annals 1.13, 6.48
+    { key: 'asinius_g', praenomen: 'Gaius', nomen: 'Asinius', cognomen: 'Gallus', born: -41, faction: 'optimates', stats: [14, 6, 11, 10, 15], traits: ['ambitious', 'deceitful'],
+      bio: 'Pollio\'s son, who has written a book to show that his father was a better speaker than Cicero. He married Vipsania, whom Tiberius had been made to divorce, and Tiberius has not forgotten it.', held: [['consul', -8]], dies: 33, death: 'of hunger, in his third year under guard. Nobody knows if he had been refused food or had refused it' }, // Annals 1.12, 6.23; Pliny, Letters 7.4
+    { key: 'haterius', praenomen: 'Quintus', nomen: 'Haterius', born: -64, faction: 'moderates', stats: [15, 2, 7, 8, 12], traits: ['craven', 'charismatic'],
+      bio: 'A very old man, who speaks faster than anyone in the Senate. Augustus used to say that he needed a brake. He once went down on his knees to beg Tiberius\' pardon, and got hold of them, and brought him down on the floor.', held: [['consul', -5]], dies: 26 }, // Annals 1.13, 4.61; Seneca, Controversies 4 pref. 7
+    { key: 'silius_c', praenomen: 'Gaius', nomen: 'Silius', born: -26, faction: 'moderates', stats: [9, 16, 7, 10, 7], traits: ['brave', 'veteran', 'greedy'],
+      bio: 'Commander on the upper Rhine these five years, with the triumphal ornaments. He says, too often, that his legions stayed quiet when the others mutinied. His wife Sosia is a friend of Agrippina.', held: [['consul', 13]], dies: 24, death: 'by his own hand, with the Senate sitting to condemn him' }, // Annals 1.31, 4.18-19
+    { key: 'cremutius', praenomen: 'Aulus', nomen: 'Cremutius', cognomen: 'Cordus', born: -40, faction: 'optimates', stats: [12, 3, 5, 8, 17], traits: ['honest', 'stoic', 'scholarly'],
+      bio: 'A senator who has written the history of the civil wars and of Augustus, and read some of it to Augustus. He praises Brutus in it. He has a daughter, Marcia, who keeps his books in order.', held: [['quaestor', -12]], dies: 25, deathMonth: 1, death: 'of hunger, by his own choice, before the Senate could vote on him' }, // Annals 4.34-35; Dio 57.24; Seneca, To Marcia 1, 22. A senator had been quaestor; the year is a guess
+    { key: 'afer', praenomen: 'Gnaeus', nomen: 'Domitius', cognomen: 'Afer', born: -16, faction: 'moderates', stats: [17, 2, 13, 9, 12], traits: ['ambitious', 'greedy', 'famed_orator'],
+      bio: 'From Nemausus in Gaul, with no family worth a mention and the best delivery of any man of his age at the bar. He is short of money and does not care much whose brief he takes.', fate: [['praetor', 25], ['consul', 39]], dies: 59, house: { patrician: false, prestige: 5, wealth: 120_000 } }, // Annals 4.52, 14.19
+    { key: 'regulus_m', praenomen: 'Publius', nomen: 'Memmius', cognomen: 'Regulus', born: -9, faction: 'moderates', stats: [9, 10, 8, 13, 9], traits: ['honest', 'stoic'],
+      bio: 'A new man with friends in Narbonese Gaul. He is steady and says little, and is hard to make a story about.', fate: [['praetor', 28], ['consul', 31]], dies: 61, house: { patrician: false, prestige: 5, wealth: 200_000 } }, // Annals 5.11, 14.47
+    { key: 'macro', praenomen: 'Quintus', nomen: 'Naevius', cognomen: 'Sutorius Macro', born: -21, faction: 'moderates', stats: [7, 11, 15, 12, 5], traits: ['ambitious', 'deceitful'],
+      bio: 'A knight from Alba Fucens, who does what he is told promptly and has been noticed for it.', dies: 38, death: 'by his own hand, with his wife, when Gaius had no more use for him', house: { patrician: false, prestige: 5, wealth: 200_000 } }, // his inscription at Alba Fucens; Dio 59.10
+  ],
   nero: [
     { key: 'silius_italicus', praenomen: 'Tiberius', nomen: 'Catius', cognomen: 'Silius Italicus', born: 26, faction: 'populares', stats: [12, 4, 11, 9, 15], traits: ['deceitful', 'scholarly'],
       bio: 'Consul this year. Men say that under Nero he prosecuted for the emperor of his own accord. In old age he will write seventeen books of verse on Hannibal, buy Cicero\'s villa and Virgil\'s tomb, and keep Virgil\'s birthday as a holy day.', held: [['praetor', 63], ['consul', 68]], dies: 102, death: 'starving himself at his villa near Naples, at seventy-five, of a tumour no doctor could cure' }, // Pliny, Letters 3.7
@@ -242,14 +268,32 @@ const INDEX: Record<string, Figure> = Object.fromEntries([...Object.values(CONTE
 /** One name, two spellings: Julius and Iulius, Junius and Iunius are the same house in every comparison of names. */
 export const nomenKey = (nomen: string): string => nomen.replace(/\bJ/g, 'I');
 
-let FAMOUS: Set<string> | undefined;
+/** A start whose famous men are its own: they are seated, and their names kept, in no game begun at another date. */
+export const OWN_LIST = 'tiberius';
+const OWN_KEYS = new Set(CONTEMPORARIES[OWN_LIST].map((f) => f.key));
+const inStart = (f: Figure, start?: string): boolean => start === OWN_LIST || !OWN_KEYS.has(f.key);
+const FAMOUS: Record<string, Set<string>> = {};
 /** Every famous man's full name, in any era: a random Roman never borrows one (no 'Cornelius Tacitus' senator before Tacitus is grown). */
-export function famousNames(): Set<string> {
-  return (FAMOUS ??= new Set(Object.values(INDEX).map((f) => `${f.praenomen}|${nomenKey(f.nomen)}|${f.cognomen ?? ''}`)));
+export function famousNames(start?: string): Set<string> {
+  return (FAMOUS[start === OWN_LIST ? OWN_LIST : ''] ??= new Set(Object.values(INDEX).filter((f) => inStart(f, start)).map((f) => `${f.praenomen}|${nomenKey(f.nomen)}|${f.cognomen ?? ''}`)));
 }
 
+/** Men of an earlier list whom a start seats itself, with what is said of them in its own year. The first key is the ruler. */
+export const START_BIOS: Record<string, Record<string, string>> = {
+  tiberius: {
+    tiberius_c: 'Princeps for five years, and nearly sixty: tall, stooped, and slow to speak, the best general of his age. He asks the Senate for its opinion and lets it see that he has one. He will not be called master.',
+    germanicus: 'Caesar\'s nephew and adopted son, thirty-three this year. He is with his wife Agrippina in the East, settling kingdoms. The whole city loves him, and says so within Tiberius\' hearing.',
+    sejanus: 'Prefect of the Guard, a knight from Volsinii, tireless and modest. Caesar has asked nothing of him yet that was not done by the evening.',
+    claudius_e: 'Germanicus\' brother, lame and stammering, twenty-eight this year. The family does not let him stand for anything. He is writing a history, and plays dice.',
+  },
+};
+/** What is said of a famous man in this game, and the year it was written for. */
+export const bioIn = (s: GameState, f: Figure): { bio: string; list: string } => {
+  const own = START_BIOS[s.sflags.scenario ?? '']?.[f.key];
+  return own ? { bio: own, list: s.sflags.scenario } : { bio: f.bio, list: BIO_SCENARIO[f.key] ?? '' };
+};
 /** A start date's famous men, or an interlude's (data/interludes.ts), with the men it seats early. */
-export const figuresFor = (id: string): Figure[] => [...(CONTEMPORARIES[id] ?? INTERLUDE_FIGURES[id] ?? []), ...(INTERLUDES[id]?.early ?? []).map((k) => INDEX[k]).filter(Boolean)];
+export const figuresFor = (id: string): Figure[] => [...(CONTEMPORARIES[id] ?? INTERLUDE_FIGURES[id] ?? []), ...(INTERLUDES[id]?.early ?? (id === OWN_LIST ? Object.keys(START_BIOS[id]).filter((k) => k !== 'tiberius_c') : [])).map((k) => INDEX[k]).filter(Boolean)];
 /** Every list of famous men after the start date, in the order history brings them forward. */
 /** Famous men wanted on the scene before their own list is seated, and the January they come forward: Crassus, praetor in
  *  73 BC, takes the war with Spartacus in the autumn of 72 (engine/historyDays.ts). */
@@ -351,9 +395,9 @@ const nameWindow = (f: Figure): [number, number] => [f.born - 45, (f.dies ?? f.b
  *  that generation (a second M. Calpurnius Bibulus), or the name of a house that did not exist that year (a
  *  Saturninus thirty years after the last of them). Famous men themselves, and the real consuls the fasti seat
  *  (engine/fasti.ts marks them), are not namesakes. */
-export function namesakeClash(p: Pick<Person, 'praenomen' | 'nomen' | 'cognomen' | 'hist' | 'gender'>, year: number, real = false): string | undefined {
+export function namesakeClash(p: Pick<Person, 'praenomen' | 'nomen' | 'cognomen' | 'hist' | 'gender'>, year: number, real = false, start?: string): string | undefined {
   if (p.hist || real || p.gender !== 'm') return undefined;
-  for (const f of NAMED.get(`${p.praenomen}|${nomenKey(p.nomen)}|${p.cognomen ?? ''}`) ?? []) {
+  for (const f of figuresNamed(p.praenomen, p.nomen, p.cognomen, start)) {
     const [a, b] = nameWindow(f);
     if (year >= a && year <= b) return `the name of ${f.praenomen} ${f.nomen}${f.cognomen ? ' ' + f.cognomen : ''}`;
   }
@@ -364,4 +408,4 @@ const NAMED = new Map<string, Figure[]>();
 for (const f of Object.values(INDEX)) { const k = `${f.praenomen}|${nomenKey(f.nomen)}|${f.cognomen ?? ''}`; NAMED.set(k, [...(NAMED.get(k) ?? []), f]); }
 
 /** Every famous man of this exact name (data/fasti.ts reads them to tell the famous man from his namesake). */
-export const figuresNamed = (praenomen: string, nomen: string, cognomen?: string): Figure[] => NAMED.get(`${praenomen}|${nomenKey(nomen)}|${cognomen ?? ''}`) ?? [];
+export const figuresNamed = (praenomen: string, nomen: string, cognomen?: string, start?: string): Figure[] => (NAMED.get(`${praenomen}|${nomenKey(nomen)}|${cognomen ?? ''}`) ?? []).filter((f) => inStart(f, start));

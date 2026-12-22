@@ -116,7 +116,7 @@ function reigning(s: GameState): Person | undefined {
 const rulesNow = (s: GameState) => s.era === 'principate' && s.princepsId === s.playerId;
 
 /** When the emperors a scenario seats came to the throne: their office record begins only with the game. */
-const ACCESSION: Record<string, number> = { decius: 249, diocletian: 284, maxentius: 306 };
+const ACCESSION: Record<string, number> = { tiberius_c: 14, decius: 249, diocletian: 284, maxentius: 306 };
 export function reignYears(s: GameState, p: Person): number {
   const rec = p.offices.find((o) => o.office === 'princeps')?.year;
   const since = Math.min(rec ?? s.year, (p.hist && ACCESSION[p.hist]) || s.year);

@@ -50,8 +50,8 @@ export function makePatron(s: GameState, praenomen: string, nomen: string, makeP
   s.sflags.libMind = mind;
   const living = new Set(Object.values(s.people).filter((x) => x.alive).map((x) => `${x.praenomen}|${x.nomen}|${x.cognomen ?? ''}`));
   const son = praenomen === 'Lucius' ? 'Gaius' : 'Lucius';
-  const ok = (p: string, c: string) => !living.has(`${p}|${nomen}|${c}`) && !famousNames().has(`${p}|${nomen}|${c}`) && houseNameOk(nomen, c, s.year)
-    && !namesakeClash({ praenomen: p, nomen, cognomen: c, gender: 'm' }, s.year);
+  const ok = (p: string, c: string) => !living.has(`${p}|${nomen}|${c}`) && !famousNames(s.sflags.scenario).has(`${p}|${nomen}|${c}`) && houseNameOk(nomen, c, s.year)
+    && !namesakeClash({ praenomen: p, nomen, cognomen: c, gender: 'm' }, s.year, false, s.sflags.scenario);
   const start = randInt(s, 0, PATRON_COG.length - 1);
   const names = PATRON_COG.map((_, i) => PATRON_COG[(start + i) % PATRON_COG.length]);
   const cognomen = names.find((c) => ok(praenomen, c) && ok(son, c)) ?? names[0];
